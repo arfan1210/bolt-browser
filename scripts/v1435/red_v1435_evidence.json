@@ -1,0 +1,92 @@
+[
+ {
+  "name": "P1 source: the guesswork pieces are the APPLIED path (base table + persisted offset + cover-undo)",
+  "red": true,
+  "detail": "baseAngleFor RMX2020->270, qrUserOffset persisted read, COVER_UNDO_MODELS, table-undo branch all present in applyPreviewTransform's inputs"
+ },
+ {
+  "name": "P1 field symptom reproduced: theta=0 content=720x540 strip=252x540 aniso=2.859",
+  "red": true,
+  "detail": "the REAL v1.4.34 recipe on the REAL field inputs paints a 252x540 strip (field: 252x540), theta=0 (not upright), content=720x540 (field: 720x540), anisotropy 2.859 (not 1.000)"
+ },
+ {
+  "name": "P1 shift leg reproduced: the producer flip moves theta 0 <-> 270 for the same held device",
+  "red": true,
+  "detail": "theta=(sensor-display-producer+base+offset)%%360 is unstable under the producer flip \u2014 the 90-deg shift"
+ },
+ {
+  "name": "P1 field corpse leg: the chain prior for the field device is the wrong-guess table (mode=table on a FILL device)",
+  "red": true,
+  "detail": "undoModeFor(RMX2020)='table' seeds the cover-undo that breaks under the TextureView FILL contract"
+ },
+ {
+  "name": "P2 source: no GREENNESS plane exists in the v1.4.34 ladder",
+  "red": true,
+  "detail": "QrCore has no greenness leg \u2014 the chroma leg binarizes the chroma plane with no closing and no greenness isolation"
+ },
+ {
+  "name": "P2 fixtures cut from the REAL photo",
+  "red": true,
+  "detail": "full=1500x2000 (sample 2, the gallery memory law), cropped=628x740 box=(396, 726, 1024, 1466) (the green-dot bounding box)"
+ },
+ {
+  "name": "P2 harness: the ZXing core jar is available",
+  "red": true,
+  "detail": "/tmp/zxing-core-gate.jar"
+ },
+ {
+  "name": "P2 harness: the REAL QrCore.java compiles standalone",
+  "red": true,
+  "detail": ""
+ },
+ {
+  "name": "P2 field symptom reproduced: the REAL photo MISSES the shipped v1.4.34 ladder (full and cropped)",
+  "red": true,
+  "detail": "FULL 1500x2000 -> MISS | CROP 628x740 -> MISS"
+ },
+ {
+  "name": "P3 field symptom reproduced: the reload button has no loading state \u2014 the click always reloads, no icon swap exists",
+  "red": true,
+  "detail": "click body: Tab t = activeTab(); if (t.isHome) refreshHome(); else if (t.web != null) t.web.reload();"
+ },
+ {
+  "name": "P3 fix part exists: ic_close drawable present (usable as the cross icon)",
+  "red": true,
+  "detail": "/home/z/my-project/bolt-browser/app/src/main/res/drawable/ic_close.xml"
+ },
+ {
+  "name": "P4 field symptom reproduced: main-frame SslError has no handler (default silently cancels = black screen), HttpError never shows the overlay, no stalled-load watchdog exists",
+  "red": true,
+  "detail": "ssl handler absent=True http overlay absent=True stalled-load watchdog absent=True (stall markers: [], any ~25000ms delay in the client: False)"
+ },
+ {
+  "name": "P4 corpse leg: the reload click has no sleeping/errUrl guard",
+  "red": true,
+  "detail": "click body: Tab t = activeTab(); if (t.isHome) refreshHome(); else if (t.web != null) t.web.reload();"
+ },
+ {
+  "name": "P5 field symptom reproduced: the ONLY viewport hold lives in the LAZY full layer (webauthn_compat.js) \u2014 the document-start bootstrap carries none, so a desktop-flagged page never gets width=1280",
+  "red": true,
+  "detail": "bootstrap has viewport leg=False (compat.js dwForce exists=True but rides the lazy ~55KB layer)"
+ },
+ {
+  "name": "P5 field symptom reproduced behaviorally: the REAL document-start bootstrap under a desktop UA leaves width=device-width untouched",
+  "red": true,
+  "detail": "META=width=device-width, initial-scale=1 MOBILE-KEPT"
+ },
+ {
+  "name": "P6 field symptom reproduced: the dark commit-pass re-runs per SPA event (the commit call site never consults the per-document token)",
+  "red": true,
+  "detail": "onPageCommitVisible calls runWebDarkPass unguarded; the token is only checked at the finish backstop"
+ },
+ {
+  "name": "P6 corpse leg: the cosmetic commit pass re-injects per commit event too (the marker is written, never read on the commit path)",
+  "red": true,
+  "detail": "injectAdblockCosmetic: put without get"
+ },
+ {
+  "name": "P6 the 185B payload identified (the finish-path setMedia eval)",
+  "red": true,
+  "detail": "the media-settings re-apply eval is 183 B \u2014 the field's +185B per SPA event; the finish path re-runs it per onPageFinished"
+ }
+]
