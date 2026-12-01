@@ -170,6 +170,18 @@ public class MediaAwareContent extends FrameLayout
     // DOWN (a JS probe), a fast vertical drag is a velocity veto, the
     // pull arms only after a short dwell (the probe's answer window).
 
+    /** v1.4.37-beta4 (P10) — the session counters (the onStop summary
+     *  reads them; volatile statics — the pane outlives no activity
+     *  contract, the counts are process-lifetime diagnostics). */
+    public static volatile int cPtrArm = 0, cPtrCommit = 0,
+            cPtrVetoInner = 0, cPtrVetoVelocity = 0, cPtrVetoPref = 0,
+            cPtrVetoHome = 0, cPtrVetoSel = 0, cPtrVetoRefreshing = 0;
+
+    /** the pane's live tracking state (the frame sampler reads it). */
+    private volatile boolean ptrTrackingLive = false;
+
+    public boolean isPtrTracking() { return ptrTrackingLive; }
+
     /** the chain probe's answer for the LIVE gesture (null = pending).
      *  Volatile: the evaluateJavascript callback lands on the UI thread
      *  between intercept calls. */
@@ -258,6 +270,7 @@ public class MediaAwareContent extends FrameLayout
                 ptrTracking = false;
                 ptrTouchActive = true;
                 ptrVetoLogged = false;
+                ptrTrackingLive = false;
                 ptrDownAtMs = android.os.SystemClock.uptimeMillis();
                 if (ptrVelocity == null) ptrVelocity = android.view.VelocityTracker.obtain();
                 ptrVelocity.clear();
@@ -295,6 +308,15 @@ public class MediaAwareContent extends FrameLayout
                         ptrChainInner != null && ptrChainInner, dy, velY,
                         selectionActionModeActive(), refreshing, pending);
                 if (v != com.bolt.browser.util.ScrollChainGate.VETO_NONE) {
+                    // the P10 veto counters (the session summary reads them)
+                    switch (v) {
+                        case com.bolt.browser.util.ScrollChainGate.VETO_INNER: cPtrVetoInner++; break;
+                        case com.bolt.browser.util.ScrollChainGate.VETO_VELOCITY: cPtrVetoVelocity++; break;
+                        case com.bolt.browser.util.ScrollChainGate.VETO_PREF: cPtrVetoPref++; break;
+                        case com.bolt.browser.util.ScrollChainGate.VETO_HOME: cPtrVetoHome++; break;
+                        case com.bolt.browser.util.ScrollChainGate.VETO_SELECTION: cPtrVetoSel++; break;
+                        case com.bolt.browser.util.ScrollChainGate.VETO_REFRESHING: cPtrVetoRefreshing++; break;
+                    }
                     // a decided veto — the child owns the drag; the diag
                     // names the reason (the field reads WHY a pull never
                     // armed: inner|velocity|pref|home|sel|refreshing)
@@ -320,6 +342,8 @@ public class MediaAwareContent extends FrameLayout
                 if (dy >= com.bolt.browser.util.ScrollChainGate.ARM_PX && dwell) {
                     ptrTracking = true;
                     ptrTouchArmed = true;
+                    ptrTrackingLive = true;
+                    cPtrArm++;
                     if (!ptrArmedLogged) {
                         ptrArmedLogged = true;
                         try {
@@ -345,6 +369,7 @@ public class MediaAwareContent extends FrameLayout
             if (act == android.view.MotionEvent.ACTION_UP
                     || act == android.view.MotionEvent.ACTION_CANCEL) {
                 ptrTouchActive = false;
+                ptrTrackingLive = false;
                 if (ptrVelocity != null) {
                     try { ptrVelocity.recycle(); } catch (Throwable ignored) {}
                     ptrVelocity = null;
@@ -379,7 +404,9 @@ public class MediaAwareContent extends FrameLayout
                     || act == android.view.MotionEvent.ACTION_CANCEL) {
                 ptrTracking = false;
                 ptrTouchArmed = false;
+                ptrTrackingLive = false;
                 boolean commit = pull >= pullTrigger;
+                cPtrCommit++;   // v1.4.37-beta4 (P10) the session counter
                 try {
                     com.bolt.browser.util.Diag.log(getContext(),
                             "ptr commit=" + (commit ? "1" : "0")

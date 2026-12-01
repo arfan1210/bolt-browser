@@ -108,6 +108,16 @@ public class QrScanActivity extends AppCompatActivity {
     // steady aim, not every frame.
     private static final long DECODE_INTERVAL_MS = 200;
     // the fps ticker period (the qr fps= diag line)
+
+    // v1.4.37-beta4 (P10) — the scanner session's fps counters (the
+    // browser's session summary reads them; 0 = the scanner never ran)
+    public static volatile int cFpsMin = 0;
+    public static volatile long cFpsSum = 0;
+    public static volatile int cFpsN = 0;
+
+    public static String cFpsAvg() {
+        return cFpsN > 0 ? String.valueOf(cFpsSum / cFpsN) : "0";
+    }
     private static final long FPS_PERIOD_MS = 2000;
 
     private PreviewView pvPreview;
@@ -657,6 +667,12 @@ public class QrScanActivity extends AppCompatActivity {
                 lastFps = (int) (fpsFrames * 1000L / Math.max(1, now - fpsWindowStart));
                 fpsWindowStart = now;
                 fpsFrames = 0;
+                // v1.4.37-beta4 (P10) — the session counters (min + avg)
+                if (cFpsN == 0 || (lastFps > 0 && lastFps < cFpsMin) || cFpsMin == 0) {
+                    if (lastFps > 0) cFpsMin = lastFps;
+                }
+                cFpsSum += lastFps;
+                cFpsN++;
                 try {
                     Diag.log(this, "qr fps=" + lastFps + " decodeMs="
                             + lastDecodeMs + " memRides=" + memRides);

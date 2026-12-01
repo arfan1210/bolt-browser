@@ -397,6 +397,13 @@ public class BrowserActivity extends AppCompatActivity {
     // volume of the document (the hook fallbacks count themselves inside
     // their helpers; the client's own evaluates ride evalInj).
     protected long docStartMs;
+    /** v1.4.37-beta4 (P10) — the doc=new|spa classifier: a commit-visible
+     *  between onPageStarted and onPageFinished marks a NEW document; a
+     *  finish without one is a same-document (pushState) hop. Keyed per
+     *  WebView (the WeakHashMap — each WebView's documents live
+     *  independently). */
+    private final java.util.WeakHashMap<WebView, Boolean> docCommitSeen =
+            new java.util.WeakHashMap<>();
     protected long docCommitMs;
     protected int docInj;
     protected long docInjBytes;
@@ -1075,8 +1082,10 @@ public class BrowserActivity extends AppCompatActivity {
             perfLaunchLogged = true;
             try {
                 long nowMs = android.os.SystemClock.uptimeMillis();
+                long launchMs = nowMs - createdUpMs;
+                statAdd("launchMs", launchMs);   // v1.4.37-beta4 (P10)
                 com.bolt.browser.util.Diag.log(this, "perf launch ms="
-                        + (nowMs - createdUpMs)
+                        + launchMs
                         + " restore=" + com.bolt.browser.core.TabManager.restoreMs
                         + " n=" + (tm != null ? tm.tabs.size() : -1)
                         + " blobs=" + com.bolt.browser.core.TabManager.blobFillMs
@@ -1089,6 +1098,13 @@ public class BrowserActivity extends AppCompatActivity {
         // dispatch passes through the filter unchanged, so releasing here is
         // safe even mid-rotation (the flag survives onPause→onStop→onResume
         // dips, which is exactly what keeps rotation seamless too).
+        // v1.4.37-beta4 (P10) — the frame sampler (the gesture frame-time
+        // percentiles) arms while resumed; the summary emits at onStop
+        try {
+            frameSamplingOn = true;
+            lastFrameAtMs = 0;
+            android.view.Choreographer.getInstance().postFrameCallback(frameCallback);
+        } catch (Throwable ignored) {}
         com.bolt.browser.ui.MediaAwareContent.releaseSpoof();
         super.onResume();
         // v1.3.38: stale in-app-launch marks must never block a legit
@@ -1363,6 +1379,14 @@ public class BrowserActivity extends AppCompatActivity {
 
     @Override
     protected void onStop() {
+        // v1.4.37-beta4 (P10) — THE SESSION SUMMARY (one line, the whole
+        // session self-describing) + the frame sampler stops
+        try {
+            frameSamplingOn = false;
+            android.view.Choreographer.getInstance()
+                    .removeFrameCallback(frameCallback);
+        } catch (Throwable ignored) {}
+        emitSessionSummary();
         super.onStop();
         activityBackground = true;
         // v1.3.27: leaving the app FOR REAL with live background media and no
@@ -2709,6 +2733,7 @@ public class BrowserActivity extends AppCompatActivity {
             try {
                 com.bolt.browser.util.Diag.log(this, "gesture prefs apply=live key="
                         + k + " value=" + v);
+                statAdd("prefLive", 1);   // v1.4.37-beta4 (P10)
             } catch (Throwable ignored) {}
         } catch (Throwable ignored) {}
     }
@@ -2794,6 +2819,7 @@ public class BrowserActivity extends AppCompatActivity {
                             // absence + the excl= row to tell the doors apart)
                             if (tracking) {
                                 edgeNavTracking = true;
+                                statAdd("edgeArms", 1);   // v1.4.37-beta4 (P10)
                                 try {
                                     com.bolt.browser.util.Diag.log(getContext(),
                                             "edgeNav arm=1 door=bolt side="
@@ -2836,7 +2862,11 @@ public class BrowserActivity extends AppCompatActivity {
                                     catch (Throwable ignored) {}
                                 }
                                 edgeSpringBack(go);
-                                // v1.4.37-beta3 (P3) — the commit diag
+                                // v1.4.37-beta4 (P3) — the commit diag
+                                // v1.4.37-beta4 (P10) — the session counters
+                                statAdd(go ? (d == com.bolt.browser.util.EdgeNav.BACK
+                                        ? "edgeCommitBack" : "edgeCommitForward")
+                                        : "edgeCancel", 1);
                                 try {
                                     com.bolt.browser.util.Diag.log(getContext(),
                                             "edgeNav commit=" + (go ? (d ==
@@ -3534,6 +3564,93 @@ public class BrowserActivity extends AppCompatActivity {
         try {
             com.bolt.browser.util.Diag.log(this, "swipe commit " + door
                     + " settle=" + settle);
+            // v1.4.37-beta4 (P10) — the session counters
+            if ("watchdog".equals(settle)) statAdd("swipeCommitWatchdog", 1);
+            else statAdd("swipeCommit" + settle, 1);
+        } catch (Throwable ignored) {}
+    }
+
+    // ---------------- v1.4.37-beta4 (P10) THE SESSION SUMMARY ----------------
+    //
+    // The future-round instrument: one line at onStop — a 15-minute field
+    // dump is SELF-DESCRIBING (every feel-bug diagnosable from the summary
+    // alone). Privacy-safe by construction: the keys are fixed, the values
+    // are counts (hosts ride only in the per-event lines, base domains).
+
+    /** the process-lifetime counts (LinkedHashMap — the line's shape is
+     *  stable). */
+    private final java.util.LinkedHashMap<String, Long> sessionStats =
+            new java.util.LinkedHashMap<>();
+
+    private void statAdd(String k, long v) {
+        try {
+            Long cur = sessionStats.get(k);
+            sessionStats.put(k, (cur == null ? 0L : cur) + v);
+        } catch (Throwable ignored) {}
+    }
+
+    /** the gesture frame-time samples (the Choreographer sampler; the
+     *  percentiles compute off-main at summary time). */
+    private final java.util.concurrent.ConcurrentLinkedQueue<Integer>
+            frameSamples = new java.util.concurrent.ConcurrentLinkedQueue<>();
+    private volatile boolean frameSamplingOn = false;
+    private long lastFrameAtMs = 0;
+
+    private final android.view.Choreographer.FrameCallback frameCallback =
+            new android.view.Choreographer.FrameCallback() {
+        @Override public void doFrame(long frameTimeNanos) {
+            try {
+                long now = frameTimeNanos / 1000000L;
+                if (lastFrameAtMs > 0) {
+                    long delta = now - lastFrameAtMs;
+                    boolean live = edgeNavTracking || tswipeArmed
+                            || (flContent instanceof MediaAwareContent
+                                    && ((MediaAwareContent) flContent).isPtrTracking());
+                    if (live && delta > 0 && delta < 200
+                            && frameSamples.size() < 512) {
+                        frameSamples.offer((int) delta);
+                    }
+                }
+                lastFrameAtMs = now;
+            } catch (Throwable ignored) {}
+            if (frameSamplingOn) {
+                android.view.Choreographer.getInstance().postFrameCallback(this);
+            }
+        }
+    };
+
+    /** the frame-time percentiles (off-main — the summary's ftP50/ftP95). */
+    private int[] framePercentiles() {
+        try {
+            Integer[] boxed = frameSamples.toArray(new Integer[0]);
+            if (boxed.length == 0) return null;
+            int[] s = new int[boxed.length];
+            for (int i = 0; i < boxed.length; i++) s[i] = boxed[i];
+            final int[] out = s;
+            return com.bolt.browser.util.DiagSummary.percentiles(s);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /** the ONE session line (onStop). */
+    private void emitSessionSummary() {
+        try {
+            if (sessionStats.isEmpty() && frameSamples.isEmpty()) return;
+            java.util.Map<String, String> kv = new java.util.LinkedHashMap<>();
+            for (java.util.Map.Entry<String, Long> e : sessionStats.entrySet()) {
+                kv.put(e.getKey(), String.valueOf(e.getValue()));
+            }
+            // the scanner's fps legs (the QR activity's session counters)
+            kv.put("fpsMin", String.valueOf(com.bolt.browser.ui.QrScanActivity.cFpsMin));
+            kv.put("fpsAvg", com.bolt.browser.ui.QrScanActivity.cFpsAvg());
+            int[] pp = framePercentiles();
+            if (pp != null) {
+                kv.put("ftP50", String.valueOf(pp[0]));
+                kv.put("ftP95", String.valueOf(pp[1]));
+            }
+            com.bolt.browser.util.Diag.log(this,
+                    com.bolt.browser.util.DiagSummary.sessionLine(kv));
         } catch (Throwable ignored) {}
     }
 
@@ -5420,7 +5537,10 @@ public class BrowserActivity extends AppCompatActivity {
         // stops unless its site carries the bgPlay whitelist (the carry
         // keeps a whitelisted playing tab attached — the detach sweep
         // below covers the rest with the same law)
-        if (crossTab) stopTabMedia(shownTabRef, "switch");
+        if (crossTab) {
+            stopTabMedia(shownTabRef, "switch");
+            statAdd("switches", 1);   // v1.4.37-beta4 (P10)
+        }
         // v1.3.19: cross-tab media carry-over. The old code detached EVERY
         // tab's WebView here (removeAllViews) — and a detached WebView's
         // renderer is hidden at the native level, which is exactly why music
@@ -6107,6 +6227,7 @@ public class BrowserActivity extends AppCompatActivity {
                     com.bolt.browser.util.Diag.log(this,
                             "media carry allowed=true door=" + door
                                     + " site=" + site);
+                    statAdd("mediaCarries", 1);   // v1.4.37-beta4 (P10)
                 }
                 return;
             }
@@ -6118,6 +6239,7 @@ public class BrowserActivity extends AppCompatActivity {
                 com.bolt.browser.util.Diag.log(this,
                         "media stop door=" + door + " site=" + site
                                 + " allowed=false");
+                statAdd("mediaStops", 1);   // v1.4.37-beta4 (P10)
             }
         } catch (Throwable ignored) {}
     }
@@ -6435,6 +6557,7 @@ public class BrowserActivity extends AppCompatActivity {
                                     + flContent.getWidth() + "x"
                                     + flContent.getHeight());
                 } catch (Throwable ignored) {}
+                statAdd("snapMiss", 1);   // v1.4.37-beta4 (P10)
                 addSwitchVeil(content);
                 return;
             }
@@ -6454,6 +6577,7 @@ public class BrowserActivity extends AppCompatActivity {
                         + snap.getHeight() + " view=" + fl.getWidth() + "x"
                         + fl.getHeight() + " fadeMs=200");
             } catch (Throwable ignored) {}
+            statAdd("snapSrc" + src, 1);   // v1.4.37-beta4 (P10)
             final boolean[] fired = {false};
             final boolean[] byClock = {false};
             final Runnable drop = () -> {
@@ -8243,6 +8367,10 @@ public class BrowserActivity extends AppCompatActivity {
             docCommitMs = -1;
             docInj = 0;
             docInjBytes = 0;
+            // v1.4.37-beta4 (P10) — the doc=new|spa classifier resets: the
+            // new document has NOT committed yet (a finish without a
+            // commit-visible is the same-document hop)
+            try { docCommitSeen.put(view, Boolean.FALSE); } catch (Throwable ignored) {}
             // v1.4.35 — THE PER-DOCUMENT GENERATION BUMP: a new document
             // invalidates every once-per-document gate for this view (the
             // SPA events below share the SAME generation until the next
@@ -8289,6 +8417,8 @@ public class BrowserActivity extends AppCompatActivity {
         @Override
         public void onPageCommitVisible(WebView view, String url) {
             super.onPageCommitVisible(view, url);
+            // v1.4.37-beta4 (P10) — the doc=new marker for the perf nav line
+            try { docCommitSeen.put(view, Boolean.TRUE); } catch (Throwable ignored) {}
             // v1.4.31 — the perf nav commit latency (onPageStarted→commit)
             try { docCommitMs = android.os.SystemClock.uptimeMillis() - docStartMs; } catch (Throwable ignored) {}
             // v1.4.37-beta2 (P3) — the cold-restore leg of the surface law:
@@ -8806,7 +8936,9 @@ public class BrowserActivity extends AppCompatActivity {
                 int inj = docInj + (hookEvalSnapshot() - docHookEval0);
                 long bytes = docInjBytes + (hookBytesSnapshot() - docHookBytes0);
                 Diag.log(BrowserActivity.this, "perf nav commit=" + Math.max(0L, docCommitMs)
-                        + " finish=" + fin + " inj=" + inj + " bytes=" + bytes);
+                        + " finish=" + fin + " inj=" + inj + " bytes=" + bytes
+                        + " doc=" + (Boolean.TRUE.equals(docCommitSeen.get(view))
+                                ? "new" : "spa"));
             } catch (Throwable ignored) {}
             // userscripts: document-end now, document-idle shortly after
             if (!incognito) {
@@ -10669,6 +10801,7 @@ public class BrowserActivity extends AppCompatActivity {
                             + " hrefhost=" + com.bolt.browser.util.Fx
                                     .diagHost(extra == null ? "" : extra));
                 } catch (Throwable ignored) {}
+                statAdd("lpSheet", 1);   // v1.4.37-beta4 (P10)
                 showLinkSheet(w, link, extra, null);
                 return true;
             }
@@ -10705,6 +10838,7 @@ public class BrowserActivity extends AppCompatActivity {
                                                     + com.bolt.browser.util.Fx
                                                             .diagHost(href));
                                 } catch (Throwable ignored) {}
+                                statAdd("lpSheet", 1);   // v1.4.37-beta4 (P10)
                                 showLinkSheet(w, link2, href, null);
                             } else if (imageHit && extra != null
                                     && !extra.trim().isEmpty()) {
@@ -10718,6 +10852,7 @@ public class BrowserActivity extends AppCompatActivity {
                                                     + " resolved=1 door=image src=sync"
                                                     + " prio=image");
                                 } catch (Throwable ignored) {}
+                                statAdd("lpImage", 1);   // v1.4.37-beta4 (P10)
                                 showLinkSheet(w, link, null, extra);
                             } else if (imgOk) {
                                 final java.util.concurrent.atomic.AtomicReference<
@@ -10729,6 +10864,7 @@ public class BrowserActivity extends AppCompatActivity {
                                                     + " resolved=1 door=image src=coords"
                                                     + " prio=image");
                                 } catch (Throwable ignored) {}
+                                statAdd("lpImage", 1);   // v1.4.37-beta4 (P10)
                                 showLinkSheet(w, link3, null, img);
                             } else {
                                 try {
@@ -10737,6 +10873,7 @@ public class BrowserActivity extends AppCompatActivity {
                                                     + " resolved=0 door=selection"
                                                     + " reason=no-anchor");
                                 } catch (Throwable ignored) {}
+                                statAdd("lpSelection", 1);   // v1.4.37-beta4 (P10)
                             }
                         } catch (Throwable ignored) {}
                     });
