@@ -193,13 +193,13 @@ public class Wip4Gate {
             // -> skip; the cadence miss -> walk; a scene change -> walk;
             // outside the budget -> skip even on cadence.
             Boolean w1 = walk == null ? null : bi(walk, null,
-                    40L, MissPlanBudget.WALK_CADENCE_MS, 0, false);
+                    40L, MissPlanBudget.WALK_CADENCE, 0, false);
             Boolean w2 = walk == null ? null : bi(walk, null,
-                    40L, MissPlanBudget.WALK_CADENCE_MS, 3, false);
+                    40L, MissPlanBudget.WALK_CADENCE, 3, false);
             Boolean w3 = walk == null ? null : bi(walk, null,
-                    40L, MissPlanBudget.WALK_CADENCE_MS, 0, true);
+                    40L, MissPlanBudget.WALK_CADENCE, 0, true);
             Boolean w4 = walk == null ? null : bi(walk, null,
-                    200L, MissPlanBudget.WALK_CADENCE_MS, 3, false);
+                    200L, MissPlanBudget.WALK_CADENCE, 3, false);
             boolean ok = w1 != null && !w1 && w2 != null && w2
                     && w3 != null && w3 && w4 != null && !w4;
             Method cheap = m(mp, "isCheapLeg", int.class);

@@ -1108,6 +1108,10 @@ public final class QrCore {
         int n = 0;
         String hit = null;
         int winner = -1;
+        // v1.4.37-beta4 (P8) — the per-frame budget state
+        long usedMs = 0;
+        int skipped = 0;
+        String skipReason = "";
         try {
             // 1. the SESSION MEMORY leg rides FIRST (the user law: the last
             //    winning leg opens the next frame's plan). A U/V-dependent
@@ -1131,16 +1135,19 @@ public final class QrCore {
                 long t1 = System.nanoTime();
                 plan[n] = lastWinner;
                 ms[n] = (t1 - t0) / 1000000;
+                usedMs += ms[n];
                 n++;
                 if (hit != null) winner = lastWinner;
             }
-            // 2. plain + invert
+            // 2. plain + invert (cheap)
             if (hit == null) {
                 long t0 = System.nanoTime();
                 hit = decodeClosed(y, w, h);
                 long t1 = System.nanoTime();
                 plan[n] = LEG_PLAIN;
                 ms[n] = (t1 - t0) / 1000000;
+                usedMs += ms[n];
+                lastLegCost[LEG_PLAIN] = ms[n];
                 n++;
                 if (hit != null) winner = LEG_PLAIN;
             }
@@ -1167,57 +1174,71 @@ public final class QrCore {
                     ? chromaOf(u, v, cw, ch) : null;
             boolean colored = chroma != null && chromaMaxSpread(chroma) >= 8;
             if (hit == null) {
-                if (colored) {
-                    // JUMP STRAIGHT to the greenness legs (the chess.com
-                    // corpse); the full-res closing/quarter legs are SKIPPED
-                    // on colored frames — a code the luma cannot separate
-                    // gains nothing from luma morphology.
-                    // v1.4.37 (P2b): the HALF-RES green attempt rides FIRST
-                    // (the morphology on 1/4 the pixels — the same floor
-                    // skip reads the half plane's own max), the full-res
-                    // green leg is the second attempt. The chess.com shape
-                    // (the live green miss → the walk through
-                    // close-full/quarter/chroma/half-dilate) pays the cheap
-                    // half attempt before the expensive full one.
-                    int[] greens = {LEG_GREEN_HALF, LEG_GREEN};
-                    for (int leg : greens) {
-                        if (hit != null) break;
-                        long t0 = System.nanoTime();
-                        hit = runLiveLeg(leg, y, w, h, uv, new byte[][]{u, v});
-                        long t1 = System.nanoTime();
-                        plan[n] = leg;
-                        ms[n] = (t1 - t0) / 1000000;
-                        n++;
-                        if (hit != null) winner = leg;
-                    }
-                    int[] rest = {LEG_STRETCH, LEG_HALF, LEG_CHROMA,
-                            LEG_HALF_DILATE};
-                    for (int leg : rest) {
-                        if (hit != null) break;
-                        long ta = System.nanoTime();
-                        hit = runLiveLeg(leg, y, w, h, uv, new byte[][]{u, v});
-                        long tb = System.nanoTime();
-                        plan[n] = leg;
-                        ms[n] = (tb - ta) / 1000000;
-                        n++;
-                        if (hit != null) winner = leg;
-                    }
-                } else {
-                    // the gray-scene order: the classic ladder, greenness
-                    // last (its degenerate skip keeps it cheap there) — the
-                    // half-res green attempt rides ahead of the full one
-                    int[] rest = {LEG_STRETCH, LEG_HALF, LEG_CLOSE_FULL,
-                            LEG_QUARTER, LEG_CHROMA, LEG_HALF_DILATE,
-                            LEG_GREEN_HALF, LEG_GREEN};
-                    for (int leg : rest) {
-                        if (hit != null) break;
-                        long ta = System.nanoTime();
-                        hit = runLiveLeg(leg, y, w, h, uv, new byte[][]{u, v});
-                        long tb = System.nanoTime();
-                        plan[n] = leg;
-                        ms[n] = (tb - ta) / 1000000;
-                        n++;
-                        if (hit != null) winner = leg;
+                // v1.4.37-beta4 (P8) — THE CHEAP PLAN (every frame): the
+                // legs the budget law runs on every miss — half-res
+                // morphology, the stretch, the half plane, the half-res
+                // greenness. The full-res closing/quarter legs and the
+                // full greenness ride the CADENCED walk below.
+                int[] cheap = colored
+                        ? new int[]{LEG_GREEN_HALF, LEG_STRETCH, LEG_HALF}
+                        : new int[]{LEG_STRETCH, LEG_HALF, LEG_GREEN_HALF};
+                for (int leg : cheap) {
+                    if (hit != null) break;
+                    long t0 = System.nanoTime();
+                    hit = runLiveLeg(leg, y, w, h, uv, new byte[][]{u, v});
+                    long t1 = System.nanoTime();
+                    plan[n] = leg;
+                    ms[n] = (t1 - t0) / 1000000;
+                    usedMs += ms[n];
+                    if (n < lastLegCost.length) lastLegCost[leg] = ms[n];
+                    n++;
+                    if (hit != null) winner = leg;
+                }
+                // 4. THE EXPENSIVE WALK (the cadence + the scene signature
+                //    + the budget — the fps two-strikes mechanism): the
+                //    walk frames are the 4th miss (or a scene change); a
+                //    frame whose cheap plan already spent the budget
+                //    defers to the next cadence frame.
+                if (hit == null) {
+                    missStreak++;
+                    int sig = sceneSignature(y, w, h);
+                    boolean sceneChanged = lastWalkSig != Integer.MIN_VALUE
+                            && sig != lastWalkSig;
+                    boolean due = com.bolt.browser.util.MissPlanBudget.walkDue(
+                            usedMs, com.bolt.browser.util.MissPlanBudget.WALK_CADENCE,
+                            missStreak, sceneChanged);
+                    if (!due) {
+                        skipped++;
+                        skipReason = usedMs >= com.bolt.browser.util
+                                .MissPlanBudget.BUDGET_MS ? "budget" : "walk-cadence";
+                    } else {
+                        missStreak = 0;
+                        lastWalkSig = sig;
+                        int[] walk = colored
+                                ? new int[]{LEG_CHROMA, LEG_HALF_DILATE, LEG_GREEN}
+                                : new int[]{LEG_CLOSE_FULL, LEG_QUARTER,
+                                        LEG_CHROMA, LEG_HALF_DILATE, LEG_GREEN};
+                        for (int leg : walk) {
+                            if (hit != null) break;
+                            if (usedMs > com.bolt.browser.util
+                                    .MissPlanBudget.WALK_CAP_MS) {
+                                skipped++;
+                                skipReason = "walk-cap";
+                                break;
+                            }
+                            long t0 = System.nanoTime();
+                            hit = runLiveLeg(leg, y, w, h, uv, new byte[][]{u, v});
+                            long t1 = System.nanoTime();
+                            plan[n] = leg;
+                            ms[n] = (t1 - t0) / 1000000;
+                            usedMs += ms[n];
+                            if (n < lastLegCost.length) lastLegCost[leg] = ms[n];
+                            n++;
+                            if (hit != null) {
+                                winner = leg;
+                                lastWalkWinner = leg;   // the miss-memory
+                            }
+                        }
                     }
                 }
             }
@@ -1226,11 +1247,64 @@ public final class QrCore {
         }
         lastPlan = java.util.Arrays.copyOf(plan, n);
         lastLegMs = java.util.Arrays.copyOf(ms, n);
+        lastBudgetUsedMs = usedMs;
+        lastSkipCount = skipped;
+        lastSkipReason = skipReason;
+        lastFrameHit = hit != null && !hit.trim().isEmpty();
+        if (!lastFrameHit) missStreakOut = missStreak;
         if (hit != null && !hit.trim().isEmpty() && winner >= 0) {
             lastWinningLeg = winner;
             return hit;
         }
         return (hit != null && !hit.trim().isEmpty()) ? hit : null;
+    }
+
+    // -------------- v1.4.37-beta4 (P8) the budget state (the diag reads) --------------
+    /** misses since the last walked frame (the cadence counter). */
+    static int missStreak = 0;
+    /** the last walked frame's cheap scene signature (Integer.MIN_VALUE
+     *  = no walk yet — the first miss always walks). */
+    static int lastWalkSig = Integer.MIN_VALUE;
+    /** the last walk's winning leg (the miss-memory — it rides the next
+     *  frame's session memory through lastWinningLeg too). */
+    static int lastWalkWinner = -1;
+    /** the adaptive per-leg cost memory (the budget's estimate leg). */
+    static final long[] lastLegCost = new long[16];
+    /** the last frame's budget rows (the qr legs diag reads them). */
+    public static volatile long lastBudgetUsedMs = 0;
+    public static volatile int lastSkipCount = 0;
+    public static volatile String lastSkipReason = "";
+    public static volatile boolean lastFrameHit = false;
+    public static volatile int missStreakOut = 0;
+
+    /** the cheap scene signature: a stride-sampled mean per QUARTER,
+     *  quantized to 16 luma buckets each (~4k samples, sub-ms). A
+     *  changed signature forces the expensive walk immediately (a new
+     *  scene can hold the code the cheap plan cannot see). */
+    static int sceneSignature(byte[] y, int w, int h) {
+        try {
+            int q0 = 0, q1 = 0, q2 = 0, q3 = 0, n0 = 0, n1 = 0, n2 = 0, n3 = 0;
+            int halfW = w >> 1, halfH = h >> 1;
+            for (int py = 0; py < h; py += 61) {
+                int row = py * w;
+                boolean top = py < halfH;
+                for (int px = (py % 2) * 31; px < w; px += 62) {
+                    int lum = (y[row + px] & 0xFF) >> 4;   // 16 buckets
+                    if (top) {
+                        if (px < halfW) { q0 += lum; n0++; }
+                        else { q1 += lum; n1++; }
+                    } else {
+                        if (px < halfW) { q2 += lum; n2++; }
+                        else { q3 += lum; n3++; }
+                    }
+                }
+            }
+            int m0 = n0 > 0 ? q0 / n0 : 0, m1 = n1 > 0 ? q1 / n1 : 0;
+            int m2 = n2 > 0 ? q2 / n2 : 0, m3 = n3 > 0 ? q3 / n3 : 0;
+            return (m0 << 12) | (m1 << 8) | (m2 << 4) | m3;
+        } catch (Throwable t) {
+            return Integer.MIN_VALUE;
+        }
     }
 
     /** one leg of the live plan. extra carries the already-built U/V planes

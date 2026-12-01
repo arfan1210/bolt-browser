@@ -845,7 +845,14 @@ public class QrScanActivity extends AppCompatActivity {
                             ? QrCore.legName(QrCore.lastWinningLeg) : "none")
                     + " ms=" + m + " total=" + total
                     + " mem=" + (memRides > 0 ? "ride" : "none")
-                    + " rides=" + memRides;
+                    + " rides=" + memRides
+                    // v1.4.37-beta4 (P8) — the budget rows: the frame's
+                    // spent decode time, the walk-cadence skips + why
+                    + " budget=" + QrCore.lastBudgetUsedMs
+                    + " skip=" + QrCore.lastSkipCount
+                    + (QrCore.lastSkipReason.isEmpty() ? ""
+                            : " skipWhy=" + QrCore.lastSkipReason)
+                    + " streak=" + QrCore.missStreakOut;
             if (win) Diag.log(this, line);
             else if (SystemClock.uptimeMillis() - missLogAt > 2000) {
                 Diag.log(this, line);
