@@ -639,6 +639,16 @@ public class BrowserActivity extends AppCompatActivity {
                     new String[]{Manifest.permission.POST_NOTIFICATIONS}, 66);
         }
 
+        // v1.4.37-beta3 (P7) — THE COLD TAB-COUNT PROBE (the creep read-back):
+        // every cold start names the restored tab count + the delivery's
+        // action — the maintainer's 3-launch probe reads the delta directly
+        // (the beta2 creep 71->72->74 had no per-launch line to name it).
+        try {
+            com.bolt.browser.util.Diag.log(this, "tabs cold="
+                    + tm.tabs.size() + " active=" + tm.active
+                    + " act=" + (getIntent() == null ? "null"
+                            : String.valueOf(getIntent().getAction())));
+        } catch (Throwable ignored) {}
         handleIntent(getIntent());
         if (tm.tabs.isEmpty()) tm.addTab(new Tab());
         showTab(tm.active < 0 ? 0 : tm.active);
@@ -723,14 +733,12 @@ public class BrowserActivity extends AppCompatActivity {
         } catch (Throwable t) {
             return;   // a broken intent never falls through to a duplicate
         }
-        try {  // v1.4.37-beta2 (P7) — the VIEW/search door's breadcrumb
-            com.bolt.browser.util.Diag.log(this, "intent view face="
-                    + (incognito ? "incognito" : "main")
-                    + " act=" + (i.getAction() == null ? "null" : i.getAction())
-                    + " tab=new host="
-                    + com.bolt.browser.util.Fx.hostOf(
-                            i.getDataString() == null ? "" : i.getDataString()));
-        } catch (Throwable ignored) {}
+        // v1.4.37-beta3 (P7) — THE DIAG TELLS THE TRUTH: the beta2 diag sat
+        // HERE — before any spawn decision — and printed 'tab=new' for EVERY
+        // gate-passing delivery, including a MAIN/launcher relaunch that
+        // spawns nothing (the field's false 'act=MAIN tab=new' line). The
+        // spawn diag now fires ONLY at the spawn points below, with the
+        // action that really spawned (IntentDoor.spawnsTab is the law).
         // v1.3.79 — the search widget tap: open the omnibox ready to type
         try {
             if (i != null && i.getBooleanExtra("bolt_focus_search", false)) {
@@ -786,7 +794,9 @@ public class BrowserActivity extends AppCompatActivity {
                     if (forwardToIncognitoIfLast(i)) return;
                     try {
                         com.bolt.browser.util.Diag.log(this,
-                                "search intent " + act + " handled (normal)");
+                                "intent search face="
+                                        + (incognito ? "incognito" : "main")
+                                        + " act=" + act + " tab=new door=search");
                     } catch (Throwable ignored) {}
                     try { openQueryInNewTab(q.trim()); } catch (Throwable ignored) {}
                     return;   // a search entry is fully handled — never fall
@@ -797,6 +807,35 @@ public class BrowserActivity extends AppCompatActivity {
         if (i == null || i.getData() == null) return;
         String u = i.getDataString();
         if (u != null && u.startsWith("http")) {
+            // v1.4.37-beta3 (P7) — THE COLD-REPLAY VETO: tabs.json is the
+            // single tab memory. A COLD delivery (onCreate) whose URL
+            // already rides a restored tab is the task's base VIEW intent
+            // being re-delivered (the OEM drops the history flag) — a
+            // REPLAY, never a fresh link; the restore already holds it. A
+            // genuinely NEW external link (its URL rides no tab) still
+            // opens its tab (the beta2 law); a warm onNewIntent delivery
+            // always handles (the consumed-once law's shape).
+            if (!fromNewIntent) {
+                try {
+                    java.util.List<String> held = new ArrayList<>();
+                    synchronized (tm.tabs) {
+                        for (Tab ht : tm.tabs) {
+                            if (ht != null && ht.url != null) held.add(ht.url);
+                        }
+                    }
+                    if (com.bolt.browser.util.IntentDoor.isReplay(u,
+                            held.toArray(new String[0]))) {
+                        try {
+                            com.bolt.browser.util.Diag.log(this,
+                                    "intent view replay=vetoed tab=held host="
+                                            + com.bolt.browser.util.Fx.baseDomain(
+                                                    com.bolt.browser.util.Fx.hostOf(u)));
+                        } catch (Throwable ignored) {}
+                        try { setIntent(new Intent(Intent.ACTION_MAIN)); } catch (Throwable ignored) {}
+                        return;
+                    }
+                } catch (Throwable ignored) {}
+            }
             Tab t = new Tab();
             t.isHome = false;
             t.url = u;
@@ -808,6 +847,17 @@ public class BrowserActivity extends AppCompatActivity {
             t.openerTid = 0L;
             tm.addTab(t);
             showTab(tm.tabs.size() - 1);
+            // v1.4.37-beta3 (P7) — THE SPAWN DIAG (the truth): this line
+            // fires ONLY because a tab was really added, with the action
+            // that spawned it
+            try {
+                com.bolt.browser.util.Diag.log(this, "intent view face="
+                        + (incognito ? "incognito" : "main")
+                        + " act=" + (i.getAction() == null ? "null" : i.getAction())
+                        + " tab=new idx=" + (tm.tabs.size() - 1) + " host="
+                        + com.bolt.browser.util.Fx.baseDomain(
+                                com.bolt.browser.util.Fx.hostOf(u)));
+            } catch (Throwable ignored) {}
             // v1.4.37-beta2 (P10) — THE CONSUMED-ONCE LAW's erasure: the
             // intent instance is now spent. Any later getIntent() (a
             // same-process recreation, a Recents re-delivery) reads the
