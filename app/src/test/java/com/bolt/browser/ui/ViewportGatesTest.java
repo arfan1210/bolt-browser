@@ -61,8 +61,17 @@ public class ViewportGatesTest {
 
     @Test
     public void desktopCommit_sweepsViewportOncePerDocument() {
-        setup(DESKTOP_UA);
+        setup(null);
+        // the DESKTOP FLAG is the user-facing input (the page-menu chip):
+        // the UA heal computes the desktop UA from it and writes it — the
+        // committed identity is what the sweep reads (a UA injected into
+        // the settings directly would be healed back to the default).
+        // site prefs ride the BASE domain (the v1.3.87 law — a flag set
+        // on the full host silently does nothing)
+        a.prefs.setSite("example.com", "desktop", true);
         client().onPageStarted(t.web, "https://chat.example.com/room", null);
+        assertTrue("the heal put the desktop UA on the view",
+                t.web.getSettings().getUserAgentString().contains("Windows NT"));
         int before = a.docInj;
         client().onPageCommitVisible(t.web, "https://chat.example.com/room");
         int after = a.docInj;
@@ -77,7 +86,7 @@ public class ViewportGatesTest {
 
     @Test
     public void mobileCommit_neverSweeps() {
-        setup(MOBILE_UA);
+        setup(null);   // the default (mobile) UA — no site flags
         client().onPageStarted(t.web, "https://chat.example.com/room", null);
         int before = a.docInj;
         client().onPageCommitVisible(t.web, "https://chat.example.com/room");
@@ -87,7 +96,7 @@ public class ViewportGatesTest {
 
     @Test
     public void mediaEval_oncePerDocument() {
-        setup(DESKTOP_UA);
+        setup(null);
         client().onPageStarted(t.web, "https://chat.example.com/room", null);
         int before = a.docInj;
         client().onPageFinished(t.web, "https://chat.example.com/room");
@@ -114,8 +123,11 @@ public class ViewportGatesTest {
         // the diag's "dark commit-pass" line (the v1.4.18 breadcrumb —
         // the chain's eval itself rides the raw evaluateJavascript, so
         // the breadcrumb IS the evidence channel).
-        setup(DESKTOP_UA);
-        a.prefs.setSite("chat.example.com", "dark", true);
+        setup(null);
+        // pin the ambient dark pref OFF (Robolectric's night mode must not
+        // run the chain for us — the probe measures the SITE flag)
+        a.prefs.set("webDark", false);
+        a.prefs.setSite("example.com", "dark", true);
         client().onPageStarted(t.web, "https://chat.example.com/room", null);
         diagClear();
         client().onPageCommitVisible(t.web, "https://chat.example.com/room");
@@ -126,7 +138,8 @@ public class ViewportGatesTest {
         assertEquals("a second dark commit on the SAME document NEVER "
                 + "re-runs the chain (the per-document token — the Gmail "
                 + "inj ladder is dead)", 0, diagCount("dark commit-pass"));
-        a.prefs.setSite("chat.example.com", "dark", false);
+        a.prefs.setSite("example.com", "dark", false);
+        a.prefs.set("webDark", false);
     }
 
     /** reflect Diag's pending buffer (the evidence channel). */

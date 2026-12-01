@@ -1798,6 +1798,13 @@ public class BrowserActivity extends AppCompatActivity {
     private final android.os.Handler stallHandler = new android.os.Handler();
     private Runnable stallRunnable = null;
     private boolean stallRetried = false;
+    // v1.4.35 — the SELF-RETRY marker: the watchdog's own bounded retry
+    // re-arms the watchdog through the retried load's onPageStarted —
+    // that arm must PRESERVE the retry budget (one retry total), while
+    // every USER-initiated navigation resets it. Without this, the
+    // budget reset on every re-arm made the retry count infinite (the
+    // Robolectric clock probe caught it).
+    private boolean stallSelfArming = false;
 
     // ---- v1.4.35 — THE PER-DOCUMENT GATES (the Gmail inj=1..15 corpse):
     // every "once per document" pass is keyed on a per-(WebView, document)
@@ -1855,7 +1862,12 @@ public class BrowserActivity extends AppCompatActivity {
      *  (per navigation: onPageStarted is the arming moment). */
     private void armStallWatchdog(WebView view, String url) {
         cancelStallWatchdog(null);
-        stallRetried = false;
+        if (stallSelfArming) {
+            // this arm rides the watchdog's OWN retry — the budget stands
+            stallSelfArming = false;
+        } else {
+            stallRetried = false;   // a user-initiated navigation: fresh budget
+        }
         final WebView w = view;
         final String target = url;
         stallRunnable = () -> {
@@ -1875,6 +1887,7 @@ public class BrowserActivity extends AppCompatActivity {
                                 "stall retry 25000ms url=" + shortUrl(target));
                     } catch (Throwable ignored) {}
                     try { w.stopLoading(); } catch (Throwable ignored) {}
+                    stallSelfArming = true;   // the re-arm preserves the budget
                     try { w.reload(); } catch (Throwable ignored) {}
                 } else {
                     // the retry stalled too — the honest verdict: an overlay
@@ -6573,6 +6586,12 @@ public class BrowserActivity extends AppCompatActivity {
                 // and repaints the unpainted canvas before the first paint
                 // of the new document (the white-flash fix's canvas leg).
                 try { t.applyWebDark(BrowserActivity.this, view); } catch (Throwable ignored) {}
+                // v1.4.35 — THE LOADING FLAG LANDS BEFORE updateBars (the
+                // X must be on the button at the SAME beat the flag
+                // rises — the updateBars call below repaints the icon
+                // from this flag; setting it after that call left the
+                // reload arrows up for the whole first paint).
+                t.loadingNow = true;
                 // v1.3.98 — THE UA HEAL, START HALF (see Tab.applyUaFor): this
                 // is the ONLY hook that sees BACK/FORWARD navigations
                 // (shouldOverrideUrlLoading fires for neither) — the path
@@ -6593,12 +6612,9 @@ public class BrowserActivity extends AppCompatActivity {
             vProgress.getLayoutParams().width = Fx.dp(BrowserActivity.this, 20);
             vProgress.requestLayout();
             vProgress.setVisibility(View.VISIBLE);
-            // v1.4.35 — THE LOADING FLAG + THE WATCHDOG: this navigation is
-            // now in flight — the toolbar button turns into the X and the
-            // stalled-load watchdog arms (~25 s; see the field block).
-            // errUrl's reset above keeps the overlay retired for the new
-            // navigation.
-            if (t != null) t.loadingNow = true;
+            // v1.4.35 — THE WATCHDOG ARMS (the flag itself was set with
+            // the tab bookkeeping above, before updateBars could paint
+            // the stale icon).
             armStallWatchdog(view, url);
             // v1.4.31 — the perf nav accumulators reset for this document
             docStartMs = android.os.SystemClock.uptimeMillis();
@@ -7127,6 +7143,7 @@ public class BrowserActivity extends AppCompatActivity {
                 if (et != null) et.loadingNow = false;
                 cancelStallWatchdog("error");
                 showErrorOverlay(view, orig);
+                if (et != null && et == activeTab()) updateBars();
             }
         }
 
@@ -7180,6 +7197,7 @@ public class BrowserActivity extends AppCompatActivity {
                     if (ht != null) ht.loadingNow = false;
                     cancelStallWatchdog("http error");
                     showErrorOverlay(view, orig);
+                    if (ht == activeTab()) updateBars();
                     return;
                 }
                 if (code != 401 && code != 403) return;
@@ -7229,7 +7247,7 @@ public class BrowserActivity extends AppCompatActivity {
         // Retry, a subframe failure stays a diag line.
         @Override
         public void onReceivedSslError(WebView view,
-                android.net.http.SslErrorHandler handler,
+                android.webkit.SslErrorHandler handler,
                 android.net.http.SslError error) {
             try { handler.cancel(); } catch (Throwable ignored) {}
             try {
@@ -7254,6 +7272,7 @@ public class BrowserActivity extends AppCompatActivity {
                     st.loadingNow = false;
                     cancelStallWatchdog("ssl error");
                     showErrorOverlay(view, orig);
+                    if (st == activeTab()) updateBars();
                 } else {
                     try {
                         com.bolt.browser.util.Diag.log(BrowserActivity.this,

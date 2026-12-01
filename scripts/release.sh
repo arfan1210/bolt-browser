@@ -800,13 +800,11 @@ python3 scripts/test_v1433.py
 # (the glare-gradient corpse: the pre-1.4.34 ladder MISSES, the quarter
 # leg DECODES) + the v1.4.33 dot-corpse regression pin
 python3 scripts/test_v1434.py
-mark gates
 # ---- v1.4.35 — THE ALWAYS-FILL + PURE-ANGLE LAWS + THE GREENNESS PLANE
 # (P1 the preview geometry incl. the V2 display chain on the compiled-real
 # QrPreviewGeom at producer 0/90/180/270; P2 the QR greenness decode on the
 # REAL photo fixtures + the synthetic regression + the floor windows)
 python3 scripts/test_v1435.py
-mark gates
 # ---- v1.4.35b — THE RELOAD-TO-X LAW + THE ERROR OVERLAY/WATCHDOG + THE
 # DESKTOP VIEWPORT + THE PER-DOCUMENT GATES (P3-P6; the behavioral dw probe
 # rides node)

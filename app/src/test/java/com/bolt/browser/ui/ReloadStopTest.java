@@ -8,8 +8,6 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.annotation.Config;
-import org.robolectric.shadows.ShadowImageView;
-
 import com.bolt.browser.R;
 import com.bolt.browser.core.Tab;
 
@@ -52,8 +50,26 @@ public class ReloadStopTest {
         assertNotNull("the web tab attached with a real WebView", t.web);
     }
 
-    private int reloadIcon() {
-        return org.robolectric.Shadows.shadowOf(a.btnReload).getImageResource();
+    /** the honest icon probe: the drawable's created-from-resource id
+     *  (Robolectric records it at inflation; an embolden LayerDrawable
+     *  resolves through its layers). */
+    private boolean iconIs(int res) {
+        return iconResOf(a.btnReload.getDrawable()) == res;
+    }
+
+    private int iconResOf(android.graphics.drawable.Drawable d) {
+        if (d == null) return -1;
+        int id = org.robolectric.Shadows.shadowOf(d).getCreatedFromResId();
+        if (id > 0) return id;
+        if (d instanceof android.graphics.drawable.LayerDrawable) {
+            android.graphics.drawable.LayerDrawable ld =
+                    (android.graphics.drawable.LayerDrawable) d;
+            for (int i = 0; i < ld.getNumberOfLayers(); i++) {
+                int r = iconResOf(ld.getDrawable(i));
+                if (r > 0) return r;
+            }
+        }
+        return -1;
     }
 
     private WebViewClient client() {
@@ -64,31 +80,30 @@ public class ReloadStopTest {
     public void loading_turnsReloadIntoX_andTapStops() {
         setup();
         // the idle toolbar is the reload arrows
-        assertEquals(R.drawable.ic_reload, reloadIcon());
+        assertTrue("the idle toolbar is the reload arrows", iconIs(R.drawable.ic_reload));
         assertFalse(t.loadingNow);
 
         // a navigation starts through the REAL client callback
         client().onPageStarted(t.web, "https://example.com/page", null);
         assertTrue("loadingNow raised by onPageStarted", t.loadingNow);
-        assertEquals("the button IS the X while loading",
-                R.drawable.ic_close, reloadIcon());
+        assertTrue("the button IS the X while loading", iconIs(R.drawable.ic_close));
 
         // the X tap: the loading branch — the flag clears, the icon
         // returns, the watchdog is disarmed (stallRunnable null)
         a.btnReload.performClick();
         assertFalse("the tap cleared the loading state", t.loadingNow);
-        assertEquals("the button is the reload arrows again",
-                R.drawable.ic_reload, reloadIcon());
+        assertTrue("the button is the reload arrows again",
+                iconIs(R.drawable.ic_reload));
     }
 
     @Test
     public void finished_retiresTheX() {
         setup();
         client().onPageStarted(t.web, "https://example.com/page", null);
-        assertEquals(R.drawable.ic_close, reloadIcon());
+        assertTrue(iconIs(R.drawable.ic_close));
         client().onPageFinished(t.web, "https://example.com/page");
         assertFalse("finished clears the loading state", t.loadingNow);
-        assertEquals(R.drawable.ic_reload, reloadIcon());
+        assertTrue("the idle toolbar is the reload arrows", iconIs(R.drawable.ic_reload));
     }
 
     @Test
@@ -107,8 +122,7 @@ public class ReloadStopTest {
                 t.errUrl);
         assertTrue(t.errUrl.startsWith("http"));
         assertFalse("the error ends the loading state", t.loadingNow);
-        assertEquals("the overlay retires the X", R.drawable.ic_reload,
-                reloadIcon());
+        assertTrue("the overlay retires the X", iconIs(R.drawable.ic_reload));
     }
 
     @Test
@@ -117,7 +131,7 @@ public class ReloadStopTest {
         client().onPageStarted(t.web, "https://example.com/slow", null);
         assertTrue(t.loadingNow);
         // advance the main-looper clock past the 25 s arm
-        org.robolectric.Robolectric.idleMainLooper(26000);
+        org.robolectric.shadows.ShadowLooper.idleMainLooper(26000);
         // fire #1 = the ONE bounded retry: stopLoading + reload — the
         // loading state stays (the retried load is still in flight here,
         // since no real engine answers reload under Robolectric)
@@ -125,7 +139,7 @@ public class ReloadStopTest {
         // arm again (the retried load's own onPageStarted on a real
         // engine) — the SECOND firing must surface the overlay
         client().onPageStarted(t.web, "https://example.com/slow", null);
-        org.robolectric.Robolectric.idleMainLooper(26000);
+        org.robolectric.shadows.ShadowLooper.idleMainLooper(26000);
         assertTrue("the second stall firing surfaces the overlay (a Retry "
                 + "button ON the content pane)", retryOverlayUp());
         assertFalse("the overlay clears the loading state", t.loadingNow);
@@ -139,7 +153,7 @@ public class ReloadStopTest {
         // the user taps the X — the watchdog must never fire under a
         // manually stopped load
         a.btnReload.performClick();
-        org.robolectric.Robolectric.idleMainLooper(30000);
+        org.robolectric.shadows.ShadowLooper.idleMainLooper(30000);
         assertNullWatchdog();
         assertFalse(t.loadingNow);
     }
