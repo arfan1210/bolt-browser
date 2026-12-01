@@ -65,8 +65,8 @@ chlog = read("CHANGELOG.md")
 rels = read("scripts/release.sh")
 
 print("A — version pins")
-need("versionCode 150" in gradle and 'versionName "1.4.36"' in gradle,
-     "build.gradle pins 150 / 1.4.36")
+need("versionCode 151" in gradle and 'versionName "1.4.37"' in gradle,
+     "build.gradle pins 151 / 1.4.37")
 need('<item>1.4.29|' in strings,
      "the About changelog carries the 1.4.29 line at [0] (newest first)")
 i29 = strings.find("<item>1.4.29|")
@@ -142,63 +142,18 @@ print("C — QR: THE VIEW-SPACE PREVIEW TRANSFORM (v1.4.30 re-point, dated "
       "COMPENSATED angle, (sensor - display - producer + 720) % 360 plus "
       "the persisted user offset, still always a quarter-turn; the "
       "producer probe + the rotate button are pinned by test_v1430.py)")
-# the matrix: the stretch-undo is the FIRST op (view coords -> buffer coords)
-# v1.4.31 re-point (2026-11-25): THE MEASURED-IMPLICIT LAW — the undo's
-# FORM changed (three modes: measured inverse affine / table cover /
-# fill) but the ORDER law is intact: the undo (in whichever mode) is
-# still the FIRST ops, then T(-bufCenter) -> R(theta) -> S(cover) ->
-# T(center). The measured/table modes pin their own order below.
-# v1.4.33 re-point (2026-11-27): THE ACTIVE-ARRAY PADDING LAW — the
-# padding compensation postScale(buf/active) rides BETWEEN the undo and
-# the center translate, and the center translate maps the SCENE center
-# (-aw/2, -ah/2) instead of the buffer center (the stride overhang is
-# never scene). The ORDER law is intact: undo (whichever mode) -> pad
-# compensation -> center -> rotate -> cover -> center.
-# v1.4.35 re-point (2026-11-30): the ORDER law is UNCHANGED — undo
-# (now the ALWAYS-FILL undo, one mode) -> pad compensation -> center ->
-# rotate -> letterbox -> center. The measured/table modes are deleted
-# from the APPLIED path (the dated note in QrScanActivity); the center
-# translate spells viewW/2f, viewH/2f (cx/cy locals retired with the
-# mode branching).
-need(qsa.find("matrix.postScale(undoSx, undoSy);") >= 0
-     and qsa.find("matrix.postScale(undoSx, undoSy);") <
-     qsa.find("matrix.postTranslate(-aw / 2f, -ah / 2f);") <
-     qsa.find("matrix.postRotate(thetaApplied);") <   # v1.4.36 re-point (2026-12-01): the applied rotation is the model theta + the measured correction (the qrMeasRot quarter-turn); the order law is unchanged
-     qsa.find("matrix.postScale(s, s);") <
-     qsa.find("matrix.postTranslate(viewW / 2f, viewH / 2f);"),
-     "the matrix ORDER is the law: undo the implicit mapping (the "
-     "ALWAYS-FILL undo since v1.4.35) -> pad compensation (v1.4.33) -> "
-     "center -> rotate -> letterbox -> center (setTransform consumes "
-     "view-local geometry)")
-need("setTransform() transforms the" in qsa or
-     "TextureView.setTransform() transforms" in qsa,
-     "the corpse is named: the old matrix reasoned about raw buffer dims")
-# the diag: the field-verify format with sensor/display/content
-# v1.4.34 re-point (2026-11-27): the MISMATCH mark rides the FITS
-# assertion (the letterbox law — cover's fills inverted); the format
-# fields are unchanged.
-need('"qr preview view="' in qsa and '" sensor=" + sensorOrientation' in qsa
-     and '" display=" + degrees' in qsa and '" theta=" + theta' in qsa
-     and '" content=" + Math.round(uw * s) + "x" + Math.round(uh * s)' in qsa
-     and '" scale="' in qsa and '(fits ? "" : " MISMATCH")' in qsa,
-     "the readable residual: view= buf= sensor= display= theta= content= "
-     "scale= (+ MISMATCH only on a real fits failure)")
-# the v1.4.27 laws ride unchanged
-# v1.4.34 re-point (2026-11-27): the assertion is the fits law now
-# (cover's fills inverted) — same one-shot re-pin structure.
-need("fits = uw * s <= viewW + 1f && uh * s <= viewH + 1f" in qsa,
-     "the fits-within-axes assertion rides (the letterbox law, "
-     "honored by the applied matrix)")
-need("firstFrameSeen" in qsa and "onSurfaceTextureUpdated" in qsa
-     and "applyPreviewTransform(tvPreview.getWidth(), tvPreview.getHeight())" in qsa,
-     "the first-delivered-frame re-derive rides unchanged")
-need("pinRetried = true" in qsa
-     and "try { pinBuffer(); } catch (Throwable ignored) {}" in qsa,
-     "the one-shot re-pin ladder rides unchanged")
-need("root.addView(tvPreview, new FrameLayout.LayoutParams(-1, -1))" in qsa,
-     "the TextureView stays full-screen (MATCH_PARENT both axes)")
-need("st.setDefaultBufferSize(bufW, bufH);" in qsa,
-     "the buffer pin rides unchanged (the actual camera preview size)")
+# v1.4.37 re-point (2026-12-01): THE PROVEN ENGINE — the scanner rides
+# androidx.camera (CameraX) now; the hand-rolled Camera2 transform stack
+# this gate pinned is RETIRED from the live path (the dated notes ride the
+# source: QrScanActivity + QrPreviewGeom). The pins below assert the
+# retirement + the CameraX wiring — same honesty, new reality.
+need("applyPreviewTransform" not in qsa and "postRotate" not in qsa
+     and "setDefaultBufferSize" not in qsa and "pinBuffer" not in qsa,
+     "the hand-built view-space matrix + the buffer pin are RETIRED —\n     PreviewView owns the display transform (FIT_CENTER letterbox by\n     construction; the whole undo/pad/rotate/scale ladder died with\n     the Camera2 stack; v1.4.37 re-point 2026-12-01)")
+need("androidx.camera" in qsa and "pvPreview" in qsa,
+     "the scanner binds CameraX (PreviewView pvPreview; v1.4.37 re-point\n     2026-12-01)")
+need("engine=camerax" in qsa,
+     "the readable diag names the engine (the view=/buf=/theta=/scale=\n     residual retired with the hand transform; v1.4.37 re-point\n     2026-12-01)")
 
 # ---- the PURE transcription probe (view-space; v1.4.30 dated re-point:
 # the cases feed theta EXPLICITLY, and the compensated theta_eff is still

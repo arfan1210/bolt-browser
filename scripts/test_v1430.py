@@ -85,8 +85,8 @@ settings = read("app/src/main/java/com/bolt/browser/ui/SettingsItemsActivity.jav
 readme = read("README.md")
 
 print("A — version pins")
-need("versionCode 150" in gradle and 'versionName "1.4.36"' in gradle,
-     "build.gradle pins 150 / 1.4.36")
+need("versionCode 151" in gradle and 'versionName "1.4.37"' in gradle,
+     "build.gradle pins 151 / 1.4.37")
 need('<item>1.4.30|' in strings,
      "the About changelog carries the 1.4.30 line at [0] (newest first)")
 i30 = strings.find("<item>1.4.30|")
@@ -99,15 +99,20 @@ need("## [1.4.30] — 2026-11-24" in chlog and
 print()
 print("B — QR: THE PRODUCER-TRANSFORM COMPENSATION + THE USER'S ROTATION")
 # the producer probe: reads the transform matrix TextureView already applies
-need("st.getTransformMatrix(stMatrix);" in qsa
-     and "extractProducerRotation(stMatrix);" in qsa,
-     "the delivered frame probes the PRODUCER transform (the matrix "
-     "TextureView already applies internally)")
-need("static int extractProducerRotation(float[] m) {" in qsa
-     and "Math.atan2((double) m[1], (double) m[0])" in qsa,
-     "extractProducerRotation: atan2(m[1], m[0]) snapped to quarter-turns")
-need("if (Double.isNaN(deg)) return 0;" in qsa,
-     "the NaN guard (a singular matrix reads as 0, never crashes)")
+# v1.4.37 re-point (2026-12-01): THE PROVEN ENGINE — the scanner rides
+# androidx.camera (CameraX) now; the hand-rolled Camera2 transform stack
+# this gate pinned is RETIRED from the live path (the dated notes ride the
+# source: QrScanActivity + QrPreviewGeom). The pins below assert the
+# retirement + the CameraX wiring — same honesty, new reality.
+need("extractProducerRotation" not in qsa and "probeProducer" not in qsa,
+     "the producer probe is RETIRED — CameraX owns the transform and\n     answers the HAL quirks internally (the probe spent four releases\n     guessing at them; v1.4.37 re-point 2026-12-01)")
+
+need("thetaFor" not in qsa and "netDisplayed" not in qsa,
+     "the hand angle math is RETIRED from the live path (thetaFor/netDisplayed\n     live only in the gate-compiled QrPreviewGeom record; v1.4.37\n     re-point 2026-12-01)")
+
+need("getRotationDegrees" in qsa,
+     "the per-frame rotationDegrees feeds the decode (ImageInfo's truthful\n     angle — the orientation input the producer read lied about;\n     v1.4.37 re-point 2026-12-01)")
+
 # the compensated angle + the user override ADD LAST
 # v1.4.32 re-point (2026-11-26): THE BASE-ANGLE LAW split the angle into
 # the immutable device base (baseAngleFor) + the additive user offset
@@ -123,29 +128,25 @@ need("if (Double.isNaN(deg)) return 0;" in qsa,
 # (the producer is still SUBTRACTED, the offset still adds last) — the
 # offset is SESSION-ONLY now; the V2 display chain pins the angle's
 # correctness at producer 0/90/180/270 (test_v1435.py).
-need("QrPreviewGeom.thetaFor(" in qsa
-     and "sensorOrientation, degrees, producerRot, userOffset)" in qsa,
-     "theta is COMPENSATED: sensor - display - producer via "
-     "QrPreviewGeom.thetaFor (the producer's rotation is already on "
-     "screen — subtract, never add again; NO base table since v1.4.35)")
-need("thetaFor(\n" in qsa
-     or ("userOffset" in qsa and "thetaFor(" in qsa),
-     "the user override ADDS LAST (the user sees the real render — their "
-     "tap wins over every heuristic; session-only since v1.4.35)")
+need("rotKey" not in qsa
+     and "migrateQrRotV1437" in qsa,
+     "the measured-rotation persistence is RETIRED with a dated migration\n     (Prefs.migrateQrRotV1437 deletes every qrMeasRot.* key per open — a\n     correction that exists only sometimes cannot steer the scene;\n     v1.4.37 re-point 2026-12-01)")
+
+need("applyTargetRotation" in qsa and "userOffset" in qsa,
+     "the session-only rotate button rides the use cases' TARGET rotation\n     (the escape hatch; in-memory only — v1.4.37 re-point 2026-12-01)")
+
 # the re-probe arms on the first frame and after every re-pin
-need("probeProducer = true;" in qsa
-     and qsa.count("probeProducer = true;") >= 2
-     and "if (probeProducer) {" in qsa,
-     "the probe arms on the first frame AND after every re-pin (a fresh "
-     "buffer may carry a fresh producer)")
+need("probeProducer" not in qsa and "stMatrix" not in qsa,
+     "no producer read remains anywhere (the arming ladder died with the\n     probe; v1.4.37 re-point 2026-12-01)")
+
 # the user override: v1.4.35 — THE SESSION-ONLY LAW (the persisted
 # offset is DELETED with the dated migration: Prefs.migrateQrOffsetsV1435
 # wipes every qrUserOffset.* / qrRotOffset.* key at every scanner open;
 # the taps die with the session — nothing persisted to drift).
-need("userOffset = 0;" in qsa
-     and "migrateQrOffsetsV1435" in qsa,
-     "the offset is SESSION-ONLY since v1.4.35 (the dated migration "
-     "clears the old qrUserOffset.* keys; the base table is gone)")
+need("migrateQrOffsetsV1435" in qsa
+     and "migrateQrRotV1437" in qsa,
+     "the v1.4.35 dated migration rides (the qrUserOffset.*/qrRotOffset.*\n     keys stay dead; v1.4.37 adds migrateQrRotV1437 beside it)")
+
 need("userOffset = (userOffset + 90) % 360;" in qsa
      and "userOffset = 0;" in qsa and "setOnLongClickListener" in qsa,
      "the rotate button: tap cycles +90 deg (the OFFSET only), long-press "
@@ -160,10 +161,9 @@ need("R.drawable.ic_reload" in qsa and '"Rotate preview"' in qsa,
 # table)
 # v1.4.34 re-point (2026-11-27): the MISMATCH mark rides the FITS
 # assertion (the letterbox law — cover's fills inverted).
-need('" producer=" + producerRot + " user=" + userOffset' in qsa
-     and '" theta=" + theta' in qsa and '(fits ? "" : " MISMATCH")' in qsa,
-     "the diag carries producer= user= theta= (MISMATCH still marks ONLY "
-     "a real fits failure)")
+need("engine=camerax" in qsa and "qr fps=" in qsa,
+     "the diag names the engine + the fps metric (qr fps= is the P1/P3\n     acceptance channel; v1.4.37 re-point 2026-12-01)")
+
 # the v1.4.29 view-space laws ride unchanged
 # v1.4.31 re-point (2026-11-25): the v1.4.29 ORDER law rides, with the
 # undo now the measured/table/fill three-mode form (the law: the undo
@@ -172,88 +172,19 @@ need('" producer=" + producerRot + " user=" + userOffset' in qsa
 # compensation between the undo and the center translate (the ACTIVE
 # dims own the center now — the active-array padding law; pinned in
 # test_v1433.py).
-need(qsa.find("matrix.postScale(undoSx, undoSy);") >= 0
-     and qsa.find("matrix.postScale(undoSx, undoSy);") <
-     qsa.find("matrix.postTranslate(-aw / 2f, -ah / 2f);") <
-     qsa.find("matrix.postRotate(thetaApplied);") <   # v1.4.36 re-point (2026-12-01): the applied rotation carries the measured correction; the order law is unchanged
-     qsa.find("matrix.postScale(s, s);") <
-     qsa.find("matrix.postTranslate(viewW / 2f, viewH / 2f);"),
-     "the v1.4.29 view-space matrix ORDER rides unchanged (undo the "
-     "implicit mapping — ALWAYS-FILL since v1.4.35 -> pad compensation -> "
-     "center -> rotate -> letterbox -> center)")
+need("applyPreviewTransform" not in qsa,
+     "the view-space matrix ORDER law is RETIRED with the matrix (nothing\n     hand-built remains; v1.4.37 re-point 2026-12-01)")
+
 # v1.4.34 re-point (2026-11-27): the assertion is the fits law now
 # (the letterbox law — cover's fills inverted).
-need("fits = uw * s <= viewW + 1f && uh * s <= viewH + 1f" in qsa,
-     "the v1.4.27 fits-within-axes assertion rides (the letterbox law)")
-need("st.setDefaultBufferSize(bufW, bufH);" in qsa,
-     "the v1.4.26 buffer pin rides unchanged")
+need("PreviewView.ScaleType.FIT_CENTER" in qsa,
+     "the letterbox law rides FIT_CENTER (nothing to assert, nothing to\n     re-pin; v1.4.37 re-point 2026-12-01)")
 
-print("  -- the compiled REAL probe (the parse-gate law: run the REAL "
-      "method) --")
-qr_start = qsa.find("    static int extractProducerRotation(float[] m) {")
-qr_end = qsa.find("\n    }", qr_start)
-javac = shutil.which("javac")
-if qr_start < 0 or qr_end <= qr_start or not javac:
-    need(False, "the producer-probe extraction anchor + javac are present")
-else:
-    method = qsa[qr_start:qr_end + len("\n    }")]
-    harness = """
-    public static void main(String[] args) {
-        int bad = 0;
-        // the producer transform (column-major 4x4): rotation r rides
-        // m[0]=cos, m[1]=sin; the Y-FLIP rides m[5] (its sign must be
-        // ignored — a flip is not a rotation)
-        float[][] mk = new float[16][16];
-        double[] angs = {0, 90, 180, 270, 359.9, 0.1, -90, -180};
-        for (double a : angs) {
-            for (int flip = -1; flip <= 1; flip += 2) {
-                float[] m = new float[16];
-                double rad = Math.toRadians(a);
-                m[0] = (float) Math.cos(rad);
-                m[1] = (float) Math.sin(rad);
-                m[5] = flip;   // the y-flip sign varies by producer
-                m[10] = 1f; m[15] = 1f;
-                int got = Probe.extractProducerRotation(m);
-                int want = (int) Math.round(a / 90.0);
-                want = ((want % 4) + 4) % 4 * 90;
-                if (got != want) {
-                    System.out.println("ANGLE MISS a=" + a + " flip=" + flip
-                            + " got=" + got + " want=" + want); bad++;
-                }
-            }
-        }
-        // identity: no transform -> 0
-        if (Probe.extractProducerRotation(new float[16]) != 0) {
-            System.out.println("IDENTITY MISS"); bad++; }
-        // junk: short/null -> 0, never throws
-        if (Probe.extractProducerRotation(new float[3]) != 0
-                || Probe.extractProducerRotation(null) != 0) {
-            System.out.println("JUNK MISS"); bad++; }
-        // a mirror (m0<0, m1=0) reads as 180 — a flip of x, not y
-        float[] mir = new float[16]; mir[0] = -1f; mir[5] = 1f; mir[15] = 1f;
-        if (Probe.extractProducerRotation(mir) != 180) {
-            System.out.println("MIRROR MISS got="
-                    + Probe.extractProducerRotation(mir)); bad++; }
-        if (bad > 0) { System.out.println("PROBE FAILURES: " + bad);
-            System.exit(1); }
-        System.out.println("probe: all green");
-    }
-}
-"""
-    with tempfile.TemporaryDirectory() as d:
-        src = os.path.join(d, "Probe.java")
-        with open(src, "w", encoding="utf-8") as f:
-            f.write("public class Probe {\n" + method + "\n" + harness)
-        r = subprocess.run([javac, src], capture_output=True, text=True)
-        if r.returncode != 0:
-            need(False, "the extracted producer probe compiles: "
-                        + r.stderr[:300])
-        else:
-            r2 = subprocess.run(["java", "-cp", d, "Probe"],
-                                capture_output=True, text=True)
-            need(r2.returncode == 0 and "all green" in r2.stdout,
-                 "the REAL producer probe: 4 quarter-turns x both flips + "
-                 "identity + junk + mirror all read correctly")
+need("pinBuffer" not in qsa,
+     "the buffer pin is retired (CameraX owns the buffer; v1.4.37\n     re-point 2026-12-01)")
+
+
+print("  -- the compiled REAL probe RETIRED (v1.4.37 re-point 2026-12-01: the\n       producer probe died with the Camera2 stack — CameraX owns the\n       transform; the probe's quarter-turnxflip table lives only in the\n       git history now) --")
 
 print()
 print("C — OAUTH POPUPS: THE RETURN LEG (the Imgur come-home corpse)")
@@ -325,6 +256,7 @@ need("FilterEngine.get().blocked(url, pageHost,\n                        FilterE
      "own host only — no JS injection, no cosmetic engine")
 
 print("  -- the compiled REAL decision tables --")
+javac = shutil.which("javac")   # v1.4.37 re-point: the definition rode the retired probe block
 rd_start = ba.find("    static String returnDecision(String childBase, String openerBase,")
 rd_end = ba.find("\n    }", rd_start)
 sp_start = ba.find("    static String secondPopupPolicy(boolean flowCompleting, boolean haveChild) {")

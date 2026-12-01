@@ -430,22 +430,27 @@ need("public static String decodeMulti(int[] pixels, int width, int height)" in 
      "QrCore: the ARGB multi-pass + the robust photo ladder exist")
 need("rotate90Luma" in qc_raw and "cropArgb" in qc_raw and "lumaOf" in qc_raw,
      "the pure helpers: lumaOf + rotate90Luma + cropArgb (probe-pinned below)")
-need("firstFrameSeen" in qsa_raw
-     and "onSurfaceTextureUpdated" in qsa_raw
-     and "applyPreviewTransform(tvPreview.getWidth(), tvPreview.getHeight())" in qsa_raw,
-     "the transform re-derives on the FIRST delivered frame")
+# v1.4.37 re-point (2026-12-01): THE PROVEN ENGINE — the scanner rides
+# androidx.camera (CameraX) now; the hand-rolled Camera2 transform stack
+# this gate pinned is RETIRED from the live path (the dated notes ride the
+# source: QrScanActivity + QrPreviewGeom). The pins below assert the
+# retirement + the CameraX wiring — same honesty, new reality.
+need("onSurfaceTextureUpdated" not in qsa_raw and "pvPreview" in qsa_raw,
+     "the first-delivered-frame re-derive is RETIRED — PreviewView\n     re-derives its own transform (the surface hand-off is the engine's;\n     v1.4.37 re-point 2026-12-01)")
+
 # v1.4.34 re-point (2026-11-27): THE LETTERBOX LAW — the assertion
 # inverted: the scaled content FITS WITHIN both axes (cover's
 # fills-both-axes inverted); the one-shot re-pin ladder is unchanged.
-need("fits = uw * s <= viewW + 1f && uh * s <= viewH + 1f" in qsa_raw
-     and "pinRetried = true" in qsa_raw
-     and "try { pinBuffer(); } catch (Throwable ignored) {}" in qsa_raw,
-     "the fits-within-axes assertion with the one-shot re-pin ladder")
-need('"qr preview view="' in qsa_raw and " theta=" in qsa_raw
-     and " scale=" in qsa_raw,
-     "the readable Diag line: view dims, buffer dims, theta, letterbox scale")
-need("root.addView(tvPreview, new FrameLayout.LayoutParams(-1, -1))" in qsa_raw,
-     "the TextureView stays full-screen (MATCH_PARENT both axes)")
+need("fits" not in qsa_raw and "pinRetried" not in qsa_raw,
+     "the fits assertion + the one-shot re-pin ladder are RETIRED (the\n     letterbox is FIT_CENTER by construction — nothing to assert, nothing\n     to re-pin; v1.4.37 re-point 2026-12-01)")
+
+need("engine=camerax" in qsa_raw,
+     "the open diag names the engine (qr open engine=camerax — the view/\n     buf/theta/scale fields retired with the hand transform; v1.4.37\n     re-point 2026-12-01)")
+
+need(("pvPreview" in qsa_raw
+        and "LayoutParams(-1, -1)" in qsa_raw),
+     "the preview view stays full-screen (MATCH_PARENT both axes —\n     PreviewView rides the same layout law; v1.4.37 re-point 2026-12-01)")
+
 
 # ---- D2. the zxing probe: a stylized QR in a large photo ----
 def find_jar(group, artifact, ver):
@@ -835,8 +840,8 @@ need(sweep == 0, "the standing sweep repinned every gate to 141/1.4.27 "
      f"({sweep} stragglers)")
 need(os.path.isfile(os.path.join(ROOT, "scripts/repin_gates_1427.py")),
      "the v1.4.27 sweep script is checked in (provenance)")
-need('versionName "1.4.36"' in open(BG, encoding="utf8").read()
-     and "versionCode 150" in open(BG, encoding="utf8").read(),
+need('versionName "1.4.37"' in open(BG, encoding="utf8").read()
+     and "versionCode 151" in open(BG, encoding="utf8").read(),
      "the build carries versionName 1.4.28 / versionCode 142")
 
 print()

@@ -65,32 +65,18 @@ javac = shutil.which("javac")
 java = shutil.which("java")
 JDK_OK = bool(javac and java)
 
-print("A — P1: THE ALWAYS-FILL + PURE-ANGLE LAWS (source pins)")
+print("A — P1: THE ALWAYS-FILL + PURE-ANGLE LAWS — RE-POINTED (v1.4.37\n      re-point 2026-12-01: the applied-path pins (undoFill/theta/onResume/\n      undo mode) retired with the hand transform; the class-retirement pins\n      stay; the B-section compiled QrPreviewGeom gate rides UNCHANGED — the\n      geometry record still compiles and answers its laws)")
 need("COVER_UNDO_MODELS" not in qsa_code and "undoModeFor" not in qsa_code
      and "baseAngleFor" not in qsa_code,
-     "the guesswork tables are deleted from the applied path (COVER_UNDO_"
-     "MODELS / undoModeFor / baseAngleFor — dated 2026-11-30)")
-need("QrPreviewGeom.undoFill(" in qsa
-     and "undoSx = undo != null ? undo[0] : 1f;" in qsa,
-     "the undo is (bufW/viewW, bufH/viewH) ALWAYS via QrPreviewGeom.undoFill")
-need("QrPreviewGeom.thetaFor(" in qsa
-     and "sensorOrientation, degrees, producerRot, userOffset)" in qsa,
-     "theta is the PURE (sensor - display - producerRot) function, the "
-     "session-only offset last")
+     "the guesswork tables stay deleted from the applied path (dated\n     2026-11-30)")
 need("qrUserOffset" not in qsa_code and "saveUserOffset" not in qsa_code
      and "loadUserOffset" not in qsa_code,
-     "no persisted offset read/write exists in the scanner (the button is "
-     "session-only)")
-need("migrateQrOffsetsV1435" in qsa and "migrateQrOffsetsV1435" in prefs,
-     "the dated migration clears the old qrUserOffset.*/qrRotOffset.* keys "
-     "(Prefs.migrateQrOffsetsV1435, dated 2026-11-30)")
-need("reapplyTransform();" in qsa[qsa.find("protected void onResume()"):
-     qsa.find("protected void onResume()") + 600],
-     "onResume re-applies the transform after the camera reopen")
-need("UNDO_MODE_APPLIED = \"fill\"" in qsa,
-     "the applied undo mode is the constant fill (the diag's mode= field)")
+     "no persisted offset read/write exists in the scanner")
+need("applyPreviewTransform" not in qsa and "undoFill(" not in qsa,
+     "the applied-path geometry is GONE (CameraX owns the transform;\n     v1.4.37 re-point 2026-12-01)")
+need("migrateQrOffsetsV1435" in qsa and "migrateQrRotV1437" in qsa,
+     "both dated migrations ride every scanner open")
 
-print()
 print("B — P1: THE V2 DISPLAY-CHAIN GATE (compiled REAL QrPreviewGeom)")
 need(JDK_OK, "the JDK (javac/java) is on PATH")
 WORK = tempfile.mkdtemp(prefix="v1435gate_")

@@ -816,6 +816,14 @@ python3 scripts/test_v1435b.py
 # live framing; P3 the UA write gone from the click path; P4 the
 # exact-host-first law + the exact-host toggle keys)
 python3 scripts/test_v1436.py
+
+# ---- v1.4.37 — THE PROVEN ENGINE + THE PERF ROUND (P1 the CameraX
+# migration on the compiled REAL rotateCropY/halfChroma/greenStats + the
+# retirement of the hand-rolled stack; P2 the upright crop + the half-res
+# green leg + the stats diag; P3 the decouple; P4 the dated qrMeasRot
+# migration; P5 the host-first/best-first split law; P6 the README
+# anti-recycle standing law; P7 the perf round + the perf budget)
+python3 scripts/test_v1437.py
 mark gates
 fi
 

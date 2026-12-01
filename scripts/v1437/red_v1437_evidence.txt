@@ -13,13 +13,13 @@ probe_v1437 --expect red: 20 probes
   [ 6] RED  OK  p2-no-viewfinder-crop
        the live path decodes the FULL plane — no viewfinder crop anywhere (every leg pays the full sensor frame)
   [ 7] RED  OK  p2-green-full-res-first
-       the greenness leg runs the FULL-res plane (floor + dilate5 on 1.9 MP) as its FIRST attempt
+       no half-res greenness attempt — the FULL-res plane (floor + dilate5 on 1.9 MP) is the only green attempt
   [ 8] RED  OK  p2-stats-absent
        no live greenness stats diag (max/p99/dot-band) — the next floor tuning is guesswork
   [ 9] RED  OK  p2-leg-memory-unverified
        the session leg memory has NO consecutive-frame proof — the diag never shows winner= riding frame to frame
   [10] RED  OK  p2-slow-full-plane-walk
-       full-plane miss walk 1661.3 ms vs the crop+half-res shape 293.1 ms — the 1.9 MP morphology shape the field reported
+       full-plane miss walk 1589.6 ms vs the crop shape 249.8 ms — the 1.9 MP morphology shape the field reported
   [11] RED  OK  p3-calibration-block-900ms
        the calibration pattern post + its 900 ms block sit in the session setup — every open pays the dead measurement leg
   [12] RED  OK  p4-qrmeasrot-live
@@ -32,8 +32,8 @@ probe_v1437 --expect red: 20 probes
        no v1.4.37 gate asserting host-first SETTINGS + base-first DATA wipes
   [16] RED  OK  p6-readme-antirecycle-absent
        no README Anti-recycle / sandbox-wipe protection section — future sessions rediscover the recipes by dying
-  [17] RED  OK  p7-userscript-ungated-spa
-       the userscript phases re-run on EVERY SPA route change of an armed document — no per-document gate
+  [17] RED  OK  p7-cosmetic-backstop-unmarked
+       the finish backstop injects WITHOUT marking its gen — a redirect's gen bump re-injects the same payload (the climbing perf nav bytes)
   [18] RED  OK  p7-dark-cache-absent
        no per-(host, color-scheme) dark verdict cache — every document re-probes
   [19] RED  OK  p7-prefetch-restore-absent

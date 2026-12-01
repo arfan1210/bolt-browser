@@ -315,16 +315,20 @@ need('s.contains("~") || s.contains("^")' in ar_raw,
 
 print()
 print("E — fix 4: THE QR CAMERA (buffer pin + transform) + the stylized passes")
-need("private int bufW = 640, bufH = 480;" in qr_raw
-     and "bufW = previewSize != null ? previewSize.getWidth() : 640;" in qr_raw
-     and "st.setDefaultBufferSize(bufW, bufH);" in qr_raw,
-     "the buffer pin tracks the ACTUAL dims (placeholder 640x480 until the camera opens)")
-need("reapplyTransform();" in qr_raw
-     and "runOnUiThread(() -> {" in qr_raw,
-     "the transform is RE-APPLIED after the re-pin (buffer-size changes never fire the size callback)")
-need("float bw = bufW;" in qr_raw and "if (viewW == 0 || viewH == 0) return;" in qr_raw
-     and "if (previewSize == null || viewW == 0" not in qr_raw,
-     "the transform computes against the ACTUAL buffer dims (the null-guard corpse is gone)")
+# v1.4.37 re-point (2026-12-01): THE PROVEN ENGINE — the scanner rides
+# androidx.camera (CameraX) now; the hand-rolled Camera2 transform stack
+# this gate pinned is RETIRED from the live path (the dated notes ride the
+# source: QrScanActivity + QrPreviewGeom). The pins below assert the
+# retirement + the CameraX wiring — same honesty, new reality.
+need("pinBuffer" not in qr_raw and "setDefaultBufferSize" not in qr_raw,
+     "the buffer pin is RETIRED — CameraX owns the buffer (no\n     setDefaultBufferSize/pinBuffer anywhere; PreviewView binds the\n     SurfaceProvider; v1.4.37 re-point 2026-12-01)")
+
+need("applyPreviewTransform" not in qr_raw and "reapplyTransform" not in qr_raw,
+     "the re-apply ladder is RETIRED — the transform is CameraX's job\n     (re-derived on every configuration change by the engine; v1.4.37\n     re-point 2026-12-01)")
+
+need("bufW = previewSize" not in qr_raw and "previewSize" not in qr_raw,
+     "the buffer-dims bookkeeping is RETIRED (bufW/bufH/previewSize gone\n     with the hand transform; v1.4.37 re-point 2026-12-01)")
+
 need("static byte[] stretchLuma(byte[] y, int width, int height)" in qc_raw
      and "static byte[] halfLuma(byte[] y, int width, int height)" in qc_raw,
      "QrCore: the stretch + half-scale stylized passes (pure, probe-pinned)")
@@ -874,8 +878,8 @@ need(sweep == 0, "the standing sweep repinned every gate to 140/1.4.26 "
      f"({sweep} stragglers)")
 need(os.path.isfile(os.path.join(ROOT, "scripts/repin_gates_1426.py")),
      "the v1.4.26 sweep script is checked in (provenance)")
-need('versionName "1.4.36"' in open(BG, encoding="utf8").read()
-     and "versionCode 150" in open(BG, encoding="utf8").read(),
+need('versionName "1.4.37"' in open(BG, encoding="utf8").read()
+     and "versionCode 151" in open(BG, encoding="utf8").read(),
      "the build carries versionName 1.4.28 / versionCode 142")
      # v1.4.27 re-point (2026-11-22): the build pin + its label moved to
      # 141/1.4.27 (the picture-stack + merged-pipeline round)

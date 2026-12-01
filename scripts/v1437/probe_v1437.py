@@ -182,13 +182,15 @@ def main():
                 else "the live path crops to the viewfinder region")
 
     p = probe(7, "p2-green-full-res-first")
-    # the LEG_GREEN branch of QrCore.runLiveLeg passes the full (y, w, h)
+    # v1.4.37: the HALF-res green attempt (LEG_GREEN_HALF) rides FIRST; the
+    # full-res green leg is the SECOND attempt. RED = no half-res green leg
+    # exists (the full-res plane was the only attempt — the 1.9 MP shape).
     qcore_live = strip_comments(qcore) if qcore else ""
-    qcore_flat = re.sub(r"\s+", " ", qcore_live)
-    p.red = "greennessOfUv(extra[0], extra[1], y, w, h, cw, ch)" in qcore_flat
-    p.detail = ("the greenness leg runs the FULL-res plane (floor + dilate5 "
-                "on 1.9 MP) as its FIRST attempt" if p.red
-                else "greenness leads at half res")
+    p.red = "LEG_GREEN_HALF" not in qcore_live
+    p.detail = ("no half-res greenness attempt — the FULL-res plane (floor "
+                "+ dilate5 on 1.9 MP) is the only green attempt" if p.red
+                        else "greenness leads at HALF res (LEG_GREEN_HALF first, "
+                        "the full-res leg the second attempt)")
 
     p = probe(8, "p2-stats-absent")
     p.red = "green stats" not in qsa and "stats max=" not in qsa
@@ -203,10 +205,12 @@ def main():
                 else "the leg memory rides verified (consecutive-frame diag)")
 
     p = probe(10, "p2-slow-full-plane-walk", info=False)
-    # compiled REAL QrCore: time the miss walk at the FULL frame vs a
-    # viewfinder crop (+15%) with greenness at HALF res first. RED on the
-    # v1.4.36 order = the full-plane walk is the decode shape the field
-    # reported (seconds of morphology at 1.9 MP per frame).
+    # RED evidence: the compiled REAL QrCore's miss walk at the FULL frame
+    # vs the crop shape (the 1.9 MP morphology timing the field reported).
+    # GREEN evidence: the EXACT new live shape — rotate upright
+    # (rotationDegrees) + the viewfinder crop (+15%) + decodeLiveFrame —
+    # hits the aimed real-photo fixture inside the acceptance window with
+    # the green-half leg winning and the session memory riding frame 2.
     jar = None
     for pp in glob.glob("/home/z/my-project/.gradle-home/caches/modules-2/"
                         "files-2.1/com.google.zxing/core/*/*/core-*.jar"):
@@ -214,6 +218,7 @@ def main():
     if not jar or not os.path.exists(args.photo):
         p.info = True
         p.fail("the zxing jar or the fixture photo is unavailable")
+        result_flag = None
     else:
         d = tempfile.mkdtemp(prefix="v1437probe_")
         with open(os.path.join(d, "QrCore.java"), "w") as f:
@@ -223,21 +228,20 @@ def main():
         if rc != 0:
             p.info = True
             p.fail("QrCore compile failed: " + out[:200])
+            result_flag = None
         else:
-            with open(os.path.join(d, "LiveGate.java"), "w") as f:
-                f.write(LIVE_HARNESS)
-            rc, out = run(["javac", "-cp", jar + ":" + d, "-d", d,
-                           os.path.join(d, "LiveGate.java")])
-            if rc != 0:
-                p.info = True
-                p.fail("LiveGate compile failed: " + out[:200])
-            else:
-                rc, out = run(["java", "-cp", jar + ":" + d, "LiveGate",
-                               args.photo])
+            if args.expect == "red":
+                with open(os.path.join(d, "LiveGate.java"), "w") as f:
+                    f.write(LIVE_HARNESS)
+                rc, out = run(["javac", "-cp", jar + ":" + d, "-d", d,
+                               os.path.join(d, "LiveGate.java")])
                 if rc != 0:
                     p.info = True
-                    p.fail("LiveGate run failed: " + out[:300])
+                    p.fail("LiveGate compile failed: " + out[:200])
+                    result_flag = None
                 else:
+                    rc, out = run(["java", "-cp", jar + ":" + d,
+                                   "LiveGate", args.photo])
                     full_ms = crop_ms = None
                     for ln in out.split("\n"):
                         if ln.startswith("FULL_MS="):
@@ -247,16 +251,45 @@ def main():
                     if full_ms is None or crop_ms is None:
                         p.info = True
                         p.fail("no timing lines: " + out[:300])
+                        result_flag = None
                     else:
                         slow = full_ms > max(60.0, crop_ms * 2.0)
-                        p.red = slow
+                        result_flag = slow
                         p.detail = ("full-plane miss walk %.1f ms vs the "
-                                    "crop+half-res shape %.1f ms — the 1.9 MP "
+                                    "crop shape %.1f ms — the 1.9 MP "
                                     "morphology shape the field reported"
-                                    % (full_ms, crop_ms) if p.red else
-                                    "the crop+half-res walk is the fast shape "
-                                    "(%.1f ms vs %.1f ms full)"
-                                    % (crop_ms, full_ms))
+                                    % (full_ms, crop_ms))
+            else:
+                live_png = "/tmp/v1436_gate_fixtures/real_live.png"
+                if not os.path.exists(live_png):
+                    p.info = True
+                    p.fail("the aimed live fixture is missing (run "
+                           "test_v1436 once to seed it)")
+                    result_flag = None
+                else:
+                    with open(os.path.join(d, "LiveProof.java"), "w") as f:
+                        f.write(LIVE_PROOF)
+                    rc, out = run(["javac", "-cp", jar + ":" + d, "-d", d,
+                                   os.path.join(d, "LiveProof.java")])
+                    if rc != 0:
+                        p.info = True
+                        p.fail("LiveProof compile failed: " + out[:200])
+                        result_flag = None
+                    else:
+                        rc, out = run(["java", "-cp", jar + ":" + d,
+                                       "LiveProof", live_png])
+                        ok = ("LIVE PATH PROOF OK" in out
+                              and "frame1_ms" in out)
+                        ms = 0
+                        for ln in out.split("\n"):
+                            if ln.startswith("frame1_ms="):
+                                ms = float(ln.split("=")[1].split(" ")[0])
+                        result_flag = not (ok and 0 < ms <= 300)
+                        p.detail = (out.strip().replace("\n", " | ")[:220])
+    if result_flag is None:
+        pass
+    else:
+        p.red = result_flag
 
     # ---------------------------------------------------------------- P3
 
@@ -316,18 +349,21 @@ def main():
 
     # ---------------------------------------------------------------- P7
 
-    p = probe(17, "p7-userscript-ungated-spa")
-    commit_i = ba_live.find("onPageCommitVisible")
+    p = probe(17, "p7-cosmetic-backstop-unmarked")
+    # P7a's verified corpse: the finish backstop injected the SAME payload
+    # a second time when a redirect's onPageStarted bumped the doc gen
+    # between the commit mark and the finish read (the field's climbing
+    # bytes: inj=3 bytes=25039 then inj=4 bytes=57055 on youtube). RED =
+    # the backstop never marks the gen it injected into.
     fin_i = ba_live.find("onPageFinished")
-    commit = ba_live[commit_i:commit_i + 6000] if commit_i >= 0 else ""
-    fin = ba_live[fin_i:fin_i + 16000] if fin_i >= 0 else ""
-    p.red = ('injectUserscripts(view, url, "start")' in commit
-             and 'injectUserscripts(view, url, "end")' in fin
-             and "docAlready" not in fin[fin.find("injectUserscripts") - 400:
-                                         fin.find("injectUserscripts") + 200])
-    p.detail = ("the userscript phases re-run on EVERY SPA route change of "
-                "an armed document — no per-document gate"
-                if p.red else "the userscript phases ride per-document gates")
+    fin = ba_live[fin_i:fin_i + 20000] if fin_i >= 0 else ""
+    back_i = fin.find("boolean committed = docAlready(cosmeticCommitGen")
+    back = fin[back_i:back_i + 3000] if back_i >= 0 else ""
+    p.red = bool(back) and "markDoc(cosmeticCommitGen, view)" not in back
+    p.detail = ("the finish backstop injects WITHOUT marking its gen — a "
+                "redirect's gen bump re-injects the same payload (the "
+                "climbing perf nav bytes)" if p.red
+                else "the finish backstop marks the gen it injected into")
 
     p = probe(18, "p7-dark-cache-absent")
     p.red = "darkVerdict" not in ba and "darkVerdictCache" not in ba
@@ -443,6 +479,88 @@ public class LiveGate {
         System.out.println("CROP_MS=" + (t1 - t0) / 1000000.0);
         System.out.println("FULL_FOUND=" + (r1 != null));
         System.out.println("CROP_FOUND=" + (r2 != null));
+    }
+}
+'''
+
+
+LIVE_PROOF = r'''
+import com.bolt.browser.util.QrCore;
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.File;
+
+/** the v1.4.37 LIVE-PROOF (the GREEN evidence for probe 10): the REAL
+ *  pipeline shape — rotate upright (rotationDegrees=90) + the viewfinder
+ *  crop (+15%) + decodeLiveFrame — against the aimed real-photo fixture.
+ *  Frame 2 proves the session memory rides (plan[0] == frame 1's winner). */
+public class LiveProof {
+    public static void main(String[] a) throws Exception {
+        BufferedImage im0 = ImageIO.read(new File(a[0]));
+        int pad = 200;
+        int w = im0.getWidth() + 2 * pad, h = im0.getHeight() + 2 * pad;
+        BufferedImage im = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
+        java.awt.Graphics2D g = im.createGraphics();
+        g.setColor(new java.awt.Color(235, 232, 225));
+        g.fillRect(0, 0, w, h);
+        g.drawImage(im0, pad, pad, null);
+        g.dispose();
+        int[] px = new int[w * h];
+        im.getRGB(0, 0, w, h, px, 0, w);
+        byte[] upY = QrCore.lumaOf(px, w, h);
+        QrCore.Plane sensor = QrCore.rotateCropY(upY, w, h, 270, 0, 0, w, h);
+        int sw = sensor.w, sh = sensor.h;
+        int uw = (w + 1) / 2, uh = (h + 1) / 2;
+        byte[] gu = new byte[uw * uh], gv = new byte[uw * uh];
+        byte[] upGreen = QrCore.greennessOfArgb(px, w, h);
+        for (int r = 0; r < uh; r++) {
+            for (int c = 0; c < uw; c++) {
+                int s = 0, n = 0;
+                for (int dy = 0; dy < 2; dy++) for (int dx = 0; dx < 2; dx++) {
+                    int yy = Math.min(2 * r + dy, h - 1), xx = Math.min(2 * c + dx, w - 1);
+                    s += upGreen[yy * w + xx] & 0xFF; n++;
+                }
+                int m = s / n;
+                gu[r * uw + c] = (byte) (128 - m / 2);
+                gv[r * uw + c] = (byte) (128 - m / 2);
+            }
+        }
+        QrCore.Plane su = QrCore.rotateCropY(gu, uw, uh, 270, 0, 0, uw, uh);
+        QrCore.Plane sv = QrCore.rotateCropY(gv, uw, uh, 270, 0, 0, uw, uh);
+        int suw = (sw + 1) / 2, suh = (sh + 1) / 2;
+        float s = Math.min(720f / w, 960f / h);
+        int hole = Math.round(561 / s);
+        int l = (w - hole) / 2, t = (h - hole) / 2;
+        int rr = l + hole, b = t + hole;
+        int mx = Math.round(hole * 0.15f), my = Math.round(hole * 0.15f);
+        l = Math.max(0, l - mx); t = Math.max(0, t - my);
+        rr = Math.min(w, rr + mx); b = Math.min(h, b + my);
+        QrCore.Plane crop = QrCore.rotateCropY(sensor.data, sw, sh, 90, l, t, rr, b);
+        final int cl = l / 2, ct = t / 2, cr = rr / 2, cb = b / 2;
+        QrCore.UvSource src = new QrCore.UvSource() {
+            public byte[] u() { return QrCore.rotateCropY(su.data, suw, suh, 90, cl, ct, cr, cb).data; }
+            public byte[] v() { return QrCore.rotateCropY(sv.data, suw, suh, 90, cl, ct, cr, cb).data; }
+            public int cw() { return (crop.w + 1) / 2; }
+            public int ch() { return (crop.h + 1) / 2; }
+        };
+        long t0 = System.nanoTime();
+        String r1 = QrCore.decodeLiveFrame(crop.data, crop.w, crop.h, src);
+        long t1 = System.nanoTime();
+        System.out.println("frame1_ms=" + (t1 - t0) / 1000000.0
+                + " hit=" + (r1 != null && !r1.trim().isEmpty()));
+        int prev = QrCore.lastWinningLeg;
+        StringBuilder pl1 = new StringBuilder();
+        for (int leg : QrCore.lastPlan) pl1.append(QrCore.legName(leg)).append(",");
+        System.out.println("frame1_plan=" + pl1 + " winner=" + QrCore.legName(prev));
+        QrCore.Plane crop2 = QrCore.rotateCropY(sensor.data, sw, sh, 90, l, t, rr, b);
+        String r2 = QrCore.decodeLiveFrame(crop2.data, crop2.w, crop2.h, src);
+        int[] plan2 = QrCore.lastPlan;
+        boolean memRide = prev > 0 && plan2.length > 0 && plan2[0] == prev;
+        System.out.println("frame2_hit=" + (r2 != null && !r2.trim().isEmpty())
+                + " memRide=" + memRide);
+        boolean ok = r1 != null && !r1.trim().isEmpty() && memRide;
+        System.out.println(ok ? "LIVE PATH PROOF OK" : "LIVE PATH PROOF FAIL");
+        if (!ok) System.exit(1);
     }
 }
 '''

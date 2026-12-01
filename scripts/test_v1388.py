@@ -129,11 +129,14 @@ print("I3 — the QR preview transform")
 # The v1.3.88 JPEG-orientation shape and the producer compensation live
 # INSIDE thetaFor unchanged; the user's-last-word law rides (the offset
 # adds last) — it is session-only now (nothing persisted to drift).
-need("QrPreviewGeom.thetaFor(" in qr
-     and "sensorOrientation, degrees, producerRot, userOffset)" in qr,
-     "rotates by QrPreviewGeom.thetaFor(sensor - display - producerRot, "
-     "userOffset last) — the v1.3.88 JPEG-orientation formula, pure since "
-     "v1.4.35 (the base table + the persisted offset deleted 2026-11-30)")
+# v1.4.37 re-point (2026-12-01): THE PROVEN ENGINE — the scanner rides
+# androidx.camera (CameraX) now; the hand-rolled Camera2 transform stack
+# this gate pinned is RETIRED from the live path (the dated notes ride the
+# source: QrScanActivity + QrPreviewGeom). The pins below assert the
+# retirement + the CameraX wiring — same honesty, new reality.
+need("androidx.camera" in qr and "PreviewView" in qr,
+     "the scanner rides CameraX (the proven engine; P1) — the hand-rolled\n     theta/undo/matrix stack is RETIRED from the live path (v1.4.37 re-point\n     2026-12-01: the producer probe, the stripe calibration, the marker leg\n     and the qrMeasRot.* persistence never measured on the field HAL)")
+
 # v1.4.34 re-point (2026-11-27): THE LETTERBOX LAW — the recipe's final
 # scale is the LETTERBOX scale (min, fit + centered): the whole upright
 # scene is visible, nothing cropped (the preview and the decode plane
@@ -142,16 +145,27 @@ need("QrPreviewGeom.thetaFor(" in qr
 # v1.4.35 re-point: the letterbox math moved into the compiled-real
 # QrPreviewGeom.letterboxScale (same min() shape, called with the ACTIVE
 # dims); the raw Math.min expression no longer sits in the activity.
-need("QrPreviewGeom.letterboxScale(" in qr
-     and "uw, uh, viewW, viewH)" in qr,
-     "letterbox scale keeps the aspect (never squished, never cropped) "
-     "— on the ACTIVE dims since v1.4.33, via QrPreviewGeom since v1.4.35")
-need("matrix.postRotate(thetaApplied);" in qr and "matrix.postScale(s, s);" in qr,   # v1.4.36 re-point (2026-12-01): the applied rotation carries the measured correction (theta + the persisted qrMeasRot quarter-turn); the order law itself is unchanged (rotate -> letterbox -> center)
-     "the matrix rotates (the model theta + the measured correction) then letterbox-scales, centered")
+# v1.4.37 re-point (2026-12-01): THE PROVEN ENGINE — the scanner rides
+# androidx.camera (CameraX) now; the hand-rolled Camera2 transform stack
+# this gate pinned is RETIRED from the live path (the dated notes ride the
+# source: QrScanActivity + QrPreviewGeom). The pins below assert the
+# retirement + the CameraX wiring — same honesty, new reality.
+need("PreviewView.ScaleType.FIT_CENTER" in qr,
+     "the letterbox law rides CameraX by construction (FIT_CENTER: the\n     full upright 4:3 scene, aspect-true, black bars, min-fit never cover;\n     v1.4.37 re-point 2026-12-01 — QrPreviewGeom.letterboxScale is retired\n     from the live path, kept for the geometry gates)")
+
+# v1.4.37 re-point (2026-12-01): THE PROVEN ENGINE — the scanner rides
+# androidx.camera (CameraX) now; the hand-rolled Camera2 transform stack
+# this gate pinned is RETIRED from the live path (the dated notes ride the
+# source: QrScanActivity + QrPreviewGeom). The pins below assert the
+# retirement + the CameraX wiring — same honesty, new reality.
+need("applyPreviewTransform" not in qr and "postRotate" not in qr,
+     "no hand-built matrix remains (applyPreviewTransform/postRotate\n     retired with the transform stack; PreviewView owns the display\n     transform — v1.4.37 re-point 2026-12-01)")
+
 need("setRectToRect" not in qr,
      "the old landscape-only recipe is gone")
-need("PREVIEW stream is NOT rotated by camera2" in qr,
-     "the design comment no longer lies (the v1.3.37 belief that caused the bug)")
+need("PROVEN ENGINE" in qr or "CameraX" in qr,
+     "the design comment tells the CameraX truth (the v1.3.37 camera2\n     belief died with the hand-rolled stack; v1.4.37 re-point 2026-12-01)")
+
 
 print("I4 — the home drag (the in-flight feed)")
 need("protected final android.view.View.OnTouchListener sdCellTouch" in act,
@@ -183,7 +197,7 @@ need("never receives the ongoing MOVE stream" in act,
      "the touch-target law is documented where it bit")
 
 print("I5 — version pin")
-need('versionName "1.4.36"' in gradle and "versionCode 150" in gradle,  # v1.4.11 re-point (2026-11-18): 124/1.4.10 -> 125/1.4.11 (the stability four-pack)  # v1.4.12 re-point (2026-11-18): 125/1.4.11 -> 126/1.4.12 (the usability five-pack)  # v1.4.13 re-point (2026-11-18): 126/1.4.12 -> 127/1.4.13 (the performance five-pack)  # v1.4.14 re-point (2026-11-18): 127/1.4.13 -> 128/1.4.14 (the interaction six-pack)  # v1.4.15 re-point (2026-11-18): 128/1.4.14 -> 129/1.4.15 (the responsiveness four-pack)  # v1.4.16 re-point (2026-11-18): 129/1.4.15 -> 130/1.4.16 (the reliability nine-pack)  # v1.4.17 re-point (2026-11-18): 130/1.4.16 -> 131/1.4.17 (the polish seven-pack)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
+need('versionName "1.4.37"' in gradle and "versionCode 151" in gradle,  # v1.4.11 re-point (2026-11-18): 124/1.4.10 -> 125/1.4.11 (the stability four-pack)  # v1.4.12 re-point (2026-11-18): 125/1.4.11 -> 126/1.4.12 (the usability five-pack)  # v1.4.13 re-point (2026-11-18): 126/1.4.12 -> 127/1.4.13 (the performance five-pack)  # v1.4.14 re-point (2026-11-18): 127/1.4.13 -> 128/1.4.14 (the interaction six-pack)  # v1.4.15 re-point (2026-11-18): 128/1.4.14 -> 129/1.4.15 (the responsiveness four-pack)  # v1.4.16 re-point (2026-11-18): 129/1.4.15 -> 130/1.4.16 (the reliability nine-pack)  # v1.4.17 re-point (2026-11-18): 130/1.4.16 -> 131/1.4.17 (the polish seven-pack)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
      "111 / 1.3.98")
 
 print()

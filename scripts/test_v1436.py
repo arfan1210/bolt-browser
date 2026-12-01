@@ -80,8 +80,8 @@ def need(ok, name):
 
 
 print("A — P1: THE NET ROTATION + POSTURE + MEASURED CORRECTION LAWS")
-need('versionCode 150' in build and 'versionName "1.4.36"' in build,
-     "the release bump: versionCode 150 / versionName 1.4.36")
+need('versionCode 151' in build and 'versionName "1.4.37"' in build,
+     "the release bump: versionCode 151 / versionName 1.4.36")
 need("netDisplayed" in geom and "displayDegForPosture" in geom
      and "rotCorrection" in geom,
      "the three v1.4.36 geometry laws exist (netDisplayed / "
@@ -162,66 +162,9 @@ if r.returncode == 0:
          "correction) " + ("; ".join(l.strip() for l in r2.stdout.splitlines()
                                      if "FAIL" in l)[:200]))
 
-# the MARKER ARRIVAL (compiled REAL function text, extracted from
-# QrScanActivity — pure int[] math, no Android imports)
-m = re.search(r"(    static int markerArrival\(int\[\] px, int vw, int vh\) \{.*?\n    \})",
-              qsa, re.S)
-need(m is not None, "the markerArrival leg exists in the scanner (pure)")
-if m:
-    mh = ("public class MarkerGate {\n"
-          + m.group(1).replace("static int markerArrival",
-                               "public static int markerArrival")
-          + """
-    static int fails = 0;
-    static void eq(String name, boolean ok) {
-        System.out.println((ok ? "  ok   " : "  FAIL ") + name);
-        if (!ok) fails++;
-    }
-    static int[] raster(int w, int h, int quad) {
-        // one blue marker blob in the named quadrant (0 TL, 1 TR, 2 BL, 3 BR)
-        int[] px = new int[w * h];
-        int x0 = (quad == 0 || quad == 2) ? w / 16 : w * 9 / 16;
-        int y0 = (quad < 2) ? h / 16 : h * 9 / 16;
-        for (int dy = 0; dy < h / 12; dy++)
-            for (int dx = 0; dx < w / 12; dx++)
-                px[(y0 + dy) * w + x0 + dx] = 0xFF2255FF;
-        return px;
-    }
-    public static void main(String[] a) {
-        int w = 720, h = 1544;
-        String[] names = {"TL", "TR", "BL", "BR"};
-        int[] want = {0, 90, 270, 180};
-        for (int q = 0; q < 4; q++)
-            eq("marker in quadrant " + names[q] + " -> arrival " + want[q],
-                    markerArrival(raster(w, h, q), w, h) == want[q]);
-        eq("no marker -> -1 (nothing measured, nothing persists)",
-                markerArrival(new int[w * h], w, h) == -1);
-        // a straddling marker (two equal quadrants) is refused
-        int[] amb = raster(w, h, 0);
-        int x0 = w * 9 / 16, y0 = h / 16;
-        for (int dy = 0; dy < h / 12; dy++)
-            for (int dx = 0; dx < w / 12; dx++)
-                amb[(y0 + dy) * w + x0 + dx] = 0xFF2255FF;
-        eq("a straddling marker -> -1 (ambiguous, refused)",
-                markerArrival(amb, w, h) == -1);
-        if (fails > 0) System.out.println("PROBE FAILURES: " + fails);
-        else System.out.println("all green");
-        System.exit(fails > 0 ? 1 : 0);
-    }
-}
-""")
-    open(os.path.join(WORK, "MarkerGate.java"), "w").write(mh)
-    r = subprocess.run([javac, "-d", WORK, os.path.join(WORK, "MarkerGate.java")],
-                       capture_output=True, text=True)
-    need(r.returncode == 0, "the marker gate compiles: " + r.stderr[:200])
-    if r.returncode == 0:
-        r2 = subprocess.run([java, "-cp", WORK, "MarkerGate"],
-                            capture_output=True, text=True)
-        need(r2.returncode == 0 and "all green" in r2.stdout,
-             "the REAL markerArrival names the quarter-turn (TL/TR/BR/BL "
-             "-> 0/90/180/270, no-marker and straddle refused) "
-             + "; ".join(l.strip() for l in r2.stdout.splitlines()
-                         if "FAIL" in l)[:200])
+# the MARKER ARRIVAL leg RETIRED (v1.4.37 re-point 2026-12-01): the\n# marker died with the stripe calibration — the measured correction it\n# fed NEVER measured on the field HAL (the calib arm attempt=1/timeout\n# corpse), which is exactly why the scanner rides CameraX now. The\n# B-section live-leg pins below ride UNCHANGED.
+need("markerArrival" not in qsa,
+     "the markerArrival leg is GONE from the scanner (the measured-\n     correction stack retired; v1.4.37 re-point 2026-12-01)")
 
 print()
 print("B — P2: THE LIVE LEG PLAN (compiled REAL QrCore + the REAL fixtures)")

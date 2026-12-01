@@ -90,8 +90,8 @@ sia = read("app/src/main/java/com/bolt/browser/ui/SettingsItemsActivity.java")
 lg = read("app/src/main/java/com/bolt/browser/util/LauncherGuard.kt")
 
 print("A — version pins")
-need("versionCode 150" in gradle and 'versionName "1.4.36"' in gradle,
-     "build.gradle pins 150 / 1.4.36")
+need("versionCode 151" in gradle and 'versionName "1.4.37"' in gradle,
+     "build.gradle pins 151 / 1.4.37")
 need('<item>1.4.31|' in strings,
      "the About changelog carries the 1.4.31 line at [0] (newest first)")
 i31 = strings.find("<item>1.4.31|")
@@ -102,298 +102,15 @@ need("## [1.4.31] — 2026-11-25" in chlog and
      "CHANGELOG.md carries the [1.4.31] section above [1.4.30]")
 
 print()
-print("B — QR: THE MEASURED-IMPLICIT LAW — v1.4.35: DIAG-ONLY (the always-"
-      "fill law)")
-# v1.4.35 re-point (2026-11-30): THE ALWAYS-FILL LAW — the device table
-# (COVER_UNDO_MODELS / undoModeFor) and the base-angle table
-# (baseAngleFor) are DELETED. The field corpse: the table's WRONG cover
-# prior rode the field device (mode=table on a FILL device), the
-# persisted offset corrected the wrong prior into a second wrong state,
-# and the preview painted a 252x540 strip of a scene whose decode plane
-# carries 720x960. The undo is (bufW/viewW, bufH/viewH) ALWAYS (the exact
-# inverse of TextureView's implicit FILL stretch — QrPreviewGeom), the
-# angle is the pure thetaFor, and the stripe calibration is DIAGNOSTIC
-# EVIDENCE ONLY (it measures, logs, and never drives the matrix).
-# the scan is CODE-only (comments stripped): the dated-deletion note in
-# QrScanActivity names the deleted pieces on purpose (provenance)
-import re as _re
-_qsa_code = _re.sub(r"/\*.*?\*/", " ", qsa, flags=_re.S)
-_qsa_code = _re.sub(r"//[^\n]*", " ", _qsa_code)
-need("COVER_UNDO_MODELS" not in _qsa_code and "undoModeFor" not in _qsa_code
-     and "static int baseAngleFor" not in _qsa_code,
-     "the guesswork tables are GONE (COVER_UNDO_MODELS / undoModeFor / "
-     "baseAngleFor deleted 2026-11-30 — the always-fill + pure-angle "
-     "laws replaced them)")
-# the measured session gate: calibrate after configure, before repeating
-need("if (armCalibration()) return;" in qsa,
-     "the session gate: onConfigured calibrates FIRST (no repeating "
-     "request can overwrite the pattern)")
-need("previewSurface.lockCanvas(null)" in qsa
-     and "unlockCanvasAndPost" in qsa and "tvPreview.getBitmap()" in qsa,
-     "the calibration path: lockCanvas -> stripes -> post -> getBitmap")
-need("scanRunsArgb(" in qsa and "solveAxis(" in qsa,
-     "the stripe-run detector + the axis solver are in the scanner")
-# v1.4.35: the solve is DIAG-ONLY — calibIx/Iy are stored for the diag's
-# agree= read-back; undoMode NEVER becomes "measured" (the applied undo
-# is always fill).
-need('undoMode = UNDO_MODE_APPLIED;' in qsa
-     and 'undoMode = "measured"' not in qsa,
-     "the measured solve is DIAG-ONLY since v1.4.35 (calibDone marks a "
-     "solve exists; undoMode never leaves the always-fill law)")
-need('"qr calib ok mode=measured' in qsa and '"qr calib fail mode=' in qsa
-     and '"qr calib timeout mode=' in qsa,
-     "the calibration diag: ok / fail / timeout lines")
-# the undo + the diag fields — v1.4.35: ONE mode (the always-fill undo
-# via QrPreviewGeom.undoFill); the measured/table undo ops are deleted.
-need("QrPreviewGeom.undoFill(" in qsa and
-     "undoSx = undo != null ? undo[0] : 1f;" in qsa,
-     "the undo is ALWAYS-FILL: (bufW/viewW, bufH/viewH) via "
-     "QrPreviewGeom.undoFill (v1.4.35 — the exact inverse of the "
-     "implicit stretch, chain anisotropy 1.000 by construction)")
-# v1.4.32 re-point (2026-11-26): net= became the COMPOUND linear anisotropy
-# (assumed implicit ∘ undo ∘ the recipe's linear part) — the old net= measured
-# only the undo's own x/y ratio and could not see the corpse's stretch
-# (fill-undo on a uniform-cover device composed to 3.784 while net= read 1.0
-# once the table leg fired). mode= rides unchanged.
-# v1.4.33 re-point (2026-11-27): THE HONEST NET — the v1.4.32 net= composed
-# each mode with its OWN undo (a tautology: table/fill read 1.000 by
-# construction, and the padding corpse rode in invisible at mode=table
-# net=1.000). net= now appears ONLY on a measured solve (the compound of
-# the measured implicit vs the APPLIED undo, padding compensation
-# included); every other mode emits agree=unknown — never a fake 1.000.
-# The padding law itself is pinned in test_v1433.py section C.
-need('" mode=" + undoMode' in qsa and '"agree=unknown"' in qsa and
-     '"net=" + String.format(java.util.Locale.US, "%.3f", net)' in qsa,
-     "the diag line grew mode= and net= (v1.4.32: the compound anisotropy; "
-     "v1.4.33: net= only on a measured solve, agree=unknown otherwise — "
-     "the honest net)")
-# v1.4.35 re-point (2026-11-30): the theta formula is the PURE function
-# QrPreviewGeom.thetaFor (the base/offset additive pair is deleted — the
-# session-only button offset adds last); the producer compensation rides
-# inside thetaFor unchanged.
-need("QrPreviewGeom.thetaFor(" in qsa and
-     "sensorOrientation, degrees, producerRot, userOffset)" in qsa,
-     "the pure theta = (sensor - display - producerRot) via "
-     "QrPreviewGeom.thetaFor, the session-only offset last (v1.4.35 — "
-     "no base table, no persisted offset)")
-need("static int extractProducerRotation" in qsa,
-     "the v1.4.30 producer probe rides unchanged")
-# the rotate button: SESSION-ONLY offset (v1.4.35) — long-press resets to
-# 0; the persisted key is gone (the dated migration clears the old keys).
-need("userOffset = 0;" in qsa and '"Preview offset reset"' in qsa,
-     "long-press resets ONLY the user offset (session-only since "
-     "v1.4.35)")
-need("migrateQrOffsetsV1435" in qsa,
-     "the dated migration clears the old qrUserOffset.*/qrRotOffset.* "
-     "keys at every scanner open (v1.4.35, dated 2026-11-30)")
-
-print("  -- the compiled REAL probes (the parse-gate law: run the REAL "
-      "methods) --")
-
-
-def extract_method(src, anchor, end_anchor="\n    }"):
-    """the full text of one method — brace-counting from the anchor (the
-    v1.4.30 convention breaks on single-line methods)."""
-    s = src.find(anchor)
-    if s < 0:
-        return None
-    depth = 0
-    started = False
-    for i in range(s, len(src)):
-        c = src[i]
-        if c == '{':
-            depth += 1
-            started = True
-        elif c == '}':
-            depth -= 1
-            if started and depth == 0:
-                return src[s:i + 1]
-    return None
-
-
-javac = shutil.which("javac")
-node = shutil.which("node")
-
-# --- probe 1: the stripe solver (REAL, no substitutions) — v1.4.35: the
-# table/base probes are GONE with the tables; the solver survives as the
-# diag-only measurement
-m_cnt = extract_method(qsa, '    static int stripeCount() {')
-m_pos = extract_method(qsa, '    static int stripePos(int span, int j) {')
-m_scan = extract_method(qsa, '    static int[] scanRunsArgb(int[] argb, int w, int h, boolean alongX, int test) {')
-m_solve = extract_method(qsa, '    static float[] solveAxis(int[] runs, int span, int viewLen) {')
-need(m_cnt and m_pos and m_scan and m_solve and javac,
-     "the REAL pure methods are extractable from QrScanActivity")
-
-if m_cnt and m_pos and m_scan and m_solve and javac:
-    with tempfile.TemporaryDirectory() as d:
-        src = os.path.join(d, "Probe.java")
-        harness = """
-    static int fails = 0;
-    static void eq(String what, boolean ok) {
-        if (!ok) { System.out.println("MISS: " + what); fails++; }
-    }
-    // a synthetic view raster under the mapping view = i*buf + t (per
-    // axis): black bg, red verticals at i*bufW*j/8+tx, green horizontals
-    // at i*bufH*j/8+ty (2px), mirroring armCalibration's pattern
-    static int[] raster(int vw, int vh, double ix, double tx, double iy,
-            double ty, int bw, int bh) {
-        int[] px = new int[vw * vh];
-        for (int j = 1; j <= 7; j++) {
-            int x = (int) Math.round(ix * bw * j / 8.0 + tx);
-            for (int dx = -1; dx <= 1; dx++) {
-                int xx = x + dx;
-                if (xx < 0 || xx >= vw) continue;
-                for (int y = 0; y < vh; y++) px[y * vw + xx] = 0xFFFF2222;
-            }
-            int y = (int) Math.round(iy * bh * j / 8.0 + ty);
-            for (int dy = -1; dy <= 1; dy++) {
-                int yy = y + dy;
-                if (yy < 0 || yy >= vh) continue;
-                for (int x2 = 0; x2 < vw; x2++) px[yy * vw + x2] = 0xFF22DD22;
-            }
-        }
-        return px;
-    }
-    // one calibration leg exactly like finishCalibration: rows/cols at
-    // 7/16, 9/16, 8/16, first line with >=2 runs wins
-    static float[] solveX(int[] px, int vw, int vh, int bw) {
-        int[] rows = {7 * vh / 16, 9 * vh / 16, 8 * vh / 16};
-        for (int ry : rows) {
-            if (ry < 0 || ry >= vh) continue;
-            int[] row = new int[vw];
-            System.arraycopy(px, ry * vw, row, 0, vw);
-            int[] r = Probe.scanRunsArgb(row, vw, 1, true, 1);
-            if (r != null && r.length >= 2) return Probe.solveAxis(r, bw, vw);
-        }
-        return null;
-    }
-    static float[] solveY(int[] px, int vw, int vh, int bh) {
-        int[] cols = {7 * vw / 16, 9 * vw / 16, 8 * vw / 16};
-        for (int cx : cols) {
-            if (cx < 0 || cx >= vw) continue;
-            int[] col = new int[vh];
-            for (int y = 0; y < vh; y++) col[y] = px[y * vw + cx];
-            int[] g = Probe.scanRunsArgb(col, 1, vh, false, 2);
-            if (g != null && g.length >= 2) return Probe.solveAxis(g, bh, vh);
-        }
-        return null;
-    }
-    public static void main(String[] args) {
-        // v1.4.35 re-point (2026-11-30): the table/base probes are GONE
-        // with the tables (the always-fill + pure-angle laws replaced
-        // them — pinned by the source checks above and by the V2 display
-        // chain in scripts/test_v1435.py).
-        // ---- the solver over fill / cover / fit synthetic rasters ----
-        // the CORPSE dims: portrait view 1080x2298, landscape buffer
-        int[] cases = {
-            // vw, vh, bw, bh   (mode is implied by i/t below)
-            1080, 2298, 1920, 1080,   // the field corpse (cover crops x)
-            800, 1600, 1280, 720,     // another cover shape
-            1080, 2298, 1080, 2298,   // aspect-matched (fill == cover)
-            900, 1800, 1600, 900,     // fit-ish shape (uniform, no crop)
-        };
-        int idx = 0;
-        for (int c = 0; c < cases.length; c += 4) {
-            int vw = cases[c], vh = cases[c + 1], bw = cases[c + 2],
-                bh = cases[c + 3];
-            double[] shapes = {
-                // fill: anisotropic (i = vw/bw, vh/bh), t = 0
-                (double) vw / bw, (double) vh / bh,
-                // cover: uniform k = max, center-anchored (crops)
-                Math.max((double) vw / bw, (double) vh / bh),
-                Math.max((double) vw / bw, (double) vh / bh),
-                // fit: uniform k = min, center-anchored (letterbox)
-                Math.min((double) vw / bw, (double) vh / bh),
-                Math.min((double) vw / bw, (double) vh / bh),
-            };
-            String[] names = {"fill", "cover", "fit"};
-            for (int s = 0; s < 3; s++) {
-                double ix = shapes[s * 2], iy = shapes[s * 2 + 1];
-                double tx = (vw - ix * bw) / 2.0, ty = (vh - iy * bh) / 2.0;
-                int[] px = Probe.raster(vw, vh, ix, tx, iy, ty, bw, bh);
-                float[] sx = Probe.solveX(px, vw, vh, bw);
-                float[] sy = Probe.solveY(px, vw, vh, bh);
-                eq(names[s] + " x-solves @" + idx,
-                        sx != null && Math.abs(sx[0] - ix) < Math.max(1e-3, ix * 0.01)
-                        && Math.abs(sx[1] - tx) < Math.max(1.0, vw * 0.01));
-                eq(names[s] + " y-solves @" + idx,
-                        sy != null && Math.abs(sy[0] - iy) < Math.max(1e-3, iy * 0.01)
-                        && Math.abs(sy[1] - ty) < Math.max(1.0, vh * 0.01));
-                // THE INVERSE-COMPOUND LAW, two legs:
-                // (1) the FORMULA is the exact inverse of the true
-                //     implicit mapping (analytic i/t): identity at 1e-6;
-                // (2) the MEASURED undo composed with the TRUE implicit
-                //     mapping lands within 1.5 view px (the solver's
-                //     quantization noise is sub-pixel; the residual
-                //     stretch is invisible)
-                if (sx != null && sy != null) {
-                    double worstFormula = 0, worstMeasured = 0;
-                    for (int j = 1; j <= 7; j++) {
-                        double bx = bw * j / 8.0;
-                        double vx = ix * bx + tx;
-                        worstFormula = Math.max(worstFormula,
-                                Math.abs((vx - tx) / ix - bx));
-                        worstMeasured = Math.max(worstMeasured,
-                                Math.abs((vx - sx[1]) / sx[0] - bx));
-                        double by = bh * j / 8.0;
-                        double vy = iy * by + ty;
-                        worstFormula = Math.max(worstFormula,
-                                Math.abs((vy - ty) / iy - by));
-                        worstMeasured = Math.max(worstMeasured,
-                                Math.abs((vy - sy[1]) / sy[0] - by));
-                    }
-                    eq(names[s] + " formula identity @1e-6 @" + idx,
-                            worstFormula < 1e-6);
-                    eq(names[s] + " measured compound <1.5px @" + idx,
-                            worstMeasured < Math.max(1.5, vw * 0.002));
-                }
-            }
-            idx++;
-        }
-        // junk: non-ascending / too-few runs rejected
-        eq("junk rejected",
-                Probe.solveAxis(new int[]{5}, 1920, 1080) == null
-                && Probe.solveAxis(new int[]{300, 100, 700}, 1920, 1080) == null
-                && Probe.solveAxis(null, 1920, 1080) == null);
-        // ---- THE CORPSE ARITHMETIC: the fill undo's net anisotropy on
-        // the corpse dims = 3.784 (the reported ~3.8x stretch) ----
-        double net = (1920.0 / 1080.0) / (1080.0 / 2298.0);
-        eq("corpse net anisotropy 3.784", Math.abs(net - 3.784) < 0.01);
-        // ---- the cover-undo table math composes to identity ----
-        double k = Math.max(1080.0 / 1920.0, 2298.0 / 1080.0);
-        double worst = 0;
-        for (int j = 1; j <= 7; j++) {
-            double bx = 1920.0 * j / 8.0;
-            double vx = (bx - 960.0) * k + 540.0;       // implicit cover
-            double back = (vx - 540.0) / k + 960.0;      // the undo
-            worst = Math.max(worst, Math.abs(back - bx));
-            double by = 1080.0 * j / 8.0;
-            double vy = (by - 540.0) * k + 1149.0;
-            back = (vy - 1149.0) / k + 540.0;
-            worst = Math.max(worst, Math.abs(back - by));
-        }
-        eq("table cover-undo composes to identity", worst < 1e-6);
-        if (fails > 0) { System.out.println("PROBE FAILURES: " + fails); }
-        else { System.out.println("all green"); }
-    }
-"""
-        with open(src, "w", encoding="utf-8") as f:
-            f.write("public class Probe {\n"
-                    + "    static final String[] COVER_UNDO_MODELS = "
-                    "{ \"RMX2020\" };\n"
-                    + m_cnt + "\n" + m_pos + "\n"
-                    + m_scan + "\n" + m_solve + "\n" + harness + "\n}")
-        r = subprocess.run([javac, src], capture_output=True, text=True)
-        if r.returncode != 0:
-            need(False, "the QR pure probes compile: " + r.stderr[:300])
-        else:
-            r2 = subprocess.run(["java", "-cp", d, "Probe"],
-                                capture_output=True, text=True)
-            need(r2.returncode == 0 and "all green" in r2.stdout,
-                 "the REAL stripe solver: fill/cover/fit synthetic rasters "
-                 "solve exactly, implicit∘undo=identity @1e-6, the device "
-                 "table + the seed + the corpse 3.784 arithmetic "
-                 + ("" if r2.returncode == 0 else r2.stdout[:400]))
+print("B — QR: THE MEASURED-IMPLICIT LAW — RETIRED (v1.4.37 re-point\n      2026-12-01: the stripe calibration, the axis solver, the dual-prior\n      verdict and the undo modes died with the Camera2 stack — the scanner\n      rides CameraX and the decode rides the crop; the calibration NEVER\n      measured on the field HAL, which is exactly why the engine moved)")
+need("armCalibration" not in qsa and "scanRunsArgb" not in qsa
+     and "solveAxis" not in qsa and "undoMode" not in qsa,
+     "the calibration stack is GONE from the scanner (armCalibration/\n     scanRunsArgb/solveAxis/undoMode — v1.4.37 re-point 2026-12-01)")
+need("migrateQrOffsetsV1435" in qsa and "migrateQrRotV1437" in qsa,
+     "both dated migrations ride every scanner open (the qrUserOffset.*/\n     qrRotOffset.* keys dated 2026-11-30; the qrMeasRot keys dated\n     2026-12-01)")
+need("userOffset = (userOffset + 90) % 360;" in qsa
+     and '"Preview offset reset"' in qsa,
+     "the rotate button stays the session-only escape hatch (tap +90,\n     long-press reset; nothing persists)")
 
 print()
 print("C — THE EXIT-SWEEP CADENCE LAW (the tab-hist storm corpse)")
@@ -463,6 +180,19 @@ need("String dismissed = prefs.s(\"boDismissedVer\", \"\");" in bs
      "the automatic offer never fires again in the dismissed version")
 
 print("  -- the compiled REAL trimSleepDecision table --")
+# v1.4.37 re-point: the definition rode the retired calibration
+# probe block — re-declared here for the surviving tables
+javac = shutil.which("javac")   # v1.4.37 re-point: rode the retired probe block
+node = shutil.which("node")      # v1.4.37 re-point: rode the retired probe block
+def extract_method(src_text, anchor):
+    i = src_text.find(anchor)
+    if i < 0:
+        return None
+    j = src_text.find("\n    }", i)
+    if j < 0:
+        return None
+    return src_text[i:j + len("\n    }")]
+
 m_dec = extract_method(ba, '    static boolean trimSleepDecision(int level, String role, int rank, long idleMs) {')
 need(m_dec and javac, "the REAL trimSleepDecision is extractable")
 if m_dec and javac:

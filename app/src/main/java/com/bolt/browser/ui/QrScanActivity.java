@@ -171,13 +171,18 @@ public class QrScanActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         Fx.theme(this);          // status-bar / nav-bar colors follow the skin
         // v1.4.37 — THE DATED MIGRATION (2026-12-01, P4): the persisted
-        // MEASURED rotation corrections are DEAD. qrMeasRot.<model>.<sensor>
-        // (the v1.4.36 marker leg's per-device quarter-turn) never
-        // measured on the field device — the stripe capture it depends on
-        // dies on this HAL — and a key that exists only sometimes cannot
-        // steer the scene. Every matching key is DELETED on this open;
-        // no code path reads or writes them after this date (see Prefs).
+        // MEASURED rotation corrections are DEAD. The v1.4.36 marker
+        // leg's per-(model, sensor) quarter-turn keys never measured on
+        // the field device — the stripe capture they depend on dies on
+        // this HAL — and a key that exists only sometimes cannot steer
+        // the scene. Every matching key is DELETED on this open; no code
+        // path reads or writes them after this date (see Prefs).
         try { com.bolt.browser.util.Prefs.get(this).migrateQrRotV1437(); }
+        catch (Throwable ignored) {}
+        // the v1.4.35 migration rides beside it (a device upgrading from
+        // <= v1.4.34 still carries the dead qrUserOffset.*/qrRotOffset.*
+        // keys — they die here too, dated 2026-11-30)
+        try { com.bolt.browser.util.Prefs.get(this).migrateQrOffsetsV1435(); }
         catch (Throwable ignored) {}
         buildUi();
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)

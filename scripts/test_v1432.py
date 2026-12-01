@@ -76,8 +76,8 @@ readme = read("README.md")
 boot_js = read("app/src/main/assets/webauthn_bootstrap.js")
 
 print("A — version pins")
-need("versionCode 150" in gradle and 'versionName "1.4.36"' in gradle,
-     "build.gradle pins 150 / 1.4.36")
+need("versionCode 151" in gradle and 'versionName "1.4.37"' in gradle,
+     "build.gradle pins 151 / 1.4.37")
 need('<item>1.4.32|' in strings,
      "the About changelog carries the 1.4.32 line at [0] (newest first)")
 i32 = strings.find("<item>1.4.32|")
@@ -88,361 +88,15 @@ need("## [1.4.32] — 2026-11-26" in chlog and
      "CHANGELOG.md carries the [1.4.32] section above [1.4.31]")
 
 print()
-print("B — QR: THE BASE-ANGLE LAW — v1.4.35: THE TABLE IS GONE (the "
-      "always-pure angle)")
-# v1.4.35 re-point (2026-11-30): THE ALWAYS-PURE ANGLE LAW — the device
-# base table (baseAngleFor) and the persisted user-offset key
-# (qrUserOffset.*) are DELETED. The field corpse: the table's RMX2020
-# entry said uniform COVER while the device's implicit is the FILL
-# stretch, and the persisted offset corrected the wrong prior into a
-# second wrong state — theta flipped 0<->270 under the producer probe and
-# the preview painted a 252x540 strip. theta is the pure
-# QrPreviewGeom.thetaFor(sensor - display - producerRot) with the
-# SESSION-ONLY button offset last; the rotate button no longer persists
-# (nothing survives the session to drift).
-need("static int baseAngleFor" not in qsa
-     and 'qrUserOffset." + sensorOrientation' not in qsa,
-     "the base table + the persisted offset key are GONE (v1.4.35, dated "
-     "2026-11-30 — the pure angle + the session-only offset replaced them)")
-# MIGRATION PIN: the old conflation is never read again (the string lives
-# ONLY inside the dated migration comments)
-need("rotOffsetKey" not in qsa and "seedRotOffsetFor" not in qsa,
-     "the old qrRotOffset.* key builder + the seed are GONE (migration: "
-     "the conflated angle is never read again)")
-need(qsa.count("qrRotOffset.") == 2,
-     "qrRotOffset. appears ONLY inside the two dated migration comments "
-     "(" + str(qsa.count("qrRotOffset.")) + " occurrences, zero live reads)")
-# base/offset separation: the button handlers touch ONLY the session-only
-# offset (nothing persisted, no base to protect)
-tap = qsa[qsa.find("rot.setOnClickListener"):qsa.find("topBar.addView(rot,")]
-need("userOffset = (userOffset + 90) % 360;" in tap and
-     "saveUserOffset" not in tap and "baseAngleFor" not in tap,
-     "the rotate tap cycles ONLY the session offset (never persists — "
-     "v1.4.35)")
-lp = qsa[qsa.find("rot.setOnLongClickListener"):qsa.find("topBar.addView(rot,")]
-need("userOffset = 0;" in lp and '"Preview offset reset"' in lp and
-     "baseAngleFor" not in lp,
-     "the long-press resets ONLY the session offset to 0 (v1.4.35)")
-need("migrateQrOffsetsV1435" in qsa,
-     "the dated migration clears the old qrUserOffset.*/qrRotOffset.* keys "
-     "(v1.4.35, dated 2026-11-30)")
-# the theta formula is the pure function (v1.4.35)
-need("QrPreviewGeom.thetaFor(" in qsa and
-     "sensorOrientation, degrees, producerRot, userOffset)" in qsa,
-     "theta = QrPreviewGeom.thetaFor(sensor - display - producerRot, "
-     "session offset last)")
-# the diag: qr open line — v1.4.35 spells theta= mode= (base/offset gone)
-need('"qr open model="' in qsa and '" theta=" + com.bolt.browser.util.QrPreviewGeom.thetaFor(' in qsa
-     and '" mode=" + undoMode' in qsa,
-     "the scanner logs qr open model/sensor/display/theta/mode at open")
-need('" producer=" + producerRot + " user=" + userOffset' in qsa,
-     "the qr preview diag line carries producer= user= (base= dropped "
-     "with the table — v1.4.35)")
+# v1.4.37 re-point (2026-12-01): the whole scanner section below
+# retired with the Camera2 stack (see the retirement pins).
+print("B — QR: THE BASE-ANGLE + COMPOUND-ANISOTROPY LAWS — RETIRED\n      (v1.4.37 re-point 2026-12-01: the base table, the compound-anisotropy\n      diag, the calibration identity and the 900 ms block died with the Camera2\n      stack; the D-section QrCore ladder pins below are UNCHANGED)")
+need("baseAngleFor" not in qsa and "rotOffsetKey" not in qsa
+     and "compoundAnisotropy" not in qsa and "armCalibration" not in qsa,
+     "the base table + the calibration identity math are GONE (the\n     always-pure angle died into CameraX's rotationDegrees; v1.4.37\n     re-point 2026-12-01)")
+need("migrateQrOffsetsV1435" in qsa and "migrateQrRotV1437" in qsa,
+     "both dated migrations ride every scanner open (v1.4.35 + v1.4.37)")
 
-print("  -- the compiled REAL base table --")
-
-
-def extract_method(src, anchor, end_anchor="\n    }"):
-    s = src.find(anchor)
-    if s < 0:
-        return None
-    depth = 0
-    started = False
-    for i in range(s, len(src)):
-        c = src[i]
-        if c == '{':
-            depth += 1
-            started = True
-        elif c == '}':
-            depth -= 1
-            if started and depth == 0:
-                return src[s:i + 1]
-    return None
-
-
-javac = shutil.which("javac")
-node = shutil.which("node")
-
-m_comp = extract_method(qsa, '    static float compoundAnisotropy(float impX, float impY, float undoX, float undoY) {')
-m_acc = extract_method(qsa, '    static boolean measuredAcceptable(float ix, float iy, float priorX, float priorY) {')
-# v1.4.35: the base/undo table methods are GONE — the compiled probe pins
-# the two SURVIVING pure functions (the compound anisotropy + the
-# acceptance window, both diag-only now)
-need(m_comp and m_acc and javac,
-     "the REAL compound/acceptance methods are extractable")
-
-if m_comp and m_acc and javac:
-    with tempfile.TemporaryDirectory() as d:
-        src = os.path.join(d, "Probe.java")
-        harness = """
-    static int fails = 0;
-    static void eq(String what, boolean ok) {
-        if (!ok) { System.out.println("MISS: " + what); fails++; }
-    }
-    public static void main(String[] args) {
-        // v1.4.35 re-point (2026-11-30): the base/undo table probes are
-        // GONE with the tables — the compound anisotropy + the acceptance
-        // window (both diag-only now) carry the compiled probe.
-        // ---- the COMPOUND anisotropy ----
-        // the corpse: fill-undo (bw/vw, bh/vh) composed with the real
-        // uniform-COVER implicit k on the v1.4.30 corpse dims
-        double corpse = Probe.compoundAnisotropy(
-                (float) Math.max(1080.0 / 1920.0, 2298.0 / 1080.0),
-                (float) Math.max(1080.0 / 1920.0, 2298.0 / 1080.0),
-                (float) (1920.0 / 1080.0), (float) (1080.0 / 2298.0));
-        eq("corpse compound 3.784", Math.abs(corpse - 3.784) < 0.01);
-        // every self-consistent leg reads 1.000
-        double meas = Probe.compoundAnisotropy(2.13f, 2.13f, 1f / 2.13f, 1f / 2.13f);
-        eq("measured leg 1.000", Math.abs(meas - 1.0) < 1e-4);
-        double tbl = Probe.compoundAnisotropy(2.13f, 2.13f, 1f / 2.13f, 1f / 2.13f);
-        eq("table leg 1.000", Math.abs(tbl - 1.0) < 1e-4);
-        double fil = Probe.compoundAnisotropy((float) (1080.0 / 1920.0),
-                (float) (2298.0 / 1080.0), (float) (1920.0 / 1080.0),
-                (float) (1080.0 / 2298.0));
-        eq("fill leg 1.000", Math.abs(fil - 1.0) < 1e-4);
-        eq("degenerate guarded",
-                Probe.compoundAnisotropy(0f, 1f, 1f, 1f) == 1f
-                && Probe.compoundAnisotropy(-1f, 1f, 1f, 1f) == 1f);
-        // ---- the measured-solve acceptance ----
-        float k = Math.max(1080f / 1920f, 2298f / 1080f);
-        eq("clean solve accepted (cover device, table prior)",
-                Probe.measuredAcceptable(k, k, k, k));
-        eq("clean solve accepted (fill device, fill prior)",
-                Probe.measuredAcceptable(1080f / 1920f, 2298f / 1080f,
-                        1080f / 1920f, 2298f / 1080f));
-        eq("anisotropic contamination rejected",
-                !Probe.measuredAcceptable(k * 1.9f, k * 0.6f, k, k));
-        eq("boundary 1.01 accepted", Probe.measuredAcceptable(k * 1.01f, k, k, k));
-        eq("boundary 1.03 rejected", !Probe.measuredAcceptable(k * 1.03f, k, k, k));
-        eq("junk rejected",
-                !Probe.measuredAcceptable(0f, k, k, k)
-                && !Probe.measuredAcceptable(k, k, -1f, k));
-        if (fails > 0) { System.out.println("PROBE FAILURES: " + fails); }
-        else { System.out.println("all green"); }
-    }
-"""
-        with open(src, "w", encoding="utf-8") as f:
-            f.write("public class Probe {\n"
-                    + m_comp + "\n" + m_acc + "\n" + harness + "\n}")
-        r = subprocess.run([javac, src], capture_output=True, text=True)
-        if r.returncode != 0:
-            need(False, "the base/compound probes compile: " + r.stderr[:300])
-        else:
-            r2 = subprocess.run(["java", "-cp", d, "Probe"],
-                                capture_output=True, text=True)
-            need(r2.returncode == 0 and "all green" in r2.stdout,
-                 "the REAL compound anisotropy (corpse 3.784, legs 1.000) "
-                 "+ the acceptance window "
-                 + ("" if r2.returncode == 0 else r2.stdout[:400]))
-
-print()
-print("C — THE COMPOUND-ANISOTROPY LAW: the calibration identity")
-arm = extract_method(qsa, '    private boolean armCalibration() {')
-fin = extract_method(qsa, '    private boolean finishCalibration() {')
-need(arm and fin, "the calibration methods are extractable")
-if arm:
-    need("setTransform(new Matrix())" in arm and
-         arm.find("setTransform(new Matrix())") < arm.find("lockCanvas"),
-         "the view transform resets to IDENTITY before the pattern posts")
-need(fin and "setTransform(new Matrix())" in fin and
-     fin.find("setTransform(new Matrix())") < fin.find("getBitmap()"),
-     "identity again right before the bitmap read")
-# the restore: the ok path re-applies + the timeout path re-applies
-ost = extract_method(qsa, "@Override public void onSurfaceTextureUpdated(SurfaceTexture st) {")
-if ost is None:
-    ost = extract_method(qsa, "public void onSurfaceTextureUpdated(SurfaceTexture st) {")
-need(ost and ost.find("finishCalibration()") >= 0 and
-     ost.find("reapplyTransform()") > ost.find("finishCalibration()") and
-     ost.find("reapplyTransform()") < ost.find("startRepeating()"),
-     "the ok path restores the REAL transform immediately after the solve")
-timeout = arm[arm.find("postDelayed"):] if arm else ""
-need(timeout and "reapplyTransform();" in timeout,
-     "the 900ms timeout path restores the REAL transform too")
-# the acceptance gate lives in finishCalibration
-# v1.4.34 re-point (2026-11-27): THE DUAL-PRIOR VERDICT — the single-prior
-# call (measuredAcceptable(sx[0], sy[0], priorX, priorY)) became
-# measuredVerdict(sx[0], sy[0], fillX, fillY, coverK, coverK): the solve
-# is accepted when it sits in-window against EITHER candidate implicit
-# model (the honest cover-implicit solve on a non-table device no longer
-# reads "off-window" against the fill prior and dies into the fill undo —
-# the 3.784x corpse class); a contaminated capture still reads off-window
-# against EVERY model and falls down the chain (measured -> table -> fill).
-# measuredAcceptable itself is UNCHANGED (the window law, compiled probes
-# below still pin it).
-# v1.4.35 re-point (2026-11-30): the solve is DIAG-ONLY — the verdict
-# still rides (the diag's verdict= field) but NOTHING is applied on it:
-# undoMode never leaves the always-fill law; the chain (measured ->
-# table -> fill) is deleted from the applied path.
-need(fin and "measuredVerdict(sx[0], sy[0]," in fin
-     and "chainMode" not in fin
-     and 'undoMode = "measured"' not in fin,
-     "the solve is DIAG-ONLY: the dual-prior verdict names the diag, "
-     "nothing is applied (the chain is gone — v1.4.35)")
-# v1.4.34 re-point (2026-11-27): the chain prior implicit rides in the
-# DUAL-PRIOR form — both candidate models compose on the ACTIVE (scene)
-# dims via awPrior()/ahPrior() (the fill scales AND the uniform-cover k);
-# the rejection still falls to chainMode (the buffer's stride padding is
-# never scene — the v1.4.33 active-array law rides in both priors).
-need("awPrior()" in fin and "ahPrior()" in fin
-     and "Math.max(vw / (float) awPrior()," in fin,
-     "the dual prior implicit: fill = anisotropic scales, cover = uniform "
-     "k — both on the ACTIVE dims (v1.4.34 re-point)")
-# the contamination fixture: a synthetic raster captured under a
-# non-identity start transform — the solve must reject or correct
-if m_comp and javac and node is not None:
-    pass  # the fixture probe rides the compiled QrCore probe in D below
-if javac:
-    m_scan = extract_method(qsa, '    static int[] scanRunsArgb(int[] argb, int w, int h, boolean alongX, int test) {')
-    m_solve = extract_method(qsa, '    static float[] solveAxis(int[] runs, int span, int viewLen) {')
-    m_cnt = extract_method(qsa, '    static int stripeCount() {')
-    m_pos = extract_method(qsa, '    static int stripePos(int span, int j) {')
-    m_acc2 = m_acc
-    if m_scan and m_solve and m_cnt and m_pos and m_acc2:
-        with tempfile.TemporaryDirectory() as d:
-            src = os.path.join(d, "Contam.java")
-            fx = """
-    static int fails = 0;
-    static void eq(String what, boolean ok) {
-        if (!ok) { System.out.println("MISS: " + what); fails++; }
-    }
-    // the stripe raster under the mapping view = i*buf + t per axis
-    static int[] raster(int vw, int vh, double ix, double tx, double iy,
-            double ty, int bw, int bh) {
-        int[] px = new int[vw * vh];
-        for (int j = 1; j <= 7; j++) {
-            int x = (int) Math.round(ix * bw * j / 8.0 + tx);
-            for (int dx = -1; dx <= 1; dx++) {
-                int xx = x + dx;
-                if (xx < 0 || xx >= vw) continue;
-                for (int y = 0; y < vh; y++) px[y * vw + xx] = 0xFFFF2222;
-            }
-            int y = (int) Math.round(iy * bh * j / 8.0 + ty);
-            for (int dy = -1; dy <= 1; dy++) {
-                int yy = y + dy;
-                if (yy < 0 || yy >= vh) continue;
-                for (int x2 = 0; x2 < vw; x2++) px[yy * vw + x2] = 0xFF22DD22;
-            }
-        }
-        return px;
-    }
-    // one calibration leg exactly like finishCalibration
-    static float[] solveX(int[] px, int vw, int vh, int bw) {
-        int[] rows = {7 * vh / 16, 9 * vh / 16, 8 * vh / 16};
-        for (int ry : rows) {
-            if (ry < 0 || ry >= vh) continue;
-            int[] row = new int[vw];
-            System.arraycopy(px, ry * vw, row, 0, vw);
-            int[] r = Contam.scanRunsArgb(row, vw, 1, true, 1);
-            if (r != null && r.length >= 2) return Contam.solveAxis(r, bw, vw);
-        }
-        return null;
-    }
-    static float[] solveY(int[] px, int vw, int vh, int bh) {
-        int[] cols = {7 * vw / 16, 9 * vw / 16, 8 * vw / 16};
-        for (int cx : cols) {
-            if (cx < 0 || cx >= vw) continue;
-            int[] col = new int[vh];
-            for (int y = 0; y < vh; y++) col[y] = px[y * vw + cx];
-            int[] g = Contam.scanRunsArgb(col, 1, vh, false, 2);
-            if (g != null && g.length >= 2) return Contam.solveAxis(g, bh, vh);
-        }
-        return null;
-    }
-    public static void main(String[] args) {
-        int vw = 1080, vh = 2298, bw = 1920, bh = 1080;
-        // the TRUE implicit: a FILL device (the historical default the
-        // chain falls to): view = (vw/bw, vh/bh) * buf, t = 0
-        double ix = (double) vw / bw, iy = (double) vh / bh;
-        double tx = 0.0, ty = 0.0;
-        float priorX = (float) ix, priorY = (float) iy;
-        // clean solve (identity capture): solves the true implicit and
-        // the acceptance window ACCEPTS it against the fill prior
-        float[] sx = solveX(raster(vw, vh, ix, tx, iy, ty, bw, bh), vw, vh, bw);
-        float[] sy = solveY(raster(vw, vh, ix, tx, iy, ty, bw, bh), vw, vh, bh);
-        eq("clean fill solve", sx != null && sy != null
-                && Math.abs(sx[0] - ix) < 0.02 && Math.abs(sy[0] - iy) < 0.02);
-        eq("clean solve ACCEPTED by the window",
-                sx != null && sy != null
-                && Contam.measuredAcceptable(sx[0], sy[0], priorX, priorY));
-        // CONTAMINATION FIXTURE A — an anisotropic SCALE start transform
-        // (a stale A_current left over the capture: the bitmap is
-        // implicit∘A — affine per axis, so the bijection PASSES but the
-        // solved undo is wrong by A; the acceptance window must REJECT it)
-        double ax = 1.3, ay = 0.9;
-        double cx2 = ix * ax, cy2 = iy * ay;
-        double ctx = (vw - cx2 * bw) / 2.0, cty = (vh - cy2 * bh) / 2.0;
-        float[] csx = solveX(raster(vw, vh, cx2, ctx, cy2, cty, bw, bh), vw, vh, bw);
-        float[] csy = solveY(raster(vw, vh, cx2, ctx, cy2, cty, bw, bh), vw, vh, bh);
-        eq("contaminated (scale) solve still passes the bijection",
-                csx != null && csy != null);
-        eq("contaminated (scale) solve REJECTED by the acceptance window",
-                csx != null && csy != null
-                && !Contam.measuredAcceptable(csx[0], csy[0], priorX, priorY));
-        // CORRECTION leg: with the start transform KNOWN, dividing it out
-        // recovers the true implicit exactly (and the window accepts it)
-        if (csx != null && csy != null) {
-            double rx = csx[0] / ax, ry = csy[0] / ay;
-            eq("contaminated solve CORRECTED when the start transform is known",
-                    Math.abs(rx - ix) < 0.02 && Math.abs(ry - iy) < 0.02
-                    && Contam.measuredAcceptable((float) rx, (float) ry,
-                            priorX, priorY));
-        }
-        // CONTAMINATION FIXTURE B — a quarter-turn start transform: the
-        // stripes swap orientation, the per-axis scans find nothing —
-        // the bijection REJECTS (a table-device matrix at theta=90).
-        int[] rot = new int[vw * vh];
-        int[] srcPx = raster(vw, vh, ix, tx, iy, ty, bw, bh);
-        for (int y = 0; y < vh; y++) for (int x = 0; x < vw; x++) {
-            int sxx = vh - 1 - y, syy = x;   // 90 deg rotation (cropped)
-            if (sxx < vw && syy < vh) rot[y * vw + x] = srcPx[syy * vw + sxx];
-        }
-        float[] rsx = solveX(rot, vw, vh, bw);
-        float[] rsy = solveY(rot, vw, vh, bh);
-        eq("contaminated (rotation) capture REJECTED (solve refuses)",
-                rsx == null && rsy == null);
-        // the cover-device geometry too: the clean cover solve solves the
-        // uniform k and the acceptance against the TABLE prior accepts it
-        float k = Math.max((float) vw / bw, (float) vh / bh);
-        double kx = k, ky = k;
-        double ktx = (vw - kx * bw) / 2.0, kty = (vh - ky * bh) / 2.0;
-        float[] ksx = solveX(raster(vw, vh, kx, ktx, ky, kty, bw, bh), vw, vh, bw);
-        float[] ksy = solveY(raster(vw, vh, kx, ktx, ky, kty, bw, bh), vw, vh, bh);
-        eq("clean cover solve (table prior)", ksx != null && ksy != null
-                && Math.abs(ksx[0] - k) < 0.02 && Math.abs(ksy[0] - k) < 0.02
-                && Contam.measuredAcceptable(ksx[0], ksy[0], k, k));
-        if (fails > 0) { System.out.println("PROBE FAILURES: " + fails); }
-        else { System.out.println("all green"); }
-    }
-"""
-            with open(src, "w", encoding="utf-8") as f:
-                f.write("public class Contam {\n" + m_scan + "\n" + m_solve + "\n"
-                        + m_cnt + "\n" + m_pos + "\n" + m_acc2 + "\n" + fx + "\n}")
-            r = subprocess.run([javac, src], capture_output=True, text=True)
-            if r.returncode != 0:
-                need(False, "the contamination fixture compiles: " + r.stderr[:300])
-            else:
-                r2 = subprocess.run(["java", "-cp", d, "Contam"],
-                                    capture_output=True, text=True)
-                need(r2.returncode == 0 and "all green" in r2.stdout,
-                     "the contamination fixtures: scale contamination REJECTED "
-                     "by the window, rotation contamination REJECTED by the "
-                     "bijection, the known start transform CORRECTS to the "
-                     "true implicit"
-                     + ("" if r2.returncode == 0 else r2.stdout[:400]))
-        # the compound net= diag rides the REAL compoundAnisotropy
-        # v1.4.33 re-point (2026-11-27): THE HONEST NET — the v1.4.32 net=
-        # composed each mode with its OWN undo (a tautology: the table and
-        # fill legs read 1.000 by construction, and the padding corpse rode
-        # in invisible at mode=table net=1.000). net= now appears ONLY on a
-        # measured solve (compound(measured implicit, the APPLIED undo incl.
-        # the padding compensation)); every other mode emits agree=unknown.
-        need('compoundAnisotropy(calibIx, calibIy,\n                            undoSx * padFactor(bufW, activeW),\n                            undoSy * padFactor(bufH, activeH))' in qsa
-             and '"agree=unknown"' in qsa,
-             "net= became honest: measured -> the compound of the measured "
-             "implicit vs the APPLIED undo (pad included); otherwise "
-             "agree=unknown (never a fake 1.000)")
-
-print()
 print("D — QR: THE CHROMA + DUAL-BINARIZER LADDER (stylized codes)")
 need("public static byte[] chromaOf(byte[] u, byte[] v, int cw, int ch)" in qc,
      "chromaOf builds the |U-128|+|V-128| plane at half resolution")
@@ -454,6 +108,20 @@ need("public static byte[] chromaOfArgb(int[] px, int width, int height)" in qc,
 # the dual-binarizer ORDER (Hybrid then Global, every leg)
 need("import com.google.zxing.common.GlobalHistogramBinarizer;" in qc,
      "GlobalHistogramBinarizer is in the core")
+javac = shutil.which("javac")   # v1.4.37 re-point: rode the retired base-table block
+node = shutil.which("node")      # v1.4.37 re-point: rode the retired base-table block
+
+
+def extract_method(src_text, anchor):
+    i = src_text.find(anchor)
+    if i < 0:
+        return None
+    j = src_text.find("\n    }", i)
+    if j < 0:
+        return None
+    return src_text[i:j + len("\n    }")]
+
+
 dual = extract_method(qc, '    private static String decodeDual(LuminanceSource src) {')
 need(dual and dual.find("new HybridBinarizer(src)") >= 0 and
      dual.find("new GlobalHistogramBinarizer(src)") > dual.find("new HybridBinarizer(src)") and
@@ -470,21 +138,34 @@ need(mm and mm.find("decodeLuma(") < mm.find("chromaOfArgb("),
 # v1.4.36 — the live path is the orchestrated entry; the budget law is
 # the LAZY extraction (the UvSource extracts once, only when a U/V-dependent
 # leg is reached) + the failure-only leg order inside QrCore
-live = qsa[qsa.find("QrCore.decodeLiveFrame(y, im.getWidth(),"):]
-fail_branch = live[:live.find("logLegs(text")]
+# v1.4.37 re-point (2026-12-01): the live path rides the orchestrated
+# entry on the UPRIGHT CROP (the v1.4.36 law, the crop shape)
+live = qsa[qsa.find("QrCore.decodeLiveFrame(crop.data,"):]
+fail_branch = live[:live.find("lastDecodeMs")]
 need("QrCore.decodeLiveFrame" in fail_branch
-     and "uvSource(im)" in fail_branch,
-     "the live path rides the orchestrated entry (the budget law lives in "
-     "the executor's lazy extraction — v1.4.36)")
+     and "UvSource" in qsa and "rotateCropY" in qsa,
+     "the live path rides the orchestrated entry (the budget law lives "
+     "in the crop + the lazy extraction — v1.4.36 law, v1.4.37 re-point)")
+# the plane-reuse law: the reused buffers survive the callback (yBuf +
+# the U/V snapshots copied before the close)
+need("private static byte[] yBuf" in qsa
+     and "uBuf = u;" in qsa and "vBuf = v;" in qsa,
+     "the tight half-res U/V planes persist across frames (the "
+     "plane-reuse law — v1.4.37 re-point: the snapshots ride the reused "
+     "buffers, copied before the ImageProxy closes)")
 need("uv != null && hit == null" in qc
      and "chromaOf(u, v, cw, ch)" in qc
      and "boolean colored = chroma != null && chromaMaxSpread(chroma) >= 8;" in qc,   # v1.4.36 re-point (2026-12-01): the extraction + the chroma/greenness/dilate legs moved INTO QrCore.decodeLiveFrame — the LAZY UvSource pays the de-stride ONLY when the executor reaches a U/V-dependent leg (plain frames that exit on leg one never extract — the 4 fps budget law holds via laziness), and the planes still ride the reused uBuf/vBuf
      "the live U/V extraction + the chroma decode run ONLY on the failure "
      "path, lazily (the 4 fps budget law)")
 
-need("private static byte[] uBuf = null, vBuf = null;" in qsa and
-     "private static void destridePlane(Image.Plane p, byte[] out, int w, int h)" in qsa,
-     "the tight half-res U/V planes persist across frames (the plane-reuse law)")
+# v1.4.37 re-point (2026-12-01): the U/V snapshots ride the callback
+# (copied before the ImageProxy closes; the reused buffers keep the law)
+need("uBuf = u;" in qsa
+     and "private byte[] uvPlane(ImageProxy im, int which, byte[] reuse)" in qsa,
+     "the tight U/V planes persist across frames (the plane-reuse law — "
+     "v1.4.37 re-point: the de-stride rides uvPlane over the reused "
+     "buffers, copied before the ImageProxy closes)")
 # the compiled REAL QrCore probes (the zxing jar rides the gradle cache)
 if javac:
     jar = None
