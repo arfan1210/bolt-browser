@@ -40,11 +40,18 @@ open class BoltWeb(context: Context) : WebView(context) {
     /** set by the browser; wraps every selection ActionMode callback. */
     @JvmField var actionModeWrapper: ((ActionMode.Callback) -> ActionMode.Callback)? = null
 
+    /** v1.4.37-beta2 (P6) — a text-selection ActionMode is LIVE (set true
+     *  in startActionMode when a mode opens, false in SelectionActions'
+     *  onDestroyActionMode): the pull-to-refresh gate reads this — a
+     *  selection must never turn into a refresh. */
+    @JvmField var actionModeActive = false
+
     override fun startActionMode(callback: ActionMode.Callback): ActionMode? {
         val w = actionModeWrapper
         val mode = if (w != null) super.startActionMode(w.invoke(callback))
                 else super.startActionMode(callback)
         freshRect(mode)
+        if (mode != null) actionModeActive = true
         return mode
     }
 
@@ -53,6 +60,7 @@ open class BoltWeb(context: Context) : WebView(context) {
         val mode = if (w != null) super.startActionMode(w.invoke(callback), type)
                 else super.startActionMode(callback, type)
         freshRect(mode)
+        if (mode != null) actionModeActive = true
         return mode
     }
 

@@ -2503,7 +2503,7 @@ public class BrowserActivity extends AppCompatActivity {
             if (edgeNavView != null && edgeNavView.getParent() == flRoot) return;
             edgeNavView = new View(this) {
                 private float downX, downY;
-                private boolean tracking, horizontal;
+                private boolean tracking, horizontal, leftEdge;
                 @Override
                 public boolean onTouchEvent(android.view.MotionEvent e) {
                     int edge = Fx.dp(getContext(), 22);
@@ -2513,6 +2513,15 @@ public class BrowserActivity extends AppCompatActivity {
                             downY = e.getY();
                             // only the two screen edges belong to us
                             tracking = downX <= edge || downX >= getWidth() - edge;
+                            if (tracking) {
+                                leftEdge = downX <= edge;
+                                // v1.4.37-beta2 (P5) — THE HIT-TEST-BEFORE-
+                                // ARMING LAW: a text selection's ActionMode
+                                // owns the long-press — the band never steals it.
+                                Tab ct = activeTab();
+                                if (ct != null && ct.web != null
+                                        && ct.web.hasSelection()) tracking = false;
+                            }
                             horizontal = false;
                             return tracking;
                         case android.view.MotionEvent.ACTION_MOVE:
@@ -2522,16 +2531,39 @@ public class BrowserActivity extends AppCompatActivity {
                                     && Math.abs(dx) > Math.abs(dy) * 1.5f) {
                                 horizontal = true;
                             }
-                            if (horizontal) showEdgeIndicator(downX <= edge, dx);
+                            if (horizontal) {
+                                // v1.4.37-beta2 (P5) — THE PAGE PEEK: the
+                                // current page translates (parallax 0.6x,
+                                // rubber-band at a dead edge) over the dimmed
+                                // reveal + the growing arrow (EdgeNav's law:
+                                // a history step's destination has no cheap
+                                // snapshot — the peek is translate-and-reveal,
+                                // never a faked render).
+                                edgeSlide(dx);
+                                showEdgeIndicator(leftEdge, dx);
+                            }
                             return true;
                         case android.view.MotionEvent.ACTION_UP:
                         case android.view.MotionEvent.ACTION_CANCEL:
                             if (tracking && horizontal) {
                                 float dx2 = e.getX() - downX;
-                                if (Math.abs(dx2) > Fx.dp(getContext(), 48)) {
-                                    if (downX <= edge && dx2 > 0) goBack();
-                                    else if (downX >= getWidth() - edge && dx2 < 0) {
-                                        Tab t = activeTab();
+                                int d = com.bolt.browser.util.EdgeNav.decide(
+                                        leftEdge, dx2, e.getY() - downY, 0f,
+                                        Fx.dp(getContext(), 48),
+                                        Fx.dp(getContext(), 40));
+                                boolean go = d == com.bolt.browser.util.EdgeNav.BACK
+                                        || d == com.bolt.browser.util.EdgeNav.FORWARD;
+                                if (go) {
+                                    try { flRoot.performHapticFeedback(
+                                            android.view.HapticFeedbackConstants.KEYBOARD_TAP); }
+                                    catch (Throwable ignored) {}
+                                }
+                                edgeSpringBack(go);
+                                if (go) {
+                                    Tab t = activeTab();
+                                    if (leftEdge && dx2 > 0) {
+                                        goBack();   // the P9 spawned-child law rides inside
+                                    } else if (!leftEdge && dx2 < 0) {
                                         if (t != null && t.web != null && t.web.canGoForward())
                                             com.bolt.browser.util.HistoryNav.step(
                                                     BrowserActivity.this, t.web, 1);
@@ -2598,6 +2630,86 @@ public class BrowserActivity extends AppCompatActivity {
             }
             edgeIndicator = null;
         } catch (Throwable ignored) {}
+    }
+
+    // ---------------------------------------------- v1.4.37-beta2 (P5) THE EDGE PEEK
+
+    /** the dimmed reveal beneath the translating page (created lazily). */
+    protected View edgeBackdrop;
+
+    /** the page the edge drag translates (the same slideLayer law as P4). */
+    private View edgeLayer;
+
+    /** v1.4.37-beta2 (P5) — the drag frame: the current page translates at
+     *  EdgeNav's parallax factor (0.6x, rubber-band when the history side
+     *  is dead) while the dimmed backdrop + the arrow name the destination.
+     *  The WebView never re-renders mid-gesture (a pure view transform). */
+    protected void edgeSlide(float dx) {
+        try {
+            if (edgeLayer == null) edgeLayer = slideLayer();
+            View layer = edgeLayer;
+            if (layer == null) return;
+            Tab t = activeTab();
+            boolean deadSide = leftEdgeDead(t, dx);
+            float eff = deadSide ? dx * 0.25f
+                    : (float) com.bolt.browser.util.EdgeNav.contentFactor(dx,
+                            flRoot.getWidth());
+            layer.setTranslationX(eff);
+            if (edgeBackdrop == null) {
+                edgeBackdrop = new View(this);
+                edgeBackdrop.setBackgroundColor(0x66000000);
+                edgeBackdrop.setClickable(false);
+                edgeBackdrop.setFocusable(false);
+                // BEHIND the page (the vacated space reveals it as the page
+                // translates; the page itself is drawn above it)
+                flContent.addView(edgeBackdrop, 0,
+                        new FrameLayout.LayoutParams(-1, -1));
+            }
+            edgeBackdrop.setVisibility(View.VISIBLE);
+            edgeBackdrop.setAlpha((float) com.bolt.browser.util.EdgeNav
+                    .fraction(dx, flRoot.getWidth()));
+        } catch (Throwable ignored) {}
+    }
+
+    /** the release: a commit resets the transform (the history step paints
+     *  the destination into the SAME view); anything else springs the page
+     *  home. */
+    protected void edgeSpringBack(boolean committed) {
+        try {
+            if (edgeLayer != null) {
+                if (committed) {
+                    // the destination paints into the same view — the drag's
+                    // transform must go home immediately (100 ms settle)
+                    edgeLayer.animate().translationX(0f).setDuration(100L).start();
+                } else {
+                    edgeLayer.animate().translationX(0f).setDuration(160L)
+                            .setInterpolator(new android.view.animation.DecelerateInterpolator())
+                            .start();
+                }
+            }
+            edgeLayer = null;
+            if (edgeBackdrop != null) {
+                final View bd = edgeBackdrop;
+                edgeBackdrop = null;
+                bd.animate().alpha(0f).setDuration(160L)
+                        .withEndAction(() -> {
+                            try {
+                                if (bd.getParent() instanceof ViewGroup)
+                                    ((ViewGroup) bd.getParent()).removeView(bd);
+                            } catch (Throwable ignored) {}
+                        }).start();
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /** is the dragged side a dead history edge (no back / no forward)? */
+    private boolean leftEdgeDead(Tab t, float dx) {
+        try {
+            if (t == null || t.web == null) return true;
+            return dx > 0 ? !t.web.canGoBack() : !t.web.canGoForward();
+        } catch (Throwable ignored) {
+            return true;
+        }
     }
 
     // ------------------------------------------------------------ v1.3.37 toolbar swipe → switch tabs
@@ -4811,6 +4923,9 @@ public class BrowserActivity extends AppCompatActivity {
             if (t != null && flContent instanceof MediaAwareContent) {
                 ((MediaAwareContent) flContent)
                         .setPullEnabled(prefs.pullToRefresh() && !t.isHome);
+                // v1.4.37-beta2 (P6) — the pane's home marker rides the same
+                // law (the PTR gate's isHome row)
+                ((MediaAwareContent) flContent).setHomeShown(t.isHome);
             }
         } catch (Throwable ignored) {}
         hideQuickPanel();

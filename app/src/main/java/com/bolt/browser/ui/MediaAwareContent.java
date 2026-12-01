@@ -163,6 +163,8 @@ public class MediaAwareContent extends FrameLayout
     private boolean refreshing;
     /** gate (Settings → Appearance → Interaction) */
     private boolean pullEnabled = true;
+    /** v1.4.37-beta2 (P6) — the once-per-gesture arm diag latch. */
+    private boolean ptrArmedLogged = false;
     private Runnable onRefresh;
     /** continuous spin animator while refreshing */
     private ValueAnimator spin;
@@ -265,14 +267,48 @@ public class MediaAwareContent extends FrameLayout
 
     @Override
     public boolean onStartNestedScroll(View child, View target, int axes, int type) {
-        return pullEnabled && (axes & ViewCompat.SCROLL_AXIS_VERTICAL) != 0;
+        // v1.4.37-beta2 (P6) — THE ACTIONMODE GATE (the law PtrGate pins):
+        // a text-selection ActionMode owns the long-press — the pull
+        // accumulator must never arm while it lives (the selection drag's
+        // handle travel once registered as a pull and refreshed mid-edit).
+        // The VERTICAL axis law stays first (a horizontal scroller never
+        // arms the pull).
+        if ((axes & ViewCompat.SCROLL_AXIS_VERTICAL) == 0) return false;
+        return com.bolt.browser.util.PtrGate.arm(pullEnabled, homeShown,
+                refreshing, selectionActionModeActive(), false);
     }
+
+    /** v1.4.37-beta2 (P6) — the pane's home-tab marker (BrowserActivity
+     *  sets it at every showTab alongside setPullEnabled). */
+    private volatile boolean homeShown = false;
+
+    public void setHomeShown(boolean home) { homeShown = home; }
+
+    /** v1.4.37-beta2 (P6) — does any live BoltWeb child hold a selection
+     *  ActionMode? (the flag BoltWeb sets at startActionMode /
+     *  SelectionActions clears at onDestroyActionMode). */
+    private boolean selectionActionModeActive() {
+        for (int i = 0; i < getChildCount(); i++) {
+            View c = getChildAt(i);
+            if (c instanceof com.bolt.browser.ui.BoltWeb
+                    && ((com.bolt.browser.ui.BoltWeb) c).actionModeActive) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** the nested-scroll contract leg: the pane only ever arms when the
+     *  content did NOT consume the dy — that guarantee lives in the
+     *  dispatch contract (handlePullScroll's dyConsumed == 0 row), the
+     *  arm call carries it as its contentConsumed leg. */
 
     @Override
     public void onNestedScrollAccepted(View child, View target, int axes, int type) {}
 
     @Override
     public void onStopNestedScroll(View target, int type) {
+        ptrArmedLogged = false;   // v1.4.37-beta2 (P6): the arm diag re-arms per gesture
         if (refreshing) return;
         if (pull >= pullTrigger) {
             setRefreshing(true);
@@ -309,9 +345,23 @@ public class MediaAwareContent extends FrameLayout
         handlePullScroll(dyConsumed, dyUnconsumed);
     }
 
-    /** the pull signal: at the top, pulling DOWN = unconsumed negative dy. */
+    /** the pull signal: at the top, pulling DOWN = unconsumed negative dy.
+     *  v1.4.37-beta2 (P6): the arm law rides PtrGate — the ActionMode leg
+     *  lives in onStartNestedScroll; this accumulator additionally refuses
+     *  anything that arrives while a selection lives (belt + braces) and
+     *  names the arm in the diag once per gesture. */
     private void handlePullScroll(int dyConsumed, int dyUnconsumed) {
         if (!refreshing && dyConsumed == 0 && dyUnconsumed < 0) {
+            if (!com.bolt.browser.util.PtrGate.arm(pullEnabled, homeShown,
+                    refreshing, selectionActionModeActive(), false)) {
+                return;
+            }
+            if (pull == 0 && !ptrArmedLogged) {
+                ptrArmedLogged = true;
+                try { com.bolt.browser.util.Diag.log(getContext(),
+                        "ptr arm=1 sel=" + selectionActionModeActive()); }
+                catch (Throwable ignored) {}
+            }
             pull = Math.min(pullTrigger * 2f, pull - dyUnconsumed);
             invalidate();
         }
