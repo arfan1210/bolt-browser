@@ -1159,6 +1159,9 @@ public class BrowserActivity extends AppCompatActivity {
                 flRoot.removeView(sdGhost);
             }
         } catch (Throwable ignored) {}
+        // v1.4.37 — a pause cancels the idle prefetch (the user left; the
+        // prefetch re-arms on the next resume+switch)
+        cancelPrefetchRestore();
     }
 
     @Override
@@ -3079,6 +3082,32 @@ public class BrowserActivity extends AppCompatActivity {
      * that rare async-dark class, accepted knowingly in exchange for
      * zero white hold on every merely-declaring site. The run-token
      * guard and the finish-time backstop are unchanged. */
+    /** v1.4.37 — THE DARK VERDICT CACHE (P7b): the probe verdict cached per
+     *  (host, dark-flags) for the SESSION — a repeat document of the same
+     *  host (every youtube nav hop, every SPA route that crosses a real
+     *  navigation) SKIPS the ~2.2 KB probe eval and applies the cached
+     *  verdict instead. The key carries the verdict-relevant context (the
+     *  global dark-web flag + the per-site override — the page's declared
+     *  color-scheme rides the verdict itself, so a host's cached answer
+     *  already folded it in; a settings change re-keys the cache and the
+     *  next document re-probes honestly). The 2.5 s late re-probe inside
+     *  darkInvertNow stays the safety net: an async-dark site that flips
+     *  after its cached "light" verdict still pulls the inversion back.
+     *  LRU-bounded (64 hosts). */
+    private final java.util.LinkedHashMap<String, Boolean> darkVerdictCache =
+            new java.util.LinkedHashMap<String, Boolean>(64, 0.75f, true) {
+                protected boolean removeEldestEntry(
+                        java.util.Map.Entry<String, Boolean> e) {
+                    return size() > 64;
+                }
+            };
+
+    /** the cache key: host + the flags that change what the verdict means
+     *  (a settings flip must re-probe, not reuse). */
+    private String darkCacheKey(String host, String base) {
+        return host + "|" + prefs.webDark() + "|" + siteDarkNow(base);
+    }
+
     protected void runWebDarkPass(final WebView view, final String url) {
         try {
             final String host = Fx.hostOf(url);
@@ -3093,6 +3122,27 @@ public class BrowserActivity extends AppCompatActivity {
             // document).
             if (docAlready(darkCommitGen, view)) return;
             markDoc(darkCommitGen, view);
+            // v1.4.37 — THE CACHE READ (P7b): a session-verdict for this
+            // host skips the probe eval entirely — the cached verdict is
+            // APPLIED (native-dark -> clear the stale inversion; light ->
+            // invert now). The breadcrumb names the cache hit so the field
+            // read-back can see both shapes.
+            String ck = darkCacheKey(host, base);
+            Boolean cached;
+            synchronized (darkVerdictCache) { cached = darkVerdictCache.get(ck); }
+            if (cached != null) {
+                com.bolt.browser.util.Diag.log(getApplicationContext(),
+                        "dark commit-pass " + host + " (cache "
+                                + (cached ? "native-dark" : "light") + ")");
+                Tab t0 = tabOf(view);
+                if (t0 != null) t0.darkPassUrl = url;
+                if (cached) {
+                    view.evaluateJavascript(MediaHook.darkClearJs(), null);
+                } else {
+                    darkInvertNow(view, host);
+                }
+                return;
+            }
             // v1.4.18 — THE COMMIT BREADCRUMB: the field report needed
             // proof the commit hook fires on device at all (a static pin
             // proves the code exists, not that the door opens); every
@@ -3105,6 +3155,9 @@ public class BrowserActivity extends AppCompatActivity {
                 try {
                     boolean nativeDark = "1".equals(
                             res == null ? "0" : res.replace("\"", ""));
+                    synchronized (darkVerdictCache) {
+                        darkVerdictCache.put(darkCacheKey(host, base), nativeDark);
+                    }
                     if (nativeDark) {
                         view.evaluateJavascript(
                                 MediaHook.darkClearJs(), null);
@@ -4517,6 +4570,11 @@ public class BrowserActivity extends AppCompatActivity {
         // OAuth flow is done or abandoned — the child never outlives the
         // tab context it opened from; cleanly detached + destroyed)
         try { closePopupChild(); } catch (Throwable ignored) {}
+        // v1.4.37 — a switch cancels the pending idle prefetch (the user
+        // moved before the settle window elapsed) and clears the prefetch
+        // pointer when the prefetched tab itself became the shown one
+        cancelPrefetchRestore();
+        if (idx == prefetchedTabIdx) prefetchedTabIdx = -1;
         if (idx < 0 || idx >= tm.tabs.size()) idx = 0;
         tm.active = idx;
         // v1.3.31: "sort by last visited" bookkeeping — stamped whenever a
@@ -4740,6 +4798,9 @@ public class BrowserActivity extends AppCompatActivity {
         shownTabRef = t;   // v1.3.51: object identity (see the field comment)
         updateBars();
         applyContentInsets();
+        // v1.4.37 — THE PREFETCH SCHEDULE (P7c): 8 s after the user settles
+        // on a tab, the likely-next one warms at idle (see
+        // prefetchRestoreLikelyNext)
         // v1.3.33: a fresh page starts at the top — bars slide back in
         // v1.3.40: ...except in fullscreen browsing, where the chrome stays
         // aggressively out of the way (field: "keep them hidden a bit more
@@ -4752,6 +4813,9 @@ public class BrowserActivity extends AppCompatActivity {
         // just became visible regains full protection; hidden tabs yield if
         // some tab is holding media (see applyRendererPolicies).
         applyRendererPolicies("switch");
+        // v1.4.37 — the idle prefetch arms AFTER the switch settles (the
+        // 8 s window; every switch re-arms, a pause/trim cancels)
+        schedulePrefetchRestore();
     }
 
     /**
@@ -4855,7 +4919,15 @@ public class BrowserActivity extends AppCompatActivity {
         super.onTrimMemory(level);
         boolean critical = level >= android.content.ComponentCallbacks2.TRIM_MEMORY_BACKGROUND
                 || level == android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL;
-        if (!critical) return;
+        if (!critical) {
+            // v1.4.37 — the prefetched tab is the FIRST to yield under any
+            // real pressure (it was never shown; the switch that needs it
+            // pays the cold load it just saved — the honest trade)
+            if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_MODERATE) {
+                retirePrefetchedTab();
+            }
+            return;
+        }
         int dropped = 0;
         synchronized (tm.tabs) {   // v1.4.11: the thread law — size()+get() as one step
             for (int i = 0; i < tm.tabs.size(); i++) {
@@ -5010,6 +5082,122 @@ public class BrowserActivity extends AppCompatActivity {
         t.sleeping = true;
         t.mediaPlaying = false;
         t.holdsMedia = false;
+    }
+
+    // ------------------------------------------------------------ v1.4.37
+    // P7c — THE PREFETCH-RESTORE (the cold-restore policy's second leg).
+    // The trim law already never sleeps a tab the user left <10 min ago
+    // (trimSleepDecision: idle > 10 min only, never the recent four) —
+    // that half is pinned by the trim gates. The field's remaining shape:
+    // ~68 tabs + process death + trim storms still leave the user's
+    // LIKELY-NEXT tab cold (the switcher's previous tab, tabs.json's
+    // lastVisitedAt leader), and the switch pays the full cold load.
+    // The fix: after the user settles on a tab (8 s idle, cancelled by
+    // any switch/navigation), rebuild the most-recently-visited SLEEPING
+    // tab left <10 min ago — ONE tab, attached INVISIBLE (the media-tab
+    // attach shape: windowed, renderer warm, never shown), history
+    // restored through the SAME restoreHist law showTab rides (showTab's
+    // own restore block is guarded by w.getUrl() == null, so a prefetched
+    // web never double-restores). Memory bounded: one tab, skipped under
+    // trim pressure (the pass sleeps it back on moderate+).
+
+    private Runnable prefetchPending = null;
+    private int prefetchedTabIdx = -1;
+
+    /** schedule the idle prefetch (the settle window: 8 s after the user
+     *  stopped switching). Cancelled by the next switch, pause, or trim. */
+    private void schedulePrefetchRestore() {
+        cancelPrefetchRestore();
+        prefetchPending = this::prefetchRestoreLikelyNext;
+        ui.postDelayed(prefetchPending, 8000L);
+    }
+
+    private void cancelPrefetchRestore() {
+        if (prefetchPending != null) {
+            try { ui.removeCallbacks(prefetchPending); } catch (Throwable ignored) {}
+            prefetchPending = null;
+        }
+    }
+
+    /** ONE idle rebuild of the likely-next tab (the most recently visited
+     *  sleeping tab left <10 min ago, never the shown one, never incognito,
+     *  never while the activity is backgrounded). */
+    private void prefetchRestoreLikelyNext() {
+        prefetchPending = null;
+        try {
+            if (incognito || activityBackground) return;
+            Tab cur = activeTab();
+            Tab best = null;
+            int bestIdx = -1;
+            long bestAt = 0;
+            long now = System.currentTimeMillis();
+            synchronized (tm.tabs) {
+                for (int i = 0; i < tm.tabs.size(); i++) {
+                    Tab t2 = tm.tabs.get(i);
+                    if (t2 == null || t2.isHome || t2.web != null
+                            || i == shownTabIndex || i == tm.active) continue;
+                    long at = t2.lastVisitedAt;
+                    if (at <= 0 || now - at > 10L * 60L * 1000L) continue;
+                    if (at > bestAt) { bestAt = at; best = t2; bestIdx = i; }
+                }
+            }
+            if (best == null || cur == null) return;
+            // the web-pool take rides buildWeb; a refusal (the incognito
+            // data-dir law) degrades to no prefetch
+            JsBridge bridge = new JsBridge();
+            WebView w = best.buildWeb(this, new BoltClient(), new BoltChrome(),
+                    bridge, incognito);
+            if (w == null) return;
+            prefetchedTabIdx = bestIdx;
+            best.sleeping = false;
+            best.renderCrashHold = false;
+            try { w.addJavascriptInterface(bridge, "Bolt"); } catch (Throwable ignored) {}
+            bridge.attach(w);
+            if (w.getParent() != null && w.getParent() != flContent)
+                ((ViewGroup) w.getParent()).removeView(w);
+            if (w.getParent() != flContent)
+                flContent.addView(w, new ViewGroup.LayoutParams(-1, -1));
+            w.setVisibility(View.INVISIBLE);   // warm, windowed, never shown
+            w.setDownloadListener(downloadListener);
+            w.setOnLongClickListener(v -> handleLongPress(w));
+            try { w.setOnScrollChangeListener(webScrollListener); }
+            catch (Throwable ignored) {}
+            try { w.setNestedScrollingEnabled(true); } catch (Throwable ignored) {}
+            try { w.onResume(); } catch (Throwable ignored) {}
+            if (best.url != null && !best.url.isEmpty()) {
+                try { best.applyUa(this, w); } catch (Throwable ignored) {}
+                boolean warm = best.sleepState != null;
+                boolean restored = false;
+                try { restored = best.restoreHist(w); } catch (Throwable ignored) {}
+                if (!restored) w.loadUrl(best.url);
+                else {
+                    if (best.sleepState != null) best.sleepState = null;
+                    try {
+                        com.bolt.browser.util.Diag.log(this,
+                                "tab hist restore idx=" + bestIdx
+                                        + (warm ? " warm" : " cold")
+                                        + " prefetch");
+                    } catch (Throwable ignored) {}
+                }
+            }
+            try {
+                com.bolt.browser.util.Diag.log(this,
+                        "tab prefetch idx=" + bestIdx);
+            } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {}
+    }
+
+    /** the prefetch's memory discipline: under real pressure the warmed
+     *  tab is the FIRST to yield (it was never shown). */
+    private void retirePrefetchedTab() {
+        cancelPrefetchRestore();
+        try {
+            if (prefetchedTabIdx < 0 || prefetchedTabIdx >= tm.tabs.size()) return;
+            if (prefetchedTabIdx == tm.active || prefetchedTabIdx == shownTabIndex) return;
+            Tab t = tm.tabs.get(prefetchedTabIdx);
+            if (t != null && t.web != null) sleepTab(t);
+        } catch (Throwable ignored) {}
+        prefetchedTabIdx = -1;
     }
 
     /** v1.3.19: selective detach for showTab(). Media-holding tabs keep their
@@ -7094,6 +7282,18 @@ public class BrowserActivity extends AppCompatActivity {
                 }
                 String proc = adblockProcFor(host, base);
                 if (!committed && !proc.isEmpty()) evalInj(view, proc);
+                // v1.4.37 — THE BACKSTOP MARKS ITS OWN DOCUMENT (the P7a
+                // double-injection hole): the commit pass marks gen G and
+                // injects; a REDIRECT's onPageStarted bumps the gen to G+1
+                // BEFORE the finish backstop reads — the backstop saw
+                // "unmarked" and injected the SAME payload a second time
+                // (the field's climbing perf nav bytes: inj=3 bytes=25039
+                // then inj=4 bytes=57055 on youtube — the cosmetic CSS
+                // paid twice on one document). The backstop now marks the
+                // gen it injected into, so a THIRD event on the same
+                // document never re-injects; a genuinely new document
+                // (gen bump by a real navigation) still gets its payload.
+                if (!committed) markDoc(cosmeticCommitGen, view);
             } catch (Throwable ignored) {}
             if (!incognito) {
                 String title = view.getTitle() == null ? "" : view.getTitle();
@@ -14207,7 +14407,13 @@ public class BrowserActivity extends AppCompatActivity {
                 "Hand-written adblock rules for this site only (hosts/selectors), one per line.",
                 () -> editSiteFilters(domain)));
         cards.add(card(R.drawable.ic_delete, "Wipe",
-                "Clear this site's cookies, storage and cache — logins reset, trackers forget you.",
+                // v1.4.37 — THE SPLIT DOCUMENTED (neutral words, the P5 law):
+                // the toggles on this sheet key the EXACT address (a host
+                // override beats its domain's shared entry); a DATA wipe is
+                // intentionally the OPPOSITE scope — the site's whole
+                // domain, subdomains included, because cookies/storage
+                // intentionally span the family (the SSO-shape reads below).
+                "Clear this site's cookies, storage and cache — across the whole domain (subdomains share the data), so every address of the site is wiped. The toggles above stay per-address.",
                 () -> confirmWipeSite(domain)));
         cards.add(card(R.drawable.ic_history, "Reset",
                 "Drop every per-site override for " + domain + " back to the global defaults.",
@@ -14383,8 +14589,12 @@ public class BrowserActivity extends AppCompatActivity {
     protected void confirmWipeSite(final String domain) {
         new AlertDialog.Builder(this)
                 .setTitle(R.string.clear_site_data)
+                // v1.4.37 — the scope is named honestly (P5): the wipe is
+                // BASE-domain scoped — every address that shares the
+                // domain's storage goes with it (Fx.baseDomain drives the
+                // blast radius; the exact-host SETTINGS are a separate law).
                 .setMessage("Remove all cookies, localStorage, IndexedDB, caches and service "
-                        + "workers for " + domain + "?")
+                        + "workers for " + domain + " and every other address of the same site?")
                 .setPositiveButton(R.string.delete, (d, w) -> wipeSiteData(domain))
                 .setNegativeButton(R.string.cancel, null)
                 .show();

@@ -86,6 +86,61 @@ except where a gate spawns the emulator probes. Several gates compile and
 RUN transcribed Java probes (the B sections) — they need `javac` on PATH
 (see `scripts/setup_toolchain.sh`).
 
+## Anti-recycle / sandbox-wipe protection
+
+**A standing law, not a suggestion.** The workspace (checkout, toolchain,
+keystore) can vanish between sessions; every recipe below has paid for
+itself at least once (the v1.4.22 corpse was reconstructed from the shipped
+APK's bytecode; v1.4.35/36 re-ran the FULL verification after two recycles).
+Every future session — human or AI — follows this WITHOUT being told:
+
+1. **Per-problem WIP pushes (wip/vNNNN).** The release branch is
+   `wip/vNNNN` (vNNNN = the version without dots, e.g. `wip/v1437`),
+   created from `main` before any work. The branch is PUSHED to the source
+   repo immediately after every problem is completed (not at the end of
+   the session — after EACH problem). Never work on `main`; `main` moves
+   only at release (merge at release, per the ANTI-RECYCLE law).
+2. **Bundle + patch backups into `download/`.** After every push, a
+   `git bundle` of the branch lands in the persistent `download/` directory
+   (`bolt-wip-vNNNN-pN.bundle`, one per problem), and before any risky
+   operation (rewrites, repins, release pipeline) a `.patch` backup rides
+   beside it. `download/BACKUP-INDEX.md` is the index: it names every
+   bundle/patch, the commit it carries, and the restore recipe below.
+   Restore: `git fetch /path/to/bundle wip/vNNNN:wip/vNNNN` then
+   `git checkout wip/vNNNN` (or `git merge --ff-only` from the fetched
+   head). A fresh sandbox is lossless if the bundles are intact.
+3. **Keystore re-verification from backup BEFORE any signing.** The
+   keystore (`bolt.keystore`) lives outside the repo; after any restore,
+   verify it BEFORE the first signed build:
+   `keytool -list -v -keystore bolt.keystore -storepass <pass> -alias bolt`
+   must print SHA-256 `BC:D5:7E:B4:2C:A7:70:A3:40:F7:8A:D6:4B:56:99:9D:
+   62:38:F8:8A:B1:94:CC:8C:78:7E:E4:60:82:93:8A:E4` — the app identity is
+   pinned to that fingerprint; a different key is an uninstall-event for
+   every user. Never commit the keystore or its passwords; signing creds
+   ride the gitignored `local.properties`.
+4. **Toolchain rebuild via `scripts/setup_toolchain.sh`.** The grafted
+   toolchain (JDK 21 at `../jdk21`, Gradle 8.9 at `../gradle-8.9`, SDK 34
+   at `sdk/`) is rebuilt with that one script; builds run with
+   `JAVA_HOME` set and `GRADLE_USER_HOME=/home/z/my-project/.gradle-home`
+   (the workspace-shared cache). The platform android-34 `android.jar`
+   re-fetches on the first compile if the recycle ate it.
+5. **Robolectric android-all jar refetch (the Aliyun mirror).** The
+   ~150 MB `org.robolectric:android-all-instrumented` jar lives in the
+   machine-local maven layout `/home/z/my-project/robolectric-deps`
+   (`build.gradle` points `maven.repo.local` / `robolectric.dependency.
+   repo.dir` there). If the recycle ate it, the FIRST `gradle
+   testDebugUnitTest` run re-fetches it through the aliyun mirrors
+   `settings.gradle` orders above mavenCentral (mavenCentral 429s this
+   sandbox). No manual step needed — just budget the first run's download
+   time.
+6. **Gradle workerMain stale-lock cleanup.** A recycled sandbox can leave
+   gradle's worker cache locked: a build hangs with
+   `Timeout waiting to lock ... workerMain`. The fix is exact:
+   `rm -rf $GRADLE_USER_HOME/caches/8.9/workerMain` (the bootstrap jar
+   re-seeds on the next build). Also clear sibling stale locks
+   (`caches/journal-1/*.lock`, `caches/8.9/*.lock`) only when the same
+   timeout names them.
+
 ## Development notes (maintainer log)
 
 This section is the running context for anyone (or any AI session) picking
