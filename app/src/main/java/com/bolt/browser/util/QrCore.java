@@ -498,31 +498,44 @@ public final class QrCore {
     /**
      * v1.4.35 — decode a GREENNESS plane: the degenerate skip (max spread
      * under 8 = no hue structure — the same skip law decodeChroma rides),
-     * then the closing-variant legs through the dual-binarizer core (each
-     * leg tries plain AND invert — the dots are BRIGHT on the greenness
-     * plane's dark field): (a) full-scale close3x3, (b) full-scale
-     * close5x5 (the dot-interior texture corpse), (c) half-scale
-     * close3x3, (d) half-scale close5x5 (the ZXing half-scale
-     * recommendation on top of the isolation). Failure path only — the
-     * budget law: the caller reaches here after the luma + chroma legs
-     * failed.
+     * then the morphology legs through the dual-binarizer core (each leg
+     * tries plain AND invert — the dots are BRIGHT on the greenness
+     * plane's dark field):
+     *  (a) full-scale DILATE3x3 — THE MEASURED WINNER (the chess.com
+     *      field photo): dot modules at ~40% duty cycle sample as gaps —
+     *      the detector finds the finders but the decoder checksum-fails
+     *      on the thin dots. One dilation GROWS each dot into its module
+     *      cell (the dot-class sampler law, the same shape the live
+     *      dot-closing leg rides dilate-only since v1.4.33);
+     *  (b) full-scale DILATE5x5 — bigger dots (softer/blurrier photos;
+     *      reads best at the higher binarizer threshold the wide window
+     *      implies);
+     *  (c) full-scale close3x3 — the textured-dot variant (dots with a
+     *      fine inner grid seal without growing);
+     *  (d) full-scale close5x5 — the wider seal;
+     *  (e) half-scale dilate3x3 — the ZXing half-scale recommendation on
+     *      top of the isolation.
+     * Failure path only — the budget law: the caller reaches here after
+     * the luma + chroma legs failed.
      */
     public static String decodeGreenness(byte[] g, int width, int height) {
         try {
             if (g == null || width <= 0 || height <= 0
                     || g.length < width * height) return null;
             if (chromaMaxSpread(g) < 8) return null;   // the degenerate skip
-            String r = decodeLuma2(close3x3(g, width, height), width, height);
+            String r = decodeClosed(dilate3x3(g, width, height), width, height);
             if (r != null) return r;
-            r = decodeLuma2(close5x5(g, width, height), width, height);
+            r = decodeClosed(dilate5x5(g, width, height), width, height);
+            if (r != null) return r;
+            r = decodeClosed(close3x3(g, width, height), width, height);
+            if (r != null) return r;
+            r = decodeClosed(close5x5(g, width, height), width, height);
             if (r != null) return r;
             int hw = width / 2, hh = height / 2;
             if (hw >= 64 && hh >= 64) {
                 byte[] hs = halfLuma(g, width, height);
                 if (hs != null) {
-                    r = decodeLuma2(close3x3(hs, hw, hh), hw, hh);
-                    if (r != null) return r;
-                    r = decodeLuma2(close5x5(hs, hw, hh), hw, hh);
+                    r = decodeClosed(dilate3x3(hs, hw, hh), hw, hh);
                     if (r != null) return r;
                 }
             }

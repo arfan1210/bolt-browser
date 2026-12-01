@@ -19,12 +19,34 @@ JDK=$BASE/../jdk21/usr/lib/jvm/java-21-openjdk-amd64
 CERT_EXPECT="bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4"
 
 # ---------- 1. JDK 21 (grafted headless + system JRE runtime) ----------
+# v1.4.35 (2026-11-30): the apt index in a fresh sandbox pins SUPERSEDED
+# versions (404 from the pool). Fallback: read the pool listing and fetch
+# the newest openjdk-21-jdk-headless .deb directly (no root needed either
+# way — dpkg-deb -x unpacks into ~/jdk21).
+jdk_fetch_deb() {
+  cd /tmp
+  if apt-get download openjdk-21-jdk-headless 2>/dev/null; then return 0; fi
+  echo "apt index stale — fetching the newest deb from the Debian pool..."
+  local url=""
+  for pool in \
+    "http://deb.debian.org/debian/pool/main/o/openjdk-21/" \
+    "http://deb.debian.org/debian-security/pool/updates/main/o/openjdk-21/"; do
+    local latest
+    latest=$(curl -s "$pool" | grep -oE 'openjdk-21-jdk-headless_[^"]*_amd64\.deb' | sort -u | tail -1)
+    if [ -n "$latest" ]; then
+      url="$pool$latest"
+      # prefer trixie-security (u2 suffix) over plain; just take the newest name
+      echo "fetching $url"
+      curl -sL --retry 3 -o "$latest" "$url" && [ -s "$latest" ] && { return 0; }
+    fi
+  done
+  return 1
+}
 jdk_graft() {
   mkdir -p /home/z/jdk21
-  cd /tmp
-  apt-get download openjdk-21-jdk-headless
-  dpkg-deb -x openjdk-21-jdk-headless_*_amd64.deb /home/z/jdk21/
-  rm -f openjdk-21-jdk-headless_*.deb
+  jdk_fetch_deb
+  dpkg-deb -x /tmp/openjdk-21-jdk-headless_*_amd64.deb /home/z/jdk21/
+  rm -f /tmp/openjdk-21-jdk-headless_*.deb
   SYS=/usr/lib/jvm/java-21-openjdk-amd64
   D=$SYS
   # 1a. the java BINARY (copied, never symlinked — $ORIGIN lib resolution)
