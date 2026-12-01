@@ -805,48 +805,48 @@ Six fixes from the maintainer's Realme read-backs on v1.4.29:
    lessons, wipe story and open read-backs kept; the mechanics live
    in the gates.
 
-**v1.4.35 post-release: the known-good numbers.** APK 3,192,162 B
-(+4,769 B over v1.4.34's 3,187,393 B — the pure-angle + always-fill
-geometry (QrPreviewGeom), the greenness plane on BOTH ladders (the
-dilate/close morphology set), the reload-to-X law + the loadingNow
-flag, the stall watchdog + the ssl/http overlay legs, the dw viewport
-asset + the per-document gate maps, the two new gate rungs); the FULL
-verification ran in this environment (the gates ladder 90/90 green via
-run_gates.py — 88 prior rungs re-pointed where the laws moved, plus
-test_v1435 and test_v1435b — AND green again inside release.sh's own
-gates rung; the 18-probe RED suite 18/18 RED on the v1.4.34 tag and
-18/18 GREEN on the release tree; the FULL testDebugUnitTest Robolectric
-suite green — 22 tests: the 13 prior incl. the launch law plus
-ReloadStopTest (5 probes: the X law through the real callbacks, the
-watchdog's retry-then-overlay through the real clock, the manual-stop
-disarm) and ViewportGatesTest (4 probes: the desktop sweep once per
-document, the mobile control, the media eval once per document, the
-dark chain once per document via the diag breadcrumb); the probe round
-CAUGHT two corpses before release — the loadingNow flag landed after
-updateBars painted the stale icon, and the watchdog's own retry re-arm
-reset the retry budget (the self-arming marker now preserves it); the
-grafted JDK21 + Gradle 8.9 + SDK 34 rebuilt via setup_toolchain.sh
-after the sandbox recycle (the JDK-deb fetch now falls back to the
-Debian pool listing — the apt index pinned a superseded version), the
-android-34 platform re-fetched (android.jar missing), the
-commonmark/zxing gate jars re-seeded into the gradle cache, the
-android-all i6 jar already in the machine-local robolectric cache), the
-signed build cert-verified against the pinned fingerprint
-(`bcd57eb4…8AE4` — the app's identity, updates install in place), the
-6,000,000 B size law held, dual-published in the mandated order (SOURCE
-first release id 464171579, RELEASES last release id 464171670),
-md5-verified on both download-backs AND anonymous re-downloads, sha256
-`ad428597eaf9d162d63e8020d7e36c54a38c43129130533e29c23ade25a0dcd0`,
-both checkers' /releases/latest endpoints serve 149/1.4.35. The field
-read-backs stay open and claimed nowhere: the scanner's upright-1010
-preview on the Realme (the always-fill law composes to 1.000 on the
-field device — the diag's agree= tells instantly), the greenness
-camera path on a live chess.com-style code (the gallery fixtures are
-photo-pinned; the live Y>40 gate rides unexercised), the stall
-watchdog's 25 s window on a genuinely slow network, the desktop
-viewport on chat.z.ai (the start leg + the hold + the backstop), and
-the per-document injection budget on Gmail (the diag inj line should
-read <= 2 per document).
+**v1.4.36 post-release: the known-good numbers.** APK 3,196,494 B
+(+4,332 B over v1.4.35's 3,192,162 B — the net-rotation + posture +
+measured-correction geometry (netDisplayed + the OrientationEventListener
+leg + the qrMeasRot.* persistence), the live leg plan (the spread branch +
+the session leg memory + the per-leg ms diag), the UA write removed from
+the click path, the exact-host-first site resolution, the gate rung
+test_v1436); the FULL verification re-ran in THIS environment after the
+sandbox recycle: the gates ladder 91/91 green via run_gates.py (the
+recycle ate the zxing/commonmark gate jars and the android-34
+android.jar — re-seeded via the release build + the platform re-fetch;
+the workerMain stale-lock corpse from v1.4.33 cleared again for the
+suite; the android-all i6 jar re-fetched from the aliyun mirror), the
+FULL Robolectric suite 29/29 (22 prior + UaHopTest 2 — the click-path UA
+identity — and PrefsSiteHostTest 5 — host-beats-base, base-fallback,
+sibling independence, the int/adblock fallbacks, unrelated untouched);
+the 20-probe RED suite recorded 20/20 RED on the shipped v1.4.35 tree
+(scripts/v1436/red_v1436_evidence.txt) and GREEN via test_v1436 + the
+behavioral legs; the signed build cert-verified against the pinned
+fingerprint (`bcd57eb4…8AE4`), the 6,000,000 B size law held,
+dual-published in the mandated order (SOURCE first release id 464296160,
+RELEASES last release id 464296257), anonymous download-backs
+byte-identical on BOTH repos, sha256
+`2973b6f3ccc30a7ef9de24196c88c74443410f966b41790cc8ebddc4f22f4ade`,
+both checkers' /releases/latest endpoints serve 150/1.4.36. The field
+read-backs stay open and claimed nowhere: the posture law on a
+held-sideways hold (the video turns WITH the phone), the measured
+rotation correction on the field device (`qr rot arrival=/saved` — the
+stripe marker names the producer's true effect; corr applies once), the
+leg memory + the spread jump on chess.com-style codes (`qr legs
+plan=/winner=/ms=` — time-to-decode ~3x lower on the coloured corpse),
+the desktop-mode Google→YouTube hop (the tapped page opens the first
+time), and the sibling independence (one subdomain's toggle no longer
+flips the family).
+
+**v1.4.35 post-release (compressed 2026-12-01):** APK 3,192,162 B; the
+90-rung ladder + the 22-test Robolectric suite + the cert-verified
+signed build; dual-published (SOURCE id 464171579, RELEASES id
+464171670), sha256
+`ad428597eaf9d162d63e8020d7e36c54a38c43129130533e29c23ade25a0dcd0`;
+both /releases/latest endpoints served 149/1.4.35. The full narrative
+lives in the CHANGELOG [1.4.35] section and the gate test_v1435.py (the
+dated re-point notes ARE the history).
 
 **v1.4.34 post-release (compressed 2026-11-30):** APK 3,187,393 B;
 the 88-rung ladder + the 13-test Robolectric suite + the cert-verified
