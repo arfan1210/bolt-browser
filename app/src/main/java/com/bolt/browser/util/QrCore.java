@@ -1327,6 +1327,275 @@ public final class QrCore {
         }
     }
 
+    // ------------------------------------------------- v1.4.37-beta2 (P1)
+    // THE GALLERY ORCHESTRATOR (the 2 MB-chess.com-screenshot corpse): the
+    // gallery path rode decodeRobust at EVERY scale — plain + the luma
+    // ladder + the chroma leg + the closing legs + GREENNESS LAST (640-713),
+    // then three full-frame rotations, then TEN crop windows each through
+    // decodeMulti AGAIN (959-1019). A colored dot code paid every losing
+    // leg at the screenshot's full pixel count before its winning geometry
+    // ran — the field's "2 MB chess.com shot slow, WhatsApp shot fast" is
+    // exactly the pixel-count law (cost rides PIXELS, not JPEG bytes).
+    //
+    // The live path solved the same corpse in v1.4.36/37 with the leg plan
+    // (decodeLiveFrame). The gallery now rides the SAME shape — with the
+    // leg order evidence-timed on the committed real photo at the
+    // screenshot scale (scripts/v1437b/VERIFICATION.md, 2026-12-01):
+    //   plain 91 ms miss / green-full 589 ms MISS (the full-frame plane
+    //   loses the geometry at this scale) / center-80% crop 298 ms HIT —
+    // so on the colored branch the cheap half-res green attempt rides
+    // first, the CENTER crop second (the measured winner), and the
+    // expensive full-res green leg stays available later in the plan
+    // (nothing is removed — the ladder reorders, it never drops).
+
+    public static final int GLEG_PLAIN = 0;        // plain + invert, dual binarizer
+    public static final int GLEG_GREEN_HALF = 1;   // the half-scale greenness plane
+    public static final int GLEG_CENTER = 2;       // the center 80% window through decodeMulti
+    public static final int GLEG_LUMA = 3;         // stretch + half + close-full + quarter
+    public static final int GLEG_CHROMA = 4;       // the chroma-spread plane (half-res)
+    public static final int GLEG_HALF_DILATE = 5;  // half + dilate3x3
+    public static final int GLEG_GREEN_FULL = 6;   // the full-res greenness plane
+    public static final int GLEG_ROT = 7;          // the 90/180/270 luma rotations
+    public static final int GLEG_CROPS = 8;        // the remaining 9 windows through decodeMulti
+    public static final int GLEG_COUNT = 9;
+
+    public static String glegName(int leg) {
+        switch (leg) {
+            case GLEG_PLAIN: return "plain";
+            case GLEG_GREEN_HALF: return "green-half";
+            case GLEG_CENTER: return "center";
+            case GLEG_LUMA: return "luma";
+            case GLEG_CHROMA: return "chroma";
+            case GLEG_HALF_DILATE: return "half-dilate";
+            case GLEG_GREEN_FULL: return "green";
+            case GLEG_ROT: return "rot";
+            case GLEG_CROPS: return "crops";
+            default: return "?";
+        }
+    }
+
+    /** the gallery's session leg memory — the last winning leg rides first
+     *  on the NEXT scale rung (and the next pick of the same scanner
+     *  session). Reset when the scanner opens (QrScanActivity.pickFromGallery),
+     *  exactly like the live path's resetLiveLegMemory per openCamera. */
+    public static volatile int lastGalleryWinningLeg = -1;
+
+    public static void resetGalleryLegMemory() { lastGalleryWinningLeg = -1; }
+
+    /** per-decode diag: the executed plan (in order) + the per-leg ms —
+     *  read by QrScanActivity's "qr gallery plan=" line. */
+    public static volatile int[] lastGalleryPlan = new int[0];
+    public static volatile long[] lastGalleryLegMs = new long[0];
+
+    /** v1.4.37-beta2 — PURE (probe-pinned): the 2x2-mean half-scale of an
+     *  ARGB buffer (the half-res greenness attempt's input). Both output
+     *  dims >= 1 guaranteed; null on degenerate input. */
+    public static int[] halfArgb(int[] px, int w, int h) {
+        if (px == null || w <= 0 || h <= 0 || px.length < w * h) return null;
+        int hw = w / 2, hh = h / 2;
+        if (hw < 1 || hh < 1) return null;
+        int[] out = new int[hw * hh];
+        for (int y = 0; y < hh; y++) {
+            int r0 = (y * 2) * w, r1 = (y * 2 + 1) * w;
+            int orow = y * hw;
+            for (int x = 0; x < hw; x++) {
+                int x0 = x * 2, x1 = x * 2 + 1;
+                int a = px[r0 + x0], b = px[r0 + x1], c = px[r1 + x0], d = px[r1 + x1];
+                int al = (((a >>> 24) & 255) + ((b >>> 24) & 255)
+                        + ((c >>> 24) & 255) + ((d >>> 24) & 255)) >> 2;
+                int rr = (((a >> 16) & 255) + ((b >> 16) & 255)
+                        + ((c >> 16) & 255) + ((d >> 16) & 255)) >> 2;
+                int gg = (((a >> 8) & 255) + ((b >> 8) & 255)
+                        + ((c >> 8) & 255) + ((d >> 8) & 255)) >> 2;
+                int bb = ((a & 255) + (b & 255) + (c & 255) + (d & 255)) >> 2;
+                out[orow + x] = (al << 24) | (rr << 16) | (gg << 8) | bb;
+            }
+        }
+        return out;
+    }
+
+    /** one gallery leg (the plane-reuse law: y0/luma is built once and
+     *  handed to every leg that wants it). */
+    private static String runGalleryLeg(int leg, int[] px, int w, int h,
+            byte[] y0, boolean colored) {
+        try {
+            switch (leg) {
+                case GLEG_PLAIN:
+                    return decode(px, w, h);
+                case GLEG_GREEN_HALF: {
+                    int[] half = halfArgb(px, w, h);
+                    if (half == null) return null;
+                    int hw = w / 2, hh = h / 2;
+                    byte[] g = greennessOfArgb(half, hw, hh);
+                    return g != null ? decodeGreenness(g, hw, hh) : null;
+                }
+                case GLEG_CENTER: {
+                    int m10 = w / 10, v10 = h / 10;
+                    int[] crop = cropArgb(px, w, h, m10, v10, w - m10, h - v10);
+                    return crop != null
+                            ? decodeMulti(crop, w - 2 * m10, h - 2 * v10) : null;
+                }
+                case GLEG_LUMA: {
+                    if (y0 == null) y0 = lumaOf(px, w, h);
+                    if (y0 == null) return null;
+                    String r = decodeClosed(stretchLuma(y0, w, h), w, h);
+                    if (r != null) return r;
+                    int hw = w / 2, hh = h / 2;
+                    if (hw < 64 || hh < 64) return null;
+                    byte[] hs = halfLuma(y0, w, h);
+                    r = hs != null ? decodeClosed(hs, hw, hh) : null;
+                    if (r != null) return r;
+                    byte[] cl = hs != null ? close3x3(hs, hw, hh) : null;
+                    r = cl != null ? decodeClosed(cl, hw, hh) : null;
+                    if (r != null) return r;
+                    int qw = hw / 2, qh = hh / 2;
+                    if (hs == null || qw < 64 || qh < 64) return null;
+                    byte[] qs = halfLuma(hs, hw, hh);
+                    if (qs == null) return null;
+                    byte[] cl2 = close3x3(qs, qw, qh);
+                    return cl2 != null ? decodeClosed(cl2, qw, qh) : null;
+                }
+                case GLEG_CHROMA: {
+                    byte[] chroma = chromaOfArgb(px, w, h);
+                    return chroma != null
+                            ? decodeChroma(chroma, (w + 1) / 2, (h + 1) / 2)
+                            : null;
+                }
+                case GLEG_HALF_DILATE: {
+                    if (y0 == null) y0 = lumaOf(px, w, h);
+                    int hw = w / 2, hh = h / 2;
+                    if (y0 == null || hw < 64 || hh < 64) return null;
+                    byte[] hs = halfLuma(y0, w, h);
+                    if (hs == null) return null;
+                    byte[] dl = dilate3x3(hs, hw, hh);
+                    return dl != null ? decodeClosed(dl, hw, hh) : null;
+                }
+                case GLEG_GREEN_FULL: {
+                    byte[] g = greennessOfArgb(px, w, h);
+                    return g != null ? decodeGreenness(g, w, h) : null;
+                }
+                case GLEG_ROT: {
+                    if (y0 == null) y0 = lumaOf(px, w, h);
+                    if (y0 == null) return null;
+                    byte[] y90 = rotate90Luma(y0, w, h);
+                    if (y90 == null) return null;
+                    int w90 = h, h90 = w;
+                    String r = decodeClosed(y90, w90, h90);
+                    if (r != null) return r;
+                    byte[] y180 = rotate90Luma(y90, w90, h90);
+                    if (y180 == null) return null;
+                    r = decodeClosed(y180, w, h);
+                    if (r != null) return r;
+                    byte[] y270 = rotate90Luma(y180, w, h);
+                    return y270 != null ? decodeClosed(y270, w90, h90) : null;
+                }
+                case GLEG_CROPS: {
+                    // the remaining 9 windows (the center 80% rode GLEG_CENTER)
+                    int m10 = w / 10, v10 = h / 10;
+                    int w3 = w / 3, h3 = h / 3;
+                    int[][] wins = {
+                            {0, 0, w / 2 + m10, h / 2 + v10},          // top-left
+                            {w / 2 - m10, 0, w, h / 2 + v10},          // top-right
+                            {0, h / 2 - v10, w / 2 + m10, h},          // bottom-left
+                            {w / 2 - m10, h / 2 - v10, w, h},          // bottom-right
+                            {0, 0, w3, h3},                            // the tight thirds
+                            {2 * w3, 0, w, h3},
+                            {0, 2 * h3, w3, h},
+                            {2 * w3, 2 * h3, w, h},
+                            {w3, h3, 2 * w3, 2 * h3}
+                    };
+                    for (int[] win : wins) {
+                        int[] crop = cropArgb(px, w, h, win[0], win[1], win[2], win[3]);
+                        if (crop == null) continue;
+                        String r = decodeMulti(crop, win[2] - win[0], win[3] - win[1]);
+                        if (r != null) return r;
+                    }
+                    return null;
+                }
+                default:
+                    return null;
+            }
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /** THE GALLERY FRAME DECODE (the v1.4.37-beta2 gallery entry): the
+     *  decodeRobust leg kit, orchestrated with the live plan's shape —
+     *  session memory first, plain, ONE chroma probe (the spread branch),
+     *  the evidence-timed order above, every leg timed for the
+     *  "qr gallery plan=" diag. Same geometry per leg as decodeRobust's
+     *  kit — the committed fixtures decode identically. */
+    public static String decodeGalleryFrame(int[] px, int w, int h) {
+        if (px == null || w <= 0 || h <= 0 || px.length < w * h) return null;
+        int[] plan = new int[GLEG_COUNT + 1];
+        long[] ms = new long[GLEG_COUNT + 1];
+        int n = 0;
+        String hit = null;
+        int winner = -1;
+        try {
+            // ONE chroma probe (the spread branch) — chromaOfArgb is the
+            // half-res plane by construction, so the probe is cheap; its
+            // plane is REUSED by the chroma leg (the plane-reuse law).
+            byte[] chroma = null;
+            boolean colored = false;
+            try {
+                chroma = chromaOfArgb(px, w, h);
+                colored = chroma != null && chromaMaxSpread(chroma) >= 8;
+            } catch (Throwable ignored) {}
+            byte[] y0 = null;
+            // 1. the session memory rides first (the winner of the previous
+            //    scale rung / pick — the live plan's law)
+            int memory = lastGalleryWinningLeg;
+            if (memory > GLEG_PLAIN && memory < GLEG_COUNT) {
+                long t0 = System.nanoTime();
+                hit = runGalleryLeg(memory, px, w, h, y0, colored);
+                long t1 = System.nanoTime();
+                plan[n] = memory;
+                ms[n] = (t1 - t0) / 1000000;
+                n++;
+                if (hit != null) winner = memory;
+            }
+            // 2. plain (most clean screenshots exit here)
+            if (hit == null) {
+                long t0 = System.nanoTime();
+                hit = runGalleryLeg(GLEG_PLAIN, px, w, h, y0, colored);
+                long t1 = System.nanoTime();
+                plan[n] = GLEG_PLAIN;
+                ms[n] = (t1 - t0) / 1000000;
+                n++;
+                if (hit != null) winner = GLEG_PLAIN;
+            }
+            // 3. the evidence-timed order per branch
+            int[] rest = colored
+                    ? new int[]{GLEG_GREEN_HALF, GLEG_CENTER, GLEG_LUMA,
+                                GLEG_CHROMA, GLEG_HALF_DILATE, GLEG_GREEN_FULL,
+                                GLEG_ROT, GLEG_CROPS}
+                    : new int[]{GLEG_LUMA, GLEG_CHROMA, GLEG_HALF_DILATE,
+                                GLEG_CENTER, GLEG_GREEN_HALF, GLEG_GREEN_FULL,
+                                GLEG_ROT, GLEG_CROPS};
+            for (int leg : rest) {
+                if (hit != null) break;
+                long ta = System.nanoTime();
+                hit = runGalleryLeg(leg, px, w, h, y0, colored);
+                long tb = System.nanoTime();
+                plan[n] = leg;
+                ms[n] = (tb - ta) / 1000000;
+                n++;
+                if (hit != null) winner = leg;
+            }
+        } catch (Throwable t) {
+            hit = null;
+        }
+        lastGalleryPlan = java.util.Arrays.copyOf(plan, n);
+        lastGalleryLegMs = java.util.Arrays.copyOf(ms, n);
+        if (hit != null && !hit.trim().isEmpty() && winner >= 0) {
+            lastGalleryWinningLeg = winner;
+            return hit;
+        }
+        return (hit != null && !hit.trim().isEmpty()) ? hit : null;
+    }
+
     /**
      * Encode text into a QR code as ARGB pixels (black modules on white).
      * Returns null when the text cannot be encoded (empty / too long).

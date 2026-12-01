@@ -969,6 +969,11 @@ public class QrScanActivity extends AppCompatActivity {
     // ------------------------------------------------------------ gallery fallback
 
     private void pickFromGallery() {
+        // v1.4.37-beta2 (P1) — the gallery session leg memory resets per
+        // scanner session (exactly like the live path's per-openCamera
+        // reset): the winner of one pick rides FIRST on the next pick's
+        // first rung.
+        com.bolt.browser.util.QrCore.resetGalleryLegMemory();
         try {
             Intent i = new Intent(Intent.ACTION_GET_CONTENT);
             i.addCategory(Intent.CATEGORY_OPENABLE);
@@ -987,6 +992,30 @@ public class QrScanActivity extends AppCompatActivity {
                 || data == null || data.getData() == null) return;
         new Thread(() -> {
             final String text = Qr.decodeUri(this, data.getData(), 2000);
+            // v1.4.37-beta2 (P1) — THE GALLERY DIAG (the live plan's field
+            // channel): the executed plan + winner + total ms + the winning
+            // rung's scale + whether the session memory rode. Base-domain
+            // free — the decoded TEXT never rides a diag line (the
+            // NO-SECRET-DIAG law).
+            try {
+                int[] plan = com.bolt.browser.util.QrCore.lastGalleryPlan;
+                long[] legMs = com.bolt.browser.util.QrCore.lastGalleryLegMs;
+                StringBuilder sb = new StringBuilder("qr gallery plan=");
+                for (int i = 0; i < plan.length; i++) {
+                    if (i > 0) sb.append(",");
+                    sb.append(com.bolt.browser.util.QrCore.glegName(plan[i]));
+                    if (i < legMs.length) sb.append(":").append(legMs[i]);
+                }
+                sb.append(" winner=")
+                        .append(com.bolt.browser.util.QrCore.lastGalleryWinningLeg >= 0
+                                ? com.bolt.browser.util.QrCore.glegName(
+                                        com.bolt.browser.util.QrCore.lastGalleryWinningLeg)
+                                : "none")
+                        .append(" ms=").append(Qr.lastGalleryMs)
+                        .append(" scale=").append(Qr.lastGalleryScale)
+                        .append(" mem=").append(Qr.lastGalleryMemRode ? "rides" : "fresh");
+                com.bolt.browser.util.Diag.log(this, sb.toString());
+            } catch (Throwable ignored) {}
             runOnUiThread(() -> {
                 if (text != null && !text.trim().isEmpty()) deliver(text.trim());
                 else Fx.toast(this, getString(R.string.qr_not_found));

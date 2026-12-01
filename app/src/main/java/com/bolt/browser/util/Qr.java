@@ -45,47 +45,63 @@ public final class Qr {
         return QrCore.decode(px, w, h);
     }
 
+    /** v1.4.37-beta2 — the gallery diag state: the executed rung scale
+     *  (the winning rung's long edge, 0 when nothing hit) + whether the
+     *  session leg memory rode. Read by QrScanActivity's
+     *  "qr gallery plan=/winner=/ms=/scale=" line. */
+    public static volatile int lastGalleryScale = 0;
+    public static volatile boolean lastGalleryMemRode = false;
+    public static volatile long lastGalleryMs = 0;
+
     /**
      * Open the picked image (content:// or file://) and decode any QR
      * inside it. Returns the QR text or null (absent / unreadable / IO
      * error).
+     *
      * v1.4.27 — THE ROBUST GALLERY LADDER (the "photo-from-device not
      * detected" corpse): the old flow decoded ONCE at ~2000 px and ran the
      * plain two-attempt decode on it — a QR that occupies part of a large
-     * or stylized/low-contrast photo never survived. The new flow:
-     * (1) FULL resolution first — the smallest inSampleSize that keeps
-     *     the decode inside the memory law (8 MP int[] = 32 MB peak on
-     *     the 3 GB device floor);
-     * (2) that pass rides the SAME multi-pass kit the camera uses
-     *     ([QrCore.decodeRobust]: plain + inverted ARGB, the luma
-     *     contrast-stretch + half-scale passes, the rotations, and the
-     *     center-crop windows for a code that occupies part of the
-     *     frame);
-     * (3) progressive downscales ([maxDim], 1200, 800) each through the
-     *     same robust ladder — a small code on a huge photo sometimes
-     *     needs the downsampled geometry to binarize at all.
-     */
-    /**
-     * v1.4.27 — THE ROBUST GALLERY LADDER (the "photo-from-device not
-     *  detected" corpse): the old flow decoded ONCE at ~2000 px and ran the
-     *  plain two-attempt decode on it. Every scale rides the SAME multi-
-     *  pass kit the camera uses ([QrCore.decodeRobust]: plain + inverted
-     *  ARGB, the luma contrast-stretch + half-scale passes, the 0/90/180/
-     *  270 rotations, and the center-crop windows for a code that occupies
-     *  part of the frame).
-     *  v1.4.28 — FULL RESOLUTION FIRST (the "stylized QR in a 12 MP photo
-     *  not detected" corpse): the v1.4.27 ladder still decimated a 12 MP
-     *  photo to ≤8 MP (sample 2 — every module pixel HALVED) before the
-     *  first pass, and a small code in a big photo lost its geometry before
-     *  ANY pass ran. The ladder now opens with the TRUE full-resolution
-     *  pass (sample 1, memory cost accepted for the one-shot gallery pick,
-     *  bounded at [FULL_RES_MAX] for the OOM-panorama floor), THEN the
-     *  memory-law sample (≤8 MP), THEN the downscales — every scale through
-     *  the full robust kit (rotations + crops at EACH scale).
+     * or stylized/low-contrast photo never survived. Every scale rides the
+     * multi-pass kit the camera uses.
+     * v1.4.28 — FULL RESOLUTION FIRST (the "stylized QR in a 12 MP photo
+     * not detected" corpse): the ladder opened with the TRUE full-res
+     * pass, then the ≤8 MP sample, then the downscales — every scale
+     * through the full robust kit.
+     * v1.4.37-beta2 (P1) — THE ~2 MP FIRST PASS + THE GALLERY
+     * ORCHESTRATOR (dated 2026-12-01; re-points the v1.4.28
+     * full-res-first order — test_v1428.py's pins move with it, its
+     * small-stylized-code corpse fixture still decodes through the
+     * full-res rung below): the field's "2 MB chess.com screenshot slow,
+     * WhatsApp screenshot fast" proved the cost rides PIXELS, not JPEG
+     * bytes, and decodeRobust's walk pays every losing leg at the
+     * screenshot's full count before the winning geometry. The ladder
+     * now:
+     *  (0) pre-rotates by EXIF orientation (a rotated JPEG used to spend
+     *      every leg on sideways pixels);
+     *  (1) opens at the SMALLEST inSampleSize holding ~2.6 MP — a
+     *      screenshot rides its own pixels (sample 1), a 12 MP photo
+     *      starts at sample 8 — through QrCore.decodeGalleryFrame (the
+     *      live plan's shape: memory first, plain, the half-res chroma
+     *      probe + the spread branch, the evidence-timed order);
+     *  (2) falls down the downscale rungs (maxDim, 1200, 800) — a small
+     *      code sometimes binarizes only at downsampled geometry;
+     *  (3) keeps the TRUE full-resolution pass as a LATER rung (the
+     *      v1.4.28 corpse class; bounded at FULL_RES_MAX);
+     *  (4) keeps the ≤8 MP memory-law rung between them (dedup by
+     *      decoded dims — a rung that materializes the same bitmap as
+     *      another rung rides once);
+     *  (5) and if EVERYTHING missed, one decodeRobust pass at the ~2 MP
+     *      rung — the corpse-fixture safety net (the rotations + the ten
+     *      windows in their classic order), so no fixture the old ladder
+     *      cracked can regress.
      */
     public static String decodeUri(android.content.Context ctx, Uri uri, int maxDim) {
-        Bitmap base = null;
+        long t0 = android.os.SystemClock.elapsedRealtime();
+        QrCore.resetGalleryLegMemory();
+        lastGalleryScale = 0;
+        lastGalleryMemRode = false;
         try {
+            // bounds
             InputStream in = ctx.getContentResolver().openInputStream(uri);
             if (in == null) return null;
             BitmapFactory.Options o = new BitmapFactory.Options();
@@ -94,98 +110,175 @@ public final class Qr {
             try { in.close(); } catch (Throwable ignored) {}
             int w = o.outWidth, h = o.outHeight;
             if (w <= 0 || h <= 0) return null;
-            // the memory law for the LATER rungs: the smallest sample holding
-            // the decode under ~8 MP (a 12 MP photo rides 1/4 area at sample 2)
-            int sample = 1;
-            while ((long) (w / sample) * (h / sample) > 8_000_000L) sample *= 2;
-            // (1) FULL RESOLUTION FIRST — the true pixels, the memory cost
-            // accepted for the gallery pick; bounded at FULL_RES_MAX so a
-            // 50 MP panorama starts at the memory law instead of OOMing
+            // (0) the EXIF orientation (the pre-rotation rides every rung)
+            int exifRot = readExifRotation(ctx, uri);
+
+            // the rung samples: (1) ~2.6 MP cap; the ≤8 MP memory law; and
+            // the true full res (sample 1) as the LATER rung
+            int sFirst = 1;
+            while ((long) (w / sFirst) * (h / sFirst) > 2_600_000L) sFirst *= 2;
+            int s8 = 1;
+            while ((long) (w / s8) * (h / s8) > 8_000_000L) s8 *= 2;
             long mp = (long) w * h;
-            if (mp <= FULL_RES_MAX && sample > 1) {
-                try {
-                    String r = decodeAtSample(ctx, uri, 1);
-                    if (r != null) return r;
-                } catch (Throwable ignored) {}   // OOM etc: the ladder continues
+            boolean fullRung = mp <= FULL_RES_MAX;
+
+            // rung 1: the ~2.6 MP first pass
+            long memBefore = QrCore.lastGalleryWinningLeg;
+            lastGalleryMemRode = memBefore > QrCore.GLEG_PLAIN;
+            String r = decodeRung(ctx, uri, sFirst, exifRot, maxDim);
+            if (r != null) return r;
+            // rungs 2-4: the downscale rungs (maxDim -> 1200 -> 800), each
+            // decoded from the source at the matching sample (dedup by dims)
+            int longEdge = Math.max(w / sFirst, h / sFirst);
+            int[] targets = {Math.max(600, maxDim), 1200, 800};
+            int lastSample = sFirst;
+            int lastLong = longEdge;
+            for (int target : targets) {
+                if (lastLong <= target + 80) continue;   // effectively same scale
+                int s = lastSample;
+                while (Math.max(w / s, h / s) > target) s *= 2;
+                if (s == lastSample) continue;
+                r = decodeRung(ctx, uri, s, exifRot, maxDim);
+                if (r != null) return r;
+                lastSample = s;
+                lastLong = Math.max(w / s, h / s);
             }
-            // (2) the memory-law pass (≤8 MP) + the progressive downscales
-            // (maxDim -> 1200 -> 800)
-            base = decodeBitmapAtSample(ctx, uri, sample);
-            if (base == null) return null;
-            return decodeLadder(base, maxDim);
+            // rung 5: the ≤8 MP memory-law rung (dedup)
+            if (s8 > lastSample) {
+                r = decodeRung(ctx, uri, s8, exifRot, maxDim);
+                if (r != null) return r;
+                lastSample = s8;
+            }
+            // rung 6: the TRUE full res (the v1.4.28 corpse class; later, not
+            // first — the dated re-point)
+            if (fullRung && 1 > lastSample) {
+                r = decodeRung(ctx, uri, 1, exifRot, maxDim);
+                if (r != null) return r;
+            }
+            // (5) THE SAFETY NET: one classic decodeRobust pass at the first
+            // rung's scale — the corpse fixtures (test_v1428's small
+            // stylized code) crack through the rotations + ten windows in
+            // their classic order.
+            r = decodeRobustAtSample(ctx, uri, sFirst, exifRot);
+            return r;
         } catch (Throwable t) {
             return null;
         } finally {
-            if (base != null) try { base.recycle(); } catch (Throwable ignored) {}
+            lastGalleryMs = android.os.SystemClock.elapsedRealtime() - t0;
         }
     }
 
-    /** v1.4.28 — open + decode the picked image at one sample size (null
-     *  when unreadable); the caller recycles. */
-    private static Bitmap decodeBitmapAtSample(android.content.Context ctx, Uri uri,
-                                               int sample) {
+    /** v1.4.37-beta2 — the EXIF pre-rotation (PURE per stream): 0/90/180/
+     *  270; 0 = nothing to do (normal or unknown orientation). */
+    private static int readExifRotation(android.content.Context ctx, Uri uri) {
         try {
-            InputStream in2 = ctx.getContentResolver().openInputStream(uri);
-            if (in2 == null) return null;
-            BitmapFactory.Options o2 = new BitmapFactory.Options();
-            o2.inSampleSize = sample;
-            Bitmap b = BitmapFactory.decodeStream(in2, null, o2);
-            try { in2.close(); } catch (Throwable ignored) {}
-            return b;
+            InputStream in = ctx.getContentResolver().openInputStream(uri);
+            if (in == null) return 0;
+            android.media.ExifInterface ex;
+            try {
+                ex = new android.media.ExifInterface(in);
+            } finally {
+                try { in.close(); } catch (Throwable ignored) {}
+            }
+            int ori = ex.getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION,
+                    android.media.ExifInterface.ORIENTATION_NORMAL);
+            switch (ori) {
+                case android.media.ExifInterface.ORIENTATION_ROTATE_90: return 90;
+                case android.media.ExifInterface.ORIENTATION_ROTATE_180: return 180;
+                case android.media.ExifInterface.ORIENTATION_ROTATE_270: return 270;
+                default: return 0;
+            }
         } catch (Throwable t) {
-            return null;
+            return 0;
         }
     }
 
-    /** v1.4.28 — the full-resolution FIRST pass on its own bitmap (the
-     *  caller holds no base bitmap yet at that point). */
-    private static String decodeAtSample(android.content.Context ctx, Uri uri, int sample) {
-        Bitmap b = decodeBitmapAtSample(ctx, uri, sample);
-        if (b == null) return null;
+    /** v1.4.37-beta2 — decode one ladder rung straight from the source at
+     *  [sample], pre-rotate by [exifRot], run the gallery orchestrator;
+     *  records the diag state on a hit. */
+    private static String decodeRung(android.content.Context ctx, Uri uri,
+            int sample, int exifRot, int maxDim) {
+        Bitmap b = null;
         try {
+            InputStream in = ctx.getContentResolver().openInputStream(uri);
+            if (in == null) return null;
+            BitmapFactory.Options o = new BitmapFactory.Options();
+            o.inSampleSize = sample;
+            b = BitmapFactory.decodeStream(in, null, o);
+            try { in.close(); } catch (Throwable ignored) {}
+            if (b == null) return null;
+            b = preRotate(b, exifRot);
+            int bw = b.getWidth(), bh = b.getHeight();
+            // the downscale rung's exact target (the createScaledBitmap leg
+            // of the old ladder — inSampleSize alone cannot hit 1200/800)
+            int longEdge = Math.max(bw, bh);
+            if (maxDim > 0 && longEdge > maxDim) {
+                float f = (float) maxDim / longEdge;
+                Bitmap s = Bitmap.createScaledBitmap(b,
+                        Math.max(1, Math.round(bw * f)),
+                        Math.max(1, Math.round(bh * f)), true);
+                if (s != null && s != b) {
+                    b.recycle();
+                    b = s;
+                    bw = b.getWidth();
+                    bh = b.getHeight();
+                }
+            }
+            int[] px = new int[bw * bh];
+            b.getPixels(px, 0, bw, 0, 0, bw, bh);
+            String r = QrCore.decodeGalleryFrame(px, bw, bh);
+            if (r != null) lastGalleryScale = Math.max(bw, bh);
+            return r;
+        } catch (Throwable t) {
+            return null;   // OOM etc: the ladder continues
+        } finally {
+            if (b != null) try { b.recycle(); } catch (Throwable ignored) {}
+        }
+    }
+
+    /** v1.4.37-beta2 — the corpse safety net: the classic decodeRobust
+     *  kit at one sample (the rotations + ten windows in their classic
+     *  order), pre-rotated by EXIF. */
+    private static String decodeRobustAtSample(android.content.Context ctx,
+            Uri uri, int sample, int exifRot) {
+        Bitmap b = null;
+        try {
+            InputStream in = ctx.getContentResolver().openInputStream(uri);
+            if (in == null) return null;
+            BitmapFactory.Options o = new BitmapFactory.Options();
+            o.inSampleSize = sample;
+            b = BitmapFactory.decodeStream(in, null, o);
+            try { in.close(); } catch (Throwable ignored) {}
+            if (b == null) return null;
+            b = preRotate(b, exifRot);
             int bw = b.getWidth(), bh = b.getHeight();
             int[] px = new int[bw * bh];
             b.getPixels(px, 0, bw, 0, 0, bw, bh);
             return QrCore.decodeRobust(px, bw, bh);
+        } catch (Throwable t) {
+            return null;
         } finally {
-            try { b.recycle(); } catch (Throwable ignored) {}
+            if (b != null) try { b.recycle(); } catch (Throwable ignored) {}
         }
     }
 
-    /** v1.4.28 — the ≤8 MP pass + the progressive downscales, each through
-     *  [QrCore.decodeRobust] (the rotations + center-crops at EACH scale).
-     *  [base] is owned by the caller (recycled there). */
-    private static String decodeLadder(Bitmap base, int maxDim) {
+    /** v1.4.37-beta2 — EXIF pre-rotation on a decoded bitmap (the caller
+     *  owns the original; a rotation returns a NEW bitmap and recycles
+     *  the source). */
+    private static Bitmap preRotate(Bitmap b, int deg) {
+        if (b == null || deg == 0) return b;
         try {
-            int bw = base.getWidth(), bh = base.getHeight();
-            int[] px = new int[bw * bh];
-            base.getPixels(px, 0, bw, 0, 0, bw, bh);
-            String r = QrCore.decodeRobust(px, bw, bh);
-            if (r != null) return r;
-            int longEdge = Math.max(bw, bh);
-            int[] rungs = {Math.max(600, maxDim), 1200, 800};
-            for (int target : rungs) {
-                if (longEdge <= target + 80) continue;   // effectively same scale
-                float f = (float) target / longEdge;
-                int sw = Math.max(1, Math.round(bw * f));
-                int sh = Math.max(1, Math.round(bh * f));
-                Bitmap s = null;
-                try {
-                    s = Bitmap.createScaledBitmap(base, sw, sh, true);
-                    if (s == null || s == base) continue;
-                    int[] spx = new int[sw * sh];
-                    s.getPixels(spx, 0, sw, 0, 0, sw, sh);
-                    r = QrCore.decodeRobust(spx, sw, sh);
-                    if (r != null) return r;
-                } finally {
-                    if (s != null && s != base) try { s.recycle(); } catch (Throwable ignored) {}
-                }
-            }
-            return null;
+            android.graphics.Matrix m = new android.graphics.Matrix();
+            m.postRotate(deg);
+            Bitmap r = Bitmap.createBitmap(b, 0, 0, b.getWidth(),
+                    b.getHeight(), m, true);
+            if (r != null && r != b) b.recycle();
+            return r;
         } catch (Throwable t) {
-            return null;
+            return b;
         }
     }
+
     /** Render text as a QR Bitmap (black on white — scanners require the
      *  light background regardless of the app theme). Null when undecodable. */
     public static Bitmap encodeBitmap(String text, int sizePx) {
