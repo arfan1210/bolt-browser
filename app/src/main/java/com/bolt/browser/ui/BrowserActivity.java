@@ -405,9 +405,16 @@ public class BrowserActivity extends AppCompatActivity {
 
     /** v1.4.31 — a counted injection for the perf nav line. */
     protected void evalInj(WebView view, String js) {
+        evalInj(view, js, null);
+    }
+
+    /** v1.4.37-beta3 (P5) — the counted injection with an answer callback
+     *  (the cosmetic consult reads the page marker's reply). */
+    protected void evalInj(WebView view, String js,
+            android.webkit.ValueCallback<String> cb) {
         docInj++;
         docInjBytes += js == null ? 0 : js.length();
-        try { view.evaluateJavascript(js, null); } catch (Throwable ignored) {}
+        try { view.evaluateJavascript(js, cb); } catch (Throwable ignored) {}
     }
 
     private static int hookEvalSnapshot() {
@@ -1873,7 +1880,15 @@ public class BrowserActivity extends AppCompatActivity {
     private final java.util.WeakHashMap<WebView, Long> docGen = new java.util.WeakHashMap<>();
     private long docGenCounter = 0;
     private final java.util.WeakHashMap<WebView, Long> darkCommitGen = new java.util.WeakHashMap<>();
-    private final java.util.WeakHashMap<WebView, Long> cosmeticCommitGen = new java.util.WeakHashMap<>();
+    private final java.util.WeakHashMap<WebView, Long> cosmeticCommitGen = new java.util.WeakHashMap<>();   // RETIRED (P5): kept for the docAlready/markDoc shape other gates share
+    /** v1.4.37-beta3 (P5) — THE COSMETIC CONSULT STATE: a consult in
+     *  flight (its answer owns the inject) + the page marker's last known
+     *  value per view (an "armed" answer lets the later door of the same
+     *  document epoch skip). BOTH reset at every onPageStarted — the only
+     *  honest signal that a document MIGHT have changed; the consult
+     *  itself re-decides. */
+    private final java.util.WeakHashMap<WebView, Boolean> cosmeticConsultOut = new java.util.WeakHashMap<>();
+    private final java.util.WeakHashMap<WebView, Boolean> cosmeticArmedMirror = new java.util.WeakHashMap<>();
     private final java.util.WeakHashMap<WebView, Long> mediaEvalGen = new java.util.WeakHashMap<>();
     private final java.util.WeakHashMap<WebView, Long> dwSweepGen = new java.util.WeakHashMap<>();
 
@@ -7591,6 +7606,13 @@ public class BrowserActivity extends AppCompatActivity {
             // SPA events below share the SAME generation until the next
             // onPageStarted).
             docGen.put(view, ++docGenCounter);
+            // v1.4.37-beta3 (P5) — the cosmetic consult state resets for
+            // this navigation: the ONLY honest "the document MIGHT have
+            // changed" signal Java has; the next door re-consults the
+            // page marker (which survives same-document hops and dies
+            // with the document — the page's own memory is the law).
+            cosmeticConsultOut.remove(view);
+            cosmeticArmedMirror.remove(view);
             docHookEval0 = hookEvalSnapshot();
             docHookBytes0 = hookBytesSnapshot();
             // core injection (bridge + media hook + userscripts).
@@ -7798,11 +7820,13 @@ public class BrowserActivity extends AppCompatActivity {
             return css;
         }
 
-        /** v1.4.31 — the commit-pass marker. v1.4.35 — RETIRED: the
-         *  per-document generation token (cosmeticCommitGen + docAlready)
-         *  replaced the url-mark map — the old marker was written on the
-         *  commit path but only ever READ by the finish backstop, so a
-         *  second commit event on the same document re-injected. */
+        /** the commit-pass marker. v1.4.37-beta3 (P5) — RETIRED FOR GOOD:
+         *  the per-document GENERATION token is the wrong KEY — onPageStarted
+         *  bumps the gen on EVERY same-document (pushState) hop, so each
+         *  m.youtube.com SPA hop re-armed the guard and re-sent the 32 KB
+         *  payload (the field's inj climb surviving beta2). The once-per-
+         *  DOCUMENT guard now lives IN THE PAGE (the marker the payload
+         *  itself sets), consulted FIRST through CosmeticGuard. */
 
         /** the procedural :has-text() payload for a host (same rule). */
         protected String adblockProcFor(String host, String base) {
@@ -7814,26 +7838,87 @@ public class BrowserActivity extends AppCompatActivity {
          *  v1.4.31 — COMMIT IS THE INJECTION MOMENT (the finish pass is a
          *  backstop for documents that never commit); the payload is
          *  cached per (host, list-generation) so the second build of the
-         *  same document's css costs a map hit, and the commit marker
-         *  tells the finish pass to skip. */
+         *  same document's css costs a map hit.
+         *  v1.4.37-beta3 (P5) — THE PAGE-MARKER CONSULT: the door sends a
+         *  ~45 B consult (the page marker's read) and the ANSWER gates the
+         *  32 KB payload — an armed document (the same document surviving
+         *  its SPA hops) never re-pays the payload. */
         protected void injectAdblockCosmetic(WebView view, String url) {
             try {
                 if (url == null || !url.startsWith("http")) return;
-                // v1.4.35 — THE PER-DOCUMENT TOKEN, CONSULTED (the
-                // put-without-get corpse: the commit marker was WRITTEN per
-                // commit event and never READ until the finish backstop —
-                // every SPA event re-injected the SAME payload). The gate
-                // reads FIRST: a second commit event on the same document
-                // returns before any eval.
-                if (docAlready(cosmeticCommitGen, view)) return;
                 String host = Fx.hostOf(url);
                 String base = Fx.baseDomain(host);
+                cosmeticDoor(view, host, base, "commit");
+            } catch (Throwable ignored) {}
+        }
+
+        /** v1.4.37-beta3 (P5) — THE COSMETIC DOOR (the ONE door both the
+         *  commit pass and the finish backstop ride). CosmeticGuard's rows:
+         *  a consult in flight skips (its answer owns the inject); a page
+         *  known-armed skips (the payload rides); otherwise the tiny
+         *  counted consult goes out and the answer injects when the page
+         *  says unarmed. Java-side tokens hold NO cosmetic authority — the
+         *  marker is the page's own memory, keyed to document lifetime. */
+        protected void cosmeticDoor(WebView view, String host, String base,
+                String doorName) {
+            try {
                 String css = adblockCssFor(host, base);
-                if (!css.isEmpty())
-                    evalInj(view, MediaHook.cssInjectOnce("bolt-adcss", css));
                 String proc = adblockProcFor(host, base);
-                if (!proc.isEmpty()) evalInj(view, proc);
-                markDoc(cosmeticCommitGen, view);
+                if (css.isEmpty() && proc.isEmpty()) return;
+                boolean inFlight = cosmeticConsultOut.containsKey(view);
+                boolean armed = cosmeticArmedMirror.containsKey(view);
+                int d = com.bolt.browser.util.CosmeticGuard.door(inFlight, armed);
+                if (d != com.bolt.browser.util.CosmeticGuard.CONSULT) {
+                    try {
+                        com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                                "cosmetic skip door=" + doorName + " host=" + base
+                                        + (inFlight ? " pending=consult" : " armed=page"));
+                    } catch (Throwable ignored) {}
+                    return;
+                }
+                cosmeticConsultOut.put(view, Boolean.TRUE);
+                // the 700 ms safety: a dropped answer (the page navigated
+                // away mid-consult) must never wedge the door shut
+                ui.postDelayed(() -> {
+                    try { cosmeticConsultOut.remove(view); } catch (Throwable ignored) {}
+                }, 700L);
+                evalInj(view, com.bolt.browser.util.CosmeticGuard.consultJs(),
+                        answer -> {
+                            try {
+                                cosmeticConsultOut.remove(view);
+                                boolean armedNow = answer != null
+                                        && answer.trim().replace("\"", "")
+                                                .startsWith("1");
+                                if (armedNow) {
+                                    cosmeticArmedMirror.put(view, Boolean.TRUE);
+                                    try {
+                                        com.bolt.browser.util.Diag.log(
+                                                BrowserActivity.this,
+                                                "cosmetic consult armed door="
+                                                        + doorName + " host=" + base);
+                                    } catch (Throwable ignored) {}
+                                    return;
+                                }
+                                cosmeticArmedMirror.remove(view);
+                                long bytes = 0;
+                                if (!css.isEmpty()) {
+                                    String payload = MediaHook.cosmeticInjectOnce(
+                                            "bolt-adcss", css);
+                                    bytes += payload.length();
+                                    evalInj(view, payload);
+                                }
+                                if (!proc.isEmpty()) {
+                                    bytes += proc.length();
+                                    evalInj(view, proc);
+                                }
+                                try {
+                                    com.bolt.browser.util.Diag.log(
+                                            BrowserActivity.this,
+                                            "cosmetic inject door=" + doorName
+                                                    + " host=" + base + " bytes=" + bytes);
+                                } catch (Throwable ignored) {}
+                            } catch (Throwable ignored) {}
+                        });
             } catch (Throwable ignored) {}
         }
 
@@ -7967,16 +8052,14 @@ public class BrowserActivity extends AppCompatActivity {
                 // document (an exotic WebView that skips commit-visible) —
                 // never as a second injection of the same payload. The
                 // payload itself rides the (host, list-generation) cache.
-                // v1.4.35 — THE COSMETIC BACKSTOP rides the per-document
-                // token: commit ran for THIS document (gen equality) = the
-                // payload is already in; a document that never committed
-                // still gets its finish injection. The old url-mark compare
-                // re-injected on every SPA re-finish whose route url
-                // differed from the commit's (Gmail's inj ladder again).
-                boolean committed = docAlready(cosmeticCommitGen, view);
-                String css = adblockCssFor(host, base);
-                if (!committed && !css.isEmpty())
-                    evalInj(view, MediaHook.cssInjectOnce("bolt-adcss", css));
+                // v1.4.37-beta3 (P5) — THE BACKSTOP CONSULTS THE PAGE MARKER
+                // FIRST (the NEW MECHANISM — the gen-based key died here):
+                // the same cosmeticDoor the commit pass rides; an armed
+                // document (its SPA hops included) reads the marker and
+                // never re-pays the 32 KB payload; a payload-less document
+                // (an exotic WebView that skipped commit) still gets its
+                // finish injection. Java tokens hold no cosmetic authority.
+                cosmeticDoor(view, host, base, "finish");
                 // v1.3.39 PER-SITE DARK (menu-3 #5): the page-menu chip stores
                 // a per-site override on top of the global dark-web toggle.
                 // v1.3.40: algorithmic darkening (API 33+) is a NO-OP while
@@ -8050,20 +8133,11 @@ public class BrowserActivity extends AppCompatActivity {
                 if (dt == null || !url.equals(dt.darkPassUrl)) {
                     runWebDarkPass(view, url);
                 }
-                String proc = adblockProcFor(host, base);
-                if (!committed && !proc.isEmpty()) evalInj(view, proc);
-                // v1.4.37 — THE BACKSTOP MARKS ITS OWN DOCUMENT (the P7a
-                // double-injection hole): the commit pass marks gen G and
-                // injects; a REDIRECT's onPageStarted bumps the gen to G+1
-                // BEFORE the finish backstop reads — the backstop saw
-                // "unmarked" and injected the SAME payload a second time
-                // (the field's climbing perf nav bytes: inj=3 bytes=25039
-                // then inj=4 bytes=57055 on youtube — the cosmetic CSS
-                // paid twice on one document). The backstop now marks the
-                // gen it injected into, so a THIRD event on the same
-                // document never re-injects; a genuinely new document
-                // (gen bump by a real navigation) still gets its payload.
-                if (!committed) markDoc(cosmeticCommitGen, view);
+                // v1.4.37-beta3 (P5) — the proc pass rides the cosmeticDoor
+                // too (the consult's answer injects it next to the CSS);
+                // the gen-mark backstop below is RETIRED — its key was the
+                // mutable SPA-bumped counter and the field's climb proved
+                // the corpse alive in beta2 (inj=3/4/5, +32,016 B per hop).
             } catch (Throwable ignored) {}
             if (!incognito) {
                 String title = view.getTitle() == null ? "" : view.getTitle();
