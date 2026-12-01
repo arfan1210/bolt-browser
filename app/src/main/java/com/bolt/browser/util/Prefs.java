@@ -97,6 +97,38 @@ public class Prefs {
         } catch (Throwable ignored) {}
     }
 
+    /**
+     * v1.4.35 — THE DATED QR-OFFSET MIGRATION (2026-11-30, run once per
+     * QrScanActivity open): the persisted QR preview rotation offsets are
+     * DEAD. The v1.4.35 angle is a pure function of the three live inputs
+     * (sensor, display, producerRot — see QrPreviewGeom); the v1.4.31-34
+     * persisted stack (the rotate button's qrUserOffset.&lt;sensor&gt;.&lt;display&gt;
+     * taps INCLUDING the v1.4.31 seed's 270, and the v1.4.31 conflated
+     * qrRotOffset.* seed, unread since v1.4.32) corrected guesses into
+     * second wrong states — the field held offset=270 under a WRONG base
+     * table entry and read theta 0&lt;-&gt;270 under the producer flip. Every
+     * matching key is DELETED here; no code path reads or writes them
+     * after this date. (A scan open re-runs the migration — keys absent
+     * after the first pass make it a no-op.)
+     */
+    public void migrateQrOffsetsV1435() {
+        try {
+            java.util.List<String> dead = new java.util.ArrayList<>();
+            synchronized (WRITE_LOCK) {
+                java.util.Iterator<String> it = global.keys();
+                while (it.hasNext()) {
+                    String k = it.next();
+                    if (k != null && (k.startsWith("qrUserOffset.")
+                            || k.startsWith("qrRotOffset."))) {
+                        dead.add(k);
+                    }
+                }
+                for (String k : dead) global.remove(k);
+            }
+            if (!dead.isEmpty()) scheduleWrite();
+        } catch (Throwable ignored) {}
+    }
+
     // ---- v1.3.79 — THE WRITE DEBOUNCE (the tap-lag fix, root cause #1) ----
     // set() used to serialize the ENTIRE prefs.json and write it to flash
     // on the CALLING thread (the main thread) on EVERY change — and the

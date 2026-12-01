@@ -348,6 +348,190 @@ public final class QrCore {
         }
     }
 
+    /** v1.4.35 — THE 5x5 MAX filter (grayscale dilation, 5-wide window)
+     *  and the 5x5 closing below — the greenness plane's WIDER closing
+     *  variant (the chess.com dot-grid corpse: the photo's dot modules
+     *  carry a fine inner texture — a light module grid across each dot —
+     *  that 3x3 closing cannot fully bridge; the 5x5 window spans the
+     *  whole dot interior and seals the texture into solid blobs). */
+    public static byte[] dilate5x5(byte[] y, int width, int height) {
+        try {
+            if (y == null || width <= 4 || height <= 4
+                    || y.length < width * height) return null;
+            byte[] out = new byte[width * height];
+            for (int r = 0; r < height; r++) {
+                int r0 = Math.max(0, r - 2), r2 = Math.min(height - 1, r + 2);
+                for (int c = 0; c < width; c++) {
+                    int c0 = Math.max(0, c - 2), c2 = Math.min(width - 1, c + 2);
+                    int m = 0;
+                    for (int rr = r0; rr <= r2; rr++) {
+                        int base = rr * width;
+                        for (int cc = c0; cc <= c2; cc++) {
+                            int v = y[base + cc] & 0xFF;
+                            if (v > m) m = v;
+                        }
+                    }
+                    out[r * width + c] = (byte) m;
+                }
+            }
+            return out;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /** v1.4.35 — PURE: the 5x5 MIN filter (grayscale erosion, 5-wide
+     *  window) — the wider closing's second pass. */
+    private static byte[] erode5x5(byte[] y, int width, int height) {
+        try {
+            if (y == null || width <= 4 || height <= 4
+                    || y.length < width * height) return null;
+            byte[] out = new byte[width * height];
+            for (int r = 0; r < height; r++) {
+                int r0 = Math.max(0, r - 2), r2 = Math.min(height - 1, r + 2);
+                for (int c = 0; c < width; c++) {
+                    int c0 = Math.max(0, c - 2), c2 = Math.min(width - 1, c + 2);
+                    int m = 255;
+                    for (int rr = r0; rr <= r2; rr++) {
+                        int base = rr * width;
+                        for (int cc = c0; cc <= c2; cc++) {
+                            int v = y[base + cc] & 0xFF;
+                            if (v < m) m = v;
+                        }
+                    }
+                    out[r * width + c] = (byte) m;
+                }
+            }
+            return out;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /** v1.4.35 — PURE (probe-pinned): the 5x5 morphological CLOSING of a
+     *  plane — dilate5x5 then erode5x5. Same law as close3x3 with double
+     *  the reach: a dot module 9px across at photo scale survives its
+     *  interior texture under the 5x5 window where the 3x3 window only
+     *  half-seals it. */
+    public static byte[] close5x5(byte[] y, int width, int height) {
+        try {
+            byte[] d = dilate5x5(y, width, height);
+            if (d == null) return null;
+            return erode5x5(d, width, height);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /**
+     * v1.4.35 — THE GREENNESS PLANE, GALLERY (PURE, probe-pinned; the
+     * chess.com corpse: a dot-module QR in green-on-white binarizes
+     * badly on LUMA — green sits mid-luma, the anti-aliased dot edges
+     * ride the binarizer's threshold, and the finder runs come out
+     * speckled on every pre-1.4.35 leg). Per pixel the GREENNESS
+     * G - max(R,B): a green module reads HIGH, white/black/gray
+     * backgrounds read 0, warm hues read negative (clamped) — the dot
+     * field isolates on the hue axis alone, no luma contamination. The
+     * caller decodes through {@link #decodeGreenness} (the closing
+     * variants + the dual-binarizer core + the scale legs).
+     */
+    public static byte[] greennessOfArgb(int[] px, int width, int height) {
+        try {
+            if (px == null || width <= 0 || height <= 0
+                    || px.length < width * height) return null;
+            int n = width * height;
+            byte[] out = new byte[n];
+            for (int i = 0; i < n; i++) {
+                int p = px[i];
+                int red = p & 0xFF, grn = (p >> 8) & 0xFF, blu = (p >> 16) & 0xFF;
+                int rb = red > blu ? red : blu;
+                int g = grn - rb;
+                out[i] = (byte) (g < 0 ? 0 : (g > 255 ? 255 : g));
+            }
+            return out;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /**
+     * v1.4.35 — THE GREENNESS PLANE, LIVE (PURE, probe-pinned): the same
+     * isolation from the de-strided half-resolution U/V planes. BT.601:
+     * green's chroma sits at (U,V) = (44, 21)-ish — BOTH channels swing
+     * DOWN from 128 — so (128-U)+(128-V) peaks on green while neutral
+     * pixels read ~0. GATED BY Y: the luma at the plane pixel's source
+     * (the even row/col of the full-res Y plane) must exceed 40 — a dark
+     * sensor shadow reads chroma noise that is not a green module; the
+     * gate zeroes it (and zeroes true black, which is never the dot
+     * color). y == null skips the gate (a caller without the Y plane).
+     */
+    public static byte[] greennessOfUv(byte[] u, byte[] v, byte[] y,
+            int yw, int yh, int cw, int ch) {
+        try {
+            if (u == null || v == null || cw <= 0 || ch <= 0
+                    || u.length < cw * ch || v.length < cw * ch) return null;
+            int n = cw * ch;
+            byte[] out = new byte[n];
+            for (int r = 0; r < ch; r++) {
+                int yrow = y == null ? -1 : Math.min(2 * r, yh - 1);
+                for (int c = 0; c < cw; c++) {
+                    int idx = r * cw + c;
+                    if (y != null) {
+                        int ycol = Math.min(2 * c, yw - 1);
+                        if ((y[yrow * yw + ycol] & 0xFF) <= 40) {
+                            out[idx] = 0;
+                            continue;
+                        }
+                    }
+                    int du = 128 - (u[idx] & 0xFF);
+                    int dv = 128 - (v[idx] & 0xFF);
+                    int s = du + dv;
+                    out[idx] = (byte) (s < 0 ? 0 : (s > 255 ? 255 : s));
+                }
+            }
+            return out;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /**
+     * v1.4.35 — decode a GREENNESS plane: the degenerate skip (max spread
+     * under 8 = no hue structure — the same skip law decodeChroma rides),
+     * then the closing-variant legs through the dual-binarizer core (each
+     * leg tries plain AND invert — the dots are BRIGHT on the greenness
+     * plane's dark field): (a) full-scale close3x3, (b) full-scale
+     * close5x5 (the dot-interior texture corpse), (c) half-scale
+     * close3x3, (d) half-scale close5x5 (the ZXing half-scale
+     * recommendation on top of the isolation). Failure path only — the
+     * budget law: the caller reaches here after the luma + chroma legs
+     * failed.
+     */
+    public static String decodeGreenness(byte[] g, int width, int height) {
+        try {
+            if (g == null || width <= 0 || height <= 0
+                    || g.length < width * height) return null;
+            if (chromaMaxSpread(g) < 8) return null;   // the degenerate skip
+            String r = decodeLuma2(close3x3(g, width, height), width, height);
+            if (r != null) return r;
+            r = decodeLuma2(close5x5(g, width, height), width, height);
+            if (r != null) return r;
+            int hw = width / 2, hh = height / 2;
+            if (hw >= 64 && hh >= 64) {
+                byte[] hs = halfLuma(g, width, height);
+                if (hs != null) {
+                    r = decodeLuma2(close3x3(hs, hw, hh), hw, hh);
+                    if (r != null) return r;
+                    r = decodeLuma2(close5x5(hs, hw, hh), hw, hh);
+                    if (r != null) return r;
+                }
+            }
+            return null;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
     /**
      * v1.4.32 — THE CHROMA-SPREAD PLANE (PURE, probe-pinned; the
      * colour-on-colour corpse: the live path decoded ONLY the Y plane, so
@@ -494,6 +678,22 @@ public final class QrCore {
                         }
                     }
                 }
+            }
+        } catch (Throwable ignored) {}
+        // v1.4.35 — THE GREENNESS LEG (the chess.com corpse, the FINAL
+        // geometry): the dot-module green-on-white code mis-bins on LUMA
+        // (green sits mid-luma; the anti-aliased dot edges + the dots'
+        // fine inner texture speckle the finder runs on every luma leg
+        // above). The greenness plane G - max(R,B) isolates the dot field
+        // on the HUE axis alone; the closing variants (3x3 AND 5x5) seal
+        // the dot texture, and the full AND half scales carry the finder
+        // runs. Failure path only (the budget law): one ARGB pass to
+        // build the plane, then decodeGreenness's four closing legs.
+        try {
+            byte[] green = greennessOfArgb(pixels, width, height);
+            if (green != null) {
+                r = decodeGreenness(green, width, height);
+                if (r != null) return r;
             }
         } catch (Throwable ignored) {}
         return null;

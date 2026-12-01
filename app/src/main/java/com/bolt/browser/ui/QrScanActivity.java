@@ -117,36 +117,35 @@ public class QrScanActivity extends AppCompatActivity {
     private final float[] stMatrix = new float[16];
     private int producerRot = 0;
     private boolean probeProducer = true;
-    // v1.4.30 — THE USER'S OVERRIDE. v1.4.32 — THE BASE-ANGLE LAW SPLIT:
-    // this field is now ONLY the additive USER offset (the rotate button's
-    // own degrees, persisted under qrUserOffset.<sensor>.<display>, default
-    // 0). The device's standing correction moved to the immutable
-    // baseAngleFor table (below) — the v1.4.31 seed conflated the two under
-    // one key, so a tap-cycle wrap (270 -> 0) or a reset destroyed the
-    // device default and landscape (sensor=90, display=90) was never
-    // seeded: the field needed a manual +90 tap EVERY session. Old
-    // qrRotOffset.* keys are IGNORED (they conflate base+tap; migration
-    // note dated 2026-11-26 — they are never read again).
+    // v1.4.35 — THE SESSION-ONLY USER OFFSET: the rotate button's +90 taps
+    // live IN MEMORY ONLY (reset on every open) — the PERSISTED offset is
+    // deleted with the base-angle table. The corpse: the v1.4.32-34 angle
+    // was (sensor - display - producer + base + persistedOffset) — a stack
+    // of guesses where the persisted pieces outlived the guesses they
+    // corrected. The field held offset=270 under a WRONG base=270 table
+    // entry (undoModeFor said uniform COVER while the device's implicit is
+    // the anisotropic FILL stretch): the same held device read theta 0
+    // with the producer at 0 and 270 with the producer at 270 — the
+    // 90-deg shift — and the preview painted a 252x540 strip of a scene
+    // whose decode plane carries 720x960. The v1.4.35 angle is a pure
+    // function of the three LIVE inputs (sensor, display, producerRot);
+    // the button's taps correct a live render and die with the session.
+    // THE DATED MIGRATION (2026-11-30): onCreate deletes every persisted
+    // qrUserOffset.* and qrRotOffset.* key once per open (see Prefs).
     private int userOffset = 0;
-    // v1.4.32 — the fallback leg BELOW measured in the chain
-    // (measured -> table -> fill): the acceptance composes the solved undo
-    // against THIS leg's implicit (the contamination guard).
-    private String chainMode = "fill";
-    // v1.4.31 — THE MEASURED-IMPLICIT LAW (the stretched-preview corpse:
-    // the v1.4.29-30 matrix assumed the implicit buffer->view mapping is
-    // the anisotropic FILL stretch, but the field device renders the
-    // buffer UNIFORM COVER — the undo's own anisotropy
-    // (bw/vw)/(bh/vh) = 3.784 was exactly the reported ~3.8x stretch, and
-    // the producer=0-always-0 diag disproved every HAL-rotation story; the
-    // user's +270 offset was the REAL rotation fix). MEASURE, DON'T ASSUME: once per
-    // scan session, after the session configures and BEFORE the repeating
-    // request starts (no camera frame can overwrite the pattern), a CPU
-    // test pattern is posted through the SAME Surface the camera will use
-    // and the delivered frame is read back with TextureView.getBitmap —
-    // the stripe positions in the view bitmap solve the implicit affine
-    // (view = i*buf + t per axis) exactly, and the undo becomes the
-    // inverse of what THIS device actually does.
-    private String undoMode = null;      // "measured" | "table" | "fill"
+    // v1.4.35 — THE UNDO IS THE ALWAYS-FILL LAW: undo = (bufW/viewW,
+    // bufH/viewH) ALWAYS (see QrPreviewGeom). The v1.4.31-34 undo CHAIN
+    // (measured -> table -> fill) is deleted from the APPLIED path — it
+    // was guesswork on top of TextureView's actual contract (the buffer is
+    // FILL-stretched to the view bounds), and the field device rode the
+    // chain's WRONG leg (the table's cover-undo) to the 252x540 strip.
+    // The stripe calibration below survives as DIAGNOSTIC EVIDENCE ONLY:
+    // it measures the device's implicit affine and logs it (qr calib ok/
+    // fail) but NEVER drives the matrix — its only remaining reader is
+    // the diag's agree= field, which records how close the always-fill
+    // undo sits to what the device actually did (the read-back evidence).
+    private static final String UNDO_MODE_APPLIED = "fill";   // always
+    private String undoMode = UNDO_MODE_APPLIED;              // the diag's mode= field
     private boolean calibArmed = false, calibDone = false;
     private float calibIx = -1f, calibIy = -1f, calibTx = Float.NaN, calibTy = Float.NaN;
     // v1.4.34 — THE CONVERGENCE RETRY (the one-shot corpse: a single
@@ -192,6 +191,15 @@ public class QrScanActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         Fx.theme(this);          // status-bar / nav-bar colors follow the skin
+        // v1.4.35 — THE DATED MIGRATION (2026-11-30): the persisted QR
+        // rotation offsets are DEAD — the angle is a pure function of the
+        // live inputs now. Every qrUserOffset.* key (the v1.4.32-34 rotate
+        // button's persisted taps, including the v1.4.31 seed's 270) and
+        // every qrRotOffset.* key (the v1.4.31 conflated seed, already
+        // unread since v1.4.32) is DELETED on this open. Migration note
+        // dated 2026-11-30 — no later code path may read or write them.
+        try { com.bolt.browser.util.Prefs.get(this).migrateQrOffsetsV1435(); }
+        catch (Throwable ignored) {}
         buildUi();
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
                 != PackageManager.PERMISSION_GRANTED) {
@@ -430,31 +438,34 @@ public class QrScanActivity extends AppCompatActivity {
 
         ImageButton rot = quietBtn(R.drawable.ic_reload);
         rot.setContentDescription("Rotate preview");
-        // v1.4.32 — THE BASE-ANGLE LAW: the button cycles ONLY the user
-        // offset; the device base (baseAngleFor) is immutable by any button.
+        // v1.4.35 — THE SESSION-ONLY ROTATION OVERRIDE: tap shifts +90°,
+        // long-press resets to 0 — IN MEMORY ONLY. The persisted offset is
+        // deleted with the base-angle table (the v1.4.35 always-pure angle
+        // law): a correction earned on this open never leaks into the next
+        // one, where the live inputs (sensor/display/producer) already
+        // answer the upright angle on their own.
         rot.setOnClickListener(v -> {
             userOffset = (userOffset + 90) % 360;
-            saveUserOffset();
             Fx.toast(this, userOffset == 0
                     ? "Preview offset +90° (back to 0)"
                     : "Preview offset +" + userOffset + "° — long-press to reset");
+            renderRotBadge();
             reapplyTransform();
         });
         rot.setOnLongClickListener(v -> {
-            // v1.4.32 — reset lands on 0 — ONLY the user offset; the device
-            // base is untouched (the upright-on-open angle rides the table).
             if (userOffset == 0) return false;
             userOffset = 0;
-            saveUserOffset();
             Fx.toast(this, "Preview offset reset");
+            renderRotBadge();
             reapplyTransform();
             return true;
         });
         topBar.addView(rot, new LinearLayout.LayoutParams(-2, -2));
     }
 
-    /** the offset pill: visible only while the USER offset is non-zero
-     *  (the device base never shows — it is the table's business). */
+    /** v1.4.35 — the offset pill: visible only while the SESSION-ONLY
+     *  offset is non-zero (nothing persists — the pill dies with the
+     *  session together with the offset it names). */
     private void renderRotBadge() {
         if (rotBadge == null) return;
         if (userOffset == 0) {
@@ -465,44 +476,14 @@ public class QrScanActivity extends AppCompatActivity {
         }
     }
 
-    /** v1.4.32 — the USER offset key: PER (sensor, display) pair — a fix
-     *  made in portrait never leaks into landscape. The v1.4.31 key
-     *  (qrRotOffset.*) held the CONFLATED angle (seed + taps) and is
-     *  deliberately never read again: a tap-cycle wrap or a reset destroyed
-     *  the device default under it. NEVER logged with values beyond the
-     *  pair itself (no device identifiers ride the diag). */
-    private String userOffsetKey(int degrees) {
-        return "qrUserOffset." + sensorOrientation + "." + degrees;
-    }
-
     /** the display rotation in degrees for the current (sensor, display)
-     *  pair — one helper for the save/reset paths. */
+     *  pair — the live-input leg of the v1.4.35 pure angle. */
     private int displayDegrees() {
         try {
             int rotation = getWindowManager().getDefaultDisplay().getRotation();
             return rotation == Surface.ROTATION_90 ? 90
                     : rotation == Surface.ROTATION_180 ? 180
                     : rotation == Surface.ROTATION_270 ? 270 : 0;
-        } catch (Throwable t) {
-            return 0;
-        }
-    }
-
-    private void saveUserOffset() {
-        try {
-            Prefs.get(this).set(userOffsetKey(displayDegrees()), userOffset);
-            renderRotBadge();
-        } catch (Throwable ignored) {}
-    }
-
-    /** reads the persisted USER offset for the CURRENT (sensor, display)
-     *  pair (a fresh read every apply: cheap, and a button tap lands on
-     *  the very next transform). v1.4.32 — the DEFAULT is 0: the upright-
-     *  on-open angle rides the baseAngleFor table, NOT this key — the two
-     *  angles are one additive pair and only the offset is a user thing. */
-    private int loadUserOffset(int degrees) {
-        try {
-            return Prefs.get(this).i(userOffsetKey(degrees), 0);
         } catch (Throwable t) {
             return 0;
         }
@@ -561,6 +542,12 @@ public class QrScanActivity extends AppCompatActivity {
         done = false;
         startThread();
         if (tvPreview.isAvailable()) openCamera();
+        // v1.4.35 — THE RESUME RE-APPLY: the camera REOPENS on every resume
+        // (closeCamera in onPause), so the transform must land again
+        // against the freshly pinned buffer — posted (a view op) and
+        // bounded: a view not yet laid out reads 0x0 and the recipe
+        // returns; the open path re-applies once the buffer re-pins.
+        reapplyTransform();
     }
 
     @Override
@@ -611,22 +598,20 @@ public class QrScanActivity extends AppCompatActivity {
         if (done || denied || cameraFailed || camera != null || camHandler == null) return;
         // v1.4.31 — every camera open is a fresh measurement session
         // v1.4.34 — the retry budget is per-session too
+        // v1.4.35 — and a fresh SESSION-ONLY user offset (the persisted
+        // offset is gone; the rotate button's taps die with the session)
         calibDone = false;
         calibArmed = false;
         calibAttempts = 0;
         calibVerdict = null;
-        // v1.4.32 — the chain prior (the leg below measured) is fixed at
-        // open; the calibration may promote undoMode to measured but never
-        // demotes the prior
-        chainMode = undoModeFor(android.os.Build.MODEL);
-        undoMode = chainMode;
+        userOffset = 0;
+        undoMode = UNDO_MODE_APPLIED;
         try {
             Diag.log(this, "qr open model=" + android.os.Build.MODEL
                     + " sensor=" + sensorOrientation
                     + " display=" + displayDegrees()
-                    + " base=" + baseAngleFor(android.os.Build.MODEL,
-                            sensorOrientation, displayDegrees())
-                    + " offset=" + loadUserOffset(displayDegrees())
+                    + " theta=" + com.bolt.browser.util.QrPreviewGeom.thetaFor(
+                            sensorOrientation, displayDegrees(), producerRot)
                     + " mode=" + undoMode);
         } catch (Throwable ignored) {}
         try {
@@ -883,11 +868,12 @@ public class QrScanActivity extends AppCompatActivity {
     /** posts the stripe test pattern through the session's own preview
      *  Surface and arms the capture. The buffer is the REAL pinned camera
      *  size; the canvas maps 1:1 onto it. Runs on the camera handler after
-     *  onConfigured, BEFORE startRepeating. Any failure falls back to the
-     *  device table (undoModeFor). */
+     *  onConfigured, BEFORE startRepeating. v1.4.35 — DIAGNOSTIC ONLY: the
+     *  measured solve is LOGGED (the read-back evidence) and never APPLIED
+     *  — the undo is the always-fill law (see QrPreviewGeom), every open. */
     private boolean armCalibration() {
         try {
-            undoMode = chainMode;   // v1.4.32 — the chain prior, every fresh arm
+            undoMode = UNDO_MODE_APPLIED;   // v1.4.35 — always fill, every fresh arm
             calibDone = false;
             calibArmed = false;
             SurfaceTexture st = tvPreview.getSurfaceTexture();
@@ -944,7 +930,7 @@ public class QrScanActivity extends AppCompatActivity {
                 try {
                     if (!calibDone) {
                         calibArmed = false;
-                        undoMode = chainMode;   // v1.4.32 — fall down the chain
+                        undoMode = UNDO_MODE_APPLIED;   // v1.4.35 — always fill
                         try {
                             Diag.log(this, "qr calib timeout mode=" + undoMode);
                         } catch (Throwable ignored) {}
@@ -1033,15 +1019,17 @@ public class QrScanActivity extends AppCompatActivity {
                                 vh / (float) ahPrior());
                     calibVerdict = measuredVerdict(sx[0], sy[0],
                             fillX, fillY, coverK, coverK);
-                    if (!"reject".equals(calibVerdict)) {
-                        calibIx = sx[0]; calibTx = sx[1];
-                        calibIy = sy[0]; calibTy = sy[1];
-                        undoMode = "measured";
-                        calibDone = true;
-                        ok = true;
-                    } else {
-                        undoMode = chainMode;
-                    }
+                    // v1.4.35 — THE SOLVE IS DIAG-ONLY: the stored
+                    // calibIx/Iy/tx/ty feed the diag's agree= field (how
+                    // close the always-fill undo sits to the device's real
+                    // implicit) — undoMode NEVER becomes "measured" again
+                    // (the always-fill law); calibDone only marks that a
+                    // solve exists to read.
+                    calibIx = sx[0]; calibTx = sx[1];
+                    calibIy = sy[0]; calibTy = sy[1];
+                    undoMode = UNDO_MODE_APPLIED;
+                    calibDone = true;
+                    ok = true;
                 }
             } finally {
                 try { b.recycle(); } catch (Throwable ignored) {}
@@ -1050,7 +1038,7 @@ public class QrScanActivity extends AppCompatActivity {
                 Diag.log(this, ok
                         ? "qr calib ok mode=measured ix=" + fmt(calibIx) + " iy=" + fmt(calibIy)
                                 + " verdict=" + calibVerdict
-                        : "qr calib fail mode=" + chainMode
+                        : "qr calib fail mode=" + undoMode
                                 + " near=" + (solvable
                                         ? nearerPrior(sx[0], sy[0],
                                               vw / (float) awPrior(), vh / (float) ahPrior(),
@@ -1252,46 +1240,17 @@ public class QrScanActivity extends AppCompatActivity {
     }
 
     // ------------------------------------------------------------ v1.4.31
-    // THE MEASURED-IMPLICIT LAW — the device table + the stripe solver.
-
-    /** v1.4.31 — L2 THE DEVICE TABLE (probe-pinned): devices whose implicit
-     *  buffer->view mapping is known-uniform-COVER get the cover-undo when
-     *  measurement cannot run; every other device keeps the fill-undo (the
-     *  historical default, correct on the majority). The table grows only
-     *  from field read-backs (diag mode= tells which leg fired). */
-    static final String[] COVER_UNDO_MODELS = { "RMX2020" };
-
-    /** v1.4.31 — PURE (gate-pinned): the fallback undo mode for a device —
-     *  "table" (cover-undo) for known devices, "fill" otherwise. */
-    static String undoModeFor(String model) {
-        if (model == null) return "fill";
-        for (String m : COVER_UNDO_MODELS) {
-            if (m.equals(model)) return "table";
-        }
-        return "fill";
-    }
-
-    /** v1.4.32 — THE BASE-ANGLE LAW (PURE, gate-pinned): the DEVICE base
-     *  rotation correction — IMMUTABLE by any button. The v1.4.31 seed
-     *  wrote its +270 into the SAME key the rotate button writes, so a
-     *  tap-cycle wrap (270 -> 0) or a reset destroyed the device default
-     *  and landscape was never seeded — the field needed a manual +90 tap
-     *  EVERY session. Now the base is a pure table answer and the user's
-     *  taps live in a separate additive offset (qrUserOffset.*).
-     *  v1.4.33 — THE PORTRAIT-ONLY LAW: the scanner activity is LOCKED
-     *  portrait in the manifest (QR decoding is orientation-independent —
-     *  ZXing infers rotation from the finder patterns — and the landscape
-     *  preview path was pure liability). The table keeps ONLY the portrait
-     *  entry (RMX2020 sensor=90 display=0 -> 270, field-proven); every
-     *  landscape display branch is DELETED (dated note 2026-11-27: the
-     *  v1.4.32 (270 + display) % 360 rows for display 90/180/270 are
-     *  retired with the landscape path — display= is always 0 now).
-     *  Unknown models / sensors -> 0. The table grows only from field
-     *  read-backs. */
-    static int baseAngleFor(String model, int sensor, int display) {
-        if ("RMX2020".equals(model) && sensor == 90 && display == 0) return 270;
-        return 0;
-    }
+    // THE MEASURED-IMPLICIT CALIBRATION — v1.4.35: DIAG-ONLY. The device
+    // table + the guesswork chain are DELETED (dated note 2026-11-30):
+    // COVER_UNDO_MODELS { "RMX2020" } and undoModeFor() seeded a WRONG
+    // prior (the field device's implicit is the anisotropic FILL stretch,
+    // not uniform cover) and the wrong prior drove the cover-undo that
+    // painted the 252x540 strip; baseAngleFor()'s RMX2020->270 entry and
+    // the persisted qrUserOffset.* offsets stacked guesses under the
+    // producer flip and lost. v1.4.35: theta is a pure function of the
+    // live inputs (QrPreviewGeom.thetaFor), the undo is ALWAYS
+    // (bufW/viewW, bufH/viewH), and the stripe solver below only MEASURES
+    // for the diag (the agree= read-back).
 
     /** v1.4.32 — PURE (gate-pinned): THE COMPOUND LINEAR ANISOTROPY — the
      *  x/y stretch ratio of the DISPLAYED map (assumed implicit ∘ undo ∘
@@ -1510,36 +1469,38 @@ public class QrScanActivity extends AppCompatActivity {
      *  visible, aspect-true, nothing cropped; the preview and the decode
      *  plane frame the scene identically (the 4:3 stream law feeds both
      *  the same aspect). The fills assertion inverted to the fits
-     *  assertion; the undo chain (measured -> table -> fill) is untouched
-     *  — it maps view -> scene and never cared how the recipe scales the
-     *  scene back onto the view. */
+     *  assertion.
+     *
+     *  v1.4.35 — THE ALWAYS-FILL LAW (the 252x540-strip corpse): the undo
+     *  is (bufW/viewW, bufH/viewH) ALWAYS — the exact inverse of
+     *  TextureView's implicit anisotropic FILL stretch — and theta is the
+     *  pure (sensor - display - producerRot) function with the
+     *  session-only button offset on top. The measured->table->fill
+     *  guesswork chain is deleted from the APPLIED path (diagram above);
+     *  the full display chain is pinned by QrPreviewGeom + the V2 gate
+     *  (scripts/test_v1435.py): producer=0/90/180/270 at the field's
+     *  view=720x1544 buf=1600x1200 sensor=90 must read content=720x960,
+     *  chain anisotropy 1.000, upright, at every producer quarter-turn. */
     private void applyPreviewTransform(int viewW, int viewH) {
         if (viewW == 0 || viewH == 0) return;
         try {
-            int rotation = getWindowManager().getDefaultDisplay().getRotation();
-            int degrees = rotation == Surface.ROTATION_90 ? 90
-                    : rotation == Surface.ROTATION_180 ? 180
-                    : rotation == Surface.ROTATION_270 ? 270 : 0;
-            // v1.4.30 — THE COMPENSATED ANGLE: the producer's own rotation
-            // (already on screen via TextureView's internal transform) is
-            // SUBTRACTED; the user override ADDS last (the user sees the
-            // real render — their tap must win over every heuristic).
-            // v1.4.32 — THE BASE-ANGLE LAW: the angle is now TWO additive
-            // pieces — the immutable device base (baseAngleFor, per model+
-            // sensor+display) + the user offset (the button's key, default
-            // 0) — the old conflation let a tap-cycle wrap or a reset
-            // destroy the device default. Both wrap in +720 so the result
-            // stays non-negative.
-            userOffset = loadUserOffset(degrees);
-            int base = baseAngleFor(android.os.Build.MODEL, sensorOrientation, degrees);
-            int theta = (sensorOrientation - degrees - producerRot + base
-                    + userOffset + 720) % 360;
+            // v1.4.35 — THE PURE ANGLE (the always-pure law, see
+            // QrPreviewGeom): theta = (sensor - display - producerRot
+            // + 360) % 360, the SESSION-ONLY button offset adds last. NO
+            // base-angle table, NO persisted offset — the v1.4.32-34
+            // additive stack (base + persistedOffset + producer) was
+            // unstable under the producer flip and stacked guesses on
+            // guesses; the field corpse (theta 0<->270 under a producer
+            // 0<->270 flip, the 252x540 strip) is exactly that stack.
+            int degrees = displayDegrees();
+            int theta = com.bolt.browser.util.QrPreviewGeom.thetaFor(
+                    sensorOrientation, degrees, producerRot, userOffset);
             renderRotBadge();
             // v1.4.26 — the ACTUAL pinned buffer dims (the 640x480 pre-open
             // placeholder made the old previewSize-null early return leave
             // the view UNTRANSFORMED forever — the race); the recipe is the
             // v1.3.88 general one: rotate by the JPEG-orientation angle, then
-            // cover-scale the upright content, centered.
+            // scale the upright content, centered.
             // v1.4.33 — THE ACTIVE-ARRAY PADDING LAW: the cover/undo math
             // rides the ACTIVE (scene) dims — the buffer's stride-aligned
             // overhang (1088 for a 1920x1080 scene) is never scene, and
@@ -1550,8 +1511,9 @@ public class QrScanActivity extends AppCompatActivity {
             float aw = activeW > 0 ? activeW : bw;
             float ah = activeH > 0 ? activeH : bh;
             // upright content dimensions after the rotation (ACTIVE dims)
-            float uw = (theta % 180 == 0) ? aw : ah;
-            float uh = (theta % 180 == 0) ? ah : aw;
+            float[] upright = com.bolt.browser.util.QrPreviewGeom.uprightDims(
+                    Math.round(aw), Math.round(ah), theta);
+            float uw = upright[0], uh = upright[1];
             // v1.4.34 — THE LETTERBOX LAW: the letterbox scale — fit the
             // view, keep the aspect, CENTER the whole upright scene
             // (uniform bars on the overflow axis). The cover crop (the
@@ -1562,7 +1524,8 @@ public class QrScanActivity extends AppCompatActivity {
             // screen. min() shows every pixel the sensor delivers,
             // aspect-true, centered — and on a buffer/view aspect match it
             // degenerates to the exact cover numbers.
-            float s = Math.min(viewW / uw, viewH / uh);
+            float s = com.bolt.browser.util.QrPreviewGeom.letterboxScale(
+                    uw, uh, viewW, viewH);
             // v1.4.27 — the re-pin ladder. v1.4.34 — THE LETTERBOX
             // ASSERTION: the scaled content FITS WITHIN both axes (cover's
             // fills-both-axes inverted — a stale/mismatched buffer dims
@@ -1578,55 +1541,33 @@ public class QrScanActivity extends AppCompatActivity {
                 applyPreviewTransform(viewW, viewH);
                 return;
             }
-            float cx = viewW / 2f, cy = viewH / 2f;
-            Matrix matrix = new Matrix();
             // v1.4.29 — THE VIEW-SPACE MATRIX (the buffer-space corpse):
             // setTransform() consumes view-local geometry whose content is
             // the buffer ALREADY mapped to the view bounds by the IMPLICIT
             // buffer->view mapping, so the first ops map view coords BACK
             // to buffer coords; then the classic recipe runs in buffer
             // coords and centers in the view.
-            // v1.4.31 — THE UNDO IS NO LONGER ASSUMED, IT IS MEASURED (the
-            // stretched-preview corpse: the anisotropic-FILL undo below
-            // multiplied the display stretch by (bw/vw)/(bh/vh) = 3.784 on
-            // the field device, whose implicit mapping is uniform COVER).
-            // Three modes:
-            //   measured — the stripe calibration solved the implicit
-            //     affine (view = i*buf + t per axis); the undo is its exact
-            //     inverse [1/i, 0, -t/i; 0, 1/i, -t/i].
-            //   table — the device table says uniform COVER: undo k =
-            //     max(vw/bw, vh/bh), centered (1/k scale + the centering
-            //     translate).
-            //   fill — the historical anisotropic assumption (correct on
-            //     the majority of devices; unchanged behavior).
-            // The rest of the recipe (T(-bufCenter) R(theta) S(cover)
-            // T(center)) is untouched in all three modes.
-            float undoSx, undoSy;
-            if ("measured".equals(undoMode) && calibDone
-                    && calibIx > 0f && calibIy > 0f) {
-                undoSx = 1f / calibIx;
-                undoSy = 1f / calibIy;
-                matrix.postScale(undoSx, undoSy);
-                matrix.postTranslate(-calibTx / calibIx, -calibTy / calibIy);
-            } else if ("table".equals(undoMode)) {
-                // v1.4.33 — the cover-undo k rides the ACTIVE (scene) dims:
-                // k built on the padded buffer height (1088) picked the
-                // wrong governing axis by the 0.74% padding factor
-                float k = Math.max(viewW / (float) aw, viewH / (float) ah);
-                if (!(k > 0f) || Float.isNaN(k) || Float.isInfinite(k)) k = 1f;
-                undoSx = 1f / k;
-                undoSy = 1f / k;
-                matrix.postScale(undoSx, undoSy);
-                matrix.postTranslate(aw / 2f - viewW / (2f * k),
-                        ah / 2f - viewH / (2f * k));
-            } else {
-                undoSx = bw / viewW;
-                undoSy = bh / viewH;
-                matrix.postScale(undoSx, undoSy);   // undo the implicit buffer->view stretch (FILL)
-            }
-            if (undoMode == null) undoMode = "fill";
-            // v1.4.33 — THE PADDING COMPENSATION (after the undo ops, per
-            // the active-array law): the undo ops above leave BUFFER
+            // v1.4.35 — THE ALWAYS-FILL UNDO (the field corpse): the undo
+            // is (bufW/viewW, bufH/viewH) ALWAYS — the exact per-axis
+            // inverse of TextureView's implicit FILL stretch. The v1.4.31
+            // -34 chain (measured -> table -> fill) is deleted from the
+            // APPLIED path: the table's cover-undo was a WRONG prior on
+            // the field device (mode=table on a FILL device = the
+            // 252x540 strip), the measured solve raced a calibration
+            // timeout, and the persisted offset corrected the wrong prior
+            // into a second wrong state. The always-fill undo composes
+            // with the FILL implicit to exactly 1.000 on EVERY device
+            // (chainAnisotropy below); the stripe calibration survives as
+            // the diag-only read-back (agree=).
+            float[] undo = com.bolt.browser.util.QrPreviewGeom.undoFill(
+                    Math.round(bw), Math.round(bh), viewW, viewH);
+            float undoSx = undo != null ? undo[0] : 1f;
+            float undoSy = undo != null ? undo[1] : 1f;
+            Matrix matrix = new Matrix();
+            matrix.postScale(undoSx, undoSy);   // undo the implicit buffer->view stretch (FILL) — ALWAYS
+            undoMode = UNDO_MODE_APPLIED;
+            // v1.4.33 — THE PADDING COMPENSATION (after the undo op, per
+            // the active-array law): the undo op above leaves BUFFER
             // coordinates; the scene occupies only the ACTIVE region
             // (1920x1080 of the 1920x1088 buffer). postScale(buf/active)
             // maps buffer coords to SCENE coords — the 0.74% vertical
@@ -1637,42 +1578,24 @@ public class QrScanActivity extends AppCompatActivity {
             if (padX != 1f || padYf != 1f) matrix.postScale(padX, padYf);
             matrix.postTranslate(-aw / 2f, -ah / 2f);   // scene center -> origin
             matrix.postRotate(theta);                    // upright
-            matrix.postScale(s, s);                      // cover BOTH axes
-            matrix.postTranslate(cx, cy);                // center in the view
+            matrix.postScale(s, s);                      // letterbox (fit + centered)
+            matrix.postTranslate(viewW / 2f, viewH / 2f);// center in the view
             tvPreview.setTransform(matrix);
-            // v1.4.27 — THE READABLE RESIDUAL (v1.4.29 format: view/buffer
-            // dims, sensor + display rotation, theta, the upright CONTENT
-            // size the applied matrix shows, and the cover scale — a field
-            // mismatch is readable from the log line; a covered transform
-            // carries no MISMATCH mark). No URLs, no tokens, nothing
+            // v1.4.27 — THE READABLE RESIDUAL. No URLs, no tokens, nothing
             // device-identifying rides this line.
             try {
-                // v1.4.30 — the readable residual grew the producer angle,
-                // the user offset and the COMPENSATED theta (a field
-                // mismatch is now readable end to end: which input lied —
-                // sensor, producer, or neither+user-corrected). MISMATCH
-                // still marks ONLY a real cover failure. No URLs, no
-                // tokens, nothing device-identifying rides this line.
-                // v1.4.31 — the line grew mode= (measured|table|fill —
-                // which undo leg fired) and net=. v1.4.32 — net= became the
-                // COMPOUND linear anisotropy (assumed implicit ∘ undo — the
-                // recipe's uniform-cover/rotation part is isometric) and
-                // the line grew base= (the immutable device base — the
-                // v1.4.31 line could not separate the base from the user
-                // offset, so a tap-destroyed seed read as "no offset").
-                // 1.000 = square pixels under the mode's model. Same
-                // privacy posture as before.
-                // v1.4.33 — THE HONEST NET (the tautology corpse): the
-                // v1.4.32 net= composed each mode with its OWN undo —
-                // table and fill read 1.000 BY CONSTRUCTION, so the log
-                // could not see the padding corpse (mode=table net=1.000
-                // on a stretched preview). Now: a MEASURED solve exists →
-                // net = compound(measured implicit, APPLIED undo incl. the
-                // padding compensation) — a real agreement number; any
-                // other mode → agree=unknown (never a fake 1.000). The
-                // line grew active= + pad= (the padding law's inputs).
+                // v1.4.35 — the line DROPPED base= and offset= (deleted
+                // with the table and the persisted offset) and grew user=
+                // (the session-only button offset). net= is the HONEST
+                // agreement number when the diag calibration solved the
+                // device's real implicit: compound(measured implicit,
+                // APPLIED always-fill undo incl. the padding compensation).
+                // On a true-FILL device the always-fill undo reads
+                // net=1.000; a cover-implicit device reads its cover k —
+                // the number that NOMINATES the next law change, applied
+                // nowhere. 1.000 = square pixels under the model.
                 String agree;
-                if ("measured".equals(undoMode) && calibDone && calibIx > 0f) {
+                if (calibDone && calibIx > 0f) {
                     float net = compoundAnisotropy(calibIx, calibIy,
                             undoSx * padFactor(bufW, activeW),
                             undoSy * padFactor(bufH, activeH));
@@ -1687,8 +1610,7 @@ public class QrScanActivity extends AppCompatActivity {
                                 Math.max(padFactor(bufW, activeW),
                                         padFactor(bufH, activeH))) +
                         " sensor=" + sensorOrientation + " display=" + degrees +
-                        " base=" + base +
-                        " producer=" + producerRot + " offset=" + userOffset +
+                        " producer=" + producerRot + " user=" + userOffset +
                         " theta=" + theta +
                         " content=" + Math.round(uw * s) + "x" + Math.round(uh * s) +
                         " scale=" + String.format(java.util.Locale.US, "%.3f", s) +
@@ -1755,6 +1677,28 @@ public class QrScanActivity extends AppCompatActivity {
                                 text = QrCore.decodeClosed(dl, hw, hh);
                             }
                         }
+                    }
+                } catch (Throwable ignored) {}
+            }
+            // v1.4.35 — THE LIVE GREENNESS LEG (the chess.com corpse,
+            // failure-only, the FINAL leg): a green dot-module code mis-
+            // bins on LUMA and the chroma-SPREAD plane (above) isolates
+            // hue MAGNITUDE, not GREENNESS — a warm-on-cool code splits
+            // there but the green dot field just as easily does not, when
+            // its luma matches the paper. The greenness plane
+            // (128-U)+(128-V), gated by Y>40, peaks on green alone; the
+            // closing variants (3x3 AND 5x5, full AND half) seal the dot
+            // texture. Rides the SAME de-strided uBuf/vBuf the chroma leg
+            // already paid for — no second extraction on the camera
+            // thread (the plane-reuse law).
+            if ((text == null || text.trim().isEmpty())
+                    && uBuf != null && vBuf != null) {
+                try {
+                    int cw = (im.getWidth() + 1) / 2, ch = (im.getHeight() + 1) / 2;
+                    byte[] green = QrCore.greennessOfUv(uBuf, vBuf, y,
+                            im.getWidth(), im.getHeight(), cw, ch);
+                    if (green != null) {
+                        text = QrCore.decodeGreenness(green, cw, ch);
                     }
                 } catch (Throwable ignored) {}
             }

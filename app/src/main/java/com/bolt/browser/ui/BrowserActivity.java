@@ -1783,8 +1783,147 @@ public class BrowserActivity extends AppCompatActivity {
      *  Diag breadcrumb records the URL that must survive. */
     private android.view.View errOverlay = null;
 
+    // ---- v1.4.35 — THE STALLED-LOAD WATCHDOG (the infinite-black-screen
+    // corpse): a load that STARTS and then never finishes (no
+    // onPageFinished, no error callback — a dead connection the network
+    // stack keeps "open") leaves the tab black FOREVER; the old reload
+    // button only re-ran the same blind reload() and the spinner spun on.
+    // The watchdog: armed at every onPageStarted, cancelled at
+    // onPageFinished / progress>=100 / any main-frame error / a MANUAL
+    // stopLoading (the X button owns the nav then). When it fires ~25 s
+    // into a still-loading frame it gives the load ONE bounded retry
+    // (stopLoading + reload — the stall is often a wedged resource queue
+    // a fresh load drains), then a SECOND firing stops guessing and
+    // surfaces the native error overlay (Retry = the user's own hand).
+    private final android.os.Handler stallHandler = new android.os.Handler();
+    private Runnable stallRunnable = null;
+    private boolean stallRetried = false;
+
+    // ---- v1.4.35 — THE PER-DOCUMENT GATES (the Gmail inj=1..15 corpse):
+    // every "once per document" pass is keyed on a per-(WebView, document)
+    // generation bumped at onPageStarted — SPA events (pushState routes)
+    // fire commit/finish callbacks REPEATEDLY on the SAME document, and
+    // the pre-1.4.35 passes re-ran their evals per event: the dark
+    // commit-pass re-probed the already-inverted page, the cosmetic pass
+    // re-injected (its marker was written, never READ on the commit path
+    // — put without get), and the finish path re-paid the 183 B setMedia
+    // eval per event (the field's +185 B). All five maps ride the same
+    // generation; all target <= 2 evaluated payloads per document.
+    private final java.util.WeakHashMap<WebView, Long> docGen = new java.util.WeakHashMap<>();
+    private long docGenCounter = 0;
+    private final java.util.WeakHashMap<WebView, Long> darkCommitGen = new java.util.WeakHashMap<>();
+    private final java.util.WeakHashMap<WebView, Long> cosmeticCommitGen = new java.util.WeakHashMap<>();
+    private final java.util.WeakHashMap<WebView, Long> mediaEvalGen = new java.util.WeakHashMap<>();
+    private final java.util.WeakHashMap<WebView, Long> dwSweepGen = new java.util.WeakHashMap<>();
+
+    /** the document generation a view's callbacks currently belong to
+     *  (-1 = no onPageStarted seen — nothing is gated yet). */
+    private long docGenOf(WebView v) {
+        Long g = docGen.get(v);
+        return g == null ? -1L : g;
+    }
+
+    /** true when the pass named by the map already ran for the CURRENT
+     *  document of this view. */
+    private boolean docAlready(java.util.WeakHashMap<WebView, Long> map, WebView v) {
+        Long g = map.get(v);
+        return g != null && g == docGenOf(v);
+    }
+
+    /** mark the pass named by the map as done for the CURRENT document. */
+    private void markDoc(java.util.WeakHashMap<WebView, Long> map, WebView v) {
+        map.put(v, docGenOf(v));
+    }
+
+    /** v1.4.35 — THE DESKTOP VIEWPORT SWEEP (the commit backstop's JS; the
+     *  document-start leg lives in webauthn_bootstrap.js with its own
+     *  MutationObserver hold — this is the Java-side one-shot for a meta
+     *  that landed after start, and for WebViews without document-start
+     *  support). Desktop UA ONLY; idempotent (>=1024 stays). */
+    private static final String DW_SWEEP_JS =
+        "(function(){try{var ua=navigator.userAgent||'';" +
+        "if((ua.indexOf('Windows NT')===-1&&ua.indexOf('Macintosh')===-1)||ua.indexOf('Mobile')!==-1)return;" +
+        "var W=1280;var ms=document.querySelectorAll('meta[name=\"viewport\" i],meta[name=viewport]');" +
+        "for(var i=0;i<ms.length;i++){try{var c=ms[i].getAttribute('content')||'';" +
+        "var m=/width\\s*=\\s*([\\d.]+)/.exec(c);if(m&&parseFloat(m[1])>=1024)continue;" +
+        "ms[i].setAttribute('content','width='+W)}catch(e){}}" +
+        "if(!ms.length){var hd=document.head||document.documentElement;if(hd){" +
+        "var mm=document.createElement('meta');mm.setAttribute('name','viewport');" +
+        "mm.setAttribute('content','width='+W);hd.appendChild(mm)}}}catch(e){}})()";
+
+    /** v1.4.35 — arm the stalled-load watchdog for THIS in-flight load
+     *  (per navigation: onPageStarted is the arming moment). */
+    private void armStallWatchdog(WebView view, String url) {
+        cancelStallWatchdog(null);
+        stallRetried = false;
+        final WebView w = view;
+        final String target = url;
+        stallRunnable = () -> {
+            stallRunnable = null;
+            try {
+                Tab t = tabOf(w);
+                if (isFinishing() || t == null || !t.loadingNow) return;
+                // a NEWER navigation re-armed the watchdog — this beat is stale
+                if (target != null && w.getUrl() != null && !w.getUrl().equals(target)
+                        && t.url != null && !t.url.equals(target)) return;
+                if (!stallRetried) {
+                    // the ONE bounded retry: a fresh load drains a wedged
+                    // resource queue; the retry's own onPageStarted re-arms
+                    stallRetried = true;
+                    try {
+                        com.bolt.browser.util.Diag.log(this,
+                                "stall retry 25000ms url=" + shortUrl(target));
+                    } catch (Throwable ignored) {}
+                    try { w.stopLoading(); } catch (Throwable ignored) {}
+                    try { w.reload(); } catch (Throwable ignored) {}
+                } else {
+                    // the retry stalled too — the honest verdict: an overlay
+                    // with Retry, never a black screen
+                    try {
+                        com.bolt.browser.util.Diag.log(this,
+                                "stall overlay url=" + shortUrl(target));
+                    } catch (Throwable ignored) {}
+                    Tab et = tabOf(w);
+                    String orig = (et != null && et.url != null && et.url.startsWith("http"))
+                            ? et.url : (target == null ? w.getUrl() : target);
+                    try { t.loadingNow = false; } catch (Throwable ignored) {}
+                    cancelStallWatchdog(null);
+                    showErrorOverlay(w, orig);
+                    updateBars();
+                }
+            } catch (Throwable ignored) {}
+        };
+        stallHandler.postDelayed(stallRunnable, 25000L);
+    }
+
+    /** v1.4.35 — cancel the watchdog. why = the diag reason (null = the
+     *  silent internal cancel). The MANUAL stopLoading path (the X
+     *  button) names itself — the watchdog must never fire under a load
+     *  the user stopped on purpose. */
+    private void cancelStallWatchdog(String why) {
+        if (stallRunnable != null) {
+            stallHandler.removeCallbacks(stallRunnable);
+            stallRunnable = null;
+            if (why != null) {
+                try {
+                    com.bolt.browser.util.Diag.log(this, "stall disarm " + why);
+                } catch (Throwable ignored) {}
+            }
+        }
+    }
+
+    /** the diag-safe url slice (host + first 60 chars — the watchdog line
+     *  rides the same privacy posture as every other diag line). */
+    private static String shortUrl(String u) {
+        if (u == null) return "?";
+        return u.length() <= 60 ? u : u.substring(0, 60);
+    }
+
     protected void showErrorOverlay(WebView view, String origUrl) {
         try {
+            // v1.4.35 — an overlay ends the navigation: the watchdog must
+            // never fire under it (defensive — every caller cancels too).
+            cancelStallWatchdog(null);
             Tab t = tabOf(view);
             if (t != null) t.errUrl = origUrl;
             hideErrorOverlay();
@@ -1948,10 +2087,37 @@ public class BrowserActivity extends AppCompatActivity {
         pressFx(btnTtsPlay, btnTtsPlay, dim);   // v1.3.79: the one bar button that had none
 
         btnSiteSettings.setOnClickListener(v -> showSiteSettings());
+        // v1.4.35 — THE RELOAD↔X LAW (the skipped-twice P3): while the tab
+        // is loading the button IS the X — icon ic_close, tap =
+        // stopLoading() (and the watchdog disarms: the user owns the
+        // navigation now); when no load is in flight it is the reload
+        // again, guarded (the P4 corpse leg: a sleeping/no-web tab made
+        // the click a dead no-op — the guard wakes the tab instead).
         btnReload.setOnClickListener(v -> {
             Tab t = activeTab();
-            if (t.isHome) refreshHome();
-            else if (t.web != null) t.web.reload();
+            if (t.isHome) { refreshHome(); return; }
+            if (t.loadingNow) {
+                cancelStallWatchdog("manual stop");
+                if (t.web != null) {
+                    try { t.web.stopLoading(); } catch (Throwable ignored) {}
+                }
+                t.loadingNow = false;
+                updateBars();
+                return;
+            }
+            if (t.web == null) {
+                // v1.4.35 — THE WAKE GUARD: a sleeping / renderer-less tab
+                // has no WebView to reload — showTab rebuilds it (the
+                // same path the tab switcher and the renderer-recovery
+                // ride) instead of a dead click.
+                shownTabIndex = -1;
+                shownTabRef = null;
+                try { showTab(tm.active); } catch (Throwable ignored) {}
+                return;
+            }
+            cancelStallWatchdog("reload");
+            try { t.web.stopLoading(); } catch (Throwable ignored) {}
+            try { t.web.reload(); } catch (Throwable ignored) {}
         });
         btnMore.setOnClickListener(v -> showMainMenu());
         btnBack.setOnClickListener(v -> goBack());
@@ -2904,6 +3070,15 @@ public class BrowserActivity extends AppCompatActivity {
             final String host = Fx.hostOf(url);
             String base = Fx.baseDomain(host);
             if (!siteDarkNow(base)) return;
+            // v1.4.35 — THE PER-DOCUMENT TOKEN: the chain runs ONCE per
+            // (WebView, document). The commit pass fired per SPA event on
+            // the SAME document (the field diag: dark commit-pass on every
+            // Gmail route) and each re-run re-probed the already-inverted
+            // page — the exact corpse the run-token law below could not
+            // see (it compares URLS; SPA routes change the url, never the
+            // document).
+            if (docAlready(darkCommitGen, view)) return;
+            markDoc(darkCommitGen, view);
             // v1.4.18 — THE COMMIT BREADCRUMB: the field report needed
             // proof the commit hook fires on device at all (a static pin
             // proves the code exists, not that the door opens); every
@@ -4922,7 +5097,12 @@ public class BrowserActivity extends AppCompatActivity {
         btnBack.setEnabled(true); // enabled visual state handled by alpha
         btnBack.setAlpha(t.web != null && t.web.canGoBack() ? 1f : 0.35f);
         btnForward.setAlpha(t.web != null && t.web.canGoForward() ? 1f : 0.35f);
-        btnReload.setImageResource(R.drawable.ic_reload);
+        // v1.4.35 — THE LOADING ICON: while the tab loads the button is
+        // the X (stop); every other state shows the reload arrows. One
+        // source of truth — every updateBars() repaints it from
+        // t.loadingNow, so the icon can never drift from the state.
+        btnReload.setImageResource(!t.isHome && t.loadingNow
+                ? R.drawable.ic_close : R.drawable.ic_reload);
     }
 
     // ------------------------------------------------------------ v1.3.33 skin chrome + scroll-hiding bars
@@ -6413,11 +6593,23 @@ public class BrowserActivity extends AppCompatActivity {
             vProgress.getLayoutParams().width = Fx.dp(BrowserActivity.this, 20);
             vProgress.requestLayout();
             vProgress.setVisibility(View.VISIBLE);
+            // v1.4.35 — THE LOADING FLAG + THE WATCHDOG: this navigation is
+            // now in flight — the toolbar button turns into the X and the
+            // stalled-load watchdog arms (~25 s; see the field block).
+            // errUrl's reset above keeps the overlay retired for the new
+            // navigation.
+            if (t != null) t.loadingNow = true;
+            armStallWatchdog(view, url);
             // v1.4.31 — the perf nav accumulators reset for this document
             docStartMs = android.os.SystemClock.uptimeMillis();
             docCommitMs = -1;
             docInj = 0;
             docInjBytes = 0;
+            // v1.4.35 — THE PER-DOCUMENT GENERATION BUMP: a new document
+            // invalidates every once-per-document gate for this view (the
+            // SPA events below share the SAME generation until the next
+            // onPageStarted).
+            docGen.put(view, ++docGenCounter);
             docHookEval0 = hookEvalSnapshot();
             docHookBytes0 = hookBytesSnapshot();
             // core injection (bridge + media hook + userscripts).
@@ -6483,6 +6675,25 @@ public class BrowserActivity extends AppCompatActivity {
             // cssInjectOnce replaces the same style element at finish, and
             // the procedural pass carries its own __boltProc guard.
             injectAdblockCosmetic(view, url);
+            // v1.4.35 — THE DESKTOP VIEWPORT, COMMIT BACKSTOP (the P5
+            // corpse: the ONLY viewport hold lived in the LAZY full layer
+            // — a desktop-flagged page never got width=1280 at start and
+            // laid out at the phone width). The document-start bootstrap
+            // leg holds the law from the first parse now (with its own
+            // MutationObserver hold); this is the Java-side one-shot:
+            // the committed identity is DESKTOP -> sweep the viewport
+            // metas ONCE per document (commit fires per SPA event; the
+            // per-document token gates it).
+            try {
+                String liveUa = view.getSettings().getUserAgentString();
+                boolean desktopUa = liveUa != null
+                        && (liveUa.contains("Windows NT") || liveUa.contains("Macintosh"))
+                        && !liveUa.contains("Mobile");
+                if (desktopUa && !docAlready(dwSweepGen, view)) {
+                    markDoc(dwSweepGen, view);
+                    evalInj(view, DW_SWEEP_JS);
+                }
+            } catch (Throwable ignored) {}
             // v1.4.17 — THE WHITE-FLASH KILL: the dark decision chain
             // (probe -> ask -> invert) runs HERE, at the earliest moment
             // the new document exists with its render-blocking CSS parsed,
@@ -6598,13 +6809,11 @@ public class BrowserActivity extends AppCompatActivity {
             return css;
         }
 
-        /** v1.4.31 — the commit-pass marker: which (view → host|generation)
-         *  already received the cosmetic pass. The finish pass is a
-         *  BACKSTOP — it injects only when the commit pass never ran for
-         *  THIS document (an exotic WebView that skips commit), never as
-         *  a second injection of the same payload. */
-        private final java.util.WeakHashMap<WebView, String> cosmeticDone =
-                new java.util.WeakHashMap<>();
+        /** v1.4.31 — the commit-pass marker. v1.4.35 — RETIRED: the
+         *  per-document generation token (cosmeticCommitGen + docAlready)
+         *  replaced the url-mark map — the old marker was written on the
+         *  commit path but only ever READ by the finish backstop, so a
+         *  second commit event on the same document re-injected. */
 
         /** the procedural :has-text() payload for a host (same rule). */
         protected String adblockProcFor(String host, String base) {
@@ -6621,6 +6830,13 @@ public class BrowserActivity extends AppCompatActivity {
         protected void injectAdblockCosmetic(WebView view, String url) {
             try {
                 if (url == null || !url.startsWith("http")) return;
+                // v1.4.35 — THE PER-DOCUMENT TOKEN, CONSULTED (the
+                // put-without-get corpse: the commit marker was WRITTEN per
+                // commit event and never READ until the finish backstop —
+                // every SPA event re-injected the SAME payload). The gate
+                // reads FIRST: a second commit event on the same document
+                // returns before any eval.
+                if (docAlready(cosmeticCommitGen, view)) return;
                 String host = Fx.hostOf(url);
                 String base = Fx.baseDomain(host);
                 String css = adblockCssFor(host, base);
@@ -6628,15 +6844,14 @@ public class BrowserActivity extends AppCompatActivity {
                     evalInj(view, MediaHook.cssInjectOnce("bolt-adcss", css));
                 String proc = adblockProcFor(host, base);
                 if (!proc.isEmpty()) evalInj(view, proc);
-                try { cosmeticDone.put(view, cosmeticMark(url)); } catch (Throwable ignored) {}
+                markDoc(cosmeticCommitGen, view);
             } catch (Throwable ignored) {}
         }
 
-        /** the commit marker for a document url (host + generation). */
-        private String cosmeticMark(String url) {
-            return Fx.hostOf(url == null ? "" : url) + "|"
-                    + com.bolt.browser.adblock.FilterEngine.get().generation();
-        }
+        /** the commit marker for a document url (host + generation).
+         *  v1.4.35 — RETIRED: the per-document generation token (see
+         *  docAlready/cosmeticCommitGen) replaced the url-mark compare on
+         *  BOTH the commit path and the finish backstop. */
 
         /** inject userscripts for the given phase: "start" (document-start),
          *  "end" (DOMContentLoaded-ish) or "idle" (after the page settled).
@@ -6669,6 +6884,12 @@ public class BrowserActivity extends AppCompatActivity {
         public void onPageFinished(WebView view, String url) {
             super.onPageFinished(view, url);
             vProgress.setVisibility(View.GONE);
+            // v1.4.35 — THE LOAD IS OVER: the X returns to being reload and
+            // the watchdog disarms (a finished load can never stall).
+            Tab lf = tabOf(view);
+            if (lf != null) lf.loadingNow = false;
+            cancelStallWatchdog("finished");
+            if (lf != null && lf == activeTab()) updateBars();
             // v1.3.35: pull-to-refresh spinner retires with the page load
             if (flContent instanceof MediaAwareContent)
                 ((MediaAwareContent) flContent).setRefreshing(false);
@@ -6757,8 +6978,13 @@ public class BrowserActivity extends AppCompatActivity {
                 // document (an exotic WebView that skips commit-visible) —
                 // never as a second injection of the same payload. The
                 // payload itself rides the (host, list-generation) cache.
-                boolean committed = url != null && url.startsWith("http")
-                        && cosmeticMark(url).equals(cosmeticDone.get(view));
+                // v1.4.35 — THE COSMETIC BACKSTOP rides the per-document
+                // token: commit ran for THIS document (gen equality) = the
+                // payload is already in; a document that never committed
+                // still gets its finish injection. The old url-mark compare
+                // re-injected on every SPA re-finish whose route url
+                // differed from the commit's (Gmail's inj ladder again).
+                boolean committed = docAlready(cosmeticCommitGen, view);
                 String css = adblockCssFor(host, base);
                 if (!committed && !css.isEmpty())
                     evalInj(view, MediaHook.cssInjectOnce("bolt-adcss", css));
@@ -6843,8 +7069,15 @@ public class BrowserActivity extends AppCompatActivity {
                 prefs.addHistory(title, url);
             }
             // re-apply saved media settings (SPA navigations reset them)
-            evalInj(view, "window.__boltSetMedia && window.__boltSetMedia('"
-                    + MediaHook.mediaSettingsJson(prefs).replace("'", "\\'") + "')");
+            // v1.4.35 — THE PER-DOCUMENT GATE (the 185B corpse): this eval
+            // re-ran per onPageFinished — every Gmail SPA event re-paid the
+            // 183 B setMedia payload (the field's inj ladder). ONCE per
+            // (WebView, document) now; the next document re-applies.
+            if (!docAlready(mediaEvalGen, view)) {
+                evalInj(view, "window.__boltSetMedia && window.__boltSetMedia('"
+                        + MediaHook.mediaSettingsJson(prefs).replace("'", "\\'") + "')");
+                markDoc(mediaEvalGen, view);
+            }
             // v1.4.31 — THE PERF NAV LINE (one line per finished document):
             // commit latency (onPageStarted→onPageCommitVisible), finish
             // latency (onPageStarted→onPageFinished), and the document's
@@ -6888,6 +7121,11 @@ public class BrowserActivity extends AppCompatActivity {
                     com.bolt.browser.util.Diag.log(BrowserActivity.this,
                             "offline fail code=" + code + " orig=" + orig);
                 } catch (Throwable ignored) {}
+                // v1.4.35 — a surfaced error ends the navigation: the X
+                // retires and the watchdog disarms (the overlay is the
+                // answer now; a stalled retry must not fire under it).
+                if (et != null) et.loadingNow = false;
+                cancelStallWatchdog("error");
                 showErrorOverlay(view, orig);
             }
         }
@@ -6919,6 +7157,31 @@ public class BrowserActivity extends AppCompatActivity {
                 WebResourceResponse resp) {
             try {
                 int code = resp.getStatusCode();
+                // v1.4.35 — THE MAIN-FRAME HTTP ERROR IS AN ERROR (the P4
+                // corpse: the handler below only READ the 401/403 verdicts;
+                // a main-frame 500/502/404 left the tab on whatever the
+                // server painted — often a blank body — with the spinner
+                // gone and the reload button the only recourse, blind). The
+                // main frame now surfaces the SAME native overlay the
+                // offline path uses (Retry re-requests; the subframe
+                // verdicts below ride unchanged).
+                boolean mainFrame = false;
+                try { mainFrame = request.isForMainFrame(); } catch (Throwable ignored) {}
+                if (mainFrame) {
+                    String url = null;
+                    try { url = request.getUrl().toString(); } catch (Throwable ignored) {}
+                    Tab ht = tabOf(view);
+                    String orig = (ht != null && ht.url != null && ht.url.startsWith("http"))
+                            ? ht.url : (url == null ? "" : url);
+                    try {
+                        com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                                "http fail code=" + code + " orig=" + orig);
+                    } catch (Throwable ignored) {}
+                    if (ht != null) ht.loadingNow = false;
+                    cancelStallWatchdog("http error");
+                    showErrorOverlay(view, orig);
+                    return;
+                }
                 if (code != 401 && code != 403) return;
                 String method = null;
                 try { method = request.getMethod(); } catch (Throwable ignored) {}
@@ -6952,6 +7215,50 @@ public class BrowserActivity extends AppCompatActivity {
                         Fx.toast(BrowserActivity.this,
                                 getString(R.string.upload_auth_hint));
                     }
+                }
+            } catch (Throwable ignored) {}
+        }
+
+        // v1.4.35 — THE SSL ERROR IS AN ERROR (the P4 corpse: NO handler
+        // existed, so WebViewClient's default silently cancelled the load
+        // — the tab sat black with a retired spinner, the classic
+        // "infinite black screen" report on a TLS-failing host). The load
+        // is cancelled ALWAYS (never proceed past a broken certificate —
+        // the security posture is the platform default, made explicit);
+        // a MAIN-FRAME failure surfaces the native error overlay with
+        // Retry, a subframe failure stays a diag line.
+        @Override
+        public void onReceivedSslError(WebView view,
+                android.net.http.SslErrorHandler handler,
+                android.net.http.SslError error) {
+            try { handler.cancel(); } catch (Throwable ignored) {}
+            try {
+                String failUrl = null;
+                try { failUrl = error.getUrl(); } catch (Throwable ignored) {}
+                Tab st = tabOf(view);
+                boolean mainFrame = false;
+                if (failUrl != null) {
+                    String live = null;
+                    try { live = view.getUrl(); } catch (Throwable ignored) {}
+                    mainFrame = failUrl.equals(live)
+                            || (st != null && st.url != null && failUrl.equals(st.url));
+                }
+                if (mainFrame && st != null) {
+                    String orig = (st.url != null && st.url.startsWith("http"))
+                            ? st.url : (failUrl == null ? "" : failUrl);
+                    try {
+                        com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                                "ssl fail code=" + error.getPrimaryError()
+                                        + " orig=" + orig);
+                    } catch (Throwable ignored) {}
+                    st.loadingNow = false;
+                    cancelStallWatchdog("ssl error");
+                    showErrorOverlay(view, orig);
+                } else {
+                    try {
+                        com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                                "ssl fail sub code=" + error.getPrimaryError());
+                    } catch (Throwable ignored) {}
                 }
             } catch (Throwable ignored) {}
         }
@@ -7081,6 +7388,13 @@ public class BrowserActivity extends AppCompatActivity {
             super.onProgressChanged(view, newProgress);
             if (newProgress >= 100) {
                 vProgress.setVisibility(View.GONE);
+                // v1.4.35 — progress 100 means the load is done even when
+                // onPageFinished races late: the X retires, the watchdog
+                // disarms (same law as onPageFinished).
+                Tab pt = tabOf(view);
+                if (pt != null) pt.loadingNow = false;
+                cancelStallWatchdog("progress");
+                if (pt != null && pt == activeTab()) updateBars();
             } else {
                 vProgress.setVisibility(View.VISIBLE);
                 int w = (int) (flRoot.getWidth() * newProgress / 100f);

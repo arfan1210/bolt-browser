@@ -108,6 +108,14 @@ public class Tab {
     // BoltClient.onPageFinished hands the reading position back (TabSleep).
     public boolean sleeping = false;
     public int sleepScrollY = 0;
+    /**
+     * v1.4.35 — THE LOADING FLAG (the reload-button law): true from the
+     * tab's onPageStarted until its onPageFinished / progress 100 — the
+     * toolbar's reload button reads it to render the X (stop) icon and to
+     * turn the tap into web.stopLoading() while a load is in flight.
+     * Java-side state only, never persisted; reset by every navigation.
+     */
+    public boolean loadingNow = false;
     /** v1.4.21 — BACK-HISTORY SURVIVAL (the TabSleep corpse: "back history
      *  lost after tab/app switch"). sleep() destroyed the WebView keeping
      *  only sleepScrollY; the rebuilt view loaded t.url with an EMPTY
