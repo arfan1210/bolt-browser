@@ -5212,6 +5212,17 @@ public class BrowserActivity extends AppCompatActivity {
             flContent.bringChildToFront(w);
             w.setDownloadListener(downloadListener);
             w.setOnLongClickListener(v -> handleLongPress(w));
+            // v1.4.37-beta3 (P4) — the touch-position recorder: the
+            // coordinates door resolves the anchor under the FINGER
+            // (elementFromPoint), so the long-press position must be
+            // captured on every DOWN (a non-consuming listener — the
+            // WebView keeps every gesture).
+            w.setOnTouchListener((v2, ev) -> {
+                if (ev.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) {
+                    lpDownX = ev.getX(); lpDownY = ev.getY(); lpHasTouch = true;
+                }
+                return false;
+            });
             // v1.3.38 — selection bubble actions: BoltWeb lets the browser
             // wrap the text-selection ActionMode and append Search /
             // Translate / Copy / Show QR to the system's floating menu.
@@ -5683,6 +5694,17 @@ public class BrowserActivity extends AppCompatActivity {
             w.setVisibility(View.INVISIBLE);   // warm, windowed, never shown
             w.setDownloadListener(downloadListener);
             w.setOnLongClickListener(v -> handleLongPress(w));
+            // v1.4.37-beta3 (P4) — the touch-position recorder: the
+            // coordinates door resolves the anchor under the FINGER
+            // (elementFromPoint), so the long-press position must be
+            // captured on every DOWN (a non-consuming listener — the
+            // WebView keeps every gesture).
+            w.setOnTouchListener((v2, ev) -> {
+                if (ev.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) {
+                    lpDownX = ev.getX(); lpDownY = ev.getY(); lpHasTouch = true;
+                }
+                return false;
+            });
             try { w.setOnScrollChangeListener(webScrollListener); }
             catch (Throwable ignored) {}
             try { w.setNestedScrollingEnabled(true); } catch (Throwable ignored) {}
@@ -9865,24 +9887,34 @@ public class BrowserActivity extends AppCompatActivity {
 
     // ------------------------------------------------------------ long-press context menu
 
+    // v1.4.37-beta3 (P4) — the long-press's finger position (view px) —
+    // the coordinates door's input (the sync hit-test on this OEM WebView
+    // comes back UNKNOWN for wrapped/redirect anchors, so the page itself
+    // must name the element under the finger).
+    protected float lpDownX, lpDownY;
+    protected boolean lpHasTouch;
+
     protected boolean handleLongPress(WebView w) {
         try {
             android.webkit.WebView.HitTestResult hr = w.getHitTestResult();
-            if (hr == null) return false;
-            int type = hr.getType();
-            final String extra = hr.getExtra();
+            int type = hr == null ? 0 : hr.getType();
+            final String extra = hr == null ? null : hr.getExtra();
             // v1.4.37-beta2 (P8) — THE HIT-TEST GATE (PURE): the sheet row
             // set rides the decision table, and the RESOLVED url (the async
             // requestFocusNodeHref answer) overrides the synchronous extra
-            // for every action — an OEM WebView that never pre-computed the
-            // anchor still resolves through the async leg.
+            // for every action.
             int hit = com.bolt.browser.util.HitTestGate.decide(type, extra);
-            if (hit == com.bolt.browser.util.HitTestGate.NONE) return false;
+            // v1.4.37-beta3 (P4) — THE RESOLVER ORDERING FIX: BOTH resolvers
+            // are built for EVERY long-press, BEFORE any exit — the beta2
+            // corpse had the async requestFocusNodeHref leg unreachable
+            // behind the gate's NONE return (a wrapped/redirect anchor
+            // never reached it; the sheet opened NOTHING on Google results).
             final java.util.concurrent.atomic.AtomicReference<String> link =
                     new java.util.concurrent.atomic.AtomicReference<>(
-                            hit == com.bolt.browser.util.HitTestGate.IMAGE
-                                    && extra.startsWith("http") ? extra : extra);
-            // THE RESOLVER: the async href answer (url/title/src) — the
+                            (hit == com.bolt.browser.util.HitTestGate.IMAGE
+                                    && extra != null && extra.startsWith("http"))
+                                    ? extra : extra);
+            // THE SECONDARY: the async href answer (url/title/src) — the
             // WebView replies on this message's target as soon as the
             // focused node's real anchor is known.
             try {
@@ -9901,13 +9933,102 @@ public class BrowserActivity extends AppCompatActivity {
                 w.requestFocusNodeHref(msg);
             } catch (Throwable ignored) {}
             if (hit == com.bolt.browser.util.HitTestGate.IMAGE) {
+                try {
+                    com.bolt.browser.util.Diag.log(this, "longpress type=" + type
+                            + " resolved=1 door=image");
+                } catch (Throwable ignored) {}
                 showLinkSheet(w, link, null, extra);
-            } else {
-                showLinkSheet(w, link, extra, null);
+                return true;
             }
-            return true;
+            if (hit == com.bolt.browser.util.HitTestGate.LINK) {
+                try {
+                    com.bolt.browser.util.Diag.log(this, "longpress type=" + type
+                            + " resolved=1 door=sheet");
+                } catch (Throwable ignored) {}
+                showLinkSheet(w, link, extra, null);
+                return true;
+            }
+            // THE PRIMARY (the wrapped-anchor class): resolve the anchor by
+            // TOUCH COORDINATES in the page itself —
+            // elementFromPoint(x,y).closest('a') answers for redirect-
+            // wrapped, js-click and OEM-hit-test-blind anchors. The sheet
+            // opens from the ASYNC answer (a resolved http(s) href); a
+            // no-anchor answer is the text-selection path (never stolen —
+            // this door always returns false and lets the WebView own the
+            // gesture).
+            try {
+                if (lpHasTouch) {
+                    float scale = 1f;
+                    try { scale = w.getScale(); } catch (Throwable ignored) {}
+                    String js = com.bolt.browser.util.AnchorResolve.probeJs(
+                            lpDownX, lpDownY, scale);
+                    w.evaluateJavascript(js, value -> {
+                        try {
+                            String href = parseAnchorProbe(value, "h");
+                            String img = parseAnchorProbe(value, "i");
+                            int door = com.bolt.browser.util.AnchorResolve.door(
+                                    0, href, img != null
+                                            && com.bolt.browser.util.HitTestGate
+                                                    .isResolvable(img) ? img : null);
+                            if (door == com.bolt.browser.util.AnchorResolve.DOOR_SHEET) {
+                                final java.util.concurrent.atomic.AtomicReference<
+                                        String> link2 =
+                                        new java.util.concurrent.atomic.AtomicReference<>(href);
+                                try {
+                                    com.bolt.browser.util.Diag.log(this,
+                                            "longpress type=" + type
+                                                    + " resolved=1 door=sheet src=coords");
+                                } catch (Throwable ignored) {}
+                                showLinkSheet(w, link2, href, null);
+                            } else if (door == com.bolt.browser.util.AnchorResolve.DOOR_IMAGE) {
+                                final java.util.concurrent.atomic.AtomicReference<
+                                        String> link3 =
+                                        new java.util.concurrent.atomic.AtomicReference<>(href);
+                                try {
+                                    com.bolt.browser.util.Diag.log(this,
+                                            "longpress type=" + type
+                                                    + " resolved=1 door=image src=coords");
+                                } catch (Throwable ignored) {}
+                                showLinkSheet(w, link3, null, img);
+                            } else {
+                                try {
+                                    com.bolt.browser.util.Diag.log(this,
+                                            "longpress type=" + type
+                                                    + " resolved=0 door=selection");
+                                } catch (Throwable ignored) {}
+                            }
+                        } catch (Throwable ignored) {}
+                    });
+                }
+            } catch (Throwable ignored) {}
+            try {
+                com.bolt.browser.util.Diag.log(this, "longpress type=" + type
+                        + " resolved=0 door=selection pending=coords");
+            } catch (Throwable ignored) {}
+            return false;
         } catch (Throwable e) {
             return false;
+        }
+    }
+
+    /** v1.4.37-beta3 (P4) — the anchor probe's reply parser: the JS
+     *  returns a JSON.stringify'd {h,i} pair (evaluateJavascript wraps it
+     *  in outer quotes); a null/blank reply is the no-anchor answer. */
+    protected String parseAnchorProbe(String value, String key) {
+        try {
+            if (value == null) return null;
+            String s = value.trim();
+            if (s.equals("null") || s.isEmpty()) return null;
+            if (s.startsWith("\"") && s.endsWith("\"")) {
+                s = s.substring(1, s.length() - 1)
+                        .replace("\\\"", "\"").replace("\\\\", "\\");
+            }
+            if (s.isEmpty()) return null;
+            JSONObject o = new JSONObject(s);
+            String v = o.optString(key, null);
+            return v == null || v.trim().isEmpty() ? null : v;
+        } catch (Throwable t) {
+            return null;
         }
     }
 
