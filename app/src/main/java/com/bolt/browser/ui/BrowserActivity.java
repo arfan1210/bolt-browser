@@ -2527,6 +2527,19 @@ public class BrowserActivity extends AppCompatActivity {
                                 }
                             }
                             horizontal = false;
+                            // v1.4.37-beta3 (P3) — THE DOOR DIAG: a received
+                            // DOWN names the door — the exclusions worked and
+                            // BOLT owns this edge (a system-owned edge never
+                            // delivers a DOWN at all — the field reads the
+                            // absence + the excl= row to tell the doors apart)
+                            if (tracking) {
+                                edgeNavTracking = true;
+                                try {
+                                    com.bolt.browser.util.Diag.log(getContext(),
+                                            "edgeNav arm=1 door=bolt side="
+                                                    + (leftEdge ? "left" : "right"));
+                                } catch (Throwable ignored) {}
+                            }
                             return tracking;
                         case android.view.MotionEvent.ACTION_MOVE:
                             if (!tracking) return false;
@@ -2563,6 +2576,13 @@ public class BrowserActivity extends AppCompatActivity {
                                     catch (Throwable ignored) {}
                                 }
                                 edgeSpringBack(go);
+                                // v1.4.37-beta3 (P3) — the commit diag
+                                try {
+                                    com.bolt.browser.util.Diag.log(getContext(),
+                                            "edgeNav commit=" + (go ? (d ==
+                                                    com.bolt.browser.util.EdgeNav.BACK
+                                                    ? "back" : "forward") : "cancel"));
+                                } catch (Throwable ignored) {}
                                 if (go) {
                                     Tab t = activeTab();
                                     if (leftEdge && dx2 > 0) {
@@ -2575,6 +2595,7 @@ public class BrowserActivity extends AppCompatActivity {
                                 }
                             }
                             tracking = false;
+                            edgeNavTracking = false;
                             horizontal = false;
                             hideEdgeIndicator();
                             return tracking;
@@ -2588,6 +2609,49 @@ public class BrowserActivity extends AppCompatActivity {
             // page keeps every non-edge touch
             int idx = flRoot.indexOfChild(flContent) + 1;
             flRoot.addView(edgeNavView, idx, new FrameLayout.LayoutParams(-1, -1));
+            // v1.4.37-beta3 (P3) — THE SYSTEM-GESTURE EXCLUSION LAW: on API
+            // 29+ gesture navigation the SYSTEM owns the edge zones before
+            // the activity's dispatch — ColorOS consumed the horizontal edge
+            // drag and the overlay never saw a DOWN (the field's
+            // "indistinguishable from system back"). The two edge bands now
+            // request exclusion (each within the OS's 200 dp cap),
+            // re-applied on every layout pass (orientation + dock flips
+            // relayout — the listener covers both).
+            applySystemGestureExclusion();
+            edgeNavView.addOnLayoutChangeListener(
+                    (v, l, t2, r, b, ol, ot, or2, ob) -> applySystemGestureExclusion());
+        } catch (Throwable ignored) {}
+    }
+
+    protected boolean edgeNavTracking;
+
+    /** the exclusion request for both edge bands (EdgeExclusion's law:
+     *  the shipped 22 dp band, clamped to the OS cap; two rects on a
+     *  laid-out view; the diag names what was REQUESTED so the field can
+     *  tell a bolt-owned edge from a system-owned one). */
+    protected void applySystemGestureExclusion() {
+        try {
+            if (edgeNavView == null || !prefs.edgeNav()) return;
+            if (android.os.Build.VERSION.SDK_INT < 29) {
+                try {
+                    com.bolt.browser.util.Diag.log(this,
+                            "edgeNav excl=0 door=system reason=api"
+                                    + " api=" + android.os.Build.VERSION.SDK_INT);
+                } catch (Throwable ignored) {}
+                return;
+            }
+            int w = edgeNavView.getWidth(), h = edgeNavView.getHeight();
+            float dens = getResources().getDisplayMetrics().density;
+            int cap = (int) (com.bolt.browser.util.EdgeExclusion.OS_CAP_DP * dens);
+            int band = com.bolt.browser.util.EdgeExclusion.bandPx(dens, cap);
+            java.util.List<android.graphics.Rect> rects =
+                    com.bolt.browser.util.EdgeExclusion.rects(w, h, band);
+            edgeNavView.setSystemGestureExclusionRects(rects);
+            try {
+                com.bolt.browser.util.Diag.log(this, "edgeNav excl="
+                        + rects.size() + " band=" + band + " cap=" + cap
+                        + " door=" + (rects.isEmpty() ? "system" : "bolt"));
+            } catch (Throwable ignored) {}
         } catch (Throwable ignored) {}
     }
 
@@ -3218,7 +3282,7 @@ public class BrowserActivity extends AppCompatActivity {
     private final Runnable slideWatchdog = new Runnable() {
         @Override public void run() {
             try {
-                if (tswipeArmed || tswipeHorizontal) return;
+                if (tswipeArmed || tswipeHorizontal || edgeNavTracking) return;
                 boolean snapped = false;
                 for (int i = flContent.getChildCount() - 1; i >= 0; i--) {
                     View c = flContent.getChildAt(i);
