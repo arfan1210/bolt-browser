@@ -360,6 +360,190 @@ def main():
         p.fail("no harness")
     probes.append(p)
 
+    # ---- P2: the live leg plan (the chess.com-slow corpse) ----------------
+    qrcore_src = rd(src, "app/src/main/java/com/bolt/browser/util/QrCore.java")
+    act_src = rd(src, "app/src/main/java/com/bolt/browser/ui/QrScanActivity.java")
+    fixed_live = "decodeLiveFrame" in qrcore_src
+
+    zxing = ""
+    for c in ("/home/z/my-project/.gradle-home/caches/modules-2/files-2.1/"
+              "com.google.zxing/core/*/*/core-*.jar",):
+        import glob
+        g = glob.glob(c)
+        if g:
+            zxing = g[0]
+            break
+
+    lh_build = None
+    p = Probe(10, "p2-fixtures-from-real-photo", info=True)
+    fx_dir = tmp + "/fixtures2"
+    os.makedirs(fx_dir, exist_ok=True)
+    full_png = fx_dir + "/real_full.png"
+    crop_png = fx_dir + "/real_crop.png"
+    live_png = fx_dir + "/real_live.png"
+    if not os.path.exists(args.photo):
+        p.fail("the real photo is missing: " + args.photo)
+    else:
+        try:
+            from PIL import Image
+            im = Image.open(args.photo)
+            pw, ph = im.size
+            full = im.resize((pw // 2, ph // 2), Image.NEAREST)
+            full.save(full_png)
+            crop = full.crop((396, 726, 1024, 1466))
+            crop.save(crop_png)
+            # the LIVE framing: the field device sees the code at arm's
+            # length — the code fills ~55% of a ~1600px-wide stream. The
+            # crop resampled to the live framing is the honest live-path
+            # fixture (the derived U/V planes at the device's module scale)
+            crop.resize((900, 1060), Image.BILINEAR).save(live_png)
+            p.ok(f"fixtures cut from the REAL photo :: full={full.size[0]}x"
+                 f"{full.size[1]} (sample 2), cropped={crop.size[0]}x"
+                 f"{crop.size[1]} box=(396,726,1024,1466), live-framing "
+                 f"=900x1060 (the arm's-length stream geometry)")
+        except Exception as e:
+            p.fail("fixture cut failed: " + str(e))
+    probes.append(p)
+
+    p = Probe(11, "p2-live-harness-real-qrcore", info=True)
+    if not zxing:
+        p.fail("the ZXing core jar is not reachable (the gradle cache)")
+    elif not qrcore_src:
+        p.fail("QrCore.java missing from the tree")
+    else:
+        hsrc = rd(HERE, "QrLiveHarness1436.java")
+        if not fixed_live:
+            i = hsrc.find("        // v1.4.36 STRIP-MARKER")
+            j = hsrc.find('        System.out.println("UNKNOWN CMD");')
+            hsrc = hsrc[:i] + hsrc[j:]
+        lh_build = tmp + "/live_" + os.path.basename(src)
+        rc, out = compile_java(lh_build, [os.path.join(src,
+                "app/src/main/java/com/bolt/browser/util/QrCore.java")], zxing)
+        if rc != 0:
+            p.fail("the REAL QrCore.java did NOT compile standalone: " + out[-400:])
+        else:
+            hpath = lh_build + "/QrLiveHarness.java"
+            with open(hpath, "w", encoding="utf8") as f:
+                f.write(hsrc)
+            rc2, out2 = compile_java(lh_build, [hpath], zxing + ":" + lh_build)
+            if rc2 != 0:
+                p.fail("live harness compile failed: " + out2[-400:])
+            else:
+                p.ok("harness: the REAL QrCore compiles standalone"
+                     + (" (the live leg plan present)" if fixed_live
+                        else " (pre-1436: the live command stripped)"))
+    probes.append(p)
+
+    def live(cmd, png):
+        return run(["java", "-cp", zxing + ":" + lh_build, "QrLiveHarness",
+                    cmd, png])
+
+    p = Probe(12, "p2-fixtures-stay-green", info=True)
+    if lh_build is None:
+        p.fail("no live harness")
+    else:
+        rs = []
+        for f in (full_png, crop_png):
+            rc, out = live("decode", f)
+            line = out.strip().splitlines()[-1] if out.strip() else "NO-OUTPUT"
+            rs.append(line[:80])
+        if all("HIT link.chess.com/friend/cfTCTw" in x for x in rs):
+            p.ok("BOTH real-photo fixtures decode through the gallery ladder "
+                 ":: " + " | ".join(rs))
+        else:
+            p.fail("a real-photo fixture lost its decode: " + " | ".join(rs))
+    probes.append(p)
+
+    p = Probe(13, "p2-leg-order-greenness-last")
+    if not qrcore_src or not act_src:
+        p.fail("source missing")
+    else:
+        act_clean = strip_comments(act_src)
+        live_entry = "decodeLiveFrame" in act_clean
+        spread_branch = ("decodeLiveFrame" in strip_comments(qrcore_src)
+                         and "colored" in strip_comments(qrcore_src))
+        if not live_entry and not spread_branch:
+            p.ok("field symptom reproduced: the greenness leg runs only AFTER "
+                 "the whole luma ladder (plain/invert/stretch/half/close-full/"
+                 "quarter) + the chroma leg + the half-dilate leg on EVERY "
+                 "frame — no chroma-spread branch, no jump, no leg memory; "
+                 "the winning leg is the LAST of 8 at 4 fps")
+        else:
+            p.fail("FIXED TREE: the live leg plan exists (decodeLiveFrame + "
+                   "the spread branch, probe green)")
+    probes.append(p)
+
+    p = Probe(14, "p2-slow-decode-real-fixture")
+    if lh_build is None:
+        p.fail("no live harness")
+    else:
+        rc, out = live("shipped-order", live_png)
+        d = kv(out.strip().splitlines()[-1]) if rc == 0 and out.strip() else {}
+        shipped_winner = d.get("winner", "?")
+        shipped_ms = float(d.get("total_ms", "-1"))
+        if shipped_winner == "greenness":
+            # the slow shape on the shipped tree: the winning stage is the
+            # LAST of the whole pipeline
+            rc2, out2 = live("live", live_png)
+            d2 = kv(out2.strip().splitlines()[-1]) if rc2 == 0 else {}
+            plan_raw = d2.get("plan", "?")
+            if plan_raw in ("?", ""):
+                p.ok(f"field symptom reproduced: the chess.com photo's winning "
+                     f"leg is greenness — the LAST stage after the whole luma "
+                     f"ladder + chroma + half-dilate ({shipped_ms} ms per "
+                     f"frame on the desktop JVM; no live entry exists to "
+                     f"reorder)")
+            else:
+                plan = plan_raw.split(",")
+                lw = d2.get("winner", "?")
+                legs = int(d2.get("legs", "99"))
+                live_ms = float(d2.get("total_ms", "-1"))
+                if (lw == "green" and legs <= 3 and "close-full" not in plan
+                        and "quarter" not in plan and 0 < live_ms < shipped_ms):
+                    p.fail(f"FIXED TREE: the live plan jumps straight to "
+                           f"greenness on the colored frame: plan={plan_raw} "
+                           f"(close-full/quarter SKIPPED), legs={legs}, "
+                           f"{live_ms} ms vs the shipped order's {shipped_ms} "
+                           f"ms on the same machine (probe green)")
+                else:
+                    p.ok(f"the live entry exists but the plan is still slow: "
+                         f"plan={plan_raw} winner={lw} legs={legs} {live_ms} ms "
+                         f"vs shipped {shipped_ms} ms")
+        else:
+            p.fail(f"the shipped-order winner moved off greenness "
+                   f"({shipped_winner}) — the fixture's slow shape is gone")
+    probes.append(p)
+
+    p = Probe(15, "p2-leg-memory-session")
+    if lh_build is None:
+        p.fail("no live harness")
+    else:
+        has_mem = ("lastWinningLeg" in qrcore_src
+                   and "resetLiveLegMemory" in qrcore_src)
+        if not has_mem:
+            p.ok("field symptom reproduced: no session leg memory — every "
+                 "frame replays the same slow leg order from scratch")
+        else:
+            rc, out = live("live", live_png)
+            d = kv(out.strip().splitlines()[-1]) if rc == 0 else {}
+            plan = (d.get("plan") or "").split(",")
+            second = (d.get("second_plan") or "").split(",")
+            first_text = d.get("text", "MISS")
+            decoded = first_text not in ("MISS", "") and "chess.com" in first_text
+            if decoded and plan and second and \
+                    second[0] == plan[-1] and second[0] != plan[0]:
+                p.fail(f"FIXED TREE: the session memory rides first — the "
+                       f"winner leg ({second[0]}) opens the next frame's "
+                       f"plan (first={d.get('plan')} second="
+                       f"{d.get('second_plan')}, probe green)")
+            elif not decoded:
+                p.ok(f"the fixture misses the live entry (memory cannot be "
+                     f"pinned): text={first_text[:60]}")
+            else:
+                p.ok(f"the memory leg does not ride first: first={d.get('plan')} "
+                     f"second={d.get('second_plan')}")
+    probes.append(p)
+
     return finish(args, probes, tmp)
 
 

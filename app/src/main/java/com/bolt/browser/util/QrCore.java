@@ -845,6 +845,269 @@ public final class QrCore {
         return null;
     }
 
+    // ------------------------------------------------- v1.4.36
+    // THE LIVE LEG PLAN (the chess.com-slow corpse): the greenness leg ran
+    // only AFTER the whole luma ladder + the chroma leg + the half-dilate
+    // leg on EVERY 1600x1200 frame — a colored dot code paid six losing
+    // legs before its winning leg, at 4 fps, while the user held the phone.
+
+    public static final int LEG_PLAIN = 0;          // plain + invert, dual binarizer
+    public static final int LEG_STRETCH = 1;        // the 2/98 contrast stretch
+    public static final int LEG_HALF = 2;           // the half-scale plane
+    public static final int LEG_CLOSE_FULL = 3;     // full-res close3x3
+    public static final int LEG_QUARTER = 4;        // the quarter-scale closing leg
+    public static final int LEG_CHROMA = 5;         // the chroma-spread plane
+    public static final int LEG_HALF_DILATE = 6;    // half + dilate3x3
+    public static final int LEG_GREEN = 7;          // the greenness plane
+    public static final int LEG_COUNT = 8;
+
+    public static String legName(int leg) {
+        switch (leg) {
+            case LEG_PLAIN: return "plain";
+            case LEG_STRETCH: return "stretch";
+            case LEG_HALF: return "half";
+            case LEG_CLOSE_FULL: return "close-full";
+            case LEG_QUARTER: return "quarter";
+            case LEG_CHROMA: return "chroma";
+            case LEG_HALF_DILATE: return "half-dilate";
+            case LEG_GREEN: return "green";
+            default: return "?";
+        }
+    }
+
+    /** THE SESSION LEG MEMORY: the last leg that WON rides FIRST on the
+     *  next frame. The corpse: chess.com's winning leg (greenness) ran
+     *  LAST on every frame — a session of misses paid the full ladder
+     *  per frame. Memory-first costs a cheap skip on frames the memory
+     *  leg cannot serve (a gray scene's greenness plane reads spread<8
+     *  and the degenerate skip exits before any morphology). Reset per
+     *  scanner session (openCamera calls resetLiveLegMemory). */
+    public static volatile int lastWinningLeg = -1;
+
+    public static void resetLiveLegMemory() { lastWinningLeg = -1; }
+
+    /** per-frame diag: the EXECUTED plan (in order) + the per-leg ms. */
+    public static volatile int[] lastPlan = new int[0];
+    public static volatile long[] lastLegMs = new long[0];
+
+    /** the U/V plane source — LAZY by the budget law: the de-stride
+     *  extraction rides the first U/V-dependent leg only, never the
+     *  plain frames that exit on leg one. The implementation reuses the
+     *  caller's cached buffers (the plane-reuse law). */
+    public interface UvSource {
+        byte[] u();
+        byte[] v();
+        int cw();
+        int ch();
+    }
+
+    /** THE LIVE FRAME DECODE (the v1.4.36 live entry): the whole leg kit of
+     *  the v1.4.35 onFrame path, orchestrated:
+     *   1. the SESSION MEMORY leg first (the last winner rides first);
+     *   2. plain + invert (the budget law: most frames exit here);
+     *   3. THE SPREAD BRANCH — the one U/V extraction point; a chroma
+     *      spread >= 8 says COLORED CODE and the plan JUMPS STRAIGHT to the
+     *      greenness leg, skipping the full-res closing and quarter legs on
+     *      colored frames (morphology on the luma plane cannot help a code
+     *      its luma cannot separate); a gray scene keeps the classic order
+     *      with greenness last.
+     * Every leg is timed (the per-leg ms diag); the winner feeds the
+     * session memory. Same geometry per leg as the v1.4.35 legs — the
+     * committed real-photo fixtures decode identically. */
+    public static String decodeLiveFrame(byte[] y, int w, int h, UvSource uv) {
+        return decodeLiveFrame(y, w, h, uv, lastWinningLeg);
+    }
+
+    public static String decodeLiveFrame(byte[] y, int w, int h, UvSource uv,
+            int lastWinner) {
+        if (y == null || w <= 0 || h <= 0 || y.length < w * h) return null;
+        int[] plan = new int[LEG_COUNT + 1];
+        long[] ms = new long[LEG_COUNT + 1];
+        int n = 0;
+        String hit = null;
+        int winner = -1;
+        try {
+            // 1. the SESSION MEMORY leg rides FIRST (the user law: the last
+            //    winning leg opens the next frame's plan). A U/V-dependent
+            //    memory leg needs the planes — the LAZY source pays the
+            //    extraction once here; a plain-winning session never set
+            //    the memory and the extraction stays deferred to the
+            //    spread branch (the budget law holds on the common path).
+            byte[][] planes = null;
+            if (lastWinner > LEG_PLAIN && lastWinner < LEG_COUNT) {
+                planes = new byte[][]{null, null};
+                try {
+                    if (uv != null) {
+                        planes[0] = uv.u();
+                        planes[1] = uv.v();
+                    }
+                } catch (Throwable ignored) {
+                    planes = null;
+                }
+                long t0 = System.nanoTime();
+                hit = runLiveLeg(lastWinner, y, w, h, uv, planes);
+                long t1 = System.nanoTime();
+                plan[n] = lastWinner;
+                ms[n] = (t1 - t0) / 1000000;
+                n++;
+                if (hit != null) winner = lastWinner;
+            }
+            // 2. plain + invert
+            if (hit == null) {
+                long t0 = System.nanoTime();
+                hit = decodeClosed(y, w, h);
+                long t1 = System.nanoTime();
+                plan[n] = LEG_PLAIN;
+                ms[n] = (t1 - t0) / 1000000;
+                n++;
+                if (hit != null) winner = LEG_PLAIN;
+            }
+            // 3. the ONE U/V extraction point + the spread branch
+            byte[] u = null, v = null;
+            int cw = 0, ch = 0;
+            try {
+                if (uv != null && hit == null) {
+                    if (planes != null && planes[0] != null) {
+                        u = planes[0];
+                        v = planes[1];
+                    } else {
+                        u = uv.u();
+                        v = uv.v();
+                    }
+                    cw = uv.cw();
+                    ch = uv.ch();
+                }
+            } catch (Throwable ignored) {
+                u = null;
+                v = null;
+            }
+            byte[] chroma = (u != null && v != null && cw > 0 && ch > 0)
+                    ? chromaOf(u, v, cw, ch) : null;
+            boolean colored = chroma != null && chromaMaxSpread(chroma) >= 8;
+            if (hit == null) {
+                if (colored) {
+                    // JUMP STRAIGHT to the greenness leg (the chess.com
+                    // corpse); the full-res closing/quarter legs are SKIPPED
+                    // on colored frames — a code the luma cannot separate
+                    // gains nothing from luma morphology
+                    long t0 = System.nanoTime();
+                    hit = runLiveLeg(LEG_GREEN, y, w, h, uv, new byte[][]{u, v});
+                    long t1 = System.nanoTime();
+                    plan[n] = LEG_GREEN;
+                    ms[n] = (t1 - t0) / 1000000;
+                    n++;
+                    if (hit != null) winner = LEG_GREEN;
+                    int[] rest = {LEG_STRETCH, LEG_HALF, LEG_CHROMA,
+                            LEG_HALF_DILATE};
+                    for (int leg : rest) {
+                        if (hit != null) break;
+                        long ta = System.nanoTime();
+                        hit = runLiveLeg(leg, y, w, h, uv, new byte[][]{u, v});
+                        long tb = System.nanoTime();
+                        plan[n] = leg;
+                        ms[n] = (tb - ta) / 1000000;
+                        n++;
+                        if (hit != null) winner = leg;
+                    }
+                } else {
+                    // the gray-scene order: the classic ladder, greenness
+                    // last (its degenerate skip keeps it cheap there)
+                    int[] rest = {LEG_STRETCH, LEG_HALF, LEG_CLOSE_FULL,
+                            LEG_QUARTER, LEG_CHROMA, LEG_HALF_DILATE, LEG_GREEN};
+                    for (int leg : rest) {
+                        if (hit != null) break;
+                        long ta = System.nanoTime();
+                        hit = runLiveLeg(leg, y, w, h, uv, new byte[][]{u, v});
+                        long tb = System.nanoTime();
+                        plan[n] = leg;
+                        ms[n] = (tb - ta) / 1000000;
+                        n++;
+                        if (hit != null) winner = leg;
+                    }
+                }
+            }
+        } catch (Throwable t) {
+            hit = null;
+        }
+        lastPlan = java.util.Arrays.copyOf(plan, n);
+        lastLegMs = java.util.Arrays.copyOf(ms, n);
+        if (hit != null && !hit.trim().isEmpty() && winner >= 0) {
+            lastWinningLeg = winner;
+            return hit;
+        }
+        return (hit != null && !hit.trim().isEmpty()) ? hit : null;
+    }
+
+    /** one leg of the live plan. extra carries the already-built U/V planes
+     *  (index 0 = u, index 1 = v) so the chroma/greenness legs never
+     *  re-extract (the plane-reuse law). Same geometry per leg as the
+     *  v1.4.35 failure path. */
+    private static String runLiveLeg(int leg, byte[] y, int w, int h,
+            UvSource uv, byte[][] extra) {
+        try {
+            switch (leg) {
+                case LEG_PLAIN:
+                    return decodeClosed(y, w, h);
+                case LEG_STRETCH: {
+                    byte[] st = stretchLuma(y, w, h);
+                    return st != null ? decodeClosed(st, w, h) : null;
+                }
+                case LEG_HALF: {
+                    int hw = w / 2, hh = h / 2;
+                    if (hw < 64 || hh < 64) return null;
+                    byte[] hs = halfLuma(y, w, h);
+                    return hs != null ? decodeClosed(hs, hw, hh) : null;
+                }
+                case LEG_CLOSE_FULL: {
+                    byte[] cl = close3x3(y, w, h);
+                    return cl != null ? decodeClosed(cl, w, h) : null;
+                }
+                case LEG_QUARTER: {
+                    int hw = w / 2, hh = h / 2;
+                    if (hw < 128 || hh < 128) return null;
+                    byte[] hs = halfLuma(y, w, h);
+                    int qw = hw / 2, qh = hh / 2;
+                    if (hs == null || qw < 64 || qh < 64) return null;
+                    byte[] qs = halfLuma(hs, hw, hh);
+                    if (qs == null) return null;
+                    byte[] cl = close3x3(qs, qw, qh);
+                    return cl != null ? decodeClosed(cl, qw, qh) : null;
+                }
+                case LEG_CHROMA: {
+                    if (extra == null || extra[0] == null || extra[1] == null)
+                        return null;
+                    int cw = uv != null ? uv.cw() : 0;
+                    int ch = uv != null ? uv.ch() : 0;
+                    byte[] chroma = (cw > 0 && ch > 0)
+                            ? chromaOf(extra[0], extra[1], cw, ch) : null;
+                    return chroma != null ? decodeChroma(chroma, cw, ch) : null;
+                }
+                case LEG_HALF_DILATE: {
+                    int hw = w / 2, hh = h / 2;
+                    if (hw < 64 || hh < 64) return null;
+                    byte[] hs = halfLuma(y, w, h);
+                    if (hs == null) return null;
+                    byte[] dl = dilate3x3(hs, hw, hh);
+                    return dl != null ? decodeClosed(dl, hw, hh) : null;
+                }
+                case LEG_GREEN: {
+                    if (extra == null || extra[0] == null || extra[1] == null)
+                        return null;
+                    int cw = uv != null ? uv.cw() : 0;
+                    int ch = uv != null ? uv.ch() : 0;
+                    if (cw <= 0 || ch <= 0) return null;
+                    byte[] green = greennessOfUv(extra[0], extra[1], y,
+                            w, h, cw, ch);
+                    return green != null ? decodeGreenness(green, cw, ch) : null;
+                }
+                default:
+                    return null;
+            }
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
     /**
      * Encode text into a QR code as ARGB pixels (black modules on white).
      * Returns null when the text cannot be encoded (empty / too long).

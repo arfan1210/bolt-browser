@@ -16,3 +16,18 @@ P1 (the +270 field screenshot: a ~253px-wide rotated strip inside the viewfinder
   [06] p1c-no-measured-leg RED  the stripe solve's swap scan only LOGS; no marker,
        no quarter-turn measurement, no per-device persisted correction
   [07] p1c-rotcorr-decision-table RED  rotCorrection does not exist
+
+P2 (the chess.com slow-decode read-backs: the greenness leg ran LAST on
+    every 1600x1200 frame at 4 fps)
+  [13] p2-leg-order-greenness-last RED  the U/V extraction + greenness ride
+       after the WHOLE decodeLuma ladder + chroma + half-dilate; no spread
+       branch, no jump, no leg memory
+  [14] p2-slow-decode-real-fixture RED  the real photo at the live framing
+       (900x1060) decodes via the shipped order at 523.9 ms/frame on the
+       desktop JVM — the winner (greenness) is the LAST stage of 4; the
+       fixed tree jumps plain -> greenness (2 legs), 170.9 ms — 3.1x lower
+  [15] p2-leg-memory-session RED  no session memory; the fixed tree's next
+       frame opens with the winning leg (second plan = green alone)
+
+GREEN runs: --expect green on this tree (16/16), RED runs: --expect red on
+the git-archive of v1.4.35 (16/16), both recorded 2026-12-01.

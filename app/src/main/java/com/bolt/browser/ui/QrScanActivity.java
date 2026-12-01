@@ -658,6 +658,10 @@ public class QrScanActivity extends AppCompatActivity {
         calibVerdict = null;
         userOffset = 0;
         undoMode = UNDO_MODE_APPLIED;
+        // v1.4.36 — a fresh SESSION for the decode leg memory too: the last
+        // session's winning leg (say greenness for a chess.com code) never
+        // rides the next open's first frame.
+        QrCore.resetLiveLegMemory();
         try {
             Diag.log(this, "qr open model=" + android.os.Build.MODEL
                     + " sensor=" + sensorOrientation
@@ -1810,6 +1814,70 @@ public class QrScanActivity extends AppCompatActivity {
 
     // ------------------------------------------------------------ decode
 
+    /** v1.4.36 — the lazy U/V source over the reused half-res buffers (the
+     *  plane-reuse law): the extraction rides the FIRST U/V-dependent leg
+     *  only — plain frames never pay it (the budget law). Extracted once
+     *  per frame; the executor caches the result across legs. */
+    private QrCore.UvSource uvSource(final Image im) {
+        return new QrCore.UvSource() {
+            private boolean done = false;
+            @Override public byte[] u() {
+                extractUv(im);
+                return uBuf;
+            }
+            @Override public byte[] v() {
+                extractUv(im);
+                return vBuf;
+            }
+            @Override public int cw() { return (im.getWidth() + 1) / 2; }
+            @Override public int ch() { return (im.getHeight() + 1) / 2; }
+            private void extractUv(Image im2) {
+                if (done) return;
+                done = true;
+                try {
+                    Image.Plane pu = im2.getPlanes()[1];
+                    Image.Plane pv = im2.getPlanes()[2];
+                    int cw = (im2.getWidth() + 1) / 2, ch = (im2.getHeight() + 1) / 2;
+                    if (uBuf == null || uBuf.length < cw * ch) uBuf = new byte[cw * ch];
+                    if (vBuf == null || vBuf.length < cw * ch) vBuf = new byte[cw * ch];
+                    destridePlane(pu, uBuf, cw, ch);
+                    destridePlane(pv, vBuf, cw, ch);
+                } catch (Throwable ignored) {}
+            }
+        };
+    }
+
+    /** v1.4.36 — THE PER-LEG MS DIAG: the executed plan + the per-leg ms +
+     *  the winner. Logs on the WIN and every 8th miss (the no-spam law —
+     *  no URLs, no tokens, no device identity rides the line). */
+    private long missLogAt = 0;
+
+    private void logLegs(boolean win) {
+        try {
+            int[] plan = QrCore.lastPlan;
+            long[] ms = QrCore.lastLegMs;
+            if (plan == null || plan.length == 0) return;
+            long total = 0;
+            StringBuilder p = new StringBuilder();
+            StringBuilder m = new StringBuilder();
+            for (int i = 0; i < plan.length; i++) {
+                if (i > 0) { p.append(','); m.append('/'); }
+                p.append(QrCore.legName(plan[i]));
+                m.append(ms != null && i < ms.length ? ms[i] : -1);
+                total += ms != null && i < ms.length ? ms[i] : 0;
+            }
+            String line = "qr legs plan=" + p + " winner="
+                    + (win && QrCore.lastWinningLeg >= 0
+                            ? QrCore.legName(QrCore.lastWinningLeg) : "none")
+                    + " ms=" + m + " total=" + total;
+            if (win) Diag.log(this, line);
+            else if (SystemClock.uptimeMillis() - missLogAt > 2000) {
+                missLogAt = SystemClock.uptimeMillis();
+                Diag.log(this, line);
+            }
+        } catch (Throwable ignored) {}
+    }
+
     private void onFrame(ImageReader r) {
         if (done || yuvSize == null) { Image skip = r.acquireLatestImage();
             if (skip != null) try { skip.close(); } catch (Throwable ignored) {} return; }
@@ -1821,74 +1889,18 @@ public class QrScanActivity extends AppCompatActivity {
             if (now - lastDecodeAt < 250) return;     // 4 decodes/sec max
             lastDecodeAt = now;
             byte[] y = yPlane(im);
-            String text = QrCore.decodeLuma(y, im.getWidth(), im.getHeight());
-            // v1.4.32 — THE CHROMA LEG (failure-only: the colour-on-colour
-            // corpse — blue-on-green modules of equal luma are invisible to
-            // every Y-plane binarizer). U/V are extracted HERE and ONLY here,
-            // after the whole luma ladder failed — the success path never
-            // pays the extraction (the 4 fps budget law holds). The tight
-            // half-res buffers persist across frames (the plane-reuse law).
-            if (text == null || text.trim().isEmpty()) {
-                try {
-                    Image.Plane pu = im.getPlanes()[1];
-                    Image.Plane pv = im.getPlanes()[2];
-                    int cw = (im.getWidth() + 1) / 2, ch = (im.getHeight() + 1) / 2;
-                    if (uBuf == null || uBuf.length < cw * ch) uBuf = new byte[cw * ch];
-                    if (vBuf == null || vBuf.length < cw * ch) vBuf = new byte[cw * ch];
-                    destridePlane(pu, uBuf, cw, ch);
-                    destridePlane(pv, vBuf, cw, ch);
-                    byte[] chroma = QrCore.chromaOf(uBuf, vBuf, cw, ch);
-                    if (chroma != null) {
-                        text = QrCore.decodeChroma(chroma, cw, ch);
-                    }
-                } catch (Throwable ignored) {}
-            }
-            // v1.4.33 — THE LIVE DOT-CLOSING LEG (failure-only, the LAST
-            // leg): dot/rounded modules (chess.com-style) mis-bin under
-            // every binarizer; the closing morphology merges them. The
-            // live leg rides DILATE-ONLY at HALF resolution (the frame-
-            // budget permission — one max-filter pass on a quarter-size
-            // plane, then the dual-binarizer core there) so the failure
-            // path stays inside the 4 fps budget. decodeLuma's own
-            // full-res closing leg ran above; this is the final geometry
-            // (half + dilated) for the frames where only the combination
-            // cracks it.
-            if (text == null || text.trim().isEmpty()) {
-                try {
-                    int hw = im.getWidth() / 2, hh = im.getHeight() / 2;
-                    if (hw >= 64 && hh >= 64) {
-                        byte[] hs = QrCore.halfLuma(y, im.getWidth(), im.getHeight());
-                        if (hs != null) {
-                            byte[] dl = QrCore.dilate3x3(hs, hw, hh);
-                            if (dl != null) {
-                                text = QrCore.decodeClosed(dl, hw, hh);
-                            }
-                        }
-                    }
-                } catch (Throwable ignored) {}
-            }
-            // v1.4.35 — THE LIVE GREENNESS LEG (the chess.com corpse,
-            // failure-only, the FINAL leg): a green dot-module code mis-
-            // bins on LUMA and the chroma-SPREAD plane (above) isolates
-            // hue MAGNITUDE, not GREENNESS — a warm-on-cool code splits
-            // there but the green dot field just as easily does not, when
-            // its luma matches the paper. The greenness plane
-            // (128-U)+(128-V), gated by Y>40, peaks on green alone; the
-            // closing variants (3x3 AND 5x5, full AND half) seal the dot
-            // texture. Rides the SAME de-strided uBuf/vBuf the chroma leg
-            // already paid for — no second extraction on the camera
-            // thread (the plane-reuse law).
-            if ((text == null || text.trim().isEmpty())
-                    && uBuf != null && vBuf != null) {
-                try {
-                    int cw = (im.getWidth() + 1) / 2, ch = (im.getHeight() + 1) / 2;
-                    byte[] green = QrCore.greennessOfUv(uBuf, vBuf, y,
-                            im.getWidth(), im.getHeight(), cw, ch);
-                    if (green != null) {
-                        text = QrCore.decodeGreenness(green, cw, ch);
-                    }
-                } catch (Throwable ignored) {}
-            }
+            // v1.4.36 — THE LIVE LEG PLAN (the chess.com-slow corpse): the
+            // whole leg kit is ONE orchestrated entry now — the session
+            // memory rides first, plain+invert second, then the SPREAD
+            // BRANCH: a colored code (chroma spread >= 8) JUMPS STRAIGHT to
+            // the greenness leg and skips the full-res closing/quarter on
+            // colored frames; a gray scene keeps the classic order. The
+            // U/V extraction is LAZY (the budget law — the plain frames
+            // that exit on leg one never pay it), the winner feeds the
+            // session memory, every leg is timed for the qr legs diag.
+            String text = QrCore.decodeLiveFrame(y, im.getWidth(),
+                    im.getHeight(), uvSource(im));
+            logLegs(text != null && !text.trim().isEmpty());
             if (text != null && !text.trim().isEmpty()) deliver(text.trim());
         } catch (Throwable ignored) {
         } finally {
