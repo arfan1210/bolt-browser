@@ -118,20 +118,34 @@ print("I3 — the QR preview transform")
 # (qrUserOffset.*, default 0). The producer compensation and the
 # user's-last-word law ride unchanged — see scripts/test_v1432.py
 # section B for the base table + the separation/migration pins.
-need("(sensorOrientation - degrees - producerRot + base" in qr
-     and "+ userOffset + 720) % 360" in qr,
-     "rotates by (sensorOrientation - displayRotation - producerRotation "
-     "+ base + userOffset) — the v1.3.88 JPEG-orientation formula, "
-     "COMPENSATED since v1.4.30, BASE-ANGLE split since v1.4.32")
+# v1.4.35 re-point (2026-11-30): THE ALWAYS-PURE ANGLE LAW — the v1.4.32
+# base-angle stack (base table + persisted qrUserOffset.*) is DELETED: the
+# field device rode a WRONG table prior (uniform cover) under a persisted
+# offset and the preview painted a 252x540 strip; the angle is now the
+# pure (sensor - display - producerRot) function with the SESSION-ONLY
+# button offset last, computed by the compiled-real QrPreviewGeom
+# (scripts/test_v1435.py pins the geometry + the V2 display chain: producer
+# 0/90/180/270 at the field dims -> aniso 1.000, upright, content 720x960).
+# The v1.3.88 JPEG-orientation shape and the producer compensation live
+# INSIDE thetaFor unchanged; the user's-last-word law rides (the offset
+# adds last) — it is session-only now (nothing persisted to drift).
+need("QrPreviewGeom.thetaFor(" in qr
+     and "sensorOrientation, degrees, producerRot, userOffset)" in qr,
+     "rotates by QrPreviewGeom.thetaFor(sensor - display - producerRot, "
+     "userOffset last) — the v1.3.88 JPEG-orientation formula, pure since "
+     "v1.4.35 (the base table + the persisted offset deleted 2026-11-30)")
 # v1.4.34 re-point (2026-11-27): THE LETTERBOX LAW — the recipe's final
 # scale is the LETTERBOX scale (min, fit + centered): the whole upright
 # scene is visible, nothing cropped (the preview and the decode plane
 # frame the scene identically). The cover scale (max) retired; the
 # ACTIVE-dims inputs ride unchanged (pinned in test_v1434.py).
-need("float uw = (theta % 180 == 0) ? aw : ah;" in qr
-     and "float s = Math.min(viewW / uw, viewH / uh);" in qr,
+# v1.4.35 re-point: the letterbox math moved into the compiled-real
+# QrPreviewGeom.letterboxScale (same min() shape, called with the ACTIVE
+# dims); the raw Math.min expression no longer sits in the activity.
+need("QrPreviewGeom.letterboxScale(" in qr
+     and "uw, uh, viewW, viewH)" in qr,
      "letterbox scale keeps the aspect (never squished, never cropped) "
-     "— on the ACTIVE dims since v1.4.33")
+     "— on the ACTIVE dims since v1.4.33, via QrPreviewGeom since v1.4.35")
 need("matrix.postRotate(theta);" in qr and "matrix.postScale(s, s);" in qr,
      "the matrix rotates then letterbox-scales, centered")
 need("setRectToRect" not in qr,

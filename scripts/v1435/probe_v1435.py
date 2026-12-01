@@ -228,6 +228,7 @@ def run_probes(src, zxing, tmp, photo):
     ba_rel = "app/src/main/java/com/bolt/browser/ui/BrowserActivity.java"
     tab_rel = "app/src/main/java/com/bolt/browser/core/Tab.java"
     boot_rel = "app/src/main/assets/webauthn_bootstrap.js"
+    dw_rel = "app/src/main/assets/webauthn_dw_bootstrap.js"
     compat_rel = "app/src/main/assets/webauthn_compat.js"
 
     qrcore = strip_comments(rd(src, qr_rel))
@@ -235,6 +236,7 @@ def run_probes(src, zxing, tmp, photo):
     bact = strip_comments(rd(src, ba_rel))
     tabj = strip_comments(rd(src, tab_rel))
     boot = rd(src, boot_rel)
+    dwboot = rd(src, dw_rel)
     compat = rd(src, compat_rel)
 
     fixed_geom = os.path.exists(os.path.join(src,
@@ -519,18 +521,24 @@ def run_probes(src, zxing, tmp, photo):
 
     # ---- P5 --------------------------------------------------------------
     p = Probe(13, "p5-viewport-only-lazy")
-    boot_has_dw = "__BOLT_DW_START__" in boot or "1280" in boot
+    dw_has = "__BOLT_DW_START__" in dwboot and "1280" in dwboot
     compat_has_dw = "dwForce" in compat
     java_backstop = "DW_SWEEP_JS" in bact
-    if compat_has_dw and not boot_has_dw and not java_backstop:
+    start_registered = "webauthn_dw_bootstrap.js" in rd(src,
+            "app/src/main/java/com/bolt/browser/util/PasskeyCompat.java")
+    if compat_has_dw and not dw_has and not java_backstop:
         p.ok("field symptom reproduced: the ONLY viewport hold lives in the LAZY "
              "full layer (webauthn_compat.js) — the document-start bootstrap "
              "carries none, so a desktop-flagged page never gets width=1280 :: "
              "bootstrap has viewport leg=False (compat.js dwForce exists=True but "
              "rides the lazy layer); no Java commit backstop")
+    elif dw_has and java_backstop and start_registered:
+        p.fail("FIXED TREE: the dw start leg exists (own <=2KB document-start "
+               "asset + PasskeyCompat registration), the Java commit backstop "
+               "rides, the lazy-layer guard is untouched (probe green)")
     else:
-        p.fail("FIXED TREE: bootstrap leg=%s backstop=%s (probe green)"
-               % (boot_has_dw, java_backstop))
+        p.fail("fixed-tree viewport state: dw=%s backstop=%s registered=%s"
+               % (dw_has, java_backstop, start_registered))
     probes.append(p)
 
     # ---- P6 --------------------------------------------------------------
@@ -601,7 +609,13 @@ def run_probes(src, zxing, tmp, photo):
 def run_bootstrap_js(src, tmp, desktop=True):
     """evaluate the REAL bootstrap in node under a desktop or mobile UA and
     return (meta_content_after, armed_flag)."""
-    boot_path = os.path.join(src, "app/src/main/assets/webauthn_bootstrap.js")
+    # the DW leg rides its OWN asset since v1.4.35; the v1.4.34 tree has
+    # it absent — fall back to the passkey bootstrap (which carried none)
+    dw_path = os.path.abspath(os.path.join(
+        src, "app/src/main/assets/webauthn_dw_bootstrap.js"))
+    boot_path = dw_path if os.path.exists(dw_path) else \
+        os.path.abspath(os.path.join(
+            src, "app/src/main/assets/webauthn_bootstrap.js"))
     shim = r'''
 const UA = process.argv[2] === 'desktop' ? 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36' : 'Mozilla/5.0 (Linux; Android 13; RMX2020) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36';
 function El(tag){ this.tagName=tag; this.nodeType=1; this.attrs={}; this.children=[]; }
@@ -622,12 +636,13 @@ Object.defineProperty(global, 'navigator', {
   value: { userAgent: UA }, configurable: true,
 });
 global.MutationObserver = class { constructor(cb){ this.cb=cb; } observe(){} disconnect(){} };
+if (typeof global.addEventListener !== 'function') global.addEventListener = function(){};
 global.document = {
   readyState: 'complete',
   documentElement: root,
   head: head,
   addEventListener(){},
-  removeEventListener(){},
+  querySelectorAll(sel){ if(sel.indexOf('viewport')>=0) return [meta]; return []; },
   querySelectorAll(sel){ if(sel.indexOf('viewport')>=0) return [meta]; return []; },
   createElement(tag){ return new El(tag); },
 };

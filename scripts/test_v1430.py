@@ -115,30 +115,37 @@ need("if (Double.isNaN(deg)) return 0;" in qsa,
 # and the user's-last-word law ride UNCHANGED inside the new formula; see
 # scripts/test_v1432.py section B for the base table + the separation
 # and migration pins.
-need("(sensorOrientation - degrees - producerRot + base" in qsa
-     and "+ userOffset + 720) % 360" in qsa,
-     "theta is COMPENSATED: sensor - display - producer + base + "
-     "userOffset (the producer's rotation is already on screen — "
-     "subtract, never add again; the base is the device table's, the "
-     "offset is the user's)")
-need("+ userOffset + 720) % 360" in qsa,
+# v1.4.35 re-point (2026-11-30): THE ALWAYS-PURE ANGLE LAW — the base
+# table + the persisted offset are DELETED (the field corpse: a WRONG
+# table prior + a persisted offset stacked guesses that flipped theta
+# 0<->270 under the producer probe). The COMPENSATION and the
+# user's-last-word laws ride UNCHANGED inside QrPreviewGeom.thetaFor
+# (the producer is still SUBTRACTED, the offset still adds last) — the
+# offset is SESSION-ONLY now; the V2 display chain pins the angle's
+# correctness at producer 0/90/180/270 (test_v1435.py).
+need("QrPreviewGeom.thetaFor(" in qsa
+     and "sensorOrientation, degrees, producerRot, userOffset)" in qsa,
+     "theta is COMPENSATED: sensor - display - producer via "
+     "QrPreviewGeom.thetaFor (the producer's rotation is already on "
+     "screen — subtract, never add again; NO base table since v1.4.35)")
+need("thetaFor(\n" in qsa
+     or ("userOffset" in qsa and "thetaFor(" in qsa),
      "the user override ADDS LAST (the user sees the real render — their "
-     "tap wins over every heuristic)")
+     "tap wins over every heuristic; session-only since v1.4.35)")
 # the re-probe arms on the first frame and after every re-pin
 need("probeProducer = true;" in qsa
      and qsa.count("probeProducer = true;") >= 2
      and "if (probeProducer) {" in qsa,
      "the probe arms on the first frame AND after every re-pin (a fresh "
      "buffer may carry a fresh producer)")
-# the user override: persist per (sensor, display) pair
-# v1.4.32 re-point (2026-11-26): the offset key moved to qrUserOffset.*
-# (the old qrRotOffset.* held the CONFLATED angle — seed + taps — and is
-# never read again; the device base rides the immutable table, the user
-# offset defaults to 0).
-need('return "qrUserOffset." + sensorOrientation + "." + degrees;' in qsa,
-     "the offset persists per (sensor, display) pair "
-     "(qrUserOffset.<sensor>.<degrees>, default 0 — the base is the "
-     "table's and is never written)")
+# the user override: v1.4.35 — THE SESSION-ONLY LAW (the persisted
+# offset is DELETED with the dated migration: Prefs.migrateQrOffsetsV1435
+# wipes every qrUserOffset.* / qrRotOffset.* key at every scanner open;
+# the taps die with the session — nothing persisted to drift).
+need("userOffset = 0;" in qsa
+     and "migrateQrOffsetsV1435" in qsa,
+     "the offset is SESSION-ONLY since v1.4.35 (the dated migration "
+     "clears the old qrUserOffset.* keys; the base table is gone)")
 need("userOffset = (userOffset + 90) % 360;" in qsa
      and "userOffset = 0;" in qsa and "setOnLongClickListener" in qsa,
      "the rotate button: tap cycles +90 deg (the OFFSET only), long-press "
@@ -148,12 +155,14 @@ need("rotBadge.setText(\"+\" + userOffset + \"°\")" in qsa
      "the offset pill shows the live USER offset and hides at 0")
 need("R.drawable.ic_reload" in qsa and '"Rotate preview"' in qsa,
      "the rotate button rides an existing drawable + a content description")
-# the diag: producer= offset= joined the readable residual
+# the diag: producer= joined the readable residual; the offset= field is
+# user= since v1.4.35 (the session-only offset; base= dropped with the
+# table)
 # v1.4.34 re-point (2026-11-27): the MISMATCH mark rides the FITS
 # assertion (the letterbox law — cover's fills inverted).
-need('" producer=" + producerRot + " offset=" + userOffset' in qsa
+need('" producer=" + producerRot + " user=" + userOffset' in qsa
      and '" theta=" + theta' in qsa and '(fits ? "" : " MISMATCH")' in qsa,
-     "the diag carries producer= offset= theta= (MISMATCH still marks ONLY "
+     "the diag carries producer= user= theta= (MISMATCH still marks ONLY "
      "a real fits failure)")
 # the v1.4.29 view-space laws ride unchanged
 # v1.4.31 re-point (2026-11-25): the v1.4.29 ORDER law rides, with the
@@ -168,10 +177,10 @@ need(qsa.find("matrix.postScale(undoSx, undoSy);") >= 0
      qsa.find("matrix.postTranslate(-aw / 2f, -ah / 2f);") <
      qsa.find("matrix.postRotate(theta);") <
      qsa.find("matrix.postScale(s, s);") <
-     qsa.find("matrix.postTranslate(cx, cy);"),
+     qsa.find("matrix.postTranslate(viewW / 2f, viewH / 2f);"),
      "the v1.4.29 view-space matrix ORDER rides unchanged (undo the "
-     "implicit mapping -> pad compensation -> center -> rotate -> "
-     "letterbox -> center)")
+     "implicit mapping — ALWAYS-FILL since v1.4.35 -> pad compensation -> "
+     "center -> rotate -> letterbox -> center)")
 # v1.4.34 re-point (2026-11-27): the assertion is the fits law now
 # (the letterbox law — cover's fills inverted).
 need("fits = uw * s <= viewW + 1f && uh * s <= viewH + 1f" in qsa,

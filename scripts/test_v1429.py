@@ -154,15 +154,22 @@ print("C — QR: THE VIEW-SPACE PREVIEW TRANSFORM (v1.4.30 re-point, dated "
 # (-aw/2, -ah/2) instead of the buffer center (the stride overhang is
 # never scene). The ORDER law is intact: undo (whichever mode) -> pad
 # compensation -> center -> rotate -> cover -> center.
+# v1.4.35 re-point (2026-11-30): the ORDER law is UNCHANGED — undo
+# (now the ALWAYS-FILL undo, one mode) -> pad compensation -> center ->
+# rotate -> letterbox -> center. The measured/table modes are deleted
+# from the APPLIED path (the dated note in QrScanActivity); the center
+# translate spells viewW/2f, viewH/2f (cx/cy locals retired with the
+# mode branching).
 need(qsa.find("matrix.postScale(undoSx, undoSy);") >= 0
      and qsa.find("matrix.postScale(undoSx, undoSy);") <
      qsa.find("matrix.postTranslate(-aw / 2f, -ah / 2f);") <
      qsa.find("matrix.postRotate(theta);") <
      qsa.find("matrix.postScale(s, s);") <
-     qsa.find("matrix.postTranslate(cx, cy);"),
-     "the matrix ORDER is the law: undo the implicit mapping (measured/"
-     "table/fill) -> pad compensation (v1.4.33) -> center -> rotate -> "
-     "cover -> center (setTransform consumes view-local geometry)")
+     qsa.find("matrix.postTranslate(viewW / 2f, viewH / 2f);"),
+     "the matrix ORDER is the law: undo the implicit mapping (the "
+     "ALWAYS-FILL undo since v1.4.35) -> pad compensation (v1.4.33) -> "
+     "center -> rotate -> letterbox -> center (setTransform consumes "
+     "view-local geometry)")
 need("setTransform() transforms the" in qsa or
      "TextureView.setTransform() transforms" in qsa,
      "the corpse is named: the old matrix reasoned about raw buffer dims")

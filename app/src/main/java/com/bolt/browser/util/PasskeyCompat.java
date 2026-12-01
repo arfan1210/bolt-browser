@@ -109,7 +109,46 @@ public final class PasskeyCompat {
                         + "onPageStarted fallback active", t);
             }
         }
+        // v1.4.35 — THE DESKTOP VIEWPORT, START LEG (the P5 fix): the
+        // viewport hold rides its OWN tiny document-start script (kept out
+        // of the passkey bootstrap — that asset carries a <=3,072-byte
+        // size law and is not the viewport's home). Desktop UA only; the
+        // MutationObserver lives as long as the document does (the same
+        // hold shape webauthn_compat.js rides in the lazy layer).
+        String dw = prepareDwBootstrap(c);
+        if (dw != null) {
+            try {
+                if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+                    WebViewCompat.addDocumentStartJavaScript(w, dw,
+                            Collections.singleton("*"));
+                }
+                // no fallback needed: the Java commit backstop
+                // (BrowserActivity DW_SWEEP_JS) covers WebViews without
+                // document-start support
+            } catch (Throwable ignored) {}
+        }
         fixUa(w.getSettings());
+    }
+
+    /** v1.4.35 — the desktop-viewport start leg (NO placeholders —
+     *  byte-stable), cached like the passkey bootstrap. */
+    private static volatile String dwBootstrap = null;
+
+    private static String prepareDwBootstrap(Context c) {
+        String cached = dwBootstrap;
+        if (cached != null) return cached;
+        try {
+            InputStream in = c.getAssets().open("webauthn_dw_bootstrap.js");
+            java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
+            byte[] b = new byte[4096];
+            int n;
+            while ((n = in.read(b)) > 0) bos.write(b, 0, n);
+            try { in.close(); } catch (Throwable ignored) {}
+            dwBootstrap = new String(bos.toByteArray(), StandardCharsets.UTF_8);
+            return dwBootstrap;
+        } catch (Throwable t) {
+            return null;
+        }
     }
 
     /**

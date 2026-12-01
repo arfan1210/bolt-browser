@@ -111,7 +111,12 @@ need("uploadAuthHinted.add(host)" in act and "uploadAuthHinted" in act,
 need("R.string.upload_auth_hint" in act, "the hint uses the string resource")
 need('name="upload_auth_hint"' in strings and "sign in" in strings,
      "the hint copy exists and says the honest thing")
-need("!incognito" in act.split("public void onReceivedHttpError")[1][:2500],
+# v1.4.35 repin (2026-11-30): the window grew 2500 -> 4000 because the
+# v1.4.35 main-frame HTTP-error overlay branch rides FIRST in the handler
+# (the P4 fix: a main-frame 500/502 now surfaces the native overlay). The
+# hint path itself is unchanged — the !incognito guard still fronts the
+# toast; only its offset inside the method moved.
+need("!incognito" in act.split("public void onReceivedHttpError")[1][:4000],
      "no hint in incognito sessions")
 need("if (carriesBody) return null" in act,
      "the v1.3.84 body-carrier law is untouched (observe, never intercept)")

@@ -109,7 +109,15 @@ if "protected int homeShownGen" not in ba:
                     "homeGen stamp the current homeView was built at)")
 
 # 4b. showTab rebuilds a stale home instead of only when null
-m = re.search(r"if \(t\.isHome\) \{(.*?)\n        \} else \{", ba, re.S)
+# v1.4.35 repin (2026-11-30, the multi-index correction): the bare
+# "first `if (t.isHome) {` in the file" anchor now matches the NEW
+# btnReload click handler (the v1.4.35 reload-to-X law introduced an
+# isHome branch there too) — the pin anchors on the showTab(int, boolean)
+# method body first, then the isHome branch inside it.
+m_st = re.search(r"protected void showTab\(int idx, boolean viaSwipe\) \{(.*?)\n    \}",
+                 ba, re.S)
+m = re.search(r"if \(t\.isHome\) \{(.*?)\n        \} else \{",
+              m_st.group(1) if m_st else "", re.S)
 if not m:
     failures.append("showTab isHome branch not found")
 else:
