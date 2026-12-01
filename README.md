@@ -436,6 +436,105 @@ backup, rebuilt the toolchain with one script, and re-ran the FULL
 verification (gates + suite + signed build + cert check + size law)
 before publishing.
 
+**v1.4.37-beta2 — THE FIELD ROUND II** (the thirty-first session,
+2026-12-01, wip2). Ten fixes off the wip1 read-back; the live scanner
+is GREEN in the field and is NOT reworked (diag additions only); the
+FIELD-FIRST GATE governs this round the same way: the beta2 APK
+publishes as a pre-release asset on the releases repo ONLY (versionCode
+stays 151, versionName "1.4.37-beta2"), no tag on main, no real release
+until the maintainer's read-back. THE VERIFICATION RECORD:
+scripts/v1437b/VERIFICATION.md — every root cause re-verified against
+the wip1 source with file:line BEFORE the fix, three VERIFY-ABSENCE
+checks failing honestly (the toolbar swipe v1.3.37, the edge swipe
+v1.3.36 and pull-to-refresh v1.3.35 EXISTED — the round upgrades them;
+the task's "no long-press menu exists" premise also failed — the menu
+existed but rode the unreliable synchronous hit-test).
+
+- P1 — THE GALLERY ORCHESTRATOR: the 2 MB-chess.com-screenshot corpse
+  (cost rides PIXELS, not JPEG bytes). The ladder opened at the
+  screenshot's full pixel count and decodeRobust paid every losing leg
+  before the winning geometry (the LegGate evidence: plain 91 ms miss /
+  green-full 589 ms MISS / centre-80% crop 298 ms HIT). Now:
+  QrCore.decodeGalleryFrame (the live plan's shape — session memory
+  first, plain, ONE half-res chroma probe + the spread branch, the
+  evidence-timed order, halfArgb PURE) + Qr.decodeUri rebuilt (EXIF
+  pre-rotation; the ~2.6 MP first pass; the downscale rungs; the <=8 MP
+  rung; the TRUE full-res pass as a LATER rung — the dated re-point of
+  the v1.4.28 law; the decodeRobust safety net). Diag: `qr gallery
+  plan=/winner=/ms=/scale=/mem=`. Compiled probe: 254-332 ms vs the
+  walk 1250-1393 ms, text identical.
+- P2 — THE WEBPOOL REFILL LAW: the pool pre-warmed ONE spare per
+  process and take() drained it forever (tab #2+ paid the ~300 ms
+  stutter again). Every take() re-arms the ~1.5 s idle refill (main
+  thread, one slot, idempotent; skips under trim >= MODERATE via the
+  BoltApp.onTrimMemory hook or low-RAM). Diag: `web pool take=hit|miss
+  prewarmMs=/refillMs=`.
+- P3 — THE SURFACE LAW: the home->new ghost's surviving stale raster
+  was goHome's never-blanked WebView (attached-invisible under the
+  media-carry law) + the attach-before-first-paint window. THE BLANK
+  PARK (ParkGate.decide — the ONE exception is the media-carry
+  itself), THE HOME SNAP, and the DESTINATION-CORRECT SNAPSHOT OVERLAY
+  (Tab.snap cross-tab / the home snap leaving-home; crossfade <=200 ms;
+  onPageCommitVisible retires it on cold restores). Diag: `tab home
+  park=blank|media-carry` + `tab switch snap=hit|miss fadeMs=200`.
+- P4/P5 — THE GESTURE UPGRADES (not new gestures — the VERIFY-ABSENCE
+  law held): the toolbar swipe slides the PAGE under the finger
+  (util/SwipeNav PURE: the 1.2:1 vertical slop, the fraction, the
+  threshold+velocity decision with the decisive fling; the target's
+  snapshot peeks full-slide; the haptic commit lands through the P3
+  overlay); the edge swipe translates the page at 0.6x parallax over a
+  dimmed reveal + the arrow (util/EdgeNav PURE: the selection
+  ActionMode arm veto; the honest dated note — a history step's
+  destination has no cheap snapshot, the peek is translate-and-reveal,
+  never a faked render). Both ride their existing default-ON toggles.
+- P6 — THE PTR SELECTION GATE (PTR shipped in v1.3.35): util/PtrGate +
+  BoltWeb.actionModeActive — a text selection can never turn into a
+  refresh; `ptr arm=1 sel=` diag.
+- P7 — THE CHOOSER LAW: ALL FIVE VIEW faces were icon aliases (exactly
+  one enabled at a time) — the resolver's answer depended on the
+  runtime icon state + OEM alias-filter handling. Exactly ONE exported
+  VIEW-capable component now: the MAIN face carries the complete filter
+  set; the aliases carry LAUNCHER ONLY (the v1.3.83 immortal-default
+  contract untouched); the VIEW door ALWAYS opens a NEW tab recorded as
+  a spawned child (the maintainer decision). Diag: `intent view face=
+  act= tab=new host=`. The Robolectric ViewResolutionTest pins the
+  manifest resolution incl. the ZERO-ALIAS corpse row.
+- P8 — THE RELIABLE LONG-PRESS SHEET: the v1.3.39 menu existed but rode
+  the synchronous getHitTestResult alone (an OEM WebView that never
+  pre-computed the anchor -> NO menu). util/HitTestGate (PURE) + the
+  themed sheet (new tab / background tab / copy / share + the image
+  rows); the RESOLVED url rides the async requestFocusNodeHref answer.
+- P9 — THE SPAWNED-CHILD BACK LAW: openerTid + spawnedWithUrl persist
+  in tabs.json (op=/sw=) on every spawning door; util/TabBackGate
+  (PURE) decides close-to-parent vs an ordinary history step — ONLY for
+  tabs spawned with a link/download, NEVER for the user's blank tabs
+  (the maintainer's scope); closeChildToParent activates the opener
+  (fallback: the most recent non-child tab). Diag: `tab back
+  door=close-to-parent idx=/opener=`.
+- P10 — THE CONSUMED-ONCE INTENT LAW: the singleTask relaunch from
+  Recents re-delivered the task's base VIEW intent while tabs.json had
+  already restored that tab (+1 duplicate per launch). util/IntentGate
+  (PURE — the FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY veto; onNewIntent
+  always handles) + the handled intent ERASED (setIntent ACTION_MAIN).
+  The 3x-relaunch probe is the read-back.
+
+Gates: test_v1437b.py (the 93rd rung, 37 checks incl. the compiled REAL
+decision-class row sweep) + the dated re-points (test_v1383 the chooser
+law; test_v1389 the beta2 pin; test_v1412/1413/1414 the search filters
+6 -> 2 faces; test_v1427/1428 the ladder re-point — the corpse fixtures
+keep their classic path; test_v1434 the era-diet names wrap-tolerantly);
+the FULL ladder 96/96 green; the Robolectric suite 29 -> 55 ALL GREEN
+(IntentGateTest / TabBackGateTest / GestureGatesTest /
+ViewResolutionTest new). repin_gates_1437b.py carries the version sweep
+(53 gate files -> 151/1.4.37-beta2; --restore puts 1.4.37 back). OPEN
+READ-BACKS (the FIELD-FIRST GATE's ask): `qr gallery plan=` on the 2 MB
+chess.com shot + the WhatsApp shot; `web pool take=`; `tab switch snap=`
++ `tab home park=`; the gesture frame times; `intent view face=`;
+`tab back door=`; the 3x-relaunch duplicate count — plus wip1's
+outstanding lines (qr fps= held 30 s; qr legs plan= on a live chess.com
+scan; qr green stats; perf nav inj=/bytes= across 5 youtube SPA hops;
+perf launch ms=; tab prefetch idx=).
+
 **v1.4.37 — THE PROVEN-ENGINE ROUND** (the thirtieth session,
 2026-12-01). Seven fixes off the v1.4.36 field read-backs; the FIELD-FIRST
 GATE governs P1-P4: the WIP APK publishes as a pre-release asset on the

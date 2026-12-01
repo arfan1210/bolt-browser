@@ -4,6 +4,74 @@ Notes for releases published from this repository. Versions before v1.4.10
 were released from the maintainer's earlier private repository — their full
 notes live on the [releases page](https://github.com/arfan1210/bolt-browser-releases/releases).
 
+## [1.4.37-beta2] — 2026-12-01 (WIP 2 pre-release — the FIELD-FIRST GATE
+again: this APK publishes as a PRE-RELEASE ASSET on the releases repo
+ONLY (tag v1.4.37-beta2, versionCode stays 151); the live scanner from
+wip1 is GREEN in the field ("the qr is good now") and is NOT reworked —
+diag additions only. The real 1.4.37 release waits for the maintainer's
+read-back on BOTH rounds' diag lines.)
+
+**The field round two: the gallery QR decode is rebuilt around the live
+plan's orchestrator (the 2 MB chess.com screenshot stops paying every
+losing leg at full pixel count), the WebView pool re-fills after every
+take (the new-tab stutter that returned after tab #1), the tab surface
+law paints what you were last looking at on every switch (the home->new
+ghost), the toolbar swipe slides the page under the finger, the edge
+swipe peeks, pull-to-refresh gains a selection gate, Bolt returns to the
+"Open link with" chooser, long-pressing a link opens the full sheet, a
+spawned tab's Back closes onto its opener, and the external-link tab
+stops duplicating on every relaunch.**
+
+### Field reconciliation (VERIFICATION LAW — every symptom re-verified
+against the wip1 source with file:line evidence FIRST
+(scripts/v1437b/VERIFICATION.md), then a RED probe on the wip1 tree
+(scripts/v1437b/probe_v1437b.py — 17/18 RED + the compiled-REAL gallery
+walk 1392.6 ms vs 425.2 ms recorded on wip1), then GREEN. Three
+VERIFY-ABSENCE checks FAILED honestly: the toolbar swipe (v1.3.37), the
+edge swipe (v1.3.36) and pull-to-refresh (v1.3.35) EXISTED and ship —
+this round upgrades and hardens them instead of inventing them. The
+task's "no long-press menu exists" premise also failed verification: a
+menu existed since v1.3.39 but rode the unreliable synchronous hit-test
+— the fix is the reliable resolved-url sheet.)
+
+| # | Field symptom (maintainer, RMX2020, Android 10, wip1) | Root cause (file:line, wip1) | Fix (this tree) | Device read-back the release waits for |
+|---|---|---|---|---|
+| 1 | GALLERY: the ~2 MB chess.com screenshot SLOW; the WhatsApp screenshot fast | `Qr.java:86-121` opened the ladder at the screenshot's FULL pixel count (the full-res rung gated on sample>1 never split a 2.6 MP shot); `QrCore.decodeRobust:959-1019` = decodeMulti (greenness LAST, 640-713) + 3 full-frame rotations + 10 crop windows each through decodeMulti again; the coloured-jump existed only in decodeLiveFrame | `QrCore.decodeGalleryFrame` (the live plan's shape: session memory first, plain, ONE half-res chroma probe + the spread branch, the evidence-timed order — the LegGate measurements: plain 91 ms miss / green-full 589 ms MISS / centre-80% crop 298 ms HIT) + `Qr.decodeUri` rebuilt (EXIF pre-rotation; the ~2.6 MP first pass; the downscale rungs; the <=8 MP rung; the TRUE full-res pass as a LATER rung — the dated re-point of the v1.4.28 law; the decodeRobust safety net). Compiled probe: decodeGalleryFrame 254-332 ms vs the walk 1250-1393 ms on the committed chess.com photo, text identical | `qr gallery plan=/winner=/ms=/scale=/mem=` on the 2 MB chess.com shot (target <= 2 s, stretch <= 1 s) + the WhatsApp shot (<= 700 ms) + all the old gallery fixtures still decode |
+| 2 | NEW-TAB STUTTER returns after the first tab | `WebPool.java:40-42` pre-warmed ONE spare per process (BoltApp.java:225 the only caller); take() drained the slot forever — no refill path existed | every take() re-arms `refillSoon()` ~1.5 s later (main thread, one slot, idempotent, never attached); the refill skips under trim >= MODERATE (BoltApp.onTrimMemory forwards) or low-RAM | `web pool take=hit|miss prewarmMs=/refillMs=` — >= 90% of post-first opens take the spare |
+| 3 | The home->new GHOST (the previous page flashes when opening a page after returning to the same tab's home) + slow tab switches | `goHome():6306-6312` left the tab's web alive holding the old raster (detached, or ATTACHED-INVISIBLE under the media-carry law `detachTabsForSwitch:5219-5223`); the attach-before-first-paint window had no destination overlay (the flat veil covered cross-tab only); the door census funnels every same-tab door through loadInTab — the task's door-bypass theory was incomplete | THE SURFACE LAW: the BLANK PARK (goHome parks the web about:blank + GONE + detach after the hist capture — ParkGate decides, the ONE exception being the media-carry itself), the HOME SNAP (captureHomeSnap), and the DESTINATION-CORRECT SNAPSHOT OVERLAY (Tab.snap cross-tab / the home snap leaving-home; crossfade <=200 ms; onPageCommitVisible retires it on cold restores; the null-snap fallback = today's veil) | `tab home park=blank` on a plain page -> home; `tab switch snap=hit fadeMs=200` on a switch; screenshots: home->new NEVER shows the previous page on ANY door |
+| 4 | (QoL ask) swipe the address bar to switch tabs | EXISTED since v1.3.37 (`Prefs.java:277` default ON) — but the page never moved (a floating pill only) | the PAGE-LAYER SLIDE: `util/SwipeNav` (PURE, gate-compiled), the content translates with the finger, the target's snapshot peeks from the opposite edge, velocity + haptic tick on commit (which lands through the P3 overlay), spring-back on vertical slop / under threshold / edges; the existing toolbarSwipe toggle honoured | the swipe feels 60 fps; zero accidental commits on vertical scrolls; screenshots mid-gesture |
+| 5 | (QoL ask) edge-swipe back/forward with page peek | EXISTED since v1.3.36 (`Prefs.java:271` default ON) — arrow indicator only | `util/EdgeNav` (PURE) + the translate-and-reveal peek (the current page slides at 0.6x parallax over a dimmed reveal + the growing arrow; the commit rides goBack — the P9 law inside; the honest dated note: a history step's destination has no cheap snapshot, the peek is never a faked render); the selection-ActionMode arm veto | the edge swipe feels 60 fps; history identical to the buttons; no conflict with the page scrollers or the toolbar swipe |
+| 6 | (QoL ask) pull-to-refresh | EXISTED and shipped since v1.3.35 (`MediaAwareContent.java:144-349`, pref default ON) — the task's "missing" premise failed verification | the SELECTION GATE: `util/PtrGate` + BoltWeb.actionModeActive (set at startActionMode, cleared by SelectionActions' onDestroyActionMode) — a text selection can never turn into a refresh; `ptr arm=1 sel=` diag | no accidental refresh mid-page or mid-selection; fling smoothness unchanged |
+| 7 | Bolt often MISSING from the "Open link with" chooser while other browsers appear | `AndroidManifest.xml:59-65`: BrowserActivity (exported, always enabled) carried NO filter; ALL FIVE VIEW faces were icon ALIASES (exactly one enabled at a time by AppIconSwitch.kt:130) — the resolver's answer depended on the runtime icon state + OEM alias-filter handling | THE CHOOSER LAW: exactly ONE exported VIEW-capable component — the MAIN face carries VIEW+DEFAULT+BROWSABLE+http/https + WEB_SEARCH + SEND + PROCESS_TEXT; the aliases carry LAUNCHER ONLY (the v1.3.83 immortal-default contract untouched); the VIEW door ALWAYS opens a NEW tab (the maintainer decision) recorded as a spawned child; `intent view face= act= tab=new host=` | adb: `pm query-activities -a android.intent.action.VIEW -d https://example.edu` names .ui.BrowserActivity; the chooser shows Bolt EVERY time for http/https from WhatsApp/Telegram/Gmail |
+| 8 | No long-press-link "open in new tab" | A menu EXISTED (`BrowserActivity.java:9120-9189` wired at 4705; links rode LinkPreview) but the SYNCHRONOUS getHitTestResult alone — an OEM WebView that never pre-computed the anchor landed extra==null -> NO menu; no requestFocusNodeHref resolution | `util/HitTestGate` (PURE) + the themed sheet (the skin's machinery): Open in new tab / Open in background tab / Copy link / Share link (+ Download image / Open image); the RESOLVED url rides the async requestFocusNodeHref answer; the new-tab rows record openerTid + spawnedWithUrl | every anchor long-press offers the menu; copy/share carry the RESOLVED url (never a javascript: wrapper); background open keeps the reader's place |
+| 9 | Download-in-new-tab: Back lands on that tab's HOME instead of closing to the parent | `goBack():6261-6287` stepped history whenever canGoBack() — a download/child tab's history holds its own home/blank or the dead download entry; TabManager recorded NO opener (`addTab:141-148`, restore `66-118`) | THE SPAWNED-CHILD LAW: openerTid + spawnedWithUrl persist in tabs.json (op=/sw=) on every spawning door; `util/TabBackGate` (PURE) decides close-to-parent vs an ordinary step (ONLY for tabs spawned with a link/download — manual blank tabs keep today's semantics); closeChildToParent activates the opener (fallback: the most recent non-child tab) | `tab back door=close-to-parent idx=/opener=`; download->Back and child-link->Back land on the parent page, no home flash; manual blank tab Back unchanged |
+| 10 | A link opened from an external app DUPLICATES on every later Bolt launch | `BrowserActivity.java:635` handleIntent(getIntent()) ran on every onCreate; the VIEW branch (752-759) added a tab unconditionally; onNewIntent never setIntent; launchMode singleTask (manifest:63) re-delivers the task's base VIEW intent on relaunch from Recents while tabs.json had already restored that tab | THE CONSUMED-ONCE INTENT LAW: `util/IntentGate` (PURE — the FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY veto; onNewIntent always handles) + the handled intent ERASED (setIntent ACTION_MAIN) after every door; tabs.json is the single tab memory; a genuinely NEW link still opens (P7) | open a link from WhatsApp, kill Bolt from recents, relaunch 3x -> exactly ONE link tab; a second DIFFERENT link still opens; cold-start search stays one tab |
+
+### Verification record
+- The RED suite: scripts/v1437b/probe_v1437b.py — 17/18 RED on the wip1
+  tree (the 18th is the compiled-REAL timing leg, which recorded the
+  corpse numbers on wip1: the walk 1392.6 ms vs the probe-first shape
+  425.2 ms); 18/18 GREEN on this tree (the compiled leg: decodeGalleryFrame
+  254.6-331.9 ms vs the walk 1250.2-1368.9 ms — text identical, the
+  WhatsApp shape still decodes).
+- The gate rung: scripts/test_v1437b.py (37 checks incl. the compiled REAL
+  decision-class row sweep), wired into release.sh as the 93rd rung; the
+  FULL ladder 96/96 green after the dated re-points (test_v1383 the
+  chooser law; test_v1389 the beta2 pin; test_v1412/1413/1414 the search
+  filters 6 -> 2 faces + the handleIntent body shape; test_v1427/1428 the
+  ladder re-point — the v1.4.28 corpse fixtures keep their classic path;
+  test_v1434 the README era-diet names wrap-tolerantly).
+- The Robolectric suite 29 -> 55, ALL GREEN: IntentGateTest (the
+  consumed-once table), TabBackGateTest (the spawned-child decision
+  table), GestureGatesTest (the five PURE decision classes' rows),
+  ViewResolutionTest (THE MANIFEST RESOLUTION RUNG: the VIEW intent lands
+  on the MAIN face; the door survives a ZERO-ALIAS moment — the exact
+  corpse row the field report rode; the launcher contract still answers
+  through the alias).
+- The version pins: versionCode stays 151; versionName "1.4.37-beta2"
+  (repin_gates_1437b.py sweeps 53 gate files; --restore puts 1.4.37 back
+  at the real release). The About slide lands at [0] (neutral words).
+
 ## [1.4.37] — 2026-12-01 (WIP pre-release — the FIELD-FIRST GATE: the
 scanner + perf changes publish as a pre-release asset FIRST; the real
 release waits for the maintainer's device read-back on the diag lines
