@@ -2658,7 +2658,9 @@ public class BrowserActivity extends AppCompatActivity {
             float eff = deadSide ? dx * 0.25f
                     : (float) com.bolt.browser.util.EdgeNav.contentFactor(dx,
                             flRoot.getWidth());
-            layer.setTranslationX(eff);
+            // v1.4.37-beta3 (P1) — the edge peek routes through the ONE
+            // owner (the second unowned writer is gone)
+            setPageTranslation(layer, eff);
             if (edgeBackdrop == null) {
                 edgeBackdrop = new View(this);
                 edgeBackdrop.setBackgroundColor(0x66000000);
@@ -2681,15 +2683,11 @@ public class BrowserActivity extends AppCompatActivity {
     protected void edgeSpringBack(boolean committed) {
         try {
             if (edgeLayer != null) {
-                if (committed) {
-                    // the destination paints into the same view — the drag's
-                    // transform must go home immediately (100 ms settle)
-                    edgeLayer.animate().translationX(0f).setDuration(100L).start();
-                } else {
-                    edgeLayer.animate().translationX(0f).setDuration(160L)
-                            .setInterpolator(new android.view.animation.DecelerateInterpolator())
-                            .start();
-                }
+                // v1.4.37-beta3 (P1) — the settle rides the one owner (the
+                // 100 ms commit settle / the 160 ms spring-back; both reset
+                // on end AND cancel, and a detached view resets directly)
+                settlePageLayer(edgeLayer, committed ? 100L : 160L,
+                        "idx=-");
             }
             edgeLayer = null;
             if (edgeBackdrop != null) {
@@ -2851,6 +2849,10 @@ public class BrowserActivity extends AppCompatActivity {
                             });
                             hideTabSwipePill();
                             endTabSlide(true);
+                            // v1.4.37-beta3 (P1) — the commit diag (the
+                            // settle=ok row: the old layer was reset before
+                            // the hand-off; the watchdog holds the rest)
+                            logSwipeCommit("idx=" + swTarget, "ok");
                             tswipeArmed = tswipeHorizontal = false;
                             releaseTswipeVT();
                             return true;
@@ -3133,6 +3135,112 @@ public class BrowserActivity extends AppCompatActivity {
         return null;
     }
 
+    // --------------------------------------- v1.4.37-beta3 (P1) THE ONE OWNER
+    //
+    // The field corpse: a swipe commit left the page layer part-translated
+    // with a black remainder "until manually dragged back". The commit path
+    // nulls its layer reference and relies on detachment — but
+    // Tab.buildWeb returns the SAME WebView instance on the tab's next
+    // show (Tab.java:331) and homeView is a singleton, so the re-attached
+    // view reappears with the last drag offset still applied. TWO unowned
+    // writers (the toolbar slide + the edge peek) made it worse: a settle
+    // animation cancelled by a detach, or a new drag's direct
+    // setTranslationX fighting a live ViewPropertyAnimator, left the
+    // offset wherever the fight ended.
+    //
+    // THE LAW: every page-layer transform write routes through
+    // setPageTranslation (the ONE owner); every attach/park/trim path
+    // resets through resetPageLayer (idempotent — sub-half-pixel offsets
+    // are a settle in progress, not a corpse); settles animate ONLY an
+    // attached view and reset on BOTH onAnimationEnd and
+    // onAnimationCancel; and a watchdog snaps any stale offset home when
+    // no gesture has been live for >=300 ms (SlideReset's law).
+
+    /** the ONE owner: every page-layer translation write goes through
+     *  here (the toolbar slide, the edge peek — no second writer). */
+    private void setPageTranslation(View layer, float tx) {
+        if (layer == null) return;
+        try { layer.setTranslationX(tx); } catch (Throwable ignored) {}
+        armSlideWatchdog();
+    }
+
+    /** the idempotent reset every attach/park/trim path rides. */
+    private void resetPageLayer(View layer) {
+        if (layer == null) return;
+        try {
+            layer.animate().cancel();
+            layer.setTranslationX(0f);
+            layer.setAlpha(1f);
+        } catch (Throwable ignored) {}
+    }
+
+    /** the settle: an attached view animates home (end+cancel both
+     *  reset); a detached view resets directly — an animation on a
+     *  detached tree is the corpse's second face. */
+    private void settlePageLayer(View layer, long ms, String door) {
+        if (layer == null) return;
+        try {
+            if (layer.getParent() == null
+                    || !com.bolt.browser.util.SlideReset.animateAllowed(layer.getParent() != null)) {
+                resetPageLayer(layer);
+                logSwipeCommit(door, "cancel");
+                return;
+            }
+            layer.animate().translationX(0f).setDuration(ms)
+                    .setInterpolator(new android.view.animation.DecelerateInterpolator())
+                    .setListener(new android.animation.Animator.AnimatorListener() {
+                        @Override public void onAnimationStart(android.animation.Animator a) {}
+                        @Override public void onAnimationEnd(android.animation.Animator a) {
+                            resetPageLayer(layer);   // BOTH end and cancel reset
+                        }
+                        @Override public void onAnimationCancel(android.animation.Animator a) {
+                            resetPageLayer(layer);
+                        }
+                        @Override public void onAnimationRepeat(android.animation.Animator a) {}
+                    })
+                    .start();
+        } catch (Throwable t) {
+            resetPageLayer(layer);
+        }
+    }
+
+    private void logSwipeCommit(String door, String settle) {
+        try {
+            com.bolt.browser.util.Diag.log(this, "swipe commit " + door
+                    + " settle=" + settle);
+        } catch (Throwable ignored) {}
+    }
+
+    /** the P1 watchdog: no gesture live for >=300 ms + a stale offset =>
+     *  the owner snaps the layer home (the field's "manually dragged
+     *  back" becomes a guarantee). Armed by every setPageTranslation;
+     *  a live gesture re-arms it each frame. */
+    private final Runnable slideWatchdog = new Runnable() {
+        @Override public void run() {
+            try {
+                if (tswipeArmed || tswipeHorizontal) return;
+                boolean snapped = false;
+                for (int i = flContent.getChildCount() - 1; i >= 0; i--) {
+                    View c = flContent.getChildAt(i);
+                    if (c == null) continue;
+                    if (com.bolt.browser.util.SlideReset.watchdogSnap(c.getTranslationX(),
+                            false, com.bolt.browser.util.SlideReset.WATCHDOG_MS)) {
+                        resetPageLayer(c);
+                        snapped = true;
+                    }
+                }
+                if (snapped) logSwipeCommit("idx=-", "watchdog");
+            } catch (Throwable ignored) {}
+        }
+    };
+
+    private void armSlideWatchdog() {
+        try {
+            ui.removeCallbacks(slideWatchdog);
+            ui.postDelayed(slideWatchdog, com.bolt.browser.util.SlideReset.WATCHDOG_MS + 50L);
+        } catch (Throwable ignored) {}
+    }
+
     /**
      * v1.4.37-beta2 (P4) — the drag frame: the content translates by [dx]
      * (a rubber-band 0.25x at an edge), the TARGET tab's snapshot peeks
@@ -3149,7 +3257,7 @@ public class BrowserActivity extends AppCompatActivity {
             int target = tabSwipeTarget(dx);
             boolean atEdge = target < 0;
             float eff = atEdge ? dx * 0.25f : dx;
-            layer.setTranslationX(eff);
+            setPageTranslation(layer, eff);
             // the peek: the target's own last look
             if (target < 0) { endPeek(); return; }
             Tab t = tm.tabs.get(target);
@@ -3177,9 +3285,7 @@ public class BrowserActivity extends AppCompatActivity {
     private void springBackTabLayer() {
         try {
             if (tswipeLayer != null) {
-                tswipeLayer.animate().translationX(0f).setDuration(160L)
-                        .setInterpolator(new android.view.animation.DecelerateInterpolator())
-                        .start();
+                settlePageLayer(tswipeLayer, 160L, "idx=-");
                 tswipeLayer = null;
             }
             if (tswipePeek != null && tswipePeek.getParent() == flContent) {
@@ -3193,10 +3299,13 @@ public class BrowserActivity extends AppCompatActivity {
         } catch (Throwable ignored) {}
     }
 
-    /** the commit's cleanup (the slide's views hand off to showTab — the
-     *  peek + translations die with the detached tree). */
+    /** the commit's cleanup: the OLD layer is reset BEFORE the hand-off —
+     *  showTab may re-attach the SAME WebView instance later
+     *  (Tab.buildWeb returns it while it lives), and the re-attached view
+     *  must never carry the drag's offset (the P1 corpse). */
     private void endTabSlide(boolean commit) {
         try {
+            if (tswipeLayer != null) resetPageLayer(tswipeLayer);
             tswipeLayer = null;
             endPeek();
         } catch (Throwable ignored) {}
@@ -4994,6 +5103,7 @@ public class BrowserActivity extends AppCompatActivity {
                 buildHomeView();
             }
             if (homeView.getParent() != flContent) flContent.addView(homeView);
+            resetPageLayer(homeView);   // v1.4.37-beta3 (P1) — the singleton never carries a stale offset
             flContent.bringChildToFront(homeView);
             settleHomeGrid();   // v1.3.44: un-stick any interrupted entrance
             shown = homeView;
@@ -5029,6 +5139,11 @@ public class BrowserActivity extends AppCompatActivity {
             if (w.getParent() != null && w.getParent() != flContent)
                 ((ViewGroup) w.getParent()).removeView(w);
             if (w.getParent() != flContent) flContent.addView(w);
+            // v1.4.37-beta3 (P1) — THE ATTACH RESET: Tab.buildWeb returns
+            // the SAME WebView instance while it lives; a re-attached view
+            // must never carry a stale slide/edge offset (the black-
+            // remainder corpse). The one owner resets idempotently.
+            resetPageLayer(w);
             w.setVisibility(View.VISIBLE);
             flContent.bringChildToFront(w);
             w.setDownloadListener(downloadListener);
@@ -5585,6 +5700,9 @@ public class BrowserActivity extends AppCompatActivity {
                     // stays attached; showTab makes it VISIBLE + brings it to front
                 } else if (keepHidden != null && keepHidden.contains(c)) {
                     c.setVisibility(View.INVISIBLE);   // attached, not drawn
+                    // v1.4.37-beta3 (P1) — an INVISIBLE media web must never
+                    // carry a stale slide offset into its next show
+                    resetPageLayer(c);
                     // belt & suspenders: assert media-pipeline liveness —
                     // web.onResume() is what thaws a frozen renderer (v1.3.16)
                     try { ((WebView) c).onResume(); } catch (Throwable ignored) {}
