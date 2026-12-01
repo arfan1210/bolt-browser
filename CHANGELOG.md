@@ -4,6 +4,68 @@ Notes for releases published from this repository. Versions before v1.4.10
 were released from the maintainer's earlier private repository — their full
 notes live on the [releases page](https://github.com/arfan1210/bolt-browser-releases/releases).
 
+## [1.4.37-beta3] — 2026-12-01 (WIP 3 pre-release — the FIELD-FIRST GATE
+again: this APK publishes as a PRE-RELEASE ASSET on the releases repo
+ONLY (tag v1.4.37-beta3, versionCode stays 151); /latest keeps serving
+150/1.4.36; no main merge, no tag, no real release until the
+maintainer's read-back on this round's diag lines.)
+
+**The field round three: the swipe commit can no longer leave the page
+part-translated (the one owner + the watchdog), pull-to-refresh works on
+the device where it never fired (the touch-delta arm), the edge swipe
+belongs to Bolt again (the system-gesture exclusion), long-pressing a
+Google result opens the sheet (the anchor is resolved by touch
+coordinates), the youtube injection climb dies for good (the once-per-
+document guard moved INTO the page), tab switches keep their pixels
+through trim storms (the retained switch-snap), the launcher intent's
+diag tells the truth and the tab creep gets a veto, a cold external link
+prewarms the pool before it builds, every URL-carrying diag line truncates
+to the base domain (the LMS-URL leak), and the three settings the
+maintainer hunts for are one tap apart (the settings hub).**
+
+### Field reconciliation (VERIFICATION LAW — every symptom re-verified
+against the beta2 source with file:line evidence FIRST
+(scripts/v1437c/VERIFICATION.md), then a RED probe on the beta2 tree
+(scripts/v1437c/probe_v1437c.py — 24/24 RED on the pristine beta2
+commit 65f090c via the git-worktree run, 24/24 GREEN after the fixes),
+then GREEN. One task premise REFUTED with evidence: the MAIN/launcher
+intent CANNOT spawn a tab (IntentGate vetoes it cold; the body exits at
+getData()==null) — the field's "act=MAIN tab=new" line was the diag's
+lie (it printed before any spawn decision); the REAL creep hole is the
+cold re-delivery of a base VIEW intent without the history flag.)
+
+| Field symptom (the beta2 diag) | Root cause (file:line on beta2) | The fix (beta3) | The read-back this release waits for |
+| --- | --- | --- | --- |
+| (a) swipe-to-switch sometimes leaves the page part-translated, black remainder | `BrowserActivity.endTabSlide` (3196-3203) nulls the layer ref without resetting translationX; `Tab.buildWeb` (331) returns the SAME WebView on the next show; showTab's attach (5029-5033) never resets; TWO unowned writers (the slide + the edge peek) | THE ONE OWNER: every write routes through setPageTranslation; every attach/park/trim path resets (resetPageLayer); settles reset on end AND cancel; a 300 ms idle watchdog snaps stale offsets home (util/SlideReset) | 50 rapid swipes incl. mid-settle switches + trim storms -> zero stuck offsets; `swipe commit idx= settle=ok\|cancel\|watchdog` |
+| (b) pull-to-refresh NEVER fires (zero ptr lines in 15 min) | the whole gesture rode the nested-scroll contract (`MediaAwareContent.handlePullScroll` 353-368 — dyUnconsumed<0 only); OVER_SCROLL_NEVER (Tab.java:389) + the OEM WebView never dispatch it; the pref default was ALREADY ON and the pane had NO interception (2 of 3 hypotheses refuted) | the touch-delta arm is the PRIMARY door (onInterceptTouchEvent + util/PtrTouchGate: at top, vertical-down, no selection); the nested leg stays as belt; same reload-to-X commit | `ptr arm=1 scrollY=0 door=touch` + `ptr commit=1` on every top pull; zero mid-page commits |
+| (c) edge-swipe back indistinguishable from Realme system back | ZERO setSystemGestureExclusionRects in the tree; the edge overlay is an ordinary View and ColorOS owns the edge before the activity dispatch | both edge bands request exclusion (util/EdgeExclusion — 22 dp, inside the OS 200 dp cap, re-applied per layout); the diag names the door it can see | `edgeNav excl=2 band=66 door=bolt` at startup; `edgeNav arm=1 door=bolt` + the peek with gesture nav ON |
+| (d) long-press on Google results opens NOTHING | the sync getHitTestResult is UNKNOWN on wrapped anchors AND the beta2 gate's NONE exit sat BEFORE the async requestFocusNodeHref resolver was built — the "async leg" was unreachable dead code | BOTH resolvers build for EVERY long-press; the PRIMARY door resolves by touch coordinates in the page (elementFromPoint(x,y).closest('a') — util/AnchorResolve); the sheet opens for ANY resolved http(s) href; selection never stolen | `longpress type= resolved=1 door=sheet src=coords` on Google results / YouTube titles / Wikipedia refs |
+| (e) youtube SPA hops STILL climb: inj 3/4/5, bytes +32,016/hop | the once-per-document guard keyed on a gen counter that onPageStarted bumps on EVERY same-document (pushState) hop (`BrowserActivity.java:7389`); the beta2 backstop self-mark was honest but the KEY was mutable | THE NEW MECHANISM: the once-per-document guard lives IN THE PAGE (window.__boltCosmeticArmed, set by the payload itself, dies with the document); every cosmetic door consults it FIRST (~45 B); the payload self-guards; the Java gen token is retired from cosmetics | 5 youtube SPA hops -> inj<=2, bytes<=~2 KB per hop on an armed document; `cosmetic consult armed door=` |
+| (f) 8x snap=miss fadeMs=200, each after trim thumbnailsDropped | the trim diet (v1.3.25) recycles t.snap for every non-active tab — exactly the bitmap the P3 overlay paints | the retained switch-snap store (util/SwitchSnapStore: <=1/4 scale, <=360 px, RGB_565, LRU 20, <=~4 MB) captured BEFORE any drop, exempt from the diet; the overlay falls to it (src=mem) | >=90% snap=hit after trim storms; `tab switch snap=hit src=mem` + `snap retain n=` |
+| (g) "act=MAIN tab=new host=" — the launcher spawns a tab?; tabs crept 71->72->74 | REFUTED: MAIN cannot spawn (IntentGate vetoes cold, getData()==null exits); the diag printed BEFORE any spawn decision — false evidence. The REAL hole: a cold re-delivery of the base VIEW intent without the history flag spawns a duplicate of a held tab | the diag fires ONLY at the spawn points with the real action; the COLD REPLAY VETO (a VIEW whose url rides a restored tab never spawns); every cold start logs `tabs cold=N` | 3 cold launcher launches -> `tabs cold=` unchanged; external links unaffected |
+| (h) every cold external VIEW reads take=miss prewarmMs=-1 | BoltApp posts the pool prewarm at +250 ms; the intent's WebView builds INSIDE onCreate at ~+200 ms — the post loses the race every time | an external door prewarms SYNCHRONOUSLY before handleIntent (the cost moves, never doubles; the launcher path untouched) | cold external opens read `take=hit`; `perf launch ms=` stays <=1200 (1179 observed — no regression) |
+| (i) PRIVACY LEAK: "dl offer https://elearn.../pluginfile.php/..." | the dl-offer line carried a raw 100-char URL slice; nav step / nav drift / nav force / offline fail / http fail / ssl fail / upload auth carried raw URLs too | Fx.diagHost (base domain + path hash) at EVERY URL-carrying emitter; the sweep gate-pinned with example.edu fixtures | zero full-URL diag lines in a 15-min session incl. private-host downloads |
+| (j) the three settings he hunts for are hard to find | gestures lived inside the THEME screen; desktop mode had NO hub presence (0 grep hits); userscripts rode a satellite of a satellite; the search had no synonyms and the toolbar-swipe toggle was unindexed | the settings hub: nine stable sections; Tabs & gestures holds ALL FIVE toggles; Site settings pins the live site + opens the SAME per-site sheet (one owner, two doors); Userscripts is top-level; search synonyms pinned (desktop/pc/computer; tampermonkey/greasyfork/gm; gesture/swipe) | each named path <=2 taps or one search; no pref key changed (the census gate pins it) |
+
+### Verification record
+
+- scripts/v1437c/VERIFICATION.md — the file:line table, the verdicts
+  (AGREE / PARTIAL-AGREE with the P7 refutation), the P2's two refuted
+  hypotheses.
+- scripts/v1437c/probe_v1437c.py + red/green_v1437c_evidence.txt —
+  24/24 RED on the pristine beta2 commit, 24/24 GREEN here, the
+  compiled decision-class row sweep included (SlideReset /
+  PtrTouchGate / EdgeExclusion / AnchorResolve / CosmeticGuard /
+  SwitchSnapStore / IntentDoor — PURE, zero Android imports).
+- test_v1437c.py (the 94th rung, 74 checks) wired into release.sh; the
+  dated re-points: test_v1431/1433/1435b/1437 (the cosmetic gen-token
+  checks re-pointed to the page-marker consult), test_v1418 (the search
+  breadcrumb renamed), test_adblock (the cosmeticInjectOnce payload),
+  test_reloadgate (the hub's dock-flip recreate), test_v1389 + twenty
+  escaped-form pins (repin_gates_1437c.py). THE FULL LADDER 94/94 ALL
+  GREEN; the FULL Robolectric suite (55+ tests incl. the launch smoke)
+  BUILD SUCCESSFUL.
+
 ## [1.4.37-beta2] — 2026-12-01 (WIP 2 pre-release — the FIELD-FIRST GATE
 again: this APK publishes as a PRE-RELEASE ASSET on the releases repo
 ONLY (tag v1.4.37-beta2, versionCode stays 151); the live scanner from

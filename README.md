@@ -436,104 +436,138 @@ backup, rebuilt the toolchain with one script, and re-ran the FULL
 verification (gates + suite + signed build + cert check + size law)
 before publishing.
 
+**v1.4.37-beta3 — THE FIELD ROUND III** (the thirty-second session,
+2026-12-01, wip3). Ten fixes off the beta2 read-back; the accepted rows
+(qr live+gallery, the external-link duplication, the launch law, the
+warm pool) touch NOTHING. THE FIELD-FIRST GATE governs as before: the
+beta3 APK is a PRE-RELEASE ASSET on the releases repo ONLY (versionCode
+stays 151, versionName "1.4.37-beta3"), no tag on main until the
+maintainer's read-back. THE VERIFICATION RECORD:
+scripts/v1437c/VERIFICATION.md (file:line on the beta2 tree 65f090c
+BEFORE each fix; TWO task hypotheses refuted — P2's "pref default OFF"
+reads default ON and the pane had NO interception — and ONE premise
+refuted: P7's MAIN intent CANNOT spawn a tab, the field's "act=MAIN
+tab=new" line was the diag's own lie, the real creep hole is the OEM's
+cold re-delivery of a base VIEW intent without the history flag).
+
+- P1 THE ONE OWNER of the page-layer transform: the commit nulled its
+  layer ref but Tab.buildWeb returns the SAME WebView on the next show
+  (and homeView is a singleton) — the re-attached view carried the drag
+  offset ("black remainder until manually dragged back"). One writer
+  (setPageTranslation), every attach/park/trim path resets
+  (resetPageLayer), settles reset on end AND cancel (never animate a
+  detached view), a 300 ms idle watchdog snaps stale offsets home
+  (util/SlideReset). Diag `swipe commit idx= settle=ok|cancel|watchdog`.
+- P2 THE PTR TOUCH-ARM: PTR never fired because the gesture rode ONLY
+  the nested-scroll contract and the field's OVER_SCROLL_NEVER-era OEM
+  WebView never dispatches the unconsumed negative dy (the arm diag's
+  fifteen silent minutes = the proof). The pane intercepts a
+  vertical-down drag at the top BEFORE the child consumes it
+  (util/PtrTouchGate) and commits through the same reload-to-X law; the
+  nested leg stays as belt. Diag `ptr arm=1 scrollY= door=touch` +
+  `ptr commit=` + `ptr refreshMs=`.
+- P3 THE SYSTEM-GESTURE EXCLUSION LAW: zero
+  setSystemGestureExclusionRects anywhere — ColorOS owned the edge
+  before the dispatch. Both bands request exclusion (util/EdgeExclusion,
+  22 dp inside the OS 200 dp cap, re-applied per layout). Diag
+  `edgeNav excl= band= door=bolt|system` + `arm=1 door=bolt` + `commit=`.
+- P4 THE ANCHOR COORDINATES DOOR: the beta2 gate's NONE exit sat BEFORE
+  the async requestFocusNodeHref resolver was built (unreachable dead
+  code for wrapped anchors). Both resolvers build for EVERY long-press;
+  the primary door resolves by touch coordinates
+  (elementFromPoint(x,y).closest('a') — util/AnchorResolve); the sheet
+  opens for ANY resolved http(s) href; selection never stolen. Diag
+  `longpress type= resolved= door=sheet|image|selection src=coords`.
+- P5 THE PAGE-MARKER COSMETIC GUARD (the NEW mechanism — the second
+  failed read-back on this symptom forbids constants): the once-per-
+  document guard keyed on a gen counter that onPageStarted bumps on
+  EVERY same-document (pushState) hop — each youtube SPA hop re-sent
+  the 32 KB cosmetic payload (+32,016 B/hop). The guard lives IN THE
+  PAGE (window.__boltCosmeticArmed, set by the payload itself, dies
+  with the document); every cosmetic door consults it FIRST (~45 B);
+  the payload self-guards in-page; the Java gen token is retired;
+  the dark verdict cache untouched. Diag `cosmetic consult armed door=
+  host=` / `cosmetic inject door= host= bytes=`.
+- P6 THE RETAINED SWITCH-SNAP STORE: the trim diet drops thumbnails
+  FIRST — exactly the overlay's pixels (8x snap=miss after trim). Every
+  non-active tab keeps a downscaled snap (util/SwitchSnapStore: <=1/4
+  scale, <=360 px, RGB_565, LRU 20, <= ~4 MB) captured BEFORE any drop
+  and exempt from the diet; the overlay falls to it. Diag
+  `tab switch snap=hit src=full|mem|home` + `snap retain n= bytes=`.
+- P7 THE INTENT DOOR: the spawn diag fires ONLY at the spawn points
+  with the real action (the beta2 line was false evidence); the COLD
+  REPLAY VETO (a cold VIEW whose url already rides a restored tab never
+  spawns a duplicate — IntentDoor.isReplay; genuinely new links still
+  open; warm onNewIntent always handles); every cold start logs
+  `tabs cold=N active= act=` (the 3-launch read-back).
+- P8 THE COLD EXTERNAL PREWARM: the +250 ms posted prewarm lost the
+  race to the intent's in-onCreate build (~+200 ms) every time. An
+  external door prewarms SYNCHRONOUSLY before handleIntent (the cost
+  moves, never doubles; the launcher path untouched; the launch law
+  re-measured at release — 1179 observed, no regression allowed).
+- P9 THE DIAG PRIVACY SWEEP: "dl offer" carried a raw 100-char slice —
+  a private LMS URL rode the diag verbatim. Fx.diagHost (base domain +
+  path hash) rides EVERY URL-carrying emitter (dl offer, offline/http/
+  ssl fail, upload auth, nav step/drift/force, shortUrl) — the sharpened
+  probe caught four leaks the first pass missed; the gate pins the set
+  with example.edu fixtures.
+- P10 THE SETTINGS HUB: nine stable sections; the THREE named fixtures
+  inline — "Tabs & gestures" (ALL FIVE toggles, moved out of the theme
+  screen, pref keys untouched), "Site settings" (the live site pinned +
+  "Desktop site for this page" opening the SAME per-site sheet — one
+  owner, two doors via BrowserActivity.siteSettingsOpener),
+  "Userscripts" (top-level). Search synonyms pinned (desktop/pc/
+  computer; tampermonkey/greasyfork/gm; gesture/swipe/pull/dock); the
+  toolbar-swipe toggle was MISSING from the index entirely. NO behavior
+  changes; <=2 taps or one search per fixture.
+
+Gates: test_v1437c.py (the 94th rung, 74 checks) + the dated re-points
+(test_v1431/1433/1435b/1437 the page-marker consult; test_v1418 the
+renamed breadcrumb; test_adblock the cosmeticInjectOnce payload;
+test_reloadgate the hub's dock-flip recreate; test_v1389 + twenty
+escaped pins — repin_gates_1437c.py); the FULL ladder 94/94 ALL GREEN;
+the FULL Robolectric suite (the launch smoke included) BUILD SUCCESSFUL.
+RED/GREEN: probe_v1437c.py — 24/24 RED on the pristine beta2 commit +
+24/24 GREEN, the compiled decision-class rows included (SlideReset /
+PtrTouchGate / EdgeExclusion / AnchorResolve / CosmeticGuard /
+SwitchSnapStore / IntentDoor — PURE, zero Android imports). OPEN
+READ-BACKS: the 50-swipe stuck-offset count; ptr arm=/commit=; edgeNav
+door=; longpress door= on Google results; 5-hop youtube inj=/bytes=;
+snap=hit rate after trim; the 3-launch tab-count delta; cold VIEW take=;
+the three settings tap counts; a privacy-clean diag dump — plus beta2's
+outstanding rows (qr gallery plan=, web pool take=, tab switch snap= +
+home park=, the gesture frame times, intent view face=, tab back door=,
+qr fps= held 30 s, qr green stats, perf launch ms=, tab prefetch idx=).
+Two consecutive failed read-backs on one symptom = switch strategy, not
+constants.
+
 **v1.4.37-beta2 — THE FIELD ROUND II** (the thirty-first session,
 2026-12-01, wip2). Ten fixes off the wip1 read-back; the live scanner
-is GREEN in the field and is NOT reworked (diag additions only); the
-FIELD-FIRST GATE governs this round the same way: the beta2 APK
-publishes as a pre-release asset on the releases repo ONLY (versionCode
-stays 151, versionName "1.4.37-beta2"), no tag on main, no real release
-until the maintainer's read-back. THE VERIFICATION RECORD:
-scripts/v1437b/VERIFICATION.md — every root cause re-verified against
-the wip1 source with file:line BEFORE the fix, three VERIFY-ABSENCE
-checks failing honestly (the toolbar swipe v1.3.37, the edge swipe
-v1.3.36 and pull-to-refresh v1.3.35 EXISTED — the round upgrades them;
-the task's "no long-press menu exists" premise also failed — the menu
-existed but rode the unreliable synchronous hit-test).
-
-- P1 — THE GALLERY ORCHESTRATOR: the 2 MB-chess.com-screenshot corpse
-  (cost rides PIXELS, not JPEG bytes). The ladder opened at the
-  screenshot's full pixel count and decodeRobust paid every losing leg
-  before the winning geometry (the LegGate evidence: plain 91 ms miss /
-  green-full 589 ms MISS / centre-80% crop 298 ms HIT). Now:
-  QrCore.decodeGalleryFrame (the live plan's shape — session memory
-  first, plain, ONE half-res chroma probe + the spread branch, the
-  evidence-timed order, halfArgb PURE) + Qr.decodeUri rebuilt (EXIF
-  pre-rotation; the ~2.6 MP first pass; the downscale rungs; the <=8 MP
-  rung; the TRUE full-res pass as a LATER rung — the dated re-point of
-  the v1.4.28 law; the decodeRobust safety net). Diag: `qr gallery
-  plan=/winner=/ms=/scale=/mem=`. Compiled probe: 254-332 ms vs the
-  walk 1250-1393 ms, text identical.
-- P2 — THE WEBPOOL REFILL LAW: the pool pre-warmed ONE spare per
-  process and take() drained it forever (tab #2+ paid the ~300 ms
-  stutter again). Every take() re-arms the ~1.5 s idle refill (main
-  thread, one slot, idempotent; skips under trim >= MODERATE via the
-  BoltApp.onTrimMemory hook or low-RAM). Diag: `web pool take=hit|miss
-  prewarmMs=/refillMs=`.
-- P3 — THE SURFACE LAW: the home->new ghost's surviving stale raster
-  was goHome's never-blanked WebView (attached-invisible under the
-  media-carry law) + the attach-before-first-paint window. THE BLANK
-  PARK (ParkGate.decide — the ONE exception is the media-carry
-  itself), THE HOME SNAP, and the DESTINATION-CORRECT SNAPSHOT OVERLAY
-  (Tab.snap cross-tab / the home snap leaving-home; crossfade <=200 ms;
-  onPageCommitVisible retires it on cold restores). Diag: `tab home
-  park=blank|media-carry` + `tab switch snap=hit|miss fadeMs=200`.
-- P4/P5 — THE GESTURE UPGRADES (not new gestures — the VERIFY-ABSENCE
-  law held): the toolbar swipe slides the PAGE under the finger
-  (util/SwipeNav PURE: the 1.2:1 vertical slop, the fraction, the
-  threshold+velocity decision with the decisive fling; the target's
-  snapshot peeks full-slide; the haptic commit lands through the P3
-  overlay); the edge swipe translates the page at 0.6x parallax over a
-  dimmed reveal + the arrow (util/EdgeNav PURE: the selection
-  ActionMode arm veto; the honest dated note — a history step's
-  destination has no cheap snapshot, the peek is translate-and-reveal,
-  never a faked render). Both ride their existing default-ON toggles.
-- P6 — THE PTR SELECTION GATE (PTR shipped in v1.3.35): util/PtrGate +
-  BoltWeb.actionModeActive — a text selection can never turn into a
-  refresh; `ptr arm=1 sel=` diag.
-- P7 — THE CHOOSER LAW: ALL FIVE VIEW faces were icon aliases (exactly
-  one enabled at a time) — the resolver's answer depended on the
-  runtime icon state + OEM alias-filter handling. Exactly ONE exported
-  VIEW-capable component now: the MAIN face carries the complete filter
-  set; the aliases carry LAUNCHER ONLY (the v1.3.83 immortal-default
-  contract untouched); the VIEW door ALWAYS opens a NEW tab recorded as
-  a spawned child (the maintainer decision). Diag: `intent view face=
-  act= tab=new host=`. The Robolectric ViewResolutionTest pins the
-  manifest resolution incl. the ZERO-ALIAS corpse row.
-- P8 — THE RELIABLE LONG-PRESS SHEET: the v1.3.39 menu existed but rode
-  the synchronous getHitTestResult alone (an OEM WebView that never
-  pre-computed the anchor -> NO menu). util/HitTestGate (PURE) + the
-  themed sheet (new tab / background tab / copy / share + the image
-  rows); the RESOLVED url rides the async requestFocusNodeHref answer.
-- P9 — THE SPAWNED-CHILD BACK LAW: openerTid + spawnedWithUrl persist
-  in tabs.json (op=/sw=) on every spawning door; util/TabBackGate
-  (PURE) decides close-to-parent vs an ordinary history step — ONLY for
-  tabs spawned with a link/download, NEVER for the user's blank tabs
-  (the maintainer's scope); closeChildToParent activates the opener
-  (fallback: the most recent non-child tab). Diag: `tab back
-  door=close-to-parent idx=/opener=`.
-- P10 — THE CONSUMED-ONCE INTENT LAW: the singleTask relaunch from
-  Recents re-delivered the task's base VIEW intent while tabs.json had
-  already restored that tab (+1 duplicate per launch). util/IntentGate
-  (PURE — the FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY veto; onNewIntent
-  always handles) + the handled intent ERASED (setIntent ACTION_MAIN).
-  The 3x-relaunch probe is the read-back.
-
-Gates: test_v1437b.py (the 93rd rung, 37 checks incl. the compiled REAL
-decision-class row sweep) + the dated re-points (test_v1383 the chooser
-law; test_v1389 the beta2 pin; test_v1412/1413/1414 the search filters
-6 -> 2 faces; test_v1427/1428 the ladder re-point — the corpse fixtures
-keep their classic path; test_v1434 the era-diet names wrap-tolerantly);
-the FULL ladder 96/96 green; the Robolectric suite 29 -> 55 ALL GREEN
-(IntentGateTest / TabBackGateTest / GestureGatesTest /
-ViewResolutionTest new). repin_gates_1437b.py carries the version sweep
-(53 gate files -> 151/1.4.37-beta2; --restore puts 1.4.37 back). OPEN
-READ-BACKS (the FIELD-FIRST GATE's ask): `qr gallery plan=` on the 2 MB
-chess.com shot + the WhatsApp shot; `web pool take=`; `tab switch snap=`
-+ `tab home park=`; the gesture frame times; `intent view face=`;
-`tab back door=`; the 3x-relaunch duplicate count — plus wip1's
-outstanding lines (qr fps= held 30 s; qr legs plan= on a live chess.com
-scan; qr green stats; perf nav inj=/bytes= across 5 youtube SPA hops;
-perf launch ms=; tab prefetch idx=).
+was GREEN in the field and NOT reworked. Superseded read-backs came
+back in the beta3 round (qr live+gallery "perfect, fast", the
+external-link duplication FIXED, launch <=1179 ms, warm pool hits, the
+dark verdict cache hits) — the full beta2 mechanics live in
+test_v1437b.py + scripts/v1437b/VERIFICATION.md + the CHANGELOG's beta2
+table. The laws this round minted, in one line each: the GALLERY
+ORCHESTRATOR (decodeGalleryFrame — the ~2.6 MP first pass, the
+probe-first chroma jump, EXIF pre-rotation, the true full-res pass as a
+LATER rung — the dated v1.4.28 re-point), THE WEBPOOL REFILL LAW
+(every take() re-arms the ~1.5 s idle refill; a trim >= MODERATE never
+grows the pool), THE SURFACE LAW (the blank park + the home snap + the
+destination-correct snapshot overlay, ParkGate's media-carry exception),
+the gesture upgrades (SwipeNav's page slide + EdgeNav's 0.6x parallax
+peek + the PtrGate selection veto — the VERIFY-ABSENCE law held: all
+three EXISTED, the round upgraded them), THE CHOOSER LAW (exactly ONE
+exported VIEW face; the aliases carry LAUNCHER ONLY; an external link
+ALWAYS opens a spawned-with-URL child), THE RELIABLE LONG-PRESS SHEET
+(HitTestGate + the async requestFocusNodeHref answer), THE SPAWNED-
+CHILD BACK LAW (openerTid + spawnedWithUrl persist in tabs.json;
+TabBackGate closes only true children onto their opener), and THE
+CONSUMED-ONCE INTENT LAW (IntentGate's history veto + the handled
+intent ERASED — setIntent ACTION_MAIN; tabs.json is the single tab
+memory). Gates: test_v1437b.py (the 93rd rung, 37 checks); the
+Robolectric suite 29 -> 55; the ladder 96/96; 18/18 RED on the pristine
+wip1 commit + 18/18 GREEN.
 
 **v1.4.37 — THE PROVEN-ENGINE ROUND** (the thirtieth session,
 2026-12-01). Seven fixes off the v1.4.36 field read-backs; the FIELD-FIRST
