@@ -6,6 +6,17 @@ package com.bolt.browser.util;
  * the angle, the undo, the letterbox scale — lives here so the gates run
  * the REAL numbers the app shows, not a transcription.
  *
+ * v1.4.37 — RETIRED FROM THE LIVE PATH (dated 2026-12-01, P1): the scanner
+ * rides CameraX now — Preview owns the display transform (every HAL /
+ * producer quirk, re-derived on configuration change) and ImageAnalysis
+ * supplies truthful rotationDegrees per frame, so no call site consumes
+ * thetaFor/netDisplayed/undoFill/letterboxScale anymore. The class SURVIVES
+ * deliberately: fifteen committed gate rungs compile this pure math and the
+ * geometry record (the producer-flip corpse class of v1.4.30-36) is the
+ * reason the CameraX migration exists — deleting the class would orphan the
+ * gates for no functional gain. Nothing here runs in the app's live path
+ * after this date.
+ *
  * THE ALWAYS-FILL LAW (the v1.4.35 field corpse): TextureView's implicit
  * buffer->view mapping is the ANISOTROPIC FILL stretch — the buffer is
  * stretched to the view bounds, whatever the shapes. The undo is therefore

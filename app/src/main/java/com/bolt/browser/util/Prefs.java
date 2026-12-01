@@ -129,6 +129,38 @@ public class Prefs {
         } catch (Throwable ignored) {}
     }
 
+    /**
+     * v1.4.37 — THE DATED QR-MEASURED-ROTATION MIGRATION (2026-12-01, run
+     * once per QrScanActivity open): the persisted MEASURED rotation
+     * corrections are DEAD. The qrMeasRot.&lt;model&gt;.&lt;sensor&gt; keys (the
+     * v1.4.36 marker leg's per-device quarter-turn, written once per
+     * (model, sensor)) rode a measurement leg that NEVER MEASURED on the
+     * field device — the stripe-pattern capture dies on this HAL's
+     * compositor (the "qr calib arm ... attempt=1" then "qr calib timeout"
+     * diag, never an attempt=2) — and a correction that exists only
+     * sometimes cannot steer the scene. The v1.4.37 scanner rides CameraX
+     * (Preview owns the transform; ImageAnalysis supplies truthful
+     * rotationDegrees per frame) and carries NO persisted correction at
+     * all: held vertical is upright with zero taps by construction. Every
+     * matching key is DELETED here; no code path reads or writes them
+     * after this date. (A scan open re-runs the migration — keys absent
+     * after the first pass make it a no-op.)
+     */
+    public void migrateQrRotV1437() {
+        try {
+            java.util.List<String> dead = new java.util.ArrayList<>();
+            synchronized (WRITE_LOCK) {
+                java.util.Iterator<String> it = global.keys();
+                while (it.hasNext()) {
+                    String k = it.next();
+                    if (k != null && k.startsWith("qrMeasRot.")) dead.add(k);
+                }
+                for (String k : dead) global.remove(k);
+            }
+            if (!dead.isEmpty()) scheduleWrite();
+        } catch (Throwable ignored) {}
+    }
+
     // ---- v1.3.79 — THE WRITE DEBOUNCE (the tap-lag fix, root cause #1) ----
     // set() used to serialize the ENTIRE prefs.json and write it to flash
     // on the CALLING thread (the main thread) on EVERY change — and the

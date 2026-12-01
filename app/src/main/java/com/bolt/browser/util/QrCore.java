@@ -749,6 +749,179 @@ public final class QrCore {
         return out;
     }
 
+    // ------------------------------------------------- v1.4.37
+    // THE UPRIGHT CROP + THE LIVE PLANE (P1/P2): CameraX's ImageAnalysis
+    // supplies truthful rotationDegrees per frame; the live path rotates
+    // upright AND crops to the viewfinder in ONE pass — the decoder never
+    // touches the full 1.9 MP frame again. PURE (gate-compiled): no
+    // Android imports, the real numbers the app runs.
+
+    /** a tight byte plane + its dims (the rotate/crop output). */
+    public static final class Plane {
+        public final byte[] data;
+        public final int w, h;
+        public Plane(byte[] d, int w, int h) {
+            this.data = d; this.w = w; this.h = h;
+        }
+    }
+
+    /** v1.4.37 — PURE (gate-compiled): rotate a byte plane by rotDeg
+     *  CLOCKWISE (the CameraX rotationDegrees convention — the angle that
+     *  makes the frame upright) and crop the upright window (l,t,r,b —
+     *  right/bottom EXCLUSIVE, upright coords, clamped) in ONE pass: for
+     *  each output pixel the source index derives directly, so the full
+     *  frame is never materialized. rotDeg 0/90/180/270; any other value
+     *  reads as 0. Returns null on degenerate input. The mapping law:
+     *   0   : upright = sensor (crop only)
+     *   90  : upright(x', y') = sensor(y, W-1-x)   (upright W'=h, H'=w)
+     *   180 : upright(x', y') = sensor(W-1-x, H-1-y)
+     *   270 : upright(x', y') = sensor(H... see code) — the CCW twin.
+     *  Gate-pinned by scripts/test_v1437.py section C (every quarter-turn
+     *  x the crop-window math against hand-built planes). */
+    public static Plane rotateCropY(byte[] y, int w, int h, int rotDeg,
+            int l, int t, int r, int b) {
+        try {
+            if (y == null || w <= 0 || h <= 0 || y.length < w * h) return null;
+            int rot = ((rotDeg % 360) + 360) % 360;
+            int upW = (rot == 90 || rot == 270) ? h : w;
+            int upH = (rot == 90 || rot == 270) ? w : h;
+            if (l < 0) l = 0;
+            if (t < 0) t = 0;
+            if (r > upW) r = upW;
+            if (b > upH) b = upH;
+            if (r - l < 1 || b - t < 1) return null;
+            int cw = r - l, chh = b - t;
+            byte[] out = new byte[cw * chh];
+            switch (rot) {
+                case 90:
+                    // THE CW QUARTER-TURN (the CameraX rotationDegrees
+                    // convention): the old top row -> the new right
+                    // column; the old left column -> the new top row.
+                    //   new(x', y') = old(srcX = y', srcY = h-1-x')
+                    for (int oy = 0; oy < chh; oy++) {
+                        int upY = t + oy;          // y'
+                        int srcX = upY;            // srcX = y'
+                        int orow = oy * cw;
+                        for (int ox = 0; ox < cw; ox++) {
+                            int upX = l + ox;      // x'
+                            int srcY = h - 1 - upX;
+                            out[orow + ox] = y[srcY * w + srcX];
+                        }
+                    }
+                    break;
+                case 180:
+                    for (int oy = 0; oy < chh; oy++) {
+                        int upY = t + oy;
+                        int srcY = h - 1 - upY;
+                        int orow = oy * cw;
+                        for (int ox = 0; ox < cw; ox++) {
+                            int upX = l + ox;
+                            out[orow + ox] = y[srcY * w + (w - 1 - upX)];
+                        }
+                    }
+                    break;
+                case 270:
+                    // THE CCW TWIN (270 CW):
+                    //   new(x', y') = old(srcX = w-1-y', srcY = x')
+                    for (int oy = 0; oy < chh; oy++) {
+                        int upY = t + oy;          // y'
+                        int srcX = w - 1 - upY;
+                        int orow = oy * cw;
+                        for (int ox = 0; ox < cw; ox++) {
+                            int upX = l + ox;      // x'
+                            int srcY = upX;
+                            out[orow + ox] = y[srcY * w + srcX];
+                        }
+                    }
+                    break;
+                default:
+                    for (int oy = 0; oy < chh; oy++) {
+                        int srcY = t + oy;
+                        int orow = oy * cw;
+                        System.arraycopy(y, srcY * w + l, out, orow, cw);
+                    }
+                    break;
+            }
+            return new Plane(out, cw, chh);
+        } catch (Throwable th) {
+            return null;
+        }
+    }
+
+    /** v1.4.37 — PURE (gate-compiled): the 2x2 MEAN downsample of a chroma
+     *  plane (the greenness half-res attempt's input — the live crop's
+     *  U/V planes halve before the greenness morphology runs). Averaging
+     *  (not sampling) keeps the soft dot chroma: a sampled half plane can
+     *  land on a dot's quiet zone and lose the module. Returns dims
+     *  ceil(w/2) x ceil(h/2). Null on degenerate input. */
+    public static byte[] halfChroma(byte[] c, int w, int h) {
+        try {
+            if (c == null || w <= 0 || h <= 0 || c.length < w * h) return null;
+            int hw = (w + 1) / 2, hh = (h + 1) / 2;
+            byte[] out = new byte[hw * hh];
+            for (int r = 0; r < hh; r++) {
+                int r0 = 2 * r, r1 = Math.min(r0 + 1, h - 1);
+                for (int c2 = 0; c2 < hw; c2++) {
+                    int c0 = 2 * c2, c1 = Math.min(c0 + 1, w - 1);
+                    int s = (c[r0 * w + c0] & 0xFF) + (c[r0 * w + c1] & 0xFF)
+                            + (c[r1 * w + c0] & 0xFF) + (c[r1 * w + c1] & 0xFF);
+                    out[r * hw + c2] = (byte) (s / 4);
+                }
+            }
+            return out;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /** v1.4.37 — PURE (gate-compiled): THE GREENNESS STATS (the P2d diag —
+     *  the field's floor-tuning evidence, no more guessing): over a
+     *  greenness plane,
+     *   max    — the plane's peak (the code's ceiling);
+     *   p99out — the 99th percentile of the pixels OUTSIDE the dot band
+     *            (the glare/exposure ceiling the floor must clear);
+     *   band   — the dot-band pixel count at the current floor
+     *            (floor <= v < floor*2 — the modules' home);
+     *   floor  — THE FLOOR LAW: max(8, 5/12 of the plane max) — the
+     *            5/12 window the live leg's dot band reads against,
+     *            scaled to the plane max (an exposure shift moves the
+     *            band with the scene instead of a fixed constant).
+     *  Returns {max, p99out, band, floor}; null on degenerate input. */
+    public static long[] greenStats(byte[] g, int w, int h) {
+        try {
+            if (g == null || w <= 0 || h <= 0 || g.length < w * h) return null;
+            int n = w * h;
+            int max = 0;
+            for (int i = 0; i < n; i++) {
+                int v = g[i] & 0xFF;
+                if (v > max) max = v;
+            }
+            int floor = Math.max(8, max * 5 / 12);
+            int band = 0;
+            int[] hist = new int[256];
+            for (int i = 0; i < n; i++) {
+                int v = g[i] & 0xFF;
+                hist[v]++;
+                if (v >= floor && v < floor * 2) band++;
+            }
+            long outside = n - band;
+            int p99out = 0;
+            if (outside > 0) {
+                long target = (outside * 99 + 99) / 100;
+                long acc = 0;
+                for (int v = 255; v >= 0; v--) {
+                    if (v >= floor && v < floor * 2) continue;
+                    acc += hist[v];
+                    if (acc >= target) { p99out = v; break; }
+                }
+            }
+            return new long[]{max, p99out, band, floor};
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+
     /**
      * v1.4.27 — PURE (probe-pinned): a sub-rectangle crop of an ARGB buffer
      * (l, t, r, b — right/bottom EXCLUSIVE, clamped to the source). Null
@@ -859,7 +1032,15 @@ public final class QrCore {
     public static final int LEG_CHROMA = 5;         // the chroma-spread plane
     public static final int LEG_HALF_DILATE = 6;    // half + dilate3x3
     public static final int LEG_GREEN = 7;          // the greenness plane
-    public static final int LEG_COUNT = 8;
+    // v1.4.37 (P2b) — THE HALF-RES GREENNESS ATTEMPT: the same greenness
+    // leg on the HALF-scale planes — the morphology (floor skip + the
+    // dilate/close kit) runs on 1/4 the pixels first; the full-res green
+    // leg rides only as the second attempt. The dot modules' chroma
+    // survives the 2x2 mean (halfChroma), and the floor skip reads the
+    // half plane's OWN max — the law scales to the plane it measures
+    // (the exposure shift moves the band with the scene).
+    public static final int LEG_GREEN_HALF = 8;     // the half-scale greenness plane
+    public static final int LEG_COUNT = 9;
 
     public static String legName(int leg) {
         switch (leg) {
@@ -871,6 +1052,7 @@ public final class QrCore {
             case LEG_CHROMA: return "chroma";
             case LEG_HALF_DILATE: return "half-dilate";
             case LEG_GREEN: return "green";
+            case LEG_GREEN_HALF: return "green-half";
             default: return "?";
         }
     }
@@ -986,17 +1168,28 @@ public final class QrCore {
             boolean colored = chroma != null && chromaMaxSpread(chroma) >= 8;
             if (hit == null) {
                 if (colored) {
-                    // JUMP STRAIGHT to the greenness leg (the chess.com
+                    // JUMP STRAIGHT to the greenness legs (the chess.com
                     // corpse); the full-res closing/quarter legs are SKIPPED
                     // on colored frames — a code the luma cannot separate
-                    // gains nothing from luma morphology
-                    long t0 = System.nanoTime();
-                    hit = runLiveLeg(LEG_GREEN, y, w, h, uv, new byte[][]{u, v});
-                    long t1 = System.nanoTime();
-                    plan[n] = LEG_GREEN;
-                    ms[n] = (t1 - t0) / 1000000;
-                    n++;
-                    if (hit != null) winner = LEG_GREEN;
+                    // gains nothing from luma morphology.
+                    // v1.4.37 (P2b): the HALF-RES green attempt rides FIRST
+                    // (the morphology on 1/4 the pixels — the same floor
+                    // skip reads the half plane's own max), the full-res
+                    // green leg is the second attempt. The chess.com shape
+                    // (the live green miss → the walk through
+                    // close-full/quarter/chroma/half-dilate) pays the cheap
+                    // half attempt before the expensive full one.
+                    int[] greens = {LEG_GREEN_HALF, LEG_GREEN};
+                    for (int leg : greens) {
+                        if (hit != null) break;
+                        long t0 = System.nanoTime();
+                        hit = runLiveLeg(leg, y, w, h, uv, new byte[][]{u, v});
+                        long t1 = System.nanoTime();
+                        plan[n] = leg;
+                        ms[n] = (t1 - t0) / 1000000;
+                        n++;
+                        if (hit != null) winner = leg;
+                    }
                     int[] rest = {LEG_STRETCH, LEG_HALF, LEG_CHROMA,
                             LEG_HALF_DILATE};
                     for (int leg : rest) {
@@ -1011,9 +1204,11 @@ public final class QrCore {
                     }
                 } else {
                     // the gray-scene order: the classic ladder, greenness
-                    // last (its degenerate skip keeps it cheap there)
+                    // last (its degenerate skip keeps it cheap there) — the
+                    // half-res green attempt rides ahead of the full one
                     int[] rest = {LEG_STRETCH, LEG_HALF, LEG_CLOSE_FULL,
-                            LEG_QUARTER, LEG_CHROMA, LEG_HALF_DILATE, LEG_GREEN};
+                            LEG_QUARTER, LEG_CHROMA, LEG_HALF_DILATE,
+                            LEG_GREEN_HALF, LEG_GREEN};
                     for (int leg : rest) {
                         if (hit != null) break;
                         long ta = System.nanoTime();
@@ -1099,6 +1294,30 @@ public final class QrCore {
                     byte[] green = greennessOfUv(extra[0], extra[1], y,
                             w, h, cw, ch);
                     return green != null ? decodeGreenness(green, cw, ch) : null;
+                }
+                case LEG_GREEN_HALF: {
+                    // v1.4.37 (P2b) — THE HALF-RES ATTEMPT: the SAME green
+                    // leg on the half-scale planes — the U/V planes pass
+                    // halfChroma (the 2x2 mean keeps the soft dot chroma),
+                    // the Y gate reads the halfLuma plane, the whole
+                    // morphology kit runs on 1/4 the pixels. The floor
+                    // skip reads the half plane's own max — the law scales
+                    // to the plane it measures. The full-res green leg
+                    // (LEG_GREEN) stays the second attempt.
+                    if (extra == null || extra[0] == null || extra[1] == null)
+                        return null;
+                    int cw = uv != null ? uv.cw() : 0;
+                    int ch = uv != null ? uv.ch() : 0;
+                    if (cw <= 0 || ch <= 0) return null;
+                    byte[] hu = halfChroma(extra[0], cw, ch);
+                    byte[] hv = halfChroma(extra[1], cw, ch);
+                    if (hu == null || hv == null) return null;
+                    int hcw = (cw + 1) / 2, hch = (ch + 1) / 2;
+                    if (hcw < 32 || hch < 32) return null;
+                    byte[] hy = halfLuma(y, w, h);
+                    byte[] green = greennessOfUv(hu, hv, hy,
+                            w / 2, h / 2, hcw, hch);
+                    return green != null ? decodeGreenness(green, hcw, hch) : null;
                 }
                 default:
                     return null;

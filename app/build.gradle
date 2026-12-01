@@ -323,6 +323,21 @@ dependencies {
     // tessdata_fast models download ONCE on demand (pinned jsDelivr
     // URLs, cached in filesDir) and the APK carries only a ~4 KB page.
     // No Google Play Services, works on any WebAssembly-capable WebView.
+    // v1.4.37 — THE SCANNER'S PROVEN ENGINE (P1): CameraX replaces the
+    // hand-rolled Camera2 transform stack in QrScanActivity. Preview owns
+    // the display transform (every HAL/producer quirk, re-transformed on
+    // configuration change — the corpse class the producer probe, the
+    // stripe calibration, the marker leg and the qrMeasRot.* persistence
+    // spent four releases guessing at); ImageAnalysis supplies YUV frames
+    // with a truthful rotationDegrees per frame (the orientation input the
+    // JPEG formula could never see on this HAL). Pure-Java QrCore legs
+    // unchanged — they decode the cropped upright plane. 1.3.4 is the
+    // stable line for compileSdk 34; the four artifacts ride R8 down to
+    // the used classes (the size law re-verified at the release gate).
+    implementation 'androidx.camera:camera-core:1.3.4'
+    implementation 'androidx.camera:camera-camera2:1.3.4'
+    implementation 'androidx.camera:camera-lifecycle:1.3.4'
+    implementation 'androidx.camera:camera-view:1.3.4'
     // force kotlin-stdlib jdk7/jdk8 variants to match -> avoids duplicate-class errors
     constraints {
         implementation('org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.9.24') { because('align kotlin versions') }
