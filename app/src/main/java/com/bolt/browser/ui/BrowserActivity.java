@@ -4852,7 +4852,21 @@ public class BrowserActivity extends AppCompatActivity {
                 }
             }
         }
-        if (crossTab) addSwitchVeil(shown);
+        // v1.4.37-beta2 (P3) — THE SURFACE LAW: the attach-before-first-paint
+        // window is covered by a DESTINATION-CORRECT snapshot overlay the
+        // same frame — the destination tab's own last look (Tab.snap) on a
+        // cross-tab switch, the HOME snap on a leaving-home load — crossfade
+        // <=200 ms to the live view on its first draw. A null snap falls
+        // back to today's flat veil (the law's fallback leg). Diag:
+        // "tab switch snap=hit|miss fadeMs=200".
+        if (crossTab) {
+            Bitmap ds = null;
+            try { ds = t.snap; } catch (Throwable ignored) {}
+            addSnapOverlay(shown, ds, ds != null);
+        } else if (pendingFromHome) {
+            addSnapOverlay(shown, lastHomeSnap, lastHomeSnap != null);
+            pendingFromHome = false;
+        }
         shownTabIndex = idx;
         shownTabRef = t;   // v1.3.51: object identity (see the field comment)
         updateBars();
@@ -5339,6 +5353,83 @@ public class BrowserActivity extends AppCompatActivity {
                 }
             });
             veil.postDelayed(drop, 400);
+        } catch (Throwable ignored) {}
+    }
+
+    /**
+     * v1.4.37-beta2 (P3) — THE DESTINATION-CORRECT SNAPSHOT OVERLAY: paints
+     * [snap] (what the surface looked like the frame before the switch, or
+     * the destination tab's own last look) as a full-cover, NON-INPUT-
+     * INTERCEPTING overlay the same frame the new view attaches, and
+     * crossfades it out (<=200 ms) on the new view's first draw
+     * (OnPreDrawListener; the 500 ms hard fallback covers a cold restore
+     * whose first draw is late — onPageCommitVisible retires it earlier via
+     * clearSnapOverlay). A null snap falls back to today's flat veil. The
+     * overlay is a plain non-clickable ImageView: touches pass through to
+     * the live view beneath from the first frame.
+     */
+    protected void addSnapOverlay(final View content, Bitmap snap, boolean hit) {
+        try {
+            if (snap == null || snap.isRecycled()) {
+                try {
+                    com.bolt.browser.util.Diag.log(this, "tab switch snap=miss fadeMs=200");
+                } catch (Throwable ignored) {}
+                addSwitchVeil(content);
+                return;
+            }
+            final android.widget.FrameLayout fl = flContent;
+            final ImageView ov = new ImageView(this);
+            ov.setImageBitmap(snap);
+            ov.setScaleType(ImageView.ScaleType.FIT_XY);
+            ov.setClickable(false);
+            ov.setFocusable(false);
+            ov.setDuplicateParentStateEnabled(false);
+            fl.addView(ov, new android.widget.FrameLayout.LayoutParams(-1, -1));
+            fl.bringChildToFront(ov);
+            try {
+                com.bolt.browser.util.Diag.log(this, "tab switch snap=hit fadeMs=200");
+            } catch (Throwable ignored) {}
+            final Runnable drop = () -> {
+                try {
+                    if (ov.getParent() == fl) {
+                        ov.animate().alpha(0f).setDuration(200L).withEndAction(() -> {
+                            try { fl.removeView(ov); } catch (Throwable ignored) {}
+                        }).start();
+                    }
+                } catch (Throwable ignored) {}
+            };
+            activeSnapOverlay = ov;
+            content.getViewTreeObserver().addOnPreDrawListener(
+                    new android.view.ViewTreeObserver.OnPreDrawListener() {
+                @Override public boolean onPreDraw() {
+                    try {
+                        content.getViewTreeObserver().removeOnPreDrawListener(this);
+                    } catch (Throwable ignored) {}
+                    content.post(drop);
+                    return true;
+                }
+            });
+            ov.postDelayed(drop, 500);
+        } catch (Throwable ignored) {}
+    }
+
+    /** the live snapshot overlay (retired early by onPageCommitVisible on
+     *  a cold restore — the fresh content's own commit is the honest
+     *  crossfade end for a rebuilt WebView). */
+    protected ImageView activeSnapOverlay;
+
+    /** v1.4.37-beta2 (P3) — retire the snapshot overlay NOW (the cold
+     *  restore's onPageCommitVisible leg; the pre-draw fallback stays). */
+    protected void clearSnapOverlay() {
+        try {
+            if (activeSnapOverlay != null && activeSnapOverlay.getParent() == flContent) {
+                activeSnapOverlay.animate().alpha(0f).setDuration(200L)
+                        .withEndAction(() -> {
+                            try { flContent.removeView(activeSnapOverlay); }
+                            catch (Throwable ignored) {}
+                        }).start();
+                activeSnapOverlay = null;
+            }
         } catch (Throwable ignored) {}
     }
 
@@ -6444,10 +6535,60 @@ public class BrowserActivity extends AppCompatActivity {
     protected void goHome() {
         Tab t = activeTab();
         t.capture();
+        // v1.4.37-beta2 (P3) — THE BLANK PARK (the home->new ghost law):
+        // the old page's raster must not survive home entry. The WebView
+        // parks BLANK (about:blank + detach + GONE) after the capture —
+        // the ONE exception is the media-carry (a tab holding live media
+        // with bgPlay on: blanking would kill the playback the bgPlay law
+        // protects; that raster can never re-surface — every same-tab door
+        // funnels through loadInTab's fromHome destroy, and the P3 snap
+        // overlay paints the destination-correct surface on every attach).
+        try {
+            String park = com.bolt.browser.util.ParkGate.decide(prefs.bgPlay(),
+                    t.holdsMedia, t.mediaPlaying, siteBlockBg(t));
+            if (t.web != null && ParkGate.BLANK.equals(park)) {
+                try { t.saveHist(t.web); } catch (Throwable ignored) {}
+                try { t.web.stopLoading(); } catch (Throwable ignored) {}
+                try { t.web.loadUrl("about:blank"); } catch (Throwable ignored) {}
+                try { t.web.setVisibility(View.GONE); } catch (Throwable ignored) {}
+                if (t.web.getParent() instanceof android.view.ViewGroup)
+                    ((android.view.ViewGroup) t.web.getParent()).removeView(t.web);
+                t.sleepState = null;   // the park consumed the live history
+            }
+            try {
+                com.bolt.browser.util.Diag.log(this, "tab home park=" + park);
+            } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {}
         t.isHome = true;
         t.url = "";
         showTab(tm.active);
+        // v1.4.37-beta2 (P3) — THE HOME SNAP: the surface the user is now
+        // looking at, captured once the home view has laid out — the
+        // leaving-home door paints it as the destination overlay (no blank
+        // flash, no stale page, the P3 crossfade's source).
+        ui.postDelayed(this::captureHomeSnap, 120);
     }
+
+    /** v1.4.37-beta2 (P3) — the home view's snapshot for the leaving-home
+     *  overlay (recycled/replaced on every capture; never persisted). */
+    protected void captureHomeSnap() {
+        try {
+            View hv = homeView != null && homeView.getParent() == flContent
+                    ? homeView : null;
+            if (hv == null || hv.getWidth() <= 0 || hv.getHeight() <= 0) return;
+            Bitmap b = Bitmap.createBitmap(hv.getWidth(), hv.getHeight(),
+                    Bitmap.Config.ARGB_8888);
+            hv.draw(new Canvas(b));
+            if (lastHomeSnap != null) try { lastHomeSnap.recycle(); } catch (Throwable ignored) {}
+            lastHomeSnap = b;
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta2 (P3) — the captured home surface (activity-lifetime). */
+    protected Bitmap lastHomeSnap;
+    /** v1.4.37-beta2 (P3) — set by the same-tab door funnel (loadInTab) so
+     *  showTab paints the leaving-home overlay instead of nothing. */
+    protected boolean pendingFromHome = false;
 
     /**
      * v1.4.14 — THE ONE URL-vs-QUERY RESOLVER, extracted from loadInTab so
@@ -6509,6 +6650,10 @@ public class BrowserActivity extends AppCompatActivity {
         // switches. Leaving home = leaving that page for good: drop the stale
         // WebView and build a fresh one (blank until the new page paints).
         boolean fromHome = t.isHome;
+        // v1.4.37-beta2 (P3) — the leaving-home door tells showTab to paint
+        // the HOME snap as the destination overlay (the ghost/blank-flash
+        // corpse's second leg).
+        pendingFromHome = fromHome;
         if (fromHome && t.web != null) {
             try {
                 if (t.web.getParent() instanceof android.view.ViewGroup)
@@ -7007,6 +7152,12 @@ public class BrowserActivity extends AppCompatActivity {
             super.onPageCommitVisible(view, url);
             // v1.4.31 — the perf nav commit latency (onPageStarted→commit)
             try { docCommitMs = android.os.SystemClock.uptimeMillis() - docStartMs; } catch (Throwable ignored) {}
+            // v1.4.37-beta2 (P3) — the cold-restore leg of the surface law:
+            // the fresh document committed — the honest crossfade end for a
+            // rebuilt WebView (the pre-draw fallback stays for the warm path)
+            try {
+                if (tabOf(view) == activeTab()) clearSnapOverlay();
+            } catch (Throwable ignored) {}
             // v1.3.98 — THE UA HEAL, COMMIT HALF: onPageStarted carries the
             // INITIAL url of a redirect chain, so a redirect INTO a
             // desktop-flagged site still committed a mobile-UA document (the
