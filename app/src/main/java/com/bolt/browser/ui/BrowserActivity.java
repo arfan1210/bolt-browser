@@ -8408,7 +8408,8 @@ public class BrowserActivity extends AppCompatActivity {
                         ? et.url : failingUrl;
                 try {
                     com.bolt.browser.util.Diag.log(BrowserActivity.this,
-                            "offline fail code=" + code + " orig=" + orig);
+                            "offline fail code=" + code + " orig="
+                                    + com.bolt.browser.util.Fx.diagHost(orig));
                 } catch (Throwable ignored) {}
                 // v1.4.35 — a surfaced error ends the navigation: the X
                 // retires and the watchdog disarms (the overlay is the
@@ -9694,11 +9695,16 @@ public class BrowserActivity extends AppCompatActivity {
         public void onDownloadStart(final String url, String userAgent, String contentDisposition,
                 String mimetype, long contentLength) {
             // v1.3.57 — field evidence: which URL/mime actually reached the
-            // listener (the next "download fails" report must show this line;
-            // truncated — data: URLs can be huge)
+            // listener (the next "download fails" report must show this line).
+            // v1.4.37-beta3 (P9) — THE NO-SECRET-DIAG SWEEP: the truncated
+            // raw URL rode a private LMS address verbatim into the diag log
+            // (the field leak); the safe form names the BASE DOMAIN + a
+            // short path hash — two paths of one host stay tellable-apart
+            // without naming either.
             try {
                 com.bolt.browser.util.Diag.log(BrowserActivity.this, "dl offer " +
-                        (url == null ? "" : url.substring(0, Math.min(100, url.length()))));
+                        com.bolt.browser.util.Fx.diagHost(url)
+                        + " mime=" + (mimetype == null ? "-" : mimetype));
             } catch (Throwable ignored) {}
             // data: downloads (some pages hand these to the listener directly)
             if (url != null && url.startsWith("data:")) {

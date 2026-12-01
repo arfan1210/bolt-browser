@@ -137,8 +137,11 @@ object HistoryNav {
             pending[w] = Pending(myGen, from, to, targetUrl, fromUrl)
         }
         try {
+            // v1.4.37-beta3 (P9) — THE NO-SECRET-DIAG SWEEP: the raw target
+            // URL rode the line (90 chars of query strings included); the
+            // safe form names the base domain + a short path hash
             Diag.log(c, "nav step off=$offset idx=$from->$to " +
-                    targetUrl.take(90))
+                    com.bolt.browser.util.Fx.diagHost(targetUrl))
         } catch (ignored: Throwable) {}
         try {
             w.goBackOrForward(offset)
@@ -249,7 +252,8 @@ object HistoryNav {
                     // re-navigation) — log it, never force over it. Stage 2
                     // is final: stop auditing (v1.3.85 — the pending entry
                     // used to linger forever after a stage-2 drift).
-                    Diag.log(c, "nav drift s$stage idx=$now href=" + href.take(90))
+                    Diag.log(c, "nav drift s$stage idx=$now href="
+                            + com.bolt.browser.util.Fx.diagHost(href))
                     if (stage >= 2) {
                         synchronized(pending) { pending.remove(w) }
                     }
@@ -261,7 +265,8 @@ object HistoryNav {
     private fun force(c: Context?, w: WebView, p: Pending, why: String) {
         synchronized(pending) { pending.remove(w) }
         try {
-            Diag.log(c, "nav force $why -> " + p.targetUrl.take(90))
+            Diag.log(c, "nav force $why -> "
+                    + com.bolt.browser.util.Fx.diagHost(p.targetUrl))
             // ALWAYS the raw history-entry URL — never a churn-stripped one
             w.loadUrl(p.targetUrl)
         } catch (ignored: Throwable) {}

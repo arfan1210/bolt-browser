@@ -533,6 +533,37 @@ public class Fx {
         }
     }
 
+    /**
+     * v1.4.37-beta3 (P9) — THE NO-SECRET-DIAG URL SAFE FORM. Every diag
+     * emitter that can carry a URL names the BASE DOMAIN plus a short
+     * path hash — never the raw URL, never the query string (the field
+     * corpse: "dl offer https://elearn…/pluginfile.php/…" rode a private
+     * LMS URL verbatim into the diagnostics log). The hash lets the
+     * field tell two paths of one host apart without naming either.
+     * A non-http target (blob:/data:/content:) hashes whole — its host
+     * carries no meaning. Null/empty reads "-".
+     */
+    public static String diagHost(String url) {
+        try {
+            if (url == null || url.trim().isEmpty()) return "-";
+            if (!url.startsWith("http")) {
+                return "hash-" + Integer.toHexString(url.hashCode());
+            }
+            String host = baseDomain(hostOf(url));
+            String path = "";
+            try {
+                java.net.URL u = new java.net.URL(url);
+                path = u.getPath() == null ? "" : u.getPath();
+                if (u.getQuery() != null) path += "?" + u.getQuery();
+            } catch (Throwable ignored) {}
+            String hash = path.isEmpty() ? ""
+                    : " p" + Integer.toHexString(path.hashCode());
+            return host.isEmpty() ? "-" : host + hash;
+        } catch (Throwable t) {
+            return "-";
+        }
+    }
+
     public static String pathOf(String url) {
         try {
             java.net.URL u = new java.net.URL(url);
