@@ -834,6 +834,7 @@ python3 scripts/test_v1437.py
 # long-press sheet; P9 the spawned-child Back law; P10 the consumed-once
 # intent law)
 python3 scripts/test_v1437b.py
+python3 scripts/test_v1437c.py
 mark gates
 fi
 

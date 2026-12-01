@@ -169,7 +169,7 @@ allowed = {
     "ui/AppearanceActivity.java": 4,      # skin / mode / urlBarBottom / accent
     "ui/BrowserActivity.java": 1,         # fullscreen toggle (applies in-window)
     "ui/SettingsItemsActivity.java": 1,   # fullscreen notch toggle
-    "ui/SettingsHomeActivity.java": 1,    # fullscreen toggle
+    "ui/SettingsHomeActivity.java": 2,    # fullscreen toggle + the hub's dock flip (v1.4.37-beta3 re-point, 2026-12-01: the P10 hub moved the urlBarBottom row here from AppearanceActivity — the same chrome re-layout recreate the old row was allowed)
 }
 for p in sorted(BASE.glob("**/*.java")) + sorted(BASE.glob("**/*.kt")):
     rel = str(p.relative_to(BASE))

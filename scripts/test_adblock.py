@@ -106,7 +106,7 @@ commit = BA[BA.index("onPageCommitVisible(WebView view, String url)"):
            BA.index("SPA navigation tracking")]
 ok("injectAdblockCosmetic(view, url);" in commit,
    "cosmetic pass runs at onPageCommitVisible (earliest reliable new document)")
-ok('cssInjectOnce("bolt-adcss", css)' in BA,
+ok('cosmeticInjectOnce("bolt-adcss", css)' in BA,  # v1.4.37-beta3 re-point (2026-12-01): the cosmetic payload rides the PAGE-MARKER door (cosmeticDoor) — cosmeticInjectOnce keeps the SAME replace-not-stack shape (one style per id, textContent replaced) + the in-page guard; cssInjectOnce stays for the other callers
    "the shared bolt-adcss style element (replaced, never stacked)")
 ok("adblockListsOn(String base)" in BA and "prefs.adblockEnabled()" in BA
    and 'prefs.siteBool(base, "noAds", false)' in BA,

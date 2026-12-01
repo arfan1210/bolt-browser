@@ -8142,8 +8142,7 @@ public class BrowserActivity extends AppCompatActivity {
                                 cosmeticArmedMirror.remove(view);
                                 long bytes = 0;
                                 if (!css.isEmpty()) {
-                                    String payload = MediaHook.cosmeticInjectOnce(
-                                            "bolt-adcss", css);
+                                    String payload = MediaHook.cosmeticInjectOnce("bolt-adcss", css);
                                     bytes += payload.length();
                                     evalInj(view, payload);
                                 }

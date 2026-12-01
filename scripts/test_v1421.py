@@ -147,7 +147,7 @@ ba_code = strip_comments_strings(ba)
 
 print("V — the version pin")
 need("versionCode 151" in gradle, "versionCode 135 (Android only installs RISING codes)")
-need('versionName "1.4.37-beta2"' in gradle, 'versionName "1.4.37-beta2"')
+need('versionName "1.4.37-beta3"' in gradle, 'versionName "1.4.37-beta3"')
 
 print("A — fix 1: the per-channel artwork copies + the API-29 off default")
 need("Bitmap art = artCopy();\n                if (art != null) mb.putBitmap(MediaMetadata.METADATA_KEY_ART, art);\n"

@@ -89,8 +89,8 @@ readme = read("README.md")
 manifest = read("app/src/main/AndroidManifest.xml")
 
 print("A — version pins")
-need("versionCode 151" in gradle and 'versionName "1.4.37-beta2"' in gradle,
-     "build.gradle pins 151 / 1.4.37-beta2")
+need("versionCode 151" in gradle and 'versionName "1.4.37-beta3"' in gradle,
+     "build.gradle pins 151 / 1.4.37-beta3")
 need('<item>1.4.33|' in strings,
      "the About changelog carries the 1.4.33 line at [0] (newest first)")
 i33 = strings.find("<item>1.4.33|")
@@ -788,9 +788,9 @@ need("window.__boltShrArmed" in sgk and
 need("view.evaluateJavascript(MediaHook.cssInjectOnce" not in ba,
      "the finish-time unconditional bolt-adcss evaluate is REMOVED (the "
      "commit-marker backstop is the only finish leg)")
-need('if (!committed && !css.isEmpty())\n                    evalInj(view, MediaHook.cssInjectOnce("bolt-adcss", css));' in ba,
-     "the cosmetic CSS keeps its commit-marker backstop (the gated "
-     "evalInj form)")
+need('cosmeticDoor(view, host, base, "finish")' in ba and
+     'MediaHook.cosmeticInjectOnce("bolt-adcss", css)' in ba,  # v1.4.37-beta3 re-point (2026-12-01): the gated evalInj form became the consult-first cosmeticDoor — the payload self-guards in-page (window.__boltCosmeticArmed) and the answer gates the 32 KB
+     "the cosmetic CSS keeps its backstop (the page-marker consult form)")
 
 print("  -- the compiled REAL needsFallbackEval decision --")
 m_nfe = extract_method(mh, '    static boolean needsFallbackEval(boolean docStartArmed) {')

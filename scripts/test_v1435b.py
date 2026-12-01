@@ -129,11 +129,15 @@ print("D — P6: THE PER-DOCUMENT INJECTION GATES")
 need("docGen.put(view, ++docGenCounter);" in ba_code,
      "the per-document generation bumps at onPageStarted")
 for mp, name in (("darkCommitGen", "the dark commit-pass"),
-                 ("cosmeticCommitGen", "the cosmetic commit pass"),
+                 # ("cosmeticCommitGen", ...) retired — v1.4.37-beta3 re-point (2026-12-01): the cosmetic door consults the PAGE marker (CosmeticGuard) and holds NO Java token authority; its consult state lives below with its own shape
                  ("mediaEvalGen", "the finish media eval"),
                  ("dwSweepGen", "the desktop viewport sweep")):
     need(f"docAlready({mp}, view)" in ba_code and f"markDoc({mp}, view)" in ba_code,
          f"{name} consults + marks the per-document token")
+need("cosmeticConsultOut.containsKey(view)" in ba_code
+     and "cosmeticConsultOut.put(view" in ba_code
+     and "cosmeticConsultOut.remove(view)" in ba_code,  # v1.4.37-beta3 re-point (2026-12-01): the consult state's own shape (in-flight latch + the per-navigation reset)
+     "the cosmetic consult state latches + resets per navigation")
 need("evalInj(view, \"window.__boltSetMedia" in ba_code,
      "the 183B setMedia eval is per-document gated (the 185B corpse)")
 need("docAlready(darkCommitGen, view)" in

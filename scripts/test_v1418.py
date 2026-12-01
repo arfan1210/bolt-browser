@@ -133,8 +133,8 @@ ss_code = strip_comments_strings(ss)
 print("A — the version bump")
 need(re.search(r"versionCode 151\b", gradle) is not None,  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
      "versionCode 134 (Android only installs RISING codes)")  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
-need(re.search(r'versionName "1\.4\.37-beta2"', gradle) is not None,  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
-     'versionName "1.4.37-beta2"')  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
+need(re.search(r'versionName "1\.4\.37-beta3"', gradle) is not None,  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
+     'versionName "1.4.37-beta3"')  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
 
 print("B — the About changelog (the label law)")
 entries = re.findall(r"<item>([^<]+)</item>",
@@ -302,7 +302,7 @@ hi = ba_code[ba_code.find("private void handleIntent(Intent i)"):]
 hi = hi[:hi.find("private boolean forwardToIncognitoIfLast")]
 need(hi.count("forwardToIncognitoIfLast(i)") == 2,
      "BOTH external doors forward (the query branch + the widget's focus branch)")
-need('"search fwd -> incognito ("' in ba and '"search intent "' in ba,
+need('"search fwd -> incognito ("' in ba and '"intent search face="' in ba,  # v1.4.37-beta3 re-point (2026-12-01): P7 renamed the breadcrumb — the diag tells the truth now (it fires AT the spawn door with the real action)
      "the search Diag breadcrumbs (which face handled it, when it forwarded)")
 need("new Intent(context, BrowserActivity.class)" in bw
      and "SESSION-AWARE" in bw,

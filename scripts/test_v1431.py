@@ -90,8 +90,8 @@ sia = read("app/src/main/java/com/bolt/browser/ui/SettingsItemsActivity.java")
 lg = read("app/src/main/java/com/bolt/browser/util/LauncherGuard.kt")
 
 print("A — version pins")
-need("versionCode 151" in gradle and 'versionName "1.4.37-beta2"' in gradle,
-     "build.gradle pins 151 / 1.4.37-beta2")
+need("versionCode 151" in gradle and 'versionName "1.4.37-beta3"' in gradle,
+     "build.gradle pins 151 / 1.4.37-beta3")
 need('<item>1.4.31|' in strings,
      "the About changelog carries the 1.4.31 line at [0] (newest first)")
 i31 = strings.find("<item>1.4.31|")
@@ -296,10 +296,10 @@ need("FilterEngine.get().generation()" in ba and "generation++;" in fe,
 # corpse: the url-mark was written per commit event and consulted only by
 # the finish backstop, so every SPA event re-injected). The backstop law
 # rides: the finish pass skips when commit ran for THIS document.
-need("docAlready(cosmeticCommitGen, view)" in ba and
-     "boolean committed = docAlready(cosmeticCommitGen, view)" in ba,
-     "the finish pass is a BACKSTOP (skips when commit ran — the "
-     "per-document token since v1.4.35)")
+need("cosmeticDoor(view, host, base, \"finish\")" in ba and
+     "CosmeticGuard.door" in ba,  # v1.4.37-beta3 re-point (2026-12-01): the finish backstop consults the PAGE marker now (the gen token was the wrong key — it bumped on every same-document SPA hop; the field's youtube inj climb) — the consult-in-flight + armed rows still make it a backstop
+     "the finish pass is a BACKSTOP (the page-marker consult — the "
+     "per-document token retired since v1.4.37-beta3)")
 need("US_EXEC" in ba and "newSingleThreadExecutor" in ba,
      "one reused userscript executor")
 need("evalCount" in mh and "evalCount" in fh and "evalCount" in sg,

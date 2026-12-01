@@ -82,8 +82,8 @@ readme = read("README.md")
 javac = shutil.which("javac")
 
 print("A — version pins")
-need("versionCode 151" in gradle and 'versionName "1.4.37-beta2"' in gradle,
-     "build.gradle pins 151 / 1.4.37-beta2")
+need("versionCode 151" in gradle and 'versionName "1.4.37-beta3"' in gradle,
+     "build.gradle pins 151 / 1.4.37-beta3")
 need('<item>1.4.34|' in strings,
      "the About changelog carries the 1.4.34 line at [0] (newest first)")
 i34 = strings.find("<item>1.4.34|")
