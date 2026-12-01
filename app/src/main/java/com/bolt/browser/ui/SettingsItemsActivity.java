@@ -27,6 +27,11 @@ public class SettingsItemsActivity extends BaseListActivity {
 
     private String cat;
 
+    /** v1.4.37-beta4 (P6) — the section screens render the CARD GRID
+     *  (2 columns, ~2x the rows per screen — the maintainer's QoL ask). */
+    @Override
+    protected boolean rowsAsCards() { return true; }
+
     @Override
     protected String title() {
         String c = cat == null ? "" : cat;

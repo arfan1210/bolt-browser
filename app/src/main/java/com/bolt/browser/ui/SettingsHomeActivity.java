@@ -156,8 +156,102 @@ public class SettingsHomeActivity extends AppCompatActivity {
 
     // ------------------------------------------------------------ v1.4.37-beta3 (P10) the hub
 
-    /** one section header. */
+    // v1.4.37-beta4 (P6) — THE HUB CARD GRID: the hub renders COMPACT
+    // CARDS in a 2-column grid (the maintainer's QoL ask: "settings must
+    // be CARD-type, not long lists — few rows fit per screen"). Every
+    // card: icon + title + one-line state; long-press = the themed
+    // description dialog (what it does, default, scope — the
+    // MenuCards.explain machinery); a toggle card carries its switch on
+    // the card. Sections keep their headers (full-width); the three
+    // named fixtures + the search + the pref keys are unchanged (the
+    // census gate pins key equality).
+    private LinearLayout hubGridPending = null;
+
+    /** place one hub card into the 2-column grid (a half pair stays
+     *  open for the next card; a section header closes it). */
+    private void hubCardGrid(android.view.ViewGroup host, View card) {
+        if (hubGridPending == null) {
+            hubGridPending = new LinearLayout(this);
+            hubGridPending.setOrientation(LinearLayout.HORIZONTAL);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+            lp.topMargin = Fx.dp(this, 4);
+            host.addView(hubGridPending, lp);
+        }
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, -2, 1f);
+        int g = Fx.dp(this, 3);
+        clp.setMargins(g, 0, g, 0);
+        hubGridPending.addView(card, clp);
+        if (hubGridPending.getChildCount() >= 2) hubGridPending = null;
+    }
+
+    /** one compact hub CARD: icon + title + one-line state, hold = the
+     *  description dialog. Returns the state TextView for live rows. */
+    private TextView hubCard(android.view.ViewGroup host, int icon, String title,
+            String state, String desc, Ui.ModernSwitch sw, Runnable open) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.HORIZONTAL);
+        card.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        card.setBackground(Fx.cardBg(this, 0));
+        card.setPadding(Fx.dp(this, 10), Fx.dp(this, 8), Fx.dp(this, 10), Fx.dp(this, 8));
+        ImageView iv = new ImageView(this);
+        iv.setImageResource(icon);
+        Ui.iconify(iv, true);
+        card.addView(iv, new LinearLayout.LayoutParams(Fx.dp(this, 24), Fx.dp(this, 24)));
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        TextView t = new TextView(this);
+        t.setText(title);
+        t.setTextSize(13);
+        t.setTypeface(Ui.medium());
+        t.setTextColor(Fx.txt(this));
+        t.setSingleLine(true);
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        col.addView(t, new LinearLayout.LayoutParams(-1, -2));
+        TextView s = new TextView(this);
+        s.setText(state);
+        s.setTextSize(10);
+        s.setTextColor(Fx.dim(this));
+        s.setSingleLine(true);
+        s.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        col.addView(s, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, -2, 1f);
+        clp.setMargins(Fx.dp(this, 8), 0, 0, 0);
+        card.addView(col, clp);
+        if (sw != null) card.addView(sw, new LinearLayout.LayoutParams(-2, -2));
+        card.setOnClickListener(v -> {
+            try { Ui.tap(v); } catch (Throwable ignored) {}
+            open.run();
+        });
+        // THE HOLD LAW: every card carries a description — the gate pins
+        // "no card without one"
+        com.bolt.browser.util.MenuCards.explain(card, this, title, desc);
+        hubCardGrid(host, card);
+        return s;
+    }
+
+    /** one hub card: icon + title + one-line state, a chevron door. */
+    private TextView hubRow(android.view.ViewGroup host, int icon, String title,
+            String sub, Runnable open) {
+        return hubCard(host, icon, title, sub, sub, null, open);
+    }
+
+    /** one hub toggle CARD (a pref row living IN the hub — the same keys
+     *  the old screens wrote; the census gate pins key equality; the
+     *  switch lives ON the card). */
+    private void hubToggle(android.view.ViewGroup host, int icon, String title,
+            String sub, String key, boolean def, boolean postSkinGen) {
+        boolean on = prefs.b(key, def);
+        Ui.ModernSwitch sw = Ui.modernSwitch(this, on, o -> {
+            prefs.set(key, o);
+            if (postSkinGen) Fx.skinGen++;   // the browser re-layouts its chrome
+        });
+        hubCard(host, icon, title, on ? "On" : "Off", sub, sw, () -> sw.toggle(true));
+    }
+
+    /** one section header (closes any half pair so headers stay
+     *  full-width). */
     private TextView hubHeader(android.view.ViewGroup host, String title) {
+        hubGridPending = null;
         TextView h = new TextView(this);
         h.setText(title);
         h.setTextSize(15);
@@ -168,87 +262,8 @@ public class SettingsHomeActivity extends AppCompatActivity {
         return h;
     }
 
-    /** one hub row: icon + title + one-line description, a chevron door.
-     *  Returns the sub TextView so live rows (the pull-distance choice)
-     *  can re-state their current value without a hub rebuild. */
-    private TextView hubRow(android.view.ViewGroup host, int icon, String title,
-            String sub, Runnable open) {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        row.setBackground(Fx.cardBg(this, 0));
-        row.setPadding(Fx.dp(this, 14), Fx.dp(this, 10), Fx.dp(this, 14), Fx.dp(this, 10));
-        ImageView iv = new ImageView(this);
-        iv.setImageResource(icon);
-        Ui.iconify(iv, true);
-        row.addView(iv, new LinearLayout.LayoutParams(Fx.dp(this, 34), Fx.dp(this, 34)));
-        LinearLayout col = new LinearLayout(this);
-        col.setOrientation(LinearLayout.VERTICAL);
-        TextView t = new TextView(this);
-        t.setText(title);
-        t.setTextSize(16);
-        t.setTypeface(Ui.medium());
-        t.setTextColor(Fx.txt(this));
-        col.addView(t, new LinearLayout.LayoutParams(-1, -2));
-        TextView s = new TextView(this);
-        s.setText(sub);
-        s.setTextSize(12);
-        s.setTextColor(Fx.dim(this));
-        col.addView(s, new LinearLayout.LayoutParams(-1, -2));
-        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, -2, 1f);
-        clp.setMargins(Fx.dp(this, 12), 0, 0, 0);
-        row.addView(col, clp);
-        row.setOnClickListener(v -> {
-            try { Ui.tap(v); } catch (Throwable ignored) {}
-            open.run();
-        });
-        com.bolt.browser.util.MenuCards.explain(row, this, title, sub);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.topMargin = Fx.dp(this, 5);
-        host.addView(row, lp);
-        return s;
-    }
-
-    /** one hub toggle row (a pref row living IN the hub — the same keys the
-     *  old screens wrote; the census gate pins key equality). */
-    private void hubToggle(android.view.ViewGroup host, int icon, String title,
-            String sub, String key, boolean def, boolean postSkinGen) {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        row.setBackground(Fx.cardBg(this, 0));
-        row.setPadding(Fx.dp(this, 14), Fx.dp(this, 10), Fx.dp(this, 14), Fx.dp(this, 10));
-        ImageView iv = new ImageView(this);
-        iv.setImageResource(icon);
-        Ui.iconify(iv, true);
-        row.addView(iv, new LinearLayout.LayoutParams(Fx.dp(this, 34), Fx.dp(this, 34)));
-        LinearLayout col = new LinearLayout(this);
-        col.setOrientation(LinearLayout.VERTICAL);
-        TextView t = new TextView(this);
-        t.setText(title);
-        t.setTextSize(16);
-        t.setTypeface(Ui.medium());
-        t.setTextColor(Fx.txt(this));
-        col.addView(t, new LinearLayout.LayoutParams(-1, -2));
-        TextView s = new TextView(this);
-        s.setText(sub);
-        s.setTextSize(12);
-        s.setTextColor(Fx.dim(this));
-        col.addView(s, new LinearLayout.LayoutParams(-1, -2));
-        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, -2, 1f);
-        clp.setMargins(Fx.dp(this, 12), 0, 0, 0);
-        row.addView(col, clp);
-        Ui.ModernSwitch sw = Ui.modernSwitch(this, prefs.b(key, def), on -> {
-            prefs.set(key, on);
-            if (postSkinGen) Fx.skinGen++;   // the browser re-layouts its chrome
-        });
-        row.addView(sw, new LinearLayout.LayoutParams(-2, -2));
-        row.setOnClickListener(v -> sw.toggle(true));
-        com.bolt.browser.util.MenuCards.explain(row, this, title, sub);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.topMargin = Fx.dp(this, 5);
-        host.addView(row, lp);
-    }
+    /** (the full-width hub row of beta3 retired — the CARD GRID above is
+     *  the one renderer now.) */
 
     /**
      * v1.4.37-beta3 (P10) — THE NINE GROUPED SECTIONS. The maintainer's

@@ -286,7 +286,24 @@ public abstract class BaseListActivity extends AppCompatActivity {
         rv = findViewById(R.id.rv_g);
         emptyView = findViewById(R.id.tv_g_empty);
         actionBtn = findViewById(R.id.btn_g_action);
-        rv.setLayoutManager(new LinearLayoutManager(this));
+        if (rowsAsCards()) {
+            androidx.recyclerview.widget.GridLayoutManager gm =
+                    new androidx.recyclerview.widget.GridLayoutManager(this, 2);
+            gm.setSpanSizeLookup(new androidx.recyclerview.widget
+                    .GridLayoutManager.SpanSizeLookup() {
+                @Override public int getSpanSize(int position) {
+                    try {
+                        Object o = items.get(position);
+                        return (o instanceof String) ? 2 : 1;   // headers span both
+                    } catch (Throwable t) {
+                        return 1;
+                    }
+                }
+            });
+            rv.setLayoutManager(gm);
+        } else {
+            rv.setLayoutManager(new LinearLayoutManager(this));
+        }
         rv.setAdapter(adapter);
         // v1.3.34: the gap between card rows (cards are separate surfaces —
         // LibreTube/Google settings grouping, no dividers)
@@ -300,6 +317,11 @@ public abstract class BaseListActivity extends AppCompatActivity {
                 int gap = Fx.dp(BaseListActivity.this, 6);
                 int pos = parent.getChildAdapterPosition(view);
                 outRect.top = pos == 0 ? 0 : gap;
+                // v1.4.37-beta4 (P6) — the grid's horizontal gutters
+                if (rowsAsCards()) {
+                    outRect.left = Fx.dp(BaseListActivity.this, 3);
+                    outRect.right = Fx.dp(BaseListActivity.this, 3);
+                }
             }
         });
         findViewById(R.id.btn_g_back).setOnClickListener(v -> finish());
@@ -326,6 +348,13 @@ public abstract class BaseListActivity extends AppCompatActivity {
 
     protected abstract String title();
     protected abstract void build();
+
+    /** v1.4.37-beta4 (P6) — THE CARD GRID MODE: the settings section
+     *  screens render compact cards in 2 columns (~2x the rows per
+     *  screen — the maintainer's QoL ask); section headers span both
+     *  columns. Every row keeps its hold-for-description (the bind
+     *  path's MenuCards.explain is unchanged). */
+    protected boolean rowsAsCards() { return false; }
 
     protected void setRows(List<Row> list) {
         fullRows = new ArrayList<>(list);   // v1.4.14: the unfiltered model; the RENDER is the search-filtered view
@@ -403,12 +432,20 @@ public abstract class BaseListActivity extends AppCompatActivity {
         public H onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
             int lay = viewType == TYPE_SECTION
                     ? R.layout.item_section_label : R.layout.item_list_row;
-            View v = LayoutInflater.from(parent.getContext())
-                    .inflate(lay, parent, false);
-            if (viewType == TYPE_ROW) {
-                // v1.3.35: per-skin corner radius (Mono sharp, Origins round)
-                // — a programmatic rowBg instead of the fixed-16dp XML one
-                try { v.setBackground(Ui.rowBg(BaseListActivity.this)); } catch (Throwable ignored) {}
+            View v;
+            if (viewType == TYPE_ROW && rowsAsCards()) {
+                // v1.4.37-beta4 (P6) — the compact card row (same ids, the
+                // H holder is shared; the 2-column grid does the density)
+                v = LayoutInflater.from(parent.getContext())
+                        .inflate(R.layout.item_card_row, parent, false);
+            } else {
+                v = LayoutInflater.from(parent.getContext())
+                        .inflate(lay, parent, false);
+                if (viewType == TYPE_ROW) {
+                    // v1.3.35: per-skin corner radius (Mono sharp, Origins round)
+                    // — a programmatic rowBg instead of the fixed-16dp XML one
+                    try { v.setBackground(Ui.rowBg(BaseListActivity.this)); } catch (Throwable ignored) {}
+                }
             }
             return new H(v);
         }

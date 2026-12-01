@@ -50,6 +50,11 @@ public class DeepSettingsActivity extends BaseListActivity {
     @Override
     protected String title() { return getString(R.string.settings); }
 
+    /** v1.4.37-beta4 (P6) — the section screens render the CARD GRID
+     *  (2 columns, ~2x the rows per screen — the maintainer's QoL ask). */
+    @Override
+    protected boolean rowsAsCards() { return true; }
+
     @Override
     protected void build() {
         List<Row> rows = new ArrayList<>();
