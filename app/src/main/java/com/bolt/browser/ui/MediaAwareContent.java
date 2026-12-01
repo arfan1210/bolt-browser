@@ -141,6 +141,136 @@ public class MediaAwareContent extends FrameLayout
         }
     }
 
+    // ---------------- v1.4.37-beta3 (P2) THE TOUCH-ARM (the PRIMARY door) ----------------
+    //
+    // The field corpse: pull-to-refresh NEVER fired (RMX2020, Android 10)
+    // and the arm diag never printed — the whole gesture rode the nested-
+    // scroll contract, and with OVER_SCROLL_NEVER (the v1.4.33 bottom-
+    // flash kill) on this OEM WebView the unconsumed negative dy never
+    // reaches the pane. The touch-delta arm is now the PRIMARY door: the
+    // pane intercepts a vertical-down drag while the page sits at its top
+    // (BEFORE the child consumes the gesture), tracks the pull itself and
+    // commits through the same refresh law. The nested-scroll leg stays
+    // as belt ( PtrTouchGate's rows gate both; the diag names the door).
+
+    /** the touch-arm state (one gesture at a time). */
+    private float ptrDownX, ptrDownY, ptrLastY;
+    private boolean ptrTouchArmed, ptrTracking, ptrTouchActive;
+    private long ptrRefreshStartMs;
+
+    /** the shown web page's scroll offset (0 = at the top). The WebView
+     *  syncs its content scroll into the view (getScrollY) — the pane
+     *  reads the first live BoltWeb child. */
+    private float webScrollY() {
+        try {
+            for (int i = 0; i < getChildCount(); i++) {
+                View c = getChildAt(i);
+                if (c instanceof com.bolt.browser.ui.BoltWeb) {
+                    return Math.max(0f, c.getScrollY());
+                }
+            }
+        } catch (Throwable ignored) {}
+        return 0f;
+    }
+
+    @Override
+    public boolean onInterceptTouchEvent(android.view.MotionEvent ev) {
+        try {
+            int act = ev.getActionMasked();
+            if (act == android.view.MotionEvent.ACTION_DOWN) {
+                ptrDownX = ev.getX();
+                ptrDownY = ev.getY();
+                ptrLastY = ev.getY();
+                ptrTouchArmed = false;
+                ptrTracking = false;
+                ptrTouchActive = true;
+                return false;
+            }
+            if (act == android.view.MotionEvent.ACTION_MOVE && ptrTouchActive
+                    && !ptrTracking) {
+                float dx = ev.getX() - ptrDownX;
+                float dy = ev.getY() - ptrDownY;
+                // the toolbar swipe's own shape (a sideways drag) never
+                // arms the pull — the page's horizontal gestures win first
+                if (com.bolt.browser.util.PtrTouchGate.isHorizontal(dx, dy)) {
+                    ptrTouchActive = false;
+                    return false;
+                }
+                boolean want = com.bolt.browser.util.PtrTouchGate.arm(
+                        pullEnabled, homeShown, webScrollY(), dy,
+                        selectionActionModeActive(), refreshing);
+                if (want) {
+                    ptrTracking = true;
+                    ptrTouchArmed = true;
+                    if (!ptrArmedLogged) {
+                        ptrArmedLogged = true;
+                        try {
+                            com.bolt.browser.util.Diag.log(getContext(),
+                                    "ptr arm=1 scrollY=" + (int) webScrollY()
+                                            + " sel=false door=touch");
+                        } catch (Throwable ignored) {}
+                    }
+                    // the pull starts from where the finger decided
+                    pull = 0f;
+                    invalidate();
+                    return true;   // the child gets ACTION_CANCEL — the pull owns the gesture
+                }
+                if (dy < 0 || Math.abs(dy) > com.bolt.browser.util.PtrTouchGate.ARM_PX) {
+                    // a decided non-pull gesture (upward or past the slop
+                    // without arming) — stop deciding, let the child scroll
+                    ptrTouchActive = false;
+                }
+                return false;
+            }
+            if (act == android.view.MotionEvent.ACTION_UP
+                    || act == android.view.MotionEvent.ACTION_CANCEL) {
+                ptrTouchActive = false;
+            }
+        } catch (Throwable ignored) {}
+        return false;
+    }
+
+    /** the intercepted drag: the pane tracks the pull directly. */
+    @Override
+    public boolean onTouchEvent(android.view.MotionEvent ev) {
+        try {
+            if (!ptrTracking) return super.onTouchEvent(ev);
+            int act = ev.getActionMasked();
+            if (act == android.view.MotionEvent.ACTION_MOVE) {
+                float dy = ev.getY() - ptrLastY;
+                ptrLastY = ev.getY();
+                if (dy > 0 || pull > 0) {
+                    pull = Math.min(pullTrigger * 2f,
+                            Math.max(0f, pull + dy * 0.85f));
+                    invalidate();
+                }
+                return true;
+            }
+            if (act == android.view.MotionEvent.ACTION_UP
+                    || act == android.view.MotionEvent.ACTION_CANCEL) {
+                ptrTracking = false;
+                ptrTouchArmed = false;
+                boolean commit = pull >= pullTrigger;
+                try {
+                    com.bolt.browser.util.Diag.log(getContext(),
+                            "ptr commit=" + (commit ? "1" : "0")
+                                    + " pull=" + (int) pull);
+                } catch (Throwable ignored) {}
+                if (commit) {
+                    setRefreshing(true);
+                    pull = pullTrigger;
+                    invalidate();
+                    ptrRefreshStartMs = android.os.SystemClock.uptimeMillis();
+                    if (onRefresh != null) onRefresh.run();
+                } else if (pull > 0) {
+                    animatePullTo(0f);
+                }
+                return true;
+            }
+        } catch (Throwable ignored) {}
+        return super.onTouchEvent(ev);
+    }
+
     // ================================================================ v1.3.35 PULL-TO-REFRESH
     //
     // Hand-rolled on the NestedScrollingParent API (the way SwipeRefreshLayout
@@ -205,6 +335,17 @@ public class MediaAwareContent extends FrameLayout
             spin.start();
         } else {
             if (spin != null) { spin.cancel(); spin = null; }
+            // v1.4.37-beta3 (P2) — the refreshMs row: the commit-to-finish
+            // latency the field reads back
+            if (ptrRefreshStartMs > 0) {
+                try {
+                    com.bolt.browser.util.Diag.log(getContext(),
+                            "ptr refreshMs="
+                                    + (android.os.SystemClock.uptimeMillis()
+                                            - ptrRefreshStartMs));
+                } catch (Throwable ignored) {}
+                ptrRefreshStartMs = 0;
+            }
             animatePullTo(0f);
         }
     }
@@ -359,7 +500,9 @@ public class MediaAwareContent extends FrameLayout
             if (pull == 0 && !ptrArmedLogged) {
                 ptrArmedLogged = true;
                 try { com.bolt.browser.util.Diag.log(getContext(),
-                        "ptr arm=1 sel=" + selectionActionModeActive()); }
+                        "ptr arm=1 scrollY=" + (int) webScrollY()
+                                + " sel=" + selectionActionModeActive()
+                                + " door=nested"); }
                 catch (Throwable ignored) {}
             }
             pull = Math.min(pullTrigger * 2f, pull - dyUnconsumed);
