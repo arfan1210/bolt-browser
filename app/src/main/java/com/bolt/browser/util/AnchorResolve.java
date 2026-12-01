@@ -30,18 +30,29 @@ public final class AnchorResolve {
     /**
      * the in-page probe: resolves the element under the finger to its
      * nearest anchor href (plus an image src when the element is one).
-     * Coordinates are CSS px (the view px divided by the page scale).
+     * v1.4.37-beta4 (P4): the anchor resolves FIRST — the image door
+     * never outranks it — the walk crosses SHADOW-DOM boundaries (the
+     * composed ancestor chain: getRootNode().host), and the coordinate
+     * scale is computed IN-PAGE (visualViewport.scale — the deprecated
+     * WebView.getScale() no longer reflects pinch zoom; it stays the
+     * fallback argument). Coordinates are VIEW px.
      * Never throws; a null/undefined reply is the no-anchor answer.
      */
-    public static String probeJs(float xCss, float yCss, float scale) {
-        float x = scale > 0 ? xCss / scale : xCss;
-        float y = scale > 0 ? yCss / scale : yCss;
-        return "(function(){try{var x=" + trim(x) + ",y=" + trim(y) + ";"
+    public static String probeJs(float xView, float yView, float scale) {
+        return "(function(){try{var sc=(window.visualViewport&&visualViewport.scale)||"
+                + trim(scale) + ";"
+                + "var x=" + trim(xView) + "/sc,y=" + trim(yView) + "/sc;"
                 + "var e=document.elementFromPoint(x,y);"
-                + "var a=e&&e.closest?e.closest('a'):null;"
-                + "var img=(e&&e.tagName==='IMG')?e:(a?a.querySelector('img'):null);"
-                + "return JSON.stringify({h:a?(a.href||''):'',"
-                + "i:img?(img.src||''):''});}catch(e){return ''}})();";
+                + "if(!e)return JSON.stringify({h:'',i:''});"
+                + "var a=null,href='',n=e;"
+                + "while(n){"
+                + "a=n.closest?n.closest('a'):null;"
+                + "if(a&&(a.href||'')){href=a.href;break;}"
+                + "var root=n.getRootNode?n.getRootNode():null;"
+                + "if(root&&root.host){n=root.host;}else break;}"
+                + "var img=(e.tagName==='IMG')?e:(a?a.querySelector('img'):null);"
+                + "return JSON.stringify({h:href,i:img?(img.src||''):''});"
+                + "}catch(err){return ''}})();";
     }
 
     private static String trim(float v) {

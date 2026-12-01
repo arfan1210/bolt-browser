@@ -10388,30 +10388,31 @@ public class BrowserActivity extends AppCompatActivity {
                 });
                 w.requestFocusNodeHref(msg);
             } catch (Throwable ignored) {}
-            if (hit == com.bolt.browser.util.HitTestGate.IMAGE) {
-                try {
-                    com.bolt.browser.util.Diag.log(this, "longpress type=" + type
-                            + " resolved=1 door=image");
-                } catch (Throwable ignored) {}
-                showLinkSheet(w, link, null, extra);
-                return true;
-            }
+            // THE ANCHOR-FIRST ORDER (v1.4.37-beta4 P4): the sync LINK hit
+            // is already an anchor — the sheet opens outright. EVERY OTHER
+            // class (the IMAGE class included — the field's corpse: the
+            // OEM hit-test reports the thumbnail image beside/over the
+            // link while the LINK sits under the finger) goes through the
+            // coordinates probe FIRST; the image door fires only when no
+            // anchor exists at the point.
             if (hit == com.bolt.browser.util.HitTestGate.LINK) {
                 try {
                     com.bolt.browser.util.Diag.log(this, "longpress type=" + type
-                            + " resolved=1 door=sheet");
+                            + " resolved=1 door=sheet src=sync prio=anchor"
+                            + " hrefhost=" + com.bolt.browser.util.Fx
+                                    .diagHost(extra == null ? "" : extra));
                 } catch (Throwable ignored) {}
                 showLinkSheet(w, link, extra, null);
                 return true;
             }
-            // THE PRIMARY (the wrapped-anchor class): resolve the anchor by
-            // TOUCH COORDINATES in the page itself —
-            // elementFromPoint(x,y).closest('a') answers for redirect-
-            // wrapped, js-click and OEM-hit-test-blind anchors. The sheet
-            // opens from the ASYNC answer (a resolved http(s) href); a
-            // no-anchor answer is the text-selection path (never stolen —
-            // this door always returns false and lets the WebView own the
-            // gesture).
+            // THE PRIMARY: resolve the anchor by TOUCH COORDINATES in the
+            // page itself — elementFromPoint(x,y) + the composed
+            // closest('a') walk (shadow-DOM aware), the scale computed
+            // in-page (visualViewport.scale). The probe answers for
+            // redirect-wrapped, js-click and OEM-hit-test-blind anchors —
+            // and it now outranks the sync image hit (the door=image
+            // return that used to sit here is the corpse).
+            final boolean imageHit = hit == com.bolt.browser.util.HitTestGate.IMAGE;
             try {
                 if (lpHasTouch) {
                     float scale = 1f;
@@ -10422,41 +10423,73 @@ public class BrowserActivity extends AppCompatActivity {
                         try {
                             String href = parseAnchorProbe(value, "h");
                             String img = parseAnchorProbe(value, "i");
-                            int door = com.bolt.browser.util.AnchorResolve.door(
-                                    0, href, img != null
-                                            && com.bolt.browser.util.HitTestGate
-                                                    .isResolvable(img) ? img : null);
-                            if (door == com.bolt.browser.util.AnchorResolve.DOOR_SHEET) {
+                            boolean imgOk = img != null
+                                    && com.bolt.browser.util.HitTestGate
+                                            .isResolvable(img);
+                            if (com.bolt.browser.util.HitTestGate.isResolvable(href)) {
                                 final java.util.concurrent.atomic.AtomicReference<
                                         String> link2 =
                                         new java.util.concurrent.atomic.AtomicReference<>(href);
                                 try {
                                     com.bolt.browser.util.Diag.log(this,
                                             "longpress type=" + type
-                                                    + " resolved=1 door=sheet src=coords");
+                                                    + " resolved=1 door=sheet src=coords"
+                                                    + " prio=anchor hrefhost="
+                                                    + com.bolt.browser.util.Fx
+                                                            .diagHost(href));
                                 } catch (Throwable ignored) {}
                                 showLinkSheet(w, link2, href, null);
-                            } else if (door == com.bolt.browser.util.AnchorResolve.DOOR_IMAGE) {
+                            } else if (imageHit && extra != null
+                                    && !extra.trim().isEmpty()) {
+                                // the sync IMAGE hit survives ONLY when the
+                                // probe found no anchor at the point — a
+                                // pure image keeps its menu (the small
+                                // image radius)
+                                try {
+                                    com.bolt.browser.util.Diag.log(this,
+                                            "longpress type=" + type
+                                                    + " resolved=1 door=image src=sync"
+                                                    + " prio=image");
+                                } catch (Throwable ignored) {}
+                                showLinkSheet(w, link, null, extra);
+                            } else if (imgOk) {
                                 final java.util.concurrent.atomic.AtomicReference<
                                         String> link3 =
                                         new java.util.concurrent.atomic.AtomicReference<>(href);
                                 try {
                                     com.bolt.browser.util.Diag.log(this,
                                             "longpress type=" + type
-                                                    + " resolved=1 door=image src=coords");
+                                                    + " resolved=1 door=image src=coords"
+                                                    + " prio=image");
                                 } catch (Throwable ignored) {}
                                 showLinkSheet(w, link3, null, img);
                             } else {
                                 try {
                                     com.bolt.browser.util.Diag.log(this,
                                             "longpress type=" + type
-                                                    + " resolved=0 door=selection");
+                                                    + " resolved=0 door=selection"
+                                                    + " reason=no-anchor");
                                 } catch (Throwable ignored) {}
                             }
                         } catch (Throwable ignored) {}
                     });
+                    // an image-ish press is consumed (no text selection can
+                    // start on it); the UNKNOWN class stays false so the
+                    // plain text path lives — a probe-answered anchor opens
+                    // the sheet on top (the beta3 shape)
+                    return imageHit;
                 }
             } catch (Throwable ignored) {}
+            if (imageHit) {
+                // no coords leg available (no touch position) — the sync
+                // image menu is the honest fallback
+                try {
+                    com.bolt.browser.util.Diag.log(this, "longpress type=" + type
+                            + " resolved=1 door=image src=sync prio=image");
+                } catch (Throwable ignored) {}
+                showLinkSheet(w, link, null, extra);
+                return true;
+            }
             try {
                 com.bolt.browser.util.Diag.log(this, "longpress type=" + type
                         + " resolved=0 door=selection pending=coords");
