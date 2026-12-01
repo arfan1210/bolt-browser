@@ -639,6 +639,35 @@ public class BrowserActivity extends AppCompatActivity {
                     new String[]{Manifest.permission.POST_NOTIFICATIONS}, 66);
         }
 
+        // v1.4.37-beta3 (P8) — THE COLD EXTERNAL PREWARM: BoltApp posts the
+        // pool's prewarm at +250 ms, but a cold external VIEW builds its
+        // WebView INSIDE onCreate (handleIntent -> the tab doors -> buildWeb
+        // -> WebPool.take) at ~+200 ms — the posted prewarm loses the race
+        // every time (the field's every-cold-VIEW 'take=miss prewarmMs=-1').
+        // An external door prewarms SYNCHRONOUSLY here, BEFORE handleIntent:
+        // the construction cost MOVES (never doubles — the same ~300 ms the
+        // build would pay anyway on this path, now prepaid into the pool),
+        // the launcher path is untouched (its +250 ms post stays), and the
+        // take= diag reads the truth.
+        try {
+            Intent li = getIntent();
+            if (li != null && com.bolt.browser.util.IntentGate.isHandlingAction(
+                    li.getAction())) {
+                boolean hasTarget = com.bolt.browser.util.IntentGate.isLinkData(
+                        li.getDataString());
+                boolean hasQuery =
+                        Intent.ACTION_WEB_SEARCH.equals(li.getAction())
+                                && li.getStringExtra(SearchManager.QUERY) != null
+                        || (Intent.ACTION_SEND.equals(li.getAction())
+                                && li.getStringExtra(Intent.EXTRA_TEXT) != null)
+                        || (Intent.ACTION_PROCESS_TEXT.equals(li.getAction())
+                                && li.getCharSequenceExtra(
+                                        Intent.EXTRA_PROCESS_TEXT) != null);
+                if (hasTarget || hasQuery) {
+                    com.bolt.browser.core.WebPool.prewarm(this);
+                }
+            }
+        } catch (Throwable ignored) {}
         // v1.4.37-beta3 (P7) — THE COLD TAB-COUNT PROBE (the creep read-back):
         // every cold start names the restored tab count + the delivery's
         // action — the maintainer's 3-launch probe reads the delta directly
