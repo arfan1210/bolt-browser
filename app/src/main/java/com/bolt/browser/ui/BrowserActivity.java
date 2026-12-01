@@ -1388,6 +1388,16 @@ public class BrowserActivity extends AppCompatActivity {
         // killer, and that is exactly how "open 2 new tabs → clear recents →
         // reopen → old tabs only" lost them. The write is synchronous, small
         // (a few hundred bytes of JSON), and skips incognito at the source.
+        // v1.4.37-beta4 (P9) — the save capture: the SHOWN tab's look lands
+        // in the retained-snap store (+ the disk spill) BEFORE the process
+        // can die — a cold restore after death switches to pixels
+        try {
+            Tab stc = shownTabRef != null ? shownTabRef : activeTab();
+            if (stc != null && stc.web != null && !stc.isHome) {
+                stc.capture();
+                retainSwitchSnap(stc);
+            }
+        } catch (Throwable ignored) {}
         try { tm.flushSave(); } catch (Throwable ignored) { }
         // v1.3.38 app lock: leaving the foreground arms the re-lock clock
         try { com.bolt.browser.util.AppLock.onActivityStop(); } catch (Throwable ignored) {}
@@ -5596,6 +5606,13 @@ public class BrowserActivity extends AppCompatActivity {
                 try { ds = retainedSwitchSnap(t); } catch (Throwable ignored) {}
                 src = "mem";
             }
+            // v1.4.37-beta4 (P9) — the DISK leg: a cold-restored tab (no
+            // memory store this process) switches to its spilled JPEG —
+            // pixels instead of the veil
+            if (ds == null || ds.isRecycled()) {
+                try { ds = diskSwitchSnap(t); } catch (Throwable ignored) {}
+                src = "disk";
+            }
             addSnapOverlay(shown, ds, ds != null, src);
         } else if (pendingFromHome) {
             addSnapOverlay(shown, lastHomeSnap, lastHomeSnap != null, "home");
@@ -5888,6 +5905,10 @@ public class BrowserActivity extends AppCompatActivity {
         try { t.web.stopLoading(); } catch (Throwable ignored) {}
         try { t.sleepScrollY = t.web.getScrollY(); } catch (Throwable ignored) {}
         try { t.saveHist(t.web); } catch (Throwable ignored) {}
+        // v1.4.37-beta4 (P9) — the sleep capture: the tab's look lands in
+        // the memory store AND on disk BEFORE the web parks (a sleeping
+        // tab carries its pixels through the process death)
+        try { t.capture(); retainSwitchSnap(t); } catch (Throwable ignored) {}
         try { t.web.loadUrl("about:blank"); } catch (Throwable ignored) {}
         try {
             if (t.web.getParent() instanceof ViewGroup)
@@ -6227,7 +6248,10 @@ public class BrowserActivity extends AppCompatActivity {
      *  snap (captured BEFORE any trim drop; a no-op when neither exists).
      *  Always re-captures: every call site is a "the tab's look just
      *  changed" moment (detach / home entry / pre-trim) — a stale
-     *  retained snap is worse than none. */
+     *  retained snap is worse than none. v1.4.37-beta4 (P9): the snap
+     *  ALSO SPILLS TO DISK (a small JPEG per tab, LRU ~40, <= ~8 MB) —
+     *  a cold-restored tab (no memory store this process) switches to
+     *  pixels instead of the veil. */
     protected void retainSwitchSnap(Tab t) {
         try {
             if (t == null || t.tid <= 0) return;
@@ -6251,7 +6275,90 @@ public class BrowserActivity extends AppCompatActivity {
             switchSnaps.put(t.tid, small);
             switchSnapBytes += snapBytes(small);
             evictSwitchSnaps();
+            spillSwitchSnap(t.tid, small);
         } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta4 (P9) — the DISK SPILL (off-main): the retained snap
+     *  compresses to switch_snaps/<tid>.jpg (JPEG q70 — SwitchSnapDisk's
+     *  law); the disk prune rides the same pass. No main-thread compress
+     *  (the 360 px JPEG is ~10-30 ms). */
+    private void spillSwitchSnap(final long tid, final Bitmap small) {
+        try {
+            final java.io.File dir = snapDir();
+            final Bitmap copy = small.copy(Bitmap.Config.ARGB_8888, false);
+            if (copy == null) return;
+            Thread th = new Thread(() -> {
+                try {
+                    if (!dir.exists()) dir.mkdirs();
+                    java.io.File f = new java.io.File(dir, tid + ".jpg");
+                    java.io.FileOutputStream fo = new java.io.FileOutputStream(f);
+                    copy.compress(Bitmap.CompressFormat.JPEG,
+                            com.bolt.browser.util.SwitchSnapDisk.JPEG_QUALITY, fo);
+                    fo.close();
+                    try { copy.recycle(); } catch (Throwable ignored) {}
+                    pruneDiskSnaps();
+                } catch (Throwable ignored) {
+                    try { copy.recycle(); } catch (Throwable ignored2) {}
+                }
+            }, "bolt-snap-spill");
+            th.setPriority(Thread.MIN_PRIORITY + 1);
+            th.start();
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta4 (P9) — the snap cache directory. */
+    private java.io.File snapDir() {
+        return new java.io.File(prefs.filesDir(), "switch_snaps");
+    }
+
+    /** v1.4.37-beta4 (P9) — the disk LRU prune (oldest first; the budget
+     *  pins ~40 files / ~8 MB). Off-main. */
+    private void pruneDiskSnaps() {
+        try {
+            java.io.File[] fs = snapDir().listFiles();
+            if (fs == null || fs.length == 0) return;
+            java.util.Arrays.sort(fs, (a, b) -> Long.compare(a.lastModified(),
+                    b.lastModified()));
+            long total = 0;
+            for (java.io.File f : fs) total += f.length();
+            int files = fs.length;
+            int i = 0;
+            while (i < files && !com.bolt.browser.util.SwitchSnapDisk
+                    .withinDiskBudget(total, files)) {
+                try { fs[i].delete(); } catch (Throwable ignored) {}
+                total -= fs[i].length();
+                files--;
+                i++;
+            }
+            final int diskN = files;
+            try {
+                com.bolt.browser.util.Diag.log(this, "snap retain disk=" + diskN);
+            } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta4 (P9) — the DISK FALLBACK leg (mem miss): decode the
+     *  tab's spilled JPEG. A <=360 px JPEG decodes in single-digit ms
+     *  (the measured ms rides the diag — the 8 ms decode law reads it). */
+    protected Bitmap diskSwitchSnap(Tab t) {
+        try {
+            if (t == null || t.tid <= 0) return null;
+            java.io.File f = new java.io.File(snapDir(), t.tid + ".jpg");
+            if (!f.exists() || f.length() <= 0) return null;
+            long t0 = android.os.SystemClock.uptimeMillis();
+            Bitmap b = android.graphics.BitmapFactory.decodeFile(f.getPath());
+            long ms = android.os.SystemClock.uptimeMillis() - t0;
+            if (b != null) {
+                try {
+                    com.bolt.browser.util.Diag.log(this,
+                            "snap disk hit decodeMs=" + ms + " bytes=" + f.length());
+                } catch (Throwable ignored) {}
+            }
+            return (b != null && !b.isRecycled()) ? b : null;
+        } catch (Throwable ignored) {
+            return null;
+        }
     }
 
     /** the LRU + budget eviction (SwitchSnapStore.withinBudget). */
@@ -6292,6 +6399,15 @@ public class BrowserActivity extends AppCompatActivity {
                 switchSnapBytes -= snapBytes(b);
                 try { b.recycle(); } catch (Throwable ignored) {}
             }
+            // v1.4.37-beta4 (P9) — the disk half dies with the tab (the
+            // tid never reuses — a stale file can never resurface)
+            final long ftid = tid;
+            Thread th = new Thread(() -> {
+                try { new java.io.File(snapDir(), ftid + ".jpg").delete(); }
+                catch (Throwable ignored) {}
+            }, "bolt-snap-drop");
+            th.setPriority(Thread.MIN_PRIORITY + 1);
+            th.start();
         } catch (Throwable ignored) {}
     }
 
