@@ -31,28 +31,63 @@ import android.webkit.WebView;
  * — the swap is a no-op shape there.)
  *
  * THE RULES that keep this safe:
- *  - main thread only (prewarm and take); the pool is one slot, process-
- *    local, and synchronized anyway for belt and braces;
+ *  - main thread only (prewarm, take and refill); the pool is one slot,
+ *    process-local, and synchronized anyway for belt and braces;
  *  - the spare is NEVER attached to any view hierarchy while it waits;
  *  - ONE spare at a time — the pool is a stutter damper, not a tab cache
  *    (an idle, never-loaded WebView holds no renderer; its cost is the
  *    one-time provider warm, which is exactly the cost we want prepaid);
- *  - a take() DRAINS the slot: the next WebView builds the normal way
- *    until BoltApp pre-warms again (it pre-warms once per process — a
- *    second spare would compete with the first tab's memory for no gain).
+ *
+ * v1.4.37-beta2 (P2) — THE REFILL LAW (the field: "the new-tab stutter
+ * RETURNS after the first tab"). The v1.4.13 pool pre-warmed ONCE per
+ * process: take() DRAINED the slot forever (the old rule text said it
+ * plainly), so tab #2+ paid the ~300 ms main-thread construction stutter
+ * again — the exact corpse the pool existed to dam. Now EVERY take()
+ * re-arms a refill ~1.5 s later (idle — the new tab's own construction
+ * finished, the user is settling on the page, the main thread has
+ * nothing else pending):
+ *  - main thread, one slot, idempotent (a pending refill re-arms; a
+ *    spare already present is a no-op);
+ *  - the refill is SKIPPED while a memory trim >= MODERATE is live or
+ *    the device is low-RAM (a trim storm must never GROW the pool —
+ *    the trim law's shape, applied to the damper);
+ *  - diag: "web pool take=hit|miss prewarmMs=/refillMs=" — hit names
+ *    whether the take won the spare; prewarmMs/refillMs carry the last
+ *    recorded construction costs (the stutter's evidence channel).
  */
 public final class WebPool {
 
     private static WebView spare;
+    /** the application context the spare builds on (set by prewarm). */
+    private static Context appCtx;
+    /** the refill clock (main thread — the same thread prewarm/take run). */
+    private static final android.os.Handler refillH = new android.os.Handler(
+            android.os.Looper.getMainLooper());
+    /** v1.4.37-beta2 — the refill arm delay (idle after a take). */
+    private static final long REFILL_DELAY_MS = 1500L;
+    /** the last recorded construction costs (the diag's evidence). */
+    private static long lastPrewarmMs = -1;
+    private static long lastRefillMs = -1;
+    /** the live trim level (>= MODERATE suspends the refill). */
+    private static volatile int lastTrimLevel = 0;
+    private static volatile boolean lowRam = false;
 
     private WebPool() {}
 
     /** build the spare (main thread, once per process; idempotent). */
     public static synchronized void prewarm(Context app) {
         if (spare != null) return;
+        long t0 = android.os.SystemClock.elapsedRealtime();
         try {
+            appCtx = app.getApplicationContext();
+            try {
+                lowRam = ((android.app.ActivityManager) appCtx
+                        .getSystemService(Context.ACTIVITY_SERVICE))
+                        .isLowRamDevice();
+            } catch (Throwable ignored) {}
             spare = new com.bolt.browser.ui.BoltWeb(
-                    new MutableContextWrapper(app.getApplicationContext()));
+                    new MutableContextWrapper(appCtx));
+            lastPrewarmMs = android.os.SystemClock.elapsedRealtime() - t0;
         } catch (Throwable t) {
             spare = null;   // a WebView that fails to construct must not poison the slot
         }
@@ -64,6 +99,7 @@ public final class WebPool {
      * waits, NEVER constructs on behalf of the caller.
      */
     public static synchronized WebView take(Context real) {
+        boolean hit = spare != null;
         WebView w = spare;
         spare = null;
         if (w != null && real != null) {
@@ -74,6 +110,62 @@ public final class WebPool {
                 }
             } catch (Throwable ignored) {}
         }
+        if (real != null && appCtx == null) {
+            try { appCtx = real.getApplicationContext(); } catch (Throwable ignored) {}
+        }
+        // v1.4.37-beta2 (P2) — THE REFILL: every take re-arms the idle
+        // refill (the stutter damper never goes empty for long again)
+        try { refillSoon(); } catch (Throwable ignored) {}
+        try {
+            com.bolt.browser.util.Diag.log(appCtx != null ? appCtx : real,
+                    "web pool take=" + (hit ? "hit" : "miss")
+                            + " prewarmMs=" + lastPrewarmMs
+                            + " refillMs=" + lastRefillMs);
+        } catch (Throwable ignored) {}
         return w;
+    }
+
+    /**
+     * v1.4.37-beta2 — arm the idle refill ~1.5 s from now (main thread,
+     * idempotent: a pending arm is replaced). Safe from any thread — the
+     * post lands on the main looper.
+     */
+    public static void refillSoon() {
+        refillH.removeCallbacks(refillRun);
+        refillH.postDelayed(refillRun, REFILL_DELAY_MS);
+    }
+
+    private static final Runnable refillRun = new Runnable() {
+        @Override public void run() {
+            refillNow();
+        }
+    };
+
+    /** the refill body (main thread, one slot, never attached). */
+    private static synchronized void refillNow() {
+        if (spare != null) return;                      // idempotent
+        if (lastTrimLevel >= 60) return;                // TRIM_MEMORY_MODERATE+: a trim storm never grows the pool
+        if (lowRam) return;                             // the low-RAM floor
+        if (appCtx == null) return;
+        long t0 = android.os.SystemClock.elapsedRealtime();
+        try {
+            spare = new com.bolt.browser.ui.BoltWeb(
+                    new MutableContextWrapper(appCtx));
+            lastRefillMs = android.os.SystemClock.elapsedRealtime() - t0;
+        } catch (Throwable t) {
+            spare = null;
+        }
+    }
+
+    /**
+     * v1.4.37-beta2 — the trim hook (BoltApp.onTrimMemory forwards):
+     * a MODERATE+ trim cancels the pending refill; a RUNNING level
+     * below MODERATE re-arms it (the pressure passed).
+     */
+    public static void onTrim(int level) {
+        lastTrimLevel = level;
+        if (level >= 60) {
+            refillH.removeCallbacks(refillRun);
+        }
     }
 }

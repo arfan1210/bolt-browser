@@ -367,6 +367,15 @@ public class BoltApp extends Application {
         }
     }
 
+    /** v1.4.37-beta2 (P2) — the pool's trim hook: a MODERATE+ trim cancels
+     *  the pending WebPool refill (a trim storm must never GROW the pool —
+     *  the trim law's shape applied to the stutter damper). */
+    @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        try { com.bolt.browser.core.WebPool.onTrim(level); } catch (Throwable ignored) {}
+    }
+
     static String processName() {
         if (Build.VERSION.SDK_INT >= 28) return Application.getProcessName();
         try {
