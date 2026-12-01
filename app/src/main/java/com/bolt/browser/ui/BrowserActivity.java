@@ -9418,37 +9418,76 @@ public class BrowserActivity extends AppCompatActivity {
             if (hr == null) return false;
             int type = hr.getType();
             final String extra = hr.getExtra();
-            if (extra == null) return false;
-            boolean isHttp = extra.startsWith("http");
-            boolean isData = extra.startsWith("data:");
-            boolean isBlob = extra.startsWith("blob:");
-            boolean isImage = type == android.webkit.WebView.HitTestResult.IMAGE_TYPE
-                    || type == android.webkit.WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE;
-            if (isImage) {
-                if (!isHttp && !isData && !isBlob) return false;
-            } else if (type == android.webkit.WebView.HitTestResult.SRC_ANCHOR_TYPE) {
-                if (!isHttp) return false;
+            // v1.4.37-beta2 (P8) — THE HIT-TEST GATE (PURE): the sheet row
+            // set rides the decision table, and the RESOLVED url (the async
+            // requestFocusNodeHref answer) overrides the synchronous extra
+            // for every action — an OEM WebView that never pre-computed the
+            // anchor still resolves through the async leg.
+            int hit = com.bolt.browser.util.HitTestGate.decide(type, extra);
+            if (hit == com.bolt.browser.util.HitTestGate.NONE) return false;
+            final java.util.concurrent.atomic.AtomicReference<String> link =
+                    new java.util.concurrent.atomic.AtomicReference<>(
+                            hit == com.bolt.browser.util.HitTestGate.IMAGE
+                                    && extra.startsWith("http") ? extra : extra);
+            // THE RESOLVER: the async href answer (url/title/src) — the
+            // WebView replies on this message's target as soon as the
+            // focused node's real anchor is known.
+            try {
+                android.os.Message msg = android.os.Message.obtain(new android.os.Handler(
+                        android.os.Looper.getMainLooper()) {
+                    @Override public void handleMessage(android.os.Message m) {
+                        try {
+                            String u = m.getData() == null ? null
+                                    : m.getData().getString("url");
+                            if (com.bolt.browser.util.HitTestGate.isResolvable(u)) {
+                                link.set(u);
+                            }
+                        } catch (Throwable ignored) {}
+                    }
+                });
+                w.requestFocusNodeHref(msg);
+            } catch (Throwable ignored) {}
+            if (hit == com.bolt.browser.util.HitTestGate.IMAGE) {
+                showLinkSheet(w, link, null, extra);
             } else {
-                return false; // plain text / unknown -> default selection behaviour
+                showLinkSheet(w, link, extra, null);
             }
+            return true;
+        } catch (Throwable e) {
+            return false;
+        }
+    }
+
+    /**
+     * v1.4.37-beta2 (P8) — THE LINK SHEET: the themed bottom sheet (the
+     * skin's sheet machinery — the same surface LinkPreview rides) with
+     * the full row set. A link hit: Open in new tab / Open in background
+     * tab / Copy link / Share link. An image hit adds Download image /
+     * Open image (and, when the image rides an anchor — SRC_IMAGE_ANCHOR —
+     * the link rows too, with the RESOLVED anchor url). Every new-tab row
+     * records openerTid + spawnedWithUrl (the P9 law). Never fires on text
+     * selection or plain text (the gate's NONE).
+     */
+    protected void showLinkSheet(WebView w,
+            final java.util.concurrent.atomic.AtomicReference<String> link,
+            final String anchorExtra, final String imageExtra) {
+        try {
             final List<String> opts = new ArrayList<>();
             final List<Runnable> acts = new ArrayList<>();
+            boolean isImage = imageExtra != null;
             if (isImage) {
-                final String img = extra;
+                final String img = imageExtra;
                 opts.add(getString(R.string.download_image));
                 acts.add(() -> {
-                    if (img.startsWith("http")) {
-                        // v1.4.20 — the ask-every-time router on the long-press
-                        // http door: Direct skips the confirm (the in-page
-                        // fetch rescue saves straight through); Ask keeps the
-                        // rename + destination dialog
-                        if (DownloadEngine.dlDialogRoute(prefs.downloadAsk(), img))
-                            showDownloadDialog(img, null, null, mimeOf(img), 0);
+                    String img2 = img;
+                    if (img2.startsWith("http")) {
+                        if (DownloadEngine.dlDialogRoute(prefs.downloadAsk(), img2))
+                            showDownloadDialog(img2, null, null, mimeOf(img2), 0);
                         else
-                            downloadInPageImage(img, null);
+                            downloadInPageImage(img2, null);
+                    } else {
+                        downloadInPageImage(img2, null); // blob:/data: via in-page fetch
                     }
-                    else
-                        downloadInPageImage(img, null); // blob:/data: via in-page fetch
                 });
                 opts.add(getString(R.string.open_image_new_tab));
                 acts.add(() -> openNewTab(img));
@@ -9461,25 +9500,68 @@ public class BrowserActivity extends AppCompatActivity {
                     i.putExtra(Intent.EXTRA_TEXT, img);
                     startActivity(Intent.createChooser(i, getString(R.string.share)));
                 });
-            } else if (type == android.webkit.WebView.HitTestResult.SRC_ANCHOR_TYPE) {
-                // v1.3.39 — LINK PREVIEW CARD (menu-3 #4): "long-press a link
-                // → a peek card (title/host/description) with open-new-tab /
-                // watch-later / copy actions, instead of only the raw URL
-                // menu." Everything local: the favicon store supplies the
-                // site avatar; nothing is prefetched over the network.
-                final String link = extra;
-                com.bolt.browser.util.LinkPreview.show(this, link);
-                return true;
-            } else {
-                return false; // plain text / unknown -> default selection behaviour
             }
-            new AlertDialog.Builder(this)
-                    .setItems(opts.toArray(new String[0]), (d, wi) -> acts.get(wi).run())
-                    .setNegativeButton(R.string.cancel, null)
-                    .show();
-            return true;
-        } catch (Throwable e) {
-            return false;
+            // the LINK rows (a pure link hit, or an image riding an anchor)
+            String a0 = link.get();
+            if (com.bolt.browser.util.HitTestGate.isResolvable(a0)) {
+                opts.add(getString(R.string.open_in_new_tab));
+                acts.add(() -> openNewTab(safeUrl(link)));
+                opts.add(getString(R.string.open_in_background_tab));
+                acts.add(() -> openUrlNewTab(safeUrl(link)));
+                opts.add(getString(R.string.copy_link));
+                acts.add(() -> copyText(safeUrl(link)));
+                opts.add(getString(R.string.share_link));
+                acts.add(() -> {
+                    Intent i = new Intent(Intent.ACTION_SEND);
+                    i.setType("text/plain");
+                    i.putExtra(Intent.EXTRA_TEXT, safeUrl(link));
+                    startActivity(Intent.createChooser(i, getString(R.string.share)));
+                });
+            }
+            if (opts.isEmpty()) return;
+            LinearLayout list = com.bolt.browser.util.Ui.sheetBody(this);
+            int pad = Fx.dp(this, 16);
+            android.widget.TextView head = new android.widget.TextView(this);
+            head.setText(isImage ? Fx.hostOf(imageExtra)
+                    : Fx.hostOf(a0 == null ? "" : a0));
+            head.setTextSize(14f);
+            head.setTypeface(com.bolt.browser.util.Ui.medium());
+            head.setTextColor(Fx.dim(this));
+            head.setMaxLines(1);
+            head.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+            head.setPadding(pad, pad, pad, Fx.dp(this, 4));
+            list.addView(head, new LinearLayout.LayoutParams(-1, -2));
+            for (int i = 0; i < opts.size(); i++) {
+                final int fi = i;
+                LinearLayout row = new LinearLayout(this);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                row.setPadding(pad, Fx.dp(this, 12), pad, Fx.dp(this, 12));
+                android.widget.TextView tv = new android.widget.TextView(this);
+                tv.setText(opts.get(i));
+                tv.setTextSize(16f);
+                tv.setTextColor(Fx.txt(this));
+                row.addView(tv, new LinearLayout.LayoutParams(-2, -2));
+                row.setBackground(com.bolt.browser.util.Ui.rowBg(this));
+                row.setOnClickListener(v -> {
+                    try { com.bolt.browser.util.Ui.tap(v); } catch (Throwable ignored) {}
+                    acts.get(fi).run();
+                });
+                list.addView(row, new LinearLayout.LayoutParams(-1, -2));
+            }
+            com.bolt.browser.util.Ui.showSheet(this, list);
+        } catch (Throwable t) {
+            try { Fx.toast(this, getString(R.string.qr_not_found)); } catch (Throwable ignored) {}
+        }
+    }
+
+    /** v1.4.37-beta2 (P8) — the resolved-url read for the sheet's actions. */
+    protected String safeUrl(java.util.concurrent.atomic.AtomicReference<String> ref) {
+        try {
+            String u = ref.get();
+            return com.bolt.browser.util.HitTestGate.isResolvable(u) ? u : "";
+        } catch (Throwable t) {
+            return "";
         }
     }
 

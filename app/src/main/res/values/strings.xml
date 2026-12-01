@@ -315,6 +315,8 @@
 
     <!-- long-press context menu -->
     <string name="open_in_new_tab">Open in new tab</string>
+    <!-- v1.4.37-beta2 (P8): the long-press link sheet's background row -->
+    <string name="open_in_background_tab">Open in background tab</string>
     <string name="copy_link">Copy link address</string>
     <string name="share_link">Share link</string>
     <string name="download_link">Download link</string>
