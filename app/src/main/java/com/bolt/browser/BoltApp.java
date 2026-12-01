@@ -221,10 +221,38 @@ public class BoltApp extends Application {
         // Runs in BOTH processes: the incognito suffix above was set earlier
         // in this same onCreate, synchronously, so the spare can only ever
         // land in the right data directory.
+        // v1.4.37-beta4 (P7) — THE IDLE PREWARM: the FIXED +250 ms post
+        // could land INSIDE the launch window under trim/CPU contention
+        // (the field's prewarmMs=2223 main-thread block). The
+        // construction now rides the main queue's IDLE moment (after the
+        // first frame) and WebPool.prewarm SKIPS when a trim >= MODERATE
+        // landed <2 s ago (worst case logged, skipped under contention).
+        // An external door's synchronous prewarm (the beta3 P8 law) is
+        // unchanged — the cost moves, it never doubles.
         appH.postDelayed(() -> {
-            try { com.bolt.browser.core.WebPool.prewarm(BoltApp.this); }
-            catch (Throwable ignored) {}
+            try {
+                android.os.Looper.myQueue().addIdleHandler(
+                        new android.os.MessageQueue.IdleHandler() {
+                    @Override public boolean queueIdle() {
+                        try { com.bolt.browser.core.WebPool.prewarm(BoltApp.this); }
+                        catch (Throwable ignored) {}
+                        return false;
+                    }
+                });
+            } catch (Throwable ignored) {
+                // a queue that refuses the idle handler keeps the honest
+                // old shape (the prewarm posts directly)
+                try { com.bolt.browser.core.WebPool.prewarm(BoltApp.this); }
+                catch (Throwable ignored2) {}
+            }
         }, 250L);
+        // v1.4.37-beta4 (P7) — THE LAUNCH STAGING: tabs.json (73 tabs x
+        // up-to-128 KB hist blobs) reads OFF-main while the activity
+        // launches; the TabManager constructor streams METADATA on main
+        // (skipValue per hist — the active tab keeps its synchronous
+        // blob) and the blobs fill lazily off-main.
+        try { com.bolt.browser.core.TabManager.warmAsync(this); }
+        catch (Throwable ignored) {}
         // v1.3.48 — NIGHT SCREEN EVERYWHERE: one amber veil per activity
         // window (the v1.3.39 filter only tinted the browser's fl_root —
         // the "not in the tabs, not in the settings" field report).
@@ -374,7 +402,17 @@ public class BoltApp extends Application {
     public void onTrimMemory(int level) {
         super.onTrimMemory(level);
         try { com.bolt.browser.core.WebPool.onTrim(level); } catch (Throwable ignored) {}
+        // v1.4.37-beta4 (P7) — the trim clock the idle prewarm reads:
+        // a trim >= MODERATE inside the last 2 s suspends the prewarm
+        // (the field's prewarmMs=2223 main-thread block under trim
+        // contention)
+        if (level >= TRIM_MEMORY_MODERATE) {
+            lastTrimAtMs = android.os.SystemClock.elapsedRealtime();
+        }
     }
+
+    /** v1.4.37-beta4 (P7) — the last trim >= MODERATE (elapsedRealtime). */
+    public static volatile long lastTrimAtMs = -1L;
 
     static String processName() {
         if (Build.VERSION.SDK_INT >= 28) return Application.getProcessName();

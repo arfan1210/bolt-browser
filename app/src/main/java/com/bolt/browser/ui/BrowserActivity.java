@@ -624,6 +624,23 @@ public class BrowserActivity extends AppCompatActivity {
         // dock flip (urlBarBottom) is NOT here — its recreate is the
         // pinned layout-change law (test_reloadgate).
         try { prefs.addListener(gesturePrefWatcher); } catch (Throwable ignored) {}
+        // v1.4.37-beta4 (P7) — the first frame's offset (the launch
+        // breakdown's firstPaint= leg)
+        try {
+            flRoot.getViewTreeObserver().addOnPreDrawListener(
+                    new android.view.ViewTreeObserver.OnPreDrawListener() {
+                @Override public boolean onPreDraw() {
+                    try {
+                        if (firstPaintOffsetMs < 0 && createdUpMs > 0) {
+                            firstPaintOffsetMs = android.os.SystemClock
+                                    .uptimeMillis() - createdUpMs;
+                        }
+                        flRoot.getViewTreeObserver().removeOnPreDrawListener(this);
+                    } catch (Throwable ignored) {}
+                    return true;
+                }
+            });
+        } catch (Throwable ignored) {}
         buildHomeView();
         FilterEngine.warmAsync(this);
         MediaHookInit();
@@ -1050,11 +1067,22 @@ public class BrowserActivity extends AppCompatActivity {
         // onCreate -> first onResume, the honest launch number the field
         // reads against the known-good round. BEFORE/AFTER pairs live in
         // the release report, never a claim of field verification.
+        // v1.4.37-beta4 (P7) — the BREAKDOWN: restore= (the TabManager
+        // restore pass), n= (the restored tab count), blobs= (the lazy
+        // blob fill), prewarm= (the pool's last construction cost),
+        // firstPaint= (the first frame's offset, -1 = not yet drawn).
         if (!perfLaunchLogged && createdUpMs > 0) {
             perfLaunchLogged = true;
             try {
+                long nowMs = android.os.SystemClock.uptimeMillis();
                 com.bolt.browser.util.Diag.log(this, "perf launch ms="
-                        + (android.os.SystemClock.uptimeMillis() - createdUpMs));
+                        + (nowMs - createdUpMs)
+                        + " restore=" + com.bolt.browser.core.TabManager.restoreMs
+                        + " n=" + (tm != null ? tm.tabs.size() : -1)
+                        + " blobs=" + com.bolt.browser.core.TabManager.blobFillMs
+                        + " blobN=" + com.bolt.browser.core.TabManager.blobFillN
+                        + " prewarm=" + com.bolt.browser.core.WebPool.lastPrewarmMs
+                        + " firstPaint=" + firstPaintOffsetMs);
             } catch (Throwable ignored) {}
         }
         // v1.3.17: stop pretending the window is visible — the real VISIBLE
@@ -6838,6 +6866,9 @@ public class BrowserActivity extends AppCompatActivity {
     /** v1.4.31 — the launch-time measure (the perf launch diag line). */
     private long createdUpMs = 0;
     private boolean perfLaunchLogged = false;
+    /** v1.4.37-beta4 (P7) — the first frame's offset (the launch
+     *  breakdown's firstPaint= leg; a pre-draw on the root records it). */
+    private volatile long firstPaintOffsetMs = -1;
 
     private void snapBlur(ImageView iv, boolean topEdge) {
         if (iv == null || flContent == null || flContent.getWidth() <= 0) return;

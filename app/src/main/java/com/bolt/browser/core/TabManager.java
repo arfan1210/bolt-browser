@@ -68,60 +68,256 @@ public class TabManager {
         prefs = Prefs.get(c);
         long maxTid = 0L;   // v1.4.8: lift the tid sequence past every
         if (!INCOGNITO && prefs.restoreTabs()) {
-            JSONArray a = Fx.readJsonArray(File_(c, "tabs.json"));
-            for (int i = 0; i < a.length(); i++) {   // restored id (Tab.bumpTidSeq)
-                JSONObject o = a.optJSONObject(i);
-                if (o == null) continue;
-                Tab t = new Tab();
-                // v1.4.8: keep the persisted tab id (the anchor keys
-                // reference it); legacy saves without one keep the
-                // constructor's fresh assignment
-                long rtid = o.optLong("tid", 0L);
-                if (rtid > 0) t.tid = rtid;
-                if (t.tid > maxTid) maxTid = t.tid;
-                t.isHome = o.optBoolean("home", true);
-                t.url = o.optString("url", "");
-                t.title = o.optString("title", "");
-                t.groupId = o.optLong("group", 0);
-                // v1.3.31: sort keys ("ca" = created, "lv" = last visited);
-                // legacy saves carry neither and keep 0 (list order breaks ties)
-                t.createdAt = o.optLong("ca", 0L);
-                t.lastVisitedAt = o.optLong("lv", 0L);
-                // v1.3.88 — DOWNLOAD-STRAND HEAL: a tab persisted while
-                // stranded on a download URL (pair serialized by Tab.toJson
-                // exactly then) restores onto the real page it came from —
-                // the rebuilt WebView would otherwise sit on the dead entry
-                // with a single-item history and back would fall out of the
-                // tab to the browser home (the round-2 field report).
-                String dlu = o.optString("dlu", "");
-                String dlf = o.optString("dlf", "");
-                if (!dlu.isEmpty() && !dlf.isEmpty() && dlu.equals(t.url)) {
-                    t.url = dlf;
-                }
-                // v1.4.21 — the cold-start half of BACK-HISTORY SURVIVAL:
-                // the capped saveState blob ("hist") becomes the tab's
-                // restore source when showTab rebuilds its WebView. Absent
-                // (every legacy save) or oversize/fat = null and the tab
-                // keeps today's loadUrl(t.url) behavior.
-                String hb = o.optString("hist", null);
-                if (hb != null && hb.length() <= 131072) t.histBlob = hb;
-                // v1.4.37-beta2 (P9) — the spawned-child relationship rides
-                // tabs.json: a process death must not orphan the Back-close
-                // law (a restored child still knows its opener + spawn).
-                long op = o.optLong("op", 0L);
-                if (op > 0) t.openerTid = op;
-                t.spawnedWithUrl = o.optBoolean("sw", false);
-                tabs.add(t);
-            }
+            // v1.4.37-beta4 (P7) — THE LAUNCH-LAW RESTORE. THE CORPSE: the
+            // whole tabs.json (73 tabs x up-to-128 KB hist blobs) read +
+            // JSON-parsed + every blob STRING MATERIALIZED on the MAIN
+            // thread at onCreate (perf launch ms=1930). THE SPLIT: the
+            // staged text reads OFF-main from BoltApp.onCreate; the main
+            // pass STREAMS metadata (org.json JsonReader, skipValue per
+            // hist — the ACTIVE tab keeps its synchronous blob so the
+            // first restore never degrades) and the blobs fill LAZILY
+            // off-main (each blob stays a string until restoreHist needs
+            // it — the decode timing is unchanged). The legacy
+            // Fx.readJsonArray path is the fallback for anything the
+            // streaming pass cannot parse.
+            long t0 = android.os.SystemClock.uptimeMillis();
+            int aIdx = -1;
+            String staged = null;
+            boolean fromStaged = false;
             try {
-                String ai = Fx.readText(File_(c, "tabs_active.json"));
-                int aIdx = ai == null ? -1 : Integer.parseInt(ai.trim());
+                try {
+                    warmLatch.await(2000, java.util.concurrent.TimeUnit.MILLISECONDS);
+                } catch (Throwable ignored) {}
+                aIdx = parseActiveIdx(stagedActive);
+                staged = stagedTabs;
+                if (staged != null && staged.length() > 0) {
+                    try {
+                        java.util.List<Tab> parsed =
+                                parseTabsMetadata(new java.io.StringReader(staged), aIdx);
+                        if (!parsed.isEmpty()) {
+                            tabs.addAll(parsed);
+                            fromStaged = true;
+                        }
+                    } catch (Throwable pe) {
+                        tabs.clear();   // the streaming pass failed — the legacy path owns it
+                    }
+                }
+                if (!fromStaged) {
+                    JSONArray a = Fx.readJsonArray(File_(c, "tabs.json"));
+                    for (int i = 0; i < a.length(); i++) {   // restored id (Tab.bumpTidSeq)
+                        JSONObject o = a.optJSONObject(i);
+                        if (o == null) continue;
+                        Tab t = tabFromJson(o, aIdx == i);
+                        if (t.tid > maxTid) maxTid = t.tid;
+                        tabs.add(t);
+                    }
+                } else {
+                    for (Tab t : tabs) if (t.tid > maxTid) maxTid = t.tid;
+                }
                 if (aIdx >= 0 && aIdx < tabs.size()) active = aIdx;
             } catch (Throwable ignored) {}
+            if (!fromStaged) {
+                try {
+                    String ai = Fx.readText(File_(c, "tabs_active.json"));
+                    int aIdx2 = ai == null ? -1 : Integer.parseInt(ai.trim());
+                    if (aIdx2 >= 0 && aIdx2 < tabs.size()) active = aIdx2;
+                } catch (Throwable ignored) {}
+            }
+            restoreMs = android.os.SystemClock.uptimeMillis() - t0;
+            if (fromStaged && staged != null) {
+                // v1.4.37-beta4 (P7) — THE LAZY BLOB FILL (off-main): every
+                // non-active tab's hist string lands in its Tab as the
+                // background pass reaches it; the blob stays a string
+                // until Tab.restoreHist decodes it (the timing unchanged).
+                final String st = staged;
+                final int skipIdx = aIdx;
+                final java.util.List<Tab> tabRefs = new ArrayList<>(tabs);
+                Thread blobThread = new Thread(() -> {
+                    long b0 = android.os.SystemClock.uptimeMillis();
+                    int n = 0;
+                    try {
+                        android.util.JsonReader jr = new android.util.JsonReader(
+                                new java.io.StringReader(st));
+                        jr.beginArray();
+                        int i = 0;
+                        while (jr.hasNext()) {
+                            String hist = null;
+                            jr.beginObject();
+                            while (jr.hasNext()) {
+                                String name = jr.nextName();
+                                if ("hist".equals(name) && i != skipIdx) {
+                                    hist = jr.nextString();
+                                } else {
+                                    jr.skipValue();
+                                }
+                            }
+                            jr.endObject();
+                            if (hist != null && hist.length() <= 131072
+                                    && i < tabRefs.size()) {
+                                Tab t = tabRefs.get(i);
+                                if (t != null && t.histBlob == null) {
+                                    t.histBlob = hist;
+                                    n++;
+                                }
+                            }
+                            i++;
+                        }
+                        jr.endArray();
+                        jr.close();
+                    } catch (Throwable ignored) {}
+                    blobFillMs = android.os.SystemClock.uptimeMillis() - b0;
+                    blobFillN = n;
+                }, "bolt-hist-fill");
+                blobThread.setPriority(Thread.NORM_PRIORITY - 1);
+                blobThread.start();
+            }
         }
         if (tabs.isEmpty()) tabs.add(new Tab());
         if (active < 0) active = tabs.size() - 1;
         if (maxTid > 0) Tab.bumpTidSeq(maxTid);   // v1.4.8: identity continuity
+    }
+
+    /** v1.4.37-beta4 (P7) — the restore's launch-law numbers (the perf
+     *  launch breakdown diag). */
+    public static volatile long restoreMs = -1;
+    public static volatile long blobFillMs = -1;
+    public static volatile int blobFillN = 0;
+
+    /** one Tab from its legacy JSONObject form (the fallback path's
+     *  row — the streaming parser shares the field semantics). */
+    private static Tab tabFromJson(JSONObject o, boolean isActive) {
+        Tab t = new Tab();
+        // v1.4.8: keep the persisted tab id (the anchor keys reference it);
+        // legacy saves without one keep the constructor's fresh assignment
+        long rtid = o.optLong("tid", 0L);
+        if (rtid > 0) t.tid = rtid;
+        t.isHome = o.optBoolean("home", true);
+        t.url = o.optString("url", "");
+        t.title = o.optString("title", "");
+        t.groupId = o.optLong("group", 0);
+        // v1.3.31: sort keys ("ca" = created, "lv" = last visited);
+        // legacy saves carry neither and keep 0 (list order breaks ties)
+        t.createdAt = o.optLong("ca", 0L);
+        t.lastVisitedAt = o.optLong("lv", 0L);
+        // v1.3.88 — DOWNLOAD-STRAND HEAL (see the streaming parser)
+        String dlu = o.optString("dlu", "");
+        String dlf = o.optString("dlf", "");
+        if (!dlu.isEmpty() && !dlf.isEmpty() && dlu.equals(t.url)) {
+            t.url = dlf;
+        }
+        // v1.4.21 — the cold-start half of BACK-HISTORY SURVIVAL (the
+        // active tab keeps its synchronous blob — the P7 law)
+        String hb = o.optString("hist", null);
+        if (hb != null && hb.length() <= 131072 && isActive) t.histBlob = hb;
+        // v1.4.37-beta2 (P9) — the spawned-child relationship rides
+        // tabs.json (a restored child still knows its opener + spawn)
+        long op = o.optLong("op", 0L);
+        if (op > 0) t.openerTid = op;
+        t.spawnedWithUrl = o.optBoolean("sw", false);
+        return t;
+    }
+
+    /** v1.4.37-beta4 (P7) — THE STREAMING METADATA PASS: the whole file
+     *  tokenized on the fly; every "hist" value SKIPPED (skipValue scans
+     *  the string without materializing it) except the ACTIVE tab's —
+     *  73 blobs never copy on main. The dl-strand heal + the tid/child
+     *  laws ride unchanged. Throws on any structural surprise (the
+     *  legacy path owns the file then). */
+    private static java.util.List<Tab> parseTabsMetadata(java.io.Reader r,
+            int activeIdx) throws Exception {
+        java.util.List<Tab> out = new ArrayList<>();
+        android.util.JsonReader jr = new android.util.JsonReader(r);
+        jr.setLenient(true);
+        jr.beginArray();
+        int i = 0;
+        while (jr.hasNext()) {
+            Tab t = new Tab();
+            String dlu = "", dlf = "";
+            jr.beginObject();
+            while (jr.hasNext()) {
+                String name = jr.nextName();
+                switch (name) {
+                    case "tid": {
+                        long rtid = jr.nextLong();
+                        if (rtid > 0) t.tid = rtid;
+                        break;
+                    }
+                    case "home": t.isHome = jr.nextBoolean(); break;
+                    case "url": t.url = jr.nextString(); break;
+                    case "title": t.title = jr.nextString(); break;
+                    case "group": t.groupId = jr.nextLong(); break;
+                    case "ca": t.createdAt = jr.nextLong(); break;
+                    case "lv": t.lastVisitedAt = jr.nextLong(); break;
+                    case "dlu": dlu = jr.nextString(); break;
+                    case "dlf": dlf = jr.nextString(); break;
+                    case "hist":
+                        if (i == activeIdx) {
+                            String hb = jr.nextString();
+                            if (hb.length() <= 131072) t.histBlob = hb;
+                        } else {
+                            jr.skipValue();   // the launch law: no blob copies on main
+                        }
+                        break;
+                    case "op": {
+                        long op = jr.nextLong();
+                        if (op > 0) t.openerTid = op;
+                        break;
+                    }
+                    case "sw": t.spawnedWithUrl = jr.nextBoolean(); break;
+                    default: jr.skipValue();
+                }
+            }
+            jr.endObject();
+            if (!dlu.isEmpty() && !dlf.isEmpty() && dlu.equals(t.url)) {
+                t.url = dlf;   // v1.3.88 — the download-strand heal
+            }
+            out.add(t);
+            i++;
+        }
+        jr.endArray();
+        jr.close();
+        return out;
+    }
+
+    private static int parseActiveIdx(String s) {
+        try {
+            if (s == null) return -1;
+            int v = Integer.parseInt(s.trim());
+            return v >= 0 ? v : -1;
+        } catch (Throwable t) {
+            return -1;
+        }
+    }
+
+    // ------------------------------------------------------ v1.4.37-beta4 (P7) the warm staging
+    //
+    // BoltApp.onCreate posts tabs.json's READ on a worker BEFORE the
+    // browser activity exists; by the time the activity's onCreate
+    // reaches TabManager.get() the text is staged and the main thread
+    // only STREAMS metadata. The synchronous fallback (a staging miss)
+    // reads on main but still skips every non-active blob.
+
+    private static volatile String stagedTabs = null;
+    private static volatile String stagedActive = null;
+    private static final java.util.concurrent.CountDownLatch warmLatch =
+            new java.util.concurrent.CountDownLatch(1);
+
+    /** stage tabs.json's TEXT off-main (called from BoltApp.onCreate;
+     *  the constructor awaits the latch briefly). */
+    public static void warmAsync(Context c) {
+        if (INCOGNITO) {
+            warmLatch.countDown();
+            return;
+        }
+        Thread tw = new Thread(() -> {
+            try {
+                stagedActive = Fx.readText(File_(c, "tabs_active.json"));
+                stagedTabs = Fx.readText(File_(c, "tabs.json"));
+            } catch (Throwable ignored) {}
+            warmLatch.countDown();
+        }, "bolt-tabs-warm");
+        tw.setPriority(Thread.NORM_PRIORITY);
+        tw.start();
     }
 
     private java.io.File File_(Context c, String n) {

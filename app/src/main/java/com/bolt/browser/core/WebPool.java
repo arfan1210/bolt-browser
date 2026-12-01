@@ -66,7 +66,7 @@ public final class WebPool {
     /** v1.4.37-beta2 — the refill arm delay (idle after a take). */
     private static final long REFILL_DELAY_MS = 1500L;
     /** the last recorded construction costs (the diag's evidence). */
-    private static long lastPrewarmMs = -1;
+    public static volatile long lastPrewarmMs = -1;
     private static long lastRefillMs = -1;
     /** the live trim level (>= MODERATE suspends the refill). */
     private static volatile int lastTrimLevel = 0;
@@ -74,9 +74,24 @@ public final class WebPool {
 
     private WebPool() {}
 
-    /** build the spare (main thread, once per process; idempotent). */
+    /** build the spare (main thread, once per process; idempotent).
+     *  v1.4.37-beta4 (P7) — THE CONTENTION GUARD: a trim >= MODERATE
+     *  inside the last 2 s SKIPS the prewarm (the field's prewarmMs=2223
+     *  main-thread block was this same construction fighting a trim
+     *  storm); the worst case is logged and the pool stays empty (the
+     *  take's plain construction is the honest fallback; the refill
+     *  re-arms later). */
     public static synchronized void prewarm(Context app) {
         if (spare != null) return;
+        if (com.bolt.browser.BoltApp.lastTrimAtMs > 0
+                && android.os.SystemClock.elapsedRealtime()
+                        - com.bolt.browser.BoltApp.lastTrimAtMs < 2000L) {
+            try {
+                com.bolt.browser.util.Diag.log(app,
+                        "web pool prewarm skip trim contention");
+            } catch (Throwable ignored) {}
+            return;
+        }
         long t0 = android.os.SystemClock.elapsedRealtime();
         try {
             appCtx = app.getApplicationContext();
