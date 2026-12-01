@@ -1376,8 +1376,13 @@ public class QrScanActivity extends AppCompatActivity {
             long best = Math.max(Math.max(tl, tr), Math.max(br, bl));
             if (best < 16) return -1;   // no marker visible
             long second = 0;
+            boolean bestSeen = false;
             for (long q : new long[]{tl, tr, br, bl}) {
-                if (q != best && q > second) second = q;
+                if (q == best && !bestSeen) {
+                    bestSeen = true;      // ONE instance is the winner
+                    continue;
+                }
+                if (q > second) second = q;
             }
             if (second * 2 >= best) return -1;   // ambiguous (straddles center)
             if (best == tl) return 0;

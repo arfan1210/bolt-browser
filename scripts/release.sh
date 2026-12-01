@@ -809,6 +809,13 @@ python3 scripts/test_v1435.py
 # DESKTOP VIEWPORT + THE PER-DOCUMENT GATES (P3-P6; the behavioral dw probe
 # rides node)
 python3 scripts/test_v1435b.py
+# ---- v1.4.36 — THE STOCK-CAMERA PREVIEW + THE FAST LIVE DECODE + THE HOP
+# FIX + THE PER-HOST SETTINGS (P1 the net-rotation + posture + measured-
+# correction laws on the compiled REAL geometry + the REAL markerArrival;
+# P2 the live leg plan on the REAL QrCore + the REAL-photo fixtures at the
+# live framing; P3 the UA write gone from the click path; P4 the
+# exact-host-first law + the exact-host toggle keys)
+python3 scripts/test_v1436.py
 mark gates
 fi
 

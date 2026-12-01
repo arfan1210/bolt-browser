@@ -171,10 +171,12 @@ need("decodeClosed(dilate3x3(g, width, height), width, height);" in qcore
      and "decodeClosed(close5x5(g, width, height), width, height);" in qcore,
      "the greenness legs: DILATE-ONLY (the measured winner) AND the "
      "closing variants, full scale; the half-scale dilate leg rides")
-need("QrCore.decodeGreenness(green, cw, ch);" in qsa
-     and "QrCore.greennessOfUv(uBuf, vBuf, y," in qsa,
-     "the LIVE path carries the greenness leg (failure-only, rides the "
-     "chroma leg's de-strided uBuf/vBuf — no second extraction)")
+need("QrCore.decodeLiveFrame" in qsa   # v1.4.36 re-point (2026-12-01): the live leg plan moved the orchestration into QrCore.decodeLiveFrame — the greenness leg rides as LEG_GREEN with the lazy UvSource (no second extraction; the reuse law holds)
+     and "LEG_GREEN" in qcore
+     and "greennessOfUv(extra[0], extra[1], y," in qcore,
+     "the LIVE path carries the greenness leg (the live leg plan's LEG_GREEN, "
+     "failure-only, rides the lazy UvSource's de-strided planes — no second "
+     "extraction)")
 need("byte[] green = greennessOfArgb(pixels, width, height);" in qcore
      and "r = decodeGreenness(green, width, height);" in qcore,
      "the GALLERY decodeMulti carries the greenness leg (failure-only)")

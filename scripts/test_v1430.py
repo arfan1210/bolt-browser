@@ -85,8 +85,8 @@ settings = read("app/src/main/java/com/bolt/browser/ui/SettingsItemsActivity.jav
 readme = read("README.md")
 
 print("A — version pins")
-need("versionCode 149" in gradle and 'versionName "1.4.35"' in gradle,
-     "build.gradle pins 149 / 1.4.35")
+need("versionCode 150" in gradle and 'versionName "1.4.36"' in gradle,
+     "build.gradle pins 150 / 1.4.36")
 need('<item>1.4.30|' in strings,
      "the About changelog carries the 1.4.30 line at [0] (newest first)")
 i30 = strings.find("<item>1.4.30|")
@@ -175,7 +175,7 @@ need('" producer=" + producerRot + " user=" + userOffset' in qsa
 need(qsa.find("matrix.postScale(undoSx, undoSy);") >= 0
      and qsa.find("matrix.postScale(undoSx, undoSy);") <
      qsa.find("matrix.postTranslate(-aw / 2f, -ah / 2f);") <
-     qsa.find("matrix.postRotate(theta);") <
+     qsa.find("matrix.postRotate(thetaApplied);") <   # v1.4.36 re-point (2026-12-01): the applied rotation carries the measured correction; the order law is unchanged
      qsa.find("matrix.postScale(s, s);") <
      qsa.find("matrix.postTranslate(viewW / 2f, viewH / 2f);"),
      "the v1.4.29 view-space matrix ORDER rides unchanged (undo the "

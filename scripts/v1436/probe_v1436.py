@@ -447,7 +447,7 @@ def main():
             rc, out = live("decode", f)
             line = out.strip().splitlines()[-1] if out.strip() else "NO-OUTPUT"
             rs.append(line[:80])
-        if all("HIT link.chess.com/friend/cfTCTw" in x for x in rs):
+        if all("HIT https://link.chess.com/friend/cfTCTw" in x for x in rs):
             p.ok("BOTH real-photo fixtures decode through the gallery ladder "
                  ":: " + " | ".join(rs))
         else:

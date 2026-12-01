@@ -4,6 +4,127 @@ Notes for releases published from this repository. Versions before v1.4.10
 were released from the maintainer's earlier private repository — their full
 notes live on the [releases page](https://github.com/arfan1210/bolt-browser-releases/releases).
 
+## [1.4.36] — 2026-12-01
+
+**The stock-camera preview + the fast live decode round, four fixes off
+the v1.4.35 field reports. The QR preview now matches the stock camera
+(full-width upright 4:3 frame, black bars, the video follows how the phone
+is held, and a lying producer rotation is MEASURED and corrected once),
+the live decode stops paying the whole ladder per frame (the coloured
+codes jump straight to the greenness leg and the session remembers the
+winning leg), a desktop-mode link click no longer reloads the current
+page, and site settings attach to the exact host with the base domain as
+the fallback.**
+
+### Field reconciliation (VERIFICATION LAW V1 — every symptom reproduced
+by a RED probe on the shipped v1.4.35 before the fix, then GREEN on this
+tree; the suite is scripts/v1436/probe_v1436.py, 20/20 RED on the v1.4.35
+tag and 20/20 GREEN here; the behavioral legs ride the Robolectric suite —
+UaHopTest + PrefsSiteHostTest — with example-host fixtures only)
+
+| # | Field symptom | Probe | RED on v1.4.35 | GREEN on v1.4.36 |
+|---|---------------|-------|----------------|------------------|
+| 1 | The preview paints a narrow rotated strip (the field screenshot: a ~253 px strip inside the viewfinder, the +270 badge); producer=270 reads a ~540x720 box where the stock camera shows the full-width 720x960 | p1a-producer270-box + p1a-producer-quarter-sweep | theta=180 at producer=270 -> dims never swap -> content=720x540 (and producer=90 also off: 720x540) | content=720x960 at EVERY producer quarter-turn (the NET rotation law: dims ride producerRot+theta, which is producer-independent) |
+| 2 | The strip comes back identical after a gallery round-trip | p1a-gallery-roundtrip | the reopen re-derives the same wrong 720x540 | identical full-width 720x960 before/after the round-trip |
+| 3 | The video does not follow how the phone is held (the stock camera's does); the UI is portrait-locked so getRotation() is pinned at 0 and the classic formula loses the hold | p1b-posture-law-absent + p1b-video-follows-phone | no posture leg exists in the compiled REAL geometry (no postNet= line) | displayDegForPosture maps the gravity-rounded OrientationEventListener angle: held vertical -> net=90 upright 720x960; turned sideways -> net=180, the video turns WITH the phone |
+| 4 | RMX2020 held portrait reads +90 deg CW (the producer transform READS 270 while the pixels carry no extra turn — theta over-rotated); the stripe solve's swap leg only LOGGED, never measured a quarter-turn | p1c-render-90cw + p1c-no-measured-leg + p1c-rotcorr-decision-table | theta=180 at read=270/effect=0 -> the scene's gravity-up displays at 90 deg (upright is 0); no marker, no correction, no persistence | the stripe pattern grows an asymmetry marker (a blue rect — the old grid was centrosymmetric, 90 vs 270 was unmeasurable); markerArrival names the producer's TRUE effect; rotCorrection=(read-arrival)%360 is persisted ONCE per (model, sensor) under qrMeasRot.* and applied (thetaApplied=90 -> the scene reads upright) |
+| 5 | chess.com DECODES but is very slow — the greenness leg ran only AFTER the whole luma ladder + chroma + half-dilate on EVERY 1600x1200 frame at 4 fps | p2-leg-order-greenness-last + p2-slow-decode-real-fixture | the real photo at the live framing (900x1060) decodes via the shipped order at 523.9 ms/frame on the desktop JVM — the winner (greenness) is the LAST stage of 4; no spread branch, no leg memory | the live leg plan: plain+invert, then ONE lazy U/V extraction, then a chroma spread >= 8 JUMPS STRAIGHT to greenness (close-full/quarter SKIPPED on coloured frames); 170.9 ms — 3.1x lower on the same machine |
+| 6 | Every missed frame replays the same slow leg order from scratch | p2-leg-memory-session | no session memory | the last winning leg rides FIRST on the next frame (the memory leg opens the plan; reset per scanner open); both real-photo fixtures stay GREEN through both ladders |
+| 7 | Desktop mode + a link click to another domain: the CURRENT page reloads and the target never opens | p3-ua-write-inside-the-override + UaHopTest | applyUa rode inside shouldOverrideUrlLoading — the Robolectric probe's UA string CHANGED across the override call (the click-time write; Chromium reloads the current page on a mid-click UA change) | no applyUa/setUserAgentString inside the override (noJs + zoom stay); the UA string is UNTOUCHED across the click and the navigation proceeds; the heal still flips the UA at START time |
+| 8 | One subdomain's site setting hit every sibling (the settings resolved by BASE domain); a sibling could not opt out | p4-base-only-resolution + p4-toggles-write-the-exact-host + PrefsSiteHostTest | no exact-host-first resolution in Prefs; the toggles wrote the BASE domain (curDomain); the Robolectric leg: 4/5 probes failed (the base entry did not serve the sibling correctly, no host-beats-base path) | the exact-host-first law in siteBool/siteInt/siteAdblock/siteFilters/siteZaps (a host override beats the base; the base applies where the host carries none); the toggles write the EXACT host (curHost feeds the panel, the sheet, the menu toggles, Tab's three readers); no migration — re-toggling a sibling creates its own entry; 5/5 GREEN |
+
+### 1. QR — THE NET ROTATION LAW (P1a, the ~540x720-strip corpse)
+- Corpse: uprightDims/letterbox rode theta ALONE. theta drops the
+  producer's own baked turn, so the upright dims mis-swapped whenever the
+  HAL bakes a rotation into the producer transform: producer=270 read
+  theta=180, the dims never swapped, and the recipe framed a 720x540
+  landscape box on the portrait view — the upright sensor frame painted
+  as the ~540x720 strip in the field screenshot.
+- Law: the dims ride the NET displayed rotation — netDisplayed(producer,
+  theta) = (producerRot + theta) % 360 — which on the honest formula
+  equals (sensor - display + userOffset): INDEPENDENT of the producer.
+  content=720x960 for EVERY producer quarter-turn, identical before and
+  after a gallery round-trip.
+### 2. QR — THE POSTURE LAW (P1b, the video follows the hold)
+- Corpse: the scanner activity is portrait-locked, so
+  getWindowManager().getRotation() reads 0 forever and the classic
+  JPEG-orientation formula lost the phone's physical turn — the stock
+  camera's video follows the hold, Bolt's did not.
+- Law: an OrientationEventListener (gravity-rounded to the nearest 90)
+  is the posture input; displayDegForPosture maps the listener convention
+  into the display-rotation convention thetaFor subtracts. Held vertical
+  -> upright scene; turned sideways -> the video turns WITH the phone;
+  the UI stays portrait-locked. The listener follows the camera lifecycle
+  (enabled in onResume, disabled in onPause/onDestroy).
+### 3. QR — THE MEASURED ROTATION CORRECTION (P1c, the +90-deg-CW corpse)
+- Corpse: the field device's producer transform READS 270 while the
+  pixels carry no extra turn — theta over-rotated 180 and the scene read
+  +90 deg CW. The stripe solve's swap leg only LOGGED (a swapped solve is
+  never applied), and the stripe grid is centrosymmetric — a 180-deg turn
+  maps the stripe set onto itself, so 90 vs 270 was UNMEASURABLE.
+- Law: the test pattern grows an asymmetry marker (a small blue
+  rectangle near the buffer's top-left; the run scans never touch it).
+  The calibration capture is the identity view, so markerArrival (the
+  marker's displayed quadrant, TL/TR/BR/BL -> 0/90/180/270, a straddle
+  refused) names the producer transform's TRUE effect;
+  rotCorrection(arrival, read) = (read - arrival) % 360 is the per-device
+  quarter-turn. It is PERSISTED ONCE per (model, sensor) under
+  qrMeasRot.* — written only when the key is absent, never re-guessed —
+  and applied as thetaApplied = theta + correction. The producer probe
+  now runs BEFORE the calibration solve (the pattern frame is often the
+  session's first frame; the old order fed the correction leg a stale
+  read). With no measurement the always-fill undo + the JPEG-orientation
+  formula stand alone (correction 0 — the fallback law); the
+  session-only rotate button stays as the escape hatch.
+### 4. QR — THE LIVE LEG PLAN (P2, the chess.com-slow corpse)
+- Corpse: the greenness leg ran only AFTER the whole luma ladder (plain/
+  invert/stretch/half/close-full/quarter) + the chroma leg + the
+  half-dilate leg on EVERY frame — the winning leg was the pipeline's
+  tail at 4 fps.
+- Law: QrCore.decodeLiveFrame orchestrates the leg kit. (1) THE SESSION
+  MEMORY: the last winning leg rides FIRST on the next frame
+  (resetLiveLegMemory per scanner open; a plain-winning session never
+  defers the extraction). (2) plain + invert (the budget law). (3) THE
+  SPREAD BRANCH: ONE lazy U/V extraction point (the plane-reuse law —
+  the UvSource de-strides into the reused buffers only when a U/V-
+  dependent leg is reached); a chroma spread >= 8 says COLORED CODE and
+  the plan JUMPS STRAIGHT to the greenness leg, skipping the full-res
+  closing and quarter legs on coloured frames; a gray scene keeps the
+  classic order. Every leg is timed (lastPlan/lastLegMs + the
+  "qr legs plan=/winner=/ms=/total=" diag, on the win + every 2 s on
+  misses). The per-leg geometry is unchanged — the committed real-photo
+  fixtures decode identically through both ladders.
+### 5. BROWSER — THE UA WRITE IS GONE FROM THE CLICK PATH (P3, the
+  desktop-mode hop corpse)
+- Corpse: shouldOverrideUrlLoading called navTab.applyUa at CLICK time;
+  a desktop->mobile domain hop flipped the UA string mid-click and
+  Chromium reloads the CURRENT page on a mid-click setUserAgentString
+  (SetUserAgentOverride -> reload) — the tapped target never opened.
+- Law: the UA write leaves the override; noJs and the per-site zoom
+  stay (they never touch the identity string). The heal (applyUaFor)
+  owns every UA change from onPageStarted/onPageCommitVisible — a
+  START-time write reloads the IN-FLIGHT load with the new UA (the
+  v1.3.98 intended heal); an idle-time write preempts nothing.
+### 6. BROWSER — THE EXACT-HOST-FIRST LAW (P4, the subdomain-independence
+  corpse)
+- Corpse: site prefs resolved by BASE domain (every caller passed
+  Fx.baseDomain(host)), so one subdomain's JavaScript toggle hit every
+  sibling, and a sibling could not opt out of the base's entry.
+- Law: Prefs.siteBool/siteInt/siteAdblock/siteFilters/siteZaps try the
+  EXACT host first and fall back to the base domain — a host override
+  beats the base; the base applies where the host carries none; shared-
+  base groups keep today's behavior unless a per-host entry exists;
+  unrelated domains are untouched. The toggles WRITE the exact host:
+  curHost() feeds the quick panel, the per-site sheet (it edits the
+  exact host's own overrides now), the page-menu desktop/dark/zoom
+  toggles, Tab.applyUaFor/applyZoom/applyWebDark, the adblock gates +
+  the media-tab filter reads, the popup always-allow, the password-save
+  opt-out, the camera/mic denials, UserscriptEngine's noScripts, and
+  UrlClean's clean. The base-vs-base block3rd comparison and
+  confirmWipeSite (a DATA wipe) stay base-scoped on purpose. NO
+  migration: re-toggling a sibling creates its own host override that
+  beats the base entry.
+
 ## [1.4.35] — 2026-11-30
 
 **The scanner-trust round, six fixes off the v1.4.34 field reports. The

@@ -381,93 +381,69 @@ backup, rebuilt the toolchain with one script, and re-ran the FULL
 verification (gates + suite + signed build + cert check + size law)
 before publishing.
 
+**v1.4.36 — THE STOCK-CAMERA PREVIEW ROUND** (the twenty-ninth session,
+2026-12-01). Four fixes off the v1.4.35 field reports, no feature work;
+wip/v1436 pushed after every problem + a bundle per problem in download/
+(the ANTI-RECYCLE law). Evidence: the ~253 px rotated strip screenshot
+(the +270 badge), the +90-deg-CW read-back, the chess.com slow-decode,
+the desktop-mode hop corpse, the sibling-contamination settings.
+
+- THE NET ROTATION LAW (P1a): the preview's upright dims/letterbox ride
+  the NET displayed rotation netDisplayed(producer, theta) — theta alone
+  drops the producer's baked turn and the dims mis-swap on half the
+  quarter-turns (the 720x540 box / the ~540x720 strip). net is producer-
+  INDEPENDENT: content=720x960 at EVERY producer turn, identical across a
+  gallery round-trip.
+- THE POSTURE LAW (P1b): a gravity-rounded OrientationEventListener is
+  the display input — the portrait-locked activity's getRotation() is
+  pinned at 0 and the classic formula lost the hold. Held vertical ->
+  upright; turned sideways -> the video turns WITH the phone; the UI
+  stays portrait-locked.
+- THE MEASURED ROTATION CORRECTION (P1c): the stripe pattern grew an
+  ASYMMETRY MARKER (a blue rect — the old grid was centrosymmetric, 90
+  vs 270 was unmeasurable); markerArrival names the producer's TRUE
+  effect, rotCorrection=(read-arrival)%360 is the per-device quarter-
+  turn, PERSISTED ONCE per (model, sensor) under qrMeasRot.* and applied
+  (the field corpse read 270 / effect 0 -> thetaApplied 180 -> 90, the
+  scene upright). Always-fill undo + the JPEG formula remain the
+  fallback; the session-only rotate button stays. The producer probe
+  now runs BEFORE the calibration solve (the pattern frame is often the
+  first frame).
+- THE LIVE LEG PLAN (P2): decodeLiveFrame orchestrates the leg kit — the
+  session memory first, plain+invert, then ONE lazy U/V extraction and
+  the SPREAD BRANCH: spread >= 8 = COLORED CODE -> JUMP STRAIGHT to
+  greenness, close-full/quarter SKIPPED on coloured frames. Per-leg ms
+  diag ("qr legs plan=/winner=/ms=/total="). Measured: shipped order
+  523.9 ms/frame -> the plan's jump 170.9 ms (3.1x lower, same machine);
+  both real-photo fixtures stay GREEN through both ladders.
+- THE UA WRITE LEFT THE CLICK PATH (P3): shouldOverrideUrlLoading no
+  longer calls applyUa — a desktop->mobile hop flipped the UA mid-click
+  and Chromium reloads the CURRENT page (the target never opened). noJs
+  + zoom stay; the heal owns UA changes from
+  onPageStarted/onPageCommitVisible.
+- THE EXACT-HOST-FIRST LAW (P4): site prefs resolve the EXACT host first
+  with the base fallback, and the toggles WRITE the exact host — one
+  subdomain's toggle no longer hits its siblings; shared-base groups
+  keep the shared behavior unless a per-host entry exists; no migration.
+  block3rd's compare + the site-data wipe stay base-scoped on purpose.
+- The Robolectric suite grew UaHopTest + PrefsSiteHostTest (the V4
+  behavioral probes, example-host fixtures). The release gate rung is
+  scripts/test_v1436.py; the RED/GREEN suite is scripts/v1436/
+  probe_v1436.py — 20/20 RED on the v1.4.35 tag, 20/20 GREEN here.
+
 **v1.4.35 — THE SCANNER-TRUST ROUND** (the twenty-eighth session,
-2026-11-30). Six fixes off the v1.4.34 field reports, no feature work;
-this session ALSO survived a sandbox recycle mid-pipeline (nothing of
-the cut round survived on disk — the pipeline restarted from the
-v1.4.34 tag and the WIP-push law now guards the workflow: push before
-every heavy edit phase):
-
-1. *QR — THE ALWAYS-FILL LAW + THE PURE ANGLE (the 252x540-strip
-   corpse).* The undo chain (measured -> table -> fill) guessed the
-   device's implicit buffer->view mapping; the table said uniform COVER
-   for RMX2020 while the device's real implicit is the FILL stretch,
-   the persisted offset stacked a guess on the wrong guess, and the
-   producer flip moved theta 0 <-> 270 between opens — the field diag
-   read mode=table theta=0 content=720x540 and the preview painted a
-   252x540 strip of a scene whose decode plane carries 720x960.
-   v1.4.35: the undo is (bufW/viewW, bufH/viewH) ALWAYS (chain
-   anisotropy 1.000 by construction on EVERY device), theta is the pure
-   (sensor - display - producerRot) function with the SESSION-ONLY
-   rotate offset last; the guesswork tables and the persisted
-   qrUserOffset.* keys are DELETED (dated migration
-   Prefs.migrateQrOffsetsV1435), the stripe calibration is DIAG-ONLY
-   (the diag's agree= is the read-back), the transform re-applies on
-   every camera reopen, and the geometry moved into the compiled-real
-   QrPreviewGeom so the gates run the app's actual numbers. The V2
-   display-chain gate composes the FULL chain (producer bake ->
-   buffer -> implicit FILL -> undo -> pad -> center -> rotate ->
-   letterbox -> center) at the field dims for producer 0/90/180/270:
-   anisotropy 1.000, upright, content 720x960.
-
-2. *QR — THE GREENNESS PLANE (the chess.com dot-grid corpse).* The
-   green-dot-on-black friend-link code mis-bins on luma (green sits
-   mid-luma; the thin dots checksum-fail the decoder). The failure path
-   now builds the GREENNESS plane (gallery: G - max(R,B); live:
-   clamp((128-U)+(128-V)) gated Y>40) and decodes it through the dual-
-   binarizer core over dilate3x3 (THE MEASURED WINNER — one dilation
-   grows each dot into its module cell), dilate5x5, close3x3, close5x5
-   at full scale and dilate3x3 at half. BOTH ladders carry it. The real
-   photo decodes on BOTH fixtures (full 1500x2000 + the green-dot crop
-   628x740) to the same payload; the floor windows are measured (full
-   0.30x.., crop 0.35x.., the synthetic duty sweep 0.20..0.90 — the
-   floor is not one-photo overfit).
-
-3. *THE RELOAD-TO-X LAW (the skipped-twice P3).* The tab carries
-   loadingNow (onPageStarted raises, finish/progress-100 clear); the
-   toolbar paints the X (ic_close) while the tab loads — one source of
-   truth in updateBars — and the tap calls stopLoading() and disarms
-   the watchdog. Robolectric drives the real callbacks.
-
-4. *THE STALLED-LOAD WATCHDOG + THE ERROR OVERLAYS (P4).* The watchdog
-   arms at every onPageStarted (~25 s), cancels at finish/progress-100/
-   any surfaced error/a MANUAL stopLoading; firing gives the load ONE
-   bounded retry (stopLoading + reload; the self-arming marker
-   preserves the budget — the Robolectric clock probe caught the
-   infinite-retry corpse) and a second firing surfaces the native error
-   overlay. onReceivedSslError (no handler before — the default
-   silently cancelled = black screen) cancels always and surfaces the
-   overlay on a main-frame failure; main-frame onReceivedHttpError does
-   the same; the reload click on a web-less tab WAKES it via showTab.
-
-5. *THE DESKTOP VIEWPORT FROM THE FIRST PAINT (P5).* The only viewport
-   hold lived in the lazy full layer. It now rides its OWN document-
-   start asset (webauthn_dw_bootstrap.js, 1,748 B — the passkey
-   bootstrap keeps its <=3,072 B law), desktop-UA gated, the
-   MutationObserver hold never disconnects; the Java commit backstop
-   sweeps once per document; the node probe reads META=width=1280 under
-   desktop and device-width kept under mobile.
-
-6. *THE PER-DOCUMENT INJECTION GATES (P6, the Gmail inj=1..15 corpse).*
-   Every once-per-document pass is keyed on a per-(WebView, document)
-   generation bumped at onPageStarted: the dark commit-pass, the
-   cosmetic pass (consult FIRST, then mark — the put-without-get
-   corpse), the finish media eval (the field's +185 B per SPA event),
-   and the desktop sweep. Robolectric counts ZERO additional evals on a
-   second commit/finish of the same document.
-
-*The verification (the VERIFICATION LAW, in order):* the 18-probe RED
-suite (scripts/v1435/probe_v1435.py) ran against the shipped v1.4.34
-tree (git archive of the tag) — 18/18 RED (the exact strip numbers, the
-theta flip, the table corpse, the real-photo MISSes, the blind reload
-click, the missing ssl/http/watchdog legs, the lazy-only viewport hold,
-the untouched bootstrap META, the unguarded injection paths) — then
-against the fixed tree — 18/18 GREEN. The gates ladder grew to 90
-rungs (test_v1435 + test_v1435b; the QR-era gates v1429-1434 and
-test_reloadgate/test_v1385/test_v1388 re-pointed with dated notes —
-the multi-index corrective repin; repin_gates_1435.py swept the
-version literals and slid the About pins). The Robolectric suite grew
-ReloadStopTest + ViewportGatesTest.
+2026-11-30). Six fixes off the v1.4.34 field reports: THE ALWAYS-FILL LAW
+(the preview geometry is the pure (sensor - display - producerRot) angle +
+the ALWAYS (bufW/viewW, bufH/viewH) undo — the guesswork tables and the
+persisted offsets deleted with the dated migration), THE GREENNESS PLANE
+(the decode cracks green-dot-on-black codes on both ladders), the
+RELOAD-TO-X LAW (the loading button stops the load; the ~25 s stall
+watchdog retries once then surfaces the honest error overlay, and
+TLS/HTTP failures surface it too), the desktop viewport holding width=1280
+from document start, and a per-(WebView, document) token gating every
+once-per-page injection. The gate rungs are scripts/test_v1435.py +
+test_v1435b.py; the 18-probe RED/GREEN suite is scripts/v1435/
+probe_v1435.py (18/18 RED on the v1.4.34 tag, 18/18 GREEN here).
 
 **v1.4.34 — THE SCANNER FIELD-OF-VIEW ROUND** (the twenty-seventh
 session, 2026-11-27). Six scanner fixes off the session summary's

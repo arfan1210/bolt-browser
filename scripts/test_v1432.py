@@ -76,8 +76,8 @@ readme = read("README.md")
 boot_js = read("app/src/main/assets/webauthn_bootstrap.js")
 
 print("A — version pins")
-need("versionCode 149" in gradle and 'versionName "1.4.35"' in gradle,
-     "build.gradle pins 149 / 1.4.35")
+need("versionCode 150" in gradle and 'versionName "1.4.36"' in gradle,
+     "build.gradle pins 150 / 1.4.36")
 need('<item>1.4.32|' in strings,
      "the About changelog carries the 1.4.32 line at [0] (newest first)")
 i32 = strings.find("<item>1.4.32|")
@@ -467,15 +467,21 @@ mm = extract_method(qc, '    public static String decodeMulti(int[] pixels, int 
 need(mm and mm.find("decodeLuma(") < mm.find("chromaOfArgb("),
      "the gallery chroma leg runs ONLY after the luma ladder fails "
      "(the budget order)")
-# the live path: U/V extracted ONLY inside the failure branch
-live = qsa[qsa.find("String text = QrCore.decodeLuma(y, im.getWidth(), im.getHeight());"):]
-fail_branch = live[:live.find("if (text != null && !text.trim().isEmpty())")]
-need('if (text == null || text.trim().isEmpty()) {' in fail_branch and
-     "destridePlane(pu, uBuf, cw, ch);" in fail_branch and
-     "QrCore.chromaOf(uBuf, vBuf, cw, ch);" in fail_branch and
-     "QrCore.decodeChroma(chroma, cw, ch);" in fail_branch,
-     "the live U/V extraction + the chroma decode live ONLY inside the "
-     "failure branch (the 4 fps budget law)")
+# v1.4.36 — the live path is the orchestrated entry; the budget law is
+# the LAZY extraction (the UvSource extracts once, only when a U/V-dependent
+# leg is reached) + the failure-only leg order inside QrCore
+live = qsa[qsa.find("QrCore.decodeLiveFrame(y, im.getWidth(),"):]
+fail_branch = live[:live.find("logLegs(text")]
+need("QrCore.decodeLiveFrame" in fail_branch
+     and "uvSource(im)" in fail_branch,
+     "the live path rides the orchestrated entry (the budget law lives in "
+     "the executor's lazy extraction — v1.4.36)")
+need("uv != null && hit == null" in qc
+     and "chromaOf(u, v, cw, ch)" in qc
+     and "boolean colored = chroma != null && chromaMaxSpread(chroma) >= 8;" in qc,   # v1.4.36 re-point (2026-12-01): the extraction + the chroma/greenness/dilate legs moved INTO QrCore.decodeLiveFrame — the LAZY UvSource pays the de-stride ONLY when the executor reaches a U/V-dependent leg (plain frames that exit on leg one never extract — the 4 fps budget law holds via laziness), and the planes still ride the reused uBuf/vBuf
+     "the live U/V extraction + the chroma decode run ONLY on the failure "
+     "path, lazily (the 4 fps budget law)")
+
 need("private static byte[] uBuf = null, vBuf = null;" in qsa and
      "private static void destridePlane(Image.Plane p, byte[] out, int w, int h)" in qsa,
      "the tight half-res U/V planes persist across frames (the plane-reuse law)")

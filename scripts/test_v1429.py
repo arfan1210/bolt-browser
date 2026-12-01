@@ -65,8 +65,8 @@ chlog = read("CHANGELOG.md")
 rels = read("scripts/release.sh")
 
 print("A — version pins")
-need("versionCode 149" in gradle and 'versionName "1.4.35"' in gradle,
-     "build.gradle pins 149 / 1.4.35")
+need("versionCode 150" in gradle and 'versionName "1.4.36"' in gradle,
+     "build.gradle pins 150 / 1.4.36")
 need('<item>1.4.29|' in strings,
      "the About changelog carries the 1.4.29 line at [0] (newest first)")
 i29 = strings.find("<item>1.4.29|")
@@ -163,7 +163,7 @@ print("C — QR: THE VIEW-SPACE PREVIEW TRANSFORM (v1.4.30 re-point, dated "
 need(qsa.find("matrix.postScale(undoSx, undoSy);") >= 0
      and qsa.find("matrix.postScale(undoSx, undoSy);") <
      qsa.find("matrix.postTranslate(-aw / 2f, -ah / 2f);") <
-     qsa.find("matrix.postRotate(theta);") <
+     qsa.find("matrix.postRotate(thetaApplied);") <   # v1.4.36 re-point (2026-12-01): the applied rotation is the model theta + the measured correction (the qrMeasRot quarter-turn); the order law is unchanged
      qsa.find("matrix.postScale(s, s);") <
      qsa.find("matrix.postTranslate(viewW / 2f, viewH / 2f);"),
      "the matrix ORDER is the law: undo the implicit mapping (the "

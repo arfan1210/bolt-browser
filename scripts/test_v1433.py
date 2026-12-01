@@ -89,8 +89,8 @@ readme = read("README.md")
 manifest = read("app/src/main/AndroidManifest.xml")
 
 print("A — version pins")
-need("versionCode 149" in gradle and 'versionName "1.4.35"' in gradle,
-     "build.gradle pins 149 / 1.4.35")
+need("versionCode 150" in gradle and 'versionName "1.4.36"' in gradle,
+     "build.gradle pins 150 / 1.4.36")
 need('<item>1.4.33|' in strings,
      "the About changelog carries the 1.4.33 line at [0] (newest first)")
 i33 = strings.find("<item>1.4.33|")
@@ -294,20 +294,26 @@ need(dlm and dlm.find("halfLuma(") < dlm.find("close3x3(y, width, height)"),
      "decodeLuma's closing leg is the FINAL leg (after plain/stretch/half)")
 need("if (chromaMaxSpread(chroma) < 8) return null;" in qc,
      "the chroma leg SKIPS a degenerate plane (max spread < 8)")
-# the live failure leg: dilate-only at half res, after the chroma leg
-live = qsa[qsa.find("String text = QrCore.decodeLuma(y, im.getWidth(), im.getHeight());"):]
-fail_branch = live[:live.find("if (text != null && !text.trim().isEmpty())")]
-need('if (text == null || text.trim().isEmpty()) {' in fail_branch and
-     "destridePlane(pu, uBuf, cw, ch);" in fail_branch and
-     "QrCore.chromaOf(uBuf, vBuf, cw, ch);" in fail_branch and
-     "QrCore.decodeChroma(chroma, cw, ch);" in fail_branch,
-     "the live U/V extraction + the chroma decode live ONLY inside the "
-     "failure branch (the 4 fps budget law)")
-need("QrCore.dilate3x3(hs, hw, hh);" in fail_branch and
-     "QrCore.decodeClosed(dl, hw, hh);" in fail_branch and
-     "QrCore.halfLuma(y, im.getWidth(), im.getHeight());" in fail_branch,
+# v1.4.36 — the live path is the orchestrated entry; the budget law is
+# the LAZY extraction + the failure-only leg order inside QrCore
+live = qsa[qsa.find("QrCore.decodeLiveFrame(y, im.getWidth(),"):]
+fail_branch = live[:live.find("logLegs(text")]
+need("QrCore.decodeLiveFrame" in fail_branch
+     and "uvSource(im)" in fail_branch,
+     "the live path rides the orchestrated entry (the budget law lives in "
+     "the executor's lazy extraction — v1.4.36)")
+need("uv != null && hit == null" in qc
+     and "chromaOf(u, v, cw, ch)" in qc
+     and "boolean colored = chroma != null && chromaMaxSpread(chroma) >= 8;" in qc,   # v1.4.36 re-point (2026-12-01): the extraction + the chroma decode moved INTO decodeLiveFrame — LAZY (only when a U/V-dependent leg is reached), the 4 fps budget law holds via laziness
+     "the live U/V extraction + the chroma decode run ONLY on the failure "
+     "path, lazily (the 4 fps budget law)")
+need("LEG_HALF_DILATE" in qc
+     and "dilate3x3(hs, hw, hh)" in qc
+     and "decodeClosed(dl, hw, hh)" in qc
+     and "halfLuma(y, w, h)" in qc,   # v1.4.36 re-point (2026-12-01): the half-res dilate leg rides the plan as LEG_HALF_DILATE — after the spread branch's greenness jump on coloured frames, after chroma on gray frames
      "the live DOT-CLOSING leg rides DILATE-ONLY at HALF res (the "
-     "frame-budget permission), after the chroma leg")
+     "frame-budget permission), in the plan after the spread branch")
+
 
 print("  -- the compiled REAL dot-closing probe (the honest pin) --")
 if javac:
