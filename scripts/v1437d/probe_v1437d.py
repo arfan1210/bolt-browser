@@ -125,25 +125,32 @@ public class Wip4Gate {
         else {
             // rows: an inner scroller that can still scroll up vetoes;
             // a fast fling vetoes; a slow deliberate drag at a TRUE top
-            // arms; the home pane never arms; a selection never arms.
+            // arms; the pref-off/home/selection rows veto; a pending
+            // chain answer vetoes conservatively.
             Method veto = m(sc, "veto", boolean.class, boolean.class,
                     boolean.class, float.class, float.class, boolean.class,
                     boolean.class, boolean.class);
             Integer v1 = veto == null ? null : ii(veto, null,
-                    true, false, false, 30f, 400f, false, false, false);
+                    true, false, true, 30f, 400f, false, false, false);
             Integer v2 = veto == null ? null : ii(veto, null,
-                    false, false, false, 30f, 2600f, false, false, false);
+                    true, false, false, 30f, 2600f, false, false, false);
             Integer v3 = veto == null ? null : ii(veto, null,
-                    false, false, false, 30f, 300f, false, false, false);
+                    true, false, false, 30f, 300f, false, false, false);
             Integer v4 = veto == null ? null : ii(veto, null,
-                    false, true, false, 30f, 300f, false, false, false);
+                    false, false, false, 30f, 300f, false, false, false);
             Integer v5 = veto == null ? null : ii(veto, null,
-                    false, false, false, 30f, 300f, true, false, false);
+                    true, true, false, 30f, 300f, false, false, false);
+            Integer v6 = veto == null ? null : ii(veto, null,
+                    true, false, false, 30f, 300f, true, false, false);
+            Integer v7 = veto == null ? null : ii(veto, null,
+                    true, false, false, 30f, 300f, false, false, true);
             boolean ok = v1 != null && v1 == ScrollChainGate.VETO_INNER
                     && v2 != null && v2 == ScrollChainGate.VETO_VELOCITY
                     && v3 != null && v3 == 0
-                    && v4 != null && v4 == ScrollChainGate.VETO_HOME
-                    && v5 != null && v5 == ScrollChainGate.VETO_SELECTION;
+                    && v4 != null && v4 == ScrollChainGate.VETO_PREF
+                    && v5 != null && v5 == ScrollChainGate.VETO_HOME
+                    && v6 != null && v6 == ScrollChainGate.VETO_SELECTION
+                    && v7 != null && v7 == ScrollChainGate.VETO_INNER;
             if (ok) { pass++; out.append("CHAIN=ok\n"); }
             else { fail++; out.append("CHAIN=bad\n"); }
         }

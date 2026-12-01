@@ -168,8 +168,10 @@ public class SettingsHomeActivity extends AppCompatActivity {
         return h;
     }
 
-    /** one hub row: icon + title + one-line description, a chevron door. */
-    private void hubRow(android.view.ViewGroup host, int icon, String title,
+    /** one hub row: icon + title + one-line description, a chevron door.
+     *  Returns the sub TextView so live rows (the pull-distance choice)
+     *  can re-state their current value without a hub rebuild. */
+    private TextView hubRow(android.view.ViewGroup host, int icon, String title,
             String sub, Runnable open) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -204,6 +206,7 @@ public class SettingsHomeActivity extends AppCompatActivity {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.topMargin = Fx.dp(this, 5);
         host.addView(row, lp);
+        return s;
     }
 
     /** one hub toggle row (a pref row living IN the hub — the same keys the
@@ -278,6 +281,23 @@ public class SettingsHomeActivity extends AppCompatActivity {
                 getString(R.string.edge_swipe_desc), "edgeNav", true, false);
         hubToggle(host, R.drawable.ic_reload, getString(R.string.pull_to_refresh),
                 getString(R.string.pull_to_refresh_desc), "pullToRefresh", true, false);
+        // v1.4.37-beta4 (P2) — THE PULL-DISTANCE SENSITIVITY ROW (the
+        // global pull length; the per-site opt-out rides the per-site
+        // sheet's own "Pull to refresh" row)
+        final String[] pullDists = {"Near (" + 60 + " dp)", "Normal (" + 76 + " dp)",
+                "Far (" + 100 + " dp)"};
+        final int[] pullVals = {60, 76, 100};
+        int pdCur = prefs.i("ptrPullDp", 76);
+        int pdIdx = 1;
+        for (int i = 0; i < pullVals.length; i++) if (pullVals[i] == pdCur) pdIdx = i;
+        final int pdIdxF = pdIdx;
+        TextView pdSub = hubRow(host, R.drawable.ic_arrow_down, "Pull distance",
+                "How far the pull must travel before it refreshes — currently " + pullDists[pdIdxF],
+                () -> Ui.choiceSheet(this, "Pull distance", pullDists, pdIdxF, w -> {
+                    prefs.set("ptrPullDp", pullVals[w]);
+                    try { pdSub.setText("How far the pull must travel before it refreshes — currently "
+                            + pullDists[w]); } catch (Throwable ignored) {}
+                }));
         hubToggle(host, R.drawable.ic_arrow_down, getString(R.string.hide_bars_scroll),
                 getString(R.string.hide_bars_scroll_desc), "hideBarsScroll", true, false);
         hubToggle(host, R.drawable.ic_arrow_down, getString(R.string.url_bar_bottom),

@@ -2236,6 +2236,16 @@ public class BrowserActivity extends AppCompatActivity {
         if (flContent instanceof MediaAwareContent) {
             MediaAwareContent mac = (MediaAwareContent) flContent;
             mac.setPullEnabled(prefs.pullToRefresh());
+            // v1.4.37-beta4 (P2/P3) — THE LIVE PULL PREF: the global toggle
+            // AND the per-site opt-out consult the CURRENT values per
+            // gesture (the flip must obey on the very next gesture — no
+            // restart); the pull distance rides the sensitivity pref.
+            mac.setPullPrefSupplier(() -> {
+                String h = shownSiteHost();
+                boolean site = h.isEmpty() || prefs.siteBool(h, "ptr", true);
+                return prefs.pullToRefresh() && site;
+            });
+            mac.setPullTriggerPx(Fx.dp(this, prefs.i("ptrPullDp", 76)));
             mac.setOnRefreshListener(() -> {
                 Tab t = activeTab();
                 if (t == null || t.isHome) {
@@ -15697,6 +15707,19 @@ public class BrowserActivity extends AppCompatActivity {
         return Fx.hostOf(activeTab().url);
     }
 
+    /** v1.4.37-beta4 (P2) — the SHOWN tab's exact host (the pull pref's
+     *  per-site opt-out consults the tab the finger is actually on; an
+     *  empty host = the home pane, the site row never vetoes). */
+    protected String shownSiteHost() {
+        try {
+            Tab t = shownTabRef != null ? shownTabRef : activeTab();
+            if (t == null || t.isHome) return "";
+            return Fx.hostOf(t.url);
+        } catch (Throwable ignored) {
+            return "";
+        }
+    }
+
     // ------------------------------------------------------------ site settings
 
     protected void showSiteSettings() {
@@ -15808,6 +15831,13 @@ public class BrowserActivity extends AppCompatActivity {
         rows.add(switchRow(R.drawable.ic_volume, getString(R.string.disable_bg_play),
                 "Stop audio/video playback from continuing when you leave this site.",
                 prefs.siteBool(domain, "noBg", false), (b, on) -> prefs.setSite(domain, "noBg", on)));
+        // v1.4.37-beta4 (P2) — the per-site PULL-TO-REFRESH opt-out (the
+        // AI-chat corpse: sites that scroll an inner div fight the pull;
+        // the veto=pref row names this override in the diag).
+        rows.add(switchRow(R.drawable.ic_reload, "Pull to refresh",
+                "Allow the pull-down refresh gesture on this site (the global toggle is in Tabs & gestures).",
+                prefs.siteBool(domain, "ptr", true), (b, on) ->
+                        prefs.setSite(domain, "ptr", on)));
         rows.add(switchRow(R.drawable.ic_mic, getString(R.string.disable_camera),
                 "Deny camera access to this site.",
                 prefs.siteBool(domain, "noCam", false), (b, on) -> prefs.setSite(domain, "noCam", on)));

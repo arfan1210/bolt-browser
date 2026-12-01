@@ -158,6 +158,79 @@ public class MediaAwareContent extends FrameLayout
     private boolean ptrTouchArmed, ptrTracking, ptrTouchActive;
     private long ptrRefreshStartMs;
 
+    // ---------------- v1.4.37-beta4 (P2) THE SCROLL-CHAIN VETO ----------------
+    //
+    // The field corpse: "PTR refreshes while scrolling UP an AI chat
+    // (inner-div scroller: WebView scrollY==0 forever) and steals flings
+    // (ptr arm=1 scrollY=0 then commit=0 pull=0)". The beta3 arm gated on
+    // the WEBVIEW's scrollY alone — an AI chat scrolls an inner div, the
+    // document never scrolls, so scrollY reads 0 on EVERY drag inside the
+    // chat and the pane stole the gesture. The veto stack now rides
+    // ScrollChainGate: the scrollable chain under the finger answers at
+    // DOWN (a JS probe), a fast vertical drag is a velocity veto, the
+    // pull arms only after a short dwell (the probe's answer window).
+
+    /** the chain probe's answer for the LIVE gesture (null = pending).
+     *  Volatile: the evaluateJavascript callback lands on the UI thread
+     *  between intercept calls. */
+    private volatile Boolean ptrChainInner = null;
+    private volatile int ptrChainN = -1;
+    private long ptrDownAtMs;
+    private boolean ptrVetoLogged;
+    private android.view.VelocityTracker ptrVelocity;
+    /** the probe's answer window (the dwell covers it; a silent probe
+     *  beyond the deadline falls back to the old scrollY behavior so a
+     *  broken page can never kill the pull). */
+    private static final long PROBE_DEADLINE_MS = 150L;
+
+    /** v1.4.37-beta4 (P2) — the LIVE pull pref (the global toggle AND
+     *  the per-site opt-out consult the CURRENT values per event — the
+     *  P3 law: a flip must obey on the very next gesture, no restart).
+     *  The cached pullEnabled stays as the fallback for callers that
+     *  never wired the supplier. */
+    private java.util.concurrent.atomic.AtomicReference<
+            java.util.function.BooleanSupplier> pullPrefSupplier =
+            new java.util.concurrent.atomic.AtomicReference<>(null);
+
+    public void setPullPrefSupplier(java.util.function.BooleanSupplier s) {
+        pullPrefSupplier.set(s);
+    }
+
+    private boolean livePullPref() {
+        java.util.function.BooleanSupplier s = pullPrefSupplier.get();
+        return s != null ? s.getAsBoolean() : pullEnabled;
+    }
+
+    /** the pull distance (the sensitivity row) — the default stays 76 dp. */
+    public void setPullTriggerPx(float px) {
+        if (px > 0) pullTrigger = px;
+    }
+
+    /** fire the chain probe at DOWN: which inner scroller sits under the
+     *  finger and can it still scroll up? The answer gates the whole
+     *  gesture (the veto=inner row). */
+    private void probeChainAt(float x, float y) {
+        ptrChainInner = null;
+        ptrChainN = -1;
+        try {
+            for (int i = 0; i < getChildCount(); i++) {
+                View c = getChildAt(i);
+                if (c instanceof com.bolt.browser.ui.BoltWeb) {
+                    final com.bolt.browser.ui.BoltWeb w =
+                            (com.bolt.browser.ui.BoltWeb) c;
+                    String js = com.bolt.browser.util.ScrollChainGate.probeJs(x, y);
+                    w.evaluateJavascript(js, value -> {
+                        ptrChainInner = com.bolt.browser.util.ScrollChainGate
+                                .replySaysInner(value);
+                        ptrChainN = com.bolt.browser.util.ScrollChainGate
+                                .replyChainDepth(value);
+                    });
+                    return;
+                }
+            }
+        } catch (Throwable ignored) {}
+    }
+
     /** the shown web page's scroll offset (0 = at the top). The WebView
      *  syncs its content scroll into the view (getScrollY) — the pane
      *  reads the first live BoltWeb child. */
@@ -184,22 +257,67 @@ public class MediaAwareContent extends FrameLayout
                 ptrTouchArmed = false;
                 ptrTracking = false;
                 ptrTouchActive = true;
+                ptrVetoLogged = false;
+                ptrDownAtMs = android.os.SystemClock.uptimeMillis();
+                if (ptrVelocity == null) ptrVelocity = android.view.VelocityTracker.obtain();
+                ptrVelocity.clear();
+                ptrVelocity.addMovement(ev);
+                // the chain probe fires AT DOWN — the answer must be in
+                // before the drag reaches the arm slop (the dwell covers
+                // it; a fast fling outruns the probe and the pending
+                // veto stands — a fling is a scroll, not a pull)
+                if (!homeShown) probeChainAt(ptrDownX, ptrDownY);
                 return false;
             }
             if (act == android.view.MotionEvent.ACTION_MOVE && ptrTouchActive
                     && !ptrTracking) {
                 float dx = ev.getX() - ptrDownX;
                 float dy = ev.getY() - ptrDownY;
+                if (ptrVelocity != null) ptrVelocity.addMovement(ev);
                 // the toolbar swipe's own shape (a sideways drag) never
                 // arms the pull — the page's horizontal gestures win first
-                if (com.bolt.browser.util.PtrTouchGate.isHorizontal(dx, dy)) {
+                if (com.bolt.browser.util.ScrollChainGate.isHorizontal(dx, dy)) {
                     ptrTouchActive = false;
                     return false;
                 }
-                boolean want = com.bolt.browser.util.PtrTouchGate.arm(
-                        pullEnabled, homeShown, webScrollY(), dy,
-                        selectionActionModeActive(), refreshing);
-                if (want) {
+                float velY = 0f;
+                try {
+                    if (ptrVelocity != null) {
+                        ptrVelocity.computeCurrentVelocity(1000);
+                        velY = ptrVelocity.getYVelocity();
+                    }
+                } catch (Throwable ignored) {}
+                boolean pending = ptrChainInner == null
+                        && android.os.SystemClock.uptimeMillis() - ptrDownAtMs
+                                <= PROBE_DEADLINE_MS;
+                int v = com.bolt.browser.util.ScrollChainGate.veto(
+                        livePullPref(), homeShown,
+                        ptrChainInner != null && ptrChainInner, dy, velY,
+                        selectionActionModeActive(), refreshing, pending);
+                if (v != com.bolt.browser.util.ScrollChainGate.VETO_NONE) {
+                    // a decided veto — the child owns the drag; the diag
+                    // names the reason (the field reads WHY a pull never
+                    // armed: inner|velocity|pref|home|sel|refreshing)
+                    if (dy >= com.bolt.browser.util.ScrollChainGate.ARM_PX) {
+                        ptrTouchActive = false;
+                        if (!ptrVetoLogged) {
+                            ptrVetoLogged = true;
+                            try {
+                                com.bolt.browser.util.Diag.log(getContext(),
+                                        "ptr veto="
+                                                + com.bolt.browser.util.ScrollChainGate
+                                                        .reason(v)
+                                                + " scrollY=" + (int) webScrollY()
+                                                + " chain=" + ptrChainN
+                                                + " door=touch");
+                            } catch (Throwable ignored) {}
+                        }
+                    }
+                    return false;
+                }
+                boolean dwell = android.os.SystemClock.uptimeMillis()
+                        - ptrDownAtMs >= com.bolt.browser.util.ScrollChainGate.DWELL_MS;
+                if (dy >= com.bolt.browser.util.ScrollChainGate.ARM_PX && dwell) {
                     ptrTracking = true;
                     ptrTouchArmed = true;
                     if (!ptrArmedLogged) {
@@ -207,7 +325,8 @@ public class MediaAwareContent extends FrameLayout
                         try {
                             com.bolt.browser.util.Diag.log(getContext(),
                                     "ptr arm=1 scrollY=" + (int) webScrollY()
-                                            + " sel=false door=touch");
+                                            + " sel=false door=touch chain="
+                                            + ptrChainN);
                         } catch (Throwable ignored) {}
                     }
                     // the pull starts from where the finger decided
@@ -215,9 +334,10 @@ public class MediaAwareContent extends FrameLayout
                     invalidate();
                     return true;   // the child gets ACTION_CANCEL — the pull owns the gesture
                 }
-                if (dy < 0 || Math.abs(dy) > com.bolt.browser.util.PtrTouchGate.ARM_PX) {
-                    // a decided non-pull gesture (upward or past the slop
-                    // without arming) — stop deciding, let the child scroll
+                if (dy < 0 || Math.abs(dy) > com.bolt.browser.util.ScrollChainGate.ARM_PX * 3) {
+                    // a decided non-pull gesture (upward or well past the
+                    // slop without arming) — stop deciding, let the child
+                    // scroll
                     ptrTouchActive = false;
                 }
                 return false;
@@ -225,8 +345,17 @@ public class MediaAwareContent extends FrameLayout
             if (act == android.view.MotionEvent.ACTION_UP
                     || act == android.view.MotionEvent.ACTION_CANCEL) {
                 ptrTouchActive = false;
+                if (ptrVelocity != null) {
+                    try { ptrVelocity.recycle(); } catch (Throwable ignored) {}
+                    ptrVelocity = null;
+                }
             }
-        } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {
+            if (ptrVelocity != null) {
+                try { ptrVelocity.recycle(); } catch (Throwable ignored) {}
+                ptrVelocity = null;
+            }
+        }
         return false;
     }
 
@@ -415,7 +544,10 @@ public class MediaAwareContent extends FrameLayout
         // The VERTICAL axis law stays first (a horizontal scroller never
         // arms the pull).
         if ((axes & ViewCompat.SCROLL_AXIS_VERTICAL) == 0) return false;
-        return com.bolt.browser.util.PtrGate.arm(pullEnabled, homeShown,
+        // v1.4.37-beta4 (P2/P3) — the nested leg consults the LIVE pref
+        // (the supplier) like the touch arm — a flip obeys on the next
+        // gesture, no restart
+        return com.bolt.browser.util.PtrGate.arm(livePullPref(), homeShown,
                 refreshing, selectionActionModeActive(), false);
     }
 
