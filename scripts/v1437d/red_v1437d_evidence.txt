@@ -1,0 +1,31 @@
+  [ 1] ok   p1-overlay-fits-xy-stretch       the overlay ImageView stretches the snap to the view (FIT_XY) — the full snap is the page's middle half (Fx.screenshot w x h/2) and the retained snap inherits the aspect: the destination renders 2-8x stretched = the field's zoomed-in glitch
+  [ 2] ok   p1-overlay-no-dims-diag          the switch diag names no snap dims vs view dims and no fade trigger — a zoomed flash is invisible to the field
+  [ 3] ok   p1-overlay-no-letterbox-bg       the overlay paints no theme background — a letterbox bar would show raw black instead of the theme's web background
+  [ 4] ok   p2-ptr-no-chain-probe            the pane arms from scrollY==0 alone — an AI chat's inner div keeps the document scrollY at 0 forever, so EVERY drag inside the chat arms the pull (the field's steal)
+  [ 5] ok   p2-ptr-no-veto-diag              the gesture gate names no veto reason — a stolen drag is indistinguishable from a dead gesture
+  [ 6] ok   p2-ptr-no-velocity-gate          no velocity gate — the drag phase of a fast fling arms the pull and cancels the child (the fling never starts)
+  [ 7] ok   p3-prefs-no-listener-registry    the Prefs wrapper has no same-process change listener registry — a toggle flip reaches only code that re-reads the pref (the cached/structural sites never hear it)
+  [ 8] ok   p3-edge-no-live-apply            the edge overlay is created ONCE at setup — a toggle OFF leaves the view armed and its exclusion rects applied; a toggle ON after an OFF start never creates it
+  [ 9] ok   p3-pane-arm-cached-flag-only     the pane's arm consults the cached pullEnabled flag — setPullEnabled rides only the setup paths, so a flip is stale until a recreate
+  [10] ok   p3-no-apply-live-diag            no live-apply diag — the field cannot see a toggle take effect without a restart
+  [11] ok   p4-image-door-before-probe       the sync IMAGE door fires (showLinkSheet + return) BEFORE the coordinates probe — on Google results the OEM hit-test reports the thumbnail image (type=8) and the link under the finger never resolves (the field's door=image)
+  [12] ok   p4-probe-not-shadowdom-aware     closest('a') never crosses a shadow-DOM boundary — an anchor inside a composed tree is invisible to the probe
+  [13] ok   p4-no-prio-diag                  the longpress diag names no door priority and no resolved host — the field cannot tell an anchor win from an image win
+  [14] ok   p5-bgplay-default-on             the GLOBAL bgPlay default is ON — every site plays in the background until individually opted out (the maintainer's decision: default OFF, per-site opt-IN)
+  [15] ok   p5-no-per-site-bgplay            no per-site bgPlay whitelist read — the only per-site leg is the legacy noBg opt-out
+  [16] ok   p5-no-media-stop-doors           nothing stops the departing tab's media on a different-base-domain navigation, a switch, or home — ownership hands over only when a NEW video plays (the verified corpse)
+  [17] ok   p5-no-bgplay-migration           no dated migration — existing installs keep the global ON behavior and the per-site whitelist starts unmanaged
+  [18] ok   p6-hub-fullwidth-rows            the hub renders full-width one-per-line rows — few rows fit per screen (the maintainer's QoL ask)
+  [19] ok   p6-deep-screens-no-grid          the section screens render a single-column row list — the same too-few-rows corpse
+  [20] ok   p7-restore-parses-blobs-on-main  the TabManager constructor materializes EVERY history blob on the main thread (73 x up-to-128 KB strings inside the tabs.json parse) — the launch corpse
+  [21] ok   p7-prewarm-fixed-delay-no-idle   the pool prewarm posts at a FIXED +250 ms — under trim/CPU contention the main-thread WebView constructor measured 2223 ms inside the launch window
+  [22] ok   p8-no-frame-budget               no per-frame time budget — every miss walks the full expensive plan (close-full 563 ms; totals 1005/455 ms) on the decode thread
+  [23] ok   p8-no-walk-cadence               no walk cadence / scene signature — the expensive legs re-run on EVERY miss frame (the fps corpse)
+  [24] ok   p9-snaps-memory-only             the retained switch-snaps are memory-only — a cold-restored tab never captured one this process and switches to the flat veil (snap=miss)
+  [25] ok   p9-no-sleep-capture              no capture at sleep/save — a sleeping tab's snapshot the diet already dropped carries no retained pixels either
+  [26] ok   p10-no-session-summary           no session summary at onStop — a 15-min field dump is not self-describing (the counts must be hand-derived)
+  [27] ok   p10-perf-nav-no-doc-classifier   the perf nav line carries no doc=new|spa — first-load bytes and SPA-hop bytes are inseparable (the maintainer's exact ask on the accepted youtube row)
+  [28] ok   p10-no-frame-time-percentiles    no gesture frame-time percentiles — swipe/edge/PTR smoothness has no number on the field dump
+  [29] ok   p29-compiled-decision-classes    the PURE decision classes are absent on this tree — the decision rows are unguarded
+
+probe_v1437d red: 29/29 probes matched (0 skipped)
