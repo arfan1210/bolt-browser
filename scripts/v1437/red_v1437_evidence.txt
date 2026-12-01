@@ -1,0 +1,44 @@
+probe_v1437 --expect red: 20 probes
+
+  [ 1] RED  OK  p1-handrolled-geometry-live
+       the hand-rolled geometry IS the live path: producer probe, stripe calibration, marker leg, qrMeasRot persistence, undo modes, hand transform
+  [ 2] RED  OK  p1-decode-on-camera-thread
+       listener rides camHandler; decodeLiveFrame runs INSIDE onFrame before the Image closes
+  [ 3] RED  OK  p1-no-camerax
+       no androidx.camera anywhere in the scanner
+  [ 4] RED  OK  p1-maximages-2
+       ImageReader maxImages=2 — the frame budget the decode thread can hold
+  [ 5] RED  OK  p1-fps-diag-absent
+       no "qr fps=" diag line — the >=24 fps acceptance is unmeasurable
+  [ 6] RED  OK  p2-no-viewfinder-crop
+       the live path decodes the FULL plane — no viewfinder crop anywhere (every leg pays the full sensor frame)
+  [ 7] RED  OK  p2-green-full-res-first
+       the greenness leg runs the FULL-res plane (floor + dilate5 on 1.9 MP) as its FIRST attempt
+  [ 8] RED  OK  p2-stats-absent
+       no live greenness stats diag (max/p99/dot-band) — the next floor tuning is guesswork
+  [ 9] RED  OK  p2-leg-memory-unverified
+       the session leg memory has NO consecutive-frame proof — the diag never shows winner= riding frame to frame
+  [10] RED  OK  p2-slow-full-plane-walk
+       full-plane miss walk 1661.3 ms vs the crop+half-res shape 293.1 ms — the 1.9 MP morphology shape the field reported
+  [11] RED  OK  p3-calibration-block-900ms
+       the calibration pattern post + its 900 ms block sit in the session setup — every open pays the dead measurement leg
+  [12] RED  OK  p4-qrmeasrot-live
+       the persisted qrMeasRot.* correction rides the live angle — a never-measured key steering the scene
+  [13] RED  OK  p4-no-rotationdegrees-feed
+       no per-frame rotationDegrees feeds the decode — the plane's orientation is a guess
+  [14] GREEN OK  p5-wipe-base-scoped
+       the DATA wipe keys on the BASE domain (Fx.baseDomain + relatedDomains) — the guarantee holds, UNGATED
+  [15] RED  OK  p5-settings-wipe-split-gate-absent
+       no v1.4.37 gate asserting host-first SETTINGS + base-first DATA wipes
+  [16] RED  OK  p6-readme-antirecycle-absent
+       no README Anti-recycle / sandbox-wipe protection section — future sessions rediscover the recipes by dying
+  [17] RED  OK  p7-userscript-ungated-spa
+       the userscript phases re-run on EVERY SPA route change of an armed document — no per-document gate
+  [18] RED  OK  p7-dark-cache-absent
+       no per-(host, color-scheme) dark verdict cache — every document re-probes
+  [19] RED  OK  p7-prefetch-restore-absent
+       no prefetch-restore of the likely-next tab — the switch to a slept tab always pays the cold load
+  [20] RED  OK  p7-perf-budget-gate-absent
+       no perf-budget gate — inj bytes and launch ms can regress silently through the ladder
+
+SUITE OK: every probe matched --expect red
