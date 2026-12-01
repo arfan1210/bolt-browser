@@ -22,6 +22,7 @@ import android.os.SystemClock;
 import android.util.Size;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
+import android.view.OrientationEventListener;
 import android.view.Surface;
 import android.view.TextureView;
 import android.view.View;
@@ -133,6 +134,17 @@ public class QrScanActivity extends AppCompatActivity {
     // THE DATED MIGRATION (2026-11-30): onCreate deletes every persisted
     // qrUserOffset.* and qrRotOffset.* key once per open (see Prefs).
     private int userOffset = 0;
+    // v1.4.36 — THE POSTURE INPUT (the (b) fix): the gravity-rounded
+    // OrientationEventListener angle — the phone's PHYSICAL rotation from
+    // its natural orientation, quarter-turned (0 held vertical, 90/180/270
+    // after). The scanner is portrait-locked, so getRotation() reads 0
+    // forever and the classic formula lost the hold — the stock camera's
+    // video follows the phone, Bolt's did not. thetaFor now subtracts
+    // displayDegForPosture(postureDeg): held vertical -> upright scene;
+    // turned sideways -> the video turns WITH the phone (the UI stays
+    // portrait-locked). ORIENTATION_UNKNOWN keeps the last value.
+    private int postureDeg = 0;
+    private OrientationEventListener postureListener;
     // v1.4.35 — THE UNDO IS THE ALWAYS-FILL LAW: undo = (bufW/viewW,
     // bufH/viewH) ALWAYS (see QrPreviewGeom). The v1.4.31-34 undo CHAIN
     // (measured -> table -> fill) is deleted from the APPLIED path — it
@@ -200,6 +212,24 @@ public class QrScanActivity extends AppCompatActivity {
         // dated 2026-11-30 — no later code path may read or write them.
         try { com.bolt.browser.util.Prefs.get(this).migrateQrOffsetsV1435(); }
         catch (Throwable ignored) {}
+        // v1.4.36 — THE POSTURE LISTENER (the (b) fix, see the field docs at
+        // postureDeg): gravity-rounded to the nearest 90 — the same rounding
+        // the stock camera applies before it turns the preview. Fires the
+        // re-apply only on a quarter-turn CHANGE (the transform is view work,
+        // not a per-degree churn).
+        try {
+            postureListener = new OrientationEventListener(this,
+                    android.hardware.SensorManager.SENSOR_DELAY_NORMAL) {
+                @Override public void onOrientationChanged(int orientation) {
+                    if (orientation == OrientationEventListener.ORIENTATION_UNKNOWN) return;
+                    int p = (((orientation + 45) / 90 * 90) % 360 + 360) % 360;
+                    if (p != postureDeg) {
+                        postureDeg = p;
+                        reapplyTransform();
+                    }
+                }
+            };
+        } catch (Throwable ignored) {}
         buildUi();
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
                 != PackageManager.PERMISSION_GRANTED) {
@@ -240,6 +270,20 @@ public class QrScanActivity extends AppCompatActivity {
                     // solve the implicit affine, then let the camera in.
                     if (calibArmed && !calibDone) {
                         calibArmed = false;
+                        // v1.4.36 — THE PRODUCER READ BEFORE THE SOLVE: the
+                        // measured-rotation leg (finishCalibration) needs the
+                        // producer READ as its model input, and the pattern
+                        // frame is often the session's FIRST frame — the old
+                        // order probed the producer only AFTER calibration,
+                        // so the read arrived late and the correction leg
+                        // saw a stale 0. The capture below is the identity
+                        // view, so the marker names the producer's TRUE
+                        // effect; this read supplies its PREDICTED twin.
+                        try {
+                            st.getTransformMatrix(stMatrix);
+                            int pr = extractProducerRotation(stMatrix);
+                            if (pr != producerRot) producerRot = pr;
+                        } catch (Throwable ignored) {}
                         if (finishCalibration()) {
                             reapplyTransform();
                             startRepeating();
@@ -476,14 +520,14 @@ public class QrScanActivity extends AppCompatActivity {
         }
     }
 
-    /** the display rotation in degrees for the current (sensor, display)
-     *  pair — the live-input leg of the v1.4.35 pure angle. */
+    /** the display rotation in degrees for the CURRENT HOLD — v1.4.36: the
+     *  posture listener's gravity-rounded angle mapped into the
+     *  display-rotation convention (the portrait-locked activity's
+     *  getRotation() is pinned at 0; the POSTURE is the honest display
+     *  input, the (b) fix). */
     private int displayDegrees() {
         try {
-            int rotation = getWindowManager().getDefaultDisplay().getRotation();
-            return rotation == Surface.ROTATION_90 ? 90
-                    : rotation == Surface.ROTATION_180 ? 180
-                    : rotation == Surface.ROTATION_270 ? 270 : 0;
+            return com.bolt.browser.util.QrPreviewGeom.displayDegForPosture(postureDeg);
         } catch (Throwable t) {
             return 0;
         }
@@ -548,10 +592,16 @@ public class QrScanActivity extends AppCompatActivity {
         // bounded: a view not yet laid out reads 0x0 and the recipe
         // returns; the open path re-applies once the buffer re-pins.
         reapplyTransform();
+        // v1.4.36 — the posture listener follows the camera lifecycle (a
+        // paused scanner must not hold the sensor open)
+        try { if (postureListener != null) postureListener.enable(); }
+        catch (Throwable ignored) {}
     }
 
     @Override
     protected void onPause() {
+        try { if (postureListener != null) postureListener.disable(); }
+        catch (Throwable ignored) {}
         closeCamera();
         stopThread();
         super.onPause();
@@ -560,6 +610,8 @@ public class QrScanActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         if (scanAnim != null) try { scanAnim.cancel(); } catch (Throwable ignored) {}
+        try { if (postureListener != null) postureListener.disable(); }
+        catch (Throwable ignored) {}
         super.onDestroy();
     }
 
@@ -610,6 +662,7 @@ public class QrScanActivity extends AppCompatActivity {
             Diag.log(this, "qr open model=" + android.os.Build.MODEL
                     + " sensor=" + sensorOrientation
                     + " display=" + displayDegrees()
+                    + " posture=" + postureDeg
                     + " theta=" + com.bolt.browser.util.QrPreviewGeom.thetaFor(
                             sensorOrientation, displayDegrees(), producerRot)
                     + " mode=" + undoMode);
@@ -914,6 +967,24 @@ public class QrScanActivity extends AppCompatActivity {
                     int y = stripePos(bufH, j);
                     c.drawRect(0, y - sh / 2f, bufW, y + sh / 2f, green);
                 }
+                // v1.4.36 — THE ASYMMETRY MARKER (the measured-rotation
+                // leg's input, (c)): the stripe grid is centrosymmetric — a
+                // 180-deg turn of the pattern maps the stripe set onto
+                // ITSELF, so run forensics can never tell 90 from 270 and
+                // the displayed quarter-turn was unmeasurable. One small
+                // BLUE rectangle near the buffer's top-left corner breaks
+                // the symmetry: the marker lands in exactly one view
+                // quadrant under any quarter-turn (TL=0, TR=90, BR=180,
+                // BL=270 — the identity calibration capture displays the
+                // producer's TRUE effect). Blue is outside the red/green
+                // run colors and the scan rows/cols (7/16, 8/16, 9/16)
+                // never touch a corner blob, so the stripe bijection is
+                // untouched.
+                android.graphics.Paint blue = new android.graphics.Paint();
+                blue.setColor(0xFF2255FF);
+                int m = Math.max(12, bufW / 40);
+                c.drawRect(bufW / 24f, bufH / 24f, bufW / 24f + m,
+                        bufH / 24f + m, blue);
             } finally {
                 try { previewSurface.unlockCanvasAndPost(c); } catch (Throwable ignored) {}
             }
@@ -1000,6 +1071,39 @@ public class QrScanActivity extends AppCompatActivity {
                 }
                 sx = rx != null ? solveAxis(rx, bufW, vw) : null;
                 sy = gy != null ? solveAxis(gy, bufH, vh) : null;
+                // v1.4.36 — THE MEASURED ROTATION LEG (the (c) fix): the
+                // marker's displayed quadrant names the quarter-turn the
+                // producer transform REALLY applied (the capture is the
+                // identity view — FILL maps buffer quadrants to view
+                // quadrants one-to-one, no rotation). A disagreement with
+                // the producer READ is a per-device constant the JPEG
+                // formula cannot see: it is measured here, persisted ONCE
+                // per (model, sensor) — never re-guessed — and added to
+                // every subsequent applied rotation. No measurement (no
+                // marker visible): nothing persists, the pure formula
+                // stands (the fallback law).
+                try {
+                    int arrival = markerArrival(px, vw, vh);
+                    if (arrival >= 0) {
+                        int corr = com.bolt.browser.util.QrPreviewGeom.rotCorrection(
+                                arrival, producerRot);
+                        try {
+                            Diag.log(this, "qr rot arrival=" + arrival
+                                    + " read=" + producerRot
+                                    + " corr=" + corr);
+                        } catch (Throwable ignored) {}
+                        if (corr != 0) {
+                            String rk = rotKey();
+                            if (com.bolt.browser.util.Prefs.get(this).i(rk, -1) < 0) {
+                                com.bolt.browser.util.Prefs.get(this).set(rk, corr);
+                                try {
+                                    Diag.log(this, "qr rot saved " + rk
+                                            + " corr=" + corr);
+                                } catch (Throwable ignored) {}
+                            }
+                        }
+                    }
+                } catch (Throwable ignored) {}
                 // v1.4.32 — THE ACCEPTANCE GATE, v1.4.34 — THE DUAL-PRIOR
                 // VERDICT: the solve is the MEASURED implicit; the gate
                 // exists to reject CONTAMINATED captures, not to enforce
@@ -1234,6 +1338,69 @@ public class QrScanActivity extends AppCompatActivity {
             if (Double.isNaN(deg)) return 0;
             int q = (int) Math.round(deg / 90.0);
             return ((q % 4) + 4) % 4 * 90;
+        } catch (Throwable t) {
+            return 0;
+        }
+    }
+
+    /** v1.4.36 — PURE (gate-pinned): THE MARKER ARRIVAL. The calibration
+     *  capture carries one small blue rectangle (the asymmetry marker);
+     *  its displayed quadrant names the quarter-turn the producer transform
+     *  REALLY applied (TL=0, TR=90, BR=180, BL=270 — a +90 CW turn moves
+     *  the top-left corner to the top-right). Blue = b>=192, r<=96, g<=96
+     *  (outside the red/green run colors). Returns the arrival quarter-turn,
+     *  or -1 when no quadrant holds a trustworthy blob (the pattern never
+     *  landed — the fallback law: nothing is measured, nothing persists).
+     *  The runner-up quadrant must stay under half the winner's count — a
+     *  marker straddling the center line is ambiguous and refused. */
+    static int markerArrival(int[] px, int vw, int vh) {
+        try {
+            if (px == null || vw <= 0 || vh <= 0 || px.length < vw * vh) return -1;
+            long tl = 0, tr = 0, br = 0, bl = 0;
+            int midX = vw / 2, midY = vh / 2;
+            for (int y = 0; y < vh; y++) {
+                int row = y * vw;
+                for (int x = 0; x < vw; x++) {
+                    int c = px[row + x];
+                    int r = (c >> 16) & 0xFF, g = (c >> 8) & 0xFF, b = c & 0xFF;
+                    if (b >= 192 && r <= 96 && g <= 96) {
+                        if (y < midY) { if (x < midX) tl++; else tr++; }
+                        else          { if (x < midX) bl++; else br++; }
+                    }
+                }
+            }
+            long best = Math.max(Math.max(tl, tr), Math.max(br, bl));
+            if (best < 16) return -1;   // no marker visible
+            long second = 0;
+            for (long q : new long[]{tl, tr, br, bl}) {
+                if (q != best && q > second) second = q;
+            }
+            if (second * 2 >= best) return -1;   // ambiguous (straddles center)
+            if (best == tl) return 0;
+            if (best == tr) return 90;
+            if (best == br) return 180;
+            return 270;
+        } catch (Throwable t) {
+            return -1;
+        }
+    }
+
+    /** v1.4.36 — the per-device measured-rotation persistence key (the
+     *  (c) fix): one quarter-turn correction per (model, sensor), written
+     *  ONCE by the marker leg, read by every applied transform. The
+     *  model name rides the qr open diag already (nothing new is exposed). */
+    private String rotKey() {
+        return "qrMeasRot." + android.os.Build.MODEL + "." + sensorOrientation;
+    }
+
+    /** v1.4.36 — THE MEASURED CORRECTION (the (c) fix): the persisted
+     *  quarter-turn from the marker leg, 0 when absent (the JPEG-orientation
+     *  formula stands alone — the fallback law). Read per transform call:
+     *  the first session that measures it writes the key mid-session and
+     *  the very next re-apply rides it. */
+    private int measuredRotCorr() {
+        try {
+            return com.bolt.browser.util.Prefs.get(this).i(rotKey(), 0);
         } catch (Throwable t) {
             return 0;
         }
@@ -1493,8 +1660,16 @@ public class QrScanActivity extends AppCompatActivity {
             // guesses; the field corpse (theta 0<->270 under a producer
             // 0<->270 flip, the 252x540 strip) is exactly that stack.
             int degrees = displayDegrees();
+            // v1.4.36 — THE PURE ANGLE + THE MEASURED CORRECTION: theta is
+            // the v1.4.35 pure function of the live inputs (sensor, display,
+            // producerRot) with the session-only button offset; on top rides
+            // the MEASURED per-device quarter-turn (the marker leg's
+            // persisted correction) — the only per-device constant the law
+            // allows, earned once by a real measurement, never guessed.
             int theta = com.bolt.browser.util.QrPreviewGeom.thetaFor(
                     sensorOrientation, degrees, producerRot, userOffset);
+            int rotCorr = measuredRotCorr();
+            int thetaApplied = (((theta + rotCorr) % 360) + 360) % 360;
             renderRotBadge();
             // v1.4.26 — the ACTUAL pinned buffer dims (the 640x480 pre-open
             // placeholder made the old previewSize-null early return leave
@@ -1510,9 +1685,18 @@ public class QrScanActivity extends AppCompatActivity {
             float bh = bufH;
             float aw = activeW > 0 ? activeW : bw;
             float ah = activeH > 0 ? activeH : bh;
-            // upright content dimensions after the rotation (ACTIVE dims)
+            // upright content dimensions after the rotation (ACTIVE dims).
+            // v1.4.36 — THE NET ROTATION LAW (the (a) fix): the dims ride
+            // the DISPLAYED rotation — producerRot + theta — never theta
+            // alone: theta drops the producer's baked turn, the dims
+            // mis-swap on half the quarter-turns (the producer=270 corpse:
+            // theta=180, no swap, the 720x540 box / the ~540x720 strip).
+            // netDisplayed(producer, theta) == sensor - display (+user) on
+            // the honest formula — the stable full-width 720x960 upright
+            // frame for EVERY producer quarter-turn.
             float[] upright = com.bolt.browser.util.QrPreviewGeom.uprightDims(
-                    Math.round(aw), Math.round(ah), theta);
+                    Math.round(aw), Math.round(ah),
+                    com.bolt.browser.util.QrPreviewGeom.netDisplayed(producerRot, theta));
             float uw = upright[0], uh = upright[1];
             // v1.4.34 — THE LETTERBOX LAW: the letterbox scale — fit the
             // view, keep the aspect, CENTER the whole upright scene
@@ -1577,7 +1761,7 @@ public class QrScanActivity extends AppCompatActivity {
             float padYf = padFactor(bufH, activeH);
             if (padX != 1f || padYf != 1f) matrix.postScale(padX, padYf);
             matrix.postTranslate(-aw / 2f, -ah / 2f);   // scene center -> origin
-            matrix.postRotate(theta);                    // upright
+            matrix.postRotate(thetaApplied);             // upright (the model theta + the measured correction)
             matrix.postScale(s, s);                      // letterbox (fit + centered)
             matrix.postTranslate(viewW / 2f, viewH / 2f);// center in the view
             tvPreview.setTransform(matrix);
@@ -1610,8 +1794,11 @@ public class QrScanActivity extends AppCompatActivity {
                                 Math.max(padFactor(bufW, activeW),
                                         padFactor(bufH, activeH))) +
                         " sensor=" + sensorOrientation + " display=" + degrees +
+                        " posture=" + postureDeg +
                         " producer=" + producerRot + " user=" + userOffset +
-                        " theta=" + theta +
+                        " theta=" + thetaApplied +
+                        " netRot=" + com.bolt.browser.util.QrPreviewGeom.netDisplayed(producerRot, theta) +
+                        " rotCorr=" + rotCorr +
                         " content=" + Math.round(uw * s) + "x" + Math.round(uh * s) +
                         " scale=" + String.format(java.util.Locale.US, "%.3f", s) +
                         " mode=" + undoMode +

@@ -48,6 +48,57 @@ public final class QrPreviewGeom {
         return (((sensor - display - producerRot + userOffset) % 360) + 360) % 360;
     }
 
+    /** v1.4.36 — THE NET ROTATION LAW (PURE, the (a) fix): the DISPLAYED
+     *  rotation of the buffer content — the producer's own baked turn PLUS
+     *  the recipe's theta. uprightDims/letterbox must ride THIS, never
+     *  theta alone: theta drops the producer's turn, so the upright dims
+     *  mis-swap whenever the HAL bakes a rotation (the field corpse:
+     *  producer=270 reads theta=180, dims never swap, the recipe frames a
+     *  720x540 landscape box on the portrait view and the upright sensor
+     *  frame — the stable full-width 720x960 — paints as the ~540x720
+     *  strip in the field screenshot). With the honest formula theta =
+     *  (sensor - display - producer), net = producer + theta = sensor -
+     *  display: INDEPENDENT of the producer, exactly the upright angle —
+     *  content=720x960 for EVERY producer quarter-turn and every held
+     *  posture that rounds to the same gravity cell. */
+    public static int netDisplayed(int producerRot, int theta) {
+        return (((producerRot + theta) % 360) + 360) % 360;
+    }
+
+    /** v1.4.36 — THE POSTURE LAW (PURE, the (b) fix): the display-rotation
+     *  equivalent of the gravity-rounded OrientationEventListener angle.
+     *  The scanner activity is portrait-locked, so getRotation() is pinned
+     *  at 0 and the classic formula loses the phone's physical turn — the
+     *  stock camera's video follows the hold, Bolt's did not. The listener
+     *  reports the device's rotation from its natural orientation (0 held
+     *  vertical, quarter-turns after); the display-rotation convention is
+     *  its complement (the same relation the camera1 preview-orientation
+     *  snippets carry: (sensor - displayRotation) == (sensor + listener)
+     *  mod 360). thetaFor subtracts the returned value: held vertical ->
+     *  theta = sensor (upright scene); turned sideways -> theta moves a
+     *  quarter-turn WITH the phone (the video follows the hold, like the
+     *  stock app; the UI stays portrait-locked). */
+    public static int displayDegForPosture(int postureDeg) {
+        return (((360 - (postureDeg % 360)) % 360) + 360) % 360;
+    }
+
+    /** v1.4.36 — THE MEASURED ROTATION CORRECTION (PURE, the (c) fix):
+     *  the per-device quarter-turn delta from the stripe solve's MARKER
+     *  leg. arrival = the quarter-turn the pattern's marker DISPLAYED
+     *  (the calibration capture is the identity view, so the marker names
+     *  the producer transform's TRUE effect); predicted = the rotation
+     *  the model trusted (the producer READ). correction = (predicted -
+     *  arrival) mod 360 — 0 on an honest device; 90/180/270 when the read
+     *  lied (the field device's producer transform reads 270 while the
+     *  pixels carry no extra turn: theta over-rotated 180, the scene read
+     *  +90 deg CW). The activity persists the correction ONCE per (model,
+     *  sensor) and adds it to the applied rotation; with no measurement
+     *  the always-fill undo + the JPEG-orientation formula stand alone
+     *  (correction 0 — the fallback law). */
+    public static int rotCorrection(int arrival, int predicted) {
+        return ((((predicted - arrival) % 360) + 360) % 360);
+    }
+
     /** THE ALWAYS-FILL UNDO (PURE): the per-axis undo of TextureView's
      *  implicit FILL stretch — {bufW/viewW, bufH/viewH} ALWAYS. Returns
      *  null on degenerate dims (the caller skips the undo and the recipe

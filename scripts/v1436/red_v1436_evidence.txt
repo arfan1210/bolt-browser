@@ -1,0 +1,18 @@
+RED evidence — v1.4.36, recorded 2026-12-01, probe_v1436.py --src <v1.4.35 tree> --expect red
+Tree: wip/v1436 @ 6e4846f (== the shipped v1.4.35, main). Harness: the REAL compiled QrPreviewGeom.
+
+P1 (the +270 field screenshot: a ~253px-wide rotated strip inside the viewfinder;
+    the RMX2020 held portrait reads +90 deg CW today)
+  [01] p1a-producer270-box RED  producer=270 @ view=720x1544 buf=1600x1200 sensor=90
+       -> theta=180 content=720x540 (the ~540x720 strip corpse; upright is 720x960)
+  [02] p1a-producer-quarter-sweep RED  producer=90 -> 720x540, producer=270 -> 720x540
+       (theta-based dims mis-swap on half the producer turns)
+  [03] p1a-gallery-roundtrip RED  the reopen re-derives the same wrong 720x540
+  [04] p1b-posture-law-absent RED  no posture leg: thetaFor(sensor, display, producer)
+       only — the portrait-locked scanner cannot follow how the phone is held
+  [08] p1b-video-follows-phone RED  no postNet= in the compiled REAL geometry
+  [05] p1c-render-90cw RED  theta=180 at producer read=270 / effect=0 -> the scene's
+       gravity-up displays at 90 deg CW (upright is 0) — the field read-back
+  [06] p1c-no-measured-leg RED  the stripe solve's swap scan only LOGS; no marker,
+       no quarter-turn measurement, no per-device persisted correction
+  [07] p1c-rotcorr-decision-table RED  rotCorrection does not exist
