@@ -3434,7 +3434,10 @@ public class BrowserActivity extends AppCompatActivity {
                         tm.captureGroupRowAnchors(t.groupId);
                     tm.refreshAnchorsAround("t" + t.tid);
                 } catch (Throwable ignored) {}
+                Tab closingTab = tm.tabs.get(tm.active);
+                long closingTid = closingTab == null ? -1L : closingTab.tid;
                 tm.close(tm.active);
+                if (closingTid > 0) dropSwitchSnap(closingTid);   // v1.4.37-beta3 (P6)
                 showTab(Math.max(0, tm.active));
                 showUndoSnack(was);
                 break;
@@ -5155,6 +5158,10 @@ public class BrowserActivity extends AppCompatActivity {
             try {
                 if (shownTabRef.web != null) shownTabRef.capture();
             } catch (Throwable ignored) {}
+            // v1.4.37-beta3 (P6) — the departing tab's look rides the
+            // retained store too (a trim between now and the next show
+            // can no longer blind the switch overlay)
+            try { retainSwitchSnap(shownTabRef); } catch (Throwable ignored) {}
         }
         // cross-tab switch: an opaque veil is placed ON TOP of the new content
         // and dropped with a quick fade once the new view has drawn — this
@@ -5338,9 +5345,18 @@ public class BrowserActivity extends AppCompatActivity {
         if (crossTab) {
             Bitmap ds = null;
             try { ds = t.snap; } catch (Throwable ignored) {}
-            addSnapOverlay(shown, ds, ds != null);
+            String src = "full";
+            // v1.4.37-beta3 (P6) — THE RETAINED SWITCH-SNAP: the trim diet
+            // drops t.snap FIRST — exactly the pixels this overlay paints.
+            // The downscale store survives every trim (exempt from the
+            // diet) and covers the miss.
+            if (ds == null || ds.isRecycled()) {
+                try { ds = retainedSwitchSnap(t); } catch (Throwable ignored) {}
+                src = "mem";
+            }
+            addSnapOverlay(shown, ds, ds != null, src);
         } else if (pendingFromHome) {
-            addSnapOverlay(shown, lastHomeSnap, lastHomeSnap != null);
+            addSnapOverlay(shown, lastHomeSnap, lastHomeSnap != null, "home");
             pendingFromHome = false;
         }
         shownTabIndex = idx;
@@ -5479,6 +5495,15 @@ public class BrowserActivity extends AppCompatActivity {
         }
         int dropped = 0;
         synchronized (tm.tabs) {   // v1.4.11: the thread law — size()+get() as one step
+            // v1.4.37-beta3 (P6) — THE RETAIN-BEFORE-DROP PASS: every
+            // non-active tab's look survives as a downscaled switch-snap
+            // BEFORE the diet recycles its full snap (the P3 overlay's
+            // pixels — the field's snap=miss epidemic)
+            for (int i = 0; i < tm.tabs.size(); i++) {
+                Tab t = tm.tabs.get(i);
+                if (t == null || i == tm.active) continue;
+                retainSwitchSnap(t);
+            }
             for (int i = 0; i < tm.tabs.size(); i++) {
                 Tab t = tm.tabs.get(i);
                 if (t == null || t.snap == null) continue;
@@ -5859,10 +5884,113 @@ public class BrowserActivity extends AppCompatActivity {
      * the live view beneath from the first frame.
      */
     protected void addSnapOverlay(final View content, Bitmap snap, boolean hit) {
+        addSnapOverlay(content, snap, hit, "full");
+    }
+
+    // ------------------------------------ v1.4.37-beta3 (P6) THE SWITCH-SNAP STORE
+    //
+    // The field corpse: 8x "tab switch snap=miss fadeMs=200", each after
+    // "trimMemory … thumbnailsDropped=N" — the trim law drops thumbnails
+    // FIRST (the v1.3.25 diet), which is exactly the bitmap the surface
+    // law's overlay paints. THE LAW: every tab also holds a DOWNSCALED
+    // switch-snap (<=1/4 scale, longest side <=360 px, RGB_565 —
+    // SwitchSnapStore's dims) captured BEFORE any drop, exempt from the
+    // thumbnail diet, LRU-capped (20 tabs) and pinned to a <= ~4 MB
+    // budget. The overlay prefers the full snap, falls to the retained
+    // one (src=mem), and only then to the flat veil.
+
+    /** the retained switch-snaps (LRU by access; keyed by tab tid). */
+    private final java.util.LinkedHashMap<Long, Bitmap> switchSnaps =
+            new java.util.LinkedHashMap<>(16, 0.75f, true);
+    private long switchSnapBytes = 0;
+
+    /** the retained snap's byte cost (RGB_565 = 2 B/px). */
+    private static long snapBytes(Bitmap b) {
+        return b == null ? 0L : (long) b.getRowBytes() * b.getHeight();
+    }
+
+    /** retain a downscaled switch-snap for a tab from its current full
+     *  snap (captured BEFORE any trim drop; a no-op when neither exists).
+     *  Always re-captures: every call site is a "the tab's look just
+     *  changed" moment (detach / home entry / pre-trim) — a stale
+     *  retained snap is worse than none. */
+    protected void retainSwitchSnap(Tab t) {
+        try {
+            if (t == null || t.tid <= 0) return;
+            Bitmap full = null;
+            try { full = t.snap; } catch (Throwable ignored) {}
+            if (full == null || full.isRecycled()) return;
+            Bitmap old = switchSnaps.remove(t.tid);
+            if (old != null) {
+                switchSnapBytes -= snapBytes(old);
+                try { old.recycle(); } catch (Throwable ignored) {}
+            }
+            int[] dims = com.bolt.browser.util.SwitchSnapStore.retainedPx(
+                    full.getWidth(), full.getHeight());
+            if (dims[0] <= 0 || dims[1] <= 0) return;
+            Bitmap small = Bitmap.createBitmap(dims[0], dims[1],
+                    Bitmap.Config.RGB_565);
+            android.graphics.Canvas sc = new android.graphics.Canvas(small);
+            sc.drawBitmap(full, null,
+                    new android.graphics.Rect(0, 0, dims[0], dims[1]),
+                    new android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG));
+            switchSnaps.put(t.tid, small);
+            switchSnapBytes += snapBytes(small);
+            evictSwitchSnaps();
+        } catch (Throwable ignored) {}
+    }
+
+    /** the LRU + budget eviction (SwitchSnapStore.withinBudget). */
+    private void evictSwitchSnaps() {
+        try {
+            while (!switchSnaps.isEmpty()
+                    && !com.bolt.browser.util.SwitchSnapStore.withinBudget(
+                            switchSnapBytes, switchSnaps.size())) {
+                Long eldestKey = switchSnaps.keySet().iterator().next();
+                Bitmap eldest = switchSnaps.remove(eldestKey);
+                switchSnapBytes -= snapBytes(eldest);
+                try { eldest.recycle(); } catch (Throwable ignored) {}
+            }
+            try {
+                com.bolt.browser.util.Diag.log(this,
+                        "snap retain n=" + switchSnaps.size()
+                                + " bytes=" + switchSnapBytes);
+            } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {}
+    }
+
+    /** the tab's retained snap (the overlay's src=mem fallback). */
+    protected Bitmap retainedSwitchSnap(Tab t) {
+        try {
+            if (t == null || t.tid <= 0) return null;
+            Bitmap b = switchSnaps.get(t.tid);
+            return (b == null || b.isRecycled()) ? null : b;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    /** drop ONE tab's retained snap (the tab closed / its identity died). */
+    private void dropSwitchSnap(long tid) {
+        try {
+            Bitmap b = switchSnaps.remove(tid);
+            if (b != null) {
+                switchSnapBytes -= snapBytes(b);
+                try { b.recycle(); } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta3 (P6) — the overlay with an honest source: the full
+     *  snap (src=full) or the retained switch-snap (src=mem) — the field
+     *  reads WHICH memory served the pixels. */
+    protected void addSnapOverlay(final View content, Bitmap snap, boolean hit,
+            String src) {
         try {
             if (snap == null || snap.isRecycled()) {
                 try {
-                    com.bolt.browser.util.Diag.log(this, "tab switch snap=miss fadeMs=200");
+                    com.bolt.browser.util.Diag.log(this,
+                            "tab switch snap=miss fadeMs=200");
                 } catch (Throwable ignored) {}
                 addSwitchVeil(content);
                 return;
@@ -5877,7 +6005,8 @@ public class BrowserActivity extends AppCompatActivity {
             fl.addView(ov, new android.widget.FrameLayout.LayoutParams(-1, -1));
             fl.bringChildToFront(ov);
             try {
-                com.bolt.browser.util.Diag.log(this, "tab switch snap=hit fadeMs=200");
+                com.bolt.browser.util.Diag.log(this, "tab switch snap=hit src="
+                        + src + " fadeMs=200");
             } catch (Throwable ignored) {}
             final Runnable drop = () -> {
                 try {
@@ -6945,7 +7074,10 @@ public class BrowserActivity extends AppCompatActivity {
                     tm.captureGroupRowAnchors(t.groupId);
                 tm.refreshAnchorsAround("t" + t.tid);
             } catch (Throwable ignored) {}
+            Tab closingTab = tm.tabs.get(tm.active);
+            long closingTid = closingTab == null ? -1L : closingTab.tid;
             tm.close(tm.active);
+            if (closingTid > 0) dropSwitchSnap(closingTid);   // v1.4.37-beta3 (P6)
             showTab(Math.max(0, tm.active));
             showUndoSnack(was);
         } else if (mediaPlaying && prefs.bgPlay() && !siteBlockBg(t)) {
@@ -6993,7 +7125,10 @@ public class BrowserActivity extends AppCompatActivity {
                         + idx + " opener=" + (opener == null ? -1 : opener.tid));
             } catch (Throwable ignored) {}
             int was = tm.active;
+            Tab closingTab = tm.tabs.get(idx);
+            long closingTid = closingTab == null ? -1L : closingTab.tid;
             tm.close(idx);
+            if (closingTid > 0) dropSwitchSnap(closingTid);   // v1.4.37-beta3 (P6)
             if (opener != null) {
                 int oi = tm.tabs.indexOf(opener);
                 if (oi >= 0) showTab(oi);
