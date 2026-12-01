@@ -31,3 +31,13 @@ P2 (the chess.com slow-decode read-backs: the greenness leg ran LAST on
 
 GREEN runs: --expect green on this tree (16/16), RED runs: --expect red on
 the git-archive of v1.4.35 (16/16), both recorded 2026-12-01.
+
+P3 (the desktop-mode hop corpse: Google search in desktop mode -> tap the
+    result -> the CURRENT page reloads, the target never opens)
+  [16] p3-ua-write-inside-the-override RED  applyUa rides inside
+       shouldOverrideUrlLoading — the UA write at CLICK time
+  behavioral leg (UaHopTest, Robolectric, example hosts): RED on the unfixed
+  tree — the UA string CHANGED across shouldOverrideUrlLoading (the
+  ComparisonFailure: desktop UA before, mobile UA after the click); GREEN
+  after the fix — the override returns false with the UA untouched, and the
+  heal still flips the UA at START time (onPageStarted).

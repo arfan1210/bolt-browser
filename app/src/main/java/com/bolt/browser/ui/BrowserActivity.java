@@ -6421,9 +6421,19 @@ public class BrowserActivity extends AppCompatActivity {
             try {
                 boolean noJs = prefs.siteBool(bd, "noJs", false);
                 view.getSettings().setJavaScriptEnabled(!noJs);
-                navTab.applyUa(BrowserActivity.this, view);
-                // v1.3.40 — per-site zoom rides with the UA on every
-                // main-frame navigation (textZoom applies live)
+                // v1.4.36 — THE UA WRITE IS GONE FROM THE CLICK PATH (the
+                // desktop->mobile hop corpse: a desktop-mode page, tap a
+                // result on another domain — applyUa saw the hop, flipped
+                // the UA string mid-click, and Chromium reloads the CURRENT
+                // page on a mid-click setUserAgentString
+                // (SetUserAgentOverride -> reload): the CURRENT page
+                // reloaded and the tapped target never opened). The heal
+                // (applyUaFor) already owns every UA change from
+                // onPageStarted/onPageCommitVisible — a START-time write
+                // reloads the IN-FLIGHT load with the new UA (the intended
+                // heal); a CLICK-time write preempts the pending
+                // navigation. noJs and the per-site zoom stay (they do not
+                // touch the identity string).
                 navTab.applyZoom(BrowserActivity.this, view);
             } catch (Throwable ignored) {}
             return false;

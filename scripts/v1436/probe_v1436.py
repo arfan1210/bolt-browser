@@ -544,6 +544,54 @@ def main():
                      f"second={d.get('second_plan')}")
     probes.append(p)
 
+    # ---- P3: the desktop-mode hop corpse ----------------------------------
+    bact_src = rd(src, "app/src/main/java/com/bolt/browser/ui/BrowserActivity.java")
+
+    p = Probe(16, "p3-ua-write-inside-the-override")
+    if not bact_src:
+        p.fail("BrowserActivity.java missing")
+    else:
+        m = re.search(r"public boolean shouldOverrideUrlLoading\(WebView view, "
+                      r"String url\) \{(.*?)\n        \}\n\n        @Override\n"
+                      r"        public WebResourceResponse shouldInterceptRequest",
+                      bact_src, re.S)
+        body = strip_comments(m.group(1)) if m else ""
+        ua_write = "applyUa" in body or "setUserAgentString" in body
+        if body and ua_write:
+            p.ok("field symptom reproduced: the override writes the UA at "
+                 "CLICK time (applyUa inside shouldOverrideUrlLoading) — a "
+                 "desktop->mobile domain hop flips the UA string mid-click "
+                 "and Chromium reloads the CURRENT page, cancelling the "
+                 "pending navigation (the tapped target never opens)")
+        elif body and not ua_write:
+            p.fail("FIXED TREE: no applyUa/setUserAgentString inside "
+                   "shouldOverrideUrlLoading (the heal owns UA changes; "
+                   "noJs/zoom ride, probe green)")
+        else:
+            p.fail("could not isolate the override body (a real fix blocker)")
+    probes.append(p)
+
+    p = Probe(17, "p3-hop-navigation-survives", info=True)
+    if not bact_src:
+        p.fail("BrowserActivity.java missing")
+    else:
+        # the behavioral leg rides the Robolectric suite (UaHopTest): the
+        # override returns false with the UA string untouched across the
+        # click, and the heal still flips the UA at START time (the
+        # v1.3.98 start-time write reloads the IN-FLIGHT load — the
+        # intended heal). Fixtures: example.edu (desktop) -> example.net,
+        # the privacy law's example hosts.
+        test = rd(src, "app/src/test/java/com/bolt/browser/ui/UaHopTest.java")
+        if "shouldOverrideUrlLoading" in test and "example.net" in test:
+            p.ok("the hop probe is wired: UaHopTest drives the REAL "
+                 "shouldOverrideUrlLoading with a desktop->mobile domain hop "
+                 "(example.edu desktop -> example.net) and pins the UA "
+                 "string untouched across the click + the heal's start-time "
+                 "write (the suite leg: testDebugUnitTest)")
+        else:
+            p.fail("the hop probe (UaHopTest) is missing from the suite")
+    probes.append(p)
+
     return finish(args, probes, tmp)
 
 
