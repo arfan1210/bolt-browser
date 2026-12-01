@@ -144,7 +144,202 @@ public class SettingsHomeActivity extends AppCompatActivity {
         com.bolt.browser.util.MenuCards.explain(findViewById(R.id.card_backup), this,
                 getString(R.string.backup_export), "Export/import everything as a zip — pick exactly what rides along.");
 
+        // v1.4.37-beta3 (P10) — THE SETTINGS HUB (the maintainer's findability
+        // round): stable grouped sections on ONE screen, the three named
+        // hunting paths inline (Tabs & gestures / Site settings /
+        // Userscripts), every pref row reachable from exactly one hub
+        // section, zero pref-key changes (the census gate pins it).
+        buildHub();
+
         setupSearch();
+    }
+
+    // ------------------------------------------------------------ v1.4.37-beta3 (P10) the hub
+
+    /** one section header. */
+    private TextView hubHeader(android.view.ViewGroup host, String title) {
+        TextView h = new TextView(this);
+        h.setText(title);
+        h.setTextSize(15);
+        h.setTypeface(Ui.medium());
+        h.setTextColor(Fx.accentText(this));
+        h.setPadding(Fx.dp(this, 4), Fx.dp(this, 14), Fx.dp(this, 4), Fx.dp(this, 2));
+        host.addView(h, new LinearLayout.LayoutParams(-1, -2));
+        return h;
+    }
+
+    /** one hub row: icon + title + one-line description, a chevron door. */
+    private void hubRow(android.view.ViewGroup host, int icon, String title,
+            String sub, Runnable open) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        row.setBackground(Fx.cardBg(this, 0));
+        row.setPadding(Fx.dp(this, 14), Fx.dp(this, 10), Fx.dp(this, 14), Fx.dp(this, 10));
+        ImageView iv = new ImageView(this);
+        iv.setImageResource(icon);
+        Ui.iconify(iv, true);
+        row.addView(iv, new LinearLayout.LayoutParams(Fx.dp(this, 34), Fx.dp(this, 34)));
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        TextView t = new TextView(this);
+        t.setText(title);
+        t.setTextSize(16);
+        t.setTypeface(Ui.medium());
+        t.setTextColor(Fx.txt(this));
+        col.addView(t, new LinearLayout.LayoutParams(-1, -2));
+        TextView s = new TextView(this);
+        s.setText(sub);
+        s.setTextSize(12);
+        s.setTextColor(Fx.dim(this));
+        col.addView(s, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, -2, 1f);
+        clp.setMargins(Fx.dp(this, 12), 0, 0, 0);
+        row.addView(col, clp);
+        row.setOnClickListener(v -> {
+            try { Ui.tap(v); } catch (Throwable ignored) {}
+            open.run();
+        });
+        com.bolt.browser.util.MenuCards.explain(row, this, title, sub);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = Fx.dp(this, 5);
+        host.addView(row, lp);
+    }
+
+    /** one hub toggle row (a pref row living IN the hub — the same keys the
+     *  old screens wrote; the census gate pins key equality). */
+    private void hubToggle(android.view.ViewGroup host, int icon, String title,
+            String sub, String key, boolean def, boolean postSkinGen) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        row.setBackground(Fx.cardBg(this, 0));
+        row.setPadding(Fx.dp(this, 14), Fx.dp(this, 10), Fx.dp(this, 14), Fx.dp(this, 10));
+        ImageView iv = new ImageView(this);
+        iv.setImageResource(icon);
+        Ui.iconify(iv, true);
+        row.addView(iv, new LinearLayout.LayoutParams(Fx.dp(this, 34), Fx.dp(this, 34)));
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        TextView t = new TextView(this);
+        t.setText(title);
+        t.setTextSize(16);
+        t.setTypeface(Ui.medium());
+        t.setTextColor(Fx.txt(this));
+        col.addView(t, new LinearLayout.LayoutParams(-1, -2));
+        TextView s = new TextView(this);
+        s.setText(sub);
+        s.setTextSize(12);
+        s.setTextColor(Fx.dim(this));
+        col.addView(s, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, -2, 1f);
+        clp.setMargins(Fx.dp(this, 12), 0, 0, 0);
+        row.addView(col, clp);
+        Ui.ModernSwitch sw = Ui.modernSwitch(this, prefs.b(key, def), on -> {
+            prefs.set(key, on);
+            if (postSkinGen) Fx.skinGen++;   // the browser re-layouts its chrome
+        });
+        row.addView(sw, new LinearLayout.LayoutParams(-2, -2));
+        row.setOnClickListener(v -> sw.toggle(true));
+        com.bolt.browser.util.MenuCards.explain(row, this, title, sub);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = Fx.dp(this, 5);
+        host.addView(row, lp);
+    }
+
+    /**
+     * v1.4.37-beta3 (P10) — THE NINE GROUPED SECTIONS. The maintainer's
+     * THREE named hunting paths are INLINE (the rows are visible at one
+     * glance; the toggles are the second tap at most):
+     *  1. Tabs & gestures — ALL FIVE gesture toggles together (the rows
+     *     moved here from the THEME screen's Interaction section; the pref
+     *     keys are untouched; each carries a one-line description).
+     *  2. Site settings — the live site pinned at top, the "Desktop site
+     *     for this page" row opening the SAME per-site sheet the page menu
+     *     uses (one owner, two doors — BrowserActivity.siteSettingsOpener),
+     *     plus the per-site managers.
+     *  3. Userscripts — its own top-level section (no longer a satellite
+     *     of a satellite).
+     * The remaining sections door to the screens that own them.
+     */
+    private void buildHub() {
+        android.view.ViewGroup host = findViewById(R.id.ll_sh_rows);
+        if (host == null) return;
+
+        hubHeader(host, getString(R.string.cat_appearance));
+        hubRow(host, R.drawable.ic_droplet, getString(R.string.appearance),
+                "Themes, mode, accent, start page, app icon",
+                () -> startActivity(new Intent(this, AppearanceActivity.class)));
+
+        hubHeader(host, "Tabs & gestures");
+        hubToggle(host, R.drawable.ic_back, getString(R.string.toolbar_swipe),
+                getString(R.string.toolbar_swipe_desc), "toolbarSwipe", true, false);
+        hubToggle(host, R.drawable.ic_back, getString(R.string.edge_swipe),
+                getString(R.string.edge_swipe_desc), "edgeNav", true, false);
+        hubToggle(host, R.drawable.ic_reload, getString(R.string.pull_to_refresh),
+                getString(R.string.pull_to_refresh_desc), "pullToRefresh", true, false);
+        hubToggle(host, R.drawable.ic_arrow_down, getString(R.string.hide_bars_scroll),
+                getString(R.string.hide_bars_scroll_desc), "hideBarsScroll", true, false);
+        hubToggle(host, R.drawable.ic_arrow_down, getString(R.string.url_bar_bottom),
+                getString(R.string.url_bar_bottom_desc), "urlBarBottom", false, true);
+
+        hubHeader(host, "Site settings");
+        String live = BrowserActivity.liveSiteHost;
+        boolean liveOk = live != null && !live.isEmpty();
+        hubRow(host, R.drawable.ic_desktop, liveOk
+                        ? getString(R.string.site_settings) + " · " + live
+                        : getString(R.string.site_settings),
+                liveOk ? "The page menu's per-site sheet — every override for the site you are on"
+                        : "Open a page first — the per-site sheet needs a live site",
+                () -> {
+                    Runnable door = BrowserActivity.siteSettingsOpener;
+                    if (door != null) door.run();
+                    else Fx.toast(this, "Open a website first");
+                });
+        hubRow(host, R.drawable.ic_desktop, "Desktop site for this page",
+                "Opens the same per-site sheet — its \"Always desktop\" toggle is the switch",
+                () -> {
+                    Runnable door = BrowserActivity.siteSettingsOpener;
+                    if (door != null) door.run();
+                    else Fx.toast(this, "Open a website first");
+                });
+        hubRow(host, R.drawable.ic_moon, "Per-site dark overrides",
+                "Every site you forced dark, editable in one list",
+                () -> startActivity(new Intent(this, SiteDarkActivity.class)));
+
+        hubHeader(host, getString(R.string.cat_privacy));
+        hubRow(host, R.drawable.ic_lock, getString(R.string.cat_privacy),
+                "Adblock, trackers, cookies, clear data, app lock",
+                () -> deepLink("privacy"));
+
+        hubHeader(host, "Downloads & media");
+        hubRow(host, R.drawable.ic_volume, getString(R.string.cat_media),
+                "Background play, booster, PiP, background survival",
+                () -> deepLink("media"));
+
+        hubHeader(host, "Userscripts");
+        hubToggle(host, R.drawable.ic_script, getString(R.string.scripts_enabled),
+                "The master switch — off stops every script everywhere",
+                "userscripts", true, false);
+        hubRow(host, R.drawable.ic_code, getString(R.string.userscripts),
+                "The manager: install from URL, per-script toggles, update checks",
+                () -> startActivity(new Intent(this,
+                        com.bolt.browser.scripts.UserscriptsActivity.class)));
+
+        hubHeader(host, "Network & data");
+        hubRow(host, R.drawable.ic_search, getString(R.string.cat_general),
+                "Engines, homepage, suggestions, sessions",
+                () -> deepLink("general"));
+
+        hubHeader(host, getString(R.string.cat_advanced));
+        hubRow(host, R.drawable.ic_tune, getString(R.string.cat_advanced),
+                "User agent, passkeys, diagnostics, display",
+                () -> startActivity(new Intent(this, DeepSettingsActivity.class)));
+
+        hubHeader(host, getString(R.string.about_bolt));
+        hubRow(host, R.drawable.ic_info, getString(R.string.about_bolt),
+                "Version, updates, the project's documents",
+                () -> startActivity(new Intent(this, AboutActivity.class)));
     }
 
     /** v1.3.40 — one LIST-TIER row: iconified icon + title + modern switch
@@ -204,14 +399,22 @@ public class SettingsHomeActivity extends AppCompatActivity {
     // ------------------------------------------------------------ v1.3.36 settings search
 
     /** one searchable settings entry: icon, title, category caption, and the
-     *  screen that owns it. */
+     *  screen that owns it. v1.4.37-beta3 (P10): syn carries the SEARCH
+     *  SYNONYMS — the words the maintainer hunts with that never matched
+     *  substring on title+category ('pc' for desktop, 'tampermonkey' for
+     *  userscripts, 'gesture' for the toggles). */
     private static class Entry {
         final int icon;
         final String title;
         final String cat;
         final Runnable open;
+        final String syn;
         Entry(int icon, String title, String cat, Runnable open) {
-            this.icon = icon; this.title = title; this.cat = cat; this.open = open;
+            this(icon, title, cat, open, "");
+        }
+        Entry(int icon, String title, String cat, Runnable open, String syn) {
+            this.icon = icon; this.title = title; this.cat = cat;
+            this.open = open; this.syn = syn == null ? "" : syn;
         }
     }
 
@@ -329,11 +532,29 @@ public class SettingsHomeActivity extends AppCompatActivity {
         out.add(new Entry(R.drawable.ic_droplet, getString(R.string.accent_color), getString(R.string.cat_appearance), appearance));
         out.add(new Entry(R.drawable.ic_moon, getString(R.string.dark_web_pages), getString(R.string.cat_appearance), appearance));
         out.add(new Entry(R.drawable.ic_edit, getString(R.string.font_size), getString(R.string.cat_appearance), appearance));
-        out.add(new Entry(R.drawable.ic_reload, getString(R.string.pull_to_refresh), getString(R.string.interaction), appearance));
-        out.add(new Entry(R.drawable.ic_arrow_down, getString(R.string.url_bar_bottom), getString(R.string.interaction), appearance));
-        out.add(new Entry(R.drawable.ic_back, getString(R.string.edge_swipe), getString(R.string.interaction), appearance));
+        out.add(new Entry(R.drawable.ic_reload, getString(R.string.pull_to_refresh), getString(R.string.interaction),
+                this::showHubSections,
+                "gesture pull refresh ptr down reload"));
+        out.add(new Entry(R.drawable.ic_arrow_down, getString(R.string.url_bar_bottom), getString(R.string.interaction),
+                this::showHubSections,
+                "dock flip bottom address bar gesture"));
+        out.add(new Entry(R.drawable.ic_back, getString(R.string.edge_swipe), getString(R.string.interaction),
+                this::showHubSections,
+                "gesture edge back forward swipe peek"));
         out.add(new Entry(R.drawable.ic_arrow_down, getString(R.string.hide_bars_scroll),
-                getString(R.string.interaction), appearance));
+                getString(R.string.interaction), this::showHubSections,
+                "gesture hide bars scroll toolbars"));
+        // v1.4.37-beta3 (P10) — the toolbar-swipe row was MISSING from the
+        // index entirely (the first fixture's toggle was unsearchable)
+        out.add(new Entry(R.drawable.ic_back, getString(R.string.toolbar_swipe),
+                getString(R.string.interaction), this::showHubSections,
+                "gesture swipe toolbar tabs switch slide"));
+        // v1.4.37-beta3 (P10) — FIXTURE 2: desktop mode's synonyms are the
+        // maintainer's named search words (the per-site sheet rides the
+        // Site settings section; the manager row is one tap away)
+        out.add(new Entry(R.drawable.ic_desktop, "Desktop site",
+                "Site settings", this::showHubSections,
+                "desktop pc computer desktop site ua request"));
         out.add(new Entry(R.drawable.ic_check, getString(R.string.haptics), getString(R.string.interaction), appearance));
 
         // deep categories
@@ -369,9 +590,15 @@ public class SettingsHomeActivity extends AppCompatActivity {
         out.add(new Entry(R.drawable.ic_arrow_up, "Auto picture-in-picture", getString(R.string.cat_media), m));
 
         Runnable s = () -> deepLink("scripts");
-        out.add(new Entry(R.drawable.ic_script, getString(R.string.scripts_enabled), getString(R.string.cat_scripts), s));
-        out.add(new Entry(R.drawable.ic_code, getString(R.string.userscripts), getString(R.string.cat_scripts),
-                () -> startActivity(new Intent(this, com.bolt.browser.scripts.UserscriptsActivity.class))));
+        // v1.4.37-beta3 (P10) — FIXTURE 3: Userscripts is its own top-level
+        // hub section (the synonyms are the maintainer's named words — the
+        // buried deepLink("scripts") satellite is gone from this index)
+        out.add(new Entry(R.drawable.ic_script, getString(R.string.scripts_enabled), "Userscripts",
+                this::showHubSections,
+                "scripts userscript enable toggle"));
+        out.add(new Entry(R.drawable.ic_code, getString(R.string.userscripts), "Userscripts",
+                () -> startActivity(new Intent(this, com.bolt.browser.scripts.UserscriptsActivity.class)),
+                "scripts userscript tampermonkey greasyfork gm install update"));
 
         Runnable a = () -> deepLink("advanced");
         out.add(new Entry(R.drawable.ic_mobile, getString(R.string.global_ua), getString(R.string.cat_advanced), a));
@@ -387,6 +614,18 @@ public class SettingsHomeActivity extends AppCompatActivity {
         Intent i = new Intent(this, SettingsItemsActivity.class);
         i.putExtra(DeepSettingsActivity.CAT, cat);
         startActivity(i);
+    }
+
+    /** v1.4.37-beta3 (P10) — the search rows for the hub's inline sections
+     *  land on the hub itself: the sections are INLINE on this screen, so
+     *  clearing the search puts the row one glance away (the <=2-tap law:
+     *  search hit -> the section's rows are visible; the row's own tap is
+     *  the second tap). */
+    private void showHubSections() {
+        try {
+            EditText et = findViewById(R.id.et_sh_search);
+            if (et != null) et.setText("");
+        } catch (Throwable ignored) {}
     }
 
     /** wire the search field: typing filters the index into result rows and
@@ -421,7 +660,9 @@ public class SettingsHomeActivity extends AppCompatActivity {
         int tint = Fx.tint(this);
         int found = 0;
         for (Entry e : index) {
-            if (!e.title.toLowerCase().contains(ql) && !e.cat.toLowerCase().contains(ql)) continue;
+            if (!e.title.toLowerCase().contains(ql)
+                    && !e.cat.toLowerCase().contains(ql)
+                    && !e.syn.toLowerCase().contains(ql)) continue;
             found++;
             if (found > 12) break;
             LinearLayout row = new LinearLayout(this);

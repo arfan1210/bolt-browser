@@ -981,6 +981,15 @@ public class BrowserActivity extends AppCompatActivity {
      *  this field is how the return knows one happened. */
     private int pausedOrientation = -1;
 
+    /** v1.4.37-beta3 (P10) — THE SITE-SHEET SECOND DOOR (the settings
+     *  hub's Site settings section rings the live browser's per-site
+     *  sheet — ONE owner, two doors; the hook is set at onResume and
+     *  cleared at onDestroy). */
+    public static volatile Runnable siteSettingsOpener = null;
+    /** the live browser's current exact host (the hub's pinned-site row;
+     *  empty = no browser face is live). */
+    public static volatile String liveSiteHost = "";
+
     @Override
     protected void onResume() {
         // v1.4.18 — THE SESSION RECORD: whichever process's browser face
@@ -990,6 +999,18 @@ public class BrowserActivity extends AppCompatActivity {
         // statement of onResume so no early return below can skip it.
         try {
             com.bolt.browser.util.SessionState.noteForeground(this, incognito);
+        } catch (Throwable ignored) {}
+        // v1.4.37-beta3 (P10) — THE SITE-SHEET SECOND DOOR: the settings
+        // hub's "Site settings" section opens the SAME per-site sheet the
+        // page menu uses (one owner, two doors — this activity owns the
+        // sheet, the hub row only rings it). Cleared in onDestroy; a
+        // satellite hub with no live browser reads the empty host and
+        // says so honestly.
+        try {
+            siteSettingsOpener = () -> {
+                try { showSiteSettings(); } catch (Throwable ignored) {}
+            };
+            liveSiteHost = curHost();
         } catch (Throwable ignored) {}
         // v1.3.76 — CACHE GUARD, mid-session audit (rate-limited to one pass
         // per 5 minutes; over budget it trims the HTTP cache through the
@@ -1721,6 +1742,9 @@ public class BrowserActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
+        // v1.4.37-beta3 (P10) — the second door dies with its owner (a
+        // destroyed browser must never ring a dead sheet)
+        try { siteSettingsOpener = null; liveSiteHost = ""; } catch (Throwable ignored) {}
         ui.removeCallbacksAndMessages(null);
         // v1.4.15 — THE HANDLER SWEEP. sdWinH (the speed-dial hold-to-lift
         // timer) and suggestH (the omnibox network debounce) were created as

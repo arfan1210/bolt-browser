@@ -153,37 +153,20 @@ public class AppearanceActivity extends AppCompatActivity {
         // ---- Interaction ----
         // v1.3.36: the "Quick settings bar" row is GONE — the bottom pill
         // bar was removed as the root of the settings duplication (it gave
-        // Appearance three entry points and Tabs two). New rows: the bottom
-        // address bar, edge-swipe navigation, and haptics.
+        // Appearance three entry points and Tabs two).
+        // v1.4.37-beta3 (P10) — THE GESTURE ROWS MOVED: the toolbar swipe,
+        // edge-swipe back/forward, pull-to-refresh, hide-bars-on-scroll and
+        // the dock flip now live TOGETHER in the settings hub's
+        // "Tabs & gestures" section (the maintainer's hunting path — one
+        // place, one-line descriptions each; the pref KEYS are untouched,
+        // only the rows' home moved). The census gate pins the move:
+        // every pref row reachable from exactly one hub section.
         list.addView(section(getString(R.string.interaction)));
-        list.addView(rowWithSwitch(getString(R.string.url_bar_bottom),
-                getString(R.string.url_bar_bottom_desc), prefs.urlBarBottom(),
-                on -> {
-                    prefs.set("urlBarBottom", on);
-                    Fx.skinGen++;   // the browser must recreate to re-layout its chrome
-                }));
-        list.addView(rowWithSwitch(getString(R.string.edge_swipe),
-                getString(R.string.edge_swipe_desc), prefs.edgeNav(),
-                on -> prefs.set("edgeNav", on)));
-        list.addView(rowWithSwitch(getString(R.string.pull_to_refresh),
-                getString(R.string.pull_to_refresh_desc), prefs.pullToRefresh(),
-                on -> prefs.set("pullToRefresh", on)));
         list.addView(rowWithSwitch(getString(R.string.haptics),
                 getString(R.string.haptics_desc), prefs.haptics(),
                 on -> prefs.set("haptics", on)));
-
-        // ---- v1.3.37: toolbar swipe + long-press quick actions ----
-        list.addView(rowWithSwitch(getString(R.string.toolbar_swipe),
-                getString(R.string.toolbar_swipe_desc), prefs.toolbarSwipe(),
-                on -> prefs.set("toolbarSwipe", on)));
-        // v1.3.48 — the scroll-hide KILL SWITCH (field: "I like the fast
-        // disappearing toolbars, but some people might not"). Default ON =
-        // the shipped v1.3.47 behavior (hide at 3-4dp of scroll, return on
-        // the first upward flick, both modes). OFF = scrolling never hides
-        // the bars; fullscreen browsing and the keyboard keep their own.
-        list.addView(rowWithSwitch(getString(R.string.hide_bars_scroll),
-                getString(R.string.hide_bars_scroll_desc), prefs.b("hideBarsScroll", true),
-                on -> prefs.set("hideBarsScroll", on)));
+        // v1.4.37-beta3 (P10) — hide-bars-on-scroll moved with the other
+        // gesture toggles (the hub's "Tabs & gestures" section).
         // v1.3.38: the remapping UI is now a REAL SCREEN (QuickActionsActivity,
         // Kotlin) — one row per button, current action as a value chip,
         // one-tap remap — instead of the two nested sheets.
