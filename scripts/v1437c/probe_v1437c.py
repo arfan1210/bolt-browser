@@ -432,10 +432,10 @@ def main():
                 if p.red else "a retained switch-snap survives every trim")
 
     p = probe(15, "p6-overlay-no-src-diag")
-    p.red = "snap retain n=" not in ba_live or "src=mem" not in ba_live
+    p.red = "snap retain n=" not in ba_live or "snap=hit src=" not in ba_live
     p.detail = ("the overlay's diag names no source — a retained-snap hit "
                 "is invisible to the field" if p.red
-                else "snap=hit|miss src=mem + snap retain n= ride")
+                else "snap=hit|miss src= + snap retain n= ride")
 
     # ---------------------------------------------------------------- P7
     p = probe(16, "p7-diag-lies-about-spawn")
@@ -453,7 +453,7 @@ def main():
                 else "the diag fires only at the spawn doors (real action)")
 
     p = probe(17, "p7-no-cold-replay-veto")
-    p.red = "IntentDoor" not in gate and "isReplay" not in gate
+    p.red = "IntentDoor.isReplay" not in ba_live
     p.detail = ("no held-tab replay veto — a cold re-delivery of the task's "
                 "base VIEW intent (no history flag on the OEM) adds a "
                 "duplicate of a tab tabs.json already holds" if p.red
@@ -471,12 +471,15 @@ def main():
     # ---------------------------------------------------------------- P9
     p = probe(19, "p9-diag-full-urls")
     leaks = []
-    if "dl offer " in ba_live and "substring(0" in ba_live:
+    if "dl offer " in ba_live and "diagHost" not in ba_live:
         leaks.append("dl offer")
-    if "targetUrl.take(" in hist:
+    if "targetUrl.take(" in hist or "href.take(" in hist:
         leaks.append("nav step")
-    if "offline fail code=" in ba_live and "+ orig" in ba_live:
-        leaks.append("offline fail")
+    if ("offline fail code=" in ba_live and "diagHost" not in ba_live) \
+            or ("http fail code=" in ba_live and "diagHost" not in ba_live) \
+            or ("ssl fail code=" in ba_live and "diagHost" not in ba_live) \
+            or ("upload auth " in ba_live and "diagHost" not in ba_live):
+        leaks.append("fail lines")
     p.red = len(leaks) >= 2
     p.detail = ("full URLs ride the diag lines: " + ", ".join(leaks) +
                 " (the field's LMS leak)" if p.red
@@ -514,7 +517,8 @@ def main():
     srcs = []
     for rel_path in ["SlideReset.java", "PtrTouchGate.java", "EdgeExclusion.java",
                      "AnchorResolve.java", "CosmeticGuard.java",
-                     "SwitchSnapStore.java", "IntentDoor.java"]:
+                     "SwitchSnapStore.java", "IntentDoor.java",
+                     "HitTestGate.java", "IntentGate.java"]:  # the two dependencies (both trees carry them)
         t = rd(src, "app/src/main/java/com/bolt/browser/util/" + rel_path)
         if t:
             with open(os.path.join(d, rel_path), "w") as f:

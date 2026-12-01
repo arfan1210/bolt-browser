@@ -589,10 +589,9 @@ public class SettingsHomeActivity extends AppCompatActivity {
         out.add(new Entry(R.drawable.ic_volume, getString(R.string.max_volume), getString(R.string.cat_media), m));
         out.add(new Entry(R.drawable.ic_arrow_up, "Auto picture-in-picture", getString(R.string.cat_media), m));
 
-        Runnable s = () -> deepLink("scripts");
         // v1.4.37-beta3 (P10) — FIXTURE 3: Userscripts is its own top-level
         // hub section (the synonyms are the maintainer's named words — the
-        // buried deepLink("scripts") satellite is gone from this index)
+        // the buried scripts satellite deep-link is gone from this index)
         out.add(new Entry(R.drawable.ic_script, getString(R.string.scripts_enabled), "Userscripts",
                 this::showHubSections,
                 "scripts userscript enable toggle"));

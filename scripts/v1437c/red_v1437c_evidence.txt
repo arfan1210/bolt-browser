@@ -16,11 +16,11 @@
   [16] ok   p7-diag-lies-about-spawn         the intent diag prints 'tab=new' for EVERY gate-passing delivery BEFORE anything spawns — the field's MAIN line is false evidence
   [17] ok   p7-no-cold-replay-veto           no held-tab replay veto — a cold re-delivery of the task's base VIEW intent (no history flag on the OEM) adds a duplicate of a tab tabs.json already holds
   [18] ok   p8-cold-view-no-sync-prewarm     onCreate never prewarms — the +250 ms post loses the race to the intent's WebView build at ~+200 ms (every cold VIEW reads take=miss)
-  [19] ok   p9-diag-full-urls                full URLs ride the diag lines: dl offer, nav step, offline fail (the field's LMS leak)
+  [19] ok   p9-diag-full-urls                full URLs ride the diag lines: dl offer, nav step, fail lines (the field's LMS leak)
   [20] ok   p10-gestures-not-in-hub          the five gesture toggles live only inside the THEME screen's Interaction section
   [21] ok   p10-desktop-no-hub-row           desktop mode has NO settings-hub presence — it hides in the page-menu per-site sheet
   [22] ok   p10-userscripts-buried           userscripts ride deepLink("scripts") — a satellite of a satellite
   [23] ok   p10-search-no-synonyms           the search index matches substring on title+category only — 'pc' or 'tampermonkey' find nothing
-  [24] ok   p24-compiled-decision-classes    the PURE decision classes are absent on this tree — the decision rows are unguarded
+  [24] ok   p24-compiled-decision-classes    ABSENT=1 FAIL=1 on beta2 — the decision rows are unguarded
 
 probe_v1437c red: 24/24 probes matched (0 skipped)

@@ -2097,11 +2097,11 @@ public class BrowserActivity extends AppCompatActivity {
         }
     }
 
-    /** the diag-safe url slice (host + first 60 chars — the watchdog line
-     *  rides the same privacy posture as every other diag line). */
+    /** the diag-safe url form (v1.4.37-beta3 (P9): the base domain + a
+     *  short path hash — the watchdog line rides the same privacy posture
+     *  as every other diag line; the raw slice leaked query strings). */
     private static String shortUrl(String u) {
-        if (u == null) return "?";
-        return u.length() <= 60 ? u : u.substring(0, 60);
+        return com.bolt.browser.util.Fx.diagHost(u);
     }
 
     protected void showErrorOverlay(WebView view, String origUrl) {
@@ -2762,8 +2762,10 @@ public class BrowserActivity extends AppCompatActivity {
             float dens = getResources().getDisplayMetrics().density;
             int cap = (int) (com.bolt.browser.util.EdgeExclusion.OS_CAP_DP * dens);
             int band = com.bolt.browser.util.EdgeExclusion.bandPx(dens, cap);
-            java.util.List<android.graphics.Rect> rects =
+            java.util.List<int[]> bands =
                     com.bolt.browser.util.EdgeExclusion.rects(w, h, band);
+            java.util.List<android.graphics.Rect> rects = new ArrayList<>();
+            for (int[] b : bands) rects.add(new android.graphics.Rect(b[0], b[1], b[2], b[3]));
             edgeNavView.setSystemGestureExclusionRects(rects);
             try {
                 com.bolt.browser.util.Diag.log(this, "edgeNav excl="
@@ -8490,7 +8492,8 @@ public class BrowserActivity extends AppCompatActivity {
                             ? ht.url : (url == null ? "" : url);
                     try {
                         com.bolt.browser.util.Diag.log(BrowserActivity.this,
-                                "http fail code=" + code + " orig=" + orig);
+                                "http fail code=" + code + " orig="
+                                        + com.bolt.browser.util.Fx.diagHost(orig));
                     } catch (Throwable ignored) {}
                     if (ht != null) ht.loadingNow = false;
                     cancelStallWatchdog("http error");
@@ -8522,7 +8525,7 @@ public class BrowserActivity extends AppCompatActivity {
                     if (uploadAuthLogged.add(dedupKey)) {
                         com.bolt.browser.util.Diag.log(BrowserActivity.this,
                                 "upload auth " + code + " " + method + " "
-                                        + (url == null ? "?" : url.substring(0, Math.min(110, url.length()))));
+                                        + com.bolt.browser.util.Fx.diagHost(url));
                     }
                     // the honest hint, once per host per app session —
                     // never more (API probes 401 all day on some sites)
@@ -8565,7 +8568,7 @@ public class BrowserActivity extends AppCompatActivity {
                     try {
                         com.bolt.browser.util.Diag.log(BrowserActivity.this,
                                 "ssl fail code=" + error.getPrimaryError()
-                                        + " orig=" + orig);
+                                        + " orig=" + com.bolt.browser.util.Fx.diagHost(orig));
                     } catch (Throwable ignored) {}
                     st.loadingNow = false;
                     cancelStallWatchdog("ssl error");

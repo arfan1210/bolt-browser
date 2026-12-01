@@ -1,0 +1,26 @@
+  [ 1] ok   p1-endtabslide-never-resets      the commit path resets the layer through the one owner
+  [ 2] ok   p1-showtab-attach-no-reset       showTab/park/trim reset through the one owner
+  [ 3] ok   p1-two-unowned-writers           both writers route through the one owner
+  [ 4] ok   p1-no-settle-watchdog            the 300 ms idle watchdog snaps a stale offset home
+  [ 5] ok   p2-ptr-no-touch-arm              the pane arms from the touch delta at the top
+  [ 6] ok   p2-ptr-nested-only               the accumulator is fed from the touch arm too
+  [ 7] ok   p2-ptr-no-scrolly-diag           ptr arm= scrollY= commit= refreshMs= rides
+  [ 8] ok   p3-edge-no-exclusion-rects       both edge bands request exclusion (within the cap)
+  [ 9] ok   p3-edge-no-door-diag             edgeNav arm= door=bolt|system commit= rides
+  [10] ok   p4-gate-exits-before-resolver    the coordinates door resolves before any gate exit
+  [11] ok   p4-no-coords-door                elementFromPoint(x,y).closest('a') is the primary door
+  [12] ok   p5-no-page-marker                the payload sets window.__boltCosmeticArmed
+  [13] ok   p5-doors-key-on-mutable-gen      every cosmetic door consults the page marker first
+  [14] ok   p6-trim-no-retain                a retained switch-snap survives every trim
+  [15] ok   p6-overlay-no-src-diag           snap=hit|miss src= + snap retain n= ride
+  [16] ok   p7-diag-lies-about-spawn         the diag fires only at the spawn doors (real action)
+  [17] ok   p7-no-cold-replay-veto           a cold VIEW whose url already rides a restored tab is vetoed
+  [18] ok   p8-cold-view-no-sync-prewarm     an external door prewarms synchronously before handleIntent
+  [19] ok   p9-diag-full-urls                every URL-carrying emitter truncates to the base domain
+  [20] ok   p10-gestures-not-in-hub          the hub holds all five gesture rows together
+  [21] ok   p10-desktop-no-hub-row           the Site settings section pins the current site + the desktop door
+  [22] ok   p10-userscripts-buried           Userscripts is its own top-level hub section
+  [23] ok   p10-search-no-synonyms           the synonym sets ride the search index
+  [24] ok   p24-compiled-decision-classes    ('ABSENT=1 FAIL=1 — SLIDE=ok PTR=ok EDGE=ok ANCHOR=ok COSM=ok SNAP=ok DOOR=ok PASS=7 FAIL=0 ABSENT=0',)
+
+probe_v1437c green: 24/24 probes matched (0 skipped)

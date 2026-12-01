@@ -14,6 +14,9 @@ import java.util.List;
  * request setSystemGestureExclusionRects (each within the OS's 200 dp
  * per-edge cap), re-applied on every layout/orientation/dock change;
  * where the OS still wins the diag says so, and the field can tell.
+ *
+ * PURE like QrCore: zero Android imports — the rects ride as {l,t,r,b}
+ * int[4] arrays and the caller maps them onto android.graphics.Rect.
  */
 public final class EdgeExclusion {
 
@@ -50,14 +53,14 @@ public final class EdgeExclusion {
     /**
      * the rects themselves, in VIEW-LOCAL coordinates (the
      * setSystemGestureExclusionRects contract): the left band and the
-     * right band, full height.
+     * right band, full height, as {l,t,r,b} arrays (PURE — the caller
+     * maps them onto android.graphics.Rect).
      */
-    public static List<android.graphics.Rect> rects(int width, int height,
-            int band) {
-        List<android.graphics.Rect> out = new ArrayList<>();
+    public static List<int[]> rects(int width, int height, int band) {
+        List<int[]> out = new ArrayList<>();
         if (rectCount(width, height, band) == 0) return out;
-        out.add(new android.graphics.Rect(0, 0, band, height));
-        out.add(new android.graphics.Rect(width - band, 0, width, height));
+        out.add(new int[]{0, 0, band, height});
+        out.add(new int[]{width - band, 0, width, height});
         return out;
     }
 }
