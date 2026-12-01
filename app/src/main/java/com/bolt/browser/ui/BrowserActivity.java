@@ -2625,6 +2625,11 @@ public class BrowserActivity extends AppCompatActivity {
     private boolean tswipeArmed, tswipeHorizontal, tswipeOnTopBar;
     private TextView tswipePill;
 
+    /** v1.4.37-beta2 (P4) — the release velocity + the slide state. */
+    private android.view.VelocityTracker tswipeVT;
+    private ImageView tswipePeek;
+    private View tswipeLayer;
+
     /** v1.3.51 — THE TOOLBAR RETURN GUARANTEE (field: "while scrolling,
      *  toolbars disappear but refuse to appear back when scrolling back up;
      *  they only come back after reopening the app from recents"). A finger
@@ -2655,6 +2660,12 @@ public class BrowserActivity extends AppCompatActivity {
                 if (tswipeArmed) {
                     tswipeDownX = e.getX();
                     tswipeDownY = e.getY();
+                    // v1.4.37-beta2 (P4) — the release velocity tracker
+                    try {
+                        if (tswipeVT != null) tswipeVT.recycle();
+                    } catch (Throwable ignored) {}
+                    tswipeVT = android.view.VelocityTracker.obtain();
+                    tswipeVT.addMovement(e);
                 }
             } else if (act == android.view.MotionEvent.ACTION_MOVE && scrollShowArmed) {
                 // 24dp of deliberate downward finger travel = a scroll up.
@@ -2675,15 +2686,39 @@ public class BrowserActivity extends AppCompatActivity {
             if (tswipeHorizontal) {
                 // the gesture is ours until the finger lifts
                 if (act == android.view.MotionEvent.ACTION_MOVE) {
-                    showTabSwipePill(e.getX() - tswipeDownX);
+                    float dx = e.getX() - tswipeDownX;
+                    // v1.4.37-beta2 (P4) — THE PAGE-LAYER SLIDE (Via/Firefox
+                    // parity): the content translates with the finger, the
+                    // target's snapshot peeks from the opposite edge, the
+                    // pill still names the target. SwipeNav (PURE) carries
+                    // the decision law; the commit rides the P3 surface law.
+                    if (tswipeVT != null) tswipeVT.addMovement(e);
+                    slideTabLayer(dx);
+                    showTabSwipePill(dx);
                     return true;
                 } else {
                     float dx = e.getX() - tswipeDownX;
+                    float vx = 0f;
+                    try {
+                        if (tswipeVT != null) {
+                            tswipeVT.addMovement(e);
+                            tswipeVT.computeCurrentVelocity(1000);
+                            vx = tswipeVT.getXVelocity();
+                        }
+                    } catch (Throwable ignored) {}
+                    int d = com.bolt.browser.util.SwipeNav.decide(dx,
+                            e.getY() - tswipeDownY, vx, Fx.dp(this, 56),
+                            Fx.dp(this, 40));
                     if (act == android.view.MotionEvent.ACTION_UP
-                            && Math.abs(dx) > Fx.dp(this, 56)) {
+                            && (d == com.bolt.browser.util.SwipeNav.NEXT
+                            || d == com.bolt.browser.util.SwipeNav.PREV)) {
                         int target = tabSwipeTarget(dx);
                         if (target >= 0 && target != tm.active) {
-                            com.bolt.browser.util.Ui.tap(flRoot);
+                            // v1.4.37-beta2 (P4) — THE HAPTIC TICK (the
+                            // commit's tactile confirmation)
+                            try { flRoot.performHapticFeedback(
+                                    android.view.HapticFeedbackConstants.KEYBOARD_TAP); }
+                            catch (Throwable ignored) {}
                             // v1.3.96 — THE DISPATCH LAW (same class as the
                             // home-drag crash): showTab swaps the tab's view
                             // tree, and this runs INSIDE the UP dispatch.
@@ -2698,10 +2733,18 @@ public class BrowserActivity extends AppCompatActivity {
                                         showTab(swTarget, true);   // viaSwipe — no re-stamp
                                 } catch (Throwable ignored) {}
                             });
+                            hideTabSwipePill();
+                            endTabSlide(true);
+                            tswipeArmed = tswipeHorizontal = false;
+                            releaseTswipeVT();
+                            return true;
                         }
                     }
+                    // spring back (under threshold, vertical slop, or an edge)
+                    springBackTabLayer();
                     hideTabSwipePill();
                     tswipeArmed = tswipeHorizontal = false;
+                    releaseTswipeVT();
                     return true;
                 }
             } else if (tswipeArmed && act == android.view.MotionEvent.ACTION_MOVE) {
@@ -2718,12 +2761,21 @@ public class BrowserActivity extends AppCompatActivity {
                         super.dispatchTouchEvent(c);
                         c.recycle();
                     } catch (Throwable ignored) {}
+                    slideTabLayer(dx);
                     showTabSwipePill(dx);
                     return true;
+                }
+                // v1.4.37-beta2 (P4) — THE VERTICAL SLOP: the page's own
+                // scroll wins (SwipeNav's 1.2:1 law) — the arm disarms, the
+                // child keeps its gesture.
+                if (com.bolt.browser.util.SwipeNav.isVertical(dx, dy, Fx.dp(this, 40))) {
+                    tswipeArmed = false;
+                    releaseTswipeVT();
                 }
             } else if (act == android.view.MotionEvent.ACTION_UP
                     || act == android.view.MotionEvent.ACTION_CANCEL) {
                 tswipeArmed = false;              // never armed across gestures
+                releaseTswipeVT();
             }
         } catch (Throwable ignored) {}
         return super.dispatchTouchEvent(e);
@@ -2950,6 +3002,106 @@ public class BrowserActivity extends AppCompatActivity {
                         } catch (Throwable ignored) {} }).start();
             }
         } catch (Throwable ignored) {}
+    }
+
+    // ---------------------------------------------- v1.4.37-beta2 (P4) THE PAGE-LAYER SLIDE
+
+    /** the content layer the slide translates (the shown web, or home). */
+    private View slideLayer() {
+        try {
+            Tab cur = shownTabRef != null ? shownTabRef : activeTab();
+            if (cur != null && cur.web != null && !cur.isHome
+                    && cur.web.getParent() == flContent) return cur.web;
+            if (homeView != null && homeView.getParent() == flContent) return homeView;
+        } catch (Throwable ignored) {}
+        return null;
+    }
+
+    /**
+     * v1.4.37-beta2 (P4) — the drag frame: the content translates by [dx]
+     * (a rubber-band 0.25x at an edge), the TARGET tab's snapshot peeks
+     * from the opposite edge (full-slide — the incoming page occupies the
+     * space the finger vacates). The peek rides the P3 surface law's
+     * continuity: the commit's showTab paints the SAME snapshot as its
+     * overlay, so the slide lands without a flash.
+     */
+    private void slideTabLayer(float dx) {
+        try {
+            if (tswipeLayer == null) tswipeLayer = slideLayer();
+            View layer = tswipeLayer;
+            if (layer == null) return;
+            int target = tabSwipeTarget(dx);
+            boolean atEdge = target < 0;
+            float eff = atEdge ? dx * 0.25f : dx;
+            layer.setTranslationX(eff);
+            // the peek: the target's own last look
+            if (target < 0) { endPeek(); return; }
+            Tab t = tm.tabs.get(target);
+            Bitmap s = t == null ? null : t.snap;
+            int w = flContent.getWidth();
+            if (w <= 0) return;
+            if (tswipePeek == null) {
+                tswipePeek = new ImageView(this);
+                tswipePeek.setScaleType(ImageView.ScaleType.FIT_XY);
+                tswipePeek.setClickable(false);
+                tswipePeek.setFocusable(false);
+                flContent.addView(tswipePeek, 0,
+                        new android.widget.FrameLayout.LayoutParams(-1, -1));
+                // the peek sits BEHIND the translating content
+                if (layer.getParent() == flContent) flContent.bringChildToFront(layer);
+            }
+            if (s != null && !s.isRecycled()) tswipePeek.setImageBitmap(s);
+            else tswipePeek.setBackgroundColor(Fx.bg(this));
+            // full-slide: the peek's offset follows the vacated space
+            tswipePeek.setTranslationX(dx > 0 ? eff - w : eff + w);
+        } catch (Throwable ignored) {}
+    }
+
+    /** the release's spring settle (under threshold / vertical slop / edge). */
+    private void springBackTabLayer() {
+        try {
+            if (tswipeLayer != null) {
+                tswipeLayer.animate().translationX(0f).setDuration(160L)
+                        .setInterpolator(new android.view.animation.DecelerateInterpolator())
+                        .start();
+                tswipeLayer = null;
+            }
+            if (tswipePeek != null && tswipePeek.getParent() == flContent) {
+                int w = flContent.getWidth();
+                tswipePeek.animate()
+                        .translationX(tswipePeek.getTranslationX() > 0 ? w : -w)
+                        .setDuration(160L)
+                        .withEndAction(() -> endPeek())
+                        .start();
+            } else endPeek();
+        } catch (Throwable ignored) {}
+    }
+
+    /** the commit's cleanup (the slide's views hand off to showTab — the
+     *  peek + translations die with the detached tree). */
+    private void endTabSlide(boolean commit) {
+        try {
+            tswipeLayer = null;
+            endPeek();
+        } catch (Throwable ignored) {}
+    }
+
+    private void endPeek() {
+        try {
+            if (tswipePeek != null) {
+                if (tswipePeek.getParent() instanceof android.view.ViewGroup)
+                    ((android.view.ViewGroup) tswipePeek.getParent())
+                            .removeView(tswipePeek);
+                tswipePeek = null;
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    private void releaseTswipeVT() {
+        try {
+            if (tswipeVT != null) { tswipeVT.recycle(); }
+        } catch (Throwable ignored) {}
+        tswipeVT = null;
     }
 
     // ------------------------------------------------------------ v1.3.37 long-press quick actions
