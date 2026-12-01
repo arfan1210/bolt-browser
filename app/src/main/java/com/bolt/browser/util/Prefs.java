@@ -298,6 +298,7 @@ public class Prefs {
     // ---- interaction prefs ----
     /** pull-to-refresh on the page (nested-scroll overscroll at top). */
     public boolean pullToRefresh() { return b("pullToRefresh", true); }
+
     /** v1.3.36 — the address bar docked at the BOTTOM (Opera-style). Off by
      *  default (the v1.3.35 look). Toggling bumps Fx.skinGen so the browser
      *  recreates with the re-laid-out chrome. */
@@ -329,7 +330,43 @@ public class Prefs {
     public void setAdblock(boolean v) { set("adblock", v); }
     public boolean popupBlock() { return b("popupBlock", true); }
     public boolean blockAdult() { return b("blockAdult", false); }
-    public boolean bgPlay() { return b("bgPlay", true); }
+    /** v1.4.37-beta4 (P5) — THE GLOBAL DEFAULT IS OFF (the maintainer's
+     *  decision: background playback is OFF for ALL sites; the per-site
+     *  whitelist is the only ON — siteBgAllowed). The old global true
+     *  retires through the dated bgPlayMigration (one neutral toast). */
+    public boolean bgPlay() { return b("bgPlay", false); }
+
+    /** v1.4.37-beta4 (P5) — the per-site background-playback whitelist
+     *  (the ONLY on-switch; exact-host-first since v1.4.36). The
+     *  maintainer manages it in Site settings + the media settings row. */
+    public boolean siteBgAllowed(String host) {
+        return host != null && !host.isEmpty()
+                && siteBool(host, "bgPlay", false);
+    }
+
+    /** v1.4.37-beta4 (P5) — THE DATED BG-PLAY MIGRATION (2026-12-02):
+     *  the old global bgPlay=true shape retires — the per-site whitelist
+     *  starts EMPTY (background playback off everywhere until the
+     *  maintainer whitelists sites himself). One neutral toast, once per
+     *  install, existing installs only (a fresh install never had the
+     *  global ON). */
+    public void bgPlayMigrationV1437b4(android.content.Context c) {
+        try {
+            if (b("bgPlayMigrationV1437b4", false)) return;
+            set("bgPlayMigrationV1437b4", true);
+            // the global key retires (the whitelist governs now)
+            if (has("bgPlay")) remove("bgPlay");
+            // an EXISTING install hears about the change once; a fresh
+            // install never knew the old default
+            boolean existing = has("boNagAt")
+                    || new java.io.File(c.getFilesDir(), "tabs.json").length() > 1024;
+            if (existing) {
+                android.widget.Toast.makeText(c,
+                        "Background playback now defaults to off — turn it on per site in Site settings.",
+                        android.widget.Toast.LENGTH_LONG).show();
+            }
+        } catch (Throwable ignored) {}
+    }
     public boolean mediaNotif() { return b("mediaNotif", true); }
     /** v1.3.94 — FOLLOW-THE-SKIN DEFAULT (the field spec: "if the browser
      * is in dark mode, all sites will open by default in dark mode").

@@ -607,6 +607,9 @@ public class BrowserActivity extends AppCompatActivity {
         try { com.bolt.browser.util.CacheGuard.completePendingExit(this); } catch (Throwable ignored) {}
 
         wireViews();
+        // v1.4.37-beta4 (P5) — the dated bg-play migration (one neutral
+        // toast on existing installs; the global key retires)
+        try { prefs.bgPlayMigrationV1437b4(this); } catch (Throwable ignored) {}
         // v1.3.36: the address-bar placement (top by default; the
         // Opera-style bottom dock re-orders the chrome column) + the
         // edge-swipe navigation overlay
@@ -1178,7 +1181,7 @@ public class BrowserActivity extends AppCompatActivity {
         try {
             long now = System.currentTimeMillis();
             com.bolt.browser.util.Prefs pp = com.bolt.browser.util.Prefs.get(this);
-            boolean unprotected = !incognito && prefs.bgPlay()
+            boolean unprotected = !incognito && anyBgAllowedPlaying()
                     && !com.bolt.browser.util.BackgroundSurvival.isIgnoring(this);
             if (unprotected && now - pp.i("boNagAt", 0) > 6L * 60L * 60L * 1000L) {
                 pp.set("boNagAt", now);
@@ -1248,7 +1251,7 @@ public class BrowserActivity extends AppCompatActivity {
         // While engaged, MediaAwareContent re-dispatches GONE as VISIBLE to
         // the WebView subtree, so the page never pauses and never enters the
         // hidden state that makes notification PLAY a dead button.
-        boolean bgOn = prefs.bgPlay();
+        boolean bgOn = anyBgAllowedPlaying();
         // v1.3.64 — PiP IS A WATCHING STATE. While the floating window is up
         // — or is ABOUT to be: onPause runs BEFORE onPictureInPictureMode-
         // Changed(true) on BOTH the 26–30 onUserLeaveHint path and the 31+
@@ -1338,12 +1341,12 @@ public class BrowserActivity extends AppCompatActivity {
         // battery whitelist — arm the one-time survival offer for the return
         // (this is the exact moment the OEM killer is about to get us).
         try {
-            if (!incognito && prefs.bgPlay()) {
+            if (!incognito && anyBgAllowedPlaying()) {
                 boolean anyMedia = false;
                 synchronized (tm.tabs) {   // v1.4.11: the thread law — iteration under the monitor
                     for (Tab t : tm.tabs) {
                         if (t.web != null && (t.mediaPlaying || t.holdsMedia)
-                                && !siteBlockBg(t)) { anyMedia = true; break; }
+                                && bgTabAllowed(t)) { anyMedia = true; break; }
                     }
                 }
                 if (anyMedia && !com.bolt.browser.util.BackgroundSurvival.isIgnoring(this)) {
@@ -5375,6 +5378,11 @@ public class BrowserActivity extends AppCompatActivity {
         // last opened page") during the surface hand-off. v1.3.51: by OBJECT
         // (same-index switches across a workspace swap ARE cross-tab).
         boolean crossTab = shownTabRef != null && shownTabRef != t;
+        // v1.4.37-beta4 (P5) — THE SWITCH DOOR: the departing tab's media
+        // stops unless its site carries the bgPlay whitelist (the carry
+        // keeps a whitelisted playing tab attached — the detach sweep
+        // below covers the rest with the same law)
+        if (crossTab) stopTabMedia(shownTabRef, "switch");
         // v1.3.19: cross-tab media carry-over. The old code detached EVERY
         // tab's WebView here (removeAllViews) — and a detached WebView's
         // renderer is hidden at the native level, which is exactly why music
@@ -5998,7 +6006,73 @@ public class BrowserActivity extends AppCompatActivity {
      *  shown tab's OWN web is never swept either (no detach blip when
      *  re-showing / returning to it — showTab makes it VISIBLE + front), and
      *  going home on a playing tab keeps that tab's web attached too (music
-     *  survives the trip to the home screen). */
+     *  survives the trip to the home screen — v1.4.37-beta4 (P5): only for
+     *  a WHITELISTED site now; a non-whitelisted playing tab's media STOPS
+     *  through the switch door). */
+
+    /** v1.4.37-beta4 (P5) — the effective background-playback permission
+     *  for a tab: the per-site whitelist (siteBool exact-host "bgPlay",
+     *  default false). The global default is OFF (the maintainer's
+     *  decision); incognito never carries. */
+    protected boolean bgTabAllowed(Tab t) {
+        try {
+            if (t == null || incognito) return false;
+            String h = Fx.hostOf(t.url == null ? "" : t.url);
+            return prefs.siteBgAllowed(h);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /** v1.4.37-beta4 (P5) — is any tab currently playing (or holding)
+     *  media its SITE allows to carry? (the visibility-spoof engagement +
+     *  the survival offer's condition — the old global bgPlay read.) */
+    protected boolean anyBgAllowedPlaying() {
+        try {
+            synchronized (tm.tabs) {   // v1.4.11: the thread law
+                for (Tab t : tm.tabs) {
+                    if (t != null && t.web != null
+                            && (t.mediaPlaying || t.holdsMedia)
+                            && bgTabAllowed(t)) return true;
+                }
+            }
+        } catch (Throwable ignored) {}
+        return false;
+    }
+
+    /** v1.4.37-beta4 (P5) — THE DEPARTURE DOOR: the departing tab's media
+     *  stops through the MediaHook channel the notification's stop button
+     *  already rides (window.__boltCmd('stop')) unless its site carries
+     *  the whitelist. The diag fires only when the tab actually held
+     *  media (evidence-honest — a stop eval on a quiet tab is a no-op
+     *  and is NOT a stop): "media stop door=nav|switch site= allowed=false"
+     *  / "media carry allowed=true door= site=". */
+    protected void stopTabMedia(Tab t, String door) {
+        try {
+            if (t == null || t.web == null) return;
+            boolean had = t.mediaPlaying || t.holdsMedia;
+            boolean allow = bgTabAllowed(t);
+            String site = Fx.baseDomain(Fx.hostOf(t.url == null ? "" : t.url));
+            if (allow) {
+                if (had) {
+                    com.bolt.browser.util.Diag.log(this,
+                            "media carry allowed=true door=" + door
+                                    + " site=" + site);
+                }
+                return;
+            }
+            try {
+                t.web.evaluateJavascript(
+                        "window.__boltCmd&&window.__boltCmd('stop')", null);
+            } catch (Throwable ignored) {}
+            if (had) {
+                com.bolt.browser.util.Diag.log(this,
+                        "media stop door=" + door + " site=" + site
+                                + " allowed=false");
+            }
+        } catch (Throwable ignored) {}
+    }
+
     protected void detachTabsForSwitch(int showIdx) {
         try {
             List<WebView> keepShown = null;   // target's own web — stays attached as-is
@@ -6007,21 +6081,27 @@ public class BrowserActivity extends AppCompatActivity {
             if (tgt != null && tgt.web != null && !tgt.isHome) {
                 keepShown = new ArrayList<>();
                 keepShown.add(tgt.web);
-            } else if (tgt != null && tgt.web != null && prefs.bgPlay()
-                    && (tgt.mediaPlaying || tgt.holdsMedia) && !siteBlockBg(tgt)) {
+            } else if (tgt != null && tgt.web != null && bgTabAllowed(tgt)
+                    && (tgt.mediaPlaying || tgt.holdsMedia)) {
                 // target went home but holds media — keep its web alive hidden
                 keepHidden = new ArrayList<>();
                 keepHidden.add(tgt.web);
             }
-            if (prefs.bgPlay()) {
-                synchronized (tm.tabs) {   // v1.4.11: the thread law — size()+get() as one step
-                    for (int i = 0; i < tm.tabs.size(); i++) {
-                        if (i == showIdx) continue;
-                        Tab t = tm.tabs.get(i);
-                        if (t == null || t.web == null) continue;
-                        if ((t.mediaPlaying || t.holdsMedia) && !siteBlockBg(t)) {
+            synchronized (tm.tabs) {   // v1.4.11: the thread law — size()+get() as one step
+                for (int i = 0; i < tm.tabs.size(); i++) {
+                    if (i == showIdx) continue;
+                    Tab t = tm.tabs.get(i);
+                    if (t == null || t.web == null) continue;
+                    if ((t.mediaPlaying || t.holdsMedia)) {
+                        // v1.4.37-beta4 (P5) — the whitelist is the only ON:
+                        // a whitelisted playing tab stays attached INVISIBLE
+                        // (the carry); a non-whitelisted playing tab's media
+                        // STOPS (the departure law) and the tab detaches
+                        if (bgTabAllowed(t)) {
                             if (keepHidden == null) keepHidden = new ArrayList<>();
                             if (!keepHidden.contains(t.web)) keepHidden.add(t.web);
+                        } else {
+                            stopTabMedia(t, "switch");
                         }
                     }
                 }
@@ -7321,7 +7401,7 @@ public class BrowserActivity extends AppCompatActivity {
             if (closingTid > 0) dropSwitchSnap(closingTid);   // v1.4.37-beta3 (P6)
             showTab(Math.max(0, tm.active));
             showUndoSnack(was);
-        } else if (mediaPlaying && prefs.bgPlay() && !siteBlockBg(t)) {
+        } else if (mediaPlaying && bgTabAllowed(t)) {
             moveTaskToBack(true);
         } else {
             confirmExit();
@@ -7410,8 +7490,23 @@ public class BrowserActivity extends AppCompatActivity {
         // funnels through loadInTab's fromHome destroy, and the P3 snap
         // overlay paints the destination-correct surface on every attach).
         try {
-            String park = com.bolt.browser.util.ParkGate.decide(prefs.bgPlay(),
+            String park = com.bolt.browser.util.ParkGate.decide(bgTabAllowed(t),
                     t.holdsMedia, t.mediaPlaying, siteBlockBg(t));
+            // v1.4.37-beta4 (P5) — THE HOME DOOR's honest diag: the blank
+            // park IS the stop (about:blank kills the playback); the carry
+            // names itself. The stop eval is not needed here — the park
+            // already did it.
+            try {
+                if (com.bolt.browser.util.ParkGate.BLANK.equals(park)
+                        && (t.mediaPlaying || t.holdsMedia)) {
+                    com.bolt.browser.util.Diag.log(this, "media stop door=home site="
+                            + Fx.baseDomain(Fx.hostOf(t.url == null ? "" : t.url))
+                            + " allowed=" + bgTabAllowed(t));
+                } else if (t.mediaPlaying && bgTabAllowed(t)) {
+                    com.bolt.browser.util.Diag.log(this, "media carry allowed=true door=home site="
+                            + Fx.baseDomain(Fx.hostOf(t.url == null ? "" : t.url)));
+                }
+            } catch (Throwable ignored) {}
             if (t.web != null && com.bolt.browser.util.ParkGate.BLANK.equals(park)) {
                 try { t.saveHist(t.web); } catch (Throwable ignored) {}
                 try { t.web.stopLoading(); } catch (Throwable ignored) {}
@@ -7530,6 +7625,20 @@ public class BrowserActivity extends AppCompatActivity {
             t.snap = null;
         }
         t.isHome = false;
+        // v1.4.37-beta4 (P5) — THE NAV DOOR (the omnibox funnel): the
+        // departing page's media stops when the navigation leaves its
+        // base domain (media ownership handed over only when a NEW video
+        // played — the YouTube->Facebook corpse; the eval lands on the
+        // OLD document before the load tears it down)
+        try {
+            String oldHost = Fx.hostOf(t.url == null ? "" : t.url);
+            String newHost = Fx.hostOf(url);
+            if ((url.startsWith("http:") || url.startsWith("https:"))
+                    && !newHost.isEmpty()
+                    && !Fx.baseDomain(newHost).equals(Fx.baseDomain(oldHost))) {
+                stopTabMedia(t, "nav");
+            }
+        } catch (Throwable ignored) {}
         t.url = url;
         // v1.4.24 — THE STALE-SNAPSHOT KILL (the navigation corpse: "on
         // facebook.com -> home -> search youtube -> Facebook returns").
@@ -7675,6 +7784,16 @@ public class BrowserActivity extends AppCompatActivity {
             }
             String host = Fx.hostOf(url);
             String curHost = Fx.hostOf(activeTab().url != null ? activeTab().url : "");
+
+            // v1.4.37-beta4 (P5) — THE NAV DOOR (the in-page link tap): the
+            // departing page's media stops before the new document loads —
+            // a main-frame navigation to a different base domain (the
+            // YouTube->Facebook corpse)
+            if ((url.startsWith("http:") || url.startsWith("https:"))
+                    && !host.isEmpty()
+                    && !Fx.baseDomain(host).equals(Fx.baseDomain(curHost))) {
+                stopTabMedia(activeTab(), "nav");
+            }
 
             // adult block (main frame navigations)
             if (prefs.blockAdult() && FilterEngine.get().isAdultHost(host)) {
@@ -8525,7 +8644,8 @@ public class BrowserActivity extends AppCompatActivity {
             // (WebView, document) now; the next document re-applies.
             if (!docAlready(mediaEvalGen, view)) {
                 evalInj(view, "window.__boltSetMedia && window.__boltSetMedia('"
-                        + MediaHook.mediaSettingsJson(prefs).replace("'", "\\'") + "')");
+                        + com.bolt.browser.media.MediaHook.mediaSettingsJson(prefs,
+                                t != null && bgTabAllowed(t)).replace("'", "\\'") + "')");
                 markDoc(mediaEvalGen, view);
             }
             // v1.4.31 — THE PERF NAV LINE (one line per finished document):
@@ -11587,12 +11707,13 @@ public class BrowserActivity extends AppCompatActivity {
      *  screens already used). */
     protected void pushMediaSettingsToTabs() {
         try {
-            String js = "window.__boltSetMedia && window.__boltSetMedia('"
-                    + com.bolt.browser.media.MediaHook.mediaSettingsJson(prefs)
-                            .replace("'", "\\'") + "')";
             synchronized (tm.tabs) {   // v1.4.11: the thread law — iteration under the monitor
                 for (Tab t : tm.tabs) {
                     if (t.web != null) {
+                        String js = "window.__boltSetMedia && window.__boltSetMedia('"
+                                + com.bolt.browser.media.MediaHook
+                                        .mediaSettingsJson(prefs, bgTabAllowed(t))
+                                        .replace("'", "\\'") + "')";
                         try { t.web.evaluateJavascript(js, null); } catch (Throwable ignored) {}
                     }
                 }
@@ -15952,9 +16073,10 @@ public class BrowserActivity extends AppCompatActivity {
         rows.add(ua);
         // --- Media & device access ---
         rows.add(headerRow("Media & device access"));
-        rows.add(switchRow(R.drawable.ic_volume, getString(R.string.disable_bg_play),
-                "Stop audio/video playback from continuing when you leave this site.",
-                prefs.siteBool(domain, "noBg", false), (b, on) -> prefs.setSite(domain, "noBg", on)));
+        rows.add(switchRow(R.drawable.ic_volume, "Background playback",
+                "Allow audio/video from this site to keep playing when you leave it (the global default is off; this whitelist row is the switch).",
+                prefs.siteBgAllowed(domain), (b, on) ->
+                        prefs.setSite(domain, "bgPlay", on)));
         // v1.4.37-beta4 (P2) — the per-site PULL-TO-REFRESH opt-out (the
         // AI-chat corpse: sites that scroll an inner div fight the pull;
         // the veto=pref row names this override in the diag).

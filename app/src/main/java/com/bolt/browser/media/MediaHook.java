@@ -1386,13 +1386,21 @@ public class MediaHook {
     }
 
     public static String mediaSettingsJson(Prefs p) {
+        return mediaSettingsJson(p, p.bgPlay());
+    }
+
+    /** v1.4.37-beta4 (P5) — the PER-TAB shape: bgPlay rides the tab's
+     *  own site whitelist (the global default is OFF; the whitelist is
+     *  the only ON). The page's visibility spoof (SET.bgPlay) arms only
+     *  for a whitelisted site. */
+    public static String mediaSettingsJson(Prefs p, boolean bgAllowed) {
         // v1.3.79: + skip (THE SILENCE SKIPPER — the video-control FAB's
         // second independent toggle)
         // v1.3.87: + kf/ska/skb/skm — the four hysteresis knobs (skip
         // factor 1-8x relative, start-after ms, stop-before rewind ms,
         // ignore-silences-under ms; Prefs clamps each to its legal range)
         return "{\"vol\":" + p.lastVolume() + ",\"vocal\":" + p.vocalOn()
-                + ",\"speed\":" + p.lastSpeed() + ",\"bgPlay\":" + p.bgPlay()
+                + ",\"speed\":" + p.lastSpeed() + ",\"bgPlay\":" + bgAllowed
                 + ",\"booster\":" + p.mediaBooster()
                 + ",\"skip\":" + p.mediaSkip()
                 + ",\"kf\":" + p.skipFactor()

@@ -395,23 +395,36 @@ public class SettingsItemsActivity extends BaseListActivity {
     }
 
     private void buildMedia(List<Row> rows) {
-        rows.add(toggle(R.drawable.ic_volume, getString(R.string.background_play),
-                prefs.bgPlay(), (b, on) -> {
-                    prefs.set("bgPlay", on);
-                    // v1.3.11: push into live tabs IMMEDIATELY. __boltSetMedia now
-                    // installs (or fully removes) the background spoof on
-                    // already-open pages — previously the toggle only wrote the
-                    // preference, so a YouTube tab opened before enabling the
-                    // setting had NO spoof protection until a manual reload.
-                    String js = "window.__boltSetMedia && window.__boltSetMedia('"
-                            + com.bolt.browser.media.MediaHook.mediaSettingsJson(prefs)
-                                    .replace("'", "\\'") + "')";
+        // v1.4.37-beta4 (P5) — BACKGROUND PLAYBACK IS PER-SITE now (the
+        // maintainer's decision: OFF for ALL sites by default; his
+        // whitelist rides the exact-host siteBool "bgPlay"). The row
+        // toggles the LIVE site when the browser shares one; with no
+        // live site it says so honestly.
+        String live = com.bolt.browser.ui.BrowserActivity.liveSiteHost;
+        boolean liveOk = live != null && !live.isEmpty();
+        rows.add(toggle(R.drawable.ic_volume, liveOk
+                        ? getString(R.string.background_play) + " (" + live + ")"
+                        : getString(R.string.background_play),
+                liveOk && com.bolt.browser.util.Prefs.get(this).siteBgAllowed(live),
+                (b, on) -> {
+                    if (!liveOk) {
+                        Fx.toast(this, "Open a website first — the whitelist is per site");
+                        return;
+                    }
+                    com.bolt.browser.util.Prefs.get(this).setSite(live, "bgPlay", on);
+                    // the whitelist flip reaches the live tab's spoof
+                    // immediately (the __boltSetMedia per-tab path)
                     com.bolt.browser.core.TabManager tmx =
                             com.bolt.browser.core.TabManager.get(this);
                     for (com.bolt.browser.core.Tab t : tmx.tabs) {
-                        if (t.web != null) {
-                            try { t.web.evaluateJavascript(js, null); } catch (Throwable ignored) {}
-                        }
+                        if (t.web == null) continue;
+                        String js = "window.__boltSetMedia && window.__boltSetMedia('"
+                                + com.bolt.browser.media.MediaHook.mediaSettingsJson(
+                                        prefs, com.bolt.browser.util.Prefs.get(this)
+                                                .siteBgAllowed(com.bolt.browser.util.Fx
+                                                        .hostOf(t.url == null ? "" : t.url)))
+                                        .replace("'", "\\'") + "')";
+                        try { t.web.evaluateJavascript(js, null); } catch (Throwable ignored) {}
                     }
                 }));
         // v1.3.13: the "media notification" toggle is gone — the media

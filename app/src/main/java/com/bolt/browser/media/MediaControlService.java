@@ -861,7 +861,12 @@ public class MediaControlService extends Service {
         // only live background playback qualifies — foreground playback or a
         // paused notification target keeps the full always-lie treatment
         if (!(appBg || screenOff) || !playing) return;
-        if (!com.bolt.browser.util.Prefs.get(this).bgPlay()) return;
+        // v1.4.37-beta4 (P5) — the conceal engages only for a WHITELISTED
+        // playing site (the per-site bgPlay whitelist is the only ON)
+        if (!com.bolt.browser.util.Prefs.get(this).siteBgAllowed(
+                com.bolt.browser.util.Fx.hostOf(
+                        resolveMediaTab() != null && resolveMediaTab().url != null
+                                ? resolveMediaTab().url : ""))) return;
         try {
             boolean ok = com.bolt.browser.ui.MediaAwareContent.concealNow();
             if (ok) {
@@ -1937,7 +1942,8 @@ n     *  single background thread (8 s timeouts, ≤4 MB, downsampled to ≤512 
                 } catch (Throwable ignored) {}
                 return false;
             }
-            if (!com.bolt.browser.util.Prefs.get(this).bgPlay()) return false;
+            if (!com.bolt.browser.util.Prefs.get(this).siteBgAllowed(
+                    com.bolt.browser.util.Fx.hostOf(url))) return false;
             if (BoltApp.isAppForeground()) return false;
             // rolling hourly window
             com.bolt.browser.util.Prefs p = com.bolt.browser.util.Prefs.get(this);
