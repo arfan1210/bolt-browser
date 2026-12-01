@@ -68,6 +68,20 @@ public class Tab {
      *  via the TabManager constructor's swap. */
     public String dlUrl;
     public String dlFromUrl;
+    /** v1.4.37-beta2 (P9) — THE SPAWNED-CHILD LAW: this tab was spawned
+     *  DIRECTLY with a link or download (the external VIEW door, the
+     *  long-press "open in new tab" sheet, the popup new-tab child, a
+     *  download-spawned tab). spawnedWithUrl carries the url the tab was
+     *  born with; openerTid the tid of the tab that spawned it (0 =
+     *  none/opener unknown). ONLY such children ride the Back-closes-to-
+     * parent law (goBack: when the only remaining back entry is the
+     * child's own home/blank or the dead download entry, Back CLOSES the
+     * child and activates the opener) — tabs the user created blank
+     * themselves keep today's semantics, per the maintainer's scope.
+     * Both persist in tabs.json (a process death must not orphan the
+     * relationship). */
+    public long openerTid = 0L;
+    public boolean spawnedWithUrl = false;
     /** v1.3.31 — epoch ms when the tab was created ("sort by newest opened").
      *  Persisted; sessions restored from old saves carry 0 and fall back to
      *  list-position order as the final tiebreaker. */
@@ -853,6 +867,9 @@ public class Tab {
             // v1.3.31: sort keys ("sort by newest opened / last visited")
             if (createdAt > 0) o.put("ca", createdAt);
             if (lastVisitedAt > 0) o.put("lv", lastVisitedAt);
+            // v1.4.37-beta2 (P9) — the spawned-child relationship persists
+            if (openerTid > 0) o.put("op", openerTid);
+            if (spawnedWithUrl) o.put("sw", true);
             // v1.3.88: the download-repair pair persists ONLY while the tab
             // is genuinely stranded (url == dlUrl) — a kill mid-download
             // then restores the real page (TabManager's constructor swap)

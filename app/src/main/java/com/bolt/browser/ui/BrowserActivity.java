@@ -682,10 +682,48 @@ public class BrowserActivity extends AppCompatActivity {
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
-        handleIntent(intent);
+        // v1.4.37-beta2 (P10) — the docs' own requirement: getIntent() must
+        // reflect the NEW intent from here on. The handled-once erasure
+        // happens inside handleIntent after the door resolves.
+        try { setIntent(intent); } catch (Throwable ignored) {}
+        handleIntent(intent, true);
     }
 
     private void handleIntent(Intent i) {
+        handleIntent(i, false);
+    }
+
+    /**
+     * v1.4.37-beta2 (P10) — THE CONSUMED-ONCE INTENT LAW. Each
+     * VIEW/SEND/WEB_SEARCH/PROCESS_TEXT intent instance is handled exactly
+     * once (util/IntentGate): a history re-delivery — the Recents/OEM
+     * recents relaunch, activity recreation after process death — NEVER
+     * replays (tabs.json is the single tab memory); after handling, the
+     * activity's intent is ERASED (setIntent ACTION_MAIN) so any later
+     * getIntent() is inert. A genuinely new external link still opens its
+     * new tab (the P7 law).
+     */
+    private void handleIntent(Intent i, boolean fromNewIntent) {
+        // the consumed-once gate (PURE — util/IntentGate)
+        try {
+            String act0 = i == null ? null : i.getAction();
+            String dat0 = i == null ? null : i.getDataString();
+            int fl0 = i == null ? 0 : i.getFlags();
+            if (!com.bolt.browser.util.IntentGate.shouldHandle(
+                    act0, dat0, fl0, fromNewIntent)) {
+                return;
+            }
+        } catch (Throwable t) {
+            return;   // a broken intent never falls through to a duplicate
+        }
+        try {  // v1.4.37-beta2 (P7) — the VIEW/search door's breadcrumb
+            com.bolt.browser.util.Diag.log(this, "intent view face="
+                    + (incognito ? "incognito" : "main")
+                    + " act=" + (i.getAction() == null ? "null" : i.getAction())
+                    + " tab=new host="
+                    + com.bolt.browser.util.Fx.hostOf(
+                            i.getDataString() == null ? "" : i.getDataString()));
+        } catch (Throwable ignored) {}
         // v1.3.79 — the search widget tap: open the omnibox ready to type
         try {
             if (i != null && i.getBooleanExtra("bolt_focus_search", false)) {
@@ -755,11 +793,23 @@ public class BrowserActivity extends AppCompatActivity {
             Tab t = new Tab();
             t.isHome = false;
             t.url = u;
+            // v1.4.37-beta2 (P7/P9) — the maintainer's law: an external
+            // link ALWAYS opens a NEW tab, recorded as a spawned-with-URL
+            // child (the P9 Back law; openerTid stays 0 — the opener is
+            // the fallback: the most recent non-child tab).
+            t.spawnedWithUrl = true;
+            t.openerTid = 0L;
             tm.addTab(t);
             showTab(tm.tabs.size() - 1);
+            // v1.4.37-beta2 (P10) — THE CONSUMED-ONCE LAW's erasure: the
+            // intent instance is now spent. Any later getIntent() (a
+            // same-process recreation, a Recents re-delivery) reads the
+            // inert MAIN intent — tabs.json is the single tab memory.
+            try { setIntent(new Intent(Intent.ACTION_MAIN)); } catch (Throwable ignored) {}
         } else if (u != null && (u.startsWith("file://") || u.startsWith("content://"))) {
             // saved offline pages (.mht) — from the Saved pages list or other apps
             openArchive(u);
+            try { setIntent(new Intent(Intent.ACTION_MAIN)); } catch (Throwable ignored) {}
         }
     }
 
@@ -3856,10 +3906,19 @@ public class BrowserActivity extends AppCompatActivity {
     public void openUrlNewTab(String url) {
         try {
             Tab t = new Tab();
-            t.isHome = false;
-            t.url = url;
+            if (url != null && url.startsWith("http")) {
+                t.isHome = false;
+                t.url = url;
+                // v1.4.37-beta2 (P9) — spawned DIRECTLY with a link (the
+                // background-open keeps the reader's place; Back on the
+                // child closes it back to this tab).
+                t.spawnedWithUrl = true;
+                Tab ot = activeTab();
+                t.openerTid = ot == null ? 0L : ot.tid;
+            }
             tm.addTab(t);
-            showTab(tm.tabs.size() - 1);
+            // a BACKGROUND open never switches the view — the reader stays
+            // put (the caller chose the background door on purpose)
         } catch (Throwable ignored) {}
     }
 
@@ -6261,11 +6320,40 @@ public class BrowserActivity extends AppCompatActivity {
     protected void goBack() {
         Tab t = activeTab();
         if (t.web != null && t.web.canGoBack()) {
+            // v1.4.37-beta2 (P9) — THE SPAWNED-CHILD BACK LAW (the
+            // maintainer's scope: ONLY tabs spawned directly with a link
+            // or download). A download/child tab's history holds its own
+            // home/blank or the dead download entry; walking THERE is the
+            // field's "Back lands on that tab's HOME". The PURE gate
+            // (util/TabBackGate) decides: birth entries only behind the
+            // current page -> close-to-parent; a real page behind -> an
+            // ordinary audited step.
+            try {
+                java.util.List<String> back = new ArrayList<>();
+                android.webkit.WebBackForwardList hl = t.web.copyBackForwardList();
+                for (int i = 0; i < hl.getCurrentIndex(); i++) {
+                    android.webkit.WebHistoryItem it = hl.getItemAtIndex(i);
+                    back.add(it == null ? null : it.getUrl());
+                }
+                int d = com.bolt.browser.util.TabBackGate.decide(
+                        t.spawnedWithUrl,
+                        back.toArray(new String[0]),
+                        t.url == null ? "" : t.url,
+                        t.dlUrl == null ? "" : t.dlUrl);
+                if (d == com.bolt.browser.util.TabBackGate.CLOSE_TO_PARENT) {
+                    closeChildToParent(t);
+                    return;
+                }
+            } catch (Throwable ignored) {}
             // v1.3.84 — THE AUDITED HISTORY STEP (HistoryNav.kt): the
             // "back keeps me on the page but the URL bar moves" class of
             // silent no-ops gets audited ~1.1 s later and forced with a
             // plain loadUrl when the WebView never actually navigated
             com.bolt.browser.util.HistoryNav.step(this, t.web, -1);
+        } else if (t.spawnedWithUrl && tm.tabs.size() > 1) {
+            // v1.4.37-beta2 (P9) — canGoBack() false on a spawned child:
+            // the same law (the birth/dead entry is all there is)
+            closeChildToParent(t);
         } else if (tm.tabs.size() > 1) {
             // v1.3.36: closing the last page of a tab from the toolbar now
             // offers UNDO, same as the switcher's close paths
@@ -6284,6 +6372,56 @@ public class BrowserActivity extends AppCompatActivity {
         } else {
             confirmExit();
         }
+    }
+
+    /**
+     * v1.4.37-beta2 (P9) — close a spawned child and activate its opener
+     * (fallback: the most recent tab that is not itself a spawned child).
+     * The activation rides showTab — the P3 surface law's snapshot
+     * crossfade covers the switch. The close is the SAME tm.close path the
+     * switcher uses (tab trash + undo snackbar included).
+     */
+    protected void closeChildToParent(Tab child) {
+        try {
+            int idx = -1;
+            synchronized (tm.tabs) { idx = tm.tabs.indexOf(child); }
+            if (idx < 0) return;
+            Tab opener = null;
+            synchronized (tm.tabs) {
+                if (child.openerTid > 0) {
+                    for (Tab o : tm.tabs) {
+                        if (o != null && o.tid == child.openerTid) { opener = o; break; }
+                    }
+                }
+                if (opener == null) {
+                    // the fallback: the most recent non-child tab
+                    for (int i = tm.tabs.size() - 1; i >= 0; i--) {
+                        Tab o = tm.tabs.get(i);
+                        if (o != null && o != child && !o.spawnedWithUrl) { opener = o; break; }
+                    }
+                }
+                if (opener == null) {
+                    for (int i = tm.tabs.size() - 1; i >= 0; i--) {
+                        Tab o = tm.tabs.get(i);
+                        if (o != null && o != child) { opener = o; break; }
+                    }
+                }
+            }
+            try {
+                com.bolt.browser.util.Diag.log(this, "tab back door=close-to-parent idx="
+                        + idx + " opener=" + (opener == null ? -1 : opener.tid));
+            } catch (Throwable ignored) {}
+            int was = tm.active;
+            tm.close(idx);
+            if (opener != null) {
+                int oi = tm.tabs.indexOf(opener);
+                if (oi >= 0) showTab(oi);
+                else showTab(Math.max(0, tm.active));
+            } else {
+                showTab(Math.max(0, tm.active));
+            }
+            showUndoSnack(was);
+        } catch (Throwable ignored) {}
     }
 
     /** v1.3.36 — the browser-side undo snackbar (toolbar-initiated closes).
@@ -6435,6 +6573,12 @@ public class BrowserActivity extends AppCompatActivity {
         if (url != null && url.startsWith("http")) {
             t.isHome = false;
             t.url = url;
+            // v1.4.37-beta2 (P9) — spawned DIRECTLY with a link: the
+            // Back-closes-to-parent law rides this tab (the opener is the
+            // tab the user was reading when the door fired).
+            t.spawnedWithUrl = true;
+            Tab ot = activeTab();
+            t.openerTid = ot == null ? 0L : ot.tid;
         }
         tm.addTab(t);
         showTab(tm.tabs.size() - 1);
@@ -16637,8 +16781,33 @@ public class BrowserActivity extends AppCompatActivity {
         }
         Tab t = activeTab();
         if (t.web != null && t.web.canGoBack()) {
+            // v1.4.37-beta2 (P9) — the Back KEY rides the same spawned-
+            // child law as the toolbar back (the field's report was the
+            // KEY's walk onto the child's own home/dead entry)
+            try {
+                java.util.List<String> back = new ArrayList<>();
+                android.webkit.WebBackForwardList hl = t.web.copyBackForwardList();
+                for (int i = 0; i < hl.getCurrentIndex(); i++) {
+                    android.webkit.WebHistoryItem it = hl.getItemAtIndex(i);
+                    back.add(it == null ? null : it.getUrl());
+                }
+                int d = com.bolt.browser.util.TabBackGate.decide(
+                        t.spawnedWithUrl,
+                        back.toArray(new String[0]),
+                        t.url == null ? "" : t.url,
+                        t.dlUrl == null ? "" : t.dlUrl);
+                if (d == com.bolt.browser.util.TabBackGate.CLOSE_TO_PARENT) {
+                    closeChildToParent(t);
+                    return;
+                }
+            } catch (Throwable ignored) {}
             // v1.3.84 — the audited history step, same as the toolbar back
             com.bolt.browser.util.HistoryNav.step(this, t.web, -1);
+            return;
+        }
+        if (t.spawnedWithUrl && tm.tabs.size() > 1) {
+            // v1.4.37-beta2 (P9) — the spawned child with no history left
+            closeChildToParent(t);
             return;
         }
         if (!t.isHome && !t.url.isEmpty()) {

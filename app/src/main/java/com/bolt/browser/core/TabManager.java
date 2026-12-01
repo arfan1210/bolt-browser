@@ -105,6 +105,12 @@ public class TabManager {
                 // keeps today's loadUrl(t.url) behavior.
                 String hb = o.optString("hist", null);
                 if (hb != null && hb.length() <= 131072) t.histBlob = hb;
+                // v1.4.37-beta2 (P9) — the spawned-child relationship rides
+                // tabs.json: a process death must not orphan the Back-close
+                // law (a restored child still knows its opener + spawn).
+                long op = o.optLong("op", 0L);
+                if (op > 0) t.openerTid = op;
+                t.spawnedWithUrl = o.optBoolean("sw", false);
                 tabs.add(t);
             }
             try {
