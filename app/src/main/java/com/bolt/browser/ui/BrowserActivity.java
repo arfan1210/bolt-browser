@@ -6086,16 +6086,29 @@ public class BrowserActivity extends AppCompatActivity {
         } catch (Throwable ignored) {}
     }
 
-    /** v1.4.37-beta3 (P6) — the overlay with an honest source: the full
+    /** v1.4.37-beta4 (P1) — the overlay with an honest source: the full
      *  snap (src=full) or the retained switch-snap (src=mem) — the field
-     *  reads WHICH memory served the pixels. */
+     *  reads WHICH memory served the pixels. THE LETTERBOX LAW: the
+     *  overlay is FIT_CENTER over the theme web background — the full
+     *  snap is the page's middle half (Fx.screenshot: w x h/2) and the
+     *  retained snap inherits the aspect, so the old FIT_XY stretched
+     *  the destination 2-8x on the screen (the field's ZOOMED-IN glitch
+     *  of the destination tab for a moment). FIT_CENTER never crops,
+     *  never zooms; the letterbox bars ride the theme. The crossfade
+     *  starts on the destination's FIRST DRAW (the OnPreDrawListener) —
+     *  never a fixed clock; a last-resort retire exists for a view that
+     *  never drew and names itself (fadeStart=clock). Diag:
+     *  "tab switch snap=hit|miss src= dims=WxH view=WxH fadeMs=200" +
+     *  "tab switch fadeStart=first-draw|clock". */
     protected void addSnapOverlay(final View content, Bitmap snap, boolean hit,
             String src) {
         try {
             if (snap == null || snap.isRecycled()) {
                 try {
                     com.bolt.browser.util.Diag.log(this,
-                            "tab switch snap=miss fadeMs=200");
+                            "tab switch snap=miss fadeMs=200 view="
+                                    + flContent.getWidth() + "x"
+                                    + flContent.getHeight());
                 } catch (Throwable ignored) {}
                 addSwitchVeil(content);
                 return;
@@ -6103,7 +6116,8 @@ public class BrowserActivity extends AppCompatActivity {
             final android.widget.FrameLayout fl = flContent;
             final ImageView ov = new ImageView(this);
             ov.setImageBitmap(snap);
-            ov.setScaleType(ImageView.ScaleType.FIT_XY);
+            ov.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            ov.setBackgroundColor(Fx.webBg(this));
             ov.setClickable(false);
             ov.setFocusable(false);
             ov.setDuplicateParentStateEnabled(false);
@@ -6111,9 +6125,21 @@ public class BrowserActivity extends AppCompatActivity {
             fl.bringChildToFront(ov);
             try {
                 com.bolt.browser.util.Diag.log(this, "tab switch snap=hit src="
-                        + src + " fadeMs=200");
+                        + src + " dims=" + snap.getWidth() + "x"
+                        + snap.getHeight() + " view=" + fl.getWidth() + "x"
+                        + fl.getHeight() + " fadeMs=200");
             } catch (Throwable ignored) {}
+            final boolean[] fired = {false};
+            final boolean[] byClock = {false};
             final Runnable drop = () -> {
+                if (fired[0]) return;
+                fired[0] = true;
+                try {
+                    com.bolt.browser.util.Diag.log(this,
+                            "tab switch fadeStart="
+                                    + (byClock[0] ? "clock" : "first-draw")
+                                    + " src=" + src);
+                } catch (Throwable ignored) {}
                 try {
                     if (ov.getParent() == fl) {
                         ov.animate().alpha(0f).setDuration(200L).withEndAction(() -> {
@@ -6129,11 +6155,20 @@ public class BrowserActivity extends AppCompatActivity {
                     try {
                         content.getViewTreeObserver().removeOnPreDrawListener(this);
                     } catch (Throwable ignored) {}
+                    byClock[0] = false;
                     content.post(drop);
                     return true;
                 }
             });
-            ov.postDelayed(drop, 500);
+            // the LAST-RESORT retire — the crossfade itself is never on a
+            // fixed clock; this fires only when the destination never drew
+            // (a dead/parked view) and the diag names the clock honestly.
+            ov.postDelayed(() -> {
+                if (!fired[0]) {
+                    byClock[0] = true;
+                    drop.run();
+                }
+            }, 1200);
         } catch (Throwable ignored) {}
     }
 
