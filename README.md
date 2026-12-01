@@ -383,101 +383,86 @@ before publishing.
 
 **v1.4.35 — THE SCANNER-TRUST ROUND** (the twenty-eighth session,
 2026-11-30). Six fixes off the v1.4.34 field reports, no feature work;
-this session ALSO survived a sandbox recycle mid-pipeline (the
-"corrective repin" the WIP-push law now guards against — see the
-workflow law's new rule: push a WIP commit before every heavy edit
-phase):
+this session ALSO survived a sandbox recycle mid-pipeline (nothing of
+the cut round survived on disk — the pipeline restarted from the
+v1.4.34 tag and the WIP-push law now guards the workflow: push before
+every heavy edit phase):
 
 1. *QR — THE ALWAYS-FILL LAW + THE PURE ANGLE (the 252x540-strip
-   corpse).* The v1.4.31-34 undo chain (measured -> table -> fill)
-   guessed the device's implicit buffer->view mapping; the device table
-   named RMX2020 uniform COVER while the device's real implicit is the
-   anisotropic FILL stretch, the persisted offset (the v1.4.31 seed's
-   +270) corrected the wrong prior into a second wrong state, and the
-   producer probe's flip moved theta 0 <-> 270 between opens — the
-   field diag read mode=table theta=0 content=720x540 and the preview
-   painted a 252x540 strip of a scene whose decode plane carries
-   720x960. v1.4.35: the undo is (bufW/viewW, bufH/viewH) ALWAYS (the
-   exact inverse of the implicit FILL stretch — chain anisotropy 1.000
-   by construction on EVERY device), theta is the pure
-   (sensor - display - producerRot + 360) % 360 with the SESSION-ONLY
-   rotate-button offset last; COVER_UNDO_MODELS / undoModeFor /
-   baseAngleFor and the persisted qrUserOffset.* keys are DELETED
-   (dated 2026-11-30, the Prefs.migrateQrOffsetsV1435 migration), the
-   stripe calibration is DIAG-ONLY (it measures and logs; the diag's
-   agree= is the read-back), the transform re-applies on every camera
-   reopen, and the whole geometry moved into the compiled-real
-   QrPreviewGeom (pure, no Android imports) so the gates run the app's
-   actual numbers. The V2 display-chain gate composes the FULL chain
-   (the producer's baked rotation -> the buffer -> the implicit FILL ->
-   undo -> pad -> center -> rotate -> letterbox -> center) at the field
-   dims for producer=0/90/180/270: anisotropy 1.000, upright, content
-   720x960 at the landscape-buffer turns.
+   corpse).* The undo chain (measured -> table -> fill) guessed the
+   device's implicit buffer->view mapping; the table said uniform COVER
+   for RMX2020 while the device's real implicit is the FILL stretch,
+   the persisted offset stacked a guess on the wrong guess, and the
+   producer flip moved theta 0 <-> 270 between opens — the field diag
+   read mode=table theta=0 content=720x540 and the preview painted a
+   252x540 strip of a scene whose decode plane carries 720x960.
+   v1.4.35: the undo is (bufW/viewW, bufH/viewH) ALWAYS (chain
+   anisotropy 1.000 by construction on EVERY device), theta is the pure
+   (sensor - display - producerRot) function with the SESSION-ONLY
+   rotate offset last; the guesswork tables and the persisted
+   qrUserOffset.* keys are DELETED (dated migration
+   Prefs.migrateQrOffsetsV1435), the stripe calibration is DIAG-ONLY
+   (the diag's agree= is the read-back), the transform re-applies on
+   every camera reopen, and the geometry moved into the compiled-real
+   QrPreviewGeom so the gates run the app's actual numbers. The V2
+   display-chain gate composes the FULL chain (producer bake ->
+   buffer -> implicit FILL -> undo -> pad -> center -> rotate ->
+   letterbox -> center) at the field dims for producer 0/90/180/270:
+   anisotropy 1.000, upright, content 720x960.
 
 2. *QR — THE GREENNESS PLANE (the chess.com dot-grid corpse).* The
    green-dot-on-black friend-link code mis-bins on luma (green sits
-   mid-luma; the dot edges + the dots' inner texture speckle the
-   finders) and the chroma-spread plane isolates hue MAGNITUDE, not
-   greenness. The failure path now builds the GREENNESS plane (gallery:
-   G - max(R,B); live: clamp((128-U)+(128-V)) gated by Y>40) where the
-   dot field stands out alone, then decodes it through the dual-
-   binarizer core over dilate3x3 (THE MEASURED WINNER: dot modules at
-   ~40% duty sample as gaps — the detector found the finders but the
-   decoder checksum-failed; one dilation grows each dot into its module
-   cell), dilate5x5, close3x3, close5x5 at full scale and dilate3x3 at
-   half. BOTH ladders carry it. The real photo decodes on BOTH fixtures
-   (full 1500x2000 sample-2 and the green-dot crop 628x740) to the same
-   payload; the floor windows are measured (full 0.30x.., crop
-   0.35x.., the synthetic duty sweep 0.20..0.90 — the floor is not
-   one-photo overfit).
+   mid-luma; the thin dots checksum-fail the decoder). The failure path
+   now builds the GREENNESS plane (gallery: G - max(R,B); live:
+   clamp((128-U)+(128-V)) gated Y>40) and decodes it through the dual-
+   binarizer core over dilate3x3 (THE MEASURED WINNER — one dilation
+   grows each dot into its module cell), dilate5x5, close3x3, close5x5
+   at full scale and dilate3x3 at half. BOTH ladders carry it. The real
+   photo decodes on BOTH fixtures (full 1500x2000 + the green-dot crop
+   628x740) to the same payload; the floor windows are measured (full
+   0.30x.., crop 0.35x.., the synthetic duty sweep 0.20..0.90 — the
+   floor is not one-photo overfit).
 
-3. *THE RELOAD-TO-X LAW (the skipped-twice P3).* The tab carries a
-   loadingNow flag (onPageStarted raises, onPageFinished / progress
-   100 clear); the toolbar paints the X (ic_close) while the tab loads
-   — ONE source of truth in updateBars — and the tap calls
-   stopLoading() and disarms the watchdog. Robolectric drives the real
-   callbacks (ReloadStopTest).
+3. *THE RELOAD-TO-X LAW (the skipped-twice P3).* The tab carries
+   loadingNow (onPageStarted raises, finish/progress-100 clear); the
+   toolbar paints the X (ic_close) while the tab loads — one source of
+   truth in updateBars — and the tap calls stopLoading() and disarms
+   the watchdog. Robolectric drives the real callbacks.
 
-4. *THE STALLED-LOAD WATCHDOG + THE ERROR OVERLAYS (P4, the
-   infinite-black-screen corpse).* The watchdog arms at every
-   onPageStarted (~25 s), cancels at finish / progress 100 / any
-   surfaced error / a MANUAL stopLoading; firing gives the load ONE
-   bounded retry (stopLoading + reload) and a second firing surfaces
-   the native error overlay. onReceivedSslError (which had NO handler —
-   the default silently cancelled = black screen) cancels always and
-   surfaces the overlay on a main-frame failure; main-frame
-   onReceivedHttpError does the same (the subframe 401/403 verdicts
-   ride unchanged); the reload click on a web-less tab WAKES it via
-   showTab instead of dying.
+4. *THE STALLED-LOAD WATCHDOG + THE ERROR OVERLAYS (P4).* The watchdog
+   arms at every onPageStarted (~25 s), cancels at finish/progress-100/
+   any surfaced error/a MANUAL stopLoading; firing gives the load ONE
+   bounded retry (stopLoading + reload; the self-arming marker
+   preserves the budget — the Robolectric clock probe caught the
+   infinite-retry corpse) and a second firing surfaces the native error
+   overlay. onReceivedSslError (no handler before — the default
+   silently cancelled = black screen) cancels always and surfaces the
+   overlay on a main-frame failure; main-frame onReceivedHttpError does
+   the same; the reload click on a web-less tab WAKES it via showTab.
 
 5. *THE DESKTOP VIEWPORT FROM THE FIRST PAINT (P5).* The only viewport
-   hold lived in the lazy full layer — a desktop-flagged page never got
-   width=1280 at start. The hold now rides its OWN document-start asset
-   (webauthn_dw_bootstrap.js, 1,748 B — the passkey bootstrap keeps its
-   <=3,072 B size law; PasskeyCompat registers both), desktop-UA gated,
+   hold lived in the lazy full layer. It now rides its OWN document-
+   start asset (webauthn_dw_bootstrap.js, 1,748 B — the passkey
+   bootstrap keeps its <=3,072 B law), desktop-UA gated, the
    MutationObserver hold never disconnects; the Java commit backstop
-   sweeps once per document; the node probe reads META=width=1280
-   under a desktop UA and device-width kept under mobile.
+   sweeps once per document; the node probe reads META=width=1280 under
+   desktop and device-width kept under mobile.
 
 6. *THE PER-DOCUMENT INJECTION GATES (P6, the Gmail inj=1..15 corpse).*
    Every once-per-document pass is keyed on a per-(WebView, document)
-   generation bumped at onPageStarted: the dark commit-pass (which
-   re-ran per SPA event and re-probed the already-inverted page), the
-   cosmetic pass (its marker was WRITTEN per commit event and only
-   ever READ by the finish backstop — put without get), the finish
-   media eval (the field's +185 B per SPA event), and the desktop
-   sweep. The target holds: <= 2 evaluated payloads per document.
-   Robolectric counts ZERO additional evals on a second commit/finish
-   of the same document.
+   generation bumped at onPageStarted: the dark commit-pass, the
+   cosmetic pass (consult FIRST, then mark — the put-without-get
+   corpse), the finish media eval (the field's +185 B per SPA event),
+   and the desktop sweep. Robolectric counts ZERO additional evals on a
+   second commit/finish of the same document.
 
-*The verification this round (the VERIFICATION LAW, followed in
-order):* the 18-probe RED suite (scripts/v1435/probe_v1435.py) ran
-against the shipped v1.4.34 tree (git archive of the tag) — 18/18 RED
-(the field symptoms reproduced: the exact 252x540 strip numbers, the
+*The verification (the VERIFICATION LAW, in order):* the 18-probe RED
+suite (scripts/v1435/probe_v1435.py) ran against the shipped v1.4.34
+tree (git archive of the tag) — 18/18 RED (the exact strip numbers, the
 theta flip, the table corpse, the real-photo MISSes, the blind reload
 click, the missing ssl/http/watchdog legs, the lazy-only viewport hold,
-the untouched bootstrap META, the three unguarded injection paths) —
-then against the fixed tree — 18/18 GREEN. The gates ladder grew to 90
+the untouched bootstrap META, the unguarded injection paths) — then
+against the fixed tree — 18/18 GREEN. The gates ladder grew to 90
 rungs (test_v1435 + test_v1435b; the QR-era gates v1429-1434 and
 test_reloadgate/test_v1385/test_v1388 re-pointed with dated notes —
 the multi-index corrective repin; repin_gates_1435.py swept the

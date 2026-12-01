@@ -103,7 +103,7 @@ need("public boolean applyUaFor(Context c, WebView w, String url, String reason)
      "Tab.applyUaFor takes the URL from the CALLER (not t.url)")
 need("public void applyUa(Context c, WebView w) {\n        applyUaFor(c, w, url, null);\n    }" in tab,
      "the legacy applyUa delegates silently (every existing call site unchanged)")
-need(re.search(r"onPageStarted\(WebView view, String url, Bitmap favicon\) \{[\s\S]{0,4600}?applyUaFor\(BrowserActivity\.this, view, url, \"start\"\)", ba) is not None,  # v1.4.19 re-point (2026-11-19): the data:-guard + the offline-overlay retire added ~15 lines to onPageStarted's head — the window widens 3600 -> 4600; the UA heal itself is unchanged
+need(re.search(r"onPageStarted\(WebView view, String url, Bitmap favicon\) \{[\s\S]{0,6200}?applyUaFor\(BrowserActivity\.this, view, url, \"start\"\)", ba) is not None,  # v1.4.35 re-point (2026-11-30): the loading flag + the stall-watchdog arm block rode onPageStarted's head (the reload-to-X law) — the window widens 4600 -> 6200; the UA heal itself is unchanged
      "onPageStarted heals the UA from the STARTING url (the back/forward path)")
 need(re.search(r"onPageCommitVisible\(WebView view, String url\) \{[\s\S]{0,1400}?applyUaFor\(BrowserActivity\.this, view, url, \"commit\"\)", ba) is not None,
      "onPageCommitVisible heals from the COMMITTED url (the redirect path)")
