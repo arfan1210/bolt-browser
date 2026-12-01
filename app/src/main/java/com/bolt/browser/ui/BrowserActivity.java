@@ -612,6 +612,15 @@ public class BrowserActivity extends AppCompatActivity {
         // edge-swipe navigation overlay
         applyChromeLayout();
         setupEdgeSwipe();
+        // v1.4.37-beta4 (P3) — THE GESTURE PREFS APPLY LIVE: a toggle flip
+        // in the settings hub obeys on the very next gesture, NO app
+        // restart. The structural legs (the edge overlay's view + its
+        // exclusion rects, the pane's pull distance) ride this
+        // same-process watcher; the arm decisions already read the LIVE
+        // pref per event (the P2 supplier / the per-gesture reads). The
+        // dock flip (urlBarBottom) is NOT here — its recreate is the
+        // pinned layout-change law (test_reloadgate).
+        try { prefs.addListener(gesturePrefWatcher); } catch (Throwable ignored) {}
         buildHomeView();
         FilterEngine.warmAsync(this);
         MediaHookInit();
@@ -1742,6 +1751,8 @@ public class BrowserActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
+        // v1.4.37-beta4 (P3) — the live-apply watcher dies with its owner
+        try { prefs.removeListener(gesturePrefWatcher); } catch (Throwable ignored) {}
         // v1.4.37-beta3 (P10) — the second door dies with its owner (a
         // destroyed browser must never ring a dead sheet)
         try { siteSettingsOpener = null; liveSiteHost = ""; } catch (Throwable ignored) {}
@@ -2625,6 +2636,86 @@ public class BrowserActivity extends AppCompatActivity {
      *  the same property the floating chrome relies on). Dragging inward from
      *  the left edge = BACK, from the right = FORWARD, with a floating arrow
      *  indicator that grows with the drag (the Opera/Samsung feel). */
+
+    /** v1.4.37-beta4 (P3) — the gesture prefs' live-apply watcher (the
+     *  registry is the Prefs singleton's; the browser's registration
+     *  rides onCreate/onDestroy). */
+    private final com.bolt.browser.util.Prefs.OnPrefChange gesturePrefWatcher =
+            (k, v) -> applyGesturePrefLive(k, v);
+
+    /** the LIVE APPLY for one gesture pref flip — structural legs only
+     *  (the arm decisions read the pref live per event); never a
+     *  recreate. Diag: "gesture prefs apply=live key= value=". */
+    private void applyGesturePrefLive(String k, Object v) {
+        try {
+            switch (k) {
+                case "edgeNav":
+                    applyEdgeNavLive(v instanceof Boolean && (Boolean) v);
+                    break;
+                case "pullToRefresh":
+                case "ptrPullDp":
+                    if (flContent instanceof MediaAwareContent) {
+                        MediaAwareContent mac = (MediaAwareContent) flContent;
+                        mac.setPullEnabled(prefs.pullToRefresh());
+                        mac.setPullTriggerPx(Fx.dp(this, prefs.i("ptrPullDp", 76)));
+                    }
+                    break;
+                default:
+                    return;   // other keys: no structural leg (the live
+                              // readers — toolbarSwipe/hideBarsScroll —
+                              // already obey per event)
+            }
+            try {
+                com.bolt.browser.util.Diag.log(this, "gesture prefs apply=live key="
+                        + k + " value=" + v);
+            } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta4 (P3) — THE EDGE TOGGLE'S LIVE APPLY. ON: the overlay
+     *  is created (or re-attached) and the exclusion rects re-applied —
+     *  the very next edge drag arms. OFF: the overlay is removed, its
+     *  exclusion rects CLEARED (a dead overlay must never keep owning
+     *  the system edge — the beta3 corpse: rects applied while ON were
+     *  never cleared), any live peek resets home. */
+    protected void applyEdgeNavLive(boolean on) {
+        try {
+            if (on) {
+                if (edgeNavView == null || edgeNavView.getParent() != flRoot) {
+                    setupEdgeSwipe();
+                }
+                applySystemGestureExclusion();
+            } else {
+                clearEdgeExclusion();
+                if (edgeNavTracking) {
+                    edgeNavTracking = false;
+                    resetPageLayer();
+                }
+                hideEdgeIndicator();
+                if (edgeNavView != null && edgeNavView.getParent() == flRoot) {
+                    flRoot.removeView(edgeNavView);
+                }
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta4 (P3) — release the edge bands' exclusion request
+     *  (the OFF flip's half; applySystemGestureExclusion early-returns
+     *  on OFF so this is the explicit clear). */
+    protected void clearEdgeExclusion() {
+        try {
+            if (edgeNavView != null
+                    && android.os.Build.VERSION.SDK_INT >= 29) {
+                edgeNavView.setSystemGestureExclusionRects(
+                        java.util.Collections.emptyList());
+            }
+            try {
+                com.bolt.browser.util.Diag.log(this,
+                        "edgeNav excl=0 door=none reason=pref-off");
+            } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {}
+    }
+
     protected void setupEdgeSwipe() {
         try {
             if (!prefs.edgeNav() || flRoot == null) return;

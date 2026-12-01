@@ -79,9 +79,44 @@ public class Prefs {
     /** true when the key was ever written (v1.3.35: mode migration check). */
     public boolean has(String k) { return global.has(k); }
 
+    // ---- v1.4.37-beta4 (P3) THE SAME-PROCESS CHANGE LISTENERS ----
+    //
+    // The gesture toggles must APPLY LIVE (the field: "toggling swipe /
+    // PTR / edge requires an APP RESTART to take effect") — the arm
+    // decisions consult the LIVE pref per event, but the STRUCTURAL legs
+    // (the edge overlay's view + its exclusion rects, the pane's pull
+    // distance) need a push the moment a key flips. This registry is
+    // same-process only (the settings screens and the browser share the
+    // Prefs singleton); it is NEVER an activity-recreate channel.
+
+    /** one pref change (the key's NEW value). */
+    public interface OnPrefChange {
+        void onPrefChange(String key, Object value);
+    }
+
+    private final java.util.concurrent.CopyOnWriteArrayList<OnPrefChange>
+            listeners = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    public void addListener(OnPrefChange l) {
+        if (l != null) listeners.add(l);
+    }
+
+    public void removeListener(OnPrefChange l) {
+        if (l != null) listeners.remove(l);
+    }
+
+    private void notifyListeners(String k, Object v) {
+        try {
+            for (OnPrefChange l : listeners) {
+                try { l.onPrefChange(k, v); } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {}
+    }
+
     public void set(String k, Object v) {
         try {
             synchronized (WRITE_LOCK) { global.put(k, v); }
+            notifyListeners(k, v);
             scheduleWrite();
         } catch (Throwable ignored) {}
     }
