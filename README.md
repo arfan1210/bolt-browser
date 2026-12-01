@@ -436,6 +436,64 @@ backup, rebuilt the toolchain with one script, and re-ran the FULL
 verification (gates + suite + signed build + cert check + size law)
 before publishing.
 
+**v1.4.37 — THE PROVEN-ENGINE ROUND** (the thirtieth session,
+2026-12-01). Seven fixes off the v1.4.36 field read-backs; the FIELD-FIRST
+GATE governs P1-P4: the WIP APK publishes as a pre-release asset on the
+releases repo ONLY, the maintainer returns the diag lines + screenshots,
+and the real release waits for that GREEN (two consecutive failed
+read-backs on the same symptom switch strategy — CameraX to the official
+Camera2 configureTransform or back — never constants). wip/v1437 pushed
+after every problem + a bundle per problem in download/ (the ANTI-RECYCLE
+law, now a standing README section).
+
+- P1/P3/P4 — THE PROVEN ENGINE: the scanner's hand-rolled Camera2
+  transform stack (the producer probe, the stripe calibration, the
+  marker leg, the qrMeasRot.* persistence, the undo modes, the hand
+  matrix, the stream pickers, the pad math) is RETIRED from the live
+  path and androidx.camera (1.3.4) owns it — PreviewView FIT_CENTER
+  (the letterbox law by construction), ImageAnalysis rotationDegrees
+  per frame feeding the decode through the upright crop
+  (QrCore.rotateCropY, gate-compiled at every quarter-turn), the
+  analyzer callback copying Y + U/V into reused buffers and closing the
+  ImageProxy IMMEDIATELY, the decode on a dedicated executor behind a
+  one-snapshot guard. Both dated migrations ride every open. The proof
+  on the committed real photo (the aimed shape): frame 1 HIT 211 ms
+  plan=plain,green-half, frame 2 HIT 53 ms with the memory riding.
+- P2 — THE CROP + THE HALF-RES GREEN FIRST + THE STATS: the viewfinder
+  square (+15%) is the only region the legs run; the coloured branch
+  jumps straight to LEG_GREEN_HALF (the morphology on 1/4 the pixels,
+  the floor reading the half plane's own max); the live greenness stats
+  diag (max/p99out/band/floor) ships for the next floor tuning. P2e's
+  emulator replay was unavailable — the half-res-first order ships and
+  the FIELD-FIRST GATE carries the floor verification.
+- P5 — THE SPLIT LAW: verified (not fixed) — every DATA-wipe leg keys
+  on the base domain while the SETTINGS stay exact-host first; the gate
+  pins both halves and the sheet copy documents the split in neutral
+  words.
+- P6 — THE STANDING LAW: the README "Anti-recycle / sandbox-wipe
+  protection" section (per-problem pushes, the bundle index + restore,
+  the keystore re-verification, the toolchain rebuild, the robolectric
+  refetch, the workerMain cleanup).
+- P7 — THE PERF ROUND: the redirect double-injection corpse (the finish
+  backstop now marks its gen), the dark verdict cache (per host + flags,
+  LRU 64, the 2.5 s late re-probe stays the net), the prefetch-restore
+  (the likely-next tab warms at idle; retired FIRST under trim), the
+  startup audit verdict, and the perf budget (the structural law
+  gate-pinned; the device ceilings ride the read-back).
+
+Gates: test_v1437.py (the 92nd rung) + the dated re-points across the
+thirteen scanner-era gates (absence-pins are the strongest form: the
+retired stack is asserted GONE, CameraX asserted PRESENT); the probe
+suite scripts/v1437/probe_v1437.py — 20/20 RED on the shipped v1.4.36
+tree (scripts/v1437/red_v1437_evidence.txt) and 20/20 GREEN here
+(scripts/v1437/green_v1437_evidence.txt). OPEN READ-BACKS (the
+FIELD-FIRST GATE's ask): `qr open engine=camerax`; `qr fps=` >= 24 held
+30 s; `qr legs plan=/winner=/ms=` on a chess.com scan (winner=green,
+ms <= 300, scan <= 2 s); held-vertical upright + sideways-following
+screenshots; `qr green stats max=/p99out=/band=/floor=` on a hard
+scene; `perf nav inj=/bytes=` across 5 youtube SPA hops; `tab prefetch
+idx=`. The release rows (ids/bytes/sha256) land after the read-back.
+
 **v1.4.36 — THE STOCK-CAMERA PREVIEW ROUND** (the twenty-ninth session,
 2026-12-01). Four fixes off the v1.4.35 field reports, no feature work;
 wip/v1436 pushed after every problem + a bundle per problem in download/
@@ -501,281 +559,51 @@ test_v1435b.py; the 18-probe RED/GREEN suite is scripts/v1435/
 probe_v1435.py (18/18 RED on the v1.4.34 tag, 18/18 GREEN here).
 
 **v1.4.34 — THE SCANNER FIELD-OF-VIEW ROUND** (the twenty-seventh
-session, 2026-11-27). Six scanner fixes off the session summary's
-field concepts (the detailed field reports rode the recycled sandbox;
-the laws below are the recovered root causes, each re-derived against
-the v1.4.33 source), no feature work:
+session, 2026-11-27 — compressed to the era-history law 2026-12-01; the
+laws live in the dated gate re-points). Six scanner fixes: THE 4:3 STREAM
+LAW (pickStream prefers the aspect-4:3 candidates under the 1920 cap for
+BOTH streams — a chest-height code lands IN the decode plane; retired
+from the live path in v1.4.37, the law rides the CameraX
+ResolutionSelector), THE LETTERBOX LAW (min-fit + centered — the preview
+shows every pixel the sensor delivers, aspect-true; retired from the live
+path in v1.4.37 — FIT_CENTER is the same law by construction), THE
+DUAL-PRIOR ACCEPTANCE (the measured solve accepted against EITHER
+implicit model; contaminated captures reject against every model), THE
+CALIBRATION CONVERGENCE RETRY (one wider-stripe re-arm; the 900 ms cap),
+THE SWAP LEG (a rotated pattern logs, never applies), and THE
+QUARTER-SCALE CLOSING LEG (the dense-dot class: halfLuma twice + close3x3
+in both ladders). Era lesson: every scanner law of this era assumed the
+producer transform tells the truth — v1.4.37 replaced the assumption
+with an engine.
 
-1. *QR — THE 4:3 STREAM LAW.* The corpse: the stream pick was the
-   largest size under the 1920 cap with no aspect preference — the
-   16:9 1920x1080 pair on real devices; a code held at chest height
-   fell OUT of the decode plane entirely. pickStream prefers the
-   aspect-4:3 candidates under the same cap for BOTH streams (the YUV
-   analysis plane AND the preview buffer — the letterbox law then
-   frames the preview exactly like the decode plane); isFourThree is
-   the 0.02-tight landscape test; the active-array stride fallback
-   grew the 4:3 leg (1440x1088 carries 1440x1080) with the 16:9 leg
-   first. pickLargest is retired from the live path (kept for
-   reference/tests, like pickSize).
-2. *QR — THE LETTERBOX LAW.* The corpse: the recipe cover-scaled —
-   the preview showed a CROP of the scene the decode plane fully
-   carries (a code at the preview's edge could decode while
-   invisible). The scale is min() + centered now: every pixel the
-   sensor delivers, aspect-true, uniform bars on the overflow axis;
-   the v1.4.27 fills assertion inverted to the fits assertion (the
-   one-shot re-pin ladder + the MISMATCH mark ride); the undo chain
-   (measured → table → fill) is untouched. On a buffer/view aspect
-   match it degenerates to the exact cover numbers.
-3. *QR — THE DUAL-PRIOR ACCEPTANCE.* The corpse: the v1.4.32 gate
-   compared the measured solve against the CHAIN PRIOR's model only —
-   an honest cover-implicit solve on a device outside the one-device
-   table read off-window against the fill prior, was rejected as
-   contaminated, and the stretch shipped via the fill undo (the 3.784x
-   corpse class, still live). The gate is the DUAL-PRIOR VERDICT now:
-   accept when the solve sits in-window against EITHER model (the fill
-   scales or the uniform-cover k, both on the ACTIVE dims); a
-   contaminated capture still reads off-window against EVERY model.
-   Diag: calib ok … verdict=fill|cover; the fail line names the nearer
-   prior (near=) — the table-growth evidence.
-4. *QR — THE CALIBRATION CONVERGENCE RETRY.* The corpse: the stripe
-   calibration was ONE shot — a single blurred/missed pattern frame
-   killed the measured leg for the whole session. One bounded re-arm
-   rides the failure path now (stripeWidthFor: span/128 → span/48, the
-   2.7x wider pattern survives blur); the 900ms timeout still caps the
-   round; the retry never loops (calibAttempts, reset per open).
-5. *QR — THE SWAP LEG.* The corpse: on a HAL that bakes a rotation
-   into the producer transform the pattern arrives TURNED — the
-   standard row/column scans look on the wrong axis and the
-   calibration can never converge, silently. One swapped-axis scan
-   rides the failure path; a swapped solve is never APPLIED (the
-   per-axis undo cannot express a cross-axis map) but it is LOGGED
-   (`qr calib swap red=cols green=rows ix=… iy=…`) — the device
-   nominates itself for the table with a rotation note.
-6. *QR — THE QUARTER-SCALE CLOSING LEG.* The corpse (measured with a
-   tuner grid this session): on a dot-module code under a whole-frame
-   glare gradient + sensor noise, HybridBinarizer's 16px adaptive
-   blocks split MODULE INTERIORS on the full and half planes (a 16px
-   block sees one gradient slice of a big module) and the full-res
-   closing cannot fix a gradient — every pre-1.4.34 leg misses. The
-   final failure leg is the quarter-scale closed plane (halfLuma twice
-   + close3x3 + the dual-binarizer core) in BOTH the live ladder
-   (decodeLuma leg d) and the gallery ladder (decodeMulti's final
-   block): the quarter plane aligns the blocks with the module scale
-   (2 modules per block), averages the noise 4x, and the closing's 3x3
-   reach spans 12 full-res pixels. Failure path only — plain QRs still
-   exit on leg one; the v1.4.33 dot corpse still rides its closing
-   family (the regression pin is the same || form the v1.4.33 gate
-   pinned).
-
-Gates: test_v1434.py pins all of the above (the compiled REAL
-isFourThree + the transcribed pickStream probe + the fallback-leg
-fixtures; the letterbox hull fixtures + the fits ladder; the compiled
-REAL measuredVerdict decision table — the corpse configuration ACCEPTS
-via the cover prior, the contaminated fixtures still reject; the
-compiled REAL stripeWidthFor + calibRetryEligible + the rotated-raster
-swap fixture (standard null, swapped solves); the compiled REAL
-dense-dot fixture — the pre-1.4.34 ladder misses, the quarter leg
-decodes — plus the v1.4.33 dot-corpse regression pin); the dated
-re-points by hand: v1388's cover-scale pin (the letterbox law),
-v1426's preview hull fixtures (the letterbox bars), v1427's fills pin
-+ the D3 cover/ladder transcription (the fits law), v1429's residual
-format pin (MISMATCH rides fits), v1430's diag pin + the ORDER pin
-(undo → pad → center → rotate → letterbox → center), v1432's
-acceptance-gate pins (the dual-prior verdict). DOCS: CHANGELOG
-[1.4.34], About entries slide (1.4.34 at [0]), this narrative + the
-open read-backs.
-
-**v1.4.33 — THE FIELD ROUND** (the twenty-sixth session, 2026-11-27).
-Seven fixes off the v1.4.32 field diagnostics, no feature work:
-
-1. *QR — THE PORTRAIT-ONLY LAW.* The field: the v1.4.32 orientation
-   round landed (portrait opens upright zero-tap) and the landscape
-   path was exposed as pure liability — a second base-angle branch, a
-   second offset key, a second failure surface, for a decode that is
-   orientation-independent by construction. The scanner activity is
-   LOCKED portrait in the manifest; baseAngleFor keeps ONLY the
-   portrait entry (RMX2020 sensor=90 display=0 → 270); the landscape
-   rows are deleted; diag display= is always 0.
-2. *QR — THE ACTIVE-ARRAY PADDING LAW + the honest net=.* The field:
-   a SLIGHT vertical stretch remained, with mode=table net=1.000 and
-   buf=1920x1088 — the log said square pixels while the preview said
-   otherwise. Two corpses: the buffer is stride-aligned (the ACTIVE
-   image is 1920x1080 — cover/undo math on 1088 carries the 0.74%
-   aspect error), and net= composed each mode with its OWN undo (a
-   tautology). The fix reads SENSOR_INFO_ACTIVE_ARRAY_SIZE at
-   openCamera, applies postScale(buf/active) after the undo ops, rides
-   ACTIVE dims for uw/uh/cover/the chain prior, and net= became the
-   honest measured-vs-applied agreement (agree=unknown otherwise).
-   Diag: `qr active … active=… pad=…` + active=/pad= on the preview
-   line.
-3. *QR — THE DOT-CLOSING LEG.* The field: a chess.com QR (green DOT
-   modules on black, solid finders, centre logo, screen glare) failed
-   live AND gallery. Dot modules at ~50% duty mis-bin under BOTH
-   binarizers; the ladder had no morphology leg. close3x3 (max then
-   min) + dilate3x3 (max only) joined QrCore; decodeLuma gained the
-   final closing leg, decodeMulti a final closing leg after the chroma
-   leg (half-scale closed plane), decodeRobust rides both, the live
-   failure leg rides dilate-only at half res, and a hue-flat chroma
-   plane (max spread < 8) is skipped. Plain QRs exit on leg one —
-   unchanged.
-4. *POPUPS — THE CHOOSER-IS-NOT-CONSENT LAW.* The field: the Google
-   account chooser opened as the overlay child with an X chip; the
-   user wants the switched account in a NEW TAB. popupDestination
-   (PURE): OAuth-shape or IdP-consent-path → overlay (the pref can
-   still send it to a tab); everything else classified → NEW TAB.
-   Migration: stored popupNewTab == old default (false) is removed
-   (dated note); explicit overrides survive.
-5. *SCROLL — THE BOTTOM-FLASH KILL.* The field: a temporary black/
-   white strip at the bottom while scrolling. Leg (a):
-   OVER_SCROLL_NEVER + setOffscreenPreRaster(true) (API 26+) on every
-   tab WebView. Leg (b): the glass backdrop (perf blur w=180 h=17)
-   showed STALE colour mid-scroll — on onScrollChanged the backdrops
-   mark stale and paint the SOLID theme bar colour until the next
-   snapshot; no snapshot mid-scroll; ~120 ms after idle the glass
-   returns; the hidden-chrome skip is unchanged.
-6. *CACHE DOORS + TRIM POLICY.* The field: "cache guard exit
-   door=delayed … deep=1" fired after MERELY BACKGROUNDED to recents
-   (1-2 minutes), wiping logins-adjacent stores. The door/deep matrix:
-   the delayed door = cache-subtree sweep ONLY (deep=0, printed) after
-   10 minutes; the deep diet rides destroy(isFinishing)/user/update
-   alone. Trim: recency exemption 2 → 4 tabs, idle threshold 3 → 10 min
-   (policy=idle10m-recent4) — the diag still showed cold restores on
-   ordinary switches.
-7. *PERF — THE REPEATED-INJECTION GUARD.* The field: `perf nav …
-   inj=17 bytes=250441` on m.youtube.com — +2 injections (~32 KB) per
-   SPA event, and nothing named the culprit. Every hook fallback now
-   logs `hook fallback name=<core|fh|shr> armed= feature=`; the
-   once-per-document guards inside each script carry the law names
-   (__boltCoreArmed / __boltFhArmed / __boltShrArmed); the finish-time
-   unconditional bolt-adcss evaluate (uncounted, invisible to the perf
-   line) is REMOVED — the cosmetic CSS keeps its commit-marker backstop
-   only.
-8. *THE GATES.* test_v1433.py pins all of the above (the compiled REAL
-   base table over the portrait entry + the landscape rows GONE; the
-   compiled REAL padFactor + the 1088/1080 compound fixture — 1.007
-   uncompensated, 1.000 compensated; the compiled REAL dot-closing
-   probe — a 50%-duty dot fixture MISSES the pre-1.4.33 ladder and HITS
-   the closing leg, the degenerate-chroma skip, plain QRs unchanged;
-   the compiled REAL popupDestination decision table — the chooser rows
-   newtab, the consent rows overlay; the compiled REAL backdropState +
-   trimSleepDecision + padFactor probes; the per-hook diag format
-   pins); repin_gates_1433.py sweeps the ladder to 147/1.4.33; the
-   semantic re-points by hand with dated notes (the v1.4.32 base-table
-   four-display pins, the v1.4.32 net= pin, the v1.4.31 trim pins).
+**v1.4.33 — THE FIELD ROUND** (the twenty-sixth session, 2026-11-27 —
+compressed to the era-history law 2026-12-01). The field fixes: the
+dot-closing leg family (close3x3/dilate3x3/dilate5x5 + the chroma-spread
+plane + the greenness isolation for coloured dot codes), the popup
+chooser-is-not-consent law (account switch -> new tab), the bottom-flash
+kill (OVER_SCROLL_NEVER + offscreen pre-raster), the trim-storm policy
+(v1.4.31's trimSleepDecision: level>=60, never the recent four, idle
+> 10 min — the cold-restore corpse class), the backdrop cadence, and the
+cache doors. Era lesson: the dot-code decode class is the chroma class —
+luma binarizers cannot see it.
 
 **v1.4.32 — THE ORIENTATION ROUND** (the twenty-fifth session,
-2026-11-26). Three QR fixes off the v1.4.31 field read-backs plus a
-bounded quiet/perf pack, no feature work:
+2026-11-26 — compressed to the era-history law 2026-12-01). The base-
+angle table + the persisted qrUserOffset.* stack (THE CORPSE of this
+era: guesses on guesses — the wrong cover prior rode the field device
+and the preview painted a 252x540 strip) landed here and died in
+v1.4.35's always-pure angle law; the quiet/perf pack (the projector
+exit-sweep cadence, the boOffer churn gate) and the chroma ladder
+machinery also landed. Era lesson: persisted per-device corrections
+only exist to be deleted.
 
-1. *QR — THE BASE-ANGLE LAW.* The field: the scanner opened wrong-side-up
-   and needed a manual +90° tap EVERY session, portrait and landscape.
-   Root cause: the v1.4.31 seed persisted its +270 into the SAME prefs key
-   the rotate button writes — a tap-cycle wrap (270 → 0) or a reset
-   destroyed the device default, and landscape was never seeded; the
-   "default" was just the last tap. The fix splits the two angles: the
-   DEVICE BASE is a pure immutable table (baseAngleFor: RMX2020 sensor=90
-   → (270 + display) % 360 — display 0 → 270, 90 → 0, 180 → 90,
-   270 → 180; unknown models → 0) and the USER OFFSET rides a new
-   qrUserOffset.<sensor>.<display> key, default 0, additive on top. The
-   button cycles ONLY the offset; long-press resets ONLY the offset;
-   old qrRotOffset.* keys are never read again. Diag: `qr open model=…
-   sensor=… display=… base=… offset=… mode=…` at open + `base=` on the
-   preview line.
-2. *QR — THE COMPOUND-ANISOTROPY LAW + the calibration identity.* The
-   field: the preview rode a vertical stretch. Two corpses: the old net=
-   measured only the undo's own x/y ratio (the log could not see the
-   compound stretch), and the calibration arm posted the stripe pattern
-   WITHOUT resetting the view transform — the solve measured
-   implicit∘A_current, and the contaminated "measured" undo
-   re-introduced the stretch it exists to undo. The fix: identity before
-   the pattern post AND before getBitmap, restore after the solve AND on
-   the 900 ms timeout path; net= became the COMPOUND linear anisotropy
-   (assumed implicit ∘ undo — 1.000 = square pixels); the solve is
-   accepted only when the bijection passes AND the compound ratio vs the
-   chain prior sits in [0.98, 1.02] — else it falls down the chain
-   (measured → table → fill), never applied.
-3. *QR — THE CHROMA + DUAL-BINARIZER LADDER.* The field: stylized codes
-   (chess.com-style dot/rounded modules, wavy lines, colour-on-colour)
-   did not scan — the live path decoded ONLY the Y plane, so equal-luma
-   colour modules were literally invisible, and every pass rode
-   HybridBinarizer alone. Zero new deps: chromaOf builds the
-   chroma-spread plane (|U−128|+|V−128|) at half resolution; the ladder
-   gained a FINAL chroma leg (plain + invert) reached only after the
-   whole luma ladder fails (the U/V extraction rides that failure leg —
-   the 4 fps budget holds); every leg tries Hybrid THEN Global
-   (GlobalHistogramBinarizer — dot/rounded modules binarize better
-   globally); the gallery path gained the same legs at full res.
-4. *THE QUIET/PERF PACK.* The media core early-returns when
-   window !== window.top (the v1.4.31 "*" registration widened coverage
-   by accident — ad iframes must not own the notification/wake-lock);
-   webauthn_bootstrap's req() retry loop is bounded (≤10 tries, then
-   parked ceremonies reject — incognito and bridge-free popup children
-   stopped spinning every 300 ms forever; the asset stays ≤3,070 B);
-   CacheGuard's exit door=destroy is gated on isFinishing() (a skin/
-   locale recreate must not nuke the caches); the favicon extraction and
-   the page-text capture moved to a postDelayed(~1200 ms) idle pass
-   cancelled by the next navigation; the trim-driven CacheGuard check
-   re-measures at most once per 5 minutes. The perf nav line is
-   unchanged.
-5. *THE GATES.* test_v1432.py pins all of the above (the compiled REAL
-   baseAngleFor over the four displays; the compiled REAL
-   compoundAnisotropy — the v1.4.30 corpse configuration reads 3.784,
-   every self-consistent leg 1.000; the compiled REAL measuredAcceptable
-   with the contamination fixtures — a non-identity start transform is
-   rejected or corrected; the equal-luma colour QR decodes ONLY via
-   chroma — every luma leg misses, both the ARGB and the live-YUV chroma
-   forms hit; the dot/wavy fixtures decode through the ladder; the
-   bootstrap retry bound under node); repin_gates_1432.py swept the
-   ladder to 146/1.4.32; the v1.4.31 seed/net/theta pins re-pointed by
-   hand with dated notes.
-
-**v1.4.31 — THE PERFORMANCE-AND-QUIET ROUND** (the twenty-fourth session,
-2026-11-25). Seven fixes, every one traced to a v1.4.30 field diag line:
-
-1. *QR — THE MEASURED-IMPLICIT LAW.* The v1.4.30 diag proved producer=0
-   constant and cover GOOD at offset=270 — yet the preview stretched
-   ~3.8×. The net anisotropy of the v1.4.29-30 undo,
-   (bw/vw)/(bh/vh) = 3.784, WAS the stretch: the undo assumed an
-   anisotropic-FILL implicit mapping while the device renders uniform
-   COVER. The fix measures instead of assuming: one stripe-pattern
-   calibration per scan session (posted through the session's own
-   Surface after it configures, before the repeating request — no camera
-   frame can overwrite the pattern), the view bitmap's stripe runs
-   solved per axis with a whole-pattern bijection check, the undo is
-   the exact inverse affine. Fallback chain: measured → device table
-   (RMX2020 cover-undo) → fill. The +270 offset seeds for the RMX2020
-   (sensor=90, display=0) pair; the user's rotate button still wins and
-   long-press resets to the device default. Diag grew mode= and net=.
-2. *THE EXIT-SWEEP CADENCE LAW.* The immediate-onStop sweep (v1.3.79)
-   ran the full close-out + deep diet on every backgrounding — the
-   "cache guard exit … deep=1" storm. Doors now: destroy / user /
-   delayed (5 min, cancelled by onResume); the door rides the diag.
-3. *THE TRIM-STORM POLICY + boOffer CHURN.* The level-80 storm slept
-   every background tab (the "tab hist restore … cold" lag); the sleep
-   decision is now a PURE table (idle >3 min, never active/shown/media,
-   never the two most recent). boOffer shows once per process, once per
-   version between dismissals.
-4. *THE SINGLE-INJECTION LAW + THE PASSKEY LAZY LAW.* One feature-detect
-   per WebView; the media core joined the document-start registrations;
-   the commit-time evaluate twins are gone; cosmetic CSS cached per
-   (host, generation), commit-only with a finish backstop; one reused
-   userscript executor. webauthn_compat.js (55 KB per frame) became a
-   ≤3 KB bootstrap + a once-per-WebView lazy full load through
-   Bolt.passkeyLoad (the adoption block drains the parked ceremonies).
-   The perf nav / perf launch / perf blur diag lines carry the evidence.
-5. *THE GLASS SNAPSHOT DIET + THE CACHEGUARD CADENCE.* Downscale ≤1/4 →
-   luminance + content-hash → off-main StackBlur on the small bitmap;
-   the 6-minute foreground walk became trim-driven checks + a 30-minute
-   idle-only audit with a file-visit budget.
-6. *THE WEB-CONTEXT LAW.* The keyless web leg appends (never replaces)
-   a bounded context block (4-turn transcript + SOURCES) to the last
-   user turn; the search query now covers the conversation (banana
-   rides "add apple and orange to the table").
-7. *THE GATES + PIPELINE.* test_v1431.py pins all of the above with
-   compiled REAL probes (the stripe solver over fill/cover/fit
-   synthetic bitmaps; implicit∘undo = identity at 1e-6 in all three
-   undo modes; the trim decision table; the injection decision);
-   repin_gates_1431.py swept the ladder to 145/1.4.31 with dated notes.
+**v1.4.31 — THE PERFORMANCE-AND-QUIET ROUND** (the twenty-fourth
+session, 2026-11-25 — compressed to the era-history law 2026-12-01).
+The single-injection law (the core/fh/shr hooks ride document-start
+once per WebView; the perf nav diag line carries commit/finish/inj/
+bytes), the trim-storm table, the glass diet, the cacheguard cadence,
+the web-context law. Era lesson: the injection budget is measured, not
+assumed — the perf nav line is the evidence channel.
 
 **v1.4.30 — THE FIELD ROUND** (the twenty-third session, 2026-11-24).
 Six fixes from the maintainer's Realme read-backs on v1.4.29:

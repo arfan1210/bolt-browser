@@ -4,6 +4,117 @@ Notes for releases published from this repository. Versions before v1.4.10
 were released from the maintainer's earlier private repository — their full
 notes live on the [releases page](https://github.com/arfan1210/bolt-browser-releases/releases).
 
+## [1.4.37] — 2026-12-01 (WIP pre-release — the FIELD-FIRST GATE: the
+scanner + perf changes publish as a pre-release asset FIRST; the real
+release waits for the maintainer's device read-back on the diag lines
+below. The device rows in the table name the diag lines the read-back
+must return.)
+
+**The proven-engine round: the QR scanner's hand-rolled Camera2 transform
+stack is REPLACED by androidx.camera (CameraX) — the preview is smooth
+(the decode no longer runs on the camera thread), the scene is upright on
+first open with zero taps and no persisted correction, the decode pays
+only the viewfinder square with the colour-separating pass at half
+resolution first, and the whole performance round lands (the redirect
+double-injection, the dark verdict cache, the prefetch-restore, the perf
+budget). Site-data wipes are now guaranteed base-domain scoped while the
+per-site settings stay exact-host first, and the sandbox-wipe protection
+becomes a standing README law.**
+
+### Field reconciliation (VERIFICATION LAW — every symptom reproduced by
+a RED probe on the shipped v1.4.36 before the fix, then GREEN on this
+tree; the suite is scripts/v1437/probe_v1437.py — 20/20 RED on the
+v1.4.36 tree (scripts/v1437/red_v1437_evidence.txt) and 20/20 GREEN here
+(scripts/v1437/green_v1437_evidence.txt). THE FIELD-FIRST GATE (P1-P4):
+the device rows carry the probe verdicts plus the diag lines the
+maintainer's read-back must return BEFORE the real release is tagged;
+two consecutive failed read-backs on the same symptom switch strategy
+(CameraX <-> the official Camera2 configureTransform), not constants.)
+
+| # | Field symptom | Probe | RED on v1.4.36 | GREEN on v1.4.37 (probe; device read-back pending) |
+|---|---------------|-------|----------------|-----------------------------------------------------|
+| 1 | Held vertical, the letterbox was correct but the scene read +90 deg CW vs the stock camera (the v1.4.36 screenshots A/B); the measured correction never took effect — the prior diag showed the stripe calibration dying ("qr calib arm ... attempt=1" then "qr calib timeout", never an attempt=2) on this HAL | p1-handrolled-geometry-live + p1-no-camerax + p3-calibration-block-900ms | the hand-rolled stack WAS the live path (producer probe, stripe calibration, marker leg, qrMeasRot.*, undo modes, hand transform); no CameraX; the 900 ms calibration block rode every open | CameraX owns the display transform (PreviewView FIT_CENTER = the letterbox law by construction); the whole hand-rolled stack is GONE from the live path (absence-pinned); DEVICE READ-BACK: `qr open engine=camerax` + a held-vertical screenshot matching the stock camera's orientation |
+| 2 | The preview is severely laggy ("button-phone camera") — the decode legs ran on the camera thread holding ImageReader frames through full-res morphology, back-pressuring the capture pipeline | p1-decode-on-camera-thread + p1-maximages-2 | decodeLiveFrame ran INSIDE onFrame on camHandler with the Image held through the decode; ImageReader maxImages=2 | the analyzer callback copies Y + the U/V snapshots into reused buffers and closes the ImageProxy IMMEDIATELY; the decode rides a dedicated single-thread executor behind a one-snapshot guard (KEEP_ONLY_LATEST semantics — no queue can back up); DEVICE READ-BACK: `qr fps=` >= 24 held for 30 s of aiming |
+| 3 | chess.com still ~10 s: the live greenness leg missed on live YUV and the frame walked close-full/quarter/chroma/half-dilate anyway; no crop — every leg paid 1.9 MP | p2-no-viewfinder-crop + p2-green-full-res-first + p2-slow-full-plane-walk | the full-plane miss walk measured 1661.3 ms vs the crop shape 293.1 ms on the compiled REAL QrCore (the committed real photo); no crop, no half-res attempt | the decode rotates upright (rotationDegrees) and crops to the viewfinder (+15%) in ONE pass; the coloured branch jumps STRAIGHT to the HALF-res green leg (LEG_GREEN_HALF first, full-res second); the aimed real-photo fixture: frame 1 HIT 211 ms plan=plain,green-half — the full-res green never needed; DEVICE READ-BACK: `qr legs plan=... winner=... ms=... total=` on a chess.com scan — winner=green with ms <= 300 and the scan <= 2 s from steady aim |
+| 4 | The orientation mismatch persisted across posture changes (the posture law rotated on top of a wrong base angle); qrMeasRot.* never measured on this device | p4-qrmeasrot-live + p4-no-rotationdegrees-feed | qrMeasRot.* rode the live angle (a key that exists only sometimes steering the scene); no rotationDegrees feed | both dated migrations delete the keys per open (v1.4.35 + v1.4.37); ImageInfo's rotationDegrees feeds the decode per frame — held vertical is upright with ZERO taps and NO persisted correction; DEVICE READ-BACK: held vertical upright on first open + turning the phone follows, no taps |
+| 5 | The greenness floor could not be tuned from the field (no live plane numbers); the session leg memory had no consecutive-frame proof | p2-stats-absent + p2-leg-memory-unverified | no stats diag; no memory-ride proof | `qr green stats max=/p99out=/band=/floor=` rides (the floor law max(8, 5/12 of the plane max) — the band moves with exposure); `mem=ride rides=N` proves the memory (frame 2 of the probe proof: HIT 53 ms with the plan opening green-half); DEVICE READ-BACK: the stats line on a chess.com scene (the next floor tuning uses THESE numbers) |
+| 6 | Per-navigation hook re-injection bytes climbing (perf nav ... inj=3 bytes=25039 then inj=4 bytes=57055 on youtube) — a redirect's gen bump re-injected the same cosmetic payload twice on one document | p7-cosmetic-backstop-unmarked | the finish backstop injected without marking its gen | the backstop marks the gen it injected into (a third event never re-injects; a genuinely new document still gets its payload); DEVICE READ-BACK: `perf nav ... inj=/bytes=` across 5 youtube SPA hops — inj <= 2, bytes <= ~2 KB per hop on an armed document |
+| 7 | Dark commit-pass + native-site probes re-running per document (every youtube hop re-probed ~2.2 KB) | p7-dark-cache-absent | no verdict cache | the verdict cache rides per (host, dark flags) for the session, LRU 64; the breadcrumb names cache hits (`dark commit-pass <host> (cache ...)`) |
+| 8 | Cold tab restores under trim storms (~68 tabs open, "tab hist restore idx=67 cold") | p7-prefetch-restore-absent | no prefetch-restore; the trim law's 10-min/recent-4 half existed ungated | the likely-next tab warms at idle (8 s settle, ONE tab, left <10 min, attached INVISIBLE, retired FIRST under trim); the 10-min law is pinned beside it; DEVICE READ-BACK: `tab prefetch idx=N` + the switch to that tab staying warm |
+| 9 | The site-data wipe scope had no gate (the SETTINGS went exact-host in v1.4.36; the DATA wipes' base scoping was BY CONSTRUCTION but ungated) | p5-wipe-base-scoped (regression check — held on v1.4.36) + p5-settings-wipe-split-gate-absent | the wipe keyed on Fx.baseDomain on every leg — correct, UNGATED; no split gate existed | test_v1437 section C pins host-first SETTINGS + base-first DATA wipes on every leg (cookies, WebStorage, the storage sweep, the tab census); the sheet copy documents the split in neutral words ("across the whole domain... The toggles above stay per-address") |
+| 10 | The sandbox-wipe protection lived in maintainer lore only (future sessions rediscovered the recipes by dying) | p6-readme-antirecycle-absent | no README section | the README "Anti-recycle / sandbox-wipe protection" section is a standing law (per-problem wip/vNNNN pushes; bundle+patch backups + BACKUP-INDEX.md + the restore recipe; keystore re-verification from backup; setup_toolchain.sh; the robolectric android-all aliyun refetch; the exact workerMain stale-lock path) |
+
+### 1. QR — THE PROVEN ENGINE (P1/P3/P4, the four-release geometry corpse)
+- Corpse: the hand-rolled Camera2 transform stack (the producer probe,
+  the stripe calibration, the asymmetry-marker leg, the qrMeasRot.*
+  persistence, the undo modes, the hand-built matrix) sat on two
+  contracts this HAL keeps breaking — the producer transform LIES (the
+  field read says 270 while the pixels carry no extra turn) and the
+  stripe-pattern capture dies on the compositor (the calibration never
+  measured, so the correction never existed). Four releases of geometry
+  laws were guesses stacked on a lying input.
+- Law: the scanner rides androidx.camera — Preview owns the display
+  transform (every HAL/producer quirk, re-derived on configuration
+  change; PreviewView FIT_CENTER = the full upright 4:3 scene, aspect-
+  true, black bars, min-fit never cover — the v1.4.34 letterbox law by
+  construction), ImageAnalysis supplies YUV frames with a truthful
+  rotationDegrees per frame, and the decode rotates upright + crops to
+  the viewfinder in one pass (QrCore.rotateCropY, gate-compiled at every
+  quarter-turn). The session-only rotate button stays as the escape
+  hatch (it shifts the use cases' target rotation; nothing persists).
+  The 4:3 stream law rides the ResolutionSelector (RATIO_4_3 + the
+  1600x1200 CLOSEST_HIGHER_THEN_LOWER strategy under the 1920 cap).
+- The decouple: the analyzer callback copies Y + the U/V snapshots into
+  reused buffers and closes the ImageProxy IMMEDIATELY; the decode rides
+  a dedicated single-thread executor behind a one-snapshot guard
+  (KEEP_ONLY_LATEST semantics — the pipeline never waits on decode; no
+  per-frame allocation).
+### 2. QR — THE HALF-RES GREEN FIRST + THE STATS (P2)
+- Law: the viewfinder crop (+15% margin) is the only region the legs
+  run; the coloured branch jumps straight to the HALF-res greenness leg
+  (LEG_GREEN_HALF — the whole morphology kit on 1/4 the pixels, the
+  floor skip reading the half plane's own max so the band moves with
+  exposure), the full-res green leg is the second attempt. The live
+  greenness stats diag (max / p99out / dot-band / floor) ships so the
+  next field report tunes the floor from evidence. The session leg
+  memory stays, now verified (mem= rides= in the diag; the probe proof
+  rides frame to frame). P2e: no device emulator in the build
+  environment — the half-res-first order ships and the FIELD-FIRST GATE
+  carries the floor verification (the stats line is its instrument).
+### 3. THE DATA-WIPE SPLIT LAW (P5)
+- Verified (not fixed): wipeSiteData keys EVERY leg on
+  Fx.baseDomain(domain) — the cookie expiry, the WebStorage deleteOrigins,
+  the on-disk storage sweep and the affected-tab census all ride the base
+  family. The v1.4.36 exact-host-first SETTINGS are untouched. The split
+  is now pinned by the gate AND documented in the sheet copy in neutral
+  words; the dialog names the scope before the confirm.
+### 4. THE ANTI-RECYCLE STANDING LAW (P6)
+- The README section carries the six recipes (per-problem pushes, the
+  bundle/patch index + restore, the keystore re-verification, the
+  toolchain rebuild, the robolectric android-all refetch, the workerMain
+  stale-lock cleanup) so future sessions follow them without being told.
+### 5. THE PERFORMANCE ROUND (P7)
+- The redirect double-injection: the finish backstop marks the gen it
+  injected into (a redirect's onPageStarted bump between the commit mark
+  and the finish read was re-injecting the same cosmetic payload — the
+  field's climbing inj bytes).
+- The dark verdict cache: per (host, dark flags) for the session, LRU
+  64; a repeat document skips the probe eval and applies the verdict;
+  the 2.5 s late re-probe stays the async-dark safety net; a settings
+  flip re-keys the cache.
+- The prefetch-restore: 8 s after the user settles on a tab, the
+  most-recently-visited sleeping tab left <10 min ago rebuilds attached
+  INVISIBLE (ONE tab; every switch cancels/re-arms; a pause cancels;
+  moderate+ trim retires it FIRST). The trim law's 10-min / recent-4
+  half is unchanged.
+- The startup audit verdict: FilterEngine.warmAsync rides the background
+  thread; the favicon/page-text passes ride the 1200 ms idle post; the
+  perf launch + perf nav diag lines stay the evidence channels. The perf
+  budget: the structural law is gate-pinned (the per-document
+  accumulators + the four once-per-document tokens + the cache); the
+  DEVICE ceilings (inj bytes, launch ms <= 1200) ride the field
+  read-back.
+
 ## [1.4.36] — 2026-12-01
 
 **The stock-camera preview + the fast live decode round, four fixes off
