@@ -1,0 +1,26 @@
+  [ 1] ok   p1-endtabslide-never-resets      the commit path nulls the layer reference and removes the peek — the translating view keeps its last drag offset and showTab re-attaches it verbatim
+  [ 2] ok   p1-showtab-attach-no-reset       no idempotent reset on the attach paths — the re-attached WebView (Tab.buildWeb returns the SAME instance) and the homeView singleton reappear with a stale translation
+  [ 3] ok   p1-two-unowned-writers           two unowned page-layer translation writers (the toolbar slide + the edge peek) — no single owner to reset
+  [ 4] ok   p1-no-settle-watchdog            no page-layer watchdog — a lost settle (an animation cancelled by a detach, a value overridden mid-flight) leaves the offset stuck until the user drags it back
+  [ 5] ok   p2-ptr-no-touch-arm              the pane has NO touch interception — the whole gesture rides the nested-scroll contract and the field's WebView never dispatches the unconsumed negative dy
+  [ 6] ok   p2-ptr-nested-only               the pull accumulator is fed ONLY from onNestedScroll — OVER_SCROLL_NEVER (Tab.java:389) + the OEM WebView zero the unconsumed reporting
+  [ 7] ok   p2-ptr-no-scrolly-diag           the arm diag never names the scroll position — the field cannot tell a vetoed arm from a dead signal
+  [ 8] ok   p3-edge-no-exclusion-rects       no system-gesture exclusion anywhere — API 29+ gesture nav owns the edge zones before the activity dispatch and the overlay never sees a DOWN
+  [ 9] ok   p3-edge-no-door-diag             no edgeNav arm=/door= diag — a system-owned edge is indistinguishable from a dead gesture
+  [10] ok   p4-gate-exits-before-resolver    the NONE exit fires BEFORE the async resolver is built — a wrapped/redirect anchor (Google results) never reaches the requestFocusNodeHref leg
+  [11] ok   p4-no-coords-door                no coordinate-based anchor resolver — the listener carries no touch position and a sync UNKNOWN hit-test is the end of the road
+  [12] ok   p5-no-page-marker                no in-page marker — the once-per-document guard is a Java token and the payload re-sends its 32 KB on every SPA hop
+  [13] ok   p5-doors-key-on-mutable-gen      the commit door keys on docAlready(cosmeticCommitGen) — the gen bumps on every SPA hop and the guard re-arms (the field's inj climb)
+  [14] ok   p6-trim-no-retain                the trim law drops t.snap FIRST — exactly the bitmap the P3 switch overlay needs (the field's snap=miss epidemic)
+  [15] ok   p6-overlay-no-src-diag           the overlay's diag names no source — a retained-snap hit is invisible to the field
+  [16] ok   p7-diag-lies-about-spawn         the intent diag prints 'tab=new' for EVERY gate-passing delivery BEFORE anything spawns — the field's MAIN line is false evidence
+  [17] ok   p7-no-cold-replay-veto           no held-tab replay veto — a cold re-delivery of the task's base VIEW intent (no history flag on the OEM) adds a duplicate of a tab tabs.json already holds
+  [18] ok   p8-cold-view-no-sync-prewarm     onCreate never prewarms — the +250 ms post loses the race to the intent's WebView build at ~+200 ms (every cold VIEW reads take=miss)
+  [19] ok   p9-diag-full-urls                full URLs ride the diag lines: dl offer, nav step, offline fail (the field's LMS leak)
+  [20] ok   p10-gestures-not-in-hub          the five gesture toggles live only inside the THEME screen's Interaction section
+  [21] ok   p10-desktop-no-hub-row           desktop mode has NO settings-hub presence — it hides in the page-menu per-site sheet
+  [22] ok   p10-userscripts-buried           userscripts ride deepLink("scripts") — a satellite of a satellite
+  [23] ok   p10-search-no-synonyms           the search index matches substring on title+category only — 'pc' or 'tampermonkey' find nothing
+  [24] ok   p24-compiled-decision-classes    the PURE decision classes are absent on this tree — the decision rows are unguarded
+
+probe_v1437c red: 24/24 probes matched (0 skipped)
