@@ -824,6 +824,16 @@ python3 scripts/test_v1436.py
 # migration; P5 the host-first/best-first split law; P6 the README
 # anti-recycle standing law; P7 the perf round + the perf budget)
 python3 scripts/test_v1437.py
+
+# ---- v1.4.37-beta2 — THE FIELD ROUND II (P1 the gallery orchestrator on
+# the compiled REAL decodeGalleryFrame + the ~2 MP-first/full-res-later
+# rung law; P2 the WebPool refill; P3 the surface law (the blank park +
+# the destination-correct snapshot overlay); P4/P5 the page-layer slide +
+# the edge peek (the PURE decision classes); P6 the PTR selection gate;
+# P7 the chooser law (the manifest's ONE VIEW face); P8 the reliable
+# long-press sheet; P9 the spawned-child Back law; P10 the consumed-once
+# intent law)
+python3 scripts/test_v1437b.py
 mark gates
 fi
 

@@ -133,8 +133,8 @@ vs_code = strip_comments_strings(vs)
 print("A — the version bump")
 need(re.search(r"versionCode 151\b", gradle) is not None,  # # v1.4.13 re-point (2026-11-18): 126/1.4.12 -> 127/1.4.13 (the performance five-pack)  # v1.4.14 re-point (2026-11-18): 127/1.4.13 -> 128/1.4.14 (the interaction six-pack)  # v1.4.15 re-point (2026-11-18): 128/1.4.14 -> 129/1.4.15 (the responsiveness four-pack)  # v1.4.16 re-point (2026-11-18): 129/1.4.15 -> 130/1.4.16 (the reliability nine-pack)  # v1.4.17 re-point (2026-11-18): 130/1.4.16 -> 131/1.4.17 (the polish seven-pack)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
      "versionCode 134 (Android only installs RISING codes)")  # v1.4.14 re-point (2026-11-18): 127/1.4.13 -> 128/1.4.14 (the interaction six-pack)  # v1.4.15 re-point (2026-11-18): 128/1.4.14 -> 129/1.4.15 (the responsiveness four-pack)  # v1.4.16 re-point (2026-11-18): 129/1.4.15 -> 130/1.4.16 (the reliability nine-pack)  # v1.4.17 re-point (2026-11-18): 130/1.4.16 -> 131/1.4.17 (the polish seven-pack)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
-need(re.search(r'versionName "1\.4\.37"', gradle) is not None,  # # v1.4.13 re-point (2026-11-18): 126/1.4.12 -> 127/1.4.13 (the performance five-pack)  # v1.4.14 re-point (2026-11-18): 127/1.4.13 -> 128/1.4.14 (the interaction six-pack)  # v1.4.15 re-point (2026-11-18): 128/1.4.14 -> 129/1.4.15 (the responsiveness four-pack)  # v1.4.16 re-point (2026-11-18): 129/1.4.15 -> 130/1.4.16 (the reliability nine-pack)  # v1.4.17 re-point (2026-11-18): the escaped-form recovery (the phantom-backslash corpse)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
-     'versionName "1.4.37"')  # v1.4.14 re-point (2026-11-18): 127/1.4.13 -> 128/1.4.14 (the interaction six-pack)  # v1.4.15 re-point (2026-11-18): 128/1.4.14 -> 129/1.4.15 (the responsiveness four-pack)  # v1.4.16 re-point (2026-11-18): 129/1.4.15 -> 130/1.4.16 (the reliability nine-pack)  # v1.4.17 re-point (2026-11-18): 130/1.4.16 -> 131/1.4.17 (the polish seven-pack)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
+need(re.search(r'versionName "1\.4\.37-beta2"', gradle) is not None,  # # v1.4.13 re-point (2026-11-18): 126/1.4.12 -> 127/1.4.13 (the performance five-pack)  # v1.4.14 re-point (2026-11-18): 127/1.4.13 -> 128/1.4.14 (the interaction six-pack)  # v1.4.15 re-point (2026-11-18): 128/1.4.14 -> 129/1.4.15 (the responsiveness four-pack)  # v1.4.16 re-point (2026-11-18): 129/1.4.15 -> 130/1.4.16 (the reliability nine-pack)  # v1.4.17 re-point (2026-11-18): the escaped-form recovery (the phantom-backslash corpse)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
+     'versionName "1.4.37-beta2"')  # v1.4.14 re-point (2026-11-18): 127/1.4.13 -> 128/1.4.14 (the interaction six-pack)  # v1.4.15 re-point (2026-11-18): 128/1.4.14 -> 129/1.4.15 (the responsiveness four-pack)  # v1.4.16 re-point (2026-11-18): 129/1.4.15 -> 130/1.4.16 (the reliability nine-pack)  # v1.4.17 re-point (2026-11-18): 130/1.4.16 -> 131/1.4.17 (the polish seven-pack)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
 
 print("B — the About changelog (the label law)")
 entries = re.findall(r"<item>([^<]+)</item>",
@@ -225,14 +225,21 @@ print("F — fix 4: the system search entries (manifest + handleIntent)")
 for action in ("android.intent.action.WEB_SEARCH",
                "android.intent.action.SEND",
                "android.intent.action.PROCESS_TEXT"):
-    need(man.count(action) == 6,
-         f"{action.split('.')[-1]} filter on all 6 faces (5 launcher + the incognito search face)")  # v1.4.17 re-point (2026-11-18): SearchIncognito (the incognito PROCESS_TEXT/WEB_SEARCH/SEND face) — counts 5->6, mimes 10->12
+    # v1.4.37-beta2 re-point (2026-12-01): THE CHOOSER LAW — the search
+    # filters ride the MAIN face + SearchIncognito (2 faces); the five
+    # launcher aliases carry LAUNCHER ONLY
+    need(man.count(action) == 2,
+         f"{action.split('.')[-1]} filter on the MAIN face + SearchIncognito "
+         f"(the chooser law; v1.4.37-beta2 re-point 2026-12-01)")  # v1.4.17 re-point (2026-11-18): SearchIncognito (the incognito PROCESS_TEXT/WEB_SEARCH/SEND face) — counts 5->6, mimes 10->12
 aliases = man.count("<activity-alias")
 need(aliases == 6, "the manifest declares 6 aliases (5 launcher + SearchIncognito)")  # v1.4.17 re-point (2026-11-18): SearchIncognito (the incognito PROCESS_TEXT/WEB_SEARCH/SEND face) — counts 5->6, mimes 10->12
-need(man.count('android:mimeType="text/plain"') == 12,  # v1.4.17 re-point (2026-11-18): SearchIncognito (the incognito PROCESS_TEXT/WEB_SEARCH/SEND face) — counts 5->6, mimes 10->12
+need(man.count('android:mimeType="text/plain"') == 4,  # v1.4.17 re-point (2026-11-18): SearchIncognito (the incognito PROCESS_TEXT/WEB_SEARCH/SEND face) — counts 5->6, mimes 10->12
      "SEND and PROCESS_TEXT each carry the text/plain mime (2 per alias)")
 # handleIntent: the query ladder + the loadInTab handoff
-hi = ba_code[ba_code.find("private void handleIntent(Intent i) {"):]
+# v1.4.37-beta2 re-point (2026-12-01): the consumed-once intent law
+# split handleIntent into the (i) delegate + the (i, fromNewIntent)
+# body — the ladder reads the BODY
+hi = ba_code[ba_code.find("private void handleIntent(Intent i, boolean fromNewIntent) {"):]
 if "\n    }" in hi[1:]:
     hi = hi[:hi.find("\n    }", 1) + 6]
 need("Intent.ACTION_WEB_SEARCH.equals(act)" in hi

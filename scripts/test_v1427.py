@@ -421,10 +421,20 @@ print()
 print("D — QR: THE ROBUST GALLERY LADDER + THE PREVIEW TRANSFORM")
 
 # ---- D1. the ladder + the transform (source pins) ----
-need("8_000_000L" in qr_raw and "QrCore.decodeRobust(px, bw, bh)" in qr_raw
-     and "int[] rungs = {Math.max(600, maxDim), 1200, 800}" in qr_raw,
-     "the gallery ladder: FULL resolution first (the 8 MP memory law) "
-     "through decodeRobust, then maxDim/1200/800 downscales")
+# v1.4.37-beta2 re-point (2026-12-01): THE GALLERY ORCHESTRATOR — the
+# ladder opens at the ~2.6 MP first pass (a screenshot rides its own
+# pixels) through QrCore.decodeGalleryFrame (the live plan's shape: the
+# half-res chroma probe + the evidence-timed leg order + the session
+# memory), falls down the downscale rungs, and keeps the TRUE full-res
+# pass as a LATER rung + the classic decodeRobust safety net (the
+# corpse fixtures still decode). The full-res-first order inverted is
+# the FIX (the 2 MB-chess.com-screenshot corpse: the cost rides
+# PIXELS, not JPEG bytes).
+need("2_600_000L" in qr_raw and "QrCore.decodeGalleryFrame(px, bw, bh)" in qr_raw
+     and "decodeRobustAtSample" in qr_raw,
+     "the gallery ladder: the ~2.6 MP first pass through "
+     "decodeGalleryFrame, the downscale rungs, the full-res LATER rung "
+     "+ the decodeRobust safety net (v1.4.37-beta2 re-point 2026-12-01)")
 need("public static String decodeMulti(int[] pixels, int width, int height)" in qc_raw
      and "public static String decodeRobust(int[] pixels, int width, int height)" in qc_raw,
      "QrCore: the ARGB multi-pass + the robust photo ladder exist")
@@ -840,7 +850,7 @@ need(sweep == 0, "the standing sweep repinned every gate to 141/1.4.27 "
      f"({sweep} stragglers)")
 need(os.path.isfile(os.path.join(ROOT, "scripts/repin_gates_1427.py")),
      "the v1.4.27 sweep script is checked in (provenance)")
-need('versionName "1.4.37"' in open(BG, encoding="utf8").read()
+need('versionName "1.4.37-beta2"' in open(BG, encoding="utf8").read()
      and "versionCode 151" in open(BG, encoding="utf8").read(),
      "the build carries versionName 1.4.28 / versionCode 142")
 

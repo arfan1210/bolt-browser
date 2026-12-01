@@ -1,0 +1,52 @@
+#!/usr/bin/env python3
+"""repin_gates_1437b.py — the v1.4.37-beta2 version-pin sweep (dated
+2026-12-01).
+
+THE VERIFICATION LAW: old gates may be re-pointed WITH DATED NOTES, never
+silently weakened. The beta2 pre-release carries versionName
+"1.4.37-beta2" (versionCode STAYS 151 — the maintainer's instruction:
+the beta2 APK is a pre-release asset, the real 1.4.37 release re-runs
+this sweep with --restore to put the pins back before it tags main).
+
+Every 'versionName "1.4.37"' pin across the gate ladder (and its
+message/escaped variants) moves to 'versionName "1.4.37-beta2"'.
+Nothing else changes. This script never touches itself (its own name is
+excluded below).
+"""
+import glob
+import sys
+
+
+def main():
+    restore = "--restore" in sys.argv
+    old, new = ("1.4.37-beta2", "1.4.37") if restore else ("1.4.37", "1.4.37-beta2")
+    changed = []
+    paths = [p for p in sorted(glob.glob("scripts/test_v*.py"))
+             + sorted(glob.glob("scripts/repin_gates_*.py"))
+             if not p.endswith("repin_gates_1437b.py")]
+    for path in paths:
+        try:
+            src = open(path, encoding="utf8").read()
+        except Exception:
+            continue
+        orig = src
+        s = src.replace(f'versionName "{old}"', f'versionName "{new}"')
+        s = s.replace(f'versionName \\"{old}\\"', f'versionName \\"{new}\\"')
+        # the pin MESSAGE strings ("build.gradle pins 151 / 1.4.37")
+        s = s.replace(f'151 / {old}"', f'151 / {new}"')
+        s = s.replace(f'151 / {old})', f'151 / {new})')
+        s = s.replace(f'151/{old}', f'151/{new}')
+        s = s.replace(f"'{old}'", f"'{new}'") if False else s
+        if s != orig:
+            open(path, "w", encoding="utf8").write(s)
+            changed.append(path)
+    print(f"{'RESTORED' if restore else 'REPINNED'} {len(changed)} gate files to "
+          f"{new}" + (" (the real 1.4.37 release shape)" if restore else
+                      " (the beta2 pre-release shape; --restore puts 1.4.37 back)"))
+    for p in changed:
+        print("  ", p)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

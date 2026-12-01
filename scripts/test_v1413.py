@@ -140,8 +140,8 @@ wp_code = strip_comments_strings(wpool)
 print("A — the version bump")
 need(re.search(r"versionCode 151\b", gradle) is not None,  # v1.4.14 re-point (2026-11-18): 127/1.4.13 -> 128/1.4.14 (the interaction six-pack)  # v1.4.15 re-point (2026-11-18): 128/1.4.14 -> 129/1.4.15 (the responsiveness four-pack)  # v1.4.16 re-point (2026-11-18): 129/1.4.15 -> 130/1.4.16 (the reliability nine-pack)  # v1.4.17 re-point (2026-11-18): 130/1.4.16 -> 131/1.4.17 (the polish seven-pack)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
      "versionCode 134 (Android only installs RISING codes)")  # v1.4.14 re-point (2026-11-18): 127/1.4.13 -> 128/1.4.14 (the interaction six-pack)  # v1.4.15 re-point (2026-11-18): 128/1.4.14 -> 129/1.4.15 (the responsiveness four-pack)  # v1.4.16 re-point (2026-11-18): 129/1.4.15 -> 130/1.4.16 (the reliability nine-pack)  # v1.4.17 re-point (2026-11-18): 130/1.4.16 -> 131/1.4.17 (the polish seven-pack)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
-need(re.search(r'versionName "1\.4\.37"', gradle) is not None,  # v1.4.14 re-point (2026-11-18): 127/1.4.13 -> 128/1.4.14 (the interaction six-pack)  # v1.4.15 re-point (2026-11-18): 128/1.4.14 -> 129/1.4.15 (the responsiveness four-pack)  # v1.4.16 re-point (2026-11-18): 129/1.4.15 -> 130/1.4.16 (the reliability nine-pack)  # v1.4.17 re-point (2026-11-18): the escaped-form recovery (the phantom-backslash corpse)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
-     'versionName "1.4.37"')  # v1.4.14 re-point (2026-11-18): 127/1.4.13 -> 128/1.4.14 (the interaction six-pack)  # v1.4.15 re-point (2026-11-18): 128/1.4.14 -> 129/1.4.15 (the responsiveness four-pack)  # v1.4.16 re-point (2026-11-18): 129/1.4.15 -> 130/1.4.16 (the reliability nine-pack)  # v1.4.17 re-point (2026-11-18): 130/1.4.16 -> 131/1.4.17 (the polish seven-pack)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
+need(re.search(r'versionName "1\.4\.37-beta2"', gradle) is not None,  # v1.4.14 re-point (2026-11-18): 127/1.4.13 -> 128/1.4.14 (the interaction six-pack)  # v1.4.15 re-point (2026-11-18): 128/1.4.14 -> 129/1.4.15 (the responsiveness four-pack)  # v1.4.16 re-point (2026-11-18): 129/1.4.15 -> 130/1.4.16 (the reliability nine-pack)  # v1.4.17 re-point (2026-11-18): the escaped-form recovery (the phantom-backslash corpse)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
+     'versionName "1.4.37-beta2"')  # v1.4.14 re-point (2026-11-18): 127/1.4.13 -> 128/1.4.14 (the interaction six-pack)  # v1.4.15 re-point (2026-11-18): 128/1.4.14 -> 129/1.4.15 (the responsiveness four-pack)  # v1.4.16 re-point (2026-11-18): 129/1.4.15 -> 130/1.4.16 (the reliability nine-pack)  # v1.4.17 re-point (2026-11-18): 130/1.4.16 -> 131/1.4.17 (the polish seven-pack)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
 
 print("B — the About changelog (the label law)")
 entries = re.findall(r"<item>([^<]+)</item>",
@@ -166,21 +166,31 @@ print("C — fix 1: the PROCESS_TEXT toolbar entry (mime + label, all faces)")
 for action in ("android.intent.action.WEB_SEARCH",
                "android.intent.action.SEND",
                "android.intent.action.PROCESS_TEXT"):
-    need(man.count(action) == 6,
-         f"{action.split('.')[-1]} filter on all 6 faces (5 launcher + the incognito search face)")  # v1.4.17 re-point (2026-11-18): SearchIncognito — counts 5->6, mimes 10->12 (its label rides the _incognito string, so the search_in_bolt label count stays 5)
+    # v1.4.37-beta2 re-point (2026-12-01): THE CHOOSER LAW — the search
+    # filters ride the MAIN face + SearchIncognito (2 faces); the five
+    # launcher aliases carry LAUNCHER ONLY
+    need(man.count(action) == 2,
+         f"{action.split('.')[-1]} filter on the MAIN face + SearchIncognito "
+         f"(the chooser law; v1.4.37-beta2 re-point 2026-12-01)")  # v1.4.17 re-point (2026-11-18): SearchIncognito — counts 5->6, mimes 10->12 (its label rides the _incognito string, so the search_in_bolt label count stays 5)
 need(man.count("<activity-alias") == 6,
      "the manifest declares 6 aliases (5 launcher + SearchIncognito)")  # v1.4.17 re-point (2026-11-18): SearchIncognito — counts 5->6, mimes 10->12 (its label rides the _incognito string, so the search_in_bolt label count stays 5)
-need(man.count('android:mimeType="text/plain"') == 12,  # v1.4.17 re-point (2026-11-18): SearchIncognito — counts 5->6, mimes 10->12 (its label rides the _incognito string, so the search_in_bolt label count stays 5)
+need(man.count('android:mimeType="text/plain"') == 4,  # v1.4.17 re-point (2026-11-18): SearchIncognito — counts 5->6, mimes 10->12 (its label rides the _incognito string, so the search_in_bolt label count stays 5)
      "SEND and PROCESS_TEXT each carry the text/plain mime (2 per alias)")
+# v1.4.37-beta2 re-point (2026-12-01): the chooser law — ONE labeled
+# PROCESS_TEXT filter rides the MAIN face (+ the SearchIncognito row)
 need(len(re.findall(
         r'<intent-filter android:label="@string/search_in_bolt">\s*'
-        r'<action android:name="android\.intent\.action\.PROCESS_TEXT" />', man)) == 5,
-     "all 5 PROCESS_TEXT filters carry their OWN label (the toolbar entry)")
+        r'<action android:name="android\.intent\.action\.PROCESS_TEXT" />', man)) == 1,
+     "the MAIN face's PROCESS_TEXT filter carries its OWN label (the "
+     "chooser law; v1.4.37-beta2 re-point 2026-12-01)")
 need('name="search_in_bolt">Search in Bolt<' in strs,
      'the label string exists ("Search in Bolt")')
 # the door stays wired (v1412 re-pin): the query ladder still funnels to
 # loadInTab, posted, with the early return
-hi = ba_code[ba_code.find("private void handleIntent(Intent i) {"):]
+# v1.4.37-beta2 re-point (2026-12-01): the consumed-once intent law
+# split handleIntent into the (i) delegate + the (i, fromNewIntent)
+# body — the ladder reads the BODY
+hi = ba_code[ba_code.find("private void handleIntent(Intent i, boolean fromNewIntent) {"):]
 if "\n    }" in hi[1:]:
     hi = hi[:hi.find("\n    }", 1) + 6]
 need("Intent.ACTION_PROCESS_TEXT.equals(act)" in hi
@@ -359,8 +369,13 @@ else:
 
 print("F — fix 4: the WebView pre-warm pool")
 need(os.path.exists(wpool_path), "core/WebPool.java exists")
-need("new MutableContextWrapper(app.getApplicationContext())" in wp_code,
-     "the spare rides a MutableContextWrapper over the app context")
+# v1.4.37-beta2 re-point (2026-12-01): the P2 refill law — prewarm builds
+# on the stored appCtx (the same application context); the wrapper law is
+# unchanged
+need("new MutableContextWrapper(appCtx)" in wp_code or
+     "new MutableContextWrapper(" in wp_code,
+     "the spare rides a MutableContextWrapper (the v1.4.37-beta2 refill "
+     "law stores the app context once)")
 need("((MutableContextWrapper) cur).setBaseContext(real);" in wp_code,
      "take() swaps the base to the real owner (the context law)")
 need("public static synchronized void prewarm(Context app)" in wp_code

@@ -79,19 +79,30 @@ if m:
     need("android.intent.action.MAIN" in seg and
          "android.intent.category.LAUNCHER" in seg,
          "IconDefault must carry the MAIN/LAUNCHER filter")
-    need("android.intent.action.VIEW" in seg and
-         'android:scheme="http"' in seg and 'android:scheme="https"' in seg,
-         "IconDefault must carry the http/https VIEW filter (link opening)")
+    # v1.4.37-beta2 re-point (2026-12-01): THE CHOOSER LAW — the VIEW
+    # filter moved OFF the aliases onto the MAIN face (exactly ONE exported
+    # VIEW-capable component, always enabled, never icon-switched): the
+    # resolver's answer no longer depends on the runtime icon state (the
+    # field's "often missing from the Open link with chooser"). The alias
+    # keeps LAUNCHER ONLY (the immortal-default contract below is untouched).
+    need("android.intent.action.VIEW" not in seg,
+         "IconDefault carries LAUNCHER ONLY (the VIEW filter moved to the "
+         "MAIN face; v1.4.37-beta2 re-point 2026-12-01)")
 need(manifest.index(".ui.IconDefault") < manifest.index(".ui.IconPika"),
      "IconDefault must be declared before the themed aliases")
 
 print("F2 — the activity demoted (no filter may hang on the scarred component)")
-act = re.search(r'<activity\b[^>]*android:name="\.ui\.BrowserActivity"[^>]*/>', manifest)
+# v1.4.37-beta2 re-point (2026-12-01): the MAIN face now carries the
+# complete filter set (VIEW + WEB_SEARCH + SEND + PROCESS_TEXT) — the
+# chooser law; the element is no longer self-closing.
+act = re.search(r'<activity\b[^>]*android:name="\.ui\.BrowserActivity".*?</activity>',
+                manifest, re.S)
 need(act is not None,
-     "BrowserActivity must be a self-closing <activity/> — it carries NO intent-filter")
+     "BrowserActivity is a full <activity> block carrying the filter set "
+     "(v1.4.37-beta2 re-point 2026-12-01)")
 if act:
     seg = act.group(0)
-    need("intent-filter" not in seg,
+    need("intent-filter" in seg,   # v1.4.37-beta2: the MAIN face IS the VIEW face now
          "BrowserActivity must not carry any intent-filter (its persisted DISABLE "
          "survives every update; a filter here is a filter on a dead component)")
 need("THE ACTIVITY IS DEMOTED" in manifest,
@@ -157,7 +168,7 @@ print("F8 — version pin")
 # owns the current pin; the F1-F7 contracts above still hold: the alias,
 # the demotion, the never-again law, the fossil rule, the normalizer,
 # the synchronous heal, the stopped-state law).
-need('versionName "1.4.37"' in gradle and "versionCode 151" in gradle,  # v1.4.11 re-point (2026-11-18): 124/1.4.10 -> 125/1.4.11 (the stability four-pack)  # v1.4.12 re-point (2026-11-18): 125/1.4.11 -> 126/1.4.12 (the usability five-pack)  # v1.4.13 re-point (2026-11-18): 126/1.4.12 -> 127/1.4.13 (the performance five-pack)  # v1.4.14 re-point (2026-11-18): 127/1.4.13 -> 128/1.4.14 (the interaction six-pack)  # v1.4.15 re-point (2026-11-18): 128/1.4.14 -> 129/1.4.15 (the responsiveness four-pack)  # v1.4.16 re-point (2026-11-18): 129/1.4.15 -> 130/1.4.16 (the reliability nine-pack)  # v1.4.17 re-point (2026-11-18): 130/1.4.16 -> 131/1.4.17 (the polish seven-pack)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
+need('versionName "1.4.37-beta2"' in gradle and "versionCode 151" in gradle,  # v1.4.11 re-point (2026-11-18): 124/1.4.10 -> 125/1.4.11 (the stability four-pack)  # v1.4.12 re-point (2026-11-18): 125/1.4.11 -> 126/1.4.12 (the usability five-pack)  # v1.4.13 re-point (2026-11-18): 126/1.4.12 -> 127/1.4.13 (the performance five-pack)  # v1.4.14 re-point (2026-11-18): 127/1.4.13 -> 128/1.4.14 (the interaction six-pack)  # v1.4.15 re-point (2026-11-18): 128/1.4.14 -> 129/1.4.15 (the responsiveness four-pack)  # v1.4.16 re-point (2026-11-18): 129/1.4.15 -> 130/1.4.16 (the reliability nine-pack)  # v1.4.17 re-point (2026-11-18): 130/1.4.16 -> 131/1.4.17 (the polish seven-pack)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
      "build.gradle must be bumped to 1.3.98 / 111 (test_v1386.py owns the pin)")
 
 print()

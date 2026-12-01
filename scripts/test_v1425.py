@@ -109,8 +109,8 @@ thin_code = strip(thin)
 
 print("V0 — version + changelog")
 need(re.search(r"versionCode\s+151\b", gradle) is not None, "versionCode 151")
-need(re.search(r'versionName\s+"1\.4\.37"', gradle) is not None,
-     'versionName "1.4.37"')
+need(re.search(r'versionName\s+"1\.4\.37-beta2"', gradle) is not None,
+     'versionName "1.4.37-beta2"')
 need("<item>1.4.25|" in strings, "the 1.4.25 About-changelog entry landed")
 need("Math fonts" in strings, "the changelog tells the math-reliability story")
 need("WHOLE page" in strings, "the changelog tells the grid-coverage story")

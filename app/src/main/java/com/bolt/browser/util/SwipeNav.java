@@ -66,7 +66,7 @@ public final class SwipeNav {
             float minVertical) {
         if (isVertical(dx, dy, minVertical)) return CANCEL;
         boolean far = Math.abs(dx) >= commitPx;
-        boolean fling = Math.abs(vx) >= FLING_PX_S && Math.signum(vx) == -Math.signum(dx)
+        boolean fling = Math.abs(vx) >= FLING_PX_S && Math.signum(vx) == Math.signum(dx)
                 && Math.abs(dx) > commitPx / 3f;
         if (!far && !fling) return NONE;
         // ViewPager semantics (the v1.3.47 pill law): finger LEFT (dx<0)

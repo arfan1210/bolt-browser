@@ -340,6 +340,11 @@ def main():
                                            % (walk_ms, probe_ms,
                                               float(vals.get("WA_MS", "0")),
                                               wa_hit))
+                    # the compiled probe carries its verdict through p.red:
+                    # RED matched = the corpse shape measured; GREEN matched
+                    # = the orchestrator hit inside the law's window
+                    matched = slow if args.expect == "red" else ok
+                    p.red = not matched
 
     # ---------------------------------------------------------------- P2
     p = probe(6, "p2-webpool-no-refill")
@@ -439,7 +444,7 @@ def main():
     p = probe(16, "p9-back-no-child-close")
     m = re.search(r"protected void goBack\(\) \{(.*?)\n    \}", ba_live, re.S)
     body = m.group(1) if m else ""
-    p.red = bool(m) and "openerTid" not in body
+    p.red = bool(m) and "closeChildToParent" not in body
     p.detail = ("goBack closes a tab only when canGoBack() is false — a "
                 "download/child tab's Back walks to its own home" if p.red
                 else "goBack closes a spawned child (dead-entry/blank "

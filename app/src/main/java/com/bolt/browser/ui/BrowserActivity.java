@@ -2519,8 +2519,12 @@ public class BrowserActivity extends AppCompatActivity {
                                 // ARMING LAW: a text selection's ActionMode
                                 // owns the long-press — the band never steals it.
                                 Tab ct = activeTab();
-                                if (ct != null && ct.web != null
-                                        && ct.web.hasSelection()) tracking = false;
+                                // the P6 flag (BoltWeb.actionModeActive) is
+                                // the same selection-owned signal
+                                if (ct != null && ct.web instanceof BoltWeb
+                                        && ((BoltWeb) ct.web).actionModeActive) {
+                                    tracking = false;
+                                }
                             }
                             horizontal = false;
                             return tracking;
@@ -6813,7 +6817,7 @@ public class BrowserActivity extends AppCompatActivity {
         try {
             String park = com.bolt.browser.util.ParkGate.decide(prefs.bgPlay(),
                     t.holdsMedia, t.mediaPlaying, siteBlockBg(t));
-            if (t.web != null && ParkGate.BLANK.equals(park)) {
+            if (t.web != null && com.bolt.browser.util.ParkGate.BLANK.equals(park)) {
                 try { t.saveHist(t.web); } catch (Throwable ignored) {}
                 try { t.web.stopLoading(); } catch (Throwable ignored) {}
                 try { t.web.loadUrl("about:blank"); } catch (Throwable ignored) {}
@@ -6845,7 +6849,7 @@ public class BrowserActivity extends AppCompatActivity {
             if (hv == null || hv.getWidth() <= 0 || hv.getHeight() <= 0) return;
             Bitmap b = Bitmap.createBitmap(hv.getWidth(), hv.getHeight(),
                     Bitmap.Config.ARGB_8888);
-            hv.draw(new Canvas(b));
+            hv.draw(new android.graphics.Canvas(b));
             if (lastHomeSnap != null) try { lastHomeSnap.recycle(); } catch (Throwable ignored) {}
             lastHomeSnap = b;
         } catch (Throwable ignored) {}

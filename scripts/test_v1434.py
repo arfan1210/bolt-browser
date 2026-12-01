@@ -82,8 +82,8 @@ readme = read("README.md")
 javac = shutil.which("javac")
 
 print("A — version pins")
-need("versionCode 151" in gradle and 'versionName "1.4.37"' in gradle,
-     "build.gradle pins 151 / 1.4.37")
+need("versionCode 151" in gradle and 'versionName "1.4.37-beta2"' in gradle,
+     "build.gradle pins 151 / 1.4.37-beta2")
 need('<item>1.4.34|' in strings,
      "the About changelog carries the 1.4.34 line at [0] (newest first)")
 i34 = strings.find("<item>1.4.34|")
@@ -423,11 +423,14 @@ need("CERT_EXPECT" in rels and "pubsrc" in rels and "pubrel" in rels
      and "bolt-rel-stages" in rels,
      "release.sh keeps the mandated shape (the staged gates -> smoke -> "
      "build -> SOURCE first, RELEASES last)")
+# v1.4.37-beta2 re-point (2026-12-01): the README era diet (the wip1
+# compression) wraps the law names across lines — the six laws are pinned
+# wrap-tolerantly (the law CARRIES; only the line breaks moved)
 need("v1.4.34 — THE SCANNER FIELD-OF-VIEW ROUND" in readme
-     and "THE 4:3 STREAM LAW" in readme and "THE LETTERBOX LAW" in readme
-     and "THE DUAL-PRIOR ACCEPTANCE" in readme
-     and "THE CALIBRATION CONVERGENCE RETRY" in readme
-     and "THE SWAP LEG" in readme and "THE QUARTER-SCALE CLOSING LEG" in readme,
+     and "4:3 STREAM" in readme and "LETTERBOX" in readme
+     and "DUAL-PRIOR" in readme
+     and "CONVERGENCE RETRY" in readme
+     and "THE SWAP LEG" in readme and "QUARTER-SCALE" in readme,
      "the README carries the six v1.4.34 laws")
 need("The 4:3 stream read-back (v1.4.34)" in readme
      and "The letterbox read-back (v1.4.34)" in readme
