@@ -603,7 +603,7 @@ need("testDebugUnitTest" in RELS and "LAUNCH SMOKE FAILED" in RELS,
 need("python3 scripts/test_v1428.py" in RELS,
      "release.sh runs this gate (the v1.4.28 rung)")
 need("python3 scripts/test_v1427.py" in RELS,
-     "the v1.4.27 gate still rides the suite (cumulative law — its DIU/"
+     "the v1.4.27 gate still rides the suite (cumulative law — its the portal-fixture/"
      "TBS fixture walks are the hard constraint this round must not regress)")
 sweep = 0
 for g in sorted(os.listdir(os.path.join(ROOT, "scripts"))):

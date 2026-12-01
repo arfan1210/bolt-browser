@@ -87,7 +87,7 @@ import java.util.WeakHashMap
  *  5. PER-FRAME PASSWORD FILL (v1.4.25) — THE SILENT-GUARD CORPSE: the
  *     fill chip called `window.__boltFillPw && window.__boltFillPw(u,p)`
  *     in the MAIN frame only, so a login form inside a cross-origin SSO
- *     iframe (the DIU portal: the form lives on auth1.diu.edu.bd, never
+ *     iframe (the the portal-fixture site: the form lives on auth1.example.edu, never
  *     reachable from the main document) filled NOTHING, silently. Now:
  *     every frame gets the robust fill (native value setter +
  *     input/change events — React/Vue forms notice; username hunt by

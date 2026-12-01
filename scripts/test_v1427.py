@@ -12,13 +12,13 @@ bottom-half-black + manga fails-after-a-few-runs + zoomed-out no-op):
    counter-invert applies to img,video,picture,canvas,svg TOGETHER, so
    picture>img stacked html x picture x img = 3 inversions = ODD = net
    INVERTED (a standalone img is 2 = correct). THE NESTED-MEDIA EXEMPTION
-   (CSS-only — the classifier and the DIU portal are untouched on this
+   (CSS-only — the classifier and the the portal-fixture site are untouched on this
    leg): picture img/video/canvas/svg contribute NO second counter-filter
    -> picture>img = html x picture = 2 = ORIGINAL. Belt-and-braces for
    plain-img thumbnails: a REMOTE-URL IMG over 48 px with no icon-named
    ancestor is CONTENT, and the IMG banner threshold drops to 1.5 (16:9
-   thumbs are content at any size; DIU's data:URI squares in icon-named
-   wrappers are untouched). The DIU fixture regression rides G (below)
+   thumbs are content at any size; the portal-fixture site's data:URI squares in icon-named
+   wrappers are untouched). The the portal-fixture fixture regression rides G (below)
    and the standing test_v1426.py suite.
 2. TRANSLATE — THE ONE-PIPELINE MERGE: AI Page / Basic / Manga / Manga HD
    all ride the SAME per-tile native-resolution grid pass; the collected
@@ -626,10 +626,10 @@ need("python3 scripts/test_v1427.py" in RELS,
      "release.sh runs this gate (the v1.4.27 rung)")
 need("python3 scripts/test_v1426.py" in RELS,
      "the v1.4.26 gate still rides the suite (cumulative law — it walks "
-     "the DIU fixture with the CURRENT source)")
+     "the portal-fixture with the CURRENT source)")
 
 print()
-print("G — THE SAVED-DOM WALKS: the TBS picture fixture + the DIU regression "
+print("G — THE SAVED-DOM WALKS: the TBS picture fixture + the portal-fixture regression "
       "carrier (the REAL darkSmartJs)")
 
 m = re.search(r"public static String darkSmartJs\(\)\s*\{(.*?)\n    \}", mh_raw, re.S)
@@ -731,7 +731,7 @@ const dataIcon = link(col, el('img', 40, 40));
 dataIcon.src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAg';
 dataIcon.complete = true; dataIcon.naturalWidth = 32; dataIcon.naturalHeight = 32;
 
-// ---------------- the DIU regression carrier (v1.4.26's evidence, compact) ----------------
+// ---------------- the portal-fixture regression carrier (v1.4.26's evidence, compact) ----------------
 const burgerWrap = link(header, el('div', 40, 40));
 burgerWrap.className = 'sidebar_icon d-lg-none';
 const burger = link(burgerWrap, el('img', 0, 0));
@@ -784,21 +784,21 @@ t('the 44x40 remote square (under the floor) still RIDES as a glyph',
 t('the data:URI icon still rides (the v1.4.24 mono law untouched)',
   dataIcon.classList.contains('__boltIC'));
 
-// THE DIU REGRESSION VERDICTS (the v1.4.26 fixture's core — the hard constraint)
-t('DIU: the hamburger rides the inversion (the ancestor signal)',
+// THE the portal-fixture REGRESSION VERDICTS (the v1.4.26 fixture's core — the hard constraint)
+t('the portal-fixture: the hamburger rides the inversion (the ancestor signal)',
   burger.classList.contains('__boltIC'));
-t('DIU: the mini toggle rides at the first walk',
+t('the portal-fixture: the mini toggle rides at the first walk',
   toggle.classList.contains('__boltIC'));
-t('DIU: the plain undecoded icon becomes IC after its load (the deferred leg)',
+t('the portal-fixture: the plain undecoded icon becomes IC after its load (the deferred leg)',
   plainIcon.classList.contains('__boltIC'));
-t('DIU: the late census field still counts it (late >= 1)',
+t('the portal-fixture: the late census field still counts it (late >= 1)',
   window.__boltDarkCount && window.__boltDarkCount.late >= 1);
-t('DIU: btn-success stays DK-PRESERVED as designed (NO clamp, NO SV)',
+t('the portal-fixture: btn-success stays DK-PRESERVED as designed (NO clamp, NO SV)',
   btnSuccess.classList.contains('__boltDK') &&
   !btnSuccess.classList.contains('__boltSV') && (btnSuccess.style.color || '') === '');
-t('DIU: the white card still INVERTS (the baseline)',
+t('the portal-fixture: the white card still INVERTS (the baseline)',
   !card.classList.contains('__boltDK'));
-t('DIU: the light-text span on the card still clamps to rgb(64,64,64)',
+t('the portal-fixture: the light-text span on the card still clamps to rgb(64,64,64)',
   hintSpan.classList.contains('__boltSV') &&
   hintSpan.style.color === 'rgb(64,64,64)');
 console.log('  probe: ' + ok + ' ok, ' + bad + ' bad');
@@ -817,7 +817,7 @@ if r.returncode != 0:
 need(r.returncode == 0,
      "the saved-DOM walks: the TBS picture thumbnails stay media (the CSS "
      "exemption renders them original), the remote/banner thumbnail laws "
-     "hold, the icon laws survive — AND the DIU regression carrier rides "
+     "hold, the icon laws survive — AND the portal-fixture regression carrier rides "
      "the walk intact (burger/toggle/deferred icon IC, btn-success "
      "preserved unclamped, the card inverts, the hint span clamps)")
 

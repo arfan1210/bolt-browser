@@ -263,7 +263,7 @@ need(ta_code.count("reloadDragNoVoid(") == 4,
 print("F — fix 4: the dark stroke visibility floor")
 # v1.4.26 re-point (2026-11-21): the clamp now takes the ground luminance
 # (clampCss(c,gl)) and the 153 cap became the >=0.75 post-inversion target
-# (the DIU black-on-black corpse); the stroke floor call threads myGl.
+# (the portal-fixture black-on-black corpse); the stroke floor call threads myGl.
 need("function clampCss(c,gl){" in mh and "if(y<=153)return null;" in mh,
      "clampCss exists and clamps light colors (now to the >=0.75 target — RAW source)")
 need("function strokeFloor(el,cs,gl){" in mh,

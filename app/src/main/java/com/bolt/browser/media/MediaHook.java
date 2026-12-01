@@ -1205,8 +1205,8 @@ public class MediaHook {
                 + "var r=el.getBoundingClientRect();"
                 + "return {t:Math.round(r.top),b:Math.round(r.bottom)};}catch(e){return null;}};\n"
                 // v1.4.25 — THE ROBUST FILL (the silent-guard corpse: the
-                // DIU login lives in a cross-origin SSO iframe
-                // (auth1.diu.edu.bd) the main frame never reaches — the old
+                // the portal-fixture login lives in a cross-origin SSO iframe
+                // (auth1.example.edu) the main frame never reaches — the old
                 // guard `__boltFillPw&&…` in the MAIN frame alone found
                 // nothing and failed SILENTLY). The fill now rides the
                 // NATIVE value setter (React/Vue-controlled inputs notice)
@@ -1501,7 +1501,7 @@ public class MediaHook {
                 // second counter-filter: picture>img = html x picture = 2
                 // = ORIGINAL. The descendant selector out-specifies the
                 // type rule it overrides; .__boltIC and the DK descendants
-                // agree on filter:none either way; the DIU portal has no
+                // agree on filter:none either way; the the portal-fixture site has no
                 // <picture> at all (the fixture walk proves the
                 // isolation). CSS-only BY DESIGN — the classifier never
                 // changes on this round.
@@ -1698,7 +1698,7 @@ public class MediaHook {
                 + "if(!m)return null;var a=m.length>4?parseFloat(m[4]):1;if(a<0.45)return null;"
                 + "return (0.2126*parseFloat(m[1])+0.7152*parseFloat(m[2])+0.0722*parseFloat(m[3]))/255;}catch(e){return null;}}"
                 // v1.4.26 — THE CONTRAST-AWARE TARGET (the 153-clamp corpse:
-                // the DIU portal field report — btn-success/info/warning/
+                // the the portal-fixture site field report — btn-success/info/warning/
                 // danger/teal + badges carried inline rgb(153,153,153) while
                 // their mid-luminance grounds inverted to mid: the
                 // 153->102 text read 1.5-2.5:1, the broad black-on-black).
@@ -1802,7 +1802,7 @@ public class MediaHook {
                 // of the TBS belt-and-braces): a REMOTE-URL (http/https) IMG
                 // larger than 48 px with NO icon-named ancestor is CONTENT
                 // — it un-inverts with the media family and reads original
-                // (html x img = 2). The DIU portal's icons are all data:URI
+                // (html x img = 2). The the portal-fixture site's icons are all data:URI
                 // squares inside icon-named wrappers — the law cannot touch
                 // them; a CDN emoji-sized glyph stays under the 48 floor or
                 // keeps its icon-named wrapper, both riding as before
@@ -1837,7 +1837,7 @@ public class MediaHook {
                 + "if(!f&&s)return gray(s);"
                 + "return gray(f)&&gray(s);}"
                 + "try{if(t==='IMG'){"
-                // v1.4.26 — data:URI images are icon ASSETS (the DIU
+                // v1.4.26 — data:URI images are icon ASSETS (the portal-fixture
                 // hamburger + the 48x48 sidebar glyphs are inline base64
                 // PNGs); a tiny INTRINSIC size once naturalWidth is KNOWN is
                 // the same verdict — the decode-unknown case is handled by
@@ -1854,7 +1854,7 @@ public class MediaHook {
                 // laid-out BIG element (>64 px) is content, period; a
                 // laid-out small element rides when the v1.4.24 law says so
                 // OR an icon-named wrapper (self or <=6 ancestors — the
-                // div.sidebar_icon / div.line_icon of the DIU portal) sits
+                // div.sidebar_icon / div.line_icon of the the portal-fixture site) sits
                 // behind it, DETERMINISTICALLY, independent of decode
                 // timing; a 0-rect element (undecoded / not yet laid out /
                 // d-none at this width) lets the ANCESTOR signal alone
@@ -2037,7 +2037,7 @@ public class MediaHook {
                 // had NO rect / was !complete / had no naturalWidth yet is
                 // DEFERRED with a one-shot load listener — the walk never
                 // leaves a first-pass content verdict frozen on an image
-                // that decodes later (the DIU hamburger corpse: a 24x24
+                // that decodes later (the portal-fixture hamburger corpse: a 24x24
                 // data:URI at 0-rect in the hydrating SPA came out media
                 // and stayed black on the inverted header while the eight
                 // 48x48 sidebar glyphs rode). Delayed re-passes (~1 s, ~3 s)
@@ -2063,7 +2063,7 @@ public class MediaHook {
                 + "if(l!==null){"
                 + "var tl=null;try{tl=lumOf(cs.color);}catch(x){}"
                 // v1.4.26 — THE CONTRAST-AWARE PRESERVE (the black-on-black
-                // corpse, the DIU portal round): a SOLID background in
+                // corpse, the the portal-fixture site round): a SOLID background in
                 // [0.18, 0.80] whose own/inherited text is LIGHT (>0.7) is a
                 // DESIGNED colored chip — Bootstrap btn-success/info/
                 // warning/danger/teal + badges on this portal: colored
@@ -2124,7 +2124,7 @@ public class MediaHook {
                 // NI pin would otherwise un-invert it into dark-on-dark).
                 // v1.4.26 — THE ANCESTOR ICON SIGNAL: iconNamed ALSO walks
                 // the parent chain (<= 6 levels) for the same
-                // icon|menu|toggle|nav|... class/id pattern — the DIU
+                // icon|menu|toggle|nav|... class/id pattern — the portal-fixture
                 // portal's div.sidebar_icon (the hamburger's wrapper) and
                 // div.line_icon (the mini toggle) both match, so an
                 // UNCLASSED img inside them rides the inversion
@@ -2268,7 +2268,7 @@ public class MediaHook {
      *  lifted to the visible light where pinned dark/mid on a preserved
      *  dark ground). v1.4.26: late counts the deferred icons that became IC
      *  after their decode/layout (the hamburger race read-back — the field
-     *  line should read late>=1 on the DIU portal); keep counts the
+     *  line should read late>=1 on the the portal-fixture site); keep counts the
      *  contrast-aware PRESERVES (the designed chips kept as designed — the
      *  five colored buttons + badges of the black-on-black corpse). */
     public static String darkCountJs() {

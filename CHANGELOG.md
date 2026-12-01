@@ -22,6 +22,15 @@ tree; the suite is scripts/v1436/probe_v1436.py, 20/20 RED on the v1.4.35
 tag and 20/20 GREEN here; the behavioral legs ride the Robolectric suite —
 UaHopTest + PrefsSiteHostTest — with example-host fixtures only)
 
+Privacy note (2026-12-01, the PRIVACY law): the historical v1.4.25-1.4.28
+provenance notes below named the dark-fixture site's real host (a
+university portal) — scrubbed to the neutral "portal-fixture" wording and
+the example.edu fixture hosts per the standing law ("test fixtures use
+example.edu hosts"; no university, portal, LMS, grades or personal
+motive is named in README, CHANGELOG, commits, About or tests). The
+released tags keep their original text (history is immutable); the
+probes re-ran green after the rename (rungs 74, 79..82).
+
 | # | Field symptom | Probe | RED on v1.4.35 | GREEN on v1.4.36 |
 |---|---------------|-------|----------------|------------------|
 | 1 | The preview paints a narrow rotated strip (the field screenshot: a ~253 px strip inside the viewfinder, the +270 badge); producer=270 reads a ~540x720 box where the stock camera shows the full-width 720x960 | p1a-producer270-box + p1a-producer-quarter-sweep | theta=180 at producer=270 -> dims never swap -> content=720x540 (and producer=90 also off: 720x540) | content=720x960 at EVERY producer quarter-turn (the NET rotation law: dims ride producerRot+theta, which is producer-independent) |
@@ -996,7 +1005,7 @@ now draw as real views with visible borders and cell text, manga screen
 translate goes vision-primary because the vertical-Japanese OCR models
 cannot run in the wasm engine — with every OCR failure now visible in the
 diagnostics — and the QR gallery decodes photos at full resolution before
-any downsampling). The launch smoke, the v1.4.27 TBS/DIU dark fixtures and
+any downsampling). The launch smoke, the v1.4.27 TBS/portal-fixture dark fixtures and
 the camera preview fix all stay green (the hard constraint).**
 
 ### 1. SECURITY: THE AUTOFILL AUTH GATE
@@ -1103,7 +1112,7 @@ runs), AI tables drawn as REAL ruled grids, and a QR round that gives the
 gallery picker the camera's full multi-pass kit plus a preview that
 asserts it fills the screen from the first delivered frame. Root-caused
 from the user's saved TBS DOM (the news-site fixture) and the field
-report. The launch smoke rung stays in the pipeline; the v1.4.26 DIU
+report. The launch smoke rung stays in the pipeline; the v1.4.26 portal-fixture
 fixture still walks green.**
 
 ### 1. FORCED DARK: PICTURE STACKING — the saved-TBS root-cause
@@ -1116,21 +1125,21 @@ fixture still walks green.**
   filters = ODD = net inverted (a standalone img is 2 = correct).
 - Root cause: the CSS never accounted for NESTED media — any media family
   member inside another one double-counter-inverts.
-- Fix (CSS-only — the classifier and the DIU portal round are untouched on
+- Fix (CSS-only — the classifier and the the portal-fixture site round are untouched on
   this leg): the NESTED-MEDIA EXEMPTION — `picture img, picture video,
   picture canvas, picture svg {filter:none!important;}` — media inside an
   already-counter-inverted `<picture>` contributes NO second
-  counter-filter, so picture>img = html x picture = 2 = ORIGINAL. The DIU
+  counter-filter, so picture>img = html x picture = 2 = ORIGINAL. The the portal-fixture
   portal has no `<picture>` at all (the fixture walk proves the
   isolation).
 - Belt-and-braces for plain-img thumbnails on other sites: a REMOTE-URL
   (http/https) IMG larger than 48 px with no icon-named ancestor is
   CONTENT, and the IMG banner-shape threshold drops to a 1.5 aspect so
-  16:9 thumbs are content at any size. The DIU portal's icons are
+  16:9 thumbs are content at any size. The the portal-fixture site's icons are
   data:URI squares inside icon-named wrappers — untouched (probe-pinned).
 - Probe: the parity arithmetic (3 = inverted corpse, 2 = original) + the
   TBS fixture walk (picture thumbnails stay media, remote/banner laws
-  hold) + the DIU regression carrier rides the same walk.
+  hold) + the portal-fixture regression carrier rides the same walk.
 
 ### 2. TRANSLATE: THE ONE CONTENT-AWARE PIPELINE
 - Field shape: the AI Page mode read accurately but placed cards on fixed
@@ -1205,7 +1214,7 @@ fixture still walks green.**
   one-shot re-pin ladder.
 
 ### Gates
-- scripts/test_v1427.py: the four probes (the parity table + the TBS/DIU
+- scripts/test_v1427.py: the four probes (the parity table + the TBS/portal-fixture
   fixture walks, the re-arm + 5-consecutive-runs Node probe on the real
   page script, the table rule geometry, the zxing stylized-photo probe +
   the fills law) and the source pins. 45 prior gates re-pinned to
@@ -1220,12 +1229,12 @@ that keeps designed colored buttons readable and never freezes an icon
 verdict on an undecoded image, the bubble-aware manga mode restored, GFM
 tables that actually render plus markdown sub/superscripts, and a QR
 scanner whose preview is upright in every orientation with stylized-code
-decoding. Root-caused from the user's saved DOM of the DIU student portal
+decoding. Root-caused from the user's saved DOM of the portal-fixture site
 (captured with the dark engine live). The launch smoke rung stays in the
 pipeline.**
 
 ### 1. FORCED DARK: BLACK-ON-BLACK — the saved-DOM root-cause
-- Field shape: on studentportal.diu.edu.bd the hamburger menu was invisible
+- Field shape: on studentportal.example.edu the hamburger menu was invisible
   (black on the inverted black header) and the colored action buttons read
   as dark smudges — the exact evidence: the 24x24 data:URI `<img>` inside
   `div.sidebar_icon` carried NO `__boltIC` while the eight 48x48 sidebar
@@ -1388,7 +1397,7 @@ corpse).**
 - Field shape: `fillPwFromChip` called
   `window.__boltFillPw && window.__boltFillPw(u,p)` — the && guard failed
   SILENTLY when the function was absent or could not reach the form; the
-  DIU login lives on auth1.diu.edu.bd, a cross-origin SSO iframe
+  the portal-fixture login lives on auth1.example.edu, a cross-origin SSO iframe
   unreachable from the main frame (and `evalMedia` could even target a
   background media tab).
 - The fix: `__boltFillPw` is injected into EVERY frame (FrameHooks'

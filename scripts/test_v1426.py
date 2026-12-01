@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """v1.4.26 — the black-on-black + bubble round (four fixes, each with a probe).
 
-Root-caused from the v1.4.25 source + the user's saved DOM of the DIU
+Root-caused from the v1.4.25 source + the user's saved DOM of the portal-fixture
 student portal (captured with the dark engine live — the transcribed
 fixture below carries its exact evidence classes, geometry and colors) +
 the manga/grid field report + the QR field report:
@@ -117,7 +117,7 @@ need("cnt.ic++;cnt.late++;" in mh_raw,
      "a late IC counts into the census (ic and late)")
 # monoOf: data:URI = icon asset; intrinsic once naturalWidth known
 need("su.indexOf('data:')===0" in mh_raw,
-     "monoOf: a data:URI img is an icon asset (the DIU hamburger is inline base64)")
+     "monoOf: a data:URI img is an icon asset (the portal-fixture hamburger is inline base64)")
 need("if(el.complete&&el.naturalWidth>0" in mh_raw
      and "&&el.naturalWidth<=128&&el.naturalHeight<=128)return true;" in mh_raw,
      "monoOf: tiny intrinsic size once naturalWidth is KNOWN")
@@ -180,7 +180,7 @@ need(abs(target_of(0.15) - 0.85) < 1e-9,
      "targetOf: a mid-dark ground raises the bar (4.5:1 wins over the floor)")
 need(target_of(0.25) is None,
      "targetOf: no target on a mid ground (gl 0.25 — even white reads 3.5:1) -> preserve")
-# the DIU corpse, both halves:
+# the portal-fixture corpse, both halves:
 need(clamp_css("rgb(255,255,255)", 0.05) == "rgb(64,64,64)",
      "white text on the near-black inverted canvas clamps to source 64 (post-inv 191 = 0.75)")
 need(lum255(255 - 64, 255 - 64, 255 - 64) >= 0.749,
@@ -656,7 +656,7 @@ public class ProbeQr1426 {
              "(stretch + half-scale + inverted), the pure passes pinned")
 
 print()
-print("G — THE SAVED-DOM FIXTURE WALK (the DIU portal, transcribed evidence)")
+print("G — THE SAVED-DOM FIXTURE WALK (the the portal-fixture site, transcribed evidence)")
 # the transcribed fixture: the exact evidence from the saved DOM —
 # div.sidebar_icon (the 24x24 data:URI hamburger, UNDECODED at first walk),
 # div.line_icon (the 0-rect mini toggle), the eight 48x48 sidebar icons in
@@ -699,7 +699,7 @@ let MutationObserver = function (cb) { this.observe = () => {}; this.disconnect 
 let window = { addEventListener: () => {}, removeEventListener: () => {} };
 global.setTimeout = (fn, ms) => { fn(); return 0; };   // the re-passes fire immediately
 
-// ---------------- the transcribed DIU portal fixture ----------------
+// ---------------- the transcribed the portal-fixture site fixture ----------------
 const body = el('body', 800, 1800);
 body._cs = { backgroundColor: 'rgb(249, 249, 249)' };   // #f9f9f9 light page
 document.body = body;

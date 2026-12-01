@@ -30,7 +30,7 @@ corpses. This gate pins all five with probes:
       geometry (exact tiling) + the per-tile decision + the card rect +
       the tile OCR encoder pins.
   4 — PASSWORD AUTOFILL DID NOTHING on tap: the && guard failed silently
-      and the DIU login lives on a CROSS-ORIGIN SSO IFRAME the main frame
+      and the portal-fixture login lives on a CROSS-ORIGIN SSO IFRAME the main frame
       never reaches. FIX: __boltFillPw in EVERY frame (FrameHooks
       document-start), the login-field arming from ANY frame with its OWN
       host, the fill ROUTED to the frames that reported login fields, the
@@ -593,7 +593,7 @@ const fs = require('fs');
 const js = fs.readFileSync(process.argv[2], 'utf8');
 
 // ---- the two-frame world: TOP (portal main document) + KID (the SSO
-// iframe on auth1.diu.edu.bd). postMessage semantics: X.postMessage(msg)
+// iframe on auth1.example.edu). postMessage semantics: X.postMessage(msg)
 // delivers to X's OWN listeners with source = the CALLER — wired exactly:
 // the kid's parent proxy -> top listeners (source=kid), and the top's
 // kids[i].postMessage -> kid listeners (source=top). ----
@@ -657,10 +657,10 @@ const Bolt = {
 // the TOP realm carries it — the kid routes via the relay)
 global.Bolt = Bolt;
 
-const top = mkRealm('portal.diu.edu.bd', []);      // the main doc: NO login fields
+const top = mkRealm('portal.example.edu', []);      // the main doc: NO login fields
 top.Bolt = Bolt;
 top.parent = top;          // parent === self -> the hook computes TOP=true
-const kid = mkRealm('auth1.diu.edu.bd',
+const kid = mkRealm('auth1.example.edu',
     [mkInput('text', 'username'), mkInput('password', 'pass')]);  // no window.Bolt (the SSO frame has no bridge)
 // the kid's parent proxy: delivers to the TOP's message listeners, source=kid
 kid.parent = { postMessage: (msg) => {
@@ -695,7 +695,7 @@ const kidPw = kid.document.querySelectorAll('input[type=password]')[0];
 const kidUser = kid.document.querySelectorAll('input').filter(i => i.type !== 'password')[0];
 for (const pair of focusinL) pair[1]({ target: kidPw });
 t('pwArm climbed: the chip armed with the IFRAME host',
-  boltCalls.some(c => c[0] === 'pwField' && c[1] === 'auth1.diu.edu.bd' && c[2] === true));
+  boltCalls.some(c => c[0] === 'pwField' && c[1] === 'auth1.example.edu' && c[2] === true));
 t('the top registered the reporting kid by identity',
   top.__boltPwKids && top.__boltPwKids.length === 1);
 
@@ -704,7 +704,7 @@ t('the top registered the reporting kid by identity',
 //     NATIVE setter + events, fillRes climbs, the bridge answers
 top.__boltFillPwAll('shahed', 's3cret!');
 t('the fill RESULT reached the bridge (ok, iframe host)',
-  boltCalls.some(c => c[0] === 'pwFillResult' && c[1] === true && c[2] === 'auth1.diu.edu.bd'));
+  boltCalls.some(c => c[0] === 'pwFillResult' && c[1] === true && c[2] === 'auth1.example.edu'));
 t('the kid password got the secret', kidPw.__v === 's3cret!');
 t('the kid password rode the NATIVE setter', kidPw.__native === true);
 t('the kid username got the user', kidUser.__v === 'shahed');
