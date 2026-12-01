@@ -89,8 +89,8 @@ readme = read("README.md")
 manifest = read("app/src/main/AndroidManifest.xml")
 
 print("A — version pins")
-need("versionCode 148" in gradle and 'versionName "1.4.34"' in gradle,
-     "build.gradle pins 148 / 1.4.34")
+need("versionCode 149" in gradle and 'versionName "1.4.35"' in gradle,
+     "build.gradle pins 149 / 1.4.35")
 need('<item>1.4.33|' in strings,
      "the About changelog carries the 1.4.33 line at [0] (newest first)")
 i33 = strings.find("<item>1.4.33|")
@@ -130,42 +130,35 @@ qsa_act = qsa_act[:qsa_act.find("/>")]
 need('android:name=".ui.QrScanActivity"' in manifest and
      'android:screenOrientation="portrait"' in qsa_act,
      "the scanner activity is LOCKED portrait in the manifest")
-m_base = extract_method(qsa, '    static int baseAngleFor(String model, int sensor, int display) {')
-# the base table: the portrait entry ONLY (the v1.4.32 four-display rows
-# are retired — dated re-point of those pins)
-need("static int baseAngleFor" in qsa and
-     '"RMX2020".equals(model) && sensor == 90 && display == 0' in qsa
-     and "return 270;" in qsa,
-     "the device base keeps ONLY the portrait entry: RMX2020 sensor=90 "
-     "display=0 -> 270")
-if m_base:
-    need("(270 + display) % 360" not in m_base,
-         "the v1.4.32 (270 + display) % 360 family is GONE from the table "
-         "(the landscape rows retired with the landscape path)")
-need("qrUserOffset." in qsa and "rotOffsetKey" not in qsa
-     and "seedRotOffsetFor" not in qsa,
-     "the rotate offset key stays qrUserOffset.<sensor>.<display> "
-     "(portrait-only under the lock); the old qrRotOffset.* keys are "
-     "never read")
-# the theta formula carries base + userOffset (unchanged by the lock)
-need("(sensorOrientation - degrees - producerRot + base" in qsa and
-     "+ userOffset + 720) % 360" in qsa,
-     "theta = (sensor - display - producer + base + userOffset + 720) % 360")
-# the diag carries base= (the v1.4.32 line rides) + the dated note
-need('" base=" + baseAngleFor(' in qsa,
-     "the qr open diag line carries base=")
-need("v1.4.33" in qsa and "PORTRAIT-ONLY" in qsa,
-     "the dated portrait-only note rides the base table")
+# v1.4.35 re-point (2026-11-30): THE TABLES ARE GONE — the base table
+# (baseAngleFor) and the persisted offset key (qrUserOffset.*) died with
+# the always-pure angle law (the field corpse: the WRONG cover prior +
+# the persisted offset = the 252x540 strip). The PORTRAIT LOCK rides
+# unchanged (it is the manifest's law, not the table's).
+need("static int baseAngleFor" not in qsa
+     and 'qrUserOffset." + sensorOrientation' not in qsa
+     and "rotOffsetKey" not in qsa and "seedRotOffsetFor" not in qsa,
+     "the base table + the persisted offset key are GONE (v1.4.35, dated "
+     "2026-11-30); the old qrRotOffset.* keys stay unread")
+# the theta formula is the pure function (v1.4.35)
+need("QrPreviewGeom.thetaFor(" in qsa and
+     "sensorOrientation, degrees, producerRot, userOffset)" in qsa,
+     "theta = QrPreviewGeom.thetaFor(sensor - display - producerRot, "
+     "session offset last)")
+# the diag spells theta= mode= (base= dropped with the table)
+need('" theta=" + com.bolt.browser.util.QrPreviewGeom.thetaFor(' in qsa,
+     "the qr open diag line carries theta= (pure-angle; base= gone)")
+need("v1.4.35" in qsa and "ALWAYS-FILL" in qsa,
+     "the dated always-fill note rides the transform")
 
-print("  -- the compiled REAL base table (portrait entry; landscape rows gone) --")
-m_undo = extract_method(qsa, '    static String undoModeFor(String model) {')
+print("  -- the compiled REAL pad/compound/acceptance (v1.4.35: the tables are gone) --")
 m_pad = extract_method(qsa, '    static float padFactor(int buf, int active) {')
 m_comp = extract_method(qsa, '    static float compoundAnisotropy(float impX, float impY, float undoX, float undoY) {')
 m_acc = extract_method(qsa, '    static boolean measuredAcceptable(float ix, float iy, float priorX, float priorY) {')
-need(m_base and m_undo and m_pad and m_comp and m_acc and javac,
-     "the REAL base/undo/pad/compound/acceptance methods are extractable")
+need(m_pad and m_comp and m_acc and javac,
+     "the REAL pad/compound/acceptance methods are extractable")
 
-if m_base and m_undo and m_pad and m_comp and m_acc and javac:
+if m_pad and m_comp and m_acc and javac:
     with tempfile.TemporaryDirectory() as d:
         src = os.path.join(d, "Probe.java")
         harness = """
@@ -174,24 +167,8 @@ if m_base and m_undo and m_pad and m_comp and m_acc and javac:
         if (!ok) { System.out.println("MISS: " + what); fails++; }
     }
     public static void main(String[] args) {
-        // ---- the base table: the PORTRAIT entry ----
-        eq("base portrait 0", Probe.baseAngleFor("RMX2020", 90, 0) == 270);
-        // ---- the landscape rows are GONE (v1.4.33 dated re-point of
-        // the v1.4.32 four-display pins: display= is always 0 under the
-        // portrait lock; any non-portrait answer is 0) ----
-        eq("base landscape rows retired",
-                Probe.baseAngleFor("RMX2020", 90, 90) == 0
-                && Probe.baseAngleFor("RMX2020", 90, 180) == 0
-                && Probe.baseAngleFor("RMX2020", 90, 270) == 0);
-        eq("base unknown model/sensor",
-                Probe.baseAngleFor("Pixel 8", 90, 0) == 0
-                && Probe.baseAngleFor(null, 90, 0) == 0
-                && Probe.baseAngleFor("RMX2020", 180, 0) == 0);
-        // the undo-mode table rides unchanged
-        eq("table RMX2020", Probe.undoModeFor("RMX2020").equals("table"));
-        eq("table exact-match only",
-                Probe.undoModeFor("RMX2020N").equals("fill")
-                && Probe.undoModeFor(null).equals("fill"));
+        // v1.4.35 re-point (2026-11-30): the base/undo table probes are
+        // GONE with the tables.
         // ---- the padding factor ----
         float pad = Probe.padFactor(1088, 1080);
         eq("pad 1088/1080 = 1.00741", Math.abs(pad - 1.00741f) < 0.0005f);
@@ -236,9 +213,6 @@ if m_base and m_undo and m_pad and m_comp and m_acc and javac:
 """
         with open(src, "w", encoding="utf-8") as f:
             f.write("public class Probe {\n"
-                    + "    static final String[] COVER_UNDO_MODELS = "
-                    "{ \"RMX2020\" };\n"
-                    + m_base + "\n" + m_undo + "\n"
                     + m_pad + "\n" + m_comp + "\n" + m_acc + "\n" + harness + "\n}")
         r = subprocess.run([javac, src], capture_output=True, text=True)
         if r.returncode != 0:
@@ -272,12 +246,17 @@ if m_tr:
     i_pad = m_tr.find("if (padX != 1f || padYf != 1f) matrix.postScale(padX, padYf);")
     need(i_undo >= 0 and i_pad > i_undo,
          "the compensation lands AFTER the undo ops (the active-array law)")
+# v1.4.35 re-point: the upright dims ride the ACTIVE dims via
+# QrPreviewGeom.uprightDims (the raw theta-swapped locals moved into the
+# compiled-real geometry; the letterbox scale rides it too)
 need("float aw = activeW > 0 ? activeW : bw;" in qsa
      and "float ah = activeH > 0 ? activeH : bh;" in qsa
-     and "float uw = (theta % 180 == 0) ? aw : ah;" in qsa,
-     "ACTIVE dims ride uw/uh/cover (the buffer overhang is never scene)")
-need("Math.max(viewW / (float) aw, viewH / (float) ah)" in qsa,
-     "the table cover-undo k rides the ACTIVE dims")
+     and "QrPreviewGeom.uprightDims(" in qsa,
+     "ACTIVE dims ride the upright content via QrPreviewGeom.uprightDims "
+     "(the buffer overhang is never scene — v1.4.35 shape)")
+need("QrPreviewGeom.undoFill(" in qsa,
+     "the undo is the ALWAYS-FILL pair via QrPreviewGeom.undoFill (the "
+     "cover-undo k is gone with the table — v1.4.35)")
 need("Math.max(vw / (float) awPrior(),\n                                vh / (float) ahPrior())" in qsa,
      "the chain prior rides the ACTIVE dims (the acceptance window too)")
 # the honest net/agree

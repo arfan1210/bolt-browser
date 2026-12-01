@@ -4,6 +4,156 @@ Notes for releases published from this repository. Versions before v1.4.10
 were released from the maintainer's earlier private repository — their full
 notes live on the [releases page](https://github.com/arfan1210/bolt-browser-releases/releases).
 
+## [1.4.35] — 2026-11-30
+
+**The scanner-trust round, six fixes off the v1.4.34 field reports. The
+QR preview's geometry is a pure function of the live inputs (the
+guesswork tables and the persisted offsets are DELETED), the decode
+gains a greenness plane that cracks green-dot-on-black codes, the
+reload button becomes the X, a stalled load gets one bounded retry and
+then an honest error screen, the desktop viewport holds from the first
+paint, and every once-per-page injection carries a per-document token.**
+
+### Field reconciliation (VERIFICATION LAW V1 — every symptom reproduced
+by a RED probe on the shipped v1.4.34 before the fix, then GREEN on this
+tree; the suite is scripts/v1435/probe_v1435.py, 18/18 RED on the
+v1.4.34 tag and 18/18 GREEN here)
+
+| # | Field symptom | Probe | RED on v1.4.34 | GREEN on v1.4.35 |
+|---|---------------|-------|----------------|------------------|
+| 1 | QR preview paints a 252x540 strip of a scene whose decode plane carries 720x960 (view=720x1544, buf=1600x1200, sensor=90); the diag read mode=table theta=0 content=720x540 | p1-field-strip-reproduction | theta=0, content=720x540, strip=252x540, aniso=2.859 (the v1.4.34 recipe composed with the real FILL implicit) | content=720x960, aniso=1.000, upright — at EVERY producer turn (the compiled-real QrPreviewGeom + the full chain sim) |
+| 2 | The same held device reads theta 0 one open and 270 the next (the producer probe flips; the persisted offset + the base table stack guesses) | p1-producer-flip-shift | theta 270 <-> 0 across a producer 0 <-> 270 flip with base=270 + offset=270 held | theta = (sensor - display - producerRot) % 360 exactly (producer=0→90, 90→0, 180→270, 270→180); no persisted piece exists |
+| 3 | The device table says uniform cover for RMX2020 while the device's real implicit is the anisotropic FILL stretch | p1-fill-corpse-leg | undoModeFor("RMX2020") = "table"; implicit FILL ∘ cover-undo composes to aniso 2.859 | the tables are deleted; the ALWAYS-FILL undo composes to chain=1.000 by construction |
+| 4 | The chess.com green-dot QR (friend link) misses in the gallery on BOTH the full photo and the crop | p2-field-miss-real-photo | MISS on full 1500x2000 AND on the crop 628x740 | BOTH decode to https://link.chess.com/friend/cfTCTw (the greenness plane + the dilate-only morphology; the same payload on both) |
+| 5 | The reload button never changes during a load — the click always blind-reloads | p3-reload-has-no-state | the click body carries no loading branch and no stopLoading | the X law: ic_close while loading; the tap stops the load and disarms the watchdog (Robolectric: ReloadStopTest drives the real callbacks) |
+| 6 | An endless black screen: a load that starts but never finishes (and TLS failures) sit black forever; the reload click is a dead no-op on a dead tab | p4-no-ssl-http-watchdog + p4-reload-no-guard | no onReceivedSslError handler, no main-frame HTTP overlay, no stall watchdog, no wake guard | the ~25 s watchdog (one bounded retry, then the overlay), onReceivedSslError and main-frame onReceivedHttpError surface the overlay, the no-web tab wakes via showTab; a manual stopLoading disarms the watchdog |
+| 7 | A desktop-flagged page lays out at the phone width (the viewport hold lived in the lazy layer only) | p5-viewport-only-lazy + p5-bootstrap-behavioral | the bootstrap carried no viewport leg; under a desktop UA the meta stayed width=device-width | the dw leg rides its own document-start asset (1,748 B, MutationObserver hold, mobile-UA gated); the commit backstop sweeps once per document; the node probe reads META=width=1280 under desktop and device-width kept under mobile |
+| 8 | Gmail-style SPA pages re-inject per hop (the field diag: inj 1..15, the 185 B setMedia eval per event, the dark commit-pass re-running per event) | p6-dark-commit-unguarded + p6-cosmetic-put-no-get + p6-media-eval-per-finish + p6-spa-eval-budget | all four passes re-ran per SPA event | the per-(WebView, document) token gates all four (Robolectric: ViewportGatesTest — a second commit/finish on the same document adds ZERO evals; a new document re-arms) |
+
+### 1. QR — THE ALWAYS-FILL LAW (P1, the 252x540-strip corpse)
+- Corpse: the v1.4.31-34 undo chain (measured -> table -> fill) guessed
+  the device's implicit buffer->view mapping. The device table named
+  RMX2020 as uniform COVER — the field device's real implicit is the
+  anisotropic FILL stretch — so the cover-undo composed with the real
+  implicit to anisotropy 2.859 and the preview painted a 252x540 strip;
+  the stripe calibration raced a 900 ms timeout (the measured leg never
+  landed), and the persisted user offset (the v1.4.31 seed's 270)
+  corrected the wrong prior into a second wrong state that flipped
+  theta 0 <-> 270 under the producer probe.
+- Law: the undo is (bufW/viewW, bufH/viewH) ALWAYS — the exact per-axis
+  inverse of TextureView's implicit FILL stretch — and theta is the pure
+  (sensor - display - producerRot + 360) % 360 with the session-only
+  rotate-button offset last. The composition is anisotropy 1.000 by
+  construction on every device. The guesswork tables
+  (COVER_UNDO_MODELS / undoModeFor / baseAngleFor) and the persisted
+  offset key are DELETED (dated 2026-11-30); the stripe calibration
+  survives as diagnostic evidence only (it measures and logs, never
+  drives the matrix; the diag's agree= field records how close the
+  always-fill undo sits to what the device actually did). The geometry
+  lives in the new compiled-real QrPreviewGeom (pure, no Android
+  imports) so the gates run the app's actual numbers.
+- Migration: the dated Prefs.migrateQrOffsetsV1435 (2026-11-30) deletes
+  every qrUserOffset.* and qrRotOffset.* key on the next scanner open.
+- Resume: the transform re-applies after every camera reopen (onResume).
+
+### 2. QR — THE GREENNESS PLANE (P2, the chess.com dot-grid corpse)
+- Corpse: a green-dot-module QR on a black card (chess.com's friend
+  link) mis-bins on luma — green sits mid-luma, the anti-aliased dot
+  edges ride the threshold, the finder runs come out speckled — and the
+  chroma-spread plane isolates hue MAGNITUDE, not greenness. The
+  detector found the finder patterns; the decoder checksum-failed on
+  the thin dots.
+- Law: the failure path builds the GREENNESS plane — the gallery from
+  ARGB (G - max(R,B)), the live camera from the de-strided U/V planes
+  (clamp((128-U)+(128-V)), gated by Y>40 so shadows stay out) — where
+  the dot field stands out alone, then decodes it through the dual-
+  binarizer core over a morphology ladder: DILATE3x3 (the measured
+  winner — one dilation grows each dot into its module cell so the
+  sampler hits modules instead of gaps), DILATE5x5, close3x3, close5x5
+  at full scale and DILATE3x3 at half. Both ladders carry it (the
+  gallery decodeMulti's final leg; the live failure path after the
+  chroma + dilate legs, riding the same extracted U/V — no second
+  extraction on the camera thread).
+- Evidence (the real photo, the fixtures in the gate): the full photo
+  (sample-2, 1500x2000) and the green-dot bounding crop (628x740) BOTH
+  decode to the same payload. The measured floor windows: the full
+  fixture decodes down to 0.30x its scale, the crop to 0.35x; the
+  v1.4.33-style synthetic dot fixture (green dots on black, a duty
+  sweep) decodes across duty 0.20..0.90 — the floor is not one-photo
+  overfit.
+
+### 3. THE RELOAD-TO-X LAW (P3)
+- Corpse: the reload button never changed during a load; the click
+  always blind-reloaded (the field asked twice; the fix was skipped
+  twice).
+- Law: the tab carries a loadingNow flag (onPageStarted raises it,
+  onPageFinished / progress 100 clear it); the toolbar button paints
+  the X (ic_close) while the tab loads — ONE source of truth in
+  updateBars — and the tap calls stopLoading() and disarms the stall
+  watchdog. Robolectric drives the real callbacks (ReloadStopTest).
+
+### 4. THE STALLED-LOAD WATCHDOG + THE ERROR OVERLAYS (P4)
+- Corpse: a load that starts but never finishes sat black forever; the
+  TLS path had NO handler (the platform default silently cancels —
+  black screen), a main-frame HTTP error never surfaced anything, and
+  the reload click was a dead no-op on a renderer-less tab.
+- Law: the watchdog arms at every onPageStarted (~25 s), cancels at
+  finish / progress 100 / any surfaced error / a MANUAL stopLoading;
+  when it fires on a still-loading frame it gives the load ONE bounded
+  retry (stopLoading + reload), and a second firing surfaces the native
+  error overlay (Retry = the user's own hand). onReceivedSslError
+  cancels always (the platform posture, explicit) and surfaces the
+  overlay on a main-frame failure; main-frame onReceivedHttpError does
+  the same (the subframe 401/403 verdicts ride unchanged). The reload
+  click on a web-less tab wakes it via showTab instead of dying.
+
+### 5. THE DESKTOP VIEWPORT FROM THE FIRST PAINT (P5)
+- Corpse: the ONLY viewport hold lived in the lazy full layer
+  (webauthn_compat.js, ~55 KB) — a desktop-flagged page never got
+  width=1280 at document start and laid out at the phone width.
+- Law: the viewport hold rides its own tiny document-start script
+  (webauthn_dw_bootstrap.js, 1,748 B — the passkey bootstrap keeps its
+  <=3,072 B size law untouched): desktop-UA gated, forces every
+  viewport meta to width=1280, injects one when the page has none, and
+  the MutationObserver hold never disconnects (the page's own rewrites
+  are answered). The Java commit backstop sweeps once per document when
+  the committed identity is desktop.
+
+### 6. THE PER-DOCUMENT INJECTION GATES (P6)
+- Corpse: the field diag read Gmail inj 1..15 per SPA session — the
+  dark commit-pass re-ran per SPA event (re-probing the already-
+  inverted page), the cosmetic pass re-injected (its marker was
+  WRITTEN per commit event and only ever READ by the finish backstop —
+  put without get), and the finish path re-paid the 183 B media-
+  settings eval per event (the field's +185 B).
+- Law: every once-per-document pass is keyed on a per-(WebView,
+  document) generation bumped at onPageStarted — the dark chain, the
+  cosmetic pass (consult FIRST, then mark), the media eval, and the
+  desktop sweep. The target holds: <= 2 evaluated payloads per
+  document. Robolectric (ViewportGatesTest) drives two commit/finish
+  events on the same document and counts ZERO additional evals.
+
+### Gates
+- The ladder grew to 90 rungs: test_v1435.py (the always-fill + pure-
+  angle source pins, the V2 display chain on the compiled-real
+  QrPreviewGeom at producer 0/90/180/270, the greenness source pins,
+  the real-photo fixtures + the synthetic regression + the measured
+  floor windows) and test_v1435b.py (the reload-to-X / watchdog /
+  overlay / viewport / per-document pins + the behavioral dw probe).
+- The corrective repin (multi-index, dated 2026-11-30): the QR-era
+  gates re-pointed to the new laws (the table deletions, the pure
+  angle, the always-fill undo, the ORDER law with the cx/cy retirement,
+  the diag's producer=/user=/theta= shape, the per-document cosmetic
+  token); test_reloadgate's showTab anchor re-pointed (the new reload
+  click's isHome branch shadowed it); test_v1385's incognito window
+  grew with the main-frame HTTP branch. repin_gates_1435.py swept the
+  version literals 148/1.4.34 -> 149/1.4.35 and slid the About pins.
+- Robolectric: ReloadStopTest (the X law + the watchdog's retry-then-
+  overlay + the manual-stop disarm through the real Handler clock) and
+  ViewportGatesTest (the desktop sweep once per document, the mobile
+  control, the media-eval once per document, the dark chain once per
+  document) ride the existing suite.
+
 ## [1.4.34] — 2026-11-27
 
 **The scanner field-of-view round: the decode plane and the preview

@@ -82,8 +82,8 @@ readme = read("README.md")
 javac = shutil.which("javac")
 
 print("A — version pins")
-need("versionCode 148" in gradle and 'versionName "1.4.34"' in gradle,
-     "build.gradle pins 148 / 1.4.34")
+need("versionCode 149" in gradle and 'versionName "1.4.35"' in gradle,
+     "build.gradle pins 149 / 1.4.35")
 need('<item>1.4.34|' in strings,
      "the About changelog carries the 1.4.34 line at [0] (newest first)")
 i34 = strings.find("<item>1.4.34|")
@@ -211,8 +211,12 @@ need(pick_stream(STREAMS, 1280) == (1280, 960),
 
 print()
 print("C — QR: THE LETTERBOX LAW (nothing cropped, centered)")
-need("float s = Math.min(viewW / uw, viewH / uh);" in qsa,
-     "the recipe's final scale is the LETTERBOX scale (min, fit + centered)")
+# v1.4.35 re-point: the letterbox scale rides QrPreviewGeom.letterboxScale
+# (compiled-real; the raw Math.min moved out of the activity)
+need("QrPreviewGeom.letterboxScale(" in qsa
+     and "uw, uh, viewW, viewH)" in qsa,
+     "the recipe's final scale is the LETTERBOX scale (min, fit + "
+     "centered) — via QrPreviewGeom since v1.4.35")
 need("boolean fits = uw * s <= viewW + 1f && uh * s <= viewH + 1f;" in qsa,
      "the fits-within-axes assertion (the v1.4.27 fills inverted)")
 need("(fits ? \"\" : \" MISMATCH\")" in qsa,
@@ -221,19 +225,24 @@ need(qsa.find("boolean fits =") < qsa.find("if (!fits && !pinRetried)") <
      qsa.find("applyPreviewTransform(viewW, viewH);",
               qsa.find("if (!fits && !pinRetried)")),
      "the one-shot re-pin ladder rides !fits (the bottom-half-black heal)")
-# the undo chain is untouched: the three legs + the pad compensation order
-need('"measured".equals(undoMode) && calibDone' in qsa
-     and '"table".equals(undoMode)' in qsa and "undoSx = bw / viewW;" in qsa
-     and "matrix.postScale(padX, padYf);" in qsa,
-     "the undo chain rides untouched (measured -> table -> fill + the pad "
-     "compensation)")
+# v1.4.35 re-point: the undo chain is ONE mode now (the ALWAYS-FILL undo
+# via QrPreviewGeom.undoFill) — the measured/table legs are deleted from
+# the applied path (dated 2026-11-30); the pad compensation rides after.
+need("QrPreviewGeom.undoFill(" in qsa
+     and "undoSx = undo != null ? undo[0] : 1f;" in qsa
+     and "matrix.postScale(padX, padYf);" in qsa
+     and '"measured".equals(undoMode)' not in qsa
+     and '"table".equals(undoMode)' not in qsa,
+     "the undo is ALWAYS-FILL via QrPreviewGeom.undoFill + the pad "
+     "compensation (the measured/table legs deleted — v1.4.35)")
 need(qsa.find("matrix.postScale(undoSx, undoSy);") >= 0
      and qsa.find("matrix.postScale(undoSx, undoSy);") <
      qsa.find("matrix.postTranslate(-aw / 2f, -ah / 2f);") <
      qsa.find("matrix.postRotate(theta);") <
      qsa.find("matrix.postScale(s, s);") <
-     qsa.find("matrix.postTranslate(cx, cy);"),
-     "the ORDER law: undo -> pad -> center -> rotate -> letterbox -> center")
+     qsa.find("matrix.postTranslate(viewW / 2f, viewH / 2f);"),
+     "the ORDER law: undo -> pad -> center -> rotate -> letterbox -> "
+     "center (cx/cy retired with the mode branching — v1.4.35)")
 # the letterbox hull fixtures (the v1426 transcription, letterbox form)
 import math
 
@@ -284,10 +293,12 @@ need("static String measuredVerdict(float ix, float iy, float fillX, float fillY
      in qsa and "static boolean calibRetryEligible(boolean solvable, String verdict) {"
      in qsa and "static int stripeWidthFor(int span, int attempt) {" in qsa,
      "the five v1.4.34 PURE methods are in the activity")
+# v1.4.35 re-point: the verdict is DIAG-ONLY — nothing is applied on it
+# (the chain is deleted); the verdict= diag field rides.
 need("calibVerdict = measuredVerdict(sx[0], sy[0]," in qsa
-     and "undoMode = chainMode;" in qsa,
-     "the acceptance rides the dual-prior verdict; a rejection still falls "
-     "down the chain")
+     and "chainMode" not in qsa,
+     "the acceptance rides the dual-prior verdict as the DIAG's verdict= "
+     "field; nothing is applied (the chain is gone — v1.4.35)")
 m_acc = extract_method(qsa, "    static boolean measuredAcceptable(float ix, float iy, float priorX, float priorY) {")
 m_cmp = extract_method(qsa, "    static float compoundAnisotropy(float impX, float impY, float undoX, float undoY) {")
 m_ver = extract_method(qsa, "    static String measuredVerdict(float ix, float iy, float fillX, float fillY,\n            float coverX, float coverY) {")

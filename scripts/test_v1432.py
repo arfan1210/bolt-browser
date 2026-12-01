@@ -76,8 +76,8 @@ readme = read("README.md")
 boot_js = read("app/src/main/assets/webauthn_bootstrap.js")
 
 print("A — version pins")
-need("versionCode 148" in gradle and 'versionName "1.4.34"' in gradle,
-     "build.gradle pins 148 / 1.4.34")
+need("versionCode 149" in gradle and 'versionName "1.4.35"' in gradle,
+     "build.gradle pins 149 / 1.4.35")
 need('<item>1.4.32|' in strings,
      "the About changelog carries the 1.4.32 line at [0] (newest first)")
 i32 = strings.find("<item>1.4.32|")
@@ -88,20 +88,22 @@ need("## [1.4.32] — 2026-11-26" in chlog and
      "CHANGELOG.md carries the [1.4.32] section above [1.4.31]")
 
 print()
-print("B — QR: THE BASE-ANGLE LAW (orientation must never need a tap)")
-# the immutable device base table + the separated user offset
-# v1.4.33 re-point (2026-11-27): THE PORTRAIT-ONLY LAW — the scanner
-# activity is LOCKED portrait in the manifest; the table keeps ONLY the
-# portrait entry (RMX2020 sensor=90 display=0 -> 270) and the v1.4.32
-# (270 + display) % 360 family for display 90/180/270 is retired with the
-# landscape path (diag display= is always 0 now). test_v1433.py pins the
-# portrait table compiled from the REAL Java.
-need("static int baseAngleFor" in qsa and
-     '"RMX2020".equals(model) && sensor == 90 && display == 0' in qsa,
-     "the device base: the PORTRAIT entry RMX2020 (sensor=90, display=0) "
-     "-> 270, immutable by any button (the landscape rows retired — v1.4.33)")
-need('return "qrUserOffset." + sensorOrientation + "." + degrees;' in qsa,
-     "the user offset rides qrUserOffset.<sensor>.<display>")
+print("B — QR: THE BASE-ANGLE LAW — v1.4.35: THE TABLE IS GONE (the "
+      "always-pure angle)")
+# v1.4.35 re-point (2026-11-30): THE ALWAYS-PURE ANGLE LAW — the device
+# base table (baseAngleFor) and the persisted user-offset key
+# (qrUserOffset.*) are DELETED. The field corpse: the table's RMX2020
+# entry said uniform COVER while the device's implicit is the FILL
+# stretch, and the persisted offset corrected the wrong prior into a
+# second wrong state — theta flipped 0<->270 under the producer probe and
+# the preview painted a 252x540 strip. theta is the pure
+# QrPreviewGeom.thetaFor(sensor - display - producerRot) with the
+# SESSION-ONLY button offset last; the rotate button no longer persists
+# (nothing survives the session to drift).
+need("static int baseAngleFor" not in qsa
+     and 'qrUserOffset." + sensorOrientation' not in qsa,
+     "the base table + the persisted offset key are GONE (v1.4.35, dated "
+     "2026-11-30 — the pure angle + the session-only offset replaced them)")
 # MIGRATION PIN: the old conflation is never read again (the string lives
 # ONLY inside the dated migration comments)
 need("rotOffsetKey" not in qsa and "seedRotOffsetFor" not in qsa,
@@ -110,27 +112,32 @@ need("rotOffsetKey" not in qsa and "seedRotOffsetFor" not in qsa,
 need(qsa.count("qrRotOffset.") == 2,
      "qrRotOffset. appears ONLY inside the two dated migration comments "
      "(" + str(qsa.count("qrRotOffset.")) + " occurrences, zero live reads)")
-# base/offset separation: the button handlers write ONLY the user offset
+# base/offset separation: the button handlers touch ONLY the session-only
+# offset (nothing persisted, no base to protect)
 tap = qsa[qsa.find("rot.setOnClickListener"):qsa.find("topBar.addView(rot,")]
 need("userOffset = (userOffset + 90) % 360;" in tap and
-     "saveUserOffset();" in tap and "baseAngleFor" not in tap,
-     "the rotate tap cycles ONLY the user offset (never the base)")
+     "saveUserOffset" not in tap and "baseAngleFor" not in tap,
+     "the rotate tap cycles ONLY the session offset (never persists — "
+     "v1.4.35)")
 lp = qsa[qsa.find("rot.setOnLongClickListener"):qsa.find("topBar.addView(rot,")]
 need("userOffset = 0;" in lp and '"Preview offset reset"' in lp and
      "baseAngleFor" not in lp,
-     "the long-press resets ONLY the user offset to 0 (base untouched)")
-need("Prefs.get(this).i(userOffsetKey(degrees), 0)" in qsa,
-     "the offset default is 0 — the upright-on-open angle rides the table")
-# the theta formula carries base + userOffset (one additive pair)
-need("(sensorOrientation - degrees - producerRot + base" in qsa and
-     "+ userOffset + 720) % 360" in qsa,
-     "theta = (sensor - display - producer + base + userOffset + 720) % 360")
-# the diag: qr open line + the preview line's base=
-need('"qr open model="' in qsa and '" base=" + baseAngleFor(' in qsa and
-     '" offset=" + loadUserOffset(' in qsa and '" mode=" + undoMode' in qsa,
-     "the scanner logs qr open model/sensor/display/base/offset/mode at open")
-need('" base=" + base +' in qsa,
-     "the qr preview diag line carries base=")
+     "the long-press resets ONLY the session offset to 0 (v1.4.35)")
+need("migrateQrOffsetsV1435" in qsa,
+     "the dated migration clears the old qrUserOffset.*/qrRotOffset.* keys "
+     "(v1.4.35, dated 2026-11-30)")
+# the theta formula is the pure function (v1.4.35)
+need("QrPreviewGeom.thetaFor(" in qsa and
+     "sensorOrientation, degrees, producerRot, userOffset)" in qsa,
+     "theta = QrPreviewGeom.thetaFor(sensor - display - producerRot, "
+     "session offset last)")
+# the diag: qr open line — v1.4.35 spells theta= mode= (base/offset gone)
+need('"qr open model="' in qsa and '" theta=" + com.bolt.browser.util.QrPreviewGeom.thetaFor(' in qsa
+     and '" mode=" + undoMode' in qsa,
+     "the scanner logs qr open model/sensor/display/theta/mode at open")
+need('" producer=" + producerRot + " user=" + userOffset' in qsa,
+     "the qr preview diag line carries producer= user= (base= dropped "
+     "with the table — v1.4.35)")
 
 print("  -- the compiled REAL base table --")
 
@@ -156,14 +163,15 @@ def extract_method(src, anchor, end_anchor="\n    }"):
 javac = shutil.which("javac")
 node = shutil.which("node")
 
-m_base = extract_method(qsa, '    static int baseAngleFor(String model, int sensor, int display) {')
-m_undo = extract_method(qsa, '    static String undoModeFor(String model) {')
 m_comp = extract_method(qsa, '    static float compoundAnisotropy(float impX, float impY, float undoX, float undoY) {')
 m_acc = extract_method(qsa, '    static boolean measuredAcceptable(float ix, float iy, float priorX, float priorY) {')
-need(m_base and m_undo and m_comp and m_acc and javac,
-     "the REAL base/undo/compound/acceptance methods are extractable")
+# v1.4.35: the base/undo table methods are GONE — the compiled probe pins
+# the two SURVIVING pure functions (the compound anisotropy + the
+# acceptance window, both diag-only now)
+need(m_comp and m_acc and javac,
+     "the REAL compound/acceptance methods are extractable")
 
-if m_base and m_undo and m_comp and m_acc and javac:
+if m_comp and m_acc and javac:
     with tempfile.TemporaryDirectory() as d:
         src = os.path.join(d, "Probe.java")
         harness = """
@@ -172,25 +180,9 @@ if m_base and m_undo and m_comp and m_acc and javac:
         if (!ok) { System.out.println("MISS: " + what); fails++; }
     }
     public static void main(String[] args) {
-        // ---- the base table over all four displays (field-proven) ----
-        // v1.4.33 re-point (2026-11-27): the PORTRAIT-ONLY LAW — the
-        // v1.4.32 display-scoped rows (90 -> 0, 180 -> 90, 270 -> 180)
-        // are retired with the landscape path; every non-portrait answer
-        // is 0 now.
-        eq("base display 0", Probe.baseAngleFor("RMX2020", 90, 0) == 270);
-        eq("base landscape rows retired",
-                Probe.baseAngleFor("RMX2020", 90, 90) == 0
-                && Probe.baseAngleFor("RMX2020", 90, 180) == 0
-                && Probe.baseAngleFor("RMX2020", 90, 270) == 0);
-        eq("base unknown model/sensor",
-                Probe.baseAngleFor("Pixel 8", 90, 0) == 0
-                && Probe.baseAngleFor(null, 90, 0) == 0
-                && Probe.baseAngleFor("RMX2020", 180, 0) == 0);
-        // the undo-mode table rides unchanged
-        eq("table RMX2020", Probe.undoModeFor("RMX2020").equals("table"));
-        eq("table exact-match only",
-                Probe.undoModeFor("RMX2020N").equals("fill")
-                && Probe.undoModeFor(null).equals("fill"));
+        // v1.4.35 re-point (2026-11-30): the base/undo table probes are
+        // GONE with the tables — the compound anisotropy + the acceptance
+        // window (both diag-only now) carry the compiled probe.
         // ---- the COMPOUND anisotropy ----
         // the corpse: fill-undo (bw/vw, bh/vh) composed with the real
         // uniform-COVER implicit k on the v1.4.30 corpse dims
@@ -231,9 +223,6 @@ if m_base and m_undo and m_comp and m_acc and javac:
 """
         with open(src, "w", encoding="utf-8") as f:
             f.write("public class Probe {\n"
-                    + "    static final String[] COVER_UNDO_MODELS = "
-                    "{ \"RMX2020\" };\n"
-                    + m_base + "\n" + m_undo + "\n"
                     + m_comp + "\n" + m_acc + "\n" + harness + "\n}")
         r = subprocess.run([javac, src], capture_output=True, text=True)
         if r.returncode != 0:
@@ -242,8 +231,8 @@ if m_base and m_undo and m_comp and m_acc and javac:
             r2 = subprocess.run(["java", "-cp", d, "Probe"],
                                 capture_output=True, text=True)
             need(r2.returncode == 0 and "all green" in r2.stdout,
-                 "the REAL base table (4 displays) + the compound anisotropy "
-                 "(corpse 3.784, legs 1.000) + the acceptance window "
+                 "the REAL compound anisotropy (corpse 3.784, legs 1.000) "
+                 "+ the acceptance window "
                  + ("" if r2.returncode == 0 else r2.stdout[:400]))
 
 print()
@@ -280,10 +269,15 @@ need(timeout and "reapplyTransform();" in timeout,
 # against EVERY model and falls down the chain (measured -> table -> fill).
 # measuredAcceptable itself is UNCHANGED (the window law, compiled probes
 # below still pin it).
+# v1.4.35 re-point (2026-11-30): the solve is DIAG-ONLY — the verdict
+# still rides (the diag's verdict= field) but NOTHING is applied on it:
+# undoMode never leaves the always-fill law; the chain (measured ->
+# table -> fill) is deleted from the applied path.
 need(fin and "measuredVerdict(sx[0], sy[0]," in fin
-     and "undoMode = chainMode;" in fin,
-     "the solve is accepted ONLY through the dual-prior verdict — else it "
-     "falls down the chain (measured -> table -> fill)")
+     and "chainMode" not in fin
+     and 'undoMode = "measured"' not in fin,
+     "the solve is DIAG-ONLY: the dual-prior verdict names the diag, "
+     "nothing is applied (the chain is gone — v1.4.35)")
 # v1.4.34 re-point (2026-11-27): the chain prior implicit rides in the
 # DUAL-PRIOR form — both candidate models compose on the ACTIVE (scene)
 # dims via awPrior()/ahPrior() (the fill scales AND the uniform-cover k);
@@ -295,7 +289,7 @@ need("awPrior()" in fin and "ahPrior()" in fin
      "k — both on the ACTIVE dims (v1.4.34 re-point)")
 # the contamination fixture: a synthetic raster captured under a
 # non-identity start transform — the solve must reject or correct
-if m_base and javac and node is not None:
+if m_comp and javac and node is not None:
     pass  # the fixture probe rides the compiled QrCore probe in D below
 if javac:
     m_scan = extract_method(qsa, '    static int[] scanRunsArgb(int[] argb, int w, int h, boolean alongX, int test) {')
