@@ -2283,13 +2283,14 @@ n     *  single background thread (8 s timeouts, ≤4 MB, downsampled to ≤512 
                 String reqHost = u.getHost();
                 if (reqHost == null) return null;
                 com.bolt.browser.util.Prefs p = com.bolt.browser.util.Prefs.get(MediaControlService.this);
-                String base = com.bolt.browser.util.Fx.baseDomain(pageHost);
-                if (p.siteAdblock(base) == 1) { /* site forces blocking */ }
+                // v1.4.36 — the exact-host key (Prefs resolves
+                // exact-first with the base fallback)
+                if (p.siteAdblock(pageHost) == 1) { /* site forces blocking */ }
                 else if (!p.adblockEnabled()) return null;
-                else if (p.siteBool(base, "noAds", false)) return null;
-                else if (p.siteAdblock(base) == 0) return null;
+                else if (p.siteBool(pageHost, "noAds", false)) return null;
+                else if (p.siteAdblock(pageHost) == 0) return null;
                 if (inferType(request) == com.bolt.browser.adblock.FilterEngine.Type.DOCUMENT) return null;
-                java.util.List<String> siteRules = p.siteFilters(base);
+                java.util.List<String> siteRules = p.siteFilters(pageHost);
                 if (com.bolt.browser.adblock.FilterEngine.get()
                         .blocked(url, pageHost, inferType(request), siteRules)) {
                     return new android.webkit.WebResourceResponse("text/plain", "utf-8",

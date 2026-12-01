@@ -606,9 +606,10 @@ public class Tab {
             // site prefs are always stored under the BASE domain (youtube.com),
             // never under the full host (www.youtube.com) -- reading with the raw
             // host made the UA / desktop toggles silently do nothing.
-            String base = Fx.baseDomain(host);
-            if (p.siteBool(base, "desktop", false)) idx = 1;
-            int siteUa = p.siteInt(base, "ua", -1);
+            // v1.4.36 — the exact-host key (Prefs resolves exact-first
+            // with the base fallback; the base key was the sibling corpse)
+            if (p.siteBool(host, "desktop", false)) idx = 1;
+            int siteUa = p.siteInt(host, "ua", -1);
             // v1.3.88: only a REAL per-site UA choice (1+) overrides — the
             // desktop toggle and the global preference must both be able to
             // beat a stored 0 ("Default (mobile)", the chooser's first
@@ -760,8 +761,8 @@ public class Tab {
         if (w == null) return;
         try {
             Prefs p = Prefs.get(c);
-            String base = Fx.baseDomain(Fx.hostOf(url == null ? "" : url));
-            int z = p.siteInt(base, "zoom", -1);
+            // v1.4.36 — the exact-host key (exact-first resolution)
+            int z = p.siteInt(Fx.hostOf(url == null ? "" : url), "zoom", -1);
             w.getSettings().setTextZoom(z >= 60 ? Math.min(z, 300) : p.fontSize());
         } catch (Throwable t) {
             try { w.getSettings().setTextZoom(Prefs.get(c).fontSize()); } catch (Throwable ignored) {}
@@ -819,9 +820,10 @@ public class Tab {
         try {
             boolean siteDark;
             try {
-                String base = Fx.baseDomain(Fx.hostOf(url == null ? "" : url));
+                // v1.4.36 — the exact-host key (exact-first resolution)
                 Prefs p = Prefs.get(c);
-                siteDark = p.siteBool(base, "dark", p.webDark());
+                siteDark = p.siteBool(Fx.hostOf(url == null ? "" : url),
+                        "dark", p.webDark());
             } catch (Throwable t) {
                 siteDark = Prefs.get(c).webDark();
             }

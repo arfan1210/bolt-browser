@@ -41,3 +41,15 @@ P3 (the desktop-mode hop corpse: Google search in desktop mode -> tap the
   ComparisonFailure: desktop UA before, mobile UA after the click); GREEN
   after the fix — the override returns false with the UA untouched, and the
   heal still flips the UA at START time (onPageStarted).
+
+P4 (per-host site settings: one subdomain's JavaScript toggle hit every
+    sibling — the settings resolved by BASE domain)
+  [18] p4-base-only-resolution RED  siteBool/siteInt read the caller's key
+       only; no exact-host-first resolution, no base fallback inside Prefs
+  [19] p4-toggles-write-the-exact-host RED  the toggles wrote the BASE
+       domain (curDomain) — a sibling could not opt out of the base entry
+  behavioral leg (PrefsSiteHostTest, Robolectric, example.edu fixtures):
+  RED on the unfixed tree — 4/5 probes failed (the base entry did not serve
+  the sibling; the host entry could not beat the base via the fallback);
+  GREEN after the fix — 5/5 (host-beats-base, base-fallback, sibling
+  independence, int/adblock tri-state fallbacks, unrelated untouched).

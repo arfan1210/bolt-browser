@@ -1734,7 +1734,8 @@ public class BrowserActivity extends AppCompatActivity {
 
     private boolean siteBlockBg(Tab t) {
         String host = Fx.hostOf(t.url);
-        return !host.isEmpty() && prefs.siteBool(Fx.baseDomain(host), "noBg", false);
+        // v1.4.36 — the exact-host key (Prefs resolves exact-first)
+        return !host.isEmpty() && prefs.siteBool(host, "noBg", false);
     }
 
     protected void wipeIncognito() {
@@ -3121,11 +3122,11 @@ public class BrowserActivity extends AppCompatActivity {
 
     /** toggle this site's dark override + reload (page-menu chip). */
     protected void toggleSiteDark() {
-        final String base = curDomain();
-        boolean now = !siteDarkNow(base);
-        prefs.setSite(base, "dark", now);
+        final String host = curHost();   // v1.4.36 — the exact-host key
+        boolean now = !siteDarkNow(host);
+        prefs.setSite(host, "dark", now);
         dismissAllOverlays();
-        Fx.toast(this, "Dark site " + (now ? "ON" : "OFF") + " · " + base);
+        Fx.toast(this, "Dark site " + (now ? "ON" : "OFF") + " · " + host);
         Tab t = activeTab();
         if (t != null && t.web != null && !t.isHome) {
             t.applyWebDark(this, t.web);
@@ -3145,18 +3146,18 @@ public class BrowserActivity extends AppCompatActivity {
     /** v1.3.40 — toggle this site's tracker-cleaning override (page-menu
      *  row; the global master switch lives in Privacy). */
     protected void toggleSiteClean() {
-        final String base = curDomain();
-        boolean now = !siteCleanNow(base);
-        prefs.setSite(base, "clean", now);
+        final String host = curHost();   // v1.4.36 — the exact-host key
+        boolean now = !siteCleanNow(host);
+        prefs.setSite(host, "clean", now);
         dismissAllOverlays();
-        Fx.toast(this, "Tracker cleaning " + (now ? "ON" : "OFF") + " · " + base);
+        Fx.toast(this, "Tracker cleaning " + (now ? "ON" : "OFF") + " · " + host);
     }
 
     /** v1.3.40 — PER-SITE ZOOM (round-4 #5): slider dialog 60–200% with a
      *  "Default" reset; applies live via Tab.applyZoom (textZoom — no
      *  reload). Pairs with the per-site dark/desktop overrides. */
     protected void siteZoomDialog() {
-        final String base = curDomain();
+        final String base = curHost();   // v1.4.36 — the exact-host key
         if (base == null || base.isEmpty()) {
             Fx.toast(this, "Open a page first");
             return;
@@ -3933,8 +3934,7 @@ public class BrowserActivity extends AppCompatActivity {
             if (incognito || host == null || host.isEmpty()
                     || pass == null || pass.isEmpty()) return;
             if (!prefs.b("pwSave", true)) return;
-            String base = Fx.baseDomain(host);
-            if (prefs.siteBool(base, "noPwSave", false)) return;
+            if (prefs.siteBool(host, "noPwSave", false)) return;   // v1.4.36 exact-host
             final String user0 = user == null ? "" : user;
             if (com.bolt.browser.util.PasswordVault.savedAlready(this, host, user0, pass))
                 return;   // this exact login is already current
@@ -3973,7 +3973,7 @@ public class BrowserActivity extends AppCompatActivity {
                                 });
                             }, "bolt-pwsave").start();
                         } else if (idx == 2) {
-                            prefs.setSite(base, "noPwSave", true);
+                            prefs.setSite(host, "noPwSave", true);   // v1.4.36 exact-host
                         }
                     });
         } catch (Throwable ignored) {}
@@ -6216,7 +6216,7 @@ public class BrowserActivity extends AppCompatActivity {
                 t.isHome = false;
             }
         } else {
-            boolean noJs = prefs.siteBool(Fx.baseDomain(host), "noJs", false);
+            boolean noJs = prefs.siteBool(host, "noJs", false);   // v1.4.36 exact-host
             t.web.getSettings().setJavaScriptEnabled(!noJs);
             t.web.loadUrl(url);
             showTab(tm.active);
@@ -6341,8 +6341,8 @@ public class BrowserActivity extends AppCompatActivity {
 
             // non-web schemes -> external apps
             if (!url.startsWith("http:") && !url.startsWith("https:")) {
-                String base = Fx.baseDomain(curHost);
-                boolean noExt = prefs.siteBool(base, "noExt", false);
+                boolean noExt = prefs.siteBool(curHost, "noExt",
+                        false);   // v1.4.36 — the exact-host key
                 if (noExt) {
                     Fx.toast(BrowserActivity.this, "External app blocked");
                     return true;
@@ -6388,7 +6388,8 @@ public class BrowserActivity extends AppCompatActivity {
 
             // block 3rd-party navigation per-site
             if (!curHost.isEmpty() && !host.isEmpty()
-                    && prefs.siteBool(Fx.baseDomain(curHost), "block3rd", false)
+                    && prefs.siteBool(curHost, "block3rd",
+                            false)   // v1.4.36 exact-host
                     && !Fx.baseDomain(host).equals(Fx.baseDomain(curHost))) {
                 Fx.toast(BrowserActivity.this, "Blocked 3rd-party site: " + host);
                 return true;
@@ -6416,10 +6417,11 @@ public class BrowserActivity extends AppCompatActivity {
             // to that WebView.
             Tab navTab = tabOf(view);
             if (navTab == null) navTab = activeTab();
-            String bd = Fx.baseDomain(host);
             navTab.url = url;
             try {
-                boolean noJs = prefs.siteBool(bd, "noJs", false);
+                // v1.4.36 — the exact-host key (Prefs resolves exact-first
+                // with the base fallback; bd (the base) was the corpse key)
+                boolean noJs = prefs.siteBool(host, "noJs", false);
                 view.getSettings().setJavaScriptEnabled(!noJs);
                 // v1.4.36 — THE UA WRITE IS GONE FROM THE CLICK PATH (the
                 // desktop->mobile hop corpse: a desktop-mode page, tap a
@@ -6493,18 +6495,19 @@ public class BrowserActivity extends AppCompatActivity {
                     return empty();
                 }
 
-                String base = Fx.baseDomain(pageHost);
-                if (prefs.siteAdblock(base) == 1) { /* site forces blocking */ }
+                // v1.4.36 — the exact-host key (Prefs resolves
+                // exact-first with the base fallback)
+                if (prefs.siteAdblock(pageHost) == 1) { /* site forces blocking */ }
                 else if (!prefs.adblockEnabled()) return null;
-                else if (prefs.siteBool(base, "noAds", false)) return null; // allowlisted
-                else if (prefs.siteAdblock(base) == 0) return null;         // site disabled
+                else if (prefs.siteBool(pageHost, "noAds", false)) return null; // allowlisted
+                else if (prefs.siteAdblock(pageHost) == 0) return null;         // site disabled
 
                 FilterEngine.Type type = inferType(request);
                 if (type == FilterEngine.Type.DOCUMENT) return null;
                 if (type == FilterEngine.Type.MEDIA) {
                     // be conservative: only block media when rule targets media explicitly
                 }
-                List<String> siteRules = prefs.siteFilters(base);
+                List<String> siteRules = prefs.siteFilters(pageHost);   // v1.4.36 exact-host
                 if (FilterEngine.get().blocked(url, pageHost, type, siteRules)) {
                     return empty();
                 }
@@ -6789,6 +6792,8 @@ public class BrowserActivity extends AppCompatActivity {
          *  finish-only pass injected LIST selectors even with the adblock
          *  OFF — only the user's own rules should survive that. */
         protected boolean adblockListsOn(String base) {
+            // v1.4.36 — the callers hand the EXACT host now; Prefs
+            // resolves exact-first with the base fallback
             int siteMode = prefs.siteAdblock(base);
             return siteMode == 1
                     || (prefs.adblockEnabled()
@@ -7615,10 +7620,10 @@ public class BrowserActivity extends AppCompatActivity {
             for (String r : request.getResources()) {
                 if (r.equals(PermissionRequest.RESOURCE_VIDEO_CAPTURE)) {
                     any = true;
-                    if (prefs.siteBool(base, "noCam", false)) denied = true;
+                    if (prefs.siteBool(host, "noCam", false)) denied = true;   // v1.4.36 exact-host
                 } else if (r.equals(PermissionRequest.RESOURCE_AUDIO_CAPTURE)) {
                     any = true;
-                    if (prefs.siteBool(base, "noMic", false)) denied = true;
+                    if (prefs.siteBool(host, "noMic", false)) denied = true;   // v1.4.36 exact-host
                 }
             }
             if (!any) { // other permissions (midi etc) -> deny
@@ -8163,11 +8168,11 @@ public class BrowserActivity extends AppCompatActivity {
                 if (!url.startsWith("http")) return null;
                 String pageHost = Fx.hostOf(v.getUrl() != null ? v.getUrl() : "");
                 if (pageHost == null || pageHost.isEmpty()) return null;
-                String base = Fx.baseDomain(pageHost);
-                if (prefs.siteAdblock(base) == 1) { /* site forces blocking */ }
+                // v1.4.36 — the exact-host key (Prefs resolves exact-first)
+                if (prefs.siteAdblock(pageHost) == 1) { /* site forces blocking */ }
                 else if (!prefs.adblockEnabled()) return null;
-                else if (prefs.siteBool(base, "noAds", false)) return null;
-                else if (prefs.siteAdblock(base) == 0) return null;
+                else if (prefs.siteBool(pageHost, "noAds", false)) return null;
+                else if (prefs.siteAdblock(pageHost) == 0) return null;
                 if (FilterEngine.get().blocked(url, pageHost,
                         FilterEngine.Type.OTHER, null)) {
                     return emptyChildResponse();
@@ -8271,7 +8276,7 @@ public class BrowserActivity extends AppCompatActivity {
     private void promptOrdinaryPopup(String pu) {
         if (pu == null || pu.equals("about:blank")) return;
         try {
-            final String base = Fx.baseDomain(Fx.hostOf(activeTab().url));
+            final String base = Fx.hostOf(activeTab().url);   // v1.4.36 — the exact-host key (popupAllow is a per-host setting)
             new AlertDialog.Builder(BrowserActivity.this)
                     .setTitle(R.string.popup_title)
                     .setMessage(getString(R.string.popup_msg, pu.length() > 80 ? pu.substring(0, 80) + "…" : pu))
@@ -12829,7 +12834,7 @@ public class BrowserActivity extends AppCompatActivity {
         hideQuickPanel();
         ensureBarsShown();   // v1.3.33: the panel anchors under the top bar
         final Tab t = activeTab();
-        final String base = curDomain();
+        final String base = curHost();   // v1.4.36 — the exact-host key
         final boolean onWeb = !t.isHome && !base.isEmpty();
         int dim = Fx.tint(this);
         int txt = Fx.txt(this);
@@ -13968,20 +13973,20 @@ public class BrowserActivity extends AppCompatActivity {
         MenuRow sd = row(R.drawable.ic_moon, "Dark site",
                 "Force a dark version of THIS site only (stored as a site override; the global toggle stays in Appearance).",
                 v -> toggleSiteDark());
-        sd.value = siteDarkNow(curDomain()) ? "ON" : "OFF";
+        sd.value = siteDarkNow(curHost()) ? "ON" : "OFF";   // v1.4.36 exact-host
         rows.add(sd);
         // v1.3.40 — PER-SITE ZOOM (round-4 #5): a remembered textZoom
         // override for this site, like desktop/dark.
         MenuRow pz = row(R.drawable.ic_tune, "Site zoom",
                 "A text-size override remembered for this site — for sites with tiny or huge text. Default follows the global font size.",
                 v -> siteZoomDialog());
-        int zPct = prefs.siteInt(curDomain(), "zoom", -1);
+        int zPct = prefs.siteInt(curHost(), "zoom", -1);   // v1.4.36 exact-host
         pz.value = zPct >= 60 ? zPct + "%" : "Default";
         rows.add(pz);
         MenuRow desk = row(R.drawable.ic_desktop, getString(R.string.desktop_site),
                 "Load the desktop version of this site (per-site user agent override).",
                 v -> {
-                    String base = curDomain();
+                    String base = curHost();   // v1.4.36 — the exact-host key
                     boolean now = !prefs.siteBool(base, "desktop", false);
                     prefs.setSite(base, "desktop", now);
                     dismissAllOverlays();
@@ -13990,7 +13995,7 @@ public class BrowserActivity extends AppCompatActivity {
                         t.web.reload();
                     }
                 });
-        String base = curDomain();
+        String base = curHost();   // v1.4.36 — the exact-host key
         desk.value = prefs.siteBool(base, "desktop", false) ? "ON" : "OFF";
         rows.add(desk);
 
@@ -14178,10 +14183,18 @@ public class BrowserActivity extends AppCompatActivity {
         return Fx.baseDomain(Fx.hostOf(activeTab().url));
     }
 
+    /** v1.4.36 — THE EXACT HOST of the active tab (the per-host site
+     *  settings' key): the settings paths key their overrides on the
+     *  exact host now (Prefs resolves exact-first with the base fallback,
+     *  so a host without its own entry still inherits the base's). */
+    protected String curHost() {
+        return Fx.hostOf(activeTab().url);
+    }
+
     // ------------------------------------------------------------ site settings
 
     protected void showSiteSettings() {
-        final String domain = curDomain();
+        final String domain = curHost();   // v1.4.36 — THE PER-HOST SHEET: the exact host's own overrides (Prefs resolves exact-first; the base still applies where the host carries none)
         if (domain.isEmpty()) {
             Fx.toast(this, "Open a website first");
             return;

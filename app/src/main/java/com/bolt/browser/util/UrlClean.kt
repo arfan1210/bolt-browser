@@ -83,8 +83,8 @@ object UrlClean {
         return try {
             val p = Prefs.get(ctx)
             val host = Fx.hostOf(url ?: return p.cleanTrackers())
-            val base = Fx.baseDomain(host)
-            p.siteBool(base, "clean", p.cleanTrackers())
+            p.siteBool(host, "clean",
+                    p.cleanTrackers())   // v1.4.36 — the exact-host key (exact-first resolution)
         } catch (t: Throwable) {
             true
         }

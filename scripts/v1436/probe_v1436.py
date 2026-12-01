@@ -592,6 +592,67 @@ def main():
             p.fail("the hop probe (UaHopTest) is missing from the suite")
     probes.append(p)
 
+    # ---- P4: the per-host site settings ------------------------------------
+    prefs_src = rd(src, "app/src/main/java/com/bolt/browser/util/Prefs.java")
+
+    p = Probe(18, "p4-base-only-resolution")
+    if not prefs_src:
+        p.fail("Prefs.java missing")
+    else:
+        body = strip_comments(prefs_src)
+        exact_first = ("siteBool" in body and "EXACT-HOST-FIRST" in prefs_src)
+        test = rd(src, "app/src/test/java/com/bolt/browser/util/"
+                       "PrefsSiteHostTest.java")
+        if not exact_first:
+            m = re.search(r"public boolean siteBool\(String domain, String key, "
+                          r"boolean def\) \{(.*?)\n    \}", body, re.S)
+            fb = m.group(1) if m else ""
+            if "baseDomain" not in fb:
+                p.ok("field symptom reproduced: site prefs resolve by the "
+                     "caller's key only (the callers passed Fx.baseDomain) — "
+                     "one subdomain's toggle hits every sibling; no "
+                     "exact-host-first resolution, no base fallback inside "
+                     "Prefs")
+            else:
+                p.fail("unexpected resolution shape")
+        else:
+            if test and "sub.example.edu" in test:
+                p.fail("FIXED TREE: the exact-host-first law is in Prefs "
+                       "(siteBool/siteInt/siteAdblock/siteFilters/siteZaps) "
+                       "+ the Robolectric leg PrefsSiteHostTest pins "
+                       "host-beats-base, base-fallback, sibling "
+                       "independence, unrelated-untouched on example.edu "
+                       "fixtures (probe green)")
+            else:
+                p.fail("the exact-first law exists but its probe is missing")
+    probes.append(p)
+
+    p = Probe(19, "p4-toggles-write-the-exact-host")
+    if not bact_src:
+        p.fail("BrowserActivity.java missing")
+    else:
+        clean = strip_comments(bact_src)
+        # the settings writes key the exact host: curHost() feeds the quick
+        # panel + the sheet + the menu toggles (a base-keyed setSite below
+        # the v1.4.36 marker would be a corpse)
+        sheet_exact = "showSiteSettings() {\n        final String domain = curHost();" in clean.replace(
+            "   // v1.4.36 — THE PER-HOST SHEET: the exact host's own overrides (Prefs resolves exact-first; the base still applies where the host carries none)", "")
+        quick_exact = "final String base = curHost();" in clean
+        curhost_def = "protected String curHost()" in clean
+        tab_exact = strip_comments(rd(src, "app/src/main/java/com/bolt/browser/core/Tab.java"))
+        tab_exact = 'siteBool(host, "desktop"' in tab_exact
+        if curhost_def and sheet_exact and quick_exact and tab_exact:
+            p.fail("FIXED TREE: the toggles write the EXACT host (curHost "
+                   "feeds the quick panel, the per-site sheet, the menu "
+                   "toggles; Tab.applyUaFor/applyZoom/applyWebDark read the "
+                   "exact host; no migration — a sibling's own entry beats "
+                   "the base, probe green)")
+        else:
+            p.ok("field symptom reproduced: the toggles write the BASE "
+                 "domain (curDomain) — a sibling's toggle cannot opt out of "
+                 "the base's entry")
+    probes.append(p)
+
     return finish(args, probes, tmp)
 
 

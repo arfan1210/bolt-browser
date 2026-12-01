@@ -435,13 +435,40 @@ public class Prefs {
     }
 
     public boolean siteBool(String domain, String key, boolean def) {
-        JSONObject o = site(domain, false);
-        return o.optBoolean(key, def);
+        // v1.4.36 — THE EXACT-HOST-FIRST LAW (the subdomain-independence
+        // fix): resolution tries the EXACT host first, then falls back to
+        // the base domain. The corpse: everything resolved by BASE domain
+        // (the callers passed Fx.baseDomain(host)), so one subdomain's
+        // JavaScript toggle hit every sibling. Now: an override stored
+        // under the exact host WINS; a base entry still applies where the
+        // host carries none of its own (the shared-base groups keep
+        // today's behavior unless a per-host entry exists); unrelated
+        // domains are untouched. No migration: re-toggling a sibling
+        // creates its own host override that beats the base entry.
+        if (domain != null && !domain.isEmpty()) {
+            JSONObject o = site(domain, false);
+            if (o.has(key)) return o.optBoolean(key, def);
+            String base = Fx.baseDomain(domain);
+            if (base != null && !base.isEmpty() && !base.equals(domain)) {
+                o = site(base, false);
+                if (o.has(key)) return o.optBoolean(key, def);
+            }
+        }
+        return def;
     }
 
     public int siteInt(String domain, String key, int def) {
-        JSONObject o = site(domain, false);
-        return o.optInt(key, def);
+        // v1.4.36 — the exact-host-first law (see siteBool).
+        if (domain != null && !domain.isEmpty()) {
+            JSONObject o = site(domain, false);
+            if (o.has(key)) return o.optInt(key, def);
+            String base = Fx.baseDomain(domain);
+            if (base != null && !base.isEmpty() && !base.equals(domain)) {
+                o = site(base, false);
+                if (o.has(key)) return o.optInt(key, def);
+            }
+        }
+        return def;
     }
 
     public void setSite(String domain, String key, Object value) {
@@ -454,18 +481,43 @@ public class Prefs {
         } catch (Throwable ignored) {}
     }
 
-    /** tri-state: -1 = follow global */
+    /** tri-state: -1 = follow global. v1.4.36 — the exact-host-first law
+     *  (see siteBool): a per-host adblock override beats the base entry;
+     *  the base applies where the host carries none. */
     public int siteAdblock(String domain) {
-        JSONObject o = site(domain, false);
-        if (!o.has("adblock")) return -1;
-        return o.optBoolean("adblock") ? 1 : 0;
+        if (domain != null && !domain.isEmpty()) {
+            JSONObject o = site(domain, false);
+            if (o.has("adblock")) return o.optBoolean("adblock") ? 1 : 0;
+            String base = Fx.baseDomain(domain);
+            if (base != null && !base.isEmpty() && !base.equals(domain)) {
+                o = site(base, false);
+                if (o.has("adblock")) return o.optBoolean("adblock") ? 1 : 0;
+            }
+        }
+        return -1;
     }
 
     public List<String> siteFilters(String domain) {
+        // v1.4.36 — the exact-host-first law (see siteBool): the per-host
+        // rule list wins over the base's, the base applies where the host
+        // carries none.
+        JSONArray a = siteFiltersRaw(domain, "filters");
         List<String> out = new ArrayList<>();
-        JSONArray a = site(domain, false).optJSONArray("filters");
         if (a != null) for (int i = 0; i < a.length(); i++) out.add(a.optString(i));
         return out;
+    }
+
+    /** the exact-host-first lookup of a list-valued site key. */
+    private JSONArray siteFiltersRaw(String domain, String key) {
+        if (domain != null && !domain.isEmpty()) {
+            JSONArray a = site(domain, false).optJSONArray(key);
+            if (a != null) return a;
+            String base = Fx.baseDomain(domain);
+            if (base != null && !base.isEmpty() && !base.equals(domain)) {
+                return site(base, false).optJSONArray(key);
+            }
+        }
+        return null;
     }
 
     public void addSiteFilter(String domain, String rule) {
@@ -480,10 +532,11 @@ public class Prefs {
         } catch (Throwable ignored) {}
     }
 
-    /** element zaps: CSS selectors always hidden on this site */
+    /** element zaps: CSS selectors always hidden on this site. v1.4.36 —
+     *  the exact-host-first law (see siteBool). */
     public List<String> siteZaps(String domain) {
+        JSONArray a = siteFiltersRaw(domain, "zaps");
         List<String> out = new ArrayList<>();
-        JSONArray a = site(domain, false).optJSONArray("zaps");
         if (a != null) for (int i = 0; i < a.length(); i++) out.add(a.optString(i));
         return out;
     }

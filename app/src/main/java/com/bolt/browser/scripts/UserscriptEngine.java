@@ -298,7 +298,8 @@ public class UserscriptEngine {
         if (!p.b("userscripts", true)) return out;
         String host = Fx.hostOf(url);
         if (host != null && !host.isEmpty()
-                && p.siteBool(Fx.baseDomain(host), "noScripts", false)) return out;
+                && p.siteBool(host, "noScripts",
+                        false)) return out;   // v1.4.36 exact-host
         for (Script s : all(c)) {
             if (!matches(s, url)) continue;
             if (phase != null && !phaseFor(s).equals(phase)) continue;
