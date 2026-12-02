@@ -11139,37 +11139,136 @@ public class BrowserActivity extends AppCompatActivity {
                 });
             }
             if (opts.isEmpty()) return;
+            // v1.4.37 wip5 (P5) — THE THEMED LINK SHEET: drag handle
+            // (Ui.sheetBody's own), the HOST CHIP (favicon + host in a
+            // rounded pill), ICON ROWS (accent press states via pressFx —
+            // the icon tint flips accent + the row scales on press), the
+            // 24 dp corner floor and the spring enter/exit
+            // (Ui.springAnimatedSheet / springDismissSheet — the spring
+            // feel without a new dependency: the size law). The action set
+            // and the laws (anchor-first, the resolved URL, the
+            // spawned-tab opener) are UNCHANGED.
             LinearLayout list = com.bolt.browser.util.Ui.sheetBody(this);
             int pad = Fx.dp(this, 16);
-            android.widget.TextView head = new android.widget.TextView(this);
-            head.setText(isImage ? Fx.hostOf(imageExtra)
-                    : Fx.hostOf(a0 == null ? "" : a0));
-            head.setTextSize(14f);
-            head.setTypeface(com.bolt.browser.util.Ui.medium());
-            head.setTextColor(Fx.dim(this));
-            head.setMaxLines(1);
-            head.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
-            head.setPadding(pad, pad, pad, Fx.dp(this, 4));
-            list.addView(head, new LinearLayout.LayoutParams(-1, -2));
+            // the host chip + favicon
+            String chipHost = isImage ? Fx.hostOf(imageExtra)
+                    : Fx.hostOf(a0 == null ? "" : a0);
+            if (chipHost == null) chipHost = "";
+            android.widget.LinearLayout chip = new android.widget.LinearLayout(this);
+            chip.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+            chip.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            android.graphics.drawable.GradientDrawable chipBg =
+                    new android.graphics.drawable.GradientDrawable();
+            chipBg.setCornerRadius(Fx.dp(this, 20));
+            chipBg.setColor((Fx.accent(this) & 0x00FFFFFF) | 0x14000000);
+            chip.setBackground(chipBg);
+            chip.setPadding(Fx.dp(this, 10), Fx.dp(this, 6),
+                    Fx.dp(this, 12), Fx.dp(this, 6));
+            ImageView fav = new ImageView(this);
+            Bitmap fbm = null;
+            try { fbm = com.bolt.browser.util.FaviconStore.load(this, chipHost); }
+            catch (Throwable ignored) {}
+            if (fbm != null && !fbm.isRecycled()) fav.setImageBitmap(fbm);
+            else fav.setImageResource(R.mipmap.ic_launcher);
+            fav.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            chip.addView(fav, new android.widget.LinearLayout.LayoutParams(
+                    Fx.dp(this, 22), Fx.dp(this, 22)));
+            TextView chipTv = new TextView(this);
+            chipTv.setText(chipHost);
+            chipTv.setTextSize(13f);
+            chipTv.setTypeface(com.bolt.browser.util.Ui.medium());
+            chipTv.setTextColor(Fx.txt(this));
+            chipTv.setMaxLines(1);
+            chipTv.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+            android.widget.LinearLayout.LayoutParams clp =
+                    new android.widget.LinearLayout.LayoutParams(-2, -2);
+            clp.leftMargin = Fx.dp(this, 8);
+            chip.addView(chipTv, clp);
+            android.widget.LinearLayout.LayoutParams chipLp =
+                    new android.widget.LinearLayout.LayoutParams(-2, -2);
+            chipLp.topMargin = Fx.dp(this, 10);
+            list.addView(chip, chipLp);
+            // the icon rows (the SAME options/actions the sheet always had)
+            int[][] icons = new int[opts.size()][];
+            int k = 0;
+            for (String opt : opts) {
+                int ic;
+                String o = opt == null ? "" : opt;
+                if (o.equals(getString(R.string.download_image))
+                        || o.equals(getString(R.string.copy_image_url))
+                        || o.equals(getString(R.string.share_image_url))
+                        || o.equals(getString(R.string.open_image_new_tab))) {
+                    ic = o.equals(getString(R.string.download_image))
+                            ? R.drawable.ic_dl_image
+                            : o.equals(getString(R.string.copy_image_url))
+                                    ? R.drawable.ic_copy
+                                    : o.equals(getString(R.string.share_image_url))
+                                            ? R.drawable.ic_share
+                                            : R.drawable.ic_open_new;
+                } else if (o.equals(getString(R.string.open_in_new_tab))) {
+                    ic = R.drawable.ic_open_new;
+                } else if (o.equals(getString(R.string.open_in_background_tab))) {
+                    ic = R.drawable.ic_plus;
+                } else if (o.equals(getString(R.string.copy_link))) {
+                    ic = R.drawable.ic_copy;
+                } else if (o.equals(getString(R.string.share_link))) {
+                    ic = R.drawable.ic_share;
+                } else {
+                    ic = R.drawable.ic_globe;
+                }
+                icons[k++] = new int[]{ic};
+            }
+            final android.app.Dialog[] holder = new android.app.Dialog[1];
             for (int i = 0; i < opts.size(); i++) {
                 final int fi = i;
                 LinearLayout row = new LinearLayout(this);
                 row.setOrientation(LinearLayout.HORIZONTAL);
                 row.setGravity(Gravity.CENTER_VERTICAL);
-                row.setPadding(pad, Fx.dp(this, 12), pad, Fx.dp(this, 12));
-                android.widget.TextView tv = new android.widget.TextView(this);
+                row.setPadding(pad, Fx.dp(this, 14), pad, Fx.dp(this, 14));
+                ImageView riv = new ImageView(this);
+                riv.setImageResource(icons[i][0]);
+                int tint = Fx.txt(this);
+                riv.setColorFilter(tint);
+                riv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                row.addView(riv, new android.widget.LinearLayout.LayoutParams(
+                        Fx.dp(this, 22), Fx.dp(this, 22)));
+                TextView tv = new TextView(this);
                 tv.setText(opts.get(i));
-                tv.setTextSize(16f);
+                tv.setTextSize(15.5f);
                 tv.setTextColor(Fx.txt(this));
-                row.addView(tv, new LinearLayout.LayoutParams(-2, -2));
-                row.setBackground(com.bolt.browser.util.Ui.rowBg(this));
+                android.widget.LinearLayout.LayoutParams tlp =
+                        new android.widget.LinearLayout.LayoutParams(-2, -2);
+                tlp.leftMargin = Fx.dp(this, 16);
+                row.addView(tv, tlp);
+                android.graphics.drawable.GradientDrawable rowBg =
+                        new android.graphics.drawable.GradientDrawable();
+                rowBg.setCornerRadius(Fx.dp(this, 14));
+                rowBg.setColor(0x00000000);
+                row.setBackground(rowBg);
                 row.setOnClickListener(v -> {
-                    try { com.bolt.browser.util.Ui.tap(v); } catch (Throwable ignored) {}
+                    try {
+                        com.bolt.browser.util.Ui.springDismissSheet(holder[0]);
+                    } catch (Throwable ignored) {}
                     acts.get(fi).run();
                 });
-                list.addView(row, new LinearLayout.LayoutParams(-1, -2));
+                // THE ACCENT PRESS STATE (the icon flips accent + the row
+                // scales — pressFx's law owns the tap haptic too; the row
+                // restores its own tint)
+                pressFx(row, riv, tint);
+                android.widget.LinearLayout.LayoutParams rlp =
+                        new android.widget.LinearLayout.LayoutParams(-1, -2);
+                rlp.topMargin = Fx.dp(this, 2);
+                list.addView(row, rlp);
             }
-            com.bolt.browser.util.Ui.showSheet(this, list);
+            // the spring enter/exit + the 24 dp corners; the dialog rides
+            // the activity's sheetDialog (dismissAllOverlays' contract)
+            try {
+                sheetDialog = com.bolt.browser.util.Ui.springAnimatedSheet(this, list);
+                holder[0] = sheetDialog;
+            } catch (Throwable t2) {
+                try { com.bolt.browser.util.Ui.showSheet(this, list); }
+                catch (Throwable ignored) {}
+            }
         } catch (Throwable t) {
             try { Fx.toast(this, getString(R.string.qr_not_found)); } catch (Throwable ignored) {}
         }

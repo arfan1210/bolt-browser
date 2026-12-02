@@ -737,6 +737,80 @@ public class Ui {
         return d;
     }
 
+    /** the sheet background with a 24 dp corner FLOOR (v1.4.37 wip5 P5 —
+     *  the themed link sheet's ask; the shared sheetBg keeps the skin's
+     *  own radius law — this floor never SHARPENS a skin, it only rounds
+     *  a sharp one up to the floor for this sheet). */
+    public static GradientDrawable sheetBgFloor(Context c, int floorDp) {
+        GradientDrawable g = sheetBg(c);
+        int r = Math.max(Fx.dp(c, floorDp), Fx.dp(c, Math.min(28, Fx.radius(c) + 4)));
+        g.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
+        return g;
+    }
+
+    /**
+     * v1.4.37 wip5 (P5) — THE SPRING-ANIMATED SHEET (springAnimatedSheet):
+     * the themed bottom sheet's enter/exit. The ENTER rides a springy
+     * overshoot (scale 0.9 -> 1 with OvershootInterpolator + the alpha
+     * ramp — the spring feel without a new dependency: the size law
+     * forbids androidx.dynamicanimation for one animation); the EXIT
+     * fades + slides the sheet down 140 ms before the dialog dismisses.
+     * The 24 dp corner floor rides (sheetBgFloor). Same window mechanics,
+     * same night veil, same dismissal contract as showSheetView.
+     */
+    public static Dialog springAnimatedSheet(Activity a, LinearLayout body) {
+        body.setBackground(sheetBgFloor(a, 24));
+        Dialog d = new Dialog(a);
+        d.setContentView(body);
+        Window w = d.getWindow();
+        if (w != null) {
+            w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+            w.setLayout(-1, -2);
+            w.setGravity(Gravity.BOTTOM);
+        }
+        // the ENTER spring (runs after the window attaches)
+        try {
+            body.setAlpha(0f);
+            body.setScaleX(0.9f);
+            body.setScaleY(0.9f);
+            body.setPivotY(body.getHeight() > 0 ? body.getHeight() : 1f);
+            d.setOnShowListener(dd -> {
+                try {
+                    body.animate().alpha(1f).scaleX(1f).scaleY(1f)
+                            .setDuration(260L)
+                            .setInterpolator(new android.view.animation
+                                    .OvershootInterpolator(1.1f))
+                            .start();
+                } catch (Throwable ignored) {}
+            });
+        } catch (Throwable ignored) {}
+        d.show();
+        try { com.bolt.browser.util.NightScreen.attachDialog(d); } catch (Throwable ignored) {}
+        // the EXIT: animateOutSheet + dismiss (the spring slides the sheet
+        // down under the screen edge)
+        return d;
+    }
+
+    /** v1.4.37 wip5 (P5) — the spring EXIT: fade + slide down, then
+     *  dismiss. Safe on any showing dialog. */
+    public static void springDismissSheet(Dialog d) {
+        try {
+            if (d == null || !d.isShowing()) return;
+            View c = d.getWindow() != null
+                    ? d.getWindow().getDecorView() : null;
+            if (c == null) { d.dismiss(); return; }
+            c.animate().alpha(0f).translationY(c.getHeight() / 4f)
+                    .setDuration(140L)
+                    .setInterpolator(new android.view.animation
+                            .AccelerateInterpolator(1.4f))
+                    .withEndAction(() -> {
+                        try { d.dismiss(); } catch (Throwable ignored) {}
+                    }).start();
+        } catch (Throwable ignored) {
+            try { d.dismiss(); } catch (Throwable ignored2) {}
+        }
+    }
+
     // ---------------------------------------------------------------- choice sheet
 
     /** callback for choiceSheet */
