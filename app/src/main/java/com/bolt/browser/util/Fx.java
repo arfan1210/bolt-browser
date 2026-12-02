@@ -393,9 +393,18 @@ public class Fx {
     public static Bitmap screenshot(View v) {
         try {
             if (v == null || v.getWidth() <= 0 || v.getHeight() <= 0) return null;
-            Bitmap b = Bitmap.createBitmap(v.getWidth(), v.getHeight() / 2, Bitmap.Config.ARGB_8888);
+            // v1.4.37 wip5 (P4) — THE FULL-VIEWPORT LAW: the capture is the
+            // WHOLE viewport at HALF scale (w/2 x h/2 — the view's OWN
+            // aspect), never the middle half. The beta4 corpse: w x h/2
+            // translated -h/4 (the field's dims=1080x961 vs view=1080x2208)
+            // letterboxed every switch fade (FIT_CENTER's honest render of
+            // a half-height bitmap). Same aspect = the overlay fills the
+            // view exactly — no bars, no crop, no zoom. Half scale = a
+            // quarter of the pixels (cheaper than beta4's capture).
+            Bitmap b = Bitmap.createBitmap(v.getWidth() / 2,
+                    v.getHeight() / 2, Bitmap.Config.ARGB_8888);
             Canvas cv = new Canvas(b);
-            cv.translate(0, -v.getHeight() / 4f);
+            cv.scale(0.5f, 0.5f);
             v.draw(cv);
             return b;
         } catch (Throwable t) {

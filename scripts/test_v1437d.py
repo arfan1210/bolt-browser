@@ -321,8 +321,14 @@ def main():
 
     # ------------------------------------------------------------------
     section("A — P1 THE LETTERBOX SWITCH OVERLAY (FIT_CENTER + first-draw)")
+    # v1.4.37 wip5 re-point (2026-12-02, P4 THE FULL-VIEWPORT SNAP): the
+    # capture is w/2 x h/2 (the view's OWN aspect — the middle-half
+    # corpse died); a missing snap shows the THEMED SKELETON (favicon +
+    # title + accent shimmer on webBg — never flat black, never counted
+    # as snapMiss); the overlay signature grew the tab (the skeleton's
+    # favicon/title source).
     m_ov = re.search(r"protected void addSnapOverlay\(final View content, "
-                     r"Bitmap snap, boolean hit,\s*String src\) \{(.*?)\n    \}",
+                     r"Bitmap snap, boolean hit,\s*String src, Tab snapTab\) \{(.*?)\n    \}",
                      ba_live, re.S)
     ov = m_ov.group(1) if m_ov else ""
     need(bool(m_ov) and "FIT_CENTER" in ov and "FIT_XY" not in ov,
@@ -330,15 +336,26 @@ def main():
          "the 2-8x stretch of the middle-half snap is dead)")
     need(bool(m_ov) and "setBackground" in ov,
          "the letterbox bars ride the theme web background (never raw black)")
+    need("addSwitchSkeleton" in ba_live and "snap=skeleton" in ba_live,
+         "a missing snap shows the THEMED SKELETON (favicon + title + "
+         "accent shimmer on webBg) — never flat black, snap=skeleton "
+         "names it, no snapMiss")
     need("OnPreDrawListener" in ba_live and "fadeStart=" in ba_live
          and "first-draw" in ba_live and "clock" in ba_live,
          "the crossfade starts on the destination's FIRST DRAW and the "
          "fallback names itself (fadeStart=first-draw|clock)")
     need("dims=" in ba_live and " view=" in ov,
          "the diag carries the snap dims vs the view dims "
-         "(tab switch snap=hit|miss src= dims=WxH view=WxH fadeMs=200)")
+         "(tab switch snap=hit|skeleton src= dims=WxH view=WxH fadeMs=200)")
     need("removeOnPreDrawListener" in ba_live,
          "the pre-draw listener is one-shot (the old double-drop is gone)")
+    need("getHeight() / 2" in rd("app/src/main/java/com/bolt/browser/util/Fx.java")
+         and "cv.scale(0.5f, 0.5f)" in rd("app/src/main/java/com/bolt/browser/util/Fx.java"),
+         "the capture is the FULL viewport at HALF scale (w/2 x h/2 — "
+         "the view's own aspect; the middle-half capture is dead)")
+    need("restore-commit capture" in ba_live,
+         "the commit path captures a tab with no pixels yet (the cold/"
+         "prefetch restore's next switch carries real pixels)")
 
     # ------------------------------------------------------------------
     section("B — P2 THE SCROLL-CHAIN VETO (the inner-div corpse)")

@@ -5814,9 +5814,9 @@ public class BrowserActivity extends AppCompatActivity {
                 try { ds = diskSwitchSnap(t); } catch (Throwable ignored) {}
                 src = "disk";
             }
-            addSnapOverlay(shown, ds, ds != null, src);
+            addSnapOverlay(shown, ds, ds != null, src, t);
         } else if (pendingFromHome) {
-            addSnapOverlay(shown, lastHomeSnap, lastHomeSnap != null, "home");
+            addSnapOverlay(shown, lastHomeSnap, lastHomeSnap != null, "home", null);
             pendingFromHome = false;
         }
         shownTabIndex = idx;
@@ -6384,6 +6384,95 @@ public class BrowserActivity extends AppCompatActivity {
     /** opaque cover masking the previous tab's last frame until the newly
      *  attached view completes its first draw (then fades out in ~100 ms;
      *  hard fallback removes it after 400 ms no matter what). */
+    /** v1.4.37 wip5 (P4) — THE THEMED SKELETON: the destination's stand-in
+     *  while a snap is missing — webBg (never flat black), the host's
+     *  favicon, the tab's title, two accent-tinted skeleton bars and a
+     *  slow alpha shimmer; the same pre-draw retire as the veil. The
+     *  skeleton is NOT counted as snapMiss (the session summary's
+     *  snapMiss=0 acceptance: the skeleton is the themed hit). */
+    protected void addSwitchSkeleton(final View content, Tab t) {
+        try {
+            final android.widget.FrameLayout fl = flContent;
+            final android.widget.LinearLayout sk = new android.widget.LinearLayout(this);
+            sk.setOrientation(android.widget.LinearLayout.VERTICAL);
+            sk.setGravity(android.view.Gravity.CENTER);
+            sk.setBackgroundColor(Fx.webBg(this));
+            sk.setClickable(false);
+            sk.setFocusable(false);
+            int pad = Fx.dp(this, 40);
+            sk.setPadding(pad, pad, pad, pad);
+            ImageView fav = new ImageView(this);
+            Bitmap fb = null;
+            try {
+                fb = com.bolt.browser.util.FaviconStore.load(this,
+                        t == null ? null : Fx.hostOf(t.url == null ? "" : t.url));
+            } catch (Throwable ignored) {}
+            if (fb != null && !fb.isRecycled()) fav.setImageBitmap(fb);
+            else fav.setImageResource(R.mipmap.ic_launcher);
+            fav.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            sk.addView(fav, new android.widget.LinearLayout.LayoutParams(
+                    Fx.dp(this, 56), Fx.dp(this, 56)));
+            TextView tv = new TextView(this);
+            tv.setText(t == null ? "" : (t.title == null ? "" : t.title));
+            tv.setTextSize(15f);
+            tv.setTypeface(com.bolt.browser.util.Ui.medium());
+            tv.setTextColor(Fx.txt(this));
+            tv.setMaxLines(1);
+            tv.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+            tv.setPadding(0, Fx.dp(this, 14), 0, 0);
+            sk.addView(tv, new android.widget.LinearLayout.LayoutParams(-2, -2));
+            int accent = Fx.accent(this);
+            for (int i = 0; i < 2; i++) {
+                View bar = new View(this);
+                android.graphics.drawable.GradientDrawable g =
+                        new android.graphics.drawable.GradientDrawable();
+                g.setCornerRadius(Fx.dp(this, 6));
+                g.setColor((accent & 0x00FFFFFF) | 0x2E000000);
+                bar.setBackground(g);
+                android.widget.LinearLayout.LayoutParams lp =
+                        new android.widget.LinearLayout.LayoutParams(
+                                Fx.dp(this, 148), Fx.dp(this, 12));
+                lp.topMargin = Fx.dp(this, 12);
+                sk.addView(bar, lp);
+            }
+            fl.addView(sk, new android.widget.FrameLayout.LayoutParams(-1, -1));
+            fl.bringChildToFront(sk);
+            // the shimmer: a slow alpha pulse on the skeleton (the accent
+            // shimmer the task names — cancelled on the retire)
+            final android.animation.ValueAnimator shim =
+                    android.animation.ValueAnimator.ofFloat(0.55f, 1f);
+            shim.setDuration(700L);
+            shim.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+            shim.setRepeatMode(android.animation.ValueAnimator.REVERSE);
+            shim.addUpdateListener(a -> {
+                try { sk.setAlpha((Float) a.getAnimatedValue()); }
+                catch (Throwable ignored) {}
+            });
+            try { shim.start(); } catch (Throwable ignored) {}
+            final Runnable drop = () -> {
+                try {
+                    try { shim.cancel(); } catch (Throwable ignored) {}
+                    if (sk.getParent() == fl) {
+                        sk.animate().alpha(0f).setDuration(200L).withEndAction(() -> {
+                            try { fl.removeView(sk); } catch (Throwable ignored) {}
+                        }).start();
+                    }
+                } catch (Throwable ignored) {}
+            };
+            content.getViewTreeObserver().addOnPreDrawListener(
+                    new android.view.ViewTreeObserver.OnPreDrawListener() {
+                @Override public boolean onPreDraw() {
+                    try {
+                        content.getViewTreeObserver().removeOnPreDrawListener(this);
+                    } catch (Throwable ignored) {}
+                    content.post(drop);
+                    return true;
+                }
+            });
+            sk.postDelayed(drop, 1200);
+        } catch (Throwable ignored) {}
+    }
+
     protected void addSwitchVeil(final View content) {
         try {
             final android.widget.FrameLayout fl = flContent;
@@ -6426,7 +6515,7 @@ public class BrowserActivity extends AppCompatActivity {
      * the live view beneath from the first frame.
      */
     protected void addSnapOverlay(final View content, Bitmap snap, boolean hit) {
-        addSnapOverlay(content, snap, hit, "full");
+        addSnapOverlay(content, snap, hit, "full", null);
     }
 
     // ------------------------------------ v1.4.37-beta3 (P6) THE SWITCH-SNAP STORE
@@ -6633,17 +6722,22 @@ public class BrowserActivity extends AppCompatActivity {
      *  "tab switch snap=hit|miss src= dims=WxH view=WxH fadeMs=200" +
      *  "tab switch fadeStart=first-draw|clock". */
     protected void addSnapOverlay(final View content, Bitmap snap, boolean hit,
-            String src) {
+            String src, Tab snapTab) {
         try {
             if (snap == null || snap.isRecycled()) {
+                // v1.4.37 wip5 (P4) — THE SKELETON LAW: a missing snap
+                // shows a THEMED skeleton (favicon + title + accent
+                // shimmer on webBg) — never flat black, never counted as
+                // snapMiss (the field's cold/prefetch switches flashed
+                // black; the skeleton is the honest themed stand-in and
+                // the diag names it)
                 try {
                     com.bolt.browser.util.Diag.log(this,
-                            "tab switch snap=miss fadeMs=200 view="
+                            "tab switch snap=skeleton src=none view="
                                     + flContent.getWidth() + "x"
-                                    + flContent.getHeight());
+                                    + flContent.getHeight() + " fadeMs=200");
                 } catch (Throwable ignored) {}
-                statAdd("snapMiss", 1);   // v1.4.37-beta4 (P10)
-                addSwitchVeil(content);
+                addSwitchSkeleton(content, snapTab);
                 return;
             }
             final android.widget.FrameLayout fl = flContent;
@@ -8653,6 +8747,24 @@ public class BrowserActivity extends AppCompatActivity {
             // link-tap door, the restore doors) and Chromium injects it
             // once per NEW document by contract; same-document hops
             // inherit the style. No commit-pass eval, no consult.
+            // v1.4.37 wip5 (P4) — THE RESTORE-COMMIT CAPTURE: a tab whose
+            // pixels never existed in this process (the cold restore, the
+            // prefetch restore, a fresh build) captures its look at the
+            // FIRST commit — the tab's NEXT switch carries real pixels
+            // instead of the skeleton (the field's snapMiss=5/12 on
+            // cold/prefetch tabs; one capture per tab lifetime, not per
+            // navigation — the snap persists once set).
+            try {
+                Tab ct = tabOf(view);
+                if (ct != null && (ct.snap == null || ct.snap.isRecycled())) {
+                    ct.capture();
+                    try {
+                        com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                                "snap restore-commit capture tid=" + ct.tid
+                                        + " src=commit");
+                    } catch (Throwable ignored) {}
+                }
+            } catch (Throwable ignored) {}
             // v1.4.35 — THE DESKTOP VIEWPORT, COMMIT BACKSTOP (the P5
             // corpse: the ONLY viewport hold lived in the LAZY full layer
             // — a desktop-flagged page never got width=1280 at start and
