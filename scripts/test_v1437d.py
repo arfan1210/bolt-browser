@@ -27,7 +27,7 @@ Sections:
   H  P8 the budgeted live miss-plan (the two-strikes mechanism)
   I  P9 the disk-spilled retained snaps
   J  P10 the diagnostics upgrade (the self-describing session summary)
-  K  the version pins (151 / 1.4.37-beta4) + the RED evidence + the
+  K  the version pins (151 / 1.4.37-beta5) + the RED evidence + the
      compiled decision-class row sweep (ScrollChainGate / BgPlayGate /
      MissPlanBudget / SwitchSnapDisk / DiagSummary)
 """
@@ -576,8 +576,8 @@ def main():
     section("K — THE VERSION PINS + THE EVIDENCE + THE COMPILED ROWS")
     need('versionCode 151' in gradle, "versionCode stays 151 (the "
          "pre-release asset shape)")
-    need('versionName "1.4.37-beta4"' in gradle, 'versionName '
-         '"1.4.37-beta4" (the beta4 pre-release shape; repin_gates_'
+    need('versionName "1.4.37-beta5"' in gradle, 'versionName '
+         '"1.4.37-beta5" (the beta4 pre-release shape; repin_gates_'
          '1437d.py --restore puts the pins back)')
     need("test_v1437d" in rel, "the rung is wired into release.sh's gate ladder")
     need("AGREE" in ver and "REFUTED" in ver,

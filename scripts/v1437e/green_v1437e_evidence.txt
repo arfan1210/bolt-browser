@@ -1,0 +1,24 @@
+  [ 1] ok   p1-ptr-pending-veto              unknown/pending NEVER vetoes (the nested authority owns the arm; the probe is secondary)
+  [ 2] ok   p1-unknown-conservative-reply    an unknown reply answers FALSE (no veto — it only skips the secondary veto)
+  [ 3] ok   p1-no-nested-authority           nestedArm is the PRIMARY authority: the content's own consumption decides, the probe is a positive-answer secondary veto
+  [ 4] ok   p1-chain-diag-shape              ptr arm/veto lines carry chain=answer|timeout
+  [ 5] ok   p2-edge-excl-fullheight          the rects are bottom-anchored 200 dp exactly (no truncation ambiguity on OEM builds)
+  [ 6] ok   p2-edge-no-down-diag             edgeNav down=1 side= x= band= w= h= names every DOWN
+  [ 7] ok   p2-edge-no-focus-reapply         the rects re-apply on focus gains + showTab + insets changes
+  [ 8] ok   p3-cosmetic-doors-present        the doors + the consult + CosmeticGuard are deleted
+  [ 9] ok   p3-cosmetic-no-docstart          the payload rides addDocumentStartJavaScript per host family, once per document by contract
+  [10] ok   p3-cosmetic-payload-eval         Java never evaluates the payload again
+  [11] ok   p4-snap-half-viewport            the capture is the FULL viewport at HALF scale (w/2 x h/2 — the view's own aspect, no bars)
+  [12] ok   p4-snap-no-commit-capture        the commit path captures the restored tab's look for its next switch
+  [13] ok   p4-snap-no-skeleton              the skeleton (favicon + title + accent shimmer on webBg) covers a missing snap; snap=skeleton names it
+  [14] ok   p5-sheet-no-icons                the sheet: drag handle, host chip + favicon, icon rows, accent press states, spring enter/exit
+  [15] ok   p5-sheet-no-spring               the sheet rides a spring (DynamicAnimation) enter/exit
+  [16] ok   p6-tiles-small-horizontal        the tiles: vertical, minHeight 96dp, 28dp icon on top
+  [17] ok   p6-tiles-no-alternatives         TileTitles pins the <=2-word alternatives (Pull refresh / Bg play / Auto-hide bars)
+  [18] ok   p6-tiles-no-measure              the title measures against the tile width minus the controls (zero underlap, the Robolectric probe pins it)
+  [19] ok   p7-summary-no-clear              the counters clear after emit — one summary per backgrounding, quiet when idle
+  [20] ok   p7-fps-zero-not-na               fps fields read n/a when cFpsN==0
+  [21] ok   p7-media-stop-empty-site         an empty site names itself honestly: site=blank
+  [22] ok   p22-compiled-decision-classes    ('ABSENT=1 FAIL=1 — CHAIN=ok EDGE=ok TILES=ok PASS=3 FAIL=0 ABSENT=0',)
+
+probe_v1437e green: 22/22 probes matched (0 skipped)

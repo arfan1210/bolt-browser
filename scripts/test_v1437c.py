@@ -28,7 +28,7 @@ Sections:
   I  P9 the diag privacy sweep (F.diagHost at every URL emitter)
   J  P10 the settings hub (the three named fixtures + the search
      synonyms + the census)
-  K  the version pins (151 / 1.4.37-beta4) + the dated re-points
+  K  the version pins (151 / 1.4.37-beta5) + the dated re-points
 """
 import os
 import re
@@ -301,8 +301,8 @@ def main():
     section("K — THE VERSION PINS + THE DATED RE-POINTS")
     need('versionCode 151' in gradle, "versionCode stays 151 (the "
          "maintainer's instruction: a pre-release asset)")
-    need('versionName "1.4.37-beta4"' in gradle, 'versionName '
-         '"1.4.37-beta4" (the beta3 pre-release shape; repin_gates_'
+    need('versionName "1.4.37-beta5"' in gradle, 'versionName '
+         '"1.4.37-beta5" (the beta3 pre-release shape; repin_gates_'
          '1437c.py --restore puts the pins back)')
     need("test_v1437c" in rel, "the rung is wired into release.sh's gate ladder")
     need("P7" in ver and "PARTIAL AGREEMENT" in ver,

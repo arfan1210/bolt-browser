@@ -848,6 +848,15 @@ python3 scripts/test_v1437c.py
 # (the two-strikes mechanism); P9 the disk-spilled retained snaps; P10
 # the diagnostics upgrade + the session summary)
 python3 scripts/test_v1437d.py
+
+# ---- 1y2. v1.4.37 wip5 — the release-prep round (the beta4 field ----
+# read-back's five failures + the second strike): P1 the nested-scroll
+# authority (unknown NEVER vetoes); P2 the bottom-anchored exclusion +
+# the reclaim belt + the DOWN-level diag; P3 the cosmetic doc-start
+# mechanism switch (the second strike); P4 the full-viewport snaps +
+# the skeleton; P5 the themed link sheet; P6 the Opera-style tiles;
+# P7 the diag hygiene)
+python3 scripts/test_v1437e.py
 mark gates
 fi
 

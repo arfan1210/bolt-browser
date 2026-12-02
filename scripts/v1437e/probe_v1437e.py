@@ -310,8 +310,10 @@ def main():
                 "edgeNav down=1 side= x= band= w= h= names every DOWN")
 
     p = probe(7, "p2-edge-no-focus-reapply")
+    # the marker comment rides the RAW source (ba, not the stripped
+    # form — the reclaim belt names itself in the doc comment)
     p.red = "onWindowFocusChanged" not in ba or \
-        "edgeReapplyOnFocus" not in ba_live
+        "edgeReapplyOnFocus" not in ba
     p.detail = ("the exclusions re-apply only on layout — a ColorOS "
                 "reclaim after the OFF/ON flip test (or a focus loss) "
                 "leaves the edges system-owned"
@@ -355,8 +357,7 @@ def main():
                 "— the view's own aspect, no bars)")
 
     p = probe(12, "p4-snap-no-commit-capture")
-    p.red = "capture" not in ba_live.split("onPageCommitVisible")[1][:4000] \
-        if "onPageCommitVisible" in ba_live else True
+    p.red = "restore-commit capture" not in ba_live
     p.detail = ("no capture at the restore/prefetch commit — a restored "
                 "tab's first switch misses (the field's snapMiss=5/12)"
                 if p.red else

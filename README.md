@@ -124,6 +124,20 @@ Every future session — human or AI — follows this WITHOUT being told:
    `JAVA_HOME` set and `GRADLE_USER_HOME=/home/z/my-project/.gradle-home`
    (the workspace-shared cache). The platform android-34 `android.jar`
    re-fetches on the first compile if the recycle ate it.
+   **THE SELF-CLONE TRAP (wip5, dated 2026-12-02):**
+   `setup_toolchain.sh` CLONES THE REPO ITSELF — when
+   `$BASE/bolt-browser` is absent it runs
+   `git clone https://github.com/arfan1210/bolt-browser.git` there
+   (HEAD = origin/main) and scaffolds the gitignored
+   `local.properties` with placeholder passwords. A restore that runs
+   setup BEFORE fetching the work branch therefore lands on MAIN with
+   the toolchain believing it restored — the wip5 session paid this
+   exact corpse (the bundle's `wip/v1437` checkout was nested INSIDE
+   the fresh clone and one `rm -rf` nearly ate the restored branch;
+   lossless only because the bundle survived). THE ORDER IS THE LAW:
+   clone/fetch the branch FIRST (or checkout `wip/vNNNN` right after
+   the self-clone), then run setup, and never `rm -rf` inside
+   `$BASE/bolt-browser` without checking for a nested checkout.
 5. **Robolectric android-all jar refetch (the Aliyun mirror).** The
    ~150 MB `org.robolectric:android-all-instrumented` jar lives in the
    machine-local maven layout `/home/z/my-project/robolectric-deps`
@@ -435,6 +449,42 @@ end: a fresh sandbox restored losslessly from the bundle + keystore
 backup, rebuilt the toolchain with one script, and re-ran the FULL
 verification (gates + suite + signed build + cert check + size law)
 before publishing.
+
+**v1.4.37-beta5 — THE RELEASE-PREP ROUND** (the thirty-fourth
+session, 2026-12-02, wip5). Ten fixes off the beta4 read-back; the
+youtube row was the SECOND STRIKE (a new mechanism, never constants).
+THE VERIFICATION RECORD: scripts/v1437e/VERIFICATION.md (file:line on
+the beta4 tree c67bdb0 BEFORE any fix; the maintainer's P2 suspects
+rechecked — the band math is width-independent, the rects are
+view-local, the dock rides the layout listener, the z-order is
+unchanged since beta3: the corpse is the PLATFORM'S bottom-200dp
+exclusion rule, counted from the BOTTOM edge) + probe_v1437e.py
+(22/22 RED on the pristine beta4, 22/22 GREEN; the evidence committed
+WITH the probes). The fixes: P1 the NESTED-SCROLL AUTHORITY (the pane's
+nested dispatch decides the pull — unknown NEVER vetoes; the probe is
+a positive-answer secondary veto; the touch door is the fallback);
+P2 the BOTTOM-ANCHORED exclusion request + the reclaim belt (focus/
+showTab/insets) + the DOWN-level diag; P3 the cosmetic DOC-START
+MECHANISM SWITCH (the doors + the consult + CosmeticGuard deleted; the
+payload rides addDocumentStartJavaScript per host family — Chromium
+injects once per NEW document, same-document hops inherit the style,
+Java never evaluates the payload again); P4 the FULL-VIEWPORT snap
+(w/2 x h/2 — the view's own aspect) + the restore-commit capture + the
+THEMED SKELETON; P5 the THEMED link sheet (host chip + favicon, icon
+rows, accent press states, the 24dp floor, the spring); P6 the
+OPERA-STYLE TILES (TileTitles' pinned <=2-word alternatives, the
+vertical 96dp tile, the width law, the 320/360/411dp Robolectric
+probe); P7 the diag hygiene (the summary clears after emit, fps n/a,
+site=blank). The carried law-gaps: green_v1437d_evidence.txt committed;
+ALL branch commits aligned to arfan1210 <arfan1210@users.noreply.github.com>;
+the setup_toolchain SELF-CLONE TRAP documented (above). Gates:
+test_v1437e.py (the 96th rung) + the dated re-points + the 59-file
+beta5 repin sweep. VERIFIED: the FULL ladder 96/96 ALL GREEN; the FULL
+Robolectric suite 57/55+2 BUILD SUCCESSFUL; the FIELD-FIRST GATE holds
+— the beta5 APK publishes as a PRE-RELEASE asset only; the real 1.4.37
+runs ONLY after the maintainer's quick re-test (PTR both ways, the
+left-edge back, youtube inj/bytes over 5 hops + 3 fresh docs, the
+switch fade screenshots, the settings tile screenshot).
 
 **v1.4.37-beta4 — THE FIELD ROUND IV** (the thirty-third session,
 2026-12-02, wip4). Ten fixes off the beta3 read-back (RMX2020, diag
@@ -754,88 +804,25 @@ bytes), the trim-storm table, the glass diet, the cacheguard cadence,
 the web-context law. Era lesson: the injection budget is measured, not
 assumed — the perf nav line is the evidence channel.
 
-**v1.4.30 — THE FIELD ROUND** (the twenty-third session, 2026-11-24).
-Six fixes from the maintainer's Realme read-backs on v1.4.29:
-
-1. *QR — THE PRODUCER-TRANSFORM COMPENSATION + THE USER'S ROTATION.*
-   The v1.4.29 field state was "cover GOOD, no black bars, rotation
-   still ~90 deg off": the geometry was right, so the ANGLE input had
-   to be lying. Ranked suspects: (a) the HAL encodes a display rotation
-   into the SurfaceTexture PRODUCER transform — TextureView ALREADY
-   applies it internally when it draws, so our theta added a rotation
-   the picture already had; (b) the producer overrode the pinned
-   buffer size; (c) SENSOR_ORIENTATION mis-report. The fix is three
-   legs: L1 — the first delivered frame and every frame after a re-pin
-   read `getTransformMatrix` and `extractProducerRotation` (PURE:
-   atan2(m[1], m[0]) snapped to quarter-turns; the y-flip sign
-   deliberately ignored — a flip is not a rotation; NaN/junk → 0) and
-   the angle is SUBTRACTED: `theta_eff = (sensor - display - producer
-   + 720) % 360`; L2 — the scanner's top bar grew a rotate button
-   (tap = +90, PERSISTED per sensor/display pair under
-   `qrRotOffset.<sensor>.<degrees>`, long-press = reset, a live badge
-   pill); L3 — the diag line grew `producer=` and `offset=` (MISMATCH
-   still marks ONLY a real cover failure). The compiled REAL probe
-   runs four quarter-turns x both flip signs + identity + junk +
-   mirror. Probe: `scripts/test_v1430.py` section B.
-2. *OAUTH — THE RETURN LEG (the Imgur come-home).* The field state:
-   Google consent SUCCEEDED in the popup child, then the browser fell
-   back on google.com instead of imgur — nothing watched for the
-   callback. Now: a main-frame commit satisfying
-   `Tab.isAuthResponseUrl` on the OPENER's base domain flags
-   flowCompleting and arms a ~6s return watchdog; a commit that leaves
-   the RP base (a fresh IdP leg) or the watchdog firing closes the
-   child and refreshes the opener (reload when the tab still IS the
-   RP, else loadUrl the RP base); ANY close of a completing child (its
-   own window.close, the chip, Back, the watchdog) refreshes too —
-   the one teardown carries it. The unclassified-child timeout went
-   navigation-aware (a real navigation cancels it — only a truly idle
-   about:blank child retires). Diag: `popup return door=… rp=…` —
-   base domains only, NEVER a URL/code/state. The PURE decision tables
-   (`returnDecision`, `secondPopupPolicy`) compile from the REAL Java
-   and run in the gate.
-3. *BOLT AI — THE WEB LEGS.* The standing read-back: "Bolt AI has no
-   network — it only knows its training data." Zero new dependencies:
-   the panel grew a Web chip (default OFF; pref `bolt_ai`/`web`), and
-   a typed question grounds two ways. L1 (Gemini keys): the CHAT body
-   carries `tools=[{"google_search":{}}]` — never the vision/translate
-   bodies — and `groundingMetadata.groundingChunks` ride the reply as
-   a numbered "Sources:" tail the markdown machinery renders as
-   tappable links; a 400/404/429 whose body blames
-   grounding/tools/quota retries bare, falls to L2, and only then
-   says the honest "web search unavailable on this key/model". L2
-   (everything else incl. OpenAI-compatible): the keyless ladder
-   html.duckduckgo.com → lite.duckduckgo.com → bing.com (mobile UA),
-   PURE `parseResults` (redirect-unwrapping, entity-decoding, top 5),
-   the top 2 pages fetched (15 s / 200 KB caps) through PURE
-   `htmlToText` (script/style/nav chrome dropped whole, 6k chars),
-   a numbered SOURCES block prepended with a cite-[n] instruction.
-   Privacy: one confirm per process names exactly what leaves (the
-   question + public page text, metered included); NEVER in incognito
-   (`BrowserActivity.aiWebAllowed`); the API key and the query text
-   never ride a diag line or toast.
-4. *POPUP LIFECYCLE HARDENING.* A flowCompleting child is never
-   retired by a second window.open (refused + toasted — the return is
-   the flow's most fragile moment). New Settings row "Same-site
-   popups open in a new tab" (default OFF — the overlay child, which
-   postMessage/window.opener flows NEED; the new-tab path fires at
-   the FIRST classified navigation only). The child may now ride the
-   adblock engine's NETWORK pass only (a minimal
-   `shouldInterceptRequest` against the child's own host: main frames
-   and body carriers never touched — the posture is pinned in the
-   gate and stated here).
-5. *CHAT TABLES — SCROLL + COPY.* `fillMarkdown` is an idempotent
-   re-fill (stale children no longer stack below the fresh render)
-   and each table scroller's scrollX is captured BY TABLE INDEX
-   before the clear and restored after (attached: the view's post, so
-   the clamp runs after the layout pass; detached probe: an explicit
-   measure-at-bubble-width → layout → scroll leg). The grid and its
-   wrapper are pinned non-clickable / non-long-clickable — a
-   long-press that lands ON a cell copies the bubble's raw source.
-   TableScrollTest grew the two probes.
-6. *THE README COMPRESSION.* This file: ~159 KB → ≤60 KB, era
-   summaries instead of per-version narratives; the laws, numbers,
-   lessons, wipe story and open read-backs kept; the mechanics live
-   in the gates.
+**v1.4.30 — THE FIELD ROUND** (the twenty-third session,
+2026-11-24 — compressed to the era-history law 2026-12-02; the six
+fixes' full mechanics live in test_v1430.py and the CHANGELOG): the
+QR producer-transform compensation (L1 the getTransformMatrix
+quarter-turn, subtracted from theta_eff) + the persisted per-device
+rotate button (qrRotOffset.<sensor>.<degrees>); the OAUTH RETURN LEG
+(a main-frame commit satisfying isAuthResponseUrl on the opener's base
+arms the ~6s return watchdog — ANY close of a completing child
+refreshes the opener); the BOLT AI WEB LEGS (the Web chip; Gemini
+grounding with the Sources tail, else the keyless DDG/bing ladder +
+the SOURCES block; the one confirm per process, never incognito); the
+POPUP LIFECYCLE HARDENING (a flowCompleting child is never retired by
+a second window.open; the same-site-popups pref, default OFF; the
+child's minimal shouldInterceptRequest — the network-pass-only
+posture); the CHAT TABLES (the idempotent fillMarkdown re-fill + the
+per-table scrollX capture/restore + the grid pinned non-clickable);
+THE README COMPRESSION (~159 KB -> <=60 KB, the era histories). Era
+lesson: the injection budget is measured, not assumed — the perf nav
+line is the evidence channel.
 
 **v1.4.36 post-release (compressed 2026-12-02):** APK 3,196,494 B
 (+4,332 B over v1.4.35); the 91-rung ladder + the 29-test Robolectric

@@ -4,6 +4,51 @@ Notes for releases published from this repository. Versions before v1.4.10
 were released from the maintainer's earlier private repository — their full
 notes live on the [releases page](https://github.com/arfan1210/bolt-browser-releases/releases).
 
+## [1.4.37-beta5] — 2026-12-02 (WIP 5 — the release-prep round, the
+FIELD-FIRST GATE: this APK publishes as a PRE-RELEASE ASSET on the
+releases repo ONLY (tag v1.4.37-beta5, versionCode stays 151); /latest
+keeps serving 150/1.4.36; the real 1.4.37 release runs ONLY after the
+maintainer's quick re-test of the five rows below is GREEN.)
+
+Ten fixes off the beta4 field read-back (RMX2020, diag 12-02
+16:37-16:50). The GREEN rows of that read-back (install, the live pref
+flips prefLive=3, media default-off + the whitelist carry, launch
+ms=182 + prewarmMs=4, long-press resolving links) touch NOTHING. The
+youtube cosmetic row was the SECOND STRIKE — the fix is a new
+mechanism, never tuned constants. Every cause was verified against the
+beta4 tree c67bdb0 BEFORE any fix (scripts/v1437e/VERIFICATION.md —
+file:line + the maintainer's analysis rechecked: three of the four P2
+suspects verified NON-corpse, the fourth was the platform's own
+bottom-200dp exclusion rule).
+
+| Field row | The corpse (beta4, file:line) | The fix (wip5) |
+| --- | --- | --- |
+| PTR never commits anywhere — every drag `ptr veto=inner scrollY=0 chain=-1` | the JS chain probe NEVER ANSWERED on the device (the renderer busy scrolling) and ScrollChainGate:75 + replySaysInner:138 VETOED ON UNKNOWN; a natural pull crosses the 20px slop inside the 150ms pending window — every drag died (the nested door existed ungated, riding the CACHED pullEnabled) | THE NESTED-SCROLL AUTHORITY: the pane's nested dispatch decides (the content consumed ANY dy = an inner scroller owns the drag; the unconsumed-at-top remainder after the dwell = the pull — ScrollChainGate.nestedArm, PURE); the probe is a SECONDARY veto ONLY on a positive answer; unknown NEVER vetoes; the touch door is the FALLBACK (no nested dispatch + scrollY==0); diag `ptr arm= door=nested|touch chain=answer\|timeout` |
+| Left-edge back never arms — 16 arms ALL side=right, zero left DOWNs | the maintainer's four suspects all NON-corpse (the band math is width-independent; the rects are view-local; the dock rides the layout listener; z-order unchanged since beta3) — the PLATFORM TRUTH: the OS honors exclusions only up to 200dp per edge COUNTED FROM THE BOTTOM; the full-height request was truncated and every swipe above the bottom zone is system-owned BY DESIGN | EdgeExclusion.rects(w,h,band,capPx): the request is BOTTOM-ANCHORED 200dp exactly; the reclaim belt re-applies on focus gains + showTab + insets; the DOWN-LEVEL DIAG `edgeNav down=1 side= x= band= w= h=` + the applied rect coords in the excl line |
+| youtube inj=4→6→9 climbing (doc=new); `cosmetic skip door=finish pending=consult` then inject at BOTH commit and finish; google 575B twice | the async consult raced the commit door: cosmeticDoor rode BOTH the commit (onPageCommitVisible) and finish (onPageFinished) passes, each consulting the page marker through evaluateJavascript — between commit and finish the same document consulted twice and the racing answer double-injected | THE MECHANISM SWITCH: the commit/finish doors + the async consult + CosmeticGuard DELETED; the payload rides WebViewCompat.addDocumentStartJavaScript per host family (CosmeticDocStart — the FrameHooks.arm path) registered at the load doors (omnibox funnel, link taps, restores); Chromium injects ONCE per NEW document by contract; same-document hops inherit the style (ZERO re-evals); Java never evaluates the payload again; the per-host CSS cache stays |
+| Switch fade letterboxes (dims=1080x961 vs view=1080x2208); snapMiss=5/12 | Fx.screenshot:393 captured w x h/2 translated -h/4 (the MIDDLE HALF); FIT_CENTER letterboxed it honestly; a missing snap fell to a flat veil counted as snapMiss | Fx.screenshot captures the FULL viewport at HALF scale (w/2 x h/2 — the view's own aspect, no bars); the RESTORE-COMMIT CAPTURE gives a tab with no pixels its look at the first commit; a missing snap shows the THEMED SKELETON (favicon + title + accent shimmer on webBg — never black, snap=skeleton, no snapMiss) |
+| Long-press sheet visually generic | showLinkSheet was a text header + text rows | the THEMED sheet: the host chip + favicon, icon rows (ic_open_new/ic_plus/ic_copy/ic_share/ic_dl_image), the accent press states (pressFx), the 24dp corner floor, the spring enter/exit (OvershootInterpolator — no new dependency); the actions and laws unchanged |
+| Settings text too long/small, hides under controls | the hub cards were 13sp horizontal rows (~56dp) and item_card_row a 42dp horizontal row | THE OPERA-STYLE TILES: vertical, minHeight 96dp, 28dp icon on top, the <=2-word title (util/TileTitles — the PINNED shorter-alternatives table), the state chip, the switch top-right (nothing can underlap the title row); the WIDTH LAW (measureTileTitle — the title measures against the tile minus paddings minus controls, steps down once); the 320/360/411dp Robolectric layout probe pins zero clipped/overlapping text; the pref census + the sections + the fixtures unchanged |
+| Session summary fires repeatedly while idle | the counters never cleared — every later onStop re-emitted the same totals | the counters clear after the emit: one summary per backgrounding, quiet when idle |
+| fpsMin=0/fpsAvg=0 (the scanner never opened) | the fps legs printed unconditionally | the fields read n/a when cFpsN==0 |
+| `media stop door=switch site=` (empty, twice) | a blank/home-parked tab logged an empty site | the line names itself honestly: site=blank |
+| The carried law-gaps | green_v1437d_evidence.txt never committed; the branch rode three commit identities; the setup_toolchain self-clone trap undocumented | the evidence committed WITH the probes (22/22 RED on c67bdb0, 22/22 GREEN here); ALL branch commits aligned to arfan1210 <arfan1210@users.noreply.github.com>; the README documents the trap |
+
+GATES: scripts/test_v1437e.py (the 96th rung) + the dated re-points
+(test_v1437d's veto/nestedArm/overlay rows; test_v1437c, test_v1431,
+test_v1433, test_v1435b, test_v1437, test_adblock — the cosmetic doors'
+pins move to the doc-start law) + repin_gates_1437e.py (59 gate files
+to the beta5 shape). VERIFIED: the FULL ladder 96/96 ALL GREEN; the
+FULL Robolectric suite 57/57 (55 + the two tile-probe tests) BUILD
+SUCCESSFUL; the probes 22/22 RED on the pristine beta4 / 22/22 GREEN;
+the release build re-verified (the size law holds; 151/1.4.37-beta5
+inside; the maintainer's key signs the pre-release upload). OPEN
+READ-BACKS (the re-test's ask): PTR both ways (the AI chat + the true
+top + a fling), the left-edge back (10 left drags -> commit=back),
+youtube inj/bytes over 5 hops + 3 fresh documents (inj<=2, bytes<=~2KB
+per hop, no climb), the switch fade screenshots (no letterbox, no
+black, the skeleton on cold tabs), the settings tile screenshot.
+
 ## [1.4.37-beta4] — 2026-12-02 (WIP 4 pre-release — the FIELD-FIRST GATE
 again: this APK publishes as a PRE-RELEASE ASSET on the releases repo
 ONLY (tag v1.4.37-beta4, versionCode stays 151); /latest keeps serving

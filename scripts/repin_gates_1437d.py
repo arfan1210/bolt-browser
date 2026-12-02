@@ -4,7 +4,7 @@
 
 THE VERIFICATION LAW: old gates may be re-pointed WITH DATED NOTES, never
 silently weakened. The beta4 pre-release carries versionName
-"1.4.37-beta4" (versionCode STAYS 151 — the FIELD-FIRST GATE: the beta4
+"1.4.37-beta5" (versionCode STAYS 151 — the FIELD-FIRST GATE: the beta4
 APK is a pre-release asset on the releases repo only, /latest keeps
 serving 150/1.4.36; the real 1.4.37 release re-runs this sweep with
 --restore to put the beta3 pins back before it tags main... the restore
@@ -13,7 +13,7 @@ the real release re-pins from beta4 to 1.4.37 explicitly).
 
 Every 'versionName "1.4.37-beta3"' pin across the gate ladder (and its
 message/escaped/bare-quoted variants) moves to 'versionName
-"1.4.37-beta4"'. Nothing else changes. This script never touches itself.
+"1.4.37-beta5"'. Nothing else changes. This script never touches itself.
 """
 import glob
 import sys
@@ -21,8 +21,8 @@ import sys
 
 def main():
     restore = "--restore" in sys.argv
-    old, new = ("1.4.37-beta4", "1.4.37-beta3") if restore \
-        else ("1.4.37-beta3", "1.4.37-beta4")
+    old, new = ("1.4.37-beta5", "1.4.37-beta3") if restore \
+        else ("1.4.37-beta3", "1.4.37-beta5")
     changed = []
     paths = [p for p in sorted(glob.glob("scripts/test_v*.py"))
              + sorted(glob.glob("scripts/repin_gates_*.py"))

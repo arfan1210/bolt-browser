@@ -149,7 +149,7 @@ bd_code = strip_comments_strings(bd)
 
 print("V — the version pin")
 need("versionCode 151" in gradle, "versionCode 135 (Android only installs RISING codes; v1.4.21 re-point 2026-11-20)")
-need('versionName "1.4.37-beta4"' in gradle, 'versionName "1.4.37-beta4"')
+need('versionName "1.4.37-beta5"' in gradle, 'versionName "1.4.37-beta5"')
 
 print("A — fix 1: the API<=29 artwork cap (the async notification kill)")
 need("static int api29ArtCap(int fatalMax) {" in mcs_code,
