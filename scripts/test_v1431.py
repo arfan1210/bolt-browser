@@ -296,10 +296,8 @@ need("FilterEngine.get().generation()" in ba and "generation++;" in fe,
 # corpse: the url-mark was written per commit event and consulted only by
 # the finish backstop, so every SPA event re-injected). The backstop law
 # rides: the finish pass skips when commit ran for THIS document.
-need("cosmeticDoor(view, host, base, \"finish\")" in ba and
-     "CosmeticGuard.door" in ba,  # v1.4.37-beta3 re-point (2026-12-01): the finish backstop consults the PAGE marker now (the gen token was the wrong key — it bumped on every same-document SPA hop; the field's youtube inj climb) — the consult-in-flight + armed rows still make it a backstop
-     "the finish pass is a BACKSTOP (the page-marker consult — the "
-     "per-document token retired since v1.4.37-beta3)")
+need('cosmeticDoor' not in ba and "CosmeticDocStart" in ba,  # v1.4.37 wip5 re-point (2026-12-02, P3 THE MECHANISM SWITCH — two-strikes: the async consult raced the commit door, the field's double inject + the youtube inj=4->6->9 climb): the commit/finish doors + the consult + CosmeticGuard are RETIRED; the payload rides util/CosmeticDocStart (addDocumentStartJavaScript per host family — once per NEW document by Chromium contract, Java never evaluates the payload again)
+     "the finish backstop is RETIRED — the doc-start contract covers every document")
 need("US_EXEC" in ba and "newSingleThreadExecutor" in ba,
      "one reused userscript executor")
 need("evalCount" in mh and "evalCount" in fh and "evalCount" in sg,

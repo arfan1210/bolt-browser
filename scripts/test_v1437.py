@@ -273,10 +273,9 @@ for frag, label in [
 
 print()
 print("E — P7: THE PERF ROUND + THE PERF BUDGET")
-need('cosmeticDoor(view, host, base, "finish")' in ba_code and
-     "__boltCosmeticArmed" in read("app/src/main/java/com/bolt/browser/media/MediaHook.java") and
-     "__boltCosmeticArmed" in read("app/src/main/java/com/bolt/browser/util/CosmeticGuard.java"),  # v1.4.37-beta3 re-point (2026-12-01): the gen-mark backstop retired — the PAGE marker is the once-per-document memory (the gen bumped on every same-document SPA hop; the field's inj climb survived beta2); the finish door consults the marker FIRST
-     "the finish backstop consults the page marker (the new mechanism)")
+need('cosmeticDoor' not in ba_code and
+     "__boltCosmeticArmed" in read("app/src/main/java/com/bolt/browser/util/CosmeticDocStart.java"),  # v1.4.37 wip5 re-point (2026-12-02, P3 THE MECHANISM SWITCH — two-strikes: the async consult raced the commit door, the field's double inject + the youtube inj=4->6->9 climb): the commit/finish doors + the consult + CosmeticGuard are RETIRED; the payload rides util/CosmeticDocStart (addDocumentStartJavaScript per host family — once per NEW document by Chromium contract, Java never evaluates the payload again)
+     "the finish backstop is RETIRED — the doc-start contract covers every document")
 need("darkVerdictCache" in ba and "darkCacheKey" in ba,
      "the dark verdict cache rides (per host + flags, LRU 64)")
 need("prefetchRestoreLikelyNext" in ba and "schedulePrefetchRestore" in ba
@@ -299,9 +298,8 @@ need("docInj = 0;" in ba_code and "docGen.put(view, ++docGenCounter);" in ba_cod
 for tok in ("darkCommitGen", "mediaEvalGen", "dwSweepGen"):  # cosmeticCommitGen retired — v1.4.37-beta3 re-point (2026-12-01): the cosmetic door's once-per-document memory is the PAGE marker (CosmeticGuard + the payload's window.__boltCosmeticArmed), not a Java token
     need("docAlready(" + tok in ba_code and "markDoc(" + tok in ba_code,
          "the " + tok + " token gates its eval once per document")
-need("cosmeticConsultOut" in ba_code and "CosmeticGuard.door" in ba_code,
-     "the cosmetic door consults the page marker (the once-per-document "
-     "memory lives IN THE PAGE)")
+need("cosmeticConsultOut" not in ba_code and "CosmeticDocStart" in ba_code,  # v1.4.37 wip5 re-point (2026-12-02, P3 THE MECHANISM SWITCH — two-strikes: the async consult raced the commit door, the field's double inject + the youtube inj=4->6->9 climb): the commit/finish doors + the consult + CosmeticGuard are RETIRED; the payload rides util/CosmeticDocStart (addDocumentStartJavaScript per host family — once per NEW document by Chromium contract, Java never evaluates the payload again)
+     "the cosmetic payload rides the doc-start registration (no consult)")
 need("darkVerdictCache" in ba,
      "the dark probe eval is capped per host (the P7b cache — the repeat "
      "documents skip the ~2.2 KB eval)")

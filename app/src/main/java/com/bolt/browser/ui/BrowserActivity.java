@@ -2065,14 +2065,10 @@ public class BrowserActivity extends AppCompatActivity {
     private long docGenCounter = 0;
     private final java.util.WeakHashMap<WebView, Long> darkCommitGen = new java.util.WeakHashMap<>();
     private final java.util.WeakHashMap<WebView, Long> cosmeticCommitGen = new java.util.WeakHashMap<>();   // RETIRED (P5): kept for the docAlready/markDoc shape other gates share
-    /** v1.4.37-beta3 (P5) — THE COSMETIC CONSULT STATE: a consult in
-     *  flight (its answer owns the inject) + the page marker's last known
-     *  value per view (an "armed" answer lets the later door of the same
-     *  document epoch skip). BOTH reset at every onPageStarted — the only
-     *  honest signal that a document MIGHT have changed; the consult
-     *  itself re-decides. */
-    private final java.util.WeakHashMap<WebView, Boolean> cosmeticConsultOut = new java.util.WeakHashMap<>();
-    private final java.util.WeakHashMap<WebView, Boolean> cosmeticArmedMirror = new java.util.WeakHashMap<>();
+    // v1.4.37 wip5 (P3) — THE COSMETIC CONSULT STATE IS RETIRED WITH THE
+    // DOORS (cosmeticConsultOut / cosmeticArmedMirror): the doc-start
+    // registration needs no Java-side latch, no mirror, no consult —
+    // Chromium injects the payload once per NEW document by contract.
     private final java.util.WeakHashMap<WebView, Long> mediaEvalGen = new java.util.WeakHashMap<>();
     private final java.util.WeakHashMap<WebView, Long> dwSweepGen = new java.util.WeakHashMap<>();
 
@@ -5761,6 +5757,13 @@ public class BrowserActivity extends AppCompatActivity {
                     // v1.4.24 URL guard's mismatch) falls back to exactly
                     // the old loadUrl shape.
                     boolean warm = t.sleepState != null;   // v1.4.24: capture before the consume
+                    // v1.4.37 wip5 (P3) — THE RESTORE DOOR: the waking tab's
+                    // host family registers its cosmetic payload BEFORE the
+                    // load (the doc-start contract covers the document;
+                    // repeat registrations are refused by the signature
+                    // cache)
+                    try { armCosmeticDocStart(w, t.url); }
+                    catch (Throwable ignored) {}
                     boolean restored = false;
                     try { restored = t.restoreHist(w); } catch (Throwable ignored) {}
                     if (!restored) {
@@ -6212,6 +6215,10 @@ public class BrowserActivity extends AppCompatActivity {
             try { w.onResume(); } catch (Throwable ignored) {}
             if (best.url != null && !best.url.isEmpty()) {
                 try { best.applyUa(this, w); } catch (Throwable ignored) {}
+                // v1.4.37 wip5 (P3) — THE PREFETCH-RESTORE DOOR: the same
+                // registration before the load
+                try { armCosmeticDocStart(w, best.url); }
+                catch (Throwable ignored) {}
                 boolean warm = best.sleepState != null;
                 boolean restored = false;
                 try { restored = best.restoreHist(w); } catch (Throwable ignored) {}
@@ -7948,6 +7955,112 @@ public class BrowserActivity extends AppCompatActivity {
         return url;
     }
 
+    /** the adblock lists' on/off mirror (v1.4.36 — the callers hand the
+     *  EXACT host now; Prefs resolves exact-first with the base
+     *  fallback). v1.4.37 wip5 (P3): outer class — the doc-start
+     *  registration + the inner-class callers share it. */
+    protected boolean adblockListsOn(String base) {
+        int siteMode = prefs.siteAdblock(base);
+        return siteMode == 1
+                || (prefs.adblockEnabled()
+                    && !prefs.siteBool(base, "noAds", false)
+                    && siteMode != 0);
+    }
+
+    private final java.util.LinkedHashMap<String, String> cssCache =
+            new java.util.LinkedHashMap<String, String>(32, 0.75f, true) {
+        protected boolean removeEldestEntry(java.util.Map.Entry<String, String> e) {
+            return size() > 32;
+        }
+    };
+
+    /** the cosmetic payload cache key. */
+    private String cssCacheKey(String host, String base, boolean listsOn) {
+        String f = "";
+        String z = "";
+        try {
+            f = String.valueOf(prefs.siteFilters(base));
+            z = String.valueOf(prefs.siteZaps(base));
+        } catch (Throwable ignored) {}
+        return host + "|" + com.bolt.browser.adblock.FilterEngine.get().generation()
+                + "|" + listsOn + "|" + f.hashCode() + "|" + z.hashCode();
+    }
+
+    /** the CSS payload for a host: list selectors (when the adblock is
+     *  on) + the user's own per-site rules + zaps. v1.4.31: cached. */
+    protected String adblockCssFor(String host, String base) {
+        boolean on = adblockListsOn(base);
+        String key = cssCacheKey(host, base, on);
+        synchronized (cssCache) {
+            String hit = cssCache.get(key);
+            if (hit != null) return hit;
+        }
+        String css = FilterEngine.get().cssFor(host,
+                prefs.siteFilters(base), prefs.siteZaps(base), on);
+        synchronized (cssCache) { cssCache.put(key, css); }
+        return css;
+    }
+
+    /** the commit-pass marker. v1.4.37-beta3 (P5) — RETIRED FOR GOOD:
+     *  the per-document GENERATION token is the wrong KEY — onPageStarted
+     *  bumps the gen on EVERY same-document (pushState) hop, so each
+     *  m.youtube.com SPA hop re-armed the guard and re-sent the 32 KB
+     *  payload (the field's inj climb surviving beta2). The once-per-
+     *  DOCUMENT guard now lives IN THE PAGE (the marker the payload
+     *  itself sets), consulted FIRST through CosmeticGuard. */
+
+    /** the procedural :has-text() payload for a host (same rule). */
+    protected String adblockProcFor(String host, String base) {
+        return FilterEngine.get().proceduralJs(host,
+                prefs.siteFilters(base), adblockListsOn(base));
+    }
+
+    /** v1.4.37 wip5 (P3) — THE COSMETIC DOCUMENT-START REGISTRATION
+     *  (the second-strike mechanism switch). The commit/finish doors
+     *  and the async consult are RETIRED: this helper registers the
+     *  host family's cosmetic payload (the CSS + the bounded
+     *  :has-text() procedural pass) as a DOCUMENT-START script via
+     *  CosmeticDocStart.arm — Chromium injects it ONCE per NEW
+     *  document by contract; same-document (pushState) hops inherit
+     *  the style and never re-run the script. Java never evaluates
+     *  the payload again. The per-host caches (adblockCssFor /
+     *  adblockProcFor) stay; the signature cache in CosmeticDocStart
+     *  refuses repeat registrations (a repeat addDocumentStart-
+     *  JavaScript flushes the back-forward cache). Diag: one row per
+     *  NEW registration ("cosmetic docstart host= bytes= rules=")
+     *  + one honest row when the feature is missing ("cosmetic
+     *  docstart skip reason=feature" — the cosmetic hiding degrades,
+     *  the ad-block NETWORK pass still ran). */
+    protected void armCosmeticDocStart(WebView view, String url) {
+        try {
+            if (view == null || url == null || !url.startsWith("http")) return;
+            String host = Fx.hostOf(url);
+            if (host == null || host.isEmpty()) return;
+            String base = Fx.baseDomain(host);
+            String css = adblockCssFor(host, base);
+            String proc = adblockProcFor(host, base);
+            if (css.isEmpty() && proc.isEmpty()) return;
+            String payload = com.bolt.browser.util.CosmeticDocStart
+                    .buildPayload(css, proc);
+            if (payload.isEmpty()) return;
+            if (com.bolt.browser.util.CosmeticDocStart.arm(
+                    view, host, base, payload)) {
+                try {
+                    com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                            "cosmetic docstart host=" + base
+                                    + " bytes=" + payload.length());
+                } catch (Throwable ignored) {}
+            } else if (!com.bolt.browser.util.CosmeticDocStart
+                    .featureSupported()) {
+                try {
+                    com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                            "cosmetic docstart skip reason=feature host="
+                                    + base);
+                } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {}
+    }
+
     protected void loadInTab(String input) {
         if (input == null || input.trim().isEmpty()) return;
         String url = resolveInput(input.trim());
@@ -8013,6 +8126,10 @@ public class BrowserActivity extends AppCompatActivity {
         } else {
             boolean noJs = prefs.siteBool(host, "noJs", false);   // v1.4.36 exact-host
             t.web.getSettings().setJavaScriptEnabled(!noJs);
+            // v1.4.37 wip5 (P3) — THE OMNIBOX FUNNEL DOOR: the target host
+            // family's cosmetic payload registers BEFORE the load (the
+            // doc-start contract covers the document)
+            try { armCosmeticDocStart(t.web, url); } catch (Throwable ignored) {}
             t.web.loadUrl(url);
             showTab(tm.active);
         }
@@ -8249,6 +8366,12 @@ public class BrowserActivity extends AppCompatActivity {
                 // touch the identity string).
                 navTab.applyZoom(BrowserActivity.this, view);
             } catch (Throwable ignored) {}
+            // v1.4.37 wip5 (P3) — THE LINK-TAP DOOR: a self-navigating tap
+            // (the WebView proceeds on its own — no loadUrl here) registers
+            // the target host family's cosmetic payload BEFORE the new
+            // document starts (the doc-start contract covers it; a
+            // same-family tap is a no-op via the signature cache)
+            try { armCosmeticDocStart(view, url); } catch (Throwable ignored) {}
             return false;
         }
 
@@ -8454,13 +8577,10 @@ public class BrowserActivity extends AppCompatActivity {
             // SPA events below share the SAME generation until the next
             // onPageStarted).
             docGen.put(view, ++docGenCounter);
-            // v1.4.37-beta3 (P5) — the cosmetic consult state resets for
-            // this navigation: the ONLY honest "the document MIGHT have
-            // changed" signal Java has; the next door re-consults the
-            // page marker (which survives same-document hops and dies
-            // with the document — the page's own memory is the law).
-            cosmeticConsultOut.remove(view);
-            cosmeticArmedMirror.remove(view);
+            // v1.4.37 wip5 (P3) — the cosmetic consult reset is RETIRED
+            // with the doors: the doc-start registration is per WebView+
+            // host family (its signature cache re-registers on a payload
+            // change); no Java-side per-document state exists.
             docHookEval0 = hookEvalSnapshot();
             docHookBytes0 = hookBytesSnapshot();
             // core injection (bridge + media hook + userscripts).
@@ -8527,13 +8647,12 @@ public class BrowserActivity extends AppCompatActivity {
             // A second full-script parse at commit bought nothing the
             // script guards had not already made a no-op — it cost a parse
             // per hook per document on every navigation.
-            // v1.3.80 — ADBLOCK COSMETIC AT FIRST PAINT: the cosmetic pass
-            // used to run ONLY at onPageFinished, so ads painted fully and
-            // were hidden a beat later (the classic ad-flash). Commit-visible
-            // is the earliest moment the new document reliably exists;
-            // cssInjectOnce replaces the same style element at finish, and
-            // the procedural pass carries its own __boltProc guard.
-            injectAdblockCosmetic(view, url);
+            // v1.4.37 wip5 (P3) — THE COSMETIC COMMIT DOOR IS RETIRED: the
+            // payload rides the DOCUMENT-START registration
+            // (armCosmeticDocStart at the load doors — loadInTab, the
+            // link-tap door, the restore doors) and Chromium injects it
+            // once per NEW document by contract; same-document hops
+            // inherit the style. No commit-pass eval, no consult.
             // v1.4.35 — THE DESKTOP VIEWPORT, COMMIT BACKSTOP (the P5
             // corpse: the ONLY viewport hold lived in the LAZY full layer
             // — a desktop-flagged page never got width=1280 at start and
@@ -8621,156 +8740,11 @@ public class BrowserActivity extends AppCompatActivity {
          *  on (globally, forced per-site, not allowlisted). The old
          *  finish-only pass injected LIST selectors even with the adblock
          *  OFF — only the user's own rules should survive that. */
-        protected boolean adblockListsOn(String base) {
-            // v1.4.36 — the callers hand the EXACT host now; Prefs
-            // resolves exact-first with the base fallback
-            int siteMode = prefs.siteAdblock(base);
-            return siteMode == 1
-                    || (prefs.adblockEnabled()
-                        && !prefs.siteBool(base, "noAds", false)
-                        && siteMode != 0);
-        }
-
         /** v1.4.31 — THE COSMETIC CACHE: cssFor() walks the filter lists
          *  per host per call, and the commit + finish passes rebuilt the
          *  SAME string twice per document. Cached per
          *  (host | list-generation | listsOn | site-rules) with a small
          *  LRU; the generation counter bumps when the lists reload. */
-        private final java.util.LinkedHashMap<String, String> cssCache =
-                new java.util.LinkedHashMap<String, String>(32, 0.75f, true) {
-            protected boolean removeEldestEntry(java.util.Map.Entry<String, String> e) {
-                return size() > 32;
-            }
-        };
-
-        /** the cosmetic payload cache key. */
-        private String cssCacheKey(String host, String base, boolean listsOn) {
-            String f = "";
-            String z = "";
-            try {
-                f = String.valueOf(prefs.siteFilters(base));
-                z = String.valueOf(prefs.siteZaps(base));
-            } catch (Throwable ignored) {}
-            return host + "|" + com.bolt.browser.adblock.FilterEngine.get().generation()
-                    + "|" + listsOn + "|" + f.hashCode() + "|" + z.hashCode();
-        }
-
-        /** the CSS payload for a host: list selectors (when the adblock is
-         *  on) + the user's own per-site rules + zaps. v1.4.31: cached. */
-        protected String adblockCssFor(String host, String base) {
-            boolean on = adblockListsOn(base);
-            String key = cssCacheKey(host, base, on);
-            synchronized (cssCache) {
-                String hit = cssCache.get(key);
-                if (hit != null) return hit;
-            }
-            String css = FilterEngine.get().cssFor(host,
-                    prefs.siteFilters(base), prefs.siteZaps(base), on);
-            synchronized (cssCache) { cssCache.put(key, css); }
-            return css;
-        }
-
-        /** the commit-pass marker. v1.4.37-beta3 (P5) — RETIRED FOR GOOD:
-         *  the per-document GENERATION token is the wrong KEY — onPageStarted
-         *  bumps the gen on EVERY same-document (pushState) hop, so each
-         *  m.youtube.com SPA hop re-armed the guard and re-sent the 32 KB
-         *  payload (the field's inj climb surviving beta2). The once-per-
-         *  DOCUMENT guard now lives IN THE PAGE (the marker the payload
-         *  itself sets), consulted FIRST through CosmeticGuard. */
-
-        /** the procedural :has-text() payload for a host (same rule). */
-        protected String adblockProcFor(String host, String base) {
-            return FilterEngine.get().proceduralJs(host,
-                    prefs.siteFilters(base), adblockListsOn(base));
-        }
-
-        /** v1.3.80 — the early cosmetic pass (see onPageCommitVisible).
-         *  v1.4.31 — COMMIT IS THE INJECTION MOMENT (the finish pass is a
-         *  backstop for documents that never commit); the payload is
-         *  cached per (host, list-generation) so the second build of the
-         *  same document's css costs a map hit.
-         *  v1.4.37-beta3 (P5) — THE PAGE-MARKER CONSULT: the door sends a
-         *  ~45 B consult (the page marker's read) and the ANSWER gates the
-         *  32 KB payload — an armed document (the same document surviving
-         *  its SPA hops) never re-pays the payload. */
-        protected void injectAdblockCosmetic(WebView view, String url) {
-            try {
-                if (url == null || !url.startsWith("http")) return;
-                String host = Fx.hostOf(url);
-                String base = Fx.baseDomain(host);
-                cosmeticDoor(view, host, base, "commit");
-            } catch (Throwable ignored) {}
-        }
-
-        /** v1.4.37-beta3 (P5) — THE COSMETIC DOOR (the ONE door both the
-         *  commit pass and the finish backstop ride). CosmeticGuard's rows:
-         *  a consult in flight skips (its answer owns the inject); a page
-         *  known-armed skips (the payload rides); otherwise the tiny
-         *  counted consult goes out and the answer injects when the page
-         *  says unarmed. Java-side tokens hold NO cosmetic authority — the
-         *  marker is the page's own memory, keyed to document lifetime. */
-        protected void cosmeticDoor(WebView view, String host, String base,
-                String doorName) {
-            try {
-                String css = adblockCssFor(host, base);
-                String proc = adblockProcFor(host, base);
-                if (css.isEmpty() && proc.isEmpty()) return;
-                boolean inFlight = cosmeticConsultOut.containsKey(view);
-                boolean armed = cosmeticArmedMirror.containsKey(view);
-                int d = com.bolt.browser.util.CosmeticGuard.door(inFlight, armed);
-                if (d != com.bolt.browser.util.CosmeticGuard.CONSULT) {
-                    try {
-                        com.bolt.browser.util.Diag.log(BrowserActivity.this,
-                                "cosmetic skip door=" + doorName + " host=" + base
-                                        + (inFlight ? " pending=consult" : " armed=page"));
-                    } catch (Throwable ignored) {}
-                    return;
-                }
-                cosmeticConsultOut.put(view, Boolean.TRUE);
-                // the 700 ms safety: a dropped answer (the page navigated
-                // away mid-consult) must never wedge the door shut
-                ui.postDelayed(() -> {
-                    try { cosmeticConsultOut.remove(view); } catch (Throwable ignored) {}
-                }, 700L);
-                evalInj(view, com.bolt.browser.util.CosmeticGuard.consultJs(),
-                        answer -> {
-                            try {
-                                cosmeticConsultOut.remove(view);
-                                boolean armedNow = answer != null
-                                        && answer.trim().replace("\"", "")
-                                                .startsWith("1");
-                                if (armedNow) {
-                                    cosmeticArmedMirror.put(view, Boolean.TRUE);
-                                    try {
-                                        com.bolt.browser.util.Diag.log(
-                                                BrowserActivity.this,
-                                                "cosmetic consult armed door="
-                                                        + doorName + " host=" + base);
-                                    } catch (Throwable ignored) {}
-                                    return;
-                                }
-                                cosmeticArmedMirror.remove(view);
-                                long bytes = 0;
-                                if (!css.isEmpty()) {
-                                    String payload = MediaHook.cosmeticInjectOnce("bolt-adcss", css);
-                                    bytes += payload.length();
-                                    evalInj(view, payload);
-                                }
-                                if (!proc.isEmpty()) {
-                                    bytes += proc.length();
-                                    evalInj(view, proc);
-                                }
-                                try {
-                                    com.bolt.browser.util.Diag.log(
-                                            BrowserActivity.this,
-                                            "cosmetic inject door=" + doorName
-                                                    + " host=" + base + " bytes=" + bytes);
-                                } catch (Throwable ignored) {}
-                            } catch (Throwable ignored) {}
-                        });
-            } catch (Throwable ignored) {}
-        }
-
         /** the commit marker for a document url (host + generation).
          *  v1.4.35 — RETIRED: the per-document generation token (see
          *  docAlready/cosmeticCommitGen) replaced the url-mark compare on
@@ -8888,27 +8862,16 @@ public class BrowserActivity extends AppCompatActivity {
                     hideBarsNow(false);
             }
             // cosmetic ad hiding + zaps + dark fallback
-            // v1.3.80: the shared injectAdblockCosmetic() pass (also run at
-            // commit-visible — see the ad-flash note there) + the per-site
-            // dark fallback appended into the SAME bolt-adcss style element
-            // (cssInjectOnce replaces, never stacks).
+            // v1.4.37 wip5 (P3) — THE FINISH BACKSTOP IS RETIRED WITH THE
+            // COMMIT DOOR: the payload rides the DOCUMENT-START
+            // registration (armCosmeticDocStart at the load doors) and
+            // Chromium injects it once per NEW document by contract —
+            // every document (the exotic never-committed WebView
+            // included) gets it at document start, same-document hops
+            // inherit the style, and Java never evaluates the payload
+            // again. The per-site dark fallback below keeps its own
+            // bolt-darkcss flow (its own law, untouched).
             try {
-                String host = Fx.hostOf(url);
-                String base = Fx.baseDomain(host);
-                // v1.4.31 — THE COSMETIC BACKSTOP: the commit pass already
-                // injected this document's payload (the commit marker); the
-                // finish pass injects ONLY when commit never ran for THIS
-                // document (an exotic WebView that skips commit-visible) —
-                // never as a second injection of the same payload. The
-                // payload itself rides the (host, list-generation) cache.
-                // v1.4.37-beta3 (P5) — THE BACKSTOP CONSULTS THE PAGE MARKER
-                // FIRST (the NEW MECHANISM — the gen-based key died here):
-                // the same cosmeticDoor the commit pass rides; an armed
-                // document (its SPA hops included) reads the marker and
-                // never re-pays the 32 KB payload; a payload-less document
-                // (an exotic WebView that skipped commit) still gets its
-                // finish injection. Java tokens hold no cosmetic authority.
-                cosmeticDoor(view, host, base, "finish");
                 // v1.3.39 PER-SITE DARK (menu-3 #5): the page-menu chip stores
                 // a per-site override on top of the global dark-web toggle.
                 // v1.3.40: algorithmic darkening (API 33+) is a NO-OP while
@@ -8982,11 +8945,11 @@ public class BrowserActivity extends AppCompatActivity {
                 if (dt == null || !url.equals(dt.darkPassUrl)) {
                     runWebDarkPass(view, url);
                 }
-                // v1.4.37-beta3 (P5) — the proc pass rides the cosmeticDoor
-                // too (the consult's answer injects it next to the CSS);
-                // the gen-mark backstop below is RETIRED — its key was the
-                // mutable SPA-bumped counter and the field's climb proved
-                // the corpse alive in beta2 (inj=3/4/5, +32,016 B per hop).
+                // v1.4.37 wip5 (P3) — the bounded proc pass rides the
+                // DOCUMENT-START payload (CosmeticDocStart.buildPayload
+                // appends it next to the CSS; the pass carries its own
+                // __boltProc guard + MutationObserver and is document-
+                // start safe — it sweeps as the DOM arrives).
             } catch (Throwable ignored) {}
             if (!incognito) {
                 String title = view.getTitle() == null ? "" : view.getTitle();

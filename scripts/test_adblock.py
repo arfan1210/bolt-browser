@@ -104,10 +104,12 @@ ok('!sel.isEmpty() && !sel.contains("\\\\")' in FE,
 print("A6 the ad-flash kill + the adblock-OFF cosmetic leak")
 commit = BA[BA.index("onPageCommitVisible(WebView view, String url)"):
            BA.index("SPA navigation tracking")]
-ok("injectAdblockCosmetic(view, url);" in commit,
-   "cosmetic pass runs at onPageCommitVisible (earliest reliable new document)")
-ok('cosmeticInjectOnce("bolt-adcss", css)' in BA,  # v1.4.37-beta3 re-point (2026-12-01): the cosmetic payload rides the PAGE-MARKER door (cosmeticDoor) — cosmeticInjectOnce keeps the SAME replace-not-stack shape (one style per id, textContent replaced) + the in-page guard; cssInjectOnce stays for the other callers
-   "the shared bolt-adcss style element (replaced, never stacked)")
+ok("injectAdblockCosmetic" not in BA and "cosmeticDoor" not in BA,
+   # v1.4.37 wip5 re-point (2026-12-02, P3 THE MECHANISM SWITCH): the async consult raced the commit door (the field's double inject + the youtube inj=4->6->9 climb) — the commit/finish doors + the consult + CosmeticGuard are RETIRED; the payload rides util/CosmeticDocStart (WebViewCompat.addDocumentStartJavaScript per host family at the load doors — once per NEW document by Chromium contract, same-document hops inherit the style, Java never evaluates the payload again)
+   "the commit-pass cosmetic door is RETIRED (the payload rides the doc-start registration — armCosmeticDocStart at the load doors)")
+_cds = open(os.path.join(os.path.dirname(SRC), "util/CosmeticDocStart.java"), encoding="utf8").read() if os.path.exists(os.path.join(os.path.dirname(SRC), "util/CosmeticDocStart.java")) else open(os.path.join(SRC, "util/CosmeticDocStart.java"), encoding="utf8").read()
+ok("buildPayload" in _cds and "getElementById('bolt-adcss')" in _cds,  # v1.4.37 wip5 re-point (2026-12-02, P3 THE MECHANISM SWITCH): the async consult raced the commit door (the field's double inject + the youtube inj=4->6->9 climb) — the commit/finish doors + the consult + CosmeticGuard are RETIRED; the payload rides util/CosmeticDocStart (WebViewCompat.addDocumentStartJavaScript per host family at the load doors — once per NEW document by Chromium contract, same-document hops inherit the style, Java never evaluates the payload again)
+   "the shared bolt-adcss style element (replaced, never stacked) rides CosmeticDocStart.buildPayload")
 ok("adblockListsOn(String base)" in BA and "prefs.adblockEnabled()" in BA
    and 'prefs.siteBool(base, "noAds", false)' in BA,
    "adblockListsOn mirrors the network interceptor's on/off decision")

@@ -1,0 +1,162 @@
+package com.bolt.browser.util;
+
+import android.webkit.WebView;
+
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.WeakHashMap;
+
+/**
+ * v1.4.37 wip5 (P3) — THE COSMETIC DOCUMENT-START REGISTRATION (the
+ * second-strike mechanism switch: youtube's inj=4→6→9 climb with the
+ * async consult racing the commit door — the fix MUST be a new
+ * mechanism, not tuned constants).
+ *
+ * THE CORPSE (BrowserActivity of beta4): the cosmetic payload rode TWO
+ * Java doors (onPageCommitVisible's "commit" + onPageFinished's
+ * "finish" backstop), each sending a ~45 B async CONSULT through
+ * evaluateJavascript whose answer gated the ~32 KB payload. Between a
+ * commit and its finish the SAME document consulted twice; a consult
+ * answer landing after the next door's in-flight check meant BOTH
+ * doors injected (the field's "cosmetic skip door=finish pending=
+ * consult" then "cosmetic inject" at BOTH commit and finish; google
+ * 575 B twice; the youtube climb).
+ *
+ * THE NEW MECHANISM: the payload rides the EXISTING document-start
+ * registration path (FrameHooks.arm's shape — androidx.webkit
+ * DOCUMENT_START_SCRIPT) registered PER HOST FAMILY at the load doors.
+ * Chromium injects a document-start script ONCE per NEW document by
+ * contract — same-document (pushState) SPA hops inherit the DOM (the
+ * injected style persists) and NEVER re-run the script. Java NEVER
+ * evaluates the payload again: no consult, no commit door, no finish
+ * door — the ~32 KB payload never rides an evaluateJavascript call.
+ * The in-page idempotent guard (the style-id replace + the
+ * window.__boltCosmeticArmed marker — the beta3 P5 shape, preserved
+ * here as belt) makes even a re-registration a cheap no-op IN PAGE.
+ *
+ * The per-host CSS cache stays on the Java side (the (host,
+ * list-generation) key — BrowserActivity.adblockCssFor): the payload is
+ * rebuilt only when the host or the list generation changes, and a
+ * host family's script registers ONCE per WebView (repeat
+ * addDocumentStartJavaScript calls flush the back-forward cache, so
+ * the signature cache refuses them).
+ *
+ * Old WebViews without DOCUMENT_START_SCRIPT degrade honestly: one
+ * diag names it (the caller's), and the cosmetic hiding is absent —
+ * the ad-block NETWORK pass still ran; no fallback eval exists (the
+ * task's law: Java never evaluates the payload again).
+ */
+public final class CosmeticDocStart {
+
+    /** per-WebView registered signatures: base domain -> payload length
+     *  (a re-registration only when the base or the payload changes). */
+    private static final WeakHashMap<WebView, HashMap<String, Integer>>
+            ARMED = new WeakHashMap<>();
+
+    private CosmeticDocStart() {}
+
+    /** the DOCUMENT_START_SCRIPT feature (the same gate FrameHooks
+     *  rides; false = the honest degradation). */
+    public static boolean featureSupported() {
+        try {
+            return androidx.webkit.WebViewFeature.isFeatureSupported(
+                    androidx.webkit.WebViewFeature.DOCUMENT_START_SCRIPT);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /**
+     * the origin rules for a host family: the exact host + the base
+     * domain's wildcard (subdomains + apex), both schemes — a redirect
+     * inside the family (m.youtube.com <-> www.youtube.com) never
+     * misses. Never throws; an empty set is replaced by "*" is NOT done
+     * on purpose (a payload must never leak beyond its family).
+     */
+    public static Set<String> rulesFor(String host, String base) {
+        Set<String> out = new HashSet<>();
+        try {
+            if (host != null && !host.isEmpty()) {
+                out.add("https://" + host);
+                out.add("http://" + host);
+            }
+            if (base != null && !base.isEmpty() && !base.equals(host)) {
+                out.add("https://*." + base);
+                out.add("http://*." + base);
+            } else if (base != null && !base.isEmpty()) {
+                out.add("https://*." + base);
+                out.add("http://*." + base);
+            }
+        } catch (Throwable ignored) {}
+        if (out.isEmpty()) return null;
+        return out;
+    }
+
+    /**
+     * the payload: the in-page idempotent guard (the window marker + the
+     * style-id REPLACE, never stack — the beta3 P5 shape) wrapping the
+     * host's cosmetic CSS and the bounded :has-text() procedural pass
+     * (the proc carries its own observer + guard and is document-start
+     * safe: it sweeps as the DOM arrives). Never throws.
+     */
+    public static String buildPayload(String css, String proc) {
+        try {
+            StringBuilder sb = new StringBuilder("(function(){try{");
+            sb.append("if(window.__boltCosmeticArmed)return;");
+            sb.append("window.__boltCosmeticArmed=1;");
+            if (css != null && !css.isEmpty()) {
+                String safe = css.replace("\\", "\\\\")
+                        .replace("'", "\\'").replace("\n", "\\n");
+                sb.append("var d=document,s=d.getElementById('bolt-adcss');")
+                        .append("if(!s){s=d.createElement('style');")
+                        .append("s.id='bolt-adcss';")
+                        .append("(d.head||d.documentElement).appendChild(s);}")
+                        .append("s.textContent='").append(safe).append("';");
+            }
+            if (proc != null && !proc.isEmpty()) sb.append(proc);
+            sb.append("}catch(e){}})();");
+            return sb.toString();
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
+    /**
+     * register the payload as a document-start script on this WebView
+     * for the host family. Returns TRUE when a NEW registration
+     * happened (the caller's diag row), false when the family already
+     * rides (or the feature is unsupported — the honest degradation).
+     * Any thread (AwContents owns the threading; FrameHooks.arm's law).
+     */
+    public static boolean arm(WebView w, String host, String base,
+            String payload) {
+        if (w == null || payload == null || payload.isEmpty()) return false;
+        if (!featureSupported()) return false;
+        if (host == null || host.isEmpty()) return false;
+        String sig = base == null ? host : base;
+        synchronized (ARMED) {
+            HashMap<String, Integer> sigs = ARMED.get(w);
+            if (sigs == null) {
+                sigs = new HashMap<>();
+                ARMED.put(w, sigs);
+            }
+            Integer prev = sigs.get(sig);
+            if (prev != null && prev == payload.length()) return false;
+        }
+        try {
+            Set<String> rules = rulesFor(host, base);
+            if (rules == null) return false;
+            androidx.webkit.WebViewCompat.addDocumentStartJavaScript(
+                    w, payload, rules);
+            synchronized (ARMED) {
+                HashMap<String, Integer> sigs = ARMED.get(w);
+                if (sigs != null) sigs.put(sig, payload.length());
+            }
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+}

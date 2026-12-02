@@ -169,26 +169,37 @@ def main():
          "the coords door NEVER steals text selection (always returns false)")
 
     section("E — P5 THE COSMETIC PAGE-MARKER GUARD (the NEW mechanism)")
-    need("__boltCosmeticArmed" in mediahook and "__boltCosmeticArmed" in cosm,
-         "the once-per-DOCUMENT guard lives IN THE PAGE (the payload sets "
-         "the marker; the consult reads it; both survive same-document "
-         "hops and die with the doc)")
-    need("if(window.__boltCosmeticArmed)return;" in mediahook,
+    # v1.4.37 wip5 re-point (2026-12-02, P3 THE MECHANISM SWITCH —
+    # two-strikes: the async consult raced the commit door and the
+    # field's double-inject + the youtube inj=4->6->9 climb followed).
+    # The payload rides CosmeticDocStart (the DOCUMENT-START script per
+    # host family — once per NEW document by Chromium contract); the
+    # Java commit/finish doors, the async consult and
+    # util/CosmeticGuard.java are RETIRED.
+    need("__boltCosmeticArmed" in rd(
+             "app/src/main/java/com/bolt/browser/util/CosmeticDocStart.java"),
+         "the once-per-DOCUMENT guard lives IN THE PAGE and rides "
+         "CosmeticDocStart.buildPayload (the marker + the style-id "
+         "replace, belt)")
+    need("if(window.__boltCosmeticArmed)return;"
+         in rd("app/src/main/java/com/bolt/browser/util/CosmeticDocStart.java"),
          "the payload self-guards in-page (belt — a Java mistake is a "
          "cheap no-op)")
-    need("cosmeticInjectOnce" in mediahook and "cosmeticDoor" in ba_live,
-         "ONE door serves both the commit pass and the finish backstop")
+    need("cosmeticInjectOnce" not in ba_live and "cosmeticDoor" not in ba_live
+         and "CosmeticGuard" not in ba_live,
+         "the Java commit/finish doors + the async consult are DELETED "
+         "(the ~32 KB payload never rides an evaluateJavascript call again)")
+    need("CosmeticDocStart.arm" in ba_live and "armCosmeticDocStart" in ba_live,
+         "the payload rides WebViewCompat.addDocumentStartJavaScript per "
+         "host family at the load doors (the omnibox funnel, the link-tap "
+         "door, the restore doors) — once per NEW document by Chromium "
+         "contract; same-document hops inherit the style")
+    need("cosmetic docstart" in ba_live,
+         "the diag: one row per NEW registration (host= bytes=) + the "
+         "honest feature-skip row")
     need("docAlready(cosmeticCommitGen" not in ba_live,
          "the mutable gen token holds NO cosmetic authority (the beta2 "
          "inj-climb corpse's key is retired)")
-    need("CosmeticGuard.consultJs" in ba_live and
-         "cosmeticConsultOut" in ba_live and "cosmeticArmedMirror" in ba_live,
-         "the ~45 B consult goes out first; the answer gates the 32 KB payload")
-    need("cosmeticConsultOut.remove(view)" in ba_live and
-         ba_live.find("cosmeticConsultOut.remove(view)",
-                      ba_live.find("docGen.put(view")) > 0,
-         "the consult state resets at every onPageStarted (the only honest "
-         "'the document MIGHT have changed' signal)")
     need("darkPassUrl" in ba_live,
          "the dark verdict cache is untouched (it reads green)")
 

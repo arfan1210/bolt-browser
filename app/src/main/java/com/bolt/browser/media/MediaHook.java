@@ -1432,28 +1432,11 @@ public class MediaHook {
                 + "s.textContent='" + safe + "';}catch(e){}})();";
     }
 
-    /**
-     * v1.4.37-beta3 (P5) — THE PAGE-MARKER COSMETIC PAYLOAD. The
-     * once-per-DOCUMENT guard lives IN THE PAGE: the payload sets
-     * window.__boltCosmeticArmed itself, and its own first line refuses a
-     * re-run on an armed document (belt: even a Java-side mistake is a
-     * cheap no-op IN PAGE). The marker is keyed to document lifetime — it
-     * survives same-document (pushState) route hops and dies with the
-     * document (a real navigation gets a fresh global scope, an undefined
-     * marker, and a fresh payload). The Java side consults the marker
-     * FIRST (CosmeticGuard) — this payload only ships when the page says
-     * unarmed.
-     */
-    public static String cosmeticInjectOnce(String id, String css) {
-        if (css == null || css.isEmpty()) return "";
-        String safe = css.replace("\\", "\\\\").replace("'", "\\'").replace("\n", "\\n");
-        return "(function(){try{if(window.__boltCosmeticArmed)return;"
-                + "window.__boltCosmeticArmed=1;"
-                + "var d=document,s=d.getElementById('" + id + "');"
-                + "if(!s){s=d.createElement('style');s.id='" + id
-                + "';(d.head||d.documentElement).appendChild(s);}"
-                + "s.textContent='" + safe + "';}catch(e){}})();";
-    }
+    // v1.4.37 wip5 (P3) — cosmeticInjectOnce is RETIRED with the doors:
+    // the payload rides the DOCUMENT-START registration
+    // (util/CosmeticDocStart.buildPayload — the same in-page idempotent
+    // guard: the window marker + the style-id replace), and Java never
+    // evaluates the payload again.
 
     /** fallback dark CSS when webDark enabled.
      *  v1.3.87 — THE MEDIA EXCLUSIONS widened (the field report: "it

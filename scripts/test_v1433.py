@@ -802,9 +802,8 @@ need("window.__boltShrArmed" in sgk and
 need("view.evaluateJavascript(MediaHook.cssInjectOnce" not in ba,
      "the finish-time unconditional bolt-adcss evaluate is REMOVED (the "
      "commit-marker backstop is the only finish leg)")
-need('cosmeticDoor(view, host, base, "finish")' in ba and
-     'MediaHook.cosmeticInjectOnce("bolt-adcss", css)' in ba,  # v1.4.37-beta3 re-point (2026-12-01): the gated evalInj form became the consult-first cosmeticDoor — the payload self-guards in-page (window.__boltCosmeticArmed) and the answer gates the 32 KB
-     "the cosmetic CSS keeps its backstop (the page-marker consult form)")
+need('cosmeticDoor' not in ba and "CosmeticDocStart" in ba,  # v1.4.37 wip5 re-point (2026-12-02, P3 THE MECHANISM SWITCH — two-strikes: the async consult raced the commit door, the field's double inject + the youtube inj=4->6->9 climb): the commit/finish doors + the consult + CosmeticGuard are RETIRED; the payload rides util/CosmeticDocStart (addDocumentStartJavaScript per host family — once per NEW document by Chromium contract, Java never evaluates the payload again)
+     "the cosmetic CSS rides the doc-start registration (the backstop is retired)")
 
 print("  -- the compiled REAL needsFallbackEval decision --")
 m_nfe = extract_method(mh, '    static boolean needsFallbackEval(boolean docStartArmed) {')

@@ -134,10 +134,8 @@ for mp, name in (("darkCommitGen", "the dark commit-pass"),
                  ("dwSweepGen", "the desktop viewport sweep")):
     need(f"docAlready({mp}, view)" in ba_code and f"markDoc({mp}, view)" in ba_code,
          f"{name} consults + marks the per-document token")
-need("cosmeticConsultOut.containsKey(view)" in ba_code
-     and "cosmeticConsultOut.put(view" in ba_code
-     and "cosmeticConsultOut.remove(view)" in ba_code,  # v1.4.37-beta3 re-point (2026-12-01): the consult state's own shape (in-flight latch + the per-navigation reset)
-     "the cosmetic consult state latches + resets per navigation")
+need("cosmeticConsultOut" not in ba_code and "CosmeticDocStart.arm" in ba_code,  # v1.4.37 wip5 re-point (2026-12-02, P3 THE MECHANISM SWITCH): the async consult raced the commit door (the field's double inject + the youtube inj=4->6->9 climb) — the commit/finish doors + the consult + CosmeticGuard are RETIRED; the payload rides util/CosmeticDocStart (WebViewCompat.addDocumentStartJavaScript per host family at the load doors — once per NEW document by Chromium contract, same-document hops inherit the style, Java never evaluates the payload again)
+     "the cosmetic consult state is RETIRED — the doc-start registration needs no Java-side latch")
 need("evalInj(view, \"window.__boltSetMedia" in ba_code,
      "the 183B setMedia eval is per-document gated (the 185B corpse)")
 need("docAlready(darkCommitGen, view)" in
