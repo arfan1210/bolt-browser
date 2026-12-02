@@ -184,15 +184,34 @@ public class MediaAwareContent extends FrameLayout
 
     /** the chain probe's answer for the LIVE gesture (null = pending).
      *  Volatile: the evaluateJavascript callback lands on the UI thread
-     *  between intercept calls. */
+     *  between intercept calls. v1.4.37 wip5 (P1): a NULL answer is the
+     *  UNKNOWN answer — it NEVER vetoes (the beta4 corpse); only a
+     *  well-formed TRUE vetoes (the secondary veto). */
     private volatile Boolean ptrChainInner = null;
     private volatile int ptrChainN = -1;
+    /** v1.4.37 wip5 (P1) — the probe's diag word: did it answer at all?
+     *  (chain=answer|timeout — the field's chain=-1 was unreadable.) */
+    private volatile boolean ptrChainAnswered = false;
     private long ptrDownAtMs;
     private boolean ptrVetoLogged;
     private android.view.VelocityTracker ptrVelocity;
+    /** the last tracked vertical velocity (px/s — the nested arm reads
+     *  it; the MOVE handler recomputes per frame). */
+    private volatile float ptrLastVelY = 0f;
+
+    // v1.4.37 wip5 (P1) — THE NESTED-AUTHORITY EVIDENCE (per gesture):
+    // nestedEngaged = the WebView started nested scrolling (the nested
+    // dispatch owns the drag — the touch door stands down);
+    // nestedConsumedAny = the content consumed ANY dy this gesture (an
+    // inner scroller was scrolling — the task's law: the pull arms only
+    // when the content consumes NOTHING for the WHOLE drag).
+    private volatile boolean nestedEngaged = false;
+    private volatile boolean nestedConsumedAny = false;
     /** the probe's answer window (the dwell covers it; a silent probe
      *  beyond the deadline falls back to the old scrollY behavior so a
-     *  broken page can never kill the pull). */
+     *  broken page can never kill the pull).
+     *  v1.4.37 wip5 (P1): the deadline no longer gates any veto — kept
+     *  as documentation; the diag word answer|timeout reads it. */
     private static final long PROBE_DEADLINE_MS = 150L;
 
     /** v1.4.37-beta4 (P2) — the LIVE pull pref (the global toggle AND
@@ -230,11 +249,13 @@ public class MediaAwareContent extends FrameLayout
     }
 
     /** fire the chain probe at DOWN: which inner scroller sits under the
-     *  finger and can it still scroll up? The answer gates the whole
-     *  gesture (the veto=inner row). */
+     *  finger and can it still scroll up? v1.4.37 wip5 (P1): the answer
+     *  is the SECONDARY veto only (a positive up:true vetoes; a silent
+     *  probe never vetoes — it only skips the secondary). */
     private void probeChainAt(float x, float y) {
         ptrChainInner = null;
         ptrChainN = -1;
+        ptrChainAnswered = false;
         try {
             for (int i = 0; i < getChildCount(); i++) {
                 View c = getChildAt(i);
@@ -243,6 +264,7 @@ public class MediaAwareContent extends FrameLayout
                             (com.bolt.browser.ui.BoltWeb) c;
                     String js = com.bolt.browser.util.ScrollChainGate.probeJs(x, y);
                     w.evaluateJavascript(js, value -> {
+                        ptrChainAnswered = true;
                         ptrChainInner = com.bolt.browser.util.ScrollChainGate
                                 .replySaysInner(value);
                         ptrChainN = com.bolt.browser.util.ScrollChainGate
@@ -252,6 +274,11 @@ public class MediaAwareContent extends FrameLayout
                 }
             }
         } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37 wip5 (P1) — the probe's diag word (answer|timeout). */
+    private String chainDiagWord() {
+        return ptrChainAnswered ? "answer" : "timeout";
     }
 
     /** the shown web page's scroll offset (0 = at the top). The WebView
@@ -283,43 +310,53 @@ public class MediaAwareContent extends FrameLayout
                 ptrVetoLogged = false;
                 ptrTrackingLive = false;
                 ptrDownAtMs = android.os.SystemClock.uptimeMillis();
+                // v1.4.37 wip5 (P1) — the nested authority's per-gesture
+                // evidence resets (the child's own dispatch re-arms it)
+                nestedEngaged = false;
+                nestedConsumedAny = false;
+                ptrLastVelY = 0f;
                 if (ptrVelocity == null) ptrVelocity = android.view.VelocityTracker.obtain();
                 ptrVelocity.clear();
                 ptrVelocity.addMovement(ev);
-                // the chain probe fires AT DOWN — the answer must be in
-                // before the drag reaches the arm slop (the dwell covers
-                // it; a fast fling outruns the probe and the pending
-                // veto stands — a fling is a scroll, not a pull)
+                // the chain probe fires AT DOWN — its POSITIVE answer is
+                // the secondary veto; a silent probe NEVER vetoes (the
+                // beta4 corpse: the pending row killed every pull)
                 if (!homeShown) probeChainAt(ptrDownX, ptrDownY);
                 return false;
+            }
+            if (act == android.view.MotionEvent.ACTION_MOVE) {
+                // v1.4.37 wip5 (P1) — the tracker feeds on EVERY move
+                // (the nested authority's velocity gate reads it even
+                // when the touch door stands down)
+                if (ptrVelocity != null && !ptrTracking) {
+                    ptrVelocity.addMovement(ev);
+                    try {
+                        ptrVelocity.computeCurrentVelocity(1000);
+                        ptrLastVelY = ptrVelocity.getYVelocity();
+                    } catch (Throwable ignored) {}
+                }
             }
             if (act == android.view.MotionEvent.ACTION_MOVE && ptrTouchActive
                     && !ptrTracking) {
                 float dx = ev.getX() - ptrDownX;
                 float dy = ev.getY() - ptrDownY;
-                if (ptrVelocity != null) ptrVelocity.addMovement(ev);
                 // the toolbar swipe's own shape (a sideways drag) never
                 // arms the pull — the page's horizontal gestures win first
                 if (com.bolt.browser.util.ScrollChainGate.isHorizontal(dx, dy)) {
                     ptrTouchActive = false;
                     return false;
                 }
-                float velY = 0f;
-                try {
-                    if (ptrVelocity != null) {
-                        ptrVelocity.computeCurrentVelocity(1000);
-                        velY = ptrVelocity.getYVelocity();
-                    }
-                } catch (Throwable ignored) {}
-                boolean pending = ptrChainInner == null
-                        && android.os.SystemClock.uptimeMillis() - ptrDownAtMs
-                                <= PROBE_DEADLINE_MS;
+                float velY = ptrLastVelY;
+                // v1.4.37 wip5 (P1): the pending leg is GONE — the veto
+                // consults the probe's ANSWER only (unknown never vetoes)
                 int v = com.bolt.browser.util.ScrollChainGate.veto(
                         livePullPref(), homeShown,
                         ptrChainInner != null && ptrChainInner, dy, velY,
-                        selectionActionModeActive(), refreshing, pending);
+                        selectionActionModeActive(), refreshing);
                 if (v != com.bolt.browser.util.ScrollChainGate.VETO_NONE) {
-                    // the P10 veto counters (the session summary reads them)
+                    // the P10 veto counters (the session summary reads
+                    // them; veto=inner is the POSITIVE-answer row only
+                    // since wip5)
                     switch (v) {
                         case com.bolt.browser.util.ScrollChainGate.VETO_INNER: cPtrVetoInner++; break;
                         case com.bolt.browser.util.ScrollChainGate.VETO_VELOCITY: cPtrVetoVelocity++; break;
@@ -329,8 +366,7 @@ public class MediaAwareContent extends FrameLayout
                         case com.bolt.browser.util.ScrollChainGate.VETO_REFRESHING: cPtrVetoRefreshing++; break;
                     }
                     // a decided veto — the child owns the drag; the diag
-                    // names the reason (the field reads WHY a pull never
-                    // armed: inner|velocity|pref|home|sel|refreshing)
+                    // names the reason + the probe's word (answer|timeout)
                     if (dy >= com.bolt.browser.util.ScrollChainGate.ARM_PX) {
                         ptrTouchActive = false;
                         if (!ptrVetoLogged) {
@@ -341,7 +377,7 @@ public class MediaAwareContent extends FrameLayout
                                                 + com.bolt.browser.util.ScrollChainGate
                                                         .reason(v)
                                                 + " scrollY=" + (int) webScrollY()
-                                                + " chain=" + ptrChainN
+                                                + " chain=" + chainDiagWord()
                                                 + " door=touch");
                             } catch (Throwable ignored) {}
                         }
@@ -350,7 +386,17 @@ public class MediaAwareContent extends FrameLayout
                 }
                 boolean dwell = android.os.SystemClock.uptimeMillis()
                         - ptrDownAtMs >= com.bolt.browser.util.ScrollChainGate.DWELL_MS;
-                if (dy >= com.bolt.browser.util.ScrollChainGate.ARM_PX && dwell) {
+                // v1.4.37 wip5 (P1) — THE TOUCH DOOR IS THE FALLBACK: it
+                // arms ONLY when the nested dispatch never engaged (the
+                // child never started nesting) AND the pane sits at the
+                // top AND the content consumed nothing — the nested
+                // contract owns every engaged gesture (the AI chat's
+                // inner scroller included: no steal, no stall)
+                boolean nestedOwns = nestedEngaged || nestedConsumedAny
+                        || webScrollY() > 0f;
+                if (!nestedOwns
+                        && dy >= com.bolt.browser.util.ScrollChainGate.ARM_PX
+                        && dwell) {
                     ptrTracking = true;
                     ptrTouchArmed = true;
                     ptrTrackingLive = true;
@@ -362,7 +408,7 @@ public class MediaAwareContent extends FrameLayout
                             com.bolt.browser.util.Diag.log(getContext(),
                                     "ptr arm=1 scrollY=" + (int) webScrollY()
                                             + " sel=false door=touch chain="
-                                            + ptrChainN);
+                                            + chainDiagWord());
                         } catch (Throwable ignored) {}
                     }
                     // the pull starts from where the finger decided
@@ -583,6 +629,15 @@ public class MediaAwareContent extends FrameLayout
         // The VERTICAL axis law stays first (a horizontal scroller never
         // arms the pull).
         if ((axes & ViewCompat.SCROLL_AXIS_VERTICAL) == 0) return false;
+        // v1.4.37 wip5 (P1) — THE NESTED-AUTHORITY EVIDENCE: the child
+        // STARTED nested scrolling — the nested dispatch owns this drag
+        // (the touch door stands down; the consumption evidence resets —
+        // the "consumes NOTHING for the whole drag" law reads from the
+        // dispatch start)
+        if (type == ViewCompat.TYPE_TOUCH) {
+            nestedEngaged = true;
+            nestedConsumedAny = false;
+        }
         // v1.4.37-beta4 (P2/P3) — the nested leg consults the LIVE pref
         // (the supplier) like the touch arm — a flip obeys on the next
         // gesture, no restart
@@ -621,6 +676,9 @@ public class MediaAwareContent extends FrameLayout
     @Override
     public void onStopNestedScroll(View target, int type) {
         ptrArmedLogged = false;   // v1.4.37-beta2 (P6): the arm diag re-arms per gesture
+        // v1.4.37 wip5 (P1) — the gesture ended: the touch door's fallback
+        // becomes eligible again on the next gesture only
+        nestedEngaged = false;
         if (refreshing) return;
         if (pull >= pullTrigger) {
             setRefreshing(true);
@@ -647,6 +705,7 @@ public class MediaAwareContent extends FrameLayout
     @Override
     public void onNestedScroll(View target, int dxConsumed, int dyConsumed,
             int dxUnconsumed, int dyUnconsumed, int type) {
+        noteNestedConsumption(dyConsumed, type);
         handlePullScroll(dyConsumed, dyUnconsumed);
     }
 
@@ -654,18 +713,39 @@ public class MediaAwareContent extends FrameLayout
     @Override
     public void onNestedScroll(View target, int dxConsumed, int dyConsumed,
             int dxUnconsumed, int dyUnconsumed, int type, int[] consumed) {
+        noteNestedConsumption(dyConsumed, type);
         handlePullScroll(dyConsumed, dyUnconsumed);
+    }
+
+    /** v1.4.37 wip5 (P1) — the nested authority's CONSUMPTION evidence:
+     *  the content consumed any dy this touch gesture (an inner scroller
+     *  owns the drag — the pull must not arm: the "consumes NOTHING for
+     *  the whole drag" law). Non-touch (fling) dispatch never counts. */
+    private void noteNestedConsumption(int dyConsumed, int type) {
+        if (type == ViewCompat.TYPE_TOUCH && dyConsumed != 0) {
+            nestedConsumedAny = true;
+        }
     }
 
     /** the pull signal: at the top, pulling DOWN = unconsumed negative dy.
      *  v1.4.37-beta2 (P6): the arm law rides PtrGate — the ActionMode leg
      *  lives in onStartNestedScroll; this accumulator additionally refuses
      *  anything that arrives while a selection lives (belt + braces) and
-     *  names the arm in the diag once per gesture. */
+     *  names the arm in the diag once per gesture.
+     *  v1.4.37 wip5 (P1) — THE NESTED-SCROLL AUTHORITY: the accumulation
+     *  rides ScrollChainGate.nestedArm — the LIVE pref, the dwell, the
+     *  velocity gate, the positive-probe secondary veto, and the
+     *  content-consumed law (the whole drag consumed nothing). */
     private void handlePullScroll(int dyConsumed, int dyUnconsumed) {
         if (!refreshing && dyConsumed == 0 && dyUnconsumed < 0) {
-            if (!com.bolt.browser.util.PtrGate.arm(pullEnabled, homeShown,
-                    refreshing, selectionActionModeActive(), false)) {
+            boolean dwellOk = ptrDownAtMs > 0 && android.os.SystemClock
+                    .uptimeMillis() - ptrDownAtMs
+                    >= com.bolt.browser.util.ScrollChainGate.DWELL_MS;
+            if (!com.bolt.browser.util.ScrollChainGate.nestedArm(
+                    livePullPref(), homeShown, selectionActionModeActive(),
+                    refreshing, ptrChainInner != null && ptrChainInner,
+                    nestedConsumedAny || dyConsumed != 0,
+                    ptrLastVelY, dwellOk)) {
                 return;
             }
             if (pull == 0 && !ptrArmedLogged) {
@@ -673,7 +753,7 @@ public class MediaAwareContent extends FrameLayout
                 try { com.bolt.browser.util.Diag.log(getContext(),
                         "ptr arm=1 scrollY=" + (int) webScrollY()
                                 + " sel=" + selectionActionModeActive()
-                                + " door=nested"); }
+                                + " door=nested chain=" + chainDiagWord()); }
                 catch (Throwable ignored) {}
             }
             pull = Math.min(pullTrigger * 2f, pull - dyUnconsumed);

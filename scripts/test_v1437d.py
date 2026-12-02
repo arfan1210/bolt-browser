@@ -106,30 +106,50 @@ public class Wip4GateRun {
         Class sc = cls("ScrollChainGate");
         if (sc == null) { fail++; out.append("CHAIN=absent\n"); }
         else {
+            // v1.4.37 wip5 re-point (2026-12-02, P1 THE NESTED-SCROLL
+            // AUTHORITY): the beta4 pending row DIED — the field probe
+            // never answered (chain=-1) and the pending veto killed every
+            // pull; the new law: an unknown chain NEVER vetoes, a
+            // POSITIVE answer is the only inner row, and the nested
+            // authority (nestedArm) owns the arm decision. The veto is
+            // 7-arg (the chainPending leg removed), nestedArm joins.
             Method veto = m(sc, "veto", boolean.class, boolean.class,
                     boolean.class, float.class, float.class, boolean.class,
-                    boolean.class, boolean.class);
+                    boolean.class);
             Integer v1 = veto == null ? null : ii(veto, null,
-                    true, false, true, 30f, 400f, false, false, false);
+                    true, false, true, 30f, 400f, false, false);
             Integer v2 = veto == null ? null : ii(veto, null,
-                    true, false, false, 30f, 2600f, false, false, false);
+                    true, false, false, 30f, 2600f, false, false);
             Integer v3 = veto == null ? null : ii(veto, null,
-                    true, false, false, 30f, 300f, false, false, false);
+                    true, false, false, 30f, 300f, false, false);
             Integer v4 = veto == null ? null : ii(veto, null,
-                    false, false, false, 30f, 300f, false, false, false);
+                    false, false, false, 30f, 300f, false, false);
             Integer v5 = veto == null ? null : ii(veto, null,
-                    true, true, false, 30f, 300f, false, false, false);
+                    true, true, false, 30f, 300f, false, false);
             Integer v6 = veto == null ? null : ii(veto, null,
-                    true, false, false, 30f, 300f, true, false, false);
-            Integer v7 = veto == null ? null : ii(veto, null,
-                    true, false, false, 30f, 300f, false, false, true);
+                    true, false, false, 30f, 300f, true, false);
+            Method na = m(sc, "nestedArm", boolean.class, boolean.class,
+                    boolean.class, boolean.class, boolean.class,
+                    boolean.class, float.class, boolean.class);
+            Boolean n1 = na == null ? null : bi(na, null,
+                    true, false, false, false, false, true, 300f, true);
+            Boolean n2 = na == null ? null : bi(na, null,
+                    true, false, false, false, false, false, 300f, true);
+            Boolean n3 = na == null ? null : bi(na, null,
+                    true, false, false, false, true, false, 300f, true);
+            Boolean n4 = na == null ? null : bi(na, null,
+                    true, false, false, false, false, false, 2600f, true);
+            Boolean n5 = na == null ? null : bi(na, null,
+                    true, false, false, false, false, false, 300f, false);
             boolean ok = v1 != null && v1 == ScrollChainGate.VETO_INNER
                     && v2 != null && v2 == ScrollChainGate.VETO_VELOCITY
                     && v3 != null && v3 == 0
                     && v4 != null && v4 == ScrollChainGate.VETO_PREF
                     && v5 != null && v5 == ScrollChainGate.VETO_HOME
                     && v6 != null && v6 == ScrollChainGate.VETO_SELECTION
-                    && v7 != null && v7 == ScrollChainGate.VETO_INNER;
+                    && n1 != null && !n1 && n2 != null && n2
+                    && n3 != null && !n3 && n4 != null && !n4
+                    && n5 != null && !n5;
             if (!ok) { fail++; out.append("CHAIN=bad\n"); } else out.append("CHAIN=ok\n");
         }
 
@@ -336,9 +356,11 @@ def main():
     need("VelocityTracker" in mac_live and "2000" in scg,
          "the velocity gate: a fast vertical fling (>= 2000 px/s) is a "
          "scroll, never a pull")
-    need("ScrollChainGate.veto(" in mac_live and "pending" in mac_live,
-         "a still-pending chain answer vetoes conservatively (never steal "
-         "what we cannot see) with the probe deadline fallback")
+    need("ScrollChainGate.veto(" in mac_live and "nestedOwns" in mac_live,
+         "v1.4.37 wip5 re-point (2026-12-02): the touch door is the "
+         "FALLBACK (it arms only when the nested dispatch never engaged "
+         "— nestedOwns) and the pending veto is GONE (the beta4 corpse: "
+         "the silent probe killed every pull)")
     need('siteBool(h, "ptr", true)' in ba_live or 'siteBool(domain, "ptr"' in ba_live,
          "the per-site PTR opt-out rides siteBool exact-host \"ptr\"")
     need('ptrPullDp' in sethome and "setPullTriggerPx" in mac_live,

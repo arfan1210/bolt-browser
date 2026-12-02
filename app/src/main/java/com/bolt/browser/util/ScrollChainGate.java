@@ -4,28 +4,41 @@ import org.json.JSONObject;
 
 /**
  * v1.4.37-beta4 (P2) — THE PTR SCROLL-CHAIN GATE (PURE, gate-compiled).
+ * v1.4.37 wip5 (P1) — THE NESTED-SCROLL AUTHORITY (the mechanism switch;
+ * two-strikes: beta4's read-back "PTR never commits anywhere, every drag
+ * logs ptr veto=inner scrollY=0 chain=-1" forbids tuning the old gates).
  *
- * The field corpse: "PTR refreshes while scrolling UP an AI chat
- * (inner-div scroller: WebView scrollY==0 forever) and steals flings
- * (ptr arm=1 scrollY=0 then commit=0 pull=0)". The beta3 touch-arm
- * gated on the WEBVIEW's scrollY alone — an AI chat scrolls an INNER
- * DIV, the document never scrolls, so scrollY reads 0 on EVERY drag
- * inside the chat: the pane armed, intercepted, and the child got
- * ACTION_CANCEL (the scroller stalled; a long drag committed a false
- * refresh). The gate now consults the scrollable CHAIN under the finger
- * (a JS probe answers at DOWN: elementFromPoint -> the nearest
- * scrollable ancestors — any inner scroller that can still scroll up
- * owns the drag), a VELOCITY gate (a fast vertical fling is a scroll,
- * not a pull — the drag phase of a fling never arms), and a short
- * DWELL before the intercept (the probe's answer has time to arrive;
- * a still-pending answer vetoes conservatively — the pull never steals
- * what it cannot see).
+ * The beta4 corpse: the JS chain probe NEVER ANSWERED on the field
+ * device (the renderer is busy scrolling — the evaluateJavascript reply
+ * never lands inside the gesture), and the beta4 gate VETOED ON
+ * UNKNOWN: chainPending -> VETO_INNER (ScrollChainGate:75 of beta4) and
+ * replySaysInner's conservative TRUE for a null/blank reply — so every
+ * natural pull crossed the 20 px arm slop inside the 150 ms pending
+ * window and died. THE NEW MECHANISM:
+ *
+ *   1. THE PRIMARY ARM AUTHORITY IS THE NESTED-SCROLL CONTRACT. The
+ *      pane is the nested-scroll parent; Chromium's AwContents CONSUMES
+ *      the drag for an inner scroller (an AI chat's inner div) and
+ *      dispatches the UNCONSUMED remainder only when nothing anywhere
+ *      can scroll up — the overscroll intent. The pane's arm decision
+ *      rides that dispatch (nestedArm): the content consumed anything
+ *      this gesture -> an inner scroller owns the drag, never arm;
+ *      the unconsumed-at-top remainder after the dwell -> pull.
+ *   2. THE JS CHAIN PROBE IS A SECONDARY VETO ONLY ON A POSITIVE
+ *      ANSWER (an inner scroller under the finger can still scroll
+ *      up). A timeout/unknown NEVER vetoes — it only skips the
+ *      secondary veto (a silent probe can never kill a pull again).
+ *   3. THE VELOCITY GATE + THE DWELL STAY (a fast vertical fling is a
+ *      scroll, not a pull; the arm waits out the probe's answer
+ *      window). The per-site opt-out + the sensitivity row stay.
  */
 public final class ScrollChainGate {
 
     /** no veto — the pull may arm. */
     public static final int VETO_NONE = 0;
-    /** an inner scroller under the finger can still scroll up. */
+    /** a POSITIVE probe answer: an inner scroller under the finger can
+     *  still scroll up (veto=inner is THIS row only — never the
+     *  unknown/pending row beta4 had). */
     public static final int VETO_INNER = 1;
     /** a fast vertical fling (a scroll intent, not a pull). */
     public static final int VETO_VELOCITY = 2;
@@ -48,34 +61,68 @@ public final class ScrollChainGate {
     private ScrollChainGate() {}
 
     /**
-     * PURE veto decision. Returns VETO_NONE (0) when the pull may arm,
-     * else the veto reason (the diag's ptr veto= value).
+     * PURE veto decision for the TOUCH DOOR (the pane's intercept
+     * fallback — it arms only when the nested dispatch never engaged;
+     * wip5 P1). Returns VETO_NONE (0) when the pull may arm, else the
+     * veto reason (the diag's ptr veto= value).
+     *
+     * v1.4.37 wip5: THE PENDING LEG IS GONE — an unknown chain NEVER
+     * vetoes (the beta4 corpse); the caller passes the probe's ANSWER
+     * only (false = not-inner or unknown).
      *
      * @param pullEnabled      the LIVE pref (the global toggle)
      * @param homeShown        the start screen is shown
-     * @param innerScrollableUp the chain probe's answer: an inner
+     * @param innerScrollableUp a POSITIVE probe answer: an inner
      *                         scroller under the finger can still scroll up
      * @param dy               the drag's vertical travel (px, down > 0)
      * @param velocityY        the tracked vertical velocity (px/s)
      * @param selectionActive  a text-selection ActionMode owns it
      * @param refreshing       a refresh is already running
-     * @param chainPending     the chain probe has not answered yet (the
-     *                         conservative veto — never steal what we
-     *                         cannot see)
      */
     public static int veto(boolean pullEnabled, boolean homeShown,
             boolean innerScrollableUp, float dy, float velocityY,
-            boolean selectionActive, boolean refreshing,
-            boolean chainPending) {
+            boolean selectionActive, boolean refreshing) {
         if (!pullEnabled) return VETO_PREF;
         if (homeShown) return VETO_HOME;
         if (refreshing) return VETO_REFRESHING;
         if (selectionActive) return VETO_SELECTION;
         if (innerScrollableUp) return VETO_INNER;
-        if (chainPending) return VETO_INNER;
         if (Math.abs(velocityY) >= VETO_VELOCITY_PX_S) return VETO_VELOCITY;
         if (dy < ARM_PX) return VETO_NONE;
         return VETO_NONE;
+    }
+
+    /**
+     * v1.4.37 wip5 (P1) — THE NESTED-SCROLL AUTHORITY (the PRIMARY arm
+     * decision, PURE). The pane's nested dispatch IS the truth: an
+     * unconsumed downward remainder at the WebView's top after the
+     * dwell, with nothing consumed by the content across the gesture
+     * and no positive probe answer, IS the overscroll intent = pull.
+     *
+     * @param pullEnabled     the LIVE pref
+     * @param homeShown       the start screen is shown
+     * @param selectionActive a text-selection ActionMode owns it
+     * @param refreshing      a refresh is already running
+     * @param probeInner      a POSITIVE probe answer (the secondary
+     *                        veto — an inner scroller can still scroll
+     *                        up under the finger)
+     * @param contentConsumed the content consumed any dy this gesture
+     *                        (an inner scroller owns the drag)
+     * @param velocityY       the tracked vertical velocity (px/s)
+     * @param dwellOk         the dwell elapsed (the probe's window)
+     */
+    public static boolean nestedArm(boolean pullEnabled, boolean homeShown,
+            boolean selectionActive, boolean refreshing, boolean probeInner,
+            boolean contentConsumed, float velocityY, boolean dwellOk) {
+        if (!pullEnabled) return false;
+        if (homeShown) return false;
+        if (refreshing) return false;
+        if (selectionActive) return false;
+        if (probeInner) return false;
+        if (contentConsumed) return false;
+        if (Math.abs(velocityY) >= VETO_VELOCITY_PX_S) return false;
+        if (!dwellOk) return false;
+        return true;
     }
 
     /** the veto reason's diag word ("" = none). */
@@ -125,23 +172,28 @@ public final class ScrollChainGate {
         return Float.toString(v);
     }
 
-    /** the probe reply's parse: {up:boolean, n:int} — an unknown/blank
-     *  reply answers up=true (the conservative veto: the chain is
-     *  unknown, the pull must not steal). */
+    /**
+     * the probe reply's parse: {up:boolean, n:int} — v1.4.37 wip5 (P1):
+     * an unknown/blank/unparseable reply answers FALSE (NO VETO — the
+     * beta4 conservative TRUE was the corpse: a silent probe killed
+     * every pull). Only a WELL-FORMED up:true answer vetoes (the
+     * secondary veto).
+     */
     public static boolean replySaysInner(String reply) {
         try {
             if (reply == null || reply.trim().isEmpty()
-                    || "null".equals(reply.trim())) return true;
+                    || "null".equals(reply.trim())) return false;
             String s = reply.trim();
             if (s.startsWith("\"")) s = s.substring(1, s.length() - 1);
             JSONObject o = new JSONObject(s);
-            return o.optBoolean("up", true);
+            return o.optBoolean("up", false);
         } catch (Throwable t) {
-            return true;
+            return false;
         }
     }
 
-    /** the probe reply's chain depth (the diag's chain= value). */
+    /** the probe reply's chain depth (the diag's chain= value; -1 =
+     *  unknown — the diag word for it is timeout, never a veto). */
     public static int replyChainDepth(String reply) {
         try {
             if (reply == null || reply.trim().isEmpty()
