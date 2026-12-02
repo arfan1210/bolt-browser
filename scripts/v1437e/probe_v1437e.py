@@ -172,29 +172,28 @@ public class Wip5Gate {
         Class ee = cls("EdgeExclusion");
         if (ee == null) { absent++; out.append("EDGE=absent\n"); }
         else {
-            Method rects = m(ee, "rects", int.class, int.class, int.class);
-            Object r = rects == null ? null : oi(rects, null, 1080, 2400, 37);
+            // wip5: rects(width, height, band, capPx) — the BOTTOM-
+            // ANCHORED 200 dp bands; capPx(density) = 200dp*density.
+            Method rects = m(ee, "rects", int.class, int.class, int.class,
+                    int.class);
+            Object r = rects == null ? null : oi(rects, null, 1080, 2400,
+                    37, 600);
             boolean ok = false;
             if (r instanceof List) {
                 List l = (List) r;
-                // two bands; each anchored at the BOTTOM: top == h - cap
-                // (cap = 200dp in px, passed via the rects' own shape)
                 ok = l.size() == 2;
                 if (ok) {
                     int[] L = (int[]) l.get(0);
                     int[] R = (int[]) l.get(1);
-                    // bottom-anchored: the band's TOP must sit at
-                    // h - EXCLUSION_CAP_PX (2400 - cap), both bands
-                    // end at the bottom edge
-                    Method cap = m(ee, "capPx", float.class);
-                    Object c = cap == null ? null : oi(cap, null, 3f);
-                    int cappx = c instanceof Integer ? ((Integer) c) : -1;
-                    ok = cappx > 0 && L[1] == 2400 - cappx
-                            && L[3] == 2400 && R[1] == 2400 - cappx
-                            && R[3] == 2400 && L[0] == 0 && L[2] == 37
+                    ok = L[1] == 2400 - 600 && L[3] == 2400
+                            && R[1] == 2400 - 600 && R[3] == 2400
+                            && L[0] == 0 && L[2] == 37
                             && R[0] == 1080 - 37 && R[2] == 1080;
                 }
             }
+            Method cap = m(ee, "capPx", float.class);
+            Object c = cap == null ? null : oi(cap, null, 3f);
+            ok = ok && c instanceof Integer && ((Integer) c) == 600;
             if (ok) { pass++; out.append("EDGE=ok\n"); }
             else { fail++; out.append("EDGE=bad\n"); }
         }

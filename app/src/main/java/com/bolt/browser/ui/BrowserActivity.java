@@ -1375,6 +1375,16 @@ public class BrowserActivity extends AppCompatActivity {
         cancelPrefetchRestore();
     }
 
+    /** v1.4.37 wip5 (P2) — THE RECLAIM BELT (edgeReapplyOnFocus): the OS
+     *  may drop an app's honored exclusion state on focus loss / restore;
+     *  every focus GAIN re-requests the bottom-anchored bands. */
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        try { if (hasFocus) applySystemGestureExclusion(); }
+        catch (Throwable ignored) {}
+    }
+
     @Override
     protected void onStop() {
         // v1.4.37-beta4 (P10) — THE SESSION SUMMARY (one line, the whole
@@ -2792,6 +2802,23 @@ public class BrowserActivity extends AppCompatActivity {
                         case android.view.MotionEvent.ACTION_DOWN:
                             downX = e.getX();
                             downY = e.getY();
+                            // v1.4.37 wip5 (P2) — THE DOWN-LEVEL DIAG: EVERY
+                            // DOWN the overlay receives names itself (side/
+                            // x/band/w/h) — the field tells a system-owned
+                            // edge (no down= line at all) from a band-math
+                            // miss (down=1 side=none x=<px>) instantly
+                            try {
+                                int edgeD = Fx.dp(getContext(), 22);
+                                com.bolt.browser.util.Diag.log(getContext(),
+                                        "edgeNav down=1 side="
+                                                + (downX <= edgeD ? "left"
+                                                        : downX >= getWidth() - edgeD
+                                                                ? "right" : "none")
+                                                + " x=" + (int) downX
+                                                + " band=" + edgeD
+                                                + " w=" + getWidth()
+                                                + " h=" + getHeight());
+                            } catch (Throwable ignored) {}
                             // only the two screen edges belong to us
                             tracking = downX <= edge || downX >= getWidth() - edge;
                             if (tracking) {
@@ -2907,6 +2934,16 @@ public class BrowserActivity extends AppCompatActivity {
             applySystemGestureExclusion();
             edgeNavView.addOnLayoutChangeListener(
                     (v, l, t2, r, b, ol, ot, or2, ob) -> applySystemGestureExclusion());
+            // v1.4.37 wip5 (P2) — THE RECLAIM BELT: insets changes (the
+            // IME, the system-bar changes) can reset an OEM's honored
+            // exclusion state — the request re-applies on every insets
+            // pass too
+            try {
+                edgeNavView.setOnApplyWindowInsetsListener((v, ins) -> {
+                    applySystemGestureExclusion();
+                    return ins;
+                });
+            } catch (Throwable ignored) {}
         } catch (Throwable ignored) {}
     }
 
@@ -2932,13 +2969,20 @@ public class BrowserActivity extends AppCompatActivity {
             int cap = (int) (com.bolt.browser.util.EdgeExclusion.OS_CAP_DP * dens);
             int band = com.bolt.browser.util.EdgeExclusion.bandPx(dens, cap);
             java.util.List<int[]> bands =
-                    com.bolt.browser.util.EdgeExclusion.rects(w, h, band);
+                    com.bolt.browser.util.EdgeExclusion.rects(w, h, band, cap);
             java.util.List<android.graphics.Rect> rects = new ArrayList<>();
             for (int[] b : bands) rects.add(new android.graphics.Rect(b[0], b[1], b[2], b[3]));
             edgeNavView.setSystemGestureExclusionRects(rects);
             try {
+                // v1.4.37 wip5 (P2) — the applied rect COORDS ride the line
+                // (the field reads the honored zone, not just the count)
+                StringBuilder rs = new StringBuilder();
+                for (int[] b : bands) rs.append("[").append(b[0]).append(",")
+                        .append(b[1]).append(",").append(b[2]).append(",")
+                        .append(b[3]).append("]");
                 com.bolt.browser.util.Diag.log(this, "edgeNav excl="
                         + rects.size() + " band=" + band + " cap=" + cap
+                        + " rects=" + rs
                         + " door=" + (rects.isEmpty() ? "system" : "bolt"));
             } catch (Throwable ignored) {}
         } catch (Throwable ignored) {}
@@ -5477,6 +5521,11 @@ public class BrowserActivity extends AppCompatActivity {
      *  switch (switcher tap, link, restore…) still stamps — the sort stays
      *  truthful for deliberate navigation. */
     protected void showTab(int idx, boolean viaSwipe) {
+        // v1.4.37 wip5 (P2) — the edge exclusions re-apply at every tab
+        // switch (the ColorOS reclaim belt: a released/re-applied request
+        // may not re-honor until a fresh pass — showTab is the app's own
+        // steady-state moment)
+        try { applySystemGestureExclusion(); } catch (Throwable ignored) {}
         // v1.4.29 — a tab switch retires the related popup child first (the
         // OAuth flow is done or abandoned — the child never outlives the
         // tab context it opened from; cleanly detached + destroyed)
