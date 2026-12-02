@@ -1,0 +1,31 @@
+  [ 1] ok   p1-overlay-fits-xy-stretch       the overlay letterboxes (FIT_CENTER) over the theme web background — never cropped, never zoomed
+  [ 2] ok   p1-overlay-no-dims-diag          snap=hit src= dims=WxH view=WxH fadeStart=first-draw|clock rides
+  [ 3] ok   p1-overlay-no-letterbox-bg       the letterbox bars ride the theme webBg
+  [ 4] ok   p2-ptr-no-chain-probe            the pane probes the scrollable chain under the finger at DOWN (ScrollChainGate.probeJs) and vetoes on any inner scroller that can still scroll up
+  [ 5] ok   p2-ptr-no-veto-diag              ptr veto=inner|velocity|pref|home|sel chain= rides
+  [ 6] ok   p2-ptr-no-velocity-gate          a fast vertical fling is a scroll, not a pull (the velocity gate)
+  [ 7] ok   p3-prefs-no-listener-registry    Prefs notifies same-process listeners per write
+  [ 8] ok   p3-edge-no-live-apply            the edge overlay + exclusion rects apply/unapply live on the flip
+  [ 9] ok   p3-pane-arm-cached-flag-only     the arm consults the LIVE pref per event (the supplier) with the cached flag as fallback
+  [10] ok   p3-no-apply-live-diag            gesture prefs apply=live key= value= rides
+  [11] ok   p4-image-door-before-probe       the anchor probe answers FIRST; the image door only fires when no anchor exists at the point
+  [12] ok   p4-probe-not-shadowdom-aware     the probe walks the composed ancestor chain (getRootNode().host)
+  [13] ok   p4-no-prio-diag                  longpress prio=anchor|image hrefhost= rides
+  [14] ok   p5-bgplay-default-on             the global default is OFF; the per-site whitelist governs
+  [15] ok   p5-no-per-site-bgplay            siteBool(host, "bgPlay", false) is the whitelist
+  [16] ok   p5-no-media-stop-doors           media stop door=nav|switch|home site= allowed= rides
+  [17] ok   p5-no-bgplay-migration           the dated migration resets global bgPlay to the per-site/OFF shape (one neutral toast)
+  [18] ok   p6-hub-fullwidth-rows            the hub renders compact cards in a 2-column grid (icon + title + one-line state)
+  [19] ok   p6-deep-screens-no-grid          the section screens render the 2-column card grid (rowsAsCards)
+  [20] ok   p7-restore-parses-blobs-on-main  the restore streams metadata on main and the blobs fill lazily off-main (the active tab keeps its synchronous blob)
+  [21] ok   p7-prewarm-fixed-delay-no-idle   the prewarm rides an IdleHandler and skips when a trim >= MODERATE landed <2 s ago
+  [22] ok   p8-no-frame-budget               the per-frame budget gates the expensive legs
+  [23] ok   p8-no-walk-cadence               the expensive walk rides a cadence (every 4th miss) + the scene signature
+  [24] ok   p9-snaps-memory-only             retained snaps spill to disk (small JPEG, LRU, <=8 MB) and the overlay falls mem -> disk -> veil
+  [25] ok   p9-no-sleep-capture              sleep/save captures the retained snap BEFORE the web parks
+  [26] ok   p10-no-session-summary           the session summary line rides at onStop (counts + veto reasons + launch/fps)
+  [27] ok   p10-perf-nav-no-doc-classifier   perf nav doc=new|spa separates the byte classes
+  [28] ok   p10-no-frame-time-percentiles    gesture frame-time p50/p95 rides (the ftP50/ftP95 session keys; Choreographer sample, off-main aggregate)
+  [29] ok   p29-compiled-decision-classes    ('ABSENT=1 FAIL=1 — CHAIN=ok BG=ok BUDGET=ok DISK=ok SUMMARY=ok PASS=5 FAIL=0 ABSENT=0',)
+
+probe_v1437d green: 29/29 probes matched (0 skipped)
