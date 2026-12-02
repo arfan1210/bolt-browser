@@ -835,6 +835,19 @@ python3 scripts/test_v1437.py
 # intent law)
 python3 scripts/test_v1437b.py
 python3 scripts/test_v1437c.py
+
+# ---- v1.4.37-beta4 — THE FIELD ROUND IV (P1 the letterbox switch
+# overlay + the first-draw fade; P2 the scroll-chain veto + the velocity
+# gate + the dwell + the per-site opt-out + the sensitivity row; P3 the
+# gesture prefs apply LIVE (the listener registry — never a recreate);
+# P4 anchor first, image only when no anchor (the shadow-DOM aware
+# probe); P5 background playback default OFF + the per-site opt-IN + the
+# stop doors + the dated migration; P6 the settings card grid + hold-
+# for-description; P7 the launch-law restore (lazy blobs + the idle
+# prewarm — the two-strikes mechanism); P8 the budgeted live miss-plan
+# (the two-strikes mechanism); P9 the disk-spilled retained snaps; P10
+# the diagnostics upgrade + the session summary)
+python3 scripts/test_v1437d.py
 mark gates
 fi
 

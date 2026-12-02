@@ -52,6 +52,7 @@ import shutil
 import subprocess
 import tempfile
 import glob
+import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -89,8 +90,8 @@ readme = read("README.md")
 manifest = read("app/src/main/AndroidManifest.xml")
 
 print("A — version pins")
-need("versionCode 151" in gradle and 'versionName "1.4.37-beta3"' in gradle,
-     "build.gradle pins 151 / 1.4.37-beta3")
+need("versionCode 151" in gradle and 'versionName "1.4.37-beta4"' in gradle,
+     "build.gradle pins 151 / 1.4.37-beta4")
 need('<item>1.4.33|' in strings,
      "the About changelog carries the 1.4.33 line at [0] (newest first)")
 i33 = strings.find("<item>1.4.33|")
@@ -196,8 +197,21 @@ if javac:
         with tempfile.TemporaryDirectory() as d:
             src = os.path.join(d, "QrCore.java")
             with open(src, "w", encoding="utf-8") as f:
-                f.write(qc.replace("package com.bolt.browser.util;", ""))
-            r = subprocess.run([javac, "-cp", jar, src], capture_output=True, text=True)
+                # v1.4.37-beta4 re-point (2026-12-02): strip the package
+                # AND every (possibly line-wrapped) qualified
+                # MissPlanBudget reference — the standalone compile is
+                # default-package and the PURE class rides alongside.
+                f.write(re.sub(r"com\.bolt\.browser\.util\s*\.\s*MissPlanBudget",
+                               "MissPlanBudget",
+                               qc.replace("package com.bolt.browser.util;", "")))
+            # v1.4.37-beta4 re-point (2026-12-02): QrCore's live miss-plan
+            # references the PURE MissPlanBudget (P8) — the standalone
+            # compile rides it (package-stripped to match).
+            mp = os.path.join(d, "MissPlanBudget.java")  # MPB4
+            with open(mp, "w", encoding="utf-8") as f:
+                f.write(open("app/src/main/java/com/bolt/browser/util/MissPlanBudget.java", encoding="utf-8")
+                        .read().replace("package com.bolt.browser.util;", ""))
+            r = subprocess.run([javac, "-cp", jar, src, mp], capture_output=True, text=True)
             need(r.returncode == 0, "QrCore compiles standalone: " +
                  ("" if r.returncode == 0 else r.stderr[:300]))
             if r.returncode == 0:

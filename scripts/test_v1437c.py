@@ -28,7 +28,7 @@ Sections:
   I  P9 the diag privacy sweep (F.diagHost at every URL emitter)
   J  P10 the settings hub (the three named fixtures + the search
      synonyms + the census)
-  K  the version pins (151 / 1.4.37-beta3) + the dated re-points
+  K  the version pins (151 / 1.4.37-beta4) + the dated re-points
 """
 import os
 import re
@@ -116,8 +116,14 @@ def main():
     need("onInterceptTouchEvent" in mac_live,
          "the pane intercepts the vertical-down drag at the top (the "
          "nested-scroll-only corpse is covered)")
-    need("PtrTouchGate.arm" in mac_live,
-         "the touch arm rides PtrTouchGate's decision table")
+    # v1.4.37-beta4 re-point (2026-12-02): the touch arm's decision table
+    # GREW into ScrollChainGate (the P2 inner-scroller veto + the velocity
+    # gate + the dwell — the AI-chat corpse); the pane's arm consults the
+    # veto table + the LIVE pref supplier (the P3 law), not the cached
+    # PtrTouchGate.arm flag.
+    need("ScrollChainGate.veto(" in mac_live,
+         "the touch arm rides ScrollChainGate's decision table (the "
+         "inner-scroller veto + the velocity gate + the dwell)")
     need("ptr arm=1 scrollY=" in mac_live and "door=touch" in mac_live,
          "the arm diag names the scroll position + the door")
     need("ptr commit=" in mac_live and "ptr refreshMs=" in mac_live,
@@ -284,8 +290,8 @@ def main():
     section("K — THE VERSION PINS + THE DATED RE-POINTS")
     need('versionCode 151' in gradle, "versionCode stays 151 (the "
          "maintainer's instruction: a pre-release asset)")
-    need('versionName "1.4.37-beta3"' in gradle, 'versionName '
-         '"1.4.37-beta3" (the beta3 pre-release shape; repin_gates_'
+    need('versionName "1.4.37-beta4"' in gradle, 'versionName '
+         '"1.4.37-beta4" (the beta3 pre-release shape; repin_gates_'
          '1437c.py --restore puts the pins back)')
     need("test_v1437c" in rel, "the rung is wired into release.sh's gate ladder")
     need("P7" in ver and "PARTIAL AGREEMENT" in ver,

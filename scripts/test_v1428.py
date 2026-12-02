@@ -512,6 +512,10 @@ else:
     os.makedirs(WORK, exist_ok=True)
     shutil.copy(os.path.join(ROOT, "app/src/main/java/com/bolt/browser/util/QrCore.java"),
                 os.path.join(WORK, "QrCore.java"))
+    # v1.4.37-beta4 re-point (2026-12-02): QrCore's live miss-plan
+    # references the PURE MissPlanBudget (P8) — it rides the compile.
+    shutil.copy(os.path.join(ROOT, "app/src/main/java/com/bolt/browser/util/MissPlanBudget.java"),
+                os.path.join(WORK, "MissPlanBudget.java"))  # MPQC
     probe_f = r'''
 import com.bolt.browser.util.QrCore;
 
@@ -586,6 +590,7 @@ public class ProbeQr1428 {
         f.write(probe_f)
     r = subprocess.run([JAVAC, "-cp", zxing, "-d", WORK,
                         os.path.join(WORK, "QrCore.java"),
+                        os.path.join(WORK, "MissPlanBudget.java"),
                         os.path.join(WORK, "ProbeQr1428.java")],
                        capture_output=True, text=True)
     if r.returncode != 0:
@@ -629,7 +634,7 @@ need(sweep == 0, "the standing sweep repinned every gate to 142/1.4.28 "
      f"({sweep} stragglers)")
 need(os.path.isfile(os.path.join(ROOT, "scripts/repin_gates_1428.py")),
      "the v1.4.28 sweep script is checked in (provenance)")
-need('versionName "1.4.37-beta3"' in open(BG, encoding="utf8").read()
+need('versionName "1.4.37-beta4"' in open(BG, encoding="utf8").read()
      and "versionCode 151" in open(BG, encoding="utf8").read(),
      "the build carries versionName 1.4.28 / versionCode 142")
 

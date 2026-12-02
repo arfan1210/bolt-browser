@@ -4,6 +4,80 @@ Notes for releases published from this repository. Versions before v1.4.10
 were released from the maintainer's earlier private repository — their full
 notes live on the [releases page](https://github.com/arfan1210/bolt-browser-releases/releases).
 
+## [1.4.37-beta4] — 2026-12-02 (WIP 4 pre-release — the FIELD-FIRST GATE
+again: this APK publishes as a PRE-RELEASE ASSET on the releases repo
+ONLY (tag v1.4.37-beta4, versionCode stays 151); /latest keeps serving
+150/1.4.36; no main merge, no tag, no real release until the
+maintainer's read-back on this round's diag lines.)
+
+**The field round four: the switch overlay letterboxes instead of
+stretching and its crossfade waits for the destination's first real
+draw, pull-to-refresh stops stealing drags inside AI chats (the pane
+probes the scrollable chain under the finger and asks the scroll
+velocity), the swipe/PTR/edge toggles take effect the moment you flip
+them, long-pressing a Google result opens the LINK sheet (the image
+door only fires when no anchor sits under the finger), background
+playback is OFF everywhere unless you whitelist a site (and leaving the
+site stops its media), the settings render as compact two-column cards
+with hold-for-description everywhere, the 73-tab launch stops copying
+every history blob on the main thread and the pool prewarm waits for
+idle, the QR scanner's live decode runs on a per-frame time budget with
+the expensive tricks on a cadence, cold-restored tabs switch to real
+pixels again (the retained snaps spill to disk), and the 15-minute
+field dump now reads itself out (the session summary + the frame-time
+percentiles + the first-load/SPA-hop byte split).**
+
+### Field reconciliation (VERIFICATION LAW — every symptom re-verified
+against the beta3 source with file:line evidence FIRST
+(scripts/v1437d/VERIFICATION.md), then a RED probe on the beta3 tree
+(scripts/v1437d/probe_v1437d.py — 29/29 RED on the pristine beta3
+commit 5eaaed5 via the git-worktree run, 29/29 GREEN after the fixes),
+then GREEN. One task mechanism REFUTED with evidence: the long-press
+probeJs was ALREADY anchor-first (the img is a secondary field of the
+same probe) — the REAL corpse is the sync gate's IMAGE early-exit
+BEFORE the probe ever runs. The two-strikes rule is LIVE this round:
+the launch law and the fps law each failed one read-back, so both fixes
+are NEW MECHANISMS, never tuned constants.)
+
+| Field symptom (the beta3 diag) | Root cause (file:line on beta3) | The fix (beta4) | The read-back this release waits for |
+| --- | --- | --- | --- |
+| (a) the destination tab flashes ZOOMED-IN for a moment on switch | `BrowserActivity.addSnapOverlay` (6106) set the overlay `ScaleType.FIT_XY` while the full snap is the page's MIDDLE HALF (`Fx.screenshot` 393-404: w × h/2) — a 1080×2400 view stretches its 1080×1200 snap 2× vertically, and the ≤360 px retained snap stretches 4-8× | the overlay letterboxes: `ScaleType.FIT_CENTER` over the theme web background (never cropped, never zoomed); the crossfade starts on the destination's FIRST DRAW (OnPreDrawListener, one-shot) with a named last-resort fallback (`fadeStart=clock`); the diag carries the snap dims vs the view dims | `tab switch snap=hit src= dims=WxH view=WxH fadeStart=first-draw` — screenshots show a letterboxed switch on EVERY door, no zoom anywhere |
+| (b) scrolling UP an AI chat fires PTR and steals the fling (`ptr arm=1 scrollY=0 then commit=0 pull=0`) | the touch-arm gated on the WEBVIEW's scrollY alone (`PtrTouchGate.arm` 36-52 + `MediaAwareContent.webScrollY` 164-174) — an AI chat scrolls an INNER DIV, the document never scrolls, scrollY reads 0 on EVERY drag inside the chat | the pane probes the scrollable chain under the finger AT DOWN (elementFromPoint → nearest scrollable ancestors; any inner scroller that can still scroll up VETOES — util/ScrollChainGate, PURE, gate-compiled), a velocity gate (|velY| ≥ 2000 px/s = a fling, never a pull), a short dwell before the intercept, a pending answer vetoes conservatively with a 150 ms probe deadline; PLUS the per-site PTR opt-out (siteBool "ptr") + the global pull-distance row (ptrPullDp 60/76/100) | `ptr veto=inner|velocity scrollY= chain=N` inside an AI chat; the chat scrolls smooth, the top-of-page pull still refreshes |
+| (c) the swipe/PTR/edge toggles need an app restart | the edge overlay was STRUCTURAL (`setupEdgeSwipe` 2618-2620 early-returns on !edgeNav; the exclusion rects never cleared on OFF) and the pane CACHED pullEnabled (`MediaAwareContent` 199-201) | util/Prefs grows a same-process change-listener registry (OnPrefChange); BrowserActivity's gesturePrefWatcher applies the structural legs LIVE (edgeNav ON → overlay + exclusion re-applied, OFF → rects released + overlay removed; pullToRefresh/pull distance → the pane re-armed); the arm decisions read the LIVE pref per event (setPullPrefSupplier) | `gesture prefs apply=live key= value=` on every flip; the toggle obeys on the very next gesture, no restart |
+| (d) long-pressing a Google result opens the IMAGE menu (`longpress type=8 door=image`) | the task's probeJs hypothesis REFUTED — the probe IS anchor-first (AnchorResolve:39-44); the REAL corpse: the sync gate's IMAGE branch ran BEFORE the coordinates probe (BrowserActivity 10255-10262) — on Google results the OEM hit-test reports the thumbnail IMAGE while the LINK sits under the finger, and the probe never ran | the sync LINK hit opens the sheet outright; EVERY OTHER class (IMAGE included) goes through the probe FIRST — the image door fires only when no anchor exists at the point; the probe walk is SHADOW-DOM aware (the composed ancestor chain) and the scale computes in-page (visualViewport.scale); an image-ish press is consumed (no selection can start) | `longpress resolved=1 door=sheet src=sync prio=anchor hrefhost=` on Google results / YouTube titles; images still open their own menu on pure-image presses |
+| (e) YouTube→Facebook: the old video keeps playing until a FB video starts | nothing stops the DEPARTING tab's media — a different-base-domain navigation fires no stop, a tab switch KEEPS the playing tab attached (5277-5281), the home park spares media (7272-7277); the global bgPlay default was ON | THE MAINTAINER'S DECISION: background playback OFF for every site by default; the per-site whitelist (siteBool exact-host "bgPlay", default false — siteBgAllowed) is the only ON, managed in Site settings + the media settings; on a different-base-domain nav, a tab switch, and home the departing tab's media stops through the notification's stop channel unless whitelisted; the dated migration (bgPlayMigrationV1437b4) retires the old global ON with one neutral toast | `media stop door=nav|switch|home site= allowed=false` on every departure; whitelisted sites read `media carry allowed=true door= site=` |
+| (f) cold-restored tabs switch with `snap=miss` (the beta3 P6 store is MEMORY-ONLY) | `switchSnaps` (6008-6010) lives in the process — a tab restored after process death never captured one; sleeping/saved tabs carried no capture either | every retained snap ALSO lands on disk (util/SwitchSnapDisk, PURE: JPEG q70 per tab at filesDir/switch_snaps/<tid>.jpg, LRU ~40, ≤ ~8 MB, off-main compress + prune); the overlay falls back mem → disk → veil (the ≤360 px JPEG decodes in single-digit ms — the 8 ms decode law reads it); sleepTab + the flushSave moment capture BEFORE the web parks | `snap=hit src=disk` + `snap retain disk=` after a cold restore; ≥90% snap=hit incl. process death |
+| (i) LAW: `perf launch ms=1930` (>1200) + `prewarmMs=2223` — two-strikes, NEW MECHANISM | the TabManager constructor read + JSON-parsed + STRING-MATERIALIZED every hist blob on MAIN at onCreate (73 tabs × up-to-131,072 chars ≈ 9 MB of strings on the critical path); the pool prewarm posted at a FIXED +250 ms (the main-thread WebView constructor inside the launch window) | the split: BoltApp.onCreate stages tabs.json's TEXT off-main (warmAsync, NORM priority); the main pass STREAMS metadata with org.json JsonReader (skipValue per hist — 73 blobs never copy on main) while the ACTIVE tab keeps its synchronous blob; the blobs fill LAZILY off-main (the string decodes at restoreHist exactly as before); the prewarm rides the main queue's IdleHandler and SKIPS when a trim ≥ MODERATE landed < 2 s ago | `perf launch ms= restore= n= blobs= blobN= prewarm= firstPaint=` on a cold MAIN launch with 73 tabs — ms ≤ 1200 held |
+| (ii) LAW: `qr fps=15/14` (<24) with miss-walk totals 1005/455 ms, close-full=563 ms — two-strikes, NEW MECHANISM | the gray-scene order walked {STRETCH,HALF,CLOSE_FULL,QUARTER,CHROMA,HALF_DILATE,GREEN_HALF,GREEN} on EVERY miss frame — full-res morphology + allocation churn on the single-thread decodeExec starved the camera pipeline | the per-frame TIME BUDGET (~120 ms — util/MissPlanBudget, PURE, gate-compiled): the cheap legs (memory, plain, stretch, half, green-half) every frame; the EXPENSIVE walk (close-full/quarter/chroma/half-dilate/green-full) only on a CADENCE (every 4th miss) or when the cheap plan's SCENE SIGNATURE changes (a stride-sampled quarter-mean luma fingerprint); a budget-spent frame DEFERS the walk (skip=budget); the crop + half-res laws untouched | `qr fps=` ≥ 24 held 30 s at a hard scene; `qr legs plan= budget= skip= skipWhy= streak=`; chess.com live still ≤ 2 s (the cadence walk catches it) |
+| (j) QoL: settings must be CARD-type; long lists fit too few rows | the hub rows were full-width one-per-line (SettingsHomeActivity 172-248); the deep screens rendered a single-column list | the hub AND the section screens render compact CARDS in a 2-column grid (icon + title + one-line state; a toggle rides its card); hold = the themed description dialog (what it does, default, scope — MenuCards.explain machinery); every card carries a description; the nine sections + the search synonyms + the three named fixtures + the pref-key census unchanged | ~2× the rows per screen on the hub and the deep screens; hold on any card explains it |
+| (k) QoL: the 15-min diag dump should read itself | no session summary existed; the gesture gates carried partial veto reasons; no frame-time percentiles; the perf nav line couldn't separate first-load bytes from SPA-hop bytes | the SESSION SUMMARY at onStop (switches, snap miss/src mix, ptr vetoes BY REASON, swipe commits/watchdog, edge arms/commits, longpress doors, media stops/carries, launch ms, fps min/avg, ftP50/ftP95 — util/DiagSummary, PURE); the frame-time percentiles ride a Choreographer sampler that arms PER GESTURE (the standing while-resumed callback was a frame-storm corpse the suite caught); perf nav grows `doc=new|spa` (a commit-visible marker between start and finish separates a NEW document from a same-document hop) | one 15-min session produces ONE self-describing summary line; a youtube session reads doc=new on the first load and doc=spa on the hops |
+
+### Verification record
+
+- scripts/v1437d/VERIFICATION.md — the file:line table, the verdicts
+  (AGREE / REFUTED with the P4 refutation quoted), the two-strikes
+  note on P7/P8.
+- scripts/v1437d/probe_v1437d.py + red_v1437d_evidence.txt — 29/29 RED
+  on the pristine beta3 commit 5eaaed5 (re-recorded 2026-12-02 with the
+  re-pointed probe code; the RED legs are unchanged), 29/29 GREEN here,
+  the compiled decision-class row sweep included (ScrollChainGate /
+  BgPlayGate / MissPlanBudget / SwitchSnapDisk / DiagSummary — PURE).
+- test_v1437d.py (the 95th rung, 69 checks) wired into release.sh; the
+  dated re-points: test_qr + test_v1426/1427/1428/1432/1433/1434/1435/
+  1436/1437 (the gate-compiled QrCore rides the PURE MissPlanBudget;
+  v1436's live-plan rows ride the budget cadence; v1437's order pins
+  ride the cheap/walk split), test_v1398 (the UA heal's window widens —
+  the P10 doc marker rides onPageCommitVisible's head), test_v1413 (the
+  prewarm's posting shape — the IdleHandler law), test_v1437c (the
+  touch arm rides ScrollChainGate's decision table), test_v148 (the
+  global disable_bg_play row retired — the per-site whitelist row
+  replaces it), + the version-pin sweep (repin_gates_1437d.py, 76 gate
+  files; the escaped-dot regex family included). THE FULL LADDER 95/95
+  ALL GREEN; the FULL Robolectric suite 55/55 BUILD SUCCESSFUL (the
+  suite itself caught the P10 frame-storm corpse — the standing
+  while-resumed Choreographer callback pumped doFrame forever under
+  Robolectric; the sampler now arms per gesture, which is the spec).
+
 ## [1.4.37-beta3] — 2026-12-01 (WIP 3 pre-release — the FIELD-FIRST GATE
 again: this APK publishes as a PRE-RELEASE ASSET on the releases repo
 ONLY (tag v1.4.37-beta3, versionCode stays 151); /latest keeps serving

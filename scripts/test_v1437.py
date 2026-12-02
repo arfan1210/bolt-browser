@@ -95,13 +95,29 @@ need("LEG_GREEN_HALF" in qcore and 'case LEG_GREEN_HALF:' in qcore
      and "halfChroma" in qcore and "greenStats" in qcore,
      "the half-res green attempt rides QrCore (LEG_GREEN_HALF first, "
      "full-res second; the 2x2 mean chroma; the stats)")
-m_lh = re.search(r"(    int\[\] greens = \{LEG_GREEN_HALF, LEG_GREEN\};)", qcore)
+# v1.4.37-beta4 re-point (2026-12-02): the budgeted miss-plan (P8) — the
+# colored CHEAP set leads with green-half every frame; the expensive walk
+# (chroma/half-dilate/green-full) rides the 4-miss cadence. The old
+# {LEG_GREEN_HALF, LEG_GREEN} jump array is the retired shape.
+m_lh = re.search(r"int\[\] cheap = colored\s*\n\s*\? new int\[\]\{LEG_GREEN_HALF, LEG_STRETCH, LEG_HALF\}", qcore)
 need(m_lh is not None,
-     "the colored branch jumps STRAIGHT to green-half then green")
-g_rest = re.search(r"LEG_QUARTER, LEG_CHROMA, LEG_HALF_DILATE,\s*\n\s*"
-                   r"LEG_GREEN_HALF, LEG_GREEN\};", qcore)
-need(g_rest is not None,
-     "the gray-scene order keeps greenness last (half ahead of full)")
+     "the colored branch leads its CHEAP set with green-half (green-half,"
+     "stretch,half every frame; the walk rides the cadence)")
+m_walk = re.search(r"\? new int\[\]\{LEG_CHROMA, LEG_HALF_DILATE, LEG_GREEN\}", qcore)
+need(m_walk is not None,
+     "the colored WALK (chroma, half-dilate, green-full) rides the "
+     "cadence — greenness still last in the walk")
+# v1.4.37-beta4 re-point (2026-12-02): the gray CHEAP set (stretch,half,
+# green-half) runs every frame; the EXPENSIVE walk (close-full, quarter,
+# chroma, half-dilate, green-full) rides the 4-miss cadence — greenness
+# still last, half (cheap) ahead of full (walk) BY BUDGET now.
+m_cheap = re.search(r": new int\[\]\{LEG_STRETCH, LEG_HALF, LEG_GREEN_HALF\};", qcore)
+need(m_cheap is not None,
+     "the gray-scene CHEAP set runs every frame (stretch,half,green-half)")
+m_gwalk = re.search(r"new int\[\]\{LEG_CLOSE_FULL, LEG_QUARTER,\s*\n\s*LEG_CHROMA, LEG_HALF_DILATE, LEG_GREEN\};", qcore)
+need(m_gwalk is not None,
+     "the gray-scene WALK keeps greenness last (close-full,quarter,chroma,"
+     "half-dilate,green — on the cadence only)")
 
 print("  -- the compiled REAL rotateCropY (every quarter-turn x crop) --")
 javac = shutil.which("javac")
@@ -115,8 +131,13 @@ else:
     d = tempfile.mkdtemp(prefix="v1437gate_")
     with open(os.path.join(d, "QrCore.java"), "w") as f:
         f.write(qcore)
+        # v1.4.37-beta4 re-point (2026-12-02): QrCore's live miss-plan
+        # references the PURE MissPlanBudget (P8) — it rides the compile.
+        shutil.copy("app/src/main/java/com/bolt/browser/util/MissPlanBudget.java",
+                    os.path.join(d, "MissPlanBudget.java"))  # MPB7
     r = subprocess.run([javac, "-cp", jar, "-d", d,
-                        os.path.join(d, "QrCore.java")],
+        os.path.join(d, "QrCore.java"),
+        os.path.join(d, "MissPlanBudget.java")],
                        capture_output=True, text=True)
     need(r.returncode == 0, "the REAL QrCore compiles standalone: "
          + (r.stderr[:200] if r.returncode else ""))

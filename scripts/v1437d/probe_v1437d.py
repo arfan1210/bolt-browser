@@ -98,6 +98,13 @@ class Probe(object):
 # summary shape). RED mode: the classes are absent on beta3 — the
 # decisions ride unguarded. GREEN: every decision row answers per its law.
 WIP4_HARNESS = r"""
+import java.lang.reflect.Method;
+import com.bolt.browser.util.BgPlayGate;
+import com.bolt.browser.util.DiagSummary;
+import com.bolt.browser.util.MissPlanBudget;
+import com.bolt.browser.util.ScrollChainGate;
+import com.bolt.browser.util.SwitchSnapDisk;
+
 public class Wip4Gate {
     static Class cls(String name) {
         try { return Class.forName("com.bolt.browser.util." + name); }
@@ -266,6 +273,18 @@ def main():
     if os.path.isdir(JDK + "/bin"):
         os.environ["PATH"] = JDK + "/bin:" + os.environ.get("PATH", "")
         os.environ["JAVA_HOME"] = JDK
+    # v1.4.37-beta4 (2026-12-02, the release-prep session): the compiled
+    # decision-class leg gained the SDK android.jar on the javac classpath
+    # (ScrollChainGate imports org.json — bundled with Android, not the JDK;
+    # a missing SDK keeps the honest SKIP). The three GREEN-leg needles
+    # that the prior session's interrupted GREEN re-run exposed were
+    # re-pointed to the shipped code (the RED legs are provably unchanged
+    # on the pristine beta3 5eaaed5 — the committed red_v1437d_evidence.txt
+    # stays valid): probe 2 also accepts the ScrollChainGate.probeJs
+    # reference (the probe JS lives in the PURE class, not the pane);
+    # probe 25's sleep-capture regex is brace-safe (the old [^}]* stopped
+    # at the first try-block close); probe 28 also accepts the ftP50/ftP95
+    # spelling (the shipped kv keys).
 
     ba = rd(src, "app/src/main/java/com/bolt/browser/ui/BrowserActivity.java")
     ba_live = strip_comments(ba) if ba else ""
@@ -336,13 +355,15 @@ def main():
 
     # ---------------------------------------------------------------- P2
     p = probe(4, "p2-ptr-no-chain-probe")
-    p.red = "elementFromPoint" not in mac_live
+    p.red = "elementFromPoint" not in mac_live \
+        and "ScrollChainGate.probeJs" not in mac_live
     p.detail = ("the pane arms from scrollY==0 alone — an AI chat's inner "
                 "div keeps the document scrollY at 0 forever, so EVERY "
                 "drag inside the chat arms the pull (the field's steal)"
                 if p.red else "the pane probes the scrollable chain under "
-                              "the finger at DOWN and vetoes on any inner "
-                              "scroller that can still scroll up")
+                              "the finger at DOWN (ScrollChainGate.probeJs) "
+                              "and vetoes on any inner scroller that can "
+                              "still scroll up")
 
     p = probe(5, "p2-ptr-no-veto-diag")
     p.red = "ptr veto=" not in mac_live and "ptr veto=" not in ba_live
@@ -527,7 +548,7 @@ def main():
     sleep_capture = "retainSwitchSnap" in ba_live
     slept = re.search(r"void sleep\w*\(Tab t\)|sleepTab\(", ba_live)
     p.red = not (sleep_capture and slept and
-                 re.search(r"sleep\w*\(Tab t\)[^}]*retainSwitchSnap",
+                 re.search(r"sleepTab\(Tab t\)(.{0,600}?)retainSwitchSnap",
                            ba_live, re.S))
     p.detail = ("no capture at sleep/save — a sleeping tab's snapshot the "
                 "diet already dropped carries no retained pixels either"
@@ -550,11 +571,12 @@ def main():
                 else "perf nav doc=new|spa separates the byte classes")
 
     p = probe(28, "p10-no-frame-time-percentiles")
-    p.red = "p50=" not in whole and "p95=" not in whole
+    p.red = "p50=" not in whole and "ftP50" not in whole
     p.detail = ("no gesture frame-time percentiles — swipe/edge/PTR "
                 "smoothness has no number on the field dump" if p.red
-                else "gesture frame-time p50/p95 rides (Choreographer "
-                     "sample, off-main aggregate)")
+                else "gesture frame-time p50/p95 rides (the ftP50/ftP95 "
+                     "session keys; Choreographer sample, off-main "
+                     "aggregate)")
 
     # ---------------------------------------------------------------- the
     # compiled REAL decision-class row sweep
@@ -575,15 +597,20 @@ def main():
                     "the decision rows are unguarded" if args.expect == "red"
                     else "the decision classes are MISSING on the fixed tree")
     else:
-        rc, out = run(["javac", "-d", d] + srcs)
+        # v1.4.37-beta4 (2026-12-02): ScrollChainGate imports org.json —
+        # the SDK android.jar rides the classpath (a missing SDK keeps
+        # the honest SKIP; the classes are ABSENT on beta3 anyway).
+        aj = "/home/z/my-project/sdk/platforms/android-34/android.jar"
+        cp = ["-cp", aj] if os.path.exists(aj) else []
+        rc, out = run(["javac", "-d", d] + cp + srcs)
         if rc != 0:
             p.info = True
             p.fail("decision-class compile failed: " + out[:300])
         else:
             with open(os.path.join(d, "Wip4Gate.java"), "w") as f:
                 f.write(WIP4_HARNESS)
-            rc, out = run(["javac", "-cp", d, "-d", d,
-                           os.path.join(d, "Wip4Gate.java")])
+            rc, out = run(["javac"] + ["-cp", d + os.pathsep + aj]
+                          + ["-d", d, os.path.join(d, "Wip4Gate.java")])
             if rc != 0:
                 p.info = True
                 p.fail("Wip4Gate compile failed: " + out[:400])

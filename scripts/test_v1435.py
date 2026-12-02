@@ -203,8 +203,13 @@ if JDK_OK and jar and HAVE_FIXTURES:
     # the REAL QrCore compiles WITH its package (DecodeGate imports it)
     with open(os.path.join(d, "QrCore.java"), "w") as f:
         f.write(qcore)
+    # v1.4.37-beta4 re-point (2026-12-02): QrCore's live miss-plan
+    # references the PURE MissPlanBudget (P8) — it rides the compile.
+    shutil.copy("app/src/main/java/com/bolt/browser/util/MissPlanBudget.java",
+                os.path.join(d, "MissPlanBudget.java"))  # MPB5
     r = subprocess.run([javac, "-cp", jar, "-d", d,
-                        os.path.join(d, "QrCore.java")],
+                        os.path.join(d, "QrCore.java"),
+                        os.path.join(d, "MissPlanBudget.java")],
                        capture_output=True, text=True)
     need(r.returncode == 0, "the REAL QrCore compiles standalone: " +
          ("" if r.returncode == 0 else r.stderr[:300]))
