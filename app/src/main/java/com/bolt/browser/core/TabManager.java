@@ -320,7 +320,7 @@ public class TabManager {
         tw.start();
     }
 
-    private java.io.File File_(Context c, String n) {
+    private static java.io.File File_(Context c, String n) {
         return new java.io.File(c.getFilesDir(), n);
     }
 

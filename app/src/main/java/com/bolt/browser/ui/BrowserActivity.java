@@ -1098,13 +1098,11 @@ public class BrowserActivity extends AppCompatActivity {
         // dispatch passes through the filter unchanged, so releasing here is
         // safe even mid-rotation (the flag survives onPause→onStop→onResume
         // dips, which is exactly what keeps rotation seamless too).
-        // v1.4.37-beta4 (P10) — the frame sampler (the gesture frame-time
-        // percentiles) arms while resumed; the summary emits at onStop
-        try {
-            frameSamplingOn = true;
-            lastFrameAtMs = 0;
-            android.view.Choreographer.getInstance().postFrameCallback(frameCallback);
-        } catch (Throwable ignored) {}
+        // v1.4.37-beta4 (P10) — the frame sampler ARMS PER GESTURE now
+        // (the standing while-resumed callback is the Robolectric
+        // frame-storm corpse: activity setup pumped doFrame forever).
+        // Arms: the edge arm, the toolbar-slide arm, the PTR arm (the
+        // pane's sampler hook); the onStop disarm stays as belt.
         com.bolt.browser.ui.MediaAwareContent.releaseSpoof();
         super.onResume();
         // v1.3.38: stale in-app-launch marks must never block a legit
@@ -1380,12 +1378,9 @@ public class BrowserActivity extends AppCompatActivity {
     @Override
     protected void onStop() {
         // v1.4.37-beta4 (P10) — THE SESSION SUMMARY (one line, the whole
-        // session self-describing) + the frame sampler stops
-        try {
-            frameSamplingOn = false;
-            android.view.Choreographer.getInstance()
-                    .removeFrameCallback(frameCallback);
-        } catch (Throwable ignored) {}
+        // session self-describing) + the frame sampler stops (belt — the
+        // self-stopping callback is the primary path)
+        frameSamplerDisarm();
         emitSessionSummary();
         super.onStop();
         activityBackground = true;
@@ -2321,6 +2316,7 @@ public class BrowserActivity extends AppCompatActivity {
                 boolean site = h.isEmpty() || prefs.siteBool(h, "ptr", true);
                 return prefs.pullToRefresh() && site;
             });
+            mac.setPullSampler(this::frameSamplerArm);   // v1.4.37-beta4 (P10)
             mac.setPullTriggerPx(Fx.dp(this, prefs.i("ptrPullDp", 76)));
             mac.setOnRefreshListener(() -> {
                 Tab t = activeTab();
@@ -2755,7 +2751,7 @@ public class BrowserActivity extends AppCompatActivity {
                 clearEdgeExclusion();
                 if (edgeNavTracking) {
                     edgeNavTracking = false;
-                    resetPageLayer();
+                    resetPageLayer(edgeLayer);
                 }
                 hideEdgeIndicator();
                 if (edgeNavView != null && edgeNavView.getParent() == flRoot) {
@@ -2819,6 +2815,7 @@ public class BrowserActivity extends AppCompatActivity {
                             // absence + the excl= row to tell the doors apart)
                             if (tracking) {
                                 edgeNavTracking = true;
+                                frameSamplerArm();   // v1.4.37-beta4 (P10) — per-gesture sampler
                                 statAdd("edgeArms", 1);   // v1.4.37-beta4 (P10)
                                 try {
                                     com.bolt.browser.util.Diag.log(getContext(),
@@ -3135,6 +3132,7 @@ public class BrowserActivity extends AppCompatActivity {
                         if (tswipeVT != null) tswipeVT.recycle();
                     } catch (Throwable ignored) {}
                     tswipeVT = android.view.VelocityTracker.obtain();
+                    frameSamplerArm();   // v1.4.37-beta4 (P10) — per-gesture sampler
                     tswipeVT.addMovement(e);
                 }
             } else if (act == android.view.MotionEvent.ACTION_MOVE && scrollShowArmed) {
@@ -3590,32 +3588,63 @@ public class BrowserActivity extends AppCompatActivity {
     }
 
     /** the gesture frame-time samples (the Choreographer sampler; the
-     *  percentiles compute off-main at summary time). */
+     *  percentiles compute off-main at summary time). v1.4.37-beta4
+     *  (2026-12-02, the suite corpse): the sampler armed WHILE RESUMED —
+     *  a standing per-frame callback re-posts itself forever and under
+     *  Robolectric the frame loop never idles (activity setup pumped
+     *  doFrame in a tight storm — BackdropStaleTest hung). THE LAW IS
+     *  THE SPEC: the sampler arms at a GESTURE START (edge/tswipe/ptr)
+     *  and the callback re-posts only while a gesture is live; between
+     *  gestures nothing is posted and nothing is recorded. */
     private final java.util.concurrent.ConcurrentLinkedQueue<Integer>
             frameSamples = new java.util.concurrent.ConcurrentLinkedQueue<>();
     private volatile boolean frameSamplingOn = false;
     private long lastFrameAtMs = 0;
+
+    /** arm the sampler at a gesture start (idempotent — Choreographer
+     *  runs a callback once per post; the flag guards double-arms). */
+    private void frameSamplerArm() {
+        try {
+            if (frameSamplingOn) return;
+            frameSamplingOn = true;
+            lastFrameAtMs = 0;
+            android.view.Choreographer.getInstance().postFrameCallback(frameCallback);
+        } catch (Throwable ignored) {}
+    }
+
+    private void frameSamplerDisarm() {
+        try {
+            frameSamplingOn = false;
+            android.view.Choreographer.getInstance()
+                    .removeFrameCallback(frameCallback);
+        } catch (Throwable ignored) {}
+    }
 
     private final android.view.Choreographer.FrameCallback frameCallback =
             new android.view.Choreographer.FrameCallback() {
         @Override public void doFrame(long frameTimeNanos) {
             try {
                 long now = frameTimeNanos / 1000000L;
+                boolean live = edgeNavTracking || tswipeArmed
+                        || (flContent instanceof MediaAwareContent
+                                && ((MediaAwareContent) flContent).isPtrTracking());
                 if (lastFrameAtMs > 0) {
                     long delta = now - lastFrameAtMs;
-                    boolean live = edgeNavTracking || tswipeArmed
-                            || (flContent instanceof MediaAwareContent
-                                    && ((MediaAwareContent) flContent).isPtrTracking());
                     if (live && delta > 0 && delta < 200
                             && frameSamples.size() < 512) {
                         frameSamples.offer((int) delta);
                     }
                 }
                 lastFrameAtMs = now;
+                // the storm-free re-post: a gesture is live ONLY while the
+                // tracking fields say so — the loop stops itself the frame
+                // after the gesture ends (Robolectric included)
+                if (frameSamplingOn && live) {
+                    android.view.Choreographer.getInstance().postFrameCallback(this);
+                } else {
+                    frameSamplingOn = false;
+                }
             } catch (Throwable ignored) {}
-            if (frameSamplingOn) {
-                android.view.Choreographer.getInstance().postFrameCallback(this);
-            }
         }
     };
 

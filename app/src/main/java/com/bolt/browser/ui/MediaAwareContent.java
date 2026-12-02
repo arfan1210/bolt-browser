@@ -204,6 +204,17 @@ public class MediaAwareContent extends FrameLayout
             java.util.function.BooleanSupplier> pullPrefSupplier =
             new java.util.concurrent.atomic.AtomicReference<>(null);
 
+    /** v1.4.37-beta4 (P10) — the frame sampler's arm hook: the activity
+     *  installs a Runnable the pane calls at the PTR touch-arm moment
+     *  (the sampler arms PER GESTURE — the standing while-resumed
+     *  callback was the Robolectric frame-storm corpse). */
+    private volatile Runnable ptrSamplerArm;
+    public void setPullSampler(Runnable r) { ptrSamplerArm = r; }
+    private void armFrameSampler() {
+        try { Runnable r = ptrSamplerArm; if (r != null) r.run(); }
+        catch (Throwable ignored) {}
+    }
+
     public void setPullPrefSupplier(java.util.function.BooleanSupplier s) {
         pullPrefSupplier.set(s);
     }
@@ -343,6 +354,7 @@ public class MediaAwareContent extends FrameLayout
                     ptrTracking = true;
                     ptrTouchArmed = true;
                     ptrTrackingLive = true;
+                    armFrameSampler();   // v1.4.37-beta4 (P10)
                     cPtrArm++;
                     if (!ptrArmedLogged) {
                         ptrArmedLogged = true;
@@ -377,7 +389,7 @@ public class MediaAwareContent extends FrameLayout
             }
         } catch (Throwable ignored) {
             if (ptrVelocity != null) {
-                try { ptrVelocity.recycle(); } catch (Throwable ignored) {}
+                try { ptrVelocity.recycle(); } catch (Throwable ignored2) {}
                 ptrVelocity = null;
             }
         }

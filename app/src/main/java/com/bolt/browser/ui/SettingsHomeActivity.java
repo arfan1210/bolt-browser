@@ -7,6 +7,7 @@ import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.view.View;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AlertDialog;
@@ -306,13 +307,15 @@ public class SettingsHomeActivity extends AppCompatActivity {
         int pdIdx = 1;
         for (int i = 0; i < pullVals.length; i++) if (pullVals[i] == pdCur) pdIdx = i;
         final int pdIdxF = pdIdx;
+        final TextView[] pdSubH = new TextView[1];
         TextView pdSub = hubRow(host, R.drawable.ic_arrow_down, "Pull distance",
                 "How far the pull must travel before it refreshes — currently " + pullDists[pdIdxF],
                 () -> Ui.choiceSheet(this, "Pull distance", pullDists, pdIdxF, w -> {
                     prefs.set("ptrPullDp", pullVals[w]);
-                    try { pdSub.setText("How far the pull must travel before it refreshes — currently "
+                    try { pdSubH[0].setText("How far the pull must travel before it refreshes — currently "
                             + pullDists[w]); } catch (Throwable ignored) {}
                 }));
+        pdSubH[0] = pdSub;
         hubToggle(host, R.drawable.ic_arrow_down, getString(R.string.hide_bars_scroll),
                 getString(R.string.hide_bars_scroll_desc), "hideBarsScroll", true, false);
         hubToggle(host, R.drawable.ic_arrow_down, getString(R.string.url_bar_bottom),
