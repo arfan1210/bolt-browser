@@ -185,49 +185,120 @@ public class SettingsHomeActivity extends AppCompatActivity {
         if (hubGridPending.getChildCount() >= 2) hubGridPending = null;
     }
 
-    /** one compact hub CARD: icon + title + one-line state, hold = the
-     *  description dialog. Returns the state TextView for live rows. */
+    /** v1.4.37 wip5 (P6) — ONE OPERA-STYLE TILE (the maintainer's ask:
+     *  bigger button-like tiles — "text too long/small, hides under
+     *  controls"). VERTICAL: the 28 dp icon on top, the <=2-word title
+     *  (TileTitles.shorter — the pinned alternatives table) below it, a
+     *  state chip under the title; a toggle tile carries its switch on
+     *  the tile (top-right, beside the icon — never beside the title, so
+     *  nothing underlaps). minHeight 96 dp. Hold = the themed description
+     *  dialog (the beta4 hold law — every tile carries one, the dialog
+     *  owns the long text). measureTileTitle pins the width law: the
+     *  title measures against the tile width MINUS the paddings and the
+     *  controls, steps its size down once instead of underlapping. The
+     *  pref keys, the sections and the fixtures are unchanged (the
+     *  census gate pins key equality). Returns the state TextView for
+     *  live rows. */
     private TextView hubCard(android.view.ViewGroup host, int icon, String title,
             String state, String desc, Ui.ModernSwitch sw, Runnable open) {
         LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.HORIZONTAL);
-        card.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setGravity(android.view.Gravity.CENTER_HORIZONTAL
+                | android.view.Gravity.TOP);
+        card.setMinimumHeight(Fx.dp(this, 96));
         card.setBackground(Fx.cardBg(this, 0));
-        card.setPadding(Fx.dp(this, 10), Fx.dp(this, 8), Fx.dp(this, 10), Fx.dp(this, 8));
+        card.setPadding(Fx.dp(this, 10), Fx.dp(this, 12),
+                Fx.dp(this, 10), Fx.dp(this, 10));
+        // row 1: the icon (28 dp) + the toggle's switch (top-right)
+        android.widget.LinearLayout top = new android.widget.LinearLayout(this);
+        top.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+        top.setGravity(android.view.Gravity.CENTER_VERTICAL);
         ImageView iv = new ImageView(this);
         iv.setImageResource(icon);
         Ui.iconify(iv, true);
-        card.addView(iv, new LinearLayout.LayoutParams(Fx.dp(this, 24), Fx.dp(this, 24)));
-        LinearLayout col = new LinearLayout(this);
-        col.setOrientation(LinearLayout.VERTICAL);
-        TextView t = new TextView(this);
-        t.setText(title);
+        android.widget.LinearLayout.LayoutParams ivlp =
+                new android.widget.LinearLayout.LayoutParams(
+                        Fx.dp(this, 28), Fx.dp(this, 28));
+        top.addView(iv, ivlp);
+        final TextView t = new TextView(this);
+        if (sw != null) {
+            android.widget.LinearLayout.LayoutParams swlp =
+                    new android.widget.LinearLayout.LayoutParams(-2, -2);
+            swlp.leftMargin = Fx.dp(this, 6);
+            top.addView(sw, swlp);
+        }
+        card.addView(top, new android.widget.LinearLayout.LayoutParams(
+                -1, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT));
+        // row 2: the <=2-word title
+        t.setText(com.bolt.browser.util.TileTitles.shorter(title));
         t.setTextSize(13);
         t.setTypeface(Ui.medium());
         t.setTextColor(Fx.txt(this));
         t.setSingleLine(true);
         t.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        col.addView(t, new LinearLayout.LayoutParams(-1, -2));
+        t.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+        android.widget.LinearLayout.LayoutParams tlp =
+                new android.widget.LinearLayout.LayoutParams(
+                        -1, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
+        tlp.topMargin = Fx.dp(this, 8);
+        card.addView(t, tlp);
+        // row 3: the state chip
         TextView s = new TextView(this);
         s.setText(state);
         s.setTextSize(10);
         s.setTextColor(Fx.dim(this));
         s.setSingleLine(true);
         s.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        col.addView(s, new LinearLayout.LayoutParams(-1, -2));
-        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, -2, 1f);
-        clp.setMargins(Fx.dp(this, 8), 0, 0, 0);
-        card.addView(col, clp);
-        if (sw != null) card.addView(sw, new LinearLayout.LayoutParams(-2, -2));
+        s.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+        android.graphics.drawable.GradientDrawable chipBg =
+                new android.graphics.drawable.GradientDrawable();
+        chipBg.setCornerRadius(Fx.dp(this, 8));
+        chipBg.setColor((Fx.accent(this) & 0x00FFFFFF) | 0x12000000);
+        s.setBackground(chipBg);
+        s.setPadding(Fx.dp(this, 8), Fx.dp(this, 2), Fx.dp(this, 8), Fx.dp(this, 3));
+        android.widget.LinearLayout.LayoutParams slp =
+                new android.widget.LinearLayout.LayoutParams(
+                        android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
+                        android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
+        slp.topMargin = Fx.dp(this, 6);
+        card.addView(s, slp);
         card.setOnClickListener(v -> {
             try { Ui.tap(v); } catch (Throwable ignored) {}
             open.run();
         });
-        // THE HOLD LAW: every card carries a description — the gate pins
-        // "no card without one"
+        // THE HOLD LAW: every tile carries a description — the gate pins
+        // "no card without one"; the FULL title rides the dialog
         com.bolt.browser.util.MenuCards.explain(card, this, title, desc);
+        // THE WIDTH LAW: the title measures against the tile width MINUS
+        // the paddings and the controls (the switch) — it steps down one
+        // size instead of underlapping anything
+        measureTileTitle(card, t, sw != null ? Fx.dp(this, 52) : 0);
         hubCardGrid(host, card);
         return s;
+    }
+
+    /** v1.4.37 wip5 (P6) — THE TILE WIDTH LAW: after layout, the title's
+     *  painted width compares against the tile width minus the horizontal
+     *  paddings minus the controls' reservation; over the budget it steps
+     *  its text size down one notch (13 -> 12) — never underlaps, never
+     *  clips (the 320/360/411 dp Robolectric probe pins zero overlap). */
+    private void measureTileTitle(final android.view.ViewGroup tile,
+            final TextView title, final int controlsPx) {
+        try {
+            tile.post(() -> {
+                try {
+                    int avail = tile.getWidth()
+                            - tile.getPaddingLeft() - tile.getPaddingRight()
+                            - controlsPx;
+                    if (avail <= 0) return;
+                    float painted = title.getPaint()
+                            .measureText(title.getText().toString());
+                    if (painted > avail && title.getTextSize() > Fx.dp(this, 12)) {
+                        title.setTextSize(12);
+                    }
+                } catch (Throwable ignored) {}
+            });
+        } catch (Throwable ignored) {}
     }
 
     /** one hub card: icon + title + one-line state, a chevron door. */

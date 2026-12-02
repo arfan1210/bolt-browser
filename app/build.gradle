@@ -245,6 +245,13 @@ android {
             unitTests.all {
                 systemProperty 'maven.repo.local', roboDir.getAbsolutePath()
                 systemProperty 'robolectric.dependency.repo.dir', roboDir.getAbsolutePath()
+                // v1.4.37 wip5: the FETCH falls through to mavenCentral
+                // when the cache misses (mavenCentral 429s this sandbox) —
+                // the fetch URL pins the aliyun central mirror (the
+                // settings.gradle order covers gradle's own deps; THIS
+                // covers Robolectric's internal MavenArtifactFetcher)
+                systemProperty 'robolectric.dependency.repo.url', 'https://maven.aliyun.com/repository/central'
+                systemProperty 'robolectric.dependency.repo.id', 'aliyun-central'
             }
         }
     }

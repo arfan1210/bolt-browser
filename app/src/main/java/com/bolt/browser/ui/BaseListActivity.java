@@ -469,7 +469,12 @@ public abstract class BaseListActivity extends AppCompatActivity {
             } else {
                 h.icon.setVisibility(View.INVISIBLE);
             }
-            h.title.setText(r.title == null ? "" : r.title);
+            // v1.4.37 wip5 (P6) — the TILE title: the pinned <=2-word
+            // alternative (TileTitles.shorter); the FULL title stays in
+            // the hold-for-description dialog below (it owns the long
+            // text — the tile never renders it)
+            h.title.setText(com.bolt.browser.util.TileTitles.shorter(
+                    r.title == null ? "" : r.title));
             // v1.3.39: long-press → the explainer popup
             if (r.hint != null) {
                 com.bolt.browser.util.MenuCards.explainRow(h.itemView,

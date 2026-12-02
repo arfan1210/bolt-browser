@@ -1,39 +1,63 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- v1.4.37-beta4 (P6) — THE COMPACT CARD ROW: the section screens render
-     settings as CARDS in a 2-column grid (the maintainer's QoL ask:
-     "settings must be CARD-type, not long lists — few rows fit per
-     screen"). Same ids as item_list_row (the H holder is shared):
-     26dp icon container, 12sp single-line title, 10sp one-line state,
-     the end slot (switch/chip/chevron). Tight paddings + the grid's
-     horizontal offsets give ~2x the rows per screen. -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:orientation="horizontal" android:layout_width="match_parent"
-    android:layout_height="wrap_content" android:minHeight="42dp"
-    android:paddingStart="8dp" android:paddingEnd="8dp"
-    android:paddingTop="5dp" android:paddingBottom="5dp"
-    android:background="@drawable/bg_row" android:gravity="center_vertical"
+<!-- v1.4.37 wip5 (P6) — THE OPERA-STYLE TILE: the section screens render
+     settings as BIG BUTTON-LIKE TILES in a 2-column grid (the maintainer's
+     ask: "text too long/small, hides under controls" — the beta4 compact
+     card was a 42dp horizontal row). VERTICAL: the 28dp icon on top, the
+     <=2-word title below it (TileTitles.shorter owns the alternatives;
+     the bind path applies it), the state chip under the title, the end
+     slot (switch/chip) TOP-RIGHT beside the icon — the title row is full
+     width, so nothing underlaps it. minHeight 96dp. Same ids as
+     item_list_row (the H holder is shared): ll_row / fl_row_icon /
+     iv_row_icon / tv_row_title / tv_row_sub / fl_row_end /
+     iv_row_chevron. The pref census + the sections are unchanged. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content" android:minHeight="96dp"
+    android:paddingStart="10dp" android:paddingEnd="10dp"
+    android:paddingTop="12dp" android:paddingBottom="10dp"
+    android:background="@drawable/bg_row"
     android:id="@+id/ll_row">
-    <FrameLayout android:id="@+id/fl_row_icon" android:layout_width="26dp"
-        android:layout_height="26dp">
-        <ImageView android:id="@+id/iv_row_icon" android:layout_width="16dp"
-            android:layout_height="16dp" android:layout_gravity="center"/>
-    </FrameLayout>
-    <LinearLayout android:orientation="vertical" android:layout_width="0dp"
-        android:layout_height="wrap_content" android:layout_weight="1"
-        android:layout_marginStart="8dp" android:layout_marginEnd="4dp">
-        <TextView android:id="@+id/tv_row_title" android:layout_width="match_parent"
-            android:layout_height="wrap_content" android:textColor="?attr/colorText"
-            android:textSize="12sp" android:singleLine="true" android:ellipsize="end"
+    <LinearLayout android:orientation="vertical"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_vertical">
+        <FrameLayout android:id="@+id/fl_row_icon"
+            android:layout_width="28dp" android:layout_height="28dp"
+            android:layout_gravity="center_horizontal">
+            <ImageView android:id="@+id/iv_row_icon"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:layout_gravity="center"/>
+        </FrameLayout>
+        <TextView android:id="@+id/tv_row_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:textColor="?attr/colorText"
+            android:textSize="13sp" android:singleLine="true"
+            android:ellipsize="end" android:gravity="center_horizontal"
             android:fontFamily="sans-serif"/>
-        <TextView android:id="@+id/tv_row_sub" android:layout_width="match_parent"
-            android:layout_height="wrap_content" android:textColor="?attr/colorTextDim"
-            android:textSize="10sp" android:singleLine="true" android:ellipsize="end"
-            android:visibility="gone" android:layout_marginTop="1dp"/>
+        <TextView android:id="@+id/tv_row_sub"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="6dp"
+            android:background="@drawable/bg_state_chip"
+            android:paddingStart="8dp" android:paddingEnd="8dp"
+            android:paddingTop="2dp" android:paddingBottom="3dp"
+            android:textColor="?attr/colorTextDim"
+            android:textSize="10sp" android:singleLine="true"
+            android:ellipsize="end"
+            android:visibility="gone"/>
     </LinearLayout>
-    <FrameLayout android:id="@+id/fl_row_end" android:layout_width="wrap_content"
-        android:layout_height="wrap_content">
-        <ImageView android:id="@+id/iv_row_chevron" android:layout_width="14dp"
+    <FrameLayout android:id="@+id/fl_row_end"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|end">
+        <ImageView android:id="@+id/iv_row_chevron"
+            android:layout_width="14dp"
             android:layout_height="14dp" android:src="@drawable/ic_chevron"
-            android:layout_gravity="center_vertical|end"/>
+            android:layout_gravity="center_vertical|end"
+            android:visibility="gone"/>
     </FrameLayout>
-</LinearLayout>
+</FrameLayout>
