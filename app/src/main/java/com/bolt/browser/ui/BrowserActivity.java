@@ -3702,7 +3702,11 @@ public class BrowserActivity extends AppCompatActivity {
         }
     }
 
-    /** the ONE session line (onStop). */
+    /** the ONE session line (onStop).
+     *  v1.4.37 wip5 (P7): the counters CLEAR after the emit — the beta4
+     *  corpse re-emitted the same totals at every later onStop (the
+     *  field's "session summary fires repeatedly while idle"); one
+     *  summary per backgrounding, quiet when idle (the empty guard). */
     private void emitSessionSummary() {
         try {
             if (sessionStats.isEmpty() && frameSamples.isEmpty()) return;
@@ -3711,8 +3715,15 @@ public class BrowserActivity extends AppCompatActivity {
                 kv.put(e.getKey(), String.valueOf(e.getValue()));
             }
             // the scanner's fps legs (the QR activity's session counters)
-            kv.put("fpsMin", String.valueOf(com.bolt.browser.ui.QrScanActivity.cFpsMin));
-            kv.put("fpsAvg", com.bolt.browser.ui.QrScanActivity.cFpsAvg());
+            // v1.4.37 wip5 (P7): the scanner never opened reads n/a — the
+            // beta4 corpse printed fpsMin=0/fpsAvg=0 and the summary lied
+            if (com.bolt.browser.ui.QrScanActivity.cFpsN == 0) {
+                kv.put("fpsMin", "n/a");
+                kv.put("fpsAvg", "n/a");
+            } else {
+                kv.put("fpsMin", String.valueOf(com.bolt.browser.ui.QrScanActivity.cFpsMin));
+                kv.put("fpsAvg", com.bolt.browser.ui.QrScanActivity.cFpsAvg());
+            }
             int[] pp = framePercentiles();
             if (pp != null) {
                 kv.put("ftP50", String.valueOf(pp[0]));
@@ -3720,6 +3731,8 @@ public class BrowserActivity extends AppCompatActivity {
             }
             com.bolt.browser.util.Diag.log(this,
                     com.bolt.browser.util.DiagSummary.sessionLine(kv));
+            sessionStats.clear();   // the next summary covers the NEXT session
+            frameSamples.clear();
         } catch (Throwable ignored) {}
     }
 
@@ -6306,7 +6319,11 @@ public class BrowserActivity extends AppCompatActivity {
             if (t == null || t.web == null) return;
             boolean had = t.mediaPlaying || t.holdsMedia;
             boolean allow = bgTabAllowed(t);
+            // v1.4.37 wip5 (P7): an empty site names itself honestly — a
+            // blank/home-parked tab logged site= (the field's empty site
+            // twice)
             String site = Fx.baseDomain(Fx.hostOf(t.url == null ? "" : t.url));
+            if (site == null || site.isEmpty()) site = "blank";
             if (allow) {
                 if (had) {
                     com.bolt.browser.util.Diag.log(this,
