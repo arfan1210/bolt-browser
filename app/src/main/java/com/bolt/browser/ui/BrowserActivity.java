@@ -107,6 +107,23 @@ public class BrowserActivity extends AppCompatActivity {
     protected TextView tvUrl, tvTabCount, tvFindCount, tvTtsStatus;
     protected ImageView ivLock;
     protected View vProgress;
+    /** v1.4.37-beta6 (WIP 6 P2) — THE BOLT CAPSULE (the Volt skin's
+     *  floating omnibox): the glass pill row, its host frame (the height +
+     *  inset morph target), the arc trigger + its glyph, the counter chip,
+     *  and the 2.5dp gradient sparkline. All VISIBLE only under skin 5
+     *  (applyVoltCapsule); every other skin renders the classic url bar. */
+    protected View urlPill, urlCapsule, boltArc, vSpark;
+    protected ImageView ivBolt;
+    protected TextView tvCapsuleCount;
+    /** the capsule collapse state: true = the 34dp mini-pill. */
+    protected boolean capsuleCollapsed;
+    /** the collapse morph position (0 = expanded, 1 = collapsed) — the
+     *  spring's live value, so a direction reversal resumes mid-morph. */
+    protected float capsuleCollapseP;
+    /** the scroll accumulator feeding the collapse thresholds. */
+    protected int capsuleDelta;
+    /** the in-flight collapse animator (cancelled on reversal). */
+    protected android.animation.ValueAnimator capsuleAnim;
     protected LinearLayout findbar, ttsbar;
     protected EditText etFind;
     protected View homeView;
@@ -1392,6 +1409,9 @@ public class BrowserActivity extends AppCompatActivity {
         // self-stopping callback is the primary path)
         frameSamplerDisarm();
         emitSessionSummary();
+        // v1.4.37-beta6 (WIP 6 P5) — the shield telemetry's periodic flush
+        // (the last ≤7 unflushed blocks ride the same onStop as the summary)
+        try { com.bolt.browser.util.VoltStats.flush(this); } catch (Throwable ignored) {}
         super.onStop();
         activityBackground = true;
         // v1.3.27: leaving the app FOR REAL with live background media and no
@@ -2275,6 +2295,26 @@ public class BrowserActivity extends AppCompatActivity {
         tvUrl = findViewById(R.id.tv_url);
         ivLock = findViewById(R.id.iv_lock);
         vProgress = findViewById(R.id.v_progress);
+        // v1.4.37-beta6 (WIP 6 P2) — THE BOLT CAPSULE (Volt skin): the glass
+        // omnibox pill + the arc trigger + the counter chip + the sparkline
+        urlPill = findViewById(R.id.url_pill);
+        urlCapsule = findViewById(R.id.url_capsule);
+        boltArc = findViewById(R.id.bolt_arc);
+        ivBolt = findViewById(R.id.iv_bolt);
+        tvCapsuleCount = findViewById(R.id.tv_capsule_count);
+        vSpark = findViewById(R.id.v_spark);
+        if (tvCapsuleCount != null) {
+            tvCapsuleCount.setOnClickListener(v -> {
+                com.bolt.browser.util.Ui.tap(v);
+                openTabsView();
+            });
+        }
+        if (boltArc != null) {
+            boltArc.setOnClickListener(v -> {
+                com.bolt.browser.util.Ui.tap(v);
+                showBoltArc();
+            });
+        }
         findbar = findViewById(R.id.findbar);
         etFind = findViewById(R.id.et_find);
         tvFindCount = findViewById(R.id.tv_find_count);
@@ -3203,6 +3243,17 @@ public class BrowserActivity extends AppCompatActivity {
                     if (tswipeVT != null) tswipeVT.addMovement(e);
                     slideTabLayer(dx);
                     showTabSwipePill(dx);
+                    // v1.4.37-beta6 (WIP 6 P2) — THE CAPSULE SCRUB: the pill
+                    // follows the drag at the spec's 0.28 factor, clamped to
+                    // ±120dp of raw travel — the pill itself reads as alive
+                    // while the page slides underneath.
+                    if (urlPill != null && com.bolt.browser.util.Volt.isVolt(this)) {
+                        float clamp = Fx.dp(this, 120);
+                        float f = dx * 0.28f;
+                        if (f > clamp) f = clamp;
+                        if (f < -clamp) f = -clamp;
+                        urlPill.setTranslationX(f);
+                    }
                     return true;
                 } else {
                     float dx = e.getX() - tswipeDownX;
@@ -3243,6 +3294,7 @@ public class BrowserActivity extends AppCompatActivity {
                             });
                             hideTabSwipePill();
                             endTabSlide(true);
+                            releaseCapsuleScrub();
                             // v1.4.37-beta3 (P1) — the commit diag (the
                             // settle=ok row: the old layer was reset before
                             // the hand-off; the watchdog holds the rest)
@@ -3255,6 +3307,7 @@ public class BrowserActivity extends AppCompatActivity {
                     // spring back (under threshold, vertical slop, or an edge)
                     springBackTabLayer();
                     hideTabSwipePill();
+                    releaseCapsuleScrub();
                     tswipeArmed = tswipeHorizontal = false;
                     releaseTswipeVT();
                     return true;
@@ -3513,6 +3566,25 @@ public class BrowserActivity extends AppCompatActivity {
                             tswipePill.setVisibility(View.INVISIBLE);
                         } catch (Throwable ignored) {} }).start();
             }
+        } catch (Throwable ignored) {}
+    }
+
+    /**
+     * v1.4.37-beta6 (WIP 6 P2) — THE CAPSULE SCRUB RELEASE: the pill
+     * springs home on the snappy spring (0.65 / 1500, the spec's gesture
+     * physics) after a toolbar-swipe commit OR an under-threshold drop.
+     * No-op on the other skins (the scrub never displaced them).
+     */
+    private void releaseCapsuleScrub() {
+        try {
+            if (urlPill == null) return;
+            final float from = urlPill.getTranslationX();
+            if (Math.abs(from) < 0.5f) return;
+            com.bolt.browser.util.VoltSprings.animate(from, 0f,
+                    com.bolt.browser.util.VoltSprings.DAMP_SNAPPY,
+                    com.bolt.browser.util.VoltSprings.STIFF_SNAPPY,
+                    v -> { try { urlPill.setTranslationX(v); } catch (Throwable ignored) {} },
+                    null);
         } catch (Throwable ignored) {}
     }
 
@@ -4238,6 +4310,105 @@ public class BrowserActivity extends AppCompatActivity {
                 startActivity(i);
             } catch (Throwable ignored2) {}
         });
+    }
+
+    // ------------------------------------------------- v1.4.37-beta6 WIP 6 P3: the Bolt Arc
+
+    /**
+     * WIP 6 P3 — THE BOLT ARC (the Neon spec PART 4, the redesign's
+     * signature twist): the capsule's bolt trigger fans the 5 power actions
+     * out of a radial quick-menu — "instead of a boring 3-dot dropdown".
+     * The ACTIVE/BADGE state is read HERE (the host owns the prefs; the
+     * overlay component never reads them) and every node's action is an
+     * EXISTING handler (spec §7.4): shield = the site-settings adblock
+     * row's own toggle law, reader = openReader, desktop = the per-host
+     * desktop override + reload, downloads/settings = the satellite screens.
+     * The existing 3-dot menu and every other entry point are UNTOUCHED.
+     */
+    protected void showBoltArc() {
+        try {
+            final String domain = curHost();
+            boolean shieldOn = false;
+            if (!domain.isEmpty()) {
+                int sState = prefs.siteAdblock(domain);
+                shieldOn = sState == 1 || (sState == -1 && prefs.adblockEnabled()
+                        && !prefs.siteBool(domain, "noAds", false));
+            }
+            long sess = com.bolt.browser.util.VoltStats.sessionBlockedNow();
+            java.util.List<com.bolt.browser.ui.BoltArcMenu.ArcNode> nodes = new ArrayList<>();
+            nodes.add(new com.bolt.browser.ui.BoltArcMenu.ArcNode("shield",
+                    R.drawable.ic_filter, "Shield", shieldOn, sess > 0 ? String.valueOf(sess) : null));
+            nodes.add(new com.bolt.browser.ui.BoltArcMenu.ArcNode("reader",
+                    R.drawable.ic_reader, "Reader", false, null));
+            nodes.add(new com.bolt.browser.ui.BoltArcMenu.ArcNode("desktop",
+                    R.drawable.ic_desktop, "Desktop",
+                    !domain.isEmpty() && prefs.siteBool(domain, "desktop", false), null));
+            nodes.add(new com.bolt.browser.ui.BoltArcMenu.ArcNode("downloads",
+                    R.drawable.ic_download, "Downloads", false, null));
+            nodes.add(new com.bolt.browser.ui.BoltArcMenu.ArcNode("settings",
+                    R.drawable.ic_menu, "Settings", false, null));
+            com.bolt.browser.ui.BoltArcMenu.show(this, boltArc, nodes, this::arcAction);
+            // the diag line names the open (the no-secret law: counts only)
+            com.bolt.browser.util.Diag.log(this,
+                    "volt arc shield=" + (shieldOn ? 1 : 0) + " blk=" + sess);
+        } catch (Throwable t) {
+            Fx.toast(this, "Bolt Arc unavailable");
+        }
+    }
+
+    /**
+     * WIP 6 P3 — the arc's action dispatch: every id is the spec's own
+     * ("shield" / "reader" / "desktop" / "downloads" / "settings") wired to
+     * the EXISTING handler (no new behavior, no new doors). The shield and
+     * desktop toggles are the site-settings rows' own laws verbatim (the
+     * per-site adblock toggle and the per-host desktop override), each with
+     * its honest empty-domain guard.
+     */
+    protected void arcAction(String id) {
+        final String domain = curHost();
+        switch (id) {
+            case "shield": {
+                if (domain.isEmpty()) {
+                    Fx.toast(this, "Open a website first");
+                    return;
+                }
+                int sState = prefs.siteAdblock(domain);
+                boolean on = sState == 1 || (sState == -1 && prefs.adblockEnabled()
+                        && !prefs.siteBool(domain, "noAds", false));
+                if (on) {
+                    prefs.setSite(domain, "adblock", false);
+                    prefs.setSite(domain, "noAds", true);
+                } else {
+                    prefs.setSite(domain, "adblock", true);
+                    prefs.setSite(domain, "noAds", false);
+                }
+                Fx.toast(this, (on ? "Shield off for " : "Shield on for ") + domain);
+                reloadIfLive();
+                break;
+            }
+            case "desktop": {
+                if (domain.isEmpty()) {
+                    Fx.toast(this, "Open a website first");
+                    return;
+                }
+                boolean on = prefs.siteBool(domain, "desktop", false);
+                prefs.setSite(domain, "desktop", !on);
+                Fx.toast(this, on ? "Desktop site off" : "Desktop site on");
+                reloadIfLive();
+                break;
+            }
+            case "reader":
+                openReader();
+                break;
+            case "downloads":
+                com.bolt.browser.util.Ui.launchSatellite(this, DownloadsActivity.class);
+                break;
+            case "settings":
+                com.bolt.browser.util.Ui.launchSatellite(this, SettingsHomeActivity.class);
+                break;
+            default:
+                break;
+        }
     }
 
     /** PAGE OUTLINE (menu-3 #12): headings h1–h3 → jump sheet. */
@@ -6840,15 +7011,38 @@ public class BrowserActivity extends AppCompatActivity {
     protected void updateBars() {
         Tab t = activeTab();
         String u = t.isHome ? "" : t.url;
-        tvUrl.setText(t.isHome ? getString(R.string.app_name) : (u == null ? "" : u));
+        // v1.4.37-beta6 (WIP 6 P2) — THE CAPSULE DOMAIN: the Volt skin's
+        // pill shows the clean DOMAIN with the "Search or enter URL"
+        // placeholder on home (the spec's BoltCapsule); every other skin
+        // keeps the full URL, start-ellipsized, exactly as before.
+        if (com.bolt.browser.util.Volt.isVolt(this)) {
+            tvUrl.setText(t.isHome ? "Search or enter URL"
+                    : (u == null || u.isEmpty() ? "" : Fx.hostOf(u)));
+        } else {
+            tvUrl.setText(t.isHome ? getString(R.string.app_name) : (u == null ? "" : u));
+        }
         ivLock.setImageResource(incognito ? R.drawable.ic_incognito
                 : (u != null && u.startsWith("https") ? R.drawable.ic_lock : R.drawable.ic_lock));
-        if (!u.isEmpty() && !u.startsWith("https") && !t.isHome) {
+        // v1.4.37-beta6 (WIP 6 P2): the secure lock rides the SPEC's
+        // emerald on Volt (ShieldEmerald, the "secure" token); the amber
+        // http warning and the neutral tint are unchanged.
+        if (incognito) {
+            ivLock.setColorFilter(com.bolt.browser.util.Volt.isVolt(this)
+                    ? com.bolt.browser.util.Volt.INCOGNITO_VIOLET : Fx.tint(this));
+        } else if (!u.isEmpty() && !u.startsWith("https") && !t.isHome) {
             ivLock.setColorFilter(0xFFF59E0B);
+        } else if (com.bolt.browser.util.Volt.isVolt(this) && !t.isHome
+                && u != null && u.startsWith("https")) {
+            ivLock.setColorFilter(com.bolt.browser.util.Volt.SHIELD_EMERALD);
         } else {
             ivLock.setColorFilter(Fx.tint(this));
         }
         tvTabCount.setText(tm.tabs.size() > 99 ? "99+" : String.valueOf(tm.tabs.size()));
+        if (tvCapsuleCount != null) {
+            // the capsule's own counter chip (the spec's spatial pill; the
+            // app's honest 99+ cap — the spec's ":D" cap loses information)
+            tvCapsuleCount.setText(tm.tabs.size() > 99 ? "99+" : String.valueOf(tm.tabs.size()));
+        }
         btnBack.setEnabled(true); // enabled visual state handled by alpha
         btnBack.setAlpha(t.web != null && t.web.canGoBack() ? 1f : 0.35f);
         btnForward.setAlpha(t.web != null && t.web.canGoForward() ? 1f : 0.35f);
@@ -6930,7 +7124,129 @@ public class BrowserActivity extends AppCompatActivity {
             // removed the API-31 gate (StackBlur below 31); the SAMPLING no
             // longer depends on the blur views at all (PixelSnap)
             setupGlassBlur();
+            // v1.4.37-beta6 (WIP 6 P2) — the capsule paint rides the same
+            // skin pass (a skin flip re-paints it with everything else)
+            applyVoltCapsule();
         } catch (Throwable ignored) {}
+    }
+
+    // ------------------------------------------------------------ v1.4.37-beta6 WIP 6: the Bolt Capsule
+
+    /**
+     * WIP 6 P2 — THE CAPSULE PAINT (skin 5 only; every other skin renders
+     * the classic url bar exactly as before):
+     *  - the glass pill: translucent fill + the 12%->4% alpha-fade hairline
+     *    (Volt.glassPill) + elevation so it floats over the page;
+     *  - the bolt trigger: the electric cyan->indigo gradient circle (the
+     *    violet->indigo pair in the incognito face) with the canvas-dark
+     *    glyph — the BOLT ARC entry;
+     *  - the counter chip: 8% white fill + 14% border, 10dp corners (the
+     *    spec's spatial tab pill);
+     *  - the sparkline: the volt gradient strip along the pill's bottom
+     *    edge (driven by setCapsuleProgress; the classic strip hides).
+     */
+    protected void applyVoltCapsule() {
+        try {
+            boolean volt = com.bolt.browser.util.Volt.isVolt(this);
+            if (boltArc != null) boltArc.setVisibility(volt ? View.VISIBLE : View.GONE);
+            if (tvCapsuleCount != null)
+                tvCapsuleCount.setVisibility(volt ? View.VISIBLE : View.GONE);
+            if (!volt) {
+                if (urlPill != null) {
+                    urlPill.setBackground(getDrawable(R.drawable.bg_urlbar));
+                    urlPill.setElevation(0f);
+                }
+                if (vSpark != null) vSpark.setVisibility(View.GONE);
+                return;
+            }
+            if (urlPill != null) {
+                urlPill.setBackground(com.bolt.browser.util.Volt.glassPill(this));
+                urlPill.setElevation(Fx.dp(this, 8));
+            }
+            if (boltArc != null) {
+                android.graphics.drawable.GradientDrawable g =
+                        com.bolt.browser.util.Volt.gradient(this, incognito);
+                g.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+                boltArc.setBackground(g);
+            }
+            if (ivBolt != null) {
+                ivBolt.setImageResource(incognito ? R.drawable.ic_incognito : R.drawable.ic_bolt);
+                ivBolt.setColorFilter(com.bolt.browser.util.Volt.onGradient(this));
+            }
+            if (tvCapsuleCount != null) {
+                android.graphics.drawable.GradientDrawable chip =
+                        new android.graphics.drawable.GradientDrawable();
+                chip.setCornerRadius(Fx.dp(this, 10));
+                chip.setColor(0x14FFFFFF);
+                chip.setStroke(Math.max(1, Fx.dp(this, 1)), 0x24FFFFFF);
+                tvCapsuleCount.setBackground(chip);
+                tvCapsuleCount.setTextColor(com.bolt.browser.util.Volt.TEXT_PRIMARY);
+            }
+            if (vSpark != null)
+                vSpark.setBackground(com.bolt.browser.util.Volt.gradient(this, incognito));
+            // the collapsed state survives a skin pass; re-apply the morph
+            if (capsuleCollapsed) collapseCapsule(true);
+        } catch (Throwable ignored) {}
+    }
+
+    /**
+     * WIP 6 P2 — THE CAPSULE COLLAPSE (the spec's signature morph): 50dp
+     * pill -> 34dp mini-pill with the horizontal insets growing 0 -> 48dp
+     * (the spec's 16<->68dp screen insets adapt to the capsule's slot
+     * between the tune/X buttons — the app's own topbar law), on the smooth
+     * spring (0.78 / 400). The bars-hide laws are UNCHANGED: this is the
+     * intermediate morph, not a second hide channel. Mid-morph reversals
+     * resume from the live position (the animator is cancelled + restarted).
+     */
+    protected void collapseCapsule(boolean collapse) {
+        if (capsuleCollapsed == collapse) return;
+        capsuleCollapsed = collapse;
+        if (urlCapsule == null || !(urlCapsule.getLayoutParams()
+                instanceof android.widget.LinearLayout.LayoutParams)) return;
+        final View host = urlCapsule;
+        final float fromP = capsuleCollapseP;
+        final float toP = collapse ? 1f : 0f;
+        final int hMax = Fx.dp(this, 50), hMin = Fx.dp(this, 34);
+        final int insetMax = Fx.dp(this, 48);
+        if (capsuleAnim != null) {
+            try { capsuleAnim.cancel(); } catch (Throwable ignored) {}
+            capsuleAnim = null;
+        }
+        capsuleAnim = com.bolt.browser.util.VoltSprings.animate(fromP, toP,
+                com.bolt.browser.util.VoltSprings.DAMP_SMOOTH,
+                com.bolt.browser.util.VoltSprings.STIFF_SMOOTH,
+                p -> {
+                    try {
+                        capsuleCollapseP = p;
+                        android.widget.LinearLayout.LayoutParams lp =
+                                (android.widget.LinearLayout.LayoutParams) host.getLayoutParams();
+                        lp.height = (int) (hMax + (hMin - hMax) * p);
+                        int inset = (int) (insetMax * p);
+                        lp.leftMargin = inset;
+                        lp.rightMargin = inset;
+                        host.setLayoutParams(lp);
+                    } catch (Throwable ignored) {}
+                }, null);
+    }
+
+    /**
+     * WIP 6 P2 — THE SPARKLINE: the capsule's bottom-edge gradient progress
+     * (the Volt loading indicator). percent >= 100 retires it; the width
+     * rides the capsule's live width * percent/100 with a 6dp floor (the
+     * same shape as the classic strip's math, on the pill's own frame).
+     */
+    protected void setCapsuleProgress(int percent) {
+        if (vSpark == null || !com.bolt.browser.util.Volt.isVolt(this)) return;
+        if (percent >= 100) {
+            vSpark.setVisibility(View.GONE);
+            return;
+        }
+        vSpark.setVisibility(View.VISIBLE);
+        int base = urlCapsule != null && urlCapsule.getWidth() > 0
+                ? urlCapsule.getWidth() : flRoot.getWidth() - Fx.dp(this, 96);
+        int w = (int) (base * percent / 100f);
+        vSpark.getLayoutParams().width = Math.max(Fx.dp(this, 6), w);
+        vSpark.requestLayout();
     }
 
     /** v1.3.46 — glyph color for a glass bar by its adaptive verdict. Dark
@@ -7563,6 +7879,11 @@ public class BrowserActivity extends AppCompatActivity {
         barsShown = true;
         barsAutoHidden = false;
         lastBarToggleAt = android.os.SystemClock.uptimeMillis();   // v1.3.76: toggle cooldown
+        // v1.4.37-beta6 (WIP 6 P2): the bars return EXPANDED — the fresh-state
+        // law (a fresh bar state starts a fresh scroll accumulation) carries
+        // to the capsule; the mini-pill is only ever a mid-scroll state.
+        capsuleDelta = 0;
+        if (capsuleCollapsed) collapseCapsule(false);
         // v1.3.41: a fresh bar state starts a fresh scroll accumulation —
         // v1.3.33-40 let the counter survive show/hide, so scrolling UP
         // while bars were hidden (or a previous page's scroll) left a stale
@@ -7750,6 +8071,24 @@ public class BrowserActivity extends AppCompatActivity {
             if (nowMs < insetSettleUntil || nowMs - lastBarToggleAt < 350L) {
                 scrollDeltaSinceBar = 0;
                 return;
+            }
+            // v1.4.37-beta6 (WIP 6 P2) — THE CAPSULE COLLAPSE (spec §7.1,
+            // adapted): scroll-down > 24dp collapses the pill to the 34dp
+            // mini-pill, scroll-up > 12dp expands it; Volt only, and INDEPENDENT
+            // of the bars-hide laws below (its accumulator rides the same
+            // 200dp glide reset). The spec's full 16<->68dp screen-inset morph
+            // is documented at collapseCapsule.
+            if (com.bolt.browser.util.Volt.isVolt(this)) {
+                capsuleDelta += delta;
+                if (!capsuleCollapsed && capsuleDelta > Fx.dp(this, 24)) {
+                    capsuleDelta = 0;
+                    collapseCapsule(true);
+                } else if (capsuleCollapsed && capsuleDelta < -Fx.dp(this, 12)) {
+                    capsuleDelta = 0;
+                    collapseCapsule(false);
+                } else if (Math.abs(capsuleDelta) > Fx.dp(this, 200)) {
+                    capsuleDelta = 0;
+                }
             }
             // v1.3.48 — the scroll-hide KILL SWITCH (Appearance →
             // Interaction "Hide bars when scrolling", default ON; field:
@@ -8554,6 +8893,9 @@ public class BrowserActivity extends AppCompatActivity {
                 }
                 List<String> siteRules = prefs.siteFilters(pageHost);   // v1.4.36 exact-host
                 if (FilterEngine.get().blocked(url, pageHost, type, siteRules)) {
+                    // WIP 6 P5 — THE SHIELD TELEMETRY: the real blocked-request
+                    // counter (the start-page pill + the arc badge read it)
+                    com.bolt.browser.util.VoltStats.noteBlocked(BrowserActivity.this);
                     return empty();
                 }
             } catch (Throwable ignored) {}
@@ -8670,6 +9012,12 @@ public class BrowserActivity extends AppCompatActivity {
             vProgress.getLayoutParams().width = Fx.dp(BrowserActivity.this, 20);
             vProgress.requestLayout();
             vProgress.setVisibility(View.VISIBLE);
+            // WIP 6 P2: the load-start stub — Volt hides the classic strip
+            // and lights the sparkline at its 6dp floor instead
+            if (com.bolt.browser.util.Volt.isVolt(BrowserActivity.this)) {
+                vProgress.setVisibility(View.GONE);
+                setCapsuleProgress(8);
+            }
             // v1.4.35 — THE WATCHDOG ARMS (the flag itself was set with
             // the tab bookkeeping above, before updateBars could paint
             // the stale icon).
@@ -8910,6 +9258,8 @@ public class BrowserActivity extends AppCompatActivity {
         public void onPageFinished(WebView view, String url) {
             super.onPageFinished(view, url);
             vProgress.setVisibility(View.GONE);
+            // WIP 6 P2: the Volt sparkline retires with the same moment
+            setCapsuleProgress(100);
             // v1.4.35 — THE LOAD IS OVER: the X returns to being reload and
             // the watchdog disarms (a finished load can never stall).
             Tab lf = tabOf(view);
@@ -9421,6 +9771,12 @@ public class BrowserActivity extends AppCompatActivity {
                 if (pt != null && pt == activeTab()) updateBars();
             } else {
                 vProgress.setVisibility(View.VISIBLE);
+                // WIP 6 P2 — the Volt skin hides the classic strip; the
+                // sparkline carries the load (spec §7.2: 0..100 -> 0f..1f)
+                if (com.bolt.browser.util.Volt.isVolt(BrowserActivity.this)) {
+                    vProgress.setVisibility(View.GONE);
+                    setCapsuleProgress(newProgress);
+                }
                 int w = (int) (flRoot.getWidth() * newProgress / 100f);
                 vProgress.getLayoutParams().width = Math.max(Fx.dp(BrowserActivity.this, 6), w);
                 vProgress.requestLayout();
@@ -10165,6 +10521,8 @@ public class BrowserActivity extends AppCompatActivity {
                 else if (prefs.siteAdblock(pageHost) == 0) return null;
                 if (FilterEngine.get().blocked(url, pageHost,
                         FilterEngine.Type.OTHER, null)) {
+                    // WIP 6 P5 — the child's network-pass vetoes count too
+                    com.bolt.browser.util.VoltStats.noteBlocked(BrowserActivity.this);
                     return emptyChildResponse();
                 }
             } catch (Throwable ignored) {}
@@ -18740,6 +19098,12 @@ public class BrowserActivity extends AppCompatActivity {
 
     @Override
     public void onBackPressed() {
+        // v1.4.37-beta6 (WIP 6 P3) — the Bolt Arc owns Back while open (an
+        // overlay dismissal must never fall through to the page history)
+        if (com.bolt.browser.ui.BoltArcMenu.isShowing(this)) {
+            com.bolt.browser.ui.BoltArcMenu.dismiss(this);
+            return;
+        }
         if (quickPanel != null && quickPanel.getParent() != null) {
             hideQuickPanel();
             return;

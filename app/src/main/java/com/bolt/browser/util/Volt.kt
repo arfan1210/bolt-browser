@@ -251,6 +251,10 @@ object Volt {
  * framework's own constants — the physics is identical.)
  */
 object VoltSprings {
+    /** Java-side callbacks (fun interfaces = real SAMs for the Java callers). */
+    fun interface FloatCb { fun on(f: Float) }
+    fun interface EndCb { fun on() }
+
     const val DAMP_SMOOTH = 0.78f
     const val STIFF_SMOOTH = 400f     // Spring.StiffnessMediumLow
     const val DAMP_SNAPPY = 0.65f
@@ -262,12 +266,12 @@ object VoltSprings {
 
     /**
      * Animate [from] to [end] with the given spring. The callback fires on
-     * every frame with the integrated value; [onEnd] once settled. Cancel
-     * safe: re-entrant calls on the same view should cancel a prior
-     * animator they own (the caller keeps the reference).
+     * every frame with the integrated value; [onEnd] once settled. RETURNS
+     * the animator — a caller mid-morph cancels the prior run before
+     * starting the next (the capsule collapse law).
      */
     @JvmStatic fun animate(from: Float, end: Float, damping: Float, stiffness: Float,
-                           onUpdate: (Float) -> Unit, onEnd: (() -> Unit)? = null) {
+                           onUpdate: FloatCb, onEnd: EndCb? = null): ValueAnimator {
         val omega = sqrt(stiffness)
         // settle time ~= 4 time-constants (underdamped): 4/(zeta*omega) sec
         val settleMs = ((4.0 / (damping.toDouble() * omega)) * 1000.0)
@@ -293,15 +297,16 @@ object VoltSprings {
                 v += a * sd
                 x += v * sd
             }
-            onUpdate(x)
+            onUpdate.on(x)
         }
         va.addListener(object : android.animation.AnimatorListenerAdapter() {
             override fun onAnimationEnd(a: android.animation.Animator) {
-                onUpdate(end)
-                onEnd?.invoke()
+                onUpdate.on(end)
+                onEnd?.on()
             }
         })
         va.start()
+        return va
     }
 
     /** the fan's polar placement for one node (index i of n) at progress p. */
@@ -324,8 +329,11 @@ object VoltSprings {
  * Hosts never ride these numbers (the no-secret-diag law holds).
  */
 object VoltStats {
-    /** blocks counted in THIS process (the Arc badge). */
+    /** blocks counted in THIS process (the Arc badge); Java reads
+     *  [sessionBlockedNow] (the field itself is Kotlin-private). */
     val sessionBlocked = java.util.concurrent.atomic.AtomicLong()
+
+    @JvmStatic fun sessionBlockedNow(): Long = sessionBlocked.get()
 
     /** ~15 KB per blocked request — an ESTIMATE, labeled as one in the UI. */
     const val EST_KB_PER_BLOCK = 15L
