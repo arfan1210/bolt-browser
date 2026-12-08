@@ -4,6 +4,36 @@ Notes for releases published from this repository. Versions before v1.4.10
 were released from the maintainer's earlier private repository — their full
 notes live on the [releases page](https://github.com/arfan1210/bolt-browser-releases/releases).
 
+## [1.4.37-beta6] — 2026-12-09 (WIP 6 — THE NEON UI-OVERHAUL ROUND: the
+complete visual make-over designed in the "Obsidian Voltage / Daylight
+Paper" master spec, faithfully replicated in the app's zero-dependency
+custom-view system — no Compose, no animation libraries, every exact
+color hex, radius, dimension, spring constant and gesture the spec names.
+FIELD-FIRST GATE as before: this APK publishes as a PRE-RELEASE (tag
+v1.4.37-beta6, versionCode 152); /latest keeps serving 150/1.4.36; the
+real 1.4.37 still waits on the maintainer's quick re-test.)
+
+| Piece | The design (the spec) | The implementation |
+| --- | --- | --- |
+| THE VOLT SKIN (the new default) | "Obsidian Voltage" dark (canvas #07090E, glass #121722@90%, elevated #1B2232@94%, the 12%->4% white hairline, electric cyan #38BDF8 -> indigo #818CF8) + "Daylight Paper" light | the SIXTH skin (id 5), the new pref default — never-chose users get the redesign, an explicit choice keeps its look (one tap back to Classic in Appearance); five legacy skins byte-identical |
+| THE BOLT CAPSULE | the omnibox as a floating glass pill: the gradient bolt trigger, the domain + "Search or enter URL", the tab-counter chip, the 2.5dp electric sparkline, the 50dp->34dp scroll collapse, the swipe scrub at 0.28 | activity_browser.xml rebuilt pill (all legacy ids kept); applyVoltCapsule paints glass+hairline+elevation; THE DOMAIN law + the emerald secure lock (Volt only); collapse >24dp down / >12dp up on the smooth 0.78/400 spring (the bars-hide laws untouched — bars return EXPANDED per the fresh-state law); sparkline routed from onProgressChanged + the load-start stub + onPageFinished (the classic strip hides under Volt only); the toolbar-swipe's drag scrubs the pill 0.28x clamped 120dp + the snappy 0.65/1500 spring home |
+| THE BOLT ARC (the signature twist) | the 5-node radial quick-menu (Shield w/ live badge, Reader, Desktop, Downloads, Settings) fanning on polar coords, the bouncy spring + 25ms stagger, scale 0.4->1.0, the 0.55 scrim | ui/BoltArcMenu.kt; the origin ADAPTED: the spec fans up-right from a bottom-docked capsule — Bolt's capsule is top-docked so the arc mirrors DOWN-RIGHT from the bolt trigger (radius 360px, stagger 25ms, physics exact); every action is an EXISTING handler (the site-settings adblock toggle law verbatim, the per-host desktop override + reload, openReader, the Downloads/Settings satellites) — the 3-dot menu and every other door untouched; Back owns dismissal |
+| THE VOLT TAB DECK | glass cards (20dp) with the active volt rim, the Browse/Private SpaceChips, the floating gradient "+ New Tab" pill, the velocity swipe-to-close (rotation dX/28 ±12°, alpha 1-|dX|/500 floor 0.25) | the near-opaque obsidian canvas behind the grid; the segmented chips wear the 14%-white SpaceChip law; the square FAB becomes the gradient pill (the violet pair incognito) with the SAME add-tab handler; every card paints glass + hairline (the active rim law unchanged); the spec's swipe law rides Volt only (the shrink/fade law stays for the other skins) |
+| THE VOLT START PAGE | the radial cyan-indigo ambient glow, the BOLT wordmark, "[shield] 1,420 Trackers Blocked • ~48 MB Saved" wired to real stats, the glass quick-dial | the glow NEVER tints a custom wallpaper (the wallpaper law); the wordmark wears the paint gradient (the accent fallback); the telemetry pill shows the REAL blocked-request count + the LABELED ~15KB/request estimate (VoltStats — counted at the two network veto arms; a zero counter never fakes a number); the 48dp tile shells go glass (the 6x7 paged matrix geometry is the pinned field law — the spec's 4-column ask rides this round's read-back) |
+| THE MOTION PHYSICS | springs 0.78/400 (smooth), 0.65/1500 (snappy), 0.68/400 (bouncy) + the 25ms fan stagger | VoltSprings: a ~40-line semi-implicit-Euler spring on ValueAnimator ticks driving ONLY GPU view properties — ZERO new dependencies (the size law honored) |
+
+GATES: scripts/test_v1437f.py (the 97th rung) + the dated re-points of the
+version-badge shape (152/1.4.37-beta6) + any moved pins, all via
+repin_gates_1437f.py. OPEN READ-BACKS (the re-test's ask): the capsule
+(collapse on scroll + expand back; the domain display; the sparkline on a
+load; the scrub on a toolbar swipe), the arc (all five nodes do the right
+thing; the badge counts blocks; Back closes it), the deck (the glass cards
++ the gradient pill + the Volt swipe law on a card), the start page (the
+glow only without a wallpaper; the telemetry pill's numbers grow after
+browsing; the wordmark), the skin (default Voltage on a FRESH install +
+one-tap back to Classic), and the standing beta5 rows (PTR both ways, the
+left-edge back, youtube inj/bytes, the switch fade, the settings tiles).
+
 ## [1.4.37-beta5] — 2026-12-02 (WIP 5 — the release-prep round, the
 FIELD-FIRST GATE: this APK publishes as a PRE-RELEASE ASSET on the
 releases repo ONLY (tag v1.4.37-beta5, versionCode stays 151); /latest

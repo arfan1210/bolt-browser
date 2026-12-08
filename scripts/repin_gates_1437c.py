@@ -4,12 +4,12 @@
 
 THE VERIFICATION LAW: old gates may be re-pointed WITH DATED NOTES, never
 silently weakened. The beta3 pre-release carries versionName
-"1.4.37-beta5" (versionCode STAYS 151 — the maintainer's instruction:
+"1.4.37-beta6" (versionCode STAYS 151 — the maintainer's instruction:
 the beta3 APK is a pre-release asset, the real 1.4.37 release re-runs
 this sweep with --restore to put the pins back before it tags main).
 
 Every 'versionName "1.4.37-beta2"' pin across the gate ladder (and its
-message/escaped variants) moves to 'versionName "1.4.37-beta5"'.
+message/escaped variants) moves to 'versionName "1.4.37-beta6"'.
 Nothing else changes. This script never touches itself (its own name is
 excluded below).
 """
@@ -19,7 +19,7 @@ import sys
 
 def main():
     restore = "--restore" in sys.argv
-    old, new = ("1.4.37-beta5", "1.4.37-beta2") if restore else ("1.4.37-beta2", "1.4.37-beta5")
+    old, new = ("1.4.37-beta6", "1.4.37-beta2") if restore else ("1.4.37-beta2", "1.4.37-beta6")
     changed = []
     paths = [p for p in sorted(glob.glob("scripts/test_v*.py"))
              + sorted(glob.glob("scripts/repin_gates_*.py"))
@@ -32,7 +32,7 @@ def main():
         orig = src
         s = src.replace(f'versionName "{old}"', f'versionName "{new}"')
         s = s.replace(f'versionName \\"{old}\\"', f'versionName \\"{new}\\"')
-        # the pin MESSAGE strings ("build.gradle pins 151 / 1.4.37")
+        # the pin MESSAGE strings ("build.gradle pins 152 / 1.4.37")
         s = s.replace(f'151 / {old}"', f'151 / {new}"')
         s = s.replace(f'151 / {old})', f'151 / {new})')
         s = s.replace(f'151/{old}', f'151/{new}')

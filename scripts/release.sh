@@ -857,6 +857,14 @@ python3 scripts/test_v1437d.py
 # the skeleton; P5 the themed link sheet; P6 the Opera-style tiles;
 # P7 the diag hygiene)
 python3 scripts/test_v1437e.py
+
+# ---- 1y3. v1.4.37 wip6 — THE NEON UI-OVERHAUL ROUND (the "Obsidian
+# Voltage / Daylight Paper" spec: the Volt skin as the new default, the
+# Bolt Capsule, the Bolt Arc radial quick-menu, the Volt tab deck, the
+# Volt start page; every exact color/radius/spring/gesture the spec
+# names, replicated in the zero-dependency view system; zero new
+# dependencies, the size law holds)
+python3 scripts/test_v1437f.py
 mark gates
 fi
 

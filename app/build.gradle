@@ -136,8 +136,13 @@ android {
         // the stall watchdog + the ssl/http error overlays), the desktop
         // viewport holds width=1280 from document start, and every
         // once-per-page injection carries a per-document token.
-        versionCode 151
-        versionName "1.4.37-beta5"
+        // v1.4.37-beta6 (WIP 6, 2026-12-09): THE NEON UI-OVERHAUL ROUND — the
+        // Volt skin (Obsidian Voltage / Daylight Paper, the new DEFAULT),
+        // the Bolt Capsule, the Bolt Arc radial menu, the Volt tab deck,
+        // the Volt start page (glow + BOLT wordmark + shield telemetry).
+        // Full mechanics: scripts/test_v1437f.py (the 97th rung).
+        versionCode 152
+        versionName "1.4.37-beta6"
         // v1.3.73 — THE SIZE LAW (user-set): the base APK must stay super
         // light (≤ 5-6 MB). v1.3.72 shipped ML Kit's bundled OCR models and
         // hit 23.4 MB — that is out of budget. OCR is now on-demand
