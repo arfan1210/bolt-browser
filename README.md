@@ -450,6 +450,72 @@ backup, rebuilt the toolchain with one script, and re-ran the FULL
 verification (gates + suite + signed build + cert check + size law)
 before publishing.
 
+**v1.4.37-beta6 — THE NEON UI-OVERHAUL ROUND** (the thirty-fifth
+session, 2026-12-09, wip6). The maintainer's Gemini/Neon-designed master
+spec ("Obsidian Voltage" dark / "Daylight Paper" light, desktop-class
+Arc/Zen aesthetics, 120Hz springs, zero bloat) made real: Voltage is the
+SIXTH skin (id 5) and the NEW DEFAULT (`i("skin", 5)` — never-chose users
+get the redesign; an explicit choice keeps its look; Appearance lists it
+FIRST with an explicit SKIN_IDS map so the stored pref never renumbers).
+Every exact token/spring/gesture the spec names lives in
+`util/Volt.kt` (the canvas #07090E, glass #121722@90%, elevated
+#1B2232@94%, the 12%->4% white hairline, cyan #38BDF8 -> indigo #818CF8,
+the Daylight Paper arms; the springs 0.78/400 + 0.65/1500 + 0.68/400 +
+the 25ms fan stagger — a ~40-line semi-implicit-Euler runner on
+ValueAnimator ticks, ZERO new dependencies, the size law holds). THE
+BOLT CAPSULE: the omnibox rebuilt as the floating glass pill (the
+gradient bolt trigger, the DOMAIN + "Search or enter URL", the
+tab-counter chip, the 2.5dp electric sparkline, the 50dp->34dp scroll
+collapse >24dp down/>12dp up on the smooth spring, the swipe scrub
+0.28x clamped 120dp + the snappy spring home; the bars-hide laws
+UNTOUCHED — bars return EXPANDED per the fresh-state law). THE BOLT ARC
+(the signature twist): the 5-node radial quick-menu (Shield w/ the live
+blocked badge, Reader, Desktop, Downloads, Settings) on the polar fan —
+the ONE adaptation is the origin (the spec fans up-right from a
+bottom-docked capsule; Bolt's capsule is top-docked, so the arc mirrors
+DOWN-RIGHT from the trigger — documented in BoltArcMenu.kt) — every
+action is an EXISTING handler (the site-settings adblock toggle law
+verbatim, the per-host desktop override, openReader, the satellites);
+Back owns dismissal; the 3-dot menu and every other door untouched. THE
+VOLT TAB DECK: the obsidian canvas, the SpaceChip law (14% white), the
+gradient + New Tab pill (the SAME handler), the 20dp glass cards, the
+active gradient strip, and the spec's swipe law (rotation dX/28 ±12°,
+alpha 1-|dX|/500 floor 0.25 — Volt only; the legacy shrink law
+survives). THE VOLT START PAGE: the radial glow (NEVER over a custom
+wallpaper), the gradient BOLT wordmark, the SHIELD TELEMETRY PILL (the
+REAL blocked-request count from VoltStats' two network-veto arms + the
+LABELED ~15KB/request estimate — a zero counter shows nothing), the
+glass tile shells (the 6x7 paged matrix geometry UNCHANGED — the
+spec's 4-column ask rides the read-back). THE ENVIRONMENT LESSONS (this
+session): (1) THE LIBCURL EXTRAHEADER CORPSE — `git config
+http.<url>.extraheader` makes THIS sandbox's git 2.47 + libcurl-gnutls
+fail every remote with "A libcurl function was given a bad argument"
+(the push URL with credentials works; the extraheader is the corpse —
+never set it here again); (2) THE RECYCLED TRANSFORMS CACHE — after a
+recycle the first build dies on `Could not read workspace metadata from
+.gradle-home/caches/8.9/transforms/*/metadata.bin`: delete the whole
+`caches/8.9/transforms` dir (the workerMain law's sibling; re-transforms
+are free, the cache rebuilds); (3) THE VERSIONCODE PIN SHAPES — the
+beta6 sweep's plain literal `versionCode 151` replace left NINE rungs
+red because the pins ALSO ride regex `r"versionCode\s+151\b"` and
+comparison `== "151"` shapes; repin_gates_1437f.py covers every shape
+(+ --restore). THE KEYSTORE NOTE: the maintainer re-attached a
+"rotated 2026-11-17" password note, but the re-uploaded keystore file is
+BYTE-IDENTICAL to the beta5 signer (sha256 0eadc7c2...) and the OLD
+password opens it — the rotation note describes a DIFFERENT copy; the
+password that works this session is the beta5 one (recorded where the
+anti-recycle law keeps it, never in this repo). Gates: test_v1437f.py
+(the 97th rung) + repin_gates_1437f.py (61 files). VERIFIED: the FULL
+ladder 97/97 ALL GREEN; the FULL Robolectric suite 57/57 BUILD
+SUCCESSFUL (the launch smoke drives the real home under the new DEFAULT
+skin); the release build re-verified in this environment. OPEN
+READ-BACKS (the re-test's ask): the capsule (collapse/expand + domain +
+sparkline + scrub), the arc (all five nodes + the badge + Back), the
+deck (glass cards + the pill + the Volt swipe), the start page (glow
+absent under a wallpaper, telemetry grows, the wordmark), the skin
+(default Voltage on a fresh install + one tap back to Classic), the
+4-column quick-dial question, and the standing beta5 rows.
+
 **v1.4.37-beta5 — THE RELEASE-PREP ROUND** (the thirty-fourth
 session, 2026-12-02, wip5). Ten fixes off the beta4 read-back; the
 youtube row was the SECOND STRIKE (a new mechanism, never constants).
@@ -839,71 +905,24 @@ dual-published (SOURCE 464171579, RELEASES 464171670); both /latest
 served 149/1.4.35. The narrative lives in CHANGELOG [1.4.35] +
 test_v1435.py.
 
-**Open field read-backs (the acceptance list).**
-- The 4:3 stream read-back (v1.4.34): `qr active 1600x1200 …` at open
-  (the 4:3 pick; pad=1.000 when the 4:3 dims are stride-clean), the
-  preview line's buf= riding the same aspect, and a code held at chest
-  height decoding without re-aiming (the 16:9 corpse).
-- The letterbox read-back (v1.4.34): the scanner shows the WHOLE
-  camera scene, aspect-true, centered — bars top/bottom on a tall
-  view, nothing cropped; the preview line's content= never exceeds the
-  view and MISMATCH stays absent on a healthy open.
-- The dual-prior read-back (v1.4.34): on a cover-style device outside
-  the table, `qr calib ok mode=measured … verdict=cover` (the honest
-  solve accepted); on the Realme the portrait entry rides
-  (verdict=fill|cover per the measured shape); a contaminated capture
-  still reads `qr calib fail … near=fill|cover|none`.
-- The convergence read-back (v1.4.34): a first-fail session logs
-  `qr calib retry attempt=2 width=…` and either lands
-  `qr calib ok mode=measured` on the wider pattern or falls down the
-  chain after the bounded timeout — never a silent one-shot death.
-- The swap read-back (v1.4.34): a rotated-implicit device (if one
-  exists) logs `qr calib swap red=cols green=rows …` once — the
-  nomination line; send it in and the table grows.
-- The quarter-leg read-back (v1.4.34): the densest dot-module codes
-  (chess.com-style at arm's length) decode where the half-scale
-  closing still speckled; plain QR latency unchanged.
-- The portrait-lock read-back (v1.4.33): rotating the phone while the
-  scanner is open NEVER changes the preview; portrait opens upright
-  zero-tap (the v1.4.32 base-angle law rides); diag display= reads 0.
-- The active-array read-back (v1.4.33): `qr active … active=1920x1080
-  pad=1.007` at open, the preview line's active=/pad= fields, and the
-  honest net/agree leg (net=1.000 on a measured solve, agree=unknown on
-  table/fill); square pixels verified against a known square target.
-- The dot-closing read-back (v1.4.33): the attached chess.com photo (green
-  dot modules on black, solid finders, centre logo, glare) scans from the
-  GALLERY and LIVE; plain QR latency unchanged.
-- The chooser read-back (v1.4.33): switching Gmail accounts opens the
-  chosen account in a NEW TAB (never the overlay X chip); the Imgur
-  Google sign-in still ends ON imgur via the overlay return leg.
-- The scroll read-back (v1.4.33): no black/white bottom strip while
-  scrolling on light AND dark sites, glass and non-glass skins.
-- The door-matrix read-back (v1.4.33): switch to recents and back after
-  1-2 min — no exit line, warm back/forward; a real close still lands
-  ~20 MB (door=destroy deep=1), and a delayed line (if the app really
-  sat 10+ minutes) reads deep=0.
-- The perf read-back (v1.4.33): `perf nav inj=` stays <= 2 and bytes
-  <= ~2 KB on a YouTube watch session; a stray fallback names itself
-  (`hook fallback name=… armed=… feature=…`).
-- (carried, v1.4.32) The tap-then-long-press return home; the v1.4.31
-  mode= legs ride (the compound net= line now reads the honest agree
-  leg); the `qr calib ok/fail/timeout` line names the leg.
-- (carried, v1.4.31) A session of tab switches produces NO `cache guard
-  exit … deep=1` lines while the browser stays in use; the line appears
-  once per true close (door=destroy) — and the trim storm no longer
-  sleeps the four most-recent tabs (the `tabSleep … policy=idle10m-
-  recent4` line names the policy).
-- (carried, v1.4.31) The real passkey ceremony: a live passkey login
-  still works end to end through the ≤3 KB bootstrap; a bridge-free
-  context (incognito / a popup child) settles fast instead of spinning.
-- (carried, v1.4.31) The Web context: with the Web chip ON, "add apple
-  and orange to the table" AFTER a banana question answers with a
-  banana+apple+orange table and cited [n] sources.
-- (carried) The Web citations: with the Web chip ON, a current-events
-  question returns a cited answer, and the confirm appears exactly once
-  per run; incognito never asks.
-- (carried) The wide-table read-back on a phone; the popup prompt and
-  always-allow pref exercises.
+**Open field read-backs (the acceptance list; the v1.4.30–34 era rows
+compressed 2026-12-09 under the 60 KB law — their full mechanics live in
+the dated gates).** The standing QR-era asks (send the diag lines when
+they fire): the 4:3 stream + letterbox preview (`qr active 1600x1200`,
+pad=1.000, MISMATCH absent); the dual-prior measured solve
+(`qr calib ok mode=measured … verdict=cover`) + the contaminated-capture
+fail chain; the convergence retry (`qr calib retry attempt=2 …`); the
+swap nomination (`qr calib swap red=cols green=rows …`); the quarter-leg
+dense-dot codes; the portrait-lock (display=0, zero-tap upright). The
+carried app rows: the chooser opens a NEW TAB (never the overlay chip);
+no black/white scroll strip on light AND dark sites, glass and non-glass;
+the door-matrix (no exit line on recents hops; a real close lands
+door=destroy deep=1); `perf nav inj=` stays <= 2, bytes <= ~2 KB on a
+YouTube session, a stray fallback names itself; no `cache guard exit
+deep=1` while in use (the trim storm keeps the four recent tabs,
+policy=idle10m-recent4); the live passkey ceremony through the <= 3 KB
+bootstrap; the Web chip's cited table answer + the once-per-run confirm
+(never incognito); the wide-table + popup-prompt exercises.
 
 **Plans / candidates for future versions (v1.4.30 edition):**
 - THE LAUNCH LAW stays forever.
