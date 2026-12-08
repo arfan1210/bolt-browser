@@ -12650,9 +12650,11 @@ public class BrowserActivity extends AppCompatActivity {
         // exactly as picked) and dim/blur/zoom/pan live in Appearance →
         // Start page → Wallpaper → Adjust. The bars float OVER the content,
         // so the photo is genuinely full-bleed.
+        boolean voltHome = com.bolt.browser.util.Volt.isVolt(this);
+        boolean wpSet = false;
         if (!incognito && prefs.homeWallpaper()) {
             Drawable wp = homeWallpaperDrawable();
-            if (wp != null) root.setBackground(wp);
+            if (wp != null) { root.setBackground(wp); wpSet = true; }
         }
 
         // whole home content scrolls once the shortcut grid fills up
@@ -12704,6 +12706,22 @@ public class BrowserActivity extends AppCompatActivity {
             content.addView(sp, new LinearLayout.LayoutParams(1, Fx.dp(this, 24)));
         }
 
+        // v1.4.37-beta6 (WIP 6 P5) — THE AMBIENT GLOW (spec PART 6): a
+        // subtle radial cyan->indigo wash at the top of the start page. It
+        // rides ONLY over the plain canvas — a custom wallpaper is the
+        // user's own look and never gets tinted (the wallpaper law).
+        if (voltHome && !wpSet) {
+            try {
+                View glow = new View(this);
+                glow.setBackground(com.bolt.browser.util.Volt.glow(this));
+                android.widget.LinearLayout.LayoutParams glp =
+                        new android.widget.LinearLayout.LayoutParams(-1, Fx.dp(this, 190));
+                glp.topMargin = -Fx.dp(this, 40);   // bleeds off the top edge
+                glp.bottomMargin = -Fx.dp(this, 40);
+                content.addView(glow, 0, glp);
+            } catch (Throwable ignored) {}
+        }
+
         // logo + name — v1.3.79 THE CUSTOMIZABLE LOGO: 0 = the Bolt mark,
         // 1 = blank (no logo, no name — the clean wallpaper look), 2 = a
         // custom image (filesDir/home_logo.png, picked from the gallery,
@@ -12732,19 +12750,85 @@ public class BrowserActivity extends AppCompatActivity {
             pressFx(logo);
             logo.setOnLongClickListener(v -> { showHomeLogoPicker(); return true; });
             TextView name = new TextView(this);
-            name.setText("Bolt");
-            name.setTextColor(Fx.accentText(this));
-            name.setTextSize(24);
+            // v1.4.37-beta6 (WIP 6 P5) — THE BOLT WORDMARK (spec PART 6): the
+            // Volt home reads the gradient-swept spaced BOLT mark; every
+            // other skin keeps the accent "Bolt" word exactly as before.
+            if (voltHome) {
+                name.setText("BOLT");
+                name.setTextColor(com.bolt.browser.util.Volt.TEXT_PRIMARY);
+                name.setTextSize(26);
+                name.setLetterSpacing(0.18f);
+                name.post(() -> {
+                    try { com.bolt.browser.util.Volt.applyWordmark(name); }
+                    catch (Throwable ignored) {}
+                });
+            } else {
+                name.setText("Bolt");
+                name.setTextColor(Fx.accentText(this));
+                name.setTextSize(24);
+            }
             name.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
             name.setGravity(Gravity.CENTER);
             content.addView(name, new LinearLayout.LayoutParams(-1, -2));
+        }
+
+        // v1.4.37-beta6 (WIP 6 P5) — THE SHIELD TELEMETRY PILL (spec PART
+        // 6, item 2): "[shield] 1,420 Trackers Blocked • ~48 MB Saved" wired
+        // to the REAL stats (VoltStats: the true blocked-request count +
+        // the LABELED ~15 KB/request estimate). Shown only when there is
+        // something honest to show (a zero counter never fakes a number).
+        if (voltHome) {
+            try {
+                long blocked = com.bolt.browser.util.VoltStats.blockedAllTime(this);
+                if (blocked > 0) {
+                    LinearLayout tp = new LinearLayout(this);
+                    tp.setOrientation(LinearLayout.HORIZONTAL);
+                    tp.setGravity(Gravity.CENTER_VERTICAL);
+                    android.graphics.drawable.GradientDrawable tg =
+                            new android.graphics.drawable.GradientDrawable();
+                    tg.setCornerRadius(Fx.dp(this, 999));
+                    tg.setColor(com.bolt.browser.util.Prefs.get(this).isDark()
+                            ? 0x24FFFFFF : 0x24000000);
+                    tg.setStroke(Math.max(1, Fx.dp(this, 1)),
+                            com.bolt.browser.util.Volt.BORDER_TOP);
+                    tp.setBackground(tg);
+                    tp.setPadding(Fx.dp(this, 12), Fx.dp(this, 6),
+                            Fx.dp(this, 12), Fx.dp(this, 6));
+                    ImageView shield = new ImageView(this);
+                    shield.setImageResource(R.drawable.ic_filter);
+                    shield.setColorFilter(com.bolt.browser.util.Volt.SHIELD_EMERALD);
+                    LinearLayout.LayoutParams shLp = new LinearLayout.LayoutParams(
+                            Fx.dp(this, 14), Fx.dp(this, 14));
+                    shLp.rightMargin = Fx.dp(this, 6);
+                    tp.addView(shield, shLp);
+                    TextView tv = new TextView(this);
+                    tv.setText(com.bolt.browser.util.VoltStats.telemetryLine(this));
+                    tv.setTextColor(com.bolt.browser.util.Volt.TEXT_SECONDARY);
+                    tv.setTextSize(12);
+                    tp.addView(tv, new LinearLayout.LayoutParams(-2, -2));
+                    LinearLayout.LayoutParams tlp =
+                            new LinearLayout.LayoutParams(-2, -2);
+                    tlp.gravity = Gravity.CENTER_HORIZONTAL;
+                    tlp.topMargin = Fx.dp(this, 6);
+                    tlp.bottomMargin = Fx.dp(this, 2);
+                    content.addView(tp, tlp);
+                }
+            } catch (Throwable ignored) {}
         }
 
         // search pill
         LinearLayout pill = new LinearLayout(this);
         pill.setOrientation(LinearLayout.HORIZONTAL);
         pill.setGravity(Gravity.CENTER_VERTICAL);
-        pill.setBackground(getDrawable(R.drawable.bg_urlbar));
+        // v1.4.37-beta6 (WIP 6 P5): the Volt home pill wears the glass
+        // capsule treatment (the omnibox's twin); the other skins keep
+        // bg_urlbar.
+        if (voltHome) {
+            pill.setBackground(com.bolt.browser.util.Volt.glassPill(this));
+            pill.setElevation(Fx.dp(this, 6));
+        } else {
+            pill.setBackground(getDrawable(R.drawable.bg_urlbar));
+        }
         pill.setPadding(Fx.dp(this, 16), 0, Fx.dp(this, 16), 0);
         LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(-1, Fx.dp(this, 46));
         plp.topMargin = Fx.dp(this, 16);
@@ -13220,7 +13304,17 @@ public class BrowserActivity extends AppCompatActivity {
         android.graphics.drawable.GradientDrawable g =
                 new android.graphics.drawable.GradientDrawable();
         g.setCornerRadius(Fx.dp(this, Fx.iconRadius(this)));
-        if (Fx.isGlass(this)) {
+        if (com.bolt.browser.util.Volt.isVolt(this)) {
+            // v1.4.37-beta6 (WIP 6 P5) — THE GLASS QUICK-DIAL: the Volt
+            // tile shell rides the translucent glass + the hairline (the
+            // spec's glassmorphic 16dp-class tiles on the launcher matrix —
+            // the 6x7 grid geometry itself is the pinned field law and
+            // does NOT change).
+            boolean dark = prefs.isDark();
+            g.setColor(dark ? 0xB3121722 : 0xCCF7F8FC);
+            g.setStroke(Math.max(1, Fx.dp(this, 1)),
+                    dark ? com.bolt.browser.util.Volt.BORDER_TOP : 0x291B1B2E);
+        } else if (Fx.isGlass(this)) {
             boolean dark = prefs.isDark();
             g.setColor(dark ? 0xB3141420 : 0xCCF4F5FB);
             g.setStroke(Math.max(1, Fx.dp(this, 1)),
