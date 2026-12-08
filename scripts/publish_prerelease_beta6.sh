@@ -110,13 +110,14 @@ RELID=$(cat /tmp/b6relid)
 
 # ---- 6. verify: download-back md5 on BOTH repos + /latest UNTOUCHED + prerelease flags ----
 sleep 2
-for PAIR in "SRC_API bolt-browser" "API bolt-browser-releases"; do
-  set -- $PAIR
+verify_dl() {
   RAPI="$1"; LBL="$2"
   AID=$(curl -s -H "$AUTH" -H "$ACC" "$RAPI/releases/tags/$TAG" | python3 -c "import json,sys;print(next(a['id'] for a in json.load(sys.stdin)['assets'] if a['name'].endswith('.apk')))")
   curl -sL -H "$AUTH" -H "Accept: application/octet-stream" "$RAPI/releases/assets/$AID" -o /tmp/b6verify.apk
   [ "$(md5sum "$APK" | cut -d' ' -f1)" = "$(md5sum /tmp/b6verify.apk | cut -d' ' -f1)" ] && echo "[$LBL] download-back md5 OK" || { echo "ERROR: [$LBL] download-back differs"; exit 1; }
-done
+}
+verify_dl "$SRC_API" "bolt-browser"
+verify_dl "$API" "bolt-browser-releases"
 LATEST=$(curl -s -H "$AUTH" -H "$ACC" "$API/releases/latest" | python3 -c "import json,sys;d=json.load(sys.stdin);print(d.get('tag_name'), d.get('prerelease'))")
 echo "/latest (releases repo) serves: $LATEST  (must stay v1.4.36 / False — the checker endpoint untouched)"
 LATEST2=$(curl -s -H "$AUTH" -H "$ACC" "$SRC_API/releases/latest" | python3 -c "import json,sys;d=json.load(sys.stdin);print(d.get('tag_name'), d.get('prerelease'))")
