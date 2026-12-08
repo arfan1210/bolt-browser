@@ -437,6 +437,59 @@ public class TabsActivity extends AppCompatActivity {
         fab = findViewById(R.id.btn_new_tab);
         fab.setColorFilter(Fx.onAccent(this));
         if (com.bolt.browser.util.Ui.wantShadows(this)) fab.setElevation(Fx.dp(this, 4));
+        // v1.4.37-beta6 (WIP 6 P4) — THE VOLT DECK: the canvas + the
+        // gradient "+ New Tab" pill (spec PART 5: CanvasDark.copy(alpha
+        // 0.96) + the floating volt-gradient pill; the quiet new-group /
+        // new-incognito chips keep their row, the pill carries the primary)
+        applyVoltDeck();
+    }
+
+    /**
+     * WIP 6 P4 — the Volt deck pass: the near-opaque OBSIDIAN canvas (dark)
+     * or paper (light) behind the grid; the segmented Browse/Private chips
+     * wear the spec's SpaceChip law (active = 14% white fill, primary text;
+     * inactive = transparent, secondary); the square new-tab FAB becomes the
+     * floating gradient pill (the volt pair; the violet pair on the
+     * incognito face) with the bold canvas-dark label. One paint, called
+     * once at onCreate — the deck never re-skins mid-flight (a flip
+     * recreates the activity, the skinGen law).
+     */
+    protected void applyVoltDeck() {
+        try {
+            if (!com.bolt.browser.util.Volt.isVolt(this)) return;
+            LinearLayout root = switcherRoot();
+            if (root != null) {
+                boolean dark = com.bolt.browser.util.Prefs.get(this).isDark();
+                root.setBackgroundColor(dark ? 0xF507090E : 0xF5F8FAFC);
+            }
+            // the gradient pill replaces the FAB (same handler, same laws)
+            View fabV = findViewById(R.id.btn_new_tab);
+            ViewGroup bar = (ViewGroup) fabV.getParent();
+            android.graphics.drawable.GradientDrawable g =
+                    com.bolt.browser.util.Volt.gradient(this, incognitoProcess);
+            g.setCornerRadius(Fx.dp(this, 999));
+            TextView pill = new TextView(this);
+            pill.setText(incognitoProcess ? "New Private Tab" : "New Tab");
+            pill.setTextColor(com.bolt.browser.util.Volt.onGradient(this));
+            pill.setTextSize(14);
+            pill.setTypeface(com.bolt.browser.util.Ui.medium());
+            pill.setGravity(Gravity.CENTER);
+            pill.setBackground(g);
+            pill.setContentDescription(getString(R.string.new_tab));
+            pill.setOnClickListener(v -> {
+                Ui.tap(v);
+                tm.addTab(new Tab());
+                finish();
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, Fx.dp(this, 46), 1f);
+            lp.rightMargin = Fx.dp(this, 10);
+            if (bar != null) {
+                int at = bar.indexOfChild(fabV);
+                fabV.setVisibility(View.GONE);
+                bar.addView(pill, at < 0 ? bar.getChildCount() : at, lp);
+                pill.setElevation(Fx.dp(this, 6));
+            }
+        } catch (Throwable ignored) {}
     }
 
     @Override
@@ -1665,6 +1718,21 @@ public class TabsActivity extends AppCompatActivity {
             if (actionState == ItemTouchHelper.ACTION_STATE_SWIPE && vh.itemView != null) {
                 super.onChildDraw(c, r, vh, dX, dY, actionState, isCurrentlyActive);
                 try {
+                    // v1.4.37-beta6 (WIP 6 P4) — THE VOLT SWIPE LAW (spec
+                    // PART 5): the card ROTATES with the drag (dX/28, coerced
+                    // to ±12°) and fades linearly with raw travel
+                    // (1 - |dX|/500, floored at 0.25) — the velocity-dismiss
+                    // reads as the card peeling away.
+                    if (com.bolt.browser.util.Volt.isVolt(TabsActivity.this)) {
+                        float rot = dX / 28f;
+                        if (rot > 12f) rot = 12f;
+                        if (rot < -12f) rot = -12f;
+                        float alpha = 1f - Math.abs(dX) / 500f;
+                        if (alpha < 0.25f) alpha = 0.25f;
+                        vh.itemView.setRotation(rot);
+                        vh.itemView.setAlpha(alpha);
+                        return;
+                    }
                     float f = Math.min(1f, Math.abs(dX)
                             / Math.max(1f, vh.itemView.getWidth()));
                     vh.itemView.setAlpha(1f - 0.6f * f);
@@ -2927,6 +2995,23 @@ public class TabsActivity extends AppCompatActivity {
     }
 
     private void styleSegment(TextView seg, boolean active) {
+        // v1.4.37-beta6 (WIP 6 P4) — the Volt SpaceChip law (spec PART 5):
+        // the active workspace pill is 14% white on the glass, primary text;
+        // inactive rides transparent with the secondary text color.
+        if (com.bolt.browser.util.Volt.isVolt(this)) {
+            if (active) {
+                android.graphics.drawable.GradientDrawable g =
+                        new android.graphics.drawable.GradientDrawable();
+                g.setColor(0x24FFFFFF);
+                g.setCornerRadius(Fx.dp(this, 999));
+                seg.setBackground(g);
+                seg.setTextColor(com.bolt.browser.util.Volt.TEXT_PRIMARY);
+            } else {
+                seg.setBackground(null);
+                seg.setTextColor(com.bolt.browser.util.Volt.TEXT_SECONDARY);
+            }
+            return;
+        }
         if (active) {
             android.graphics.drawable.GradientDrawable g =
                     new android.graphics.drawable.GradientDrawable();
@@ -3399,10 +3484,17 @@ public class TabsActivity extends AppCompatActivity {
                     // v1.3.38: the CURRENT tab's strip is accent too — the
                     // bottom edge of the card you are reading lights up.
                     boolean activeTab = !selMode && tm.tabs.indexOf(t) == tm.active;
-                    strip.setBackgroundColor(selMode && selected.contains(t)
-                            ? Fx.accent(TabsActivity.this)
-                            : (activeTab ? Fx.accent(TabsActivity.this)
-                            : (t.groupId != 0 ? Fx.GROUP_COLORS[0] : 0x00000000)));
+                    // v1.4.37-beta6 (WIP 6 P4): on the Volt deck the active
+                    // strip is the ELECTRIC GRADIENT (the sparkline's twin).
+                    if (activeTab && com.bolt.browser.util.Volt.isVolt(TabsActivity.this)) {
+                        strip.setBackground(com.bolt.browser.util.Volt.gradient(
+                                TabsActivity.this, incognitoProcess));
+                    } else {
+                        strip.setBackgroundColor(selMode && selected.contains(t)
+                                ? Fx.accent(TabsActivity.this)
+                                : (activeTab ? Fx.accent(TabsActivity.this)
+                                : (t.groupId != 0 ? Fx.GROUP_COLORS[0] : 0x00000000)));
+                    }
                 }
             }
         }
@@ -3417,6 +3509,21 @@ public class TabsActivity extends AppCompatActivity {
                 // that is not selected), plus the strip below turns accent.
                 boolean active = !selMode && tm.tabs.indexOf(t) == tm.active;
                 v.setAlpha(selMode ? (sel ? 1f : 0.45f) : 1f);
+                // v1.4.37-beta6 (WIP 6 P4) — THE GLASS CARD: the Volt deck
+                // paints every card as the 20dp glass fill + hairline, the
+                // active/selected rim widening to the spec's 1.5dp
+                // volt-cyan stroke (the runtime accent rides Auto = cyan).
+                if (com.bolt.browser.util.Volt.isVolt(TabsActivity.this)) {
+                    android.graphics.drawable.GradientDrawable glass =
+                            new android.graphics.drawable.GradientDrawable();
+                    glass.setCornerRadius(Fx.dp(TabsActivity.this, 20));
+                    glass.setColor(com.bolt.browser.util.Prefs.get(TabsActivity.this).isDark()
+                            ? com.bolt.browser.util.Volt.GLASS_DARK
+                            : com.bolt.browser.util.Volt.GLASS_LIGHT);
+                    glass.setStroke(Math.max(1, Fx.dp(TabsActivity.this, 1)),
+                            com.bolt.browser.util.Volt.BORDER_TOP);
+                    v.setBackground(glass);
+                }
                 if (sel || active) {
                     // v1.4.17 — THE RIM INSET LAW: the rim used to ride
                     // setForeground() at the view bounds, so the 2dp stroke
