@@ -44,16 +44,24 @@ public class AppearanceActivity extends AppCompatActivity {
     private Prefs prefs;
 
     /** skin ids, names, one-line descriptions (strings in code: the app is
-     * English-only by design — see translate_langs for in-page translation) */
+     * English-only by design — see translate_langs for in-page translation).
+     * v1.4.37-beta6 (WIP 6 P1): VOLTAGE (id 5) is listed FIRST — the new
+     * default skin — but the id mapping is explicit (SKIN_IDS), so the
+     * display order never renumbers the stored pref. */
     private static final String[][] SKINS = {
+            {"Voltage", "Obsidian Voltage — OLED-black glass, electric cyan-indigo, the floating capsule"},
             {"Classic", "The original Bolt look — clean light, dark, or follow system"},
             {"Aura", "Violet glass — smoked indigo or frosted lilac, with real blur"},
             {"Mono", "Flat monochrome — paper & ink; sharp corners, bold icons"},
             {"Origins", "Warm and tactile — cream daylight or ember-brown dark"},
             {"Pulse", "Vibrant and expressive — electric teal on deep indigo"},
     };
+    /** the SKIN ID each list row toggles (Voltage=5 first, then 0..4). */
+    private static final int[] SKIN_IDS = {5, 0, 1, 2, 3, 4};
     /** preview swatches per skin: {lightBg, lightSurface, darkBg, darkSurface, accentDark, accentLight} */
     private static final int[][] SWATCHES = {
+            // Voltage: #F8FAFC paper / #F7F8FC glass over the #07090E OLED canvas
+            {0xFFF8FAFC, 0xFFF7F8FC, 0xFF07090E, 0xFF121722, 0xFF38BDF8, 0xFF4F46E5},
             {0xFFFAFAFD, 0xFFFFFFFF, 0xFF0E0E13, 0xFF1A1A22, 0xFF3E8BFF, 0xFF3E8BFF},
             {0xFFF4F1FD, 0xFFF9F6FF, 0xFF0C0A1E, 0xFF161430, 0xFF9A7BFF, 0xFF7B5CFF},
             {0xFFFFFFFF, 0xFFFFFFFF, 0xFF000000, 0xFF0A0A0A, 0xFFEDEDED, 0xFF111111},
@@ -93,11 +101,11 @@ public class AppearanceActivity extends AppCompatActivity {
         list.addView(section(getString(R.string.theme_style)));
         final View[] skinRows = new View[SKINS.length];
         for (int i = 0; i < SKINS.length; i++) {
-            final int idx = i;
+            final int skinId = SKIN_IDS[i];
             skinRows[i] = skinRow(i);
             skinRows[i].setOnClickListener(v -> {
-                if (prefs.skin() == idx) return;
-                prefs.set("skin", idx);
+                if (prefs.skin() == skinId) return;
+                prefs.set("skin", skinId);
                 Fx.skinGen++;                  // long-lived screens recreate on resume
                 recreate();                    // this screen re-themes immediately
             });
@@ -408,7 +416,9 @@ public class AppearanceActivity extends AppCompatActivity {
         // active marker
         ImageView mark = new ImageView(this);
         mark.setImageResource(R.drawable.ic_check);
-        mark.setColorFilter(prefs.skin() == idx ? Fx.accentText(this) : 0x00000000);
+        // WIP 6: compare by the row's SKIN_ID (Voltage=5 first) — never the
+        // list position (the beta6 reorder would otherwise mis-mark).
+        mark.setColorFilter(prefs.skin() == SKIN_IDS[idx] ? Fx.accentText(this) : 0x00000000);
         LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(Fx.dp(this, 20), Fx.dp(this, 20));
         mlp.leftMargin = Fx.dp(this, 10);
         row.addView(mark, mlp);
@@ -420,7 +430,7 @@ public class AppearanceActivity extends AppCompatActivity {
     /** the card treatment + active state of a skin row */
     private void styleSkinRow(View row, int idx) {
         row.setBackground(Fx.cardBg(this, 0));   // v1.3.35: per-skin radius
-        float active = prefs.skin() == idx ? 1f : 0.72f;
+        float active = prefs.skin() == SKIN_IDS[idx] ? 1f : 0.72f;
         row.setAlpha(active);
     }
 

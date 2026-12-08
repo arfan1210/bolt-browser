@@ -489,4 +489,85 @@
         <item name="colorSurface">@color/pulse_light_surface</item>
         <item name="colorOutline">@color/pulse_light_outline</item>
     </style>
+
+    <!-- ============ VOLTAGE — v1.4.37-beta6 (WIP 6 P1): "Obsidian
+         Voltage" dark (OLED-true #07090E canvas, glass surfaces with the
+         12%->4% white hairline, electric cyan->indigo accents) and
+         "Daylight Paper" light. The skin id is 5; the translucent glass
+         + hairline + gradient chrome paint at RUNTIME (util/Volt.kt). -->
+    <style name="Theme.Bolt.Voltage.Dark" parent="Theme.Bolt">
+        <item name="alertDialogTheme">@style/BoltDialog.Voltage.Dark</item>
+        <item name="colorBg">@color/voltage_bg</item>
+        <item name="colorSurface">@color/voltage_surface</item>
+        <item name="colorSurface2">@color/voltage_surface2</item>
+        <item name="colorText">@color/voltage_text</item>
+        <item name="colorTextDim">@color/voltage_text_dim</item>
+        <item name="colorOutline">@color/voltage_outline</item>
+        <item name="colorAccent">@color/voltage_accent</item>
+        <item name="colorAccentSoft">@color/voltage_accent_soft</item>
+        <item name="colorTint">@color/voltage_tint</item>
+        <item name="colorDanger">@color/danger</item>
+        <item name="skinStyle">5</item>
+        <item name="android:textColorPrimary">@color/voltage_text</item>
+        <item name="android:textColorSecondary">@color/voltage_text_dim</item>
+        <item name="android:textColorHint">@color/voltage_text_dim</item>
+        <item name="colorPrimary">@color/voltage_accent</item>
+        <item name="colorControlActivated">@color/voltage_accent</item>
+        <item name="android:statusBarColor">@color/voltage_bar</item>
+        <item name="android:navigationBarColor">@color/voltage_bar</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:isLightTheme">false</item>
+    </style>
+
+    <style name="Theme.Bolt.Voltage.Light" parent="Theme.Bolt">
+        <item name="alertDialogTheme">@style/BoltDialog.Voltage.Light</item>
+        <item name="colorBg">@color/voltage_light_bg</item>
+        <item name="colorSurface">@color/voltage_light_surface</item>
+        <item name="colorSurface2">@color/voltage_light_surface2</item>
+        <item name="colorText">@color/voltage_light_text</item>
+        <item name="colorTextDim">@color/voltage_light_text_dim</item>
+        <item name="colorOutline">@color/voltage_light_outline</item>
+        <item name="colorAccent">@color/voltage_light_accent</item>
+        <item name="colorAccentSoft">@color/voltage_light_accent_soft</item>
+        <item name="colorTint">@color/voltage_light_tint</item>
+        <item name="colorDanger">@color/danger</item>
+        <item name="skinStyle">5</item>
+        <item name="android:textColorPrimary">@color/voltage_light_text</item>
+        <item name="android:textColorSecondary">@color/voltage_light_text_dim</item>
+        <item name="android:textColorHint">@color/voltage_light_text_dim</item>
+        <item name="colorPrimary">@color/voltage_light_accent</item>
+        <item name="colorControlActivated">@color/voltage_light_accent</item>
+        <item name="android:statusBarColor">@color/voltage_light_bar</item>
+        <item name="android:navigationBarColor">@color/voltage_light_bar</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:isLightTheme">true</item>
+    </style>
+
+    <style name="BoltDialog.Voltage.Dark" parent="BoltDialog">
+        <item name="android:windowBackground">@drawable/bg_dialog</item>
+        <item name="colorAccent">@color/voltage_accent</item>
+        <item name="colorControlActivated">@color/voltage_accent</item>
+        <item name="android:colorControlActivated">@color/voltage_accent</item>
+        <item name="android:colorControlNormal">@color/voltage_text_dim</item>
+        <item name="android:textColorPrimary">@color/voltage_text</item>
+        <item name="android:textColorSecondary">@color/voltage_text_dim</item>
+        <item name="android:textColorHint">@color/voltage_text_dim</item>
+        <item name="textColorAlertDialogListItem">@color/voltage_text</item>
+        <item name="colorSurface">@color/voltage_surface</item>
+        <item name="colorOutline">@color/voltage_outline</item>
+    </style>
+
+    <style name="BoltDialog.Voltage.Light" parent="BoltDialog">
+        <item name="android:windowBackground">@drawable/bg_dialog</item>
+        <item name="colorAccent">@color/voltage_light_accent</item>
+        <item name="colorControlActivated">@color/voltage_light_accent</item>
+        <item name="android:colorControlActivated">@color/voltage_light_accent</item>
+        <item name="android:colorControlNormal">@color/voltage_light_text_dim</item>
+        <item name="android:textColorPrimary">@color/voltage_light_text</item>
+        <item name="android:textColorSecondary">@color/voltage_light_text_dim</item>
+        <item name="android:textColorHint">@color/voltage_light_text_dim</item>
+        <item name="textColorAlertDialogListItem">@color/voltage_light_text</item>
+        <item name="colorSurface">@color/voltage_light_surface</item>
+        <item name="colorOutline">@color/voltage_light_outline</item>
+    </style>
 </resources>

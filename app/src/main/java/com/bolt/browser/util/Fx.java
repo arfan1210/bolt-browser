@@ -84,6 +84,9 @@ public class Fx {
             case 2: t = dark ? R.style.Theme_Bolt_Mono_Dark : R.style.Theme_Bolt_Mono_Light; break;
             case 3: t = dark ? R.style.Theme_Bolt_Origins_Dark : R.style.Theme_Bolt_Origins_Light; break;
             case 4: t = dark ? R.style.Theme_Bolt_Pulse_Dark : R.style.Theme_Bolt_Pulse_Light; break;
+            // v1.4.37-beta6 (WIP 6 P1) — VOLTAGE: the Obsidian Voltage /
+            // Daylight Paper overhaul skin, the new DEFAULT.
+            case 5: t = dark ? R.style.Theme_Bolt_Voltage_Dark : R.style.Theme_Bolt_Voltage_Light; break;
             default:
                 t = dark ? R.style.Theme_Bolt_Dark : R.style.Theme_Bolt_Light;
                 break;
@@ -164,6 +167,7 @@ public class Fx {
             case 2: return dark ? 0xFF000000 : 0xFFFFFFFF;    // Mono
             case 3: return dark ? 0xFF1B150E : 0xFFF0E9DB;    // Origins (v1.3.39 cream/ember)
             case 4: return dark ? 0xFF131033 : 0xFFF1EFFE;    // Pulse (v1.3.39 indigo)
+            case 5: return dark ? 0xFF07090E : 0xFFF8FAFC;    // Voltage (beta6): OLED canvas / paper
         }
         return dark ? 0xFF0E0E13 : 0xFFFAFAFD;
     }
@@ -182,6 +186,7 @@ public class Fx {
             case 2: return 0xFF000000;   // Mono
             case 3: return 0xFF1B150E;   // Origins
             case 4: return 0xFF131033;   // Pulse
+            case 5: return 0xFF07090E;   // Voltage (beta6)
         }
         return 0xFF0E0E13;              // Classic
     }
@@ -199,6 +204,7 @@ public class Fx {
             case 2: return 8;    // Mono sharp
             case 3: return 24;   // Origins round
             case 4: return 18;   // Pulse
+            case 5: return 20;   // Voltage (beta6): the capsule/glass era
             default: return 16;  // Classic
         }
     }
@@ -210,6 +216,7 @@ public class Fx {
             case 2: return 5;
             case 3: return 16;
             case 4: return 13;
+            case 5: return 14;   // Voltage (beta6): soft glass squares
             default: return 12;
         }
     }
@@ -223,6 +230,7 @@ public class Fx {
             case 2: return dark ? 0xFFEDEDED : 0xFF111111;   // Mono paper / ink
             case 3: return dark ? 0xFFF0A05A : 0xFFC96F4A;   // Origins amber / terracotta
             case 4: return dark ? 0xFF00E5C0 : 0xFF00A878;   // Pulse electric teal
+            case 5: return dark ? 0xFF38BDF8 : 0xFF4F46E5;   // Voltage electric cyan / deep indigo (beta6)
             default: return 0xFF3E8BFF;                      // Classic blue
         }
     }
@@ -280,6 +288,17 @@ public class Fx {
     public static android.graphics.drawable.Drawable barBg(Context c, boolean topEdge) {
         int style = skinStyle(c);
         GradientDrawable g = new GradientDrawable();
+        if (style == 5) {
+            // v1.4.37-beta6 (WIP 6 P2) — THE FLOATING-CHROME LAW: the
+            // Voltage bars paint TRANSPARENT — the capsule (the omnibox
+            // pill, Volt.glassPill) and the nav buttons float OVER the
+            // page (the spec: "the webpage is the hero; no static top URL
+            // bars or boxy bottom toolbars"). Content insets and the
+            // bars-hide laws are unchanged (the bars keep their heights
+            // and touch bounds; only the paint is gone).
+            g.setColor(0x00000000);
+            return g;
+        }
         if (style == 1) {
             boolean dark = com.bolt.browser.util.Prefs.get(c).isDark();
             // glass: faint sheen on the outer edge fading into smoked glass —
@@ -317,6 +336,11 @@ public class Fx {
             return com.bolt.browser.util.Prefs.get(c).isDark()
                     ? 0xF00E0E1A : 0xE6F4F5FB;
         }
+        if (skinStyle(c) == 5) {
+            // Voltage (beta6): the floating bars carry no paint; the solid
+            // the backdrops would fall back to is the canvas itself.
+            return bg(c);
+        }
         return bg(c);
     }
 
@@ -341,6 +365,13 @@ public class Fx {
                 g.setColor(0xE6F7F8FC);
                 g.setStroke(Math.max(1, dp(c, 1)), 0x291B1B2E);
             }
+        } else if (style == 5) {
+            // Voltage (beta6): the glass card — translucent fill + the
+            // solid hairline (the runtime capsule/deck surfaces that need
+            // the alpha-fade hairline build Volt.HairlineDrawable instead).
+            boolean dark = com.bolt.browser.util.Prefs.get(c).isDark();
+            g.setColor(dark ? 0xE6121722 : 0xE6F7F8FC);
+            g.setStroke(Math.max(1, dp(c, 1)), dark ? 0x26FFFFFF : 0x291B1B2E);
         } else if (style == 3) {
             g.setColor(surface(c));
             g.setStroke(Math.max(1, dp(c, 1)), outline(c));

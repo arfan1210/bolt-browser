@@ -272,8 +272,16 @@ public class Prefs {
      * v1.3.35: every skin has BOTH lightness variants — the "theme" pref is
      * now the GLOBAL mode (0 light / 1 dark / 2 follow-system) for all skins,
      * not just Classic. Migration: Origins was light-only before v1.3.35, so
-     * an Origins user without an explicit mode pin keeps LIGHT. */
-    public int skin() { return i("skin", 0); }
+     * an Origins user without an explicit mode pin keeps LIGHT.
+     * v1.4.37-beta6 (WIP 6 P1) — THE MAKEOVER DEFAULT: 5 = Voltage
+     * ("Obsidian Voltage" / "Daylight Paper", the Neon overhaul). The
+     * DEFAULT flips 0 -> 5 so every user who never explicitly chose a skin
+     * gets the redesigned UI; an explicit choice (the Appearance row, or a
+     * restored backup that carried "skin") is untouched and keeps its look.
+     * Users who prefer the old default can pick Classic — one tap, no
+     * migration, fully reversible (the skin is a pure pref, never a layout
+     * channel: skinGen recreates once on the switch, homeGen never fires). */
+    public int skin() { return i("skin", 5); }
     public boolean isDark() {
         // one-time migration: pre-v1.3.35 Origins (light-only) users
         if (skin() == 3 && !has("theme")) set("theme", 0);
