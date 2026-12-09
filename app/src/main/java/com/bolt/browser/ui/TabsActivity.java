@@ -331,6 +331,30 @@ public class TabsActivity extends AppCompatActivity {
         // mode keeping its own contextual entries there.
         TextView chipNormal = findViewById(R.id.chip_normal);
         TextView chipIncognito = findViewById(R.id.chip_incognito);
+        // v1.4.37-beta6 (WIP 7 P3) — THE WORKSPACES SEGMENT: the switcher's
+        // segmented control reads [ Tabs / Workspaces ] | [ Private ] (the
+        // spec's grouping). Workspaces is a DOOR (opens the workspaces
+        // screen), not a browsing mode: main process only, hidden entirely
+        // in the incognito face + when workspaces are disabled (an empty
+        // segment is worse than a gone one).
+        TextView chipWorkspaces = findViewById(R.id.chip_workspaces);
+        if (chipWorkspaces != null) {
+            boolean wspOn = !incognitoProcess
+                    && com.bolt.browser.util.Workspaces.enabled(this);
+            chipWorkspaces.setVisibility(wspOn ? View.VISIBLE : View.GONE);
+            chipWorkspaces.setOnClickListener(v -> {
+                com.bolt.browser.util.Ui.tap(v);
+                try {
+                    startActivity(new Intent(this,
+                            com.bolt.browser.ui.WorkspacesActivity.class));
+                } catch (Throwable t) {
+                    Fx.toast(this, "Workspaces unavailable");
+                }
+            });
+            // a DOOR, not a mode: the calm neutral chip (never the active
+            // pill — active belongs to the mode you are IN)
+            styleSegment(chipWorkspaces, false);
+        }
         chipNormal.setOnClickListener(v -> {
             if (incognitoProcess) {
                 // v1.3.86 — THE HOP THAT STICKS. The v1.3.85 field report:
@@ -370,37 +394,32 @@ public class TabsActivity extends AppCompatActivity {
             }
             refreshChips(chipNormal, chipIncognito);
         });
-        // v1.3.34 — the new-tab FAB: white icon on the accent circle + a
+        // v1.3.38 — the new-tab FAB: white icon on the accent circle + a
         // whisper of elevation on light skins (the icon's ?attr/colorTint
         // would be a dark gray on the accent fill in Light mode)
         // v1.3.35 — moved into onCreate with a CONTRAST-AWARE icon color
         // (a paper-white Mono accent needs a dark icon, not white).
-        findViewById(R.id.btn_new_tab).setOnClickListener(v -> {
+        // v1.4.37-beta6 (WIP 7 P3): the dock's + New Tab pill (a TextView
+        // now); the icon color pass is for the legacy square only.
+        View btnNewTab = findViewById(R.id.btn_new_tab);
+        btnNewTab.setOnClickListener(v -> {
             Ui.tap(v);
             tm.addTab(new Tab());
             finish();
         });
-        findViewById(R.id.btn_new_incognito).setOnClickListener(v -> {
-            if (incognitoProcess) {
-                tm.addTab(new Tab());
-                finish();
-            } else {
-                Intent i = new Intent(this, IncognitoActivity.class);
-                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                startActivity(i);
-                // v1.3.86 — same-frame finish raced the cross-task start the
-                // same way as the chip hop (see chipNormal); post it
-                new android.os.Handler(android.os.Looper.getMainLooper())
-                        .postDelayed(this::finish, 350);
-            }
-        });
-        findViewById(R.id.btn_new_group).setOnClickListener(v -> {
-            if (selMode) { groupSelected(); return; }
-            createGroup();
-        });
-        // v1.3.31 — the tabs 3-dot menu: sorting, group placement and card/list
-        // view live HERE (and mirrored in Settings > Tabs) so the toolbar
-        // stays clean while every switcher preference stays one tap away.
+        if (btnNewTab instanceof ImageButton) {
+            ((ImageButton) btnNewTab).setColorFilter(Fx.onAccent(this));
+        } else if (btnNewTab instanceof TextView) {
+            ((TextView) btnNewTab).setTextColor(Fx.onAccent(this));
+        }
+        // v1.4.37-beta6 (WIP 7 P3): the new-group / new-incognito chips
+        // RETIRED from the dock (the de-dup law — the Private segment is THE
+        // incognito door; New group rides the More sheet). Their ids left
+        // the layout; nothing to wire.
+        // v1.3.31 — the tabs 3-dot menu (now the dock's More): sorting, group
+        // placement and card/list view live HERE (and mirrored in Settings
+        // > Tabs) so the toolbar stays clean while every switcher
+        // preference stays one tap away.
         findViewById(R.id.btn_t_menu).setOnClickListener(v -> showTabsOptionsMenu());
         // v1.3.39 — the trash bin entry (deep-settings toggle gates it)
         try {
@@ -434,25 +453,25 @@ public class TabsActivity extends AppCompatActivity {
         updateSelUi();
         // v1.3.35: contrast-aware FAB icon (Mono's paper accent = dark icon;
         // every other accent keeps white)
+        // v1.4.37-beta6 (WIP 7 P3): the TextView pill needs no filter
+        // v1.4.37-beta6 (WIP 7 P3) — THE ZEN DECK: the canvas + the calm
+        // dock pill + the segments (spec PART 5, the warm pass)
         fab = findViewById(R.id.btn_new_tab);
-        fab.setColorFilter(Fx.onAccent(this));
+        if (fab instanceof ImageButton) {
+            ((ImageButton) fab).setColorFilter(Fx.onAccent(this));
+        }
         if (com.bolt.browser.util.Ui.wantShadows(this)) fab.setElevation(Fx.dp(this, 4));
-        // v1.4.37-beta6 (WIP 6 P4) — THE VOLT DECK: the canvas + the
-        // gradient "+ New Tab" pill (spec PART 5: CanvasDark.copy(alpha
-        // 0.96) + the floating volt-gradient pill; the quiet new-group /
-        // new-incognito chips keep their row, the pill carries the primary)
         applyVoltDeck();
     }
 
     /**
-     * WIP 6 P4 — the Volt deck pass: the near-opaque OBSIDIAN canvas (dark)
-     * or paper (light) behind the grid; the segmented Browse/Private chips
-     * wear the spec's SpaceChip law (active = 14% white fill, primary text;
-     * inactive = transparent, secondary); the square new-tab FAB becomes the
-     * floating gradient pill (the volt pair; the violet pair on the
-     * incognito face) with the bold canvas-dark label. One paint, called
-     * once at onCreate — the deck never re-skins mid-flight (a flip
-     * recreates the activity, the skinGen law).
+     * WIP 7 P3 — THE ZEN DECK PASS (the calm rework of the wip6 Volt deck):
+     * the warm canvas (#131315 / #F6F5F2 near-opaque — ZenTokens), the
+     * segmented chips in the calm elevated pill style, and the dock's
+     * + New Tab painted the SOLID calm accent with the on-accent label
+     * (no gradient — the palette law). One paint, called once at onCreate —
+     * the deck never re-skins mid-flight (a flip recreates the activity,
+     * the skinGen law).
      */
     protected void applyVoltDeck() {
         try {
@@ -460,34 +479,22 @@ public class TabsActivity extends AppCompatActivity {
             LinearLayout root = switcherRoot();
             if (root != null) {
                 boolean dark = com.bolt.browser.util.Prefs.get(this).isDark();
-                root.setBackgroundColor(dark ? 0xF507090E : 0xF5F8FAFC);
+                root.setBackgroundColor(dark ? 0xF5131315 : 0xF5F6F5F2);
             }
-            // the gradient pill replaces the FAB (same handler, same laws)
-            View fabV = findViewById(R.id.btn_new_tab);
-            ViewGroup bar = (ViewGroup) fabV.getParent();
-            android.graphics.drawable.GradientDrawable g =
-                    com.bolt.browser.util.Volt.gradient(this, incognitoProcess);
-            g.setCornerRadius(Fx.dp(this, 999));
-            TextView pill = new TextView(this);
-            pill.setText(incognitoProcess ? "New Private Tab" : "New Tab");
-            pill.setTextColor(com.bolt.browser.util.Volt.onGradient(this));
-            pill.setTextSize(14);
-            pill.setTypeface(com.bolt.browser.util.Ui.medium());
-            pill.setGravity(Gravity.CENTER);
-            pill.setBackground(g);
-            pill.setContentDescription(getString(R.string.new_tab));
-            pill.setOnClickListener(v -> {
-                Ui.tap(v);
-                tm.addTab(new Tab());
-                finish();
-            });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, Fx.dp(this, 46), 1f);
-            lp.rightMargin = Fx.dp(this, 10);
-            if (bar != null) {
-                int at = bar.indexOfChild(fabV);
-                fabV.setVisibility(View.GONE);
-                bar.addView(pill, at < 0 ? bar.getChildCount() : at, lp);
-                pill.setElevation(Fx.dp(this, 6));
+            // the dock's + New Tab pill: the SOLID calm accent (muted violet
+            // on the private face) + the on-accent label (the SAME add-tab
+            // handler; the XML keeps it)
+            View pill = findViewById(R.id.btn_new_tab);
+            if (pill instanceof TextView) {
+                android.graphics.drawable.GradientDrawable g =
+                        new android.graphics.drawable.GradientDrawable();
+                g.setColor(incognitoProcess
+                        ? com.bolt.browser.util.ZenTokens.incognitoAccent(this)
+                        : com.bolt.browser.util.ZenTokens.accent(this));
+                g.setCornerRadius(Fx.dp(this, 999));
+                pill.setBackground(g);
+                ((TextView) pill).setTextColor(Fx.onAccent(this));
+                pill.setElevation(0f);   // the 0dp law
             }
         } catch (Throwable ignored) {}
     }
@@ -568,7 +575,10 @@ public class TabsActivity extends AppCompatActivity {
     }
 
     protected android.widget.FrameLayout emptySlot;
-    protected ImageButton fab;
+    /** v1.4.37-beta6 (WIP 7 P3): the dock's + New Tab pill is a TextView
+     *  now (was the square ImageButton FAB) — the View type keeps every
+     *  caller compiling. */
+    protected View fab;
 
     @Override
     public void onBackPressed() {
@@ -730,8 +740,10 @@ public class TabsActivity extends AppCompatActivity {
     protected void updateSelUi() {
         TextView title = findViewById(R.id.tv_t_title);
         TextView hint = findViewById(R.id.tv_drag_hint);
-        TextView groupBtn = findViewById(R.id.btn_new_group);
-        if (title == null || hint == null || groupBtn == null) return;
+        // v1.4.37-beta6 (WIP 7 P3): the group button left the dock (New
+        // group rides the More sheet; the selected-count law stays on the
+        // title + hint)
+        if (title == null || hint == null) return;
         if (selMode) {
             title.setText(getString(R.string.selected_count, selected.size()));
             boolean all = !tm.tabs.isEmpty() && selected.size() == tm.tabs.size();
@@ -743,14 +755,12 @@ public class TabsActivity extends AppCompatActivity {
                 adapter.reload();
                 updateSelUi();
             });
-            groupBtn.setText(getString(R.string.group_selected, selected.size()));
         } else {
             title.setText(getString(R.string.tabs) + " (" + tm.tabs.size() + ")");
             // v1.3.41 (field bug 3): the hint stops promising manual reorder
             // in the sorted modes — where a plain drop is a no-op now.
             hint.setText(R.string.drag_hint);   // v1.3.47: manual-only — always draggable
             hint.setOnClickListener(null);
-            groupBtn.setText(R.string.new_group);
         }
     }
 
@@ -2661,6 +2671,9 @@ public class TabsActivity extends AppCompatActivity {
      *  collapse to manual on upgrade). */
     protected void showTabsOptionsMenu() {
         java.util.List<String> optList = new java.util.ArrayList<>();
+        // v1.4.37-beta6 (WIP 7 P3) — NEW GROUP rides the More sheet now (the
+        // retired dock chip's role; still one tap)
+        optList.add(getString(R.string.new_group));
         optList.add(getString(R.string.groups_position) + ": "
                 + (prefs.groupsOnTop() ? getString(R.string.groups_on_top)
                 : getString(R.string.groups_in_order)));
@@ -2678,11 +2691,14 @@ public class TabsActivity extends AppCompatActivity {
             optList.add(getString(R.string.close_all_tabs));
         }
         final String[] opts = optList.toArray(new String[0]);
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.tabs_options)
-                .setItems(opts, (d, w) -> {
-                    if (w == 0) pickGroups();
-                    else if (w == 1) pickView();
+        // v1.4.37-beta6 (WIP 7 P3): the stock AlertDialog → the ZEN choice
+        // sheet (the §5 law — the switcher's own menu joins the design
+        // system: 24dp top radius, drag handle, hairline rows)
+        com.bolt.browser.util.Ui.choiceSheet(this, getString(R.string.tabs_options),
+                opts, -1, (w) -> {
+                    if (w == 0) createGroup();
+                    else if (w == 1) pickGroups();
+                    else if (w == 2) pickView();
                     else if (w == selectIdx) enterSelMode();
                     else if (w == selectIdx + 1) confirmCloseAll();
                     else if (selMode && !selected.isEmpty()
@@ -2691,9 +2707,7 @@ public class TabsActivity extends AppCompatActivity {
                     } else if (selMode && opts[w].equals(getString(R.string.exit_selection))) {
                         exitSelMode();
                     }
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+                });
     }
 
     /** v1.4.8 — write an EMPTY folder's drop as an anchor pair: the empty
@@ -3509,36 +3523,31 @@ public class TabsActivity extends AppCompatActivity {
                 // that is not selected), plus the strip below turns accent.
                 boolean active = !selMode && tm.tabs.indexOf(t) == tm.active;
                 v.setAlpha(selMode ? (sel ? 1f : 0.45f) : 1f);
-                // v1.4.37-beta6 (WIP 6 P4) — THE GLASS CARD: the Volt deck
-                // paints every card as the 20dp glass fill + hairline, the
-                // active/selected rim widening to the spec's 1.5dp
-                // volt-cyan stroke (the runtime accent rides Auto = cyan).
+                // v1.4.37-beta6 (WIP 7 P3) — THE ZEN TAB CARD: the redesigned
+                // skin paints every card as the BORDERLESS 16dp-radius
+                // preview card — the card surface + the 1px hairline (0dp
+                // elevation by law); the active/selected tab wears the
+                // 1.5dp ACCENT OUTLINE (the rim inset law below).
                 if (com.bolt.browser.util.Volt.isVolt(TabsActivity.this)) {
                     android.graphics.drawable.GradientDrawable glass =
                             new android.graphics.drawable.GradientDrawable();
-                    glass.setCornerRadius(Fx.dp(TabsActivity.this, 20));
-                    glass.setColor(com.bolt.browser.util.Prefs.get(TabsActivity.this).isDark()
-                            ? com.bolt.browser.util.Volt.GLASS_DARK
-                            : com.bolt.browser.util.Volt.GLASS_LIGHT);
+                    glass.setCornerRadius(Fx.dp(TabsActivity.this, 16));
+                    glass.setColor(com.bolt.browser.util.ZenTokens.card(TabsActivity.this));
                     glass.setStroke(Math.max(1, Fx.dp(TabsActivity.this, 1)),
-                            com.bolt.browser.util.Volt.BORDER_TOP);
+                            com.bolt.browser.util.ZenTokens.hairline(TabsActivity.this));
                     v.setBackground(glass);
                 }
                 if (sel || active) {
-                    // v1.4.17 — THE RIM INSET LAW: the rim used to ride
-                    // setForeground() at the view bounds, so the 2dp stroke
-                    // straddled the card edge and ate into the corner
-                    // geometry (the "rim overlaps the card content" report).
-                    // An InsetDrawable pulls the stroke 2dp INSIDE the
-                    // bounds — with the rim radius at 14dp the inset outline
-                    // is concentric with bg_card's 16dp corners, the ⋯/close
-                    // buttons (4dp margins) stay clear of it, and the bottom
-                    // strip keeps its own 3dp band. Same accent, same
-                    // stroke width, drawn where it cannot cover content.
+                    // v1.4.17 — THE RIM INSET LAW (an InsetDrawable pulls the
+                    // stroke INSIDE the bounds, clear of the corner geometry
+                    // and the ⋯/close buttons). wip7: the active outline is
+                    // the spec's 1.5dp accent (the rim radius 14dp stays
+                    // concentric with the card's 16dp corners).
                     GradientDrawable g = new GradientDrawable();
                     g.setCornerRadius(Fx.dp(TabsActivity.this, 14));
-                    g.setStroke(Math.max(2, Fx.dp(TabsActivity.this, 2)),
-                            Fx.accent(TabsActivity.this));
+                    int rimPx = Math.max(2, Math.round(
+                            getResources().getDisplayMetrics().density * 1.5f));
+                    g.setStroke(rimPx, Fx.accent(TabsActivity.this));
                     v.setForeground(new android.graphics.drawable.InsetDrawable(
                             g, Fx.dp(TabsActivity.this, 2)));
                 } else {

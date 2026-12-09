@@ -15,9 +15,17 @@ import com.bolt.browser.util.Ui
 
 /**
  * v1.3.39 — the TAB TRASH BIN screen (new code → Kotlin; menu-3 item 7).
- * Reached from the tabs switcher's trash button. Closed tabs rest here
- * for 7 days; restore reopens them as fresh tabs (exactly like a
+ * Reached from the tabs switcher's dock trash button. Closed tabs rest
+ * here for 7 days; restore reopens them as fresh tabs (exactly like a
  * crash-restore — URL + scroll position).
+ *
+ * v1.4.37-beta6 (WIP 7 P3) — THE TWO-BUTTON FIX (the spec's action bug):
+ * the old single "Restore all · Empty trash" button only ever ran
+ * restoreAll — two destructive-intent actions can never share one trigger.
+ * The bottom row is now TWO distinct, unambiguous buttons — Restore All
+ * (tonal) and Empty Trash (quiet, destructive-red label) — and Empty
+ * Trash confirms through the ZEN choice sheet before wiping (Ui.choiceSheet,
+ * the §5 law: no stock AlertDialogs anywhere).
  */
 class TabTrashActivity : AppCompatActivity() {
 
@@ -37,7 +45,7 @@ class TabTrashActivity : AppCompatActivity() {
 
         val root = LinearLayout(this)
         root.orientation = LinearLayout.VERTICAL
-        val pad = Fx.dp(this, 18)
+        val pad = Fx.dp(this, 16)
         root.setPadding(pad, pad, pad, pad + Fx.dp(this, 12))
         val scroller = android.widget.ScrollView(this)
         scroller.setFillViewport(true)
@@ -53,16 +61,43 @@ class TabTrashActivity : AppCompatActivity() {
                 "Nothing here", "Closed tabs are kept for 7 days")
         root.addView(emptyState, LinearLayout.LayoutParams(-1, -2))
 
-        val sweep = Ui.quiet(this, "Restore all · Empty trash")
-        sweep.setOnClickListener {
+        // v1.4.37-beta6 (WIP 7 P3) — TWO DISTINCT BUTTONS (the action bug
+        // fix): Restore All does exactly what it says; Empty Trash asks
+        // first (a destructive sweep never rides a bare tap).
+        val restoreAll = Ui.tonal(this, "Restore all")
+        restoreAll.setOnClickListener {
             Ui.tap(it)
             val urls = TabTrash.restoreAll(this)
             if (urls.isEmpty()) { Fx.toast(this, "Trash is empty"); return@setOnClickListener }
             openAll(urls)
         }
-        val clp = LinearLayout.LayoutParams(-1, Fx.dp(this, 48))
+        val empty = Ui.quiet(this, "Empty trash")
+        empty.setTextColor(0xFFE5533D.toInt())
+        empty.setOnClickListener {
+            Ui.tap(it)
+            if (TabTrash.list(this).length() == 0) {
+                Fx.toast(this, "Trash is empty")
+                return@setOnClickListener
+            }
+            Ui.choiceSheet(this, "Empty trash?",
+                    arrayOf("Empty trash — remove all ${TabTrash.list(this).length()} closed tabs",
+                            getString(android.R.string.cancel)), -1) { which ->
+                if (which == 0) {
+                    try { TabTrash.clear(this) } catch (ignored: Throwable) {}
+                    rebuild()
+                    Fx.toast(this, "Trash emptied")
+                }
+            }
+        }
+        val row = LinearLayout(this)
+        row.orientation = LinearLayout.HORIZONTAL
+        val rlp = LinearLayout.LayoutParams(0, Fx.dp(this, 48), 1f)
+        rlp.marginEnd = Fx.dp(this, 10)
+        row.addView(restoreAll, rlp)
+        row.addView(empty, LinearLayout.LayoutParams(0, Fx.dp(this, 48), 1f))
+        val clp = LinearLayout.LayoutParams(-1, -2)
         clp.topMargin = Fx.dp(this, 14)
-        root.addView(sweep, clp)
+        root.addView(row, clp)
         rebuild()
     }
 
