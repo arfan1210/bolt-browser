@@ -166,139 +166,83 @@ public class SettingsHomeActivity extends AppCompatActivity {
     // the card. Sections keep their headers (full-width); the three
     // named fixtures + the search + the pref keys are unchanged (the
     // census gate pins key equality).
-    private LinearLayout hubGridPending = null;
 
-    /** place one hub card into the 2-column grid (a half pair stays
-     *  open for the next card; a section header closes it). */
-    private void hubCardGrid(android.view.ViewGroup host, View card) {
-        if (hubGridPending == null) {
-            hubGridPending = new LinearLayout(this);
-            hubGridPending.setOrientation(LinearLayout.HORIZONTAL);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-            lp.topMargin = Fx.dp(this, 4);
-            host.addView(hubGridPending, lp);
-        }
-        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, -2, 1f);
-        int g = Fx.dp(this, 3);
-        clp.setMargins(g, 0, g, 0);
-        hubGridPending.addView(card, clp);
-        if (hubGridPending.getChildCount() >= 2) hubGridPending = null;
-    }
-
-    /** v1.4.37 wip5 (P6) — ONE OPERA-STYLE TILE (the maintainer's ask:
-     *  bigger button-like tiles — "text too long/small, hides under
-     *  controls"). VERTICAL: the 28 dp icon on top, the <=2-word title
-     *  (TileTitles.shorter — the pinned alternatives table) below it, a
-     *  state chip under the title; a toggle tile carries its switch on
-     *  the tile (top-right, beside the icon — never beside the title, so
-     *  nothing underlaps). minHeight 96 dp. Hold = the themed description
-     *  dialog (the beta4 hold law — every tile carries one, the dialog
-     *  owns the long text). measureTileTitle pins the width law: the
-     *  title measures against the tile width MINUS the paddings and the
-     *  controls, steps its size down once instead of underlapping. The
-     *  pref keys, the sections and the fixtures are unchanged (the
-     *  census gate pins key equality). Returns the state TextView for
-     *  live rows. */
+    /** v1.4.37-beta6 (WIP 7 P4) — THE ZEN HUB ROW (the Opera-style tile
+     *  retired): one full-width HORIZONTAL row — icon + the FULL clear
+     *  title + the one-line state, the toggle's switch at the end (never
+     *  beside the icon, never underlapping the title). Long-press = the
+     *  themed description toast (the hold law). The pref keys, the
+     *  sections and the fixtures are unchanged (the census gate pins key
+     *  equality). Returns the state TextView for live rows. */
     private TextView hubCard(android.view.ViewGroup host, int icon, String title,
             String state, String desc, Ui.ModernSwitch sw, Runnable open) {
         LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setGravity(android.view.Gravity.CENTER_HORIZONTAL
-                | android.view.Gravity.TOP);
-        card.setMinimumHeight(Fx.dp(this, 96));
+        card.setOrientation(LinearLayout.HORIZONTAL);
+        card.setGravity(android.view.Gravity.CENTER_VERTICAL);
         card.setBackground(Fx.cardBg(this, 0));
-        card.setPadding(Fx.dp(this, 10), Fx.dp(this, 12),
-                Fx.dp(this, 10), Fx.dp(this, 10));
-        // row 1: the icon (28 dp) + the toggle's switch (top-right)
-        android.widget.LinearLayout top = new android.widget.LinearLayout(this);
-        top.setOrientation(android.widget.LinearLayout.HORIZONTAL);
-        top.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        card.setPadding(Fx.dp(this, 16), Fx.dp(this, 14),
+                Fx.dp(this, 12), Fx.dp(this, 14));
+
         ImageView iv = new ImageView(this);
         iv.setImageResource(icon);
         Ui.iconify(iv, true);
-        android.widget.LinearLayout.LayoutParams ivlp =
-                new android.widget.LinearLayout.LayoutParams(
-                        Fx.dp(this, 28), Fx.dp(this, 28));
-        top.addView(iv, ivlp);
+        card.addView(iv, new android.widget.LinearLayout.LayoutParams(
+                Fx.dp(this, 24), Fx.dp(this, 24)));
+
         final TextView t = new TextView(this);
-        if (sw != null) {
-            android.widget.LinearLayout.LayoutParams swlp =
-                    new android.widget.LinearLayout.LayoutParams(-2, -2);
-            swlp.leftMargin = Fx.dp(this, 6);
-            top.addView(sw, swlp);
-        }
-        card.addView(top, new android.widget.LinearLayout.LayoutParams(
-                -1, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT));
-        // row 2: the <=2-word title
-        t.setText(com.bolt.browser.util.TileTitles.shorter(title));
-        t.setTextSize(13);
+        // v1.4.37-beta6 (WIP 7 P4) — THE FULL-TITLE LAW: TileTitles'
+        // abbreviations retired; the row is wide, single-line ellipsize
+        // owns the tail (a stepped-down size would hide words).
+        t.setText(title);
+        t.setTextSize(15);
         t.setTypeface(Ui.medium());
         t.setTextColor(Fx.txt(this));
         t.setSingleLine(true);
         t.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        t.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
         android.widget.LinearLayout.LayoutParams tlp =
                 new android.widget.LinearLayout.LayoutParams(
-                        -1, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
-        tlp.topMargin = Fx.dp(this, 8);
+                        0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        tlp.leftMargin = Fx.dp(this, 12);
         card.addView(t, tlp);
-        // row 3: the state chip
+
+        // the one-line state rides beside the switch (a quiet dim chip)
         TextView s = new TextView(this);
         s.setText(state);
-        s.setTextSize(10);
+        s.setTextSize(12);
         s.setTextColor(Fx.dim(this));
         s.setSingleLine(true);
         s.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        s.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
-        android.graphics.drawable.GradientDrawable chipBg =
-                new android.graphics.drawable.GradientDrawable();
-        chipBg.setCornerRadius(Fx.dp(this, 8));
-        chipBg.setColor((Fx.accent(this) & 0x00FFFFFF) | 0x12000000);
-        s.setBackground(chipBg);
-        s.setPadding(Fx.dp(this, 8), Fx.dp(this, 2), Fx.dp(this, 8), Fx.dp(this, 3));
         android.widget.LinearLayout.LayoutParams slp =
                 new android.widget.LinearLayout.LayoutParams(
                         android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
                         android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
-        slp.topMargin = Fx.dp(this, 6);
+        slp.rightMargin = Fx.dp(this, 8);
         card.addView(s, slp);
-        card.setOnClickListener(v -> {
-            try { Ui.tap(v); } catch (Throwable ignored) {}
-            open.run();
-        });
-        // THE HOLD LAW: every tile carries a description — the gate pins
-        // "no card without one"; the FULL title rides the dialog
+        if (sw != null) {
+            card.addView(sw, new android.widget.LinearLayout.LayoutParams(-2, -2));
+            // v1.3.34: the whole row IS the switch's target (the touch law)
+            card.setOnClickListener(v -> sw.toggle(true));
+        } else {
+            card.setOnClickListener(v -> {
+                try { Ui.tap(v); } catch (Throwable ignored) {}
+                open.run();
+            });
+        }
+        // THE HOLD LAW: every row carries a description — the gate pins
+        // "no card without one"; the full title rides the row itself now
         com.bolt.browser.util.MenuCards.explain(card, this, title, desc);
-        // THE WIDTH LAW: the title measures against the tile width MINUS
-        // the paddings and the controls (the switch) — it steps down one
-        // size instead of underlapping anything
-        measureTileTitle(card, t, sw != null ? Fx.dp(this, 52) : 0);
+        card.setElevation(0f);   // the 0dp law — hairlines only
         hubCardGrid(host, card);
         return s;
     }
 
-    /** v1.4.37 wip5 (P6) — THE TILE WIDTH LAW: after layout, the title's
-     *  painted width compares against the tile width minus the horizontal
-     *  paddings minus the controls' reservation; over the budget it steps
-     *  its text size down one notch (13 -> 12) — never underlaps, never
-     *  clips (the 320/360/411 dp Robolectric probe pins zero overlap). */
-    private void measureTileTitle(final android.view.ViewGroup tile,
-            final TextView title, final int controlsPx) {
-        try {
-            tile.post(() -> {
-                try {
-                    int avail = tile.getWidth()
-                            - tile.getPaddingLeft() - tile.getPaddingRight()
-                            - controlsPx;
-                    if (avail <= 0) return;
-                    float painted = title.getPaint()
-                            .measureText(title.getText().toString());
-                    if (painted > avail && title.getTextSize() > Fx.dp(this, 12)) {
-                        title.setTextSize(12);
-                    }
-                } catch (Throwable ignored) {}
-            });
-        } catch (Throwable ignored) {}
+    /** place one hub row — v1.4.37-beta6 (WIP 7 P4): ONE COLUMN (the
+     *  2-column pairing retired; the grouped inset rows stack full-width
+     *  with the 8dp item gap — the spatial law). */
+    private void hubCardGrid(android.view.ViewGroup host, View card) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = Fx.dp(this, 8);
+        host.addView(card, lp);
     }
 
     /** one hub card: icon + title + one-line state, a chevron door. */
@@ -320,10 +264,9 @@ public class SettingsHomeActivity extends AppCompatActivity {
         hubCard(host, icon, title, on ? "On" : "Off", sub, sw, () -> sw.toggle(true));
     }
 
-    /** one section header (closes any half pair so headers stay
-     *  full-width). */
+    /** one section header (v1.4.37-beta6 WIP 7 P4: the 20dp section-gap
+     *  law rides the header — the grouped inset cards below it). */
     private TextView hubHeader(android.view.ViewGroup host, String title) {
-        hubGridPending = null;
         TextView h = new TextView(this);
         h.setText(title);
         h.setTextSize(15);
@@ -607,9 +550,10 @@ public class SettingsHomeActivity extends AppCompatActivity {
                 "Page menu", () -> Fx.toast(this, "Open a site → ⋮ → Site zoom")));
         out.add(new Entry(R.drawable.ic_person, "Address & card profiles",
                 getString(R.string.cat_privacy), () -> startActivity(new Intent(this,
-                        com.bolt.browser.ui.ProfilesActivity.class))));
+                        com.bolt.browser.ui.WorkspacesActivity.class))));
         out.add(new Entry(R.drawable.ic_history, "Sessions",
-                getString(R.string.cat_general), () -> deepLink("general")));
+                getString(R.string.cat_general), () -> startActivity(new Intent(this,
+                        com.bolt.browser.ui.WorkspacesActivity.class))));
         // v1.3.40 — Workspaces (Profiles+Sessions merged) indexed here too
         out.add(new Entry(R.drawable.ic_person, "Workspaces",
                 getString(R.string.cat_general), () -> startActivity(new Intent(this,

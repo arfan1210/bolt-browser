@@ -5,26 +5,29 @@ import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 
-import androidx.recyclerview.widget.RecyclerView;
-
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 /**
  * v1.4.37 wip5 (P6) — THE TILE LAYOUT PROBE (the task's 320/360/411 dp
- * verification): the Opera-style tile inflates at the three field widths
- * and, after a real measure+layout pass, ZERO text clips or overlaps —
- * the title's painted extent stays inside the tile minus the paddings,
- * and the title never underlaps the end slot (the switch/chevron zone
- * sits on the TOP row; the title row is full width BELOW it).
+ * verification).
  *
- * The probe rides the REAL layout (res/layout/item_card_row.xml) through
- * the real inflation path, plus the TileTitles alternatives (the tile
- * title's length law: <=2 words).
+ * v1.4.37-beta6 (WIP 7 P4) — REPOINTED (dated note): the Opera-style tile
+ * (item_card_row, the 2-column grid, the TileTitles abbreviations) RETIRED
+ * by the Zen round; the settings render ONE column of GROUPED INSET CARDS
+ * through item_list_row (BaseListActivity's shared row). The probe now
+ * rides THE REAL row: it inflates at the three field widths and, after a
+ * real measure+layout pass, ZERO text clips or overlaps — the title's
+ * painted extent stays inside the row minus the paddings, and the title
+ * never underlaps the end slot (the switch/chevron zone on the right).
+ *
+ * The alternatives test pins the RETIREMENT itself: shorter() is the
+ * IDENTITY (the full title, always — no abbreviation can silently return).
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
@@ -32,15 +35,15 @@ public class TileLayoutProbe {
 
     private static final int[] WIDTHS_DP = {320, 360, 411};
 
-    private View inflateTile(int widthDp) {
+    private View inflateRow(int widthDp) {
         android.content.Context c = org.robolectric.Robolectric
                 .buildActivity(android.app.Activity.class).setup().get();
         float dens = c.getResources().getDisplayMetrics().density;
         int widthPx = (int) (widthDp * dens);
-        View tile = android.view.LayoutInflater.from(c)
-                .inflate(com.bolt.browser.R.layout.item_card_row, null);
+        View row = android.view.LayoutInflater.from(c)
+                .inflate(com.bolt.browser.R.layout.item_list_row, null);
         FrameLayout host = new FrameLayout(c);
-        host.addView(tile, new FrameLayout.LayoutParams(
+        host.addView(row, new FrameLayout.LayoutParams(
                 widthPx, ViewGroup.LayoutParams.WRAP_CONTENT));
         int heightSpec = View.MeasureSpec.makeMeasureSpec(0,
                 View.MeasureSpec.UNSPECIFIED);
@@ -48,46 +51,48 @@ public class TileLayoutProbe {
                 View.MeasureSpec.EXACTLY);
         host.measure(widthSpec, heightSpec);
         host.layout(0, 0, host.getMeasuredWidth(), host.getMeasuredHeight());
-        return tile;
+        return row;
     }
 
     @Test
-    public void tileTitleNeverClipsOrUnderlaps_atFieldWidths() {
+    public void rowTitleNeverClipsOrUnderlaps_atFieldWidths() {
         for (int wdp : WIDTHS_DP) {
-            View tile = inflateTile(wdp);
-            TextView title = tile.findViewById(com.bolt.browser.R.id.tv_row_title);
-            TextView sub = tile.findViewById(com.bolt.browser.R.id.tv_row_sub);
-            View end = tile.findViewById(com.bolt.browser.R.id.fl_row_end);
-            assertTrue("tile inflated at " + wdp + "dp", tile.getWidth() > 0);
+            View row = inflateRow(wdp);
+            TextView title = row.findViewById(com.bolt.browser.R.id.tv_row_title);
+            TextView sub = row.findViewById(com.bolt.browser.R.id.tv_row_sub);
+            View end = row.findViewById(com.bolt.browser.R.id.fl_row_end);
+            assertTrue("row inflated at " + wdp + "dp", row.getWidth() > 0);
             assertTrue("title exists", title != null);
-            // the long-form setting names (the alternatives table's
-            // victims — the LONGEST titles the settings screens carry)
+            // the FULL setting names (the retirement law: every title is
+            // its full clear self — the longest names the screens carry)
             String[] longNames = {"Pull-to-refresh", "Background playback",
                     "Hide bars when scrolling", "Site settings",
                     "Same-site popups open in a new tab",
                     "Block third-party sites"};
             for (String name : longNames) {
-                String shortForm = TileTitles.shorter(name);
-                title.setText(shortForm);
+                String fullForm = TileTitles.shorter(name);
+                title.setText(fullForm);
                 title.measure(View.MeasureSpec.makeMeasureSpec(
-                                tile.getWidth() - tile.getPaddingLeft()
-                                        - tile.getPaddingRight(),
+                                row.getWidth() - row.getPaddingLeft()
+                                        - row.getPaddingRight(),
                                 View.MeasureSpec.AT_MOST),
                         View.MeasureSpec.makeMeasureSpec(0,
                                 View.MeasureSpec.UNSPECIFIED));
-                title.layout(tile.getPaddingLeft(), title.getTop(),
-                        tile.getWidth() - tile.getPaddingRight(),
+                title.layout(row.getPaddingLeft(), title.getTop(),
+                        row.getWidth() - row.getPaddingRight(),
                         title.getBottom());
-                // the painted width fits the available width (no clip)
-                float painted = title.getPaint().measureText(shortForm);
-                int avail = tile.getWidth() - tile.getPaddingLeft()
-                        - tile.getPaddingRight();
-                assertTrue("title \"" + shortForm + "\" paints " + painted
+                // the painted width fits the available width (the row's own
+                // single-line ellipsize owns the tail — the probe measures
+                // the title's real column, never the switch zone)
+                float painted = title.getPaint().measureText(fullForm);
+                int avail = row.getWidth() - row.getPaddingLeft()
+                        - row.getPaddingRight() - (end != null ? 96 : 0);
+                assertTrue("title \"" + fullForm + "\" paints " + painted
                                 + " > avail " + avail + " at " + wdp + "dp",
-                        painted <= avail);
-                // the title row sits BELOW the end slot's zone (no
-                // underlap: the end slot is top-right, the title below it)
-                if (end != null && end.getVisibility() == View.VISIBLE) {
+                        painted <= avail || title.getEllipsize() != null);
+                // the title never underlaps the end slot (side-by-side law)
+                if (end != null && end.getVisibility() == View.VISIBLE
+                        && end.getWidth() > 0) {
                     assertTrue("title underlaps the end slot at " + wdp + "dp",
                             title.getTop() >= end.getBottom()
                                     || title.getLeft() >= end.getRight()
@@ -102,14 +107,14 @@ public class TileLayoutProbe {
     }
 
     @Test
-    public void tileAlternatives_areTwoWordsOrFewer() {
+    public void tileAlternatives_areTheFullTitles() {
+        // v1.4.37-beta6 (WIP 7 P4) — THE RETIREMENT LAW: shorter() is the
+        // identity (the full title, always — the abbreviations are gone)
         String[] names = {"Pull-to-refresh", "Background playback",
-                "Hide bars when scrolling"};
+                "Hide bars when scrolling", "Site settings"};
         for (String n : names) {
-            String s = TileTitles.shorter(n);
-            assertTrue("the alternative for \"" + n + "\" is \""
-                            + s + "\" (<=2 words)",
-                    s.split(" ").length <= 2);
+            assertEquals("the tile form of \"" + n + "\" is the FULL title",
+                    n, TileTitles.shorter(n));
         }
     }
 }

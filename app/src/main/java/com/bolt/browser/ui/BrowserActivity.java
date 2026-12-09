@@ -16863,14 +16863,10 @@ public class BrowserActivity extends AppCompatActivity {
             try { pw.value = String.valueOf(com.bolt.browser.util.PasswordVault.count(this)); }
             catch (Throwable ignored) {}
             rows.add(pw);
+            // v1.4.37-beta6 (WIP 7 P4): the PROFILES row retired from the
+            // menu — the ONE-ROUTE LAW: profiles live UNDER Workspaces (the
+            // Tabs & workspaces section's Workspaces row is THE door).
             // v1.3.39 — PROFILES (menu-3 #13).
-            MenuRow pr = row(R.drawable.ic_person, "Profiles",
-                    "Address & card profiles (encrypted) — tap to manage; matching forms get a one-tap fill chip.",
-                    v -> startActivity(new Intent(this,
-                            com.bolt.browser.ui.ProfilesActivity.class)));
-            try { pr.value = String.valueOf(com.bolt.browser.util.Profiles.count(this)); }
-            catch (Throwable ignored) {}
-            rows.add(pr);
         }
 
         // --- Tabs & workspaces ---

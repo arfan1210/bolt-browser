@@ -6,53 +6,42 @@ import android.view.View
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.appcompat.app.AppCompatActivity
 import com.bolt.browser.R
 import com.bolt.browser.util.Engines
 import com.bolt.browser.util.Fx
 import com.bolt.browser.util.MenuCards
-import com.bolt.browser.util.Prefs
 import com.bolt.browser.util.Ui
+import com.bolt.browser.util.ZenTokens
 
 /**
  * v1.3.39 — CUSTOM SEARCH ENGINES (new code → Kotlin; menu-3 item 6).
  * Reached from Deep settings → General → "Custom search engines".
  * Lists the engines with their !bang chips, adds via a small form
  * (name / URL template with %s / bang keyword), deletes on long-press.
+ *
+ * v1.4.37-beta6 (WIP 7 P4) — THE ZEN PASS: migrated onto [ZenSubActivity]
+ * (the shared chrome); the add-engine form + the remove confirmation ride
+ * the ZEN sheets (Ui.showSheet / Ui.choiceSheet — the §5 law).
  */
-class EnginesActivity : AppCompatActivity() {
+class EnginesActivity : ZenSubActivity() {
+
+    override val zenTitle = "Custom search engines"
 
     private var list: LinearLayout? = null
     private var emptyState: LinearLayout? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        Fx.theme(this)
-        super.onCreate(savedInstanceState)
         // v1.3.40 — presets ride along once (never over a curated list)
         try { Engines.seedPresets(this) } catch (ignored: Throwable) {}
-        setContentView(R.layout.activity_generic_list)
-        findViewById<TextView>(R.id.tv_g_title).text = "Custom search engines"
-        findViewById<View>(R.id.rv_g).visibility = View.GONE
-        findViewById<View>(R.id.btn_g_back).post {
-            findViewById<android.widget.ImageButton>(R.id.btn_g_back).setColorFilter(Fx.dim(this))
-        }
-        findViewById<View>(R.id.btn_g_back).setOnClickListener { finish() }
+        super.onCreate(savedInstanceState)
+    }
 
-        val root = LinearLayout(this)
-        root.orientation = LinearLayout.VERTICAL
-        val pad = Fx.dp(this, 18)
-        root.setPadding(pad, pad, pad, pad + Fx.dp(this, 12))
-        val scroller = android.widget.ScrollView(this)
-        scroller.setFillViewport(true)
-        scroller.addView(root, LinearLayout.LayoutParams(-1, -2))
-        (findViewById<View>(R.id.btn_g_back).parent.parent as android.view.ViewGroup)
-                .addView(scroller, LinearLayout.LayoutParams(-1, 0, 1f))
-
+    override fun buildContent(root: LinearLayout) {
         root.addView(Ui.sectionLabel(this,
                 "Type the bang in the address bar: \"!w cats\" searches with the engine"))
 
         list = LinearLayout(this)
-        (list as LinearLayout).orientation = LinearLayout.VERTICAL
+        list!!.orientation = LinearLayout.VERTICAL
         root.addView(list, LinearLayout.LayoutParams(-1, -2))
 
         emptyState = Ui.emptyState(this, R.drawable.ic_search,
@@ -79,20 +68,20 @@ class EnginesActivity : AppCompatActivity() {
         val row = LinearLayout(this)
         row.orientation = LinearLayout.HORIZONTAL
         row.gravity = Gravity.CENTER_VERTICAL
-        row.background = Fx.cardBg(this, 0)
-        row.setPadding(Fx.dp(this, 16), Fx.dp(this, 13), Fx.dp(this, 16), Fx.dp(this, 13))
+        row.background = ZenTokens.cardBg(this)
+        row.setPadding(Fx.dp(this, 16), Fx.dp(this, 14), Fx.dp(this, 16), Fx.dp(this, 14))
         val col = LinearLayout(this)
         col.orientation = LinearLayout.VERTICAL
         val t = TextView(this)
         t.text = e.name
         t.textSize = 16f
         t.typeface = Ui.medium()
-        t.setTextColor(Fx.txt(this))
+        t.setTextColor(ZenTokens.textPrimary(this))
         col.addView(t, LinearLayout.LayoutParams(-1, -2))
         val s = TextView(this)
         s.text = e.url
         s.textSize = 12f
-        s.setTextColor(Fx.dim(this))
+        s.setTextColor(ZenTokens.textSecondary(this))
         s.maxLines = 1
         s.ellipsize = android.text.TextUtils.TruncateAt.MIDDLE
         col.addView(s, LinearLayout.LayoutParams(-1, -2))
@@ -106,44 +95,74 @@ class EnginesActivity : AppCompatActivity() {
                         if (e.bang.isEmpty()) " (no bang keyword set — plain name only)" else "")
         row.setOnLongClickListener {
             Ui.tap(it)
-            androidx.appcompat.app.AlertDialog.Builder(this)
-                    .setMessage("Remove \"${e.name}\"?")
-                    .setPositiveButton(R.string.remove) { _, _ ->
-                        Engines.removeAt(this, idx); rebuild()
-                    }
-                    .setNegativeButton(R.string.cancel, null).show()
+            // the ZEN confirmation sheet (was a stock AlertDialog)
+            Ui.choiceSheet(this, "Remove \"${e.name}\"?",
+                    arrayOf("Remove engine", getString(android.R.string.cancel)), -1) { which ->
+                if (which == 0) {
+                    Engines.removeAt(this, idx)
+                    rebuild()
+                }
+            }
             true
         }
         val lp = LinearLayout.LayoutParams(-1, -2)
-        lp.topMargin = Fx.dp(this, 6)
+        lp.topMargin = Fx.dp(this, 8)   // the item-gap law
         row.layoutParams = lp
         return row
     }
 
+    /** the add-engine form — a ZEN bottom sheet (was a stock AlertDialog). */
     private fun showAdd() {
-        val col = LinearLayout(this)
-        col.orientation = LinearLayout.VERTICAL
-        val pad = Fx.dp(this, 20)
-        col.setPadding(pad, Fx.dp(this, 10), pad, Fx.dp(this, 4))
+        val body = Ui.sheetBody(this)
+        val title = TextView(this)
+        title.text = "Add search engine"
+        title.textSize = 18f
+        title.typeface = Ui.medium()
+        title.setTextColor(ZenTokens.textPrimary(this))
+        title.setPadding(Fx.dp(this, 6), Fx.dp(this, 12), Fx.dp(this, 6), Fx.dp(this, 8))
+        body.addView(title, LinearLayout.LayoutParams(-1, -2))
+
         val name = EditText(this)
         name.hint = "Name (Wikipedia)"
-        col.addView(name, LinearLayout.LayoutParams(-1, -2))
+        name.setSingleLine()
+        name.background = ZenTokens.pillBg(this)
+        name.setPadding(Fx.dp(this, 16), Fx.dp(this, 12), Fx.dp(this, 16), Fx.dp(this, 12))
+        body.addView(name, LinearLayout.LayoutParams(-1, -2))
         val url = EditText(this)
         url.hint = "URL with %s — https://en.m.wikipedia.org/w/index.php?search=%s"
-        col.addView(url, LinearLayout.LayoutParams(-1, -2))
+        url.setSingleLine()
+        url.background = ZenTokens.pillBg(this)
+        url.setPadding(Fx.dp(this, 16), Fx.dp(this, 12), Fx.dp(this, 16), Fx.dp(this, 12))
+        body.addView(url, LinearLayout.LayoutParams(-1, -2))
         val bang = EditText(this)
         bang.hint = "Bang keyword (w) — optional"
-        col.addView(bang, LinearLayout.LayoutParams(-1, -2))
-        androidx.appcompat.app.AlertDialog.Builder(this)
-                .setTitle("Add search engine")
-                .setView(col)
-                .setPositiveButton(R.string.add) { _, _ ->
-                    val err = Engines.add(this, name.text.toString(), url.text.toString(),
-                            bang.text.toString())
-                    if (err != null) Fx.toast(this, err)
-                    rebuild()
-                }
-                .setNegativeButton(R.string.cancel, null)
-                .show()
+        bang.setSingleLine()
+        bang.background = ZenTokens.pillBg(this)
+        bang.setPadding(Fx.dp(this, 16), Fx.dp(this, 12), Fx.dp(this, 16), Fx.dp(this, 12))
+        body.addView(bang, LinearLayout.LayoutParams(-1, -2))
+
+        val add = Ui.filled(this, getString(R.string.add))
+        add.setOnClickListener {
+            val err = Engines.add(this, name.text.toString(), url.text.toString(),
+                    bang.text.toString())
+            if (err != null) Fx.toast(this, err)
+            dismissBody(body)
+            rebuild()
+        }
+        val alp = LinearLayout.LayoutParams(-1, Fx.dp(this, 48))
+        alp.topMargin = Fx.dp(this, 14)
+        body.addView(add, alp)
+        Ui.showSheet(this, body)
+    }
+
+    private fun dismissBody(body: View) {
+        try {
+            var p: View? = body
+            while (p != null) {
+                if (p is android.app.Dialog) { p.dismiss(); return }
+                val parent = p.parent
+                p = if (parent is View) parent else null
+            }
+        } catch (ignored: Throwable) { }
     }
 }

@@ -49,7 +49,7 @@ public class AppearanceActivity extends AppCompatActivity {
      * default skin — but the id mapping is explicit (SKIN_IDS), so the
      * display order never renumbers the stored pref. */
     private static final String[][] SKINS = {
-            {"Voltage", "Obsidian Voltage — OLED-black glass, electric cyan-indigo, the floating capsule"},
+            {"Zen", "Zen — warm neutrals, calm terracotta accent, the floating capsule"},
             {"Classic", "The original Bolt look — clean light, dark, or follow system"},
             {"Aura", "Violet glass — smoked indigo or frosted lilac, with real blur"},
             {"Mono", "Flat monochrome — paper & ink; sharp corners, bold icons"},
@@ -60,8 +60,9 @@ public class AppearanceActivity extends AppCompatActivity {
     private static final int[] SKIN_IDS = {5, 0, 1, 2, 3, 4};
     /** preview swatches per skin: {lightBg, lightSurface, darkBg, darkSurface, accentDark, accentLight} */
     private static final int[][] SWATCHES = {
-            // Voltage: #F8FAFC paper / #F7F8FC glass over the #07090E OLED canvas
-            {0xFFF8FAFC, 0xFFF7F8FC, 0xFF07090E, 0xFF121722, 0xFF38BDF8, 0xFF4F46E5},
+            // Zen (wip7 re-tune of the wip6 Voltage skin, id 5): #F6F5F2 warm
+            // paper / #FFFFFF card over the #131315 warm obsidian canvas
+            {0xFFF6F5F2, 0xFFFFFFFF, 0xFF131315, 0xFF1C1C1F, 0xFFE8846B, 0xFFD4644A},
             {0xFFFAFAFD, 0xFFFFFFFF, 0xFF0E0E13, 0xFF1A1A22, 0xFF3E8BFF, 0xFF3E8BFF},
             {0xFFF4F1FD, 0xFFF9F6FF, 0xFF0C0A1E, 0xFF161430, 0xFF9A7BFF, 0xFF7B5CFF},
             {0xFFFFFFFF, 0xFFFFFFFF, 0xFF000000, 0xFF0A0A0A, 0xFFEDEDED, 0xFF111111},

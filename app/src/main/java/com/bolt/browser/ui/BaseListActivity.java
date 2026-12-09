@@ -305,23 +305,32 @@ public abstract class BaseListActivity extends AppCompatActivity {
             rv.setLayoutManager(new LinearLayoutManager(this));
         }
         rv.setAdapter(adapter);
-        // v1.3.34: the gap between card rows (cards are separate surfaces —
-        // LibreTube/Google settings grouping, no dividers)
+        // v1.4.37-beta6 (WIP 7 P4) — THE GROUPED-INSET GEOMETRY: rows in
+        // the SAME section touch (the stroke pair overlaps by 1px = ONE
+        // internal hairline); a GROUP-FIRST row opens a fresh card with
+        // the 8dp item gap above it (the section label carries the 20dp
+        // section gap). The 2-column tile grid retired.
         rv.addItemDecoration(new RecyclerView.ItemDecoration() {
             @Override
             public void getItemOffsets(@NonNull android.graphics.Rect outRect,
                     @NonNull View view, @NonNull RecyclerView parent,
                     @NonNull RecyclerView.State state) {
-                // v1.3.40: gap 4→6dp — the density pass overshot into the
-                // "everything feels cramped" field report; one notch back.
-                int gap = Fx.dp(BaseListActivity.this, 6);
                 int pos = parent.getChildAdapterPosition(view);
-                outRect.top = pos == 0 ? 0 : gap;
-                // v1.4.37-beta4 (P6) — the grid's horizontal gutters
-                if (rowsAsCards()) {
-                    outRect.left = Fx.dp(BaseListActivity.this, 3);
-                    outRect.right = Fx.dp(BaseListActivity.this, 3);
-                }
+                outRect.top = 0;
+                outRect.left = 0;
+                outRect.right = 0;
+                if (pos <= 0) return;
+                try {
+                    Object prev = items.get(pos - 1);
+                    if (prev instanceof String) {
+                        // the row opens a group: the 8dp gap (the item-gap law)
+                        outRect.top = Fx.dp(BaseListActivity.this,
+                                com.bolt.browser.util.ZenTokens.GAP_ITEM_DP);
+                    } else {
+                        // inside a group: rows touch, strokes overlap by 1px
+                        outRect.top = -Math.max(1, Fx.dp(BaseListActivity.this, 1));
+                    }
+                } catch (Throwable t) { }
             }
         });
         findViewById(R.id.btn_g_back).setOnClickListener(v -> finish());
@@ -349,11 +358,12 @@ public abstract class BaseListActivity extends AppCompatActivity {
     protected abstract String title();
     protected abstract void build();
 
-    /** v1.4.37-beta4 (P6) — THE CARD GRID MODE: the settings section
-     *  screens render compact cards in 2 columns (~2x the rows per
-     *  screen — the maintainer's QoL ask); section headers span both
-     *  columns. Every row keeps its hold-for-description (the bind
-     *  path's MenuCards.explain is unchanged). */
+    /** v1.4.37-beta4 (P6) — THE CARD GRID MODE. v1.4.37-beta6 (WIP 7 P4):
+     *  RETIRED — the Zen round renders ONE column of GROUPED INSET CARDS
+     *  (16dp rounded containers, internal 1px hairlines, full clear
+     *  titles — the "cramped Opera-style tiles" the spec eliminates).
+     *  The method stays (subclass overrides now return false) so the
+     *  render path keeps its single shape. */
     protected boolean rowsAsCards() { return false; }
 
     protected void setRows(List<Row> list) {
@@ -433,19 +443,14 @@ public abstract class BaseListActivity extends AppCompatActivity {
             int lay = viewType == TYPE_SECTION
                     ? R.layout.item_section_label : R.layout.item_list_row;
             View v;
-            if (viewType == TYPE_ROW && rowsAsCards()) {
-                // v1.4.37-beta4 (P6) — the compact card row (same ids, the
-                // H holder is shared; the 2-column grid does the density)
-                v = LayoutInflater.from(parent.getContext())
-                        .inflate(R.layout.item_card_row, parent, false);
-            } else {
-                v = LayoutInflater.from(parent.getContext())
-                        .inflate(lay, parent, false);
-                if (viewType == TYPE_ROW) {
-                    // v1.3.35: per-skin corner radius (Mono sharp, Origins round)
-                    // — a programmatic rowBg instead of the fixed-16dp XML one
-                    try { v.setBackground(Ui.rowBg(BaseListActivity.this)); } catch (Throwable ignored) {}
-                }
+            // v1.4.37-beta6 (WIP 7 P4): item_card_row (the Opera-style tile)
+            // RETIRED — every row is the shared zen row (item_list_row)
+            v = LayoutInflater.from(parent.getContext())
+                    .inflate(lay, parent, false);
+            if (viewType == TYPE_ROW) {
+                // v1.3.35: per-skin corner radius (Mono sharp, Origins round)
+                // — a programmatic rowBg instead of the fixed-16dp XML one
+                try { v.setBackground(Ui.rowBg(BaseListActivity.this)); } catch (Throwable ignored) {}
             }
             return new H(v);
         }
@@ -469,12 +474,32 @@ public abstract class BaseListActivity extends AppCompatActivity {
             } else {
                 h.icon.setVisibility(View.INVISIBLE);
             }
-            // v1.4.37 wip5 (P6) — the TILE title: the pinned <=2-word
-            // alternative (TileTitles.shorter); the FULL title stays in
-            // the hold-for-description dialog below (it owns the long
-            // text — the tile never renders it)
-            h.title.setText(com.bolt.browser.util.TileTitles.shorter(
-                    r.title == null ? "" : r.title));
+            // v1.4.37-beta6 (WIP 7 P4) — THE ZEN GROUPED-INSET CARD: every
+            // row paints the group's card — the 16dp surface fill + the 1px
+            // hairline, corners rounded only at the group's outer edges
+            // (first: top; last: bottom); touching rows inside a group
+            // overlap their strokes by 1px = ONE internal hairline.
+            boolean first = pos == 0 || items.get(pos - 1) instanceof String;
+            boolean last = pos == items.size() - 1 || items.get(pos + 1) instanceof String;
+            try {
+                float zr = Fx.dp(BaseListActivity.this,
+                        com.bolt.browser.util.ZenTokens.RADIUS_CARD_DP);
+                android.graphics.drawable.GradientDrawable zg =
+                        new android.graphics.drawable.GradientDrawable();
+                zg.setColor(Fx.surface(BaseListActivity.this));
+                zg.setCornerRadii(new float[]{first ? zr : 0, first ? zr : 0,
+                        first ? zr : 0, first ? zr : 0,
+                        last ? zr : 0, last ? zr : 0,
+                        last ? zr : 0, last ? zr : 0});
+                zg.setStroke(Math.max(1, Fx.dp(BaseListActivity.this, 1)),
+                        Fx.outline(BaseListActivity.this));
+                h.itemView.setBackground(zg);
+                h.itemView.setElevation(0f);   // the 0dp law — hairlines only
+            } catch (Throwable ignored) { }
+            // v1.4.37-beta6 (WIP 7 P4) — THE FULL-TITLE LAW: TileTitles'
+            // abbreviations retired; a setting's name is its full clear
+            // self (the concise 1-line description rides r.sub).
+            h.title.setText(r.title == null ? "" : r.title);
             // v1.3.39: long-press → the explainer popup
             if (r.hint != null) {
                 com.bolt.browser.util.MenuCards.explainRow(h.itemView,
@@ -510,9 +535,9 @@ public abstract class BaseListActivity extends AppCompatActivity {
                 if (r.click != null) { r.click.onClick(v); return true; }
                 return false;
             });
-            // light skins get a whisper of elevation on the row cards
-            h.itemView.setElevation(Ui.wantShadows(BaseListActivity.this)
-                    ? Fx.dp(BaseListActivity.this, 1) : 0);
+            // v1.4.37-beta6 (WIP 7 P4): the 1dp elevation whisper retired —
+            // hairlines separate surfaces, never shadows (the 0dp law)
+            h.itemView.setElevation(0f);
         }
 
         private void addChevron(H h) {

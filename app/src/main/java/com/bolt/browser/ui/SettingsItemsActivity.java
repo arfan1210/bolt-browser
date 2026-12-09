@@ -30,7 +30,8 @@ public class SettingsItemsActivity extends BaseListActivity {
     /** v1.4.37-beta4 (P6) — the section screens render the CARD GRID
      *  (2 columns, ~2x the rows per screen — the maintainer's QoL ask). */
     @Override
-    protected boolean rowsAsCards() { return true; }
+    // v1.4.37-beta6 (WIP 7 P4): the tile grid retired — one column of grouped inset cards
+    protected boolean rowsAsCards() { return false; }
 
     @Override
     protected String title() {
@@ -304,11 +305,13 @@ public class SettingsItemsActivity extends BaseListActivity {
                         startActivity(new Intent(this, com.bolt.browser.ui.PasswordVaultActivity.class)));
         vault.sub = "The login vault behind the device credential";
         rows.add(vault);
-        // v1.3.39 — PROFILES (menu-3 #13).
-        Row prof = choice(R.drawable.ic_person, "Address & card profiles",
+        // v1.3.39 — PROFILES (menu-3 #13). v1.4.37-beta6 (WIP 7 P4): the
+        // ONE-ROUTE LAW — profiles live UNDER Workspaces now (this row opens
+        // the consolidated home; no duplicate profile route).
+        Row prof = choice(R.drawable.ic_person, "Workspaces",
                 com.bolt.browser.util.Profiles.count(this) + " profiles · encrypted", () ->
-                        startActivity(new Intent(this, com.bolt.browser.ui.ProfilesActivity.class)));
-        prof.sub = "Encrypted autofill profiles offered on matching forms";
+                        startActivity(new Intent(this, com.bolt.browser.ui.WorkspacesActivity.class)));
+        prof.sub = "Named spaces — each carries its own tabs, profile and sessions";
         rows.add(prof);
     }
 

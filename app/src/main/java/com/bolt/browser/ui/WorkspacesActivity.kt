@@ -1,19 +1,16 @@
 package com.bolt.browser.ui
 
 import android.graphics.drawable.GradientDrawable
-import android.os.Bundle
 import android.view.Gravity
 import android.view.View
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.app.AppCompatActivity
 import com.bolt.browser.R
 import com.bolt.browser.util.Fx
-import com.bolt.browser.util.MenuCards
 import com.bolt.browser.util.Ui
 import com.bolt.browser.util.Workspaces
+import com.bolt.browser.util.ZenTokens
 
 /**
  * v1.3.40 — WORKSPACES (new code → Kotlin; field task 15): the Chrome-style
@@ -25,38 +22,27 @@ import com.bolt.browser.util.Workspaces
  * outgoing space and loads the target's tabs into the single live session
  * (close-all + reopen, exactly the restore flow the session manager used —
  * tabs.json still describes exactly one set, so last-tabs recovery and the
- * no-multiple-sessions rule are untouched). Cookie isolation is a round-5
- * follow-up; this pass swaps tabs + the backup profile name.
+ * no-multiple-sessions rule are untouched).
  *
- * Reached from: surface Settings → Workspaces card, the browser 3-dot menu
- * (normal mode only), deep settings → General, and both settings searches.
+ * v1.4.37-beta6 (WIP 7 P4) — THE ZEN CONSOLIDATION:
+ *  - migrated onto [ZenSubActivity] (the shared chrome);
+ *  - THE ONE-ROUTE LAW: Profiles (address & card) + Sessions now live
+ *    UNDER Workspaces — the duplicate profile/session routes retired from
+ *    Settings and the browser menu; this screen is THE home;
+ *  - THE NESTED-BOX LAW: the boxes-inside-boxes action card strips are
+ *    GONE — each space is ONE clean single-tap row (tap = the primary
+ *    action) with a trailing overflow icon (a choice sheet);
+ *  - the stock AlertDialogs (new / rename / profile / delete) ride the
+ *    ZEN sheets (Ui.showSheet / Ui.choiceSheet — the §5 law).
  */
-class WorkspacesActivity : AppCompatActivity() {
+class WorkspacesActivity : ZenSubActivity() {
+
+    override val zenTitle = "Workspaces"
 
     private var list: LinearLayout? = null
     private val incognito get() = com.bolt.browser.core.TabManager.INCOGNITO
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        Fx.theme(this)
-        super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_generic_list)
-        findViewById<TextView>(R.id.tv_g_title).text = "Workspaces"
-        findViewById<View>(R.id.rv_g).visibility = View.GONE
-        findViewById<View>(R.id.btn_g_back).post {
-            findViewById<android.widget.ImageButton>(R.id.btn_g_back).setColorFilter(Fx.dim(this))
-        }
-        findViewById<View>(R.id.btn_g_back).setOnClickListener { finish() }
-
-        val root = LinearLayout(this)
-        root.orientation = LinearLayout.VERTICAL
-        val pad = Fx.dp(this, 18)
-        root.setPadding(pad, pad, pad, pad + Fx.dp(this, 12))
-        val scroller = android.widget.ScrollView(this)
-        scroller.setFillViewport(true)
-        scroller.addView(root, LinearLayout.LayoutParams(-1, -2))
-        (findViewById<View>(R.id.btn_g_back).parent.parent as android.view.ViewGroup)
-                .addView(scroller, LinearLayout.LayoutParams(-1, 0, 1f))
-
+    override fun buildContent(root: LinearLayout) {
         val note = TextView(this)
         note.text = if (incognito) {
             "Read-only in private mode — open Workspaces from the normal browser to switch spaces."
@@ -66,13 +52,30 @@ class WorkspacesActivity : AppCompatActivity() {
                     "recovery are never touched."
         }
         note.textSize = 13f
-        note.setTextColor(Fx.dim(this))
+        note.setTextColor(ZenTokens.textSecondary(this))
         note.setPadding(0, 0, 0, Fx.dp(this, 10))
         root.addView(note, LinearLayout.LayoutParams(-1, -2))
 
         list = LinearLayout(this)
-        (list as LinearLayout).orientation = LinearLayout.VERTICAL
+        list!!.orientation = LinearLayout.VERTICAL
         root.addView(list, LinearLayout.LayoutParams(-1, -2))
+
+        // ---- v1.4.37-beta6 (WIP 7 P4) — THE CONSOLIDATION: Profiles and
+        // Sessions live UNDER Workspaces (their duplicate routes retired
+        // from Settings and the browser menu).
+        addSection(root, "In workspaces")
+        addRow(root, zenRowCard("Profiles",
+                "Address & card profiles (encrypted) — one-tap fill on matching forms",
+                R.drawable.ic_person,
+                "Encrypted autofill profiles offered on matching forms") {
+            startActivity(android.content.Intent(this, ProfilesActivity::class.java))
+        })
+        addRow(root, zenRowCard("Sessions",
+                "Named snapshots of the open tabs — reopen a whole set later",
+                R.drawable.ic_history,
+                "Save the current tabs under a name to reopen the set later") {
+            startActivity(android.content.Intent(this, SessionsActivity::class.java))
+        })
 
         val add = Ui.filled(this, "New workspace")
         add.setOnClickListener { Ui.tap(it); showNew() }
@@ -99,15 +102,14 @@ class WorkspacesActivity : AppCompatActivity() {
         return palette[Math.floorMod(name.hashCode(), palette.size)]
     }
 
+    /** ONE clean single-tap row (tap = the primary action) + a trailing
+     *  overflow icon — no nested card strips (the nested-box law). */
     private fun spaceCard(s: Workspaces.Space, isActive: Boolean): View {
         val row = LinearLayout(this)
-        row.orientation = LinearLayout.VERTICAL
-        row.background = Fx.cardBg(this, 0)
-        row.setPadding(Fx.dp(this, 16), Fx.dp(this, 13), Fx.dp(this, 16), Fx.dp(this, 13))
-
-        val head = LinearLayout(this)
-        head.orientation = LinearLayout.HORIZONTAL
-        head.gravity = Gravity.CENTER_VERTICAL
+        row.orientation = LinearLayout.HORIZONTAL
+        row.gravity = Gravity.CENTER_VERTICAL
+        row.background = ZenTokens.cardBg(this)
+        row.setPadding(Fx.dp(this, 16), Fx.dp(this, 14), Fx.dp(this, 12), Fx.dp(this, 14))
 
         // avatar circle with the space's initial
         val av = TextView(this)
@@ -120,7 +122,7 @@ class WorkspacesActivity : AppCompatActivity() {
         bg.shape = GradientDrawable.OVAL
         bg.setColor(avatarColor(s.name))
         av.background = bg
-        head.addView(av, LinearLayout.LayoutParams(Fx.dp(this, 44), Fx.dp(this, 44)))
+        row.addView(av, LinearLayout.LayoutParams(Fx.dp(this, 44), Fx.dp(this, 44)))
 
         val titles = LinearLayout(this)
         titles.orientation = LinearLayout.VERTICAL
@@ -128,84 +130,82 @@ class WorkspacesActivity : AppCompatActivity() {
         t.text = s.name
         t.textSize = 17f
         t.typeface = Ui.medium()
-        t.setTextColor(Fx.txt(this))
+        t.setTextColor(ZenTokens.textPrimary(this))
+        t.maxLines = 1
+        t.ellipsize = android.text.TextUtils.TruncateAt.END
         titles.addView(t, LinearLayout.LayoutParams(-1, -2))
         val d = TextView(this)
-        d.text = describe(s)
+        d.text = describe(s) + (if (isActive) "  ·  ACTIVE" else "")
         d.textSize = 13f
-        d.setTextColor(Fx.dim(this))
+        d.setTextColor(if (isActive) Fx.accent(this) else ZenTokens.textSecondary(this))
+        d.maxLines = 1
+        d.ellipsize = android.text.TextUtils.TruncateAt.END
         titles.addView(d, LinearLayout.LayoutParams(-1, -2))
         val hlp = LinearLayout.LayoutParams(0, -2, 1f)
         hlp.marginStart = Fx.dp(this, 14)
-        head.addView(titles, hlp)
+        row.addView(titles, hlp)
 
-        if (isActive) {
-            val chip = TextView(this)
-            chip.text = "ACTIVE"
-            chip.textSize = 11f
-            chip.typeface = Ui.medium()
-            chip.setTextColor(Fx.accent(this))
-            chip.setBackgroundResource(R.drawable.bg_chip)
-            chip.setPadding(Fx.dp(this, 10), Fx.dp(this, 4), Fx.dp(this, 10), Fx.dp(this, 4))
-            head.addView(chip, LinearLayout.LayoutParams(-2, -2))
+        // the trailing overflow icon (the nested action strip retired)
+        val more = android.widget.ImageView(this)
+        more.setImageResource(R.drawable.ic_more)
+        more.setColorFilter(Fx.dim(this))
+        more.background = getDrawable(R.drawable.bg_item_round)
+        more.setPadding(Fx.dp(this, 10), Fx.dp(this, 10), Fx.dp(this, 10), Fx.dp(this, 10))
+        row.addView(more, LinearLayout.LayoutParams(Fx.dp(this, 40), Fx.dp(this, 40)))
+        more.setOnClickListener {
+            Ui.tap(it)
+            showOverflowMenu(s, isActive)
         }
-        row.addView(head, LinearLayout.LayoutParams(-1, -2))
 
-        // action cards per space (hybrid tier, same DNA as the old sessions)
-        val cards = ArrayList<MenuCards.Card>()
-        if (isActive) {
-            cards.add(MenuCards.card(R.drawable.ic_person, "Profile",
-                    "The login name attached to this workspace — it rides along on backups and exports.",
-                    Runnable { editProfile(s) }))
-        } else if (!incognito) {
-            cards.add(MenuCards.card(R.drawable.ic_reload, "Switch",
-                    "Make this the live space: the open tabs are saved into the outgoing space, then this space's tabs open. Still ONE live session; last-tabs recovery is never touched.",
-                    Runnable { doSwitch(s) }))
+        // tap the row = the primary action (switch / edit profile)
+        row.setOnClickListener {
+            Ui.tap(it)
+            if (isActive) editProfile(s) else if (!incognito) doSwitch(s) else editProfile(s)
         }
-        if (!incognito) {
-            cards.add(MenuCards.card(R.drawable.ic_download, "Save tabs",
-                    "Copy the currently open tabs into this space without switching to it.",
-                    Runnable {
-                        val tabs = Workspaces.liveTabs(this)
-                        if (tabs.isEmpty()) { Fx.toast(this, "No open pages to save"); return@Runnable }
-                        Workspaces.save(this, s.name, s.profile, tabs)
-                        Fx.toast(this, "${tabs.size} tabs saved into \"${s.name}\"")
-                        rebuild()
-                    }))
-        }
-        cards.add(MenuCards.card(R.drawable.ic_edit, "Rename",
-                "Change this workspace's name.", Runnable { showRename(s) }))
-        cards.add(MenuCards.card(R.drawable.ic_share, "Share",
-                "Share this workspace as a plain list of links (title + URL per line).", Runnable {
+        val lp = LinearLayout.LayoutParams(-1, -2)
+        lp.topMargin = Fx.dp(this, 8)   // the item-gap law
+        row.layoutParams = lp
+        return row
+    }
+
+    /** the per-space actions — ONE choice sheet (was the nested card strip). */
+    private fun showOverflowMenu(s: Workspaces.Space, isActive: Boolean) {
+        val opts = ArrayList<String>()
+        if (isActive) opts.add("Edit profile")
+        else if (!incognito) opts.add("Switch to this space")
+        if (!incognito) opts.add("Save current tabs here")
+        opts.add("Rename")
+        opts.add("Share")
+        if (!isActive) opts.add("Delete")
+        Ui.choiceSheet(this, s.name, opts.toTypedArray(), -1) { which ->
+            when (opts[which]) {
+                "Edit profile" -> editProfile(s)
+                "Switch to this space" -> doSwitch(s)
+                "Save current tabs here" -> {
+                    val tabs = Workspaces.liveTabs(this)
+                    if (tabs.isEmpty()) { Fx.toast(this, "No open pages to save"); return@choiceSheet }
+                    Workspaces.save(this, s.name, s.profile, tabs)
+                    Fx.toast(this, "${tabs.size} tabs saved into \"${s.name}\"")
+                    rebuild()
+                }
+                "Rename" -> showRename(s)
+                "Share" -> {
                     try {
                         val i = android.content.Intent(android.content.Intent.ACTION_SEND)
                         i.type = "text/plain"
                         i.putExtra(android.content.Intent.EXTRA_TEXT, Workspaces.shareText(s))
                         startActivity(android.content.Intent.createChooser(i, "Share workspace"))
                     } catch (t: Throwable) { }
-                }))
-        if (!isActive) {
-            cards.add(MenuCards.card(R.drawable.ic_delete, "Delete",
-                    "Remove this workspace for good (the live space can't be deleted).",
-                    Runnable {
-                        AlertDialog.Builder(this)
-                                .setMessage("Delete \"${s.name}\"?")
-                                .setPositiveButton(R.string.yes) { _, _ ->
-                                    Workspaces.delete(this, s.name)
-                                    rebuild()
-                                }
-                                .setNegativeButton(R.string.no, null)
-                                .show()
-                    }))
+                }
+                "Delete" -> Ui.choiceSheet(this, "Delete \"${s.name}\"?",
+                        arrayOf("Delete workspace", getString(android.R.string.cancel)), -1) { w ->
+                    if (w == 0) {
+                        Workspaces.delete(this, s.name)
+                        rebuild()
+                    }
+                }
+            }
         }
-        val strip = MenuCards.cardStrip(this, cards)
-        strip.setPadding(0, Fx.dp(this, 8), 0, 0)
-        row.addView(strip, LinearLayout.LayoutParams(-1, -2))
-
-        val lp = LinearLayout.LayoutParams(-1, -2)
-        lp.topMargin = Fx.dp(this, 6)
-        row.layoutParams = lp
-        return row
     }
 
     private fun describe(s: Workspaces.Space): String {
@@ -244,62 +244,88 @@ class WorkspacesActivity : AppCompatActivity() {
         finish()
     }
 
+    /** the workspace-profile name ask — a ZEN sheet (was an AlertDialog). */
     private fun editProfile(s: Workspaces.Space) {
-        val et = EditText(this)
-        et.setText(s.profile)
-        AlertDialog.Builder(this)
-                .setTitle(R.string.profile)
-                .setMessage("The name attached to backups and exports while this workspace is live.")
-                .setView(et)
-                .setPositiveButton(R.string.save) { _, _ ->
-                    val n = et.text.toString().trim()
-                    Workspaces.save(this, s.name, n,
-                            if (s.name == Workspaces.active(this))
-                                Workspaces.liveTabs(this) else s.tabs)
-                    if (s.name == Workspaces.active(this)) {
-                        com.bolt.browser.util.Prefs.get(this).set("profileName", n)
-                    }
-                    rebuild()
-                }
-                .setNegativeButton(R.string.cancel, null)
-                .show()
+        textSheet(R.string.profile,
+                "The name attached to backups and exports while this workspace is live.",
+                null, s.profile, "Save") { n ->
+            Workspaces.save(this, s.name, n,
+                    if (s.name == Workspaces.active(this))
+                        Workspaces.liveTabs(this) else s.tabs)
+            if (s.name == Workspaces.active(this)) {
+                com.bolt.browser.util.Prefs.get(this).set("profileName", n)
+            }
+            rebuild()
+        }
     }
 
     private fun showRename(s: Workspaces.Space) {
-        val et = EditText(this)
-        et.setText(s.name)
-        AlertDialog.Builder(this)
-                .setTitle("Rename workspace")
-                .setView(et)
-                .setPositiveButton(R.string.save) { _, _ ->
-                    val n = et.text.toString().trim()
-                    if (n.isEmpty() || n == s.name) return@setPositiveButton
-                    if (!Workspaces.rename(this, s.name, n)) {
-                        Fx.toast(this, "That name is already used")
-                    }
-                    rebuild()
-                }
-                .setNegativeButton(R.string.cancel, null)
-                .show()
+        textSheet(0, "Rename workspace", null, s.name, "Save") { n ->
+            if (n.isEmpty() || n == s.name) return@textSheet
+            if (!Workspaces.rename(this, s.name, n)) {
+                Fx.toast(this, "That name is already used")
+            }
+            rebuild()
+        }
     }
 
     private fun showNew() {
+        textSheet(0, "New workspace", null, "", "Save") { n ->
+            if (n.isEmpty()) return@textSheet
+            if (Workspaces.list(this).any { it.name == n }) {
+                Fx.toast(this, "That name is already used")
+                return@textSheet
+            }
+            Workspaces.save(this, n, "", emptyList())
+            rebuild()
+        }
+    }
+
+    /** the shared text-input sheet (the §5 law: no stock input dialogs). */
+    private fun textSheet(titleRes: Int, titleText: String?, hint: String?, preset: String,
+                          btn: String, onDone: (String) -> Unit) {
+        val body = Ui.sheetBody(this)
+        val title = TextView(this)
+        title.text = if (titleRes != 0) getString(titleRes) else (titleText ?: "")
+        title.textSize = 18f
+        title.typeface = Ui.medium()
+        title.setTextColor(ZenTokens.textPrimary(this))
+        title.setPadding(Fx.dp(this, 6), Fx.dp(this, 12), Fx.dp(this, 6), Fx.dp(this, 8))
+        body.addView(title, LinearLayout.LayoutParams(-1, -2))
+        if (titleText != null && titleRes == 0) {
+            val msg = TextView(this)
+            msg.text = titleText
+            msg.textSize = 13f
+            msg.setTextColor(ZenTokens.textSecondary(this))
+            msg.setPadding(Fx.dp(this, 6), 0, Fx.dp(this, 6), Fx.dp(this, 6))
+            body.addView(msg, LinearLayout.LayoutParams(-1, -2))
+        }
         val et = EditText(this)
-        et.hint = "Workspace name"
-        AlertDialog.Builder(this)
-                .setTitle("New workspace")
-                .setView(et)
-                .setPositiveButton(R.string.save) { _, _ ->
-                    val n = et.text.toString().trim()
-                    if (n.isEmpty()) return@setPositiveButton
-                    if (Workspaces.list(this).any { it.name == n }) {
-                        Fx.toast(this, "That name is already used")
-                        return@setPositiveButton
-                    }
-                    Workspaces.save(this, n, "", emptyList())
-                    rebuild()
-                }
-                .setNegativeButton(R.string.cancel, null)
-                .show()
+        et.hint = hint
+        et.setText(preset)
+        et.setSingleLine()
+        et.background = ZenTokens.pillBg(this)
+        et.setPadding(Fx.dp(this, 16), Fx.dp(this, 12), Fx.dp(this, 16), Fx.dp(this, 12))
+        body.addView(et, LinearLayout.LayoutParams(-1, -2))
+        val ok = Ui.filled(this, btn)
+        ok.setOnClickListener {
+            onDone(et.text.toString().trim())
+            dismissBody(body)
+        }
+        val lp = LinearLayout.LayoutParams(-1, Fx.dp(this, 48))
+        lp.topMargin = Fx.dp(this, 14)
+        body.addView(ok, lp)
+        Ui.showSheet(this, body)
+    }
+
+    private fun dismissBody(body: View) {
+        try {
+            var p: View? = body
+            while (p != null) {
+                if (p is android.app.Dialog) { p.dismiss(); return }
+                val parent = p.parent
+                p = if (parent is View) parent else null
+            }
+        } catch (ignored: Throwable) { }
     }
 }

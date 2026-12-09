@@ -6,50 +6,38 @@ import android.view.View
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.app.AppCompatActivity
 import com.bolt.browser.R
 import com.bolt.browser.util.Fx
-import com.bolt.browser.util.MenuCards
-import com.bolt.browser.util.Prefs
 import com.bolt.browser.util.Sessions
 import com.bolt.browser.util.Ui
+import com.bolt.browser.util.ZenTokens
 
 /**
  * v1.3.39 — the SESSION MANAGER screen (new code → Kotlin; menu-3 item
- * 15). Reached from Deep settings → General (only while the toggle is
- * on). Save = name + snapshot of the open tabs; restore ASKS append vs
+ * 15). Save = name + snapshot of the open tabs; restore ASKS append vs
  * replace so the single-session model and the last-tabs recovery stay
  * untouched; share exports the session as a link list.
+ *
+ * v1.4.37-beta6 (WIP 7 P4) — THE ZEN PASS:
+ *  - migrated onto [ZenSubActivity] (the shared chrome — the
+ *    activity_generic_list injection pattern retired);
+ *  - THE NESTED-BOX LAW: the boxes-inside-boxes card strip inside every
+ *    session card is GONE — each session is ONE clean single-tap row (tap
+ *    = restore) with a trailing overflow icon (a sheet: Restore / Share /
+ *    Delete);
+ *  - the stock AlertDialogs (the save-name input + the restore ask) ride
+ *    the ZEN sheets (Ui.showSheet / Ui.choiceSheet — the §5 law).
  */
-class SessionsActivity : AppCompatActivity() {
+class SessionsActivity : ZenSubActivity() {
+
+    override val zenTitle = "Sessions"
 
     private var list: LinearLayout? = null
     private var emptyState: LinearLayout? = null
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        Fx.theme(this)
-        super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_generic_list)
-        findViewById<TextView>(R.id.tv_g_title).text = "Sessions"
-        findViewById<View>(R.id.rv_g).visibility = View.GONE
-        findViewById<View>(R.id.btn_g_back).post {
-            findViewById<android.widget.ImageButton>(R.id.btn_g_back).setColorFilter(Fx.dim(this))
-        }
-        findViewById<View>(R.id.btn_g_back).setOnClickListener { finish() }
-
-        val root = LinearLayout(this)
-        root.orientation = LinearLayout.VERTICAL
-        val pad = Fx.dp(this, 18)
-        root.setPadding(pad, pad, pad, pad + Fx.dp(this, 12))
-        val scroller = android.widget.ScrollView(this)
-        scroller.setFillViewport(true)
-        scroller.addView(root, LinearLayout.LayoutParams(-1, -2))
-        (findViewById<View>(R.id.btn_g_back).parent.parent as android.view.ViewGroup)
-                .addView(scroller, LinearLayout.LayoutParams(-1, 0, 1f))
-
+    override fun buildContent(root: LinearLayout) {
         list = LinearLayout(this)
-        (list as LinearLayout).orientation = LinearLayout.VERTICAL
+        list!!.orientation = LinearLayout.VERTICAL
         root.addView(list, LinearLayout.LayoutParams(-1, -2))
 
         emptyState = Ui.emptyState(this, R.drawable.ic_history,
@@ -76,24 +64,44 @@ class SessionsActivity : AppCompatActivity() {
         return out
     }
 
+    /** the save-name ask — a ZEN sheet (was a stock AlertDialog). */
     private fun showSave() {
         val tabs = currentTabs()
         if (tabs.isEmpty()) { Fx.toast(this, "No open pages to save"); return }
+        val body = Ui.sheetBody(this)
+        val title = TextView(this)
+        title.text = "Save session (${tabs.size} tabs)"
+        title.textSize = 18f
+        title.typeface = Ui.medium()
+        title.setTextColor(ZenTokens.textPrimary(this))
+        title.setPadding(Fx.dp(this, 6), Fx.dp(this, 12), Fx.dp(this, 6), Fx.dp(this, 8))
+        body.addView(title, LinearLayout.LayoutParams(-1, -2))
         val et = EditText(this)
         et.hint = "Session name"
-        AlertDialog.Builder(this)
-                .setTitle("Save session (${tabs.size} tabs)")
-                .setView(et)
-                .setPositiveButton(R.string.save) { _, _ ->
-                    val n = et.text.toString().trim().ifEmpty {
-                        java.text.SimpleDateFormat("MMM d HH:mm", java.util.Locale.US)
-                                .format(java.util.Date())
-                    }
-                    if (Sessions.save(this, n, tabs)) Fx.toast(this, "Session saved")
-                    rebuild()
-                }
-                .setNegativeButton(R.string.cancel, null)
-                .show()
+        et.setSingleLine()
+        et.background = ZenTokens.pillBg(this)
+        et.setPadding(Fx.dp(this, 16), Fx.dp(this, 12), Fx.dp(this, 16), Fx.dp(this, 12))
+        body.addView(et, LinearLayout.LayoutParams(-1, -2))
+        val saveBtn = Ui.filled(this, getString(R.string.save))
+        saveBtn.setOnClickListener {
+            val n = et.text.toString().trim().ifEmpty {
+                java.text.SimpleDateFormat("MMM d HH:mm", java.util.Locale.US)
+                        .format(java.util.Date())
+            }
+            if (Sessions.save(this, n, tabs)) Fx.toast(this, "Session saved")
+            sheetDismiss(body)
+            rebuild()
+        }
+        val lp = LinearLayout.LayoutParams(-1, Fx.dp(this, 48))
+        lp.topMargin = Fx.dp(this, 14)
+        body.addView(saveBtn, lp)
+        Ui.showSheet(this, body)
+    }
+
+    private fun sheetDismiss(body: View) {
+        try {
+            (body.parent?.parent as? android.app.Dialog)?.dismiss()
+        } catch (ignored: Throwable) { }
     }
 
     private fun rebuild() {
@@ -104,55 +112,81 @@ class SessionsActivity : AppCompatActivity() {
         for ((i, s) in ss.withIndex()) host.addView(sessionRow(s, i))
     }
 
+    /** ONE clean single-tap row (tap = the restore ask) + a trailing
+     *  overflow icon (Restore / Share / Delete) — no nested boxes. */
     private fun sessionRow(s: Sessions.Saved, idx: Int): View {
         val row = LinearLayout(this)
-        row.orientation = LinearLayout.VERTICAL
-        row.background = Fx.cardBg(this, 0)
-        row.setPadding(Fx.dp(this, 16), Fx.dp(this, 13), Fx.dp(this, 16), Fx.dp(this, 13))
+        row.orientation = LinearLayout.HORIZONTAL
+        row.gravity = Gravity.CENTER_VERTICAL
+        row.background = ZenTokens.cardBg(this)
+        row.setPadding(Fx.dp(this, 16), Fx.dp(this, 14), Fx.dp(this, 12), Fx.dp(this, 14))
+
+        val col = LinearLayout(this)
+        col.orientation = LinearLayout.VERTICAL
         val t = TextView(this)
         t.text = s.name
         t.textSize = 16f
         t.typeface = Ui.medium()
-        t.setTextColor(Fx.txt(this))
-        row.addView(t, LinearLayout.LayoutParams(-1, -2))
+        t.setTextColor(ZenTokens.textPrimary(this))
+        t.maxLines = 1
+        t.ellipsize = android.text.TextUtils.TruncateAt.END
+        col.addView(t, LinearLayout.LayoutParams(-1, -2))
         val d = TextView(this)
         d.text = java.text.SimpleDateFormat("MMM d, HH:mm", java.util.Locale.US)
                 .format(java.util.Date(s.at)) + " · " + s.tabs.size + " tabs"
         d.textSize = 13f
-        d.setTextColor(Fx.dim(this))
-        row.addView(d, LinearLayout.LayoutParams(-1, -2))
+        d.setTextColor(ZenTokens.textSecondary(this))
+        d.maxLines = 1
+        col.addView(d, LinearLayout.LayoutParams(-1, -2))
+        row.addView(col, LinearLayout.LayoutParams(0, -2, 1f))
 
-        // quick action cards: restore / share / delete
-        val cards = ArrayList<MenuCards.Card>()
-        cards.add(MenuCards.card(R.drawable.ic_reload, "Restore", "Reopen this session's tabs — you choose whether to add them to the open tabs or replace them (the live session and last-tabs recovery are never touched).", Runnable { askRestore(s) }))
-        cards.add(MenuCards.card(R.drawable.ic_share, "Share", "Share the session as a plain list of links (title + URL per line).", Runnable {
-            try {
-                val i = android.content.Intent(android.content.Intent.ACTION_SEND)
-                i.type = "text/plain"
-                i.putExtra(android.content.Intent.EXTRA_TEXT, Sessions.shareText(s))
-                startActivity(android.content.Intent.createChooser(i, "Share session"))
-            } catch (t: Throwable) { }
-        }))
-        cards.add(MenuCards.card(R.drawable.ic_delete, "Delete", "Remove this saved session for good.", Runnable {
-            Sessions.deleteAt(this, idx); rebuild()
-        }))
-        val strip = MenuCards.cardStrip(this, cards)
-        strip.setPadding(0, Fx.dp(this, 8), 0, 0)
-        row.addView(strip, LinearLayout.LayoutParams(-1, -2))
+        // the trailing overflow icon (the boxes-inside-boxes strip retired)
+        val more = android.widget.ImageView(this)
+        more.setImageResource(R.drawable.ic_more)
+        more.setColorFilter(Fx.dim(this))
+        more.background = getDrawable(R.drawable.bg_item_round)
+        more.setPadding(Fx.dp(this, 10), Fx.dp(this, 10), Fx.dp(this, 10), Fx.dp(this, 10))
+        row.addView(more, LinearLayout.LayoutParams(Fx.dp(this, 40), Fx.dp(this, 40)))
+        more.setOnClickListener {
+            Ui.tap(it)
+            Ui.choiceSheet(this, s.name,
+                    arrayOf("Restore", "Share", "Delete"), -1) { which ->
+                when (which) {
+                    0 -> askRestore(s)
+                    1 -> {
+                        try {
+                            val i = android.content.Intent(android.content.Intent.ACTION_SEND)
+                            i.type = "text/plain"
+                            i.putExtra(android.content.Intent.EXTRA_TEXT, Sessions.shareText(s))
+                            startActivity(android.content.Intent.createChooser(i, "Share session"))
+                        } catch (t: Throwable) { }
+                    }
+                    2 -> {
+                        Sessions.deleteAt(this, idx)
+                        rebuild()
+                    }
+                }
+            }
+        }
+
+        // tap the row itself = the restore ask
+        row.setOnClickListener {
+            Ui.tap(it)
+            askRestore(s)
+        }
         val lp = LinearLayout.LayoutParams(-1, -2)
-        lp.topMargin = Fx.dp(this, 6)
+        lp.topMargin = Fx.dp(this, 8)   // the item-gap law
         row.layoutParams = lp
         return row
     }
 
+    /** the restore ask — a ZEN choice sheet (was a stock AlertDialog). */
     private fun askRestore(s: Sessions.Saved) {
-        AlertDialog.Builder(this)
-                .setTitle("Restore \"${s.name}\"")
-                .setMessage("${s.tabs.size} tabs — add them to the open tabs, or replace what is open now?")
-                .setPositiveButton("Add to tabs") { _, _ -> restore(s, false) }
-                .setNeutralButton("Replace") { _, _ -> restore(s, true) }
-                .setNegativeButton(R.string.cancel, null)
-                .show()
+        Ui.choiceSheet(this, "Restore \"${s.name}\"",
+                arrayOf("Add to open tabs (${s.tabs.size} tabs)",
+                        "Replace open tabs (${s.tabs.size} tabs)"), -1) { which ->
+            restore(s, which == 1)
+        }
     }
 
     private fun restore(s: Sessions.Saved, replace: Boolean) {

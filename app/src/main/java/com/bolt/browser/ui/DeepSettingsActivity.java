@@ -53,7 +53,8 @@ public class DeepSettingsActivity extends BaseListActivity {
     /** v1.4.37-beta4 (P6) — the section screens render the CARD GRID
      *  (2 columns, ~2x the rows per screen — the maintainer's QoL ask). */
     @Override
-    protected boolean rowsAsCards() { return true; }
+    // v1.4.37-beta6 (WIP 7 P4): the tile grid retired — one column of grouped inset cards
+    protected boolean rowsAsCards() { return false; }
 
     @Override
     protected void build() {
@@ -356,7 +357,7 @@ public class DeepSettingsActivity extends BaseListActivity {
                         startActivity(new Intent(this, PasswordVaultActivity.class))));
         out.add(new Entry(R.drawable.ic_person, "Address & card profiles",
                 getString(R.string.cat_privacy), () ->
-                        startActivity(new Intent(this, ProfilesActivity.class))));
+                        startActivity(new Intent(this, WorkspacesActivity.class))));
 
         Runnable m = deep("media");
         out.add(new Entry(R.drawable.ic_volume, getString(R.string.background_play),

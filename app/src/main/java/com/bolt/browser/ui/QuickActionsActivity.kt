@@ -5,14 +5,13 @@ import android.view.Gravity
 import android.view.View
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.TextView
-import androidx.appcompat.app.AppCompatActivity
 import com.bolt.browser.R
 import com.bolt.browser.util.Fx
 import com.bolt.browser.util.Prefs
 import com.bolt.browser.util.QuickActions
 import com.bolt.browser.util.Ui
+import com.bolt.browser.util.ZenTokens
 
 /**
  * v1.3.38 — the QUICK ACTIONS settings screen (new code → Kotlin, per the
@@ -24,39 +23,30 @@ import com.bolt.browser.util.Ui
  *
  * Entry points: Appearance → Interaction → "Long-press toolbar buttons",
  * and the Settings search index.
+ *
+ * v1.4.37-beta6 (WIP 7 P4): migrated onto [ZenSubActivity] (the shared
+ * chrome); the rows list the CURRENT toolbar vocabulary — the merged
+ * "overflow" slot + the retired reload button's absence ride automatically
+ * through QuickActions.BUTTONS.
  */
-class QuickActionsActivity : AppCompatActivity() {
+class QuickActionsActivity : ZenSubActivity() {
+
+    override val zenTitle
+        get() = getString(R.string.long_press_actions)
 
     private lateinit var prefs: Prefs
     private var rows: LinearLayout? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        Fx.theme(this)
-        super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_generic_list)
         prefs = Prefs.get(this)
-        findViewById<TextView>(R.id.tv_g_title).text = getString(R.string.long_press_actions)
-        findViewById<View>(R.id.rv_g).visibility = View.GONE
-        findViewById<View>(R.id.btn_g_back).post {
-            findViewById<android.widget.ImageButton>(R.id.btn_g_back).setColorFilter(Fx.dim(this))
-        }
-        findViewById<View>(R.id.btn_g_back).setOnClickListener { finish() }
+        super.onCreate(savedInstanceState)
+    }
 
-        val list = LinearLayout(this)
-        list.orientation = LinearLayout.VERTICAL
-        val pad = Fx.dp(this, 18)
-        list.setPadding(pad, pad, pad, pad + Fx.dp(this, 12))
-        val scroller = ScrollView(this)
-        scroller.setFillViewport(true)
-        scroller.overScrollMode = View.OVER_SCROLL_NEVER
-        scroller.addView(list, LinearLayout.LayoutParams(-1, -2))
-        (findViewById<View>(R.id.btn_g_back).parent.parent as android.view.ViewGroup)
-                .addView(scroller, LinearLayout.LayoutParams(-1, 0, 1f))
-
+    override fun buildContent(list: LinearLayout) {
         val intro = TextView(this)
         intro.text = getString(R.string.long_press_actions_desc)
         intro.textSize = 13f
-        intro.setTextColor(Fx.dim(this))
+        intro.setTextColor(ZenTokens.textSecondary(this))
         intro.setPadding(0, 0, 0, Fx.dp(this, 10))
         list.addView(intro, LinearLayout.LayoutParams(-1, -2))
 
@@ -89,10 +79,10 @@ class QuickActionsActivity : AppCompatActivity() {
         val row = LinearLayout(this)
         row.orientation = LinearLayout.HORIZONTAL
         row.gravity = Gravity.CENTER_VERTICAL
-        row.background = Fx.cardBg(this, 0)
+        row.background = ZenTokens.cardBg(this)
         row.setPadding(Fx.dp(this, 16), Fx.dp(this, 14), Fx.dp(this, 16), Fx.dp(this, 14))
         val lp = LinearLayout.LayoutParams(-1, -2)
-        lp.topMargin = Fx.dp(this, 4)
+        lp.topMargin = Fx.dp(this, 8)   // the item-gap law
         row.layoutParams = lp
 
         val col = LinearLayout(this)
@@ -100,12 +90,13 @@ class QuickActionsActivity : AppCompatActivity() {
         val title = TextView(this)
         title.text = QuickActions.buttonLabel(this, button)
         title.textSize = 16f
-        title.setTextColor(Fx.txt(this))
+        title.typeface = Ui.medium()
+        title.setTextColor(ZenTokens.textPrimary(this))
         col.addView(title, LinearLayout.LayoutParams(-1, -2))
         val sub = TextView(this)
         sub.text = currentLabel(button)
         sub.textSize = 13f
-        sub.setTextColor(Fx.dim(this))
+        sub.setTextColor(ZenTokens.textSecondary(this))
         col.addView(sub, LinearLayout.LayoutParams(-1, -2))
         row.addView(col, LinearLayout.LayoutParams(0, -2, 1f))
 
