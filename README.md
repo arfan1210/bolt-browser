@@ -11,44 +11,43 @@ whole app is a **~3.3 MB APK**.
 ## Highlights
 
 - **Tabs that behave** — tab groups (folders) with drag-to-arrange,
-  workspaces, sleep-other-tabs, per-tab swipe actions
-- **Speed-dial home screen** — shortcut grid with folders, drag to rearrange,
-  per-item edit menus
+  workspaces, sleep-other-tabs, per-tab swipe actions; a speed-dial
+  home screen with folders, drag to rearrange, per-item edit menus
 - **Built-in content blocking** — EasyList + EasyPrivacy filter lists
   (see [THIRDPARTY.md](THIRDPARTY.md)), per-site allowlist
 - **Userscripts** — a Tampermonkey-compatible engine (`GM_*` API, `@run-at`,
   `@match`, …) with a script manager
-- **Passkeys in WebView** — a WebAuthn compatibility layer so passkeys work
-  on sites that expect Chrome
+- **Passkeys in WebView** — a WebAuthn compatibility layer so passkeys
+  work on sites that expect Chrome
 - **Built-in authenticator** — TOTP 2FA with QR import/export (Google
-  Authenticator transfer format)
-- **Password vault** — encrypted, per-site, with a save/fill chip
-- **Media** — background audio playback with keep-alive, picture-in-picture,
-  silence-skipper
+  Authenticator transfer format); **password vault** — encrypted,
+  per-site, with a save/fill chip
+- **Media** — background audio playback with keep-alive,
+  picture-in-picture, silence-skipper
 - **Translate** — page translation plus on-device screen OCR translation
   (tesseract.js core downloaded on demand — nothing bundled)
 - **Five themes × light & dark** — Classic, Aura (glass), Mono, Origins,
   Pulse; per-theme accents, corner radii and icon weights
-- **Small extras** — QR share/scan, page outline, read-aloud, night screen,
-  site zoom, desktop-site per host, Bolt Dash (an easter egg game — tap the
-  version row in About seven times)
+- **Small extras** — QR share/scan, page outline, read-aloud, night
+  screen, site zoom, desktop-site per host, Bolt Dash (an easter egg
+  game — tap the version row in About seven times)
 
-No accounts, no telemetry, no analytics, no push services. The app never
-talks to any server except the sites you visit, the filter-list update
-source, and the GitHub releases page when you tap "check for updates".
+No accounts, no telemetry, no analytics, no push services. The app
+never talks to any server except the sites you visit, the filter-list
+update source, and the GitHub releases page when you tap "check for
+updates".
 
 ## Install
 
 Grab the latest signed APK from the
 [releases page](https://github.com/arfan1210/bolt-browser-releases/releases)
 and install it (enable "install unknown apps" for your file manager when
-Android asks). Updates install in place — Android only allows this because
-every release is signed with the same key; only install APKs from that
-releases page. Since v1.4.10 every release (APK + changelog) is published
-on BOTH repos' releases pages — this one and
-[bolt-browser](https://github.com/arfan1210/bolt-browser/releases) — but
-the releases repo above stays the canonical download endpoint (it is what
-the in-app update checker reads).
+Android asks). Updates install in place — every release is signed with
+the same key; only install APKs from that releases page. Since v1.4.10
+every release is published on BOTH repos' releases pages (this one and
+[bolt-browser](https://github.com/arfan1210/bolt-browser/releases)) but
+the releases repo above stays the canonical download endpoint (what the
+in-app update checker reads).
 
 ## Build from source
 
@@ -232,7 +231,7 @@ files. The adblock engine's shape (Aho-Corasick literal scan + the
 small regex remainder) was proven here with a 1,013,884-case
 equivalence run and a 244 MB → 49 MB heap measurement. The v1.4.9
 hardening four-pack (pattern diet, userscript leak delete, the
-TabManager thread law, the keystore rotation) closed the era.
+TabManager thread law, the keystore rotation) closed it.
 
 *v1.4.0–14 — the feature era.* Screen translate pipelines, the AI
 bridge (Gemini + OpenAI-compatible), media controls/PIP, the download
@@ -432,89 +431,103 @@ laws; the list below is the CURRENT law set (name → the one line):
   TableScrollTest documents the honest detached leg).
 - APK size levers, in the order they were pulled: font subsetting, PNG
   → vector engine logos, the math-font core/split (the optional pack
-  downloads on demand, ~289 KB). The EasyList/EasyPrivacy snapshot
-  refresh remains the next lever.
-- The 30-minute rule for AI sessions: split the work, save, stop, let
-  the maintainer say continue — a timed-out session saves nothing.
+  downloads on demand, ~289 KB). The snapshot refresh remains the next
+  lever. The 30-minute rule for AI sessions: split the work, save, stop,
+  let the maintainer say continue — a timed-out session saves nothing.
 
 **The wipe story (one paragraph).** The v1.4.22 release was rebuilt
 from the shipped APK: the workspace died mid-session and the round was
-reconstructed by decompiling R8-obfuscated bytecode back to source; it
-looked fine in every static gate and crashed on launch on the user's
-device. That corpse produced the launch law, the backup law (bundles +
+reconstructed by decompiling R8 bytecode back to source; it passed every
+static gate and crashed on launch on the user's device. That corpse produced the launch law, the backup law (bundles +
 patches in `download/` BEFORE risky ops), and the keystore discipline
 (re-verify the file hash + cert fingerprint after any restore, before
 any use). The v1.4.29 session then proved the recovery path end to
-end: a fresh sandbox restored losslessly from the bundle + keystore
-backup, rebuilt the toolchain with one script, and re-ran the FULL
-verification (gates + suite + signed build + cert check + size law)
-before publishing.
+end in a fresh sandbox.
+
+**v1.4.37-beta6 wip7 — THE ZEN CALM REFACTOR** (the thirty-sixth
+session, 2026-12-09; full mechanics: test_v1437g.py + CHANGELOG
+[1.4.37-beta6] WIP 7). The maintainer's revised Gemini spec (the calm,
+frameless, single-surface Zen minimalism, a whole-codebase consistency
+pass) re-tuned the wip6 neon round the same day. NEW `util/ZenTokens.kt`
+— the single source of truth: the WARM NEUTRAL palette (canvas
+#131315/#F6F5F2, card #1C1C1F/#FFFFFF, elevated #252529/#ECEAE4,
+hairlines 9%-white/8%-black, text #F2F1EE/#1A1A1C, ONE calm accent
+#E8846B/#D4644A, private violet #A78BFA) + the spatial law (16dp screen /
+16x14dp cards / 8dp items / 20dp sections / 16-24-999dp radii / 0dp
+elevation — hairlines are the ONLY separator); the neon cyan, the indigo
+pair and the icy blue-blacks are GONE from the tree (Volt.kt delegates;
+the gradient paints SOLID). THE DE-DUPLICATED CAPSULE (One Element = One
+Place): the top bar IS the capsule — shield / domain / tab count /
+overflow; the tune/reload/more buttons, the bottom tabs square and the
+settings satellite RETIRED (Reload rides the overflow's top row + PTR via
+zenReload — the v1.4.35 laws verbatim; the shield never swaps to the
+incognito hat; QuickActions merges menu+more into "overflow").
+BoltArcMenu.kt DELETED — the ZEN QUICK SHEET (the rebuilt main menu): the
+4-toggle quick grid (Ad Shield / Reader / Desktop / Night) over the clean
+action list + the grouped tail (every retired card home-ported as a row —
+reachability is law; MenuCards.explain = a non-modal toast). THE ZEN
+DECK: [ Tabs / Workspaces ] | [ Private ] segments, the floating dock
+[ Trash | + New Tab | More ], 16dp cards + 1px hairline + the 1.5dp
+accent outline on the active tab; THE TAB-TRASH FIX: the ambiguous combo
+button (only ever ran restoreAll) became Restore All + Empty Trash
+(choice-sheet confirmed). THE SUB-SCREEN SYSTEM: NEW ui/ZenSubActivity
+(0dp bar + 1px hairline + 18sp title + canvas); the seven generic-list
+screens migrated; the nested card strips retired; BaseListActivity
+aligned — ONE column of GROUPED INSET CARDS, FULL clear titles (the
+Opera tiles + TileTitles' abbreviations RETIRED); the WORKSPACES
+CONSOLIDATION (Profiles + Sessions under the ONE door); THE POPUP
+ELIMINATION (every stock AlertDialog in the spec's named files → the zen
+sheets; THE SHEET-DISMISS LAW: capture Ui.showSheet's returned Dialog —
+a walk-up-the-view-chain helper can never reach it). THE SILENT-BREAK FIX
+(inherited): the wip6 P7 README compression had quietly broken the
+v1432/1433/1434 read-back pins AFTER that round's 97/97 verification —
+found red on arrival, re-pointed honestly. VERIFIED: the FULL ladder
+98/98 ALL GREEN (test_v1437g.py the 98th rung + the dated re-points:
+v1437f wholesale, v1437e, v1435b, v149, v1391/1393/1395, v1386, v1378,
+v1432/33/34; repin_gates_1437g.py — versionCode only 152→153); the FULL
+Robolectric suite 57/57; the release APK re-signed with the maintainer's
+key (apksigner-verified bcd57eb4…8ae4 BEFORE the publish): 3,555,113 B —
+1,944 B LIGHTER than the neon beta6 (the size law holds). The beta6
+PRE-RELEASE on BOTH repos is REPLACED with the 153 build; /latest keeps
+serving 150/1.4.36; the real 1.4.37 still waits on the re-test GREEN.
 
 **v1.4.37-beta6 — THE NEON UI-OVERHAUL ROUND** (the thirty-fifth
-session, 2026-12-09, wip6). The maintainer's Gemini/Neon-designed master
-spec ("Obsidian Voltage" dark / "Daylight Paper" light, desktop-class
-Arc/Zen aesthetics, 120Hz springs, zero bloat) made real: Voltage is the
-SIXTH skin (id 5) and the NEW DEFAULT (`i("skin", 5)` — never-chose users
-get the redesign; an explicit choice keeps its look; Appearance lists it
-FIRST with an explicit SKIN_IDS map so the stored pref never renumbers).
-Every exact token/spring/gesture the spec names lives in
-`util/Volt.kt` (the canvas #07090E, glass #121722@90%, elevated
-#1B2232@94%, the 12%->4% white hairline, cyan #38BDF8 -> indigo #818CF8,
-the Daylight Paper arms; the springs 0.78/400 + 0.65/1500 + 0.68/400 +
-the 25ms fan stagger — a ~40-line semi-implicit-Euler runner on
-ValueAnimator ticks, ZERO new dependencies, the size law holds). THE
-BOLT CAPSULE: the omnibox rebuilt as the floating glass pill (the
-gradient bolt trigger, the DOMAIN + "Search or enter URL", the
-tab-counter chip, the 2.5dp electric sparkline, the 50dp->34dp scroll
-collapse >24dp down/>12dp up on the smooth spring, the swipe scrub
-0.28x clamped 120dp + the snappy spring home; the bars-hide laws
-UNTOUCHED — bars return EXPANDED per the fresh-state law). THE BOLT ARC
-(the signature twist): the 5-node radial quick-menu (Shield w/ the live
-blocked badge, Reader, Desktop, Downloads, Settings) on the polar fan —
-the ONE adaptation is the origin (the spec fans up-right from a
-bottom-docked capsule; Bolt's capsule is top-docked, so the arc mirrors
-DOWN-RIGHT from the trigger — documented in BoltArcMenu.kt) — every
-action is an EXISTING handler (the site-settings adblock toggle law
-verbatim, the per-host desktop override, openReader, the satellites);
-Back owns dismissal; the 3-dot menu and every other door untouched. THE
-VOLT TAB DECK: the obsidian canvas, the SpaceChip law (14% white), the
-gradient + New Tab pill (the SAME handler), the 20dp glass cards, the
-active gradient strip, and the spec's swipe law (rotation dX/28 ±12°,
-alpha 1-|dX|/500 floor 0.25 — Volt only; the legacy shrink law
-survives). THE VOLT START PAGE: the radial glow (NEVER over a custom
-wallpaper), the gradient BOLT wordmark, the SHIELD TELEMETRY PILL (the
-REAL blocked-request count from VoltStats' two network-veto arms + the
-LABELED ~15KB/request estimate — a zero counter shows nothing), the
-glass tile shells (the 6x7 paged matrix geometry UNCHANGED — the
-spec's 4-column ask rides the read-back). THE ENVIRONMENT LESSONS (this
-session): (1) THE LIBCURL EXTRAHEADER CORPSE — `git config
-http.<url>.extraheader` makes THIS sandbox's git 2.47 + libcurl-gnutls
-fail every remote with "A libcurl function was given a bad argument"
-(the push URL with credentials works; the extraheader is the corpse —
-never set it here again); (2) THE RECYCLED TRANSFORMS CACHE — after a
-recycle the first build dies on `Could not read workspace metadata from
-.gradle-home/caches/8.9/transforms/*/metadata.bin`: delete the whole
-`caches/8.9/transforms` dir (the workerMain law's sibling; re-transforms
-are free, the cache rebuilds); (3) THE VERSIONCODE PIN SHAPES — the
-beta6 sweep's plain literal `versionCode 151` replace left NINE rungs
-red because the pins ALSO ride regex `r"versionCode\s+151\b"` and
-comparison `== "151"` shapes; repin_gates_1437f.py covers every shape
-(+ --restore). THE KEYSTORE NOTE: the maintainer re-attached a
-"rotated 2026-11-17" password note, but the re-uploaded keystore file is
-BYTE-IDENTICAL to the beta5 signer (sha256 0eadc7c2...) and the OLD
-password opens it — the rotation note describes a DIFFERENT copy; the
-password that works this session is the beta5 one (recorded where the
-anti-recycle law keeps it, never in this repo). Gates: test_v1437f.py
-(the 97th rung) + repin_gates_1437f.py (61 files). VERIFIED: the FULL
-ladder 97/97 ALL GREEN; the FULL Robolectric suite 57/57 BUILD
-SUCCESSFUL (the launch smoke drives the real home under the new DEFAULT
-skin); the release build re-verified in this environment. OPEN
-READ-BACKS (the re-test's ask): the capsule (collapse/expand + domain +
-sparkline + scrub), the arc (all five nodes + the badge + Back), the
-deck (glass cards + the pill + the Volt swipe), the start page (glow
-absent under a wallpaper, telemetry grows, the wordmark), the skin
-(default Voltage on a fresh install + one tap back to Classic), the
-4-column quick-dial question, and the standing beta5 rows.
+session, 2026-12-09, wip6; superseded same-day by the wip7 ZEN re-tune
+above — full mechanics: test_v1437f.py + CHANGELOG [1.4.37-beta6]). The
+maintainer's Gemini "Obsidian Voltage / Daylight Paper" master spec made
+real: Voltage the SIXTH skin (id 5) + the NEW DEFAULT (`i("skin", 5)`;
+SKIN_IDS decoupled so the stored pref never renumbers); every exact
+token/spring/gesture in `util/Volt.kt` (the springs 0.78/400 +
+0.65/1500 + 0.68/400 + the 25ms stagger on a native Euler runner, ZERO
+new dependencies); THE BOLT CAPSULE (the floating glass pill: the
+gradient bolt trigger, THE DOMAIN LAW + "Search or enter URL", the
+counter chip, the 2.5dp sparkline, the 50dp->34dp scroll collapse
+>24dp down/>12dp up on the smooth spring — the bars-hide laws untouched,
+bars return EXPANDED; the swipe scrub 0.28x clamped 120dp + the snappy
+spring home); THE BOLT ARC (the 5-node radial quick-menu, mirrored
+DOWN-RIGHT for the top-docked capsule, every node an EXISTING handler —
+the site-adblock toggle law verbatim, the per-host desktop override,
+openReader, the satellites; Back owns dismissal); THE VOLT TAB DECK (the
+obsidian canvas, the SpaceChip law 14% white, the gradient +New-Tab pill
+with the SAME handler, the 20dp glass cards, the spec's swipe law:
+rotation dX/28 ±12°, alpha 1-|dX|/500 floor 0.25 — Volt only); THE VOLT
+START PAGE (the ambient glow NEVER over a custom wallpaper, the gradient
+BOLT wordmark, THE SHIELD TELEMETRY PILL — the REAL blocked count via
+VoltStats' two network-veto arms + the LABELED ~15KB/request ESTIMATE, a
+zero counter never fakes a number; the 6x7 paged matrix geometry
+UNCHANGED). ENVIRONMENT LESSONS: THE LIBCURL EXTRAHEADER CORPSE (never
+set git http.<url>.extraheader here — the push URL with credentials is
+the working transport), THE RECYCLED TRANSFORMS CACHE (delete
+.gradle-home/caches/8.9/transforms when the recycle eats its
+metadata.bin), THE VERSIONCODE PIN SHAPES (sweeps must cover the regex +
+comparison forms). THE KEYSTORE NOTE: the re-attached "rotated" password
+note describes a DIFFERENT copy — the re-uploaded keystore is
+byte-identical to the beta5 signer and the beta5 password opens it.
+Gates: test_v1437f.py (the 97th rung) + repin_gates_1437f.py (61 files).
+VERIFIED: the ladder 97/97; the suite 57/57; the APK 3,557,057 B signed
+with the maintainer's key; the pre-releases live on BOTH repos (source id
+474268424 + releases id 474268508, both prerelease=true; /latest keeps
+serving 150/1.4.36).
 
 **v1.4.37-beta5 — THE RELEASE-PREP ROUND** (the thirty-fourth
 session, 2026-12-02, wip5). Ten fixes off the beta4 read-back; the
