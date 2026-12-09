@@ -50,9 +50,14 @@ public final class QuickActions {
     public static final String NIGHT = "night";
     public static final String TRASH = "trash";
 
-    /** toolbar button keys (also the pref suffix: prefs "lp_" + key) */
+    /** toolbar button keys (also the pref suffix: prefs "lp_" + key).
+     *  v1.4.37-beta6 (WIP 7 P2) — THE DE-DUP VOCABULARY: the old "menu"
+     *  and "more" slots MERGED into the single "overflow" trigger (the
+     *  capsule's 4th element); the "reload" button retired (Reload rides
+     *  the overflow sheet's top + pull-to-refresh). The remap UI (Appearance
+     *  → Interaction) lists exactly the buttons that exist now. */
     public static final String[] BUTTONS = {
-            "back", "forward", "home", "tabs", "menu", "more", "reload"
+            "back", "forward", "home", "tabs", "overflow"
     };
 
     public static String[] actionsFor(String button) {
@@ -61,9 +66,11 @@ public final class QuickActions {
             case "forward":  return new String[]{ TAB_HISTORY, NEW_TAB, TABS, HISTORY, WATCH_LATER, READER, FULLSHOT, NONE };
             case "home":     return new String[]{ BOOKMARKS, NEW_TAB, TABS, DOWNLOADS, WATCH_LATER, TRASH, NIGHT, NONE };
             case "tabs":     return new String[]{ NEW_TAB, CLOSE_TAB, DOWNLOADS, HISTORY, SLEEP, TRASH, OUTLINE, NONE };
-            case "menu":     return new String[]{ APPEARANCE, BOOKMARKS, DOWNLOADS, HISTORY, VOICE, FULLSCREEN, NIGHT, NONE };
-            case "more":     return new String[]{ NEW_TAB, SHARE, FIND, QR, SHARE_QR, WATCH_LATER, VOICE, PIP, READER, OUTLINE, FULLSHOT, NONE };
-            case "reload":   return new String[]{ HARD_RELOAD, QR, SHARE, SHARE_QR, READER, FULLSHOT, NONE };
+            // the merged overflow slot: the union of the old menu + more
+            // lists (both doors' actions stay reachable from the one door)
+            case "overflow": return new String[]{ APPEARANCE, BOOKMARKS, DOWNLOADS, HISTORY, VOICE,
+                    NEW_TAB, SHARE, FIND, QR, SHARE_QR, WATCH_LATER, PIP, READER,
+                    OUTLINE, FULLSHOT, FULLSCREEN, NIGHT, NONE };
             default:         return new String[]{ NONE };
         }
     }
@@ -72,9 +79,7 @@ public final class QuickActions {
         switch (button) {
             case "back": case "forward": return TAB_HISTORY;
             case "home":   return BOOKMARKS;
-            case "tabs": case "more": return NEW_TAB;
-            case "menu":   return APPEARANCE;
-            case "reload": return HARD_RELOAD;
+            case "tabs": case "overflow": return NEW_TAB;
             default:       return NONE;
         }
     }
@@ -120,9 +125,7 @@ public final class QuickActions {
             case "forward": return c.getString(R.string.lp_forward);
             case "home":    return c.getString(R.string.lp_home);
             case "tabs":    return c.getString(R.string.lp_tabs);
-            case "menu":    return c.getString(R.string.lp_menu);
-            case "more":    return c.getString(R.string.lp_more);
-            case "reload":  return c.getString(R.string.lp_reload);
+            case "overflow": return c.getString(R.string.lp_more);
             default:        return button;
         }
     }

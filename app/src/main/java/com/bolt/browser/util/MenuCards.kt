@@ -130,20 +130,107 @@ object MenuCards {
     }
 
     /**
-     * The explainer: long-press [v] → a small dialog carrying the button's
-     * title + what it does. Applied everywhere a control has no long-press
-     * of its own (toolbar buttons keep their quick actions).
+     * v1.4.37-beta6 (WIP 7 P2) — THE ZEN QUICK-TOGGLE GRID (the quick
+     * sheet's top row): a 4-column equal-width grid of calm quick toggles
+     * for the overflow sheet — Ad Shield / Reader / Desktop / Night — each
+     * a 14dp ELEVATED pill (ZenTokens.elevated + the 1px hairline) with a
+     * 0.95f press scale; long-press = the NON-MODAL toast hint (the old
+     * AlertDialog explainer retired — calm surfaces never spawn popups).
+     * [active] paints the calm accent glyph; inactive paints the dim one.
+     */
+    class Toggle(
+            @JvmField val icon: Int,
+            @JvmField val label: String,
+            @JvmField val hint: String,
+            @JvmField val active: Boolean,
+            @JvmField val onClick: Runnable)
+
+    @JvmStatic
+    fun zenToggleGrid(c: Context, toggles: List<Toggle>): View {
+        val grid = LinearLayout(c)
+        grid.orientation = LinearLayout.HORIZONTAL
+        val gap = Fx.dp(c, 6)
+        for (t in toggles) {
+            val pill = LinearLayout(c)
+            pill.orientation = LinearLayout.VERTICAL
+            pill.gravity = Gravity.CENTER_HORIZONTAL
+            pill.setPadding(0, Fx.dp(c, 10), 0, Fx.dp(c, 9))
+            pill.background = ZenTokens.pillBg(c)   // elevated + hairline (14dp corners)
+            (pill.background as? android.graphics.drawable.GradientDrawable)
+                    ?.setCornerRadius(Fx.dp(c, 14).toFloat())
+
+            val ic = ImageView(c)
+            ic.setImageResource(t.icon)
+            ic.setColorFilter(if (t.active) Fx.accent(c) else Fx.dim(c))
+            pill.addView(ic, LinearLayout.LayoutParams(
+                    Fx.dp(c, 22), Fx.dp(c, 22)))
+
+            val label = TextView(c)
+            label.text = t.label
+            label.setTextSize(11f)
+            label.typeface = Ui.medium()
+            label.setTextColor(if (t.active) Fx.accentText(c) else Fx.dim(c))
+            label.maxLines = 1
+            label.ellipsize = android.text.TextUtils.TruncateAt.END
+            val llp = LinearLayout.LayoutParams(-2, -2)
+            llp.topMargin = Fx.dp(c, 6)
+            pill.addView(label, llp)
+
+            pill.setOnClickListener {
+                Ui.tap(it)
+                t.onClick.run()
+            }
+            // the NON-MODAL hint (the calm law: a toast, never a popup)
+            pill.setOnLongClickListener {
+                Ui.tap(it)
+                Fx.toast(c, t.hint)
+                true
+            }
+            zenPressScale(pill)
+            val lp = LinearLayout.LayoutParams(0, -2, 1f)
+            lp.marginStart = gap / 2
+            lp.marginEnd = gap / 2
+            grid.addView(pill, lp)
+        }
+        return grid
+    }
+
+    /** the zen press: 0.95f scale (a notch calmer than the old 0.93). */
+    private fun zenPressScale(v: View) {
+        try {
+            v.setOnTouchListener(object : View.OnTouchListener {
+                var down = false
+                override fun onTouch(x: View, e: android.view.MotionEvent): Boolean {
+                    when (e.actionMasked) {
+                        android.view.MotionEvent.ACTION_DOWN -> {
+                            down = true
+                            x.animate().scaleX(0.95f).scaleY(0.95f).setDuration(90L).start()
+                        }
+                        android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
+                            if (down) {
+                                down = false
+                                x.animate().scaleX(1f).scaleY(1f).setDuration(140L).start()
+                            }
+                        }
+                    }
+                    return false
+                }
+            })
+        } catch (t: Throwable) { }
+    }
+
+    /**
+     * The explainer: long-press [v] → a NON-MODAL TOAST carrying the
+     * button's title + what it does. v1.4.37-beta6 wip7: the old
+     * androidx AlertDialog popup retired (the calm law — explainers never
+     * spawn modal dialogs anymore; a quiet toast respects the page).
      */
     @JvmStatic
     fun explain(v: View, c: Context, title: String, text: String) {
         try {
             v.setOnLongClickListener {
                 Ui.tap(it)
-                androidx.appcompat.app.AlertDialog.Builder(c)
-                        .setTitle(title)
-                        .setMessage(text)
-                        .setPositiveButton(android.R.string.ok, null)
-                        .show()
+                Fx.toast(c, title + " — " + text)
                 true
             }
         } catch (t: Throwable) { }

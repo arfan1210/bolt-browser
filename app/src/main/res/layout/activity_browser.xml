@@ -27,67 +27,63 @@
 
         <LinearLayout android:id="@+id/topbar" android:orientation="horizontal"
             android:layout_width="match_parent" android:layout_height="58dp"
-            android:gravity="center_vertical" android:paddingStart="4dp" android:paddingEnd="4dp">
-            <ImageButton android:id="@+id/btn_site_settings"
-                android:layout_width="46dp" android:layout_height="46dp"
-                android:src="@drawable/ic_tune" android:background="@drawable/bg_item"
-                android:contentDescription="@string/site_settings"
-                android:tooltipText="@string/site_settings"/>
-            <!-- v1.4.37-beta6 (WIP 6 P2) — THE BOLT CAPSULE: the omnibox is a
-                 floating pill (Volt skin paints the glass fill + the 12%->4%
-                 hairline at runtime; every other skin keeps bg_urlbar). The
-                 bolt trigger (the gradient circle, VOLT ONLY) opens the Bolt
-                 Arc radial menu; the counter chip (VOLT ONLY) opens the tab
-                 deck; v_spark is the 2.5dp electric gradient sparkline along
-                 the capsule's bottom edge (the Volt loading indicator — the
-                 classic strip hides under this skin). The capsule morphs
-                 50dp -> 34dp (the mini-pill) on scroll-down >24dp and
-                 expands on scroll-up >12dp. -->
+            android:gravity="center_vertical" android:paddingStart="8dp" android:paddingEnd="8dp">
+            <!-- v1.4.37-beta6 (WIP 7 P2) — THE DE-DUPLICATED ZEN CHROME: the
+                 top bar is a SINGLE floating capsule — 4 elements only
+                 (One Element = One Place): 1. the SHIELD (site permissions,
+                 tracker count, HTTPS — absorbs the old tune button),
+                 2. the compact DOMAIN pill (tap to edit; horizontal swipe
+                 switches tabs), 3. the single TAB COUNT pill (tap = the tab
+                 switcher; long-press = a new tab — the bottom bar's second
+                 tabs square retired), 4. the single OVERFLOW trigger (the
+                 old menu + more slots merged; opens the Zen Quick Sheet).
+                 The top-bar Reload button retired (Reload rides the top of
+                 the overflow sheet + pull-to-refresh). -->
             <FrameLayout android:id="@+id/url_capsule"
                 android:layout_width="0dp" android:layout_height="50dp"
-                android:layout_weight="1" android:layout_marginStart="4dp" android:layout_marginEnd="4dp">
+                android:layout_weight="1" android:layout_marginStart="0dp" android:layout_marginEnd="0dp">
                 <LinearLayout android:id="@+id/url_pill" android:orientation="horizontal"
                     android:background="@drawable/bg_urlbar"
                     android:layout_width="match_parent" android:layout_height="match_parent"
                     android:gravity="center_vertical">
-                    <FrameLayout android:id="@+id/bolt_arc"
-                        android:layout_width="34dp" android:layout_height="34dp"
-                        android:layout_marginStart="8dp" android:visibility="gone"
-                        android:contentDescription="Bolt Arc menu" android:tooltipText="Bolt Arc menu">
-                        <ImageView android:id="@+id/iv_bolt"
-                            android:layout_width="20dp" android:layout_height="20dp"
-                            android:layout_gravity="center"
-                            android:src="@drawable/ic_bolt"/>
-                    </FrameLayout>
+                    <!-- element 1 — the shield / lock (tappable site sheet) -->
                     <ImageView android:id="@+id/iv_lock"
-                        android:layout_width="15dp" android:layout_height="15dp"
-                        android:src="@drawable/ic_lock" android:layout_marginStart="10dp"/>
+                        android:layout_width="40dp" android:layout_height="40dp"
+                        android:paddingStart="11dp" android:paddingEnd="11dp"
+                        android:paddingTop="12dp" android:paddingBottom="12dp"
+                        android:src="@drawable/ic_lock"
+                        android:background="@drawable/bg_item"
+                        android:contentDescription="@string/site_settings"
+                        android:tooltipText="@string/site_settings"/>
+                    <!-- element 2 — the compact domain pill -->
                     <TextView android:id="@+id/tv_url"
                         android:layout_width="0dp" android:layout_height="wrap_content"
                         android:layout_weight="1" android:singleLine="true" android:ellipsize="middle"
-                        android:paddingStart="8dp" android:paddingEnd="8dp" android:textSize="14sp"
+                        android:paddingStart="6dp" android:paddingEnd="6dp" android:textSize="14sp"
                         android:gravity="center"
                         android:textColor="?attr/colorText"/>
+                    <!-- element 3 — the single tab count pill -->
                     <TextView android:id="@+id/tv_capsule_count"
                         android:layout_width="wrap_content" android:layout_height="30dp"
                         android:minWidth="30dp" android:layout_marginEnd="8dp"
                         android:gravity="center" android:paddingStart="8dp" android:paddingEnd="8dp"
                         android:textSize="12sp" android:fontFamily="sans-serif-medium"
-                        android:visibility="gone"
                         android:contentDescription="@string/tabs" android:tooltipText="@string/tabs"/>
+                    <!-- element 4 — the single overflow trigger -->
+                    <FrameLayout android:id="@+id/bolt_arc"
+                        android:layout_width="40dp" android:layout_height="40dp"
+                        android:layout_marginEnd="5dp"
+                        android:contentDescription="@string/more_options" android:tooltipText="@string/more_options">
+                        <ImageView android:id="@+id/iv_bolt"
+                            android:layout_width="22dp" android:layout_height="22dp"
+                            android:layout_gravity="center"
+                            android:src="@drawable/ic_more"/>
+                    </FrameLayout>
                 </LinearLayout>
                 <View android:id="@+id/v_spark" android:layout_width="0dp"
                     android:layout_height="2.5dp" android:layout_gravity="bottom"
                     android:visibility="gone"/>
             </FrameLayout>
-            <ImageButton android:id="@+id/btn_reload"
-                android:layout_width="46dp" android:layout_height="46dp"
-                android:src="@drawable/ic_reload" android:background="@drawable/bg_item"
-                android:contentDescription="@string/reload" android:tooltipText="@string/reload"/>
-            <ImageButton android:id="@+id/btn_more"
-                android:layout_width="46dp" android:layout_height="46dp"
-                android:src="@drawable/ic_more" android:background="@drawable/bg_item"
-                android:contentDescription="@string/more_options" android:tooltipText="@string/more_options"/>
         </LinearLayout>
 
         <FrameLayout android:layout_width="match_parent" android:layout_height="2.5dp"
@@ -155,6 +151,11 @@
                 android:layout_height="wrap_content"/>
         </HorizontalScrollView>
 
+        <!-- v1.4.37-beta6 (WIP 7 P2) — THE CALM NAV ROW: back / forward /
+             home only. The tabs square retired (the capsule's count pill is
+             THE tabs entry — One Element = One Place) and the settings
+             satellite button retired (Settings rides the Zen Quick Sheet's
+             action list). -->
         <LinearLayout android:id="@+id/bottombar" android:orientation="horizontal"
             android:layout_width="match_parent" android:layout_height="54dp">
             <FrameLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1">
@@ -177,38 +178,6 @@
                     android:layout_gravity="center" android:src="@drawable/ic_home"
                     android:background="@drawable/bg_item" android:contentDescription="@string/home"
                     android:tooltipText="@string/home"/>
-            </FrameLayout>
-            <FrameLayout android:id="@+id/btn_tabs"
-                android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
-                android:clickable="true" android:focusable="true"
-                android:foreground="@drawable/bg_item"
-                android:tooltipText="@string/tabs">
-                <!-- v1.3.35 — the tabs button IS the count square: a tinted
-                     outline box with the open-tab number centered inside
-                     (bg_tabcount). No more number-over-icon overlap; the box
-                     widens for two digits and caps at 99+.
-                     v1.3.78 — THE CELL IS THE BUTTON: the square itself is a
-                     22x24dp target — a tap on the cell around it fell through
-                     the overlay to the page ("the tabs menu don't open when I
-                     click on the number in the tab square" — the field
-                     report). The full-height cell owns the click now; the
-                     square is the VISUAL only, centered like every other
-                     bar icon (46dp-class touch target, zero dead zone). -->
-                <TextView android:id="@+id/tv_tab_count"
-                    android:layout_width="wrap_content" android:layout_height="24dp"
-                    android:layout_gravity="center" android:gravity="center"
-                    android:minWidth="22dp" android:paddingStart="3dp" android:paddingEnd="3dp"
-                    android:background="@drawable/bg_tabcount"
-                    android:textColor="?attr/colorText" android:textSize="13sp"
-                    android:fontFamily="sans-serif-medium" android:clickable="false"
-                    android:contentDescription="@string/tabs"/>
-            </FrameLayout>
-            <FrameLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1">
-                <ImageButton android:id="@+id/btn_menu"
-                    android:layout_width="46dp" android:layout_height="46dp"
-                    android:layout_gravity="center" android:src="@drawable/ic_menu"
-                    android:background="@drawable/bg_item" android:contentDescription="@string/menu"
-                    android:tooltipText="@string/menu"/>
             </FrameLayout>
         </LinearLayout>
     </LinearLayout>

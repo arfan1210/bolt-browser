@@ -2278,25 +2278,22 @@ public class BrowserActivity extends AppCompatActivity {
     protected void wireViews() {
         flRoot = findViewById(R.id.fl_root);
         flContent = findViewById(R.id.fl_content);
-        btnSiteSettings = findViewById(R.id.btn_site_settings);
-        btnReload = findViewById(R.id.btn_reload);
-        btnMore = findViewById(R.id.btn_more);
+        // v1.4.37-beta6 (WIP 7 P2) — the retired top-bar buttons (site
+        // settings / reload / more) + the bottom bar's tabs square and
+        // settings satellite left the layout; the fields stay (null) for
+        // the subclasses' null-safe references.
+        tvUrl = findViewById(R.id.tv_url);
         btnBack = findViewById(R.id.btn_back);
         btnForward = findViewById(R.id.btn_forward);
         btnHome = findViewById(R.id.btn_home);
-        // v1.3.35: the tabs button is the count square itself.
-        // v1.3.78: the CELL is the button — the 22x24dp square was a
-        // miss-prone target and taps around it fell through the overlay
-        // to the page (the v1.3.77 field report); the full-height cell
-        // (btn_tabs, with the same ripple as its neighbours) owns the click
-        tvTabCount = findViewById(R.id.tv_tab_count);
-        btnTabs = findViewById(R.id.btn_tabs);
-        btnMenu = findViewById(R.id.btn_menu);
-        tvUrl = findViewById(R.id.tv_url);
+        // v1.4.37-beta6 (WIP 7 P2): the tabs square left the bottom bar —
+        // the capsule's count pill owns the tabs entry (see below)
         ivLock = findViewById(R.id.iv_lock);
         vProgress = findViewById(R.id.v_progress);
-        // v1.4.37-beta6 (WIP 6 P2) — THE BOLT CAPSULE (Volt skin): the glass
-        // omnibox pill + the arc trigger + the counter chip + the sparkline
+        // v1.4.37-beta6 (WIP 7 P2) — THE DE-DUPLICATED CAPSULE: the omnibox
+        // pill IS the whole chrome — shield, domain, tab count, overflow.
+        // The old tune/reload/more top-bar buttons + the bottom bar's tabs
+        // square and settings satellite retired (One Element = One Place).
         urlPill = findViewById(R.id.url_pill);
         urlCapsule = findViewById(R.id.url_capsule);
         boltArc = findViewById(R.id.bolt_arc);
@@ -2304,15 +2301,30 @@ public class BrowserActivity extends AppCompatActivity {
         tvCapsuleCount = findViewById(R.id.tv_capsule_count);
         vSpark = findViewById(R.id.v_spark);
         if (tvCapsuleCount != null) {
+            // element 3 — THE single tab count pill: tap = the switcher,
+            // long-press = a new tab (the old bottom-bar square's role).
             tvCapsuleCount.setOnClickListener(v -> {
                 com.bolt.browser.util.Ui.tap(v);
                 openTabsView();
             });
+            tvCapsuleCount.setOnLongClickListener(v -> quickPress("tabs", v));
         }
         if (boltArc != null) {
+            // element 4 — THE single overflow trigger: the merged menu/more
+            // slot, opening the Zen Quick Sheet (the calm bottom sheet that
+            // replaced the Bolt Arc radial menu + the card carousel).
             boltArc.setOnClickListener(v -> {
                 com.bolt.browser.util.Ui.tap(v);
-                showBoltArc();
+                showMainMenu();
+            });
+            boltArc.setOnLongClickListener(v -> quickPress("overflow", v));
+        }
+        // element 1 — the SHIELD: the site sheet (permissions, tracker
+        // count, HTTPS status) — the old tune button's role, absorbed.
+        if (ivLock != null) {
+            ivLock.setOnClickListener(v -> {
+                com.bolt.browser.util.Ui.tap(v);
+                showSiteSettings();
             });
         }
         findbar = findViewById(R.id.findbar);
@@ -2328,8 +2340,10 @@ public class BrowserActivity extends AppCompatActivity {
         fabMedia = findViewById(R.id.fab_media);
 
         int dim = Fx.tint(this);
-        int[] tinted = {R.id.btn_site_settings, R.id.btn_reload, R.id.btn_more, R.id.btn_back,
-                R.id.btn_forward, R.id.btn_home, R.id.btn_menu,
+        // v1.4.37-beta6 (WIP 7 P2): the retired bar buttons left the
+        // layout — the tint pass covers the buttons that remain
+        int[] tinted = {R.id.btn_back,
+                R.id.btn_forward, R.id.btn_home,
                 R.id.btn_find_prev, R.id.btn_find_next, R.id.btn_find_close, R.id.btn_tts_stop};
         for (int id : tinted) {
             View v = findViewById(id);
@@ -2386,53 +2400,29 @@ public class BrowserActivity extends AppCompatActivity {
         pressFxBar(btnBack, btnBack);
         pressFxBar(btnForward, btnForward);
         pressFxBar(btnHome, btnHome);
-        // v1.3.79 — THE VISIBLE TAB PRESS. The v1.3.78 cell-scale was
-        // invisible: scaling a FULL-HEIGHT cell around its center moves the
-        // little 22x24dp square a couple of pixels and nothing else. The
-        // square itself now answers the press (scale + accent flash +
-        // haptic) while the cell keeps owning the click.
-        pressFxTabCell(btnTabs, tvTabCount);
-        pressFxBar(btnMenu, btnMenu);
+        // v1.4.37-beta6 (WIP 7 P2): the tabs square + the settings satellite
+        // left the bottom bar — their press FX ride with them (the capsule's
+        // count pill + the overflow own the interactions now; null-safe).
+        if (btnTabs != null && tvTabCount != null) pressFxTabCell(btnTabs, tvTabCount);
+        if (btnMenu != null) pressFxBar(btnMenu, btnMenu);
         pressFx(btnFindPrev, btnFindPrev, dim);
         pressFx(btnFindNext, btnFindNext, dim);
         pressFx(btnFindClose, btnFindClose, dim);
         pressFx(btnTtsStop, btnTtsStop, dim);
         pressFx(btnTtsPlay, btnTtsPlay, dim);   // v1.3.79: the one bar button that had none
 
-        btnSiteSettings.setOnClickListener(v -> showSiteSettings());
-        // v1.4.35 — THE RELOAD↔X LAW (the skipped-twice P3): while the tab
-        // is loading the button IS the X — icon ic_close, tap =
-        // stopLoading() (and the watchdog disarms: the user owns the
-        // navigation now); when no load is in flight it is the reload
-        // again, guarded (the P4 corpse leg: a sleeping/no-web tab made
-        // the click a dead no-op — the guard wakes the tab instead).
-        btnReload.setOnClickListener(v -> {
-            Tab t = activeTab();
-            if (t.isHome) { refreshHome(); return; }
-            if (t.loadingNow) {
-                cancelStallWatchdog("manual stop");
-                if (t.web != null) {
-                    try { t.web.stopLoading(); } catch (Throwable ignored) {}
-                }
-                t.loadingNow = false;
-                updateBars();
-                return;
-            }
-            if (t.web == null) {
-                // v1.4.35 — THE WAKE GUARD: a sleeping / renderer-less tab
-                // has no WebView to reload — showTab rebuilds it (the
-                // same path the tab switcher and the renderer-recovery
-                // ride) instead of a dead click.
-                shownTabIndex = -1;
-                shownTabRef = null;
-                try { showTab(tm.active); } catch (Throwable ignored) {}
-                return;
-            }
-            cancelStallWatchdog("reload");
-            try { t.web.stopLoading(); } catch (Throwable ignored) {}
-            try { t.web.reload(); } catch (Throwable ignored) {}
-        });
-        btnMore.setOnClickListener(v -> showMainMenu());
+        // v1.4.37-beta6 (WIP 7 P2) — THE DE-DUPLICATED TOP BAR: the site
+        // settings button (absorbed by the capsule's shield), the reload
+        // button (the overflow sheet's top row + pull-to-refresh) and the
+        // more button (the capsule's overflow owns it) are RETIRED from the
+        // bar; the reload handler itself lives on as zenReload() — the same
+        // v1.4.35 RELOAD↔X + wake-guard law, one door.
+        if (btnSiteSettings != null)
+            btnSiteSettings.setOnClickListener(v -> showSiteSettings());
+        if (btnReload != null)
+            btnReload.setOnClickListener(v -> zenReload());
+        if (btnMore != null)
+            btnMore.setOnClickListener(v -> showMainMenu());
         btnBack.setOnClickListener(v -> goBack());
         btnForward.setOnClickListener(v -> {
             Tab t = activeTab();
@@ -2442,8 +2432,9 @@ public class BrowserActivity extends AppCompatActivity {
                 com.bolt.browser.util.HistoryNav.step(BrowserActivity.this, t.web, 1);
         });
         btnHome.setOnClickListener(v -> goHome());
-        btnTabs.setOnClickListener(v -> openTabsView());
-        btnMenu.setOnClickListener(v -> Ui.launchSatellite(this, SettingsHomeActivity.class));
+        if (btnTabs != null) btnTabs.setOnClickListener(v -> openTabsView());
+        if (btnMenu != null)
+            btnMenu.setOnClickListener(v -> Ui.launchSatellite(this, SettingsHomeActivity.class));
         tvUrl.setOnClickListener(v -> showOmnibox());
         fabMedia.setOnClickListener(v -> showMediaSheet());
         setupFabDrag();
@@ -2453,17 +2444,17 @@ public class BrowserActivity extends AppCompatActivity {
             return true;
         });
 
-        // v1.3.37 — LONG-PRESS QUICK ACTIONS on every toolbar button (the
-        // reload button's old fixed hard-reload long-press is now just its
-        // DEFAULT: remappable in Appearance → Interaction). Each press
-        // haptic-ticks then dispatches the configured code.
-        btnReload.setOnLongClickListener(v -> quickPress("reload", v));
-        btnMore.setOnLongClickListener(v -> quickPress("more", v));
+        // v1.3.37 — LONG-PRESS QUICK ACTIONS on every toolbar button.
+        // v1.4.37-beta6 (WIP 7 P2): the retired buttons keep their remap
+        // doors null-safe; the vocabulary's merged "overflow" slot is the
+        // capsule overflow's own (QuickActions.BUTTONS carries the law).
+        if (btnReload != null) btnReload.setOnLongClickListener(v -> quickPress("reload", v));
+        if (btnMore != null) btnMore.setOnLongClickListener(v -> quickPress("more", v));
         btnBack.setOnLongClickListener(v -> quickPress("back", v));
         btnForward.setOnLongClickListener(v -> quickPress("forward", v));
         btnHome.setOnLongClickListener(v -> quickPress("home", v));
-        btnTabs.setOnLongClickListener(v -> quickPress("tabs", v));
-        btnMenu.setOnLongClickListener(v -> quickPress("menu", v));
+        if (btnTabs != null) btnTabs.setOnLongClickListener(v -> quickPress("tabs", v));
+        if (btnMenu != null) btnMenu.setOnLongClickListener(v -> quickPress("menu", v));
 
         btnFindPrev.setOnClickListener(v -> {
             Tab t = activeTab();
@@ -4312,103 +4303,113 @@ public class BrowserActivity extends AppCompatActivity {
         });
     }
 
-    // ------------------------------------------------- v1.4.37-beta6 WIP 6 P3: the Bolt Arc
+    // --------------------------------------- v1.4.37-beta6 WIP 7 P2: the Zen Quick Sheet
 
     /**
-     * WIP 6 P3 — THE BOLT ARC (the Neon spec PART 4, the redesign's
-     * signature twist): the capsule's bolt trigger fans the 5 power actions
-     * out of a radial quick-menu — "instead of a boring 3-dot dropdown".
-     * The ACTIVE/BADGE state is read HERE (the host owns the prefs; the
-     * overlay component never reads them) and every node's action is an
-     * EXISTING handler (spec §7.4): shield = the site-settings adblock
-     * row's own toggle law, reader = openReader, desktop = the per-host
-     * desktop override + reload, downloads/settings = the satellite screens.
-     * The existing 3-dot menu and every other entry point are UNTOUCHED.
+     * WIP 7 P2 — THE ZEN RELOAD (the de-dup law's one door): the v1.4.35
+     * RELOAD↔X law verbatim (stop while loading, refresh on home, the
+     * wake-guard for a sleeping tab) — the top-bar button retired; this
+     * rides the TOP of the overflow sheet + pull-to-refresh.
      */
-    protected void showBoltArc() {
-        try {
-            final String domain = curHost();
-            boolean shieldOn = false;
-            if (!domain.isEmpty()) {
-                int sState = prefs.siteAdblock(domain);
-                shieldOn = sState == 1 || (sState == -1 && prefs.adblockEnabled()
-                        && !prefs.siteBool(domain, "noAds", false));
+    protected void zenReload() {
+        Tab t = activeTab();
+        if (t.isHome) { refreshHome(); return; }
+        if (t.loadingNow) {
+            cancelStallWatchdog("manual stop");
+            if (t.web != null) {
+                try { t.web.stopLoading(); } catch (Throwable ignored) {}
             }
-            long sess = com.bolt.browser.util.VoltStats.sessionBlockedNow();
-            java.util.List<com.bolt.browser.ui.BoltArcMenu.ArcNode> nodes = new ArrayList<>();
-            nodes.add(new com.bolt.browser.ui.BoltArcMenu.ArcNode("shield",
-                    R.drawable.ic_filter, "Shield", shieldOn, sess > 0 ? String.valueOf(sess) : null));
-            nodes.add(new com.bolt.browser.ui.BoltArcMenu.ArcNode("reader",
-                    R.drawable.ic_reader, "Reader", false, null));
-            nodes.add(new com.bolt.browser.ui.BoltArcMenu.ArcNode("desktop",
-                    R.drawable.ic_desktop, "Desktop",
-                    !domain.isEmpty() && prefs.siteBool(domain, "desktop", false), null));
-            nodes.add(new com.bolt.browser.ui.BoltArcMenu.ArcNode("downloads",
-                    R.drawable.ic_download, "Downloads", false, null));
-            nodes.add(new com.bolt.browser.ui.BoltArcMenu.ArcNode("settings",
-                    R.drawable.ic_menu, "Settings", false, null));
-            com.bolt.browser.ui.BoltArcMenu.show(this, boltArc, nodes, this::arcAction);
-            // the diag line names the open (the no-secret law: counts only)
-            com.bolt.browser.util.Diag.log(this,
-                    "volt arc shield=" + (shieldOn ? 1 : 0) + " blk=" + sess);
-        } catch (Throwable t) {
-            Fx.toast(this, "Bolt Arc unavailable");
+            t.loadingNow = false;
+            updateBars();
+            return;
         }
+        if (t.web == null) {
+            // THE WAKE GUARD (v1.4.35): a sleeping / renderer-less tab has
+            // no WebView to reload — showTab rebuilds it instead of a dead
+            // click.
+            shownTabIndex = -1;
+            shownTabRef = null;
+            try { showTab(tm.active); } catch (Throwable ignored) {}
+            return;
+        }
+        cancelStallWatchdog("reload");
+        try { t.web.stopLoading(); } catch (Throwable ignored) {}
+        try { t.web.reload(); } catch (Throwable ignored) {}
+    }
+
+    /** the overflow row's honest label: Stop while a load is in flight,
+     *  Reload otherwise (the RELOAD↔X law, spoken). */
+    protected String zenReloadLabel() {
+        Tab t = activeTab();
+        if (t != null && !t.isHome && t.loadingNow) return "Stop";
+        return "Reload";
     }
 
     /**
-     * WIP 6 P3 — the arc's action dispatch: every id is the spec's own
-     * ("shield" / "reader" / "desktop" / "downloads" / "settings") wired to
-     * the EXISTING handler (no new behavior, no new doors). The shield and
-     * desktop toggles are the site-settings rows' own laws verbatim (the
-     * per-site adblock toggle and the per-host desktop override), each with
-     * its honest empty-domain guard.
+     * WIP 7 P2 — THE QUICK-TOGGLE GRID's data (the four calm toggles that
+     * replaced the Bolt Arc's five radial nodes): Ad Shield / Reader /
+     * Desktop Site / Night (site dark). Every handler is an EXISTING law —
+     * the arc's own site-adblock toggle law, openReader, the per-host
+     * desktop override, toggleSiteDark — each with its honest empty-domain
+     * guard. The sheet owns the ACTIVE read; the host owns the prefs.
      */
-    protected void arcAction(String id) {
+    protected java.util.List<com.bolt.browser.util.MenuCards.Toggle> zenToggles() {
         final String domain = curHost();
-        switch (id) {
-            case "shield": {
-                if (domain.isEmpty()) {
-                    Fx.toast(this, "Open a website first");
-                    return;
-                }
-                int sState = prefs.siteAdblock(domain);
-                boolean on = sState == 1 || (sState == -1 && prefs.adblockEnabled()
-                        && !prefs.siteBool(domain, "noAds", false));
-                if (on) {
-                    prefs.setSite(domain, "adblock", false);
-                    prefs.setSite(domain, "noAds", true);
-                } else {
-                    prefs.setSite(domain, "adblock", true);
-                    prefs.setSite(domain, "noAds", false);
-                }
-                Fx.toast(this, (on ? "Shield off for " : "Shield on for ") + domain);
-                reloadIfLive();
-                break;
-            }
-            case "desktop": {
-                if (domain.isEmpty()) {
-                    Fx.toast(this, "Open a website first");
-                    return;
-                }
-                boolean on = prefs.siteBool(domain, "desktop", false);
-                prefs.setSite(domain, "desktop", !on);
-                Fx.toast(this, on ? "Desktop site off" : "Desktop site on");
-                reloadIfLive();
-                break;
-            }
-            case "reader":
-                openReader();
-                break;
-            case "downloads":
-                com.bolt.browser.util.Ui.launchSatellite(this, DownloadsActivity.class);
-                break;
-            case "settings":
-                com.bolt.browser.util.Ui.launchSatellite(this, SettingsHomeActivity.class);
-                break;
-            default:
-                break;
+        boolean shieldOn = false;
+        if (!domain.isEmpty()) {
+            int sState = prefs.siteAdblock(domain);
+            shieldOn = sState == 1 || (sState == -1 && prefs.adblockEnabled()
+                    && !prefs.siteBool(domain, "noAds", false));
         }
+        long sess = com.bolt.browser.util.VoltStats.sessionBlockedNow();
+        java.util.List<com.bolt.browser.util.MenuCards.Toggle> out = new ArrayList<>();
+        out.add(new com.bolt.browser.util.MenuCards.Toggle(R.drawable.ic_filter,
+                "Ad Shield",
+                sess > 0 ? "Ad & tracker shield for this site — " + sess
+                        + " blocked this session" : "Ad & tracker shield for this site",
+                shieldOn, () -> zenToggleShield()));
+        out.add(new com.bolt.browser.util.MenuCards.Toggle(R.drawable.ic_reader,
+                "Reader", "The article as clean text — font, width, dark",
+                false, () -> openReader()));
+        out.add(new com.bolt.browser.util.MenuCards.Toggle(R.drawable.ic_desktop,
+                "Desktop", "Load the desktop version of this site",
+                !domain.isEmpty() && prefs.siteBool(domain, "desktop", false),
+                () -> zenToggleDesktop()));
+        out.add(new com.bolt.browser.util.MenuCards.Toggle(R.drawable.ic_moon,
+                "Night", "Force a dark version of this site only",
+                !domain.isEmpty() && siteDarkNow(domain), () -> {
+                    if (domain.isEmpty()) { Fx.toast(this, "Open a website first"); return; }
+                    toggleSiteDark();
+                }));
+        return out;
+    }
+
+    /** the site-adblock toggle — the site-settings row's own law verbatim. */
+    protected void zenToggleShield() {
+        final String domain = curHost();
+        if (domain.isEmpty()) { Fx.toast(this, "Open a website first"); return; }
+        int sState = prefs.siteAdblock(domain);
+        boolean on = sState == 1 || (sState == -1 && prefs.adblockEnabled()
+                && !prefs.siteBool(domain, "noAds", false));
+        if (on) {
+            prefs.setSite(domain, "adblock", false);
+            prefs.setSite(domain, "noAds", true);
+        } else {
+            prefs.setSite(domain, "adblock", true);
+            prefs.setSite(domain, "noAds", false);
+        }
+        Fx.toast(this, (on ? "Shield off for " : "Shield on for ") + domain);
+        reloadIfLive();
+    }
+
+    /** the per-host desktop override — the main menu row's own law. */
+    protected void zenToggleDesktop() {
+        final String domain = curHost();
+        if (domain.isEmpty()) { Fx.toast(this, "Open a website first"); return; }
+        boolean on = prefs.siteBool(domain, "desktop", false);
+        prefs.setSite(domain, "desktop", !on);
+        Fx.toast(this, on ? "Desktop site off" : "Desktop site on");
+        reloadIfLive();
     }
 
     /** PAGE OUTLINE (menu-3 #12): headings h1–h3 → jump sheet. */
@@ -7021,15 +7022,13 @@ public class BrowserActivity extends AppCompatActivity {
         } else {
             tvUrl.setText(t.isHome ? getString(R.string.app_name) : (u == null ? "" : u));
         }
-        ivLock.setImageResource(incognito ? R.drawable.ic_incognito
-                : (u != null && u.startsWith("https") ? R.drawable.ic_lock : R.drawable.ic_lock));
-        // v1.4.37-beta6 (WIP 6 P2): the secure lock rides the SPEC's
-        // emerald on Volt (ShieldEmerald, the "secure" token); the amber
-        // http warning and the neutral tint are unchanged.
-        if (incognito) {
-            ivLock.setColorFilter(com.bolt.browser.util.Volt.isVolt(this)
-                    ? com.bolt.browser.util.Volt.INCOGNITO_VIOLET : Fx.tint(this));
-        } else if (!u.isEmpty() && !u.startsWith("https") && !t.isHome) {
+        // v1.4.37-beta6 (WIP 7 P2) — THE PERSISTENT-INCOGNITO LAW: the
+        // shield NEVER swaps to the incognito hat glyph (the de-dup law —
+        // the private identity rides the count pill's muted violet + the
+        // switcher's Private segment instead). The shield reads the SITE
+        // state only: lock glyph, emerald on secure (Volt), amber on http.
+        ivLock.setImageResource(R.drawable.ic_lock);
+        if (!u.isEmpty() && !u.startsWith("https") && !t.isHome) {
             ivLock.setColorFilter(0xFFF59E0B);
         } else if (com.bolt.browser.util.Volt.isVolt(this) && !t.isHome
                 && u != null && u.startsWith("https")) {
@@ -7037,7 +7036,8 @@ public class BrowserActivity extends AppCompatActivity {
         } else {
             ivLock.setColorFilter(Fx.tint(this));
         }
-        tvTabCount.setText(tm.tabs.size() > 99 ? "99+" : String.valueOf(tm.tabs.size()));
+        if (tvTabCount != null)
+            tvTabCount.setText(tm.tabs.size() > 99 ? "99+" : String.valueOf(tm.tabs.size()));
         if (tvCapsuleCount != null) {
             // the capsule's own counter chip (the spec's spatial pill; the
             // app's honest 99+ cap — the spec's ":D" cap loses information)
@@ -7047,11 +7047,12 @@ public class BrowserActivity extends AppCompatActivity {
         btnBack.setAlpha(t.web != null && t.web.canGoBack() ? 1f : 0.35f);
         btnForward.setAlpha(t.web != null && t.web.canGoForward() ? 1f : 0.35f);
         // v1.4.35 — THE LOADING ICON: while the tab loads the button is
-        // the X (stop); every other state shows the reload arrows. One
-        // source of truth — every updateBars() repaints it from
-        // t.loadingNow, so the icon can never drift from the state.
-        btnReload.setImageResource(!t.isHome && t.loadingNow
-                ? R.drawable.ic_close : R.drawable.ic_reload);
+        // the X (stop); every other state shows the reload arrows.
+        // v1.4.37-beta6 (WIP 7 P2): the top-bar button retired — the law
+        // rides zenReload()'s own label in the overflow sheet; null-safe.
+        if (btnReload != null)
+            btnReload.setImageResource(!t.isHome && t.loadingNow
+                    ? R.drawable.ic_close : R.drawable.ic_reload);
     }
 
     // ------------------------------------------------------------ v1.3.33 skin chrome + scroll-hiding bars
@@ -7148,9 +7149,28 @@ public class BrowserActivity extends AppCompatActivity {
     protected void applyVoltCapsule() {
         try {
             boolean volt = com.bolt.browser.util.Volt.isVolt(this);
-            if (boltArc != null) boltArc.setVisibility(volt ? View.VISIBLE : View.GONE);
-            if (tvCapsuleCount != null)
-                tvCapsuleCount.setVisibility(volt ? View.VISIBLE : View.GONE);
+            // v1.4.37-beta6 (WIP 7 P2) — THE UNIVERSAL CAPSULE: the 4 elements
+            // (shield / domain / count / overflow) render under EVERY skin —
+            // the chrome structure is global; the palette stays per-skin.
+            if (boltArc != null) boltArc.setVisibility(View.VISIBLE);
+            // the single TAB COUNT PILL: always visible, painted the calm
+            // elevated pill + hairline (ZenTokens owns the values).
+            if (tvCapsuleCount != null) {
+                tvCapsuleCount.setVisibility(View.VISIBLE);
+                tvCapsuleCount.setBackground(com.bolt.browser.util.ZenTokens.pillBg(this));
+                tvCapsuleCount.setTextColor(com.bolt.browser.util.ZenTokens.textPrimary(this));
+                // the private face: the muted violet count (the persistent
+                // incognito HAT icon retired — the de-dup law)
+                if (incognito)
+                    tvCapsuleCount.setTextColor(com.bolt.browser.util.ZenTokens.incognitoAccent(this));
+            }
+            // the overflow trigger: a quiet transparent slot under every
+            // skin (no gradient circle — calm chrome; the glyph is ic_more)
+            if (boltArc != null) boltArc.setBackgroundResource(R.drawable.bg_item);
+            if (ivBolt != null) {
+                ivBolt.setImageResource(R.drawable.ic_more);
+                ivBolt.setColorFilter(Fx.tint(this));
+            }
             if (!volt) {
                 if (urlPill != null) {
                     urlPill.setBackground(getDrawable(R.drawable.bg_urlbar));
@@ -7160,28 +7180,12 @@ public class BrowserActivity extends AppCompatActivity {
                 return;
             }
             if (urlPill != null) {
+                // the floating capsule: the warm glass fill + the 1px
+                // hairline; 0dp elevation by the Zen law (hairlines separate)
                 urlPill.setBackground(com.bolt.browser.util.Volt.glassPill(this));
-                urlPill.setElevation(Fx.dp(this, 8));
+                urlPill.setElevation(0f);
             }
-            if (boltArc != null) {
-                android.graphics.drawable.GradientDrawable g =
-                        com.bolt.browser.util.Volt.gradient(this, incognito);
-                g.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-                boltArc.setBackground(g);
-            }
-            if (ivBolt != null) {
-                ivBolt.setImageResource(incognito ? R.drawable.ic_incognito : R.drawable.ic_bolt);
-                ivBolt.setColorFilter(com.bolt.browser.util.Volt.onGradient(this));
-            }
-            if (tvCapsuleCount != null) {
-                android.graphics.drawable.GradientDrawable chip =
-                        new android.graphics.drawable.GradientDrawable();
-                chip.setCornerRadius(Fx.dp(this, 10));
-                chip.setColor(0x14FFFFFF);
-                chip.setStroke(Math.max(1, Fx.dp(this, 1)), 0x24FFFFFF);
-                tvCapsuleCount.setBackground(chip);
-                tvCapsuleCount.setTextColor(com.bolt.browser.util.Volt.TEXT_PRIMARY);
-            }
+            // the sparkline paints the SOLID calm accent (no gradient)
             if (vSpark != null)
                 vSpark.setBackground(com.bolt.browser.util.Volt.gradient(this, incognito));
             // the collapsed state survives a skin pass; re-apply the morph
@@ -7321,12 +7325,15 @@ public class BrowserActivity extends AppCompatActivity {
             boolean glass = Fx.isGlass(this);
             int topTint = glass ? glassGlyphColor(barGlassWhite(top)) : Fx.tint(this);
             int botTint = glass ? glassGlyphColor(barGlassWhite(bottom)) : Fx.tint(this);
-            int[] topIcons = {R.id.btn_site_settings, R.id.btn_reload, R.id.btn_more};
+            // v1.4.37-beta6 (WIP 7 P2): the retired bar buttons resolve to
+            // null and the instanceof guard skips them — the law survives
+            // untouched for every button that still exists.
+            int[] topIcons = {R.id.iv_lock, R.id.iv_bolt};
             for (int id : topIcons) {
                 View v = findViewById(id);
                 if (v instanceof ImageButton) ((ImageButton) v).setColorFilter(topTint);
             }
-            int[] botIcons = {R.id.btn_back, R.id.btn_forward, R.id.btn_home, R.id.btn_menu};
+            int[] botIcons = {R.id.btn_back, R.id.btn_forward, R.id.btn_home};
             for (int id : botIcons) {
                 View v = findViewById(id);
                 if (v instanceof ImageButton) ((ImageButton) v).setColorFilter(botTint);
@@ -16427,14 +16434,22 @@ public class BrowserActivity extends AppCompatActivity {
     }
 
     protected void showSheetMenu(String title, List<MenuRow> rows) {
-        showSheetMenu(title, null, rows);
+        showSheetMenu(title, null, null, rows);
     }
 
-    /** v1.3.39 HYBRID MENU — a horizontally scrolling CARD tier on top of
-     *  the vertical list (field report: "long lists are pretty exhausting
-     *  to look at … a mixture of horizontally scrolling cards and vertically
-     *  scrolling lists in the same menu"). [cards] may be null. */
     protected void showSheetMenu(String title, List<com.bolt.browser.util.MenuCards.Card> cards,
+            List<MenuRow> rows) {
+        showSheetMenu(title, null, cards, rows);
+    }
+
+    /**
+     * v1.4.37-beta6 (WIP 7 P2) — THE ZEN SHEET RENDERER: [header] is an
+     * optional view that rides directly under the title (the quick sheet's
+     * toggle grid); [cards] is the legacy hybrid tier (null on the main
+     * menu now — the carousel retired). Rows render below as before.
+     */
+    protected void showSheetMenu(String title, View header,
+            List<com.bolt.browser.util.MenuCards.Card> cards,
             List<MenuRow> rows) {
         // v1.3.34: the modern sheet — Ui.sheetBody supplies the grab handle +
         // padding, Ui.sheetBg the skin-aware rounded-top background (glass
@@ -16454,8 +16469,15 @@ public class BrowserActivity extends AppCompatActivity {
         tv.setTextColor(Fx.txt(this));
         tv.setPadding(Fx.dp(this, 6), Fx.dp(this, 12), Fx.dp(this, 6), Fx.dp(this, 8));
         list.addView(tv);
-        // the horizontal quick-action tier (long-press any card for the
-        // explainer — MenuCards wires it)
+        // v1.4.37-beta6 (WIP 7 P2) — the zen header (the quick sheet's
+        // toggle grid) rides directly under the title
+        if (header != null) {
+            LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(-1, -2);
+            hlp.bottomMargin = Fx.dp(this, 10);
+            list.addView(header, hlp);
+        }
+        // the legacy horizontal quick-action tier (null on the main menu —
+        // the wip7 carousel retired; the deep settings still pass theirs)
         if (cards != null && !cards.isEmpty()) {
             View strip = com.bolt.browser.util.MenuCards.cardStrip(this, cards);
             LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-1, -2);
@@ -16642,60 +16664,90 @@ public class BrowserActivity extends AppCompatActivity {
     protected void showMainMenu() {
         final Tab t = activeTab();
         List<MenuRow> rows = new ArrayList<>();
-        // ---------------- v1.3.39 the CARD tier (hybrid menu) ----------------
-        // Field report: "the site settings and top right 3 dot settings … a
-        // mixture of horizontally scrolling cards and vertically scrolling
-        // lists in the same menu." The quick actions live up here; the long
-        // tail stays vertical below. Long-press any card = the explainer.
-        List<com.bolt.browser.util.MenuCards.Card> cards = new ArrayList<>();
-        cards.add(card(R.drawable.ic_plus, "New tab",
-                "Open a fresh empty tab in the background and switch to it.", () -> openNewTab(null)));
-        // v1.3.91 — MOVED TO THE FRONT (was 8th; the field report read the
-        // buried card as "the feature is still not present").
-        // v1.3.95 — RENAMED "AI export" -> "Save AI response": the THIRD
-        // field report in a row said "I don't see a way to save the zai or
-        // any ai response as pdf or image" — the feature was on the front
-        // row the whole time under a name that does not say what it does.
-        // The label now names the outcome; the row also lives inside the
-        // Save page sheet now, where a user who wants to SAVE something
-        // looks first.
-        cards.add(card(R.drawable.ic_download, "Save AI response",
-                "Pick chat answers on this page (Zai, ChatGPT, Gemini, Claude, Qwen… — or tap blocks to select on any site) and save them as a PDF (selectable text) or a PNG image — the site's own formatting intact.",
-                () -> startAiExport()));
-        cards.add(card(R.drawable.ic_share, "Share",
-                "Send the current page link through Android's share sheet (apps, copy, nearby).", () -> sharePage()));
-        cards.add(card(R.drawable.ic_qr, "Scan QR",
-                "Open the camera and read a QR code — the result can be opened or copied.", () -> startQrScan()));
-        cards.add(card(R.drawable.ic_bookmark, "Later",
-                "Save this page to the watch-later queue — unread until you come back to it.", () -> addWatchLater()));
-        cards.add(card(R.drawable.ic_reader, "Reader",
-                "Reader view: the article as clean text with font, width, serif and dark controls. Pinch inside it re-wraps the text.", () -> openReader()));
-        cards.add(card(R.drawable.ic_search, "Find",
-                "Search for words on this page; matches are highlighted and counted.", () -> openFind()));
-        cards.add(card(R.drawable.ic_print, "Shot",
-                "Full-page screenshot: capture the whole scrollable page as one PNG, saved to Downloads (share it from there).", () -> takeFullShot()));
-        cards.add(card(R.drawable.ic_mic, "Voice",
-                "Speak a search query — the transcript fills the address field.", () -> startVoiceSearch(1010)));
+        // ---------------- v1.4.37-beta6 (WIP 7 P2) — THE ZEN QUICK SHEET ----------------
+        // The calm restructure of the wip6 hybrid menu: the horizontally
+        // scrolling CARD carousel + the Bolt Arc radial menu are GONE; the
+        // capsule's single overflow opens ONE grounded bottom sheet — the
+        // 4-toggle quick grid (Ad Shield / Reader / Desktop / Night) up
+        // top, then the PRIMARY action list (Reload first: the de-dup
+        // law's one door for the retired top-bar button), then the long
+        // tail under its grouped sections (every prior row survives —
+        // reachability is law; nothing left the menu).
+        MenuRow rl = row(R.drawable.ic_reload, zenReloadLabel(),
+                "Refresh this page — or stop the load while one is in flight. "
+                        + "Pull-to-refresh works too.",
+                v -> zenReload());
+        rows.add(rl);
+        rows.add(row(R.drawable.ic_plus, "New tab",
+                "Open a fresh empty tab in the background and switch to it.",
+                v -> openNewTab(null)));
+        rows.add(row(R.drawable.ic_incognito, "New private tab",
+                "Open a private browsing window — history, cookies and site data "
+                        + "stay in memory only and vanish on close.",
+                v -> {
+                    dismissAllOverlays();
+                    Intent i = new Intent(this, com.bolt.browser.ui.IncognitoActivity.class);
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(i);
+                }));
+        rows.add(row(R.drawable.ic_bookmark, "Bookmarks",
+                "Your saved pages — folders, drag-to-arrange, search.",
+                v -> startActivity(new Intent(this,
+                        com.bolt.browser.ui.BookmarksActivity.class))));
+        // v1.3.38 — WATCH LATER with the unread count riding the row.
+        MenuRow wl = row(R.drawable.ic_bookmark, "Watch later",
+                "The save-for-later queue: unread items first, tap to open and mark read.",
+                v -> startActivity(new Intent(this, com.bolt.browser.ui.WatchLaterActivity.class)));
+        try {
+            int unread = com.bolt.browser.util.WatchLater.unread(this);
+            if (unread > 0) wl.value = String.valueOf(unread);
+        } catch (Throwable ignored) {}
+        rows.add(wl);
+        rows.add(row(R.drawable.ic_history, "History",
+                "Everything you browsed — searchable, clearable per site.",
+                v -> startActivity(new Intent(this,
+                        com.bolt.browser.ui.HistoryActivity.class))));
+        rows.add(row(R.drawable.ic_download, "Downloads",
+                "Files you downloaded — running, paused and finished.",
+                v -> startActivity(new Intent(this,
+                        com.bolt.browser.ui.DownloadsActivity.class))));
+        rows.add(row(R.drawable.ic_search, "Find in page",
+                "Search for words on this page; matches are highlighted and counted.",
+                v -> openFind()));
+        // v1.3.38 + the de-dup law: ONE Share / QR row (was three separate
+        // entries — the sheet's choice does the splitting now).
+        rows.add(row(R.drawable.ic_share, "Share / QR",
+                "Share the page link, show it as a scannable QR code, or scan a code.",
+                v -> {
+                    com.bolt.browser.util.Ui.choiceSheet(this, "Share",
+                            new String[]{"Share link", "Share as QR code", "Scan QR code"},
+                            0, (ix) -> {
+                                if (ix == 0) sharePage();
+                                else if (ix == 1) sharePageAsQr();
+                                else startQrScan();
+                            });
+                }));
+        rows.add(row(R.drawable.ic_menu, "Settings",
+                "The browser's settings — appearance, privacy, site rules and more.",
+                v -> Ui.launchSatellite(this, SettingsHomeActivity.class)));
 
-        // ---------------- the ROW tier ----------------
-        // v1.4.9 — CHUNKED INTO GROUPS (the report: "group up the settings
-        // in top right 3 dots settings under sections based on similarity"
-        // — the same treatment the site settings got in v1.4.8): the long
-        // flat tail becomes labelled chunks — page actions, blocking,
-        // per-site overrides, saving, identity, tabs, display, AI &
-        // scripts — so a scroll finds its family fast. Every row keeps its
-        // exact behavior; only the order and the labels changed.
+        // ---------------- the long tail (grouped sections) ----------------
+        // v1.4.9 — CHUNKED INTO GROUPS: page actions, saving, identity,
+        // tabs, display, AI & scripts — so a scroll finds its family fast.
+        // Every row keeps its exact behavior.
 
         // --- On this page ---
         rows.add(headerRow("On this page"));
-        // v1.3.38 — SHARE PAGE AS QR: beam the URL to any nearby camera.
-        rows.add(row(R.drawable.ic_qr, "Share as QR code",
-                "Show this page's link as a scannable QR code — save it, share it, or copy the text.",
-                v -> sharePageAsQr()));
         // v1.3.39 — PAGE OUTLINE (menu-3 #12): jump table for long articles.
         rows.add(row(R.drawable.ic_outline, "Page outline",
                 "A table of contents built from the page's headings — tap a line to jump there.",
                 v -> showOutline()));
+        // v1.3.95 — VOICE (was a buried card; a row under its family now —
+        // the "Save AI response" lesson: features hidden on front rows
+        // under wrong names generate field reports).
+        rows.add(row(R.drawable.ic_mic, "Voice search",
+                "Speak a search query — the transcript fills the address field.",
+                v -> startVoiceSearch(1010)));
         rows.add(row(R.drawable.ic_globe, getString(R.string.translate_page),
                 "Translate the foreign-language parts of this page in place — same tab, "
                         + "still logged in; a pill offers undo.",
@@ -16780,15 +16832,15 @@ public class BrowserActivity extends AppCompatActivity {
         rows.add(row(R.drawable.ic_download, getString(R.string.save_page),
                 "Save or print this page: PDF file, system print, a single-file HTML archive, or the offline (.mht) reader copy — formatting kept.",
                 v -> showSavePageSheet()));
-        // v1.3.38 — WATCH LATER with the unread count riding the row.
-        MenuRow wl = row(R.drawable.ic_bookmark, "Watch later",
-                "The save-for-later queue: unread items first, tap to open and mark read.",
-                v -> startActivity(new Intent(this, com.bolt.browser.ui.WatchLaterActivity.class)));
-        try {
-            int unread = com.bolt.browser.util.WatchLater.unread(this);
-            if (unread > 0) wl.value = String.valueOf(unread);
-        } catch (Throwable ignored) {}
-        rows.add(wl);
+        // v1.4.37-beta6 (WIP 7 P2) — the retired wip6 cards, home-ported
+        // as rows under their family (the v1.3.95 lesson: a feature that
+        // leaves the menu generates a field report).
+        rows.add(row(R.drawable.ic_print, "Full-page screenshot",
+                "Capture the whole scrollable page as one PNG, saved to Downloads (share it from there).",
+                v -> takeFullShot()));
+        rows.add(row(R.drawable.ic_download, "Save AI response",
+                "Pick chat answers on this page (Zai, ChatGPT, Gemini, Claude, Qwen… — or tap blocks to select on any site) and save them as a PDF (selectable text) or a PNG image — the site's own formatting intact.",
+                v -> startAiExport()));
 
         // --- Privacy & identity --- (main process only; incognito has no
         // identity data by design — the whole chunk hides there)
@@ -16921,7 +16973,11 @@ public class BrowserActivity extends AppCompatActivity {
                     dismissAllOverlays();
                     confirmExit();
                 }));
-        showSheetMenu(getString(R.string.more_options), cards, rows);
+        // THE TOGGLE GRID rides the top of the sheet (the arc's successor):
+        // Ad Shield / Reader / Desktop / Night as calm 14dp pills.
+        showSheetMenu(getString(R.string.more_options),
+                com.bolt.browser.util.MenuCards.zenToggleGrid(this, zenToggles()),
+                null, rows);
     }
 
     protected MenuRow row(int icon, String title, View.OnClickListener click) {
@@ -19192,12 +19248,9 @@ public class BrowserActivity extends AppCompatActivity {
 
     @Override
     public void onBackPressed() {
-        // v1.4.37-beta6 (WIP 6 P3) — the Bolt Arc owns Back while open (an
-        // overlay dismissal must never fall through to the page history)
-        if (com.bolt.browser.ui.BoltArcMenu.isShowing(this)) {
-            com.bolt.browser.ui.BoltArcMenu.dismiss(this);
-            return;
-        }
+        // v1.4.37-beta6 (WIP 7 P2): the Bolt Arc retired — its Back
+        // ownership went with it (the Zen Quick Sheet is a real Dialog;
+        // the system dismisses it on Back natively)
         if (quickPanel != null && quickPanel.getParent() != null) {
             hideQuickPanel();
             return;
