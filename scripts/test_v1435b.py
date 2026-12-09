@@ -38,7 +38,11 @@ node = shutil.which("node")
 print("A — P3: THE RELOAD-TO-X LAW")
 need("public boolean loadingNow = false;" in tab,
      "Tab carries the loadingNow flag (Java-side, never persisted)")
-click = re.search(r"btnReload\.setOnClickListener\(v -> \{(.*?)\n        \}\);",
+# v1.4.37-beta6 (wip7) DATED RE-POINT (2026-12-09): the top-bar reload
+# button RETIRED (wip7 P2's de-dup law); the v1.4.35 RELOAD<->X LAW rides
+# zenReload() (the Zen Quick Sheet's top row + pull-to-refresh) — the
+# same body, one door. The extraction regex follows the door.
+click = re.search(r"protected void zenReload\(\) \{(.*?)\n    \}",
                   ba, re.S)
 click_body = click.group(1) if click else ""
 need(bool(click) and "loadingNow" in click_body and "stopLoading" in click_body,
@@ -50,10 +54,11 @@ need("shownTabIndex = -1;" in click_body and "showTab(tm.active)" in click_body,
      "the no-web tab WAKES via showTab (the dead-click guard)")
 ub = ba[ba.find("protected void updateBars()"):]
 ub = ub[:ub.find("\n    }\n")]
-need("t.loadingNow" in ub and "R.drawable.ic_close" in ub
-     and "R.drawable.ic_reload" in ub,
-     "updateBars paints the icon from ONE source of truth (loadingNow -> "
-     "ic_close, otherwise ic_reload)")
+# v1.4.37-beta6 (wip7) DATED RE-POINT: the icon pair retired with the
+# button; the ONE source of truth is the SPOKEN label (zenReloadLabel:
+# "Stop" while loading, "Reload" otherwise — the same state machine).
+need("zenReloadLabel()" in ba and '"Stop"' in ba and '"Reload"' in ba,
+     "zenReloadLabel speaks the state from ONE source of truth (loadingNow -> Stop, otherwise Reload)")
 onstart = ba[ba.find("public void onPageStarted"):]
 onstart = onstart[:onstart.find("public void onPageCommitVisible")]
 onfin = ba[ba.find("public void onPageFinished"):]

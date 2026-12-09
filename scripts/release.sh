@@ -865,6 +865,16 @@ python3 scripts/test_v1437e.py
 # names, replicated in the zero-dependency view system; zero new
 # dependencies, the size law holds)
 python3 scripts/test_v1437f.py
+
+# ---- 1y4. v1.4.37 wip7 — THE ZEN CALM REFACTOR (the warm-neutral
+# re-tune: util/ZenTokens.kt the single source of truth, the
+# de-duplicated 4-element capsule chrome + the Zen Quick Sheet (the arc
+# retired), the zen tab deck + the two-button trash fix, ZenSubActivity +
+# the grouped inset settings (the Opera tiles + the TileTitles
+# abbreviations retired), the Workspaces consolidation, the stock
+# AlertDialog elimination; versionCode 153 / versionName 1.4.37-beta6
+# (the SECOND beta6 refresh — the pre-release asset is REPLACED))
+python3 scripts/test_v1437g.py
 mark gates
 fi
 

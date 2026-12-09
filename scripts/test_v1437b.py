@@ -26,7 +26,7 @@ Sections:
   G  P9 the spawned-child Back law (the persistence + the decision
      table)
   H  P10 the consumed-once intent law (the gate + the erasure)
-  I  the version pins (152 / 1.4.37-beta6) + the dated re-points
+  I  the version pins (153 / 1.4.37-beta6) + the dated re-points
 """
 import os
 import re
@@ -274,7 +274,7 @@ def main():
          "intent first (the docs' own requirement)")
 
     print("I — THE VERSION PINS + THE DATED RE-POINTS")
-    need('versionCode 152' in gradle, "versionCode stays 151 (the "
+    need('versionCode 153' in gradle, "versionCode stays 151 (the "
          "maintainer's instruction: a pre-release asset)")
     need('versionName "1.4.37-beta6"' in gradle, 'versionName '
          '"1.4.37-beta6" (the beta2 pre-release shape; repin_gates_'

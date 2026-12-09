@@ -20,7 +20,7 @@ RMX2020 read-back 12-02 16:37-16:50):
   F  P6 the Opera-style tiles (TileTitles, the vertical tile, the
      width law, the 320/360/411dp Robolectric probe)
   G  P7 the diag hygiene (the summary clears, fps n/a, site=blank)
-  H  the version pins (152 / 1.4.37-beta6) + the RED/GREEN evidence +
+  H  the version pins (153 / 1.4.37-beta6) + the RED/GREEN evidence +
      the compiled decision-class row sweep on the REAL ScrollChainGate /
      EdgeExclusion / TileTitles / BgPlayGate
 """
@@ -215,33 +215,50 @@ need("getString(R.string.open_in_new_tab)" in s14
 
 # ----------------------------------------------------------------------
 section("F — P6 THE SETTINGS TILES, OPERA-STYLE")
-need("SHORT.put(\"Pull-to-refresh\", \"Pull refresh\")" in tt
-     and "SHORT.put(\"Background playback\", \"Bg play\")" in tt
-     and "SHORT.put(\"Hide bars when scrolling\", \"Auto-hide bars\")" in tt,
-     "the pinned shorter-alternatives table (the gate compiles the "
-     "class and runs the rows below)")
-need('android:orientation="vertical"' in cardrow
-     and 'android:minHeight="96dp"' in cardrow
-     and 'android:id="@+id/ll_row"' in cardrow
-     and 'android:id="@+id/fl_row_icon"' in cardrow
-     and 'android:id="@+id/tv_row_title"' in cardrow,
-     "item_card_row is the vertical tile (minHeight 96dp, the same ids "
-     "— the shared H holder untouched)")
-need("measureTileTitle" in sethome_live and "getPaddingLeft" in sethome_live,
-     "the tile width law: the title measures against the tile width "
-     "MINUS the paddings and the controls")
-need("TileTitles.shorter(" in baselist_live,
-     "the section screens apply the alternatives (the full title stays "
-     "in the hold dialog)")
-need("bg_state_chip" in cardrow
-     and os.path.exists(os.path.join(SRC,
-         "app/src/main/res/drawable/bg_state_chip.xml")),
-     "the state chip rides")
+# v1.4.37-beta6 (wip7) DATED RE-POINT (2026-12-09): TileTitles'
+# abbreviations RETIRED — the SHORT map is EMPTY forever (shorter() is
+# the IDENTITY; the compiled leg below pins it). The map's emptiness is
+# the retirement's own pin.
+need("SHORT.put(" not in tt
+     and "private static final Map<String, String> SHORT = new HashMap<>();" in tt,
+     "the SHORT map is EMPTY (the retirement law — the compiled leg "
+     "below pins the identity; wip7 re-point)")
+# v1.4.37-beta6 (wip7) DATED RE-POINT (2026-12-09): the Opera-style
+# tile (item_card_row, minHeight 96dp) RETIRED — ONE column of grouped
+# inset cards renders through item_list_row (the shared H holder's ids
+# unchanged THERE). The tile layout is DELETED.
+need(cardrow == ""
+     and not os.path.exists(os.path.join(SRC,
+         "app/src/main/res/layout/item_card_row.xml")),
+     "item_card_row is DELETED (the wip7 tile retirement; item_list_row "
+     "carries the shared ids — the H holder untouched)")
+# v1.4.37-beta6 (wip7) DATED RE-POINT (2026-12-09): the width law's
+# STEP-DOWN mechanism retired with the tile (measureTileTitle); the zen
+# row's single-line ellipsize owns the tail (a stepped-down size would
+# hide words — the wip7 full-title law). No clipping: the TileLayoutProbe
+# pins zero clip/overlap at 320/360/411dp.
+need("measureTileTitle" not in sethome_live
+     and "t.setEllipsize(android.text.TextUtils.TruncateAt.END)" in sethome_live,
+     "the zen row's single-line ellipsize owns the tail (wip7 re-point: "
+     "no stepped-down sizes, no hidden words)")
+# v1.4.37-beta6 (wip7) DATED RE-POINT (2026-12-09): TileTitles'
+# abbreviations RETIRED (the Zen round's full-title law); the section
+# screens render the FULL title + the concise 1-line description beside
+# it (nothing hides in a hold dialog). The identity is pinned.
+need("TileTitles.shorter(" not in baselist_live
+     and 'h.title.setText(r.title == null ? "" : r.title);' in baselist_live,
+     "the section screens render the FULL clear title (wip7 re-point: "
+     "the abbreviations + the hold-dialog long text retired)")
+# v1.4.37-beta6 (wip7) DATED RE-POINT (2026-12-09): the tile's state
+# chip retired with the tile; the hub zen rows speak the state as a quiet
+# dim text beside the switch (no chip background — calm).
+need("s.setTextColor(Fx.dim(this));" in sethome_live,
+     "the state rides the zen row as quiet dim text (wip7 re-point)")
 need("TileLayoutProbe" in tileprobe and "320, 360, 411" in tileprobe,
      "the Robolectric layout probe: the tile inflates at 320/360/411 dp "
      "with zero clipped/overlapping text")
-need('versionCode 152' in gradle and 'versionName "1.4.37-beta6"' in gradle,
-     "the tiles keep the pref census (the build pins 152/1.4.37-beta6)")
+need('versionCode 153' in gradle and 'versionName "1.4.37-beta6"' in gradle,
+     "the tiles keep the pref census (the build pins 153/1.4.37-beta6)")
 
 # ----------------------------------------------------------------------
 section("G — P7 THE DIAG HYGIENE")
@@ -261,8 +278,8 @@ need('site = "blank"' in s21,
 
 # ----------------------------------------------------------------------
 section("H — THE VERSION PINS + THE EVIDENCE + THE COMPILED ROWS")
-need('versionName "1.4.37-beta6"' in gradle and 'versionCode 152' in gradle,
-     'build.gradle pins 152 / 1.4.37-beta5 (the beta5 pre-release '
+need('versionName "1.4.37-beta6"' in gradle and 'versionCode 153' in gradle,
+     'build.gradle pins 153 / 1.4.37-beta5 (the beta5 pre-release '
      'shape; /latest keeps 150/1.4.36 — the FIELD-FIRST GATE)')
 for ev in ("scripts/v1437e/red_v1437e_evidence.txt",
            "scripts/v1437e/green_v1437e_evidence.txt",
@@ -371,14 +388,12 @@ public class Wip5Gate {
         if (ttc == null) { fail++; out.append("TILES=absent\n"); }
         else {
             Method sh = m(ttc, "shorter", String.class);
+            // v1.4.37-beta6 (wip7) DATED RE-POINT: the SHORT map is EMPTY
+            // forever (the retirement law); shorter() is the IDENTITY.
             Object a1 = sh == null ? null : oi(sh, null, "Pull-to-refresh");
             Object a2 = sh == null ? null : oi(sh, null, "Background playback");
-            Object a3 = sh == null ? null : oi(sh, null, "Hide bars when scrolling");
-            Object a4 = sh == null ? null : oi(sh, null, "Site settings");
-            boolean ok = a1 != null && "Pull refresh".equals(a1)
-                    && a2 != null && "Bg play".equals(a2)
-                    && a3 != null && "Auto-hide bars".equals(a3)
-                    && a4 != null && "Site settings".equals(a4);
+            boolean ok = a1 != null && "Pull-to-refresh".equals(a1)
+                    && a2 != null && "Background playback".equals(a2);
             if (!ok) { fail++; out.append("TILES=bad\n"); } else out.append("TILES=ok\n");
         }
         Class bg = cls("BgPlayGate");

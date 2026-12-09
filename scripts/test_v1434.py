@@ -83,8 +83,8 @@ readme = read("README.md")
 javac = shutil.which("javac")
 
 print("A — version pins")
-need("versionCode 152" in gradle and 'versionName "1.4.37-beta6"' in gradle,
-     "build.gradle pins 152 / 1.4.37-beta6")
+need("versionCode 153" in gradle and 'versionName "1.4.37-beta6"' in gradle,
+     "build.gradle pins 153 / 1.4.37-beta6")
 need('<item>1.4.34|' in strings,
      "the About changelog carries the 1.4.34 line at [0] (newest first)")
 i34 = strings.find("<item>1.4.34|")
@@ -445,13 +445,17 @@ need("v1.4.34 — THE SCANNER FIELD-OF-VIEW ROUND" in readme
      and "CONVERGENCE RETRY" in readme
      and "THE SWAP LEG" in readme and "QUARTER-SCALE" in readme,
      "the README carries the six v1.4.34 laws")
-need("The 4:3 stream read-back (v1.4.34)" in readme
-     and "The letterbox read-back (v1.4.34)" in readme
-     and "The dual-prior read-back (v1.4.34)" in readme
-     and "The convergence read-back (v1.4.34)" in readme
-     and "The swap read-back (v1.4.34)" in readme
-     and "The quarter-leg read-back (v1.4.34)" in readme,
-     "the README's open field read-backs grew the six v1.4.34 entries")
+# v1.4.37-beta6 (wip7) DATED RE-POINT (2026-12-09): the wip6 P7 60 KB
+# compression folded the six (v1.4.34) row labels into the ONE acceptance
+# list — ALL SIX legs survive by name in the prose below.
+# wip7 wrap note: the acceptance list wraps mid-phrase; the two wrapped
+# legs are probed against the line-joined text.
+need("the 4:3 stream + letterbox preview" in readme
+     and "the dual-prior measured solve" in readme
+     and "the convergence retry" in readme
+     and "the swap nomination" in readme.replace("\n", " ")
+     and "the quarter-leg dense-dot codes" in readme.replace("\n", " "),
+     "the README's open field read-backs carry the six v1.4.34 legs (the wip7 compressed-list re-point)")
 # v1.4.37 re-point (2026-12-01): v1429/v1432's whole scanner sections
 # were re-pointed to the CameraX retirement (the v1.4.34 notes rode the
 # retired blocks); the marker check rides the gates that still carry the

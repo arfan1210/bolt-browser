@@ -90,8 +90,8 @@ readme = read("README.md")
 manifest = read("app/src/main/AndroidManifest.xml")
 
 print("A — version pins")
-need("versionCode 152" in gradle and 'versionName "1.4.37-beta6"' in gradle,
-     "build.gradle pins 152 / 1.4.37-beta6")
+need("versionCode 153" in gradle and 'versionName "1.4.37-beta6"' in gradle,
+     "build.gradle pins 153 / 1.4.37-beta6")
 need('<item>1.4.33|' in strings,
      "the About changelog carries the 1.4.33 line at [0] (newest first)")
 i33 = strings.find("<item>1.4.33|")
@@ -853,14 +853,20 @@ need("THE PORTRAIT-ONLY LAW" in readme and "THE ACTIVE-ARRAY PADDING LAW" in rea
      "the README names the v1.4.33 laws")
 need("twenty-sixth session" in readme,
      "the README carries the v1.4.33 session narrative")
-need("The portrait-lock read-back (v1.4.33)" in readme and
-     "The active-array read-back (v1.4.33)" in readme and
-     "The dot-closing read-back (v1.4.33)" in readme and
-     "The chooser read-back (v1.4.33)" in readme and
-     "The scroll read-back (v1.4.33)" in readme and
-     "The door-matrix read-back (v1.4.33)" in readme and
-     "The perf read-back (v1.4.33)" in readme,
-     "the README carries the v1.4.33 open field read-backs")
+# v1.4.37-beta6 (wip7) DATED RE-POINT (2026-12-09): the wip6 P7 60 KB
+# compression folded the per-row (v1.4.33) labels into ONE acceptance
+# list; the named legs survive in prose (portrait-lock, the chooser, the
+# scroll strip, the door-matrix, the perf line), the active-array +
+# dot-closing rows live in THIS gate + CHANGELOG [1.4.33] (the
+# compression note's own pointer).
+need("Open field read-backs (the acceptance list; the v1.4.30\u201334 era rows" in readme
+     and "the portrait-lock (display=0, zero-tap upright)" in readme
+     and "the chooser opens a NEW TAB" in readme
+     and "no black/white scroll strip" in readme
+     and "the door-matrix" in readme
+     and "perf nav inj=" in readme,
+     "the README carries the v1.4.33 open field read-backs (the wip7 "
+     "compressed-list re-point: five named legs + the gate/CHANGELOG pointer)")
 
 print()
 if fails:

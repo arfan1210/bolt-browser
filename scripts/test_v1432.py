@@ -77,8 +77,8 @@ readme = read("README.md")
 boot_js = read("app/src/main/assets/webauthn_bootstrap.js")
 
 print("A — version pins")
-need("versionCode 152" in gradle and 'versionName "1.4.37-beta6"' in gradle,
-     "build.gradle pins 152 / 1.4.37-beta6")
+need("versionCode 153" in gradle and 'versionName "1.4.37-beta6"' in gradle,
+     "build.gradle pins 153 / 1.4.37-beta6")
 need('<item>1.4.32|' in strings,
      "the About changelog carries the 1.4.32 line at [0] (newest first)")
 i32 = strings.find("<item>1.4.32|")
@@ -543,10 +543,16 @@ need("twenty-fifth session" in readme,
 # ALWAYS CURRENT — the v1.4.33 list replaced it, carrying the still-open
 # v1.4.32 legs (the tap-then-long-press return home; the calib line) as
 # carried entries. The v1.4.33 read-backs are pinned in test_v1433.py.
-need("(carried, v1.4.32) The tap-then-long-press return home" in readme
-     and "The portrait-lock read-back (v1.4.33)" in readme,
-     "the README carries the open field read-backs (the v1.4.32 legs "
-     "ride as carried entries under the v1.4.33 list)")
+# v1.4.37-beta6 (wip6 P7 -> wip7) DATED RE-POINT (2026-12-09): the wip6
+# P7 round compressed the v1.4.30-34 era read-back rows under the 60 KB
+# law — the README now carries ONE acceptance list (the compression note
+# names the era + points at the dated gates for the full mechanics).
+# The v1.4.32 legs (the tap-then-long-press return home; the calib line)
+# live in this gate + CHANGELOG [1.4.32].
+need("Open field read-backs (the acceptance list; the v1.4.30\u201334 era rows" in readme
+     and "compressed 2026-12-09 under the 60 KB law" in readme,
+     "the README carries the open field read-backs (the wip6-era "
+     "compression note names the folded v1.4.32 legs; wip7 re-point)")
 
 print()
 if fails:

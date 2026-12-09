@@ -22,17 +22,33 @@ real 1.4.37 still waits on the maintainer's quick re-test.)
 | THE VOLT START PAGE | the radial cyan-indigo ambient glow, the BOLT wordmark, "[shield] 1,420 Trackers Blocked • ~48 MB Saved" wired to real stats, the glass quick-dial | the glow NEVER tints a custom wallpaper (the wallpaper law); the wordmark wears the paint gradient (the accent fallback); the telemetry pill shows the REAL blocked-request count + the LABELED ~15KB/request estimate (VoltStats — counted at the two network veto arms; a zero counter never fakes a number); the 48dp tile shells go glass (the 6x7 paged matrix geometry is the pinned field law — the spec's 4-column ask rides this round's read-back) |
 | THE MOTION PHYSICS | springs 0.78/400 (smooth), 0.65/1500 (snappy), 0.68/400 (bouncy) + the 25ms fan stagger | VoltSprings: a ~40-line semi-implicit-Euler spring on ValueAnimator ticks driving ONLY GPU view properties — ZERO new dependencies (the size law honored) |
 
-GATES: scripts/test_v1437f.py (the 97th rung) + the dated re-points of the
-version-badge shape (152/1.4.37-beta6) + any moved pins, all via
-repin_gates_1437f.py. OPEN READ-BACKS (the re-test's ask): the capsule
-(collapse on scroll + expand back; the domain display; the sparkline on a
-load; the scrub on a toolbar swipe), the arc (all five nodes do the right
-thing; the badge counts blocks; Back closes it), the deck (the glass cards
-+ the gradient pill + the Volt swipe law on a card), the start page (the
-glow only without a wallpaper; the telemetry pill's numbers grow after
-browsing; the wordmark), the skin (default Voltage on a FRESH install +
-one-tap back to Classic), and the standing beta5 rows (PTR both ways, the
-left-edge back, youtube inj/bytes, the switch fade, the settings tiles).
+### WIP 7 — THE ZEN CALM REFACTOR (the same beta6, refreshed: versionCode
+### 153; the pre-release asset is REPLACED — the calm re-tune of the neon
+### round, 2026-12-09, scripts/test_v1437g.py the 98th rung)
+
+| Piece | The change | The implementation |
+| --- | --- | --- |
+| THE ZEN TOKENS | the palette law flips to WARM NEUTRALS: canvas #131315/#F6F5F2, card #1C1C1F/#FFFFFF, elevated #252529/#ECEAE4, hairlines 9%-white/8%-black, text #F2F1EE/#1A1A1C, ONE calm accent #E8846B (dark)/#D4644A (light), private violet #A78BFA; the neon cyan #38BDF8 + the icy blue-blacks #0E0E1A/#FAFAFF are GONE | NEW util/ZenTokens.kt — the single source of truth (colors + the spatial law: 16dp screen / 16x14dp cards / 8dp items / 20dp sections / 16-24-999dp radii / 0dp elevation, hairlines are the only separator); Volt.kt DELEGATES to it (the gradient renders SOLID — one accent, no gradients); Fx skin-5 arms + colors.xml + GlassAdapt (the warm 78-80% frosted band) re-tuned |
+| THE DE-DUPLICATED CAPSULE | One Element = One Place: the top bar IS the capsule with exactly 4 elements — the SHIELD (site permissions + tracker count + HTTPS; absorbs the tune button), the DOMAIN pill (tap to edit; swipe switches tabs), the single TAB COUNT pill (tap the switcher, long-press a new tab), the single OVERFLOW (the merged menu/more slot) | the top-bar tune/reload/more buttons + the bottom tabs square + the settings satellite RETIRED from the chrome; Reload rides the overflow sheet's TOP + pull-to-refresh (zenReload — the v1.4.35 RELOAD<->X + wake-guard laws verbatim); the shield NEVER swaps to the incognito hat (the private identity rides the count pill's muted violet); the nav row is back/forward/home; QuickActions' vocabulary merges menu+more into "overflow" |
+| THE ZEN QUICK SHEET | the radial cyan-glow arc is REPLACED by a calm grounded bottom sheet: the 4-column quick-toggle grid (Ad Shield / Reader / Desktop / Night) over the clean action list — Reload, New tab, New private tab, Bookmarks, Watch later, History, Downloads, Find in page, the ONE Share / QR choice row, Settings — then the grouped long tail | ui/BoltArcMenu.kt DELETED; MenuCards.zenToggleGrid (14dp elevated pills, 1px hairline, 0.95f press, NON-MODAL toast hints on long-press); every retired wip6 card home-ported as a row (Voice, Full-page screenshot, Save AI response — reachability is law); MenuCards.explain = a toast (the AlertDialog explainer retired) |
+| THE ZEN TAB DECK + THE TRASH FIX | the segmented control reads [ Tabs / Workspaces ] | [ Private ]; the new-group/new-incognito chips RETIRED (New group rides the More sheet; the Private segment is THE incognito door); the floating dock [ Trash | + New Tab | More ]; THE ACTION BUG FIXED: "Restore all · Empty trash" only ever ran restoreAll | the warm canvas + the SOLID calm-accent pill; the tab cards = the 16dp surface + 1px hairline + the 1.5dp accent outline on the active tab; TabTrashActivity: TWO distinct buttons (Restore all + Empty trash) with the choice-sheet confirmation |
+| THE SUB-SCREEN SYSTEM | one design system under every surface: ZenSubActivity (0dp top bar, 1px hairline, 18sp title, the canvas) + the aligned generic list (52dp header + hairline + 16dp padding) | WatchLater, TabTrash, Profiles, Engines, Sessions, QuickActions + Workspaces migrated off the activity_generic_list injection pattern; the nested card strips retired (clean single-tap rows + trailing overflow icons); the SETTINGS: the cramped Opera tiles ELIMINATED — one column of GROUPED INSET CARDS (internal hairlines), FULL clear titles (TileTitles' abbreviations retired forever), concise 1-line descriptions, clean switches; the hub tiles became full-width zen rows |
+| THE CONSOLIDATION + THE POPUP ELIMINATION | Profiles + Sessions live UNDER Workspaces (the one-route law); every stock AlertDialog in the spec's named files routes the ZEN sheets (Ui.showSheet / Ui.choiceSheet — 24dp top radius, drag handle, hairline) | the duplicate profile/session routes retired from Settings + the browser menu; SiteDark, History, FilterLists, Userscripts, Profiles, Engines, Sessions, Workspaces + the sort/chooser sheets converted; LockActivity paints ZenTokens.canvas/textPrimary (the theme-respect law); ReaderMode warm editorial backgrounds + the accent links; the fullscreen hover = the 36dp edge-docked 65% pill that dims idle |
+| VERIFIED | the full gate ladder 98/98 ALL GREEN (test_v1437g.py the 98th rung + the dated re-points of the moved wip6/wip5/v1.3.x pins); the FULL Robolectric suite 57/57 (the launch smoke drives the real home under the rebuilt chrome) | versionCode 153 / versionName 1.4.37-beta6 (the SECOND beta6 refresh — the pre-release asset on BOTH repos is REPLACED; /latest keeps serving 150/1.4.36; the real 1.4.37 still waits on the re-test GREEN) |
+
+GATES: scripts/test_v1437f.py (the 97th rung)
++ scripts/test_v1437g.py (the 98th rung — the ZEN re-tune) + the dated
+re-points of the moved pins, all via repin_gates_1437g.py (the sweep moved
+only the versionCode shape: 152 -> 153, the versionName rides UNCHANGED).
+OPEN READ-BACKS (the re-test's ask, refreshed for the calm round): the
+capsule (the shield opens the site sheet; the count pill taps/long-presses;
+the domain display; the collapse + the scrub), the quick sheet (the four
+toggles + Reload/Stop + every primary row + the long tail), the deck (the
+segments incl. Workspaces; the dock; the trash's two buttons), the
+sub-screens (the zen chrome + the full titles + the grouped cards), the
+reader's warm palette + the accent links, the app-lock scrim in light AND
+dark, and the standing beta5 rows (PTR both ways, the left-edge back,
+youtube inj/bytes, the switch fade).
 
 ## [1.4.37-beta5] — 2026-12-02 (WIP 5 — the release-prep round, the
 FIELD-FIRST GATE: this APK publishes as a PRE-RELEASE ASSET on the

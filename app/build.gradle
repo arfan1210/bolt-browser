@@ -136,12 +136,15 @@ android {
         // the stall watchdog + the ssl/http error overlays), the desktop
         // viewport holds width=1280 from document start, and every
         // once-per-page injection carries a per-document token.
-        // v1.4.37-beta6 (WIP 6, 2026-12-09): THE NEON UI-OVERHAUL ROUND — the
-        // Volt skin (Obsidian Voltage / Daylight Paper, the new DEFAULT),
-        // the Bolt Capsule, the Bolt Arc radial menu, the Volt tab deck,
-        // the Volt start page (glow + BOLT wordmark + shield telemetry).
-        // Full mechanics: scripts/test_v1437f.py (the 97th rung).
-        versionCode 152
+        // v1.4.37-beta6 (WIP 7, 2026-12-09): THE ZEN CALM ROUND — the warm
+        // neutral re-tune (ZenTokens.kt, the single source of truth), the
+        // de-duplicated capsule chrome (shield/domain/count/overflow) +
+        // the Zen Quick Sheet (the Bolt Arc retired), the zen tab deck +
+        // the two-button trash fix, ZenSubActivity + the grouped inset
+        // settings (the Opera tiles + TileTitles abbreviations retired),
+        // the Workspaces consolidation, the stock-AlertDialog elimination.
+        // Full mechanics: scripts/test_v1437g.py (the 98th rung).
+        versionCode 153
         versionName "1.4.37-beta6"
         // v1.3.73 — THE SIZE LAW (user-set): the base APK must stay super
         // light (≤ 5-6 MB). v1.3.72 shipped ML Kit's bundled OCR models and

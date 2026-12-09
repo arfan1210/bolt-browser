@@ -123,14 +123,27 @@ need("addView(list, new LinearLayout.LayoutParams(-1, -1))" not in bak,
      "the old match_parent no-scroll container is gone")
 # family invariant: every screen that hides rv_g and mounts its own column
 # must mount it inside a ScrollView (Backup was the sole exception; a new
-# screen must not regress the family)
-plain_adds = ["WatchLaterActivity.kt", "BackupActivity.java", "WallpaperAdjustActivity.kt",
-              "QuickActionsActivity.kt", "PasswordVaultActivity.kt", "ProfilesActivity.kt",
-              "WorkspacesActivity.kt", "SessionsActivity.kt", "AppearanceActivity.java",
-              "EnginesActivity.kt", "TabTrashActivity.kt"]
+# screen must not regress the family).
+# v1.4.37-beta6 (wip7) DATED RE-POINT (2026-12-09): the seven migrated
+# screens (WatchLater / QuickActions / Profiles / Workspaces / Sessions /
+# Engines / TabTrash) now extend ZenSubActivity — the BASE mounts the
+# ScrollView, so the invariant holds THROUGH the base (a screen riding
+# ZenSubActivity is scroll-verified by construction).
+ZEN_SUB = (APP / "ui" / "ZenSubActivity.kt").read_text(encoding="utf-8")
+need("ScrollView" in ZEN_SUB,
+     "ZenSubActivity mounts the ScrollView for its children (the wip7 base)")
+plain_adds = ["BackupActivity.java", "WallpaperAdjustActivity.kt",
+              "PasswordVaultActivity.kt", "AppearanceActivity.java"]
 missing = [f for f in plain_adds
            if "ScrollView" not in (APP / "ui" / f).read_text(encoding="utf-8")]
-need(not missing, "all 11 plain-add screens scroll (missing: %s)" % (missing or "none"))
+zen_migrated = ["WatchLaterActivity.kt", "QuickActionsActivity.kt",
+                "ProfilesActivity.kt", "WorkspacesActivity.kt",
+                "SessionsActivity.kt", "EnginesActivity.kt", "TabTrashActivity.kt"]
+zen_missing = [f for f in zen_migrated
+               if ": ZenSubActivity()" not in (APP / "ui" / f).read_text(encoding="utf-8")]
+need(not missing and not zen_missing,
+     "all 11 plain-add screens scroll (missing: %s; not on the base: %s)"
+     % (missing or "none", zen_missing or "none"))
 # v1.3.94 re-point: the guard is now anchored at the STAGING base (the
 # import stages into .bolt-import; the law is unchanged)
 need("getCanonicalPath()" in bak and "startsWith(staging.getCanonicalPath()" in bak,
@@ -147,8 +160,8 @@ need("ins.use {" in abk,
      "addEntry closes the source stream even when the zip write throws")
 
 print("V — version pin")
-need("versionCode 152" in gradle and 'versionName "1.4.37-beta6"' in gradle,  # v1.4.11 re-point (2026-11-18): 124/1.4.10 -> 125/1.4.11 (the stability four-pack)  # v1.4.12 re-point (2026-11-18): 125/1.4.11 -> 126/1.4.12 (the usability five-pack)  # v1.4.13 re-point (2026-11-18): 126/1.4.12 -> 127/1.4.13 (the performance five-pack)  # v1.4.14 re-point (2026-11-18): 127/1.4.13 -> 128/1.4.14 (the interaction six-pack)  # v1.4.15 re-point (2026-11-18): 128/1.4.14 -> 129/1.4.15 (the responsiveness four-pack)  # v1.4.16 re-point (2026-11-18): 129/1.4.15 -> 130/1.4.16 (the reliability nine-pack)  # v1.4.17 re-point (2026-11-18): 130/1.4.16 -> 131/1.4.17 (the polish seven-pack)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
-     "build.gradle pins 152 / 1.4.37-beta6")  # v1.4.11 re-point (2026-11-18): 124/1.4.10 -> 125/1.4.11 (the stability four-pack)  # v1.4.12 re-point (2026-11-18): 125/1.4.11 -> 126/1.4.12 (the usability five-pack)  # v1.4.13 re-point (2026-11-18): 126/1.4.12 -> 127/1.4.13 (the performance five-pack)  # v1.4.14 re-point (2026-11-18): 127/1.4.13 -> 128/1.4.14 (the interaction six-pack)  # v1.4.15 re-point (2026-11-18): 128/1.4.14 -> 129/1.4.15 (the responsiveness four-pack)  # v1.4.16 re-point (2026-11-18): 129/1.4.15 -> 130/1.4.16 (the reliability nine-pack)  # v1.4.17 re-point (2026-11-18): 130/1.4.16 -> 131/1.4.17 (the polish seven-pack)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
+need("versionCode 153" in gradle and 'versionName "1.4.37-beta6"' in gradle,  # v1.4.11 re-point (2026-11-18): 124/1.4.10 -> 125/1.4.11 (the stability four-pack)  # v1.4.12 re-point (2026-11-18): 125/1.4.11 -> 126/1.4.12 (the usability five-pack)  # v1.4.13 re-point (2026-11-18): 126/1.4.12 -> 127/1.4.13 (the performance five-pack)  # v1.4.14 re-point (2026-11-18): 127/1.4.13 -> 128/1.4.14 (the interaction six-pack)  # v1.4.15 re-point (2026-11-18): 128/1.4.14 -> 129/1.4.15 (the responsiveness four-pack)  # v1.4.16 re-point (2026-11-18): 129/1.4.15 -> 130/1.4.16 (the reliability nine-pack)  # v1.4.17 re-point (2026-11-18): 130/1.4.16 -> 131/1.4.17 (the polish seven-pack)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
+     "build.gradle pins 153 / 1.4.37-beta6")  # v1.4.11 re-point (2026-11-18): 124/1.4.10 -> 125/1.4.11 (the stability four-pack)  # v1.4.12 re-point (2026-11-18): 125/1.4.11 -> 126/1.4.12 (the usability five-pack)  # v1.4.13 re-point (2026-11-18): 126/1.4.12 -> 127/1.4.13 (the performance five-pack)  # v1.4.14 re-point (2026-11-18): 127/1.4.13 -> 128/1.4.14 (the interaction six-pack)  # v1.4.15 re-point (2026-11-18): 128/1.4.14 -> 129/1.4.15 (the responsiveness four-pack)  # v1.4.16 re-point (2026-11-18): 129/1.4.15 -> 130/1.4.16 (the reliability nine-pack)  # v1.4.17 re-point (2026-11-18): 130/1.4.16 -> 131/1.4.17 (the polish seven-pack)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
 
 # ---- the ancInv semantic probe (node): each DK ancestor toggles parity ----
 node = subprocess.run(["which", "node"], capture_output=True, text=True).stdout.strip()

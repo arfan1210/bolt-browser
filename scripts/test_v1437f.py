@@ -1,47 +1,20 @@
 #!/usr/bin/env python3
 """test_v1437f.py — the v1.4.37 wip6 gate (THE NEON UI-OVERHAUL ROUND).
 
-Pins the complete Volt make-over (the "Obsidian Voltage / Daylight Paper"
-master spec, faithfully replicated in the app's zero-dependency view
-system):
-
-  A  THE VOLT DESIGN SYSTEM (util/Volt.kt): every exact token (canvas
-     07090E, glass 121722@90%, elevated 1B2232@94%, the 12%->4% hairline,
-     cyan 38BDF8 -> indigo 818CF8, emerald/violet/coral, the Daylight
-     Paper arms) + the spring constants (0.78/400 smooth, 0.65/1500
-     snappy, 0.68/400 bouncy) + the 25ms radial stagger + the honest
-     ~15KB/request ESTIMATE label + the polar fan math
-  B  THE SIXTH SKIN (id 5, the new default): the voltage_* palette, the
-     theme pair + dialog pair with skinStyle 5, every Fx arm (theme/webBg/
-     webBgDark/radius/iconRadius/skinAccent/barBg transparent-chrome/
-     cardBg glass), the Prefs default flip 0 -> 5, Appearance's SKIN_IDS
-     decoupling (the stored pref never renumbers)
-  C  THE BOLT CAPSULE: the XML structure (url_capsule/url_pill/bolt_arc/
-     tv_capsule_count/v_spark, all legacy ids kept), the paint (glass +
-     hairline + elevation + the gradient trigger + the 8%/14% chip), the
-     DOMAIN display law + the emerald lock, the collapse (>24dp down /
-     >12dp up on the smooth spring; bars return EXPANDED — the fresh-state
-     law), the sparkline routing (progress + the load-start stub +
-     finished), the swipe scrub (0.28x clamped 120dp + the snappy spring
-     home)
-  D  THE BOLT ARC: the polar fan (radius 360f px, -82..-8 mirrored
-     down-right for the top-docked capsule), the bouncy spring + the
-     25ms stagger, the scale/alpha law, the 0.55 scrim, Back ownership,
-     the five actions wired to EXISTING handlers (the site-settings
-     adblock toggle law verbatim + the per-host desktop override +
-     openReader + the satellites), the honest empty-domain guards
-  E  THE VOLT TAB DECK: the obsidian canvas, the SpaceChip law (14%
-     white active), the gradient new-tab pill (the same handler), the
-     20dp glass cards + hairline, the active gradient strip, the spec's
-     swipe law (rotation dX/28 ±12°, alpha 1-|dX|/500 floored 0.25 —
-     Volt only; the legacy shrink law survives)
-  F  THE VOLT START PAGE: the ambient glow (NEVER over a custom
-     wallpaper), the gradient BOLT wordmark, the telemetry pill (the
-     REAL count + the labeled estimate; zero shows nothing), the glass
-     tile shells (the 6x7 matrix geometry UNCHANGED — the pinned field
-     law), the volt search pill
-  G  THE VERSION PINS (152 / 1.4.37-beta6) + the VoltStats wiring (the
-     two network veto arms count; the onStop flush; the session badge)
+v1.4.37-beta6 (WIP 7, 2026-12-09) — THE DATED RE-POINT: the wip7 ZEN
+CALM REFACTOR re-tuned this round's work — the neon palette became warm
+neutrals (every token moved to util/ZenTokens.kt, the single source of
+truth), the Bolt Arc radial menu was REPLACED by the Zen Quick Sheet
+(BoltArcMenu.kt DELETED), the capsule was de-duplicated (the top-bar
+tune/reload/more buttons + the bottom tabs square/settings satellite
+retired; the chrome is the 4-element capsule), the tab deck got the zen
+pass + the two-button trash fix, and the Opera tiles retired. The NEW
+design is pinned in scripts/test_v1437g.py (the 98th rung). THIS gate
+keeps pinning what the wip6 round built and wip7 PRESERVED: the capsule
+mechanics (the domain law, the scroll collapse, the sparkline routing,
+the swipe scrub), the springs, the shield telemetry, the sixth-skin
+structure (the theme pair, the default flip, the SKIN_IDS decoupling),
+and the start-page telemetry. Every re-point below names the move.
 """
 import os
 import re
@@ -85,24 +58,18 @@ APPEAR = read("app/src/main/java/com/bolt/browser/ui/AppearanceActivity.java")
 GRADLE = read("app/build.gradle")
 
 # ---------------------------------------------------------------- A
-section("A. THE VOLT DESIGN SYSTEM (util/Volt.kt)")
-for token, name in [
-        ("0xFF07090E", "Canvas #07090E (OLED true-black)"),
-        ("0xE6121722", "Glass #121722 @ 90%"),
-        ("0xF01B2232", "Elevated #1B2232 @ 94%"),
-        ("0x26FFFFFF", "hairline top 12% white"),
-        ("0x0AFFFFFF", "hairline bottom 4% white"),
-        ("0xFFF8FAFC", "primary text #F8FAFC"),
-        ("0xFF94A3B8", "secondary text #94A3B8"),
-        ("0xFF38BDF8", "VoltCyan #38BDF8"),
-        ("0xFF818CF8", "VoltIndigo #818CF8"),
-        ("0xFF10B981", "ShieldEmerald #10B981"),
-        ("0xFFC084FC", "IncognitoViolet #C084FC"),
-        ("0xFFFB7185", "DangerCoral #FB7185"),
-        ("0xFFF8FAFC", "Daylight Paper canvas"),
-        ("0xFF4F46E5", "the deep indigo light-mode accent"),
-]:
-    need(token in VOLT, "token %s = %s" % (name, token))
+section("A. THE DESIGN SYSTEM (util/Volt.kt — the wip7 warm re-tune)")
+# wip7 re-point: every neon token moved to ZenTokens (pinned in
+# test_v1437g section A); here we pin the DELEGATION + the survivors.
+need("const val CANVAS_DARK = ZenTokens.CANVAS_DARK" in VOLT,
+     "the canvas delegates to ZenTokens (the wip7 single source of truth)")
+need("const val VOLT_CYAN = ZenTokens.ACCENT_DARK" in VOLT,
+     "the accent pair delegates to the ONE calm accent (the cyan is gone)")
+need("const val GLASS_DARK = ZenTokens.GLASS_DARK" in VOLT
+     and "const val GLASS_LIGHT = ZenTokens.GLASS_LIGHT" in VOLT,
+     "the glass fills delegate to the warm 80% band")
+need("class HairlineDrawable" in VOLT and "LinearGradient" in VOLT,
+     "the hand-drawn hairline carrier survives (the wip7 uniform rim)")
 need(re.search(r"DAMP_SMOOTH\s*=\s*0\.78f", VOLT) is not None,
      "smooth spring damping 0.78f")
 need(re.search(r"STIFF_SMOOTH\s*=\s*400f", VOLT) is not None,
@@ -115,10 +82,6 @@ need(re.search(r"DAMP_BOUNCY\s*=\s*0\.68f", VOLT) is not None,
      "bouncy spring damping 0.68f")
 need(re.search(r"STIFF_BOUNCY\s*=\s*400f", VOLT) is not None,
      "bouncy spring stiffness 400f")
-need(re.search(r"STAGGER_MS\s*=\s*25L", VOLT) is not None,
-     "the 25ms radial fan stagger")
-need("-82.0" in VOLT and "(74.0" in VOLT,
-     "the polar fan angles -82deg..-8deg (the 74deg sweep)")
 need("semi-implicit Euler" in VOLT,
      "the spring runner is a native Euler integration (no dependency)")
 need("EST_KB_PER_BLOCK = 15L" in VOLT and "ESTIMATE" in VOLT,
@@ -126,55 +89,48 @@ need("EST_KB_PER_BLOCK = 15L" in VOLT and "ESTIMATE" in VOLT,
 need("≈%,d MB Saved" in VOLT or "\u2248%,d MB Saved" in VOLT,
      "the telemetry line carries the ~ (estimate) marker")
 need("Trackers Blocked" in VOLT, "the telemetry line names trackers")
-need("class HairlineDrawable" in VOLT and "LinearGradient" in VOLT,
-     "the alpha-fade hairline is hand-drawn (a gradient stroke)")
 
 # ---------------------------------------------------------------- B
-section("B. THE SIXTH SKIN (id 5, the new default)")
+section("B. THE SIXTH SKIN (id 5, the default — structure unchanged)")
 need("Theme.Bolt.Voltage.Dark" in STYLES and "Theme.Bolt.Voltage.Light" in STYLES,
-     "the Voltage theme pair")
+     "the Voltage theme pair (the style names ride; the palette is Zen)")
 need("BoltDialog.Voltage.Dark" in STYLES and "BoltDialog.Voltage.Light" in STYLES,
      "the Voltage dialog pair")
 need(STYLES.count("<item name=\"skinStyle\">5</item>") == 2,
-     "both Voltage themes carry skinStyle 5")
+     "both themes carry skinStyle 5")
 for c in ["voltage_bg", "voltage_surface", "voltage_surface2", "voltage_text",
           "voltage_text_dim", "voltage_outline", "voltage_accent",
           "voltage_light_bg", "voltage_light_text", "voltage_light_accent"]:
     need(c in COLORS, "color %s exists" % c)
 need('case 5: t = dark ? R.style.Theme_Bolt_Voltage_Dark : R.style.Theme_Bolt_Voltage_Light; break;'
      in FX, "Fx.theme() maps skin 5")
-need("case 5: return dark ? 0xFF07090E : 0xFFF8FAFC;" in FX,
-     "Fx.webBg skin 5 (the OLED canvas / paper)")
-need("case 5: return 0xFF07090E;" in FX, "Fx.webBgDark skin 5")
-need("case 5: return 20;   // Voltage" in FX, "Fx.radius skin 5 = 20dp")
-need("case 5: return 14;   // Voltage" in FX, "Fx.iconRadius skin 5 = 14dp")
-need("case 5: return dark ? 0xFF38BDF8 : 0xFF4F46E5;" in FX,
-     "Fx.skinAccent skin 5 = cyan/indigo")
-need("g.setColor(0x00000000);" in FX and "FLOATING-CHROME LAW" in FX,
+# wip7 re-point: the palette values are the warm Zen ones (test_v1437g B)
+need("case 5: return dark ? 0xFF131315 : 0xFFF6F5F2;" in FX,
+     "Fx.webBg skin 5 = the WARM canvas / paper (wip7 re-point)")
+need("case 5: return 0xFF131315;" in FX, "Fx.webBgDark skin 5 (wip7 re-point)")
+need("case 5: return dark ? 0xFFE8846B : 0xFFD4644A;" in FX,
+     "Fx.skinAccent skin 5 = the calm terracotta (wip7 re-point)")
+need("FLOATING-CHROME LAW" in FX and "g.setColor(0x00000000);" in FX,
      "Fx.barBg skin 5 = the transparent floating-chrome law")
-need("g.setColor(dark ? 0xE6121722 : 0xE6F7F8FC);" in FX,
-     "Fx.cardBg skin 5 = the glass card + hairline")
 need('return i("skin", 5);' in PREFS and "MAKEOVER DEFAULT" in PREFS,
-     "the skin default flips 0 -> 5 (the make-over rollout)")
+     "the skin default stays flipped to 5 (the make-over rollout)")
 need("SKIN_IDS = {5, 0, 1, 2, 3, 4}" in APPEAR,
-     "Appearance lists Voltage first WITHOUT renumbering stored prefs")
-need("Obsidian Voltage" in APPEAR, "the Voltage skin row description")
+     "Appearance lists the redesign skin first WITHOUT renumbering stored prefs")
+need('"Zen"' in APPEAR, "the skin row renamed Zen (wip7 re-point)")
 
 # ---------------------------------------------------------------- C
-section("C. THE BOLT CAPSULE (the floating omnibox)")
-for v in ["url_capsule", "url_pill", "bolt_arc", "tv_capsule_count", "v_spark", "ic_bolt"]:
+section("C. THE CAPSULE MECHANICS (the de-duplicated 4-element bar)")
+for v in ["url_capsule", "url_pill", "bolt_arc", "tv_capsule_count", "v_spark",
+          "tv_url", "iv_lock", "v_progress", "bottombar"]:
     need(v in XML, "XML carries @+id/%s" % v)
-for legacy in ["btn_site_settings", "btn_reload", "btn_more", "tv_url", "iv_lock",
-               "v_progress", "btn_tabs", "tv_tab_count", "bottombar"]:
-    need(legacy in XML, "legacy id kept: %s" % legacy)
-need("34dp" in XML and "50dp" in XML, "the 34dp trigger inside the 50dp capsule")
-need("2.5dp" in XML, "the 2.5dp sparkline strip")
-need("showBoltArc();" in BA, "the bolt trigger opens the arc")
+# wip7 re-point: the retired chrome ids are pinned by their ABSENCE in
+# test_v1437g C (One Element = One Place); here the 4 elements + the nav row.
+need('android:src="@drawable/ic_more"' in XML and "iv_bolt" in XML,
+     "the capsule's 4th element is the overflow glyph (wip7 re-point)")
 need("openTabsView();" in BA and "tvCapsuleCount.setOnClickListener" in BA,
      "the counter chip opens the tab deck")
 need('"Search or enter URL"' in BA and "Fx.hostOf(u)" in BA,
-     "THE DOMAIN LAW: host + the blank placeholder (Volt only)")
-need("SHIELD_EMERALD" in BA, "the emerald secure lock (Volt)")
+     "THE DOMAIN LAW: host + the blank placeholder")
 need("capsuleDelta > Fx.dp(this, 24)" in BA, "the collapse fires past 24dp down")
 need("capsuleDelta < -Fx.dp(this, 12)" in BA, "the expand fires past 12dp up")
 need("DAMP_SMOOTH" in BA and "STIFF_SMOOTH" in BA, "the collapse rides the smooth spring")
@@ -187,78 +143,61 @@ need("dx * 0.28f" in BA and "120" in BA, "the swipe scrub follows at 0.28 clampe
 need("DAMP_SNAPPY" in BA and "releaseCapsuleScrub" in BA,
      "the scrub springs home on the snappy spring")
 need("applyVoltCapsule();" in BA, "the paint rides the skin pass")
-need("0x14FFFFFF" in BA and "0x24FFFFFF" in BA, "the counter chip's 8%/14% whites")
-need("glassPill" in BA, "the capsule paints Volt.glassPill")
+need("glassPill" in BA, "the capsule paints Volt.glassPill (the warm 80% glass)")
+need("zenReload()" in BA and "zenReloadLabel()" in BA,
+     "the RELOAD<->X law rides zenReload (the wip7 re-point: the sheet's top row)")
 
 # ---------------------------------------------------------------- D
-section("D. THE BOLT ARC (the radial quick-menu)")
-need("RADIUS_PX = 360f" in ARC, "the 360px ergonomic thumb-arc radius")
-need("STAGGER_MS" in ARC, "the 25ms per-item stagger")
-need("DAMP_BOUNCY" in ARC, "the bouncy fan spring")
-need("0.4f + 0.6f * p" in ARC, "the scale 0.4 -> 1.0 law")
-need("0x8C000000" in ARC, "the 0.55 black scrim (0x8C)")
-need("ELEVATED_DARK" in ARC and "VOLT_CYAN" in ARC, "the elevated/volt-cyan node fills")
-need("isShowing" in ARC and "dismiss" in ARC, "the overlay is dismissible + queryable")
-need("BoltArcMenu.isShowing(this)" in BA and "BoltArcMenu.dismiss(this)" in BA,
-     "BACK owns the arc dismissal (never the page history)")
-for ids, handler in [
-        ('"shield"', "setSite(domain, \"adblock\""),
-        ('"shield"', "setSite(domain, \"noAds\""),
-        ('"desktop"', "setSite(domain, \"desktop\""),
-        ('"reader"', "openReader()"),
-        ('"downloads"', "DownloadsActivity.class"),
-        ('"settings"', "SettingsHomeActivity.class"),
-]:
-    need(ids in BA and handler in BA,
-         "arc action %s -> the existing handler %s" % (ids, handler))
-need("Open a website first" in BA, "the honest empty-domain guards")
-need("sessionBlockedNow()" in BA, "the Shield badge reads the real session count")
-need("volt arc shield=" in BA, "the open diag line (counts only — the no-secret law)")
-need("ic_filter" in BA and "ic_reader" in BA and "ic_desktop" in BA
-     and "ic_download" in BA and "ic_menu" in BA,
-     "the five nodes use the app's real icon vocabulary")
+section("D. THE ARC'S SUCCESSOR (the Zen Quick Sheet — wip7 re-point)")
+# wip7 re-point: BoltArcMenu.kt is DELETED; the five actions survive as
+# the quick-toggle grid + the sheet rows (pinned in test_v1437g D).
+need(not os.path.exists(os.path.join(SRC,
+        "app/src/main/java/com/bolt/browser/ui/BoltArcMenu.kt")),
+     "BoltArcMenu.kt DELETED (the radial arc retired; wip7)")
+need("zenToggles()" in BA and "zenToggleShield()" in BA,
+     "the arc's shield law survives in zenToggleShield (the same site-adblock toggle)")
+need('"Open a website first"' in BA,
+     "the honest empty-domain guards survive")
+need('"Ad Shield"' in BA and '"Desktop"' in BA and '"Night"' in BA,
+     "the arc's Reader/Desktop/Settings actions live in the sheet")
+need("sessionBlockedNow()" in BA,
+     "the Shield badge/read still counts the real session blocks")
+need("BoltArcMenu" not in BA, "no arc references remain in the host")
 
 # ---------------------------------------------------------------- E
-section("E. THE VOLT TAB DECK")
+section("E. THE TAB DECK (the zen pass — wip7 re-point)")
 need("applyVoltDeck" in TABS, "the deck paint pass")
-need("0xF507090E" in TABS, "the near-opaque obsidian canvas (CanvasDark @ 96%)")
-need("0x24FFFFFF" in TABS, "the SpaceChip active fill (14% white)")
-need("New Private Tab" in TABS and '"New Tab"' in TABS,
-     "the gradient + New Tab / New Private Tab pill labels")
-need("Volt.gradient(this, incognitoProcess)" in TABS,
-     "the pill's gradient (the violet pair on the incognito face)")
-need("tm.addTab(new Tab());\n                finish();" in TABS.replace("\r", ""),
-     "the pill carries the SAME add-tab handler")
-need("setCornerRadius(Fx.dp(TabsActivity.this, 20))" in TABS,
-     "the 20dp glass cards")
-need("GLASS_DARK" in TABS and "GLASS_LIGHT" in TABS, "the card glass fill")
+need("0xF5131315" in TABS and "0xF5F6F5F2" in TABS,
+     "the near-opaque WARM canvas (wip7 re-point)")
+need("ZenTokens.card(TabsActivity.this)" in TABS,
+     "the 16dp zen cards (the card surface + the 1px hairline)")
+need("density * 1.5f" in TABS,
+     "the active tab's 1.5dp accent outline")
 need("dX / 28f" in TABS and "rot > 12f" in TABS and "rot < -12f" in TABS,
-     "the Volt swipe law: rotation dX/28 coerced to ±12deg")
+     "the spec's swipe law: rotation dX/28 coerced to ±12deg")
 need("Math.abs(dX) / 500f" in TABS and "0.25f" in TABS,
-     "the Volt swipe law: alpha 1-|dX|/500 floored at 0.25")
+     "the spec's swipe law: alpha 1-|dX|/500 floored at 0.25")
 need("1f - 0.6f * f" in TABS,
      "the legacy shrink/fade swipe law survives for the other skins")
-need("Volt.gradient(\n                                TabsActivity.this, incognitoProcess)" in TABS
-     or "strip.setBackground(com.bolt.browser.util.Volt.gradient" in TABS,
-     "the active card's strip is the electric gradient")
+need("chip_workspaces" in read("app/src/main/res/layout/activity_tabs.xml"),
+     "the segmented control grew the Workspaces segment (wip7)")
+need('"Restore all"' in read("app/src/main/java/com/bolt/browser/ui/TabTrashActivity.kt"),
+     "the tab-trash two-button fix (wip7)")
 
 # ---------------------------------------------------------------- F
-section("F. THE VOLT START PAGE")
-need("Volt.glow(this)" in BA, "the ambient radial glow")
-need("if (voltHome && !wpSet)" in BA, "the glow NEVER tints a custom wallpaper")
-need('"BOLT"' in BA and "applyWordmark" in BA, "the gradient BOLT wordmark")
+section("F. THE START PAGE (the telemetry survives; the glow warmed)")
+need("Volt.glow(this)" in BA, "the ambient wash rides the start page")
+need("if (voltHome && !wpSet)" in BA, "the wash NEVER tints a custom wallpaper")
+need('"BOLT"' in BA and "applyWordmark" in BA, "the wordmark")
 need("blockedAllTime(this)" in BA and "telemetryLine(this)" in BA,
      "the telemetry pill reads the real stats")
 need("if (blocked > 0)" in BA, "a zero counter shows nothing (no fake numbers)")
-need("SHIELD_EMERALD" in BA, "the pill's emerald shield glyph")
-need("0xB3121722" in BA, "the glass quick-dial tile shells (Volt arm)")
-need("glassPill(this)" in BA, "the volt home search pill")
 need("6x7" not in BA.replace("v1.3.92", "").replace("THE PAGED MATRIX (the field spec", "")
      or "perPage = 42" in BA, "the 6x7 paged matrix geometry is UNCHANGED (perPage = 42)")
 
 # ---------------------------------------------------------------- G
 section("G. THE VERSION PINS + THE STATS WIRING")
-need("versionCode 152" in GRADLE, "versionCode 152")
+need("versionCode 153" in GRADLE, "versionCode 153")
 need('versionName "1.4.37-beta6"' in GRADLE, 'versionName "1.4.37-beta6"')
 need("VoltStats.noteBlocked(BrowserActivity.this);" in BA.replace("\r", ""),
      "both network veto arms count real blocks")
