@@ -4,7 +4,6 @@ import android.os.Bundle;
 import android.view.View;
 import android.widget.EditText;
 
-import androidx.appcompat.app.AlertDialog;
 
 import com.bolt.browser.ui.BaseListActivity;
 import com.bolt.browser.R;
@@ -65,19 +64,47 @@ public class UserscriptsActivity extends BaseListActivity {
     }
 
     private void addDialog() {
+        // v1.4.37-beta6 (WIP 7 P5): the stock input dialog → the ZEN sheet
+        // (the §5 law: no stock popups anywhere). New script rides the
+        // sheet's second button.
+        final android.widget.LinearLayout body =
+                com.bolt.browser.util.Ui.sheetBody(this);
+        final android.app.Dialog[] sheet = new android.app.Dialog[1];
+        final android.widget.TextView t = new android.widget.TextView(this);
+        t.setText(R.string.add_script);
+        t.setTextSize(18);
+        t.setTypeface(com.bolt.browser.util.Ui.medium());
+        t.setTextColor(Fx.txt(this));
+        t.setPadding(Fx.dp(this, 6), Fx.dp(this, 12), Fx.dp(this, 6), Fx.dp(this, 8));
+        body.addView(t, new android.widget.LinearLayout.LayoutParams(-1, -2));
         final EditText et = new EditText(this);
         et.setHint("https://greasyfork.org/.../script.user.js");
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.add_script)
-                .setView(et)
-                .setPositiveButton(R.string.add, (d, w) -> {
-                    String u = et.getText().toString().trim();
-                    if (u.startsWith("http")) install(u);
-                })
-                .setNeutralButton(R.string.new_script, (d, w) -> newScript())
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+        et.setSingleLine();
+        et.setBackground(com.bolt.browser.util.ZenTokens.pillBg(this));
+        et.setPadding(Fx.dp(this, 16), Fx.dp(this, 12), Fx.dp(this, 16), Fx.dp(this, 12));
+        body.addView(et, new android.widget.LinearLayout.LayoutParams(-1, -2));
+        android.widget.Button add = com.bolt.browser.util.Ui.filled(this, getString(R.string.add));
+        add.setOnClickListener(vv -> {
+            String u = et.getText().toString().trim();
+            if (u.startsWith("http")) install(u);
+            if (sheet[0] != null) sheet[0].dismiss();
+        });
+        android.widget.LinearLayout.LayoutParams alp =
+                new android.widget.LinearLayout.LayoutParams(-1, Fx.dp(this, 48));
+        alp.topMargin = Fx.dp(this, 14);
+        body.addView(add, alp);
+        android.widget.Button newS = com.bolt.browser.util.Ui.quiet(this, getString(R.string.new_script));
+        newS.setOnClickListener(vv -> {
+            if (sheet[0] != null) sheet[0].dismiss();
+            newScript();
+        });
+        android.widget.LinearLayout.LayoutParams nlp =
+                new android.widget.LinearLayout.LayoutParams(-1, Fx.dp(this, 48));
+        nlp.topMargin = Fx.dp(this, 8);
+        body.addView(newS, nlp);
+        sheet[0] = com.bolt.browser.util.Ui.showSheet(this, body);
     }
+
 
     private void install(final String url) {
         Fx.toast(this, "Downloading script…");
@@ -118,36 +145,52 @@ public class UserscriptsActivity extends BaseListActivity {
     }
 
     private void editScript(final UserscriptEngine.Script s) {
+        // v1.4.37-beta6 (WIP 7 P5): the stock chooser → the ZEN choice sheet
         final File f = new File(Prefs.get(this).scriptsDir(), s.file);
-        new AlertDialog.Builder(this)
-                .setTitle(s.name)
-                .setPositiveButton(R.string.edit, (d, w) ->
-                        editRaw(s.file, Fx.readText(f), false))
-                .setNeutralButton(R.string.delete, (d, w) -> {
-                    f.delete();
-                    refresh();
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+        com.bolt.browser.util.Ui.choiceSheet(this, s.name,
+                new String[]{getString(R.string.edit), getString(R.string.delete)},
+                -1, (w) -> {
+                    if (w == 0) editRaw(s.file, Fx.readText(f), false);
+                    else if (w == 1) {
+                        f.delete();
+                        refresh();
+                    }
+                });
     }
 
     private void editRaw(final String file, String code, final boolean isNew) {
+        // v1.4.37-beta6 (WIP 7 P5): the stock editor dialog → the ZEN sheet
+        final android.widget.LinearLayout body =
+                com.bolt.browser.util.Ui.sheetBody(this);
+        final android.app.Dialog[] sheet = new android.app.Dialog[1];
+        final android.widget.TextView t = new android.widget.TextView(this);
+        t.setText(R.string.edit);
+        t.setTextSize(18);
+        t.setTypeface(com.bolt.browser.util.Ui.medium());
+        t.setTextColor(Fx.txt(this));
+        t.setPadding(Fx.dp(this, 6), Fx.dp(this, 12), Fx.dp(this, 6), Fx.dp(this, 8));
+        body.addView(t, new android.widget.LinearLayout.LayoutParams(-1, -2));
         final EditText et = new EditText(this);
         et.setText(code);
         et.setTypeface(android.graphics.Typeface.MONOSPACE);
         et.setTextSize(13);
         et.setMinLines(12);
         et.setGravity(android.view.Gravity.TOP);
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.edit)
-                .setView(et)
-                .setPositiveButton(R.string.save, (d, w) -> {
-                    File f = new File(Prefs.get(this).scriptsDir(), file);
-                    Fx.writeText(f, et.getText().toString());
-                    Fx.toast(this, getString(R.string.saved));
-                    refresh();
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+        et.setBackground(com.bolt.browser.util.ZenTokens.pillBg(this));
+        et.setPadding(Fx.dp(this, 16), Fx.dp(this, 12), Fx.dp(this, 16), Fx.dp(this, 12));
+        body.addView(et, new android.widget.LinearLayout.LayoutParams(-1, -2));
+        android.widget.Button save = com.bolt.browser.util.Ui.filled(this, getString(R.string.save));
+        save.setOnClickListener(vv -> {
+            File f = new File(Prefs.get(this).scriptsDir(), file);
+            Fx.writeText(f, et.getText().toString());
+            Fx.toast(this, getString(R.string.saved));
+            if (sheet[0] != null) sheet[0].dismiss();
+            refresh();
+        });
+        android.widget.LinearLayout.LayoutParams slp =
+                new android.widget.LinearLayout.LayoutParams(-1, Fx.dp(this, 48));
+        slp.topMargin = Fx.dp(this, 14);
+        body.addView(save, slp);
+        sheet[0] = com.bolt.browser.util.Ui.showSheet(this, body);
     }
 }

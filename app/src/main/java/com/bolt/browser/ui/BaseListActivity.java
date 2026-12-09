@@ -96,19 +96,17 @@ public abstract class BaseListActivity extends AppCompatActivity {
             sortIdx = prefs.i(key, 0);
             sortBtn.setOnClickListener(v -> {
                 com.bolt.browser.util.Ui.tap(v);
-                androidx.appcompat.app.AlertDialog.Builder b =
-                        new androidx.appcompat.app.AlertDialog.Builder(this);
-                b.setTitle(R.string.sort_by_list);
-                b.setSingleChoiceItems(labels, Math.max(0, sortIdx), (d, w) -> {
-                    if (w != sortIdx) {
-                        sortIdx = w;
-                        prefs.set(key, w);
-                        onSort.run();
-                    }
-                    d.dismiss();
-                });
-                b.setNegativeButton(R.string.cancel, null);
-                b.show();
+                // v1.4.37-beta6 (WIP 7 P5): the stock single-choice
+                // AlertDialog → the ZEN choice sheet (the §5 law)
+                com.bolt.browser.util.Ui.choiceSheet(BaseListActivity.this,
+                        getString(R.string.sort_by_list), labels,
+                        Math.max(0, sortIdx), (w) -> {
+                            if (w != sortIdx) {
+                                sortIdx = w;
+                                prefs.set(key, w);
+                                onSort.run();
+                            }
+                        });
             });
             // keep the sort button right of the existing action/view buttons
             header.addView(sortBtn, Math.max(0, header.indexOfChild(actionBtn)));

@@ -95,6 +95,7 @@ class ProfilesActivity : ZenSubActivity() {
                 "Address", "Address line 2", "City", "Postal code", "Country",
                 "Card number", "Expiry (MM/YY)", "CVC")
         val body = Ui.sheetBody(this)
+        val sheet = arrayOfNulls<android.app.Dialog>(1)
         val title = TextView(this)
         title.text = if (existing == null) "Add profile" else "Edit profile"
         title.textSize = 18f
@@ -126,7 +127,7 @@ class ProfilesActivity : ZenSubActivity() {
             val m = LinkedHashMap<String, String>()
             for ((i, k) in Profiles.FIELDS.withIndex()) m[k] = fields[i].text.toString().trim()
             Profiles.save(this, Profiles.Profile(m))
-            dismissBody(body)
+            dismissBody(sheet[0])
             rebuild()
         }
         val slp = LinearLayout.LayoutParams(-1, Fx.dp(this, 48))
@@ -138,24 +139,17 @@ class ProfilesActivity : ZenSubActivity() {
             remove.setTextColor(0xFFE5533D.toInt())
             remove.setOnClickListener {
                 Profiles.delete(this, existing.label)
-                dismissBody(body)
+                dismissBody(sheet[0])
                 rebuild()
             }
             val rlp = LinearLayout.LayoutParams(-1, Fx.dp(this, 48))
             rlp.topMargin = Fx.dp(this, 8)
             body.addView(remove, rlp)
         }
-        Ui.showSheet(this, body)
+        sheet[0] = Ui.showSheet(this, body)
     }
 
-    private fun dismissBody(body: View) {
-        try {
-            var p: View? = body
-            while (p != null) {
-                if (p is android.app.Dialog) { p.dismiss(); return }
-                val parent = p.parent
-                p = if (parent is View) parent else null
-            }
-        } catch (ignored: Throwable) { }
+    private fun dismissBody(d: android.app.Dialog?) {
+        try { d?.dismiss() } catch (ignored: Throwable) { }
     }
 }

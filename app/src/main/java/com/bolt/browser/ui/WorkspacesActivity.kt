@@ -285,6 +285,7 @@ class WorkspacesActivity : ZenSubActivity() {
     private fun textSheet(titleRes: Int, titleText: String?, hint: String?, preset: String,
                           btn: String, onDone: (String) -> Unit) {
         val body = Ui.sheetBody(this)
+        val sheet = arrayOfNulls<android.app.Dialog>(1)
         val title = TextView(this)
         title.text = if (titleRes != 0) getString(titleRes) else (titleText ?: "")
         title.textSize = 18f
@@ -310,22 +311,15 @@ class WorkspacesActivity : ZenSubActivity() {
         val ok = Ui.filled(this, btn)
         ok.setOnClickListener {
             onDone(et.text.toString().trim())
-            dismissBody(body)
+            dismissBody(sheet[0])
         }
         val lp = LinearLayout.LayoutParams(-1, Fx.dp(this, 48))
         lp.topMargin = Fx.dp(this, 14)
         body.addView(ok, lp)
-        Ui.showSheet(this, body)
+        sheet[0] = Ui.showSheet(this, body)
     }
 
-    private fun dismissBody(body: View) {
-        try {
-            var p: View? = body
-            while (p != null) {
-                if (p is android.app.Dialog) { p.dismiss(); return }
-                val parent = p.parent
-                p = if (parent is View) parent else null
-            }
-        } catch (ignored: Throwable) { }
+    private fun dismissBody(d: android.app.Dialog?) {
+        try { d?.dismiss() } catch (ignored: Throwable) { }
     }
 }

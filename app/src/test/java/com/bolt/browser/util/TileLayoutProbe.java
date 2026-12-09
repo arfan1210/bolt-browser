@@ -73,24 +73,24 @@ public class TileLayoutProbe {
                 String fullForm = TileTitles.shorter(name);
                 title.setText(fullForm);
                 title.measure(View.MeasureSpec.makeMeasureSpec(
-                                row.getWidth() - row.getPaddingLeft()
-                                        - row.getPaddingRight(),
+                                title.getWidth() > 0 ? title.getWidth()
+                                        : row.getWidth() - row.getPaddingLeft()
+                                        - row.getPaddingRight() - 96,
                                 View.MeasureSpec.AT_MOST),
                         View.MeasureSpec.makeMeasureSpec(0,
                                 View.MeasureSpec.UNSPECIFIED));
-                title.layout(row.getPaddingLeft(), title.getTop(),
-                        row.getWidth() - row.getPaddingRight(),
-                        title.getBottom());
-                // the painted width fits the available width (the row's own
-                // single-line ellipsize owns the tail — the probe measures
-                // the title's real column, never the switch zone)
+                // the painted width fits the title's own column (the row's
+                // single-line ellipsize owns the tail — no clip, ever)
                 float painted = title.getPaint().measureText(fullForm);
-                int avail = row.getWidth() - row.getPaddingLeft()
-                        - row.getPaddingRight() - (end != null ? 96 : 0);
+                int ownWidth = title.getWidth() > 0
+                        ? title.getWidth()
+                        : row.getWidth() - row.getPaddingLeft()
+                                - row.getPaddingRight() - 96;
                 assertTrue("title \"" + fullForm + "\" paints " + painted
-                                + " > avail " + avail + " at " + wdp + "dp",
-                        painted <= avail || title.getEllipsize() != null);
-                // the title never underlaps the end slot (side-by-side law)
+                                + " over its column " + ownWidth + " at " + wdp + "dp",
+                        painted <= ownWidth || title.getEllipsize() != null);
+                // the title never underlaps the end slot (side-by-side law:
+                // the horizontal row's own LinearLayout owns the geometry)
                 if (end != null && end.getVisibility() == View.VISIBLE
                         && end.getWidth() > 0) {
                     assertTrue("title underlaps the end slot at " + wdp + "dp",

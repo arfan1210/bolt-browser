@@ -69,6 +69,7 @@ class SessionsActivity : ZenSubActivity() {
         val tabs = currentTabs()
         if (tabs.isEmpty()) { Fx.toast(this, "No open pages to save"); return }
         val body = Ui.sheetBody(this)
+        val sheet = arrayOfNulls<android.app.Dialog>(1)
         val title = TextView(this)
         title.text = "Save session (${tabs.size} tabs)"
         title.textSize = 18f
@@ -89,20 +90,16 @@ class SessionsActivity : ZenSubActivity() {
                         .format(java.util.Date())
             }
             if (Sessions.save(this, n, tabs)) Fx.toast(this, "Session saved")
-            sheetDismiss(body)
+            sheet[0]?.dismiss()
             rebuild()
         }
         val lp = LinearLayout.LayoutParams(-1, Fx.dp(this, 48))
         lp.topMargin = Fx.dp(this, 14)
         body.addView(saveBtn, lp)
-        Ui.showSheet(this, body)
+        sheet[0] = Ui.showSheet(this, body)
     }
 
-    private fun sheetDismiss(body: View) {
-        try {
-            (body.parent?.parent as? android.app.Dialog)?.dismiss()
-        } catch (ignored: Throwable) { }
-    }
+
 
     private fun rebuild() {
         val host = list ?: return

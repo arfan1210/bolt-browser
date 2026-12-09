@@ -5,6 +5,7 @@ import android.os.Bundle
 import com.bolt.browser.R
 import com.bolt.browser.util.Fx
 import com.bolt.browser.util.Prefs
+import com.bolt.browser.util.Ui
 
 /**
  * v1.3.40 — AUTO-DARK EXCEPTIONS MANAGER (round-4 menu item 12).
@@ -106,15 +107,16 @@ class SiteDarkActivity : BaseListActivity() {
             Fx.toast(this, "Nothing to reset")
             return
         }
-        android.app.AlertDialog.Builder(this)
-                .setMessage("Remove the dark override from all $n site${if (n == 1) "" else "s"}? Other per-site settings stay.")
-                .setPositiveButton(R.string.yes) { _, _ ->
-                    val done = p.removeSiteKeyAll("dark")
-                    Fx.toast(this, "Cleared $done override${if (done == 1) "" else "s"}")
-                    refresh()
-                }
-                .setNegativeButton(R.string.no, null)
-                .show()
+        // v1.4.37-beta6 (WIP 7 P5): the stock AlertDialog → the ZEN choice
+        // sheet (the §5 law: no stock popups anywhere)
+        Ui.choiceSheet(this, "Remove the dark override from all $n site${if (n == 1) "" else "s"}?",
+                arrayOf("Remove overrides", getString(android.R.string.cancel)), -1) { which ->
+            if (which == 0) {
+                val done = p.removeSiteKeyAll("dark")
+                Fx.toast(this, "Cleared $done override${if (done == 1) "" else "s"}")
+                refresh()
+            }
+        }
     }
 
     companion object {

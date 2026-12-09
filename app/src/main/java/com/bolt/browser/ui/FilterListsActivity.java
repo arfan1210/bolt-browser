@@ -8,7 +8,6 @@ import android.widget.EditText;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AlertDialog;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bolt.browser.R;
@@ -111,18 +110,36 @@ public class FilterListsActivity extends BaseListActivity {
     }
 
     private void addListDialog() {
+        // v1.4.37-beta6 (WIP 7 P5): the stock input dialog → the ZEN sheet
+        final android.widget.LinearLayout body =
+                com.bolt.browser.util.Ui.sheetBody(this);
+        final android.app.Dialog[] sheet = new android.app.Dialog[1];
+        final TextView t = new TextView(this);
+        t.setText(R.string.add);
+        t.setTextSize(18);
+        t.setTypeface(com.bolt.browser.util.Ui.medium());
+        t.setTextColor(com.bolt.browser.util.Fx.txt(this));
+        t.setPadding(Fx.dp(this, 6), Fx.dp(this, 12), Fx.dp(this, 6), Fx.dp(this, 8));
+        body.addView(t, new android.widget.LinearLayout.LayoutParams(-1, -2));
         final EditText et = new EditText(this);
         et.setHint("https://example.com/list.txt");
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.add)
-                .setView(et)
-                .setPositiveButton(R.string.add, (d, w) -> {
-                    String u = et.getText().toString().trim();
-                    if (u.startsWith("http")) downloadList(u);
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+        et.setSingleLine();
+        et.setBackground(com.bolt.browser.util.ZenTokens.pillBg(this));
+        et.setPadding(Fx.dp(this, 16), Fx.dp(this, 12), Fx.dp(this, 16), Fx.dp(this, 12));
+        body.addView(et, new android.widget.LinearLayout.LayoutParams(-1, -2));
+        android.widget.Button add = com.bolt.browser.util.Ui.filled(this, getString(R.string.add));
+        add.setOnClickListener(vv -> {
+            String u = et.getText().toString().trim();
+            if (u.startsWith("http")) downloadList(u);
+            if (sheet[0] != null) sheet[0].dismiss();
+        });
+        android.widget.LinearLayout.LayoutParams alp =
+                new android.widget.LinearLayout.LayoutParams(-1, Fx.dp(this, 48));
+        alp.topMargin = Fx.dp(this, 14);
+        body.addView(add, alp);
+        sheet[0] = com.bolt.browser.util.Ui.showSheet(this, body);
     }
+
 
     private void downloadList(final String url) {
         Fx.toast(this, "Downloading list…");
@@ -217,22 +234,35 @@ public class FilterListsActivity extends BaseListActivity {
     }
 
     private void editCustomRules() {
+        // v1.4.37-beta6 (WIP 7 P5): the stock editor dialog → the ZEN sheet
+        final android.widget.LinearLayout body =
+                com.bolt.browser.util.Ui.sheetBody(this);
+        final android.app.Dialog[] sheet = new android.app.Dialog[1];
+        final TextView t = new TextView(this);
+        t.setText("Custom rules");
+        t.setTextSize(18);
+        t.setTypeface(com.bolt.browser.util.Ui.medium());
+        t.setTextColor(com.bolt.browser.util.Fx.txt(this));
+        t.setPadding(Fx.dp(this, 6), Fx.dp(this, 12), Fx.dp(this, 6), Fx.dp(this, 8));
+        body.addView(t, new android.widget.LinearLayout.LayoutParams(-1, -2));
         final EditText et = new EditText(this);
-        StringBuilder sb = new StringBuilder();
-        org.json.JSONArray a = prefs.customLists(); // stored under prefs key customRules
-        String cur = prefs.s("customRules", "");
-        et.setText(cur);
+        et.setText(prefs.s("customRules", ""));
         et.setMinLines(8);
         et.setTypeface(android.graphics.Typeface.MONOSPACE);
         et.setTextSize(14);
-        new AlertDialog.Builder(this)
-                .setTitle("Custom rules")
-                .setView(et)
-                .setPositiveButton(R.string.save, (d, w) -> {
-                    prefs.set("customRules", et.getText().toString());
-                    Fx.toast(this, "Saved");
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+        et.setBackground(com.bolt.browser.util.ZenTokens.pillBg(this));
+        et.setPadding(Fx.dp(this, 16), Fx.dp(this, 12), Fx.dp(this, 16), Fx.dp(this, 12));
+        body.addView(et, new android.widget.LinearLayout.LayoutParams(-1, -2));
+        android.widget.Button save = com.bolt.browser.util.Ui.filled(this, getString(R.string.save));
+        save.setOnClickListener(vv -> {
+            prefs.set("customRules", et.getText().toString());
+            Fx.toast(this, "Saved");
+            if (sheet[0] != null) sheet[0].dismiss();
+        });
+        android.widget.LinearLayout.LayoutParams slp =
+                new android.widget.LinearLayout.LayoutParams(-1, Fx.dp(this, 48));
+        slp.topMargin = Fx.dp(this, 14);
+        body.addView(save, slp);
+        sheet[0] = com.bolt.browser.util.Ui.showSheet(this, body);
     }
 }
