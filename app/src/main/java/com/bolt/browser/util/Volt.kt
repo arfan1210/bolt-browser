@@ -11,85 +11,87 @@ import android.graphics.RadialGradient
 import android.graphics.Shader
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
-import kotlin.math.cos
-import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
- * v1.4.37-beta6 (WIP 6, P1) — THE VOLT DESIGN SYSTEM ("Obsidian Voltage"
- * dark / "Daylight Paper" light — the Neon UI-overhaul master spec).
+ * v1.4.37-beta6 (WIP 7, P1) — THE DESIGN SYSTEM, RE-TUNED TO ZEN (the calm
+ * round: every constant now DELEGATES to [ZenTokens], the single source of
+ * truth — warm neutrals, one calm terracotta accent, muted violet private,
+ * 1px hairlines as the ONLY separator, 0dp elevation).
+ *
+ * History: wip6 shipped this object as the "Obsidian Voltage" neon system
+ * (cyan #38BDF8 -> indigo #818CF8 over an icy #07090E OLED canvas). The
+ * wip7 Zen round REMOVES the neon language entirely — the palette law is
+ * now "warm neutrals": canvas #131315 / #F6F5F2, card #1C1C1F / #FFFFFF,
+ * elevated #252529 / #ECEAE4, hairlines 9% white / 8% black, text #F2F1EE /
+ * #1A1A1C, the calm accent #E8846B / #D4644A, private #A78BFA. The capsule
+ * chrome rides a warm 80%-translucent glass with a UNIFORM 1px hairline
+ * (the neon 12%->4% alpha-fade rim retired).
  *
  * The app is a Java-views app (no Jetpack Compose, per the zero-bloat law
- * and the size law), so the spec's drop-in Compose components are
- * FAITHFULLY REPLICATED in the existing custom-view system: every exact
- * color hex, corner radius, dimension, spring physics constant and gesture
- * the spec names lives HERE as the single source of truth (the spec's
- * integration checklist §7 — wire the scroll listener to the capsule
- * collapse, the progress to the sparkline, the swipe to TabManager, the
- * arc actions to the existing handlers, keep the APK light — is pinned by
- * scripts/test_v1437f.py).
- *
- * SKIN LAW: Voltage is a SIXTH skin (id 5), the new DEFAULT. The five
- * existing skins (Classic/Aura/Mono/Origins/Pulse) keep 100% of their
- * behavior — every Volt arm is gated on skinStyle()==5, so no prior gate
- * or field-proven look changes under a user's chosen skin.
+ * and the size law); this object stays the Java-facing paint API for the
+ * capsule/deck/start-page call sites (glassPill, gradient, elevated, the
+ * wordmark) with values owned by ZenTokens. The springs (VoltSprings) and
+ * the shield telemetry (VoltStats) survive unchanged — behavior is law.
  */
 object Volt {
 
-    // ---------------- "Obsidian Voltage" dark (OLED) tokens ----------------
-    /** Canvas Base: #07090E — true-black OLED friendly. */
-    const val CANVAS_DARK = 0xFF07090E.toInt()
-    /** Glass Surface: #121722 at 90% alpha. */
-    const val GLASS_DARK = 0xE6121722.toInt()
-    /** Elevated Surface: #1B2232 at 94% alpha. */
-    const val ELEVATED_DARK = 0xF01B2232.toInt()
-    /** Hairline Border: #FFFFFF 12% (top) -> 4% (bottom). */
-    const val BORDER_TOP = 0x26FFFFFF
-    const val BORDER_BOTTOM = 0x0AFFFFFF
-    /** Primary / Secondary text. */
-    const val TEXT_PRIMARY = 0xFFF8FAFC.toInt()
-    const val TEXT_SECONDARY = 0xFF94A3B8.toInt()
-    /** Volt Accent Start / End: electric cyan -> electric indigo. */
-    const val VOLT_CYAN = 0xFF38BDF8.toInt()
-    const val VOLT_INDIGO = 0xFF818CF8.toInt()
-    /** Shield / Secure. */
+    // ---------------- dark (warm obsidian — delegated to ZenTokens) --------------
+    /** Canvas: #131315 (was the neon #07090E OLED true-black). */
+    const val CANVAS_DARK = ZenTokens.CANVAS_DARK
+    /** Glass: the capsule fill — warm 80%-translucent obsidian. */
+    const val GLASS_DARK = ZenTokens.GLASS_DARK
+    /** Elevated card fill (the tab cards, the sheet pills). */
+    const val ELEVATED_DARK = ZenTokens.ELEVATED_DARK
+    /** Hairline — now UNIFORM (the neon 12%->4% fade retired; 9% white). */
+    const val BORDER_TOP = ZenTokens.HAIRLINE_DARK
+    const val BORDER_BOTTOM = ZenTokens.HAIRLINE_DARK
+    /** Primary / Secondary text (warm off-white / warm gray). */
+    const val TEXT_PRIMARY = ZenTokens.TEXT_DARK
+    const val TEXT_SECONDARY = ZenTokens.TEXT2_DARK
+    /**
+     * The calm accent (dark #E8846B). The old cyan->indigo ELECTRIC PAIR is
+     * RETIRED by the Zen palette law: one accent, no gradients — both ends
+     * of the pair are the SAME terracotta so every legacy gradient call
+     * site renders a calm solid. (Kept as a pair so no caller breaks.)
+     */
+    const val VOLT_CYAN = ZenTokens.ACCENT_DARK
+    const val VOLT_INDIGO = ZenTokens.ACCENT_DARK
+    /** Shield / Secure (a semantic green, unchanged by the calm round). */
     const val SHIELD_EMERALD = 0xFF10B981.toInt()
-    /** Incognito Accent. */
-    const val INCOGNITO_VIOLET = 0xFFC084FC.toInt()
+    /** Incognito Accent — the muted violet #A78BFA (was #C084FC). */
+    const val INCOGNITO_VIOLET = ZenTokens.ACCENT_INCOGNITO
     /** Danger / Close. */
     const val DANGER_CORAL = 0xFFFB7185.toInt()
 
-    // ---------------- "Daylight Paper" light tokens ----------------
-    // The spec names the light language but gives no hexes; these mirror
-    // the dark geometry on paper (the same accent PAIR rides both).
-    const val CANVAS_LIGHT = 0xFFF8FAFC.toInt()
-    const val GLASS_LIGHT = 0xE6F7F8FC.toInt()
-    const val ELEVATED_LIGHT = 0xF2FFFFFF.toInt()
-    const val INK = 0xFF0F172A.toInt()
-    const val INK_DIM = 0xFF64748B.toInt()
+    // ---------------- light (warm paper — delegated to ZenTokens) --------------
+    const val CANVAS_LIGHT = ZenTokens.CANVAS_LIGHT
+    const val GLASS_LIGHT = ZenTokens.GLASS_LIGHT
+    const val ELEVATED_LIGHT = 0xF5FFFFFF.toInt()
+    const val INK = ZenTokens.TEXT_LIGHT
+    const val INK_DIM = ZenTokens.TEXT2_LIGHT
 
-    /** the deep, readable end of the volt pair on paper (signature accent). */
-    const val VOLT_INDIGO_DEEP = 0xFF4F46E5.toInt()
+    /** the light-mode accent (#D4644A — the deep end is the accent itself). */
+    const val VOLT_INDIGO_DEEP = ZenTokens.ACCENT_LIGHT
 
-    /** true when the CURRENT theme is the Voltage skin (skinStyle 5). */
+    /** true when the CURRENT theme is the redesigned skin (skinStyle 5). */
     @JvmStatic fun isVolt(c: Context): Boolean =
         com.bolt.browser.util.Fx.skinStyle(c) == 5
 
-    /** the active volt gradient pair: cyan -> indigo (brand, both modes). */
-    @JvmStatic fun accentStart(c: Context): Int = VOLT_CYAN
-    @JvmStatic fun accentEnd(c: Context): Int =
-        if (com.bolt.browser.util.Prefs.get(c).isDark()) VOLT_INDIGO else VOLT_INDIGO_DEEP
+    /** the calm accent — ONE color per mode (no gradient; solid by law). */
+    @JvmStatic fun accentStart(c: Context): Int = ZenTokens.accent(c)
+    @JvmStatic fun accentEnd(c: Context): Int = ZenTokens.accent(c)
 
-    /** the incognito gradient pair: violet -> indigo. */
-    @JvmStatic fun incognitoStart(c: Context): Int = INCOGNITO_VIOLET
-    @JvmStatic fun incognitoEnd(c: Context): Int = VOLT_INDIGO
+    /** the incognito pair — the muted violet (solid). */
+    @JvmStatic fun incognitoStart(c: Context): Int = ZenTokens.ACCENT_INCOGNITO
+    @JvmStatic fun incognitoEnd(c: Context): Int = ZenTokens.ACCENT_INCOGNITO
 
     // ---------------- drawables (Robolectric-safe: every arm guarded) ------
 
     /**
-     * THE VOLT GRADIENT — electric cyan -> electric indigo, horizontal
-     * (the bolt trigger, the sparkline, the +New Tab pill, the active
-     * strip). incognito=true swaps in the violet->indigo pair.
+     * THE CALM PILL PAINT — renders SOLID (the palette law retired the
+     * electric gradient; start == end == the calm accent, so every legacy
+     * gradient call site now paints one terracotta — incognito = violet).
      */
     @JvmStatic fun gradient(c: Context, incognito: Boolean): GradientDrawable {
         val g = GradientDrawable()
@@ -101,11 +103,10 @@ object Volt {
     }
 
     /**
-     * THE GLASS PILL — the spec's floating-chrome surface: translucent
-     * glass fill + the 1dp HAIRLINE whose alpha fades 12% (top) -> 4%
-     * (bottom) — a vertical-gradient stroke, which GradientDrawable cannot
-     * express, hence the hand-drawn [HairlineDrawable]. Full pill (the
-     * capsule's CircleShape).
+     * THE GLASS PILL — the floating-capsule surface: the warm 80% glass
+     * fill (paper/obsidian) + the UNIFORM 1px hairline (the neon
+     * 12%->4% alpha fade retired — a calm rim reads as one line).
+     * Full pill (the capsule's CircleShape).
      */
     @JvmStatic fun glassPill(c: Context): HairlineDrawable {
         val dark = com.bolt.browser.util.Prefs.get(c).isDark()
@@ -114,53 +115,50 @@ object Volt {
                 BORDER_TOP.toInt(), BORDER_BOTTOM.toInt(), Int.MAX_VALUE)
     }
 
-    /** the elevated card fill (the arc nodes, the tab cards). */
+    /** the elevated card fill (the tab cards, the sheet pills). */
     @JvmStatic fun elevated(c: Context, radiusDp: Int): GradientDrawable {
-        val dark = com.bolt.browser.util.Prefs.get(c).isDark()
         val g = GradientDrawable()
-        g.setColor(if (dark) ELEVATED_DARK else ELEVATED_LIGHT)
+        g.setColor(ZenTokens.elevated(c))
         g.setCornerRadius(Fx.dp(c, radiusDp).toFloat())
         return g
     }
 
     /**
-     * THE AMBIENT GLOW — a subtle radial cyan->indigo wash at the top of
-     * the start page (the spec's "radial cyan-indigo ambient glow"). Two
-     * stacked radial washes at 9% / 7% alpha so it reads as light, never
-     * as a banner.
+     * THE AMBIENT WASH — the calm replacement for the neon cyan->indigo
+     * radial glow: ONE whisper-warm terracotta wash at 5% over the plain
+     * canvas (never over a custom wallpaper — the wallpaper law). It
+     * reads as warmth, not as light.
      */
-    @JvmStatic fun glow(c: Context): Drawable = GlowDrawable()
+    @JvmStatic fun glow(c: Context): Drawable =
+            GlowDrawable(com.bolt.browser.util.Prefs.get(c).isDark())
 
     /**
-     * The gradient-swept TEXT paint the BOLT wordmark wears (a horizontal
-     * volt shader on the TextView's paint — returned so callers can also
-     * size/weight it). Falls back to the accent color when shaders are
-     * unavailable (Robolectric / OEM oddities).
+     * The wordmark paint. The neon gradient sweep retired — the mark now
+     * wears the calm accent as a SOLID shader (start == end), so the
+     * typography reads calm; the graceful accent fallback stays.
      */
     @JvmStatic fun applyWordmark(tv: android.widget.TextView) {
         try {
             var w = tv.width
             if (w <= 0) w = tv.layoutParams?.width ?: 0
             val span = if (w > 0) w.toFloat() else Fx.dp(tv.context, 220).toFloat()
+            val a = ZenTokens.accent(tv.context)
             val p = tv.paint
-            p.shader = LinearGradient(0f, 0f, span, 0f,
-                    accentStart(tv.context), accentEnd(tv.context),
-                    Shader.TileMode.CLAMP)
+            p.shader = LinearGradient(0f, 0f, span, 0f, a, a, Shader.TileMode.CLAMP)
             tv.invalidate()
         } catch (t: Throwable) {
-            try { tv.setTextColor(accentEnd(tv.context)) } catch (ignored: Throwable) {}
+            try { tv.setTextColor(ZenTokens.accent(tv.context)) } catch (ignored: Throwable) {}
         }
     }
 
-    /** volt text on the gradient (the pill labels): canvas-dark on the
-     * bright gradient, paper ink in light mode — the highest-contrast
-     * glyph color ON the gradient itself. */
-    @JvmStatic fun onGradient(c: Context): Int =
-        if (com.bolt.browser.util.Prefs.get(c).isDark()) CANVAS_DARK else 0xFF08101E.toInt()
+    /** text on the accent fill (the pill labels): warm white on terracotta,
+     *  paper white in light mode — the highest-contrast glyph color ON the
+     *  calm accent itself. */
+    @JvmStatic fun onGradient(c: Context): Int = ZenTokens.onAccent(c)
 
     // ------------------------------------------------------------------
-    // THE HAIRLINE — hand-drawn because the alpha-fade border is the law:
-    // top rim 12% white -> bottom rim 4% white, 1dp, rounded to the pill.
+    // THE HAIRLINE — the Zen separator: a UNIFORM 1px rim on the rounded
+    // pill (the wip6 alpha-fade rim law retired; same hand-drawn carrier).
     // ------------------------------------------------------------------
     class HairlineDrawable(
             private val fill: Int,
@@ -182,10 +180,14 @@ object Volt {
             val r = if (radiusPx >= Int.MAX_VALUE || radiusPx > h / 2f) h / 2f else radiusPx.toFloat()
             paintFill.color = fill
             cv.drawRoundRect(0f, 0f, w, h, r, r, paintFill)
-            // the rim: top alpha -> bottom alpha, ~1dp
+            // the rim: a uniform 1px hairline (rimTop == rimBottom in Zen;
+            // the gradient arm survives for any caller that still fades)
             val stroke = Math.max(1f, (h / 44f).coerceAtLeast(0.8f))
             try {
-                if (rimShader == null || shaderH != h) {
+                if (rimTop == rimBottom) {
+                    paintRim.shader = null
+                    paintRim.color = rimTop
+                } else if (rimShader == null || shaderH != h) {
                     val made = LinearGradient(0f, 0f, 0f, h, rimTop, rimBottom,
                             Shader.TileMode.CLAMP)
                     rimShader = made
@@ -210,24 +212,24 @@ object Volt {
         override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
     }
 
-    /** the start-page ambient glow (two soft radial washes). */
-    class GlowDrawable : Drawable() {
+    /** the start-page ambient wash (one soft warm radial). */
+    class GlowDrawable(private val dark: Boolean) : Drawable() {
         private val p1 = Paint(Paint.ANTI_ALIAS_FLAG)
-        private val p2 = Paint(Paint.ANTI_ALIAS_FLAG)
         override fun draw(cv: Canvas) {
             val w = bounds.width().toFloat()
             val h = bounds.height().toFloat()
             if (w <= 0f || h <= 0f) return
             try {
-                if (p1.shader == null)
+                if (p1.shader == null) {
+                    // the calm terracotta at 5% -> 0% (was the 9%/7% cyan+indigo pair)
+                    val c = (if (dark) ZenTokens.ACCENT_DARK else ZenTokens.ACCENT_LIGHT) and 0x00FFFFFF
+                    val start = (0x0D shl 24) or c   // ~5% alpha
+                    val end = (0x00 shl 24) or c
                     p1.shader = RadialGradient(w / 2f, h * 0.10f, w * 0.95f,
-                            0x1738BDF8, 0x0038BDF8, Shader.TileMode.CLAMP)
-                if (p2.shader == null)
-                    p2.shader = RadialGradient(w * 0.72f, h * 0.22f, w * 0.80f,
-                            0x12818CF8, 0x00818CF8, Shader.TileMode.CLAMP)
+                            start, end, Shader.TileMode.CLAMP)
+                }
             } catch (ignored: Throwable) { return }
             cv.drawRect(0f, 0f, w, h, p1)
-            cv.drawRect(0f, 0f, w, h, p2)
         }
         override fun setAlpha(alpha: Int) {}
         override fun setColorFilter(cf: ColorFilter?) {}
@@ -236,19 +238,11 @@ object Volt {
 }
 
 /**
- * THE MOTION PHYSICS — the spec's spring constants, replicated natively
- * (no Compose, no androidx.dynamicanimation dependency; a ~40-line
- * semi-implicit-Euler spring ticked by ValueAnimator frames, driving ONLY
- * GPU-accelerated view properties: translationX/Y, rotation, scale, alpha,
- * and the capsule's height morph).
- *
- *   Standard UI Spring: dampingRatio 0.78f, stiffness MediumLow (400f)
- *   Snappy Gesture:     dampingRatio 0.65f, stiffness Medium (1500f)
- *   Radial Fan-Out:    dampingRatio 0.68f (the drop-in BoltArcMenu code's
- *                      bouncy()), stiffness MediumLow, 25 ms stagger/item
- *
- * (Spring.StiffnessMediumLow == 400f and StiffnessMedium == 1500f are the
- * framework's own constants — the physics is identical.)
+ * THE MOTION PHYSICS — the spring constants (wip6, unchanged by the calm
+ * round: the capsule morph, the scrub home, and the sheet settles keep
+ * their proven feel — calm is a palette/shape law, not a physics change).
+ * A ~40-line semi-implicit-Euler spring ticked by ValueAnimator frames,
+ * driving ONLY GPU-accelerated view properties. No new dependencies.
  */
 object VoltSprings {
     /** Java-side callbacks (fun interfaces = real SAMs for the Java callers). */
@@ -261,8 +255,21 @@ object VoltSprings {
     const val STIFF_SNAPPY = 1500f    // Spring.StiffnessMedium
     const val DAMP_BOUNCY = 0.68f
     const val STIFF_BOUNCY = 400f     // Spring.StiffnessMediumLow
-    /** the radial fan's per-item stagger. */
+    /** the (legacy radial) per-item stagger — kept for the sheet settles. */
     const val STAGGER_MS = 25L
+
+    /**
+     * The polar fan placement — the wip6 arc's math. RETIRES with the arc
+     * in wip7 P2 (the Zen round replaces the radial menu with the calm
+     * ZenQuickSheet bottom sheet); kept compiling only for that handoff.
+     */
+    @JvmStatic fun polar(index: Int, count: Int, radiusPx: Float, progress: Float): FloatArray {
+        val angleDeg = -82.0 + (index * (74.0 / (count - 1).coerceAtLeast(1)))
+        val rad = Math.toRadians(angleDeg)
+        return floatArrayOf(
+                (kotlin.math.cos(rad) * radiusPx * progress).toFloat(),
+                (kotlin.math.sin(rad) * radiusPx * progress).toFloat())
+    }
 
     /**
      * Animate [from] to [end] with the given spring. The callback fires on
@@ -308,29 +315,18 @@ object VoltSprings {
         va.start()
         return va
     }
-
-    /** the fan's polar placement for one node (index i of n) at progress p. */
-    @JvmStatic fun polar(index: Int, count: Int, radiusPx: Float, progress: Float): FloatArray {
-        val angleDeg = -82.0 + (index * (74.0 / (count - 1).coerceAtLeast(1)))
-        val rad = Math.toRadians(angleDeg)
-        return floatArrayOf(
-                (cos(rad) * radiusPx * progress).toFloat(),
-                (sin(rad) * radiusPx * progress).toFloat())
-    }
 }
 
 /**
  * THE SHIELD TELEMETRY — the real stats behind the start-page telemetry
- * pill and the Arc's Shield badge. The BLOCKED-REQUEST counter is a real
+ * pill (unchanged by the calm round). The BLOCKED-REQUEST counter is a real
  * count taken at the network veto points (BrowserActivity's two
  * FilterEngine.blocked arms). The "saved" figure is an HONEST ESTIMATE
  * (~15 KB per blocked request — the label says so, the constant is named
- * EST_KB, and the gate pins the wording); it never pretends to be measured.
- * Hosts never ride these numbers (the no-secret-diag law holds).
+ * EST_KB). Hosts never ride these numbers (the no-secret-diag law holds).
  */
 object VoltStats {
-    /** blocks counted in THIS process (the Arc badge); Java reads
-     *  [sessionBlockedNow] (the field itself is Kotlin-private). */
+    /** blocks counted in THIS process; Java reads [sessionBlockedNow]. */
     val sessionBlocked = java.util.concurrent.atomic.AtomicLong()
 
     @JvmStatic fun sessionBlockedNow(): Long = sessionBlocked.get()

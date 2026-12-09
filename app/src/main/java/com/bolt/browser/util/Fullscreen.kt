@@ -108,21 +108,37 @@ object Fullscreen {
  * mode. Mirrors the media FAB's drag handling (BrowserActivity's
  * setupFabDrag pattern) but persists its position as window fractions so
  * it survives recreation; sticks inside the window on every drag frame.
+ *
+ * v1.4.37-beta6 wip7 — THE CALM HOVER LAW (the Zen pass): the bright
+ * white 44dp floating pill at 42% screen height became a subtle,
+ * translucent, EDGE-DOCKED 36dp pill (65% fill alpha, the ZenTokens warm
+ * surface + 1px hairline — never a solid white beacon) that DIMS when
+ * idle (0.45 view alpha after ~2.5s without a touch) and wakes on the
+ * first touch/drag frame. Existing saved positions survive untouched.
  */
 class HoverButton(private val activity: Activity, root: ViewGroup) {
 
     private val btn: ImageButton = ImageButton(activity)
     private var listener: Runnable? = null
+    /** the idle-dim timer; any touch cancels + re-arms it. */
+    private var idleRunnable: Runnable? = null
 
     init {
         btn.setImageResource(com.bolt.browser.R.drawable.ic_bars)
-        btn.setBackgroundResource(com.bolt.browser.R.drawable.bg_fab)
-        btn.setColorFilter(0xFFFFFFFF.toInt())
-        val pad = Fx.dp(activity, 10)
+        // the calm pill: 65%-alpha warm surface + the hairline (no bg_fab)
+        val pill = android.graphics.drawable.GradientDrawable()
+        val dark = com.bolt.browser.util.Prefs.get(activity).isDark()
+        pill.setColor(if (dark) 0xA61C1C1F.toInt() else 0xA6F6F5F2.toInt())   // 65%
+        pill.setCornerRadius(Fx.dp(activity, 999).toFloat())
+        pill.setStroke(Math.max(1, Fx.dp(activity, 1)),
+                com.bolt.browser.util.ZenTokens.hairline(activity))
+        btn.background = pill
+        btn.setColorFilter(com.bolt.browser.util.ZenTokens.textPrimary(activity))
+        val pad = Fx.dp(activity, 8)
         btn.setPadding(pad, pad, pad, pad)
         btn.visibility = View.GONE
         btn.contentDescription = "Show bars"
-        val size = Fx.dp(activity, 44)
+        val size = Fx.dp(activity, 36)
         val lp = android.widget.FrameLayout.LayoutParams(size, size)
         restore(lp)
         root.addView(btn, lp)
@@ -142,7 +158,8 @@ class HoverButton(private val activity: Activity, root: ViewGroup) {
             btn.translationX = p.i("hoverX", -1).toFloat()   // -1 = unset
             btn.translationY = p.i("hoverY", -1).toFloat()
             if (p.i("hoverX", -1) < 0) {
-                // first run: right edge, ~40% down (clear of the media FAB)
+                // first run: EDGE-DOCKED on the right, ~42% down (clear of
+                // the media FAB) — the pill hugs the screen edge
                 btn.post {
                     try {
                         val root = btn.parent as? ViewGroup ?: return@post
@@ -154,6 +171,29 @@ class HoverButton(private val activity: Activity, root: ViewGroup) {
                 }
             }
         } catch (t: Throwable) { }
+        armIdleDim()
+    }
+
+    /** dim to 0.45 after ~2.5s idle; the wake cancels + re-arms. */
+    private fun armIdleDim() {
+        try {
+            if (idleRunnable != null) btn.removeCallbacks(idleRunnable)
+            val r = Runnable {
+                try { btn.animate().alpha(0.45f).setDuration(400L).start() } catch (t: Throwable) {}
+            }
+            idleRunnable = r
+            btn.postDelayed(r, 2500L)
+        } catch (t: Throwable) { }
+    }
+
+    /** wake to full alpha + re-arm the idle dim. */
+    private fun wake() {
+        try {
+            if (idleRunnable != null) btn.removeCallbacks(idleRunnable)
+            btn.animate().cancel()
+            if (btn.alpha < 1f) btn.animate().alpha(1f).setDuration(150L).start()
+            armIdleDim()
+        } catch (t: Throwable) { }
     }
 
     private fun wireDrag() {
@@ -162,6 +202,7 @@ class HoverButton(private val activity: Activity, root: ViewGroup) {
             override fun onTouch(v: View, e: android.view.MotionEvent): Boolean {
                 when (e.actionMasked) {
                     android.view.MotionEvent.ACTION_DOWN -> {
+                        wake()
                         dX = v.translationX - e.rawX
                         dY = v.translationY - e.rawY
                         moved = false

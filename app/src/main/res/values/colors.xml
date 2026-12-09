@@ -142,35 +142,38 @@
     <color name="pulse_light_accent">#00A878</color>
     <color name="pulse_light_accent_soft">#2600A878</color>
 
-    <!-- VOLTAGE — v1.4.37-beta6 (WIP 6 P1): "Obsidian Voltage" (dark,
-         OLED-true) / "Daylight Paper" (light) — the Neon UI-overhaul
-         language. The translucent GLASS fills + the 12%->4% hairline live
-         in code (util/Volt.kt — GradientDrawable cannot stroke a gradient);
-         these are the SOLID theme arms the attrs resolve. -->
-    <color name="voltage_bg">#07090E</color>
-    <color name="voltage_surface">#121722</color>
-    <color name="voltage_surface2">#1B2232</color>
-    <color name="voltage_text">#F8FAFC</color>
-    <color name="voltage_text_dim">#94A3B8</color>
-    <color name="voltage_outline">#26FFFFFF</color>
-    <color name="voltage_tint">#94A3B8</color>
-    <color name="voltage_bar">#0A0D14</color>
-    <color name="voltage_accent">#38BDF8</color>
-    <color name="voltage_accent_soft">#2E38BDF8</color>
-    <color name="voltage_ink">#0F172A</color>
-    <color name="voltage_ink_dim">#64748B</color>
-    <color name="voltage_paper_outline">#291B1B2E</color>
-    <!-- Daylight Paper light arms -->
-    <color name="voltage_light_bg">#F8FAFC</color>
-    <color name="voltage_light_surface">#F7F8FC</color>
-    <color name="voltage_light_surface2">#FFFFFF</color>
-    <color name="voltage_light_text">#0F172A</color>
-    <color name="voltage_light_text_dim">#64748B</color>
-    <color name="voltage_light_outline">#291B1B2E</color>
-    <color name="voltage_light_tint">#5A6474</color>
-    <color name="voltage_light_bar">#EEF1F8</color>
-    <color name="voltage_light_accent">#4F46E5</color>
-    <color name="voltage_light_accent_soft">#244F46E5</color>
+    <!-- VOLTAGE — v1.4.37-beta6 (WIP 7, P1): RE-TUNED TO ZEN — the warm
+         neutral palette (util/ZenTokens.kt is the single source of truth;
+         these are the SOLID theme arms the attrs resolve). The neon cyan/
+         indigo accent and the icy blue-blacks are GONE: canvas #131315 /
+         #F6F5F2, card #1C1C1F / #FFFFFF, elevated #252529 / #ECEAE4,
+         hairline 9% white / 8% black, text #F2F1EE / #1A1A1C, the ONE
+         calm accent #E8846B / #D4644A. The translucent GLASS fill + the
+         uniform 1px hairline live in code (util/Volt.kt). -->
+    <color name="voltage_bg">#131315</color>
+    <color name="voltage_surface">#1C1C1F</color>
+    <color name="voltage_surface2">#252529</color>
+    <color name="voltage_text">#F2F1EE</color>
+    <color name="voltage_text_dim">#9B9A97</color>
+    <color name="voltage_outline">#18FFFFFF</color>
+    <color name="voltage_tint">#9B9A97</color>
+    <color name="voltage_bar">#131315</color>
+    <color name="voltage_accent">#E8846B</color>
+    <color name="voltage_accent_soft">#2EE8846B</color>
+    <color name="voltage_ink">#1A1A1C</color>
+    <color name="voltage_ink_dim">#6B6A66</color>
+    <color name="voltage_paper_outline">#14000000</color>
+    <!-- Warm Paper light arms -->
+    <color name="voltage_light_bg">#F6F5F2</color>
+    <color name="voltage_light_surface">#FFFFFF</color>
+    <color name="voltage_light_surface2">#ECEAE4</color>
+    <color name="voltage_light_text">#1A1A1C</color>
+    <color name="voltage_light_text_dim">#6B6A66</color>
+    <color name="voltage_light_outline">#14000000</color>
+    <color name="voltage_light_tint">#6B6A66</color>
+    <color name="voltage_light_bar">#F6F5F2</color>
+    <color name="voltage_light_accent">#D4644A</color>
+    <color name="voltage_light_accent_soft">#24D4644A</color>
 
     <color name="white">#FFFFFFFF</color>
     <color name="black">#FF000000</color>

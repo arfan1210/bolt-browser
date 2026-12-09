@@ -167,7 +167,7 @@ public class Fx {
             case 2: return dark ? 0xFF000000 : 0xFFFFFFFF;    // Mono
             case 3: return dark ? 0xFF1B150E : 0xFFF0E9DB;    // Origins (v1.3.39 cream/ember)
             case 4: return dark ? 0xFF131033 : 0xFFF1EFFE;    // Pulse (v1.3.39 indigo)
-            case 5: return dark ? 0xFF07090E : 0xFFF8FAFC;    // Voltage (beta6): OLED canvas / paper
+            case 5: return dark ? 0xFF131315 : 0xFFF6F5F2;    // Zen warm canvas / paper (wip7)
         }
         return dark ? 0xFF0E0E13 : 0xFFFAFAFD;
     }
@@ -186,7 +186,7 @@ public class Fx {
             case 2: return 0xFF000000;   // Mono
             case 3: return 0xFF1B150E;   // Origins
             case 4: return 0xFF131033;   // Pulse
-            case 5: return 0xFF07090E;   // Voltage (beta6)
+            case 5: return 0xFF131315;   // Zen warm canvas (wip7)
         }
         return 0xFF0E0E13;              // Classic
     }
@@ -230,7 +230,7 @@ public class Fx {
             case 2: return dark ? 0xFFEDEDED : 0xFF111111;   // Mono paper / ink
             case 3: return dark ? 0xFFF0A05A : 0xFFC96F4A;   // Origins amber / terracotta
             case 4: return dark ? 0xFF00E5C0 : 0xFF00A878;   // Pulse electric teal
-            case 5: return dark ? 0xFF38BDF8 : 0xFF4F46E5;   // Voltage electric cyan / deep indigo (beta6)
+            case 5: return dark ? 0xFFE8846B : 0xFFD4644A;   // Zen calm terracotta (wip7; was neon cyan/indigo)
             default: return 0xFF3E8BFF;                      // Classic blue
         }
     }
@@ -366,12 +366,13 @@ public class Fx {
                 g.setStroke(Math.max(1, dp(c, 1)), 0x291B1B2E);
             }
         } else if (style == 5) {
-            // Voltage (beta6): the glass card — translucent fill + the
-            // solid hairline (the runtime capsule/deck surfaces that need
-            // the alpha-fade hairline build Volt.HairlineDrawable instead).
+            // Zen (wip7): the warm glass card — 80% translucent surface +
+            // the uniform 1px hairline (ZenTokens owns the values; the
+            // runtime capsule/deck surfaces build Volt.HairlineDrawable).
             boolean dark = com.bolt.browser.util.Prefs.get(c).isDark();
-            g.setColor(dark ? 0xE6121722 : 0xE6F7F8FC);
-            g.setStroke(Math.max(1, dp(c, 1)), dark ? 0x26FFFFFF : 0x291B1B2E);
+            g.setColor(dark ? 0xCC1C1C1F : 0xCCF6F5F2);
+            g.setStroke(Math.max(1, dp(c, 1)),
+                    com.bolt.browser.util.ZenTokens.hairline(c));
         } else if (style == 3) {
             g.setColor(surface(c));
             g.setStroke(Math.max(1, dp(c, 1)), outline(c));
