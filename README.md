@@ -444,6 +444,45 @@ patches in `download/` BEFORE risky ops), and the keystore discipline
 any use). The v1.4.29 session then proved the recovery path end to
 end in a fresh sandbox.
 
+**v1.4.37-beta9 — GEMINI'S INTERACTION + HIERARCHY** (the thirty-ninth
+session, 2026-12-10; full mechanics: test_v1437j.py the 101st rung +
+CHANGELOG [1.4.37-beta9]). The maintainer passed Gemini's THIRD audit —
+seven tasks, every one inspected-first (each layout ID, class name, pref
+key and click handler verified in the repo before the edit; both root
+causes the audit named were confirmed live, e.g. the reload button's
+null-safe wiring from the beta6 retirement and the badge's runtime
+2dp re-whitener in applyGlassGlyphs). T1: the TOP-BAR RELOAD/STOP
+returns right of the capsule (the RELOAD↔X + home-state laws re-arm in
+updateBars, showTab's beat resyncs, long-press = hardReload — a TRUE
+cache bypass now, LOAD_NO_CACHE + the posted LOAD_DEFAULT restore; the
+overflow's Reload row retired, its spoken label rides the button). T2+T7:
+the SURFACE CARDS (Display & comfort + Browsing, ZenTokens insets with
+hairline dividers) + the PROMINENT All-settings row. T3: THE
+SWIPE-DISMISS LAW (Ui.SwipeDismissLayout — every zen sheet rides it;
+top-of-scroll interception, the finger-tracked scrim, 28%-or-fling,
+Motion-scaled settle; Deep Settings stays the full-screen Activity). T4:
+the LIGHTNING UPGRADE (full-screen PathMeasure propagation, the longer
+820/650/700 baseline, three layered strokes without the BlurMaskFilter +
+software-layer pair, the three-phase flicker law, the detach cancel). T5:
+the SOFT RING (1.25dp XML + the runtime painter's 1dp ~50%-alpha stroke;
+the numeral keeps full contrast). T6: THE AUTO-CLOSE LAW (menuAction
+wraps every page-affecting menu action; the surface toggles that answer
+the page close, background-only ones stay open). T7: the 4-LAYER
+HIERARCHY — the site sheet's security header + Clean trackers home; the
+3-dot's quick-action strip (Share / Copy Link / Bookmark / Find /
+Translate) over the split This-page/Library grids with the de-dup second
+pass; the deep tree's seven families retitle (keys + deep links
+untouched) with the scripts fold + the passwords door. The fifth sandbox
+recycle ate the whole workspace THIS session — the toolchain survived on
+the persistent share (the JDK re-extracted from the Debian debs, the
+zxing jar re-homed from the build cache, the checkout re-cloned at the
+published head). ENVIRONMENT: the full ladder now 100 rungs — ALL GREEN;
+test_v1437j ALL GREEN; the gates re-pointed with dated notes where
+beta9's specced moves changed the pinned shapes (test_v149 the chunked
+menu, test_v1437g the button's return, test_v1437h the lightning
+baseline); the sweep repin_gates_1437j.py; APK signed with the
+maintainer's key.
+
 **v1.4.37-beta8 — GEMINI'S DECLUTTER + MOTION** (the thirty-eighth
 session, 2026-12-10; full mechanics: test_v1437i.py the 100th rung +
 CHANGELOG [1.4.37-beta8]). The maintainer passed Gemini's SECOND audit
@@ -644,42 +683,24 @@ with the maintainer's key; the pre-releases live on BOTH repos (source id
 474268424 + releases id 474268508, both prerelease=true; /latest keeps
 serving 150/1.4.36).
 
-**v1.4.37-beta5 — THE RELEASE-PREP ROUND** (the thirty-fourth
-session, 2026-12-02, wip5). Ten fixes off the beta4 read-back; the
-youtube row was the SECOND STRIKE (a new mechanism, never constants).
-THE VERIFICATION RECORD: scripts/v1437e/VERIFICATION.md (file:line on
-the beta4 tree c67bdb0 BEFORE any fix; the maintainer's P2 suspects
-rechecked — the band math is width-independent, the rects are
-view-local, the dock rides the layout listener, the z-order is
-unchanged since beta3: the corpse is the PLATFORM'S bottom-200dp
-exclusion rule, counted from the BOTTOM edge) + probe_v1437e.py
-(22/22 RED on the pristine beta4, 22/22 GREEN; the evidence committed
-WITH the probes). The fixes: P1 the NESTED-SCROLL AUTHORITY (the pane's
-nested dispatch decides the pull — unknown NEVER vetoes; the probe is
-a positive-answer secondary veto; the touch door is the fallback);
-P2 the BOTTOM-ANCHORED exclusion request + the reclaim belt (focus/
-showTab/insets) + the DOWN-level diag; P3 the cosmetic DOC-START
-MECHANISM SWITCH (the doors + the consult + CosmeticGuard deleted; the
-payload rides addDocumentStartJavaScript per host family — Chromium
-injects once per NEW document, same-document hops inherit the style,
-Java never evaluates the payload again); P4 the FULL-VIEWPORT snap
-(w/2 x h/2 — the view's own aspect) + the restore-commit capture + the
-THEMED SKELETON; P5 the THEMED link sheet (host chip + favicon, icon
-rows, accent press states, the 24dp floor, the spring); P6 the
-OPERA-STYLE TILES (TileTitles' pinned <=2-word alternatives, the
-vertical 96dp tile, the width law, the 320/360/411dp Robolectric
-probe); P7 the diag hygiene (the summary clears after emit, fps n/a,
-site=blank). The carried law-gaps: green_v1437d_evidence.txt committed;
-ALL branch commits aligned to arfan1210 <arfan1210@users.noreply.github.com>;
-the setup_toolchain SELF-CLONE TRAP documented (above). Gates:
-test_v1437e.py (the 96th rung) + the dated re-points + the 59-file
-beta5 repin sweep. VERIFIED: the FULL ladder 96/96 ALL GREEN; the FULL
-Robolectric suite 57/55+2 BUILD SUCCESSFUL; the FIELD-FIRST GATE holds
-— the beta5 APK publishes as a PRE-RELEASE asset only; the real 1.4.37
-runs ONLY after the maintainer's quick re-test (PTR both ways, the
-left-edge back, youtube inj/bytes over 5 hops + 3 fresh docs, the
-switch fade screenshots, the settings tile screenshot).
-
+**v1.4.37-beta5 — THE RELEASE-PREP ROUND** (the thirty-fourth session,
+2026-12-02, wip5 — compressed to the era-history law 2026-12-10; the full
+mechanics live in test_v1437e.py + scripts/v1437e/VERIFICATION.md +
+probe_v1437e.py 22/22 RED + 22/22 GREEN). Ten fixes off the beta4
+read-back (the youtube row was the SECOND STRIKE — a new mechanism,
+never constants; the verification record refuted the maintainer's P2
+suspects — the corpse was the PLATFORM'S bottom-200dp exclusion rule
+counted from the BOTTOM edge): P1 THE NESTED-SCROLL AUTHORITY (the
+pane's nested dispatch decides the pull; unknown NEVER vetoes), P2 the
+BOTTOM-ANCHORED exclusion + the reclaim belt, P3 the cosmetic
+DOC-START MECHANISM SWITCH (addDocumentStartJavaScript per host family
+— Chromium injects once per NEW document; the old doors + CosmeticGuard
+deleted), P4 the FULL-VIEWPORT snap + the restore-commit capture + the
+themed skeleton, P5 the themed link sheet, P6 the OPERA-STYLE TILES
+(TileTitles' <=2-word pins, the width law, the 320/360/411dp probe),
+P7 the diag hygiene. Gates: test_v1437e.py (the 96th rung) + the
+59-file beta5 repin sweep; the ladder 96/96; the suite 57/55+2; the
+FIELD-FIRST GATE holds (the beta5 pre-release asset only).
 **v1.4.37-beta4 — THE FIELD ROUND IV** (the thirty-third session,
 2026-12-02, wip4). Ten fixes off the beta3 read-back (RMX2020); the
 two-strikes rule FIRED (the launch law + the fps law each failed a
@@ -696,56 +717,25 @@ probe, shadow-DOM aware); BACKGROUND PLAYBACK DEFAULT OFF + the
 per-site opt-in whitelist (the dated migration retires the global ON).
 
 **v1.4.37-beta3 — THE FIELD ROUND III** (the thirty-second session,
-2026-12-01, wip3). Ten fixes off the beta2 read-back; the accepted rows
-(qr live+gallery, the external-link duplication, the launch law, the
-warm pool) touch NOTHING. THE FIELD-FIRST GATE governs as before: the
-beta3 APK is a PRE-RELEASE ASSET on the releases repo ONLY (versionCode
-stays 151, versionName "1.4.37-beta3"), no tag on main until the
-maintainer's read-back. THE VERIFICATION RECORD:
-scripts/v1437c/VERIFICATION.md (file:line on the beta2 tree 65f090c
-BEFORE each fix; TWO task hypotheses refuted — P2's "pref default OFF"
-reads default ON and the pane had NO interception — and ONE premise
-refuted: P7's MAIN intent CANNOT spawn a tab, the field's "act=MAIN
-tab=new" line was the diag's own lie, the real creep hole is the OEM's
-cold re-delivery of a base VIEW intent without the history flag).
-
-- P1 THE ONE OWNER of the page-layer transform (one writer; every
-  attach/park/trim path resets; a 300 ms idle watchdog — util/SlideReset).
-- P2 THE PTR TOUCH-ARM: the pane intercepts a vertical-down drag at the
-  top BEFORE the child consumes it (util/PtrTouchGate); the nested leg
-  stays as belt.
-- P3 THE SYSTEM-GESTURE EXCLUSION LAW: both edge bands request
-  exclusion (util/EdgeExclusion — 22 dp, re-applied per layout).
-- P4 THE ANCHOR COORDINATES DOOR: both resolvers build for EVERY
-  long-press; the primary door resolves by touch coordinates
-  (util/AnchorResolve).
-- P5 THE PAGE-MARKER COSMETIC GUARD (the NEW mechanism): the
-  once-per-document guard lives IN THE PAGE (window.__boltCosmeticArmed,
-  dies with the document); the Java gen token retired.
-- P6 THE RETAINED SWITCH-SNAP STORE: a downscaled snap captured BEFORE
-  any trim drop, exempt from the diet (util/SwitchSnapStore, LRU 20,
-  <= ~4 MB).
-- P7 THE INTENT DOOR: the spawn diag fires ONLY at the spawn points;
-  the COLD REPLAY VETO; every cold start logs tabs cold=N.
-- P8 THE COLD EXTERNAL PREWARM: an external door prewarms
-  SYNCHRONOUSLY before handleIntent.
-- P9 THE DIAG PRIVACY SWEEP: Fx.diagHost (base domain + path hash)
-  rides EVERY URL-carrying emitter.
-- P10 THE SETTINGS HUB: nine stable sections; the three named fixtures
-  inline; the search synonyms pinned; no pref key changed.
-
-Gates: test_v1437c.py (the 94th rung, 74 checks) + the dated re-points
-(test_v1431/1433/1435b/1437 the page-marker consult; test_v1418 the
-renamed breadcrumb; test_adblock the cosmeticInjectOnce payload;
-test_reloadgate the hub's dock-flip recreate; test_v1389 + twenty
-escaped pins — repin_gates_1437c.py); the FULL ladder 94/94 ALL GREEN;
-the FULL Robolectric suite BUILD SUCCESSFUL. RED/GREEN: probe_v1437c.py
-— 24/24 RED on the pristine beta2 commit + 24/24 GREEN, the compiled
-decision-class rows included (PURE, zero Android imports). The beta3
-read-back (12-01) came back MIXED — the accepted rows above held, and
-the ten new corpses it named ARE the beta4 round's input (below). Two
-consecutive failed read-backs on one symptom = switch strategy, not
-constants (the rule fired on launch + fps in beta4).
+2026-12-01, wip3 — compressed to the era-history law 2026-12-10; the full
+mechanics live in test_v1437c.py + scripts/v1437c/VERIFICATION.md). Ten
+fixes off the beta2 read-back (versionCode 151, the pre-release asset on
+the releases repo only): the ONE OWNER of the page-layer transform
+(SlideReset, one writer + the 300ms idle watchdog), THE PTR TOUCH-ARM
+(PtrTouchGate — the pane intercepts a vertical-down drag at the top
+BEFORE the child), THE SYSTEM-GESTURE EXCLUSION LAW (EdgeExclusion, 22dp
+bands re-applied per layout), the anchor-coordinates door
+(AnchorResolve), the PAGE-MARKER COSMETIC GUARD (the once-per-document
+guard lives IN THE PAGE — window.__boltCosmeticArmed), the retained
+switch-snap store (LRU 20, ~4MB, exempt from the trim diet), THE INTENT
+DOOR (spawn diag only at spawn points + the cold replay veto; the MAIN
+premise refuted — the OEM's cold re-delivery was the creep), the cold
+external prewarm, the diag privacy sweep (Fx.diagHost on every
+URL-carrying emitter) and the settings hub's nine stable sections. TWO
+task hypotheses + ONE premise refuted in the verification record. The
+beta3 read-back came back MIXED — its ten new corpses became beta4's
+input. Gates: test_v1437c.py (the 94th rung, 74 checks) + the dated
+re-points; the ladder 94/94; probe_v1437c.py 24/24 RED + 24/24 GREEN.
 
 **v1.4.37-beta2 — THE FIELD ROUND II** (the thirty-first session,
 2026-12-01, wip2 — compressed to the era-history law 2026-12-02; the

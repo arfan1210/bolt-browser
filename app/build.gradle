@@ -148,8 +148,8 @@ android {
         // the bottom tab strip + the surface trigger, the compact grid, the
         // Arc-Pulse halo, BoltHintPopup, LightningFx + the sound law.
         // Full mechanics: scripts/test_v1437h.py (the 99th rung).
-        versionCode 155
-        versionName "1.4.37-beta8"
+        versionCode 156
+        versionName "1.4.37-beta9"
         // v1.3.73 — THE SIZE LAW (user-set): the base APK must stay super
         // light (≤ 5-6 MB). v1.3.72 shipped ML Kit's bundled OCR models and
         // hit 23.4 MB — that is out of budget. OCR is now on-demand

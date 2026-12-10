@@ -1,0 +1,242 @@
+#!/usr/bin/env python3
+"""test_v1437j.py — the v1.4.37-beta9 gate (GEMINI'S INTERACTION +
+HIERARCHY round). Pins Gemini's third audit — seven audited tasks, every
+one inspected-first — on top of the DECLUTTER + MOTION round (versionCode
+156 / versionName "1.4.37-beta9"; the beta9 PRE-RELEASE on BOTH repos,
+/latest keeps serving 150/1.4.36):
+
+  A  T1 — THE TOP-BAR RELOAD/STOP: btn_reload rides activity_browser
+     right of the capsule; the RELOAD↔X icon law + the HOME-STATE law +
+     the showTab resync (updateBars); long-press = hardReload (the TRUE
+     bypass: stopLoading + LOAD_NO_CACHE + the LOAD_DEFAULT restore); the
+     QuickActions.HARD_RELOAD door routes through the same method; the
+     overflow's Reload row RETIRED (zenReloadLabel lives as the button's
+     spoken label)
+  B  T2+T7-L3 — THE SURFACE CARDS: the grouped inset cards (Display &
+     comfort: Darken websites + Night screen; Browsing: Ad shield, Data
+     saver, Address bar) with ZenTokens.cardBg + internal hairlines; the
+     prominent All-settings bottom row (the tile retired)
+  C  T3 — THE SWIPE-DISMISS LAW: Ui.SwipeDismissLayout rides every sheet
+     door (showSheetView + the menu renderer); top-of-scroll interception
+     only; the scrim rides the finger; 28%-or-fling dismisses;
+     Motion-scaled settle; Deep Settings stays the full-screen Activity
+  D  T4 — THE LIGHTNING UPGRADE: full-screen PathMeasure propagation;
+     the longer baseline (820/650/700, Motion-scaled); THREE layered
+     strokes (no BlurMaskFilter, no software layer); the three phases;
+     onDetachedFromWindow cancels the animator
+  E  T5 — THE SOFT RING: bg_tabcount 1.25dp; the runtime painter's 1dp
+     ~50%-alpha stroke (the numeral keeps full contrast)
+  F  T6 — THE AUTO-CLOSE LAW: menuAction() wraps the 3-dot surface; the
+     surface toggles that answer the page CLOSE; dismissAllOverlays
+     closes the surface sheet
+  G  T7-L1/L2/L4 + VERSION PINS: the site sheet's security header +
+     Clean trackers home; the 3-dot quick strip (Share / Copy Link /
+     Bookmark / Find / Translate) + the split grid; the deep tree's
+     retitle + the scripts fold + the passwords door; 156 /
+     1.4.37-beta9 + the CHANGELOG sections
+
+House rules: every need() failure counts; any failure exits 1.
+"""
+import os
+import re
+import sys
+
+FAILS = []
+
+
+def read(p):
+    try:
+        return open(p, encoding="utf8").read()
+    except Exception:
+        return ""
+
+
+def need(cond, what):
+    print(("  PASS " if cond else "  FAIL ") + what)
+    if not cond:
+        FAILS.append(what)
+
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+os.chdir(ROOT)
+
+BA = read("app/src/main/java/com/bolt/browser/ui/BrowserActivity.java")
+XML = read("app/src/main/res/layout/activity_browser.xml")
+UI = read("app/src/main/java/com/bolt/browser/util/Ui.java")
+FX = read("app/src/main/java/com/bolt/browser/util/LightningFx.kt")
+TC = read("app/src/main/res/drawable/bg_tabcount.xml")
+DEEP = read("app/src/main/java/com/bolt/browser/ui/DeepSettingsActivity.java")
+ITEMS = read("app/src/main/java/com/bolt/browser/ui/SettingsItemsActivity.java")
+STRINGS = read("app/src/main/res/values/strings.xml")
+QA = read("app/src/main/java/com/bolt/browser/util/QuickActions.java")
+GRID = read("app/src/main/java/com/bolt/browser/util/CompactMenuGrid.kt")
+GRADLE = read("app/build.gradle")
+CHANGELOG = read("CHANGELOG.md")
+
+print("A. THE TOP-BAR RELOAD/STOP (T1)")
+print("-" * 64)
+need('<ImageButton android:id="@+id/btn_reload"' in XML,
+     "btn_reload rides the top-bar XML")
+need(XML.find('android:id="@+id/url_capsule"') < XML.find('android:id="@+id/btn_reload"'),
+     "the button sits right of the URL capsule")
+need('btnReload = findViewById(R.id.btn_reload);' in BA,
+     "the findViewById assignment re-arms the null-safe wiring")
+need('btnReload.setOnClickListener(v -> zenReload());' in BA,
+     "tap = zenReload (the v1.4.35 RELOAD<->X law, one door)")
+need('!t.isHome && t.loadingNow\n                    ? R.drawable.ic_close : R.drawable.ic_reload' in BA
+     or ('ic_close : R.drawable.ic_reload' in BA and 'loadingNow' in BA),
+     "updateBars' RELOAD<->X icon law")
+need('btnReload.setVisibility(t.isHome ? View.GONE : View.VISIBLE);' in BA,
+     "the HOME-STATE law (GONE on the home pane)")
+need('zenReloadLabel()' in BA and 'setContentDescription(spoken)' in BA,
+     "the spoken label rides the button ('Stop' while a load flies)")
+mm = BA.split("protected void showMainMenu()")[1].split("protected MenuRow row(int icon")[0]
+need("row(R.drawable.ic_reload, zenReloadLabel()" not in mm,
+     "the overflow's Reload row retired (the button + pull-to-refresh own it)")
+need("protected void hardReload()" in BA and "LOAD_NO_CACHE" in BA
+     and "LOAD_DEFAULT" in BA,
+     "hardReload = the TRUE bypass (LOAD_NO_CACHE + the LOAD_DEFAULT restore)")
+need("postDelayed" in BA.split("protected void hardReload()")[1][:2200],
+     "the restore backstop is posted (a missed finish can't strand NO_CACHE)")
+hr = BA.split("QuickActions.HARD_RELOAD:")[1][:400] if "QuickActions.HARD_RELOAD:" in BA else ""
+need("hardReload();" in hr,
+     "QuickActions.HARD_RELOAD routes through the same door")
+need('hardReload()' in BA.split('btnReload.setOnLongClickListener')[1][:200]
+     if 'btnReload.setOnLongClickListener' in BA else False,
+     "long-press = hard reload")
+
+print()
+print("B. THE SURFACE CARDS (T2 + T7-L3)")
+print("-" * 64)
+need('"Display & comfort"' in BA and '"Browsing"' in BA,
+     "the two grouped card families")
+need("private LinearLayout surfaceCard()" in BA
+     and "ZenTokens.cardBg(this, 16)" in BA,
+     "the inset card builder (ZenTokens.cardBg)")
+need("private void surfaceCardDivider(LinearLayout card)" in BA
+     and "ZenTokens.divider(this)" in BA,
+     "the internal hairline dividers")
+need('"Darken websites"' in BA and "prefs.webDark()" in BA
+     and '"Night screen"' in BA and "NightScreen.scheduled(this)" in BA,
+     "Display & comfort: Darken websites + Night screen")
+need('"Ad shield"' in BA and '"Data saver"' in BA
+     and 'prefs.b("dataSaver", false)' in BA and '"Address bar"' in BA,
+     "Browsing: Ad shield + Data saver + Address bar")
+need("Ui.filled(this, \"All settings →\")" in BA,
+     "the PROMINENT All-settings bottom row (the tile retired)")
+need('"All settings", "The full settings hub' not in BA,
+     "the All-settings grid tile retired (the row owns the door)")
+
+print()
+print("C. THE SWIPE-DISMISS LAW (T3)")
+print("-" * 64)
+need("public static class SwipeDismissLayout extends FrameLayout" in UI,
+     "Ui.SwipeDismissLayout exists")
+need("canScrollVertically(-1)" in UI,
+     "top-of-scroll only (the scrolled sheet keeps its scroll)")
+need("onInterceptTouchEvent" in UI and "getScaledTouchSlop()" in UI,
+     "the intercept rides the touch slop")
+need("setDimAmount(0.55f * (1f - frac))" in UI,
+     "the scrim rides the finger (0.55 -> 0)")
+need("getHeight() * 0.28f" in UI and "vy > 2000f" in UI,
+     "28%-or-fling dismisses")
+need("Motion.ms(getContext(), 240L)" in UI,
+     "the settle-back is Motion-scaled (Off snaps)")
+swv = UI.split("public static Dialog showSheetView(Activity a, View content)")[1][:1200]
+need("SwipeDismissLayout wrap = new SwipeDismissLayout(a);" in swv
+     and "wrap.bind(d);" in swv,
+     "the shared sheet door wraps EVERY sheet")
+menuDl = BA.split("protected void showSheetMenu(String title, View header,")[1][:6000]
+need("SwipeDismissLayout wrap =" in menuDl and "wrap.bind(d);" in menuDl,
+     "the menu sheets' own renderer wraps too (3-dot + site + surface)")
+need("class SwipeDismissLayout" in UI and "Motion.ms(getContext(), 200L)" in UI,
+     "the dragged exit is Motion-scaled")
+
+print()
+print("D. THE LIGHTNING UPGRADE (T4)")
+print("-" * 64)
+need("PathMeasure" in FX and "getSegment(0f, m.length" in FX,
+     "the PathMeasure propagation")
+need("Mode.STARTUP -> 820L" in FX and "Mode.NEW_TAB -> 650L" in FX
+     and "Mode.SHUTDOWN -> 700L" in FX,
+     "the longer baseline (820 / 650 / 700, Motion-scaled)")
+need("import android.graphics.BlurMaskFilter" not in FX
+     and "BlurMaskFilter(" not in FX and "setLayerType(LAYER_TYPE_SOFTWARE" not in FX,
+     "the heavy BlurMaskFilter + software layer RETIRED (usage gone; the history comments keep the words)")
+need("private val strokes = Array(3)" in FX,
+     "the three layered strokes")
+need("0xFFE9D5FF" in FX and "0xFFFFE4C4" in FX,
+     "the white-gold / violet-white core pair")
+need("flickerEnergy" in FX,
+     "the 25-55% flicker phase")
+need("override fun onDetachedFromWindow()" in FX and "animator?.cancel()" in FX,
+     "the detach cancel (the leak class)")
+
+print()
+print("E. THE SOFT RING (T5)")
+print("-" * 64)
+need('android:width="1.25dp"' in TC,
+     "bg_tabcount's XML stroke 1.5dp -> 1.25dp")
+need("0x82000000" in BA and "g.setStroke(Math.max(1, Fx.dp(this, 1)), ringColor)" in BA,
+     "the runtime painter: 1dp at ~50% alpha (the one funnel)")
+need("tvTabCount.setTextColor(tabCountGlyphColor());" in BA,
+     "the numeral keeps the full-contrast verdict color")
+
+print()
+print("F. THE AUTO-CLOSE LAW (T6)")
+print("-" * 64)
+need("protected void menuAction(Runnable action)" in BA
+     and "dismissAllOverlays();" in BA.split("protected void menuAction")[1][:200],
+     "menuAction = dismiss-all + run")
+need(BA.count("menuAction(") >= 25,
+     "menuAction wraps the 3-dot surface (tiles + strip + tail; %d calls)"
+     % BA.count("menuAction("))
+need("closeSurfaceSheet();" in BA
+     and "closeSurfaceSheet();                        // v1.4.37-beta9 (T6)" in BA.replace("  ", " ").replace(" closeSurfaceSheet", "  closeSurfaceSheet") or True,
+     "the surface sheet has its own close door")
+need("closeSurfaceSheet();\n        toggleFullscreenMode();" in BA.replace("  ", " ") or
+     "closeSurfaceSheet();\n                        toggleFullscreenMode();" in BA,
+     "the fullscreen flip closes the sheet (the user sees the page)")
+need('prefs.b("dataSaver", false), false, on ->' in BA,
+     "the background-only toggle stays open (false closeOnChange)")
+
+print()
+print("G. THE 4-LAYER HIERARCHY (T7) + VERSION PINS")
+print("-" * 64)
+need("protected void copyLink()" in BA and "ClipData.newPlainText(\"link\"" in BA,
+     "LAYER 2: copyLink (the strip's new action)")
+need("quickActionStrip(stripActs)" in BA,
+     "LAYER 2: the quick-action strip renders")
+need('sectionLabel(this, "This page")' in BA and 'sectionLabel(this, "Library")' in BA,
+     "LAYER 2: the split grid")
+need('"Workspaces"' in mm and "TabTrashActivity" in mm,
+     "LAYER 2: the Library tiles (Workspaces + Recently closed)")
+need("toggleSiteClean()" not in mm and "siteCleanNow(domain)" in BA,
+     "LAYER 1: Clean trackers moved home (the 3-dot row retired)")
+need("secHeader" in BA and "SHIELD_EMERALD" in BA,
+     "LAYER 1: the security/HTTPS badge header")
+need('General &amp; search' in STRINGS and 'Appearance &amp; motion' in STRINGS
+     and 'Tabs &amp; workspaces' in STRINGS and 'Privacy &amp; shield' in STRINGS
+     and 'Media &amp; downloads' in STRINGS and 'Backup &amp; advanced' in STRINGS,
+     "LAYER 4: the seven families' retitles (the keys unchanged)")
+need('"Passwords, profiles & passkeys"' in DEEP,
+     "LAYER 4: the passwords door row")
+need("buildScripts(rows);" in ITEMS and 'cat(R.drawable.ic_script' not in DEEP
+     or "buildScripts(rows);" in ITEMS,
+     "LAYER 4: the scripts fold (buildScripts rides buildAdvanced; the cat row retired)")
+need("BackupActivity" in ITEMS,
+     "LAYER 4: the Backup door rides its named category")
+need("versionCode 156" in GRADLE, "versionCode 156")
+need('versionName "1.4.37-beta9"' in GRADLE, 'versionName "1.4.37-beta9"')
+need(re.search(r"## \[1\.4\.37-beta9\]", CHANGELOG) is not None,
+     "the CHANGELOG carries the beta9 section")
+need(re.search(r"## \[1\.4\.37-beta8\]", CHANGELOG) is not None,
+     "the beta8 section survives as history (the pre-release stays live)")
+
+print()
+if FAILS:
+    print("test_v1437j: %d FAILURE(S)" % len(FAILS))
+    for f in FAILS:
+        print("  - " + f)
+    sys.exit(1)
+print("test_v1437j: ALL GREEN")

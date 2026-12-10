@@ -149,10 +149,18 @@ rbe = ta.split("private void retargetBoundaryEmpty")[1][:1700] if "private void 
 need("tm.renderNeighbourKeyOfEmpty(egid, !after, newKey);" in rbe,
      "the boundary retarget's kept side is render-derived too (never a stale stored key)")
 
-print("A5 — the chunked main menu (eight labelled chunks)")
+print("A5 — the chunked main menu (seven labelled chunks; the beta9 layer-2 re-point)")
 mm = ba.split("protected void showMainMenu()")[1].split("protected MenuRow row(int icon")[0] if "protected void showMainMenu()" in ba else ""
+# v1.4.37-beta9 DATED RE-POINT (2026-12-10, Gemini's T7 layer-2): the
+# "Tabs & workspaces" chunk RETIRED (Workspaces is a Library-grid tile;
+# Sleep is a "This page" tile) and the de-dup second pass retired the
+# rows that own exactly one door elsewhere: toggleSiteClean (the site
+# sheet's own switch), toggleSiteDark (the tier-1 Night toggle + the
+# site sheet), toggleFullscreenMode + NightScreen (the surface sheet's
+# Display & comfort card). Every action stays reachable — the
+# reachability law holds at its new homes.
 for h in ("On this page", "Content blocking", "This site", "Save & capture",
-          "Privacy & identity", "Tabs & workspaces", "Display & media", "AI & scripts"):
+          "Privacy & identity", "Display & media", "AI & scripts"):
     need(f'headerRow("{h}")' in mm, f'the "{h}" chunk label')
 # v1.4.37-beta6 (wip7) DATED RE-POINT (2026-12-09): the wip7 restructure
 # moved sharePageAsQr INTO the ONE "Share / QR" row (the primary list's
@@ -160,11 +168,11 @@ for h in ("On this page", "Content blocking", "This site", "Save & capture",
 # ONE-ROUTE law: Profiles lives UNDER Workspaces — the Workspaces row
 # carries the door). Every other row survives in its chunk.
 for probe in ("sharePageAsQr", "showOutline", "translatePage", "translateScreen",
-              "startInspector", "startTts", "adblockEnabled", "toggleSiteClean",
-              "toggleSiteDark", "siteZoomDialog", "addBookmark", "addShortcut",
+              "startInspector", "startTts", "adblockEnabled",
+              "siteZoomDialog", "addBookmark", "addShortcut",
               "showSavePageSheet", "WatchLaterActivity", "AuthenticatorActivity",
               "PasswordVaultActivity", "WorkspacesActivity",
-              "sleepOthersNow", "toggleFullscreenMode", "NightScreen.toggle",
+              "sleepOthersNow",
               "enterPipIfEligible", "BoltAi.open", "showActiveScripts",
               "UserscriptsActivity", "confirmExit"):
     need(probe in mm, f"the {probe} row survives the reorganisation")
@@ -683,8 +691,8 @@ public class Probe {
         need(rr.returncode == 0, "the probe runs green (the render-neighbour law end to end)")
 
 print("V — the version pin")
-need(re.search(r'versionCode 155\b', gradle) is not None, "versionCode 155")  # v1.4.11 re-point (2026-11-18): 124/1.4.10 -> 125/1.4.11 (the stability four-pack)  # v1.4.12 re-point (2026-11-18): 125/1.4.11 -> 126/1.4.12 (the usability five-pack)  # v1.4.13 re-point (2026-11-18): 126/1.4.12 -> 127/1.4.13 (the performance five-pack)  # v1.4.14 re-point (2026-11-18): 127/1.4.13 -> 128/1.4.14 (the interaction six-pack)  # v1.4.15 re-point (2026-11-18): 128/1.4.14 -> 129/1.4.15 (the responsiveness four-pack)  # v1.4.16 re-point (2026-11-18): 129/1.4.15 -> 130/1.4.16 (the reliability nine-pack)  # v1.4.17 re-point (2026-11-18): 130/1.4.16 -> 131/1.4.17 (the polish seven-pack)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
-need(re.search(r'versionName "1\.4\.37-beta8"', gradle) is not None, 'versionName "1.4.37-beta8"')  # v1.4.11 re-point (2026-11-18): 124/1.4.10 -> 125/1.4.11 (the stability four-pack)  # v1.4.12 re-point (2026-11-18): 125/1.4.11 -> 126/1.4.12 (the usability five-pack)  # v1.4.13 re-point (2026-11-18): 126/1.4.12 -> 127/1.4.13 (the performance five-pack)  # v1.4.14 re-point (2026-11-18): 127/1.4.13 -> 128/1.4.14 (the interaction six-pack)  # v1.4.15 re-point (2026-11-18): 128/1.4.14 -> 129/1.4.15 (the responsiveness four-pack)  # v1.4.16 re-point (2026-11-18): 129/1.4.15 -> 130/1.4.16 (the reliability nine-pack)  # v1.4.17 re-point (2026-11-18): 130/1.4.16 -> 131/1.4.17 (the polish seven-pack)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
+need(re.search(r'versionCode 156\b', gradle) is not None, "versionCode 156")  # v1.4.11 re-point (2026-11-18): 124/1.4.10 -> 125/1.4.11 (the stability four-pack)  # v1.4.12 re-point (2026-11-18): 125/1.4.11 -> 126/1.4.12 (the usability five-pack)  # v1.4.13 re-point (2026-11-18): 126/1.4.12 -> 127/1.4.13 (the performance five-pack)  # v1.4.14 re-point (2026-11-18): 127/1.4.13 -> 128/1.4.14 (the interaction six-pack)  # v1.4.15 re-point (2026-11-18): 128/1.4.14 -> 129/1.4.15 (the responsiveness four-pack)  # v1.4.16 re-point (2026-11-18): 129/1.4.15 -> 130/1.4.16 (the reliability nine-pack)  # v1.4.17 re-point (2026-11-18): 130/1.4.16 -> 131/1.4.17 (the polish seven-pack)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
+need(re.search(r'versionName "1\.4\.37-beta9"', gradle) is not None, 'versionName "1.4.37-beta9"')  # v1.4.11 re-point (2026-11-18): 124/1.4.10 -> 125/1.4.11 (the stability four-pack)  # v1.4.12 re-point (2026-11-18): 125/1.4.11 -> 126/1.4.12 (the usability five-pack)  # v1.4.13 re-point (2026-11-18): 126/1.4.12 -> 127/1.4.13 (the performance five-pack)  # v1.4.14 re-point (2026-11-18): 127/1.4.13 -> 128/1.4.14 (the interaction six-pack)  # v1.4.15 re-point (2026-11-18): 128/1.4.14 -> 129/1.4.15 (the responsiveness four-pack)  # v1.4.16 re-point (2026-11-18): 129/1.4.15 -> 130/1.4.16 (the reliability nine-pack)  # v1.4.17 re-point (2026-11-18): 130/1.4.16 -> 131/1.4.17 (the polish seven-pack)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
 entries = re.findall(r'<item>([^<]+)</item>', strs.split('name="about_changelog"')[1]) if 'name="about_changelog"' in strs else []
 need(entries and entries[19].startswith("1.4.18|"), "the About changelog's newest entry is 1.4.13 (the label law; v1.4.11 re-point 2026-11-18)")  # v1.4.11 re-point (2026-11-18): 124/1.4.10 -> 125/1.4.11 (the stability four-pack)  # v1.4.12 re-point (2026-11-18): 125/1.4.11 -> 126/1.4.12 (the usability five-pack)  # v1.4.13 re-point (2026-11-18): 126/1.4.12 -> 127/1.4.13 (the performance five-pack)  # v1.4.14 re-point (2026-11-18): 127/1.4.13 -> 128/1.4.14 (the interaction six-pack)  # v1.4.15 re-point (2026-11-18): 128/1.4.14 -> 129/1.4.15 (the responsiveness four-pack)  # v1.4.16 re-point (2026-11-18): 129/1.4.15 -> 130/1.4.16 (the reliability nine-pack)  # v1.4.17 re-point (2026-11-18): 130/1.4.16 -> 131/1.4.17 (the polish seven-pack)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): every About-changelog pin slid one slot down (1.4.19 landed at [0])  # v1.4.20 re-point (2026-11-20): every About-changelog pin slid one slot down (1.4.20 landed at [0])  # v1.4.21 re-point (2026-11-20): every About-changelog pin slid one slot down (1.4.21 landed at [0])  # v1.4.23 re-point (2026-11-20): every About-changelog pin slid one slot down (1.4.23 landed at [0])  # v1.4.24 re-point (2026-11-21): every About-changelog pin slid one slot down (1.4.24 landed at [0])  # v1.4.25 re-point (2026-11-21): every About-changelog pin slid one slot down (1.4.25 landed at [0])  # v1.4.26 re-point (2026-11-21): every About-changelog pin slid one slot down (1.4.26 landed at [0])  # v1.4.27 re-point (2026-11-22): every About-changelog pin slid one slot down (1.4.27 landed at [0])  # v1.4.28 re-point (2026-11-22): every About-changelog pin slid one slot down (1.4.28 landed at [0])  # v1.4.29 re-point (2026-11-24): every About-changelog pin slid one slot down (1.4.29 landed at [0])  # v1.4.30 re-point (2026-11-24): every About-changelog pin slid one slot down (1.4.30 landed at [0])  # v1.4.31 re-point (2026-11-25): every About-changelog pin slid one slot down (1.4.31 landed at [0])  # v1.4.32 re-point (2026-11-26): every About-changelog pin slid one slot down (1.4.32 landed at [0])  # v1.4.33 re-point (2026-11-27): every About-changelog pin slid one slot down (1.4.33 landed at [0])  # v1.4.34 re-point (2026-11-27): every About-changelog pin slid one slot down (1.4.34 landed at [0])  # v1.4.35 re-point (2026-11-30): every About-changelog pin slid one slot down (1.4.35 landed at [0])  # v1.4.36 re-point ((2026-12-01)): every About-changelog pin slid one slot down (1.4.36 landed at [0])
 

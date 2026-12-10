@@ -880,6 +880,17 @@ python3 scripts/test_v1437g.py
 # BoltHintPopup + the title-only surface, LightningFx + the sound law, the
 # spring micro-interactions; versionCode 154 / versionName 1.4.37-beta7)
 python3 scripts/test_v1437h.py
+# v1.4.37-beta8 (Gemini's declutter + motion round: the bottom bar re-shape
+# + the universal arc-pulse, the Motion law, the settings overhaul, the six
+# verified bugs, the stock-dialog retirement; versionCode 155 / versionName
+# 1.4.37-beta8)
+python3 scripts/test_v1437i.py
+# v1.4.37-beta9 (Gemini's interaction + hierarchy round — the seven audited
+# tasks: the top-bar reload/stop return, the surface cards, the
+# swipe-dismiss law, the full-screen lightning, the soft ring, the
+# auto-close law, the 4-layer menu hierarchy; versionCode 156 / versionName
+# 1.4.37-beta9)
+python3 scripts/test_v1437j.py
 mark gates
 fi
 

@@ -3,7 +3,7 @@
 
 Pins the complete warm-neutral re-tune of the wip6 neon overhaul (the
 spec's six sections, faithfully replicated in the app's zero-dependency
-view system — versionCode 155 / versionName "1.4.37-beta8", the SECOND
+view system — versionCode 156 / versionName "1.4.37-beta9", the SECOND
 beta6 refresh; the pre-release asset is REPLACED, /latest keeps serving
 150/1.4.36):
 
@@ -61,7 +61,7 @@ beta6 refresh; the pre-release asset is REPLACED, /latest keeps serving
   G  THE POPUP ELIMINATION + THE VERSION PINS: no AlertDialog.Builder in
      the named files (SiteDark / Profiles / Engines / Sessions / History
      / FilterLists / Userscripts / MenuCards) — everything rides
-     Ui.showSheet / Ui.choiceSheet; 155 / 1.4.37-beta8.
+     Ui.showSheet / Ui.choiceSheet; 156 / 1.4.37-beta9.
 """
 import os
 import re
@@ -197,11 +197,17 @@ section("C. THE DE-DUPLICATED CAPSULE (One Element = One Place)")
 # retirement list — the numbered TABS BUTTON rides the bottom bar right
 # of Home now (the capsule's count pill retired with the inline strip:
 # tv_capsule_count is GONE, no duplicate count anywhere)
-for gone in ["btn_site_settings", "btn_reload", "btn_more", "btn_tabs",
+# v1.4.37-beta9 DATED RE-POINT (2026-12-10, Gemini's T1): btn_reload LEFT
+# the retirement list too — the TOP-BAR RELOAD/STOP RETURNS right of the
+# capsule (Chrome/Firefox style; the updateBars RELOAD↔X + home-state
+# laws; long-press = the true bypass-cache hardReload). The de-dup law it
+# rides: the overflow's Reload ROW retired with the button's return —
+# one door, one place, still.
+for gone in ["btn_site_settings", "btn_more", "btn_tabs",
              "btn_menu", "tv_capsule_count"]:
     need(gone not in XML, "the chrome retired %s from activity_browser.xml" % gone)
 for element in ["iv_lock", "tv_url", "tv_tab_count", "bolt_arc", "iv_bolt",
-                 "btn_back", "btn_forward", "btn_home"]:
+                 "btn_back", "btn_forward", "btn_home", "btn_reload"]:
     need(element in XML, "the chrome keeps @+id/%s" % element)
 need('android:src="@drawable/ic_more"' in XML,
      "the capsule's 4th element is the OVERFLOW glyph (ic_more)")
@@ -348,9 +354,9 @@ need("Ui.choiceSheet" in read("app/src/main/java/com/bolt/browser/ui/SiteDarkAct
      "SiteDark's reset-all rides the choice sheet")
 need("Ui.showSheet" in read("app/src/main/java/com/bolt/browser/scripts/UserscriptsActivity.java"),
      "Userscripts' editors ride the zen sheets")
-need("versionCode 155" in GRADLE, "versionCode 155")
-need('versionName "1.4.37-beta8"' in GRADLE, 'versionName "1.4.37-beta8"')
-need(re.search(r"## \[1\.4\.37-beta8\]", read("CHANGELOG.md")) is not None,
+need("versionCode 156" in GRADLE, "versionCode 156")
+need('versionName "1.4.37-beta9"' in GRADLE, 'versionName "1.4.37-beta9"')
+need(re.search(r"## \[1\.4\.37-beta9\]", read("CHANGELOG.md")) is not None,
      "the CHANGELOG carries the beta6 section")
 
 print()
