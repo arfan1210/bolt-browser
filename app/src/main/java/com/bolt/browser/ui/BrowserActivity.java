@@ -2334,10 +2334,11 @@ public class BrowserActivity extends AppCompatActivity {
         // subclasses' null-safe references.
         ivLock = findViewById(R.id.iv_lock);
         vProgress = findViewById(R.id.v_progress);
-        // v1.4.37-beta6 (WIP 7 P2) — THE DE-DUPLICATED CAPSULE: the omnibox
-        // pill IS the whole chrome — shield, domain, tab count, overflow.
-        // The old tune/reload/more top-bar buttons + the bottom bar's tabs
-        // square and settings satellite retired (One Element = One Place).
+        // v1.4.37-beta6 (WIP 7 P2) / beta8 (P1) — THE DE-DUPLICATED CAPSULE:
+        // the omnibox pill IS the chrome — shield, domain, overflow. The
+        // old tune/reload/more top-bar buttons retired; the tab count moved
+        // DOWN to the bottom bar (right of Home) and the settings satellite
+        // became the surface sheet's door (One Element = One Place).
         urlPill = findViewById(R.id.url_pill);
         urlCapsule = findViewById(R.id.url_capsule);
         boltArc = findViewById(R.id.bolt_arc);
@@ -2471,9 +2472,13 @@ public class BrowserActivity extends AppCompatActivity {
         // thumb-zone law): tap opens the surface settings door, long-press
         // rides the remappable "bars" quick-action slot.
         if (btnSurface != null) {
+            // v1.4.37-beta8 (P4) — THE SURFACE SETTINGS DOOR: the 3-bar
+            // trigger opens the SURFACE SHEET (the quick-toggle strip +
+            // the four category tiles); the FULL settings hub is one tile
+            // deeper ("All settings").
             btnSurface.setOnClickListener(v -> {
                 com.bolt.browser.util.Ui.tap(v);
-                Ui.launchSatellite(this, SettingsHomeActivity.class);
+                showSurfaceSheet();
             });
         }
         if (btnSurface != null) btnSurface.setOnLongClickListener(v -> quickPress("bars", v));
@@ -7933,8 +7938,23 @@ public class BrowserActivity extends AppCompatActivity {
      *  inside GlassAdapt.isWhite keeps scrolling pages from strobing. */
     protected boolean topEdgeGlassWhite = false, botEdgeGlassWhite = false;
 
-    /** repaint the bars when a strip's luminance crossed the glass band. */
+    /** repaint the bars when a strip's luminance crossed the glass band.
+     *  v1.4.37-beta8 (P4): the ADAPTIVE GLASS pref rides here — when OFF
+     *  ("adaptiveGlass", default ON) the edges never re-learn from the page
+     *  (each edge snaps to the app's own lightness once and holds it — the
+     *  glass fills stay calm instead of adapting to the content beneath). */
     protected void noteGlassLum(boolean topEdge, float lum) {
+        boolean adaptive = prefs == null
+                || prefs.b("adaptiveGlass", true);
+        if (!adaptive) {
+            // the static verdict: the app's own lightness (never the page's)
+            boolean staticWhite = !prefs.isDark();
+            boolean was = topEdge ? topEdgeGlassWhite : botEdgeGlassWhite;
+            if (topEdge) { topEdgeLum = 0.5f; topEdgeGlassWhite = staticWhite; }
+            else { botEdgeLum = 0.5f; botEdgeGlassWhite = staticWhite; }
+            if (was != staticWhite) applySkinChrome();
+            return;
+        }
         boolean was = topEdge ? topEdgeGlassWhite : botEdgeGlassWhite;
         boolean now = com.bolt.browser.util.GlassAdapt.isWhite(was ? 1f : 0f, lum);
         if (topEdge) { topEdgeLum = lum; topEdgeGlassWhite = now; }
@@ -16856,6 +16876,151 @@ public class BrowserActivity extends AppCompatActivity {
 
     // ------------------------------------------------------------ main menu
 
+    /**
+     * v1.4.37-beta8 (P4) — THE SURFACE SETTINGS SHEET (Gemini's round §4B):
+     * the bars button's own door — ONE calm surface for the settings you
+     * actually reach while browsing. The TOP row is a 4-column quick-toggle
+     * strip (Theme / Fullscreen / Adaptive glass / Animation speed — the
+     * daily flips); the MAIN body is a 4-column [CompactMenuGrid] of
+     * CATEGORY tiles (Buttons, Chrome, Motion, Start page, Quick actions,
+     * Wallpaper, App icon, All settings — zero vertical scroll wall; every
+     * tile carries its hold-to-explain). The four button-style groups live
+     * as Appearance's segregated sections; the tiles door into them.
+     */
+    /** the live surface sheet (a re-render dismisses the prior one). */
+    protected android.app.Dialog surfaceSheet;
+
+    protected void showSurfaceSheet() {
+        try {
+            try {
+                if (surfaceSheet != null && surfaceSheet.isShowing()) surfaceSheet.dismiss();
+            } catch (Throwable ignored) {}
+            LinearLayout body = com.bolt.browser.util.Ui.sheetBody(this);
+            TextView title = new TextView(this);
+            title.setText(R.string.settings);
+            title.setTextSize(18);
+            title.setTypeface(com.bolt.browser.util.Ui.medium());
+            title.setTextColor(Fx.txt(this));
+            title.setPadding(Fx.dp(this, 4), Fx.dp(this, 12), Fx.dp(this, 4), Fx.dp(this, 6));
+            body.addView(title, new LinearLayout.LayoutParams(-1, -2));
+
+            // ---- the quick-toggle strip (the daily four) ----
+            List<com.bolt.browser.util.MenuCards.Toggle> toggles = new ArrayList<>();
+            String[] modeNames = getResources().getStringArray(R.array.theme_names);
+            toggles.add(new com.bolt.browser.util.MenuCards.Toggle(
+                    R.drawable.ic_moon, modeNames[prefs.i("theme", 1)],
+                    "Light, dark, or follow the system for every skin",
+                    false, () -> {
+                        try {
+                            if (surfaceSheet != null && surfaceSheet.isShowing())
+                                surfaceSheet.dismiss();
+                        } catch (Throwable ignored) {}
+                        Ui.choiceSheet(this, getString(R.string.mode), modeNames,
+                                prefs.i("theme", 1), w -> {
+                                    prefs.set("theme", w);
+                                    Fx.skinGen++;
+                                    showSurfaceSheet();   // re-render the strip
+                                });
+                    }));
+            toggles.add(new com.bolt.browser.util.MenuCards.Toggle(
+                    R.drawable.ic_expand, getString(R.string.fullscreen_mode),
+                    "Edge-to-edge pages — every bar hidden, the floating chevron brings them back",
+                    com.bolt.browser.util.Fullscreen.on(this), () -> {
+                        prefs.set(com.bolt.browser.util.Fullscreen.PREF,
+                                !com.bolt.browser.util.Fullscreen.on(this));
+                        Fx.skinGen++;
+                        showSurfaceSheet();
+                    }));
+            toggles.add(new com.bolt.browser.util.MenuCards.Toggle(
+                    R.drawable.ic_droplet, "Glass",
+                    "The glass bars adapt to the content under them; off keeps the calm fixed glass",
+                    prefs.b("adaptiveGlass", true), () -> {
+                        prefs.set("adaptiveGlass", !prefs.b("adaptiveGlass", true));
+                        Fx.skinGen++;
+                        showSurfaceSheet();
+                    }));
+            toggles.add(new com.bolt.browser.util.MenuCards.Toggle(
+                    R.drawable.ic_gear, "Speed",
+                    "Animation speed — Off, Fast, Normal or Slow for every transition in the app",
+                    com.bolt.browser.util.Motion.speed(this) != com.bolt.browser.util.Motion.OFF,
+                    () -> {
+                        try {
+                            if (surfaceSheet != null && surfaceSheet.isShowing())
+                                surfaceSheet.dismiss();
+                        } catch (Throwable ignored) {}
+                        Ui.choiceSheet(this, "Animation speed",
+                                com.bolt.browser.util.Motion.labels(),
+                                com.bolt.browser.util.Motion.speed(this), w -> {
+                                    prefs.setAnimSpeed(w);
+                                    showSurfaceSheet();
+                                });
+                    }));
+            body.addView(com.bolt.browser.util.MenuCards.zenToggleGrid(this, toggles),
+                    new LinearLayout.LayoutParams(-1, -2));
+
+            // ---- the category tiles ----
+            List<com.bolt.browser.util.CompactMenuGrid.Action> tiles = new ArrayList<>();
+            Runnable appearanceDoor = () -> {
+                try {
+                    if (surfaceSheet != null && surfaceSheet.isShowing())
+                        surfaceSheet.dismiss();
+                } catch (Throwable ignored) {}
+                Ui.launchSatellite(this, AppearanceActivity.class);
+            };
+            tiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_gear,
+                    "Buttons", "The bottom bar's buttons — long-press shortcuts for every "
+                            + "slot, the fixed five-slot layout explained.", appearanceDoor));
+            tiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_droplet,
+                    "Chrome", "The browser shell — address bar placement, auto-hide bars, "
+                            + "fullscreen + notch, adaptive glass.", appearanceDoor));
+            tiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_reload,
+                    "Motion", "Animation speed, haptics, the swipe gestures, pull-to-refresh "
+                            + "and the lightning FX.", appearanceDoor));
+            tiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_home,
+                    "Start page", "Wallpaper, suggested sites, the page order, the home "
+                            + "logo, the app icon.", appearanceDoor));
+            tiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_edit,
+                    "Quick actions", "Remap every button's long-press shortcut — one row "
+                            + "per button, one tap to change.",
+                    () -> {
+                        try {
+                            if (surfaceSheet != null && surfaceSheet.isShowing())
+                                surfaceSheet.dismiss();
+                        } catch (Throwable ignored) {}
+                        Ui.launchSatellite(this, QuickActionsActivity.class);
+                    }));
+            tiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_info,
+                    "Wallpaper", "The start page's photo — dim, blur, crop zoom and pan.",
+                    () -> {
+                        try {
+                            if (surfaceSheet != null && surfaceSheet.isShowing())
+                                surfaceSheet.dismiss();
+                        } catch (Throwable ignored) {}
+                        Ui.launchSatellite(this, WallpaperAdjustActivity.class);
+                    }));
+            tiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_person,
+                    "App icon", "The launcher icon's colorways — links and the running app "
+                            + "are untouched.", appearanceDoor));
+            tiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_menu,
+                    "All settings", "The full settings hub — search, privacy, media, "
+                            + "network, backup, advanced.",
+                    () -> {
+                        try {
+                            if (surfaceSheet != null && surfaceSheet.isShowing())
+                                surfaceSheet.dismiss();
+                        } catch (Throwable ignored) {}
+                        Ui.launchSatellite(this, SettingsHomeActivity.class);
+                    }));
+            body.addView(com.bolt.browser.util.CompactMenuGrid.build(this, tiles),
+                    new LinearLayout.LayoutParams(-1, -2));
+
+            android.widget.ScrollView sc = new android.widget.ScrollView(this);
+            sc.setOverScrollMode(View.OVER_SCROLL_NEVER);
+            sc.addView(body, new LinearLayout.LayoutParams(-1, -2));
+            surfaceSheet = com.bolt.browser.util.Ui.showSheetView(this, sc);
+        } catch (Throwable ignored) {}
+    }
+
     protected void showMainMenu() {
         final Tab t = activeTab();
         List<MenuRow> rows = new ArrayList<>();
@@ -16936,9 +17101,10 @@ public class BrowserActivity extends AppCompatActivity {
                 "Sleep tabs", "Freeze every background tab — their renderers' RAM comes back; "
                         + "each wakes exactly where you left it.",
                 () -> { dismissAllOverlays(); sleepOthersNow(); }));
-        tiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_menu,
-                "Settings", "The browser's settings — appearance, privacy, site rules and more.",
-                () -> Ui.launchSatellite(this, SettingsHomeActivity.class)));
+        // v1.4.37-beta8 (P4) — the Settings tile RETIRED from the overflow
+        // grid (§4B's de-dup law): the bottom bar's surface sheet owns the
+        // settings door now (bars -> All settings — one tap away like
+        // before, but ONE door instead of two)
         tiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_power,
                 getString(R.string.exit_browser),
                 "Close every tab and leave the browser.",

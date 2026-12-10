@@ -82,22 +82,65 @@ public class SettingsHomeActivity extends AppCompatActivity {
         findViewById(R.id.card_profile).setOnClickListener(v ->
                 startActivity(new Intent(this,
                         com.bolt.browser.ui.WorkspacesActivity.class)));
-        // v1.4.37-beta7 (P3) — the surface rows went TITLE-ONLY; every
-        // full explanation rides the hold-to-explain ANCHORED popup
-        com.bolt.browser.util.BoltHintPopup.attach(findViewById(R.id.card_profile),
-                getString(R.string.workspaces),
-                "Named spaces with their own tab sets — switch and the open tabs ride "
-                        + "along. The old Sessions and the backup login name live here now.");
-        refreshWorkspaceState();
-
+        // v1.4.37-beta8 (P4) — THE CATEGORY GRID (Gemini's round §4B): the
+        // opening screen is a compact 4-column icon grid now — the nine
+        // top-level CATEGORIES plus the library destinations — with ONE
+        // compact card for the two most-toggled live switches below it.
+        // The horizontal card strip, the identity card, the backup card and
+        // the inline hub sections retired (every secondary row lives in
+        // its owning sub-screen; the Search index still finds everything).
+        android.view.ViewGroup profileCard = findViewById(R.id.card_profile);
+        if (profileCard != null) profileCard.setVisibility(android.view.View.GONE);
         android.view.ViewGroup stripHost = findViewById(R.id.ll_sh_strip);
-        List<com.bolt.browser.util.MenuCards.Card> cards = new ArrayList<>();
-        // v1.3.75 — BOLT AI reaches Settings too (the user's ask: "accessible
-        // anywhere inside the browser, like in settings, tabs, websites").
-        // No page context here — the panel chats; its page chips explain
-        // themselves; the key link copies to the clipboard.
-        cards.add(com.bolt.browser.util.MenuCards.card(R.drawable.ic_fire,
-                "Bolt AI", "The browser-wide AI assistant — chat, summarize pages, translate what you see.",
+        if (stripHost != null) stripHost.setVisibility(android.view.View.GONE);
+        android.view.ViewGroup backupCard = findViewById(R.id.card_backup);
+        if (backupCard != null) backupCard.setVisibility(android.view.View.GONE);
+
+        android.view.ViewGroup gridHost = findViewById(R.id.ll_sh_rows);
+        List<com.bolt.browser.util.CompactMenuGrid.Action> tiles =
+                new ArrayList<>();
+        // ---- the nine categories ----
+        tiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_droplet,
+                getString(R.string.cat_appearance),
+                "Themes, mode, accent — plus the four button-style groups: Buttons, "
+                        + "Surface & chrome, Motion & feedback, Start page.",
+                () -> startActivity(new Intent(this, AppearanceActivity.class))));
+        tiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_edit,
+                "Buttons & bars", "The toolbar buttons' long-press shortcuts and the "
+                        + "fixed bottom bar layout.",
+                () -> Ui.launchSatellite(this, QuickActionsActivity.class)));
+        tiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_tabcount,
+                "Tabs & spaces", "Groups position, the switcher's look, sleeping "
+                        + "background tabs.",
+                () -> deepLink("tabs")));
+        tiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_lock,
+                getString(R.string.cat_privacy), "Ad shield, trackers, cookies, clear "
+                        + "data, app lock.",
+                () -> deepLink("privacy")));
+        tiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_volume,
+                getString(R.string.cat_media), "Background play, the audio booster, "
+                        + "picture-in-picture, background survival.",
+                () -> deepLink("media")));
+        tiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_search,
+                "Search & AI", "The search engine, the homepage, suggestions, Bolt AI's "
+                        + "own settings.",
+                () -> deepLink("general")));
+        tiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_person,
+                "Passwords & profiles", "The encrypted vault and the address & card "
+                        + "profiles.",
+                () -> startActivity(new Intent(this, PasswordVaultActivity.class))));
+        tiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_backup,
+                getString(R.string.backup_export), "Export or import everything as a zip "
+                        + "— pick exactly what rides along.",
+                () -> startActivity(new Intent(this, BackupActivity.class))));
+        tiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_code,
+                getString(R.string.cat_advanced), "User agent, passkeys, diagnostics, "
+                        + "display, userscripts.",
+                () -> deepLink("advanced")));
+        // ---- the library destinations ----
+        tiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_fire,
+                "Bolt AI", "The browser-wide AI assistant — chat, summarize pages, "
+                        + "translate what you see.",
                 () -> {
                     try {
                         com.bolt.browser.util.BoltAi.open(this, null, null);
@@ -105,23 +148,54 @@ public class SettingsHomeActivity extends AppCompatActivity {
                         Fx.toast(this, "Could not open Bolt AI");
                     }
                 }));
-        cards.add(com.bolt.browser.util.MenuCards.card(R.drawable.ic_bookmark,
-                getString(R.string.bookmarks), "Saved pages with folders — tap a bookmark to open it.",
+        tiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_bookmark,
+                getString(R.string.bookmarks), "Saved pages with folders — tap a "
+                        + "bookmark to open it.",
                 () -> Ui.launchSatellite(this, BookmarksActivity.class)));
-        cards.add(com.bolt.browser.util.MenuCards.card(R.drawable.ic_history,
-                getString(R.string.history), "Recently visited pages; clear them from Privacy → Clear browsing data.",
+        tiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_history,
+                getString(R.string.history), "Recently visited pages; clear them from "
+                        + "Privacy.",
                 () -> Ui.launchSatellite(this, HistoryActivity.class)));
-        cards.add(com.bolt.browser.util.MenuCards.card(R.drawable.ic_download,
-                getString(R.string.downloads), "Bolt's own download engine: queue, pause/resume/retry.",
+        tiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_download,
+                getString(R.string.downloads), "Bolt's own download engine: queue, "
+                        + "pause/resume/retry.",
                 () -> Ui.launchSatellite(this, DownloadsActivity.class)));
-        cards.add(com.bolt.browser.util.MenuCards.card(R.drawable.ic_offline,
-                getString(R.string.offline_pages), "Pages saved as files that open without network.",
+        tiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_offline,
+                getString(R.string.offline_pages), "Pages saved as files that open "
+                        + "without network.",
                 () -> Ui.launchSatellite(this, OfflinePagesActivity.class)));
-        stripHost.addView(com.bolt.browser.util.MenuCards.cardStrip(this, cards));
+        tiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_bookmark,
+                "Watch later", "The save-for-later queue: unread items first, tap to "
+                        + "open and mark read.",
+                () -> startActivity(new Intent(this,
+                        com.bolt.browser.ui.WatchLaterActivity.class))));
+        tiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_trash,
+                "Recently closed", "Closed tabs rest here for 7 days — restore one or "
+                        + "the whole set.",
+                () -> startActivity(new Intent(this,
+                        com.bolt.browser.ui.TabTrashActivity.class))));
+        tiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_script,
+                getString(R.string.userscripts), "The userscript manager: install from "
+                        + "URL, per-script toggles, update checks.",
+                () -> startActivity(new Intent(this,
+                        com.bolt.browser.scripts.UserscriptsActivity.class))));
+        tiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_person,
+                getString(R.string.workspaces), "Named spaces with their own tab sets — "
+                        + "switch and the open tabs ride along.",
+                () -> startActivity(new Intent(this, WorkspacesActivity.class))));
+        tiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_desktop,
+                getString(R.string.site_settings), "Every override for the site you are "
+                        + "on — the page menu's per-site sheet.",
+                () -> {
+                    Runnable door = BrowserActivity.siteSettingsOpener;
+                    if (door != null) door.run();
+                    else Fx.toast(this, "Open a website first");
+                }));
+        gridHost.addView(com.bolt.browser.util.CompactMenuGrid.build(this, tiles),
+                new LinearLayout.LayoutParams(-1, -2));
 
-        // the LIST TIER: the two toggles as compact rows (was two big cards)
-        android.view.ViewGroup rowsHost = findViewById(R.id.ll_sh_rows);
-        fsSwitch = toggleRow(rowsHost, R.drawable.ic_expand, getString(R.string.fullscreen_mode),
+        // ---- the ONE compact switch card (the two most-toggled) ----
+        fsSwitch = toggleRow(gridHost, R.drawable.ic_expand, getString(R.string.fullscreen_mode),
                 com.bolt.browser.util.Fullscreen.on(this),
                 "Fullscreen browsing: every Bolt bar and the Android status bar stay hidden "
                         + "for true edge-to-edge pages (notch included when the deep-settings "
@@ -131,309 +205,25 @@ public class SettingsHomeActivity extends AppCompatActivity {
                     prefs.set(com.bolt.browser.util.Fullscreen.PREF, on);
                     Fx.skinGen++;           // the browser re-applies on next resume
                 });
-        adSwitch = toggleRow(rowsHost, R.drawable.ic_filter, getString(R.string.adblock),
+        adSwitch = toggleRow(gridHost, R.drawable.ic_filter, getString(R.string.adblock),
                 prefs.adblockEnabled(),
                 "Master switch for the ad and tracker blocker.",
                 on -> prefs.setAdblock(on));
 
-        // v1.4.2 — THE ABOUT ROW MOVED TO DEEP SETTINGS (the field report:
-        // "move the about bolt to deep settings"). The surface keeps only
-        // what changes daily; About is reference material. The row now
-        // lives at the bottom of the DeepSettings category list (with the
-        // live version chip), and BOTH settings searches still find it.
-
-        findViewById(R.id.card_backup).setOnClickListener(v ->
-                startActivity(new Intent(this, BackupActivity.class)));
-        // v1.4.37-beta7 (P3) — the backup card's inline description retired
-        // (the title-only law); the full text rides the hint popup
-        com.bolt.browser.util.BoltHintPopup.attach(findViewById(R.id.card_backup),
-                getString(R.string.backup_export),
-                "Export/import everything as a zip — pick exactly what rides along.");
-        try {
-            // the XML sub (backup_desc) hides — the title carries the row
-            android.view.ViewGroup cg = (android.view.ViewGroup) findViewById(R.id.card_backup);
-            for (int i = cg.getChildCount() - 1; i >= 0; i--) {
-                android.view.View ch = cg.getChildAt(i);
-                if (ch instanceof android.view.ViewGroup
-                        && ((android.view.ViewGroup) ch).getChildCount() >= 2
-                        && ((android.view.ViewGroup) ch).getChildAt(1) instanceof TextView) {
-                    ((android.view.ViewGroup) ch).getChildAt(1).setVisibility(android.view.View.GONE);
-                }
-            }
-        } catch (Throwable ignored) {}
-
-        // v1.4.37-beta3 (P10) — THE SETTINGS HUB (the maintainer's findability
-        // round): stable grouped sections on ONE screen, the three named
-        // hunting paths inline (Tabs & gestures / Site settings /
-        // Userscripts), every pref row reachable from exactly one hub
-        // section, zero pref-key changes (the census gate pins it).
-        buildHub();
+        // v1.4.37-beta3 (P10) — the hub's inline sections RETIRED with the
+        // grid restructure: Tabs & gestures rows live in Appearance's
+        // "Motion & feedback" group (the pref keys are untouched; the
+        // census gate pins key equality), Site settings + Userscripts are
+        // grid tiles, and the category doors deep-link the deep tree.
 
         setupSearch();
     }
 
-    // ------------------------------------------------------------ v1.4.37-beta3 (P10) the hub
-
-    // v1.4.37-beta4 (P6) — THE HUB CARD GRID: the hub renders COMPACT
-    // CARDS in a 2-column grid (the maintainer's QoL ask: "settings must
-    // be CARD-type, not long lists — few rows fit per screen"). Every
-    // card: icon + title + one-line state; long-press = the themed
-    // description dialog (what it does, default, scope — the
-    // MenuCards.explain machinery); a toggle card carries its switch on
-    // the card. Sections keep their headers (full-width); the three
-    // named fixtures + the search + the pref keys are unchanged (the
-    // census gate pins key equality).
-
-    /** v1.4.37-beta6 (WIP 7 P4) — THE ZEN HUB ROW (the Opera-style tile
-     *  retired): one full-width HORIZONTAL row — icon + the FULL clear
-     *  title + the one-line state, the toggle's switch at the end (never
-     *  beside the icon, never underlapping the title).
-     *  v1.4.37-beta7 (P3) — THE TITLE-ONLY LAW (Gemini's declutter round):
-     *  the SURFACE rows show ONLY the short name + icon + a real on/off
-     *  state indicator ("On"/"Off"/live value) — every inline
-     *  description/subtitle RETIRED from the surface (zero description
-     *  lines = zero text-overlap surface); the full description lives in
-     *  the hold-to-explain ANCHORED popup ([BoltHintPopup]) and in the
-     *  DEEP settings screens (which keep their inline descriptions — the
-     *  law covers the surface only). The pref keys, the sections and the
-     *  fixtures are unchanged (the census gate pins key equality). */
-    private TextView hubCard(android.view.ViewGroup host, int icon, String title,
-            String state, String desc, Ui.ModernSwitch sw, Runnable open) {
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.HORIZONTAL);
-        card.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        card.setBackground(Fx.cardBg(this, 0));
-        card.setPadding(Fx.dp(this, 16), Fx.dp(this, 14),
-                Fx.dp(this, 12), Fx.dp(this, 14));
-        card.setMinimumHeight(Fx.dp(this, 52));   // v1.4.37-beta7 (P1): the touch-target + fontScale law
-
-        ImageView iv = new ImageView(this);
-        iv.setImageResource(icon);
-        Ui.iconify(iv, true);
-        card.addView(iv, new android.widget.LinearLayout.LayoutParams(
-                Fx.dp(this, 24), Fx.dp(this, 24)));
-
-        final TextView t = new TextView(this);
-        // v1.4.37-beta6 (WIP 7 P4) — THE FULL-TITLE LAW: TileTitles'
-        // abbreviations retired; the row is wide, single-line ellipsize
-        // owns the tail (a stepped-down size would hide words).
-        // v1.4.37-beta7 (P1) — includeFontPadding=false (the fontScale
-        // band was the vertical-collision half).
-        t.setText(title);
-        t.setTextSize(15);
-        t.setTypeface(Ui.medium());
-        t.setTextColor(Fx.txt(this));
-        t.setSingleLine(true);
-        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        t.setIncludeFontPadding(false);
-        android.widget.LinearLayout.LayoutParams tlp =
-                new android.widget.LinearLayout.LayoutParams(
-                        0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        tlp.leftMargin = Fx.dp(this, 12);
-        card.addView(t, tlp);
-
-        // the one-line state rides beside the switch (a quiet dim chip) —
-        // ONLY a real state indicator (On/Off/live value); the title-only
-        // law hides the chip entirely when there is no real state
-        // (v1.4.37-beta7 (P1): the chip is CAPPED at 118dp with
-        // END-ellipsize — a long state at fontScale 1.3 used to push the
-        // switch off the card's right edge).
-        TextView s = new TextView(this);
-        s.setText(state);
-        s.setTextSize(12);
-        s.setTextColor(Fx.dim(this));
-        s.setSingleLine(true);
-        s.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        s.setIncludeFontPadding(false);
-        android.widget.LinearLayout.LayoutParams slp =
-                new android.widget.LinearLayout.LayoutParams(
-                        android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
-                        android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
-        slp.rightMargin = Fx.dp(this, 8);
-        s.setMaxWidth(Fx.dp(this, 118));
-        if (state != null && !state.isEmpty()) card.addView(s, slp);
-        else s.setVisibility(android.view.View.GONE);
-        if (sw != null) {
-            card.addView(sw, new android.widget.LinearLayout.LayoutParams(-2, -2));
-            // v1.3.34: the whole row IS the switch's target (the touch law)
-            card.setOnClickListener(v -> sw.toggle(true));
-        } else {
-            card.setOnClickListener(v -> {
-                try { Ui.tap(v); } catch (Throwable ignored) {}
-                open.run();
-            });
-        }
-        // THE HOLD LAW v2 (v1.4.37-beta7 P3): every row carries its
-        // description in the ANCHORED hold-to-explain popup (the surface
-        // is title-only — the gate still pins "no card without one")
-        com.bolt.browser.util.BoltHintPopup.attach(card, title, desc);
-        card.setElevation(0f);   // the 0dp law — hairlines only
-        hubCardGrid(host, card);
-        return s;
-    }
-
-    /** place one hub row — v1.4.37-beta6 (WIP 7 P4): ONE COLUMN (the
-     *  2-column pairing retired; the grouped inset rows stack full-width
-     *  with the 8dp item gap — the spatial law). */
-    private void hubCardGrid(android.view.ViewGroup host, View card) {
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.topMargin = Fx.dp(this, 8);
-        host.addView(card, lp);
-    }
-
-    /** one hub card: icon + title (+ real state), a chevron door.
-     *  v1.4.37-beta7 (P3): TITLE-ONLY — the old inline sub rides the
-     *     hold-to-explain popup instead. */
-    private TextView hubRow(android.view.ViewGroup host, int icon, String title,
-            String sub, Runnable open) {
-        return hubCard(host, icon, title, "", sub, null, open);
-    }
-
-    /** one hub toggle CARD (a pref row living IN the hub — the same keys
-     *  the old screens wrote; the census gate pins key equality; the
-     *  switch lives ON the card). */
-    private void hubToggle(android.view.ViewGroup host, int icon, String title,
-            String sub, String key, boolean def, boolean postSkinGen) {
-        boolean on = prefs.b(key, def);
-        Ui.ModernSwitch sw = Ui.modernSwitch(this, on, o -> {
-            prefs.set(key, o);
-            if (postSkinGen) Fx.skinGen++;   // the browser re-layouts its chrome
-        });
-        hubCard(host, icon, title, on ? "On" : "Off", sub, sw, () -> sw.toggle(true));
-    }
-
-    /** one section header (v1.4.37-beta6 WIP 7 P4: the 20dp section-gap
-     *  law rides the header — the grouped inset cards below it). */
-    private TextView hubHeader(android.view.ViewGroup host, String title) {
-        TextView h = new TextView(this);
-        h.setText(title);
-        h.setTextSize(15);
-        h.setTypeface(Ui.medium());
-        h.setTextColor(Fx.accentText(this));
-        h.setPadding(Fx.dp(this, 4), Fx.dp(this, 14), Fx.dp(this, 4), Fx.dp(this, 2));
-        host.addView(h, new LinearLayout.LayoutParams(-1, -2));
-        return h;
-    }
-
-    /** (the full-width hub row of beta3 retired — the CARD GRID above is
-     *  the one renderer now.) */
-
-    /**
-     * v1.4.37-beta3 (P10) — THE NINE GROUPED SECTIONS. The maintainer's
-     * THREE named hunting paths are INLINE (the rows are visible at one
-     * glance; the toggles are the second tap at most):
-     *  1. Tabs & gestures — ALL FIVE gesture toggles together (the rows
-     *     moved here from the THEME screen's Interaction section; the pref
-     *     keys are untouched; each carries a one-line description).
-     *  2. Site settings — the live site pinned at top, the "Desktop site
-     *     for this page" row opening the SAME per-site sheet the page menu
-     *     uses (one owner, two doors — BrowserActivity.siteSettingsOpener),
-     *     plus the per-site managers.
-     *  3. Userscripts — its own top-level section (no longer a satellite
-     *     of a satellite).
-     * The remaining sections door to the screens that own them.
-     */
-    private void buildHub() {
-        android.view.ViewGroup host = findViewById(R.id.ll_sh_rows);
-        if (host == null) return;
-
-        hubHeader(host, getString(R.string.cat_appearance));
-        hubRow(host, R.drawable.ic_droplet, getString(R.string.appearance),
-                "Themes, mode, accent, start page, app icon",
-                () -> startActivity(new Intent(this, AppearanceActivity.class)));
-
-        hubHeader(host, "Tabs & gestures");
-        hubToggle(host, R.drawable.ic_back, getString(R.string.toolbar_swipe),
-                getString(R.string.toolbar_swipe_desc), "toolbarSwipe", true, false);
-        hubToggle(host, R.drawable.ic_back, getString(R.string.edge_swipe),
-                getString(R.string.edge_swipe_desc), "edgeNav", true, false);
-        hubToggle(host, R.drawable.ic_reload, getString(R.string.pull_to_refresh),
-                getString(R.string.pull_to_refresh_desc), "pullToRefresh", true, false);
-        // v1.4.37-beta4 (P2) — THE PULL-DISTANCE SENSITIVITY ROW (the
-        // global pull length; the per-site opt-out rides the per-site
-        // sheet's own "Pull to refresh" row)
-        final String[] pullDists = {"Near (" + 60 + " dp)", "Normal (" + 76 + " dp)",
-                "Far (" + 100 + " dp)"};
-        final int[] pullVals = {60, 76, 100};
-        int pdCur = prefs.i("ptrPullDp", 76);
-        int pdIdx = 1;
-        for (int i = 0; i < pullVals.length; i++) if (pullVals[i] == pdCur) pdIdx = i;
-        final int pdIdxF = pdIdx;
-        final TextView[] pdSubH = new TextView[1];
-        // v1.4.37-beta7 (P3): a REAL live state (the distance word) rides
-        // the chip; the full explanation rides the hold popup
-        TextView pdSub = hubCard(host, R.drawable.ic_arrow_down, "Pull distance",
-                pullDists[pdIdxF],
-                "How far the pull must travel before it refreshes — Near (60 dp), "
-                        + "Normal (76 dp) or Far (100 dp).",
-                null, () -> Ui.choiceSheet(this, "Pull distance", pullDists, pdIdxF, w -> {
-                    prefs.set("ptrPullDp", pullVals[w]);
-                    try { pdSubH[0].setText(pullDists[w]); } catch (Throwable ignored) {}
-                }));
-        pdSubH[0] = pdSub;
-        hubToggle(host, R.drawable.ic_arrow_down, getString(R.string.hide_bars_scroll),
-                getString(R.string.hide_bars_scroll_desc), "hideBarsScroll", true, false);
-        hubToggle(host, R.drawable.ic_arrow_down, getString(R.string.url_bar_bottom),
-                getString(R.string.url_bar_bottom_desc), "urlBarBottom", false, true);
-
-        hubHeader(host, "Site settings");
-        String live = BrowserActivity.liveSiteHost;
-        boolean liveOk = live != null && !live.isEmpty();
-        hubRow(host, R.drawable.ic_desktop, liveOk
-                        ? getString(R.string.site_settings) + " · " + live
-                        : getString(R.string.site_settings),
-                liveOk ? "The page menu's per-site sheet — every override for the site you are on"
-                        : "Open a page first — the per-site sheet needs a live site",
-                () -> {
-                    Runnable door = BrowserActivity.siteSettingsOpener;
-                    if (door != null) door.run();
-                    else Fx.toast(this, "Open a website first");
-                });
-        hubRow(host, R.drawable.ic_desktop, "Desktop site for this page",
-                "Opens the same per-site sheet — its \"Always desktop\" toggle is the switch",
-                () -> {
-                    Runnable door = BrowserActivity.siteSettingsOpener;
-                    if (door != null) door.run();
-                    else Fx.toast(this, "Open a website first");
-                });
-        hubRow(host, R.drawable.ic_moon, "Per-site dark overrides",
-                "Every site you forced dark, editable in one list",
-                () -> startActivity(new Intent(this, SiteDarkActivity.class)));
-
-        hubHeader(host, getString(R.string.cat_privacy));
-        hubRow(host, R.drawable.ic_lock, getString(R.string.cat_privacy),
-                "Adblock, trackers, cookies, clear data, app lock",
-                () -> deepLink("privacy"));
-
-        hubHeader(host, "Downloads & media");
-        hubRow(host, R.drawable.ic_volume, getString(R.string.cat_media),
-                "Background play, booster, PiP, background survival",
-                () -> deepLink("media"));
-
-        hubHeader(host, "Userscripts");
-        hubToggle(host, R.drawable.ic_script, getString(R.string.scripts_enabled),
-                "The master switch — off stops every script everywhere",
-                "userscripts", true, false);
-        hubRow(host, R.drawable.ic_code, getString(R.string.userscripts),
-                "The manager: install from URL, per-script toggles, update checks",
-                () -> startActivity(new Intent(this,
-                        com.bolt.browser.scripts.UserscriptsActivity.class)));
-
-        hubHeader(host, "Network & data");
-        hubRow(host, R.drawable.ic_search, getString(R.string.cat_general),
-                "Engines, homepage, suggestions, sessions",
-                () -> deepLink("general"));
-
-        hubHeader(host, getString(R.string.cat_advanced));
-        hubRow(host, R.drawable.ic_tune, getString(R.string.cat_advanced),
-                "User agent, passkeys, diagnostics, display",
-                () -> startActivity(new Intent(this, DeepSettingsActivity.class)));
-
-        hubHeader(host, getString(R.string.about_bolt));
-        hubRow(host, R.drawable.ic_info, getString(R.string.about_bolt),
-                "Version, updates, the project's documents",
-                () -> startActivity(new Intent(this, AboutActivity.class)));
-    }
+    // ------------------------------------------------------------ v1.4.37-beta8 (P4) the grid
+    // (the beta3 hub family — buildHub/hubCard/hubRow/hubToggle/hubHeader —
+    // RETIRED with the category-grid restructure: the opening screen is a
+    // compact icon grid + the one switch card; every secondary row lives
+    // in its owning sub-screen and stays findable through the Search index)
 
     /** v1.3.40 — one LIST-TIER row: iconified icon + title + modern switch
      *  (the BackupActivity row pattern, now on the surface). */
@@ -630,29 +420,43 @@ public class SettingsHomeActivity extends AppCompatActivity {
         out.add(new Entry(R.drawable.ic_moon, getString(R.string.dark_web_pages), getString(R.string.cat_appearance), appearance));
         out.add(new Entry(R.drawable.ic_edit, getString(R.string.font_size), getString(R.string.cat_appearance), appearance));
         out.add(new Entry(R.drawable.ic_reload, getString(R.string.pull_to_refresh), getString(R.string.interaction),
-                this::showHubSections,
+                this::showMotionScreen,
                 "gesture pull refresh ptr down reload"));
         out.add(new Entry(R.drawable.ic_arrow_down, getString(R.string.url_bar_bottom), getString(R.string.interaction),
-                this::showHubSections,
+                this::showMotionScreen,
                 "dock flip bottom address bar gesture"));
         out.add(new Entry(R.drawable.ic_back, getString(R.string.edge_swipe), getString(R.string.interaction),
-                this::showHubSections,
+                this::showMotionScreen,
                 "gesture edge back forward swipe peek"));
         out.add(new Entry(R.drawable.ic_arrow_down, getString(R.string.hide_bars_scroll),
-                getString(R.string.interaction), this::showHubSections,
+                getString(R.string.interaction), this::showMotionScreen,
                 "gesture hide bars scroll toolbars"));
         // v1.4.37-beta3 (P10) — the toolbar-swipe row was MISSING from the
         // index entirely (the first fixture's toggle was unsearchable)
         out.add(new Entry(R.drawable.ic_back, getString(R.string.toolbar_swipe),
-                getString(R.string.interaction), this::showHubSections,
+                getString(R.string.interaction), this::showMotionScreen,
                 "gesture swipe toolbar tabs switch slide"));
         // v1.4.37-beta3 (P10) — FIXTURE 2: desktop mode's synonyms are the
         // maintainer's named search words (the per-site sheet rides the
         // Site settings section; the manager row is one tap away)
         out.add(new Entry(R.drawable.ic_desktop, "Desktop site",
-                "Site settings", this::showHubSections,
+                "Site settings", this::showMotionScreen,
                 "desktop pc computer desktop site ua request"));
         out.add(new Entry(R.drawable.ic_check, getString(R.string.haptics), getString(R.string.interaction), appearance));
+        // v1.4.37-beta8 (P4) — the new Motion & feedback rows, searchable
+        // from day one (the exact titles + the maintainer's hunting words)
+        out.add(new Entry(R.drawable.ic_gear, "Animation speed", getString(R.string.interaction),
+                this::showMotionScreen,
+                "animation speed motion duration transitions fast slow off scale"));
+        out.add(new Entry(R.drawable.ic_droplet, "Adaptive glass", getString(R.string.interaction),
+                this::showMotionScreen,
+                "adaptive glass bar tint luminance aura translucent"));
+        out.add(new Entry(R.drawable.ic_expand, "Use the notch area", getString(R.string.interaction),
+                this::showMotionScreen,
+                "notch cutout fullscreen edge to edge immersive"));
+        out.add(new Entry(R.drawable.ic_gear, "Bottom bar layout", getString(R.string.interaction),
+                this::showMotionScreen,
+                "bottom bar buttons layout slots back forward home tabs settings"));
 
         // deep categories
         Runnable g = () -> deepLink("general");
@@ -690,7 +494,7 @@ public class SettingsHomeActivity extends AppCompatActivity {
         // hub section (the synonyms are the maintainer's named words — the
         // the buried scripts satellite deep-link is gone from this index)
         out.add(new Entry(R.drawable.ic_script, getString(R.string.scripts_enabled), "Userscripts",
-                this::showHubSections,
+                this::showMotionScreen,
                 "scripts userscript enable toggle"));
         out.add(new Entry(R.drawable.ic_code, getString(R.string.userscripts), "Userscripts",
                 () -> startActivity(new Intent(this, com.bolt.browser.scripts.UserscriptsActivity.class)),
@@ -712,16 +516,15 @@ public class SettingsHomeActivity extends AppCompatActivity {
         startActivity(i);
     }
 
-    /** v1.4.37-beta3 (P10) — the search rows for the hub's inline sections
-     *  land on the hub itself: the sections are INLINE on this screen, so
-     *  clearing the search puts the row one glance away (the <=2-tap law:
-     *  search hit -> the section's rows are visible; the row's own tap is
-     *  the second tap). */
-    private void showHubSections() {
+    /** v1.4.37-beta8 (P4) — the gesture rows moved home to Appearance's
+     *  "Motion & feedback" group (the hub's inline sections retired with
+     *  the category grid); their search rows land on that screen now. */
+    private void showMotionScreen() {
         try {
             EditText et = findViewById(R.id.et_sh_search);
             if (et != null) et.setText("");
         } catch (Throwable ignored) {}
+        startActivity(new Intent(this, AppearanceActivity.class));
     }
 
     /** wire the search field: typing filters the index into result rows and

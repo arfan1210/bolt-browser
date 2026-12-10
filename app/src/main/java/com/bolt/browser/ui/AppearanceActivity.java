@@ -171,23 +171,21 @@ public class AppearanceActivity extends AppCompatActivity {
         }
         list.addView(acc, new LinearLayout.LayoutParams(-1, -2));
 
-        // ---- Interaction ----
-        // v1.3.36: the "Quick settings bar" row is GONE — the bottom pill
-        // bar was removed as the root of the settings duplication (it gave
-        // Appearance three entry points and Tabs two).
-        // v1.4.37-beta3 (P10) — THE GESTURE ROWS MOVED: the toolbar swipe,
-        // edge-swipe back/forward, pull-to-refresh, hide-bars-on-scroll and
-        // the dock flip now live TOGETHER in the settings hub's
-        // "Tabs & gestures" section (the maintainer's hunting path — one
-        // place, one-line descriptions each; the pref KEYS are untouched,
-        // only the rows' home moved). The census gate pins the move:
-        // every pref row reachable from exactly one hub section.
-        list.addView(section(getString(R.string.interaction)));
-        list.addView(rowWithSwitch(getString(R.string.haptics),
-                getString(R.string.haptics_desc), prefs.haptics(),
-                on -> prefs.set("haptics", on)));
-        // v1.4.37-beta3 (P10) — hide-bars-on-scroll moved with the other
-        // gesture toggles (the hub's "Tabs & gestures" section).
+        // ---- v1.4.37-beta8 (P4) — THE FOUR SEGREGATED GROUPS ----
+        // Gemini's round §4A: button-style settings live in FOUR clearly
+        // segregated groups (each a labeled section on this screen — the
+        // surface sheet + the settings hub grid door into them):
+        //   1. Buttons & bars — the toolbar buttons' own settings
+        //   2. Surface & chrome — the chrome shell's look + placement
+        //   3. Motion & feedback — every animation/gesture feel pref
+        //   4. Start page & cards — the start page's own surface
+        // The gesture rows came HOME from the hub's "Tabs & gestures"
+        // section (the hub is a category grid now — §4B; the pref KEYS
+        // are untouched, only the rows' home moved; the census gate pins
+        // key equality).
+
+        // ---- Group 1: Buttons & bars ----
+        list.addView(section("Buttons & bars"));
         // v1.3.38: the remapping UI is now a REAL SCREEN (QuickActionsActivity,
         // Kotlin) — one row per button, current action as a value chip,
         // one-tap remap — instead of the two nested sheets.
@@ -196,6 +194,117 @@ public class AppearanceActivity extends AppCompatActivity {
                 QuickActions.label(this, prefs.lpAction("back",
                         QuickActions.defaultFor("back"))) + "…",
                 v -> startActivity(new Intent(this, QuickActionsActivity.class))));
+        // the fixed 5-slot bar, explained (hold any button for its
+        // shortcut; the layout itself is intentionally NOT user-configurable
+        // — one layout, zero drift, the beta6 de-dup law; hold THIS row for
+        // the full story)
+        LinearLayout barRow = new LinearLayout(this);
+        barRow.setOrientation(LinearLayout.VERTICAL);
+        barRow.setBackground(Fx.cardBg(this, 0));
+        barRow.setPadding(Fx.dp(this, 16), Fx.dp(this, 14), Fx.dp(this, 16), Fx.dp(this, 14));
+        TextView bt = new TextView(this);
+        bt.setText("Bottom bar layout");
+        bt.setTextSize(16);
+        bt.setTextColor(Fx.txt(this));
+        barRow.addView(bt, new LinearLayout.LayoutParams(-1, -2));
+        TextView bs = new TextView(this);
+        bs.setText("Back / Forward / Home / Tabs / Settings — the fixed five; hold any "
+                + "button for its shortcut");
+        bs.setTextSize(13);
+        bs.setTextColor(Fx.dim(this));
+        barRow.addView(bs, new LinearLayout.LayoutParams(-1, -2));
+        com.bolt.browser.util.BoltHintPopup.attach(barRow, "Bottom bar layout",
+                "The bottom bar reads Back, Forward, Home, the numbered Tabs button, and "
+                        + "Settings. Hold any button to fire its long-press shortcut "
+                        + "(remappable in Long-press actions). The layout stays fixed by "
+                        + "design — one arrangement, nothing moves between updates.");
+        list.addView(barRow);
+
+        // ---- Group 2: Surface & chrome ----
+        list.addView(section("Surface & chrome"));
+        list.addView(rowWithSwitch(getString(R.string.url_bar_bottom),
+                getString(R.string.url_bar_bottom_desc), prefs.urlBarBottom(),
+                on -> {
+                    prefs.set("urlBarBottom", on);
+                    Fx.skinGen++;
+                }));
+        list.addView(rowWithSwitch(getString(R.string.hide_bars_scroll),
+                getString(R.string.hide_bars_scroll_desc), prefs.b("hideBarsScroll", true),
+                on -> prefs.set("hideBarsScroll", on)));
+        list.addView(rowWithSwitch(getString(R.string.fullscreen_mode),
+                "Every Bolt bar and the status bar stay hidden — true edge-to-edge pages; "
+                        + "the floating chevron button brings them back",
+                com.bolt.browser.util.Fullscreen.on(this),
+                on -> {
+                    prefs.set(com.bolt.browser.util.Fullscreen.PREF, on);
+                    Fx.skinGen++;
+                }));
+        list.addView(rowWithSwitch("Use the notch area",
+                "In fullscreen, stretch the page into the cutout band too",
+                com.bolt.browser.util.Fullscreen.notch(this),
+                on -> {
+                    prefs.set(com.bolt.browser.util.Fullscreen.PREF_NOTCH, on);
+                    Fx.skinGen++;
+                }));
+        list.addView(rowWithSwitch("Adaptive glass",
+                "The glass bars detect whether the content under them is light or dark and "
+                        + "tint themselves to match; off keeps the calm fixed glass",
+                prefs.b("adaptiveGlass", true),
+                on -> {
+                    prefs.set("adaptiveGlass", on);
+                    Fx.skinGen++;
+                }));
+
+        // ---- Group 3: Motion & feedback ----
+        list.addView(section("Motion & feedback"));
+        // v1.4.37-beta8 (P3) — THE ANIMATION-SPEED ROW (the global Motion
+        // tier: Off / Fast / Normal / Slow — every transition in the app)
+        final LinearLayout[] animRow = new LinearLayout[1];
+        animRow[0] = rowWithChevron("Animation speed",
+                "Off, Fast, Normal or Slow — every transition and animation in the app "
+                        + "scales with this",
+                com.bolt.browser.util.Motion.label(this),
+                v -> {
+                    final String[] tiers = com.bolt.browser.util.Motion.labels();
+                    int cur = com.bolt.browser.util.Motion.speed(this);
+                    Ui.choiceSheet(this, "Animation speed", tiers, cur, w -> {
+                        prefs.setAnimSpeed(w);
+                        try {
+                            ((TextView) animRow[0].getChildAt(1))
+                                    .setText(com.bolt.browser.util.Motion.label(this));
+                        } catch (Throwable ignored) { }
+                    });
+                });
+        list.addView(animRow[0]);
+        list.addView(rowWithSwitch(getString(R.string.haptics),
+                getString(R.string.haptics_desc), prefs.haptics(),
+                on -> prefs.set("haptics", on)));
+        list.addView(rowWithSwitch(getString(R.string.toolbar_swipe),
+                getString(R.string.toolbar_swipe_desc), prefs.toolbarSwipe(),
+                on -> prefs.set("toolbarSwipe", on)));
+        list.addView(rowWithSwitch(getString(R.string.edge_swipe),
+                getString(R.string.edge_swipe_desc), prefs.edgeNav(),
+                on -> prefs.set("edgeNav", on)));
+        list.addView(rowWithSwitch(getString(R.string.pull_to_refresh),
+                getString(R.string.pull_to_refresh_desc), prefs.pullToRefresh(),
+                on -> prefs.set("pullToRefresh", on)));
+        // the pull-distance sensitivity (from the hub — the global pull length)
+        final String[] pullDists = {"Near (60 dp)", "Normal (76 dp)", "Far (100 dp)"};
+        final int[] pullVals = {60, 76, 100};
+        int pdCur = prefs.i("ptrPullDp", 76);
+        int pdIdx = 1;
+        for (int i = 0; i < pullVals.length; i++) if (pullVals[i] == pdCur) pdIdx = i;
+        final int pdIdxF = pdIdx;
+        final LinearLayout[] pdRow = new LinearLayout[1];
+        pdRow[0] = rowWithChevron("Pull distance",
+                "How far the pull must travel before it refreshes",
+                pullDists[pdIdxF],
+                v -> Ui.choiceSheet(this, "Pull distance", pullDists, pdIdxF, w -> {
+                    prefs.set("ptrPullDp", pullVals[w]);
+                    try { ((TextView) pdRow[0].getChildAt(1)).setText(pullDists[w]); }
+                    catch (Throwable ignored) { }
+                }));
+        list.addView(pdRow[0]);
         // v1.4.37-beta7 (P6) — THE LIGHTNING ROWS (the spec §7): the
         // animations toggle (default ON — power users can disable them) and
         // the SOUND toggle (default OFF — the pass is silent by default;
