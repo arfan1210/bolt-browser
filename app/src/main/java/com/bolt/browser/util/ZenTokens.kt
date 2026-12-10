@@ -94,16 +94,31 @@ object ZenTokens {
     @JvmStatic fun textSecondary(c: Context): Int =
             if (dark(c)) TEXT2_DARK else TEXT2_LIGHT
 
-    /** the ONE calm accent for the current mode. */
-    @JvmStatic fun accent(c: Context): Int =
-            if (dark(c)) ACCENT_DARK else ACCENT_LIGHT
+    /**
+     * the ONE calm accent for the current mode.
+     *
+     * v1.4.37-beta10 (P3) — THE THEME-ACCORDANCE LAW (the maintainer's
+     * field ask: "tabs highlight animation does not change to match the
+     * other themes of the browser"): the zen accent READS the live
+     * resolved accent (Fx.accent — the skin's signature in Auto mode, the
+     * user's picked color otherwise) instead of pinning the Zen skin's
+     * terracotta. Every zen surface that paints from this token — the
+     * Arc-Pulse halo, the Lightning FX, the hint popup, the compact grid,
+     * the Volt accent arms — follows the browser's theme exactly; on the
+     * Zen skin itself the value is byte-identical (Fx.skinAccent mirrors
+     * ACCENT_DARK/ACCENT_LIGHT), so the default look does not move.
+     */
+    @JvmStatic fun accent(c: Context): Int = Fx.accent(c)
 
     /** the private/incognito accent (both modes — muted violet). */
     @JvmStatic fun incognitoAccent(c: Context): Int = ACCENT_INCOGNITO
 
-    /** a readable glyph color ON the accent fill (white on terracotta). */
-    @JvmStatic fun onAccent(c: Context): Int =
-            if (dark(c)) 0xFFFFF6F0.toInt() else 0xFFFFFFFF.toInt()
+    /**
+     * a readable glyph color ON the accent fill — delegated to Fx's
+     * contrast-aware reader (a LIGHT accent — Mono's paper — flips to the
+     * near-black label; the theme-accordance law's other half).
+     */
+    @JvmStatic fun onAccent(c: Context): Int = Fx.onAccent(c)
 
     // ---------------- drawables (Robolectric-safe: plain shapes) ----------------
 

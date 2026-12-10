@@ -49,8 +49,9 @@ import kotlin.random.Random
  * old bolt stopped at 52% height — a widget-sized flick), the baseline is
  * LONGER and clearly readable (~650–900ms, [Motion.ms]-scaled; Off still
  * plays nothing), and the rendering is THREE LAYERED STROKES — a wide
- * low-alpha accent glow, a mid accent stroke and a bright white-gold /
- * violet-white core (#FFE4C4 / #E9D5FF, the halo's own signature colors) —
+ * low-alpha accent glow, a mid accent stroke and a bright core (the live
+ * accent blended toward white — the theme-accordance law's own lit color,
+ * shared with the halo's spark head) —
  * with the heavy [android.graphics.BlurMaskFilter] + LAYER_TYPE_SOFTWARE
  * pair RETIRED (it forced a slow software layer on every frame of the
  * full-screen redraw; the layered strokes read the same on the GPU). The
@@ -128,10 +129,12 @@ object LightningFx {
 
         private val accent = if (incognito) ZenTokens.incognitoAccent(context)
                 else ZenTokens.accent(context)
-        // v1.4.37-beta9 (T4) — the core colors ride the halo's signature
-        // pair: warm white-gold on normal, electric violet-white in private
-        private val coreColor = if (incognito) 0xFFE9D5FF.toInt()
-                else 0xFFFFE4C4.toInt()
+        // v1.4.37-beta10 (P3) — THE THEME-ACCORDANCE LAW: the core rides the
+        // halo's own derivation (the live accent blended ~62% toward white)
+        // instead of the hardcoded white-gold pair — the strike reads as the
+        // current theme's electricity on every skin (violet-lit in private)
+        private val coreColor = androidx.core.graphics.ColorUtils
+                .blendARGB(accent, 0xFFFFFFFF.toInt(), 0.62f)
         private val canvasBg = ZenTokens.canvas(context)
         private var progress = 0f
 

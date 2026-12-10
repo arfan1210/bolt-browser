@@ -21,9 +21,9 @@ import android.view.animation.LinearInterpolator
  * subtle ambient glow that replaces the flat/static accent outline.
  *
  *  1. THE LIVING PERIMETER: a SweepGradient stroke (2dp) whose bright spark
- *     head (warm white-gold #FFE4C4 — electric violet-white #E9D5FF in the
- *     private face) orbits the tab's rounded border on a 3.2s seamless
- *     loop, a dim accent tail fading behind it.
+ *     head (the live accent blended toward white — the theme's own lit
+ *     color, violet-lit in the private face) orbits the tab's rounded
+ *     border on a 3.2s seamless loop, a dim accent tail fading behind it.
  *  2. THE AMBIENT CORE: a ~15%-opacity radial inner wash of the accent
  *     (the "glow" — depth without hurting text contrast).
  *
@@ -54,7 +54,14 @@ class BoltTabHighlightDrawable(
     private val motionOff = !Motion.enabled(context)
     private val accent = if (incognito) ZenTokens.incognitoAccent(context)
             else ZenTokens.accent(context)
-    private val sparkCore = if (incognito) 0xFFE9D5FF.toInt() else 0xFFFFE4C4.toInt()
+    /** v1.4.37-beta10 (P3) — THE THEME-ACCORDANCE LAW: the spark head is
+     *  DERIVED from the same live accent the stroke reads (blended ~62%
+     *  toward white — the accent's own "lit" color) instead of the
+     *  hardcoded white-gold; on every skin the orbit now reads as that
+     *  theme's electricity (the violet keeps its white-lit core in the
+     *  private face, ~the old #E9D5FF by construction). */
+    private val sparkCore = androidx.core.graphics.ColorUtils
+            .blendARGB(accent, 0xFFFFFFFF.toInt(), 0.62f)
     private val bgFill = ZenTokens.elevated(context)
 
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
