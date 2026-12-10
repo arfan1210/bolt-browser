@@ -122,6 +122,12 @@ public class BrowserActivity extends AppCompatActivity {
     protected ImageButton btnSurface;
     /** the strip's cheap change signature (rebuild only on real change). */
     protected String tabStripSig = "";
+    /** v1.4.37-beta7 (P5) — the battery law's flag: true while paused —
+     *  the halo animates ONLY on a living screen (zero background CPU). */
+    protected boolean lifecycleHalted = false;
+    /** the active pill's Arc-Pulse halo (stopped + replaced on every
+     *  rebuild; the battery law — one animator, owned). */
+    protected com.bolt.browser.util.BoltTabHighlightDrawable stripHalo;
     /** the capsule collapse state: true = the 34dp mini-pill. */
     protected boolean capsuleCollapsed;
     /** the collapse morph position (0 = expanded, 1 = collapsed) — the
@@ -1052,6 +1058,10 @@ public class BrowserActivity extends AppCompatActivity {
 
     @Override
     protected void onResume() {
+        // v1.4.37-beta7 (P5) — the battery law's other half: the halo
+        // resumes with the screen (a paused-flag strip rebuild deferred it)
+        lifecycleHalted = false;
+        try { if (stripHalo != null) stripHalo.start(); } catch (Throwable ignored) {}
         // v1.4.18 — THE SESSION RECORD: whichever process's browser face
         // resumes is the session the user is in LAST; the main-process
         // search faces read this (fresh, cross-process) to decide whether
@@ -1309,6 +1319,11 @@ public class BrowserActivity extends AppCompatActivity {
 
     @Override
     protected void onPause() {
+        // v1.4.37-beta7 (P5) — THE BATTERY LAW: the Arc-Pulse halo NEVER
+        // animates a backgrounded screen (zero background CPU wakeups —
+        // the paused flag also keeps a mid-pause rebuild from starting it)
+        lifecycleHalted = true;
+        try { if (stripHalo != null) stripHalo.stop(); } catch (Throwable ignored) {}
         // v1.3.17: PREVENTIVE background play. Engage the window-visibility
         // spoof BEFORE super.onPause() — the window can be reported hidden the
         // moment pausing completes, and Chromium must not learn it: the page
@@ -7115,6 +7130,8 @@ public class BrowserActivity extends AppCompatActivity {
         try {
             int n = (tm == null || tm.tabs == null) ? 0 : tm.tabs.size();
             boolean show = n > 1 && customView == null;
+            // the battery law: a hidden strip's halo NEVER animates
+            if (stripHalo != null) { stripHalo.stop(); stripHalo = null; }
             tabStripWrap.setVisibility(show ? View.VISIBLE : View.GONE);
             if (!show) { tabStripSig = ""; applyContentInsets(); return; }
             StringBuilder sb = new StringBuilder(n + ":" + tm.active + ":");
@@ -7132,17 +7149,25 @@ public class BrowserActivity extends AppCompatActivity {
                 pill.setGravity(Gravity.CENTER_VERTICAL);
                 pill.setPadding(Fx.dp(this, 12), 0, Fx.dp(this, 12), 0);
                 pill.setMinimumHeight(Fx.dp(this, 34));
-                // the calm capsule; the ACTIVE pill wears the accent rim
-                // (the P5 Arc-Pulse halo replaces this paint)
+                // the calm capsule; the ACTIVE pill wears THE ARC-PULSE
+                // HALO (P5: the orbiting spark head + the ambient wash +
+                // the elevated fill — the signature active-tab paint)
                 android.graphics.drawable.GradientDrawable g =
                         com.bolt.browser.util.ZenTokens.pillBg(this);
-                if (active) {
-                    int accent = incognito
-                            ? com.bolt.browser.util.ZenTokens.incognitoAccent(this)
-                            : com.bolt.browser.util.ZenTokens.accent(this);
-                    g.setStroke(Math.max(2, Fx.dp(this, 2)), accent);
-                }
                 pill.setBackground(g);
+                if (active) {
+                    try {
+                        com.bolt.browser.util.BoltTabHighlightDrawable halo =
+                                new com.bolt.browser.util.BoltTabHighlightDrawable(
+                                        this, Fx.dp(this, 999) * 1f,
+                                        Math.max(2, Fx.dp(this, 2)) * 1f,
+                                        incognito, true);
+                        pill.setBackground(halo);
+                        stripHalo = halo;
+                        // the battery law: start only while the screen lives
+                        if (lifecycleHalted) halo.stop(); else halo.start();
+                    } catch (Throwable ignored) {}
+                }
                 try {
                     ImageView fav = new ImageView(this);
                     String lh = t.isHome ? "" : Fx.hostOf(t.url);

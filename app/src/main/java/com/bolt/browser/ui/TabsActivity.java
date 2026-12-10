@@ -56,6 +56,11 @@ public class TabsActivity extends AppCompatActivity {
     protected TabsAdapter adapter;
     protected GridLayoutManager glm;
     protected boolean incognitoProcess;
+    // v1.4.37-beta7 (P5) — THE ARC-PULSE HALO's bookkeeping (the battery
+    // law: ONE halo, owned, stopped on every swap + on pause)
+    protected com.bolt.browser.util.BoltTabHighlightDrawable deckHalo;
+    protected View deckHaloView;
+    protected boolean deckLifecycleHalted = false;
 
     /** v1.3.46 — the RENDERED-ARRANGEMENT snapshot: the loose tab tiles in
      *  EXACTLY the order the switcher last laid them out (top-left ->
@@ -502,6 +507,10 @@ public class TabsActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        // v1.4.37-beta7 (P5) — the battery law's other half: the deck's
+        // halo resumes with the screen
+        deckLifecycleHalted = false;
+        try { if (deckHalo != null) deckHalo.start(); } catch (Throwable ignored) {}
         // v1.3.78: an icon may have landed while another activity was in
         // front — rebind once, then keep the poller armed
         if (adapter != null) adapter.rebindIcons();
@@ -522,6 +531,10 @@ public class TabsActivity extends AppCompatActivity {
 
     @Override
     protected void onPause() {
+        // v1.4.37-beta7 (P5) — THE BATTERY LAW: the Arc-Pulse halo NEVER
+        // animates a backgrounded switcher (zero background CPU wakeups)
+        deckLifecycleHalted = true;
+        try { if (deckHalo != null) deckHalo.stop(); } catch (Throwable ignored) {}
         favPoll.removeCallbacks(favPollTick);
         super.onPause();
     }
@@ -3098,6 +3111,17 @@ public class TabsActivity extends AppCompatActivity {
         static final int TYPE_GROUP_CARD = 3, TYPE_TAB_LIST = 4;
         private final List<Object> items = new ArrayList<>();
 
+        // v1.4.37-beta7 (P5) — the Arc-Pulse halo bookkeeping: a recycled
+        // active card must never keep an animator running on a dead view
+        @Override
+        public void onViewRecycled(RecyclerView.ViewHolder holder) {
+            try {
+                stopDeckHalo(holder.itemView);
+                holder.itemView.setForeground(null);
+            } catch (Throwable ignored) {}
+            super.onViewRecycled(holder);
+        }
+
         boolean isGroup(int pos) {
             return pos >= 0 && pos < items.size() && items.get(pos) instanceof JSONObject;
         }
@@ -3537,12 +3561,11 @@ public class TabsActivity extends AppCompatActivity {
                             com.bolt.browser.util.ZenTokens.hairline(TabsActivity.this));
                     v.setBackground(glass);
                 }
-                if (sel || active) {
+                if (sel) {
                     // v1.4.17 — THE RIM INSET LAW (an InsetDrawable pulls the
                     // stroke INSIDE the bounds, clear of the corner geometry
-                    // and the ⋯/close buttons). wip7: the active outline is
-                    // the spec's 1.5dp accent (the rim radius 14dp stays
-                    // concentric with the card's 16dp corners).
+                    // and the ⋯/close buttons). The multi-select rim stays
+                    // the static accent stroke.
                     GradientDrawable g = new GradientDrawable();
                     g.setCornerRadius(Fx.dp(TabsActivity.this, 14));
                     int rimPx = Math.max(2, Math.round(
@@ -3550,8 +3573,48 @@ public class TabsActivity extends AppCompatActivity {
                     g.setStroke(rimPx, Fx.accent(TabsActivity.this));
                     v.setForeground(new android.graphics.drawable.InsetDrawable(
                             g, Fx.dp(TabsActivity.this, 2)));
+                    stopDeckHalo(v);
+                } else if (active) {
+                    // v1.4.37-beta7 (P5) — THE ARC-PULSE HALO: the active
+                    // tab wears the signature electric-arc orbit + the
+                    // ambient glow (the FOREGROUND mode — a transparent
+                    // center, the card's own surface + hairline paint
+                    // underneath; the 2dp inset law keeps the arc clear of
+                    // the corner geometry). The battery law: one halo, owned
+                    // + stopped on every swap.
+                    try {
+                        com.bolt.browser.util.BoltTabHighlightDrawable halo =
+                                new com.bolt.browser.util.BoltTabHighlightDrawable(
+                                        TabsActivity.this,
+                                        Fx.dp(TabsActivity.this, 14) * 1f,
+                                        Math.max(2, Fx.dp(TabsActivity.this, 2)) * 1f,
+                                        incognitoProcess, false);
+                        stopDeckHalo(null);
+                        deckHalo = halo;
+                        deckHaloView = v;
+                        v.setForeground(new android.graphics.drawable.InsetDrawable(
+                                halo, Fx.dp(TabsActivity.this, 2)));
+                        if (deckLifecycleHalted) halo.stop(); else halo.start();
+                    } catch (Throwable ignored) {}
                 } else {
                     v.setForeground(null);
+                    stopDeckHalo(v);
+                }
+            } catch (Throwable ignored) {}
+        }
+
+        /** the battery law's sweep: [v]==null = full handover (stop the
+         *  halo + CLEAR its old view's foreground — a fresh active bind
+         *  calls this); [v]!=null = the caller re-painted that view itself,
+         *  so only the animator stops (the new foreground stays). */
+        private void stopDeckHalo(View v) {
+            try {
+                if (deckHalo != null && (v == null || deckHaloView == v)) {
+                    deckHalo.stop();
+                    if (v == null && deckHaloView != null)
+                        deckHaloView.setForeground(null);
+                    deckHalo = null;
+                    deckHaloView = null;
                 }
             } catch (Throwable ignored) {}
         }
