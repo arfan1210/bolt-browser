@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_v1437h.py — the v1.4.37-beta7 gate (ELECTRIC ZEN — the motion +
 thumb-zone round). Pins the Gemini field-audit round on top of the wip7
-calm tree (versionCode 158 / versionName "1.4.37-beta11"; the beta7
+calm tree (versionCode 159 / versionName "1.4.37-beta12"; the beta7
 PRE-RELEASE on BOTH repos, /latest keeps serving 150/1.4.36):
 
   A  THE TEXT-OVERLAP LAWS (the audit's fontScale round): zenToggleGrid
@@ -53,7 +53,7 @@ PRE-RELEASE on BOTH repos, /latest keeps serving 150/1.4.36):
      crossfade (TransitionDrawable 220ms + the paint-signature guard);
      the HoverButton magnetic edge snap; the warm wallpaper inks;
      confirmExit's stock AlertDialog retired (the choice sheet)
-  H  VERSION PINS: 158 / 1.4.37-beta11 + the CHANGELOG section
+  H  VERSION PINS: 159 / 1.4.37-beta12 + the CHANGELOG section
 """
 import os
 import re
@@ -184,16 +184,26 @@ need("WallpaperAdjustActivity : ZenSubActivity()" in WALL
 section("D. THE COMPACT MENU GRID")
 need("CompactMenuGrid" in GRID and "columns: Int = 4" in GRID,
      "CompactMenuGrid.kt (the 4-column law)")
-need("cell.minimumHeight = Fx.dp(c, 74)" in GRID,
-     "the 74dp tile minimumHeight")
-need("tv.includeFontPadding = false" in GRID and "tv.maxLines = 1" in GRID,
+# v1.4.37-beta12 DATED RE-POINT (2026-12-10, P2 — THE UNIFIED TILE LAW):
+# the grid's cell builder DELEGATES to Ui.zenTile now — the same tile the
+# quick settings sheet and the quick-action strip render (one style, size
+# and colour: 16dp corners, 24dp glyph, 11.5sp single-line label, the
+# 76dp minimumHeight floor, the spring press + the hold-to-explain);
+# only the staggered kinetic entrance stays this grid's own (pinned below)
+need("Ui.zenTile(c, act.iconRes, act.label, null, false," in GRID,
+     "the cell IS the unified tile (Ui.zenTile — the beta12 recipe)")
+zt = UI.split("public static android.widget.LinearLayout zenTile")[1][:3400] if "public static android.widget.LinearLayout zenTile" in UI else ""
+need("setMinimumHeight(Fx.dp(c, 76))" in zt,
+     "the 76dp tile minimumHeight (the unified floor; beta12's re-point of the 74)")
+need("lab.setIncludeFontPadding(false)" in zt and "lab.setMaxLines(1)" in zt
+     and "lab.setEllipsize(android.text.TextUtils.TruncateAt.END)" in zt,
      "the single-line ellipsized label (the fontScale law)")
 need("index * 28L" in GRID and "coerceAtMost(280L)" in GRID
      and "Motion.ms(c, 320L)" in GRID,
      "the staggered kinetic entrance (28ms/tile cap 280ms + the 320ms "
      "glide — beta8's Motion re-point; Off renders at rest)")
-need("BoltHintPopup.attach(cell" in GRID and "MenuCards.press(cell)" in GRID,
-     "every tile: the hold-to-explain + the shared press")
+need("BoltHintPopup.attach(cell, label, hint)" in zt and "MenuCards.press(cell)" in zt,
+     "every tile: the hold-to-explain + the shared press (the zenTile recipe)")
 # v1.4.37-beta10 DATED RE-POINT (2026-12-10, P2 — THE ONE SURFACE MENU):
 # the pin's text shape rode the SURFACE sheet's tiles variable (renamed
 # customize/cats/lib with the merged grids — test_v1437k section B pins
@@ -201,8 +211,13 @@ need("BoltHintPopup.attach(cell" in GRID and "MenuCards.press(cell)" in GRID,
 # the shape this label always meant.
 need("CompactMenuGrid.build(this, pageTiles)" in BA,
      "showMainMenu renders the grid tier")
-need('"Desktop"' in BA and "rows.add(desk)" not in BA,
-     "the Desktop ROW retired (the tier-1 toggle owns it — One Element = One Place)")
+# v1.4.37-beta12 DATED RE-POINT (2026-12-10, the one-menu dedup): the
+# tier-1 Desktop toggle retired WITH ITS GRID — the QS registry's
+# desktop tile + zenToggleDesktop own the per-host law, the site sheet's
+# Always-desktop switch owns the per-site group
+need("rows.add(desk)" not in BA and
+     'new Tile("desktop"' in read("app/src/main/java/com/bolt/browser/util/QuickTiles.java"),
+     "the Desktop ROW retired (the QS tile + the site sheet own it — One Element = One Place)")
 need("openNewTab(null)" in BA and "takeFullShot()" in BA and "sleepOthersNow()" in BA
      and "confirmExit()" in BA and "sharePageAsQr" in BA,
      "the 16 tiles' actions (reachability law)")
@@ -296,9 +311,9 @@ need("Ui.choiceSheet(this, getString(R.string.exit_browser)" in BA,
 
 # ---------------------------------------------------------------- H
 section("H. VERSION PINS")
-need("versionCode 158" in GRADLE, "versionCode 158")
-need('versionName "1.4.37-beta11"' in GRADLE, 'versionName "1.4.37-beta11"')
-need(re.search(r"## \[1\.4\.37-beta11\]", CHANGELOG) is not None,
+need("versionCode 159" in GRADLE, "versionCode 159")
+need('versionName "1.4.37-beta12"' in GRADLE, 'versionName "1.4.37-beta12"')
+need(re.search(r"## \[1\.4\.37-beta12\]", CHANGELOG) is not None,
      "the CHANGELOG carries the beta8 section")  # v1.4.37-beta8 re-point (2026-12-10): the tree moved to 155/beta8, so this history gate rides the CURRENT pin (the beta7 section stays checked by test_v1437i's own pins)
 
 print()

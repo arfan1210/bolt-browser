@@ -2,7 +2,7 @@
 """test_v1437j.py — the v1.4.37-beta9 gate (GEMINI'S INTERACTION +
 HIERARCHY round). Pins Gemini's third audit — seven audited tasks, every
 one inspected-first — on top of the DECLUTTER + MOTION round (versionCode
-156 / versionName "1.4.37-beta11"; the beta9 PRE-RELEASE on BOTH repos,
+156 / versionName "1.4.37-beta12"; the beta9 PRE-RELEASE on BOTH repos,
 /latest keeps serving 150/1.4.36):
 
   A  T1 — THE TOP-BAR RELOAD/STOP: btn_reload rides activity_browser
@@ -164,10 +164,20 @@ need("class SwipeDismissLayout" in UI and "Motion.ms(getContext(), 200L)" in UI,
      "the dragged exit is Motion-scaled")
 
 print()
-print("D. THE LIGHTNING UPGRADE (T4)")
+print("D. THE LIGHTNING UPGRADE (T4 — beta12 re-point: the radial family")
 print("-" * 64)
-need("PathMeasure" in FX and "getSegment(0f, m.length" in FX,
-     "the PathMeasure propagation")
+# v1.4.37-beta12 DATED RE-POINT (2026-12-10, P7 — THE RADIAL EMBER
+# FAMILY): the PathMeasure bolt propagation RETIRED with the jagged
+# top-down strike — every mode paints LIVE center-radial geometry now
+# (the rings + the blooms + the ember, measured from the exact viewport
+# center each frame). The pin re-homes to the radial law: centerRadius
+# + ringLayers + the eased-cubic smoothness (no flicker function).
+need("private fun centerRadius(w: Float, h: Float): Float" in FX
+     and "private fun ringLayers(c: Canvas, cx: Float, cy: Float, r: Float, alpha: Int)" in FX
+     and "private fun easeOutCubic(t: Float): Float" in FX,
+     "the center-radial geometry (centerRadius + ringLayers + the eased cubic)")
+need("PathMeasure" not in FX and "flickerEnergy" not in FX,
+     "the jagged bolt + the flicker phase RETIRED (the cheap-effect fix)")
 need("Mode.STARTUP -> 820L" in FX and "Mode.NEW_TAB -> 650L" in FX
      and "Mode.SHUTDOWN -> 700L" in FX,
      "the longer baseline (820 / 650 / 700, Motion-scaled)")
@@ -184,8 +194,11 @@ need("private val strokes = Array(3)" in FX,
 need("blendARGB(accent, 0xFFFFFFFF.toInt(), 0.62f)" in FX
      and "0xFFFFE4C4" not in FX and "0xFFE9D5FF" not in FX,
      "the core DERIVES from the live accent (the theme-accordance law)")
-need("flickerEnergy" in FX,
-     "the 25-55% flicker phase")
+# v1.4.37-beta12 re-point (P7, the radial family): the flicker phase
+# RETIRED — the smoothness law (every curve an eased cubic + the pure
+# alpha cross-fade exits) owns the energy shape now
+need("easeOutCubic" in FX and "CROSS-FADE" in FX,
+     "the eased-cubic smoothness + the cross-fade exits (the flicker phase's successor)")
 need("override fun onDetachedFromWindow()" in FX and "animator?.cancel()" in FX,
      "the detach cancel (the leak class)")
 
@@ -238,10 +251,15 @@ need("protected void copyLink()" in BA and "ClipData.newPlainText(\"link\"" in B
      "LAYER 2: copyLink (the strip's new action)")
 need("quickActionStrip(stripActs)" in BA,
      "LAYER 2: the quick-action strip renders")
-need('sectionLabel(this, "This page")' in BA and 'sectionLabel(this, "Library")' in BA,
-     "LAYER 2: the split grid")
-need('"Workspaces"' in mm and "TabTrashActivity" in mm,
-     "LAYER 2: the Library tiles (Workspaces + Recently closed)")
+need('sectionLabel(this, "This page")' in BA,
+     "LAYER 2: the page grid (the Library grid retired to the QS — beta12)")
+# v1.4.37-beta12 DATED RE-POINT (the one-menu dedup): the Library grid
+# RETIRED from the 3-dot sheet — the QS registry's library tiles own
+# every destination + the dock's Close Bolt owns the exit door
+need('new Tile("workspaces"' in read("app/src/main/java/com/bolt/browser/util/QuickTiles.java")
+     and 'new Tile("recent"' in read("app/src/main/java/com/bolt/browser/util/QuickTiles.java")
+     and "libTiles" not in BA,
+     "LAYER 2: the Library tiles re-homed to the QS (Workspaces + Recently closed)")
 need("toggleSiteClean()" not in mm and "siteCleanNow(domain)" in BA,
      "LAYER 1: Clean trackers moved home (the 3-dot row retired)")
 need("secHeader" in BA and "SHIELD_EMERALD" in BA,
@@ -257,9 +275,9 @@ need("buildScripts(rows);" in ITEMS and 'cat(R.drawable.ic_script' not in DEEP
      "LAYER 4: the scripts fold (buildScripts rides buildAdvanced; the cat row retired)")
 need("BackupActivity" in ITEMS,
      "LAYER 4: the Backup door rides its named category")
-need("versionCode 158" in GRADLE, "versionCode 158")
-need('versionName "1.4.37-beta11"' in GRADLE, 'versionName "1.4.37-beta11"')
-need(re.search(r"## \[1\.4\.37-beta11\]", CHANGELOG) is not None,
+need("versionCode 159" in GRADLE, "versionCode 159")
+need('versionName "1.4.37-beta12"' in GRADLE, 'versionName "1.4.37-beta12"')
+need(re.search(r"## \[1\.4\.37-beta12\]", CHANGELOG) is not None,
      "the CHANGELOG carries the beta9 section")
 need(re.search(r"## \[1\.4\.37-beta8\]", CHANGELOG) is not None,
      "the beta8 section survives as history (the pre-release stays live)")

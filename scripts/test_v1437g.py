@@ -3,7 +3,7 @@
 
 Pins the complete warm-neutral re-tune of the wip6 neon overhaul (the
 spec's six sections, faithfully replicated in the app's zero-dependency
-view system — versionCode 158 / versionName "1.4.37-beta11", the SECOND
+view system — versionCode 159 / versionName "1.4.37-beta12", the SECOND
 beta6 refresh; the pre-release asset is REPLACED, /latest keeps serving
 150/1.4.36):
 
@@ -61,7 +61,7 @@ beta6 refresh; the pre-release asset is REPLACED, /latest keeps serving
   G  THE POPUP ELIMINATION + THE VERSION PINS: no AlertDialog.Builder in
      the named files (SiteDark / Profiles / Engines / Sessions / History
      / FilterLists / Userscripts / MenuCards) — everything rides
-     Ui.showSheet / Ui.choiceSheet; 158 / 1.4.37-beta11.
+     Ui.showSheet / Ui.choiceSheet; 159 / 1.4.37-beta12.
 """
 import os
 import re
@@ -249,14 +249,26 @@ need("0.92f" in MENU and "OvershootInterpolator" in MENU
      "the toggle pills: the spring press + the NON-MODAL toast hint")
 need("Fx.toast(c, title + \" — \" + text)" in MENU,
      "MenuCards.explain = the non-modal toast (the AlertDialog explainer retired)")
-need("zenToggles()" in BA, "BrowserActivity.zenToggles — the four toggles' data")
-need('"Ad Shield"' in BA and '"Desktop"' in BA and '"Night"' in BA,
-     "the toggles: Ad Shield / Reader / Desktop / Night")
-need('"Open a website first"' in BA and "zenToggleShield" in BA,
-     "the arc's honest empty-domain guards + the site-adblock law survive")
+# v1.4.37-beta12 DATED RE-POINT (2026-12-10, the one-menu dedup): the
+# tier-1 quick-toggle grid RETIRED from the 3-dot sheet — the quick
+# settings sheet's own tiles own the four toggles now (the registry's
+# adshield/desktop/reader/night ids; zenToggleDesktop keeps the per-host
+# law); zenToggleShield + the zenToggles data builder are deleted. The
+# sheet keeps [the quick-action strip] + [the 16-tile page grid] + the
+# tail; the reachability law is UNCHANGED (every action rides a tile or
+# a row — the toggles ride the QS tiles).
+need("zenToggles()" not in BA,
+     "the tier-1 grid retired (the QS tiles own the four toggles)")
+need('new Tile("adshield"' in read("app/src/main/java/com/bolt/browser/util/QuickTiles.java")
+     and 'new Tile("desktop"' in read("app/src/main/java/com/bolt/browser/util/QuickTiles.java")
+     and 'new Tile("reader"' in read("app/src/main/java/com/bolt/browser/util/QuickTiles.java")
+     and 'new Tile("night"' in read("app/src/main/java/com/bolt/browser/util/QuickTiles.java"),
+     "the toggles: Ad Shield / Reader / Desktop / Night (the QS registry)")
+need('"Open a website first"' in BA and "zenToggleDesktop" in BA,
+     "the arc's honest empty-domain guards + the desktop law survive")
 # v1.4.37-beta7 DATED RE-POINT (2026-12-10, the Electric Zen P4): the
 # primary list rows became the COMPACT GRID's tiles — the sheet keeps
-# [toggle grid] + [the 16-tile grid] + the Reload row + the tail; the
+# [the strip] + [the 16-tile grid] + the Reload row + the tail; the
 # reachability law is UNCHANGED (every action rides a tile or a row).
 need("zenReloadLabel()" in BA and '"Private"' in BA,
      "the sheet: Reload keeps its door + the private window rides the Private tile")
@@ -267,8 +279,8 @@ need("sharePageAsQr" in BA and "startQrScan" in BA and '"Share"' in BA,
 need('"Screenshot"' in BA and '"Save AI response"' in BA
      and '"Voice search"' in BA,
      "every retired wip6 card reachable (Screenshot tile + the rows; reachability is law)")
-need("MenuCards.zenToggleGrid(this, zenToggles())" in BA,
-     "showMainMenu opens with the toggle grid riding the top")
+need("MenuCards.zenToggleGrid(this, zenToggles())" not in BA,
+     "showMainMenu no longer carries the tier-1 toggle grid (the QS owns it)")
 
 # ---------------------------------------------------------------- E
 section("E. THE ZEN TAB DECK + THE TAB-TRASH FIX")
@@ -354,9 +366,9 @@ need("Ui.choiceSheet" in read("app/src/main/java/com/bolt/browser/ui/SiteDarkAct
      "SiteDark's reset-all rides the choice sheet")
 need("Ui.showSheet" in read("app/src/main/java/com/bolt/browser/scripts/UserscriptsActivity.java"),
      "Userscripts' editors ride the zen sheets")
-need("versionCode 158" in GRADLE, "versionCode 158")
-need('versionName "1.4.37-beta11"' in GRADLE, 'versionName "1.4.37-beta11"')
-need(re.search(r"## \[1\.4\.37-beta11\]", read("CHANGELOG.md")) is not None,
+need("versionCode 159" in GRADLE, "versionCode 159")
+need('versionName "1.4.37-beta12"' in GRADLE, 'versionName "1.4.37-beta12"')
+need(re.search(r"## \[1\.4\.37-beta12\]", read("CHANGELOG.md")) is not None,
      "the CHANGELOG carries the beta6 section")
 
 print()

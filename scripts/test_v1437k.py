@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_v1437k.py — the v1.4.37-beta10 gate (THE MAINTAINER'S FOUR-TASK
 ROUND). Pins the maintainer's four field asks on top of the GEMINI'S
-INTERACTION + HIERARCHY round (versionCode 158 / versionName
+INTERACTION + HIERARCHY round (versionCode 159 / versionName
 "1.4.37-beta10"; the beta10 PRE-RELEASE on BOTH repos, /latest keeps
 serving 150/1.4.36):
 
@@ -33,7 +33,7 @@ serving 150/1.4.36):
      newTabInGroup handler (two doors: the folder 3-dot's PRIMARY + the
      group sheet's filled row), the three menus re-homed with their
      handlers byte-identical
-  E  VERSION PINS + THE DOCS: 158 / 1.4.37-beta11 in build.gradle, the
+  E  VERSION PINS + THE DOCS: 159 / 1.4.37-beta12 in build.gradle, the
      CHANGELOG section, the gate wired into release.sh, the sweep, the
      README session narrative under the 60 KB law
 
@@ -117,8 +117,11 @@ need("insertSearch" in read("app/src/main/java/com/bolt/browser/ui/DeepSettingsA
 need("Motion.applyActivityOpen(this);" in read(
         "app/src/main/java/com/bolt/browser/ui/BaseListActivity.java"),
      "the deep tree opens through the Motion choke point (the hub's successor)")
-need('"This page"' in BA and '"Library"' in BA,
-     "the two labeled grids on the page surface (the 3-dot sheet)")
+# v1.4.37-beta12 DATED RE-POINT (the one-menu dedup): the Library grid
+# RETIRED from the 3-dot — the page surface keeps ONE labeled grid
+# ("This page"); the library destinations are QS tiles
+need('"This page"' in BA and '"Library"' not in BA.split("protected void showMainMenu()")[1].split("protected MenuRow row(int icon")[0],
+     "the ONE labeled grid on the page surface (the Library grid retired to the QS)")
 need("R.string.cat_general" in read("app/src/main/java/com/bolt/browser/ui/DeepSettingsActivity.java")
      and "R.string.cat_tabs" in read("app/src/main/java/com/bolt/browser/ui/DeepSettingsActivity.java")
      and "R.string.cat_privacy" in read("app/src/main/java/com/bolt/browser/ui/DeepSettingsActivity.java")
@@ -136,13 +139,23 @@ need("Ui.launchSatellite(BrowserActivity.this, DeepSettingsActivity.class)" in B
 need("SettingsHomeActivity" not in BA
      and not os.path.exists("app/src/main/java/com/bolt/browser/ui/SettingsHomeActivity.java"),
      "the hub is GONE (P2's One Element = One Place; the deep tree owns everything)")
-need('"Exit"' in BA or "R.string.exit_browser" in BA,
-     "the Exit row stays on the sheet (re-homed to the Library tail)")
+# v1.4.37-beta12 DATED RE-POINT (2026-12-10, the one-menu dedup): the
+# Exit door re-homed AGAIN — the QS dock's CLOSE BOLT power button owns
+# it now (the 3-dot's Library grid retired; the confirm ask + the power
+# glyph survive verbatim)
+need('xlab.setText("Close Bolt")' in BA
+     and 'cx.setColorFilter(0xFFEF4444)' in BA,
+     "the Exit door: the QS dock's Close Bolt (the red power glyph)")
 need("confirmExit();" in BA and "ic_power" in BA,
      "the quiet Exit row keeps its handler + glyph")
-need('"Bolt AI"' in BA and '"Recently closed"' in BA,
-     "the merged surface: the hub's library grid lives on the 3-dot sheet "
-     "(Bolt AI + Recently closed re-homed)")
+need('new Tile("ai", R.drawable.ic_fire, "Bolt AI"' in read(
+        "app/src/main/java/com/bolt/browser/util/QuickTiles.java")
+     and 'new Tile("recent"' in read(
+        "app/src/main/java/com/bolt/browser/util/QuickTiles.java")
+     and 'new Tile("bookmarks"' in read(
+        "app/src/main/java/com/bolt/browser/util/QuickTiles.java"),
+     "the merged surface: the library grid lives on the QUICK SETTINGS "
+    "sheet (Bolt AI + Recently closed re-homed — beta12's move)")
 need('"Buttons", "The bottom bar' not in BA
      and '"Chrome", "The browser shell' not in BA
      and '"App icon"' not in BA,
@@ -151,17 +164,23 @@ need("Ui.launchSatellite(this, QuickActionsActivity.class);" in BA
      or "QuickActionsActivity.class" in read(
         "app/src/main/java/com/bolt/browser/ui/DeepSettingsActivity.java"),
      "the long-press remap keeps its door (the beta8 pin's successor)")
-need("zenToggleGrid(this, zenToggles())" in BA
+# v1.4.37-beta12 DATED RE-POINT (the one-menu dedup): the 3-dot sheet's
+# tier-1 quick-toggle grid RETIRED — the QS registry owns every toggle
+# family (the webdark/adshield tiles pinned by test_v1437l A)
+need("zenToggleGrid(this, zenToggles())" not in BA
      and 'new Tile("webdark"' in read("app/src/main/java/com/bolt/browser/util/QuickTiles.java")
      and 'new Tile("adshield"' in read("app/src/main/java/com/bolt/browser/util/QuickTiles.java"),
-     "the 3-dot quick-toggle grid + the two card families' tiles survive "
-     "(the quick sheet's registry)")
+     "the tier-1 grid retired + the QS registry's toggle tiles survive")
 need('"All settings"' in BA,
      "the All-settings row keeps its place (the fixed dock)")
-# the swipe-down close: the quick settings sheet rides the SHARED sheet door
+# the swipe-down close: the quick settings sheet rides the RISE door
+# (v1.4.37-beta12 P3 re-point: showSheetRise wraps the same
+# SwipeDismissLayout inside — closable by scrolling down holds — and
+# pre-sizes the window + slides it UP from the bottom edge; the
+# wrap-then-cut corpse that read as "slides down from the top" is dead)
 ss = BA.split("protected void showQuickSettings()")[1]
-need("com.bolt.browser.util.Ui.showSheetView(this, root);" in ss,
-     "the quick settings sheet rides showSheetView — SwipeDismissLayout inside (closable by scrolling down)")
+need("com.bolt.browser.util.Ui.showSheetRise(this, root, cap);" in ss,
+     "the quick settings sheet rides showSheetRise — SwipeDismissLayout inside (closable by scrolling down)")
 need("public static class SwipeDismissLayout extends FrameLayout" in UI
      and "canScrollVertically(-1)" in UI,
      "the swipe-dismiss law holds (top-of-scroll drag, the scrolled sheet keeps its scroll)")
@@ -241,9 +260,9 @@ need("Sleep tab" in co and "TabSleep.sleep(t)" in co,
 print()
 print("E. VERSION PINS + THE DOCS")
 print("-" * 64)
-need("versionCode 158" in GRADLE, "build.gradle versionCode 158")
-need('versionName "1.4.37-beta11"' in GRADLE, 'build.gradle versionName "1.4.37-beta11"')
-m = re.search(r"^## \[1\.4\.37-beta11\]", CHANGELOG, re.M)
+need("versionCode 159" in GRADLE, "build.gradle versionCode 159")
+need('versionName "1.4.37-beta12"' in GRADLE, 'build.gradle versionName "1.4.37-beta12"')
+m = re.search(r"^## \[1\.4\.37-beta12\]", CHANGELOG, re.M)
 need(m is not None, "the CHANGELOG carries the [1.4.37-beta10] section")
 need("test_v1437k.py" in REL, "the 102nd rung wired into release.sh")
 need(os.path.exists("scripts/repin_gates_1437k.py"),
@@ -259,4 +278,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("test_v1437k: ALL GREEN — the four-task round pinned (158 / 1.4.37-beta11)")
+print("test_v1437k: ALL GREEN — the four-task round pinned (159 / 1.4.37-beta12)")

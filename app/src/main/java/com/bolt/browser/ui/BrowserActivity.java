@@ -4511,9 +4511,9 @@ public class BrowserActivity extends AppCompatActivity {
      * sheet's own switches twice over — the per-site Ad Shield / Desktop
      * / Night (site dark) toggles duplicated the site sheet's "Ads and
      * trackers" / "Always desktop" / "Dark site" switches, and Reader is
-     * a quick settings pool tile. zenToggles() + zenToggleShield() +
-     * toggleSiteDark() are deleted with it; zenToggleDesktop SURVIVES
-     * (the quick settings' Desktop site tile rides it); siteDarkNow
+     * a quick settings pool tile. The zenToggles data builder, the shield
+     * toggle and the site-dark toggle are deleted with it; zenToggleDesktop
+     * SURVIVES (the quick settings' Desktop site tile rides it); siteDarkNow
      * survives (the dark-web signature + the smart-inversion laws read
      * it). Every per-site switch owns the site sheet now (One Element =
      * One Place).

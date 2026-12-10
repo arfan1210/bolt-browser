@@ -155,17 +155,31 @@ need("zenReload()" in BA and "zenReloadLabel()" in BA,
 section("D. THE ARC'S SUCCESSOR (the Zen Quick Sheet — wip7 re-point)")
 # wip7 re-point: BoltArcMenu.kt is DELETED; the five actions survive as
 # the quick-toggle grid + the sheet rows (pinned in test_v1437g D).
+# v1.4.37-beta12 DATED RE-POINT (2026-12-10, the one-menu dedup): the
+# tier-1 quick-toggle grid RETIRED from the 3-dot sheet — the quick
+# settings sheet's tiles own the toggles now (the QS registry's
+# adshield/desktop/reader/night ids + zenToggleDesktop's per-host law),
+# and the per-site switches own the site sheet. zenToggles() +
+# zenToggleShield() are deleted with the grid; the empty-domain guard
+# survives on zenToggleDesktop (the QS Desktop tile's own door).
 need(not os.path.exists(os.path.join(SRC,
         "app/src/main/java/com/bolt/browser/ui/BoltArcMenu.kt")),
      "BoltArcMenu.kt DELETED (the radial arc retired; wip7)")
-need("zenToggles()" in BA and "zenToggleShield()" in BA,
-     "the arc's shield law survives in zenToggleShield (the same site-adblock toggle)")
+need("zenToggles()" not in BA and "zenToggleShield()" not in BA,
+     "the tier-1 grid retired (zenToggles/zenToggleShield gone; the QS tiles own the toggles)")
+need("zenToggleDesktop" in BA,
+     "the arc's desktop law survives in zenToggleDesktop (the QS Desktop tile's door)")
 need('"Open a website first"' in BA,
      "the honest empty-domain guards survive")
-need('"Ad Shield"' in BA and '"Desktop"' in BA and '"Night"' in BA,
-     "the arc's Reader/Desktop/Settings actions live in the sheet")
-need("sessionBlockedNow()" in BA,
-     "the Shield badge/read still counts the real session blocks")
+need('new Tile("adshield"' in read("app/src/main/java/com/bolt/browser/util/QuickTiles.java")
+     and 'new Tile("desktop"' in read("app/src/main/java/com/bolt/browser/util/QuickTiles.java")
+     and 'new Tile("reader"' in read("app/src/main/java/com/bolt/browser/util/QuickTiles.java")
+     and 'new Tile("night"' in read("app/src/main/java/com/bolt/browser/util/QuickTiles.java"),
+     "the arc's Reader/Desktop/Night/Shield actions live in the QS registry")
+# v1.4.37-beta12: the session-blocks READ retired with the grid; the
+# counter itself survives in Volt.kt (the badge's own reader)
+need("fun sessionBlockedNow()" in read("app/src/main/java/com/bolt/browser/util/Volt.kt"),
+     "the Shield counter survives in Volt (the badge's own reader)")
 need("BoltArcMenu" not in BA, "no arc references remain in the host")
 
 # ---------------------------------------------------------------- E
@@ -201,14 +215,14 @@ need("6x7" not in BA.replace("v1.3.92", "").replace("THE PAGED MATRIX (the field
 
 # ---------------------------------------------------------------- G
 section("G. THE VERSION PINS + THE STATS WIRING")
-need("versionCode 158" in GRADLE, "versionCode 158")
-need('versionName "1.4.37-beta11"' in GRADLE, 'versionName "1.4.37-beta11"')
+need("versionCode 159" in GRADLE, "versionCode 159")
+need('versionName "1.4.37-beta12"' in GRADLE, 'versionName "1.4.37-beta12"')
 need("VoltStats.noteBlocked(BrowserActivity.this);" in BA.replace("\r", ""),
      "both network veto arms count real blocks")
 need(BA.count("VoltStats.noteBlocked(BrowserActivity.this);") >= 2,
      "the counter rides BOTH veto sites (main + child)")
 need("VoltStats.flush(this)" in BA, "the periodic flush rides onStop")
-need(re.search(r"## \[1\.4\.37-beta11\]", read("CHANGELOG.md")) is not None,
+need(re.search(r"## \[1\.4\.37-beta12\]", read("CHANGELOG.md")) is not None,
      "the CHANGELOG carries the beta6 section")
 
 print()

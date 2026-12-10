@@ -157,17 +157,19 @@ android {
         // THE ZEN ACTION SHEET + THE NEW-TAB-IN-GROUP DOOR (the redesigned
         // tab/group menus + opening new tabs inside any folder).
         // Full mechanics: scripts/test_v1437k.py (the 102nd rung).
-        // v1.4.37-beta11 (the Gemini round, 2026-12-10): THE QUICK SETTINGS
-        // SHEET (the surface settings rebuilt as the half-screen
-        // horizontally-paged tile sheet + the QuickTiles registry +
-        // customizer + the icon audit + the rename), THE DEEP SETTINGS
-        // TIER-1 (the live-subtitle law, the Quick Settings row, the
-        // backup pill, the hub retirement), THE COLOUR-ROW FIX (the compact
-        // one-line dot sheet) + THE ONE-MENU LAW (every action menu rides
-        // the zen action sheet), THE DESTRUCTIVE FAMILY (Row.danger).
-        // Full mechanics: scripts/test_v1437l.py (the 103rd rung).
-        versionCode 158
-        versionName "1.4.37-beta11"
+        // v1.4.37-beta12 (the matrix round, 2026-12-10): THE QUICK
+        // SETTINGS 4x4 MATRIX (16 tiles per page, weighted rows, the 66%
+        // pre-sized RISE window, the pinned-last Customize tile, the
+        // New-tab | Close-Bolt dock), THE REGISTRY GROWS the library
+        // family + Bolt AI + Duplicate (+ the dated beta11 migration),
+        // THE UNIFIED TILE LAW (Ui.zenTile), THE FLICKER FIX (the raw-
+        // coordinates law), THE GROUP-DESTINY TOGGLES (duplicate + the
+        // shortcut), THE ONE-MENU DEDUP (the tier-1 grid + the Library
+        // grid retired; Site zoom moved home) + THE RADIAL EMBER FAMILY
+        // (the lightning animations bloom from the center).
+        // Full mechanics: scripts/test_v1437m.py (the 104th rung).
+        versionCode 159
+        versionName "1.4.37-beta12"
         // v1.3.73 — THE SIZE LAW (user-set): the base APK must stay super
         // light (≤ 5-6 MB). v1.3.72 shipped ML Kit's bundled OCR models and
         // hit 23.4 MB — that is out of budget. OCR is now on-demand

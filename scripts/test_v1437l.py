@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1437l.py — the v1.4.37-beta11 gate (THE QUICK SETTINGS + DEEP
-SETTINGS + ONE-MENU ROUND; versionCode 158 / versionName "1.4.37-beta11";
+SETTINGS + ONE-MENU ROUND; versionCode 159 / versionName "1.4.37-beta12";
 the beta11 PRE-RELEASE on BOTH repos, /latest keeps serving 150/1.4.36).
 The maintainer's Gemini-spec round, four asks:
 
@@ -31,7 +31,7 @@ The maintainer's Gemini-spec round, four asks:
   D  P4 — THE DESTRUCTIVE FAMILY (Gemini's Tier-2 tail): the
      destructive/reset rows isolate in their own bottom card and paint
      the muted red (BaseListActivity.Row.danger, per-bind colour)
-  E  VERSION PINS + THE DOCS: 158 / 1.4.37-beta11 in build.gradle, the
+  E  VERSION PINS + THE DOCS: 159 / 1.4.37-beta12 in build.gradle, the
      CHANGELOG section, the gate wired into release.sh, the sweep, the
      README session narrative under the 60 KB law
 
@@ -90,11 +90,29 @@ need("R.drawable.ic_desktop" in QT and "R.drawable.ic_reader" in QT
      and "R.drawable.ic_globe" in QT and "R.drawable.ic_incognito" in QT
      and "R.drawable.ic_qr" in QT,
      "the pool five (desktop/reader/translate/private/QR) ride the registry")
-need(QT.count("new Tile(") == 14,
-     "the registry carries 14 tiles (9 default + the 5-tile pool)")
+# v1.4.37-beta12 DATED RE-POINT (P1, the registry grows the library):
+# 14 -> 23 tile literals (the 8 new: duplicate/ai/bookmarks/history/
+# downloads/saved/workspaces/recent + the pinned CUSTOMIZE tile that
+# is NOT in ALL — the sheet renderer appends it as the very last tile)
+need(QT.count("new Tile(") == 23,
+     "the registry carries 23 tile literals (22 registry + the pinned Customize)")
+need('new Tile("duplicate"' in QT and 'new Tile("ai"' in QT
+     and 'new Tile("bookmarks"' in QT and 'new Tile("history"' in QT
+     and 'new Tile("downloads"' in QT and 'new Tile("saved"' in QT
+     and 'new Tile("workspaces"' in QT and 'new Tile("recent"' in QT,
+     "the beta12 additions (duplicate + AI + the six library destinations)")
+need('public static final Tile CUSTOMIZE = new Tile("__customize__"' in QT
+     and 'R.drawable.ic_tune, "Customize"' in QT,
+     "THE PINNED CUSTOMIZE TILE (never in the user's reorderable set)")
 need('new Tile("theme"' in QT and 'new Tile("barpos"' in QT
      and 'new Tile("qr"' in QT,
-     "the default nine's bookends (theme first, barpos last)")
+     "the theme/barpos bookends + QR in the registry")
+need('"qr", "duplicate", "ai",' in QT
+     and '"bookmarks", "history", "downloads",' in QT,
+     "the beta12 default (15 user tiles — exactly one 4x4 page + the pinned Customize)")
+need("DEFAULT_BETA11" in QT and "raw.equals(old.toString())" in QT
+     and "save(c, Arrays.asList(DEFAULT))" in QT,
+     "the dated migration (a store still holding the beta11 default upgrades once)")
 need("if (t != null) out.add(t);" in QT
      and "if (out.isEmpty()) {" in QT,
      "unknown ids drop silently; an empty store falls back to DEFAULT")
@@ -111,42 +129,64 @@ need("protected void showQuickSettings()" in BA
      "showQuickSettings / closeQuickSettings (the renamed doors)")
 need("new androidx.recyclerview.widget.PagerSnapHelper().attachToRecyclerView(pages);" in BA,
      "the paged grid snaps one page at a time (PagerSnapHelper)")
-need("pageCount = (tiles.size() + 7) / 8" in BA,
-     "the 2x4 page math (8 tiles per page)")
+# v1.4.37-beta12 DATED RE-POINT (P3, the matrix round): the page math is
+# 4x4 now — 16 tiles per page (the maintainer's ask: "a 4*4 ... matrix,
+# scaled to fit the available area"), the rows weighted so the tiles scale
+need("pageCount = (tiles.size() + 15) / 16" in BA,
+     "the 4x4 page math (16 tiles per page)")
+need("for (int r = 0; r < 4; r++)" in BA and "for (int c2 = 0; c2 < 4; c2++)" in BA,
+     "the matrix: 4 rows x 4 columns")
+need("page.addView(rowL, new LinearLayout.LayoutParams(-1, 0, 1f))" in BA,
+     "THE FILL LAW: every row weighted — the tiles scale to the available area")
 need("Fx.dp(this, 32)" in BA.split("final int pageW")[1][:300]
      if "final int pageW" in BA else False,
      "the 32dp next-page peek makes horizontal scrolling obvious")
 need("qsRenderDots" in BA and "setVisibility(count > 1 ? View.VISIBLE : View.GONE)" in BA,
      "page dots render ONLY when tiles overflow one page")
-need("getResources().getDisplayMetrics().heightPixels * 0.5f" in BA
-     and "quickSheet.getWindow().setLayout(-1, cap)" in BA,
-     "THE HALF-SCREEN LAW: the window caps at 50% of the viewport")
+need("getResources().getDisplayMetrics().heightPixels * 0.66f" in BA
+     and "Ui.showSheetRise(this, root, cap);" in BA,
+     "THE 66% RISE WINDOW (the 60-70% ask; pre-sized before show — no wrap-then-cut)")
+need("public static Dialog showSheetRise(Activity a, View content, int heightPx)" in UI
+     and "w.setLayout(-1, h);              // the PRE-SIZED window (law 1)" in UI
+     and "wrap.setTranslationY(h);" in UI,
+     "THE RISE DOOR: the pre-sized window + the bottom-edge slide-up enter")
 need('"Quick Settings"' in BA and "LinearLayout.LayoutParams(0, -2, 1f)" in BA,
      "the top bar: the Quick Settings header + the page dots row")
 # ---- the fixed dock
 need('"All settings"' in BA
      and "Ui.launchSatellite(BrowserActivity.this, DeepSettingsActivity.class)" in BA,
      "the fixed All-settings row -> DeepSettingsActivity (one hop)")
-need('"Customize"' in BA
-     and "QuickTilesActivity.class" in BA.split('"Customize"')[1][:600],
-     "the fixed Customize button -> the tile customizer (the 3rd fixed button)")
-need('"Close"' in BA and "closeQuickSettings();" in BA.split('"Close"')[1][:600],
-     "the fixed Close button dismisses the sheet")
+# v1.4.37-beta12 DATED RE-POINT (P3, the matrix round): Customize moved
+# OUT of the dock (the maintainer's ask) — it is the PINNED LAST TILE of
+# the matrix now; the dock's 3rd button is NEW TAB; Close became CLOSE
+# BOLT (the red power glyph, the exit door re-homed, confirm kept)
+need('tiles.add(QuickTiles.CUSTOMIZE);' in BA
+     and 'case "__customize__":' in BA,
+     "THE PINNED CUSTOMIZE TILE — the very last matrix tile (the dock's successor)")
+need('nlab.setText("New tab")' in BA and 'openNewTab(null);' in BA.split('nlab.setText("New tab")')[1][:700],
+     "the dock's 3rd fixed button: New tab")
+need('xlab.setText("Close Bolt")' in BA and 'cx.setColorFilter(0xFFEF4444);' in BA
+     and 'confirmExit();' in BA.split('xlab.setText("Close Bolt")')[1][:700],
+     "the dock's Close Bolt: the red power icon + the confirm ask")
 dock = BA.split("THE FIXED DOCK")[1][:2400] if "THE FIXED DOCK" in BA else ""
 need("ZenTokens.divider(this)" in dock or "ZenTokens.divider(this)" in BA.split("the hairline between the pages and the fixed dock")[1][:400],
      "the 1px hairline separates the pages from the fixed dock")
-# ---- the tile anatomy + states
-cell = BA.split("private View qsTileCell")[1][:4200]
+# ---- the tile anatomy + states (v1.4.37-beta12 P2 re-point: THE
+# UNIFIED TILE LAW — Ui.zenTile owns the recipe now; qsTileCell is the
+# thin binding delegate — the same builder renders the 3-dot grids'
+# tiles and the quick-action strip: one style, size and colour)
+cell = UI.split("private static android.widget.LinearLayout zenTile" if False else "public static android.widget.LinearLayout zenTile")[1][:3400]
 need("blendARGB" in cell and "0.13f" in cell,
      "the ON paint: the 13% accent tint over the card")
-need("bg.setStroke(Math.max(1, Fx.dp(this, 1)), accent)" in cell,
+need("bg.setStroke(Math.max(1, Fx.dp(c, 1)), accent)" in cell,
      "the ON hairline is accent-tinted")
-need("ZenTokens.elevated(this)" in cell and "ZenTokens.hairline(this)" in cell,
+need("ZenTokens.elevated(c)" in cell and "ZenTokens.hairline(c)" in cell,
      "the OFF paint: elevated neutral + the muted hairline")
-need("Fx.dp(this, 24), Fx.dp(this, 24)" in cell and "setTextSize(11.5f)" in cell
-     and "setTextSize(10f)" in cell,
+need("Fx.dp(c, 24), Fx.dp(c, 24)" in cell and "lab.setTextSize(11.5f)" in cell
+     and "s.setTextSize(10f)" in cell,
      "the tile anatomy: 24dp glyph / 11.5sp label / 10sp state sub-label")
-need("qsState(t)" in cell and "BoltHintPopup.attach" in cell,
+need("qsState(t)" in BA.split("private View qsTileCell")[1][:700]
+     and "BoltHintPopup.attach(cell, label, hint)" in cell,
      "the live sub-label + the hold-to-explain on every tile")
 # ---- the live binding laws
 need("protected boolean qsOn(QuickTiles.Tile t)" in BA
@@ -305,9 +345,9 @@ need("cd.section = getString(R.string.clear_browsing_data);" in SI,
 print()
 print("E. VERSION PINS + THE DOCS")
 print("-" * 64)
-need("versionCode 158" in GRADLE, "build.gradle versionCode 158")
-need('versionName "1.4.37-beta11"' in GRADLE, 'build.gradle versionName "1.4.37-beta11"')
-m = re.search(r"^## \[1\.4\.37-beta11\]", CHANGELOG, re.M)
+need("versionCode 159" in GRADLE, "build.gradle versionCode 159")
+need('versionName "1.4.37-beta12"' in GRADLE, 'build.gradle versionName "1.4.37-beta12"')
+m = re.search(r"^## \[1\.4\.37-beta12\]", CHANGELOG, re.M)
 need(m is not None, "the CHANGELOG carries the [1.4.37-beta11] section")
 need("test_v1437l.py" in REL, "the 103rd rung wired into release.sh")
 need(REL.find("test_v1437l.py") > REL.find("test_v1437k.py"),
@@ -325,4 +365,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("test_v1437l: ALL GREEN — the quick settings + deep settings + one-menu round pinned (158 / 1.4.37-beta11)")
+print("test_v1437l: ALL GREEN — the quick settings + deep settings + one-menu round pinned (159 / 1.4.37-beta12)")

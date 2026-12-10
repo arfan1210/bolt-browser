@@ -159,7 +159,17 @@ mm = ba.split("protected void showMainMenu()")[1].split("protected MenuRow row(i
 # site sheet), toggleFullscreenMode + NightScreen (the surface sheet's
 # Display & comfort card). Every action stays reachable — the
 # reachability law holds at its new homes.
-for h in ("On this page", "Content blocking", "This site", "Save & capture",
+# v1.4.37-beta12 DATED RE-POINT (2026-12-10, the one-menu dedup): the
+# "Content blocking" + "This site" chunks RETIRED from the 3-dot sheet —
+# the Ad-blocking master row is the quick settings' Ad shield tile twice
+# over (QS owns every browser-wide toggle), and Site zoom moved HOME to
+# the site sheet's Appearance family (the per-site settings' own group).
+# The surviving chunks: On this page / Save & capture / Privacy &
+# identity / Display & media / AI & scripts — every retired row is
+# reachable at its new home (the reachability law): QR + Ad blocking +
+# Bolt AI + Workspaces + confirmExit (Close Bolt) live on the QUICK
+# SETTINGS sheet, Site zoom on the SITE sheet.
+for h in ("On this page", "Save & capture",
           "Privacy & identity", "Display & media", "AI & scripts"):
     need(f'headerRow("{h}")' in mm, f'the "{h}" chunk label')
 # v1.4.37-beta6 (wip7) DATED RE-POINT (2026-12-09): the wip7 restructure
@@ -167,16 +177,34 @@ for h in ("On this page", "Content blocking", "This site", "Save & capture",
 # choice sheet) and retired the menu's ProfilesActivity row (the
 # ONE-ROUTE law: Profiles lives UNDER Workspaces — the Workspaces row
 # carries the door). Every other row survives in its chunk.
-for probe in ("sharePageAsQr", "showOutline", "translatePage", "translateScreen",
-              "startInspector", "startTts", "adblockEnabled",
-              "siteZoomDialog", "addBookmark", "addShortcut",
+# v1.4.37-beta12 DATED RE-POINT (2026-12-10, the one-menu dedup): the
+# retired rows re-homed — sharePageAsQr (the QS QR tile's choice sheet),
+# adblockEnabled (the QS Ad shield tile), siteZoomDialog (the site
+# sheet's Appearance family), WorkspacesActivity (the QS Workspaces
+# tile), BoltAi.open (the QS Bolt AI tile), confirmExit (the QS dock's
+# Close Bolt power button). All checked in the QUICK SETTINGS segment
+# (qs) below; the surviving page rows stay pinned here.
+for probe in ("showOutline", "translatePage", "translateScreen",
+              "startInspector", "startTts",
+              "addBookmark", "addShortcut",
               "showSavePageSheet", "WatchLaterActivity", "AuthenticatorActivity",
-              "PasswordVaultActivity", "WorkspacesActivity",
+              "PasswordVaultActivity",
               "sleepOthersNow",
-              "enterPipIfEligible", "BoltAi.open", "showActiveScripts",
-              "UserscriptsActivity", "confirmExit"):
+              "enterPipIfEligible",
+              "showActiveScripts",
+              "UserscriptsActivity"):
     need(probe in mm, f"the {probe} row survives the reorganisation")
-need("WorkspacesActivity" in mm and "ProfilesActivity" not in mm,
+# the retired 3-dot rows' NEW HOMES (the one-menu dedup's reachability)
+qs = ba.split("protected boolean qsOn(")[1].split("protected void launchStamped")[0] if "protected boolean qsOn(" in ba else ""
+ssheet = ba.split("protected void showSiteSettings()")[1].split("protected MenuRow switchRow")[0] if "protected void showSiteSettings()" in ba else ""
+for probe, seg, home in (("sharePageAsQr", qs, "the QS QR tile"),
+                         ("adblockEnabled", qs, "the QS Ad shield tile"),
+                         ("BoltAi.open", qs, "the QS Bolt AI tile"),
+                         ("WorkspacesActivity", qs, "the QS Workspaces tile"),
+                         ("confirmExit", qs, "the QS Close Bolt dock button"),
+                         ("siteZoomDialog", ssheet, "the site sheet's zoom row")):
+    need(probe in seg, f"the {probe} row re-homed ({home})")
+need("WorkspacesActivity" in qs and "ProfilesActivity" not in mm,
      "the Profiles row retired under Workspaces (the ONE-ROUTE law; wip7 re-point)")
 # v1.4.37-beta7 DATED RE-POINT (2026-12-10, the Electric Zen P4): the
 # 16 daily actions (showOutline among them) became the COMPACT GRID
@@ -184,7 +212,9 @@ need("WorkspacesActivity" in mm and "ProfilesActivity" not in mm,
 # one-screen law: the daily 90% lands without a scroll). The ordering
 # law that still holds: every CHUNKED row sits under its own chunk
 # label (the AI probe), and the grid itself precedes the chunks.
-need(mm.find('headerRow("AI & scripts")') < mm.find("BoltAi.open"),
+# v1.4.37-beta12: BoltAi.open re-homed to the QS tile — the ordering
+# probe rides showActiveScripts (the chunk's own first row).
+need(mm.find('headerRow("AI & scripts")') < mm.find("showActiveScripts"),
      "the chunked rows sit under their chunk labels (wip7 re-point)")
 need("CompactMenuGrid.build" in mm
      and mm.find("CompactMenuGrid.build") < mm.find('headerRow("On this page")'),
@@ -691,8 +721,8 @@ public class Probe {
         need(rr.returncode == 0, "the probe runs green (the render-neighbour law end to end)")
 
 print("V — the version pin")
-need(re.search(r'versionCode 158\b', gradle) is not None, "versionCode 158")  # v1.4.11 re-point (2026-11-18): 124/1.4.10 -> 125/1.4.11 (the stability four-pack)  # v1.4.12 re-point (2026-11-18): 125/1.4.11 -> 126/1.4.12 (the usability five-pack)  # v1.4.13 re-point (2026-11-18): 126/1.4.12 -> 127/1.4.13 (the performance five-pack)  # v1.4.14 re-point (2026-11-18): 127/1.4.13 -> 128/1.4.14 (the interaction six-pack)  # v1.4.15 re-point (2026-11-18): 128/1.4.14 -> 129/1.4.15 (the responsiveness four-pack)  # v1.4.16 re-point (2026-11-18): 129/1.4.15 -> 130/1.4.16 (the reliability nine-pack)  # v1.4.17 re-point (2026-11-18): 130/1.4.16 -> 131/1.4.17 (the polish seven-pack)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
-need(re.search(r'versionName "1\.4\.37-beta11"', gradle) is not None, 'versionName "1.4.37-beta11"')  # v1.4.11 re-point (2026-11-18): 124/1.4.10 -> 125/1.4.11 (the stability four-pack)  # v1.4.12 re-point (2026-11-18): 125/1.4.11 -> 126/1.4.12 (the usability five-pack)  # v1.4.13 re-point (2026-11-18): 126/1.4.12 -> 127/1.4.13 (the performance five-pack)  # v1.4.14 re-point (2026-11-18): 127/1.4.13 -> 128/1.4.14 (the interaction six-pack)  # v1.4.15 re-point (2026-11-18): 128/1.4.14 -> 129/1.4.15 (the responsiveness four-pack)  # v1.4.16 re-point (2026-11-18): 129/1.4.15 -> 130/1.4.16 (the reliability nine-pack)  # v1.4.17 re-point (2026-11-18): 130/1.4.16 -> 131/1.4.17 (the polish seven-pack)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
+need(re.search(r'versionCode 159\b', gradle) is not None, "versionCode 159")  # v1.4.11 re-point (2026-11-18): 124/1.4.10 -> 125/1.4.11 (the stability four-pack)  # v1.4.12 re-point (2026-11-18): 125/1.4.11 -> 126/1.4.12 (the usability five-pack)  # v1.4.13 re-point (2026-11-18): 126/1.4.12 -> 127/1.4.13 (the performance five-pack)  # v1.4.14 re-point (2026-11-18): 127/1.4.13 -> 128/1.4.14 (the interaction six-pack)  # v1.4.15 re-point (2026-11-18): 128/1.4.14 -> 129/1.4.15 (the responsiveness four-pack)  # v1.4.16 re-point (2026-11-18): 129/1.4.15 -> 130/1.4.16 (the reliability nine-pack)  # v1.4.17 re-point (2026-11-18): 130/1.4.16 -> 131/1.4.17 (the polish seven-pack)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
+need(re.search(r'versionName "1\.4\.37-beta12"', gradle) is not None, 'versionName "1.4.37-beta12"')  # v1.4.11 re-point (2026-11-18): 124/1.4.10 -> 125/1.4.11 (the stability four-pack)  # v1.4.12 re-point (2026-11-18): 125/1.4.11 -> 126/1.4.12 (the usability five-pack)  # v1.4.13 re-point (2026-11-18): 126/1.4.12 -> 127/1.4.13 (the performance five-pack)  # v1.4.14 re-point (2026-11-18): 127/1.4.13 -> 128/1.4.14 (the interaction six-pack)  # v1.4.15 re-point (2026-11-18): 128/1.4.14 -> 129/1.4.15 (the responsiveness four-pack)  # v1.4.16 re-point (2026-11-18): 129/1.4.15 -> 130/1.4.16 (the reliability nine-pack)  # v1.4.17 re-point (2026-11-18): 130/1.4.16 -> 131/1.4.17 (the polish seven-pack)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
 entries = re.findall(r'<item>([^<]+)</item>', strs.split('name="about_changelog"')[1]) if 'name="about_changelog"' in strs else []
 need(entries and entries[19].startswith("1.4.18|"), "the About changelog's newest entry is 1.4.13 (the label law; v1.4.11 re-point 2026-11-18)")  # v1.4.11 re-point (2026-11-18): 124/1.4.10 -> 125/1.4.11 (the stability four-pack)  # v1.4.12 re-point (2026-11-18): 125/1.4.11 -> 126/1.4.12 (the usability five-pack)  # v1.4.13 re-point (2026-11-18): 126/1.4.12 -> 127/1.4.13 (the performance five-pack)  # v1.4.14 re-point (2026-11-18): 127/1.4.13 -> 128/1.4.14 (the interaction six-pack)  # v1.4.15 re-point (2026-11-18): 128/1.4.14 -> 129/1.4.15 (the responsiveness four-pack)  # v1.4.16 re-point (2026-11-18): 129/1.4.15 -> 130/1.4.16 (the reliability nine-pack)  # v1.4.17 re-point (2026-11-18): 130/1.4.16 -> 131/1.4.17 (the polish seven-pack)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): every About-changelog pin slid one slot down (1.4.19 landed at [0])  # v1.4.20 re-point (2026-11-20): every About-changelog pin slid one slot down (1.4.20 landed at [0])  # v1.4.21 re-point (2026-11-20): every About-changelog pin slid one slot down (1.4.21 landed at [0])  # v1.4.23 re-point (2026-11-20): every About-changelog pin slid one slot down (1.4.23 landed at [0])  # v1.4.24 re-point (2026-11-21): every About-changelog pin slid one slot down (1.4.24 landed at [0])  # v1.4.25 re-point (2026-11-21): every About-changelog pin slid one slot down (1.4.25 landed at [0])  # v1.4.26 re-point (2026-11-21): every About-changelog pin slid one slot down (1.4.26 landed at [0])  # v1.4.27 re-point (2026-11-22): every About-changelog pin slid one slot down (1.4.27 landed at [0])  # v1.4.28 re-point (2026-11-22): every About-changelog pin slid one slot down (1.4.28 landed at [0])  # v1.4.29 re-point (2026-11-24): every About-changelog pin slid one slot down (1.4.29 landed at [0])  # v1.4.30 re-point (2026-11-24): every About-changelog pin slid one slot down (1.4.30 landed at [0])  # v1.4.31 re-point (2026-11-25): every About-changelog pin slid one slot down (1.4.31 landed at [0])  # v1.4.32 re-point (2026-11-26): every About-changelog pin slid one slot down (1.4.32 landed at [0])  # v1.4.33 re-point (2026-11-27): every About-changelog pin slid one slot down (1.4.33 landed at [0])  # v1.4.34 re-point (2026-11-27): every About-changelog pin slid one slot down (1.4.34 landed at [0])  # v1.4.35 re-point (2026-11-30): every About-changelog pin slid one slot down (1.4.35 landed at [0])  # v1.4.36 re-point ((2026-12-01)): every About-changelog pin slid one slot down (1.4.36 landed at [0])
 

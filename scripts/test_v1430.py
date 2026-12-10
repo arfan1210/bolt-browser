@@ -85,8 +85,8 @@ settings = read("app/src/main/java/com/bolt/browser/ui/SettingsItemsActivity.jav
 readme = read("README.md")
 
 print("A — version pins")
-need("versionCode 158" in gradle and 'versionName "1.4.37-beta11"' in gradle,
-     "build.gradle pins 158 / 1.4.37-beta11")
+need("versionCode 159" in gradle and 'versionName "1.4.37-beta12"' in gradle,
+     "build.gradle pins 159 / 1.4.37-beta12")
 need('<item>1.4.30|' in strings,
      "the About changelog carries the 1.4.30 line at [0] (newest first)")
 i30 = strings.find("<item>1.4.30|")

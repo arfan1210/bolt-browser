@@ -444,58 +444,70 @@ patches in `download/` BEFORE risky ops), and the keystore discipline
 any use). The v1.4.29 session then proved the recovery path end to
 end in a fresh sandbox.
 
+**v1.4.37-beta12 — THE MATRIX ROUND: the 4x4 quick settings + the
+flicker fix + the radial animations + the one-menu dedup** (the
+forty-second session, 2026-12-10; full mechanics: test_v1437m.py the 104th
+rung + CHANGELOG [1.4.37-beta12]). The maintainer's seven field asks,
+every one inspected-first. P3 — THE 4x4 MATRIX: every quick-settings
+page is a 4-column x 4-row grid (SIXTEEN tiles, weighted rows so the
+tiles scale to the available area); THE 66% RISE WINDOW (the window
+PRE-SIZED before show + the sheet sliding UP from the bottom edge —
+THE WRAP-THEN-CUT CORPSE: the old wrap-content window let the weighted
+grid grab the whole screen height, then the post-layout cap cut it
+back — THAT is what read as "slides from up to down"); the new dock
+(All settings + New tab | CLOSE BOLT — the red power glyph, the exit
+confirm kept); THE PINNED CUSTOMIZE TILE (always the very last matrix
+tile, never in the reorderable registry). P1 — THE REGISTRY GROWS
+14 → 22 (the library family + Bolt AI + Duplicate; QR promoted to the
+default = 15 user tiles, exactly one full page; the dated beta11→beta12
+default migration — a re-picked list rides untouched). P4 — THE FLICKER
+FIX, found by reasoning: the swipe-dismiss tracked LOCAL getY() into
+translationY — local Y shifts with the view's OWN translation, so every
+event solved T_new = D − T_prev, a PERIOD-2 OSCILLATION (the
+"flickers between two positions repeatedly"); THE RAW-COORDINATES LAW
+(1:1 finger tracking) + the arm-point rebase + the dominant-downward-
+axis guard (a horizontal matrix swipe never arms the dismiss). P5 —
+THE GROUP-DESTINY TOGGLES (both default ON, the maintainer's stated
+default): TabManager.duplicate (ONE backend for the QS Duplicate tile
+AND the per-card duplicate — the copy joins the source's folder) +
+TabManager.addTabInGroup (the hold-the-tab-count-button shortcut opens
+inside the folder being read) + the two Tabs settings rows. P7 — THE
+RADIAL EMBER FAMILY: every lifecycle animation paints from the EXACT
+CENTER (the radial bloom / the center pulse / the collapse-to-ember;
+eased cubics + pure cross-fade exits — the most-used style is the
+cross-fade, per the ask; the jagged top-down bolt + the flicker cuts
+retired). P2 — THE UNIFIED TILE LAW: Ui.zenTile owns every button tile
+(the QS cells, the compact grids, the quick-action strip — one style,
+size and colour). P6 — THE ONE-MENU DEDUP: the QS owns every
+browser-wide toggle + the library + AI + QR + Duplicate + the power
+door; the SITE SHEET owns every per-site setting (Site zoom moved
+home to its Appearance family); the 3-DOT keeps only this-page actions
+(the tier-1 toggle grid + the Library grid + the QR tile + the Bolt AI
+row + the Ad-blocking master row all retired from it).
+ENVIRONMENT: the seventh recycle ate the grafted JDK —
+setup_toolchain.sh rebuilt it lossless (the dpkg-deb graft recipe held
+again). VERIFIED: assembleDebug green on every problem; the full
+ladder + the Robolectric suite + the signed APK in this session's
+release run.
+
 **v1.4.37-beta11 — THE GEMINI ROUND: QUICK SETTINGS + DEEP SETTINGS +
-ONE-MENU** (the forty-first session, 2026-12-10; full mechanics:
-test_v1437l.py the 103rd rung + CHANGELOG [1.4.37-beta11]). The
-maintainer's four asks built on Gemini's Zen spec, every piece
-inspected-first. P1 — THE QUICK SETTINGS SHEET: the surface settings
-REBUILT as the half-screen sheet (the window caps at 50% viewport; the
-content targets 44-48%): the body is a horizontally-PAGED 2x4 TILE grid
-(PagerSnapHelper + the 32dp next-page peek; page dots only past one
-page; NO vertical lists), every tile a 24dp audited glyph + a 1-2 word
-label + a LIVE state sub-label; ON = the 13% accent tint + accent
-hairline, OFF = elevated + muted hairline. THE FIXED DOCK never scrolls
-horizontally: the All-settings list row over the Customize | Close
-split. THE REGISTRY (util/QuickTiles.java, the qsTiles pref): 14 tiles,
-default 9 + a 5-tile pool; unknown ids drop, an empty store falls back.
-THE CUSTOMIZER (QuickTilesActivity on ZenSubActivity): drag-reorder +
-the x removes + the + adds + Reset, per-swap commits (the group-sheet
-law). THE ICON AUDIT (the "buttons which do not convey what they do"
-ask): six new glyphs (ic_theme, ic_webdark, ic_motion — animations wore
-a GEAR, the exact wrong-conveyance complaint, ic_datasaver, ic_barpos,
-ic_palette) + the shield owns Ad shield. The handlers are
-byte-identical to the beta10 sheet's (the P6d in-window doors, the live
-glass channel, T6 auto-close). The rename: surfaceSheet -> quickSheet,
-"Quick settings button" everywhere. P2 — THE DEEP SETTINGS TIER-1: the
-LIVE-SUBTITLE law (every category sub reads live values — the engine,
-the mode + motion tier, the groups position, the shield + app lock, the
-volume, the vault count, the UA; the description survives as the
-hold-to-explain hint), the Quick Settings row at the tree's top (the
-customizer's second door), the backup pill in the header, THE HUB
-RETIREMENT (SettingsHomeActivity deleted — One Element = One Place).
-P3 — THE COLOUR-ROW FIX + THE ONE-MENU LAW: Ui.choiceSheetColors (the
-slim glyph+title line, ALL 8 dots on ONE horizontal line — 24dp circles,
-the white ring + 2dp inner gap active, 45%-alpha inactive; ~64dp tall, a
-quarter of the thick 8-row text list) + Ui.colorDot shared with the
-create-group sheet; EVERY action-kind menu migrated to Ui.actionSheet
-(16 calls across 9 screens — the tabs 3-dot the named ask, wearing
-trailing value chips; handlers byte-identical); the genuine pickers
-stay choiceSheet (radio semantics never wear the action renderer). P4 —
-THE DESTRUCTIVE FAMILY: BaseListActivity.Row.danger paints the wipe
-rows the muted red PER BIND (a recycled row never keeps it); Privacy's
-clear-data rows isolate in their own bottom card. FUTURE PLANS (the
-open tail): the Tier-2 INLINE SLIDERS (a live-value badge + a
-tap-to-reset, the numeric rows like text zoom + the hibernate timer),
-the deep settings' search growing the per-ROW deep-link jumps (it
-deep-links to the owning screen today), the quick sheet's tile POOL
-growing the per-site rows (desktop/reader/translate ride the pool
-already; site-specific toggles like JS/cookies may follow), and the
-field read-backs on the whole beta series stay open (the beta11
-re-test: the tile sheet on a real device — the half-screen cap at
-fontScale 1.3 is the riskiest new surface). THE SURGERY CORPSE (P1,
-dated): a walk-back anchor compared strip()=='/**' against a
-single-line '/**' comment opener — 255 lines swallowed; startswith()
-+ post-conditions BEFORE the write is the law.
+ONE-MENU** (the forty-first session, 2026-12-10 — compressed to the
+era-history law 2026-12-10; the full mechanics live in test_v1437l.py
+the 103rd rung + the CHANGELOG's [1.4.37-beta11] table). The maintainer's
+four Gemini-spec asks: P1 — THE QUICK SETTINGS SHEET (the surface
+settings rebuilt as the half-screen horizontally-paged 2x4 tile grid +
+the QuickTiles registry (14 tiles: 9 default + a 5-pool) + the
+QuickTilesActivity customizer (drag/x/+/Reset) + the six-audited-glyph
+icon audit + the surfaceSheet->quickSheet rename); P2 — THE DEEP
+SETTINGS TIER-1 (the LIVE-SUBTITLE law on every category row, the Quick
+Settings row, the backup pill, THE HUB RETIREMENT — SettingsHomeActivity
+deleted); P3 — THE COLOUR-ROW FIX + THE ONE-MENU LAW (Ui.choiceSheetColors
+— all 8 dots on ONE line; every action-kind menu migrated to
+Ui.actionSheet across 9 screens, the pickers stay choiceSheet); P4 — THE
+DESTRUCTIVE FAMILY (Row.danger paints the wipe rows the muted red PER
+BIND). THE SURGERY CORPSE (P1, dated): a walk-back anchor compared
+strip()=='/**' against a single-line '/**' opener — 255 lines
+swallowed; startswith() + post-conditions BEFORE the write is the law.
 
 **v1.4.37-beta10 — THE MAINTAINER'S FOUR-TASK ROUND** (the fortieth
 session, 2026-12-10; full mechanics: test_v1437k.py the 102nd rung +
@@ -886,44 +898,27 @@ policy=idle10m-recent4); the live passkey ceremony through the <= 3 KB
 bootstrap; the Web chip's cited table answer + the once-per-run confirm
 (never incognito); the wide-table + popup-prompt exercises.
 
-**Plans / candidates for future versions (the beta10 edition, 2026-12-10):**
+**Plans / candidates for future versions (the beta12 edition, 2026-12-10):**
 - THE LAUNCH LAW stays forever.
-- THE BETA10 FIELD RE-TEST (the quick re-test list): the tab-count badge
-  (the THICK ring back + the 26dp home-footprint box at 1-2-3-digit
-  counts, on light + dark + glass); the ONE SURFACE MENU (3-bar → the
-  one sheet: the Search pill opens the hub focused + keyboard, the
-  three grids, All-settings → the deep tree, Exit; the swipe-down
-  dismissal at top-of-scroll; a scrolled sheet keeps its scroll); the
-  theme accordance (the halo + the lightning on every skin — Classic
-  blue, Aura violet, Mono, Origins, Pulse + a picked accent + private
-  violet); the new-tab-in-group door (the folder 3-dot's primary + the
-  group sheet's filled row; the new tab lands after the folder's last
-  member and opens); the redesigned action menus (the glyph wells, the
-  red destructive tail, the color swatch, every kept action).
-- RE-UPLOAD the QR field photo (upload/IMG20261121144850.jpg) — the
-  sixth recycle ate it and the v1.4.35/36 gates' real-photo legs now
-  SKIP environmental (re-arming needs no code change; the standing
-  beta5-9 re-test rows carry the scanner checks).
-- The producer-transform law wants more device read-backs: does the
-  producer rotation actually explain the Realme's 90° (the diag's
-  `producer=` value tells us instantly), or was it the sensor
-  mis-report (the user offset then carries it — and the read-back
-  tells us which)?
-- The grounding quota behavior wants one deliberate read-back: a free
-  Gemini key driven past its grounding quota — confirm the bare-retry
-  → keyless → honest-error ladder fires exactly as gated.
-- The popup return watchdog wants its timing read-back on a slow
-  network (6 s is a guess that must meet real consent pages; the door
-  lines will say whether the watchdog fires before the RP's own
-  window.close).
-- (carried) The jlatexmath optional pack lands at ~289 KB one-time;
-  the EasyList/EasyPrivacy snapshots remain the next APK-size lever.
-- (carried) The engine-chip logo could still mirror on the toolbar
-  URL-bar glyph and the home search widget.
-- (carried) ACTION_VIEW links from other apps still resolve into
-  whichever face the OS picked.
-- (carried) The bundled EasyList/EasyPrivacy snapshot refresh stays a
-  candidate.
+- THE BETA12 FIELD RE-TEST (the quick re-test list): the 4x4 matrix on
+  a real device (the 66% window + the rise + the weighted-row scaling
+  at fontScale 1.3); the pinned Customize tile at the end of every
+  page; the red Close Bolt (the confirm ask); the flicker fix (a SLOW
+  drag-and-hold on any menu — the sheet must track 1:1, no flicker);
+  the radial animations (startup bloom, the new-tab pulse, the exit
+  ember — all from the center); the duplicate tile + the two group
+  toggles (duplicate + hold-tabs joining the folder being read); the
+  one-menu dedup (every retired 3-dot row reachable at its new home).
+- (carried) RE-UPLOAD the QR field photo (upload/IMG20261121144850.jpg)
+  — the v1.4.35/36 gates' real-photo legs still SKIP environmental.
+- (carried) The Tier-2 INLINE SLIDERS (a live-value badge + a
+  tap-to-reset, the numeric rows like text zoom + the hibernate timer).
+- (carried) The deep settings' search growing the per-ROW deep-links.
+- (carried) The quick sheet's tile pool growing the per-site rows
+  (site-specific toggles like JS/cookies may follow).
+- (carried) The producer-transform + grounding-quota + popup-watchdog
+  read-backs; the jlatexmath pack + the filter snapshot refresh stay
+  the APK-size levers.
 
 
 ## License

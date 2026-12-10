@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_v1437i.py — the v1.4.37-beta8 gate (GEMINI'S DECLUTTER + MOTION
 round). Pins Gemini's second audit of the beta7 tree on top of the ELECTRIC
-ZEN round (versionCode 158 / versionName "1.4.37-beta11"; the beta8
+ZEN round (versionCode 159 / versionName "1.4.37-beta12"; the beta8
 PRE-RELEASE on BOTH repos, /latest keeps serving 150/1.4.36):
 
   A  THE BOTTOM BAR RE-SHAPE: the inline tab strip RETIRED (no tab_strip in
@@ -41,7 +41,7 @@ PRE-RELEASE on BOTH repos, /latest keeps serving 150/1.4.36):
   F  THE STOCK-DIALOG RETIREMENT: ZERO AlertDialog.Builder across the
      audited surfaces; the shared ZEN doors (askSheet / inputSheet /
      noticeSheet / showFormSheet with the FormSave gate)
-  G  VERSION PINS: 158 / 1.4.37-beta11 + the CHANGELOG section
+  G  VERSION PINS: 159 / 1.4.37-beta12 + the CHANGELOG section
 """
 import os
 import re
@@ -214,17 +214,18 @@ need('"Buttons & bars"' in APPEAR and '"Surface & chrome"' in APPEAR
 need('"Adaptive glass"' in APPEAR and "adaptiveGlass" in BA,
      "the adaptive-glass toggle (the pref gates the luminance verdict)")
 # v1.4.37-beta11 re-point (P2): the surface sheet IS the QUICK SETTINGS
-# sheet now (showQuickSettings, the paged tile grid — test_v1437l A);
-# the 3-dot sheet keeps the tier-1 quick toggle grid (zenToggleGrid).
-need("showQuickSettings" in BA and "zenToggleGrid(this, zenToggles())" in BA,
-     "the quick settings sheet + the 3-dot sheet's quick-toggle grid")
+# sheet now (showQuickSettings, the paged tile grid — test_v1437l A).
+# v1.4.37-beta12 re-point (the one-menu dedup): the 3-dot sheet's tier-1
+# quick-toggle grid RETIRED — the QS registry's tiles own every toggle
+# (the QS sheet + its own tiles are the one surface now).
+need("showQuickSettings" in BA and "zenToggleGrid(this, zenToggles())" not in BA,
+     "the quick settings sheet owns every toggle (the tier-1 grid retired)")
 need('"All settings"' in BA and "QuickActionsActivity.class" in SETHOME,
      "the sheet's dock row + the customizer's deep index door")
 need("CompactMenuGrid.build(this, pageTiles)" in SETHOME
-     and "CompactMenuGrid.build(this, libTiles)" in SETHOME
+     and 'new Tile("bookmarks"' in read("app/src/main/java/com/bolt/browser/util/QuickTiles.java")
      and '"Buttons & bars"' in APPEAR,
-     "the compact tile grids live on the 3-dot sheet (the hub's "
-     "successor; the appearance door lives in Appearance)")
+     "the compact tile grid lives on the 3-dot sheet + the library tiles on the QS (the hub's successor)")
 need('new Tile("fullscreen"' in read("app/src/main/java/com/bolt/browser/util/QuickTiles.java")
      and 'new Tile("adshield"' in read("app/src/main/java/com/bolt/browser/util/QuickTiles.java"),
      "the Fullscreen + Ad-shield TOGGLE tiles (the switch card's "
@@ -277,9 +278,9 @@ need("interface FormSave { boolean save(); }" in UI
 
 # ---------------------------------------------------------------- G
 section("G. VERSION PINS")
-need("versionCode 158" in GRADLE, "versionCode 158")
-need('versionName "1.4.37-beta11"' in GRADLE, 'versionName "1.4.37-beta11"')
-need(re.search(r"## \[1\.4\.37-beta11\]", CHANGELOG) is not None,
+need("versionCode 159" in GRADLE, "versionCode 159")
+need('versionName "1.4.37-beta12"' in GRADLE, 'versionName "1.4.37-beta12"')
+need(re.search(r"## \[1\.4\.37-beta12\]", CHANGELOG) is not None,
      "the CHANGELOG carries the beta8 section")
 need(re.search(r"## \[1\.4\.37-beta[7]\]", CHANGELOG) is not None,
      "the beta7 section survives as history (the pre-release stays live)")  # the [7] class (not the literal 'beta7') keeps the escaped-form sweep from re-pinning THIS history pin — dated 2026-12-10

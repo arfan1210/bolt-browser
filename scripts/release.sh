@@ -911,6 +911,20 @@ python3 scripts/test_v1437k.py
 # stay choiceSheet; THE DESTRUCTIVE FAMILY — Row.danger paints the wipe
 # rows; versionCode 158 / versionName 1.4.37-beta11)
 python3 scripts/test_v1437l.py
+# v1.4.37-beta12 (the matrix round, 2026-12-10: the quick settings 4x4
+# MATRIX — 16 tiles per page, the weighted rows that scale to fit, the
+# 66% PRE-SIZED rise window, the New-tab | Close-Bolt dock with the red
+# power glyph, the pinned-last Customize tile; THE REGISTRY GROWS the
+# library family + Bolt AI + Duplicate + the dated beta11 migration;
+# THE UNIFIED TILE LAW (Ui.zenTile owns every tile); THE FLICKER FIX —
+# the raw-coordinates law (the period-2 oscillation corpse); THE
+# GROUP-DESTINY TOGGLES (the duplicate law + the hold-tabs shortcut,
+# both default in-group); THE ONE-MENU DEDUP (the tier-1 toggle grid +
+# the Library grid + the QR tile + the Bolt AI row + the Ad-blocking
+# master row retired from the 3-dot; Site zoom moved home to the site
+# sheet) + THE RADIAL EMBER FAMILY (every lightning animation blooms
+# from the exact center); versionCode 159 / versionName 1.4.37-beta12)
+python3 scripts/test_v1437m.py
 mark gates
 fi
 

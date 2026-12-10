@@ -77,8 +77,8 @@ readme = read("README.md")
 boot_js = read("app/src/main/assets/webauthn_bootstrap.js")
 
 print("A — version pins")
-need("versionCode 158" in gradle and 'versionName "1.4.37-beta11"' in gradle,
-     "build.gradle pins 158 / 1.4.37-beta11")
+need("versionCode 159" in gradle and 'versionName "1.4.37-beta12"' in gradle,
+     "build.gradle pins 159 / 1.4.37-beta12")
 need('<item>1.4.32|' in strings,
      "the About changelog carries the 1.4.32 line at [0] (newest first)")
 i32 = strings.find("<item>1.4.32|")

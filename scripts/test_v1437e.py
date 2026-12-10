@@ -20,7 +20,7 @@ RMX2020 read-back 12-02 16:37-16:50):
   F  P6 the Opera-style tiles (TileTitles, the vertical tile, the
      width law, the 320/360/411dp Robolectric probe)
   G  P7 the diag hygiene (the summary clears, fps n/a, site=blank)
-  H  the version pins (158 / 1.4.37-beta11) + the RED/GREEN evidence +
+  H  the version pins (159 / 1.4.37-beta12) + the RED/GREEN evidence +
      the compiled decision-class row sweep on the REAL ScrollChainGate /
      EdgeExclusion / TileTitles / BgPlayGate
 """
@@ -242,12 +242,19 @@ need(cardrow == ""
 # RETIRED with the category-grid restructure (the grid tiles own the
 # single-line ellipsize law through CompactMenuGrid; the hub's surviving
 # toggleRow rows keep the same text laws). The pin moves to the grid.
+# v1.4.37-beta12 DATED RE-POINT (2026-12-10, THE UNIFIED TILE LAW): the
+# grid's cell builder DELEGATES to Ui.zenTile now — the single-line
+# ellipsize law lives in the unified tile recipe (the same builder the
+# quick settings + the strip render).
 need("measureTileTitle" not in sethome_live
-     and "tv.ellipsize = TextUtils.TruncateAt.END" in open(
+     and ("tv.ellipsize = TextUtils.TruncateAt.END" in open(
          "app/src/main/java/com/bolt/browser/util/CompactMenuGrid.kt",
-         encoding="utf8").read(),
-     "the compact tiles' single-line ellipsize owns the tail (beta8 "
-     "re-point: the hub's zen rows retired with the grid)")
+         encoding="utf8").read()
+         or "lab.setEllipsize(android.text.TextUtils.TruncateAt.END)" in open(
+             "app/src/main/java/com/bolt/browser/util/Ui.java",
+             encoding="utf8").read()),
+     "the compact tiles' single-line ellipsize owns the tail (beta12's "
+     "re-point: the unified Ui.zenTile recipe)")
 # v1.4.37-beta6 (wip7) DATED RE-POINT (2026-12-09): TileTitles'
 # abbreviations RETIRED (the Zen round's full-title law); the section
 # screens render the FULL title + the concise 1-line description beside
@@ -272,8 +279,8 @@ need("setTextColor(Fx.dim(this));" in sethome_live
 need("TileLayoutProbe" in tileprobe and "320, 360, 411" in tileprobe,
      "the Robolectric layout probe: the tile inflates at 320/360/411 dp "
      "with zero clipped/overlapping text")
-need('versionCode 158' in gradle and 'versionName "1.4.37-beta11"' in gradle,
-     "the tiles keep the pref census (the build pins 158/1.4.37-beta11)")
+need('versionCode 159' in gradle and 'versionName "1.4.37-beta12"' in gradle,
+     "the tiles keep the pref census (the build pins 159/1.4.37-beta12)")
 
 # ----------------------------------------------------------------------
 section("G — P7 THE DIAG HYGIENE")
@@ -293,8 +300,8 @@ need('site = "blank"' in s21,
 
 # ----------------------------------------------------------------------
 section("H — THE VERSION PINS + THE EVIDENCE + THE COMPILED ROWS")
-need('versionName "1.4.37-beta11"' in gradle and 'versionCode 158' in gradle,
-     'build.gradle pins 158 / 1.4.37-beta11 (the beta5 pre-release '
+need('versionName "1.4.37-beta12"' in gradle and 'versionCode 159' in gradle,
+     'build.gradle pins 159 / 1.4.37-beta12 (the beta5 pre-release '
      'shape; /latest keeps 150/1.4.36 — the FIELD-FIRST GATE)')
 for ev in ("scripts/v1437e/red_v1437e_evidence.txt",
            "scripts/v1437e/green_v1437e_evidence.txt",
