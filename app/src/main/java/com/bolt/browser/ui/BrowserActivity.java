@@ -102,32 +102,27 @@ public class BrowserActivity extends AppCompatActivity {
             btnTtsPlay, btnTtsStop, fabMedia;
     /** v1.3.35: the tabs button IS the count square (tv_tab_count) — a
      *  TextView, not an ImageButton (the old 4-square icon + overlaid
-     *  number was the "number overlaps the borders" bug). */
+     *  number was the "number overlaps the borders" bug).
+     *  v1.4.37-beta8 (P1): the numbered badge rides the BOTTOM BAR directly
+     *  right of Home — the capsule's count pill retired (One Element = One
+     *  Place; the count lives next to what it counts). btnTabs aliases the
+     *  same view so the subclasses' null-safe references stay valid. */
     protected View btnTabs;
     protected TextView tvUrl, tvTabCount, tvFindCount, tvTtsStatus;
     protected ImageView ivLock;
     protected View vProgress;
     /** v1.4.37-beta6 (WIP 6 P2) — THE BOLT CAPSULE (the Volt skin's
      *  floating omnibox): the glass pill row, its host frame (the height +
-     *  inset morph target), the arc trigger + its glyph, the counter chip,
-     *  and the 2.5dp gradient sparkline. All VISIBLE only under skin 5
-     *  (applyVoltCapsule); every other skin renders the classic url bar. */
+     *  inset morph target), the arc trigger + its glyph, and the 2.5dp
+     *  gradient sparkline. All VISIBLE only under skin 5
+     *  (applyVoltCapsule); every other skin renders the classic url bar.
+     *  v1.4.37-beta8 (P1): the count chip element retired — the numbered
+     *  tabs button now rides the bottom bar right of Home. */
     protected View urlPill, urlCapsule, boltArc, vSpark;
     protected ImageView ivBolt;
-    protected TextView tvCapsuleCount;
-    // v1.4.37-beta7 (P2) — THE BOTTOM TAB STRIP + the surface trigger
-    protected android.widget.HorizontalScrollView tabStrip;
-    protected LinearLayout tabStripItems;
-    protected View tabStripWrap, tabStripRail;
+    // v1.4.37-beta7 (P2) — the bottom-right surface-settings trigger
+    // (the 3-bar menu glyph since beta8's P1 — ic_menu_3bars)
     protected ImageButton btnSurface;
-    /** the strip's cheap change signature (rebuild only on real change). */
-    protected String tabStripSig = "";
-    /** v1.4.37-beta7 (P5) — the battery law's flag: true while paused —
-     *  the halo animates ONLY on a living screen (zero background CPU). */
-    protected boolean lifecycleHalted = false;
-    /** the active pill's Arc-Pulse halo (stopped + replaced on every
-     *  rebuild; the battery law — one animator, owned). */
-    protected com.bolt.browser.util.BoltTabHighlightDrawable stripHalo;
     /** the capsule collapse state: true = the 34dp mini-pill. */
     protected boolean capsuleCollapsed;
     /** the collapse morph position (0 = expanded, 1 = collapsed) — the
@@ -1058,10 +1053,6 @@ public class BrowserActivity extends AppCompatActivity {
 
     @Override
     protected void onResume() {
-        // v1.4.37-beta7 (P5) — the battery law's other half: the halo
-        // resumes with the screen (a paused-flag strip rebuild deferred it)
-        lifecycleHalted = false;
-        try { if (stripHalo != null) stripHalo.start(); } catch (Throwable ignored) {}
         // v1.4.37-beta7 (P6) — THE IGNITION STRIKE (the spec §7): once per
         // PROCESS (LightningFx's own guard — a warm resume never re-strikes);
         // non-blocking — the overlay rides the decor while the chrome, the
@@ -1331,11 +1322,6 @@ public class BrowserActivity extends AppCompatActivity {
 
     @Override
     protected void onPause() {
-        // v1.4.37-beta7 (P5) — THE BATTERY LAW: the Arc-Pulse halo NEVER
-        // animates a backgrounded screen (zero background CPU wakeups —
-        // the paused flag also keeps a mid-pause rebuild from starting it)
-        lifecycleHalted = true;
-        try { if (stripHalo != null) stripHalo.stop(); } catch (Throwable ignored) {}
         // v1.3.17: PREVENTIVE background play. Engage the window-visibility
         // spoof BEFORE super.onPause() — the window can be reported hidden the
         // moment pausing completes, and Chromium must not learn it: the page
@@ -2320,18 +2306,29 @@ public class BrowserActivity extends AppCompatActivity {
         btnBack = findViewById(R.id.btn_back);
         btnForward = findViewById(R.id.btn_forward);
         btnHome = findViewById(R.id.btn_home);
-        // v1.4.37-beta7 (P2) — THE BOTTOM TAB STRIP + the 3-BAR SURFACE
-        // trigger: the strip rides above the bottom bar (2+ tabs only);
-        // btn_surface opens the surface settings door (its long-press is
-        // QuickActions' own remappable "bars" slot — the merged-overflow
-        // vocabulary stays untouched; the saved prefs stay compatible).
-        tabStripWrap = findViewById(R.id.tab_strip_wrap);
-        tabStrip = findViewById(R.id.tab_strip);
-        tabStripItems = findViewById(R.id.tab_strip_items);
-        tabStripRail = findViewById(R.id.tab_strip_rail);
+        // v1.4.37-beta8 (P1) — THE STRIP RETIRED + THE NUMBERED TABS
+        // BUTTON RETURNS: the bottom tab strip (its pills, its kinetic
+        // rail, its halo, its insets) is GONE (Gemini's de-clutter round —
+        // tab switching owns ONE thumb-zone button now); the numbered
+        // badge rides the BOTTOM BAR directly right of Home, matching
+        // QuickActions.BUTTONS' slot order exactly (back / forward / home /
+        // tabs / bars). tap = the switcher; long-press = the remappable
+        // "tabs" quick-action slot. btnSurface opens the surface settings
+        // door (ic_menu_3bars — the clean 3-bar menu glyph; the fullscreen
+        // chevrons stay on Fullscreen's HoverButton).
+        tvTabCount = findViewById(R.id.tv_tab_count);
+        if (tvTabCount != null) {
+            btnTabs = tvTabCount;   // the subclasses' alias stays valid
+            tvTabCount.setOnClickListener(v -> {
+                com.bolt.browser.util.Ui.tap(v);
+                openTabsView();
+            });
+            tvTabCount.setOnLongClickListener(v -> quickPress("tabs", v));
+        }
         btnSurface = findViewById(R.id.btn_surface);
-        // v1.4.37-beta6 (WIP 7 P2): the tabs square left the bottom bar —
-        // the capsule's count pill owns the tabs entry (see below)
+        // v1.4.37-beta6 (WIP 7 P2): the top-bar site-settings / reload /
+        // more buttons left the layout — the fields stay (null) for the
+        // subclasses' null-safe references.
         ivLock = findViewById(R.id.iv_lock);
         vProgress = findViewById(R.id.v_progress);
         // v1.4.37-beta6 (WIP 7 P2) — THE DE-DUPLICATED CAPSULE: the omnibox
@@ -2342,19 +2339,9 @@ public class BrowserActivity extends AppCompatActivity {
         urlCapsule = findViewById(R.id.url_capsule);
         boltArc = findViewById(R.id.bolt_arc);
         ivBolt = findViewById(R.id.iv_bolt);
-        tvCapsuleCount = findViewById(R.id.tv_capsule_count);
         vSpark = findViewById(R.id.v_spark);
-        if (tvCapsuleCount != null) {
-            // element 3 — THE single tab count pill: tap = the switcher,
-            // long-press = a new tab (the old bottom-bar square's role).
-            tvCapsuleCount.setOnClickListener(v -> {
-                com.bolt.browser.util.Ui.tap(v);
-                openTabsView();
-            });
-            tvCapsuleCount.setOnLongClickListener(v -> quickPress("tabs", v));
-        }
         if (boltArc != null) {
-            // element 4 — THE single overflow trigger: the merged menu/more
+            // element 3 — THE single overflow trigger: the merged menu/more
             // slot, opening the Zen Quick Sheet (the calm bottom sheet that
             // replaced the Bolt Arc radial menu + the card carousel).
             boltArc.setOnClickListener(v -> {
@@ -2486,13 +2473,7 @@ public class BrowserActivity extends AppCompatActivity {
                 Ui.launchSatellite(this, SettingsHomeActivity.class);
             });
         }
-        // the strip's scroll tracker: the kinetic rail follows the active
-        // pill as the strip scrolls (a plain snap — the spring is for
-        // focus MOVES, not finger drags)
-        if (tabStrip != null) {
-            tabStrip.setOnScrollChangeListener((v, sx, sy, osx, osy) ->
-                    positionStripRail(false));
-        }
+        if (btnSurface != null) btnSurface.setOnLongClickListener(v -> quickPress("bars", v));
         if (btnTabs != null) btnTabs.setOnClickListener(v -> openTabsView());
         if (btnMenu != null)
             btnMenu.setOnClickListener(v -> Ui.launchSatellite(this, SettingsHomeActivity.class));
@@ -2591,22 +2572,18 @@ public class BrowserActivity extends AppCompatActivity {
             View tg = findViewById(R.id.top_group);
             View bb = findViewById(R.id.bottombar);
             View shelf = findViewById(R.id.dl_shelf);
-            View strip = findViewById(R.id.tab_strip_wrap);
             chrome.removeView(tg);
             chrome.removeView(bb);
             if (shelf != null) chrome.removeView(shelf);
-            if (strip != null) chrome.removeView(strip);
             // after removal the Space (weight 1) is the only child left:
             // nav row at the top, URL row docked at the bottom, and the
             // v1.3.40 download shelf directly ABOVE the bottom-docked row
             // (it hugs the bottom edge in both layouts)
-            // v1.4.37-beta7 (P2): the tab strip rides directly ABOVE the
-            // bottom-docked URL row (the thumb zone stays the strip's home
-            // in both layouts)
+            // v1.4.37-beta8 (P1): the bottom tab strip is retired — the
+            // flip carries just the three chrome pieces again
             chrome.addView(bb, 0);
             if (shelf != null) chrome.addView(shelf, 2);
-            if (strip != null) chrome.addView(strip, shelf != null ? 3 : 2);
-            chrome.addView(tg, strip != null ? (shelf != null ? 4 : 3) : (shelf != null ? 3 : 2));
+            chrome.addView(tg, shelf != null ? 3 : 2);
         } catch (Throwable ignored) {}
         applySkinChrome();
     }
@@ -7104,32 +7081,34 @@ public class BrowserActivity extends AppCompatActivity {
         } else {
             ivLock.setColorFilter(Fx.tint(this));
         }
+        // v1.4.37-beta8 (P1): the odometer rides the bottom bar's numbered
+        // tabs badge now (the capsule count pill retired with the strip)
         if (tvTabCount != null)
             tvTabCount.setText(tm.tabs.size() > 99 ? "99+" : String.valueOf(tm.tabs.size()));
-        if (tvCapsuleCount != null) {
+        if (tvTabCount != null) {
             // v1.4.37-beta7 (P6) — THE TAB-COUNTER ODOMETER: the old count
             // rolls up + out (90ms), the new count bounces in with overshoot
             // (180ms) — the count change reads as motion, not a snap.
             String next = tm.tabs.size() > 99 ? "99+" : String.valueOf(tm.tabs.size());
-            String cur = tvCapsuleCount.getText().toString();
+            String cur = tvTabCount.getText().toString();
             if (!cur.equals(next)) {
                 try {
-                    tvCapsuleCount.animate().cancel();
-                    tvCapsuleCount.animate()
+                    tvTabCount.animate().cancel();
+                    tvTabCount.animate()
                             .translationY(-Fx.dp(this, 10)).alpha(0f)
                             .setDuration(90L)
                             .withEndAction(() -> {
                                 try {
-                                    tvCapsuleCount.setText(next);
-                                    tvCapsuleCount.setTranslationY(Fx.dp(this, 12));
-                                    tvCapsuleCount.animate().translationY(0f).alpha(1f)
+                                    tvTabCount.setText(next);
+                                    tvTabCount.setTranslationY(Fx.dp(this, 12));
+                                    tvTabCount.animate().translationY(0f).alpha(1f)
                                             .setDuration(180L)
                                             .setInterpolator(new android.view.animation
                                                     .OvershootInterpolator(1.4f)).start();
                                 } catch (Throwable ignored) {}
                             }).start();
                 } catch (Throwable ignored) {
-                    tvCapsuleCount.setText(next);
+                    tvTabCount.setText(next);
                 }
             }
         }
@@ -7143,183 +7122,9 @@ public class BrowserActivity extends AppCompatActivity {
         if (btnReload != null)
             btnReload.setImageResource(!t.isHome && t.loadingNow
                     ? R.drawable.ic_close : R.drawable.ic_reload);
-        rebuildTabStrip();   // v1.4.37-beta7 (P2): the bottom strip follows the bars' state
-    }
-
-    // ------------------------------------------------------------ v1.4.37-beta7 (P2) — the bottom tab strip
-
-    /**
-     * THE BOTTOM TAB STRIP (Electric Zen): a sleek horizontally scrollable
-     * band of compact tab pills directly above the bottom action bar —
-     * 90% of daily switching lands in the natural thumb zone. Renders
-     * only with 2+ tabs (a lone tab is the capsule's count pill — One
-     * Element = One Place); the ACTIVE pill wears the accent outline (P5
-     * replaces it with the Arc-Pulse halo) and the 3dp kinetic rail
-     * beneath glides between pills on spring physics. Cheap-signature
-     * guarded: updateBars calls this on every page state change, the
-     * rebuild only happens when the tab list/active actually changed.
-     */
-    protected void rebuildTabStrip() {
-        if (tabStripWrap == null || tabStripItems == null || isFinishing()) return;
-        try {
-            int n = (tm == null || tm.tabs == null) ? 0 : tm.tabs.size();
-            boolean show = n > 1 && customView == null;
-            // the battery law: a hidden strip's halo NEVER animates
-            if (stripHalo != null) { stripHalo.stop(); stripHalo = null; }
-            tabStripWrap.setVisibility(show ? View.VISIBLE : View.GONE);
-            if (!show) { tabStripSig = ""; applyContentInsets(); return; }
-            // the thread law (v1.4.11): the tab-list iterations hold the
-            // tm.tabs monitor — the strip's signature pass and the build
-            // pass alike
-            String sig;
-            synchronized (tm.tabs) {
-                StringBuilder sb = new StringBuilder(n + ":" + tm.active + ":");
-                for (Tab t : tm.tabs) sb.append(t.isHome ? "h" : Fx.hostOf(t.url)).append(',');
-                sig = sb.toString();
-            }
-            if (sig.equals(tabStripSig)) { positionStripRail(false); return; }
-            tabStripSig = sig;
-            tabStripItems.removeAllViews();
-            synchronized (tm.tabs) {
-            for (int i = 0; i < tm.tabs.size(); i++) {
-                final int idx = i;
-                final Tab t = tm.tabs.get(i);
-                boolean active = i == tm.active;
-                LinearLayout pill = new LinearLayout(this);
-                pill.setOrientation(LinearLayout.HORIZONTAL);
-                pill.setGravity(Gravity.CENTER_VERTICAL);
-                pill.setPadding(Fx.dp(this, 12), 0, Fx.dp(this, 12), 0);
-                pill.setMinimumHeight(Fx.dp(this, 34));
-                // the calm capsule; the ACTIVE pill wears THE ARC-PULSE
-                // HALO (P5: the orbiting spark head + the ambient wash +
-                // the elevated fill — the signature active-tab paint)
-                android.graphics.drawable.GradientDrawable g =
-                        com.bolt.browser.util.ZenTokens.pillBg(this);
-                pill.setBackground(g);
-                if (active) {
-                    try {
-                        com.bolt.browser.util.BoltTabHighlightDrawable halo =
-                                new com.bolt.browser.util.BoltTabHighlightDrawable(
-                                        this, Fx.dp(this, 999) * 1f,
-                                        Math.max(2, Fx.dp(this, 2)) * 1f,
-                                        incognito, true);
-                        pill.setBackground(halo);
-                        stripHalo = halo;
-                        // the battery law: start only while the screen lives
-                        if (lifecycleHalted) halo.stop(); else halo.start();
-                    } catch (Throwable ignored) {}
-                }
-                try {
-                    ImageView fav = new ImageView(this);
-                    String lh = t.isHome ? "" : Fx.hostOf(t.url);
-                    fav.setImageDrawable(t.isHome ? getDrawable(R.drawable.ic_home)
-                            : com.bolt.browser.util.FaviconStore.avatar(this, lh,
-                                    t.title == null || t.title.isEmpty() ? lh : t.title, 16));
-                    fav.setColorFilter(active ? Fx.accentText(this) : Fx.dim(this));
-                    pill.addView(fav, new LinearLayout.LayoutParams(
-                            Fx.dp(this, 15), Fx.dp(this, 15)));
-                } catch (Throwable ignored) {}
-                TextView label = new TextView(this);
-                label.setText(t.isHome ? getString(R.string.home)
-                        : (t.title == null || t.title.isEmpty() ? Fx.hostOf(t.url) : t.title));
-                label.setTextSize(11f);
-                label.setTypeface(com.bolt.browser.util.Ui.medium());
-                label.setIncludeFontPadding(false);   // the fontScale law
-                label.setTextColor(active
-                        ? com.bolt.browser.util.ZenTokens.textPrimary(this)
-                        : com.bolt.browser.util.ZenTokens.textSecondary(this));
-                label.setMaxLines(1);
-                label.setEllipsize(android.text.TextUtils.TruncateAt.END);
-                label.setMaxWidth(Fx.dp(this, 110));
-                LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(-2, -2);
-                llp.leftMargin = Fx.dp(this, 6);
-                pill.addView(label, llp);
-                pill.setOnClickListener(v -> {
-                    com.bolt.browser.util.Ui.tap(v);
-                    if (idx != tm.active) showTab(idx);
-                });
-                LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(-2, -2);
-                plp.rightMargin = Fx.dp(this, 6);
-                tabStripItems.addView(pill, plp);
-            }
-            }
-            // scroll the active pill into comfortable view + place the rail
-            try {
-                View ap = tm.active >= 0 && tm.active < tabStripItems.getChildCount()
-                        ? tabStripItems.getChildAt(tm.active) : null;
-                if (ap != null) tabStrip.post(() -> {
-                    try { tabStrip.smoothScrollTo(Math.max(0, ap.getLeft()
-                            - Fx.dp(BrowserActivity.this, 12)), 0); } catch (Throwable ignored) {}
-                });
-            } catch (Throwable ignored) {}
-            tabStrip.post(() -> positionStripRail(true));
-        } catch (Throwable ignored) {}
-    }
-
-    /**
-     * THE KINETIC RAIL: the 3dp focus underline beneath the strip's active
-     * pill — glides with spring overshoot (OvershootInterpolator 1.2f,
-     * 260ms) from the outgoing pill to the newly selected one, and tracks
-     * the scroll (a plain snap — the spring is for focus moves only).
-     */
-    protected void positionStripRail(boolean animated) {
-        if (tabStripRail == null || tabStripItems == null || tabStripWrap == null) return;
-        try {
-            if (tabStripWrap.getVisibility() != View.VISIBLE) return;
-            int active = tm == null ? 0 : tm.active;
-            View pill = active >= 0 && active < tabStripItems.getChildCount()
-                    ? tabStripItems.getChildAt(active) : null;
-            if (pill == null || pill.getWidth() == 0) {
-                tabStripRail.setVisibility(View.GONE);
-                return;
-            }
-            tabStripRail.setVisibility(View.VISIBLE);
-            paintStripRail();
-            // the rail's width breathes with its pill (60% of the pill)
-            int railW = Math.max(Fx.dp(this, 18), (int) (pill.getWidth() * 0.6f));
-            android.widget.FrameLayout.LayoutParams rlp =
-                    (android.widget.FrameLayout.LayoutParams) tabStripRail.getLayoutParams();
-            if (rlp.width != railW) {
-                rlp.width = railW;
-                tabStripRail.setLayoutParams(rlp);
-            }
-            float target = Fx.dp(this, 8) + pill.getLeft()
-                    + (pill.getWidth() - railW) / 2f
-                    - (tabStrip == null ? 0 : tabStrip.getScrollX());
-            if (animated) {
-                tabStripRail.animate().translationX(target)
-                        .setDuration(260L)
-                        .setInterpolator(new android.view.animation.OvershootInterpolator(1.2f))
-                        .start();
-            } else {
-                tabStripRail.animate().cancel();
-                tabStripRail.setTranslationX(target);
-            }
-        } catch (Throwable ignored) {}
-    }
-
-    /** the rail's paint: the LIVE accent (violet on the incognito face) —
-     *  a full 999dp capsule (the plasma underline). */
-    protected void paintStripRail() {
-        try {
-            int accent = incognito
-                    ? com.bolt.browser.util.ZenTokens.incognitoAccent(this)
-                    : com.bolt.browser.util.ZenTokens.accent(this);
-            android.graphics.drawable.GradientDrawable g =
-                    new android.graphics.drawable.GradientDrawable();
-            g.setColor(accent);
-            g.setCornerRadius(Fx.dp(this, 999));
-            tabStripRail.setBackground(g);
-        } catch (Throwable ignored) {}
-    }
-
-    /** the strip's height for the content-inset math (0 when hidden). */
-    protected int tabStripInsetPx() {
-        try {
-            if (tabStripWrap == null
-                    || tabStripWrap.getVisibility() != View.VISIBLE) return 0;
-            return tabStripWrap.getHeight() > 0 ? tabStripWrap.getHeight() : Fx.dp(this, 48);
-        } catch (Throwable t) { return 0; }
+        // v1.4.37-beta8 (P1): the bottom tab strip is RETIRED — no rebuild,
+        // no rail, no insets math; the numbered tabs button (right of Home)
+        // owns tab switching now.
     }
 
     // ------------------------------------------------------------ v1.3.33 skin chrome + scroll-hiding bars
@@ -7403,19 +7208,6 @@ public class BrowserActivity extends AppCompatActivity {
                         : Fx.barBg(this, urlBarAtBottom());
                 if (paintBars) crossfadeBar(bottom, botNext);
             }
-            // v1.4.37-beta7 (P2): the tab strip wears the SAME bar treatment
-            // as the bar it hugs (the chrome reads as one surface). The strip
-            // is BOTTOM-edge chrome in BOTH layouts (above the nav row
-            // normally, above the URL row flipped) — the bottom edge's glass
-            // verdict + the bottom rim, always.
-            View stripw = findViewById(R.id.tab_strip_wrap);
-            if (stripw != null) {
-                android.graphics.drawable.Drawable stripNext = Fx.isGlass(this)
-                        ? com.bolt.browser.util.GlassAdapt.barBg(this, false,
-                                botEdgeGlassWhite)
-                        : Fx.barBg(this, false);
-                if (paintBars) crossfadeBar(stripw, stripNext);
-            }
             // system bars match the chrome (Aura: adaptive glass; else bg).
             // The TOP-of-screen bar decides the status-bar tint.
             boolean topEdgeWhite = topEdgeGlassWhite;
@@ -7478,17 +7270,6 @@ public class BrowserActivity extends AppCompatActivity {
             // (shield / domain / count / overflow) render under EVERY skin —
             // the chrome structure is global; the palette stays per-skin.
             if (boltArc != null) boltArc.setVisibility(View.VISIBLE);
-            // the single TAB COUNT PILL: always visible, painted the calm
-            // elevated pill + hairline (ZenTokens owns the values).
-            if (tvCapsuleCount != null) {
-                tvCapsuleCount.setVisibility(View.VISIBLE);
-                tvCapsuleCount.setBackground(com.bolt.browser.util.ZenTokens.pillBg(this));
-                tvCapsuleCount.setTextColor(com.bolt.browser.util.ZenTokens.textPrimary(this));
-                // the private face: the muted violet count (the persistent
-                // incognito HAT icon retired — the de-dup law)
-                if (incognito)
-                    tvCapsuleCount.setTextColor(com.bolt.browser.util.ZenTokens.incognitoAccent(this));
-            }
             // the overflow trigger: a quiet transparent slot under every
             // skin (no gradient circle — calm chrome; the glyph is ic_more)
             if (boltArc != null) boltArc.setBackgroundResource(R.drawable.bg_item);
@@ -7658,7 +7439,7 @@ public class BrowserActivity extends AppCompatActivity {
                 View v = findViewById(id);
                 if (v instanceof ImageButton) ((ImageButton) v).setColorFilter(topTint);
             }
-            int[] botIcons = {R.id.btn_back, R.id.btn_forward, R.id.btn_home};
+            int[] botIcons = {R.id.btn_back, R.id.btn_forward, R.id.btn_home, R.id.btn_surface};
             for (int id : botIcons) {
                 View v = findViewById(id);
                 if (v instanceof ImageButton) ((ImageButton) v).setColorFilter(botTint);
@@ -7734,11 +7515,7 @@ public class BrowserActivity extends AppCompatActivity {
                 bp = Fx.dp(this, 58);    // top_group (url bar) docks the bottom
             } else {
                 tp = Fx.dp(this, 58);
-                bp = Fx.dp(this, 54) + tabStripInsetPx();   // v1.4.37-beta7 (P2): the strip rides the bottom inset
-            }
-            // the flipped dock: the strip rides above the URL row at the bottom
-            if (urlBarAtBottom() && tabStripInsetPx() > 0 && tp > 0) {
-                bp += tabStripInsetPx();
+                bp = Fx.dp(this, 54);   // v1.4.37-beta8 (P1): the strip's inset math left with the strip
             }
             // v1.3.43: bars hidden by scroll/keyboard -> the page takes the space
             if (!barsShown && barsAutoHidden) { tp = 0; bp = 0; }
@@ -8250,12 +8027,6 @@ public class BrowserActivity extends AppCompatActivity {
                 if (animate) sh.animate().translationY(0f).setDuration(70L).start();
                 else sh.setTranslationY(0f);
             }
-            // v1.4.37-beta7 (P2): the tab strip rides with the bars too
-            View st = findViewById(R.id.tab_strip_wrap);
-            if (st != null && st.getVisibility() == View.VISIBLE) {
-                if (animate) st.animate().translationY(0f).setDuration(70L).start();
-                else st.setTranslationY(0f);
-            }
             // v1.3.35: the blurred backdrops reappear with the bars
             if (blurTop != null && blurBottom != null) {
                 if (animate) {
@@ -8317,15 +8088,6 @@ public class BrowserActivity extends AppCompatActivity {
                     if (soff == 0f) soff = Fx.dp(this, 56);
                     sh.setTranslationY(soff);
                 }
-                // v1.4.37-beta7 (P2): the tab strip slides with the bottom
-                // chrome group (it hugs the bottom edge in BOTH layouts —
-                // above the nav row normally, above the URL row flipped)
-                View st = findViewById(R.id.tab_strip_wrap);
-                if (st != null && st.getVisibility() == View.VISIBLE) {
-                    float toff = st.getHeight();
-                    if (toff == 0f) toff = Fx.dp(this, 48);
-                    st.setTranslationY(toff);
-                }
             }
             // v1.3.35: fade the blurred backdrops out with the bars
             if (blurTop != null && blurBottom != null) {
@@ -8370,12 +8132,6 @@ public class BrowserActivity extends AppCompatActivity {
                             float soff = sh2.getHeight();
                             if (soff == 0f) soff = Fx.dp(this, 56);
                             sh2.animate().translationY(soff).setDuration(70L).start();
-                        }
-                        View st2 = findViewById(R.id.tab_strip_wrap);
-                        if (st2 != null && st2.getVisibility() == View.VISIBLE) {
-                            float toff = st2.getHeight();
-                            if (toff == 0f) toff = Fx.dp(this, 48);
-                            st2.animate().translationY(toff).setDuration(70L).start();
                         }
                     } catch (Throwable ignored) {}
                 }, 50L);

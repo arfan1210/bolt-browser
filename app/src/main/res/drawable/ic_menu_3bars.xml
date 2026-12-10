@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v1.4.37-beta8 — THE 3-BAR MENU GLYPH (the surface-settings trigger):
+     three stacked horizontal bars with rounded caps, strokeWidth 2,
+     centered vertically — the universal "menu / settings surface" mark.
+     It REPLACES ic_bars (the fullscreen chevrons) on btn_surface only;
+     ic_bars keeps its HoverButton meaning in Fullscreen.kt untouched. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:strokeColor="?attr/colorTint" android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:pathData="M4,7 L20,7"/>
+    <path android:strokeColor="?attr/colorTint" android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:pathData="M4,12 L20,12"/>
+    <path android:strokeColor="?attr/colorTint" android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:pathData="M4,17 L20,17"/>
+</vector>

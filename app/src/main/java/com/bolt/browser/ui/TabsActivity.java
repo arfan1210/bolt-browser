@@ -56,10 +56,16 @@ public class TabsActivity extends AppCompatActivity {
     protected TabsAdapter adapter;
     protected GridLayoutManager glm;
     protected boolean incognitoProcess;
-    // v1.4.37-beta7 (P5) — THE ARC-PULSE HALO's bookkeeping (the battery
-    // law: ONE halo, owned, stopped on every swap + on pause)
-    protected com.bolt.browser.util.BoltTabHighlightDrawable deckHalo;
-    protected View deckHaloView;
+    // v1.4.37-beta8 (P2) — THE MULTI-INSTANCE ARC-PULSE HALO SET: the halo
+    // now rides EVERY active surface at once — the active LOOSE card, the
+    // GROUP card holding the active tab (collapsed or not), and the active
+    // member row inside an open group sheet — so one drawable per attached
+    // view is tracked here (view -> drawable). The battery law: every
+    // drawable stops + clears on recycle / detach-from-window / pause, and
+    // ONLY the still-attached ones restart on resume (zero background CPU).
+    protected final java.util.HashMap<android.view.View,
+            com.bolt.browser.util.BoltTabHighlightDrawable> deckHalos =
+            new java.util.HashMap<>();
     protected boolean deckLifecycleHalted = false;
 
     /** v1.3.46 — the RENDERED-ARRANGEMENT snapshot: the loose tab tiles in
@@ -507,10 +513,11 @@ public class TabsActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        // v1.4.37-beta7 (P5) — the battery law's other half: the deck's
-        // halo resumes with the screen
+        // v1.4.37-beta8 (P2) — the battery law's other half: ONLY the
+        // halos still attached to a living window resume (a detached
+        // drawable died with its view and never restarts)
         deckLifecycleHalted = false;
-        try { if (deckHalo != null) deckHalo.start(); } catch (Throwable ignored) {}
+        resumeDeckHalos();
         // v1.3.78: an icon may have landed while another activity was in
         // front — rebind once, then keep the poller armed
         if (adapter != null) adapter.rebindIcons();
@@ -531,12 +538,79 @@ public class TabsActivity extends AppCompatActivity {
 
     @Override
     protected void onPause() {
-        // v1.4.37-beta7 (P5) — THE BATTERY LAW: the Arc-Pulse halo NEVER
-        // animates a backgrounded switcher (zero background CPU wakeups)
+        // v1.4.37-beta8 (P2) — THE BATTERY LAW: NO halo ever animates a
+        // backgrounded switcher — every instance stops, whichever surfaces
+        // were wearing them (zero background CPU wakeups)
         deckLifecycleHalted = true;
-        try { if (deckHalo != null) deckHalo.stop(); } catch (Throwable ignored) {}
+        stopAllDeckHalos();
         favPoll.removeCallbacks(favPollTick);
         super.onPause();
+    }
+
+    // ------------------------------------------------ v1.4.37-beta8 (P2) the halo set
+
+    /** attach one Arc-Pulse halo as [v]'s FOREGROUND (replacing any prior
+     *  halo on that view): tracked in the set, started unless the screen is
+     *  paused, and self-removing when [v] leaves the window (recycled rows,
+     *  dismissed group sheets — the detach listener stops + clears it, so a
+     *  dead view NEVER keeps an animator). */
+    protected void attachDeckHalo(View v, float cornerDp) {
+        try {
+            if (v == null) return;
+            detachDeckHalo(v);
+            com.bolt.browser.util.BoltTabHighlightDrawable halo =
+                    new com.bolt.browser.util.BoltTabHighlightDrawable(
+                            this, cornerDp,
+                            Math.max(2, Fx.dp(this, 2)) * 1f,
+                            incognitoProcess, false);
+            deckHalos.put(v, halo);
+            v.setForeground(new android.graphics.drawable.InsetDrawable(
+                    halo, Fx.dp(this, 2)));
+            if (deckLifecycleHalted) halo.stop(); else halo.start();
+            v.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                @Override public void onViewAttachedToWindow(View vv) { }
+                @Override public void onViewDetachedFromWindow(View vv) {
+                    vv.removeOnAttachStateChangeListener(this);
+                    detachDeckHalo(vv);
+                }
+            });
+        } catch (Throwable ignored) {}
+    }
+
+    /** stop + untrack [v]'s halo (the caller owns re-painting the
+     *  foreground — selection rims, neutral cards). */
+    protected void detachDeckHalo(View v) {
+        try {
+            com.bolt.browser.util.BoltTabHighlightDrawable h = v == null
+                    ? null : deckHalos.remove(v);
+            if (h != null) h.stop();
+        } catch (Throwable ignored) {}
+    }
+
+    /** the battery law's pause half: EVERY instance stops (whichever
+     *  surfaces were wearing them — cards, group rows, sheet rows). */
+    protected void stopAllDeckHalos() {
+        try {
+            for (com.bolt.browser.util.BoltTabHighlightDrawable h
+                    : new java.util.ArrayList<>(deckHalos.values())) {
+                try { h.stop(); } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /** the battery law's resume half: ONLY the halos still attached to a
+     *  living window restart; a detached leftover dies here instead. */
+    protected void resumeDeckHalos() {
+        try {
+            for (java.util.Map.Entry<android.view.View,
+                    com.bolt.browser.util.BoltTabHighlightDrawable> e
+                    : new java.util.HashMap<>(deckHalos).entrySet()) {
+                try {
+                    if (e.getKey().isAttachedToWindow()) e.getValue().start();
+                    else detachDeckHalo(e.getKey());
+                } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {}
     }
 
     /** v1.3.35 — the modern empty state for an all-closed switcher.
@@ -3111,12 +3185,13 @@ public class TabsActivity extends AppCompatActivity {
         static final int TYPE_GROUP_CARD = 3, TYPE_TAB_LIST = 4;
         private final List<Object> items = new ArrayList<>();
 
-        // v1.4.37-beta7 (P5) — the Arc-Pulse halo bookkeeping: a recycled
-        // active card must never keep an animator running on a dead view
+        // v1.4.37-beta7 (P5) / beta8 (P2) — the Arc-Pulse halo bookkeeping:
+        // a recycled card must never keep an animator running on a dead
+        // view (the multi-instance sweep owns every attached drawable)
         @Override
         public void onViewRecycled(RecyclerView.ViewHolder holder) {
             try {
-                stopDeckHalo(holder.itemView);
+                detachDeckHalo(holder.itemView);
                 holder.itemView.setForeground(null);
             } catch (Throwable ignored) {}
             super.onViewRecycled(holder);
@@ -3434,15 +3509,15 @@ public class TabsActivity extends AppCompatActivity {
                     });
                 }
                 gh.menu.setOnClickListener(v -> groupOptions(g));
-                // v1.4.16 — THE GROUPED-ACTIVE HIGHLIGHT: applySelVisuals
-                // only ever ran for LOOSE tab cards (tm.tabs.indexOf(t) ==
-                // tm.active), so the tab you are reading inside a folder was
-                // invisible in the switcher — no rim, no strip, nothing to
-                // tell it apart from its sleeping siblings. The group row
-                // now carries the same accent law when tm.active belongs to
-                // ANY of its members: the accent rim (same stroke the
-                // multi-select uses) on the row and an accent strip along
-                // its bottom edge, exactly like the loose card's strip.
+                // v1.4.16 / v1.4.37-beta8 (P2) — THE GROUPED-ACTIVE
+                // HIGHLIGHT: applySelVisuals only ever ran for LOOSE tab
+                // cards, so the tab you are reading inside a folder was
+                // invisible in the switcher. The group row now carries the
+                // SAME Arc-Pulse halo as the loose active card when
+                // tm.active belongs to ANY of its members (collapsed or
+                // expanded — the folder that holds your active tab reads at
+                // a glance); the old static rim + the bottom accent strip
+                // are RETIRED (the halo is the one active indicator).
                 // scrollToActive() already resolves a member's group row
                 // (the v1.4.12 walk), so the highlight and the scroll
                 // finally agree.
@@ -3452,24 +3527,18 @@ public class TabsActivity extends AppCompatActivity {
                             ? tm.tabs.get(tm.active) : null;
                     if (at != null && at.groupId == gid) activeInGroup = true;
                 }
-                try {
-                    if (activeInGroup) {
-                        GradientDrawable rim = new GradientDrawable();
-                        rim.setCornerRadius(Fx.dp(TabsActivity.this, 14));
-                        rim.setStroke(Math.max(2, Fx.dp(TabsActivity.this, 2)),
-                                Fx.accent(TabsActivity.this));
-                        // v1.4.17 — same rim inset law as applySelVisuals:
-                        // the group row's rim draws 2dp inside its bounds so
-                        // the stroke never covers the row content.
-                        gh.itemView.setForeground(new android.graphics.drawable.InsetDrawable(
-                                rim, Fx.dp(TabsActivity.this, 2)));
-                    } else {
-                        gh.itemView.setForeground(null);
-                    }
-                } catch (Throwable ignored) {}
+                if (activeInGroup) {
+                    attachDeckHalo(gh.itemView, Fx.dp(TabsActivity.this, 14) * 1f);
+                } else {
+                    detachDeckHalo(gh.itemView);
+                    gh.itemView.setForeground(null);
+                }
+                // v1.4.37-beta8 (P2): the group row's bottom accent strip
+                // retired with the rim — BoltTabHighlightDrawable is the
+                // ONLY active indicator now (always transparent, so a
+                // recycled row can never carry a stale accent).
                 if (gh.strip != null) {
-                    gh.strip.setBackgroundColor(activeInGroup
-                            ? Fx.accent(TabsActivity.this) : 0x00000000);
+                    gh.strip.setBackgroundColor(0x00000000);
                 }
             } else {
                 final Tab t = (Tab) items.get(pos);
@@ -3519,19 +3588,18 @@ public class TabsActivity extends AppCompatActivity {
                 if (selMode) ch.itemView.setAlpha(1f);
                 View strip = ch.itemView.findViewById(R.id.v_strip);
                 if (strip != null) {
-                    // v1.3.38: the CURRENT tab's strip is accent too — the
-                    // bottom edge of the card you are reading lights up.
-                    boolean activeTab = !selMode && tm.tabs.indexOf(t) == tm.active;
-                    // v1.4.37-beta6 (WIP 6 P4): on the Volt deck the active
-                    // strip is the ELECTRIC GRADIENT (the sparkline's twin).
-                    if (activeTab && com.bolt.browser.util.Volt.isVolt(TabsActivity.this)) {
-                        strip.setBackground(com.bolt.browser.util.Volt.gradient(
-                                TabsActivity.this, incognitoProcess));
+                    // v1.4.37-beta8 (P2) — THE STRAY ACTIVE UNDERLINE
+                    // RETIRED: the active tab's bottom accent/gradient line
+                    // is GONE — the Arc-Pulse halo (applySelVisuals) is the
+                    // ONLY active indicator now. The strip still paints the
+                    // MULTI-SELECT accent and a grouped tab's group color
+                    // (both are membership states, not the active state).
+                    if (selMode && selected.contains(t)) {
+                        strip.setBackgroundColor(Fx.accent(TabsActivity.this));
+                    } else if (t.groupId != 0) {
+                        strip.setBackgroundColor(Fx.GROUP_COLORS[0]);
                     } else {
-                        strip.setBackgroundColor(selMode && selected.contains(t)
-                                ? Fx.accent(TabsActivity.this)
-                                : (activeTab ? Fx.accent(TabsActivity.this)
-                                : (t.groupId != 0 ? Fx.GROUP_COLORS[0] : 0x00000000)));
+                        strip.setBackgroundColor(0x00000000);
                     }
                 }
             }
@@ -3573,48 +3641,20 @@ public class TabsActivity extends AppCompatActivity {
                     g.setStroke(rimPx, Fx.accent(TabsActivity.this));
                     v.setForeground(new android.graphics.drawable.InsetDrawable(
                             g, Fx.dp(TabsActivity.this, 2)));
-                    stopDeckHalo(v);
+                    detachDeckHalo(v);
                 } else if (active) {
-                    // v1.4.37-beta7 (P5) — THE ARC-PULSE HALO: the active
-                    // tab wears the signature electric-arc orbit + the
-                    // ambient glow (the FOREGROUND mode — a transparent
+                    // v1.4.37-beta7 (P5) / beta8 (P2) — THE ARC-PULSE HALO:
+                    // the active tab wears the signature electric-arc orbit
+                    // + the ambient glow (the FOREGROUND mode — a transparent
                     // center, the card's own surface + hairline paint
                     // underneath; the 2dp inset law keeps the arc clear of
-                    // the corner geometry). The battery law: one halo, owned
-                    // + stopped on every swap.
-                    try {
-                        com.bolt.browser.util.BoltTabHighlightDrawable halo =
-                                new com.bolt.browser.util.BoltTabHighlightDrawable(
-                                        TabsActivity.this,
-                                        Fx.dp(TabsActivity.this, 14) * 1f,
-                                        Math.max(2, Fx.dp(TabsActivity.this, 2)) * 1f,
-                                        incognitoProcess, false);
-                        stopDeckHalo(null);
-                        deckHalo = halo;
-                        deckHaloView = v;
-                        v.setForeground(new android.graphics.drawable.InsetDrawable(
-                                halo, Fx.dp(TabsActivity.this, 2)));
-                        if (deckLifecycleHalted) halo.stop(); else halo.start();
-                    } catch (Throwable ignored) {}
+                    // the corner geometry). The multi-instance set owns the
+                    // drawable; its detach listener + the battery law own
+                    // its lifetime.
+                    attachDeckHalo(v, Fx.dp(TabsActivity.this, 14) * 1f);
                 } else {
                     v.setForeground(null);
-                    stopDeckHalo(v);
-                }
-            } catch (Throwable ignored) {}
-        }
-
-        /** the battery law's sweep: [v]==null = full handover (stop the
-         *  halo + CLEAR its old view's foreground — a fresh active bind
-         *  calls this); [v]!=null = the caller re-painted that view itself,
-         *  so only the animator stops (the new foreground stays). */
-        private void stopDeckHalo(View v) {
-            try {
-                if (deckHalo != null && (v == null || deckHaloView == v)) {
-                    deckHalo.stop();
-                    if (v == null && deckHaloView != null)
-                        deckHaloView.setForeground(null);
-                    deckHalo = null;
-                    deckHaloView = null;
+                    detachDeckHalo(v);
                 }
             } catch (Throwable ignored) {}
         }
@@ -4267,26 +4307,22 @@ public class TabsActivity extends AppCompatActivity {
             h.title.setText(tab.isHome ? getString(R.string.home)
                     : (tab.title == null || tab.title.isEmpty() ? tab.url : tab.title));
             h.dom.setText(tab.isHome ? "" : Fx.hostOf(tab.url));
-            // v1.4.17 — THE SHEET-ACTIVE HIGHLIGHT: the group sheet listed
-            // every member identically, so the tab you are actually reading
-            // (tm.active) was indistinguishable from its sleeping siblings —
-            // the switcher's LOOSE cards have carried the accent law since
-            // v1.3.38, but the sheet never learned it. The active member now
-            // wears the same accent rim (2dp inset law, see applySelVisuals)
-            // and its title paints in the accent color, so a folder open on
-            // the screen you came from reads at a glance. selMode keeps the
+            // v1.4.17 / v1.4.37-beta8 (P2) — THE SHEET-ACTIVE HIGHLIGHT: the
+            // group sheet listed every member identically, so the tab you
+            // are actually reading (tm.active) was indistinguishable from
+            // its sleeping siblings. The active member now wears the SAME
+            // Arc-Pulse halo the loose cards and group rows carry (the
+            // multi-instance set owns its lifetime — the row's detach
+            // listener + the battery law stop it when the sheet dismisses)
+            // and its title paints in the accent color. selMode keeps the
             // row neutral — the multi-select dimming owns the sheet then.
             try {
                 boolean activeMember = !selMode && tm.tabs.indexOf(tab) == tm.active;
                 if (activeMember) {
-                    GradientDrawable rim = new GradientDrawable();
-                    rim.setCornerRadius(Fx.dp(TabsActivity.this, 12));
-                    rim.setStroke(Math.max(2, Fx.dp(TabsActivity.this, 2)),
-                            Fx.accent(TabsActivity.this));
-                    h.itemView.setForeground(new android.graphics.drawable.InsetDrawable(
-                            rim, Fx.dp(TabsActivity.this, 2)));
+                    attachDeckHalo(h.itemView, Fx.dp(TabsActivity.this, 12) * 1f);
                     h.title.setTextColor(Fx.accent(TabsActivity.this));
                 } else {
+                    detachDeckHalo(h.itemView);
                     h.itemView.setForeground(null);
                     h.title.setTextColor(Fx.txt(TabsActivity.this));
                 }
