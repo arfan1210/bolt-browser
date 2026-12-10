@@ -493,7 +493,8 @@ the dated re-points: test_v1437g's D-section tile re-shape + the spring
 press, test_v149's grid-tier ordering, the repin sweep 153->154 +
 beta6->beta7 names incl. the escaped-regex + group-compare shapes older
 sweeps missed); the FULL Robolectric suite 57/57; the APK signed with
-the maintainer's key, 3,617,464 B (the size law holds).
+the maintainer's key, 3,556,325 B — a mere +1,212 B over the calm beta6
+(the whole motion round fits in a kilobyte; the size law holds).
 
 **v1.4.37-beta6 wip7 — THE ZEN CALM REFACTOR** (the thirty-sixth
 session, 2026-12-09; full mechanics: test_v1437g.py + CHANGELOG
