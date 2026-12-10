@@ -42,26 +42,44 @@ import kotlin.random.Random
  * center of the screen, breathes, and zooms back OUT, every phase
  * eased, every exit a pure CROSS-FADE:
  *
- *  1. STARTUP "BOLT BLOOM" — the bolt RISES from a spark at the exact
- *     center (8% → 52% of the screen's short side), settling a few
- *     degrees of rotation as it lands; the micro-sparks radiate outward
- *     with it; the family holds one breath, then zooms back OUT while
- *     the whole painting cross-fades away.
+ *  1. STARTUP "BOLT BLOOM" — the bolt RISES from a third-size spark at
+ *     the exact center (33% → 54% of the screen's short side), settling a
+ *     few degrees of rotation as it lands; the micro-sparks radiate
+ *     outward with it; the family holds one long breath, then zooms back
+ *     OUT while the whole painting cross-fades away.
  *  2. NEW_TAB "CENTER BOLT" — THE MOST-USED LAW (the quietest member):
- *     a small bolt (30%) zooms in and cross-fades out on the same
+ *     a bolt (36%) zooms in, dwells, and cross-fades out on the same
  *     curve — one clear statement, never a cheap flash.
  *  3. SHUTDOWN "BOLT EMBER" — the veil cross-fades in while a BIG bolt
  *     (70%) zooms OUT into a small bright mark at the center that fades
  *     last — the power draining back into the mark.
  *
+ * v1.4.37-beta14 (P7) — THE READ-THE-MARK ROUND (the maintainer's field
+ * report: "the animation takes too long to load and stays too short to
+ * clearly see what it is — make it at least clearer and understandable,
+ * make all the animation speeds slower… also probably better to keep a
+ * blank background while the animation fires"). THE PACING LAW:
+ *  - THE BLANK CANVAS: every mode paints the theme's own canvas color,
+ *    fully opaque, from the VERY FIRST frame — the mark reads against a
+ *    clean blank background, and the canvas itself cross-fades away in
+ *    the exit phase (never a hard cut onto the page);
+ *  - THE SHORT LEAD-IN: the glyph is at full alpha by ~12% of the run
+ *    (was ~24%) and starts from a THIRD of its size (not a point) —
+ *    no long "nothing is happening" ramp;
+ *  - THE LONG DWELL: the full-size breath holds ~42-46% of the run
+ *    (was 16%) — the mark is clearly readable, not a flash;
+ *  - THE SLOWER BASELINES: 1000 / 800 / 850ms (was 820 / 650 / 700),
+ *    and every Motion tier is slower too (Fast 0.80x / Normal 1.25x /
+ *    Slow 1.9x — the slower-everything law) — every mode, every
+ *    setting, visibly calmer than beta13.
+ *
  * THE SMOOTHNESS LAW: every curve is an eased cubic (no flicker
  * functions, no alpha jumps); the exit phase of every mode is a pure
- * alpha cross-fade. The baselines stay the beta9 durations (820 / 650 /
- * 700 ms, [Motion.ms]-scaled; Off plays nothing), the theme-accordance
- * law keeps the core as the live accent blended toward white, and the
- * rendering keeps THE THREE LAYERED FILLS (the wide soft glow + the mid
- * accent body + the bright lit core) with zero BlurMaskFilter /
- * software layers.
+ * alpha cross-fade. The baselines are [Motion.ms]-scaled (Off plays
+ * nothing), the theme-accordance law keeps the core as the live accent
+ * blended toward white, and the rendering keeps THE THREE LAYERED
+ * FILLS (the wide soft glow + the mid accent body + the bright lit
+ * core) with zero BlurMaskFilter / software layers.
  *
  * THE PREFS: "lightningFx" (default ON — the animations) and "uiSounds"
  * (default OFF — the ultra-low-volume cues) ride [Sfx]; the whole pass is
@@ -205,12 +223,14 @@ object LightningFx {
         }
 
         fun start(onDone: () -> Unit) {
-            // the beta9 baselines (clearly readable, Motion-scaled — Off
-            // never reaches here; Fast/Slow stretch with everything else)
+            // v1.4.37-beta14 (P7) — the slower baselines (the read-the-mark
+            // round: a longer, clearly readable run; Motion-scaled — Off never
+            // reaches here; Fast/Normal/Slow stretch with the slower-everything
+            // law: 800 / 1000 / 1900ms for the bloom)
             val dur = Motion.ms(getContext(), when (mode) {
-                Mode.STARTUP -> 820L
-                Mode.NEW_TAB -> 650L
-                Mode.SHUTDOWN -> 700L
+                Mode.STARTUP -> 1000L
+                Mode.NEW_TAB -> 800L
+                Mode.SHUTDOWN -> 850L
             })
             ValueAnimator.ofFloat(0f, 1f).apply {
                 duration = dur
@@ -256,7 +276,7 @@ object LightningFx {
          * and the bolt's center is the viewport's EXACT center — the zoom
          * radiates from the middle of the screen, never an edge.
          */
-        private fun glyphHeight(w: Float, h: Float): Float = Math.min(w, h) * 0.52f
+        private fun glyphHeight(w: Float, h: Float): Float = Math.min(w, h) * 0.54f
 
         /**
          * paints the bolt at [cx, cy] with a glyph height of [heightPx],
@@ -305,49 +325,63 @@ object LightningFx {
         }
 
         private fun drawStartup(c: Canvas, w: Float, h: Float) {
-            // "BOLT BLOOM" — the mark RISES from a spark at the exact
-            // center (a zoom IN to 52% of the short side, a few degrees of
-            // rotation settling as it lands), the micro-sparks radiating
-            // outward with it; one breath at full size; then the whole
-            // family zooms back OUT while CROSS-FADING away
+            // "BOLT BLOOM" — v1.4.37-beta14 (P7), THE READ-THE-MARK PACING:
+            // the BLANK CANVAS (the theme's own canvas color, opaque) from
+            // the very first frame; the mark rises from a THIRD of its size
+            // (the short lead-in — full alpha by 12% of the run), lands at
+            // 54% of the short side, holds one LONG breath (the dwell —
+            // 42% of the run, the "clearly see what it is" ask), then the
+            // whole painting zooms OUT and cross-fades away onto the app
             val cx = w * 0.5f
             val cy = h * 0.5f
             val maxH = glyphHeight(w, h)
             val fade: Float
             val zoom: Float
             val rot: Float
-            if (progress < 0.42f) {
-                val p = easeOutCubic(progress / 0.42f)
-                zoom = 0.08f + 0.92f * p          // the zoom IN
-                fade = (progress / 0.24f).coerceIn(0f, 1f)
+            val canvasFade: Float
+            if (progress < 0.28f) {
+                val p = easeOutCubic(progress / 0.28f)
+                zoom = 0.33f + 0.67f * p          // the zoom IN (from a third)
+                fade = (progress / 0.12f).coerceIn(0f, 1f)   // the short lead-in
                 rot = -8f * (1f - p)              // the settle
-            } else if (progress < 0.58f) {
-                val p = (progress - 0.42f) / 0.16f
-                zoom = 1f + 0.06f * p             // the breath
+                canvasFade = 1f
+            } else if (progress < 0.70f) {
+                val p = (progress - 0.28f) / 0.42f
+                zoom = 1f + 0.05f * Math.sin(p * Math.PI).toFloat()  // the LONG breath
                 fade = 1f
                 rot = 0f
+                canvasFade = 1f
             } else {
-                val p = easeOutCubic((progress - 0.58f) / 0.42f)
-                zoom = 1.06f - 0.92f * p          // the zoom OUT
+                val p = easeOutCubic((progress - 0.70f) / 0.30f)
+                zoom = 1.05f - 0.88f * p          // the zoom OUT
                 fade = 1f - p                     // the cross-fade exit
                 rot = 0f
+                canvasFade = 1f - p               // the canvas fades WITH the mark
             }
 
-            // the ambient wash — a subtle accent tint that decays with the fade
-            val wash = ((1f - progress * 0.5f) * fade * 20).toInt().coerceIn(0, 20)
-            if (wash > 0) {
-                fillPaint.color = (accent and 0x00FFFFFF) or (wash shl 24)
+            // THE BLANK CANVAS — opaque from frame 0, it fades only with
+            // the exit (the "blank background while the animation fires"
+            // law); a whisper of the accent wash rides it while it lives
+            if (canvasFade > 0f) {
+                val a = (canvasFade * 255f).toInt().coerceIn(0, 255)
+                fillPaint.color = (canvasBg and 0x00FFFFFF) or (a shl 24)
                 c.drawRect(0f, 0f, w, h, fillPaint)
+                val wash = (canvasFade * 14f).toInt().coerceIn(0, 14)
+                if (wash > 0) {
+                    fillPaint.color = (accent and 0x00FFFFFF) or (wash shl 24)
+                    c.drawRect(0f, 0f, w, h, fillPaint)
+                }
             }
 
-            // a faint center glow under the rising mark
+            // a faint center glow under the breathing mark
             radialGlow(c, cx, cy, maxH * 0.8f * zoom,
-                    (fade * 70f).toInt().coerceIn(0, 70), coreColor)
+                    (fade * canvasFade * 70f).toInt().coerceIn(0, 70), coreColor)
 
-            drawBolt(c, cx, cy, maxH * zoom, rot, (fade * 255f).toInt().coerceIn(0, 255))
+            drawBolt(c, cx, cy, maxH * zoom, rot,
+                    (fade * canvasFade * 255f).toInt().coerceIn(0, 255))
 
             // the micro-sparks radiate outward with the family
-            val sparkA = (fade * 200f).toInt().coerceIn(0, 200)
+            val sparkA = (fade * canvasFade * 200f).toInt().coerceIn(0, 200)
             if (sparkA > 0) {
                 fillPaint.color = (coreColor and 0x00FFFFFF) or (sparkA shl 24)
                 val dist = easeOutCubic(progress.coerceIn(0f, 1f))
@@ -363,35 +397,53 @@ object LightningFx {
         }
 
         private fun drawNewTab(c: Canvas, w: Float, h: Float) {
-            // "CENTER BOLT" — THE MOST-USED LAW (the maintainer's ask: the
-            // most used style is the cross-fade): the quietest family member
-            // — a small bolt zooms in to 30% of the short side, then zooms
-            // back out on a pure alpha cross-fade; one clear statement
+            // "CENTER BOLT" — v1.4.37-beta14 (P7), the read-the-mark pacing:
+            // the BLANK CANVAS from frame 0, a slightly bigger mark (36%),
+            // the SHORT lead-in (full alpha by 10%), a real DWELL (26% of the
+            // run at full size), then the cross-fade exit — still the
+            // quietest member, but the mark is clearly readable now
             val cx = w * 0.5f
             val cy = h * 0.5f
-            val maxH = Math.min(w, h) * 0.30f
+            val maxH = Math.min(w, h) * 0.36f
             val zoom: Float
             val fade: Float
-            if (progress < 0.5f) {
-                val p = easeOutCubic(progress / 0.5f)
-                zoom = 0.14f + 0.86f * p
-                fade = (progress / 0.3f).coerceIn(0f, 1f)
+            val canvasFade: Float
+            if (progress < 0.26f) {
+                val p = easeOutCubic(progress / 0.26f)
+                zoom = 0.33f + 0.67f * p
+                fade = (progress / 0.10f).coerceIn(0f, 1f)
+                canvasFade = 1f
+            } else if (progress < 0.64f) {
+                val p = (progress - 0.26f) / 0.38f
+                zoom = 1f + 0.04f * Math.sin(p * Math.PI).toFloat()   // the dwell
+                fade = 1f
+                canvasFade = 1f
             } else {
-                val p = easeOutCubic((progress - 0.5f) / 0.5f)
-                zoom = 1f - 0.84f * p
+                val p = easeOutCubic((progress - 0.64f) / 0.36f)
+                zoom = 1f - 0.45f * p
                 fade = 1f - p
+                canvasFade = 1f - p
             }
-            drawBolt(c, cx, cy, maxH * zoom, 0f, (fade * 235f).toInt().coerceIn(0, 255))
+            // THE BLANK CANVAS (opaque from frame 0, fades with the exit)
+            if (canvasFade > 0f) {
+                val a = (canvasFade * 255f).toInt().coerceIn(0, 255)
+                fillPaint.color = (canvasBg and 0x00FFFFFF) or (a shl 24)
+                c.drawRect(0f, 0f, w, h, fillPaint)
+            }
+            drawBolt(c, cx, cy, maxH * zoom, 0f,
+                    (fade * canvasFade * 235f).toInt().coerceIn(0, 255))
         }
 
         private fun drawShutdown(c: Canvas, w: Float, h: Float) {
-            // "BOLT EMBER" — the veil cross-fades in while a BIG mark
-            // (70% of the short side) zooms OUT into a small bright mark
-            // at the center that fades last — the power draining back
-            // into the glyph
+            // "BOLT EMBER" — v1.4.37-beta14 (P7): the blank veil reaches
+            // full opacity by 45% of the run (was 70%) — the whole
+            // contraction reads against the clean blank canvas — while a
+            // BIG mark (70%) zooms OUT into a small bright mark at the
+            // center that fades last — the power draining back into the
+            // glyph
             val cx = w * 0.5f
             val cy = h * 0.5f
-            val veil = (progress / 0.7f).coerceIn(0f, 1f)
+            val veil = (progress / 0.45f).coerceIn(0f, 1f)
             fillPaint.color = (canvasBg and 0x00FFFFFF)
                     .or(((veil * 255).toInt().coerceIn(0, 255)) shl 24)
             c.drawRect(0f, 0f, w, h, fillPaint)

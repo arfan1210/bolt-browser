@@ -65,8 +65,8 @@ chlog = read("CHANGELOG.md")
 rels = read("scripts/release.sh")
 
 print("A — version pins")
-need("versionCode 160" in gradle and 'versionName "1.4.37-beta13"' in gradle,
-     "build.gradle pins 160 / 1.4.37-beta13")
+need("versionCode 161" in gradle and 'versionName "1.4.37-beta14"' in gradle,
+     "build.gradle pins 161 / 1.4.37-beta14")
 need('<item>1.4.29|' in strings,
      "the About changelog carries the 1.4.29 line at [0] (newest first)")
 i29 = strings.find("<item>1.4.29|")

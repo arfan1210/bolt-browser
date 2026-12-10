@@ -90,8 +90,8 @@ sia = read("app/src/main/java/com/bolt/browser/ui/SettingsItemsActivity.java")
 lg = read("app/src/main/java/com/bolt/browser/util/LauncherGuard.kt")
 
 print("A — version pins")
-need("versionCode 160" in gradle and 'versionName "1.4.37-beta13"' in gradle,
-     "build.gradle pins 160 / 1.4.37-beta13")
+need("versionCode 161" in gradle and 'versionName "1.4.37-beta14"' in gradle,
+     "build.gradle pins 161 / 1.4.37-beta14")
 need('<item>1.4.31|' in strings,
      "the About changelog carries the 1.4.31 line at [0] (newest first)")
 i31 = strings.find("<item>1.4.31|")

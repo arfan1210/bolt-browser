@@ -17076,6 +17076,26 @@ public class BrowserActivity extends AppCompatActivity {
             case "recent": return "7-day bin";
             case "__customize__": return "Add · remove · reorder";
             case "newtab": return "A fresh tab";
+            // ---- v1.4.37-beta14 (P1): the big catalog's live one-worders
+            case "find": return "On this page";
+            case "share": return "Send it";
+            case "save": return "Into a folder";
+            case "shot": return "Whole page";
+            case "print": return "Or as PDF";
+            case "outline": return "Jump a line";
+            case "watch": return "The queue";
+            case "voice": return "Speak it";
+            case "home": return "The start page";
+            case "reload": return "A fresh load";
+            case "sleep": return "Freeze the rest";
+            case "tabs": return "Switch or close";
+            case "vault": return "Your logins";
+            case "sessions": return "Tab sets";
+            case "scripts": return "Your rules";
+            case "appearance": return "The look";
+            case "backup": return "Export or restore";
+            case "allsettings": return "Every setting";
+            case "poweroff": return "Yes/No ask";
             default: return qsOn(t) ? "On" : "Off";
         }
     }
@@ -17245,6 +17265,104 @@ public class BrowserActivity extends AppCompatActivity {
                 closeQuickSettings();
                 openNewTab(null);
                 break;
+            // ---- v1.4.37-beta14 (P1): THE BIG CATALOG's live bindings (the
+            // THIS-PAGE family — every one-tap action the 3-dot strip and
+            // page grid own, now choosable as quick settings tiles; each
+            // closes the sheet first so the PAGE answers, the T6 law)
+            case "find":
+                closeQuickSettings();
+                openFind();
+                break;
+            case "share":
+                closeQuickSettings();
+                sharePage();
+                break;
+            case "save":
+                closeQuickSettings();
+                addBookmark();
+                break;
+            case "shot":
+                closeQuickSettings();
+                takeFullShot();
+                break;
+            case "print":
+                closeQuickSettings();
+                printPage();
+                break;
+            case "outline":
+                closeQuickSettings();
+                showOutline();
+                break;
+            case "watch":
+                closeQuickSettings();
+                launchStamped(new Intent(this,
+                        com.bolt.browser.ui.WatchLaterActivity.class));
+                break;
+            case "voice":
+                closeQuickSettings();
+                startVoiceSearch(1010);
+                break;
+            case "home":
+                closeQuickSettings();
+                goHome();
+                break;
+            case "reload": {
+                closeQuickSettings();
+                try {
+                    Tab tb = activeTab();
+                    if (tb != null && tb.web != null && !tb.isHome) tb.web.reload();
+                    else goHome();
+                } catch (Throwable ignored) {}
+                break;
+            }
+            case "sleep":
+                closeQuickSettings();
+                sleepOthersNow();
+                break;
+            case "tabs": {
+                closeQuickSettings();
+                try {
+                    Class<?> cls = incognito ? TabsIncognitoActivity.class
+                            : TabsActivity.class;
+                    launchStamped(new Intent(this, cls));
+                } catch (Throwable ignored) {}
+                break;
+            }
+            // ---- the SATELLITE family (the deep tree's screens, one tap)
+            case "vault":
+                closeQuickSettings();
+                launchStamped(new Intent(this,
+                        com.bolt.browser.ui.PasswordVaultActivity.class));
+                break;
+            case "sessions":
+                closeQuickSettings();
+                launchStamped(new Intent(this,
+                        com.bolt.browser.ui.SessionsActivity.class));
+                break;
+            case "scripts":
+                closeQuickSettings();
+                launchStamped(new Intent(this,
+                        com.bolt.browser.scripts.UserscriptsActivity.class));
+                break;
+            case "appearance":
+                closeQuickSettings();
+                launchStamped(new Intent(this,
+                        com.bolt.browser.ui.AppearanceActivity.class));
+                break;
+            case "backup":
+                closeQuickSettings();
+                launchStamped(new Intent(this,
+                        com.bolt.browser.ui.BackupActivity.class));
+                break;
+            // ---- the dock's stock tiles as registry members
+            case "allsettings":
+                closeQuickSettings();
+                Ui.launchSatellite(BrowserActivity.this, DeepSettingsActivity.class);
+                break;
+            case "poweroff":
+                closeQuickSettings();
+                confirmExit();
+                break;
             default: break;
         }
     }
@@ -17260,8 +17378,11 @@ public class BrowserActivity extends AppCompatActivity {
      */
     private View qsTileCell(final QuickTiles.Tile t) {
         boolean on = t.kind == QuickTiles.TOGGLE && qsOn(t);
+        // v1.4.37-beta14 (P1): the poweroff tile paints the destructive arm
+        // wherever it renders (the matrix or any dock slot)
         return com.bolt.browser.util.Ui.zenTile(this, t.icon, t.label,
-                qsState(t), on, t.hint, () -> qsTap(t));
+                qsState(t), on, t.hint, () -> qsTap(t),
+                "poweroff".equals(t.id));
     }
 
     /**
@@ -17380,27 +17501,37 @@ public class BrowserActivity extends AppCompatActivity {
             final List<QuickTiles.Tile> tiles = new ArrayList<>(QuickTiles.active(this));
             // THE PINNED CUSTOMIZE TILE — always the very last matrix tile
             tiles.add(QuickTiles.CUSTOMIZE);
-            // ---- THE SQUARE-ISH GEOMETRY (P2): the page eats MORE of the
-            // screen (the 24dp peek + the 12dp page padding — the beta12
-            // 32+16 pair left "a bit empty space on the right"), every
-            // tile derives from the leftover width, the height targets the
-            // SAME number, and wide screens grow the column count past the
-            // 100dp tile ceiling (spacing uniform throughout)
-            final int peek = Fx.dp(this, 24);
-            final int pageW = Math.max(Fx.dp(this, 240),
-                    getResources().getDisplayMetrics().widthPixels - peek);
-            final int pagePad = Fx.dp(this, 12);
-            final int cellGap = Fx.dp(this, 3);       // the 6dp tile pitch
-            int cols = 4;
-            int tileW = (pageW - pagePad * 2 - cellGap * 2 * cols) / cols;
-            while (cols < 6 && tileW > Fx.dp(this, 100)) {
-                cols++;
-                tileW = (pageW - pagePad * 2 - cellGap * 2 * cols) / cols;
-            }
+            // ---- v1.4.37-beta14 (P2) — THE RESOLUTION-FIRST EVEN SPREAD
+            // (the maintainer's ask: "there is still some space after the
+            // tiles ends, so increase the gaps between the tiles
+            // horzontaly to spread it evenly across the screen maintaining
+            // a clean cutoff border around. First check for the screen
+            // resolution, then calculate how to space the tiles to spread
+            // them evenly"). THE CORPSE: the beta13 24dp page peek left a
+            // DEAD BAND on the right of every page (the last tile column
+            // ended 24dp+12dp before the screen edge — exactly the space
+            // the maintainer saw "after the tiles ends"). THE LAW: read
+            // the REAL screen width, the page eats ALL of it, every tile
+            // renders at the CANONICAL side (Ui.gridSide — the dimension
+            // the maintainer called nice), and the leftover after
+            // cols x side is spent ENTIRELY on the gaps — (avail −
+            // cols×side)/(cols−1) via Ui.gridGap — so a row spreads edge
+            // to edge with NO dead band, the 12dp clean cutoff border
+            // framing it. The page padding PAYS FOR the half-gap cell
+            // margins (pagePad − gap/2), so the outer frame reads as
+            // exactly the border; the vertical pitch rides the SAME gap
+            // (one uniform spacing law, horizontal and vertical).
+            final int screenW = Math.max(Fx.dp(this, 240),
+                    getResources().getDisplayMetrics().widthPixels);
+            final int pagePad = com.bolt.browser.util.Ui.gridPad(this);
+            final int cols = com.bolt.browser.util.Ui.gridCols(this);
+            final int side = com.bolt.browser.util.Ui.gridSide(this);
+            final int qsGap = com.bolt.browser.util.Ui.gridGap(this);
             final int perPage = cols * 4;            // 4 rows, always
             final int pageCount = (tiles.size() + perPage - 1) / perPage;
-            qsTileH = Math.max(Fx.dp(this, 64), tileW);   // square-ish
-            qsCellGap = cellGap;
+            qsTileH = side;                        // square — the canonical side
+            qsCellGap = qsGap;
+            qsAvail = screenW - pagePad * 2;       // the even-spread field
             // the anonymous pager reads cols/perPage — the loop-tuned ints
             // need their final copies for the inner class
             final int fCols = cols, fPerPage = perPage;
@@ -17480,9 +17611,13 @@ public class BrowserActivity extends AppCompatActivity {
                     try {
                         LinearLayout page = (LinearLayout) h.itemView;
                         page.removeAllViews();
-                        page.setPadding(pagePad,
+                        // THE CLEAN CUTOFF BORDER: the page padding PAYS FOR
+                        // the half-gap cell margins (pagePad − qsGap/2), so
+                        // the outer frame lands on exactly the 12dp border
+                        // while the inner pitch is the computed even gap
+                        page.setPadding(pagePad - qsGap / 2,
                                 Fx.dp(BrowserActivity.this, 4),
-                                pagePad,
+                                pagePad - qsGap / 2,
                                 Fx.dp(BrowserActivity.this, 8));
                         for (int r = 0; r < 4; r++) {
                             // THE FILL LAW: every row carries weight 1 —
@@ -17492,12 +17627,16 @@ public class BrowserActivity extends AppCompatActivity {
                             rowL.setOrientation(LinearLayout.HORIZONTAL);
                             for (int c2 = 0; c2 < fCols; c2++) {
                                 int idx = pos * fPerPage + r * fCols + c2;
+                                // THE EVEN SPREAD: every cell carries the
+                                // half-gap margins — the tiles sit at the
+                                // canonical side, the gaps swallow every
+                                // leftover pixel, no dead band anywhere
                                 LinearLayout.LayoutParams clp =
                                         new LinearLayout.LayoutParams(0, -1, 1f);
-                                clp.setMargins(cellGap,
-                                        cellGap,
-                                        cellGap,
-                                        cellGap);
+                                clp.setMargins(qsGap / 2,
+                                        qsGap / 2,
+                                        qsGap / 2,
+                                        qsGap / 2);
                                 if (idx < tiles.size())
                                     rowL.addView(qsTileCell(tiles.get(idx)), clp);
                                 else
@@ -17506,7 +17645,7 @@ public class BrowserActivity extends AppCompatActivity {
                             page.addView(rowL, new LinearLayout.LayoutParams(-1, 0, 1f));
                         }
                         h.itemView.setLayoutParams(new RecyclerView.LayoutParams(
-                                pageW, RecyclerView.LayoutParams.MATCH_PARENT));
+                                screenW, RecyclerView.LayoutParams.MATCH_PARENT));
                     } catch (Throwable ignored) {}
                 }
                 @Override public int getItemCount() { return pageCount; }
@@ -17556,15 +17695,15 @@ public class BrowserActivity extends AppCompatActivity {
 
             // ---- THE SQUARE-ISH RISE WINDOW (P2): the sheet height is
             // DERIVED from the tile (the chrome + the four matrix rows +
-            // the dock row) and clamped into the 60-70% window the
-            // maintainer set in beta12 — a taller screen grows the rows a
-            // hair, a shorter one trims them; the tiles stay ~1:1 either
-            // way. The window is still PRE-SIZED before show() (the
-            // wrap-then-cut corpse stays dead) and the sheet still rides
-            // SwipeDismissLayout inside the rise door (closable by
-            // scrolling down).
+            // the new even-gap pitches + the dock row) and clamped into
+            // the 60-70% window the maintainer set in beta12 — a taller
+            // screen grows the rows a hair, a shorter one trims them;
+            // the tiles stay ~1:1 either way. The window is still
+            // PRE-SIZED before show() (the wrap-then-cut corpse stays
+            // dead) and the sheet still rides SwipeDismissLayout inside
+            // the rise door (closable by scrolling down).
             int sH = getResources().getDisplayMetrics().heightPixels;
-            int want = Fx.dp(this, 113) + 5 * qsTileH;   // chrome + 5 tile rows
+            int want = Fx.dp(this, 113) + 5 * qsTileH + 5 * qsCellGap;
             int cap = Math.max(Math.min(want, (int) (sH * 0.70f)), (int) (sH * 0.60f));
             cap = Math.max(cap, Fx.dp(this, 380));
             quickSheet = com.bolt.browser.util.Ui.showSheetRise(this, root, cap);
@@ -17588,62 +17727,62 @@ public class BrowserActivity extends AppCompatActivity {
     /** the fixed last line's host (rebuilt in place on a dock swap). */
     protected LinearLayout qsDockHost;
 
-    /** the derived tile height + the cell gap (the square-ish law). */
-    protected int qsTileH = 0, qsCellGap = 0;
+    /** the derived tile height + the cell gap + the even-spread field
+     *  (the square law; v1.4.37-beta14 — the gap is COMPUTED from the
+     *  real screen resolution, never a fixed pitch). */
+    protected int qsTileH = 0, qsCellGap = 0, qsAvail = 0;
 
     /**
-     * v1.4.37-beta13 (P1) — THE THREE-TILE LAST LINE, rebuilt in place:
-     * All settings / [THE CUSTOM SLOT] / CLOSE BOLT. The middle tile is
-     * the DOCK-SLOT law's live pick (QuickTiles.dockTile); in EDIT MODE
-     * its tap opens the swap picker instead (the slot is the
-     * maintainer's customizable 3rd button). CLOSE BOLT wears the red
-     * power glyph + the red label (zenTile's destructive arm) and keeps
-     * the Yes/No ask — an accidental power tap still asks.
+     * v1.4.37-beta14 (P1) — THE THREE-SLOT DOCK, rebuilt in place: EVERY
+     * slot on the fixed last line is customizable but POSITION-LOCKED
+     * (the maintainer's ask: "make the settings and close bolt options be
+     * customisable too, just locked in position with defaults set to
+     * bolt ai on left, settings in middle and power off bolt on right").
+     * The defaults ride QuickTiles.DOCK_DEFAULTS (Bolt AI / All settings /
+     * Power off Bolt); a slot's tap opens ITS OWN picker in edit mode
+     * (QsEditor.pickDock(slot)) and runs the live action otherwise; the
+     * "poweroff" pick paints zenTile's destructive arm (red glyph + red
+     * label) wherever it sits. Every slot renders at the canonical side
+     * with the SAME even-spread law the matrix rides (no dead band; the
+     * dock is tiles, not a stretched bar).
      */
     protected void qsRebuildDock() {
         try {
             if (qsDockHost == null) return;
             qsDockHost.removeAllViews();
-            // 1. All settings — the deep tree, one hop
-            LinearLayout allB = com.bolt.browser.util.Ui.zenTile(this,
-                    R.drawable.ic_gear, "All settings", null, false,
-                    "The full settings tree — every deep setting, one hop away.",
-                    () -> {
-                        closeQuickSettings();
-                        Ui.launchSatellite(BrowserActivity.this, DeepSettingsActivity.class);
-                    });
-            LinearLayout.LayoutParams a1 = new LinearLayout.LayoutParams(0, qsTileH, 1f);
-            a1.setMargins(qsCellGap, qsCellGap, qsCellGap, qsCellGap);
-            qsDockHost.addView(allB, a1);
-            // 2. THE CUSTOM SLOT — the customizable 3rd button (New tab by
-            //    default; the editor's picker swaps it, the label follows)
-            final QuickTiles.Tile dt = QuickTiles.dockTile(this);
-            String dsub = qsEditing ? "Tap to change" : qsState(dt);
-            LinearLayout dockB = com.bolt.browser.util.Ui.zenTile(this,
-                    dt.icon, dt.label, dsub, false, dt.hint,
-                    () -> {
-                        if (qsEditing) {
-                            com.bolt.browser.util.QsEditor.pickDock(
-                                    BrowserActivity.this, BrowserActivity.this::qsRebuildDock);
-                        } else {
-                            qsTap(dt);   // the same live handler the matrix rides
-                        }
-                    });
-            LinearLayout.LayoutParams a2 = new LinearLayout.LayoutParams(0, qsTileH, 1f);
-            a2.setMargins(qsCellGap, qsCellGap, qsCellGap, qsCellGap);
-            qsDockHost.addView(dockB, a2);
-            // 3. CLOSE BOLT — the red power glyph + the red label (the
-            //    destructive arm), the confirm ask kept
-            LinearLayout closeB = com.bolt.browser.util.Ui.zenTile(this,
-                    R.drawable.ic_power, "Close Bolt", null, false,
-                    "Power Bolt off — a Yes/No ask guards an accidental tap.",
-                    () -> {
-                        closeQuickSettings();
-                        confirmExit();
-                    }, true);
-            LinearLayout.LayoutParams a3 = new LinearLayout.LayoutParams(0, qsTileH, 1f);
-            a3.setMargins(qsCellGap, qsCellGap, qsCellGap, qsCellGap);
-            qsDockHost.addView(closeB, a3);
+            // THE EVEN SPREAD for three tiles: the leftover after 3 x side
+            // goes to the 2 gaps (mirrors the matrix law — the last line
+            // spans the same field, edge to edge, no dead band). The
+            // field re-derives if the rebuild fires before a render
+            // (a swap from the editor's own screen door).
+            int field = qsAvail;
+            if (field <= 0) {
+                field = Math.max(Fx.dp(this, 240),
+                        getResources().getDisplayMetrics().widthPixels)
+                        - com.bolt.browser.util.Ui.gridPad(this) * 2;
+            }
+            final int dockGap = Math.max(Fx.dp(this, 6),
+                    (field - 3 * qsTileH) / 2);
+            for (int slot = 0; slot < 3; slot++) {
+                final int s = slot;
+                final QuickTiles.Tile dt = QuickTiles.dockTile(this, slot);
+                String dsub = qsEditing ? "Tap to change" : qsState(dt);
+                LinearLayout b = com.bolt.browser.util.Ui.zenTile(this,
+                        dt.icon, dt.label, dsub, false, dt.hint,
+                        () -> {
+                            if (qsEditing) {
+                                com.bolt.browser.util.QsEditor.pickDock(
+                                        BrowserActivity.this, s,
+                                        BrowserActivity.this::qsRebuildDock);
+                            } else {
+                                qsTap(dt);   // the same live handler the matrix rides
+                            }
+                        }, "poweroff".equals(dt.id));
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                        qsTileH, qsTileH);
+                lp.setMargins(dockGap / 2, Fx.dp(this, 4), dockGap / 2, Fx.dp(this, 4));
+                qsDockHost.addView(b, lp);
+            }
         } catch (Throwable ignored) {}
     }
 
@@ -17694,31 +17833,37 @@ public class BrowserActivity extends AppCompatActivity {
 
     /**
      * v1.4.37-beta9 (T7) — THE QUICK-ACTION STRIP (the layer-2 law): one
-     * row of five compact pill actions — Share, Copy Link, Bookmark, Find,
-     * Translate — Chrome/Opera style, each pill an icon over its one-word
+     * row of compact pill actions — Share, Copy Link, Bookmark, Find,
+     * Translate — Chrome/Opera style, each an icon over its one-word
      * label with the hold-to-explain + the shared press.
+     *
+     * v1.4.37-beta14 (P3) — THE STRIP-AS-TILES LAW (the maintainer's ask:
+     * "make all the tiles, anywhere in the entire app, the same
+     * dimension"): the strip's pills are the SAME square tiles at the
+     * SAME canonical side every grid renders (Ui.gridSide — no more
+     * stretched weights), riding the SAME horizontal-scroller treatment
+     * the site sheet's card strips own — five canonical tiles that do
+     * not fit simply scroll (the overflow peeks, the strip reads as one
+     * family with every other tile surface).
      */
     private View quickActionStrip(List<com.bolt.browser.util.CompactMenuGrid.Action> acts) {
+        android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(this);
+        hs.setHorizontalScrollBarEnabled(false);
         LinearLayout strip = new LinearLayout(this);
         strip.setOrientation(LinearLayout.HORIZONTAL);
-        int gap = Fx.dp(this, 6);
+        final int side = com.bolt.browser.util.Ui.gridSide(this);
+        final int gap = com.bolt.browser.util.Ui.gridGap(this);   // the one rhythm
         for (com.bolt.browser.util.CompactMenuGrid.Action act : acts) {
-            // v1.4.37-beta12 (P2) — THE UNIFIED TILE LAW: the strip's
-            // pills ARE the same tiles the quick settings and the compact
-            // grids render (Ui.zenTile — one style, size and colour)
-            // v1.4.37-beta13 (P6) — and now the same SIZE too: the pill
-            // renders at Ui.tileSide (the canonical side the quick
-            // settings matrix derives)
             LinearLayout pill = com.bolt.browser.util.Ui.zenTile(this,
                     act.iconRes, act.label, null, false, act.description,
                     act.onClick);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,
-                    com.bolt.browser.util.Ui.tileSide(this), 1f);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(side, side);
             lp.setMarginStart(gap / 2);
             lp.setMarginEnd(gap / 2);
             strip.addView(pill, lp);
         }
-        return strip;
+        hs.addView(strip);
+        return hs;
     }
 
     protected void showMainMenu() {

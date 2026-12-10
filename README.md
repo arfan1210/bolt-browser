@@ -444,6 +444,53 @@ patches in `download/` BEFORE risky ops), and the keystore discipline
 any use). The v1.4.29 session then proved the recovery path end to
 end in a fresh sandbox.
 
+**v1.4.37-beta14 — THE VISUAL-AUDIT ROUND: one tile dimension everywhere,
+the resolution-first even spread, the three-slot dock, the big catalog,
+the read-the-mark animations + the slower-everything law** (the
+forty-fourth session, 2026-12-11; full mechanics: test_v1437o.py the 106th
+rung + CHANGELOG [1.4.37-beta14]; versionCode 161, the FIELD-FIRST
+pre-release on BOTH repos, /latest keeps 150/1.4.36). P1/P3 — THE
+ONE-DIMENSION LAW ("make all the tiles, anywhere in the entire app,
+the same dimension — the quick settings one is nice"): Ui.tileSide is
+THE canonical side, every tile surface renders at exactly side x side
+through zenTile (the QS matrix + dock + editor cells, the 3-dot page
+grid on a FULL-BLEED canonical field — a negative inset hands back the
+host body's padding, the 3-dot strip now scrolls as canonical squares,
+the card strips ride the canonical gap — THE ONE-RHYTHM LAW); the
+shared geometry helpers Ui.gridCols/gridSide/gridGap/gridPad own the
+math once. P2 — THE RESOLUTION-FIRST EVEN SPREAD: THE CORPSE was the
+beta13 24dp page peek (a dead band after the last tile column); the
+law reads the REAL screen width, the page eats ALL of it, tiles stay
+at the canonical side, and gap = (avail − cols×side)/(cols−1) spends
+every leftover pixel on the gaps — edge to edge, the 12dp clean cutoff
+border, NO dead band (the vertical pitch rides the same gap). P4 —
+THE BIG CATALOG ("awful lack of settings"): the registry 23 → 42
+(THIS-PAGE family: find/share/save/shot/print/outline/watch/voice/
+home/reload/sleep/tabs; SATELLITE family: vault/sessions/scripts/
+appearance/backup; the dock stock tiles join as members) — all POOL
+members, the DEFAULT matrix set never changes. P5 — THE THREE-SLOT
+DOCK: every last-line slot customizable but POSITION-LOCKED
+(qsDockLeft / qsDockTile / qsDockRight; defaults Bolt AI / All
+settings / Power off Bolt — the middle default moves off New tab;
+an absent store reads the new default, an explicit pick survives);
+the poweroff pick paints the destructive red arm wherever it sits.
+P6 — THE SOONER-COMMIT DISMISS: 28% → 18% of the sheet height, the
+fling door 2000 → 1600px/s. P7 — THE READ-THE-MARK PACING: every
+bolt-zoom mode paints THE BLANK CANVAS (the theme canvas, opaque)
+from frame 0 and cross-fades it away on exit; the SHORT LEAD-IN
+(full alpha by ~10-12%, rising from a third of its size) + the LONG
+DWELL (~40% of the run) — and THE SLOWER-EVERYTHING LAW: Fast
+0.65x→0.80x / Normal 1.0x→1.25x / Slow 1.5x→1.9x (the XMLs follow
+220→300 / 560→720ms) + the baselines 820/650/700 → 1000/800/850ms.
+P8 — THE GLOBAL VISUAL AUDIT (the deliverable list): TILES (zenTile —
+now ONE dimension + ONE rhythm everywhere), ROWS (item_menu_row + the
+zen ActionRow + the dock-slot rows), SHEETS (one door + SwipeDismiss),
+GRIDS (the canonical helpers), BUTTONS (quiet/choice/Done pills),
+CARDS (ZenTokens insets), SHADES (the skin-accordance families).
+THE ENVIRONMENT LESSON: MultiEdit is NOT atomic in this host — a
+failed tail edit leaves the earlier edits applied; re-READ every file
+after a failed batch before retrying (the QsEditor round hit it).
+
 **v1.4.37-beta13 — THE DOCK-TILE ROUND: the three-tile last line + the
 customizable middle button, the square-ish tiles, the in-sheet grid
 editor, the fast-scroll fix + the skin-accordance law** (the
@@ -594,66 +641,21 @@ ALL GREEN; APK signed with the maintainer's key.
 
 **v1.4.37-beta8 — GEMINI'S DECLUTTER + MOTION** (the thirty-eighth
 session, 2026-12-10; full mechanics: test_v1437i.py the 100th rung +
-CHANGELOG [1.4.37-beta8]). The maintainer passed Gemini's SECOND audit
-(the beta7 tree) to Zai ("Think carefully and do every step correctly
-and review properly to ensure the final version has no errors.").
-THE BOTTOM BAR RE-SHAPE (§1): the inline tab strip RETIRED (pills, the
-kinetic rail, halo + insets all left with it — tab switching owns ONE
-numbered badge); the NUMBERED TABS BUTTON rides the bar directly right
-of Home (tap = the switcher, long-press = the remappable tabs slot; the
-capsule's count pill retired — no duplicates); the surface trigger
-wears the clean 3-bar menu glyph (ic_menu_3bars — the fullscreen
-chevrons stay where they belong); the bar reads back/forward/home/tabs/
-bars = QuickActions.BUTTONS exactly. THE UNIVERSAL ARC-PULSE (§2): the
-stray active-tab underline GONE (BoltTabHighlightDrawable is the only
-active indicator); the halo rides the active LOOSE card + the GROUP
-card holding the active tab + the active member row inside an open
-group sheet; the multi-instance LIFECYCLE — a view→drawable map owns
-one drawable per attached view, each with a detach listener that stops
-+ clears it, onPause stops every instance, onResume restarts only the
-attached ones. THE MOTION LAW (§3): util/Motion.kt — ONE Animation-speed
-pref (Off/Fast/Normal/Slow, default Normal) scaling EVERY transition;
-activity opens read 380ms Normal XMLs (+220/560 pairs, Off snaps 0/0)
-routed through startActivity choke points + the back doors; sheets
-340/260; the grid's 28ms stagger cap 280 + 320ms glide; the halo's
-tiered orbit with the CLEAN STATIC ARC on Off; LightningFx honors the
-tier; the browser's bar slides, veil, settles, crossfade + odometer all
-Motion-scaled; the setting lives in the surface sheet + Appearance →
-Motion & feedback + the Search index. THE SETTINGS OVERHAUL (§4):
-Appearance's four segregated groups (Buttons & bars / Surface & chrome /
-Motion & feedback / Start page & cards); the bars button opens the
-SURFACE SETTINGS SHEET (Theme/Fullscreen/Glass/Speed quick toggles over
-the category tiles — every tile explains itself on hold); the hub is a
-compact 4-column category grid + ONE switch card (Fullscreen + Ad
-shield); the overflow's Settings tile retired; every moved row
-re-pointed in the Search index. THE SIX VERIFIED BUGS (§5): TabTrash's
-reversed-index restore (restores match by url+timestamp — prune-proof),
-WatchLater's inverted read/unread sort, FullShot's inverted Y stitch,
-EnginesActivity's unbraced template + dead explainer + error-path input
-loss, WallpaperAdjust's SHARED LayoutParams, BoltHintPopup's listener
-leak. THE STOCK-DIALOG RETIREMENT (§4C): ~70 stock AlertDialogs retired
-across every audited surface — Ui.askSheet/inputSheet/noticeSheet/
-showFormSheet (the FormSave gate keeps typed input on validation
-failure). THE REVIEW PASS (this session): TWO GAPS caught where the P3/
-P5 commit messages claimed fixes the diffs lacked (BrowserActivity's
-startActivity choke point carried the comment but not the
-Motion.applyActivityOpen call; FullShot's +yOff stitch was never in the
-P5 file list); the reload-gate compliance — adaptive glass rides the
-LIVE noteGlassLum channel (a bar repaint on resume, never a recreate;
-glassAdaptiveSeen tracker), the surface sheet's fullscreen tile rides
-toggleFullscreenMode (the in-window door — the old copy bumped skinGen
-and did nothing to the live window), the notch row de-duplicated out of
-SettingsItems (One Element = One Place); the repin-sweep suffix-chain
-repaired (30 message-string tails collapsed; the sweep's loop order
-fixed longest-first so it never compounds again); NINE dated gate
-re-points (test_v1378's tabs entry, test_v1395's fallback rows,
-test_v146's snackbar window, test_v149's tabOptions window, the
-reload-gate budget, test_v1437c's gesture census, test_v1437d's hub
-grid, test_v1437f/g's count-pill retirement, test_v1437h's strip/
-halo/hub families). VERIFIED: the FULL ladder 99/99 ALL GREEN
-(test_v1437i the 100th rung); the FULL Robolectric suite 57/57; the
-APK signed with the maintainer's key, 3,576,066 B (+19,741 B over
-Electric beta7; the size law holds), sha256 `231f0400…`.
+CHANGELOG [1.4.37-beta8] — compressed 2026-12-11 under the 60 KB law;
+every moved surface + re-point lives in the dated gate). Gemini's
+SECOND audit on the beta7 tree: THE BOTTOM BAR RE-SHAPE (the inline
+tab strip retired — one numbered tabs badge; the 3-bar surface
+trigger); THE UNIVERSAL ARC-PULSE (BoltTabHighlightDrawable, the
+per-view lifecycle); THE MOTION LAW (Motion.kt — one speed pref
+scaling every transition, the 380ms Normal XMLs + tier pairs, the
+choke points); THE SETTINGS OVERHAUL (Appearance's four groups, the
+surface sheet, the compact hub); SIX verified bug fixes (TabTrash's
+reversed restore, WatchLater's sort, FullShot's Y stitch, Engines'
+template, WallpaperAdjust's shared params, BoltHintPopup's leak) +
+the stock-dialog retirement (~70 AlertDialogs -> the zen sheets);
+the review pass caught two commit-vs-diff gaps + the repin suffix
+chain + NINE dated re-points. VERIFIED: the ladder 99/99 + the new
+100th rung, Robolectric 57/57, the signed APK 3,576,066 B.
 
 **v1.4.37-beta7 — ELECTRIC ZEN** (the thirty-seventh session, 2026-12-10;
 full mechanics: test_v1437h.py the 99th rung + CHANGELOG [1.4.37-beta7] —
@@ -907,40 +909,31 @@ served 149/1.4.35. The narrative lives in CHANGELOG [1.4.35] +
 test_v1435.py.
 
 **Open field read-backs (the acceptance list; the v1.4.30–34 era rows
-compressed 2026-12-09 under the 60 KB law — their full mechanics live in
-the dated gates).** The standing QR-era asks (send the diag lines when
-they fire): the 4:3 stream + letterbox preview (`qr active 1600x1200`,
-pad=1.000, MISMATCH absent); the dual-prior measured solve
-(`qr calib ok mode=measured … verdict=cover`) + the contaminated-capture
-fail chain; the convergence retry (`qr calib retry attempt=2 …`); the
-swap nomination (`qr calib swap red=cols green=rows …`); the quarter-leg
-dense-dot codes; the portrait-lock (display=0, zero-tap upright). The
-carried app rows: the chooser opens a NEW TAB (never the overlay chip);
-no black/white scroll strip on light AND dark sites, glass and non-glass;
-the door-matrix (no exit line on recents hops; a real close lands
-door=destroy deep=1); `perf nav inj=` stays <= 2, bytes <= ~2 KB on a
-YouTube session, a stray fallback names itself; no `cache guard exit
-deep=1` while in use (the trim storm keeps the four recent tabs,
-policy=idle10m-recent4); the live passkey ceremony through the <= 3 KB
-bootstrap; the Web chip's cited table answer + the once-per-run confirm
-(never incognito); the wide-table + popup-prompt exercises.
+compressed 2026-12-09 under the 60 KB law — the diag lines to send live
+in the dated gates).** The QR asks: the 4:3 stream + letterbox preview;
+the dual-prior measured solve + the contaminated-capture chain;
+the convergence retry; the swap nomination; the quarter-leg dense-dot
+codes; the portrait-lock (display=0, zero-tap upright). The app rows:
+the chooser opens a NEW TAB; no black/white scroll strip light AND
+dark; the door-matrix (door=destroy deep=1 on real closes);
+`perf nav inj=` <= 2 / ~2 KB; no trim storm while in use; the live
+passkey ceremony; the Web chip's cited answer + the once-per-run
+confirm; the wide-table + popup exercises.
 
-**Plans / candidates for future versions (the beta13 edition, 2026-12-11):**
+**Plans / candidates for future versions (the beta14 edition, 2026-12-11):**
 - THE LAUNCH LAW stays forever.
-- THE BETA13 FIELD RE-TEST (the quick re-test list): the three-tile last
-  line (the middle button's swap from the editor + from the edit-mode
-  tile); the square-ish tiles on a real device (the wider geometry —
-  no dead band on the right; the 60-70% window holding at fontScale
-  1.3); the in-sheet grid editor (the Customize tile -> edit mode, the
-  tap-remove, the 4-way drag reorder, Done); the fast-scroll fix (a
-  FAST downward flick from MID-LIST on any menu — it must close every
-  time); the colour row (the swatch a small dot, not a wide oval); the
-  group sheet's swipe-to-delete (the undo snackbar, the count update,
-  the last member emptying the sheet); the bolt-zoom animations (the
-  bloom / the center bolt / the ember — the glyph rising from the
-  screen's center); the skin-accordance pass on Aura + the other skins
-  (the sheets, the tiles, the capsule + the bars in the skin's own
-  hues).
+- THE BETA14 FIELD RE-TEST (the quick re-test list): the even spread on
+  a real device (NO dead band after the tiles — the row spans edge to
+  edge inside the 12dp border); the one-dimension pass (a QS tile, a
+  3-dot tile, a strip tile, a card — all the same square); the
+  three-slot dock (each slot's swap from the editor rows + the
+  edit-mode tiles; the defaults AI / All settings / Power); the big
+  catalog's tiles (find / shot / print / vault / sessions … from the
+  pool); the shorter drag-to-close (a ~18% pull commits); the
+  read-the-mark animations (the blank canvas, the quick lead-in, the
+  long dwell, every speed setting slower); the beta13 carries that
+  came back green stay green (the grid editor, the fast-scroll fix,
+  the colour row, the group swipe-to-delete, the skin accord).
 - (carried) The QR field photo re-upload; the Tier-2 inline sliders;
   the deep settings' per-ROW search links; the tile pool's per-site
   rows; the producer-transform + grounding-quota + popup-watchdog

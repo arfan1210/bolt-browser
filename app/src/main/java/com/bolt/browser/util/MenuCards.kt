@@ -42,8 +42,13 @@ object MenuCards {
      * THE ONE TILE RECIPE (Ui.zenTile — the same surface, glyph, label,
      * press and hold-to-explain the quick settings matrix and the 3-dot
      * grids paint) at the canonical Ui.tileSide, so a card in the site
-     * sheet reads as the same item as a quick settings tile. The cards
-     * keep their real 6dp gaps and the horizontal strip.
+     * sheet reads as the same item as a quick settings tile.
+     *
+     * v1.4.37-beta14 (P3) — THE ONE-RHYTHM LAW (the visual-audit round:
+     * "use a common style, size, shape and shade for all"): the strip's
+     * gaps now ride the canonical grid gap too (Ui.gridGap — the same
+     * computed pitch the quick settings matrix spreads at), so a strip
+     * reads as the same geometry as a grid row.
      */
     @JvmStatic
     fun cardStrip(c: Context, cards: List<Card>): View {
@@ -53,12 +58,13 @@ object MenuCards {
         strip.orientation = LinearLayout.HORIZONTAL
         val pad = Fx.dp(c, 6)
         strip.setPadding(pad, Fx.dp(c, 2), pad, Fx.dp(c, 2))
+        val gapHalf = Ui.gridGap(c) / 2
         for (card in cards) {
             val cv = cardView(c, card)
             val lp = cv.layoutParams as? LinearLayout.LayoutParams
                     ?: LinearLayout.LayoutParams(-2, -2)
-            lp.marginStart = Fx.dp(c, 3)
-            lp.marginEnd = Fx.dp(c, 3)
+            lp.marginStart = gapHalf
+            lp.marginEnd = gapHalf
             cv.layoutParams = lp
             strip.addView(cv)
         }

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_v1437k.py — the v1.4.37-beta10 gate (THE MAINTAINER'S FOUR-TASK
 ROUND). Pins the maintainer's four field asks on top of the GEMINI'S
-INTERACTION + HIERARCHY round (versionCode 160 / versionName
+INTERACTION + HIERARCHY round (versionCode 161 / versionName
 "1.4.37-beta10"; the beta10 PRE-RELEASE on BOTH repos, /latest keeps
 serving 150/1.4.36):
 
@@ -33,7 +33,7 @@ serving 150/1.4.36):
      newTabInGroup handler (two doors: the folder 3-dot's PRIMARY + the
      group sheet's filled row), the three menus re-homed with their
      handlers byte-identical
-  E  VERSION PINS + THE DOCS: 160 / 1.4.37-beta13 in build.gradle, the
+  E  VERSION PINS + THE DOCS: 161 / 1.4.37-beta14 in build.gradle, the
      CHANGELOG section, the gate wired into release.sh, the sweep, the
      README session narrative under the 60 KB law
 
@@ -147,10 +147,14 @@ need("SettingsHomeActivity" not in BA
 # the fixed last line is THREE TILES now — Close Bolt renders through
 # zenTile's destructive arm (the red glyph + the red label inside the
 # ONE tile recipe; the confirm ask survives verbatim)
-need('"Close Bolt"' in BA
-     and '"Power Bolt off — a Yes/No ask guards an accidental tap."' in BA
-     and 'confirmExit();' in BA.split('R.drawable.ic_power')[1][:1400]
-     and 'true);' in BA.split('R.drawable.ic_power')[1][:1400],
+# v1.4.37-beta14 DATED RE-POINT (the three-slot law): the Close Bolt
+# literals live in the REGISTRY now; the destructive arm rides zenTile's
+# flag wherever the pick lands
+need('"Close Bolt"' in read("app/src/main/java/com/bolt/browser/util/QuickTiles.java")
+     and '"Power Bolt off — a Yes/No ask guards an accidental tap."' in read("app/src/main/java/com/bolt/browser/util/QuickTiles.java")
+     and "confirmExit();" in BA.split("protected void qsTap")[1]
+             .split('case "poweroff":')[1][:600]
+     and '"poweroff".equals(dt.id)' in BA,
      "the Exit door: the QS dock's Close Bolt (the red power glyph)")
 need("confirmExit();" in BA and "ic_power" in BA,
      "the quiet Exit row keeps its handler + glyph")
@@ -177,8 +181,11 @@ need("zenToggleGrid(this, zenToggles())" not in BA
      and 'new Tile("webdark"' in read("app/src/main/java/com/bolt/browser/util/QuickTiles.java")
      and 'new Tile("adshield"' in read("app/src/main/java/com/bolt/browser/util/QuickTiles.java"),
      "the tier-1 grid retired + the QS registry's toggle tiles survive")
-need('"All settings"' in BA,
-     "the All-settings row keeps its place (the fixed dock)")
+# v1.4.37-beta14 DATED RE-POINT (the three-slot law): All settings is a
+# registry member (the middle slot's stock default)
+need('new Tile("allsettings", R.drawable.ic_gear' in read("app/src/main/java/com/bolt/browser/util/QuickTiles.java")
+     and '"ai", "allsettings", "poweroff",' in read("app/src/main/java/com/bolt/browser/util/QuickTiles.java"),
+     "the All-settings tile keeps its place (the dock's stock middle default)")
 # the swipe-down close: the quick settings sheet rides the RISE door
 # (v1.4.37-beta12 P3 re-point: showSheetRise wraps the same
 # SwipeDismissLayout inside — closable by scrolling down holds — and
@@ -266,9 +273,9 @@ need("Sleep tab" in co and "TabSleep.sleep(t)" in co,
 print()
 print("E. VERSION PINS + THE DOCS")
 print("-" * 64)
-need("versionCode 160" in GRADLE, "build.gradle versionCode 160")
-need('versionName "1.4.37-beta13"' in GRADLE, 'build.gradle versionName "1.4.37-beta13"')
-m = re.search(r"^## \[1\.4\.37-beta13\]", CHANGELOG, re.M)
+need("versionCode 161" in GRADLE, "build.gradle versionCode 161")
+need('versionName "1.4.37-beta14"' in GRADLE, 'build.gradle versionName "1.4.37-beta14"')
+m = re.search(r"^## \[1\.4\.37-beta14\]", CHANGELOG, re.M)
 need(m is not None, "the CHANGELOG carries the [1.4.37-beta10] section")
 need("test_v1437k.py" in REL, "the 102nd rung wired into release.sh")
 need(os.path.exists("scripts/repin_gates_1437k.py"),
@@ -284,4 +291,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("test_v1437k: ALL GREEN — the four-task round pinned (160 / 1.4.37-beta13)")
+print("test_v1437k: ALL GREEN — the four-task round pinned (161 / 1.4.37-beta14)")

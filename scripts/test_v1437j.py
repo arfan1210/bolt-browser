@@ -2,7 +2,7 @@
 """test_v1437j.py — the v1.4.37-beta9 gate (GEMINI'S INTERACTION +
 HIERARCHY round). Pins Gemini's third audit — seven audited tasks, every
 one inspected-first — on top of the DECLUTTER + MOTION round (versionCode
-156 / versionName "1.4.37-beta13"; the beta9 PRE-RELEASE on BOTH repos,
+156 / versionName "1.4.37-beta14"; the beta9 PRE-RELEASE on BOTH repos,
 /latest keeps serving 150/1.4.36):
 
   A  T1 — THE TOP-BAR RELOAD/STOP: btn_reload rides activity_browser
@@ -133,9 +133,11 @@ need('case "adshield": return prefs.adblockEnabled();' in BA
      and 'case "datasaver": return prefs.b("dataSaver", false);' in BA
      and 'case "barpos":' in BA and 'prefs.urlBarBottom() ? "Bottom" : "Top"' in BA,
      "Browsing's tiles read the REAL prefs (adshield/datasaver/barpos)")
-need('"All settings"' in BA
+# v1.4.37-beta14 DATED RE-POINT (the three-slot law): All settings is a
+# REGISTRY member now (the literal lives in QuickTiles; the launch rides qsTap)
+need('new Tile("allsettings", R.drawable.ic_gear' in QT
      and "Ui.launchSatellite(BrowserActivity.this, DeepSettingsActivity.class)" in BA,
-     "the FIXED DOCK's All-settings row (the prominent row's successor)")
+     "the FIXED DOCK's All-settings tile (the prominent row's successor)")
 need('"All settings", "The full settings hub' not in BA,
      "the All-settings grid tile retired (the dock row owns the door)")
 
@@ -150,8 +152,9 @@ need("onInterceptTouchEvent" in UI and "getScaledTouchSlop()" in UI,
      "the intercept rides the touch slop")
 need("setDimAmount(0.55f * (1f - frac))" in UI,
      "the scrim rides the finger (0.55 -> 0)")
-need("getHeight() * 0.28f" in UI and "vy > 2000f" in UI,
-     "28%-or-fling dismisses")
+# v1.4.37-beta14 DATED RE-POINT (the sooner-commit law): 18% + 1600px/s
+need("getHeight() * 0.18f" in UI and "vy > 1600f" in UI,
+     "18%-or-fling dismisses (the sooner-commit law)")
 need("Motion.ms(getContext(), 240L)" in UI,
      "the settle-back is Motion-scaled (Off snaps)")
 swv = UI.split("public static Dialog showSheetView(Activity a, View content)")[1][:1200]
@@ -186,9 +189,11 @@ need("private val boltShape = Path().apply {" in FX
      "the center-out bolt-zoom geometry (boltShape + drawBolt + the eased cubic)")
 need("PathMeasure" not in FX and "flickerEnergy" not in FX,
      "the jagged bolt + the flicker phase RETIRED (the cheap-effect fix)")
-need("Mode.STARTUP -> 820L" in FX and "Mode.NEW_TAB -> 650L" in FX
-     and "Mode.SHUTDOWN -> 700L" in FX,
-     "the longer baseline (820 / 650 / 700, Motion-scaled)")
+# v1.4.37-beta14 DATED RE-POINT (the read-the-mark round): the baselines
+# grew to 1000/800/850 (the slower-everything law)
+need("Mode.STARTUP -> 1000L" in FX and "Mode.NEW_TAB -> 800L" in FX
+     and "Mode.SHUTDOWN -> 850L" in FX,
+     "the longer baseline (1000 / 800 / 850, Motion-scaled)")
 need("import android.graphics.BlurMaskFilter" not in FX
      and "BlurMaskFilter(" not in FX and "setLayerType(LAYER_TYPE_SOFTWARE" not in FX,
      "the heavy BlurMaskFilter + software layer RETIRED (usage gone; the history comments keep the words)")
@@ -283,9 +288,9 @@ need("buildScripts(rows);" in ITEMS and 'cat(R.drawable.ic_script' not in DEEP
      "LAYER 4: the scripts fold (buildScripts rides buildAdvanced; the cat row retired)")
 need("BackupActivity" in ITEMS,
      "LAYER 4: the Backup door rides its named category")
-need("versionCode 160" in GRADLE, "versionCode 160")
-need('versionName "1.4.37-beta13"' in GRADLE, 'versionName "1.4.37-beta13"')
-need(re.search(r"## \[1\.4\.37-beta13\]", CHANGELOG) is not None,
+need("versionCode 161" in GRADLE, "versionCode 161")
+need('versionName "1.4.37-beta14"' in GRADLE, 'versionName "1.4.37-beta14"')
+need(re.search(r"## \[1\.4\.37-beta14\]", CHANGELOG) is not None,
      "the CHANGELOG carries the beta9 section")
 need(re.search(r"## \[1\.4\.37-beta8\]", CHANGELOG) is not None,
      "the beta8 section survives as history (the pre-release stays live)")

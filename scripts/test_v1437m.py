@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1437m.py — the v1.4.37-beta12 gate (THE MATRIX ROUND; versionCode
-159 / versionName "1.4.37-beta13"; the beta12 PRE-RELEASE on BOTH repos,
+159 / versionName "1.4.37-beta14"; the beta12 PRE-RELEASE on BOTH repos,
 /latest keeps serving 150/1.4.36). The maintainer's field round, seven asks:
 
   A  P3 — THE 4x4 MATRIX + THE RISE WINDOW: "make the quick settings
@@ -35,7 +35,7 @@
      left site settings and the top right 3 dot menu. I need you to keep
      either one in the menus where it is more convenient to group or
      organise it and remove from the other one."
-  H  VERSION PINS + THE DOCS: 160 / 1.4.37-beta13 in build.gradle, the
+  H  VERSION PINS + THE DOCS: 161 / 1.4.37-beta14 in build.gradle, the
      CHANGELOG section, the gate wired into release.sh, the sweep, the
      README session narrative under the 60 KB law
 
@@ -94,10 +94,10 @@ need("page.addView(rowL, new LinearLayout.LayoutParams(-1, 0, 1f))" in BA,
      "THE FILL LAW: weighted rows — the tiles scale to the available area")
 need("new androidx.recyclerview.widget.PagerSnapHelper().attachToRecyclerView(pages);" in BA,
      "the pages still snap (PagerSnapHelper)")
-# v1.4.37-beta13 DATED RE-POINT (P2): the window is DERIVED from the
-# tile (chrome + 5 tile rows) and clamped into the 60-70% band — the
-# tiles stay square-ish on every screen
-need("int want = Fx.dp(this, 113) + 5 * qsTileH;" in BA
+# v1.4.37-beta13 DATED RE-POINT (P2) — v1.4.37-beta14 DATED RE-POINT (the
+# even-spread round): the window adds the computed gap pitches (the gaps
+# grew with the resolution-first spread)
+need("int want = Fx.dp(this, 113) + 5 * qsTileH + 5 * qsCellGap;" in BA
      and "Math.min(want, (int) (sH * 0.70f)), (int) (sH * 0.60f)" in BA
      and "Math.max(cap, Fx.dp(this, 380))" in BA,
      "THE SQUARE-ISH WINDOW (derived from the tile, clamped 60-70%, a 380dp floor)")
@@ -116,21 +116,23 @@ need('"Quick Settings"' in BA and "qsRenderDots" in BA
      and "setVisibility(count > 1 ? View.VISIBLE : View.GONE)" in BA,
      "the header + the page dots (only when tiles overflow one page)")
 # ---- the dock
-need('"All settings"' in BA
+# v1.4.37-beta14 DATED RE-POINT (the three-slot law): the dock tiles are
+# REGISTRY members now (allsettings / poweroff) — the literals live in
+# QuickTiles and every slot reads QuickTiles.dockTile(this, slot)
+need('new Tile("allsettings", R.drawable.ic_gear' in QT
      and "Ui.launchSatellite(BrowserActivity.this, DeepSettingsActivity.class)" in BA,
      "the fixed All-settings row -> the deep tree (one hop)")
-# v1.4.37-beta13 DATED RE-POINT (P1, the dock-tile round): the fixed
-# last line is THREE TILES now (All settings / THE CUSTOM SLOT / CLOSE
-# BOLT) — the middle slot is the maintainer's CUSTOMIZABLE 3rd button
-# (New tab by default, QuickTiles.DOCK_KEY), Close Bolt rides zenTile's
-# destructive arm
-need('"All settings"' in BA and "qsRebuildDock();" in BA
-     and "QuickTiles.dockTile(this)" in BA,
-     "the last line as three tiles (the dock-tile round)")
+# v1.4.37-beta13 DATED RE-POINT (P1, the dock-tile round) — beta14: ALL
+# THREE slots customizable but POSITION-LOCKED (defaults ai /
+# allsettings / poweroff via DOCK_DEFAULTS)
+need('"ai", "allsettings", "poweroff",' in QT and "qsRebuildDock();" in BA
+     and "QuickTiles.dockTile(this, slot)" in BA,
+     "the last line as three customizable position-locked tiles")
 need('case "newtab":' in qst and "openNewTab(null);" in qst,
-     "the CUSTOM SLOT's default: NEW TAB (the customizable 3rd button)")
-need('"Close Bolt"' in BA and 'R.drawable.ic_power' in BA
-     and "confirmExit();" in BA.split('R.drawable.ic_power')[1][:1400],
+     "the newtab case rides the openNewTab door (the pool keeps it)")
+need('"Close Bolt"' in QT and 'R.drawable.ic_power' in QT
+     and "confirmExit();" in BA.split("protected void qsTap")[1]
+             .split('case "poweroff":')[1][:600],
      "CLOSE BOLT: the red power tile + the confirm ask (the exit door re-homed)")
 need('tiles.add(QuickTiles.CUSTOMIZE);' in BA,
      "THE PINNED CUSTOMIZE TILE — appended as the very last matrix tile")
@@ -146,9 +148,11 @@ print()
 print("B. THE REGISTRY GROWS (P1 — library + AI + duplicate + the migration)")
 print("-" * 64)
 # v1.4.37-beta13 DATED RE-POINT (P1): 23 -> 24 — the NEWTAB tile joins
-# as the dock slot's default action
-need(QT.count("new Tile(") == 24,
-     "24 tile literals (the 23-tile registry + the pinned Customize)")
+# as the dock slot's default action. v1.4.37-beta14 DATED RE-POINT (the
+# big catalog): 24 -> 43 — the THIS-PAGE + SATELLITE families + the dock
+# stock tiles join as POOL members (the DEFAULT matrix set never changes)
+need(QT.count("new Tile(") == 43,
+     "43 tile literals (the 42-tile registry + the pinned Customize)")
 for tid in ("duplicate", "ai", "bookmarks", "history", "downloads",
             "saved", "workspaces", "recent"):
     need('new Tile("%s"' % tid in QT, 'the "%s" tile' % tid)
@@ -189,8 +193,8 @@ need("private boolean downwardIntent(android.view.MotionEvent ev)" in UI
      "THE DOMINANT-AXIS GUARD (a horizontal page swipe never arms the dismiss)")
 need("canScrollVertically(-1)" in UI and "getScaledTouchSlop()" in UI
      and "setDimAmount(0.55f * (1f - frac))" in UI
-     and "getHeight() * 0.28f" in UI and "vy > 2000f" in UI,
-     "the beta9 T3 law holds (top-of-scroll, the slop, the scrim, 28%-or-fling)")
+     and "getHeight() * 0.18f" in UI and "vy > 1600f" in UI,
+     "the beta9 T3 law holds (top-of-scroll, the slop, the scrim; the beta14 18%-or-fling)")
 
 print()
 print("D. THE GROUP-DESTINY TOGGLES (P5)")
@@ -243,9 +247,11 @@ need('"BOLT BLOOM"' in FX and '"CENTER BOLT"' in FX and '"BOLT EMBER"' in FX,
      "the three named members: bloom / center-bolt / ember (beta13 bolt-zoom)")
 need("PathMeasure" not in FX and "boltPath" not in FX,
      "the jagged top-down bolt is GONE (the top-of-screen origin retired)")
-need("Mode.STARTUP -> 820L" in FX and "Mode.NEW_TAB -> 650L" in FX
-     and "Mode.SHUTDOWN -> 700L" in FX,
-     "the baselines survive (820 / 650 / 700, Motion-scaled)")
+# v1.4.37-beta14 DATED RE-POINT (the read-the-mark round): the baselines
+# grew to 1000/800/850 (the slower-everything law)
+need("Mode.STARTUP -> 1000L" in FX and "Mode.NEW_TAB -> 800L" in FX
+     and "Mode.SHUTDOWN -> 850L" in FX,
+     "the slower baselines survive (1000 / 800 / 850, Motion-scaled)")
 need("blendARGB(accent, 0xFFFFFFFF.toInt(), 0.62f)" in FX
      and "if (!Motion.enabled(c)) return false" in FX,
      "the theme-accordance core + the Motion tier respect survive")
@@ -298,9 +304,9 @@ need("quickActionStrip(stripActs)" in mm
 print()
 print("H. VERSION PINS + THE DOCS")
 print("-" * 64)
-need("versionCode 160" in GRADLE, "build.gradle versionCode 160")
-need('versionName "1.4.37-beta13"' in GRADLE, 'build.gradle versionName "1.4.37-beta13"')
-m = re.search(r"^## \[1\.4\.37-beta13\]", CHANGELOG, re.M)
+need("versionCode 161" in GRADLE, "build.gradle versionCode 161")
+need('versionName "1.4.37-beta14"' in GRADLE, 'build.gradle versionName "1.4.37-beta14"')
+m = re.search(r"^## \[1\.4\.37-beta14\]", CHANGELOG, re.M)
 need(m is not None, "the CHANGELOG carries the [1.4.37-beta12] section")
 need("test_v1437m.py" in REL, "the 104th rung wired into release.sh")
 need(REL.find("test_v1437m.py") > REL.find("test_v1437l.py"),
@@ -318,4 +324,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("test_v1437m: ALL GREEN — the matrix round pinned (160 / 1.4.37-beta13)")
+print("test_v1437m: ALL GREEN — the matrix round pinned (161 / 1.4.37-beta14)")

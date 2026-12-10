@@ -28,7 +28,7 @@ Sections:
   I  P9 the diag privacy sweep (F.diagHost at every URL emitter)
   J  P10 the settings hub (the three named fixtures + the search
      synonyms + the census)
-  K  the version pins (160 / 1.4.37-beta13) + the dated re-points
+  K  the version pins (161 / 1.4.37-beta14) + the dated re-points
 """
 import os
 import re
@@ -315,9 +315,9 @@ def main():
          "the userscripts manager is one tap from the hub (fixture 3)")
 
     section("K — THE VERSION PINS + THE DATED RE-POINTS")
-    need('versionCode 160' in gradle, "versionCode stays 151 (the "
+    need('versionCode 161' in gradle, "versionCode stays 151 (the "
          "maintainer's instruction: a pre-release asset)")
-    need('versionName "1.4.37-beta13"' in gradle, 'versionName '
+    need('versionName "1.4.37-beta14"' in gradle, 'versionName '
          '"1.4.37-beta6" (the beta3 pre-release shape; repin_gates_'
          '1437c.py --restore puts the pins back)')
     need("test_v1437c" in rel, "the rung is wired into release.sh's gate ladder")

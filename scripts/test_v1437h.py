@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_v1437h.py — the v1.4.37-beta7 gate (ELECTRIC ZEN — the motion +
 thumb-zone round). Pins the Gemini field-audit round on top of the wip7
-calm tree (versionCode 160 / versionName "1.4.37-beta13"; the beta7
+calm tree (versionCode 161 / versionName "1.4.37-beta14"; the beta7
 PRE-RELEASE on BOTH repos, /latest keeps serving 150/1.4.36):
 
   A  THE TEXT-OVERLAP LAWS (the audit's fontScale round): zenToggleGrid
@@ -53,7 +53,7 @@ PRE-RELEASE on BOTH repos, /latest keeps serving 150/1.4.36):
      crossfade (TransitionDrawable 220ms + the paint-signature guard);
      the HoverButton magnetic edge snap; the warm wallpaper inks;
      confirmExit's stock AlertDialog retired (the choice sheet)
-  H  VERSION PINS: 160 / 1.4.37-beta13 + the CHANGELOG section
+  H  VERSION PINS: 161 / 1.4.37-beta14 + the CHANGELOG section
 """
 import os
 import re
@@ -272,10 +272,12 @@ need("onViewRecycled" in TABS,
 section("F. THE LIGHTNING FX + THE SOUND LAW")
 need("enum class Mode { STARTUP, NEW_TAB, SHUTDOWN }" in FX,
      "the three distinct modes")
-need("820L" in FX and "650L" in FX and "700L" in FX,
-     "820 / 650 / 700ms (the beta9 full-screen longer baseline re-point: "
-     "the ~150-250ms flicks registered as glitches, not strikes; the "
-     "520/310/340 baseline this gate pinned was the beta7 era)")
+# v1.4.37-beta14 DATED RE-POINT (the read-the-mark round): the baselines
+# grew to 1000/800/850ms (the slower-everything law + the long dwell)
+need("1000L" in FX and "800L" in FX and "850L" in FX,
+     "1000 / 800 / 850ms (the beta14 read-the-mark baselines: the blank "
+     "canvas + the short lead-in + the long dwell; the 820/650/700 this "
+     "gate pinned was the beta13 era)")
 need("playedStartup" in FX and "areAnimatorsEnabled" in FX,
      "once per process + reduced-motion respect")
 need('"lightningFx", true' in FX and '"uiSounds", false' in FX,
@@ -322,9 +324,9 @@ need("Ui.choiceSheet(this, getString(R.string.exit_browser)" in BA,
 
 # ---------------------------------------------------------------- H
 section("H. VERSION PINS")
-need("versionCode 160" in GRADLE, "versionCode 160")
-need('versionName "1.4.37-beta13"' in GRADLE, 'versionName "1.4.37-beta13"')
-need(re.search(r"## \[1\.4\.37-beta13\]", CHANGELOG) is not None,
+need("versionCode 161" in GRADLE, "versionCode 161")
+need('versionName "1.4.37-beta14"' in GRADLE, 'versionName "1.4.37-beta14"')
+need(re.search(r"## \[1\.4\.37-beta14\]", CHANGELOG) is not None,
      "the CHANGELOG carries the beta8 section")  # v1.4.37-beta8 re-point (2026-12-10): the tree moved to 155/beta8, so this history gate rides the CURRENT pin (the beta7 section stays checked by test_v1437i's own pins)
 
 print()

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1437l.py — the v1.4.37-beta11 gate (THE QUICK SETTINGS + DEEP
-SETTINGS + ONE-MENU ROUND; versionCode 160 / versionName "1.4.37-beta13";
+SETTINGS + ONE-MENU ROUND; versionCode 161 / versionName "1.4.37-beta14";
 the beta11 PRE-RELEASE on BOTH repos, /latest keeps serving 150/1.4.36).
 The maintainer's Gemini-spec round, four asks:
 
@@ -31,7 +31,7 @@ The maintainer's Gemini-spec round, four asks:
   D  P4 — THE DESTRUCTIVE FAMILY (Gemini's Tier-2 tail): the
      destructive/reset rows isolate in their own bottom card and paint
      the muted red (BaseListActivity.Row.danger, per-bind colour)
-  E  VERSION PINS + THE DOCS: 160 / 1.4.37-beta13 in build.gradle, the
+  E  VERSION PINS + THE DOCS: 161 / 1.4.37-beta14 in build.gradle, the
      CHANGELOG section, the gate wired into release.sh, the sweep, the
      README session narrative under the 60 KB law
 
@@ -97,8 +97,10 @@ need("R.drawable.ic_desktop" in QT and "R.drawable.ic_reader" in QT
 # v1.4.37-beta13 DATED RE-POINT (P1, the dock-slot round): 23 -> 24 tile
 # literals — the NEWTAB tile joins as the dock's default middle-button
 # action (never in the DEFAULT matrix set)
-need(QT.count("new Tile(") == 24,
-     "the registry carries 24 tile literals (23 registry + the pinned Customize)")
+# v1.4.37-beta14 DATED RE-POINT (the big catalog): 24 -> 43 literals —
+# the THIS-PAGE + SATELLITE families + the dock stock tiles join the pool
+need(QT.count("new Tile(") == 43,
+     "the registry carries 43 tile literals (42 registry + the pinned Customize)")
 need('new Tile("duplicate"' in QT and 'new Tile("ai"' in QT
      and 'new Tile("bookmarks"' in QT and 'new Tile("history"' in QT
      and 'new Tile("downloads"' in QT and 'new Tile("saved"' in QT
@@ -146,15 +148,18 @@ need("for (int r = 0; r < 4; r++)" in BA and "for (int c2 = 0; c2 < fCols; c2++)
      "the matrix: 4 rows x the adaptive columns")
 need("page.addView(rowL, new LinearLayout.LayoutParams(-1, 0, 1f))" in BA,
      "THE FILL LAW: every row weighted — the tiles scale to the available area")
-need("final int peek = Fx.dp(this, 24);" in BA
-     and "final int pagePad = Fx.dp(this, 12);" in BA,
-     "the 24dp peek + the 12dp page padding (beta13: the wider tiles ask)")
+# v1.4.37-beta14 DATED RE-POINT (the even-spread round): the peek is
+# RETIRED (the dead band corpse); the page rides the canonical border
+need("final int pagePad = com.bolt.browser.util.Ui.gridPad(this);" in BA
+     and "screenW, RecyclerView.LayoutParams.MATCH_PARENT));" in BA,
+     "the full-width page + the canonical clean cutoff border (beta14)")
 need("qsRenderDots" in BA and "setVisibility(count > 1 ? View.VISIBLE : View.GONE)" in BA,
      "page dots render ONLY when tiles overflow one page")
 # v1.4.37-beta13 DATED RE-POINT (P2): the window is DERIVED from the tile
 # (chrome + 5 tile rows) and clamped into the 60-70% band — square-ish
 # tiles on every screen (the pre-sized rise door itself survives)
-need("int want = Fx.dp(this, 113) + 5 * qsTileH;" in BA
+# v1.4.37-beta14 DATED RE-POINT: the window adds the computed gap pitches
+need("int want = Fx.dp(this, 113) + 5 * qsTileH + 5 * qsCellGap;" in BA
      and "Math.min(want, (int) (sH * 0.70f)), (int) (sH * 0.60f)" in BA
      and "Ui.showSheetRise(this, root, cap);" in BA,
      "THE SQUARE-ISH RISE WINDOW (derived from the tile, clamped 60-70%)")
@@ -165,7 +170,9 @@ need("public static Dialog showSheetRise(Activity a, View content, int heightPx)
 need('"Quick Settings"' in BA and "LinearLayout.LayoutParams(0, -2, 1f)" in BA,
      "the top bar: the Quick Settings header + the page dots row")
 # ---- the fixed dock
-need('"All settings"' in BA
+# v1.4.37-beta14 DATED RE-POINT (the three-slot law): All settings is a
+# REGISTRY member now; the satellite launch rides the qsTap case
+need('new Tile("allsettings", R.drawable.ic_gear' in QT
      and "Ui.launchSatellite(BrowserActivity.this, DeepSettingsActivity.class)" in BA,
      "the fixed All-settings row -> DeepSettingsActivity (one hop)")
 # v1.4.37-beta12 DATED RE-POINT (P3, the matrix round): Customize moved
@@ -179,12 +186,16 @@ need('tiles.add(QuickTiles.CUSTOMIZE);' in BA
 # line is THREE zenTiles — All settings / THE CUSTOM SLOT (the
 # maintainer's customizable middle button; New tab by default) / CLOSE
 # BOLT (zenTile's destructive arm); qsRebuildDock renders the line
-need('"All settings"' in BA and "qsRebuildDock();" in BA,
-     "the dock's fixed line: three tiles, rebuilt in place")
-need("QuickTiles.dockTile(this)" in BA and 'case "newtab":' in BA,
-     "the dock's CUSTOM SLOT (the customizable 3rd button — New tab default)")
-need('"Close Bolt"' in BA and 'confirmExit();' in BA
-     .split('R.drawable.ic_power')[1][:1400],
+need('"ai", "allsettings", "poweroff",' in QT and "qsRebuildDock();" in BA,
+     "the dock's fixed line: three slots, rebuilt in place (beta14 defaults)")
+# v1.4.37-beta14 DATED RE-POINT (the three-slot law): every slot
+# customizable, POSITION-LOCKED; the defaults are AI / All settings /
+# Power off Bolt (the New tab default retired)
+need("QuickTiles.dockTile(this, slot)" in BA and 'case "newtab":' in BA,
+     "the dock's three customizable slots (position-locked)")
+need('"Close Bolt"' in QT and 'R.drawable.ic_power' in QT
+     and "confirmExit();" in BA.split("protected void qsTap")[1]
+             .split('case "poweroff":')[1][:600],
      "the dock's Close Bolt: the red power tile + the confirm ask")
 dock = BA.split("THE FIXED DOCK")[1][:2400] if "THE FIXED DOCK" in BA else ""
 need("ZenTokens.divider(this)" in dock or "ZenTokens.divider(this)" in BA.split("the hairline between the pages and the fixed dock")[1][:400],
@@ -371,9 +382,9 @@ need("cd.section = getString(R.string.clear_browsing_data);" in SI,
 print()
 print("E. VERSION PINS + THE DOCS")
 print("-" * 64)
-need("versionCode 160" in GRADLE, "build.gradle versionCode 160")
-need('versionName "1.4.37-beta13"' in GRADLE, 'build.gradle versionName "1.4.37-beta13"')
-m = re.search(r"^## \[1\.4\.37-beta13\]", CHANGELOG, re.M)
+need("versionCode 161" in GRADLE, "build.gradle versionCode 161")
+need('versionName "1.4.37-beta14"' in GRADLE, 'build.gradle versionName "1.4.37-beta14"')
+m = re.search(r"^## \[1\.4\.37-beta14\]", CHANGELOG, re.M)
 need(m is not None, "the CHANGELOG carries the [1.4.37-beta11] section")
 need("test_v1437l.py" in REL, "the 103rd rung wired into release.sh")
 need(REL.find("test_v1437l.py") > REL.find("test_v1437k.py"),
@@ -391,4 +402,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("test_v1437l: ALL GREEN — the quick settings + deep settings + one-menu round pinned (160 / 1.4.37-beta13)")
+print("test_v1437l: ALL GREEN — the quick settings + deep settings + one-menu round pinned (161 / 1.4.37-beta14)")

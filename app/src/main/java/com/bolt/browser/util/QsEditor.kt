@@ -34,9 +34,10 @@ import com.bolt.browser.R
  *                    drag still leaves a consistent order);
  *   [AVAILABLE]      the pool as tiles — tap = add (the tile lands at the
  *                    active set's end); hold still explains;
- *   [THE MIDDLE BUTTON]  the dock slot's own row — the 3rd fixed tile is
- *                    CUSTOMIZABLE here (the maintainer's ask), the
- *                    picker rides the shared choice sheet;
+ *   [THE DOCK LINE]   the fixed last line's THREE slots — every slot is
+ *                    customizable but POSITION-LOCKED (v1.4.37-beta14,
+ *                    the maintainer's ask), each row swapping through the
+ *                    shared choice sheet;
  *   [RESET]          the quiet reset row.
  *
  * Every mutation persists immediately (QuickTiles.save / QuickTiles.saveDock)
@@ -45,6 +46,11 @@ import com.bolt.browser.R
  *
  * THE PINNED-TILE LAW: the Customize tile never appears here — it is not
  * in the user's registry, it is always the very last tile of the matrix.
+ *
+ * v1.4.37-beta14 (P3) — THE CANONICAL GEOMETRY: the editor's tiles render
+ * at the SAME side and the SAME even gaps the sheet matrix paints
+ * (Ui.gridSide / Ui.gridGap — one dimension everywhere; the span math
+ * lands each cell on exactly side x side).
  */
 object QsEditor {
 
@@ -53,15 +59,19 @@ object QsEditor {
         class Caption(val text: String) : Item()
         class Active(val tile: QuickTiles.Tile) : Item()
         class Available(val tile: QuickTiles.Tile) : Item()
-        object DockSlot : Item()
+        class DockSlot(val slot: Int) : Item()
         object Reset : Item()
     }
+
+    /** the dock-slot row labels (left / middle / right). */
+    private val slotNames = arrayOf("The left button", "The middle button",
+            "The right button")
 
     /**
      * builds the editor: a vertically-scrolling GRID RecyclerView. The
      * caller hosts it at match-parent size (the sheet body or the screen).
-     * [onDockChanged] fires after the middle-button swap commits — the
-     * host re-renders its own dock row (the sheet's fixed last line).
+     * [onDockChanged] fires after any dock-slot swap commits — the host
+     * re-renders its own dock line (the sheet's fixed last line).
      */
     @JvmStatic
     @JvmOverloads
@@ -69,16 +79,31 @@ object QsEditor {
         val adapter = EditorAdapter(a, onDockChanged)
         val rv = RecyclerView(a)
         rv.overScrollMode = View.OVER_SCROLL_NEVER
-        val lm = GridLayoutManager(a, 4)
+        // v1.4.37-beta14 (P3) — THE CANONICAL GEOMETRY: the span count +
+        // the side/gap ride the shared helpers (the SAME grid the sheet
+        // paints), and the item margins carry the half-gap so every
+        // editor cell lands on exactly side x side
+        val cols = Ui.gridCols(a)
+        val gap = Ui.gridGap(a)
+        val lm = GridLayoutManager(a, cols)
         lm.spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
             override fun getSpanSize(position: Int): Int =
                     if (adapter.currentItems.getOrNull(position) is Item.Active
                             || adapter.currentItems.getOrNull(position) is Item.Available)
-                        1 else 4
+                        1 else cols
         }
         rv.layoutManager = lm
         rv.adapter = adapter
         ItemTouchHelper(EditorDrag(adapter)).attachToRecyclerView(rv)
+        // the span math: span width = side + gap exactly (the padding
+        // derives from the real screen width), so a cell minus its
+        // half-gap margins is the canonical square
+        val w = a.resources.displayMetrics.widthPixels
+        val side = Ui.gridSide(a)
+        val spanW = side + gap
+        val padX = ((w - cols * spanW) / 2).coerceAtLeast(0)
+        rv.setPadding(padX, Fx.dp(a, 4), padX, Fx.dp(a, 8))
+        rv.clipToPadding = false
         return rv
     }
 
@@ -99,7 +124,8 @@ object QsEditor {
             val avail = QuickTiles.available(a)
             if (avail.isEmpty()) out.add(Item.Caption("Everything is on the sheet"))
             else for (t in avail) out.add(Item.Available(t))
-            out.add(Item.DockSlot)
+            out.add(Item.Caption("The dock line — locked in place"))
+            for (slot in 0..2) out.add(Item.DockSlot(slot))
             out.add(Item.Reset)
             currentItems = out
         }
@@ -148,7 +174,7 @@ object QsEditor {
                     is Item.Caption -> (h.itemView as TextView).text = it.text
                     is Item.Active -> bindCell(h.itemView, it.tile, true)
                     is Item.Available -> bindCell(h.itemView, it.tile, false)
-                    is Item.DockSlot -> bindDockRow(h.itemView as LinearLayout)
+                    is Item.DockSlot -> bindDockRow(h.itemView as LinearLayout, it.slot)
                     is Item.Reset -> Unit
                 }
             } catch (ignored: Throwable) {}
@@ -157,12 +183,18 @@ object QsEditor {
         private val side: Int get() = Ui.tileSide(a)
 
         /** one tile cell wrapper: [host frame at the canonical side] (the
-         *  active arm overlays its × badge inside the host). */
+         *  active arm overlays its × badge inside the host; the item
+         *  margins carry the half-gap so the cell lands on the canonical
+         *  square — the same geometry the sheet matrix paints). */
         private fun cellWrap(ctx: Context): View {
             val wrap = FrameLayout(ctx)
             val host = FrameLayout(ctx)
             host.tag = "host"
             wrap.addView(host, FrameLayout.LayoutParams(-1, side))
+            val gap = Ui.gridGap(a)
+            val lp = RecyclerView.LayoutParams(-1, side + gap)
+            lp.setMargins(gap / 2, gap / 2, gap / 2, gap / 2)
+            wrap.layoutParams = lp
             return wrap
         }
 
@@ -217,7 +249,8 @@ object QsEditor {
             }
         }
 
-        // ---- the dock slot's row (the customizable 3rd fixed button)
+        // ---- the dock line's rows (three customizable POSITION-LOCKED
+        // slots — the beta14 three-slot law)
         private fun dockRow(ctx: Context): View {
             val row = LinearLayout(ctx)
             row.orientation = LinearLayout.HORIZONTAL
@@ -228,17 +261,18 @@ object QsEditor {
             return row
         }
 
-        private fun bindDockRow(row: LinearLayout) {
+        private fun bindDockRow(row: LinearLayout, slot: Int) {
             row.removeAllViews()
-            val t = QuickTiles.dockTile(a)
+            val t = QuickTiles.dockTile(a, slot)
             val ic = ImageView(a)
             ic.setImageResource(t.icon)
-            ic.setColorFilter(Fx.accent(a))
+            ic.setColorFilter(if ("poweroff" == t.id) 0xFFEF4444.toInt()
+                    else Fx.accent(a))
             row.addView(ic, LinearLayout.LayoutParams(Fx.dp(a, 22), Fx.dp(a, 22)))
             val col = LinearLayout(a)
             col.orientation = LinearLayout.VERTICAL
             val name = TextView(a)
-            name.text = "The middle button"
+            name.text = slotNames[slot]
             name.textSize = 15f
             name.typeface = Ui.medium()
             name.setTextColor(ZenTokens.textPrimary(a))
@@ -258,18 +292,19 @@ object QsEditor {
             chev.setColorFilter(Fx.dim(a))
             row.addView(chev, LinearLayout.LayoutParams(Fx.dp(a, 18), Fx.dp(a, 18)))
             MenuCards.press(row)
-            BoltHintPopup.attach(row, "The middle button",
-                    "The fixed line's middle tile is yours — New tab by default; " +
-                            "any one-tap action from the pool can take the slot.")
+            val slotWord = when (slot) { 0 -> "left"; 2 -> "right"; else -> "middle" }
+            BoltHintPopup.attach(row, slotNames[slot],
+                    "The dock line's $slotWord tile is yours — locked in position, " +
+                            "swappable from the pool.")
             row.setOnClickListener {
                 Ui.tap(it)
-                pickDockNow()
+                pickDockNow(slot)
             }
         }
 
         /** the dock picker (the shared choice sheet, over whatever is open). */
-        fun pickDockNow() {
-            pickDock(a) { notifyRepaint(); onDockChanged?.run() }
+        fun pickDockNow(slot: Int) {
+            pickDock(a, slot) { notifyRepaint(); onDockChanged?.run() }
         }
 
         // ---- the reset row (the quiet pill)
@@ -290,20 +325,22 @@ object QsEditor {
     }
 
     /**
-     * THE DOCK PICKER — the one shared door for the middle button's swap
-     * (the sheet's own dock tile in edit mode AND the editor's row both
-     * ride this; the picker commits, the host re-renders itself).
+     * THE DOCK PICKER — the one shared door for a dock slot's swap (the
+     * sheet's own dock tiles in edit mode AND the editor's rows all ride
+     * this; the picker commits, the host re-renders itself).
      */
     @JvmStatic
-    fun pickDock(a: Activity, onPicked: Runnable? = null) {
+    @JvmOverloads
+    fun pickDock(a: Activity, slot: Int, onPicked: Runnable? = null) {
         val pool = QuickTiles.DOCK_POOL.mapNotNull { QuickTiles.byId(it) }
         val names = pool.map { it.label }.toTypedArray()
-        val cur = QuickTiles.dockTile(a)
+        val cur = QuickTiles.dockTile(a, slot)
         val sel = pool.indexOfFirst { it.id == cur.id }.coerceAtLeast(0)
-        Ui.choiceSheet(a, "The middle button", names, sel) { w ->
+        val slotWord = when (slot) { 0 -> "left"; 2 -> "right"; else -> "middle" }
+        Ui.choiceSheet(a, "The $slotWord button", names, sel) { w ->
             if (w in pool.indices) {
-                QuickTiles.saveDock(a, pool[w].id)
-                Fx.toast(a, "The middle button is now " + pool[w].label)
+                QuickTiles.saveDock(a, slot, pool[w].id)
+                Fx.toast(a, "The $slotWord button is now " + pool[w].label)
             }
             onPicked?.run()
         }

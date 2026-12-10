@@ -24,6 +24,16 @@ import android.widget.TextView
  * accent border + accent glyph/label) — reserved for real toggles
  * (the grid's own rows are all momentary actions, so the callers pass
  * false; the capability rides for the future toggle tiles).
+ *
+ * v1.4.37-beta14 (P3) — THE CANONICAL FIELD LAW (the maintainer's ask:
+ * "make all the tiles, anywhere in the entire app, the same dimension"):
+ * the grid now sizes itself from the REAL screen width through the
+ * shared geometry helpers (Ui.gridCols / Ui.gridSide / Ui.gridGap — the
+ * SAME resolution-first even spread the quick settings matrix rides),
+ * and a negative horizontal inset gives back the host sheet body's own
+ * padding so the tile field spans EXACTLY the canonical field: a 3-dot
+ * tile renders at the very same side, gap and border as a quick
+ * settings tile — one dimension everywhere.
  */
 object CompactMenuGrid {
 
@@ -41,32 +51,47 @@ object CompactMenuGrid {
 
     @JvmStatic
     @JvmOverloads
-    fun build(c: Context, actions: List<Action>, columns: Int = 4): LinearLayout {
+    fun build(c: Context, actions: List<Action>, columns: Int = 4,
+            hostPadDp: Int = 18): LinearLayout {
         val root = LinearLayout(c)
         root.orientation = LinearLayout.VERTICAL
-        root.setPadding(Fx.dp(c, 8), Fx.dp(c, 6), Fx.dp(c, 8), Fx.dp(c, 6))
-        val rows = actions.chunked(columns)
+        // v1.4.37-beta14 (P3) — THE CANONICAL FIELD: the tiles ride the
+        // shared geometry helpers (the SAME side + gap the quick settings
+        // matrix renders), and the negative inset hands back the host
+        // body's own padding so the field spans the whole canonical width
+        // (the 12dp clean border, the even gaps, NO dead band)
+        val cols = Ui.gridCols(c).coerceAtMost(columns)
+        val side = Ui.gridSide(c)
+        val gap = Ui.gridGap(c)
+        val pad = Ui.gridPad(c) - gap / 2
+        root.setPadding(pad, Fx.dp(c, 6), pad, Fx.dp(c, 6))
+        root.layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+            leftMargin = -Fx.dp(c, hostPadDp)
+            rightMargin = -Fx.dp(c, hostPadDp)
+        }
+        val rows = actions.chunked(cols)
         var itemIndex = 0
         for (rowItems in rows) {
             val row = LinearLayout(c)
             row.orientation = LinearLayout.HORIZONTAL
-            row.weightSum = columns.toFloat()
             for (act in rowItems) {
                 val cell = buildCell(c, act, itemIndex++)
-                // v1.4.37-beta13 (P6) — THE CANONICAL TILE SIDE: the cell
-                // renders at the SAME side the quick settings matrix
-                // derives (Ui.tileSide — one size for the same type of
-                // item everywhere; the wrap-content corpse made the 3-dot
-                // tiles read taller/narrower than the quick settings tiles)
-                row.addView(cell, LinearLayout.LayoutParams(0,
-                        Ui.tileSide(c), 1f).apply {
-                    val m = Fx.dp(c, 4)
+                // THE CANONICAL TILE: the exact side x side square, the
+                // half-gap margins — one dimension everywhere (the beta13
+                // wrap-content corpse stays dead)
+                row.addView(cell, LinearLayout.LayoutParams(side, side).apply {
+                    val m = gap / 2
                     setMargins(m, m, m, m)
                 })
             }
             // pad the incomplete last row so every tile stays uniform width
-            repeat(columns - rowItems.size) {
-                row.addView(View(c), LinearLayout.LayoutParams(0, 1, 1f))
+            repeat(cols - rowItems.size) {
+                row.addView(View(c), LinearLayout.LayoutParams(side, 1).apply {
+                    val m = gap / 2
+                    setMargins(m, m, m, m)
+                })
             }
             root.addView(row, LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,

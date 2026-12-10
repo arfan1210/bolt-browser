@@ -929,8 +929,14 @@ public class Ui {
                     } catch (Throwable ignored) {}
                     if (vt != null) { vt.recycle(); vt = null; }
                     float dy = getTranslationY();
-                    boolean past = getHeight() > 0 && dy > getHeight() * 0.28f;
-                    boolean flingDown = vy > 2000f;
+                    // v1.4.37-beta14 (P5) — THE SOONER-COMMIT LAW (the
+                    // maintainer's ask: "the scroll down to close still
+                    // needs a bit too long drag down to start closing"):
+                    // the release verdict fires at 18% of the sheet
+                    // (was 28%) and the fling door reads 1600px/s (was
+                    // 2000) — the closing STARTS on a clearly shorter drag
+                    boolean past = getHeight() > 0 && dy > getHeight() * 0.18f;
+                    boolean flingDown = vy > 1600f;
                     if (past || flingDown) dismissDragged();
                     else settleBack();
                     return true;
@@ -1594,20 +1600,71 @@ public class Ui {
 
     /**
      * v1.4.37-beta13 (P6) — THE CANONICAL TILE SIDE: the one number every
-     * button tile in the app sizes itself by — the same width math the
-     * quick settings matrix uses (the screen minus the 24dp peek, minus
-     * the 12dp page padding, minus the 6dp tile pitch, over 4 columns).
-     * The compact grids, the quick-action strip and the card strips all
-     * render at THIS side so a tile reads the same size everywhere (the
-     * maintainer's ask: "the 3 dot menu's tiles and the 3 bar quick
-     * settings tiles are not of same dimensions … make the buttons a bit
-     * wider and a bit shorter … square-ish").
+     * button tile in the app sizes itself by. v1.4.37-beta14 (P1): the
+     * number is now THE LAW (the maintainer's ask: "make all the tiles
+     * anywhere in the entire app the same dimension — the dimension of
+     * the quick settings one is nice") — the historical derivation (the
+     * screen minus the 24dp peek, minus the 2x12dp page padding, minus
+     * the 4x6dp tile pitch, over 4 columns) stays as the NUMBER the
+     * maintainer called nice, and every tile surface renders at exactly
+     * this side (see gridCols/gridSide/gridGap for the row geometry).
      */
     public static int tileSide(Context c) {
         int w = c.getResources().getDisplayMetrics().widthPixels;
         int side = (w - Fx.dp(c, 24) - Fx.dp(c, 12) * 2 - Fx.dp(c, 3) * 2 * 4) / 4;
         return Math.max(Fx.dp(c, 56), side);
     }
+
+    /**
+     * v1.4.37-beta14 (P2) — THE CANONICAL GRID GEOMETRY, resolution-first
+     * (the maintainer's ask: "first check for the screen resolution, then
+     * calculate how to space the tiles to spread them evenly across the
+     * screen maintaining a clean cutoff border around"): ONE helper
+     * triple every tile grid in the app reads — the quick settings
+     * matrix, the in-sheet grid editor and the 3-dot page grid all
+     * spread tiles at THE canonical side with THE computed gap, so every
+     * grid reads as the same geometry on the same screen. The math:
+     * read the REAL screen width, subtract the 2x12dp clean cutoff
+     * border, keep every tile at [gridSide] (the canonical dimension),
+     * and spend every leftover pixel on the gaps — (avail − cols x
+     * side) / (cols − 1) — so a row spans edge to edge with NO dead
+     * band after the tiles. Wide screens (a side over 100dp) grow the
+     * column count (4 -> 6, the beta13 ceiling law) instead of
+     * ballooning the tiles.
+     */
+    public static int gridCols(Context c) {
+        int w = c.getResources().getDisplayMetrics().widthPixels;
+        int avail = w - Fx.dp(c, 24);
+        if (tileSide(c) <= Fx.dp(c, 100)) return 4;
+        return Math.max(4, Math.min(6, avail / Fx.dp(c, 96)));
+    }
+
+    /** the canonical grid's tile side (== tileSide on phones; trimmed by
+     *  the wider column count on wide screens). */
+    public static int gridSide(Context c) {
+        int w = c.getResources().getDisplayMetrics().widthPixels;
+        int avail = w - Fx.dp(c, 24);
+        int side = tileSide(c);
+        if (side <= Fx.dp(c, 100)) return side;
+        int cols = gridCols(c);
+        return Math.max(Fx.dp(c, 56), (avail - (cols - 1) * Fx.dp(c, 6)) / cols);
+    }
+
+    /** the canonical grid's even horizontal gap — computed from the real
+     *  resolution so the tiles spread evenly across the whole field. */
+    public static int gridGap(Context c) {
+        int w = c.getResources().getDisplayMetrics().widthPixels;
+        int avail = w - Fx.dp(c, 24);
+        int cols = gridCols(c);
+        int side = gridSide(c);
+        return Math.max(Fx.dp(c, 4),
+                (avail - cols * side) / Math.max(1, cols - 1));
+    }
+
+    /** the canonical grid's clean cutoff border (the outer frame every
+     *  tile row keeps around it: the host's own padding + the half-gap
+     *  cell margins land on exactly this number). */
+    public static int gridPad(Context c) { return Fx.dp(c, 12); }
 
     /**
      * v1.4.37-beta12 (P2) — THE UNIFIED TILE LAW (the maintainer's field

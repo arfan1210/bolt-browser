@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1437n.py — the v1.4.37-beta13 gate (THE DOCK-TILE ROUND; versionCode
-160 / versionName "1.4.37-beta13"; the beta13 PRE-RELEASE on BOTH repos,
+160 / versionName "1.4.37-beta14"; the beta13 PRE-RELEASE on BOTH repos,
 /latest keeps serving 150/1.4.36). The maintainer's field round, seven asks:
 
   A  P1 — THE THREE-TILE LAST LINE + THE CUSTOM SLOT: "make the settings,
@@ -29,7 +29,7 @@
      same for the same type of item. Like I am currently in aura theme,
      there is a wide variety of shades of purple used in different
      places breaking immersion, check other modes and fix."
-  H  VERSION PINS + THE DOCS: 160 / 1.4.37-beta13 in build.gradle, the
+  H  VERSION PINS + THE DOCS: 161 / 1.4.37-beta14 in build.gradle, the
      CHANGELOG section, the gate wired into release.sh, the sweep, the
      README session narrative under the 60 KB law
 
@@ -78,54 +78,79 @@ ZENSUB = read("app/src/main/java/com/bolt/browser/ui/ZenSubActivity.kt")
 
 print("A. THE THREE-TILE LAST LINE + THE CUSTOM SLOT (P1)")
 print("-" * 64)
-need("qsRebuildDock();" in BA and '"All settings"' in BA,
+# v1.4.37-beta14 DATED RE-POINT (P1, the three-slot law): EVERY slot on
+# the fixed line is customizable but POSITION-LOCKED now — qsRebuildDock
+# loops the three slots, each tile reading QuickTiles.dockTile(this, slot)
+# (the defaults ride DOCK_DEFAULTS ai/allsettings/poweroff; "All settings"
+# + "Close Bolt" are REGISTRY members now, so the literals live in
+# QuickTiles, not BrowserActivity)
+need("qsRebuildDock();" in BA and '"All settings"' in QT,
      "the fixed last line renders as tiles (qsRebuildDock)")
-need("QuickTiles.dockTile(this)" in BA and "qsDockHost" in BA,
+need("QuickTiles.dockTile(this, slot)" in BA and "qsDockHost" in BA,
      "the CUSTOM SLOT reads the live dock preference")
 need("protected void qsRebuildDock()" in BA
-     and "R.drawable.ic_gear" in BA.split("protected void qsRebuildDock")[1][:1500],
+     and 'new Tile("allsettings", R.drawable.ic_gear' in QT
+     and "DeepSettingsActivity.class" in BA,
      "the dock's All-settings tile (the deep tree, one hop)")
-need('R.drawable.ic_power' in BA
-     and '"Close Bolt"' in BA
-     and "confirmExit();" in BA.split("R.drawable.ic_power")[1][:1400]
-     and '"Power Bolt off — a Yes/No ask guards an accidental tap."' in BA,
+need('R.drawable.ic_power' in QT
+     and '"Close Bolt"' in QT
+     and 'case "poweroff":' in BA
+     and "confirmExit();" in BA.split("protected void qsTap")[1]
+             .split('case "poweroff":')[1][:600]
+     and '"Power Bolt off — a Yes/No ask guards an accidental tap."' in QT,
      "CLOSE BOLT: the red power tile + the confirm ask (the destructive arm)")
 need('case "newtab":' in BA and "openNewTab(null);" in BA
-     .split("protected void qsTap")[1][:9000],
+     .split("protected void qsTap")[1][:12000],
      "the newtab case rides the same openNewTab door")
 need('"Add · remove · reorder"' in BA and 'case "newtab": return "A fresh tab";' in BA,
      "the customize + newtab live state lines")
 # the dock-slot law in the registry
-need('DOCK_KEY = "qsDockTile"' in QT and 'DOCK_DEFAULT = "newtab"' in QT,
-     "the dock preference (qsDockTile, New tab default)")
+# v1.4.37-beta14 DATED RE-POINT (P5, the three-slot law): DOCK_DEFAULT
+# became the per-slot DOCK_DEFAULTS array (ai / allsettings / poweroff —
+# the maintainer's re-specified defaults; an absent store reads the new
+# default, an explicit pick survives)
+need('DOCK_KEY = "qsDockTile"' in QT and '"ai", "allsettings", "poweroff",' in QT
+     and 'DOCK_KEYS = {' in QT,
+     "the dock preference (qsDockTile + the per-slot keys + the new defaults)")
 need('new Tile("newtab"' in QT and 'DOCK_POOL = {' in QT
      and '"newtab", "duplicate", "incognito", "qr", "ai",' in QT,
      "the DOCK_POOL (the one-tap actions that read well as the slot)")
-need("public static Tile dockTile(Context c)" in QT
-     and "public static void saveDock(Context c, String id)" in QT,
+need("public static Tile dockTile(Context c, int slot)" in QT
+     and "public static void saveDock(Context c, int slot, String id)" in QT,
      "dockTile() + saveDock() (the fallback + the commit)")
-need("QuickTiles.dockTile(a)" in QSE and "pickDock(a)" in QSE
-     and "QuickTiles.saveDock(a, pool[w].id)" in QSE,
-     "the shared dock picker (one picker, two doors)")
+need("QuickTiles.dockTile(a, slot)" in QSE and "pickDock(a, slot)" in QSE
+     and "QuickTiles.saveDock(a, slot, pool[w].id)" in QSE,
+     "the shared dock picker (one picker, every slot)")
 need('qsEditing ? "Tap to change" : qsState(dt)' in BA,
-     "the middle tile wears its swap affordance in EDIT MODE")
+     "every dock tile wears its swap affordance in EDIT MODE")
 
 print()
 print("B. THE SQUARE-ISH GEOMETRY (P2)")
 print("-" * 64)
-need("final int peek = Fx.dp(this, 24);" in BA
-     and "final int pagePad = Fx.dp(this, 12);" in BA,
-     "the 24dp peek + the 12dp page padding (the wider-tiles ask)")
-need("final int cellGap = Fx.dp(this, 3);" in BA,
-     "the 6dp tile pitch (the spacing law never moves)")
-need("while (cols < 6 && tileW > Fx.dp(this, 100)) {" in BA,
-     "the adaptive column law (4 -> 6 past the 100dp tile ceiling)")
+# v1.4.37-beta14 DATED RE-POINT (P2, the even-spread round): the peek is
+# RETIRED (the 24dp dead band after the tiles was the maintainer's
+# report); the geometry moved to THE CANONICAL GRID GEOMETRY helpers
+# (Ui.gridCols/gridSide/gridGap/gridPad — resolution-first: the REAL
+# screen width, tiles at the canonical side, gap = (avail − cols×side)/
+# (cols−1) so the row spans edge to edge with the 12dp clean border)
+need("public static int gridCols(Context c)" in UI
+     and "public static int gridSide(Context c)" in UI
+     and "public static int gridGap(Context c)" in UI
+     and "public static int gridPad(Context c)" in UI,
+     "the canonical grid geometry helpers (resolution-first)")
+need("Ui.gridCols(this)" in BA and "Ui.gridGap(this)" in BA
+     and "Ui.gridSide(this)" in BA,
+     "the sheet reads the shared geometry (one math everywhere)")
+need("(avail - cols * side) / Math.max(1, cols - 1)" in UI,
+     "THE EVEN SPREAD: the leftover after cols x side goes to the gaps")
 need("final int perPage = cols * 4;" in BA
      and "final int pageCount = (tiles.size() + perPage - 1) / perPage;" in BA,
      "the page math (cols x 4, adaptive)")
-need("qsTileH = Math.max(Fx.dp(this, 64), tileW);" in BA,
-     "the square-ish height (the tile height targets the width)")
-need("int want = Fx.dp(this, 113) + 5 * qsTileH;" in BA
+need("qsTileH = side;" in BA,
+     "the square law (the tile height IS the canonical side)")
+# v1.4.37-beta14 DATED RE-POINT (P2): the derived window adds the even-gap
+# pitches (the gaps grew — the maintainer's spread ask)
+need("int want = Fx.dp(this, 113) + 5 * qsTileH + 5 * qsCellGap;" in BA
      and "Math.min(want, (int) (sH * 0.70f)), (int) (sH * 0.60f)" in BA
      and "Math.max(cap, Fx.dp(this, 380))" in BA,
      "THE DERIVED WINDOW (the tile math clamped into the 60-70% band)")
@@ -172,8 +197,11 @@ need("private boolean childScrollsUp(ViewGroup g, float x, float y)" in UI,
      "the descendant walk (nested lists included)")
 need("childAtTopAtDown" not in UI,
      "the DOWN-snapshot corpse is GONE (the mid-list gesture could never arm)")
-need("vy > 2000f" in UI and "getHeight() * 0.28f" in UI,
-     "the 28%-or-fling verdict survives")
+# v1.4.37-beta14 DATED RE-POINT (P6, the sooner-commit law): the release
+# verdict fires at 18% (was 28%) + the fling door 1600px/s (was 2000) —
+# the maintainer's "still needs a bit too long drag" report
+need("vy > 1600f" in UI and "getHeight() * 0.18f" in UI,
+     "the 18%-or-fling verdict (the sooner-commit law)")
 need("setTranslationY(Math.max(0f, ev.getRawY() - downRawY));" in UI,
      "the raw-coordinates law survives (the beta12 flicker fix)")
 need("if (vt != null) try { vt.addMovement(ev); } catch (Throwable ignored) {}" in UI
@@ -204,7 +232,7 @@ need("private val boltShape = Path().apply {" in FX
      and "private fun drawBolt(c: Canvas, cx: Float, cy: Float," in FX,
      "THE BOLT GLYPH (the launcher's mark as a hand-built Path)")
 need("private fun glyphHeight(w: Float, h: Float): Float" in FX
-     and "Math.min(w, h) * 0.52f" in FX,
+     and "Math.min(w, h) * 0.54f" in FX,   # beta14: 52 -> 54% (the clearer read)
      "the center-out target (the short-side law)")
 need('"BOLT BLOOM"' in FX and '"CENTER BOLT"' in FX and '"BOLT EMBER"' in FX,
      "the three named members (bloom / center-bolt / ember)")
@@ -213,9 +241,12 @@ need("drawLayer(c, cx, cy, s * 1.22f, deg, alpha * 0.18f, fills[0])" in FX
      "the three-layer fill law (glow / body / core)")
 need("ringLayers" not in FX and "centerRadius" not in FX,
      "the rings are GONE (the radial-circle corpse)")
-need("Mode.STARTUP -> 820L" in FX and "Mode.NEW_TAB -> 650L" in FX
-     and "Mode.SHUTDOWN -> 700L" in FX,
-     "the baselines survive (820 / 650 / 700, Motion-scaled)")
+# v1.4.37-beta14 DATED RE-POINT (P7, the read-the-mark round): the
+# baselines grew (1000/800/850 — the slower-everything law) + every
+# Motion tier stretched (Fast 0.80x / Normal 1.25x / Slow 1.9x)
+need("Mode.STARTUP -> 1000L" in FX and "Mode.NEW_TAB -> 800L" in FX
+     and "Mode.SHUTDOWN -> 850L" in FX,
+     "the slower baselines survive (1000 / 800 / 850, Motion-scaled)")
 need("blendARGB(accent, 0xFFFFFFFF.toInt(), 0.62f)" in FX
      and "CROSS-FADE" in FX and "PathMeasure" not in FX,
      "the theme-accordance core + the cross-fade law + no cheap effects")
@@ -225,10 +256,18 @@ print("G. THE SKIN-ACCORDANCE LAW + THE CANONICAL TILE SIDE (P6)")
 print("-" * 64)
 need("public static int tileSide(Context c)" in UI,
      "Ui.tileSide — the ONE canonical tile side")
-need("Ui.tileSide(c), 1f" in GRID,
-     "the compact grid cells render at the canonical side")
-need("Ui.tileSide(this), 1f" in BA,
-     "the quick-action strip's pills render at the canonical side")
+# v1.4.37-beta14 DATED RE-POINT (P3, the canonical field law): the
+# compact grid renders side x side at the canonical gap on the full-bleed
+# canonical field (a negative inset hands the host padding back)
+need("Ui.gridSide(c)" in GRID and "Ui.gridGap(c)" in GRID
+     and "Ui.gridCols(c).coerceAtMost(columns)" in GRID,
+     "the compact grid cells render at the canonical side + gap (full-bleed)")
+# v1.4.37-beta14 DATED RE-POINT (P3, the strip-as-tiles law): the
+# strip's pills are the canonical SQUARES in a horizontal scroller now
+# (Ui.gridSide — no more stretched weights)
+need("Ui.gridSide(this)" in BA.split("private View quickActionStrip")[1][:800]
+     and "HorizontalScrollView" in BA.split("private View quickActionStrip")[1][:800],
+     "the quick-action strip's pills render as canonical squares in a scroller")
 need("Ui.zenTile(c, card.icon, card.label, null, false," in MENU
      and "Ui.tileSide(c), Ui.tileSide(c)" in MENU,
      "the card tier renders through THE ONE TILE RECIPE (the site sheet's cards)")
@@ -251,10 +290,10 @@ need("0xF6F5F2" not in GLASS and "0x131315" not in GLASS,
 print()
 print("H. VERSION PINS + THE DOCS")
 print("-" * 64)
-need("versionCode 160" in GRADLE, "build.gradle versionCode 160")
-need('versionName "1.4.37-beta13"' in GRADLE,
-     'build.gradle versionName "1.4.37-beta13"')
-m = re.search(r"^## \[1\.4\.37-beta13\]", CHANGELOG, re.M)
+need("versionCode 161" in GRADLE, "build.gradle versionCode 161")
+need('versionName "1.4.37-beta14"' in GRADLE,
+     'build.gradle versionName "1.4.37-beta14"')
+m = re.search(r"^## \[1\.4\.37-beta14\]", CHANGELOG, re.M)
 need(m is not None, "the CHANGELOG carries the [1.4.37-beta13] section")
 need("test_v1437n.py" in REL, "the 105th rung wired into release.sh")
 need(REL.find("test_v1437n.py") > REL.find("test_v1437m.py"),
@@ -272,4 +311,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("test_v1437n: ALL GREEN — the dock-tile round pinned (160 / 1.4.37-beta13)")
+print("test_v1437n: ALL GREEN — the dock-tile round pinned (161 / 1.4.37-beta14)")

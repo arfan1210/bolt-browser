@@ -932,6 +932,13 @@ python3 scripts/test_v1437m.py
 # sheet swipe-to-delete, the bolt-zoom lightning family + the
 # skin-accordance law (the zen surfaces follow the live skin's hue)
 python3 scripts/test_v1437n.py
+
+# v1.4.37-beta14 (THE VISUAL-AUDIT ROUND): the app-wide tile unification
+# (one canonical side + one rhythm everywhere), the resolution-first
+# even spread (no dead band, the clean cutoff border), the big tile
+# catalog, the three-slot position-locked dock, the sooner-commit
+# dismiss, the read-the-mark animations + the slower-everything law
+python3 scripts/test_v1437o.py
 mark gates
 fi
 

@@ -1,0 +1,281 @@
+#!/usr/bin/env python3
+"""test_v1437o.py — the v1.4.37-beta14 gate (THE VISUAL-AUDIT ROUND;
+versionCode 161 / versionName "1.4.37-beta14"; the beta14 PRE-RELEASE on
+BOTH repos, /latest keeps serving 150/1.4.36). The maintainer's field
+round, seven asks:
+
+  A  P1/P3 — THE APP-WIDE TILE UNIFICATION: "make all the tiles,
+     anywhere in the entire app, the same dimension, the dimension of
+     the quick settings one is nice."
+  B  P2 — THE RESOLUTION-FIRST EVEN SPREAD: "there is still some space
+     after the tiles ends, so increase the gaps between the tiles
+     horzontaly to spread it evenly across the screen maintaining a
+     clean cutoff border around. First check for the screen resolution,
+     then calculate how to space the tiles to spread them evenly."
+  C  P4 — THE BIG CATALOG: "there seems to be an awful lack of settings
+     to put in the quick settings, add more to choose from."
+  D  P5 — THE THREE-SLOT DOCK: "make the settings and close bolt options
+     be customisable too, just locked in position with defaults set to
+     bolt ai on left, settings in middle and power off bolt on right."
+  E  P6 — THE SOONER-COMMIT DISMISS: "the scroll down to close still
+     needs a bit too long drag down to start closing."
+  F  P7 — THE READ-THE-MARK ANIMATIONS: "the animation takes too long
+     to load and stays too short to clearly see what it is, make it at
+     least clearer and understandable, make all the animation speeds
+     slower than it already is for every setting, also probably better
+     to keep a blank background while the animation fires."
+  G  P8 — THE GLOBAL VISUAL AUDIT: "go through all the visual related
+     codes and identify and list all the different types of lists,
+     tiles, buttons etc. used, then use a common style, size, shape and
+     shade for all to keep things consistent."
+  H  VERSION PINS + THE DOCS: 161 / 1.4.37-beta14 in build.gradle, the
+     CHANGELOG section, the gate wired into release.sh, the sweep, the
+     README session narrative under the 60 KB law
+
+House rules: every need() failure counts; any failure exits 1.
+"""
+import os
+import re
+import sys
+
+FAILS = []
+
+
+def read(p):
+    try:
+        return open(p, encoding="utf8").read()
+    except Exception:
+        return ""
+
+
+def need(cond, what):
+    print(("  PASS " if cond else "  FAIL ") + what)
+    if not cond:
+        FAILS.append(what)
+
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+os.chdir(ROOT)
+
+BA = read("app/src/main/java/com/bolt/browser/ui/BrowserActivity.java")
+QT = read("app/src/main/java/com/bolt/browser/util/QuickTiles.java")
+QTA = read("app/src/main/java/com/bolt/browser/ui/QuickTilesActivity.kt")
+QSE = read("app/src/main/java/com/bolt/browser/util/QsEditor.kt")
+UI = read("app/src/main/java/com/bolt/browser/util/Ui.java")
+GRID = read("app/src/main/java/com/bolt/browser/util/CompactMenuGrid.kt")
+MENU = read("app/src/main/java/com/bolt/browser/util/MenuCards.kt")
+FX = read("app/src/main/java/com/bolt/browser/util/LightningFx.kt")
+MOTION = read("app/src/main/java/com/bolt/browser/util/Motion.kt")
+GRADLE = read("app/build.gradle")
+CHANGELOG = read("CHANGELOG.md")
+README = read("README.md")
+REL = read("scripts/release.sh")
+OPEN_FAST = read("app/src/main/res/anim/bolt_open_enter_fast.xml")
+OPEN_SLOW = read("app/src/main/res/anim/bolt_open_enter_slow.xml")
+
+print("A. THE APP-WIDE TILE UNIFICATION (P1/P3)")
+print("-" * 64)
+need("public static int tileSide(Context c)" in UI
+     and "(w - Fx.dp(c, 24) - Fx.dp(c, 12) * 2 - Fx.dp(c, 3) * 2 * 4) / 4" in UI,
+     "Ui.tileSide keeps THE canonical number (the dimension the maintainer called nice)")
+need("THE CANONICAL GRID GEOMETRY, resolution-first" in UI
+     and "public static int gridCols(Context c)" in UI
+     and "public static int gridSide(Context c)" in UI
+     and "public static int gridGap(Context c)" in UI
+     and "public static int gridPad(Context c)" in UI,
+     "the shared geometry helpers exist (one math for every grid)")
+need("(avail - cols * side) / Math.max(1, cols - 1)" in UI
+     and "return Math.max(Fx.dp(c, 4)," in UI,
+     "THE EVEN-SPREAD FORMULA: the leftover after cols x side over the gaps")
+need("qsTileH = side;" in BA and "Ui.gridSide(this)" in BA,
+     "the QS matrix tiles render at the canonical square side")
+need("Ui.gridCols(c).coerceAtMost(columns)" in GRID
+     and "Ui.gridSide(c)" in GRID and "Ui.gridGap(c)" in GRID
+     and "LinearLayout.LayoutParams(side, side)" in GRID,
+     "the 3-dot page grid: the canonical side x side + gap")
+need("leftMargin = -Fx.dp(c, hostPadDp)" in GRID
+     and "rightMargin = -Fx.dp(c, hostPadDp)" in GRID,
+     "THE FULL-BLEED CANONICAL FIELD (the negative inset hands the host padding back)")
+strip = BA.split("private View quickActionStrip")[1][:900]
+need("HorizontalScrollView" in strip and "Ui.gridSide(this)" in strip
+     and "LinearLayout.LayoutParams(side, side)" in strip,
+     "the quick-action strip: canonical squares in a horizontal scroller")
+need("Ui.gridGap(c) / 2" in MENU and "Ui.tileSide(c), Ui.tileSide(c)" in MENU,
+     "the card strips: the canonical side + the canonical gap (the one-rhythm law)")
+ed = QSE.split("fun build(")[1][:1600]
+need("Ui.gridCols(a)" in ed and "Ui.gridGap(a)" in ed
+     and "val spanW = side + gap" in ed,
+     "the grid editor rides the canonical geometry (span = side + gap)")
+need("RecyclerView.LayoutParams(-1, side + gap)" in QSE
+     and "lp.setMargins(gap / 2, gap / 2, gap / 2, gap / 2)" in QSE,
+     "the editor cells land on exactly side x side (the half-gap margins)")
+
+print()
+print("B. THE RESOLUTION-FIRST EVEN SPREAD (P2)")
+print("-" * 64)
+need("THE RESOLUTION-FIRST EVEN SPREAD" in BA
+     and "getResources().getDisplayMetrics().widthPixels" in BA
+     .split("final int screenW =")[1][:200],
+     "the resolution check happens FIRST (the real screen width)")
+need("final int screenW = Math.max(Fx.dp(this, 240)," in BA
+     and "screenW, RecyclerView.LayoutParams.MATCH_PARENT));" in BA,
+     "THE FULL-WIDTH PAGE (the 24dp peek corpse is dead — no dead band)")
+need("final int pagePad = com.bolt.browser.util.Ui.gridPad(this);" in BA
+     and "page.setPadding(pagePad - qsGap / 2," in BA,
+     "the clean cutoff border pays for the half-gap cell margins")
+need("clp.setMargins(qsGap / 2," in BA,
+     "every matrix cell carries the half-gap margins (the even pitch)")
+need("int want = Fx.dp(this, 113) + 5 * qsTileH + 5 * qsCellGap;" in BA
+     and "Math.min(want, (int) (sH * 0.70f)), (int) (sH * 0.60f)" in BA,
+     "the derived window counts the gap pitches (60-70% band)")
+dock = BA.split("protected void qsRebuildDock")[1][:1800]
+need("(field - 3 * qsTileH) / 2" in dock,
+     "the dock spreads by the same law (the leftover after 3 x side over 2 gaps)")
+need('"poweroff".equals(dt.id)' in BA,
+     "the poweroff pick paints the destructive arm wherever it sits")
+
+print()
+print("C. THE BIG CATALOG (P4)")
+print("-" * 64)
+need(QT.count("new Tile(") == 43,
+     "43 tile literals (the 42-tile registry + the pinned Customize)")
+for tid in ("find", "share", "save", "shot", "print", "outline", "watch",
+            "voice", "home", "reload", "sleep", "tabs", "vault",
+            "sessions", "scripts", "appearance", "backup",
+            "allsettings", "poweroff"):
+    need('new Tile("%s"' % tid in QT, 'the "%s" tile joins the registry' % tid)
+qst = BA.split("protected void qsTap")[1][:16000]
+for case in ("find", "share", "save", "shot", "print", "outline", "watch",
+             "voice", "home", "reload", "sleep", "tabs", "vault",
+             "sessions", "scripts", "appearance", "backup",
+             "allsettings", "poweroff"):
+    need('case "%s":' % case in qst, 'the qsTap "%s" case' % case)
+need("openFind();" in qst and "sharePage();" in qst
+     and "addBookmark();" in qst and "takeFullShot();" in qst
+     and "printPage();" in qst and "showOutline();" in qst
+     and "sleepOthersNow();" in qst and "goHome();" in qst
+     and "startVoiceSearch(1010)" in qst,
+     "the this-page family rides the real handlers (find/share/save/shot/print/outline/sleep/home/voice)")
+need("PasswordVaultActivity.class" in qst and "SessionsActivity.class" in qst
+     and "UserscriptsActivity.class" in qst and "AppearanceActivity.class" in qst
+     and "BackupActivity.class" in qst,
+     "the satellite family launches the real screens (vault/sessions/scripts/appearance/backup)")
+qss = BA.split("protected String qsState")[1][:6000]
+need('case "find": return "On this page";' in qss
+     and 'case "vault": return "Your logins";' in qss
+     and 'case "allsettings": return "Every setting";' in qss,
+     "the new tiles carry live state sub-labels")
+need('"theme", "fullscreen", "glass", "anim",' in QT
+     and QT.count('new Tile("') == 43
+     and 'public static final String[] DEFAULT = {' in QT,
+     "the DEFAULT matrix set never changes (the pool is choice, not duplication)")
+
+print()
+print("D. THE THREE-SLOT DOCK (P5)")
+print("-" * 64)
+need('DOCK_KEYS = {' in QT and '"qsDockLeft", DOCK_KEY, "qsDockRight",' in QT,
+     "the per-slot pref keys (left / middle / right)")
+need('"ai", "allsettings", "poweroff",' in QT,
+     "the defaults: Bolt AI left / All settings middle / Power off Bolt right")
+need("public static Tile dockTile(Context c, int slot)" in QT
+     and "public static void saveDock(Context c, int slot, String id)" in QT,
+     "the slot-aware read + commit")
+need('"saved", "workspaces", "recent", "allsettings", "poweroff",' in QT
+     and '"appearance", "backup",' in QT,
+     "the dock pool is the whole ACTION family now")
+need("QuickTiles.dockTile(this, slot)" in BA
+     and 'qsEditing ? "Tap to change" : qsState(dt)' in BA,
+     "every slot swaps in edit mode (the sheet's own tiles)")
+need("pickDock(a, slot)" in QSE and "QuickTiles.saveDock(a, slot, pool[w].id)" in QSE,
+     "the picker is slot-aware (one picker, every slot)")
+need('"The left button", "The middle button",' in QSE
+     and 'out.add(Item.Caption("The dock line — locked in place"))' in QSE,
+     "the editor carries the three POSITION-LOCKED slot rows")
+need('name.text = slotNames[slot]' in QSE,
+     "each row names its slot (left / middle / right)")
+
+print()
+print("E. THE SOONER-COMMIT DISMISS (P6)")
+print("-" * 64)
+need("getHeight() * 0.18f" in UI and "vy > 1600f" in UI,
+     "the release verdict: 18% of the sheet or a 1600px/s fling")
+need("THE SOONER-COMMIT LAW" in UI,
+     "the corpse is named (the 28% threshold was too long a drag)")
+need("settleBack()" in UI and "restoreDim()" in UI,
+     "the spring-back still owns the rest")
+
+print()
+print("F. THE READ-THE-MARK ANIMATIONS + THE SLOWER-EVERYTHING LAW (P7)")
+print("-" * 64)
+need("THE READ-THE-MARK ROUND" in FX and "THE PACING LAW" in FX,
+     "the round is named in the code")
+need("Mode.STARTUP -> 1000L" in FX and "Mode.NEW_TAB -> 800L" in FX
+     and "Mode.SHUTDOWN -> 850L" in FX,
+     "the slower baselines (1000 / 800 / 850ms)")
+need("THE BLANK CANVAS" in FX and "canvasFade" in FX,
+     "the blank canvas law (every mode, opaque from frame 0)")
+need("(progress / 0.12f).coerceIn(0f, 1f)" in FX,
+     "the SHORT LEAD-IN (full alpha by ~12% of the run)")
+need("progress < 0.70f" in FX and "the LONG breath" in FX
+     and "(progress - 0.28f) / 0.42f" in FX,
+     "the LONG DWELL (42% of the run at full size)")
+need("zoom = 0.33f + 0.67f * p" in FX,
+     "the rise starts from a THIRD of the size (not a point)")
+need("(baseNormalMs * 0.80f)" in MOTION and "(baseNormalMs * 1.9f)" in MOTION
+     and "(baseNormalMs * 1.25f)" in MOTION,
+     "THE SLOWER-EVERYTHING LAW: Fast 0.80x / Normal 1.25x / Slow 1.9x")
+need('android:duration="300"' in OPEN_FAST
+     and 'android:duration="720"' in OPEN_SLOW,
+     "the paired activity-transition XMLs follow (300 / 720ms)")
+need("Math.min(w, h) * 0.36f" in FX,
+     "NEW_TAB's mark grows to 36% (the clearer read)")
+need("(progress / 0.45f).coerceIn(0f, 1f)" in FX,
+     "SHUTDOWN's veil reaches full blank by 45% of the run")
+
+print()
+print("G. THE GLOBAL VISUAL AUDIT (P8)")
+print("-" * 64)
+need("THE AUDIT'S LIST" in CHANGELOG
+     and "TILES (zenTile" in CHANGELOG and "ROWS (item_menu_row" in CHANGELOG
+     and "SHEETS (one door" in CHANGELOG and "GRIDS (the canonical" in CHANGELOG
+     and "BUTTONS (the quiet pill" in CHANGELOG and "CARDS (" in CHANGELOG
+     and "SHADES (the skin-accordance" in CHANGELOG,
+     "the audit's component list is written down (CHANGELOG)")
+need("THE ONE-DIMENSION LAW" in CHANGELOG,
+     "the unification law is named")
+need("Ui.zenTile" in BA and "Ui.zenTile" in GRID and "Ui.zenTile" in MENU
+     and "Ui.zenTile" in QSE,
+     "every tile family renders through THE ONE TILE RECIPE (zenTile)")
+need("bg.setColor(com.bolt.browser.util.ZenTokens.elevated(c));" in UI
+     and "bg.setCornerRadius(Fx.dp(c, 16));" in UI,
+     "one surface + one shape: 16dp corners, the elevated neutral + hairline")
+need("cell.setMinimumHeight(Fx.dp(c, 76));" in UI,
+     "one fontScale floor (the 76dp minimum)")
+need("MenuCards.press(cell);" in UI and "BoltHintPopup.attach(cell, label, hint);" in UI,
+     "one feel: the spring press + the hold-to-explain on every tile")
+
+print()
+print("H. VERSION PINS + THE DOCS")
+print("-" * 64)
+need("versionCode 161" in GRADLE, "build.gradle versionCode 161")
+need('versionName "1.4.37-beta14"' in GRADLE,
+     'build.gradle versionName "1.4.37-beta14"')
+m = re.search(r"^## \[1\.4\.37-beta14\]", CHANGELOG, re.M)
+need(m is not None, "the CHANGELOG carries the [1.4.37-beta14] section")
+need("test_v1437o.py" in REL, "the 106th rung wired into release.sh")
+need(REL.find("test_v1437o.py") > REL.find("test_v1437n.py"),
+     "the rung lands AFTER test_v1437n (the ladder order)")
+need(os.path.exists("scripts/repin_gates_1437o.py"),
+     "the standing sweep repin_gates_1437o.py exists")
+need(len(README.encode("utf8")) <= 60000,
+     "the README 60 KB law holds (%d B)" % len(README.encode("utf8")))
+need("beta14" in README and "VISUAL-AUDIT" in README,
+     "the README's session narrative names the beta14 round")
+
+print()
+if FAILS:
+    print("FAILED %d checks:" % len(FAILS))
+    for f in FAILS:
+        print("  - " + f)
+    sys.exit(1)
+print("test_v1437o: ALL GREEN — the visual-audit round pinned (161 / 1.4.37-beta14)")

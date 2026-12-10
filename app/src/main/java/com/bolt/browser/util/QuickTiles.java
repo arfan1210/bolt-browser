@@ -36,6 +36,20 @@ import java.util.List;
  * the DEFAULT matrix set — it is the dock's own default action, and the
  * dock pool keeps every momentary action that reads well as one tap.
  *
+ * v1.4.37-beta14 (P1) — THE THREE-SLOT DOCK + THE BIG CATALOG: (a) ALL
+ * THREE last-line slots are customizable now but POSITION-LOCKED (the
+ * maintainer's ask: "make the settings and close bolt options be
+ * customisable too, just locked in position with defaults set to bolt
+ * ai on left, settings in middle and power off bolt on right") — the
+ * defaults ride DOCK_DEFAULTS[ai / allsettings / poweroff] and each
+ * slot keeps its own pref key; (b) "awful lack of settings to put in
+ * the quick settings" — the registry grows the THIS-PAGE family
+ * (find / share / save / shot / print / outline / watch / voice /
+ * home / reload / sleep / tabs) and the SATELLITE family (vault /
+ * sessions / scripts / appearance / backup), all POOL members
+ * (addable from the customizer; the DEFAULT matrix set never
+ * changes): the catalog roughly doubles.
+ *
  * This class owns the STATIC registry (id, icon, label, kind, hint) and
  * the user's ORDER + SELECTION (the customizer screen writes it; the
  * sheet reads it). The LIVE binding — the current state string and the
@@ -153,6 +167,70 @@ public class QuickTiles {
             new Tile("newtab", R.drawable.ic_plus, "New tab",
                     "Open a fresh empty tab in the background and switch to it.",
                     ACTION),
+            // ---- v1.4.37-beta14 (P1): THE BIG CATALOG — the THIS-PAGE family
+            // (the 3-dot strip + page grid's one-tap actions as choosable
+            // pool tiles; a dated amendment to the One-Element law: the
+            // POOL is choice, not duplication — the sheet keeps its own
+            // defaults, the user can pull any action onto the quick board)
+            new Tile("find", R.drawable.ic_search, "Find in page",
+                    "Search for words on this page — matches are highlighted and counted.",
+                    ACTION),
+            new Tile("share", R.drawable.ic_share, "Share",
+                    "Send this page's link to any app on the device.", ACTION),
+            new Tile("save", R.drawable.ic_folder_plus, "Save page",
+                    "Bookmark this page into a folder you pick.", ACTION),
+            new Tile("shot", R.drawable.ic_camera, "Screenshot",
+                    "Capture the whole scrollable page as one PNG, saved to Downloads.",
+                    ACTION),
+            new Tile("print", R.drawable.ic_print, "Print",
+                    "Send this page to a printer, or save it as a PDF.", ACTION),
+            new Tile("outline", R.drawable.ic_outline, "Outline",
+                    "A table of contents from the page's headings — tap a line to jump.",
+                    ACTION),
+            new Tile("watch", R.drawable.ic_attach, "Watch later",
+                    "The save-for-later queue — unread first, tap to open and mark read.",
+                    ACTION),
+            new Tile("voice", R.drawable.ic_mic, "Voice search",
+                    "Speak a search query — the transcript fills the address field.",
+                    ACTION),
+            new Tile("home", R.drawable.ic_home, "Home",
+                    "Back to the home screen with the search pill.", ACTION),
+            new Tile("reload", R.drawable.ic_reload, "Reload",
+                    "A fresh load of the page you are on.", ACTION),
+            new Tile("sleep", R.drawable.ic_pause, "Sleep tabs",
+                    "Freeze every background tab — its RAM comes back; each wakes "
+                            + "exactly where you left it.",
+                    ACTION),
+            new Tile("tabs", R.drawable.ic_tabcount, "Tabs",
+                    "The tab board — every open tab and group, switch and close.",
+                    ACTION),
+            // ---- v1.4.37-beta14 (P1): THE SATELLITE FAMILY (the deep tree's
+            // own screens as one-tap pool tiles)
+            new Tile("vault", R.drawable.ic_lock, "Passwords",
+                    "The password vault — saved logins and their health check.",
+                    ACTION),
+            new Tile("sessions", R.drawable.ic_folder, "Sessions",
+                    "Saved tab sets — restore a whole browsing session in one tap.",
+                    ACTION),
+            new Tile("scripts", R.drawable.ic_script, "Scripts",
+                    "User scripts that reshape sites — your own rules per site.",
+                    ACTION),
+            new Tile("appearance", R.drawable.ic_palette, "Appearance",
+                    "Skins, glass, address-bar side, the app icon — the look of Bolt.",
+                    ACTION),
+            new Tile("backup", R.drawable.ic_backup, "Backup",
+                    "Export or restore your bookmarks, tabs and settings.",
+                    ACTION),
+            // ---- v1.4.37-beta14 (P1): THE DOCK'S OWN STOCK TILES — the
+            // three-slot law needs registry entries for the fixed line's
+            // defaults; they render like any tile ("poweroff" paints
+            // zenTile's destructive arm) and can ride the matrix too.
+            new Tile("allsettings", R.drawable.ic_gear, "All settings",
+                    "The full settings tree — every deep setting, one hop away.",
+                    ACTION),
+            new Tile("poweroff", R.drawable.ic_power, "Close Bolt",
+                    "Power Bolt off — a Yes/No ask guards an accidental tap.",
+                    ACTION),
     };
 
     /** the default active set — v1.4.37-beta12 (P1): the beta11 nine PLUS
@@ -259,35 +337,57 @@ public class QuickTiles {
         save(c, Arrays.asList(DEFAULT));
     }
 
-    // ---------------- v1.4.37-beta13 (P1) THE DOCK-SLOT LAW ----------------
+    // ------------- v1.4.37-beta14 (P1) THE THREE-SLOT DOCK LAW -------------
 
-    /** the custom slot's preference key ("newtab" = a fresh tab, default). */
+    /** the slot indexes (position-locked: left / middle / right). */
+    public static final int DOCK_LEFT = 0, DOCK_MID = 1, DOCK_RIGHT = 2;
+
+    /** the middle slot's pref key (the beta13 key keeps its name — an
+     *  existing pick survives the three-slot rework untouched). */
     public static final String DOCK_KEY = "qsDockTile";
 
-    /** the dock's middle slot default id. */
-    public static final String DOCK_DEFAULT = "newtab";
+    /** the per-slot preference keys. */
+    public static final String[] DOCK_KEYS = {
+            "qsDockLeft", DOCK_KEY, "qsDockRight",
+    };
 
-    /** the dock pool — the momentary actions that read well as the fixed
-     *  line's one-tap middle button (ACTION-shaped only: a toggle or a
-     *  multi-state picker reads wrong as a permanent dock button). */
+    /** the per-slot defaults — v1.4.37-beta14 (the maintainer's ask):
+     * Bolt AI on the LEFT / All settings in the MIDDLE / Power off Bolt
+     * on the RIGHT. (The beta13 middle default was "newtab"; a store
+     * that never wrote a pick simply reads the new default — an
+     * explicit pick is never overridden.) */
+    public static final String[] DOCK_DEFAULTS = {
+            "ai", "allsettings", "poweroff",
+    };
+
+    /** the dock pool — every momentary action that reads well as a fixed
+     *  one-tap dock tile (ACTION-shaped only: a toggle or a multi-state
+     *  picker reads wrong as a permanent dock button). v1.4.37-beta14:
+     *  the whole ACTION family joins (the three-slot law). */
     public static final String[] DOCK_POOL = {
             "newtab", "duplicate", "incognito", "qr", "ai",
             "reader", "translate", "bookmarks", "history", "downloads",
+            "saved", "workspaces", "recent", "allsettings", "poweroff",
+            "find", "share", "save", "shot", "print",
+            "outline", "watch", "voice", "home", "reload",
+            "sleep", "tabs", "vault", "sessions", "scripts",
+            "appearance", "backup",
     };
 
-    /** the dock's middle tile: the stored id when it rides the pool (an
-     *  unknown/retired id falls back to the default — the dock never
-     *  renders blank). */
-    public static Tile dockTile(Context c) {
+    /** the dock slot's live tile: the stored id when it rides the pool
+     *  (an unknown/retired id falls back to the slot default — a slot
+     *  never renders blank). */
+    public static Tile dockTile(Context c, int slot) {
+        if (slot < 0 || slot > 2) slot = DOCK_MID;
         String id;
         try {
-            id = Prefs.get(c).s(DOCK_KEY, DOCK_DEFAULT);
+            id = Prefs.get(c).s(DOCK_KEYS[slot], DOCK_DEFAULTS[slot]);
         } catch (Throwable t) {
-            id = DOCK_DEFAULT;
+            id = DOCK_DEFAULTS[slot];
         }
         Tile t = byId(id);
-        if (t == null || !isDockCandidate(t)) t = byId(DOCK_DEFAULT);
-        return t != null ? t : CUSTOMIZE;   // an unreachable last resort
+        if (t == null || !isDockCandidate(t)) t = byId(DOCK_DEFAULTS[slot]);
+        return t != null ? t : byId("allsettings");   // unreachable last resort
     }
 
     /** true when [t]'s id rides the dock pool. */
@@ -297,10 +397,11 @@ public class QuickTiles {
         return false;
     }
 
-    /** persist the dock slot's pick (the editor's swap commit). */
-    public static void saveDock(Context c, String id) {
+    /** persist a slot's pick (the editor's swap commit). */
+    public static void saveDock(Context c, int slot, String id) {
+        if (slot < 0 || slot > 2) return;
         Tile t = byId(id);
         if (t != null && isDockCandidate(t))
-            Prefs.get(c).set(DOCK_KEY, t.id);
+            Prefs.get(c).set(DOCK_KEYS[slot], t.id);
     }
 }

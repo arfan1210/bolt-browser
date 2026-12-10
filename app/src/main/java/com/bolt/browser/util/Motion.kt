@@ -14,9 +14,16 @@ import com.bolt.browser.R
  *  - **Off** (0): instant — every caller snaps to its end state (0ms, no
  *    animator, no CPU); the halo renders its STATIC arc instead of the
  *    orbit.
- *  - **Fast** (1): 0.65x — still snappy.
- *  - **Normal** (2): 1.0x — the new longer baseline (the default).
- *  - **Slow** (3): 1.5x — leisurely, clearly visible.
+ *  - **Fast** (1): 0.80x — still snappy.
+ *  - **Normal** (2): 1.25x — the longer, clearly-felt baseline (the default).
+ *  - **Slow** (3): 1.9x — leisurely, unmissable.
+ *
+ * v1.4.37-beta14 (P6) — THE SLOWER-EVERYTHING LAW (the maintainer's
+ * ask: "make all the animation speeds slower than it already is for
+ * every setting"): EVERY tier stretches — Fast 0.65x -> 0.80x, Normal
+ * 1.0x -> 1.25x, Slow 1.5x -> 1.9x (the paired activity-transition XMLs
+ * follow: 220 -> 300ms fast, 560 -> 720ms slow). No tier stays at its
+ * old pace.
  *
  * EVERY programmatic duration goes through [ms]; every activity open/close
  * goes through [applyActivityOpen] / [applyActivityClose] (the Normal tier
@@ -44,16 +51,17 @@ object Motion {
     fun enabled(c: Context): Boolean = speed(c) != OFF
 
     /**
-     * scale a NORMAL-tier base duration into the current tier:
-     * Off -> 0 (the caller must snap, never animate), Fast -> 0.65x,
-     * Normal -> 1x, Slow -> 1.5x.
+     * scale a NORMAL-tier base duration into the current tier
+     * (v1.4.37-beta14 — THE SLOWER-EVERYTHING LAW):
+     * Off -> 0 (the caller must snap, never animate), Fast -> 0.80x,
+     * Normal -> 1.25x, Slow -> 1.9x.
      */
     @JvmStatic
     fun ms(c: Context, baseNormalMs: Long): Long = when (speed(c)) {
         OFF -> 0L
-        FAST -> (baseNormalMs * 0.65f).toLong()
-        SLOW -> (baseNormalMs * 1.5f).toLong()
-        else -> baseNormalMs
+        FAST -> (baseNormalMs * 0.80f).toLong()
+        SLOW -> (baseNormalMs * 1.9f).toLong()
+        else -> (baseNormalMs * 1.25f).toLong()
     }
 
     /** the tier's label (the choice rows + the live state chips read it). */
