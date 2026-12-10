@@ -2752,44 +2752,57 @@ public class TabsActivity extends AppCompatActivity {
      *  (Prefs.tabsSort() is pinned to 0, so legacy saved sorts 1/2 also
      *  collapse to manual on upgrade). */
     protected void showTabsOptionsMenu() {
-        java.util.List<String> optList = new java.util.ArrayList<>();
-        // v1.4.37-beta6 (WIP 7 P3) — NEW GROUP rides the More sheet now (the
-        // retired dock chip's role; still one tap)
-        optList.add(getString(R.string.new_group));
-        optList.add(getString(R.string.groups_position) + ": "
-                + (prefs.groupsOnTop() ? getString(R.string.groups_on_top)
-                : getString(R.string.groups_in_order)));
-        optList.add(getString(R.string.tab_view) + ": "
-                + (prefs.tabsAsCards() ? getString(R.string.view_cards)
-                : getString(R.string.view_list)));
-        final int selectIdx;
+        // v1.4.37-beta11 (P3): the tabs 3-dot joins THE ZEN ACTION SHEET
+        // family (the maintainer's field ask: "the 3 dot in the bottom
+        // right in tabs does not use the newer style of menu"). New group
+        // rides the filled PRIMARY (the star action); the two state rows
+        // wear trailing value chips (the live value legible without
+        // opening the picker); Close-all is the red destructive tail.
+        // Handlers byte-identical to the beta8 dispatch.
+        int n;
+        synchronized (tm.tabs) { n = tm.tabs.size(); }
+        List<Ui.ActionRow> rows = new ArrayList<>();
+        Ui.ActionRow groupsPos = new Ui.ActionRow(R.drawable.ic_folder,
+                getString(R.string.groups_position),
+                "Where the group rows sit on the switcher grid.",
+                false, this::pickGroups);
+        groupsPos.trailing = Ui.valueChip(this,
+                prefs.groupsOnTop() ? getString(R.string.groups_on_top)
+                        : getString(R.string.groups_in_order));
+        rows.add(groupsPos);
+        Ui.ActionRow tabView = new Ui.ActionRow(R.drawable.ic_tabcount,
+                getString(R.string.tab_view),
+                "Cards or the compact list — the switcher's own look.",
+                false, this::pickView);
+        tabView.trailing = Ui.valueChip(this,
+                prefs.tabsAsCards() ? getString(R.string.view_cards)
+                        : getString(R.string.view_list));
+        rows.add(tabView);
         if (selMode) {
-            selectIdx = -1;
-            if (!selected.isEmpty()) optList.add(getString(R.string.close_selected, selected.size()));
-            optList.add(getString(R.string.exit_selection));
+            if (!selected.isEmpty())
+                rows.add(new Ui.ActionRow(R.drawable.ic_trash,
+                        getString(R.string.close_selected, selected.size()),
+                        "Close only the picked tabs.", true, this::closeSelected));
+            rows.add(new Ui.ActionRow(R.drawable.ic_close,
+                    getString(R.string.exit_selection),
+                    "Leave select mode.", false, this::exitSelMode));
         } else {
-            selectIdx = optList.size();
-            optList.add(getString(R.string.select_tabs));
-            optList.add(getString(R.string.close_all_tabs));
+            rows.add(new Ui.ActionRow(R.drawable.ic_check,
+                    getString(R.string.select_tabs),
+                    "Pick several tabs at once — close or move them in bulk.",
+                    false, this::enterSelMode));
+            rows.add(new Ui.ActionRow(R.drawable.ic_trash,
+                    getString(R.string.close_all_tabs),
+                    "Close every open tab at once (the trash keeps them 7 days).",
+                    true, this::confirmCloseAll));
         }
-        final String[] opts = optList.toArray(new String[0]);
-        // v1.4.37-beta6 (WIP 7 P3): the stock AlertDialog → the ZEN choice
-        // sheet (the §5 law — the switcher's own menu joins the design
-        // system: 24dp top radius, drag handle, hairline rows)
-        com.bolt.browser.util.Ui.choiceSheet(this, getString(R.string.tabs_options),
-                opts, -1, (w) -> {
-                    if (w == 0) createGroup();
-                    else if (w == 1) pickGroups();
-                    else if (w == 2) pickView();
-                    else if (w == selectIdx) enterSelMode();
-                    else if (w == selectIdx + 1) confirmCloseAll();
-                    else if (selMode && !selected.isEmpty()
-                            && getString(R.string.close_selected, selected.size()).equals(opts[w])) {
-                        closeSelected();
-                    } else if (selMode && opts[w].equals(getString(R.string.exit_selection))) {
-                        exitSelMode();
-                    }
-                });
+        Ui.ActionRow primary = new Ui.ActionRow(R.drawable.ic_folder_plus,
+                getString(R.string.new_group),
+                "Create an empty folder for the tabs you file into it.",
+                false, this::createGroup);
+        Ui.actionSheet(this, getString(R.string.tabs_options),
+                n + (n == 1 ? " tab — the switcher's menu" : " tabs — the switcher's menu"),
+                primary, rows);
     }
 
     /** v1.4.8 — write an EMPTY folder's drop as an anchor pair: the empty
@@ -3138,30 +3151,31 @@ public class TabsActivity extends AppCompatActivity {
         et.setBackground(com.bolt.browser.util.ZenTokens.pillBg(this));
         et.setPadding(Fx.dp(this, 16), Fx.dp(this, 12), Fx.dp(this, 16), Fx.dp(this, 12));
         body.addView(et, new LinearLayout.LayoutParams(-1, -2));
-        // color picker row
+        // v1.4.37-beta11 (P3) — the color dots ride the shared colorDot
+        // recipe (24dp + 10dp gaps, the white-ring + inner-gap active, the
+        // 45%-alpha inactive): the old 34dp/alpha-40 strip read as a thick
+        // bar and the ACTIVE state was an alpha guess — one recipe, every
+        // colour surface now.
         final int[] picked = {0};
         LinearLayout colors = new LinearLayout(this);
         final int n = Fx.GROUP_COLORS.length;
-        final ImageView[] dots = new ImageView[n];
-        for (int i = 0; i < n; i++) {
-            final int idx = i;
-            ImageView iv = new ImageView(this);
-            GradientDrawable g = new GradientDrawable();
-            g.setShape(GradientDrawable.OVAL);
-            g.setColor(Fx.GROUP_COLORS[i]);
-            iv.setBackground(g);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Fx.dp(this, 34), Fx.dp(this, 34));
-            lp.rightMargin = Fx.dp(this, 10);
-            iv.setLayoutParams(lp);
-            iv.setOnClickListener(v -> {
-                picked[0] = idx;
-                for (ImageView d : dots) d.setAlpha(0.4f);
-                iv.setAlpha(1f);
-            });
-            iv.setAlpha(i == 0 ? 1f : 0.4f);
-            dots[i] = iv;
-            colors.addView(iv);
-        }
+        final Runnable[] render = new Runnable[1];
+        render[0] = () -> {
+            colors.removeAllViews();
+            for (int i = 0; i < n; i++) {
+                final int idx = i;
+                android.widget.FrameLayout dot = Ui.colorDot(this, Fx.GROUP_COLORS[i], i == picked[0]);
+                dot.setOnClickListener(v -> {
+                    Ui.tap(v);
+                    picked[0] = idx;
+                    render[0].run();
+                });
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Fx.dp(this, 24), Fx.dp(this, 24));
+                if (i > 0) lp.leftMargin = Fx.dp(this, 10);
+                colors.addView(dot, lp);
+            }
+        };
+        render[0].run();
         body.addView(colors, new LinearLayout.LayoutParams(-1, -2));
         final android.app.Dialog[] sheet = new android.app.Dialog[1];
         android.widget.Button ok = Ui.filled(this, getString(R.string.ok));
@@ -4549,13 +4563,19 @@ public class TabsActivity extends AppCompatActivity {
                                 adapter.reload();
                             });
                 }));
-        Ui.ActionRow colorRow = new Ui.ActionRow(R.drawable.ic_droplet,
+        Ui.ActionRow colorRow = new Ui.ActionRow(R.drawable.ic_palette,
                 getString(R.string.group_color),
                 "The folder's dot color on the grid — the tabs themselves never change.",
                 false, () -> {
+                    // v1.4.37-beta11 (P3): the thick 8-row text list -> the
+                    // compact ONE-LINE dot sheet (the white-ring + inner-gap
+                    // active, 45%-alpha inactive) — the palette glyph owns
+                    // Color now (the droplet stays Glass-only)
                     String[] names = getResources().getStringArray(R.array.group_color_names);
-                    Ui.choiceSheet(TabsActivity.this, getString(R.string.group_color),
-                            names, -1, w2 -> {
+                    int cur = Math.max(0, Math.min(Fx.GROUP_COLORS.length - 1,
+                            g.optInt("color", 0)));
+                    Ui.choiceSheetColors(TabsActivity.this, getString(R.string.group_color),
+                            Fx.GROUP_COLORS, names, cur, w2 -> {
                                 prefs.setGroupColor(gid, w2);
                                 adapter.reload();
                             });

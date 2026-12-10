@@ -172,42 +172,45 @@ class WorkspacesActivity : ZenSubActivity() {
 
     /** the per-space actions — ONE choice sheet (was the nested card strip). */
     private fun showOverflowMenu(s: Workspaces.Space, isActive: Boolean) {
-        val opts = ArrayList<String>()
-        if (isActive) opts.add("Edit profile")
-        else if (!incognito) opts.add("Switch to this space")
-        if (!incognito) opts.add("Save current tabs here")
-        opts.add("Rename")
-        opts.add("Share")
-        if (!isActive) opts.add("Delete")
-        Ui.choiceSheet(this, s.name, opts.toTypedArray(), -1) { which ->
-            when (opts[which]) {
-                "Edit profile" -> editProfile(s)
-                "Switch to this space" -> doSwitch(s)
-                "Save current tabs here" -> {
-                    val tabs = Workspaces.liveTabs(this)
-                    if (tabs.isEmpty()) { Fx.toast(this, "No open pages to save"); return@choiceSheet }
-                    Workspaces.save(this, s.name, s.profile, tabs)
-                    Fx.toast(this, "${tabs.size} tabs saved into \"${s.name}\"")
+        // v1.4.37-beta11 (P3): the workspace row menu joins THE ZEN ACTION
+        // SHEET family (the glyph wells + the red destructive tail); the
+        // dynamic rows keep their exact conditions and handlers, Delete
+        // keeps its confirm ask.
+        val rows = ArrayList<Ui.ActionRow>()
+        if (isActive) rows.add(Ui.ActionRow(R.drawable.ic_person, "Edit profile",
+                "The name and the icon of the space.", false, Runnable { editProfile(s) }))
+        else if (!incognito) rows.add(Ui.ActionRow(R.drawable.ic_check, "Switch to this space",
+                "Make it the active space — its tabs ride along.", false, Runnable { doSwitch(s) }))
+        if (!incognito) rows.add(Ui.ActionRow(R.drawable.ic_tabcount, "Save current tabs here",
+                "Snapshot the open tabs into this space.", false, Runnable {
+            val tabs = Workspaces.liveTabs(this)
+            if (tabs.isEmpty()) { Fx.toast(this, "No open pages to save"); return@Runnable }
+            Workspaces.save(this, s.name, s.profile, tabs)
+            Fx.toast(this, "${tabs.size} tabs saved into \"${s.name}\"")
+            rebuild()
+        }))
+        rows.add(Ui.ActionRow(R.drawable.ic_edit, "Rename",
+                "A new name for the space.", false, Runnable { showRename(s) }))
+        rows.add(Ui.ActionRow(R.drawable.ic_share, "Share",
+                "Send the space's tab list to any app.", false, Runnable {
+            try {
+                val i = android.content.Intent(android.content.Intent.ACTION_SEND)
+                i.type = "text/plain"
+                i.putExtra(android.content.Intent.EXTRA_TEXT, Workspaces.shareText(s))
+                startActivity(android.content.Intent.createChooser(i, "Share workspace"))
+            } catch (t: Throwable) { }
+        }))
+        if (!isActive) rows.add(Ui.ActionRow(R.drawable.ic_trash, "Delete",
+                "Remove the space (its saved tabs go with it).", true, Runnable {
+            Ui.choiceSheet(this, "Delete \"${s.name}\"?",
+                    arrayOf("Delete workspace", getString(android.R.string.cancel)), -1) { w ->
+                if (w == 0) {
+                    Workspaces.delete(this, s.name)
                     rebuild()
                 }
-                "Rename" -> showRename(s)
-                "Share" -> {
-                    try {
-                        val i = android.content.Intent(android.content.Intent.ACTION_SEND)
-                        i.type = "text/plain"
-                        i.putExtra(android.content.Intent.EXTRA_TEXT, Workspaces.shareText(s))
-                        startActivity(android.content.Intent.createChooser(i, "Share workspace"))
-                    } catch (t: Throwable) { }
-                }
-                "Delete" -> Ui.choiceSheet(this, "Delete \"${s.name}\"?",
-                        arrayOf("Delete workspace", getString(android.R.string.cancel)), -1) { w ->
-                    if (w == 0) {
-                        Workspaces.delete(this, s.name)
-                        rebuild()
-                    }
-                }
             }
-        }
+        }))
+        Ui.actionSheet(this, s.name, if (isActive) "The active space" else null, null, rows)
     }
 
     private fun describe(s: Workspaces.Space): String {

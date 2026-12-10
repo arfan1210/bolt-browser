@@ -182,64 +182,68 @@ public class BookmarksActivity extends BaseListActivity {
 
     /** long-press menu for one bookmark */
     protected void bookmarkOptions(final String url, final String title) {
-        List<String> opts = new ArrayList<>();
-        opts.add(getString(R.string.open_in_new_tab));
-        opts.add(getString(R.string.move_to_folder));
-        opts.add(getString(R.string.rename));
-        opts.add(getString(R.string.delete));
-        // v1.4.37-beta8 (P6): the stock options popup -> the ZEN choice
-        // sheet; rename rides the input sheet
-        Ui.choiceSheet(this, title, opts.toArray(new String[0]), -1, w -> {
-                    if (w == 0) {
-                        // v1.4.14 — open-in-new-tab rides the same return
-                        // route (incognito side stays incognito)
-                        startActivity(Ui.browserOpenIntent(this, url));
-                        finish();
-                    } else if (w == 1) {
-                        pickFolderFor(url);
-                    } else if (w == 2) {
-                        Ui.inputSheet(this, getString(R.string.rename),
-                                getString(R.string.title_label), title,
-                                getString(R.string.save), name -> {
-                                    prefs.renameBookmark(url, name.trim());
-                                    refresh();
-                                });
-                    } else if (w == 3) {
-                        // v1.4.6 — DELETE + UNDO (the user's ask: an undo
-                        // for "deleting anything, be it tab, shortcut,
-                        // bookmark, saved pages etc."; the v1.3.91
-                        // shortcut/folder pattern): the row is captured
-                        // whole with its GLOBAL index, and Undo puts it
-                        // back at the same slot inside the 3.5 s window.
-                        org.json.JSONObject gone = null;
-                        int goneAt = -1;
-                        try {
-                            JSONArray all = prefs.bookmarks();
-                            for (int i = 0; i < all.length(); i++) {
-                                org.json.JSONObject o = all.optJSONObject(i);
-                                if (o != null && o.optString("url").equals(url)) {
-                                    gone = o;
-                                    goneAt = i;
-                                    break;
-                                }
+        // v1.4.37-beta11 (P3): the bookmark row menu joins THE ZEN ACTION
+        // SHEET family (the glyph wells + the red destructive tail); the
+        // handlers ride byte-identical from the beta8 dispatch.
+        List<Ui.ActionRow> rows = new ArrayList<>();
+        rows.add(new Ui.ActionRow(R.drawable.ic_open_new,
+                getString(R.string.open_in_new_tab),
+                "Open it in a fresh tab (the incognito side stays incognito).",
+                false, () -> {
+                    // v1.4.14 — open-in-new-tab rides the same return
+                    // route (incognito side stays incognito)
+                    startActivity(Ui.browserOpenIntent(this, url));
+                    finish();
+                }));
+        rows.add(new Ui.ActionRow(R.drawable.ic_folder,
+                getString(R.string.move_to_folder),
+                "File it under a folder (or make a new one).", false,
+                () -> pickFolderFor(url)));
+        rows.add(new Ui.ActionRow(R.drawable.ic_edit, getString(R.string.rename),
+                "A new name for the bookmark.", false, () ->
+                Ui.inputSheet(this, getString(R.string.rename),
+                        getString(R.string.title_label), title,
+                        getString(R.string.save), name -> {
+                            prefs.renameBookmark(url, name.trim());
+                            refresh();
+                        })));
+        rows.add(new Ui.ActionRow(R.drawable.ic_trash, getString(R.string.delete),
+                "Remove the bookmark — undo puts it back at its slot.", true, () -> {
+                    // v1.4.6 — DELETE + UNDO (the user's ask: an undo
+                    // for "deleting anything, be it tab, shortcut,
+                    // bookmark, saved pages etc."; the v1.3.91
+                    // shortcut/folder pattern): the row is captured
+                    // whole with its GLOBAL index, and Undo puts it
+                    // back at the same slot inside the 3.5 s window.
+                    org.json.JSONObject gone = null;
+                    int goneAt = -1;
+                    try {
+                        JSONArray all = prefs.bookmarks();
+                        for (int i = 0; i < all.length(); i++) {
+                            org.json.JSONObject o = all.optJSONObject(i);
+                            if (o != null && o.optString("url").equals(url)) {
+                                gone = o;
+                                goneAt = i;
+                                break;
                             }
-                        } catch (Throwable ignored) {}
-                        prefs.removeBookmark(url);
-                        refresh();
-                        if (gone != null) {
-                            final org.json.JSONObject back = gone;
-                            final int at = goneAt;
-                            Ui.snackbar(this, getString(R.string.bookmark_removed),
-                                    getString(R.string.undo), () -> {
-                                        try {
-                                            prefs.insertBookmark(Math.min(at,
-                                                    prefs.bookmarks().length()), back);
-                                            refresh();
-                                        } catch (Throwable ignored) {}
-                                    }, Ui.UNDO_MS, null);
                         }
+                    } catch (Throwable ignored) {}
+                    prefs.removeBookmark(url);
+                    refresh();
+                    if (gone != null) {
+                        final org.json.JSONObject back = gone;
+                        final int at = goneAt;
+                        Ui.snackbar(this, getString(R.string.bookmark_removed),
+                                getString(R.string.undo), () -> {
+                                    try {
+                                        prefs.insertBookmark(Math.min(at,
+                                                prefs.bookmarks().length()), back);
+                                        refresh();
+                                    } catch (Throwable ignored) {}
+                                }, Ui.UNDO_MS, null);
                     }
-        });
+                }));
+        Ui.actionSheet(this, title, "Your saved pages", null, rows);
     }
 
     protected void pickFolderFor(final String url) {
@@ -271,23 +275,23 @@ public class BookmarksActivity extends BaseListActivity {
 
     /** long-press menu for a folder */
     protected void folderOptions(final String folder) {
-        List<String> opts = new ArrayList<>();
-        opts.add(getString(R.string.rename));
-        opts.add(getString(R.string.delete_folder));
-        // v1.4.37-beta8 (P6): the stock folder menu -> the ZEN choice sheet
-        Ui.choiceSheet(this, folder, opts.toArray(new String[0]), -1, w -> {
-                    if (w == 0) {
-                        Ui.inputSheet(this, getString(R.string.rename),
-                                getString(R.string.title_label), folder,
-                                getString(R.string.save), name -> {
-                                    prefs.renameFolder(folder, name.trim());
-                                    refresh();
-                                });
-                    } else {
-                        prefs.deleteFolder(folder);
-                        refresh();
-                    }
-                });
+        // v1.4.37-beta11 (P3): the folder menu joins THE ZEN ACTION SHEET
+        // family; the handlers ride byte-identical.
+        List<Ui.ActionRow> rows = new ArrayList<>();
+        rows.add(new Ui.ActionRow(R.drawable.ic_edit, getString(R.string.rename),
+                "A new name for the folder.", false, () ->
+                Ui.inputSheet(this, getString(R.string.rename),
+                        getString(R.string.title_label), folder,
+                        getString(R.string.save), name -> {
+                            prefs.renameFolder(folder, name.trim());
+                            refresh();
+                        })));
+        rows.add(new Ui.ActionRow(R.drawable.ic_trash, getString(R.string.delete_folder),
+                "Remove the folder — its bookmarks move to the root.", true, () -> {
+                    prefs.deleteFolder(folder);
+                    refresh();
+                }));
+        Ui.actionSheet(this, folder, "A bookmark folder", null, rows);
     }
 
     /** add dialog with optional folder choice; prefilled when launched from the browser */

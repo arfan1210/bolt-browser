@@ -1342,6 +1342,101 @@ public class Ui {
         return fl;
     }
 
+    // ------------------------------------------------- v1.4.37-beta11 (P3) the compact colour family
+
+    /**
+     * v1.4.37-beta11 (P3) — ONE COLOUR DOT (24dp), the shared recipe for
+     *  every colour picker surface (the group 3-dot's Color row, the
+     *  create-group sheet): the ACTIVE dot wears a thin white ring, a
+     *  2dp inner gap and the full fill; INACTIVE sits at 45% alpha with
+     *  the hairline ring. Eight dots ride one line at 24dp + 10dp gaps
+     *  = 262dp — a quarter of the thick text list it replaces.
+     */
+    public static FrameLayout colorDot(Context c, int color, boolean active) {
+        FrameLayout fl = new FrameLayout(c);
+        GradientDrawable ring = new GradientDrawable();
+        ring.setShape(GradientDrawable.OVAL);
+        if (active) {
+            ring.setStroke(Math.max(2, Fx.dp(c, 2)), 0xFFFFFFFF);
+        } else {
+            ring.setStroke(Math.max(1, Fx.dp(c, 1)), ZenTokens.hairline(c));
+        }
+        fl.setBackground(ring);
+        View fill = new View(c);
+        GradientDrawable g = new GradientDrawable();
+        g.setShape(GradientDrawable.OVAL);
+        g.setColor(active ? color : (color & 0x00FFFFFF) | 0x73000000);
+        fill.setBackground(g);
+        // the inner gap: the fill is inset 5dp inside the 24dp ring
+        fl.addView(fill, new FrameLayout.LayoutParams(
+                Fx.dp(c, 14), Fx.dp(c, 14), Gravity.CENTER));
+        fl.setLayoutParams(new ViewGroup.LayoutParams(Fx.dp(c, 24), Fx.dp(c, 24)));
+        return fl;
+    }
+
+    /**
+     * v1.4.37-beta11 (P3) — THE COMPACT COLOUR SHEET (the thick-list fix,
+     * the maintainer's field ask: the group 3-dot's colour option rendered
+     * an 8-row text list — "very thick"). The palette icon + title on a
+     * slim top line, every colour dot on ONE horizontal line below it
+     * (22-24dp circles, 10dp spacing, the white-ring + inner-gap active
+     * treatment, the 45%-alpha inactive) — the whole sheet ~64dp tall.
+     * Tap picks + dismisses (the picker family's contract).
+     */
+    public static void choiceSheetColors(final Activity a, String title,
+            int[] colors, String[] names, int selected, final Pick onPick) {
+        LinearLayout body = sheetBody(a);
+        // the slim top line: the palette glyph + the title
+        LinearLayout head = new LinearLayout(a);
+        head.setOrientation(LinearLayout.HORIZONTAL);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        head.setPadding(Fx.dp(a, 4), Fx.dp(a, 12), Fx.dp(a, 4), Fx.dp(a, 8));
+        ImageView pal = new ImageView(a);
+        pal.setImageResource(R.drawable.ic_palette);
+        pal.setColorFilter(Fx.dim(a));
+        head.addView(pal, new LinearLayout.LayoutParams(Fx.dp(a, 20), Fx.dp(a, 20)));
+        TextView t = new TextView(a);
+        t.setText(title);
+        t.setTextSize(18);
+        t.setTypeface(medium());
+        t.setTextColor(Fx.txt(a));
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-2, -2);
+        tlp.leftMargin = Fx.dp(a, 10);
+        head.addView(t, tlp);
+        if (names != null && selected >= 0 && selected < names.length) {
+            TextView cur = new TextView(a);
+            cur.setText(names[selected]);
+            cur.setTextSize(12.5f);
+            cur.setTextColor(Fx.accentText(a));
+            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, -2, 1f);
+            clp.leftMargin = Fx.dp(a, 8);
+            head.addView(cur, clp);
+        }
+        body.addView(head, new LinearLayout.LayoutParams(-1, -2));
+        final Dialog[] dRef = new Dialog[1];
+        LinearLayout row = new LinearLayout(a);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER);
+        row.setPadding(Fx.dp(a, 16), Fx.dp(a, 10), Fx.dp(a, 16), Fx.dp(a, 16));
+        for (int i = 0; i < colors.length; i++) {
+            final int idx = i;
+            FrameLayout dot = colorDot(a, colors[i], i == selected);
+            if (names != null && i < names.length)
+                dot.setContentDescription(names[i]);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    Fx.dp(a, 24), Fx.dp(a, 24));
+            if (i > 0) lp.leftMargin = Fx.dp(a, 10);
+            dot.setOnClickListener(v -> {
+                tap(v);
+                try { dRef[0].dismiss(); } catch (Throwable ignored) {}
+                onPick.pick(idx);
+            });
+            row.addView(dot, lp);
+        }
+        body.addView(row, new LinearLayout.LayoutParams(-1, -2));
+        dRef[0] = showSheet(a, body);
+    }
+
     // ------------------------------------------------- v1.4.37-beta10 (P4) the zen action sheet
 
     /**

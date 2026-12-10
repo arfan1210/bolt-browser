@@ -145,17 +145,22 @@ public class UserscriptsActivity extends BaseListActivity {
     }
 
     private void editScript(final UserscriptEngine.Script s) {
-        // v1.4.37-beta6 (WIP 7 P5): the stock chooser → the ZEN choice sheet
+        // v1.4.37-beta11 (P3): the script row menu joins THE ZEN ACTION
+        // SHEET family (was a bare text list); handlers byte-identical.
         final File f = new File(Prefs.get(this).scriptsDir(), s.file);
-        com.bolt.browser.util.Ui.choiceSheet(this, s.name,
-                new String[]{getString(R.string.edit), getString(R.string.delete)},
-                -1, (w) -> {
-                    if (w == 0) editRaw(s.file, Fx.readText(f), false);
-                    else if (w == 1) {
-                        f.delete();
-                        refresh();
-                    }
-                });
+        List<com.bolt.browser.util.Ui.ActionRow> rows = new ArrayList<>();
+        rows.add(new com.bolt.browser.util.Ui.ActionRow(R.drawable.ic_edit,
+                getString(R.string.edit),
+                "Open it in the built-in editor.", false, () ->
+                editRaw(s.file, Fx.readText(f), false)));
+        rows.add(new com.bolt.browser.util.Ui.ActionRow(R.drawable.ic_trash,
+                getString(R.string.delete),
+                "Remove the script from the manager.", true, () -> {
+                    f.delete();
+                    refresh();
+                }));
+        com.bolt.browser.util.Ui.actionSheet(this, s.name,
+                "The userscript manager", null, rows);
     }
 
     private void editRaw(final String file, String code, final boolean isNew) {

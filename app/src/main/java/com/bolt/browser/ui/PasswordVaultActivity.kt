@@ -392,21 +392,31 @@ class PasswordVaultActivity : AppCompatActivity() {
     }
 
     private fun options(e: PasswordVault.Entry) {
-        val opts = arrayOf("Copy username", "Copy password",
-                "Reveal password", "Edit", "Delete")
-        Ui.choiceSheet(this, e.host, opts, -1) { which ->
-            when (which) {
-                0 -> copy("Bolt username", e.user)
-                1 -> {
-                    val full = PasswordVault.find(this, e.host)
-                    val pass = full?.pass
-                    if (pass != null) copy("Bolt password", pass) else Fx.toast(this, "Not found")
-                }
-                2 -> reveal(e)
-                3 -> addOrEdit(e)
-                4 -> confirmDelete(e)
-            }
-        }
+        // v1.4.37-beta11 (P3): the vault's entry menu joins THE ZEN ACTION
+        // SHEET family (the glyph wells + the red destructive tail — one
+        // renderer for every action menu); handlers byte-identical.
+        val rows = listOf(
+                Ui.ActionRow(R.drawable.ic_person, "Copy username",
+                        "The username to the clipboard.", false,
+                        Runnable { copy("Bolt username", e.user) }),
+                Ui.ActionRow(R.drawable.ic_lock, "Copy password",
+                        "The password to the clipboard (the device credential gates the vault).", false,
+                        Runnable {
+                            val full = PasswordVault.find(this, e.host)
+                            val pass = full?.pass
+                            if (pass != null) copy("Bolt password", pass)
+                            else Fx.toast(this, "Not found")
+                        }),
+                Ui.ActionRow(R.drawable.ic_info, "Reveal password",
+                        "Show the password on screen — it never leaves the device.", false,
+                        Runnable { reveal(e) }),
+                Ui.ActionRow(R.drawable.ic_edit, "Edit",
+                        "Change the saved username or password.", false,
+                        Runnable { addOrEdit(e) }),
+                Ui.ActionRow(R.drawable.ic_trash, "Delete",
+                        "Remove this saved login.", true,
+                        Runnable { confirmDelete(e) }))
+        Ui.actionSheet(this, e.host, "The encrypted login vault", null, rows)
     }
 
     private fun copy(label: String, text: String) {

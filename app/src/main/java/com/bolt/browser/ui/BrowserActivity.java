@@ -5070,8 +5070,37 @@ public class BrowserActivity extends AppCompatActivity {
         // card. This is where a user who wants to SAVE something looks.
         opts.add(getString(R.string.save_ai_response));
         // v1.4.37-beta8 (P6): the stock options popup -> the ZEN choice sheet
-        com.bolt.browser.util.Ui.choiceSheet(this, getString(R.string.save_page),
-                opts.toArray(new String[0]), -1, w -> {
+        // v1.4.37-beta11 (P3): the save-page sheet joins THE ZEN ACTION
+        // SHEET family (the glyph wells; the dispatch itself is now
+        // savePageOption — byte-identical, one row per format).
+        List<com.bolt.browser.util.Ui.ActionRow> rows = new ArrayList<>();
+        rows.add(new com.bolt.browser.util.Ui.ActionRow(R.drawable.ic_dl_pdf,
+                getString(R.string.save_pdf),
+                "A true vector file — the print preview renders it.", false,
+                () -> savePageOption(t, title, 0)));
+        rows.add(new com.bolt.browser.util.Ui.ActionRow(R.drawable.ic_print,
+                getString(R.string.print_pdf),
+                "The system print screen.", false,
+                () -> savePageOption(t, title, 1)));
+        rows.add(new com.bolt.browser.util.Ui.ActionRow(R.drawable.ic_code,
+                getString(R.string.save_html),
+                "The page as an HTML archive.", false,
+                () -> savePageOption(t, title, 2)));
+        rows.add(new com.bolt.browser.util.Ui.ActionRow(R.drawable.ic_offline,
+                getString(R.string.save_page_offline),
+                "A file copy that opens without network.", false,
+                () -> savePageOption(t, title, 3)));
+        rows.add(new com.bolt.browser.util.Ui.ActionRow(R.drawable.ic_fire,
+                getString(R.string.save_ai_response),
+                "The chat answer as PDF or image.", false,
+                () -> savePageOption(t, title, 4)));
+        com.bolt.browser.util.Ui.actionSheet(this, getString(R.string.save_page),
+                Fx.hostOf(t.url), null, rows);    }
+
+    /** v1.4.37-beta11 (P3) — THE SAVE-PAGE DISPATCH, extracted verbatim
+     *  from the choice sheet's lambda so the zen action sheet's rows can
+     *  call it per index (the renderer moved, the handlers did not). */
+    protected void savePageOption(final Tab t, final String title, int w) {
                     if (w == 0) {
                         // v1.3.92 — THE VECTOR PATH: the system print preview
                         // renders Chromium's own vector output; "Save as PDF"
@@ -5129,7 +5158,6 @@ public class BrowserActivity extends AppCompatActivity {
                     } else {
                         saveOffline();
                     }
-                });
     }
 
     /** the share sheet for a freshly saved file (Bolt's own file provider
@@ -5804,18 +5832,28 @@ public class BrowserActivity extends AppCompatActivity {
      *  crop+blur+dim screen, the field report's "option to crop and apply
      *  blur as needed"). */
     protected void showWallpaperSheet() {
-        com.bolt.browser.util.Ui.choiceSheet(this, getString(R.string.wallpaper),
-                new String[]{ getString(R.string.wallpaper_default),
-                        "Built-in wallpapers",
-                        getString(R.string.wallpaper_choose),
-                        getString(R.string.wallpaper_adjust) },
-                com.bolt.browser.util.HomeWallpaper.active(this) ? 3 : 0, idx -> {
-                    if (idx == 0) removeWallpaper();
-                    else if (idx == 1) com.bolt.browser.util.DefaultWallpapers.showPicker(this);
-                    else if (idx == 3) startActivity(new Intent(this,
-                            com.bolt.browser.ui.WallpaperAdjustActivity.class));
-                    else pickWallpaper();
-                });
+        // v1.4.37-beta11 (P3): the wallpaper sheet joins THE ZEN ACTION
+        // SHEET family; handlers byte-identical (the old selected-index
+        // highlight died with the choice renderer — Adjust rides its own
+        // row now, the glyph carries the door).
+        List<com.bolt.browser.util.Ui.ActionRow> rows = new ArrayList<>();
+        rows.add(new com.bolt.browser.util.Ui.ActionRow(R.drawable.ic_home,
+                getString(R.string.wallpaper_default),
+                "The calm default start page.", false, this::removeWallpaper));
+        rows.add(new com.bolt.browser.util.Ui.ActionRow(R.drawable.ic_dl_image,
+                "Built-in wallpapers",
+                "The bundled photo set.", false, () ->
+                com.bolt.browser.util.DefaultWallpapers.showPicker(this)));
+        rows.add(new com.bolt.browser.util.Ui.ActionRow(R.drawable.ic_camera,
+                getString(R.string.wallpaper_choose),
+                "Pick any photo on the device.", false, this::pickWallpaper));
+        rows.add(new com.bolt.browser.util.Ui.ActionRow(R.drawable.ic_edit,
+                getString(R.string.wallpaper_adjust),
+                "Crop, dim and blur the photo.", false, () ->
+                startActivity(new Intent(this,
+                        com.bolt.browser.ui.WallpaperAdjustActivity.class))));
+        com.bolt.browser.util.Ui.actionSheet(this, getString(R.string.wallpaper),
+                "The start page's photo", null, rows);
     }
 
     protected void pickWallpaper() {
@@ -18972,26 +19010,31 @@ public class BrowserActivity extends AppCompatActivity {
      * Bing, Startpage via Google).
      */
     protected void showImageSearchPicker() {
-        Ui.choiceSheet(this, "Image search",
-                new String[]{"Take photo", "Choose image"}, -1, idx -> {
-                    if (idx == 0) {
-                        if (ContextCompat.checkSelfPermission(BrowserActivity.this,
-                                Manifest.permission.CAMERA)
-                                == PackageManager.PERMISSION_GRANTED) {
-                            launchVisualCamera();
-                        } else {
-                            ActivityCompat.requestPermissions(BrowserActivity.this,
-                                    new String[]{Manifest.permission.CAMERA}, 1023);
-                        }
+        // v1.4.37-beta11 (P3): the image-search picker joins THE ZEN ACTION
+        // SHEET family; handlers byte-identical.
+        List<Ui.ActionRow> rows = new ArrayList<>();
+        rows.add(new Ui.ActionRow(R.drawable.ic_camera, "Take photo",
+                "Snap one with the camera and search it.", false, () -> {
+                    if (ContextCompat.checkSelfPermission(BrowserActivity.this,
+                            Manifest.permission.CAMERA)
+                            == PackageManager.PERMISSION_GRANTED) {
+                        launchVisualCamera();
                     } else {
-                        try {
-                            Intent gi = new Intent(Intent.ACTION_GET_CONTENT);
-                            gi.addCategory(Intent.CATEGORY_OPENABLE);
-                            gi.setType("image/*");
-                            startActivityForResult(gi, 1022);
-                        } catch (Throwable t) { Fx.toast(this, "No gallery app"); }
+                        ActivityCompat.requestPermissions(BrowserActivity.this,
+                                new String[]{Manifest.permission.CAMERA}, 1023);
                     }
-                });
+                }));
+        rows.add(new Ui.ActionRow(R.drawable.ic_dl_image, "Choose image",
+                "Pick a picture from the gallery.", false, () -> {
+                    try {
+                        Intent gi = new Intent(Intent.ACTION_GET_CONTENT);
+                        gi.addCategory(Intent.CATEGORY_OPENABLE);
+                        gi.setType("image/*");
+                        startActivityForResult(gi, 1022);
+                    } catch (Throwable t) { Fx.toast(this, "No gallery app"); }
+                }));
+        Ui.actionSheet(this, "Image search",
+                "Search by picture at the current engine", null, rows);
     }
 
     /** full-res capture needs EXTRA_OUTPUT through the FileProvider (the

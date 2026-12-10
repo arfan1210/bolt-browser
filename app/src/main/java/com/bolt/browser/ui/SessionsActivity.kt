@@ -146,24 +146,30 @@ class SessionsActivity : ZenSubActivity() {
         row.addView(more, LinearLayout.LayoutParams(Fx.dp(this, 40), Fx.dp(this, 40)))
         more.setOnClickListener {
             Ui.tap(it)
-            Ui.choiceSheet(this, s.name,
-                    arrayOf("Restore", "Share", "Delete"), -1) { which ->
-                when (which) {
-                    0 -> askRestore(s)
-                    1 -> {
-                        try {
-                            val i = android.content.Intent(android.content.Intent.ACTION_SEND)
-                            i.type = "text/plain"
-                            i.putExtra(android.content.Intent.EXTRA_TEXT, Sessions.shareText(s))
-                            startActivity(android.content.Intent.createChooser(i, "Share session"))
-                        } catch (t: Throwable) { }
-                    }
-                    2 -> {
-                        Sessions.deleteAt(this, idx)
-                        rebuild()
-                    }
-                }
-            }
+            // v1.4.37-beta11 (P3): the session row menu joins THE ZEN ACTION
+            // SHEET family (Restore rides the filled primary — the star
+            // action); handlers byte-identical.
+            val primary = Ui.ActionRow(R.drawable.ic_history, "Restore",
+                    "Bring the saved tabs back — add or replace.",
+                    false, Runnable { askRestore(s) })
+            val rows = listOf(
+                    Ui.ActionRow(R.drawable.ic_share, "Share",
+                            "Send the session's tab list to any app.", false,
+                            Runnable {
+                                try {
+                                    val i = android.content.Intent(android.content.Intent.ACTION_SEND)
+                                    i.type = "text/plain"
+                                    i.putExtra(android.content.Intent.EXTRA_TEXT, Sessions.shareText(s))
+                                    startActivity(android.content.Intent.createChooser(i, "Share session"))
+                                } catch (t: Throwable) { }
+                            }),
+                    Ui.ActionRow(R.drawable.ic_trash, "Delete",
+                            "Remove the saved session.", true,
+                            Runnable {
+                                Sessions.deleteAt(this, idx)
+                                rebuild()
+                            }))
+            Ui.actionSheet(this, s.name, "${s.tabs.size} tabs", primary, rows)
         }
 
         // tap the row itself = the restore ask

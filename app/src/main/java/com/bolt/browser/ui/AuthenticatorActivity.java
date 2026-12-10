@@ -19,6 +19,8 @@ import android.widget.TextView;
 import androidx.appcompat.app.AlertDialog;
 
 import com.bolt.browser.R;
+
+import java.util.ArrayList;
 import com.bolt.browser.util.Fx;
 import com.bolt.browser.util.GaMigration;
 import com.bolt.browser.util.Prefs;
@@ -158,17 +160,22 @@ public class AuthenticatorActivity extends BaseListActivity {
     /** the + menu: paste a key, import the Google Authenticator export QR,
      *  or read how account transfer works at all. */
     private void showAddMenu() {
-        String[] opts = {
+        // v1.4.37-beta11 (P3): the add menu joins THE ZEN ACTION SHEET
+        // family — Add a key rides the filled PRIMARY (the star action);
+        // handlers byte-identical.
+        Ui.ActionRow primary = new Ui.ActionRow(R.drawable.ic_plus,
                 getString(R.string.auth_add_key),
-                getString(R.string.auth_import_ga),
-                getString(R.string.auth_help_title),
-        };
-        // v1.4.37-beta8 (P6): the stock menu -> the ZEN choice sheet
-        Ui.choiceSheet(this, getString(R.string.auth_add), opts, -1, w -> {
-                    if (w == 0) showAddDialog(null);
-                    else if (w == 1) startImportPicker();
-                    else showTransferHelp();
-                });
+                "Paste a setup key or a whole otpauth:// URI.",
+                false, () -> showAddDialog(null));
+        List<Ui.ActionRow> rows = new ArrayList<>();
+        rows.add(new Ui.ActionRow(R.drawable.ic_qr, getString(R.string.auth_import_ga),
+                "Import the Google Authenticator export QR image.",
+                false, () -> startImportPicker()));
+        rows.add(new Ui.ActionRow(R.drawable.ic_info, getString(R.string.auth_help_title),
+                "How account transfer works at all.",
+                false, () -> showTransferHelp()));
+        Ui.actionSheet(this, getString(R.string.auth_add),
+                "The 2FA vault", primary, rows);
     }
 
     /** the add-account dialog: paste a setup key OR a whole otpauth:// URI;
@@ -339,18 +346,20 @@ public class AuthenticatorActivity extends BaseListActivity {
 
     /** long-press menu: export the account (QR / link) or delete it. */
     private void showEntryMenu(final JSONObject e) {
-        String[] opts = {
-                getString(R.string.auth_show_qr),
-                getString(R.string.auth_copy_link),
-                getString(R.string.auth_delete),
-        };
-        // v1.4.37-beta8 (P6): the stock entry menu -> the ZEN choice sheet
-        Ui.choiceSheet(this, Totp.displayName(e.optString("issuer", ""), e.optString("account", "")),
-                opts, -1, w -> {
-                    if (w == 0) showQrDialog(e);
-                    else if (w == 1) copyText(Totp.toOtpAuthUri(fromEntry(e)), R.string.auth_link_copied);
-                    else confirmDelete(e);
-                });
+        // v1.4.37-beta11 (P3): the entry menu joins THE ZEN ACTION SHEET
+        // family; handlers byte-identical.
+        List<Ui.ActionRow> rows = new ArrayList<>();
+        rows.add(new Ui.ActionRow(R.drawable.ic_qr, getString(R.string.auth_show_qr),
+                "The export QR for this account.",
+                false, () -> showQrDialog(e)));
+        rows.add(new Ui.ActionRow(R.drawable.ic_copy, getString(R.string.auth_copy_link),
+                "The otpauth:// URI to the clipboard.", false, () ->
+                copyText(Totp.toOtpAuthUri(fromEntry(e)), R.string.auth_link_copied)));
+        rows.add(new Ui.ActionRow(R.drawable.ic_trash, getString(R.string.auth_delete),
+                "Remove the account.", true, () -> confirmDelete(e)));
+        Ui.actionSheet(this,
+                Totp.displayName(e.optString("issuer", ""), e.optString("account", "")),
+                "The 2FA vault", null, rows);
     }
 
     /** stored entry → exportable secret */

@@ -127,25 +127,28 @@ class WatchLaterActivity : ZenSubActivity() {
     }
 
     private fun options(m: WatchLater.Item) {
-        val opts = arrayOf(if (m.read) "Mark as unread" else "Mark as read", "Remove")
-        Ui.choiceSheet(this, m.title.ifBlank { m.url }, opts, -1) { which ->
-            when (which) {
-                0 -> WatchLater.markRead(this, m.url, !m.read)
-                1 -> {
-                    // v1.4.6 — REMOVE + UNDO (the "an undo for deleting
-                    // anything" family): the item is captured with its
-                    // fields; Undo re-inserts it exactly (addedAt/read
-                    // survive, the sorted view lands it back home).
-                    WatchLater.remove(this, m.url)
-                    Ui.snackbar(this, getString(R.string.watchlater_removed),
-                            getString(R.string.undo), {
-                        WatchLater.restore(this, m.url, m.title, m.addedAt, m.read)
-                        rebuild()
-                    }, Ui.UNDO_MS, null)
-                }
-            }
-            rebuild()
-        }
+        // v1.4.37-beta11 (P3): the queue's row menu joins THE ZEN ACTION
+        // SHEET family (was a bare text list); handlers byte-identical.
+        val rows = listOf(
+                Ui.ActionRow(R.drawable.ic_check,
+                        if (m.read) "Mark as unread" else "Mark as read",
+                        "Flip the read state.", false,
+                        Runnable {
+                            WatchLater.markRead(this, m.url, !m.read)
+                            rebuild()
+                        }),
+                Ui.ActionRow(R.drawable.ic_trash, "Remove",
+                        "Take it out of the queue (undo puts it back).", true,
+                        Runnable {
+                            WatchLater.remove(this, m.url)
+                            Ui.snackbar(this, getString(R.string.watchlater_removed),
+                                    getString(R.string.undo), {
+                                WatchLater.restore(this, m.url, m.title, m.addedAt, m.read)
+                                rebuild()
+                            }, Ui.UNDO_MS, null)
+                            rebuild()
+                        }))
+        Ui.actionSheet(this, m.title.ifBlank { m.url }, "The save-for-later queue", null, rows)
     }
 
     /** open in the browser and mark read (result contract: data = url). */
