@@ -320,8 +320,17 @@ public class MediaAwareContent extends FrameLayout
                 ptrVelocity.addMovement(ev);
                 // the chain probe fires AT DOWN — its POSITIVE answer is
                 // the secondary veto; a silent probe NEVER vetoes (the
-                // beta4 corpse: the pending row killed every pull)
-                if (!homeShown) probeChainAt(ptrDownX, ptrDownY);
+                // beta4 corpse: the pending row killed every pull).
+                // v1.4.37-beta16 (P5) — THE PROBE PREF GATE: the probe is
+                // SKIPPED entirely when the pref is already a decisive
+                // veto (the field read "ptr veto=pref chain=timeout" —
+                // an evaluateJavascript round-trip dispatched on every
+                // DOWN of a ptr-off site, never answered (the renderer
+                // is busy scrolling) and worthless (VETO_PREF decided
+                // the gesture before the probe could matter). One fewer
+                // JS IPC per gesture on every ptr-disabled surface, and
+                // the timeout noise is gone from the evidence channel.
+                if (!homeShown && livePullPref()) probeChainAt(ptrDownX, ptrDownY);
                 return false;
             }
             if (act == android.view.MotionEvent.ACTION_MOVE) {

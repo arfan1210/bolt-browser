@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1437p.py — the v1.4.37-beta15 gate (THE SMALLER-TILE + DOCK-BAR
-RESPONSIVENESS ROUND; versionCode 162 / versionName "1.4.37-beta15"; the
+RESPONSIVENESS ROUND; versionCode 163 / versionName "1.4.37-beta16"; the
 beta15 PRE-RELEASE on BOTH repos, /latest keeps serving 150/1.4.36). The
 maintainer's field round, five asks + the bug hunt:
 
@@ -33,7 +33,7 @@ maintainer's field round, five asks + the bug hunt:
      when loading sites and registering clicks" — the Motion tiers
      return to the beta8-13 pace, NEW_TAB trims to 520ms, the progress
      strip stops relayouting the root per tick.
-  H  VERSION PINS + THE DOCS: 162 / 1.4.37-beta15 in build.gradle, the
+  H  VERSION PINS + THE DOCS: 163 / 1.4.37-beta16 in build.gradle, the
      CHANGELOG section, the gate wired into release.sh, the sweep, the
      README session narrative under the 60 KB law.
 
@@ -83,10 +83,11 @@ print("A. THE 20% SMALLER TILE + THE DENSE PACK (P1)")
 print("-" * 64)
 need("THE 20% SMALLER LAW" in UI and "side = side * 4 / 5;" in UI,
      "Ui.tileSide shrinks the canonical number by a fifth (the 20% law)")
-need("return Math.max(Fx.dp(c, 60), side);" in UI
-     and "is 60dp now, not a bare scale of the old 56" in UI,
-     "the 60dp anatomy floor (the compact stack needs ~59dp on 360dp-class "
-     "screens — the most common phone width)")
+need("return Math.max(Fx.dp(c, 56), side);" in UI
+     and "THE HONEST 20% NUMBER" in UI,
+     "the anatomy floor (v1.4.37-beta16 dated re-point: the floor drops "
+     "60 -> 56dp so a 360dp-class screen renders the TRUE x4/5 side — "
+     "the beta15 60dp quietly rounded '20% smaller' up to ~17%)")
 zt = UI.split("public static android.widget.LinearLayout zenTile")[1][:4200]
 need("THE COMPACT ANATOMY" in zt
      and "cell.setPadding(Fx.dp(c, 4), Fx.dp(c, 6), Fx.dp(c, 4), Fx.dp(c, 4))" in zt
@@ -95,16 +96,23 @@ need("THE COMPACT ANATOMY" in zt
      "the compact anatomy: 6/4 paddings, 20dp glyph, 11sp label, 9.5sp sub")
 need("setMinimumHeight(Math.min(Fx.dp(c, 64), tileSide(c)))" in zt,
      "the side-capped fontScale floor (the tile never exceeds its cell)")
-need("THE DENSE-PACK LAW" in UI and "for (int cand = 5; cand <= 6; cand++)" in UI
-     and ">= Fx.dp(c, 8)) cols = cand;" in UI,
-     "gridCols GROWS the columns while the even gap keeps >= 8dp (5 on "
-     "every real phone — a 4-col field would flood with ~30dp gaps)")
+need("THE 4\u00d74 LAW" in UI and "int cols = 4;" in UI
+     and "while (cols < 8 && avail / cols > Fx.dp(c, 100)" in UI
+     and "(cols + 1) * side <= avail) {" in UI,
+     "gridCols (v1.4.37-beta16 dated re-point: the dense-pack growth "
+     "retired — the 5-column field read as congestion; FOUR columns on "
+     "every phone, only a genuinely wide pane grows — the growth carries "
+     "the fit guard)")
 need("public static int gridSide(Context c) {" in UI
      and "return tileSide(c);" in UI.split("public static int gridSide")[1][:600],
      "gridSide IS tileSide (the wide-screen trim retired — the gap law "
      "absorbs every width)")
-need("Ui.tileSide(c), Ui.tileSide(c)" in MENU,
-     "the card strips inherit the smaller square automatically")
+need("val side = Ui.stripSide(c, cards.size, hostPadDp, 4)" in MENU
+     and "Math.min(gridSide(c), fit)" in UI,
+     "the card strips inherit the smaller square automatically "
+     "(v1.4.37-beta16 dated re-point: the stripSide law caps at the "
+     "canonical side — the strips still ride Ui.tileSide's number, "
+     "shrunk only when the host width demands it)")
 need("THE 20% SMALLER LAW" in UI and "tiles 20% smaller" in CHANGELOG,
      "the round is named in the code AND the CHANGELOG")
 
@@ -132,11 +140,15 @@ need("setMargins(gap / 2, gapV / 2, gap / 2, gapV / 2)" in GRID
 print()
 print("C. THE LIST-GROUP BREATHING LAW (P3)")
 print("-" * 64)
-need("GAP_ITEM_DP = 10" in ZEN and "GAP_SECTION_DP = 26" in ZEN
+need("GAP_ITEM_DP = 16" in ZEN and "GAP_SECTION_DP = 38" in ZEN
      and "THE LIST-GROUP BREATHING LAW" in ZEN,
-     "the deep settings' group gaps grow 8 -> 10 and 20 -> 26dp")
-need("v.setPadding(Fx.dp(c, 6), Fx.dp(c, 22), Fx.dp(c, 6), Fx.dp(c, 8));" in UI,
-     "the section label's own top padding grows 18 -> 22dp")
+     "the deep settings' group gaps (v1.4.37-beta16 dated re-point: the "
+     "breathing round 2 — the group gap doubles 10 -> 16dp and the "
+     "section gap grows 26 -> 38dp)")
+need("v.setPadding(Fx.dp(c, 6), Fx.dp(c, 30), Fx.dp(c, 6), Fx.dp(c, 10));" in UI,
+     "the section label's own padding (v1.4.37-beta16 dated re-point: "
+     "the breathing round 2 — 22/8 -> 30/10dp, a section title reads as "
+     "the start of a NEW list)")
 
 print()
 print("D. THE DOCK BAR FILL (P4)")
@@ -233,10 +245,10 @@ need("THE LOAD-PATH DIET" in BA
 print()
 print("H. VERSION PINS + THE DOCS")
 print("-" * 64)
-need("versionCode 162" in GRADLE, "build.gradle versionCode 162")
-need('versionName "1.4.37-beta15"' in GRADLE,
-     'build.gradle versionName "1.4.37-beta15"')
-m = re.search(r"^## \[1\.4\.37-beta15\]", CHANGELOG, re.M)
+need("versionCode 163" in GRADLE, "build.gradle versionCode 163")
+need('versionName "1.4.37-beta16"' in GRADLE,
+     'build.gradle versionName "1.4.37-beta16"')
+m = re.search(r"^## \[1\.4\.37-beta16\]", CHANGELOG, re.M)
 need(m is not None, "the CHANGELOG carries the [1.4.37-beta15] section")
 need("test_v1437p.py" in REL, "the 107th rung wired into release.sh")
 need(REL.find("test_v1437p.py") > REL.find("test_v1437o.py"),
@@ -255,4 +267,4 @@ if FAILS:
         print("  - " + f)
     sys.exit(1)
 print("test_v1437p: ALL GREEN — the smaller-tile + dock-bar round pinned "
-      "(162 / 1.4.37-beta15)")
+      "(163 / 1.4.37-beta16)")

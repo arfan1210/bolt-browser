@@ -3,7 +3,7 @@
 
 Pins the complete warm-neutral re-tune of the wip6 neon overhaul (the
 spec's six sections, faithfully replicated in the app's zero-dependency
-view system — versionCode 162 / versionName "1.4.37-beta15", the SECOND
+view system — versionCode 163 / versionName "1.4.37-beta16", the SECOND
 beta6 refresh; the pre-release asset is REPLACED, /latest keeps serving
 150/1.4.36):
 
@@ -61,7 +61,7 @@ beta6 refresh; the pre-release asset is REPLACED, /latest keeps serving
   G  THE POPUP ELIMINATION + THE VERSION PINS: no AlertDialog.Builder in
      the named files (SiteDark / Profiles / Engines / Sessions / History
      / FilterLists / Userscripts / MenuCards) — everything rides
-     Ui.showSheet / Ui.choiceSheet; 162 / 1.4.37-beta15.
+     Ui.showSheet / Ui.choiceSheet; 163 / 1.4.37-beta16.
 """
 import os
 import re
@@ -148,9 +148,12 @@ for token, name in [
     need(token in ZEN, "token %s = %s" % (name, token))
 # the spatial & shape law (v1.4.37-beta15 P3, dated re-point: the
 # list-group breathing law grew the gaps 8 -> 10 and 20 -> 26dp — the
-# deep settings' grouped cards breathe apart)
+# deep settings' grouped cards breathe apart; v1.4.37-beta16 P3 dated
+# re-point: the breathing round 2 — the group gap doubles 10 -> 16dp
+# and the section gap grows 26 -> 38dp, the "still feels too tightly
+# packed" verdict's answer)
 for pin in ["PAD_SCREEN_DP = 16", "PAD_CARD_H_DP = 16", "PAD_CARD_V_DP = 14",
-            "GAP_ITEM_DP = 10", "GAP_SECTION_DP = 26",
+            "GAP_ITEM_DP = 16", "GAP_SECTION_DP = 38",
             "RADIUS_CARD_DP = 16", "RADIUS_SHEET_DP = 24", "RADIUS_PILL_DP = 999"]:
     need(pin in ZEN, "the spatial law: %s" % pin)
 # the Volt delegation: the neon is GONE, the accent is ONE
@@ -374,9 +377,9 @@ need("Ui.choiceSheet" in read("app/src/main/java/com/bolt/browser/ui/SiteDarkAct
      "SiteDark's reset-all rides the choice sheet")
 need("Ui.showSheet" in read("app/src/main/java/com/bolt/browser/scripts/UserscriptsActivity.java"),
      "Userscripts' editors ride the zen sheets")
-need("versionCode 162" in GRADLE, "versionCode 162")
-need('versionName "1.4.37-beta15"' in GRADLE, 'versionName "1.4.37-beta15"')
-need(re.search(r"## \[1\.4\.37-beta15\]", read("CHANGELOG.md")) is not None,
+need("versionCode 163" in GRADLE, "versionCode 163")
+need('versionName "1.4.37-beta16"' in GRADLE, 'versionName "1.4.37-beta16"')
+need(re.search(r"## \[1\.4\.37-beta16\]", read("CHANGELOG.md")) is not None,
      "the CHANGELOG carries the beta6 section")
 
 print()

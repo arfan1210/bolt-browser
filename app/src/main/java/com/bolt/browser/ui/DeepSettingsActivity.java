@@ -269,8 +269,13 @@ public class DeepSettingsActivity extends BaseListActivity {
                     () -> startActivity(new Intent(this, FilterListsActivity.class))));
             com.bolt.browser.util.MenuCards.Card[] cardArr =
                     cards.toArray(new com.bolt.browser.util.MenuCards.Card[0]);
+            // v1.4.37-beta16 (P2) — THE NO-CUTOFF STRIP LAW: the deep
+            // home's five destinations measure first — the cards shrink to
+            // the largest square that fits the real content width (the
+            // root's 6dp screen pad + the strip's 14dp margins) instead
+            // of rendering the last card half off-screen
             View strip = com.bolt.browser.util.MenuCards.cardStrip(this,
-                    java.util.Arrays.asList(cardArr));
+                    java.util.Arrays.asList(cardArr), 20);
             LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-1, -2);
             slp.setMargins(Fx.dp(this, 14), 0, Fx.dp(this, 14), Fx.dp(this, 10));
             root.addView(strip, 3, slp);

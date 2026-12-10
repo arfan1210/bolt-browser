@@ -386,16 +386,21 @@ public class Ui {
     }
 
     /** grouped-settings section label (dim, medium, roomy) —
-     *  v1.4.37-beta15 (P3): the label's own top padding grows 18 -> 22dp
-     *  (the list-group breathing law — a bit more air between the deep
-     *  settings' grouped cards). */
+     *  v1.4.37-beta16 (P3): the breathing round 2 — the label's own
+     *  padding grows 22/8 -> 30/10dp (a section title reads as the start
+     *  of a NEW list). */
     public static TextView sectionLabel(Context c, String text) {
         TextView v = new TextView(c);
         v.setText(text);
         v.setTextSize(14);
         v.setTypeface(medium());
         v.setTextColor(Fx.dim(c));
-        v.setPadding(Fx.dp(c, 6), Fx.dp(c, 22), Fx.dp(c, 6), Fx.dp(c, 8));
+        // v1.4.37-beta16 (P3) — THE BREATHING ROUND 2: the label's own
+        // top padding grows 22 -> 30dp (and its bottom 8 -> 10dp) so the
+        // section title reads as the start of a NEW list, not a row in
+        // the one above it (the beta15 22dp read as continuity; the
+        // maintainer's verdict: "still feels too tightly packed").
+        v.setPadding(Fx.dp(c, 6), Fx.dp(c, 30), Fx.dp(c, 6), Fx.dp(c, 10));
         return v;
     }
 
@@ -1619,13 +1624,15 @@ public class Ui {
         // ask: "make the tiles 20% smaller"): the canonical number shrinks
         // by a fifth everywhere at once — every surface that sizes itself
         // by this side (the QS matrix, the dock-era editors, the 3-dot
-        // grids, the strips' cards) inherits the smaller tile. THE FLOOR
-        // is 60dp now, not a bare scale of the old 56: the compact
-        // anatomy (the 20dp glyph + the 11sp label + the 9.5sp sub) needs
-        // ~59dp of stack — a narrower floor would clip the sub-label's
-        // descender on 360dp-class screens (the most common phone width).
+        // grids, the strips' cards) inherits the smaller tile.
         side = side * 4 / 5;
-        return Math.max(Fx.dp(c, 60), side);
+        // v1.4.37-beta16 (P1) — THE HONEST 20% NUMBER: the floor drops
+        // 60 -> 56dp so a 360dp-class field renders the true ×4/5 side
+        // (57dp — beta15's 60dp floor quietly rounded "20% smaller" up to
+        // ~17%; the sub-label never clips: the strips' cards carry no
+        // sub and the matrix rows are weighted, always taller than the
+        // side). 56dp protects the 320dp-class anatomy the same way.
+        return Math.max(Fx.dp(c, 56), side);
     }
 
     /**
@@ -1641,26 +1648,38 @@ public class Ui {
      * border, keep every tile at [gridSide] (the canonical dimension),
      * and spend every leftover pixel on the gaps — (avail − cols x
      * side) / (cols − 1) — so a row spans edge to edge with NO dead
-     * band after the tiles. Wide screens (a side over 100dp) grow the
-     * column count (4 -> 6, the beta13 ceiling law) instead of
-     * ballooning the tiles.
+     * band after the tiles. v1.4.37-beta16 (P1): the phone field is FOUR
+     * columns, always (the 4×4 law — the dense-pack growth read as
+     * congestion); only a genuinely wide pane grows the count.
      */
     public static int gridCols(Context c) {
         int w = c.getResources().getDisplayMetrics().widthPixels;
         int avail = w - Fx.dp(c, 24);
-        int side = tileSide(c);
-        // v1.4.37-beta15 (P1) — THE DENSE-PACK LAW: the 20%-smaller tile
-        // would flood the even spread with gap (the leftover over cols−1
-        // gaps balloons past 30dp); the column count now grows while the
-        // COMPUTED gap keeps at least the 8dp breathing minimum (capped
-        // at 6, never below 4) — on every real phone width this resolves
-        // to FIVE columns, and the spread math closes exactly: side
-        // derives as (w−72)/5, so five sides spend (w−24)−(w−72) = 48dp
-        // over 4 gaps = a ~12dp gap on EVERY width (the wide-screen trim
-        // branch is retired — the gap law absorbs every width now).
+        // v1.4.37-beta16 (P1) — THE 4×4 LAW (the maintainer's field verdict
+        // on beta15: "don't try to make a 4*5 matrix, everything looks
+        // congested now. Move back to 4*4 square icons just 20% smaller
+        // with uniform gaps and spaces to fit the 4*4 in screen width"):
+        // THE DENSE-PACK LAW IS RETIRED — the beta15 column growth (5
+        // columns on every real phone) read as congestion, so a phone
+        // field is FOUR columns, ALWAYS; the leftover the smaller tile
+        // frees is spent on the UNIFORM gaps (gridGap's even spread
+        // fills the width edge to edge — the default 15-tile set + the
+        // pinned Customize lands on EXACTLY ONE full 4×4 page again, the
+        // beta12 promise). Only a genuinely WIDE field (a tablet or
+        // landscape pane, where four columns would balloon a tile+gap
+        // past 100dp) grows the count again — never a phone.
+        // (the beta15 dense-pack law's hidden second job was the wide-pane
+        // FIT guard — its replacement must keep it: the growth condition
+        // now carries BOTH the 100dp ceiling AND the cols x side <= avail
+        // fit check, so a wide pane never grows past what its tiles fill —
+        // at 720dp: side=129, five columns spend 645 of the 696dp avail
+        // (a sixth would need 774 — the growth stops, the leftover rides
+        // the gaps))
         int cols = 4;
-        for (int cand = 5; cand <= 6; cand++) {
-            if ((avail - cand * side) / Math.max(1, cand - 1) >= Fx.dp(c, 8)) cols = cand;
+        int side = tileSide(c);
+        while (cols < 8 && avail / cols > Fx.dp(c, 100)
+                && (cols + 1) * side <= avail) {
+            cols++;
         }
         return cols;
     }
@@ -1703,6 +1722,36 @@ public class Ui {
      *  tile row keeps around it: the host's own padding + the half-gap
      *  cell margins land on exactly this number). */
     public static int gridPad(Context c) { return Fx.dp(c, 12); }
+
+    /**
+     * v1.4.37-beta16 (P2) — THE NO-CUTOFF STRIP LAW (the maintainer's
+     * field report: "the buttons in site settings get cut of screen now,
+     * adjust or keep a safeguard to avoid off screening icons").
+     * THE CORPSE: a horizontal tile strip sized its tiles at the bare
+     * canonical side and let the scroller clip whatever did not fit —
+     * the 3-dot sheet's five-tile quick-action strip needed
+     * 5×side + 5×gap of width and only had screenW − 2×hostPad, so the
+     * last tile rendered half off-screen with no affordance. THE LAW:
+     * a strip MEASURES its host width first, and the tile side becomes
+     * the LARGEST square that actually FITS — side =
+     * (avail − (n−1)×minGap − 2×pad) / n, capped at the canonical side
+     * and floored at 44dp (the label legibility line). A strip that
+     * still cannot fit at the floor keeps scrolling — but an icon is
+     * never cut off just because the count grew or the screen narrowed.
+     * Every strip host (the sheets' card strips, the 3-dot quick-action
+     * strip) rides this one helper.
+     *
+     * @param n        the tile count the strip must show
+     * @param hostPadDp the horizontal padding the strip's OWN host eats
+     *                 on each side (the sheet body's inset)
+     * @param minGapDp the smallest gap between neighbouring tiles
+     */
+    public static int stripSide(Context c, int n, int hostPadDp, int minGapDp) {
+        int w = c.getResources().getDisplayMetrics().widthPixels;
+        int avail = w - Fx.dp(c, hostPadDp) * 2;
+        int fit = (avail - Math.max(0, n - 1) * Fx.dp(c, minGapDp)) / Math.max(1, n);
+        return Math.max(Fx.dp(c, 44), Math.min(gridSide(c), fit));
+    }
 
     /**
      * v1.4.37-beta12 (P2) — THE UNIFIED TILE LAW (the maintainer's field

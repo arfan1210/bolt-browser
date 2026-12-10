@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_v1437h.py — the v1.4.37-beta7 gate (ELECTRIC ZEN — the motion +
 thumb-zone round). Pins the Gemini field-audit round on top of the wip7
-calm tree (versionCode 162 / versionName "1.4.37-beta15"; the beta7
+calm tree (versionCode 163 / versionName "1.4.37-beta16"; the beta7
 PRE-RELEASE on BOTH repos, /latest keeps serving 150/1.4.36):
 
   A  THE TEXT-OVERLAP LAWS (the audit's fontScale round): zenToggleGrid
@@ -53,7 +53,7 @@ PRE-RELEASE on BOTH repos, /latest keeps serving 150/1.4.36):
      crossfade (TransitionDrawable 220ms + the paint-signature guard);
      the HoverButton magnetic edge snap; the warm wallpaper inks;
      confirmExit's stock AlertDialog retired (the choice sheet)
-  H  VERSION PINS: 162 / 1.4.37-beta15 + the CHANGELOG section
+  H  VERSION PINS: 163 / 1.4.37-beta16 + the CHANGELOG section
 """
 import os
 import re
@@ -122,11 +122,17 @@ need("pill.minimumHeight = Fx.dp(c, 62)" in MENU,
 need("label.includeFontPadding = false" in MENU and "val llp = LinearLayout.LayoutParams(-1, -2)" in MENU,
      "zenToggleGrid: match-width labels + no font padding")
 # v1.4.37-beta13 DATED RE-POINT (P6, the canonical tile side): the
-# cards render through THE ONE TILE RECIPE (Ui.zenTile at Ui.tileSide)
-# — the 40dp icon-container + 92dp-minimum chrome retired
+# cards render through THE ONE TILE RECIPE (Ui.zenTile) — the 40dp
+# icon-container + 92dp-minimum chrome retired.
+# v1.4.37-beta16 DATED RE-POINT (P2, the no-cutoff strip law): the card
+# side is the caller's FITTED side now (Ui.stripSide — the largest
+# square that fits the host's content width, capped at the canonical
+# side; the half-off last card is dead on every width)
 need("Ui.zenTile(c, card.icon, card.label, null, false," in MENU
-     and "Ui.tileSide(c), Ui.tileSide(c)" in MENU,
-     "cardStrip: the one tile recipe at the canonical side (beta13 re-point)")
+     and "val side = Ui.stripSide(c, cards.size, hostPadDp, 4)" in MENU
+     and "LinearLayout.LayoutParams(side, side)" in MENU,
+     "cardStrip: the one tile recipe at the FITTED canonical side "
+     "(beta16 re-point of the beta13 pin)")
 # v1.4.37-beta8 DATED RE-POINT (2026-12-10, P4): the hub's CARD ROWS
 # retired with the category grid — the two live rows are the ONE compact
 # switch card (toggleRow: 40dp icon + weighted text + the anchored hint);
@@ -338,9 +344,9 @@ need("Ui.choiceSheet(this, getString(R.string.exit_browser)" in BA,
 
 # ---------------------------------------------------------------- H
 section("H. VERSION PINS")
-need("versionCode 162" in GRADLE, "versionCode 162")
-need('versionName "1.4.37-beta15"' in GRADLE, 'versionName "1.4.37-beta15"')
-need(re.search(r"## \[1\.4\.37-beta15\]", CHANGELOG) is not None,
+need("versionCode 163" in GRADLE, "versionCode 163")
+need('versionName "1.4.37-beta16"' in GRADLE, 'versionName "1.4.37-beta16"')
+need(re.search(r"## \[1\.4\.37-beta16\]", CHANGELOG) is not None,
      "the CHANGELOG carries the beta8 section")  # v1.4.37-beta8 re-point (2026-12-10): the tree moved to 155/beta8, so this history gate rides the CURRENT pin (the beta7 section stays checked by test_v1437i's own pins)
 
 print()

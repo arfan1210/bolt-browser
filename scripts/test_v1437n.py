@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1437n.py — the v1.4.37-beta13 gate (THE DOCK-TILE ROUND; versionCode
-160 / versionName "1.4.37-beta15"; the beta13 PRE-RELEASE on BOTH repos,
+160 / versionName "1.4.37-beta16"; the beta13 PRE-RELEASE on BOTH repos,
 /latest keeps serving 150/1.4.36). The maintainer's field round, seven asks:
 
   A  P1 — THE THREE-TILE LAST LINE + THE CUSTOM SLOT: "make the settings,
@@ -29,7 +29,7 @@
      same for the same type of item. Like I am currently in aura theme,
      there is a wide variety of shades of purple used in different
      places breaking immersion, check other modes and fix."
-  H  VERSION PINS + THE DOCS: 162 / 1.4.37-beta15 in build.gradle, the
+  H  VERSION PINS + THE DOCS: 163 / 1.4.37-beta16 in build.gradle, the
      CHANGELOG section, the gate wired into release.sh, the sweep, the
      README session narrative under the 60 KB law
 
@@ -266,20 +266,24 @@ print("-" * 64)
 need("public static int tileSide(Context c)" in UI,
      "Ui.tileSide — the ONE canonical tile side")
 # v1.4.37-beta14 DATED RE-POINT (P3, the canonical field law): the
-# compact grid renders side x side at the canonical gap on the full-bleed
-# canonical field (a negative inset hands the host padding back)
+# compact grid renders side x side at the canonical gap (beta16 dated
+# re-point: the CENTERED FIELD — the negative-inset full-bleed retired,
+# the measure-first side + the 20dp-capped gap + centered rows keep a
+# 3-dot tile on the canonical field with NO off-screen tiles)
 need("Ui.gridSide(c)" in GRID and "Ui.gridGap(c)" in GRID
      and "Ui.gridCols(c).coerceAtMost(columns)" in GRID,
-     "the compact grid cells render at the canonical side + gap (full-bleed)")
+     "the compact grid cells render at the canonical side + gap (centered)")
 # v1.4.37-beta14 DATED RE-POINT (P3, the strip-as-tiles law): the
 # strip's pills are the canonical SQUARES in a horizontal scroller now
-# (Ui.gridSide — no more stretched weights)
-need("Ui.gridSide(this)" in BA.split("private View quickActionStrip")[1][:800]
+# — v1.4.37-beta16 DATED RE-POINT (P2, the no-cutoff law): the side is
+# the largest square that FITS the host (Ui.stripSide) and the leftover
+# centers the row (never an off-screen pill)
+need("Ui.stripSide(this, acts.size(), 18, 4)" in BA.split("private View quickActionStrip")[1][:800]
      and "HorizontalScrollView" in BA.split("private View quickActionStrip")[1][:800],
-     "the quick-action strip's pills render as canonical squares in a scroller")
+     "the quick-action strip's pills render as fitted canonical squares in a scroller")
 need("Ui.zenTile(c, card.icon, card.label, null, false," in MENU
-     and "Ui.tileSide(c), Ui.tileSide(c)" in MENU,
-     "the card tier renders through THE ONE TILE RECIPE (the site sheet's cards)")
+     and "val side = Ui.stripSide(c, cards.size, hostPadDp, 4)" in MENU,
+     "the card tier renders through THE ONE TILE RECIPE at the fitted side (the site sheet's cards)")
 need("0x330A0A1E" not in MENU and "bg_card" not in MENU
      .split("private fun cardView")[1][:900],
      "the card's own chrome is GONE (the old 40dp icon-container corpse)")
@@ -299,10 +303,10 @@ need("0xF6F5F2" not in GLASS and "0x131315" not in GLASS,
 print()
 print("H. VERSION PINS + THE DOCS")
 print("-" * 64)
-need("versionCode 162" in GRADLE, "build.gradle versionCode 162")
-need('versionName "1.4.37-beta15"' in GRADLE,
-     'build.gradle versionName "1.4.37-beta15"')
-m = re.search(r"^## \[1\.4\.37-beta15\]", CHANGELOG, re.M)
+need("versionCode 163" in GRADLE, "build.gradle versionCode 163")
+need('versionName "1.4.37-beta16"' in GRADLE,
+     'build.gradle versionName "1.4.37-beta16"')
+m = re.search(r"^## \[1\.4\.37-beta16\]", CHANGELOG, re.M)
 need(m is not None, "the CHANGELOG carries the [1.4.37-beta13] section")
 need("test_v1437n.py" in REL, "the 105th rung wired into release.sh")
 need(REL.find("test_v1437n.py") > REL.find("test_v1437m.py"),
@@ -320,4 +324,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("test_v1437n: ALL GREEN — the dock-tile round pinned (162 / 1.4.37-beta15)")
+print("test_v1437n: ALL GREEN — the dock-tile round pinned (163 / 1.4.37-beta16)")

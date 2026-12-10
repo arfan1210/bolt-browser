@@ -2,7 +2,7 @@
 """test_v1437j.py — the v1.4.37-beta9 gate (GEMINI'S INTERACTION +
 HIERARCHY round). Pins Gemini's third audit — seven audited tasks, every
 one inspected-first — on top of the DECLUTTER + MOTION round (versionCode
-156 / versionName "1.4.37-beta15"; the beta9 PRE-RELEASE on BOTH repos,
+156 / versionName "1.4.37-beta16"; the beta9 PRE-RELEASE on BOTH repos,
 /latest keeps serving 150/1.4.36):
 
   A  T1 — THE TOP-BAR RELOAD/STOP: btn_reload rides activity_browser
@@ -266,8 +266,10 @@ need("protected void copyLink()" in BA and "ClipData.newPlainText(\"link\"" in B
      "LAYER 2: copyLink (the strip's new action)")
 need("quickActionStrip(stripActs)" in BA,
      "LAYER 2: the quick-action strip renders")
-need('sectionLabel(this, "This page")' in BA,
-     "LAYER 2: the page grid (the Library grid retired to the QS — beta12)")
+need('sectionLabel(this, "Quick actions")' in BA,
+     "LAYER 2: the quick grid (the beta16 taxonomy round's honest header — "
+     "the old 'This page' lied; the Library grid retired to the QS in "
+     "beta12)")
 # v1.4.37-beta12 DATED RE-POINT (the one-menu dedup): the Library grid
 # RETIRED from the 3-dot sheet — the QS registry's library tiles own
 # every destination + the dock's Close Bolt owns the exit door
@@ -290,9 +292,9 @@ need("buildScripts(rows);" in ITEMS and 'cat(R.drawable.ic_script' not in DEEP
      "LAYER 4: the scripts fold (buildScripts rides buildAdvanced; the cat row retired)")
 need("BackupActivity" in ITEMS,
      "LAYER 4: the Backup door rides its named category")
-need("versionCode 162" in GRADLE, "versionCode 162")
-need('versionName "1.4.37-beta15"' in GRADLE, 'versionName "1.4.37-beta15"')
-need(re.search(r"## \[1\.4\.37-beta15\]", CHANGELOG) is not None,
+need("versionCode 163" in GRADLE, "versionCode 163")
+need('versionName "1.4.37-beta16"' in GRADLE, 'versionName "1.4.37-beta16"')
+need(re.search(r"## \[1\.4\.37-beta16\]", CHANGELOG) is not None,
      "the CHANGELOG carries the beta9 section")
 need(re.search(r"## \[1\.4\.37-beta8\]", CHANGELOG) is not None,
      "the beta8 section survives as history (the pre-release stays live)")

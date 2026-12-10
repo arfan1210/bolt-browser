@@ -3,12 +3,16 @@
      surface + hairline outline + ripple) with a 40dp icon-container slot
      (BaseListActivity fills it with the tinted container), 15sp regular
      title + 12sp dim sub, and an end slot for the modern switch / value
-     chip / chevron. Comfortable 56dp minimum touch height. -->
+     chip / chevron. Comfortable 56dp minimum touch height.
+     v1.4.37-beta16 (P3) — THE BREATHING ROUND 2: minHeight 50 -> 56dp,
+     vertical padding 7 -> 9dp — the deep list's rows themselves breathe
+     (the field verdict: "still feels too tightly packed"), not just the
+     gaps between the lists. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:orientation="horizontal" android:layout_width="match_parent"
-    android:layout_height="wrap_content" android:minHeight="50dp"
+    android:layout_height="wrap_content" android:minHeight="56dp"
     android:paddingStart="12dp" android:paddingEnd="12dp"
-    android:paddingTop="7dp" android:paddingBottom="7dp"
+    android:paddingTop="9dp" android:paddingBottom="9dp"
     android:background="@drawable/bg_row" android:gravity="center_vertical"
     android:id="@+id/ll_row">
     <FrameLayout android:id="@+id/fl_row_icon" android:layout_width="34dp"

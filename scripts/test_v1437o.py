@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1437o.py — the v1.4.37-beta14 gate (THE VISUAL-AUDIT ROUND;
-versionCode 162 / versionName "1.4.37-beta15"; the beta14 PRE-RELEASE on
+versionCode 163 / versionName "1.4.37-beta16"; the beta14 PRE-RELEASE on
 BOTH repos, /latest keeps serving 150/1.4.36). The maintainer's field
 round, seven asks:
 
@@ -28,7 +28,7 @@ round, seven asks:
      codes and identify and list all the different types of lists,
      tiles, buttons etc. used, then use a common style, size, shape and
      shade for all to keep things consistent."
-  H  VERSION PINS + THE DOCS: 162 / 1.4.37-beta15 in build.gradle, the
+  H  VERSION PINS + THE DOCS: 163 / 1.4.37-beta16 in build.gradle, the
      CHANGELOG section, the gate wired into release.sh, the sweep, the
      README session narrative under the 60 KB law
 
@@ -93,15 +93,24 @@ need("Ui.gridCols(c).coerceAtMost(columns)" in GRID
      and "Ui.gridSide(c)" in GRID and "Ui.gridGap(c)" in GRID
      and "LinearLayout.LayoutParams(side, side)" in GRID,
      "the 3-dot page grid: the canonical side x side + gap")
-need("leftMargin = -Fx.dp(c, hostPadDp)" in GRID
-     and "rightMargin = -Fx.dp(c, hostPadDp)" in GRID,
-     "THE FULL-BLEED CANONICAL FIELD (the negative inset hands the host padding back)")
-strip = BA.split("private View quickActionStrip")[1][:900]
-need("HorizontalScrollView" in strip and "Ui.gridSide(this)" in strip
+# v1.4.37-beta16 DATED RE-POINT (P2 — the no-cutoff safeguard): the
+# beta14 full-bleed NEGATIVE INSET is retired (the 4x4 law's wider
+# spread would push that math negative and off-screen); the grid keeps
+# the canonical side on a CENTERED field — the measure-first side, the
+# gap capped at 20dp, plain non-negative insets
+need("val fitSide = Math.min(Ui.gridSide(c), hostContent / cols - Fx.dp(c, 4))" in GRID
+     and "Gravity.CENTER_HORIZONTAL" in GRID
+     and "leftMargin = -Fx.dp(c, hostPadDp)" not in GRID,
+     "THE CENTERED CANONICAL FIELD (no negative insets — the off-screen-tile safeguard)")
+strip = BA.split("private View quickActionStrip")[1][:2000]
+need("HorizontalScrollView" in strip and "Ui.stripSide(this, acts.size(), 18, 4)" in strip
      and "LinearLayout.LayoutParams(side, side)" in strip,
-     "the quick-action strip: canonical squares in a horizontal scroller")
-need("Ui.gridGap(c) / 2" in MENU and "Ui.tileSide(c), Ui.tileSide(c)" in MENU,
-     "the card strips: the canonical side + the canonical gap (the one-rhythm law)")
+     "the quick-action strip: fitted canonical squares in a horizontal scroller "
+     "(beta16 re-point — the strip MEASURES first)")
+need("val side = Ui.stripSide(c, cards.size, hostPadDp, 4)" in MENU
+     and "Math.min(Ui.gridGap(c), Fx.dp(c, 8))" in MENU,
+     "the card strips: the fitted side + the capped canonical gap (the "
+     "no-cutoff law's one rhythm — beta16 re-point)")
 ed = QSE.split("fun build(")[1][:1600]
 need("Ui.gridCols(a)" in ed and "Ui.gridGap(a)" in ed
      and "val spanW = side + gap" in ed,
@@ -127,8 +136,11 @@ need("final int screenW = Math.max(Fx.dp(this, 240)," in BA
      and "screenW, RecyclerView.LayoutParams.MATCH_PARENT));" in BA,
      "THE FULL-WIDTH PAGE (the 24dp peek corpse is dead — no dead band)")
 need("final int pagePad = com.bolt.browser.util.Ui.gridPad(this);" in BA
-     and "page.setPadding(pagePad - qsGap / 2," in BA,
-     "the clean cutoff border pays for the half-gap cell margins")
+     and "Math.max(0, pagePad - qsGap / 2)" in BA,
+     "the clean cutoff border pays for the half-gap cell margins "
+     "(v1.4.37-beta16 dated re-point: the 4x4 spread's wider gaps "
+     "would push the pay-for math negative — the clamp keeps the "
+     "padding legal; the border reads as gap/2, uniform on every side)")
 need("clp.setMargins(qsGap / 2," in BA,
      "every matrix cell carries the half-gap margins (the even pitch)")
 # v1.4.37-beta15 DATED RE-POINT (P1/P2/P4): FOUR tile rows at side+gapV
@@ -283,10 +295,10 @@ need("MenuCards.press(cell);" in UI and "BoltHintPopup.attach(cell, label, hint)
 print()
 print("H. VERSION PINS + THE DOCS")
 print("-" * 64)
-need("versionCode 162" in GRADLE, "build.gradle versionCode 162")
-need('versionName "1.4.37-beta15"' in GRADLE,
-     'build.gradle versionName "1.4.37-beta15"')
-m = re.search(r"^## \[1\.4\.37-beta15\]", CHANGELOG, re.M)
+need("versionCode 163" in GRADLE, "build.gradle versionCode 163")
+need('versionName "1.4.37-beta16"' in GRADLE,
+     'build.gradle versionName "1.4.37-beta16"')
+m = re.search(r"^## \[1\.4\.37-beta16\]", CHANGELOG, re.M)
 need(m is not None, "the CHANGELOG carries the [1.4.37-beta14] section")
 need("test_v1437o.py" in REL, "the 106th rung wired into release.sh")
 need(REL.find("test_v1437o.py") > REL.find("test_v1437n.py"),
@@ -304,4 +316,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("test_v1437o: ALL GREEN — the visual-audit round pinned (162 / 1.4.37-beta15)")
+print("test_v1437o: ALL GREEN — the visual-audit round pinned (163 / 1.4.37-beta16)")

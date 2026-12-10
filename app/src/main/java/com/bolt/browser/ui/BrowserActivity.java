@@ -2153,6 +2153,16 @@ public class BrowserActivity extends AppCompatActivity {
     // Chromium injects the payload once per NEW document by contract.
     private final java.util.WeakHashMap<WebView, Long> mediaEvalGen = new java.util.WeakHashMap<>();
     private final java.util.WeakHashMap<WebView, Long> dwSweepGen = new java.util.WeakHashMap<>();
+    // v1.4.37-beta16 (P5) — THE PERF-NAV ONCE LAW: the document
+    // generation the perf nav line was LAST logged for. A document fires
+    // MULTIPLE onPageFinished events in the field (in-page hops, SPA
+    // re-finishes — the diag read the same page three times as
+    // "commit=533 finish=1764→2568→2684", the growing finish a
+    // re-measured SAME load, not three loads). One line per document
+    // now: the evidence channel keeps its meaning (each line = one
+    // real navigation) and the diag stops double-counting loads.
+    private final java.util.WeakHashMap<WebView, Long> perfNavGen =
+            new java.util.WeakHashMap<>();
 
     /** the document generation a view's callbacks currently belong to
      *  (-1 = no onPageStarted seen — nothing is gated yet). */
@@ -2903,9 +2913,12 @@ public class BrowserActivity extends AppCompatActivity {
 
     /** v1.4.37-beta4 (P3) — release the edge bands' exclusion request
      *  (the OFF flip's half; applySystemGestureExclusion early-returns
-     *  on OFF so this is the explicit clear). */
+     *  on OFF so this is the explicit clear). v1.4.37-beta16 (P5): the
+     *  idempotence signature RESETS here too, so a later re-enable
+     *  re-applies (a stale signature would swallow the fresh request). */
     protected void clearEdgeExclusion() {
         try {
+            edgeNavLastW = edgeNavLastH = edgeNavLastBand = -1;
             if (edgeNavView != null
                     && android.os.Build.VERSION.SDK_INT >= 29) {
                 edgeNavView.setSystemGestureExclusionRects(
@@ -3082,7 +3095,20 @@ public class BrowserActivity extends AppCompatActivity {
     /** the exclusion request for both edge bands (EdgeExclusion's law:
      *  the shipped 22 dp band, clamped to the OS cap; two rects on a
      *  laid-out view; the diag names what was REQUESTED so the field can
-     *  tell a bolt-owned edge from a system-owned one). */
+     *  tell a bolt-owned edge from a system-owned one).
+     *  v1.4.37-beta16 (P5) — THE IDEMPOTENCE GUARD: this rides EVERY
+     *  layout pass, EVERY insets pass, every focus gain and every tab
+     *  switch — and the field diag showed it firing every 1-2 s with the
+     *  IDENTICAL rects (the scroll-time glass passes relayout the root).
+     *  The guard: the (width, height, band) signature of the LAST applied
+     *  request is remembered; an unchanged signature is a full no-op —
+     *  no setSystemGestureExclusionRects, no diag line. The line logs
+     *  only when the applied state genuinely CHANGES (first apply, a
+     *  resize/rotation, a pref flip) — the evidence channel keeps its
+     *  meaning and the window manager stops eating a redundant IPC per
+     *  layout pass. */
+    private int edgeNavLastW = -1, edgeNavLastH = -1, edgeNavLastBand = -1;
+
     protected void applySystemGestureExclusion() {
         try {
             if (edgeNavView == null || !prefs.edgeNav()) return;
@@ -3098,6 +3124,13 @@ public class BrowserActivity extends AppCompatActivity {
             float dens = getResources().getDisplayMetrics().density;
             int cap = (int) (com.bolt.browser.util.EdgeExclusion.OS_CAP_DP * dens);
             int band = com.bolt.browser.util.EdgeExclusion.bandPx(dens, cap);
+            // THE IDEMPOTENCE GUARD — the identical request is a no-op
+            if (w == edgeNavLastW && h == edgeNavLastH && band == edgeNavLastBand) {
+                return;
+            }
+            edgeNavLastW = w;
+            edgeNavLastH = h;
+            edgeNavLastBand = band;
             java.util.List<int[]> bands =
                     com.bolt.browser.util.EdgeExclusion.rects(w, h, band, cap);
             java.util.List<android.graphics.Rect> rects = new ArrayList<>();
@@ -9815,14 +9848,25 @@ public class BrowserActivity extends AppCompatActivity {
             // injected JS volume (count + chars, hook fallbacks included).
             // The single-injection law's evidence channel — the field reads
             // the AFTER numbers against the v1.4.30 BEFORE ones.
+            // v1.4.37-beta16 (P5) — THE ONCE LAW: ONE line per document
+            // generation (the field read the same load three times —
+            // finish=1764→2568→2684 with one commit; a re-finish of the
+            // SAME document is not a new load, so it no longer logs).
             try {
-                long fin = android.os.SystemClock.uptimeMillis() - docStartMs;
-                int inj = docInj + (hookEvalSnapshot() - docHookEval0);
-                long bytes = docInjBytes + (hookBytesSnapshot() - docHookBytes0);
-                Diag.log(BrowserActivity.this, "perf nav commit=" + Math.max(0L, docCommitMs)
-                        + " finish=" + fin + " inj=" + inj + " bytes=" + bytes
-                        + " doc=" + (Boolean.TRUE.equals(docCommitSeen.get(view))
-                                ? "new" : "spa"));
+                WebView perfV = view;
+                Long perfGen = perfNavGen.get(perfV);
+                long nowGen = -1;
+                try { Long g = docGen.get(perfV); if (g != null) nowGen = g; } catch (Throwable ignored) {}
+                if (perfGen == null || perfGen != nowGen) {
+                    perfNavGen.put(perfV, nowGen);
+                    long fin = android.os.SystemClock.uptimeMillis() - docStartMs;
+                    int inj = docInj + (hookEvalSnapshot() - docHookEval0);
+                    long bytes = docInjBytes + (hookBytesSnapshot() - docHookBytes0);
+                    Diag.log(BrowserActivity.this, "perf nav commit=" + Math.max(0L, docCommitMs)
+                            + " finish=" + fin + " inj=" + inj + " bytes=" + bytes
+                            + " doc=" + (Boolean.TRUE.equals(docCommitSeen.get(view))
+                                    ? "new" : "spa"));
+                }
             } catch (Throwable ignored) {}
             // userscripts: document-end now, document-idle shortly after
             if (!incognito) {
@@ -17651,10 +17695,16 @@ public class BrowserActivity extends AppCompatActivity {
                         // THE CLEAN CUTOFF BORDER: the page padding PAYS FOR
                         // the half-gap cell margins (pagePad − qsGap/2), so
                         // the outer frame lands on exactly the 12dp border
-                        // while the inner pitch is the computed even gap
-                        page.setPadding(pagePad - qsGap / 2,
+                        // while the inner pitch is the computed even gap.
+                        // v1.4.37-beta16 (P1) — THE 4×4 spread grows the
+                        // computed gap PAST 24dp on phones (36dp on a
+                        // 360dp field), so the pay-for math would go
+                        // NEGATIVE — the clamp keeps the padding legal and
+                        // the border reads as gap/2 instead: uniform on
+                        // every side, no off-screen tile ever.
+                        page.setPadding(Math.max(0, pagePad - qsGap / 2),
                                 Fx.dp(BrowserActivity.this, 4),
-                                pagePad - qsGap / 2,
+                                Math.max(0, pagePad - qsGap / 2),
                                 Fx.dp(BrowserActivity.this, 8));
                         for (int r = 0; r < 4; r++) {
                             // THE FILL LAW: every row carries weight 1 —
@@ -17802,9 +17852,14 @@ public class BrowserActivity extends AppCompatActivity {
             if (qsDockHost == null) return;
             qsDockHost.removeAllViews();
             // THE BAR FILL: three equal weighted widths + the small
-            // rhythm gap — the last line spans the whole field as a bar
-            final int dockGap = Math.max(Fx.dp(this, 6),
-                    com.bolt.browser.util.Ui.gridGapV(this));
+            // rhythm gap — the last line spans the whole field as a bar.
+            // v1.4.37-beta16 (P1): the gap CAPS at 12dp — the 4×4 law's
+            // wider grid rhythm (gapV grows with the spread) belongs to
+            // the matrix, not the bar; the bar buttons sit as a tight
+            // trio filling the line edge to edge.
+            final int dockGap = Math.min(Fx.dp(this, 12),
+                    Math.max(Fx.dp(this, 6),
+                            com.bolt.browser.util.Ui.gridGapV(this)));
             for (int slot = 0; slot < 3; slot++) {
                 final int s = slot;
                 final QuickTiles.Tile dt = QuickTiles.dockTile(this, slot);
@@ -17887,14 +17942,33 @@ public class BrowserActivity extends AppCompatActivity {
      * the site sheet's card strips own — five canonical tiles that do
      * not fit simply scroll (the overflow peeks, the strip reads as one
      * family with every other tile surface).
+     *
+     * v1.4.37-beta16 (P2) — THE NO-CUTOFF STRIP LAW (the maintainer's field
+     * report: "the buttons in site settings get cut of screen now,
+     * adjust or keep a safeguard to avoid off screening icons"): the
+     * strip MEASURES first — the side becomes the largest square that
+     * FITS the sheet body's real content width (Ui.stripSide, capped at
+     * the canonical side), the gap rides the same fit, and the leftover
+     * centers the row. On a 360dp field the five daily tiles land at the
+     * full canonical 57dp side INSIDE the width — the half-off Translate
+     * tile is dead; a narrower screen shrinks the strip's own tiles
+     * (floored at 44dp) instead of pushing an icon off-screen.
      */
     private View quickActionStrip(List<com.bolt.browser.util.CompactMenuGrid.Action> acts) {
         android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(this);
         hs.setHorizontalScrollBarEnabled(false);
         LinearLayout strip = new LinearLayout(this);
         strip.setOrientation(LinearLayout.HORIZONTAL);
-        final int side = com.bolt.browser.util.Ui.gridSide(this);
-        final int gap = com.bolt.browser.util.Ui.gridGap(this);   // the one rhythm
+        // THE NO-CUTOFF LAW: the largest square that fits the host's real
+        // content width (the sheet body's 18dp inset), never more
+        final int side = com.bolt.browser.util.Ui.stripSide(this, acts.size(), 18, 4);
+        final int gap = Math.min(com.bolt.browser.util.Ui.gridGap(this), Fx.dp(this, 8));
+        // the leftover after n tiles + (n−1) gaps centers the row — a
+        // fitting strip never reads as a cut-off scroller
+        int need = acts.size() * side + (acts.size() - 1) * gap;
+        int content = getResources().getDisplayMetrics().widthPixels - Fx.dp(this, 18) * 2;
+        int edge = Math.max(0, (content - need) / 2);
+        strip.setPadding(edge, Fx.dp(this, 2), edge, Fx.dp(this, 2));
         for (com.bolt.browser.util.CompactMenuGrid.Action act : acts) {
             LinearLayout pill = com.bolt.browser.util.Ui.zenTile(this,
                     act.iconRes, act.label, null, false, act.description,
@@ -17957,9 +18031,18 @@ public class BrowserActivity extends AppCompatActivity {
                         + "still logged in; a pill offers undo.",
                 () -> menuAction(this::translatePage)));
 
-        // ---------------- tier 3 — THE PAGE GRID ("This page") ----------------
+        // ---------------- tier 3 — THE QUICK GRID ----------------
         // v1.4.37-beta12 (P6): the QR tile RETIRED (the quick settings'
-        // default QR tile owns it — One Element = One Place)
+        // default QR tile owns it — One Element = One Place).
+        // v1.4.37-beta16 (P4) — THE TAXONOMY ROUND: the header reads
+        // "Quick actions" now (the old "This page" lied — the grid mixes
+        // tab actions (New tab, Private, Sleep tabs), a library door
+        // (Watch later) and page actions (Screenshot, Outline, Add to
+        // home)), and VOICE SEARCH joins as the 8th tile — it fills the
+        // address field, a nav/entry action that was misfiled in the
+        // long tail's "On this page" (which keeps only content actions);
+        // eight tiles land on EXACTLY two full 4-column rows under the
+        // 4×4 law — the grid fills its page with no ragged third row.
         List<com.bolt.browser.util.CompactMenuGrid.Action> pageTiles = new ArrayList<>();
         pageTiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_plus,
                 "New tab", "Open a fresh empty tab in the background and switch to it.",
@@ -17989,6 +18072,13 @@ public class BrowserActivity extends AppCompatActivity {
                 "Sleep tabs", "Freeze every background tab — their renderers' RAM comes back; "
                         + "each wakes exactly where you left it.",
                 () -> menuAction(this::sleepOthersNow)));
+        // v1.4.37-beta16 (P4) — VOICE SEARCH re-homed from the long tail's
+        // "On this page" (it fills the address field — a nav/entry
+        // action, not a page-content action) into the quick grid, where
+        // New tab + Private already live.
+        pageTiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_mic,
+                "Voice", "Speak a search query — the transcript fills the address field.",
+                () -> menuAction(() -> startVoiceSearch(1010))));
 
         // v1.4.37-beta12 (P6) — THE LIBRARY GRID RETIRED (the whole grid:
         // Bookmarks / History / Downloads / Saved pages / Workspaces /
@@ -18004,7 +18094,7 @@ public class BrowserActivity extends AppCompatActivity {
         gridHeader.addView(quickActionStrip(stripActs));
         LinearLayout.LayoutParams pglp = new LinearLayout.LayoutParams(-1, -2);
         pglp.topMargin = Fx.dp(this, 14);
-        gridHeader.addView(com.bolt.browser.util.Ui.sectionLabel(this, "This page"), pglp);
+        gridHeader.addView(com.bolt.browser.util.Ui.sectionLabel(this, "Quick actions"), pglp);
         gridHeader.addView(com.bolt.browser.util.CompactMenuGrid.build(this, pageTiles));
 
         // ---------------- the long tail (grouped sections) ----------------
@@ -18020,12 +18110,13 @@ public class BrowserActivity extends AppCompatActivity {
 
         // --- On this page ---
         rows.add(headerRow("On this page"));
-        // v1.3.95 — VOICE (was a buried card; a row under its family now —
-        // the "Save AI response" lesson: features hidden on front rows
-        // under wrong names generate field reports).
-        rows.add(row(R.drawable.ic_mic, "Voice search",
-                "Speak a search query — the transcript fills the address field.",
-                v -> menuAction(() -> startVoiceSearch(1010))));
+        // v1.4.37-beta16 (P4) — THE TAXONOMY ROUND: this section owns
+        // PAGE-CONTENT actions only now — Voice search moved up into the
+        // quick grid (a nav/entry action, not a content action) and
+        // Picture-in-picture moved in from the retired one-orphan-row
+        // "Display & media" header (a section header for a single row is
+        // a division smell; PiP acts on this page's fullscreen video —
+        // the family is honest).
         rows.add(row(R.drawable.ic_dl_image, getString(R.string.translate_screen),
                 "Translate what is ON SCREEN right now — even text baked into images "
                         + "(manga, photos, canvas). Offline text recognition, then a "
@@ -18037,6 +18128,21 @@ public class BrowserActivity extends AppCompatActivity {
         rows.add(row(R.drawable.ic_speak, getString(R.string.text_to_speech),
                 "Read the page aloud with the system voice — controls ride a small bar.",
                 v -> menuAction(this::startTts)));
+        // v1.4.37-beta16 (P4) — PICTURE-IN-PICTURE re-homed from the
+        // retired "Display & media" section (a header for its one orphan
+        // row); it acts on this page's fullscreen video.
+        if (Build.VERSION.SDK_INT >= 26) {
+            rows.add(row(R.drawable.ic_arrow_up, "Picture-in-picture",
+                    "Float the video you are watching fullscreen. Play a video, tap its fullscreen button, then use this (or swipe home).",
+                    v -> {
+                        dismissAllOverlays();
+                        if (customView == null) {
+                            Fx.toast(this, "Enter fullscreen video first");
+                            return;
+                        }
+                        enterPipIfEligible();
+                    }));
+        }
 
         // --- Content blocking --- v1.4.37-beta12 (P6): THE WHOLE SECTION
         // RETIRED — the AD-BLOCKING MASTER ROW was the quick settings'
@@ -18096,31 +18202,18 @@ public class BrowserActivity extends AppCompatActivity {
 
         // v1.4.37-beta9 (T7) — the TABS & WORKSPACES SECTION RETIRED from
         // this sheet (Workspaces is the Library grid's own tile, Sleep
-        // other tabs is a "This page" tile) and the DISPLAY & MEDIA family
-        // slimmed to its one survivor — Fullscreen + Night screen now
-        // live in the surface sheet's Display & comfort card (One Element
-        // = One Place).
-        // --- Display & media ---
-        rows.add(headerRow("Display & media"));
-        // v1.3.38 — manual picture-in-picture.
-        // v1.3.41 — video-only: with no fullscreen video the row explains
-        // itself instead of doing nothing (the v1.3.40 behavior shrank the
-        // WHOLE SITE into the floating window)
-        if (Build.VERSION.SDK_INT >= 26) {
-            rows.add(row(R.drawable.ic_arrow_up, "Picture-in-picture",
-                    "Float the video you are watching fullscreen. Play a video, tap its fullscreen button, then use this (or swipe home).",
-                    v -> {
-                        dismissAllOverlays();
-                        if (customView == null) {
-                            Fx.toast(this, "Enter fullscreen video first");
-                            return;
-                        }
-                        enterPipIfEligible();
-                    }));
-        }
+        // other tabs is a "This page" tile).
+        // v1.4.37-beta16 (P4) — THE TAXONOMY ROUND: the DISPLAY & MEDIA
+        // section RETIRED TOO — its one orphan row (Picture-in-picture)
+        // moved up into "On this page"; a section header for a single
+        // row is a division smell.
 
-        // --- AI & scripts ---
-        rows.add(headerRow("AI & scripts"));
+        // --- Scripts ---
+        // v1.4.37-beta16 (P4) — THE HONEST HEADER: "AI & scripts" renamed
+        // to "Scripts" — the Bolt AI row retired to the quick settings
+        // back in beta12, so the "AI" half of the label described
+        // nothing that lives here; the section owns userscripts only.
+        rows.add(headerRow("Scripts"));
         // v1.4.37-beta12 (P6) — THE BOLT AI ROW RETIRED (the maintainer's
         // ask: "remove the bolt ai from the 3 dot menu to quick
         // settings"): the quick settings' Bolt AI tile owns the door now
@@ -18213,7 +18306,7 @@ public class BrowserActivity extends AppCompatActivity {
         // CARD tier (field report: the site settings sheet was the poster
         // child of "exhausting to look at"); per-site toggles stay vertical.
         List<com.bolt.browser.util.MenuCards.Card> cards = new ArrayList<>();
-        cards.add(card(R.drawable.ic_edit, "Filters",
+        cards.add(card(R.drawable.ic_edit, "Custom filters",
                 "Hand-written adblock rules for this site only (hosts/selectors), one per line.",
                 () -> editSiteFilters(domain)));
         cards.add(card(R.drawable.ic_delete, "Wipe",
@@ -18360,8 +18453,13 @@ public class BrowserActivity extends AppCompatActivity {
         String[] names = getResources().getStringArray(R.array.ua_names);
         ua.value = uai >= 0 && uai < names.length ? names[uai] : getString(R.string.ua_default);
         rows.add(ua);
-        // --- Media & device access ---
-        rows.add(headerRow("Media & device access"));
+        // --- Playback & gestures --- v1.4.37-beta16 (P4) — THE TAXONOMY
+        // ROUND: the old "Media & device access" grab-bag split into two
+        // honest families — the site's media/scroll BEHAVIOR here, and
+        // the hardware/app ACCESS denials under "Permissions" below
+        // (Pull to refresh was misfiled under a media/device header — it
+        // is a touch gesture, and camera/mic/external are permissions).
+        rows.add(headerRow("Playback & gestures"));
         rows.add(switchRow(R.drawable.ic_volume, "Background playback",
                 "Allow audio/video from this site to keep playing when you leave it (the global default is off; this whitelist row is the switch).",
                 prefs.siteBgAllowed(domain), (b, on) ->
@@ -18373,6 +18471,9 @@ public class BrowserActivity extends AppCompatActivity {
                 "Allow the pull-down refresh gesture on this site (the global toggle is in Tabs & gestures).",
                 prefs.siteBool(domain, "ptr", true), (b, on) ->
                         prefs.setSite(domain, "ptr", on)));
+        // --- Permissions --- v1.4.37-beta16 (P4): the access denials, a
+        // family of their own (the old "Media & device access" split).
+        rows.add(headerRow("Permissions"));
         rows.add(switchRow(R.drawable.ic_mic, getString(R.string.disable_camera),
                 "Deny camera access to this site.",
                 prefs.siteBool(domain, "noCam", false), (b, on) -> prefs.setSite(domain, "noCam", on)));

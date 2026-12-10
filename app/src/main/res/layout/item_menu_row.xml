@@ -6,12 +6,15 @@
      v1.3.40 DE-CONGESTION (field task: "too cramped to read comfortably"):
      58dp minHeight (was 54), 14dp side / 11dp vertical padding (was 12/9)
      — same row DNA, one more notch of breathing room everywhere menus
-     render (3-dot sheet, site settings, deep-settings rows). -->
+     render (3-dot sheet, site settings, deep-settings rows).
+     v1.4.37-beta16 (P3) — THE BREATHING ROUND 2: 62dp minHeight,
+     13dp vertical padding — the sheet menus' rows breathe with the deep
+     lists' new air (the "everything looks congested" verdict). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:orientation="horizontal" android:layout_width="match_parent"
-    android:layout_height="wrap_content" android:minHeight="58dp"
+    android:layout_height="wrap_content" android:minHeight="62dp"
     android:paddingStart="14dp" android:paddingEnd="14dp"
-    android:paddingTop="11dp" android:paddingBottom="11dp"
+    android:paddingTop="13dp" android:paddingBottom="13dp"
     android:background="@drawable/bg_item" android:gravity="center_vertical"
     android:id="@+id/ll_menu_row">
     <FrameLayout android:id="@+id/fl_menu_icon" android:layout_width="40dp"

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_v1437i.py — the v1.4.37-beta8 gate (GEMINI'S DECLUTTER + MOTION
 round). Pins Gemini's second audit of the beta7 tree on top of the ELECTRIC
-ZEN round (versionCode 162 / versionName "1.4.37-beta15"; the beta8
+ZEN round (versionCode 163 / versionName "1.4.37-beta16"; the beta8
 PRE-RELEASE on BOTH repos, /latest keeps serving 150/1.4.36):
 
   A  THE BOTTOM BAR RE-SHAPE: the inline tab strip RETIRED (no tab_strip in
@@ -41,7 +41,7 @@ PRE-RELEASE on BOTH repos, /latest keeps serving 150/1.4.36):
   F  THE STOCK-DIALOG RETIREMENT: ZERO AlertDialog.Builder across the
      audited surfaces; the shared ZEN doors (askSheet / inputSheet /
      noticeSheet / showFormSheet with the FormSave gate)
-  G  VERSION PINS: 162 / 1.4.37-beta15 + the CHANGELOG section
+  G  VERSION PINS: 163 / 1.4.37-beta16 + the CHANGELOG section
 """
 import os
 import re
@@ -287,9 +287,9 @@ need("interface FormSave { boolean save(); }" in UI
 
 # ---------------------------------------------------------------- G
 section("G. VERSION PINS")
-need("versionCode 162" in GRADLE, "versionCode 162")
-need('versionName "1.4.37-beta15"' in GRADLE, 'versionName "1.4.37-beta15"')
-need(re.search(r"## \[1\.4\.37-beta15\]", CHANGELOG) is not None,
+need("versionCode 163" in GRADLE, "versionCode 163")
+need('versionName "1.4.37-beta16"' in GRADLE, 'versionName "1.4.37-beta16"')
+need(re.search(r"## \[1\.4\.37-beta16\]", CHANGELOG) is not None,
      "the CHANGELOG carries the beta8 section")
 need(re.search(r"## \[1\.4\.37-beta[7]\]", CHANGELOG) is not None,
      "the beta7 section survives as history (the pre-release stays live)")  # the [7] class (not the literal 'beta7') keeps the escaped-form sweep from re-pinning THIS history pin — dated 2026-12-10

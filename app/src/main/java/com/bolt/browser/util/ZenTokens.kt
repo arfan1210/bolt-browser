@@ -72,8 +72,16 @@ object ZenTokens {
     // and the section gap (the air between one list's last row and the
     // next list's label) grows 20 -> 26dp — the groups read as separate
     // cards with real air between them.
-    const val GAP_ITEM_DP = 10
-    const val GAP_SECTION_DP = 26
+    // v1.4.37-beta16 (P3) — THE BREATHING ROUND 2 (the maintainer's field
+    // verdict on beta15: "the lists in deep settings don't have any more
+    // vertical space, so still feels too tightly packed"): the beta15
+    // step was too shy to read as breathing — the group gap doubles to
+    // 16dp and the section gap grows to 38dp (a full 30% more than
+    // beta15, more than double the pre-beta15 air), so one list's card
+    // visibly separates from the next instead of reading as one
+    // continuous column.
+    const val GAP_ITEM_DP = 16
+    const val GAP_SECTION_DP = 38
     const val RADIUS_CARD_DP = 16
     const val RADIUS_SHEET_DP = 24
     const val RADIUS_PILL_DP = 999

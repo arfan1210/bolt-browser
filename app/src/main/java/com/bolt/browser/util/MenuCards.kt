@@ -49,22 +49,42 @@ object MenuCards {
      * gaps now ride the canonical grid gap too (Ui.gridGap — the same
      * computed pitch the quick settings matrix spreads at), so a strip
      * reads as the same geometry as a grid row.
+     *
+     * v1.4.37-beta16 (P2) — THE NO-CUTOFF STRIP LAW (the maintainer's
+     * field report: "the buttons in site settings get cut of screen
+     * now, adjust or keep a safeguard to avoid off screening icons"):
+     * the strip MEASURES its host's real content width first and the
+     * card side becomes the LARGEST square that fits (Ui.stripSide,
+     * capped at the canonical side, floored at 44dp); the leftover
+     * centers the row. A five-card strip on a 360dp field renders five
+     * 57dp cards INSIDE the width — the half-off last card is dead on
+     * every width; a strip that still cannot fit at the floor keeps
+     * scrolling (the deep home's five destinations fit everywhere now).
      */
     @JvmStatic
-    fun cardStrip(c: Context, cards: List<Card>): View {
+    @JvmOverloads
+    fun cardStrip(c: Context, cards: List<Card>, hostPadDp: Int = 18): View {
         val hs = HorizontalScrollView(c)
         hs.setHorizontalScrollBarEnabled(false)
         val strip = LinearLayout(c)
         strip.orientation = LinearLayout.HORIZONTAL
+        // THE NO-CUTOFF LAW: the largest square that fits the host's
+        // content width (default the sheet body's 18dp inset)
+        val side = Ui.stripSide(c, cards.size, hostPadDp, 4)
+        val gap = Math.min(Ui.gridGap(c), Fx.dp(c, 8))
         val pad = Fx.dp(c, 6)
-        strip.setPadding(pad, Fx.dp(c, 2), pad, Fx.dp(c, 2))
-        val gapHalf = Ui.gridGap(c) / 2
+        // the leftover after n cards + (n−1) gaps centers the row — a
+        // fitting strip never reads as a cut-off scroller
+        val need = cards.size * side + (cards.size - 1) * gap + pad * 2
+        val avail = c.resources.displayMetrics.widthPixels - Fx.dp(c, hostPadDp) * 2
+        val edge = Math.max(pad, (avail - need) / 2 + pad)
+        strip.setPadding(edge, Fx.dp(c, 2), edge, Fx.dp(c, 2))
         for (card in cards) {
-            val cv = cardView(c, card)
+            val cv = cardView(c, card, side)
             val lp = cv.layoutParams as? LinearLayout.LayoutParams
                     ?: LinearLayout.LayoutParams(-2, -2)
-            lp.marginStart = gapHalf
-            lp.marginEnd = gapHalf
+            lp.marginStart = gap / 2
+            lp.marginEnd = gap / 2
             cv.layoutParams = lp
             strip.addView(cv)
         }
@@ -72,16 +92,17 @@ object MenuCards {
         return hs
     }
 
-    private fun cardView(c: Context, card: Card): View {
+    private fun cardView(c: Context, card: Card, side: Int): View {
         // ONE recipe with every other tile in the app (the beta13
         // tile-law round); the hold-to-explain rides zenTile's own hint
         // (the BoltHintPopup — the calm explainer), the press rides the
         // shared spring
         val v = Ui.zenTile(c, card.icon, card.label, null, false,
                 card.hint ?: card.label, Runnable { card.onClick.run() })
-        // the canonical side — the same number the quick settings
-        // matrix and the 3-dot grids size by
-        v.layoutParams = LinearLayout.LayoutParams(Ui.tileSide(c), Ui.tileSide(c))
+        // the caller's fitted side (the no-cutoff law — the canonical
+        // side the quick settings matrix and the 3-dot grids size by,
+        // shrunk only when the host width demands it)
+        v.layoutParams = LinearLayout.LayoutParams(side, side)
         return v
     }
 

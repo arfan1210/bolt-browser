@@ -948,6 +948,18 @@ python3 scripts/test_v1437o.py
 # probe, the tabs-board new-tab entrance, and the responsiveness round
 # (the Motion tiers back to the beta8-13 pace, NEW_TAB 520ms)
 python3 scripts/test_v1437p.py
+
+# v1.4.37-beta16 (THE DECONGESTION + DIET ROUND — the 108th rung): the
+# 4x4 square-grid law (the beta15 5-column dense pack read as
+# congestion — FOUR columns on every phone, the honest 20% tile at a
+# 56dp floor, the even gaps edge to edge), the no-cutoff strip
+# safeguard (every strip MEASURES its host first — the site sheet's
+# off-screen buttons are dead), the deep-list breathing round 2 (the
+# group gap doubled, taller rows), the menu taxonomy round (the honest
+# headers + the re-homed rows), and the diag diet (the
+# once-per-document perf-nav line, the ptr probe pref gate, the edgeNav
+# idempotence guard)
+python3 scripts/test_v1437q.py
 mark gates
 fi
 

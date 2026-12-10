@@ -27,13 +27,20 @@ import android.widget.TextView
  *
  * v1.4.37-beta14 (P3) — THE CANONICAL FIELD LAW (the maintainer's ask:
  * "make all the tiles, anywhere in the entire app, the same dimension"):
- * the grid now sizes itself from the REAL screen width through the
- * shared geometry helpers (Ui.gridCols / Ui.gridSide / Ui.gridGap — the
- * SAME resolution-first even spread the quick settings matrix rides),
- * and a negative horizontal inset gives back the host sheet body's own
- * padding so the tile field spans EXACTLY the canonical field: a 3-dot
- * tile renders at the very same side, gap and border as a quick
- * settings tile — one dimension everywhere.
+ * the grid sizes itself from the REAL screen width through the shared
+ * geometry helpers (Ui.gridCols / Ui.gridSide / Ui.gridGap) so a 3-dot
+ * tile renders at the very same side as a quick settings tile — one
+ * dimension everywhere.
+ *
+ * v1.4.37-beta16 (P2) — THE CENTERED FIELD (the no-cutoff safeguard):
+ * the beta14 full-bleed trick (a NEGATIVE inset handing back the host
+ * body's padding, with the page padding riding gridPad − gap/2) relied
+ * on the computed gap staying under 24dp — the 4×4 law's wider spread
+ * (36dp on a 360dp field) would push that math NEGATIVE and off-screen.
+ * The grid now keeps the canonical side, CAPS its gap at 20dp, centers
+ * each row inside the host's real content width, and pads with plain
+ * non-negative insets: no negative margins, no negative padding, no
+ * off-screen tiles — the safeguard the field report asked for.
  */
 object CompactMenuGrid {
 
@@ -55,36 +62,38 @@ object CompactMenuGrid {
             hostPadDp: Int = 18): LinearLayout {
         val root = LinearLayout(c)
         root.orientation = LinearLayout.VERTICAL
-        // v1.4.37-beta14 (P3) — THE CANONICAL FIELD: the tiles ride the
-        // shared geometry helpers (the SAME side + gap the quick settings
-        // matrix renders), and the negative inset hands back the host
-        // body's own padding so the field spans the whole canonical width
-        // (the 12dp clean border, the even gaps, NO dead band)
-        // v1.4.37-beta15 (P1): the default column CAP is 6 now — the
-        // smaller 20% tile grows the column count (the dense-pack law;
-        // a 4-col cap would flood the spread with ~30dp gaps), so a
-        // 3-dot tile renders on the very same 5-column field a quick
-        // settings page paints.
+        // v1.4.37-beta16 (P2) — THE CENTERED FIELD: the canonical side
+        // (the same square the quick settings matrix renders) MEASURED
+        // against the host's real content width first — the side shrinks
+        // (never the fit) when cols x side would overflow — the gap
+        // CAPPED at 20dp (the 4×4 law's wider spread belongs to the
+        // matrix; a fixed-cell grid reads calmer centered), every row
+        // centered, and plain non-negative insets: no negative padding,
+        // no negative margins, no off-screen tiles ever (the no-cutoff
+        // safeguard).
         val cols = Ui.gridCols(c).coerceAtMost(columns)
-        val side = Ui.gridSide(c)
-        val gap = Ui.gridGap(c)
+        val hostContent = c.resources.displayMetrics.widthPixels - 2 * Fx.dp(c, hostPadDp)
+        // the measure-first law: the largest square n columns fit inside
+        // the host (never more than the canonical side)
+        val fitSide = Math.min(Ui.gridSide(c), hostContent / cols - Fx.dp(c, 4))
+        val side = Math.max(Fx.dp(c, 40), fitSide)
+        // the gap budget: the leftover after cols x side, one gap per
+        // cell — capped at 20dp, floored at 0 (a floor-hit host keeps the
+        // tiles touching rather than pushing anything off-screen)
+        val gap = Math.max(0, Math.min(Ui.gridGap(c), Math.min(Fx.dp(c, 20),
+                (hostContent - cols * side) / cols)))
         // v1.4.37-beta15 (P2) — the tighter vertical rhythm: the row
         // pitch rides the quarter-tighter gapV (the horizontal even
         // spread keeps the full computed gap)
         val gapV = Ui.gridGapV(c)
         val pad = Ui.gridPad(c) - gap / 2
-        root.setPadding(pad, Fx.dp(c, 6), pad, Fx.dp(c, 6))
-        root.layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-            leftMargin = -Fx.dp(c, hostPadDp)
-            rightMargin = -Fx.dp(c, hostPadDp)
-        }
+        root.setPadding(Math.max(0, pad), Fx.dp(c, 6), Math.max(0, pad), Fx.dp(c, 6))
         val rows = actions.chunked(cols)
         var itemIndex = 0
         for (rowItems in rows) {
             val row = LinearLayout(c)
             row.orientation = LinearLayout.HORIZONTAL
+            row.gravity = Gravity.CENTER_HORIZONTAL
             for (act in rowItems) {
                 val cell = buildCell(c, act, itemIndex++)
                 // THE CANONICAL TILE: the exact side x side square, the

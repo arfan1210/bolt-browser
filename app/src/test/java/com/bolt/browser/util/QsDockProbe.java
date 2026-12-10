@@ -195,7 +195,15 @@ public class QsDockProbe {
     }
 
     @Test
-    public void theTwentyPercentLaw_theDensePackCloses() {
+    public void theTwentyPercentLaw_theFourByFourSpreads() {
+        // v1.4.37-beta16 (P1) DATED RE-POINT: the dense-pack law retired
+        // (the 5-column field read as congestion) — the geometry law is
+        // THE 4x4 SPREAD now: FOUR columns on every phone width, the
+        // honest 20% side (the 56dp floor), the leftover spent on the
+        // UNIFORM gaps (they grow with the width on the phone band —
+        // "uniform gaps and spaces to fit the 4*4 in screen width"),
+        // and the wide-pane growth carries the FIT guard (a pane never
+        // grows past what its tiles fill).
         for (int w : new int[]{320, 360, 411, 480, 720}) {
             setWidthDp(w);
             int side = Ui.tileSide(app);
@@ -204,19 +212,33 @@ public class QsDockProbe {
             int gap = Ui.gridGap(app);
             int gapV = Ui.gridGapV(app);
             int avail = w - 24;
-            // the tile is ~20% smaller than beta14 (the 60dp anatomy floor
-            // protects the narrow 320dp band: the compact stack needs it)
+            // the tile is honestly ~20% smaller than beta14 (the 56dp
+            // anatomy floor protects the narrow 320dp band)
             assertTrue("w=" + w + " side=" + side + " shrinks vs old " + old,
-                    side <= old * 85 / 100 || side <= 60);
-            // the dense pack: the columns grow while the gap breathes
-            assertTrue("w=" + w + " cols=" + cols + " in [4,6]", cols >= 4 && cols <= 6);
+                    side <= old * 85 / 100 || side <= 57);
+            // THE 4x4 LAW: a phone field is FOUR columns, always; only a
+            // genuinely wide pane grows (and never past 8)
+            if (w <= 411) {
+                assertEquals("w=" + w + " the phone field is 4 columns", 4, cols);
+            }
+            assertTrue("w=" + w + " cols=" + cols + " in [4,8]", cols >= 4 && cols <= 8);
+            // THE FIT GUARD: cols x side never overflows the field (the
+            // dense-pack law's hidden second job, kept)
+            assertTrue("w=" + w + " cols=" + cols + " side=" + side
+                    + " overflows avail=" + avail, cols * side <= avail);
             // the spread closes edge to edge: no dead band (the leftover
-            // all rides the gaps), and the gap stays in the calm band
+            // all rides the gaps)
             int spent = cols * side + (cols - 1) * gap;
             assertTrue("w=" + w + " spent=" + spent + " avail=" + avail,
                     spent <= avail && avail - spent < cols);
-            assertTrue("w=" + w + " gap=" + gap + " inside the calm band",
-                    gap >= 8 && gap <= 20);
+            // the gap breathes: the 8dp floor everywhere; on the 4-col
+            // phone band the gap grows with the width (the deliberate
+            // even spread); on a grown wide field the band stays calm
+            assertTrue("w=" + w + " gap=" + gap + " under the breathing floor",
+                    gap >= 8);
+            if (cols > 4) {
+                assertTrue("w=" + w + " gap=" + gap + " wide-pane band", gap <= 20);
+            }
             // the tighter vertical rhythm: quarter tighter, floored at 8
             assertTrue("w=" + w + " gapV=" + gapV + " rides tighter than gap=" + gap,
                     gapV >= 8 && gapV <= gap);
