@@ -444,6 +444,59 @@ patches in `download/` BEFORE risky ops), and the keystore discipline
 any use). The v1.4.29 session then proved the recovery path end to
 end in a fresh sandbox.
 
+**v1.4.37-beta11 — THE GEMINI ROUND: QUICK SETTINGS + DEEP SETTINGS +
+ONE-MENU** (the forty-first session, 2026-12-10; full mechanics:
+test_v1437l.py the 103rd rung + CHANGELOG [1.4.37-beta11]). The
+maintainer's four asks built on Gemini's Zen spec, every piece
+inspected-first. P1 — THE QUICK SETTINGS SHEET: the surface settings
+REBUILT as the half-screen sheet (the window caps at 50% viewport; the
+content targets 44-48%): the body is a horizontally-PAGED 2x4 TILE grid
+(PagerSnapHelper + the 32dp next-page peek; page dots only past one
+page; NO vertical lists), every tile a 24dp audited glyph + a 1-2 word
+label + a LIVE state sub-label; ON = the 13% accent tint + accent
+hairline, OFF = elevated + muted hairline. THE FIXED DOCK never scrolls
+horizontally: the All-settings list row over the Customize | Close
+split. THE REGISTRY (util/QuickTiles.java, the qsTiles pref): 14 tiles,
+default 9 + a 5-tile pool; unknown ids drop, an empty store falls back.
+THE CUSTOMIZER (QuickTilesActivity on ZenSubActivity): drag-reorder +
+the x removes + the + adds + Reset, per-swap commits (the group-sheet
+law). THE ICON AUDIT (the "buttons which do not convey what they do"
+ask): six new glyphs (ic_theme, ic_webdark, ic_motion — animations wore
+a GEAR, the exact wrong-conveyance complaint, ic_datasaver, ic_barpos,
+ic_palette) + the shield owns Ad shield. The handlers are
+byte-identical to the beta10 sheet's (the P6d in-window doors, the live
+glass channel, T6 auto-close). The rename: surfaceSheet -> quickSheet,
+"Quick settings button" everywhere. P2 — THE DEEP SETTINGS TIER-1: the
+LIVE-SUBTITLE law (every category sub reads live values — the engine,
+the mode + motion tier, the groups position, the shield + app lock, the
+volume, the vault count, the UA; the description survives as the
+hold-to-explain hint), the Quick Settings row at the tree's top (the
+customizer's second door), the backup pill in the header, THE HUB
+RETIREMENT (SettingsHomeActivity deleted — One Element = One Place).
+P3 — THE COLOUR-ROW FIX + THE ONE-MENU LAW: Ui.choiceSheetColors (the
+slim glyph+title line, ALL 8 dots on ONE horizontal line — 24dp circles,
+the white ring + 2dp inner gap active, 45%-alpha inactive; ~64dp tall, a
+quarter of the thick 8-row text list) + Ui.colorDot shared with the
+create-group sheet; EVERY action-kind menu migrated to Ui.actionSheet
+(16 calls across 9 screens — the tabs 3-dot the named ask, wearing
+trailing value chips; handlers byte-identical); the genuine pickers
+stay choiceSheet (radio semantics never wear the action renderer). P4 —
+THE DESTRUCTIVE FAMILY: BaseListActivity.Row.danger paints the wipe
+rows the muted red PER BIND (a recycled row never keeps it); Privacy's
+clear-data rows isolate in their own bottom card. FUTURE PLANS (the
+open tail): the Tier-2 INLINE SLIDERS (a live-value badge + a
+tap-to-reset, the numeric rows like text zoom + the hibernate timer),
+the deep settings' search growing the per-ROW deep-link jumps (it
+deep-links to the owning screen today), the quick sheet's tile POOL
+growing the per-site rows (desktop/reader/translate ride the pool
+already; site-specific toggles like JS/cookies may follow), and the
+field read-backs on the whole beta series stay open (the beta11
+re-test: the tile sheet on a real device — the half-screen cap at
+fontScale 1.3 is the riskiest new surface). THE SURGERY CORPSE (P1,
+dated): a walk-back anchor compared strip()=='/**' against a
+single-line '/**' comment opener — 255 lines swallowed; startswith()
++ post-conditions BEFORE the write is the law.
+
 **v1.4.37-beta10 — THE MAINTAINER'S FOUR-TASK ROUND** (the fortieth
 session, 2026-12-10; full mechanics: test_v1437k.py the 102nd rung +
 CHANGELOG [1.4.37-beta10]). Four field asks, every one inspected-first.
@@ -485,42 +538,20 @@ suite + the signed APK in this session's release run.
 
 **v1.4.37-beta9 — GEMINI'S INTERACTION + HIERARCHY** (the thirty-ninth
 session, 2026-12-10; full mechanics: test_v1437j.py the 101st rung +
-CHANGELOG [1.4.37-beta9]). The maintainer passed Gemini's THIRD audit —
-seven tasks, every one inspected-first (each layout ID, class name, pref
-key and click handler verified in the repo before the edit; both root
-causes the audit named were confirmed live, e.g. the reload button's
-null-safe wiring from the beta6 retirement and the badge's runtime
-2dp re-whitener in applyGlassGlyphs). T1: the TOP-BAR RELOAD/STOP
-returns right of the capsule (the RELOAD↔X + home-state laws re-arm in
-updateBars, showTab's beat resyncs, long-press = hardReload — a TRUE
-cache bypass now, LOAD_NO_CACHE + the posted LOAD_DEFAULT restore; the
-overflow's Reload row retired, its spoken label rides the button). T2+T7:
-the SURFACE CARDS (Display & comfort + Browsing, ZenTokens insets with
-hairline dividers) + the PROMINENT All-settings row. T3: THE
-SWIPE-DISMISS LAW (Ui.SwipeDismissLayout — every zen sheet rides it;
-top-of-scroll interception, the finger-tracked scrim, 28%-or-fling,
-Motion-scaled settle; Deep Settings stays the full-screen Activity). T4:
-the LIGHTNING UPGRADE (full-screen PathMeasure propagation, the longer
-820/650/700 baseline, three layered strokes without the BlurMaskFilter +
-software-layer pair, the three-phase flicker law, the detach cancel). T5:
-the SOFT RING (1.25dp XML + the runtime painter's 1dp ~50%-alpha stroke;
-the numeral keeps full contrast). T6: THE AUTO-CLOSE LAW (menuAction
-wraps every page-affecting menu action; the surface toggles that answer
-the page close, background-only ones stay open). T7: the 4-LAYER
-HIERARCHY — the site sheet's security header + Clean trackers home; the
-3-dot's quick-action strip (Share / Copy Link / Bookmark / Find /
-Translate) over the split This-page/Library grids with the de-dup second
-pass; the deep tree's seven families retitle (keys + deep links
-untouched) with the scripts fold + the passwords door. The fifth sandbox
-recycle ate the whole workspace THIS session — the toolchain survived on
-the persistent share (the JDK re-extracted from the Debian debs, the
-zxing jar re-homed from the build cache, the checkout re-cloned at the
-published head). ENVIRONMENT: the full ladder now 100 rungs — ALL GREEN;
-test_v1437j ALL GREEN; the gates re-pointed with dated notes where
-beta9's specced moves changed the pinned shapes (test_v149 the chunked
-menu, test_v1437g the button's return, test_v1437h the lightning
-baseline); the sweep repin_gates_1437j.py; APK signed with the
-maintainer's key.
+CHANGELOG [1.4.37-beta9] — compressed to the era-history law 2026-12-10).
+Gemini's THIRD audit, seven inspected-first tasks: the TOP-BAR
+RELOAD/STOP returns right of the capsule (long-press = a TRUE
+cache-bypass hardReload; the overflow row retired); the SURFACE CARDS
+(Display & comfort + Browsing) + the prominent All-settings row; THE
+SWIPE-DISMISS LAW (Ui.SwipeDismissLayout on every zen sheet —
+top-of-scroll interception, the finger-tracked scrim, 28%-or-fling); the
+LIGHTNING UPGRADE (full-screen, three layered strokes, the detach
+cancel); the SOFT RING; THE AUTO-CLOSE LAW (menuAction); the 4-LAYER
+MENU HIERARCHY (the site sheet's security header, the 3-dot's
+quick-action strip + split grids with the de-dup pass, the deep tree's
+seven families). The fifth recycle ate the whole workspace — the
+toolchain survived on the persistent share. The full ladder 100 rungs
+ALL GREEN; APK signed with the maintainer's key.
 
 **v1.4.37-beta8 — GEMINI'S DECLUTTER + MOTION** (the thirty-eighth
 session, 2026-12-10; full mechanics: test_v1437i.py the 100th rung +
@@ -586,56 +617,24 @@ APK signed with the maintainer's key, 3,576,066 B (+19,741 B over
 Electric beta7; the size law holds), sha256 `231f0400…`.
 
 **v1.4.37-beta7 — ELECTRIC ZEN** (the thirty-seventh session, 2026-12-10;
-full mechanics: test_v1437h.py the 99th rung + CHANGELOG [1.4.37-beta7]).
-The maintainer passed Gemini's full-codebase audit of the wip/v1437 tree
-to Zai ("work on these for next release"). THE THUMB-ZONE LAW: a sleek
-horizontally-scrollable BOTTOM TAB STRIP rides directly above the bottom
-bar (2+ tabs; the favicon pills, tap = switch in place, the 3dp KINETIC
-RAIL gliding on Overshoot 1.2f springs + scroll tracking; the strip
-slides with the bottom chrome group in BOTH bar layouts, rides the
-content-inset math, and never animates a hidden/paused screen) + the
-bottom bar's END grows the 3-bar SURFACE SETTINGS trigger (QuickActions'
-NEW remappable "bars" slot — additive; stored mappings untouched).
-THE COMPACT MENU GRID (CompactMenuGrid.kt): the zero-scroll 4-column
-icon grid (14dp tiles + hairline, 74dp minimum, 11.5sp single-line
-ellipsized labels, the 18ms stagger) — the overflow sheet reads
-[toggles] over [the 16 daily tiles] + the Reload row + the grouped tail;
-the rows that became tiles retired (One Element = One Place; the
-Desktop row retired — the tier-1 toggle owns it; reachability law kept).
-THE ARC-PULSE HALO (BoltTabHighlightDrawable.kt): the SweepGradient
-spark (#FFE4C4 / #E9D5FF private) orbiting the active tab on a 3.2s loop
-+ the ~15% ambient wash; the strip pill's background AND the deck card's
-transparent-center foreground; THE BATTERY LAW (paused screens animate
-nothing, recycled cards stop their animators). THE TITLE-ONLY SURFACE +
-BoltHintPopup (the anchored non-focusable hold-to-explain card; every
-inline description retired from the surface rows — real states only).
-THE FONTSCALE LAWS (match-width labels in weighted pills, the 62/74/92dp
-minimums, includeFontPadding=false, the 118dp chip cap, the weighted
-text columns); WallpaperAdjustActivity migrated onto ZenSubActivity.
-THE LIGHTNING FX (LightningFx.kt, pure Canvas + BlurMaskFilter, zero
-deps/assets): IGNITION STRIKE (520ms, once per process, non-blocking),
-ARC WARP (310ms, every new tab), STATIC COLLAPSE (340ms before the
-ordered exit — the wipe law untouched); sounds SILENT by default
-(uiSounds; synthesized 90ms WAV in cacheDir — ZERO APK bytes — SoundPool
-sonification, 0.10f, ringer-law muted, never requests focus).
-THE MICRO-INTERACTIONS: the SPRING PRESS (0.92f/80ms + the 160ms
-overshoot release) everywhere, the tab-counter odometer, Ui.morphSheet
-(PathInterpolator 0.2/0.9/0.2/1 + the 0.55 scrim) on every zen sheet,
-the glass CROSSFADE (TransitionDrawable 220ms + the paint-signature
-guard), the hover button's magnetic edge snap, the warm wallpaper inks,
-the exit ask's stock AlertDialog retired. ENVIRONMENT: the THIRD recycle
-ate the checkout + toolchain + download APKs (the bundles + the branch
-push survived — the anti-recycle law held; the platform android.jar
-needed the zombie-dir removal — rm -rf platforms/android-34 then
-reinstall, the stale package.xml convinced sdkmanager it was installed);
-the TRANSFORMS cache + workerMain lock recipes re-paid for themselves.
-VERIFIED: the FULL ladder 99/99 ALL GREEN (test_v1437h the 99th rung;
-the dated re-points: test_v1437g's D-section tile re-shape + the spring
-press, test_v149's grid-tier ordering, the repin sweep 153->154 +
-beta6->beta7 names incl. the escaped-regex + group-compare shapes older
-sweeps missed); the FULL Robolectric suite 57/57; the APK signed with
-the maintainer's key, 3,556,325 B — a mere +1,212 B over the calm beta6
-(the whole motion round fits in a kilobyte; the size law holds).
+full mechanics: test_v1437h.py the 99th rung + CHANGELOG [1.4.37-beta7] —
+compressed to the era-history law 2026-12-10). Gemini's full-codebase
+audit: THE THUMB-ZONE LAW (the horizontally-scrollable BOTTOM TAB STRIP
+above the bottom bar — favicon pills on the kinetic rail, sliding with
+the chrome group in both layouts; the 3-bar surface trigger at the
+bar's end), THE COMPACT MENU GRID (CompactMenuGrid.kt — the zero-scroll
+4-column icon grid; the rows that became tiles retired), THE ARC-PULSE
+HALO (BoltTabHighlightDrawable — the orbiting spark on the active tab;
+THE BATTERY LAW: paused screens animate nothing), THE TITLE-ONLY
+SURFACE + BoltHintPopup (the anchored hold-to-explain; inline
+descriptions retired), THE FONTSCALE LAWS (match-width labels,
+includeFontPadding=false, the weighted columns), THE LIGHTNING FX
+(LightningFx.kt, pure Canvas; sounds SILENT by default — synthesized
+in cacheDir, ZERO APK bytes), the SPRING PRESS everywhere +
+Ui.morphSheet on every zen sheet. The THIRD recycle ate the checkout +
+toolchain (the bundles + the branch push survived; the zombie
+platforms/android-34 dir needed rm -rf + reinstall). VERIFIED: the FULL
+ladder 99/99 ALL GREEN; the suite 57/57; the APK 3,556,325 B.
 
 **v1.4.37-beta6 (wip6+wip7) — THE UI-OVERHAUL ERA** (the thirty-fifth and
 thirty-sixth sessions, 2026-12-09 — compressed to the era-history law

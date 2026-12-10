@@ -90,8 +90,8 @@ readme = read("README.md")
 manifest = read("app/src/main/AndroidManifest.xml")
 
 print("A — version pins")
-need("versionCode 157" in gradle and 'versionName "1.4.37-beta10"' in gradle,
-     "build.gradle pins 157 / 1.4.37-beta10")
+need("versionCode 158" in gradle and 'versionName "1.4.37-beta11"' in gradle,
+     "build.gradle pins 158 / 1.4.37-beta11")
 need('<item>1.4.33|' in strings,
      "the About changelog carries the 1.4.33 line at [0] (newest first)")
 i33 = strings.find("<item>1.4.33|")

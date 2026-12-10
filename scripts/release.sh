@@ -901,6 +901,16 @@ python3 scripts/test_v1437j.py
 # — the redesigned tab/group menus + opening new tabs inside any folder;
 # versionCode 157 / versionName 1.4.37-beta10)
 python3 scripts/test_v1437k.py
+# v1.4.37-beta11 (the Gemini round: THE QUICK SETTINGS SHEET — the surface
+# settings rebuilt as the half-screen horizontally-paged 2x4 TILE sheet
+# (QuickTiles registry, the fixed All-settings/Customize/Close dock, the
+# customizer, the icon audit, the rename); THE DEEP SETTINGS TIER-1 — the
+# live-subtitle law + the Quick Settings row + the backup pill + THE HUB
+# RETIREMENT; THE COLOUR-ROW FIX — the compact one-line dot sheet + THE
+# ONE-MENU LAW — every action menu rides the zen action sheet, the pickers
+# stay choiceSheet; THE DESTRUCTIVE FAMILY — Row.danger paints the wipe
+# rows; versionCode 158 / versionName 1.4.37-beta11)
+python3 scripts/test_v1437l.py
 mark gates
 fi
 

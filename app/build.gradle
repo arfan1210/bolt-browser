@@ -157,8 +157,17 @@ android {
         // THE ZEN ACTION SHEET + THE NEW-TAB-IN-GROUP DOOR (the redesigned
         // tab/group menus + opening new tabs inside any folder).
         // Full mechanics: scripts/test_v1437k.py (the 102nd rung).
-        versionCode 157
-        versionName "1.4.37-beta10"
+        // v1.4.37-beta11 (the Gemini round, 2026-12-10): THE QUICK SETTINGS
+        // SHEET (the surface settings rebuilt as the half-screen
+        // horizontally-paged tile sheet + the QuickTiles registry +
+        // customizer + the icon audit + the rename), THE DEEP SETTINGS
+        // TIER-1 (the live-subtitle law, the Quick Settings row, the
+        // backup pill, the hub retirement), THE COLOUR-ROW FIX (the compact
+        // one-line dot sheet) + THE ONE-MENU LAW (every action menu rides
+        // the zen action sheet), THE DESTRUCTIVE FAMILY (Row.danger).
+        // Full mechanics: scripts/test_v1437l.py (the 103rd rung).
+        versionCode 158
+        versionName "1.4.37-beta11"
         // v1.3.73 — THE SIZE LAW (user-set): the base APK must stay super
         // light (≤ 5-6 MB). v1.3.72 shipped ML Kit's bundled OCR models and
         // hit 23.4 MB — that is out of budget. OCR is now on-demand
