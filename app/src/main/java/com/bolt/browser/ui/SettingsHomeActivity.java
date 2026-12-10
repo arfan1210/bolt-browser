@@ -33,6 +33,12 @@ import java.util.List;
  *  app and deep-links to the right screen (the Google Settings pattern). */
 public class SettingsHomeActivity extends AppCompatActivity {
 
+    /** v1.4.37-beta10 (P2) — THE SEARCH-FIRST DOOR: the merged surface
+     *  sheet (BrowserActivity.showSurfaceSheet) owns the settings flow
+     *  now; this screen rides on as the SEARCHABLE INDEX — the sheet's
+     *  Search pill opens it with the field FOCUSED and the keyboard up. */
+    public static final String EXTRA_FOCUS_SEARCH = "focusSearch";
+
     private Prefs prefs;
     /** v1.3.40 — handles for the list-tier switches (the settings-search
      *  deep-links toggle them). */
@@ -46,6 +52,28 @@ public class SettingsHomeActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_settings_home);
         prefs = Prefs.get(this);
+
+        // v1.4.37-beta10 (P2) — the search pill's focus leg: the field
+        // takes focus + the keyboard opens once the open transition
+        // settles (the Motion tier's 380ms Normal pair; 200ms rides every
+        // tier, Off included — a focused field never waits on motion)
+        if (getIntent() != null
+                && getIntent().getBooleanExtra(EXTRA_FOCUS_SEARCH, false)) {
+            try {
+                final EditText fet = findViewById(R.id.et_sh_search);
+                if (fet != null) fet.postDelayed(() -> {
+                    try {
+                        fet.requestFocus();
+                        android.view.inputmethod.InputMethodManager imm =
+                                (android.view.inputmethod.InputMethodManager)
+                                        getSystemService(INPUT_METHOD_SERVICE);
+                        if (imm != null)
+                            imm.showSoftInput(fet, android.view.inputmethod
+                                    .InputMethodManager.SHOW_IMPLICIT);
+                    } catch (Throwable ignored) {}
+                }, 200L);
+            } catch (Throwable ignored) {}
+        }
 
         TextView prof = findViewById(R.id.tv_sh_profile);
         prof.setText(prefs.profileName().isEmpty() ? "Not set" : prefs.profileName());

@@ -7210,6 +7210,14 @@ public class BrowserActivity extends AppCompatActivity {
         }
         // v1.4.37-beta8 (P1): the odometer rides the bottom bar's numbered
         // tabs badge now (the capsule count pill retired with the strip)
+        // v1.4.37-beta10 (P1): the numeral fits the 26dp home-footprint box
+        // (THE HOME-FOOTPRINT LAW) — 13sp up to two digits, 11.5sp the
+        // moment the badge reads "99+", so three characters never crowd
+        // the thick 2dp ring (the fontScale law holds: even at 1.3x the
+        // widest count stays inside the box)
+        if (tvTabCount != null)
+            tvTabCount.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP,
+                    tm.tabs.size() > 99 ? 11.5f : 13f);
         if (tvTabCount != null)
             tvTabCount.setText(tm.tabs.size() > 99 ? "99+" : String.valueOf(tm.tabs.size()));
         if (tvTabCount != null) {
@@ -7604,24 +7612,26 @@ public class BrowserActivity extends AppCompatActivity {
             }
             // the count square: number + box stroke follow its bar's verdict
             // (the XML defaults remain correct for non-glass skins)
-            // v1.4.37-beta9 (T5) — THE SOFT RING (Gemini's round §5): the
-            // stroke drops 2dp -> 1dp and rides the verdict color at ~50%
-            // alpha (a translucent secondary gray on dark glass, a soft
-            // medium gray on light) — the old full-brightness 2dp stroke
-            // glared like a white ring on dark bars. The NUMBER keeps the
-            // full-contrast verdict color (tabCountGlyphColor), so the
-            // numeral stays effortless to read while the box whispers.
-            // pressFxTabCell never touches the stroke (its restore path is
-            // text-only), and every theme/glass-luminance repaint funnels
-            // through HERE — no path can re-whiten the ring.
+            // v1.4.37-beta10 (P1) — THE HOME-FOOTPRINT LAW (the maintainer's
+            // field ask, reversing beta9's T5 soft ring): the stroke is THICK
+            // and FULL-BRIGHTNESS again (2dp, the pre-beta9 look — the 1dp
+            // ~50%-alpha whisper read as a broken border, "the border of the
+            // no. of tabs got thinner"), and the BOX shrinks to the home
+            // button's visible glyph footprint: the ring paints on a 26dp
+            // square inset 10dp inside the 46dp touch cell, matching the
+            // home/back/forward marks instead of framing the whole button.
+            // The NUMBER keeps the full-contrast verdict color
+            // (tabCountGlyphColor); pressFxTabCell never touches the stroke
+            // (its restore path is text-only), and every theme/glass repaint
+            // funnels through HERE — the one painter, the one box.
             if (tvTabCount != null) {
                 tvTabCount.setTextColor(tabCountGlyphColor());
-                int ringSource = glass ? botTint : Fx.tint(this);
-                int ringColor = (ringSource & 0x00FFFFFF) | 0x82000000;
+                int ringColor = glass ? botTint : Fx.tint(this);
                 GradientDrawable g = new GradientDrawable();
-                g.setCornerRadius(Fx.dp(this, 7));
-                g.setStroke(Math.max(1, Fx.dp(this, 1)), ringColor);
-                tvTabCount.setBackground(g);
+                g.setCornerRadius(Fx.dp(this, 5));
+                g.setStroke(Math.max(2, Fx.dp(this, 2)), ringColor);
+                tvTabCount.setBackground(new android.graphics.drawable.InsetDrawable(
+                        g, Fx.dp(this, 10), Fx.dp(this, 10), Fx.dp(this, 10), Fx.dp(this, 10)));
             }
         } catch (Throwable ignored) {}
     }
@@ -17125,6 +17135,38 @@ public class BrowserActivity extends AppCompatActivity {
             title.setPadding(Fx.dp(this, 4), Fx.dp(this, 12), Fx.dp(this, 4), Fx.dp(this, 6));
             body.addView(title, new LinearLayout.LayoutParams(-1, -2));
 
+            // ---- v1.4.37-beta10 (P2) — THE SEARCH PILL (the merged menu's
+            // one search door): the settings hub's live index opens FOCUSED
+            // with the keyboard up — the hub stopped being a redundant menu
+            // on the settings path (THE ONE SURFACE MENU law below) and
+            // became the searchable index itself; this pill is its door.
+            LinearLayout searchRow = new LinearLayout(this);
+            searchRow.setOrientation(LinearLayout.HORIZONTAL);
+            searchRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            searchRow.setBackground(com.bolt.browser.util.ZenTokens.pillBg(this));
+            searchRow.setPadding(Fx.dp(this, 16), Fx.dp(this, 12), Fx.dp(this, 16), Fx.dp(this, 12));
+            ImageView sic = new ImageView(this);
+            sic.setImageResource(R.drawable.ic_search);
+            com.bolt.browser.util.Ui.iconify(sic, false);
+            searchRow.addView(sic, new LinearLayout.LayoutParams(Fx.dp(this, 20), Fx.dp(this, 20)));
+            TextView stv = new TextView(this);
+            stv.setText(R.string.search_settings);
+            stv.setTextSize(14.5f);
+            stv.setTextColor(Fx.dim(this));
+            LinearLayout.LayoutParams stlp = new LinearLayout.LayoutParams(0, -2, 1f);
+            stlp.leftMargin = Fx.dp(this, 12);
+            searchRow.addView(stv, stlp);
+            searchRow.setOnClickListener(v -> {
+                com.bolt.browser.util.Ui.tap(v);
+                closeSurfaceSheet();
+                android.content.Intent it = new android.content.Intent(
+                        this, SettingsHomeActivity.class);
+                it.putExtra(SettingsHomeActivity.EXTRA_FOCUS_SEARCH, true);
+                launchStamped(it);
+            });
+            com.bolt.browser.util.MenuCards.press(searchRow);
+            body.addView(searchRow, new LinearLayout.LayoutParams(-1, -2));
+
             // ---- the quick-toggle strip (the daily four) ----
             List<com.bolt.browser.util.MenuCards.Toggle> toggles = new ArrayList<>();
             String[] modeNames = getResources().getStringArray(R.array.theme_names);
@@ -17257,62 +17299,254 @@ public class BrowserActivity extends AppCompatActivity {
             brLp.topMargin = Fx.dp(this, 7);
             body.addView(brCard, brLp);
 
-            // ---- the category tiles (the deep-dive doors) ----
-            List<com.bolt.browser.util.CompactMenuGrid.Action> tiles = new ArrayList<>();
+            // ---- v1.4.37-beta10 (P2) — THE ONE SURFACE MENU: THE MERGED
+            // CATEGORY GRIDS ---- the maintainer's field ask: the 3-bar's
+            // surface sheet and the "opera-style" settings hub were two
+            // redundant menus on the path to any setting (3-bar -> surface
+            // -> All settings -> hub -> gear -> deep). The hub's compact
+            // category grid + library destinations now live HERE, on the
+            // one sheet the 3-bar opens, de-duplicated with the old
+            // surface tiles (One Element = One Place: the four
+            // Appearance-group tiles collapsed into the ONE Appearance
+            // tile — every retired door opened the same screen — and the
+            // quick-actions pair owns its single tile). Three labeled
+            // grids: Customize / Categories / Library.
+            body.addView(surfaceCardLabel("Customize"),
+                    new LinearLayout.LayoutParams(-1, -2));
+            List<com.bolt.browser.util.CompactMenuGrid.Action> customize = new ArrayList<>();
             Runnable appearanceDoor = () -> {
                 closeSurfaceSheet();
                 Ui.launchSatellite(this, AppearanceActivity.class);
             };
-            tiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_gear,
-                    "Buttons", "The bottom bar's buttons — long-press shortcuts for every "
-                            + "slot, the fixed five-slot layout explained.", appearanceDoor));
-            tiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_droplet,
-                    "Chrome", "The browser shell — address bar placement, auto-hide bars, "
-                            + "fullscreen + notch, adaptive glass.", appearanceDoor));
-            tiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_reload,
-                    "Motion", "Animation speed, haptics, the swipe gestures, pull-to-refresh "
-                            + "and the lightning FX.", appearanceDoor));
-            tiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_home,
-                    "Start page", "Wallpaper, suggested sites, the page order, the home "
-                            + "logo, the app icon.", appearanceDoor));
-            tiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_edit,
-                    "Quick actions", "Remap every button's long-press shortcut — one row "
-                            + "per button, one tap to change.",
+            customize.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_droplet,
+                    getString(R.string.cat_appearance),
+                    "Themes, mode, accent — plus the four groups: Buttons & bars, "
+                            + "Surface & chrome, Motion & feedback, Start page & cards.",
+                    appearanceDoor));
+            customize.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_edit,
+                    "Buttons & bars", "The bar buttons' long-press shortcuts and the "
+                            + "fixed bottom bar layout.",
                     () -> {
                         closeSurfaceSheet();
                         Ui.launchSatellite(this, QuickActionsActivity.class);
                     }));
-            tiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_info,
+            customize.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_info,
                     "Wallpaper", "The start page's photo — dim, blur, crop zoom and pan.",
                     () -> {
                         closeSurfaceSheet();
                         Ui.launchSatellite(this, WallpaperAdjustActivity.class);
                     }));
-            tiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_person,
-                    "App icon", "The launcher icon's colorways — links and the running app "
-                            + "are untouched.", appearanceDoor));
-            // v1.4.37-beta9 (T7): the All-settings TILE retired — the
-            // layer-3 law's PROMINENT BOTTOM ROW owns the deep door now
-            body.addView(com.bolt.browser.util.CompactMenuGrid.build(this, tiles),
+            body.addView(com.bolt.browser.util.CompactMenuGrid.build(this, customize),
+                    new LinearLayout.LayoutParams(-1, -2));
+
+            body.addView(surfaceCardLabel("Categories"),
+                    new LinearLayout.LayoutParams(-1, -2));
+            List<com.bolt.browser.util.CompactMenuGrid.Action> cats = new ArrayList<>();
+            cats.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_search,
+                    "Search & AI", "The search engine, the homepage, suggestions, Bolt AI's "
+                            + "own settings.",
+                    () -> { closeSurfaceSheet(); deepSettings("general"); }));
+            cats.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_tabcount,
+                    "Tabs & spaces", "Groups position, the switcher's look, sleeping "
+                            + "background tabs.",
+                    () -> { closeSurfaceSheet(); deepSettings("tabs"); }));
+            cats.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_lock,
+                    getString(R.string.cat_privacy), "Ad shield, trackers, cookies, clear "
+                            + "data, app lock.",
+                    () -> { closeSurfaceSheet(); deepSettings("privacy"); }));
+            cats.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_volume,
+                    getString(R.string.cat_media), "Background play, the audio booster, "
+                            + "picture-in-picture, background survival.",
+                    () -> { closeSurfaceSheet(); deepSettings("media"); }));
+            cats.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_person,
+                    "Passwords & profiles", "The encrypted vault and the address & card "
+                            + "profiles.",
+                    () -> {
+                        closeSurfaceSheet();
+                        Ui.launchSatellite(this, PasswordVaultActivity.class);
+                    }));
+            cats.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_backup,
+                    getString(R.string.backup_export), "Export or import everything as a zip "
+                            + "— pick exactly what rides along.",
+                    () -> {
+                        closeSurfaceSheet();
+                        Ui.launchSatellite(this, BackupActivity.class);
+                    }));
+            cats.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_code,
+                    getString(R.string.cat_advanced), "User agent, passkeys, diagnostics, "
+                            + "display, userscripts.",
+                    () -> { closeSurfaceSheet(); deepSettings("advanced"); }));
+            body.addView(com.bolt.browser.util.CompactMenuGrid.build(this, cats),
+                    new LinearLayout.LayoutParams(-1, -2));
+
+            body.addView(surfaceCardLabel("Library"),
+                    new LinearLayout.LayoutParams(-1, -2));
+            List<com.bolt.browser.util.CompactMenuGrid.Action> lib = new ArrayList<>();
+            lib.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_fire,
+                    "Bolt AI", "The browser-wide AI assistant — chat, summarize pages, "
+                            + "translate what you see.",
+                    () -> {
+                        closeSurfaceSheet();
+                        try {
+                            com.bolt.browser.util.BoltAi.open(this, null, null);
+                        } catch (Throwable t) {
+                            Fx.toast(this, "Could not open Bolt AI");
+                        }
+                    }));
+            lib.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_bookmark,
+                    getString(R.string.bookmarks), "Saved pages with folders — tap a "
+                            + "bookmark to open it.",
+                    () -> {
+                        closeSurfaceSheet();
+                        Ui.launchSatellite(this, BookmarksActivity.class);
+                    }));
+            lib.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_history,
+                    getString(R.string.history), "Recently visited pages; clear them from "
+                            + "Privacy.",
+                    () -> {
+                        closeSurfaceSheet();
+                        Ui.launchSatellite(this, HistoryActivity.class);
+                    }));
+            lib.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_download,
+                    getString(R.string.downloads), "Bolt's own download engine: queue, "
+                            + "pause/resume/retry.",
+                    () -> {
+                        closeSurfaceSheet();
+                        Ui.launchSatellite(this, DownloadsActivity.class);
+                    }));
+            lib.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_offline,
+                    getString(R.string.offline_pages), "Pages saved as files that open "
+                            + "without network.",
+                    () -> {
+                        closeSurfaceSheet();
+                        Ui.launchSatellite(this, OfflinePagesActivity.class);
+                    }));
+            lib.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_bookmark,
+                    "Watch later", "The save-for-later queue: unread items first, tap to "
+                            + "open and mark read.",
+                    () -> {
+                        closeSurfaceSheet();
+                        startActivity(new android.content.Intent(this,
+                                com.bolt.browser.ui.WatchLaterActivity.class));
+                    }));
+            lib.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_trash,
+                    "Recently closed", "Closed tabs rest here for 7 days — restore one or "
+                            + "the whole set.",
+                    () -> {
+                        closeSurfaceSheet();
+                        startActivity(new android.content.Intent(this,
+                                com.bolt.browser.ui.TabTrashActivity.class));
+                    }));
+            lib.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_script,
+                    getString(R.string.userscripts), "The userscript manager: install from "
+                            + "URL, per-script toggles, update checks.",
+                    () -> {
+                        closeSurfaceSheet();
+                        startActivity(new android.content.Intent(this,
+                                com.bolt.browser.scripts.UserscriptsActivity.class));
+                    }));
+            lib.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_person,
+                    getString(R.string.workspaces), "Named spaces with their own tab sets — "
+                            + "switch and the open tabs ride along.",
+                    () -> {
+                        closeSurfaceSheet();
+                        startActivity(new android.content.Intent(this,
+                                WorkspacesActivity.class));
+                    }));
+            lib.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_desktop,
+                    getString(R.string.site_settings), "Every override for the site you are "
+                            + "on — the page menu's per-site sheet.",
+                    () -> {
+                        closeSurfaceSheet();
+                        Runnable door = siteSettingsOpener;
+                        if (door != null) door.run();
+                        else Fx.toast(this, "Open a website first");
+                    }));
+            body.addView(com.bolt.browser.util.CompactMenuGrid.build(this, lib),
                     new LinearLayout.LayoutParams(-1, -2));
 
             // ---- v1.4.37-beta9 (T7) — THE PROMINENT ALL-SETTINGS ROW ----
             // (the layer-3 law's bottom door: full-width, filled, one tap
-            // to the deep settings hub — replacing the grid tile)
+            // to the deep settings tree)
+            // v1.4.37-beta10 (P2): the row now goes STRAIGHT to the deep
+            // tree — the settings hub is no longer an intermediate menu
+            // (THE ONE SURFACE MENU law; the hub lives on as the search
+            // surface behind the Search pill above)
             Button allSettings = com.bolt.browser.util.Ui.filled(this, "All settings →");
             allSettings.setOnClickListener(v -> {
                 com.bolt.browser.util.Ui.tap(v);
                 closeSurfaceSheet();
-                Ui.launchSatellite(this, SettingsHomeActivity.class);
+                Ui.launchSatellite(this, DeepSettingsActivity.class);
             });
             LinearLayout.LayoutParams allLp = new LinearLayout.LayoutParams(-1, Fx.dp(this, 50));
             allLp.topMargin = Fx.dp(this, 14);
             body.addView(allSettings, allLp);
 
+            // ---- v1.4.37-beta10 (P2) — THE QUIET EXIT ROW (the hub's exit
+            // door re-homed on the one surface: the ordered exit wipe stays
+            // one tap away, spoken in the same red the hub used) ----
+            LinearLayout exitRow = new LinearLayout(this);
+            exitRow.setOrientation(LinearLayout.HORIZONTAL);
+            exitRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            int eph = Fx.dp(this, 16);
+            exitRow.setPadding(eph, Fx.dp(this, 12), eph, Fx.dp(this, 12));
+            ImageView eic = new ImageView(this);
+            eic.setImageResource(R.drawable.ic_power);
+            eic.setColorFilter(0xFFEF4444);
+            exitRow.addView(eic, new LinearLayout.LayoutParams(Fx.dp(this, 20), Fx.dp(this, 20)));
+            TextView etv = new TextView(this);
+            etv.setText(R.string.exit_browser);
+            etv.setTextSize(14.5f);
+            etv.setTypeface(com.bolt.browser.util.Ui.medium());
+            etv.setTextColor(Fx.dim(this));
+            LinearLayout.LayoutParams etlp = new LinearLayout.LayoutParams(0, -2, 1f);
+            etlp.leftMargin = Fx.dp(this, 14);
+            exitRow.addView(etv, etlp);
+            exitRow.setOnClickListener(v -> {
+                com.bolt.browser.util.Ui.tap(v);
+                closeSurfaceSheet();
+                confirmExit();
+            });
+            com.bolt.browser.util.MenuCards.press(exitRow);
+            LinearLayout.LayoutParams exitLp = new LinearLayout.LayoutParams(-1, -2);
+            exitLp.topMargin = Fx.dp(this, 4);
+            body.addView(exitRow, exitLp);
+
             android.widget.ScrollView sc = new android.widget.ScrollView(this);
             sc.setOverScrollMode(View.OVER_SCROLL_NEVER);
             sc.addView(body, new LinearLayout.LayoutParams(-1, -2));
+            // v1.4.37-beta10 (P2): the one surface menu rides the shared
+            // sheet door like every zen sheet — SwipeDismissLayout inside,
+            // so a top-of-scroll downward drag closes it (the maintainer's
+            // field ask: "make the surface setting menu be closable by
+            // scrolling down"), the finger-tracked scrim, 28%-or-fling.
             surfaceSheet = com.bolt.browser.util.Ui.showSheetView(this, sc);
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta10 (P2) — launch a satellite screen carrying its own
+     *  intent (the Ui.launchSatellite stamp contract: the incognito side
+     *  routes its satellites back to the incognito process; the
+     *  startActivity choke point applies the Motion tier). */
+    protected void launchStamped(android.content.Intent i) {
+        try {
+            if (com.bolt.browser.core.TabManager.INCOGNITO || (getIntent() != null
+                    && getIntent().getBooleanExtra(
+                            com.bolt.browser.util.Ui.EXTRA_FROM_INCOGNITO, false)))
+                i.putExtra(com.bolt.browser.util.Ui.EXTRA_FROM_INCOGNITO, true);
+            startActivity(i);
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta10 (P2) — the deep-tree deep link (the merged surface
+     *  sheet's category tiles jump straight into their SettingsItemsActivity
+     *  section, one hop from the 3-bar — the hub's own door, re-homed). */
+    protected void deepSettings(String cat) {
+        try {
+            android.content.Intent i = new android.content.Intent(this,
+                    SettingsItemsActivity.class);
+            i.putExtra(DeepSettingsActivity.CAT, cat);
+            launchStamped(i);
         } catch (Throwable ignored) {}
     }
 
