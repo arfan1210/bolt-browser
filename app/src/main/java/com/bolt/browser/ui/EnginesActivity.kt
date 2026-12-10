@@ -90,10 +90,24 @@ class EnginesActivity : ZenSubActivity() {
             val chip = Ui.valueChip(this, "!" + e.bang)
             row.addView(chip, LinearLayout.LayoutParams(-2, -2))
         }
+        // v1.4.37-beta8 (P5) — Bug B: the old MenuCards.explain here was
+        // DEAD CODE (the setOnLongClickListener on the next line overwrote
+        // it every bind). The explain OWNS the long-press now and the
+        // remove ask rides a TRAILING trash icon (the SessionsActivity
+        // overflow pattern — a destructive action never hides behind the
+        // explainer).
+        // Bug A fixed too: the old template read "Searches with
+        // $e.name." — Kotlin interpolated the Engine OBJECT, rendering
+        // "Engines$Engine@<hash>.name"; ${e.name} is the real string.
         MenuCards.explain(row, this, e.name,
-                "Searches with $e.name. In the address bar type \"!${e.bang} <query>\"" +
+                "Searches with ${e.name}. In the address bar type \"!${e.bang} <query>\"" +
                         if (e.bang.isEmpty()) " (no bang keyword set — plain name only)" else "")
-        row.setOnLongClickListener {
+        val trash = android.widget.ImageView(this)
+        trash.setImageResource(R.drawable.ic_trash)
+        trash.setColorFilter(Fx.dim(this))
+        trash.background = getDrawable(R.drawable.bg_item_round)
+        trash.setPadding(Fx.dp(this, 10), Fx.dp(this, 10), Fx.dp(this, 10), Fx.dp(this, 10))
+        trash.setOnClickListener {
             Ui.tap(it)
             // the ZEN confirmation sheet (was a stock AlertDialog)
             Ui.choiceSheet(this, "Remove \"${e.name}\"?",
@@ -103,8 +117,8 @@ class EnginesActivity : ZenSubActivity() {
                     rebuild()
                 }
             }
-            true
         }
+        row.addView(trash, LinearLayout.LayoutParams(Fx.dp(this, 40), Fx.dp(this, 40)))
         val lp = LinearLayout.LayoutParams(-1, -2)
         lp.topMargin = Fx.dp(this, 8)   // the item-gap law
         row.layoutParams = lp
@@ -146,7 +160,10 @@ class EnginesActivity : ZenSubActivity() {
         add.setOnClickListener {
             val err = Engines.add(this, name.text.toString(), url.text.toString(),
                     bang.text.toString())
-            if (err != null) Fx.toast(this, err)
+            // v1.4.37-beta8 (P5) — Bug C: a validation error must KEEP the
+            // sheet open with the typed input (the old path toasted the
+            // error and dismissed anyway, discarding everything)
+            if (err != null) { Fx.toast(this, err); return@setOnClickListener }
             dismissBody(sheet[0])
             rebuild()
         }

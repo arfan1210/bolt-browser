@@ -125,6 +125,10 @@ class WallpaperAdjustActivity : ZenSubActivity() {
         rlp.topMargin = Fx.dp(this, 10)
         list.addView(reset, rlp)
 
+        // v1.4.37-beta8 (P5): the shared rlp instance is GONE — the same
+        // LinearLayout.LayoutParams object passed to BOTH addView calls
+        // meant the second mutation (topMargin) rewrote the first view's
+        // geometry too (one LayoutParams object = one view, always)
         val remove = Ui.quiet(this, getString(R.string.wallpaper_default))
         remove.setOnClickListener {
             Ui.tap(it)
@@ -134,8 +138,9 @@ class WallpaperAdjustActivity : ZenSubActivity() {
             syncVisibility()
             renderPreview()
         }
-        rlp.topMargin = Fx.dp(this, 10)
-        list.addView(remove, rlp)
+        val mlp = LinearLayout.LayoutParams(-1, Fx.dp(this, 48))
+        mlp.topMargin = Fx.dp(this, 10)
+        list.addView(remove, mlp)
 
         val note = TextView(this)
         note.text = "Dim 0 keeps the photo exactly as picked. Crop zoom + " +

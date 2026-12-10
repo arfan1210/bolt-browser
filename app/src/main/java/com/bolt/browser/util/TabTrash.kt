@@ -67,17 +67,56 @@ object TabTrash {
         return out
     }
 
-    /** restore entry [idx] as a fresh tab; returns its URL ("" = miss). */
+    /** restore entry [idx] as a fresh tab; returns its URL ("" = miss).
+     *  v1.4.37-beta8 (P5) — THE REVERSED-INDEX FIX: [idx] arrives from the
+     *  REVERSED list() order (newest first) but read() returns the raw
+     *  UNREVERSED array — the old code restored+deleted the OLDEST entry
+     *  when the user tapped the NEWEST (and vice versa). The map now
+     *  resolves the true raw index; restoreEntry (url + timestamp) is the
+     *  prune-proof door the UI uses (a concurrent prune can never shift
+     *  what restores). */
     @JvmStatic
     fun restore(c: Context, idx: Int): String {
+        return restoreAt(c, idx, null, 0L)
+    }
+
+    /** restore by (url, timestamp) — the exact entry the UI row showed. */
+    @JvmStatic
+    fun restoreEntry(c: Context, url: String, at: Long): String {
+        return restoreAt(c, -1, url, at)
+    }
+
+    private fun restoreAt(c: Context, idx: Int, url: String?, at: Long): String {
         try {
             val arr = read(c)
-            if (idx < 0 || idx >= arr.length()) return ""
-            val o = arr.optJSONObject(idx) ?: return ""
-            arr.remove(idx)
-            write(c, arr)
-            return o.optString("url")
+            val o: JSONObject? = if (url != null) {
+                // walk in the SAME newest-first order list() renders: the
+                // FIRST match restores (a duplicate pair restores the
+                // newest, matching what the user tapped)
+                for (i in arr.length() - 1 downTo 0) {
+                    val e = arr.optJSONObject(i) ?: continue
+                    if (e.optString("url") == url && e.optLong("t") == at) return restoreObj(c, arr, e)
+                }
+                return ""
+            } else {
+                // map the reversed UI index onto the raw array
+                if (idx < 0) return ""
+                val realIdx = arr.length() - 1 - idx
+                if (realIdx < 0 || realIdx >= arr.length()) return ""
+                arr.optJSONObject(realIdx)
+            }
+            if (o == null) return ""
+            return restoreObj(c, arr, o)
         } catch (t: Throwable) { return "" }
+    }
+
+    private fun restoreObj(c: Context, arr: JSONArray, o: JSONObject): String {
+        // JSONArray.remove is INDEX-based — resolve the object's position
+        for (i in 0 until arr.length()) {
+            if (arr.optJSONObject(i) === o) { arr.remove(i); break }
+        }
+        write(c, arr)
+        return o.optString("url")
     }
 
     /** restore everything (Close-all undo); returns the URL list. */

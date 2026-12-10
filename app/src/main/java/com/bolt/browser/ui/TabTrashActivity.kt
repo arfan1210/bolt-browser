@@ -108,11 +108,15 @@ class TabTrashActivity : ZenSubActivity() {
         emptyState?.visibility = if (arr.length() == 0) View.VISIBLE else View.GONE
         for (i in 0 until arr.length()) {
             val o = arr.optJSONObject(i) ?: continue
-            host.addView(trashRow(o.optString("title"), o.optString("url"), i))
+            host.addView(trashRow(o.optString("title"), o.optString("url"),
+                    o.optLong("t", 0L)))
         }
     }
 
-    private fun trashRow(title: String, url: String, idx: Int): View {
+    /** v1.4.37-beta8 (P5): the row restores by (url, timestamp) — the
+     *  reversed-index bug can never bite again (a concurrent prune cannot
+     *  shift what restores). */
+    private fun trashRow(title: String, url: String, at: Long): View {
         val row = LinearLayout(this)
         row.orientation = LinearLayout.HORIZONTAL
         row.gravity = Gravity.CENTER_VERTICAL
@@ -147,7 +151,7 @@ class TabTrashActivity : ZenSubActivity() {
                 "Closed $title — restoring reopens it as it was (URL + position).")
         row.setOnClickListener {
             Ui.tap(it)
-            val u = TabTrash.restore(this, idx)
+            val u = TabTrash.restoreEntry(this, url, at)
             if (u.isNotEmpty()) openAll(listOf(u)) else rebuild()
         }
         val lp = LinearLayout.LayoutParams(-1, -2)
