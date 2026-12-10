@@ -215,10 +215,11 @@ object MenuCards {
         return grid
     }
 
-    /** the zen press: 0.95f scale (a notch calmer than the old 0.93).
-     *  v1.4.37-beta7 (P4): PUBLIC — the shared press law (the compact
-     *  grid tiles ride it; P6 upgrades the physics to the spring law in
-     *  this one place). */
+    /** THE SPRING PRESS (the spec §6, v1.4.37-beta7 P6 — the physics
+     *  upgrade of the wip7 zen press): 0.92f scale on ACTION_DOWN in 80ms,
+     *  a spring-overshoot release back to 1.0f in 160ms
+     *  (OvershootInterpolator 1.35f) — the snappy tactile feel on every
+     *  menu surface: toggle pills, card strips, the compact grid tiles. */
     @JvmStatic
     fun press(v: View) {
         try {
@@ -228,12 +229,16 @@ object MenuCards {
                     when (e.actionMasked) {
                         android.view.MotionEvent.ACTION_DOWN -> {
                             down = true
-                            x.animate().scaleX(0.95f).scaleY(0.95f).setDuration(90L).start()
+                            x.animate().cancel()
+                            x.animate().scaleX(0.92f).scaleY(0.92f).setDuration(80L).start()
                         }
                         android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
                             if (down) {
                                 down = false
-                                x.animate().scaleX(1f).scaleY(1f).setDuration(140L).start()
+                                x.animate().cancel()
+                                x.animate().scaleX(1f).scaleY(1f).setDuration(160L)
+                                        .setInterpolator(android.view.animation
+                                                .OvershootInterpolator(1.35f)).start()
                             }
                         }
                     }

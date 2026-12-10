@@ -1062,6 +1062,18 @@ public class BrowserActivity extends AppCompatActivity {
         // resumes with the screen (a paused-flag strip rebuild deferred it)
         lifecycleHalted = false;
         try { if (stripHalo != null) stripHalo.start(); } catch (Throwable ignored) {}
+        // v1.4.37-beta7 (P6) — THE IGNITION STRIKE (the spec §7): once per
+        // PROCESS (LightningFx's own guard — a warm resume never re-strikes);
+        // non-blocking — the overlay rides the decor while the chrome, the
+        // WebView restore and the prewarm all continue underneath it.
+        try {
+            flRoot.post(() -> {
+                try {
+                    com.bolt.browser.util.LightningFx.play(BrowserActivity.this,
+                            com.bolt.browser.util.LightningFx.Mode.STARTUP, incognito);
+                } catch (Throwable ignored) {}
+            });
+        } catch (Throwable ignored) {}
         // v1.4.18 — THE SESSION RECORD: whichever process's browser face
         // resumes is the session the user is in LAST; the main-process
         // search faces read this (fresh, cross-process) to decide whether
@@ -7095,9 +7107,31 @@ public class BrowserActivity extends AppCompatActivity {
         if (tvTabCount != null)
             tvTabCount.setText(tm.tabs.size() > 99 ? "99+" : String.valueOf(tm.tabs.size()));
         if (tvCapsuleCount != null) {
-            // the capsule's own counter chip (the spec's spatial pill; the
-            // app's honest 99+ cap — the spec's ":D" cap loses information)
-            tvCapsuleCount.setText(tm.tabs.size() > 99 ? "99+" : String.valueOf(tm.tabs.size()));
+            // v1.4.37-beta7 (P6) — THE TAB-COUNTER ODOMETER: the old count
+            // rolls up + out (90ms), the new count bounces in with overshoot
+            // (180ms) — the count change reads as motion, not a snap.
+            String next = tm.tabs.size() > 99 ? "99+" : String.valueOf(tm.tabs.size());
+            String cur = tvCapsuleCount.getText().toString();
+            if (!cur.equals(next)) {
+                try {
+                    tvCapsuleCount.animate().cancel();
+                    tvCapsuleCount.animate()
+                            .translationY(-Fx.dp(this, 10)).alpha(0f)
+                            .setDuration(90L)
+                            .withEndAction(() -> {
+                                try {
+                                    tvCapsuleCount.setText(next);
+                                    tvCapsuleCount.setTranslationY(Fx.dp(this, 12));
+                                    tvCapsuleCount.animate().translationY(0f).alpha(1f)
+                                            .setDuration(180L)
+                                            .setInterpolator(new android.view.animation
+                                                    .OvershootInterpolator(1.4f)).start();
+                                } catch (Throwable ignored) {}
+                            }).start();
+                } catch (Throwable ignored) {
+                    tvCapsuleCount.setText(next);
+                }
+            }
         }
         btnBack.setEnabled(true); // enabled visual state handled by alpha
         btnBack.setAlpha(t.web != null && t.web.canGoBack() ? 1f : 0.35f);
@@ -7285,8 +7319,51 @@ public class BrowserActivity extends AppCompatActivity {
     /** paint the floating bars + system bars per skin. Opaque colorBg for
      *  classic skins (identical to the pre-v1.3.33 inline layout), smoked
      *  glass with a hairline rim for Aura — the page shows through. */
+    /** v1.4.37-beta7 (P6) — the last applied glass signature (the crossfade
+     *  guard: an unchanged verdict repaints NOTHING — only a real flip
+     *  crossfades, so scrolling a uniformly-dark page never churns). */
+    protected int lastGlassSig = -1;
+
+    /** v1.4.37-beta7 (P6) — THE GLASS CROSSFADE (the spec §6): a verdict
+     *  flip BLEND between the old and new bar glass (a TransitionDrawable,
+     *  220ms — the ARGB blend at view-property speed) instead of the hard
+     *  snap; the first paint (no background yet) lands directly, and a
+     *  transition never nests inside a transition (the last layer unwraps). */
+    protected void crossfadeBar(View bar, android.graphics.drawable.Drawable next) {
+        try {
+            android.graphics.drawable.Drawable cur = bar.getBackground();
+            if (cur == null) {
+                bar.setBackground(next);
+                return;
+            }
+            if (cur instanceof android.graphics.drawable.TransitionDrawable) {
+                android.graphics.drawable.TransitionDrawable tdc =
+                        (android.graphics.drawable.TransitionDrawable) cur;
+                cur = tdc.getDrawable(tdc.getNumberOfLayers() - 1);
+            }
+            android.graphics.drawable.TransitionDrawable td =
+                    new android.graphics.drawable.TransitionDrawable(
+                            new android.graphics.drawable.Drawable[]{cur, next});
+            bar.setBackground(td);
+            td.startTransition(220);
+        } catch (Throwable t) {
+            try { bar.setBackground(next); } catch (Throwable ignored) {}
+        }
+    }
+
     protected void applySkinChrome() {
         try {
+            // v1.4.37-beta7 (P6): the paint signature — isGlass + the two
+            // edge verdicts + the dock side + the skin/dark/accent family
+            // (a skin change repaints even when the glass verdicts held).
+            // Unchanged → the three bar paints skip (no crossfade churn on
+            // every scroll frame).
+            int gsig = (Fx.isGlass(this) ? 4 : 0) + (topEdgeGlassWhite ? 2 : 0)
+                    + (botEdgeGlassWhite ? 1 : 0) + (urlBarAtBottom() ? 8 : 0)
+                    + prefs.skin() * 16 + (prefs.isDark() ? 512 : 0)
+                    + Fx.accent(this);
+            boolean paintBars = gsig != lastGlassSig;
+            lastGlassSig = gsig;
             View top = findViewById(R.id.topbar);
             View bottom = findViewById(R.id.bottombar);
             // v1.3.36: the rimmed edge follows the bar's ACTUAL screen side —
@@ -7304,17 +7381,19 @@ public class BrowserActivity extends AppCompatActivity {
             // strip's verdict, whoever the bar view is.
             if (top != null) {
                 boolean topAtTopEdge = !urlBarAtBottom();   // topbar docks bottom when flipped
-                top.setBackground(Fx.isGlass(this)
+                android.graphics.drawable.Drawable topNext = Fx.isGlass(this)
                         ? com.bolt.browser.util.GlassAdapt.barBg(this, topAtTopEdge,
                                 topAtTopEdge ? topEdgeGlassWhite : botEdgeGlassWhite)
-                        : Fx.barBg(this, !urlBarAtBottom()));
+                        : Fx.barBg(this, !urlBarAtBottom());
+                if (paintBars) crossfadeBar(top, topNext);
             }
             if (bottom != null) {
                 boolean botAtTopEdge = urlBarAtBottom();
-                bottom.setBackground(Fx.isGlass(this)
+                android.graphics.drawable.Drawable botNext = Fx.isGlass(this)
                         ? com.bolt.browser.util.GlassAdapt.barBg(this, botAtTopEdge,
                                 botAtTopEdge ? topEdgeGlassWhite : botEdgeGlassWhite)
-                        : Fx.barBg(this, urlBarAtBottom()));
+                        : Fx.barBg(this, urlBarAtBottom());
+                if (paintBars) crossfadeBar(bottom, botNext);
             }
             // v1.4.37-beta7 (P2): the tab strip wears the SAME bar treatment
             // as the bar it hugs (the chrome reads as one surface). The strip
@@ -7323,10 +7402,11 @@ public class BrowserActivity extends AppCompatActivity {
             // verdict + the bottom rim, always.
             View stripw = findViewById(R.id.tab_strip_wrap);
             if (stripw != null) {
-                stripw.setBackground(Fx.isGlass(this)
+                android.graphics.drawable.Drawable stripNext = Fx.isGlass(this)
                         ? com.bolt.browser.util.GlassAdapt.barBg(this, false,
                                 botEdgeGlassWhite)
-                        : Fx.barBg(this, false));
+                        : Fx.barBg(this, false);
+                if (paintBars) crossfadeBar(stripw, stripNext);
             }
             // system bars match the chrome (Aura: adaptive glass; else bg).
             // The TOP-of-screen bar decides the status-bar tint.
@@ -8887,6 +8967,14 @@ public class BrowserActivity extends AppCompatActivity {
         }
         tm.addTab(t);
         showTab(tm.tabs.size() - 1);
+        // v1.4.37-beta7 (P6) — THE ARC WARP (the spec §7): the fast diagonal
+        // electric arc + micro-sparks ride every new tab's entrance (openNewTab
+        // is the user's own door — the cold restore path builds tabs in
+        // TabManager directly and never strikes).
+        try {
+            com.bolt.browser.util.LightningFx.play(this,
+                    com.bolt.browser.util.LightningFx.Mode.NEW_TAB, incognito);
+        } catch (Throwable ignored) {}
     }
 
     /**
@@ -15838,7 +15926,11 @@ public class BrowserActivity extends AppCompatActivity {
                 case android.view.MotionEvent.ACTION_CANCEL:
                     try {
                         if (icon != null) icon.setColorFilter(glyphTintOf(icon));
-                        target.animate().scaleX(1f).scaleY(1f).setDuration(110).start();
+                        // v1.4.37-beta7 (P6) — THE SPRING RELEASE (the spec
+                        // §6): the bar buttons bounce back with overshoot
+                        target.animate().scaleX(1f).scaleY(1f).setDuration(160)
+                                .setInterpolator(new android.view.animation
+                                        .OvershootInterpolator(1.35f)).start();
                     } catch (Throwable ignored) {}
                     break;
             }
@@ -16809,6 +16901,9 @@ public class BrowserActivity extends AppCompatActivity {
             if (sheetDialog == dd) sheetDialog = null;
         });
         d.show();
+        // v1.4.37-beta7 (P6) — THE SHEET MORPH (the spec §6): the menu
+        // sheets ride the same slide-up + scrim the shared door owns
+        com.bolt.browser.util.Ui.morphSheet(d, sc);
         sheetDialog = d;
     }
 
@@ -19449,11 +19544,11 @@ public class BrowserActivity extends AppCompatActivity {
     // ------------------------------------------------------------ exit
 
     protected void confirmExit() {
-        new AlertDialog.Builder(this)
-                .setMessage(R.string.exit_warning)
-                .setPositiveButton(R.string.yes, (d, w) -> exitNow())
-                .setNegativeButton(R.string.no, null)
-                .show();
+        // v1.4.37-beta7 (P6): the last stock AlertDialog on this surface
+        // retired — the zen choice sheet owns the exit ask (the popup law)
+        com.bolt.browser.util.Ui.choiceSheet(this, getString(R.string.exit_browser),
+                new String[]{getString(R.string.yes), getString(R.string.no)}, 0,
+                (ix) -> { if (ix == 0) exitNow(); });
     }
 
     protected void exitNow() {
@@ -19497,7 +19592,22 @@ public class BrowserActivity extends AppCompatActivity {
         // clear checklist on it wipes everything and hard-kills; with it off
         // it still pauses media, stops the service, retires the renderers and
         // finishes (fast relaunch, nothing playing behind a dead service)
-        com.bolt.browser.util.DataWipe.performExitClear(this, prefs);
+        // v1.4.37-beta7 (P6) — THE STATIC COLLAPSE (the spec §7): the
+        // viewport compresses into the electric horizon + the final spark
+        // BEFORE the ordered exit routine runs (the wipe law untouched — the
+        // collapse plays first, then the same synchronous wipe+finish; a
+        // disabled-FX or reduced-motion device exits instantly).
+        if (com.bolt.browser.util.LightningFx.enabled(this)) {
+            com.bolt.browser.util.LightningFx.play(this,
+                    com.bolt.browser.util.LightningFx.Mode.SHUTDOWN, incognito,
+                    () -> {
+                        try {
+                            com.bolt.browser.util.DataWipe.performExitClear(this, prefs);
+                        } catch (Throwable ignored) {}
+                    });
+        } else {
+            com.bolt.browser.util.DataWipe.performExitClear(this, prefs);
+        }
     }
 
     // ------------------------------------------------------------ system

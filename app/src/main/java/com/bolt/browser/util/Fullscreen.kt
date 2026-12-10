@@ -220,7 +220,27 @@ class HoverButton(private val activity: Activity, root: ViewGroup) {
                         }
                     }
                     android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
-                        if (moved) save()
+                        if (moved) {
+                            // v1.4.37-beta7 (P6) — THE MAGNETIC EDGE SNAP (the
+                            // spec §6): on release the pill springs to the
+                            // NEAREST horizontal edge (OvershootInterpolator
+                            // 1.15f, 220ms; the vertical position is the
+                            // user's own — only X docks), then persists.
+                            val root = v.parent as? ViewGroup
+                            if (root != null) {
+                                val mid = (root.width - v.width) / 2f
+                                val target = if (v.translationX < mid) 0f
+                                        else (root.width - v.width).toFloat()
+                                v.animate().translationX(target)
+                                        .setDuration(220L)
+                                        .setInterpolator(android.view.animation
+                                                .OvershootInterpolator(1.15f))
+                                        .withEndAction { save() }
+                                        .start()
+                            } else {
+                                save()
+                            }
+                        }
                     }
                 }
                 return false

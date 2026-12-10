@@ -730,11 +730,33 @@ public class Ui {
             w.setGravity(Gravity.BOTTOM);
         }
         d.show();
+        morphSheet(d, content);
         // v1.3.48 — the night veil covers open dialogs too (a veil on the
         // activity window cannot tint a separate dialog window; the sheet
         // tints itself). All sheets go through here.
         try { com.bolt.browser.util.NightScreen.attachDialog(d); } catch (Throwable ignored) {}
         return d;
+    }
+
+    /** v1.4.37-beta7 (P6) — THE SHEET MORPH (the spec §6): every zen sheet
+     *  enters sliding up on the PathInterpolator(0.2, 0.9, 0.2, 1) — 240ms
+     *  — with the backdrop scrim set to the 0.55 law (the window dim).
+     *  Applies to ANY sheet dialog + its content (the shared door used by
+     *  showSheetView AND BrowserActivity's own sheet renderer). The
+     *  dismiss keeps the dialog's own quick fade (the 180ms spring exit
+     *  rides springDismissSheet where callers own it). */
+    public static void morphSheet(Dialog d, View content) {
+        try {
+            Window w = d != null ? d.getWindow() : null;
+            if (w != null) w.setDimAmount(0.55f);
+            content.setTranslationY(Fx.dp(content.getContext(), 28));
+            content.setAlpha(0f);
+            content.animate().translationY(0f).alpha(1f)
+                    .setDuration(240L)
+                    .setInterpolator(new android.view.animation.PathInterpolator(
+                            0.2f, 0.9f, 0.2f, 1f))
+                    .start();
+        } catch (Throwable ignored) { }
     }
 
     /** the sheet background with a 24 dp corner FLOOR (v1.4.37 wip5 P5 —

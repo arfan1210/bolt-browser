@@ -184,6 +184,19 @@ public class AppearanceActivity extends AppCompatActivity {
                 QuickActions.label(this, prefs.lpAction("back",
                         QuickActions.defaultFor("back"))) + "…",
                 v -> startActivity(new Intent(this, QuickActionsActivity.class))));
+        // v1.4.37-beta7 (P6) — THE LIGHTNING ROWS (the spec §7): the
+        // animations toggle (default ON — power users can disable them) and
+        // the SOUND toggle (default OFF — the pass is silent by default;
+        // when on, tiny 10%-volume synthesized cues ride the FX, never
+        // requesting audio focus, muted outside RINGER_MODE_NORMAL).
+        list.addView(rowWithSwitch("Lightning animations",
+                "The Ignition Strike on cold start, the Arc Warp on new tabs, the Static Collapse on exit",
+                com.bolt.browser.util.LightningFx.enabled(this),
+                on -> prefs.set("lightningFx", on)));
+        list.addView(rowWithSwitch("Lightning sound effects",
+                "Ultra-low-volume synthesized feedback with the lightning animations (silent in DND)",
+                com.bolt.browser.util.LightningFx.Sfx.enabled(this),
+                on -> prefs.set("uiSounds", on)));
 
         // ---- Start page (v1.3.37): the custom wallpaper ----
         list.addView(section(getString(R.string.start_page)));

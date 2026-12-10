@@ -224,8 +224,12 @@ need("VoltSprings.polar" not in VOLT,
      "the polar fan math retired with the arc")
 need("zenToggleGrid" in MENU and "class Toggle" in MENU,
      "MenuCards.zenToggleGrid (the 4-column quick-toggle grid)")
-need("0.95f" in MENU and "Fx.toast(c, t.hint)" in MENU,
-     "the toggle pills: 0.95f press + the NON-MODAL toast hint")
+# v1.4.37-beta7 DATED RE-POINT (2026-12-10, P6): the press physics upgraded
+# to THE SPRING LAW (the spec §6) — 0.92f down in 80ms + the 160ms
+# OvershootInterpolator release; the toast hint stays the zen law.
+need("0.92f" in MENU and "OvershootInterpolator" in MENU
+     and "Fx.toast(c, t.hint)" in MENU,
+     "the toggle pills: the spring press + the NON-MODAL toast hint")
 need("Fx.toast(c, title + \" — \" + text)" in MENU,
      "MenuCards.explain = the non-modal toast (the AlertDialog explainer retired)")
 need("zenToggles()" in BA, "BrowserActivity.zenToggles — the four toggles' data")
