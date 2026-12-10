@@ -27,7 +27,7 @@ Sections:
   H  P8 the budgeted live miss-plan (the two-strikes mechanism)
   I  P9 the disk-spilled retained snaps
   J  P10 the diagnostics upgrade (the self-describing session summary)
-  K  the version pins (154 / 1.4.37-beta7) + the RED evidence + the
+  K  the version pins (155 / 1.4.37-beta8) + the RED evidence + the
      compiled decision-class row sweep (ScrollChainGate / BgPlayGate /
      MissPlanBudget / SwitchSnapDisk / DiagSummary)
 """
@@ -296,6 +296,10 @@ def main():
     qr_live = strip_comments(qr)
     sethome = rd("app/src/main/java/com/bolt/browser/ui/SettingsHomeActivity.java")
     sethome_live = strip_comments(sethome)
+    # v1.4.37-beta8 (2026-12-10, P4): the gesture rows live in Appearance's
+    # Motion & feedback group now — the census needs its owning screen
+    appear = rd("app/src/main/java/com/bolt/browser/ui/AppearanceActivity.java")
+    appear_live = strip_comments(appear)
     baselist = rd("app/src/main/java/com/bolt/browser/ui/BaseListActivity.java")
     baselist_live = strip_comments(baselist)
     deep = rd("app/src/main/java/com/bolt/browser/ui/DeepSettingsActivity.java")
@@ -380,7 +384,11 @@ def main():
          "the silent probe killed every pull)")
     need('siteBool(h, "ptr", true)' in ba_live or 'siteBool(domain, "ptr"' in ba_live,
          "the per-site PTR opt-out rides siteBool exact-host \"ptr\"")
-    need('ptrPullDp' in sethome and "setPullTriggerPx" in mac_live,
+    # v1.4.37-beta8 DATED RE-POINT (2026-12-10, P4): the pull-distance row
+    # moved from the hub to Appearance's Motion & feedback group (the
+    # hub's gesture rows came HOME) — the CHECK is unchanged: the row
+    # re-arms the pane's trigger px
+    need('ptrPullDp' in appear_live and "setPullTriggerPx" in mac_live,
          "the global pull-distance sensitivity row (ptrPullDp) re-arms the "
          "pane's trigger px")
     need("setPullPrefSupplier" in mac_live,
@@ -458,9 +466,14 @@ def main():
 
     # ------------------------------------------------------------------
     section("F — P6 THE SETTINGS CARD GRID + HOLD-FOR-DESCRIPTION")
-    need("hubCardGrid" in sethome_live,
-         "the hub renders compact CARDS in a 2-column grid (icon + title "
-         "+ one-line state; a toggle rides its card)")
+    # v1.4.37-beta8 DATED RE-POINT (2026-12-10, P4): the hub's 2-column
+    # CARD grid retired — the hub is a compact 4-column CATEGORY grid
+    # (CompactMenuGrid tiles) with ONE compact switch card; the section
+    # screens keep the row-card grid (rowsAsCards below) and every tile
+    # explains itself on hold (BoltHintPopup)
+    need("CompactMenuGrid" in sethome_live,
+         "the hub renders the compact 4-column CATEGORY grid (tiles + the "
+         "one switch card; the wip5 2-column card grid retired)")
     need("rowsAsCards" in baselist_live
          and "GridLayoutManager(this, 2)" in baselist_live,
          "the section screens flip rowsAsCards() (GridLayoutManager(2), "
@@ -574,9 +587,9 @@ def main():
 
     # ------------------------------------------------------------------
     section("K — THE VERSION PINS + THE EVIDENCE + THE COMPILED ROWS")
-    need('versionCode 154' in gradle, "versionCode stays 151 (the "
+    need('versionCode 155' in gradle, "versionCode stays 151 (the "
          "pre-release asset shape)")
-    need('versionName "1.4.37-beta7"' in gradle, 'versionName '
+    need('versionName "1.4.37-beta8"' in gradle, 'versionName '
          '"1.4.37-beta6" (the beta4 pre-release shape; repin_gates_'
          '1437d.py --restore puts the pins back)')
     need("test_v1437d" in rel, "the rung is wired into release.sh's gate ladder")

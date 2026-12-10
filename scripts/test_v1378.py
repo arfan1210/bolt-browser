@@ -54,21 +54,24 @@ def main():
     # v1.4.37-beta6 (wip7) DATED RE-POINT (2026-12-09): the bottom-bar
     # tabs square RETIRED (the wip7 P2 de-dup law — the capsule's single
     # TAB COUNT PILL is THE tabs entry; the v1.3.78 corpse was "a tap on
-    # the cell around the square fell through to the page"). The full-
-    # height-touch-target LAW rides the capsule's pill: a 30dp-high
-    # wrap_content pill with its own click + long-press handlers (never
-    # a 22dp visual-only square inside a dead cell).
-    if 'android:id="@+id/tv_capsule_count"' not in lay:
-        print("FAIL: activity_browser.xml has no tabs entry pill")
+    # the cell around the square fell through to the page").
+    # v1.4.37-beta8 SECOND DATED RE-POINT (2026-12-10): the capsule's
+    # count pill retired TOO (Gemini's de-clutter round §1 — the inline
+    # tab strip left, so the numbered TABS BUTTON rides the bottom bar
+    # directly right of Home; no duplicate count anywhere). The full-
+    # height-touch-target LAW rides the numbered button: tap opens the
+    # switcher, long-press rides the remappable "tabs" slot.
+    if 'android:id="@+id/tv_tab_count"' not in lay:
+        print("FAIL: activity_browser.xml has no numbered tabs button")
         return 1
-    if "tvCapsuleCount.setOnClickListener" not in act \
+    if "tvTabCount.setOnClickListener" not in act \
             or "quickPress(\"tabs\", v)" not in act:
-        print("FAIL: the capsule pill is the full tabs button (tap + long-press)")
+        print("FAIL: the numbered tabs button is the full tabs entry (tap + long-press)")
         return 1
     if "openTabsView();" not in act:
-        print("FAIL: the pill opens the tab switcher")
+        print("FAIL: the numbered tabs button opens the tab switcher")
         return 1
-    print("OK: U4 the tabs entry is ONE full pill (tap = switcher, long-press = new tab; wip7 re-point of the cell law)")
+    print("OK: U4 the tabs entry is the ONE numbered tabs button (tap = switcher, long-press = the remappable slot; beta8 re-point of the cell law)")
 
     # ---------- U5: THE FAVICON TRUTH ----------
     for probe in ("fun pinViewHost(", "fun pinnedHost(", "var favGen"):

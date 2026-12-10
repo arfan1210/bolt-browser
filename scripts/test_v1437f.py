@@ -120,15 +120,19 @@ need('"Zen"' in APPEAR, "the skin row renamed Zen (wip7 re-point)")
 
 # ---------------------------------------------------------------- C
 section("C. THE CAPSULE MECHANICS (the de-duplicated 4-element bar)")
-for v in ["url_capsule", "url_pill", "bolt_arc", "tv_capsule_count", "v_spark",
+# v1.4.37-beta8 DATED RE-POINT (2026-12-10, P1): tv_capsule_count retired
+# with the inline tab strip — the numbered TABS BUTTON (tv_tab_count)
+# rides the bottom bar right of Home; the capsule's 4 elements stay
+for v in ["url_capsule", "url_pill", "bolt_arc", "tv_tab_count", "v_spark",
           "tv_url", "iv_lock", "v_progress", "bottombar"]:
     need(v in XML, "XML carries @+id/%s" % v)
 # wip7 re-point: the retired chrome ids are pinned by their ABSENCE in
 # test_v1437g C (One Element = One Place); here the 4 elements + the nav row.
 need('android:src="@drawable/ic_more"' in XML and "iv_bolt" in XML,
      "the capsule's 4th element is the overflow glyph (wip7 re-point)")
-need("openTabsView();" in BA and "tvCapsuleCount.setOnClickListener" in BA,
-     "the counter chip opens the tab deck")
+need("openTabsView();" in BA and "tvTabCount.setOnClickListener" in BA,
+     "the numbered tabs button opens the tab deck (beta8 re-point: the "
+     "count pill retired with the strip)")
 need('"Search or enter URL"' in BA and "Fx.hostOf(u)" in BA,
      "THE DOMAIN LAW: host + the blank placeholder")
 need("capsuleDelta > Fx.dp(this, 24)" in BA, "the collapse fires past 24dp down")
@@ -197,14 +201,14 @@ need("6x7" not in BA.replace("v1.3.92", "").replace("THE PAGED MATRIX (the field
 
 # ---------------------------------------------------------------- G
 section("G. THE VERSION PINS + THE STATS WIRING")
-need("versionCode 154" in GRADLE, "versionCode 154")
-need('versionName "1.4.37-beta7"' in GRADLE, 'versionName "1.4.37-beta7"')
+need("versionCode 155" in GRADLE, "versionCode 155")
+need('versionName "1.4.37-beta8"' in GRADLE, 'versionName "1.4.37-beta8"')
 need("VoltStats.noteBlocked(BrowserActivity.this);" in BA.replace("\r", ""),
      "both network veto arms count real blocks")
 need(BA.count("VoltStats.noteBlocked(BrowserActivity.this);") >= 2,
      "the counter rides BOTH veto sites (main + child)")
 need("VoltStats.flush(this)" in BA, "the periodic flush rides onStop")
-need(re.search(r"## \[1\.4\.37-beta7\]", read("CHANGELOG.md")) is not None,
+need(re.search(r"## \[1\.4\.37-beta8\]", read("CHANGELOG.md")) is not None,
      "the CHANGELOG carries the beta6 section")
 
 print()

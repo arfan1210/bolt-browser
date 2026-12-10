@@ -134,10 +134,10 @@ vs_code = strip_comments_strings(vs)
 ab_code = strip_comments_strings(ab)
 
 print("A — the version bump")
-need(re.search(r"versionCode 154\b", gradle) is not None,  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
+need(re.search(r"versionCode 155\b", gradle) is not None,  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
      "versionCode 134 (Android only installs RISING codes)")  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
-need(re.search(r'versionName "1\.4\.37-beta7"', gradle) is not None,  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
-     'versionName "1.4.37-beta7"')  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
+need(re.search(r'versionName "1\.4\.37-beta8"', gradle) is not None,  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
+     'versionName "1.4.37-beta8"')  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
 
 print("B — the About changelog (the label law)")
 entries = re.findall(r"<item>([^<]+)</item>",
@@ -194,9 +194,12 @@ need("h.title.setTextColor(Fx.accent(TabsActivity.this));" in gsa,
      "the active member's title paints in the accent color")
 need("h.title.setTextColor(Fx.txt(TabsActivity.this));" in gsa,
      "an inactive member's title returns to the text color (rebind-safe)")
-need("h.itemView.setForeground(new android.graphics.drawable.InsetDrawable(" in gsa
-     and "h.itemView.setForeground(null);" in gsa,
-     "the sheet row rim rides the inset law (and clears when inactive)")
+# v1.4.37-beta8 (P2) DATED RE-POINT (2026-12-10): the sheet row's static
+# rim RETIRED — the Arc-Pulse halo marks the active member (the same
+# multi-instance lifecycle owns it; the row's detach listener stops it when
+# the sheet dismisses).
+need("attachDeckHalo(h.itemView" in gsa and "detachDeckHalo(h.itemView);" in gsa,
+     "the sheet row rides the arc-pulse halo (and clears when inactive) — beta8 re-point")
 sv = ta_code[ta_code.find("private void applySelVisuals"):]
 sv = sv[:sv.find("public int getItemCount()")] if "public int getItemCount()" in sv else sv
 need("v.setForeground(new android.graphics.drawable.InsetDrawable(" in sv,
@@ -207,8 +210,11 @@ need("v.setForeground(g);" not in sv,
      "no bare bounds rim remains in the selection visuals")
 gh = ta_code[ta_code.find("if (h instanceof GroupHolder) {"):]
 gh = gh[:gh.find("private void applySelVisuals")] if "private void applySelVisuals" in gh else gh
-need("gh.itemView.setForeground(new android.graphics.drawable.InsetDrawable(" in gh,
-     "the v1.4.16 group-row rim follows the same inset law")
+# v1.4.37-beta8 (P2) DATED RE-POINT (2026-12-10): the group-row rim
+# retired with the sheet row rim — the Arc-Pulse halo owns the active
+# group state (attachDeckHalo's own InsetDrawable carries the 2dp law).
+need("attachDeckHalo(gh.itemView" in gh,
+     "the group row's halo follows the same inset law — beta8 re-point")
 
 print("E — fix 3: the visual-search payload fidelity")
 need("bmp.compress(Bitmap.CompressFormat.JPEG, 90, bo)" in vs_code,

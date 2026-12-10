@@ -130,10 +130,10 @@ ba_code = strip_comments_strings(ba)
 de_code = strip_comments_strings(de)
 
 print("A — the version bump")
-need(re.search(r"versionCode 154\b", gradle) is not None,  # v1.4.17 re-point (2026-11-18): 130/1.4.16 -> 131/1.4.17 (the polish seven-pack)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
+need(re.search(r"versionCode 155\b", gradle) is not None,  # v1.4.17 re-point (2026-11-18): 130/1.4.16 -> 131/1.4.17 (the polish seven-pack)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
      "versionCode 134 (Android only installs RISING codes)")  # v1.4.17 re-point (2026-11-18): 130/1.4.16 -> 131/1.4.17 (the polish seven-pack)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
-need(re.search(r'versionName "1\.4\.37-beta7"', gradle) is not None,  # v1.4.17 re-point (2026-11-18): the escaped-form recovery (the phantom-backslash corpse)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
-     'versionName "1.4.37-beta7"')  # v1.4.17 re-point (2026-11-18): 130/1.4.16 -> 131/1.4.17 (the polish seven-pack)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
+need(re.search(r'versionName "1\.4\.37-beta8"', gradle) is not None,  # v1.4.17 re-point (2026-11-18): the escaped-form recovery (the phantom-backslash corpse)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
+     'versionName "1.4.37-beta8"')  # v1.4.17 re-point (2026-11-18): 130/1.4.16 -> 131/1.4.17 (the polish seven-pack)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
 
 print("B — the About changelog (the label law)")
 entries = re.findall(r"<item>([^<]+)</item>",
@@ -261,10 +261,17 @@ need("boolean activeInGroup = false;" in bh,
      "the group bind derives an active-in-group state")
 need("if (at != null && at.groupId == gid) activeInGroup = true;" in bh,
      "the state keys on tm.active belonging to any member")
-need("gh.itemView.setForeground(new android.graphics.drawable.InsetDrawable(" in bh and "gh.itemView.setForeground(null);" in bh,  # v1.4.17 re-point (2026-11-18): the rim rides the 2dp InsetDrawable law (the overlap fix)
-     "the group row gets the accent rim (and loses it when inactive)")
-need("gh.strip.setBackgroundColor(activeInGroup" in bh,
-     "the strip follows the same state")
+# v1.4.37-beta8 (P2) DATED RE-POINT (2026-12-10): the static rim + strip
+# RETIRED — the Arc-Pulse halo marks the active-in-group row now (Gemini's
+# round §2: BoltTabHighlightDrawable is the ONLY active indicator).
+need("attachDeckHalo(gh.itemView" in bh and "detachDeckHalo(gh.itemView);" in bh,
+     "the group row gets the arc-pulse halo (and loses it when inactive) — beta8 re-point")
+# v1.4.37-beta8 (P2) DATED RE-POINT (2026-12-10): the group row's accent
+# strip RETIRED with the rim (the halo owns the active state); the strip
+# view stays always-transparent so a recycled row never carries a stale
+# accent.
+need("gh.strip != null) {" in bh and "gh.strip.setBackgroundColor(0x00000000);" in bh,
+     "the group row's strip stays transparent (the halo owns the state) — beta8 re-point")
 need("strip = v.findViewById(R.id.v_group_strip);" in ta_code,
      "GroupHolder binds the strip view")
 need('android:id="@+id/v_group_strip"' in grow_xml

@@ -3,7 +3,7 @@
 
 Pins the complete warm-neutral re-tune of the wip6 neon overhaul (the
 spec's six sections, faithfully replicated in the app's zero-dependency
-view system — versionCode 154 / versionName "1.4.37-beta7", the SECOND
+view system — versionCode 155 / versionName "1.4.37-beta8", the SECOND
 beta6 refresh; the pre-release asset is REPLACED, /latest keeps serving
 150/1.4.36):
 
@@ -61,7 +61,7 @@ beta6 refresh; the pre-release asset is REPLACED, /latest keeps serving
   G  THE POPUP ELIMINATION + THE VERSION PINS: no AlertDialog.Builder in
      the named files (SiteDark / Profiles / Engines / Sessions / History
      / FilterLists / Userscripts / MenuCards) — everything rides
-     Ui.showSheet / Ui.choiceSheet; 154 / 1.4.37-beta7.
+     Ui.showSheet / Ui.choiceSheet; 155 / 1.4.37-beta8.
 """
 import os
 import re
@@ -107,6 +107,9 @@ MENU = read("app/src/main/java/com/bolt/browser/util/MenuCards.kt")
 ARC_PATH = os.path.join(SRC, "app/src/main/java/com/bolt/browser/ui/BoltArcMenu.kt")
 TABS_XML = read("app/src/main/res/layout/activity_tabs.xml")
 TABS = read("app/src/main/java/com/bolt/browser/ui/TabsActivity.java")
+# v1.4.37-beta8 (2026-12-10, P2): the halo drawable — where the private
+# identity's muted violet rides now that the count pill retired
+HALO = read("app/src/main/java/com/bolt/browser/util/BoltTabHighlightDrawable.kt")
 TRASH = read("app/src/main/java/com/bolt/browser/ui/TabTrashActivity.kt")
 ZENSUB = read("app/src/main/java/com/bolt/browser/ui/ZenSubActivity.kt")
 WELCOME_SCREENS = {n: read("app/src/main/java/com/bolt/browser/ui/" + n)
@@ -190,10 +193,14 @@ need("armIdleDim" in HOVER, "the hover's idle-dim timer")
 
 # ---------------------------------------------------------------- C
 section("C. THE DE-DUPLICATED CAPSULE (One Element = One Place)")
+# v1.4.37-beta8 DATED RE-POINT (2026-12-10, P1): tv_tab_count LEFT the
+# retirement list — the numbered TABS BUTTON rides the bottom bar right
+# of Home now (the capsule's count pill retired with the inline strip:
+# tv_capsule_count is GONE, no duplicate count anywhere)
 for gone in ["btn_site_settings", "btn_reload", "btn_more", "btn_tabs",
-             "btn_menu", "tv_tab_count"]:
+             "btn_menu", "tv_capsule_count"]:
     need(gone not in XML, "the chrome retired %s from activity_browser.xml" % gone)
-for element in ["iv_lock", "tv_url", "tv_capsule_count", "bolt_arc", "iv_bolt",
+for element in ["iv_lock", "tv_url", "tv_tab_count", "bolt_arc", "iv_bolt",
                  "btn_back", "btn_forward", "btn_home"]:
     need(element in XML, "the chrome keeps @+id/%s" % element)
 need('android:src="@drawable/ic_more"' in XML,
@@ -201,7 +208,8 @@ need('android:src="@drawable/ic_more"' in XML,
 need("showSiteSettings()" in BA and "ivLock.setOnClickListener" in BA,
      "element 1 — the SHIELD opens the site sheet")
 need("quickPress(\"tabs\", v)" in BA,
-     "element 3 — the count pill: tap = the switcher, long-press = a new tab")
+     "element 3 — the numbered tabs button: tap = the switcher, long-press "
+     "= the remappable tabs slot (beta8 re-point)")
 need("quickPress(\"overflow\", v)" in BA,
      "element 4 — the overflow's long-press rides the merged slot")
 need("zenReload()" in BA and "zenReloadLabel()" in BA,
@@ -209,8 +217,11 @@ need("zenReload()" in BA and "zenReloadLabel()" in BA,
 need("ivLock.setImageResource(R.drawable.ic_lock)" in BA
      and "THE PERSISTENT-INCOGNITO LAW" in BA,
      "the shield NEVER swaps to the incognito hat")
-need("incognitoAccent(this)" in BA,
-     "the private identity rides the count pill's muted violet")
+need("incognitoAccent(context)" in HALO
+     or "incognitoAccent" in TABS,
+     "the private identity rides the halo's + the switcher's muted violet "
+     "(beta8 re-point: the count pill retired with the strip; the violet "
+     "lives in BoltTabHighlightDrawable + TabsActivity's Private segment)")
 need('case "overflow":' in QA and 'case "menu":' not in QA
      and 'case "reload":' not in QA,
      "QuickActions vocabulary: menu+more MERGED into overflow; reload retired")
@@ -337,9 +348,9 @@ need("Ui.choiceSheet" in read("app/src/main/java/com/bolt/browser/ui/SiteDarkAct
      "SiteDark's reset-all rides the choice sheet")
 need("Ui.showSheet" in read("app/src/main/java/com/bolt/browser/scripts/UserscriptsActivity.java"),
      "Userscripts' editors ride the zen sheets")
-need("versionCode 154" in GRADLE, "versionCode 154")
-need('versionName "1.4.37-beta7"' in GRADLE, 'versionName "1.4.37-beta7"')
-need(re.search(r"## \[1\.4\.37-beta7\]", read("CHANGELOG.md")) is not None,
+need("versionCode 155" in GRADLE, "versionCode 155")
+need('versionName "1.4.37-beta8"' in GRADLE, 'versionName "1.4.37-beta8"')
+need(re.search(r"## \[1\.4\.37-beta8\]", read("CHANGELOG.md")) is not None,
      "the CHANGELOG carries the beta6 section")
 
 print()

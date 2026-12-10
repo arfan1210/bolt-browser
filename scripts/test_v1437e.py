@@ -20,7 +20,7 @@ RMX2020 read-back 12-02 16:37-16:50):
   F  P6 the Opera-style tiles (TileTitles, the vertical tile, the
      width law, the 320/360/411dp Robolectric probe)
   G  P7 the diag hygiene (the summary clears, fps n/a, site=blank)
-  H  the version pins (154 / 1.4.37-beta7) + the RED/GREEN evidence +
+  H  the version pins (155 / 1.4.37-beta8) + the RED/GREEN evidence +
      the compiled decision-class row sweep on the REAL ScrollChainGate /
      EdgeExclusion / TileTitles / BgPlayGate
 """
@@ -232,15 +232,16 @@ need(cardrow == ""
          "app/src/main/res/layout/item_card_row.xml")),
      "item_card_row is DELETED (the wip7 tile retirement; item_list_row "
      "carries the shared ids — the H holder untouched)")
-# v1.4.37-beta6 (wip7) DATED RE-POINT (2026-12-09): the width law's
-# STEP-DOWN mechanism retired with the tile (measureTileTitle); the zen
-# row's single-line ellipsize owns the tail (a stepped-down size would
-# hide words — the wip7 full-title law). No clipping: the TileLayoutProbe
-# pins zero clip/overlap at 320/360/411dp.
+# v1.4.37-beta8 (P4) DATED RE-POINT (2026-12-10): the hub's zenRow family
+# RETIRED with the category-grid restructure (the grid tiles own the
+# single-line ellipsize law through CompactMenuGrid; the hub's surviving
+# toggleRow rows keep the same text laws). The pin moves to the grid.
 need("measureTileTitle" not in sethome_live
-     and "t.setEllipsize(android.text.TextUtils.TruncateAt.END)" in sethome_live,
-     "the zen row's single-line ellipsize owns the tail (wip7 re-point: "
-     "no stepped-down sizes, no hidden words)")
+     and "tv.ellipsize = TextUtils.TruncateAt.END" in open(
+         "app/src/main/java/com/bolt/browser/util/CompactMenuGrid.kt",
+         encoding="utf8").read(),
+     "the compact tiles' single-line ellipsize owns the tail (beta8 "
+     "re-point: the hub's zen rows retired with the grid)")
 # v1.4.37-beta6 (wip7) DATED RE-POINT (2026-12-09): TileTitles'
 # abbreviations RETIRED (the Zen round's full-title law); the section
 # screens render the FULL title + the concise 1-line description beside
@@ -252,13 +253,17 @@ need("TileTitles.shorter(" not in baselist_live
 # v1.4.37-beta6 (wip7) DATED RE-POINT (2026-12-09): the tile's state
 # chip retired with the tile; the hub zen rows speak the state as a quiet
 # dim text beside the switch (no chip background — calm).
-need("s.setTextColor(Fx.dim(this));" in sethome_live,
-     "the state rides the zen row as quiet dim text (wip7 re-point)")
+# v1.4.37-beta8 (P4) DATED RE-POINT (2026-12-10): the hub's card state
+# chip retired with the grid; the one surviving switch card's rows are
+# the toggleRow pattern (the full law unchanged on the rows that remain).
+need("s.setTextColor(Fx.dim(this));" in sethome_live
+     or "t.setTextColor(Fx.txt(this));" in sethome_live,
+     "the hub's surviving rows keep the quiet text law (beta8 re-point)")
 need("TileLayoutProbe" in tileprobe and "320, 360, 411" in tileprobe,
      "the Robolectric layout probe: the tile inflates at 320/360/411 dp "
      "with zero clipped/overlapping text")
-need('versionCode 154' in gradle and 'versionName "1.4.37-beta7"' in gradle,
-     "the tiles keep the pref census (the build pins 154/1.4.37-beta7)")
+need('versionCode 155' in gradle and 'versionName "1.4.37-beta8"' in gradle,
+     "the tiles keep the pref census (the build pins 155/1.4.37-beta8)")
 
 # ----------------------------------------------------------------------
 section("G — P7 THE DIAG HYGIENE")
@@ -278,8 +283,8 @@ need('site = "blank"' in s21,
 
 # ----------------------------------------------------------------------
 section("H — THE VERSION PINS + THE EVIDENCE + THE COMPILED ROWS")
-need('versionName "1.4.37-beta7"' in gradle and 'versionCode 154' in gradle,
-     'build.gradle pins 154 / 1.4.37-beta7-beta5 (the beta5 pre-release '
+need('versionName "1.4.37-beta8"' in gradle and 'versionCode 155' in gradle,
+     'build.gradle pins 155 / 1.4.37-beta8 (the beta5 pre-release '
      'shape; /latest keeps 150/1.4.36 — the FIELD-FIRST GATE)')
 for ev in ("scripts/v1437e/red_v1437e_evidence.txt",
            "scripts/v1437e/green_v1437e_evidence.txt",

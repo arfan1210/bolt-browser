@@ -28,7 +28,7 @@ Sections:
   I  P9 the diag privacy sweep (F.diagHost at every URL emitter)
   J  P10 the settings hub (the three named fixtures + the search
      synonyms + the census)
-  K  the version pins (154 / 1.4.37-beta7) + the dated re-points
+  K  the version pins (155 / 1.4.37-beta8) + the dated re-points
 """
 import os
 import re
@@ -274,21 +274,25 @@ def main():
     need("Tabs & gestures" in sethome and "Site settings" in sethome
          and '"Userscripts"' in sethome,
          "the hub holds the stable sections (the maintainer's IA map)")
+    # v1.4.37-beta8 DATED RE-POINT (2026-12-10, P4 — the settings overhaul):
+    # the gesture rows came HOME — the hub is a compact 4-column category
+    # grid now (the 9 categories + the library destinations + ONE switch
+    # card), and the five chrome/gesture toggles live in Appearance's
+    # Motion & feedback (toolbarSwipe / edgeNav / pullToRefresh) + Surface
+    # & chrome (hideBarsScroll / urlBarBottom) groups. The wip7 census
+    # pinned the rows to the HUB; the beta8 census pins each row to its
+    # owning screen — exactly one screen per row, the same census law.
     for key in ["toolbarSwipe", "edgeNav", "pullToRefresh", "hideBarsScroll",
                 "urlBarBottom"]:
-        need(f'"{key}"' in sethome, f"the {key} toggle lives IN the hub")
-    need("edgeNav" not in appear or "prefs.set(\"edgeNav\"" not in appear,
-         "the gesture rows moved OUT of the theme screen (exactly one hub "
-         "section per row — the census)")
-    need("toolbarSwipe" not in appear or "prefs.set(\"toolbarSwipe\"" not in appear,
-         "the toolbar-swipe row moved too")
-    need("hideBarsScroll" not in appear or 'prefs.set("hideBarsScroll"' not in appear,
-         "hide-bars-on-scroll moved too")
+        need(f'prefs.set("{key}"' in appear,
+             f"the {key} toggle lives in Appearance (its owning screen)")
+        need(f'prefs.set("{key}"' not in sethome,
+             f"the {key} row left the hub (the grid owns the door)")
     need("siteSettingsOpener" in ba and "liveSiteHost" in ba,
          "the per-site sheet's SECOND door (one owner, two doors — the "
          "hub rings the live browser's sheet)")
-    need("Desktop site for this page" in sethome,
-         "the desktop row is named (fixture 2)")
+    need("Desktop site" in sethome,
+         "the desktop row is named (beta8 re-point: the search index)")
     need("tampermonkey" in sethome.lower() and "greasyfork" in sethome.lower()
          and "pc computer" in sethome.lower(),
          "the search synonyms are pinned (desktop/pc/computer; scripts/"
@@ -299,9 +303,9 @@ def main():
          "the userscripts manager is one tap from the hub (fixture 3)")
 
     section("K — THE VERSION PINS + THE DATED RE-POINTS")
-    need('versionCode 154' in gradle, "versionCode stays 151 (the "
+    need('versionCode 155' in gradle, "versionCode stays 151 (the "
          "maintainer's instruction: a pre-release asset)")
-    need('versionName "1.4.37-beta7"' in gradle, 'versionName '
+    need('versionName "1.4.37-beta8"' in gradle, 'versionName '
          '"1.4.37-beta6" (the beta3 pre-release shape; repin_gates_'
          '1437c.py --restore puts the pins back)')
     need("test_v1437c" in rel, "the rung is wired into release.sh's gate ladder")

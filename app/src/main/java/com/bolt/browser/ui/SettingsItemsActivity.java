@@ -694,16 +694,13 @@ public class SettingsItemsActivity extends BaseListActivity {
                                     + (f / 1024 / 1024) + " MB)"
                                     : "Web engine caches cleared"));
                 }, "bolt-repair").start()));
-        // v1.3.39 — FULLSCREEN NOTCH toggle (the fullscreen card itself is on
-        // the surface settings home).
-        Row notch = toggle(R.drawable.ic_expand, "Fullscreen uses notch area",
-                com.bolt.browser.util.Fullscreen.notch(this), (b, on) -> {
-                    prefs.set("fullscreenNotch", on);
-                    Fx.skinGen++;     // the browser re-applies on next resume
-                });
-        notch.sub = "Draw the page into the camera cutout for true edge-to-edge";
-        notch.section = "Display";
-        rows.add(notch);
+        // v1.4.37-beta8 (P6d): the FULLSCREEN NOTCH toggle RETIRED here —
+        // v1.4.37-beta8's P4 moved the row into Appearance's Surface &
+        // chrome group ("Use the notch area") and the move left this copy
+        // behind: two live toggles for one pref, two labels, two doors
+        // (One Element = One Place). The skinGen bump left with it — the
+        // reload-gate budget: SettingsItems holds ZERO recreate-channel
+        // bumps now; the notch's layout-level bump lives in Appearance.
         // v1.3.39 — NIGHT SCREEN FILTER (menu-3 #9): intensity + auto
         // schedule ("configure automatic on and off with set up times").
         Row nOn = toggle(R.drawable.ic_moon, "Night screen",

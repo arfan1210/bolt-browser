@@ -166,9 +166,21 @@ if "instanceof com.bolt.browser.ui.BrowserActivity" not in app:
 
 # ---- 6. skinGen++ sites are all user-initiated layout-level changes ----
 allowed = {
-    "ui/AppearanceActivity.java": 4,      # skin / mode / urlBarBottom / accent
-    "ui/BrowserActivity.java": 1,         # fullscreen toggle (applies in-window)
-    "ui/SettingsItemsActivity.java": 1,   # fullscreen notch toggle
+    # v1.4.37-beta8 re-point (2026-12-10, P6d): P4's Surface & chrome group
+    # moved the fullscreen + notch rows in from SettingsItemsActivity (the
+    # same layout-level recreates they already were — insets + bar
+    # geometry); the adaptive-glass row rides the LIVE noteGlassLum channel
+    # (a bar repaint on resume, never a recreate)
+    "ui/AppearanceActivity.java": 6,      # skin / mode / urlBarBottom / accent / fullscreen / notch
+    # v1.4.37-beta8 re-point (2026-12-10, P6d): the surface sheet's theme
+    # quick-toggle is the sanctioned MODE door (the same recreate
+    # Appearance's legacy row owns; skinGen, not themeHash, because a
+    # follow-system flip can change the stored mode without flipping
+    # isDark); the sheet's fullscreen tile rides toggleFullscreenMode (the
+    # in-window door, its own sanctioned bump) and its glass tile rides
+    # the LIVE channel
+    "ui/BrowserActivity.java": 2,         # fullscreen toggle (applies in-window) + the theme quick-toggle
+    "ui/SettingsItemsActivity.java": 0,  # v1.4.37-beta8 (2026-12-10): the notch row moved to Appearance — ZERO recreate-channel bumps (the old budget was 1 for it)
     "ui/SettingsHomeActivity.java": 2,    # fullscreen toggle + the hub's dock flip (v1.4.37-beta3 re-point, 2026-12-01: the P10 hub moved the urlBarBottom row here from AppearanceActivity — the same chrome re-layout recreate the old row was allowed)
 }
 for p in sorted(BASE.glob("**/*.java")) + sorted(BASE.glob("**/*.kt")):

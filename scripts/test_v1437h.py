@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_v1437h.py — the v1.4.37-beta7 gate (ELECTRIC ZEN — the motion +
 thumb-zone round). Pins the Gemini field-audit round on top of the wip7
-calm tree (versionCode 154 / versionName "1.4.37-beta7"; the beta7
+calm tree (versionCode 155 / versionName "1.4.37-beta8"; the beta7
 PRE-RELEASE on BOTH repos, /latest keeps serving 150/1.4.36):
 
   A  THE TEXT-OVERLAP LAWS (the audit's fontScale round): zenToggleGrid
@@ -53,7 +53,7 @@ PRE-RELEASE on BOTH repos, /latest keeps serving 150/1.4.36):
      crossfade (TransitionDrawable 220ms + the paint-signature guard);
      the HoverButton magnetic edge snap; the warm wallpaper inks;
      confirmExit's stock AlertDialog retired (the choice sheet)
-  H  VERSION PINS: 154 / 1.4.37-beta7 + the CHANGELOG section
+  H  VERSION PINS: 155 / 1.4.37-beta8 + the CHANGELOG section
 """
 import os
 import re
@@ -115,34 +115,32 @@ need("label.includeFontPadding = false" in MENU and "val llp = LinearLayout.Layo
      "zenToggleGrid: match-width labels + no font padding")
 need("v.minimumHeight = Fx.dp(c, 92)" in MENU,
      "cardStrip: the 92dp card minimum")
-need("card.setMinimumHeight(Fx.dp(this, 52))" in SETHOME
-     and "s.setMaxWidth(Fx.dp(this, 118))" in SETHOME,
-     "the hub rows: 52dp minimum + the 118dp state-chip cap")
+# v1.4.37-beta8 DATED RE-POINT (2026-12-10, P4): the hub's CARD ROWS
+# retired with the category grid — the two live rows are the ONE compact
+# switch card (toggleRow: 40dp icon + weighted text + the anchored hint);
+# the text-overlap law rides the grid tiles' 74dp minimum (section D)
+need("row.addView(iv, new LinearLayout.LayoutParams(Fx.dp(this, 40), Fx.dp(this, 40)))" in SETHOME
+     and "LinearLayout.LayoutParams(0, -2, 1f)" in SETHOME
+     and "BoltHintPopup.attach(row, title, hint)" in SETHOME,
+     "the hub's compact switch card: the weighted text column + the anchored "
+     "hold-to-explain (beta8 re-point)")
 need("clp.rightMargin = Fx.dp(this, 10)" in ZENSUB
      and "t.includeFontPadding = false" in ZENSUB,
      "zenRowCard: the weighted text column + the 10dp trailing margin")
 
 # ---------------------------------------------------------------- B
-section("B. THE BOTTOM TAB STRIP + THE SURFACE TRIGGER")
-need('android:id="@+id/tab_strip"' in XML and 'android:id="@+id/tab_strip_items"' in XML,
-     "activity_browser: the tab strip rides above the bottom bar")
-need('android:id="@+id/tab_strip_rail"' in XML and 'android:id="@+id/btn_surface"' in XML,
-     "the 3dp kinetic rail + the surface trigger")
-need("btn_surface" in XML and "@drawable/ic_bars" in XML,
-     "the 3-bar surface-settings trigger (ic_bars)")
-need("protected void rebuildTabStrip()" in BA and "tabStripSig" in BA,
-     "rebuildTabStrip + the cheap-signature guard")
-need("tm.tabs.size() > 1" in BA and "showTab(idx)" in BA,
-     "the strip renders 2+ tabs only; a pill tap switches in place")
-need("protected void positionStripRail(boolean animated)" in BA
-     and "OvershootInterpolator(1.2f)" in BA,
-     "the rail's spring glide (Overshoot 1.2f)")
-need("tabStrip.setOnScrollChangeListener" in BA,
-     "the rail tracks the strip's scroll")
-need("chrome.addView(strip, shelf != null ? 3 : 2)" in BA,
-     "applyChromeLayout's flip carries the strip (both layouts)")
-need("tabStripInsetPx()" in BA,
-     "the strip rides the content-inset math (never eats the page when alone)")
+section("B. THE BOTTOM BAR (beta8: the inline strip retired)")
+# v1.4.37-beta8 DATED RE-POINT (2026-12-10, P1 — Gemini's de-clutter §1):
+# the inline tab strip RETIRED (pills, kinetic rail, halo, insets + the
+# slide wiring all left with it; the numbered TABS BUTTON rides the bar
+# right of Home — the full retirement is pinned by test_v1437i section A).
+# The laws that stay HERE: the surface trigger + the bars remap slot.
+need("tab_strip" not in XML and "rebuildTabStrip" not in BA
+     and "tabStripInsetPx" not in BA,
+     "the inline tab strip is GONE (no ids, no rebuild, no inset math)")
+need("btn_surface" in XML and "@drawable/ic_menu_3bars" in XML,
+     "the surface trigger wears the clean 3-bar menu glyph (beta8: "
+     "ic_menu_3bars — the chevrons stay Fullscreen's)")
 need('quickPress("bars", v)' in BA,
      "btn_surface's long-press rides the remap machinery (the bars slot)")
 need('"bars"' in QA and '"back", "forward", "home", "tabs", "overflow", "bars"' in QA,
@@ -163,10 +161,12 @@ need("onViewDetachedFromWindow" in HINT,
      "auto-dismiss when the anchor leaves the window")
 need("BoltHintPopup.attach" in SETHOME and "MenuCards.explain(card, this, title, desc)" not in SETHOME,
      "the hub rows carry the popup (the toast retired from the surface)")
-need('hubCard(host, icon, title, "", sub, null, open)' in SETHOME,
-     "THE TITLE-ONLY LAW: door rows carry no state line")
-need("if (state != null && !state.isEmpty()) card.addView(s, slp);" in SETHOME,
-     "the state chip renders ONLY a real state (On/Off/live)")
+need('hubCard(host, icon, title, "", sub, null, open)' not in SETHOME
+     and 'hubCard(' not in SETHOME,
+     "THE TITLE-ONLY LAW (beta8 re-point): the hub's card rows retired with "
+     "the grid — the surface carries tiles + hints, never state lines")
+need("CompactMenuGrid.action(" in SETHOME,
+     "the state chip renders ONLY in the deep rows (the hub is a tile grid)")
 need("WallpaperAdjustActivity : ZenSubActivity()" in WALL
      and "setContentView(R.layout.activity_generic_list)" not in WALL,
      "WallpaperAdjustActivity MIGRATED onto ZenSubActivity")
@@ -179,8 +179,10 @@ need("cell.minimumHeight = Fx.dp(c, 74)" in GRID,
      "the 74dp tile minimumHeight")
 need("tv.includeFontPadding = false" in GRID and "tv.maxLines = 1" in GRID,
      "the single-line ellipsized label (the fontScale law)")
-need("index * 18L" in GRID and "200L" in GRID,
-     "the staggered kinetic entrance (18ms/tile)")
+need("index * 28L" in GRID and "coerceAtMost(280L)" in GRID
+     and "Motion.ms(c, 320L)" in GRID,
+     "the staggered kinetic entrance (28ms/tile cap 280ms + the 320ms "
+     "glide — beta8's Motion re-point; Off renders at rest)")
 need("BoltHintPopup.attach(cell" in GRID and "MenuCards.press(cell)" in GRID,
      "every tile: the hold-to-explain + the shared press")
 need("CompactMenuGrid.build(this, tiles)" in BA,
@@ -201,14 +203,19 @@ need("3200L" in HALO and "ValueAnimator.INFINITE" in HALO,
      "the 3.2s seamless loop")
 need("paintFill: Boolean" in HALO and "if (paintFill)" in HALO,
      "the two modes (filled background / transparent foreground)")
-need("new com.bolt.browser.util.BoltTabHighlightDrawable(" in BA
-     and "stripHalo" in BA,
-     "the strip's active pill wears the halo")
+# v1.4.37-beta8 DATED RE-POINT (2026-12-10, P2): the strip's stripHalo
+# left with the strip — the halo rides the deck now (the loose card, the
+# group card, the member row: pinned by test_v1437i section B)
 need("new com.bolt.browser.util.BoltTabHighlightDrawable(" in TABS
      and "deckHalo" in TABS,
      "the deck's active card wears the halo foreground")
-need("lifecycleHalted" in BA and "deckLifecycleHalted" in TABS,
-     "THE BATTERY LAW: the paused flags stop the animators")
+# v1.4.37-beta8 (P2 — the multi-instance law): BA's strip-scoped
+# lifecycleHalted left with the strip; the deck keeps its own gate and
+# the map's detach listeners own every recycled/dismissed view
+need("deckLifecycleHalted" in TABS
+     and "if (deckLifecycleHalted) halo.stop(); else halo.start();" in TABS,
+     "THE BATTERY LAW: the paused flag stops the deck's animators (the "
+     "multi-instance map is pinned by test_v1437i section B)")
 need("onViewRecycled" in TABS,
      "a recycled active card never keeps an animator running")
 
@@ -238,9 +245,10 @@ need("performExitClear" in BA and "Mode.SHUTDOWN" in BA,
 
 # ---------------------------------------------------------------- G
 section("G. THE MICRO-INTERACTIONS")
-need("scaleX(0.92f).scaleY(0.92f).setDuration(80L)" in MENU
+need("Motion.ms(x.context, 110L)" in MENU and "Motion.ms(x.context, 160L)" in MENU
      and "OvershootInterpolator(1.35f)" in MENU,
-     "the spring press (0.92f/80ms + the 160ms overshoot release)")
+     "the spring press (0.92f at Motion 110ms + the 160ms overshoot "
+     "release — beta8's Motion re-point)")
 need("OvershootInterpolator(1.35f)" in BA,
      "pressFxBar's release springs too")
 need("THE TAB-COUNTER ODOMETER" in BA and "withEndAction" in BA,
@@ -250,9 +258,10 @@ need("public static void morphSheet(Dialog d, View content)" in UI
      "Ui.morphSheet (PathInterpolator 240ms + the 0.55 scrim)")
 need("com.bolt.browser.util.Ui.morphSheet(d, sc)" in BA,
      "the menu sheet rides the morph")
-need("protected void crossfadeBar(" in BA and "startTransition(220)" in BA
+need("protected void crossfadeBar(" in BA and "startTransition((int) cfMs)" in BA
      and "lastGlassSig" in BA,
-     "the glass crossfade (TransitionDrawable + the paint-signature guard)")
+     "the glass crossfade (TransitionDrawable + the paint-signature guard; "
+     "Motion-scaled — beta8's re-point)")
 need("THE MAGNETIC EDGE SNAP" in FULL and "OvershootInterpolator(1.15f)" in FULL,
      "the HoverButton magnetic edge snap")
 need("ZenTokens.ACCENT_DARK" in WALLPAPERS and "0xFF00E5C0" not in WALLPAPERS,
@@ -262,10 +271,10 @@ need("Ui.choiceSheet(this, getString(R.string.exit_browser)" in BA,
 
 # ---------------------------------------------------------------- H
 section("H. VERSION PINS")
-need("versionCode 154" in GRADLE, "versionCode 154")
-need('versionName "1.4.37-beta7"' in GRADLE, 'versionName "1.4.37-beta7"')
-need(re.search(r"## \[1\.4\.37-beta7\]", CHANGELOG) is not None,
-     "the CHANGELOG carries the beta7 section")
+need("versionCode 155" in GRADLE, "versionCode 155")
+need('versionName "1.4.37-beta8"' in GRADLE, 'versionName "1.4.37-beta8"')
+need(re.search(r"## \[1\.4\.37-beta8\]", CHANGELOG) is not None,
+     "the CHANGELOG carries the beta8 section")  # v1.4.37-beta8 re-point (2026-12-10): the tree moved to 155/beta8, so this history gate rides the CURRENT pin (the beta7 section stays checked by test_v1437i's own pins)
 
 print()
 if FAILS:

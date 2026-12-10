@@ -620,6 +620,9 @@ public class BrowserActivity extends AppCompatActivity {
         // accent/light-dark toggle already used)
         themeHash = Fx.accent(this) + (prefs.isDark() ? 1 : 0) * 100000 + prefs.skin() * 10000000;
         seenGen = Fx.skinGen;
+        // v1.4.37-beta8 (P6d): the glass tracker starts from the real pref
+        // so the first resume never re-drives a phantom change
+        glassAdaptiveSeen = prefs.b("adaptiveGlass", true);
         // v1.3.13: WebViews are owned by their creating ACTIVITY. Any WebView
         // still held by the app-scoped TabManager belongs to a previous
         // (destroyed) activity instance — zombie playback leftovers. They
@@ -1153,6 +1156,18 @@ public class BrowserActivity extends AppCompatActivity {
             recreate();
             return;
         }
+        // v1.4.37-beta8 (P6d): adaptive-glass changes made in Appearance
+        // ride the LIVE channel here — noteGlassLum reads the pref at
+        // every sample, so we re-drive the verdict as a bar REPAINT
+        // (applySkinChrome), never a WebView-destroying recreate
+        try {
+            boolean glassNow = prefs.b("adaptiveGlass", true);
+            if (glassNow != glassAdaptiveSeen) {
+                glassAdaptiveSeen = glassNow;
+                lastGlassSample = 0;   // bypass the 400 ms debounce
+                sampleGlass();
+            }
+        } catch (Throwable ignored) {}
         syncFromTabManager();
         // v1.3.53: home-CONTENT changes (a favicon landed, wallpaper style
         // adjusted, suggested-sites toggled) rebuild ONLY the home view —
@@ -7916,6 +7931,11 @@ public class BrowserActivity extends AppCompatActivity {
      *  runs on the PixelSnap worker so it never jankies the UI thread and
      *  keeps working on skins/APIs where the blur views are absent. */
     private long lastGlassSample;
+    /** v1.4.37-beta8 (P6d): the adaptive-glass pref is LIVE (noteGlassLum
+     *  reads it at every sample) — this tracker lets onResume notice a
+     *  change made in Appearance and re-drive the verdict as a bar REPAINT
+     *  instead of the WebView-destroying recreate the old toggle armed. */
+    protected boolean glassAdaptiveSeen = true;
     protected void sampleGlass() {
         try {
             if (!Fx.isGlass(this)) return;
@@ -16896,6 +16916,12 @@ public class BrowserActivity extends AppCompatActivity {
                         Ui.choiceSheet(this, getString(R.string.mode), modeNames,
                                 prefs.i("theme", 1), w -> {
                                     prefs.set("theme", w);
+                                    // v1.4.37-beta8 (P6d): the sanctioned
+                                    // MODE channel (the same layout-level
+                                    // recreate Appearance's legacy row owns —
+                                    // skinGen, not themeHash, because a
+                                    // follow-system flip can change the
+                                    // stored mode without flipping isDark)
                                     Fx.skinGen++;
                                     showSurfaceSheet();   // re-render the strip
                                 });
@@ -16904,17 +16930,26 @@ public class BrowserActivity extends AppCompatActivity {
                     R.drawable.ic_expand, getString(R.string.fullscreen_mode),
                     "Edge-to-edge pages — every bar hidden, the floating chevron brings them back",
                     com.bolt.browser.util.Fullscreen.on(this), () -> {
-                        prefs.set(com.bolt.browser.util.Fullscreen.PREF,
-                                !com.bolt.browser.util.Fullscreen.on(this));
-                        Fx.skinGen++;
+                        // v1.4.37-beta8 (P6d): the sheet's tile rides the
+                        // legacy IN-WINDOW door — the old copy here bumped
+                        // skinGen and then did NOTHING to this window, so
+                        // fullscreen applied only at the next pause+resume
+                        // (a surprise recreate + reload, the v1.3.53 class)
+                        toggleFullscreenMode();
                         showSurfaceSheet();
                     }));
             toggles.add(new com.bolt.browser.util.MenuCards.Toggle(
                     R.drawable.ic_droplet, "Glass",
                     "The glass bars adapt to the content under them; off keeps the calm fixed glass",
                     prefs.b("adaptiveGlass", true), () -> {
+                        // v1.4.37-beta8 (P6d): the LIVE channel, never the
+                        // recreate one — noteGlassLum reads this pref at
+                        // every sample, so we just re-drive the verdict now
+                        // (a bar repaint; no WebView dies, nothing reloads)
                         prefs.set("adaptiveGlass", !prefs.b("adaptiveGlass", true));
-                        Fx.skinGen++;
+                        glassAdaptiveSeen = prefs.b("adaptiveGlass", true);
+                        lastGlassSample = 0;   // bypass the 400 ms debounce
+                        sampleGlass();
                         showSurfaceSheet();
                     }));
             toggles.add(new com.bolt.browser.util.MenuCards.Toggle(

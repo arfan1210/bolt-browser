@@ -444,6 +444,69 @@ patches in `download/` BEFORE risky ops), and the keystore discipline
 any use). The v1.4.29 session then proved the recovery path end to
 end in a fresh sandbox.
 
+**v1.4.37-beta8 — GEMINI'S DECLUTTER + MOTION** (the thirty-eighth
+session, 2026-12-10; full mechanics: test_v1437i.py the 100th rung +
+CHANGELOG [1.4.37-beta8]). The maintainer passed Gemini's SECOND audit
+(the beta7 tree) to Zai ("Think carefully and do every step correctly
+and review properly to ensure the final version has no errors.").
+THE BOTTOM BAR RE-SHAPE (§1): the inline tab strip RETIRED (pills, the
+kinetic rail, halo + insets all left with it — tab switching owns ONE
+numbered badge); the NUMBERED TABS BUTTON rides the bar directly right
+of Home (tap = the switcher, long-press = the remappable tabs slot; the
+capsule's count pill retired — no duplicates); the surface trigger
+wears the clean 3-bar menu glyph (ic_menu_3bars — the fullscreen
+chevrons stay where they belong); the bar reads back/forward/home/tabs/
+bars = QuickActions.BUTTONS exactly. THE UNIVERSAL ARC-PULSE (§2): the
+stray active-tab underline GONE (BoltTabHighlightDrawable is the only
+active indicator); the halo rides the active LOOSE card + the GROUP
+card holding the active tab + the active member row inside an open
+group sheet; the multi-instance LIFECYCLE — a view→drawable map owns
+one drawable per attached view, each with a detach listener that stops
++ clears it, onPause stops every instance, onResume restarts only the
+attached ones. THE MOTION LAW (§3): util/Motion.kt — ONE Animation-speed
+pref (Off/Fast/Normal/Slow, default Normal) scaling EVERY transition;
+activity opens read 380ms Normal XMLs (+220/560 pairs, Off snaps 0/0)
+routed through startActivity choke points + the back doors; sheets
+340/260; the grid's 28ms stagger cap 280 + 320ms glide; the halo's
+tiered orbit with the CLEAN STATIC ARC on Off; LightningFx honors the
+tier; the browser's bar slides, veil, settles, crossfade + odometer all
+Motion-scaled; the setting lives in the surface sheet + Appearance →
+Motion & feedback + the Search index. THE SETTINGS OVERHAUL (§4):
+Appearance's four segregated groups (Buttons & bars / Surface & chrome /
+Motion & feedback / Start page & cards); the bars button opens the
+SURFACE SETTINGS SHEET (Theme/Fullscreen/Glass/Speed quick toggles over
+the category tiles — every tile explains itself on hold); the hub is a
+compact 4-column category grid + ONE switch card (Fullscreen + Ad
+shield); the overflow's Settings tile retired; every moved row
+re-pointed in the Search index. THE SIX VERIFIED BUGS (§5): TabTrash's
+reversed-index restore (restores match by url+timestamp — prune-proof),
+WatchLater's inverted read/unread sort, FullShot's inverted Y stitch,
+EnginesActivity's unbraced template + dead explainer + error-path input
+loss, WallpaperAdjust's SHARED LayoutParams, BoltHintPopup's listener
+leak. THE STOCK-DIALOG RETIREMENT (§4C): ~70 stock AlertDialogs retired
+across every audited surface — Ui.askSheet/inputSheet/noticeSheet/
+showFormSheet (the FormSave gate keeps typed input on validation
+failure). THE REVIEW PASS (this session): TWO GAPS caught where the P3/
+P5 commit messages claimed fixes the diffs lacked (BrowserActivity's
+startActivity choke point carried the comment but not the
+Motion.applyActivityOpen call; FullShot's +yOff stitch was never in the
+P5 file list); the reload-gate compliance — adaptive glass rides the
+LIVE noteGlassLum channel (a bar repaint on resume, never a recreate;
+glassAdaptiveSeen tracker), the surface sheet's fullscreen tile rides
+toggleFullscreenMode (the in-window door — the old copy bumped skinGen
+and did nothing to the live window), the notch row de-duplicated out of
+SettingsItems (One Element = One Place); the repin-sweep suffix-chain
+repaired (30 message-string tails collapsed; the sweep's loop order
+fixed longest-first so it never compounds again); NINE dated gate
+re-points (test_v1378's tabs entry, test_v1395's fallback rows,
+test_v146's snackbar window, test_v149's tabOptions window, the
+reload-gate budget, test_v1437c's gesture census, test_v1437d's hub
+grid, test_v1437f/g's count-pill retirement, test_v1437h's strip/
+halo/hub families). VERIFIED: the FULL ladder 99/99 ALL GREEN
+(test_v1437i the 100th rung); the FULL Robolectric suite 57/57; the
+APK signed with the maintainer's key, 3,576,066 B (+19,741 B over
+Electric beta7; the size law holds), sha256 `231f0400…`.
+
 **v1.4.37-beta7 — ELECTRIC ZEN** (the thirty-seventh session, 2026-12-10;
 full mechanics: test_v1437h.py the 99th rung + CHANGELOG [1.4.37-beta7]).
 The maintainer passed Gemini's full-codebase audit of the wip/v1437 tree

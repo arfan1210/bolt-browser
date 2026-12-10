@@ -236,6 +236,8 @@ public class AppearanceActivity extends AppCompatActivity {
                         + "the floating chevron button brings them back",
                 com.bolt.browser.util.Fullscreen.on(this),
                 on -> {
+                    // skinGen stays (the reload-gate budget): edge-to-edge
+                    // is a LAYOUT-level change — insets + bar geometry
                     prefs.set(com.bolt.browser.util.Fullscreen.PREF, on);
                     Fx.skinGen++;
                 }));
@@ -243,6 +245,8 @@ public class AppearanceActivity extends AppCompatActivity {
                 "In fullscreen, stretch the page into the cutout band too",
                 com.bolt.browser.util.Fullscreen.notch(this),
                 on -> {
+                    // skinGen stays (the reload-gate budget): the cutout
+                    // band stretch is a LAYOUT-level change (window insets)
                     prefs.set(com.bolt.browser.util.Fullscreen.PREF_NOTCH, on);
                     Fx.skinGen++;
                 }));
@@ -251,8 +255,12 @@ public class AppearanceActivity extends AppCompatActivity {
                         + "tint themselves to match; off keeps the calm fixed glass",
                 prefs.b("adaptiveGlass", true),
                 on -> {
+                    // v1.4.37-beta8 (P6d): NEVER the recreate channel —
+                    // noteGlassLum reads this pref LIVE at every sample, so
+                    // the browser re-drives it as a bar REPAINT on resume
+                    // (the reload-gate law: skinGen is for layout-level
+                    // changes only; this is a tint)
                     prefs.set("adaptiveGlass", on);
-                    Fx.skinGen++;
                 }));
 
         // ---- Group 3: Motion & feedback ----
