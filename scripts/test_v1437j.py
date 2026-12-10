@@ -2,7 +2,7 @@
 """test_v1437j.py — the v1.4.37-beta9 gate (GEMINI'S INTERACTION +
 HIERARCHY round). Pins Gemini's third audit — seven audited tasks, every
 one inspected-first — on top of the DECLUTTER + MOTION round (versionCode
-156 / versionName "1.4.37-beta12"; the beta9 PRE-RELEASE on BOTH repos,
+156 / versionName "1.4.37-beta13"; the beta9 PRE-RELEASE on BOTH repos,
 /latest keeps serving 150/1.4.36):
 
   A  T1 — THE TOP-BAR RELOAD/STOP: btn_reload rides activity_browser
@@ -121,8 +121,9 @@ need('new Tile("webdark"' in QT and 'new Tile("night"' in QT
      "the tile registry carries both card families' controls "
      "(display: webdark/night; browsing: adshield/datasaver/barpos)")
 need("private View qsTileCell" in BA
-     and "ZenTokens.elevated(this)" in BA,
-     "the tile cell builder (the ON/OFF paint — the inset card's successor)")
+     and "return com.bolt.browser.util.Ui.zenTile(this, t.icon, t.label," in BA,
+     "the tile cell builder (the ON/OFF paint — the inset card's successor; "
+     "v1.4.37-beta13 re-point: the elevated paint lives in Ui.zenTile now)")
 need("ZenTokens.divider(this)" in BA,
      "the hairline between the pages and the fixed dock")
 need('case "webdark": return prefs.webDark();' in BA
@@ -164,7 +165,7 @@ need("class SwipeDismissLayout" in UI and "Motion.ms(getContext(), 200L)" in UI,
      "the dragged exit is Motion-scaled")
 
 print()
-print("D. THE LIGHTNING UPGRADE (T4 — beta12 re-point: the radial family")
+print("D. THE LIGHTNING UPGRADE (T4 — beta13 re-point: the bolt-zoom family")
 print("-" * 64)
 # v1.4.37-beta12 DATED RE-POINT (2026-12-10, P7 — THE RADIAL EMBER
 # FAMILY): the PathMeasure bolt propagation RETIRED with the jagged
@@ -172,10 +173,17 @@ print("-" * 64)
 # (the rings + the blooms + the ember, measured from the exact viewport
 # center each frame). The pin re-homes to the radial law: centerRadius
 # + ringLayers + the eased-cubic smoothness (no flicker function).
-need("private fun centerRadius(w: Float, h: Float): Float" in FX
-     and "private fun ringLayers(c: Canvas, cx: Float, cy: Float, r: Float, alpha: Int)" in FX
+# v1.4.37-beta13 DATED RE-POINT (2026-12-11, P7 — THE BOLT-ZOOM FAMILY,
+# the maintainer's field ask: "the radial circle animation is not nice
+# either. Maybe use a bolts logo shaped lightning zooming in and out of
+# the screen from the center of screen"): the RINGS RETIRED — the mark
+# itself is the animation now (the launcher's bolt glyph as a hand-built
+# Path zooming in/out from the exact viewport center). The pin re-homes
+# to the bolt law: boltShape + drawBolt + the eased-cubic smoothness.
+need("private val boltShape = Path().apply {" in FX
+     and "private fun drawBolt(c: Canvas, cx: Float, cy: Float," in FX
      and "private fun easeOutCubic(t: Float): Float" in FX,
-     "the center-radial geometry (centerRadius + ringLayers + the eased cubic)")
+     "the center-out bolt-zoom geometry (boltShape + drawBolt + the eased cubic)")
 need("PathMeasure" not in FX and "flickerEnergy" not in FX,
      "the jagged bolt + the flicker phase RETIRED (the cheap-effect fix)")
 need("Mode.STARTUP -> 820L" in FX and "Mode.NEW_TAB -> 650L" in FX
@@ -184,8 +192,8 @@ need("Mode.STARTUP -> 820L" in FX and "Mode.NEW_TAB -> 650L" in FX
 need("import android.graphics.BlurMaskFilter" not in FX
      and "BlurMaskFilter(" not in FX and "setLayerType(LAYER_TYPE_SOFTWARE" not in FX,
      "the heavy BlurMaskFilter + software layer RETIRED (usage gone; the history comments keep the words)")
-need("private val strokes = Array(3)" in FX,
-     "the three layered strokes")
+need("private val fills = Array(3)" in FX,
+     "the three layered fills (beta13 re-point: the bolt-zoom paint law)")
 # v1.4.37-beta10 DATED RE-POINT (2026-12-10, P3 — THE THEME-ACCORDANCE
 # LAW): the core pair rides the halo's own derivation now (the live
 # accent blended ~62% toward white — the theme's lit color on every
@@ -275,9 +283,9 @@ need("buildScripts(rows);" in ITEMS and 'cat(R.drawable.ic_script' not in DEEP
      "LAYER 4: the scripts fold (buildScripts rides buildAdvanced; the cat row retired)")
 need("BackupActivity" in ITEMS,
      "LAYER 4: the Backup door rides its named category")
-need("versionCode 159" in GRADLE, "versionCode 159")
-need('versionName "1.4.37-beta12"' in GRADLE, 'versionName "1.4.37-beta12"')
-need(re.search(r"## \[1\.4\.37-beta12\]", CHANGELOG) is not None,
+need("versionCode 160" in GRADLE, "versionCode 160")
+need('versionName "1.4.37-beta13"' in GRADLE, 'versionName "1.4.37-beta13"')
+need(re.search(r"## \[1\.4\.37-beta13\]", CHANGELOG) is not None,
      "the CHANGELOG carries the beta9 section")
 need(re.search(r"## \[1\.4\.37-beta8\]", CHANGELOG) is not None,
      "the beta8 section survives as history (the pre-release stays live)")

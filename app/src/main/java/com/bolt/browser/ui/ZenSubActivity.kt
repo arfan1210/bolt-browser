@@ -44,6 +44,12 @@ abstract class ZenSubActivity : AppCompatActivity() {
     /** the screen's title (18sp medium, set in the top bar). */
     protected open val zenTitle: String = ""
 
+    /** v1.4.37-beta13 (P3) — screens that own their own scrolling (the grid
+     *  editor's RecyclerView) set this FALSE: the content column attaches
+     *  DIRECTLY to the chrome (a RecyclerView inside the base ScrollView
+     *  would never scroll — nested scrolling steals the touch stream). */
+    protected open val zenScroll: Boolean = true
+
     /** the scrollable content column (16dp screen padding). */
     protected lateinit var zenContent: LinearLayout
         private set
@@ -85,15 +91,19 @@ abstract class ZenSubActivity : AppCompatActivity() {
         root.addView(line, LinearLayout.LayoutParams(-1, Math.max(1, Fx.dp(this, 1))))
 
         // ---- the scroll column (16dp screen padding; 8dp item / 20dp gaps)
-        val scroller = ScrollView(this)
-        scroller.setFillViewport(true)
-        scroller.overScrollMode = View.OVER_SCROLL_NEVER
         zenContent = LinearLayout(this)
         zenContent.orientation = LinearLayout.VERTICAL
         val pad = Fx.dp(this, ZenTokens.PAD_SCREEN_DP)
         zenContent.setPadding(pad, Fx.dp(this, 12), pad, Fx.dp(this, 20))
-        scroller.addView(zenContent, LinearLayout.LayoutParams(-1, -2))
-        root.addView(scroller, LinearLayout.LayoutParams(-1, 0, 1f))
+        if (zenScroll) {
+            val scroller = ScrollView(this)
+            scroller.setFillViewport(true)
+            scroller.overScrollMode = View.OVER_SCROLL_NEVER
+            scroller.addView(zenContent, LinearLayout.LayoutParams(-1, -2))
+            root.addView(scroller, LinearLayout.LayoutParams(-1, 0, 1f))
+        } else {
+            root.addView(zenContent, LinearLayout.LayoutParams(-1, 0, 1f))
+        }
 
         setContentView(root)
         buildContent(zenContent)

@@ -925,6 +925,13 @@ python3 scripts/test_v1437l.py
 # sheet) + THE RADIAL EMBER FAMILY (every lightning animation blooms
 # from the exact center); versionCode 159 / versionName 1.4.37-beta12)
 python3 scripts/test_v1437m.py
+
+# v1.4.37-beta13 (THE DOCK-TILE ROUND): the three-tile last line + the
+# customizable middle button, the square-ish tile geometry, the in-sheet
+# grid editor, the fast-scroll fix, the colour-row width fix + the group
+# sheet swipe-to-delete, the bolt-zoom lightning family + the
+# skin-accordance law (the zen surfaces follow the live skin's hue)
+python3 scripts/test_v1437n.py
 mark gates
 fi
 

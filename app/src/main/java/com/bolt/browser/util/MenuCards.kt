@@ -35,12 +35,15 @@ object MenuCards {
             @JvmField val onClick: Runnable)
 
     /**
-     * The horizontal card tier. Cards: ~80dp wide with a REAL 6dp gap
-     * between them (v1.3.40 de-congestion: cards used to touch edge to
-     * edge, which read as one crowded band), icon container + a 12sp
-     * single-line label (uniform — the field report's "keep all the
-     * shortcuts uniform" instinct, applied to menus), card background per
-     * skin, ripple, haptics. Long-press = the explainer popup.
+     * The horizontal card tier. v1.4.37-beta13 (P6) — THE TILE-LAW
+     * REWORK (the maintainer's ask: "the tiles inside the top left site
+     * settings are completely different. Make sizes, feel, colours,
+     * look same for the same type of item"): every card renders through
+     * THE ONE TILE RECIPE (Ui.zenTile — the same surface, glyph, label,
+     * press and hold-to-explain the quick settings matrix and the 3-dot
+     * grids paint) at the canonical Ui.tileSide, so a card in the site
+     * sheet reads as the same item as a quick settings tile. The cards
+     * keep their real 6dp gaps and the horizontal strip.
      */
     @JvmStatic
     fun cardStrip(c: Context, cards: List<Card>): View {
@@ -52,7 +55,8 @@ object MenuCards {
         strip.setPadding(pad, Fx.dp(c, 2), pad, Fx.dp(c, 2))
         for (card in cards) {
             val cv = cardView(c, card)
-            val lp = cv.layoutParams as? LinearLayout.LayoutParams ?: LinearLayout.LayoutParams(-2, -2)
+            val lp = cv.layoutParams as? LinearLayout.LayoutParams
+                    ?: LinearLayout.LayoutParams(-2, -2)
             lp.marginStart = Fx.dp(c, 3)
             lp.marginEnd = Fx.dp(c, 3)
             cv.layoutParams = lp
@@ -63,52 +67,15 @@ object MenuCards {
     }
 
     private fun cardView(c: Context, card: Card): View {
-        val v = LinearLayout(c)
-        v.orientation = LinearLayout.VERTICAL
-        v.gravity = Gravity.CENTER_HORIZONTAL
-        val padH = Fx.dp(c, 10)
-        val padV = Fx.dp(c, 12)
-        v.setPadding(padH, padV, padH, Fx.dp(c, 10))
-        v.setBackgroundResource(com.bolt.browser.R.drawable.bg_card)
-
-        val icon = ImageView(c)
-        icon.setImageResource(card.icon)
-        icon.layoutParams = android.widget.FrameLayout.LayoutParams(-1, -1)
-        Ui.iconify(icon, true)
-        val fl = android.widget.FrameLayout(c)
-        val side = Fx.dp(c, 40)
-        fl.layoutParams = LinearLayout.LayoutParams(side, side)
-        fl.addView(icon)
-        v.addView(fl)
-
-        val label = TextView(c)
-        label.text = card.label
-        label.setTextSize(12f)
-        label.typeface = Ui.medium()
-        label.includeFontPadding = false   // the fontScale law
-        label.setTextColor(Fx.txt(c))
-        label.maxLines = 1
-        label.ellipsize = android.text.TextUtils.TruncateAt.END
-        label.gravity = Gravity.CENTER
-        // v1.3.40: 64→76dp label width — the bump to 12sp labels made the
-        // old width clip; wider labels also chip away at the "cards cannot
-        // hold the full title" complaint.
-        // v1.4.37-beta7 (P1): the width stays the card's width law (the
-        // scaled-font band can never widen past it — END-ellipsize owns the
-        // tail) and the card carries a 92dp minimumHeight so the vertical
-        // stack never clips under fontScale.
-        val llp = LinearLayout.LayoutParams(Fx.dp(c, 76), -2)
-        llp.topMargin = Fx.dp(c, 7)
-        v.minimumHeight = Fx.dp(c, 92)
-        v.addView(label, llp)
-
-        v.setOnClickListener {
-            Ui.tap(it)
-            card.onClick.run()
-        }
-        explain(v, c, card.label, card.hint ?: card.label)
-        // press feedback
-        pressScale(v)
+        // ONE recipe with every other tile in the app (the beta13
+        // tile-law round); the hold-to-explain rides zenTile's own hint
+        // (the BoltHintPopup — the calm explainer), the press rides the
+        // shared spring
+        val v = Ui.zenTile(c, card.icon, card.label, null, false,
+                card.hint ?: card.label, Runnable { card.onClick.run() })
+        // the canonical side — the same number the quick settings
+        // matrix and the 3-dot grids size by
+        v.layoutParams = LinearLayout.LayoutParams(Ui.tileSide(c), Ui.tileSide(c))
         return v
     }
 

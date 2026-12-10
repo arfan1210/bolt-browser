@@ -6,7 +6,9 @@ import android.animation.ValueAnimator
 import android.app.Activity
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.Matrix
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RadialGradient
 import android.graphics.Shader
 import android.media.AudioAttributes
@@ -27,33 +29,39 @@ import kotlin.random.Random
  * three DISTINCT procedural lifecycle animations, pure Canvas — zero
  * dependencies, zero assets (the size law): STARTUP, NEW_TAB, SHUTDOWN.
  *
- * v1.4.37-beta12 (P7) — THE RADIAL EMBER FAMILY (the maintainer's field
- * asks: "make the animations appear from the centre to radially outwards
- * instead of the top of the screen" + "See if you find a better animation
- * to use that feels animated rather than just a cheap effect" + "try to
- * make the animations smoother, I want the most used style to be cross
- * fades"). The jagged top-down bolt and the flicker-phase cuts are
- * RETIRED — every mode now paints LIVE geometry measured from the exact
- * CENTER of the viewport:
+ * v1.4.37-beta12 (P7) — the radial ember family (the rings) replaced the
+ * jagged top-down bolt: every mode painted LIVE geometry measured from
+ * the exact CENTER of the viewport.
  *
- *  1. STARTUP "Radial Bloom" — a soft radial glow blooms outward from the
- *     center, one primary ring and a staggered echo ring expand with an
- *     eased cubic, and the micro-sparks radiate with them; the whole
- *     family CROSS-FADES out (no geometric pop, no hard cuts).
- *  2. NEW_TAB "Center Pulse" — THE MOST-USED LAW: the quietest family
- *     member — one thin ring + a faint center glow on a pure cross-fade;
- *     elegant by restraint, never a cheap flash.
- *  3. SHUTDOWN "Collapse to Ember" — the veil cross-fades in while the
- *     ring CONTRACTS from the screen edge into a small bright ember at
- *     the center that fades last — the radial inverse.
+ * v1.4.37-beta13 (P7) — THE BOLT-ZOOM FAMILY (the maintainer's field
+ * round: "the radial circle animation is not nice either. Maybe use a
+ * bolts logo shaped lightning zooming in and out of the screen from the
+ * center of screen"). THE RINGS ARE RETIRED — the mark itself is the
+ * animation now: THE BOLT GLYPH (the launcher's own Material bolt shape,
+ * hand-built as a Path — zero assets, the size law) zooms IN from the
+ * center of the screen, breathes, and zooms back OUT, every phase
+ * eased, every exit a pure CROSS-FADE:
+ *
+ *  1. STARTUP "BOLT BLOOM" — the bolt RISES from a spark at the exact
+ *     center (8% → 52% of the screen's short side), settling a few
+ *     degrees of rotation as it lands; the micro-sparks radiate outward
+ *     with it; the family holds one breath, then zooms back OUT while
+ *     the whole painting cross-fades away.
+ *  2. NEW_TAB "CENTER BOLT" — THE MOST-USED LAW (the quietest member):
+ *     a small bolt (30%) zooms in and cross-fades out on the same
+ *     curve — one clear statement, never a cheap flash.
+ *  3. SHUTDOWN "BOLT EMBER" — the veil cross-fades in while a BIG bolt
+ *     (70%) zooms OUT into a small bright mark at the center that fades
+ *     last — the power draining back into the mark.
  *
  * THE SMOOTHNESS LAW: every curve is an eased cubic (no flicker
  * functions, no alpha jumps); the exit phase of every mode is a pure
  * alpha cross-fade. The baselines stay the beta9 durations (820 / 650 /
  * 700 ms, [Motion.ms]-scaled; Off plays nothing), the theme-accordance
  * law keeps the core as the live accent blended toward white, and the
- * rendering keeps the THREE LAYERED STROKES (wide soft glow + mid accent
- * + bright core) with zero BlurMaskFilter / software layers.
+ * rendering keeps THE THREE LAYERED FILLS (the wide soft glow + the mid
+ * accent body + the bright lit core) with zero BlurMaskFilter /
+ * software layers.
  *
  * THE PREFS: "lightningFx" (default ON — the animations) and "uiSounds"
  * (default OFF — the ultra-low-volume cues) ride [Sfx]; the whole pass is
@@ -135,21 +143,45 @@ object LightningFx {
         /** the radiating micro-sparks (per-play seeded angles/distances). */
         private val sparks = Array(14) { floatArrayOf(0f, 0f, 0f, 0f) }
 
-        // THE THREE LAYERED STROKES (no BlurMaskFilter, no software layer):
-        // [0] the wide soft outer glow (accent, low alpha),
-        // [1] the mid accent stroke,
+        /**
+         * v1.4.37-beta13 (P7) — THE BOLT GLYPH: the launcher's own mark
+         * (the Material Symbols "bolt", the same path ic_bolt.xml carries)
+         * hand-built as a Path in its 24x24 viewport — the shape spans
+         * x [6.9..17.1], y [3..21], so its own height is 18 units and its
+         * center sits at (12, 12). ZERO assets (the size law holds).
+         */
+        private val boltShape = Path().apply {
+            moveTo(11f, 21f)
+            lineTo(10f, 21f)
+            lineTo(11f, 14f)
+            lineTo(7.5f, 14f)
+            cubicTo(6.92f, 14f, 6.93f, 13.68f, 7.12f, 13.34f)
+            cubicTo(7.31f, 13.00f, 7.17f, 13.26f, 7.19f, 13.22f)
+            cubicTo(8.48f, 10.94f, 10.42f, 7.54f, 13f, 3f)
+            lineTo(14f, 3f)
+            lineTo(13f, 10f)
+            lineTo(16.5f, 10f)
+            cubicTo(16.99f, 10f, 17.06f, 10.33f, 16.97f, 10.51f)
+            lineTo(16.90f, 10.66f)
+            cubicTo(12.96f, 17.55f, 11f, 21f, 11f, 21f)
+            close()
+        }
+
+        private val glyphMatrix = Matrix()
+
+        // THE THREE LAYERED FILLS (no BlurMaskFilter, no software layer):
+        // [0] the wide soft outer glow (a magnified silhouette, low alpha),
+        // [1] the mid accent body,
         // [2] the bright lit core (the theme-accordance derivation).
-        private val strokes = Array(3) { Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeCap = Paint.Cap.ROUND
-            strokeJoin = Paint.Join.ROUND
+        private val fills = Array(3) { Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.FILL
         } }
         private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
 
         init {
-            strokes[0].color = accent
-            strokes[1].color = accent
-            strokes[2].color = coreColor
+            fills[0].color = accent
+            fills[1].color = accent
+            fills[2].color = coreColor
             seedSparks()
         }
 
@@ -218,31 +250,48 @@ object LightningFx {
             }
         }
 
-        /** THE CENTER-OUT LAW: every radius is measured from the viewport's
-         *  exact center to its farthest corner — the animation radiates
-         *  outward from the middle of the screen, never from an edge. */
-        private fun centerRadius(w: Float, h: Float): Float {
-            val cx = w * 0.5f
-            val cy = h * 0.5f
-            return Math.hypot(cx.toDouble(), cy.toDouble()).toFloat()
+        /**
+         * THE CENTER-OUT LAW: the glyph's target height rides the screen's
+         * SHORT SIDE (a wide landscape keeps the bolt on the same scale),
+         * and the bolt's center is the viewport's EXACT center — the zoom
+         * radiates from the middle of the screen, never an edge.
+         */
+        private fun glyphHeight(w: Float, h: Float): Float = Math.min(w, h) * 0.52f
+
+        /**
+         * paints the bolt at [cx, cy] with a glyph height of [heightPx],
+         * rotated [deg] degrees, at [alpha] — the three-layer electricity:
+         * the glow (a 1.22x silhouette), the 1.08x accent body, the core.
+         */
+        private fun drawBolt(c: Canvas, cx: Float, cy: Float,
+                heightPx: Float, deg: Float, alpha: Int) {
+            if (alpha <= 0 || heightPx <= 0.5f) return
+            val s = heightPx / 18f          // the glyph spans 18 units tall
+            drawLayer(c, cx, cy, s * 1.22f, deg, alpha * 0.18f, fills[0])
+            drawLayer(c, cx, cy, s * 1.08f, deg, alpha * 0.62f, fills[1])
+            drawLayer(c, cx, cy, s, deg, alpha.toFloat(), fills[2])
         }
 
-        /** one expanding (or contracting) ring painted with the three-layer
-         *  law: the wide soft glow + the mid accent + the bright core. */
-        private fun ringLayers(c: Canvas, cx: Float, cy: Float, r: Float, alpha: Int) {
-            if (alpha <= 0 || r <= 1f) return
-            strokes[0].strokeWidth = Fx.dp(context, 14) * 1f
-            strokes[0].alpha = (alpha * 0.20f).toInt().coerceAtMost(255)
-            strokes[1].strokeWidth = Fx.dp(context, 5) * 1f
-            strokes[1].alpha = (alpha * 0.65f).toInt().coerceAtMost(255)
-            strokes[2].strokeWidth = Fx.dp(context, 2).toFloat()
-            strokes[2].alpha = alpha
-            c.drawCircle(cx, cy, r, strokes[0])
-            c.drawCircle(cx, cy, r, strokes[1])
-            c.drawCircle(cx, cy, r, strokes[2])
+        /** one filled pass of the glyph (the matrix centers + scales +
+         *  rotates the 24x24 shape around its own (12, 12)). */
+        private fun drawLayer(c: Canvas, cx: Float, cy: Float, s: Float,
+                deg: Float, alpha: Float, paint: Paint) {
+            if (alpha <= 0f || s <= 0f) return
+            paint.alpha = alpha.toInt().coerceIn(0, 255)
+            glyphMatrix.reset()
+            if (deg != 0f) {
+                glyphMatrix.setRotate(deg, 12f, 12f)
+            }
+            glyphMatrix.postScale(s, s)
+            glyphMatrix.postTranslate(cx - 12f * s, cy - 12f * s)
+            paint.shader = null
+            val sc = c.save()
+            c.concat(glyphMatrix)
+            c.drawPath(boltShape, paint)
+            c.restoreToCount(sc)
         }
 
-        /** a soft radial glow centered at (cx, cy) — the bloom/ember fill. */
+        /** a soft radial glow centered at (cx, cy) — the ember fill. */
         private fun radialGlow(c: Canvas, cx: Float, cy: Float, r: Float,
                 innerAlpha: Int, innerColor: Int) {
             if (r <= 1f || innerAlpha <= 0) return
@@ -256,15 +305,33 @@ object LightningFx {
         }
 
         private fun drawStartup(c: Canvas, w: Float, h: Float) {
-            // "RADIAL BLOOM" — 0-38% the center glow blooms + the primary
-            // ring expands; ~18% in, the dimmer echo ring follows; the
-            // sparks radiate with the family; 55-100% everything CROSS-FADES
-            // out (the smoothness law — no geometric pop, no hard cuts)
+            // "BOLT BLOOM" — the mark RISES from a spark at the exact
+            // center (a zoom IN to 52% of the short side, a few degrees of
+            // rotation settling as it lands), the micro-sparks radiating
+            // outward with it; one breath at full size; then the whole
+            // family zooms back OUT while CROSS-FADING away
             val cx = w * 0.5f
             val cy = h * 0.5f
-            val maxR = centerRadius(w, h)
-            val fade = if (progress < 0.55f) 1f
-                    else (1f - (progress - 0.55f) / 0.45f).coerceIn(0f, 1f)
+            val maxH = glyphHeight(w, h)
+            val fade: Float
+            val zoom: Float
+            val rot: Float
+            if (progress < 0.42f) {
+                val p = easeOutCubic(progress / 0.42f)
+                zoom = 0.08f + 0.92f * p          // the zoom IN
+                fade = (progress / 0.24f).coerceIn(0f, 1f)
+                rot = -8f * (1f - p)              // the settle
+            } else if (progress < 0.58f) {
+                val p = (progress - 0.42f) / 0.16f
+                zoom = 1f + 0.06f * p             // the breath
+                fade = 1f
+                rot = 0f
+            } else {
+                val p = easeOutCubic((progress - 0.58f) / 0.42f)
+                zoom = 1.06f - 0.92f * p          // the zoom OUT
+                fade = 1f - p                     // the cross-fade exit
+                rot = 0f
+            }
 
             // the ambient wash — a subtle accent tint that decays with the fade
             val wash = ((1f - progress * 0.5f) * fade * 20).toInt().coerceIn(0, 20)
@@ -273,30 +340,21 @@ object LightningFx {
                 c.drawRect(0f, 0f, w, h, fillPaint)
             }
 
-            // the soft center glow blooming outward
-            val bloomR = maxR * 0.45f * easeOutCubic((progress / 0.45f).coerceIn(0f, 1f))
-            radialGlow(c, cx, cy, bloomR, (fade * 110f).toInt().coerceIn(0, 110), coreColor)
+            // a faint center glow under the rising mark
+            radialGlow(c, cx, cy, maxH * 0.8f * zoom,
+                    (fade * 70f).toInt().coerceIn(0, 70), coreColor)
 
-            // the primary ring — the main wave, out to ~72% of the diagonal
-            ringLayers(c, cx, cy,
-                    maxR * 0.72f * easeOutCubic(progress.coerceIn(0f, 1f)),
-                    (fade * 225f).toInt().coerceIn(0, 255))
-
-            // the echo ring — staggered behind the primary, dimmer
-            val r2 = ((progress - 0.18f) / 0.82f).coerceIn(0f, 1f)
-            if (r2 > 0f) {
-                ringLayers(c, cx, cy, maxR * 0.55f * easeOutCubic(r2),
-                        (fade * 140f).toInt().coerceIn(0, 255))
-            }
+            drawBolt(c, cx, cy, maxH * zoom, rot, (fade * 255f).toInt().coerceIn(0, 255))
 
             // the micro-sparks radiate outward with the family
             val sparkA = (fade * 200f).toInt().coerceIn(0, 200)
             if (sparkA > 0) {
                 fillPaint.color = (coreColor and 0x00FFFFFF) or (sparkA shl 24)
                 val dist = easeOutCubic(progress.coerceIn(0f, 1f))
+                val ring = Math.min(w, h) * 0.5f
                 for (s in sparks) {
                     val rad = Math.toRadians(s[0].toDouble())
-                    val d = maxR * s[1] * dist
+                    val d = ring * s[1] * dist
                     val sx = cx + (cos(rad) * d).toFloat()
                     val sy = cy + (sin(rad) * d).toFloat()
                     c.drawCircle(sx, sy, s[2] * (1f - progress * 0.55f), fillPaint)
@@ -305,44 +363,51 @@ object LightningFx {
         }
 
         private fun drawNewTab(c: Canvas, w: Float, h: Float) {
-            // "CENTER PULSE" — THE MOST-USED LAW (the maintainer's ask: the
+            // "CENTER BOLT" — THE MOST-USED LAW (the maintainer's ask: the
             // most used style is the cross-fade): the quietest family member
-            // — ONE thin ring + a faint center glow, a pure alpha cross-fade
+            // — a small bolt zooms in to 30% of the short side, then zooms
+            // back out on a pure alpha cross-fade; one clear statement
             val cx = w * 0.5f
             val cy = h * 0.5f
-            val maxR = centerRadius(w, h)
-            val fade = if (progress < 0.45f) 1f
-                    else (1f - (progress - 0.45f) / 0.55f).coerceIn(0f, 1f)
-            val glowR = maxR * 0.30f * easeOutCubic((progress / 0.55f).coerceIn(0f, 1f))
-            radialGlow(c, cx, cy, glowR, (fade * 90f).toInt().coerceIn(0, 90), coreColor)
-            ringLayers(c, cx, cy,
-                    maxR * 0.62f * easeOutCubic(progress.coerceIn(0f, 1f)),
-                    (fade * 190f).toInt().coerceIn(0, 255))
+            val maxH = Math.min(w, h) * 0.30f
+            val zoom: Float
+            val fade: Float
+            if (progress < 0.5f) {
+                val p = easeOutCubic(progress / 0.5f)
+                zoom = 0.14f + 0.86f * p
+                fade = (progress / 0.3f).coerceIn(0f, 1f)
+            } else {
+                val p = easeOutCubic((progress - 0.5f) / 0.5f)
+                zoom = 1f - 0.84f * p
+                fade = 1f - p
+            }
+            drawBolt(c, cx, cy, maxH * zoom, 0f, (fade * 235f).toInt().coerceIn(0, 255))
         }
 
         private fun drawShutdown(c: Canvas, w: Float, h: Float) {
-            // "COLLAPSE TO EMBER" — the veil cross-fades in while the ring
-            // CONTRACTS from the screen edge to the center, dimming into a
-            // small bright ember that fades last (the radial inverse)
+            // "BOLT EMBER" — the veil cross-fades in while a BIG mark
+            // (70% of the short side) zooms OUT into a small bright mark
+            // at the center that fades last — the power draining back
+            // into the glyph
             val cx = w * 0.5f
             val cy = h * 0.5f
-            val maxR = centerRadius(w, h)
             val veil = (progress / 0.7f).coerceIn(0f, 1f)
             fillPaint.color = (canvasBg and 0x00FFFFFF)
                     .or(((veil * 255).toInt().coerceIn(0, 255)) shl 24)
             c.drawRect(0f, 0f, w, h, fillPaint)
 
-            // the contracting ring: the full diagonal closing to ~6%
             val contract = easeOutCubic(progress.coerceIn(0f, 1f))
-            val r = maxR * (1f - 0.94f * contract)
-            ringLayers(c, cx, cy, r, ((1f - progress * 0.75f) * 255f).toInt().coerceIn(0, 255))
+            val maxH = Math.min(w, h) * 0.70f
+            val zoom = 1f - 0.92f * contract            // big -> small
+            val boltA = ((1f - progress * 0.75f) * 255f).toInt().coerceIn(0, 255)
+            drawBolt(c, cx, cy, maxH * zoom, 0f, boltA)
 
-            // the ember: brightens as the ring closes on it, fades in the
-            // final 20%
+            // the ember glow: brightens as the mark contracts, fades in
+            // the final 20%
             val emberA = if (progress < 0.8f)
                     ((progress / 0.8f) * 235f).toInt().coerceIn(0, 235)
                     else (235f * (1f - (progress - 0.8f) / 0.2f)).toInt().coerceIn(0, 235)
-            radialGlow(c, cx, cy, maxR * 0.08f + 1f, emberA, coreColor)
+            radialGlow(c, cx, cy, Math.min(w, h) * 0.08f + 1f, emberA, coreColor)
         }
     }
 

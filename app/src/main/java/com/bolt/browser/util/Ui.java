@@ -772,12 +772,29 @@ public class Ui {
      * DOMINANT DOWNWARD axis (dy &gt; slop AND dy &gt; |dx|) so a
      * horizontal page scroll (the quick settings matrix) can never arm
      * the dismiss mid-swipe.
+     *
+     * v1.4.37-beta13 (P4) — THE FAST-SCROLL FIX (the maintainer's field
+     * report: "sometimes fast scroll down does not close the menu
+     * always"). THE CORPSE: the at-top gate was snapshotted at DOWN on
+     * the DIRECT child only — a gesture that started MID-LIST (content
+     * under the finger could still scroll up at DOWN) could never arm
+     * the dismiss, no matter how hard the finger later flicked down
+     * after the list hit its top; the group sheet's member list rides a
+     * LinearLayout inside this container, so the snapshot read the
+     * BODY, never the list under the finger. THE LIVE-CONTENT LAW: the
+     * gate now walks the DESCENDANT under the finger on EVERY move —
+     * any view along the touched path that can still scroll up keeps
+     * the gesture for itself, and the moment that content reaches its
+     * top while the finger keeps moving down, the drag arms: a fast
+     * scroll down closes EVERY time, from the top or from mid-list.
+     * The full-gesture velocity ride (every event, intercept included)
+     * makes the fling verdict measure the WHOLE gesture, not the tail
+     * after the arm.
      */
     public static class SwipeDismissLayout extends FrameLayout {
         private final int slop;
         private android.app.Dialog dialog;
         private float downY, downRawX, downRawY;
-        private boolean childAtTopAtDown;
         private boolean dragging;
         private android.view.VelocityTracker vt;
 
@@ -789,9 +806,31 @@ public class Ui {
         /** the owning dialog (for the scrim dim + the dismiss). */
         public void bind(android.app.Dialog d) { dialog = d; }
 
-        private boolean childAtTop() {
-            View c = getChildCount() > 0 ? getChildAt(0) : null;
-            return c == null || !c.canScrollVertically(-1);
+        /**
+         * v1.4.37-beta13 (P4) — THE LIVE-CONTENT LAW: true when ANY view
+         * along the touched path (this container or a descendant under
+         * the finger) can still scroll up. While true, that content owns
+         * the gesture — the dismiss drag may only arm once everything
+         * under the finger sits at its top, checked LIVE on every move
+         * so a list that STARTED mid-scroll still hands the gesture over
+         * the moment its top arrives (the fast-scroll corpse).
+         */
+        private boolean contentUnderCanScrollUp(float x, float y) {
+            return childScrollsUp(this, x, y);
+        }
+
+        private boolean childScrollsUp(ViewGroup g, float x, float y) {
+            for (int i = g.getChildCount() - 1; i >= 0; i--) {
+                View c = g.getChildAt(i);
+                if (c.getVisibility() != View.VISIBLE) continue;
+                if (x < c.getLeft() || x > c.getRight()
+                        || y < c.getTop() || y > c.getBottom()) continue;
+                if (c.canScrollVertically(-1)) return true;
+                if (c instanceof ViewGroup
+                        && childScrollsUp((ViewGroup) c, x - c.getLeft(), y - c.getTop()))
+                    return true;
+            }
+            return false;
         }
 
         /** the dominant-downward test (the raw-coordinate form). */
@@ -817,19 +856,28 @@ public class Ui {
 
         @Override
         public boolean onInterceptTouchEvent(android.view.MotionEvent ev) {
+            // the full-gesture velocity ride (beta13 P4): events seen
+            // BEFORE the interception feed the tracker too, so a fling that
+            // armed late (a mid-list scroll that just hit the top) still
+            // measures its WHOLE speed at release
+            if (vt != null) try { vt.addMovement(ev); } catch (Throwable ignored) {}
             switch (ev.getActionMasked()) {
                 case android.view.MotionEvent.ACTION_DOWN:
                     downY = ev.getY();
                     downRawX = ev.getRawX();
                     downRawY = ev.getRawY();
-                    childAtTopAtDown = childAtTop();
                     dragging = false;
                     if (vt != null) vt.recycle();
                     vt = android.view.VelocityTracker.obtain();
                     vt.addMovement(ev);
                     break;
                 case android.view.MotionEvent.ACTION_MOVE:
-                    if (!dragging && childAtTopAtDown && downwardIntent(ev)) {
+                    // THE LIVE-CONTENT LAW: arm only when nothing under the
+                    // finger can still scroll up AND the intent is
+                    // dominantly downward — a scroll that started mid-list
+                    // hands the gesture over the moment its top arrives
+                    if (!dragging && !contentUnderCanScrollUp(ev.getX(), ev.getY())
+                            && downwardIntent(ev)) {
                         dragging = true;
                         // REBASE at the arm point: the sheet starts moving
                         // from where it IS (the consumed slop never jumps)
@@ -851,10 +899,10 @@ public class Ui {
                     downY = ev.getY();
                     downRawX = ev.getRawX();
                     downRawY = ev.getRawY();
-                    childAtTopAtDown = childAtTop();
                     return true;
                 case android.view.MotionEvent.ACTION_MOVE:
-                    if (!dragging && childAtTopAtDown && downwardIntent(ev)) {
+                    if (!dragging && !contentUnderCanScrollUp(ev.getX(), ev.getY())
+                            && downwardIntent(ev)) {
                         dragging = true;
                         downRawY = ev.getRawY();   // the rebase (no slop jump)
                         downRawX = ev.getRawX();
@@ -1545,6 +1593,23 @@ public class Ui {
     // ------------------------------------------------- v1.4.37-beta12 (P2) the unified tile law
 
     /**
+     * v1.4.37-beta13 (P6) — THE CANONICAL TILE SIDE: the one number every
+     * button tile in the app sizes itself by — the same width math the
+     * quick settings matrix uses (the screen minus the 24dp peek, minus
+     * the 12dp page padding, minus the 6dp tile pitch, over 4 columns).
+     * The compact grids, the quick-action strip and the card strips all
+     * render at THIS side so a tile reads the same size everywhere (the
+     * maintainer's ask: "the 3 dot menu's tiles and the 3 bar quick
+     * settings tiles are not of same dimensions … make the buttons a bit
+     * wider and a bit shorter … square-ish").
+     */
+    public static int tileSide(Context c) {
+        int w = c.getResources().getDisplayMetrics().widthPixels;
+        int side = (w - Fx.dp(c, 24) - Fx.dp(c, 12) * 2 - Fx.dp(c, 3) * 2 * 4) / 4;
+        return Math.max(Fx.dp(c, 56), side);
+    }
+
+    /**
      * v1.4.37-beta12 (P2) — THE UNIFIED TILE LAW (the maintainer's field
      * ask: "a lot of the tiles/buttons are not consistent in the several
      * different menus and settings. Make these consistent and same
@@ -1566,8 +1631,17 @@ public class Ui {
      *    content stack so a tile scaled by its weighted row (the 4x4
      *    matrix's fill law) never reads top-heavy.
      */
+    /**
+     * v1.4.37-beta13 (P1) — THE DESTRUCTIVE ARM of the unified tile: the
+     * same surface and anatomy, but the glyph AND the label paint the
+     * muted red of the zen action sheet's destructive family (0xFFEF4444)
+     * — the quick settings' Close Bolt dock tile ("use the red power
+     * button icon for the close bolt").
+     */
     public static android.widget.LinearLayout zenTile(final Context c, int icon,
-            String label, String sub, boolean active, String hint, final Runnable onClick) {
+            String label, String sub, boolean active, String hint,
+            final Runnable onClick, final boolean destructive) {
+        final int red = 0xFFEF4444;
         int accent = Fx.accent(c);
         android.widget.LinearLayout cell = new android.widget.LinearLayout(c);
         cell.setOrientation(android.widget.LinearLayout.VERTICAL);
@@ -1591,7 +1665,8 @@ public class Ui {
         cell.setBackground(bg);
         ImageView iv = new ImageView(c);
         iv.setImageResource(icon);
-        iv.setColorFilter(active ? accent : com.bolt.browser.util.ZenTokens.textPrimary(c));
+        iv.setColorFilter(destructive ? red
+                : (active ? accent : com.bolt.browser.util.ZenTokens.textPrimary(c)));
         cell.addView(iv, new android.widget.LinearLayout.LayoutParams(
                 Fx.dp(c, 24), Fx.dp(c, 24)));
         TextView lab = new TextView(c);
@@ -1603,8 +1678,9 @@ public class Ui {
         lab.setSingleLine();
         lab.setEllipsize(android.text.TextUtils.TruncateAt.END);
         lab.setGravity(Gravity.CENTER);
-        lab.setTextColor(active ? Fx.accentText(c)
-                : com.bolt.browser.util.ZenTokens.textPrimary(c));
+        lab.setTextColor(destructive ? red
+                : (active ? Fx.accentText(c)
+                : com.bolt.browser.util.ZenTokens.textPrimary(c)));
         android.widget.LinearLayout.LayoutParams llp =
                 new android.widget.LinearLayout.LayoutParams(-1, -2);
         llp.topMargin = Fx.dp(c, 6);
@@ -1631,6 +1707,14 @@ public class Ui {
         if (hint != null) BoltHintPopup.attach(cell, label, hint);
         MenuCards.press(cell);
         return cell;
+    }
+
+    /** the original 7-arg signature — every existing caller (the quick
+     *  settings cells, the compact grids, the strips) routes through the
+     *  builder above; [destructive] defaults to false. */
+    public static android.widget.LinearLayout zenTile(final Context c, int icon,
+            String label, String sub, boolean active, String hint, final Runnable onClick) {
+        return zenTile(c, icon, label, sub, active, hint, onClick, false);
     }
 
     // ------------------------------------------------- v1.4.37-beta10 (P4) the zen action sheet
@@ -1776,8 +1860,22 @@ public class Ui {
             LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(0, -2, 1f);
             llp.leftMargin = Fx.dp(a, 13);
             row.addView(l, llp);
-            if (r.trailing != null)
-                row.addView(r.trailing, new LinearLayout.LayoutParams(-2, -2));
+            if (r.trailing != null) {
+                // v1.4.37-beta13 (P5a) — THE SELF-SIZED TRAILING LAW: a
+                // plain View with no intrinsic size (the Color row's live
+                // swatch) measures to the FULL remaining width under
+                // wrap_content — the "color option is 3 times wider than
+                // the other options" corpse (a wide stretched oval). A
+                // non-text, non-container trailing gets an explicit 22dp
+                // square; a text-bearing accessory keeps wrap_content.
+                boolean plain = !(r.trailing instanceof TextView)
+                        && !(r.trailing instanceof android.view.ViewGroup);
+                LinearLayout.LayoutParams tlp = plain
+                        ? new LinearLayout.LayoutParams(Fx.dp(a, 22), Fx.dp(a, 22))
+                        : new LinearLayout.LayoutParams(-2, -2);
+                tlp.leftMargin = Fx.dp(a, 10);
+                row.addView(r.trailing, tlp);
+            }
             row.setOnClickListener(v -> {
                 tap(v);
                 try { dRef[0].dismiss(); } catch (Throwable ignored) {}

@@ -3,7 +3,7 @@
 
 Pins the complete warm-neutral re-tune of the wip6 neon overhaul (the
 spec's six sections, faithfully replicated in the app's zero-dependency
-view system — versionCode 159 / versionName "1.4.37-beta12", the SECOND
+view system — versionCode 160 / versionName "1.4.37-beta13", the SECOND
 beta6 refresh; the pre-release asset is REPLACED, /latest keeps serving
 150/1.4.36):
 
@@ -61,7 +61,7 @@ beta6 refresh; the pre-release asset is REPLACED, /latest keeps serving
   G  THE POPUP ELIMINATION + THE VERSION PINS: no AlertDialog.Builder in
      the named files (SiteDark / Profiles / Engines / Sessions / History
      / FilterLists / Userscripts / MenuCards) — everything rides
-     Ui.showSheet / Ui.choiceSheet; 159 / 1.4.37-beta12.
+     Ui.showSheet / Ui.choiceSheet; 160 / 1.4.37-beta13.
 """
 import os
 import re
@@ -177,9 +177,15 @@ for c, v in [("voltage_bg", "#131315"), ("voltage_surface", "#1C1C1F"),
     need('<color name="%s">%s</color>' % (c, v) in COLORS,
          "colors.xml %s = %s" % (c, v))
 need("0x38BDF8" not in COLORS, "no neon cyan in colors.xml")
-need("ALPHA = 0xC7" in GLASS and "0xF6F5F2" in GLASS and "0x131315" in GLASS
+# v1.4.37-beta13 DATED RE-POINT (2026-12-11, P6 — THE SKIN-ACCORDANCE
+# LAW): the warm literal fills RETIRED — the glass reads the LIVE
+# SKIN'S OWN family through ZenTokens.canvasOf (Aura violet, never the
+# Zen warm pair against it); the 78% alpha band + the icy-blue-black
+# ban survive verbatim
+need("ALPHA = 0xC7" in GLASS and "ZenTokens.canvasOf" in GLASS
+     and "ZenTokens.hairlineOf" in GLASS
      and "0x0E0E1A" not in GLASS and "0xFAFAFF" not in GLASS,
-     "GlassAdapt: the warm 78% fills; the icy blue-blacks GONE")
+     "GlassAdapt: the 78% band; the fills follow the skin (beta13 re-point)")
 need("ZenTokens.canvas(this)" in LOCK and "ZenTokens.textPrimary(this)" in LOCK,
      "LockActivity paints the ZenTokens canvas + text (the theme-respect law)")
 need('dark -> { bg = "#131315"; fg = "#F2F1EE"' in READER.replace('"', '"')
@@ -366,9 +372,9 @@ need("Ui.choiceSheet" in read("app/src/main/java/com/bolt/browser/ui/SiteDarkAct
      "SiteDark's reset-all rides the choice sheet")
 need("Ui.showSheet" in read("app/src/main/java/com/bolt/browser/scripts/UserscriptsActivity.java"),
      "Userscripts' editors ride the zen sheets")
-need("versionCode 159" in GRADLE, "versionCode 159")
-need('versionName "1.4.37-beta12"' in GRADLE, 'versionName "1.4.37-beta12"')
-need(re.search(r"## \[1\.4\.37-beta12\]", read("CHANGELOG.md")) is not None,
+need("versionCode 160" in GRADLE, "versionCode 160")
+need('versionName "1.4.37-beta13"' in GRADLE, 'versionName "1.4.37-beta13"')
+need(re.search(r"## \[1\.4\.37-beta13\]", read("CHANGELOG.md")) is not None,
      "the CHANGELOG carries the beta6 section")
 
 print()

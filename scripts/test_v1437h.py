@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_v1437h.py — the v1.4.37-beta7 gate (ELECTRIC ZEN — the motion +
 thumb-zone round). Pins the Gemini field-audit round on top of the wip7
-calm tree (versionCode 159 / versionName "1.4.37-beta12"; the beta7
+calm tree (versionCode 160 / versionName "1.4.37-beta13"; the beta7
 PRE-RELEASE on BOTH repos, /latest keeps serving 150/1.4.36):
 
   A  THE TEXT-OVERLAP LAWS (the audit's fontScale round): zenToggleGrid
@@ -53,7 +53,7 @@ PRE-RELEASE on BOTH repos, /latest keeps serving 150/1.4.36):
      crossfade (TransitionDrawable 220ms + the paint-signature guard);
      the HoverButton magnetic edge snap; the warm wallpaper inks;
      confirmExit's stock AlertDialog retired (the choice sheet)
-  H  VERSION PINS: 159 / 1.4.37-beta12 + the CHANGELOG section
+  H  VERSION PINS: 160 / 1.4.37-beta13 + the CHANGELOG section
 """
 import os
 import re
@@ -121,8 +121,12 @@ need("pill.minimumHeight = Fx.dp(c, 62)" in MENU,
      "zenToggleGrid: the 62dp pill minimumHeight")
 need("label.includeFontPadding = false" in MENU and "val llp = LinearLayout.LayoutParams(-1, -2)" in MENU,
      "zenToggleGrid: match-width labels + no font padding")
-need("v.minimumHeight = Fx.dp(c, 92)" in MENU,
-     "cardStrip: the 92dp card minimum")
+# v1.4.37-beta13 DATED RE-POINT (P6, the canonical tile side): the
+# cards render through THE ONE TILE RECIPE (Ui.zenTile at Ui.tileSide)
+# — the 40dp icon-container + 92dp-minimum chrome retired
+need("Ui.zenTile(c, card.icon, card.label, null, false," in MENU
+     and "Ui.tileSide(c), Ui.tileSide(c)" in MENU,
+     "cardStrip: the one tile recipe at the canonical side (beta13 re-point)")
 # v1.4.37-beta8 DATED RE-POINT (2026-12-10, P4): the hub's CARD ROWS
 # retired with the category grid — the two live rows are the ONE compact
 # switch card (toggleRow: 40dp icon + weighted text + the anchored hint);
@@ -130,8 +134,12 @@ need("v.minimumHeight = Fx.dp(c, 92)" in MENU,
 # v1.4.37-beta11 re-point (P2): the compact switch rows live in the deep
 # tree (BaseListActivity's weighted text column + the 40dp glyph wells);
 # the popup rides the quick sheet's tiles (pinned by test_v1437l A).
-need("LinearLayout.LayoutParams(0, -2, 1f)" in SETHOME
-     and "BoltHintPopup.attach" in SETHOME,
+# v1.4.37-beta13 DATED RE-POINT (P3, the grid editor): the customizer
+# lives in util/QsEditor.kt (QuickTilesActivity hosts it) — the dock
+# slot's own row carries the weighted text column + the anchored hint
+QSE = read("app/src/main/java/com/bolt/browser/util/QsEditor.kt")
+need("LinearLayout.LayoutParams(0, -2, 1f)" in QSE
+     and "BoltHintPopup.attach" in QSE,
      "the compact rows keep the weighted text column + the anchored "
      "hold-to-explain (the hub's successors)")
 need("clp.rightMargin = Fx.dp(this, 10)" in ZENSUB
@@ -169,7 +177,10 @@ need(", false).apply {" in HINT or "ViewGroup.LayoutParams.WRAP_CONTENT, false)"
      "NON-FOCUSABLE (the sheet keeps its touch stream)")
 need("onViewDetachedFromWindow" in HINT,
      "auto-dismiss when the anchor leaves the window")
-need("BoltHintPopup.attach" in SETHOME,
+# v1.4.37-beta13 DATED RE-POINT (P3, the grid editor): the customizer's
+# rows live in util/QsEditor.kt now (QuickTilesActivity is its host) —
+# the anchored hint rides the editor's own rows
+need("BoltHintPopup.attach" in read("app/src/main/java/com/bolt/browser/util/QsEditor.kt"),
      "the settings rows carry the popup (the toast retired from the surface)")
 need('hubCard(' not in SETHOME,
      "THE TITLE-ONLY LAW (beta11 re-point): the hub's card rows are gone "
@@ -311,9 +322,9 @@ need("Ui.choiceSheet(this, getString(R.string.exit_browser)" in BA,
 
 # ---------------------------------------------------------------- H
 section("H. VERSION PINS")
-need("versionCode 159" in GRADLE, "versionCode 159")
-need('versionName "1.4.37-beta12"' in GRADLE, 'versionName "1.4.37-beta12"')
-need(re.search(r"## \[1\.4\.37-beta12\]", CHANGELOG) is not None,
+need("versionCode 160" in GRADLE, "versionCode 160")
+need('versionName "1.4.37-beta13"' in GRADLE, 'versionName "1.4.37-beta13"')
+need(re.search(r"## \[1\.4\.37-beta13\]", CHANGELOG) is not None,
      "the CHANGELOG carries the beta8 section")  # v1.4.37-beta8 re-point (2026-12-10): the tree moved to 155/beta8, so this history gate rides the CURRENT pin (the beta7 section stays checked by test_v1437i's own pins)
 
 print()

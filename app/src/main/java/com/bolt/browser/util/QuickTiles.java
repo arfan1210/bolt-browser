@@ -27,6 +27,15 @@ import java.util.List;
  * matrix, pinned (the maintainer's ask), so the customizer can never
  * reorder or remove it.
  *
+ * v1.4.37-beta13 (P1) — THE DOCK-SLOT LAW (the maintainer's ask: "make the
+ * 3rd button customisable (the new tab one)"): the quick settings' fixed
+ * LAST LINE wears three tiles — Settings / [THE CUSTOM SLOT] / Close Bolt
+ * — and the middle slot's action rides its OWN preference ("qsDockTile",
+ * default "newtab" = a fresh tab), swappable from the in-sheet editor.
+ * The "newtab" tile therefore joins the registry (ACTION kind) but NOT
+ * the DEFAULT matrix set — it is the dock's own default action, and the
+ * dock pool keeps every momentary action that reads well as one tap.
+ *
  * This class owns the STATIC registry (id, icon, label, kind, hint) and
  * the user's ORDER + SELECTION (the customizer screen writes it; the
  * sheet reads it). The LIVE binding — the current state string and the
@@ -138,6 +147,12 @@ public class QuickTiles {
             new Tile("recent", R.drawable.ic_trash, "Recently closed",
                     "Closed tabs rest here for 7 days — restore one or the whole set.",
                     ACTION),
+            // ---- v1.4.37-beta13 (P1): the DOCK tile (the custom slot's
+            // default action — a fresh tab). NOT in the DEFAULT matrix set:
+            // it lives on the fixed last line, one tap from everywhere.
+            new Tile("newtab", R.drawable.ic_plus, "New tab",
+                    "Open a fresh empty tab in the background and switch to it.",
+                    ACTION),
     };
 
     /** the default active set — v1.4.37-beta12 (P1): the beta11 nine PLUS
@@ -242,5 +257,50 @@ public class QuickTiles {
     /** write the default set back (the customizer's Reset). */
     public static void reset(Context c) {
         save(c, Arrays.asList(DEFAULT));
+    }
+
+    // ---------------- v1.4.37-beta13 (P1) THE DOCK-SLOT LAW ----------------
+
+    /** the custom slot's preference key ("newtab" = a fresh tab, default). */
+    public static final String DOCK_KEY = "qsDockTile";
+
+    /** the dock's middle slot default id. */
+    public static final String DOCK_DEFAULT = "newtab";
+
+    /** the dock pool — the momentary actions that read well as the fixed
+     *  line's one-tap middle button (ACTION-shaped only: a toggle or a
+     *  multi-state picker reads wrong as a permanent dock button). */
+    public static final String[] DOCK_POOL = {
+            "newtab", "duplicate", "incognito", "qr", "ai",
+            "reader", "translate", "bookmarks", "history", "downloads",
+    };
+
+    /** the dock's middle tile: the stored id when it rides the pool (an
+     *  unknown/retired id falls back to the default — the dock never
+     *  renders blank). */
+    public static Tile dockTile(Context c) {
+        String id;
+        try {
+            id = Prefs.get(c).s(DOCK_KEY, DOCK_DEFAULT);
+        } catch (Throwable t) {
+            id = DOCK_DEFAULT;
+        }
+        Tile t = byId(id);
+        if (t == null || !isDockCandidate(t)) t = byId(DOCK_DEFAULT);
+        return t != null ? t : CUSTOMIZE;   // an unreachable last resort
+    }
+
+    /** true when [t]'s id rides the dock pool. */
+    public static boolean isDockCandidate(Tile t) {
+        if (t == null) return false;
+        for (String id : DOCK_POOL) if (id.equals(t.id)) return true;
+        return false;
+    }
+
+    /** persist the dock slot's pick (the editor's swap commit). */
+    public static void saveDock(Context c, String id) {
+        Tile t = byId(id);
+        if (t != null && isDockCandidate(t))
+            Prefs.get(c).set(DOCK_KEY, t.id);
     }
 }

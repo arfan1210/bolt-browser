@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1437m.py — the v1.4.37-beta12 gate (THE MATRIX ROUND; versionCode
-159 / versionName "1.4.37-beta12"; the beta12 PRE-RELEASE on BOTH repos,
+159 / versionName "1.4.37-beta13"; the beta12 PRE-RELEASE on BOTH repos,
 /latest keeps serving 150/1.4.36). The maintainer's field round, seven asks:
 
   A  P3 — THE 4x4 MATRIX + THE RISE WINDOW: "make the quick settings
@@ -35,7 +35,7 @@
      left site settings and the top right 3 dot menu. I need you to keep
      either one in the menus where it is more convenient to group or
      organise it and remove from the other one."
-  H  VERSION PINS + THE DOCS: 159 / 1.4.37-beta12 in build.gradle, the
+  H  VERSION PINS + THE DOCS: 160 / 1.4.37-beta13 in build.gradle, the
      CHANGELOG section, the gate wired into release.sh, the sweep, the
      README session narrative under the 60 KB law
 
@@ -82,17 +82,25 @@ REL = read("scripts/release.sh")
 print("A. THE 4x4 MATRIX + THE RISE WINDOW (P3)")
 print("-" * 64)
 qst = BA.split("protected void qsTap")[1][:8200]
-need("pageCount = (tiles.size() + 15) / 16" in BA,
-     "the 4x4 page math (16 tiles per page)")
-need("for (int r = 0; r < 4; r++)" in BA and "for (int c2 = 0; c2 < 4; c2++)" in BA,
-     "the matrix: 4 rows x 4 columns per page")
+# v1.4.37-beta13 DATED RE-POINT (P2, the square-ish round): the page
+# math is ADAPTIVE (perPage = cols * 4, cols grown 4 -> 6 past the 100dp
+# tile ceiling) and the peek/padding trimmed so the tiles go WIDER
+need("final int perPage = cols * 4;" in BA
+     and "final int pageCount = (tiles.size() + perPage - 1) / perPage;" in BA,
+     "the page math (cols x 4 per page, adaptive columns)")
+need("for (int r = 0; r < 4; r++)" in BA and "for (int c2 = 0; c2 < fCols; c2++)" in BA,
+     "the matrix: 4 rows x the adaptive columns per page")
 need("page.addView(rowL, new LinearLayout.LayoutParams(-1, 0, 1f))" in BA,
      "THE FILL LAW: weighted rows — the tiles scale to the available area")
 need("new androidx.recyclerview.widget.PagerSnapHelper().attachToRecyclerView(pages);" in BA,
      "the pages still snap (PagerSnapHelper)")
-need("getResources().getDisplayMetrics().heightPixels * 0.66f" in BA
-     and "Math.max(Fx.dp(this, 420)," in BA,
-     "THE 66% WINDOW (the 60-70% ask; a 420dp floor for tiny screens)")
+# v1.4.37-beta13 DATED RE-POINT (P2): the window is DERIVED from the
+# tile (chrome + 5 tile rows) and clamped into the 60-70% band — the
+# tiles stay square-ish on every screen
+need("int want = Fx.dp(this, 113) + 5 * qsTileH;" in BA
+     and "Math.min(want, (int) (sH * 0.70f)), (int) (sH * 0.60f)" in BA
+     and "Math.max(cap, Fx.dp(this, 380))" in BA,
+     "THE SQUARE-ISH WINDOW (derived from the tile, clamped 60-70%, a 380dp floor)")
 need("quickSheet = com.bolt.browser.util.Ui.showSheetRise(this, root, cap);" in BA,
      "the sheet rides THE RISE DOOR")
 need("public static Dialog showSheetRise(Activity a, View content, int heightPx)" in UI
@@ -111,25 +119,36 @@ need('"Quick Settings"' in BA and "qsRenderDots" in BA
 need('"All settings"' in BA
      and "Ui.launchSatellite(BrowserActivity.this, DeepSettingsActivity.class)" in BA,
      "the fixed All-settings row -> the deep tree (one hop)")
-need('nlab.setText("New tab")' in BA
-     and "openNewTab(null);" in BA.split('nlab.setText("New tab")')[1][:700],
-     "the 3rd fixed button: NEW TAB (the maintainer's swap for Customize)")
-need('xlab.setText("Close Bolt")' in BA
-     and 'cx.setImageResource(R.drawable.ic_power);' in BA
-     and 'cx.setColorFilter(0xFFEF4444);' in BA
-     and "confirmExit();" in BA.split('xlab.setText("Close Bolt")')[1][:700],
-     "CLOSE BOLT: the red power glyph + the confirm ask (the exit door re-homed)")
+# v1.4.37-beta13 DATED RE-POINT (P1, the dock-tile round): the fixed
+# last line is THREE TILES now (All settings / THE CUSTOM SLOT / CLOSE
+# BOLT) — the middle slot is the maintainer's CUSTOMIZABLE 3rd button
+# (New tab by default, QuickTiles.DOCK_KEY), Close Bolt rides zenTile's
+# destructive arm
+need('"All settings"' in BA and "qsRebuildDock();" in BA
+     and "QuickTiles.dockTile(this)" in BA,
+     "the last line as three tiles (the dock-tile round)")
+need('case "newtab":' in qst and "openNewTab(null);" in qst,
+     "the CUSTOM SLOT's default: NEW TAB (the customizable 3rd button)")
+need('"Close Bolt"' in BA and 'R.drawable.ic_power' in BA
+     and "confirmExit();" in BA.split('R.drawable.ic_power')[1][:1400],
+     "CLOSE BOLT: the red power tile + the confirm ask (the exit door re-homed)")
 need('tiles.add(QuickTiles.CUSTOMIZE);' in BA,
      "THE PINNED CUSTOMIZE TILE — appended as the very last matrix tile")
+# v1.4.37-beta13 DATED RE-POINT (P3, the in-sheet grid editor): the
+# pinned tile re-renders the sheet into the GRID EDITOR (QsEditor) —
+# the customization happens where the tiles live; QuickTilesActivity
+# stays the deep tree's second door (hosting the same editor)
 need('case "__customize__":' in qst
-     and "QuickTilesActivity.class" in qst.split('case "__customize__":')[1][:500],
-     "the pinned tile opens the customizer (its only handler)")
+     and "qsEditing = true;" in qst.split('case "__customize__":')[1][:500],
+     "the pinned tile opens the IN-SHEET editor (its only handler)")
 
 print()
 print("B. THE REGISTRY GROWS (P1 — library + AI + duplicate + the migration)")
 print("-" * 64)
-need(QT.count("new Tile(") == 23,
-     "23 tile literals (the 22-tile registry + the pinned Customize)")
+# v1.4.37-beta13 DATED RE-POINT (P1): 23 -> 24 — the NEWTAB tile joins
+# as the dock slot's default action
+need(QT.count("new Tile(") == 24,
+     "24 tile literals (the 23-tile registry + the pinned Customize)")
 for tid in ("duplicate", "ai", "bookmarks", "history", "downloads",
             "saved", "workspaces", "recent"):
     need('new Tile("%s"' % tid in QT, 'the "%s" tile' % tid)
@@ -204,18 +223,24 @@ need('toggle(R.drawable.ic_plus, "Hold-tabs new tab joins the group",' in SI
 print()
 print("E. THE RADIAL EMBER FAMILY (P7)")
 print("-" * 64)
-need("private fun centerRadius(w: Float, h: Float): Float" in FX
-     and "Math.hypot(cx.toDouble(), cy.toDouble())" in FX,
-     "THE CENTER-OUT LAW (every radius measured from the exact center)")
-need("private fun ringLayers(c: Canvas, cx: Float, cy: Float, r: Float, alpha: Int)" in FX,
-     "the rings ride the three-layer stroke law")
+# v1.4.37-beta13 DATED RE-POINT (P7, THE BOLT-ZOOM FAMILY — the
+# maintainer's ask: "use a bolts logo shaped lightning zooming in and
+# out of the screen from the center of screen"): the bolt glyph
+# (boltShape, the launcher's own mark) zooms from the exact center
+need("private val boltShape = Path().apply {" in FX
+     and "private fun drawBolt(c: Canvas, cx: Float, cy: Float," in FX
+     and "glyphHeight(w, h)" in FX,
+     "THE CENTER-OUT LAW (the bolt glyph zooms from the exact center)")
+need("private val fills = Array(3)" in FX
+     and "drawLayer(c, cx, cy, s * 1.22f, deg, alpha * 0.18f, fills[0])" in FX,
+     "the bolt rides the three-layer fill law (glow / body / core)")
 need("private fun easeOutCubic(t: Float): Float" in FX
      and "flickerEnergy" not in FX,
      "THE SMOOTHNESS LAW (eased cubics; the flicker cuts retired)")
 need("CROSS-FADES" in FX or "CROSS-FADE" in FX,
      "the cross-fade exits (the most-used style law)")
-need('"Radial Bloom"' in FX and '"Center Pulse"' in FX and '"Collapse to Ember"' in FX,
-     "the three named members: bloom / pulse / collapse-to-ember")
+need('"BOLT BLOOM"' in FX and '"CENTER BOLT"' in FX and '"BOLT EMBER"' in FX,
+     "the three named members: bloom / center-bolt / ember (beta13 bolt-zoom)")
 need("PathMeasure" not in FX and "boltPath" not in FX,
      "the jagged top-down bolt is GONE (the top-of-screen origin retired)")
 need("Mode.STARTUP -> 820L" in FX and "Mode.NEW_TAB -> 650L" in FX
@@ -273,9 +298,9 @@ need("quickActionStrip(stripActs)" in mm
 print()
 print("H. VERSION PINS + THE DOCS")
 print("-" * 64)
-need("versionCode 159" in GRADLE, "build.gradle versionCode 159")
-need('versionName "1.4.37-beta12"' in GRADLE, 'build.gradle versionName "1.4.37-beta12"')
-m = re.search(r"^## \[1\.4\.37-beta12\]", CHANGELOG, re.M)
+need("versionCode 160" in GRADLE, "build.gradle versionCode 160")
+need('versionName "1.4.37-beta13"' in GRADLE, 'build.gradle versionName "1.4.37-beta13"')
+m = re.search(r"^## \[1\.4\.37-beta13\]", CHANGELOG, re.M)
 need(m is not None, "the CHANGELOG carries the [1.4.37-beta12] section")
 need("test_v1437m.py" in REL, "the 104th rung wired into release.sh")
 need(REL.find("test_v1437m.py") > REL.find("test_v1437l.py"),
@@ -293,4 +318,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("test_v1437m: ALL GREEN — the matrix round pinned (159 / 1.4.37-beta12)")
+print("test_v1437m: ALL GREEN — the matrix round pinned (160 / 1.4.37-beta13)")

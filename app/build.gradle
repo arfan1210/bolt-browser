@@ -168,8 +168,23 @@ android {
         // grid retired; Site zoom moved home) + THE RADIAL EMBER FAMILY
         // (the lightning animations bloom from the center).
         // Full mechanics: scripts/test_v1437m.py (the 104th rung).
-        versionCode 159
-        versionName "1.4.37-beta12"
+        // v1.4.37-beta13 (the dock-tile round, 2026-12-11): THE THREE-TILE
+        // LAST LINE (All settings / THE CUSTOM SLOT — the customizable
+        // middle button, New tab by default / the red-power CLOSE BOLT),
+        // THE SQUARE-ISH GEOMETRY (wider + shorter tiles derived from the
+        // screen's space, adaptive columns, the sheet height derived from
+        // the tile), THE IN-SHEET GRID EDITOR (the Customize tile opens
+        // QsEditor in the sheet itself — the awkward list drag retired),
+        // THE FAST-SCROLL FIX (the live-content law: a scroll that starts
+        // mid-list still closes on the flick), THE COLOUR-ROW WIDTH FIX
+        // (the self-sized trailing swatch), SWIPE-TO-DELETE in the group
+        // sheet, THE BOLT-ZOOM FAMILY (the lightning animations are the
+        // bolt logo zooming in/out from the screen's center) + THE
+        // SKIN-ACCORDANCE LAW (every zen surface + the glass follow the
+        // live skin's own hue family — the Aura immersion fix).
+        // Full mechanics: scripts/test_v1437n.py (the 105th rung).
+        versionCode 160
+        versionName "1.4.37-beta13"
         // v1.3.73 — THE SIZE LAW (user-set): the base APK must stay super
         // light (≤ 5-6 MB). v1.3.72 shipped ML Kit's bundled OCR models and
         // hit 23.4 MB — that is out of budget. OCR is now on-demand

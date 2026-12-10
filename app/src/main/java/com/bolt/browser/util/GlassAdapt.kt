@@ -62,27 +62,34 @@ object GlassAdapt {
             else if (prev < DARK_BELOW) lum > WHITE_ABOVE
             else lum > 0.5f
 
-    /** the adaptive glass bar background. [white] = white glass. The
-     *  fills are the Zen warm neutrals — frosted warm PAPER over light
-     *  pages, smoked warm OBSIDIAN over dark ones (ZenTokens owns the
-     *  family; the icy blue-blacks retired). */
+    /** the adaptive glass bar background. [white] = white glass.
+     * v1.4.37-beta13 (P6) — THE SKIN-ACCORDANCE LAW: this path only runs
+     * on the GLASS skins (Aura), so the fills read the LIVE SKIN'S OWN
+     * family through ZenTokens (canvasOf by the page's verdict) — smoked
+     * VIOLET over dark pages, frosted LILAC over light ones — never the
+     * Zen warm pair against them (the "wide variety of shades" corpse:
+     * warm-neutral bars over the violet browser). */
     @JvmStatic
     fun barBg(c: Context, topEdge: Boolean, white: Boolean): GradientDrawable {
         val g = GradientDrawable()
         g.setOrientation(if (topEdge) GradientDrawable.Orientation.TOP_BOTTOM
                 else GradientDrawable.Orientation.BOTTOM_TOP)
         if (white) {
-            g.setColors(intArrayOf(0x30FFFFFF, ALPHA shl 24 or 0xF6F5F2))
-            g.setStroke(Math.max(1, Fx.dp(c, 1)), 0x14000000)
+            g.setColors(intArrayOf(0x30FFFFFF,
+                    ALPHA shl 24 or (ZenTokens.canvasOf(c, false) and 0x00FFFFFF)))
+            g.setStroke(Math.max(1, Fx.dp(c, 1)), ZenTokens.hairlineOf(c, false))
         } else {
-            g.setColors(intArrayOf(0x14FFFFFF, ALPHA shl 24 or 0x131315))
-            g.setStroke(Math.max(1, Fx.dp(c, 1)), 0x18FFFFFF)
+            g.setColors(intArrayOf(0x14FFFFFF,
+                    ALPHA shl 24 or (ZenTokens.canvasOf(c, true) and 0x00FFFFFF)))
+            g.setStroke(Math.max(1, Fx.dp(c, 1)), ZenTokens.hairlineOf(c, true))
         }
         return g
     }
 
-    /** system-bar color that matches the glass over the given lightness. */
+    /** system-bar color that matches the glass over the given lightness
+     *  (the live skin's own family — see barBg). */
     @JvmStatic
-    fun sysBar(white: Boolean): Int =
-            if (white) (ALPHA shl 24) or 0xF6F5F2 else (ALPHA shl 24) or 0x131315
+    fun sysBar(c: Context, white: Boolean): Int =
+            if (white) (ALPHA shl 24) or (ZenTokens.canvasOf(c, false) and 0x00FFFFFF)
+            else (ALPHA shl 24) or (ZenTokens.canvasOf(c, true) and 0x00FFFFFF)
 }

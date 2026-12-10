@@ -103,16 +103,19 @@ object Volt {
     }
 
     /**
-     * THE GLASS PILL — the floating-capsule surface: the warm 80% glass
-     * fill (paper/obsidian) + the UNIFORM 1px hairline (the neon
-     * 12%->4% alpha fade retired — a calm rim reads as one line).
-     * Full pill (the capsule's CircleShape).
+     * THE GLASS PILL — the floating-capsule surface: the skin's own
+     * 80% glass fill + the UNIFORM 1px hairline (the neon 12%->4% alpha
+     * fade retired — a calm rim reads as one line). Full pill (the
+     * capsule's CircleShape).
+     * v1.4.37-beta13 (P6) — THE SKIN-ACCORDANCE LAW: the fill and the rim
+     * read the LIVE skin's zen family (ZenTokens.glass / hairline) — on
+     * Aura the capsule is violet glass over the violet browser, not the
+     * Zen warm pair against it.
      */
     @JvmStatic fun glassPill(c: Context): HairlineDrawable {
-        val dark = com.bolt.browser.util.Prefs.get(c).isDark()
         return HairlineDrawable(
-                if (dark) GLASS_DARK else GLASS_LIGHT,
-                BORDER_TOP.toInt(), BORDER_BOTTOM.toInt(), Int.MAX_VALUE)
+                ZenTokens.glass(c),
+                ZenTokens.hairline(c), ZenTokens.hairline(c), Int.MAX_VALUE)
     }
 
     /** the elevated card fill (the tab cards, the sheet pills). */

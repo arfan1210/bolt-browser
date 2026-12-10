@@ -76,23 +76,108 @@ object ZenTokens {
     @JvmStatic fun dark(c: Context): Boolean =
             com.bolt.browser.util.Prefs.get(c).isDark()
 
-    @JvmStatic fun canvas(c: Context): Int =
-            if (dark(c)) CANVAS_DARK else CANVAS_LIGHT
+    // ---------------- v1.4.37-beta13 (P6) THE SKIN-ACCORDANCE LAW ----------------
+    // The per-skin zen SURFACE families (the maintainer's field ask: "I am
+    // currently in aura theme, there is a wide variety of shades of purple
+    // used in different places breaking immersion, check other modes and
+    // fix. You can use similar but different shades for buttons/lists/
+    // borders etc as seems nice"). THE CORPSE: every zen surface (the
+    // sheets, the tiles, the menus, the editors) painted the SKIN-5 (Zen)
+    // WARM NEUTRALS regardless of the live skin — on Aura the zen sheets
+    // sat warm-grey against the browser's violet, a family of shades that
+    // had nothing to do with each other. THE LAW: every skin now reads ITS
+    // OWN family — the same calm zen HIERARCHY (canvas < card < elevated,
+    // the hairline rim, the text pair — "similar but different shades for
+    // buttons/lists/borders") in the SKIN'S OWN HUE, derived from its
+    // palette. The Zen skin's own values are byte-identical (the constants
+    // stay the single source for skin 5; Volt's delegations and every
+    // reader follow the skin exactly).
 
-    @JvmStatic fun card(c: Context): Int =
-            if (dark(c)) CARD_DARK else CARD_LIGHT
+    /** one skin's zen surface family (the reader's model). */
+    private class Family(
+            val canvas: Int, val card: Int, val elevated: Int,
+            val hairline: Int, val text: Int, val text2: Int, val glass: Int)
 
-    @JvmStatic fun elevated(c: Context): Int =
-            if (dark(c)) ELEVATED_DARK else ELEVATED_LIGHT
+    /** the live skin's id (5 = the Zen default). */
+    private fun skinId(c: Context): Int =
+            try { com.bolt.browser.util.Prefs.get(c).skin() } catch (t: Throwable) { 5 }
 
-    @JvmStatic fun hairline(c: Context): Int =
-            if (dark(c)) HAIRLINE_DARK else HAIRLINE_LIGHT
+    private fun familyFor(c: Context, d: Boolean): Family {
+        return when (skinId(c)) {
+            0 -> if (d) Family(   // Classic — the cool neutrals
+                    0xFF0E0E13.toInt(), 0xFF1A1A22.toInt(), 0xFF26262F.toInt(),
+                    0x1CFFFFFF, 0xFFEDEDF2.toInt(), 0xFF9A9AA8.toInt(),
+                    0xCC1A1A22.toInt())
+                else Family(
+                    0xFFFAFAFD.toInt(), 0xFFFFFFFF.toInt(), 0xFFEDEDF4.toInt(),
+                    0x15000000, 0xFF1B1B20.toInt(), 0xFF6E6E7A.toInt(),
+                    0xCCFAFAFD.toInt())
+            1 -> if (d) Family(   // Aura — the violet glass family (the field report's skin)
+                    0xFF0C0A1E.toInt(), 0xFF16122B.toInt(), 0xFF1E1A38.toInt(),
+                    0x1CFFFFFF, 0xFFF2EFFF.toInt(), 0xFFC6B9F5.toInt(),
+                    0xCC16122B.toInt())
+                else Family(
+                    0xFFF4F1FD.toInt(), 0xFFFFFFFF.toInt(), 0xFFECE9F9.toInt(),
+                    0x15221A3E, 0xFF221A3E.toInt(), 0xFF6F6793.toInt(),
+                    0xCCF4F1FD.toInt())
+            2 -> if (d) Family(   // Mono — the true-blacks
+                    0xFF000000.toInt(), 0xFF0A0A0A.toInt(), 0xFF181818.toInt(),
+                    0x1FFFFFFF, 0xFFFFFFFF.toInt(), 0xFF8F8F8F.toInt(),
+                    0xCC0A0A0A.toInt())
+                else Family(
+                    0xFFFFFFFF.toInt(), 0xFFFFFFFF.toInt(), 0xFFF1F1F1.toInt(),
+                    0x14000000, 0xFF0A0A0A.toInt(), 0xFF767676.toInt(),
+                    0xCCFFFFFF.toInt())
+            3 -> if (d) Family(   // Origins — the warm umber family
+                    0xFF1B150E.toInt(), 0xFF281F15.toInt(), 0xFF362A1C.toInt(),
+                    0x1CFFFFFF, 0xFFF2E8D6.toInt(), 0xFFB09C77.toInt(),
+                    0xCC281F15.toInt())
+                else Family(
+                    0xFFF0E9DB.toInt(), 0xFFFAF5EA.toInt(), 0xFFE5DCC8.toInt(),
+                    0x143D3223, 0xFF3D3223.toInt(), 0xFF8C7F65.toInt(),
+                    0xCCF0E9DB.toInt())
+            4 -> if (d) Family(   // Pulse — the deep-indigo family
+                    0xFF131033.toInt(), 0xFF201B4E.toInt(), 0xFF322A66.toInt(),
+                    0x1CFFFFFF, 0xFFF0EDFF.toInt(), 0xFF9B93E8.toInt(),
+                    0xCC201B4E.toInt())
+                else Family(
+                    0xFFF1EFFE.toInt(), 0xFFFFFFFF.toInt(), 0xFFE6E2FF.toInt(),
+                    0x14221B47, 0xFF221B47.toInt(), 0xFF6F6A9C.toInt(),
+                    0xCCF1EFFE.toInt())
+            else -> if (d) Family(   // Zen (5) — the warm neutrals, unchanged
+                    CANVAS_DARK, CARD_DARK, ELEVATED_DARK,
+                    HAIRLINE_DARK, TEXT_DARK, TEXT2_DARK, GLASS_DARK)
+                else Family(
+                    CANVAS_LIGHT, CARD_LIGHT, ELEVATED_LIGHT,
+                    HAIRLINE_LIGHT, TEXT_LIGHT, TEXT2_LIGHT, GLASS_LIGHT)
+        }
+    }
 
-    @JvmStatic fun textPrimary(c: Context): Int =
-            if (dark(c)) TEXT_DARK else TEXT_LIGHT
+    private fun family(c: Context): Family = familyFor(c, dark(c))
 
-    @JvmStatic fun textSecondary(c: Context): Int =
-            if (dark(c)) TEXT2_DARK else TEXT2_LIGHT
+    @JvmStatic fun canvas(c: Context): Int = family(c).canvas
+
+    /** the skin's canvas for an EXPLICIT lightness (the adaptive glass
+     *  paints both families by the PAGE's verdict, not the app mode). */
+    @JvmStatic fun canvasOf(c: Context, dark: Boolean): Int =
+            familyFor(c, dark).canvas
+
+    /** the skin's hairline for an explicit lightness. */
+    @JvmStatic fun hairlineOf(c: Context, dark: Boolean): Int =
+            familyFor(c, dark).hairline
+
+    @JvmStatic fun card(c: Context): Int = family(c).card
+
+    @JvmStatic fun elevated(c: Context): Int = family(c).elevated
+
+    @JvmStatic fun hairline(c: Context): Int = family(c).hairline
+
+    @JvmStatic fun textPrimary(c: Context): Int = family(c).text
+
+    @JvmStatic fun textSecondary(c: Context): Int = family(c).text2
+
+    /** the translucent zen GLASS for the live skin (the capsule's fill). */
+    @JvmStatic fun glass(c: Context): Int = family(c).glass
 
     /**
      * the ONE calm accent for the current mode.

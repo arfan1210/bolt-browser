@@ -53,8 +53,13 @@ object CompactMenuGrid {
             row.weightSum = columns.toFloat()
             for (act in rowItems) {
                 val cell = buildCell(c, act, itemIndex++)
+                // v1.4.37-beta13 (P6) — THE CANONICAL TILE SIDE: the cell
+                // renders at the SAME side the quick settings matrix
+                // derives (Ui.tileSide — one size for the same type of
+                // item everywhere; the wrap-content corpse made the 3-dot
+                // tiles read taller/narrower than the quick settings tiles)
                 row.addView(cell, LinearLayout.LayoutParams(0,
-                        LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                        Ui.tileSide(c), 1f).apply {
                     val m = Fx.dp(c, 4)
                     setMargins(m, m, m, m)
                 })

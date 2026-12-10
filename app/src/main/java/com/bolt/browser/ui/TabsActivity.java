@@ -4415,13 +4415,13 @@ public class TabsActivity extends AppCompatActivity {
         List<Tab> groupTabs = new ArrayList<>(tm.tabsOfGroup(gid));
         if (groupTabs.isEmpty()) { Fx.toast(this, getString(R.string.group_name)); return; }
         LinearLayout body = Ui.sheetBody(this);
-        TextView t = new TextView(this);
-        t.setText(name + "  ·  " + groupTabs.size());
-        t.setTextSize(18);
-        t.setTypeface(Ui.medium());
-        t.setTextColor(Fx.txt(this));
-        t.setPadding(Fx.dp(this, 4), Fx.dp(this, 12), Fx.dp(this, 4), Fx.dp(this, 6));
-        body.addView(t, new LinearLayout.LayoutParams(-1, -2));
+        final TextView t2 = new TextView(this);
+        t2.setText(name + "  ·  " + groupTabs.size());
+        t2.setTextSize(18);
+        t2.setTypeface(Ui.medium());
+        t2.setTextColor(Fx.txt(this));
+        t2.setPadding(Fx.dp(this, 4), Fx.dp(this, 12), Fx.dp(this, 4), Fx.dp(this, 6));
+        body.addView(t2, new LinearLayout.LayoutParams(-1, -2));
         // v1.4.14 — the member list is a RecyclerView now (the drag door).
         // Height is bounded so a big folder cannot grow the sheet past the
         // screen: rows are ~64dp; anything taller than 62% of the screen
@@ -4454,11 +4454,42 @@ public class TabsActivity extends AppCompatActivity {
         // exactly the backend the Move up/down buttons drove) and
         // notifyItemMoved glides the row; committing per swap (not at drop)
         // means even an interrupted drag leaves a consistent order behind.
+        //
+        // v1.4.37-beta13 (P5b) — SWIPE-TO-DELETE JOINS (the maintainer's
+        // ask: "add the ability to delete tabs in groups by swiping as
+        // well"): LEFT|RIGHT joins the movement flags, and onSwiped closes
+        // the tab through the SAME backend the member menu's Close tab
+        // rides (tm.close + the trash rest + the undo snackbar) — a swipe
+        // never bypasses the 7-day restorability. The sheet's own title
+        // count re-renders; the last member's swipe dismisses the sheet.
         ItemTouchHelper.SimpleCallback drag = new ItemTouchHelper.SimpleCallback(
-                ItemTouchHelper.UP | ItemTouchHelper.DOWN, 0) {
+                ItemTouchHelper.UP | ItemTouchHelper.DOWN,
+                ItemTouchHelper.LEFT | ItemTouchHelper.RIGHT) {
             @Override
             public int getMovementFlags(RecyclerView rv, RecyclerView.ViewHolder vh) {
-                return makeMovementFlags(ItemTouchHelper.UP | ItemTouchHelper.DOWN, 0);
+                return makeMovementFlags(ItemTouchHelper.UP | ItemTouchHelper.DOWN,
+                        ItemTouchHelper.LEFT | ItemTouchHelper.RIGHT);
+            }
+            @Override
+            public void onChildDraw(@NonNull Canvas c2, @NonNull RecyclerView r,
+                    @NonNull RecyclerView.ViewHolder vh, float dX, float dY,
+                    int actionState, boolean isCurrentlyActive) {
+                // the grid's own modern swipe feel: the row SHRINKS + fades
+                // + peels (never a rigid slide)
+                if (actionState == ItemTouchHelper.ACTION_STATE_SWIPE
+                        && vh.itemView != null) {
+                    super.onChildDraw(c2, r, vh, dX, dY, actionState, isCurrentlyActive);
+                    try {
+                        float f = Math.min(1f, Math.abs(dX)
+                                / Math.max(1f, vh.itemView.getWidth()));
+                        vh.itemView.setAlpha(1f - 0.6f * f);
+                        vh.itemView.setScaleX(1f - 0.3f * f);
+                        vh.itemView.setScaleY(1f - 0.3f * f);
+                        vh.itemView.setRotation(f * 3f * (dX < 0 ? -1f : 1f));
+                    } catch (Throwable ignored) {}
+                    return;
+                }
+                super.onChildDraw(c2, r, vh, dX, dY, actionState, isCurrentlyActive);
             }
             @Override
             public boolean onMove(RecyclerView rv, RecyclerView.ViewHolder a,
@@ -4472,7 +4503,30 @@ public class TabsActivity extends AppCompatActivity {
                 return true;
             }
             @Override
-            public void onSwiped(RecyclerView.ViewHolder vh, int dir) { /* no swipe */ }
+            public void onSwiped(RecyclerView.ViewHolder vh, int dir) {
+                int pos = vh.getBindingAdapterPosition();
+                if (pos < 0 || pos >= groupTabs.size()) return;
+                Tab t = groupTabs.get(pos);
+                // the SAME close backend the member menu's Close tab rides
+                // (the 7-day trash rest + the undo snackbar stay intact);
+                // the grid position is captured BEFORE the close (the
+                // tabOptions law)
+                int gpos = adapter.posOf(t);
+                int idx = tm.tabs.indexOf(t);
+                if (idx >= 0) {
+                    tm.close(idx);
+                    adapter.reloadRemoved(Math.max(0, gpos));
+                    showUndoSnack();
+                }
+                groupTabs.remove(pos);
+                ga.notifyItemRemoved(pos);
+                if (groupTabs.isEmpty()) {
+                    try { if (groupSheet != null) groupSheet.dismiss(); } catch (Throwable ignored) {}
+                    Fx.toast(TabsActivity.this, "Group emptied");
+                } else {
+                    t2.setText(name + "  ·  " + groupTabs.size());
+                }
+            }
             @Override
             public void onSelectedChanged(RecyclerView.ViewHolder vh, int actionState) {
                 super.onSelectedChanged(vh, actionState);
@@ -4487,6 +4541,11 @@ public class TabsActivity extends AppCompatActivity {
                 super.clearView(rv, vh);
                 vh.itemView.setElevation(0f);
                 vh.itemView.setAlpha(1f);
+                // the swipe shrink/peel resets too (beta13 P5b — the drag
+                // lift and the swipe shrink share this door)
+                vh.itemView.setScaleX(1f);
+                vh.itemView.setScaleY(1f);
+                vh.itemView.setRotation(0f);
                 // the switcher grid behind re-renders the folder's member
                 // order (the v1.3.47 law: adapter mutations defer when the
                 // RV is busy — adapter.reload() is already that shape)

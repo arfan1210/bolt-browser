@@ -444,51 +444,73 @@ patches in `download/` BEFORE risky ops), and the keystore discipline
 any use). The v1.4.29 session then proved the recovery path end to
 end in a fresh sandbox.
 
+**v1.4.37-beta13 — THE DOCK-TILE ROUND: the three-tile last line + the
+customizable middle button, the square-ish tiles, the in-sheet grid
+editor, the fast-scroll fix + the skin-accordance law** (the
+forty-third session, 2026-12-11; full mechanics: test_v1437n.py the 105th
+rung + CHANGELOG [1.4.37-beta13]; versionCode 160, the FIELD-FIRST
+pre-release on BOTH repos, /latest keeps 150/1.4.36). P1 — THE
+THREE-TILE LAST LINE: the fixed dock is three zenTiles (All settings /
+THE CUSTOM SLOT / CLOSE BOLT — the red destructive arm); the middle
+slot is CUSTOMIZABLE (QuickTiles "qsDockTile", default the new
+"newtab" tile; the picker opens from the edit-mode middle tile AND the
+editor's row). P2 — THE SQUARE-ISH GEOMETRY: the peek trims 32→24dp +
+the page padding 16→12dp (the "empty space on the right" corpse), the
+tile width derives from the leftover space (cols grow 4→6 past the
+100dp ceiling), the height targets the same number, and the sheet
+height is DERIVED from the tile, clamped into the 60-70% band. P3 —
+THE IN-SHEET GRID EDITOR: the Customize tile re-renders the sheet into
+EDIT MODE (Done on the top bar); util/QsEditor.kt is the ONE grid
+editor (tap-remove with the × badge, the launcher-style 4-way drag
+with per-swap commits, tap-add, the dock row, Reset) — hosted by the
+sheet AND QuickTilesActivity (zenScroll=false). P4 — THE FAST-SCROLL
+FIX, found by reasoning: the at-top gate was snapshotted at DOWN on
+the DIRECT child, so a MID-LIST gesture could never arm; THE
+LIVE-CONTENT LAW walks the descendant under the finger on every move,
+and the velocity tracker rides every event. P5 — THE COLOUR-ROW WIDTH
+FIX (a plain-View trailing under wrap_content measures to the full row
+width, a stretched oval; it now gets an explicit 22dp square) +
+SWIPE-TO-DELETE in the group sheet (the same tm.close + trash-rest +
+undo backend). P7 — THE BOLT-ZOOM FAMILY: the rings retired — the
+launcher's own bolt glyph (a hand-built Path, zero assets) zooms in
+from the exact center and back out, three layered fills, the baselines
++ Motion + the cross-fade law kept. P6 — THE SKIN-ACCORDANCE LAW + THE
+CANONICAL TILE SIDE: Ui.tileSide sizes every button tile (the site
+sheet's cards render through zenTile now); ZenTokens' readers paint
+the LIVE SKIN'S OWN hue family (Aura violet everywhere — the
+warm-neutral-sheets corpse; the glass capsule + the Aura bars follow;
+the Zen default byte-identical). The sweep (repin_gates_1437n.py, 76
+files) + dated re-points in test_v1437f/g/h/j/k/l/m.
+
 **v1.4.37-beta12 — THE MATRIX ROUND: the 4x4 quick settings + the
 flicker fix + the radial animations + the one-menu dedup** (the
 forty-second session, 2026-12-10; full mechanics: test_v1437m.py the 104th
-rung + CHANGELOG [1.4.37-beta12]). The maintainer's seven field asks,
-every one inspected-first. P3 — THE 4x4 MATRIX: every quick-settings
-page is a 4-column x 4-row grid (SIXTEEN tiles, weighted rows so the
-tiles scale to the available area); THE 66% RISE WINDOW (the window
-PRE-SIZED before show + the sheet sliding UP from the bottom edge —
-THE WRAP-THEN-CUT CORPSE: the old wrap-content window let the weighted
-grid grab the whole screen height, then the post-layout cap cut it
-back — THAT is what read as "slides from up to down"); the new dock
-(All settings + New tab | CLOSE BOLT — the red power glyph, the exit
-confirm kept); THE PINNED CUSTOMIZE TILE (always the very last matrix
-tile, never in the reorderable registry). P1 — THE REGISTRY GROWS
-14 → 22 (the library family + Bolt AI + Duplicate; QR promoted to the
-default = 15 user tiles, exactly one full page; the dated beta11→beta12
-default migration — a re-picked list rides untouched). P4 — THE FLICKER
-FIX, found by reasoning: the swipe-dismiss tracked LOCAL getY() into
-translationY — local Y shifts with the view's OWN translation, so every
-event solved T_new = D − T_prev, a PERIOD-2 OSCILLATION (the
-"flickers between two positions repeatedly"); THE RAW-COORDINATES LAW
-(1:1 finger tracking) + the arm-point rebase + the dominant-downward-
-axis guard (a horizontal matrix swipe never arms the dismiss). P5 —
-THE GROUP-DESTINY TOGGLES (both default ON, the maintainer's stated
-default): TabManager.duplicate (ONE backend for the QS Duplicate tile
-AND the per-card duplicate — the copy joins the source's folder) +
-TabManager.addTabInGroup (the hold-the-tab-count-button shortcut opens
-inside the folder being read) + the two Tabs settings rows. P7 — THE
-RADIAL EMBER FAMILY: every lifecycle animation paints from the EXACT
-CENTER (the radial bloom / the center pulse / the collapse-to-ember;
-eased cubics + pure cross-fade exits — the most-used style is the
-cross-fade, per the ask; the jagged top-down bolt + the flicker cuts
-retired). P2 — THE UNIFIED TILE LAW: Ui.zenTile owns every button tile
-(the QS cells, the compact grids, the quick-action strip — one style,
-size and colour). P6 — THE ONE-MENU DEDUP: the QS owns every
-browser-wide toggle + the library + AI + QR + Duplicate + the power
-door; the SITE SHEET owns every per-site setting (Site zoom moved
-home to its Appearance family); the 3-DOT keeps only this-page actions
-(the tier-1 toggle grid + the Library grid + the QR tile + the Bolt AI
-row + the Ad-blocking master row all retired from it).
-ENVIRONMENT: the seventh recycle ate the grafted JDK —
-setup_toolchain.sh rebuilt it lossless (the dpkg-deb graft recipe held
-again). VERIFIED: assembleDebug green on every problem; the full
-ladder + the Robolectric suite + the signed APK in this session's
-release run.
+rung + CHANGELOG [1.4.37-beta12]). The maintainer's seven field asks.
+P3 — THE 4x4 MATRIX: every quick-settings page is a 4-column x 4-row
+grid (weighted rows, the tiles scale to the area); THE 66% RISE WINDOW
+(PRE-SIZED before show + sliding UP — THE WRAP-THEN-CUT CORPSE: the
+wrap-content window let the weighted grid grab the whole height, then
+the post-layout cap cut it back — THAT read as "slides from up to
+down"); the new dock + THE PINNED CUSTOMIZE TILE (always the very last
+matrix tile). P1 — THE REGISTRY GROWS 14 → 22 (the library family +
+Bolt AI + Duplicate; QR promoted to the default = 15 user tiles; the
+dated beta11→beta12 default migration). P4 — THE FLICKER FIX: the
+swipe-dismiss tracked LOCAL getY() into translationY — local Y shifts
+with the view's OWN translation, so every event solved T_new = D −
+T_prev, a PERIOD-2 OSCILLATION; THE RAW-COORDINATES LAW (1:1 tracking)
++ the arm-point rebase + the dominant-downward-axis guard. P5 — THE
+GROUP-DESTINY TOGGLES (both default ON): TabManager.duplicate (ONE
+backend, the copy joins the source's folder) + TabManager.addTabInGroup
+(the hold-tabs shortcut opens inside the folder being read) + the two
+Tabs settings rows. P7 — THE RADIAL EMBER FAMILY: every lifecycle
+animation paints from the EXACT CENTER (bloom / pulse / ember; eased
+cubics + pure cross-fade exits; the jagged top-down bolt retired —
+itself retired by beta13's bolt-zoom below). P2 — THE UNIFIED TILE LAW:
+Ui.zenTile owns every button tile. P6 — THE ONE-MENU DEDUP: the QS
+owns the browser-wide toggles + the library + AI + QR + the power
+door; the SITE SHEET owns every per-site setting; the 3-DOT keeps only
+this-page actions. VERIFIED: the full ladder + the
+Robolectric suite + the signed APK in this session's release run.
 
 **v1.4.37-beta11 — THE GEMINI ROUND: QUICK SETTINGS + DEEP SETTINGS +
 ONE-MENU** (the forty-first session, 2026-12-10 — compressed to the
@@ -898,17 +920,22 @@ policy=idle10m-recent4); the live passkey ceremony through the <= 3 KB
 bootstrap; the Web chip's cited table answer + the once-per-run confirm
 (never incognito); the wide-table + popup-prompt exercises.
 
-**Plans / candidates for future versions (the beta12 edition, 2026-12-10):**
+**Plans / candidates for future versions (the beta13 edition, 2026-12-11):**
 - THE LAUNCH LAW stays forever.
-- THE BETA12 FIELD RE-TEST (the quick re-test list): the 4x4 matrix on
-  a real device (the 66% window + the rise + the weighted-row scaling
-  at fontScale 1.3); the pinned Customize tile at the end of every
-  page; the red Close Bolt (the confirm ask); the flicker fix (a SLOW
-  drag-and-hold on any menu — the sheet must track 1:1, no flicker);
-  the radial animations (startup bloom, the new-tab pulse, the exit
-  ember — all from the center); the duplicate tile + the two group
-  toggles (duplicate + hold-tabs joining the folder being read); the
-  one-menu dedup (every retired 3-dot row reachable at its new home).
+- THE BETA13 FIELD RE-TEST (the quick re-test list): the three-tile last
+  line (the middle button's swap from the editor + from the edit-mode
+  tile); the square-ish tiles on a real device (the wider geometry —
+  no dead band on the right; the 60-70% window holding at fontScale
+  1.3); the in-sheet grid editor (the Customize tile -> edit mode, the
+  tap-remove, the 4-way drag reorder, Done); the fast-scroll fix (a
+  FAST downward flick from MID-LIST on any menu — it must close every
+  time); the colour row (the swatch a small dot, not a wide oval); the
+  group sheet's swipe-to-delete (the undo snackbar, the count update,
+  the last member emptying the sheet); the bolt-zoom animations (the
+  bloom / the center bolt / the ember — the glyph rising from the
+  screen's center); the skin-accordance pass on Aura + the other skins
+  (the sheets, the tiles, the capsule + the bars in the skin's own
+  hues).
 - (carried) RE-UPLOAD the QR field photo (upload/IMG20261121144850.jpg)
   — the v1.4.35/36 gates' real-photo legs still SKIP environmental.
 - (carried) The Tier-2 INLINE SLIDERS (a live-value badge + a
