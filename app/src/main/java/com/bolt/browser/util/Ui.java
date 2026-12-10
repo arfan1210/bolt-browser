@@ -1341,4 +1341,166 @@ public class Ui {
         fl.setLayoutParams(new ViewGroup.LayoutParams(size, size));
         return fl;
     }
+
+    // ------------------------------------------------- v1.4.37-beta10 (P4) the zen action sheet
+
+    /**
+     * v1.4.37-beta10 (P4) — THE ZEN ACTION SHEET (the maintainer's field
+     * ask: "make these sort of menu's design better. Surprise me" — the
+     * Zen-browser-inspired redesign of every tab/group ACTION menu):
+     * a title + caption over a PRIMARY filled accent row (the star
+     * action — the Zen primary-command pattern) and ONE grouped inset
+     * card of icon rows:
+     *   - every row wears a 36dp GLYPH WELL (the elevated surface + the
+     *     hairline, the accent glyph inside) beside a 15sp medium label —
+     *     the icon-chip language of Zen's command palettes;
+     *   - hairline dividers live INSIDE the card; the DESTRUCTIVE family
+     *     (red glyph + red label) separates under a breathing gap at the
+     *     tail;
+     *   - the SPRING PRESS + the hold-to-explain BoltHintPopup ride every
+     *     row; a tap dismisses the sheet THEN runs (the action-menu
+     *     contract choiceSheet always owned);
+     *   - the whole sheet rides the shared sheet door — SwipeDismissLayout
+     *     inside, morph-in, the night veil.
+     * A row may carry a TRAILING accessory (a live color swatch): a
+     * self-sized view the caller builds.
+     */
+    public static class ActionRow {
+        public final int icon;
+        public final String label;
+        public final String hint;
+        public final boolean destructive;
+        public final Runnable run;
+        /** optional trailing accessory (self-sized: a swatch, a value) */
+        public View trailing;
+
+        public ActionRow(int icon, String label, String hint,
+                boolean destructive, Runnable run) {
+            this.icon = icon;
+            this.label = label;
+            this.hint = hint;
+            this.destructive = destructive;
+            this.run = run;
+        }
+    }
+
+    /** the zen action sheet itself: [title + caption] over [primary?] over
+     *  the grouped card of rows. Null primary/subtitle skip their tier. */
+    public static android.app.Dialog actionSheet(Activity a, String title,
+            String subtitle, ActionRow primary, java.util.List<ActionRow> rows) {
+        LinearLayout body = sheetBody(a);
+        TextView t = new TextView(a);
+        t.setText(title);
+        t.setTextSize(18);
+        t.setTypeface(medium());
+        t.setTextColor(Fx.txt(a));
+        t.setPadding(Fx.dp(a, 4), Fx.dp(a, 12), Fx.dp(a, 4),
+                subtitle == null || subtitle.isEmpty() ? Fx.dp(a, 6) : Fx.dp(a, 2));
+        body.addView(t, new LinearLayout.LayoutParams(-1, -2));
+        if (subtitle != null && !subtitle.isEmpty()) {
+            TextView cap = new TextView(a);
+            cap.setText(subtitle);
+            cap.setTextSize(12.5f);
+            cap.setTextColor(Fx.dim(a));
+            cap.setPadding(Fx.dp(a, 4), 0, Fx.dp(a, 4), Fx.dp(a, 6));
+            body.addView(cap, new LinearLayout.LayoutParams(-1, -2));
+        }
+        final Dialog[] dRef = new Dialog[1];
+        // ---- the PRIMARY row: the filled accent band (the star action) ----
+        if (primary != null) {
+            LinearLayout pr = new LinearLayout(a);
+            pr.setOrientation(LinearLayout.HORIZONTAL);
+            pr.setGravity(Gravity.CENTER);
+            GradientDrawable pg = pill(Fx.accent(a));
+            pg.setCornerRadius(Fx.dp(a, 14));
+            pr.setBackground(ripple(pg));
+            pr.setMinimumHeight(Fx.dp(a, 50));
+            pr.setPadding(Fx.dp(a, 18), 0, Fx.dp(a, 18), 0);
+            ImageView piv = new ImageView(a);
+            piv.setImageResource(primary.icon);
+            piv.setColorFilter(Fx.onAccent(a));
+            pr.addView(piv, new LinearLayout.LayoutParams(Fx.dp(a, 20), Fx.dp(a, 20)));
+            TextView pt = new TextView(a);
+            pt.setText(primary.label);
+            pt.setTextSize(15.5f);
+            pt.setTypeface(medium());
+            pt.setTextColor(Fx.onAccent(a));
+            LinearLayout.LayoutParams ptl = new LinearLayout.LayoutParams(-2, -2);
+            ptl.leftMargin = Fx.dp(a, 10);
+            pr.addView(pt, ptl);
+            final ActionRow fp = primary;
+            pr.setOnClickListener(v -> {
+                tap(v);
+                try { dRef[0].dismiss(); } catch (Throwable ignored) {}
+                if (fp.run != null) fp.run.run();
+            });
+            MenuCards.press(pr);
+            LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(-1, Fx.dp(a, 50));
+            plp.topMargin = Fx.dp(a, 8);
+            body.addView(pr, plp);
+        }
+        // ---- the grouped inset card of rows ----
+        LinearLayout card = new LinearLayout(a);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(ZenTokens.cardBg(a, 16));
+        card.setPadding(0, Fx.dp(a, 4), 0, Fx.dp(a, 4));
+        boolean prevDestructive = false;
+        for (int i = 0; i < rows.size(); i++) {
+            final ActionRow r = rows.get(i);
+            if (i > 0) {
+                View d = new View(a);
+                d.setBackground(ZenTokens.divider(a));
+                LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
+                        -1, Math.max(1, Fx.dp(a, 1)));
+                dlp.leftMargin = Fx.dp(a, 16);
+                dlp.rightMargin = Fx.dp(a, 16);
+                // the destructive family separates under a breathing gap
+                if (r.destructive && !prevDestructive) dlp.topMargin = Fx.dp(a, 6);
+                card.addView(d, dlp);
+            }
+            prevDestructive = r.destructive;
+            LinearLayout row = new LinearLayout(a);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setMinimumHeight(Fx.dp(a, 52));
+            row.setPadding(Fx.dp(a, 14), Fx.dp(a, 9), Fx.dp(a, 14), Fx.dp(a, 9));
+            // the glyph well: a 36dp elevated square + the hairline ring
+            FrameLayout well = new FrameLayout(a);
+            GradientDrawable wg = new GradientDrawable();
+            wg.setColor(ZenTokens.elevated(a));
+            wg.setCornerRadius(Fx.dp(a, 11));
+            wg.setStroke(Math.max(1, Fx.dp(a, 1)), ZenTokens.hairline(a));
+            well.setBackground(wg);
+            ImageView iv = new ImageView(a);
+            iv.setImageResource(r.icon);
+            iv.setColorFilter(r.destructive ? 0xFFEF4444 : Fx.accent(a));
+            well.addView(iv, new FrameLayout.LayoutParams(
+                    Fx.dp(a, 19), Fx.dp(a, 19), Gravity.CENTER));
+            row.addView(well, new LinearLayout.LayoutParams(Fx.dp(a, 36), Fx.dp(a, 36)));
+            TextView l = new TextView(a);
+            l.setText(r.label);
+            l.setTextSize(15f);
+            l.setTypeface(medium());
+            l.setTextColor(r.destructive ? 0xFFEF4444 : Fx.txt(a));
+            LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(0, -2, 1f);
+            llp.leftMargin = Fx.dp(a, 13);
+            row.addView(l, llp);
+            if (r.trailing != null)
+                row.addView(r.trailing, new LinearLayout.LayoutParams(-2, -2));
+            row.setOnClickListener(v -> {
+                tap(v);
+                try { dRef[0].dismiss(); } catch (Throwable ignored) {}
+                if (r.run != null) r.run.run();
+            });
+            if (r.hint != null && !r.hint.isEmpty())
+                BoltHintPopup.attach(row, r.label, r.hint);
+            MenuCards.press(row);
+            card.addView(row, new LinearLayout.LayoutParams(-1, -2));
+        }
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-1, -2);
+        clp.topMargin = Fx.dp(a, 10);
+        body.addView(card, clp);
+        dRef[0] = showSheet(a, body);
+        return dRef[0];
+    }
 }

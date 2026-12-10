@@ -16,6 +16,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.view.animation.OvershootInterpolator;
+import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
@@ -3791,170 +3792,192 @@ public class TabsActivity extends AppCompatActivity {
         } catch (Throwable ignored) {}
     }
 
-    /** per-card 3-dot menu: duplicate tab, move to group, ungroup, close */
+    /** per-card 3-dot menu: duplicate tab, move to group, ungroup, close
+     *  v1.4.37-beta10 (P4): rides THE ZEN ACTION SHEET with NEW TAB as
+     *  the filled PRIMARY row (the star action) and Close tab in the red
+     *  destructive tail; every handler byte-identical. */
     protected void cardOptions(final Tab t) {
-        List<String> opts = new ArrayList<>();
-        opts.add(getString(R.string.duplicate_tab));
-        opts.add(getString(R.string.new_tab));
-        opts.add(getString(R.string.move_to_group));
-        if (t.groupId != 0) opts.add(getString(R.string.remove_from_group));
         // v1.3.38 — sleep THIS tab (focus-mode sibling; the card options is
         // the natural per-tab home for it)
         final boolean canSleepHere = com.bolt.browser.util.TabSleep.canSleep(t)
                 && tm.tabs.indexOf(t) != tm.active;
-        if (canSleepHere) opts.add("Sleep tab");
-        opts.add(getString(R.string.close_tab));
-        // v1.4.37-beta8 (P6): the stock options popup -> the ZEN choice
-        // sheet (§4C: zero stock AlertDialogs on the audited surfaces)
-        Ui.choiceSheet(this, t.title == null || t.title.isEmpty() ? t.url : t.title,
-                opts.toArray(new String[0]), -1, w -> {
-                    if (w == 0) {
-                        // duplicate: same URL in a fresh tab
-                        Tab n = new Tab();
-                        n.isHome = t.isHome;
-                        n.url = t.url;
-                        n.title = t.title;
-                        int idx = tm.tabs.indexOf(t);
-                        tm.tabs.add(idx >= 0 ? idx + 1 : tm.tabs.size(), n);
-                        tm.save();
-                        adapter.reloadInsertedTab(n);   // v1.3.35: pop-in animation
-                    } else if (w == 1) {
-                        tm.addTab(new Tab());
-                        adapter.reload();
-                        finish();
-                    } else {
-                        String picked = opts.get(w);
-                        if (picked.equals("Sleep tab") && canSleepHere) {
-                            if (com.bolt.browser.util.TabSleep.sleep(t)) {
-                                tm.scheduleSave();
-                                adapter.reload();
-                                Fx.toast(this, "Tab asleep — tap it to wake");
-                            }
-                        } else if (picked.equals(getString(R.string.remove_from_group))) {
-                            t.groupId = 0;
-                            tm.save();
-                            reloadGridNoVoid();   // v1.4.18: ungroup dissolves a span-2 group row into span-1 cards — the same span-change class (the README plan, swept)
-                        } else if (picked.equals(getString(R.string.close_tab))) {
-                            int pos = adapter.posOf(t);
-                            int idx = tm.tabs.indexOf(t);
-                            if (idx >= 0) {
-                                tm.close(idx);
-                                adapter.reloadRemoved(Math.max(0, pos));
-                                showUndoSnack();
-                            }
-                        } else if (picked.equals(getString(R.string.move_to_group))) {
-                            List<JSONObject> groups = tm.groups();
-                            if (groups.isEmpty()) {
-                                Fx.toast(this, "No groups yet");
-                                return;
-                            }
-                            String[] names = new String[groups.size()];
-                            for (int i = 0; i < groups.size(); i++)
-                                names[i] = groups.get(i).optString("name");
-                            Ui.choiceSheet(this, getString(R.string.move_to_group),
-                                    names, -1, w2 -> {
-                                        t.groupId = groups.get(w2).optLong("id");
-                                        tm.save();
-                                        reloadGridNoVoid();   // v1.4.17 span-void law
-                                    });
-                        }
+        List<Ui.ActionRow> rows = new ArrayList<>();
+        rows.add(new Ui.ActionRow(R.drawable.ic_copy, getString(R.string.duplicate_tab),
+                "The same page again in a fresh tab, right beside this one.",
+                false, () -> {
+                    // duplicate: same URL in a fresh tab
+                    Tab n = new Tab();
+                    n.isHome = t.isHome;
+                    n.url = t.url;
+                    n.title = t.title;
+                    int idx = tm.tabs.indexOf(t);
+                    tm.tabs.add(idx >= 0 ? idx + 1 : tm.tabs.size(), n);
+                    tm.save();
+                    adapter.reloadInsertedTab(n);   // v1.3.35: pop-in animation
+                }));
+        rows.add(new Ui.ActionRow(R.drawable.ic_folder, getString(R.string.move_to_group),
+                "File this tab into any folder you have made.",
+                false, () -> {
+                    List<JSONObject> groups = tm.groups();
+                    if (groups.isEmpty()) {
+                        Fx.toast(this, "No groups yet");
+                        return;
                     }
+                    String[] names = new String[groups.size()];
+                    for (int i = 0; i < groups.size(); i++)
+                        names[i] = groups.get(i).optString("name");
+                    Ui.choiceSheet(this, getString(R.string.move_to_group),
+                            names, -1, w2 -> {
+                                t.groupId = groups.get(w2).optLong("id");
+                                tm.save();
+                                reloadGridNoVoid();   // v1.4.17 span-void law
+                            });
+                }));
+        if (t.groupId != 0) rows.add(new Ui.ActionRow(R.drawable.ic_move,
+                getString(R.string.remove_from_group),
+                "Lift this tab out of its folder — it goes loose on the grid, nothing closes.",
+                false, () -> {
+                    t.groupId = 0;
+                    tm.save();
+                    reloadGridNoVoid();   // v1.4.18: ungroup dissolves a span-2 group row into span-1 cards — the same span-change class (the README plan, swept)
+                }));
+        if (canSleepHere) rows.add(new Ui.ActionRow(R.drawable.ic_moon, "Sleep tab",
+                "Park this tab's page and free its memory — tap it to wake it back exactly "
+                        + "where it was.",
+                false, () -> {
+                    if (com.bolt.browser.util.TabSleep.sleep(t)) {
+                        tm.scheduleSave();
+                        adapter.reload();
+                        Fx.toast(this, "Tab asleep — tap it to wake");
+                    }
+                }));
+        rows.add(new Ui.ActionRow(R.drawable.ic_close, getString(R.string.close_tab),
+                "Close this tab — it rests in Recently closed for 7 days, restorable.",
+                true, () -> {
+                    int pos = adapter.posOf(t);
+                    int idx = tm.tabs.indexOf(t);
+                    if (idx >= 0) {
+                        tm.close(idx);
+                        adapter.reloadRemoved(Math.max(0, pos));
+                        showUndoSnack();
+                    }
+                }));
+        Ui.ActionRow primary = new Ui.ActionRow(R.drawable.ic_plus,
+                getString(R.string.new_tab),
+                "Open a fresh home tab and jump straight to it.",
+                false, () -> {
+                    tm.addTab(new Tab());
+                    adapter.reload();
+                    finish();
                 });
+        Ui.actionSheet(this, t.title == null || t.title.isEmpty() ? t.url : t.title,
+                Fx.hostOf(t.url == null ? "" : t.url), primary, rows);
     }
 
     /** the tab-group member menu — v1.4.9: gains EDIT TAB (name + link —
      *  the report: "edit name, link, de-group, delete etc. to all") and a
      *  ⋯ button on every mini as the visible door (the hold-still gesture
      *  stays). Edit link navigates the tab (a live web loads the new URL;
-     *  a sleeping tab restores into it). */
+     *  a sleeping tab restores into it).
+     *  v1.4.37-beta10 (P4): the menu rides THE ZEN ACTION SHEET (glyph
+     *  wells + the grouped inset card + the destructive tail); every
+     *  handler is byte-identical to the choice-sheet era. */
     protected void tabOptions(final Tab t, long curGroup) {
         List<JSONObject> groups = tm.groups();
-        List<String> opts = new ArrayList<>();
-        opts.add(getString(R.string.edit_tab));
-        opts.add(getString(R.string.remove_from_group));
-        opts.add(getString(R.string.move_to_group));
-        opts.add(getString(R.string.close_tab));
-        // v1.4.37-beta8 (P6): the stock options popup -> the ZEN choice
-        // sheet; the edit form rides its own ZEN sheet (two pill fields)
-        Ui.choiceSheet(this, t.title == null || t.title.isEmpty() ? t.url : t.title,
-                opts.toArray(new String[0]), -1, w -> {
-                    if (w == 0) {
-                        final LinearLayout body = Ui.sheetBody(TabsActivity.this);
-                        TextView et = new TextView(TabsActivity.this);
-                        et.setText(R.string.edit_tab);
-                        et.setTextSize(18);
-                        et.setTypeface(Ui.medium());
-                        et.setTextColor(Fx.txt(TabsActivity.this));
-                        et.setPadding(Fx.dp(TabsActivity.this, 4), Fx.dp(TabsActivity.this, 12),
-                                Fx.dp(TabsActivity.this, 4), Fx.dp(TabsActivity.this, 8));
-                        body.addView(et, new LinearLayout.LayoutParams(-1, -2));
-                        final EditText etName = new EditText(TabsActivity.this);
-                        etName.setHint(R.string.title_label);
-                        etName.setText(t.title == null ? "" : t.title);
-                        etName.setSingleLine(true);
-                        etName.setBackground(com.bolt.browser.util.ZenTokens.pillBg(TabsActivity.this));
-                        etName.setPadding(Fx.dp(TabsActivity.this, 16), Fx.dp(TabsActivity.this, 12),
-                                Fx.dp(TabsActivity.this, 16), Fx.dp(TabsActivity.this, 12));
-                        body.addView(etName, new LinearLayout.LayoutParams(-1, -2));
-                        final EditText etUrl = new EditText(TabsActivity.this);
-                        etUrl.setHint(R.string.url_label);
-                        etUrl.setText(t.url == null ? "" : t.url);
-                        etUrl.setSingleLine(true);
-                        etUrl.setBackground(com.bolt.browser.util.ZenTokens.pillBg(TabsActivity.this));
-                        etUrl.setPadding(Fx.dp(TabsActivity.this, 16), Fx.dp(TabsActivity.this, 12),
-                                Fx.dp(TabsActivity.this, 16), Fx.dp(TabsActivity.this, 12));
-                        body.addView(etUrl, new LinearLayout.LayoutParams(-1, -2));
-                        final android.app.Dialog[] sheet = new android.app.Dialog[1];
-                        android.widget.Button save = Ui.filled(TabsActivity.this,
-                                getString(R.string.save));
-                        save.setOnClickListener(v -> {
-                            Ui.tap(v);
-                            try { sheet[0].dismiss(); } catch (Throwable ignored) {}
-                            String name = etName.getText().toString().trim();
-                            String url = etUrl.getText().toString().trim();
-                            if (!name.isEmpty()) t.title = name;
-                            if (url.startsWith("http") && !url.equals(t.url)) {
-                                t.url = url;
-                                if (t.web != null) {
-                                    try { t.web.loadUrl(url); } catch (Throwable ignored) {}
-                                }
+        // v1.4.37-beta10 (P4): the redesigned action rows (the same four
+        // actions, the same R.string labels, the same handlers)
+        List<Ui.ActionRow> rows = new ArrayList<>();
+        rows.add(new Ui.ActionRow(R.drawable.ic_edit, getString(R.string.edit_tab),
+                "Rename this tab or point it at a new link — a live page navigates, "
+                        + "a sleeping one restores into it.",
+                false, () -> {
+                    final LinearLayout body = Ui.sheetBody(TabsActivity.this);
+                    TextView et = new TextView(TabsActivity.this);
+                    et.setText(R.string.edit_tab);
+                    et.setTextSize(18);
+                    et.setTypeface(Ui.medium());
+                    et.setTextColor(Fx.txt(TabsActivity.this));
+                    et.setPadding(Fx.dp(TabsActivity.this, 4), Fx.dp(TabsActivity.this, 12),
+                            Fx.dp(TabsActivity.this, 4), Fx.dp(TabsActivity.this, 8));
+                    body.addView(et, new LinearLayout.LayoutParams(-1, -2));
+                    final EditText etName = new EditText(TabsActivity.this);
+                    etName.setHint(R.string.title_label);
+                    etName.setText(t.title == null ? "" : t.title);
+                    etName.setSingleLine(true);
+                    etName.setBackground(com.bolt.browser.util.ZenTokens.pillBg(TabsActivity.this));
+                    etName.setPadding(Fx.dp(TabsActivity.this, 16), Fx.dp(TabsActivity.this, 12),
+                            Fx.dp(TabsActivity.this, 16), Fx.dp(TabsActivity.this, 12));
+                    body.addView(etName, new LinearLayout.LayoutParams(-1, -2));
+                    final EditText etUrl = new EditText(TabsActivity.this);
+                    etUrl.setHint(R.string.url_label);
+                    etUrl.setText(t.url == null ? "" : t.url);
+                    etUrl.setSingleLine(true);
+                    etUrl.setBackground(com.bolt.browser.util.ZenTokens.pillBg(TabsActivity.this));
+                    etUrl.setPadding(Fx.dp(TabsActivity.this, 16), Fx.dp(TabsActivity.this, 12),
+                            Fx.dp(TabsActivity.this, 16), Fx.dp(TabsActivity.this, 12));
+                    body.addView(etUrl, new LinearLayout.LayoutParams(-1, -2));
+                    final android.app.Dialog[] sheet = new android.app.Dialog[1];
+                    android.widget.Button save = Ui.filled(TabsActivity.this,
+                            getString(R.string.save));
+                    save.setOnClickListener(v -> {
+                        Ui.tap(v);
+                        try { sheet[0].dismiss(); } catch (Throwable ignored) {}
+                        String name = etName.getText().toString().trim();
+                        String url = etUrl.getText().toString().trim();
+                        if (!name.isEmpty()) t.title = name;
+                        if (url.startsWith("http") && !url.equals(t.url)) {
+                            t.url = url;
+                            if (t.web != null) {
+                                try { t.web.loadUrl(url); } catch (Throwable ignored) {}
                             }
-                            tm.save();
-                            adapter.reload();
-                        });
-                        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-1,
-                                Fx.dp(TabsActivity.this, 48));
-                        slp.topMargin = Fx.dp(TabsActivity.this, 14);
-                        body.addView(save, slp);
-                        sheet[0] = Ui.showSheet(TabsActivity.this, body);
-                    } else if (w == 1) {
-                        t.groupId = 0;
+                        }
                         tm.save();
-                        reloadGridNoVoid();   // v1.4.18: ungroup rides the no-void law here too (cardOptions + tabOptions, both doors)
-                    } else if (w == 2) {
-                        if (groups.isEmpty()) {
-                            Fx.toast(this, "No groups yet");
-                            return;
-                        }
-                        String[] names = new String[groups.size()];
-                        for (int i = 0; i < groups.size(); i++)
-                            names[i] = groups.get(i).optString("name");
-                        Ui.choiceSheet(this, getString(R.string.move_to_group),
-                                names, -1, w2 -> {
-                                    t.groupId = groups.get(w2).optLong("id");
-                                    tm.save();
-                                    reloadGridNoVoid();   // v1.4.17 span-void law
-                                });
-                    } else if (w == 3) {
-                        int pos = adapter.posOf(t);
-                        int idx = tm.tabs.indexOf(t);
-                        if (idx >= 0) {
-                            tm.close(idx);
-                            adapter.reloadRemoved(Math.max(0, pos));
-                            showUndoSnack();
-                        }
+                        adapter.reload();
+                    });
+                    LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-1,
+                            Fx.dp(TabsActivity.this, 48));
+                    slp.topMargin = Fx.dp(TabsActivity.this, 14);
+                    body.addView(save, slp);
+                    sheet[0] = Ui.showSheet(TabsActivity.this, body);
+                }));
+        rows.add(new Ui.ActionRow(R.drawable.ic_move, getString(R.string.remove_from_group),
+                "Lift this tab out of the folder — it goes loose on the grid, nothing closes.",
+                false, () -> {
+                    t.groupId = 0;
+                    tm.save();
+                    reloadGridNoVoid();   // v1.4.18: ungroup rides the no-void law here too (cardOptions + tabOptions, both doors)
+                }));
+        rows.add(new Ui.ActionRow(R.drawable.ic_folder, getString(R.string.move_to_group),
+                "File this tab into any folder you have made.",
+                false, () -> {
+                    if (groups.isEmpty()) {
+                        Fx.toast(this, "No groups yet");
+                        return;
                     }
-                });
+                    String[] names = new String[groups.size()];
+                    for (int i = 0; i < groups.size(); i++)
+                        names[i] = groups.get(i).optString("name");
+                    Ui.choiceSheet(this, getString(R.string.move_to_group),
+                            names, -1, w2 -> {
+                                t.groupId = groups.get(w2).optLong("id");
+                                tm.save();
+                                reloadGridNoVoid();   // v1.4.17 span-void law
+                            });
+                }));
+        rows.add(new Ui.ActionRow(R.drawable.ic_close, getString(R.string.close_tab),
+                "Close this tab — it rests in Recently closed for 7 days, restorable.",
+                true, () -> {
+                    int pos = adapter.posOf(t);
+                    int idx = tm.tabs.indexOf(t);
+                    if (idx >= 0) {
+                        tm.close(idx);
+                        adapter.reloadRemoved(Math.max(0, pos));
+                        showUndoSnack();
+                    }
+                }));
+        Ui.actionSheet(this,
+                t.title == null || t.title.isEmpty() ? t.url : t.title,
+                getString(R.string.in_group, groupName(curGroup)), null, rows);
     }
 
     // ------------------------------------------------- v1.4.4 the in-group mini drag
@@ -4399,6 +4422,20 @@ public class TabsActivity extends AppCompatActivity {
         int cap = (int) (getResources().getDisplayMetrics().heightPixels * 0.62f);
         int want = Fx.dp(this, 64) * groupTabs.size() + Fx.dp(this, 24);
         body.addView(list, new LinearLayout.LayoutParams(-1, Math.min(want, cap)));
+        // v1.4.37-beta10 (P4) — THE IN-SHEET NEW-TAB DOOR: the same
+        // newTabInGroup handler the folder's 3-dot primary owns, one tap
+        // from the member list itself (you are looking at the folder —
+        // adding to it belongs here too; ONE handler, two doors).
+        Button addInGroup = Ui.filled(this, getString(R.string.new_tab_in_group));
+        addInGroup.setOnClickListener(v -> {
+            Ui.tap(v);
+            try { if (groupSheet != null) groupSheet.dismiss(); }
+            catch (Throwable ignored) {}
+            newTabInGroup(gid);
+        });
+        LinearLayout.LayoutParams nglp = new LinearLayout.LayoutParams(-1, Fx.dp(this, 48));
+        nglp.topMargin = Fx.dp(this, 12);
+        body.addView(addInGroup, nglp);
         // THE DRAG (v1.4.14): SimpleCallback with drag-only movement flags —
         // makeMovementFlags(UP | DOWN, 0), no swipe. Every crossed neighbour
         // commits immediately through tm.reorderGroupMember (member-indexed,
@@ -4448,6 +4485,32 @@ public class TabsActivity extends AppCompatActivity {
         groupSheet = Ui.showSheetView(this, body);
     }
 
+    /** v1.4.37-beta10 (P4) — THE NEW-TAB-IN-GROUP DOOR (the maintainer's
+     *  field ask: "add the option to open new tabs in any existing group
+     *  by clicking on the groups 3 dot"): a fresh home tab seeded INTO the
+     *  folder — the groupId is set BEFORE the save (the one-memory law),
+     *  the tab is inserted right AFTER the folder's last member (the
+     *  folder's reading order stays true), made ACTIVE, and opened (the
+     *  dock's own new-tab flow: reload + finish back to the browser). */
+    protected void newTabInGroup(long gid) {
+        try {
+            Tab n = new Tab();
+            n.groupId = gid;
+            int insertAt;
+            synchronized (tm.tabs) {
+                insertAt = tm.tabs.size();
+                for (int i = tm.tabs.size() - 1; i >= 0; i--) {
+                    if (tm.tabs.get(i).groupId == gid) { insertAt = i + 1; break; }
+                }
+                tm.tabs.add(insertAt, n);
+                tm.active = tm.tabs.indexOf(n);
+            }
+            tm.save();
+            adapter.reloadInsertedTab(n);   // the pop-in law
+            finish();
+        } catch (Throwable ignored) {}
+    }
+
     protected void groupOptions(final JSONObject g) {
         final long gid = g.optLong("id");
         // v1.3.40 (round-4 #11): groups can be REORDERED from their own
@@ -4457,61 +4520,92 @@ public class TabsActivity extends AppCompatActivity {
         // v1.4.3 one-memory law made both placements derive from tm.tabs.
         final Tab upAnchor = groupMoveAnchor(gid, true);
         final Tab downAnchor = groupMoveAnchor(gid, false);
-        List<String> opts = new ArrayList<>();
-        final List<Runnable> acts = new ArrayList<>();
-        opts.add(getString(R.string.rename_group));
-        acts.add(() -> { });
-        opts.add(getString(R.string.group_color));
-        acts.add(() -> { });
-        opts.add(getString(R.string.delete_group));
-        acts.add(() -> { });
+        // v1.4.37-beta10 (P4): the group's 3-dot menu rides THE ZEN ACTION
+        // SHEET (the redesigned family — glyph wells + the grouped inset
+        // card + the destructive tail) with NEW TAB IN THIS GROUP as the
+        // filled PRIMARY row (the star action), the live color SWATCH on
+        // the Color row, and Rename / Move up / Move down / Delete as the
+        // card rows; every action keeps its exact handler (the beta8
+        // choice-sheet re-point only changed the renderer, and so does
+        // this one).
+        View swatch = new View(this);
+        GradientDrawable sg = new GradientDrawable();
+        sg.setShape(GradientDrawable.OVAL);
+        sg.setColor(Fx.GROUP_COLORS[
+                Math.max(0, Math.min(Fx.GROUP_COLORS.length - 1, g.optInt("color", 0)))]);
+        sg.setStroke(Math.max(1, Fx.dp(this, 1)),
+                com.bolt.browser.util.ZenTokens.hairline(this));
+        swatch.setBackground(sg);
+        swatch.setMinimumWidth(Fx.dp(this, 16));
+        swatch.setMinimumHeight(Fx.dp(this, 16));
+        List<Ui.ActionRow> rows = new ArrayList<>();
+        rows.add(new Ui.ActionRow(R.drawable.ic_edit, getString(R.string.rename_group),
+                "Give the folder a new name — every member stays exactly where it is.",
+                false, () -> {
+                    Ui.inputSheet(TabsActivity.this, getString(R.string.rename_group),
+                            getString(R.string.group_name), g.optString("name"),
+                            getString(R.string.ok), name -> {
+                                prefs.renameGroup(gid, name.trim());
+                                adapter.reload();
+                            });
+                }));
+        Ui.ActionRow colorRow = new Ui.ActionRow(R.drawable.ic_droplet,
+                getString(R.string.group_color),
+                "The folder's dot color on the grid — the tabs themselves never change.",
+                false, () -> {
+                    String[] names = getResources().getStringArray(R.array.group_color_names);
+                    Ui.choiceSheet(TabsActivity.this, getString(R.string.group_color),
+                            names, -1, w2 -> {
+                                prefs.setGroupColor(gid, w2);
+                                adapter.reload();
+                            });
+                });
+        colorRow.trailing = swatch;
+        rows.add(colorRow);
         if (upAnchor != null) {
-            opts.add("Move up");
-            acts.add(() -> {
-                try { tm.refreshAnchorsAround("g" + gid); } catch (Throwable ignored) {}   // v1.4.8: the row moves — empties never follow
-                if (tm.moveGroupRelative(gid, upAnchor, false)) adapter.reload();
-            });
+            rows.add(new Ui.ActionRow(R.drawable.ic_arrow_up, "Move up",
+                    "Swap the folder with the entry rendered above it.",
+                    false, () -> {
+                        try { tm.refreshAnchorsAround("g" + gid); } catch (Throwable ignored) {}   // v1.4.8: the row moves — empties never follow
+                        if (tm.moveGroupRelative(gid, upAnchor, false)) adapter.reload();
+                    }));
         }
         if (downAnchor != null) {
-            opts.add("Move down");
-            acts.add(() -> {
-                try { tm.refreshAnchorsAround("g" + gid); } catch (Throwable ignored) {}   // v1.4.8
-                if (tm.moveGroupRelative(gid, downAnchor, true)) adapter.reload();
-            });
+            rows.add(new Ui.ActionRow(R.drawable.ic_arrow_down, "Move down",
+                    "Swap the folder with the entry rendered below it.",
+                    false, () -> {
+                        try { tm.refreshAnchorsAround("g" + gid); } catch (Throwable ignored) {}   // v1.4.8
+                        if (tm.moveGroupRelative(gid, downAnchor, true)) adapter.reload();
+                    }));
         }
-        // v1.4.37-beta8 (P6): the stock options popup -> the ZEN choice
-        // sheet; rename rides the input sheet, the color rides its own chooser
-        Ui.choiceSheet(this, g.optString("name"),
-                opts.toArray(new String[0]), -1, w -> {
-                    if (w == 0) {
-                        Ui.inputSheet(TabsActivity.this, getString(R.string.rename_group),
-                                getString(R.string.group_name), g.optString("name"),
-                                getString(R.string.ok), name -> {
-                                    prefs.renameGroup(gid, name.trim());
-                                    adapter.reload();
-                                });
-                    } else if (w == 1) {
-                        String[] names = getResources().getStringArray(R.array.group_color_names);
-                        Ui.choiceSheet(TabsActivity.this, getString(R.string.group_color),
-                                names, -1, w2 -> {
-                                    prefs.setGroupColor(gid, w2);
-                                    adapter.reload();
-                                });
-                    } else if (w == 2) {
-                        // v1.4.8 — the folder's ROW departs (members go
-                        // loose, the folder entry is removed): empties
-                        // anchored to it re-anchor to its old neighbours
-                        try { tm.refreshAnchorsAround("g" + gid); } catch (Throwable ignored) {}
-                        synchronized (tm.tabs) {   // v1.4.11: the thread law — iteration under the monitor
-                            for (Tab t : tm.tabs) if (t.groupId == gid) t.groupId = 0;
-                        }
-                        prefs.removeGroup(gid);
-                        tm.save();
-                        adapter.reload();
-                    } else {
-                        acts.get(w).run();
+        rows.add(new Ui.ActionRow(R.drawable.ic_trash, getString(R.string.delete_group),
+                "Unfile the folder — every member goes loose on the grid, nothing closes.",
+                true, () -> {
+                    // v1.4.8 — the folder's ROW departs (members go
+                    // loose, the folder entry is removed): empties
+                    // anchored to it re-anchor to its old neighbours
+                    try { tm.refreshAnchorsAround("g" + gid); } catch (Throwable ignored) {}
+                    synchronized (tm.tabs) {   // v1.4.11: the thread law — iteration under the monitor
+                        for (Tab t : tm.tabs) if (t.groupId == gid) t.groupId = 0;
                     }
-                });
+                    prefs.removeGroup(gid);
+                    tm.save();
+                    adapter.reload();
+                }));
+        Ui.ActionRow primary = new Ui.ActionRow(R.drawable.ic_folder_plus,
+                getString(R.string.new_tab_in_group),
+                "Open a fresh home tab inside this folder — it lands after the folder's "
+                        + "last tab and opens right away.",
+                false, () -> newTabInGroup(gid));
+        int count;
+        synchronized (tm.tabs) {
+            long c = 0;
+            for (Tab t : tm.tabs) if (t.groupId == gid) c++;
+            count = (int) c;
+        }
+        Ui.actionSheet(this, g.optString("name"),
+                count + (count == 1 ? " tab — the folder menu" : " tabs — the folder menu"),
+                primary, rows);
     }
 
     protected String groupName(long gid) {

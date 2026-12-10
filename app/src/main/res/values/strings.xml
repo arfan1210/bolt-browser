@@ -32,6 +32,10 @@
     <string name="active_scripts">Active scripts</string>
     <string name="ad_blocking">Ad blocking</string>
     <string name="new_tab">New tab</string>
+    <!-- v1.4.37-beta10 (P4): the new-tab-in-group door (the folder 3-dot's
+         primary action + the group sheet's filled row) -->
+    <string name="new_tab_in_group">New tab in this group</string>
+    <string name="in_group">In %1$s</string>
     <string name="new_incognito_tab">New incognito tab</string>
     <string name="close_tab">Close tab</string>
     <string name="close_all">Close all</string>
