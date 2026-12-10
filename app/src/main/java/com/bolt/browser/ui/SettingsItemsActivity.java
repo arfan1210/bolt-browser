@@ -111,6 +111,19 @@ public class SettingsItemsActivity extends BaseListActivity {
                     prefs.set("sleepAfter", vals[w]);
                     refresh();
                 })));
+        // v1.4.37-beta12 (P5) — THE GROUP-DESTINY TOGGLES (the maintainer's
+        // ask): duplicated tabs open in the SAME group (default) or out of
+        // it; the tab-count button's hold-to-new-tab shortcut follows the
+        // same law (default: the new tab joins the folder you are reading)
+        Row dup = toggle(R.drawable.ic_copy, "Duplicate tabs join the group",
+                prefs.b("dupInGroup", true), (b, on) -> prefs.set("dupInGroup", on));
+        dup.sub = "A duplicated tab opens inside the same folder as the original; off opens it loose on the grid";
+        rows.add(dup);
+        Row sc = toggle(R.drawable.ic_plus, "Hold-tabs new tab joins the group",
+                prefs.b("newTabShortcutInGroup", true),
+                (b, on) -> prefs.set("newTabShortcutInGroup", on));
+        sc.sub = "Holding the tabs-count button opens the new tab inside the folder you are reading; off opens it loose";
+        rows.add(sc);
         // v1.3.39 — TAB TRASH BIN (menu-3 #7, "default on, turn off-able in
         // deep settings"): closed tabs rest 7 days in the bin.
         Row trash = toggle(R.drawable.ic_trash, "Recently closed tabs",

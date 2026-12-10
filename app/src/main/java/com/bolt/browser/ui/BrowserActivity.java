@@ -4025,7 +4025,14 @@ public class BrowserActivity extends AppCompatActivity {
         if (code == null || com.bolt.browser.util.QuickActions.NONE.equals(code)) return;
         Tab t = activeTab();
         switch (code) {
-            case com.bolt.browser.util.QuickActions.NEW_TAB: openNewTab(null); break;
+            case com.bolt.browser.util.QuickActions.NEW_TAB:
+                // v1.4.37-beta12 (P5) — THE SHORTCUT'S GROUP DESTINY: the
+                // new tab opens INSIDE the folder the user is reading when
+                // the toggle is on (default ON — the maintainer's ask);
+                // every other NEW_TAB door (the 3-dot tile, links, Bolt
+                // AI) keeps the plain loose-tab law
+                newTabShortcut();
+                break;
             case com.bolt.browser.util.QuickActions.CLOSE_TAB: {
                 if (t == null) break;
                 int was = tm.active;
@@ -4288,19 +4295,9 @@ public class BrowserActivity extends AppCompatActivity {
         } catch (Throwable ignored) {}
     }
 
-    /** toggle this site's dark override + reload (page-menu chip). */
-    protected void toggleSiteDark() {
-        final String host = curHost();   // v1.4.36 — the exact-host key
-        boolean now = !siteDarkNow(host);
-        prefs.setSite(host, "dark", now);
-        dismissAllOverlays();
-        Fx.toast(this, "Dark site " + (now ? "ON" : "OFF") + " · " + host);
-        Tab t = activeTab();
-        if (t != null && t.web != null && !t.isHome) {
-            t.applyWebDark(this, t.web);
-            t.web.reload();
-        }
-    }
+    // v1.4.37-beta12 (P6) — toggleSiteDark() RETIRED with the tier-1
+    // toggle grid (its only caller): the site sheet's "Dark site" switch
+    // owns the per-host dark law (One Element = One Place).
 
     /** v1.3.40 — per-site tracker-cleaning resolution (override → global). */
     protected boolean siteCleanNow(String base) {
@@ -4509,66 +4506,18 @@ public class BrowserActivity extends AppCompatActivity {
     }
 
     /**
-     * WIP 7 P2 — THE QUICK-TOGGLE GRID's data (the four calm toggles that
-     * replaced the Bolt Arc's five radial nodes): Ad Shield / Reader /
-     * Desktop Site / Night (site dark). Every handler is an EXISTING law —
-     * the arc's own site-adblock toggle law, openReader, the per-host
-     * desktop override, toggleSiteDark — each with its honest empty-domain
-     * guard. The sheet owns the ACTIVE read; the host owns the prefs.
+     * v1.4.37-beta12 (P6) — THE TIER-1 TOGGLE GRID RETIRED (the
+     * one-menu dedup): the 3-dot sheet's quick-toggle grid was the site
+     * sheet's own switches twice over — the per-site Ad Shield / Desktop
+     * / Night (site dark) toggles duplicated the site sheet's "Ads and
+     * trackers" / "Always desktop" / "Dark site" switches, and Reader is
+     * a quick settings pool tile. zenToggles() + zenToggleShield() +
+     * toggleSiteDark() are deleted with it; zenToggleDesktop SURVIVES
+     * (the quick settings' Desktop site tile rides it); siteDarkNow
+     * survives (the dark-web signature + the smart-inversion laws read
+     * it). Every per-site switch owns the site sheet now (One Element =
+     * One Place).
      */
-    protected java.util.List<com.bolt.browser.util.MenuCards.Toggle> zenToggles() {
-        final String domain = curHost();
-        boolean shieldOn = false;
-        if (!domain.isEmpty()) {
-            int sState = prefs.siteAdblock(domain);
-            shieldOn = sState == 1 || (sState == -1 && prefs.adblockEnabled()
-                    && !prefs.siteBool(domain, "noAds", false));
-        }
-        long sess = com.bolt.browser.util.VoltStats.sessionBlockedNow();
-        java.util.List<com.bolt.browser.util.MenuCards.Toggle> out = new ArrayList<>();
-        out.add(new com.bolt.browser.util.MenuCards.Toggle(R.drawable.ic_filter,
-                "Ad Shield",
-                sess > 0 ? "Ad & tracker shield for this site — " + sess
-                        + " blocked this session" : "Ad & tracker shield for this site",
-                shieldOn, () -> zenToggleShield()));
-        out.add(new com.bolt.browser.util.MenuCards.Toggle(R.drawable.ic_reader,
-                "Reader", "The article as clean text — font, width, dark",
-                false, () -> {
-                    // v1.4.37-beta9 (T6): the reader opens OVER the menu —
-                    // the menu closes so the article owns the screen
-                    dismissAllOverlays();
-                    openReader();
-                }));
-        out.add(new com.bolt.browser.util.MenuCards.Toggle(R.drawable.ic_desktop,
-                "Desktop", "Load the desktop version of this site",
-                !domain.isEmpty() && prefs.siteBool(domain, "desktop", false),
-                () -> zenToggleDesktop()));
-        out.add(new com.bolt.browser.util.MenuCards.Toggle(R.drawable.ic_moon,
-                "Night", "Force a dark version of this site only",
-                !domain.isEmpty() && siteDarkNow(domain), () -> {
-                    if (domain.isEmpty()) { Fx.toast(this, "Open a website first"); return; }
-                    toggleSiteDark();
-                }));
-        return out;
-    }
-
-    /** the site-adblock toggle — the site-settings row's own law verbatim. */
-    protected void zenToggleShield() {
-        final String domain = curHost();
-        if (domain.isEmpty()) { Fx.toast(this, "Open a website first"); return; }
-        int sState = prefs.siteAdblock(domain);
-        boolean on = sState == 1 || (sState == -1 && prefs.adblockEnabled()
-                && !prefs.siteBool(domain, "noAds", false));
-        if (on) {
-            prefs.setSite(domain, "adblock", false);
-            prefs.setSite(domain, "noAds", true);
-        } else {
-            prefs.setSite(domain, "adblock", true);
-            prefs.setSite(domain, "noAds", false);
-        }
-        Fx.toast(this, (on ? "Shield off for " : "Shield on for ") + domain);
-        reloadIfLive();
-    }
 
     /** the per-host desktop override — the main menu row's own law. */
     protected void zenToggleDesktop() {
@@ -17035,35 +16984,42 @@ public class BrowserActivity extends AppCompatActivity {
     /**
      * v1.4.37-beta11 (P1) — THE QUICK SETTINGS SHEET (the maintainer's
      * round ask, built to Gemini's Zen spec): the 3-bar's ONE sheet,
-     * rebuilt as a HALF-SCREEN horizontally-paged grid of BUTTON TILES.
-     * Every control is a TILE with its own logo (the icon-clarity audit:
-     * one concept, one glyph — no reused or generic marks), a 1–2 word
-     * label and a live state sub-label — NO vertical lists anywhere in
-     * the body. The old sheet's quick-toggle strip, the two cards and
-     * the three grids are GONE (the page 3-dot owns Library; the deep
-     * tree owns every deep setting — One Element = One Place).
+     * rebuilt as a horizontally-paged grid of BUTTON TILES. Every control
+     * is a TILE with its own logo (the icon-clarity audit: one concept,
+     * one glyph — no reused or generic marks), a 1–2 word label and a
+     * live state sub-label — NO vertical lists anywhere in the body.
      *
-     * THE HALF-SCREEN LAW: the sheet caps at 50% of the viewport height
-     * (content targets ~44–48%: the drag pill + top bar, the 2-row tile
-     * pages, the ~100dp dock); on short screens the window clamps and
-     * the page area compresses — never taller than half, by post-layout
-     * law (root measures, then the window is cut to the cap).
+     * v1.4.37-beta12 (P3) — THE MATRIX ROUND (the maintainer's field
+     * asks, verbatim): "make the quick settings tiles a 4*4 (or adjust
+     * as needed keeping spacing consistent and uniform) horizontally
+     * scrollable matrix, scaled to fit the available area" + "make the
+     * quick settings slide from down to up instead of up to down" +
+     * "cover around 60-70% of the screen" + "instead of customize add
+     * something else as the 3rd fixed button" + "add the customize
+     * button as the very last tile" + "use the red power button icon
+     * for the close bolt":
      *
-     * THE PAGING LAW: 4 columns x 2 rows = 8 tiles at a glance; each
-     * page is the screen width minus a 32dp right-edge peek of the next;
-     * PagerSnapHelper snaps; the page dots ride the top bar's right end
-     * (only when tiles overflow one page).
+     * THE MATRIX LAW: 4 columns x 4 rows = SIXTEEN tiles per page, each
+     * row weighted so the tiles SCALE to the available area (the 76dp
+     * minimum is only the fontScale floor); PagerSnapHelper + the 32dp
+     * peek keep the paging; the page dots ride the top bar's right end
+     * (only when tiles overflow one page). The registry owns the tiles
+     * (QuickTiles — 22 ids); the CUSTOMIZE tile is PINNED as the very
+     * LAST tile of the matrix (QuickTiles.CUSTOMIZE, never in the user's
+     * reorderable set).
      *
-     * THE FIXED DOCK (never scrolls horizontally — the maintainer's ask):
-     * the All-settings LIST row over the Customize | Close split row.
-     * The Customize button and the deep tree's own row open the tile
-     * customizer (QuickTilesActivity).
+     * THE 66% RISE WINDOW: the sheet covers ~two-thirds of the viewport
+     * (60-70%), the window PRE-SIZED before show (no wrap-then-cut),
+     * and it slides UP from the bottom edge (Ui.showSheetRise — the
+     * "slides down from the top" corpse is buried there).
      *
-     * The sheet rides the shared showSheetView door — SwipeDismissLayout
-     * inside, so a downward drag at the top of the sheet closes it (the
-     * beta9 T3 law: closable by scrolling down; a horizontal fling never
-     * triggers it — the interception only arms on a downward delta). The
-     * T6 auto-close law holds: every page-affecting flip closes the
+     * THE FIXED DOCK (never scrolls horizontally): the All-settings LIST
+     * row over the New tab | Close Bolt split — the red power glyph is
+     * the destructive family's own muted red, and Close Bolt keeps its
+     * confirm ask. The dismissal doors: the swipe-down (T3), the back
+     * key, and the scrim tap.
+     *
+     * The T6 auto-close law holds: every page-affecting flip closes the
      * sheet so the page answers, not the menu over it.
      */
     /** the live quick settings sheet (a re-render dismisses the prior one). */
@@ -17094,7 +17050,10 @@ public class BrowserActivity extends AppCompatActivity {
         }
     }
 
-    /** the tile's live state line (the sub-label under the title). */
+    /** the tile's live state line (the sub-label under the title).
+     *  v1.4.37-beta12 (P1): the library + AI + duplicate family joins
+     *  (the 3-dot's Library grid re-homed — each tile's one-word live
+     *  descriptor says what it opens without opening it). */
     protected String qsState(QuickTiles.Tile t) {
         switch (t.id) {
             case "theme": {
@@ -17107,6 +17066,15 @@ public class BrowserActivity extends AppCompatActivity {
             case "translate": return "In place";
             case "incognito": return "Private window";
             case "qr": return "Scan";
+            case "duplicate": return "This tab again";
+            case "ai": return "Chat & summarize";
+            case "bookmarks": return "Your saves";
+            case "history": return "Recent visits";
+            case "downloads": return "Files";
+            case "saved": return "Offline copies";
+            case "workspaces": return "Named spaces";
+            case "recent": return "7-day bin";
+            case "__customize__": return "Reorder tiles";
             default: return qsOn(t) ? "On" : "Off";
         }
     }
@@ -17214,73 +17182,124 @@ public class BrowserActivity extends AppCompatActivity {
                             else startQrScan();
                         });
                 break;
+            // ---- v1.4.37-beta12 (P1): the library family + AI + duplicate
+            // (the 3-dot's Library grid re-homed — One Element = One
+            // Place; every satellite launch rides launchStamped, the
+            // v1.4.37-beta11 P7 stamp law: a bookmark opened from the
+            // private side must return to the private side)
+            case "duplicate":
+                closeQuickSettings();
+                duplicateActiveTab();
+                break;
+            case "ai": {
+                closeQuickSettings();
+                try {
+                    Tab at = activeTab();
+                    com.bolt.browser.util.BoltAi.open(this,
+                            at == null ? null : at.web,
+                            url -> openNewTab(url));
+                } catch (Throwable e) {
+                    Fx.toast(this, "Could not open Bolt AI");
+                }
+                break;
+            }
+            case "bookmarks":
+                closeQuickSettings();
+                launchStamped(new Intent(this, BookmarksActivity.class));
+                break;
+            case "history":
+                closeQuickSettings();
+                launchStamped(new Intent(this, HistoryActivity.class));
+                break;
+            case "downloads":
+                closeQuickSettings();
+                launchStamped(new Intent(this, DownloadsActivity.class));
+                break;
+            case "saved":
+                closeQuickSettings();
+                launchStamped(new Intent(this,
+                        com.bolt.browser.ui.OfflinePagesActivity.class));
+                break;
+            case "workspaces":
+                closeQuickSettings();
+                launchStamped(new Intent(this,
+                        com.bolt.browser.ui.WorkspacesActivity.class));
+                break;
+            case "recent":
+                closeQuickSettings();
+                launchStamped(new Intent(this,
+                        com.bolt.browser.ui.TabTrashActivity.class));
+                break;
+            case "__customize__":
+                closeQuickSettings();
+                Ui.launchSatellite(this,
+                        com.bolt.browser.ui.QuickTilesActivity.class);
+                break;
             default: break;
         }
     }
 
-    /** one tile cell: the ON paint (soft accent tint + accent hairline +
-     *  accent glyph/label) vs OFF (elevated neutral + muted hairline),
-     *  the live sub-label, the hold-to-explain, the shared zen press. */
+    /**
+     * one tile cell — v1.4.37-beta12 (P2) THE UNIFIED TILE LAW: Ui.zenTile
+     * owns the recipe now (the ON/OFF paint — the 13% accent tint + the
+     * accent hairline vs the elevated neutral + the muted hairline — the
+     * 24dp glyph, the 11.5sp label, the 10sp live sub-label, the spring
+     * press, the hold-to-explain); only the LIVE BINDING (qsState / qsTap)
+     * stays here. The same builder renders the 3-dot grids' tiles and the
+     * quick-action strip — one style, size and colour everywhere.
+     */
     private View qsTileCell(final QuickTiles.Tile t) {
         boolean on = t.kind == QuickTiles.TOGGLE && qsOn(t);
-        int accent = Fx.accent(this);
-        LinearLayout cell = new LinearLayout(this);
-        cell.setOrientation(LinearLayout.VERTICAL);
-        cell.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
-        cell.setPadding(Fx.dp(this, 4), Fx.dp(this, 9), Fx.dp(this, 4), Fx.dp(this, 7));
-        cell.setMinimumHeight(Fx.dp(this, 78));       // the fontScale law
-        GradientDrawable bg = new GradientDrawable();
-        if (on) {
-            // THE ON PAINT (Gemini's spec): soft tinted accent fill (13%
-            // accent over the card) + the 1px accent hairline
-            bg.setColor(androidx.core.graphics.ColorUtils
-                    .blendARGB(com.bolt.browser.util.ZenTokens.card(this), accent, 0.13f));
-            bg.setCornerRadius(Fx.dp(this, 16));
-            bg.setStroke(Math.max(1, Fx.dp(this, 1)), accent);
-        } else {
-            bg.setColor(com.bolt.browser.util.ZenTokens.elevated(this));
-            bg.setCornerRadius(Fx.dp(this, 16));
-            bg.setStroke(Math.max(1, Fx.dp(this, 1)),
-                    com.bolt.browser.util.ZenTokens.hairline(this));
+        return com.bolt.browser.util.Ui.zenTile(this, t.icon, t.label,
+                qsState(t), on, t.hint, () -> qsTap(t));
+    }
+
+    /**
+     * v1.4.37-beta12 (P5) — the quick settings' Duplicate tile: the ONE
+     * TabManager.duplicate law (the group-destiny toggle honored — the
+     * copy joins the source's folder when ON, default ON), then the live
+     * switch + the new-tab lightning (the openNewTab door's entrance).
+     */
+    protected void duplicateActiveTab() {
+        try {
+            Tab src = activeTab();
+            if (src == null) return;
+            Tab n = tm.duplicate(src, prefs.b("dupInGroup", true));
+            if (n == null) return;
+            showTab(tm.tabs.indexOf(n));
+            try {
+                com.bolt.browser.util.LightningFx.play(this,
+                        com.bolt.browser.util.LightningFx.Mode.NEW_TAB, incognito);
+            } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {}
+    }
+
+    /**
+     * v1.4.37-beta12 (P5) — THE SHORTCUT'S GROUP DESTINY (the maintainer's
+     * ask: "similar for new tabs using shortcut by holding the button
+     * showing number of tabs (default behaviour to be in tab group)"):
+     * the tab-count button's long-press opens the new tab INSIDE the
+     * folder the user is reading when the toggle is on (default ON),
+     * seeded + landed after the folder's last member + made ACTIVE (the
+     * TabManager.addTabInGroup law); off keeps the plain loose tab.
+     */
+    protected void newTabShortcut() {
+        try {
+            Tab cur = activeTab();
+            if (cur != null && cur.groupId != 0
+                    && prefs.b("newTabShortcutInGroup", true)) {
+                Tab n = tm.addTabInGroup(cur.groupId);
+                showTab(tm.tabs.indexOf(n));
+                try {
+                    com.bolt.browser.util.LightningFx.play(this,
+                            com.bolt.browser.util.LightningFx.Mode.NEW_TAB, incognito);
+                } catch (Throwable ignored) {}
+            } else {
+                openNewTab(null);
+            }
+        } catch (Throwable ignored) {
+            openNewTab(null);
         }
-        cell.setBackground(bg);
-        ImageView iv = new ImageView(this);
-        iv.setImageResource(t.icon);
-        iv.setColorFilter(on ? accent : com.bolt.browser.util.ZenTokens.textPrimary(this));
-        cell.addView(iv, new LinearLayout.LayoutParams(Fx.dp(this, 24), Fx.dp(this, 24)));
-        TextView label = new TextView(this);
-        label.setText(t.label);
-        label.setTextSize(11.5f);
-        label.setTypeface(com.bolt.browser.util.Ui.medium());
-        label.setIncludeFontPadding(false);           // the fontScale law
-        label.setMaxLines(1);
-        label.setSingleLine();
-        label.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        label.setGravity(android.view.Gravity.CENTER);
-        label.setTextColor(on ? Fx.accentText(this)
-                : com.bolt.browser.util.ZenTokens.textPrimary(this));
-        LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(-1, -2);
-        llp.topMargin = Fx.dp(this, 6);
-        cell.addView(label, llp);
-        TextView sub = new TextView(this);
-        sub.setText(qsState(t));
-        sub.setTextSize(10f);
-        sub.setIncludeFontPadding(false);
-        sub.setMaxLines(1);
-        sub.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        sub.setGravity(android.view.Gravity.CENTER);
-        sub.setTextColor(on ? Fx.accentText(this)
-                : com.bolt.browser.util.ZenTokens.textSecondary(this));
-        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-1, -2);
-        slp.topMargin = Fx.dp(this, 2);
-        cell.addView(sub, slp);
-        cell.setOnClickListener(v -> {
-            com.bolt.browser.util.Ui.tap(v);
-            qsTap(t);
-        });
-        com.bolt.browser.util.BoltHintPopup.attach(cell, t.label, t.hint);
-        com.bolt.browser.util.MenuCards.press(cell);
-        return cell;
     }
 
     /** the page dots (only when the tiles overflow one page). */
@@ -17304,14 +17323,32 @@ public class BrowserActivity extends AppCompatActivity {
         } catch (Throwable ignored) {}
     }
 
-    /** one horizontally-paged sheet: [pill] [top bar: header + dots]
-     *  [the paged 2x4 tile grid] [hairline] [the fixed dock]. */
+    /**
+     * one horizontally-paged sheet: [pill] [top bar: header + dots]
+     *  [the paged 4x4 tile MATRIX] [hairline] [the fixed dock].
+     *
+     * v1.4.37-beta12 (P3) — THE MATRIX ROUND (the maintainer's asks):
+     *  - THE 4x4 MATRIX: every page is a 4-column x 4-row grid = 16
+     *    tiles at a glance, each ROW weighted so the tiles SCALE TO FIT
+     *    the available area (uniform spacing — the margins never move);
+     *    PagerSnapHelper + the 32dp peek keep the horizontal paging.
+     *  - THE 66% WINDOW: the sheet covers ~two-thirds of the viewport
+     *    (the 60-70% ask) — and the window is PRE-SIZED before show()
+     *    (THE RISE DOOR: no wrap-then-cut; the top edge never drops).
+     *  - THE RISE: the sheet slides UP from the bottom edge (the ask:
+     *    "from down to up instead of up to down").
+     *  - THE FIXED DOCK: All-settings + New tab | Close Bolt (the red
+     *    power icon — the Exit door re-homed); the CUSTOMIZE tile is
+     *    PINNED as the very LAST tile of the matrix instead.
+     */
     protected void showQuickSettings() {
         try {
             try {
                 if (quickSheet != null && quickSheet.isShowing()) quickSheet.dismiss();
             } catch (Throwable ignored) {}
-            final List<QuickTiles.Tile> tiles = QuickTiles.active(this);
+            final List<QuickTiles.Tile> tiles = new ArrayList<>(QuickTiles.active(this));
+            // THE PINNED CUSTOMIZE TILE — always the very last matrix tile
+            tiles.add(QuickTiles.CUSTOMIZE);
             // the page width: the screen minus the 32dp next-page peek
             final int pageW = Math.max(Fx.dp(this, 240),
                     getResources().getDisplayMetrics().widthPixels - Fx.dp(this, 32));
@@ -17347,13 +17384,14 @@ public class BrowserActivity extends AppCompatActivity {
             top.addView(dots, new LinearLayout.LayoutParams(-2, -2));
             root.addView(top, new LinearLayout.LayoutParams(-1, -2));
 
-            // ---- the paged tile grid (the body — no vertical lists)
+            // ---- the paged 4x4 MATRIX (the body — no vertical lists; the
+            // rows are weighted so the tiles scale to the available area)
             final RecyclerView pages = new RecyclerView(this);
             pages.setOverScrollMode(View.OVER_SCROLL_NEVER);
             final LinearLayoutManager lm = new LinearLayoutManager(this,
                     LinearLayoutManager.HORIZONTAL, false);
             pages.setLayoutManager(lm);
-            final int pageCount = (tiles.size() + 7) / 8;
+            final int pageCount = (tiles.size() + 15) / 16;
             pages.setAdapter(new RecyclerView.Adapter<RecyclerView.ViewHolder>() {
                 @NonNull @Override
                 public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int vt) {
@@ -17369,13 +17407,17 @@ public class BrowserActivity extends AppCompatActivity {
                                 Fx.dp(BrowserActivity.this, 4),
                                 Fx.dp(BrowserActivity.this, 16),
                                 Fx.dp(BrowserActivity.this, 8));
-                        for (int r = 0; r < 2; r++) {
+                        for (int r = 0; r < 4; r++) {
+                            // THE FILL LAW: every row carries weight 1 —
+                            // the four rows divide the available height
+                            // exactly; the tiles (match-height cells)
+                            // scale with them
                             LinearLayout rowL = new LinearLayout(BrowserActivity.this);
                             rowL.setOrientation(LinearLayout.HORIZONTAL);
                             for (int c2 = 0; c2 < 4; c2++) {
-                                int idx = pos * 8 + r * 4 + c2;
+                                int idx = pos * 16 + r * 4 + c2;
                                 LinearLayout.LayoutParams clp =
-                                        new LinearLayout.LayoutParams(0, -2, 1f);
+                                        new LinearLayout.LayoutParams(0, -1, 1f);
                                 clp.setMargins(Fx.dp(BrowserActivity.this, 4),
                                         Fx.dp(BrowserActivity.this, 4),
                                         Fx.dp(BrowserActivity.this, 4),
@@ -17385,7 +17427,7 @@ public class BrowserActivity extends AppCompatActivity {
                                 else
                                     rowL.addView(new View(BrowserActivity.this), clp);
                             }
-                            page.addView(rowL, new LinearLayout.LayoutParams(-1, -2));
+                            page.addView(rowL, new LinearLayout.LayoutParams(-1, 0, 1f));
                         }
                         h.itemView.setLayoutParams(new RecyclerView.LayoutParams(
                                 pageW, RecyclerView.LayoutParams.MATCH_PARENT));
@@ -17447,42 +17489,46 @@ public class BrowserActivity extends AppCompatActivity {
             com.bolt.browser.util.MenuCards.press(all);
             root.addView(all, new LinearLayout.LayoutParams(-1, -2));
 
-            // ---- the Customize | Close split row (fixed, never scrolls)
+            // ---- THE SPLIT ROW: New tab | Close Bolt (fixed, never
+            // scrolls — v1.4.37-beta12 P3: the maintainer swapped
+            // Customize out of the dock for NEW TAB; Customize is the
+            // matrix's pinned LAST tile now, and Close became CLOSE BOLT
+            // wearing the red power glyph — the old Library grid's Exit
+            // door re-homed, the confirm ask kept)
             LinearLayout split = new LinearLayout(this);
             split.setOrientation(LinearLayout.HORIZONTAL);
             split.setPadding(Fx.dp(this, 16), Fx.dp(this, 4), Fx.dp(this, 16), Fx.dp(this, 12));
-            LinearLayout cust = new LinearLayout(this);
-            cust.setOrientation(LinearLayout.HORIZONTAL);
-            cust.setGravity(android.view.Gravity.CENTER);
-            GradientDrawable cub = new GradientDrawable();
-            cub.setColor(com.bolt.browser.util.ZenTokens.elevated(this));
-            cub.setCornerRadius(Fx.dp(this, 12));
-            cub.setStroke(Math.max(1, Fx.dp(this, 1)), com.bolt.browser.util.ZenTokens.hairline(this));
-            cust.setBackground(cub);
-            cust.setMinimumHeight(Fx.dp(this, 42));
-            cust.setPadding(Fx.dp(this, 14), 0, Fx.dp(this, 14), 0);
-            ImageView ctune = new ImageView(this);
-            ctune.setImageResource(R.drawable.ic_tune);
-            ctune.setColorFilter(Fx.accent(this));
-            cust.addView(ctune, new LinearLayout.LayoutParams(Fx.dp(this, 18), Fx.dp(this, 18)));
-            TextView clab = new TextView(this);
-            clab.setText("Customize");
-            clab.setTextSize(13.5f);
-            clab.setTypeface(com.bolt.browser.util.Ui.medium());
-            clab.setTextColor(Fx.txt(this));
-            LinearLayout.LayoutParams clp2 = new LinearLayout.LayoutParams(-2, -2);
-            clp2.leftMargin = Fx.dp(this, 8);
-            cust.addView(clab, clp2);
-            cust.setOnClickListener(v -> {
+            LinearLayout newB = new LinearLayout(this);
+            newB.setOrientation(LinearLayout.HORIZONTAL);
+            newB.setGravity(android.view.Gravity.CENTER);
+            GradientDrawable nb2 = new GradientDrawable();
+            nb2.setColor(com.bolt.browser.util.ZenTokens.elevated(this));
+            nb2.setCornerRadius(Fx.dp(this, 12));
+            nb2.setStroke(Math.max(1, Fx.dp(this, 1)), com.bolt.browser.util.ZenTokens.hairline(this));
+            newB.setBackground(nb2);
+            newB.setMinimumHeight(Fx.dp(this, 42));
+            newB.setPadding(Fx.dp(this, 14), 0, Fx.dp(this, 14), 0);
+            ImageView npl = new ImageView(this);
+            npl.setImageResource(R.drawable.ic_plus);
+            npl.setColorFilter(Fx.accent(this));
+            newB.addView(npl, new LinearLayout.LayoutParams(Fx.dp(this, 18), Fx.dp(this, 18)));
+            TextView nlab = new TextView(this);
+            nlab.setText("New tab");
+            nlab.setTextSize(13.5f);
+            nlab.setTypeface(com.bolt.browser.util.Ui.medium());
+            nlab.setTextColor(Fx.txt(this));
+            LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(-2, -2);
+            nlp.leftMargin = Fx.dp(this, 8);
+            newB.addView(nlab, nlp);
+            newB.setOnClickListener(v -> {
                 com.bolt.browser.util.Ui.tap(v);
                 closeQuickSettings();
-                Ui.launchSatellite(BrowserActivity.this,
-                        com.bolt.browser.ui.QuickTilesActivity.class);
+                openNewTab(null);
             });
-            com.bolt.browser.util.MenuCards.press(cust);
-            LinearLayout.LayoutParams culp = new LinearLayout.LayoutParams(0, -2, 1f);
-            culp.rightMargin = Fx.dp(this, 8);
-            split.addView(cust, culp);
+            com.bolt.browser.util.MenuCards.press(newB);
+            LinearLayout.LayoutParams nblp = new LinearLayout.LayoutParams(0, -2, 1f);
+            nblp.rightMargin = Fx.dp(this, 8);
+            split.addView(newB, nblp);
 
             LinearLayout closeB = new LinearLayout(this);
             closeB.setOrientation(LinearLayout.HORIZONTAL);
@@ -17496,41 +17542,39 @@ public class BrowserActivity extends AppCompatActivity {
             closeB.setMinimumHeight(Fx.dp(this, 42));
             closeB.setPadding(Fx.dp(this, 14), 0, Fx.dp(this, 14), 0);
             ImageView cx = new ImageView(this);
-            cx.setImageResource(R.drawable.ic_close);
-            cx.setColorFilter(Fx.dim(this));
+            cx.setImageResource(R.drawable.ic_power);
+            // THE RED POWER GLYPH (the maintainer's ask): the destructive
+            // family's own muted red — the button reads "power off" at a
+            // glance, the icon + the label both
+            cx.setColorFilter(0xFFEF4444);
             closeB.addView(cx, new LinearLayout.LayoutParams(Fx.dp(this, 18), Fx.dp(this, 18)));
             TextView xlab = new TextView(this);
-            xlab.setText("Close");
+            xlab.setText("Close Bolt");
             xlab.setTextSize(13.5f);
             xlab.setTypeface(com.bolt.browser.util.Ui.medium());
-            xlab.setTextColor(com.bolt.browser.util.ZenTokens.textSecondary(this));
+            xlab.setTextColor(0xFFEF4444);
             LinearLayout.LayoutParams xlp = new LinearLayout.LayoutParams(-2, -2);
             xlp.leftMargin = Fx.dp(this, 8);
             closeB.addView(xlab, xlp);
             closeB.setOnClickListener(v -> {
                 com.bolt.browser.util.Ui.tap(v);
                 closeQuickSettings();
+                confirmExit();          // the Yes/No ask keeps an accidental power tap safe
             });
             com.bolt.browser.util.MenuCards.press(closeB);
             split.addView(closeB, new LinearLayout.LayoutParams(0, -2, 1f));
             root.addView(split, new LinearLayout.LayoutParams(-1, -2));
 
-            // ---- the shared sheet door: SwipeDismissLayout (the T3 law —
-            // closable by scrolling down), the morph-in, the night veil
-            quickSheet = com.bolt.browser.util.Ui.showSheetView(this, root);
-
-            // ---- THE HALF-SCREEN LAW: cap the window at 50% of the
-            // viewport; the page area (weight 1) compresses under the cap
-            root.post(() -> {
-                try {
-                    int cap = (int) (getResources().getDisplayMetrics().heightPixels * 0.5f);
-                    if (root.getHeight() > cap && quickSheet != null
-                            && quickSheet.isShowing() && quickSheet.getWindow() != null) {
-                        quickSheet.getWindow().setLayout(-1, cap);
-                        root.requestLayout();
-                    }
-                } catch (Throwable ignored) {}
-            });
+            // ---- THE 66% RISE WINDOW (the maintainer's asks: 60-70% of
+            // the screen + slides UP from the bottom edge). The window is
+            // PRE-SIZED to ~two-thirds of the viewport BEFORE show() (the
+            // wrap-then-cut corpse — the sheet that laid out full-screen
+            // and visibly DROPPED to half — is dead); the sheet rides
+            // SwipeDismissLayout inside the rise door (the T3 law holds:
+            // closable by scrolling down).
+            int cap = Math.max(Fx.dp(this, 420),
+                    (int) (getResources().getDisplayMetrics().heightPixels * 0.66f));
+            quickSheet = com.bolt.browser.util.Ui.showSheetRise(this, root, cap);
         } catch (Throwable ignored) {}
     }
 
@@ -17590,35 +17634,12 @@ public class BrowserActivity extends AppCompatActivity {
         strip.setOrientation(LinearLayout.HORIZONTAL);
         int gap = Fx.dp(this, 6);
         for (com.bolt.browser.util.CompactMenuGrid.Action act : acts) {
-            LinearLayout pill = new LinearLayout(this);
-            pill.setOrientation(LinearLayout.VERTICAL);
-            pill.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
-            pill.setPadding(Fx.dp(this, 4), Fx.dp(this, 10), Fx.dp(this, 4), Fx.dp(this, 9));
-            pill.setMinimumHeight(Fx.dp(this, 62));   // the fontScale law
-            pill.setBackground(com.bolt.browser.util.ZenTokens.pillBg(this));
-            ImageView iv = new ImageView(this);
-            iv.setImageResource(act.iconRes);
-            iv.setColorFilter(Fx.dim(this));
-            pill.addView(iv, new LinearLayout.LayoutParams(Fx.dp(this, 22), Fx.dp(this, 22)));
-            TextView label = new TextView(this);
-            label.setText(act.label);
-            label.setTextSize(11f);
-            label.setTypeface(com.bolt.browser.util.Ui.medium());
-            label.setIncludeFontPadding(false);     // the fontScale law
-            label.setTextColor(Fx.txt(this));
-            label.setMaxLines(1);
-            label.setSingleLine();
-            label.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            label.setGravity(android.view.Gravity.CENTER);
-            LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(-1, -2);
-            llp.topMargin = Fx.dp(this, 6);
-            pill.addView(label, llp);
-            pill.setOnClickListener(v -> {
-                com.bolt.browser.util.Ui.tap(v);
-                act.onClick.run();
-            });
-            com.bolt.browser.util.BoltHintPopup.attach(pill, act.label, act.description);
-            com.bolt.browser.util.MenuCards.press(pill);
+            // v1.4.37-beta12 (P2) — THE UNIFIED TILE LAW: the strip's
+            // pills ARE the same tiles the quick settings and the compact
+            // grids render (Ui.zenTile — one style, size and colour)
+            LinearLayout pill = com.bolt.browser.util.Ui.zenTile(this,
+                    act.iconRes, act.label, null, false, act.description,
+                    act.onClick);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1f);
             lp.setMarginStart(gap / 2);
             lp.setMarginEnd(gap / 2);
@@ -17632,14 +17653,27 @@ public class BrowserActivity extends AppCompatActivity {
         List<MenuRow> rows = new ArrayList<>();
         // ---------------- v1.4.37-beta9 (T7) — THE LAYER-2 QUICK SHEET ----------------
         // Gemini's round §7 restructure (Chrome/Zen/Opera/Firefox): the
-        // sheet reads [the 4-toggle quick grid] over [THE QUICK-ACTION
-        // STRIP: Share / Copy Link / Bookmark / Find / Translate] over
-        // [THE SPLIT GRID — "This page" tiles, then "Library" tiles], then
-        // the grouped long tail (every remaining row survives under its
-        // family — reachability is law; the rows that became tiles,
-        // strips or surface-sheet controls retired from the list: One
-        // Element = One Place). The Reload row RETIRED — the beta9
-        // top-bar button (T1) + pull-to-refresh own that door now.
+        // sheet reads [THE QUICK-ACTION STRIP: Share / Copy Link /
+        // Bookmark / Find / Translate] over [THE PAGE GRID — "This page"
+        // tiles], then the grouped long tail (every remaining row rides
+        // under its family — reachability is law).
+        //
+        // v1.4.37-beta12 (P6) — THE ONE-MENU DEDUP (the maintainer's ask:
+        // "a lot of menus are redundant in the top left site settings and
+        // the top right 3 dot menu. I need you to keep either one in the
+        // menus where it is more convenient to group or organise it and
+        // remove from the other one"). THE DIVISION OF OWNERSHIP:
+        //   - THE QUICK SETTINGS (the 3-bar) owns every browser-wide
+        //     toggle + the LIBRARY destinations + Bolt AI + QR + Duplicate
+        //     + the power door (the tier-1 toggle grid, the Library grid,
+        //     the QR tile, the Bolt AI row and the Exit tile all retired
+        //     here — their tiles live on the quick settings sheet now);
+        //   - THE SITE SHEET (top-left) owns every PER-SITE setting (the
+        //     tier-1 grid's per-site Ad Shield / Desktop / Night toggles
+        //     were the site sheet's own switches twice over — the site
+        //     sheet keeps them; Site zoom moved home to it too);
+        //   - THIS SHEET keeps only THIS-PAGE actions (the strip, the page
+        //     grid, the long tail's per-page rows).
         // T6: every site-affecting action rides menuAction() — the sheet
         // closes the moment the page starts answering.
 
@@ -17663,7 +17697,9 @@ public class BrowserActivity extends AppCompatActivity {
                         + "still logged in; a pill offers undo.",
                 () -> menuAction(this::translatePage)));
 
-        // ---------------- tier 3 — THE SPLIT GRID ("This page" / "Library") ----------------
+        // ---------------- tier 3 — THE PAGE GRID ("This page") ----------------
+        // v1.4.37-beta12 (P6): the QR tile RETIRED (the quick settings'
+        // default QR tile owns it — One Element = One Place)
         List<com.bolt.browser.util.CompactMenuGrid.Action> pageTiles = new ArrayList<>();
         pageTiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_plus,
                 "New tab", "Open a fresh empty tab in the background and switch to it.",
@@ -17686,14 +17722,6 @@ public class BrowserActivity extends AppCompatActivity {
         pageTiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_outline,
                 "Outline", "A table of contents built from the page's headings — tap a line to jump there.",
                 () -> menuAction(this::showOutline)));
-        // v1.3.38 + the de-dup law: the QR choice does the splitting now
-        pageTiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_qr,
-                "QR", "Show this page as a scannable QR code, or scan a code with the camera.",
-                () -> menuAction(() -> com.bolt.browser.util.Ui.choiceSheet(this, "QR",
-                        new String[]{"Show as QR code", "Scan QR code"}, 0, (ix) -> {
-                            if (ix == 0) sharePageAsQr();
-                            else startQrScan();
-                        }))));
         pageTiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_home,
                 "Add to home", "Put a shortcut to this page on the home screen.",
                 () -> menuAction(this::addShortcut)));
@@ -17702,66 +17730,22 @@ public class BrowserActivity extends AppCompatActivity {
                         + "each wakes exactly where you left it.",
                 () -> menuAction(this::sleepOthersNow)));
 
-        List<com.bolt.browser.util.CompactMenuGrid.Action> libTiles = new ArrayList<>();
-        // v1.4.37-beta11 (P2 fixup) — THE STAMP LAW: the satellite tiles
-        // (the sheet's Library grid + Watch later) launch through
-        // launchStamped now — the beta9 sheet redesign regressed the
-        // v1.4.14 incognito return law (a bookmark opened from the
-        // private side bounced into the NORMAL browser: plain
-        // startActivity carries no EXTRA_FROM_INCOGNITO stamp).
-        libTiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_bookmark,
-                "Bookmarks", "Your saved pages — folders, drag-to-arrange, search.",
-                () -> menuAction(() -> launchStamped(new Intent(this,
-                        com.bolt.browser.ui.BookmarksActivity.class)))));
-        libTiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_history,
-                "History", "Everything you browsed — searchable, clearable per site.",
-                () -> menuAction(() -> launchStamped(new Intent(this,
-                        com.bolt.browser.ui.HistoryActivity.class)))));
-        libTiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_download,
-                "Downloads", "Files you downloaded — running, paused and finished.",
-                () -> menuAction(() -> launchStamped(new Intent(this,
-                        com.bolt.browser.ui.DownloadsActivity.class)))));
-        // v1.4.37-beta11 (P2 fixup) — THE REACHABILITY LAW: the hub's
-        // Library grid was the saved-pages list's ONLY door, and THE HUB
-        // RETIREMENT deleted it — OfflinePagesActivity went orphan. The
-        // tile re-homes here beside Downloads (its own family).
-        libTiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_offline,
-                "Saved pages", "Pages you saved as offline copies — tap to open, "
-                        + "hold to delete.",
-                () -> menuAction(() -> launchStamped(new Intent(this,
-                        com.bolt.browser.ui.OfflinePagesActivity.class)))));
-        libTiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_person,
-                "Workspaces", "Named spaces with their own tab sets — switch and the open "
-                        + "tabs ride along.",
-                () -> menuAction(() -> launchStamped(new Intent(this,
-                        com.bolt.browser.ui.WorkspacesActivity.class)))));
-        libTiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_trash,
-                "Recently closed", "Closed tabs rest here for 7 days — restore one or the "
-                        + "whole set.",
-                () -> menuAction(() -> launchStamped(new Intent(this,
-                        com.bolt.browser.ui.TabTrashActivity.class)))));
-        libTiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_power,
-                getString(R.string.exit_browser),
-                "Close every tab and leave the browser.",
-                () -> menuAction(this::confirmExit)));
+        // v1.4.37-beta12 (P6) — THE LIBRARY GRID RETIRED (the whole grid:
+        // Bookmarks / History / Downloads / Saved pages / Workspaces /
+        // Recently closed — the quick settings' library tiles own every
+        // destination now, and the Exit tile became the dock's Close
+        // Bolt power button; One Element = One Place).
 
-        // the sheet's composite header: tier 1 (the 4-toggle quick grid —
-        // Ad Shield / Reader / Desktop / Night) over tier 2 (the strip)
-        // over tier 3 (the two labelled grids)
+        // the sheet's composite header: the strip over the page grid
+        // (the tier-1 toggle grid RETIRED — the quick settings owns
+        // every toggle; the per-site switches own the site sheet)
         LinearLayout gridHeader = new LinearLayout(this);
         gridHeader.setOrientation(LinearLayout.VERTICAL);
-        gridHeader.addView(com.bolt.browser.util.MenuCards.zenToggleGrid(this, zenToggles()));
-        LinearLayout.LayoutParams sglp = new LinearLayout.LayoutParams(-1, -2);
-        sglp.topMargin = Fx.dp(this, 10);
-        gridHeader.addView(quickActionStrip(stripActs), sglp);
+        gridHeader.addView(quickActionStrip(stripActs));
         LinearLayout.LayoutParams pglp = new LinearLayout.LayoutParams(-1, -2);
         pglp.topMargin = Fx.dp(this, 14);
         gridHeader.addView(com.bolt.browser.util.Ui.sectionLabel(this, "This page"), pglp);
         gridHeader.addView(com.bolt.browser.util.CompactMenuGrid.build(this, pageTiles));
-        LinearLayout.LayoutParams lglp = new LinearLayout.LayoutParams(-1, -2);
-        lglp.topMargin = Fx.dp(this, 10);
-        gridHeader.addView(com.bolt.browser.util.Ui.sectionLabel(this, "Library"), lglp);
-        gridHeader.addView(com.bolt.browser.util.CompactMenuGrid.build(this, libTiles));
 
         // ---------------- the long tail (grouped sections) ----------------
         // v1.4.9 — CHUNKED INTO GROUPS (v1.4.37-beta9 T7: the de-dup law's
@@ -17794,38 +17778,17 @@ public class BrowserActivity extends AppCompatActivity {
                 "Read the page aloud with the system voice — controls ride a small bar.",
                 v -> menuAction(this::startTts)));
 
-        // --- Content blocking ---
-        rows.add(headerRow("Content blocking"));
-        MenuRow ad = row(R.drawable.ic_filter, getString(R.string.ad_blocking),
-                "Master switch for the ad and tracker blocker; the per-site override lives in the site sheet (the shield).",
-                v -> {
-                    boolean now = !prefs.adblockEnabled();
-                    prefs.setAdblock(now);
-                    Fx.toast(this, getString(R.string.ad_blocking) + ": " + (now ? "ON" : "OFF"));
-                    dismissAllOverlays();
-                    if (t.web != null) t.web.reload();
-                });
-        ad.value = prefs.adblockEnabled() ? "ON" : "OFF";
-        rows.add(ad);
-        // v1.4.37-beta9 (T7) — the CLEAN TRACKERS ROW RETIRED from this
-        // sheet: the per-site override lives in the SITE SHEET now (the
-        // layer-1 law) — One Element = One Place.
+        // --- Content blocking --- v1.4.37-beta12 (P6): THE WHOLE SECTION
+        // RETIRED — the AD-BLOCKING MASTER ROW was the quick settings'
+        // Ad shield tile twice over (the master switch owns QS; the
+        // per-site override owns the site sheet — One Element = One
+        // Place; the v1.4.37-beta9 CLEAN TRACKERS retirement note still
+        // holds: the site sheet owns the per-site override).
 
-        // --- This site ---
-        rows.add(headerRow("This site"));
-        // v1.4.37-beta9 (T7) — the DARK SITE ROW RETIRED: the tier-1 Night
-        // toggle + the site sheet's own switch own the per-host law.
-        // v1.3.40 — PER-SITE ZOOM (round-4 #5): a remembered textZoom
-        // override for this site, like desktop/dark.
-        MenuRow pz = row(R.drawable.ic_tune, "Site zoom",
-                "A text-size override remembered for this site — for sites with tiny or huge text. Default follows the global font size.",
-                v -> menuAction(this::siteZoomDialog));
-        int zPct = prefs.siteInt(curHost(), "zoom", -1);   // v1.4.36 exact-host
-        pz.value = zPct >= 60 ? zPct + "%" : "Default";
-        rows.add(pz);
-        // v1.4.37-beta7 (P4) — the DESKTOP SITE ROW retired (the tier-1
-        // Desktop toggle owns the per-host law — One Element = One
-        // Place; the toggle's active state is the row's ON/OFF chip).
+        // --- This site --- v1.4.37-beta12 (P6): THE SECTION RETIRED —
+        // SITE ZOOM moved home to the SITE SHEET (the per-site settings'
+        // own family: Appearance, beside Dark site + Always desktop); the
+        // DARK SITE row's v1.4.37-beta9 retirement note still holds.
 
         // --- Save & capture ---
         rows.add(headerRow("Save & capture"));
@@ -17898,30 +17861,11 @@ public class BrowserActivity extends AppCompatActivity {
 
         // --- AI & scripts ---
         rows.add(headerRow("AI & scripts"));
-        // v1.3.75 — BOLT AI: the browser-wide assistant. The user's ask:
-        // "a browser wide AI, accessible anywhere inside the browser… chat
-        // with it for help or ask to summarise the page I am on… translate
-        // what I see, including images… quick plug and play, completely
-        // free no hassle." One chat panel (this menu reaches it on any page
-        // and on home; Settings has its own row), powered by the same
-        // AiBridge config the Translate-screen AI row uses — editable any
-        // time from the panel's gear (the v1.3.74 "no option to change
-        // inputs" complaint).
-        rows.add(row(R.drawable.ic_fire, "Bolt AI",
-                "Your browser-wide AI assistant — chat for help, summarize the page "
-                        + "you're on, explain a selection, or translate what you see "
-                        + "(manga and images included). Free with a Gemini key or any "
-                        + "OpenAI-compatible endpoint; the key stays on this device.",
-                v -> {
-                    dismissAllOverlays();
-                    try {
-                        com.bolt.browser.util.BoltAi.open(this,
-                                t == null ? null : t.web,
-                                url -> openNewTab(url));
-                    } catch (Throwable e) {
-                        Fx.toast(this, "Could not open Bolt AI");
-                    }
-                }));
+        // v1.4.37-beta12 (P6) — THE BOLT AI ROW RETIRED (the maintainer's
+        // ask: "remove the bolt ai from the 3 dot menu to quick
+        // settings"): the quick settings' Bolt AI tile owns the door now
+        // (same handler — chat, summarize, explain, translate; One
+        // Element = One Place).
         MenuRow scripts = row(R.drawable.ic_script, getString(R.string.active_scripts),
                 "The userscripts currently running on this page.",
                 v -> menuAction(this::showActiveScripts));
@@ -18137,6 +18081,18 @@ public class BrowserActivity extends AppCompatActivity {
                     prefs.setSite(domain, "desktop", on);
                     reloadIfLive();
                 }));
+        // v1.4.37-beta12 (P6) — SITE ZOOM MOVED HOME (the one-menu dedup):
+        // the row retired from the 3-dot sheet's "This site" section —
+        // the per-site family (Appearance, beside Dark site + Always
+        // desktop) is where it groups, per the maintainer's ask. The
+        // v1.3.40 law rides untouched: a remembered textZoom override,
+        // the live % as the value chip, Default when unset.
+        MenuRow pz = row(R.drawable.ic_tune, "Site zoom",
+                "A text-size override remembered for this site — for sites with tiny or huge text. Default follows the global font size.",
+                v -> menuAction(this::siteZoomDialog));
+        int zPct = prefs.siteInt(domain, "zoom", -1);   // v1.4.36 exact-host
+        pz.value = zPct >= 60 ? zPct + "%" : "Default";
+        rows.add(pz);
         MenuRow ua = row(R.drawable.ic_mobile, getString(R.string.user_agent),
                 "Which user agent this site sees: the live mobile UA, a desktop one, or the global default.",
                 v -> chooseUa(domain));

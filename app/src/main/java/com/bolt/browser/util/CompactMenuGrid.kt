@@ -71,44 +71,13 @@ object CompactMenuGrid {
     }
 
     private fun buildCell(c: Context, act: Action, index: Int): View {
-        val accent = ZenTokens.accent(c)
-        val cell = LinearLayout(c)
-        cell.orientation = LinearLayout.VERTICAL
-        cell.gravity = Gravity.CENTER_HORIZONTAL
-        cell.setPadding(Fx.dp(c, 4), Fx.dp(c, 12), Fx.dp(c, 4), Fx.dp(c, 10))
-        cell.minimumHeight = Fx.dp(c, 74)
-        cell.background = GradientDrawable().apply {
-            setColor(ZenTokens.elevated(c))
-            cornerRadius = Fx.dp(c, 14).toFloat()
-            setStroke(Math.max(1, Fx.dp(c, 1)), ZenTokens.hairline(c))
-        }
-
-        val iv = ImageView(c)
-        iv.setImageResource(act.iconRes)
-        iv.setColorFilter(ZenTokens.textPrimary(c))
-        cell.addView(iv, LinearLayout.LayoutParams(Fx.dp(c, 24), Fx.dp(c, 24)))
-
-        val tv = TextView(c)
-        tv.text = act.label
-        tv.textSize = 11.5f
-        tv.typeface = Ui.medium()
-        tv.includeFontPadding = false       // the fontScale law
-        tv.setTextColor(ZenTokens.textPrimary(c))
-        tv.gravity = Gravity.CENTER
-        tv.maxLines = 1
-        tv.ellipsize = TextUtils.TruncateAt.END
-        tv.setPadding(Fx.dp(c, 2), Fx.dp(c, 7), Fx.dp(c, 2), 0)
-        cell.addView(tv, LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT))
-
-        cell.setOnClickListener {
-            Ui.tap(it)
-            act.onClick.run()
-        }
-        // the hold-to-explain (the spec: hold any icon for its full story)
-        BoltHintPopup.attach(cell, act.label, act.description)
-        MenuCards.press(cell)
+        // v1.4.37-beta12 (P2) — THE UNIFIED TILE LAW: the compact grid's
+        // cell IS the quick settings tile now (Ui.zenTile — the same 16dp
+        // corners, 24dp glyph, 11.5sp label, 76dp floor, spring press +
+        // hold-to-explain); only the staggered kinetic entrance stays
+        // this grid's own.
+        val cell = Ui.zenTile(c, act.iconRes, act.label, null, false,
+                act.description, act.onClick)
 
         // the staggered kinetic entrance — v1.4.37-beta8 (P3): the longer
         // perceivable baseline (28ms/tile stagger capped at 280ms, a 320ms

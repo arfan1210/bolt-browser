@@ -753,11 +753,30 @@ public class Ui {
      *    springs back to 0f (Motion-scaled, the morph family's own
      *    PathInterpolator) with the scrim re-dimming.
      * The Off tier snaps: instant dismiss, instant settle.
+     *
+     * v1.4.37-beta12 (P4) — THE FLICKER FIX (the maintainer's field ask:
+     * "the scrollable to close menus don't close smoothly when scrolling
+     * slowly to close, like if I hold my finger at some point while
+     * scrolling, the menu list flickers between two positions near my
+     * finger repeatedly"). THE CORPSE: the drag tracked LOCAL getY() and
+     * wrote it into translationY — but local Y shifts with this view's
+     * OWN translation, so every event solved T_new = D − T_prev: a
+     * PERIOD-2 OSCILLATION (0 → D → 0 → D…, one flip per incoming MOVE
+     * — exactly the "flickers between two positions repeatedly" the
+     * maintainer saw; a fast flick only LOOKED smooth because both
+     * alternating positions were "down").
+     * THE FIX — THE RAW-COORDINATES LAW: the drag delta reads RAW Y
+     * (immune to this view's own translation — 1:1 finger tracking, the
+     * true Material feel); the sheet REBASES to the arm point so the
+     * consumed slop never jumps it; and the interception demands a
+     * DOMINANT DOWNWARD axis (dy &gt; slop AND dy &gt; |dx|) so a
+     * horizontal page scroll (the quick settings matrix) can never arm
+     * the dismiss mid-swipe.
      */
     public static class SwipeDismissLayout extends FrameLayout {
         private final int slop;
         private android.app.Dialog dialog;
-        private float downY;
+        private float downY, downRawX, downRawY;
         private boolean childAtTopAtDown;
         private boolean dragging;
         private android.view.VelocityTracker vt;
@@ -773,6 +792,12 @@ public class Ui {
         private boolean childAtTop() {
             View c = getChildCount() > 0 ? getChildAt(0) : null;
             return c == null || !c.canScrollVertically(-1);
+        }
+
+        /** the dominant-downward test (the raw-coordinate form). */
+        private boolean downwardIntent(android.view.MotionEvent ev) {
+            float dy = ev.getRawY() - downRawY;
+            return dy > slop && dy > Math.abs(ev.getRawX() - downRawX);
         }
 
         private void dimFor(float dy) {
@@ -795,6 +820,8 @@ public class Ui {
             switch (ev.getActionMasked()) {
                 case android.view.MotionEvent.ACTION_DOWN:
                     downY = ev.getY();
+                    downRawX = ev.getRawX();
+                    downRawY = ev.getRawY();
                     childAtTopAtDown = childAtTop();
                     dragging = false;
                     if (vt != null) vt.recycle();
@@ -802,8 +829,12 @@ public class Ui {
                     vt.addMovement(ev);
                     break;
                 case android.view.MotionEvent.ACTION_MOVE:
-                    if (!dragging && childAtTopAtDown && ev.getY() - downY > slop) {
+                    if (!dragging && childAtTopAtDown && downwardIntent(ev)) {
                         dragging = true;
+                        // REBASE at the arm point: the sheet starts moving
+                        // from where it IS (the consumed slop never jumps)
+                        downRawY = ev.getRawY();
+                        downRawX = ev.getRawX();
                         animate().cancel();
                         return true;   // the sheet follows the finger now
                     }
@@ -818,15 +849,22 @@ public class Ui {
             switch (ev.getActionMasked()) {
                 case android.view.MotionEvent.ACTION_DOWN:
                     downY = ev.getY();
+                    downRawX = ev.getRawX();
+                    downRawY = ev.getRawY();
                     childAtTopAtDown = childAtTop();
                     return true;
                 case android.view.MotionEvent.ACTION_MOVE:
-                    if (!dragging && childAtTopAtDown && ev.getY() - downY > slop) {
+                    if (!dragging && childAtTopAtDown && downwardIntent(ev)) {
                         dragging = true;
+                        downRawY = ev.getRawY();   // the rebase (no slop jump)
+                        downRawX = ev.getRawX();
                         animate().cancel();
                     }
                     if (dragging) {
-                        setTranslationY(Math.max(0f, ev.getY() - downY));
+                        // THE RAW-COORDINATES LAW: translationY = the RAW
+                        // delta — local getY() moves with this view's own
+                        // translation and fed the period-2 oscillation
+                        setTranslationY(Math.max(0f, ev.getRawY() - downRawY));
                         dimFor(getTranslationY());
                     }
                     return true;
@@ -935,6 +973,73 @@ public class Ui {
         // v1.3.48 — the night veil covers open dialogs too (a veil on the
         // activity window cannot tint a separate dialog window; the sheet
         // tints itself). All sheets go through here.
+        try { com.bolt.browser.util.NightScreen.attachDialog(d); } catch (Throwable ignored) {}
+        return d;
+    }
+
+    /**
+     * v1.4.37-beta12 (P3) — THE RISE SHEET DOOR (the maintainer's ask:
+     * "make the quick settings slide from down to up instead of up to
+     * down"). THE CORPSE this door buries: showSheetView laid the window
+     * out WRAP_CONTENT first, and a weighted grid child under a wrap
+     * window grabs the WHOLE available height in LinearLayout's second
+     * measure pass — the sheet first laid out near FULL-SCREEN, then the
+     * caller's post-layout cap cut the window to half and the sheet's
+     * TOP EDGE visibly DROPPED to the middle (the user reads exactly
+     * that as "slides from up to down").
+     *
+     * THE FIX, TWO LAWS:
+     *  1. THE PRE-SIZED WINDOW — the caller knows the height it wants;
+     *     the window is laid out EXACTLY [heightPx] BEFORE show() (the
+     *     weighted body derives its share inside the fixed window; the
+     *     top edge never moves).
+     *  2. THE RISE — the sheet starts fully below the screen edge and
+     *     slides UP into place (the true bottom-sheet entrance; Motion-
+     *     scaled on the morph family's own PathInterpolator; the Off
+     *     tier lands instantly), the scrim fading in with it. The
+     *     dismissal keeps the SwipeDismissLayout door (the T3 law).
+     */
+    public static Dialog showSheetRise(Activity a, View content, int heightPx) {
+        content.setBackground(sheetBg(a));
+        SwipeDismissLayout wrap = new SwipeDismissLayout(a);
+        wrap.addView(content, new FrameLayout.LayoutParams(-1, -1));
+        Dialog d = new Dialog(a);
+        d.setContentView(wrap);
+        d.setCanceledOnTouchOutside(true);   // one more dismissal door
+        wrap.bind(d);
+        int h = Math.max(heightPx, Fx.dp(a, 320));
+        Window w = d.getWindow();
+        if (w != null) {
+            w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+            w.setLayout(-1, h);              // the PRE-SIZED window (law 1)
+            w.setGravity(Gravity.BOTTOM);
+            w.setDimAmount(0.18f);
+        }
+        d.show();
+        long ms = Motion.ms(a, 360L);
+        if (ms <= 0L) {
+            if (w != null) w.setDimAmount(0.55f);
+            wrap.setTranslationY(0f);
+            wrap.setAlpha(1f);
+        } else {
+            // THE RISE (law 2): fully below the edge, then up
+            wrap.setTranslationY(h);
+            wrap.animate().translationY(0f)
+                    .setDuration(ms)
+                    .setInterpolator(new android.view.animation.PathInterpolator(
+                            0.2f, 0.9f, 0.2f, 1f))
+                    .start();
+            try {
+                final Window fw = w;
+                ValueAnimator dim = ValueAnimator.ofFloat(0.18f, 0.55f);
+                dim.setDuration(ms);
+                dim.addUpdateListener(an -> {
+                    try { fw.setDimAmount((Float) an.getAnimatedValue()); }
+                    catch (Throwable ignored) {}
+                });
+                dim.start();
+            } catch (Throwable ignored) {}
+        }
         try { com.bolt.browser.util.NightScreen.attachDialog(d); } catch (Throwable ignored) {}
         return d;
     }
@@ -1435,6 +1540,97 @@ public class Ui {
         }
         body.addView(row, new LinearLayout.LayoutParams(-1, -2));
         dRef[0] = showSheet(a, body);
+    }
+
+    // ------------------------------------------------- v1.4.37-beta12 (P2) the unified tile law
+
+    /**
+     * v1.4.37-beta12 (P2) — THE UNIFIED TILE LAW (the maintainer's field
+     * ask: "a lot of the tiles/buttons are not consistent in the several
+     * different menus and settings. Make these consistent and same
+     * style/size/colour throughout"). ONE recipe now owns every button
+     * TILE in the app — the quick settings sheet's tiles, the 3-dot
+     * sheet's compact grids and the quick-action strip all render
+     * through this builder (the quick settings' own ON/OFF paint rides
+     * the [active] flag):
+     *  - the SURFACE: 16dp corners, the elevated neutral + the 1px
+     *    hairline (OFF — the calm resting tile) vs the soft 13% accent
+     *    tint over the card + the accent hairline (ON — the live toggle);
+     *  - the GLYPH: 24dp, accent when ON, primary text when OFF;
+     *  - the LABEL: 11.5sp medium, single line, END-ellipsized, centered;
+     *    accent-text when ON, primary when OFF;
+     *  - the optional SUB line (the live state sub-label — the quick
+     *    settings' own legibility law): 10sp secondary/accent-text;
+     *  - the shared feel: the spring press, the hold-to-explain hint, the
+     *    76dp minimumHeight floor (the fontScale law) and a CENTERED
+     *    content stack so a tile scaled by its weighted row (the 4x4
+     *    matrix's fill law) never reads top-heavy.
+     */
+    public static android.widget.LinearLayout zenTile(final Context c, int icon,
+            String label, String sub, boolean active, String hint, final Runnable onClick) {
+        int accent = Fx.accent(c);
+        android.widget.LinearLayout cell = new android.widget.LinearLayout(c);
+        cell.setOrientation(android.widget.LinearLayout.VERTICAL);
+        cell.setGravity(Gravity.CENTER);
+        cell.setPadding(Fx.dp(c, 4), Fx.dp(c, 10), Fx.dp(c, 4), Fx.dp(c, 8));
+        cell.setMinimumHeight(Fx.dp(c, 76));        // the fontScale floor
+        GradientDrawable bg = new GradientDrawable();
+        if (active) {
+            // THE ON PAINT (the quick settings' own law): the 13% accent
+            // tint over the card + the 1px accent hairline
+            bg.setColor(androidx.core.graphics.ColorUtils
+                    .blendARGB(com.bolt.browser.util.ZenTokens.card(c), accent, 0.13f));
+            bg.setCornerRadius(Fx.dp(c, 16));
+            bg.setStroke(Math.max(1, Fx.dp(c, 1)), accent);
+        } else {
+            bg.setColor(com.bolt.browser.util.ZenTokens.elevated(c));
+            bg.setCornerRadius(Fx.dp(c, 16));
+            bg.setStroke(Math.max(1, Fx.dp(c, 1)),
+                    com.bolt.browser.util.ZenTokens.hairline(c));
+        }
+        cell.setBackground(bg);
+        ImageView iv = new ImageView(c);
+        iv.setImageResource(icon);
+        iv.setColorFilter(active ? accent : com.bolt.browser.util.ZenTokens.textPrimary(c));
+        cell.addView(iv, new android.widget.LinearLayout.LayoutParams(
+                Fx.dp(c, 24), Fx.dp(c, 24)));
+        TextView lab = new TextView(c);
+        lab.setText(label);
+        lab.setTextSize(11.5f);
+        lab.setTypeface(medium());
+        lab.setIncludeFontPadding(false);           // the fontScale law
+        lab.setMaxLines(1);
+        lab.setSingleLine();
+        lab.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        lab.setGravity(Gravity.CENTER);
+        lab.setTextColor(active ? Fx.accentText(c)
+                : com.bolt.browser.util.ZenTokens.textPrimary(c));
+        android.widget.LinearLayout.LayoutParams llp =
+                new android.widget.LinearLayout.LayoutParams(-1, -2);
+        llp.topMargin = Fx.dp(c, 6);
+        cell.addView(lab, llp);
+        if (sub != null && !sub.isEmpty()) {
+            TextView s = new TextView(c);
+            s.setText(sub);
+            s.setTextSize(10f);
+            s.setIncludeFontPadding(false);
+            s.setMaxLines(1);
+            s.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            s.setGravity(Gravity.CENTER);
+            s.setTextColor(active ? Fx.accentText(c)
+                    : com.bolt.browser.util.ZenTokens.textSecondary(c));
+            android.widget.LinearLayout.LayoutParams slp =
+                    new android.widget.LinearLayout.LayoutParams(-1, -2);
+            slp.topMargin = Fx.dp(c, 2);
+            cell.addView(s, slp);
+        }
+        cell.setOnClickListener(v -> {
+            tap(v);
+            if (onClick != null) onClick.run();
+        });
+        if (hint != null) BoltHintPopup.attach(cell, label, hint);
+        MenuCards.press(cell);
+        return cell;
     }
 
     // ------------------------------------------------- v1.4.37-beta10 (P4) the zen action sheet

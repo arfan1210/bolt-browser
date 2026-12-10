@@ -12,11 +12,20 @@ import java.util.List;
 /**
  * v1.4.37-beta11 (P1) — THE QUICK SETTINGS TILE REGISTRY (the maintainer's
  * round ask + Gemini's Zen spec): the 3-bar's quick settings sheet is a
- * HALF-SCREEN horizontally-paged grid of BUTTON TILES — every tile a logo
- * that names its function (the icon-clarity audit: no reused or generic
- * glyphs), a 1–2 word label, and a live state sub-label; NO vertical
- * lists anywhere in the sheet body. The FIXED DOCK (All settings /
- * Customize / Close) never scrolls horizontally.
+ * horizontally-paged grid of BUTTON TILES — every tile a logo that names
+ * its function (the icon-clarity audit: no reused or generic glyphs), a
+ * 1–2 word label, and a live state sub-label; NO vertical lists anywhere
+ * in the sheet body. The FIXED DOCK never scrolls horizontally.
+ *
+ * v1.4.37-beta12 (P1) — THE REGISTRY GROWS THE LIBRARY + THE AI + THE
+ * DUPLICATE (the maintainer's round): the 3-dot sheet's Library grid
+ * (Bookmarks / History / Downloads / Saved pages / Workspaces / Recently
+ * closed — its Exit door re-homes as the dock's Close Bolt) + Bolt AI +
+ * QR join the quick settings as tiles (One Element = One Place: the 3-dot
+ * sheet keeps only page actions). The CUSTOMIZE tile is NOT in this
+ * registry — the sheet renderer APPENDS it as the very last tile of the
+ * matrix, pinned (the maintainer's ask), so the customizer can never
+ * reorder or remove it.
  *
  * This class owns the STATIC registry (id, icon, label, kind, hint) and
  * the user's ORDER + SELECTION (the customizer screen writes it; the
@@ -38,6 +47,11 @@ import java.util.List;
  * [PREF_KEY]. Unknown ids (a future rename, an older build's id) drop
  * silently; a stored list that filters empty falls back to DEFAULT
  * (the sheet never renders blank). reset() writes DEFAULT back.
+ *
+ * THE MIGRATION LAW (beta12, dated): a store still holding exactly the
+ * beta11 default set is re-written to the beta12 default ONCE (the
+ * standing pattern — the v1.4.33 popupNewTab reset law); a user who
+ * reordered or re-picked their tiles keeps their arrangement untouched.
  */
 public class QuickTiles {
 
@@ -97,11 +111,49 @@ public class QuickTiles {
                     ACTION),
             new Tile("qr", R.drawable.ic_qr, "QR",
                     "Show this page as a QR code, or scan one with the camera.", ACTION),
+            // ---- v1.4.37-beta12 (P1): the library family + AI + duplicate
+            // (the 3-dot's Library grid + QR + Bolt AI re-homed — One
+            // Element = One Place)
+            new Tile("duplicate", R.drawable.ic_copy, "Duplicate",
+                    "Open the tab you are on again in a fresh tab — it joins its "
+                            + "folder when the group toggle is on.",
+                    ACTION),
+            new Tile("ai", R.drawable.ic_fire, "Bolt AI",
+                    "Your browser-wide AI assistant — chat, summarize the page, "
+                            + "explain a selection, translate what you see.",
+                    ACTION),
+            new Tile("bookmarks", R.drawable.ic_bookmark, "Bookmarks",
+                    "Your saved pages — folders, drag-to-arrange, search.", ACTION),
+            new Tile("history", R.drawable.ic_history, "History",
+                    "Everything you browsed — searchable, clearable per site.", ACTION),
+            new Tile("downloads", R.drawable.ic_download, "Downloads",
+                    "Files you downloaded — running, paused and finished.", ACTION),
+            new Tile("saved", R.drawable.ic_offline, "Saved pages",
+                    "Pages you saved as offline copies — tap to open, hold to delete.",
+                    ACTION),
+            new Tile("workspaces", R.drawable.ic_person, "Workspaces",
+                    "Named spaces with their own tab sets — switch and the open "
+                            + "tabs ride along.",
+                    ACTION),
+            new Tile("recent", R.drawable.ic_trash, "Recently closed",
+                    "Closed tabs rest here for 7 days — restore one or the whole set.",
+                    ACTION),
     };
 
-    /** the default active set (the beta10 surface sheet's own controls,
-     *  re-homed as tiles — the maintainer's daily set, one page + change). */
+    /** the default active set — v1.4.37-beta12 (P1): the beta11 nine PLUS
+     *  QR (re-homed from the 3-dot page grid) + Duplicate + Bolt AI + the
+     *  three library pillars (Bookmarks / History / Downloads) = FIFTEEN
+     *  user tiles, exactly ONE full 4x4 page with the pinned Customize
+     *  tile closing it; the pool keeps the rest one + away. */
     public static final String[] DEFAULT = {
+            "theme", "fullscreen", "glass", "anim",
+            "webdark", "night", "adshield", "datasaver", "barpos",
+            "qr", "duplicate", "ai",
+            "bookmarks", "history", "downloads",
+    };
+
+    /** the beta11 default (the migration's comparison key, verbatim). */
+    static final String[] DEFAULT_BETA11 = {
             "theme", "fullscreen", "glass", "anim",
             "webdark", "night", "adshield", "datasaver", "barpos",
     };
@@ -111,8 +163,28 @@ public class QuickTiles {
         return null;
     }
 
+    /**
+     * v1.4.37-beta12 (P3) — THE PINNED CUSTOMIZE TILE: the very LAST tile
+     * of the quick settings matrix (the maintainer's ask), appended by the
+     * sheet renderer and NEVER part of the user's registry — the id is not
+     * in ALL, so byId() drops it from any store (it can never be saved,
+     * reordered or removed by the customizer; it is always exactly there,
+     * at the end).
+     */
+    public static final Tile CUSTOMIZE = new Tile("__customize__",
+            R.drawable.ic_tune, "Customize",
+            "Reorder, add or remove the quick settings tiles — this button "
+                    + "always sits at the very end.",
+            ACTION);
+
     /** the user's ordered active set; unknown ids drop, an empty/absent
-     *  store falls back to DEFAULT. */
+     *  store falls back to DEFAULT.
+     *  v1.4.37-beta12 (P1) — THE DATED MIGRATION: a store still holding
+     *  exactly the beta11 default is re-written to the beta12 default
+     *  (the user never re-picked, so nothing of theirs is lost); any
+     *  other stored list — reordered or re-picked — is an explicit choice
+     *  and rides untouched. Idempotent (the second read sees the new
+     *  default). */
     public static List<Tile> active(Context c) {
         String raw = Prefs.get(c).s(PREF_KEY, "");
         List<Tile> out = new ArrayList<>();
@@ -124,7 +196,23 @@ public class QuickTiles {
         }
         if (out.isEmpty()) {
             for (String id : DEFAULT) { Tile t = byId(id); if (t != null) out.add(t); }
+            return out;
         }
+        // the beta11 -> beta12 default upgrade (the dated migration law):
+        // the store still reads exactly the beta11 default set -> re-write
+        // (an explicitly reordered list never matches the joined default)
+        try {
+            StringBuilder old = new StringBuilder();
+            for (String id : DEFAULT_BETA11) {
+                if (old.length() > 0) old.append(',');
+                old.append(id);
+            }
+            if (raw.equals(old.toString())) {
+                out.clear();
+                for (String id : DEFAULT) { Tile t = byId(id); if (t != null) out.add(t); }
+                save(c, Arrays.asList(DEFAULT));
+            }
+        } catch (Throwable ignored) {}
         return out;
     }
 

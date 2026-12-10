@@ -3819,15 +3819,13 @@ public class TabsActivity extends AppCompatActivity {
         rows.add(new Ui.ActionRow(R.drawable.ic_copy, getString(R.string.duplicate_tab),
                 "The same page again in a fresh tab, right beside this one.",
                 false, () -> {
-                    // duplicate: same URL in a fresh tab
-                    Tab n = new Tab();
-                    n.isHome = t.isHome;
-                    n.url = t.url;
-                    n.title = t.title;
-                    int idx = tm.tabs.indexOf(t);
-                    tm.tabs.add(idx >= 0 ? idx + 1 : tm.tabs.size(), n);
-                    tm.save();
-                    adapter.reloadInsertedTab(n);   // v1.3.35: pop-in animation
+                    // v1.4.37-beta12 (P5) — THE DUPLICATE LAW: one memory,
+                    // every door (TabManager.duplicate honors the group
+                    // toggle — the copy joins this tab's folder when ON,
+                    // default ON; the insertion + the active switch own
+                    // one backend now)
+                    Tab n = tm.duplicate(t, prefs.b("dupInGroup", true));
+                    if (n != null) adapter.reloadInsertedTab(n);   // v1.3.35: pop-in animation
                 }));
         rows.add(new Ui.ActionRow(R.drawable.ic_folder, getString(R.string.move_to_group),
                 "File this tab into any folder you have made.",

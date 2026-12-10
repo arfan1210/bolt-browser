@@ -358,6 +358,62 @@ public class TabManager {
         return t;
     }
 
+    /**
+     * v1.4.37-beta12 (P5) — THE GROUP-SEEDED HOME TAB (one memory, every
+     * door): a fresh home tab seeded INTO the folder (the id set BEFORE
+     * the save — the one-memory law) and landed right AFTER the folder's
+     * LAST member, made ACTIVE (the v1.4.37-beta10 P4 newTabInGroup law;
+     * the browser-side long-press shortcut rides this now, default ON).
+     */
+    public Tab addTabInGroup(long gid) {
+        Tab n = new Tab();
+        synchronized (tabs) {
+            n.groupId = gid;
+            int insertAt = tabs.size();
+            for (int i = tabs.size() - 1; i >= 0; i--) {
+                if (tabs.get(i).groupId == gid) { insertAt = i + 1; break; }
+            }
+            tabs.add(insertAt, n);
+            active = tabs.indexOf(n);
+        }
+        save();
+        return n;
+    }
+
+    /**
+     * v1.4.37-beta12 (P5) — THE DUPLICATE LAW (one memory, every door):
+     * the quick settings' Duplicate tile AND the switcher's per-card
+     * duplicate BOTH ride this handler. When [joinGroup] is on AND the
+     * source is a folder member, the copy is seeded with the folder id
+     * BEFORE the save and lands right AFTER the folder's LAST member
+     * (the reading-order law); otherwise it lands right beside its
+     * source as a loose tab (the historical behavior). The copy becomes
+     * the ACTIVE tab; the save commits once.
+     */
+    public Tab duplicate(Tab src, boolean joinGroup) {
+        if (src == null) return null;
+        Tab n = new Tab();
+        n.isHome = src.isHome;
+        n.url = src.url;
+        n.title = src.title;
+        synchronized (tabs) {
+            if (joinGroup && src.groupId != 0) {
+                n.groupId = src.groupId;
+                int insertAt = tabs.size();
+                for (int i = tabs.size() - 1; i >= 0; i--) {
+                    if (tabs.get(i).groupId == src.groupId) { insertAt = i + 1; break; }
+                }
+                tabs.add(insertAt, n);
+            } else {
+                int idx = tabs.indexOf(src);
+                tabs.add(idx >= 0 ? idx + 1 : tabs.size(), n);
+            }
+            active = tabs.indexOf(n);
+        }
+        save();
+        return n;
+    }
+
     public void close(int idx) {
         Tab t;
         synchronized (tabs) {
