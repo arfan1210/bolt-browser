@@ -889,9 +889,9 @@ public class TabsActivity extends AppCompatActivity {
             }
             opts.add(g.optString("name") + "  ·  " + n);
         }
-        new AlertDialog.Builder(this)
-                .setTitle(getString(R.string.group_selected, picks.size()))
-                .setItems(opts.toArray(new String[0]), (d, which) -> {
+        // v1.4.37-beta8 (P6): the stock chooser -> the ZEN choice sheet
+        Ui.choiceSheet(this, getString(R.string.group_selected, picks.size()),
+                opts.toArray(new String[0]), 0, which -> {
                     if (which == 0) {
                         promptGroupName(name -> {
                             String gname = name;
@@ -923,43 +923,31 @@ public class TabsActivity extends AppCompatActivity {
                             Fx.toast(this, picks.size() + " → " + gname);
                         }
                     }
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+                });
     }
 
     /** name prompt used by group creation (groupSelected) */
     private interface NameCb { void run(String name); }
 
     protected void promptGroupName(final NameCb cb) {
-        final EditText et = new EditText(this);
-        et.setHint(R.string.group_name);
-        LinearLayout wrap = new LinearLayout(this);
-        wrap.setOrientation(LinearLayout.VERTICAL);
-        int p = Fx.dp(this, 20);
-        wrap.setPadding(p, p / 2, p, 0);
-        wrap.addView(et, new LinearLayout.LayoutParams(-1, -2));
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.new_group)
-                .setView(wrap)
-                .setPositiveButton(R.string.ok, (d, w) -> cb.run(et.getText().toString()))
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+        // v1.4.37-beta8 (P6): the stock input dialog -> the ZEN input sheet
+        Ui.inputSheet(this, getString(R.string.new_group),
+                getString(R.string.group_name), "", getString(R.string.ok),
+                name -> cb.run(name));
     }
 
     protected void closeSelected() {
         if (selected.isEmpty()) return;
         final List<Tab> picks = new ArrayList<>(selected);
-        new AlertDialog.Builder(this)
-                .setMessage(getString(R.string.close_selected, picks.size()) + "?")
-                .setPositiveButton(R.string.yes, (d, w) -> {
+        // v1.4.37-beta8 (P6): the stock confirm -> the ZEN ask sheet
+        Ui.askSheet(this, getString(R.string.close_selected, picks.size()) + "?",
+                getString(R.string.yes), getString(R.string.no), () -> {
                     for (Tab t : picks) {
                         int idx = tm.tabs.indexOf(t);
                         if (idx >= 0) tm.close(idx);
                     }
                     exitSelMode();
-                })
-                .setNegativeButton(R.string.no, null).show();
+                });
     }
 
     // ------------------------------------------- v1.3.41 (field bug 3) drag overlays
@@ -2969,14 +2957,13 @@ public class TabsActivity extends AppCompatActivity {
      *  bin-icon twin of the trash button). Same confirm flow as before. */
     private void confirmCloseAll() {
         if (tm.tabs.isEmpty()) return;
-        new AlertDialog.Builder(this)
-                .setMessage(getString(R.string.close_all) + "?")
-                .setPositiveButton(R.string.yes, (d, w) -> {
+        // v1.4.37-beta8 (P6): the stock confirm -> the ZEN ask sheet
+        Ui.askSheet(this, getString(R.string.close_all) + "?",
+                getString(R.string.yes), getString(R.string.no), () -> {
                     tm.closeAll();
                     adapter.reload();
                     finish();
-                })
-                .setNegativeButton(R.string.no, null).show();
+                });
     }
 
     private void pickGroups() {
@@ -3134,13 +3121,22 @@ public class TabsActivity extends AppCompatActivity {
     }
 
     protected void createGroup() {
+        // v1.4.37-beta8 (P6): the stock name+color dialog -> a ZEN sheet
+        // (a pill EditText + the color dots + the filled Create button)
+        final LinearLayout body = Ui.sheetBody(this);
+        TextView t = new TextView(this);
+        t.setText(R.string.new_group);
+        t.setTextSize(18);
+        t.setTypeface(Ui.medium());
+        t.setTextColor(Fx.txt(this));
+        t.setPadding(Fx.dp(this, 4), Fx.dp(this, 12), Fx.dp(this, 4), Fx.dp(this, 8));
+        body.addView(t, new LinearLayout.LayoutParams(-1, -2));
         final EditText et = new EditText(this);
         et.setHint(R.string.group_name);
-        LinearLayout wrap = new LinearLayout(this);
-        wrap.setOrientation(LinearLayout.VERTICAL);
-        int p = Fx.dp(this, 20);
-        wrap.setPadding(p, p / 2, p, 0);
-        wrap.addView(et, new LinearLayout.LayoutParams(-1, -2));
+        et.setSingleLine(true);
+        et.setBackground(com.bolt.browser.util.ZenTokens.pillBg(this));
+        et.setPadding(Fx.dp(this, 16), Fx.dp(this, 12), Fx.dp(this, 16), Fx.dp(this, 12));
+        body.addView(et, new LinearLayout.LayoutParams(-1, -2));
         // color picker row
         final int[] picked = {0};
         LinearLayout colors = new LinearLayout(this);
@@ -3165,18 +3161,21 @@ public class TabsActivity extends AppCompatActivity {
             dots[i] = iv;
             colors.addView(iv);
         }
-        wrap.addView(colors, new LinearLayout.LayoutParams(-1, -2));
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.new_group)
-                .setView(wrap)
-                .setPositiveButton(R.string.ok, (d, w) -> {
-                    String name = et.getText().toString().trim();
-                    if (name.isEmpty()) name = "Group";
-                    prefs.addGroup(name, picked[0]);
-                    adapter.reload();
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+        body.addView(colors, new LinearLayout.LayoutParams(-1, -2));
+        final android.app.Dialog[] sheet = new android.app.Dialog[1];
+        android.widget.Button ok = Ui.filled(this, getString(R.string.ok));
+        ok.setOnClickListener(v -> {
+            Ui.tap(v);
+            try { sheet[0].dismiss(); } catch (Throwable ignored) {}
+            String name = et.getText().toString().trim();
+            if (name.isEmpty()) name = "Group";
+            prefs.addGroup(name, picked[0]);
+            adapter.reload();
+        });
+        LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(-1, Fx.dp(this, 48));
+        olp.topMargin = Fx.dp(this, 14);
+        body.addView(ok, olp);
+        sheet[0] = Ui.showSheet(this, body);
     }
 
     // ------------------------------------------------------------------ adapter
@@ -3805,9 +3804,10 @@ public class TabsActivity extends AppCompatActivity {
                 && tm.tabs.indexOf(t) != tm.active;
         if (canSleepHere) opts.add("Sleep tab");
         opts.add(getString(R.string.close_tab));
-        new AlertDialog.Builder(this)
-                .setTitle(t.title == null || t.title.isEmpty() ? t.url : t.title)
-                .setItems(opts.toArray(new String[0]), (d, w) -> {
+        // v1.4.37-beta8 (P6): the stock options popup -> the ZEN choice
+        // sheet (§4C: zero stock AlertDialogs on the audited surfaces)
+        Ui.choiceSheet(this, t.title == null || t.title.isEmpty() ? t.url : t.title,
+                opts.toArray(new String[0]), -1, w -> {
                     if (w == 0) {
                         // duplicate: same URL in a fresh tab
                         Tab n = new Tab();
@@ -3851,19 +3851,15 @@ public class TabsActivity extends AppCompatActivity {
                             String[] names = new String[groups.size()];
                             for (int i = 0; i < groups.size(); i++)
                                 names[i] = groups.get(i).optString("name");
-                            new AlertDialog.Builder(this)
-                                    .setTitle(R.string.move_to_group)
-                                    .setItems(names, (d2, w2) -> {
+                            Ui.choiceSheet(this, getString(R.string.move_to_group),
+                                    names, -1, w2 -> {
                                         t.groupId = groups.get(w2).optLong("id");
                                         tm.save();
                                         reloadGridNoVoid();   // v1.4.17 span-void law
-                                    })
-                                    .show();
+                                    });
                         }
                     }
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+                });
     }
 
     /** the tab-group member menu — v1.4.9: gains EDIT TAB (name + link —
@@ -3878,45 +3874,59 @@ public class TabsActivity extends AppCompatActivity {
         opts.add(getString(R.string.remove_from_group));
         opts.add(getString(R.string.move_to_group));
         opts.add(getString(R.string.close_tab));
-        new AlertDialog.Builder(this)
-                .setTitle(t.title == null || t.title.isEmpty() ? t.url : t.title)
-                .setItems(opts.toArray(new String[0]), (d, w) -> {
+        // v1.4.37-beta8 (P6): the stock options popup -> the ZEN choice
+        // sheet; the edit form rides its own ZEN sheet (two pill fields)
+        Ui.choiceSheet(this, t.title == null || t.title.isEmpty() ? t.url : t.title,
+                opts.toArray(new String[0]), -1, w -> {
                     if (w == 0) {
-                        // v1.4.9 — EDIT TAB: the name and the link, the same
-                        // two-field dialog the shortcut editors use. The
-                        // name is a best-effort override (the site can re-take
-                        // it on its next title event); the link NAVIGATES.
-                        LinearLayout box = new LinearLayout(TabsActivity.this);
-                        box.setOrientation(LinearLayout.VERTICAL);
+                        final LinearLayout body = Ui.sheetBody(TabsActivity.this);
+                        TextView et = new TextView(TabsActivity.this);
+                        et.setText(R.string.edit_tab);
+                        et.setTextSize(18);
+                        et.setTypeface(Ui.medium());
+                        et.setTextColor(Fx.txt(TabsActivity.this));
+                        et.setPadding(Fx.dp(TabsActivity.this, 4), Fx.dp(TabsActivity.this, 12),
+                                Fx.dp(TabsActivity.this, 4), Fx.dp(TabsActivity.this, 8));
+                        body.addView(et, new LinearLayout.LayoutParams(-1, -2));
                         final EditText etName = new EditText(TabsActivity.this);
                         etName.setHint(R.string.title_label);
                         etName.setText(t.title == null ? "" : t.title);
+                        etName.setSingleLine(true);
+                        etName.setBackground(com.bolt.browser.util.ZenTokens.pillBg(TabsActivity.this));
+                        etName.setPadding(Fx.dp(TabsActivity.this, 16), Fx.dp(TabsActivity.this, 12),
+                                Fx.dp(TabsActivity.this, 16), Fx.dp(TabsActivity.this, 12));
+                        body.addView(etName, new LinearLayout.LayoutParams(-1, -2));
                         final EditText etUrl = new EditText(TabsActivity.this);
                         etUrl.setHint(R.string.url_label);
                         etUrl.setText(t.url == null ? "" : t.url);
                         etUrl.setSingleLine(true);
-                        int pad = Fx.dp(TabsActivity.this, 8);
-                        box.setPadding(pad, pad, pad, 0);
-                        box.addView(etName);
-                        box.addView(etUrl);
-                        new AlertDialog.Builder(TabsActivity.this)
-                                .setTitle(R.string.edit_tab)
-                                .setView(box)
-                                .setPositiveButton(R.string.save, (d2, w2) -> {
-                                    String name = etName.getText().toString().trim();
-                                    String url = etUrl.getText().toString().trim();
-                                    if (!name.isEmpty()) t.title = name;
-                                    if (url.startsWith("http") && !url.equals(t.url)) {
-                                        t.url = url;
-                                        if (t.web != null) {
-                                            try { t.web.loadUrl(url); } catch (Throwable ignored) {}
-                                        }
-                                    }
-                                    tm.save();
-                                    adapter.reload();
-                                })
-                                .setNegativeButton(R.string.cancel, null)
-                                .show();
+                        etUrl.setBackground(com.bolt.browser.util.ZenTokens.pillBg(TabsActivity.this));
+                        etUrl.setPadding(Fx.dp(TabsActivity.this, 16), Fx.dp(TabsActivity.this, 12),
+                                Fx.dp(TabsActivity.this, 16), Fx.dp(TabsActivity.this, 12));
+                        body.addView(etUrl, new LinearLayout.LayoutParams(-1, -2));
+                        final android.app.Dialog[] sheet = new android.app.Dialog[1];
+                        android.widget.Button save = Ui.filled(TabsActivity.this,
+                                getString(R.string.save));
+                        save.setOnClickListener(v -> {
+                            Ui.tap(v);
+                            try { sheet[0].dismiss(); } catch (Throwable ignored) {}
+                            String name = etName.getText().toString().trim();
+                            String url = etUrl.getText().toString().trim();
+                            if (!name.isEmpty()) t.title = name;
+                            if (url.startsWith("http") && !url.equals(t.url)) {
+                                t.url = url;
+                                if (t.web != null) {
+                                    try { t.web.loadUrl(url); } catch (Throwable ignored) {}
+                                }
+                            }
+                            tm.save();
+                            adapter.reload();
+                        });
+                        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-1,
+                                Fx.dp(TabsActivity.this, 48));
+                        slp.topMargin = Fx.dp(TabsActivity.this, 14);
+                        body.addView(save, slp);
+                        sheet[0] = Ui.showSheet(TabsActivity.this, body);
                     } else if (w == 1) {
                         t.groupId = 0;
                         tm.save();
@@ -3929,14 +3939,12 @@ public class TabsActivity extends AppCompatActivity {
                         String[] names = new String[groups.size()];
                         for (int i = 0; i < groups.size(); i++)
                             names[i] = groups.get(i).optString("name");
-                        new AlertDialog.Builder(this)
-                                .setTitle(R.string.move_to_group)
-                                .setItems(names, (d2, w2) -> {
+                        Ui.choiceSheet(this, getString(R.string.move_to_group),
+                                names, -1, w2 -> {
                                     t.groupId = groups.get(w2).optLong("id");
                                     tm.save();
                                     reloadGridNoVoid();   // v1.4.17 span-void law
-                                })
-                                .show();
+                                });
                     } else if (w == 3) {
                         int pos = adapter.posOf(t);
                         int idx = tm.tabs.indexOf(t);
@@ -3946,8 +3954,7 @@ public class TabsActivity extends AppCompatActivity {
                             showUndoSnack();
                         }
                     }
-                })
-                .show();
+                });
     }
 
     // ------------------------------------------------- v1.4.4 the in-group mini drag
@@ -4472,30 +4479,24 @@ public class TabsActivity extends AppCompatActivity {
                 if (tm.moveGroupRelative(gid, downAnchor, true)) adapter.reload();
             });
         }
-        new AlertDialog.Builder(this)
-                .setTitle(g.optString("name"))
-                .setItems(opts.toArray(new String[0]), (d, w) -> {
+        // v1.4.37-beta8 (P6): the stock options popup -> the ZEN choice
+        // sheet; rename rides the input sheet, the color rides its own chooser
+        Ui.choiceSheet(this, g.optString("name"),
+                opts.toArray(new String[0]), -1, w -> {
                     if (w == 0) {
-                        final EditText et = new EditText(TabsActivity.this);
-                        et.setText(g.optString("name"));
-                        new AlertDialog.Builder(TabsActivity.this)
-                                .setTitle(R.string.rename_group)
-                                .setView(et)
-                                .setPositiveButton(R.string.ok, (d2, w2) -> {
-                                    prefs.renameGroup(gid, et.getText().toString().trim());
+                        Ui.inputSheet(TabsActivity.this, getString(R.string.rename_group),
+                                getString(R.string.group_name), g.optString("name"),
+                                getString(R.string.ok), name -> {
+                                    prefs.renameGroup(gid, name.trim());
                                     adapter.reload();
-                                })
-                                .setNegativeButton(R.string.cancel, null)
-                                .show();
+                                });
                     } else if (w == 1) {
                         String[] names = getResources().getStringArray(R.array.group_color_names);
-                        new AlertDialog.Builder(TabsActivity.this)
-                                .setTitle(R.string.group_color)
-                                .setItems(names, (d2, w2) -> {
+                        Ui.choiceSheet(TabsActivity.this, getString(R.string.group_color),
+                                names, -1, w2 -> {
                                     prefs.setGroupColor(gid, w2);
                                     adapter.reload();
-                                })
-                                .show();
+                                });
                     } else if (w == 2) {
                         // v1.4.8 — the folder's ROW departs (members go
                         // loose, the folder entry is removed): empties
@@ -4510,8 +4511,7 @@ public class TabsActivity extends AppCompatActivity {
                     } else {
                         acts.get(w).run();
                     }
-                })
-                .show();
+                });
     }
 
     protected String groupName(long gid) {

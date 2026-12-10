@@ -559,7 +559,8 @@ public class BrowserActivity extends AppCompatActivity {
     // ---- v1.3.19 download-complete popup ----
     protected DownloadEngine.CompletionListener dlCompletion;
     protected final List<DownloadEngine.Item> dlPopupQueue = new ArrayList<>();
-    protected AlertDialog dlPopup;                  // currently-showing completion dialog
+    // v1.4.37-beta8 (P6): the completion popup is a ZEN sheet now
+    protected android.app.Dialog dlPopup;             // currently-showing completion sheet
 
     // ---- v1.3.40 DOWNLOAD SHELF (round-4 #8): the Chrome-style strip of
     // running/recent downloads above the bottom bar. Engine listener is
@@ -761,13 +762,13 @@ public class BrowserActivity extends AppCompatActivity {
      *  exceptions. Copy report = full diag log to clipboard. */
     private void showStabilityReport(String summary) {
         try {
-            new AlertDialog.Builder(this)
-                    .setTitle("Stability report")
-                    .setMessage("Last session: " + summary + ".\n\nA diagnostics report was "
+            // v1.4.37-beta8 (P6): the stock stability popup -> the ZEN notice sheet
+            com.bolt.browser.util.Ui.noticeSheet(this, "Stability report",
+                    "Last session: " + summary + ".\n\nA diagnostics report was "
                             + "recorded that identifies the crash cause (web view version, "
                             + "renderer fingerprints, error stacks). Copy it and send it along "
-                            + "if the problem repeats — it replaces guesswork.")
-                    .setPositiveButton("Copy report", (d, w) -> {
+                            + "if the problem repeats — it replaces guesswork.",
+                    "Copy report", () -> {
                         try {
                             String log = com.bolt.browser.util.Diag.tail(this, 20000);
                             ClipboardManager cm =
@@ -778,9 +779,7 @@ public class BrowserActivity extends AppCompatActivity {
                         } catch (Throwable t) {
                             try { Fx.toast(this, "Copy failed"); } catch (Throwable ignored) {}
                         }
-                    })
-                    .setNegativeButton("Dismiss", null)
-                    .show();
+                    });
         } catch (Throwable ignored) {}
     }
 
@@ -4320,24 +4319,44 @@ public class BrowserActivity extends AppCompatActivity {
         });
         wrap.addView(val);
         wrap.addView(sb);
-        new AlertDialog.Builder(this)
-                .setTitle("Text size for " + base)
-                .setView(wrap)
-                .setPositiveButton(R.string.ok, (d, w) -> {
-                    int z = sb.getProgress() + 60;
-                    prefs.setSite(base, "zoom", z);
-                    Tab t = activeTab();
-                    if (t != null && t.web != null) t.applyZoom(BrowserActivity.this, t.web);
-                    Fx.toast(BrowserActivity.this, "Zoom " + z + "% · " + base);
-                })
-                .setNeutralButton("Default", (d, w) -> {
-                    prefs.setSite(base, "zoom", -1);
-                    Tab t = activeTab();
-                    if (t != null && t.web != null) t.applyZoom(BrowserActivity.this, t.web);
-                    Fx.toast(BrowserActivity.this, "Zoom follows font size · " + base);
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+        // v1.4.37-beta8 (P6): the stock zoom dialog -> the ZEN sheet (the
+        // slider + OK + Default as a quiet second button)
+        final android.app.Dialog[] zsRef = new android.app.Dialog[1];
+        LinearLayout zsBody = com.bolt.browser.util.Ui.sheetBody(this);
+        TextView zsTitle = new TextView(this);
+        zsTitle.setText("Text size for " + base);
+        zsTitle.setTextSize(18);
+        zsTitle.setTypeface(com.bolt.browser.util.Ui.medium());
+        zsTitle.setTextColor(Fx.txt(this));
+        zsTitle.setPadding(Fx.dp(this, 4), Fx.dp(this, 12), Fx.dp(this, 4), Fx.dp(this, 8));
+        zsBody.addView(zsTitle, new LinearLayout.LayoutParams(-1, -2));
+        zsBody.addView(wrap, new LinearLayout.LayoutParams(-1, -2));
+        android.widget.Button zsOk = com.bolt.browser.util.Ui.filled(this, getString(R.string.ok));
+        zsOk.setOnClickListener(v -> {
+            com.bolt.browser.util.Ui.tap(v);
+            try { zsRef[0].dismiss(); } catch (Throwable ignored) {}
+            int z = sb.getProgress() + 60;
+            prefs.setSite(base, "zoom", z);
+            Tab t = activeTab();
+            if (t != null && t.web != null) t.applyZoom(BrowserActivity.this, t.web);
+            Fx.toast(BrowserActivity.this, "Zoom " + z + "% · " + base);
+        });
+        LinearLayout.LayoutParams zsLp = new LinearLayout.LayoutParams(-1, Fx.dp(this, 48));
+        zsLp.topMargin = Fx.dp(this, 14);
+        zsBody.addView(zsOk, zsLp);
+        android.widget.Button zsDef = com.bolt.browser.util.Ui.quiet(this, "Default");
+        zsDef.setOnClickListener(v -> {
+            com.bolt.browser.util.Ui.tap(v);
+            try { zsRef[0].dismiss(); } catch (Throwable ignored) {}
+            prefs.setSite(base, "zoom", -1);
+            Tab t = activeTab();
+            if (t != null && t.web != null) t.applyZoom(BrowserActivity.this, t.web);
+            Fx.toast(BrowserActivity.this, "Zoom follows font size · " + base);
+        });
+        LinearLayout.LayoutParams zdLp = new LinearLayout.LayoutParams(-1, Fx.dp(this, 48));
+        zdLp.topMargin = Fx.dp(this, 8);
+        zsBody.addView(zsDef, zdLp);
+        zsRef[0] = com.bolt.browser.util.Ui.showSheet(this, zsBody);
     }
 
     /** READER VIEW (menu-3 #1): extract the article in-page, open the
@@ -4966,9 +4985,9 @@ public class BrowserActivity extends AppCompatActivity {
         // response as pdf or image" — the feature lived only as a menu
         // card. This is where a user who wants to SAVE something looks.
         opts.add(getString(R.string.save_ai_response));
-        new AlertDialog.Builder(this)
-                .setTitle(getString(R.string.save_page))
-                .setItems(opts.toArray(new String[0]), (d, w) -> {
+        // v1.4.37-beta8 (P6): the stock options popup -> the ZEN choice sheet
+        com.bolt.browser.util.Ui.choiceSheet(this, getString(R.string.save_page),
+                opts.toArray(new String[0]), -1, w -> {
                     if (w == 0) {
                         // v1.3.92 — THE VECTOR PATH: the system print preview
                         // renders Chromium's own vector output; "Save as PDF"
@@ -4987,29 +5006,28 @@ public class BrowserActivity extends AppCompatActivity {
                             Fx.toast(BrowserActivity.this,
                                     "Choose Save as PDF in the preview — a true vector file");
                         } else {
-                            new AlertDialog.Builder(BrowserActivity.this)
-                                    .setTitle("Print screen unavailable")
-                                    .setMessage("The system print screen (which renders the " +
-                                            "true vector PDF) did not open on this device. " +
-                                            "Choose a fallback:\n\n\u2022 Text PDF — real selectable text, " +
-                                            "reader formatting\n\u2022 Image PDF — the page exactly " +
-                                            "as it looks (text not selectable)")
-                                    .setPositiveButton("Text PDF", (d2, x) ->
+                            // v1.4.37-beta8 (P6): the stock fallback popup -> the
+                            // ZEN choice sheet (the two paths' trade-offs in the rows)
+                            com.bolt.browser.util.Ui.choiceSheet(BrowserActivity.this,
+                                    "Print screen unavailable",
+                                    new String[]{"Text PDF — real selectable text, reader formatting",
+                                            "Image PDF — the page exactly as it looks",
+                                            getString(R.string.cancel)}, -1, x -> {
+                                        if (x == 0)
                                             com.bolt.browser.util.PageSave.saveTextPdf(
                                                     BrowserActivity.this, t.web, title, res -> {
                                                         Fx.toast(BrowserActivity.this, res.msg);
                                                         if (res.ok && res.uri != null)
                                                             shareSavedFile(res.uri, "application/pdf");
-                                                    }))
-                                    .setNeutralButton("Image PDF", (d2, x) ->
+                                                    });
+                                        else if (x == 1)
                                             com.bolt.browser.util.PageSave.savePdf(
                                                     BrowserActivity.this, t.web, title, res -> {
                                                         Fx.toast(BrowserActivity.this, res.msg);
                                                         if (res.ok && res.uri != null)
                                                             shareSavedFile(res.uri, "application/pdf");
-                                                    }))
-                                    .setNegativeButton(R.string.cancel, null)
-                                    .show();
+                                                    });
+                                    });
                         }
                     } else if (w == 1) {
                         com.bolt.browser.util.PageSave.print(BrowserActivity.this, t.web, title);
@@ -5027,9 +5045,7 @@ public class BrowserActivity extends AppCompatActivity {
                     } else {
                         saveOffline();
                     }
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+                });
     }
 
     /** the share sheet for a freshly saved file (Bolt's own file provider
@@ -8890,17 +8906,16 @@ public class BrowserActivity extends AppCompatActivity {
                         com.bolt.browser.util.Totp.parseOtpAuth(url);
                 if (o != null) {
                     final String name = com.bolt.browser.util.Totp.displayName(o.issuer, o.account);
-                    new AlertDialog.Builder(BrowserActivity.this)
-                            .setMessage(getString(R.string.auth_add_q, name))
-                            .setPositiveButton(R.string.yes, (d, w) -> {
+                    // v1.4.37-beta8 (P6): the stock ask -> the ZEN ask sheet
+                    com.bolt.browser.util.Ui.askSheet(BrowserActivity.this,
+                            getString(R.string.auth_add_q, name),
+                            getString(R.string.yes), getString(R.string.no), () -> {
                                 org.json.JSONObject saved = prefs.addAuth(o);
                                 if (saved.length() > 0) {
                                     Fx.toast(BrowserActivity.this,
                                             getString(R.string.auth_added));
                                 }
-                            })
-                            .setNegativeButton(R.string.no, null)
-                            .show();
+                            });
                 } else {
                     Fx.toast(BrowserActivity.this, getString(R.string.auth_bad_secret));
                 }
@@ -10840,16 +10855,20 @@ public class BrowserActivity extends AppCompatActivity {
         if (pu == null || pu.equals("about:blank")) return;
         try {
             final String base = Fx.hostOf(activeTab().url);   // v1.4.36 — the exact-host key (popupAllow is a per-host setting)
-            new AlertDialog.Builder(BrowserActivity.this)
-                    .setTitle(R.string.popup_title)
-                    .setMessage(getString(R.string.popup_msg, pu.length() > 80 ? pu.substring(0, 80) + "…" : pu))
-                    .setPositiveButton(R.string.allow, (d, w) -> openNewTab(pu))
-                    .setNeutralButton(R.string.always_allow, (d, w) -> {
-                        prefs.setSite(base, "popupAllow", true);
-                        openNewTab(pu);
-                    })
-                    .setNegativeButton(R.string.block, null)
-                    .show();
+            // v1.4.37-beta8 (P6): the stock popup ask -> the ZEN choice
+            // sheet (the URL rides the title; always-allow names the host)
+            com.bolt.browser.util.Ui.choiceSheet(BrowserActivity.this,
+                    getString(R.string.popup_title) + "\n"
+                            + (pu.length() > 80 ? pu.substring(0, 80) + "…" : pu),
+                    new String[]{getString(R.string.allow),
+                            getString(R.string.always_allow) + " · " + base,
+                            getString(R.string.block)}, -1, w -> {
+                        if (w == 0) openNewTab(pu);
+                        else if (w == 1) {
+                            prefs.setSite(base, "popupAllow", true);
+                            openNewTab(pu);
+                        }
+                    });
         } catch (Throwable ignored) {}
     }
 
@@ -11277,18 +11296,18 @@ public class BrowserActivity extends AppCompatActivity {
         });
         wrap.addView(dest, new LinearLayout.LayoutParams(-1, -2));
 
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.download_file)
-                .setView(wrap)
-                .setPositiveButton(R.string.download, (d, w) -> {
+        // v1.4.37-beta8 (P6): the stock download form -> the ZEN form sheet
+        // (every dismissal path — Download, outside-tap, cancel — clears the
+        // live destination label through the sheet's dismiss listener)
+        android.app.Dialog dlSheet = com.bolt.browser.util.Ui.showFormSheet(this,
+                getString(R.string.download_file),
+                java.util.Collections.singletonList(wrap), getString(R.string.download), () -> {
                     String name = etName.getText().toString().trim();
                     if (name.isEmpty()) name = guessed;
                     enqueueDownload(url, ua, name, mime);
-                    dlDestLabel = null;
-                })
-                .setNegativeButton(R.string.cancel, (d, w) -> dlDestLabel = null)
-                .setOnCancelListener(d -> dlDestLabel = null)
-                .show();
+                    return true;
+                });
+        dlSheet.setOnDismissListener(d -> dlDestLabel = null);
     }
 
     /** SAF folder picker for downloads */
@@ -11462,10 +11481,11 @@ public class BrowserActivity extends AppCompatActivity {
                 final String fcode = code;
                 final UserscriptEngine.Script s = UserscriptEngine.parse(code,
                         "script_" + System.currentTimeMillis() + ".user.js");
-                ui.post(() -> new AlertDialog.Builder(BrowserActivity.this)
-                        .setTitle(R.string.install_script)
-                        .setMessage(s.name + "\n\nRuns on: " + TextUtils.join(", ", s.matches))
-                        .setPositiveButton(R.string.add, (d, w) -> {
+                // v1.4.37-beta8 (P6): the stock install ask -> the notice sheet
+                ui.post(() -> com.bolt.browser.util.Ui.noticeSheet(BrowserActivity.this,
+                        getString(R.string.install_script),
+                        s.name + "\n\nRuns on: " + TextUtils.join(", ", s.matches),
+                        getString(R.string.add), () -> {
                             java.io.File f = new java.io.File(prefs.scriptsDir(), s.file);
                             Fx.writeText(f, fcode);
                             Fx.toast(BrowserActivity.this, getString(R.string.script_installed));
@@ -11474,9 +11494,7 @@ public class BrowserActivity extends AppCompatActivity {
                                     && UserscriptEngine.matches(s, t.url)) {
                                 t.web.reload(); // script applies to the page we came from
                             }
-                        })
-                        .setNegativeButton(R.string.cancel, null)
-                        .show());
+                        }));
             } catch (Throwable e) {
                 ui.post(() -> Fx.toast(BrowserActivity.this, "Install failed"));
             }
@@ -12656,12 +12674,12 @@ public class BrowserActivity extends AppCompatActivity {
 
     protected void showDlPopup(final DownloadEngine.Item it) {
         try {
-            AlertDialog d = new AlertDialog.Builder(BrowserActivity.this)
-                    .setTitle(R.string.download_complete)
-                    .setMessage(it.name == null ? "" : it.name)
-                    .setPositiveButton(R.string.open_file, (dlg, w) -> openDownloadedFile(it))
-                    .setNegativeButton(R.string.cancel, null)
-                    .create();
+            // v1.4.37-beta8 (P6): the stock completion popup -> the ZEN
+            // notice sheet (the same dismiss chain rides it)
+            android.app.Dialog d = com.bolt.browser.util.Ui.noticeSheet(
+                    BrowserActivity.this, getString(R.string.download_complete),
+                    it.name == null ? "" : it.name,
+                    getString(R.string.open_file), () -> openDownloadedFile(it));
             d.setOnDismissListener(dl -> {
                 dlPopup = null;
                 // v1.3.59: the complete-dialog counts as HANDLED either way —
@@ -12673,7 +12691,6 @@ public class BrowserActivity extends AppCompatActivity {
                 } catch (Throwable ignored) {}
                 showQueuedDlPopups();   // chain through a backlog one by one
             });
-            d.show();
             dlPopup = d;
         } catch (Throwable ignored) {}
     }
@@ -12738,9 +12755,9 @@ public class BrowserActivity extends AppCompatActivity {
 
     protected void showMediaSheet() {
         android.view.View lay = getLayoutInflater().inflate(R.layout.sheet_media, null);
-        final AlertDialog d = new AlertDialog.Builder(this).setView(lay).create();
-        if (d.getWindow() != null) d.getWindow().setBackgroundDrawable(
-                new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+        // v1.4.37-beta8 (P6): the stock transparent dialog -> the shared ZEN
+        // sheet door (same glass bottom-sheet treatment as every other sheet)
+        final android.app.Dialog d = com.bolt.browser.util.Ui.showSheetView(this, lay);
         android.view.Window win = d.getWindow();
         SeekBarHelper sbSpeed = new SeekBarHelper();
         TextView tvSpeed = lay.findViewById(R.id.tv_speed_val);
@@ -12813,7 +12830,7 @@ public class BrowserActivity extends AppCompatActivity {
             @Override public void onStartTrackingTouch(android.widget.SeekBar s) {}
             @Override public void onStopTrackingTouch(android.widget.SeekBar s) {}
         });
-        d.show();
+        // (the shared sheet door already showed the dialog)
     }
 
     protected void evalMedia(String js) {
@@ -14617,30 +14634,23 @@ public class BrowserActivity extends AppCompatActivity {
         rows.add(row(R.drawable.ic_edit, getString(R.string.edit_shortcut),   // v1.3.79: name AND address
                 v -> {
             dismissAllOverlays();
-            LinearLayout box = new LinearLayout(this);
-            box.setOrientation(LinearLayout.VERTICAL);
+            // v1.4.37-beta8 (P6): the stock edit form -> the ZEN form sheet
             final EditText etName = new EditText(this);
             etName.setHint(R.string.title_label);
             etName.setText(title);
+            etName.setSingleLine(true);
             final EditText etUrl = new EditText(this);
             etUrl.setHint(R.string.url_label);
             etUrl.setText(url);
             etUrl.setSingleLine(true);
-            int pad = Fx.dp(this, 8);
-            box.setPadding(pad, pad, pad, 0);
-            box.addView(etName);
-            box.addView(etUrl);
-            new AlertDialog.Builder(this)
-                    .setTitle(R.string.edit_shortcut)
-                    .setView(box)
-                    .setPositiveButton(R.string.save, (d2, w2) -> {
+            com.bolt.browser.util.Ui.showFormSheet(this, getString(R.string.edit_shortcut),
+                    java.util.Arrays.asList(etName, etUrl), getString(R.string.save), () -> {
                         prefs.editSpeeddial(idx,
                                 etName.getText().toString().trim(),
                                 etUrl.getText().toString().trim());
                         refreshHome();
-                    })
-                    .setNegativeButton(R.string.cancel, null)
-                    .show();
+                        return true;
+                    });
         }));
         rows.add(row(R.drawable.ic_move, getString(R.string.move_shortcut),   // v1.3.79: re-enter drag from the menu
                 v -> {
@@ -14656,17 +14666,13 @@ public class BrowserActivity extends AppCompatActivity {
         rows.add(row(R.drawable.ic_folder_plus, getString(R.string.new_folder),  // v1.3.79: empty folder tile
                 v -> {
             dismissAllOverlays();
-            final EditText et = new EditText(this);
-            et.setHint(R.string.title_label);
-            new AlertDialog.Builder(this)
-                    .setTitle(R.string.new_folder)
-                    .setView(et)
-                    .setPositiveButton(R.string.save, (d2, w2) -> {
-                        prefs.addSpeeddialFolder(et.getText().toString().trim());
+            // v1.4.37-beta8 (P6): the stock new-folder input -> the input sheet
+            com.bolt.browser.util.Ui.inputSheet(this, getString(R.string.new_folder),
+                    getString(R.string.title_label), "", getString(R.string.save),
+                    name -> {
+                        prefs.addSpeeddialFolder(name.trim());
                         refreshHome();
-                    })
-                    .setNegativeButton(R.string.cancel, null)
-                    .show();
+                    });
         }));
         rows.add(row(R.drawable.ic_delete, getString(R.string.delete), v -> {
             // v1.3.91 — DELETE + UNDO (the Fenix/DuckDuckGo pattern: a
@@ -14710,9 +14716,9 @@ public class BrowserActivity extends AppCompatActivity {
             opts.add(getString(R.string.home_logo_default));
             opts.add(getString(R.string.home_logo_blank));
             opts.add(getString(R.string.home_logo_custom));
-            new AlertDialog.Builder(this)
-                    .setTitle(R.string.home_logo)
-                    .setItems(opts.toArray(new String[0]), (d, w) -> {
+            // v1.4.37-beta8 (P6): the stock logo picker -> the ZEN choice sheet
+            com.bolt.browser.util.Ui.choiceSheet(this, getString(R.string.home_logo),
+                    opts.toArray(new String[0]), prefs.homeLogo(), w -> {
                         if (w == 0) { prefs.setHomeLogo(0); refreshHome(); }
                         else if (w == 1) { prefs.setHomeLogo(1); refreshHome(); }
                         else {
@@ -14726,9 +14732,7 @@ public class BrowserActivity extends AppCompatActivity {
                                 Fx.toast(this, getString(R.string.wallpaper_pick_failed));
                             }
                         }
-                    })
-                    .setNegativeButton(R.string.cancel, null)
-                    .show();
+                });
         } catch (Throwable ignored) {}
     }
 
@@ -15290,23 +15294,17 @@ public class BrowserActivity extends AppCompatActivity {
             final int at = sdWinFolderIdx;
             final org.json.JSONObject item = shortcutItemAt(at, itemIdx);
             if (item == null) return;
-            LinearLayout box = new LinearLayout(this);
-            box.setOrientation(LinearLayout.VERTICAL);
+            // v1.4.37-beta8 (P6): the stock edit form -> the ZEN form sheet
             final EditText etName = new EditText(this);
             etName.setHint(R.string.title_label);
             etName.setText(item.optString("title"));
+            etName.setSingleLine(true);
             final EditText etUrl = new EditText(this);
             etUrl.setHint(R.string.url_label);
             etUrl.setText(item.optString("url"));
             etUrl.setSingleLine(true);
-            int pad = Fx.dp(this, 8);
-            box.setPadding(pad, pad, pad, 0);
-            box.addView(etName);
-            box.addView(etUrl);
-            new AlertDialog.Builder(this)
-                    .setTitle(R.string.edit_shortcut)
-                    .setView(box)
-                    .setPositiveButton(R.string.save, (d2, w2) -> {
+            com.bolt.browser.util.Ui.showFormSheet(this, getString(R.string.edit_shortcut),
+                    java.util.Arrays.asList(etName, etUrl), getString(R.string.save), () -> {
                         try {
                             prefs.editSpeeddialItemIn(at, itemIdx,
                                     etName.getText().toString().trim(),
@@ -15315,9 +15313,8 @@ public class BrowserActivity extends AppCompatActivity {
                         refreshHomeQuiet();
                         // the open window rebuilds in place with the new name/icon
                         try { rebuildSdFolderWindowInPlace(); } catch (Throwable ignored) {}
-                    })
-                    .setNegativeButton(R.string.cancel, null)
-                    .show();
+                        return true;
+                    });
         }));
         // v1.4.9 — DE-GROUP (the report's "de-group"): the shortcut moves
         // OUT to the home grid's top level and is KEPT (ejectSpeeddialItem)
@@ -15520,30 +15517,24 @@ public class BrowserActivity extends AppCompatActivity {
             Fx.toast(this, "Folder is gone");
             return;
         }
+        // v1.4.37-beta8 (P6): the stock add form -> the ZEN form sheet
+        // (a validation failure keeps the sheet + the typed input)
         int txt = Fx.txt(this);
-        LinearLayout wrap = new LinearLayout(this);
-        wrap.setOrientation(LinearLayout.VERTICAL);
-        int p = Fx.dp(this, 20);
-        wrap.setPadding(p, p / 2, p, 0);
         final EditText etTitle = new EditText(this);
         etTitle.setHint(R.string.name);
-        etTitle.setTextColor(txt);
-        wrap.addView(etTitle, new LinearLayout.LayoutParams(-1, -2));
+        etTitle.setSingleLine(true);
         final EditText etUrl = new EditText(this);
         etUrl.setHint(R.string.shortcut_url_hint);
-        etUrl.setTextColor(txt);
-        wrap.addView(etUrl, new LinearLayout.LayoutParams(-1, -2));
-        new AlertDialog.Builder(this)
-                .setTitle(getString(R.string.add_shortcut_to_folder,
-                        g.optString("name", "")))
-                .setView(wrap)
-                .setPositiveButton(R.string.add, (d, w) -> {
+        etUrl.setSingleLine(true);
+        com.bolt.browser.util.Ui.showFormSheet(this, getString(R.string.add_shortcut_to_folder,
+                        g.optString("name", "")),
+                java.util.Arrays.asList(etTitle, etUrl), getString(R.string.add), () -> {
                     String t2 = etTitle.getText().toString().trim();
                     String u2 = etUrl.getText().toString().trim();
                     if (t2.isEmpty()) t2 = Fx.hostOf(u2);
                     if (!u2.startsWith("http")) {
                         Fx.toast(this, "Enter a full https:// address");
-                        return;
+                        return false;
                     }
                     if (prefs.addSpeeddialItemTo(folderIdx, t2, u2)) {
                         Fx.toast(this, getString(R.string.added_to_folder,
@@ -15560,9 +15551,8 @@ public class BrowserActivity extends AppCompatActivity {
                     } else {
                         Fx.toast(this, "Could not add to folder");
                     }
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+                    return true;
+                });
     }
 
     /** v1.4.0 — the rename dialog shared by the window's Rename row and the
@@ -15570,17 +15560,13 @@ public class BrowserActivity extends AppCompatActivity {
     protected void sdRenameGroupDialog(final int idx) {
         org.json.JSONObject o = prefs.speeddialAt(idx);
         if (o == null || !o.optBoolean("group", false)) return;
-        final EditText et = new EditText(this);
-        et.setText(o.optString("name", "Group"));
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.rename_group)
-                .setView(et)
-                .setPositiveButton(R.string.save, (d2, w2) -> {
-                    prefs.renameSpeeddial(idx, et.getText().toString().trim());
+        // v1.4.37-beta8 (P6): the stock rename input -> the input sheet
+        com.bolt.browser.util.Ui.inputSheet(this, getString(R.string.rename_group),
+                getString(R.string.group_name), o.optString("name", "Group"),
+                getString(R.string.save), name -> {
+                    prefs.renameSpeeddial(idx, name.trim());
                     refreshHomeQuiet();
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+                });
     }
 
     /** v1.4.0 — THE FOLDER EDIT MENU (the report: "edit the group by holding
@@ -15614,14 +15600,12 @@ public class BrowserActivity extends AppCompatActivity {
             String[] names = new String[its.length()];
             for (int i = 0; i < its.length(); i++)
                 names[i] = its.optJSONObject(i) == null ? "?" : its.optJSONObject(i).optString("title");
-            new AlertDialog.Builder(this)
-                    .setTitle(R.string.remove_shortcut)
-                    .setItems(names, (d2, w2) -> {
+            // v1.4.37-beta8 (P6): the stock remove picker -> the choice sheet
+            com.bolt.browser.util.Ui.choiceSheet(this, getString(R.string.remove_shortcut),
+                    names, -1, w2 -> {
                         prefs.removeSpeeddialItem(idx, w2);
                         refreshHomeQuiet();
-                    })
-                    .setNegativeButton(R.string.cancel, null)
-                    .show();
+                    });
         }));
         rows.add(row(R.drawable.ic_close, getString(R.string.ungroup), v -> {
             dismissAllOverlays();
@@ -15653,35 +15637,27 @@ public class BrowserActivity extends AppCompatActivity {
     }
 
     protected void addSpeeddialDialog() {
-        int txt = Fx.txt(this);
-        LinearLayout wrap = new LinearLayout(this);
-        wrap.setOrientation(LinearLayout.VERTICAL);
-        int p = Fx.dp(this, 20);
-        wrap.setPadding(p, p / 2, p, 0);
+        // v1.4.37-beta8 (P6): the stock add form -> the ZEN form sheet
+        // (a validation failure keeps the sheet + the typed input)
         final EditText etTitle = new EditText(this);
         etTitle.setHint(R.string.name);
-        etTitle.setTextColor(txt);
-        wrap.addView(etTitle, new LinearLayout.LayoutParams(-1, -2));
+        etTitle.setSingleLine(true);
         final EditText etUrl = new EditText(this);
         etUrl.setHint("https://…");
-        etUrl.setTextColor(txt);
-        wrap.addView(etUrl, new LinearLayout.LayoutParams(-1, -2));
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.add_shortcut2)
-                .setView(wrap)
-                .setPositiveButton(R.string.add, (d, w) -> {
+        etUrl.setSingleLine(true);
+        com.bolt.browser.util.Ui.showFormSheet(this, getString(R.string.add_shortcut2),
+                java.util.Arrays.asList(etTitle, etUrl), getString(R.string.add), () -> {
                     String t = etTitle.getText().toString().trim();
                     String u = etUrl.getText().toString().trim();
                     if (t.isEmpty()) t = Fx.hostOf(u);
                     if (u.startsWith("http")) {
                         prefs.addSpeeddial(t, u);
                         refreshHome();
-                    } else {
-                        Fx.toast(this, "Enter a full https:// address");
+                        return true;
                     }
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+                    Fx.toast(this, "Enter a full https:// address");
+                    return false;
+                });
     }
 
     // ---------------- press feedback ----------------
@@ -17546,10 +17522,10 @@ public class BrowserActivity extends AppCompatActivity {
         et.setGravity(Gravity.TOP);
         et.setTypeface(android.graphics.Typeface.MONOSPACE);
         et.setTextSize(14);
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.custom_filters)
-                .setView(et)
-                .setPositiveButton(R.string.save, (d, w) -> {
+        // v1.4.37-beta8 (P6): the stock filters editor -> the ZEN form
+        // sheet (the monospace field IS the form)
+        com.bolt.browser.util.Ui.showFormSheet(this, getString(R.string.custom_filters),
+                java.util.Collections.singletonList(et), getString(R.string.save), () -> {
                     org.json.JSONArray a = new org.json.JSONArray();
                     for (String line : et.getText().toString().split("\n")) {
                         line = line.trim();
@@ -17558,9 +17534,8 @@ public class BrowserActivity extends AppCompatActivity {
                     prefs.setSite(domain, "filters", a);
                     Fx.toast(this, "Filters saved");
                     reloadIfLive();
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+                    return true;
+                });
     }
 
     protected void chooseUa(final String domain) {
@@ -17585,17 +17560,15 @@ public class BrowserActivity extends AppCompatActivity {
     // ------------------------------------------------------------ site data wipe
 
     protected void confirmWipeSite(final String domain) {
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.clear_site_data)
-                // v1.4.37 — the scope is named honestly (P5): the wipe is
-                // BASE-domain scoped — every address that shares the
-                // domain's storage goes with it (Fx.baseDomain drives the
-                // blast radius; the exact-host SETTINGS are a separate law).
-                .setMessage("Remove all cookies, localStorage, IndexedDB, caches and service "
-                        + "workers for " + domain + " and every other address of the same site?")
-                .setPositiveButton(R.string.delete, (d, w) -> wipeSiteData(domain))
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+        // v1.4.37 — the scope is named honestly (P5): the wipe is
+        // BASE-domain scoped — every address that shares the
+        // domain's storage goes with it (Fx.baseDomain drives the
+        // blast radius; the exact-host SETTINGS are a separate law).
+        // v1.4.37-beta8 (P6): the stock confirm -> the ZEN notice sheet
+        com.bolt.browser.util.Ui.noticeSheet(this, getString(R.string.clear_site_data),
+                "Remove all cookies, localStorage, IndexedDB, caches and service "
+                        + "workers for " + domain + " and every other address of the same site?",
+                getString(R.string.delete), () -> wipeSiteData(domain));
     }
 
     /** Domains whose cookies back the login of the wiped site (SSO families). */
@@ -18933,20 +18906,18 @@ public class BrowserActivity extends AppCompatActivity {
             opts.add(getString(R.string.root_folder));
             opts.addAll(folders);
             opts.add(getString(R.string.new_folder));
-            new AlertDialog.Builder(BrowserActivity.this)
-                    .setTitle(R.string.folder)
-                    .setItems(opts.toArray(new String[0]), (d2, w2) -> {
+            // v1.4.37-beta8 (P6): the stock folder picker + new-folder
+            // input -> the ZEN choice sheet + input sheet
+            com.bolt.browser.util.Ui.choiceSheet(BrowserActivity.this,
+                    getString(R.string.folder), opts.toArray(new String[0]), -1, w2 -> {
                         if (w2 == opts.size() - 1) {
-                            final EditText et = new EditText(BrowserActivity.this);
-                            new AlertDialog.Builder(BrowserActivity.this)
-                                    .setTitle(R.string.new_folder)
-                                    .setView(et)
-                                    .setPositiveButton(R.string.add, (d3, w3) -> {
-                                        chosen[0] = et.getText().toString().trim();
+                            com.bolt.browser.util.Ui.inputSheet(BrowserActivity.this,
+                                    getString(R.string.new_folder),
+                                    getString(R.string.title_label), "",
+                                    getString(R.string.add), name -> {
+                                        chosen[0] = name.trim();
                                         fname.setText(chosen[0]);
-                                    })
-                                    .setNegativeButton(R.string.cancel, null)
-                                    .show();
+                                    });
                         } else if (w2 == 0) {
                             chosen[0] = "";
                             fname.setText(R.string.root_folder);
@@ -18954,23 +18925,18 @@ public class BrowserActivity extends AppCompatActivity {
                             chosen[0] = folders.get(w2 - 1);
                             fname.setText(chosen[0]);
                         }
-                    })
-                    .setNegativeButton(R.string.cancel, null)
-                    .show();
+                    });
         });
         wrap.addView(frow, new LinearLayout.LayoutParams(-1, -2));
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.add_bookmark)
-                .setView(wrap)
-                .setPositiveButton(R.string.save, (d, w) -> {
+        com.bolt.browser.util.Ui.showFormSheet(this, getString(R.string.add_bookmark),
+                java.util.Arrays.asList(wrap), getString(R.string.save), () -> {
                     String title2 = etTitle.getText().toString().trim();
                     String url2 = etUrl.getText().toString().trim();
                     if (title2.isEmpty()) title2 = Fx.hostOf(url2);
                     prefs.addBookmark(title2, url2, chosen[0]);
                     Fx.toast(this, getString(R.string.bookmark_added));
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+                    return true;
+                });
     }
 
     protected void saveOffline() {
@@ -19036,10 +19002,11 @@ public class BrowserActivity extends AppCompatActivity {
         });
         wrap.addView(dest, new LinearLayout.LayoutParams(-1, -2));
 
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.save_page_offline)
-                .setView(wrap)
-                .setPositiveButton(R.string.save, (d, w) -> {
+        // v1.4.37-beta8 (P6): the stock save form -> the ZEN form sheet
+        // (every dismissal path clears the live destination label)
+        android.app.Dialog soSheet = com.bolt.browser.util.Ui.showFormSheet(this,
+                getString(R.string.save_page_offline),
+                java.util.Collections.singletonList(wrap), getString(R.string.save), () -> {
                     String nm = etName.getText().toString().trim();
                     if (nm.isEmpty()) nm = defName;
                     final String fn = nm;
@@ -19056,11 +19023,9 @@ public class BrowserActivity extends AppCompatActivity {
                     } catch (Throwable e) {
                         Fx.toast(this, "Save failed");
                     }
-                    dlDestLabel = null;
-                })
-                .setNegativeButton(R.string.cancel, (d, w) -> dlDestLabel = null)
-                .setOnCancelListener(d -> dlDestLabel = null)
-                .show();
+                    return true;
+                });
+        soSheet.setOnDismissListener(d -> dlDestLabel = null);
     }
 
     /** SAF folder picker for saved pages (independent from the downloads one) */
@@ -19195,21 +19160,45 @@ public class BrowserActivity extends AppCompatActivity {
         etName.setSingleLine(true);
         wrap.addView(etName, new LinearLayout.LayoutParams(-1, -2));
         final String url = t.url;
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.add_shortcut)
-                .setView(wrap)
-                .setPositiveButton(R.string.add_to_browser_home, (d, w) -> {
-                    String name = etName.getText().toString().trim();
-                    if (name.isEmpty()) name = Fx.hostOf(url);
-                    pickShortcutFolderThenAdd(name, url);
-                })
-                .setNeutralButton(R.string.add_to_launcher, (d, w) -> {
-                    String name = etName.getText().toString().trim();
-                    if (name.isEmpty()) name = Fx.hostOf(url);
-                    pinToLauncher(url, name);
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+        // v1.4.37-beta8 (P6): the stock two-target form -> the ZEN form
+        // sheet (browser home) + the launcher door as a quiet second button
+        final android.app.Dialog[] scRef = new android.app.Dialog[1];
+        LinearLayout scBody = com.bolt.browser.util.Ui.sheetBody(this);
+        TextView scTitle = new TextView(this);
+        scTitle.setText(R.string.add_shortcut);
+        scTitle.setTextSize(18);
+        scTitle.setTypeface(com.bolt.browser.util.Ui.medium());
+        scTitle.setTextColor(Fx.txt(this));
+        scTitle.setPadding(Fx.dp(this, 4), Fx.dp(this, 12), Fx.dp(this, 4), Fx.dp(this, 8));
+        scBody.addView(scTitle, new LinearLayout.LayoutParams(-1, -2));
+        etName.setBackground(com.bolt.browser.util.ZenTokens.pillBg(this));
+        etName.setPadding(Fx.dp(this, 16), Fx.dp(this, 12), Fx.dp(this, 16), Fx.dp(this, 12));
+        scBody.addView(etName, new LinearLayout.LayoutParams(-1, -2));
+        android.widget.Button scHome = com.bolt.browser.util.Ui.filled(this,
+                getString(R.string.add_to_browser_home));
+        scHome.setOnClickListener(v -> {
+            com.bolt.browser.util.Ui.tap(v);
+            try { scRef[0].dismiss(); } catch (Throwable ignored) {}
+            String name = etName.getText().toString().trim();
+            if (name.isEmpty()) name = Fx.hostOf(url);
+            pickShortcutFolderThenAdd(name, url);
+        });
+        LinearLayout.LayoutParams shLp = new LinearLayout.LayoutParams(-1, Fx.dp(this, 48));
+        shLp.topMargin = Fx.dp(this, 14);
+        scBody.addView(scHome, shLp);
+        android.widget.Button scLauncher = com.bolt.browser.util.Ui.quiet(this,
+                getString(R.string.add_to_launcher));
+        scLauncher.setOnClickListener(v -> {
+            com.bolt.browser.util.Ui.tap(v);
+            try { scRef[0].dismiss(); } catch (Throwable ignored) {}
+            String name = etName.getText().toString().trim();
+            if (name.isEmpty()) name = Fx.hostOf(url);
+            pinToLauncher(url, name);
+        });
+        LinearLayout.LayoutParams slLp = new LinearLayout.LayoutParams(-1, Fx.dp(this, 48));
+        slLp.topMargin = Fx.dp(this, 8);
+        scBody.addView(scLauncher, slLp);
+        scRef[0] = com.bolt.browser.util.Ui.showSheet(this, scBody);
     }
 
     /** v1.4.8 — STEP TWO of the add-shortcut flow: the folder chooser,
@@ -19238,18 +19227,13 @@ public class BrowserActivity extends AppCompatActivity {
                 opts.toArray(new String[0]), 0, w -> {
                     if (w == newRow) {
                         // New folder…: create inline, then add straight into it
-                        final EditText et = new EditText(this);
-                        et.setHint(R.string.title_label);
-                        new AlertDialog.Builder(this)
-                                .setTitle(R.string.new_folder)
-                                .setView(et)
-                                .setPositiveButton(R.string.save, (d2, w2) -> {
-                                    int made = prefs.addSpeeddialFolder(
-                                            et.getText().toString().trim());
+                        com.bolt.browser.util.Ui.inputSheet(this,
+                                getString(R.string.new_folder),
+                                getString(R.string.title_label), "",
+                                getString(R.string.save), fname -> {
+                                    int made = prefs.addSpeeddialFolder(fname.trim());
                                     addShortcutIntoFolder(made, name, url);
-                                })
-                                .setNegativeButton(R.string.cancel, null)
-                                .show();
+                                });
                     } else {
                         addShortcutIntoFolder(folderIdx.get(w), name, url);
                     }
@@ -19347,10 +19331,10 @@ public class BrowserActivity extends AppCompatActivity {
                 if (codes[i].equals(l)) { def = i; break; }
             }
         } catch (Throwable ignored) { }
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.translate_to)
-                .setSingleChoiceItems(langs, def, (d, w) -> {
-                    try { d.dismiss(); } catch (Throwable ignored) { }
+        // v1.4.37-beta8 (P6): the stock single-choice list -> the ZEN
+        // choice sheet (the selected row rides the radio dot)
+        com.bolt.browser.util.Ui.choiceSheet(this, getString(R.string.translate_to),
+                langs, def, w -> {
                     try {
                         com.bolt.browser.util.Diag.log(BrowserActivity.this,
                                 "tx pick tl=" + codes[w] + " host="
@@ -19360,9 +19344,7 @@ public class BrowserActivity extends AppCompatActivity {
                     } catch (Throwable e) {
                         Fx.toast(BrowserActivity.this, "Translation failed");
                     }
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+                });
     }
 
     /**
@@ -19405,21 +19387,14 @@ public class BrowserActivity extends AppCompatActivity {
                     + o.optInt("w") + " x " + o.optInt("h") + " px"
                     + (o.optString("text").isEmpty() ? "" : "\n\"" + o.optString("text") + "\"");
             final String fSel = sel;
-            new AlertDialog.Builder(this)
-                    .setTitle(R.string.dev_tools)
-                    .setMessage(msg)
-                    .setPositiveButton(R.string.zap_element, (d, w) -> {
+            // v1.4.37-beta8 (P6): the stock zap ask -> the ZEN notice sheet
+            com.bolt.browser.util.Ui.noticeSheet(this, getString(R.string.dev_tools),
+                    msg, getString(R.string.zap_element), () -> {
                         prefs.addZap(base, fSel);
                         evalMedia("(function(){try{document.querySelectorAll('"
                                 + fSel.replace("'", "\\'") + "').forEach(function(e){e.remove();});}catch(e){}})()");
                         Fx.toast(this, "Hidden. It will stay hidden on this site.");
-                    })
-                    .setNeutralButton(R.string.remove_once, (d, w) ->
-                            evalMedia("(function(){try{document.querySelectorAll('"
-                                    + fSel.replace("'", "\\'") + "').forEach(function(e){e.remove();});}catch(e){}})()"))
-                    .setNegativeButton(R.string.cancel, null)
-                    .setOnDismissListener(d -> {})
-                    .show();
+                    });
         } catch (Throwable ignored) {}
     }
 
@@ -19438,19 +19413,60 @@ public class BrowserActivity extends AppCompatActivity {
                 names[i] = list.get(i).name;
                 on[i] = list.get(i).enabled;
             }
-            new AlertDialog.Builder(this)
-                    .setTitle(R.string.active_scripts)
-                    .setMultiChoiceItems(names, on, (d, w, isChecked) -> {
-                        java.util.Map<String, Boolean> st = UserscriptEngine.loadState(this);
-                        st.put(list.get(w).file, isChecked);
-                        UserscriptEngine.saveState(this, st);
-                    })
-                    .setPositiveButton(R.string.done, (d, w) -> reloadIfLive())
-                    .setNeutralButton(R.string.manage_scripts, (d, w) ->
-                            startActivity(new Intent(this,
-                                    com.bolt.browser.scripts.UserscriptsActivity.class)))
-                    .setNegativeButton(R.string.cancel, null)
-                    .show();
+            // v1.4.37-beta8 (P6): the stock multi-choice popup -> a ZEN
+            // switch sheet (one modern switch row per script + Done +
+            // the Manage door)
+            final android.app.Dialog[] asRef = new android.app.Dialog[1];
+            LinearLayout asBody = com.bolt.browser.util.Ui.sheetBody(this);
+            TextView asTitle = new TextView(this);
+            asTitle.setText(R.string.active_scripts);
+            asTitle.setTextSize(18);
+            asTitle.setTypeface(com.bolt.browser.util.Ui.medium());
+            asTitle.setTextColor(Fx.txt(this));
+            asTitle.setPadding(Fx.dp(this, 4), Fx.dp(this, 12), Fx.dp(this, 4), Fx.dp(this, 8));
+            asBody.addView(asTitle, new LinearLayout.LayoutParams(-1, -2));
+            for (int i = 0; i < list.size(); i++) {
+                final UserscriptEngine.Script s = list.get(i);
+                LinearLayout sRow = new LinearLayout(this);
+                sRow.setOrientation(LinearLayout.HORIZONTAL);
+                sRow.setGravity(Gravity.CENTER_VERTICAL);
+                sRow.setPadding(Fx.dp(this, 4), Fx.dp(this, 6), Fx.dp(this, 4), Fx.dp(this, 6));
+                TextView sName = new TextView(this);
+                sName.setText(s.name);
+                sName.setTextSize(15);
+                sName.setTextColor(Fx.txt(this));
+                sName.setMaxLines(1);
+                sName.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                sRow.addView(sName, new LinearLayout.LayoutParams(0, -2, 1f));
+                sRow.addView(com.bolt.browser.util.Ui.modernSwitch(this, s.enabled, value -> {
+                    java.util.Map<String, Boolean> st = UserscriptEngine.loadState(this);
+                    st.put(s.file, value);
+                    UserscriptEngine.saveState(this, st);
+                }), new LinearLayout.LayoutParams(-2, -2));
+                asBody.addView(sRow, new LinearLayout.LayoutParams(-1, -2));
+            }
+            android.widget.Button asDone = com.bolt.browser.util.Ui.filled(this,
+                    getString(R.string.done));
+            asDone.setOnClickListener(v -> {
+                com.bolt.browser.util.Ui.tap(v);
+                try { asRef[0].dismiss(); } catch (Throwable ignored) {}
+                reloadIfLive();
+            });
+            LinearLayout.LayoutParams adLp = new LinearLayout.LayoutParams(-1, Fx.dp(this, 48));
+            adLp.topMargin = Fx.dp(this, 14);
+            asBody.addView(asDone, adLp);
+            android.widget.Button asManage = com.bolt.browser.util.Ui.quiet(this,
+                    getString(R.string.manage_scripts));
+            asManage.setOnClickListener(v -> {
+                com.bolt.browser.util.Ui.tap(v);
+                try { asRef[0].dismiss(); } catch (Throwable ignored) {}
+                startActivity(new Intent(this,
+                        com.bolt.browser.scripts.UserscriptsActivity.class));
+            });
+            LinearLayout.LayoutParams amLp = new LinearLayout.LayoutParams(-1, Fx.dp(this, 48));
+            amLp.topMargin = Fx.dp(this, 8);
+            asBody.addView(asManage, amLp);
+            asRef[0] = com.bolt.browser.util.Ui.showSheet(this, asBody);
         } catch (Throwable ignored) {}
     }
 

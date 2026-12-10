@@ -19,6 +19,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -881,6 +882,145 @@ public class Ui {
 
     /** callback for choiceSheet */
     public interface Pick { void pick(int index); }
+
+    /** v1.4.37-beta8 (P6) — the confirm ask as a ZEN choice sheet (the
+     *  stock AlertDialog retire law): [title] over Yes/[no]-style rows. */
+    public static void askSheet(final Activity a, String title,
+            String yes, String no, final Runnable onYes) {
+        choiceSheet(a, title, new String[]{yes, no}, 0, ix -> {
+            if (ix == 0 && onYes != null) onYes.run();
+        });
+    }
+
+    /** callback for inputSheet */
+    public interface Input { void done(String text); }
+
+    /** v1.4.37-beta8 (P6) — THE NOTICE SHEET: an informational message with
+     *  ONE filled action (the stock message-AlertDialog retire law); a tap
+     *  outside dismisses without acting. */
+    public static android.app.Dialog noticeSheet(final Activity a, String title,
+            String message, String actionLabel, final Runnable onAction) {
+        LinearLayout body = sheetBody(a);
+        TextView t = new TextView(a);
+        t.setText(title);
+        t.setTextSize(18);
+        t.setTypeface(medium());
+        t.setTextColor(Fx.txt(a));
+        t.setPadding(Fx.dp(a, 4), Fx.dp(a, 12), Fx.dp(a, 4), Fx.dp(a, 4));
+        body.addView(t, new LinearLayout.LayoutParams(-1, -2));
+        TextView m = new TextView(a);
+        m.setText(message);
+        m.setTextSize(14);
+        m.setTextColor(Fx.dim(a));
+        m.setLineSpacing(Fx.dp(a, 2), 1f);
+        m.setPadding(Fx.dp(a, 4), 0, Fx.dp(a, 4), Fx.dp(a, 4));
+        body.addView(m, new LinearLayout.LayoutParams(-1, -2));
+        final android.app.Dialog[] dRef = new android.app.Dialog[1];
+        if (actionLabel != null) {
+            Button act = filled(a, actionLabel);
+            act.setOnClickListener(v -> {
+                tap(v);
+                try { dRef[0].dismiss(); } catch (Throwable ignored) {}
+                if (onAction != null) {
+                    try { onAction.run(); } catch (Throwable ignored) {}
+                }
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Fx.dp(a, 48));
+            lp.topMargin = Fx.dp(a, 12);
+            body.addView(act, lp);
+        }
+        dRef[0] = showSheet(a, body);
+        return dRef[0];
+    }
+
+    /** the form sheet's save contract: run the save; false = validation
+     *  failed (toast first) and the sheet STAYS OPEN with the fields. */
+    public interface FormSave { boolean save(); }
+
+    /** v1.4.37-beta8 (P6) — THE MULTI-FIELD FORM SHEET (the stock
+     *  AlertDialog retire law): a ZEN bottom sheet carrying [fields] (the
+     *  caller pre-builds its EditTexts/rows — presets and hints included)
+     *  under a title, with one filled action button. The button dismisses
+     *  ONLY when [onSave] returns true — a validation failure (false, with
+     *  the caller's toast) keeps the form + the typed input, exactly like
+     *  the stock dialogs it retires. */
+    public static android.app.Dialog showFormSheet(final Activity a, String title,
+            java.util.List<android.view.View> fields, String actionLabel,
+            final FormSave onSave) {
+        LinearLayout body = sheetBody(a);
+        TextView t = new TextView(a);
+        t.setText(title);
+        t.setTextSize(18);
+        t.setTypeface(medium());
+        t.setTextColor(Fx.txt(a));
+        t.setPadding(Fx.dp(a, 4), Fx.dp(a, 12), Fx.dp(a, 4), Fx.dp(a, 8));
+        body.addView(t, new LinearLayout.LayoutParams(-1, -2));
+        for (android.view.View f : fields) {
+            if (f == null) continue;
+            try {
+                if (f instanceof EditText) {
+                    ((EditText) f).setBackground(com.bolt.browser.util.ZenTokens.pillBg(a));
+                    int ph = Fx.dp(a, 16), pv = Fx.dp(a, 12);
+                    f.setPadding(ph, pv, ph, pv);
+                }
+            } catch (Throwable ignored) {}
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+            lp.topMargin = Fx.dp(a, 8);
+            body.addView(f, lp);
+        }
+        final android.app.Dialog[] dRef = new android.app.Dialog[1];
+        Button ok = filled(a, actionLabel);
+        ok.setOnClickListener(v -> {
+            tap(v);
+            if (onSave == null || onSave.save()) {
+                try { dRef[0].dismiss(); } catch (Throwable ignored) {}
+            }
+        });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Fx.dp(a, 48));
+        lp.topMargin = Fx.dp(a, 14);
+        body.addView(ok, lp);
+        dRef[0] = showSheet(a, body);
+        return dRef[0];
+    }
+
+    /** v1.4.37-beta8 (P6) — the single-field form as a ZEN bottom sheet
+     *  (the stock AlertDialog retire law): a pill EditText + the filled
+     *  action button; the sheet stays open ONLY on validation retry (the
+     *  caller toasts + returns false). */
+    public static interface InputValidator { boolean ok(String text); }
+
+    public static android.app.Dialog inputSheet(final Activity a, String title,
+            String hint, String preset, String actionLabel, final Input onDone) {
+        LinearLayout body = sheetBody(a);
+        TextView t = new TextView(a);
+        t.setText(title);
+        t.setTextSize(18);
+        t.setTypeface(medium());
+        t.setTextColor(Fx.txt(a));
+        t.setPadding(Fx.dp(a, 4), Fx.dp(a, 12), Fx.dp(a, 4), Fx.dp(a, 8));
+        body.addView(t, new LinearLayout.LayoutParams(-1, -2));
+        final EditText et = new EditText(a);
+        et.setHint(hint);
+        et.setSingleLine(true);
+        et.setText(preset == null ? "" : preset);
+        if (preset != null && !preset.isEmpty()) et.setSelection(et.getText().length());
+        et.setBackground(com.bolt.browser.util.ZenTokens.pillBg(a));
+        et.setPadding(Fx.dp(a, 16), Fx.dp(a, 12), Fx.dp(a, 16), Fx.dp(a, 12));
+        body.addView(et, new LinearLayout.LayoutParams(-1, -2));
+        final android.app.Dialog[] dRef = new android.app.Dialog[1];
+        Button ok = filled(a, actionLabel);
+        ok.setOnClickListener(v -> {
+            tap(v);
+            final String val = et.getText().toString();
+            try { dRef[0].dismiss(); } catch (Throwable ignored) {}
+            if (onDone != null) onDone.done(val);
+        });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Fx.dp(a, 48));
+        lp.topMargin = Fx.dp(a, 14);
+        body.addView(ok, lp);
+        dRef[0] = showSheet(a, body);
+        return dRef[0];
+    }
 
     /**
      * v1.3.35 — the tab-card "open" animation: newly inserted cards scale
