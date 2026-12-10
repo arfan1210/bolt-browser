@@ -82,7 +82,9 @@ public class SettingsHomeActivity extends AppCompatActivity {
         findViewById(R.id.card_profile).setOnClickListener(v ->
                 startActivity(new Intent(this,
                         com.bolt.browser.ui.WorkspacesActivity.class)));
-        com.bolt.browser.util.MenuCards.explain(findViewById(R.id.card_profile), this,
+        // v1.4.37-beta7 (P3) — the surface rows went TITLE-ONLY; every
+        // full explanation rides the hold-to-explain ANCHORED popup
+        com.bolt.browser.util.BoltHintPopup.attach(findViewById(R.id.card_profile),
                 getString(R.string.workspaces),
                 "Named spaces with their own tab sets — switch and the open tabs ride "
                         + "along. The old Sessions and the backup login name live here now.");
@@ -142,8 +144,23 @@ public class SettingsHomeActivity extends AppCompatActivity {
 
         findViewById(R.id.card_backup).setOnClickListener(v ->
                 startActivity(new Intent(this, BackupActivity.class)));
-        com.bolt.browser.util.MenuCards.explain(findViewById(R.id.card_backup), this,
-                getString(R.string.backup_export), "Export/import everything as a zip — pick exactly what rides along.");
+        // v1.4.37-beta7 (P3) — the backup card's inline description retired
+        // (the title-only law); the full text rides the hint popup
+        com.bolt.browser.util.BoltHintPopup.attach(findViewById(R.id.card_backup),
+                getString(R.string.backup_export),
+                "Export/import everything as a zip — pick exactly what rides along.");
+        try {
+            // the XML sub (backup_desc) hides — the title carries the row
+            android.view.ViewGroup cg = (android.view.ViewGroup) findViewById(R.id.card_backup);
+            for (int i = cg.getChildCount() - 1; i >= 0; i--) {
+                android.view.View ch = cg.getChildAt(i);
+                if (ch instanceof android.view.ViewGroup
+                        && ((android.view.ViewGroup) ch).getChildCount() >= 2
+                        && ((android.view.ViewGroup) ch).getChildAt(1) instanceof TextView) {
+                    ((android.view.ViewGroup) ch).getChildAt(1).setVisibility(android.view.View.GONE);
+                }
+            }
+        } catch (Throwable ignored) {}
 
         // v1.4.37-beta3 (P10) — THE SETTINGS HUB (the maintainer's findability
         // round): stable grouped sections on ONE screen, the three named
@@ -170,10 +187,16 @@ public class SettingsHomeActivity extends AppCompatActivity {
     /** v1.4.37-beta6 (WIP 7 P4) — THE ZEN HUB ROW (the Opera-style tile
      *  retired): one full-width HORIZONTAL row — icon + the FULL clear
      *  title + the one-line state, the toggle's switch at the end (never
-     *  beside the icon, never underlapping the title). Long-press = the
-     *  themed description toast (the hold law). The pref keys, the
-     *  sections and the fixtures are unchanged (the census gate pins key
-     *  equality). Returns the state TextView for live rows. */
+     *  beside the icon, never underlapping the title).
+     *  v1.4.37-beta7 (P3) — THE TITLE-ONLY LAW (Gemini's declutter round):
+     *  the SURFACE rows show ONLY the short name + icon + a real on/off
+     *  state indicator ("On"/"Off"/live value) — every inline
+     *  description/subtitle RETIRED from the surface (zero description
+     *  lines = zero text-overlap surface); the full description lives in
+     *  the hold-to-explain ANCHORED popup ([BoltHintPopup]) and in the
+     *  DEEP settings screens (which keep their inline descriptions — the
+     *  law covers the surface only). The pref keys, the sections and the
+     *  fixtures are unchanged (the census gate pins key equality). */
     private TextView hubCard(android.view.ViewGroup host, int icon, String title,
             String state, String desc, Ui.ModernSwitch sw, Runnable open) {
         LinearLayout card = new LinearLayout(this);
@@ -209,10 +232,12 @@ public class SettingsHomeActivity extends AppCompatActivity {
         tlp.leftMargin = Fx.dp(this, 12);
         card.addView(t, tlp);
 
-        // the one-line state rides beside the switch (a quiet dim chip).
-        // v1.4.37-beta7 (P1): the state chip is CAPPED at 118dp with
+        // the one-line state rides beside the switch (a quiet dim chip) —
+        // ONLY a real state indicator (On/Off/live value); the title-only
+        // law hides the chip entirely when there is no real state
+        // (v1.4.37-beta7 (P1): the chip is CAPPED at 118dp with
         // END-ellipsize — a long state at fontScale 1.3 used to push the
-        // switch off the card's right edge (the audit's row collision).
+        // switch off the card's right edge).
         TextView s = new TextView(this);
         s.setText(state);
         s.setTextSize(12);
@@ -226,7 +251,8 @@ public class SettingsHomeActivity extends AppCompatActivity {
                         android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
         slp.rightMargin = Fx.dp(this, 8);
         s.setMaxWidth(Fx.dp(this, 118));
-        card.addView(s, slp);
+        if (state != null && !state.isEmpty()) card.addView(s, slp);
+        else s.setVisibility(android.view.View.GONE);
         if (sw != null) {
             card.addView(sw, new android.widget.LinearLayout.LayoutParams(-2, -2));
             // v1.3.34: the whole row IS the switch's target (the touch law)
@@ -237,9 +263,10 @@ public class SettingsHomeActivity extends AppCompatActivity {
                 open.run();
             });
         }
-        // THE HOLD LAW: every row carries a description — the gate pins
-        // "no card without one"; the full title rides the row itself now
-        com.bolt.browser.util.MenuCards.explain(card, this, title, desc);
+        // THE HOLD LAW v2 (v1.4.37-beta7 P3): every row carries its
+        // description in the ANCHORED hold-to-explain popup (the surface
+        // is title-only — the gate still pins "no card without one")
+        com.bolt.browser.util.BoltHintPopup.attach(card, title, desc);
         card.setElevation(0f);   // the 0dp law — hairlines only
         hubCardGrid(host, card);
         return s;
@@ -254,10 +281,12 @@ public class SettingsHomeActivity extends AppCompatActivity {
         host.addView(card, lp);
     }
 
-    /** one hub card: icon + title + one-line state, a chevron door. */
+    /** one hub card: icon + title (+ real state), a chevron door.
+     *  v1.4.37-beta7 (P3): TITLE-ONLY — the old inline sub rides the
+     *     hold-to-explain popup instead. */
     private TextView hubRow(android.view.ViewGroup host, int icon, String title,
             String sub, Runnable open) {
-        return hubCard(host, icon, title, sub, sub, null, open);
+        return hubCard(host, icon, title, "", sub, null, open);
     }
 
     /** one hub toggle CARD (a pref row living IN the hub — the same keys
@@ -331,12 +360,15 @@ public class SettingsHomeActivity extends AppCompatActivity {
         for (int i = 0; i < pullVals.length; i++) if (pullVals[i] == pdCur) pdIdx = i;
         final int pdIdxF = pdIdx;
         final TextView[] pdSubH = new TextView[1];
-        TextView pdSub = hubRow(host, R.drawable.ic_arrow_down, "Pull distance",
-                "How far the pull must travel before it refreshes — currently " + pullDists[pdIdxF],
-                () -> Ui.choiceSheet(this, "Pull distance", pullDists, pdIdxF, w -> {
+        // v1.4.37-beta7 (P3): a REAL live state (the distance word) rides
+        // the chip; the full explanation rides the hold popup
+        TextView pdSub = hubCard(host, R.drawable.ic_arrow_down, "Pull distance",
+                pullDists[pdIdxF],
+                "How far the pull must travel before it refreshes — Near (60 dp), "
+                        + "Normal (76 dp) or Far (100 dp).",
+                null, () -> Ui.choiceSheet(this, "Pull distance", pullDists, pdIdxF, w -> {
                     prefs.set("ptrPullDp", pullVals[w]);
-                    try { pdSubH[0].setText("How far the pull must travel before it refreshes — currently "
-                            + pullDists[w]); } catch (Throwable ignored) {}
+                    try { pdSubH[0].setText(pullDists[w]); } catch (Throwable ignored) {}
                 }));
         pdSubH[0] = pdSub;
         hubToggle(host, R.drawable.ic_arrow_down, getString(R.string.hide_bars_scroll),
@@ -427,7 +459,10 @@ public class SettingsHomeActivity extends AppCompatActivity {
         Ui.ModernSwitch sw = Ui.modernSwitch(this, on, cb);
         row.addView(sw, new LinearLayout.LayoutParams(-2, -2));
         row.setOnClickListener(v -> sw.toggle(true));
-        com.bolt.browser.util.MenuCards.explain(row, this, title, hint);
+        // v1.4.37-beta7 (P3): the hold law rides the ANCHORED popup (the
+        // surface rows are title-only; the toast stays the deep-settings
+        // explainer)
+        com.bolt.browser.util.BoltHintPopup.attach(row, title, hint);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.topMargin = Fx.dp(this, 6);
         host.addView(row, lp);
