@@ -887,8 +887,24 @@ policy=idle10m-recent4); the live passkey ceremony through the <= 3 KB
 bootstrap; the Web chip's cited table answer + the once-per-run confirm
 (never incognito); the wide-table + popup-prompt exercises.
 
-**Plans / candidates for future versions (v1.4.30 edition):**
+**Plans / candidates for future versions (the beta10 edition, 2026-12-10):**
 - THE LAUNCH LAW stays forever.
+- THE BETA10 FIELD RE-TEST (the quick re-test list): the tab-count badge
+  (the THICK ring back + the 26dp home-footprint box at 1-2-3-digit
+  counts, on light + dark + glass); the ONE SURFACE MENU (3-bar → the
+  one sheet: the Search pill opens the hub focused + keyboard, the
+  three grids, All-settings → the deep tree, Exit; the swipe-down
+  dismissal at top-of-scroll; a scrolled sheet keeps its scroll); the
+  theme accordance (the halo + the lightning on every skin — Classic
+  blue, Aura violet, Mono, Origins, Pulse + a picked accent + private
+  violet); the new-tab-in-group door (the folder 3-dot's primary + the
+  group sheet's filled row; the new tab lands after the folder's last
+  member and opens); the redesigned action menus (the glyph wells, the
+  red destructive tail, the color swatch, every kept action).
+- RE-UPLOAD the QR field photo (upload/IMG20261121144850.jpg) — the
+  sixth recycle ate it and the v1.4.35/36 gates' real-photo legs now
+  SKIP environmental (re-arming needs no code change; the standing
+  beta5-9 re-test rows carry the scanner checks).
 - The producer-transform law wants more device read-backs: does the
   producer rotation actually explain the Realme's 90° (the diag's
   `producer=` value tells us instantly), or was it the sensor
