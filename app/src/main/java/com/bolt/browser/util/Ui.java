@@ -130,8 +130,16 @@ public class Ui {
             }
             if (anim != null) anim.cancel();
             float from = pos, to = on ? 1f : 0f;
+            // v1.4.37-beta8 (P3): the Motion tier scales the thumb glide
+            // (base 170ms x distance); the Off tier snaps the position
+            long m = Motion.ms(getContext(), (long) (170 * (1 + Math.abs(to - from))));
+            if (m <= 0L) {
+                pos = to;
+                invalidate();
+                return;
+            }
             anim = ValueAnimator.ofFloat(from, to);
-            anim.setDuration((long) (170 * (1 + Math.abs(to - from))));
+            anim.setDuration(m);
             anim.setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f));
             anim.addUpdateListener(a -> {
                 pos = (float) a.getAnimatedValue();
@@ -502,8 +510,16 @@ public class Ui {
         bar.setTranslationY(Fx.dp(a, 40));
         bar.setAlpha(0f);
         parent.addView(bar, lp);
-        bar.animate().translationY(0f).alpha(1f).setDuration(200L)
-                .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+        // v1.4.37-beta8 (P3): the Motion tier owns the bar's glide (Off
+        // lands it directly — a toast never depends on its animation)
+        long inMs = Motion.ms(a, 200L);
+        if (inMs <= 0L) {
+            bar.setTranslationY(0f);
+            bar.setAlpha(1f);
+        } else {
+            bar.animate().translationY(0f).alpha(1f).setDuration(inMs)
+                    .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+        }
 
         final boolean[] gone = {false};
         final Runnable remove = () -> {
@@ -515,10 +531,15 @@ public class Ui {
             if (!acted[0] && onExpire != null) {
                 try { onExpire.run(); } catch (Throwable ignored) {}
             }
-            bar.animate().translationY(Fx.dp(a, 40)).alpha(0f).setDuration(180L)
-                    .withEndAction(() -> {
-                        try { parent.removeView(bar); } catch (Throwable ignored) {}
-                    }).start();
+            long outMs = Motion.ms(a, 180L);
+            if (outMs <= 0L) {
+                try { parent.removeView(bar); } catch (Throwable ignored) {}
+            } else {
+                bar.animate().translationY(Fx.dp(a, 40)).alpha(0f).setDuration(outMs)
+                        .withEndAction(() -> {
+                            try { parent.removeView(bar); } catch (Throwable ignored) {}
+                        }).start();
+            }
         };
         kill[0] = remove;
         bar.postDelayed(remove, ms);
@@ -576,6 +597,10 @@ public class Ui {
                         && a.getIntent().getBooleanExtra(EXTRA_FROM_INCOGNITO, false));
             if (inc) i.putExtra(EXTRA_FROM_INCOGNITO, true);
             a.startActivity(i);
+            // v1.4.37-beta8 (P3): the global Motion tier owns the satellite
+            // open transition (Fast/Slow override; Off snaps; Normal rides
+            // the theme's 380ms pair)
+            Motion.applyActivityOpen(a);
         } catch (Throwable ignored) {}
     }
 
@@ -738,21 +763,29 @@ public class Ui {
         return d;
     }
 
-    /** v1.4.37-beta7 (P6) — THE SHEET MORPH (the spec §6): every zen sheet
-     *  enters sliding up on the PathInterpolator(0.2, 0.9, 0.2, 1) — 240ms
-     *  — with the backdrop scrim set to the 0.55 law (the window dim).
+    /** v1.4.37-beta7 (P6) / v1.4.37-beta8 (P3) — THE SHEET MORPH: every
+     *  zen sheet enters sliding up on the PathInterpolator(0.2, 0.9, 0.2, 1)
+     *  — a 340ms base scaled by the global Animation-speed tier (Motion) —
+     *  with the backdrop scrim set to the 0.55 law (the window dim).
      *  Applies to ANY sheet dialog + its content (the shared door used by
-     *  showSheetView AND BrowserActivity's own sheet renderer). The
-     *  dismiss keeps the dialog's own quick fade (the 180ms spring exit
-     *  rides springDismissSheet where callers own it). */
+     *  showSheetView AND BrowserActivity's own sheet renderer); the Off
+     *  tier lands the sheet directly with NO animation. The dismiss keeps
+     *  the dialog's own quick fade (the spring exit rides
+     *  springDismissSheet where callers own it). */
     public static void morphSheet(Dialog d, View content) {
         try {
             Window w = d != null ? d.getWindow() : null;
             if (w != null) w.setDimAmount(0.55f);
+            long ms = Motion.ms(content.getContext(), 340L);
+            if (ms <= 0L) {          // the Off tier: instant
+                content.setTranslationY(0f);
+                content.setAlpha(1f);
+                return;
+            }
             content.setTranslationY(Fx.dp(content.getContext(), 28));
             content.setAlpha(0f);
             content.animate().translationY(0f).alpha(1f)
-                    .setDuration(240L)
+                    .setDuration(ms)
                     .setInterpolator(new android.view.animation.PathInterpolator(
                             0.2f, 0.9f, 0.2f, 1f))
                     .start();
@@ -790,21 +823,29 @@ public class Ui {
             w.setLayout(-1, -2);
             w.setGravity(Gravity.BOTTOM);
         }
-        // the ENTER spring (runs after the window attaches)
+        // the ENTER spring (runs after the window attaches) — the Motion
+        // tier scales it (v1.4.37-beta8 P3: base 340ms; Off lands directly)
         try {
-            body.setAlpha(0f);
-            body.setScaleX(0.9f);
-            body.setScaleY(0.9f);
-            body.setPivotY(body.getHeight() > 0 ? body.getHeight() : 1f);
-            d.setOnShowListener(dd -> {
-                try {
-                    body.animate().alpha(1f).scaleX(1f).scaleY(1f)
-                            .setDuration(260L)
-                            .setInterpolator(new android.view.animation
-                                    .OvershootInterpolator(1.1f))
-                            .start();
-                } catch (Throwable ignored) {}
-            });
+            long ms = Motion.ms(a, 340L);
+            if (ms <= 0L) {
+                body.setAlpha(1f);
+                body.setScaleX(1f);
+                body.setScaleY(1f);
+            } else {
+                body.setAlpha(0f);
+                body.setScaleX(0.9f);
+                body.setScaleY(0.9f);
+                body.setPivotY(body.getHeight() > 0 ? body.getHeight() : 1f);
+                d.setOnShowListener(dd -> {
+                    try {
+                        body.animate().alpha(1f).scaleX(1f).scaleY(1f)
+                                .setDuration(ms)
+                                .setInterpolator(new android.view.animation
+                                        .OvershootInterpolator(1.1f))
+                                .start();
+                    } catch (Throwable ignored) {}
+                });
+            }
         } catch (Throwable ignored) {}
         d.show();
         try { com.bolt.browser.util.NightScreen.attachDialog(d); } catch (Throwable ignored) {}
@@ -813,16 +854,19 @@ public class Ui {
         return d;
     }
 
-    /** v1.4.37 wip5 (P5) — the spring EXIT: fade + slide down, then
-     *  dismiss. Safe on any showing dialog. */
+    /** v1.4.37 wip5 (P5) / beta8 (P3) — the spring EXIT: fade + slide
+     *  down (a 260ms base scaled by the Motion tier), then dismiss. The
+     *  Off tier dismisses instantly. Safe on any showing dialog. */
     public static void springDismissSheet(Dialog d) {
         try {
             if (d == null || !d.isShowing()) return;
             View c = d.getWindow() != null
                     ? d.getWindow().getDecorView() : null;
             if (c == null) { d.dismiss(); return; }
+            long ms = Motion.ms(c.getContext(), 260L);
+            if (ms <= 0L) { d.dismiss(); return; }
             c.animate().alpha(0f).translationY(c.getHeight() / 4f)
-                    .setDuration(140L)
+                    .setDuration(ms)
                     .setInterpolator(new android.view.animation
                             .AccelerateInterpolator(1.4f))
                     .withEndAction(() -> {
@@ -853,11 +897,22 @@ public class Ui {
                 final androidx.recyclerview.widget.RecyclerView.ViewHolder holder) {
             try {
                 final View v = holder.itemView;
+                // v1.4.37-beta8 (P3): the Motion tier owns the pop-in (the
+                // Off tier lands the card directly — a recycled card never
+                // depends on its entrance)
+                long m = Motion.ms(v.getContext(), 260L);
+                if (m <= 0L) {
+                    v.setAlpha(1f);
+                    v.setScaleX(1f);
+                    v.setScaleY(1f);
+                    dispatchAddFinished(holder);
+                    return true;
+                }
                 v.setAlpha(0f);
                 v.setScaleX(0.86f);
                 v.setScaleY(0.86f);
                 v.animate().alpha(1f).scaleX(1f).scaleY(1f)
-                        .setDuration(220L)
+                        .setDuration(m)
                         .setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f))
                         .setListener(new android.animation.Animator.AnimatorListener() {
                             @Override public void onAnimationStart(android.animation.Animator a) {}

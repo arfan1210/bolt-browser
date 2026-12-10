@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v1.4.37-beta8 (P3) — the FAST tier of the activity-transition
+     pair ("bolt_open_exit"): identical choreography, 220ms — util/Motion
+     applies it when the global Animation speed is Fast (Off
+     never animates; Normal rides the theme's own 380ms pair). -->
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:interpolator="@android:interpolator/decelerate_quint">
+    <translate android:fromXDelta="0" android:toXDelta="-14%"
+        android:duration="220"/>
+    <alpha android:fromAlpha="1" android:toAlpha="0.6" android:duration="220"/>
+</set>

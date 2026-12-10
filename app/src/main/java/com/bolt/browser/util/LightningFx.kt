@@ -58,6 +58,10 @@ object LightningFx {
     @JvmStatic
     fun enabled(c: Context): Boolean {
         if (!Prefs.get(c).b("lightningFx", true)) return false
+        // v1.4.37-beta8 (P3): the global Animation speed OFF disables all
+        // motion — the strike never plays either (the "Off disables all
+        // motion cleanly" law; the signature stays a content toggle)
+        if (!Motion.enabled(c)) return false
         return try {
             ValueAnimator.areAnimatorsEnabled()   // reduced-motion respect
         } catch (t: Throwable) { true }
@@ -185,11 +189,14 @@ object LightningFx {
         }
 
         fun start(onDone: () -> Unit) {
-            val dur = when (mode) {
+            // v1.4.37-beta8 (P3): the three signatures' durations scale with
+            // the global Motion tier (Off never reaches here — enabled()
+            // gates it; Fast/Slow stretch the arcs with everything else)
+            val dur = Motion.ms(getContext(), when (mode) {
                 Mode.STARTUP -> 520L
                 Mode.NEW_TAB -> 310L
                 Mode.SHUTDOWN -> 340L
-            }
+            })
             ValueAnimator.ofFloat(0f, 1f).apply {
                 duration = dur
                 interpolator = if (mode == Mode.SHUTDOWN)

@@ -205,6 +205,7 @@ class AboutActivity : BaseListActivity() {
     private fun openInBolt(url: String) {
         try {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+            com.bolt.browser.util.Motion.applyActivityOpen(this)
         } catch (t: Throwable) {
             Fx.toast(this, getString(R.string.update_check_failed))
         }
@@ -226,6 +227,7 @@ class AboutActivity : BaseListActivity() {
                 eggToast = null
                 Fx.toast(this, getString(R.string.egg_found))
                 startActivity(Intent(this, BoltEggActivity::class.java))
+            com.bolt.browser.util.Motion.applyActivityOpen(this)
             } catch (t: Throwable) {
                 Fx.toast(this, getString(R.string.update_check_failed))
             }

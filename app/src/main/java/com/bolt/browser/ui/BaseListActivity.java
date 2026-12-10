@@ -275,6 +275,18 @@ public abstract class BaseListActivity extends AppCompatActivity {
     protected int emptySubRes = 0;
     private FrameLayout emptySlot;
 
+    /** v1.4.37-beta8 (P3) — THE MOTION CHOKE POINT: every internal open
+     *  from this screen carries the global Animation-speed tier (Off snaps
+     *  0/0, Fast/Slow override the pair, Normal rides the theme's 380ms
+     *  XMLs — util/Motion). Covers every BaseListActivity screen (history,
+     *  bookmarks, deep settings items, filter lists, downloads, offline
+     *  pages, the authenticator). */
+    @Override
+    public void startActivity(android.content.Intent intent) {
+        super.startActivity(intent);
+        com.bolt.browser.util.Motion.applyActivityOpen(this);
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         Fx.theme(this);
@@ -331,7 +343,11 @@ public abstract class BaseListActivity extends AppCompatActivity {
                 } catch (Throwable t) { }
             }
         });
-        findViewById(R.id.btn_g_back).setOnClickListener(v -> finish());
+        // v1.4.37-beta8 (P3): the Motion tier owns the close transition
+        findViewById(R.id.btn_g_back).setOnClickListener(v -> {
+            com.bolt.browser.util.Motion.applyActivityClose(this);
+            finish();
+        });
         // v1.3.35 — the modern empty state (icon medallion + title + sub)
         // replaces the lone gray "empty" line; the old TextView stays hidden.
         // emptySlot is a stable container so rebuilds on refresh are trivial.

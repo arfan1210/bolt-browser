@@ -112,6 +112,9 @@ object MenuCards {
         return v
     }
 
+    /** v1.4.37-beta8 (P3): the press scales read Motion (base 110ms down /
+     *  160ms up — the longer, clearly-felt baseline); the Off tier skips
+     *  the scale animation entirely (the press lands as a plain tap). */
     private fun pressScale(v: View) {
         try {
             v.setOnTouchListener(object : View.OnTouchListener {
@@ -120,12 +123,16 @@ object MenuCards {
                     when (e.actionMasked) {
                         android.view.MotionEvent.ACTION_DOWN -> {
                             down = true
-                            x.animate().scaleX(0.93f).scaleY(0.93f).setDuration(90L).start()
+                            val m = Motion.ms(x.context, 110L)
+                            if (m <= 0L) return false
+                            x.animate().scaleX(0.93f).scaleY(0.93f).setDuration(m).start()
                         }
                         android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
                             if (down) {
                                 down = false
-                                x.animate().scaleX(1f).scaleY(1f).setDuration(130L).start()
+                                val m = Motion.ms(x.context, 160L)
+                                if (m <= 0L) { x.animate().cancel(); return false }
+                                x.animate().scaleX(1f).scaleY(1f).setDuration(m).start()
                             }
                         }
                     }
@@ -216,10 +223,12 @@ object MenuCards {
     }
 
     /** THE SPRING PRESS (the spec §6, v1.4.37-beta7 P6 — the physics
-     *  upgrade of the wip7 zen press): 0.92f scale on ACTION_DOWN in 80ms,
-     *  a spring-overshoot release back to 1.0f in 160ms
+     *  upgrade of the wip7 zen press): 0.92f scale on ACTION_DOWN, a
+     *  spring-overshoot release back to 1.0f
      *  (OvershootInterpolator 1.35f) — the snappy tactile feel on every
-     *  menu surface: toggle pills, card strips, the compact grid tiles. */
+     *  menu surface: toggle pills, card strips, the compact grid tiles.
+     *  v1.4.37-beta8 (P3): the Motion tier scales it (110ms down / 160ms
+     *  up base; the Off tier skips the scale entirely). */
     @JvmStatic
     fun press(v: View) {
         try {
@@ -229,14 +238,21 @@ object MenuCards {
                     when (e.actionMasked) {
                         android.view.MotionEvent.ACTION_DOWN -> {
                             down = true
+                            // v1.4.37-beta8 (P3): the Motion tier owns the
+                            // spring press (base 110ms down / 160ms up —
+                            // longer + perceivable; Off skips the scale)
+                            val mDown = Motion.ms(x.context, 110L)
+                            if (mDown <= 0L) return false
                             x.animate().cancel()
-                            x.animate().scaleX(0.92f).scaleY(0.92f).setDuration(80L).start()
+                            x.animate().scaleX(0.92f).scaleY(0.92f).setDuration(mDown).start()
                         }
                         android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
                             if (down) {
                                 down = false
+                                val mUp = Motion.ms(x.context, 160L)
+                                if (mUp <= 0L) { x.animate().cancel(); return false }
                                 x.animate().cancel()
-                                x.animate().scaleX(1f).scaleY(1f).setDuration(160L)
+                                x.animate().scaleX(1f).scaleY(1f).setDuration(mUp)
                                         .setInterpolator(android.view.animation
                                                 .OvershootInterpolator(1.35f)).start()
                             }

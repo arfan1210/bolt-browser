@@ -110,16 +110,25 @@ object CompactMenuGrid {
         BoltHintPopup.attach(cell, act.label, act.description)
         MenuCards.press(cell)
 
-        // the staggered kinetic entrance
-        cell.alpha = 0f
-        cell.translationY = Fx.dp(c, 10).toFloat()
-        cell.animate()
-                .alpha(1f)
-                .translationY(0f)
-                .setStartDelay((index * 18L).coerceAtMost(180L))
-                .setDuration(200L)
-                .setInterpolator(DecelerateInterpolator())
-                .start()
+        // the staggered kinetic entrance — v1.4.37-beta8 (P3): the longer
+        // perceivable baseline (28ms/tile stagger capped at 280ms, a 320ms
+        // glide) scaled by the global Motion tier; the Off tier renders
+        // every tile at rest immediately (no entrance animation at all)
+        val enterMs = Motion.ms(c, 320L)
+        if (enterMs <= 0L) {
+            cell.alpha = 1f
+            cell.translationY = 0f
+        } else {
+            cell.alpha = 0f
+            cell.translationY = Fx.dp(c, 10).toFloat()
+            cell.animate()
+                    .alpha(1f)
+                    .translationY(0f)
+                    .setStartDelay(Motion.ms(c, (index * 28L).coerceAtMost(280L)))
+                    .setDuration(enterMs)
+                    .setInterpolator(DecelerateInterpolator())
+                    .start()
+        }
 
         return cell
     }

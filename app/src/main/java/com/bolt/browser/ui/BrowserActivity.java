@@ -1563,6 +1563,9 @@ public class BrowserActivity extends AppCompatActivity {
     public void startActivity(android.content.Intent intent) {
         internalLaunch = true;
         super.startActivity(intent);
+        // v1.4.37-beta8 (P3): the Motion tier owns every open transition
+        // from the browser (the single choke point — Fast/Slow override the
+        // pair, Off snaps 0/0, Normal rides the theme's 380ms XMLs)
     }
 
     @Override
@@ -3155,7 +3158,8 @@ public class BrowserActivity extends AppCompatActivity {
                 // v1.4.37-beta3 (P1) — the settle rides the one owner (the
                 // 100 ms commit settle / the 160 ms spring-back; both reset
                 // on end AND cancel, and a detached view resets directly)
-                settlePageLayer(edgeLayer, committed ? 100L : 160L,
+                settlePageLayer(edgeLayer, com.bolt.browser.util.Motion.ms(this,
+                            committed ? 100L : 160L),
                         "idx=-");
             }
             edgeLayer = null;
@@ -3597,10 +3601,19 @@ public class BrowserActivity extends AppCompatActivity {
     private void hideTabSwipePill() {
         try {
             if (tswipePill != null) {
-                tswipePill.animate().alpha(0f).setDuration(140)
-                        .withEndAction(() -> { try {
-                            tswipePill.setVisibility(View.INVISIBLE);
-                        } catch (Throwable ignored) {} }).start();
+                // v1.4.37-beta8 (P3): the Motion tier owns the pill's fade
+                // (Off hides it at once — the pill never depends on motion)
+                long pillMs = com.bolt.browser.util.Motion.ms(this, 140L);
+                if (pillMs <= 0L) {
+                    tswipePill.animate().cancel();
+                    tswipePill.setAlpha(0f);
+                    tswipePill.setVisibility(View.INVISIBLE);
+                } else {
+                    tswipePill.animate().alpha(0f).setDuration(pillMs)
+                            .withEndAction(() -> { try {
+                                tswipePill.setVisibility(View.INVISIBLE);
+                            } catch (Throwable ignored) {} }).start();
+                }
             }
         } catch (Throwable ignored) {}
     }
@@ -3682,7 +3695,9 @@ public class BrowserActivity extends AppCompatActivity {
     private void settlePageLayer(View layer, long ms, String door) {
         if (layer == null) return;
         try {
-            if (layer.getParent() == null
+            // v1.4.37-beta8 (P3): the Motion tier owns the settle duration —
+            // the Off tier (ms == 0) snaps the layer home with no animation
+            if (ms <= 0L || layer.getParent() == null
                     || !com.bolt.browser.util.SlideReset.animateAllowed(layer.getParent() != null)) {
                 resetPageLayer(layer);
                 logSwipeCommit(door, "cancel");
@@ -3918,7 +3933,7 @@ public class BrowserActivity extends AppCompatActivity {
     private void springBackTabLayer() {
         try {
             if (tswipeLayer != null) {
-                settlePageLayer(tswipeLayer, 160L, "idx=-");
+                settlePageLayer(tswipeLayer, com.bolt.browser.util.Motion.ms(this, 160L), "idx=-");
                 tswipeLayer = null;
             }
             if (tswipePeek != null && tswipePeek.getParent() == flContent) {
@@ -6716,7 +6731,16 @@ public class BrowserActivity extends AppCompatActivity {
             final Runnable drop = () -> {
                 try {
                     if (veil.getParent() == fl) {
-                        veil.animate().alpha(0f).setDuration(100L).withEndAction(() -> {
+                        // v1.4.37-beta8 (P3): the Motion tier owns the
+                        // switch crossfade (base 160ms — longer + clearly
+                        // visible); the Off tier drops the veil at once
+                        long veilMs = com.bolt.browser.util.Motion.ms(
+                                BrowserActivity.this, 160L);
+                        if (veilMs <= 0L) {
+                            fl.removeView(veil);
+                            return;
+                        }
+                        veil.animate().alpha(0f).setDuration(veilMs).withEndAction(() -> {
                             try { fl.removeView(veil); } catch (Throwable ignored) {}
                         }).start();
                     }
@@ -7093,20 +7117,31 @@ public class BrowserActivity extends AppCompatActivity {
             String cur = tvTabCount.getText().toString();
             if (!cur.equals(next)) {
                 try {
+                    // v1.4.37-beta8 (P3): the Motion tier owns the odometer
+                    // (bases 110ms out / 200ms in); the Off tier swaps the
+                    // count text directly — the badge never waits on motion
+                    long outMs = com.bolt.browser.util.Motion.ms(this, 110L);
+                    long inMs = com.bolt.browser.util.Motion.ms(this, 200L);
                     tvTabCount.animate().cancel();
-                    tvTabCount.animate()
-                            .translationY(-Fx.dp(this, 10)).alpha(0f)
-                            .setDuration(90L)
-                            .withEndAction(() -> {
-                                try {
-                                    tvTabCount.setText(next);
-                                    tvTabCount.setTranslationY(Fx.dp(this, 12));
-                                    tvTabCount.animate().translationY(0f).alpha(1f)
-                                            .setDuration(180L)
-                                            .setInterpolator(new android.view.animation
-                                                    .OvershootInterpolator(1.4f)).start();
-                                } catch (Throwable ignored) {}
-                            }).start();
+                    if (outMs <= 0L || inMs <= 0L) {
+                        tvTabCount.setTranslationY(0f);
+                        tvTabCount.setAlpha(1f);
+                        tvTabCount.setText(next);
+                    } else {
+                        tvTabCount.animate()
+                                .translationY(-Fx.dp(this, 10)).alpha(0f)
+                                .setDuration(outMs)
+                                .withEndAction(() -> {
+                                    try {
+                                        tvTabCount.setText(next);
+                                        tvTabCount.setTranslationY(Fx.dp(this, 12));
+                                        tvTabCount.animate().translationY(0f).alpha(1f)
+                                                .setDuration(inMs)
+                                                .setInterpolator(new android.view.animation
+                                                        .OvershootInterpolator(1.4f)).start();
+                                    } catch (Throwable ignored) {}
+                                }).start();
+                    }
                 } catch (Throwable ignored) {
                     tvTabCount.setText(next);
                 }
@@ -7158,7 +7193,11 @@ public class BrowserActivity extends AppCompatActivity {
                     new android.graphics.drawable.TransitionDrawable(
                             new android.graphics.drawable.Drawable[]{cur, next});
             bar.setBackground(td);
-            td.startTransition(220);
+            // v1.4.37-beta8 (P3): the Motion tier owns the crossfade (the
+            // Off tier swaps the layer directly — no blend, no animation)
+            long cfMs = com.bolt.browser.util.Motion.ms(this, 220L);
+            if (cfMs <= 0L) td.resetTransition();
+            else td.startTransition((int) cfMs);
         } catch (Throwable t) {
             try { bar.setBackground(next); } catch (Throwable ignored) {}
         }
@@ -8014,24 +8053,34 @@ public class BrowserActivity extends AppCompatActivity {
             // v1.3.47 field ("hide and appear even faster"): the slide is
             // 120ms -> 70ms — a flick, not an animation.
             if (tg != null) {
-                if (animate) tg.animate().translationY(0f).setDuration(70L).start();
+                long barMs = com.bolt.browser.util.Motion.ms(this, 70L);
+                if (animate && barMs > 0L)
+                    tg.animate().translationY(0f).setDuration(barMs).start();
                 else tg.setTranslationY(0f);
             }
             if (bb != null) {
-                if (animate) bb.animate().translationY(0f).setDuration(70L).start();
+                // v1.4.37-beta8 (P3): the Motion tier owns the bar slides
+                // (base 70ms); the Off tier snaps every bar home
+                long barMs = com.bolt.browser.util.Motion.ms(this, 70L);
+                if (animate && barMs > 0L)
+                    bb.animate().translationY(0f).setDuration(barMs).start();
                 else bb.setTranslationY(0f);
             }
             // v1.3.40: the download shelf rides with the bars
             View sh = findViewById(R.id.dl_shelf);
             if (sh != null) {
-                if (animate) sh.animate().translationY(0f).setDuration(70L).start();
+                long barMs = com.bolt.browser.util.Motion.ms(this, 70L);
+                if (animate && barMs > 0L)
+                    sh.animate().translationY(0f).setDuration(barMs).start();
                 else sh.setTranslationY(0f);
             }
             // v1.3.35: the blurred backdrops reappear with the bars
+            // (v1.4.37-beta8 P3: the Motion tier owns the fade)
             if (blurTop != null && blurBottom != null) {
-                if (animate) {
-                    blurTop.animate().alpha(1f).setDuration(70L).start();
-                    blurBottom.animate().alpha(1f).setDuration(70L).start();
+                long blurMs = com.bolt.browser.util.Motion.ms(this, 70L);
+                if (animate && blurMs > 0L) {
+                    blurTop.animate().alpha(1f).setDuration(blurMs).start();
+                    blurBottom.animate().alpha(1f).setDuration(blurMs).start();
                 } else {
                     blurTop.setAlpha(1f);
                     blurBottom.setAlpha(1f);
@@ -8090,10 +8139,12 @@ public class BrowserActivity extends AppCompatActivity {
                 }
             }
             // v1.3.35: fade the blurred backdrops out with the bars
+            // (v1.4.37-beta8 P3: the Motion tier owns the fade)
             if (blurTop != null && blurBottom != null) {
-                if (animate) {
-                    blurTop.animate().alpha(0f).setDuration(70L).start();
-                    blurBottom.animate().alpha(0f).setDuration(70L).start();
+                long blurMs = com.bolt.browser.util.Motion.ms(this, 70L);
+                if (animate && blurMs > 0L) {
+                    blurTop.animate().alpha(0f).setDuration(blurMs).start();
+                    blurBottom.animate().alpha(0f).setDuration(blurMs).start();
                 } else {
                     blurTop.setAlpha(0f);
                     blurBottom.setAlpha(0f);
@@ -8117,21 +8168,44 @@ public class BrowserActivity extends AppCompatActivity {
                         View tg2 = findViewById(R.id.top_group);
                         View bb2 = findViewById(R.id.bottombar);
                         boolean flip2 = urlBarAtBottom();
+                        long barMs = com.bolt.browser.util.Motion.ms(
+                                BrowserActivity.this, 70L);
+                        // the Motion-Off tier: snap the bars away exactly
+                        // like the non-animated path (no slide, no ghost)
+                        if (barMs <= 0L) {
+                            if (tg2 != null) {
+                                float off = tg2.getHeight();
+                                if (off == 0f) off = Fx.dp(BrowserActivity.this, 62);
+                                tg2.setTranslationY(flip2 ? off : -off);
+                            }
+                            if (bb2 != null) {
+                                float off = bb2.getHeight();
+                                if (off == 0f) off = Fx.dp(BrowserActivity.this, 56);
+                                bb2.setTranslationY(flip2 ? -off : off);
+                            }
+                            View sh2 = findViewById(R.id.dl_shelf);
+                            if (sh2 != null && sh2.getVisibility() == View.VISIBLE) {
+                                float soff = sh2.getHeight();
+                                if (soff == 0f) soff = Fx.dp(BrowserActivity.this, 56);
+                                sh2.setTranslationY(soff);
+                            }
+                            return;
+                        }
                         if (tg2 != null) {
                             float off = tg2.getHeight();
-                            if (off == 0f) off = Fx.dp(this, 62);
-                            tg2.animate().translationY(flip2 ? off : -off).setDuration(70L).start();
+                            if (off == 0f) off = Fx.dp(BrowserActivity.this, 62);
+                            tg2.animate().translationY(flip2 ? off : -off).setDuration(barMs).start();
                         }
                         if (bb2 != null) {
                             float off = bb2.getHeight();
-                            if (off == 0f) off = Fx.dp(this, 56);
-                            bb2.animate().translationY(flip2 ? -off : off).setDuration(70L).start();
+                            if (off == 0f) off = Fx.dp(BrowserActivity.this, 56);
+                            bb2.animate().translationY(flip2 ? -off : off).setDuration(barMs).start();
                         }
                         View sh2 = findViewById(R.id.dl_shelf);
                         if (sh2 != null && sh2.getVisibility() == View.VISIBLE) {
                             float soff = sh2.getHeight();
-                            if (soff == 0f) soff = Fx.dp(this, 56);
-                            sh2.animate().translationY(soff).setDuration(70L).start();
+                            if (soff == 0f) soff = Fx.dp(BrowserActivity.this, 56);
+                            sh2.animate().translationY(soff).setDuration(barMs).start();
                         }
                     } catch (Throwable ignored) {}
                 }, 50L);

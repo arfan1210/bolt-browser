@@ -119,24 +119,43 @@ object BoltHintPopup {
             popup.showAtLocation(anchor, Gravity.NO_GRAVITY, x, y)
             activePopup = popup
 
-            // never leak: the popup dies with its anchor (recycled rows,
-            // dismissed sheets)
-            anchor.addOnAttachStateChangeListener(object : OnAttachStateChangeListener {
+            // v1.4.37-beta8 (P5) — THE LISTENER-LEAK FIX: every show()
+            // used to register ANOTHER OnAttachStateChangeListener on the
+            // anchor and never removed it (an anchor shown N hints carried
+            // N dead listeners forever). The listener now un-registers
+            // itself both when the popup dismisses AND when the anchor
+            // detaches — the popup dies with its anchor (recycled rows,
+            // dismissed sheets) and the anchor's listener list stays clean.
+            val detachListener = object : OnAttachStateChangeListener {
                 override fun onViewAttachedToWindow(v: View) { }
                 override fun onViewDetachedFromWindow(v: View) {
+                    try { anchor.removeOnAttachStateChangeListener(this) } catch (_: Throwable) { }
                     try { if (popup.isShowing) popup.dismiss() } catch (_: Throwable) { }
                 }
-            })
+            }
+            anchor.addOnAttachStateChangeListener(detachListener)
+            popup.setOnDismissListener {
+                try { anchor.removeOnAttachStateChangeListener(detachListener) } catch (_: Throwable) { }
+            }
 
-            // the spring pop-in
-            card.scaleX = 0.86f
-            card.scaleY = 0.86f
-            card.alpha = 0f
-            card.animate()
-                    .scaleX(1f).scaleY(1f).alpha(1f)
-                    .setDuration(180L)
-                    .setInterpolator(OvershootInterpolator(1.4f))
-                    .start()
+            // the spring pop-in — v1.4.37-beta8 (P3): a 280ms base scaled
+            // by the Motion tier; the Off tier shows the card at rest
+            // immediately (a hint never waits on motion)
+            val popMs = Motion.ms(c, 280L)
+            if (popMs <= 0L) {
+                card.scaleX = 1f
+                card.scaleY = 1f
+                card.alpha = 1f
+            } else {
+                card.scaleX = 0.86f
+                card.scaleY = 0.86f
+                card.alpha = 0f
+                card.animate()
+                        .scaleX(1f).scaleY(1f).alpha(1f)
+                        .setDuration(popMs)
+                        .setInterpolator(OvershootInterpolator(1.4f))
+                        .start()
+            }
         } catch (_: Throwable) { }
     }
 

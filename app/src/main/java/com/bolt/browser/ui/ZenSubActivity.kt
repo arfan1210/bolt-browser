@@ -13,6 +13,7 @@ import androidx.appcompat.app.AppCompatActivity
 import com.bolt.browser.R
 import com.bolt.browser.util.Fx
 import com.bolt.browser.util.MenuCards
+import com.bolt.browser.util.Motion
 import com.bolt.browser.util.Ui
 import com.bolt.browser.util.ZenTokens
 
@@ -75,7 +76,8 @@ abstract class ZenSubActivity : AppCompatActivity() {
         tlp.leftMargin = Fx.dp(this, 6)
         bar.addView(title, tlp)
         root.addView(bar, LinearLayout.LayoutParams(-1, -2))
-        back.setOnClickListener { finish() }
+        // v1.4.37-beta8 (P3): the Motion tier owns the close transition
+        back.setOnClickListener { Motion.applyActivityClose(this); finish() }
 
         // the 1px bottom hairline (the ONLY separator)
         val line = View(this)

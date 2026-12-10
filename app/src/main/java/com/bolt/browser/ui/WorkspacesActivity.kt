@@ -69,12 +69,14 @@ class WorkspacesActivity : ZenSubActivity() {
                 R.drawable.ic_person,
                 "Encrypted autofill profiles offered on matching forms") {
             startActivity(android.content.Intent(this, ProfilesActivity::class.java))
+            com.bolt.browser.util.Motion.applyActivityOpen(this)
         })
         addRow(root, zenRowCard("Sessions",
                 "Named snapshots of the open tabs — reopen a whole set later",
                 R.drawable.ic_history,
                 "Save the current tabs under a name to reopen the set later") {
             startActivity(android.content.Intent(this, SessionsActivity::class.java))
+            com.bolt.browser.util.Motion.applyActivityOpen(this)
         })
 
         val add = Ui.filled(this, "New workspace")

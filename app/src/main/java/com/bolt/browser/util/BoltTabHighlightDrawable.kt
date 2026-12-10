@@ -27,11 +27,16 @@ import android.view.animation.LinearInterpolator
  *  2. THE AMBIENT CORE: a ~15%-opacity radial inner wash of the accent
  *     (the "glow" — depth without hurting text contrast).
  *
- * [paintFill]=true renders the elevated surface fill (the bottom strip's
- * ACTIVE pill background); false is the FOREGROUND mode (the TabsActivity
- * card overlay — glow + arc only, a transparent center so the card's own
- * content reads through; the wip7 card surface + hairline keep painting
- * underneath).
+ * [paintFill]=true renders the elevated surface fill (a pill's ACTIVE
+ * background); false is the FOREGROUND mode (the TabsActivity card overlay
+ * — glow + arc only, a transparent center so the card's own content reads
+ * through; the wip7 card surface + hairline keep painting underneath).
+ *
+ * v1.4.37-beta8 (P3) — THE SPEED TIERS: the orbit's loop reads the global
+ * Animation-speed pref (Motion) — Fast 2000ms, Normal 3200ms (the
+ * baseline), Slow 5000ms; the OFF tier never starts the ValueAnimator at
+ * all and renders a CLEAN STATIC ARC instead (the 2dp accent stroke + the
+ * ambient inner glow — the identity holds, zero CPU).
  *
  * LIFECYCLE (the battery law): the animator runs ONLY between [start] and
  * [stop] — callers start on attach/resume and stop on detach/pause so a
@@ -45,6 +50,8 @@ class BoltTabHighlightDrawable(
         private val paintFill: Boolean = true
 ) : Drawable() {
 
+    /** the Off tier's flag: no animator, the static arc paints instead. */
+    private val motionOff = !Motion.enabled(context)
     private val accent = if (incognito) ZenTokens.incognitoAccent(context)
             else ZenTokens.accent(context)
     private val sparkCore = if (incognito) 0xFFE9D5FF.toInt() else 0xFFFFE4C4.toInt()
@@ -52,6 +59,13 @@ class BoltTabHighlightDrawable(
 
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    /** the Off tier's static accent stroke (no shader, no animator). */
+    private val staticStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = strokeWidthPx
+        color = if (incognito) ZenTokens.incognitoAccent(context)
+        else ZenTokens.accent(context)
+    }
     private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = strokeWidthPx
@@ -62,8 +76,14 @@ class BoltTabHighlightDrawable(
     private var sweepShader: SweepGradient? = null
     private var angle = 0f
 
+    private val loopMs = when (Motion.speed(context)) {
+        Motion.FAST -> 2000L
+        Motion.SLOW -> 5000L
+        else -> 3200L      // the Normal baseline (3.2s seamless orbit)
+    }
+
     private val animator = ValueAnimator.ofFloat(0f, 360f).apply {
-        duration = 3200L
+        duration = loopMs
         repeatCount = ValueAnimator.INFINITE
         interpolator = LinearInterpolator()
         addUpdateListener {
@@ -76,6 +96,8 @@ class BoltTabHighlightDrawable(
     fun isRunning(): Boolean = animator.isRunning
 
     fun start() {
+        // the Off tier never animates — the static arc renders instead
+        if (motionOff) return
         if (!animator.isStarted) animator.start()
     }
 
@@ -118,6 +140,12 @@ class BoltTabHighlightDrawable(
         }
         canvas.drawRoundRect(rect, cornerRadiusPx, cornerRadiusPx, glowPaint)
 
+        if (motionOff) {
+            // the Off tier's STATIC ARC: a clean 2dp accent stroke (the
+            // identity without the orbit) + the ambient glow above
+            canvas.drawRoundRect(rect, cornerRadiusPx, cornerRadiusPx, staticStrokePaint)
+            return
+        }
         sweepShader?.let { shader ->
             shaderMatrix.reset()
             shaderMatrix.setRotate(angle, rect.centerX(), rect.centerY())
@@ -130,11 +158,13 @@ class BoltTabHighlightDrawable(
         fillPaint.alpha = alpha
         strokePaint.alpha = alpha
         glowPaint.alpha = alpha
+        staticStrokePaint.alpha = alpha
     }
 
     override fun setColorFilter(colorFilter: ColorFilter?) {
         strokePaint.colorFilter = colorFilter
         glowPaint.colorFilter = colorFilter
+        staticStrokePaint.colorFilter = colorFilter
     }
 
     @Deprecated("Deprecated in Java")

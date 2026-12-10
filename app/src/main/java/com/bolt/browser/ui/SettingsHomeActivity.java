@@ -796,6 +796,16 @@ public class SettingsHomeActivity extends AppCompatActivity {
         }
     }
 
+    /** v1.4.37-beta8 (P3) — THE MOTION CHOKE POINT: every internal open
+     *  from this screen carries the global Animation-speed tier (Off snaps
+     *  0/0, Fast/Slow override the pair, Normal rides the theme's 380ms
+     *  XMLs — util/Motion). */
+    @Override
+    public void startActivity(android.content.Intent intent) {
+        super.startActivity(intent);
+        com.bolt.browser.util.Motion.applyActivityOpen(this);
+    }
+
     private void confirmExit() {
         new AlertDialog.Builder(this)
                 .setMessage(R.string.exit_warning)

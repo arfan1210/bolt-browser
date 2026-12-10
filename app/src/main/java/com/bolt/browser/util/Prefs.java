@@ -324,6 +324,12 @@ public class Prefs {
      * BrowserActivity.QA_* for the codes. */
     public String lpAction(String key, String def) { return s("lp_" + key, def); }
 
+    /** v1.4.37-beta8 (P3) — THE GLOBAL ANIMATION-SPEED TIER: 0 Off (all
+     *  motion snaps), 1 Fast (0.65x), 2 Normal (1.0x — the longer, more
+     *  perceivable baseline), 3 Slow (1.5x). util/Motion owns the scaling. */
+    public int animSpeed() { return i("animSpeed", 2); }
+    public void setAnimSpeed(int v) { set("animSpeed", v); }
+
     /** v1.3.37 — custom photo background on the start page. The image lives
      *  at filesDir/wallpaper.jpg (written by the picker); normal profile
      *  only — incognito keeps its neutral look by design. */

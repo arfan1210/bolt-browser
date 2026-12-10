@@ -333,6 +333,8 @@ public class TabsActivity extends AppCompatActivity {
 
         findViewById(R.id.btn_t_back).setOnClickListener(v -> {
             if (selMode) { exitSelMode(); return; }
+            // v1.4.37-beta8 (P3): the Motion tier owns the close transition
+            com.bolt.browser.util.Motion.applyActivityClose(this);
             finish();
         });
         // v1.3.40 — "select" and "close all" left the header (six 44dp
@@ -358,6 +360,7 @@ public class TabsActivity extends AppCompatActivity {
                 try {
                     startActivity(new Intent(this,
                             com.bolt.browser.ui.WorkspacesActivity.class));
+                    com.bolt.browser.util.Motion.applyActivityOpen(this);
                 } catch (Throwable t) {
                     Fx.toast(this, "Workspaces unavailable");
                 }
@@ -391,6 +394,7 @@ public class TabsActivity extends AppCompatActivity {
                         | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
                         | Intent.FLAG_ACTIVITY_CLEAR_TOP);
                 startActivity(i);
+                com.bolt.browser.util.Motion.applyActivityOpen(this);
                 new android.os.Handler(android.os.Looper.getMainLooper())
                         .postDelayed(this::finish, 350);
             } else {
@@ -402,6 +406,7 @@ public class TabsActivity extends AppCompatActivity {
                 Intent i = new Intent(this, IncognitoActivity.class);
                 i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 startActivity(i);
+                com.bolt.browser.util.Motion.applyActivityOpen(this);
             }
             refreshChips(chipNormal, chipIncognito);
         });
@@ -440,6 +445,7 @@ public class TabsActivity extends AppCompatActivity {
             trash.setOnClickListener(v -> {
                 Ui.tap(v);
                 startActivity(new Intent(this, com.bolt.browser.ui.TabTrashActivity.class));
+                com.bolt.browser.util.Motion.applyActivityOpen(this);
             });
         } catch (Throwable ignored) {}
 

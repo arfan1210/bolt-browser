@@ -70,6 +70,18 @@ public class AppearanceActivity extends AppCompatActivity {
             {0xFFF1EFFE, 0xFFFFFFFF, 0xFF131033, 0xFF201B4E, 0xFF00E5C0, 0xFF00A878},
     };
 
+    /** v1.4.37-beta8 (P3) — THE MOTION CHOKE POINT: every internal open
+     *  from this screen carries the global Animation-speed tier (Off snaps
+     *  0/0, Fast/Slow override the pair, Normal rides the theme's 380ms
+     *  XMLs — util/Motion). Covers every BaseListActivity screen (history,
+     *  bookmarks, deep settings items, filter lists, downloads, offline
+     *  pages, the authenticator). */
+    @Override
+    public void startActivity(android.content.Intent intent) {
+        super.startActivity(intent);
+        com.bolt.browser.util.Motion.applyActivityOpen(this);
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         Fx.theme(this);
