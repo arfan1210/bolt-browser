@@ -764,113 +764,46 @@ SHEET, THE SPAWNED-CHILD BACK LAW, and THE CONSUMED-ONCE INTENT LAW.
 Gates: test_v1437b.py (the 93rd rung); the suite 29 -> 55; 18/18 RED on
 the pristine wip1 + 18/18 GREEN.
 
-**v1.4.37 — THE PROVEN-ENGINE ROUND** (the thirtieth session,
-2026-12-01). Seven fixes off the v1.4.36 field read-backs; the FIELD-FIRST
-GATE governs P1-P4: the WIP APK publishes as a pre-release asset on the
-releases repo ONLY, the maintainer returns the diag lines + screenshots,
-and the real release waits for that GREEN (two consecutive failed
-read-backs on the same symptom switch strategy — CameraX to the official
-Camera2 configureTransform or back — never constants). wip/v1437 pushed
-after every problem + a bundle per problem in download/ (the ANTI-RECYCLE
-law, now a standing README section).
-
-- P1/P3/P4 — THE PROVEN ENGINE: the scanner's hand-rolled Camera2
-  transform stack (the producer probe, the stripe calibration, the
-  marker leg, the qrMeasRot.* persistence, the undo modes, the hand
-  matrix, the stream pickers, the pad math) is RETIRED from the live
-  path and androidx.camera (1.3.4) owns it — PreviewView FIT_CENTER
-  (the letterbox law by construction), ImageAnalysis rotationDegrees
-  per frame feeding the decode through the upright crop
-  (QrCore.rotateCropY, gate-compiled at every quarter-turn), the
-  analyzer callback copying Y + U/V into reused buffers and closing the
-  ImageProxy IMMEDIATELY, the decode on a dedicated executor behind a
-  one-snapshot guard. Both dated migrations ride every open. The proof
-  on the committed real photo (the aimed shape): frame 1 HIT 211 ms
-  plan=plain,green-half, frame 2 HIT 53 ms with the memory riding.
-- P2 — THE CROP + THE HALF-RES GREEN FIRST + THE STATS: the viewfinder
-  square (+15%) is the only region the legs run; the coloured branch
-  jumps straight to LEG_GREEN_HALF (the morphology on 1/4 the pixels,
-  the floor reading the half plane's own max); the live greenness stats
-  diag (max/p99out/band/floor) ships for the next floor tuning. P2e's
-  emulator replay was unavailable — the half-res-first order ships and
-  the FIELD-FIRST GATE carries the floor verification.
-- P5 — THE SPLIT LAW: verified (not fixed) — every DATA-wipe leg keys
-  on the base domain while the SETTINGS stay exact-host first; the gate
-  pins both halves and the sheet copy documents the split in neutral
-  words.
-- P6 — THE STANDING LAW: the README "Anti-recycle / sandbox-wipe
-  protection" section (per-problem pushes, the bundle index + restore,
-  the keystore re-verification, the toolchain rebuild, the robolectric
-  refetch, the workerMain cleanup).
-- P7 — THE PERF ROUND: the redirect double-injection corpse (the finish
-  backstop now marks its gen), the dark verdict cache (per host + flags,
-  LRU 64, the 2.5 s late re-probe stays the net), the prefetch-restore
-  (the likely-next tab warms at idle; retired FIRST under trim), the
-  startup audit verdict, and the perf budget (the structural law
-  gate-pinned; the device ceilings ride the read-back).
-
-Gates: test_v1437.py (the 92nd rung) + the dated re-points across the
-thirteen scanner-era gates (absence-pins are the strongest form: the
-retired stack is asserted GONE, CameraX asserted PRESENT); the probe
-suite scripts/v1437/probe_v1437.py — 20/20 RED on the shipped v1.4.36
-tree (scripts/v1437/red_v1437_evidence.txt) and 20/20 GREEN here
-(scripts/v1437/green_v1437_evidence.txt). OPEN READ-BACKS (the
-FIELD-FIRST GATE's ask): `qr open engine=camerax`; `qr fps=` >= 24 held
-30 s; `qr legs plan=/winner=/ms=` on a chess.com scan (winner=green,
-ms <= 300, scan <= 2 s); held-vertical upright + sideways-following
-screenshots; `qr green stats max=/p99out=/band=/floor=` on a hard
-scene; `perf nav inj=/bytes=` across 5 youtube SPA hops; `tab prefetch
-idx=`. The release rows (ids/bytes/sha256) land after the read-back.
+**v1.4.37 — THE PROVEN-ENGINE ROUND** (the thirtieth session, 2026-12-01
+— compressed to the era-history law 2026-12-10; the full mechanics live
+in test_v1437.py + scripts/v1437/ + the CHANGELOG). Seven fixes off the
+v1.4.36 read-backs under the FIELD-FIRST GATE (the WIP APK rides the
+releases repo as a pre-release; the real release waits for the
+maintainer's GREEN): THE PROVEN ENGINE — the hand-rolled Camera2
+transform stack RETIRED from the live path (the producer probe, the
+stripe calibration, the marker leg, qrMeasRot.*, the undo modes, the
+stream pickers, the pad math) and androidx.camera 1.3.4 owns it —
+PreviewView FIT_CENTER, ImageAnalysis rotationDegrees feeding the
+decode through the upright crop, Y + U/V into reused buffers with the
+ImageProxy closed immediately; the committed real photo: frame 1 HIT
+211 ms, frame 2 HIT 53 ms with the memory riding; the viewfinder-square
+crop + the half-res-green-first branch + the live greenness stats diag;
+THE SPLIT LAW (DATA wipes key on the base domain, SETTINGS resolve
+exact-host first); P6 the standing anti-recycle section; the P7 perf
+round (the redirect double-injection backstop gen, the per-host dark
+verdict cache LRU 64, the idle prefetch-restore, the structural perf
+budget). Gates: test_v1437.py + the absence-pins across the thirteen
+scanner-era gates; the probe suite 20/20 RED on v1.4.36 / 20/20 GREEN
+here. OPEN READ-BACKS + the release rows live in the gates + CHANGELOG.
 
 **v1.4.36 — THE STOCK-CAMERA PREVIEW ROUND** (the twenty-ninth session,
-2026-12-01). Four fixes off the v1.4.35 field reports, no feature work;
-wip/v1436 pushed after every problem + a bundle per problem in download/
-(the ANTI-RECYCLE law). Evidence: the ~253 px rotated strip screenshot
-(the +270 badge), the +90-deg-CW read-back, the chess.com slow-decode,
-the desktop-mode hop corpse, the sibling-contamination settings.
-
-- THE NET ROTATION LAW (P1a): the preview's upright dims/letterbox ride
-  the NET displayed rotation netDisplayed(producer, theta) — theta alone
-  drops the producer's baked turn and the dims mis-swap on half the
-  quarter-turns (the 720x540 box / the ~540x720 strip). net is producer-
-  INDEPENDENT: content=720x960 at EVERY producer turn, identical across a
-  gallery round-trip.
-- THE POSTURE LAW (P1b): a gravity-rounded OrientationEventListener is
-  the display input — the portrait-locked activity's getRotation() is
-  pinned at 0 and the classic formula lost the hold. Held vertical ->
-  upright; turned sideways -> the video turns WITH the phone; the UI
-  stays portrait-locked.
-- THE MEASURED ROTATION CORRECTION (P1c): the stripe pattern grew an
-  ASYMMETRY MARKER (a blue rect — the old grid was centrosymmetric, 90
-  vs 270 was unmeasurable); markerArrival names the producer's TRUE
-  effect, rotCorrection=(read-arrival)%360 is the per-device quarter-
-  turn, PERSISTED ONCE per (model, sensor) under qrMeasRot.* and applied
-  (the field corpse read 270 / effect 0 -> thetaApplied 180 -> 90, the
-  scene upright). Always-fill undo + the JPEG formula remain the
-  fallback; the session-only rotate button stays. The producer probe
-  now runs BEFORE the calibration solve (the pattern frame is often the
-  first frame).
-- THE LIVE LEG PLAN (P2): decodeLiveFrame orchestrates the leg kit — the
-  session memory first, plain+invert, then ONE lazy U/V extraction and
-  the SPREAD BRANCH: spread >= 8 = COLORED CODE -> JUMP STRAIGHT to
-  greenness, close-full/quarter SKIPPED on coloured frames. Per-leg ms
-  diag ("qr legs plan=/winner=/ms=/total="). Measured: shipped order
-  523.9 ms/frame -> the plan's jump 170.9 ms (3.1x lower, same machine);
-  both real-photo fixtures stay GREEN through both ladders.
-- THE UA WRITE LEFT THE CLICK PATH (P3): shouldOverrideUrlLoading no
-  longer calls applyUa — a desktop->mobile hop flipped the UA mid-click
-  and Chromium reloads the CURRENT page (the target never opened). noJs
-  + zoom stay; the heal owns UA changes from
-  onPageStarted/onPageCommitVisible.
-- THE EXACT-HOST-FIRST LAW (P4): site prefs resolve the EXACT host first
-  with the base fallback, and the toggles WRITE the exact host — one
-  subdomain's toggle no longer hits its siblings; shared-base groups
-  keep the shared behavior unless a per-host entry exists; no migration.
-  block3rd's compare + the site-data wipe stay base-scoped on purpose.
-- The Robolectric suite grew UaHopTest + PrefsSiteHostTest (the V4
-  behavioral probes, example-host fixtures). The release gate rung is
-  scripts/test_v1436.py; the RED/GREEN suite is scripts/v1436/
-  probe_v1436.py — 20/20 RED on the v1.4.35 tag, 20/20 GREEN here.
+2026-12-01 — compressed to the era-history law 2026-12-10; the full
+mechanics live in test_v1436.py + scripts/v1436/probe_v1436.py + the
+CHANGELOG). Four fixes off the v1.4.35 field reports: THE NET ROTATION
+LAW (the preview's upright dims ride netDisplayed(producer, theta) —
+producer-independent: content=720x960 at every producer turn); THE
+POSTURE LAW (a gravity-rounded OrientationEventListener is the display
+input of the portrait-locked activity); THE MEASURED ROTATION
+CORRECTION (the stripe pattern's asymmetry marker reads the producer's
+true effect; rotCorrection persisted once per (model, sensor) under
+qrMeasRot.*; always-fill undo + the JPEG formula the fallback); the
+LIVE LEG PLAN (decodeLiveFrame's memory-first leg kit with the spread
+branch jumping straight to greenness — 523.9 -> 170.9 ms/frame); the
+UA write off the click path (shouldOverrideUrlLoading never applies a
+UA; the heal owns changes); THE EXACT-HOST-FIRST LAW (site prefs
+resolve + write the exact host; block3rd + the site-data wipe stay
+base-scoped on purpose). Era lesson: every measured-rotation correction
+of this era was a guess the v1.4.37 engine retired.
 
 **v1.4.35 — THE SCANNER-TRUST ROUND** (the twenty-eighth session,
 2026-11-30). Six fixes off the v1.4.34 field reports: THE ALWAYS-FILL LAW
