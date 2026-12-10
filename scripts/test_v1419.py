@@ -389,8 +389,12 @@ need("PasswordVault.SAVE_OK" in pva_code and "PasswordVault.SAVE_UNREADABLE" in 
 need("if (e != null && (h != e.host || u != e.user)) {" in pva_code
      and "PasswordVault.delete(this, e.host, e.user)" in pva_code,
      "a changed identity is a TRUE edit (the old row goes first)")
-need('"Edit"' in pva and "3 -> addOrEdit(e)" in pva_code,
-     "the options sheet gains Edit")
+# v1.4.37-beta11 re-point (P3 — THE ONE-MENU LAW): the vault's entry
+# menu rides the zen action sheet now — the numeric dispatch died with
+# the choice-sheet renderer; the Edit action still opens addOrEdit(e).
+need('Ui.ActionRow(R.drawable.ic_edit, "Edit"' in pva
+     and "addOrEdit(e)" in pva,
+     "the options sheet gains Edit (the action-sheet form)")
 
 print("L — fix 10: the temporary Bolt AI attachments")
 need("private val staged = ArrayList<AiBridge.Attach>()" in bai_code,

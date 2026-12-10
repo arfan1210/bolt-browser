@@ -84,7 +84,12 @@ PREFS = os.path.join(ROOT, "app/src/main/java/com/bolt/browser/util/Prefs.java")
 BA = os.path.join(ROOT, "app/src/main/java/com/bolt/browser/ui/BrowserActivity.java")
 TA = os.path.join(ROOT, "app/src/main/java/com/bolt/browser/ui/TabsActivity.java")
 TM = os.path.join(ROOT, "app/src/main/java/com/bolt/browser/core/TabManager.java")
-SHA = os.path.join(ROOT, "app/src/main/java/com/bolt/browser/ui/SettingsHomeActivity.java")
+# v1.4.37-beta11 re-point (2026-12-10): THE HUB RETIREMENT deleted
+# SettingsHomeActivity (the beta10 merge had already emptied it of every
+# live control; One Element = One Place). The About row + the settings
+# search index live in the DEEP TREE now (DeepSettingsActivity) — the
+# two pins below keep their exact semantics against the successor file.
+SHA = os.path.join(ROOT, "app/src/main/java/com/bolt/browser/ui/DeepSettingsActivity.java")
 ABOUT = os.path.join(ROOT, "app/src/main/java/com/bolt/browser/ui/AboutActivity.kt")
 MANI = os.path.join(ROOT, "app/src/main/AndroidManifest.xml")
 STRS = os.path.join(ROOT, "app/src/main/res/values/strings.xml")

@@ -87,7 +87,13 @@ GRID = read("app/src/main/java/com/bolt/browser/util/CompactMenuGrid.kt")
 HINT = read("app/src/main/java/com/bolt/browser/util/BoltHintPopup.kt")
 FX = read("app/src/main/java/com/bolt/browser/util/LightningFx.kt")
 APPEAR = read("app/src/main/java/com/bolt/browser/ui/AppearanceActivity.java")
-SETHOME = read("app/src/main/java/com/bolt/browser/ui/SettingsHomeActivity.java")
+# v1.4.37-beta11 DATED RE-POINT (2026-12-10, P2 — THE HUB RETIREMENT):
+# SettingsHomeActivity is DELETED — the settings surfaces are the QUICK
+# SETTINGS SHEET (BrowserActivity) + the DEEP TREE (DeepSettingsActivity,
+# which extends BaseListActivity and owns the search). SETHOME reads the
+# successors.
+SETHOME = read("app/src/main/java/com/bolt/browser/ui/BrowserActivity.java") \
+        + read("app/src/main/java/com/bolt/browser/ui/DeepSettingsActivity.java")
 TRASH = read("app/src/main/java/com/bolt/browser/util/TabTrash.kt")
 TRASHA = read("app/src/main/java/com/bolt/browser/ui/TabTrashActivity.kt")
 WL = read("app/src/main/java/com/bolt/browser/util/WatchLater.kt")
@@ -171,9 +177,9 @@ need("Motion.applyActivityOpen(this);" in BA
      "the open choke points (BrowserActivity's override + launchSatellite)")
 need("Motion.applyActivityOpen(this);" in read(
         "app/src/main/java/com/bolt/browser/ui/BaseListActivity.java")
-     and "Motion.applyActivityOpen(this);" in SETHOME
      and "Motion.applyActivityOpen(this);" in APPEAR,
-     "the settings screens' choke points")
+     "the settings screens' choke points (BaseListActivity — inherited "
+     "by the deep tree — + Appearance; the hub's successors)")
 need("Motion.applyActivityClose(this)" in read(
         "app/src/main/java/com/bolt/browser/ui/ZenSubActivity.kt"),
      "the close door on the sub-screens")
@@ -197,7 +203,8 @@ need("if (!Motion.enabled(c)) return false" in FX,
 need('"Animation speed"' in APPEAR and "setAnimSpeed(w)" in APPEAR,
      "the Animation-speed row in Appearance → Motion & feedback")
 need("Animation speed" in SETHOME and "animation speed motion duration" in SETHOME,
-     "the Search index carries the Animation-speed entry + synonyms")
+     "the Search index carries the Animation-speed entry + synonyms "
+     "(beta11: the deep tree's own index)")
 
 # ---------------------------------------------------------------- D
 section("D. THE SETTINGS OVERHAUL")
@@ -206,21 +213,30 @@ need('"Buttons & bars"' in APPEAR and '"Surface & chrome"' in APPEAR
      "Appearance's four segregated groups")
 need('"Adaptive glass"' in APPEAR and "adaptiveGlass" in BA,
      "the adaptive-glass toggle (the pref gates the luminance verdict)")
-need("showSurfaceSheet" in BA and "zenToggleGrid(this, toggles)" in BA,
-     "the Surface Settings sheet (quick-toggle strip + tiles)")
-need('"All settings"' in BA and "QuickActionsActivity.class" in BA,
-     "the surface sheet's category tiles (Quick actions / All settings)")
-need("CompactMenuGrid.build(this, tiles)" in SETHOME
-     and '"Buttons & bars"' in SETHOME,
-     "the settings hub is a compact category grid")
-need("toggleRow(gridHost" in SETHOME,
-     "the ONE compact switch card (Fullscreen + Ad shield)")
+# v1.4.37-beta11 re-point (P2): the surface sheet IS the QUICK SETTINGS
+# sheet now (showQuickSettings, the paged tile grid — test_v1437l A);
+# the 3-dot sheet keeps the tier-1 quick toggle grid (zenToggleGrid).
+need("showQuickSettings" in BA and "zenToggleGrid(this, zenToggles())" in BA,
+     "the quick settings sheet + the 3-dot sheet's quick-toggle grid")
+need('"All settings"' in BA and "QuickActionsActivity.class" in SETHOME,
+     "the sheet's dock row + the customizer's deep index door")
+need("CompactMenuGrid.build(this, pageTiles)" in SETHOME
+     and "CompactMenuGrid.build(this, libTiles)" in SETHOME
+     and '"Buttons & bars"' in APPEAR,
+     "the compact tile grids live on the 3-dot sheet (the hub's "
+     "successor; the appearance door lives in Appearance)")
+need('new Tile("fullscreen"' in read("app/src/main/java/com/bolt/browser/util/QuickTiles.java")
+     and 'new Tile("adshield"' in read("app/src/main/java/com/bolt/browser/util/QuickTiles.java"),
+     "the Fullscreen + Ad-shield TOGGLE tiles (the switch card's "
+     "successors on the quick sheet)")
 need("buildHub(" not in SETHOME and "hubToggle(host" not in SETHOME,
      "the hub's inline sections retired with the grid")
 need('"Settings", "The browser' not in BA,
      "the overflow's Settings tile retired (the bars sheet owns the door)")
-need("showMotionScreen" in SETHOME,
-     "the moved gesture rows re-pointed in the Search index")
+need("R.string.edge_swipe" in SETHOME and "R.string.pull_to_refresh" in SETHOME
+     and "R.string.haptics" in SETHOME,
+     "the moved gesture rows re-pointed in the Search index (the deep "
+     "tree's own entries + synonyms)")
 
 # ---------------------------------------------------------------- E
 section("E. THE SIX VERIFIED BUGS")

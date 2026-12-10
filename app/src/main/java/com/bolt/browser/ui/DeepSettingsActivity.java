@@ -289,11 +289,15 @@ public class DeepSettingsActivity extends BaseListActivity {
         } catch (Throwable ignored) {}
     }
 
-    /** one searchable entry. */
+    /** one searchable entry. v1.4.37-beta11 (P2 fixup) — [syn] carries the
+     *  search SYNONYMS the hub's index owned (desktop/pc/computer,
+     *  scripts/userscript/tampermonkey/greasyfork/gm, gesture/swipe/pull):
+     *  THE HUB RETIREMENT took them; the deep tree owns search now. */
     private static class Entry {
         final int icon;
         final String title, cat;
         final Runnable open;
+        String syn = "";
         Entry(int icon, String title, String cat, Runnable open) {
             this.icon = icon; this.title = title; this.cat = cat; this.open = open;
         }
@@ -309,6 +313,16 @@ public class DeepSettingsActivity extends BaseListActivity {
         out.add(new Entry(R.drawable.ic_tune, "Customize quick settings",
                 getString(R.string.settings), () ->
                         startActivity(new Intent(this, QuickTilesActivity.class))));
+        // v1.4.37-beta11 (P2 fixup) — THE SYNONYM LAW: the hub's named
+        // search words ride the deep index now (the hub's index died with
+        // it): desktop/pc/computer find the Desktop site tile's customizer
+        // door; tampermonkey/greasyfork find the userscript manager; the
+        // gesture/swipe/pull words find the interaction toggles.
+        Entry desktop = new Entry(R.drawable.ic_desktop, "Desktop site",
+                "Quick settings", () ->
+                        startActivity(new Intent(this, QuickTilesActivity.class)));
+        desktop.syn = "desktop pc computer desktop site ua request tile";
+        out.add(desktop);
         Runnable appearance = () -> startActivity(new Intent(this, AppearanceActivity.class));
         out.add(new Entry(R.drawable.ic_droplet, getString(R.string.appearance),
                 getString(R.string.cat_appearance), appearance));
@@ -337,15 +351,28 @@ public class DeepSettingsActivity extends BaseListActivity {
                 getString(R.string.interaction), appearance));
         out.add(new Entry(R.drawable.ic_back, getString(R.string.edge_swipe),
                 getString(R.string.interaction), appearance));
+        // the gesture/swipe/pull synonyms ride the interaction rows
+        // (the hub's named search words, re-homed)
+        Entry edgeSyn = out.get(out.size() - 1);
+        edgeSyn.syn = "gesture swipe edge navigation back forward";
+        out.add(new Entry(R.drawable.ic_reload, getString(R.string.pull_to_refresh),
+                getString(R.string.interaction), appearance));
+        Entry ptrSyn = out.get(out.size() - 1);
+        ptrSyn.syn = "gesture swipe pull ptr refresh";
         out.add(new Entry(R.drawable.ic_arrow_down, getString(R.string.hide_bars_scroll),
                 getString(R.string.interaction), appearance));
         out.add(new Entry(R.drawable.ic_check, getString(R.string.haptics),
                 getString(R.string.interaction), appearance));
-        out.add(new Entry(R.drawable.ic_reload, getString(R.string.pull_to_refresh),
-                getString(R.string.interaction), appearance));
         out.add(new Entry(R.drawable.ic_edit, getString(R.string.long_press_actions),
                 getString(R.string.interaction), () ->
                         startActivity(new Intent(this, QuickActionsActivity.class))));
+        // v1.4.37-beta11 (P2 fixup) — the Animation-speed entry rides the
+        // deep index (the hub's search entry died with the hub; Appearance's
+        // Motion & feedback owns the row)
+        Entry anim = new Entry(R.drawable.ic_motion, "Animation speed",
+                getString(R.string.interaction), appearance);
+        anim.syn = "animation speed motion duration transitions";
+        out.add(anim);
 
         Runnable g = deep("general");
         out.add(new Entry(R.drawable.ic_search, getString(R.string.search_engine),
@@ -382,6 +409,12 @@ public class DeepSettingsActivity extends BaseListActivity {
         out.add(new Entry(R.drawable.ic_backup, "Weekly auto-backup",
                 getString(R.string.backup_export), () ->
                         startActivity(new Intent(this, BackupActivity.class))));
+        // v1.4.37-beta11 (P2 fixup) — the saved-pages list is searchable
+        // again (the hub's index was its only search door; THE HUB
+        // RETIREMENT took it — the Library tile re-homed the list itself)
+        out.add(new Entry(R.drawable.ic_offline, getString(R.string.offline_pages),
+                getString(R.string.cat_general), () ->
+                        startActivity(new Intent(this, OfflinePagesActivity.class))));
 
         Runnable t = deep("tabs");
         out.add(new Entry(R.drawable.ic_folder, getString(R.string.groups_position),
@@ -443,10 +476,12 @@ public class DeepSettingsActivity extends BaseListActivity {
         Runnable s = deep("scripts");
         out.add(new Entry(R.drawable.ic_script, getString(R.string.scripts_enabled),
                 getString(R.string.cat_scripts), s));
-        out.add(new Entry(R.drawable.ic_code, getString(R.string.userscripts),
+        Entry usrSyn = new Entry(R.drawable.ic_code, getString(R.string.userscripts),
                 getString(R.string.cat_scripts), () ->
                         startActivity(new Intent(this,
-                                com.bolt.browser.scripts.UserscriptsActivity.class))));
+                                com.bolt.browser.scripts.UserscriptsActivity.class)));
+        usrSyn.syn = "scripts userscript tampermonkey greasyfork gm monkey";
+        out.add(usrSyn);
 
         Runnable a = deep("advanced");
         out.add(new Entry(R.drawable.ic_mobile, getString(R.string.global_ua),
@@ -497,7 +532,8 @@ public class DeepSettingsActivity extends BaseListActivity {
             if (empty) return;
             for (Entry e : deepIndex()) {
                 if (!e.title.toLowerCase().contains(qq)
-                        && !e.cat.toLowerCase().contains(qq)) continue;
+                        && !e.cat.toLowerCase().contains(qq)
+                        && !e.syn.toLowerCase().contains(qq)) continue;
                 LinearLayout row = new LinearLayout(this);
                 row.setOrientation(LinearLayout.HORIZONTAL);
                 row.setGravity(Gravity.CENTER_VERTICAL);

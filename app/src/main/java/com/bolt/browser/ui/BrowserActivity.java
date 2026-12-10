@@ -17678,7 +17678,7 @@ public class BrowserActivity extends AppCompatActivity {
                 })));
         pageTiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_bookmark,
                 "Watch later", "The save-for-later queue: unread items first, tap to open and mark read.",
-                () -> menuAction(() -> startActivity(new Intent(this,
+                () -> menuAction(() -> launchStamped(new Intent(this,
                         com.bolt.browser.ui.WatchLaterActivity.class)))));
         pageTiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_print,
                 "Screenshot", "Capture the whole scrollable page as one PNG, saved to Downloads.",
@@ -17703,27 +17703,42 @@ public class BrowserActivity extends AppCompatActivity {
                 () -> menuAction(this::sleepOthersNow)));
 
         List<com.bolt.browser.util.CompactMenuGrid.Action> libTiles = new ArrayList<>();
+        // v1.4.37-beta11 (P2 fixup) — THE STAMP LAW: the satellite tiles
+        // (the sheet's Library grid + Watch later) launch through
+        // launchStamped now — the beta9 sheet redesign regressed the
+        // v1.4.14 incognito return law (a bookmark opened from the
+        // private side bounced into the NORMAL browser: plain
+        // startActivity carries no EXTRA_FROM_INCOGNITO stamp).
         libTiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_bookmark,
                 "Bookmarks", "Your saved pages — folders, drag-to-arrange, search.",
-                () -> menuAction(() -> startActivity(new Intent(this,
+                () -> menuAction(() -> launchStamped(new Intent(this,
                         com.bolt.browser.ui.BookmarksActivity.class)))));
         libTiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_history,
                 "History", "Everything you browsed — searchable, clearable per site.",
-                () -> menuAction(() -> startActivity(new Intent(this,
+                () -> menuAction(() -> launchStamped(new Intent(this,
                         com.bolt.browser.ui.HistoryActivity.class)))));
         libTiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_download,
                 "Downloads", "Files you downloaded — running, paused and finished.",
-                () -> menuAction(() -> startActivity(new Intent(this,
+                () -> menuAction(() -> launchStamped(new Intent(this,
                         com.bolt.browser.ui.DownloadsActivity.class)))));
+        // v1.4.37-beta11 (P2 fixup) — THE REACHABILITY LAW: the hub's
+        // Library grid was the saved-pages list's ONLY door, and THE HUB
+        // RETIREMENT deleted it — OfflinePagesActivity went orphan. The
+        // tile re-homes here beside Downloads (its own family).
+        libTiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_offline,
+                "Saved pages", "Pages you saved as offline copies — tap to open, "
+                        + "hold to delete.",
+                () -> menuAction(() -> launchStamped(new Intent(this,
+                        com.bolt.browser.ui.OfflinePagesActivity.class)))));
         libTiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_person,
                 "Workspaces", "Named spaces with their own tab sets — switch and the open "
                         + "tabs ride along.",
-                () -> menuAction(() -> startActivity(new Intent(this,
+                () -> menuAction(() -> launchStamped(new Intent(this,
                         com.bolt.browser.ui.WorkspacesActivity.class)))));
         libTiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_trash,
                 "Recently closed", "Closed tabs rest here for 7 days — restore one or the "
                         + "whole set.",
-                () -> menuAction(() -> startActivity(new Intent(this,
+                () -> menuAction(() -> launchStamped(new Intent(this,
                         com.bolt.browser.ui.TabTrashActivity.class)))));
         libTiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_power,
                 getString(R.string.exit_browser),
@@ -17836,7 +17851,7 @@ public class BrowserActivity extends AppCompatActivity {
             // v1.3.31 — the built-in authenticator: 2FA codes while signing in
             MenuRow auth = row(R.drawable.ic_lock, getString(R.string.authenticator),
                     "Two-factor codes built into the browser — paste a setup key or import from Google Authenticator.",
-                    v -> menuAction(() -> startActivity(new Intent(this,
+                    v -> menuAction(() -> launchStamped(new Intent(this,
                             com.bolt.browser.ui.AuthenticatorActivity.class))));
             try {
                 auth.value = String.valueOf(prefs.authEntries().length());
@@ -17845,7 +17860,7 @@ public class BrowserActivity extends AppCompatActivity {
             // v1.3.38 — the password vault (credential-gated).
             MenuRow pw = row(R.drawable.ic_lock, "Saved passwords",
                     "The login vault: encrypted with the Android keystore, gated by the device credential; save offers appear on sign-in forms.",
-                    v -> menuAction(() -> startActivity(new Intent(this,
+                    v -> menuAction(() -> launchStamped(new Intent(this,
                             com.bolt.browser.ui.PasswordVaultActivity.class))));
             try { pw.value = String.valueOf(com.bolt.browser.util.PasswordVault.count(this)); }
             catch (Throwable ignored) {}
@@ -17917,7 +17932,7 @@ public class BrowserActivity extends AppCompatActivity {
         rows.add(scripts);
         rows.add(row(R.drawable.ic_script, getString(R.string.manage_scripts),
                 "The userscript manager: install, edit, enable and disable Tampermonkey-style scripts.",
-                v -> menuAction(() -> startActivity(new Intent(this,
+                v -> menuAction(() -> launchStamped(new Intent(this,
                         com.bolt.browser.scripts.UserscriptsActivity.class)))));
         // GM_registerMenuCommand entries of the current page
         if (!scriptMenuCmds.isEmpty() && !t.isHome) {

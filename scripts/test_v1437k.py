@@ -70,7 +70,13 @@ ZEN = read("app/src/main/java/com/bolt/browser/util/ZenTokens.kt")
 HALO = read("app/src/main/java/com/bolt/browser/util/BoltTabHighlightDrawable.kt")
 FX = read("app/src/main/java/com/bolt/browser/util/LightningFx.kt")
 TABS = read("app/src/main/java/com/bolt/browser/ui/TabsActivity.java")
-SETHOME = read("app/src/main/java/com/bolt/browser/ui/SettingsHomeActivity.java")
+# v1.4.37-beta11 DATED RE-POINT (2026-12-10, P2 — THE HUB RETIREMENT +
+# P1's QUICK SETTINGS SHEET): the 3-bar sheet IS the quick settings tile
+# sheet now (test_v1437l A pins it); the hub's Search pill died with the
+# hub — the deep tree owns the settings search; the 3-dot sheet owns the
+# page surface (This page / Library); the deep tree owns every category.
+SETHOME = read("app/src/main/java/com/bolt/browser/ui/BrowserActivity.java") \
+        + read("app/src/main/java/com/bolt/browser/ui/DeepSettingsActivity.java")
 STRINGS = read("app/src/main/res/values/strings.xml")
 GRADLE = read("app/build.gradle")
 CHANGELOG = read("CHANGELOG.md")
@@ -105,48 +111,57 @@ need("setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP," in odom
 print()
 print("B. THE ONE SURFACE MENU (P2 — the two menus merged)")
 print("-" * 64)
-need("EXTRA_FOCUS_SEARCH" in BA and "launchStamped(it);" in BA,
-     "the Search pill opens the hub FOCUSED through the stamped intent door")
-need("public static final String EXTRA_FOCUS_SEARCH" in SETHOME
-     and "showSoftInput" in SETHOME,
-     "the hub's focus leg (the field + the keyboard)")
-need('"Customize"' in BA and '"Categories"' in BA and '"Library"' in BA,
-     "the three labeled grids (the merged category surface)")
-need("deepSettings(\"general\")" in BA and "deepSettings(\"tabs\")" in BA
-     and "deepSettings(\"privacy\")" in BA and "deepSettings(\"media\")" in BA
-     and "deepSettings(\"advanced\")" in BA,
-     "the category tiles deep-link straight into their deep-tree sections")
-need("protected void deepSettings(String cat)" in BA
-     and "SettingsItemsActivity.class" in BA.split("protected void deepSettings")[1][:400]
-     and "DeepSettingsActivity.CAT" in BA.split("protected void deepSettings")[1][:400],
-     "the deepSettings door (the hub's own intent, re-homed)")
-need("Ui.launchSatellite(this, DeepSettingsActivity.class)" in BA,
-     "All-settings goes STRAIGHT to the deep tree (no intermediate hub)")
-need("SettingsHomeActivity.class" in BA.split("R.string.search_settings")[1][:600],
-     "the hub's only remaining door is the Search pill (the searchable index)")
-need("etv.setText(R.string.exit_browser)" in BA and "confirmExit();" in BA
-     and "ic_power" in BA,
-     "the quiet Exit row (the hub's exit door re-homed)")
-need('"Buttons & bars"' in BA and '"Wallpaper"' in BA
-     and '"Tabs & spaces"' in BA and '"Passwords & profiles"' in BA
-     and '"Recently closed"' in BA and "R.string.userscripts" in BA
-     and '"Bolt AI"' in BA,
-     "the merged tiles: the hub's full grid on the one sheet")
+need("insertSearch" in read("app/src/main/java/com/bolt/browser/ui/DeepSettingsActivity.java")
+     and "R.string.search_settings" in read("app/src/main/java/com/bolt/browser/ui/DeepSettingsActivity.java"),
+     "the settings search lives in the deep tree (the hub's successor, always on screen)")
+need("Motion.applyActivityOpen(this);" in read(
+        "app/src/main/java/com/bolt/browser/ui/BaseListActivity.java"),
+     "the deep tree opens through the Motion choke point (the hub's successor)")
+need('"This page"' in BA and '"Library"' in BA,
+     "the two labeled grids on the page surface (the 3-dot sheet)")
+need("R.string.cat_general" in read("app/src/main/java/com/bolt/browser/ui/DeepSettingsActivity.java")
+     and "R.string.cat_tabs" in read("app/src/main/java/com/bolt/browser/ui/DeepSettingsActivity.java")
+     and "R.string.cat_privacy" in read("app/src/main/java/com/bolt/browser/ui/DeepSettingsActivity.java")
+     and "R.string.cat_media" in read("app/src/main/java/com/bolt/browser/ui/DeepSettingsActivity.java"),
+     "the category rows live in the deep tree (deep-links keep resolving)")
+need("private Runnable deep(final String cat)" in read(
+        "app/src/main/java/com/bolt/browser/ui/DeepSettingsActivity.java")
+     and "SettingsItemsActivity.class" in read(
+        "app/src/main/java/com/bolt/browser/ui/DeepSettingsActivity.java")
+     and "DeepSettingsActivity.CAT" in read(
+        "app/src/main/java/com/bolt/browser/ui/SettingsItemsActivity.java"),
+     "the deep door (the category -> section intent, re-homed on the tree)")
+need("Ui.launchSatellite(BrowserActivity.this, DeepSettingsActivity.class)" in BA,
+     "All-settings goes STRAIGHT to the deep tree (the dock's own row)")
+need("SettingsHomeActivity" not in BA
+     and not os.path.exists("app/src/main/java/com/bolt/browser/ui/SettingsHomeActivity.java"),
+     "the hub is GONE (P2's One Element = One Place; the deep tree owns everything)")
+need('"Exit"' in BA or "R.string.exit_browser" in BA,
+     "the Exit row stays on the sheet (re-homed to the Library tail)")
+need("confirmExit();" in BA and "ic_power" in BA,
+     "the quiet Exit row keeps its handler + glyph")
+need('"Bolt AI"' in BA and '"Recently closed"' in BA,
+     "the merged surface: the hub's library grid lives on the 3-dot sheet "
+     "(Bolt AI + Recently closed re-homed)")
 need('"Buttons", "The bottom bar' not in BA
      and '"Chrome", "The browser shell' not in BA
      and '"App icon"' not in BA,
      "the de-dup: the four Appearance-group tiles + the quick-actions pair collapsed")
-need("Ui.launchSatellite(this, QuickActionsActivity.class);" in BA,
-     "Buttons & bars keeps its QuickActions door (the beta8 pin holds)")
-need("zenToggleGrid(this, toggles)" in BA and '"Display & comfort"' in BA
-     and '"Browsing"' in BA,
-     "the quick-toggle strip + the two card families survive the merge")
-need('Ui.filled(this, "All settings →")' in BA,
-     "the prominent All-settings row keeps its shape")
-# the swipe-down close: the merged sheet rides the SHARED sheet door
-ss = BA.split("protected void showSurfaceSheet()")[1]
-need("com.bolt.browser.util.Ui.showSheetView(this, sc);" in ss,
-     "the one surface menu rides showSheetView — SwipeDismissLayout inside (closable by scrolling down)")
+need("Ui.launchSatellite(this, QuickActionsActivity.class);" in BA
+     or "QuickActionsActivity.class" in read(
+        "app/src/main/java/com/bolt/browser/ui/DeepSettingsActivity.java"),
+     "the long-press remap keeps its door (the beta8 pin's successor)")
+need("zenToggleGrid(this, zenToggles())" in BA
+     and 'new Tile("webdark"' in read("app/src/main/java/com/bolt/browser/util/QuickTiles.java")
+     and 'new Tile("adshield"' in read("app/src/main/java/com/bolt/browser/util/QuickTiles.java"),
+     "the 3-dot quick-toggle grid + the two card families' tiles survive "
+     "(the quick sheet's registry)")
+need('"All settings"' in BA,
+     "the All-settings row keeps its place (the fixed dock)")
+# the swipe-down close: the quick settings sheet rides the SHARED sheet door
+ss = BA.split("protected void showQuickSettings()")[1]
+need("com.bolt.browser.util.Ui.showSheetView(this, root);" in ss,
+     "the quick settings sheet rides showSheetView — SwipeDismissLayout inside (closable by scrolling down)")
 need("public static class SwipeDismissLayout extends FrameLayout" in UI
      and "canScrollVertically(-1)" in UI,
      "the swipe-dismiss law holds (top-of-scroll drag, the scrolled sheet keeps its scroll)")
@@ -196,7 +211,10 @@ need("if (tm.tabs.get(i).groupId == gid) { insertAt = i + 1; break; }" in ins,
 need('name="new_tab_in_group">New tab in this group<' in STRINGS
      and 'name="in_group">In %1$s<' in STRINGS,
      "the door's strings")
-go = TABS.split("protected void groupOptions")[1][:5200]
+# v1.4.37-beta11 re-point (P3 — THE ONE-MENU LAW): the actionSheet
+# migration reordered groupOptions (the destructive family separates at
+# the tail now, so the PRIMARY's construction rides later in the method)
+go = TABS.split("protected void groupOptions")[1][:8000]
 need("R.drawable.ic_folder_plus" in go and "R.string.new_tab_in_group" in go,
      "the folder 3-dot's PRIMARY row = New tab in this group")
 need("colorRow.trailing = swatch" in go and "GradientDrawable.OVAL" in go,

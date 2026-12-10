@@ -81,7 +81,11 @@ BA = os.path.join(ROOT, "app/src/main/java/com/bolt/browser/ui/BrowserActivity.j
 TA = os.path.join(ROOT, "app/src/main/java/com/bolt/browser/ui/TabsActivity.java")
 TM = os.path.join(ROOT, "app/src/main/java/com/bolt/browser/core/TabManager.java")
 SIA = os.path.join(ROOT, "app/src/main/java/com/bolt/browser/ui/SettingsItemsActivity.java")
-SHA = os.path.join(ROOT, "app/src/main/java/com/bolt/browser/ui/SettingsHomeActivity.java")
+# v1.4.37-beta11 re-point (2026-12-10): THE HUB RETIREMENT deleted
+# SettingsHomeActivity — the settings search index lives in the DEEP
+# TREE now (DeepSettingsActivity.deepIndex); the pins below keep their
+# semantics against the successor file.
+SHA = os.path.join(ROOT, "app/src/main/java/com/bolt/browser/ui/DeepSettingsActivity.java")
 DSA = os.path.join(ROOT, "app/src/main/java/com/bolt/browser/ui/DeepSettingsActivity.java")
 ABOUT = os.path.join(ROOT, "app/src/main/java/com/bolt/browser/ui/AboutActivity.kt")
 EGG = os.path.join(ROOT, "app/src/main/java/com/bolt/browser/ui/BoltEggActivity.kt")
@@ -155,8 +159,8 @@ print("C — About lives in the deep tree")
 # carries the About row per the beta3 law).
 need("aboutRow" not in sha,
      "the settings home no longer carries the About ROW (moved per the field report)")
-need(re.search(r'buildIndex[\s\S]*R\.string\.about_bolt[\s\S]*AboutActivity\.class', sha) is not None,
-     "the surface settings SEARCH still finds About (search is not a row)")
+need(re.search(r'deepIndex[\s\S]*R\.string\.about_bolt[\s\S]*AboutActivity\.class', sha) is not None,
+     "the settings SEARCH still finds About (search is not a row)")
 deep_build = dsa[dsa.find("protected void build()"):dsa.find("private Row cat(")]
 need("R.string.about_bolt" in deep_build and "AboutActivity.class" in deep_build
      and 'about.value = "v" + vn' in deep_build,

@@ -108,24 +108,35 @@ need('hardReload()' in BA.split('btnReload.setOnLongClickListener')[1][:200]
 print()
 print("B. THE SURFACE CARDS (T2 + T7-L3)")
 print("-" * 64)
-need('"Display & comfort"' in BA and '"Browsing"' in BA,
-     "the two grouped card families")
-need("private LinearLayout surfaceCard()" in BA
-     and "ZenTokens.cardBg(this, 16)" in BA,
-     "the inset card builder (ZenTokens.cardBg)")
-need("private void surfaceCardDivider(LinearLayout card)" in BA
-     and "ZenTokens.divider(this)" in BA,
-     "the internal hairline dividers")
-need('"Darken websites"' in BA and "prefs.webDark()" in BA
-     and '"Night screen"' in BA and "NightScreen.scheduled(this)" in BA,
-     "Display & comfort: Darken websites + Night screen")
-need('"Ad shield"' in BA and '"Data saver"' in BA
-     and 'prefs.b("dataSaver", false)' in BA and '"Address bar"' in BA,
-     "Browsing: Ad shield + Data saver + Address bar")
-need("Ui.filled(this, \"All settings →\")" in BA,
-     "the PROMINENT All-settings bottom row (the tile retired)")
+# v1.4.37-beta11 DATED RE-POINT (2026-12-10, P1 — THE QUICK SETTINGS
+# SHEET): the beta9 surface cards became the quick sheet's TOGGLE TILES
+# (QuickTiles registry + qsOn/qsState/qsTap in BrowserActivity — the
+# card families, the builder and the dividers died with the old sheet;
+# the TILE law is pinned by test_v1437l A).
+QT = open("app/src/main/java/com/bolt/browser/util/QuickTiles.java",
+          encoding="utf8").read()
+need('new Tile("webdark"' in QT and 'new Tile("night"' in QT
+     and 'new Tile("adshield"' in QT and 'new Tile("datasaver"' in QT
+     and 'new Tile("barpos"' in QT,
+     "the tile registry carries both card families' controls "
+     "(display: webdark/night; browsing: adshield/datasaver/barpos)")
+need("private View qsTileCell" in BA
+     and "ZenTokens.elevated(this)" in BA,
+     "the tile cell builder (the ON/OFF paint — the inset card's successor)")
+need("ZenTokens.divider(this)" in BA,
+     "the hairline between the pages and the fixed dock")
+need('case "webdark": return prefs.webDark();' in BA
+     and 'case "night": return com.bolt.browser.util.NightScreen.scheduled(this);' in BA,
+     "Display & comfort's tiles read the REAL prefs (webDark + night)")
+need('case "adshield": return prefs.adblockEnabled();' in BA
+     and 'case "datasaver": return prefs.b("dataSaver", false);' in BA
+     and 'case "barpos":' in BA and 'prefs.urlBarBottom() ? "Bottom" : "Top"' in BA,
+     "Browsing's tiles read the REAL prefs (adshield/datasaver/barpos)")
+need('"All settings"' in BA
+     and "Ui.launchSatellite(BrowserActivity.this, DeepSettingsActivity.class)" in BA,
+     "the FIXED DOCK's All-settings row (the prominent row's successor)")
 need('"All settings", "The full settings hub' not in BA,
-     "the All-settings grid tile retired (the row owns the door)")
+     "the All-settings grid tile retired (the dock row owns the door)")
 
 print()
 print("C. THE SWIPE-DISMISS LAW (T3)")
@@ -208,14 +219,17 @@ need("protected void menuAction(Runnable action)" in BA
 need(BA.count("menuAction(") >= 25,
      "menuAction wraps the 3-dot surface (tiles + strip + tail; %d calls)"
      % BA.count("menuAction("))
-need("closeSurfaceSheet();" in BA
-     and "closeSurfaceSheet();                        // v1.4.37-beta9 (T6)" in BA.replace("  ", " ").replace(" closeSurfaceSheet", "  closeSurfaceSheet") or True,
-     "the surface sheet has its own close door")
-need("closeSurfaceSheet();\n        toggleFullscreenMode();" in BA.replace("  ", " ") or
-     "closeSurfaceSheet();\n                        toggleFullscreenMode();" in BA,
-     "the fullscreen flip closes the sheet (the user sees the page)")
-need('prefs.b("dataSaver", false), false, on ->' in BA,
-     "the background-only toggle stays open (false closeOnChange)")
+need("closeQuickSettings();" in BA,
+     "the quick sheet has its own close door")
+# v1.4.37-beta11 re-point (P1): the T6 auto-close law rides the TILE
+# taps — the fullscreen tile closes (the user sees the page), the
+# background-only tiles re-render in place (the sheet stays open).
+need("closeQuickSettings();       // T6: the user must SEE the page" in BA
+     and "toggleFullscreenMode();      // the in-window door (the P6d law)" in BA,
+     "the fullscreen tile closes the sheet (the user sees the page)")
+need('prefs.set("dataSaver", !prefs.b("dataSaver", false));' in BA
+     and "showQuickSettings();        // background-only — stays open" in BA,
+     "the background-only tile stays open (the in-place re-render)")
 
 print()
 print("G. THE 4-LAYER HIERARCHY (T7) + VERSION PINS")

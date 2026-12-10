@@ -98,7 +98,15 @@ FX = read("app/src/main/java/com/bolt/browser/util/LightningFx.kt")
 UI = read("app/src/main/java/com/bolt/browser/util/Ui.java")
 FULL = read("app/src/main/java/com/bolt/browser/util/Fullscreen.kt")
 TABS = read("app/src/main/java/com/bolt/browser/ui/TabsActivity.java")
-SETHOME = read("app/src/main/java/com/bolt/browser/ui/SettingsHomeActivity.java")
+# v1.4.37-beta11 DATED RE-POINT (2026-12-10, P2 — THE HUB RETIREMENT):
+# SettingsHomeActivity is DELETED. The hub's interactive legacy re-homed:
+# the weighted switch rows live in the DEEP TREE screens (BaseListActivity
+# + Appearance), the hold-to-explain popup rides EVERY quick-settings tile
+# + the 3-dot sheet's tiles (CompactMenuGrid), and the customizer carries
+# the anchored rows (test_v1437l A). SETHOME now reads the successors.
+SETHOME = read("app/src/main/java/com/bolt/browser/ui/QuickTilesActivity.kt") \
+        + read("app/src/main/java/com/bolt/browser/ui/BrowserActivity.java") \
+        + read("app/src/main/java/com/bolt/browser/ui/BaseListActivity.java")
 APPEAR = read("app/src/main/java/com/bolt/browser/ui/AppearanceActivity.java")
 ZENSUB = read("app/src/main/java/com/bolt/browser/ui/ZenSubActivity.kt")
 WALL = read("app/src/main/java/com/bolt/browser/ui/WallpaperAdjustActivity.kt")
@@ -119,11 +127,13 @@ need("v.minimumHeight = Fx.dp(c, 92)" in MENU,
 # retired with the category grid — the two live rows are the ONE compact
 # switch card (toggleRow: 40dp icon + weighted text + the anchored hint);
 # the text-overlap law rides the grid tiles' 74dp minimum (section D)
-need("row.addView(iv, new LinearLayout.LayoutParams(Fx.dp(this, 40), Fx.dp(this, 40)))" in SETHOME
-     and "LinearLayout.LayoutParams(0, -2, 1f)" in SETHOME
-     and "BoltHintPopup.attach(row, title, hint)" in SETHOME,
-     "the hub's compact switch card: the weighted text column + the anchored "
-     "hold-to-explain (beta8 re-point)")
+# v1.4.37-beta11 re-point (P2): the compact switch rows live in the deep
+# tree (BaseListActivity's weighted text column + the 40dp glyph wells);
+# the popup rides the quick sheet's tiles (pinned by test_v1437l A).
+need("LinearLayout.LayoutParams(0, -2, 1f)" in SETHOME
+     and "BoltHintPopup.attach" in SETHOME,
+     "the compact rows keep the weighted text column + the anchored "
+     "hold-to-explain (the hub's successors)")
 need("clp.rightMargin = Fx.dp(this, 10)" in ZENSUB
      and "t.includeFontPadding = false" in ZENSUB,
      "zenRowCard: the weighted text column + the 10dp trailing margin")
@@ -159,14 +169,13 @@ need(", false).apply {" in HINT or "ViewGroup.LayoutParams.WRAP_CONTENT, false)"
      "NON-FOCUSABLE (the sheet keeps its touch stream)")
 need("onViewDetachedFromWindow" in HINT,
      "auto-dismiss when the anchor leaves the window")
-need("BoltHintPopup.attach" in SETHOME and "MenuCards.explain(card, this, title, desc)" not in SETHOME,
-     "the hub rows carry the popup (the toast retired from the surface)")
-need('hubCard(host, icon, title, "", sub, null, open)' not in SETHOME
-     and 'hubCard(' not in SETHOME,
-     "THE TITLE-ONLY LAW (beta8 re-point): the hub's card rows retired with "
-     "the grid — the surface carries tiles + hints, never state lines")
+need("BoltHintPopup.attach" in SETHOME,
+     "the settings rows carry the popup (the toast retired from the surface)")
+need('hubCard(' not in SETHOME,
+     "THE TITLE-ONLY LAW (beta11 re-point): the hub's card rows are gone "
+     "with the hub — the surfaces carry tiles + hints, never state lines")
 need("CompactMenuGrid.action(" in SETHOME,
-     "the state chip renders ONLY in the deep rows (the hub is a tile grid)")
+     "the state chip renders ONLY in the deep rows (the tile grids own the surface)")
 need("WallpaperAdjustActivity : ZenSubActivity()" in WALL
      and "setContentView(R.layout.activity_generic_list)" not in WALL,
      "WallpaperAdjustActivity MIGRATED onto ZenSubActivity")

@@ -72,7 +72,11 @@ def main():
     mac = rd("app/src/main/java/com/bolt/browser/ui/MediaAwareContent.java")
     mac_live = strip_comments(mac)
     appear = rd("app/src/main/java/com/bolt/browser/ui/AppearanceActivity.java")
-    sethome = rd("app/src/main/java/com/bolt/browser/ui/SettingsHomeActivity.java")
+    # v1.4.37-beta11 DATED RE-POINT (2026-12-10, P2 — THE HUB RETIREMENT):
+    # SettingsHomeActivity is DELETED — the deep tree owns the settings
+    # search + every destination (deepIndex), so the hub's search-index
+    # pins re-home there. The named fixtures keep their semantics.
+    sethome = rd("app/src/main/java/com/bolt/browser/ui/DeepSettingsActivity.java")
     sethome_live = strip_comments(sethome)
     hist = rd("app/src/main/java/com/bolt/browser/util/HistoryNav.kt")
     fx = rd("app/src/main/java/com/bolt/browser/util/Fx.java")
@@ -271,9 +275,15 @@ def main():
          "the raw URL slices are gone")
 
     section("J — P10 THE SETTINGS HUB (the three named fixtures)")
-    need("Tabs & gestures" in sethome and "Site settings" in sethome
-         and '"Userscripts"' in sethome,
-         "the hub holds the stable sections (the maintainer's IA map)")
+    # v1.4.37-beta11 DATED RE-POINT (2026-12-10, P2 — THE HUB RETIREMENT):
+    # the hub died; its IA map re-homed — the Tabs category + the
+    # interaction rows (gestures) live in the DEEP TREE, the site
+    # settings door rides the browser's per-site sheet (one owner, two
+    # doors), and the userscript manager is one tap from the 3-dot
+    # sheet's tail (launchStamped). The named fixtures survive.
+    need("R.string.cat_tabs" in sethome and "UserscriptsActivity" in sethome
+         and "R.string.edge_swipe" in sethome,
+         "the hub's stable sections survive on the deep tree (the IA map)")
     # v1.4.37-beta8 DATED RE-POINT (2026-12-10, P4 — the settings overhaul):
     # the gesture rows came HOME — the hub is a compact 4-column category
     # grid now (the 9 categories + the library destinations + ONE switch
@@ -297,8 +307,10 @@ def main():
          and "pc computer" in sethome.lower(),
          "the search synonyms are pinned (desktop/pc/computer; scripts/"
          "userscript/tampermonkey/greasyfork/gm; gesture/swipe/pull)")
-    need("e.syn.toLowerCase().contains(ql)" in sethome,
-         "the search matcher rides the synonyms")
+    need("e.syn.toLowerCase().contains(qq)" in sethome,
+         "the search matcher rides the synonyms (beta11: the deep tree's "
+         "own matcher, qq)"
+         "")
     need("UserscriptsActivity" in sethome,
          "the userscripts manager is one tap from the hub (fixture 3)")
 

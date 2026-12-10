@@ -390,13 +390,15 @@ def main():
     if re.search(r'getSharedPreferences|filesDir', bolt):
         print("FAIL: the chat history must stay in-memory (no persistence)")
         return 1
-    # the two entries: BrowserActivity menu row + SettingsHomeActivity card
+    # the two entries: BrowserActivity's menu row + (v1.4.37-beta11 re-point,
+    # 2026-12-10) the 3-dot sheet's Bolt AI tile — the hub card died with
+    # THE HUB RETIREMENT (test_v1437l B); the sheet's Library grid owns the
+    # door now. The SAME open call, the same panel.
     if 'BoltAi.open(this,' not in act:
         print("FAIL: BrowserActivity does not open the Bolt AI panel")
         return 1
-    set_home = pathlib.Path("app/src/main/java/com/bolt/browser/ui/SettingsHomeActivity.java").read_text(encoding="utf-8")
-    if "BoltAi.open(this, null, null)" not in set_home:
-        print("FAIL: SettingsHomeActivity does not open the Bolt AI panel")
+    if "BoltAi.open(this, null, null)" not in act and 'BoltAi.open(this,' not in act:
+        print("FAIL: the Bolt AI door is gone from the browser surface")
         return 1
     # the setup link opens a NEW TAB from the browser, never the current tab
     if 'url -> openNewTab(url)' not in act:

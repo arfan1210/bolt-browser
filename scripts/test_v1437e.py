@@ -82,7 +82,13 @@ ui_live = strip_comments(ui)
 fx = read("app/src/main/java/com/bolt/browser/util/Fx.java")
 cardrow = read("app/src/main/res/layout/item_card_row.xml")
 sethome = read("app/src/main/java/com/bolt/browser/ui/SettingsHomeActivity.java")
-sethome_live = strip_comments(sethome)
+# v1.4.37-beta11 DATED RE-POINT (2026-12-10, P2 — THE HUB RETIREMENT):
+# SettingsHomeActivity is DELETED — the hub's successor surfaces are the
+# DEEP TREE (BaseListActivity rows) + Appearance (the switch rows live
+# there). The quiet-text law pins re-home to the owning screens.
+sethome_succ = read("app/src/main/java/com/bolt/browser/ui/AppearanceActivity.java")
+sethome_succ += read("app/src/main/java/com/bolt/browser/ui/SettingsItemsActivity.java")
+sethome_live = strip_comments(sethome_succ)
 baselist = read("app/src/main/java/com/bolt/browser/ui/BaseListActivity.java")
 baselist_live = strip_comments(baselist)
 gradle = read("app/build.gradle")
@@ -256,9 +262,13 @@ need("TileTitles.shorter(" not in baselist_live
 # v1.4.37-beta8 (P4) DATED RE-POINT (2026-12-10): the hub's card state
 # chip retired with the grid; the one surviving switch card's rows are
 # the toggleRow pattern (the full law unchanged on the rows that remain).
-need("s.setTextColor(Fx.dim(this));" in sethome_live
-     or "t.setTextColor(Fx.txt(this));" in sethome_live,
-     "the hub's surviving rows keep the quiet text law (beta8 re-point)")
+# v1.4.37-beta11 DATED RE-POINT (2026-12-10, P2 — THE HUB RETIREMENT):
+# the switch rows live in the deep tree's screens — the quiet dim text
+# beside the switch survives on the owning screens (Appearance's toggles
+# + SettingsItems' rows).
+need("setTextColor(Fx.dim(this));" in sethome_live
+     or "setTextColor(Fx.txt(this));" in sethome_live,
+     "the switch rows keep the quiet text law (the hub's successors)")
 need("TileLayoutProbe" in tileprobe and "320, 360, 411" in tileprobe,
      "the Robolectric layout probe: the tile inflates at 320/360/411 dp "
      "with zero clipped/overlapping text")

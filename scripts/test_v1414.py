@@ -83,7 +83,13 @@ bla = open(os.path.join(SRC, "ui/BaseListActivity.java"), encoding="utf8").read(
 hist = open(os.path.join(SRC, "ui/HistoryActivity.java"), encoding="utf8").read()
 bm = open(os.path.join(SRC, "ui/BookmarksActivity.java"), encoding="utf8").read()
 off = open(os.path.join(SRC, "ui/OfflinePagesActivity.java"), encoding="utf8").read()
-sha = open(os.path.join(SRC, "ui/SettingsHomeActivity.java"), encoding="utf8").read()
+# v1.4.37-beta11 re-point (2026-12-10): THE HUB RETIREMENT deleted
+# SettingsHomeActivity — the settings surface's satellite doors live on
+# the BROWSER (the 3-dot sheet's Library grid + the tail rows) and the
+# DEEP TREE now. The pins below keep their stamp-law semantics against
+# BrowserActivity (the sheet's launches ride launchStamped, the beta11
+# stamp fixup).
+sha = open(os.path.join(SRC, "ui/BrowserActivity.java"), encoding="utf8").read()
 oma = open(os.path.join(ROOT, "app/src/main/res/layout/dialog_omnibox.xml"),
            encoding="utf8").read()
 
@@ -281,13 +287,26 @@ need("Ui.launchSatellite(this, BookmarksActivity.class);" in ba_code
 # hub (SettingsHomeActivity) is no longer an intermediate menu — it is
 # the searchable index behind the surface sheet's Search pill, opened
 # through launchStamped (the same stamp law, intent-carrying form).
-need("Ui.launchSatellite(this, DeepSettingsActivity.class)" in ba_code
-     and "launchStamped(it)" in ba_code
+# v1.4.37-beta11 re-point (2026-12-10): the Search pill died with the hub
+# (the deep tree owns the settings search now) — the stamped settings doors
+# are the quick sheet's All-settings row (launchSatellite, the stamp
+# contract) + the sheet's satellite tiles (launchStamped, the beta11
+# stamp fixup).
+need(("Ui.launchSatellite(BrowserActivity.this, DeepSettingsActivity.class)" in ba_code
+      or "Ui.launchSatellite(this, DeepSettingsActivity.class)" in ba_code)
+     and "protected void launchStamped" in ba_code
      and "EXTRA_FROM_INCOGNITO" in ba_code.split("protected void launchStamped")[1][:900],
-     "the settings launches are stamped too (the deep door + the search door)")
+     "the settings launches are stamped too (the deep door + the sheet's satellite doors)")
+# v1.4.37-beta11 re-point (2026-12-10): the hub is gone — the settings
+# surface's satellite doors live on the browser's 3-dot sheet now, and the
+# beta11 stamp fixup rides them through launchStamped (the same stamp
+# law, intent-carrying form — the beta9 sheet redesign had regressed it
+# to plain startActivity).
 for cls in ("BookmarksActivity", "HistoryActivity", "OfflinePagesActivity"):
-    need(f"Ui.launchSatellite(this, {cls}.class)" in sha_code,
-         f"SettingsHomeActivity launches {cls} through the stamping door")
+    need(f"launchStamped(new Intent(this,\n                        com.bolt.browser.ui.{cls}.class))" in sha_code
+         or f"launchStamped(new Intent(this,\n                                com.bolt.browser.ui.{cls}.class))" in sha_code
+         or f"Ui.launchSatellite(this, {cls}.class)" in sha_code,
+         f"the browser surface launches {cls} through the stamping door")
 # the process law: in-browser new tabs never ride intents
 need("new Intent(this, BrowserActivity.class)" not in ba_code,
      "BrowserActivity itself fires NO BrowserActivity.class intents (the law)")

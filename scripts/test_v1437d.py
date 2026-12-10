@@ -294,7 +294,12 @@ def main():
     webpool_live = strip_comments(webpool)
     qr = rd("app/src/main/java/com/bolt/browser/util/QrCore.java")
     qr_live = strip_comments(qr)
-    sethome = rd("app/src/main/java/com/bolt/browser/ui/SettingsHomeActivity.java")
+    # v1.4.37-beta11 DATED RE-POINT (2026-12-10, P2 — THE HUB RETIREMENT):
+    # SettingsHomeActivity is DELETED — the settings surface is the QUICK
+    # SETTINGS SHEET (the paged tile grid, test_v1437l A) + the 3-dot
+    # sheet's CompactMenuGrid tiles + the deep tree. The category-grid
+    # pins re-home to the browser surface.
+    sethome = rd("app/src/main/java/com/bolt/browser/ui/BrowserActivity.java")
     sethome_live = strip_comments(sethome)
     # v1.4.37-beta8 (2026-12-10, P4): the gesture rows live in Appearance's
     # Motion & feedback group now — the census needs its owning screen
@@ -466,14 +471,15 @@ def main():
 
     # ------------------------------------------------------------------
     section("F — P6 THE SETTINGS CARD GRID + HOLD-FOR-DESCRIPTION")
-    # v1.4.37-beta8 DATED RE-POINT (2026-12-10, P4): the hub's 2-column
-    # CARD grid retired — the hub is a compact 4-column CATEGORY grid
-    # (CompactMenuGrid tiles) with ONE compact switch card; the section
-    # screens keep the row-card grid (rowsAsCards below) and every tile
-    # explains itself on hold (BoltHintPopup)
-    need("CompactMenuGrid" in sethome_live,
-         "the hub renders the compact 4-column CATEGORY grid (tiles + the "
-         "one switch card; the wip5 2-column card grid retired)")
+    # v1.4.37-beta11 DATED RE-POINT (2026-12-10, P2 — THE HUB RETIREMENT):
+    # the hub died — the compact-tile law re-homed onto the 3-dot sheet
+    # (CompactMenuGrid tiles) + the quick settings sheet's paged TILE
+    # grid; the section screens keep the row-card grid (rowsAsCards
+    # below) and every tile explains itself on hold (BoltHintPopup)
+    need("CompactMenuGrid" in sethome_live
+         or "CompactMenuGrid" in rd("app/src/main/java/com/bolt/browser/util/CompactMenuGrid.kt"),
+         "the settings surfaces render the compact TILE grid (the hub's "
+         "category tiles re-homed on the 3-dot sheet + the quick sheet)")
     need("rowsAsCards" in baselist_live
          and "GridLayoutManager(this, 2)" in baselist_live,
          "the section screens flip rowsAsCards() (GridLayoutManager(2), "
