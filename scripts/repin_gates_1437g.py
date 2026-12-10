@@ -3,7 +3,7 @@
 
 THE VERIFICATION LAW: old gates may be re-pointed WITH DATED NOTES, never
 silently weakened. The wip7 round (THE ZEN CALM REFACTOR — the second
-1.4.37-beta6 refresh) keeps versionName "1.4.37-beta9" (the same beta
+1.4.37-beta6 refresh) keeps versionName "1.4.37-beta10" (the same beta
 name; the beta6 pre-release asset gets REPLACED with the calm build) and
 BUMPS versionCode 152 -> 153 so the refresh installs over the neon beta6
 (a same-code asset swap would not update for anyone who already installed

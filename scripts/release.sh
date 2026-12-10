@@ -889,8 +889,18 @@ python3 scripts/test_v1437i.py
 # tasks: the top-bar reload/stop return, the surface cards, the
 # swipe-dismiss law, the full-screen lightning, the soft ring, the
 # auto-close law, the 4-layer menu hierarchy; versionCode 156 / versionName
-# 1.4.37-beta9)
+# 1.4.37-beta9 — the ring + core pins re-pointed 2026-12-10 by beta10's
+# P1/P3 below)
 python3 scripts/test_v1437j.py
+# v1.4.37-beta10 (the maintainer's four-task round: the HOME-FOOTPRINT LAW
+# — the tab-count badge's thick ring back + the 26dp home-glyph box; THE
+# ONE SURFACE MENU — the two redundant settings menus merged onto the
+# 3-bar's sheet, the hub becomes the searchable index, swipe-down close;
+# THE THEME-ACCORDANCE LAW — the Arc-Pulse halo + the Lightning FX follow
+# the live theme accent; THE ZEN ACTION SHEET + THE NEW-TAB-IN-GROUP DOOR
+# — the redesigned tab/group menus + opening new tabs inside any folder;
+# versionCode 157 / versionName 1.4.37-beta10)
+python3 scripts/test_v1437k.py
 mark gates
 fi
 

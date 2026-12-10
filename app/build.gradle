@@ -148,8 +148,17 @@ android {
         // the bottom tab strip + the surface trigger, the compact grid, the
         // Arc-Pulse halo, BoltHintPopup, LightningFx + the sound law.
         // Full mechanics: scripts/test_v1437h.py (the 99th rung).
-        versionCode 156
-        versionName "1.4.37-beta9"
+        // v1.4.37-beta10 (the maintainer's four-task round, 2026-12-10):
+        // THE HOME-FOOTPRINT LAW (the tab-count badge: the thick ring back
+        // + the 26dp home-glyph box), THE ONE SURFACE MENU (the two
+        // redundant settings menus merged onto the 3-bar's sheet; the hub
+        // becomes the searchable index), THE THEME-ACCORDANCE LAW (the
+        // Arc-Pulse halo + the Lightning FX follow the live theme accent),
+        // THE ZEN ACTION SHEET + THE NEW-TAB-IN-GROUP DOOR (the redesigned
+        // tab/group menus + opening new tabs inside any folder).
+        // Full mechanics: scripts/test_v1437k.py (the 102nd rung).
+        versionCode 157
+        versionName "1.4.37-beta10"
         // v1.3.73 — THE SIZE LAW (user-set): the base APK must stay super
         // light (≤ 5-6 MB). v1.3.72 shipped ML Kit's bundled OCR models and
         // hit 23.4 MB — that is out of budget. OCR is now on-demand

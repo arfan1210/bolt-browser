@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_v1437h.py — the v1.4.37-beta7 gate (ELECTRIC ZEN — the motion +
 thumb-zone round). Pins the Gemini field-audit round on top of the wip7
-calm tree (versionCode 156 / versionName "1.4.37-beta9"; the beta7
+calm tree (versionCode 157 / versionName "1.4.37-beta10"; the beta7
 PRE-RELEASE on BOTH repos, /latest keeps serving 150/1.4.36):
 
   A  THE TEXT-OVERLAP LAWS (the audit's fontScale round): zenToggleGrid
@@ -53,7 +53,7 @@ PRE-RELEASE on BOTH repos, /latest keeps serving 150/1.4.36):
      crossfade (TransitionDrawable 220ms + the paint-signature guard);
      the HoverButton magnetic edge snap; the warm wallpaper inks;
      confirmExit's stock AlertDialog retired (the choice sheet)
-  H  VERSION PINS: 156 / 1.4.37-beta9 + the CHANGELOG section
+  H  VERSION PINS: 157 / 1.4.37-beta10 + the CHANGELOG section
 """
 import os
 import re
@@ -185,7 +185,12 @@ need("index * 28L" in GRID and "coerceAtMost(280L)" in GRID
      "glide — beta8's Motion re-point; Off renders at rest)")
 need("BoltHintPopup.attach(cell" in GRID and "MenuCards.press(cell)" in GRID,
      "every tile: the hold-to-explain + the shared press")
-need("CompactMenuGrid.build(this, tiles)" in BA,
+# v1.4.37-beta10 DATED RE-POINT (2026-12-10, P2 — THE ONE SURFACE MENU):
+# the pin's text shape rode the SURFACE sheet's tiles variable (renamed
+# customize/cats/lib with the merged grids — test_v1437k section B pins
+# those); the 3-dot menu's own grid (showMainMenu) builds pageTiles —
+# the shape this label always meant.
+need("CompactMenuGrid.build(this, pageTiles)" in BA,
      "showMainMenu renders the grid tier")
 need('"Desktop"' in BA and "rows.add(desk)" not in BA,
      "the Desktop ROW retired (the tier-1 toggle owns it — One Element = One Place)")
@@ -197,8 +202,17 @@ need("openNewTab(null)" in BA and "takeFullShot()" in BA and "sleepOthersNow()" 
 section("E. THE ARC-PULSE HALO")
 need("BoltTabHighlightDrawable" in HALO and "SweepGradient" in HALO,
      "BoltTabHighlightDrawable.kt (the sweep orbit)")
-need("0xFFFFE4C4" in HALO and "0xFFE9D5FF" in HALO,
-     "the spark heads (warm gold / electric violet-white)")
+# v1.4.37-beta10 DATED RE-POINT (2026-12-10, P3 — THE THEME-ACCORDANCE
+# LAW, the maintainer's field ask: "Tabs highlight animation does not
+# change to match the other themes of the browser"): the hardcoded spark
+# pair (0xFFFFE4C4 gold / 0xFFE9D5FF violet-white) is GONE — the spark
+# head DERIVES from the live theme accent now (ColorUtils.blendARGB at
+# 0.62 toward white; ZenTokens.accent reads Fx.accent), so the halo
+# follows the browser's theme on every skin; pinned fully by test_v1437k
+# section C.
+need("blendARGB(accent, 0xFFFFFFFF.toInt(), 0.62f)" in HALO
+     and "0xFFFFE4C4" not in HALO and "0xFFE9D5FF" not in HALO,
+     "the spark heads DERIVE from the live accent (the theme-accordance law)")
 need("3200L" in HALO and "ValueAnimator.INFINITE" in HALO,
      "the 3.2s seamless loop")
 need("paintFill: Boolean" in HALO and "if (paintFill)" in HALO,
@@ -273,9 +287,9 @@ need("Ui.choiceSheet(this, getString(R.string.exit_browser)" in BA,
 
 # ---------------------------------------------------------------- H
 section("H. VERSION PINS")
-need("versionCode 156" in GRADLE, "versionCode 156")
-need('versionName "1.4.37-beta9"' in GRADLE, 'versionName "1.4.37-beta9"')
-need(re.search(r"## \[1\.4\.37-beta9\]", CHANGELOG) is not None,
+need("versionCode 157" in GRADLE, "versionCode 157")
+need('versionName "1.4.37-beta10"' in GRADLE, 'versionName "1.4.37-beta10"')
+need(re.search(r"## \[1\.4\.37-beta10\]", CHANGELOG) is not None,
      "the CHANGELOG carries the beta8 section")  # v1.4.37-beta8 re-point (2026-12-10): the tree moved to 155/beta8, so this history gate rides the CURRENT pin (the beta7 section stays checked by test_v1437i's own pins)
 
 print()

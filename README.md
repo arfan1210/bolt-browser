@@ -444,6 +444,45 @@ patches in `download/` BEFORE risky ops), and the keystore discipline
 any use). The v1.4.29 session then proved the recovery path end to
 end in a fresh sandbox.
 
+**v1.4.37-beta10 — THE MAINTAINER'S FOUR-TASK ROUND** (the fortieth
+session, 2026-12-10; full mechanics: test_v1437k.py the 102nd rung +
+CHANGELOG [1.4.37-beta10]). Four field asks, every one inspected-first.
+P1 — THE HOME-FOOTPRINT LAW: beta9's soft ring REVERSED (the 2dp
+full-brightness stroke back in applyGlassGlyphs, the XML fallback 1.5dp)
+and the badge's box shrunk to the home glyph's 26dp footprint (a 10dp
+inset pair, painter + XML; the numeral 13sp / 11.5sp at "99+") — the
+badge matches the bar marks' weight. P2 — THE ONE SURFACE MENU: the two
+redundant settings menus (the 3-bar's surface sheet + the opera-style
+hub) merged onto the one sheet — the Search pill opens the hub FOCUSED
+(it is the searchable index now, never an intermediate menu), the
+quick-toggle strip + the two cards stay, THREE LABELED GRIDS (Customize
+/ Categories / Library) carry every tile from both menus de-duplicated
+(the four Appearance-group tiles collapsed — they opened the same
+screen), All-settings goes STRAIGHT to the deep tree, the quiet Exit
+row re-homes the hub's exit door; launchStamped(Intent) carries the
+satellite stamp for intent-bearing doors; the merged sheet rides
+showSheetView = SwipeDismissLayout (closable by scrolling down, the
+beta9 T3 law). P3 — THE THEME-ACCORDANCE LAW: ZenTokens.accent reads
+the LIVE resolved accent (Fx.accent) + onAccent delegates to the
+contrast-aware reader, and the halo's spark head + the lightning's core
+DERIVE from the accent (blendARGB 0.62 toward white) — the whole zen
+family follows the browser's theme (the Zen skin's look byte-identical;
+the incognito violet untouched). P4 — THE ZEN ACTION SHEET
+(Ui.actionSheet: glyph wells + the grouped inset card + the destructive
+red tail + the filled primary row) re-homes the group/member/card menus
+(handlers byte-identical; choiceSheet stays the picker family) and THE
+NEW-TAB-IN-GROUP DOOR lands (two doors, one handler: the folder 3-dot's
+primary + the group sheet's filled row; seeded, inserted after the
+folder's last member, active, opened). DATED RE-POINTS: test_v1437j D/E
+(the derived core + the reversed ring), test_v1437h E (the spark
+derivation) + the grid-tier shape (the surface tiles renamed), v1414's
+stamped settings door; the sweep repin_gates_1437k.py (70 files to
+157/beta10). ENVIRONMENT: the sixth recycle ate the toolchain —
+setup_toolchain.sh rebuilt it lossless (the checkout survived; the JDK
+regrafted from the Debian debs, Gradle + SDK re-fetched). VERIFIED:
+assembleDebug green on every problem; the full ladder + the Robolectric
+suite + the signed APK in this session's release run.
+
 **v1.4.37-beta9 — GEMINI'S INTERACTION + HIERARCHY** (the thirty-ninth
 session, 2026-12-10; full mechanics: test_v1437j.py the 101st rung +
 CHANGELOG [1.4.37-beta9]). The maintainer passed Gemini's THIRD audit —
@@ -598,109 +637,47 @@ sweeps missed); the FULL Robolectric suite 57/57; the APK signed with
 the maintainer's key, 3,556,325 B — a mere +1,212 B over the calm beta6
 (the whole motion round fits in a kilobyte; the size law holds).
 
-**v1.4.37-beta6 wip7 — THE ZEN CALM REFACTOR** (the thirty-sixth
-session, 2026-12-09; full mechanics: test_v1437g.py + CHANGELOG
-[1.4.37-beta6] WIP 7). The maintainer's revised Gemini spec (the calm,
-frameless, single-surface Zen minimalism, a whole-codebase consistency
-pass) re-tuned the wip6 neon round the same day. NEW `util/ZenTokens.kt`
-— the single source of truth: the WARM NEUTRAL palette (canvas
-#131315/#F6F5F2, card #1C1C1F/#FFFFFF, elevated #252529/#ECEAE4,
-hairlines 9%-white/8%-black, text #F2F1EE/#1A1A1C, ONE calm accent
-#E8846B/#D4644A, private violet #A78BFA) + the spatial law (16dp screen /
-16x14dp cards / 8dp items / 20dp sections / 16-24-999dp radii / 0dp
-elevation — hairlines are the ONLY separator); the neon cyan, the indigo
-pair and the icy blue-blacks are GONE from the tree (Volt.kt delegates;
-the gradient paints SOLID). THE DE-DUPLICATED CAPSULE (One Element = One
-Place): the top bar IS the capsule — shield / domain / tab count /
-overflow; the tune/reload/more buttons, the bottom tabs square and the
-settings satellite RETIRED (Reload rides the overflow's top row + PTR via
-zenReload — the v1.4.35 laws verbatim; the shield never swaps to the
-incognito hat; QuickActions merges menu+more into "overflow").
-BoltArcMenu.kt DELETED — the ZEN QUICK SHEET (the rebuilt main menu): the
-4-toggle quick grid (Ad Shield / Reader / Desktop / Night) over the clean
-action list + the grouped tail (every retired card home-ported as a row —
-reachability is law; MenuCards.explain = a non-modal toast). THE ZEN
-DECK: [ Tabs / Workspaces ] | [ Private ] segments, the floating dock
-[ Trash | + New Tab | More ], 16dp cards + 1px hairline + the 1.5dp
-accent outline on the active tab; THE TAB-TRASH FIX: the ambiguous combo
-button (only ever ran restoreAll) became Restore All + Empty Trash
-(choice-sheet confirmed). THE SUB-SCREEN SYSTEM: NEW ui/ZenSubActivity
-(0dp bar + 1px hairline + 18sp title + canvas); the seven generic-list
-screens migrated; the nested card strips retired; BaseListActivity
-aligned — ONE column of GROUPED INSET CARDS, FULL clear titles (the
-Opera tiles + TileTitles' abbreviations RETIRED); the WORKSPACES
-CONSOLIDATION (Profiles + Sessions under the ONE door); THE POPUP
-ELIMINATION (every stock AlertDialog in the spec's named files → the zen
-sheets; THE SHEET-DISMISS LAW: capture Ui.showSheet's returned Dialog —
-a walk-up-the-view-chain helper can never reach it). THE SILENT-BREAK FIX
-(inherited): the wip6 P7 README compression had quietly broken the
-v1432/1433/1434 read-back pins AFTER that round's 97/97 verification —
-found red on arrival, re-pointed honestly. VERIFIED: the FULL ladder
-98/98 ALL GREEN (test_v1437g.py the 98th rung + the dated re-points:
-v1437f wholesale, v1437e, v1435b, v149, v1391/1393/1395, v1386, v1378,
-v1432/33/34; repin_gates_1437g.py — versionCode only 152→153); the FULL
-Robolectric suite 57/57; the release APK re-signed with the maintainer's
-key (apksigner-verified bcd57eb4…8ae4 BEFORE the publish): 3,555,113 B —
-1,944 B LIGHTER than the neon beta6 (the size law holds). The beta6
-PRE-RELEASE on BOTH repos is REPLACED with the 153 build; /latest keeps
-serving 150/1.4.36; the real 1.4.37 still waits on the re-test GREEN.
-
-**v1.4.37-beta6 — THE NEON UI-OVERHAUL ROUND** (the thirty-fifth
-session, 2026-12-09, wip6; superseded same-day by the wip7 ZEN re-tune
-above — full mechanics: test_v1437f.py + CHANGELOG [1.4.37-beta6]). The
-maintainer's Gemini "Obsidian Voltage / Daylight Paper" master spec made
-real: Voltage the SIXTH skin (id 5) + the NEW DEFAULT (`i("skin", 5)`;
-SKIN_IDS decoupled so the stored pref never renumbers); every exact
-token/spring/gesture in `util/Volt.kt` (the springs 0.78/400 +
-0.65/1500 + 0.68/400 + the 25ms stagger on a native Euler runner, ZERO
-new dependencies); THE BOLT CAPSULE (the floating glass pill: the
-gradient bolt trigger, THE DOMAIN LAW + "Search or enter URL", the
-counter chip, the 2.5dp sparkline, the 50dp->34dp scroll collapse
->24dp down/>12dp up on the smooth spring — the bars-hide laws untouched,
-bars return EXPANDED; the swipe scrub 0.28x clamped 120dp + the snappy
-spring home); THE BOLT ARC (the 5-node radial quick-menu, mirrored
-DOWN-RIGHT for the top-docked capsule, every node an EXISTING handler —
-the site-adblock toggle law verbatim, the per-host desktop override,
-openReader, the satellites; Back owns dismissal); THE VOLT TAB DECK (the
-obsidian canvas, the SpaceChip law 14% white, the gradient +New-Tab pill
-with the SAME handler, the 20dp glass cards, the spec's swipe law:
-rotation dX/28 ±12°, alpha 1-|dX|/500 floor 0.25 — Volt only); THE VOLT
-START PAGE (the ambient glow NEVER over a custom wallpaper, the gradient
-BOLT wordmark, THE SHIELD TELEMETRY PILL — the REAL blocked count via
-VoltStats' two network-veto arms + the LABELED ~15KB/request ESTIMATE, a
-zero counter never fakes a number; the 6x7 paged matrix geometry
-UNCHANGED). ENVIRONMENT LESSONS: THE LIBCURL EXTRAHEADER CORPSE (never
-set git http.<url>.extraheader here — the push URL with credentials is
-the working transport), THE RECYCLED TRANSFORMS CACHE (delete
-.gradle-home/caches/8.9/transforms when the recycle eats its
-metadata.bin), THE VERSIONCODE PIN SHAPES (sweeps must cover the regex +
-comparison forms). THE KEYSTORE NOTE: the re-attached "rotated" password
-note describes a DIFFERENT copy — the re-uploaded keystore is
-byte-identical to the beta5 signer and the beta5 password opens it.
-Gates: test_v1437f.py (the 97th rung) + repin_gates_1437f.py (61 files).
-VERIFIED: the ladder 97/97; the suite 57/57; the APK 3,557,057 B signed
-with the maintainer's key; the pre-releases live on BOTH repos (source id
-474268424 + releases id 474268508, both prerelease=true; /latest keeps
-serving 150/1.4.36).
+**v1.4.37-beta6 (wip6+wip7) — THE UI-OVERHAUL ERA** (the thirty-fifth and
+thirty-sixth sessions, 2026-12-09 — compressed to the era-history law
+2026-12-10; the full mechanics live in test_v1437f.py + test_v1437g.py +
+the CHANGELOG's beta6 sections). Gemini's "Obsidian Voltage / Daylight
+Paper" spec made real as the SIXTH skin (id 5, the new default;
+SKIN_IDS decoupled) — the Bolt capsule, the radial Bolt Arc, the Volt
+deck + start page, the Volt.kt springs — then re-tuned THE SAME DAY by
+the revised calm spec into THE ZEN REFACTOR: NEW util/ZenTokens.kt (the
+warm-neutral palette + the spatial law: 16dp screen / 16x14dp cards /
+hairline-only separators / 0dp elevation; the neon cyan + indigo pair
+GONE), the de-duplicated capsule (the top bar IS the capsule —
+shield/domain/count/overflow; BoltArcMenu.kt DELETED for the ZEN QUICK
+SHEET), the zen deck + the tab-trash two-button fix, NEW
+ui/ZenSubActivity + the seven migrated list screens, the Workspaces
+consolidation, the stock-AlertDialog elimination + THE SHEET-DISMISS
+LAW, and the silent-break fix (the wip6 README compression had broken
+the v1432/33/34 read-back pins after that round's verification — found
+red, re-pointed honestly). Era lessons: THE LIBCURL EXTRAHEADER CORPSE
+(never set git http.<url>.extraheader here — the push URL with
+credentials is the working transport), THE RECYCLED TRANSFORMS CACHE
+(delete .gradle-home/caches/8.9/transforms when its metadata.bin dies),
+THE VERSIONCODE PIN SHAPES (sweeps must cover the regex + comparison
+forms), THE KEYSTORE NOTE (the re-attached "rotated" password note
+describes a DIFFERENT copy — the re-uploaded keystore is byte-identical
+to the beta5 signer and the beta5 password opens it). VERIFIED (wip7):
+the ladder 98/98; the suite 57/57; the APK 3,555,113 B (-1,944 B under
+the neon build); the beta6 pre-release on BOTH repos REPLACED with the
+153 build; /latest keeps serving 150/1.4.36.
 
 **v1.4.37-beta5 — THE RELEASE-PREP ROUND** (the thirty-fourth session,
-2026-12-02, wip5 — compressed to the era-history law 2026-12-10; the full
-mechanics live in test_v1437e.py + scripts/v1437e/VERIFICATION.md +
-probe_v1437e.py 22/22 RED + 22/22 GREEN). Ten fixes off the beta4
+2026-12-02, wip5 — compressed to the era-history law 2026-12-10; the
+full mechanics live in test_v1437e.py + scripts/v1437e/VERIFICATION.md
++ probe_v1437e.py 22/22 RED + 22/22 GREEN). Ten fixes off the beta4
 read-back (the youtube row was the SECOND STRIKE — a new mechanism,
-never constants; the verification record refuted the maintainer's P2
-suspects — the corpse was the PLATFORM'S bottom-200dp exclusion rule
-counted from the BOTTOM edge): P1 THE NESTED-SCROLL AUTHORITY (the
-pane's nested dispatch decides the pull; unknown NEVER vetoes), P2 the
-BOTTOM-ANCHORED exclusion + the reclaim belt, P3 the cosmetic
-DOC-START MECHANISM SWITCH (addDocumentStartJavaScript per host family
-— Chromium injects once per NEW document; the old doors + CosmeticGuard
-deleted), P4 the FULL-VIEWPORT snap + the restore-commit capture + the
-themed skeleton, P5 the themed link sheet, P6 the OPERA-STYLE TILES
-(TileTitles' <=2-word pins, the width law, the 320/360/411dp probe),
-P7 the diag hygiene. Gates: test_v1437e.py (the 96th rung) + the
-59-file beta5 repin sweep; the ladder 96/96; the suite 57/55+2; the
-FIELD-FIRST GATE holds (the beta5 pre-release asset only).
+never constants; the corpse was the PLATFORM'S bottom-200dp exclusion
+rule counted from the BOTTOM edge): the nested-scroll authority, the
+bottom-anchored exclusion + the reclaim belt, the cosmetic doc-start
+mechanism switch (addDocumentStartJavaScript), the full-viewport snap +
+the themed skeleton, the themed link sheet, the OPERA-STYLE TILES, the
+diag hygiene. Gates: test_v1437e.py (the 96th rung) + the 59-file
+sweep; the ladder 96/96; the suite 57/55+2.
 **v1.4.37-beta4 — THE FIELD ROUND IV** (the thirty-third session,
 2026-12-02, wip4). Ten fixes off the beta3 read-back (RMX2020); the
 two-strikes rule FIRED (the launch law + the fps law each failed a

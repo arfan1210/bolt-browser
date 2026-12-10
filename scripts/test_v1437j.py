@@ -2,7 +2,7 @@
 """test_v1437j.py — the v1.4.37-beta9 gate (GEMINI'S INTERACTION +
 HIERARCHY round). Pins Gemini's third audit — seven audited tasks, every
 one inspected-first — on top of the DECLUTTER + MOTION round (versionCode
-156 / versionName "1.4.37-beta9"; the beta9 PRE-RELEASE on BOTH repos,
+156 / versionName "1.4.37-beta10"; the beta9 PRE-RELEASE on BOTH repos,
 /latest keeps serving 150/1.4.36):
 
   A  T1 — THE TOP-BAR RELOAD/STOP: btn_reload rides activity_browser
@@ -165,20 +165,37 @@ need("import android.graphics.BlurMaskFilter" not in FX
      "the heavy BlurMaskFilter + software layer RETIRED (usage gone; the history comments keep the words)")
 need("private val strokes = Array(3)" in FX,
      "the three layered strokes")
-need("0xFFE9D5FF" in FX and "0xFFFFE4C4" in FX,
-     "the white-gold / violet-white core pair")
+# v1.4.37-beta10 DATED RE-POINT (2026-12-10, P3 — THE THEME-ACCORDANCE
+# LAW): the core pair rides the halo's own derivation now (the live
+# accent blended ~62% toward white — the theme's lit color on every
+# skin) instead of the hardcoded white-gold / violet-white pair; pinned
+# fully by test_v1437k section C.
+need("blendARGB(accent, 0xFFFFFFFF.toInt(), 0.62f)" in FX
+     and "0xFFFFE4C4" not in FX and "0xFFE9D5FF" not in FX,
+     "the core DERIVES from the live accent (the theme-accordance law)")
 need("flickerEnergy" in FX,
      "the 25-55% flicker phase")
 need("override fun onDetachedFromWindow()" in FX and "animator?.cancel()" in FX,
      "the detach cancel (the leak class)")
 
 print()
-print("E. THE SOFT RING (T5)")
+print("E. THE TAB-COUNT BADGE (T5; the v1.4.37-beta10 re-point)")
 print("-" * 64)
-need('android:width="1.25dp"' in TC,
-     "bg_tabcount's XML stroke 1.5dp -> 1.25dp")
-need("0x82000000" in BA and "g.setStroke(Math.max(1, Fx.dp(this, 1)), ringColor)" in BA,
-     "the runtime painter: 1dp at ~50% alpha (the one funnel)")
+# v1.4.37-beta10 DATED RE-POINT (2026-12-10, P1 — THE HOME-FOOTPRINT
+# LAW, the maintainer's field ask: "the border of the no. Of tabs got
+# thinner, the box did not get smaller. Make it thick as before and make
+# the box... the same size as the home button"): beta9's soft ring
+# (1.25dp XML + the painter's 1dp ~50%-alpha stroke) is REVERSED — the
+# stroke is thick + full-brightness again and the box shrinks to the
+# home glyph's 26dp footprint inside the 46dp touch cell; pinned fully
+# by test_v1437k section A.
+need('android:width="1.5dp"' in TC and 'android:insetLeft="10dp"' in TC
+     and 'android:insetRight="10dp"' in TC,
+     "bg_tabcount: the thick 1.5dp stroke restored + the 10dp inset (the 26dp box)")
+need("g.setStroke(Math.max(2, Fx.dp(this, 2)), ringColor)" in BA
+     and "0x82000000" not in BA
+     and "new android.graphics.drawable.InsetDrawable(" in BA,
+     "the runtime painter: the 2dp full-brightness stroke on the inset box")
 need("tvTabCount.setTextColor(tabCountGlyphColor());" in BA,
      "the numeral keeps the full-contrast verdict color")
 
@@ -226,9 +243,9 @@ need("buildScripts(rows);" in ITEMS and 'cat(R.drawable.ic_script' not in DEEP
      "LAYER 4: the scripts fold (buildScripts rides buildAdvanced; the cat row retired)")
 need("BackupActivity" in ITEMS,
      "LAYER 4: the Backup door rides its named category")
-need("versionCode 156" in GRADLE, "versionCode 156")
-need('versionName "1.4.37-beta9"' in GRADLE, 'versionName "1.4.37-beta9"')
-need(re.search(r"## \[1\.4\.37-beta9\]", CHANGELOG) is not None,
+need("versionCode 157" in GRADLE, "versionCode 157")
+need('versionName "1.4.37-beta10"' in GRADLE, 'versionName "1.4.37-beta10"')
+need(re.search(r"## \[1\.4\.37-beta10\]", CHANGELOG) is not None,
      "the CHANGELOG carries the beta9 section")
 need(re.search(r"## \[1\.4\.37-beta8\]", CHANGELOG) is not None,
      "the beta8 section survives as history (the pre-release stays live)")
