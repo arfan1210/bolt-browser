@@ -2508,8 +2508,10 @@ public class BrowserActivity extends AppCompatActivity {
         }
         if (btnSurface != null) btnSurface.setOnLongClickListener(v -> quickPress("bars", v));
         if (btnTabs != null) btnTabs.setOnClickListener(v -> openTabsView());
-        if (btnMenu != null)
-            btnMenu.setOnClickListener(v -> Ui.launchSatellite(this, SettingsHomeActivity.class));
+        // v1.4.37-beta11 (P2): the hub's last door RETIRED with the sheet
+        // merge (the dead btnMenu path — the settings hub class is gone;
+        // the deep tree owns search + every destination: One Element =
+        // One Place).
         tvUrl.setOnClickListener(v -> showOmnibox());
         fabMedia.setOnClickListener(v -> showMediaSheet());
         setupFabDrag();

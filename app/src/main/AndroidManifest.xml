@@ -301,7 +301,9 @@
         <activity android:name=".ui.AboutActivity" android:exported="false" />
         <!-- v1.4.1 — the About easter egg: Bolt Dash, the 7-tap offline game -->
         <activity android:name=".ui.BoltEggActivity" android:exported="false" />
-        <activity android:name=".ui.SettingsHomeActivity" android:exported="false" />
+        <!-- v1.4.37-beta11 (P2): the settings hub RETIRED with the quick
+             settings redesign — the deep tree owns search + every
+             destination (One Element = One Place). -->
         <activity android:name=".ui.DeepSettingsActivity" android:exported="false" />
         <activity android:name=".ui.SettingsItemsActivity" android:exported="false" />
         <activity android:name=".ui.FilterListsActivity" android:exported="false" />

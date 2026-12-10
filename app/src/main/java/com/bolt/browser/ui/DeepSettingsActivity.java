@@ -59,28 +59,41 @@ public class DeepSettingsActivity extends BaseListActivity {
     @Override
     protected void build() {
         List<Row> rows = new ArrayList<>();
-        // v1.3.39: Appearance lives in the DEEP tree again (moved off the
-        // settings home per the field report).
-        // v1.4.37-beta9 (T7) — THE LAYER-4 RETITLE (Gemini's round §7):
-        // the seven families read as Firefox/Chrome categories now
-        // (the string keys + every deep link stay identical — only the
-        // spoken labels moved). The standalone SCRIPTS category folded
-        // into "Backup & advanced" (its two rows ride that screen's top;
-        // the search index + deep links still resolve), and the
-        // PASSWORDS/PROFILES/PASSKEYS door joined the list as its own row
-        // (the vault is the door — the same destination the hub's tile
-        // owns, one per surface).
-        rows.add(cat(R.drawable.ic_droplet, getString(R.string.appearance),
+        // v1.4.37-beta11 (P2) — THE LIVE-SUBTITLE LAW (Gemini's deep
+        // settings spec): every category row's sub line reads LIVE values
+        // (the current engine, the mode + motion tier, the shield state)
+        // instead of a static description; the descriptive text survives
+        // as the row's hold-to-explain hint. THE QUICK SETTINGS ROW rides
+        // the top of the tree (the customizer's second door).
+        String[] themeNames = getResources().getStringArray(R.array.theme_names);
+        int ti = Math.max(0, Math.min(themeNames.length - 1, prefs.i("theme", 1)));
+        String[] engines = getResources().getStringArray(R.array.search_engine_names);
+        int sei = Math.max(0, Math.min(engines.length - 1, prefs.searchEngine()));
+        rows.add(catLive(R.drawable.ic_tune, "Quick Settings",
+                com.bolt.browser.util.QuickTiles.active(this).size()
+                        + " tiles · tap to customize",
+                "Add, remove and reorder the quick settings tiles — the "
+                        + "half-screen sheet the 3-bar opens.",
+                "quicktiles"));
+        rows.add(catLive(R.drawable.ic_droplet, getString(R.string.appearance),
+                themeNames[ti] + " · " + com.bolt.browser.util.Motion.label(this),
                 getString(R.string.appearance_desc), "appearance"));
-        rows.add(cat(R.drawable.ic_gear, getString(R.string.cat_general),
+        rows.add(catLive(R.drawable.ic_gear, getString(R.string.cat_general),
+                engines[sei] + (prefs.restoreTabs() ? " · Restore session" : ""),
                 getString(R.string.cat_general_desc), "general"));
         // v1.3.31 — tabs switcher preferences (sort, groups, cards/list);
         // mirrors the 3-dot menu on the tabs screen itself
-        rows.add(cat(R.drawable.ic_tabcount, getString(R.string.cat_tabs),
+        rows.add(catLive(R.drawable.ic_tabcount, getString(R.string.cat_tabs),
+                (prefs.groupsOnTop() ? "Groups on top" : "Groups in order")
+                        + " · " + (prefs.tabsAsCards() ? "Cards" : "List") + " view",
                 getString(R.string.cat_tabs_desc), "tabs"));
-        rows.add(cat(R.drawable.ic_lock, getString(R.string.cat_privacy),
+        rows.add(catLive(R.drawable.ic_lock, getString(R.string.cat_privacy),
+                (prefs.adblockEnabled() ? "Shield on" : "Shield off")
+                        + (com.bolt.browser.util.AppLock.INSTANCE.enabled(this)
+                        ? " · App lock on" : ""),
                 getString(R.string.cat_privacy_desc), "privacy"));
-        rows.add(cat(R.drawable.ic_volume, getString(R.string.cat_media),
+        rows.add(catLive(R.drawable.ic_volume, getString(R.string.cat_media),
+                "Vol " + prefs.i("maxVolume", 400) + "% · bg play per-site",
                 getString(R.string.cat_media_desc), "media"));
         // v1.4.37-beta9 (T7) — the PASSWORDS, PROFILES & PASSKEYS door
         // (the layer-4 law): the encrypted vault + the address/card
@@ -88,13 +101,17 @@ public class DeepSettingsActivity extends BaseListActivity {
         Row pw = new Row();
         pw.icon = R.drawable.ic_lock;
         pw.title = "Passwords, profiles & passkeys";
-        pw.sub = "The login vault, the address & card profiles, passkey status";
-        pw.hint = pw.sub;
+        int vault = com.bolt.browser.util.PasswordVault.count(this);
+        pw.sub = vault + (vault == 1 ? " saved login" : " saved logins")
+                + " · profiles & passkeys";
+        pw.hint = "The login vault, the address & card profiles, passkey status";
         pw.click = v ->
                 startActivity(new Intent(this, PasswordVaultActivity.class));
         rows.add(pw);
-        rows.add(cat(R.drawable.ic_code, getString(R.string.cat_advanced),
-                getString(R.string.cat_advanced_desc), "advanced"));
+        String[] uas = getResources().getStringArray(R.array.ua_names);
+        int ui = Math.max(0, Math.min(uas.length - 1, prefs.uaIndex()));
+        rows.add(catLive(R.drawable.ic_code, getString(R.string.cat_advanced),
+                "UA " + uas[ui], getString(R.string.cat_advanced_desc), "advanced"));
         // v1.4.37-beta9 (T7) — the standalone SCRIPTS category retired
         // (folded into "Backup & advanced" — SettingsItemsActivity's
         // buildAdvanced renders its rows at the top; deep links keep
@@ -130,6 +147,11 @@ public class DeepSettingsActivity extends BaseListActivity {
         r.sub = sub;
         r.hint = sub;
         r.click = v -> {
+            if ("quicktiles".equals(cat)) {
+                // v1.4.37-beta11 (P2) — the customizer's second door
+                startActivity(new Intent(this, QuickTilesActivity.class));
+                return;
+            }
             if ("appearance".equals(cat)) {
                 startActivity(new Intent(this, AppearanceActivity.class));
                 return;
@@ -141,10 +163,25 @@ public class DeepSettingsActivity extends BaseListActivity {
         return r;
     }
 
+    /** v1.4.37-beta11 (P2) — the LIVE-subtitle variant of [cat]: [live]
+     *  rides the row's sub line, [hint] the hold-to-explain. */
+    private Row catLive(int icon, String title, String live, String hint, final String cat) {
+        Row r = cat(icon, title, live, cat);
+        r.hint = hint;
+        return r;
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         insertSearch();
+        // v1.4.37-beta11 (P2) — THE BACKUP PILL (Gemini's deep settings
+        // chrome): the header's action slot wears the backup door.
+        actionBtn.setVisibility(View.VISIBLE);
+        actionBtn.setImageResource(R.drawable.ic_backup);
+        actionBtn.setContentDescription(getString(R.string.backup_export));
+        actionBtn.setOnClickListener(v ->
+                startActivity(new Intent(this, BackupActivity.class)));
     }
 
     /** v1.3.39 — the deep-settings search: filters the full deep index
@@ -264,6 +301,14 @@ public class DeepSettingsActivity extends BaseListActivity {
 
     private List<Entry> deepIndex() {
         List<Entry> out = new ArrayList<>();
+        // v1.4.37-beta11 (P2) — the quick settings customizer is
+        // searchable (both its names)
+        out.add(new Entry(R.drawable.ic_tune, "Quick settings",
+                getString(R.string.settings), () ->
+                        startActivity(new Intent(this, QuickTilesActivity.class))));
+        out.add(new Entry(R.drawable.ic_tune, "Customize quick settings",
+                getString(R.string.settings), () ->
+                        startActivity(new Intent(this, QuickTilesActivity.class))));
         Runnable appearance = () -> startActivity(new Intent(this, AppearanceActivity.class));
         out.add(new Entry(R.drawable.ic_droplet, getString(R.string.appearance),
                 getString(R.string.cat_appearance), appearance));
