@@ -210,12 +210,19 @@
                  right of Home; the badge IS the button — a TextView, not
                  an ImageButton, so the number never overlaps a border):
                  tap = the tab switcher, long-press = QuickActions' own
-                 remappable "tabs" slot (new tab by default). -->
+                 remappable "tabs" slot (new tab by default).
+                 v1.4.37-beta10 (P1) — THE HOME-FOOTPRINT LAW: the touch
+                 cell stays 46dp (the bar's thumb zone), but the ring box
+                 shrinks to the home glyph's footprint (26dp, inset by
+                 bg_tabcount + the runtime painter) and the numeral drops
+                 15sp -> 13sp (11.5sp at 99+), so the badge matches the
+                 home button's visual weight with the THICK pre-beta9
+                 stroke restored. -->
             <FrameLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1">
                 <TextView android:id="@+id/tv_tab_count"
                     android:layout_width="46dp" android:layout_height="46dp"
                     android:layout_gravity="center"
-                    android:gravity="center" android:textSize="15sp"
+                    android:gravity="center" android:textSize="13sp"
                     android:fontFamily="sans-serif-medium"
                     android:contentDescription="@string/tabs" android:tooltipText="@string/tabs"/>
             </FrameLayout>

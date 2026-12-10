@@ -5,14 +5,22 @@
      the number showing number of open tabs. Currently the number overlaps
      with the borders and is illegible." The old design overlaid a tiny
      TextView on top of the 4-square icon; this drawable IS the button — the
-     stroke is the box, the TextView text sits centered with room to spare,
-     and the box grows for 2-digit counts. Stroke = colorTint (readable on
-     every skin's bar), number = colorText.
-     v1.4.37-beta9 (T5) — THE SOFT RING (Gemini's round §5): the stroke
-     drops 1.5dp -> 1.25dp so the badge never reads as a glaring ring;
-     the runtime painter (applyGlassGlyphs) owns the softer translucent
-     color on every skin/verdict — this XML is the fallback shape. -->
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <stroke android:width="1.25dp" android:color="?attr/colorTint"/>
-    <corners android:radius="7dp"/>
-</shape>
+     stroke is the box, the TextView text sits centered with room to spare.
+     Stroke = colorTint (readable on every skin's bar), number = colorText.
+     v1.4.37-beta10 (P1) — THE HOME-FOOTPRINT LAW (the maintainer's field
+     ask): the beta9 soft ring is REVERSED (the stroke returns thick, full
+     contrast) and the box SHRINKS to the home button's visible glyph
+     footprint — a 26dp square inset 10dp inside the 46dp touch cell, so
+     the badge reads as the same visual weight as the home/back/forward
+     marks instead of a big empty frame around a lone numeral. The runtime
+     painter (applyGlassGlyphs) paints the same 26dp box with the 2dp
+     full-brightness stroke on every skin/verdict — this XML is the
+     fallback shape (1.5dp, same geometry). -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:insetLeft="10dp" android:insetTop="10dp"
+    android:insetRight="10dp" android:insetBottom="10dp">
+    <shape android:shape="rectangle">
+        <stroke android:width="1.5dp" android:color="?attr/colorTint"/>
+        <corners android:radius="5dp"/>
+    </shape>
+</inset>
