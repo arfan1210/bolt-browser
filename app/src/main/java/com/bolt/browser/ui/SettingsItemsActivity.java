@@ -250,9 +250,15 @@ public class SettingsItemsActivity extends BaseListActivity {
         Row cd = action(R.drawable.ic_delete, getString(R.string.clear_browsing_data),
                 null, this::clearDataDialog);
         cd.section = getString(R.string.clear_browsing_data);
+        // v1.4.37-beta11 (P4) — the destructive family: the wipe rows ride
+        // their own bottom card and paint the muted red (the section
+        // header isolates them at the page's tail — Gemini's spec).
+        cd.danger = true;
         rows.add(cd);
-        rows.add(action(R.drawable.ic_power, getString(R.string.clear_on_exit),
-                null, this::exitChecklist));
+        Row ce = action(R.drawable.ic_power, getString(R.string.clear_on_exit),
+                null, this::exitChecklist);
+        ce.danger = true;
+        rows.add(ce);
         // v1.3.79 — THE STORAGE LAW'S NEW LEVER: "Deep clean on close"
         // (DEFAULT ON): every close path (swipe-away included — not just the
         // power-menu exit) clears Local Storage + IndexedDB + service

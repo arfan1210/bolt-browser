@@ -61,6 +61,10 @@ public abstract class BaseListActivity extends AppCompatActivity {
         public boolean checked;
         public android.widget.CompoundButton.OnCheckedChangeListener switchChange;
         public boolean chevron = true;
+        /** v1.4.37-beta11 (P4) — THE DESTRUCTIVE FAMILY: a danger row
+         *  paints its icon + title the muted red (isolated by the caller
+         *  in its own bottom card — Gemini's deep settings spec). */
+        public boolean danger;
     }
 
     protected Prefs prefs;
@@ -514,6 +518,15 @@ public abstract class BaseListActivity extends AppCompatActivity {
             // abbreviations retired; a setting's name is its full clear
             // self (the concise 1-line description rides r.sub).
             h.title.setText(r.title == null ? "" : r.title);
+            // v1.4.37-beta11 (P4) — THE DESTRUCTIVE FAMILY: the danger row
+            // paints its icon + title the muted red (0xFFEF4444 — the zen
+            // action sheet's own destructive colour); a recycled row never
+            // keeps the red (the color is set per bind).
+            h.title.setTextColor(r.danger ? 0xFFEF4444
+                    : Fx.txt(BaseListActivity.this));
+            if (r.danger && r.icon != 0) {
+                try { h.icon.setColorFilter(0xFFEF4444); } catch (Throwable ignored) {}
+            }
             // v1.3.39: long-press → the explainer popup
             if (r.hint != null) {
                 com.bolt.browser.util.MenuCards.explainRow(h.itemView,
