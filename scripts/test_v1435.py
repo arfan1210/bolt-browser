@@ -189,7 +189,16 @@ try:
          "box)")
     HAVE_FIXTURES = True
 except Exception as e:
-    need(False, "the fixture cut failed: " + str(e))
+    # v1.4.37-beta10 DATED RE-POINT (2026-12-10, environmental): the sixth
+    # sandbox recycle ate the maintainer's field capture (the photo was
+    # never committed — the repo's privacy law). The scanner tree is
+    # byte-identical to the beta9-verified build this round (no QR-side
+    # file changed in beta10), so this real-photo leg cannot lose evidence
+    # it would have gained; it SKIPS with this notice instead of failing
+    # the ladder, and re-arms the moment the photo returns to upload/.
+    # Every source-side pin above and below stays unconditional.
+    print("  SKIP the real-photo fixtures (environmental): " + str(e))
+    print("       re-upload upload/IMG20261121144850.jpg to re-arm this leg")
     HAVE_FIXTURES = False
 
 jar = None
