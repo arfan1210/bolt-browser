@@ -450,7 +450,13 @@ dock-defaults migration, the tabs-board new-tab entrance + the
 responsiveness round** (the forty-fifth session, 2026-12-11; full
 mechanics: test_v1437p.py the 107th rung + CHANGELOG [1.4.37-beta15];
 versionCode 162, the FIELD-FIRST pre-release on BOTH repos, /latest
-keeps 150/1.4.36). P1 — THE 20% SMALLER LAW: Ui.tileSide ×4/5 (the
+keeps 150/1.4.36 — PUBLISHED: source id 477309019 at the 79abe60 tag
+v1.4.37-beta15 + releases id 477309132; both prerelease=true, the APK
+3,607,144 B (+14,388 B over beta14 — inside the size law's 2.39 MB of
+headroom) live as Bolt-v1.4.37-beta15.apk, md5 b1faa474...91fdb,
+md5-verified on the AUTHENTICATED download-backs AND the ANONYMOUS
+live downloads on BOTH repos — all byte-identical). P1 — THE 20%
+SMALLER LAW: Ui.tileSide ×4/5 (the
 canonical number every tile surface inherits), THE COMPACT ANATOMY
 (paddings 10/8→6/4, glyph 24→20dp, label 11.5→11sp, sub 10→9.5sp, the
 fontScale floor side-capped at 64dp) + THE DENSE-PACK LAW (cols grow
