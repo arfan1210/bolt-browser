@@ -1565,12 +1565,14 @@ public class BrowserActivity extends AppCompatActivity {
         // v1.4.37-beta8 (P3): the Motion tier owns every open transition
         // from the browser (the single choke point — Fast/Slow override the
         // pair, Off snaps 0/0, Normal rides the theme's 380ms XMLs)
+        com.bolt.browser.util.Motion.applyActivityOpen(this);
     }
 
     @Override
     public void startActivity(android.content.Intent intent, android.os.Bundle options) {
         internalLaunch = true;
         super.startActivity(intent, options);
+        com.bolt.browser.util.Motion.applyActivityOpen(this);
     }
 
     @Override

@@ -112,7 +112,13 @@ object FullShot {
                                         val piece = b ?: softwarePiece(w, vw, vh)
                                         if (piece != null) {
                                             cv.save()
-                                            cv.translate(0f, -yOff.toFloat())
+                                            // v1.4.37-beta8 (P5): +yOff, not
+                                            // -yOff — the strip must paint DOWN
+                                            // at its scroll offset (the old sign
+                                            // blitted every scrolled strip above
+                                            // the canvas, clipped out of the
+                                            // master bitmap)
+                                            cv.translate(0f, yOff.toFloat())
                                             cv.drawBitmap(piece, 0f, 0f, null)
                                             cv.restore()
                                             piece.recycle()
