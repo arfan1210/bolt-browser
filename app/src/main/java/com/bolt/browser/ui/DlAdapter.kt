@@ -744,21 +744,19 @@ object DlSheet {
             val apkish = name.endsWith(".apk") || name.endsWith(".xapk")
                     || (it.mime ?: "").contains("android.package-archive")
             if (apkish && !eng.canInstallApks()) {
-                android.app.AlertDialog.Builder(act)
-                    .setTitle("Allow app installs?")
-                    .setMessage("Android needs a one-time permission before Bolt can open installers. " +
-                            "Flip \"Allow from this source\" for Bolt, then tap Open again.")
-                    .setPositiveButton("Open setting") { d, _ ->
-                        try {
-                            val pi = eng.installPermissionIntent()
-                            if (pi != null) act.startActivity(pi)
-                        } catch (e: Throwable) {
-                            Fx.toast(act, "Could not open the setting")
-                        }
-                        try { d.dismiss() } catch (_: Throwable) {}
+                // v1.4.37-beta8 (P6): the stock permission popup -> the ZEN
+                // notice sheet
+                Ui.noticeSheet(act, "Allow app installs?",
+                        "Android needs a one-time permission before Bolt can open installers. " +
+                                "Flip \"Allow from this source\" for Bolt, then tap Open again.",
+                        "Open setting") {
+                    try {
+                        val pi = eng.installPermissionIntent()
+                        if (pi != null) act.startActivity(pi)
+                    } catch (e: Throwable) {
+                        Fx.toast(act, "Could not open the setting")
                     }
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .show()
+                }
                 return
             }
             val i = eng.openFileIntent(it)

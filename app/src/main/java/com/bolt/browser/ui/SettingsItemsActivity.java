@@ -148,17 +148,14 @@ public class SettingsItemsActivity extends BaseListActivity {
         rows.add(se);
         rows.add(action(R.drawable.ic_home, getString(R.string.homepage),
                 prefs.homepage().equals("bolt:home") ? "Default (Bolt home)" : prefs.homepage(), () -> {
-                    final EditText et = new EditText(this);
-                    et.setText(prefs.homepage());
-                    new AlertDialog.Builder(this)
-                            .setTitle(R.string.homepage)
-                            .setView(et)
-                            .setPositiveButton(R.string.save, (d, w) -> {
-                                prefs.set("homepage", et.getText().toString().trim().isEmpty()
-                                        ? "bolt:home" : et.getText().toString().trim());
+                    // v1.4.37-beta8 (P6): the stock input -> the input sheet
+                    com.bolt.browser.util.Ui.inputSheet(this, getString(R.string.homepage),
+                            "bolt:home or https://…", prefs.homepage(),
+                            getString(R.string.save), val -> {
+                                prefs.set("homepage", val.trim().isEmpty()
+                                        ? "bolt:home" : val.trim());
                                 refresh();
-                            })
-                            .setNegativeButton(R.string.cancel, null).show();
+                            });
                 }));
         Row rt = toggle(R.drawable.ic_tabcount, getString(R.string.restore_tabs),
                 prefs.restoreTabs(), (b, on) -> prefs.set("restoreTabs", on));
@@ -320,19 +317,40 @@ public class SettingsItemsActivity extends BaseListActivity {
      *  and "Clean now" runs the close-out sweep (CacheGuard.exit — cache
      *  subtrees always, the site-data diet behind its toggle). */
     private void showStorageReport() {
-        final AlertDialog d = new AlertDialog.Builder(this)
-                .setTitle("Storage")
-                .setMessage("Measuring…")
-                .setPositiveButton("Clean now", null)
-                .setNegativeButton(R.string.cancel, null)
-                .show();
-        d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+        // v1.4.37-beta8 (P6): the stock report popup -> the ZEN notice
+        // sheet (the measuring message becomes the body; the thread below
+        // rewrites the same TextView when the real numbers land)
+        final android.widget.TextView[] msgRef = new android.widget.TextView[1];
+        final android.app.Dialog[] dRef = new android.app.Dialog[1];
+        LinearLayout body = com.bolt.browser.util.Ui.sheetBody(this);
+        TextView ttl = new TextView(this);
+        ttl.setText("Storage");
+        ttl.setTextSize(18);
+        ttl.setTypeface(com.bolt.browser.util.Ui.medium());
+        ttl.setTextColor(Fx.txt(this));
+        ttl.setPadding(Fx.dp(this, 4), Fx.dp(this, 12), Fx.dp(this, 4), Fx.dp(this, 8));
+        body.addView(ttl, new LinearLayout.LayoutParams(-1, -2));
+        TextView m = new TextView(this);
+        m.setText("Measuring…");
+        m.setTextSize(14);
+        m.setTextColor(Fx.dim(this));
+        m.setLineSpacing(Fx.dp(this, 2), 1f);
+        body.addView(m, new LinearLayout.LayoutParams(-1, -2));
+        msgRef[0] = m;
+        android.widget.Button clean = com.bolt.browser.util.Ui.filled(this, "Clean now");
+        clean.setOnClickListener(v -> {
+            com.bolt.browser.util.Ui.tap(v);
             // v1.4.31 — door=user: the exit-sweep cadence law names this
             // user-initiated sweep in the diag (cache exit door=user)
             com.bolt.browser.util.CacheGuard.exit(this, "user");
             Fx.toast(this, "Cleaning temporary data…");
-            d.dismiss();
+            try { dRef[0].dismiss(); } catch (Throwable ignored) {}
         });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Fx.dp(this, 48));
+        lp.topMargin = Fx.dp(this, 12);
+        body.addView(clean, lp);
+        dRef[0] = com.bolt.browser.util.Ui.showSheet(this, body);
+        final android.app.Dialog d = dRef[0];
         new Thread(() -> {
             final String rep;
             try {
@@ -342,21 +360,20 @@ public class SettingsItemsActivity extends BaseListActivity {
             }
             runOnUiThread(() -> {
                 try {
-                    if (d.isShowing()) d.setMessage(rep);
+                    if (d.isShowing()) msgRef[0].setText(rep);
                 } catch (Throwable ignored) {}
             });
         }, "bolt-storage-report").start();
     }
 
     private void clearDataDialog() {
+        // v1.4.37-beta8 (P6): the stock multi-choice popup -> the ZEN
+        // switch sheet (browsing data + on-exit data share the builder)
         final boolean[] checks = {false, false, false, false, false};
         String[] names = {getString(R.string.clear_cache), getString(R.string.clear_history),
                 getString(R.string.clear_cookies), getString(R.string.clear_storage),
                 getString(R.string.clear_passwords)};
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.clear_browsing_data)
-                .setMultiChoiceItems(names, checks, (d, w, on) -> checks[w] = on)
-                .setPositiveButton(R.string.delete, (d, w) -> {
+        Runnable wipe = () -> {
                     // real wipe (same process as the browser activity: the live
                     // WebViews are reachable through the shared TabManager).
                     // v1.3.13: the physical cache delete now reports how many
@@ -377,29 +394,73 @@ public class SettingsItemsActivity extends BaseListActivity {
                         new android.os.Handler(getMainLooper()).postDelayed(
                                 () -> com.bolt.browser.util.DataWipe.reloadAllTabs(this), 450);
                     }
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+        };
+        switchChecklistSheet(getString(R.string.clear_browsing_data),
+                getString(R.string.delete), names, checks, wipe);
     }
 
     private void exitChecklist() {
+        // v1.4.37-beta8 (P6): the stock multi-choice popup -> the ZEN
+        // switch sheet (the shared builder)
         final boolean[] checks = {prefs.clearExit("cache"), prefs.clearExit("history"),
                 prefs.clearExit("cookies"), prefs.clearExit("storage"), prefs.clearExit("passwords")};
         String[] names = {getString(R.string.clear_cache), getString(R.string.clear_history),
                 getString(R.string.clear_cookies), getString(R.string.clear_storage),
                 getString(R.string.clear_passwords)};
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.clear_on_exit)
-                .setMultiChoiceItems(names, checks, (d, w, on) -> checks[w] = on)
-                .setPositiveButton(R.string.save, (d, w) -> {
+        Runnable save = () -> {
                     prefs.set("exit_cache", checks[0]);
                     prefs.set("exit_history", checks[1]);
                     prefs.set("exit_cookies", checks[2]);
                     prefs.set("exit_storage", checks[3]);
                     prefs.set("exit_passwords", checks[4]);
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+        };
+        switchChecklistSheet(getString(R.string.clear_on_exit),
+                getString(R.string.save), names, checks, save);
+    }
+
+    /** v1.4.37-beta8 (P6) — the shared multi-toggle ZEN sheet (the stock
+     *  setMultiChoiceItems retirement): a title, one modern-switch row per
+     *  item, and the filled action button. */
+    private void switchChecklistSheet(String title, String action, String[] names,
+            final boolean[] checks, final Runnable onAction) {
+        LinearLayout body = com.bolt.browser.util.Ui.sheetBody(this);
+        TextView t = new TextView(this);
+        t.setText(title);
+        t.setTextSize(18);
+        t.setTypeface(com.bolt.browser.util.Ui.medium());
+        t.setTextColor(Fx.txt(this));
+        t.setPadding(Fx.dp(this, 4), Fx.dp(this, 12), Fx.dp(this, 4), Fx.dp(this, 8));
+        body.addView(t, new LinearLayout.LayoutParams(-1, -2));
+        for (int i = 0; i < names.length; i++) {
+            final int idx = i;
+            LinearLayout r = new LinearLayout(this);
+            r.setOrientation(LinearLayout.HORIZONTAL);
+            r.setGravity(Gravity.CENTER_VERTICAL);
+            r.setPadding(Fx.dp(this, 4), Fx.dp(this, 6), Fx.dp(this, 4), Fx.dp(this, 6));
+            TextView n = new TextView(this);
+            n.setText(names[i]);
+            n.setTextSize(15);
+            n.setTextColor(Fx.txt(this));
+            n.setMaxLines(1);
+            n.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            r.addView(n, new LinearLayout.LayoutParams(0, -2, 1f));
+            r.addView(com.bolt.browser.util.Ui.modernSwitch(this, checks[i],
+                    on -> checks[idx] = on), new LinearLayout.LayoutParams(-2, -2));
+            body.addView(r, new LinearLayout.LayoutParams(-1, -2));
+        }
+        final android.app.Dialog[] dRef = new android.app.Dialog[1];
+        android.widget.Button ok = com.bolt.browser.util.Ui.filled(this, action);
+        ok.setOnClickListener(v -> {
+            com.bolt.browser.util.Ui.tap(v);
+            try { dRef[0].dismiss(); } catch (Throwable ignored) {}
+            if (onAction != null) {
+                try { onAction.run(); } catch (Throwable ignored) {}
+            }
+        });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Fx.dp(this, 48));
+        lp.topMargin = Fx.dp(this, 14);
+        body.addView(ok, lp);
+        dRef[0] = com.bolt.browser.util.Ui.showSheet(this, body);
     }
 
     private void buildMedia(List<Row> rows) {
@@ -575,11 +636,9 @@ public class SettingsItemsActivity extends BaseListActivity {
         // diagnostics export, and the web-engine cache repair.
         rows.add(choice(R.drawable.ic_lock, "Passkey status",
                 com.bolt.browser.util.WebAuthnHelper.shortStatus(this), () ->
-                new AlertDialog.Builder(this)
-                        .setTitle("Passkey status")
-                        .setMessage(com.bolt.browser.util.WebAuthnHelper.statusReport(this))
-                        .setPositiveButton(R.string.ok, null)
-                        .show()));
+                // v1.4.37-beta8 (P6): the stock report -> the notice sheet
+                com.bolt.browser.util.Ui.noticeSheet(this, "Passkey status",
+                        com.bolt.browser.util.WebAuthnHelper.statusReport(this), null, null)));
         // v1.3.24: stored passkeys (BoltAuthenticator) — visibility + local wipe.
         // Sites manage their own side; this removes the DEVICE copy (and its
         // AndroidKeyStore keys) when a passkey was created by mistake or a
@@ -592,14 +651,14 @@ public class SettingsItemsActivity extends BaseListActivity {
                         Fx.toast(this, "No stored passkeys");
                         return;
                     }
-                    new AlertDialog.Builder(this)
-                            .setTitle("Remove stored passkeys?")
-                            .setMessage("Removes all " + pkCount + " passkey"
+                    // v1.4.37-beta8 (P6): the stock confirm -> the notice sheet
+                    com.bolt.browser.util.Ui.noticeSheet(this, "Remove stored passkeys?",
+                            "Removes all " + pkCount + " passkey"
                                     + (pkCount == 1 ? "" : "s")
                                     + " stored on this device (site accounts are not"
                                     + " affected — sign in with password/2FA and remove"
-                                    + " the passkey there too if needed).")
-                            .setPositiveButton(R.string.ok, (d, w) -> {
+                                    + " the passkey there too if needed).",
+                            getString(R.string.ok), () -> {
                                 new Thread(() -> {
                                     int n = com.bolt.browser.util.BoltAuthenticator.clearAll(this);
                                     runOnUiThread(() -> {
@@ -608,9 +667,7 @@ public class SettingsItemsActivity extends BaseListActivity {
                                         refresh();
                                     });
                                 }, "bolt-pkwipe").start();
-                            })
-                            .setNegativeButton(R.string.cancel, null)
-                            .show();
+                            });
                 }));
         rows.add(action(R.drawable.ic_info, "Copy diagnostics",
                 "Renderer restarts, errors and web view version — paste it in chat with crash reports", () -> {
@@ -709,13 +766,12 @@ public class SettingsItemsActivity extends BaseListActivity {
                     lay.addView(sb, new LinearLayout.LayoutParams(-1, -2));
                     // v1.3.48 — the dialog tints itself (uniform night screen)
                     // and reverts the preview when it closes.
-                    AlertDialog ad = new AlertDialog.Builder(this).setTitle("Night intensity")
-                            .setView(lay)
-                            .setPositiveButton(R.string.ok, null)
-                            .setOnDismissListener(d ->
-                                    com.bolt.browser.util.NightScreen.endPreview())
-                            .show();
-                    com.bolt.browser.util.NightScreen.attachDialog(ad);
+                    // v1.4.37-beta8 (P6): the stock slider dialog -> the
+                    // shared ZEN sheet door (the veil attaches itself; the
+                    // preview reverts on dismiss)
+                    android.app.Dialog ad = com.bolt.browser.util.Ui.showSheetView(this, lay);
+                    ad.setOnDismissListener(d ->
+                            com.bolt.browser.util.NightScreen.endPreview());
                 }));
         // v1.3.49 → v1.3.50 — IN-APP BRIGHTNESS (field: "allow lowering overall
         // in app brightness throughout the app using a slider under the night
@@ -754,13 +810,11 @@ public class SettingsItemsActivity extends BaseListActivity {
                         public void onStopTrackingTouch(SeekBar s) {}
                     });
                     lay.addView(sb, new LinearLayout.LayoutParams(-1, -2));
-                    AlertDialog ad = new AlertDialog.Builder(this).setTitle("Brightness")
-                            .setView(lay)
-                            .setPositiveButton(R.string.ok, null)
-                            .setOnDismissListener(d ->
-                                    com.bolt.browser.util.NightScreen.endBrightnessPreview())
-                            .show();
-                    com.bolt.browser.util.NightScreen.attachDialog(ad);
+                    // v1.4.37-beta8 (P6): the stock slider dialog -> the
+                    // shared ZEN sheet door (same laws)
+                    android.app.Dialog ad = com.bolt.browser.util.Ui.showSheetView(this, lay);
+                    ad.setOnDismissListener(d ->
+                            com.bolt.browser.util.NightScreen.endBrightnessPreview());
                 });
         bright.sub = "Dims the whole app — only while Night screen is on";
         rows.add(bright);
@@ -808,10 +862,11 @@ public class SettingsItemsActivity extends BaseListActivity {
         row.addView(h, new LinearLayout.LayoutParams(-2, -2));
         row.addView(m, new LinearLayout.LayoutParams(-2, -2));
         lay.addView(row, new LinearLayout.LayoutParams(-1, -2));
-        new AlertDialog.Builder(this)
-                .setTitle(isFrom ? "Night screen turns ON at" : "Night screen turns OFF at")
-                .setView(lay)
-                .setPositiveButton(R.string.save, (d, w) -> {
+        // v1.4.37-beta8 (P6): the stock time-picker dialog -> the ZEN form
+        // sheet (the pickers row IS the form)
+        com.bolt.browser.util.Ui.showFormSheet(this,
+                isFrom ? "Night screen turns ON at" : "Night screen turns OFF at",
+                java.util.Collections.singletonList(lay), getString(R.string.save), () -> {
                     int min = h.getValue() * 60 + m.getValue();
                     prefs.set(isFrom ? "nightFromM" : "nightToM", min);
                     prefs.set("nightFrom", com.bolt.browser.util.NightScreen.fmt(min));
@@ -822,9 +877,8 @@ public class SettingsItemsActivity extends BaseListActivity {
                     try { com.bolt.browser.util.NightScreen.recheck(this); }
                     catch (Throwable ignored) {}
                     refresh();
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+                    return true;
+                });
     }
 
     // helpers

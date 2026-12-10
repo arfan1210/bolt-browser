@@ -144,9 +144,9 @@ public class OfflinePagesActivity extends BaseListActivity {
                 finish();
             };
             r.longClick = v -> {
-                new androidx.appcompat.app.AlertDialog.Builder(this)
-                        .setMessage(getString(R.string.delete) + " \"" + e.title + "\"?")
-                        .setPositiveButton(R.string.yes, (d, w) -> {
+                // v1.4.37-beta8 (P6): the stock confirm -> the ZEN ask sheet
+                        Ui.askSheet(this, getString(R.string.delete) + " \"" + e.title + "\"?",
+                                getString(R.string.yes), getString(R.string.no), () -> {
                             // v1.4.6 — DELETE + UNDO (the user's ask: an
                             // undo for "deleting anything, be it tab,
                             // shortcut, bookmark, saved pages etc."): the
@@ -169,9 +169,7 @@ public class OfflinePagesActivity extends BaseListActivity {
                                             if (fin != null) try { fin.run(); } catch (Throwable ignored) {}
                                         });
                             }
-                        })
-                        .setNegativeButton(R.string.no, null)
-                        .show();
+                        });
                 return true;
             };
             rows.add(r);

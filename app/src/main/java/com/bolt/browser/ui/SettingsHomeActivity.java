@@ -610,11 +610,9 @@ public class SettingsHomeActivity extends AppCompatActivity {
     }
 
     private void confirmExit() {
-        new AlertDialog.Builder(this)
-                .setMessage(R.string.exit_warning)
-                .setPositiveButton(R.string.yes, (d, w) -> exitNow())
-                .setNegativeButton(R.string.no, null)
-                .show();
+        // v1.4.37-beta8 (P6): the stock confirm -> the ZEN ask sheet
+        Ui.askSheet(this, getString(R.string.exit_warning),
+                getString(R.string.yes), getString(R.string.no), this::exitNow);
     }
 
     private void exitNow() {

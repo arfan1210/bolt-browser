@@ -22,6 +22,7 @@ import com.bolt.browser.R;
 import com.bolt.browser.util.Fx;
 import com.bolt.browser.util.GaMigration;
 import com.bolt.browser.util.Prefs;
+import com.bolt.browser.util.Ui;
 import com.bolt.browser.util.Qr;
 import com.bolt.browser.util.Totp;
 
@@ -162,15 +163,12 @@ public class AuthenticatorActivity extends BaseListActivity {
                 getString(R.string.auth_import_ga),
                 getString(R.string.auth_help_title),
         };
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.auth_add)
-                .setItems(opts, (d, w) -> {
+        // v1.4.37-beta8 (P6): the stock menu -> the ZEN choice sheet
+        Ui.choiceSheet(this, getString(R.string.auth_add), opts, -1, w -> {
                     if (w == 0) showAddDialog(null);
                     else if (w == 1) startImportPicker();
                     else showTransferHelp();
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+                });
     }
 
     /** the add-account dialog: paste a setup key OR a whole otpauth:// URI;
@@ -197,24 +195,23 @@ public class AuthenticatorActivity extends BaseListActivity {
         etAccount.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
         wrap.addView(etAccount, new LinearLayout.LayoutParams(-1, -2));
 
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.auth_add)
-                .setView(wrap)
-                .setPositiveButton(R.string.ok, (d, w) -> {
+        // v1.4.37-beta8 (P6): the stock add form -> the ZEN form sheet
+        // (a bad secret keeps the sheet + the typed fields)
+        Ui.showFormSheet(this, getString(R.string.auth_add),
+                java.util.Collections.singletonList(wrap), getString(R.string.ok), () -> {
                     Totp.OtpSecret o = Totp.fromKey(etSecret.getText().toString(),
                             etIssuer.getText().toString(), etAccount.getText().toString());
                     if (o == null) {
                         Fx.toast(this, getString(R.string.auth_bad_secret));
-                        return;
+                        return false;
                     }
                     JSONObject saved = prefs.addAuth(o);
                     if (saved.length() > 0) {
                         Fx.toast(this, getString(R.string.auth_added));
                         build();
                     }
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+                    return true;
+                });
     }
 
     // ------------------------------------------------------------ GA import
@@ -298,46 +295,44 @@ public class AuthenticatorActivity extends BaseListActivity {
             title += "  (" + (res.batchIndex + 1) + "/" + res.batchSize + ")";
 
         final int toAdd = fresh;
-        AlertDialog.Builder b = new AlertDialog.Builder(this)
-                .setTitle(title)
-                .setMessage(sb.toString().trim())
-                .setNegativeButton(R.string.cancel, null);
+        // v1.4.37-beta8 (P6): the stock import report -> the ZEN notice
+        // sheet (Add imports; a tap outside dismisses without adding)
+        Runnable batchFollowUp = () -> {
+            // >10 accounts export as several QRs — walk the user through
+            if (res.batchSize > 1 && res.batchIndex + 1 < res.batchSize) {
+                Ui.noticeSheet(this, getString(R.string.auth_import_title),
+                        getString(R.string.auth_batch_more,
+                                res.batchIndex + 1, res.batchSize), null, null);
+            }
+        };
         if (toAdd > 0) {
-            b.setPositiveButton(getString(R.string.auth_import_add, toAdd), (d, w) -> {
-                int added = prefs.addAuthList(res.accounts);
-                build();
-                if (added > 0) Fx.toast(this, getString(R.string.auth_import_added, added));
-                // >10 accounts export as several QRs — walk the user through
-                if (res.batchSize > 1 && res.batchIndex + 1 < res.batchSize) {
-                    new AlertDialog.Builder(this)
-                            .setMessage(getString(R.string.auth_batch_more,
-                                    res.batchIndex + 1, res.batchSize))
-                            .setPositiveButton(R.string.ok, null)
-                            .show();
-                }
-            });
+            Ui.noticeSheet(this, title, sb.toString().trim(),
+                    getString(R.string.auth_import_add, toAdd), () -> {
+                        int added = prefs.addAuthList(res.accounts);
+                        build();
+                        if (added > 0) Fx.toast(this, getString(R.string.auth_import_added, added));
+                        batchFollowUp.run();
+                    });
         } else {
-            b.setPositiveButton(R.string.ok, null);
             if (dup > 0) Fx.toast(this, getString(R.string.auth_import_none_new));
+            Ui.noticeSheet(this, title, sb.toString().trim(),
+                    getString(R.string.ok), null);
         }
-        b.show();
     }
 
     /** single-account confirm (an otpauth:// QR — e.g. a site's own setup
      *  QR screenshotted straight from the page). */
     private void confirmAddOne(Totp.OtpSecret o) {
-        new AlertDialog.Builder(this)
-                .setMessage(getString(R.string.auth_add_q,
-                        Totp.displayName(o.issuer, o.account)))
-                .setPositiveButton(R.string.yes, (d, w) -> {
+        // v1.4.37-beta8 (P6): the stock confirm -> the ZEN ask sheet
+        Ui.askSheet(this, getString(R.string.auth_add_q,
+                        Totp.displayName(o.issuer, o.account)),
+                getString(R.string.yes), getString(R.string.no), () -> {
                     JSONObject saved = prefs.addAuth(o);
                     if (saved.length() > 0) {
                         Fx.toast(this, getString(R.string.auth_added));
                         build();
                     }
-                })
-                .setNegativeButton(R.string.no, null)
-                .show();
+                });
     }
 
     // ------------------------------------------------------------ per-entry
@@ -349,15 +344,13 @@ public class AuthenticatorActivity extends BaseListActivity {
                 getString(R.string.auth_copy_link),
                 getString(R.string.auth_delete),
         };
-        new AlertDialog.Builder(this)
-                .setTitle(Totp.displayName(e.optString("issuer", ""), e.optString("account", "")))
-                .setItems(opts, (d, w) -> {
+        // v1.4.37-beta8 (P6): the stock entry menu -> the ZEN choice sheet
+        Ui.choiceSheet(this, Totp.displayName(e.optString("issuer", ""), e.optString("account", "")),
+                opts, -1, w -> {
                     if (w == 0) showQrDialog(e);
                     else if (w == 1) copyText(Totp.toOtpAuthUri(fromEntry(e)), R.string.auth_link_copied);
                     else confirmDelete(e);
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+                });
     }
 
     /** stored entry → exportable secret */
@@ -407,25 +400,38 @@ public class AuthenticatorActivity extends BaseListActivity {
         hint.setPadding(0, hp, 0, 0);
         wrap.addView(hint, new LinearLayout.LayoutParams(-1, -2));
 
-        new AlertDialog.Builder(this)
-                .setTitle(Totp.displayName(o.issuer, o.account))
-                .setView(wrap)
-                .setPositiveButton(R.string.auth_qr_link, (d, w) ->
-                        copyText(uri, R.string.auth_link_copied))
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+        // v1.4.37-beta8 (P6): the stock QR popup -> the ZEN form sheet (the
+        // Copy-link action rides the filled button)
+        final android.app.Dialog[] qrRef = new android.app.Dialog[1];
+        LinearLayout qrBody = Ui.sheetBody(this);
+        TextView qrTitle = new TextView(this);
+        qrTitle.setText(Totp.displayName(o.issuer, o.account));
+        qrTitle.setTextSize(18);
+        qrTitle.setTypeface(Ui.medium());
+        qrTitle.setTextColor(Fx.txt(this));
+        qrTitle.setPadding(Fx.dp(this, 4), Fx.dp(this, 12), Fx.dp(this, 4), Fx.dp(this, 8));
+        qrBody.addView(qrTitle, new LinearLayout.LayoutParams(-1, -2));
+        qrBody.addView(wrap, new LinearLayout.LayoutParams(-1, -2));
+        android.widget.Button qrCopy = Ui.filled(this, getString(R.string.auth_qr_link));
+        qrCopy.setOnClickListener(v -> {
+            Ui.tap(v);
+            try { qrRef[0].dismiss(); } catch (Throwable ignored) {}
+            copyText(uri, R.string.auth_link_copied);
+        });
+        LinearLayout.LayoutParams qlp = new LinearLayout.LayoutParams(-1, Fx.dp(this, 48));
+        qlp.topMargin = Fx.dp(this, 12);
+        qrBody.addView(qrCopy, qlp);
+        qrRef[0] = Ui.showSheet(this, qrBody);
     }
 
     private void confirmDelete(final JSONObject e) {
         String name = Totp.displayName(e.optString("issuer", ""), e.optString("account", ""));
-        new AlertDialog.Builder(this)
-                .setMessage(getString(R.string.auth_delete_confirm, name))
-                .setPositiveButton(R.string.yes, (d, w) -> {
+        // v1.4.37-beta8 (P6): the stock confirm -> the ZEN ask sheet
+        Ui.askSheet(this, getString(R.string.auth_delete_confirm, name),
+                getString(R.string.yes), getString(R.string.no), () -> {
                     prefs.removeAuth(e.optLong("id"));
                     build();
-                })
-                .setNegativeButton(R.string.no, null)
-                .show();
+                });
     }
 
     // ------------------------------------------------------------ help
@@ -433,10 +439,8 @@ public class AuthenticatorActivity extends BaseListActivity {
     /** the honest story: no live sync exists (Google keeps GA's cloud data
      *  closed), QR transfer is the sanctioned way in both directions. */
     private void showTransferHelp() {
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.auth_help_title)
-                .setMessage(getString(R.string.auth_help))
-                .setPositiveButton(R.string.ok, null)
-                .show();
+        // v1.4.37-beta8 (P6): the stock help popup -> the ZEN notice sheet
+        Ui.noticeSheet(this, getString(R.string.auth_help_title),
+                getString(R.string.auth_help), null, null);
     }
 }
