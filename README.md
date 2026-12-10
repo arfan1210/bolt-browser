@@ -449,8 +449,14 @@ law, the no-cutoff strip safeguard, the deep-list breathing round 2,
 the menu taxonomy round + the diagnostics diet** (the forty-sixth
 session, 2026-12-11; full mechanics: test_v1437q.py the 108th rung +
 CHANGELOG [1.4.37-beta16]; versionCode 163, the FIELD-FIRST
-pre-release on BOTH repos, /latest keeps 150/1.4.36). P1 — THE 4x4
-SQUARE-GRID LAW (the field verdict on beta15: "don't try to make a
+pre-release on BOTH repos, /latest keeps 150/1.4.36 — PUBLISHED:
+source id 477384941 at the e24a3cd tag v1.4.37-beta16 + releases id
+477385031; both prerelease=true, the APK 3,607,148 B live as
+Bolt-v1.4.37-beta16.apk, md5 65d1b374...60c3c, md5-verified on the
+AUTHENTICATED download-backs AND the ANONYMOUS live downloads on BOTH
+repos — all byte-identical; the 108-rung ladder + the 65-test
+Robolectric suite + the cert-verified build all re-ran this session).
+P1 — THE 4x4 SQUARE-GRID LAW (the field verdict on beta15: "don't try to make a
 4*5 matrix, everything looks congested now. Move back to 4*4 square
 icons just 20% smaller with uniform gaps to fit the 4*4 in screen
 width"): THE DENSE-PACK LAW RETIRED — a phone field is FOUR columns,
