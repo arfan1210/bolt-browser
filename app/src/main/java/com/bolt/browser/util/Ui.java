@@ -737,6 +737,176 @@ public class Ui {
     }
 
     /**
+     * v1.4.37-beta9 (T3) — THE SWIPE-DISMISS CONTAINER (Gemini's round §3):
+     * the transparent frame every zen sheet rides. Top-of-scroll
+     * drag-to-dismiss, the Chrome/Material sheet law:
+     *  - a downward drag (dy &gt; touchSlop) is intercepted ONLY when the
+     *    sheet's scrollable child was at its very top at ACTION_DOWN
+     *    (!canScrollVertically(-1)) — a scrolled sheet keeps its scroll;
+     *    the grab handle + title live INSIDE the scrollable, so a visible
+     *    handle means at-top by construction;
+     *  - while dragging, the sheet translates with the finger
+     *    (translationY = max(0, dy)) and the backdrop scrim dims
+     *    proportionally (0.55 -> 0);
+     *  - on release: past ~28% of the sheet height OR a fast downward
+     *    fling dismisses (the exit slide is Motion-scaled); anything else
+     *    springs back to 0f (Motion-scaled, the morph family's own
+     *    PathInterpolator) with the scrim re-dimming.
+     * The Off tier snaps: instant dismiss, instant settle.
+     */
+    public static class SwipeDismissLayout extends FrameLayout {
+        private final int slop;
+        private android.app.Dialog dialog;
+        private float downY;
+        private boolean childAtTopAtDown;
+        private boolean dragging;
+        private android.view.VelocityTracker vt;
+
+        public SwipeDismissLayout(Context c) {
+            super(c);
+            slop = android.view.ViewConfiguration.get(c).getScaledTouchSlop();
+        }
+
+        /** the owning dialog (for the scrim dim + the dismiss). */
+        public void bind(android.app.Dialog d) { dialog = d; }
+
+        private boolean childAtTop() {
+            View c = getChildCount() > 0 ? getChildAt(0) : null;
+            return c == null || !c.canScrollVertically(-1);
+        }
+
+        private void dimFor(float dy) {
+            try {
+                if (dialog == null || dialog.getWindow() == null || getHeight() <= 0) return;
+                float frac = Math.min(1f, dy / (getHeight() * 0.62f));
+                dialog.getWindow().setDimAmount(0.55f * (1f - frac));
+            } catch (Throwable ignored) {}
+        }
+
+        private void restoreDim() {
+            try {
+                if (dialog != null && dialog.getWindow() != null)
+                    dialog.getWindow().setDimAmount(0.55f);
+            } catch (Throwable ignored) {}
+        }
+
+        @Override
+        public boolean onInterceptTouchEvent(android.view.MotionEvent ev) {
+            switch (ev.getActionMasked()) {
+                case android.view.MotionEvent.ACTION_DOWN:
+                    downY = ev.getY();
+                    childAtTopAtDown = childAtTop();
+                    dragging = false;
+                    if (vt != null) vt.recycle();
+                    vt = android.view.VelocityTracker.obtain();
+                    vt.addMovement(ev);
+                    break;
+                case android.view.MotionEvent.ACTION_MOVE:
+                    if (!dragging && childAtTopAtDown && ev.getY() - downY > slop) {
+                        dragging = true;
+                        animate().cancel();
+                        return true;   // the sheet follows the finger now
+                    }
+                    break;
+            }
+            return false;
+        }
+
+        @Override
+        public boolean onTouchEvent(android.view.MotionEvent ev) {
+            if (vt != null) try { vt.addMovement(ev); } catch (Throwable ignored) {}
+            switch (ev.getActionMasked()) {
+                case android.view.MotionEvent.ACTION_DOWN:
+                    downY = ev.getY();
+                    childAtTopAtDown = childAtTop();
+                    return true;
+                case android.view.MotionEvent.ACTION_MOVE:
+                    if (!dragging && childAtTopAtDown && ev.getY() - downY > slop) {
+                        dragging = true;
+                        animate().cancel();
+                    }
+                    if (dragging) {
+                        setTranslationY(Math.max(0f, ev.getY() - downY));
+                        dimFor(getTranslationY());
+                    }
+                    return true;
+                case android.view.MotionEvent.ACTION_UP:
+                case android.view.MotionEvent.ACTION_CANCEL:
+                    if (!dragging) return false;
+                    dragging = false;
+                    float vy = 0f;
+                    try {
+                        if (vt != null) {
+                            vt.computeCurrentVelocity(1000);
+                            vy = vt.getYVelocity();
+                        }
+                    } catch (Throwable ignored) {}
+                    if (vt != null) { vt.recycle(); vt = null; }
+                    float dy = getTranslationY();
+                    boolean past = getHeight() > 0 && dy > getHeight() * 0.28f;
+                    boolean flingDown = vy > 2000f;
+                    if (past || flingDown) dismissDragged();
+                    else settleBack();
+                    return true;
+            }
+            return false;
+        }
+
+        /** the dragged exit: slide the rest of the way + fade the scrim,
+         *  then dismiss — every duration Motion-scaled (Off snaps). */
+        private void dismissDragged() {
+            try {
+                long ms = Motion.ms(getContext(), 200L);
+                if (ms <= 0L || dialog == null) {
+                    try { if (dialog != null) dialog.dismiss(); } catch (Throwable ignored) {}
+                    return;
+                }
+                animate().cancel();
+                animate()
+                        .translationY(getHeight() * 1.05f)
+                        .setDuration(ms)
+                        .setInterpolator(new android.view.animation
+                                .AccelerateInterpolator(1.3f))
+                        .withEndAction(() -> {
+                            try { if (dialog != null) dialog.dismiss(); } catch (Throwable ignored) {}
+                        }).start();
+            } catch (Throwable ignored) {
+                try { if (dialog != null) dialog.dismiss(); } catch (Throwable ignored2) {}
+            }
+        }
+
+        /** the settle-back: spring to 0f + re-dim the scrim, Motion-scaled
+         *  (the morph family's own curve; Off snaps instantly). */
+        private void settleBack() {
+            try {
+                long ms = Motion.ms(getContext(), 240L);
+                if (ms <= 0L) {
+                    setTranslationY(0f);
+                    restoreDim();
+                    return;
+                }
+                animate().cancel();
+                animate()
+                        .translationY(0f)
+                        .setDuration(ms)
+                        .setInterpolator(new android.view.animation
+                                .PathInterpolator(0.2f, 0.9f, 0.2f, 1f))
+                        .withEndAction(this::restoreDim)
+                        .start();
+            } catch (Throwable ignored) {
+                setTranslationY(0f);
+                restoreDim();
+            }
+        }
+
+        @Override
+        protected void onDetachedFromWindow() {
+            if (vt != null) { try { vt.recycle(); } catch (Throwable ignored) {} vt = null; }
+            super.onDetachedFromWindow();
+        }
+    }
+
+    /**
      * v1.4.14 — the RECYCLER sheet door. showSheet() wraps every body in a
      * ScrollView, which is right for static row stacks but WRONG for a
      * RecyclerView: nested scrolling steals the vertical touch stream and
@@ -744,11 +914,16 @@ public class Ui {
      * content as the dialog's ROOT directly (no ScrollView wrapper) — the
      * caller's RecyclerView owns scrolling AND dragging. Same window
      * mechanics, same night veil, same rounded sheet background.
+     * v1.4.37-beta9 (T3): the content now rides the SwipeDismissLayout —
+     * every sheet door (this one included) owns the drag-to-dismiss law.
      */
     public static Dialog showSheetView(Activity a, View content) {
         content.setBackground(sheetBg(a));
+        SwipeDismissLayout wrap = new SwipeDismissLayout(a);
+        wrap.addView(content, new FrameLayout.LayoutParams(-1, -2));
         Dialog d = new Dialog(a);
-        d.setContentView(content);
+        d.setContentView(wrap);
+        wrap.bind(d);
         Window w = d.getWindow();
         if (w != null) {
             w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
@@ -756,7 +931,7 @@ public class Ui {
             w.setGravity(Gravity.BOTTOM);
         }
         d.show();
-        morphSheet(d, content);
+        morphSheet(d, wrap);
         // v1.3.48 — the night veil covers open dialogs too (a veil on the
         // activity window cannot tint a separate dialog window; the sheet
         // tints itself). All sheets go through here.

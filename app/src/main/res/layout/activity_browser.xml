@@ -75,6 +75,24 @@
                     android:layout_height="2.5dp" android:layout_gravity="bottom"
                     android:visibility="gone"/>
             </FrameLayout>
+            <!-- v1.4.37-beta9 (T1) — THE TOP-BAR RELOAD/STOP RETURNS (Gemini's
+                 round §1): the button the beta6 de-dup pass retired rides the
+                 bar again, neatly right of the URL capsule — Chrome/Firefox
+                 style. ONE dual-state door (the v1.4.35 RELOAD↔X law, now in
+                 zenReload()): while the page loads the glyph is the X
+                 (stop), every other state the reload arrows; hidden on the
+                 home pane (t.isHome — updateBars() owns the visibility); the
+                 loading state re-syncs on every tab switch (updateBars is
+                 showTab's own beat). Long-press = HARD RELOAD (bypass
+                 cache — hardReload()); the overflow sheet's Reload row and
+                 pull-to-refresh keep their doors. -->
+            <ImageButton android:id="@+id/btn_reload"
+                android:layout_width="40dp" android:layout_height="40dp"
+                android:layout_marginStart="4dp"
+                android:src="@drawable/ic_reload"
+                android:background="@drawable/bg_item"
+                android:contentDescription="@string/reload"
+                android:tooltipText="@string/reload"/>
         </LinearLayout>
 
         <FrameLayout android:layout_width="match_parent" android:layout_height="2.5dp"

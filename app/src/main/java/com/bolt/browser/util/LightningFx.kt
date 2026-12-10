@@ -5,11 +5,11 @@ import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
 import android.app.Activity
 import android.content.Context
-import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.PathMeasure
 import android.graphics.RadialGradient
 import android.graphics.Shader
 import android.media.AudioAttributes
@@ -23,25 +23,42 @@ import java.io.File
 import java.io.FileOutputStream
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlin.math.abs
 import kotlin.random.Random
 
 /**
  * v1.4.37-beta7 (P6) — THE LIGHTNING FX (Electric Zen, the spec §7):
- * three DISTINCT procedural lifecycle animations, pure Canvas + BlurMaskFilter
- * — zero dependencies, zero assets (the size law):
+ * three DISTINCT procedural lifecycle animations, pure Canvas — zero
+ * dependencies, zero assets (the size law):
  *
- *  1. STARTUP  "Ignition Strike" (520ms): a jagged vertical plasma bolt
- *     strikes from top-center, forks twice, blooms radially at impact and
- *     dissolves into the live browser. NON-BLOCKING by construction: the
- *     overlay rides the decor ABOVE the live chrome — the WebView/tab
- *     restore, the prewarm and the first layout all run underneath it.
- *     Once per process (a warm resume never re-strikes).
- *  2. NEW_TAB  "Arc Warp" (310ms): a fast diagonal electric arc sweeps
- *     across the viewport with radiating micro-sparks as the new tab fades
- *     in (openNewTab's own door).
- *  3. SHUTDOWN "Static Collapse" (340ms): the viewport compresses
- *     vertically into a glowing electric horizon line, then the line
- *     contracts horizontally into a final spark before finish().
+ *  1. STARTUP  "Ignition Strike": a jagged FULL-SCREEN plasma bolt strikes
+ *     from top to bottom, forks twice, blooms radially and dissolves into
+ *     the live browser. NON-BLOCKING by construction: the overlay rides
+ *     the decor ABOVE the live chrome — the WebView/tab restore, the
+ *     prewarm and the first layout all run underneath it. Once per process
+ *     (a warm resume never re-strikes).
+ *  2. NEW_TAB  "Arc Warp": a fast diagonal electric arc sweeps across the
+ *     viewport with radiating micro-sparks as the new tab fades in
+ *     (openNewTab's own door).
+ *  3. SHUTDOWN "Static Collapse": the viewport compresses vertically into
+ *     a glowing electric horizon line, then the line contracts horizontally
+ *     into a final spark before finish().
+ *
+ * v1.4.37-beta9 (T4) — THE FULL-SCREEN UPGRADE (Gemini's round §4): the
+ * strike now spans the WHOLE viewport on [PathMeasure] propagation (the
+ * old bolt stopped at 52% height — a widget-sized flick), the baseline is
+ * LONGER and clearly readable (~650–900ms, [Motion.ms]-scaled; Off still
+ * plays nothing), and the rendering is THREE LAYERED STROKES — a wide
+ * low-alpha accent glow, a mid accent stroke and a bright white-gold /
+ * violet-white core (#FFE4C4 / #E9D5FF, the halo's own signature colors) —
+ * with the heavy [android.graphics.BlurMaskFilter] + LAYER_TYPE_SOFTWARE
+ * pair RETIRED (it forced a slow software layer on every frame of the
+ * full-screen redraw; the layered strokes read the same on the GPU). The
+ * three-phase law: 0–25% rapid strike propagation + a subtle ambient
+ * flash (~10% alpha), 25–55% one-two energy flickers lighting the
+ * secondary forks, 55–100% the smooth afterglow fade-out. The animator
+ * now CANCELS in onDetachedFromWindow — an activity death mid-strike can
+ * never leak a running animator on a detached view.
  *
  * THE PREFS: "lightningFx" (default ON — the animations) and "uiSounds"
  * (default OFF — the ultra-low-volume cues) ride [Sfx]; the whole pass is
@@ -86,6 +103,8 @@ object LightningFx {
                 playedStartup = true
             }
             val overlay = LightningOverlayView(activity, mode, incognito)
+            overlay.isClickable = false
+            overlay.isFocusable = false
             decor.addView(overlay, ViewGroup.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.MATCH_PARENT))
@@ -109,30 +128,35 @@ object LightningFx {
 
         private val accent = if (incognito) ZenTokens.incognitoAccent(context)
                 else ZenTokens.accent(context)
+        // v1.4.37-beta9 (T4) — the core colors ride the halo's signature
+        // pair: warm white-gold on normal, electric violet-white in private
+        private val coreColor = if (incognito) 0xFFE9D5FF.toInt()
+                else 0xFFFFE4C4.toInt()
         private val canvasBg = ZenTokens.canvas(context)
         private var progress = 0f
 
         private val boltPath = Path()
-        private val branchPath = Path()
+        private val forkPaths = ArrayList<Path>()
         private val sparks = Array(14) { floatArrayOf(0f, 0f, 0f, 0f) }
+        private lateinit var boltMeasure: PathMeasure
+        private val forkMeasures = ArrayList<PathMeasure>()
+        private val drawPath = Path()
 
-        private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        // THE THREE LAYERED STROKES (no BlurMaskFilter, no software layer):
+        // [0] the wide soft outer glow (accent, low alpha),
+        // [1] the mid accent stroke,
+        // [2] the bright white-gold/violet core.
+        private val strokes = Array(3) { Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeCap = Paint.Cap.ROUND
             strokeJoin = Paint.Join.ROUND
-            color = accent
-            maskFilter = BlurMaskFilter(Fx.dp(context, 10) * 1f, BlurMaskFilter.Blur.NORMAL)
-        }
-        private val corePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeCap = Paint.Cap.ROUND
-            strokeJoin = Paint.Join.ROUND
-            color = Color.WHITE
-        }
+        } }
         private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
 
         init {
-            setLayerType(LAYER_TYPE_SOFTWARE, null)   // BlurMaskFilter glow
+            strokes[0].color = accent
+            strokes[1].color = accent
+            strokes[2].color = coreColor
             val rnd = Random(System.nanoTime())
             for (s in sparks) {
                 s[0] = rnd.nextFloat() * 360f
@@ -151,51 +175,69 @@ object LightningFx {
         private fun buildGeometry(w: Float, h: Float) {
             val rnd = Random(System.currentTimeMillis())
             boltPath.reset()
-            branchPath.reset()
+            forkPaths.clear()
+            forkMeasures.clear()
             when (mode) {
                 Mode.STARTUP -> {
-                    // the vertical jagged strike, top-center -> the emblem
+                    // v1.4.37-beta9 (T4): the strike now spans the WHOLE
+                    // viewport — top edge to bottom edge (the old 52%-height
+                    // bolt read as a small widget flash, not a strike)
                     var x = w * 0.5f
                     var y = 0f
                     boltPath.moveTo(x, y)
-                    val steps = 10
+                    val steps = 12
                     for (i in 1..steps) {
-                        y = (h * 0.52f) * (i / steps.toFloat())
+                        y = (h * 0.98f) * (i / steps.toFloat())
                         x = w * 0.5f + (if (i == steps) 0f
-                                else (rnd.nextFloat() - 0.5f) * w * 0.16f)
+                                else (rnd.nextFloat() - 0.5f) * w * 0.22f)
                         boltPath.lineTo(x, y)
-                        if (i == 4 || i == 7) {
-                            branchPath.moveTo(x, y)
-                            val dir = if (i == 4) -1f else 1f
-                            branchPath.lineTo(x + dir * w * 0.14f, y + h * 0.07f)
-                            branchPath.lineTo(x + dir * w * 0.22f, y + h * 0.12f)
+                        if (i == 4 || i == 7 || i == 10) {
+                            // the SECONDARY FORKS — lit during the flicker
+                            // phase (25–55%), each its own measurable path
+                            val fp = Path()
+                            val dir = if (i == 4 || i == 10) -1f else 1f
+                            fp.moveTo(x, y)
+                            fp.lineTo(x + dir * w * 0.16f, y + h * 0.06f)
+                            fp.lineTo(x + dir * w * 0.26f, y + h * 0.13f)
+                            forkPaths.add(fp)
+                            forkMeasures.add(PathMeasure(fp, false))
                         }
                     }
                 }
                 Mode.NEW_TAB -> {
                     // the sweeping diagonal arc, bottom-right -> top-left
-                    val steps = 9
-                    boltPath.moveTo(w * 0.92f, h * 0.92f)
+                    // (now the full diagonal — corner to corner)
+                    val steps = 10
+                    boltPath.moveTo(w * 0.96f, h * 0.96f)
                     for (i in 1..steps) {
                         val t = i / steps.toFloat()
                         val jitter = if (i == steps) 0f
-                                else (rnd.nextFloat() - 0.5f) * w * 0.12f
-                        boltPath.lineTo(w * (0.92f - 0.84f * t) + jitter,
-                                h * (0.92f - 0.84f * t) - jitter * 0.5f)
+                                else (rnd.nextFloat() - 0.5f) * w * 0.14f
+                        boltPath.lineTo(w * (0.96f - 0.92f * t) + jitter,
+                                h * (0.96f - 0.92f * t) - jitter * 0.5f)
                     }
+                    // one diagonal fork for the flicker phase
+                    val fp = Path()
+                    fp.moveTo(w * 0.55f, h * 0.45f)
+                    fp.lineTo(w * 0.35f, h * 0.52f)
+                    fp.lineTo(w * 0.18f, h * 0.42f)
+                    forkPaths.add(fp)
+                    forkMeasures.add(PathMeasure(fp, false))
                 }
                 Mode.SHUTDOWN -> { /* drawn dynamically — the collapsing horizon */ }
             }
+            boltMeasure = PathMeasure(boltPath, false)
         }
 
         fun start(onDone: () -> Unit) {
-            // v1.4.37-beta8 (P3): the three signatures' durations scale with
-            // the global Motion tier (Off never reaches here — enabled()
-            // gates it; Fast/Slow stretch the arcs with everything else)
+            // v1.4.37-beta9 (T4): the longer, clearly readable baseline
+            // (~650–900ms) scaled by the global Motion tier — Off never
+            // reaches here (enabled() gates it); Fast/Slow stretch the
+            // arcs with everything else
             val dur = Motion.ms(getContext(), when (mode) {
-                Mode.STARTUP -> 520L
-                Mode.NEW_TAB -> 310L
-                Mode.SHUTDOWN -> 340L
+                Mode.STARTUP -> 820L
+                Mode.NEW_TAB -> 650L
+                Mode.SHUTDOWN -> 700L
             })
             ValueAnimator.ofFloat(0f, 1f).apply {
                 duration = dur
@@ -208,8 +250,20 @@ object LightningFx {
                 addListener(object : AnimatorListenerAdapter() {
                     override fun onAnimationEnd(animation: Animator) = onDone()
                 })
+                animator = this
                 start()
             }
+        }
+
+        /** v1.4.37-beta9 (T4) — THE DETACH LAW: an activity death mid-strike
+         *  cancels the animator (the old view left a running animator on a
+         *  detached view — the leak class). */
+        private var animator: ValueAnimator? = null
+
+        override fun onDetachedFromWindow() {
+            try { animator?.cancel() } catch (_: Throwable) {}
+            animator = null
+            super.onDetachedFromWindow()
         }
 
         override fun onDraw(canvas: Canvas) {
@@ -223,52 +277,118 @@ object LightningFx {
             }
         }
 
-        private fun drawStartup(c: Canvas, w: Float, h: Float) {
-            val bgAlpha = ((1f - ((progress - 0.45f) / 0.55f).coerceIn(0f, 1f)) * 255).toInt()
-            fillPaint.color = (canvasBg and 0x00FFFFFF) or (bgAlpha shl 24)
-            c.drawRect(0f, 0f, w, h, fillPaint)
+        /** the flicker phase's energy curve (25–55%): one-two pulses that
+         *  light the secondary forks — a fast sine whose magnitude decays
+         *  toward the afterglow. */
+        private fun flickerEnergy(p: Float): Float {
+            if (p < 0.25f || p > 0.60f) return 0f
+            val t = (p - 0.25f) / 0.35f
+            val pulse = abs(sin(t * Math.PI * 2.0).toFloat())
+            return (pulse * (1f - t * 0.35f)).coerceIn(0f, 1f)
+        }
 
-            val strikeAlpha = ((1f - ((progress - 0.35f) / 0.45f).coerceIn(0f, 1f)) * 255).toInt()
-            if (strikeAlpha > 0) {
-                val clipH = h * (progress / 0.35f).coerceAtMost(1f)
-                c.save()
-                c.clipRect(0f, 0f, w, clipH)
-                glowPaint.strokeWidth = Fx.dp(context, 9) * 1f
-                glowPaint.alpha = strikeAlpha
-                corePaint.strokeWidth = Fx.dp(context, 3) * 1f
-                corePaint.alpha = strikeAlpha
-                c.drawPath(boltPath, glowPaint)
-                c.drawPath(branchPath, glowPaint)
-                c.drawPath(boltPath, corePaint)
-                c.restore()
+        /** draw [p] of a measured path into [drawPath] (the propagation). */
+        private fun segmentOf(m: PathMeasure, p: Float): Path {
+            drawPath.reset()
+            m.getSegment(0f, m.length * p.coerceIn(0f, 1f), drawPath, true)
+            return drawPath
+        }
+
+        /** paint the three-layer law on a prepared path with a master alpha. */
+        private fun paintLayers(c: Canvas, path: Path, alpha: Int,
+                                flickerBoost: Float = 0f) {
+            if (alpha <= 0) return
+            // [0] the wide soft outer glow: 16dp at ~22% of master alpha
+            strokes[0].strokeWidth = Fx.dp(context, 16) * 1f
+            strokes[0].alpha = (alpha * 0.22f * (1f + flickerBoost)).toInt().coerceAtMost(255)
+            // [1] the mid accent stroke: 6dp at ~70%
+            strokes[1].strokeWidth = Fx.dp(context, 6) * 1f
+            strokes[1].alpha = (alpha * (0.70f + flickerBoost * 0.3f)).toInt().coerceAtMost(255)
+            // [2] the bright white-gold core: 2.5dp at full
+            strokes[2].strokeWidth = Fx.dp(context, 5) / 2f
+            strokes[2].alpha = alpha
+            c.drawPath(path, strokes[0])
+            c.drawPath(path, strokes[1])
+            c.drawPath(path, strokes[2])
+        }
+
+        private fun drawStartup(c: Canvas, w: Float, h: Float) {
+            // THE THREE-PHASE LAW:
+            // 0–25%  the rapid full-screen strike propagation + the subtle
+            //        ambient flash (~10% alpha accent wash);
+            // 25–55% one-two energy flickers lighting the secondary forks;
+            // 55–100% the smooth afterglow fade-out (bolt + forks + wash).
+            val strikeEnd = (progress / 0.25f).coerceIn(0f, 1f)
+            val fl = flickerEnergy(progress)
+            val afterglow = when {
+                progress < 0.55f -> 1f
+                else -> (1f - (progress - 0.55f) / 0.45f).coerceIn(0f, 1f)
+            }
+            val master = (afterglow * (0.85f + fl * 0.15f) * 255f).toInt().coerceIn(0, 255)
+
+            // the ambient flash: a subtle ~10% alpha accent wash over the
+            // whole viewport while the strike propagates, decaying with it
+            val flashA = (strikeEnd * (1f - progress * 0.6f) * 26).toInt().coerceIn(0, 26)
+            if (flashA > 0) {
+                fillPaint.color = (accent and 0x00FFFFFF) or (flashA shl 24)
+                c.drawRect(0f, 0f, w, h, fillPaint)
             }
 
-            // the central radial bloom at the impact point
-            if (progress > 0.28f) {
-                val t = ((progress - 0.28f) / 0.72f).coerceIn(0f, 1f)
-                val r = w * 0.65f * t
-                val a = ((1f - t) * 140).toInt()
-                fillPaint.shader = RadialGradient(
-                        w * 0.5f, h * 0.52f, r.coerceAtLeast(1f),
-                        (accent and 0x00FFFFFF) or (a shl 24),
-                        accent and 0x00FFFFFF, Shader.TileMode.CLAMP
-                )
-                c.drawCircle(w * 0.5f, h * 0.52f, r, fillPaint)
-                fillPaint.shader = null
+            // the propagated bolt (all three layers)
+            if (master > 0 && strikeEnd > 0f) {
+                paintLayers(c, segmentOf(boltMeasure, strikeEnd), master, fl * 0.6f)
+            }
+
+            // the secondary forks light up with the flicker (25–55%) —
+            // each fork its own propagation, each flicker pulse lighting more
+            if (fl > 0f || progress > 0.30f) {
+                val forkEnd = if (progress < 0.25f) 0f
+                        else ((progress - 0.25f) / 0.30f).coerceIn(0f, 1f)
+                for (fm in forkMeasures) {
+                    paintLayers(c, segmentOf(fm, forkEnd),
+                            (master * (0.55f + fl * 0.45f)).toInt().coerceIn(0, 255))
+                }
+            }
+
+            // the central radial bloom at the midpoint (the impact glow)
+            if (progress > 0.18f && afterglow > 0f) {
+                val t = ((progress - 0.18f) / 0.82f).coerceIn(0f, 1f)
+                val r = w * 0.70f * t
+                val a = ((1f - t) * 120).toInt()
+                if (a > 0 && r > 1f) {
+                    fillPaint.shader = RadialGradient(
+                            w * 0.5f, h * 0.5f, r,
+                            (accent and 0x00FFFFFF) or (a shl 24),
+                            accent and 0x00FFFFFF, Shader.TileMode.CLAMP
+                    )
+                    c.drawCircle(w * 0.5f, h * 0.5f, r, fillPaint)
+                    fillPaint.shader = null
+                }
             }
         }
 
         private fun drawNewTab(c: Canvas, w: Float, h: Float) {
-            val alpha = (((1f - progress) * 235).toInt()).coerceAtLeast(0)
-            glowPaint.strokeWidth = Fx.dp(context, 7) * 1f
-            glowPaint.alpha = alpha
-            corePaint.strokeWidth = Fx.dp(context, 2) * 1f
-            corePaint.alpha = alpha
-            c.drawPath(boltPath, glowPaint)
-            c.drawPath(boltPath, corePaint)
+            // the same three-phase law on the diagonal: propagation
+            // (0–30%), flicker+sparks (30–60%), afterglow fade (60–100%)
+            val sweep = (progress / 0.30f).coerceIn(0f, 1f)
+            val fl = flickerEnergy((progress - 0.05f).coerceIn(0f, 1f))
+            val afterglow = when {
+                progress < 0.60f -> 1f
+                else -> (1f - (progress - 0.60f) / 0.40f).coerceIn(0f, 1f)
+            }
+            val alpha = (afterglow * 235f).toInt().coerceAtLeast(0)
+            paintLayers(c, segmentOf(boltMeasure, sweep), alpha, fl * 0.5f)
+
+            // the diagonal fork rides the flicker
+            if (fl > 0f) {
+                for (fm in forkMeasures) {
+                    paintLayers(c, segmentOf(fm, fl),
+                            (alpha * 0.6f).toInt().coerceAtMost(255))
+                }
+            }
 
             // the kinetic sparks radiating from the center
-            fillPaint.color = (accent and 0x00FFFFFF) or (alpha shl 24)
+            fillPaint.color = (coreColor and 0x00FFFFFF) or (alpha shl 24)
             for (s in sparks) {
                 val rad = Math.toRadians(s[0].toDouble())
                 val dist = w * s[1] * progress
@@ -291,22 +411,33 @@ object LightningFx {
                 c.drawRect(0f, 0f, w, cy - bandHalfH, fillPaint)
                 c.drawRect(0f, cy + bandHalfH, w, h, fillPaint)
 
-                glowPaint.strokeWidth = Fx.dp(context, 6) * 1f
-                glowPaint.alpha = (t * 255).toInt()
-                c.drawLine(0f, cy - bandHalfH, w, cy - bandHalfH, glowPaint)
-                c.drawLine(0f, cy + bandHalfH, w, cy + bandHalfH, glowPaint)
+                // the two horizon lines ride the three-layer law (a quick
+                // flicker rides the last stretch before the contract)
+                val fl = if (t > 0.7f) flickerEnergy(0.25f + t * 0.3f) else 0f
+                drawGlowLine(c, 0f, cy - bandHalfH, w, cy - bandHalfH, (t * 255).toInt(), fl)
+                drawGlowLine(c, 0f, cy + bandHalfH, w, cy + bandHalfH, (t * 255).toInt(), fl)
             } else {
                 c.drawRect(0f, 0f, w, h, fillPaint)
                 val t = (progress - 0.65f) / 0.35f
                 val halfW = (w * 0.5f) * (1f - t)
                 val lineAlpha = ((1f - t) * 255).toInt()
-                glowPaint.strokeWidth = Fx.dp(context, 8) * 1f
-                glowPaint.alpha = lineAlpha
-                corePaint.strokeWidth = Fx.dp(context, 2) * 1f
-                corePaint.alpha = lineAlpha
-                c.drawLine(w * 0.5f - halfW, cy, w * 0.5f + halfW, cy, glowPaint)
-                c.drawLine(w * 0.5f - halfW, cy, w * 0.5f + halfW, cy, corePaint)
+                drawGlowLine(c, w * 0.5f - halfW, cy, w * 0.5f + halfW, cy, lineAlpha, 0f)
             }
+        }
+
+        /** the three-layer law on a single line (the shutdown horizon). */
+        private fun drawGlowLine(c: Canvas, x1: Float, y1: Float, x2: Float, y2: Float,
+                                 alpha: Int, fl: Float) {
+            if (alpha <= 0) return
+            strokes[0].strokeWidth = Fx.dp(context, 14) * 1f
+            strokes[0].alpha = (alpha * (0.25f + fl * 0.2f)).toInt().coerceAtMost(255)
+            strokes[1].strokeWidth = Fx.dp(context, 5) * 1f
+            strokes[1].alpha = (alpha * 0.72f).toInt().coerceAtMost(255)
+            strokes[2].strokeWidth = Fx.dp(context, 2) * 1f
+            strokes[2].alpha = alpha
+            c.drawLine(x1, y1, x2, y2, strokes[0])
+            c.drawLine(x1, y1, x2, y2, strokes[1])
+            c.drawLine(x1, y1, x2, y2, strokes[2])
         }
     }
 

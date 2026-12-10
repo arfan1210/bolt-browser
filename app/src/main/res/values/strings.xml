@@ -131,18 +131,18 @@
     <string name="deep_settings">All settings</string>
 
     <!-- deep settings categories -->
-    <string name="cat_general">General</string>
-    <string name="cat_general_desc">Home page, search engine, tabs</string>
-    <string name="cat_appearance">Appearance</string>
-    <string name="cat_appearance_desc">Theme, accent, dark mode, font size</string>
-    <string name="cat_privacy">Privacy &amp; security</string>
-    <string name="cat_privacy_desc">Ad blocking, trackers, cookies, clear data</string>
-    <string name="cat_media">Media</string>
-    <string name="cat_media_desc">Background play, volume boost, vocal boost</string>
+    <string name="cat_general">General &amp; search</string>
+    <string name="cat_general_desc">Home page, search engine, suggestions, tabs</string>
+    <string name="cat_appearance">Appearance &amp; motion</string>
+    <string name="cat_appearance_desc">Theme, accent, dark mode, animation speed, gestures</string>
+    <string name="cat_privacy">Privacy &amp; shield</string>
+    <string name="cat_privacy_desc">Ad blocking, trackers, cookies, clear data, app lock</string>
+    <string name="cat_media">Media &amp; downloads</string>
+    <string name="cat_media_desc">Background play, volume boost, picture-in-picture</string>
     <string name="cat_scripts">Userscripts</string>
     <string name="cat_scripts_desc">Tampermonkey-style userscripts</string>
-    <string name="cat_advanced">Advanced</string>
-    <string name="cat_advanced_desc">User agent, debug, data storage</string>
+    <string name="cat_advanced">Backup &amp; advanced</string>
+    <string name="cat_advanced_desc">User agent, passkeys, diagnostics, backup, userscripts</string>
 
     <!-- general -->
     <string name="search_engine">Search engine</string>
@@ -573,8 +573,8 @@
     <string name="tab_view">Tab view</string>
     <string name="view_cards">Cards</string>
     <string name="view_list">List</string>
-    <string name="cat_tabs">Tabs</string>
-    <string name="cat_tabs_desc">Sort order, groups, card or list view</string>
+    <string name="cat_tabs">Tabs &amp; workspaces</string>
+    <string name="cat_tabs_desc">Groups, card or list view, sleeping tabs</string>
 
     <!-- v1.3.31 built-in authenticator -->
     <string name="authenticator">Authenticator</string>

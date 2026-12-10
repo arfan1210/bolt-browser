@@ -619,6 +619,17 @@ public class SettingsItemsActivity extends BaseListActivity {
     }
 
     private void buildAdvanced(List<Row> rows) {
+        // v1.4.37-beta9 (T7) — THE SCRIPTS FOLD: the standalone Userscripts
+        // category retired; its two rows (the master switch + the manager
+        // door) ride the top of "Backup & advanced" so every deep link and
+        // the search index keep resolving (the "scripts" cat key still
+        // routes here through the same builders).
+        buildScripts(rows);
+        // v1.4.37-beta9 (T7) — the BACKUP DOOR rides its named category now
+        // ("Backup & advanced"): export/import + weekly auto-backup
+        rows.add(action(R.drawable.ic_backup, getString(R.string.backup_export),
+                "Export or import everything as a zip — pick exactly what rides along.",
+                () -> startActivity(new Intent(this, BackupActivity.class))));
         String[] names = getResources().getStringArray(R.array.ua_names);
         Row ua = choice(R.drawable.ic_mobile, getString(R.string.global_ua),
                 names[Math.max(0, Math.min(names.length - 1, prefs.uaIndex()))], () ->

@@ -61,6 +61,15 @@ public class DeepSettingsActivity extends BaseListActivity {
         List<Row> rows = new ArrayList<>();
         // v1.3.39: Appearance lives in the DEEP tree again (moved off the
         // settings home per the field report).
+        // v1.4.37-beta9 (T7) — THE LAYER-4 RETITLE (Gemini's round §7):
+        // the seven families read as Firefox/Chrome categories now
+        // (the string keys + every deep link stay identical — only the
+        // spoken labels moved). The standalone SCRIPTS category folded
+        // into "Backup & advanced" (its two rows ride that screen's top;
+        // the search index + deep links still resolve), and the
+        // PASSWORDS/PROFILES/PASSKEYS door joined the list as its own row
+        // (the vault is the door — the same destination the hub's tile
+        // owns, one per surface).
         rows.add(cat(R.drawable.ic_droplet, getString(R.string.appearance),
                 getString(R.string.appearance_desc), "appearance"));
         rows.add(cat(R.drawable.ic_gear, getString(R.string.cat_general),
@@ -73,10 +82,23 @@ public class DeepSettingsActivity extends BaseListActivity {
                 getString(R.string.cat_privacy_desc), "privacy"));
         rows.add(cat(R.drawable.ic_volume, getString(R.string.cat_media),
                 getString(R.string.cat_media_desc), "media"));
-        rows.add(cat(R.drawable.ic_script, getString(R.string.cat_scripts),
-                getString(R.string.cat_scripts_desc), "scripts"));
+        // v1.4.37-beta9 (T7) — the PASSWORDS, PROFILES & PASSKEYS door
+        // (the layer-4 law): the encrypted vault + the address/card
+        // profiles under Workspaces + the passkey rows in advanced
+        Row pw = new Row();
+        pw.icon = R.drawable.ic_lock;
+        pw.title = "Passwords, profiles & passkeys";
+        pw.sub = "The login vault, the address & card profiles, passkey status";
+        pw.hint = pw.sub;
+        pw.click = v ->
+                startActivity(new Intent(this, PasswordVaultActivity.class));
+        rows.add(pw);
         rows.add(cat(R.drawable.ic_code, getString(R.string.cat_advanced),
                 getString(R.string.cat_advanced_desc), "advanced"));
+        // v1.4.37-beta9 (T7) — the standalone SCRIPTS category retired
+        // (folded into "Backup & advanced" — SettingsItemsActivity's
+        // buildAdvanced renders its rows at the top; deep links keep
+        // working).
         // v1.4.2 — ABOUT BOLT LIVES IN THE DEEP TREE (the field report:
         // "move the about bolt to deep settings" — it sat on the settings
         // home since v1.4.0). Last row of the category list, carrying the
