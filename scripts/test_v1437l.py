@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1437l.py — the v1.4.37-beta11 gate (THE QUICK SETTINGS + DEEP
-SETTINGS + ONE-MENU ROUND; versionCode 161 / versionName "1.4.37-beta14";
+SETTINGS + ONE-MENU ROUND; versionCode 162 / versionName "1.4.37-beta15";
 the beta11 PRE-RELEASE on BOTH repos, /latest keeps serving 150/1.4.36).
 The maintainer's Gemini-spec round, four asks:
 
@@ -31,7 +31,7 @@ The maintainer's Gemini-spec round, four asks:
   D  P4 — THE DESTRUCTIVE FAMILY (Gemini's Tier-2 tail): the
      destructive/reset rows isolate in their own bottom card and paint
      the muted red (BaseListActivity.Row.danger, per-bind colour)
-  E  VERSION PINS + THE DOCS: 161 / 1.4.37-beta14 in build.gradle, the
+  E  VERSION PINS + THE DOCS: 162 / 1.4.37-beta15 in build.gradle, the
      CHANGELOG section, the gate wired into release.sh, the sweep, the
      README session narrative under the 60 KB law
 
@@ -159,10 +159,15 @@ need("qsRenderDots" in BA and "setVisibility(count > 1 ? View.VISIBLE : View.GON
 # (chrome + 5 tile rows) and clamped into the 60-70% band — square-ish
 # tiles on every screen (the pre-sized rise door itself survives)
 # v1.4.37-beta14 DATED RE-POINT: the window adds the computed gap pitches
-need("int want = Fx.dp(this, 113) + 5 * qsTileH + 5 * qsCellGap;" in BA
+# v1.4.37-beta15 DATED RE-POINT (P1/P2/P4): the smaller 20% tile + the
+# tighter vertical rhythm + the 52dp dock BAR — the window derives from
+# FOUR tile rows at side+gapV plus the bar's own block
+need("int want = Fx.dp(this, 117) + 4 * (qsTileH + qsCellGapV)" in BA
+     and "Fx.dp(this, 64)" in BA
      and "Math.min(want, (int) (sH * 0.70f)), (int) (sH * 0.60f)" in BA
      and "Ui.showSheetRise(this, root, cap);" in BA,
-     "THE SQUARE-ISH RISE WINDOW (derived from the tile, clamped 60-70%)")
+     "THE SQUARE-ISH RISE WINDOW (derived from the 4 tile rows + the dock "
+     "bar, clamped 60-70%; beta15 re-point)")
 need("public static Dialog showSheetRise(Activity a, View content, int heightPx)" in UI
      and "w.setLayout(-1, h);              // the PRE-SIZED window (law 1)" in UI
      and "wrap.setTranslationY(h);" in UI,
@@ -204,16 +209,20 @@ need("ZenTokens.divider(this)" in dock or "ZenTokens.divider(this)" in BA.split(
 # UNIFIED TILE LAW — Ui.zenTile owns the recipe now; qsTileCell is the
 # thin binding delegate — the same builder renders the 3-dot grids'
 # tiles and the quick-action strip: one style, size and colour)
-cell = UI.split("private static android.widget.LinearLayout zenTile" if False else "public static android.widget.LinearLayout zenTile")[1][:3400]
+cell = UI.split("private static android.widget.LinearLayout zenTile" if False else "public static android.widget.LinearLayout zenTile")[1][:4200]
 need("blendARGB" in cell and "0.13f" in cell,
      "the ON paint: the 13% accent tint over the card")
 need("bg.setStroke(Math.max(1, Fx.dp(c, 1)), accent)" in cell,
      "the ON hairline is accent-tinted")
 need("ZenTokens.elevated(c)" in cell and "ZenTokens.hairline(c)" in cell,
      "the OFF paint: elevated neutral + the muted hairline")
-need("Fx.dp(c, 24), Fx.dp(c, 24)" in cell and "lab.setTextSize(11.5f)" in cell
-     and "s.setTextSize(10f)" in cell,
-     "the tile anatomy: 24dp glyph / 11.5sp label / 10sp state sub-label")
+# v1.4.37-beta15 DATED RE-POINT (P1 — the compact anatomy): the tile
+# shrank 20%, the stack compacts with it (20dp glyph / 11sp label /
+# 9.5sp sub)
+need("Fx.dp(c, 20), Fx.dp(c, 20)" in cell and "lab.setTextSize(11f)" in cell
+     and "s.setTextSize(9.5f)" in cell,
+     "the tile anatomy: 20dp glyph / 11sp label / 9.5sp state sub-label "
+     "(the beta15 compact anatomy; beta14 pinned 24/11.5/10)")
 need("qsState(t)" in BA.split("private View qsTileCell")[1][:700]
      and "BoltHintPopup.attach(cell, label, hint)" in cell,
      "the live sub-label + the hold-to-explain on every tile")
@@ -327,7 +336,7 @@ need("LinearLayout row = new LinearLayout(a);" in ccs
      "ALL the colour dots ride ONE horizontal line (no wrapping)")
 need("dRef[0].dismiss();" in ccs and "onPick.pick(idx);" in ccs,
      "a tap picks + dismisses (the picker family's contract)")
-go = TABS.split("protected void groupOptions")[1][:4200]
+go = TABS.split("protected void groupOptions")[1][:3400]
 need("Ui.choiceSheetColors(TabsActivity.this, getString(R.string.group_color)," in go,
      "the group 3-dot's Color row opens the compact dot sheet")
 need("R.drawable.ic_palette" in go,
@@ -382,9 +391,9 @@ need("cd.section = getString(R.string.clear_browsing_data);" in SI,
 print()
 print("E. VERSION PINS + THE DOCS")
 print("-" * 64)
-need("versionCode 161" in GRADLE, "build.gradle versionCode 161")
-need('versionName "1.4.37-beta14"' in GRADLE, 'build.gradle versionName "1.4.37-beta14"')
-m = re.search(r"^## \[1\.4\.37-beta14\]", CHANGELOG, re.M)
+need("versionCode 162" in GRADLE, "build.gradle versionCode 162")
+need('versionName "1.4.37-beta15"' in GRADLE, 'build.gradle versionName "1.4.37-beta15"')
+m = re.search(r"^## \[1\.4\.37-beta15\]", CHANGELOG, re.M)
 need(m is not None, "the CHANGELOG carries the [1.4.37-beta11] section")
 need("test_v1437l.py" in REL, "the 103rd rung wired into release.sh")
 need(REL.find("test_v1437l.py") > REL.find("test_v1437k.py"),
@@ -402,4 +411,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("test_v1437l: ALL GREEN — the quick settings + deep settings + one-menu round pinned (161 / 1.4.37-beta14)")
+print("test_v1437l: ALL GREEN — the quick settings + deep settings + one-menu round pinned (162 / 1.4.37-beta15)")

@@ -939,6 +939,15 @@ python3 scripts/test_v1437n.py
 # catalog, the three-slot position-locked dock, the sooner-commit
 # dismiss, the read-the-mark animations + the slower-everything law
 python3 scripts/test_v1437o.py
+
+# v1.4.37-beta15 (THE SMALLER-TILE + DOCK-BAR RESPONSIVENESS ROUND): the
+# 20%-smaller tiles with the compact anatomy + the dense-pack columns,
+# the tighter vertical rhythm, the deep settings' list-group breathing,
+# the dock's three weighted BAR buttons filling the bottom line, the
+# one-time dock-defaults migration (the ai/ai corpse) + the editability
+# probe, the tabs-board new-tab entrance, and the responsiveness round
+# (the Motion tiers back to the beta8-13 pace, NEW_TAB 520ms)
+python3 scripts/test_v1437p.py
 mark gates
 fi
 

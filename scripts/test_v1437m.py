@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1437m.py — the v1.4.37-beta12 gate (THE MATRIX ROUND; versionCode
-159 / versionName "1.4.37-beta14"; the beta12 PRE-RELEASE on BOTH repos,
+159 / versionName "1.4.37-beta15"; the beta12 PRE-RELEASE on BOTH repos,
 /latest keeps serving 150/1.4.36). The maintainer's field round, seven asks:
 
   A  P3 — THE 4x4 MATRIX + THE RISE WINDOW: "make the quick settings
@@ -35,7 +35,7 @@
      left site settings and the top right 3 dot menu. I need you to keep
      either one in the menus where it is more convenient to group or
      organise it and remove from the other one."
-  H  VERSION PINS + THE DOCS: 161 / 1.4.37-beta14 in build.gradle, the
+  H  VERSION PINS + THE DOCS: 162 / 1.4.37-beta15 in build.gradle, the
      CHANGELOG section, the gate wired into release.sh, the sweep, the
      README session narrative under the 60 KB law
 
@@ -97,10 +97,14 @@ need("new androidx.recyclerview.widget.PagerSnapHelper().attachToRecyclerView(pa
 # v1.4.37-beta13 DATED RE-POINT (P2) — v1.4.37-beta14 DATED RE-POINT (the
 # even-spread round): the window adds the computed gap pitches (the gaps
 # grew with the resolution-first spread)
-need("int want = Fx.dp(this, 113) + 5 * qsTileH + 5 * qsCellGap;" in BA
+# v1.4.37-beta15 DATED RE-POINT (P1/P2/P4): FOUR tile rows at side+gapV
+# plus the 52dp dock BAR's own block (the smaller tile + the tighter
+# vertical rhythm + the bar fill)
+need("int want = Fx.dp(this, 117) + 4 * (qsTileH + qsCellGapV)" in BA
      and "Math.min(want, (int) (sH * 0.70f)), (int) (sH * 0.60f)" in BA
      and "Math.max(cap, Fx.dp(this, 380))" in BA,
-     "THE SQUARE-ISH WINDOW (derived from the tile, clamped 60-70%, a 380dp floor)")
+     "THE SQUARE-ISH WINDOW (4 tile rows + the dock bar, clamped 60-70%, "
+     "a 380dp floor; beta15 re-point)")
 need("quickSheet = com.bolt.browser.util.Ui.showSheetRise(this, root, cap);" in BA,
      "the sheet rides THE RISE DOOR")
 need("public static Dialog showSheetRise(Activity a, View content, int heightPx)" in UI
@@ -247,11 +251,13 @@ need('"BOLT BLOOM"' in FX and '"CENTER BOLT"' in FX and '"BOLT EMBER"' in FX,
      "the three named members: bloom / center-bolt / ember (beta13 bolt-zoom)")
 need("PathMeasure" not in FX and "boltPath" not in FX,
      "the jagged top-down bolt is GONE (the top-of-screen origin retired)")
-# v1.4.37-beta14 DATED RE-POINT (the read-the-mark round): the baselines
-# grew to 1000/800/850 (the slower-everything law)
-need("Mode.STARTUP -> 1000L" in FX and "Mode.NEW_TAB -> 800L" in FX
+# v1.4.37-beta15 DATED RE-POINT (P8 — the responsiveness round): the
+# most-used NEW_TAB trims 800 -> 520ms (the opaque canvas no longer
+# gates a full second of fresh content); STARTUP + SHUTDOWN keep the
+# read-the-mark runs
+need("Mode.STARTUP -> 1000L" in FX and "Mode.NEW_TAB -> 520L" in FX
      and "Mode.SHUTDOWN -> 850L" in FX,
-     "the slower baselines survive (1000 / 800 / 850, Motion-scaled)")
+     "the beta15 baselines (1000 / 520 / 850, Motion-scaled)")
 need("blendARGB(accent, 0xFFFFFFFF.toInt(), 0.62f)" in FX
      and "if (!Motion.enabled(c)) return false" in FX,
      "the theme-accordance core + the Motion tier respect survive")
@@ -267,14 +273,18 @@ need("Ui.zenTile(c, act.iconRes, act.label, null, false," in GRID,
      "the compact grid's cells delegate")
 need("com.bolt.browser.util.Ui.zenTile(this,\n                    act.iconRes, act.label, null, false, act.description," in BA,
      "the quick-action strip's pills delegate")
-zt = UI.split("public static android.widget.LinearLayout zenTile")[1][:3400]
+zt = UI.split("public static android.widget.LinearLayout zenTile")[1][:4200]
 need("bg.setCornerRadius(Fx.dp(c, 16));" in zt
      and "setStroke(Math.max(1, Fx.dp(c, 1)), accent)" in zt
      and "ZenTokens.hairline(c)" in zt,
      "the one surface law: 16dp corners + accent/elevated hairline pair")
-need("setMinimumHeight(Fx.dp(c, 76))" in zt and "Fx.dp(c, 24), Fx.dp(c, 24)" in zt
-     and "lab.setTextSize(11.5f)" in zt and "s.setTextSize(10f)" in zt,
-     "the one anatomy law: 76dp floor / 24dp glyph / 11.5sp label / 10sp sub")
+# v1.4.37-beta15 DATED RE-POINT (P1 — the compact anatomy): the side-
+# capped floor + the compact stack (the tile shrank 20%)
+need("setMinimumHeight(Math.min(Fx.dp(c, 64), tileSide(c)))" in zt
+     and "Fx.dp(c, 20), Fx.dp(c, 20)" in zt
+     and "lab.setTextSize(11f)" in zt and "s.setTextSize(9.5f)" in zt,
+     "the one anatomy law: the side-capped floor / 20dp glyph / 11sp "
+     "label / 9.5sp sub (beta15; beta14 pinned 76/24/11.5/10)")
 
 print()
 print("G. THE ONE-MENU DEDUP (P6)")
@@ -304,9 +314,9 @@ need("quickActionStrip(stripActs)" in mm
 print()
 print("H. VERSION PINS + THE DOCS")
 print("-" * 64)
-need("versionCode 161" in GRADLE, "build.gradle versionCode 161")
-need('versionName "1.4.37-beta14"' in GRADLE, 'build.gradle versionName "1.4.37-beta14"')
-m = re.search(r"^## \[1\.4\.37-beta14\]", CHANGELOG, re.M)
+need("versionCode 162" in GRADLE, "build.gradle versionCode 162")
+need('versionName "1.4.37-beta15"' in GRADLE, 'build.gradle versionName "1.4.37-beta15"')
+m = re.search(r"^## \[1\.4\.37-beta15\]", CHANGELOG, re.M)
 need(m is not None, "the CHANGELOG carries the [1.4.37-beta12] section")
 need("test_v1437m.py" in REL, "the 104th rung wired into release.sh")
 need(REL.find("test_v1437m.py") > REL.find("test_v1437l.py"),
@@ -324,4 +334,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("test_v1437m: ALL GREEN — the matrix round pinned (161 / 1.4.37-beta14)")
+print("test_v1437m: ALL GREEN — the matrix round pinned (162 / 1.4.37-beta15)")

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_v1437h.py — the v1.4.37-beta7 gate (ELECTRIC ZEN — the motion +
 thumb-zone round). Pins the Gemini field-audit round on top of the wip7
-calm tree (versionCode 161 / versionName "1.4.37-beta14"; the beta7
+calm tree (versionCode 162 / versionName "1.4.37-beta15"; the beta7
 PRE-RELEASE on BOTH repos, /latest keeps serving 150/1.4.36):
 
   A  THE TEXT-OVERLAP LAWS (the audit's fontScale round): zenToggleGrid
@@ -53,7 +53,7 @@ PRE-RELEASE on BOTH repos, /latest keeps serving 150/1.4.36):
      crossfade (TransitionDrawable 220ms + the paint-signature guard);
      the HoverButton magnetic edge snap; the warm wallpaper inks;
      confirmExit's stock AlertDialog retired (the choice sheet)
-  H  VERSION PINS: 161 / 1.4.37-beta14 + the CHANGELOG section
+  H  VERSION PINS: 162 / 1.4.37-beta15 + the CHANGELOG section
 """
 import os
 import re
@@ -193,19 +193,29 @@ need("WallpaperAdjustActivity : ZenSubActivity()" in WALL
 
 # ---------------------------------------------------------------- D
 section("D. THE COMPACT MENU GRID")
-need("CompactMenuGrid" in GRID and "columns: Int = 4" in GRID,
-     "CompactMenuGrid.kt (the 4-column law)")
+# v1.4.37-beta15 DATED RE-POINT (the 20% smaller round): the default
+# column CAP is 6 now — the smaller tile grows the column count through
+# the dense-pack law (Ui.gridCols; 5 columns on every real phone), so a
+# 3-dot tile rides the very same field a quick settings page paints
+need("CompactMenuGrid" in GRID and "columns: Int = 6" in GRID,
+     "CompactMenuGrid.kt (the 6-cap dense-pack law; beta15 re-point "
+     "of the 4-column law)")
 # v1.4.37-beta12 DATED RE-POINT (2026-12-10, P2 — THE UNIFIED TILE LAW):
 # the grid's cell builder DELEGATES to Ui.zenTile now — the same tile the
 # quick settings sheet and the quick-action strip render (one style, size
-# and colour: 16dp corners, 24dp glyph, 11.5sp single-line label, the
-# 76dp minimumHeight floor, the spring press + the hold-to-explain);
+# and colour: 16dp corners, 20dp glyph, 11sp single-line label, the
+# side-capped minimumHeight floor — beta15's compact anatomy —, the spring
+# press + the hold-to-explain);
 # only the staggered kinetic entrance stays this grid's own (pinned below)
 need("Ui.zenTile(c, act.iconRes, act.label, null, false," in GRID,
      "the cell IS the unified tile (Ui.zenTile — the beta12 recipe)")
-zt = UI.split("public static android.widget.LinearLayout zenTile")[1][:3400] if "public static android.widget.LinearLayout zenTile" in UI else ""
-need("setMinimumHeight(Fx.dp(c, 76))" in zt,
-     "the 76dp tile minimumHeight (the unified floor; beta12's re-point of the 74)")
+zt = UI.split("public static android.widget.LinearLayout zenTile")[1][:4200] if "public static android.widget.LinearLayout zenTile" in UI else ""
+# v1.4.37-beta15 DATED RE-POINT (P1 — the compact anatomy): the tile
+# shrank 20%, so the floor caps itself by the canonical side (never
+# above the cell it must fit) — min(64dp, tileSide) replaces the flat 76
+need("setMinimumHeight(Math.min(Fx.dp(c, 64), tileSide(c)))" in zt,
+     "the side-capped tile minimumHeight (the beta15 compact floor; "
+     "beta14's 76dp and beta12's re-point of the 74 before it)")
 need("lab.setIncludeFontPadding(false)" in zt and "lab.setMaxLines(1)" in zt
      and "lab.setEllipsize(android.text.TextUtils.TruncateAt.END)" in zt,
      "the single-line ellipsized label (the fontScale law)")
@@ -213,8 +223,11 @@ need("index * 28L" in GRID and "coerceAtMost(280L)" in GRID
      and "Motion.ms(c, 320L)" in GRID,
      "the staggered kinetic entrance (28ms/tile cap 280ms + the 320ms "
      "glide — beta8's Motion re-point; Off renders at rest)")
-need("BoltHintPopup.attach(cell, label, hint)" in zt and "MenuCards.press(cell)" in zt,
-     "every tile: the hold-to-explain + the shared press (the zenTile recipe)")
+need("BoltHintPopup.attach(cell, label, hint)" in zt and "MenuCards.press(cell)" in zt
+     and "Fx.dp(c, 20), Fx.dp(c, 20)" in zt and "lab.setTextSize(11f)" in zt
+     and "s.setTextSize(9.5f)" in zt,
+     "every tile: the hold-to-explain + the shared press + the beta15 "
+     "compact anatomy (20dp glyph / 11sp label / 9.5sp sub)")
 # v1.4.37-beta10 DATED RE-POINT (2026-12-10, P2 — THE ONE SURFACE MENU):
 # the pin's text shape rode the SURFACE sheet's tiles variable (renamed
 # customize/cats/lib with the merged grids — test_v1437k section B pins
@@ -274,10 +287,11 @@ need("enum class Mode { STARTUP, NEW_TAB, SHUTDOWN }" in FX,
      "the three distinct modes")
 # v1.4.37-beta14 DATED RE-POINT (the read-the-mark round): the baselines
 # grew to 1000/800/850ms (the slower-everything law + the long dwell)
-need("1000L" in FX and "800L" in FX and "850L" in FX,
-     "1000 / 800 / 850ms (the beta14 read-the-mark baselines: the blank "
-     "canvas + the short lead-in + the long dwell; the 820/650/700 this "
-     "gate pinned was the beta13 era)")
+need("1000L" in FX and "520L" in FX and "850L" in FX,
+     "1000 / 520 / 850ms (the beta15 baselines: the read-the-mark run "
+     "stays for the once-per-process startup + the shutdown ember, the "
+     "most-used NEW_TAB trimmed for the responsiveness round — the "
+     "1000/800/850 this gate pinned was the beta14 era)")
 need("playedStartup" in FX and "areAnimatorsEnabled" in FX,
      "once per process + reduced-motion respect")
 need('"lightningFx", true' in FX and '"uiSounds", false' in FX,
@@ -324,9 +338,9 @@ need("Ui.choiceSheet(this, getString(R.string.exit_browser)" in BA,
 
 # ---------------------------------------------------------------- H
 section("H. VERSION PINS")
-need("versionCode 161" in GRADLE, "versionCode 161")
-need('versionName "1.4.37-beta14"' in GRADLE, 'versionName "1.4.37-beta14"')
-need(re.search(r"## \[1\.4\.37-beta14\]", CHANGELOG) is not None,
+need("versionCode 162" in GRADLE, "versionCode 162")
+need('versionName "1.4.37-beta15"' in GRADLE, 'versionName "1.4.37-beta15"')
+need(re.search(r"## \[1\.4\.37-beta15\]", CHANGELOG) is not None,
      "the CHANGELOG carries the beta8 section")  # v1.4.37-beta8 re-point (2026-12-10): the tree moved to 155/beta8, so this history gate rides the CURRENT pin (the beta7 section stays checked by test_v1437i's own pins)
 
 print()

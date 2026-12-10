@@ -385,14 +385,17 @@ public class Ui {
         return col;
     }
 
-    /** grouped-settings section label (dim, medium, roomy) */
+    /** grouped-settings section label (dim, medium, roomy) —
+     *  v1.4.37-beta15 (P3): the label's own top padding grows 18 -> 22dp
+     *  (the list-group breathing law — a bit more air between the deep
+     *  settings' grouped cards). */
     public static TextView sectionLabel(Context c, String text) {
         TextView v = new TextView(c);
         v.setText(text);
         v.setTextSize(14);
         v.setTypeface(medium());
         v.setTextColor(Fx.dim(c));
-        v.setPadding(Fx.dp(c, 6), Fx.dp(c, 18), Fx.dp(c, 6), Fx.dp(c, 8));
+        v.setPadding(Fx.dp(c, 6), Fx.dp(c, 22), Fx.dp(c, 6), Fx.dp(c, 8));
         return v;
     }
 
@@ -1612,7 +1615,17 @@ public class Ui {
     public static int tileSide(Context c) {
         int w = c.getResources().getDisplayMetrics().widthPixels;
         int side = (w - Fx.dp(c, 24) - Fx.dp(c, 12) * 2 - Fx.dp(c, 3) * 2 * 4) / 4;
-        return Math.max(Fx.dp(c, 56), side);
+        // v1.4.37-beta15 (P1) — THE 20% SMALLER LAW (the maintainer's field
+        // ask: "make the tiles 20% smaller"): the canonical number shrinks
+        // by a fifth everywhere at once — every surface that sizes itself
+        // by this side (the QS matrix, the dock-era editors, the 3-dot
+        // grids, the strips' cards) inherits the smaller tile. THE FLOOR
+        // is 60dp now, not a bare scale of the old 56: the compact
+        // anatomy (the 20dp glyph + the 11sp label + the 9.5sp sub) needs
+        // ~59dp of stack — a narrower floor would clip the sub-label's
+        // descender on 360dp-class screens (the most common phone width).
+        side = side * 4 / 5;
+        return Math.max(Fx.dp(c, 60), side);
     }
 
     /**
@@ -1635,19 +1648,30 @@ public class Ui {
     public static int gridCols(Context c) {
         int w = c.getResources().getDisplayMetrics().widthPixels;
         int avail = w - Fx.dp(c, 24);
-        if (tileSide(c) <= Fx.dp(c, 100)) return 4;
-        return Math.max(4, Math.min(6, avail / Fx.dp(c, 96)));
+        int side = tileSide(c);
+        // v1.4.37-beta15 (P1) — THE DENSE-PACK LAW: the 20%-smaller tile
+        // would flood the even spread with gap (the leftover over cols−1
+        // gaps balloons past 30dp); the column count now grows while the
+        // COMPUTED gap keeps at least the 8dp breathing minimum (capped
+        // at 6, never below 4) — on every real phone width this resolves
+        // to FIVE columns, and the spread math closes exactly: side
+        // derives as (w−72)/5, so five sides spend (w−24)−(w−72) = 48dp
+        // over 4 gaps = a ~12dp gap on EVERY width (the wide-screen trim
+        // branch is retired — the gap law absorbs every width now).
+        int cols = 4;
+        for (int cand = 5; cand <= 6; cand++) {
+            if ((avail - cand * side) / Math.max(1, cand - 1) >= Fx.dp(c, 8)) cols = cand;
+        }
+        return cols;
     }
 
     /** the canonical grid's tile side (== tileSide on phones; trimmed by
      *  the wider column count on wide screens). */
     public static int gridSide(Context c) {
-        int w = c.getResources().getDisplayMetrics().widthPixels;
-        int avail = w - Fx.dp(c, 24);
-        int side = tileSide(c);
-        if (side <= Fx.dp(c, 100)) return side;
-        int cols = gridCols(c);
-        return Math.max(Fx.dp(c, 56), (avail - (cols - 1) * Fx.dp(c, 6)) / cols);
+        // v1.4.37-beta15 (P1): the >100dp trim branch RETIRED — the
+        // dense-pack column count keeps the even gap at ~12dp on every
+        // width, so the canonical side IS the rendered side everywhere
+        return tileSide(c);
     }
 
     /** the canonical grid's even horizontal gap — computed from the real
@@ -1659,6 +1683,20 @@ public class Ui {
         int side = gridSide(c);
         return Math.max(Fx.dp(c, 4),
                 (avail - cols * side) / Math.max(1, cols - 1));
+    }
+
+    /**
+     * v1.4.37-beta15 (P2) — THE TIGHTER VERTICAL RHYTHM (the maintainer's
+     * field ask: "reduce the vertical gaps between them a bit everywhere"):
+     * the vertical pitch between tile rows rides a QUARTER-TIGHTER gap
+     * than the horizontal even spread — every tile grid (the quick
+     * settings matrix, the grid editor, the 3-dot page grid) spaces its
+     * ROWS by THIS gap while the horizontal spread stays the full
+     * computed gap (the rows read denser top-to-bottom, the edge-to-edge
+     * horizontal law untouched).
+     */
+    public static int gridGapV(Context c) {
+        return Math.max(Fx.dp(c, 8), gridGap(c) * 3 / 4);
     }
 
     /** the canonical grid's clean cutoff border (the outer frame every
@@ -1703,8 +1741,15 @@ public class Ui {
         android.widget.LinearLayout cell = new android.widget.LinearLayout(c);
         cell.setOrientation(android.widget.LinearLayout.VERTICAL);
         cell.setGravity(Gravity.CENTER);
-        cell.setPadding(Fx.dp(c, 4), Fx.dp(c, 10), Fx.dp(c, 4), Fx.dp(c, 8));
-        cell.setMinimumHeight(Fx.dp(c, 76));        // the fontScale floor
+        // v1.4.37-beta15 (P1) — THE COMPACT ANATOMY: the tile is 20%
+        // smaller, so its content stack compacts with it — the paddings
+        // 10/8 -> 6/4, the glyph 24 -> 20dp, the label 11.5 -> 11sp, the
+        // sub 10 -> 9.5sp, the stack margins 6/2 -> 4/1dp (the whole
+        // stack now lands inside ~60dp, comfortably inside the smaller
+        // canonical square at every width; the 64dp fontScale floor
+        // caps itself by the side so a wrap-content host never clips)
+        cell.setPadding(Fx.dp(c, 4), Fx.dp(c, 6), Fx.dp(c, 4), Fx.dp(c, 4));
+        cell.setMinimumHeight(Math.min(Fx.dp(c, 64), tileSide(c)));
         GradientDrawable bg = new GradientDrawable();
         if (active) {
             // THE ON PAINT (the quick settings' own law): the 13% accent
@@ -1725,10 +1770,10 @@ public class Ui {
         iv.setColorFilter(destructive ? red
                 : (active ? accent : com.bolt.browser.util.ZenTokens.textPrimary(c)));
         cell.addView(iv, new android.widget.LinearLayout.LayoutParams(
-                Fx.dp(c, 24), Fx.dp(c, 24)));
+                Fx.dp(c, 20), Fx.dp(c, 20)));
         TextView lab = new TextView(c);
         lab.setText(label);
-        lab.setTextSize(11.5f);
+        lab.setTextSize(11f);
         lab.setTypeface(medium());
         lab.setIncludeFontPadding(false);           // the fontScale law
         lab.setMaxLines(1);
@@ -1740,12 +1785,12 @@ public class Ui {
                 : com.bolt.browser.util.ZenTokens.textPrimary(c)));
         android.widget.LinearLayout.LayoutParams llp =
                 new android.widget.LinearLayout.LayoutParams(-1, -2);
-        llp.topMargin = Fx.dp(c, 6);
+        llp.topMargin = Fx.dp(c, 4);
         cell.addView(lab, llp);
         if (sub != null && !sub.isEmpty()) {
             TextView s = new TextView(c);
             s.setText(sub);
-            s.setTextSize(10f);
+            s.setTextSize(9.5f);
             s.setIncludeFontPadding(false);
             s.setMaxLines(1);
             s.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -1754,7 +1799,7 @@ public class Ui {
                     : com.bolt.browser.util.ZenTokens.textSecondary(c));
             android.widget.LinearLayout.LayoutParams slp =
                     new android.widget.LinearLayout.LayoutParams(-1, -2);
-            slp.topMargin = Fx.dp(c, 2);
+            slp.topMargin = Fx.dp(c, 1);
             cell.addView(s, slp);
         }
         cell.setOnClickListener(v -> {
@@ -1772,6 +1817,76 @@ public class Ui {
     public static android.widget.LinearLayout zenTile(final Context c, int icon,
             String label, String sub, boolean active, String hint, final Runnable onClick) {
         return zenTile(c, icon, label, sub, active, hint, onClick, false);
+    }
+
+    /**
+     * v1.4.37-beta15 (P4) — THE DOCK BAR BUTTON (the maintainer's field
+     * ask: "in the quick settings, the bottom 3 buttons don't have to
+     * follow the general tiles — make them as needed to fill the bottom
+     * bar space"): the fixed last line renders as a proper BOTTOM BAR of
+     * three WIDE buttons, not three little square tiles — the caller
+     * hosts them at weighted widths so the trio FILLS the bar edge to
+     * edge. The button keeps the tile family's own paint (the elevated
+     * surface + the hairline, the destructive red arm for the power
+     * door, the spring press, the hold-to-explain) but reads as a bar
+     * member: the HORIZONTAL anatomy (a 20dp glyph beside a single-line
+     * 11.5sp medium label — a third of a phone bar is ~120dp, so the
+     * label sizes for that), one comfortable 52dp height, 14dp corners.
+     * [highlight] paints the accent arm (the edit-mode cue — the bar
+     * buttons read as editable while the customizer is open).
+     */
+    public static android.widget.LinearLayout zenBarTile(final Context c, int icon,
+            String label, boolean destructive, boolean highlight, String hint,
+            final Runnable onClick) {
+        final int red = 0xFFEF4444;
+        int accent = Fx.accent(c);
+        android.widget.LinearLayout cell = new android.widget.LinearLayout(c);
+        cell.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+        cell.setGravity(Gravity.CENTER);
+        cell.setPadding(Fx.dp(c, 6), Fx.dp(c, 6), Fx.dp(c, 6), Fx.dp(c, 6));
+        cell.setMinimumHeight(Fx.dp(c, 52));
+        GradientDrawable bg = new GradientDrawable();
+        if (highlight) {
+            bg.setColor(androidx.core.graphics.ColorUtils
+                    .blendARGB(com.bolt.browser.util.ZenTokens.card(c), accent, 0.13f));
+            bg.setCornerRadius(Fx.dp(c, 14));
+            bg.setStroke(Math.max(1, Fx.dp(c, 1)), accent);
+        } else {
+            bg.setColor(com.bolt.browser.util.ZenTokens.elevated(c));
+            bg.setCornerRadius(Fx.dp(c, 14));
+            bg.setStroke(Math.max(1, Fx.dp(c, 1)),
+                    com.bolt.browser.util.ZenTokens.hairline(c));
+        }
+        cell.setBackground(bg);
+        ImageView iv = new ImageView(c);
+        iv.setImageResource(icon);
+        iv.setColorFilter(destructive ? red
+                : (highlight ? accent : com.bolt.browser.util.ZenTokens.textPrimary(c)));
+        cell.addView(iv, new android.widget.LinearLayout.LayoutParams(
+                Fx.dp(c, 20), Fx.dp(c, 20)));
+        TextView lab = new TextView(c);
+        lab.setText(label);
+        lab.setTextSize(11.5f);
+        lab.setTypeface(medium());
+        lab.setIncludeFontPadding(false);
+        lab.setMaxLines(1);
+        lab.setSingleLine();
+        lab.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        lab.setGravity(Gravity.CENTER);
+        lab.setTextColor(destructive ? red
+                : (highlight ? Fx.accentText(c)
+                : com.bolt.browser.util.ZenTokens.textPrimary(c)));
+        android.widget.LinearLayout.LayoutParams llp =
+                new android.widget.LinearLayout.LayoutParams(-2, -2);
+        llp.leftMargin = Fx.dp(c, 6);
+        cell.addView(lab, llp);
+        cell.setOnClickListener(v -> {
+            tap(v);
+            if (onClick != null) onClick.run();
+        });
+        if (hint != null) BoltHintPopup.attach(cell, label, hint);
+        MenuCards.press(cell);
+        return cell;
     }
 
     // ------------------------------------------------- v1.4.37-beta10 (P4) the zen action sheet

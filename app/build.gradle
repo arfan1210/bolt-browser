@@ -183,8 +183,18 @@ android {
         // SKIN-ACCORDANCE LAW (every zen surface + the glass follow the
         // live skin's own hue family — the Aura immersion fix).
         // Full mechanics: scripts/test_v1437n.py (the 105th rung).
-        versionCode 161
-        versionName "1.4.37-beta14"
+        // v1.4.37-beta15 (2026-12-11) — THE SMALLER-TILE + DOCK-BAR
+        // RESPONSIVENESS ROUND: the 20%-smaller tiles with the compact
+        // anatomy + the dense-pack columns, the tighter vertical rhythm,
+        // the deep settings' list-group breathing, the dock's three
+        // weighted BAR buttons filling the bottom line, the one-time
+        // dock-defaults migration (the ai/ai corpse), the tabs-board
+        // new-tab entrance (the pending-fx flag), and the
+        // responsiveness round (the Motion tiers back to the beta8-13
+        // pace, NEW_TAB 520ms, the load-path diet).
+        // Full mechanics: scripts/test_v1437p.py (the 107th rung).
+        versionCode 162
+        versionName "1.4.37-beta15"
         // v1.3.73 — THE SIZE LAW (user-set): the base APK must stay super
         // light (≤ 5-6 MB). v1.3.72 shipped ML Kit's bundled OCR models and
         // hit 23.4 MB — that is out of budget. OCR is now on-demand

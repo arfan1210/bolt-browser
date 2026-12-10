@@ -1,0 +1,258 @@
+#!/usr/bin/env python3
+"""test_v1437p.py — the v1.4.37-beta15 gate (THE SMALLER-TILE + DOCK-BAR
+RESPONSIVENESS ROUND; versionCode 162 / versionName "1.4.37-beta15"; the
+beta15 PRE-RELEASE on BOTH repos, /latest keeps serving 150/1.4.36). The
+maintainer's field round, five asks + the bug hunt:
+
+  A  P1 — THE 20% SMALLER TILE: "make the tiles 20% smaller" — the
+     canonical tileSide shrinks by a fifth everywhere at once, the
+     compact anatomy rides the smaller square, and the DENSE-PACK column
+     law keeps the even spread calm (5 columns on every real phone).
+  B  P2 — THE TIGHTER VERTICAL RHYTHM: "reduce the vertical gaps between
+     them a bit everywhere" — the matrix, the grid editor (whose beta14
+     item height read DOUBLE the horizontal gap vertically) and the
+     3-dot page grid all pitch their rows by the quarter-tighter gapV.
+  C  P3 — THE LIST-GROUP BREATHING LAW: "in the deep settings, increase
+     the gap between the lists a bit" — the grouped cards breathe apart.
+  D  P4 — THE DOCK BAR FILL: "in the quick settings, the bottom 3
+     buttons don't have to follow the general tiles — make them as
+     needed to fill the bottom bar space" — three WIDE weighted bar
+     buttons fill the last line edge to edge.
+  E  P5 — THE DOCK-DEFAULTS CORPSE: "both the left and middle ones are
+     bolt ai and no settings" — the beta13-era middle-slot pick that
+     outlived the three-slot law is migrated once to the promised
+     defaults; "the permanent slots are not editable in customize" —
+     the picker round-trip is proven by a REAL Robolectric probe and
+     the editor's Reset restores the dock too.
+  F  P7 — THE TABS-BOARD ENTRANCE: "the new tab animation only shows
+     when opening new tab using shortcut, not with the new tab button in
+     tabs" — the board's three new-tab doors set a pending flag the
+     browser consumes on resume; "ensure the animations matches the
+     browser theme" — the mark rides the live skin's accent + canvas.
+  G  P8 — THE RESPONSIVENESS ROUND: "the browser feels a bit sluggish
+     when loading sites and registering clicks" — the Motion tiers
+     return to the beta8-13 pace, NEW_TAB trims to 520ms, the progress
+     strip stops relayouting the root per tick.
+  H  VERSION PINS + THE DOCS: 162 / 1.4.37-beta15 in build.gradle, the
+     CHANGELOG section, the gate wired into release.sh, the sweep, the
+     README session narrative under the 60 KB law.
+
+House rules: every need() failure counts; any failure exits 1.
+"""
+import os
+import re
+import sys
+
+FAILS = []
+
+
+def read(p):
+    try:
+        return open(p, encoding="utf8").read()
+    except Exception:
+        return ""
+
+
+def need(cond, what):
+    print(("  PASS " if cond else "  FAIL ") + what)
+    if not cond:
+        FAILS.append(what)
+
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+os.chdir(ROOT)
+
+BA = read("app/src/main/java/com/bolt/browser/ui/BrowserActivity.java")
+QT = read("app/src/main/java/com/bolt/browser/util/QuickTiles.java")
+QSE = read("app/src/main/java/com/bolt/browser/util/QsEditor.kt")
+UI = read("app/src/main/java/com/bolt/browser/util/Ui.java")
+GRID = read("app/src/main/java/com/bolt/browser/util/CompactMenuGrid.kt")
+MENU = read("app/src/main/java/com/bolt/browser/util/MenuCards.kt")
+FX = read("app/src/main/java/com/bolt/browser/util/LightningFx.kt")
+MOTION = read("app/src/main/java/com/bolt/browser/util/Motion.kt")
+ZEN = read("app/src/main/java/com/bolt/browser/util/ZenTokens.kt")
+TM = read("app/src/main/java/com/bolt/browser/core/TabManager.java")
+TABS = read("app/src/main/java/com/bolt/browser/ui/TabsActivity.java")
+PROBE = read("app/src/test/java/com/bolt/browser/util/QsDockProbe.java")
+GRADLE = read("app/build.gradle")
+CHANGELOG = read("CHANGELOG.md")
+README = read("README.md")
+REL = read("scripts/release.sh")
+
+print("A. THE 20% SMALLER TILE + THE DENSE PACK (P1)")
+print("-" * 64)
+need("THE 20% SMALLER LAW" in UI and "side = side * 4 / 5;" in UI,
+     "Ui.tileSide shrinks the canonical number by a fifth (the 20% law)")
+need("return Math.max(Fx.dp(c, 60), side);" in UI
+     and "is 60dp now, not a bare scale of the old 56" in UI,
+     "the 60dp anatomy floor (the compact stack needs ~59dp on 360dp-class "
+     "screens — the most common phone width)")
+zt = UI.split("public static android.widget.LinearLayout zenTile")[1][:4200]
+need("THE COMPACT ANATOMY" in zt
+     and "cell.setPadding(Fx.dp(c, 4), Fx.dp(c, 6), Fx.dp(c, 4), Fx.dp(c, 4))" in zt
+     and "Fx.dp(c, 20), Fx.dp(c, 20)" in zt
+     and "lab.setTextSize(11f)" in zt and "s.setTextSize(9.5f)" in zt,
+     "the compact anatomy: 6/4 paddings, 20dp glyph, 11sp label, 9.5sp sub")
+need("setMinimumHeight(Math.min(Fx.dp(c, 64), tileSide(c)))" in zt,
+     "the side-capped fontScale floor (the tile never exceeds its cell)")
+need("THE DENSE-PACK LAW" in UI and "for (int cand = 5; cand <= 6; cand++)" in UI
+     and ">= Fx.dp(c, 8)) cols = cand;" in UI,
+     "gridCols GROWS the columns while the even gap keeps >= 8dp (5 on "
+     "every real phone — a 4-col field would flood with ~30dp gaps)")
+need("public static int gridSide(Context c) {" in UI
+     and "return tileSide(c);" in UI.split("public static int gridSide")[1][:600],
+     "gridSide IS tileSide (the wide-screen trim retired — the gap law "
+     "absorbs every width)")
+need("Ui.tileSide(c), Ui.tileSide(c)" in MENU,
+     "the card strips inherit the smaller square automatically")
+need("THE 20% SMALLER LAW" in UI and "tiles 20% smaller" in CHANGELOG,
+     "the round is named in the code AND the CHANGELOG")
+
+print()
+print("B. THE TIGHTER VERTICAL RHYTHM (P2)")
+print("-" * 64)
+need("public static int gridGapV(Context c)" in UI
+     and "gridGap(c) * 3 / 4" in UI and "THE TIGHTER VERTICAL RHYTHM" in UI,
+     "Ui.gridGapV: the quarter-tighter vertical pitch (floored at 8dp)")
+need("clp.setMargins(qsGap / 2,\n                                        qsGapV / 2," in BA,
+     "the QS matrix cells ride the tighter VERTICAL margins (the "
+     "horizontal even spread keeps the full gap)")
+need("final int qsGapV = com.bolt.browser.util.Ui.gridGapV(this);" in BA
+     and "qsCellGapV = qsGapV;" in BA,
+     "the sheet derives its own gapV (the height formula follows)")
+need("RecyclerView.LayoutParams(-1, side)" in QSE
+     and "lp.setMargins(gap / 2, gapV / 2, gap / 2, gapV / 2)" in QSE
+     and "val gapV = Ui.gridGapV(a)" in QSE,
+     "the grid editor: the wrap is the SQUARE now (the beta14 item height "
+     "read DOUBLE the horizontal gap vertically — the corpse this cures)")
+need("setMargins(gap / 2, gapV / 2, gap / 2, gapV / 2)" in GRID
+     and "val gapV = Ui.gridGapV(c)" in GRID,
+     "the 3-dot page grid rows pitch by gapV too")
+
+print()
+print("C. THE LIST-GROUP BREATHING LAW (P3)")
+print("-" * 64)
+need("GAP_ITEM_DP = 10" in ZEN and "GAP_SECTION_DP = 26" in ZEN
+     and "THE LIST-GROUP BREATHING LAW" in ZEN,
+     "the deep settings' group gaps grow 8 -> 10 and 20 -> 26dp")
+need("v.setPadding(Fx.dp(c, 6), Fx.dp(c, 22), Fx.dp(c, 6), Fx.dp(c, 8));" in UI,
+     "the section label's own top padding grows 18 -> 22dp")
+
+print()
+print("D. THE DOCK BAR FILL (P4)")
+print("-" * 64)
+need("public static android.widget.LinearLayout zenBarTile" in UI
+     and "THE DOCK BAR BUTTON" in UI,
+     "Ui.zenBarTile exists (the wide bar-button member of the tile family)")
+bar = UI.split("public static android.widget.LinearLayout zenBarTile")[1][:2600]
+need("cell.setOrientation(android.widget.LinearLayout.HORIZONTAL)" in bar
+     and "cell.setMinimumHeight(Fx.dp(c, 52))" in bar
+     and "bg.setCornerRadius(Fx.dp(c, 14))" in bar,
+     "the bar anatomy: HORIZONTAL, a 52dp floor, 14dp corners")
+need("destructive ? red" in bar and "highlight ? accent" in bar
+     and "highlight ? Fx.accentText(c)" in bar,
+     "the destructive red arm + the edit-mode highlight arm")
+dock = BA.split("protected void qsRebuildDock")[1][:1900]
+need("Ui.zenBarTile(this," in dock and "0, Fx.dp(this, 54), 1f" in dock
+     and "com.bolt.browser.util.Ui.gridGapV(this)" in dock,
+     "qsRebuildDock: THREE weighted 54dp bar buttons filling the line "
+     "edge to edge (not three little squares with dead air)")
+need('"poweroff".equals(dt.id), qsEditing, dt.hint' in dock,
+     "the bar keeps the power door's red + the edit-mode highlight")
+need("int want = Fx.dp(this, 117) + 4 * (qsTileH + qsCellGapV)" in BA,
+     "the sheet height derives from 4 tile rows + the dock BAR block")
+
+print()
+print("E. THE DOCK-DEFAULTS CORPSE + THE EDITABILITY PROOF (P5/P6)")
+print("-" * 64)
+need("THE DOCK-DEFAULTS MIGRATION" in QT
+     and 'if (Prefs.get(c).b("qsDockDefaults15", false)) return;' in QT
+     and "public static void resetDock(Context c)" in QT,
+     "the one-time dock-defaults migration + resetDock (the beta13-era "
+     "middle pick that read 'both left and middle are bolt ai')")
+need("dockDefaultsMigration(c);" in QT.split("public static Tile dockTile")[1][:800],
+     "dockTile runs the migration at its head (idempotent, the marker holds)")
+need('"both the left and middle ones are bolt ai and no' in QT,
+     "the corpse is named in the code (the law-of-the-round)")
+need("QuickTiles.resetDock(ctx)" in QSE
+     and "Default tiles and dock restored" in QSE,
+     "the editor's Reset restores the dock's promised defaults too (the "
+     "defaults are ALWAYS reachable from the customizer)")
+need("class QsDockProbe" in PROBE
+     and "pickDock_theRealSheetCommitsTheSlot" in PROBE
+     and "editorDockRows_openThePickerAndCommit" in PROBE
+     and "editorResetRow_restoresTheDockToo" in PROBE
+     and "dockMigration_restoresThePromisedLine_once" in PROBE,
+     "the Robolectric probe PROVES the picker round-trip + the migration "
+     "(behavior, not source pins — the 'not editable' report's answer)")
+
+print()
+print("F. THE TABS-BOARD ENTRANCE + THE THEME ACCORD (P7)")
+print("-" * 64)
+need("THE TABS-BOARD ENTRANCE FLAG" in TM
+     and "public volatile boolean pendingNewTabFx = false;" in TM,
+     "TabManager.pendingNewTabFx (the shared per-process flag)")
+need("tm.pendingNewTabFx = true;" in TABS,
+     "the tab board's doors set the flag (TABS: the + pill)")
+need(TABS.count("tm.pendingNewTabFx = true;") >= 3,
+     "ALL THREE board doors set the flag (the + pill, the card menu's "
+     "New tab row, the group's New tab in group)")
+need("if (tm != null && tm.pendingNewTabFx) {" in BA
+     and "LightningFx.Mode.NEW_TAB, incognito);" in BA.split(
+         "if (tm != null && tm.pendingNewTabFx)")[1][:900],
+     "BrowserActivity.onResume consumes the flag and plays the SAME "
+     "NEW_TAB bolt the shortcut owns")
+need("val canvasBg = ZenTokens.canvas(context)" in FX
+     and "ZenTokens.accent(context)" in FX
+     and "blendARGB(accent, 0xFFFFFFFF.toInt(), 0.62f)" in FX,
+     "the theme accord: the mark rides the LIVE SKIN's accent family + "
+     "the blank canvas paints the theme's own canvas color")
+
+print()
+print("G. THE RESPONSIVENESS ROUND (P8)")
+print("-" * 64)
+need("THE RESPONSIVENESS ROUND" in MOTION and "THE RESPONSIVENESS ROUND" in FX,
+     "the round is named in Motion.kt AND LightningFx.kt")
+need("(baseNormalMs * 0.65f)" in MOTION and "(baseNormalMs * 1.5f)" in MOTION
+     and "0.80f" not in MOTION and "1.25f" not in MOTION,
+     "the tiers return to the beta8-13 pace: Fast 0.65x / Normal 1.0x / "
+     "Slow 1.5x (press feedback at its designed 110/160ms again)")
+need('android:duration="240"' in read("app/src/main/res/anim/bolt_open_enter_fast.xml")
+     and 'android:duration="560"' in read("app/src/main/res/anim/bolt_open_enter_slow.xml"),
+     "the paired activity-transition XMLs: 240 / 560ms")
+need("Mode.NEW_TAB -> 520L" in FX,
+     "NEW_TAB trims 800 -> 520ms (the most-used door — the opaque canvas "
+     "never gates a full second of fresh content)")
+need("Mode.STARTUP -> 1000L" in FX and "Mode.SHUTDOWN -> 850L" in FX,
+     "STARTUP keeps its once-per-process readable bloom + SHUTDOWN its ember")
+need("THE LOAD-PATH DIET" in BA
+     and "if (vProgress.getLayoutParams().width != want) {" in BA,
+     "the progress strip stops relayouting the root per tick (the width "
+     "only re-commits when it moves a pixel)")
+
+print()
+print("H. VERSION PINS + THE DOCS")
+print("-" * 64)
+need("versionCode 162" in GRADLE, "build.gradle versionCode 162")
+need('versionName "1.4.37-beta15"' in GRADLE,
+     'build.gradle versionName "1.4.37-beta15"')
+m = re.search(r"^## \[1\.4\.37-beta15\]", CHANGELOG, re.M)
+need(m is not None, "the CHANGELOG carries the [1.4.37-beta15] section")
+need("test_v1437p.py" in REL, "the 107th rung wired into release.sh")
+need(REL.find("test_v1437p.py") > REL.find("test_v1437o.py"),
+     "the rung lands AFTER test_v1437o (the ladder order)")
+need(os.path.exists("scripts/repin_gates_1437p.py"),
+     "the standing sweep repin_gates_1437p.py exists")
+need(len(README.encode("utf8")) <= 60000,
+     "the README 60 KB law holds (%d B)" % len(README.encode("utf8")))
+need("beta15" in README and "SMALLER-TILE" in README,
+     "the README's session narrative names the beta15 round")
+
+print()
+if FAILS:
+    print("FAILED %d checks:" % len(FAILS))
+    for f in FAILS:
+        print("  - " + f)
+    sys.exit(1)
+print("test_v1437p: ALL GREEN — the smaller-tile + dock-bar round pinned "
+      "(162 / 1.4.37-beta15)")

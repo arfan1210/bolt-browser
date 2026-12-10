@@ -51,7 +51,7 @@ object CompactMenuGrid {
 
     @JvmStatic
     @JvmOverloads
-    fun build(c: Context, actions: List<Action>, columns: Int = 4,
+    fun build(c: Context, actions: List<Action>, columns: Int = 6,
             hostPadDp: Int = 18): LinearLayout {
         val root = LinearLayout(c)
         root.orientation = LinearLayout.VERTICAL
@@ -60,9 +60,18 @@ object CompactMenuGrid {
         // matrix renders), and the negative inset hands back the host
         // body's own padding so the field spans the whole canonical width
         // (the 12dp clean border, the even gaps, NO dead band)
+        // v1.4.37-beta15 (P1): the default column CAP is 6 now — the
+        // smaller 20% tile grows the column count (the dense-pack law;
+        // a 4-col cap would flood the spread with ~30dp gaps), so a
+        // 3-dot tile renders on the very same 5-column field a quick
+        // settings page paints.
         val cols = Ui.gridCols(c).coerceAtMost(columns)
         val side = Ui.gridSide(c)
         val gap = Ui.gridGap(c)
+        // v1.4.37-beta15 (P2) — the tighter vertical rhythm: the row
+        // pitch rides the quarter-tighter gapV (the horizontal even
+        // spread keeps the full computed gap)
+        val gapV = Ui.gridGapV(c)
         val pad = Ui.gridPad(c) - gap / 2
         root.setPadding(pad, Fx.dp(c, 6), pad, Fx.dp(c, 6))
         root.layoutParams = LinearLayout.LayoutParams(
@@ -82,15 +91,13 @@ object CompactMenuGrid {
                 // half-gap margins — one dimension everywhere (the beta13
                 // wrap-content corpse stays dead)
                 row.addView(cell, LinearLayout.LayoutParams(side, side).apply {
-                    val m = gap / 2
-                    setMargins(m, m, m, m)
+                    setMargins(gap / 2, gapV / 2, gap / 2, gapV / 2)
                 })
             }
             // pad the incomplete last row so every tile stays uniform width
             repeat(cols - rowItems.size) {
                 row.addView(View(c), LinearLayout.LayoutParams(side, 1).apply {
-                    val m = gap / 2
-                    setMargins(m, m, m, m)
+                    setMargins(gap / 2, gapV / 2, gap / 2, gapV / 2)
                 })
             }
             root.addView(row, LinearLayout.LayoutParams(

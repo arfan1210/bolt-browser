@@ -184,16 +184,21 @@ object QsEditor {
 
         /** one tile cell wrapper: [host frame at the canonical side] (the
          *  active arm overlays its × badge inside the host; the item
-         *  margins carry the half-gap so the cell lands on the canonical
-         *  square — the same geometry the sheet matrix paints). */
+         *  margins carry the half-gaps — horizontal from the even
+         *  spread, vertical from the quarter-tighter rhythm — so the
+         *  cell lands on the canonical square; v1.4.37-beta15 (P2): the
+         *  wrap no longer carries the extra below-tile band the beta14
+         *  item height added (the vertical pitch read DOUBLE the
+         *  horizontal gap — the "reduce the vertical gaps" corpse)). */
         private fun cellWrap(ctx: Context): View {
             val wrap = FrameLayout(ctx)
             val host = FrameLayout(ctx)
             host.tag = "host"
             wrap.addView(host, FrameLayout.LayoutParams(-1, side))
             val gap = Ui.gridGap(a)
-            val lp = RecyclerView.LayoutParams(-1, side + gap)
-            lp.setMargins(gap / 2, gap / 2, gap / 2, gap / 2)
+            val gapV = Ui.gridGapV(a)
+            val lp = RecyclerView.LayoutParams(-1, side)
+            lp.setMargins(gap / 2, gapV / 2, gap / 2, gapV / 2)
             wrap.layoutParams = lp
             return wrap
         }
@@ -317,8 +322,14 @@ object QsEditor {
             b.setOnClickListener {
                 Ui.tap(it)
                 QuickTiles.reset(ctx)
-                Fx.toast(ctx, "Default tile set restored")
+                // v1.4.37-beta15 (P5): the Reset restores the DOCK line's
+                // promised defaults too — the bar's Bolt AI / All
+                // settings / Power off trio is always reachable from
+                // the customizer (the "not editable" corpse's cure)
+                QuickTiles.resetDock(ctx)
+                Fx.toast(ctx, "Default tiles and dock restored")
                 notifyRepaint()
+                onDockChanged?.run()
             }
             return b
         }

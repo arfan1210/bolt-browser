@@ -422,6 +422,10 @@ public class TabsActivity extends AppCompatActivity {
         btnNewTab.setOnClickListener(v -> {
             Ui.tap(v);
             tm.addTab(new Tab());
+            // v1.4.37-beta15 (P7): the board's new-tab door fires the
+            // browser's entrance bolt on the resume back (the pending
+            // flag — the shortcut's animation now plays here too)
+            tm.pendingNewTabFx = true;
             finish();
         });
         if (btnNewTab instanceof ImageButton) {
@@ -3879,6 +3883,9 @@ public class TabsActivity extends AppCompatActivity {
                 "Open a fresh home tab and jump straight to it.",
                 false, () -> {
                     tm.addTab(new Tab());
+                    // v1.4.37-beta15 (P7): the card menu's New tab door
+                    // fires the entrance bolt too (the pending flag)
+                    tm.pendingNewTabFx = true;
                     adapter.reload();
                     finish();
                 });
@@ -4578,6 +4585,9 @@ public class TabsActivity extends AppCompatActivity {
             }
             tm.save();
             adapter.reloadInsertedTab(n);   // the pop-in law
+            // v1.4.37-beta15 (P7): the group's New tab door fires the
+            // entrance bolt too (the pending flag)
+            tm.pendingNewTabFx = true;
             finish();
         } catch (Throwable ignored) {}
     }

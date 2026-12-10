@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_v1437i.py — the v1.4.37-beta8 gate (GEMINI'S DECLUTTER + MOTION
 round). Pins Gemini's second audit of the beta7 tree on top of the ELECTRIC
-ZEN round (versionCode 161 / versionName "1.4.37-beta14"; the beta8
+ZEN round (versionCode 162 / versionName "1.4.37-beta15"; the beta8
 PRE-RELEASE on BOTH repos, /latest keeps serving 150/1.4.36):
 
   A  THE BOTTOM BAR RE-SHAPE: the inline tab strip RETIRED (no tab_strip in
@@ -41,7 +41,7 @@ PRE-RELEASE on BOTH repos, /latest keeps serving 150/1.4.36):
   F  THE STOCK-DIALOG RETIREMENT: ZERO AlertDialog.Builder across the
      audited surfaces; the shared ZEN doors (askSheet / inputSheet /
      noticeSheet / showFormSheet with the FormSave gate)
-  G  VERSION PINS: 161 / 1.4.37-beta14 + the CHANGELOG section
+  G  VERSION PINS: 162 / 1.4.37-beta15 + the CHANGELOG section
 """
 import os
 import re
@@ -161,21 +161,23 @@ need("Motion.FAST -> 2000L" in HALO and "5000L" in HALO and "motionOff" in HALO,
 
 # ---------------------------------------------------------------- C
 section("C. THE MOTION LAW")
-# v1.4.37-beta14 DATED RE-POINT (the slower-everything law): every tier
-# stretched — Fast 0.65x -> 0.80x, Normal 1.0x -> 1.25x, Slow 1.5x -> 1.9x
+# v1.4.37-beta15 DATED RE-POINT (P8 — the responsiveness round: "the
+# browser feels a bit sluggish when loading sites and registering
+# clicks"): the beta14 slower-everything stretch RETURNS to the beta8–13
+# pace — Fast 0.80x -> 0.65x, Normal 1.25x -> 1.0x, Slow 1.9x -> 1.5x
 need("fun ms(c: Context, baseNormalMs: Long): Long" in MOTION
-     and "0.80f" in MOTION and "1.9f" in MOTION and "1.25f" in MOTION,
-     "util/Motion.kt — the four tiers + the slower ms() scaling")
+     and "0.65f" in MOTION and "1.5f" in MOTION and "0.80f" not in MOTION,
+     "util/Motion.kt — the four tiers + the snappy ms() scaling (beta15)")
 need("animSpeed" in PREFS and "public int animSpeed() { return i(\"animSpeed\", 2); }" in PREFS,
      "Prefs.animSpeed (default 2 = Normal)")
 need("applyActivityOpen" in MOTION and "overridePendingTransition(0, 0)" in MOTION,
      "applyActivityOpen/Close + the Off 0/0 snap")
 need('android:duration="380"' in OPEN_ENTER,
      "the Normal transition XMLs read 380ms")
-# v1.4.37-beta14 DATED RE-POINT (the slower-everything law): the paired
-# XMLs follow the new multipliers (300 / 720ms)
-need('android:duration="300"' in OPEN_FAST and 'android:duration="720"' in OPEN_SLOW,
-     "the Fast 300ms + Slow 720ms variants")
+# v1.4.37-beta15 DATED RE-POINT (the responsiveness round): the paired
+# XMLs follow the returned multipliers (240 / 560ms)
+need('android:duration="240"' in OPEN_FAST and 'android:duration="560"' in OPEN_SLOW,
+     "the Fast 240ms + Slow 560ms variants (beta15)")
 need("Motion.applyActivityOpen(this);" in BA
      and "Motion.applyActivityOpen(a);" in UI,
      "the open choke points (BrowserActivity's override + launchSatellite)")
@@ -285,9 +287,9 @@ need("interface FormSave { boolean save(); }" in UI
 
 # ---------------------------------------------------------------- G
 section("G. VERSION PINS")
-need("versionCode 161" in GRADLE, "versionCode 161")
-need('versionName "1.4.37-beta14"' in GRADLE, 'versionName "1.4.37-beta14"')
-need(re.search(r"## \[1\.4\.37-beta14\]", CHANGELOG) is not None,
+need("versionCode 162" in GRADLE, "versionCode 162")
+need('versionName "1.4.37-beta15"' in GRADLE, 'versionName "1.4.37-beta15"')
+need(re.search(r"## \[1\.4\.37-beta15\]", CHANGELOG) is not None,
      "the CHANGELOG carries the beta8 section")
 need(re.search(r"## \[1\.4\.37-beta[7]\]", CHANGELOG) is not None,
      "the beta7 section survives as history (the pre-release stays live)")  # the [7] class (not the literal 'beta7') keeps the escaped-form sweep from re-pinning THIS history pin — dated 2026-12-10

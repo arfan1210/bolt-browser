@@ -444,6 +444,50 @@ patches in `download/` BEFORE risky ops), and the keystore discipline
 any use). The v1.4.29 session then proved the recovery path end to
 end in a fresh sandbox.
 
+**v1.4.37-beta15 — THE SMALLER-TILE + DOCK-BAR RESPONSIVENESS ROUND: the
+20% smaller tiles, the tighter vertical rhythm, the dock bar fill, the
+dock-defaults migration, the tabs-board new-tab entrance + the
+responsiveness round** (the forty-fifth session, 2026-12-11; full
+mechanics: test_v1437p.py the 107th rung + CHANGELOG [1.4.37-beta15];
+versionCode 162, the FIELD-FIRST pre-release on BOTH repos, /latest
+keeps 150/1.4.36). P1 — THE 20% SMALLER LAW: Ui.tileSide ×4/5 (the
+canonical number every tile surface inherits), THE COMPACT ANATOMY
+(paddings 10/8→6/4, glyph 24→20dp, label 11.5→11sp, sub 10→9.5sp, the
+fontScale floor side-capped at 64dp) + THE DENSE-PACK LAW (cols grow
+while the even gap keeps ≥8dp — FIVE columns on every real phone; the
+side derives (w−72)/5 so the gap closes at ~12dp on every width; the
+60dp floor protects the 360dp-class anatomy; the wide-screen trim
+retired — gridSide IS tileSide; the 3-dot grid's column cap lifted to
+follow). P2 — THE TIGHTER VERTICAL RHYTHM: Ui.gridGapV (gap×3/4,
+floored 8dp) pitches the matrix rows, the 3-dot rows AND the editor —
+whose beta14 wrap read DOUBLE the horizontal gap vertically (the
+below-tile band corpse). P3 — THE LIST-GROUP BREATHING LAW: the deep
+settings' group gaps 8→10 / 20→26dp + the section label's 18→22dp.
+P4 — THE DOCK BAR FILL: three WIDE weighted bar buttons (Ui.zenBarTile
+— horizontal anatomy, 52dp floor, 14dp corners, the destructive red
+arm, the edit-mode accent-highlight arm) fill the last line edge to
+edge; the sheet derives from 4 tile rows + the bar block. P5 — THE
+DOCK-DEFAULTS MIGRATION (the ai/ai corpse: the beta13 custom-slot pick
+"qsDockTile=ai" outlived the three-slot law, so the promised defaults
+never materialized — "both the left and middle ones are bolt ai and no
+settings"; ONE reset to ai/allsettings/poweroff, the qsDockDefaults15
+marker, the editor's Reset restores the dock too). P6 — THE
+EDITABILITY PROOF: QsDockProbe (8 Robolectric tests) drives the REAL
+picker round-trip (the sheet's bar buttons + the editor's dock rows →
+Ui.choiceSheet → the slot's own key commits) + the migration + the
+geometry law — behavior, never source pins. P7 — THE TABS-BOARD
+ENTRANCE: all three board doors (the + pill, the card menu's New tab,
+the group's New tab in group) set TabManager.pendingNewTabFx;
+BrowserActivity.onResume consumes it and plays the SAME theme-accordant
+NEW_TAB bolt (the live skin's accent family + the theme's own canvas —
+"the new tab animation only shows when opening new tab using shortcut"
+is dead). P8 — THE RESPONSIVENESS ROUND (the sluggishness report): the
+Motion tiers return to the beta8–13 pace (Fast 0.65x / Normal 1.0x /
+Slow 1.5x; the XMLs 300→240 / 720→560ms), NEW_TAB trims 800→520ms
+(the opaque canvas never gates a full second of fresh content), and
+THE LOAD-PATH DIET (the progress strip stopped relayouting the root
+per progress tick). The suite grows to 65 Robolectric tests.
+
 **v1.4.37-beta14 — THE VISUAL-AUDIT ROUND: one tile dimension everywhere,
 the resolution-first even spread, the three-slot dock, the big catalog,
 the read-the-mark animations + the slower-everything law** (the
@@ -491,78 +535,31 @@ THE ENVIRONMENT LESSON: MultiEdit is NOT atomic in this host — a
 failed tail edit leaves the earlier edits applied; re-READ every file
 after a failed batch before retrying (the QsEditor round hit it).
 
-**v1.4.37-beta13 — THE DOCK-TILE ROUND: the three-tile last line + the
-customizable middle button, the square-ish tiles, the in-sheet grid
-editor, the fast-scroll fix + the skin-accordance law** (the
-forty-third session, 2026-12-11; full mechanics: test_v1437n.py the 105th
-rung + CHANGELOG [1.4.37-beta13]; versionCode 160, the FIELD-FIRST
-pre-release on BOTH repos, /latest keeps 150/1.4.36 — PUBLISHED:
+**v1.4.37-beta13 — THE DOCK-TILE ROUND (era form; full mechanics:
+test_v1437n.py the 105th rung + CHANGELOG [1.4.37-beta13];
+versionCode 160, the FIELD-FIRST pre-release on BOTH repos — PUBLISHED:
 source id 477057502 + releases id 477057593, the APK 3,590,756 B
-cert-verified against the pinned key + md5-verified on BOTH
-authenticated download-backs AND the anonymous live downloads, all
-byte-identical; the -4 B dock-tile round under beta12's 3,590,760).
-P1 — THE
-THREE-TILE LAST LINE: the fixed dock is three zenTiles (All settings /
-THE CUSTOM SLOT / CLOSE BOLT — the red destructive arm); the middle
-slot is CUSTOMIZABLE (QuickTiles "qsDockTile", default the new
-"newtab" tile; the picker opens from the edit-mode middle tile AND the
-editor's row). P2 — THE SQUARE-ISH GEOMETRY: the peek trims 32→24dp +
-the page padding 16→12dp (the "empty space on the right" corpse), the
-tile width derives from the leftover space (cols grow 4→6 past the
-100dp ceiling), the height targets the same number, and the sheet
-height is DERIVED from the tile, clamped into the 60-70% band. P3 —
-THE IN-SHEET GRID EDITOR: the Customize tile re-renders the sheet into
-EDIT MODE (Done on the top bar); util/QsEditor.kt is the ONE grid
-editor (tap-remove with the × badge, the launcher-style 4-way drag
-with per-swap commits, tap-add, the dock row, Reset) — hosted by the
-sheet AND QuickTilesActivity (zenScroll=false). P4 — THE FAST-SCROLL
-FIX, found by reasoning: the at-top gate was snapshotted at DOWN on
-the DIRECT child, so a MID-LIST gesture could never arm; THE
-LIVE-CONTENT LAW walks the descendant under the finger on every move,
-and the velocity tracker rides every event. P5 — THE COLOUR-ROW WIDTH
-FIX (a plain-View trailing under wrap_content measures to the full row
-width, a stretched oval; it now gets an explicit 22dp square) +
-SWIPE-TO-DELETE in the group sheet (the same tm.close + trash-rest +
-undo backend). P7 — THE BOLT-ZOOM FAMILY: the rings retired — the
-launcher's own bolt glyph (a hand-built Path, zero assets) zooms in
-from the exact center and back out, three layered fills, the baselines
-+ Motion + the cross-fade law kept. P6 — THE SKIN-ACCORDANCE LAW + THE
-CANONICAL TILE SIDE: Ui.tileSide sizes every button tile (the site
-sheet's cards render through zenTile now); ZenTokens' readers paint
-the LIVE SKIN'S OWN hue family (Aura violet everywhere — the
-warm-neutral-sheets corpse; the glass capsule + the Aura bars follow;
-the Zen default byte-identical). The sweep (repin_gates_1437n.py, 76
-files) + dated re-points in test_v1437f/g/h/j/k/l/m.
+cert-verified + md5-verified on both download-backs)**: the
+three-tile last line (the customizable middle slot, "qsDockTile"),
+the square-ish geometry (the page eats the width; the sheet height
+DERIVED from the tile, clamped 60-70%), THE IN-SHEET GRID EDITOR
+(QsEditor.kt — tap-remove, the 4-way drag with per-swap commits,
+tap-add, Done on the top bar), the fast-scroll fix (THE LIVE-CONTENT
+LAW — the at-top gate walks the descendant under the finger on every
+move), the colour-row 22dp self-size + the group sheet's
+swipe-to-delete, THE BOLT-ZOOM FAMILY (the launcher's bolt glyph as a
+hand-built Path zooming from the exact center) + THE SKIN-ACCORDANCE
+LAW + THE CANONICAL TILE SIDE (Ui.tileSide + zenTile everywhere;
+every zen surface reads the live skin's own hue family).
 
-**v1.4.37-beta12 — THE MATRIX ROUND: the 4x4 quick settings + the
-flicker fix + the radial animations + the one-menu dedup** (the
-forty-second session, 2026-12-10; full mechanics: test_v1437m.py the 104th
-rung + CHANGELOG [1.4.37-beta12]). The maintainer's seven field asks.
-P3 — THE 4x4 MATRIX: every quick-settings page is a 4-column x 4-row
-grid (weighted rows, the tiles scale to the area); THE 66% RISE WINDOW
-(PRE-SIZED before show + sliding UP — THE WRAP-THEN-CUT CORPSE: the
-wrap-content window let the weighted grid grab the whole height, then
-the post-layout cap cut it back — THAT read as "slides from up to
-down"); the new dock + THE PINNED CUSTOMIZE TILE (always the very last
-matrix tile). P1 — THE REGISTRY GROWS 14 → 22 (the library family +
-Bolt AI + Duplicate; QR promoted to the default = 15 user tiles; the
-dated beta11→beta12 default migration). P4 — THE FLICKER FIX: the
-swipe-dismiss tracked LOCAL getY() into translationY — local Y shifts
-with the view's OWN translation, so every event solved T_new = D −
-T_prev, a PERIOD-2 OSCILLATION; THE RAW-COORDINATES LAW (1:1 tracking)
-+ the arm-point rebase + the dominant-downward-axis guard. P5 — THE
-GROUP-DESTINY TOGGLES (both default ON): TabManager.duplicate (ONE
-backend, the copy joins the source's folder) + TabManager.addTabInGroup
-(the hold-tabs shortcut opens inside the folder being read) + the two
-Tabs settings rows. P7 — THE RADIAL EMBER FAMILY: every lifecycle
-animation paints from the EXACT CENTER (bloom / pulse / ember; eased
-cubics + pure cross-fade exits; the jagged top-down bolt retired —
-itself retired by beta13's bolt-zoom below). P2 — THE UNIFIED TILE LAW:
-Ui.zenTile owns every button tile. P6 — THE ONE-MENU DEDUP: the QS
-owns the browser-wide toggles + the library + AI + QR + the power
-door; the SITE SHEET owns every per-site setting; the 3-DOT keeps only
-this-page actions. VERIFIED: the full ladder + the
-Robolectric suite + the signed APK in this session's release run.
+**v1.4.37-beta12 — THE MATRIX ROUND (era form; full mechanics:
+test_v1437m.py the 104th rung + CHANGELOG [1.4.37-beta12];
+versionCode 159)**: the maintainer's seven field asks — the 4x4
+matrix (weighted rows), the registry 14→22 tiles + the dated
+migration, THE UNIFIED TILE LAW (Ui.zenTile), the wrap-then-cut
+RISE corpse fixed (the pre-sized 66% window), the raw-coordinates
+FLICKER fix (the period-2 oscillation corpse), the group-destiny
+toggles + the one-menu dedup + the radial ember family.
 
 **v1.4.37-beta11 — THE GEMINI ROUND: QUICK SETTINGS + DEEP SETTINGS +
 ONE-MENU** (the forty-first session, 2026-12-10 — compressed to the
@@ -920,20 +917,26 @@ dark; the door-matrix (door=destroy deep=1 on real closes);
 passkey ceremony; the Web chip's cited answer + the once-per-run
 confirm; the wide-table + popup exercises.
 
-**Plans / candidates for future versions (the beta14 edition, 2026-12-11):**
+**Plans / candidates for future versions (the beta15 edition, 2026-12-11):**
 - THE LAUNCH LAW stays forever.
-- THE BETA14 FIELD RE-TEST (the quick re-test list): the even spread on
-  a real device (NO dead band after the tiles — the row spans edge to
-  edge inside the 12dp border); the one-dimension pass (a QS tile, a
-  3-dot tile, a strip tile, a card — all the same square); the
-  three-slot dock (each slot's swap from the editor rows + the
-  edit-mode tiles; the defaults AI / All settings / Power); the big
-  catalog's tiles (find / shot / print / vault / sessions … from the
-  pool); the shorter drag-to-close (a ~18% pull commits); the
-  read-the-mark animations (the blank canvas, the quick lead-in, the
-  long dwell, every speed setting slower); the beta13 carries that
-  came back green stay green (the grid editor, the fast-scroll fix,
-  the colour row, the group swipe-to-delete, the skin accord).
+- THE BETA15 FIELD RE-TEST (the quick re-test list): the 20% smaller
+  tiles on a real device (the 5-column dense pack, the ~12dp gaps, the
+  compact anatomy — the sub-label must not clip at fontScale 1 on a
+  360dp-class screen); the tighter vertical gaps (the QS matrix, the
+  editor, the 3-dot grid); the deep settings' group breathing; the
+  dock BAR (three wide buttons filling the line; the defaults Bolt AI
+  / All settings / Power off — the one-time migration restores them;
+  each slot's swap from the editor rows + the edit-mode bar buttons,
+  the accent highlight is the cue); the tabs-board new-tab entrance
+  (the + pill, the card menu's New tab, the group's New tab in group
+  — the bolt must play on the return, theme-accordant); the
+  responsiveness pass (clicks landing snappier, the new-tab canvas
+  shorter); the beta14 carries that came back green stay green.
+- THE FONTSCALE FOLLOW-UP: the compact anatomy clips the sub's bottom
+  a few dp at fontScale ≥1.15 on the tightest screens (a carried
+  trade — the weighted matrix stretches, the exact-square hosts are
+  the risk); a fontScale-compensated side (capped ×1.3) is the
+  candidate fix if the field reports it.
 - (carried) The QR field photo re-upload; the Tier-2 inline sliders;
   the deep settings' per-ROW search links; the tile pool's per-site
   rows; the producer-transform + grounding-quota + popup-watchdog

@@ -17,6 +17,21 @@ import java.util.List;
 public class TabManager {
     public static boolean INCOGNITO = false; // set per process
 
+    /**
+     * v1.4.37-beta15 (P7) — THE TABS-BOARD ENTRANCE FLAG (the maintainer's
+     * field report: "the new tab animation only shows when opening new tab
+     * using shortcut, not with the new tab button in tabs"): the tab
+     * board's own new-tab doors (the dock's + pill, the card menu's New
+     * tab row, the group sheet's New tab in group) create the tab and
+     * finish() straight back to the browser — the tab exists, but no door
+     * ever fired the entrance. The doors set this flag on the SHARED
+     * per-process instance; BrowserActivity.onResume consumes it and plays
+     * the same NEW_TAB bolt the shortcut owns. Volatile: set on the board's
+     * UI thread, read+cleared on the browser's (same thread in practice —
+     * the guard is belt only).
+     */
+    public volatile boolean pendingNewTabFx = false;
+
     private static TabManager instance;
     // v1.4.9 — THE THREAD LAW: this list is MUTATED on the UI thread
     // (open/close/drag) and READ from service threads (MediaControlService:

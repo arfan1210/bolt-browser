@@ -1069,6 +1069,27 @@ public class BrowserActivity extends AppCompatActivity {
                 } catch (Throwable ignored) {}
             });
         } catch (Throwable ignored) {}
+        // v1.4.37-beta15 (P7) — THE TABS-BOARD ENTRANCE (the maintainer's
+        // field report: "the new tab animation only shows when opening new
+        // tab using shortcut, not with the new tab button in tabs"): the
+        // tab board's own new-tab doors (the + pill, the card menu's New
+        // tab row, the group's New tab in group) set the pending flag on
+        // the shared TabManager as they finish(); the browser resumes over
+        // the fresh tab and plays the SAME NEW_TAB bolt the shortcut owns
+        // — one entrance everywhere, theme-accordant (the mark rides the
+        // live skin's accent family + the blank canvas paints the theme's
+        // own canvas color; the incognito face lights it violet).
+        try {
+            if (tm != null && tm.pendingNewTabFx) {
+                tm.pendingNewTabFx = false;
+                flRoot.post(() -> {
+                    try {
+                        com.bolt.browser.util.LightningFx.play(BrowserActivity.this,
+                                com.bolt.browser.util.LightningFx.Mode.NEW_TAB, incognito);
+                    } catch (Throwable ignored) {}
+                });
+            }
+        } catch (Throwable ignored) {}
         // v1.4.18 — THE SESSION RECORD: whichever process's browser face
         // resumes is the session the user is in LAST; the main-process
         // search faces read this (fresh, cross-process) to decide whether
@@ -10120,9 +10141,19 @@ public class BrowserActivity extends AppCompatActivity {
                     vProgress.setVisibility(View.GONE);
                     setCapsuleProgress(newProgress);
                 }
+                // v1.4.37-beta15 (P8) — THE LOAD-PATH DIET (the responsiveness
+                // round: "the browser feels a bit sluggish when loading
+                // sites"): the strip used to requestLayout() on EVERY progress
+                // tick — a full measure+layout of the root hierarchy in the
+                // middle of the page's own first layout passes, several times
+                // per load. The width now only re-commits when it actually
+                // moves by a pixel (the sub-pixel ticks ride through untouched)
                 int w = (int) (flRoot.getWidth() * newProgress / 100f);
-                vProgress.getLayoutParams().width = Math.max(Fx.dp(BrowserActivity.this, 6), w);
-                vProgress.requestLayout();
+                int want = Math.max(Fx.dp(BrowserActivity.this, 6), w);
+                if (vProgress.getLayoutParams().width != want) {
+                    vProgress.getLayoutParams().width = want;
+                    vProgress.requestLayout();
+                }
             }
         }
 
@@ -17527,10 +17558,16 @@ public class BrowserActivity extends AppCompatActivity {
             final int cols = com.bolt.browser.util.Ui.gridCols(this);
             final int side = com.bolt.browser.util.Ui.gridSide(this);
             final int qsGap = com.bolt.browser.util.Ui.gridGap(this);
+            // v1.4.37-beta15 (P2) — THE TIGHTER VERTICAL RHYTHM: the rows
+            // ride the quarter-tighter vertical gap (the horizontal even
+            // spread keeps the full computed gap — "reduce the vertical
+            // gaps between them a bit everywhere")
+            final int qsGapV = com.bolt.browser.util.Ui.gridGapV(this);
             final int perPage = cols * 4;            // 4 rows, always
             final int pageCount = (tiles.size() + perPage - 1) / perPage;
             qsTileH = side;                        // square — the canonical side
             qsCellGap = qsGap;
+            qsCellGapV = qsGapV;
             qsAvail = screenW - pagePad * 2;       // the even-spread field
             // the anonymous pager reads cols/perPage — the loop-tuned ints
             // need their final copies for the inner class
@@ -17631,12 +17668,15 @@ public class BrowserActivity extends AppCompatActivity {
                                 // half-gap margins — the tiles sit at the
                                 // canonical side, the gaps swallow every
                                 // leftover pixel, no dead band anywhere
+                                // (v1.4.37-beta15 P2: the VERTICAL margins
+                                // ride the tighter gapV, the horizontal
+                                // spread keeps the full even gap)
                                 LinearLayout.LayoutParams clp =
                                         new LinearLayout.LayoutParams(0, -1, 1f);
                                 clp.setMargins(qsGap / 2,
+                                        qsGapV / 2,
                                         qsGap / 2,
-                                        qsGap / 2,
-                                        qsGap / 2);
+                                        qsGapV / 2);
                                 if (idx < tiles.size())
                                     rowL.addView(qsTileCell(tiles.get(idx)), clp);
                                 else
@@ -17695,15 +17735,18 @@ public class BrowserActivity extends AppCompatActivity {
 
             // ---- THE SQUARE-ISH RISE WINDOW (P2): the sheet height is
             // DERIVED from the tile (the chrome + the four matrix rows +
-            // the new even-gap pitches + the dock row) and clamped into
+            // the tighter vertical pitches + the dock BAR) and clamped into
             // the 60-70% window the maintainer set in beta12 — a taller
             // screen grows the rows a hair, a shorter one trims them;
             // the tiles stay ~1:1 either way. The window is still
             // PRE-SIZED before show() (the wrap-then-cut corpse stays
             // dead) and the sheet still rides SwipeDismissLayout inside
             // the rise door (closable by scrolling down).
+            // v1.4.37-beta15 (P4): the dock is a 52dp BAR now — the height
+            // derives from 4 tile rows + the bar, not 5 tile rows.
             int sH = getResources().getDisplayMetrics().heightPixels;
-            int want = Fx.dp(this, 113) + 5 * qsTileH + 5 * qsCellGap;
+            int want = Fx.dp(this, 117) + 4 * (qsTileH + qsCellGapV)
+                    + Fx.dp(this, 64);
             int cap = Math.max(Math.min(want, (int) (sH * 0.70f)), (int) (sH * 0.60f));
             cap = Math.max(cap, Fx.dp(this, 380));
             quickSheet = com.bolt.browser.util.Ui.showSheetRise(this, root, cap);
@@ -17727,10 +17770,11 @@ public class BrowserActivity extends AppCompatActivity {
     /** the fixed last line's host (rebuilt in place on a dock swap). */
     protected LinearLayout qsDockHost;
 
-    /** the derived tile height + the cell gap + the even-spread field
+    /** the derived tile height + the cell gaps + the even-spread field
      *  (the square law; v1.4.37-beta14 — the gap is COMPUTED from the
-     *  real screen resolution, never a fixed pitch). */
-    protected int qsTileH = 0, qsCellGap = 0, qsAvail = 0;
+     *  real screen resolution, never a fixed pitch; v1.4.37-beta15 —
+     *  qsCellGapV rides the quarter-tighter vertical rhythm). */
+    protected int qsTileH = 0, qsCellGap = 0, qsCellGapV = 0, qsAvail = 0;
 
     /**
      * v1.4.37-beta14 (P1) — THE THREE-SLOT DOCK, rebuilt in place: EVERY
@@ -17741,34 +17785,32 @@ public class BrowserActivity extends AppCompatActivity {
      * The defaults ride QuickTiles.DOCK_DEFAULTS (Bolt AI / All settings /
      * Power off Bolt); a slot's tap opens ITS OWN picker in edit mode
      * (QsEditor.pickDock(slot)) and runs the live action otherwise; the
-     * "poweroff" pick paints zenTile's destructive arm (red glyph + red
-     * label) wherever it sits. Every slot renders at the canonical side
-     * with the SAME even-spread law the matrix rides (no dead band; the
-     * dock is tiles, not a stretched bar).
+     * "poweroff" pick paints the destructive red arm wherever it sits.
+     *
+     * v1.4.37-beta15 (P4) — THE BAR FILL (the maintainer's field ask: "the
+     * bottom 3 buttons don't have to follow the general tiles — make
+     * them as needed to fill the bottom bar space"): the three slots are
+     * WIDE BAR BUTTONS (Ui.zenBarTile) at EQUAL WEIGHTED WIDTHS so the
+     * trio FILLS the bar edge to edge (no more three little squares with
+     * dead air around them); the small gap between them rides the same
+     * canonical vertical-gap rhythm, and the live state sub-label the
+     * square tiles carried reads through the hold-to-explain hint + the
+     * label itself (a bar button is one statement wide).
      */
     protected void qsRebuildDock() {
         try {
             if (qsDockHost == null) return;
             qsDockHost.removeAllViews();
-            // THE EVEN SPREAD for three tiles: the leftover after 3 x side
-            // goes to the 2 gaps (mirrors the matrix law — the last line
-            // spans the same field, edge to edge, no dead band). The
-            // field re-derives if the rebuild fires before a render
-            // (a swap from the editor's own screen door).
-            int field = qsAvail;
-            if (field <= 0) {
-                field = Math.max(Fx.dp(this, 240),
-                        getResources().getDisplayMetrics().widthPixels)
-                        - com.bolt.browser.util.Ui.gridPad(this) * 2;
-            }
+            // THE BAR FILL: three equal weighted widths + the small
+            // rhythm gap — the last line spans the whole field as a bar
             final int dockGap = Math.max(Fx.dp(this, 6),
-                    (field - 3 * qsTileH) / 2);
+                    com.bolt.browser.util.Ui.gridGapV(this));
             for (int slot = 0; slot < 3; slot++) {
                 final int s = slot;
                 final QuickTiles.Tile dt = QuickTiles.dockTile(this, slot);
-                String dsub = qsEditing ? "Tap to change" : qsState(dt);
-                LinearLayout b = com.bolt.browser.util.Ui.zenTile(this,
-                        dt.icon, dt.label, dsub, false, dt.hint,
+                LinearLayout b = com.bolt.browser.util.Ui.zenBarTile(this,
+                        dt.icon, dt.label,
+                        "poweroff".equals(dt.id), qsEditing, dt.hint,
                         () -> {
                             if (qsEditing) {
                                 com.bolt.browser.util.QsEditor.pickDock(
@@ -17777,9 +17819,9 @@ public class BrowserActivity extends AppCompatActivity {
                             } else {
                                 qsTap(dt);   // the same live handler the matrix rides
                             }
-                        }, "poweroff".equals(dt.id));
+                        });
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                        qsTileH, qsTileH);
+                        0, Fx.dp(this, 54), 1f);
                 lp.setMargins(dockGap / 2, Fx.dp(this, 4), dockGap / 2, Fx.dp(this, 4));
                 qsDockHost.addView(b, lp);
             }

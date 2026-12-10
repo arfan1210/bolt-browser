@@ -360,6 +360,41 @@ public class QuickTiles {
             "ai", "allsettings", "poweroff",
     };
 
+    /**
+     * v1.4.37-beta15 (P5) — THE DOCK-DEFAULTS MIGRATION (the maintainer's
+     * field report: "both the left and middle ones are bolt ai and no
+     * settings"). THE CORPSE: "qsDockTile" predates the three-slot law —
+     * it was BETA13's CUSTOM-MIDDLE-SLOT pref, and a pick made under that
+     * law (a natural "Bolt AI" try on the then-new custom slot) SURVIVED
+     * into beta14 as the middle slot's stored value, so the promised
+     * defaults (Bolt AI / All settings / Power off Bolt) never
+     * materialized — the left defaulted to Bolt AI AND the middle still
+     * read the old pick, and no settings button sat anywhere on the
+     * line. THE LAW: ONE reset to the promised three-slot defaults, run
+     * once per store (the "qsDockDefaults15" marker) — a pick made under
+     * the three-slot law (beta14's editor wrote qsDockLeft/qsDockRight
+     * too, so those stores carry all three keys) is indistinguishable
+     * from a beta13-era pick on the middle alone, and the maintainer's
+     * report asks for the promised defaults, so the line resets once
+     * and every pick made from beta15 on survives untouched (the
+     * standing dated-migration pattern — the v1.4.33 popupNewTab law).
+     */
+    public static void dockDefaultsMigration(Context c) {
+        try {
+            if (Prefs.get(c).b("qsDockDefaults15", false)) return;
+            resetDock(c);
+            Prefs.get(c).set("qsDockDefaults15", true);
+        } catch (Throwable ignored) {}
+    }
+
+    /** write the promised three-slot defaults back (the one-time
+     *  migration + the editor's Reset — the defaults are always
+     *  reachable from the customizer). */
+    public static void resetDock(Context c) {
+        for (int slot = 0; slot < 3; slot++)
+            Prefs.get(c).set(DOCK_KEYS[slot], DOCK_DEFAULTS[slot]);
+    }
+
     /** the dock pool — every momentary action that reads well as a fixed
      *  one-tap dock tile (ACTION-shaped only: a toggle or a multi-state
      *  picker reads wrong as a permanent dock button). v1.4.37-beta14:
@@ -376,9 +411,12 @@ public class QuickTiles {
 
     /** the dock slot's live tile: the stored id when it rides the pool
      *  (an unknown/retired id falls back to the slot default — a slot
-     *  never renders blank). */
+     *  never renders blank). v1.4.37-beta15: the head runs the one-time
+     *  dock-defaults migration (idempotent — the marker makes the
+     *  second pass a no-op). */
     public static Tile dockTile(Context c, int slot) {
         if (slot < 0 || slot > 2) slot = DOCK_MID;
+        dockDefaultsMigration(c);
         String id;
         try {
             id = Prefs.get(c).s(DOCK_KEYS[slot], DOCK_DEFAULTS[slot]);

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1437n.py — the v1.4.37-beta13 gate (THE DOCK-TILE ROUND; versionCode
-160 / versionName "1.4.37-beta14"; the beta13 PRE-RELEASE on BOTH repos,
+160 / versionName "1.4.37-beta15"; the beta13 PRE-RELEASE on BOTH repos,
 /latest keeps serving 150/1.4.36). The maintainer's field round, seven asks:
 
   A  P1 — THE THREE-TILE LAST LINE + THE CUSTOM SLOT: "make the settings,
@@ -29,7 +29,7 @@
      same for the same type of item. Like I am currently in aura theme,
      there is a wide variety of shades of purple used in different
      places breaking immersion, check other modes and fix."
-  H  VERSION PINS + THE DOCS: 161 / 1.4.37-beta14 in build.gradle, the
+  H  VERSION PINS + THE DOCS: 162 / 1.4.37-beta15 in build.gradle, the
      CHANGELOG section, the gate wired into release.sh, the sweep, the
      README session narrative under the 60 KB law
 
@@ -121,8 +121,13 @@ need("public static Tile dockTile(Context c, int slot)" in QT
 need("QuickTiles.dockTile(a, slot)" in QSE and "pickDock(a, slot)" in QSE
      and "QuickTiles.saveDock(a, slot, pool[w].id)" in QSE,
      "the shared dock picker (one picker, every slot)")
-need('qsEditing ? "Tap to change" : qsState(dt)' in BA,
-     "every dock tile wears its swap affordance in EDIT MODE")
+# v1.4.37-beta15 DATED RE-POINT (P4 — the bar fill): the square dock
+# tiles became WIDE BAR BUTTONS (Ui.zenBarTile at weighted widths); the
+# edit-mode affordance is the ACCENT HIGHLIGHT arm (the bar button's own
+# cue — a bar has no sub-label), and the picker door is unchanged
+need("Ui.zenBarTile(this," in BA and "\"poweroff\".equals(dt.id), qsEditing, dt.hint" in BA,
+     "every dock BAR BUTTON wears its edit-mode highlight + the picker "
+     "door (beta15 re-point of the Tap-to-change sub)")
 
 print()
 print("B. THE SQUARE-ISH GEOMETRY (P2)")
@@ -150,10 +155,12 @@ need("qsTileH = side;" in BA,
      "the square law (the tile height IS the canonical side)")
 # v1.4.37-beta14 DATED RE-POINT (P2): the derived window adds the even-gap
 # pitches (the gaps grew — the maintainer's spread ask)
-need("int want = Fx.dp(this, 113) + 5 * qsTileH + 5 * qsCellGap;" in BA
+# v1.4.37-beta15 DATED RE-POINT (P1/P2/P4): FOUR tile rows at side+gapV
+# plus the 52dp dock BAR's own block
+need("int want = Fx.dp(this, 117) + 4 * (qsTileH + qsCellGapV)" in BA
      and "Math.min(want, (int) (sH * 0.70f)), (int) (sH * 0.60f)" in BA
      and "Math.max(cap, Fx.dp(this, 380))" in BA,
-     "THE DERIVED WINDOW (the tile math clamped into the 60-70% band)")
+     "THE DERIVED WINDOW (4 tile rows + the dock bar, 60-70% band; beta15)")
 need("Ui.showSheetRise(this, root, cap);" in BA,
      "the rise door survives (pre-sized, slides up)")
 
@@ -244,9 +251,11 @@ need("ringLayers" not in FX and "centerRadius" not in FX,
 # v1.4.37-beta14 DATED RE-POINT (P7, the read-the-mark round): the
 # baselines grew (1000/800/850 — the slower-everything law) + every
 # Motion tier stretched (Fast 0.80x / Normal 1.25x / Slow 1.9x)
-need("Mode.STARTUP -> 1000L" in FX and "Mode.NEW_TAB -> 800L" in FX
+# v1.4.37-beta15 DATED RE-POINT (the responsiveness round): NEW_TAB
+# trims 800 -> 520; STARTUP + SHUTDOWN keep the read-the-mark runs
+need("Mode.STARTUP -> 1000L" in FX and "Mode.NEW_TAB -> 520L" in FX
      and "Mode.SHUTDOWN -> 850L" in FX,
-     "the slower baselines survive (1000 / 800 / 850, Motion-scaled)")
+     "the beta15 baselines (1000 / 520 / 850, Motion-scaled)")
 need("blendARGB(accent, 0xFFFFFFFF.toInt(), 0.62f)" in FX
      and "CROSS-FADE" in FX and "PathMeasure" not in FX,
      "the theme-accordance core + the cross-fade law + no cheap effects")
@@ -290,10 +299,10 @@ need("0xF6F5F2" not in GLASS and "0x131315" not in GLASS,
 print()
 print("H. VERSION PINS + THE DOCS")
 print("-" * 64)
-need("versionCode 161" in GRADLE, "build.gradle versionCode 161")
-need('versionName "1.4.37-beta14"' in GRADLE,
-     'build.gradle versionName "1.4.37-beta14"')
-m = re.search(r"^## \[1\.4\.37-beta14\]", CHANGELOG, re.M)
+need("versionCode 162" in GRADLE, "build.gradle versionCode 162")
+need('versionName "1.4.37-beta15"' in GRADLE,
+     'build.gradle versionName "1.4.37-beta15"')
+m = re.search(r"^## \[1\.4\.37-beta15\]", CHANGELOG, re.M)
 need(m is not None, "the CHANGELOG carries the [1.4.37-beta13] section")
 need("test_v1437n.py" in REL, "the 105th rung wired into release.sh")
 need(REL.find("test_v1437n.py") > REL.find("test_v1437m.py"),
@@ -311,4 +320,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("test_v1437n: ALL GREEN — the dock-tile round pinned (161 / 1.4.37-beta14)")
+print("test_v1437n: ALL GREEN — the dock-tile round pinned (162 / 1.4.37-beta15)")

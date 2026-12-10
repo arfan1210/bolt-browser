@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1437o.py — the v1.4.37-beta14 gate (THE VISUAL-AUDIT ROUND;
-versionCode 161 / versionName "1.4.37-beta14"; the beta14 PRE-RELEASE on
+versionCode 162 / versionName "1.4.37-beta15"; the beta14 PRE-RELEASE on
 BOTH repos, /latest keeps serving 150/1.4.36). The maintainer's field
 round, seven asks:
 
@@ -28,7 +28,7 @@ round, seven asks:
      codes and identify and list all the different types of lists,
      tiles, buttons etc. used, then use a common style, size, shape and
      shade for all to keep things consistent."
-  H  VERSION PINS + THE DOCS: 161 / 1.4.37-beta14 in build.gradle, the
+  H  VERSION PINS + THE DOCS: 162 / 1.4.37-beta15 in build.gradle, the
      CHANGELOG section, the gate wired into release.sh, the sweep, the
      README session narrative under the 60 KB law
 
@@ -106,9 +106,15 @@ ed = QSE.split("fun build(")[1][:1600]
 need("Ui.gridCols(a)" in ed and "Ui.gridGap(a)" in ed
      and "val spanW = side + gap" in ed,
      "the grid editor rides the canonical geometry (span = side + gap)")
-need("RecyclerView.LayoutParams(-1, side + gap)" in QSE
-     and "lp.setMargins(gap / 2, gap / 2, gap / 2, gap / 2)" in QSE,
-     "the editor cells land on exactly side x side (the half-gap margins)")
+# v1.4.37-beta15 DATED RE-POINT (P2 — the tighter vertical rhythm): the
+# editor's wrap no longer carries the extra below-tile band (the beta14
+# item height read DOUBLE the horizontal gap vertically); the wrap is
+# the side square with gapV-half vertical margins
+need("RecyclerView.LayoutParams(-1, side)" in QSE
+     and "lp.setMargins(gap / 2, gapV / 2, gap / 2, gapV / 2)" in QSE
+     and "Ui.gridGapV(a)" in QSE,
+     "the editor cells land on side x side with the tighter gapV pitch "
+     "(beta15 re-point of the uniform half-gap margins)")
 
 print()
 print("B. THE RESOLUTION-FIRST EVEN SPREAD (P2)")
@@ -125,12 +131,20 @@ need("final int pagePad = com.bolt.browser.util.Ui.gridPad(this);" in BA
      "the clean cutoff border pays for the half-gap cell margins")
 need("clp.setMargins(qsGap / 2," in BA,
      "every matrix cell carries the half-gap margins (the even pitch)")
-need("int want = Fx.dp(this, 113) + 5 * qsTileH + 5 * qsCellGap;" in BA
+# v1.4.37-beta15 DATED RE-POINT (P1/P2/P4): FOUR tile rows at side+gapV
+# plus the 52dp dock BAR's own block (the smaller tile + the tighter
+# vertical rhythm + the bar fill)
+need("int want = Fx.dp(this, 117) + 4 * (qsTileH + qsCellGapV)" in BA
      and "Math.min(want, (int) (sH * 0.70f)), (int) (sH * 0.60f)" in BA,
-     "the derived window counts the gap pitches (60-70% band)")
+     "the derived window counts the gapV pitches + the bar (60-70% band)")
 dock = BA.split("protected void qsRebuildDock")[1][:1800]
-need("(field - 3 * qsTileH) / 2" in dock,
-     "the dock spreads by the same law (the leftover after 3 x side over 2 gaps)")
+# v1.4.37-beta15 DATED RE-POINT (P4 — the bar fill): the dock is three
+# WIDE weighted bar buttons filling the last line (the maintainer's ask:
+# "the bottom 3 buttons don't have to follow the general tiles"), not
+# three squares spreading their leftover over 2 gaps
+need("Ui.zenBarTile(this," in dock and "0, Fx.dp(this, 54), 1f" in dock,
+     "the dock fills the bar: three weighted 54dp bar buttons (beta15 "
+     "re-point of the 3-square even spread)")
 need('"poweroff".equals(dt.id)' in BA,
      "the poweroff pick paints the destructive arm wherever it sits")
 
@@ -183,9 +197,13 @@ need("public static Tile dockTile(Context c, int slot)" in QT
 need('"saved", "workspaces", "recent", "allsettings", "poweroff",' in QT
      and '"appearance", "backup",' in QT,
      "the dock pool is the whole ACTION family now")
+# v1.4.37-beta15 DATED RE-POINT (P4): the sheet's own dock BAR buttons
+# swap through the same picker in edit mode (the accent highlight arm
+# replaces the square tile's Tap-to-change sub-label)
 need("QuickTiles.dockTile(this, slot)" in BA
-     and 'qsEditing ? "Tap to change" : qsState(dt)' in BA,
-     "every slot swaps in edit mode (the sheet's own tiles)")
+     and "Ui.zenBarTile(this," in BA
+     and "\"poweroff\".equals(dt.id), qsEditing, dt.hint" in BA,
+     "every slot swaps in edit mode (the sheet's own bar buttons)")
 need("pickDock(a, slot)" in QSE and "QuickTiles.saveDock(a, slot, pool[w].id)" in QSE,
      "the picker is slot-aware (one picker, every slot)")
 need('"The left button", "The middle button",' in QSE
@@ -209,9 +227,10 @@ print("F. THE READ-THE-MARK ANIMATIONS + THE SLOWER-EVERYTHING LAW (P7)")
 print("-" * 64)
 need("THE READ-THE-MARK ROUND" in FX and "THE PACING LAW" in FX,
      "the round is named in the code")
-need("Mode.STARTUP -> 1000L" in FX and "Mode.NEW_TAB -> 800L" in FX
+need("Mode.STARTUP -> 1000L" in FX and "Mode.NEW_TAB -> 520L" in FX
      and "Mode.SHUTDOWN -> 850L" in FX,
-     "the slower baselines (1000 / 800 / 850ms)")
+     "the beta15 baselines (1000 / 520 / 850ms — the read-the-mark runs "
+     "stay, the most-used NEW_TAB trimmed for the responsiveness round)")
 need("THE BLANK CANVAS" in FX and "canvasFade" in FX,
      "the blank canvas law (every mode, opaque from frame 0)")
 need("(progress / 0.12f).coerceIn(0f, 1f)" in FX,
@@ -221,12 +240,16 @@ need("progress < 0.70f" in FX and "the LONG breath" in FX
      "the LONG DWELL (42% of the run at full size)")
 need("zoom = 0.33f + 0.67f * p" in FX,
      "the rise starts from a THIRD of the size (not a point)")
-need("(baseNormalMs * 0.80f)" in MOTION and "(baseNormalMs * 1.9f)" in MOTION
-     and "(baseNormalMs * 1.25f)" in MOTION,
-     "THE SLOWER-EVERYTHING LAW: Fast 0.80x / Normal 1.25x / Slow 1.9x")
-need('android:duration="300"' in OPEN_FAST
-     and 'android:duration="720"' in OPEN_SLOW,
-     "the paired activity-transition XMLs follow (300 / 720ms)")
+# v1.4.37-beta15 DATED RE-POINT (P8 — the responsiveness round): the
+# beta14 slower-everything stretch RETURNS to the beta8–13 pace — the
+# sluggishness report ("loading sites and registering clicks") is cured
+need("(baseNormalMs * 0.65f)" in MOTION and "(baseNormalMs * 1.5f)" in MOTION
+     and "(baseNormalMs * 1.25f)" not in MOTION,
+     "THE RESPONSIVE TIERS: Fast 0.65x / Normal 1.0x / Slow 1.5x (beta15 "
+     "re-point of the slower-everything law)")
+need('android:duration="240"' in OPEN_FAST
+     and 'android:duration="560"' in OPEN_SLOW,
+     "the paired activity-transition XMLs follow (240 / 560ms — beta15)")
 need("Math.min(w, h) * 0.36f" in FX,
      "NEW_TAB's mark grows to 36% (the clearer read)")
 need("(progress / 0.45f).coerceIn(0f, 1f)" in FX,
@@ -249,18 +272,21 @@ need("Ui.zenTile" in BA and "Ui.zenTile" in GRID and "Ui.zenTile" in MENU
 need("bg.setColor(com.bolt.browser.util.ZenTokens.elevated(c));" in UI
      and "bg.setCornerRadius(Fx.dp(c, 16));" in UI,
      "one surface + one shape: 16dp corners, the elevated neutral + hairline")
-need("cell.setMinimumHeight(Fx.dp(c, 76));" in UI,
-     "one fontScale floor (the 76dp minimum)")
+# v1.4.37-beta15 DATED RE-POINT (P1 — the compact anatomy): the floor
+# caps itself by the canonical side (a 20%-smaller tile can never host a
+# flat 76dp floor without clipping its cell)
+need("setMinimumHeight(Math.min(Fx.dp(c, 64), tileSide(c)))" in UI,
+     "one fontScale floor, side-capped (the beta15 64dp minimum)")
 need("MenuCards.press(cell);" in UI and "BoltHintPopup.attach(cell, label, hint);" in UI,
      "one feel: the spring press + the hold-to-explain on every tile")
 
 print()
 print("H. VERSION PINS + THE DOCS")
 print("-" * 64)
-need("versionCode 161" in GRADLE, "build.gradle versionCode 161")
-need('versionName "1.4.37-beta14"' in GRADLE,
-     'build.gradle versionName "1.4.37-beta14"')
-m = re.search(r"^## \[1\.4\.37-beta14\]", CHANGELOG, re.M)
+need("versionCode 162" in GRADLE, "build.gradle versionCode 162")
+need('versionName "1.4.37-beta15"' in GRADLE,
+     'build.gradle versionName "1.4.37-beta15"')
+m = re.search(r"^## \[1\.4\.37-beta15\]", CHANGELOG, re.M)
 need(m is not None, "the CHANGELOG carries the [1.4.37-beta14] section")
 need("test_v1437o.py" in REL, "the 106th rung wired into release.sh")
 need(REL.find("test_v1437o.py") > REL.find("test_v1437n.py"),
@@ -278,4 +304,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("test_v1437o: ALL GREEN — the visual-audit round pinned (161 / 1.4.37-beta14)")
+print("test_v1437o: ALL GREEN — the visual-audit round pinned (162 / 1.4.37-beta15)")

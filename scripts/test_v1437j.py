@@ -2,7 +2,7 @@
 """test_v1437j.py — the v1.4.37-beta9 gate (GEMINI'S INTERACTION +
 HIERARCHY round). Pins Gemini's third audit — seven audited tasks, every
 one inspected-first — on top of the DECLUTTER + MOTION round (versionCode
-156 / versionName "1.4.37-beta14"; the beta9 PRE-RELEASE on BOTH repos,
+156 / versionName "1.4.37-beta15"; the beta9 PRE-RELEASE on BOTH repos,
 /latest keeps serving 150/1.4.36):
 
   A  T1 — THE TOP-BAR RELOAD/STOP: btn_reload rides activity_browser
@@ -189,11 +189,13 @@ need("private val boltShape = Path().apply {" in FX
      "the center-out bolt-zoom geometry (boltShape + drawBolt + the eased cubic)")
 need("PathMeasure" not in FX and "flickerEnergy" not in FX,
      "the jagged bolt + the flicker phase RETIRED (the cheap-effect fix)")
-# v1.4.37-beta14 DATED RE-POINT (the read-the-mark round): the baselines
-# grew to 1000/800/850 (the slower-everything law)
-need("Mode.STARTUP -> 1000L" in FX and "Mode.NEW_TAB -> 800L" in FX
+# v1.4.37-beta15 DATED RE-POINT (P8 — the responsiveness round): the
+# most-used NEW_TAB trims 800 -> 520ms (the opaque canvas no longer
+# gates a full second of fresh content); STARTUP + SHUTDOWN keep the
+# read-the-mark runs
+need("Mode.STARTUP -> 1000L" in FX and "Mode.NEW_TAB -> 520L" in FX
      and "Mode.SHUTDOWN -> 850L" in FX,
-     "the longer baseline (1000 / 800 / 850, Motion-scaled)")
+     "the beta15 baselines (1000 / 520 / 850, Motion-scaled)")
 need("import android.graphics.BlurMaskFilter" not in FX
      and "BlurMaskFilter(" not in FX and "setLayerType(LAYER_TYPE_SOFTWARE" not in FX,
      "the heavy BlurMaskFilter + software layer RETIRED (usage gone; the history comments keep the words)")
@@ -288,9 +290,9 @@ need("buildScripts(rows);" in ITEMS and 'cat(R.drawable.ic_script' not in DEEP
      "LAYER 4: the scripts fold (buildScripts rides buildAdvanced; the cat row retired)")
 need("BackupActivity" in ITEMS,
      "LAYER 4: the Backup door rides its named category")
-need("versionCode 161" in GRADLE, "versionCode 161")
-need('versionName "1.4.37-beta14"' in GRADLE, 'versionName "1.4.37-beta14"')
-need(re.search(r"## \[1\.4\.37-beta14\]", CHANGELOG) is not None,
+need("versionCode 162" in GRADLE, "versionCode 162")
+need('versionName "1.4.37-beta15"' in GRADLE, 'versionName "1.4.37-beta15"')
+need(re.search(r"## \[1\.4\.37-beta15\]", CHANGELOG) is not None,
      "the CHANGELOG carries the beta9 section")
 need(re.search(r"## \[1\.4\.37-beta8\]", CHANGELOG) is not None,
      "the beta8 section survives as history (the pre-release stays live)")

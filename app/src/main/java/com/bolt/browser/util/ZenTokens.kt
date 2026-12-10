@@ -66,8 +66,14 @@ object ZenTokens {
     const val PAD_SCREEN_DP = 16
     const val PAD_CARD_H_DP = 16
     const val PAD_CARD_V_DP = 14
-    const val GAP_ITEM_DP = 8
-    const val GAP_SECTION_DP = 20
+    // v1.4.37-beta15 (P3) — THE LIST-GROUP BREATHING LAW (the maintainer's
+    // field ask: "in the deep settings, increase the gap between the
+    // lists a bit"): the gap a grouped card opens with grows 8 -> 10dp
+    // and the section gap (the air between one list's last row and the
+    // next list's label) grows 20 -> 26dp — the groups read as separate
+    // cards with real air between them.
+    const val GAP_ITEM_DP = 10
+    const val GAP_SECTION_DP = 26
     const val RADIUS_CARD_DP = 16
     const val RADIUS_SHEET_DP = 24
     const val RADIUS_PILL_DP = 999

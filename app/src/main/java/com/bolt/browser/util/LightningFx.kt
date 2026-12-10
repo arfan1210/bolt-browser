@@ -73,6 +73,17 @@ import kotlin.random.Random
  *    Slow 1.9x — the slower-everything law) — every mode, every
  *    setting, visibly calmer than beta13.
  *
+ * v1.4.37-beta15 (P8) — THE RESPONSIVENESS ROUND (the maintainer's field
+ * report: "the browser feels a bit sluggish when loading sites and
+ * registering clicks"): STARTUP keeps its long readable run (once per
+ * process — the splash) and SHUTDOWN keeps its 850ms ember, but the
+ * MOST-USED member TRIMS: NEW_TAB runs 520ms (was 800) — the mark still
+ * rises, dwells and reads (the same lead-in/dwell pacing on a shorter
+ * clock), but the opaque canvas no longer gates a full second of fresh
+ * content on every new tab. The Motion tiers return to the beta8–13
+ * pace (Fast 0.65x / Normal 1.0x / Slow 1.5x), so every transition
+ * around the mark lands snappy again.
+ *
  * THE SMOOTHNESS LAW: every curve is an eased cubic (no flicker
  * functions, no alpha jumps); the exit phase of every mode is a pure
  * alpha cross-fade. The baselines are [Motion.ms]-scaled (Off plays
@@ -225,11 +236,14 @@ object LightningFx {
         fun start(onDone: () -> Unit) {
             // v1.4.37-beta14 (P7) — the slower baselines (the read-the-mark
             // round: a longer, clearly readable run; Motion-scaled — Off never
-            // reaches here; Fast/Normal/Slow stretch with the slower-everything
-            // law: 800 / 1000 / 1900ms for the bloom)
+            // reaches here; Fast/Normal/Slow scale with the tier).
+            // v1.4.37-beta15 (P8) — THE RESPONSIVENESS ROUND: NEW_TAB (the
+            // most-used door — every fresh tab) trims 800 -> 520ms so the
+            // opaque canvas never gates a full second of content; STARTUP
+            // keeps its once-per-process readable bloom and SHUTDOWN its ember
             val dur = Motion.ms(getContext(), when (mode) {
                 Mode.STARTUP -> 1000L
-                Mode.NEW_TAB -> 800L
+                Mode.NEW_TAB -> 520L
                 Mode.SHUTDOWN -> 850L
             })
             ValueAnimator.ofFloat(0f, 1f).apply {
