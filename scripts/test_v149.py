@@ -170,10 +170,17 @@ for probe in ("sharePageAsQr", "showOutline", "translatePage", "translateScreen"
     need(probe in mm, f"the {probe} row survives the reorganisation")
 need("WorkspacesActivity" in mm and "ProfilesActivity" not in mm,
      "the Profiles row retired under Workspaces (the ONE-ROUTE law; wip7 re-point)")
-need(mm.find('headerRow("On this page")') < mm.find("showOutline")
-     and mm.find('headerRow("AI & scripts")') < mm.find("BoltAi.open"),
-     "the rows sit under their chunk labels, not before them (wip7 "
-     "re-point: sharePageAsQr rides the primary Share / QR row)")
+# v1.4.37-beta7 DATED RE-POINT (2026-12-10, the Electric Zen P4): the
+# 16 daily actions (showOutline among them) became the COMPACT GRID
+# TILES — the grid tier rides ABOVE the chunked tail by design (the
+# one-screen law: the daily 90% lands without a scroll). The ordering
+# law that still holds: every CHUNKED row sits under its own chunk
+# label (the AI probe), and the grid itself precedes the chunks.
+need(mm.find('headerRow("AI & scripts")') < mm.find("BoltAi.open"),
+     "the chunked rows sit under their chunk labels (wip7 re-point)")
+need("CompactMenuGrid.build" in mm
+     and mm.find("CompactMenuGrid.build") < mm.find('headerRow("On this page")'),
+     "the compact grid tier rides above the chunks (v1.4.37-beta7 re-point)")
 
 print("A6 — the visible in-group item menus")
 need('android:id="@+id/btn_mini_menu"' in mini and "@drawable/ic_more" in mini,

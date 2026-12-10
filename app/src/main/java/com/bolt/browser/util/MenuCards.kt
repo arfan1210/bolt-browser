@@ -215,8 +215,12 @@ object MenuCards {
         return grid
     }
 
-    /** the zen press: 0.95f scale (a notch calmer than the old 0.93). */
-    private fun zenPressScale(v: View) {
+    /** the zen press: 0.95f scale (a notch calmer than the old 0.93).
+     *  v1.4.37-beta7 (P4): PUBLIC — the shared press law (the compact
+     *  grid tiles ride it; P6 upgrades the physics to the spring law in
+     *  this one place). */
+    @JvmStatic
+    fun press(v: View) {
         try {
             v.setOnTouchListener(object : View.OnTouchListener {
                 var down = false
@@ -238,6 +242,9 @@ object MenuCards {
             })
         } catch (t: Throwable) { }
     }
+
+    /** the zen press — internal alias (the wip7 name stays). */
+    private fun zenPressScale(v: View) = press(v)
 
     /**
      * The explainer: long-press [v] → a NON-MODAL TOAST carrying the

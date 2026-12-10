@@ -16901,94 +16901,113 @@ public class BrowserActivity extends AppCompatActivity {
     protected void showMainMenu() {
         final Tab t = activeTab();
         List<MenuRow> rows = new ArrayList<>();
-        // ---------------- v1.4.37-beta6 (WIP 7 P2) — THE ZEN QUICK SHEET ----------------
-        // The calm restructure of the wip6 hybrid menu: the horizontally
-        // scrolling CARD carousel + the Bolt Arc radial menu are GONE; the
-        // capsule's single overflow opens ONE grounded bottom sheet — the
-        // 4-toggle quick grid (Ad Shield / Reader / Desktop / Night) up
-        // top, then the PRIMARY action list (Reload first: the de-dup
-        // law's one door for the retired top-bar button), then the long
-        // tail under its grouped sections (every prior row survives —
-        // reachability is law; nothing left the menu).
+        // ---------------- v1.4.37-beta7 (P4) — THE ELECTRIC ZEN QUICK SHEET ----------------
+        // The spec §3 restructure: the long vertical scrolling list is GONE
+        // — the sheet now reads [the 4-toggle quick grid] over [THE
+        // COMPACT 4-COLUMN ICON GRID] (16 tiles — the daily 90% lands on
+        // ONE screen, zero scrolling), then the ONE Reload row (the
+        // v1.4.35 RELOAD↔X law's door), then the grouped long tail (every
+        // remaining row survives under its family — reachability is law;
+        // the rows that became tiles retired from the list: One Element =
+        // One Place).
         MenuRow rl = row(R.drawable.ic_reload, zenReloadLabel(),
                 "Refresh this page — or stop the load while one is in flight. "
                         + "Pull-to-refresh works too.",
                 v -> zenReload());
         rows.add(rl);
-        rows.add(row(R.drawable.ic_plus, "New tab",
-                "Open a fresh empty tab in the background and switch to it.",
-                v -> openNewTab(null)));
-        rows.add(row(R.drawable.ic_incognito, "New private tab",
-                "Open a private browsing window — history, cookies and site data "
-                        + "stay in memory only and vanish on close.",
-                v -> {
+
+        // ---------------- tier 2 — THE COMPACT GRID (the 16 tiles) ----------------
+        List<com.bolt.browser.util.CompactMenuGrid.Action> tiles = new ArrayList<>();
+        tiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_plus,
+                "New tab", "Open a fresh empty tab in the background and switch to it.",
+                () -> openNewTab(null)));
+        tiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_incognito,
+                "Private", "Open a private browsing window — history, cookies and site "
+                        + "data stay in memory only and vanish on close.",
+                () -> {
                     dismissAllOverlays();
                     Intent i = new Intent(this, com.bolt.browser.ui.IncognitoActivity.class);
                     i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                     startActivity(i);
                 }));
-        rows.add(row(R.drawable.ic_bookmark, "Bookmarks",
-                "Your saved pages — folders, drag-to-arrange, search.",
-                v -> startActivity(new Intent(this,
+        tiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_bookmark,
+                "Bookmarks", "Your saved pages — folders, drag-to-arrange, search.",
+                () -> startActivity(new Intent(this,
                         com.bolt.browser.ui.BookmarksActivity.class))));
-        // v1.3.38 — WATCH LATER with the unread count riding the row.
-        MenuRow wl = row(R.drawable.ic_bookmark, "Watch later",
-                "The save-for-later queue: unread items first, tap to open and mark read.",
-                v -> startActivity(new Intent(this, com.bolt.browser.ui.WatchLaterActivity.class)));
-        try {
-            int unread = com.bolt.browser.util.WatchLater.unread(this);
-            if (unread > 0) wl.value = String.valueOf(unread);
-        } catch (Throwable ignored) {}
-        rows.add(wl);
-        rows.add(row(R.drawable.ic_history, "History",
-                "Everything you browsed — searchable, clearable per site.",
-                v -> startActivity(new Intent(this,
+        tiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_history,
+                "History", "Everything you browsed — searchable, clearable per site.",
+                () -> startActivity(new Intent(this,
                         com.bolt.browser.ui.HistoryActivity.class))));
-        rows.add(row(R.drawable.ic_download, "Downloads",
-                "Files you downloaded — running, paused and finished.",
-                v -> startActivity(new Intent(this,
+        tiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_download,
+                "Downloads", "Files you downloaded — running, paused and finished.",
+                () -> startActivity(new Intent(this,
                         com.bolt.browser.ui.DownloadsActivity.class))));
-        rows.add(row(R.drawable.ic_search, "Find in page",
-                "Search for words on this page; matches are highlighted and counted.",
-                v -> openFind()));
-        // v1.3.38 + the de-dup law: ONE Share / QR row (was three separate
-        // entries — the sheet's choice does the splitting now).
-        rows.add(row(R.drawable.ic_share, "Share / QR",
-                "Share the page link, show it as a scannable QR code, or scan a code.",
-                v -> {
-                    com.bolt.browser.util.Ui.choiceSheet(this, "Share",
-                            new String[]{"Share link", "Share as QR code", "Scan QR code"},
-                            0, (ix) -> {
-                                if (ix == 0) sharePage();
-                                else if (ix == 1) sharePageAsQr();
-                                else startQrScan();
-                            });
-                }));
-        rows.add(row(R.drawable.ic_menu, "Settings",
-                "The browser's settings — appearance, privacy, site rules and more.",
-                v -> Ui.launchSatellite(this, SettingsHomeActivity.class)));
+        tiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_bookmark,
+                "Watch later", "The save-for-later queue: unread items first, tap to open and mark read.",
+                () -> startActivity(new Intent(this,
+                        com.bolt.browser.ui.WatchLaterActivity.class))));
+        tiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_search,
+                "Find in page", "Search for words on this page; matches are highlighted and counted.",
+                () -> openFind()));
+        tiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_share,
+                "Share", "Share this page's link with any app on the device.",
+                () -> sharePage()));
+        // v1.3.38 + the de-dup law: the QR choice does the splitting now
+        tiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_qr,
+                "QR", "Show this page as a scannable QR code, or scan a code with the camera.",
+                () -> com.bolt.browser.util.Ui.choiceSheet(this, "QR",
+                        new String[]{"Show as QR code", "Scan QR code"}, 0, (ix) -> {
+                            if (ix == 0) sharePageAsQr();
+                            else startQrScan();
+                        })));
+        tiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_globe,
+                getString(R.string.translate_page),
+                "Translate the foreign-language parts of this page in place — same tab, "
+                        + "still logged in; a pill offers undo.",
+                () -> translatePage()));
+        tiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_print,
+                "Screenshot", "Capture the whole scrollable page as one PNG, saved to Downloads.",
+                () -> takeFullShot()));
+        tiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_home,
+                "Add to home", "Put a shortcut to this page on the home screen.",
+                () -> addShortcut()));
+        tiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_outline,
+                "Outline", "A table of contents built from the page's headings — tap a line to jump there.",
+                () -> showOutline()));
+        tiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_moon,
+                "Sleep tabs", "Freeze every background tab — their renderers' RAM comes back; "
+                        + "each wakes exactly where you left it.",
+                () -> { dismissAllOverlays(); sleepOthersNow(); }));
+        tiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_menu,
+                "Settings", "The browser's settings — appearance, privacy, site rules and more.",
+                () -> Ui.launchSatellite(this, SettingsHomeActivity.class)));
+        tiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_power,
+                getString(R.string.exit_browser),
+                "Close every tab and leave the browser.",
+                () -> { dismissAllOverlays(); confirmExit(); }));
+
+        // the sheet's composite header: tier 1 (the 4-toggle quick grid —
+        // Ad Shield / Reader / Desktop / Night) over tier 2 (the grid)
+        LinearLayout gridHeader = new LinearLayout(this);
+        gridHeader.setOrientation(LinearLayout.VERTICAL);
+        gridHeader.addView(com.bolt.browser.util.MenuCards.zenToggleGrid(this, zenToggles()));
+        LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(-1, -2);
+        glp.topMargin = Fx.dp(this, 12);
+        gridHeader.addView(com.bolt.browser.util.CompactMenuGrid.build(this, tiles), glp);
 
         // ---------------- the long tail (grouped sections) ----------------
-        // v1.4.9 — CHUNKED INTO GROUPS: page actions, saving, identity,
-        // tabs, display, AI & scripts — so a scroll finds its family fast.
-        // Every row keeps its exact behavior.
+        // v1.4.9 — CHUNKED INTO GROUPS (v1.4.37-beta7 P4: the grid's 16
+        // tiles retired their list rows — the tail below is every row
+        // that is NOT a tile; every action stays reachable).
 
         // --- On this page ---
         rows.add(headerRow("On this page"));
-        // v1.3.39 — PAGE OUTLINE (menu-3 #12): jump table for long articles.
-        rows.add(row(R.drawable.ic_outline, "Page outline",
-                "A table of contents built from the page's headings — tap a line to jump there.",
-                v -> showOutline()));
         // v1.3.95 — VOICE (was a buried card; a row under its family now —
         // the "Save AI response" lesson: features hidden on front rows
         // under wrong names generate field reports).
         rows.add(row(R.drawable.ic_mic, "Voice search",
                 "Speak a search query — the transcript fills the address field.",
                 v -> startVoiceSearch(1010)));
-        rows.add(row(R.drawable.ic_globe, getString(R.string.translate_page),
-                "Translate the foreign-language parts of this page in place — same tab, "
-                        + "still logged in; a pill offers undo.",
-                v -> translatePage()));
         rows.add(row(R.drawable.ic_dl_image, getString(R.string.translate_screen),
                 "Translate what is ON SCREEN right now — even text baked into images "
                         + "(manga, photos, canvas). Offline text recognition, then a "
@@ -17038,21 +17057,9 @@ public class BrowserActivity extends AppCompatActivity {
         int zPct = prefs.siteInt(curHost(), "zoom", -1);   // v1.4.36 exact-host
         pz.value = zPct >= 60 ? zPct + "%" : "Default";
         rows.add(pz);
-        MenuRow desk = row(R.drawable.ic_desktop, getString(R.string.desktop_site),
-                "Load the desktop version of this site (per-site user agent override).",
-                v -> {
-                    String base = curHost();   // v1.4.36 — the exact-host key
-                    boolean now = !prefs.siteBool(base, "desktop", false);
-                    prefs.setSite(base, "desktop", now);
-                    dismissAllOverlays();
-                    if (t.web != null) {
-                        t.applyUa(this, t.web);
-                        t.web.reload();
-                    }
-                });
-        String base = curHost();   // v1.4.36 — the exact-host key
-        desk.value = prefs.siteBool(base, "desktop", false) ? "ON" : "OFF";
-        rows.add(desk);
+        // v1.4.37-beta7 (P4) — the DESKTOP SITE ROW retired (the tier-1
+        // Desktop toggle owns the per-host law — One Element = One
+        // Place; the toggle's active state is the row's ON/OFF chip).
 
         // --- Save & capture ---
         rows.add(headerRow("Save & capture"));
@@ -17072,9 +17079,9 @@ public class BrowserActivity extends AppCompatActivity {
         // v1.4.37-beta6 (WIP 7 P2) — the retired wip6 cards, home-ported
         // as rows under their family (the v1.3.95 lesson: a feature that
         // leaves the menu generates a field report).
-        rows.add(row(R.drawable.ic_print, "Full-page screenshot",
-                "Capture the whole scrollable page as one PNG, saved to Downloads (share it from there).",
-                v -> takeFullShot()));
+        // v1.4.37-beta7 (P4): Full-page screenshot + Add shortcut became
+        // grid TILES (Save-page stays — the four-output sheet is a row
+        // with a value; Screenshot is the one-tap PNG).
         rows.add(row(R.drawable.ic_download, "Save AI response",
                 "Pick chat answers on this page (Zai, ChatGPT, Gemini, Claude, Qwen… — or tap blocks to select on any site) and save them as a PDF (selectable text) or a PNG image — the site's own formatting intact.",
                 v -> startAiExport()));
@@ -17118,10 +17125,8 @@ public class BrowserActivity extends AppCompatActivity {
             wsp.value = com.bolt.browser.util.Workspaces.active(this);
             rows.add(wsp);
         }
-        // v1.3.38 — TAB SLEEP / FOCUS MODE.
-        rows.add(row(R.drawable.ic_moon, "Sleep other tabs",
-                "Freeze every background tab — their renderers' RAM comes back; each wakes exactly where you left it.",
-                v -> { dismissAllOverlays(); sleepOthersNow(); }));
+        // v1.4.37-beta7 (P4) — Sleep other tabs became a grid TILE (the
+        // family keeps the row's own law verbatim in the tile's handler)
 
         // --- Display & media ---
         rows.add(headerRow("Display & media"));
@@ -17200,17 +17205,10 @@ public class BrowserActivity extends AppCompatActivity {
             }
         }
 
-        // the terminal action stays apart at the very bottom
-        rows.add(row(R.drawable.ic_power, getString(R.string.exit_browser),
-                "Close every tab and leave the browser.", v -> {
-                    dismissAllOverlays();
-                    confirmExit();
-                }));
-        // THE TOGGLE GRID rides the top of the sheet (the arc's successor):
-        // Ad Shield / Reader / Desktop / Night as calm 14dp pills.
+        // THE TOGGLE GRID + THE COMPACT GRID ride the sheet's header (the
+        // one-screen law: the daily 90% lands without a scroll)
         showSheetMenu(getString(R.string.more_options),
-                com.bolt.browser.util.MenuCards.zenToggleGrid(this, zenToggles()),
-                null, rows);
+                gridHeader, null, rows);
     }
 
     protected MenuRow row(int icon, String title, View.OnClickListener click) {

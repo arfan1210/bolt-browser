@@ -233,12 +233,19 @@ need('"Ad Shield"' in BA and '"Desktop"' in BA and '"Night"' in BA,
      "the toggles: Ad Shield / Reader / Desktop / Night")
 need('"Open a website first"' in BA and "zenToggleShield" in BA,
      "the arc's honest empty-domain guards + the site-adblock law survive")
-need("zenReloadLabel()" in BA and '"New private tab"' in BA,
-     "the sheet: Reload at the top + New private tab in the list")
-need('"Share / QR"' in BA, "the ONE Share / QR row (the choice-sheet split)")
-need('"Full-page screenshot"' in BA and '"Save AI response"' in BA
+# v1.4.37-beta7 DATED RE-POINT (2026-12-10, the Electric Zen P4): the
+# primary list rows became the COMPACT GRID's tiles — the sheet keeps
+# [toggle grid] + [the 16-tile grid] + the Reload row + the tail; the
+# reachability law is UNCHANGED (every action rides a tile or a row).
+need("zenReloadLabel()" in BA and '"Private"' in BA,
+     "the sheet: Reload keeps its door + the private window rides the Private tile")
+need("CompactMenuGrid.build" in BA and "CompactMenuGrid.action" in BA,
+     "THE COMPACT 4-COLUMN GRID (the 16 tiles replace the primary list)")
+need("sharePageAsQr" in BA and "startQrScan" in BA and '"Share"' in BA,
+     "the Share + QR tiles (the choice-sheet split survives, two tiles)")
+need('"Screenshot"' in BA and '"Save AI response"' in BA
      and '"Voice search"' in BA,
-     "every retired wip6 card home-ported as a row (reachability is law)")
+     "every retired wip6 card reachable (Screenshot tile + the rows; reachability is law)")
 need("MenuCards.zenToggleGrid(this, zenToggles())" in BA,
      "showMainMenu opens with the toggle grid riding the top")
 
