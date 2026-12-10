@@ -444,6 +444,57 @@ patches in `download/` BEFORE risky ops), and the keystore discipline
 any use). The v1.4.29 session then proved the recovery path end to
 end in a fresh sandbox.
 
+**v1.4.37-beta7 — ELECTRIC ZEN** (the thirty-seventh session, 2026-12-10;
+full mechanics: test_v1437h.py the 99th rung + CHANGELOG [1.4.37-beta7]).
+The maintainer passed Gemini's full-codebase audit of the wip/v1437 tree
+to Zai ("work on these for next release"). THE THUMB-ZONE LAW: a sleek
+horizontally-scrollable BOTTOM TAB STRIP rides directly above the bottom
+bar (2+ tabs; the favicon pills, tap = switch in place, the 3dp KINETIC
+RAIL gliding on Overshoot 1.2f springs + scroll tracking; the strip
+slides with the bottom chrome group in BOTH bar layouts, rides the
+content-inset math, and never animates a hidden/paused screen) + the
+bottom bar's END grows the 3-bar SURFACE SETTINGS trigger (QuickActions'
+NEW remappable "bars" slot — additive; stored mappings untouched).
+THE COMPACT MENU GRID (CompactMenuGrid.kt): the zero-scroll 4-column
+icon grid (14dp tiles + hairline, 74dp minimum, 11.5sp single-line
+ellipsized labels, the 18ms stagger) — the overflow sheet reads
+[toggles] over [the 16 daily tiles] + the Reload row + the grouped tail;
+the rows that became tiles retired (One Element = One Place; the
+Desktop row retired — the tier-1 toggle owns it; reachability law kept).
+THE ARC-PULSE HALO (BoltTabHighlightDrawable.kt): the SweepGradient
+spark (#FFE4C4 / #E9D5FF private) orbiting the active tab on a 3.2s loop
++ the ~15% ambient wash; the strip pill's background AND the deck card's
+transparent-center foreground; THE BATTERY LAW (paused screens animate
+nothing, recycled cards stop their animators). THE TITLE-ONLY SURFACE +
+BoltHintPopup (the anchored non-focusable hold-to-explain card; every
+inline description retired from the surface rows — real states only).
+THE FONTSCALE LAWS (match-width labels in weighted pills, the 62/74/92dp
+minimums, includeFontPadding=false, the 118dp chip cap, the weighted
+text columns); WallpaperAdjustActivity migrated onto ZenSubActivity.
+THE LIGHTNING FX (LightningFx.kt, pure Canvas + BlurMaskFilter, zero
+deps/assets): IGNITION STRIKE (520ms, once per process, non-blocking),
+ARC WARP (310ms, every new tab), STATIC COLLAPSE (340ms before the
+ordered exit — the wipe law untouched); sounds SILENT by default
+(uiSounds; synthesized 90ms WAV in cacheDir — ZERO APK bytes — SoundPool
+sonification, 0.10f, ringer-law muted, never requests focus).
+THE MICRO-INTERACTIONS: the SPRING PRESS (0.92f/80ms + the 160ms
+overshoot release) everywhere, the tab-counter odometer, Ui.morphSheet
+(PathInterpolator 0.2/0.9/0.2/1 + the 0.55 scrim) on every zen sheet,
+the glass CROSSFADE (TransitionDrawable 220ms + the paint-signature
+guard), the hover button's magnetic edge snap, the warm wallpaper inks,
+the exit ask's stock AlertDialog retired. ENVIRONMENT: the THIRD recycle
+ate the checkout + toolchain + download APKs (the bundles + the branch
+push survived — the anti-recycle law held; the platform android.jar
+needed the zombie-dir removal — rm -rf platforms/android-34 then
+reinstall, the stale package.xml convinced sdkmanager it was installed);
+the TRANSFORMS cache + workerMain lock recipes re-paid for themselves.
+VERIFIED: the FULL ladder 99/99 ALL GREEN (test_v1437h the 99th rung;
+the dated re-points: test_v1437g's D-section tile re-shape + the spring
+press, test_v149's grid-tier ordering, the repin sweep 153->154 +
+beta6->beta7 names incl. the escaped-regex + group-compare shapes older
+sweeps missed); the FULL Robolectric suite 57/57; the APK signed with
+the maintainer's key, 3,617,464 B (the size law holds).
+
 **v1.4.37-beta6 wip7 — THE ZEN CALM REFACTOR** (the thirty-sixth
 session, 2026-12-09; full mechanics: test_v1437g.py + CHANGELOG
 [1.4.37-beta6] WIP 7). The maintainer's revised Gemini spec (the calm,
@@ -566,84 +617,19 @@ left-edge back, youtube inj/bytes over 5 hops + 3 fresh docs, the
 switch fade screenshots, the settings tile screenshot).
 
 **v1.4.37-beta4 — THE FIELD ROUND IV** (the thirty-third session,
-2026-12-02, wip4). Ten fixes off the beta3 read-back (RMX2020, diag
-12-01 22:40-23:00); the ACCEPTED rows (edge-swipe back door=bolt, the
-external-link dedup, the diag privacy, the youtube SPA row — its
-remaining ask became P10g) touch NOTHING that fixed them. The
-two-strikes rule FIRED this round: the launch law (perf launch ms=1930)
-and the fps law (qr fps=15/14) each failed one read-back, so both fixes
-are NEW MECHANISMS, never tuned constants. THE VERIFICATION RECORD:
-scripts/v1437d/VERIFICATION.md (file:line on the beta3 tree 5eaaed5
-BEFORE any fix; the P4 task hypothesis REFUTED — probeJs was ALREADY
-anchor-first, the REAL corpse is the sync IMAGE early-exit before the
-probe) + probe_v1437d.py (29/29 RED on the pristine beta3, 29/29 GREEN,
-the compiled decision-class rows included).
-
-- P1 THE LETTERBOX SWITCH OVERLAY — FIT_CENTER over the theme webBg
-  (the full snap is the page's middle half; FIT_XY stretched it 2-8x);
-  the crossfade starts on the destination's FIRST DRAW.
-- P2 THE SCROLL-CHAIN VETO — the pane probes the scrollable chain under
-  the finger AT DOWN (an inner-div chat keeps scrollY at 0 forever);
-  the velocity gate, the dwell, the conservative pending veto, the
-  per-site PTR opt-out + the pull-distance row ride.
-- P3 THE GESTURE PREFS APPLY LIVE — the same-process listener registry
-  (NEVER a recreate channel); the structural legs re-apply on the flip;
-  the arms read the LIVE pref per event.
-- P4 ANCHOR FIRST — the sync IMAGE early-exit moved BEHIND the probe
-  (the task's probeJs hypothesis was refuted: the probe was already
-  anchor-first); shadow-DOM aware; in-page scale; prio=/hrefhost= diag.
-- P5 BACKGROUND PLAYBACK DEFAULT OFF + THE PER-SITE OPT-IN — the
-  whitelist is the only ON; the departing tab's media stops through the
-  notification's stop channel on nav/switch/home unless whitelisted;
-  the dated migration retires the old global ON.
-- P6 THE SETTINGS CARD GRID — compact 2-column cards on the hub and the
-  section screens; hold = the themed description dialog; every card
-  carries a description; the census unchanged (~2x rows/screen).
-- P7 THE LAUNCH-LAW RESTORE + THE IDLE PREWARM (two-strikes) — the hist
-  blobs never copy on main (the streaming metadata pass + the lazy
-  off-main blob fill; the ACTIVE tab keeps its synchronous blob); the
-  prewarm rides the IdleHandler and skips under recent trim.
-- P8 THE BUDGETED LIVE MISS-PLAN (two-strikes) — a per-frame TIME BUDGET
-  (~120 ms): the cheap legs every frame, the expensive walk on a cadence
-  or a scene-signature change (util/MissPlanBudget, PURE).
-- P9 THE DISK-SPILLED RETAINED SNAPS — every retained snap also lands
-  on disk (JPEG q70, LRU ~40, <= ~8 MB, off-main); the overlay falls
-  back mem -> disk -> veil; sleep/save capture before the park.
-- P10 THE DIAGNOSTICS UPGRADE — the self-describing SESSION SUMMARY at
-  onStop; perf nav doc=new|spa; the frame-time percentiles ride a
-  Choreographer sampler that arms PER GESTURE. Hosts/base domains only.
-
-THE RELEASE-PREP SESSION (the same day): the prior session was
-interrupted before any build — this session compiled the tree for the
-first time and paid TWO corpses the law caught: (1) the COMPILE corpse
-(four errors — the missing View import, a shadowed catch var, a static
-File_ call, a resetPageLayer arity; the launch law's reason made
-practice) and (2) the FRAME-STORM corpse the Robolectric suite caught —
-the P10 sampler armed a STANDING while-resumed Choreographer callback
-that re-posted itself forever, so activity setup pumped doFrame in a
-tight loop (BackdropStaleTest hung; 67 s of CPU in 78 s of wall). The
-fix IS the spec: the sampler arms at a gesture start and the callback
-re-posts only while a gesture is live. Gates: test_v1437d.py (the 95th
-rung, 69 checks) + the dated re-points (the gate-compiled QrCore rides
-MissPlanBudget in nine gates; v1436's live-plan rows + v1437's order
-pins ride the cheap/walk split; v1398's heal window widens for the P10
-doc marker; v1413's prewarm pin rides the IdleHandler law; v1437c's
-touch-arm pin rides ScrollChainGate; v148's global bgPlay row retires;
-repin_gates_1437d.py — 76 gate files, the escaped-dot regex family
-included). VERIFIED: the FULL ladder 95/95 ALL GREEN; the FULL
-Robolectric suite 55/55 BUILD SUCCESSFUL; the release build re-verified
-in this environment (APK 3,537,189 B — the size law held; versionCode/
-versionName 151/1.4.37-beta4 inside the APK; the SIGNING corpus: the
-keystore password did not survive the sandbox recycle — the staged APK
-is a throwaway-key size check, the maintainer's key signs the
-pre-release upload). OPEN READ-BACKS (the FIELD-FIRST GATE's ask): tab
-switch snap=hit src=dims/view/fadeStart on every door; ptr veto= inside
-an AI chat + the top pull still refreshes; gesture prefs apply=live on
-every flip; longpress door=sheet on Google results; media stop door= on
-YouTube->Facebook + the whitelist carry; perf launch ms= on a cold MAIN
-launch (73 tabs) <= 1200; qr fps= >= 24 held 30 s + qr legs budget=/
-skip=; snap=hit src=disk after a cold restore; the settings rows/screen
-count + hold-for-description; the 15-min session summary line.
+2026-12-02, wip4). Ten fixes off the beta3 read-back (RMX2020); the
+two-strikes rule FIRED (the launch law + the fps law each failed a
+read-back — both fixes are NEW MECHANISMS, never tuned constants). The
+record: scripts/v1437d/VERIFICATION.md + probe_v1437d.py (29/29 RED on
+beta3, GREEN here). The laws: THE LETTERBOX SWITCH OVERLAY (FIT_CENTER
+over the theme webBg; the crossfade starts on the destination's first
+draw); THE SCROLL-CHAIN VETO (the pane probes the scrollable chain
+under the finger AT DOWN — an inner-div chat keeps scrollY 0 forever)
++ the per-site PTR opt-out + the pull-distance row; THE GESTURE PREFS
+APPLY LIVE (the same-process listener registry, never a recreate
+channel); ANCHOR FIRST (the sync IMAGE early-exit moved behind the
+probe, shadow-DOM aware); BACKGROUND PLAYBACK DEFAULT OFF + the
+per-site opt-in whitelist (the dated migration retires the global ON).
 
 **v1.4.37-beta3 — THE FIELD ROUND III** (the thirty-second session,
 2026-12-01, wip3). Ten fixes off the beta2 read-back; the accepted rows

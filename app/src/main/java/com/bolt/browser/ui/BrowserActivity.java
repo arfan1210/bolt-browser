@@ -7168,12 +7168,19 @@ public class BrowserActivity extends AppCompatActivity {
             if (stripHalo != null) { stripHalo.stop(); stripHalo = null; }
             tabStripWrap.setVisibility(show ? View.VISIBLE : View.GONE);
             if (!show) { tabStripSig = ""; applyContentInsets(); return; }
-            StringBuilder sb = new StringBuilder(n + ":" + tm.active + ":");
-            for (Tab t : tm.tabs) sb.append(t.isHome ? "h" : Fx.hostOf(t.url)).append(',');
-            String sig = sb.toString();
+            // the thread law (v1.4.11): the tab-list iterations hold the
+            // tm.tabs monitor — the strip's signature pass and the build
+            // pass alike
+            String sig;
+            synchronized (tm.tabs) {
+                StringBuilder sb = new StringBuilder(n + ":" + tm.active + ":");
+                for (Tab t : tm.tabs) sb.append(t.isHome ? "h" : Fx.hostOf(t.url)).append(',');
+                sig = sb.toString();
+            }
             if (sig.equals(tabStripSig)) { positionStripRail(false); return; }
             tabStripSig = sig;
             tabStripItems.removeAllViews();
+            synchronized (tm.tabs) {
             for (int i = 0; i < tm.tabs.size(); i++) {
                 final int idx = i;
                 final Tab t = tm.tabs.get(i);
@@ -7234,6 +7241,7 @@ public class BrowserActivity extends AppCompatActivity {
                 LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(-2, -2);
                 plp.rightMargin = Fx.dp(this, 6);
                 tabStripItems.addView(pill, plp);
+            }
             }
             // scroll the active pill into comfortable view + place the rail
             try {

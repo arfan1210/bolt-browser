@@ -875,6 +875,11 @@ python3 scripts/test_v1437f.py
 # AlertDialog elimination; versionCode 153 / versionName 1.4.37-beta6
 # (the SECOND beta6 refresh — the pre-release asset is REPLACED))
 python3 scripts/test_v1437g.py
+# v1.4.37-beta7 (Electric Zen — the motion + thumb-zone round: the bottom
+# tab strip + the surface trigger, the compact grid, the Arc-Pulse halo,
+# BoltHintPopup + the title-only surface, LightningFx + the sound law, the
+# spring micro-interactions; versionCode 154 / versionName 1.4.37-beta7)
+python3 scripts/test_v1437h.py
 mark gates
 fi
 

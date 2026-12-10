@@ -1,0 +1,276 @@
+#!/usr/bin/env python3
+"""test_v1437h.py — the v1.4.37-beta7 gate (ELECTRIC ZEN — the motion +
+thumb-zone round). Pins the Gemini field-audit round on top of the wip7
+calm tree (versionCode 154 / versionName "1.4.37-beta7"; the beta7
+PRE-RELEASE on BOTH repos, /latest keeps serving 150/1.4.36):
+
+  A  THE TEXT-OVERLAP LAWS (the audit's fontScale round): zenToggleGrid
+     labels are MATCH-WIDTH inside weighted pills + the 62dp pill
+     minimumHeight + includeFontPadding=false; cardStrip's 92dp card
+     minimum; the hub state chip capped 118dp + the 52dp row minimum;
+     zenRowCard's weighted text column with the 10dp trailing margin
+  B  THE BOTTOM TAB STRIP + THE SURFACE TRIGGER (the thumb-zone law):
+     activity_browser's tab_strip (+ the 3dp kinetic rail) above the
+     bottom bar; rebuildTabStrip (2+ tabs only; the favicon pills; the
+     cheap-signature guard); the rail's spring glide
+     (OvershootInterpolator 1.2f 260ms) + the scroll tracking; the
+     strip rides BOTH chrome layouts (applyChromeLayout's flip carries
+     it above the docked URL row); showBars/hideBars/insets/skin-paint
+     carry it with the bottom chrome group; btn_surface (ic_bars) opens
+     the surface settings door + QuickActions' NEW "bars" remap slot
+     (BUTTONS additive; every stored lp_* pref untouched)
+  C  THE TITLE-ONLY SURFACE + BOLT HINT POPUP (util/BoltHintPopup.kt):
+     the anchored non-focusable hold-to-explain card (the haptic tick +
+     the Overshoot 1.4f pop-in + the auto-dismiss-on-detach); the hub
+     rows carry ONLY icon + title + a REAL state (On/Off/live) — every
+     inline description retired from the surface; the full texts live
+     in the popup + the deep screens; WallpaperAdjustActivity MIGRATED
+     onto ZenSubActivity (the missed screen — the generic-list hack gone)
+  D  THE COMPACT MENU GRID (util/CompactMenuGrid.kt): the 4-column
+     uniform icon grid (14dp tiles + hairline, 24dp glyph, 11.5sp
+     single-line ellipsized label, 74dp minimum, the staggered entrance
+     18ms/tile); the 16 daily tiles replace the primary list (One
+     Element = One Place); the Desktop row retired (the tier-1 toggle
+     owns it); reachability law: every action rides a tile or a row
+  E  THE ARC-PULSE HALO (util/BoltTabHighlightDrawable.kt): the
+     SweepGradient orbit (2dp stroke, 3.2s loop, the #FFE4C4 /
+     #E9D5FF spark) + the ~15% ambient wash; the strip pill's background
+     + the deck card's FOREGROUND (transparent center); THE BATTERY
+     LAW: start/stop only between attach/pause — a paused or hidden
+     surface never animates
+  F  THE LIGHTNING FX + THE SOUND LAW (util/LightningFx.kt): the three
+     distinct procedural modes (STARTUP 520ms once-per-process /
+     NEW_TAB 310ms on openNewTab / SHUTDOWN 340ms before the ordered
+     exit); the lightningFx pref default ON + areAnimatorsEnabled;
+     uiSounds default OFF — the synthesized 90ms WAV in cacheDir (ZERO
+     APK bytes), SoundPool USAGE_ASSISTANCE_SONIFICATION, 0.10f volume,
+     never requests focus, muted outside RINGER_MODE_NORMAL; the two
+     Appearance rows
+  G  THE MICRO-INTERACTIONS: the spring press (0.92f/80ms down + the
+     160ms Overshoot release — MenuCards.press + pressFxBar); the tab
+     odometer; Ui.morphSheet (PathInterpolator 0.2/0.9/0.2/1, 240ms +
+     the 0.55 scrim) on the shared door + the menu sheet; the glass
+     crossfade (TransitionDrawable 220ms + the paint-signature guard);
+     the HoverButton magnetic edge snap; the warm wallpaper inks;
+     confirmExit's stock AlertDialog retired (the choice sheet)
+  H  VERSION PINS: 154 / 1.4.37-beta7 + the CHANGELOG section
+"""
+import os
+import re
+import sys
+
+FAILS = []
+
+
+def read(p):
+    try:
+        return open(p, encoding="utf8").read()
+    except Exception:
+        return ""
+
+
+def section(t):
+    print()
+    print(t)
+    print("-" * 66)
+
+
+def need(cond, what):
+    if cond:
+        print("  PASS", what)
+    else:
+        print("  FAIL", what)
+        FAILS.append(what)
+
+
+SRC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+os.chdir(SRC)
+
+BA = read("app/src/main/java/com/bolt/browser/ui/BrowserActivity.java")
+XML = read("app/src/main/res/layout/activity_browser.xml")
+QA = read("app/src/main/java/com/bolt/browser/util/QuickActions.java")
+MENU = read("app/src/main/java/com/bolt/browser/util/MenuCards.kt")
+ZEN = read("app/src/main/java/com/bolt/browser/util/ZenTokens.kt")
+HALO = read("app/src/main/java/com/bolt/browser/util/BoltTabHighlightDrawable.kt")
+HINT = read("app/src/main/java/com/bolt/browser/util/BoltHintPopup.kt")
+GRID = read("app/src/main/java/com/bolt/browser/util/CompactMenuGrid.kt")
+FX = read("app/src/main/java/com/bolt/browser/util/LightningFx.kt")
+UI = read("app/src/main/java/com/bolt/browser/util/Ui.java")
+FULL = read("app/src/main/java/com/bolt/browser/util/Fullscreen.kt")
+TABS = read("app/src/main/java/com/bolt/browser/ui/TabsActivity.java")
+SETHOME = read("app/src/main/java/com/bolt/browser/ui/SettingsHomeActivity.java")
+APPEAR = read("app/src/main/java/com/bolt/browser/ui/AppearanceActivity.java")
+ZENSUB = read("app/src/main/java/com/bolt/browser/ui/ZenSubActivity.kt")
+WALL = read("app/src/main/java/com/bolt/browser/ui/WallpaperAdjustActivity.kt")
+WALLPAPERS = read("app/src/main/java/com/bolt/browser/util/DefaultWallpapers.kt")
+STRINGS = read("app/src/main/res/values/strings.xml")
+GRADLE = read("app/build.gradle")
+CHANGELOG = read("CHANGELOG.md")
+
+# ---------------------------------------------------------------- A
+section("A. THE TEXT-OVERLAP LAWS (the fontScale round)")
+need("pill.minimumHeight = Fx.dp(c, 62)" in MENU,
+     "zenToggleGrid: the 62dp pill minimumHeight")
+need("label.includeFontPadding = false" in MENU and "val llp = LinearLayout.LayoutParams(-1, -2)" in MENU,
+     "zenToggleGrid: match-width labels + no font padding")
+need("v.minimumHeight = Fx.dp(c, 92)" in MENU,
+     "cardStrip: the 92dp card minimum")
+need("card.setMinimumHeight(Fx.dp(this, 52))" in SETHOME
+     and "s.setMaxWidth(Fx.dp(this, 118))" in SETHOME,
+     "the hub rows: 52dp minimum + the 118dp state-chip cap")
+need("clp.rightMargin = Fx.dp(this, 10)" in ZENSUB
+     and "t.includeFontPadding = false" in ZENSUB,
+     "zenRowCard: the weighted text column + the 10dp trailing margin")
+
+# ---------------------------------------------------------------- B
+section("B. THE BOTTOM TAB STRIP + THE SURFACE TRIGGER")
+need('android:id="@+id/tab_strip"' in XML and 'android:id="@+id/tab_strip_items"' in XML,
+     "activity_browser: the tab strip rides above the bottom bar")
+need('android:id="@+id/tab_strip_rail"' in XML and 'android:id="@+id/btn_surface"' in XML,
+     "the 3dp kinetic rail + the surface trigger")
+need("btn_surface" in XML and "@drawable/ic_bars" in XML,
+     "the 3-bar surface-settings trigger (ic_bars)")
+need("protected void rebuildTabStrip()" in BA and "tabStripSig" in BA,
+     "rebuildTabStrip + the cheap-signature guard")
+need("tm.tabs.size() > 1" in BA and "showTab(idx)" in BA,
+     "the strip renders 2+ tabs only; a pill tap switches in place")
+need("protected void positionStripRail(boolean animated)" in BA
+     and "OvershootInterpolator(1.2f)" in BA,
+     "the rail's spring glide (Overshoot 1.2f)")
+need("tabStrip.setOnScrollChangeListener" in BA,
+     "the rail tracks the strip's scroll")
+need("chrome.addView(strip, shelf != null ? 3 : 2)" in BA,
+     "applyChromeLayout's flip carries the strip (both layouts)")
+need("tabStripInsetPx()" in BA,
+     "the strip rides the content-inset math (never eats the page when alone)")
+need('quickPress("bars", v)' in BA,
+     "btn_surface's long-press rides the remap machinery (the bars slot)")
+need('"bars"' in QA and '"back", "forward", "home", "tabs", "overflow", "bars"' in QA,
+     "QuickActions: the NEW bars slot (BUTTONS additive — prefs compatible)")
+need("case \"bars\":   return APPEARANCE;" in QA and "lp_bars" in STRINGS,
+     "the bars default + its label")
+
+# ---------------------------------------------------------------- C
+section("C. THE TITLE-ONLY SURFACE + BOLT HINT POPUP")
+need("PopupWindow" in HINT and "BoltHintPopup" in HINT,
+     "BoltHintPopup.kt exists (the anchored hold-to-explain)")
+need("HapticFeedbackConstants.LONG_PRESS" in HINT
+     and "OvershootInterpolator(1.4f)" in HINT,
+     "the haptic tick + the spring pop-in")
+need(", false).apply {" in HINT or "ViewGroup.LayoutParams.WRAP_CONTENT, false)" in HINT,
+     "NON-FOCUSABLE (the sheet keeps its touch stream)")
+need("onViewDetachedFromWindow" in HINT,
+     "auto-dismiss when the anchor leaves the window")
+need("BoltHintPopup.attach" in SETHOME and "MenuCards.explain(card, this, title, desc)" not in SETHOME,
+     "the hub rows carry the popup (the toast retired from the surface)")
+need('hubCard(host, icon, title, "", sub, null, open)' in SETHOME,
+     "THE TITLE-ONLY LAW: door rows carry no state line")
+need("if (state != null && !state.isEmpty()) card.addView(s, slp);" in SETHOME,
+     "the state chip renders ONLY a real state (On/Off/live)")
+need("WallpaperAdjustActivity : ZenSubActivity()" in WALL
+     and "setContentView(R.layout.activity_generic_list)" not in WALL,
+     "WallpaperAdjustActivity MIGRATED onto ZenSubActivity")
+
+# ---------------------------------------------------------------- D
+section("D. THE COMPACT MENU GRID")
+need("CompactMenuGrid" in GRID and "columns: Int = 4" in GRID,
+     "CompactMenuGrid.kt (the 4-column law)")
+need("cell.minimumHeight = Fx.dp(c, 74)" in GRID,
+     "the 74dp tile minimumHeight")
+need("tv.includeFontPadding = false" in GRID and "tv.maxLines = 1" in GRID,
+     "the single-line ellipsized label (the fontScale law)")
+need("index * 18L" in GRID and "200L" in GRID,
+     "the staggered kinetic entrance (18ms/tile)")
+need("BoltHintPopup.attach(cell" in GRID and "MenuCards.press(cell)" in GRID,
+     "every tile: the hold-to-explain + the shared press")
+need("CompactMenuGrid.build(this, tiles)" in BA,
+     "showMainMenu renders the grid tier")
+need('"Desktop"' in BA and "rows.add(desk)" not in BA,
+     "the Desktop ROW retired (the tier-1 toggle owns it — One Element = One Place)")
+need("openNewTab(null)" in BA and "takeFullShot()" in BA and "sleepOthersNow()" in BA
+     and "confirmExit()" in BA and "sharePageAsQr" in BA,
+     "the 16 tiles' actions (reachability law)")
+
+# ---------------------------------------------------------------- E
+section("E. THE ARC-PULSE HALO")
+need("BoltTabHighlightDrawable" in HALO and "SweepGradient" in HALO,
+     "BoltTabHighlightDrawable.kt (the sweep orbit)")
+need("0xFFFFE4C4" in HALO and "0xFFE9D5FF" in HALO,
+     "the spark heads (warm gold / electric violet-white)")
+need("3200L" in HALO and "ValueAnimator.INFINITE" in HALO,
+     "the 3.2s seamless loop")
+need("paintFill: Boolean" in HALO and "if (paintFill)" in HALO,
+     "the two modes (filled background / transparent foreground)")
+need("new com.bolt.browser.util.BoltTabHighlightDrawable(" in BA
+     and "stripHalo" in BA,
+     "the strip's active pill wears the halo")
+need("new com.bolt.browser.util.BoltTabHighlightDrawable(" in TABS
+     and "deckHalo" in TABS,
+     "the deck's active card wears the halo foreground")
+need("lifecycleHalted" in BA and "deckLifecycleHalted" in TABS,
+     "THE BATTERY LAW: the paused flags stop the animators")
+need("onViewRecycled" in TABS,
+     "a recycled active card never keeps an animator running")
+
+# ---------------------------------------------------------------- F
+section("F. THE LIGHTNING FX + THE SOUND LAW")
+need("enum class Mode { STARTUP, NEW_TAB, SHUTDOWN }" in FX,
+     "the three distinct modes")
+need("520L" in FX and "310L" in FX and "340L" in FX,
+     "520 / 310 / 340ms")
+need("playedStartup" in FX and "areAnimatorsEnabled" in FX,
+     "once per process + reduced-motion respect")
+need('"lightningFx", true' in FX and '"uiSounds", false' in FX,
+     "the pref defaults (animations ON, sounds OFF)")
+need("SoundPool" in FX and "USAGE_ASSISTANCE_SONIFICATION" in FX,
+     "SoundPool w/ sonification usage (never requests focus)")
+need("0.10f" in FX and "RINGER_MODE_NORMAL" in FX,
+     "the 10% volume + the ringer law")
+need("cacheDir" in FX and "bolt-crackle.wav" in FX,
+     "the synthesized WAV (zero APK bytes — the size law)")
+need('LightningFx.Mode.STARTUP' in BA and 'LightningFx.Mode.NEW_TAB' in BA
+     and 'LightningFx.Mode.SHUTDOWN' in BA,
+     "all three wired (startup / new tab / the ordered exit)")
+need('"Lightning animations"' in APPEAR and '"Lightning sound effects"' in APPEAR,
+     "the two Appearance rows")
+need("performExitClear" in BA and "Mode.SHUTDOWN" in BA,
+     "the collapse rides BEFORE the ordered exit (the wipe law untouched)")
+
+# ---------------------------------------------------------------- G
+section("G. THE MICRO-INTERACTIONS")
+need("scaleX(0.92f).scaleY(0.92f).setDuration(80L)" in MENU
+     and "OvershootInterpolator(1.35f)" in MENU,
+     "the spring press (0.92f/80ms + the 160ms overshoot release)")
+need("OvershootInterpolator(1.35f)" in BA,
+     "pressFxBar's release springs too")
+need("THE TAB-COUNTER ODOMETER" in BA and "withEndAction" in BA,
+     "the tab-counter odometer")
+need("public static void morphSheet(Dialog d, View content)" in UI
+     and "PathInterpolator" in UI and "setDimAmount(0.55f)" in UI,
+     "Ui.morphSheet (PathInterpolator 240ms + the 0.55 scrim)")
+need("com.bolt.browser.util.Ui.morphSheet(d, sc)" in BA,
+     "the menu sheet rides the morph")
+need("protected void crossfadeBar(" in BA and "startTransition(220)" in BA
+     and "lastGlassSig" in BA,
+     "the glass crossfade (TransitionDrawable + the paint-signature guard)")
+need("THE MAGNETIC EDGE SNAP" in FULL and "OvershootInterpolator(1.15f)" in FULL,
+     "the HoverButton magnetic edge snap")
+need("ZenTokens.ACCENT_DARK" in WALLPAPERS and "0xFF00E5C0" not in WALLPAPERS,
+     "the warm wallpaper inks (the teal retired)")
+need("Ui.choiceSheet(this, getString(R.string.exit_browser)" in BA,
+     "confirmExit's stock AlertDialog retired (the choice sheet)")
+
+# ---------------------------------------------------------------- H
+section("H. VERSION PINS")
+need("versionCode 154" in GRADLE, "versionCode 154")
+need('versionName "1.4.37-beta7"' in GRADLE, 'versionName "1.4.37-beta7"')
+need(re.search(r"## \[1\.4\.37-beta7\]", CHANGELOG) is not None,
+     "the CHANGELOG carries the beta7 section")
+
+print()
+if FAILS:
+    print("test_v1437h: %d FAILURE(S)" % len(FAILS))
+    for f in FAILS:
+        print("  -", f)
+    sys.exit(1)
+print("test_v1437h: ALL GREEN")

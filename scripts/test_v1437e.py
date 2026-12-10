@@ -20,7 +20,7 @@ RMX2020 read-back 12-02 16:37-16:50):
   F  P6 the Opera-style tiles (TileTitles, the vertical tile, the
      width law, the 320/360/411dp Robolectric probe)
   G  P7 the diag hygiene (the summary clears, fps n/a, site=blank)
-  H  the version pins (153 / 1.4.37-beta6) + the RED/GREEN evidence +
+  H  the version pins (154 / 1.4.37-beta7) + the RED/GREEN evidence +
      the compiled decision-class row sweep on the REAL ScrollChainGate /
      EdgeExclusion / TileTitles / BgPlayGate
 """
@@ -257,8 +257,8 @@ need("s.setTextColor(Fx.dim(this));" in sethome_live,
 need("TileLayoutProbe" in tileprobe and "320, 360, 411" in tileprobe,
      "the Robolectric layout probe: the tile inflates at 320/360/411 dp "
      "with zero clipped/overlapping text")
-need('versionCode 153' in gradle and 'versionName "1.4.37-beta6"' in gradle,
-     "the tiles keep the pref census (the build pins 153/1.4.37-beta6)")
+need('versionCode 154' in gradle and 'versionName "1.4.37-beta7"' in gradle,
+     "the tiles keep the pref census (the build pins 154/1.4.37-beta7)")
 
 # ----------------------------------------------------------------------
 section("G — P7 THE DIAG HYGIENE")
@@ -278,8 +278,8 @@ need('site = "blank"' in s21,
 
 # ----------------------------------------------------------------------
 section("H — THE VERSION PINS + THE EVIDENCE + THE COMPILED ROWS")
-need('versionName "1.4.37-beta6"' in gradle and 'versionCode 153' in gradle,
-     'build.gradle pins 153 / 1.4.37-beta5 (the beta5 pre-release '
+need('versionName "1.4.37-beta7"' in gradle and 'versionCode 154' in gradle,
+     'build.gradle pins 154 / 1.4.37-beta7-beta5 (the beta5 pre-release '
      'shape; /latest keeps 150/1.4.36 — the FIELD-FIRST GATE)')
 for ev in ("scripts/v1437e/red_v1437e_evidence.txt",
            "scripts/v1437e/green_v1437e_evidence.txt",
