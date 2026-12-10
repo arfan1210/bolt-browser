@@ -55,9 +55,13 @@ public final class QuickActions {
      *  and "more" slots MERGED into the single "overflow" trigger (the
      *  capsule's 4th element); the "reload" button retired (Reload rides
      *  the overflow sheet's top + pull-to-refresh). The remap UI (Appearance
-     *  → Interaction) lists exactly the buttons that exist now. */
+     *  → Interaction) lists exactly the buttons that exist now.
+     *  v1.4.37-beta7 (P2) — THE "bars" SLOT: the bottom-right surface-settings
+     *  trigger registered its own long-press vocabulary (the saved prefs
+     *  stay backward-compatible — "lp_bars" is simply NEW; every existing
+     *  lp_* key keeps its stored action). */
     public static final String[] BUTTONS = {
-            "back", "forward", "home", "tabs", "overflow"
+            "back", "forward", "home", "tabs", "overflow", "bars"
     };
 
     public static String[] actionsFor(String button) {
@@ -71,6 +75,10 @@ public final class QuickActions {
             case "overflow": return new String[]{ APPEARANCE, BOOKMARKS, DOWNLOADS, HISTORY, VOICE,
                     NEW_TAB, SHARE, FIND, QR, SHARE_QR, WATCH_LATER, PIP, READER,
                     OUTLINE, FULLSHOT, FULLSCREEN, NIGHT, NONE };
+            // v1.4.37-beta7 (P2): the surface trigger's own list — the
+            // settings-adjacent quick actions
+            case "bars":     return new String[]{ APPEARANCE, NIGHT, FULLSCREEN, TABS, BOOKMARKS,
+                    DOWNLOADS, NONE };
             default:         return new String[]{ NONE };
         }
     }
@@ -80,6 +88,7 @@ public final class QuickActions {
             case "back": case "forward": return TAB_HISTORY;
             case "home":   return BOOKMARKS;
             case "tabs": case "overflow": return NEW_TAB;
+            case "bars":   return APPEARANCE;
             default:       return NONE;
         }
     }
@@ -126,6 +135,7 @@ public final class QuickActions {
             case "home":    return c.getString(R.string.lp_home);
             case "tabs":    return c.getString(R.string.lp_tabs);
             case "overflow": return c.getString(R.string.lp_more);
+            case "bars":     return c.getString(R.string.lp_bars);
             default:        return button;
         }
     }

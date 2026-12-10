@@ -651,6 +651,7 @@
     <string name="lp_tabs">Tabs button</string>
     <string name="lp_menu">Settings button</string>
     <string name="lp_more">Page menu button</string>
+    <string name="lp_bars">Surface settings button</string>
     <string name="lp_reload">Reload button</string>
     <string name="qa_none">Nothing</string>
     <string name="qa_new_tab">New tab</string>

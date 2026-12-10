@@ -151,11 +151,44 @@
                 android:layout_height="wrap_content"/>
         </HorizontalScrollView>
 
+        <!-- v1.4.37-beta7 (P2) — THE BOTTOM TAB STRIP (Electric Zen): a
+             sleek horizontally scrollable strip of compact tab pills riding
+             directly above the bottom action bar — 90% of daily switching
+             lands in the natural thumb zone. Renders only with 2+ tabs (a
+             lone tab is the capsule's count pill — One Element = One
+             Place); the active pill wears the Arc-Pulse halo (P5) and the
+             3dp kinetic rail beneath glides between pills on spring
+             physics. Slides with the bottom chrome group in BOTH
+             applyChromeLayout modes (hideBarsNow/showBarsNow own it). -->
+        <FrameLayout android:id="@+id/tab_strip_wrap"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:visibility="gone">
+            <HorizontalScrollView android:id="@+id/tab_strip"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:scrollbars="none" android:overScrollMode="never"
+                android:paddingStart="8dp" android:paddingEnd="8dp"
+                android:paddingTop="6dp" android:paddingBottom="8dp">
+                <LinearLayout android:id="@+id/tab_strip_items"
+                    android:orientation="horizontal" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"/>
+            </HorizontalScrollView>
+            <!-- the kinetic 3dp focus rail (glides to the active pill) -->
+            <View android:id="@+id/tab_strip_rail"
+                android:layout_width="44dp" android:layout_height="3dp"
+                android:layout_gravity="bottom|start"
+                android:layout_marginStart="10dp" android:layout_marginBottom="4dp"
+                android:background="@drawable/bg_rail_glow" android:visibility="gone"/>
+        </FrameLayout>
+
         <!-- v1.4.37-beta6 (WIP 7 P2) — THE CALM NAV ROW: back / forward /
              home only. The tabs square retired (the capsule's count pill is
              THE tabs entry — One Element = One Place) and the settings
              satellite button retired (Settings rides the Zen Quick Sheet's
-             action list). -->
+             action list).
+             v1.4.37-beta7 (P2) — the 3-BAR SURFACE SETTINGS TRIGGER rides
+             the row's END (the Electric-Zen thumb-zone law): ic_bars opens
+             the surface settings door; its long-press is QuickActions'
+             own remappable "bars" slot. -->
         <LinearLayout android:id="@+id/bottombar" android:orientation="horizontal"
             android:layout_width="match_parent" android:layout_height="54dp">
             <FrameLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1">
@@ -178,6 +211,13 @@
                     android:layout_gravity="center" android:src="@drawable/ic_home"
                     android:background="@drawable/bg_item" android:contentDescription="@string/home"
                     android:tooltipText="@string/home"/>
+            </FrameLayout>
+            <FrameLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1">
+                <ImageButton android:id="@+id/btn_surface"
+                    android:layout_width="46dp" android:layout_height="46dp"
+                    android:layout_gravity="center" android:src="@drawable/ic_bars"
+                    android:background="@drawable/bg_item" android:contentDescription="@string/settings"
+                    android:tooltipText="@string/settings"/>
             </FrameLayout>
         </LinearLayout>
     </LinearLayout>
