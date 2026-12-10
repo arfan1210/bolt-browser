@@ -6,15 +6,14 @@ import android.view.Gravity
 import android.view.View
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.TextView
-import androidx.appcompat.app.AppCompatActivity
 import com.bolt.browser.R
 import com.bolt.browser.util.Fx
 import com.bolt.browser.util.HomeWallpaper
 import com.bolt.browser.util.Ui
 import com.bolt.browser.util.WallpaperStyle
+import com.bolt.browser.util.ZenTokens
 
 /**
  * v1.3.38 — the wallpaper ADJUST screen (Appearance → Start page →
@@ -29,8 +28,18 @@ import com.bolt.browser.util.WallpaperStyle
  *  - Blur 0–100% (StackBlur; strength anchored to the real screen width)
  *  - Zoom 100–300% + Pan X/Y — the crop control: zoom in, then slide the
  *    crop window to the part of the photo that should own the screen
+ *
+ * v1.4.37-beta7 (P1) — MIGRATED ONTO [ZenSubActivity] (the one missed in
+ * the wip7 sub-screen sweep): the legacy `activity_generic_list` inflation
+ * (hide rv_g, inject a ScrollView into `btn_g_back.parent.parent`) is
+ * RETIRED — the top bar (0dp elevation + 1px hairline + 18sp title) and
+ * the warm canvas now match every other sub-screen by construction. The
+ * slider rows also ride the fontScale law (the weighted title column +
+ * a wrap-width value that can never push the number off the card).
  */
-class WallpaperAdjustActivity : AppCompatActivity() {
+class WallpaperAdjustActivity : ZenSubActivity() {
+
+    override val zenTitle = "Wallpaper"
 
     private lateinit var prefs: com.bolt.browser.util.Prefs
     private var params = WallpaperStyle.Params()
@@ -48,28 +57,11 @@ class WallpaperAdjustActivity : AppCompatActivity() {
     private var dirty = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        Fx.theme(this)
-        super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_generic_list)
         prefs = com.bolt.browser.util.Prefs.get(this)
-        findViewById<TextView>(R.id.tv_g_title).text = getString(R.string.wallpaper)
-        findViewById<View>(R.id.rv_g).visibility = View.GONE
-        findViewById<View>(R.id.btn_g_back).post {
-            findViewById<android.widget.ImageButton>(R.id.btn_g_back).setColorFilter(Fx.dim(this))
-        }
-        findViewById<View>(R.id.btn_g_back).setOnClickListener { finish() }
+        super.onCreate(savedInstanceState)
+    }
 
-        val list = LinearLayout(this)
-        list.orientation = LinearLayout.VERTICAL
-        val pad = Fx.dp(this, 18)
-        list.setPadding(pad, pad, pad, pad + Fx.dp(this, 12))
-        val scroller = ScrollView(this)
-        scroller.setFillViewport(true)
-        scroller.overScrollMode = View.OVER_SCROLL_NEVER
-        scroller.addView(list, LinearLayout.LayoutParams(-1, -2))
-        (findViewById<View>(R.id.btn_g_back).parent.parent as android.view.ViewGroup)
-                .addView(scroller, LinearLayout.LayoutParams(-1, 0, 1f))
-
+    override fun buildContent(list: LinearLayout) {
         params = WallpaperStyle.params(this)
 
         // ---- live preview ----
@@ -79,7 +71,8 @@ class WallpaperAdjustActivity : AppCompatActivity() {
         pv.scaleType = ImageView.ScaleType.CENTER_CROP
         val pvBg = android.graphics.drawable.GradientDrawable()
         pvBg.setCornerRadius(Fx.dp(this, 18).toFloat())
-        pvBg.setColor(Fx.surface(this))
+        pvBg.setColor(ZenTokens.card(this))
+        pvBg.setStroke(Math.max(1, Fx.dp(this, 1)), ZenTokens.hairline(this))
         pv.background = pvBg
         pv.clipToOutline = true
         list.addView(pv, LinearLayout.LayoutParams(-1, previewHeight))
@@ -149,7 +142,7 @@ class WallpaperAdjustActivity : AppCompatActivity() {
                 "position choose which part fills the screen; blur softens a " +
                 "busy photo behind the tiles."
         note.textSize = 13f
-        note.setTextColor(Fx.dim(this))
+        note.setTextColor(ZenTokens.textSecondary(this))
         note.setPadding(0, Fx.dp(this, 16), 0, 0)
         list.addView(note, LinearLayout.LayoutParams(-1, -2))
 
@@ -203,7 +196,10 @@ class WallpaperAdjustActivity : AppCompatActivity() {
         }
     }
 
-    /** label + live value + SeekBar row; [onChange] gets the user value. */
+    /** label + live value + SeekBar row; [onChange] gets the user value.
+     *  v1.4.37-beta7 (P1): the value column is wrap-width with a 96dp
+     *  maxWidth + END-ellipsize (the fontScale law — the number can never
+     *  push past the card edge), the label column stays weighted. */
     private fun slider(parent: LinearLayout, label: String, min: Int, max: Int,
             value: Int, unit: String, onChange: (Int) -> Unit): SeekBar {
         val wrap = LinearLayout(parent.context)
@@ -215,15 +211,24 @@ class WallpaperAdjustActivity : AppCompatActivity() {
         t.text = label
         t.textSize = 14f
         t.typeface = Ui.medium()
-        t.setTextColor(Fx.dim(this))
+        t.includeFontPadding = false
+        t.maxLines = 1
+        t.ellipsize = android.text.TextUtils.TruncateAt.END
+        t.setTextColor(ZenTokens.textSecondary(this))
         top.addView(t, LinearLayout.LayoutParams(0, -2, 1f))
         val v = TextView(this)
         fun fmt(x: Int) = if (unit.isEmpty()) x.toString() else "$x$unit"
         v.text = fmt(value)
         v.textSize = 14f
         v.typeface = Ui.medium()
+        v.includeFontPadding = false
+        v.maxLines = 1
+        v.ellipsize = android.text.TextUtils.TruncateAt.END
         v.setTextColor(Fx.accentText(this))
-        top.addView(v, LinearLayout.LayoutParams(-2, -2))
+        val vlp = LinearLayout.LayoutParams(-2, -2)
+        vlp.leftMargin = Fx.dp(this, 10)
+        vlp.rightMargin = Fx.dp(this, 2)
+        top.addView(v, vlp)
         wrap.addView(top, LinearLayout.LayoutParams(-1, -2))
         val sb = SeekBar(this)
         sb.max = (max - min).coerceAtLeast(0)

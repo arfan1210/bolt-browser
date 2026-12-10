@@ -85,6 +85,7 @@ object MenuCards {
         label.text = card.label
         label.setTextSize(12f)
         label.typeface = Ui.medium()
+        label.includeFontPadding = false   // the fontScale law
         label.setTextColor(Fx.txt(c))
         label.maxLines = 1
         label.ellipsize = android.text.TextUtils.TruncateAt.END
@@ -92,8 +93,13 @@ object MenuCards {
         // v1.3.40: 64→76dp label width — the bump to 12sp labels made the
         // old width clip; wider labels also chip away at the "cards cannot
         // hold the full title" complaint.
+        // v1.4.37-beta7 (P1): the width stays the card's width law (the
+        // scaled-font band can never widen past it — END-ellipsize owns the
+        // tail) and the card carries a 92dp minimumHeight so the vertical
+        // stack never clips under fontScale.
         val llp = LinearLayout.LayoutParams(Fx.dp(c, 76), -2)
         llp.topMargin = Fx.dp(c, 7)
+        v.minimumHeight = Fx.dp(c, 92)
         v.addView(label, llp)
 
         v.setOnClickListener {
@@ -137,6 +143,14 @@ object MenuCards {
      * 0.95f press scale; long-press = the NON-MODAL toast hint (the old
      * AlertDialog explainer retired — calm surfaces never spawn popups).
      * [active] paints the calm accent glyph; inactive paints the dim one.
+     *
+     * v1.4.37-beta7 (P1) — THE FONTSCALE LAW (the field audit): the label
+     * is MATCH-WIDTH inside its weighted pill (never wrap-width — a wrap
+     * label at fontScale > 1.0 grows past the pill and collides with the
+     * neighbours), the pill carries a 62dp minimumHeight so a scaled
+     * label can never clip the icon above it, and every label sets
+     * includeFontPadding=false (the tall font-band padding was the other
+     * half of the vertical collision).
      */
     class Toggle(
             @JvmField val icon: Int,
@@ -154,7 +168,8 @@ object MenuCards {
             val pill = LinearLayout(c)
             pill.orientation = LinearLayout.VERTICAL
             pill.gravity = Gravity.CENTER_HORIZONTAL
-            pill.setPadding(0, Fx.dp(c, 10), 0, Fx.dp(c, 9))
+            pill.setPadding(Fx.dp(c, 4), Fx.dp(c, 10), Fx.dp(c, 4), Fx.dp(c, 9))
+            pill.minimumHeight = Fx.dp(c, 62)   // the fontScale law
             pill.background = ZenTokens.pillBg(c)   // elevated + hairline (14dp corners)
             (pill.background as? android.graphics.drawable.GradientDrawable)
                     ?.setCornerRadius(Fx.dp(c, 14).toFloat())
@@ -169,10 +184,15 @@ object MenuCards {
             label.text = t.label
             label.setTextSize(11f)
             label.typeface = Ui.medium()
+            label.includeFontPadding = false
             label.setTextColor(if (t.active) Fx.accentText(c) else Fx.dim(c))
             label.maxLines = 1
             label.ellipsize = android.text.TextUtils.TruncateAt.END
-            val llp = LinearLayout.LayoutParams(-2, -2)
+            label.gravity = Gravity.CENTER
+            // MATCH-WIDTH: the pill is the width law (a wrap label grows
+            // past its weighted column at fontScale 1.3 and overlaps the
+            // neighbouring pill — the ellipsize owns the tail instead)
+            val llp = LinearLayout.LayoutParams(-1, -2)
             llp.topMargin = Fx.dp(c, 6)
             pill.addView(label, llp)
 

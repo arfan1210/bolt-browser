@@ -182,6 +182,7 @@ public class SettingsHomeActivity extends AppCompatActivity {
         card.setBackground(Fx.cardBg(this, 0));
         card.setPadding(Fx.dp(this, 16), Fx.dp(this, 14),
                 Fx.dp(this, 12), Fx.dp(this, 14));
+        card.setMinimumHeight(Fx.dp(this, 52));   // v1.4.37-beta7 (P1): the touch-target + fontScale law
 
         ImageView iv = new ImageView(this);
         iv.setImageResource(icon);
@@ -193,30 +194,38 @@ public class SettingsHomeActivity extends AppCompatActivity {
         // v1.4.37-beta6 (WIP 7 P4) — THE FULL-TITLE LAW: TileTitles'
         // abbreviations retired; the row is wide, single-line ellipsize
         // owns the tail (a stepped-down size would hide words).
+        // v1.4.37-beta7 (P1) — includeFontPadding=false (the fontScale
+        // band was the vertical-collision half).
         t.setText(title);
         t.setTextSize(15);
         t.setTypeface(Ui.medium());
         t.setTextColor(Fx.txt(this));
         t.setSingleLine(true);
         t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        t.setIncludeFontPadding(false);
         android.widget.LinearLayout.LayoutParams tlp =
                 new android.widget.LinearLayout.LayoutParams(
                         0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         tlp.leftMargin = Fx.dp(this, 12);
         card.addView(t, tlp);
 
-        // the one-line state rides beside the switch (a quiet dim chip)
+        // the one-line state rides beside the switch (a quiet dim chip).
+        // v1.4.37-beta7 (P1): the state chip is CAPPED at 118dp with
+        // END-ellipsize — a long state at fontScale 1.3 used to push the
+        // switch off the card's right edge (the audit's row collision).
         TextView s = new TextView(this);
         s.setText(state);
         s.setTextSize(12);
         s.setTextColor(Fx.dim(this));
         s.setSingleLine(true);
         s.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        s.setIncludeFontPadding(false);
         android.widget.LinearLayout.LayoutParams slp =
                 new android.widget.LinearLayout.LayoutParams(
                         android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
                         android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
         slp.rightMargin = Fx.dp(this, 8);
+        s.setMaxWidth(Fx.dp(this, 118));
         card.addView(s, slp);
         if (sw != null) {
             card.addView(sw, new android.widget.LinearLayout.LayoutParams(-2, -2));

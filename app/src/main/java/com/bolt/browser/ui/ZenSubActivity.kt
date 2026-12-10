@@ -150,6 +150,7 @@ abstract class ZenSubActivity : AppCompatActivity() {
         t.text = title
         t.textSize = 15f
         t.typeface = Ui.medium()
+        t.includeFontPadding = false   // v1.4.37-beta7 (P1): the fontScale band law
         t.setTextColor(ZenTokens.textPrimary(this))
         t.maxLines = 1
         t.ellipsize = android.text.TextUtils.TruncateAt.END
@@ -158,6 +159,7 @@ abstract class ZenSubActivity : AppCompatActivity() {
             val s = TextView(this)
             s.text = sub
             s.textSize = 13f
+            s.includeFontPadding = false
             s.setTextColor(ZenTokens.textSecondary(this))
             s.maxLines = 2
             s.ellipsize = android.text.TextUtils.TruncateAt.END
@@ -165,6 +167,10 @@ abstract class ZenSubActivity : AppCompatActivity() {
         }
         val clp = LinearLayout.LayoutParams(0, -2, 1f)
         clp.leftMargin = if (icon != 0) Fx.dp(this, 12) else 0
+        // v1.4.37-beta7 (P1) — THE TRAILING-SLOT LAW: the text column is
+        // WEIGHTED with a 10dp end margin so the title/sub can never
+        // collide with the trailing chip/chevron at any fontScale.
+        clp.rightMargin = Fx.dp(this, 10)
         row.addView(col, clp)
 
         val end = LinearLayout(this)
