@@ -332,6 +332,9 @@
         <activity android:name=".ui.WallpaperAdjustActivity" android:exported="false"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize" />
         <activity android:name=".ui.QuickActionsActivity" android:exported="false" />
+        <!-- v1.4.37-beta11 (P1) — the quick settings tile customizer (the
+             sheet's Customize dock button + the deep tree's own row). -->
+        <activity android:name=".ui.QuickTilesActivity" android:exported="false" />
         <activity android:name=".ui.PasswordVaultActivity" android:exported="false" />
         <activity android:name=".ui.WatchLaterActivity" android:exported="false" />
         <activity android:name=".ui.LockActivity" android:exported="false"

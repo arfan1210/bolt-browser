@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+<!-- v1.4.37-beta11 (P3) — the COLOR row glyph: three colour dots —
+     the colour-picker mark, distinct from the Glass droplet
+     (ic_droplet stays glass-only: one concept, one glyph). -->
+<path android:fillColor="?attr/colorTint"
+    android:pathData="M6.5,9.25a2.75,2.75 0 1,0 0,5.5a2.75,2.75 0 1,0 0,-5.5z"/>
+<path android:fillColor="?attr/colorTint"
+    android:pathData="M12,9.25a2.75,2.75 0 1,0 0,5.5a2.75,2.75 0 1,0 0,-5.5z"/>
+<path android:fillColor="?attr/colorTint"
+    android:pathData="M17.5,9.25a2.75,2.75 0 1,0 0,5.5a2.75,2.75 0 1,0 0,-5.5z"/>
+</vector>

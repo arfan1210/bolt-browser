@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+<!-- v1.4.37-beta11 (P1) — the ADDRESS BAR tile glyph: the bar with an
+     up arrow above and a down arrow below (where the URL bar docks). -->
+<path android:fillColor="?attr/colorTint"
+    android:pathData="M12,3l4,4h-2.5v3h-3v-3H8z"/>
+<path android:fillColor="?attr/colorTint" android:pathData="M6,11h12v2h-12z"/>
+<path android:fillColor="?attr/colorTint"
+    android:pathData="M12,21l-4,-4h2.5v-3h3v3H16z"/>
+</vector>

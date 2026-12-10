@@ -655,7 +655,9 @@
     <string name="lp_tabs">Tabs button</string>
     <string name="lp_menu">Settings button</string>
     <string name="lp_more">Page menu button</string>
-    <string name="lp_bars">Surface settings button</string>
+    <!-- v1.4.37-beta11 (P1): the surface settings retired its name — the
+         3-bar sheet is the QUICK SETTINGS everywhere it is spoken. -->
+    <string name="lp_bars">Quick settings button</string>
     <string name="lp_reload">Reload button</string>
     <string name="qa_none">Nothing</string>
     <string name="qa_new_tab">New tab</string>

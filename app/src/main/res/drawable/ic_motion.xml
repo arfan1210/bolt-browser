@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+<!-- v1.4.37-beta11 (P1) — the ANIMATIONS tile glyph: three speed lines
+     (the motion/swiftness mark) — NOT a gear (settings) and not the
+     brand bolt: animation speed is its own concept. -->
+<path android:fillColor="?attr/colorTint" android:pathData="M3,6h12v3h-12z"/>
+<path android:fillColor="?attr/colorTint" android:pathData="M3,10.5h9v3h-9z"/>
+<path android:fillColor="?attr/colorTint" android:pathData="M3,15h6v3h-6z"/>
+</vector>
