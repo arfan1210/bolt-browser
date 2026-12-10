@@ -449,7 +449,12 @@ customizable middle button, the square-ish tiles, the in-sheet grid
 editor, the fast-scroll fix + the skin-accordance law** (the
 forty-third session, 2026-12-11; full mechanics: test_v1437n.py the 105th
 rung + CHANGELOG [1.4.37-beta13]; versionCode 160, the FIELD-FIRST
-pre-release on BOTH repos, /latest keeps 150/1.4.36). P1 — THE
+pre-release on BOTH repos, /latest keeps 150/1.4.36 — PUBLISHED:
+source id 477057502 + releases id 477057593, the APK 3,590,756 B
+cert-verified against the pinned key + md5-verified on BOTH
+authenticated download-backs AND the anonymous live downloads, all
+byte-identical; the -4 B dock-tile round under beta12's 3,590,760).
+P1 — THE
 THREE-TILE LAST LINE: the fixed dock is three zenTiles (All settings /
 THE CUSTOM SLOT / CLOSE BOLT — the red destructive arm); the middle
 slot is CUSTOMIZABLE (QuickTiles "qsDockTile", default the new
@@ -936,16 +941,11 @@ bootstrap; the Web chip's cited table answer + the once-per-run confirm
   screen's center); the skin-accordance pass on Aura + the other skins
   (the sheets, the tiles, the capsule + the bars in the skin's own
   hues).
-- (carried) RE-UPLOAD the QR field photo (upload/IMG20261121144850.jpg)
-  — the v1.4.35/36 gates' real-photo legs still SKIP environmental.
-- (carried) The Tier-2 INLINE SLIDERS (a live-value badge + a
-  tap-to-reset, the numeric rows like text zoom + the hibernate timer).
-- (carried) The deep settings' search growing the per-ROW deep-links.
-- (carried) The quick sheet's tile pool growing the per-site rows
-  (site-specific toggles like JS/cookies may follow).
-- (carried) The producer-transform + grounding-quota + popup-watchdog
-  read-backs; the jlatexmath pack + the filter snapshot refresh stay
-  the APK-size levers.
+- (carried) The QR field photo re-upload; the Tier-2 inline sliders;
+  the deep settings' per-ROW search links; the tile pool's per-site
+  rows; the producer-transform + grounding-quota + popup-watchdog
+  read-backs; the jlatexmath pack + the filter snapshot refresh (the
+  APK-size levers).
 
 
 ## License
