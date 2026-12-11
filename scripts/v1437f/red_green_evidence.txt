@@ -1,0 +1,45 @@
+v1.4.37-beta22 P2a — DustHostGateTest RED/GREEN record (2026-12-12)
+====================================================================
+
+THE FIELD REPORT (beta20/beta21, the snap transition tier):
+scrolling down to hide the bars left a WHITE RECTANGLE covering the
+lower screen, the BOTTOM BAR'S BUTTONS floated near the TOP of the
+screen, and the hide read delayed.
+
+RED (on the shipped v1.4.37-beta21 TransitionFx — run with the clock
+warmed past the 650ms bar-snap cooldown; a cold Robolectric clock sits
+at ~0 uptime and eats the first storm entirely):
+
+DustHostGateTest > snapBars_never_reflows_the_chrome_column FAILED
+java.lang.AssertionError: the chrome column gained no dust child (the
+host law) expected:<3> but was:<4>
+(the old runSnap added the dust overlay to the bars' OWN parent — the
+weighted vertical chrome column)
+
+DustHostGateTest > the_weighted_column_corpse_still_reproduces PASSED
+(14.7s — the rig reproduces the exact corpse geometry on demand: the
+beta21-shape child (MarginLayoutParams(w,h) + the bar's own top as
+topMargin) appended to the weighted column collapses the Space to zero
+and re-lays the REAL bottom bar at the TOP of the screen, where its
+"+own-height" away-translation no longer moves it off-screen — the
+opaque bar background paints the white rectangle and its buttons float
+near the top; the hide never visually completes, which reads as delay)
+
+GREEN (on the beta22 tree — the HOST LAW + the BITMAP-SLICE LAW):
+DustHostGateTest — both tests green:
+  snapBars_never_reflows_the_chrome_column: the column gains no child,
+  the bottom bar keeps its bottom-docked top, the weighted Space keeps
+  its height, the dust rides flRoot (the nearest FrameLayout ancestor)
+  at the bar's exact left/top with the bar's measured w/h.
+  the_weighted_column_corpse_still_reproduces: the corpse geometry is
+  still provable on demand (the rig stays honest).
+
+THE FIX (two laws):
+1. THE HOST LAW — the dust overlay NEVER enters a parent whose
+   measurement it can disturb; it rides the nearest FrameLayout
+   ANCESTOR (flRoot for the bars, the decor for dialogs), positioned by
+   the accumulated left/top + translation chain (offsetIn).
+2. THE BITMAP-SLICE LAW — the wipe front's still-whole right side is the
+   captured BITMAP itself (drawBitmap slice [frontX..w]); the old
+   sparse-dots "seamless start" let the page show THROUGH the dust from
+   the first frame (the white strip under a disintegrating bar).

@@ -6,6 +6,7 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.Rect;
 import android.view.View;
 import android.view.ViewGroup;
 
@@ -34,22 +35,30 @@ import java.util.Random;
  *  - **Snap** (2, the TESTING tier): the Thanos-snap disintegration — the
  *    view is rasterized once, fully-transparent samples are skipped, and
  *    every opaque sample becomes a particle. v1.4.37-beta21 (P3) — THE
- *    WIPE LAW (the maintainer's ask: "disintigrate like wipe animation
- *    from left to right wipe disintigrate or other orientation combo …
- *    not the entire thing just disintigrate like a blast"): the stagger
- *    wave no longer explodes the whole panel at once — a wipe front
- *    sweeps LEFT-TO-RIGHT across the target, each particle's leave-time
- *    derives from its position along that axis (the left edge leaves
- *    first, the right edge last) and the drift blows ALONG the wipe
- *    (rightward wind + a slight lift), so the panel visibly peels away
- *    side-to-side like dust in a wind, the wipe shape, not a blast.
+ *    WIPE LAW: a wipe front sweeps LEFT-TO-RIGHT across the target. 
+ *    v1.4.37-beta22 (P2b) — THE BITMAP-SLICE LAW: the front is not sparse
+ *    dots — the captured BITMAP itself stays whole right of the front
+ *    and the dust flies off it, so the panel reads as a true wipe at
+ *    every instant (and the bar area behind the front is never
+ *    see-through: the white-strip-through-the-dust corpse).
  *
- * THE GEOMETRY LAW: the particle overlay is added to the target's OWN
- * parent, laid out EXACTLY over the target (same left/top/size, same
- * translation) — so the particles live in the target's own local
- * coordinate space and no screen-to-window math (which varies by window
- * gravity and Android version) can ever misplace them. A mid-drag sheet
- * disintegrates exactly where the finger left it.
+ * v1.4.37-beta22 (P2a) — THE HOST LAW (the white-rectangle + floating-
+ * buttons corpse): the overlay used to ride the TARGET'S OWN PARENT.
+ * The chrome bars' parent is the weighted vertical LinearLayout (the
+ * floating chrome column: top_group, a weight-1 Space, dl_shelf,
+ * bottombar) — a positioned child (fixed height + the bottom bar's own
+ * top as topMargin) appended to it overflowed the column, the weighted
+ * Space collapsed to ZERO, and the REAL bars were re-laid at the TOP of
+ * the screen where their "+own height" away-translations no longer
+ * moved them off-screen: the bottom bar's opaque background painted a
+ * white rectangle over the page and its buttons floated near the top —
+ * exactly the field report. THE LAW: the overlay NEVER enters a parent
+ * whose measurement it can disturb — it rides the NEAREST FrameLayout
+ * ANCESTOR (flRoot for the bars, the decor for dialogs; a FrameLayout's
+ * children are absolutely positioned by margins and a new child never
+ * re-flows its siblings), placed at the target's accumulated
+ * left/top + translation chain — so the dust lives exactly where the
+ * target is, in any nesting, and no sibling ever moves because of it.
  *
  * THE BOUNDS (the perf law): particles are capped (sheets 720, bars 300
  * each), sampled on a coarse grid (~4–10 px cell) from a single capture;
@@ -188,43 +197,31 @@ public final class TransitionFx {
 
     /**
      * THE SNAP: rasterize [target] once, cover it with a particle overlay
-     * laid out over its own frame, hide the real view the same frame the
-     * dust lands, run the disintegration, then dismiss the dialog.
-     * [target] may be the sheet's content view OR the dialog's decor (the
-     * router passes the decor): a decor has no parent, so the overlay
-     * rides INSIDE it, positioned over — and hiding — its content frame
-     * (hiding the decor itself would hide the dust with it).
+     * riding a FrameLayout host laid out exactly over its frame, hide the
+     * real view the same frame the dust lands, run the disintegration,
+     * then dismiss the dialog. [target] may be the sheet's content view
+     * OR the dialog's decor: the HOST LAW walks to the nearest FrameLayout
+     * ancestor either way (the decor IS one), and the offset walk places
+     * the overlay over the deepest panel inside it.
      *
-     * v1.4.37-beta20 (P2) — THE PANEL-ONLY LAW (the field report: "is
-     * buggy and disintegrates the entire screen many times instead of the
-     * specific elements/menu"). THE CORPSES: (a) the decor-case anchor
-     * was the window's CONTENT FRAME — on a full-screen dialog window
-     * (and on any Android build that sizes the decor full-screen for a
-     * wrap-content window) the raster and the overlay covered the whole
-     * screen, not the menu; (b) the overlay's LayoutParams propagated the
-     * target's OWN params — MATCH_PARENT values widened the dust layer to
-     * the whole window even when the anchor was measured small. THE LAW:
-     * the anchor is the DEEPEST visible child chain — the actual panel
-     * (the SwipeDismissLayout's child, or the first visible child of the
-     * content frame) — and the overlay is ALWAYS built from the target's
-     * MEASURED width/height at its left/top offset, never from its
-     * LayoutParams. The veil/dim layers that ride the decor never enter
-     * the raster again.
+     * v1.4.37-beta20 (P2) — THE PANEL-ONLY LAW: the anchor is the DEEPEST
+     * visible child chain (the actual panel — the SwipeDismissLayout's
+     * child, or the first visible child of the content frame), never the
+     * veil/dim layers (they never enter the raster again).
      */
     public static void snapDismiss(final Dialog d, View target) {
         try {
             View anchor = deepestPanel(target);
-            ViewGroup parent = parentOf(anchor);
-            if (parent == null) {
-                // anchor is a root view (the decor): the dust rides inside it
-                anchor = deepestPanel(anchor);
-                parent = (ViewGroup) target;
+            Bitmap[] keep = new Bitmap[1];
+            List<Particle> ps = sampleParticles(anchor, SHEET_CAP, 260f, keep);
+            ViewGroup host = frameHost(anchor);
+            if (host == null || ps == null || ps.isEmpty()) {
+                if (keep[0] != null) keep[0].recycle();
+                d.dismiss(); return;
             }
-            List<Particle> ps = sample(anchor, SHEET_CAP, 260f);
-            if (parent == null || ps == null || ps.isEmpty()) { d.dismiss(); return; }
-            runSnap(parent, anchor, ps, 700L, () -> {
+            runSnap(host, anchor, ps, 700L, () -> {
                 try { d.dismiss(); } catch (Throwable ignored) {}
-            });
+            }, keep[0]);
             anchor.setVisibility(View.INVISIBLE);
         } catch (Throwable t) {
             try { d.dismiss(); } catch (Throwable ignored) {}
@@ -324,17 +321,21 @@ public final class TransitionFx {
             }
             if (topBar != null && topBar.getVisibility() == View.VISIBLE
                     && topBar.getWidth() > 0) {
-                List<Particle> ps = sample(topBar, BAR_CAP, 150f);
-                ViewGroup p = parentOf(topBar);
-                if (ps != null && !ps.isEmpty() && p != null)
-                    runSnap(p, topBar, ps, 560L, null);
+                Bitmap[] keep = new Bitmap[1];
+                List<Particle> ps = sampleParticles(topBar, BAR_CAP, 150f, keep);
+                ViewGroup host = frameHost(topBar);
+                if (ps != null && !ps.isEmpty() && host != null) {
+                    runSnap(host, topBar, ps, 560L, null, keep[0]);
+                } else if (keep[0] != null) keep[0].recycle();
             }
             if (bottomBar != null && bottomBar.getVisibility() == View.VISIBLE
                     && bottomBar.getWidth() > 0) {
-                List<Particle> ps = sample(bottomBar, BAR_CAP, 150f);
-                ViewGroup p = parentOf(bottomBar);
-                if (ps != null && !ps.isEmpty() && p != null)
-                    runSnap(p, bottomBar, ps, 560L, null);
+                Bitmap[] keep = new Bitmap[1];
+                List<Particle> ps = sampleParticles(bottomBar, BAR_CAP, 150f, keep);
+                ViewGroup host = frameHost(bottomBar);
+                if (ps != null && !ps.isEmpty() && host != null) {
+                    runSnap(host, bottomBar, ps, 560L, null, keep[0]);
+                } else if (keep[0] != null) keep[0].recycle();
             }
             lastBarSnap = now;
             if (gone != null) gone.run();
@@ -345,6 +346,55 @@ public final class TransitionFx {
 
     /** the bar-dust cooldown stamp (one storm per window). */
     private static volatile long lastBarSnap = 0L;
+
+    /**
+     * v1.4.37-beta22 (P2a) — THE HOST (the host law's instrument): the
+     * NEAREST FrameLayout ANCESTOR of [v] — the only parent family a
+     * margin-positioned overlay can never re-flow (a FrameLayout places
+     * its children absolutely; adding one never re-measures its
+     * siblings). The bars' own parent — the weighted vertical chrome
+     * column — is walked PAST on purpose: an overlay riding it collapsed
+     * the weight-1 Space and re-laid the real bars at the top of the
+     * screen (the white-rectangle + floating-buttons corpse). Null when
+     * no FrameLayout ancestor exists inside 12 hops (a plain dialog
+     * content tree always carries one).
+     */
+    private static ViewGroup frameHost(View v) {
+        try {
+            View cur = v;
+            for (int i = 0; i < 12 && cur != null; i++) {
+                Object p = cur.getParent();
+                if (!(p instanceof View)) return null;
+                cur = (View) p;
+                if (cur instanceof android.widget.FrameLayout) {
+                    return (ViewGroup) cur;
+                }
+            }
+            return null;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /**
+     * v1.4.37-beta22 (P2a) — the target's top-left corner in [host]'s
+     * coordinate space: the accumulated left/top + translation chain
+     * from the target up to (excluding) the host — a pure local walk,
+     * immune to window gravity and platform matrix quirks. A mid-drag
+     * sheet's dust starts exactly where the finger left it; a bar's dust
+     * starts exactly over the bar.
+     */
+    private static int[] offsetIn(View target, View host) {
+        int x = 0, y = 0;
+        View v = target;
+        while (v != null && v != host) {
+            x += v.getLeft() + (int) v.getTranslationX();
+            y += v.getTop() + (int) v.getTranslationY();
+            Object p = v.getParent();
+            v = p instanceof View ? (View) p : null;
+        }
+        return new int[]{x, y};
+    }
 
     /** the target's parent as a ViewGroup (or null). */
     private static ViewGroup parentOf(View v) {
@@ -364,7 +414,11 @@ public final class TransitionFx {
      * wavefront is deterministic per-column (a clean wipe edge) with a
      * small jitter so the edge reads as dust, not a scanner bar.
      */
-    private static List<Particle> sample(View v, int cap, float spanMs) {
+    /** THE SAMPLE PAIR (v1.4.37-beta22 P2b): the particles AND the
+     *  captured bitmap — the wipe front's whole right side is the BITMAP
+     *  itself (the bitmap-slice law), the dust flies off its left edge. */
+    private static List<Particle> sampleParticles(View v, int cap, float spanMs,
+                                                  Bitmap[] keep) {
         try {
             if (v.getWidth() <= 0 || v.getHeight() <= 0) return null;
             Bitmap bmp = Bitmap.createBitmap(v.getWidth(), v.getHeight(),
@@ -402,7 +456,11 @@ public final class TransitionFx {
                     out.add(p);
                 }
             }
-            bmp.recycle();
+            if (keep != null && keep.length > 0) {
+                keep[0] = bmp;        // the slice base rides the overlay
+            } else {
+                bmp.recycle();
+            }
             return out;
         } catch (Throwable t) {
             return null;
@@ -410,43 +468,63 @@ public final class TransitionFx {
     }
 
     /** the overlay: ONE view laid out exactly over [target] (same left,
-     *  top, MEASURED size AND translation), ONE animator, removed at the
-     *  end. v1.4.37-beta20 (P2) — THE MEASURED-GEOMETRY LAW: the overlay's
+     *  top, MEASURED size), ONE animator, removed at the end.
+     *  v1.4.37-beta20 (P2) — THE MEASURED-GEOMETRY LAW: the overlay's
      *  LayoutParams are built ONLY from the target's measured
      *  getWidth()/getHeight() — the target's OWN LayoutParams (MATCH_PARENT
-     * forms) are NEVER propagated (the full-screen-overlay corpse of the
-     * panel-only law). */
-    private static void runSnap(final ViewGroup parent, final View target,
+     *  forms) are NEVER propagated (the full-screen-overlay corpse of the
+     *  panel-only law).
+     *  v1.4.37-beta22 (P2a) — THE HOST LAW: [host] is a FRAMELAYOUT (the
+     *  nearest ancestor); the overlay is placed by the target's
+     *  accumulated offset chain in that host, so the chrome column's
+     *  weighted measurement is never touched (the floating-bars corpse).
+     *  (P2b) — THE BITMAP-SLICE LAW: the wipe front's still-whole right
+     *  side is the captured BITMAP itself; the dust flies off its left
+     *  edge (the sparse-dots-only corpse: the page showed THROUGH the
+     *  dust from the first frame — the white strip under a disintegrating
+     *  bar). [base] carries the capture; null = particles fly alone. */
+    private static void runSnap(final ViewGroup host, final View target,
                                 final List<Particle> ps, final long durMs,
-                                final Runnable end) {
+                                final Runnable end, final Bitmap base) {
         final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         final float[] frac = {0f};
         final int w = target.getWidth(), h = target.getHeight();
         if (w <= 0 || h <= 0) {
+            if (base != null) base.recycle();
             if (end != null) end.run();
             return;
         }
-        // v1.4.37-beta20 (P2) — ONE DUST PER PARENT: a previous overlay on
-        // the same parent (a double-tap close, the overlays sweep) is
-        // removed first — two animators over one parent was the "many
+        // v1.4.37-beta20 (P2) — ONE DUST PER HOST: a previous overlay on
+        // the same host (a double-tap close, the overlays sweep) is
+        // removed first — two animators over one host was the "many
         // times" corpse's second half.
-        for (int i = parent.getChildCount() - 1; i >= 0; i--) {
-            View c = parent.getChildAt(i);
+        for (int i = host.getChildCount() - 1; i >= 0; i--) {
+            View c = host.getChildAt(i);
             Object t = c.getTag(R.id.transition_dust);
             if (t instanceof Boolean) {
-                try { parent.removeView(c); } catch (Throwable ignored) {}
+                try { host.removeView(c); } catch (Throwable ignored) {}
             }
         }
-        final View ov = new View(parent.getContext()) {
+        // THE FRONT: the rightmost sample's delay marks the sweep's end —
+        // the slice edge rides the same law the delays were built on.
+        float md = 0f;
+        for (Particle p : ps) if (p.delay > md) md = p.delay;
+        final float maxDelay = md;
+        final View ov = new View(host.getContext()) {
             @Override
             protected void onDraw(Canvas c) {
                 float t = frac[0] * (durMs / 1000f);
+                int frontX = base != null && maxDelay > 0f
+                        ? (int) Math.min(w, (t * 1000f / maxDelay) * w) : w;
+                if (base != null && !base.isRecycled() && frontX < w) {
+                    c.drawBitmap(base, new Rect(frontX, 0, w, h),
+                            new Rect(frontX, 0, w, h), null);
+                }
                 for (Particle p : ps) {
                     float lt = t - p.delay / 1000f;
                     if (lt <= 0f) {
-                        // not yet dust: keep the pixel in place (seamless start)
-                        paint.setColor(p.color);
-                        c.drawCircle(p.x0, p.y0, p.size / 2f, paint);
+                        // not yet dust: the bitmap slice holds the pixel
+                        // (the slice IS the seam — no sparse dots)
                         continue;
                     }
                     float lf = Math.min(1f, lt / 0.42f);   // each particle's flight
@@ -463,18 +541,18 @@ public final class TransitionFx {
         ov.setClickable(false);
         ov.setFocusable(false);
         ov.setTag(R.id.transition_dust, Boolean.TRUE);
-        final ViewGroup.LayoutParams nlp =
-                new ViewGroup.MarginLayoutParams(w, h);
-        ((ViewGroup.MarginLayoutParams) nlp).leftMargin = target.getLeft();
-        ((ViewGroup.MarginLayoutParams) nlp).topMargin = target.getTop();
+        final android.widget.FrameLayout.LayoutParams nlp =
+                new android.widget.FrameLayout.LayoutParams(w, h);
+        final int[] off = offsetIn(target, host);
+        nlp.leftMargin = off[0];
+        nlp.topMargin = off[1];
         try {
-            parent.addView(ov, nlp);
+            host.addView(ov, nlp);
         } catch (Throwable t) {
+            if (base != null) base.recycle();
             if (end != null) end.run();
             return;
         }
-        ov.setTranslationX(target.getTranslationX());
-        ov.setTranslationY(target.getTranslationY());
         final ValueAnimator an = ValueAnimator.ofFloat(0f, 1f);
         an.setDuration(durMs);
         an.addUpdateListener(a -> {
@@ -483,7 +561,8 @@ public final class TransitionFx {
         });
         an.addListener(new android.animation.AnimatorListenerAdapter() {
             @Override public void onAnimationEnd(android.animation.Animator a) {
-                try { parent.removeView(ov); } catch (Throwable ignored) {}
+                try { host.removeView(ov); } catch (Throwable ignored) {}
+                if (base != null) { try { base.recycle(); } catch (Throwable ignored) {} }
                 if (end != null) end.run();
             }
         });
