@@ -1001,6 +1001,21 @@ python3 scripts/test_v1438.py
 # Block/Wider/Preview/Cancel bar), and THE DEVTOOLS (the console + eval
 # prompt, the network verdict feed, the elements picks, the page facts)
 python3 scripts/test_v1439.py
+
+# ---- v1.4.37-beta20 — the 112th rung: THE AD-BLOCK VERDICT (the 12%
+# corpse: AdGuard Mobile's @@*$app= line allowed EVERYTHING — the
+# scope-truth law + the allow-all blanket guard; the crash-proof reload
+# law; Peter Lowe's 70 KB guard fix + the AdGuard Base/Mobile-tracking
+# catalog; THE DEAD-HOST LAW — a block answers gzip-poisoned, the
+# probe-shaped requests stall 7 s then throw so the test sites' own
+# aborts fire: the DNS-blocker signal without the DNS; the 8-stall
+# budget), THE SNAP-PANEL ROUND (the whole-screen dust corpse: the
+# panel-only law + the measured-geometry law; the finer dust — caps
+# doubled, grain halved; the re-arm cooldown + one-dust-per-parent),
+# THE EDITABLE DEVTOOLS (the $0 live handle + the element editor +
+# the dark accord), THE DARK-INPUT ROUND (the input island law + the
+# cache heal), and THE QoL ROUND (smart tab groups + site boost)
+python3 scripts/test_v1440.py
 mark gates
 fi
 

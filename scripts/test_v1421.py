@@ -146,8 +146,8 @@ tsl_code = strip_comments_strings(tsl)
 ba_code = strip_comments_strings(ba)
 
 print("V — the version pin")
-need("versionCode 166" in gradle, "versionCode 135 (Android only installs RISING codes)")
-need('versionName "1.4.37-beta19"' in gradle, 'versionName "1.4.37-beta19"')
+need("versionCode 167" in gradle, "versionCode 135 (Android only installs RISING codes)")
+need('versionName "1.4.37-beta20"' in gradle, 'versionName "1.4.37-beta20"')
 
 print("A — fix 1: the per-channel artwork copies + the API-29 off default")
 need("Bitmap art = artCopy();\n                if (art != null) mb.putBitmap(MediaMetadata.METADATA_KEY_ART, art);\n"
@@ -336,7 +336,7 @@ need("jlatexmath-android" in thirdparty and "GPL-2.0" in thirdparty,
      "linking exception)")
 
 print("G — the standing sweep count")
-need(gradle.count("versionCode 166") == 1,
+need(gradle.count("versionCode 167") == 1,
      "exactly one versionCode pin in build.gradle")
 
 # the compiled probe: every extractable pure body, transcribed and RUN

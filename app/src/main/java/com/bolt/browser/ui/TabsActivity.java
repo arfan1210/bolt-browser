@@ -934,6 +934,142 @@ public class TabsActivity extends AppCompatActivity {
     /** name prompt used by group creation (groupSelected) */
     private interface NameCb { void run(String name); }
 
+    /**
+     * v1.4.37-beta20 (P6) — SMART TAB GROUPS (the maintainer's QoL pick:
+     * "from qol, smart tab groups and site boost seems nice"). One tap
+     * clusters the UNGROUPED, real-web tabs into folders, entirely
+     * on-device, PREVIEWED before anything moves (decline = nothing
+     * happened; the sheet names every proposed folder with its member
+     * count):
+     *  - THE SITE FAMILY: every base domain with >= 2 open tabs becomes a
+     *    folder named for the domain (news reading, social, docs — the
+     *    highest-signal cluster there is);
+     *  - THE TOPIC KEYWORDS: the remaining singletons cluster by title
+     *    words (>= 4 letters, stopword-free, shared by >= 3 tabs) —
+     *    "Android", "Recipe", "Review" folders from whatever the session
+     *    was actually about;
+     *  - leftovers stay ungrouped (a folder of one is noise, not order).
+     * Already-grouped tabs are never touched — smart grouping only
+     * organizes the unfiled tail.
+     */
+    protected void smartGroupTabs() {
+        final List<Tab> ungrouped = new ArrayList<>();
+        synchronized (tm.tabs) {
+            for (Tab t : tm.tabs) {
+                if (t.groupId == 0 && t.url != null && t.url.startsWith("http"))
+                    ungrouped.add(t);
+            }
+        }
+        if (ungrouped.size() < 2) {
+            Fx.toast(this, "Nothing to group — open a few sites first");
+            return;
+        }
+        // ---- the site families (base domain with >= 2 tabs)
+        java.util.LinkedHashMap<String, List<Tab>> clusters = new java.util.LinkedHashMap<>();
+        List<Tab> rest = new ArrayList<>();
+        java.util.HashMap<String, List<Tab>> byDomain = new java.util.HashMap<>();
+        for (Tab t : ungrouped) {
+            String d = Fx.baseDomain(Fx.hostOf(t.url == null ? "" : t.url));
+            if (d == null || d.isEmpty()) { rest.add(t); continue; }
+            java.util.List<Tab> l = byDomain.get(d);
+            if (l == null) byDomain.put(d, l = new ArrayList<>());
+            l.add(t);
+        }
+        for (java.util.Map.Entry<String, List<Tab>> e : byDomain.entrySet()) {
+            if (e.getValue().size() >= 2) clusters.put(e.getKey(), e.getValue());
+            else rest.addAll(e.getValue());
+        }
+        // ---- the topic keywords over what is left (title words >= 4
+        // letters, stopword-free, >= 3 tabs), greedy largest-first
+        java.util.HashMap<String, List<Tab>> byWord = new java.util.HashMap<>();
+        for (Tab t : rest) {
+            String title = t.title == null ? "" : t.title.toLowerCase();
+            java.util.HashSet<String> seen = new java.util.HashSet<>();
+            for (String w : title.split("[^a-z]+")) {
+                if (w.length() < 4 || STOPWORDS.contains(w) || !seen.add(w)) continue;
+                java.util.List<Tab> l = byWord.get(w);
+                if (l == null) byWord.put(w, l = new ArrayList<>());
+                l.add(t);
+            }
+        }
+        List<java.util.Map.Entry<String, List<Tab>>> words = new ArrayList<>(byWord.entrySet());
+        words.sort((a, b) -> Integer.compare(b.getValue().size(), a.getValue().size()));
+        List<Tab> left = new ArrayList<>(rest);
+        for (java.util.Map.Entry<String, List<Tab>> e : words) {
+            if (e.getValue().size() < 3) break;
+            List<Tab> members = new ArrayList<>();
+            for (Tab t : e.getValue()) if (left.contains(t)) members.add(t);
+            if (members.size() < 3) continue;
+            // a folder named for the keyword as it appears in the first
+            // member's own title (the capitalization the user saw)
+            String name = e.getKey();
+            for (Tab t : members) {
+                if (t.title != null) {
+                    for (String w : t.title.split("[^A-Za-z]+")) {
+                        if (w.equalsIgnoreCase(e.getKey())) { name = w; break; }
+                    }
+                    break;
+                }
+            }
+            clusters.put(name, members);
+            left.removeAll(members);
+        }
+        if (clusters.isEmpty()) {
+            Fx.toast(this, "No shared sites or topics found in "
+                    + ungrouped.size() + " tabs");
+            return;
+        }
+        // ---- the preview (decline = nothing moves)
+        StringBuilder plan = new StringBuilder();
+        int total = 0;
+        for (java.util.Map.Entry<String, List<Tab>> e : clusters.entrySet()) {
+            total += e.getValue().size();
+            if (plan.length() > 0) plan.append("\n");
+            plan.append("• ").append(e.getKey()).append(" — ")
+                    .append(e.getValue().size());
+        }
+        if (left.size() > 0) plan.append("\n\n").append(left.size())
+                .append(" tab(s) stay ungrouped.");
+        final java.util.Map<String, List<Tab>> fClusters = clusters;
+        Ui.askSheet(this, "Create " + clusters.size() + " smart group"
+                + (clusters.size() == 1 ? "" : "s") + " for " + total + " tabs?\n\n"
+                + plan + "\n\nAlready-filed tabs are untouched.",
+                "Create", "Cancel", () -> {
+                    int made = 0;
+                    for (java.util.Map.Entry<String, List<Tab>> e : fClusters.entrySet()) {
+                        JSONObject g = prefs.addGroup(e.getKey(),
+                                (int) (System.currentTimeMillis() % Fx.GROUP_COLORS.length));
+                        long gid = g.optLong("id");
+                        if (gid != 0) {
+                            for (Tab t : e.getValue()) t.groupId = gid;
+                            made++;
+                        }
+                    }
+                    tm.save();
+                    adapter.reload();
+                    Fx.toast(TabsActivity.this, made + " smart group"
+                            + (made == 1 ? "" : "s") + " created");
+                });
+    }
+
+    /** v1.4.37-beta20 (P6) — the smart-group stopword floor (English +
+     * the generic web's filler; short words never reach the test). */
+    private static final java.util.HashSet<String> STOPWORDS = new java.util.HashSet<>(
+            java.util.Arrays.asList("about", "after", "again", "their", "there",
+                    "these", "those", "which", "while", "would", "your", "from",
+                    "have", "here", "into", "just", "like", "made", "more",
+                    "most", "much", "must", "next", "only", "over", "same",
+                    "some", "such", "than", "them", "then", "they", "this",
+                    "what", "when", "where", "will", "with", "want", "gets",
+                    "how", "why", "new", "all", "and", "are", "but", "can",
+                    "did", "does", "for", "get", "got", "has", "her", "him",
+                    "his", "its", "let", "not", "off", "our", "out", "own",
+                    "see", "she", "too", "use", "via", "was", "web", "who",
+                    "you", "the", "one", "two", "any", "may", "now", "old",
+                    "top", "big", "best", "guide", "review", "everything",
+                    "video", "watch", "google", "youtube", "http", "https",
+                    "www", "com"));
+
     protected void promptGroupName(final NameCb cb) {
         // v1.4.37-beta8 (P6): the stock input dialog -> the ZEN input sheet
         Ui.inputSheet(this, getString(R.string.new_group),
@@ -2797,6 +2933,15 @@ public class TabsActivity extends AppCompatActivity {
                     getString(R.string.select_tabs),
                     "Pick several tabs at once — close or move them in bulk.",
                     false, this::enterSelMode));
+            // v1.4.37-beta20 (P6) — SMART TAB GROUPS (the QoL pick: "from
+            // qol, smart tab groups … seems nice"): one tap clusters the
+            // open tabs by topic — same-site families first, then title
+            // keywords — all on-device, previewed before anything moves
+            rows.add(new Ui.ActionRow(R.drawable.ic_folder,
+                    "Smart group tabs",
+                    "Cluster the open tabs into folders by site and topic — "
+                            + "previewed first, nothing moves without your OK.",
+                    false, this::smartGroupTabs));
             // v1.4.37-beta17 (P6) — CLOSE OTHERS (the QoL round): the
             // keep-this-tab sweep Chrome's own switcher carries — everything
             // except the tab you're on closes in one tap (the trash keeps

@@ -4380,6 +4380,44 @@ public class BrowserActivity extends AppCompatActivity {
                 if (t0 != null) t0.darkPassUrl = url;
                 if (cached) {
                     view.evaluateJavascript(MediaHook.darkClearJs(), null);
+                    // v1.4.37-beta20 (P4) — THE CACHE HEAL (the field
+                    // report: "sometimes [dark mode] does not
+                    // activate/apply properly"). THE CORPSE: a probe that
+                    // once read native-dark (a dark splash, a themed SPA
+                    // that later served its light page) cached TRUE forever
+                    // — every later light visit of that host sat un-inverted
+                    // in dark mode, with no path back. THE LAW: the cached
+                    // native-dark branch gets its OWN 2.5 s re-probe — a
+                    // page that reads LIGHT under a verdict that said dark
+                    // was a WRONG verdict: invert now and heal the cache
+                    // entry so the next document is honest again. The
+                    // reverse direction (inversion -> native dark) keeps
+                    // its existing late-flip inside darkInvertNow.
+                    final WebView fw = view;
+                    final String fhost = host, fbase = base;
+                    ui.postDelayed(() -> {
+                        try {
+                            if (tabOf(fw) == null) return;
+                            Tab at = activeTab();
+                            if (at != null && fw == at.web && customView != null) return;
+                            fw.evaluateJavascript(MediaHook.darkProbeJs(), r -> {
+                                try {
+                                    boolean nowDark = "1".equals(
+                                            r == null ? "0" : r.replace("\"", ""));
+                                    if (!nowDark) {
+                                        synchronized (darkVerdictCache) {
+                                            darkVerdictCache.put(
+                                                    darkCacheKey(fhost, fbase), false);
+                                        }
+                                        darkInvertNow(fw, fhost);
+                                        com.bolt.browser.util.Diag.log(
+                                                getApplicationContext(),
+                                                "dark cache-heal " + fhost);
+                                    }
+                                } catch (Throwable ignored) {}
+                            });
+                        } catch (Throwable ignored) {}
+                    }, 2500);
                 } else {
                     darkInvertNow(view, host);
                 }
@@ -9000,18 +9038,52 @@ public class BrowserActivity extends AppCompatActivity {
     }
 
     /** the CSS payload for a host: list selectors (when the adblock is
-     *  on) + the user's own per-site rules + zaps. v1.4.31: cached. */
+     *  on) + the user's own per-site rules + zaps. v1.4.31: cached.
+     *  v1.4.37-beta20 (P6): the SITE BOOST CSS appends (the no-code
+     *  per-site CSS editor) and its hash rides the cache key. */
     protected String adblockCssFor(String host, String base) {
         boolean on = adblockListsOn(base);
-        String key = cssCacheKey(host, base, on);
+        String boost = siteBoostCss(host, base);
+        String key = cssCacheKey(host, base, on) + "|b" + boost.hashCode();
         synchronized (cssCache) {
             String hit = cssCache.get(key);
             if (hit != null) return hit;
         }
         String css = FilterEngine.get().cssFor(host,
                 prefs.siteFilters(base), prefs.siteZaps(base), on);
+        if (!boost.isEmpty()) css = css + boost + "\n";
         synchronized (cssCache) { cssCache.put(key, css); }
         return css;
+    }
+
+    /** v1.4.37-beta20 (P6) — THE SITE BOOST payload (the QoL pick: "site
+     *  boost — a no-code per-site CSS/JS editor"). The boost rides the
+     *  SAME document-start registration the cosmetic family rides: the
+     *  CSS joins the stylesheet (a second <style> the payload appends
+     *  when the boost alone exists), the JS runs inside the once-per-
+     *  document guard. The boost applies only when it exists — it can be
+     *  the ONLY cosmetic payload on an adblock-off site. */
+    protected String siteBoostCss(String host, String base) {
+        try {
+            String css = prefs.siteStr(host, "boostCss", "");
+            if (css.isEmpty() && base != null && !base.equals(host))
+                css = prefs.siteStr(base, "boostCss", "");
+            return css == null ? "" : css.trim();
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
+    /** the boost JS for the host family (siteBoostCss's sibling). */
+    protected String siteBoostJs(String host, String base) {
+        try {
+            String js = prefs.siteStr(host, "boostJs", "");
+            if (js.isEmpty() && base != null && !base.equals(host))
+                js = prefs.siteStr(base, "boostJs", "");
+            return js == null ? "" : js.trim();
+        } catch (Throwable t) {
+            return "";
+        }
     }
 
     /** the commit-pass marker. v1.4.37-beta3 (P5) — RETIRED FOR GOOD:
@@ -9064,9 +9136,15 @@ public class BrowserActivity extends AppCompatActivity {
             // document-start script (one registration, one payload:
             // CSS + :has-text() + uBO's +js() runtime)
             String sj = adblockScriptletFor(host, base);
-            if (css.isEmpty() && proc.isEmpty() && sj.isEmpty()) return;
+            // v1.4.37-beta20 (P6) — the SITE BOOST JS joins the same one
+            // registration (its own guard-bubble so a boost error can
+            // never kill the cosmetic pass after it)
+            String bj = siteBoostJs(host, base);
+            if (!bj.isEmpty())
+                bj = "try{" + bj + "}catch(e){}";
+            if (css.isEmpty() && proc.isEmpty() && sj.isEmpty() && bj.isEmpty()) return;
             String payload = com.bolt.browser.util.CosmeticDocStart
-                    .buildPayload(css, proc, sj);
+                    .buildPayload(css, proc, sj + (bj.isEmpty() ? "" : bj));
             if (payload.isEmpty()) return;
             if (com.bolt.browser.util.CosmeticDocStart.arm(
                     view, host, base, payload)) {
@@ -9498,11 +9576,15 @@ public class BrowserActivity extends AppCompatActivity {
                     // counter (the start-page pill + the arc badge read it)
                     com.bolt.browser.util.VoltStats.noteBlocked(BrowserActivity.this);
                     notePageBlock(reqHost, type, rd);   // the per-page log (hosts only — the diag law)
-                    // v1.4.37-beta19 (P3) — THE FAILED-REQUEST LAW: a plain
-                    // block FAILS the request (the empty-stub corpse lived
-                    // here — see FilterEngine.blockedResponse); a $redirect=
-                    // kind still answers with its neutered REAL resource
-                    return rd.isEmpty() ? FilterEngine.blockedResponse()
+                    // v1.4.37-beta20 (P1) — THE DEAD-HOST LAW: a plain
+                    // block answers as a dead host, TYPE-AWARE (the probe-
+                    // shaped OTHER/XHR requests stall the dead-host window
+                    // so the test sites' own AbortControllers fire — the
+                    // fetch rejects, the row reads blocked; typed page
+                    // resources fail fast on the gzip-poisoned stream).
+                    // A $redirect= kind still answers with its neutered
+                    // REAL resource.
+                    return rd.isEmpty() ? FilterEngine.blockedResponse(type)
                             : redirectResponse(rd);
                 }
             } catch (Throwable ignored) {}
@@ -18599,6 +18681,14 @@ public class BrowserActivity extends AppCompatActivity {
         cards.add(card(R.drawable.ic_edit, "Custom filters",
                 "Hand-written rules for this site only — hosts, ##selectors and ##+js(scriptlets), one per line.",
                 () -> editSiteFilters(domain)));
+        // v1.4.37-beta20 (P6) — SITE BOOST (the QoL pick: "site boost"):
+        // the no-code per-site CSS/JS editor — dark-mode fixes, layout
+        // nips, auto-expanders; whatever this site needs, it always gets
+        cards.add(card(R.drawable.ic_bolt, "Site boost",
+                "Custom CSS and JavaScript for " + domain
+                        + " — fix this site's look or behavior yourself; "
+                        + "rides every load, no userscript needed.",
+                () -> showSiteBoostEditor(domain)));
         cards.add(card(R.drawable.ic_delete, "Wipe",
                 // v1.4.37 — THE SPLIT DOCUMENTED (neutral words, the P5 law):
                 // the toggles on this sheet key the EXACT address (a host
@@ -18840,6 +18930,136 @@ public class BrowserActivity extends AppCompatActivity {
                     reloadIfLive();
                     return true;
                 });
+    }
+
+    /**
+     * v1.4.37-beta20 (P6) — THE SITE BOOST EDITOR (the QoL pick: "site
+     * boost — a no-code per-site CSS/JS editor; the userscript engine
+     * already runs the code, this gives it a UI"). Two fields — CSS
+     * (applied as a stylesheet from document start, cached with the
+     * cosmetic payload) and JS (runs once per document inside the same
+     * registration) — Save persists both under the exact host and
+     * re-arms the live page; Apply now runs the CSS on the LIVE page
+     * without a reload (the JS always rides the next document — a script
+     * that already ran must never run twice).
+     */
+    protected void showSiteBoostEditor(final String domain) {
+        final android.widget.LinearLayout body =
+                com.bolt.browser.util.Ui.sheetBody(this);
+        final android.app.Dialog[] sheet = new android.app.Dialog[1];
+        TextView t = new TextView(this);
+        t.setText("Site boost — " + domain);
+        t.setTextSize(18);
+        t.setTypeface(com.bolt.browser.util.Ui.medium());
+        t.setTextColor(Fx.txt(this));
+        t.setPadding(Fx.dp(this, 6), Fx.dp(this, 12), Fx.dp(this, 6), Fx.dp(this, 8));
+        body.addView(t, new LinearLayout.LayoutParams(-1, -2));
+
+        TextView ch = new TextView(this);
+        ch.setText("CSS — applied on every load of this site");
+        ch.setTextSize(12.5f);
+        ch.setTextColor(Fx.dim(this));
+        ch.setPadding(Fx.dp(this, 6), Fx.dp(this, 8), Fx.dp(this, 6), Fx.dp(this, 4));
+        body.addView(ch, new LinearLayout.LayoutParams(-1, -2));
+        final EditText css = new EditText(this);
+        css.setText(prefs.siteStr(domain, "boostCss", ""));
+        css.setHint("body{font-size:16px}\n.side-ads{display:none}");
+        css.setMinLines(4);
+        css.setGravity(Gravity.TOP);
+        css.setTypeface(android.graphics.Typeface.MONOSPACE);
+        css.setTextSize(13);
+        css.setTextColor(Fx.txt(this));
+        css.setHintTextColor(Fx.dim(this));
+        try { css.setBackground(com.bolt.browser.util.ZenTokens.pillBg(this)); } catch (Throwable ignored) {}
+        css.setPadding(Fx.dp(this, 16), Fx.dp(this, 12), Fx.dp(this, 16), Fx.dp(this, 12));
+        body.addView(css, new LinearLayout.LayoutParams(-1, -2));
+
+        TextView jh = new TextView(this);
+        jh.setText("JavaScript — runs once per page from document start");
+        jh.setTextSize(12.5f);
+        jh.setTextColor(Fx.dim(this));
+        LinearLayout.LayoutParams jhLp = new LinearLayout.LayoutParams(-1, -2);
+        jhLp.topMargin = Fx.dp(this, 14);
+        jhLp.leftMargin = Fx.dp(this, 6);
+        body.addView(jh, jhLp);
+        final EditText js = new EditText(this);
+        js.setText(prefs.siteStr(domain, "boostJs", ""));
+        js.setHint("document.title = document.title.replace(/\\s*\\|.*/, '')");
+        js.setMinLines(4);
+        js.setGravity(Gravity.TOP);
+        js.setTypeface(android.graphics.Typeface.MONOSPACE);
+        js.setTextSize(13);
+        js.setTextColor(Fx.txt(this));
+        js.setHintTextColor(Fx.dim(this));
+        try { js.setBackground(com.bolt.browser.util.ZenTokens.pillBg(this)); } catch (Throwable ignored) {}
+        js.setPadding(Fx.dp(this, 16), Fx.dp(this, 12), Fx.dp(this, 16), Fx.dp(this, 12));
+        LinearLayout.LayoutParams jlp = new LinearLayout.LayoutParams(-1, -2);
+        jlp.topMargin = Fx.dp(this, 4);
+        body.addView(js, jlp);
+
+        android.widget.Button save = com.bolt.browser.util.Ui.filled(this, getString(R.string.save));
+        save.setOnClickListener(vv -> {
+            com.bolt.browser.util.Ui.tap(vv);
+            prefs.setSite(domain, "boostCss", css.getText().toString().trim());
+            prefs.setSite(domain, "boostJs", js.getText().toString().trim());
+            Fx.toast(this, "Boost saved — reloading");
+            try { if (sheet[0] != null) sheet[0].dismiss(); } catch (Throwable ignored) {}
+            reloadIfLive();
+        });
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-1, Fx.dp(this, 48));
+        slp.topMargin = Fx.dp(this, 14);
+        body.addView(save, slp);
+
+        LinearLayout row2 = new LinearLayout(this);
+        row2.setOrientation(LinearLayout.HORIZONTAL);
+        TextView applyCss = new TextView(this);
+        applyCss.setText("Apply CSS now");
+        applyCss.setTextSize(13.5f);
+        applyCss.setTypeface(com.bolt.browser.util.Ui.medium());
+        applyCss.setTextColor(Fx.accent(this));
+        applyCss.setPadding(Fx.dp(this, 6), Fx.dp(this, 14), Fx.dp(this, 6), Fx.dp(this, 10));
+        applyCss.setOnClickListener(vv -> {
+            com.bolt.browser.util.Ui.tap(vv);
+            Tab t2 = activeTab();
+            String c = css.getText().toString().trim();
+            if (t2 == null || t2.web == null || c.isEmpty()) {
+                Fx.toast(this, "Nothing to apply");
+                return;
+            }
+            try {
+                String safe = c.replace("\\", "\\\\")
+                        .replace("'", "\\'").replace("\n", "\\n");
+                t2.web.evaluateJavascript("(function(){try{var d=document,"
+                        + "s=d.getElementById('bolt-boost');"
+                        + "if(!s){s=d.createElement('style');s.id='bolt-boost';"
+                        + "(d.head||d.documentElement).appendChild(s);}"
+                        + "s.textContent='" + safe + "';}catch(e){}})()", null);
+                Fx.toast(this, "CSS applied");
+            } catch (Throwable ignored) {}
+        });
+        row2.addView(applyCss, new LinearLayout.LayoutParams(-2, -2));
+        TextView clear = new TextView(this);
+        clear.setText("Clear");
+        clear.setTextSize(13.5f);
+        clear.setTypeface(com.bolt.browser.util.Ui.medium());
+        clear.setTextColor(0xFFE5484D);
+        clear.setPadding(Fx.dp(this, 6), Fx.dp(this, 14), Fx.dp(this, 6), Fx.dp(this, 10));
+        clear.setOnClickListener(vv -> {
+            com.bolt.browser.util.Ui.tap(vv);
+            prefs.setSite(domain, "boostCss", "");
+            prefs.setSite(domain, "boostJs", "");
+            css.setText("");
+            js.setText("");
+            Fx.toast(this, "Boost cleared — reloading");
+            reloadIfLive();
+        });
+        LinearLayout.LayoutParams clp2 = new LinearLayout.LayoutParams(0, -2, 1f);
+        clp2.leftMargin = Fx.dp(this, 12);
+        clear.setGravity(Gravity.RIGHT);
+        row2.addView(clear, clp2);
+        body.addView(row2, new LinearLayout.LayoutParams(-1, -2));
+
+        sheet[0] = com.bolt.browser.util.Ui.showSheet(this, body);
     }
 
     protected void chooseUa(final String domain) {
@@ -20849,11 +21069,15 @@ public class BrowserActivity extends AppCompatActivity {
             final String fSel = sel;
             // v1.4.37-beta19 (P4) — the pick feeds the DevTools Elements
             // tab's history (selector, tag, class, w, h, text)
+            // v1.4.37-beta20 (P3) — THE LIVE HANDLE rides too: the
+            // data-bolt-pick id the page stamped on the element — the
+            // Elements editor re-finds THIS element on the page.
             try {
                 com.bolt.browser.util.DevLog.pick(fSel, o.optString("tag"),
                         o.optString("cls"), String.valueOf(o.optInt("w")),
                         String.valueOf(o.optInt("h")),
-                        o.optString("text") == null ? "" : o.optString("text"));
+                        o.optString("text") == null ? "" : o.optString("text"),
+                        o.optString("pick"));
             } catch (Throwable ignored) {}
             // v1.4.37-beta19 (P3c) — the notice sheet rides the uBO picker
             // language now: the primary action BLOCKS the element forever

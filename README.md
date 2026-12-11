@@ -444,130 +444,138 @@ patches in `download/` BEFORE risky ops), and the keystore discipline
 any use). The v1.4.29 session then proved the recovery path end to
 end in a fresh sandbox.
 
+**v1.4.37-beta20 — THE AD-BLOCK VERDICT + SNAP-PANEL + EDITABLE-DEVTOOLS +
+DARK-INPUT + SMART-GROUPS/SITE-BOOST ROUNDS** (the fiftieth session,
+2026-12-11; full mechanics: test_v1440.py the 112th rung + CHANGELOG
+[1.4.37-beta20]; versionCode 167, the FIELD-FIRST pre-release on BOTH
+repos, /latest keeps 150/1.4.36). P1 — THE AD-BLOCK VERDICT (the field
+report: "the adblock test is still terrible, with all the filters on,
+it only blocks 12%. Also peter lowe's don't turn on with others being
+on. Harden the adblocking further … I want around 90+% block rate …
+without the dns helping"). THE DIAGNOSIS (the lesson: measure the REAL
+engine, never the assumption — a JVM harness ran the engine against the
+test site's own 482-host probe script): bundled EasyList+EasyPrivacy
+alone block 480/482 — the ENGINE was never the problem. THREE runtime
+corpses: (1) THE ADGUARD-MOBILE BLINDER — the live 11_optimized list's
+line 1585 `@@*$app=com.cinemark.mobile` is an AdGuard APP-scoped allow
+rule; the parser ignored the unknown $app= option and kept `@@*` as an
+allow-everything catch-all — that list ON = the engine blocking 0/482
+(the silently-dead adblock; 12% was the cosmetic floor). THE
+SCOPE-TRUTH LAW ($app=/$network/$dnstype/$dnsrewrite/$stealth/
+$replace=/$csp/$permissions=/$extension=/$badfilter all SKIP the rule)
++ THE ALLOW-ALL BLANKET GUARD (an unscoped bare-star @@ dies). (2) THE
+PETER LOWE GUARD — the live list is 70,939 B; the 100,000 B "error
+page" guard rejected it on EVERY enable and the switch silently
+flipped back off ("peter lowe's don't turn on"): guard 40,000 + the
+honest failure toast + the catalog grows AdGuard Base (2_optimized)
+and AdGuard Mobile Tracking (16_optimized). (3) THE CRASH-PROOF RELOAD
+— load() cleared the live buckets before parsing; a mid-reload crash
+left an EMPTY engine with a stale ready (dead forever): ready flips
+false at the top, a Throwable re-parses the bundled floor. MEASURED:
+all lists on = 478/482 (99%). P1b — THE DEAD-HOST LAW (the "90%
+without the DNS" ask): beta19's throwing stream was honest but the
+no-cors fetch probes still resolved; a block now answers gzip-poisoned
+(Chromium's decoder fails the load) and the probe-shaped OTHER/XHR
+requests STALL 7 s then throw — the probe's own AbortController fires
+first, the row reads blocked, the DNS-blocker signal without the DNS;
+THE STALL BUDGET caps 8 concurrent stalls (a beacon storm fails the
+rest fast — never every Chromium worker). P2 — THE SNAP-PANEL ROUND
+("disintegrates the entire screen many times instead of the specific
+elements/menu. Make the disintegrated particles smaller"): THE FINER
+DUST (the caps double 1440/560, the grain rides 0.30-0.55 of its
+cell), THE PANEL-ONLY LAW (the anchor walks to the deepest visible
+panel; veils/dims never raster), THE MEASURED-GEOMETRY LAW
+(MATCH_PARENT params never propagate), the 650 ms bar-dust cooldown +
+one-dust-per-parent. P3 — THE EDITABLE DEVTOOLS ("I want the
+editable/executable inspect elements, it is only viewable now, also
+darkmode clashes"): the $0 live handle (the pick stamps
+data-bolt-pick, exposes window.$0 — Chrome's convention), the element
+editor (live CSS, outerHTML replace, hide/unhide/remove, block forever,
+run JS on $0), the DARK ACCORD (the DevTools surface paints on
+ZenTokens.canvas — the beta19 light window was the clash). P4 — THE
+DARK-INPUT ROUND ("sometimes it does not activate/apply properly,
+makes black text on black background while typing in prompt boxes"):
+THE INPUT ISLAND LAW (the typing layers — caret, IME spans, autofill
+— read COMPUTED colors and can paint unfiltered on the inverted
+field; every text field counter-inverts to a KNOWN white-ground/
+dark-text pair, late SPA fields included) + THE CACHE HEAL (a
+native-dark verdict that reads light at the 2.5 s re-probe was wrong:
+invert + fix the entry). P6 — THE QoL ROUND ("from qol, smart tab
+groups and site boost seems nice"): SMART TAB GROUPS (the tabs menu
+row: site families >=2, then title keywords >=3 stopword-filtered,
+previewed before anything moves, filed tabs untouched) + SITE BOOST
+(the site sheet's no-code per-site CSS/JS editor: the CSS joins the
+cosmetic payload + its cache key, the JS rides the same one-
+registration document-start law, Apply-CSS-now paints live).
+ENVIRONMENT: THE PATH LAW — release.sh (REPO_DIR) and several gates
+read the checkout at $BASE/bolt-browser; the WORK CHECKOUT must live
+there (a session that clones elsewhere, or lets setup_toolchain's
+self-clone put MAIN there, finds the gates reading the wrong tree —
+the wip5 trap sharpened). The publisher: beta20's dual-publish edition.
+
 **v1.4.37-beta19 — THE SNAP-TRANSITION + BLANK-PAGE + FAILED-REQUEST +
 SHIELD-CENTER + PICKER + DEVTOOLS ROUNDS** (the forty-ninth session,
-2026-12-11; full mechanics: test_v1439.py the 111th rung + CHANGELOG
-[1.4.37-beta19]; versionCode 166, the FIELD-FIRST pre-release on BOTH
-repos, /latest keeps 150/1.4.36). P1 — THE TRANSITION FAMILY ("the
-closing animations using the thanos snap disappear kind of animation
-would be cool when closing menus and all also while scrolling the
-toolbars disintegrate animation, make it just as a testing feature I
-need to test first in the next beta before confirming. Also in
-appearance give the ability to choose from the different transitions"):
-ONE pref (`uiTransition`) — Slide (the DEFAULT, today's exact behavior)
-/ Fade / Snap disintegrate (the TESTING tier). TransitionFx rasterizes
-the closing view ONCE, skips transparent samples, and dusts the rest
-(a bottom-up staggered wave, upward drift, ≤700 ms; particle caps 720 a
-sheet / 300 a bar; Motion stays sovereign — the Off tier never
-captures). THE GEOMETRY LAW: the overlay rides the target's OWN parent
-laid out exactly over its frame WITH its translation, so a mid-drag
-sheet disintegrates exactly where the finger left it, on every Android
-version — no screen-to-window math. Wired into every close door (the
-swipe-dismiss drag, the Ui sheet family's buttons, closeQuickSettings,
-dismissAllOverlays) + hideBarsNow's snap arm (the bars turn to dust as
-they hide on scroll). The picker: Appearance → Motion & feedback →
-Transitions. P2 — THE PRE-RASTER RETIRE ("sometimes the site stays
-blank after loading or switching from tabs until I scroll and the
-content appears"): v1.4.33's setOffscreenPreRaster(true) kept a
-rasterized copy that a RE-ATTACHED WebView never invalidated — the
-surface painted the stale blank raster until a scroll forced the
-repaint; the call flips to FALSE (the platform default; OVER_SCROLL_
-NEVER alone owns the bottom flash), and test_v1433's leg carries the
-dated re-point. P3 — THE FAILED-REQUEST LAW (the superadblocktest 3%
-corpse: "it only blocked 3% ads"): the engine was MATCHING fine but
-SIGNALING wrong — every block answered an EMPTY 200 stub, which still
-SUCCEEDS from the page's side (fetch() resolves, onload fires), so the
-live probes (which count a resolved fetch as "accessible") read the
-network blocks as not blocking; only the cosmetic family scored. A block
-now FAILS the request — a stream that throws IOException, the exact net
-error uBO/Brave produce — on ALL THREE surfaces (main client, popup
-child, media service). The $redirect= neutered resources stay REAL by
-design. THE CATALOG GROWS: four verified-live download-only lists — uBO
-main + Mobile + Privacy + AdGuard Mobile optimized (the host-root
-coverage EasyList's path-shaped rules cannot give a probe fetching the
-host root); THIRDPARTY carries the attributions. P3b — THE SHIELD
-CENTER ("I want the shield button in quick settings to open the shield
-settings, there I can adjust stuff"): the QS shield tile becomes an
-ACTION door opening the shield sheet — the master switch with the
-all-time counter + saved estimate, the per-page log, this site, filter
-lists, the element blocker; the tile's state line still reads the
-master live. P3c — THE uBO-STYLE ELEMENT PICKER ("a sort of
-content/element blocker by selecting stuff to block in the website
-ui"): the in-page __boltZap runtime — drag highlights under the finger
-(the page cannot scroll while picking — the finger owns the selection),
-tap locks, the floating bar carries Block / Wider / Preview / Cancel +
-the live match count; Bolt.zapPick commits the selector to the site's
-zaps and removes the matched set NOW. P4 — THE DEVTOOLS ("the inspect
-element is not what I wanted. I want the proper console, network etc.
-interface that is available in desktop chrome"): DevLog's process-local
-bounded rings (console 500 / network 600 / picks 40 — flat memory) + the
-weakly-held live WebView (the eval target, bound at every showTab);
-BoltChrome.onConsoleMessage feeds the console (MAIN client only — the
-popup children keep their console-silent law); the request path feeds
-every http(s) verdict (allow / block / redirect:kind, the early-exit
-allows included); DevToolsActivity carries the four tabs — Console
-(filters + the live EVAL prompt), Network (verdict-colored rows + the
-full URL on tap), Elements (the pick door + the history), Page (URL,
-host, UA, JS) — MAIN process only (hidden in incognito); the 3-dot row
-retires "Inspect elements" for "Developer tools". The publisher:
-beta19's edition of the standing dual-publish law.
+2026-12-11, compressed to era form the same day under the 60 KB law;
+full mechanics: test_v1439.py the 111th rung + CHANGELOG [1.4.37-beta19];
+versionCode 166, FIELD-FIRST pre-release on BOTH repos, /latest keeps
+150/1.4.36): the transition family (one pref `uiTransition`: Slide the
+default / Fade / SNAP DISINTEGRATE the testing tier — rasterize once,
+dust the rest, <=700 ms, wired into every close door + the bars' scroll
+hide), the pre-raster retire (setOffscreenPreRaster FALSE — the
+blank-until-scroll corpse), the failed-request law (a block answers a
+throwing stream — the uBO/Brave net error — on all three network
+surfaces) + the catalog's four uBO/AdGuard-Mobile lists, the shield
+center (the QS shield tile opens the sheet), the uBO-style element
+picker (drag highlights, tap locks, Block/Wider/Preview/Cancel), the
+DevTools (DevLog's bounded rings + the four tabs: Console + eval,
+network verdicts, elements picks, page facts; MAIN process only).
 
 **v1.4.37-beta18 — THE 4×3 + FONTS + TAB-SAFETY + EASIER-CLOSE + uBO
 ROUNDS** (era form, 2026-12-11; full mechanics: test_v1438.py the 110th
 rung + CHANGELOG [1.4.37-beta18]; versionCode 165, FIELD-FIRST
 pre-release on BOTH repos, /latest keeps 150/1.4.36): the 4×3 matrix
-(three rows, the tile height from the WEIGHTED WIDTH ~72dp — the rise
-window 48–62% + a 360dp floor lands ~72×72dp squares; the default trims
-to ELEVEN + the pinned Customize = one page, the dated migration
-chain), the settings-font family (+0.5sp default on both surfaces +
-Appearance's separate browser/site pickers, five steps in tenths of an
-sp), the tab-safety round (close-others confirms; the group-residue
-sweep deletes every folder whose members died in the close pass, on all
-three paths, while a deliberately-created empty folder survives), the
-easier-close law (10%-or-1200px/s), and the uBO round (scriptlets
-##+js() with the property + DOM families riding the doc-start
-registration, the $redirect= 8-kind neutered resources + the verdict
-API, the ##^ skip, the download-only catalog (Peter Lowe + the uBO
-quick fixes), the per-page block log).
+(the weighted-width ~72dp squares; eleven defaults + the pinned
+Customize), the settings-font family (+0.5sp + the separate browser/site
+pickers), the tab-safety round (close-others confirms + the
+group-residue sweep), the easier-close law (10%-or-1200px/s), and the
+uBO round (the ##+js() scriptlet families, the $redirect= neutered
+resources + the verdict API, the ##^ skip, the download-only catalog,
+the per-page block log).
 
 **v1.4.37-beta17 — THE SQUARE-ER + ONE-RHYTHM + SECURITY + LAG-DIET +
 VISUAL-AUDIT ROUND** (the forty-seventh session compressed to era form,
 2026-12-11; full mechanics: test_v1437r the 109th rung + CHANGELOG
 [1.4.37-beta17]; versionCode 164, FIELD-FIRST pre-release on BOTH
-repos; the plans carried the beta17 edition): the square-er tiles + the one-rhythm lists
-(the 38/16 spacing law), the restore-clock dock glyph + "Remove folder",
-the security round (the GM origin gate, the incognito wipe, the file VIEW
-gate, the favicon host law), the lag diet (the off-main save, the trash
-batch, the diag stamp, the refill guard), the visual audit rounds, the
-paste-and-go + close-others monitor, the dead-panel purge. APK
-3,604,832 B (2,316 B UNDER beta16 — the purge paid for the round).
+repos; the plans carried the beta17 edition): the square-er tiles + the one-rhythm lists (38/16), the
+restore-clock dock glyph + "Remove folder", the security round (the GM
+origin gate, the incognito wipe, the file VIEW gate, the favicon host
+law), the lag diet (the off-main save, the trash batch, the refill
+guard), the visual audits, the paste-and-go, the dead-panel purge.
+APK 3,604,832 B (under beta16).
 
-**v1.4.37-beta16 — THE DECONGESTION + DIET ROUND** (era form, 2026-12-11;
+**v1.4.37-beta16 — THE DECONGESTION + DIET ROUND** (era, 2026-12-11;
 full mechanics: test_v1437q the 108th rung + CHANGELOG
 [1.4.37-beta16]; APK 3,607,144 B): the 20% smaller tile + the tighter
-vertical rhythm + the list-group breathing, the dock bar fill, the
-dock-defaults migration + the editability proof (QsDockProbe's 8 tests,
-the suite at 65), the responsiveness round (the Motion tiers, NEW_TAB
-520ms).
+vertical rhythm, the list-group breathing, the dock bar fill, the
+dock-defaults migration + the editability proof, the responsiveness
+round (the Motion tiers, NEW_TAB 520ms).
 
-**v1.4.37-beta15 — THE SMALLER-TILE + DOCK-BAR ROUND** (era form,
+**v1.4.37-beta15 — THE SMALLER-TILE + DOCK-BAR ROUND** (era,
 2026-12-11; full mechanics: test_v1437p the 107th rung + CHANGELOG
-[1.4.37-beta15]; versionCode 163, FIELD-FIRST pre-release on BOTH repos):
-THE RESPONSIVENESS ROUND (the maintainer's field report: "the browser
-feels a bit sluggish…"): the press feedback lands at its designed
-110/160ms again, the sheet morphs + activity transitions stop dragging,
-the READ-THE-MARK law stays owned by LightningFx's baselines (STARTUP
-keeps its long readable run; only NEW_TAB trimmed to 520ms); the
-dock-defaults migration (the promised three-slot line), the QS
-suggestion pill family, the surface-sheet re-render law.
+[1.4.37-beta15]; versionCode 163, FIELD-FIRST pre-release on BOTH
+repos): the responsiveness round ("the browser feels a bit sluggish…":
+the press feedback at its designed 110/160ms again, the sheet morphs +
+activity transitions stop dragging, only NEW_TAB trimmed to 520ms),
+the dock-defaults migration, the QS suggestion pill family, the
+surface-sheet re-render law.
 
-**v1.4.37-beta14 — THE VISUAL-AUDIT ROUND** (era form, 2026-12-11;
+**v1.4.37-beta14 — THE VISUAL-AUDIT ROUND** (era, 2026-12-11;
 full mechanics: test_v1437o the 106th rung + CHANGELOG
 [1.4.37-beta14]; versionCode 161, PUBLISHED, source id 475637619): the
-one-dimension law (Ui.tileSide + zenTile everywhere + the shared
-geometry helpers), the resolution-first even spread, the 42-tile
-catalog, the three-slot dock, the sooner-commit dismiss, the
-read-the-mark pacing, the global component-family audit.
+one-dimension law (Ui.tileSide + zenTile everywhere), the
+resolution-first even spread, the 42-tile catalog, the three-slot dock,
+the sooner-commit dismiss, the read-the-mark pacing, the component-
+family audit.
 
 **v1.4.37-beta13 — THE DOCK-TILE ROUND** (era form; test_v1437n.py
 the 105th rung; versionCode 160, PUBLISHED): the three-tile last line
@@ -904,58 +912,55 @@ the chooser opens a NEW TAB; no black/white scroll strip;
 the door-matrix; `perf nav inj=` <= 2 / ~2 KB; the passkey ceremony;
 the Web chip; the popups.
 
-**Plans / candidates for future versions (the beta19 edition, 2026-12-11):**
+**Plans / candidates for future versions (the beta20 edition, 2026-12-11):**
 - THE LAUNCH LAW stays forever.
-- THE BETA19 FIELD RE-TEST (the quick re-test list): THE TRANSITIONS
-  (Appearance → Transitions: Slide = today's close behavior unchanged;
-  Fade; Snap disintegrate — the menus close into dust, the toolbars dust
-  as they hide on scroll; a mid-drag close disintegrates from the
-  finger's position; the Motion-Off tier still snaps instantly), THE
-  BLANK PAGE (a load or a tab switch painting blank until a scroll),
-  THE AD BLOCK (superadblocktest.com again: the failed-request law
-  should move the score from the 3% cosmetic floor to EasyList +
-  EasyPrivacy's real network coverage; enabling Peter Lowe's + the uBO
-  family + AdGuard Mobile from the SHIELD sheet pushes it further), THE
-  ELEMENT PICKER (the Shield sheet's "Block elements": drag highlights,
-  tap locks, Block/Wider/Preview/Cancel), and THE DEVTOOLS (the 3-dot's
-  "Developer tools": the console's eval prompt, the network verdicts,
-  the element picks).
-- THE BREAKTHROUGH QoL CANDIDATES (the beta19 suggestions edition —
-  the modern class, replacing the beta18 list): [1] THE COMMAND
-  PALETTE — a long-press on the omnibox opens a Spotlight-style
-  search across tabs, bookmarks, history AND settings rows + quick
-  actions (all on-device, one field, one tap); [2] SPLIT VIEW — two
-  live tabs side by side on one screen (landscape/large devices; the
-  media-carryover machinery already keeps multiple WebViews alive);
-  [3] "ASK THIS PAGE" — Bolt AI's chat grounded on the LIVE page (RAG
-  over the extracted text with inline citations; the on-device
-  extraction already exists for the reader); [4] SMART TAB GROUPS —
-  one tap clusters the open tabs by topic (on-device host + title
-  keyword clustering — no cloud, undoable); [5] SESSION REWIND — a
-  time slider over the switch-snap store + the session log (both
-  stores already exist); [6] THE FOLLOW READER — RSS/Atom discovery
-  on the sites you browse, surfaced as a living folder on the speed
-  dial; [7] SITE BOOSTS — a no-code per-site CSS/JS editor (the
-  userscript engine already runs the code; this gives it a UI);
-  [8] PREFETCH ON INTENT — a hard press on a speed-dial link
-  pre-warms the target's critical resources before the finger lifts
-  (the WebPool prewarm machinery reused at link scope).
-- (carried) THE uBO FOLLOW-UPS: the trusted-scriptlet family,
-  json-prune; the "why is this blocked?" tap on a log row; uBO's
-  per-site SWITCHES pane (no-scriptlet / no-large-media); the $csp
-  approximation.
+- THE BETA20 FIELD RE-TEST: THE AD BLOCK (superadblocktest.com, ALL
+  lists on from the Shield sheet -> Filter lists: the scope-truth law
+  un-blinds AdGuard Mobile, Peter Lowe turns on, AdGuard Base + Mobile
+  Tracking join; the host rows read blocked — the dead-host stall makes
+  the probes time out like a DNS block; the test takes minutes because
+  each blocked probe rides its 5 s window — that is the dead-host shape
+  working, not a hang), THE SNAP (the menus close into finer dust that
+  stays on the panel, never the whole screen; the bar dust fires once
+  per bounce), THE DEVTOOLS EDITOR (pick an element, tap it in
+  Elements: edit CSS/HTML live, Run JS on $0, the panel matches the
+  dark theme), THE DARK PROMPT BOXES (type in any search box / login
+  field under dark mode — the island keeps typed text, caret and
+  autofill readable), SMART TAB GROUPS (tabs menu -> Smart group tabs:
+  preview, Create), SITE BOOST (site sheet -> Site boost: CSS that
+  applies now and rides every load).
+- THE BREAKTHROUGH QoL CANDIDATES (the beta19 list minus the two now
+  SHIPPED — smart tab groups + site boosts — and the standing rest):
+  [1] THE COMMAND PALETTE (a long-press on the omnibox opens a
+  Spotlight-style search across tabs, bookmarks, history AND settings
+  rows + quick actions — on-device, one field, one tap); [2] SPLIT VIEW
+  (two live tabs side by side; the media-carryover machinery already
+  keeps multiple WebViews alive); [3] "ASK THIS PAGE" (Bolt AI grounded
+  on the LIVE page — RAG over the reader's on-device extraction);
+  [4] SESSION REWIND (a time slider over the switch-snap store + the
+  session log); [5] THE FOLLOW READER (RSS/Atom discovery as a living
+  speed-dial folder); [6] PREFETCH ON INTENT (a hard press on a
+  speed-dial link pre-warms the target before the finger lifts — the
+  WebPool machinery at link scope).
+- (carried) THE uBO FOLLOW-UPS: the trusted-scriptlet family, json-prune;
+  the "why is this blocked?" tap on a log row; uBO's per-site SWITCHES
+  pane; the $csp approximation.
+- (carried, NEW) THE AD-BLOCK FIELD VERDICT WINDOW: the dead-host stall
+  is 7 s — if the field reads real pages lingering on blocked beacons
+  (a load spinner), the levers are host-scoped stalls or a shorter
+  window (5.5 s). Measure first (the Network panel shows which
+  requests stalled).
 - (carried) THE AUDIT'S REMAINING MED ITEMS (the cold-start round): the
   2s warm-latch timeout on slow storage + Prefs' synchronous first
   parse — both want the staging pattern the tabs.json restore rides.
-- (carried) THE BETA16→17 GEOMETRY CARRY: the 3-dot page grid stays the
-  fixed-side even spread — if the field reads it as tighter than the
-  QS matrix, that is this trade.
+- (carried) THE BETA16->17 GEOMETRY CARRY: the 3-dot page grid stays the
+  fixed-side even spread — if the field reads it as tighter than the QS
+  matrix, that is this trade.
 - (carried) THE FONTSCALE FOLLOW-UP: the compact anatomy clips the
-  sub's bottom at fontScale ≥1.15 on the tightest screens; a
-  fontScale-compensated side (capped ×1.3) is the candidate fix.
+  sub's bottom at fontScale >=1.15 on the tightest screens; a
+  fontScale-compensated side (capped x1.3) is the candidate fix.
 - (carried) The QR field photo re-upload; the Tier-2 inline sliders; the
   deep settings' per-ROW search links; the filter snapshot refresh.
-
 
 ## License
 

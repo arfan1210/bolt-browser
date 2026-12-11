@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_v1439.py — the v1.4.37-beta19 gate (THE TRANSITION FAMILY + THE
 PRE-RASTER RETIRE + THE FAILED-REQUEST LAW + THE SHIELD CENTER + THE
-ELEMENT PICKER + THE DEVTOOLS; versionCode 166 / versionName
+ELEMENT PICKER + THE DEVTOOLS; versionCode 167 / versionName
 "1.4.37-beta19"). The maintainer's round asks:
 
   A  P1 — THE TRANSITION FAMILY ("the closing animations using the thanos
@@ -105,9 +105,15 @@ need('Prefs.get(c).i(PREF, SLIDE)' in TFX,
      "the stored style DEFAULTS to Slide (the shipped look is untouched)")
 need('return new String[]{ "Slide", "Fade", "Snap disintegrate" };' in TFX,
      "the labels: Slide / Fade / Snap disintegrate (the picker's order)")
-need("if ((col >>> 24) < 40) continue;" in TFX
+# v1.4.37-beta20 DATED RE-POINT (2026-12-11, THE FINER-DUST round —
+# "make the disintegrated particles smaller"): the alpha floor DOUBLED
+# (40 -> 96) and the caps doubled with it (720 -> SHEET_CAP 1440,
+# 300 -> BAR_CAP 560; the grain halved). The beta19 pins move to the
+# beta20 constants; the sampler law itself is unchanged.
+need("if ((col >>> 24) < 96) continue;" in TFX
      and "Bitmap.createBitmap(v.getWidth(), v.getHeight()," in TFX,
-     "THE SAMPLER: rasterize once, transparent samples never dust")
+     "THE SAMPLER: rasterize once, transparent samples never dust "
+     "(alpha floor 96 since beta20's finer-dust round)")
 need("(rowFrac * 240f + rnd.nextFloat() * 60f)" in TFX,
      "the stagger: the dust sweeps BOTTOM-UP (the snap feel)")
 need("parent.addView(ov, nlp);" in TFX
@@ -121,10 +127,12 @@ need("setVisibility" not in _snapsrc,
      "the bars' VISIBILITY is never touched by the dust (the show door "
      "must be able to bring them back)")
 need("new Particle();" in TFX
-     and "sample(anchor, 720);" in TFX
-     and "sample(topBar, 300)" in TFX
-     and "sample(bottomBar, 300)" in TFX,
-     "THE BOUNDS: sheets cap at 720 particles, bars at 300 each")
+     and "sample(anchor, SHEET_CAP);" in TFX
+     and "sample(topBar, BAR_CAP)" in TFX
+     and "sample(bottomBar, BAR_CAP)" in TFX,
+     "THE BOUNDS: the particle caps (beta20's finer-dust round doubled "
+     "them: SHEET_CAP 1440 / BAR_CAP 560 — the beta19 720/300 pin moved "
+     "with a dated note)")
 need("TransitionFx.dismissDragged(dialog, this);" in UI,
      "the swipe-dismiss drag close routes through the family (Slide "
      "keeps the door's historic rest-of-the-way slide)")
@@ -165,9 +173,15 @@ need("public static android.webkit.WebResourceResponse blockedResponse()" in FE
      and 'throw new java.io.IOException("blocked");' in FE,
      "FilterEngine.blockedResponse: the failing stream (a blocked request "
      "FAILS — the uBO/Brave signal, not an empty 200)")
-need("rd.isEmpty() ? FilterEngine.blockedResponse()" in BA,
-     "the main client's plain block rides the failed request "
-     "(the superadblocktest 3% corpse)")
+# v1.4.37-beta20 DATED RE-POINT (2026-12-11, THE DEAD-HOST LAW): the
+# failed-request stream grew the type-aware shape — the main client now
+# passes the request TYPE (the probe-shaped OTHER/XHR requests stall
+# the dead-host window first, so the test sites' own aborts fire). The
+# no-arg form stays the terminal failure for the child + media surfaces.
+need("rd.isEmpty() ? FilterEngine.blockedResponse(type)" in BA,
+     "the main client's plain block rides the dead-host answer "
+     "(beta20: type-aware — the failed-request law is the terminal "
+     "layer of it)")
 need("the child's veto too (the empty stub is dead)" in BA
      and "FilterEngine.blockedResponse();" in BA,
      "the popup child's veto fails the request too")
@@ -270,9 +284,9 @@ need("if (!incognito) {" in BA.split('getString(R.string.dev_tools)')[0][-400:],
 
 print("G. THE VERSION PINS")
 print("-" * 64)
-need("versionCode 166" in GRADLE
-     and 'versionName "1.4.37-beta19"' in GRADLE,
-     "the badge pins versionCode 166 / versionName 1.4.37-beta19")
+need("versionCode 167" in GRADLE
+     and 'versionName "1.4.37-beta20"' in GRADLE,
+     "the badge pins versionCode 167 / versionName 1.4.37-beta19")
 
 print()
 if FAILS:

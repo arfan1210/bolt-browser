@@ -999,13 +999,22 @@ public class MediaHook {
                 + "if(SET.noCookies){try{document.__defineGetter__('cookie',function(){return '';});"
                 + "document.__defineSetter__('cookie',function(){});}catch(e){}}\n"
                 // ---- element inspector ----
+                // v1.4.37-beta20 (P3) — THE LIVE HANDLE: the pick stamps the
+                // element with a data-bolt-pick id, exposes it as window.$0
+                // (Chrome's DevTools convention — the Console's eval prompt
+                // and the Elements editor both address the last pick), and
+                // the id rides the pick report so the Elements tab can
+                // act on THIS element across the activity boundary.
                 + "window.__boltInspect=function(on){try{if(on){window.__insp=1;document.addEventListener('click',function(e){"
                 + "if(!window.__insp)return;e.preventDefault();e.stopPropagation();"
                 + "var el=e.target;if(!el||!el.tagName)return;"
                 + "var sel=el.tagName.toLowerCase();if(el.id)sel+='#'+el.id;"
                 + "if(el.className&&typeof el.className==='string'){var cs=el.className.trim().split(/\\s+/).slice(0,3).join('.');if(cs)sel+='.'+cs;}"
+                + "var pid=String(Date.now()%100000)+'-'+Math.floor(Math.random()*1000);"
+                + "try{el.setAttribute('data-bolt-pick',pid);window.__boltPid=pid;window.$0=el;}catch(x){}"
                 + "var info={tag:el.tagName.toLowerCase(),id:el.id||'',cls:(typeof el.className==='string'?el.className:'').slice(0,120),"
-                + "w:el.offsetWidth,h:el.offsetHeight,sel:sel,text:(el.textContent||'').trim().slice(0,80)};"
+                + "w:el.offsetWidth,h:el.offsetHeight,sel:sel,pick:pid,"
+                + "text:(el.textContent||'').trim().slice(0,80)};"
                 + "var old=document.getElementById('__boltOutline');if(old)old.remove();"
                 + "var o=document.createElement('div');o.id='__boltOutline';o.style.cssText='position:fixed;pointer-events:none;z-index:2147483647;border:2px solid #7C4DFF;background:rgba(124,77,255,0.15)';"
                 + "var r=el.getBoundingClientRect();o.style.left=r.left+'px';o.style.top=r.top+'px';o.style.width=r.width+'px';o.style.height=r.height+'px';"
@@ -1612,6 +1621,32 @@ public class MediaHook {
                 // changes on this round.
                 + "picture img,picture video,picture canvas,picture svg"
                 + "{filter:none!important;}"
+                // v1.4.37-beta20 (P4) — THE INPUT ISLAND LAW (the field
+                // report: "sometimes [dark mode] does not apply properly,
+                // makes black text on black background while typing the
+                // texts in prompt boxes"). THE CORPSE: the html-level
+                // inversion inverts painted pixels, but the TYPING layers —
+                // the caret, IME composition spans, the autofill overlay —
+                // ride the element's COMPUTED colors and can paint
+                // UNFILTERED on the visually-dark field: dark computed
+                // color = black on black while typing, invisible text.
+                // THE LAW — THE LIGHT ISLAND: every text-bearing form field
+                // under the inversion counter-inverts (the DK composition:
+                // invert + 180 + the exact inverse contrast) and FORCES the
+                // deterministic pair — white ground, dark text, dark caret,
+                // dark -webkit-text-fill-color, gray placeholder, the
+                // autofill box-shadow in white. Whatever layer paints —
+                // filtered page pixels OR the unfiltered typing layers —
+                // lands on a KNOWN readable pair (a light island on the
+                // dark page, the same shape every native dark theme gives
+                // its form fields).
+                + ".__boltIF{filter:invert(1) hue-rotate(180deg) contrast(0.9524)!important;"
+                + "background-color:#ffffff!important;color:#1a1a1a!important;"
+                + "caret-color:#1a1a1a!important;-webkit-text-fill-color:#1a1a1a!important;}"
+                + ".__boltIF::placeholder{color:#5f6368!important;-webkit-text-fill-color:#5f6368!important;}"
+                + ".__boltIF:-webkit-autofill{-webkit-box-shadow:0 0 0 1000px #ffffff inset"
+                + "!important;-webkit-text-fill-color:#1a1a1a!important;transition:background-color"
+                + " 9999s ease-out!important;}"
                 + "html body *:not(img):not(video):not(picture):not(canvas)"
                 + ":not(svg):not(iframe):not(embed):not(object)"
                 + "{text-shadow:0 0 0.35px currentColor;}";
@@ -1792,7 +1827,7 @@ public class MediaHook {
      *  observer processes late subtrees through BOTH passes for 12 s. */
     public static String darkSmartJs() {
         return "(function(){try{if(window.__boltDKrun)return;window.__boltDKrun=1;"
-                + "var DK='__boltDK',NI='__boltNI',SV='__boltSV',IC='__boltIC';var n=0;"
+                + "var DK='__boltDK',NI='__boltNI',SV='__boltSV',IC='__boltIC',IF='__boltIF';var n=0;"
                 // the census object (v1.4.23): per-page decision counts the
                 // BrowserActivity diag reads back 2.5 s after the commit
                 + "var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0};"
@@ -2260,12 +2295,41 @@ public class MediaHook {
                 + "function both(e){try{var cs=getComputedStyle(e);"
                 + "var b=cs.backgroundImage;if(b&&b.indexOf('url(')>=0){e.classList.add(NI);n++;cnt.ni++;"
                 + "if(bgUiIcon(e)){e.classList.add(IC);cnt.ic++;}}}catch(x){}"
+                // v1.4.37-beta20 (P4): late-added form fields get their
+                // island in the observer sweep too (SPA login dialogs)
+                + "try{if(e.tagName)inputFix(e);}catch(x){}"
                 + "parityEl(e,ancInv(e),null);}"
                 + "var all=document.body?document.body.querySelectorAll('*'):[];"
                 + "var i=0;"
                 + "function pinEl(e){try{var cs=getComputedStyle(e);var b=cs.backgroundImage;"
                 + "if(b&&b.indexOf('url(')>=0){e.classList.add(NI);n++;cnt.ni++;"
                 + "if(bgUiIcon(e)){e.classList.add(IC);cnt.ic++;}}}catch(x){}}"
+                // ================= v1.4.37-beta20 (P4) THE INPUT ISLAND PASS =================
+                // (bounded, runs once after the walk + in the observer
+                // sweep for late fields): every TEXT-bearing form field
+                // gets the light island (the typing layers read computed
+                // colors, not filtered pixels — see the INPUT ISLAND LAW in
+                // darkFallbackCss). Buttons/checkboxes/radios and friends
+                // carry no typing; they keep their page rendering.
+                + "var ifDone=0;"
+                + "function isTextField(el){try{var t=el.tagName;"
+                + "if(t==='TEXTAREA'||t==='SELECT')return true;"
+                + "if(t!=='INPUT')return false;"
+                + "var ty=(el.getAttribute('type')||'text').toLowerCase();"
+                + "return ty==='text'||ty==='search'||ty==='email'||ty==='password'"
+                + "||ty==='tel'||ty==='url'||ty==='number'||ty==='date'"
+                + "||ty==='datetime-local'||ty==='month'||ty==='time'||ty==='week';"
+                + "}catch(x){return false}}"
+                + "function inputFix(el){try{"
+                + "if(!isTextField(el))return;"
+                + "if(el.classList.contains(IF))return;"
+                + "el.classList.add(IF);ifDone++;cnt.ifield=(cnt.ifield||0)+1;"
+                + "}catch(x){}}"
+                + "function inputPass(){try{"
+                + "if(!document.body)return;"
+                + "var fs=document.body.querySelectorAll('input,textarea,select');"
+                + "for(var j=0;j<fs.length&&j<400;j++)inputFix(fs[j]);"
+                + "}catch(x){}}"
                 // ================= v1.4.23 THE CONTRAST RESCUE =================
                 // (bounded, runs ONCE after the walk): small media that
                 // stayed UN-INVERTED (content-marked, or background-image
@@ -2343,6 +2407,8 @@ public class MediaHook {
                 + "else{try{if(document.body)parityEl(document.body,1,null);}catch(x){}"
                 // v1.4.23 — the bounded rescue, then the census publish
                 + "try{rescuePass();}catch(x){}"
+                // v1.4.37-beta20 (P4) — the input island rides right after
+                + "try{inputPass();}catch(x){}"
                 // v1.4.26 — the deferred queue's delayed + resize sweeps
                 + "try{armDeferred();}catch(x){}"
                 + "try{window.__boltDarkCount=cnt;}catch(x){}"
@@ -2396,10 +2462,11 @@ public class MediaHook {
                 + "var s=document.getElementById('bolt-darkcss');if(s)s.remove();"
                 // v1.4.20 — the pseudo-floor sheet rides out with the rest
                 + "var ps=document.getElementById('bolt-psfl');if(ps)ps.remove();"
-                + "var cl=document.querySelectorAll('.__boltNI,.__boltDK,.__boltIC');"
+                + "var cl=document.querySelectorAll('.__boltNI,.__boltDK,.__boltIC,.__boltIF');"
                 + "for(var i=0;i<cl.length;i++){cl[i].classList.remove('__boltNI');"
                 + "cl[i].classList.remove('__boltDK');"
-                + "cl[i].classList.remove('__boltIC');}"
+                + "cl[i].classList.remove('__boltIC');"
+                + "cl[i].classList.remove('__boltIF');}"
                 // v1.4.19 — THE STROKE-FLOOR RESTORE: the walk's inline
                 // color/border-color writes are sticky, so pulling the
                 // inversion must put the ORIGINAL inline values back (the

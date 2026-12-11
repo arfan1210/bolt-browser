@@ -1,7 +1,6 @@
 package com.bolt.browser.ui;
 
 import android.app.Activity;
-import android.content.Intent;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
@@ -36,10 +35,27 @@ import java.util.List;
  *    (allow / block / redirect:kind), an All/Blocked filter, and the full
  *    URL on tap. No headers, no bodies — shouldInterceptRequest never sees
  *    them and nothing is invented.
- *  - **Elements** — the element-picker door (the in-page picker or the
- *    classic inspector) + the picked-element history with each pick's
- *    selector, tag, size and the Zap action.
+ *  - **Elements** — the element-picker door + the picked-element history.
  *  - **Page** — the live tab's facts: URL, title, host, user agent.
+ *
+ * v1.4.37-beta20 (P3) — THE EDITABLE/ELEMENTS ROUND (the maintainer's
+ * ask: "I want the editable/executable inspect elements, it is only
+ * viewable now. Also darkmode clashes"):
+ *  - THE ELEMENT EDITOR — every pick in the history is now LIVE: the pick
+ *    stamps the element with a data-bolt-pick id on the page, and the
+ *    editor re-finds it through the live WebView. Edit the element's
+ *    inline CSS (apply live), its HTML (outerHTML replace), its text —
+ *    hide/unhide it, remove it, copy its selector, or run JavaScript
+ *    against it. Editable AND executable, exactly like the desktop
+ *    Elements panel's live edits.
+ *  - THE $0 CONVENTION — the inspector exposes window.$0 (the last
+ *    picked element, Chrome's DevTools shape) — the Console's eval prompt
+ *    documents it and the editor runs its JS against it.
+ *  - THE DARK ACCORD — the activity's surfaces now paint on the themed
+ *    canvas (ZenTokens.canvas + the hairline dividers): under the dark
+ *    skins the panel is dark with light text everywhere (the beta19
+ *    build rode the plain window background — a light sheet under dark
+ *    mode = the clash the maintainer saw).
  *
  * THE LAWS THIS RIDES: everything stays ON the device (the rings are
  * process-local; nothing is sent anywhere); the popup consent children
@@ -78,6 +94,12 @@ public class DevToolsActivity extends Activity {
     private void buildUi() {
         ScrollView sc = new ScrollView(this);
         sc.setFillViewport(true);
+        // v1.4.37-beta20 (P3) — THE DARK ACCORD: the panel paints on the
+        // themed canvas (the dark-mode clash fix — every surface below
+        // reads skin-aware colors already; only the window background was
+        // left to the platform's light default).
+        try { sc.setBackgroundColor(
+                com.bolt.browser.util.ZenTokens.canvas(this)); } catch (Throwable ignored) {}
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         sc.addView(root);
@@ -114,7 +136,8 @@ public class DevToolsActivity extends Activity {
         head.addView(close, new LinearLayout.LayoutParams(-2, -2));
         root.addView(head);
 
-        // ---- the tab bar
+        // ---- the tab bar (v1.4.37-beta20 P3: the active tab now rides a
+        // hairline underline on the themed surface — readable in dark)
         tabBar = new LinearLayout(this);
         tabBar.setOrientation(LinearLayout.HORIZONTAL);
         int pad = Fx.dp(this, 10);
@@ -152,6 +175,10 @@ public class DevToolsActivity extends Activity {
                 boolean on = i == tab;
                 t.setTextColor(on ? Fx.accent(this) : Fx.dim(this));
                 t.setAlpha(on ? 1f : 0.85f);
+                t.setPaintFlags(on ? t.getPaintFlags()
+                        | android.graphics.Paint.UNDERLINE_TEXT_FLAG
+                        : t.getPaintFlags()
+                        & ~android.graphics.Paint.UNDERLINE_TEXT_FLAG);
             }
             android.webkit.WebView w = DevLog.liveWeb();
             String host = "";
@@ -225,7 +252,9 @@ public class DevToolsActivity extends Activity {
 
         // ---- the eval prompt (the Console's REPL)
         TextView evHint = new TextView(this);
-        evHint.setText("Run JavaScript on the page");
+        // v1.4.37-beta20 (P3): the hint names the $0 convention — the
+        // last picked element (the inspector's live handle)
+        evHint.setText("Run JavaScript on the page — $0 is the last picked element");
         evHint.setTextSize(12.5f);
         evHint.setTextColor(Fx.dim(this));
         LinearLayout.LayoutParams ehLp = new LinearLayout.LayoutParams(-1, -2);
@@ -237,6 +266,7 @@ public class DevToolsActivity extends Activity {
         et.setTypeface(android.graphics.Typeface.MONOSPACE);
         et.setTextSize(13.5f);
         et.setTextColor(Fx.txt(this));
+        et.setHintTextColor(Fx.dim(this));
         try { et.setBackground(com.bolt.browser.util.ZenTokens.pillBg(this)); } catch (Throwable ignored) {}
         et.setPadding(Fx.dp(this, 14), Fx.dp(this, 12), Fx.dp(this, 14), Fx.dp(this, 12));
         LinearLayout.LayoutParams etLp = new LinearLayout.LayoutParams(0, -2, 1f);
@@ -435,9 +465,9 @@ public class DevToolsActivity extends Activity {
 
     private void renderElements() {
         TextView hint = new TextView(this);
-        hint.setText("Pick elements on the live page to inspect and hide them. "
-                + "A pick shows its selector, size and text — and can be blocked "
-                + "forever on this site.");
+        hint.setText("Pick elements on the live page to inspect and EDIT them — "
+                + "styles, HTML and text apply live; $0 names the last pick in "
+                + "the Console; a pick can also be blocked forever on this site.");
         hint.setTextSize(13.5f);
         hint.setTextColor(Fx.dim(this));
         hint.setPadding(0, Fx.dp(this, 4), 0, Fx.dp(this, 8));
@@ -455,7 +485,7 @@ public class DevToolsActivity extends Activity {
         List<String[]> picks = DevLog.picks();
         if (picks.isEmpty()) return;
         TextView hist = new TextView(this);
-        hist.setText("Picked this session");
+        hist.setText("Picked this session — tap to edit");
         hist.setTextSize(12.5f);
         hist.setTypeface(Ui.medium());
         hist.setTextColor(Fx.dim(this));
@@ -483,15 +513,243 @@ public class DevToolsActivity extends Activity {
             meta.setMaxLines(2);
             meta.setEllipsize(android.text.TextUtils.TruncateAt.END);
             r.addView(meta, new LinearLayout.LayoutParams(-1, -2));
+            // v1.4.37-beta20 (P3) — THE EDITOR DOOR: a tap opens the element
+            // editor (live styles / HTML / text / actions); the long-press
+            // keeps the copy gesture
             r.setOnClickListener(v -> {
                 Ui.tap(v);
-                clip(p[0]);
+                openElementEditor(p);
             });
             r.setOnLongClickListener(v -> {
                 clip(p[0]);
                 return true;
             });
             tabContent.addView(r, new LinearLayout.LayoutParams(-1, -2));
+        }
+    }
+
+    /**
+     * v1.4.37-beta20 (P3) — THE ELEMENT EDITOR (the "editable/executable"
+     * round). The pick's live handle (data-bolt-pick id) re-finds the
+     * element on the page through the live WebView; the sheet reads the
+     * element's current inline CSS / HTML / text first, then every Apply
+     * edits the LIVE element. The actions row carries hide / unhide /
+     * remove / block-forever; the Run field executes JavaScript with the
+     * element as $0 (Chrome's own convention).
+     */
+    private void openElementEditor(final String[] p) {
+        final String pickId = p.length > 6 ? p[6] : "";
+        final String sel = p[0];
+        final android.webkit.WebView w = DevLog.liveWeb();
+        if (w == null) {
+            Fx.toast(this, "No live page");
+            return;
+        }
+        final android.widget.LinearLayout body = com.bolt.browser.util.Ui.sheetBody(this);
+        final android.app.Dialog[] sheet = new android.app.Dialog[1];
+        TextView t = new TextView(this);
+        t.setText(sel);
+        t.setTextSize(15);
+        t.setTypeface(Ui.medium());
+        t.setTextColor(Fx.txt(this));
+        t.setMaxLines(2);
+        t.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+        t.setPadding(Fx.dp(this, 4), Fx.dp(this, 10), Fx.dp(this, 4), Fx.dp(this, 4));
+        body.addView(t, new LinearLayout.LayoutParams(-1, -2));
+        TextView sub = new TextView(this);
+        sub.setText(pickId.isEmpty()
+                ? "Older pick — no live handle; the CSS edits address the selector"
+                : "Live element — edits apply to the picked element");
+        sub.setTextSize(12f);
+        sub.setTextColor(Fx.dim(this));
+        sub.setPadding(Fx.dp(this, 4), 0, Fx.dp(this, 4), Fx.dp(this, 6));
+        body.addView(sub, new LinearLayout.LayoutParams(-1, -2));
+
+        // the address: by the live pick id when present, else the selector
+        final String addr = pickId.isEmpty()
+                ? "'" + sel.replace("'", "\\'") + "'"
+                : "'[data-bolt-pick=\"" + pickId + "\"]'";
+
+        final EditText css = new EditText(this);
+        css.setHint("inline CSS (e.g. color: red; border: 1px solid)");
+        css.setTypeface(android.graphics.Typeface.MONOSPACE);
+        css.setTextSize(12.5f);
+        css.setTextColor(Fx.txt(this));
+        css.setHintTextColor(Fx.dim(this));
+        css.setMinLines(2);
+        css.setGravity(Gravity.TOP);
+        try { css.setBackground(com.bolt.browser.util.ZenTokens.pillBg(this)); } catch (Throwable ignored) {}
+        css.setPadding(Fx.dp(this, 14), Fx.dp(this, 10), Fx.dp(this, 14), Fx.dp(this, 10));
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-1, -2);
+        clp.topMargin = Fx.dp(this, 10);
+        body.addView(css, clp);
+
+        final EditText html = new EditText(this);
+        html.setHint("outerHTML — replace the element wholesale");
+        html.setTypeface(android.graphics.Typeface.MONOSPACE);
+        html.setTextSize(12.5f);
+        html.setTextColor(Fx.txt(this));
+        html.setHintTextColor(Fx.dim(this));
+        html.setMinLines(2);
+        html.setGravity(Gravity.TOP);
+        try { html.setBackground(com.bolt.browser.util.ZenTokens.pillBg(this)); } catch (Throwable ignored) {}
+        html.setPadding(Fx.dp(this, 14), Fx.dp(this, 10), Fx.dp(this, 14), Fx.dp(this, 10));
+        LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(-1, -2);
+        hlp.topMargin = Fx.dp(this, 8);
+        body.addView(html, hlp);
+
+        final EditText js = new EditText(this);
+        js.setHint("run JS — the element is $0 (e.g. $0.click())");
+        js.setTypeface(android.graphics.Typeface.MONOSPACE);
+        js.setTextSize(12.5f);
+        js.setTextColor(Fx.txt(this));
+        js.setHintTextColor(Fx.dim(this));
+        js.setSingleLine();
+        try { js.setBackground(com.bolt.browser.util.ZenTokens.pillBg(this)); } catch (Throwable ignored) {}
+        js.setPadding(Fx.dp(this, 14), Fx.dp(this, 10), Fx.dp(this, 14), Fx.dp(this, 10));
+        LinearLayout.LayoutParams jlp = new LinearLayout.LayoutParams(-1, -2);
+        jlp.topMargin = Fx.dp(this, 8);
+        body.addView(js, jlp);
+
+        // the prefill read (async: the page answers with the live values)
+        w.evaluateJavascript("(function(){try{var e=document.querySelector("
+                + addr + ");if(!e)return JSON.stringify(null);"
+                + "return JSON.stringify({css:e.style.cssText||'',"
+                + "html:e.outerHTML.slice(0,2000),text:(e.textContent||'').trim().slice(0,500)});"
+                + "}catch(x){return JSON.stringify(null)}})()", res -> runOnUiThread(() -> {
+            try {
+                if (res != null && !"null".equals(res)) {
+                    org.json.JSONObject o = new org.json.JSONObject(res);
+                    if (css.getText().length() == 0 && o.has("css"))
+                        css.setText(o.optString("css"));
+                    if (o.has("html")) html.setText(o.optString("html"));
+                }
+            } catch (Throwable ignored) {}
+        }));
+
+        // the action row: Apply style / Apply HTML / Run / Hide / Remove / Block
+        android.widget.Button applyCss = Ui.filled(this, "Apply style");
+        applyCss.setOnClickListener(v -> {
+            Ui.tap(v);
+            evalOnPage("(function(){try{var e=document.querySelector("
+                    + addr + ");if(e)e.style.cssText=" + jsString(css.getText().toString())
+                    + ";}catch(x){}})()");
+        });
+        LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(-1, Fx.dp(this, 46));
+        alp.topMargin = Fx.dp(this, 12);
+        body.addView(applyCss, alp);
+
+        android.widget.Button applyHtml = Ui.filled(this, "Replace HTML");
+        applyHtml.setOnClickListener(v -> {
+            Ui.tap(v);
+            evalOnPage("(function(){try{var e=document.querySelector("
+                    + addr + ");if(e){var s=document.createElement('div');"
+                    + "s.innerHTML=" + jsString(html.getText().toString()) + ";"
+                    + "e.replaceWith.apply(e,Array.prototype.slice.call(s.childNodes));}}catch(x){}})()");
+        });
+        LinearLayout.LayoutParams ahlp = new LinearLayout.LayoutParams(-1, Fx.dp(this, 46));
+        ahlp.topMargin = Fx.dp(this, 8);
+        body.addView(applyHtml, ahlp);
+
+        android.widget.Button runJs = Ui.filled(this, "Run JS on $0");
+        runJs.setOnClickListener(v -> {
+            Ui.tap(v);
+            String code = js.getText().toString();
+            if (code.isEmpty()) return;
+            evalOnPage("(function(){try{var $0=document.querySelector("
+                    + addr + ");if($0){var r=(function(){" + code + "})();"
+                    + "console.log('[Bolt $0] ' + String(r));}}catch(x){}})()");
+        });
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, Fx.dp(this, 46));
+        rlp.topMargin = Fx.dp(this, 8);
+        body.addView(runJs, rlp);
+
+        LinearLayout actRow = new LinearLayout(this);
+        actRow.setOrientation(LinearLayout.HORIZONTAL);
+        actRow.setGravity(Gravity.CENTER_VERTICAL);
+        String[] acts = { "Hide", "Unhide", "Remove" };
+        final Runnable[] fns = {
+                () -> evalOnPage("(function(){try{var e=document.querySelector("
+                        + addr + ");if(e)e.style.display='none';}catch(x){}})()"),
+                () -> evalOnPage("(function(){try{var e=document.querySelector("
+                        + addr + ");if(e)e.style.display='';}catch(x){}})()"),
+                () -> evalOnPage("(function(){try{var e=document.querySelector("
+                        + addr + ");if(e)e.remove();}catch(x){}})()")
+        };
+        for (int i = 0; i < acts.length; i++) {
+            final int ix = i;
+            TextView a = new TextView(this);
+            a.setText(acts[i]);
+            a.setTextSize(13f);
+            a.setTypeface(Ui.medium());
+            a.setTextColor(Fx.accent(this));
+            a.setPadding(Fx.dp(this, 10), Fx.dp(this, 10), Fx.dp(this, 10), Fx.dp(this, 10));
+            a.setOnClickListener(v -> {
+                Ui.tap(v);
+                fns[ix].run();
+            });
+            actRow.addView(a, new LinearLayout.LayoutParams(-2, -2));
+        }
+        TextView blk = new TextView(this);
+        blk.setText("Block forever");
+        blk.setTextSize(13f);
+        blk.setTypeface(Ui.medium());
+        blk.setTextColor(0xFFE5484D);
+        blk.setPadding(Fx.dp(this, 10), Fx.dp(this, 10), Fx.dp(this, 10), Fx.dp(this, 10));
+        blk.setOnClickListener(v -> {
+            Ui.tap(v);
+            String host = "";
+            try { host = com.bolt.browser.util.Fx.hostOf(w.getUrl()); } catch (Throwable ignored) {}
+            if (!host.isEmpty()) {
+                com.bolt.browser.util.Prefs.get(this).addZap(host, sel);
+                evalOnPage("(function(){try{document.querySelectorAll('"
+                        + sel.replace("'", "\\'") + "').forEach(function(e){e.remove();});}catch(x){}})()");
+                Fx.toast(this, "Hidden on " + host);
+            }
+        });
+        actRow.addView(blk, new LinearLayout.LayoutParams(-2, -2));
+        LinearLayout.LayoutParams arlp = new LinearLayout.LayoutParams(-1, -2);
+        arlp.topMargin = Fx.dp(this, 6);
+        body.addView(actRow, arlp);
+
+        TextView closeRow = new TextView(this);
+        closeRow.setText(R.string.close);
+        closeRow.setTextSize(13.5f);
+        closeRow.setTextColor(Fx.dim(this));
+        closeRow.setPadding(Fx.dp(this, 4), Fx.dp(this, 14), Fx.dp(this, 4), Fx.dp(this, 6));
+        closeRow.setOnClickListener(v -> {
+            Ui.tap(v);
+            if (sheet[0] != null) sheet[0].dismiss();
+        });
+        body.addView(closeRow, new LinearLayout.LayoutParams(-2, -2));
+
+        sheet[0] = com.bolt.browser.util.Ui.showSheet(this, body);
+    }
+
+    /** run JS on the live page (the editor's execution door). */
+    private void evalOnPage(String js) {
+        try {
+            android.webkit.WebView w = DevLog.liveWeb();
+            if (w == null) {
+                Fx.toast(this, "No live page");
+                return;
+            }
+            w.evaluateJavascript(js, null);
+        } catch (Throwable t) {
+            Fx.toast(this, "Eval failed");
+        }
+    }
+
+    /** JSON-quote a raw string into JS source. */
+    private static String jsString(String s) {
+        try {
+            org.json.JSONObject o = new org.json.JSONObject();
+            o.put("v", s == null ? "" : s);
+            String j = o.toString();
+            int c = j.indexOf(':');
+            return j.substring(c + 1, j.length() - 1);
+        } catch (Throwable t) {
+            return "''";
         }
     }
 
@@ -510,6 +768,14 @@ public class DevToolsActivity extends Activity {
         addFact("User agent", ua);
         String js = w == null ? "" : String.valueOf(w.getSettings().getJavaScriptEnabled());
         addFact("JavaScript", js);
+        // v1.4.37-beta20 (P3): the pick handle state — the $0 convention's
+        // honest read-back
+        try {
+            if (w != null) {
+                addFact("$0", "the last picked element — Console and the "
+                        + "element editor address it as $0");
+            }
+        } catch (Throwable ignored) {}
     }
 
     private void addFact(String k, String v) {

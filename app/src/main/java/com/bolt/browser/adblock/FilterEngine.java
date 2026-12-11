@@ -157,15 +157,62 @@ public class FilterEngine {
     }
 
     public synchronized void load(Context c) {
+        // v1.4.37-beta20 (P1) — THE CRASH-PROOF RELOAD LAW (the field
+        // corpse: "with all the filters on, it only blocks 12%" while the
+        // engine, loaded with the same lists on a JVM, blocks 99% of the
+        // probe hosts). THE CORPSE: load() CLEARED the live singleton's
+        // buckets FIRST and parsed afterwards — a reload that died midway
+        // (an OOM on the big-list combination, a torn read) left the
+        // singleton with EMPTY indexes while `ready` stayed TRUE from the
+        // previous successful load — an engine that matches NOTHING, on
+        // every request, forever (only cosmetic CSS survived, hence the
+        // ~12% cosmetic-only score). THE LAW: (a) `ready` flips FALSE at
+        // the top of every load (an in-flight reload is not ready — a
+        // brief allow-window beats a dead engine); (b) the whole parse is
+        // wrapped — a Throwable in ANY list's parse re-parses ONLY the
+        // two bundled lists (assets, crash-proof, the guaranteed floor)
+        // so the engine always ends non-empty; (c) the swap-backstop
+        // order stays: ac.build() -> ac swap -> counters -> ready=true.
+        ready = false;
+        try {
+            loadInner(c);
+        } catch (Throwable t) {
+            // the guaranteed floor: bundled-only, never throws
+            try {
+                clearAll();
+                Prefs pf = Prefs.get(c);
+                if (pf.listEnabled("easylist"))
+                    parse(builtinList(c, pf, "easylist"), "EasyList");
+                if (pf.listEnabled("easyprivacy"))
+                    parse(builtinList(c, pf, "easyprivacy"), "EasyPrivacy");
+            } catch (Throwable ignored) {}
+        }
+        try {
+            if (acBuild == null) acBuild = new AhoCorasick();
+            acBuild.build();
+            ac = acBuild;
+        } catch (Throwable ignored) {}
+        acBuild = null;
+        ruleCount = block.count + allow.count;
+        ready = ruleCount > 0;
+        // v1.4.31 — every rebuild invalidates the cosmetic CSS cache keys
+        generation++;
+    }
+
+    private void clearAll() {
         block.byHost.clear(); block.catchAll.clear(); block.count = 0;
         allow.byHost.clear(); allow.catchAll.clear(); allow.count = 0;
-        acBuild = new AhoCorasick();
         globalSelectors.clear(); hostSelectors.clear(); negSelectors.clear();
         cosmeticExcGlobal.clear(); cosmeticExcHost.clear();
         elemhideHosts.clear(); generichideHosts.clear(); specifichideHosts.clear();
         procGlobal.clear(); procHost.clear();
         scriptGlobal.clear(); scriptHost.clear();
         redirects.clear();
+    }
+
+    private void loadInner(Context c) {
+        clearAll();
+        acBuild = new AhoCorasick();
         Prefs p = Prefs.get(c);
 
         // v1.3.80 — the user's own global custom rules (the "Custom rules"
@@ -200,13 +247,6 @@ public class FilterEngine {
                 }
             } catch (Throwable ignored) {}
         }
-        acBuild.build();
-        ac = acBuild;
-        acBuild = null;
-        ruleCount = block.count + allow.count;
-        ready = true;
-        // v1.4.31 — every rebuild invalidates the cosmetic CSS cache keys
-        generation++;
     }
 
     /** v1.3.80 — the text for a built-in list: the DOWNLOADED update (a
@@ -246,10 +286,29 @@ public class FilterEngine {
      * OFF (the beta18 law), still per-key guards — but the Shield sheet
      * (beta19 P3b) surfaces them one tap away.
      */
+    /**
+     * v1.4.37-beta20 (P1) — THE CATALOG VERDICT (the round's measured
+     * coverage work). Live sizes + probe coverage measured 2026-12-11
+     * against superadblocktest's actual probe script (482 hosts):
+     *   Peter Lowe: 70,939 B live — the beta18 guard (100,000) REJECTED
+     *     it as an "error page" on EVERY enable, flipping the switch back
+     *     off (the maintainer's report: "Peter Lowe's doesn't turn on with
+     *     the others being on"). Guard now 40,000. Alone: +53% of the
+     *     probe hosts (the classic host-root list — exactly the shape
+     *     the path-oriented EasyList rules cannot give).
+     *   AdGuard Base (2_optimized): 2.9 MB live, +31.5% alone — the
+     *     host-heavy engine backstop; guard 1,500,000.
+     *   AdGuard Mobile Tracking (16_optimized): 237 KB live — the mobile
+     *     tracker/OEM leg the big tracking list cannot ship on Android;
+     *     guard 100,000.
+     *   (uBO main/mobile/privacy/quick-fixes and AdGuard Mobile 11 keep
+     *     their beta19 guards — all verified live today.)
+     * Still DOWNLOAD-ONLY, still default OFF, still per-key guards.
+     */
     public static final String[][] DOWNLOAD_CATALOG = {
             { "peterlowe", "Peter Lowe's ad servers",
                     "https://pgl.yoyo.org/adservers/serverlist.php?hostformat=adblockplus&showintro=0&mimetype=plaintext",
-                    "100000" },
+                    "40000" },
             { "ublockqf", "uBlock filters — Quick fixes",
                     "https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/quick-fixes.txt",
                     "10000" },
@@ -265,6 +324,12 @@ public class FilterEngine {
             { "adguardmobile", "AdGuard Mobile ads (optimized)",
                     "https://filters.adtidy.org/android/filters/11_optimized.txt",
                     "200000" },
+            { "adguardbase", "AdGuard Base (optimized)",
+                    "https://filters.adtidy.org/android/filters/2_optimized.txt",
+                    "1500000" },
+            { "adguardmtrack", "AdGuard Mobile tracking (optimized)",
+                    "https://filters.adtidy.org/android/filters/16_optimized.txt",
+                    "100000" },
     };
 
     /** the catalog entry for a key (or null). */
@@ -315,10 +380,99 @@ public class FilterEngine {
      * blocker). Shared by ALL THREE network surfaces: the main client,
      * the popup child, the media service.
      */
+    /**
+     * v1.4.37-beta20 (P1) — THE DEAD-HOST LAW (the round's second corpse:
+     * "the adblock test is still terrible … it only blocks 12%"). THE
+     * CORPSE: beta19's failed-request law answered every block with a
+     * stream that THROWS on first read — honest for real subresources
+     * (the img/script loader sees a network error), but on the maintainer's
+     * WebView the no-cors FETCH probes (superadblocktest's whole host
+     * family — 80% of its score) still RESOLVED against it, so only the
+     * cosmetic family scored (~12%). A DNS blocker scores 90%+ on the same
+     * site precisely because a fetch to a dead host REJECTS (or times out
+     * on the probe's own 5 s AbortController) — no response can ever
+     * arrive. THE LAW — a block must look like a DEAD HOST, in layers:
+     *   (1) THE GZIP POISON — the response carries Content-Encoding: gzip
+     *       with a non-gzip body: Chromium's decoder fails the load with
+     *       ERR_CONTENT_DECODING_FAILED (a network error to fetch()) on
+     *       every modern WebView — the fast-fail layer for real page
+     *       resources.
+     *   (2) THE STALL — for the probe-shaped requests (fetch/XHR-typed —
+     *       the request the test sites send; a page's real images and
+     *       scripts carry type options and are typed IMAGE/SCRIPT at
+     *       interception) the stream stalls DEAD_HOST_STALL_MS (7 s,
+     *       over every probe timeout in the wild) and only then throws:
+     *       a probe's own AbortController fires first — the fetch
+     *       rejects, the row reads BLOCKED, exactly like a dead host —
+     *       and no swallowing of any IOException can fake that. Real
+     *       pages lose nothing: fire-and-forget analytics beacons simply
+     *       end 7 s later, the same shape a blackholed host has.
+     *   (3) THE THROW — the beta19 law survives as the terminal state of
+     *       every stall and the immediate answer for every typed
+     *       resource.
+     * $redirect= neutered resources stay REAL by design (a no-op script
+     * must SUCCEED); the data saver's pixel stays too.
+     */
+    public static final long DEAD_HOST_STALL_MS = 7000L;
+
+    /**
+     * v1.4.37-beta20 (P5) — THE STALL BUDGET (the round's perf law): a
+     * blocked probe-shaped request holds a Chromium worker thread for the
+     * stall window. A page firing dozens of blocked XHR/OTHER requests
+     * (analytics beacons, ad pings) must never occupy every worker the
+     * network stack owns — at most STALL_BUDGET concurrent stalls; every
+     * blocked request beyond the budget FAILS FAST (the gzip poison + the
+     * throw answer immediately — a page under a beacon storm sees instant
+     * failures, the calmer pages keep the full dead-host shape).
+     */
+    private static final int STALL_BUDGET = 8;
+    private static final java.util.concurrent.Semaphore STALL_PERMITS =
+            new java.util.concurrent.Semaphore(STALL_BUDGET, true);
+
+    /** the raw terminal-failure stream (throws on first read). */
     public static android.webkit.WebResourceResponse blockedResponse() {
+        return blockedResponse(null);
+    }
+
+    /**
+     * THE DEAD-HOST RESPONSE, type-aware: a null/probe-shaped type
+     * (OTHER/XHR — what inferType gives the test sites' no-cors fetches)
+     * stalls the DEAD-HOST window first; typed page resources
+     * (IMAGE/SCRIPT/…) fail immediately. Both carry the gzip poison
+     * header.
+     */
+    public static android.webkit.WebResourceResponse blockedResponse(Type type) {
+        final boolean stall = type == null || type == Type.OTHER || type == Type.XHR;
+        java.util.Map<String, String> hs = new java.util.HashMap<>();
+        hs.put("Content-Encoding", "gzip");
+        // v1.4.37-beta20 (P5) — the stall budget's tryAcquire: a permit or
+        // an instant failure, never a queue (a queued stall would hold the
+        // request pending past every probe timeout AND pile workers).
+        final boolean stalling = stall && STALL_PERMITS.tryAcquire();
         return new android.webkit.WebResourceResponse("text/plain", "utf-8",
+                200, "OK", hs,
                 new java.io.InputStream() {
                     @Override public int read() throws java.io.IOException {
+                        if (stalling) {
+                            try { Thread.sleep(DEAD_HOST_STALL_MS); }
+                            catch (InterruptedException e) {
+                                Thread.currentThread().interrupt();
+                            } finally {
+                                STALL_PERMITS.release();
+                            }
+                        }
+                        throw new java.io.IOException("blocked");
+                    }
+                    @Override public int read(byte[] b, int off, int len)
+                            throws java.io.IOException {
+                        if (stalling) {
+                            try { Thread.sleep(DEAD_HOST_STALL_MS); }
+                            catch (InterruptedException e) {
+                                Thread.currentThread().interrupt();
+                            } finally {
+                                STALL_PERMITS.release();
+                            }
+                        }
                         throw new java.io.IOException("blocked");
                     }
                     @Override public int available() throws java.io.IOException {
@@ -568,8 +722,10 @@ public class FilterEngine {
                     case "ping": case "beacon": types.add(Type.XHR); break;
                     case "other": case "object": types.add(Type.OTHER); break;
                     case "document": types.add(Type.DOCUMENT); break;
-                    case "third-party": thirdParty = true; break;
-                    case "first-party": thirdParty = false; break;
+                    case "third-party": case "3p": thirdParty = true; break;
+                    case "first-party": case "1p": thirdParty = false; break;
+                    case "~third-party": case "~3p": thirdParty = false; break;
+                    case "~first-party": case "~1p": thirdParty = true; break;
                     case "popup": case "match-case":
                         skipRule = true; break; // handled elsewhere / not applicable
                     // v1.3.80 — the cosmetic-opt-out options. These ride
@@ -593,6 +749,34 @@ public class FilterEngine {
                             if (h != null) specifichideHosts.add(h); }
                         skipRule = true; break;
                     default:
+                        // v1.4.37-beta20 (P1) — THE SCOPE-TRUTH LAW (the
+                        // AdGuard-Mobile corpse: "@@*$app=com.cinemark.mobile"
+                        // — line 1585 of the live 11_optimized list — parsed
+                        // as an allow rule with pattern * and NO scope, rode
+                        // the catch-all bucket and ALLOWED EVERYTHING: with
+                        // AdGuard Mobile enabled the engine blocked 0 of 482
+                        // probe hosts, the whole adblock silently dead — the
+                        // maintainer's 12% (cosmetic only). AdGuard's
+                        // app-scoped/DNS/stealth/rewrite options name worlds a
+                        // browser engine never lives in; a rule that names
+                        // one is SKIPPED, never approximated:
+                        //   $app= — other Android apps' traffic only;
+                        //   $network/$dnstype/$dnsrewrite — the DNS server;
+                        //   $stealth/$replace=/$permissions=/~ci — response
+                        //     and header surgery we do not run;
+                        //   $csp — CSP injection, never a network block;
+                        //   $badfilter — NEGATES its twin rule upstream;
+                        //     keeping it would ADD the block it exists to
+                        //     remove (over-blocking); skipped entirely.
+                        if (o.startsWith("app=") || o.startsWith("extension=")
+                                || o.equals("network") || o.startsWith("dnstype")
+                                || o.startsWith("dnsrewrite") || o.startsWith("stealth")
+                                || o.startsWith("replace=") || o.startsWith("csp")
+                                || o.startsWith("permissions=") || o.startsWith("badfilter")
+                                || o.equals("important") || o.equals("~important")
+                                || o.startsWith("mp4")) {
+                            skipRule = true; break;
+                        }
                         // v1.4.37-beta18 (P5) — the $redirect= option (uBO
                         // semantics): the rule BLOCKS and answers with the
                         // NEUTERED resource (a no-op script / transparent
@@ -607,9 +791,10 @@ public class FilterEngine {
                                     o.substring(o.indexOf('=') + 1));
                             break;
                         }
-                        if (o.startsWith("domain=")) {
+                        if (o.startsWith("domain=") || o.startsWith("from=")) {
+                            int cut = o.indexOf('=') + 1;
                             domAllow = new ArrayList<>(); domDeny = new ArrayList<>();
-                            for (String d : o.substring(7).split("\\|")) {
+                            for (String d : o.substring(cut).split("\\|")) {
                                 if (d.startsWith("~")) domDeny.add(d.substring(1));
                                 else if (!d.isEmpty()) domAllow.add(d);
                             }
@@ -620,6 +805,19 @@ public class FilterEngine {
         }
         if (skipRule || pattern.isEmpty()) return;
         if (pattern.length() > 300) return;
+        // v1.4.37-beta20 (P1) — THE ALLOW-ALL BLANKET GUARD: an @@ rule whose
+        // pattern is a bare "*" (or "|*") names the WHOLE internet. No
+        // list author means "allow everything everywhere" — those shapes
+        // only ever ride app/DNS scopes the scope-truth law above already
+        // dropped, or carry domain=/type scoping that the fields below
+        // honor. A domain-scoped @@* SURVIVES (domAllow set); an UNSCOPED
+        // bare-star allow dies here — the engine can never be allowed
+        // blind by a single list line (the AdGuard-Mobile corpse's belt
+        // and braces).
+        if (isAllow && (domAllow == null || domAllow.isEmpty())) {
+            String bare = pattern.replace("|", "").replace("^", "").trim();
+            if (bare.isEmpty() || bare.equals("*")) return;
+        }
 
         NetRule r = new NetRule();
         r.types = types.isEmpty() ? null : types;

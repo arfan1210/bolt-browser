@@ -9,7 +9,7 @@ the hand-built matrix, the active-array padding, the stream pickers) is
 RETIRED from the live path. The scanner-era pins re-point to the new
 reality: the old anchors must be GONE (absence is the strongest pin), the
 CameraX wiring must be PRESENT, and the version pins sweep 150/1.4.36 ->
-166/1.4.37-beta19 (+ the About slides).
+167/1.4.37-beta20 (+ the About slides).
 
 Every edit carries the dated note; nothing is deleted silently.
 """

@@ -11,6 +11,8 @@ import android.view.ViewGroup;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.bolt.browser.R;
+
 import java.util.Random;
 
 /**
@@ -58,6 +60,12 @@ public final class TransitionFx {
     public static final int SLIDE = 0;
     public static final int FADE = 1;
     public static final int SNAP = 2;
+
+    /** v1.4.37-beta20 (P2) — THE FINER-DUST CAPS (twice the samples of the
+     *  beta19 round; each grain rides ~half the cell — the maintainer's
+     *  "make the disintegrated particles smaller"). */
+    private static final int SHEET_CAP = 1440;
+    private static final int BAR_CAP = 560;
 
     private TransitionFx() {}
 
@@ -178,17 +186,33 @@ public final class TransitionFx {
      * router passes the decor): a decor has no parent, so the overlay
      * rides INSIDE it, positioned over — and hiding — its content frame
      * (hiding the decor itself would hide the dust with it).
+     *
+     * v1.4.37-beta20 (P2) — THE PANEL-ONLY LAW (the field report: "is
+     * buggy and disintegrates the entire screen many times instead of the
+     * specific elements/menu"). THE CORPSES: (a) the decor-case anchor
+     * was the window's CONTENT FRAME — on a full-screen dialog window
+     * (and on any Android build that sizes the decor full-screen for a
+     * wrap-content window) the raster and the overlay covered the whole
+     * screen, not the menu; (b) the overlay's LayoutParams propagated the
+     * target's OWN params — MATCH_PARENT values widened the dust layer to
+     * the whole window even when the anchor was measured small. THE LAW:
+     * the anchor is the DEEPEST visible child chain — the actual panel
+     * (the SwipeDismissLayout's child, or the first visible child of the
+     * content frame) — and the overlay is ALWAYS built from the target's
+     * MEASURED width/height at its left/top offset, never from its
+     * LayoutParams. The veil/dim layers that ride the decor never enter
+     * the raster again.
      */
     public static void snapDismiss(final Dialog d, View target) {
         try {
-            View anchor = target;
+            View anchor = deepestPanel(target);
             ViewGroup parent = parentOf(anchor);
             if (parent == null) {
-                // target is a root view (the decor): the dust rides inside it
-                anchor = target.findViewById(android.R.id.content);
+                // anchor is a root view (the decor): the dust rides inside it
+                anchor = deepestPanel(anchor);
                 parent = (ViewGroup) target;
             }
-            List<Particle> ps = sample(anchor, 720);
+            List<Particle> ps = sample(anchor, SHEET_CAP);
             if (parent == null || ps == null || ps.isEmpty()) { d.dismiss(); return; }
             runSnap(parent, anchor, ps, 700L, () -> {
                 try { d.dismiss(); } catch (Throwable ignored) {}
@@ -196,6 +220,77 @@ public final class TransitionFx {
             anchor.setVisibility(View.INVISIBLE);
         } catch (Throwable t) {
             try { d.dismiss(); } catch (Throwable ignored) {}
+        }
+    }
+
+    /**
+     * THE PANEL SEEKER (the panel-only law's instrument): walk down from
+     * [root] through single-visible-child containers until the view that
+     * IS the visible panel (the sheet body) is found. A SwipeDismissLayout
+     * or a content frame wrapping one sheet child resolves to that child.
+     * Veil-ish children (the night veils, the dim layers — flat
+     * semi-transparent full-bleed tints) are NEVER counted as the panel
+     * and NEVER entered, so they can neither become the anchor nor ride
+     * the raster's parent chain.
+     */
+    private static View deepestPanel(View root) {
+        try {
+            View v = root;
+            for (int i = 0; i < 8 && v instanceof ViewGroup; i++) {
+                ViewGroup g = (ViewGroup) v;
+                View only = null;
+                int vis = 0;
+                for (int k = 0; k < g.getChildCount(); k++) {
+                    View c = g.getChildAt(k);
+                    if (c.getVisibility() != View.VISIBLE) continue;
+                    if (isVeilish(c, g)) continue;   // tints never count
+                    if (c.getWidth() <= 0 || c.getHeight() <= 0) continue;
+                    vis++;
+                    only = c;
+                }
+                if (vis != 1) break;
+                if (only == null || only == v) break;
+                v = only;
+            }
+            return v;
+        } catch (Throwable t) {
+            return root;
+        }
+    }
+
+    /**
+     * v1.4.37-beta20 (P2) — the veil test: a full-bleed, childless view
+     * whose background is a FLAT semi-transparent ColorDrawable is a tint
+     * layer (NightScreen's amber/black veils, dim overlays) — not content.
+     * Those are exactly the layers whose pixels painted the "entire screen
+     * disintegrates" corpse when they entered the raster.
+     */
+    private static boolean isVeilish(View v, ViewGroup parent) {
+        try {
+            if (v instanceof ViewGroup && ((ViewGroup) v).getChildCount() != 0) {
+                return false;   // a container with children is content, not a tint
+            }
+            if (!(v.getBackground() instanceof android.graphics.drawable.ColorDrawable)) {
+                return false;
+            }
+            android.graphics.drawable.ColorDrawable cd =
+                    (android.graphics.drawable.ColorDrawable) v.getBackground();
+            int a = (cd.getColor() >>> 24) & 0xFF;
+            if (a >= 250) return false;    // fully opaque = a real surface
+            return fullBleed(v, parent);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** does [v] span its parent's full area (the tint layer shape)? */
+    private static boolean fullBleed(View v, ViewGroup parent) {
+        try {
+            return parent == null || (v.getLeft() <= 0 && v.getTop() <= 0
+                    && v.getRight() >= parent.getWidth() - 1
+                    && v.getBottom() >= parent.getHeight() - 1);
+        } catch (Throwable t) {
+            return false;
         }
     }
 
@@ -209,25 +304,39 @@ public final class TransitionFx {
      */
     public static void snapBars(View topBar, View bottomBar, final Runnable gone) {
         try {
+            long now = android.os.SystemClock.elapsedRealtime();
+            // v1.4.37-beta20 (P2) — THE RE-ARM COOLDOWN (the field report:
+            // the dust fired "many times" — every scroll bounce re-armed
+            // the bar hide and each arm dusted again, one storm per fling
+            // beat). One storm per cooldown window per bar pair; the hide
+            // itself always runs.
+            if (now - lastBarSnap < 650L) {
+                if (gone != null) gone.run();
+                return;
+            }
             if (topBar != null && topBar.getVisibility() == View.VISIBLE
                     && topBar.getWidth() > 0) {
-                List<Particle> ps = sample(topBar, 300);
+                List<Particle> ps = sample(topBar, BAR_CAP);
                 ViewGroup p = parentOf(topBar);
                 if (ps != null && !ps.isEmpty() && p != null)
                     runSnap(p, topBar, ps, 560L, null);
             }
             if (bottomBar != null && bottomBar.getVisibility() == View.VISIBLE
                     && bottomBar.getWidth() > 0) {
-                List<Particle> ps = sample(bottomBar, 300);
+                List<Particle> ps = sample(bottomBar, BAR_CAP);
                 ViewGroup p = parentOf(bottomBar);
                 if (ps != null && !ps.isEmpty() && p != null)
                     runSnap(p, bottomBar, ps, 560L, null);
             }
+            lastBarSnap = now;
             if (gone != null) gone.run();
         } catch (Throwable t) {
             if (gone != null) gone.run();
         }
     }
+
+    /** the bar-dust cooldown stamp (one storm per window). */
+    private static volatile long lastBarSnap = 0L;
 
     /** the target's parent as a ViewGroup (or null). */
     private static ViewGroup parentOf(View v) {
@@ -239,7 +348,15 @@ public final class TransitionFx {
     }
 
     /** rasterize [v] and sample its opaque pixels into particles
-     *  (target-LOCAL coordinates; at most [cap] particles). */
+     *  (target-LOCAL coordinates; at most [cap] particles).
+     *
+     *  v1.4.37-beta20 (P2) — THE FINER DUST (the maintainer's explicit
+     *  ask: "make the disintegrated particles smaller"). The caps double
+     *  (sheets 720 -> 1440, bars 300 -> 560) and each particle's radius
+     *  now rides at 0.30–0.55 of its cell (was 0.55–1.05) — the dust is
+     *  visibly finer sand, not the chunky beta19 flakes; the initial
+     *  seamless cover accepts the dottier start (the real view hides the
+     *  same frame, so the dots read as the disintegration's first beat). */
     private static List<Particle> sample(View v, int cap) {
         try {
             if (v.getWidth() <= 0 || v.getHeight() <= 0) return null;
@@ -248,20 +365,24 @@ public final class TransitionFx {
             Canvas c = new Canvas(bmp);
             v.draw(c);
             int w = bmp.getWidth(), h = bmp.getHeight();
-            // the cell: aim near the cap for this view's area
-            int cell = Math.max(4, (int) Math.round(
+            // the cell: aim near the cap for this view's area, floored at 6px
+            // (the finer-dust law: twice the samples, half the grain)
+            int cell = Math.max(6, (int) Math.round(
                     Math.sqrt((double) (w * h) / Math.max(1, cap))));
             List<Particle> out = new ArrayList<>();
             Random rnd = new Random(0x50DA42L);
             for (int y = cell / 2; y < h; y += cell) {
                 for (int x = cell / 2; x < w; x += cell) {
                     int col = bmp.getPixel(x, Math.min(y, h - 1));
-                    if ((col >>> 24) < 40) continue;   // transparent: nothing to dust
+                    // v1.4.37-beta20 (P2): the alpha floor doubles — a dim
+                    // scrim or veil at ~25% alpha is structure-less smear,
+                    // never dustable content; only real painted pixels ride
+                    if ((col >>> 24) < 96) continue;
                     Particle p = new Particle();
                     p.x0 = x;
                     p.y0 = y;
                     p.color = col;
-                    p.size = cell * (0.55f + rnd.nextFloat() * 0.5f);
+                    p.size = cell * (0.30f + rnd.nextFloat() * 0.25f);
                     // the drift: mostly UP with a sideways wander
                     p.vx = (rnd.nextFloat() - 0.5f) * 130f;
                     p.vy = -(40f + rnd.nextFloat() * 160f);
@@ -279,13 +400,33 @@ public final class TransitionFx {
     }
 
     /** the overlay: ONE view laid out exactly over [target] (same left,
-     *  top, size AND translation), ONE animator, removed at the end. */
+     *  top, MEASURED size AND translation), ONE animator, removed at the
+     *  end. v1.4.37-beta20 (P2) — THE MEASURED-GEOMETRY LAW: the overlay's
+     *  LayoutParams are built ONLY from the target's measured
+     *  getWidth()/getHeight() — the target's OWN LayoutParams (MATCH_PARENT
+     * forms) are NEVER propagated (the full-screen-overlay corpse of the
+     * panel-only law). */
     private static void runSnap(final ViewGroup parent, final View target,
                                 final List<Particle> ps, final long durMs,
                                 final Runnable end) {
         final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         final float[] frac = {0f};
         final int w = target.getWidth(), h = target.getHeight();
+        if (w <= 0 || h <= 0) {
+            if (end != null) end.run();
+            return;
+        }
+        // v1.4.37-beta20 (P2) — ONE DUST PER PARENT: a previous overlay on
+        // the same parent (a double-tap close, the overlays sweep) is
+        // removed first — two animators over one parent was the "many
+        // times" corpse's second half.
+        for (int i = parent.getChildCount() - 1; i >= 0; i--) {
+            View c = parent.getChildAt(i);
+            Object t = c.getTag(R.id.transition_dust);
+            if (t instanceof Boolean) {
+                try { parent.removeView(c); } catch (Throwable ignored) {}
+            }
+        }
         final View ov = new View(parent.getContext()) {
             @Override
             protected void onDraw(Canvas c) {
@@ -311,17 +452,11 @@ public final class TransitionFx {
         // dust never eats a tap
         ov.setClickable(false);
         ov.setFocusable(false);
-        final ViewGroup.LayoutParams lp = target.getLayoutParams();
-        final ViewGroup.LayoutParams nlp;
-        if (lp != null) {
-            nlp = new ViewGroup.MarginLayoutParams(lp.width, lp.height);
-        } else {
-            nlp = new ViewGroup.MarginLayoutParams(w, h);
-        }
-        if (nlp instanceof ViewGroup.MarginLayoutParams) {
-            ((ViewGroup.MarginLayoutParams) nlp).leftMargin = target.getLeft();
-            ((ViewGroup.MarginLayoutParams) nlp).topMargin = target.getTop();
-        }
+        ov.setTag(R.id.transition_dust, Boolean.TRUE);
+        final ViewGroup.LayoutParams nlp =
+                new ViewGroup.MarginLayoutParams(w, h);
+        ((ViewGroup.MarginLayoutParams) nlp).leftMargin = target.getLeft();
+        ((ViewGroup.MarginLayoutParams) nlp).topMargin = target.getTop();
         try {
             parent.addView(ov, nlp);
         } catch (Throwable t) {

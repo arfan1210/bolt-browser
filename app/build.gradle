@@ -231,8 +231,8 @@ android {
         // the download-only list catalog (Peter Lowe + the uBO quick
         // fixes) and the per-page BLOCK LOG (the site sheet's row).
         // Full mechanics: scripts/test_v1438.py (the 110th rung).
-        versionCode 166
-        versionName "1.4.37-beta19"
+        versionCode 167
+        versionName "1.4.37-beta20"
         // v1.3.73 — THE SIZE LAW (user-set): the base APK must stay super
         // light (≤ 5-6 MB). v1.3.72 shipped ML Kit's bundled OCR models and
         // hit 23.4 MB — that is out of budget. OCR is now on-demand

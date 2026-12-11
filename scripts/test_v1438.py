@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1438.py — the v1.4.37-beta18 gate (THE 4×3 + FONTS + TAB-SAFETY +
-EASIER-CLOSE + uBO ROUND; versionCode 166 / versionName "1.4.37-beta19").
+EASIER-CLOSE + uBO ROUND; versionCode 167 / versionName "1.4.37-beta20").
 The maintainer's round asks:
 
   A  P1 — THE 4×3 MATRIX LAW: "Lets make the quick settings 4*3 matrix
@@ -247,10 +247,14 @@ need('return new WebResourceResponse("image/gif", null,' in BA
      in BA,
      "redirectResponse: the neutered resources serve as typed "
      "WebResourceResponses (js/css/html/txt/gif/png/mp3/mp4)")
+# v1.4.37-beta20 DATED RE-POINT (2026-12-11, THE SITE-BOOST ROUND): the
+# payload's third leg grew the boost JS — the SAME one-registration law
+# holds; the scriptlets and the boost join the same document-start script.
 need("buildPayload(String css, String proc, String scriptlets)" in CDS
-     and "buildPayload(css, proc, sj);" in BA,
-     "the scriptlets ride the SAME document-start payload as the "
-     "cosmetic CSS (one registration, one law)")
+     and "buildPayload(css, proc, sj + (bj.isEmpty() ? \"\" : bj));" in BA,
+     "the scriptlets (and beta20's site-boost JS) ride the SAME "
+     "document-start payload as the cosmetic CSS (one registration, one "
+     "law)")
 need("DOWNLOAD_CATALOG" in FE and "peterlowe" in FE and "ublockqf" in FE,
      "the download-only catalog: Peter Lowe's + the uBO quick fixes")
 need("p.listEnabled(cat[0], false)" in FE,
@@ -276,9 +280,9 @@ need("Peter Lowe" in THIRD and "uBlock filters" in THIRD,
 
 print("F. THE VERSION PINS")
 print("-" * 64)
-need("versionCode 166" in GRADLE
-     and 'versionName "1.4.37-beta19"' in GRADLE,
-     "the badge pins versionCode 166 / versionName 1.4.37-beta18")
+need("versionCode 167" in GRADLE
+     and 'versionName "1.4.37-beta20"' in GRADLE,
+     "the badge pins versionCode 167 / versionName 1.4.37-beta18")
 
 print()
 if FAILS:

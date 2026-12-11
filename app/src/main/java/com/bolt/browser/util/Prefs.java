@@ -614,6 +614,26 @@ public class Prefs {
         return def;
     }
 
+    /**
+     * v1.4.37-beta20 (P6) — SITE BOOST'S string read (the QoL pick: "site
+     * boost"): a per-site string under the exact-host-first law (a boost
+     * stored on the exact host wins; a base entry covers the family). The
+     * CSS/JS payloads a boost edits are strings, and their length feeds
+     * the payload cache keys.
+     */
+    public String siteStr(String domain, String key, String def) {
+        if (domain != null && !domain.isEmpty()) {
+            JSONObject o = site(domain, false);
+            if (o.has(key)) return o.optString(key, def);
+            String base = Fx.baseDomain(domain);
+            if (base != null && !base.isEmpty() && !base.equals(domain)) {
+                o = site(base, false);
+                if (o.has(key)) return o.optString(key, def);
+            }
+        }
+        return def;
+    }
+
     public void setSite(String domain, String key, Object value) {
         if (domain == null || domain.isEmpty()) return;
         try {

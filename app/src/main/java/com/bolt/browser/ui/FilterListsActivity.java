@@ -130,23 +130,32 @@ public class FilterListsActivity extends BaseListActivity {
             if (enable && !f.exists()) {
                 Fx.toast(this, "Downloading " + name + "…");
                 new Thread(() -> {
+                    String why = "";
                     try {
                         String txt = downloadText(FilterEngine.builtinUpdateUrl(key));
                         String[] cat = FilterEngine.catalogEntry(key);
                         long guard = cat != null ? Long.parseLong(cat[3]) : 100_000L;
-                        if (txt != null && txt.length() > guard) {
+                        if (txt == null) {
+                            why = "download failed — check connection";
+                            prefs.setListEnabled(key, false);
+                        } else if (txt.length() > guard) {
                             Fx.writeText(f, txt);
                             prefs.set("listTs_" + key, System.currentTimeMillis());
                         } else {
                             // the download failed the guard — the switch
                             // goes back off rather than claiming a list
                             // that is not there
+                            why = "download too small (" + txt.length() / 1000
+                                    + " KB) — update the app";
                             prefs.setListEnabled(key, false);
                         }
-                    } catch (Throwable ignored) {
+                    } catch (Throwable t) {
+                        why = "download failed";
                         prefs.setListEnabled(key, false);
                     }
+                    final String fail = why;
                     runOnUiThread(() -> {
+                        if (!fail.isEmpty()) Fx.toast(this, name + ": " + fail);
                         FilterEngine.warmAsync(this);
                         refresh();
                     });
