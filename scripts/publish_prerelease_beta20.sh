@@ -27,7 +27,7 @@
 #   1. GHTOKEN  — export GHTOKEN=... (or /home/z/my-project/.ghtoken)
 #   2. the REAL signed APK at $BASE/download/Bolt-v1.4.37-beta20.apk — built
 #      with the maintainer's key (the keystore cert must verify
-#      bcd57eb42ca770a340f78ad64b56999d6238f88ab204cc8c787ee46082938ae4
+#      bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4
 #      BEFORE any publish — the script refuses a wrong-cert or
 #      wrong-version APK by the pinned checks below)
 set -e
@@ -45,7 +45,7 @@ SRC_PUSH="https://x-access-token:${TOK}@github.com/arfan1210/bolt-browser.git"
 TAG="v1.4.37-beta20"
 VER="1.4.37-beta20"
 NAME="Bolt 1.4.37-beta20 — THE AD-BLOCK VERDICT + SNAP-PANEL + EDITABLE-DEVTOOLS + DARK-INPUT + SMART-GROUPS/SITE-BOOST ROUND: the silently-dead adblock found and fixed (the AdGuard Mobile blinder + Peter Lowe's guard), the dead-host block signal, the panel-only finer snap dust, editable DevTools elements with $0, the dark-mode input islands, smart tab groups + site boosts (FIELD TEST — do not treat as a release)"
-CERT_EXPECT="bcd57eb42ca770a340f78ad64b56999d6238f88ab204cc8c787ee46082938ae4"
+CERT_EXPECT="bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4"
 
 cd $REPO
 [ -z "$(git status --porcelain)" ] || { echo "ERROR: uncommitted changes"; exit 1; }
