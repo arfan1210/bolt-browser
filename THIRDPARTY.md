@@ -15,6 +15,17 @@ original headers intact. The license texts:
 [GPL-3.0](https://www.gnu.org/licenses/gpl-3.0.txt) ·
 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/legalcode.txt).
 
+## Optional downloaded filter lists (v1.4.37-beta18)
+
+These are NOT bundled — the user opts in from Filter Lists and the app
+downloads the live list at runtime (the Brave model). Nothing ships in
+the APK; the entries exist for attribution:
+
+| List | What | License | Upstream |
+|---|---|---|---|
+| Peter Lowe's ad servers list | Classic host-based ad server list | Free to use with attribution (see the list header) | https://pgl.yoyo.org/adservers/ |
+| uBlock filters — Quick fixes | uBO's anti-adblock and breakage-fix list | **GPL-3.0** (uAssets) | https://github.com/uBlockOrigin/uAssets |
+
 ## Dependencies (Apache-2.0)
 
 | Library | Version | License | Notes |

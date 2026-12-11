@@ -443,6 +443,16 @@ public class TabManager {
         // v1.4.37-beta17 (P5): the write rides the trash's own IO thread —
         // one read+prune+write per entry, OFF the UI thread.
         try { com.bolt.browser.util.TabTrash.onClose(appCtx, t); } catch (Throwable ignored) {}
+        // v1.4.37-beta18 (P3) — THE GROUP-RESIDUE SWEEP (the maintainer's
+        // report: "close tabs does not delete the tab groups"): the
+        // closed tab was its folder's LAST member -> the folder is deleted
+        // with it (a deliberately-CREATED empty folder survives — it never
+        // carried the closed tab's id)
+        if (t.groupId != 0) {
+            java.util.List<Tab> one = new java.util.ArrayList<>(1);
+            one.add(t);
+            pruneGroupsOf(one);
+        }
         // v1.3.36 — remember the closed tab for UNDO (the snackbar's
         // action): the WebView is destroyed below, so reopening re-builds it
         // from the tab's url (exactly like a process-death restore).
@@ -692,7 +702,41 @@ public class TabManager {
             tabs.clear();
             active = -1;
         }
+        // v1.4.37-beta18 (P3) — THE GROUP-RESIDUE SWEEP (the maintainer's
+        // report: "close tabs does not delete the tab groups"): every
+        // folder that HAD members in the closed snapshot is deleted with
+        // them (a deliberately-created empty folder — the drag target —
+        // survives; it carried no member). Without this the board kept
+        // listing orphaned folder rows over an empty board.
+        pruneGroupsOf(snapshot);
         save();
+    }
+
+    /**
+     * v1.4.37-beta18 (P3) — THE GROUP-RESIDUE SWEEP: after a close pass,
+     * delete every folder whose members ALL died in the pass. THE LAW:
+     * a folder's id enters the candidate set only via a CLOSED tab's
+     * groupId — a deliberately-created EMPTY folder (the drag target the
+     * user made from New group) never carries a member, so it never
+     * enters the set and always survives; a folder with ANY live member
+     * is spared by the live-membership check. The user's report ("close
+     * tabs does not delete the tab groups") named the residue: folders
+     * floating over an empty board after close-all / close-others.
+     */
+    public void pruneGroupsOf(List<Tab> closed) {
+        try {
+            if (closed == null || closed.isEmpty()) return;
+            java.util.HashSet<Long> gids = new java.util.HashSet<>();
+            synchronized (tabs) {
+                for (Tab t : closed) if (t != null && t.groupId != 0) gids.add(t.groupId);
+                if (gids.isEmpty()) return;
+                // any live member keeps its folder
+                for (Tab t : tabs) gids.remove(t.groupId);
+            }
+            for (long gid : gids) {
+                try { prefs.deleteGroup(gid); } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {}
     }
 
     // ---- groups ----

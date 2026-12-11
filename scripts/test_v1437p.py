@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1437p.py — the v1.4.37-beta15 gate (THE SMALLER-TILE + DOCK-BAR
-RESPONSIVENESS ROUND; versionCode 164 / versionName "1.4.37-beta17"; the
+RESPONSIVENESS ROUND; versionCode 165 / versionName "1.4.37-beta18"; the
 beta15 PRE-RELEASE on BOTH repos, /latest keeps serving 150/1.4.36). The
 maintainer's field round, five asks + the bug hunt:
 
@@ -33,7 +33,7 @@ maintainer's field round, five asks + the bug hunt:
      when loading sites and registering clicks" — the Motion tiers
      return to the beta8-13 pace, NEW_TAB trims to 520ms, the progress
      strip stops relayouting the root per tick.
-  H  VERSION PINS + THE DOCS: 164 / 1.4.37-beta17 in build.gradle, the
+  H  VERSION PINS + THE DOCS: 165 / 1.4.37-beta18 in build.gradle, the
      CHANGELOG section, the gate wired into release.sh, the sweep, the
      README session narrative under the 60 KB law.
 
@@ -183,8 +183,9 @@ need("Ui.zenBarTile(this," in dock and "0, Fx.dp(this, 54), 1f" in dock
      "edge to edge (not three little squares with dead air)")
 need('"poweroff".equals(dt.id), qsEditing, dt.hint' in dock,
      "the bar keeps the power door's red + the edit-mode highlight")
-need("int want = Fx.dp(this, 117) + 4 * (qsTileH + qsCellGapV)" in BA,
-     "the sheet height derives from 4 tile rows + the dock BAR block")
+need("int want = Fx.dp(this, 117) + 3 * (qsTileH + qsCellGapV)" in BA,  # beta18 re-point: the 4x3 law
+     "the sheet height derives from 3 tile rows + the dock BAR block "
+     "(beta18 re-point: the 4x3 law)")
 
 print()
 print("E. THE DOCK-DEFAULTS CORPSE + THE EDITABILITY PROOF (P5/P6)")
@@ -257,10 +258,10 @@ need("THE LOAD-PATH DIET" in BA
 print()
 print("H. VERSION PINS + THE DOCS")
 print("-" * 64)
-need("versionCode 164" in GRADLE, "build.gradle versionCode 164")
-need('versionName "1.4.37-beta17"' in GRADLE,
-     'build.gradle versionName "1.4.37-beta17"')
-m = re.search(r"^## \[1\.4\.37-beta17\]", CHANGELOG, re.M)
+need("versionCode 165" in GRADLE, "build.gradle versionCode 165")
+need('versionName "1.4.37-beta18"' in GRADLE,
+     'build.gradle versionName "1.4.37-beta18"')
+m = re.search(r"^## \[1\.4\.37-beta18\]", CHANGELOG, re.M)
 need(m is not None, "the CHANGELOG carries the [1.4.37-beta15] section")
 need("test_v1437p.py" in REL, "the 107th rung wired into release.sh")
 need(REL.find("test_v1437p.py") > REL.find("test_v1437o.py"),
@@ -279,4 +280,4 @@ if FAILS:
         print("  - " + f)
     sys.exit(1)
 print("test_v1437p: ALL GREEN — the smaller-tile + dock-bar round pinned "
-      "(164 / 1.4.37-beta17)")
+      "(165 / 1.4.37-beta18)")

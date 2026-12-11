@@ -444,131 +444,124 @@ patches in `download/` BEFORE risky ops), and the keystore discipline
 any use). The v1.4.29 session then proved the recovery path end to
 end in a fresh sandbox.
 
+**v1.4.37-beta18 — THE 4×3 + FONTS + TAB-SAFETY + EASIER-CLOSE + uBO
+ROUNDS** (the forty-eighth session, 2026-12-11; full mechanics:
+test_v1438.py the 110th rung + CHANGELOG [1.4.37-beta18]; versionCode 165,
+the FIELD-FIRST pre-release on BOTH repos, /latest keeps 150/1.4.36).
+P1 — THE 4×3 MATRIX LAW ("lets make the quick settings 4*3 matrix instead,
+adjust the dimensions accordingly"): three rows, and the dimensions adjust
+as the square-er promise always wanted — the tile height derives from the
+WEIGHTED WIDTH (Ui.matrixTileW, ~72dp) instead of the 57dp canonical side,
+and the rise window retunes to the 3-row truth (48–62% + a 360dp floor; the
+old 60–70% floor would stretch the rows into ~100dp portrait rectangles —
+the square corpse reborn), so a standard field renders ~72×72dp SQUARES.
+The default set trims to ELEVEN + the pinned Customize = exactly one page
+(Glass/Animations/Data saver/Duplicate → the pool), with the dated
+migration chain (beta11 OR beta12..17 default stores rewrite once). P2 —
+THE SETTINGS-FONT FAMILY ("maybe the font in deep settings could benefit
+from half point font size increase… adjust fonts for site and browser
+settings separately"): both settings surfaces render +0.5sp by default,
+and Appearance carries a "Settings fonts" group — the BROWSER tree and the
+SITE sheet each get a five-step picker (14/15/15.5/16.5/17.5sp, stored in
+tenths of an sp; BaseList's settingsFontTree scope switch keeps content
+lists canonical). P3 — THE TAB-SAFETY ROUND ("close other tabs does not
+[confirm], which is bad. Also close tabs does not delete the tab
+groups"): close-others rides the same Yes/No ask; THE GROUP-RESIDUE SWEEP
+(TabManager.pruneGroupsOf) deletes a folder whose members all died in the
+close pass — on EVERY path (single close of the last member, close-others,
+close-all) — while a deliberately-created empty folder (the drag target)
+survives. P4 — THE EASIER-CLOSE LAW ("still require too much of a swipe
+down"): the release verdict fires at 10% of the sheet (was 18%) and the
+fling door at 1200px/s (was 1600); the arm law is untouched. P5 — THE uBO
+ROUND ("learn from ublock and add as many of its features… at a built-in
+browser level like brave has"): [1] SCRIPTLETS — ##+js(name,args) from the
+lists, the global custom rules AND the per-site filters, parsed into a
+bounded document-start runtime riding the SAME registration the cosmetic
+CSS rides (the property family before any page script — set-constant with
+uBO's value spellings, aopr/aopw, the aeld/setTimeout/setInterval
+defusers, nofetch-if, noeval/noeval-if, nowebrtc, window.open-defuser; the
+DOM family at ready + a 10s observer; 30 names + aliases, unknown names
+dropped at parse, 40 per page); [2] THE $redirect= NEUTERED RESOURCES —
+a blocked request answers with a VALID tiny resource (the 8 kinds —
+js/css/html/txt/gif/png/mp3/mp4 served as typed WebResourceResponses)
+instead of the empty stub, redirect-rule= folds in, @@ exceptions beat
+redirects; THE VERDICT API (allow / "" / kind) answers in one call and
+only blocked requests pay the redirect walk; [3] the ##^ HTML-filter SKIP
+(response-body rewrites this engine cannot run — they shipped as dead CSS
+before); [4] THE DOWNLOAD-ONLY LIST CATALOG — Peter Lowe's + the uBO
+quick fixes, default OFF, zero APK bytes, downloaded through the built-in
+update path (a failed guard flips the switch back off; per-key size
+guards — the ~30KB quick-fixes list would have died under the blanket
+100KB one); [5] THE PER-PAGE BLOCK LOG — uBO's logger miniaturized (the
+site sheet's "Blocked on this page" row + the log sheet; hosts + types
+only, a 200-entry ring cleared at every navigation). The dated re-points:
+test_adblock (the catalog URLs + the per-key guards) and the QS-geometry
+family (1437j/l/m/n/o/p — the 4×3 window, the square-side derivation, the
+easier-close verdict, the migration chain, the render-window slice).
+
 **v1.4.37-beta17 — THE SQUARE-ER + ONE-RHYTHM + SECURITY + LAG-DIET
-ROUND** (the forty-seventh session, 2026-12-11; full mechanics:
-test_v1437r.py the 109th rung + CHANGELOG [1.4.37-beta17]; versionCode
-164, the FIELD-FIRST pre-release on BOTH repos, /latest keeps
-150/1.4.36). P1 — THE SQUARE-ER TILE LAW (the field verdict on
-beta16: "make the tiles in quick settings square-er, like make them
-wider, that will use a bit more of the empty spaces properly"): the
-corpse was beta16's own geometry — the 57dp side left the leftover to
-the gaps (36dp on a 360dp field), so the WEIGHTED tiles landed ~54dp
-wide under ~67dp tall cells: PORTRAIT rectangles in fat gutters. THE
-CAP: the matrix's horizontal gap caps at 16dp (Ui.matrixGap) and the
-freed leftover goes into the weighted tile WIDTH (~72dp wide × ~70dp
-tall — squares); the fixed-side grids (the 3-dot page grid, the
-strips) KEEP the even-spread gap (their tiles cannot widen — their
-no-dead-band law stands); the QS grid editor rides the same wide
-anatomy (Ui.matrixTileW) so the customizer previews the real tile.
-P2 — THE ONE-RHYTHM LIST LAW ("make the line spaces between the lists
-a bit more consistent in the deep settings"): the corpse was WHERE
-the air lived — the zen label carried its air INSIDE its padding
-(30dp) while BaseList's label fell through the decoration's
-in-group branch (-1px, ~17dp of separation) — 17dp vs 68dp for the
-same visual event, and a doubled 32dp label→row gap on the zen side.
-THE LAW: the label is a PURE TEXT component everywhere and the air
-rides the callers — 38dp above a label, 16dp to its first row, ONE
-rhythm on both list families. P3 — THE RECOVERY AFFORDANCE ("the
-delete deletes all tabs? kind of a scary button"): the tabs dock's
-bin glyph becomes the RESTORE CLOCK (the door is the 7-day recovery
-bin, not a delete), "Delete group" becomes "Remove folder" (it
-unfiles, nothing closes), and the destructive keeps its confirms
-inside the bin's own screen. P4 — THE SECURITY ROUND (the code audit
-the maintainer asked for): the audit found a REAL EXPLOIT PRIMITIVE —
-the GM bridge rode every tab WebView, so any page (no userscript
-needed) could call Bolt.gmXhr with the cookie jar attached: a
-universal SOP bypass (authenticated cross-site reads — session
-theft) + the deterministic uuids let any page dump any public
-userscript's GM storage. THE GM ORIGIN GATE: a per-(WebView,
-document-generation) grant token minted at injection rides every GM
-call and the bridge validates it against the minting view — no
-matching script, no token, no GM surface; a navigation kills the old
-token. Plus: THE INCOGNITO COLD-START WIPE (an OS-killed :incognito
-process never ran the exit wipe — the first act after arming the
-suffix is a full wipe), THE LOCAL-FILE VIEW GATE (external file://
-and content:// archives ask first), THE FAVICON HOST LAW (the store
-keys on the sending tab's real host). P5 — THE LAG DIET: the session save left the UI
-thread (the #1 everyday-lag source: ~1MB serialize + fsync per
-navigation save at 77 tabs; the ONE WebView-owned step — saveState —
-stays on main, the write rides a single-thread tabs-io writer,
-flushSave keeps the synchronous onStop path); the trash batch (close-
-all paid N read+prune+fsync cycles — one batch write now, and every
-bin mutation rides the bin's own single writer); the Diag ThreadLocal
-stamp; the web-pool refill skips backgrounded arms. P6 — THE VISUAL
-AUDIT ROUND 3 (grounded in the M3 guidance — consistent gutters, one
-radius scale, friction scaled to severity): the real bugs (the
-group-strip always painted GROUP_COLORS[0]; the board's two card
-geometries; the OTP chip's hardcoded white — illegible on Mono's
-paper accent; the instant-answer row's off-main mutation), the
-family alignment (the sheet hairline on every skin, the media sheet
-22/16→18/15sp + 18dp, the menu/choice rows →15sp, the QS sheet's
-strays, the tab card, the drag badge, BoltHintPopup), and the
-DEAD-PANEL PURGE (the unreachable pre-zen quick panel + its dead
-drawables). P7 — THE QoL
-ROUND: PASTE & GO (long-press the omnibox Paste), CLOSE OTHERS (the
-More sheet's keep-this-tab sweep — 7-day-recoverable, no confirm),
-and THE CLIPBOARD LINK row (the empty omnibox + a URL in the
-clipboard → the "Link you copied" row). THE ENVIRONMENT LESSON: the
-Android JS bridge does NOT overload methods — the GM gate had to
-REPLACE every bridge signature (arity change), not shadow them, and
-the shim + the bridge must move in one commit (a wrong-arity bridge
-call silently no-ops).
+ROUND** (era form, 2026-12-11; full mechanics: test_v1437r.py the 109th
+rung + CHANGELOG [1.4.37-beta17]; versionCode 164, the FIELD-FIRST
+pre-release on BOTH repos, /latest keeps 150/1.4.36): the SQUARE-ER TILE
+LAW (the matrix gap caps at 16dp — Ui.matrixGap — and the freed leftover
+widens the weighted tiles to ~72dp squares; the editor previews the real
+anatomy via Ui.matrixTileW), the ONE-RHYTHM LIST LAW (the label is pure
+text; 38dp above, 16 to its rows, both list families), the RECOVERY
+AFFORDANCE (the dock's bin glyph → the restore clock; "Delete group" →
+"Remove folder"), the SECURITY ROUND (THE GM ORIGIN GATE — the bridge's
+universal SOP bypass with the cookie jar is dead: a per-(WebView,
+generation) grant token validates every GM call, no matching script = no
+token; the incognito cold-start wipe; the local-file VIEW gate; the
+favicon host law), the LAG DIET (the session save's serialize+fsync left
+the UI thread for a single-thread tabs-io writer — flushSave keeps the
+sync onStop path; the trash close-all batch; the Diag ThreadLocal stamp;
+the background refill guard), the VISUAL AUDIT ROUND 3 (the group-strip
+color bug, one board geometry, the OTP chip's onAccent, the family
+alignment, the dead-panel purge) + the QoL round (paste-and-go, close
+others, the clipboard row). ENVIRONMENT LESSON: the Android JS bridge
+does not overload methods — the GM gate REPLACED every bridge signature
+(arity change) in one commit with the shim (a wrong-arity call silently
+no-ops).
 
-**v1.4.37-beta16 — THE DECONGESTION + DIET ROUND: the 4x4 square-grid
-law, the no-cutoff strip safeguard, the deep-list breathing round 2,
-the menu taxonomy round + the diagnostics diet** (the forty-sixth
-session, 2026-12-11, compressed to era form; full mechanics:
-test_v1437q.py the 108th rung + CHANGELOG [1.4.37-beta16]; versionCode
-163, the FIELD-FIRST pre-release on BOTH repos, /latest keeps
-150/1.4.36 — PUBLISHED: source id 477384941 at the e24a3cd tag +
-releases id 477385031; the APK 3,607,148 B live as
-Bolt-v1.4.37-beta16.apk, md5-verified on both repos' live downloads;
-the 108-rung ladder + the 65-test suite + the cert-verified build all
-re-ran). THE FOUR LAWS: the 4×4 square-grid (FOUR columns always, the honest
-20% tile at a 56dp floor, the pay-for clamp), the no-cutoff strip
-(every strip MEASURES its host first — Ui.stripSide), the breathing
-round 2 (the group gap 16dp, the section gap 38dp, taller rows), the
-menu taxonomy ("Quick actions", Voice into the grid, PiP into "On
-this page", the site sheet's grab-bag split), the diag diet (the
-once-per-document perf-nav line, the ptr probe pref gate, the edgeNav
-idempotence guard). Era lesson: the wide 4×4 gaps read as EMPTY SPACE
-on the field — beta17's square-er law was hiding in this geometry.
+**v1.4.37-beta16 — THE DECONGESTION + DIET ROUND** (era form, 2026-12-11;
+full mechanics: test_v1437q.py the 108th rung + CHANGELOG [1.4.37-beta16];
+versionCode 163, PUBLISHED on both repos, source id 477384941, the APK
+3,607,148 B): the 4×4 square-grid law (FOUR columns always, the honest
+20% tile at a 56dp floor, the pay-for clamp), the no-cutoff strip law
+(Ui.stripSide), the deep-list breathing round 2, the menu taxonomy
+round, the diag diet (the once-per-document perf-nav line, the ptr
+probe pref gate, the edgeNav idempotence guard). Era lesson: the wide
+4×4 gaps read as EMPTY SPACE on the field — beta17's square-er law was
+hiding in this geometry.
 
-**v1.4.37-beta15 — THE SMALLER-TILE + DOCK-BAR RESPONSIVENESS ROUND**
-(the forty-fifth session, 2026-12-11; era form — full mechanics:
-test_v1437p.py the 107th rung + CHANGELOG [1.4.37-beta15]; versionCode
-162, PUBLISHED on both repos, source id 477309019, the APK 3,607,144
-B): the 20% smaller tile (×4/5 + the compact anatomy + the dense-pack
-columns — beta16 retired those back to 4×4), the tighter vertical
-rhythm, the list-group breathing (beta16 doubled it again), the dock
-bar fill (zenBarTile's weighted trio), the dock-defaults migration
-(the ai/ai corpse) + the editability proof (QsDockProbe's 8 tests,
-the suite at 65), the tabs-board entrance + the responsiveness round
-(the Motion tiers back to the beta8-13 pace, NEW_TAB 520ms).
+**v1.4.37-beta15 — THE SMALLER-TILE + DOCK-BAR ROUND** (era form,
+2026-12-11; full mechanics: test_v1437p.py the 107th rung + CHANGELOG
+[1.4.37-beta15]; versionCode 162, PUBLISHED, source id 477309019, the
+APK 3,607,144 B): the 20% smaller tile + the tighter vertical rhythm +
+the list-group breathing (beta16 doubled it again), the dock bar fill
+(zenBarTile's weighted trio), the dock-defaults migration + the
+editability proof (QsDockProbe's 8 tests, the suite at 65), the
+responsiveness round (the Motion tiers, NEW_TAB 520ms).
 
-**v1.4.37-beta14 — THE VISUAL-AUDIT ROUND** (the forty-fourth
-session, 2026-12-11; era form — full mechanics: test_v1437o.py the
-106th rung + CHANGELOG [1.4.37-beta14]; versionCode 161, PUBLISHED on
-both repos, source id 475637619): the one-dimension law (Ui.tileSide +
-zenTile everywhere + the shared geometry helpers), the
-resolution-first even spread, the 42-tile catalog, the three-slot
-dock, the sooner-commit dismiss, the read-the-mark pacing (the blank
-canvas + the slower-everything law), and the global component-family
-audit (tiles/rows/sheets/grids/buttons/cards/shades).
+**v1.4.37-beta14 — THE VISUAL-AUDIT ROUND** (era form, 2026-12-11;
+full mechanics: test_v1437o.py the 106th rung + CHANGELOG
+[1.4.37-beta14]; versionCode 161, PUBLISHED, source id 475637619):
+the one-dimension law (Ui.tileSide + zenTile everywhere + the shared
+geometry helpers), the resolution-first even spread, the 42-tile
+catalog, the three-slot dock, the sooner-commit dismiss, the
+read-the-mark pacing, the global component-family audit.
 
 **v1.4.37-beta13 — THE DOCK-TILE ROUND** (era form; test_v1437n.py
 the 105th rung; versionCode 160, PUBLISHED on both repos): the
 three-tile last line (the customizable middle slot), the square-ish
 grid geometry, the in-sheet grid editor.
 
-**v1.4.37-beta12 — THE MATRIX ROUND (era form; full mechanics:
-test_v1437m.py the 104th rung + CHANGELOG [1.4.37-beta12];
-versionCode 159)**: the maintainer's seven field asks — the 4x4
-matrix (weighted rows), the registry 14→22 tiles + the dated
-migration, THE UNIFIED TILE LAW (Ui.zenTile), the wrap-then-cut
-RISE corpse fixed (the pre-sized 66% window), the raw-coordinates
-FLICKER fix (the period-2 oscillation corpse), the group-destiny
-toggles + the one-menu dedup + the radial ember family.
+**v1.4.37-beta12 — THE MATRIX ROUND** (era form; full mechanics:
+test_v1437m.py the 104th rung + CHANGELOG [1.4.37-beta12]; versionCode
+159): the 4×4 weighted matrix, the registry 14→22 tiles + the dated
+migration, THE UNIFIED TILE LAW (Ui.zenTile), the wrap-then-cut RISE
+corpse fixed (the pre-sized 66% window), the raw-coordinates FLICKER
+fix, the group-destiny toggles + the one-menu dedup.
 
 **v1.4.37-beta11 — THE GEMINI ROUND: QUICK SETTINGS + DEEP SETTINGS +
 ONE-MENU** (the forty-first session, 2026-12-10 — compressed to the
@@ -589,44 +582,13 @@ BIND). THE SURGERY CORPSE (P1, dated): a walk-back anchor compared
 strip()=='/**' against a single-line '/**' opener — 255 lines
 swallowed; startswith() + post-conditions BEFORE the write is the law.
 
-**v1.4.37-beta10 — THE MAINTAINER'S FOUR-TASK ROUND** (the fortieth
-session, 2026-12-10; full mechanics: test_v1437k.py the 102nd rung +
-CHANGELOG [1.4.37-beta10]). Four field asks, every one inspected-first.
-P1 — THE HOME-FOOTPRINT LAW: beta9's soft ring REVERSED (the 2dp
-full-brightness stroke back in applyGlassGlyphs, the XML fallback 1.5dp)
-and the badge's box shrunk to the home glyph's 26dp footprint (a 10dp
-inset pair, painter + XML; the numeral 13sp / 11.5sp at "99+") — the
-badge matches the bar marks' weight. P2 — THE ONE SURFACE MENU: the two
-redundant settings menus (the 3-bar's surface sheet + the opera-style
-hub) merged onto the one sheet — the Search pill opens the hub FOCUSED
-(it is the searchable index now, never an intermediate menu), the
-quick-toggle strip + the two cards stay, THREE LABELED GRIDS (Customize
-/ Categories / Library) carry every tile from both menus de-duplicated
-(the four Appearance-group tiles collapsed — they opened the same
-screen), All-settings goes STRAIGHT to the deep tree, the quiet Exit
-row re-homes the hub's exit door; launchStamped(Intent) carries the
-satellite stamp for intent-bearing doors; the merged sheet rides
-showSheetView = SwipeDismissLayout (closable by scrolling down, the
-beta9 T3 law). P3 — THE THEME-ACCORDANCE LAW: ZenTokens.accent reads
-the LIVE resolved accent (Fx.accent) + onAccent delegates to the
-contrast-aware reader, and the halo's spark head + the lightning's core
-DERIVE from the accent (blendARGB 0.62 toward white) — the whole zen
-family follows the browser's theme (the Zen skin's look byte-identical;
-the incognito violet untouched). P4 — THE ZEN ACTION SHEET
-(Ui.actionSheet: glyph wells + the grouped inset card + the destructive
-red tail + the filled primary row) re-homes the group/member/card menus
-(handlers byte-identical; choiceSheet stays the picker family) and THE
-NEW-TAB-IN-GROUP DOOR lands (two doors, one handler: the folder 3-dot's
-primary + the group sheet's filled row; seeded, inserted after the
-folder's last member, active, opened). DATED RE-POINTS: test_v1437j D/E
-(the derived core + the reversed ring), test_v1437h E (the spark
-derivation) + the grid-tier shape (the surface tiles renamed), v1414's
-stamped settings door; the sweep repin_gates_1437k.py (70 files to
-157/beta10). ENVIRONMENT: the sixth recycle ate the toolchain —
-setup_toolchain.sh rebuilt it lossless (the checkout survived; the JDK
-regrafted from the Debian debs, Gradle + SDK re-fetched). VERIFIED:
-assembleDebug green on every problem; the full ladder + the Robolectric
-suite + the signed APK in this session's release run.
+**v1.4.37-beta10 — THE MAINTAINER'S FOUR-TASK ROUND** (era form, 2026-12-10;
+full mechanics: test_v1437k.py the 102nd rung + CHANGELOG
+[1.4.37-beta10]): the merged ONE-SURFACE settings menu (the Search pill
+opens the hub focused), the home-footprint badge fix, the theme-accordance
+law (ZenTokens.accent reads the live accent), the zen action sheet +
+the new-tab-in-group door. ENVIRONMENT: the sixth recycle — the toolchain
+rebuilt lossless via setup_toolchain.sh.
 
 **v1.4.37-beta9 — GEMINI'S INTERACTION + HIERARCHY** (the thirty-ninth
 session, 2026-12-10; full mechanics: test_v1437j.py the 101st rung +
@@ -924,37 +886,47 @@ the chooser opens a NEW TAB; no black/white scroll strip;
 the door-matrix; `perf nav inj=` <= 2 / ~2 KB; the passkey ceremony;
 the Web chip; the popups.
 
-**Plans / candidates for future versions (the beta17 edition, 2026-12-11):**
+**Plans / candidates for future versions (the beta18 edition, 2026-12-11):**
 - THE LAUNCH LAW stays forever.
-- THE BETA17 FIELD RE-TEST (the quick re-test list): the SQUARE-ER
-  tiles on a real device (FOUR wide square-ish tiles per row ~72dp
-  wide, the gutters calm at ~16dp, the default set + Customize still
-  on ONE page); the deep lists' ONE RHYTHM (38 above a list, 16 to
-  its first row, every screen); the tabs dock's restore clock
-  (nothing on the dock deletes); the GM surface on a real script (a
-  script still works, a no-script page gets nothing); the save path
-  (no more UI-thread fsync; flushSave covers the exit);
-  paste-and-go, close-others, the clipboard row.
-- THE AUDIT'S REMAINING MED ITEMS (the cold-start round): the
+- THE BETA18 FIELD RE-TEST (the quick re-test list): the 4×3 MATRIX (three
+  rows of ~72×72dp squares, the default set + Customize on ONE page, the
+  sheet shorter than beta17's), the SETTINGS FONTS (the +0.5sp default on
+  both surfaces + the two Appearance pickers changing their own surfaces),
+  the TAB SAFETY (close-others asks; closing a folder's last member — or
+  all tabs — deletes the emptied folders, while a deliberately-empty
+  folder survives), the EASIER CLOSE (a ~45dp drag or a lazy flick closes
+  any menu sheet), and the uBO round (an anti-adblock site rendering
+  without the nag wall; the site sheet's "Blocked on this page" log
+  counting; Peter Lowe's + the quick fixes downloading + applying from
+  Filter Lists after a reload; a hand-written
+  `example.com##+js(set-constant, ads, true)` site filter working).
+- THE uBO FOLLOW-UPS (verified absent, the natural next rungs): the
+  scriptlet set can grow (the trusted-scriptlet family, json-prune); the
+  "why is this blocked?" tap on a log row (the list + the matching rule);
+  uBO's per-site SWITCHES pane (no-scriptlet / no-large-media); the $csp
+  approximation (a meta-CSP injection leg).
+- THE QoL CANDIDATES (the beta18 suggestions edition — verified absent,
+  no conflicts found): [1] the find-in-page INLINE SUGGESTION row (the
+  first match's surrounding text under the bar, Enter hops); [2] the
+  long-press suggestion rows (open in background / delete from history);
+  [3] the reader-available hint on the URL capsule; [4] TAB SEARCH (the
+  board's own filter field — natural now that the board carries dozens
+  of tabs); [5] the omnibox clipboard row's BACKGROUND-TAB long-press;
+  [6] a SHARE-AS-PDF shortcut (the print-to-PDF path behind one
+  long-press on Share).
+- (carried) THE AUDIT'S REMAINING MED ITEMS (the cold-start round): the
   2s warm-latch timeout on slow storage + Prefs' synchronous first
   parse (history is 2000 entries) — both want the staging pattern the
   tabs.json restore already rides (off-main warm at app start).
-- THE QoL CANDIDATES (verified absent, no conflicts found): the
-  find-in-page inline suggestion row; the long-press suggestion rows
-  (open in background / delete from history); the reader-available
-  hint on the URL capsule; the omnibox's clipboard row could grow a
-  background-tab long-press.
-- (carried) THE BETA16→17 GEOMETRY CARRY: the 3-dot page grid stays
-  the fixed-side even spread (its tiles cannot widen) — if the field
-  reads it as tighter than the QS matrix, that is this trade.
+- (carried) THE BETA16→17 GEOMETRY CARRY: the 3-dot page grid stays the
+  fixed-side even spread (its tiles cannot widen) — if the field reads
+  it as tighter than the QS matrix, that is this trade.
 - (carried) THE FONTSCALE FOLLOW-UP: the compact anatomy clips the
-  sub's bottom a few dp at fontScale ≥1.15 on the tightest screens;
-  a fontScale-compensated side (capped ×1.3) is the candidate fix.
-- (carried) The QR field photo re-upload; the Tier-2 inline sliders;
-  the deep settings' per-ROW search links; the tile pool's per-site
-  rows; the producer-transform + grounding-quota + popup-watchdog
-  read-backs; the jlatexmath pack + the filter snapshot refresh (the
-  APK-size levers).
+  sub's bottom a few dp at fontScale ≥1.15 on the tightest screens; a
+  fontScale-compensated side (capped ×1.3) is the candidate fix.
+- (carried) The QR field photo re-upload; the Tier-2 inline sliders; the
+  deep settings' per-ROW search links; the tile pool's per-site rows;
+  the filter snapshot refresh (the APK-size lever).
 
 
 ## License

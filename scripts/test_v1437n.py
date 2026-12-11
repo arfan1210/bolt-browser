@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1437n.py — the v1.4.37-beta13 gate (THE DOCK-TILE ROUND; versionCode
-160 / versionName "1.4.37-beta17"; the beta13 PRE-RELEASE on BOTH repos,
+160 / versionName "1.4.37-beta18"; the beta13 PRE-RELEASE on BOTH repos,
 /latest keeps serving 150/1.4.36). The maintainer's field round, seven asks:
 
   A  P1 — THE THREE-TILE LAST LINE + THE CUSTOM SLOT: "make the settings,
@@ -29,7 +29,7 @@
      same for the same type of item. Like I am currently in aura theme,
      there is a wide variety of shades of purple used in different
      places breaking immersion, check other modes and fix."
-  H  VERSION PINS + THE DOCS: 164 / 1.4.37-beta17 in build.gradle, the
+  H  VERSION PINS + THE DOCS: 165 / 1.4.37-beta18 in build.gradle, the
      CHANGELOG section, the gate wired into release.sh, the sweep, the
      README session narrative under the 60 KB law
 
@@ -143,24 +143,26 @@ need("public static int gridCols(Context c)" in UI
      and "public static int gridGap(Context c)" in UI
      and "public static int gridPad(Context c)" in UI,
      "the canonical grid geometry helpers (resolution-first)")
-need("Ui.gridCols(this)" in BA and "Ui.gridGap(this)" in BA
-     and "Ui.gridSide(this)" in BA,
-     "the sheet reads the shared geometry (one math everywhere)")
+need("Ui.gridCols(this)" in BA and "Ui.gridPad(this)" in BA
+     and "Ui.matrixTileW(this);" in BA,
+     "the sheet reads the shared geometry (one math everywhere; "
+     "beta18 re-point: the square side derives from matrixTileW)")
 need("(avail - cols * side) / Math.max(1, cols - 1)" in UI,
      "THE EVEN SPREAD: the leftover after cols x side goes to the gaps")
-need("final int perPage = cols * 4;" in BA
+need("final int perPage = cols * 3;" in BA  # beta18 re-point: the 4x3 law
      and "final int pageCount = (tiles.size() + perPage - 1) / perPage;" in BA,
      "the page math (cols x 4, adaptive)")
-need("qsTileH = side;" in BA,
+need("qsTileH = com.bolt.browser.util.Ui.matrixTileW(this);" in BA,  # beta18: the square-side derivation
      "the square law (the tile height IS the canonical side)")
 # v1.4.37-beta14 DATED RE-POINT (P2): the derived window adds the even-gap
 # pitches (the gaps grew — the maintainer's spread ask)
 # v1.4.37-beta15 DATED RE-POINT (P1/P2/P4): FOUR tile rows at side+gapV
 # plus the 52dp dock BAR's own block
-need("int want = Fx.dp(this, 117) + 4 * (qsTileH + qsCellGapV)" in BA
-     and "Math.min(want, (int) (sH * 0.70f)), (int) (sH * 0.60f)" in BA
-     and "Math.max(cap, Fx.dp(this, 380))" in BA,
-     "THE DERIVED WINDOW (4 tile rows + the dock bar, 60-70% band; beta15)")
+need("int want = Fx.dp(this, 117) + 3 * (qsTileH + qsCellGapV)" in BA
+     and "Math.min(want, (int) (sH * 0.62f)), (int) (sH * 0.48f)" in BA
+     and "Math.max(cap, Fx.dp(this, 360))" in BA,
+     "THE DERIVED WINDOW (3 tile rows + the dock bar, 48-62% band; beta15; "
+     "beta18 re-point: the 4x3 law)")
 need("Ui.showSheetRise(this, root, cap);" in BA,
      "the rise door survives (pre-sized, slides up)")
 
@@ -207,7 +209,7 @@ need("childAtTopAtDown" not in UI,
 # v1.4.37-beta14 DATED RE-POINT (P6, the sooner-commit law): the release
 # verdict fires at 18% (was 28%) + the fling door 1600px/s (was 2000) —
 # the maintainer's "still needs a bit too long drag" report
-need("vy > 1600f" in UI and "getHeight() * 0.18f" in UI,
+need("vy > 1200f" in UI and "getHeight() * 0.10f" in UI,  # beta18: the easier-close law
      "the 18%-or-fling verdict (the sooner-commit law)")
 need("setTranslationY(Math.max(0f, ev.getRawY() - downRawY));" in UI,
      "the raw-coordinates law survives (the beta12 flicker fix)")
@@ -303,10 +305,10 @@ need("0xF6F5F2" not in GLASS and "0x131315" not in GLASS,
 print()
 print("H. VERSION PINS + THE DOCS")
 print("-" * 64)
-need("versionCode 164" in GRADLE, "build.gradle versionCode 164")
-need('versionName "1.4.37-beta17"' in GRADLE,
-     'build.gradle versionName "1.4.37-beta17"')
-m = re.search(r"^## \[1\.4\.37-beta17\]", CHANGELOG, re.M)
+need("versionCode 165" in GRADLE, "build.gradle versionCode 165")
+need('versionName "1.4.37-beta18"' in GRADLE,
+     'build.gradle versionName "1.4.37-beta18"')
+m = re.search(r"^## \[1\.4\.37-beta18\]", CHANGELOG, re.M)
 need(m is not None, "the CHANGELOG carries the [1.4.37-beta13] section")
 need("test_v1437n.py" in REL, "the 105th rung wired into release.sh")
 need(REL.find("test_v1437n.py") > REL.find("test_v1437m.py"),
@@ -324,4 +326,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("test_v1437n: ALL GREEN — the dock-tile round pinned (164 / 1.4.37-beta17)")
+print("test_v1437n: ALL GREEN — the dock-tile round pinned (165 / 1.4.37-beta18)")

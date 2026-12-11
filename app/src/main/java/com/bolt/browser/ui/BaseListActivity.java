@@ -409,6 +409,14 @@ public abstract class BaseListActivity extends AppCompatActivity {
     protected abstract String title();
     protected abstract void build();
 
+    /** v1.4.37-beta18 (P2) — THE SETTINGS-FONT LAW's scope switch: true on
+     *  a SETTINGS screen (its rows ride the user's browser-settings font
+     *  boost — the deep tree, its sub-screens, the filter lists, the
+     *  scripts and the vault's list screens); false on a CONTENT list
+     *  (bookmarks, history, downloads, saved pages — their rows keep the
+     *  canonical 15/13sp anatomy whatever the settings font says). */
+    protected boolean settingsFontTree() { return false; }
+
     /** v1.4.37-beta4 (P6) — THE CARD GRID MODE. v1.4.37-beta6 (WIP 7 P4):
      *  RETIRED — the Zen round renders ONE column of GROUPED INSET CARDS
      *  (16dp rounded containers, internal 1px hairlines, full clear
@@ -509,6 +517,22 @@ public abstract class BaseListActivity extends AppCompatActivity {
         @Override
         public void onBindViewHolder(@NonNull H h, int pos) {
             Object o = items.get(pos);
+            // v1.4.37-beta18 (P2) — THE HALF-POINT LAW: a settings screen's
+            // rows + section labels ride the user's browser-settings font
+            // offset (default +0.5sp over the old 15/13/14sp XML anatomy —
+            // the maintainer's half-point ask; Appearance → Fonts tunes it
+            // separately from the site-settings sheet's own offset)
+            float boost = 0f;
+            if (settingsFontTree()) {
+                try { boost = prefs.fontBoostBrowser() / 10f; } catch (Throwable ignored) {}
+            }
+            if (boost != 0f) {
+                try {
+                    h.title.setTextSize(15f + boost);
+                    h.sub.setTextSize(13f + boost);
+                    h.section.setTextSize(14f + boost);
+                } catch (Throwable ignored) {}
+            }
             if (o instanceof String) {
                 h.section.setText((String) o);
                 return;

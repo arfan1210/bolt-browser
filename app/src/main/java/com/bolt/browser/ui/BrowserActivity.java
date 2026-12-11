@@ -8861,6 +8861,78 @@ public class BrowserActivity extends AppCompatActivity {
         }
     };
 
+    // v1.4.37-beta18 (P5) — THE PER-PAGE BLOCK LOG (the mini logger):
+    // the newest blocked requests of the CURRENT page (host + type + the
+    // resource kind a $redirect= rule served — HOSTS ONLY, the
+    // no-secret-diag law), a 200-entry ring cleared at every
+    // onPageStarted. shouldInterceptRequest runs on the IO thread: every
+    // touch rides the monitor.
+    private final java.util.ArrayDeque<String> pageBlockLog =
+            new java.util.ArrayDeque<>();
+
+    /** record one blocked request (host + type + redirect kind). */
+    private void notePageBlock(String reqHost, FilterEngine.Type type, String rd) {
+        try {
+            synchronized (pageBlockLog) {
+                if (pageBlockLog.size() >= 200) pageBlockLog.removeFirst();
+                pageBlockLog.addLast((reqHost == null ? "" : reqHost)
+                        + "  ·  " + type.name().toLowerCase()
+                        + (rd != null && !rd.isEmpty() ? "  ·  " + rd : ""));
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /** the CURRENT page's blocked count (the site sheet's chip reads it). */
+    protected int pageBlockCount() {
+        synchronized (pageBlockLog) { return pageBlockLog.size(); }
+    }
+
+    /**
+     * v1.4.37-beta18 (P5) — THE BLOCK LOG SHEET (uBO's logger,
+     * miniaturized): the current page's blocked requests — host, type
+     * and the neutered resource a redirect rule answered with — newest
+     * last, capped at the ring's 200. Reachable from the site sheet's
+     * "Blocked on this page" row.
+     */
+    protected void showBlockLog() {
+        List<String> lines;
+        synchronized (pageBlockLog) {
+            lines = new ArrayList<>(pageBlockLog);
+        }
+        LinearLayout body = com.bolt.browser.util.Ui.sheetBody(this);
+        TextView t = new TextView(this);
+        t.setText("Blocked on this page");
+        t.setTextSize(18);
+        t.setTypeface(com.bolt.browser.util.Ui.medium());
+        t.setTextColor(Fx.txt(this));
+        t.setPadding(Fx.dp(this, 6), Fx.dp(this, 12), Fx.dp(this, 6), Fx.dp(this, 8));
+        body.addView(t, new LinearLayout.LayoutParams(-1, -2));
+        if (lines.isEmpty()) {
+            TextView none = new TextView(this);
+            none.setText("Nothing was blocked on this page yet.");
+            none.setTextSize(14);
+            none.setTextColor(Fx.dim(this));
+            none.setPadding(Fx.dp(this, 4), Fx.dp(this, 8), Fx.dp(this, 4), Fx.dp(this, 8));
+            body.addView(none, new LinearLayout.LayoutParams(-1, -2));
+        } else {
+            for (int i = lines.size() - 1; i >= 0; i--) {
+                TextView ln = new TextView(this);
+                ln.setText(lines.get(i));
+                ln.setTextSize(13.5f);
+                ln.setTextColor(Fx.dim(this));
+                ln.setPadding(Fx.dp(this, 4), Fx.dp(this, 5), Fx.dp(this, 4), Fx.dp(this, 5));
+                body.addView(ln, new LinearLayout.LayoutParams(-1, -2));
+            }
+        }
+        TextView foot = new TextView(this);
+        foot.setText("Hosts only — the newest entry first. The all-time counter lives on the start page's pill.");
+        foot.setTextSize(12);
+        foot.setTextColor(Fx.dim(this));
+        foot.setPadding(Fx.dp(this, 4), Fx.dp(this, 12), Fx.dp(this, 4), Fx.dp(this, 4));
+        body.addView(foot, new LinearLayout.LayoutParams(-1, -2));
+        com.bolt.browser.util.Ui.showSheet(this, body);
+    }
+
     /** the cosmetic payload cache key. */
     private String cssCacheKey(String host, String base, boolean listsOn) {
         String f = "";
@@ -8902,6 +8974,14 @@ public class BrowserActivity extends AppCompatActivity {
                 prefs.siteFilters(base), adblockListsOn(base));
     }
 
+    /** v1.4.37-beta18 (P5) — the uBO SCRIPTLET payload for a host (the
+     *  same cache-free rule as the procedural pass: list rules only when
+     *  the adblock is on, the user's own per-site rules always). */
+    protected String adblockScriptletFor(String host, String base) {
+        return FilterEngine.get().scriptletJs(host,
+                prefs.siteFilters(base), adblockListsOn(base));
+    }
+
     /** v1.4.37 wip5 (P3) — THE COSMETIC DOCUMENT-START REGISTRATION
      *  (the second-strike mechanism switch). The commit/finish doors
      *  and the async consult are RETIRED: this helper registers the
@@ -8926,9 +9006,13 @@ public class BrowserActivity extends AppCompatActivity {
             String base = Fx.baseDomain(host);
             String css = adblockCssFor(host, base);
             String proc = adblockProcFor(host, base);
-            if (css.isEmpty() && proc.isEmpty()) return;
+            // v1.4.37-beta18 (P5) — the scriptlets ride the SAME
+            // document-start script (one registration, one payload:
+            // CSS + :has-text() + uBO's +js() runtime)
+            String sj = adblockScriptletFor(host, base);
+            if (css.isEmpty() && proc.isEmpty() && sj.isEmpty()) return;
             String payload = com.bolt.browser.util.CosmeticDocStart
-                    .buildPayload(css, proc);
+                    .buildPayload(css, proc, sj);
             if (payload.isEmpty()) return;
             if (com.bolt.browser.util.CosmeticDocStart.arm(
                     view, host, base, payload)) {
@@ -9336,11 +9420,20 @@ public class BrowserActivity extends AppCompatActivity {
                     // be conservative: only block media when rule targets media explicitly
                 }
                 List<String> siteRules = prefs.siteFilters(pageHost);   // v1.4.36 exact-host
-                if (FilterEngine.get().blocked(url, pageHost, type, siteRules)) {
+                // v1.4.37-beta18 (P5) — THE VERDICT RIDE (the uBO $redirect=
+                // round): the one call answers allow / plain block / block
+                // + a NEUTERED resource (a no-op script or a transparent
+                // pixel — the uBO trick that keeps a site from breaking
+                // when the blocked script is load-bearing). The old
+                // boolean ride is gone; blocked() stays for the media
+                // service's own pass.
+                String rd = FilterEngine.get().verdict(url, pageHost, type, siteRules);
+                if (rd != null) {
                     // WIP 6 P5 — THE SHIELD TELEMETRY: the real blocked-request
                     // counter (the start-page pill + the arc badge read it)
                     com.bolt.browser.util.VoltStats.noteBlocked(BrowserActivity.this);
-                    return empty();
+                    notePageBlock(reqHost, type, rd);   // the per-page log (hosts only — the diag law)
+                    return rd.isEmpty() ? empty() : redirectResponse(rd);
                 }
             } catch (Throwable ignored) {}
             return null;
@@ -9349,6 +9442,53 @@ public class BrowserActivity extends AppCompatActivity {
         private WebResourceResponse empty() {
             return new WebResourceResponse("text/plain", "utf-8",
                     new ByteArrayInputStream(new byte[0]));
+        }
+
+        /**
+         * v1.4.37-beta18 (P5) — the NEUTERED REDIRECT RESOURCES (uBO's
+         * $redirect= family): a blocked request answers with a VALID
+         * tiny resource instead of an empty stub — the page's script sees
+         * a real (no-op) script, the img sees a real transparent pixel;
+         * load-bearing sites keep working, ads still get nothing. The
+         * eight kinds mirror FilterEngine.normalizeRedirect.
+         */
+        private WebResourceResponse redirectResponse(String kind) {
+            try {
+                switch (kind) {
+                    case "js":
+                        return new WebResourceResponse("application/javascript", "utf-8",
+                                new ByteArrayInputStream("\n".getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+                    case "css":
+                        return new WebResourceResponse("text/css", "utf-8",
+                                new ByteArrayInputStream(new byte[0]));
+                    case "html":
+                        return new WebResourceResponse("text/html", "utf-8",
+                                new ByteArrayInputStream("<!DOCTYPE html>".getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+                    case "txt":
+                        return new WebResourceResponse("text/plain", "utf-8",
+                                new ByteArrayInputStream(new byte[0]));
+                    case "gif":
+                        return new WebResourceResponse("image/gif", null,
+                                new ByteArrayInputStream(android.util.Base64.decode(
+                                        "R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7",
+                                        android.util.Base64.DEFAULT)));
+                    case "png":
+                        return new WebResourceResponse("image/png", null,
+                                new ByteArrayInputStream(android.util.Base64.decode(
+                                        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+                                        android.util.Base64.DEFAULT)));
+                    case "mp3":
+                        return new WebResourceResponse("audio/mpeg", null,
+                                new ByteArrayInputStream(new byte[0]));
+                    case "mp4":
+                        return new WebResourceResponse("video/mp4", null,
+                                new ByteArrayInputStream(new byte[0]));
+                    default:
+                        return empty();
+                }
+            } catch (Throwable t) {
+                return empty();
+            }
         }
 
         /** v1.3.81 — THE BACK/FORWARD SILENT NO-OP KILL (the field report:
@@ -9371,6 +9511,9 @@ public class BrowserActivity extends AppCompatActivity {
         @Override
         public void onPageStarted(WebView view, String url, Bitmap favicon) {
             super.onPageStarted(view, url, favicon);
+            // v1.4.37-beta18 (P5) — the per-page block log belongs to the
+            // document that is starting; the ring clears for the new page
+            try { synchronized (pageBlockLog) { pageBlockLog.clear(); } } catch (Throwable ignored) {}
             // v1.4.32 — THE FINISH-PATH DIET: a new navigation cancels the
             // previous page's posted idle pass (favicon + page-text) — it
             // belongs to the document that is going away
@@ -16731,6 +16874,15 @@ public class BrowserActivity extends AppCompatActivity {
         return r;
     }
 
+    /** v1.4.37-beta18 (P2) — THE SITE-SHEET FONT BOOST (the maintainer's
+     *  ask: "make an option in appearance to adjust fonts for site and
+     *  browser settings separately"): showSiteSettings sets this for the
+     *  duration of ITS render (title/sub/value rows + section labels +
+     *  the header line all carry it); every other sheet menu renders at
+     *  the canonical anatomy. Reset to 0 the moment the render returns
+     *  (all views are built synchronously inside showSheetMenu). */
+    protected float siteSheetFontBoost = 0f;
+
     protected void showSheetMenu(String title, List<MenuRow> rows) {
         showSheetMenu(title, null, null, rows);
     }
@@ -16791,6 +16943,8 @@ public class BrowserActivity extends AppCompatActivity {
             // padding does the rest)
             if (r.header) {
                 TextView lbl = com.bolt.browser.util.Ui.sectionLabel(this, r.title);
+                if (siteSheetFontBoost != 0f)
+                    try { lbl.setTextSize(14f + siteSheetFontBoost); } catch (Throwable ignored) {}
                 LinearLayout.LayoutParams llp2 =
                         new LinearLayout.LayoutParams(-1, -2);
                 llp2.topMargin = Fx.dp(this, 30);
@@ -16799,6 +16953,18 @@ public class BrowserActivity extends AppCompatActivity {
                 continue;
             }
             View row = getLayoutInflater().inflate(R.layout.item_menu_row, list, false);
+            // v1.4.37-beta18 (P2) — the site sheet's rows ride the user's
+            // SITE-settings font offset (Appearance → Fonts; default
+            // +0.5sp — the half-point law's second surface). Every other
+            // sheet menu keeps the canonical 15/12.5sp anatomy (boost 0).
+            if (siteSheetFontBoost != 0f) {
+                try {
+                    row.<TextView>findViewById(R.id.tv_menu_title)
+                            .setTextSize(15f + siteSheetFontBoost);
+                    row.<TextView>findViewById(R.id.tv_menu_sub)
+                            .setTextSize(12.5f + siteSheetFontBoost);
+                } catch (Throwable ignored) {}
+            }
             // icon container: the placeholder icon fills its 40dp frame and
             // gets the neutral box treatment (surface2 fill + tint icon)
             ImageView ic = row.findViewById(R.id.iv_menu_icon);
@@ -16818,7 +16984,8 @@ public class BrowserActivity extends AppCompatActivity {
                 TextView v = row.findViewById(R.id.tv_menu_value);
                 v.setText(r.value);
                 v.setTextColor(Fx.accentText(this));
-                v.setTextSize(13);
+                v.setTextSize(siteSheetFontBoost != 0f
+                        ? 13f + siteSheetFontBoost : 13f);
                 v.setTypeface(com.bolt.browser.util.Ui.medium());
                 v.setVisibility(View.VISIBLE);
             }
@@ -17534,7 +17701,6 @@ public class BrowserActivity extends AppCompatActivity {
                     getResources().getDisplayMetrics().widthPixels);
             final int pagePad = com.bolt.browser.util.Ui.gridPad(this);
             final int cols = com.bolt.browser.util.Ui.gridCols(this);
-            final int side = com.bolt.browser.util.Ui.gridSide(this);
             // v1.4.37-beta17 (P1) — THE SQUARE-ER TILE LAW: the matrix's
             // gap rides the CAP (Ui.matrixGap <= 16dp) — the leftover the
             // cap frees goes into the WEIGHTED tile width, so a tile
@@ -17550,9 +17716,19 @@ public class BrowserActivity extends AppCompatActivity {
             // portrait-tile corpse's other half — the tile HEIGHT grew
             // with the sheet window while the width stayed small)
             final int qsGapV = com.bolt.browser.util.Ui.matrixGapV(this);
-            final int perPage = cols * 4;            // 4 rows, always
+            // v1.4.37-beta18 (P1) — THE 4×3 LAW (the maintainer's ask:
+            // "lets make the quick settings 4*3 matrix instead, adjust
+            // the dimensions accordingly"): THREE rows per page. THE
+            // SQUARE-SIDE DERIVATION rides with it: the tile HEIGHT now
+            // targets the WEIGHTED WIDTH (Ui.matrixTileW — the real side
+            // a tile renders at, ~72dp on a 360dp field), not the
+            // canonical 57dp side the 4-row sheet derived from — the row
+            // the 4th row vacated is spent on BIGGER square tiles
+            // (~72×72dp squares on the standard phone field, up from
+            // ~72×60 landscape-ish), the whole point of the 4×3 trade.
+            final int perPage = cols * 3;            // 3 rows, always
             final int pageCount = (tiles.size() + perPage - 1) / perPage;
-            qsTileH = side;                        // square — the canonical side
+            qsTileH = com.bolt.browser.util.Ui.matrixTileW(this);  // the square side
             qsCellGap = qsGap;
             qsCellGapV = qsGapV;
             qsAvail = screenW - pagePad * 2;       // the even-spread field
@@ -17658,7 +17834,7 @@ public class BrowserActivity extends AppCompatActivity {
                                 Fx.dp(BrowserActivity.this, 4),
                                 Math.max(0, pagePad - qsGap / 2),
                                 Fx.dp(BrowserActivity.this, 8));
-                        for (int r = 0; r < 4; r++) {
+                        for (int r = 0; r < 3; r++) {   // v1.4.37-beta18 (P1): the 4×3 law — THREE rows
                             // THE FILL LAW: every row carries weight 1 —
                             // the rows divide the available height exactly;
                             // the tiles (match-height cells) scale with them
@@ -17736,21 +17912,29 @@ public class BrowserActivity extends AppCompatActivity {
             qsRebuildDock();
 
             // ---- THE SQUARE-ISH RISE WINDOW (P2): the sheet height is
-            // DERIVED from the tile (the chrome + the four matrix rows +
-            // the tighter vertical pitches + the dock BAR) and clamped into
-            // the 60-70% window the maintainer set in beta12 — a taller
-            // screen grows the rows a hair, a shorter one trims them;
-            // the tiles stay ~1:1 either way. The window is still
-            // PRE-SIZED before show() (the wrap-then-cut corpse stays
-            // dead) and the sheet still rides SwipeDismissLayout inside
-            // the rise door (closable by scrolling down).
+            // DERIVED from the tile (the chrome + the matrix rows + the
+            // dock BAR) and clamped into a window. v1.4.37-beta18 (P1) —
+            // THE 4×3 RETUNE: the window that fit FOUR rows (60-70% of
+            // the screen) would FLOOR a THREE-row sheet up so far the
+            // weighted rows stretch to ~100dp and the tiles render as
+            // PORTRAIT rectangles (the square law's corpse reborn); the
+            // window rides the 3-row truth now — 48-62% of the screen
+            // height, a 360dp hard floor — so on a standard phone field
+            // the derived ~445dp sheet lands INSIDE it and every tile
+            // renders the square ~72×72dp the derivation asked for (a
+            // shorter screen clamps to the cap and the tiles take the
+            // same landscape-ish compromise the 4-row sheet always had).
+            // The window is still PRE-SIZED before show() (the
+            // wrap-then-cut corpse stays dead) and the sheet still rides
+            // SwipeDismissLayout inside the rise door (closable by
+            // scrolling down).
             // v1.4.37-beta15 (P4): the dock is a 52dp BAR now — the height
-            // derives from 4 tile rows + the bar, not 5 tile rows.
+            // derives from the tile rows + the bar.
             int sH = getResources().getDisplayMetrics().heightPixels;
-            int want = Fx.dp(this, 117) + 4 * (qsTileH + qsCellGapV)
-                    + Fx.dp(this, 64);
-            int cap = Math.max(Math.min(want, (int) (sH * 0.70f)), (int) (sH * 0.60f));
-            cap = Math.max(cap, Fx.dp(this, 380));
+            int want = Fx.dp(this, 117) + 3 * (qsTileH + qsCellGapV)
+                    + Fx.dp(this, 12) + Fx.dp(this, 64);
+            int cap = Math.max(Math.min(want, (int) (sH * 0.62f)), (int) (sH * 0.48f));
+            cap = Math.max(cap, Fx.dp(this, 360));
             quickSheet = com.bolt.browser.util.Ui.showSheetRise(this, root, cap);
             try {
                 quickSheet.setOnDismissListener(d -> {
@@ -18254,12 +18438,18 @@ public class BrowserActivity extends AppCompatActivity {
             Fx.toast(this, "Open a website first");
             return;
         }
+        // v1.4.37-beta18 (P2) — THE SITE-SHEET FONT: this sheet's rows
+        // render at the user's SITE-settings font offset (Appearance →
+        // Fonts; default +0.5sp — the maintainer's half-point ask), set
+        // for the duration of this render and reset the moment
+        // showSheetMenu returns (all views build synchronously inside).
+        siteSheetFontBoost = prefs.fontBoostSite() / 10f;
         // v1.3.39 HYBRID: the destructive/rare actions ride a horizontal
         // CARD tier (field report: the site settings sheet was the poster
         // child of "exhausting to look at"); per-site toggles stay vertical.
         List<com.bolt.browser.util.MenuCards.Card> cards = new ArrayList<>();
         cards.add(card(R.drawable.ic_edit, "Custom filters",
-                "Hand-written adblock rules for this site only (hosts/selectors), one per line.",
+                "Hand-written rules for this site only — hosts, ##selectors and ##+js(scriptlets), one per line.",
                 () -> editSiteFilters(domain)));
         cards.add(card(R.drawable.ic_delete, "Wipe",
                 // v1.4.37 — THE SPLIT DOCUMENTED (neutral words, the P5 law):
@@ -18304,7 +18494,7 @@ public class BrowserActivity extends AppCompatActivity {
                     Fx.dp(this, 18), Fx.dp(this, 18)));
             TextView scheme = new TextView(this);
             scheme.setText(https ? "https" : "http");
-            scheme.setTextSize(12.5f);
+            scheme.setTextSize(12.5f + siteSheetFontBoost);
             scheme.setTypeface(com.bolt.browser.util.Ui.medium());
             scheme.setTextColor(https ? com.bolt.browser.util.Volt.SHIELD_EMERALD
                     : 0xFFF59E0B);
@@ -18313,7 +18503,7 @@ public class BrowserActivity extends AppCompatActivity {
             secHeader.addView(scheme, slp);
             TextView host = new TextView(this);
             host.setText(domain);
-            host.setTextSize(12.5f);
+            host.setTextSize(12.5f + siteSheetFontBoost);
             host.setTextColor(Fx.dim(this));
             LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(0, -2, 1f);
             hlp.leftMargin = Fx.dp(this, 6);
@@ -18321,6 +18511,17 @@ public class BrowserActivity extends AppCompatActivity {
         }
         // --- Content blocking ---
         rows.add(headerRow("Content blocking"));
+        // v1.4.37-beta18 (P5) — THE BLOCK LOG ROW (uBO's logger,
+        // miniaturized): the live count of requests blocked on THIS page;
+        // the tap opens the per-page log sheet (hosts + types only)
+        {
+            MenuRow bl = row(R.drawable.ic_shieldoff, "Blocked on this page",
+                    "What the shield blocked on this page — hosts, request types and the neutered answers.",
+                    v -> menuAction(this::showBlockLog));
+            int blN = pageBlockCount();
+            bl.value = blN == 0 ? "None" : String.valueOf(blN);
+            rows.add(bl);
+        }
         // v1.4.37-beta9 (T7) — CLEAN TRACKERS per-site switch MOVED HOME to
         // the site sheet. No reload: the cleaner shapes FUTURE links.
         rows.add(switchRow(R.drawable.ic_filter, "Clean trackers",
@@ -18438,6 +18639,7 @@ public class BrowserActivity extends AppCompatActivity {
         // v1.4.37-beta9 (T7): the security header rides directly under the
         // title (the layer-1 law — badge + host before any toggle)
         showSheetMenu(domain, secHeader, cards, rows);
+        siteSheetFontBoost = 0f;   // the render's boost never leaks past this sheet
     }
 
     protected MenuRow switchRow(int icon, String title, boolean checked,

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_v1437h.py — the v1.4.37-beta7 gate (ELECTRIC ZEN — the motion +
 thumb-zone round). Pins the Gemini field-audit round on top of the wip7
-calm tree (versionCode 164 / versionName "1.4.37-beta17"; the beta7
+calm tree (versionCode 165 / versionName "1.4.37-beta18"; the beta7
 PRE-RELEASE on BOTH repos, /latest keeps serving 150/1.4.36):
 
   A  THE TEXT-OVERLAP LAWS (the audit's fontScale round): zenToggleGrid
@@ -53,7 +53,7 @@ PRE-RELEASE on BOTH repos, /latest keeps serving 150/1.4.36):
      crossfade (TransitionDrawable 220ms + the paint-signature guard);
      the HoverButton magnetic edge snap; the warm wallpaper inks;
      confirmExit's stock AlertDialog retired (the choice sheet)
-  H  VERSION PINS: 164 / 1.4.37-beta17 + the CHANGELOG section
+  H  VERSION PINS: 165 / 1.4.37-beta18 + the CHANGELOG section
 """
 import os
 import re
@@ -344,9 +344,9 @@ need("Ui.choiceSheet(this, getString(R.string.exit_browser)" in BA,
 
 # ---------------------------------------------------------------- H
 section("H. VERSION PINS")
-need("versionCode 164" in GRADLE, "versionCode 164")
-need('versionName "1.4.37-beta17"' in GRADLE, 'versionName "1.4.37-beta17"')
-need(re.search(r"## \[1\.4\.37-beta17\]", CHANGELOG) is not None,
+need("versionCode 165" in GRADLE, "versionCode 165")
+need('versionName "1.4.37-beta18"' in GRADLE, 'versionName "1.4.37-beta18"')
+need(re.search(r"## \[1\.4\.37-beta18\]", CHANGELOG) is not None,
      "the CHANGELOG carries the beta8 section")  # v1.4.37-beta8 re-point (2026-12-10): the tree moved to 155/beta8, so this history gate rides the CURRENT pin (the beta7 section stays checked by test_v1437i's own pins)
 
 print()

@@ -29,6 +29,10 @@ public class FilterListsActivity extends BaseListActivity {
 
     @Override
     protected String title() { return getString(R.string.filter_lists); }
+    /** v1.4.37-beta18 (P2) — a SETTINGS screen: its rows ride the
+     *  user's browser-settings font offset (Appearance → Fonts). */
+    @Override
+    protected boolean settingsFontTree() { return true; }
 
     @Override
     protected void build() {
@@ -39,6 +43,15 @@ public class FilterListsActivity extends BaseListActivity {
         List<Row> rows = new ArrayList<>();
         rows.add(builtIn("easylist", "EasyList", "Ads — easylist.to"));
         rows.add(builtIn("easyprivacy", "EasyPrivacy", "Trackers — easylist.to"));
+        // v1.4.37-beta18 (P5) — THE DOWNLOAD-ONLY CATALOG (the Brave
+        // model: a catalog, not a payload): two more well-known lists ride
+        // DEFAULT OFF — tapping one ON downloads it through the built-in
+        // update path (no bundled asset; "Update all" keeps it fresh).
+        // Peter Lowe's classic host list + the uBO quick fixes (the
+        // anti-adblock + breakage list).
+        for (String[] cat : FilterEngine.DOWNLOAD_CATALOG) {
+            rows.add(catalogBuiltIn(cat[0], cat[1]));
+        }
         try {
             for (int i = 0; i < prefs.customLists().length(); i++) {
                 JSONObject o = prefs.customLists().optJSONObject(i);
@@ -88,6 +101,59 @@ public class FilterListsActivity extends BaseListActivity {
         r.switchChange = (b, on) -> {
             prefs.setListEnabled(key, on);
             FilterEngine.warmAsync(this);
+            refresh();
+        };
+        return r;
+    }
+
+    /**
+     * v1.4.37-beta18 (P5) — a DOWNLOAD-ONLY catalog list's row: default
+     * OFF; turning one ON downloads it right away (the built-in update
+     * path + its per-key size guard), so the switch can never claim an
+     * enabled list that is not on disk. Turning it OFF keeps the file
+     * (re-enabling is instant, "Update all" refreshes it).
+     */
+    private Row catalogBuiltIn(final String key, String name) {
+        Row r = new Row();
+        r.icon = R.drawable.ic_filter;
+        boolean on = prefs.listEnabled(key, false);
+        File f = FilterEngine.builtinUpdateFile(prefs, key);
+        String state = on
+                ? (f.exists() ? "enabled" : "downloading…")
+                : (f.exists() ? "ready — off" : "off — downloads on enable");
+        r.title = name;
+        r.sub = "Extra list (downloads on enable) — " + state;
+        r.switchRow = true;
+        r.checked = on;
+        r.switchChange = (b, enable) -> {
+            prefs.setListEnabled(key, enable);
+            if (enable && !f.exists()) {
+                Fx.toast(this, "Downloading " + name + "…");
+                new Thread(() -> {
+                    try {
+                        String txt = downloadText(FilterEngine.builtinUpdateUrl(key));
+                        String[] cat = FilterEngine.catalogEntry(key);
+                        long guard = cat != null ? Long.parseLong(cat[3]) : 100_000L;
+                        if (txt != null && txt.length() > guard) {
+                            Fx.writeText(f, txt);
+                            prefs.set("listTs_" + key, System.currentTimeMillis());
+                        } else {
+                            // the download failed the guard — the switch
+                            // goes back off rather than claiming a list
+                            // that is not there
+                            prefs.setListEnabled(key, false);
+                        }
+                    } catch (Throwable ignored) {
+                        prefs.setListEnabled(key, false);
+                    }
+                    runOnUiThread(() -> {
+                        FilterEngine.warmAsync(this);
+                        refresh();
+                    });
+                }, "catdl-" + key).start();
+            } else {
+                FilterEngine.warmAsync(this);
+            }
             refresh();
         };
         return r;
@@ -187,11 +253,25 @@ public class FilterListsActivity extends BaseListActivity {
                 // Same discipline as the OCR model downloads: https, no
                 // redirects followed blindly, and a size guard on the result
                 // (a real list is megabytes; an error page is kilobytes).
-                for (String key : new String[]{ "easylist", "easyprivacy" }) {
+                // v1.4.37-beta18 (P5): the DOWNLOAD-ONLY catalog rides the
+                // same path with its own per-key guard (the uBO quick
+                // fixes list is naturally ~30 KB — the old blanket 100 KB
+                // guard would have rejected it as an "error page").
+                java.util.List<String> keys = new java.util.ArrayList<>(
+                        java.util.Arrays.asList("easylist", "easyprivacy"));
+                for (String[] cat : FilterEngine.DOWNLOAD_CATALOG) {
+                    if (prefs.listEnabled(cat[0], false) || FilterEngine
+                            .builtinUpdateFile(prefs, cat[0]).exists()) {
+                        keys.add(cat[0]);
+                    }
+                }
+                for (String key : keys) {
                     try {
                         File f = FilterEngine.builtinUpdateFile(prefs, key);
                         String txt = downloadText(FilterEngine.builtinUpdateUrl(key));
-                        if (txt != null && txt.length() > 100_000) {
+                        String[] cat = FilterEngine.catalogEntry(key);
+                        long guard = cat != null ? Long.parseLong(cat[3]) : 100_000L;
+                        if (txt != null && txt.length() > guard) {
                             Fx.writeText(f, txt);
                             prefs.set("listTs_" + key, System.currentTimeMillis());
                         }

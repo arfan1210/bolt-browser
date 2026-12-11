@@ -442,6 +442,80 @@ public class AppearanceActivity extends AppCompatActivity {
             @Override public void onStopTrackingTouch(SeekBar s) {}
         });
         list.addView(sb, new LinearLayout.LayoutParams(-1, -2));
+
+        // v1.4.37-beta18 (P2) — THE SETTINGS-FONT FAMILY (the maintainer's
+        // ask: "maybe the font in deep settings could benefit from half
+        // point font size increase. Make an option in appearance to adjust
+        // fonts for site and browser settings separately"). The WEB font
+        // slider above stays the page-scale it always was; the two rows
+        // below own the SETTINGS typography — one offset for the BROWSER
+        // settings (the deep tree + its sub-screens), one for the SITE
+        // settings (the per-site sheet). Default 15.5sp = the +0.5 bump;
+        // a five-step picker (14 / 15 / 15.5 / 16.5 / 17.5sp).
+        list.addView(section("Settings fonts"));
+        list.addView(settingsFontRow("Browser settings font",
+                "Every row in the deep settings tree and its sub-screens.",
+                prefs.fontBoostBrowser(), "fontBoostBrowser"));
+        list.addView(settingsFontRow("Site settings font",
+                "The rows on the per-site sheet (top-left site button).",
+                prefs.fontBoostSite(), "fontBoostSite"));
+    }
+
+    /** v1.4.37-beta18 (P2) — one SETTINGS-FONT row: title + sub + the
+     *  live size chip; the tap opens the shared five-step picker
+     *  (-10 / 0 / 5 / 15 / 25 tenths of an sp over the old 15sp base —
+     *  14 / 15 / 15.5 / 16.5 / 17.5sp rendered). [prefKey] picks the
+     *  surface the write lands on ("fontBoostBrowser"/"fontBoostSite"). */
+    private LinearLayout settingsFontRow(String title, String sub,
+            int curTenths, final String prefKey) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setBackground(Fx.cardBg(this, 0));
+        row.setPadding(Fx.dp(this, 16), Fx.dp(this, 13), Fx.dp(this, 16), Fx.dp(this, 13));
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        TextView t = new TextView(this);
+        t.setText(title);
+        t.setTextSize(16);
+        t.setTextColor(Fx.txt(this));
+        col.addView(t, new LinearLayout.LayoutParams(-1, -2));
+        TextView s = new TextView(this);
+        s.setText(sub);
+        s.setTextSize(13);
+        s.setTextColor(Fx.dim(this));
+        col.addView(s, new LinearLayout.LayoutParams(-1, -2));
+        row.addView(col, new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView chip = new TextView(this);
+        chip.setText((15f + curTenths / 10f) + " sp");
+        chip.setTextColor(Fx.accentText(this));
+        chip.setTextSize(13);
+        chip.setTypeface(com.bolt.browser.util.Ui.medium());
+        row.addView(chip, new LinearLayout.LayoutParams(-2, -2));
+        ImageView chev = new ImageView(this);
+        chev.setImageResource(R.drawable.ic_chevron);
+        chev.setColorFilter(Fx.dim(this));
+        LinearLayout.LayoutParams chLp = new LinearLayout.LayoutParams(Fx.dp(this, 18), Fx.dp(this, 18));
+        chLp.leftMargin = Fx.dp(this, 6);
+        row.addView(chev, chLp);
+        row.setOnClickListener(v -> {
+            Ui.tap(v);
+            final int[] vals = { -10, 0, 5, 15, 25 };
+            String[] labels = new String[vals.length];
+            int sel = 0;
+            for (int i = 0; i < vals.length; i++) {
+                labels[i] = (15f + vals[i] / 10f) + " sp"
+                        + (vals[i] == 5 ? "  ·  default" : "");
+                if (vals[i] == curTenths) sel = i;
+            }
+            com.bolt.browser.util.Ui.choiceSheet(this, title, labels, sel, pick -> {
+                int v10 = vals[Math.max(0, Math.min(vals.length - 1, pick))];
+                if ("fontBoostBrowser".equals(prefKey)) prefs.setFontBoostBrowser(v10);
+                else prefs.setFontBoostSite(v10);
+                chip.setText((15f + v10 / 10f) + " sp");
+            });
+        });
+        return row;
     }
 
     // ---------------------------------------------------------------- accent dots

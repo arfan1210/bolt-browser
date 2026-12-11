@@ -976,6 +976,20 @@ python3 scripts/test_v1437q.py
 # panel purge), and the QoL round (paste-and-go, close others, the
 # clipboard link row)
 python3 scripts/test_v1437r.py
+
+# v1.4.37-beta18 (THE 4x3 + FONTS + TAB-SAFETY + EASIER-CLOSE + uBO
+# ROUND — the 110th rung): the quick settings matrix goes 4x3 (three
+# rows; the tile height derives from the weighted width ~72dp and the
+# rise window retunes 48-62% + a 360dp floor so the tiles land SQUARE;
+# the default set trims to eleven + Customize = exactly one page, the
+# dated migration), the settings-font family (the +0.5sp default +
+# Appearance -> Settings fonts with SEPARATE browser/site pickers),
+# the tab-safety round (close others confirms; the group-residue sweep
+# deletes the emptied folders on every close path), the easier close
+# (10%-or-1200px/s), and THE uBO ROUND (scriptlets + $redirect= the 8
+# neutered resources + the ##^ skip + the verdict API + the download-
+# only list catalog + the per-page block log)
+python3 scripts/test_v1438.py
 mark gates
 fi
 

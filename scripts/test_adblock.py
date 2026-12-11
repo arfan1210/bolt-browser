@@ -133,11 +133,16 @@ ok('parse(p.s("customRules", ""), "Custom")' in FE,
 print("A9 built-in list updates (frozen-at-build fix)")
 ok("builtinList(Context c, Prefs p, String key)" in FE and "100_000L" in FE,
    "downloaded builtin preferred over the bundled asset, with the 100 KB guard")
-ok('return "https://easylist.to/easylist/" + key + ".txt";' in FE,
-   "update URL is the canonical easylist.to home")
+ok('return "https://easylist.to/easylist/" + key + ".txt";' in FE
+   and "if (e != null) return e[2];" in FE,
+   "update URL is the canonical easylist.to home for the bundled two; "
+   "beta18 re-point: the download catalog keys carry their own URLs")
 ok('FilterEngine.builtinUpdateFile(prefs, key)' in FLA
-   and 'txt.length() > 100_000' in FLA and 'prefs.set("listTs_" + key' in FLA,
-   "Update-all refreshes built-ins with the same size guard + a timestamp")
+   and 'txt.length() > guard' in FLA
+   and 'prefs.set("listTs_" + key' in FLA,
+   "Update-all refreshes built-ins with the per-key size guards + a "
+   "timestamp (beta18 re-point: the uBO quick-fixes list is ~30 KB by "
+   "nature — the blanket 100 KB guard would have rejected it)")
 ok('prefs.l("listTs_" + key, 0)' in FLA and "updated " in FLA,
    "the list row shows the last update date")
 

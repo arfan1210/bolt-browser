@@ -2,7 +2,7 @@
 """test_v1437j.py — the v1.4.37-beta9 gate (GEMINI'S INTERACTION +
 HIERARCHY round). Pins Gemini's third audit — seven audited tasks, every
 one inspected-first — on top of the DECLUTTER + MOTION round (versionCode
-156 / versionName "1.4.37-beta17"; the beta9 PRE-RELEASE on BOTH repos,
+156 / versionName "1.4.37-beta18"; the beta9 PRE-RELEASE on BOTH repos,
 /latest keeps serving 150/1.4.36):
 
   A  T1 — THE TOP-BAR RELOAD/STOP: btn_reload rides activity_browser
@@ -153,15 +153,16 @@ need("onInterceptTouchEvent" in UI and "getScaledTouchSlop()" in UI,
 need("setDimAmount(0.55f * (1f - frac))" in UI,
      "the scrim rides the finger (0.55 -> 0)")
 # v1.4.37-beta14 DATED RE-POINT (the sooner-commit law): 18% + 1600px/s
-need("getHeight() * 0.18f" in UI and "vy > 1600f" in UI,
-     "18%-or-fling dismisses (the sooner-commit law)")
+need("getHeight() * 0.10f" in UI and "vy > 1200f" in UI,
+     "10%-or-1200 dismisses (the sooner-commit law; beta18 re-point — the "
+     "easier-close law lowered the verdict from 18%/1600)")
 need("Motion.ms(getContext(), 240L)" in UI,
      "the settle-back is Motion-scaled (Off snaps)")
 swv = UI.split("public static Dialog showSheetView(Activity a, View content)")[1][:1200]
 need("SwipeDismissLayout wrap = new SwipeDismissLayout(a);" in swv
      and "wrap.bind(d);" in swv,
      "the shared sheet door wraps EVERY sheet")
-menuDl = BA.split("protected void showSheetMenu(String title, View header,")[1][:6000]
+menuDl = BA.split("protected void showSheetMenu(String title, View header,")[1][:9000]  # beta18: the site-font render grew the method
 need("SwipeDismissLayout wrap =" in menuDl and "wrap.bind(d);" in menuDl,
      "the menu sheets' own renderer wraps too (3-dot + site + surface)")
 need("class SwipeDismissLayout" in UI and "Motion.ms(getContext(), 200L)" in UI,
@@ -292,9 +293,9 @@ need("buildScripts(rows);" in ITEMS and 'cat(R.drawable.ic_script' not in DEEP
      "LAYER 4: the scripts fold (buildScripts rides buildAdvanced; the cat row retired)")
 need("BackupActivity" in ITEMS,
      "LAYER 4: the Backup door rides its named category")
-need("versionCode 164" in GRADLE, "versionCode 164")
-need('versionName "1.4.37-beta17"' in GRADLE, 'versionName "1.4.37-beta17"')
-need(re.search(r"## \[1\.4\.37-beta17\]", CHANGELOG) is not None,
+need("versionCode 165" in GRADLE, "versionCode 165")
+need('versionName "1.4.37-beta18"' in GRADLE, 'versionName "1.4.37-beta18"')
+need(re.search(r"## \[1\.4\.37-beta18\]", CHANGELOG) is not None,
      "the CHANGELOG carries the beta9 section")
 need(re.search(r"## \[1\.4\.37-beta8\]", CHANGELOG) is not None,
      "the beta8 section survives as history (the pre-release stays live)")

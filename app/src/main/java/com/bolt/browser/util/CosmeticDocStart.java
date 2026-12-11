@@ -100,8 +100,15 @@ public final class CosmeticDocStart {
      * host's cosmetic CSS and the bounded :has-text() procedural pass
      * (the proc carries its own observer + guard and is document-start
      * safe: it sweeps as the DOM arrives). Never throws.
+     * v1.4.37-beta18 (P5): the uBO SCRIPTLET runtime rides the same one
+     * script (the 3-arg form); the 2-arg legacy shape keeps working
+     * for any older caller.
      */
     public static String buildPayload(String css, String proc) {
+        return buildPayload(css, proc, "");
+    }
+
+    public static String buildPayload(String css, String proc, String scriptlets) {
         try {
             StringBuilder sb = new StringBuilder("(function(){try{");
             sb.append("if(window.__boltCosmeticArmed)return;");
@@ -116,6 +123,7 @@ public final class CosmeticDocStart {
                         .append("s.textContent='").append(safe).append("';");
             }
             if (proc != null && !proc.isEmpty()) sb.append(proc);
+            if (scriptlets != null && !scriptlets.isEmpty()) sb.append(scriptlets);
             sb.append("}catch(e){}})();");
             return sb.toString();
         } catch (Throwable t) {

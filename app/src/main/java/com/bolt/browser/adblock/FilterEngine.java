@@ -60,6 +60,10 @@ public class FilterEngine {
         EnumSet<Type> types;     // empty = all types
         Boolean thirdParty;      // null = any
         String[] domAllow, domDeny; // domain= option
+        // v1.4.37-beta18 (P5) — the $redirect= resource name (normalized:
+        // "js"/"txt"/"css"/"html"/"gif"/"png"/"mp3"/"mp4"; null = a
+        // plain block). A redirect rule IMPLIES blocking (uBO semantics).
+        String redirect;
     }
 
     private static final byte PLAIN_NONE = 0, PLAIN_CONTAINS = 1, PLAIN_STARTS = 2,
@@ -87,6 +91,20 @@ public class FilterEngine {
     private final Set<String> globalSelectors = new HashSet<>();
     private final Map<String, List<String>> hostSelectors = new HashMap<>();
     private final Map<String, List<String>> negSelectors = new HashMap<>();
+    // v1.4.37-beta18 (P5) — uBO SCRIPTLETS ("domain##+js(name, arg, …)"):
+    // uBlock Origin's most powerful anti-adblock weapon, finally in the
+    // built-in engine (the Brave model — no extension, no toggle maze).
+    // Lists + the user's own rules (global custom rules + per-site
+    // filters) can carry them; the runtime is a bounded document-start
+    // pass riding the SAME cosmetic doc-start registration the CSS
+    // already rides (one script, one law).
+    private final List<String[]> scriptGlobal = new ArrayList<>();
+    private final Map<String, List<String[]>> scriptHost = new HashMap<>();
+    // v1.4.37-beta18 (P5) — the redirect resources ($redirect=noop.js…):
+    // block rules that answer with a NEUTERED resource instead of an
+    // empty stub — the uBO trick that keeps pages from breaking when the
+    // blocked script is load-bearing (the site sees a valid no-op).
+    private final List<NetRule> redirects = new ArrayList<>();
     // v1.3.80 — cosmetic EXCEPTIONS ("#@#"): a selector the lists un-hide for a
     // host ("domain#@#.ad" = never hide .ad on domain). 338 live rules in
     // EasyList today; before v1.3.80 these lines fell into parseNetwork() as
@@ -146,6 +164,8 @@ public class FilterEngine {
         cosmeticExcGlobal.clear(); cosmeticExcHost.clear();
         elemhideHosts.clear(); generichideHosts.clear(); specifichideHosts.clear();
         procGlobal.clear(); procHost.clear();
+        scriptGlobal.clear(); scriptHost.clear();
+        redirects.clear();
         Prefs p = Prefs.get(c);
 
         // v1.3.80 — the user's own global custom rules (the "Custom rules"
@@ -158,6 +178,17 @@ public class FilterEngine {
                 parse(builtinList(c, p, "easylist"), "EasyList");
             if (p.listEnabled("easyprivacy"))
                 parse(builtinList(c, p, "easyprivacy"), "EasyPrivacy");
+            // v1.4.37-beta18 (P5) — THE DOWNLOAD-ONLY BUILT-IN SLOTS (the
+            // Brave model: a catalog, not a payload): Peter Lowe's classic
+            // host list + the uBO quick fixes ride DEFAULT OFF — one tap
+            // in Filter Lists downloads them into the filtersDir (the
+            // built-in update path with per-key size guards); no bundled
+            // asset grows the APK. listEnabled's 2-arg form carries the
+            // default (the two bundled lists keep their default-on).
+            for (String[] cat : DOWNLOAD_CATALOG) {
+                if (p.listEnabled(cat[0], false))
+                    parse(builtinDownload(c, p, cat[0], Long.parseLong(cat[3])), cat[1]);
+            }
             // custom downloaded lists
             try {
                 org.json.JSONArray custom = p.customLists();
@@ -191,15 +222,50 @@ public class FilterEngine {
         return Fx.readAsset(c, "filters/" + key + ".txt");
     }
 
-    /** the URL a built-in list updates from (easylist.to is the canonical
-     *  home of both lists; served from a CDN, ~0.1 s for 2 MB here). */
-    public static String builtinUpdateUrl(String key) {
-        return "https://easylist.to/easylist/" + key + ".txt";
-    }
-
     /** where a built-in list update lands (filtersDir/builtin_<key>.txt). */
     public static File builtinUpdateFile(Prefs p, String key) {
         return new File(p.filtersDir(), "builtin_" + key + ".txt");
+    }
+
+    /**
+     * v1.4.37-beta18 (P5) — THE DOWNLOAD-ONLY CATALOG: {key, display
+     * name, update URL, min-size guard (bytes)}. The Filter Lists screen
+     * offers them default OFF; enabling one downloads it through the
+     * built-in update path ("Update all" keeps them fresh). No bundled
+     * asset — the APK size law stays untouched.
+     */
+    public static final String[][] DOWNLOAD_CATALOG = {
+            { "peterlowe", "Peter Lowe's ad servers",
+                    "https://pgl.yoyo.org/adservers/serverlist.php?hostformat=adblockplus&showintro=0&mimetype=plaintext",
+                    "100000" },
+            { "ublockqf", "uBlock filters — Quick fixes",
+                    "https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/quick-fixes.txt",
+                    "10000" },
+    };
+
+    /** the catalog entry for a key (or null). */
+    public static String[] catalogEntry(String key) {
+        for (String[] e : DOWNLOAD_CATALOG) if (e[0].equals(key)) return e;
+        return null;
+    }
+
+    /** the update URL of a catalog key (or the easylist.to default for
+     * the two bundled lists — the legacy callers' shape). */
+    public static String builtinUpdateUrl(String key) {
+        String[] e = catalogEntry(key);
+        if (e != null) return e[2];
+        return "https://easylist.to/easylist/" + key + ".txt";
+    }
+
+    /** a DOWNLOAD-ONLY slot's text: the downloaded file when it passes
+     *  the per-key size guard, else nothing (no bundled fallback — an
+     *  absent download is an OFF list, not a blanked engine). */
+    private static String builtinDownload(Context c, Prefs p, String key, long minBytes) {
+        try {
+            java.io.File f = new File(p.filtersDir(), "builtin_" + key + ".txt");
+            if (f.exists() && f.length() > minBytes) return Fx.readText(f);
+        } catch (Throwable ignored) {}
+        return "";
     }
 
     public int ruleCount() { return ruleCount; }
@@ -232,6 +298,11 @@ public class FilterEngine {
                 int exc = line.indexOf("#@#");
                 if (exc >= 0) {
                     parseCosmeticException(line, exc);
+                } else if (line.contains("##+js(")) {
+                    // v1.4.37-beta18 (P5) — uBO SCRIPTLETS route FIRST (the
+                    // "+js(" body is not a selector; the cosmetic parser
+                    // would have shipped it as dead CSS)
+                    parseScriptlet(line);
                 } else if (line.contains("##")) {
                     parseCosmetic(line);
                 } else {
@@ -265,12 +336,61 @@ public class FilterEngine {
         }
     }
 
+    /**
+     * v1.4.37-beta18 (P5) — uBO SCRIPTLETS: "domain,domain##+js(name, arg,
+     * …)" (an empty domain part = every site). THE BOUNDS (the uBO
+     * discipline): the name + up to 7 args, each ≤ 200 chars, no
+     * backslashes, no quotes-to-escape (the jsq escape handles the rest
+     * at build time); ~domain parts skip (their "everywhere except"
+     * shape over-applies). The runtime (SCRIPTLET_JS below) knows the
+     * supported names — unknown names are dropped at BUILD time, never
+     * shipped to the page.
+     */
+    private void parseScriptlet(String line) {
+        try {
+            int idx = line.indexOf("##+js(");
+            if (idx < 0) return;
+            String domPart = line.substring(0, idx);
+            String body = line.substring(idx + 6).trim();
+            if (body.isEmpty() || !body.endsWith(")")) return;
+            body = body.substring(0, body.length() - 1);
+            // top-level comma split (args never nest commas in the
+            // supported subset; a stray comma inside an arg just splits it
+            // — the drop-bounds catch below rejects the exotic shapes)
+            List<String> parts = new ArrayList<>();
+            for (String s : body.split(",")) parts.add(s.trim());
+            if (parts.isEmpty()) return;
+            String name = parts.get(0).toLowerCase();
+            if (name.isEmpty() || !SCRIPTLET_KNOWN.contains(name)) return;
+            for (String s : parts) {
+                if (s.length() > 200 || s.contains("\\")) return;
+            }
+            if (parts.size() > 8) parts = new ArrayList<>(parts.subList(0, 8));
+            String[] rule = parts.toArray(new String[0]);
+            String[] doms = domPart.split(",");
+            if (doms.length == 1 && doms[0].isEmpty()) {
+                scriptGlobal.add(rule);
+                return;
+            }
+            for (String d : doms) {
+                d = d.trim().toLowerCase();
+                if (d.isEmpty() || d.startsWith("~")) continue;
+                scriptHost.computeIfAbsent(d, k -> new ArrayList<>()).add(rule);
+            }
+        } catch (Throwable ignored) {}
+    }
+
     private void parseCosmetic(String line) {
         int idx = indexOfSeparatorHash(line);
         if (idx <= 0) return;
         String domPart = line.substring(0, idx);
         String selector = line.substring(idx + 2).trim();
         if (selector.isEmpty() || selector.length() > 400) return;
+        // v1.4.37-beta18 (P5) — uBO HTML FILTERS ("##^…") are response-
+        // body rewrites this engine cannot run (WebView hands us no body);
+        // they are SKIPPED cleanly (before beta18 they fell into the
+        // stylesheet as an invalid ^-selector rule).
+        if (selector.charAt(0) == '^') return;
         // v1.3.80 — PROCEDURAL filters never enter the stylesheet:
         // :has-text(arg) becomes a bounded JS pass (see proceduralJs()); the
         // other procedural extensions (:style(, :remove(, :matches-attr(, …)
@@ -368,6 +488,7 @@ public class FilterEngine {
         Boolean thirdParty = null;
         List<String> domAllow = null, domDeny = null;
         boolean skipRule = false;
+        String redirectName = null;   // v1.4.37-beta18 (P5): the $redirect= resource
         int dollar = line.indexOf('$');
         String pattern = line;
         if (dollar > 0 && dollar < line.length() - 1) {
@@ -414,6 +535,20 @@ public class FilterEngine {
                             if (h != null) specifichideHosts.add(h); }
                         skipRule = true; break;
                     default:
+                        // v1.4.37-beta18 (P5) — the $redirect= option (uBO
+                        // semantics): the rule BLOCKS and answers with the
+                        // NEUTERED resource (a no-op script / transparent
+                        // pixel) instead of an empty stub — a site whose
+                        // blocked script is load-bearing keeps working.
+                        // redirect-rule= (the resource-only companion that
+                        // needs a second rule to fire) is folded into the
+                        // same behavior — our single-pass engine cannot
+                        // express the two-rule dance.
+                        if (o.startsWith("redirect=") || o.startsWith("redirect-rule=")) {
+                            redirectName = normalizeRedirect(
+                                    o.substring(o.indexOf('=') + 1));
+                            break;
+                        }
                         if (o.startsWith("domain=")) {
                             domAllow = new ArrayList<>(); domDeny = new ArrayList<>();
                             for (String d : o.substring(7).split("\\|")) {
@@ -431,6 +566,7 @@ public class FilterEngine {
         NetRule r = new NetRule();
         r.types = types.isEmpty() ? null : types;
         r.thirdParty = thirdParty;
+        r.redirect = redirectName;   // null = a plain block
         if (domAllow != null) r.domAllow = domAllow.toArray(new String[0]);
         if (domDeny != null) r.domDeny = domDeny.toArray(new String[0]);
 
@@ -514,6 +650,7 @@ public class FilterEngine {
 
         Buckets b = isAllow ? allow : block;
         b.count++;
+        if (r.redirect != null && !isAllow) redirects.add(r);
         if (hostKey != null) {
             // host-anchored rules (plain and regex alike) live under their
             // host key — the match-time walk probes the request host and
@@ -612,6 +749,69 @@ public class FilterEngine {
             if (s.blockHit) return true;
         }
         return matchBucket(block, u, reqHost, pageHost, type, third);
+    }
+
+    /**
+     * v1.4.37-beta18 (P5) — THE VERDICT API (the uBO $redirect= round's
+     * read side): the full judgment in ONE call.
+     *   null  = allow (no block)
+     *   ""    = plain block (the empty stub, today's answer)
+     *   "js" / "txt" / "css" / "html" / "gif" / "png" / "mp3" / "mp4"
+     *         = block + answer with that neutered resource
+     * The decision reuses blocked()'s exact logic; ONLY blocked requests
+     * pay the extra redirect walk (the small minority of requests), and
+     * an @@ exception that beat the block beats the redirect too.
+     */
+    public String verdict(String url, String pageHost, Type type, List<String> extraSiteRules) {
+        if (!blocked(url, pageHost, type, extraSiteRules)) return null;
+        if (redirects.isEmpty()) return "";
+        try {
+            String u = url.toLowerCase();
+            String reqHost = Fx.hostOf(u);
+            boolean third = pageHost != null && !pageHost.isEmpty()
+                    && !Fx.baseDomain(reqHost).equals(Fx.baseDomain(pageHost));
+            for (NetRule r : redirects) {
+                if (ruleMatch(r, u, reqHost, pageHost, type, third)) return r.redirect;
+            }
+        } catch (Throwable ignored) {}
+        return "";
+    }
+
+    /**
+     * v1.4.37-beta18 (P5) — the canonical REDIRECT RESOURCE table: a rule's
+     * $redirect= name (any of uBO's spellings) maps to one of the eight
+     * neutered kinds the request path serves (see BrowserActivity's
+     * redirectResponse). An unknown name maps to null — the rule still
+     * blocks, it just answers with the empty stub.
+     */
+    private static String normalizeRedirect(String raw) {
+        if (raw == null || raw.isEmpty()) return null;
+        String n = raw.trim().toLowerCase();
+        // strip any priority suffix uBO carries ("noop.js:10")
+        int colon = n.indexOf(':');
+        if (colon > 0) n = n.substring(0, colon);
+        switch (n) {
+            case "noop.js": case "noopjs": case "noopscript": case "js":
+                return "js";
+            case "noop.txt": case "nooptext": case "noop-1s.txt":
+                return "txt";
+            case "noop.css": case "noopcss":
+                return "css";
+            case "noop.html": case "noophtml": case "noopframe": case "noopframes":
+                return "html";
+            case "1x1.gif": case "1x1-transparent.gif": case "transparent.gif":
+            case "pixel.gif": case "blank.gif": case "gif":
+                return "gif";
+            case "1x1.png": case "2x2.png": case "32x32.png": case "blank.png":
+            case "png":
+                return "png";
+            case "noop.mp3": case "noop-0.1s.mp3": case "noop-1s.mp3":
+                return "mp3";
+            case "noop.mp4": case "noop-1s.mp4": case "noop-2s.mp4":
+                return "mp4";
+            default:
+                return null;
+        }
     }
 
     /** simple substring/wildcard match for user rules */
@@ -832,11 +1032,241 @@ public class FilterEngine {
     }
 
     /** v1.3.80 — does this host have ANY cosmetic filtering to run (CSS or
-     *  procedural)? Saves the caller from injecting empty payloads. */
+     *  procedural)? Saves the caller from injecting empty payloads.
+     *  v1.4.37-beta18 (P5): a scriptlet counts too. */
     public boolean anyCosmetic(String host) {
         return !cssFor(host, null, null, true).isEmpty()
-                || !proceduralJs(host, null, true).isEmpty();
+                || !proceduralJs(host, null, true).isEmpty()
+                || !scriptletJs(host, null, true).isEmpty();
     }
+
+    /**
+     * v1.4.37-beta18 (P5) — the uBO SCRIPTLET names this build RUNS (the
+     * parser drops any "+js(" line whose name is not here — a list rule
+     * that names an unimplemented scriptlet is skipped, never shipped as
+     * a dead call). Canonical names + the common uBO aliases.
+     */
+    private static final java.util.HashSet<String> SCRIPTLET_KNOWN = new java.util.HashSet<>(
+            java.util.Arrays.asList(
+                    // constants + attributes + classes
+                    "set-constant", "set", "set-attr", "remove-attr",
+                    "remove-class", "add-class", "toggle-class",
+                    // the abort family (anti-anti-adblock)
+                    "aopr", "abort-on-property-read",
+                    "aopw", "abort-on-property-write",
+                    "acs", "abort-current-script", "abort-current-inline-script",
+                    "acis",
+                    // the defusers
+                    "aeld", "addeventlistener-defuser", "prevent-addeventlistener",
+                    "prevent-settimeout", "settimeout-defuser",
+                    "prevent-setinterval", "setinterval-defuser",
+                    "nofetch-if", "prevent-fetch",
+                    "noeval", "noeval-if",
+                    "nowebrtc",
+                    "window.open-defuser", "nopop",
+                    // the noop family
+                    "noopfn", "noopfuncif" ));
+
+    /**
+     * v1.4.37-beta18 (P5) — the SCRIPTLET PAYLOAD for a host: uBO's
+     * "##+js(...)" rules, collected like the CSS (host-scoped first,
+     * the user's own per-site rules always, the LIST globals only when
+     * the adblock is on). BOUNDS: 40 scriptlets per page, the runtime's
+     * own DOM passes are time-boxed; the payload rides the SAME
+     * document-start registration the cosmetic CSS rides (one script).
+     * Empty string when nothing applies.
+     */
+    public String scriptletJs(String host, List<String> siteFilters, boolean listsOn) {
+        if (!ready) return "";
+        List<String[]> rules = new ArrayList<>();
+        if (listsOn && host != null && !host.isEmpty()) collectPairs(scriptHost, host, rules);
+        // user site rules first (explicit intent), then globals
+        if (siteFilters != null) {
+            for (String f : siteFilters) {
+                if (f == null || !f.contains("##+js(")) continue;
+                try {
+                    int at = f.indexOf("##+js(");
+                    String domPart = f.substring(0, at);
+                    if (!domPart.isEmpty()) continue;   // per-site rules only here
+                    String body = f.substring(at + 6).trim();
+                    if (body.isEmpty() || !body.endsWith(")")) continue;
+                    body = body.substring(0, body.length() - 1);
+                    List<String> parts = new ArrayList<>();
+                    for (String s : body.split(",")) parts.add(s.trim());
+                    if (parts.isEmpty()) continue;
+                    String name = parts.get(0).toLowerCase();
+                    if (!SCRIPTLET_KNOWN.contains(name)) continue;
+                    boolean bad = false;
+                    for (String s : parts) if (s.length() > 200 || s.contains("\\")) { bad = true; break; }
+                    if (bad || parts.size() > 8) continue;
+                    rules.add(parts.toArray(new String[0]));
+                } catch (Throwable ignored) {}
+            }
+        }
+        if (listsOn) rules.addAll(scriptGlobal);
+        if (rules.isEmpty()) return "";
+        if (rules.size() > 40) rules = new ArrayList<>(rules.subList(0, 40));
+        StringBuilder arr = new StringBuilder("[");
+        for (String[] r : rules) {
+            arr.append('[');
+            for (int i = 0; i < r.length; i++) {
+                if (i > 0) arr.append(',');
+                arr.append('\'').append(jsq(r[i])).append('\'');
+            }
+            arr.append("],");
+        }
+        arr.setLength(arr.length() - 1);
+        arr.append("]");
+        return SCRIPTLET_JS_TEMPLATE.replace("__RULES__", arr.toString());
+    }
+
+    /**
+     * v1.4.37-beta18 (P5) — the uBO scriptlet RUNTIME (document-start
+     * safe): the property family (set-constant / aopr / aopw / the
+     * defusers / the noops) applies immediately — BEFORE any page script
+     * runs, the only moment they can work; the DOM family (attr/class)
+     * runs at the ready event + a bounded 10 s observer. The
+     * window.__boltSj guard makes re-registration a no-op. The value
+     * normalizer speaks uBO's spellings (true/false/undefined/null/
+     * ''/emptyObj/noopFunc/trueFunc/falseFunc/…).
+     */
+    private static final String SCRIPTLET_JS_TEMPLATE = """
+(function(){try{
+if(window.__boltSj)return;window.__boltSj=1;
+var R=__RULES__;
+function val(v){
+ if(v==='true')return true;
+ if(v==='false')return false;
+ if(v==='undefined'||v==='')return undefined;
+ if(v==='null')return null;
+ if(v==='NaN')return NaN;
+ if(v==='Infinity')return Infinity;
+ if(v==='noopFunc')return function(){};
+ if(v==='trueFunc')return function(){return true;};
+ if(v==='falseFunc')return function(){return false;};
+ if(v==='emptyArray'||v==='emptyArr')return [];
+ if(v==='emptyObject'||v==='emptyObj')return {};
+ if(v==='emptyString'||v==='emptyStr')return '';
+ return v;
+}
+function walk(o,p){var a=p.split('.');for(var i=0;i<a.length-1;i++){if(o==null)return null;o=o[a[i]];}return[a,o,a[a.length-1]];}
+var DOM=[];
+for(var i=0;i<R.length;i++){
+ var n=R[i][0],a1=R[i][1]||'',a2=R[i][2]||'',a3=R[i][3]||'';
+ try{
+  switch(n){
+   case 'set-constant':case 'set':{
+    var w=walk(window,a1);if(!w)break;
+    try{Object.defineProperty(w[1],w[2],{get:(function(){var v=val(a2);return function(){return v;};})(),set:function(){},configurable:true});}catch(e){}
+    break;}
+   case 'aopr':case 'abort-on-property-read':{
+    var w=walk(window,a1);if(!w)break;
+    try{Object.defineProperty(w[1],w[2],{get:function(){throw new Error('[Bolt]');},set:function(){},configurable:true});}catch(e){}
+    break;}
+   case 'aopw':case 'abort-on-property-write':{
+    var w=walk(window,a1);if(!w)break;
+    try{Object.defineProperty(w[1],w[2],{get:function(){return undefined;},set:function(){throw new Error('[Bolt]');},configurable:true});}catch(e){}
+    break;}
+   case 'acs':case 'abort-current-script':case 'abort-current-inline-script':case 'acis':{
+    // the pragmatic leg: neuter INLINE + injected scripts whose text
+    // matches the needle, at write time + through the observer
+    var nd=a1.toLowerCase();
+    if(nd){
+     try{
+      var dw=document.write,dl=document.writeln;
+      document.write=function(s){try{if(typeof s==='string'&&s.toLowerCase().indexOf(nd)>=0)return;}catch(e){}return dw.call(document,s);};
+      document.writeln=function(s){try{if(typeof s==='string'&&s.toLowerCase().indexOf(nd)>=0)return;}catch(e){}return dl.call(document,s);};
+     }catch(e){}
+     DOM.push(function(){try{
+      var ss=document.getElementsByTagName('script');
+      for(var k=0;k<ss.length;k++){try{if((ss[k].text||'').toLowerCase().indexOf(nd)>=0)ss[k].text='';}catch(e){}}
+     }catch(e){}});
+    }
+    break;}
+   case 'aeld':case 'addeventlistener-defuser':case 'prevent-addeventlistener':{
+    var ty=a1.toLowerCase(),nd2=(a2||'').toLowerCase();
+    var oe=EventTarget.prototype.addEventListener;
+    EventTarget.prototype.addEventListener=function(t,f,o){
+     try{
+      if((!ty||t===ty)&&(!nd2||(String(f)+'').toLowerCase().indexOf(nd2)>=0))return;
+     }catch(e){}
+     return oe.call(this,t,f,o);
+    };
+    break;}
+   case 'prevent-settimeout':case 'settimeout-defuser':{
+    var nd2=(a1||'').toLowerCase();
+    var ot=window.setTimeout;
+    window.setTimeout=function(f,ms){
+     try{if(nd2&&((String(f)+'').toLowerCase().indexOf(nd2)>=0||(a2&&Number(a2)===ms)))return 0;}catch(e){}
+     return ot(f,ms);
+    };
+    break;}
+   case 'prevent-setinterval':case 'setinterval-defuser':{
+    var nd2=(a1||'').toLowerCase();
+    var oi=window.setInterval;
+    window.setInterval=function(f,ms){
+     try{if(nd2&&((String(f)+'').toLowerCase().indexOf(nd2)>=0||(a2&&Number(a2)===ms)))return 0;}catch(e){}
+     return oi(f,ms);
+    };
+    break;}
+   case 'nofetch-if':case 'prevent-fetch':{
+    var nd2=(a1||'').toLowerCase();
+    var of=window.fetch;
+    if(of)window.fetch=function(u,o){
+     try{if(nd2&&(String(u)).toLowerCase().indexOf(nd2)>=0)return Promise.reject(new TypeError('[Bolt]'));}catch(e){}
+     return of.call(window,u,o);
+    };
+    break;}
+   case 'noeval':{
+    window.eval=function(){throw new Error('[Bolt]');};
+    break;}
+   case 'noeval-if':{
+    var nd2=(a1||'').toLowerCase(),oe2=window.eval;
+    window.eval=function(s){
+     try{if(nd2&&(String(s)).toLowerCase().indexOf(nd2)>=0)throw new Error('[Bolt]');}catch(e){}
+     if(!oe2)return undefined;return oe2.call(window,s);
+    };
+    break;}
+   case 'nowebrtc':{
+    window.RTCPeerConnection=undefined;window.webkitRTCPeerConnection=undefined;
+    break;}
+   case 'window.open-defuser':case 'nopop':{
+    window.open=function(){return null;};
+    break;}
+   case 'noopfn':case 'noopfuncif':{
+    var w=a1?walk(window,a1):null;
+    if(w)try{w[1][w[2]]=function(){};}catch(e){}
+    break;}
+   case 'set-attr':{
+    DOM.push(function(){try{var es=document.querySelectorAll(a1);for(var k=0;k<es.length;k++)try{es[k].setAttribute(a2,a3);}catch(e){}}catch(e){}});
+    break;}
+   case 'remove-attr':{
+    var as=a1.indexOf(' ')>0?a1.split(' '):[a1];
+    DOM.push(function(){try{var es=document.querySelectorAll(a2);for(var k=0;k<es.length;k++)for(var q=0;q<as.length;q++)try{es[k].removeAttribute(as[q]);}catch(e){}}catch(e){}});
+    break;}
+   case 'remove-class':case 'add-class':case 'toggle-class':{
+    var cls=a1.indexOf(' ')>0?a1.split(' '):[a1];
+    var add=n==='add-class';
+    DOM.push(function(){try{var es=document.querySelectorAll(a2);for(var k=0;k<es.length;k++)for(var q=0;q<cls.length;q++)try{if(add)es[k].classList.add(cls[q]);else if(n==='toggle-class')es[k].classList.toggle(cls[q]);else es[k].classList.remove(cls[q]);}catch(e){}}catch(e){}});
+    break;}
+  }
+ }catch(e){}
+}
+function domPass(){try{for(var i=0;i<DOM.length;i++)DOM[i]();}catch(e){}}
+function ready(){try{domPass();}catch(e){}}
+if(document.readyState==='loading'){try{document.addEventListener('DOMContentLoaded',ready);}catch(e){}}
+else ready();
+try{
+ var t0=Date.now();
+ var mo=new MutationObserver(function(){
+  if(DOM.length===0){try{mo.disconnect();}catch(e){}return;}
+  if(Date.now()-t0>10000){try{mo.disconnect();}catch(e){}return;}
+  try{domPass();}catch(e){}
+ });
+ mo.observe(document.documentElement||document,{childList:true,subtree:true});
+}catch(e){}
+}catch(e){}})();
+""";
 
     /** v1.3.80 — the bounded JS pass for PROCEDURAL :has-text() rules
      *  ("##sel:has-text(Sponsored)"): querySelectorAll(sel) per rule, hide

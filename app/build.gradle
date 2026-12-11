@@ -215,8 +215,24 @@ android {
         // visual audit round 3 + the QoL round (paste-and-go, close
         // others, the clipboard-link row).
         // Full mechanics: scripts/test_v1437r.py (the 109th rung).
-        versionCode 164
-        versionName "1.4.37-beta17"
+        // v1.4.37-beta18 (the 110th rung) — THE 4×3 + FONTS + TAB-SAFETY +
+        // EASIER-CLOSE + uBO ROUNDS: the quick settings matrix goes 4×3
+        // (THREE rows, the sheet window retuned 48-62% so the tiles land
+        // ~72×72dp SQUARES — the square-er promise, kept), the default
+        // set trims to ELEVEN + Customize = exactly one page (Glass /
+        // Animations / Data saver / Duplicate move to the pool; the
+        // dated migration), the settings-font family (the half-point
+        // bump + Appearance → Settings fonts: the BROWSER tree and the
+        // SITE sheet each get their own size), the close-others confirm
+        // + the group-residue sweep (closing tabs deletes the emptied
+        // folders), the swipe-to-close verdict at 10%-or-1200px/s, and
+        // THE uBO ROUND: scriptlets (##+js(...) — 30 names), $redirect=
+        // neutered resources (the 8 kinds), the ##^ HTML-filter skip,
+        // the download-only list catalog (Peter Lowe + the uBO quick
+        // fixes) and the per-page BLOCK LOG (the site sheet's row).
+        // Full mechanics: scripts/test_v1438.py (the 110th rung).
+        versionCode 165
+        versionName "1.4.37-beta18"
         // v1.3.73 — THE SIZE LAW (user-set): the base APK must stay super
         // light (≤ 5-6 MB). v1.3.72 shipped ML Kit's bundled OCR models and
         // hit 23.4 MB — that is out of budget. OCR is now on-demand

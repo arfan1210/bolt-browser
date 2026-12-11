@@ -538,8 +538,33 @@ public class Prefs {
     // filter lists
     public boolean listEnabled(String key) { return b("list_" + key, true); }
     public void setListEnabled(String key, boolean v) { set("list_" + key, v); }
+    /** v1.4.37-beta18 (P5) — the DOWNLOAD-ONLY built-in slots (Peter
+     *  Lowe's + the uBO quick fixes) read DEFAULT OFF (the two bundled
+     *  lists keep their default-on; the new two are opt-in downloads
+     *  — the Brave model: a catalog, not a payload). */
+    public boolean listEnabled(String key, boolean def) { return b("list_" + key, def); }
     public JSONArray customLists() { return customLists; }
     public void saveCustomLists() { set("customLists", customLists); }
+
+    // ---- v1.4.37-beta18 (P2) THE SETTINGS-FONT FAMILY ----
+    // THE HALF-POINT LAW (the maintainer's ask: "maybe the font in deep
+    // settings could benefit from half point font size increase" + "make
+    // an option in appearance to adjust fonts for site and browser
+    // settings separately"): BOTH settings surfaces render +0.5sp over
+    // the old 15/13sp row anatomy BY DEFAULT and each gets its OWN
+    // offset the user can tune from Appearance — one for the BROWSER
+    // settings (the deep tree + its sub-screens' rows), one for the SITE
+    // settings (the per-site sheet's rows). Stored in TENTHS of an sp
+    // offset from the OLD 15sp base (5 = the +0.5 default; the picker
+    // offers -10 / 0 / 5 / 15 / 25 = 14 / 15 / 15.5 / 16.5 / 17.5sp).
+    /** the browser-settings row font offset from the old 15sp base, in
+     *  tenths of an sp (default 5 = the half-point bump). */
+    public int fontBoostBrowser() { return i("fontBoostBrowser", 5); }
+    public void setFontBoostBrowser(int v) { set("fontBoostBrowser", v); }
+    /** the site-settings sheet row font offset from the old 15sp base,
+     *  in tenths of an sp (default 5 = the half-point bump). */
+    public int fontBoostSite() { return i("fontBoostSite", 5); }
+    public void setFontBoostSite(int v) { set("fontBoostSite", v); }
 
     // ---- per-site prefs ----
     private JSONObject site(String domain, boolean create) {
@@ -898,6 +923,20 @@ public class Prefs {
             }
         }
         scheduleWrite(); // v1.3.79 groups
+    }
+
+    /** v1.4.37-beta18 (P3) — THE GROUP-RESIDUE SWEEP's write half: delete
+     *  a folder outright (the tab-close paths call this when a sweep
+     *  empties a group that HAD members — a deliberately-created empty
+     *  folder is never touched by the callers). */
+    public void deleteGroup(long id) {
+        for (int i = groups.length() - 1; i >= 0; i--) {
+            if (groups.optJSONObject(i) != null
+                    && groups.optJSONObject(i).optLong("id") == id) {
+                groups.remove(i);
+            }
+        }
+        scheduleWrite();
     }
 
     public void setGroupColor(long id, int c) {

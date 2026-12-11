@@ -2995,13 +2995,27 @@ public class TabsActivity extends AppCompatActivity {
 
     /**
      * v1.4.37-beta17 (P6) — CLOSE OTHERS (the QoL round): keep THIS tab,
-     * close everything else. No confirm — the sweep keeps every closed tab
-     * in the 7-day bin (recoverable from the dock's restore door), the kept
+     * close everything else. The sweep keeps every closed tab in the
+     * 7-day bin (recoverable from the dock's restore door), the kept
      * tab lands ACTIVE, and the board stays open on the survivor (the user
      * can see what remains). Descending close order: the kept tab's index
      * never shifts mid-sweep, and the final indexOf re-land pins it.
+     *
+     * v1.4.37-beta18 (P3) — THE CONFIRM ASK (the maintainer's report:
+     * "close all tabs asks for confirmation which is good but close other
+     * tabs does not, which is bad"): the sweep is guarded by the same
+     * Yes/No ask sheet the close-all door rides — it closes EVERY other
+     * tab (potentially dozens), the same class of destructive act.
      */
     private void closeOthers() {
+        Ui.askSheet(this, "Close every other tab?",
+                getString(R.string.yes), getString(R.string.no), () -> {
+                    closeOthersNow();
+                });
+    }
+
+    /** the confirm-armed sweep (the ask above calls this). */
+    private void closeOthersNow() {
         int n = 0;
         try {
             // v1.4.11's thread law (test_v1411 owns it): every tm.tabs read
@@ -3026,6 +3040,12 @@ public class TabsActivity extends AppCompatActivity {
                 else if (!tm.tabs.isEmpty()) tm.active = 0;
                 n = tm.tabs.size();
             }
+            // v1.4.37-beta18 (P3) — THE GROUP-RESIDUE SWEEP (the
+            // maintainer's report: "close tabs does not delete the tab
+            // groups"): every folder whose members ALL died in this
+            // sweep is deleted with them (an intentionally-empty folder
+            // — created empty as a drag target — is never touched)
+            tm.pruneGroupsOf(toClose);
             adapter.reload();
             Fx.toast(this, n == 1 ? "Closed every other tab" : "Only this tab remained");
         } catch (Throwable ignored) {}

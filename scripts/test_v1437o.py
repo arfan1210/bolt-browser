@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1437o.py — the v1.4.37-beta14 gate (THE VISUAL-AUDIT ROUND;
-versionCode 164 / versionName "1.4.37-beta17"; the beta14 PRE-RELEASE on
+versionCode 165 / versionName "1.4.37-beta18"; the beta14 PRE-RELEASE on
 BOTH repos, /latest keeps serving 150/1.4.36). The maintainer's field
 round, seven asks:
 
@@ -28,7 +28,7 @@ round, seven asks:
      codes and identify and list all the different types of lists,
      tiles, buttons etc. used, then use a common style, size, shape and
      shade for all to keep things consistent."
-  H  VERSION PINS + THE DOCS: 164 / 1.4.37-beta17 in build.gradle, the
+  H  VERSION PINS + THE DOCS: 165 / 1.4.37-beta18 in build.gradle, the
      CHANGELOG section, the gate wired into release.sh, the sweep, the
      README session narrative under the 60 KB law
 
@@ -87,7 +87,8 @@ need("THE CANONICAL GRID GEOMETRY, resolution-first" in UI
 need("(avail - cols * side) / Math.max(1, cols - 1)" in UI
      and "return Math.max(Fx.dp(c, 4)," in UI,
      "THE EVEN-SPREAD FORMULA: the leftover after cols x side over the gaps")
-need("qsTileH = side;" in BA and "Ui.gridSide(this)" in BA,
+need("qsTileH = com.bolt.browser.util.Ui.matrixTileW(this);" in BA  # beta18: the square-side derivation
+     and "Ui.gridSide(this)" not in BA.split("showQuickSettings()")[1][:2000],
      "the QS matrix tiles render at the canonical square side")
 need("Ui.gridCols(c).coerceAtMost(columns)" in GRID
      and "Ui.gridSide(c)" in GRID and "Ui.gridGap(c)" in GRID
@@ -154,9 +155,10 @@ need("clp.setMargins(qsGap / 2," in BA,
 # v1.4.37-beta15 DATED RE-POINT (P1/P2/P4): FOUR tile rows at side+gapV
 # plus the 52dp dock BAR's own block (the smaller tile + the tighter
 # vertical rhythm + the bar fill)
-need("int want = Fx.dp(this, 117) + 4 * (qsTileH + qsCellGapV)" in BA
-     and "Math.min(want, (int) (sH * 0.70f)), (int) (sH * 0.60f)" in BA,
-     "the derived window counts the gapV pitches + the bar (60-70% band)")
+need("int want = Fx.dp(this, 117) + 3 * (qsTileH + qsCellGapV)" in BA
+     and "Math.min(want, (int) (sH * 0.62f)), (int) (sH * 0.48f)" in BA,
+     "the derived window counts the gapV pitches + the bar "
+     "(48-62% band; beta18 re-point: the 4x3 law)")
 dock = BA.split("protected void qsRebuildDock")[1][:1800]
 # v1.4.37-beta15 DATED RE-POINT (P4 — the bar fill): the dock is three
 # WIDE weighted bar buttons filling the last line (the maintainer's ask:
@@ -235,7 +237,7 @@ need('name.text = slotNames[slot]' in QSE,
 print()
 print("E. THE SOONER-COMMIT DISMISS (P6)")
 print("-" * 64)
-need("getHeight() * 0.18f" in UI and "vy > 1600f" in UI,
+need("getHeight() * 0.10f" in UI and "vy > 1200f" in UI,  # beta18: the easier-close law
      "the release verdict: 18% of the sheet or a 1600px/s fling")
 need("THE SOONER-COMMIT LAW" in UI,
      "the corpse is named (the 28% threshold was too long a drag)")
@@ -303,10 +305,10 @@ need("MenuCards.press(cell);" in UI and "BoltHintPopup.attach(cell, label, hint)
 print()
 print("H. VERSION PINS + THE DOCS")
 print("-" * 64)
-need("versionCode 164" in GRADLE, "build.gradle versionCode 164")
-need('versionName "1.4.37-beta17"' in GRADLE,
-     'build.gradle versionName "1.4.37-beta17"')
-m = re.search(r"^## \[1\.4\.37-beta17\]", CHANGELOG, re.M)
+need("versionCode 165" in GRADLE, "build.gradle versionCode 165")
+need('versionName "1.4.37-beta18"' in GRADLE,
+     'build.gradle versionName "1.4.37-beta18"')
+m = re.search(r"^## \[1\.4\.37-beta18\]", CHANGELOG, re.M)
 need(m is not None, "the CHANGELOG carries the [1.4.37-beta14] section")
 need("test_v1437o.py" in REL, "the 106th rung wired into release.sh")
 need(REL.find("test_v1437o.py") > REL.find("test_v1437n.py"),
@@ -324,4 +326,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("test_v1437o: ALL GREEN — the visual-audit round pinned (164 / 1.4.37-beta17)")
+print("test_v1437o: ALL GREEN — the visual-audit round pinned (165 / 1.4.37-beta18)")

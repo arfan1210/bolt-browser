@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1437m.py — the v1.4.37-beta12 gate (THE MATRIX ROUND; versionCode
-159 / versionName "1.4.37-beta17"; the beta12 PRE-RELEASE on BOTH repos,
+159 / versionName "1.4.37-beta18"; the beta12 PRE-RELEASE on BOTH repos,
 /latest keeps serving 150/1.4.36). The maintainer's field round, seven asks:
 
   A  P3 — THE 4x4 MATRIX + THE RISE WINDOW: "make the quick settings
@@ -35,7 +35,7 @@
      left site settings and the top right 3 dot menu. I need you to keep
      either one in the menus where it is more convenient to group or
      organise it and remove from the other one."
-  H  VERSION PINS + THE DOCS: 164 / 1.4.37-beta17 in build.gradle, the
+  H  VERSION PINS + THE DOCS: 165 / 1.4.37-beta18 in build.gradle, the
      CHANGELOG section, the gate wired into release.sh, the sweep, the
      README session narrative under the 60 KB law
 
@@ -85,10 +85,10 @@ qst = BA.split("protected void qsTap")[1][:8200]
 # v1.4.37-beta13 DATED RE-POINT (P2, the square-ish round): the page
 # math is ADAPTIVE (perPage = cols * 4, cols grown 4 -> 6 past the 100dp
 # tile ceiling) and the peek/padding trimmed so the tiles go WIDER
-need("final int perPage = cols * 4;" in BA
+need("final int perPage = cols * 3;" in BA
      and "final int pageCount = (tiles.size() + perPage - 1) / perPage;" in BA,
      "the page math (cols x 4 per page, adaptive columns)")
-need("for (int r = 0; r < 4; r++)" in BA and "for (int c2 = 0; c2 < fCols; c2++)" in BA,
+need("for (int r = 0; r < 3; r++)" in BA and "for (int c2 = 0; c2 < fCols; c2++)" in BA,  # beta18 re-point: the 4x3 law
      "the matrix: 4 rows x the adaptive columns per page")
 need("page.addView(rowL, new LinearLayout.LayoutParams(-1, 0, 1f))" in BA,
      "THE FILL LAW: weighted rows — the tiles scale to the available area")
@@ -100,11 +100,11 @@ need("new androidx.recyclerview.widget.PagerSnapHelper().attachToRecyclerView(pa
 # v1.4.37-beta15 DATED RE-POINT (P1/P2/P4): FOUR tile rows at side+gapV
 # plus the 52dp dock BAR's own block (the smaller tile + the tighter
 # vertical rhythm + the bar fill)
-need("int want = Fx.dp(this, 117) + 4 * (qsTileH + qsCellGapV)" in BA
-     and "Math.min(want, (int) (sH * 0.70f)), (int) (sH * 0.60f)" in BA
-     and "Math.max(cap, Fx.dp(this, 380))" in BA,
-     "THE SQUARE-ISH WINDOW (4 tile rows + the dock bar, clamped 60-70%, "
-     "a 380dp floor; beta15 re-point)")
+need("int want = Fx.dp(this, 117) + 3 * (qsTileH + qsCellGapV)" in BA
+     and "Math.min(want, (int) (sH * 0.62f)), (int) (sH * 0.48f)" in BA
+     and "Math.max(cap, Fx.dp(this, 360))" in BA,
+     "THE SQUARE-ISH WINDOW (3 tile rows + the dock bar, clamped 48-62%, "
+     "a 360dp floor; beta15 re-point; beta18 re-point: the 4x3 window)")
 need("quickSheet = com.bolt.browser.util.Ui.showSheetRise(this, root, cap);" in BA,
      "the sheet rides THE RISE DOOR")
 need("public static Dialog showSheetRise(Activity a, View content, int heightPx)" in UI
@@ -163,8 +163,9 @@ for tid in ("duplicate", "ai", "bookmarks", "history", "downloads",
 need('"qr", "duplicate", "ai",' in QT
      and '"bookmarks", "history", "downloads",' in QT,
      "the beta12 DEFAULT: 15 user tiles (one full 4x4 page + the pinned tile)")
-need("DEFAULT_BETA11" in QT and "raw.equals(old.toString())" in QT
-     and "save(c, Arrays.asList(DEFAULT))" in QT,
+need("DEFAULT_BETA11" in QT
+     and "raw.equals(old11.toString()) || raw.equals(old17.toString())" in QT
+     and "save(c, Arrays.asList(DEFAULT))" in QT,  # beta18: the migration chain grew both keys
      "THE DATED MIGRATION (the beta11 default upgrades once; a re-picked list rides)")
 qst = BA.split("protected void qsTap")[1][:8200]
 for case in ("duplicate", "ai", "bookmarks", "history", "downloads",
@@ -197,7 +198,7 @@ need("private boolean downwardIntent(android.view.MotionEvent ev)" in UI
      "THE DOMINANT-AXIS GUARD (a horizontal page swipe never arms the dismiss)")
 need("canScrollVertically(-1)" in UI and "getScaledTouchSlop()" in UI
      and "setDimAmount(0.55f * (1f - frac))" in UI
-     and "getHeight() * 0.18f" in UI and "vy > 1600f" in UI,
+     and "getHeight() * 0.10f" in UI and "vy > 1200f" in UI,  # beta18: the easier-close law
      "the beta9 T3 law holds (top-of-scroll, the slop, the scrim; the beta14 18%-or-fling)")
 
 print()
@@ -314,9 +315,9 @@ need("quickActionStrip(stripActs)" in mm
 print()
 print("H. VERSION PINS + THE DOCS")
 print("-" * 64)
-need("versionCode 164" in GRADLE, "build.gradle versionCode 164")
-need('versionName "1.4.37-beta17"' in GRADLE, 'build.gradle versionName "1.4.37-beta17"')
-m = re.search(r"^## \[1\.4\.37-beta17\]", CHANGELOG, re.M)
+need("versionCode 165" in GRADLE, "build.gradle versionCode 165")
+need('versionName "1.4.37-beta18"' in GRADLE, 'build.gradle versionName "1.4.37-beta18"')
+m = re.search(r"^## \[1\.4\.37-beta18\]", CHANGELOG, re.M)
 need(m is not None, "the CHANGELOG carries the [1.4.37-beta12] section")
 need("test_v1437m.py" in REL, "the 104th rung wired into release.sh")
 need(REL.find("test_v1437m.py") > REL.find("test_v1437l.py"),
@@ -334,4 +335,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("test_v1437m: ALL GREEN — the matrix round pinned (164 / 1.4.37-beta17)")
+print("test_v1437m: ALL GREEN — the matrix round pinned (165 / 1.4.37-beta18)")

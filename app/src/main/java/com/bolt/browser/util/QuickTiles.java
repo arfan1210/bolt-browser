@@ -233,15 +233,20 @@ public class QuickTiles {
                     ACTION),
     };
 
-    /** the default active set — v1.4.37-beta12 (P1): the beta11 nine PLUS
-     *  QR (re-homed from the 3-dot page grid) + Duplicate + Bolt AI + the
-     *  three library pillars (Bookmarks / History / Downloads) = FIFTEEN
-     *  user tiles, exactly ONE full 4x4 page with the pinned Customize
-     *  tile closing it; the pool keeps the rest one + away. */
+    /** the default active set — v1.4.37-beta18 (P1): THE 4×3 LAW (the
+     *  maintainer's ask: "lets make the quick settings 4*3 matrix instead,
+     *  adjust the dimensions accordingly"). The page is THREE rows now,
+     * so the one-page law lands on ELEVEN user tiles + the pinned Customize
+     * = exactly one 4×3 page. THE TRIM: the four least-tapped tiles of the
+     * beta12 fifteen retire to the POOL (Glass / Animations / Data saver /
+     * Duplicate — every one still one + away in the customizer); the kept
+     * eleven are the daily controls (Theme, Fullscreen, Darken sites, Night,
+     * Ad shield, Address bar, QR, Bolt AI) + the three library pillars
+     * (Bookmarks / History / Downloads). */
     public static final String[] DEFAULT = {
-            "theme", "fullscreen", "glass", "anim",
-            "webdark", "night", "adshield", "datasaver", "barpos",
-            "qr", "duplicate", "ai",
+            "theme", "fullscreen", "webdark", "night",
+            "adshield", "barpos",
+            "qr", "ai",
             "bookmarks", "history", "downloads",
     };
 
@@ -249,6 +254,15 @@ public class QuickTiles {
     static final String[] DEFAULT_BETA11 = {
             "theme", "fullscreen", "glass", "anim",
             "webdark", "night", "adshield", "datasaver", "barpos",
+    };
+
+    /** the beta12..beta17 default (the FIFTEEN — the 4×4 one-page law's
+     *  own set; the beta18 migration's comparison key, verbatim). */
+    static final String[] DEFAULT_BETA17 = {
+            "theme", "fullscreen", "glass", "anim",
+            "webdark", "night", "adshield", "datasaver", "barpos",
+            "qr", "duplicate", "ai",
+            "bookmarks", "history", "downloads",
     };
 
     public static Tile byId(String id) {
@@ -276,8 +290,12 @@ public class QuickTiles {
      *  exactly the beta11 default is re-written to the beta12 default
      *  (the user never re-picked, so nothing of theirs is lost); any
      *  other stored list — reordered or re-picked — is an explicit choice
-     *  and rides untouched. Idempotent (the second read sees the new
-     *  default). */
+     *  and rides untouched.
+     *  v1.4.37-beta18 (P1) — THE 4×3 MIGRATION: a store still holding
+     *  exactly the beta12..17 FIFTEEN is re-written to the beta18 ELEVEN
+     *  (same reasoning — the user never re-picked; the four trimmed tiles
+     *  move to the pool, never lost). Idempotent (the second read sees
+     *  the new default). */
     public static List<Tile> active(Context c) {
         String raw = Prefs.get(c).s(PREF_KEY, "");
         List<Tile> out = new ArrayList<>();
@@ -291,16 +309,24 @@ public class QuickTiles {
             for (String id : DEFAULT) { Tile t = byId(id); if (t != null) out.add(t); }
             return out;
         }
-        // the beta11 -> beta12 default upgrade (the dated migration law):
-        // the store still reads exactly the beta11 default set -> re-write
-        // (an explicitly reordered list never matches the joined default)
+        // the dated default-upgrade chain (the migration law): the beta11
+        // -> beta12 rewrite first (its own comparison key), then the
+        // beta12..17 fifteen -> the beta18 eleven; a store still holding
+        // ANY earlier DEFAULT verbatim is a store the user never re-picked
+        // — re-write (an explicitly reordered list never matches either
+        // joined default)
         try {
-            StringBuilder old = new StringBuilder();
+            StringBuilder old11 = new StringBuilder();
             for (String id : DEFAULT_BETA11) {
-                if (old.length() > 0) old.append(',');
-                old.append(id);
+                if (old11.length() > 0) old11.append(',');
+                old11.append(id);
             }
-            if (raw.equals(old.toString())) {
+            StringBuilder old17 = new StringBuilder();
+            for (String id : DEFAULT_BETA17) {
+                if (old17.length() > 0) old17.append(',');
+                old17.append(id);
+            }
+            if (raw.equals(old11.toString()) || raw.equals(old17.toString())) {
                 out.clear();
                 for (String id : DEFAULT) { Tile t = byId(id); if (t != null) out.add(t); }
                 save(c, Arrays.asList(DEFAULT));

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1437l.py — the v1.4.37-beta11 gate (THE QUICK SETTINGS + DEEP
-SETTINGS + ONE-MENU ROUND; versionCode 164 / versionName "1.4.37-beta17";
+SETTINGS + ONE-MENU ROUND; versionCode 165 / versionName "1.4.37-beta18";
 the beta11 PRE-RELEASE on BOTH repos, /latest keeps serving 150/1.4.36).
 The maintainer's Gemini-spec round, four asks:
 
@@ -31,7 +31,7 @@ The maintainer's Gemini-spec round, four asks:
   D  P4 — THE DESTRUCTIVE FAMILY (Gemini's Tier-2 tail): the
      destructive/reset rows isolate in their own bottom card and paint
      the muted red (BaseListActivity.Row.danger, per-bind colour)
-  E  VERSION PINS + THE DOCS: 164 / 1.4.37-beta17 in build.gradle, the
+  E  VERSION PINS + THE DOCS: 165 / 1.4.37-beta18 in build.gradle, the
      CHANGELOG section, the gate wired into release.sh, the sweep, the
      README session narrative under the 60 KB law
 
@@ -115,7 +115,7 @@ need('new Tile("theme"' in QT and 'new Tile("barpos"' in QT
 need('"qr", "duplicate", "ai",' in QT
      and '"bookmarks", "history", "downloads",' in QT,
      "the beta12 default (15 user tiles — exactly one 4x4 page + the pinned Customize)")
-need("DEFAULT_BETA11" in QT and "raw.equals(old.toString())" in QT
+need("DEFAULT_BETA11" in QT and "raw.equals(old11.toString()) || raw.equals(old17.toString())" in QT  # beta18: the migration chain grew both keys
      and "save(c, Arrays.asList(DEFAULT))" in QT,
      "the dated migration (a store still holding the beta11 default upgrades once)")
 need("if (t != null) out.add(t);" in QT
@@ -141,10 +141,10 @@ need("new androidx.recyclerview.widget.PagerSnapHelper().attachToRecyclerView(pa
 # is ADAPTIVE now — perPage = cols * 4 with cols grown 4 -> 6 past the
 # 100dp tile ceiling ("adjust as needed keeping spacing consistent"),
 # the peek trimmed 32 -> 24 + the page padding 16 -> 12 ("a bit wider")
-need("final int perPage = cols * 4;" in BA
+need("final int perPage = cols * 3;" in BA
      and "final int pageCount = (tiles.size() + perPage - 1) / perPage;" in BA,
      "the page math (cols x 4 per page, adaptive columns)")
-need("for (int r = 0; r < 4; r++)" in BA and "for (int c2 = 0; c2 < fCols; c2++)" in BA,
+need("for (int r = 0; r < 3; r++)" in BA and "for (int c2 = 0; c2 < fCols; c2++)" in BA,  # beta18 re-point: the 4x3 law
      "the matrix: 4 rows x the adaptive columns")
 need("page.addView(rowL, new LinearLayout.LayoutParams(-1, 0, 1f))" in BA,
      "THE FILL LAW: every row weighted — the tiles scale to the available area")
@@ -162,12 +162,12 @@ need("qsRenderDots" in BA and "setVisibility(count > 1 ? View.VISIBLE : View.GON
 # v1.4.37-beta15 DATED RE-POINT (P1/P2/P4): the smaller 20% tile + the
 # tighter vertical rhythm + the 52dp dock BAR — the window derives from
 # FOUR tile rows at side+gapV plus the bar's own block
-need("int want = Fx.dp(this, 117) + 4 * (qsTileH + qsCellGapV)" in BA
+need("int want = Fx.dp(this, 117) + 3 * (qsTileH + qsCellGapV)" in BA
      and "Fx.dp(this, 64)" in BA
-     and "Math.min(want, (int) (sH * 0.70f)), (int) (sH * 0.60f)" in BA
+     and "Math.min(want, (int) (sH * 0.62f)), (int) (sH * 0.48f)" in BA
      and "Ui.showSheetRise(this, root, cap);" in BA,
-     "THE SQUARE-ISH RISE WINDOW (derived from the 4 tile rows + the dock "
-     "bar, clamped 60-70%; beta15 re-point)")
+     "THE SQUARE-ISH RISE WINDOW (derived from the 3 tile rows + the dock "
+     "bar, clamped 48-62%; beta15 re-point; beta18 re-point: the 4x3 law)")
 need("public static Dialog showSheetRise(Activity a, View content, int heightPx)" in UI
      and "w.setLayout(-1, h);              // the PRE-SIZED window (law 1)" in UI
      and "wrap.setTranslationY(h);" in UI,
@@ -391,9 +391,9 @@ need("cd.section = getString(R.string.clear_browsing_data);" in SI,
 print()
 print("E. VERSION PINS + THE DOCS")
 print("-" * 64)
-need("versionCode 164" in GRADLE, "build.gradle versionCode 164")
-need('versionName "1.4.37-beta17"' in GRADLE, 'build.gradle versionName "1.4.37-beta17"')
-m = re.search(r"^## \[1\.4\.37-beta17\]", CHANGELOG, re.M)
+need("versionCode 165" in GRADLE, "build.gradle versionCode 165")
+need('versionName "1.4.37-beta18"' in GRADLE, 'build.gradle versionName "1.4.37-beta18"')
+m = re.search(r"^## \[1\.4\.37-beta18\]", CHANGELOG, re.M)
 need(m is not None, "the CHANGELOG carries the [1.4.37-beta11] section")
 need("test_v1437l.py" in REL, "the 103rd rung wired into release.sh")
 need(REL.find("test_v1437l.py") > REL.find("test_v1437k.py"),
@@ -411,4 +411,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("test_v1437l: ALL GREEN — the quick settings + deep settings + one-menu round pinned (164 / 1.4.37-beta17)")
+print("test_v1437l: ALL GREEN — the quick settings + deep settings + one-menu round pinned (165 / 1.4.37-beta18)")

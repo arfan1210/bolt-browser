@@ -28,6 +28,10 @@ class SiteDarkActivity : BaseListActivity() {
 
     override fun title(): String = "Per-site dark"
 
+    /** v1.4.37-beta18 (P2) — a SETTINGS screen: its rows ride the
+     *  user's browser-settings font offset (Appearance → Fonts). */
+    override fun settingsFontTree(): Boolean = true
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // header action = Reset all (confirm first)

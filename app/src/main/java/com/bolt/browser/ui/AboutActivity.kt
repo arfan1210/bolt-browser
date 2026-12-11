@@ -102,6 +102,10 @@ class AboutActivity : BaseListActivity() {
 
     override fun title(): String = getString(R.string.about_bolt)
 
+    /** v1.4.37-beta18 (P2) — a SETTINGS screen: its rows ride the
+     *  user's browser-settings font offset (Appearance → Fonts). */
+    override fun settingsFontTree(): Boolean = true
+
     override fun build() {
         val rows = ArrayList<Row>()
 

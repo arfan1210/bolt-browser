@@ -25,6 +25,10 @@ public class UserscriptsActivity extends BaseListActivity {
 
     @Override
     protected String title() { return getString(R.string.userscripts); }
+    /** v1.4.37-beta18 (P2) — a SETTINGS screen: its rows ride the
+     *  user's browser-settings font offset (Appearance → Fonts). */
+    @Override
+    protected boolean settingsFontTree() { return true; }
 
     @Override
     protected void build() {

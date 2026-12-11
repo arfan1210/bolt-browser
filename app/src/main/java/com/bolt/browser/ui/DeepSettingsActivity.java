@@ -49,6 +49,10 @@ public class DeepSettingsActivity extends BaseListActivity {
 
     @Override
     protected String title() { return getString(R.string.settings); }
+    /** v1.4.37-beta18 (P2) — a SETTINGS screen: its rows ride the
+     *  user's browser-settings font offset (Appearance → Fonts). */
+    @Override
+    protected boolean settingsFontTree() { return true; }
 
     /** v1.4.37-beta4 (P6) — the section screens render the CARD GRID
      *  (2 columns, ~2x the rows per screen — the maintainer's QoL ask). */
@@ -525,6 +529,10 @@ public class DeepSettingsActivity extends BaseListActivity {
     }
 
     private void render(String q) {
+        // v1.4.37-beta18 (P2) — the half-point law: the search rows ride
+        // the same browser-settings font offset the tree rows carry
+        // (the pref's default is +0.5sp over the old 15/12sp anatomy)
+        final float fBoost = prefs.fontBoostBrowser() / 10f;
         try {
             if (results == null) return;
             results.removeAllViews();
@@ -555,13 +563,13 @@ public class DeepSettingsActivity extends BaseListActivity {
                 col.setOrientation(LinearLayout.VERTICAL);
                 TextView t = new TextView(this);
                 t.setText(e.title);
-                t.setTextSize(15f);
+                t.setTextSize(15f + fBoost);
                 t.setTextColor(Fx.txt(this));
                 t.setTypeface(Ui.medium());
                 col.addView(t, new LinearLayout.LayoutParams(-1, -2));
                 TextView c = new TextView(this);
                 c.setText(e.cat);
-                c.setTextSize(12f);
+                c.setTextSize(12f + fBoost);
                 c.setTextColor(Fx.dim(this));
                 col.addView(c, new LinearLayout.LayoutParams(-1, -2));
                 LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, -2, 1f);

@@ -959,11 +959,20 @@ public class Ui {
                     // v1.4.37-beta14 (P5) — THE SOONER-COMMIT LAW (the
                     // maintainer's ask: "the scroll down to close still
                     // needs a bit too long drag down to start closing"):
-                    // the release verdict fires at 18% of the sheet
-                    // (was 28%) and the fling door reads 1600px/s (was
-                    // 2000) — the closing STARTS on a clearly shorter drag
-                    boolean past = getHeight() > 0 && dy > getHeight() * 0.18f;
-                    boolean flingDown = vy > 1600f;
+                    // the release verdict fired at 18% of the sheet
+                    // (was 28%) and the fling door read 1600px/s (was
+                    // 2000).
+                    // v1.4.37-beta18 (P4) — THE EASIER-CLOSE LAW (the
+                    // maintainer's field report: "the scroll down to
+                    // close the menus still require too much of a swipe
+                    // down to actually close. Make it close easier"):
+                    // the verdict fires at 10% of the sheet — a ~45dp
+                    // drag on a standard sheet — and the fling door reads
+                    // 1200px/s (a lazy flick). The settle-back keeps the
+                    // rest; the arm law (top-of-scroll + dominant-down)
+                    // is untouched, so a scroll never mis-closes.
+                    boolean past = getHeight() > 0 && dy > getHeight() * 0.10f;
+                    boolean flingDown = vy > 1200f;
                     if (past || flingDown) dismissDragged();
                     else settleBack();
                     return true;
