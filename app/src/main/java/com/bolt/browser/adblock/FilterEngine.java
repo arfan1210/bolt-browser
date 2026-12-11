@@ -234,6 +234,18 @@ public class FilterEngine {
      * built-in update path ("Update all" keeps them fresh). No bundled
      * asset — the APK size law stays untouched.
      */
+    /**
+     * v1.4.37-beta19 (P3) — THE CATALOG GROWS (the "still needs a lot more
+     * work" round; every URL verified live 2026-12-11). The superadblocktest
+     * coverage gap was mostly PATH-SHAPE rules (EasyList blocks
+     * googlesyndication.com/pagead/ but the probe fetches the HOST ROOT —
+     * only whole-host ||host^ lists cover every path) — these four add
+     * exactly that: the full uBO filters family (the main list + the
+     * mobile leg + the privacy leg) and AdGuard's mobile-optimized list
+     * (the host-block-heavy style). Still DOWNLOAD-ONLY, still default
+     * OFF (the beta18 law), still per-key guards — but the Shield sheet
+     * (beta19 P3b) surfaces them one tap away.
+     */
     public static final String[][] DOWNLOAD_CATALOG = {
             { "peterlowe", "Peter Lowe's ad servers",
                     "https://pgl.yoyo.org/adservers/serverlist.php?hostformat=adblockplus&showintro=0&mimetype=plaintext",
@@ -241,6 +253,18 @@ public class FilterEngine {
             { "ublockqf", "uBlock filters — Quick fixes",
                     "https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/quick-fixes.txt",
                     "10000" },
+            { "ublockmain", "uBlock filters — main",
+                    "https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/filters.txt",
+                    "100000" },
+            { "ublockmobile", "uBlock filters — Mobile",
+                    "https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/filters-mobile.txt",
+                    "8000" },
+            { "ublockprivacy", "uBlock filters — Privacy",
+                    "https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/privacy.txt",
+                    "50000" },
+            { "adguardmobile", "AdGuard Mobile ads (optimized)",
+                    "https://filters.adtidy.org/android/filters/11_optimized.txt",
+                    "200000" },
     };
 
     /** the catalog entry for a key (or null). */
@@ -269,6 +293,40 @@ public class FilterEngine {
     }
 
     public int ruleCount() { return ruleCount; }
+
+    /**
+     * v1.4.37-beta19 (P3) — THE FAILED-REQUEST LAW (the superadblocktest
+     * corpse: "it only blocked 3% ads"). THE CORPSE: every blocked request
+     * answered with an EMPTY 200 stub — which SUCCEEDS from the page's
+     * perspective: fetch() resolves, onload fires, the resource reads as
+     * present-but-empty. A network-level blocker (uBO, Brave, desktop
+     * extensions) FAILS the request — fetch() rejects, onerror fires —
+     * and every live-probe test site (superadblocktest's no-cors host
+     * probes, which count a RESOLVED fetch as "accessible") correctly
+     * reads those failures as blocks. Bolt's empty stub meant the network
+     * engine blocked the ad but the probe still saw "accessible" — hence
+     * the 3% (the cosmetic family alone scored). THE LAW: a blocked
+     * request now answers with a stream that throws IOException on first
+     * read — the WebView loader fails the subresource with a network
+     * error, byte-for-byte the signal a real blocker gives. The
+     * $redirect= NEUTERED resources stay REAL responses by design (a
+     * no-op script must SUCCEED — that is their purpose); the data
+     * saver's empty image stays too (it is a traffic feature, not the
+     * blocker). Shared by ALL THREE network surfaces: the main client,
+     * the popup child, the media service.
+     */
+    public static android.webkit.WebResourceResponse blockedResponse() {
+        return new android.webkit.WebResourceResponse("text/plain", "utf-8",
+                new java.io.InputStream() {
+                    @Override public int read() throws java.io.IOException {
+                        throw new java.io.IOException("blocked");
+                    }
+                    @Override public int available() throws java.io.IOException {
+                        throw new java.io.IOException("blocked");
+                    }
+                });
+    }
+
 
     // ------------------------------------------------------------------ parse
 

@@ -8408,6 +8408,45 @@ public class BrowserActivity extends AppCompatActivity {
             // (animated insets racing the slide) is what painted the
             // "black rectangle ghost" strip.
             applyContentInsets(false);
+            // v1.4.37-beta19 (P1) — THE SNAP-BARS ARM (the maintainer's
+            // ask: "while scrolling the toolbars disintegrate animation"):
+            // when the transition pref says Snap, the bars' pixels turn to
+            // dust and the bars snap away beneath it (no slide to fight
+            // the particles). The fade/slide tiers keep the delayed beat.
+            boolean snapStyle = animate
+                    && com.bolt.browser.util.TransitionFx.isSnap(this)
+                    && com.bolt.browser.util.Motion.enabled(this);
+            if (snapStyle) {
+                ui.post(() -> {
+                    try {
+                        if (barsShown) return;   // flipped back inside the beat
+                        final View tgS = findViewById(R.id.top_group);
+                        final View bbS = findViewById(R.id.bottombar);
+                        boolean flipS = urlBarAtBottom();
+                        com.bolt.browser.util.TransitionFx.snapBars(tgS, bbS, () -> {
+                            try {
+                                if (tgS != null) {
+                                    float off = tgS.getHeight();
+                                    if (off == 0f) off = Fx.dp(BrowserActivity.this, 62);
+                                    tgS.setTranslationY(flipS ? off : -off);
+                                }
+                                if (bbS != null) {
+                                    float off = bbS.getHeight();
+                                    if (off == 0f) off = Fx.dp(BrowserActivity.this, 56);
+                                    bbS.setTranslationY(flipS ? -off : off);
+                                }
+                                View shS = findViewById(R.id.dl_shelf);
+                                if (shS != null && shS.getVisibility() == View.VISIBLE) {
+                                    float soff = shS.getHeight();
+                                    if (soff == 0f) soff = Fx.dp(BrowserActivity.this, 56);
+                                    shS.setTranslationY(soff);
+                                }
+                            } catch (Throwable ignored) {}
+                        });
+                    } catch (Throwable ignored) {}
+                });
+                return;
+            }
             if (animate) {
                 ui.postDelayed(() -> {
                     try {
@@ -9402,9 +9441,10 @@ public class BrowserActivity extends AppCompatActivity {
                 String reqHost = u.getHost();
                 if (reqHost == null) return null;
 
-                // adult block for subresources too
+                // adult block for subresources too — v1.4.37-beta19
+                // (P3): the FAILED-REQUEST LAW rides every block surface
                 if (prefs.blockAdult() && FilterEngine.get().isAdultHost(reqHost)) {
-                    return empty();
+                    return FilterEngine.blockedResponse();
                 }
 
                 // v1.4.36 — the exact-host key (Prefs resolves
@@ -9433,13 +9473,22 @@ public class BrowserActivity extends AppCompatActivity {
                     // counter (the start-page pill + the arc badge read it)
                     com.bolt.browser.util.VoltStats.noteBlocked(BrowserActivity.this);
                     notePageBlock(reqHost, type, rd);   // the per-page log (hosts only — the diag law)
-                    return rd.isEmpty() ? empty() : redirectResponse(rd);
+                    // v1.4.37-beta19 (P3) — THE FAILED-REQUEST LAW: a plain
+                    // block FAILS the request (the empty-stub corpse lived
+                    // here — see FilterEngine.blockedResponse); a $redirect=
+                    // kind still answers with its neutered REAL resource
+                    return rd.isEmpty() ? FilterEngine.blockedResponse()
+                            : redirectResponse(rd);
                 }
             } catch (Throwable ignored) {}
             return null;
         }
 
         private WebResourceResponse empty() {
+            // v1.4.37-beta19 (P3) — THE FAILED-REQUEST LAW: the empty stub
+            // is RETIRED from the block path (FilterEngine.blockedResponse
+            // fails the request instead); this shape survives only as the
+            // internal typing reference for redirectResponse's callers.
             return new WebResourceResponse("text/plain", "utf-8",
                     new ByteArrayInputStream(new byte[0]));
         }
@@ -9484,10 +9533,12 @@ public class BrowserActivity extends AppCompatActivity {
                         return new WebResourceResponse("video/mp4", null,
                                 new ByteArrayInputStream(new byte[0]));
                     default:
-                        return empty();
+                        // v1.4.37-beta19 (P3): the failed-request law (an
+                        // unknown redirect kind is a plain block)
+                        return FilterEngine.blockedResponse();
                 }
             } catch (Throwable t) {
-                return empty();
+                return FilterEngine.blockedResponse();
             }
         }
 
@@ -11136,13 +11187,17 @@ public class BrowserActivity extends AppCompatActivity {
                         FilterEngine.Type.OTHER, null)) {
                     // WIP 6 P5 — the child's network-pass vetoes count too
                     com.bolt.browser.util.VoltStats.noteBlocked(BrowserActivity.this);
-                    return emptyChildResponse();
+                    // v1.4.37-beta19 (P3) — the failed-request law rides
+                    // the child's veto too (the empty stub is dead)
+                    return FilterEngine.blockedResponse();
                 }
             } catch (Throwable ignored) {}
             return null;
         }
 
         private WebResourceResponse emptyChildResponse() {
+            // v1.4.37-beta19 (P3): retired from the block path — kept only
+            // as the historical shape (the failed-request law owns vetoes)
             return new WebResourceResponse("text/plain", "utf-8",
                     new ByteArrayInputStream(new byte[0]));
         }
@@ -12757,6 +12812,15 @@ public class BrowserActivity extends AppCompatActivity {
         @JavascriptInterface
         public void inspectorPick(final String json) {
             ui.post(() -> showInspectorDialog(json));
+        }
+
+        /** v1.4.37-beta19 (P3c) — THE ELEMENT PICKER'S BLOCK BUTTON: the
+         *  picked selector + its live match count. Java owns the per-site
+         *  zaps (the selector rides the site's cosmetic payload from the
+         *  next load on) and removes the matched elements NOW. */
+        @JavascriptInterface
+        public void zapPick(final String sel, final String count) {
+            ui.post(() -> applyZapPick(sel, count));
         }
 
         /** v1.3.31 — the page's OTP-input focus report from MediaHook's
@@ -17043,7 +17107,10 @@ public class BrowserActivity extends AppCompatActivity {
      *  the page it just changed). */
     protected void dismissAllOverlays() {
         try {
-            if (sheetDialog != null && sheetDialog.isShowing()) sheetDialog.dismiss();
+            // v1.4.37-beta19 (P1) — the main menu's close rides the
+            // transition family too (the snap disintegrate close)
+            if (sheetDialog != null && sheetDialog.isShowing())
+                com.bolt.browser.util.TransitionFx.dismissSheet(sheetDialog);
             sheetDialog = null;
         } catch (Throwable ignored) {}
         closeQuickSettings();                        // v1.4.37-beta9 (T6)
@@ -17202,10 +17269,15 @@ public class BrowserActivity extends AppCompatActivity {
     protected android.app.Dialog quickSheet;
 
     /** v1.4.37-beta11 (P1) — close the quick settings sheet (the
-     *  auto-close law's quick-settings arm). */
+     *  auto-close law's quick-settings arm). v1.4.37-beta19 (P1): the close
+     *  rides THE TRANSITION FAMILY (Slide = today's dismiss; Fade/Snap per
+     *  Appearance → Transitions) — a rebuild's dismiss (showQuickSettings'
+     *  re-render guard) keeps the plain dismiss so the dust never fights
+     *  the freshly re-shown sheet. */
     protected void closeQuickSettings() {
         try {
-            if (quickSheet != null && quickSheet.isShowing()) quickSheet.dismiss();
+            if (quickSheet != null && quickSheet.isShowing())
+                com.bolt.browser.util.TransitionFx.dismissSheet(quickSheet);
         } catch (Throwable ignored) {}
     }
 
@@ -17238,6 +17310,10 @@ public class BrowserActivity extends AppCompatActivity {
             }
             case "anim": return com.bolt.browser.util.Motion.label(this);
             case "barpos": return prefs.urlBarBottom() ? "Bottom" : "Top";
+            // v1.4.37-beta19 (P3b) — the shield tile is the shield CENTER's
+            // door now (the maintainer's ask): the state line still reads
+            // the master switch's live On/Off, the tap opens the sheet
+            case "adshield": return prefs.adblockEnabled() ? "On" : "Off";
             case "reader": return "Clean text";
             case "translate": return "In place";
             case "incognito": return "Private window";
@@ -17339,12 +17415,14 @@ public class BrowserActivity extends AppCompatActivity {
                 break;
             }
             case "adshield": {
+                // v1.4.37-beta19 (P3b) — THE SHIELD CENTER DOOR (the
+                // maintainer's ask: "I want the shield button in quick
+                // settings to open the shield settings, there I can adjust
+                // stuff"). The tile no longer flips the master switch on a
+                // bare tap — it opens the shield sheet (master switch, this
+                // site, filter lists, the element blocker, the log).
                 closeQuickSettings();
-                prefs.setAdblock(!prefs.adblockEnabled());
-                try {
-                    Tab tb = activeTab();
-                    if (tb != null && tb.web != null && !tb.isHome) tb.web.reload();
-                } catch (Throwable ignored) {}
+                showShieldSettings();
                 break;
             }
             case "datasaver":
@@ -18532,7 +18610,9 @@ public class BrowserActivity extends AppCompatActivity {
         MenuRow ad = new MenuRow();
         ad.icon = R.drawable.ic_filter;
         ad.title = getString(R.string.ads_and_trackers);
-        ad.hint = "Block ads and trackers on " + domain + " (the master switch is in the quick settings card on the settings home).";
+        ad.hint = "Block ads and trackers on " + domain
+                + " (the master switch lives in the Shield sheet — the quick "
+                + "settings' shield tile opens it).";
         ad.switchRow = true;
         int sState = prefs.siteAdblock(domain);
         ad.checked = sState == 1 || (sState == -1 && prefs.adblockEnabled() && !prefs.siteBool(domain, "noAds", false));
@@ -20588,6 +20668,103 @@ public class BrowserActivity extends AppCompatActivity {
         inspectorOn = true;
         Fx.toast(this, getString(R.string.inspector_on));
         evalMedia("window.__boltInspect&&window.__boltInspect(true)");
+    }
+
+    /**
+     * v1.4.37-beta19 (P3c) — THE uBO-STYLE ELEMENT PICKER ("a sort of
+     * content/element blocker by selecting stuff to block in the website
+     * ui"): arms the in-page picker (__boltZap in MediaHook's doc-start
+     * script — finger-move highlights, tap locks, the in-page bar carries
+     * Block / Wider / Preview / Cancel). The Zap element dialog is GONE
+     * from this flow — the bar owns it; Java only receives the final
+     * Block. The entry doors: the Shield sheet + the site sheet's card.
+     */
+    protected void startZapPicker() {
+        Tab t = activeTab();
+        if (t == null || t.isHome || t.web == null) {
+            Fx.toast(this, "Open a website first");
+            return;
+        }
+        Fx.toast(this, "Drag to highlight, then tap to pick");
+        try {
+            t.web.evaluateJavascript("window.__boltZap&&window.__boltZap(true)", null);
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta19 (P3c) — the picker's Block commit: the selector
+     *  joins the site's zaps (the cosmetic payload carries it from the
+     *  next load on — zaps ride the cssCacheKey already) and the matched
+     *  elements leave NOW (the same direct-removal the old inspector
+     *  flow rode). */
+    protected void applyZapPick(String sel, String count) {
+        try {
+            if (sel == null || sel.isEmpty()) return;
+            final String base = curDomain();
+            if (base.isEmpty()) return;
+            prefs.addZap(base, sel);
+            Tab t = activeTab();
+            if (t != null && t.web != null) {
+                String s = sel.replace("'", "\\'").replace("\"", "\\\"");
+                t.web.evaluateJavascript("(function(){try{var e=document.querySelectorAll('"
+                        + s + "');e.forEach(function(x){x.remove();});}catch(x){}})()", null);
+            }
+            int n = 0;
+            try { n = Integer.parseInt(count == null ? "1" : count); } catch (Throwable ignored) {}
+            Fx.toast(this, n <= 1 ? "Hidden on this site"
+                    : n + " elements hidden on this site");
+        } catch (Throwable ignored) {}
+    }
+
+    /**
+     * v1.4.37-beta19 (P3b) — THE SHIELD SETTINGS SHEET (the maintainer's
+     * ask: "I want the shield button in quick settings to open the shield
+     * settings, there I can adjust stuff"). The QS shield tile's tap opens
+     * HERE instead of flipping the master switch — the one surface for
+     * the whole blocker: the master switch, this site's own settings, the
+     * filter lists (incl. the new download-only catalog), the element
+     * blocker, the per-page log, the all-time counter.
+     */
+    protected void showShieldSettings() {
+        List<MenuRow> rows = new ArrayList<>();
+        long all = com.bolt.browser.util.VoltStats.blockedAllTime(this);
+        long kb = com.bolt.browser.util.VoltStats.kbSavedEstimate(this);
+        String saved = kb >= 1024
+                ? String.format(java.util.Locale.US, "~%.0f MB", kb / 1024f)
+                : kb + " KB";
+        rows.add(switchRow(R.drawable.ic_shieldoff,
+                "Block ads and trackers",
+                String.format(java.util.Locale.US,
+                        "%,d blocked all time, %s saved (estimate) — the master "
+                                + "switch for the shield engine (reload to apply).",
+                        all, saved),
+                prefs.adblockEnabled(), (b, on) -> {
+                    prefs.setAdblock(on);
+                    reloadIfLive();
+                }));
+        {
+            MenuRow bl = row(R.drawable.ic_history, "Blocked on this page",
+                    "What the shield blocked on this page — hosts and request types.",
+                    v -> menuAction(this::showBlockLog));
+            int n = pageBlockCount();
+            bl.value = n == 0 ? "None" : String.valueOf(n);
+            rows.add(bl);
+        }
+        String host = curHost();
+        if (!host.isEmpty()) {
+            rows.add(row(R.drawable.ic_globe, "This site — " + host,
+                    "Per-site rules: ads, JavaScript, dark, zoom, the site's own filters.",
+                    v -> menuAction(this::showSiteSettings)));
+        }
+        rows.add(row(R.drawable.ic_filter, "Filter lists",
+                "EasyList, EasyPrivacy, Peter Lowe, the uBlock family, AdGuard Mobile — "
+                        + "enable, update, or add your own list by URL.",
+                v -> menuAction(() -> startActivity(new Intent(this,
+                        com.bolt.browser.ui.FilterListsActivity.class)))));
+        rows.add(row(R.drawable.ic_edit, "Block elements",
+                "Pick anything on this page and hide it forever on this site — "
+                        + "drag to highlight, tap to pick.",
+                v -> menuAction(this::startZapPicker)));
+        showSheetMenu("Shield", rows);
     }
 
     protected void showInspectorDialog(String json) {

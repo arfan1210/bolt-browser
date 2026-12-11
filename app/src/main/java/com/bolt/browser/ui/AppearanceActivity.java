@@ -284,6 +284,34 @@ public class AppearanceActivity extends AppCompatActivity {
                     });
                 });
         list.addView(animRow[0]);
+        // v1.4.37-beta19 (P1) — THE TRANSITIONS ROW (the maintainer's ask:
+        // "in appearance give the ability to choose from the different
+        // transitions like the thanos snap disintegrate, default sliding
+        // ones, fade etc."). ONE pref owns how every menu/sheet CLOSES and
+        // how the scroll-hidden toolbars leave: Slide (the default —
+        // today's exact behavior), Fade (the pixels stay put and fade),
+        // Snap disintegrate (the TESTING tier — the thanos-snap dust;
+        // the maintainer tests it this beta before confirming). Default
+        // stays Slide so nothing changes for anyone who never opens it.
+        final LinearLayout[] fxRow = new LinearLayout[1];
+        fxRow[0] = rowWithChevron("Transitions",
+                "How menus close and the scroll-hidden bars leave — Slide (default), "
+                        + "Fade, or the experimental Snap disintegrate (testing this beta)",
+                com.bolt.browser.util.TransitionFx.label(this,
+                        com.bolt.browser.util.TransitionFx.style(this)),
+                v -> {
+                    final String[] styles = com.bolt.browser.util.TransitionFx.labels();
+                    int cur = com.bolt.browser.util.TransitionFx.style(this);
+                    Ui.choiceSheet(this, "Transitions", styles, cur, w -> {
+                        prefs.set(com.bolt.browser.util.TransitionFx.PREF, w);
+                        try {
+                            ((TextView) fxRow[0].getChildAt(1))
+                                    .setText(com.bolt.browser.util.TransitionFx
+                                            .label(this, w));
+                        } catch (Throwable ignored) { }
+                    });
+                });
+        list.addView(fxRow[0]);
         list.addView(rowWithSwitch(getString(R.string.haptics),
                 getString(R.string.haptics_desc), prefs.haptics(),
                 on -> prefs.set("haptics", on)));

@@ -15,16 +15,20 @@ original headers intact. The license texts:
 [GPL-3.0](https://www.gnu.org/licenses/gpl-3.0.txt) ·
 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/legalcode.txt).
 
-## Optional downloaded filter lists (v1.4.37-beta18)
+## Optional downloaded filter lists (v1.4.37-beta18; grown in beta19)
 
-These are NOT bundled — the user opts in from Filter Lists and the app
-downloads the live list at runtime (the Brave model). Nothing ships in
-the APK; the entries exist for attribution:
+These are NOT bundled — the user opts in from Filter Lists (or the Shield
+sheet) and the app downloads the live list at runtime (the Brave model).
+Nothing ships in the APK; the entries exist for attribution:
 
 | List | What | License | Upstream |
 |---|---|---|---|
 | Peter Lowe's ad servers list | Classic host-based ad server list | Free to use with attribution (see the list header) | https://pgl.yoyo.org/adservers/ |
 | uBlock filters — Quick fixes | uBO's anti-adblock and breakage-fix list | **GPL-3.0** (uAssets) | https://github.com/uBlockOrigin/uAssets |
+| uBlock filters — main | uBO's core filter list (v1.4.37-beta19) | **GPL-3.0** (uAssets) | https://github.com/uBlockOrigin/uAssets |
+| uBlock filters — Mobile | uBO's mobile-optimized rules (v1.4.37-beta19) | **GPL-3.0** (uAssets) | https://github.com/uBlockOrigin/uAssets |
+| uBlock filters — Privacy | uBO's tracker/privacy list (v1.4.37-beta19) | **GPL-3.0** (uAssets) | https://github.com/uBlockOrigin/uAssets |
+| AdGuard Mobile ads (optimized) | AdGuard's mobile ad filter, optimized build (v1.4.37-beta19) | **GPL-3.0** (AdGuard) | https://adguard.com/en/filter-rules.html |
 
 ## Dependencies (Apache-2.0)
 

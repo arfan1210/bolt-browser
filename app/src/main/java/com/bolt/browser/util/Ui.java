@@ -980,24 +980,14 @@ public class Ui {
             return false;
         }
 
-        /** the dragged exit: slide the rest of the way + fade the scrim,
-         *  then dismiss — every duration Motion-scaled (Off snaps). */
+        /** the dragged exit — v1.4.37-beta19 (P1): THE TRANSITION FAMILY
+         *  routes this door (the maintainer's ask: the snap disintegrate
+         *  close + the picker in Appearance). Slide keeps today's rest-of-
+         *  the-way slide, Fade fades, Snap disintegrates from the exact
+         *  dragged position; all Motion-scaled (Off snaps). */
         private void dismissDragged() {
             try {
-                long ms = Motion.ms(getContext(), 200L);
-                if (ms <= 0L || dialog == null) {
-                    try { if (dialog != null) dialog.dismiss(); } catch (Throwable ignored) {}
-                    return;
-                }
-                animate().cancel();
-                animate()
-                        .translationY(getHeight() * 1.05f)
-                        .setDuration(ms)
-                        .setInterpolator(new android.view.animation
-                                .AccelerateInterpolator(1.3f))
-                        .withEndAction(() -> {
-                            try { if (dialog != null) dialog.dismiss(); } catch (Throwable ignored) {}
-                        }).start();
+                TransitionFx.dismissDragged(dialog, this);
             } catch (Throwable ignored) {
                 try { if (dialog != null) dialog.dismiss(); } catch (Throwable ignored2) {}
             }
@@ -1290,7 +1280,7 @@ public class Ui {
             Button act = filled(a, actionLabel);
             act.setOnClickListener(v -> {
                 tap(v);
-                try { dRef[0].dismiss(); } catch (Throwable ignored) {}
+                try { TransitionFx.dismissSheet(dRef[0]); } catch (Throwable ignored) {}
                 if (onAction != null) {
                     try { onAction.run(); } catch (Throwable ignored) {}
                 }
@@ -1343,7 +1333,7 @@ public class Ui {
         ok.setOnClickListener(v -> {
             tap(v);
             if (onSave == null || onSave.save()) {
-                try { dRef[0].dismiss(); } catch (Throwable ignored) {}
+                try { TransitionFx.dismissSheet(dRef[0]); } catch (Throwable ignored) {}
             }
         });
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Fx.dp(a, 48));
@@ -1382,7 +1372,7 @@ public class Ui {
         ok.setOnClickListener(v -> {
             tap(v);
             final String val = et.getText().toString();
-            try { dRef[0].dismiss(); } catch (Throwable ignored) {}
+            try { TransitionFx.dismissSheet(dRef[0]); } catch (Throwable ignored) {}
             if (onDone != null) onDone.done(val);
         });
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Fx.dp(a, 48));
@@ -1508,7 +1498,7 @@ public class Ui {
             row.addView(radioDot(a, i == selected), new LinearLayout.LayoutParams(-2, -2));
             row.setOnClickListener(v -> {
                 tap(v);                                  // v1.3.36: haptic on pick
-                try { dRef[0].dismiss(); } catch (Throwable ignored) {}
+                try { TransitionFx.dismissSheet(dRef[0]); } catch (Throwable ignored) {}
                 onPick.pick(idx);
             });
             body.addView(row, new LinearLayout.LayoutParams(-1, -2));
@@ -1626,7 +1616,7 @@ public class Ui {
             if (i > 0) lp.leftMargin = Fx.dp(a, 10);
             dot.setOnClickListener(v -> {
                 tap(v);
-                try { dRef[0].dismiss(); } catch (Throwable ignored) {}
+                try { TransitionFx.dismissSheet(dRef[0]); } catch (Throwable ignored) {}
                 onPick.pick(idx);
             });
             row.addView(dot, lp);
@@ -2104,7 +2094,7 @@ public class Ui {
             final ActionRow fp = primary;
             pr.setOnClickListener(v -> {
                 tap(v);
-                try { dRef[0].dismiss(); } catch (Throwable ignored) {}
+                try { TransitionFx.dismissSheet(dRef[0]); } catch (Throwable ignored) {}
                 if (fp.run != null) fp.run.run();
             });
             MenuCards.press(pr);
@@ -2176,7 +2166,7 @@ public class Ui {
             }
             row.setOnClickListener(v -> {
                 tap(v);
-                try { dRef[0].dismiss(); } catch (Throwable ignored) {}
+                try { TransitionFx.dismissSheet(dRef[0]); } catch (Throwable ignored) {}
                 if (r.run != null) r.run.run();
             });
             if (r.hint != null && !r.hint.isEmpty())

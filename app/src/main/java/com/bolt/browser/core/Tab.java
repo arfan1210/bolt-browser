@@ -378,21 +378,28 @@ public class Tab {
         // UNPAINTED canvas strip at the bottom — the WebView's overscroll
         // region rendering the background before the renderer paints it.
         // OVER_SCROLL_NEVER stops the glow/stretch from ever asking for
-        // pixels past the content, and setOffscreenPreRaster (API 26+,
-        // where supported) keeps one screenful pre-rastered off-viewport
-        // so a fast fling never outruns the raster. The pre-raster call
-        // rides REFLECTION: it is public API since 26, but stripped SDK
-        // platforms do not carry it at compile time (this one provably
-        // does not) — a reflective invoke is unrestricted for public APIs
-        // and every Throwable degrades to the default behavior. Never
-        // throws.
+        // pixels past the content.
+        // v1.4.37-beta19 (P2) — THE PRE-RASTER RETIRE (the field report:
+        // "sometimes the site stays blank after loading or switching from
+        // tabs until I scroll and the content appears"). THE CORPSE:
+        // setOffscreenPreRaster(true) (the leg's second half, added in
+        // v1.4.33) keeps a rasterized copy for offscreen rendering — and a
+        // RE-ATTACHED WebView (every tab switch; a load whose first paint
+        // lands offscreen) can sit on a STALE raster: the surface shows
+        // the blank/background copy and nothing repaints it until a scroll
+        // (or any geometry change) forces re-raster. That is exactly the
+        // "blank until I scroll" read. The bottom flash it fixed is fully
+        // owned by OVER_SCROLL_NEVER (leg a's surviving half — the strip
+        // it targeted was the overscroll region, not the pre-raster
+        // window). Pre-raster goes EXPLICITLY OFF (the platform default)
+        // — the dated re-point of the v1.4.33 gate leg carries this.
         try { w.setOverScrollMode(android.view.View.OVER_SCROLL_NEVER); }
         catch (Throwable ignored) {}
         try {
             if (android.os.Build.VERSION.SDK_INT >= 26) {
                 java.lang.reflect.Method m = android.webkit.WebView.class
                         .getMethod("setOffscreenPreRaster", boolean.class);
-                m.invoke(w, true);
+                m.invoke(w, false);
             }
         } catch (Throwable ignored) {}
         WebSettings s = w.getSettings();

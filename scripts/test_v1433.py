@@ -601,11 +601,22 @@ print("F — SCROLL: THE BOTTOM-FLASH KILL")
 # leg a: the WebView settings
 need("w.setOverScrollMode(android.view.View.OVER_SCROLL_NEVER);" in tb,
      "every tab WebView rides OVER_SCROLL_NEVER (the unpainted-canvas leg)")
+# v1.4.37-beta19 (P2) DATED RE-POINT — THE PRE-RASTER RETIRE: the field
+# report ("sometimes the site stays blank after loading or switching from
+# tabs until I scroll and the content appears") traced to the stale
+# offscreen raster a re-attached WebView carries (the pre-raster copy is
+# never invalidated on attach; the first scroll forces the re-raster).
+# The call stays pinned (same reflection, same API-26 gate) but now
+# passes FALSE explicitly — the platform default, the stale-raster corpse
+# killed. The strip the pre-raster half targeted was the overscroll
+# region, which OVER_SCROLL_NEVER owns alone (leg a's surviving half).
 need('.getMethod("setOffscreenPreRaster", boolean.class);' in tb and
-     "if (android.os.Build.VERSION.SDK_INT >= 26)" in tb,
-     "setOffscreenPreRaster(true) rides the API-26 gate via reflection "
+     "if (android.os.Build.VERSION.SDK_INT >= 26)" in tb and
+     "m.invoke(w, false);" in tb,
+     "setOffscreenPreRaster(FALSE) rides the API-26 gate via reflection "
      "(public API; the stripped SDK platform does not carry it at "
-     "compile time — the reflective invoke never throws)")
+     "compile time — the reflective invoke never throws; the v1.4.37-"
+     "beta19 stale-raster corpse is why the arg flipped)")
 # leg b: the stale backdrop
 need("private final boolean[] blurStale = new boolean[2];" in ba and
      "protected void markBackdropStale()" in ba and

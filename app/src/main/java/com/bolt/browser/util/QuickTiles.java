@@ -114,9 +114,10 @@ public class QuickTiles {
             new Tile("night", R.drawable.ic_moon, "Night screen",
                     "A warm amber veil over every page for night reading.",
                     TOGGLE),
-            new Tile("adshield", R.drawable.ic_shieldoff, "Ad shield",
-                    "The master switch for the ad and tracker blocker (the page reloads to apply).",
-                    TOGGLE),
+            new Tile("adshield", R.drawable.ic_shieldoff, "Shield",
+                    "The shield center — the master switch, filter lists, the "
+                            + "element blocker and the blocked log.",
+                    ACTION),
             new Tile("datasaver", R.drawable.ic_datasaver, "Data saver",
                     "Load lighter pages on metered networks.", TOGGLE),
             new Tile("barpos", R.drawable.ic_barpos, "Address bar",
