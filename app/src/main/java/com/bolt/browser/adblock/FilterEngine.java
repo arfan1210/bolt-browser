@@ -150,10 +150,133 @@ public class FilterEngine {
         return instance;
     }
 
-    /** Build lists on a background thread. */
+    /** Build lists on a background thread. v1.4.37-beta22 (P1) — also
+     *  kicks THE FIRST-RUN FETCH (the on-demand built-ins): the six big
+     *  lists left the APK (the size round — the APK is back under 3 MB),
+     *  so the first warm of a fresh install downloads the missing
+     *  default-on lists in the background, then re-warms. */
     public static void warmAsync(Context c) {
         final Context app = c.getApplicationContext();
+        try { fetchMissingAsync(app); } catch (Throwable ignored) {}
         new Thread(() -> get().load(app), "filters").start();
+    }
+
+    /**
+     * v1.4.37-beta22 (P1) — THE DOWNLOADED DEFAULT-ON BUILT-INS (the size
+     * round's flip side of the beta21 DNS-grade bundle): the six lists
+     * that rode the APK in beta21 now download on first use into
+     * filtersDir/builtin_<key>.txt (the exact path "Update all" has
+     * always written, and the exact path builtinList() prefers over the
+     * asset) — nothing changes for a user upgrading from beta20/beta21
+     * (their files, if any, are already in place; the prefs keys are
+     * untouched). The engine loads whatever has arrived — each list that
+     * lands re-warms the engine, so blocking improves progressively
+     * (easylist first, the HaGeZi giant last). Peter Lowe stays BUNDLED
+     * (23,675 B compressed — the offline floor: a fresh install in
+     * airplane mode still blocks the classic ad-server hosts out of the
+     * box).
+     */
+    public static final String[] DOWNLOADED_DEFAULTS = {
+            "easylist", "easyprivacy", "agmobile", "agurltrack",
+            "agcookie", "hzpro" };
+
+    /** the in-flight latch + the fail cooldown (one retry per minute at
+     *  most — a dead network never spins a download loop). */
+    private static volatile boolean fetchInFlight = false;
+    private static volatile long lastFetchFailAt = 0L;
+
+    /**
+     * v1.4.37-beta22 (P1) — THE FIRST-RUN FETCH: for every default-on
+     * built-in whose file is missing (and which no longer rides the
+     * APK), download it once — sequentially, in coverage-priority order
+     * (easylist -> easyprivacy -> the AdGuard legs -> the HaGeZi giant
+     * last, so the wire cost lands progressively and the engine re-warms
+     * after EVERY landing). Gzip is requested and honored (the ~10.7 MB
+     * of raw list text rides ~3.4 MB on the wire). Guard-checked and
+     * atomic exactly like "Update all" (a CDN error page never blanks the
+     * adblock). Runs at most one fetcher per process; a failed pass waits
+     * a minute before retrying. The fetch is idempotent — existing files
+     * are never re-downloaded by this path ("Update all" owns refresh).
+     */
+    public static void fetchMissingAsync(final Context c) {
+        final Context app = c.getApplicationContext();
+        final Prefs p;
+        try { p = Prefs.get(app); } catch (Throwable t) { return; }
+        boolean missing = false;
+        try {
+            for (String key : DOWNLOADED_DEFAULTS) {
+                if (p.listEnabled(key)
+                        && !builtinUpdateFile(p, key).exists()) { missing = true; break; }
+            }
+        } catch (Throwable ignored) {}
+        if (!missing) return;
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (fetchInFlight || now - lastFetchFailAt < 60_000L) return;
+        fetchInFlight = true;
+        new Thread(() -> {
+            boolean anyLanded = false, anyFailed = false;
+            try {
+                for (String key : DOWNLOADED_DEFAULTS) {
+                    try {
+                        if (!p.listEnabled(key)) continue;
+                        File f = builtinUpdateFile(p, key);
+                        if (f.exists()) continue;
+                        String txt = downloadListText(builtinUpdateUrl(key));
+                        if (txt != null && txt.length() > builtinGuard(key)) {
+                            Fx.writeText(f, txt);
+                            p.set("listTs_" + key, System.currentTimeMillis());
+                            anyLanded = true;
+                            // re-warm after every landing (progressive
+                            // blocking — the first list is live seconds
+                            // into the download, not minutes)
+                            new Thread(() -> get().load(app), "filters").start();
+                        } else {
+                            anyFailed = true;
+                        }
+                    } catch (Throwable ignored) {}
+                }
+            } finally {
+                fetchInFlight = false;
+                if (anyFailed) lastFetchFailAt = android.os.SystemClock.elapsedRealtime();
+                // a landing re-warms even on mixed results (a partial
+                // fresh-install fetch still beats an empty engine)
+                if (anyLanded) {
+                    try { new Thread(() -> get().load(app), "filters").start(); } catch (Throwable ignored) {}
+                }
+            }
+        }, "filters-first-run").start();
+    }
+
+    /**
+     * v1.4.37-beta22 (P1) — the gzip-aware list GET: Accept-Encoding:
+     * gzip is requested (easylist.to, raw.githubusercontent and
+     * filters.adtidy.org all honor it — ~3.4x off the wire cost) and a
+     * gzip Content-Encoding is transparently inflated. Same timeouts
+     * and same no-redirect-blindness discipline as every Bolt download.
+     */
+    public static String downloadListText(String url) {
+        java.net.HttpURLConnection c = null;
+        try {
+            c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+            c.setConnectTimeout(15000);
+            c.setReadTimeout(30000);
+            c.setRequestProperty("Accept-Encoding", "gzip");
+            java.io.InputStream in = c.getInputStream();
+            if ("gzip".equalsIgnoreCase(
+                    c.getContentEncoding() != null ? c.getContentEncoding() : "")) {
+                in = new java.util.zip.GZIPInputStream(in);
+            }
+            java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+            byte[] b = new byte[16384];
+            int n;
+            while ((n = in.read(b)) > 0) bo.write(b, 0, n);
+            try { in.close(); } catch (Throwable ignored) {}
+            return new String(bo.toByteArray(), java.nio.charset.StandardCharsets.UTF_8);
+        } catch (Throwable t) {
+            return null;
+        } finally {
+            try { if (c != null) c.disconnect(); } catch (Throwable ignored) {}
+        }
     }
 
     public synchronized void load(Context c) {
@@ -177,14 +300,15 @@ public class FilterEngine {
         try {
             loadInner(c);
         } catch (Throwable t) {
-            // the guaranteed floor: bundled-only, never throws
+            // the guaranteed floor: bundled-only, never throws. v1.4.37-
+            // beta22 (P1): the floor is PETER LOWE — the one list that
+            // still rides the APK (the six giants download on demand), so
+            // a mid-parse crash still leaves the engine with real rules.
             try {
                 clearAll();
                 Prefs pf = Prefs.get(c);
-                if (pf.listEnabled("easylist"))
-                    parse(builtinList(c, pf, "easylist"), "EasyList");
-                if (pf.listEnabled("easyprivacy"))
-                    parse(builtinList(c, pf, "easyprivacy"), "EasyPrivacy");
+                if (pf.listEnabled("peterlowe"))
+                    parse(builtinList(c, pf, "peterlowe"), "Peter Lowe");
             } catch (Throwable ignored) {}
         }
         try {
@@ -225,16 +349,19 @@ public class FilterEngine {
                 parse(builtinList(c, p, "easylist"), "EasyList");
             if (p.listEnabled("easyprivacy"))
                 parse(builtinList(c, p, "easyprivacy"), "EasyPrivacy");
-            // v1.4.37-beta21 (P2) — THE DNS-GRADE BUNDLE (the probe-truth
-            // round's answer to "some dns can cause to get 90%+ but I want
-            // to be able to without the dns helping"): five more lists ride
-            // BUNDLED + DEFAULT ON — the host-root shapes the path-oriented
-            // EasyList family cannot give (measured JVM: 313/482 probe hosts
-            // -> 443/482 = 91.9% on all three of superadblocktest's own path
-            // shapes; ProbeHostsGateTest pins it). Every one is a curated,
-            // low-false-positive list — the same tier a DNS blocker ships,
-            // now in-app:
-            //   peterlowe — the classic host-root ad-server list;
+            // v1.4.37-beta22 (P1) — THE DOWNLOADED BUILT-INS: the six big
+            // lists left the APK (the size round; see DOWNLOADED_DEFAULTS)
+            // — builtinList() prefers filtersDir/builtin_<key>.txt (the
+            // first-run fetch + "Update all" both write it) and falls to
+            // the asset only where one still rides the APK (peterlowe).
+            // v1.4.37-beta21 (P2) — THE DNS-GRADE BUNDLE (the beta21 note:
+            // five more lists shipped BUNDLED + DEFAULT ON — the host-root
+            // shapes the path-oriented EasyList family cannot give;
+            // measured JVM: 446/482 = 92.5% of superadblocktest's probe
+            // hosts on all three of its own path shapes; ProbeHostsGateTest
+            // pins the same bar over the downloaded set):
+            //   peterlowe — the classic host-root ad-server list (STILL
+            //     the bundled offline floor);
             //   agmobile — AdGuard Mobile Ads (the applovin/unityads/vungle
             //     SDK family the web-centric lists never carry);
             //   agurltrack — AdGuard URL Tracking (the redirect/tracking
@@ -243,8 +370,7 @@ public class FilterEngine {
             //     recommended tier, ABP format (234,969 pure ||host^ rules
             //     — exactly the DNS-blocker shape, without the DNS);
             //   agcookie — AdGuard Cookie Notices (the consent-platform
-            //     family: onetrust/cookiebot/usercentrics — +12 probe hosts
-            //     over the six, the 446/482 = 92.5% margin).
+            //     family: onetrust/cookiebot/usercentrics).
             if (p.listEnabled("peterlowe"))
                 parse(builtinList(c, p, "peterlowe"), "Peter Lowe");
             if (p.listEnabled("agmobile"))

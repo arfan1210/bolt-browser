@@ -98,30 +98,69 @@ public class FilterListsActivity extends BaseListActivity {
         // v1.3.80 — built-ins are no longer frozen at build time: "Update
         // all" (below) fetches the live list from easylist.to into
         // filtersDir/builtin_<key>.txt and load() prefers it over the bundled
-        // asset (with a 100 KB size guard — an error page must never blank
-        // the adblock). Show the update date when one is present.
+        // asset (with a 100 KB size guard — an error page must never blank the
+        // adblock). Show the update date when one is present.
+        // v1.4.37-beta22 (P1) — THE ON-DEMAND BUILT-INS: the six big lists
+        // left the APK (the size round); the row shows the honest state —
+        // "downloading…" while the file is not on disk yet, "off — downloads
+        // on enable" when a re-enabled list still has to land. Peter Lowe
+        // keeps its bundled asset (the offline floor).
         long ts = prefs.l("listTs_" + key, 0);
         String upd = ts > 0 ? " — updated " + java.text.DateFormat.getDateInstance(
                 java.text.DateFormat.SHORT).format(new java.util.Date(ts)) : "";
+        boolean isDl = false;
+        for (String k : FilterEngine.DOWNLOADED_DEFAULTS)
+            if (k.equals(key)) { isDl = true; break; }
+        final boolean onDemand = isDl;
+        final File df = FilterEngine.builtinUpdateFile(prefs, key);
+        String state;
+        if (prefs.listEnabled(key)) {
+            state = (onDemand && !df.exists()) ? "downloading…" : "enabled";
+        } else {
+            state = (onDemand && !df.exists())
+                    ? "off — downloads on enable" : "disabled";
+        }
         r.title = name;
-        r.sub = sub + " — " + (prefs.listEnabled(key) ? "enabled" : "disabled") + upd;
+        r.sub = sub + " — " + state + upd;
         r.switchRow = true;
         r.checked = prefs.listEnabled(key);
         r.switchChange = (b, on) -> {
             prefs.setListEnabled(key, on);
-            FilterEngine.warmAsync(this);
+            // the on-demand built-ins fetch on enable when missing (the
+            // switch can never claim an enabled list that is not on disk)
+            if (on && onDemand && !df.exists()) {
+                Fx.toast(this, "Downloading " + name + "…");
+                new Thread(() -> {
+                    String why = "";
+                    try {
+                        String txt = FilterEngine.downloadListText(
+                                FilterEngine.builtinUpdateUrl(key));
+                        if (txt == null) {
+                            why = "download failed — check connection";
+                        } else if (txt.length() > FilterEngine.builtinGuard(key)) {
+                            Fx.writeText(df, txt);
+                            prefs.set("listTs_" + key, System.currentTimeMillis());
+                        } else {
+                            why = "download too small (" + txt.length() / 1000 + " KB)";
+                        }
+                    } catch (Throwable t) {
+                        why = "download failed";
+                    }
+                    final String fail = why;
+                    runOnUiThread(() -> {
+                        if (!fail.isEmpty()) Fx.toast(this, name + ": " + fail);
+                        FilterEngine.warmAsync(this);
+                        refresh();
+                    });
+                }, "bdl-" + key).start();
+            } else {
+                FilterEngine.warmAsync(this);
+            }
             refresh();
         };
         return r;
     }
 
-    /**
-     * v1.4.37-beta18 (P5) — a DOWNLOAD-ONLY catalog list's row: default
-     * OFF; turning one ON downloads it right away (the built-in update
-     * path + its per-key size guard), so the switch can never claim an
-     * enabled list that is not on disk. Turning it OFF keeps the file
-     * (re-enabling is instant, "Update all" refreshes it).
-     */
     private Row catalogBuiltIn(final String key, String name) {
         Row r = new Row();
         r.icon = R.drawable.ic_filter;

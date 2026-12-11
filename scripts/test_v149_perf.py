@@ -771,8 +771,12 @@ public class Probe {
         need(False, f"the probe compiles ({r.stderr.strip()[:400]})")
     else:
         need(True, "the probe compiles (real AhoCorasick.java + the transcribed engines)")
+        # v1.4.37-beta22 re-point (2026-12-12, the size round): the six
+        # big lists moved assets -> app/src/test/resources/filters (the APK
+        # carries only the Peter Lowe floor now); the probe reads the same
+        # snapshots from their new home.
         rr = subprocess.run(["java", "-Xmx1200m", "-cp", work, "Probe",
-                             os.path.join(ROOT, "app/src/main/assets/filters")],
+                             os.path.join(ROOT, "app/src/test/resources/filters")],
                             capture_output=True, text=True)
         print(rr.stdout.rstrip())
         need(rr.returncode == 0, "the probe runs green (equivalence + memory proof)")

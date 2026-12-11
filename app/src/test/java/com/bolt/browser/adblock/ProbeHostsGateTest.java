@@ -16,8 +16,10 @@ import static org.junit.Assert.assertTrue;
  * only reads the ENGINE was never going to catch the real corpse (the
  * bare-fetch-resolves-at-headers mechanism the beta21 net-guard fixes —
  * NetGuard.java's class doc). This rung pins the ENGINE half of the
- * promise: the REAL FilterEngine.load() over the REAL bundled EasyList
- * + EasyPrivacy assets, judged against superadblocktest.com's actual
+ * promise: the REAL FilterEngine.load() over the REAL default-on list
+ * set (the beta21 bundled snapshots — v1.4.37-beta22: downloaded
+ * built-ins seeded through the real first-run-fetch path + the
+ * bundled Peter Lowe floor), judged against superadblocktest.com's actual
  * live probe script (482 hosts, extracted 2026-12-11 from
  * superadblocktest.com/adblock.js?v=20260810-direct-run-1), every host
  * probed on ALL THREE of the site's own three path shapes ("/",
@@ -192,11 +194,18 @@ public class ProbeHostsGateTest {
     @Test
     public void engine_blocks_90pct_of_superadblocktest_hosts() throws Exception {
         Context cx = (Context) org.robolectric.RuntimeEnvironment.getApplication();
+        // v1.4.37-beta22 (P1) — the six big lists left the APK (the size
+        // round); the gate seeds the REAL snapshots into the REAL
+        // first-run-fetch path (filesDir/filters/builtin_<key>.txt —
+        // exactly what a fresh install downloads), then the real load()
+        com.bolt.browser.adblock.TestFilterSeed.seed(cx);
         com.bolt.browser.adblock.FilterEngine eng =
                 com.bolt.browser.adblock.FilterEngine.get();
-        eng.load(cx);   // the real bundled-list parse (all seven, default prefs)
+        eng.load(cx);   // the real list parse (all seven, default prefs)
         settle(eng);
-        assertTrue("the engine loaded with rules (both bundled lists parse)",
+        assertTrue("the engine loaded with rules (the default-on set parses "
+                        + "— v1.4.37-beta22: the downloaded built-ins + the "
+                        + "Peter Lowe floor)",
                 eng.ruleCount() > 100_000);
 
         int full = 0, none = 0;
@@ -243,6 +252,7 @@ public class ProbeHostsGateTest {
     @Test
     public void clean_hosts_stay_allowed() throws Exception {
         Context cx = (Context) org.robolectric.RuntimeEnvironment.getApplication();
+        com.bolt.browser.adblock.TestFilterSeed.seed(cx);
         com.bolt.browser.adblock.FilterEngine eng =
                 com.bolt.browser.adblock.FilterEngine.get();
         eng.load(cx);

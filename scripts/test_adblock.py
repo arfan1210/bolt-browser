@@ -150,8 +150,12 @@ print("A10 gate wiring")
 ok("test_adblock.py" in REL, "this gate runs in release.sh")
 ok("test_adblock_proc.js" in REL, "the procedural mock test runs in release.sh")
 
-print("A11 live-list sanity (real lines from the bundled asset)")
-ASSET = open(os.path.join(ROOT, "app/src/main/assets/filters/easylist.txt"),
+print("A11 live-list sanity (real lines from the real EasyList snapshot)")
+# v1.4.37-beta22 re-point (2026-12-12, the size round): the six big lists
+# left the APK (assets -> app/src/test/resources/filters, the on-demand
+# first-run fetch delivers them on device); the line-shape sanity reads the
+# same snapshot from its new home — the list content is unchanged.
+ASSET = open(os.path.join(ROOT, "app/src/test/resources/filters/easylist.txt"),
              encoding="utf8", errors="replace").read()
 exc_lines = [l for l in ASSET.split("\n") if "#@#" in l and not l.startswith("!")]
 ok(len(exc_lines) > 50, f"the bundled asset carries #@# exception lines ({len(exc_lines)})")

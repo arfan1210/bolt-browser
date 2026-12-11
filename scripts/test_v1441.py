@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_v1441.py — the v1.4.37-beta21 gate (THE NET-GUARD + THE PROBE-TRUTH
-ROUND + THE WIPE-DISINTEGRATE LAW + THE SERIAL AUDIT; versionCode 168 /
-versionName "1.4.37-beta21"). The maintainer's round asks:
+ROUND + THE WIPE-DISINTEGRATE LAW + THE SERIAL AUDIT; versionCode 169 /
+versionName "1.4.37-beta22"). The maintainer's round asks:
 
   A  P1 — THE JS NET-GUARD (the field corpse: "the superadblocktest.com
      still maxes out at 12% only. Test with it and update the adblock
@@ -178,14 +178,28 @@ need('o.startsWith("removeparam")' in FE,
      "a URL TRANSFORM is skipped, never approximated as a block "
      "(the github.com/wikipedia.org whole-host corpse)")
 print("B3. THE DNS-GRADE BUNDLE (the 'without the dns helping' ask)")
+# v1.4.37-beta22 re-point (2026-12-12, the size round): the six big lists
+# LEFT the APK (the maintainer's size ask — the beta21 APK was 5.88 MB) and
+# now ride DOWNLOADED default-on built-ins (FilterEngine.DOWNLOADED_DEFAULTS
+# + the first-run fetch, delivery through filtersDir/builtin_<key>.txt — the
+# same file, guard and load path "Update all" always used). The parse lines
+# are unchanged; the assets moved app/src/main/assets -> app/src/test/
+# resources (the probe gates read the same snapshots there). Peter Lowe
+# stays bundled as the offline floor.
 for key, name in (("peterlowe", "Peter Lowe"), ("agmobile", "AdGuard Mobile ads"),
                   ("agurltrack", "AdGuard URL tracking"),
                   ("agcookie", "AdGuard Cookie notices"),
                   ("hzpro", "HaGeZi Multi PRO")):
     need('parse(builtinList(c, p, "%s")' % key in FE,
-         "%s rides BUNDLED (default on)" % name)
-    need(os.path.exists("app/src/main/assets/filters/%s.txt" % key),
-         "the %s asset ships in the APK" % name)
+         "%s rides the default-on built-in path (parse line)" % name)
+    if key == "peterlowe":
+        need(os.path.exists("app/src/main/assets/filters/%s.txt" % key),
+             "the %s asset stays bundled (the offline floor)" % name)
+    else:
+        need(os.path.exists("app/src/test/resources/filters/%s.txt" % key),
+             "the %s snapshot rides the test fixtures (on-demand on device)" % name)
+need("DOWNLOADED_DEFAULTS" in FE and "fetchMissingAsync" in FE,
+     "the beta22 on-demand law: DOWNLOADED_DEFAULTS + the first-run fetch")
 need("case \"peterlowe\": return 40_000L;" in FE
      and "case \"agmobile\": return 300_000L;" in FE
      and "case \"agurltrack\": return 60_000L;" in FE
@@ -330,9 +344,9 @@ need("THE RE-ARM finally exists" in WP,
 print()
 print("E. THE VERSION PINS")
 print("-" * 64)
-need("versionCode 168" in GRADLE, 'versionCode 168 (app/build.gradle)')
-need('versionName "1.4.37-beta21"' in GRADLE,
-     'versionName "1.4.37-beta21" (app/build.gradle)')
+need("versionCode 169" in GRADLE, 'versionCode 169 (app/build.gradle)')
+need('versionName "1.4.37-beta22"' in GRADLE,
+     'versionName "1.4.37-beta22" (app/build.gradle)')
 
 print()
 if FAILS:
@@ -340,4 +354,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("ALL PASS — v1.4.37-beta21")
+print("ALL PASS — v1.4.37-beta22")

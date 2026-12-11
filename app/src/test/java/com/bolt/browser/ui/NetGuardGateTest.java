@@ -37,8 +37,11 @@ public class NetGuardGateTest {
     public void netAsk_bridge_judges_with_the_real_engine() throws Exception {
         BrowserActivity a = Robolectric.buildActivity(
                 BrowserActivity.class).setup().get();
-        // the real engine over the real bundled lists (default prefs:
-        // all seven on)
+        // the real engine over the real lists (default prefs: all seven
+        // on). v1.4.37-beta22: the six big lists left the APK (the size
+        // round) — seeded through the real first-run-fetch path (see
+        // TestFilterSeed).
+        com.bolt.browser.adblock.TestFilterSeed.seed(a);
         com.bolt.browser.adblock.FilterEngine eng =
                 com.bolt.browser.adblock.FilterEngine.get();
         eng.load(a);
