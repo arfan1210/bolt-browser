@@ -33,8 +33,16 @@ import java.util.Random;
  *    the calm option.
  *  - **Snap** (2, the TESTING tier): the Thanos-snap disintegration — the
  *    view is rasterized once, fully-transparent samples are skipped, and
- *    every opaque sample becomes a particle that drifts up and away with
- *    a per-row stagger (the dissolve sweeps bottom-up), fading out.
+ *    every opaque sample becomes a particle. v1.4.37-beta21 (P3) — THE
+ *    WIPE LAW (the maintainer's ask: "disintigrate like wipe animation
+ *    from left to right wipe disintigrate or other orientation combo …
+ *    not the entire thing just disintigrate like a blast"): the stagger
+ *    wave no longer explodes the whole panel at once — a wipe front
+ *    sweeps LEFT-TO-RIGHT across the target, each particle's leave-time
+ *    derives from its position along that axis (the left edge leaves
+ *    first, the right edge last) and the drift blows ALONG the wipe
+ *    (rightward wind + a slight lift), so the panel visibly peels away
+ *    side-to-side like dust in a wind, the wipe shape, not a blast.
  *
  * THE GEOMETRY LAW: the particle overlay is added to the target's OWN
  * parent, laid out EXACTLY over the target (same left/top/size, same
@@ -212,7 +220,7 @@ public final class TransitionFx {
                 anchor = deepestPanel(anchor);
                 parent = (ViewGroup) target;
             }
-            List<Particle> ps = sample(anchor, SHEET_CAP);
+            List<Particle> ps = sample(anchor, SHEET_CAP, 260f);
             if (parent == null || ps == null || ps.isEmpty()) { d.dismiss(); return; }
             runSnap(parent, anchor, ps, 700L, () -> {
                 try { d.dismiss(); } catch (Throwable ignored) {}
@@ -316,14 +324,14 @@ public final class TransitionFx {
             }
             if (topBar != null && topBar.getVisibility() == View.VISIBLE
                     && topBar.getWidth() > 0) {
-                List<Particle> ps = sample(topBar, BAR_CAP);
+                List<Particle> ps = sample(topBar, BAR_CAP, 150f);
                 ViewGroup p = parentOf(topBar);
                 if (ps != null && !ps.isEmpty() && p != null)
                     runSnap(p, topBar, ps, 560L, null);
             }
             if (bottomBar != null && bottomBar.getVisibility() == View.VISIBLE
                     && bottomBar.getWidth() > 0) {
-                List<Particle> ps = sample(bottomBar, BAR_CAP);
+                List<Particle> ps = sample(bottomBar, BAR_CAP, 150f);
                 ViewGroup p = parentOf(bottomBar);
                 if (ps != null && !ps.isEmpty() && p != null)
                     runSnap(p, bottomBar, ps, 560L, null);
@@ -347,17 +355,16 @@ public final class TransitionFx {
         }
     }
 
-    /** rasterize [v] and sample its opaque pixels into particles
-     *  (target-LOCAL coordinates; at most [cap] particles).
-     *
-     *  v1.4.37-beta20 (P2) — THE FINER DUST (the maintainer's explicit
-     *  ask: "make the disintegrated particles smaller"). The caps double
-     *  (sheets 720 -> 1440, bars 300 -> 560) and each particle's radius
-     *  now rides at 0.30–0.55 of its cell (was 0.55–1.05) — the dust is
-     *  visibly finer sand, not the chunky beta19 flakes; the initial
-     *  seamless cover accepts the dottier start (the real view hides the
-     *  same frame, so the dots read as the disintegration's first beat). */
-    private static List<Particle> sample(View v, int cap) {
+    /**
+     * THE WIPE WAVE (v1.4.37-beta21 P3 — the wipe+disintegrate law): the
+     * leave-time stagger is a wavefront along the X axis — a particle at
+     * the left edge leaves at t=0, the right edge at t=span — so the
+     * disintegration sweeps across the panel exactly like a wipe, and
+     * the flight drift blows along the wipe (rightward wind + lift). The
+     * wavefront is deterministic per-column (a clean wipe edge) with a
+     * small jitter so the edge reads as dust, not a scanner bar.
+     */
+    private static List<Particle> sample(View v, int cap, float spanMs) {
         try {
             if (v.getWidth() <= 0 || v.getHeight() <= 0) return null;
             Bitmap bmp = Bitmap.createBitmap(v.getWidth(), v.getHeight(),
@@ -374,21 +381,24 @@ public final class TransitionFx {
             for (int y = cell / 2; y < h; y += cell) {
                 for (int x = cell / 2; x < w; x += cell) {
                     int col = bmp.getPixel(x, Math.min(y, h - 1));
-                    // v1.4.37-beta20 (P2): the alpha floor doubles — a dim
-                    // scrim or veil at ~25% alpha is structure-less smear,
-                    // never dustable content; only real painted pixels ride
+                    // the alpha floor: a dim scrim or veil at ~25% alpha is
+                    // structure-less smear, never dustable content
                     if ((col >>> 24) < 96) continue;
                     Particle p = new Particle();
                     p.x0 = x;
                     p.y0 = y;
                     p.color = col;
                     p.size = cell * (0.30f + rnd.nextFloat() * 0.25f);
-                    // the drift: mostly UP with a sideways wander
-                    p.vx = (rnd.nextFloat() - 0.5f) * 130f;
-                    p.vy = -(40f + rnd.nextFloat() * 160f);
-                    // the stagger: the wave sweeps BOTTOM-UP (the snap feel)
-                    float rowFrac = 1f - (float) y / (float) h;
-                    p.delay = (long) (rowFrac * 240f + rnd.nextFloat() * 60f);
+                    // the wipe wind: ALONG the sweep (rightward) with a
+                    // gentle lift — dust blown off by the passing front,
+                    // never the old all-at-once upward blast
+                    p.vx = 70f + rnd.nextFloat() * 190f;
+                    p.vy = -(15f + rnd.nextFloat() * 110f);
+                    // THE WIPE FRONT: the leave-time rides the x position
+                    // (left first, right last — the wipe edge), with a
+                    // dust-level jitter so the front reads as sand
+                    float xFrac = (float) x / (float) w;
+                    p.delay = (long) (xFrac * spanMs + rnd.nextFloat() * 45f);
                     out.add(p);
                 }
             }
