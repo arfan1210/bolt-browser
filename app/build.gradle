@@ -231,8 +231,16 @@ android {
         // the download-only list catalog (Peter Lowe + the uBO quick
         // fixes) and the per-page BLOCK LOG (the site sheet's row).
         // Full mechanics: scripts/test_v1438.py (the 110th rung).
-        versionCode 168
-        versionName "1.4.37-beta21"
+        // v1.4.37-beta22 (2026-12-12): THE SIZE ROUND + THE HOST LAW + THE
+        // VOICE LADDER — the six big filter lists left the APK (on-demand
+        // first-run fetch; the APK is back to ~2.5 MB, under the user's
+        // "around 3 MB" law), the snap transition's dust never re-flows the
+        // chrome column again (the white-rectangle + floating-buttons
+        // corpse), and the mic runs the voice engine ladder (the offline
+        // system engine first, the on-demand whisper WASM engine behind it
+        // — no Google, no third-party service).
+        versionCode 169
+        versionName "1.4.37-beta22"
         // v1.3.73 — THE SIZE LAW (user-set): the base APK must stay super
         // light (≤ 5-6 MB). v1.3.72 shipped ML Kit's bundled OCR models and
         // hit 23.4 MB — that is out of budget. OCR is now on-demand

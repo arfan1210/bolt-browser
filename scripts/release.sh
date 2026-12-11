@@ -1034,7 +1034,16 @@ python3 scripts/test_v1440.py
 # the phoenix dead rate caps, the zombie-audio last pause, the
 # AudioContext prune, the wrapMap identity key, the DevLog IO-thread
 # freeze, the CacheGuard stale-done, the hint that never fired, ...)
-python3 scripts/test_v1441.py
+# v1.4.37-beta22 (2026-12-12) — THE SIZE ROUND + THE HOST LAW + THE VOICE
+# LADDER: the six big filter lists left the APK (on-demand first-run
+# fetch; the APK is back under the 3 MB law at 2,525,688 B), the snap
+# transition's dust never re-flows the weighted chrome column (the
+# white-rectangle + floating-buttons corpse — the HOST LAW) and rides
+# with a bitmap slice behind the wipe front (the BITMAP-SLICE LAW), and
+# the mic runs the voice engine ladder (the offline system engine first,
+# the on-demand whisper WASM engine behind it — no Google, no
+# third-party service, the transcript never leaves the phone).
+python3 scripts/test_v1442.py
 mark gates
 fi
 
@@ -1115,12 +1124,15 @@ fi
 # under the user's stated 5-6 MB range); anything heavier needs an
 # on-demand architecture, not a bigger APK.
 SIZE=$(stat -c%s "$APK")
-if [ "$SIZE" -gt 6000000 ]; then
-  echo "ERROR: APK is $SIZE bytes — over the 6,000,000 B budget (README 'APK size watch')."
+# v1.4.37-beta22 (2026-12-12): THE 3,000,000 B LAW — the maintainer's
+# "around 3 MB was tolerable". The six big lists left the APK (on-demand
+# first-run fetch); the measured beta22 build is 2,525,688 B.
+if [ "$SIZE" -gt 3000000 ]; then
+  echo "ERROR: APK is $SIZE bytes — over the 3,000,000 B budget (the maintainer's size law)."
   echo "       Move the weight out of the APK (see the v1.3.73 tesseract.js pattern) instead of raising this gate."
   exit 1
 fi
-echo "APK size OK: $SIZE B (budget 6,000,000 B)"
+echo "APK size OK: $SIZE B (budget 3,000,000 B)"
 
 # ---- 4. commit, tag, push (SOURCE repo: bolt-browser; FULL mode only —
 # a republish never moves main and never re-creates the tag) ----

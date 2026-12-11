@@ -1,8 +1,8 @@
 # Bolt Browser
 
 A fast, private, Android-first WebView browser. No trackers, no bloat — the
-whole app is a **~5.6 MB APK** (with SEVEN filter lists bundled —
-the DNS-grade default blocker; it was ~3.3 MB before the bundle).
+whole app is a **~2.4 MB APK** (the DNS-grade filter lists download once
+on first use; a small classic host list ships as the offline floor).
 
 - **Package:** `com.bolt.browser`
 - **Requires:** Android 7.0+ (API 24)
@@ -445,97 +445,103 @@ patches in `download/` BEFORE risky ops), and the keystore discipline
 any use). The v1.4.29 session then proved the recovery path end to
 end in a fresh sandbox.
 
+**v1.4.37-beta22 — THE SIZE ROUND + HOST LAW + VOICE LADDER ROUND** (the
+fifty-second session, 2026-12-12; full mechanics: test_v1442.py the 114th
+rung + CHANGELOG [1.4.37-beta22]; versionCode 169, FIELD-FIRST
+pre-release on BOTH repos, /latest keeps 150/1.4.36). P1 — THE SIZE
+ROUND (the field ask: "the size of apk is approaching 6mb… around 3mb
+was tolerable"): the beta21 APK was 5,882,737 B and the user did not
+install it. THE SIX BIG LISTS LEFT THE APK (assets -> app/src/test/
+resources/filters — the probe gates seed the same snapshots through the
+REAL delivery path; Peter Lowe stays bundled as the 23 KB offline
+floor) and now ride DOWNLOADED default-on built-ins: the FIRST-RUN
+FETCH (fetchMissingAsync) pulls each missing list into
+filesDir/filters/builtin_<key>.txt — the exact path "Update all" always
+wrote — guard-checked, atomic, gzip on the wire (~3.4x), re-warming the
+engine as each list lands (progressive blocking; the crash-proof floor
+re-points to Peter Lowe). THE 3,000,000 B LAW replaces the 6,000,000 B
+law in release.sh; the measured build is 2,525,688 B (v1.4.36's
+3,196,494 B beaten by 671 KB). The dated re-points: test_adblock (A11
+reads the snapshot from its new home), test_v149_perf (the probe root),
+test_v1441 (B3 carries the on-demand note). P2 — THE HOST LAW + THE
+BITMAP-SLICE LAW (the field corpse: hiding the bars left a WHITE
+RECTANGLE over the lower screen, the bottom bar's BUTTONS floated near
+the top, the hide read delayed): the snap transition's dust overlay
+rode the bars' OWN PARENT — the weighted vertical chrome column — and
+its appended fixed-height child (with the bar's own top as topMargin)
+collapsed the weight-1 Space, re-laying the REAL bars at the TOP of the
+screen where their "+own-height" away-translations no longer moved them
+off-screen (RED-proven in DustHostGateTest on the beta21 tree; the
+corpse-evidence probe keeps the rig honest forever). THE LAW: the
+overlay rides the NEAREST FrameLayout ANCESTOR (flRoot for the bars,
+the decor for dialogs — margin-positioned, never re-flowing a sibling),
+placed by the accumulated left/top + translation chain (offsetIn); and
+the wipe front's still-whole right side is the captured BITMAP itself
+(the sparse-dot "seamless start" let the page show through the dust
+from the first frame). P3 — THE VOICE ENGINE LADDER (the field ask:
+"non-google or 3rd party dependent voice search… downloads on demand…
+a complete super light weight voice recognition"): Bolt's OWN listening
+overlay replaces the system recognizer activity; TIER A is the phone's
+OFFLINE system engine (SpeechRecognizer service, EXTRA_PREFER_OFFLINE,
+createOnDeviceSpeechRecognizer on 31+); TIER B is the OCR law applied
+to speech — whisper-tiny.en int8 ONNX (~41 MB, Apache-2.0) downloads
+ONCE on demand into filesDir/voicemodels (metered asks first), served
+to a headless WebView through the local interceptor at
+https://bolt.voice/<model>/<file> (never DNS after the download),
+transformers.js WASM from the pinned jsDelivr cache runs the
+recognition fully on-device; the capture is AudioRecord 16 kHz mono
+PCM16 wrapped in a 44-byte WAV. The transcript routes like typing;
+Settings carries the model manager. THE
+CONTRIBUTOR INVESTIGATION (the "yuhei matsuhashi" ask): the name
+appears NOWHERE in the project — verified against every commit
+author/co-author/tagger/release author in BOTH repos, both release
+pages (HTML + API), the APK's every file and string, the About screen,
+THIRDPARTY.md and the dependency tree; no forks, no pull requests, no
+issues, and the repos carry no outside write access — nobody else can
+or did contribute. The name most plausibly rode in from an unrelated
+page (a similarly-named repo, an APK mirror's listing, or an
+AI-generated summary); nothing in Bolt's history or binary is touched. VERIFIED: the FULL 114-rung ladder ALL GREEN
+via run_gates.py, the Robolectric suite 71/71 (DustHostGateTest +
+TestFilterSeed join), assembleRelease green, the signed APK 2,525,688 B
+under the new law, cert-verified against the pinned bcd57eb4…8ae4, the
+badge reading 169 / 1.4.37-beta22.
+
 **v1.4.37-beta21 — THE NET-GUARD + PROBE-TRUTH + WIPE-DISINTEGRATE +
-SERIAL-AUDIT ROUND** (the fifty-first session, 2026-12-11; full
-mechanics: test_v1441.py the 113th rung + CHANGELOG [1.4.37-beta21];
-versionCode 168, the FIELD-FIRST pre-release on BOTH repos, /latest
-keeps 150/1.4.36). P1 — THE JS NET-GUARD (the field ask: "the
-superadblocktest.com still maxes out at 12% only. Test with it and
-update the adblock engine/function till it crosses 90%"): THE CORPSE
-was never the engine — it was the probe METHODOLOGY. `await fetch(url)`
-(the verdict basis of every modern blocker test) resolves the moment
-HEADERS arrive; the BODY (beta19's throwing stream, beta20's gzip
-poison + 7s stall) is never part of the bare no-cors verdict, and a
-shouldInterceptRequest answer is always a response — the WebView
-client API has no cancel. A DNS blocker scores 90+ on the same site
-because a dead host NEVER GETS HEADERS (uBO's cancel is the same
-signal). THE LAW: block the one family from the JS side, exactly the
-way a canceled request looks — fetch(GET/HEAD) rejects TypeError
-('Failed to fetch') (the body-carrier law: POSTs pass both layers),
-sendBeacon returns false, WebSocket swaps to ws://localhost:1. The
+SERIAL-AUDIT ROUND** (era form, 2026-12-11; full mechanics:
+test_v1441.py the 113th rung + CHANGELOG [1.4.37-beta21]; versionCode
+168, FIELD-FIRST pre-release on BOTH repos, /latest keeps 150/1.4.36).
+P1 — THE JS NET-GUARD closed the 12%-field-score corpse end to end: the
+engine was never the problem, the probe METHODOLOGY was (`await
+fetch(url)` resolves the moment HEADERS arrive; a shouldInterceptRequest
+answer is always a response; the WebView client API has no cancel — a
+DNS blocker scores 90+ only because a dead host NEVER GETS HEADERS).
+THE LAW: the one family the network layer can never fail, exactly the
+way a canceled request looks — fetch(GET/HEAD) to a blocked host
+rejects TypeError('Failed to fetch') (POSTs pass both layers),
+sendBeacon returns false, WebSocket swaps to ws://localhost:1; the
 verdict is the ENGINE's own through the synchronous Bolt.netAsk bridge
-(same verdict(), same exceptions, same per-site rules; $redirect=
-passes so the neutered resource delivers). Delivery: the fifth
-document-start registration (Tab.buildWeb beside MediaHook, once per
-WebView, only where the Bolt bridge exists) + one guarded fallback eval
-per document. P2 — THE PROBE-TRUTH ROUND (the same measurement, three
-engine corpses): (a) THE UNKNOWN-TYPE LAW — EasyPrivacy's live line
-9511 `*$ping,third-party` (an honest uBO rule) compiles to a CATCH-ALL
-.* regex with types=[XHR], and ruleMatch's OTHER-bypass let it fire on
-EVERY request the caller could not type (the fake 66% era; a typed rule
-now matches its OWN type only, $other opts into unknown, untyped rules
-match everything — uBO-exact); (b) THE $removeparam SCOPE-TRUTH (a URL
-TRANSFORM is never a block: 2,728 agurltrack rules were silently
-blocking github.com/wikipedia.org whole-host); (c) THE DNS-GRADE BUNDLE
-(the "without the dns helping" ask): FIVE more lists BUNDLED + DEFAULT
-ON — Peter Lowe + AdGuard Mobile Ads + AdGuard URL Tracking + AdGuard
-Cookie Notices + HaGeZi Multi PRO (the DNS-blocklist world's own
-recommended tier, ABP format, 234,969 pure ||host^ rules — the
-DNS-blocker shape without the DNS), per-key update guards, the
-host-domain string dedup (~20MB heap saved), and the CATALOG SWAP (the
-beta19 "adguardmtrack" pointed at AdGuard id 16 — the FRENCH filter,
-not mobile tracking; retired for HaGeZi Ultimate as the power tier).
-MEASURED: 446/482 = 92.5% of superadblocktest's own 482-host probe
-script on ALL THREE of its own path shapes with ONLY the bundled
-lists — pinned forever by ProbeHostsGateTest (the corpus from the
-site's live adblock.js) + THE OVER-BLOCK GUARD (the same engine keeps
-known-clean hosts allowed) + NetGuardGateTest (the real bridge over
-the real engine). P3 — THE WIPE+DISINTEGRATE LAW ("disintigrate like
-wipe animation from left to right … not the entire thing just
-disintigrate like a blast"): the snap stagger is now a WIPE FRONT
-along the X axis (each particle's leave-time derives from its x
-position — left first, right last, 260ms a sheet / 150ms a bar, 45ms
-dust jitter) and the drift blows ALONG the wipe (rightward wind +
-lift): the panel peels away side-to-side like dust in a wind. P4 —
-THE SERIAL AUDIT ROUND ("do another round of bug fixes from the very
-beginning of the code in serial"): TWENTY-TWO verified fixes from
-BoltApp through core/, scripts/, media/, util/ and ui/ — THE
-TORN-FILE ROOT (writeText's FIXED temp name: concurrent writers of one
-target shared ONE .tmp and interleaved bytes — a real window where
-downloads.json/tabs.json parse to EMPTY; every write now owns a
-process-sequence temp), the download Cancel-all CME, the
-collision-prone download ids, THE ACTIVE-SAME-OBJECT CLOSE LAW
-(closing a tab before the active one switched the user to the NEXT
-tab), the Userscripts @include-only crash, the GM abort-id collisions
-+ the __map__ whole-replace + the dead lenient @match forms, THE
-PHOENIX RATE CAPS (epoch-ms read as int — both caps dead), THE LAST
-PAUSE (stopEverything wiped the pause posted microseconds earlier —
-the page kept playing with NO wake lock), the AudioContext skEls
-prune, the wrapMap identity key, the DevLog IO-thread freeze, the
-member-close wrong-row animation, the long-press hint that never
-fired (dead since v1.3.39), the CacheGuard stale-done + dropped-exit,
-the Clear-finished scope match, the halo listener stacking, and the
-WebPool trim re-arm that never existed. THE DATED RE-POINTS: the
-@JavascriptInterface count 31->32 (netAsk), the writeText atomic
-shape, histBlob volatile, the close() monitor shape, the gsw window,
-the v1440 Peter-Lowe/French-mislabel pins, the v1439
-stagger/catalog/THIRDPARTY pins; the repin sweep's first pass left a
-"beta211" suffix-chain artifact in 36 files (sed-fixed — the SED-TRAP
-lesson: never replace a version pin by its suffix alone). THE PUBLISHED
-STATE: the beta21 pre-release is LIVE on BOTH repos (SOURCE id
-478304477 at the wip/v1437 head + RELEASES id 478304638; both
-prerelease=true, the APK 5,882,737 B live as
-Bolt-v1.4.37-beta21.apk, md5 16383c2369fea37b810394893041e8b8 —
-md5-verified on the AUTHENTICATED download-backs AND the ANONYMOUS
-live downloads on BOTH repos, all byte-identical; /latest keeps
-serving 150/1.4.36 on BOTH). THE KNOWN-GOOD NUMBERS: APK 5,882,737 B
-(+2,261,905 over beta20 = the DNS-grade seven-list bundle, compressed;
-the 6,000,000 B size law holds with 117,263 B to spare). VERIFIED: the
-FULL 113-rung ladder ALL GREEN (test_v1441 the 113th + the re-points),
-the Robolectric suite 69/69 (ProbeHostsGateTest 446/482 = 92% + the
-clean hosts + NetGuardGateTest), assembleRelease green, cert-verified
-against the pinned bcd57eb4...8ae4, the badge reading
-168 / 1.4.37-beta21.
+($redirect= passes). Delivered by the fifth document-start registration
++ one guarded fallback eval per document. P2 — THE PROBE-TRUTH ROUND:
+the unknown-type law (a `*$ping,third-party` catch-all rode the
+OTHER-bypass onto every untypeable request — the fake 66% era), the
+$removeparam scope-truth (a URL TRANSFORM is never a block; 2,728
+agurltrack rules silently blocked github.com/wikipedia.org whole-host),
+and the DNS-GRADE BUNDLE (five more lists BUNDLED + DEFAULT ON; the
+beta22 size round moved them back out — see the next entry) — measured
+446/482 = 92.5% of superadblocktest's own probe script on all three of
+its own path shapes, pinned by ProbeHostsGateTest + the over-block
+guard + NetGuardGateTest. P3 — THE WIPE LAW (the snap stagger is a wipe
+front along the X axis, the drift blows along it). P4 — THE SERIAL
+AUDIT: twenty-two verified fixes (the torn-file root: writeText's FIXED
+temp name interleaved two concurrent writers into a torn JSON; the
+active-same-object close law; the Userscripts @include-only crash; the
+phoenix dead rate caps; the zombie-audio last pause; …). The SED-TRAP
+lesson: never replace a version pin by its suffix alone. THE PUBLISHED
+STATE: LIVE on BOTH repos (SOURCE id 478304477 + RELEASES id 478304638,
+prerelease=true, the APK 5,882,737 B — verified on the download-backs
+and the anonymous live downloads on BOTH).
+VERIFIED: the FULL 113-rung ladder ALL GREEN, the Robolectric suite
+69/69, cert-verified against the pinned bcd57eb4…8ae4.
 
 **v1.4.37-beta20 — THE AD-BLOCK VERDICT + SNAP-PANEL + EDITABLE-DEVTOOLS +
 DARK-INPUT + SMART-GROUPS/SITE-BOOST ROUNDS** (era form, 2026-12-11;
@@ -922,14 +928,25 @@ the chooser opens a NEW TAB; no black/white scroll strip;
 the door-matrix; `perf nav inj=` <= 2 / ~2 KB; the passkey ceremony;
 the Web chip; the popups.
 
-**Plans / candidates for future versions (the beta21 edition, 2026-12-11):**
+**Plans / candidates for future versions (the beta22 edition, 2026-12-12):**
 - THE LAUNCH LAW stays forever.
-- THE BETA21 FIELD RE-TEST (the acceptance list): THE AD BLOCK
-  (superadblocktest.com with the DEFAULT lists — no downloads needed
-  anymore; expect ~90% of host rows blocked: the fetch probes now
-  REJECT like a DNS block, the engine carries the DNS-grade bundle;
-  the row count is minutes-slow because each blocked probe rides its
-  own timeout — that is the dead-host shape working), THE NET-GUARD
+- THE BETA22 FIELD RE-TEST (the acceptance list): THE FIRST-RUN FETCH
+  (a fresh install with network: the Filter Lists rows flip
+  "downloading…" -> "enabled" one list at a time and blocking improves
+  progressively — a mid-download reboot must resume where it left
+  off; airplane mode: Peter Lowe blocks from the first second), THE
+  APK SIZE (2,525,688 B on the download page), THE BARS (Snap tier:
+  scroll away — no white rectangle, no floating buttons, an immediate
+  leave; the dust rides the page edge and the wipe front is whole),
+  THE VOICE LADDER (the omnibox mic: the overlay appears instantly;
+  where the phone has its own offline engine it answers without any
+  download; otherwise the overlay offers the ~41 MB model — after the
+  download it answers offline end to end; the settings row shows the
+  model state), plus the carried beta21 list: THE AD BLOCK
+  (superadblocktest.com once the lists land: expect ~90% of host rows
+  blocked — the row count is minutes-slow because each blocked probe
+  rides its own timeout — that is the dead-host shape working), THE
+  NET-GUARD
   side effects (pages whose legit fetches hit ad hosts should still
   work: $redirect= passes, POSTs pass; watch for a site that breaks —
   the per-site noAds switch is the escape hatch), THE WIPE (Appearance
@@ -949,6 +966,13 @@ the Web chip; the popups.
   dead-host stall stays 7s — if the field reads real pages lingering
   on blocked beacons, the levers are host-scoped stalls or a shorter
   window (the Network panel shows which requests stalled).
+- THE VOICE LADDER'S NEXT LEGS (if the field likes it): a bigger
+  whisper tier (base.en) as a Settings choice; the multilingual tiny
+  model for non-English searchers; streaming partials from the WASM
+  engine; the find bar + the AI chat input as mic surfaces.
+- THE FIRST-RUN FETCH'S NEXT LEGS: the Wi-Fi-only preference for the
+  six lists (today they ride any connection — the Brave model); the
+  quarterly snapshot refresh of the test-resource fixtures.
 - (carried) THE AUDIT'S REMAINING LOW ITEMS: DownloadEngine's
   per-attempt connection cleanup on thrown paths; the Item field
   volatility on arm32; the 2s warm-latch timeout + Prefs' sync first

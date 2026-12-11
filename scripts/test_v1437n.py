@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1437n.py — the v1.4.37-beta13 gate (THE DOCK-TILE ROUND; versionCode
-160 / versionName "1.4.37-beta21"; the beta13 PRE-RELEASE on BOTH repos,
+160 / versionName "1.4.37-beta22"; the beta13 PRE-RELEASE on BOTH repos,
 /latest keeps serving 150/1.4.36). The maintainer's field round, seven asks:
 
   A  P1 — THE THREE-TILE LAST LINE + THE CUSTOM SLOT: "make the settings,
@@ -29,7 +29,7 @@
      same for the same type of item. Like I am currently in aura theme,
      there is a wide variety of shades of purple used in different
      places breaking immersion, check other modes and fix."
-  H  VERSION PINS + THE DOCS: 168 / 1.4.37-beta21 in build.gradle, the
+  H  VERSION PINS + THE DOCS: 169 / 1.4.37-beta222 in build.gradle, the
      CHANGELOG section, the gate wired into release.sh, the sweep, the
      README session narrative under the 60 KB law
 
@@ -305,10 +305,10 @@ need("0xF6F5F2" not in GLASS and "0x131315" not in GLASS,
 print()
 print("H. VERSION PINS + THE DOCS")
 print("-" * 64)
-need("versionCode 168" in GRADLE, "build.gradle versionCode 168")
-need('versionName "1.4.37-beta21"' in GRADLE,
-     'build.gradle versionName "1.4.37-beta21"')
-m = re.search(r"^## \[1\.4\.37-beta21\]", CHANGELOG, re.M)
+need("versionCode 169" in GRADLE, "build.gradle versionCode 169")
+need('versionName "1.4.37-beta22"' in GRADLE,
+     'build.gradle versionName "1.4.37-beta22"')
+m = re.search(r"^## \[1\.4\.37-beta22\]", CHANGELOG, re.M)
 need(m is not None, "the CHANGELOG carries the [1.4.37-beta13] section")
 need("test_v1437n.py" in REL, "the 105th rung wired into release.sh")
 need(REL.find("test_v1437n.py") > REL.find("test_v1437m.py"),
@@ -326,4 +326,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("test_v1437n: ALL GREEN — the dock-tile round pinned (168 / 1.4.37-beta21)")
+print("test_v1437n: ALL GREEN — the dock-tile round pinned (169 / 1.4.37-beta222)")

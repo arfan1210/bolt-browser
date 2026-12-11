@@ -4,6 +4,88 @@ Notes for releases published from this repository. Versions before v1.4.10
 were released from the maintainer's earlier private repository — their full
 notes live on the [releases page](https://github.com/arfan1210/bolt-browser-releases/releases).
 
+## [1.4.37-beta22] — 2026-12-12 (THE SIZE ROUND + HOST LAW + VOICE
+LADDER: the APK is back to 2.41 MB — the six big filter lists left the
+APK and download once on first use (the same lists, the same guards, the
+same 90%+ blocking once they land; Peter Lowe stays bundled as the
+23 KB offline floor), the snap transition's dust never re-flows the
+weighted chrome column again (the white-rectangle + floating-buttons
+corpse: the overlay rode the bars' own parent, its fixed height + the
+bar's own top as topMargin collapsed the weight-1 Space and re-laid the
+REAL bars at the top of the screen — the dust now rides the nearest
+FrameLayout ancestor, positioned by the accumulated offset chain, and the
+wipe front's still-whole right side is the captured bitmap itself), and
+the mic runs a fully on-device voice engine ladder — no Google, no
+third-party service, the transcript never leaves the phone: the phone's
+own offline system engine first, and where none exists a compact
+whisper model (~41 MB, downloaded only when asked, metered connections
+confirm first) runs 100% locally inside a headless WebView.)
+
+### P1 — THE SIZE ROUND (the "around 3 MB was tolerable" ask)
+- beta21 shipped 5,882,737 B; the seven-list bundle compressed rode
+  +2.26 MB of APK. The six big lists (EasyList, EasyPrivacy, AdGuard
+  Mobile/URL-Tracking/Cookie, HaGeZi Multi PRO) left the APK: the
+  FIRST-RUN FETCH downloads each missing default-on list into
+  `filesDir/filters/builtin_<key>.txt` — the exact path "Update all"
+  always wrote — guard-checked and atomic, gzip on the wire (~3.4x),
+  re-warming the engine as each list lands (blocking improves
+  progressively, EasyList first, the HaGeZi giant last).
+- Peter Lowe stays bundled (~23 KB) as the offline floor: a fresh
+  install blocks the classic ad-server hosts from the first second,
+  airplane mode included.
+- The probe gates re-pointed to seed the same snapshots through the
+  REAL first-run-fetch path (TestFilterSeed) — the 90%+ bar still
+  measures the real engine over the real lists.
+- THE 3,000,000 B LAW replaces the 6,000,000 B law; the measured
+  build is 2,525,688 B (v1.4.36's 3,196,494 B beaten by 671 KB).
+
+### P2 — THE HOST LAW + THE BITMAP-SLICE LAW (the bars corpse)
+- Field: scrolling down to hide the bars left a white rectangle
+  covering the lower screen, the bottom bar's buttons floated near the
+  top, and the hide read delayed. Corpse (RED-proven in
+  DustHostGateTest, scripts/v1437f): the dust overlay rode the bars'
+  OWN parent — the weighted vertical chrome column; the appended child
+  overflowed the column, the weight-1 Space collapsed to zero, and the
+  real bars were re-laid at the TOP of the screen where their
+  "+own-height" away-translations no longer moved them off-screen (the
+  opaque bar background painted the white rectangle; the hide never
+  visually completed).
+- THE HOST LAW: the overlay rides the NEAREST FrameLayout ANCESTOR
+  (flRoot for the bars, the decor for dialogs) — margin-positioned,
+  never re-flowing a sibling — placed by the accumulated
+  left/top + translation chain (offsetIn).
+- THE BITMAP-SLICE LAW: the wipe front's still-whole right side is the
+  captured bitmap itself; the old sparse-dot "seamless start" let the
+  page show through the dust from the first frame.
+
+### P3 — THE VOICE ENGINE LADDER (the non-Google voice ask)
+- Bolt's own listening overlay (the pulsing mic, live partials,
+  Cancel/Done) replaces the system recognizer activity — the mic
+  buttons (omnibox, home pill, quick action, menu row) all land here.
+- TIER A — the phone's own OFFLINE system engine (SpeechRecognizer
+  service, EXTRA_PREFER_OFFLINE; createOnDeviceSpeechRecognizer on
+  Android 12+): zero APK bytes, zero downloads.
+- TIER B — the OCR law applied to speech: whisper-tiny.en int8 ONNX
+  (~41 MB, Apache-2.0, OpenAI's open weights) downloads ONCE on demand
+  into filesDir (metered connections confirm first), served to a
+  headless 1x1 WebView through the local interceptor at
+  `https://bolt.voice/` (the model bytes never touch the network after
+  the download); transformers.js WASM (the pinned jsDelivr immutable
+  cache, the same CDN family the OCR engine rides) runs the recognition
+  fully on-device. The capture is AudioRecord at 16 kHz mono PCM16 —
+  the model's own rate, no resample — wrapped in a 44-byte WAV.
+- The transcript routes exactly like typing: the omnibox flow fills
+  the field (editable before GO), the home-pill flow searches
+  instantly. Settings carries the model manager (download / delete,
+  live progress). THIRDPARTY.md carries the attribution.
+
+### The gate
+- test_v1442.py (the 114th rung) + DustHostGateTest + TestFilterSeed;
+  the dated re-points: test_adblock (A11), test_v149_perf (the probe
+  root), test_v1441 (B3 — the beta22 on-demand law note); repin_gates_
+  1442 re-points the ladder to 169/1.4.37-beta22; the 3,000,000 B law
+  rides release.sh.
+
 ## [1.4.37-beta21] — 2026-12-11 (THE NET-GUARD + PROBE-TRUTH + WIPE-
 DISINTEGRATE + SERIAL-AUDIT ROUND: the 12%-field-score corpse is closed
 end to end — the engine never was the problem, the probe METHODOLOGY was

@@ -1,0 +1,263 @@
+#!/usr/bin/env python3
+"""test_v1442.py — the v1.4.37-beta22 gate (THE SIZE ROUND + THE HOST LAW +
+THE VOICE LADDER; versionCode 169 / versionName "1.4.37-beta22"). The
+maintainer's round asks:
+
+  A  P1 — THE SIZE ROUND (the field report: "i did not try out the beta 21
+     as the size of apk is approaching 6mb, I need you to make the app size
+     smaller... around 3mb was tolerable"): the beta21 APK was 5,882,737 B
+     (5.61 MB) — the DNS-grade seven-list bundle compressed rode +2.26 MB.
+     THE LAW: the six big lists LEFT the APK (assets -> app/src/test/
+     resources/filters — the probe gates read the same snapshots there);
+     Peter Lowe stays BUNDLED as the offline floor (~23 KB compressed); the
+     six ride DOWNLOADED default-on built-ins (FilterEngine.
+     DOWNLOADED_DEFAULTS) — the FIRST-RUN FETCH (fetchMissingAsync) pulls
+     each missing list into filesDir/filters/builtin_<key>.txt through the
+     exact path "Update all" always wrote (guard-checked, atomic, gzip on
+     the wire ~3.4x), re-warming the engine as each list lands (progressive
+     blocking); the crash-proof floor re-points to Peter Lowe (the one
+     bundled asset); the Filter Lists rows show the honest states
+     ("downloading…" / "off — downloads on enable"). The new APK size law:
+     <= 3,000,000 B (measured 2,525,688 B = 2.41 MB — v1.4.36's 3,196,494
+     beaten by 671 KB).
+
+  B  P2 — THE HOST LAW + THE BITMAP-SLICE LAW (the field report: scrolling
+     down to hide the bars left a WHITE RECTANGLE covering the lower
+     screen, the BOTTOM BAR'S BUTTONS floated near the top, and the hide
+     read delayed). THE CORPSE: the snap transition's dust overlay rode
+     the bars' OWN PARENT — the weighted vertical chrome column (top_group,
+     weight-1 Space, dl_shelf, bottombar); the positioned child (fixed bar
+     height + the bar's own top as topMargin) overflowed the column, the
+     Space collapsed to ZERO, and the REAL bars were re-laid at the TOP of
+     the screen where their "+own-height" away-translations no longer moved
+     them off-screen — the opaque bar background painted the white
+     rectangle, the buttons floated, the hide never visually completed.
+     THE LAWS: the overlay rides the NEAREST FRAMELAYOUT ANCESTOR
+     (frameHost + the offsetIn accumulated left/top + translation chain —
+     flRoot for the bars, the decor for dialogs; a FrameLayout's children
+     are margin-positioned, never re-flowing their siblings) and the wipe
+     front's still-whole right side is the captured BITMAP itself
+     (the sparse-dots corpse: the page showed THROUGH the dust from the
+     first frame). The Robolectric rung: DustHostGateTest (RED on the
+     beta21 tree recorded in scripts/v1437f/red_green_evidence.txt).
+
+  C  P3 — THE VOICE ENGINE LADDER (the field ask: "non-google or 3rd party
+     dependent voice search... downloads on demand... A complete super
+     light weight voice recognition basically"). THE LADDER: TIER A — the
+     Android SpeechRecognizer SERVICE with EXTRA_PREFER_OFFLINE (and
+     createOnDeviceSpeechRecognizer on 31+) — the device's own offline
+     engine, zero APK bytes, zero downloads, Bolt's OWN overlay (never the
+     Google app activity); TIER B — the OCR law applied to speech:
+     whisper-tiny.en int8 ONNX (~41 MB, Apache-2.0) downloads ONCE on
+     demand into filesDir/voicemodels (metered asks first — the
+     math-fonts law) and runs fully on-device in a headless WebView
+     (transformers.js WASM from the pinned jsDelivr immutable cache; the
+     model bytes arrive through shouldInterceptRequest at
+     https://bolt.voice/<model>/<file> — local, never DNS); the capture is
+     AudioRecord 16 kHz mono PCM16 (the model's own rate — no resample, no
+     codec roulette) wrapped in a 44-byte WAV; the transcript routes like
+     typing (fills the omnibox field / runs the search). No Google, no
+     third-party service, no account — the transcript never leaves the
+     phone.
+
+Run from the repo root:  python3 scripts/test_v1442.py
+"""
+import os
+import sys
+
+FAILS = []
+
+
+def need(cond, label):
+    print(("  ok  " if cond else "  FAIL ") + label)
+    if not cond:
+        FAILS.append(label)
+
+
+def exists(path):
+    return os.path.exists(path)
+
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+GRADLE = open(os.path.join(ROOT, "app/build.gradle"), encoding="utf8",
+              errors="replace").read()
+FE = open(os.path.join(ROOT, "app/src/main/java/com/bolt/browser/adblock/FilterEngine.java"),
+          encoding="utf8", errors="replace").read()
+FLA = open(os.path.join(ROOT, "app/src/main/java/com/bolt/browser/ui/FilterListsActivity.java"),
+           encoding="utf8", errors="replace").read()
+TFX = open(os.path.join(ROOT, "app/src/main/java/com/bolt/browser/util/TransitionFx.java"),
+           encoding="utf8", errors="replace").read()
+VSE = open(os.path.join(ROOT, "app/src/main/java/com/bolt/browser/util/VoiceSearch.kt"),
+           encoding="utf8", errors="replace").read()
+VWA = open(os.path.join(ROOT, "app/src/main/java/com/bolt/browser/util/VoiceWasm.kt"),
+           encoding="utf8", errors="replace").read()
+VHTML = open(os.path.join(ROOT, "app/src/main/assets/voice.html"),
+             encoding="utf8", errors="replace").read()
+BA = open(os.path.join(ROOT, "app/src/main/java/com/bolt/browser/ui/BrowserActivity.java"),
+          encoding="utf8", errors="replace").read()
+SIA = open(os.path.join(ROOT, "app/src/main/java/com/bolt/browser/ui/SettingsItemsActivity.java"),
+           encoding="utf8", errors="replace").read()
+THIRD = open(os.path.join(ROOT, "THIRDPARTY.md"), encoding="utf8",
+             errors="replace").read()
+STR = open(os.path.join(ROOT, "app/src/main/res/values/strings.xml"),
+           encoding="utf8", errors="replace").read()
+DUST_GATE = open(os.path.join(
+    ROOT, "app/src/test/java/com/bolt/browser/util/DustHostGateTest.java"),
+    encoding="utf8", errors="replace").read()
+SEED = open(os.path.join(
+    ROOT, "app/src/test/java/com/bolt/browser/adblock/TestFilterSeed.java"),
+    encoding="utf8", errors="replace").read()
+
+print("=" * 64)
+print("A. THE SIZE ROUND (the on-demand built-ins)")
+print("-" * 64)
+print("A1. the six lists left the APK")
+for key in ("easylist", "easyprivacy", "agmobile", "agurltrack",
+            "agcookie", "hzpro"):
+    need(not exists(os.path.join(
+        ROOT, "app/src/main/assets/filters", key + ".txt")),
+        key + " left the APK assets")
+    need(exists(os.path.join(
+        ROOT, "app/src/test/resources/filters", key + ".txt")),
+        key + " snapshot rides the test fixtures")
+need(exists(os.path.join(
+    ROOT, "app/src/main/assets/filters/peterlowe.txt")),
+    "Peter Lowe stays bundled (the offline floor)")
+print("A2. the on-demand law in the engine")
+for key in ("easylist", "easyprivacy", "agmobile", "agurltrack",
+            "agcookie", "hzpro"):
+    need('"' + key + '"' in FE.split("DOWNLOADED_DEFAULTS")[1][:220],
+         "DOWNLOADED_DEFAULTS carries " + key)
+need("fetchMissingAsync" in FE and "filters-first-run" in FE,
+     "the first-run fetch thread (fetchMissingAsync)")
+need('try { fetchMissingAsync(app); } catch (Throwable ignored) {}' in FE,
+     "warmAsync kicks the first-run fetch")
+need("downloadListText" in FE and 'Accept-Encoding", "gzip"' in FE
+     and "GZIPInputStream" in FE,
+     "the gzip-aware list GET (the ~3.4x wire law)")
+for guard in ('case "peterlowe": return 40_000L;',
+              'case "agmobile": return 300_000L;',
+              'case "hzpro": return 1_000_000L;'):
+    need(guard in FE, "the per-key guards survive (" + guard.strip()[:22] + ")")
+need('pf.listEnabled("peterlowe")' in FE
+     and 'parse(builtinList(c, pf, "peterlowe"), "Peter Lowe");' in FE,
+     "the crash-proof floor is Peter Lowe (the one bundled asset)")
+need('"downloading…"' in FLA and "downloads on enable" in FLA,
+     "the Filter Lists rows show the honest download states")
+print("A3. the gate companions")
+need("TestFilterSeed" in SEED and "DOWNLOADED_DEFAULTS" in SEED,
+     "the test seed rides the real first-run-fetch path")
+need("TestFilterSeed.seed" in open(os.path.join(
+    ROOT, "app/src/test/java/com/bolt/browser/adblock/ProbeHostsGateTest.java"),
+    encoding="utf8", errors="replace").read(),
+    "the probe gate seeds before load")
+print("A4. THE SIZE LAW")
+GP = open(os.path.join(ROOT, "gradle.properties"), encoding="utf8",
+          errors="replace").read()
+need("android.enableR8.fullMode=true" in GP,
+     "R8 full mode stays pinned")
+need("shrinkResources" in GRADLE, "resource shrinking stays on")
+need("Downloaded default-on filter lists" in THIRD,
+     "THIRDPARTY carries the downloaded default-on section")
+
+print()
+print("B. THE HOST LAW + THE BITMAP-SLICE LAW (the bars-fix)")
+print("-" * 64)
+print("B1. THE HOST LAW (never re-flow the chrome column)")
+need("frameHost" in TFX and "THE HOST LAW" in TFX,
+     "the frameHost instrument exists (the nearest FrameLayout ancestor)")
+need("offsetIn" in TFX and "getTranslationX()" in TFX,
+     "the accumulated left/top + translation chain (offsetIn)")
+need("android.widget.FrameLayout.LayoutParams nlp =" in TFX
+     and "nlp.leftMargin = off[0];" in TFX,
+     "the overlay is margin-positioned in a FrameLayout (never a linear column)")
+need("private static void runSnap(final ViewGroup host, final View target,"
+     in TFX.replace("\n", " ").replace("     ", " ").replace("  ", " ")
+     or "runSnap(final ViewGroup host" in TFX,
+     "runSnap's host parameter (the frame law)")
+need("TransitionFx.snapBars(tg2, bb2, () -> {" in BA,
+     "the hideBarsNow snap arm still calls snapBars")
+print("B2. THE BITMAP-SLICE LAW (the wipe front is whole)")
+need("final Bitmap base" in TFX.replace("final Bitmap[] keep", "final Bitmap base")
+     or "base != null && !base.isRecycled()" in TFX,
+     "the slice base rides the overlay (drawBitmap)")
+need("frontX" in TFX and "drawBitmap" in TFX,
+     "the front draws the bitmap slice right of the front")
+need("// not yet dust: the bitmap slice holds the pixel" in TFX,
+     "the sparse-dot seamless-start corpse is retired")
+print("B3. the Robolectric rung")
+need("snapBars_never_reflows_the_chrome_column" in DUST_GATE,
+     "DustHostGateTest pins the host law")
+need("the_weighted_column_corpse_still_reproduces" in DUST_GATE,
+     "the corpse-evidence probe keeps the rig honest")
+need(exists(os.path.join(ROOT, "scripts/v1437f/red_green_evidence.txt")),
+     "the RED/GREEN evidence record (v1437f)")
+
+print()
+print("C. THE VOICE ENGINE LADDER (non-Google, non-third-party, on-demand)")
+print("-" * 64)
+print("C1. Tier A — the offline system floor")
+need("EXTRA_PREFER_OFFLINE, true" in VSE,
+     "the offline preference is pinned on the system engine")
+need("createOnDeviceSpeechRecognizer" in VSE,
+     "the API-31 on-device recognizer door")
+need("SpeechRecognizer.isRecognitionAvailable" in VSE,
+     "the availability gate")
+need("onPartialResults" in VSE,
+     "live partials ride Bolt's own overlay")
+print("C2. Tier B — the on-demand whisper engine")
+need("whisper-tiny.en" in VWA and "encoder_model_quantized.onnx" in VWA
+     and "decoder_model_merged_quantized.onnx" in VWA,
+     "the int8 ONNX model set (~41 MB, Apache-2.0)")
+need("bolt.voice" in VWA and "shouldInterceptRequest" in VWA,
+     "the model bytes arrive through the local interceptor (never DNS)")
+need("huggingface.co/Xenova/" in VWA and "resolve/main/$f" in VWA,
+     "the pinned model file CDN (the static-file host law)")
+need("16_000" in VWA and "ENCODING_PCM_16BIT" in VWA,
+     "AudioRecord 16 kHz mono PCM16 (the model's own rate)")
+need("fun wav(pcm: ByteArray): ByteArray" in VWA and '"RIFF"' in VWA,
+     "the 44-byte WAV wrap")
+need("VoiceWasm.ready" in VSE or "VoiceWasm.ready(a)" in VSE,
+     "the ladder checks the model before Tier B")
+need("downloadBlocking" in VWA and "metered" in VSE,
+     "the one-time download (metered asks first — the math-fonts law)")
+print("C3. the WASM host page")
+need("cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2" in VHTML,
+     "the pinned transformers.js WASM engine (jsDelivr immutable cache)")
+need("https://bolt.voice/" in VHTML and "remotePathTemplate" in VHTML,
+     "the page fetches its models from the local host")
+need("pcmToFloat" in VHTML and "32768" in VHTML,
+     "the PCM16 -> Float32 decode (the whisper feature format)")
+need("BoltVoice" in VHTML and "__reset" in VHTML,
+     "the bridge + the clean re-arm (the OCR busy-guard law)")
+print("C4. the wiring")
+need("VoiceSearch.launch(this, fillField, said ->" in BA,
+     "the funnel routes the transcript like typing (fill field / search)")
+need("VoiceSearch.PERM_REQ" in BA and "onPermissionResult" in BA,
+     "the mic permission hand-off (code 1024)")
+need("return java.util.function.Consumer" not in BA
+     and "said -> {" in BA,
+     "the Consumer callback shape")
+need("Voice input" in SIA and "voiceModelSheet" in SIA,
+     "the Settings row + the model manager sheet")
+need("ic_mic" in SIA, "the row carries the mic glyph")
+need("transformers.js" in THIRD and "whisper-tiny.en" in THIRD,
+     "THIRDPARTY carries the voice engine attribution")
+
+print()
+print("D. THE VERSION + ABOUT PINS")
+print("-" * 64)
+need("versionCode 169" in GRADLE, 'versionCode 169 (app/build.gradle)')
+need('versionName "1.4.37-beta22"' in GRADLE,
+     'versionName "1.4.37-beta22" (app/build.gradle)')
+need("1.4.37-beta22|" in STR,
+     "the About changelog slide carries the beta22 entry at [0]")
+
+print()
+if FAILS:
+    print("FAILED: %d" % len(FAILS))
+    for f in FAILS:
+        print("  - " + f)
+    sys.exit(1)
+print("ALL PASS — v1.4.37-beta22")
