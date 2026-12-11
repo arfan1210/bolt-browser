@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1437o.py — the v1.4.37-beta14 gate (THE VISUAL-AUDIT ROUND;
-versionCode 163 / versionName "1.4.37-beta16"; the beta14 PRE-RELEASE on
+versionCode 164 / versionName "1.4.37-beta17"; the beta14 PRE-RELEASE on
 BOTH repos, /latest keeps serving 150/1.4.36). The maintainer's field
 round, seven asks:
 
@@ -28,7 +28,7 @@ round, seven asks:
      codes and identify and list all the different types of lists,
      tiles, buttons etc. used, then use a common style, size, shape and
      shade for all to keep things consistent."
-  H  VERSION PINS + THE DOCS: 163 / 1.4.37-beta16 in build.gradle, the
+  H  VERSION PINS + THE DOCS: 164 / 1.4.37-beta17 in build.gradle, the
      CHANGELOG section, the gate wired into release.sh, the sweep, the
      README session narrative under the 60 KB law
 
@@ -112,17 +112,25 @@ need("val side = Ui.stripSide(c, cards.size, hostPadDp, 4)" in MENU
      "the card strips: the fitted side + the capped canonical gap (the "
      "no-cutoff law's one rhythm — beta16 re-point)")
 ed = QSE.split("fun build(")[1][:1600]
-need("Ui.gridCols(a)" in ed and "Ui.gridGap(a)" in ed
-     and "val spanW = side + gap" in ed,
-     "the grid editor rides the canonical geometry (span = side + gap)")
+# v1.4.37-beta17 (P1) DATED RE-POINT: the editor rides the MATRIX's own
+# geometry now (the capped matrix gap + the wide matrix tile — the
+# customizer previews the REAL anatomy the sheet renders; the square-er
+# law owns the numbers, test_v1437r A).
+need("Ui.gridCols(a)" in ed and "Ui.matrixGap(a)" in ed
+     and "val spanW = tileW + gap" in ed,
+     "the grid editor rides the matrix geometry (span = tileW + matrixGap "
+     "— the beta17 square-er re-point)")
 # v1.4.37-beta15 DATED RE-POINT (P2 — the tighter vertical rhythm): the
 # editor's wrap no longer carries the extra below-tile band (the beta14
 # item height read DOUBLE the horizontal gap vertically); the wrap is
 # the side square with gapV-half vertical margins
-need("RecyclerView.LayoutParams(-1, side)" in QSE
+# v1.4.37-beta17 (P1) DATED RE-POINT: the cells are the matrix's wide
+# square-ish tile (matrixTileW) on the capped matrix gaps.
+need("RecyclerView.LayoutParams(-1, cellSide)" in QSE
      and "lp.setMargins(gap / 2, gapV / 2, gap / 2, gapV / 2)" in QSE
-     and "Ui.gridGapV(a)" in QSE,
-     "the editor cells land on side x side with the tighter gapV pitch "
+     and "Ui.matrixGapV(a)" in QSE
+     and "Ui.matrixTileW(a)" in QSE,
+     "the editor cells land on the matrix's wide tile with the tighter "
      "(beta15 re-point of the uniform half-gap margins)")
 
 print()
@@ -295,10 +303,10 @@ need("MenuCards.press(cell);" in UI and "BoltHintPopup.attach(cell, label, hint)
 print()
 print("H. VERSION PINS + THE DOCS")
 print("-" * 64)
-need("versionCode 163" in GRADLE, "build.gradle versionCode 163")
-need('versionName "1.4.37-beta16"' in GRADLE,
-     'build.gradle versionName "1.4.37-beta16"')
-m = re.search(r"^## \[1\.4\.37-beta16\]", CHANGELOG, re.M)
+need("versionCode 164" in GRADLE, "build.gradle versionCode 164")
+need('versionName "1.4.37-beta17"' in GRADLE,
+     'build.gradle versionName "1.4.37-beta17"')
+m = re.search(r"^## \[1\.4\.37-beta17\]", CHANGELOG, re.M)
 need(m is not None, "the CHANGELOG carries the [1.4.37-beta14] section")
 need("test_v1437o.py" in REL, "the 106th rung wired into release.sh")
 need(REL.find("test_v1437o.py") > REL.find("test_v1437n.py"),
@@ -316,4 +324,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("test_v1437o: ALL GREEN — the visual-audit round pinned (163 / 1.4.37-beta16)")
+print("test_v1437o: ALL GREEN — the visual-audit round pinned (164 / 1.4.37-beta17)")

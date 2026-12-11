@@ -278,10 +278,14 @@ def body_of(src, start_marker, end_marker):
 ba = strip_comments(rd("ui/BrowserActivity.java"))
 
 # ---- 1a. onShowCustomView: the floating-surface sweep ----
+# v1.4.37-beta17 (P6) DATED RE-POINT: hideQuickPanel left the sweep — the
+# legacy quick panel was an unreachable corpse (no live caller since the
+# QS sheet owned every toggle) and was PURGED this round; the sweep keeps
+# every surface that still exists.
 show = body_of(ba, "public void onShowCustomView(", "public void onHideCustomView()")
 if not show:
     failures.append("onShowCustomView not found")
-for m in ("hideQuickPanel", "hideOtpChip", "hidePwChip", "hideProfileChip"):
+for m in ("hideOtpChip", "hidePwChip", "hideProfileChip"):
     if m + "(" not in show:
         failures.append("onShowCustomView no longer hides " + m +
                         " -- runtime-added flRoot children paint ABOVE "

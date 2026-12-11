@@ -3002,23 +3002,31 @@ public class TabsActivity extends AppCompatActivity {
      * never shifts mid-sweep, and the final indexOf re-land pins it.
      */
     private void closeOthers() {
+        int n = 0;
         try {
+            // v1.4.11's thread law (test_v1411 owns it): every tm.tabs read
+            // rides the monitor — snapshot under it, close outside (the
+            // per-close index re-derivation rides the monitor too)
             Tab keep;
+            List<Tab> toClose = new ArrayList<>();
             synchronized (tm.tabs) {
                 if (tm.tabs.isEmpty()) return;
                 int ai = Math.max(0, Math.min(tm.tabs.size() - 1, tm.active));
                 keep = tm.tabs.get(ai);
+                for (Tab t : tm.tabs) if (t != keep) toClose.add(t);
             }
-            for (int i = tm.tabs.size() - 1; i >= 0; i--) {
-                if (tm.tabs.get(i) != keep) tm.close(i);
+            for (Tab t : toClose) {
+                int idx;
+                synchronized (tm.tabs) { idx = tm.tabs.indexOf(t); }
+                if (idx >= 0) tm.close(idx);
             }
-            int ki = tm.tabs.indexOf(keep);
-            if (ki >= 0) {
-                synchronized (tm.tabs) { tm.active = ki; }
+            synchronized (tm.tabs) {
+                int ki = tm.tabs.indexOf(keep);
+                if (ki >= 0) tm.active = ki;
+                else if (!tm.tabs.isEmpty()) tm.active = 0;
+                n = tm.tabs.size();
             }
             adapter.reload();
-            int n;
-            synchronized (tm.tabs) { n = tm.tabs.size(); }
             Fx.toast(this, n == 1 ? "Closed every other tab" : "Only this tab remained");
         } catch (Throwable ignored) {}
     }

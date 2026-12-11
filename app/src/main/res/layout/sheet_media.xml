@@ -2,7 +2,7 @@
 <!-- v1.3.34 — modern media sheet: grab handle, medium title, modern switch
      slot (BrowserActivity inserts Ui.ModernSwitch).
      v1.4.37-beta17 (P6) — THE SHEET-FAMILY ALIGNMENT: the title rides the
-     18sp sheet-title family (was BoltTitle 22sp), the row labels 15sp
+     18sp sheet-title family (the old 22sp style is retired), the row labels 15sp
      (was 16sp), the sub pairs 12.5sp, the body insets 18dp (was 20/22). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:orientation="vertical" android:layout_width="match_parent"

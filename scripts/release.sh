@@ -960,6 +960,22 @@ python3 scripts/test_v1437p.py
 # once-per-document perf-nav line, the ptr probe pref gate, the edgeNav
 # idempotence guard)
 python3 scripts/test_v1437q.py
+
+# v1.4.37-beta17 (THE SQUARE-ER + ONE-RHYTHM + SECURITY + LAG-DIET
+# ROUND — the 109th rung): the square-er tile law (the matrix gap CAPS
+# at 16dp — the weighted 4x4 tiles WIDEN into their cells; the editor
+# previews the real anatomy), the one-rhythm deep-list spacing (38
+# above a label, 16 to its rows, BOTH list families), the recovery
+# affordance (the tabs dock's bin glyph -> the restore clock; 'Remove
+# folder'), the GM origin gate (the SOP-bypass bridge is dead — a page
+# without a matching userscript has no token), the incognito cold-start
+# wipe, the local-file VIEW gate, the favicon host law, the off-main
+# session save + the trash batch + the diag ThreadLocal stamp + the
+# refill guard, the visual audit round 3 (the group color bug, the
+# board's one geometry, the sheet hairline, the text rungs, the dead
+# panel purge), and the QoL round (paste-and-go, close others, the
+# clipboard link row)
+python3 scripts/test_v1437r.py
 mark gates
 fi
 

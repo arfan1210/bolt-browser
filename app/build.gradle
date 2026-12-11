@@ -202,9 +202,21 @@ android {
         // round (the honest headers + the re-homed rows), and the diag
         // diet (the once-per-document perf-nav line, the ptr probe pref
         // gate, the edgeNav idempotence guard).
-        // Full mechanics: scripts/test_v1437q.py (the 108th rung).
-        versionCode 163
-        versionName "1.4.37-beta16"
+        // v1.4.37-beta17 (the 109th rung) — THE SQUARE-ER + SECURITY +
+        // LAG-DIET ROUND: the QS matrix's gap CAPS at 16dp so the weighted
+        // 4x4 tiles WIDEN into their cells (the beta16 36dp gutters read
+        // as portrait tiles in empty space), the one-rhythm deep-list
+        // spacing (38 above a label, 16 to its rows, both list families),
+        // the recovery affordance (the tabs dock's bin glyph -> the
+        // restore clock), the GM origin gate (a page without a matching
+        // userscript can never touch the GM bridge — the SOP bypass is
+        // dead), the incognito cold-start wipe, the off-main session save
+        // + the trash batch (the fsync left the UI thread), and the
+        // visual audit round 3 + the QoL round (paste-and-go, close
+        // others, the clipboard-link row).
+        // Full mechanics: scripts/test_v1437r.py (the 109th rung).
+        versionCode 164
+        versionName "1.4.37-beta17"
         // v1.3.73 — THE SIZE LAW (user-set): the base APK must stay super
         // light (≤ 5-6 MB). v1.3.72 shipped ML Kit's bundled OCR models and
         // hit 23.4 MB — that is out of budget. OCR is now on-demand

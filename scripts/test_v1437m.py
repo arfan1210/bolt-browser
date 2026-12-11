@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1437m.py — the v1.4.37-beta12 gate (THE MATRIX ROUND; versionCode
-159 / versionName "1.4.37-beta16"; the beta12 PRE-RELEASE on BOTH repos,
+159 / versionName "1.4.37-beta17"; the beta12 PRE-RELEASE on BOTH repos,
 /latest keeps serving 150/1.4.36). The maintainer's field round, seven asks:
 
   A  P3 — THE 4x4 MATRIX + THE RISE WINDOW: "make the quick settings
@@ -35,7 +35,7 @@
      left site settings and the top right 3 dot menu. I need you to keep
      either one in the menus where it is more convenient to group or
      organise it and remove from the other one."
-  H  VERSION PINS + THE DOCS: 163 / 1.4.37-beta16 in build.gradle, the
+  H  VERSION PINS + THE DOCS: 164 / 1.4.37-beta17 in build.gradle, the
      CHANGELOG section, the gate wired into release.sh, the sweep, the
      README session narrative under the 60 KB law
 
@@ -314,9 +314,9 @@ need("quickActionStrip(stripActs)" in mm
 print()
 print("H. VERSION PINS + THE DOCS")
 print("-" * 64)
-need("versionCode 163" in GRADLE, "build.gradle versionCode 163")
-need('versionName "1.4.37-beta16"' in GRADLE, 'build.gradle versionName "1.4.37-beta16"')
-m = re.search(r"^## \[1\.4\.37-beta16\]", CHANGELOG, re.M)
+need("versionCode 164" in GRADLE, "build.gradle versionCode 164")
+need('versionName "1.4.37-beta17"' in GRADLE, 'build.gradle versionName "1.4.37-beta17"')
+m = re.search(r"^## \[1\.4\.37-beta17\]", CHANGELOG, re.M)
 need(m is not None, "the CHANGELOG carries the [1.4.37-beta12] section")
 need("test_v1437m.py" in REL, "the 104th rung wired into release.sh")
 need(REL.find("test_v1437m.py") > REL.find("test_v1437l.py"),
@@ -334,4 +334,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("test_v1437m: ALL GREEN — the matrix round pinned (163 / 1.4.37-beta16)")
+print("test_v1437m: ALL GREEN — the matrix round pinned (164 / 1.4.37-beta17)")

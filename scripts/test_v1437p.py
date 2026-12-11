@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1437p.py — the v1.4.37-beta15 gate (THE SMALLER-TILE + DOCK-BAR
-RESPONSIVENESS ROUND; versionCode 163 / versionName "1.4.37-beta16"; the
+RESPONSIVENESS ROUND; versionCode 164 / versionName "1.4.37-beta17"; the
 beta15 PRE-RELEASE on BOTH repos, /latest keeps serving 150/1.4.36). The
 maintainer's field round, five asks + the bug hunt:
 
@@ -33,7 +33,7 @@ maintainer's field round, five asks + the bug hunt:
      when loading sites and registering clicks" — the Motion tiers
      return to the beta8-13 pace, NEW_TAB trims to 520ms, the progress
      strip stops relayouting the root per tick.
-  H  VERSION PINS + THE DOCS: 163 / 1.4.37-beta16 in build.gradle, the
+  H  VERSION PINS + THE DOCS: 164 / 1.4.37-beta17 in build.gradle, the
      CHANGELOG section, the gate wired into release.sh, the sweep, the
      README session narrative under the 60 KB law.
 
@@ -125,14 +125,24 @@ need("public static int gridGapV(Context c)" in UI
 need("clp.setMargins(qsGap / 2,\n                                        qsGapV / 2," in BA,
      "the QS matrix cells ride the tighter VERTICAL margins (the "
      "horizontal even spread keeps the full gap)")
-need("final int qsGapV = com.bolt.browser.util.Ui.gridGapV(this);" in BA
+# v1.4.37-beta17 (P1) DATED RE-POINT: the QS matrix rides the CAPPED
+# matrix gap family now (Ui.matrixGapV — the square-er round; the wide
+# beta16 gapV fed the portrait-tile corpse); the height formula still
+# derives from the same qsTileH + qsCellGapV pair.
+need("final int qsGapV = com.bolt.browser.util.Ui.matrixGapV(this);" in BA
      and "qsCellGapV = qsGapV;" in BA,
-     "the sheet derives its own gapV (the height formula follows)")
-need("RecyclerView.LayoutParams(-1, side)" in QSE
+     "the sheet derives its own gapV (the beta17 matrixGapV re-point — "
+     "the height formula follows)")
+# v1.4.37-beta17 (P1) DATED RE-POINT: the editor's cells ride the
+# MATRIX's own wide anatomy now (Ui.matrixTileW x matrixTileW — the
+# customizer previews the REAL tile the sheet renders; the half-gap
+# margins keep the same law, on the capped matrix gaps).
+need("RecyclerView.LayoutParams(-1, cellSide)" in QSE
      and "lp.setMargins(gap / 2, gapV / 2, gap / 2, gapV / 2)" in QSE
-     and "val gapV = Ui.gridGapV(a)" in QSE,
-     "the grid editor: the wrap is the SQUARE now (the beta14 item height "
-     "read DOUBLE the horizontal gap vertically — the corpse this cures)")
+     and "val gapV = Ui.matrixGapV(a)" in QSE
+     and "Ui.matrixTileW(a)" in QSE,
+     "the grid editor: the cell is the MATRIX's wide square-ish tile "
+     "(the beta17 square-er re-point of the wrap-is-the-square corpse)")
 need("setMargins(gap / 2, gapV / 2, gap / 2, gapV / 2)" in GRID
      and "val gapV = Ui.gridGapV(c)" in GRID,
      "the 3-dot page grid rows pitch by gapV too")
@@ -145,10 +155,12 @@ need("GAP_ITEM_DP = 16" in ZEN and "GAP_SECTION_DP = 38" in ZEN
      "the deep settings' group gaps (v1.4.37-beta16 dated re-point: the "
      "breathing round 2 — the group gap doubles 10 -> 16dp and the "
      "section gap grows 26 -> 38dp)")
-need("v.setPadding(Fx.dp(c, 6), Fx.dp(c, 30), Fx.dp(c, 6), Fx.dp(c, 10));" in UI,
-     "the section label's own padding (v1.4.37-beta16 dated re-point: "
-     "the breathing round 2 — 22/8 -> 30/10dp, a section title reads as "
-     "the start of a NEW list)")
+# v1.4.37-beta17 (P2) DATED RE-POINT: the one-rhythm law retired the
+# label's self-padding (pure text now; the air rides the callers).
+need("v.setPadding(Fx.dp(c, 6), Fx.dp(c, 2), Fx.dp(c, 6), Fx.dp(c, 2));" in UI
+     and "THE ONE-RHYTHM LIST LAW" in UI,
+     "the section label is a pure text component (the beta17 one-rhythm "
+     "re-point of the beta16 breathing-round label)")
 
 print()
 print("D. THE DOCK BAR FILL (P4)")
@@ -245,10 +257,10 @@ need("THE LOAD-PATH DIET" in BA
 print()
 print("H. VERSION PINS + THE DOCS")
 print("-" * 64)
-need("versionCode 163" in GRADLE, "build.gradle versionCode 163")
-need('versionName "1.4.37-beta16"' in GRADLE,
-     'build.gradle versionName "1.4.37-beta16"')
-m = re.search(r"^## \[1\.4\.37-beta16\]", CHANGELOG, re.M)
+need("versionCode 164" in GRADLE, "build.gradle versionCode 164")
+need('versionName "1.4.37-beta17"' in GRADLE,
+     'build.gradle versionName "1.4.37-beta17"')
+m = re.search(r"^## \[1\.4\.37-beta17\]", CHANGELOG, re.M)
 need(m is not None, "the CHANGELOG carries the [1.4.37-beta15] section")
 need("test_v1437p.py" in REL, "the 107th rung wired into release.sh")
 need(REL.find("test_v1437p.py") > REL.find("test_v1437o.py"),
@@ -267,4 +279,4 @@ if FAILS:
         print("  - " + f)
     sys.exit(1)
 print("test_v1437p: ALL GREEN — the smaller-tile + dock-bar round pinned "
-      "(163 / 1.4.37-beta16)")
+      "(164 / 1.4.37-beta17)")

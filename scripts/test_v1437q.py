@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1437q.py — the v1.4.37-beta16 gate (THE DECONGESTION + DIET
-ROUND; versionCode 163 / versionName "1.4.37-beta16"; the beta16
+ROUND; versionCode 164 / versionName "1.4.37-beta17"; the beta16
 PRE-RELEASE on BOTH repos, /latest keeps serving 150/1.4.36). The
 maintainer's field round, the six asks + the diag:
 
@@ -23,8 +23,10 @@ maintainer's field round, the six asks + the diag:
   C  P3 — THE BREATHING ROUND 2: "the lists in deep settings don't have
      any more vertical space, so still feels too tightly packed" — the
      group gap doubles 10 -> 16dp, the section gap grows 26 -> 38dp, the
-     section label's own padding grows 22/8 -> 30/10dp, and the rows
-     themselves grow (56dp list rows, 62dp menu rows).
+     section label's own padding grew 22/8 -> 30/10dp (the beta17
+     one-rhythm law later retired the label's self-padding in favor of
+     caller-owned air), and the rows themselves grow (56dp list rows,
+     62dp menu rows).
   D  P4 — THE TAXONOMY ROUND: "go through the menus everywhere in bolt
      to update the labels and categories and divisions as you see
      better fits" — the honest headers: the quick grid reads "Quick
@@ -44,7 +46,7 @@ maintainer's field round, the six asks + the diag:
   F  P6 — THE SECURITY CHECK: the posture audit — no exported surface
      beyond the deliberate chooser law, content access OFF, the update
      checker stays HTTPS, the bridges stay internal.
-  G  VERSION PINS + THE DOCS: 163 / 1.4.37-beta16 in build.gradle, the
+  G  VERSION PINS + THE DOCS: 164 / 1.4.37-beta17 in build.gradle, the
      CHANGELOG section, the gate wired into release.sh, the sweep, the
      README session narrative under the 60 KB law.
 
@@ -151,9 +153,16 @@ need("GAP_ITEM_DP = 16" in ZEN and "GAP_SECTION_DP = 38" in ZEN
      and "THE BREATHING ROUND 2" in ZEN,
      "the deep list gaps: the group gap doubles 10 -> 16dp and the "
      "section gap grows 26 -> 38dp")
-need("v.setPadding(Fx.dp(c, 6), Fx.dp(c, 30), Fx.dp(c, 6), Fx.dp(c, 10));" in UI,
-     "the section label's own padding grows 22/8 -> 30/10dp (a section "
-     "title reads as the start of a NEW list)")
+# v1.4.37-beta17 (P2) DATED RE-POINT: the one-rhythm law RETIRED the
+# label's own padding (the label is a PURE TEXT component now — the
+# 30/10dp self-padding was the corpse: the air lives in every caller's
+# margins, 38dp above a label, 16 to its first row; test_v1437r B owns
+# the new law). The beta16 NUMBER this gate pinned (22/8 -> 30/10) is
+# history: the one-rhythm rhythm replaced it wholesale.
+need("v.setPadding(Fx.dp(c, 6), Fx.dp(c, 2), Fx.dp(c, 6), Fx.dp(c, 2));" in UI
+     and "THE ONE-RHYTHM LIST LAW" in UI,
+     "the section label is a PURE TEXT component now (the beta17 "
+     "one-rhythm re-point: the beta16 30/10dp self-padding retired)")
 need('android:minHeight="56dp"' in LISTROW
      and 'android:paddingTop="9dp"' in LISTROW,
      "the list rows themselves breathe: minHeight 50 -> 56dp, vertical "
@@ -239,10 +248,10 @@ need("webauthn" in CHANGELOG.lower() or "passkey" in CHANGELOG.lower(),
 print()
 print("G. VERSION PINS + THE DOCS")
 print("-" * 64)
-need("versionCode 163" in GRADLE, "build.gradle versionCode 163")
-need('versionName "1.4.37-beta16"' in GRADLE,
-     'build.gradle versionName "1.4.37-beta16"')
-m = re.search(r"^## \[1\.4\.37-beta16\]", CHANGELOG, re.M)
+need("versionCode 164" in GRADLE, "build.gradle versionCode 164")
+need('versionName "1.4.37-beta17"' in GRADLE,
+     'build.gradle versionName "1.4.37-beta17"')
+m = re.search(r"^## \[1\.4\.37-beta17\]", CHANGELOG, re.M)
 need(m is not None, "the CHANGELOG carries the [1.4.37-beta16] section")
 need("test_v1437q.py" in REL, "the 108th rung wired into release.sh")
 need(REL.find("test_v1437q.py") > REL.find("test_v1437p.py"),
@@ -261,4 +270,4 @@ if FAILS:
         print("  - " + f)
     sys.exit(1)
 print("test_v1437q: ALL GREEN — the decongestion + diet round pinned "
-      "(163 / 1.4.37-beta16)")
+      "(164 / 1.4.37-beta17)")
