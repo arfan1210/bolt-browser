@@ -1,7 +1,8 @@
 # Bolt Browser
 
 A fast, private, Android-first WebView browser. No trackers, no bloat — the
-whole app is a **~3.3 MB APK**.
+whole app is a **~5.6 MB APK** (with SEVEN filter lists bundled —
+the DNS-grade default blocker; it was ~3.3 MB before the bundle).
 
 - **Package:** `com.bolt.browser`
 - **Requires:** Android 7.0+ (API 24)
