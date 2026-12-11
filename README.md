@@ -521,9 +521,21 @@ shape, histBlob volatile, the close() monitor shape, the gsw window,
 the v1440 Peter-Lowe/French-mislabel pins, the v1439
 stagger/catalog/THIRDPARTY pins; the repin sweep's first pass left a
 "beta211" suffix-chain artifact in 36 files (sed-fixed — the SED-TRAP
-lesson: never replace a version pin by its suffix alone). VERIFIED: the FULL
-113-rung ladder ALL GREEN (test_v1441 the 113th + the re-points), the
-Robolectric suite 69/69, compileDebug + assembleRelease green.
+lesson: never replace a version pin by its suffix alone). THE PUBLISHED
+STATE: the beta21 pre-release is LIVE on BOTH repos (SOURCE id
+478304477 at the wip/v1437 head + RELEASES id 478304638; both
+prerelease=true, the APK 5,882,737 B live as
+Bolt-v1.4.37-beta21.apk, md5 16383c2369fea37b810394893041e8b8 —
+md5-verified on the AUTHENTICATED download-backs AND the ANONYMOUS
+live downloads on BOTH repos, all byte-identical; /latest keeps
+serving 150/1.4.36 on BOTH). THE KNOWN-GOOD NUMBERS: APK 5,882,737 B
+(+2,261,905 over beta20 = the DNS-grade seven-list bundle, compressed;
+the 6,000,000 B size law holds with 117,263 B to spare). VERIFIED: the
+FULL 113-rung ladder ALL GREEN (test_v1441 the 113th + the re-points),
+the Robolectric suite 69/69 (ProbeHostsGateTest 446/482 = 92% + the
+clean hosts + NetGuardGateTest), assembleRelease green, cert-verified
+against the pinned bcd57eb4...8ae4, the badge reading
+168 / 1.4.37-beta21.
 
 **v1.4.37-beta20 — THE AD-BLOCK VERDICT + SNAP-PANEL + EDITABLE-DEVTOOLS +
 DARK-INPUT + SMART-GROUPS/SITE-BOOST ROUNDS** (era form, 2026-12-11;
