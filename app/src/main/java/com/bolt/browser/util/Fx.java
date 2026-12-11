@@ -480,12 +480,28 @@ public class Fx {
      *  (the v1.4.4 report: "some tabs or tab groups seem to disappear").
      *  The fix writes a temp file beside the target and RENAMES it over
      *  (POSIX rename is atomic: readers see either the whole old file or
-     *  the whole new one, never a truncation). */
+     *  the whole new one, never a truncation).
+     *  v1.4.37-beta21 (P4, serial audit) — THE UNIQUE-TEMP LAW: the temp
+     *  file's name was FIXED (f.getName() + ".tmp"), so two concurrent
+     *  writers of one target (DownloadEngine.persist's pool workers vs
+     *  the main thread; TabManager's debounced tabs-io writer vs the
+     *  onStop flushSave) opened the SAME tmp: the second open truncated
+     *  the first's bytes, both fds wrote interleaved garbage, and the
+     *  loser's rename failed into the non-atomic fallback. A
+     *  process-wide sequence number in the temp name makes every write
+     *  its own tmp — concurrent writers each rename their own whole
+     *  snapshot (last writer wins atomically, readers never see a torn
+     *  file) and the leftover-tmp sweep still cleans the rare crash
+     *  residue. */
+    private static final java.util.concurrent.atomic.AtomicLong TMP_SEQ =
+            new java.util.concurrent.atomic.AtomicLong(0);
+
     public static boolean writeText(File f, String s) {
         try {
             File p = f.getParentFile();
             if (p != null && !p.exists()) p.mkdirs();
-            File tmp = new File(f.getParentFile(), f.getName() + ".tmp");
+            File tmp = new File(f.getParentFile(), f.getName() + "."
+                    + TMP_SEQ.incrementAndGet() + ".tmp");
             try (FileOutputStream out = new FileOutputStream(tmp)) {
                 out.write(s.getBytes(StandardCharsets.UTF_8));
                 out.getFD().sync();
@@ -496,7 +512,7 @@ public class Fx {
                 try (FileOutputStream out = new FileOutputStream(f)) {
                     out.write(s.getBytes(StandardCharsets.UTF_8));
                 }
-                boolean ignored = new File(f.getParentFile(), f.getName() + ".tmp").delete();
+                boolean ignored = tmp.delete();
             }
             return true;
         } catch (Throwable e) {

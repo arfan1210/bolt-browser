@@ -464,7 +464,15 @@ public class MediaHook {
                 + "var now=Date.now();var live=0;"
                 + "skEls.forEach(function(v){try{"
                 + "var c=chains.get(v);if(!c)return;"
-                + "if(!v.isConnected)return;"
+                // v1.4.37-beta21 (P4, serial audit) — THE REAL PRUNE: the
+                // old body only `return`ed on !v.isConnected, but skEls is
+                // a strong Set — a detached <video> (an SPA swapping
+                // players per track) kept its whole AudioContext chain
+                // (context+source+filter graph+analyser) reachable for the
+                // page's life; the contexts pile up until Chromium's
+                // per-document budget refuses new ones and boost/skip
+                // dies for the rest of the page. DELETE, never skip.
+                + "if(!v.isConnected){skEls['delete'](v);try{skQuiet['delete'](v);}catch(x){}try{skSince['delete'](v);}catch(x){}return;}"
                 + "if(v.paused||v.seeking){skSet(v,false);skQuiet['delete'](v);return;}"
                 + "live++;"
                 + "var an=c.an;if(!an)return;"
@@ -677,17 +685,25 @@ public class MediaHook {
                 + "if(handler&&typeof handler.handleEvent==='function')return handler.handleEvent(ev);};}\n"
                 + "function capFlag(o){if(o===true)return true;return !!(o&&o.capture);}\n"
                 + "var wrapMap=new Map();var rawDocAdd=null,rawWinAdd=null;\n"
+                // v1.4.37-beta21 (P4, serial audit) — THE IDENTITY KEY: the old
+                // key was type+'|'+capture+'|'+String(handler) — two DISTINCT
+                // handlers with the same toString (every bound function reads
+                // "function () { [native code] }") collided, so removing the
+                // first removed the SECOND page handler's wrapper instead and
+                // the first kept firing forever. Keying by the handler OBJECT
+                // (a WeakMap per type+capture) can never collide.
+                + "function wKey(t,opts){var k=t+'|'+capFlag(opts);var m=wrapMap.get(k);"
+                + "if(!m){m=new WeakMap();wrapMap.set(k,m);}return m;}\n"
                 + "function hookEvents(){[document,window].forEach(function(t){try{"
                 + "var origAdd=t.addEventListener.bind(t);var origRemove=t.removeEventListener.bind(t);"
                 + "if(t===document)rawDocAdd=origAdd;else rawWinAdd=origAdd;"
                 + "t.addEventListener=function(type,handler,opts){try{"
                 + "if(handler&&(PIPSET[type]||(spoofOn&&SWALLOWED[type]))){"
-                + "var key=type+'|'+capFlag(opts)+'|'+handler;"
-                + "var wrapped=wrapHandler(handler);wrapMap.set(key,wrapped);return origAdd(type,wrapped,opts);}}catch(x){}"
+                + "var wrapped=wrapHandler(handler);wKey(type,opts).set(handler,wrapped);return origAdd(type,wrapped,opts);}}catch(x){}"
                 + "return origAdd(type,handler,opts);};"
                 + "t.removeEventListener=function(type,handler,opts){try{"
-                + "var key=type+'|'+capFlag(opts)+'|'+handler;var wrapped=wrapMap.get(key);"
-                + "if(wrapped){wrapMap.delete(key);origRemove(type,wrapped,opts);return;}}catch(x){}"
+                + "var m=wrapMap.get(type+'|'+capFlag(opts));var wrapped=m?m.get(handler):null;"
+                + "if(wrapped){m['delete'](handler);origRemove(type,wrapped,opts);return;}}catch(x){}"
                 + "return origRemove(type,handler,opts);};}catch(e){}});}\n"
                 // capture stoppers: registered through the PRISTINE addEventListener
                 // so the wrapper above can never swallow the stoppers themselves

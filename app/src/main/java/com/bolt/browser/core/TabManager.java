@@ -434,8 +434,17 @@ public class TabManager {
 
     public void close(int idx) {
         Tab t;
+        // v1.4.37-beta21 (P4, serial audit) — THE ACTIVE-SAME-OBJECT LAW
+        // (close edition): closing a tab BEFORE the active one shifts
+        // every later tab left, but the old clamp only bounded `active` —
+        // it never re-resolved it, so the user's current tab silently
+        // became the one AFTER it (swipe away tab 2 while on tab 5 -> the
+        // old tab 6 opened on return). The file's own reResolveActive —
+        // honored by every move path since v1.4.5 — now rides close too.
+        Tab wasActive = null;
         synchronized (tabs) {
             if (idx < 0 || idx >= tabs.size()) return;
+            if (active >= 0 && active < tabs.size()) wasActive = tabs.get(active);
             t = tabs.remove(idx);
         }
         // v1.3.39 TAB TRASH (menu-3 #7, default on): the closed tab drops
@@ -476,6 +485,7 @@ public class TabManager {
         synchronized (tabs) {
             if (active >= tabs.size()) active = tabs.size() - 1;
             if (active < 0) active = 0;
+            reResolveActive(wasActive);
         }
         save();
     }
@@ -588,8 +598,17 @@ public class TabManager {
                 }
             }
             Fx.writeJsonArray(new java.io.File(prefs.filesDir(), "tabs.json"), a);
+            // v1.4.37-beta21 (P4, serial audit) — the active index rides
+            // the tabs monitor now: it is written under the same lock the
+            // UI thread writes it with (the old unlocked read on the
+            // tabs-io thread could persist a stale index and restore the
+            // wrong current tab on relaunch).
+            int activeSnapshot;
+            synchronized (tabs) {
+                activeSnapshot = active;
+            }
             Fx.writeText(new java.io.File(prefs.filesDir(), "tabs_active.json"),
-                    String.valueOf(active));
+                    String.valueOf(activeSnapshot));
         } catch (Throwable ignored) {}
     }
 

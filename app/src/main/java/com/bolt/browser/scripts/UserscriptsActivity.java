@@ -43,8 +43,19 @@ public class UserscriptsActivity extends BaseListActivity {
             Row r = new Row();
             r.icon = R.drawable.ic_script;
             r.title = s.name;
-            r.sub = s.matches.size() > 1 ? s.matches.size() + " match rules"
-                    : s.matches.get(0);
+            // v1.4.37-beta21 (P4, serial audit) — THE EMPTY-MATCH GUARD: a
+            // script with only @include rules (no @match — the classic
+            // Greasemonkey shape, common on Greasy Fork) has an EMPTY
+            // matches list, and the old ternary fell into get(0) on it —
+            // IndexOutOfBoundsException on opening the Userscripts screen
+            // (UserscriptEngine.matches() itself treats "no rules = run
+            // everywhere", so the state is fully legal).
+            r.sub = s.matches.isEmpty()
+                    ? (s.includes.isEmpty() ? "runs everywhere"
+                        : s.includes.size() > 1 ? s.includes.size() + " include rules"
+                            : s.includes.get(0))
+                    : (s.matches.size() > 1 ? s.matches.size() + " match rules"
+                        : s.matches.get(0));
             r.switchRow = true;
             r.checked = s.enabled;
             r.switchChange = (b, on) -> {
@@ -113,18 +124,33 @@ public class UserscriptsActivity extends BaseListActivity {
     private void install(final String url) {
         Fx.toast(this, "Downloading script…");
         new Thread(() -> {
+            // v1.4.37-beta21 (P4, serial audit) — the download closes its
+            // connection/streams on EVERY path now and checks the status:
+            // a 404/500 HTML error page used to be saved verbatim as a
+            // script, get wrapped with a synthetic @match * header (no
+            // ==UserScript== marker inside), and run everywhere.
+            HttpURLConnection c = null;
             try {
-                HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+                c = (HttpURLConnection) new URL(url).openConnection();
                 c.setConnectTimeout(15000);
                 c.setReadTimeout(20000);
                 c.setRequestProperty("User-Agent",
                         "Mozilla/5.0 (Linux; Android 10) BoltBrowser/1.2");
-                InputStream in = c.getInputStream();
-                java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
-                byte[] b = new byte[8192];
-                int n;
-                while ((n = in.read(b)) > 0) bo.write(b, 0, n);
-                String code = new String(bo.toByteArray(), StandardCharsets.UTF_8);
+                final int status = c.getResponseCode();
+                if (status != 200) {
+                    final String st = String.valueOf(status);
+                    runOnUiThread(() -> Fx.toast(this,
+                            "Download failed (HTTP " + st + ")"));
+                    return;
+                }
+                String code;
+                try (InputStream in = c.getInputStream()) {
+                    java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+                    byte[] b = new byte[8192];
+                    int n;
+                    while ((n = in.read(b)) > 0) bo.write(b, 0, n);
+                    code = new String(bo.toByteArray(), StandardCharsets.UTF_8);
+                }
                 if (!code.contains("==UserScript==")) code =
                         "// ==UserScript==\n// @name Script\n// @match *\n// ==/UserScript==\n"
                                 + code;
@@ -137,6 +163,8 @@ public class UserscriptsActivity extends BaseListActivity {
                 });
             } catch (Throwable e) {
                 runOnUiThread(() -> Fx.toast(this, "Download failed"));
+            } finally {
+                if (c != null) try { c.disconnect(); } catch (Throwable ignored) {}
             }
         }, "scriptdl").start();
     }
@@ -161,6 +189,15 @@ public class UserscriptsActivity extends BaseListActivity {
                 getString(R.string.delete),
                 "Remove the script from the manager.", true, () -> {
                     f.delete();
+                    // v1.4.37-beta21 (P4, serial audit) — the toggle-state
+                    // entry dies with the script (scriptState.json only
+                    // grows before; every deleted script left its row
+                    // behind forever, parsed on every signature check).
+                    try {
+                        Map<String, Boolean> st = UserscriptEngine.loadState(this);
+                        st.remove(s.file);
+                        UserscriptEngine.saveState(this, st);
+                    } catch (Throwable ignored) {}
                     refresh();
                 }));
         com.bolt.browser.util.Ui.actionSheet(this, s.name,

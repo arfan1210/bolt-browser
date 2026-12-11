@@ -194,11 +194,20 @@ public final class WebPool {
      * v1.4.37-beta2 — the trim hook (BoltApp.onTrimMemory forwards):
      * a MODERATE+ trim cancels the pending refill; a RUNNING level
      * below MODERATE re-arms it (the pressure passed).
+     * v1.4.37-beta21 (P4, serial audit) — THE RE-ARM finally exists:
+     * the old body only wrote lastTrimLevel, so the documented re-arm
+     * never fired — after the FIRST MODERATE+ trim the refill guard
+     * stayed engaged until some later sub-60 trim happened to lower
+     * it (and Android sends those only on pressure changes), leaving
+     * the pool permanently dry on devices that trim once and settle.
+     * A below-MODERATE trim now actively re-arms the refill.
      */
     public static void onTrim(int level) {
         lastTrimLevel = level;
         if (level >= 60) {
             refillH.removeCallbacks(refillRun);
+        } else if (level > 0) {
+            try { refillSoon(); } catch (Throwable ignored) {}
         }
     }
 }

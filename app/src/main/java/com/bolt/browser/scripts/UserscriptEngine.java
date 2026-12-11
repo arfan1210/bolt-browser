@@ -186,7 +186,14 @@ public class UserscriptEngine {
             String up = (u.getPath() == null || u.getPath().isEmpty()) ? "/" : u.getPath();
             if (u.getQuery() != null) up += "?" + u.getQuery();
             // scheme
-            if (!pScheme.equals("*") && !pScheme.equalsIgnoreCase(us)) {
+            // v1.4.37-beta21 (P4, serial audit) — THE LENIENT FORMS: "@match
+            // //example.com/*" and "@match example.com/*" parse to an EMPTY
+            // pScheme (the branch above strips the "//"), and the old gate
+            // rejected them ALWAYS ("" == neither "*" nor the URL's scheme
+            // and not httpish) — those perfectly common Tampermonkey spellings
+            // silently never ran anywhere. An empty scheme now means ANY
+            // scheme (the browser only feeds http(s) here anyway).
+            if (!pScheme.isEmpty() && !pScheme.equals("*") && !pScheme.equalsIgnoreCase(us)) {
                 // http/https cross-allow like TM
                 boolean httpish = (pScheme.equalsIgnoreCase("http") || pScheme.equalsIgnoreCase("https"))
                         && (us.equalsIgnoreCase("http") || us.equalsIgnoreCase("https"));
@@ -428,9 +435,24 @@ public class UserscriptEngine {
                 JSONObject vals = myValuesOrNew(mine);
                 if ("__map__".equals(key)) {
                     // whole-map write from __gmPersist(): replace the value map
+                    // v1.4.37-beta21 (P4, serial audit) — THE MERGE, NOT THE
+                    // REPLACE: every page persists its WHOLE in-memory copy
+                    // of the storage; two tabs running the same script each
+                    // hold a stale snapshot of the other's keys, and a
+                    // wholesale replace silently ERASED the other tab's
+                    // writes (A sets y=2, B sets z=3 -> y vanished). Per-key
+                    // merge under the class lock: a key PRESENT in the
+                    // incoming map wins (that tab's truth), keys only in
+                    // the store survive (the other tab's writes).
                     JSONObject newVals = new JSONObject(valueJson);
+                    JSONObject merged = myValuesOrNew(mine);
+                    java.util.Iterator<String> kit = newVals.keys();
+                    while (kit.hasNext()) {
+                        String mk = kit.next();
+                        merged.put(mk, newVals.get(mk));
+                    }
                     JSONObject wrap = new JSONObject();
-                    wrap.put("v", newVals);
+                    wrap.put("v", merged);
                     store.put(uuid, wrap);
                 } else {
                     Object v;
@@ -614,6 +636,13 @@ public class UserscriptEngine {
         sb.append("var __MENU_CMDS=[];\n");
         // ---- xhr plumbing ----
         sb.append("var __cbSeq=1,__cbs={};\n");
+        // v1.4.37-beta21 (P4, serial audit) — THE GLOBALLY-UNIQUE XHR ID: the
+        // old id was a bare per-page counter ("1","2",… in EVERY page),
+        // but gmXhrAbort registers ids in a process-global set — tab A's
+        // abort of id "3" silently killed tab B's in-flight xhr "3"
+        // (no callback ever fired; the page hung). A per-page random
+        // prefix makes every id unique across pages, sessions and tabs.
+        sb.append("window.__boltGen=window.__boltGen||String(Math.floor(Math.random()*1e9));\n");
         sb.append("window.__boltXhrCallback=function(id,json){try{var f=__cbs[id];if(f){delete __cbs[id];"
                 + "var r=(typeof json==='string')?JSON.parse(json):json;"
                 + "if(r&&r.responseB64!==undefined){try{"
@@ -670,7 +699,7 @@ public class UserscriptEngine {
         // ---- GM_xmlhttpRequest implementation ----
         sb.append("function __gmXhr(o){try{\n");
         sb.append("if(!o||!o.url)throw new Error('no url');\n");
-        sb.append("var id=String(__cbSeq++);\n");
+        sb.append("var id=window.__boltGen+'.'+(__cbSeq++);\n");
         sb.append("var ev=function(type,extra){try{var r={responseText:'',response:'',status:0,"
                 + "statusText:'',readyState:4,responseHeaders:'',finalUrl:o.url};"
                 + "for(var k in extra)r[k]=extra[k];"
@@ -750,7 +779,22 @@ public class UserscriptEngine {
                 if (gv == null) { gmGrants.remove(e.getKey()); continue; }
                 if (gv == v && ((Long) g[1]) == gen) return e.getKey();
             }
-            if (gmGrants.size() > 128) gmGrants.clear();   // bounded, reminted on demand
+            // v1.4.37-beta21 (P4, serial audit) — THE TARGETED EVICTION: the
+            // old `gmGrants.clear()` above 128 also killed every OTHER
+            // tab's LIVE tokens (minting only happens at injection time,
+            // so already-loaded pages lost their GM surface until the next
+            // navigation). Evict only the stale entries — dead views and
+            // old generations — never the map wholesale.
+            if (gmGrants.size() > 128) {
+                java.util.Iterator<java.util.Map.Entry<String, Object[]>> eit =
+                        gmGrants.entrySet().iterator();
+                while (eit.hasNext()) {
+                    Object[] g = eit.next().getValue();
+                    android.webkit.WebView gv = ((java.lang.ref.WeakReference<android.webkit.WebView>) g[0]).get();
+                    long gg = (Long) g[1];
+                    if (gv == null || (v != null && gv == v && gg < gen)) eit.remove();
+                }
+            }
             String token = Long.toHexString(System.nanoTime())
                     + Long.toHexString(System.identityHashCode(v))
                     + Long.toHexString(Double.doubleToLongBits(Math.random()));

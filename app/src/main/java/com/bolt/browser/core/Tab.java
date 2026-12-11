@@ -147,7 +147,11 @@ public class Tab {
      *  older WebView provider makes restoreState return null and the tab
      *  falls back to t.url exactly as before. Runtime-only in incognito
      *  (TabManager.save never persists incognito tabs). */
-    public String histBlob = null;
+    /** v1.4.37-beta21 (P4, serial audit) — volatile: the launch-staging
+     *  bolt-hist-fill thread writes this while the main thread may read
+     *  it (TabManager's restore); without the publish the fill could
+     *  stay invisible and a restored tab silently lost its back-history. */
+    public volatile String histBlob = null;
     /** v1.4.21 — the persistence cap for one tab's history blob. 128 KB
      *  of Base64 covers deep histories (dozens of entries ≈ a few KB
      *  compressed); beyond it the tab keeps today's behavior. */

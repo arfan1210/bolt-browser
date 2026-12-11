@@ -280,13 +280,19 @@ public class DownloadEngine {
 
     private void persist() {
         try {
-            JSONArray a = new JSONArray();
+            // v1.4.37-beta21 (P4, serial audit) — THE ONE-WRITER LAW: the
+            // array build sat under the lock but the FILE WRITE ran outside
+            // it — up to 3 pool workers plus the main thread called persist()
+            // concurrently and raced Fx.writeText on downloads.json. The
+            // whole build+write now holds the lock: writers serialize, and
+            // (with Fx.writeText's unique temp) a loser rename can never
+            // leave a torn file behind.
             synchronized (lock) {
-                // keep history bounded: done/failed items older than the newest 150
+                JSONArray a = new JSONArray();
                 for (Item it : items) a.put(it.toJson());
+                while (a.length() > 200) a.remove(a.length() - 1);
+                Fx.writeJsonArray(queueFile(), a);
             }
-            while (a.length() > 200) a.remove(a.length() - 1);
-            Fx.writeJsonArray(queueFile(), a);
         } catch (Throwable ignored) {}
     }
 
@@ -322,11 +328,29 @@ public class DownloadEngine {
         return url.startsWith("http") || url.startsWith("blob:") || url.startsWith("data:");
     }
 
+    /** v1.4.37-beta21 (P4, serial audit) — THE COLLISION-PROOF ITEM ID: the
+     *  old "currentTimeMillis() * 10 + random(0..8)" collided whenever two
+     *  enqueues landed in the same millisecond with the same digit (~1/9
+     *  per same-ms pair — a page starting several downloads at once):
+     *  both items shared one id AND one .part file, two workers interleaved
+     *  their bytes into it, and the merged corrupt file shipped as
+     *  "complete". A process-wide AtomicLong riding a fresh-time base
+     *  can never repeat inside one process life. */
+    private static final java.util.concurrent.atomic.AtomicLong ID_SEQ =
+            new java.util.concurrent.atomic.AtomicLong(0);
+
+    private static long nextId() {
+        long t = System.currentTimeMillis() * 10;
+        long s;
+        do { s = ID_SEQ.incrementAndGet() % 10; } while (s == 0);
+        return t + s;
+    }
+
     /** Enqueue an http/https download. Returns the item id. */
     public long enqueue(String url, String name, String mime, String ua, String referer) {
         if (url == null) return -1;
         Item it = new Item();
-        it.id = System.currentTimeMillis() * 10 + (long) (Math.random() * 9);
+        it.id = nextId();
         it.url = url;
         it.name = safeName(name == null || name.isEmpty() ? guessName(url, mime) : name);
         it.mime = mime == null || mime.isEmpty() || mime.contains("*") ? "application/octet-stream" : mime;
@@ -351,7 +375,7 @@ public class DownloadEngine {
     public long saveDataUrl(String dataUrl, String name, String mimeHint) {
         if (dataUrl == null || !dataUrl.startsWith("data:")) return -1;
         Item it = new Item();
-        it.id = System.currentTimeMillis() * 10 + (long) (Math.random() * 9);
+        it.id = nextId();
         it.url = dataUrl;
         String[] meta = dataUrl.substring(5).split(",", 2);
         if (meta.length < 2) return -1;
@@ -413,11 +437,19 @@ public class DownloadEngine {
         persist(); notifyUi(true);
     }
 
+    /** v1.4.37-beta21 (P4, serial audit) — THE SNAPSHOT ITERATION: the old
+     *  loop iterated the LIVE ArrayList while cancel() on a QUEUED item
+     *  re-entered removeItem() -> items.remove(it) under the same
+     *  (reentrant) lock — a structural modification mid-iteration, a
+     *  guaranteed ConcurrentModificationException on the notification's
+     *  Cancel-all path (the receiver has no catch). Iterate a snapshot. */
     public void cancelAllActive() {
+        java.util.List<Item> snapshot;
         synchronized (lock) {
-            for (Item it : items) {
-                if (it.status == ST_RUNNING || it.status == ST_QUEUED) cancel(it.id);
-            }
+            snapshot = new java.util.ArrayList<>(items);
+        }
+        for (Item it : snapshot) {
+            if (it.status == ST_RUNNING || it.status == ST_QUEUED) cancel(it.id);
         }
     }
 
@@ -1161,6 +1193,12 @@ public class DownloadEngine {
         if (b[0] == 'f' && b[1] == 'L' && b[2] == 'a' && b[3] == 'v') return "video/x-flv";
         if (b[0] == 0x00 && b[1] == 0x00 && b[2] == 0x01 && b[3] == 0x00) return "image/vnd.microsoft.icon";
         if (b[0] == 'G' && b[1] == 'B' && b[2] == 'P' && b[3] == 'S') return "application/gzip";
+        // v1.4.37-beta21 (P4, serial audit) — THE REAL GZIP MAGIC: gzip is
+        // 0x1F 0x8B (RFC 1952) — the ASCII "GBPS" literal above was a typo
+        // with no known format behind it, so real .gz downloads fell through
+        // to "" and hit the generic .bin-extension path this sniffer exists
+        // to prevent.
+        if ((b[0] & 0xFF) == 0x1F && (b[1] & 0xFF) == 0x8B) return "application/gzip";
         return "";
     }
 

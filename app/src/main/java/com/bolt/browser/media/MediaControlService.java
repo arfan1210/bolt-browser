@@ -810,6 +810,14 @@ public class MediaControlService extends Service {
                         } catch (Throwable ignored) {}
                     }
                 } else if ("time".equals(name)) {
+                    // v1.4.37-beta21 (P4, serial audit) — THE OWNERSHIP
+                    // GUARD rides the time beats too: the state branch
+                    // already ignores other tabs' reports, but a paused
+                    // second tab still beats on SEEKS and any playing tab
+                    // beats at 1 Hz — unfiltered they overwrote the seekbar
+                    // with another tab's position/duration and kept the
+                    // service's idle timer from ever retiring.
+                    if (mediaTabIdx >= 0 && tabIndex != mediaTabIdx) return;
                     // v1.3.24: a position beat from a playing tab is liveness
                     // proof — it must cancel the idle timer just like a playing
                     // state report does (the old code let the timer survive
@@ -1122,6 +1130,22 @@ public class MediaControlService extends Service {
 
     private void stopEverything() {
         playing = false;
+        // v1.4.37-beta21 (P4, serial audit) — THE LAST PAUSE, SYNCHRONOUSLY:
+        // every caller of this method just posted a final sendCmd("pause")
+        // via CMD_CLOSE / the session's onStop, but the post merely queued
+        // a runnable on this same `ui` handler — and the wipe below ran
+        // SYNCHRONOUSLY one message earlier, so removeCallbacksAndMessages
+        // killed the pause before the looper ever delivered it. The page
+        // kept playing with no notification, no session and (worst) no wake
+        // lock — the zombie-audio corpse. Delivering the pause INLINE
+        // first (we are always on the ui thread here) guarantees the page
+        // hears it even though every queued message dies right after.
+        try {
+            Tab w = resolveMediaTab();
+            if (w != null && w.web != null)
+                w.web.evaluateJavascript(
+                        "window.__boltCmd&&window.__boltCmd('pause')", null);
+        } catch (Throwable ignored) { }
         ui.removeCallbacksAndMessages(null);
         // v1.3.30: a phoenix attempt that never reached playback dies with
         // the service — its headless web must not leak as a zombie renderer
@@ -1829,11 +1853,16 @@ n     *  single background thread (8 s timeouts, ≤4 MB, downsampled to ≤512 
             } catch (Throwable ignored) {}
             com.bolt.browser.util.Fx.writeText(
                     new java.io.File(getFilesDir(), "media_heartbeat"),
+                    // v1.4.37-beta21 (P4, serial audit) — '|' sanitized out
+                    // of the free-text fields: a title like "Lecture 3 | Part 2"
+                    // shifted every later |-split field — bo misparsed, and
+                    // the resume URL read as the bo digit so the phoenix
+                    // silently degraded to the notification path.
                     System.currentTimeMillis() + "|" + posMs + "|" + durMs
-                            + "|" + t.replace('\n', ' ')
+                            + "|" + t.replace('\n', ' ').replace('|', '/')
                             + "|" + (bo ? 1 : 0)
                             + "|" + (phoenixActive ? 1 : 0)
-                            + "|" + (url == null ? "" : url));
+                            + "|" + (url == null ? "" : url.replace('|', '/')));
         } catch (Throwable ignored) {}
     }
 
@@ -1948,10 +1977,18 @@ n     *  single background thread (8 s timeouts, ≤4 MB, downsampled to ≤512 
             // rolling hourly window
             com.bolt.browser.util.Prefs p = com.bolt.browser.util.Prefs.get(this);
             long now = System.currentTimeMillis();
-            long win = p.i("phoenixWin", 0);
+            // v1.4.37-beta21 (P4, serial audit) — THE LONG READS: phoenixWin
+            // and phoenixLastAt store epoch MILLISECONDS (Long); the old
+            // p.i() reads truncated them to 32-bit ints (≈ random values in
+            // ±2·10⁹), so `now - win > 1h` was ALWAYS true and
+            // `now - lastAt < 20s` ALWAYS false — both rate caps dead, an
+            // unbounded kill -> headless-reload -> kill loop on a device
+            // that reaps the process (the exact scenario the caps exist
+            // for). p.l() is the reader these writes always needed.
+            long win = p.l("phoenixWin", 0);
             int cnt = p.i("phoenixCnt", 0);
             if (now - win > 3_600_000L) { win = now; cnt = 0; }
-            long lastAt = p.i("phoenixLastAt", 0);
+            long lastAt = p.l("phoenixLastAt", 0);
             if (cnt >= PHOENIX_MAX_PER_HOUR || now - lastAt < PHOENIX_MIN_GAP_MS) {
                 try {
                     com.bolt.browser.util.Diag.log(this, "phoenix skip (" + trigger
