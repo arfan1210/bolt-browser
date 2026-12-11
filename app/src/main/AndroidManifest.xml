@@ -307,6 +307,7 @@
         <activity android:name=".ui.DeepSettingsActivity" android:exported="false" />
         <activity android:name=".ui.SettingsItemsActivity" android:exported="false" />
         <activity android:name=".ui.FilterListsActivity" android:exported="false" />
+        <activity android:name=".ui.DevToolsActivity" android:exported="false" />
         <activity android:name=".ui.DownloadsActivity" android:exported="false" />
         <activity android:name=".ui.HistoryActivity" android:exported="false" />
         <activity android:name=".ui.BookmarksActivity" android:exported="false" />

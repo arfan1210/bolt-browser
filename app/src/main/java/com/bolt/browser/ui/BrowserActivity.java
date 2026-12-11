@@ -76,6 +76,7 @@ import com.bolt.browser.core.TabManager;
 import com.bolt.browser.media.MediaControlService;
 import com.bolt.browser.media.MediaHook;
 import com.bolt.browser.scripts.UserscriptEngine;
+import com.bolt.browser.util.DevLog;
 import com.bolt.browser.util.Diag;
 import com.bolt.browser.util.Fx;
 import com.bolt.browser.util.PasskeyCompat;
@@ -1106,6 +1107,22 @@ public class BrowserActivity extends AppCompatActivity {
 
     @Override
     protected void onResume() {
+        // v1.4.37-beta19 (P4) — THE DEVTOOLS PICK DOOR: the DevTools
+        // Elements tab's Pick button set the flag on its way out; the
+        // browser arms the classic inspector on the live page the moment
+        // it resumes (one shot — the flag clears on read)
+        try {
+            if (com.bolt.browser.util.DevLog.consumePick()) {
+                flRoot.post(() -> {
+                    try {
+                        Tab pt = activeTab();
+                        if (pt != null && !pt.isHome && pt.web != null)
+                            startInspector();
+                        else Fx.toast(BrowserActivity.this, "Open a website first");
+                    } catch (Throwable ignored) {}
+                });
+            }
+        } catch (Throwable ignored) {}
         // v1.4.37-beta7 (P6) — THE IGNITION STRIKE (the spec §7): once per
         // PROCESS (LightningFx's own guard — a warm resume never re-strikes);
         // non-blocking — the overlay rides the decor while the chrome, the
@@ -6152,6 +6169,9 @@ public class BrowserActivity extends AppCompatActivity {
             // video (or PiP) is never touched.
             try { healRendererFullscreen(w, "showTab"); } catch (Throwable ignored) {}
             shown = w;
+            // v1.4.37-beta19 (P4) — THE DEVTOOLS LIVE TARGET: the shown
+            // tab's WebView is the eval prompt's target (the Console tab)
+            try { com.bolt.browser.util.DevLog.bind(w); } catch (Throwable ignored) {}
             // v1.4.19 — THE OVERLAY RIDES ITS TAB: switching back to a tab
             // whose last load failed re-shows the native error overlay (the
             // overlay is per-activity; the per-tab errUrl marker is its
@@ -9448,11 +9468,14 @@ public class BrowserActivity extends AppCompatActivity {
                 }
 
                 // v1.4.36 — the exact-host key (Prefs resolves
-                // exact-first with the base fallback)
+                // exact-first with the base fallback). v1.4.37-beta19
+                // (P4): the early-exit paths log their ALLOW row too — the
+                // DevTools network panel shows the honest verdict
+                // (adblock off / this site allowlisted are real allows).
                 if (prefs.siteAdblock(pageHost) == 1) { /* site forces blocking */ }
-                else if (!prefs.adblockEnabled()) return null;
-                else if (prefs.siteBool(pageHost, "noAds", false)) return null; // allowlisted
-                else if (prefs.siteAdblock(pageHost) == 0) return null;         // site disabled
+                else if (!prefs.adblockEnabled()) { devAllow(request); return null; }
+                else if (prefs.siteBool(pageHost, "noAds", false)) { devAllow(request); return null; } // allowlisted
+                else if (prefs.siteAdblock(pageHost) == 0) { devAllow(request); return null; }         // site disabled
 
                 FilterEngine.Type type = inferType(request);
                 if (type == FilterEngine.Type.DOCUMENT) return null;
@@ -9468,6 +9491,13 @@ public class BrowserActivity extends AppCompatActivity {
                 // boolean ride is gone; blocked() stays for the media
                 // service's own pass.
                 String rd = FilterEngine.get().verdict(url, pageHost, type, siteRules);
+                // v1.4.37-beta19 (P4) — THE DEVTOOLS NETWORK FEED (the
+                // desktop Network panel's ask): every http(s) request rides
+                // the bounded DevLog ring with its filter verdict
+                // (allow / block / redirect:kind; the ring is capped at
+                // 600 — a busy page cannot grow it)
+                com.bolt.browser.util.DevLog.net(url, type.name(),
+                        rd == null ? "allow" : (rd.isEmpty() ? "block" : "redirect:" + rd));
                 if (rd != null) {
                     // WIP 6 P5 — THE SHIELD TELEMETRY: the real blocked-request
                     // counter (the start-page pill + the arc badge read it)
@@ -9482,6 +9512,15 @@ public class BrowserActivity extends AppCompatActivity {
                 }
             } catch (Throwable ignored) {}
             return null;
+        }
+
+        /** v1.4.37-beta19 (P4) — the DevTools network feed's ALLOW row for
+         *  the early-exit paths (the blocker never consulted). */
+        private void devAllow(WebResourceRequest request) {
+            try {
+                com.bolt.browser.util.DevLog.net(request.getUrl().toString(),
+                        inferType(request).name(), "allow");
+            } catch (Throwable ignored) {}
         }
 
         private WebResourceResponse empty() {
@@ -10411,6 +10450,31 @@ public class BrowserActivity extends AppCompatActivity {
     }
 
     protected class BoltChrome extends WebChromeClient {
+
+        /**
+         * v1.4.37-beta19 (P4) — THE DEVTOOLS CONSOLE FEED (the maintainer's
+         * ask: "the proper console, network etc. interface that is
+         * available in desktop chrome"). Every page console call (log /
+         * warn / error — uncaught exceptions arrive as level-error rows
+         * from Chromium itself) lands in the bounded DevLog ring the
+         * DevTools Console tab reads. This is the MAIN client only — the
+         * popup consent children keep their console-silent law.
+         */
+        @Override
+        public boolean onConsoleMessage(android.webkit.ConsoleMessage cm) {
+            try {
+                if (cm == null) return super.onConsoleMessage(cm);
+                android.webkit.ConsoleMessage.MessageLevel ml = cm.messageLevel();
+                int lv = DevLog.LOG;
+                if (ml == android.webkit.ConsoleMessage.MessageLevel.WARNING) lv = DevLog.WARNING;
+                else if (ml == android.webkit.ConsoleMessage.MessageLevel.ERROR) lv = DevLog.ERROR;
+                else if (ml == android.webkit.ConsoleMessage.MessageLevel.DEBUG) lv = DevLog.DEBUG;
+                DevLog.console(lv, cm.message(),
+                        cm.sourceId() == null ? "" : cm.sourceId(),
+                        cm.lineNumber());
+            } catch (Throwable ignored) {}
+            return super.onConsoleMessage(cm);
+        }
 
         @Override
         public void onProgressChanged(WebView view, int newProgress) {
@@ -18336,9 +18400,20 @@ public class BrowserActivity extends AppCompatActivity {
                         + "(manga, photos, canvas). Offline text recognition, then a "
                         + "translatable overlay; Save exports the picture.",
                 v -> menuAction(this::translateScreen)));
-        rows.add(row(R.drawable.ic_code, getString(R.string.inspect_elements),
-                "Inspect the page's DOM and run JavaScript against it (dev tools).",
-                v -> menuAction(this::startInspector)));
+        if (!incognito) {
+            // v1.4.37-beta19 (P4): THE DEVTOOLS (the console + network +
+            // elements surface) — MAIN process only (the rings are
+            // process-local; an incognito page never feeds them)
+            rows.add(row(R.drawable.ic_code, getString(R.string.dev_tools),
+                    "The console, network log, element picker and page facts — Bolt's DevTools.",
+                    v -> menuAction(() -> {
+                        try {
+                            startActivity(new Intent(this,
+                                    com.bolt.browser.ui.DevToolsActivity.class));
+                            com.bolt.browser.util.Motion.applyActivityOpen(this);
+                        } catch (Throwable ignored) {}
+                    })));
+        }
         rows.add(row(R.drawable.ic_speak, getString(R.string.text_to_speech),
                 "Read the page aloud with the system voice — controls ride a small bar.",
                 v -> menuAction(this::startTts)));
@@ -20777,9 +20852,20 @@ public class BrowserActivity extends AppCompatActivity {
                     + o.optInt("w") + " x " + o.optInt("h") + " px"
                     + (o.optString("text").isEmpty() ? "" : "\n\"" + o.optString("text") + "\"");
             final String fSel = sel;
-            // v1.4.37-beta8 (P6): the stock zap ask -> the ZEN notice sheet
+            // v1.4.37-beta19 (P4) — the pick feeds the DevTools Elements
+            // tab's history (selector, tag, class, w, h, text)
+            try {
+                com.bolt.browser.util.DevLog.pick(fSel, o.optString("tag"),
+                        o.optString("cls"), String.valueOf(o.optInt("w")),
+                        String.valueOf(o.optInt("h")),
+                        o.optString("text") == null ? "" : o.optString("text"));
+            } catch (Throwable ignored) {}
+            // v1.4.37-beta19 (P3c) — the notice sheet rides the uBO picker
+            // language now: the primary action BLOCKS the element forever
+            // (the per-site zaps); Zap element was the same act under a
+            // fuzzier name
             com.bolt.browser.util.Ui.noticeSheet(this, getString(R.string.dev_tools),
-                    msg, getString(R.string.zap_element), () -> {
+                    msg, "Block element", () -> {
                         prefs.addZap(base, fSel);
                         evalMedia("(function(){try{document.querySelectorAll('"
                                 + fSel.replace("'", "\\'") + "').forEach(function(e){e.remove();});}catch(e){}})()");
