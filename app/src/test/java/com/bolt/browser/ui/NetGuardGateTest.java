@@ -38,29 +38,32 @@ public class NetGuardGateTest {
         BrowserActivity a = Robolectric.buildActivity(
                 BrowserActivity.class).setup().get();
         // the real engine over the real bundled lists (default prefs:
-        // easylist + easyprivacy both on)
+        // all seven on)
         com.bolt.browser.adblock.FilterEngine eng =
                 com.bolt.browser.adblock.FilterEngine.get();
         eng.load(a);
-        // v1.4.37-beta21 (P2b) — THE STABILITY WAIT: BrowserActivity's own
+        // v1.4.37-beta21 (P2b) — THE ENGINE-SETTLE POLL: BrowserActivity's
         // onCreate fires warmAsync, and the beta20 crash-proof law flips
         // ready=false at the TOP of every load — a background warm that
         // overlaps the assertions makes netAsk honestly answer "0" (the
-        // brief-allow-window law). Wait for the generation to settle
-        // (ready AND unchanged across a beat) so the gate is deterministic.
-        long gen = eng.generation();
-        for (int i = 0; i < 100 && !(eng.ready && eng.generation() == gen); i++) {
-            Thread.sleep(60);
-            if (eng.ready && eng.generation() != gen) gen = eng.generation();
+        // brief-allow-window law, the DESIGNED behavior). The suite shares
+        // one sandbox, so another class's activity can start a warm at ANY
+        // moment — including after a settle wait completes. The block
+        // assertions therefore RETRY through the window (up to 15 s): a
+        // stable engine answers "1"; only a real regression reads "0"
+        // forever.
+        long deadline = System.currentTimeMillis() + 15_000L;
+        String ad = "0";
+        while (!"1".equals(ad) && System.currentTimeMillis() < deadline) {
+            settleEngine(eng);
+            ad = a.new JsBridge().netAsk(
+                    "https://aax.amazon-adsystem.com/e/mms/getad?cb=1",
+                    "superadblocktest.com");
         }
         assertTrue("engine has rules", eng.ruleCount() > 100_000);
+        assertEquals("a known ad host answers 1 (block)", "1", ad);
 
         BrowserActivity.JsBridge b = a.new JsBridge();
-        // a known ad host from the probe corpus — the engine's block
-        // verdict, surfaced as the wrapper's "1"
-        assertEquals("a known ad host answers 1 (block)",
-                "1", b.netAsk("https://aax.amazon-adsystem.com/e/mms/getad?cb=1",
-                        "superadblocktest.com"));
         assertEquals("a tracker host answers 1 (block)",
                 "1", b.netAsk("https://www.google-analytics.com/analytics.js",
                         "superadblocktest.com"));
@@ -74,6 +77,17 @@ public class NetGuardGateTest {
         assertEquals("null url answers 0", "0", b.netAsk(null, "example.com"));
         assertEquals("empty page host answers 0",
                 "0", b.netAsk("https://aax.amazon-adsystem.com/", ""));
+    }
+
+    /** wait for the engine generation to settle (ready AND unchanged
+     *  across a beat) — see the poll note above. */
+    private static void settleEngine(
+            com.bolt.browser.adblock.FilterEngine eng) throws InterruptedException {
+        long gen = eng.generation();
+        for (int i = 0; i < 100 && !(eng.ready && eng.generation() == gen); i++) {
+            Thread.sleep(60);
+            if (eng.ready && eng.generation() != gen) gen = eng.generation();
+        }
     }
 
     @Test

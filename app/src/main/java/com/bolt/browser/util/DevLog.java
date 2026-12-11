@@ -164,9 +164,20 @@ public final class DevLog {
     /** the live-refresh door (the DevTools screen's re-render). */
     public static void listen(Runnable r) { listener = r; }
 
+    private static final android.os.Handler MAIN =
+            new android.os.Handler(android.os.Looper.getMainLooper());
+
+    /** v1.4.37-beta21 (P4, serial audit) — THE MAIN-THREAD HOP: the network
+     *  feed fires from shouldInterceptRequest, which Chromium always runs
+     *  on a background IO thread — the old fire() ran the DevTools
+     *  re-render listener RIGHT THERE (view mutations off main:
+     *  CalledFromWrongThreadException swallowed by the catch, the Network
+     *  panel frozen blank, and a rare two-thread render race into the
+     *  view list). The listener now rides the main looper; the IO thread
+     *  only posts. */
     private static void fire() {
         Runnable r = listener;
-        if (r != null) try { r.run(); } catch (Throwable ignored) {}
+        if (r != null) try { MAIN.post(r); } catch (Throwable ignored) {}
     }
 
     /** the console level's short tag (the row's colored dot label). */

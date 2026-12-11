@@ -585,10 +585,13 @@ public abstract class BaseListActivity extends AppCompatActivity {
                 try { h.icon.setColorFilter(0xFFEF4444); } catch (Throwable ignored) {}
             }
             // v1.3.39: long-press → the explainer popup
-            if (r.hint != null) {
-                com.bolt.browser.util.MenuCards.explainRow(h.itemView,
-                        BaseListActivity.this, r.title, r.hint);
-            }
+            // v1.4.37-beta21 (P4, serial audit) — THE HINT SURVIVES: the old
+            // shape installed explainRow's listener here and the generic
+            // long-click fallback below immediately OVERWROTE it — the
+            // "every button explains itself" hint could never fire (a
+            // long-press just opened the row). The one listener below owns
+            // all three tiers now: longClick, the hint toast, the click
+            // fallback.
             if (r.sub != null) {
                 h.sub.setText(r.sub);
                 h.sub.setVisibility(View.VISIBLE);
@@ -616,6 +619,14 @@ public abstract class BaseListActivity extends AppCompatActivity {
             }
             h.itemView.setOnLongClickListener(v -> {
                 if (r.longClick != null) return r.longClick.onLongClick(v);
+                if (r.hint != null) {
+                    // the explainer toast, inline (explainRow would re-set
+                    // this very listener)
+                    try { com.bolt.browser.util.Ui.tap(v); } catch (Throwable ignored) {}
+                    try { com.bolt.browser.util.Fx.toast(BaseListActivity.this,
+                            r.title + " — " + r.hint); } catch (Throwable ignored) {}
+                    return true;
+                }
                 if (r.click != null) { r.click.onClick(v); return true; }
                 return false;
             });

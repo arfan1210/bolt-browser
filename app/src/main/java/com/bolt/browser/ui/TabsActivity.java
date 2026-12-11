@@ -568,6 +568,15 @@ public class TabsActivity extends AppCompatActivity {
     protected void attachDeckHalo(View v, float cornerDp) {
         try {
             if (v == null) return;
+            // v1.4.37-beta21 (P4, serial audit) — THE ONE-LISTENER LAW: every
+            // rebind (the 700ms favicon poller's notifyDataSetChanged among
+            // them) used to APPEND another attach listener — an unbounded
+            // list on a live row. The previous listener is removed first;
+            // the map keys weakly so a dead view can never hold one.
+            View.OnAttachStateChangeListener prev = haloDetach.get(v);
+            if (prev != null) {
+                try { v.removeOnAttachStateChangeListener(prev); } catch (Throwable ignored) {}
+            }
             detachDeckHalo(v);
             com.bolt.browser.util.BoltTabHighlightDrawable halo =
                     new com.bolt.browser.util.BoltTabHighlightDrawable(
@@ -578,13 +587,15 @@ public class TabsActivity extends AppCompatActivity {
             v.setForeground(new android.graphics.drawable.InsetDrawable(
                     halo, Fx.dp(this, 2)));
             if (deckLifecycleHalted) halo.stop(); else halo.start();
-            v.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            View.OnAttachStateChangeListener l = new View.OnAttachStateChangeListener() {
                 @Override public void onViewAttachedToWindow(View vv) { }
                 @Override public void onViewDetachedFromWindow(View vv) {
                     vv.removeOnAttachStateChangeListener(this);
                     detachDeckHalo(vv);
                 }
-            });
+            };
+            haloDetach.put(v, l);
+            v.addOnAttachStateChangeListener(l);
         } catch (Throwable ignored) {}
     }
 
@@ -597,6 +608,12 @@ public class TabsActivity extends AppCompatActivity {
             if (h != null) h.stop();
         } catch (Throwable ignored) {}
     }
+
+    /** v1.4.37-beta21 (P4, serial audit) — the per-view halo detach listener
+     *  (the one-listener law above): weak keys, so recycled views never
+     *  leak their old listeners. */
+    private final java.util.WeakHashMap<View, View.OnAttachStateChangeListener>
+            haloDetach = new java.util.WeakHashMap<>();
 
     /** the battery law's pause half: EVERY instance stops (whichever
      *  surfaces were wearing them — cards, group rows, sheet rows). */
@@ -3953,7 +3970,11 @@ public class TabsActivity extends AppCompatActivity {
                         int idx = tm.tabs.indexOf(t);
                         if (idx >= 0) tm.close(idx);
                         int pos = rv.getChildAdapterPosition(card);
-                        adapter.reloadRemoved(pos >= 0 ? pos : 0);
+                        // v1.4.37-beta21 (P4, serial audit) — a recycled
+                        // holder mid-animation reports -1; the old fall-to-0
+                        // animated the FIRST row away. Full reload instead.
+                        if (pos >= 0) adapter.reloadRemoved(pos);
+                        else adapter.reload();
                         showUndoSnack();     // v1.3.36
                     }).start();
         } catch (Throwable ignored) {
@@ -4241,7 +4262,15 @@ public class TabsActivity extends AppCompatActivity {
                     int idx = tm.tabs.indexOf(t);
                     if (idx >= 0) {
                         tm.close(idx);
-                        adapter.reloadRemoved(Math.max(0, pos));
+                        // v1.4.37-beta21 (P4, serial audit) — a GROUP
+                        // MEMBER never rode the main grid's items, so
+                        // posOf returns -1 here and the old Math.max(0,pos)
+                        // animated row 0 away (a blank hole + a stale
+                        // notify that could surface as Inconsistency
+                        // crashes on scroll). No row of its own -> full
+                        // reload, never a wrong-row animation.
+                        if (pos >= 0) adapter.reloadRemoved(pos);
+                        else adapter.reload();
                         showUndoSnack();
                     }
                 }));
@@ -4773,7 +4802,11 @@ public class TabsActivity extends AppCompatActivity {
                 int idx = tm.tabs.indexOf(t);
                 if (idx >= 0) {
                     tm.close(idx);
-                    adapter.reloadRemoved(Math.max(0, gpos));
+                    // v1.4.37-beta21 (P4, serial audit) — the member-close
+                    // law: -1 means the tab never had a grid row; a full
+                    // reload, never a wrong-row animation (see tabOptions).
+                    if (gpos >= 0) adapter.reloadRemoved(gpos);
+                    else adapter.reload();
                     showUndoSnack();
                 }
                 groupTabs.remove(pos);
