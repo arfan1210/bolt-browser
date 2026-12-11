@@ -506,12 +506,11 @@ BoltChrome.onConsoleMessage feeds the console (MAIN client only — the
 popup children keep their console-silent law); the request path feeds
 every http(s) verdict (allow / block / redirect:kind, the early-exit
 allows included); DevToolsActivity carries the four tabs — Console
-(level filters, copy/clear, the live EVAL prompt echoing the result) /
-Network (All+Blocked filters, verdict-colored rows, the full URL on tap)
-/ Elements (the pick door + the picked history) / Page (URL, host, UA,
-JS) — MAIN process only (hidden in incognito); the 3-dot row retires
-"Inspect elements" for "Developer tools". The publisher: beta19's
-edition of the standing dual-publish law.
+(filters + the live EVAL prompt), Network (verdict-colored rows + the
+full URL on tap), Elements (the pick door + the history), Page (URL,
+host, UA, JS) — MAIN process only (hidden in incognito); the 3-dot row
+retires "Inspect elements" for "Developer tools". The publisher:
+beta19's edition of the standing dual-publish law.
 
 **v1.4.37-beta18 — THE 4×3 + FONTS + TAB-SAFETY + EASIER-CLOSE + uBO
 ROUNDS** (era form, 2026-12-11; full mechanics: test_v1438.py the 110th
@@ -532,9 +531,10 @@ API, the ##^ skip, the download-only catalog (Peter Lowe + the uBO
 quick fixes), the per-page block log).
 
 **v1.4.37-beta17 — THE SQUARE-ER + ONE-RHYTHM + SECURITY + LAG-DIET +
-VISUAL-AUDIT ROUND** (era form, 2026-12-11; full mechanics: test_v1437r
-the 109th rung + CHANGELOG [1.4.37-beta17]; versionCode 164, FIELD-FIRST
-pre-release on BOTH repos): the square-er tiles + the one-rhythm lists
+VISUAL-AUDIT ROUND** (the forty-seventh session compressed to era form,
+2026-12-11; full mechanics: test_v1437r the 109th rung + CHANGELOG
+[1.4.37-beta17]; versionCode 164, FIELD-FIRST pre-release on BOTH
+repos; the plans carried the beta17 edition): the square-er tiles + the one-rhythm lists
 (the 38/16 spacing law), the restore-clock dock glyph + "Remove folder",
 the security round (the GM origin gate, the incognito wipe, the file VIEW
 gate, the favicon host law), the lag diet (the off-main save, the trash
@@ -550,18 +550,29 @@ dock-defaults migration + the editability proof (QsDockProbe's 8 tests,
 the suite at 65), the responsiveness round (the Motion tiers, NEW_TAB
 520ms).
 
+**v1.4.37-beta15 — THE SMALLER-TILE + DOCK-BAR ROUND** (era form,
+2026-12-11; full mechanics: test_v1437p the 107th rung + CHANGELOG
+[1.4.37-beta15]; versionCode 163, FIELD-FIRST pre-release on BOTH repos):
+THE RESPONSIVENESS ROUND (the maintainer's field report: "the browser
+feels a bit sluggish…"): the press feedback lands at its designed
+110/160ms again, the sheet morphs + activity transitions stop dragging,
+the READ-THE-MARK law stays owned by LightningFx's baselines (STARTUP
+keeps its long readable run; only NEW_TAB trimmed to 520ms); the
+dock-defaults migration (the promised three-slot line), the QS
+suggestion pill family, the surface-sheet re-render law.
+
 **v1.4.37-beta14 — THE VISUAL-AUDIT ROUND** (era form, 2026-12-11;
-full mechanics: test_v1437o.py the 106th rung + CHANGELOG
-[1.4.37-beta14]; versionCode 161, PUBLISHED, source id 475637619):
-the one-dimension law (Ui.tileSide + zenTile everywhere + the shared
+full mechanics: test_v1437o the 106th rung + CHANGELOG
+[1.4.37-beta14]; versionCode 161, PUBLISHED, source id 475637619): the
+one-dimension law (Ui.tileSide + zenTile everywhere + the shared
 geometry helpers), the resolution-first even spread, the 42-tile
 catalog, the three-slot dock, the sooner-commit dismiss, the
 read-the-mark pacing, the global component-family audit.
 
 **v1.4.37-beta13 — THE DOCK-TILE ROUND** (era form; test_v1437n.py
-the 105th rung; versionCode 160, PUBLISHED on both repos): the
-three-tile last line (the customizable middle slot), the square-ish
-grid geometry, the in-sheet grid editor.
+the 105th rung; versionCode 160, PUBLISHED): the three-tile last line
+(the customizable middle slot), the square-ish grid geometry, the
+in-sheet grid editor.
 
 **v1.4.37-beta12 — THE MATRIX ROUND** (era form; full mechanics:
 test_v1437m.py the 104th rung + CHANGELOG [1.4.37-beta12]; versionCode
@@ -592,7 +603,7 @@ swallowed; startswith() + post-conditions BEFORE the write is the law.
 **v1.4.37-beta10 — THE MAINTAINER'S FOUR-TASK ROUND** (era form, 2026-12-10;
 full mechanics: test_v1437k.py the 102nd rung + CHANGELOG
 [1.4.37-beta10]): the merged ONE-SURFACE settings menu (the Search pill
-opens the hub focused), the home-footprint badge fix, the theme-accordance
+opens the hub focused), the HOME-FOOTPRINT badge fix, the theme-accordance
 law (ZenTokens.accent reads the live accent), the zen action sheet +
 the new-tab-in-group door. ENVIRONMENT: the sixth recycle — the toolchain
 rebuilt lossless via setup_toolchain.sh.
@@ -900,57 +911,50 @@ the Web chip; the popups.
   Fade; Snap disintegrate — the menus close into dust, the toolbars dust
   as they hide on scroll; a mid-drag close disintegrates from the
   finger's position; the Motion-Off tier still snaps instantly), THE
-  BLANK PAGE (a load or a tab switch painting blank until a scroll —
-  the pre-raster retire), THE AD BLOCK (superadblocktest.com again:
-  the failed-request law should move the score from the 3% cosmetic
-  floor to the EasyList+EasyPrivacy network family's real coverage;
-  enabling Peter Lowe's + the uBO family + AdGuard Mobile from the
-  SHIELD sheet (the QS shield tile opens it) pushes it further; a
-  hand-written `example.com##+js(set-constant, ads, true)` site filter
-  still works), THE ELEMENT PICKER (the Shield sheet's "Block
-  elements": drag highlights, tap locks, Block/Wider/Preview/Cancel),
-  and THE DEVTOOLS (the 3-dot's "Developer tools": the console's eval
-  prompt, the network verdicts, the element picks).
+  BLANK PAGE (a load or a tab switch painting blank until a scroll),
+  THE AD BLOCK (superadblocktest.com again: the failed-request law
+  should move the score from the 3% cosmetic floor to EasyList +
+  EasyPrivacy's real network coverage; enabling Peter Lowe's + the uBO
+  family + AdGuard Mobile from the SHIELD sheet pushes it further), THE
+  ELEMENT PICKER (the Shield sheet's "Block elements": drag highlights,
+  tap locks, Block/Wider/Preview/Cancel), and THE DEVTOOLS (the 3-dot's
+  "Developer tools": the console's eval prompt, the network verdicts,
+  the element picks).
 - THE BREAKTHROUGH QoL CANDIDATES (the beta19 suggestions edition —
   the modern class, replacing the beta18 list): [1] THE COMMAND
-  PALETTE — a long-press on the omnibox (or a QS dock slot) opens a
-  Spotlight-style search across tabs, bookmarks, history AND settings
-  rows + quick actions (everything indexed on-device, one field, one
-  tap); [2] SPLIT VIEW — two live tabs side by side on one screen
-  (landscape/large devices; the media-carryover machinery already
-  keeps multiple WebViews alive); [3] "ASK THIS PAGE" — Bolt AI's
-  chat grounded on the LIVE page (RAG over the extracted text with
-  inline citations back to the sections; the on-device extraction
-  already exists for the reader); [4] SMART TAB GROUPS — one tap
-  clusters the open tabs by topic (on-device host + title keyword
-  clustering — no cloud, one pass, undoable); [5] SESSION REWIND — a
-  time slider over the switch-snap store + the session log (scrub the
-  board back to how it looked 10 minutes ago; both stores already
-  exist); [6] THE FOLLOW READER — RSS/Atom discovery on the sites you
-  browse, surfaced as a living folder on the speed dial; [7] SITE
-  BOOSTS — a no-code per-site CSS/JS editor (the userscript engine
-  already runs the code; this gives it a UI — "hide this, make the
-  text bigger, always dark here"); [8] PREFETCH ON INTENT — hovering
-  a link on the speed dial + a hard press pre-warms the target's
-  critical resources before the finger lifts (the WebPool prewarm
-  machinery reused at link scope).
+  PALETTE — a long-press on the omnibox opens a Spotlight-style
+  search across tabs, bookmarks, history AND settings rows + quick
+  actions (all on-device, one field, one tap); [2] SPLIT VIEW — two
+  live tabs side by side on one screen (landscape/large devices; the
+  media-carryover machinery already keeps multiple WebViews alive);
+  [3] "ASK THIS PAGE" — Bolt AI's chat grounded on the LIVE page (RAG
+  over the extracted text with inline citations; the on-device
+  extraction already exists for the reader); [4] SMART TAB GROUPS —
+  one tap clusters the open tabs by topic (on-device host + title
+  keyword clustering — no cloud, undoable); [5] SESSION REWIND — a
+  time slider over the switch-snap store + the session log (both
+  stores already exist); [6] THE FOLLOW READER — RSS/Atom discovery
+  on the sites you browse, surfaced as a living folder on the speed
+  dial; [7] SITE BOOSTS — a no-code per-site CSS/JS editor (the
+  userscript engine already runs the code; this gives it a UI);
+  [8] PREFETCH ON INTENT — a hard press on a speed-dial link
+  pre-warms the target's critical resources before the finger lifts
+  (the WebPool prewarm machinery reused at link scope).
 - (carried) THE uBO FOLLOW-UPS: the trusted-scriptlet family,
   json-prune; the "why is this blocked?" tap on a log row; uBO's
   per-site SWITCHES pane (no-scriptlet / no-large-media); the $csp
   approximation.
 - (carried) THE AUDIT'S REMAINING MED ITEMS (the cold-start round): the
   2s warm-latch timeout on slow storage + Prefs' synchronous first
-  parse (history is 2000 entries) — both want the staging pattern the
-  tabs.json restore already rides (off-main warm at app start).
+  parse — both want the staging pattern the tabs.json restore rides.
 - (carried) THE BETA16→17 GEOMETRY CARRY: the 3-dot page grid stays the
-  fixed-side even spread (its tiles cannot widen) — if the field reads
-  it as tighter than the QS matrix, that is this trade.
+  fixed-side even spread — if the field reads it as tighter than the
+  QS matrix, that is this trade.
 - (carried) THE FONTSCALE FOLLOW-UP: the compact anatomy clips the
-  sub's bottom a few dp at fontScale ≥1.15 on the tightest screens; a
+  sub's bottom at fontScale ≥1.15 on the tightest screens; a
   fontScale-compensated side (capped ×1.3) is the candidate fix.
 - (carried) The QR field photo re-upload; the Tier-2 inline sliders; the
-  deep settings' per-ROW search links; the tile pool's per-site rows;
-  the filter snapshot refresh (the APK-size lever).
+  deep settings' per-ROW search links; the filter snapshot refresh.
 
 
 ## License

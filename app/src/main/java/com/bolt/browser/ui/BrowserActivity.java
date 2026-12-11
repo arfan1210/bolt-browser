@@ -1107,22 +1107,6 @@ public class BrowserActivity extends AppCompatActivity {
 
     @Override
     protected void onResume() {
-        // v1.4.37-beta19 (P4) — THE DEVTOOLS PICK DOOR: the DevTools
-        // Elements tab's Pick button set the flag on its way out; the
-        // browser arms the classic inspector on the live page the moment
-        // it resumes (one shot — the flag clears on read)
-        try {
-            if (com.bolt.browser.util.DevLog.consumePick()) {
-                flRoot.post(() -> {
-                    try {
-                        Tab pt = activeTab();
-                        if (pt != null && !pt.isHome && pt.web != null)
-                            startInspector();
-                        else Fx.toast(BrowserActivity.this, "Open a website first");
-                    } catch (Throwable ignored) {}
-                });
-            }
-        } catch (Throwable ignored) {}
         // v1.4.37-beta7 (P6) — THE IGNITION STRIKE (the spec §7): once per
         // PROCESS (LightningFx's own guard — a warm resume never re-strikes);
         // non-blocking — the overlay rides the decor while the chrome, the
@@ -1197,6 +1181,23 @@ public class BrowserActivity extends AppCompatActivity {
             // v1.4.31 — the 30-minute idle-only audit (the trim-driven
             // check below covers the pressure moments; see cacheAuditTick)
             ui.postDelayed(cacheAuditTick, 30 * 60 * 1000L);
+        } catch (Throwable ignored) {}
+
+        // v1.4.37-beta19 (P4) — THE DEVTOOLS PICK DOOR: the DevTools
+        // Elements tab's Pick button set the flag on its way out; the
+        // browser arms the classic inspector on the live page the moment
+        // it resumes (one shot — the flag clears on read)
+        try {
+            if (com.bolt.browser.util.DevLog.consumePick()) {
+                flRoot.post(() -> {
+                    try {
+                        Tab pt = activeTab();
+                        if (pt != null && !pt.isHome && pt.web != null)
+                            startInspector();
+                        else Fx.toast(BrowserActivity.this, "Open a website first");
+                    } catch (Throwable ignored) {}
+                });
+            }
         } catch (Throwable ignored) {}
         // v1.4.31 — THE PERF LAUNCH LINE (one-shot per activity instance):
         // onCreate -> first onResume, the honest launch number the field
@@ -8428,45 +8429,6 @@ public class BrowserActivity extends AppCompatActivity {
             // (animated insets racing the slide) is what painted the
             // "black rectangle ghost" strip.
             applyContentInsets(false);
-            // v1.4.37-beta19 (P1) — THE SNAP-BARS ARM (the maintainer's
-            // ask: "while scrolling the toolbars disintegrate animation"):
-            // when the transition pref says Snap, the bars' pixels turn to
-            // dust and the bars snap away beneath it (no slide to fight
-            // the particles). The fade/slide tiers keep the delayed beat.
-            boolean snapStyle = animate
-                    && com.bolt.browser.util.TransitionFx.isSnap(this)
-                    && com.bolt.browser.util.Motion.enabled(this);
-            if (snapStyle) {
-                ui.post(() -> {
-                    try {
-                        if (barsShown) return;   // flipped back inside the beat
-                        final View tgS = findViewById(R.id.top_group);
-                        final View bbS = findViewById(R.id.bottombar);
-                        boolean flipS = urlBarAtBottom();
-                        com.bolt.browser.util.TransitionFx.snapBars(tgS, bbS, () -> {
-                            try {
-                                if (tgS != null) {
-                                    float off = tgS.getHeight();
-                                    if (off == 0f) off = Fx.dp(BrowserActivity.this, 62);
-                                    tgS.setTranslationY(flipS ? off : -off);
-                                }
-                                if (bbS != null) {
-                                    float off = bbS.getHeight();
-                                    if (off == 0f) off = Fx.dp(BrowserActivity.this, 56);
-                                    bbS.setTranslationY(flipS ? -off : off);
-                                }
-                                View shS = findViewById(R.id.dl_shelf);
-                                if (shS != null && shS.getVisibility() == View.VISIBLE) {
-                                    float soff = shS.getHeight();
-                                    if (soff == 0f) soff = Fx.dp(BrowserActivity.this, 56);
-                                    shS.setTranslationY(soff);
-                                }
-                            } catch (Throwable ignored) {}
-                        });
-                    } catch (Throwable ignored) {}
-                });
-                return;
-            }
             if (animate) {
                 ui.postDelayed(() -> {
                     try {
@@ -8477,6 +8439,39 @@ public class BrowserActivity extends AppCompatActivity {
                         View tg2 = findViewById(R.id.top_group);
                         View bb2 = findViewById(R.id.bottombar);
                         boolean flip2 = urlBarAtBottom();
+                        // v1.4.37-beta19 (P1) — THE SNAP-BARS ARM (the
+                        // maintainer's ask: "while scrolling the toolbars
+                        // disintegrate animation"): when the transition
+                        // pref says Snap, the bars' pixels turn to dust and
+                        // the translations snap away beneath it (no slide
+                        // to fight the particles). The dust rides the SAME
+                        // ghost-kill beat — the inset already landed covered.
+                        if (com.bolt.browser.util.TransitionFx.isSnap(
+                                BrowserActivity.this)
+                                && com.bolt.browser.util.Motion.enabled(
+                                        BrowserActivity.this)) {
+                            com.bolt.browser.util.TransitionFx.snapBars(tg2, bb2, () -> {
+                                try {
+                                    if (tg2 != null) {
+                                        float off = tg2.getHeight();
+                                        if (off == 0f) off = Fx.dp(BrowserActivity.this, 62);
+                                        tg2.setTranslationY(flip2 ? off : -off);
+                                    }
+                                    if (bb2 != null) {
+                                        float off = bb2.getHeight();
+                                        if (off == 0f) off = Fx.dp(BrowserActivity.this, 56);
+                                        bb2.setTranslationY(flip2 ? -off : off);
+                                    }
+                                    View shS = findViewById(R.id.dl_shelf);
+                                    if (shS != null && shS.getVisibility() == View.VISIBLE) {
+                                        float soff = shS.getHeight();
+                                        if (soff == 0f) soff = Fx.dp(BrowserActivity.this, 56);
+                                        shS.setTranslationY(soff);
+                                    }
+                                } catch (Throwable ignored) {}
+                            });
+                            return;
+                        }
                         long barMs = com.bolt.browser.util.Motion.ms(
                                 BrowserActivity.this, 70L);
                         // the Motion-Off tier: snap the bars away exactly

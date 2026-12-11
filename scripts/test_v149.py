@@ -188,8 +188,13 @@ for h in ("On this page", "Save & capture",
 # tile), BoltAi.open (the QS Bolt AI tile), confirmExit (the QS dock's
 # Close Bolt power button). All checked in the QUICK SETTINGS segment
 # (qs) below; the surviving page rows stay pinned here.
+# v1.4.37-beta19 DATED RE-POINT (2026-12-11, the DevTools round): the
+# page menu's "Inspect elements" row became "Developer tools" (the
+# DevToolsActivity door — the console + network + elements surface);
+# startInspector itself survives (the DevTools Elements tab's pick door
+# arms it via onResume) but no longer rides the 3-dot rows.
 for probe in ("showOutline", "translatePage", "translateScreen",
-              "startInspector", "startTts",
+              "startTts",
               "addBookmark", "addShortcut",
               "showSavePageSheet", "WatchLaterActivity", "AuthenticatorActivity",
               "PasswordVaultActivity",

@@ -135,10 +135,12 @@ need("com.bolt.browser.util.TransitionFx.dismissSheet(quickSheet);" in BA,
      "the plain door — the dust never fights a re-shown sheet)")
 need("com.bolt.browser.util.TransitionFx.dismissSheet(sheetDialog);" in BA,
      "dismissAllOverlays: the main menu's close rides the family")
-need("com.bolt.browser.util.TransitionFx.isSnap(this)" in BA
-     and "com.bolt.browser.util.TransitionFx.snapBars(tgS, bbS," in BA,
+need("com.bolt.browser.util.TransitionFx.isSnap(" in BA
+     and "com.bolt.browser.util.TransitionFx.snapBars(tg2, bb2," in BA
+     and "ui.postDelayed(() -> {" in BA,
      "hideBarsNow carries THE SNAP-BARS ARM (the toolbars disintegrate "
-     "as they hide on scroll — the snap tier only)")
+     "as they hide on scroll — the snap tier only, riding the same "
+     "ghost-kill 50ms beat as the slide)")
 need('"Transitions"' in APPEAR
      and "com.bolt.browser.util.TransitionFx.PREF" in APPEAR,
      "Appearance -> Transitions: the three-way picker (the default "

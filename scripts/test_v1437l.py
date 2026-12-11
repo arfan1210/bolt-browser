@@ -334,7 +334,10 @@ need("LinearLayout row = new LinearLayout(a);" in ccs
      and 'row.setOrientation(LinearLayout.HORIZONTAL)' in ccs
      and "for (int i = 0; i < colors.length; i++)" in ccs,
      "ALL the colour dots ride ONE horizontal line (no wrapping)")
-need("dRef[0].dismiss();" in ccs and "onPick.pick(idx);" in ccs,
+# v1.4.37-beta19 DATED RE-POINT (the transition family): the sheet
+# family's button dismisses route through the transition router now —
+# the Slide tier inside it router is the same dismiss
+need("TransitionFx.dismissSheet(dRef[0]);" in ccs and "onPick.pick(idx);" in ccs,
      "a tap picks + dismisses (the picker family's contract)")
 go = TABS.split("protected void groupOptions")[1][:3400]
 need("Ui.choiceSheetColors(TabsActivity.this, getString(R.string.group_color)," in go,

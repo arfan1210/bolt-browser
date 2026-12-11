@@ -63,6 +63,7 @@ os.chdir(ROOT)
 BA = read("app/src/main/java/com/bolt/browser/ui/BrowserActivity.java")
 XML = read("app/src/main/res/layout/activity_browser.xml")
 UI = read("app/src/main/java/com/bolt/browser/util/Ui.java")
+TFX_ = read("app/src/main/java/com/bolt/browser/util/TransitionFx.java")
 FX = read("app/src/main/java/com/bolt/browser/util/LightningFx.kt")
 TC = read("app/src/main/res/drawable/bg_tabcount.xml")
 DEEP = read("app/src/main/java/com/bolt/browser/ui/DeepSettingsActivity.java")
@@ -165,8 +166,13 @@ need("SwipeDismissLayout wrap = new SwipeDismissLayout(a);" in swv
 menuDl = BA.split("protected void showSheetMenu(String title, View header,")[1][:9000]  # beta18: the site-font render grew the method
 need("SwipeDismissLayout wrap =" in menuDl and "wrap.bind(d);" in menuDl,
      "the menu sheets' own renderer wraps too (3-dot + site + surface)")
-need("class SwipeDismissLayout" in UI and "Motion.ms(getContext(), 200L)" in UI,
-     "the dragged exit is Motion-scaled")
+# v1.4.37-beta19 DATED RE-POINT (the transition family): the dragged
+# exit moved into TransitionFx.dismissDragged (the Slide tier keeps the
+# door's exact historic exit; the Motion scale lives there now)
+need("class SwipeDismissLayout" in UI
+     and "TransitionFx.dismissDragged(dialog, this);" in UI
+     and "Motion.ms(content.getContext(), 200L)" in TFX_,
+     "the dragged exit is Motion-scaled (the transition router)")
 
 print()
 print("D. THE LIGHTNING UPGRADE (T4 — beta13 re-point: the bolt-zoom family")
