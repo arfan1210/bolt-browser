@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_v1439.py — the v1.4.37-beta19 gate (THE TRANSITION FAMILY + THE
 PRE-RASTER RETIRE + THE FAILED-REQUEST LAW + THE SHIELD CENTER + THE
-ELEMENT PICKER + THE DEVTOOLS; versionCode 167 / versionName
+ELEMENT PICKER + THE DEVTOOLS; versionCode 168 / versionName
 "1.4.37-beta19"). The maintainer's round asks:
 
   A  P1 — THE TRANSITION FAMILY ("the closing animations using the thanos
@@ -114,8 +114,11 @@ need("if ((col >>> 24) < 96) continue;" in TFX
      and "Bitmap.createBitmap(v.getWidth(), v.getHeight()," in TFX,
      "THE SAMPLER: rasterize once, transparent samples never dust "
      "(alpha floor 96 since beta20's finer-dust round)")
-need("(rowFrac * 240f + rnd.nextFloat() * 60f)" in TFX,
-     "the stagger: the dust sweeps BOTTOM-UP (the snap feel)")
+# v1.4.37-beta21 dated re-point: the snap stagger became THE WIPE — the
+# leave-time rides the X position (left first, right last) and the drift
+# blows along the sweep; test_v1441's C pins the wipe law.
+need("(xFrac * spanMs + rnd.nextFloat() * 45f)" in TFX,
+     "the stagger: the dust sweeps LEFT-TO-RIGHT (the beta21 wipe law)")
 need("parent.addView(ov, nlp);" in TFX
      and "ov.setTranslationY(target.getTranslationY());" in TFX,
      "THE GEOMETRY LAW: the overlay rides the target's own parent, laid "
@@ -127,9 +130,9 @@ need("setVisibility" not in _snapsrc,
      "the bars' VISIBILITY is never touched by the dust (the show door "
      "must be able to bring them back)")
 need("new Particle();" in TFX
-     and "sample(anchor, SHEET_CAP);" in TFX
-     and "sample(topBar, BAR_CAP)" in TFX
-     and "sample(bottomBar, BAR_CAP)" in TFX,
+     and "sample(anchor, SHEET_CAP, 260f)" in TFX
+     and "sample(topBar, BAR_CAP, 150f)" in TFX
+     and "sample(bottomBar, BAR_CAP, 150f)" in TFX,
      "THE BOUNDS: the particle caps (beta20's finer-dust round doubled "
      "them: SHEET_CAP 1440 / BAR_CAP 560 — the beta19 720/300 pin moved "
      "with a dated note)")
@@ -193,13 +196,20 @@ need('return rd.isEmpty() ? empty()' not in BA,
 need('"ublockmain"' in FE and "filters/filters.txt" in FE
      and '"ublockmobile"' in FE and "filters/filters-mobile.txt" in FE
      and '"ublockprivacy"' in FE and "filters/privacy.txt" in FE
-     and '"adguardmobile"' in FE and "android/filters/11_optimized.txt" in FE,
-     "THE CATALOG GROWS: the full uBO family + AdGuard Mobile (verified "
-     "live URLs, download-only, default OFF)")
+     # v1.4.37-beta21 dated re-point: peterlowe and adguardmobile LEFT the
+ # catalog — both BUNDLED now (default ON); the catalog keeps the uBO
+ # family and grows the HaGeZi Ultimate power tier. test_v1441's B3 pins
+ # the bundle.
+ and '"hageziult"' in FE and "ultimate.txt" in FE,
+     "THE CATALOG after beta21: the full uBO family + the HaGeZi power "
+     "tier (peterlowe/adguardmobile ride BUNDLED now)")
 need('"100000" },\n            { "ublockmobile"' in FE
      and '"8000" },\n            { "ublockprivacy"' in FE,
      "the new entries carry their own per-key size guards")
-need("AdGuard Mobile ads (optimized)" in THIRD,
+# v1.4.37-beta21 dated re-point: the download-only row moved to the
+# BUNDLED table with its plain name; the HaGeZi row is new.
+need("AdGuard Mobile Ads filter, optimized build" in THIRD
+     and "HaGeZi's Multi PRO DNS blocklist" in THIRD,
      "THIRDPARTY carries the new lists' attribution")
 
 print("D. THE SHIELD CENTER (P3b)")
@@ -284,9 +294,9 @@ need("if (!incognito) {" in BA.split('getString(R.string.dev_tools)')[0][-400:],
 
 print("G. THE VERSION PINS")
 print("-" * 64)
-need("versionCode 167" in GRADLE
-     and 'versionName "1.4.37-beta20"' in GRADLE,
-     "the badge pins versionCode 167 / versionName 1.4.37-beta19")
+need("versionCode 168" in GRADLE
+     and 'versionName "1.4.37-beta21"' in GRADLE,
+     "the badge pins versionCode 168 / versionName 1.4.37-beta19")
 
 print()
 if FAILS:

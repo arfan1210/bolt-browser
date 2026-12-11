@@ -2,7 +2,7 @@
 """test_v1440.py — the v1.4.37-beta20 gate (THE AD-BLOCK VERDICT ROUND +
 THE SNAP-PANEL ROUND + THE EDITABLE-DEVTOOLS ROUND + THE DARK-INPUT ROUND +
 THE STALL-BUDGET PERF ROUND + THE SMART-GROUPS/SITE-BOOST QoL ROUND;
-versionCode 167 / versionName "1.4.37-beta20"). The maintainer's round asks:
+versionCode 168 / versionName "1.4.37-beta21"). The maintainer's round asks:
 
   A  P1 — THE AD-BLOCK VERDICT (the field corpse: "the adblock test is
      still terrible, with all the filters on, it only blocks 12%.
@@ -150,13 +150,25 @@ need("THE CRASH-PROOF RELOAD LAW" in FE and "ready = false;" in FE
 need("loadInner" in FE and "the guaranteed floor" in FE,
      "a parse Throwable re-parses the two bundled lists (the floor)")
 print("A4. THE CATALOG VERDICT (Peter Lowe's guard + the AdGuard family)")
-need('"40000"' in FE, "Peter Lowe's guard is 40,000 (the live 70,939 B list "
-     "the 100,000 guard rejected on every enable)")
+# v1.4.37-beta21 dated re-point: Peter Lowe left the catalog for the
+# BUNDLED set (default on) — the guard is now the per-key
+# builtinGuard("peterlowe") 40,000; the catalog's "40000" string left
+# with the entry. The law survives in test_v1441's B3.
+need('case "peterlowe": return 40_000L;' in FE,
+     "Peter Lowe's guard is 40,000 (bundled since beta21 — the live "
+     "70,939 B list the 100,000 guard rejected on every enable)")
 need('"adguardbase"' in FE and "2_optimized.txt" in FE
      and '"1500000"' in FE,
      "AdGuard Base (2_optimized) rides the catalog (guard 1.5 MB)")
-need('"adguardmtrack"' in FE and "16_optimized.txt" in FE,
-     "AdGuard Mobile tracking (16_optimized) rides the catalog")
+# v1.4.37-beta21 dated re-point: the beta19 "adguardmtrack" entry
+# pointed at AdGuard filter id 16 — the FRENCH filter, not mobile
+# tracking (+1 probe host). Retired in beta21: the honest successors
+# are the BUNDLED agurltrack/agcookie/hzpro and the catalog's power
+# tier HaGeZi Ultimate ("hageziult"); the law survives in test_v1441's
+# B3.
+need('"hageziult"' in FE and "ultimate.txt" in FE,
+     "the catalog's tracking/power tier after beta21 (HaGeZi Ultimate "
+     "replaces the French-behind-the-wrong-name id-16 entry)")
 print("A5. THE DEAD-HOST LAW")
 need("THE DEAD-HOST LAW" in FE and 'hs.put("Content-Encoding", "gzip")' in FE,
      "the block answers gzip-poisoned (the decoder fails the load)")
@@ -273,9 +285,9 @@ need("Apply CSS now" in BA,
 print()
 print("F. THE VERSION PINS")
 print("-" * 64)
-need("versionCode 167" in GRADLE, 'versionCode 167 (app/build.gradle)')
-need('versionName "1.4.37-beta20"' in GRADLE,
-     'versionName "1.4.37-beta20" (app/build.gradle)')
+need("versionCode 168" in GRADLE, 'versionCode 168 (app/build.gradle)')
+need('versionName "1.4.37-beta21"' in GRADLE,
+     'versionName "1.4.37-beta21" (app/build.gradle)')
 
 print()
 if FAILS:

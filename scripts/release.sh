@@ -1016,6 +1016,25 @@ python3 scripts/test_v1439.py
 # the dark accord), THE DARK-INPUT ROUND (the input island law + the
 # cache heal), and THE QoL ROUND (smart tab groups + site boost)
 python3 scripts/test_v1440.py
+
+# ---- v1.4.37-beta21 — the 113th rung: THE JS NET-GUARD (the field
+# verdict was never the engine — the bare no-cors probe fetch resolves
+# at HEADERS; fetch/sendBeacon/WebSocket wrappers reject with the exact
+# uBO dead-host signals through the synchronous netAsk bridge), THE
+# PROBE-TRUTH ROUND (the unknown-type law — EasyPrivacy's
+# *$ping,third-party catch-all corpse; $removeparam scope-truth; THE
+# DNS-GRADE BUNDLE — five more bundled default-on lists incl. HaGeZi
+# Multi PRO: 446/482 = 92.5% with the APK's own lists; the catalog
+# swap — the "adguardmtrack" French mislabel retired for HaGeZi
+# Ultimate), THE WIPE+DISINTEGRATE LAW (the dust front sweeps
+# left-to-right with the wind, never the all-at-once blast), and THE
+# SERIAL AUDIT ROUND (22 verified fixes from the very beginning of the
+# code in serial: the unique-temp atomic write, the download-queue CME,
+# the active-same-object close law, the Userscripts empty-match crash,
+# the phoenix dead rate caps, the zombie-audio last pause, the
+# AudioContext prune, the wrapMap identity key, the DevLog IO-thread
+# freeze, the CacheGuard stale-done, the hint that never fired, ...)
+python3 scripts/test_v1441.py
 mark gates
 fi
 

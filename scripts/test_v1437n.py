@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1437n.py — the v1.4.37-beta13 gate (THE DOCK-TILE ROUND; versionCode
-160 / versionName "1.4.37-beta20"; the beta13 PRE-RELEASE on BOTH repos,
+160 / versionName "1.4.37-beta21"; the beta13 PRE-RELEASE on BOTH repos,
 /latest keeps serving 150/1.4.36). The maintainer's field round, seven asks:
 
   A  P1 — THE THREE-TILE LAST LINE + THE CUSTOM SLOT: "make the settings,
@@ -29,7 +29,7 @@
      same for the same type of item. Like I am currently in aura theme,
      there is a wide variety of shades of purple used in different
      places breaking immersion, check other modes and fix."
-  H  VERSION PINS + THE DOCS: 167 / 1.4.37-beta20 in build.gradle, the
+  H  VERSION PINS + THE DOCS: 168 / 1.4.37-beta21 in build.gradle, the
      CHANGELOG section, the gate wired into release.sh, the sweep, the
      README session narrative under the 60 KB law
 
@@ -228,7 +228,7 @@ need("colorRow.trailing = swatch" in TABS and "GradientDrawable.OVAL" in TABS,
 need("ItemTouchHelper.LEFT | ItemTouchHelper.RIGHT" in TABS
      and "public void onSwiped(RecyclerView.ViewHolder vh, int dir)" in TABS,
      "swipe-to-delete joins the group sheet's movement flags")
-gsw = TABS.split("protected void openGroupSheet")[1][:6500]
+gsw = TABS.split("protected void openGroupSheet")[1][:8500]  # v1.4.37-beta21: the beta21 member-close comments widened the window
 need("tm.close(idx);" in gsw and "showUndoSnack();" in gsw,
      "the swipe closes through the SAME backend (the 7-day rest + the undo)")
 need('"Group emptied"' in TABS and "ga.notifyItemRemoved(pos);" in TABS,
@@ -305,10 +305,10 @@ need("0xF6F5F2" not in GLASS and "0x131315" not in GLASS,
 print()
 print("H. VERSION PINS + THE DOCS")
 print("-" * 64)
-need("versionCode 167" in GRADLE, "build.gradle versionCode 167")
-need('versionName "1.4.37-beta20"' in GRADLE,
-     'build.gradle versionName "1.4.37-beta20"')
-m = re.search(r"^## \[1\.4\.37-beta20\]", CHANGELOG, re.M)
+need("versionCode 168" in GRADLE, "build.gradle versionCode 168")
+need('versionName "1.4.37-beta21"' in GRADLE,
+     'build.gradle versionName "1.4.37-beta21"')
+m = re.search(r"^## \[1\.4\.37-beta21\]", CHANGELOG, re.M)
 need(m is not None, "the CHANGELOG carries the [1.4.37-beta13] section")
 need("test_v1437n.py" in REL, "the 105th rung wired into release.sh")
 need(REL.find("test_v1437n.py") > REL.find("test_v1437m.py"),
@@ -326,4 +326,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("test_v1437n: ALL GREEN — the dock-tile round pinned (167 / 1.4.37-beta20)")
+print("test_v1437n: ALL GREEN — the dock-tile round pinned (168 / 1.4.37-beta21)")

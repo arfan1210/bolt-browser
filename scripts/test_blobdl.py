@@ -285,9 +285,12 @@ if gm < 0:
 # ELEMENT PICKER's Block button: the in-page picker's floating bar
 # reports the picked selector + its live match count; Java commits it to
 # the per-site zaps and removes the matched set now)
-if ba.count("@JavascriptInterface") != 31:
+# v1.4.37-beta21 dated re-point: 31 -> 32 — the JS NET-GUARD's
+# netAsk verdict channel is the deliberate 32nd (the document-start
+# wrapper's synchronous ask; the beta19 beta20 count was 31).
+if ba.count("@JavascriptInterface") != 32:
     failures.append("BrowserActivity @JavascriptInterface count changed "
-                    f"(expected 31, found {ba.count('@JavascriptInterface')}) — "
+                    f"(expected 32, found {ba.count('@JavascriptInterface')}) — "
                     "the bridge surface must change only deliberately")
 for sig, why in (
         ("public void noteDownloadAnchor(final String href, final String name)",

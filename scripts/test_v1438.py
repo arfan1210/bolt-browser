@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1438.py — the v1.4.37-beta18 gate (THE 4×3 + FONTS + TAB-SAFETY +
-EASIER-CLOSE + uBO ROUND; versionCode 167 / versionName "1.4.37-beta20").
+EASIER-CLOSE + uBO ROUND; versionCode 168 / versionName "1.4.37-beta21").
 The maintainer's round asks:
 
   A  P1 — THE 4×3 MATRIX LAW: "Lets make the quick settings 4*3 matrix
@@ -191,7 +191,12 @@ need("pruneGroupsOf(snapshot);" in TM,
      "closeAll: every emptied folder goes with the sweep")
 need("public void deleteGroup(long id)" in PREFS,
      "Prefs.deleteGroup: the sweep's write half")
-need("Tab t;\n        synchronized (tabs) {\n            if (idx < 0 || idx >= tabs.size()) return;\n"
+# v1.4.37-beta21 dated re-point: close() grew the wasActive capture (the
+# active-same-object law — a tab before the active one no longer switches
+# the user to the next tab); every tm.tabs read stays under the monitor.
+need("Tab wasActive = null;\n        synchronized (tabs) {\n"
+     "            if (idx < 0 || idx >= tabs.size()) return;\n"
+     "            if (active >= 0 && active < tabs.size()) wasActive = tabs.get(active);\n"
      "            t = tabs.remove(idx);\n        }" in TM,
      "close(idx) keeps the v1.4.11 monitor law (every tm.tabs read "
      "under the monitor)")
@@ -280,9 +285,9 @@ need("Peter Lowe" in THIRD and "uBlock filters" in THIRD,
 
 print("F. THE VERSION PINS")
 print("-" * 64)
-need("versionCode 167" in GRADLE
-     and 'versionName "1.4.37-beta20"' in GRADLE,
-     "the badge pins versionCode 167 / versionName 1.4.37-beta18")
+need("versionCode 168" in GRADLE
+     and 'versionName "1.4.37-beta21"' in GRADLE,
+     "the badge pins versionCode 168 / versionName 1.4.37-beta18")
 
 print()
 if FAILS:

@@ -100,9 +100,9 @@ ar_code = strip(ar)
 bai_code = strip(bai)
 
 print("V0 — version + changelog")
-need(re.search(r"versionCode\s+167\b", gradle) is not None, "versionCode 167")
-need(re.search(r'versionName\s+"1\.4\.37-beta20"', gradle) is not None,
-     'versionName "1.4.37-beta20"')
+need(re.search(r"versionCode\s+168\b", gradle) is not None, "versionCode 168")
+need(re.search(r'versionName\s+"1\.4\.37-beta21"', gradle) is not None,
+     'versionName "1.4.37-beta21"')
 need("<item>1.4.24|" in strings, "the 1.4.24 About-changelog entry landed")
 need("stale navigation snapshot" in strings.lower()
      or "resurrects the OLD page" in strings,

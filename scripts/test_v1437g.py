@@ -3,7 +3,7 @@
 
 Pins the complete warm-neutral re-tune of the wip6 neon overhaul (the
 spec's six sections, faithfully replicated in the app's zero-dependency
-view system — versionCode 167 / versionName "1.4.37-beta20", the SECOND
+view system — versionCode 168 / versionName "1.4.37-beta21", the SECOND
 beta6 refresh; the pre-release asset is REPLACED, /latest keeps serving
 150/1.4.36):
 
@@ -61,7 +61,7 @@ beta6 refresh; the pre-release asset is REPLACED, /latest keeps serving
   G  THE POPUP ELIMINATION + THE VERSION PINS: no AlertDialog.Builder in
      the named files (SiteDark / Profiles / Engines / Sessions / History
      / FilterLists / Userscripts / MenuCards) — everything rides
-     Ui.showSheet / Ui.choiceSheet; 167 / 1.4.37-beta20.
+     Ui.showSheet / Ui.choiceSheet; 168 / 1.4.37-beta21.
 """
 import os
 import re
@@ -377,9 +377,9 @@ need("Ui.choiceSheet" in read("app/src/main/java/com/bolt/browser/ui/SiteDarkAct
      "SiteDark's reset-all rides the choice sheet")
 need("Ui.showSheet" in read("app/src/main/java/com/bolt/browser/scripts/UserscriptsActivity.java"),
      "Userscripts' editors ride the zen sheets")
-need("versionCode 167" in GRADLE, "versionCode 167")
-need('versionName "1.4.37-beta20"' in GRADLE, 'versionName "1.4.37-beta20"')
-need(re.search(r"## \[1\.4\.37-beta20\]", read("CHANGELOG.md")) is not None,
+need("versionCode 168" in GRADLE, "versionCode 168")
+need('versionName "1.4.37-beta21"' in GRADLE, 'versionName "1.4.37-beta21"')
+need(re.search(r"## \[1\.4\.37-beta21\]", read("CHANGELOG.md")) is not None,
      "the CHANGELOG carries the beta6 section")
 
 print()

@@ -146,8 +146,8 @@ tsl_code = strip_comments_strings(tsl)
 ba_code = strip_comments_strings(ba)
 
 print("V — the version pin")
-need("versionCode 167" in gradle, "versionCode 135 (Android only installs RISING codes)")
-need('versionName "1.4.37-beta20"' in gradle, 'versionName "1.4.37-beta20"')
+need("versionCode 168" in gradle, "versionCode 135 (Android only installs RISING codes)")
+need('versionName "1.4.37-beta21"' in gradle, 'versionName "1.4.37-beta21"')
 
 print("A — fix 1: the per-channel artwork copies + the API-29 off default")
 need("Bitmap art = artCopy();\n                if (art != null) mb.putBitmap(MediaMetadata.METADATA_KEY_ART, art);\n"
@@ -177,8 +177,11 @@ need("public static void requestPublish(Context c)" in mcs_code
      "visible change — the repost gate ages to fire)")
 
 print("B — fix 2: back-history survival across sleep / trim / cold start")
+# v1.4.37-beta21 dated re-point: histBlob became VOLATILE (the serial
+# audit round — the launch-staging fill thread writes it while main
+# reads; the cold Base64 blob law itself is unchanged).
 need("public Bundle sleepState = null;" in tab_code
-     and "public String histBlob = null;" in tab_code,
+     and "public volatile String histBlob = null;" in tab_code,
      "Tab carries the warm saveState Bundle + the cold Base64 blob")
 need("public void saveHist(WebView w) {" in tab_code
      and "public boolean restoreHist(WebView w) {" in tab_code,
@@ -336,7 +339,7 @@ need("jlatexmath-android" in thirdparty and "GPL-2.0" in thirdparty,
      "linking exception)")
 
 print("G — the standing sweep count")
-need(gradle.count("versionCode 167") == 1,
+need(gradle.count("versionCode 168") == 1,
      "exactly one versionCode pin in build.gradle")
 
 # the compiled probe: every extractable pure body, transcribed and RUN
