@@ -448,41 +448,37 @@ end in a fresh sandbox.
 **v1.4.37-beta22 — THE SIZE ROUND + HOST LAW + VOICE LADDER ROUND** (the
 fifty-second session, 2026-12-12; full mechanics: test_v1442.py the 114th
 rung + CHANGELOG [1.4.37-beta22]; versionCode 169, FIELD-FIRST
-pre-release on BOTH repos, /latest keeps 150/1.4.36). P1 — THE SIZE
-ROUND (the ask: "the size of apk is approaching 6mb… around 3mb was
-tolerable"; the beta21 APK was 5,882,737 B and the field did not
-install it): the six big lists LEFT the APK (assets -> test resources;
-Peter Lowe stays bundled as the ~23 KB offline floor) and ride DOWNLOADED
-default-on built-ins — the FIRST-RUN FETCH pulls each missing list into
-the exact path "Update all" always wrote, guard-checked, atomic, gzip
-on the wire, the engine re-warming as each list lands (progressive
-blocking; the crash floor re-points to Peter Lowe). THE 3,000,000 B LAW replaces the 6,000,000 B
+pre-release on BOTH repos, /latest keeps 150/1.4.36). P1 — THE SIZE ROUND
+(the ask: "around 3mb was tolerable"; the beta21 APK was 5,882,737 B
+and the field did not install it): the six big lists LEFT the APK
+(assets -> test resources; Peter Lowe stays bundled as the ~23 KB
+offline floor) and ride DOWNLOADED default-on built-ins — the FIRST-RUN
+FETCH pulls each missing list into the exact path "Update all" always
+wrote, guard-checked, atomic, gzip on the wire, the engine re-warming
+as each list lands (progressive blocking; the crash floor re-points to
+Peter Lowe). THE 3,000,000 B LAW replaces the 6,000,000 B
 law; the measured build is 2,525,688 B (the dated re-points: test_adblock
 A11, test_v149_perf, test_v1441 B3). P2 — THE HOST LAW + THE
 BITMAP-SLICE LAW (the field corpse: hiding the bars left a WHITE
-RECTANGLE over the lower screen, the bottom bar's BUTTONS floated near
-the top, the hide read delayed): the snap transition's dust overlay
-rode the bars' OWN PARENT — the weighted vertical chrome column — and
-its appended fixed-height child (with the bar's own top as topMargin)
-collapsed the weight-1 Space, re-laying the REAL bars at the TOP of the
-screen where their "+own-height" away-translations no longer moved them
-off-screen (RED-proven in DustHostGateTest on the beta21 tree; the
-corpse-evidence probe keeps the rig honest forever). THE LAW: the
+RECTANGLE, the bottom bar's BUTTONS floated near the top, the hide read
+delayed): the dust overlay rode the bars' OWN PARENT — the weighted
+chrome column — its appended fixed-height child collapsed the weight-1
+Space and re-laid the REAL bars at the TOP of the screen where their
+away-translations no longer moved them off-screen (RED-proven in
+DustHostGateTest; the corpse-evidence probe keeps the rig honest). THE LAW: the
 overlay rides the NEAREST FrameLayout ANCESTOR (flRoot for the bars, the decor for dialogs), placed by the
 accumulated offset chain (offsetIn); and
 the wipe front's still-whole right side is the captured BITMAP itself
 (the sparse-dot "seamless start" let the page show through the dust
 from the first frame). P3 — THE VOICE ENGINE LADDER (the "non-google, on-demand voice" ask):
 Bolt's OWN listening overlay replaces the system recognizer activity;
-TIER A is the phone's OFFLINE system engine (the SpeechRecognizer
-service, EXTRA_PREFER_OFFLINE, the on-device builder on 31+); TIER B is
-the OCR law applied to speech — whisper-tiny.en int8 ONNX (~41 MB,
-Apache-2.0) downloads ONCE on demand (metered asks first; Settings
-carries the model manager) and runs fully on-device in a headless
-WebView (transformers.js WASM from the pinned jsDelivr cache; the model
-bytes ride the local bolt.voice interceptor — never DNS), the capture
-is 16 kHz mono PCM16 in a 44-byte WAV, the transcript routes like
-typing. THE
+TIER A is the phone's OFFLINE system engine (EXTRA_PREFER_OFFLINE, the
+on-device builder on 31+); TIER B is the OCR law applied to speech —
+whisper-tiny.en int8 ONNX (~41 MB, Apache-2.0) downloads ONCE on demand
+(metered asks first; Settings carries the model manager) and runs fully
+on-device in a headless WebView (transformers.js WASM from the pinned
+jsDelivr cache, the model bytes riding the local bolt.voice
+interceptor); the capture is 16 kHz mono PCM16 in a 44-byte WAV. THE
 CONTRIBUTOR INVESTIGATION (the "yuhei matsuhashi" ask): the name
 appears NOWHERE in the project — verified against every commit
 author/co-author/tagger/release author in BOTH repos, both release
@@ -492,9 +488,12 @@ issues, and the repos carry no outside write access — nobody else can
 or did contribute. The name most plausibly rode in from an unrelated
 page (a similarly-named repo, an APK mirror's listing, or an
 AI-generated summary); nothing in Bolt's history or binary is touched.
-Verified: the FULL 114-rung ladder, the Robolectric suite 71/71, the
-signed APK 2,525,688 B under the new law, cert-verified against the
-pinned bcd57eb4…8ae4.
+THE PUBLISHED STATE: LIVE on BOTH repos (SOURCE id 478641368 +
+RELEASES id 478641458, prerelease=true, the APK 2,526,496 B, md5
+f20d918e… — byte-identical on the download-backs AND the anonymous
+downloads on BOTH; /latest keeps 150/1.4.36 on BOTH; the wip bundle
+saved to download/ per the anti-recycle law). Verified: the gate ladder
+ALL GREEN, the Robolectric suite 71/71, cert = the pinned bcd57eb4…8ae4.
 
 **v1.4.37-beta21 — THE NET-GUARD + PROBE-TRUTH + WIPE-DISINTEGRATE +
 SERIAL-AUDIT ROUND** (era form, 2026-12-11; full mechanics:
