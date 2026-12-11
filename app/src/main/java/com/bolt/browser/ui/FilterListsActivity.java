@@ -43,6 +43,15 @@ public class FilterListsActivity extends BaseListActivity {
         List<Row> rows = new ArrayList<>();
         rows.add(builtIn("easylist", "EasyList", "Ads — easylist.to"));
         rows.add(builtIn("easyprivacy", "EasyPrivacy", "Trackers — easylist.to"));
+        // v1.4.37-beta21 (P2) — THE DNS-GRADE BUNDLE: four more lists ride
+        // BUNDLED + DEFAULT ON (the superadblocktest round: 91.9% with
+        // only what ships in the APK — the host-root shapes the path-
+        // oriented lists cannot give). All seven toggle like the old two.
+        rows.add(builtIn("peterlowe", "Peter Lowe's ad servers", "Ad servers — pgl.yoyo.org"));
+        rows.add(builtIn("agmobile", "AdGuard Mobile ads", "Mobile ad networks — AdGuard"));
+        rows.add(builtIn("agurltrack", "AdGuard URL tracking", "Redirect & tracking params — AdGuard"));
+        rows.add(builtIn("agcookie", "AdGuard Cookie notices", "Consent banners & trackers — AdGuard"));
+        rows.add(builtIn("hzpro", "HaGeZi Multi PRO", "DNS-grade hosts — hagezi's recommended tier"));
         // v1.4.37-beta18 (P5) — THE DOWNLOAD-ONLY CATALOG (the Brave
         // model: a catalog, not a payload): two more well-known lists ride
         // DEFAULT OFF — tapping one ON downloads it through the built-in
@@ -69,7 +78,7 @@ public class FilterListsActivity extends BaseListActivity {
         Row upd = new Row();
         upd.icon = R.drawable.ic_reload;
         upd.title = getString(R.string.update_all);
-        upd.sub = "Update built-ins (easylist.to) + custom lists";
+        upd.sub = "Update built-ins + extra lists";
         upd.click = v -> updateAll();
         rows.add(upd);
 
@@ -266,8 +275,13 @@ public class FilterListsActivity extends BaseListActivity {
                 // same path with its own per-key guard (the uBO quick
                 // fixes list is naturally ~30 KB — the old blanket 100 KB
                 // guard would have rejected it as an "error page").
+                // v1.4.37-beta21 (P2): the seven bundled lists all update
+                // through this path with their per-key guards (FilterEngine.
+                // builtinGuard); the catalog rides the same loop below.
                 java.util.List<String> keys = new java.util.ArrayList<>(
-                        java.util.Arrays.asList("easylist", "easyprivacy"));
+                        java.util.Arrays.asList("easylist", "easyprivacy",
+                                "peterlowe", "agmobile", "agurltrack",
+                                "agcookie", "hzpro"));
                 for (String[] cat : FilterEngine.DOWNLOAD_CATALOG) {
                     if (prefs.listEnabled(cat[0], false) || FilterEngine
                             .builtinUpdateFile(prefs, cat[0]).exists()) {
@@ -279,7 +293,8 @@ public class FilterListsActivity extends BaseListActivity {
                         File f = FilterEngine.builtinUpdateFile(prefs, key);
                         String txt = downloadText(FilterEngine.builtinUpdateUrl(key));
                         String[] cat = FilterEngine.catalogEntry(key);
-                        long guard = cat != null ? Long.parseLong(cat[3]) : 100_000L;
+                        long guard = cat != null ? Long.parseLong(cat[3])
+                                : FilterEngine.builtinGuard(key);
                         if (txt != null && txt.length() > guard) {
                             Fx.writeText(f, txt);
                             prefs.set("listTs_" + key, System.currentTimeMillis());

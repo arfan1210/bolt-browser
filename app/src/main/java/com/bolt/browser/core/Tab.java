@@ -485,6 +485,19 @@ public class Tab {
         // WebViews without the feature the onPageStarted fallback keeps
         // one guarded evaluate per document.
         com.bolt.browser.media.MediaHook.arm(w, com.bolt.browser.util.Prefs.get(c));
+        // v1.4.37-beta21 (P1) — THE JS NET-GUARD (the fifth document-start
+        // registration): wraps fetch/sendBeacon/WebSocket at document
+        // start so a blocked host REJECTS the bare fetch the probe sites
+        // (and fire-and-forget trackers) send — the one shape the
+        // shouldInterceptRequest network layer can never fail (an answer
+        // is a response; `await fetch()` resolves at headers). Same laws
+        // as the four above: before first loadUrl, once per WebView,
+        // never throws; the fallback (injectFallback) covers old
+        // WebViews. ONLY where the "Bolt" bridge exists — the wrapper's
+        // ask() rides it; the bridge-less children (the media service's
+        // headless web) stay network-layer-only by design.
+        if (jsBridge != null)
+            com.bolt.browser.adblock.NetGuard.arm(w);
         // v1.3.24: bolt's own on-device authenticator — the CEREMONY backend.
         // Exposed as window.BoltWebAuthn (probed by webauthn_compat.js, bound
         // ahead of the native engine). Available at document start in every

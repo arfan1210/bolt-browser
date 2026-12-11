@@ -9803,6 +9803,11 @@ public class BrowserActivity extends AppCompatActivity {
             // and ONE guarded fallback per document on WebViews without
             // the feature (the commit-time twin is gone).
             com.bolt.browser.media.MediaHook.injectCore(view, prefs);
+            // v1.4.37-beta21 (P1) — the net-guard's own no-op-or-eval
+            // (the same law as injectCore: armed WebViews get nothing,
+            // the rest get the ONE guarded fallback per document)
+            try { com.bolt.browser.adblock.NetGuard.injectFallback(view); }
+            catch (Throwable ignored) {}
             // v1.3.58 — frame hooks (supersedes v1.3.57's ClipboardWrite):
             // the blob:null field log proved Gemini mints its download blobs
             // inside an OPAQUE-ORIGIN (sandboxed) iframe — no main-frame
@@ -12588,6 +12593,46 @@ public class BrowserActivity extends AppCompatActivity {
         @JavascriptInterface
         public String getMedia() {
             return MediaHook.mediaSettingsJson(prefs);
+        }
+
+        /**
+         * v1.4.37-beta21 (P1) — THE NET-GUARD VERDICT CHANNEL. The
+         * document-start wrapper (NetGuard) calls this SYNCHRONOUSLY
+         * from every page-side fetch/sendBeacon/WebSocket to a page
+         * script's target. Same verdict basis as the network layer
+         * (BoltClient.shouldInterceptRequest), same exceptions, same
+         * per-site rules — the wrapper is the second mile of the same
+         * one judgment, never a second opinion. Answers:
+         *   "0" = allow (pass through to the network untouched)
+         *   "1" = plain block (the wrapper rejects: the dead-host shape)
+         *   "2" = $redirect= verdict (ALLOW here — the network layer
+         *         must deliver its neutered resource, a redirect must
+         *         never become a reject)
+         * Never throws (the wrapper treats any failure as "0" — a
+         * broken bridge can never break a page).
+         */
+        @JavascriptInterface
+        public String netAsk(String url, String pageHost) {
+            try {
+                if (url == null) return "0";
+                String u = url.toLowerCase();
+                if (!u.startsWith("http:") && !u.startsWith("https:")) return "0";
+                String ph = pageHost == null ? "" : pageHost.trim().toLowerCase();
+                if (ph.isEmpty()) return "0";
+                // the early-exit doors mirror BoltClient one for one
+                if (prefs.siteAdblock(ph) == 1) { /* site forces blocking */ }
+                else if (!prefs.adblockEnabled()) return "0";
+                else if (prefs.siteBool(ph, "noAds", false)) return "0";
+                else if (prefs.siteAdblock(ph) == 0) return "0";
+                com.bolt.browser.adblock.FilterEngine.Type t =
+                        com.bolt.browser.adblock.FilterEngine.typeFromUrl(u);
+                if (t == com.bolt.browser.adblock.FilterEngine.Type.DOCUMENT) return "0";
+                String rd = com.bolt.browser.adblock.FilterEngine.get()
+                        .verdict(u, ph, t, prefs.siteFilters(ph));
+                return rd == null ? "0" : (rd.isEmpty() ? "1" : "2");
+            } catch (Throwable t) {
+                return "0";
+            }
         }
 
         /** v1.4.31 — THE PASSKEY LAZY DOOR: the <=3KB bootstrap (document

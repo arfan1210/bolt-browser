@@ -225,6 +225,36 @@ public class FilterEngine {
                 parse(builtinList(c, p, "easylist"), "EasyList");
             if (p.listEnabled("easyprivacy"))
                 parse(builtinList(c, p, "easyprivacy"), "EasyPrivacy");
+            // v1.4.37-beta21 (P2) — THE DNS-GRADE BUNDLE (the probe-truth
+            // round's answer to "some dns can cause to get 90%+ but I want
+            // to be able to without the dns helping"): five more lists ride
+            // BUNDLED + DEFAULT ON — the host-root shapes the path-oriented
+            // EasyList family cannot give (measured JVM: 313/482 probe hosts
+            // -> 443/482 = 91.9% on all three of superadblocktest's own path
+            // shapes; ProbeHostsGateTest pins it). Every one is a curated,
+            // low-false-positive list — the same tier a DNS blocker ships,
+            // now in-app:
+            //   peterlowe — the classic host-root ad-server list;
+            //   agmobile — AdGuard Mobile Ads (the applovin/unityads/vungle
+            //     SDK family the web-centric lists never carry);
+            //   agurltrack — AdGuard URL Tracking (the redirect/tracking
+            //     param family);
+            //   hzpro — HaGeZi's Multi PRO, the DNS-blocklist world's own
+            //     recommended tier, ABP format (234,969 pure ||host^ rules
+            //     — exactly the DNS-blocker shape, without the DNS);
+            //   agcookie — AdGuard Cookie Notices (the consent-platform
+            //     family: onetrust/cookiebot/usercentrics — +12 probe hosts
+            //     over the six, the 446/482 = 92.5% margin).
+            if (p.listEnabled("peterlowe"))
+                parse(builtinList(c, p, "peterlowe"), "Peter Lowe");
+            if (p.listEnabled("agmobile"))
+                parse(builtinList(c, p, "agmobile"), "AdGuard Mobile ads");
+            if (p.listEnabled("agurltrack"))
+                parse(builtinList(c, p, "agurltrack"), "AdGuard URL tracking");
+            if (p.listEnabled("hzpro"))
+                parse(builtinList(c, p, "hzpro"), "HaGeZi Multi PRO");
+            if (p.listEnabled("agcookie"))
+                parse(builtinList(c, p, "agcookie"), "AdGuard Cookie notices");
             // v1.4.37-beta18 (P5) — THE DOWNLOAD-ONLY BUILT-IN SLOTS (the
             // Brave model: a catalog, not a payload): Peter Lowe's classic
             // host list + the uBO quick fixes ride DEFAULT OFF — one tap
@@ -249,15 +279,32 @@ public class FilterEngine {
         }
     }
 
-    /** v1.3.80 — the text for a built-in list: the DOWNLOADED update (a
-     *  previous "Update all" in Filter Lists) if it passes the size guard,
-     *  else the APK's bundled copy. Guard: a real list is megabytes; a CDN
-     *  error page is kilobytes — anything under 100 KB is rejected and the
-     *  bundled asset wins (an error page must never blank the adblock). */
+    /** v1.4.37-beta21 (P2) — THE PER-KEY UPDATE GUARD for the bundled
+     *  lists (the beta18 Peter-Lowe lesson, now on the bundled path too:
+     *  Peter Lowe's live list is ~71 KB — the old blanket 100 KB guard
+     *  would have rejected every update of it forever, the bundled asset
+     *  winning while silently aging). A list whose live size is naturally
+     *  under its guard keeps it there; the two EasyList giants keep the
+     *  historic 100 KB floor. */
+    public static long builtinGuard(String key) {
+        switch (key) {
+            case "peterlowe": return 40_000L;
+            case "agmobile": return 300_000L;
+            case "agurltrack": return 60_000L;
+            case "hzpro": return 1_000_000L;
+            case "agcookie": return 400_000L;
+            default: return 100_000L;
+        }
+    }
+
+    /** v1.4.31 — the text for a built-in list: the DOWNLOADED update (a
+     *  previous "Update all" in Filter Lists) if it passes the per-key
+     *  size guard, else the APK's bundled copy. A CDN error page must
+     *  never blank the adblock. */
     private static String builtinList(Context c, Prefs p, String key) {
         try {
             java.io.File upd = new File(p.filtersDir(), "builtin_" + key + ".txt");
-            if (upd.exists() && upd.length() > 100_000L) return Fx.readText(upd);
+            if (upd.exists() && upd.length() > builtinGuard(key)) return Fx.readText(upd);
         } catch (Throwable ignored) {}
         return Fx.readAsset(c, "filters/" + key + ".txt");
     }
@@ -306,9 +353,11 @@ public class FilterEngine {
      * Still DOWNLOAD-ONLY, still default OFF, still per-key guards.
      */
     public static final String[][] DOWNLOAD_CATALOG = {
-            { "peterlowe", "Peter Lowe's ad servers",
-                    "https://pgl.yoyo.org/adservers/serverlist.php?hostformat=adblockplus&showintro=0&mimetype=plaintext",
-                    "40000" },
+            // v1.4.37-beta21 (P2) — peterlowe and adguardmobile LEFT the
+            // catalog: both are BUNDLED now (default ON, asset-backed,
+            // per-key update guards — see the DNS-GRADE BUNDLE note in
+            // loadInner); their stored prefs keep the same keys so a
+            // beta20-era enable/disable carries over untouched.
             { "ublockqf", "uBlock filters — Quick fixes",
                     "https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/quick-fixes.txt",
                     "10000" },
@@ -321,15 +370,21 @@ public class FilterEngine {
             { "ublockprivacy", "uBlock filters — Privacy",
                     "https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/privacy.txt",
                     "50000" },
-            { "adguardmobile", "AdGuard Mobile ads (optimized)",
-                    "https://filters.adtidy.org/android/filters/11_optimized.txt",
-                    "200000" },
             { "adguardbase", "AdGuard Base (optimized)",
                     "https://filters.adtidy.org/android/filters/2_optimized.txt",
                     "1500000" },
-            { "adguardmtrack", "AdGuard Mobile tracking (optimized)",
-                    "https://filters.adtidy.org/android/filters/16_optimized.txt",
-                    "100000" },
+            // v1.4.37-beta21 (P2) — the catalog swap: "adguardmtrack"
+            // pointed at filters.adtidy.org/android/filters/16 — that ID
+            // is the AdGuard FRENCH filter, not "Mobile tracking" (the
+            // beta19-era mislabel; it added exactly +1 probe host while
+            // pretending to be the tracking leg). Its honest successors
+            // are the BUNDLED agurltrack/hzpro (the URL-tracking and
+            // DNS-grade families). The catalog's power tier becomes
+            // HaGeZi Ultimate — measured 440/482 alone; the user who
+            // wants the last mile enables it.
+            { "hageziult", "HaGeZi Multi Ultimate (aggressive)",
+                    "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/ultimate.txt",
+                    "3000000" },
     };
 
     /** the catalog entry for a key (or null). */
@@ -338,12 +393,26 @@ public class FilterEngine {
         return null;
     }
 
-    /** the update URL of a catalog key (or the easylist.to default for
-     * the two bundled lists — the legacy callers' shape). */
+    /** the update URL of a catalog key (or the bundled lists' own homes
+     *  — the v1.4.37-beta21 four carry theirs here; everything else keeps
+     *  the easylist.to default for the legacy callers' shape). */
     public static String builtinUpdateUrl(String key) {
         String[] e = catalogEntry(key);
         if (e != null) return e[2];
-        return "https://easylist.to/easylist/" + key + ".txt";
+        switch (key) {
+            case "peterlowe":
+                return "https://pgl.yoyo.org/adservers/serverlist.php?hostformat=adblockplus&showintro=0&mimetype=plaintext";
+            case "agmobile":
+                return "https://filters.adtidy.org/android/filters/11_optimized.txt";
+            case "agurltrack":
+                return "https://filters.adtidy.org/android/filters/17_optimized.txt";
+            case "agcookie":
+                return "https://filters.adtidy.org/android/filters/18_optimized.txt";
+            case "hzpro":
+                return "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/pro.txt";
+            default:
+                return "https://easylist.to/easylist/" + key + ".txt";
+        }
     }
 
     /** a DOWNLOAD-ONLY slot's text: the downloaded file when it passes
@@ -772,6 +841,17 @@ public class FilterEngine {
                                 || o.equals("network") || o.startsWith("dnstype")
                                 || o.startsWith("dnsrewrite") || o.startsWith("stealth")
                                 || o.startsWith("replace=") || o.startsWith("csp")
+                                // v1.4.37-beta21 (P2) — $removeparam joins
+                                // the scope-truth law (the agurltrack corpse:
+                                // "||github.com^$removeparam=email_token" is a
+                                // URL TRANSFORM in uBO, never a block — the
+                                // parser's unknown-option fallthrough kept
+                                // the bare host pattern as a plain block, so
+                                // the URL-tracking list silently blocked
+                                // github.com and wikipedia.org whole-host).
+                                // A transform we do not run is SKIPPED,
+                                // never approximated as a block.
+                                || o.startsWith("removeparam")
                                 || o.startsWith("permissions=") || o.startsWith("badfilter")
                                 || o.equals("important") || o.equals("~important")
                                 || o.startsWith("mp4")) {
@@ -882,6 +962,17 @@ public class FilterEngine {
         }
         r.hostKey = hostKey;
         r.allow = isAllow;
+        // v1.4.37-beta21 (P2) — THE HOST-DOMAIN STRING DEDUP: a
+        // "||host^" rule (the DNS-blocklist shape — HaGeZi alone carries
+        // 234,969 of them) stores the SAME text twice (hostKey + plain,
+        // two fresh lowercased Strings). Sharing the one object saves
+        // ~90 bytes per rule (~20 MB on the bundled set) with zero
+        // behavior change — the fields were always equal.
+        if (hostKey != null && r.plain != null
+                && r.plain.length() == hostKey.length()
+                && r.plain.contentEquals(hostKey)) {
+            r.plain = hostKey;
+        }
 
         if (r.plainKind == PLAIN_NONE) {
             StringBuilder rx = new StringBuilder();
@@ -970,6 +1061,38 @@ public class FilterEngine {
             case "SERVICE_WORKER": case "WORKER": case "SHARED_WORKER": return Type.SCRIPT;
             default: return Type.OTHER;
         }
+    }
+
+    /**
+     * v1.4.37-beta21 (P1) — the URL-only twin of BrowserActivity's
+     * inferType extension half (the net-guard bridge JsBridge.netAsk
+     * calls it; the Accept header is invisible to a page-side wrapper,
+     * and the probe-shaped no-cors fetches carry a star-star Accept
+     * anyway — OTHER, exactly what this returns). The extension decisions are IDENTICAL
+     * to the network layer's so a URL blocks in both layers or neither.
+     */
+    public static Type typeFromUrl(String url) {
+        try {
+            if (url == null) return Type.OTHER;
+            String p = url;
+            int q = p.indexOf('?'); if (q >= 0) p = p.substring(0, q);
+            int h = p.indexOf('#'); if (h >= 0) p = p.substring(0, h);
+            p = p.toLowerCase();
+            if (p.endsWith(".js") || p.endsWith(".mjs")) return Type.SCRIPT;
+            if (p.endsWith(".css")) return Type.STYLESHEET;
+            if (p.endsWith(".png") || p.endsWith(".jpg") || p.endsWith(".jpeg")
+                    || p.endsWith(".gif") || p.endsWith(".webp") || p.endsWith(".svg")
+                    || p.endsWith(".ico") || p.endsWith(".bmp") || p.endsWith(".avif")) {
+                return Type.IMAGE;
+            }
+            if (p.endsWith(".woff") || p.endsWith(".woff2") || p.endsWith(".ttf")
+                    || p.endsWith(".otf") || p.endsWith(".eot")) return Type.FONT;
+            if (p.endsWith(".mp4") || p.endsWith(".webm") || p.endsWith(".mp3")
+                    || p.endsWith(".m4a") || p.endsWith(".aac") || p.endsWith(".ogg")
+                    || p.endsWith(".wav") || p.endsWith(".m3u8") || p.endsWith(".ts")
+                    || p.endsWith(".mov")) return Type.MEDIA;
+        } catch (Throwable ignored) {}
+        return Type.OTHER;
     }
 
     /** Main entry: should this request be blocked? */
@@ -1123,7 +1246,21 @@ public class FilterEngine {
         if (r.types != null) {
             if (type == Type.DOCUMENT) {
                 if (!r.types.contains(Type.DOCUMENT)) return false;
-            } else if (type != Type.OTHER && !r.types.contains(type)) return false;
+            }
+            // v1.4.37-beta21 (P1) — THE UNKNOWN-TYPE LAW (the probe round's
+            // over-block corpse). The old bypass let ANY typed rule fire on
+            // an OTHER (unknown-type) request — and EasyPrivacy's live line
+            // 9511 "*$ping,third-party" (a perfectly honest uBO rule: block
+            // third-party pings only) compiles to a CATCH-ALL .* regex with
+            // types=[XHR], so it silently blocked EVERY third-party request
+            // the caller could not type — every extension-less API, every
+            // root-path URL, the whole probe corpus's "/" and "/robots.txt"
+            // shapes (the fake 66%: zero-path hosts read 0 because the
+            // corpse blocked every host's root). uBO semantics: a typed
+            // rule matches its OWN type only; an untyped rule matches
+            // everything; a $other-typed rule is the one typed rule that
+            // opts into unknown requests (contains(OTHER) below keeps it).
+            else if (!r.types.contains(type)) return false;
         }
         if (r.thirdParty != null && r.thirdParty != third) return false;
         if (r.domAllow != null || r.domDeny != null) {

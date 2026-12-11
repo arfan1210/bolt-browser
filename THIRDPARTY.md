@@ -9,13 +9,19 @@ bundled or used:
 |---|---|---|---|
 | `app/src/main/assets/filters/easylist.txt` | EasyList ad-blocking filter list (unmodified snapshot, `Version: 202610260831`) | Dual-licensed **GPL-3.0-or-later** / **CC BY-SA 3.0-or-later** | https://easylist.to/ · https://github.com/easylist/easylist |
 | `app/src/main/assets/filters/easyprivacy.txt` | EasyPrivacy tracker-blocking filter list (unmodified snapshot, `Version: 202610260831`) | Dual-licensed **GPL-3.0-or-later** / **CC BY-SA 3.0-or-later** | https://easylist.to/ · https://github.com/easylist/easylist |
+| `app/src/main/assets/filters/peterlowe.txt` | Peter Lowe's ad-server host list (unmodified snapshot, `2026-12-11`) | Free to use with attribution (see the list header) | https://pgl.yoyo.org/adservers/ |
+| `app/src/main/assets/filters/agmobile.txt` | AdGuard Mobile Ads filter, optimized build (unmodified snapshot, `2.0.58.50`, `2026-12-10`) | **GPL-3.0** (AdGuard) | https://github.com/AdguardTeam/AdguardFilters |
+| `app/src/main/assets/filters/agurltrack.txt` | AdGuard URL Tracking filter, optimized build (unmodified snapshot, `2026-12-11`) | **GPL-3.0** (AdGuard) | https://github.com/AdguardTeam/AdguardFilters |
+| `app/src/main/assets/filters/agcookie.txt` | AdGuard Cookie Notices filter, optimized build (unmodified snapshot, `2026-12-10`) | **GPL-3.0** (AdGuard) | https://github.com/AdguardTeam/AdguardFilters |
+| `app/src/main/assets/filters/hzpro.txt` | HaGeZi's Multi PRO DNS blocklist, ABP format (unmodified snapshot, `2026.1211.0746.16`) | **GPL-3.0** | https://github.com/hagezi/dns-blocklists |
 
-Both lists are © The EasyList authors, redistributed unmodified with their
-original headers intact. The license texts:
+The two EasyList lists are © The EasyList authors, the AdGuard lists are ©
+AdGuard, the HaGeZi list is © Niqui/HaGeZi — each redistributed unmodified
+with their original headers intact. The license texts:
 [GPL-3.0](https://www.gnu.org/licenses/gpl-3.0.txt) ·
 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/legalcode.txt).
 
-## Optional downloaded filter lists (v1.4.37-beta18; grown in beta19)
+## Optional downloaded filter lists (v1.4.37-beta18; grown in beta19; beta21 trimmed)
 
 These are NOT bundled — the user opts in from Filter Lists (or the Shield
 sheet) and the app downloads the live list at runtime (the Brave model).
@@ -23,12 +29,18 @@ Nothing ships in the APK; the entries exist for attribution:
 
 | List | What | License | Upstream |
 |---|---|---|---|
-| Peter Lowe's ad servers list | Classic host-based ad server list | Free to use with attribution (see the list header) | https://pgl.yoyo.org/adservers/ |
 | uBlock filters — Quick fixes | uBO's anti-adblock and breakage-fix list | **GPL-3.0** (uAssets) | https://github.com/uBlockOrigin/uAssets |
 | uBlock filters — main | uBO's core filter list (v1.4.37-beta19) | **GPL-3.0** (uAssets) | https://github.com/uBlockOrigin/uAssets |
 | uBlock filters — Mobile | uBO's mobile-optimized rules (v1.4.37-beta19) | **GPL-3.0** (uAssets) | https://github.com/uBlockOrigin/uAssets |
 | uBlock filters — Privacy | uBO's tracker/privacy list (v1.4.37-beta19) | **GPL-3.0** (uAssets) | https://github.com/uBlockOrigin/uAssets |
-| AdGuard Mobile ads (optimized) | AdGuard's mobile ad filter, optimized build (v1.4.37-beta19) | **GPL-3.0** (AdGuard) | https://adguard.com/en/filter-rules.html |
+| AdGuard Base (optimized) | AdGuard's core filter, optimized build (v1.4.37-beta20) | **GPL-3.0** (AdGuard) | https://adguard.com/en/filter-rules.html |
+| HaGeZi Multi Ultimate | The aggressive DNS-blocklist tier, ABP format (v1.4.37-beta21) | **GPL-3.0** | https://github.com/hagezi/dns-blocklists |
+
+Peter Lowe's list, AdGuard Mobile Ads and AdGuard URL Tracking moved from
+this catalog to the BUNDLED set in v1.4.37-beta21 (default on); the
+beta20-era "AdGuard Mobile tracking" entry pointed at AdGuard filter id 16,
+which is actually the AdGuard **French** filter — retired (see the
+`DOWNLOAD_CATALOG` note in FilterEngine.java).
 
 ## Dependencies (Apache-2.0)
 
