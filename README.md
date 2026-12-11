@@ -511,7 +511,9 @@ ENVIRONMENT: THE PATH LAW — release.sh (REPO_DIR) and several gates
 read the checkout at $BASE/bolt-browser; the WORK CHECKOUT must live
 there (a session that clones elsewhere, or lets setup_toolchain's
 self-clone put MAIN there, finds the gates reading the wrong tree —
-the wip5 trap sharpened). The publisher: beta20's dual-publish edition.
+the wip5 trap sharpened). THE SED-TRAP: never blanket-sed a script
+that carries a hex pin — the publisher generator's b19->b20 rule ate
+the "ab194" substring inside the pinned cert (a070486 repairs it).
 
 **v1.4.37-beta19 — THE SNAP-TRANSITION + BLANK-PAGE + FAILED-REQUEST +
 SHIELD-CENTER + PICKER + DEVTOOLS ROUNDS** (the forty-ninth session,
@@ -522,13 +524,11 @@ versionCode 166, FIELD-FIRST pre-release on BOTH repos, /latest keeps
 default / Fade / SNAP DISINTEGRATE the testing tier — rasterize once,
 dust the rest, <=700 ms, wired into every close door + the bars' scroll
 hide), the pre-raster retire (setOffscreenPreRaster FALSE — the
-blank-until-scroll corpse), the failed-request law (a block answers a
-throwing stream — the uBO/Brave net error — on all three network
-surfaces) + the catalog's four uBO/AdGuard-Mobile lists, the shield
-center (the QS shield tile opens the sheet), the uBO-style element
-picker (drag highlights, tap locks, Block/Wider/Preview/Cancel), the
-DevTools (DevLog's bounded rings + the four tabs: Console + eval,
-network verdicts, elements picks, page facts; MAIN process only).
+blank-until-scroll corpse), the failed-request law (a block
+answers a throwing stream on all three network surfaces) + the
+catalog's four uBO/AdGuard-Mobile lists, the shield center, the
+uBO-style element picker, the DevTools (the bounded rings + the four
+tabs; MAIN process only).
 
 **v1.4.37-beta18 — THE 4×3 + FONTS + TAB-SAFETY + EASIER-CLOSE + uBO
 ROUNDS** (era form, 2026-12-11; full mechanics: test_v1438.py the 110th
@@ -959,8 +959,8 @@ the Web chip; the popups.
 - (carried) THE FONTSCALE FOLLOW-UP: the compact anatomy clips the
   sub's bottom at fontScale >=1.15 on the tightest screens; a
   fontScale-compensated side (capped x1.3) is the candidate fix.
-- (carried) The QR field photo re-upload; the Tier-2 inline sliders; the
-  deep settings' per-ROW search links; the filter snapshot refresh.
+- (carried) The QR field photo re-upload; the Tier-2 sliders; the
+  per-ROW search links; the filter snapshot refresh.
 
 ## License
 
