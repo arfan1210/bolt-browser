@@ -7,7 +7,16 @@
      the bottom action row became a single floating dock:
      [ Trash ] — [ + New Tab ] — [ More ] (the old new-group / new-incognito
      chips retired: New group rides the More sheet, the Private segment
-     owns new private tabs). -->
+     owns new private tabs).
+     v1.4.37-beta17 (P3) — THE RECOVERY AFFORDANCE LAW (the maintainer's
+     ask: "at the bottom left of the tabs menu, the delete deletes all
+     tabs? Kind of a scary button to be so plainly and easily accessible
+     and prone to accidental touch"): the bin glyph read as DELETE at
+     thumb's reach — the door is the RECOVERY bin (recently closed tabs,
+     restore for 7 days), so the dock's glyph is the RESTORE CLOCK now
+     (ic_history): the destructive vocabulary stays inside the bin's own
+     screen where its confirmed actions live (Empty trash asks, Restore
+     all restores); nothing on the board's dock deletes anything. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:orientation="vertical" android:layout_width="match_parent" android:layout_height="match_parent"
     android:background="?attr/colorBg">
@@ -61,7 +70,7 @@
         android:layout_height="wrap_content" android:gravity="center_vertical"
         android:paddingStart="16dp" android:paddingEnd="16dp" android:paddingTop="6dp" android:paddingBottom="16dp">
         <ImageButton android:id="@+id/btn_t_trash" android:layout_width="0dp" android:layout_height="48dp"
-            android:layout_weight="1" android:src="@drawable/ic_trash" android:background="@drawable/bg_chip"
+            android:layout_weight="1" android:src="@drawable/ic_history" android:background="@drawable/bg_chip"
             android:contentDescription="Recently closed tabs" android:tooltipText="Recently closed tabs"/>
         <Space android:layout_width="10dp" android:layout_height="1dp"/>
         <TextView android:id="@+id/btn_new_tab" android:layout_width="0dp" android:layout_height="48dp"

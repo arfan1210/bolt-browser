@@ -4665,7 +4665,11 @@ public class TabsActivity extends AppCompatActivity {
                         if (tm.moveGroupRelative(gid, downAnchor, true)) adapter.reload();
                     }));
         }
-        rows.add(new Ui.ActionRow(R.drawable.ic_trash, getString(R.string.delete_group),
+        // v1.4.37-beta17 (P3) — the label is honest now: "Remove folder"
+        // (the bin glyph + "Delete group" read as a destructive sweep at
+        // a glance — this action UNFILES, nothing closes)
+        rows.add(new Ui.ActionRow(R.drawable.ic_folder,
+                getString(R.string.delete_group),
                 "Unfile the folder — every member goes loose on the grid, nothing closes.",
                 true, () -> {
                     // v1.4.8 — the folder's ROW departs (members go
