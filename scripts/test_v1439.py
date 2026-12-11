@@ -1,0 +1,281 @@
+#!/usr/bin/env python3
+"""test_v1439.py — the v1.4.37-beta19 gate (THE TRANSITION FAMILY + THE
+PRE-RASTER RETIRE + THE FAILED-REQUEST LAW + THE SHIELD CENTER + THE
+ELEMENT PICKER + THE DEVTOOLS; versionCode 166 / versionName
+"1.4.37-beta19"). The maintainer's round asks:
+
+  A  P1 — THE TRANSITION FAMILY ("the closing animations using the thanos
+     snap disappear kind of animation would be cool when closing menus and
+     all also while scrolling the toolbars disintegrate animation, make it
+     just as a testing feature I need to test first in the next beta
+     before confirming. Also in appearance give the ability to choose from
+     the different transitions like the thanos snap disintegrate, default
+     sliding ones, fade etc."): ONE pref (uiTransition) — Slide (the
+     default, today's exact behavior) / Fade / Snap disintegrate (the
+     TESTING tier). TransitionFx rasterizes the closing view ONCE, skips
+     transparent samples, and dusts the rest (a bottom-up stagger, upward
+     drift, <=700ms, particle-capped); the overlay is laid out over the
+     target's OWN parent (the geometry law — no screen-to-window math);
+     Motion stays sovereign (the Off tier snaps, no capture). The doors:
+     the swipe-dismiss drag close, the Ui sheet family's button closes,
+     closeQuickSettings, dismissAllOverlays, and the scroll-hidden bars
+     (the snap arm in hideBarsNow). The picker: Appearance -> Transitions.
+  B  P2 — THE PRE-RASTER RETIRE ("sometimes the site stays blank after
+     loading or switching from tabs until I scroll and the content
+     appears"): the stale offscreen raster a re-attached WebView carries
+     is the corpse; setOffscreenPreRaster goes EXPLICITLY FALSE (the
+     dated re-point of the v1.4.33 gate leg carries it; OVER_SCROLL_NEVER
+     alone owns the bottom flash it was paired with).
+  C  P3 — THE FAILED-REQUEST LAW (the superadblocktest corpse: "it only
+     blocked 3% ads"): blocked requests answered an EMPTY 200 so fetch()
+     still RESOLVED — every live probe read "accessible". A block now
+     FAILS the request (a stream that throws IOException — the uBO/Brave
+     signal) on ALL THREE network surfaces; the $redirect= neutered
+     resources stay REAL by design. The download-only catalog grows the
+     full uBO family + AdGuard Mobile (every URL verified live).
+  D  P3b — THE SHIELD CENTER ("I want the shield button in quick settings
+     to open the shield settings, there I can adjust stuff"): the QS
+     shield tile becomes an ACTION door opening the shield sheet (the
+     master switch + the all-time counter, this site, filter lists, the
+     element blocker, the per-page log).
+  E  P3c — THE uBO-STYLE ELEMENT PICKER ("a sort of content/element
+     blocker by selecting stuff to block in the website ui"): the
+     in-page picker — drag highlights under the finger, tap locks, the
+     floating bar carries Block / Wider / Preview / Cancel; Bolt.zapPick
+     commits the selector to the per-site zaps and removes the matched
+     set now.
+  F  P4 — THE DEVTOOLS ("the inspect element is not what I wanted. I
+     want the proper console, network etc. interface that is available
+     in desktop chrome"): DevLog's bounded rings (console / network /
+     picks) + the live-WebView eval target; the console feed rides the
+     MAIN chrome client only (the popup children keep their silent law);
+     every http(s) request logs its filter verdict; DevToolsActivity
+     carries the four tabs (Console + eval prompt / Network + verdict
+     filters / Elements + pick door / Page facts), MAIN process only.
+
+House rules: every need() failure counts; any failure exits 1.
+"""
+import os
+import re
+import sys
+
+FAILS = []
+
+
+def read(p):
+    try:
+        return open(p, encoding="utf8").read()
+    except Exception:
+        return ""
+
+
+def need(cond, what):
+    print(("  PASS " if cond else "  FAIL ") + what)
+    if not cond:
+        FAILS.append(what)
+
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+os.chdir(ROOT)
+
+TFX = read("app/src/main/java/com/bolt/browser/util/TransitionFx.java")
+DEVLOG = read("app/src/main/java/com/bolt/browser/util/DevLog.java")
+DTA = read("app/src/main/java/com/bolt/browser/ui/DevToolsActivity.java")
+UI = read("app/src/main/java/com/bolt/browser/util/Ui.java")
+BA = read("app/src/main/java/com/bolt/browser/ui/BrowserActivity.java")
+QT = read("app/src/main/java/com/bolt/browser/util/QuickTiles.java")
+APPEAR = read("app/src/main/java/com/bolt/browser/ui/AppearanceActivity.java")
+FE = read("app/src/main/java/com/bolt/browser/adblock/FilterEngine.java")
+MH = read("app/src/main/java/com/bolt/browser/media/MediaHook.java")
+MCS = read("app/src/main/java/com/bolt/browser/media/MediaControlService.java")
+TAB = read("app/src/main/java/com/bolt/browser/core/Tab.java")
+MANIFEST = read("app/src/main/AndroidManifest.xml")
+GRADLE = read("app/build.gradle")
+THIRD = read("THIRDPARTY.md")
+
+print("A. THE TRANSITION FAMILY (P1)")
+print("-" * 64)
+need(TFX != "", "TransitionFx exists (the snap engine + the style router)")
+need('public static final String PREF = "uiTransition";' in TFX
+     and "public static final int SLIDE = 0;" in TFX
+     and "public static final int FADE = 1;" in TFX
+     and "public static final int SNAP = 2;" in TFX,
+     "one pref, three styles, stored ints never renumbered")
+need('Prefs.get(c).i(PREF, SLIDE)' in TFX,
+     "the stored style DEFAULTS to Slide (the shipped look is untouched)")
+need('return new String[]{ "Slide", "Fade", "Snap disintegrate" };' in TFX,
+     "the labels: Slide / Fade / Snap disintegrate (the picker's order)")
+need("if ((col >>> 24) < 40) continue;" in TFX
+     and "Bitmap.createBitmap(v.getWidth(), v.getHeight()," in TFX,
+     "THE SAMPLER: rasterize once, transparent samples never dust")
+need("(rowFrac * 240f + rnd.nextFloat() * 60f)" in TFX,
+     "the stagger: the dust sweeps BOTTOM-UP (the snap feel)")
+need("parent.addView(ov, nlp);" in TFX
+     and "ov.setTranslationY(target.getTranslationY());" in TFX,
+     "THE GEOMETRY LAW: the overlay rides the target's own parent, laid "
+     "out over its frame WITH its translation (a mid-drag sheet "
+     "disintegrates exactly where the finger left it)")
+_snapsrc = TFX.split("public static void snapBars")[1].split(
+    "private static ViewGroup parentOf")[0] if "public static void snapBars" in TFX else "setVisibility(View.INVISIBLE)"
+need("setVisibility" not in _snapsrc,
+     "the bars' VISIBILITY is never touched by the dust (the show door "
+     "must be able to bring them back)")
+need("new Particle();" in TFX
+     and "sample(anchor, 720);" in TFX
+     and "sample(topBar, 300)" in TFX
+     and "sample(bottomBar, 300)" in TFX,
+     "THE BOUNDS: sheets cap at 720 particles, bars at 300 each")
+need("TransitionFx.dismissDragged(dialog, this);" in UI,
+     "the swipe-dismiss drag close routes through the family (Slide "
+     "keeps the door's historic rest-of-the-way slide)")
+need("TransitionFx.dismissSheet(dRef[0]);" in UI,
+     "the Ui sheet family's button closes route through the family")
+need("com.bolt.browser.util.TransitionFx.dismissSheet(quickSheet);" in BA,
+     "closeQuickSettings rides the family (a rebuild's dismiss keeps "
+     "the plain door — the dust never fights a re-shown sheet)")
+need("com.bolt.browser.util.TransitionFx.dismissSheet(sheetDialog);" in BA,
+     "dismissAllOverlays: the main menu's close rides the family")
+need("com.bolt.browser.util.TransitionFx.isSnap(this)" in BA
+     and "com.bolt.browser.util.TransitionFx.snapBars(tgS, bbS," in BA,
+     "hideBarsNow carries THE SNAP-BARS ARM (the toolbars disintegrate "
+     "as they hide on scroll — the snap tier only)")
+need('"Transitions"' in APPEAR
+     and "com.bolt.browser.util.TransitionFx.PREF" in APPEAR,
+     "Appearance -> Transitions: the three-way picker (the default "
+     "stays Slide — a TESTING feature this beta)")
+need("if (s == SLIDE || !Motion.enabled(" in TFX,
+     "Motion stays sovereign (the Off tier never captures, never dusts)")
+
+print("B. THE PRE-RASTER RETIRE (P2)")
+print("-" * 64)
+need("m.invoke(w, false);" in TAB
+     and "setOffscreenPreRaster" in TAB,
+     "setOffscreenPreRaster(FALSE) — the platform default restored, the "
+     "stale-raster corpse killed (the 'blank until I scroll' report)")
+need("THE PRE-RASTER RETIRE" in TAB,
+     "the dated corpse note rides the source (the gate history law)")
+need("m.invoke(w, true);" not in TAB,
+     "no pre-raster-true call survives anywhere in Tab.buildWeb")
+
+print("C. THE FAILED-REQUEST LAW + THE CATALOG GROWS (P3)")
+print("-" * 64)
+need("public static android.webkit.WebResourceResponse blockedResponse()" in FE
+     and 'throw new java.io.IOException("blocked");' in FE,
+     "FilterEngine.blockedResponse: the failing stream (a blocked request "
+     "FAILS — the uBO/Brave signal, not an empty 200)")
+need("rd.isEmpty() ? FilterEngine.blockedResponse()" in BA,
+     "the main client's plain block rides the failed request "
+     "(the superadblocktest 3% corpse)")
+need("the child's veto too (the empty stub is dead)" in BA
+     and "FilterEngine.blockedResponse();" in BA,
+     "the popup child's veto fails the request too")
+need("com.bolt.browser.adblock.FilterEngine.blockedResponse();" in MCS,
+     "the media service's background surface fails the request too "
+     "(ALL THREE surfaces share the law)")
+need('return rd.isEmpty() ? empty()' not in BA,
+     "the empty-stub block answer is RETIRED from the block path")
+need('"ublockmain"' in FE and "filters/filters.txt" in FE
+     and '"ublockmobile"' in FE and "filters/filters-mobile.txt" in FE
+     and '"ublockprivacy"' in FE and "filters/privacy.txt" in FE
+     and '"adguardmobile"' in FE and "android/filters/11_optimized.txt" in FE,
+     "THE CATALOG GROWS: the full uBO family + AdGuard Mobile (verified "
+     "live URLs, download-only, default OFF)")
+need('"100000" },\n            { "ublockmobile"' in FE
+     and '"8000" },\n            { "ublockprivacy"' in FE,
+     "the new entries carry their own per-key size guards")
+need("AdGuard Mobile ads (optimized)" in THIRD,
+     "THIRDPARTY carries the new lists' attribution")
+
+print("D. THE SHIELD CENTER (P3b)")
+print("-" * 64)
+need('new Tile("adshield", R.drawable.ic_shieldoff, "Shield",' in QT
+     and "The shield center" in QT,
+     "the QS shield tile: the Shield CENTER (label + door)")
+need("case \"adshield\": {\n"
+     "                // v1.4.37-beta19 (P3b) — THE SHIELD CENTER DOOR" in BA,
+     "the tile's tap opens the shield sheet (the bare-tap master flip "
+     "is gone)")
+need("protected void showShieldSettings()" in BA
+     and '"Block ads and trackers"' in BA
+     and '"Filter lists"' in BA
+     and '"Block elements"' in BA
+     and '"This site — " + host' in BA,
+     "the shield sheet: the master switch + the all-time counter, the "
+     "per-page log, this site, filter lists, the element blocker")
+need('case "adshield": return prefs.adblockEnabled() ? "On" : "Off";' in BA,
+     "the tile's state line still reads the master switch live")
+need('case "adshield": return prefs.adblockEnabled();' in BA,
+     "qsOn's adshield pin survives (the v1437j gate's law, unchanged)")
+
+print("E. THE uBO-STYLE ELEMENT PICKER (P3c)")
+print("-" * 64)
+need("window.__boltZap=function(on)" in MH
+     and "__zt,true" in MH and "__zm,true" in MH and "__ze,true" in MH,
+     "the in-page picker runtime rides the doc-start script "
+     "(touchstart/touchmove/touchend, capture)")
+need("mk('Block',function()" in MH
+     and "mk('Wider',function()" in MH
+     and "mk('Preview',function()" in MH
+     and "mk('Cancel',function()" in MH,
+     "the floating bar: Block / Wider / Preview / Cancel (the uBO ladder)")
+need("Bolt.zapPick(s,String(n));" in MH,
+     "the Block button reports the selector + its live match count")
+need("public void zapPick(final String sel, final String count)" in BA
+     and "protected void applyZapPick(String sel, String count)" in BA,
+     "the zapPick bridge + the commit (the site's zaps + the matched "
+     "set removed NOW)")
+need("protected void startZapPicker()" in BA
+     and "window.__boltZap&&window.__boltZap(true)" in BA,
+     "the picker's door (the shield sheet's Block elements row)")
+
+print("F. THE DEVTOOLS (P4)")
+print("-" * 64)
+need(DEVLOG != "",
+     "DevLog exists (the process-wide bounded rings)")
+need("private static final int CON_MAX = 500, NET_MAX = 600, PICK_MAX = 40;" in DEVLOG
+     and "while (con.size() > CON_MAX) con.removeFirst();" in DEVLOG,
+     "THE BOUNDS: the rings are flat-memory (500/600/40)")
+need("public static void bind(WebView w)" in DEVLOG
+     and "WeakReference<WebView>" in DEVLOG,
+     "the live WebView target rides a weak reference (no leak)")
+need("DevLog.console(lv, cm.message()," in BA
+     and "public boolean onConsoleMessage(android.webkit.ConsoleMessage cm)" in BA,
+     "the console feed: every page console call on the MAIN client")
+need("com.bolt.browser.util.DevLog.net(url, type.name()," in BA
+     and "rd == null ? \"allow\" : (rd.isEmpty() ? \"block\" : \"redirect:\" + rd)" in BA,
+     "the network feed: every request with its honest filter verdict "
+     "(allow / block / redirect:kind)")
+need("private void devAllow(WebResourceRequest request)" in BA,
+     "the early-exit allows log too (an off-blocker is an honest allow)")
+need("com.bolt.browser.util.DevLog.bind(w);" in BA,
+     "every showTab binds the live eval target")
+need(DTA != "" and "renderConsole" in DTA and "renderNetwork" in DTA
+     and "renderElements" in DTA and "renderPage" in DTA,
+     "DevToolsActivity: the four tabs (Console / Network / Elements / Page)")
+need("evaluateJavascript(expr, value -> runOnUiThread(() ->" in DTA
+     and 'DevLog.console(DevLog.DEBUG, "> " + js, "", 0);' in DTA,
+     "the Console's EVAL prompt runs on the live tab and echoes the "
+     "result (the REPL)")
+need('DevToolsActivity" android:exported="false"' in MANIFEST,
+     "the manifest carries the DevTools screen")
+need("public static boolean consumePick()" in DEVLOG
+     and "com.bolt.browser.util.DevLog.consumePick())" in BA,
+     "the Elements tab's pick door: the browser consumes it at onResume "
+     "and arms the inspector on the live page")
+need("if (!incognito) {" in BA.split('getString(R.string.dev_tools)')[0][-400:],
+     "the DevTools row is MAIN-process only (hidden in incognito — the "
+     "rings never carry an incognito page)")
+
+print("G. THE VERSION PINS")
+print("-" * 64)
+need("versionCode 166" in GRADLE
+     and 'versionName "1.4.37-beta19"' in GRADLE,
+     "the badge pins versionCode 166 / versionName 1.4.37-beta19")
+
+print()
+if FAILS:
+    print("FAILED %d checks:" % len(FAILS))
+    for f in FAILS:
+        print("  - " + f)
+    sys.exit(1)
+print("ALL GREEN — the 111th rung holds")

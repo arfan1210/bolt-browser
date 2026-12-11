@@ -444,104 +444,111 @@ patches in `download/` BEFORE risky ops), and the keystore discipline
 any use). The v1.4.29 session then proved the recovery path end to
 end in a fresh sandbox.
 
-**v1.4.37-beta18 — THE 4×3 + FONTS + TAB-SAFETY + EASIER-CLOSE + uBO
-ROUNDS** (the forty-eighth session, 2026-12-11; full mechanics:
-test_v1438.py the 110th rung + CHANGELOG [1.4.37-beta18]; versionCode 165,
-the FIELD-FIRST pre-release on BOTH repos, /latest keeps 150/1.4.36).
-P1 — THE 4×3 MATRIX LAW ("lets make the quick settings 4*3 matrix instead,
-adjust the dimensions accordingly"): three rows, and the dimensions adjust
-as the square-er promise always wanted — the tile height derives from the
-WEIGHTED WIDTH (Ui.matrixTileW, ~72dp) instead of the 57dp canonical side,
-and the rise window retunes to the 3-row truth (48–62% + a 360dp floor; the
-old 60–70% floor would stretch the rows into ~100dp portrait rectangles —
-the square corpse reborn), so a standard field renders ~72×72dp SQUARES.
-The default set trims to ELEVEN + the pinned Customize = exactly one page
-(Glass/Animations/Data saver/Duplicate → the pool), with the dated
-migration chain (beta11 OR beta12..17 default stores rewrite once). P2 —
-THE SETTINGS-FONT FAMILY ("maybe the font in deep settings could benefit
-from half point font size increase… adjust fonts for site and browser
-settings separately"): both settings surfaces render +0.5sp by default,
-and Appearance carries a "Settings fonts" group — the BROWSER tree and the
-SITE sheet each get a five-step picker (14/15/15.5/16.5/17.5sp, stored in
-tenths of an sp; BaseList's settingsFontTree scope switch keeps content
-lists canonical). P3 — THE TAB-SAFETY ROUND ("close other tabs does not
-[confirm], which is bad. Also close tabs does not delete the tab
-groups"): close-others rides the same Yes/No ask; THE GROUP-RESIDUE SWEEP
-(TabManager.pruneGroupsOf) deletes a folder whose members all died in the
-close pass — on EVERY path (single close of the last member, close-others,
-close-all) — while a deliberately-created empty folder (the drag target)
-survives. P4 — THE EASIER-CLOSE LAW ("still require too much of a swipe
-down"): the release verdict fires at 10% of the sheet (was 18%) and the
-fling door at 1200px/s (was 1600); the arm law is untouched. P5 — THE uBO
-ROUND ("learn from ublock and add as many of its features… at a built-in
-browser level like brave has"): [1] SCRIPTLETS — ##+js(name,args) from the
-lists, the global custom rules AND the per-site filters, parsed into a
-bounded document-start runtime riding the SAME registration the cosmetic
-CSS rides (the property family before any page script — set-constant with
-uBO's value spellings, aopr/aopw, the aeld/setTimeout/setInterval
-defusers, nofetch-if, noeval/noeval-if, nowebrtc, window.open-defuser; the
-DOM family at ready + a 10s observer; 30 names + aliases, unknown names
-dropped at parse, 40 per page); [2] THE $redirect= NEUTERED RESOURCES —
-a blocked request answers with a VALID tiny resource (the 8 kinds —
-js/css/html/txt/gif/png/mp3/mp4 served as typed WebResourceResponses)
-instead of the empty stub, redirect-rule= folds in, @@ exceptions beat
-redirects; THE VERDICT API (allow / "" / kind) answers in one call and
-only blocked requests pay the redirect walk; [3] the ##^ HTML-filter SKIP
-(response-body rewrites this engine cannot run — they shipped as dead CSS
-before); [4] THE DOWNLOAD-ONLY LIST CATALOG — Peter Lowe's + the uBO
-quick fixes, default OFF, zero APK bytes, downloaded through the built-in
-update path (a failed guard flips the switch back off; per-key size
-guards — the ~30KB quick-fixes list would have died under the blanket
-100KB one); [5] THE PER-PAGE BLOCK LOG — uBO's logger miniaturized (the
-site sheet's "Blocked on this page" row + the log sheet; hosts + types
-only, a 200-entry ring cleared at every navigation). The dated re-points:
-test_adblock (the catalog URLs + the per-key guards) and the QS-geometry
-family (1437j/l/m/n/o/p — the 4×3 window, the square-side derivation, the
-easier-close verdict, the migration chain, the render-window slice).
+**v1.4.37-beta19 — THE SNAP-TRANSITION + BLANK-PAGE + FAILED-REQUEST +
+SHIELD-CENTER + PICKER + DEVTOOLS ROUNDS** (the forty-ninth session,
+2026-12-11; full mechanics: test_v1439.py the 111th rung + CHANGELOG
+[1.4.37-beta19]; versionCode 166, the FIELD-FIRST pre-release on BOTH
+repos, /latest keeps 150/1.4.36). P1 — THE TRANSITION FAMILY ("the
+closing animations using the thanos snap disappear kind of animation
+would be cool when closing menus and all also while scrolling the
+toolbars disintegrate animation, make it just as a testing feature I
+need to test first in the next beta before confirming. Also in
+appearance give the ability to choose from the different transitions"):
+ONE pref (`uiTransition`) — Slide (the DEFAULT, today's exact behavior)
+/ Fade / Snap disintegrate (the TESTING tier). TransitionFx rasterizes
+the closing view ONCE, skips transparent samples, and dusts the rest
+(a bottom-up staggered wave, upward drift, ≤700 ms; particle caps 720 a
+sheet / 300 a bar; Motion stays sovereign — the Off tier never
+captures). THE GEOMETRY LAW: the overlay rides the target's OWN parent
+laid out exactly over its frame WITH its translation, so a mid-drag
+sheet disintegrates exactly where the finger left it, on every Android
+version — no screen-to-window math. Wired into every close door (the
+swipe-dismiss drag, the Ui sheet family's buttons, closeQuickSettings,
+dismissAllOverlays) + hideBarsNow's snap arm (the bars turn to dust as
+they hide on scroll). The picker: Appearance → Motion & feedback →
+Transitions. P2 — THE PRE-RASTER RETIRE ("sometimes the site stays
+blank after loading or switching from tabs until I scroll and the
+content appears"): v1.4.33's setOffscreenPreRaster(true) kept a
+rasterized copy that a RE-ATTACHED WebView never invalidated — the
+surface painted the stale blank raster until a scroll forced the
+repaint; the call flips to FALSE (the platform default; OVER_SCROLL_
+NEVER alone owns the bottom flash), and test_v1433's leg carries the
+dated re-point. P3 — THE FAILED-REQUEST LAW (the superadblocktest 3%
+corpse: "it only blocked 3% ads"): the engine was MATCHING fine but
+SIGNALING wrong — every block answered an EMPTY 200 stub, which still
+SUCCEEDS from the page's side (fetch() resolves, onload fires), so the
+live probes (which count a resolved fetch as "accessible") read the
+network blocks as not blocking; only the cosmetic family scored. A block
+now FAILS the request — a stream that throws IOException, the exact net
+error uBO/Brave produce — on ALL THREE surfaces (main client, popup
+child, media service). The $redirect= neutered resources stay REAL by
+design. THE CATALOG GROWS: four verified-live download-only lists — uBO
+main + Mobile + Privacy + AdGuard Mobile optimized (the host-root
+coverage EasyList's path-shaped rules cannot give a probe fetching the
+host root); THIRDPARTY carries the attributions. P3b — THE SHIELD
+CENTER ("I want the shield button in quick settings to open the shield
+settings, there I can adjust stuff"): the QS shield tile becomes an
+ACTION door opening the shield sheet — the master switch with the
+all-time counter + saved estimate, the per-page log, this site, filter
+lists, the element blocker; the tile's state line still reads the
+master live. P3c — THE uBO-STYLE ELEMENT PICKER ("a sort of
+content/element blocker by selecting stuff to block in the website
+ui"): the in-page __boltZap runtime — drag highlights under the finger
+(the page cannot scroll while picking — the finger owns the selection),
+tap locks, the floating bar carries Block / Wider / Preview / Cancel +
+the live match count; Bolt.zapPick commits the selector to the site's
+zaps and removes the matched set NOW. P4 — THE DEVTOOLS ("the inspect
+element is not what I wanted. I want the proper console, network etc.
+interface that is available in desktop chrome"): DevLog's process-local
+bounded rings (console 500 / network 600 / picks 40 — flat memory) + the
+weakly-held live WebView (the eval target, bound at every showTab);
+BoltChrome.onConsoleMessage feeds the console (MAIN client only — the
+popup children keep their console-silent law); the request path feeds
+every http(s) verdict (allow / block / redirect:kind, the early-exit
+allows included); DevToolsActivity carries the four tabs — Console
+(level filters, copy/clear, the live EVAL prompt echoing the result) /
+Network (All+Blocked filters, verdict-colored rows, the full URL on tap)
+/ Elements (the pick door + the picked history) / Page (URL, host, UA,
+JS) — MAIN process only (hidden in incognito); the 3-dot row retires
+"Inspect elements" for "Developer tools". The publisher: beta19's
+edition of the standing dual-publish law.
 
-**v1.4.37-beta17 — THE SQUARE-ER + ONE-RHYTHM + SECURITY + LAG-DIET
-ROUND** (era form, 2026-12-11; full mechanics: test_v1437r.py the 109th
-rung + CHANGELOG [1.4.37-beta17]; versionCode 164, the FIELD-FIRST
-pre-release on BOTH repos, /latest keeps 150/1.4.36): the SQUARE-ER TILE
-LAW (the matrix gap caps at 16dp — Ui.matrixGap — and the freed leftover
-widens the weighted tiles to ~72dp squares; the editor previews the real
-anatomy via Ui.matrixTileW), the ONE-RHYTHM LIST LAW (the label is pure
-text; 38dp above, 16 to its rows, both list families), the RECOVERY
-AFFORDANCE (the dock's bin glyph → the restore clock; "Delete group" →
-"Remove folder"), the SECURITY ROUND (THE GM ORIGIN GATE — the bridge's
-universal SOP bypass with the cookie jar is dead: a per-(WebView,
-generation) grant token validates every GM call, no matching script = no
-token; the incognito cold-start wipe; the local-file VIEW gate; the
-favicon host law), the LAG DIET (the session save's serialize+fsync left
-the UI thread for a single-thread tabs-io writer — flushSave keeps the
-sync onStop path; the trash close-all batch; the Diag ThreadLocal stamp;
-the background refill guard), the VISUAL AUDIT ROUND 3 (the group-strip
-color bug, one board geometry, the OTP chip's onAccent, the family
-alignment, the dead-panel purge) + the QoL round (paste-and-go, close
-others, the clipboard row). ENVIRONMENT LESSON: the Android JS bridge
-does not overload methods — the GM gate REPLACED every bridge signature
-(arity change) in one commit with the shim (a wrong-arity call silently
-no-ops).
+**v1.4.37-beta18 — THE 4×3 + FONTS + TAB-SAFETY + EASIER-CLOSE + uBO
+ROUNDS** (era form, 2026-12-11; full mechanics: test_v1438.py the 110th
+rung + CHANGELOG [1.4.37-beta18]; versionCode 165, FIELD-FIRST
+pre-release on BOTH repos, /latest keeps 150/1.4.36): the 4×3 matrix
+(three rows, the tile height from the WEIGHTED WIDTH ~72dp — the rise
+window 48–62% + a 360dp floor lands ~72×72dp squares; the default trims
+to ELEVEN + the pinned Customize = one page, the dated migration
+chain), the settings-font family (+0.5sp default on both surfaces +
+Appearance's separate browser/site pickers, five steps in tenths of an
+sp), the tab-safety round (close-others confirms; the group-residue
+sweep deletes every folder whose members died in the close pass, on all
+three paths, while a deliberately-created empty folder survives), the
+easier-close law (10%-or-1200px/s), and the uBO round (scriptlets
+##+js() with the property + DOM families riding the doc-start
+registration, the $redirect= 8-kind neutered resources + the verdict
+API, the ##^ skip, the download-only catalog (Peter Lowe + the uBO
+quick fixes), the per-page block log).
+
+**v1.4.37-beta17 — THE SQUARE-ER + ONE-RHYTHM + SECURITY + LAG-DIET +
+VISUAL-AUDIT ROUND** (era form, 2026-12-11; full mechanics: test_v1437r
+the 109th rung + CHANGELOG [1.4.37-beta17]; versionCode 164, FIELD-FIRST
+pre-release on BOTH repos): the square-er tiles + the one-rhythm lists
+(the 38/16 spacing law), the restore-clock dock glyph + "Remove folder",
+the security round (the GM origin gate, the incognito wipe, the file VIEW
+gate, the favicon host law), the lag diet (the off-main save, the trash
+batch, the diag stamp, the refill guard), the visual audit rounds, the
+paste-and-go + close-others monitor, the dead-panel purge. APK
+3,604,832 B (2,316 B UNDER beta16 — the purge paid for the round).
 
 **v1.4.37-beta16 — THE DECONGESTION + DIET ROUND** (era form, 2026-12-11;
-full mechanics: test_v1437q.py the 108th rung + CHANGELOG [1.4.37-beta16];
-versionCode 163, PUBLISHED on both repos, source id 477384941, the APK
-3,607,148 B): the 4×4 square-grid law (FOUR columns always, the honest
-20% tile at a 56dp floor, the pay-for clamp), the no-cutoff strip law
-(Ui.stripSide), the deep-list breathing round 2, the menu taxonomy
-round, the diag diet (the once-per-document perf-nav line, the ptr
-probe pref gate, the edgeNav idempotence guard). Era lesson: the wide
-4×4 gaps read as EMPTY SPACE on the field — beta17's square-er law was
-hiding in this geometry.
-
-**v1.4.37-beta15 — THE SMALLER-TILE + DOCK-BAR ROUND** (era form,
-2026-12-11; full mechanics: test_v1437p.py the 107th rung + CHANGELOG
-[1.4.37-beta15]; versionCode 162, PUBLISHED, source id 477309019, the
-APK 3,607,144 B): the 20% smaller tile + the tighter vertical rhythm +
-the list-group breathing (beta16 doubled it again), the dock bar fill
-(zenBarTile's weighted trio), the dock-defaults migration + the
-editability proof (QsDockProbe's 8 tests, the suite at 65), the
-responsiveness round (the Motion tiers, NEW_TAB 520ms).
+full mechanics: test_v1437q the 108th rung + CHANGELOG
+[1.4.37-beta16]; APK 3,607,144 B): the 20% smaller tile + the tighter
+vertical rhythm + the list-group breathing, the dock bar fill, the
+dock-defaults migration + the editability proof (QsDockProbe's 8 tests,
+the suite at 65), the responsiveness round (the Motion tiers, NEW_TAB
+520ms).
 
 **v1.4.37-beta14 — THE VISUAL-AUDIT ROUND** (era form, 2026-12-11;
 full mechanics: test_v1437o.py the 106th rung + CHANGELOG
@@ -886,34 +893,51 @@ the chooser opens a NEW TAB; no black/white scroll strip;
 the door-matrix; `perf nav inj=` <= 2 / ~2 KB; the passkey ceremony;
 the Web chip; the popups.
 
-**Plans / candidates for future versions (the beta18 edition, 2026-12-11):**
+**Plans / candidates for future versions (the beta19 edition, 2026-12-11):**
 - THE LAUNCH LAW stays forever.
-- THE BETA18 FIELD RE-TEST (the quick re-test list): the 4×3 MATRIX (three
-  rows of ~72×72dp squares, the default set + Customize on ONE page, the
-  sheet shorter than beta17's), the SETTINGS FONTS (the +0.5sp default on
-  both surfaces + the two Appearance pickers changing their own surfaces),
-  the TAB SAFETY (close-others asks; closing a folder's last member — or
-  all tabs — deletes the emptied folders, while a deliberately-empty
-  folder survives), the EASIER CLOSE (a ~45dp drag or a lazy flick closes
-  any menu sheet), and the uBO round (an anti-adblock site rendering
-  without the nag wall; the site sheet's "Blocked on this page" log
-  counting; Peter Lowe's + the quick fixes downloading + applying from
-  Filter Lists after a reload; a hand-written
-  `example.com##+js(set-constant, ads, true)` site filter working).
-- THE uBO FOLLOW-UPS (verified absent, the natural next rungs): the
-  scriptlet set can grow (the trusted-scriptlet family, json-prune); the
-  "why is this blocked?" tap on a log row (the list + the matching rule);
-  uBO's per-site SWITCHES pane (no-scriptlet / no-large-media); the $csp
-  approximation (a meta-CSP injection leg).
-- THE QoL CANDIDATES (the beta18 suggestions edition — verified absent,
-  no conflicts found): [1] the find-in-page INLINE SUGGESTION row (the
-  first match's surrounding text under the bar, Enter hops); [2] the
-  long-press suggestion rows (open in background / delete from history);
-  [3] the reader-available hint on the URL capsule; [4] TAB SEARCH (the
-  board's own filter field — natural now that the board carries dozens
-  of tabs); [5] the omnibox clipboard row's BACKGROUND-TAB long-press;
-  [6] a SHARE-AS-PDF shortcut (the print-to-PDF path behind one
-  long-press on Share).
+- THE BETA19 FIELD RE-TEST (the quick re-test list): THE TRANSITIONS
+  (Appearance → Transitions: Slide = today's close behavior unchanged;
+  Fade; Snap disintegrate — the menus close into dust, the toolbars dust
+  as they hide on scroll; a mid-drag close disintegrates from the
+  finger's position; the Motion-Off tier still snaps instantly), THE
+  BLANK PAGE (a load or a tab switch painting blank until a scroll —
+  the pre-raster retire), THE AD BLOCK (superadblocktest.com again:
+  the failed-request law should move the score from the 3% cosmetic
+  floor to the EasyList+EasyPrivacy network family's real coverage;
+  enabling Peter Lowe's + the uBO family + AdGuard Mobile from the
+  SHIELD sheet (the QS shield tile opens it) pushes it further; a
+  hand-written `example.com##+js(set-constant, ads, true)` site filter
+  still works), THE ELEMENT PICKER (the Shield sheet's "Block
+  elements": drag highlights, tap locks, Block/Wider/Preview/Cancel),
+  and THE DEVTOOLS (the 3-dot's "Developer tools": the console's eval
+  prompt, the network verdicts, the element picks).
+- THE BREAKTHROUGH QoL CANDIDATES (the beta19 suggestions edition —
+  the modern class, replacing the beta18 list): [1] THE COMMAND
+  PALETTE — a long-press on the omnibox (or a QS dock slot) opens a
+  Spotlight-style search across tabs, bookmarks, history AND settings
+  rows + quick actions (everything indexed on-device, one field, one
+  tap); [2] SPLIT VIEW — two live tabs side by side on one screen
+  (landscape/large devices; the media-carryover machinery already
+  keeps multiple WebViews alive); [3] "ASK THIS PAGE" — Bolt AI's
+  chat grounded on the LIVE page (RAG over the extracted text with
+  inline citations back to the sections; the on-device extraction
+  already exists for the reader); [4] SMART TAB GROUPS — one tap
+  clusters the open tabs by topic (on-device host + title keyword
+  clustering — no cloud, one pass, undoable); [5] SESSION REWIND — a
+  time slider over the switch-snap store + the session log (scrub the
+  board back to how it looked 10 minutes ago; both stores already
+  exist); [6] THE FOLLOW READER — RSS/Atom discovery on the sites you
+  browse, surfaced as a living folder on the speed dial; [7] SITE
+  BOOSTS — a no-code per-site CSS/JS editor (the userscript engine
+  already runs the code; this gives it a UI — "hide this, make the
+  text bigger, always dark here"); [8] PREFETCH ON INTENT — hovering
+  a link on the speed dial + a hard press pre-warms the target's
+  critical resources before the finger lifts (the WebPool prewarm
+  machinery reused at link scope).
+- (carried) THE uBO FOLLOW-UPS: the trusted-scriptlet family,
+  json-prune; the "why is this blocked?" tap on a log row; uBO's
+  per-site SWITCHES pane (no-scriptlet / no-large-media); the $csp
+  approximation.
 - (carried) THE AUDIT'S REMAINING MED ITEMS (the cold-start round): the
   2s warm-latch timeout on slow storage + Prefs' synchronous first
   parse (history is 2000 entries) — both want the staging pattern the

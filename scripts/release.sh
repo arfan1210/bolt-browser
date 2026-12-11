@@ -990,6 +990,17 @@ python3 scripts/test_v1437r.py
 # neutered resources + the ##^ skip + the verdict API + the download-
 # only list catalog + the per-page block log)
 python3 scripts/test_v1438.py
+
+# ---- v1.4.37-beta19 — the 111th rung: the transition family (the thanos-
+# snap close + the bars' dust on scroll as a TESTING tier + Appearance ->
+# Transitions), the pre-raster retire (the blank-until-scroll corpse), THE
+# FAILED-REQUEST LAW (the superadblocktest 3% corpse: a block FAILS the
+# request, the uBO/Brave signal, on all three surfaces) + the catalog's
+# four verified new lists, the shield center (the QS tile opens the
+# sheet), the uBO-style element picker (drag highlights, tap locks, the
+# Block/Wider/Preview/Cancel bar), and THE DEVTOOLS (the console + eval
+# prompt, the network verdict feed, the elements picks, the page facts)
+python3 scripts/test_v1439.py
 mark gates
 fi
 

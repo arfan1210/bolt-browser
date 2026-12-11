@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1437p.py — the v1.4.37-beta15 gate (THE SMALLER-TILE + DOCK-BAR
-RESPONSIVENESS ROUND; versionCode 165 / versionName "1.4.37-beta18"; the
+RESPONSIVENESS ROUND; versionCode 166 / versionName "1.4.37-beta19"; the
 beta15 PRE-RELEASE on BOTH repos, /latest keeps serving 150/1.4.36). The
 maintainer's field round, five asks + the bug hunt:
 
@@ -33,7 +33,7 @@ maintainer's field round, five asks + the bug hunt:
      when loading sites and registering clicks" — the Motion tiers
      return to the beta8-13 pace, NEW_TAB trims to 520ms, the progress
      strip stops relayouting the root per tick.
-  H  VERSION PINS + THE DOCS: 165 / 1.4.37-beta18 in build.gradle, the
+  H  VERSION PINS + THE DOCS: 166 / 1.4.37-beta19 in build.gradle, the
      CHANGELOG section, the gate wired into release.sh, the sweep, the
      README session narrative under the 60 KB law.
 
@@ -258,10 +258,10 @@ need("THE LOAD-PATH DIET" in BA
 print()
 print("H. VERSION PINS + THE DOCS")
 print("-" * 64)
-need("versionCode 165" in GRADLE, "build.gradle versionCode 165")
-need('versionName "1.4.37-beta18"' in GRADLE,
-     'build.gradle versionName "1.4.37-beta18"')
-m = re.search(r"^## \[1\.4\.37-beta18\]", CHANGELOG, re.M)
+need("versionCode 166" in GRADLE, "build.gradle versionCode 166")
+need('versionName "1.4.37-beta19"' in GRADLE,
+     'build.gradle versionName "1.4.37-beta19"')
+m = re.search(r"^## \[1\.4\.37-beta19\]", CHANGELOG, re.M)
 need(m is not None, "the CHANGELOG carries the [1.4.37-beta15] section")
 need("test_v1437p.py" in REL, "the 107th rung wired into release.sh")
 need(REL.find("test_v1437p.py") > REL.find("test_v1437o.py"),
@@ -280,4 +280,4 @@ if FAILS:
         print("  - " + f)
     sys.exit(1)
 print("test_v1437p: ALL GREEN — the smaller-tile + dock-bar round pinned "
-      "(165 / 1.4.37-beta18)")
+      "(166 / 1.4.37-beta19)")
