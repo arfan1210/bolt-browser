@@ -1,0 +1,425 @@
+package com.bolt.browser.util
+
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.content.Context
+import android.media.AudioFormat
+import android.media.AudioRecord
+import android.media.MediaRecorder
+import android.os.Handler
+import android.os.Looper
+import android.view.ViewGroup
+import android.webkit.ConsoleMessage
+import android.webkit.JavascriptInterface
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.FileInputStream
+import java.util.concurrent.atomic.AtomicInteger
+
+/**
+ * v1.4.37-beta22 (P3) — THE ON-DEVICE VOICE ENGINE (the WASM tier, the
+ * fallback behind the system floor). The maintainer's ask: "non-google
+ * or 3rd party dependent voice search… downloads on demand… a complete
+ * super light weight voice recognition basically."
+ *
+ * THE OCR LAW, APPLIED TO SPEECH (v1.3.73's tesseract pattern verbatim):
+ * the heavy part lives OUTSIDE the APK. This object owns
+ *   (a) THE MODEL MANAGER — whisper-tiny.en in int8-quantized ONNX
+ *       (~41 MB, Apache-2.0, OpenAI's own open weights) downloads ONCE
+ *       from the pinned huggingface.co file CDN into
+ *       filesDir/voicemodels/whisper-tiny.en/ (metered connections ask
+ *       first — the math-fonts law); nothing ships in the APK but a
+ *       ~4 KB host page;
+ *   (b) THE HEADLESS HOST — a 1×1, never-attached, applicationContext
+ *       WebView (the v1.4.11 rotation-leak law) that loads
+ *       assets/voice.html pinned to cdn.jsdelivr.net; the page loads
+ *       transformers.js (the WASM engine, ~0.9 MB, immutable-cached —
+ *       the ONLY real-network fetch, exactly like tesseract.js) and the
+ *       model bytes arrive through shouldInterceptRequest at
+ *       https://bolt.voice/<model>/<file> from the local cache — the
+ *       host never resolves, every model byte stays on the device;
+ *   (c) THE CAPTURE — AudioRecord at 16 kHz mono PCM16 (the model's own
+ *       rate: no resample, no MediaRecorder codec roulette), wrapped in
+ *       a 44-byte WAV header, pushed as base64 in ~200 KB chunks.
+ *
+ * Recognition runs 100% on-device: no Google, no third-party service,
+ * no account, no keys — the transcript never leaves the phone.
+ */
+object VoiceWasm {
+
+    /** the model repo (whisper-tiny.en — English, 39 M params, the
+     *  smallest real-accuracy tier; the int8 ONNX builds are the
+     *  browser-sized ones transformers.js 2.17.2 fetches with
+     *  quantized:true). */
+    private const val MODEL = "whisper-tiny.en"
+
+    /** every file the pipeline fetches (the small configs + the two ONNX
+     *  bodies). The tiny files ride < 1 MB together; mirroring the whole
+     *  set removes any guesswork about the library's per-file needs. */
+    private val FILES = arrayOf(
+        "config.json",
+        "generation_config.json",
+        "preprocessor_config.json",
+        "tokenizer.json",
+        "tokenizer_config.json",
+        "special_tokens_map.json",
+        "vocab.json",
+        "merges.txt",
+        "added_tokens.json",
+        "normalizer.json",
+        "onnx/encoder_model_quantized.onnx",
+        "onnx/decoder_model_merged_quantized.onnx",
+    )
+
+    /** the per-file sanity floors (an error page must never pose as a
+     *  model — the filter-guard law). */
+    private val MIN = mapOf(
+        "onnx/encoder_model_quantized.onnx" to 5_000_000L,
+        "onnx/decoder_model_merged_quantized.onnx" to 15_000_000L,
+    )
+
+    /** ~41 MB on the wire (10.1 + 30.7 MB ONNX + the small configs). */
+    const val APPROX_BYTES = 41_000_000L
+
+    /** the model's directory in filesDir. */
+    @JvmStatic
+    fun modelDir(c: Context): File =
+        File(Prefs.get(c).filesDir(), "voicemodels")
+
+    private fun fileFor(c: Context, rel: String): File = File(modelDir(c), rel)
+
+    /** true when every file is present and guard-passing. */
+    @JvmStatic
+    fun ready(c: Context): Boolean {
+        for (f in FILES) {
+            val fh = fileFor(c, f)
+            val floor = MIN[f] ?: 200L
+            if (!fh.exists() || fh.length() < floor) return false
+        }
+        return true
+    }
+
+    /** bytes already on disk (the settings row shows the size). */
+    @JvmStatic
+    fun downloadedBytes(c: Context): Long {
+        var s = 0L
+        for (f in FILES) { val fh = fileFor(c, f); if (fh.exists()) s += fh.length() }
+        return s
+    }
+
+    /**
+     * THE ONE-TIME DOWNLOAD (the OCR-model law): sequential, resumable
+     * per file (a file that already passes its floor is skipped), gzip
+     * requested where the CDN honors it, every file written atomically
+     * through Fx.writeText's temp-rename. [prog] rides (0..100, -1 =
+     * failed) on the caller's thread. Synchronous — run off the UI
+     * thread. Returns true when the whole set is on disk.
+     */
+    @JvmStatic
+    fun downloadBlocking(c: Context,
+                         prog: java.util.function.IntConsumer): Boolean {
+        val ctx = c.applicationContext
+        val dir = modelDir(ctx)
+        if (!dir.exists()) dir.mkdirs()
+        var done = 0
+        for (f in FILES) {
+            val fh = fileFor(ctx, f)
+            val floor = MIN[f] ?: 200L
+            if (fh.exists() && fh.length() >= floor) { done++; continue }
+            try {
+                val bytes = Fx.httpGetBytes(
+                    "https://huggingface.co/Xenova/$MODEL/resolve/main/$f")
+                if (bytes == null || bytes.size < floor) return false
+                val tmp = File(dir, ".$f.part")
+                tmp.parentFile?.mkdirs()
+                tmp.writeBytes(bytes)
+                if (!tmp.renameTo(fh)) {
+                    // cross-file rename fallback (same dir — rare)
+                    fh.writeBytes(bytes)
+                    tmp.delete()
+                }
+            } catch (t: Throwable) {
+                return false
+            }
+            done++
+            prog.accept(done * 100 / FILES.size)
+        }
+        return ready(ctx)
+    }
+
+    // ---------------------------------------------------------- the host
+
+    /**
+     * THE HEADLESS HOST (the OcrHost law): 1×1, invisible, NEVER
+     * attached, applicationContext-scoped (the rotation-leak law), one
+     * job at a time, timeouts armed per job, results through the
+     * BoltVoice bridge. Constructed lazily on first use; one page load
+     * per process; window.__reset re-arms between jobs.
+     */
+    private class Host(a: Activity) {
+        private val appCtx: Context = a.applicationContext
+        private val main = Handler(Looper.getMainLooper())
+        private val wv: WebView
+        @Volatile private var destroyed = false
+        @Volatile private var onDone: ((String) -> Unit)? = null
+        @Volatile private var onFail: ((String) -> Unit)? = null
+        private val jobSeq = AtomicInteger(0)
+
+        init {
+            wv = WebView(appCtx)
+            wv.layoutParams = ViewGroup.LayoutParams(1, 1)
+            wv.visibility = android.view.View.INVISIBLE
+            val s = wv.settings
+            s.javaScriptEnabled = true
+            // wasm needs this on the old WebView builds
+            try { s.allowFileAccess = false } catch (_: Throwable) {}
+            wv.addJavascriptInterface(Bridge(), "BoltVoice")
+            wv.webViewClient = object : WebViewClient() {
+                override fun shouldInterceptRequest(v: WebView,
+                        req: WebResourceRequest): WebResourceResponse? {
+                    val u = req.url
+                    if (u.host == "bolt.voice") {
+                        val f = File(modelDir(appCtx),
+                                u.path!!.removePrefix("/$MODEL/"))
+                        val floor = MIN[u.path!!.removePrefix("/$MODEL/")] ?: 200L
+                        if (f.exists() && f.length() >= floor) {
+                            val r = WebResourceResponse("application/octet-stream",
+                                null, FileInputStream(f))
+                            r.responseHeaders = mapOf(
+                                "Access-Control-Allow-Origin" to "*",
+                                "Cache-Control" to "no-store")
+                            return r
+                        }
+                        return WebResourceResponse("text/plain", "utf-8", 404,
+                            "Not Found", mapOf("Access-Control-Allow-Origin" to "*"),
+                            ByteArrayInputStream(ByteArray(0)))
+                    }
+                    return null   // the pinned jsDelivr library fetch passes
+                }
+            }
+            wv.webChromeClient = object : WebChromeClient() {
+                override fun onConsoleMessage(m: ConsoleMessage): Boolean {
+                    try { Diag.log(appCtx, "voice wasm console " + m.message()) } catch (_: Throwable) {}
+                    return true
+                }
+            }
+            val html = try {
+                appCtx.assets.open("voice.html").bufferedReader().use { it.readText() }
+            } catch (t: Throwable) { "" }
+            wv.loadDataWithBaseURL("https://cdn.jsdelivr.net/", html,
+                "text/html", "utf-8", null)
+        }
+
+        /** the bridge — the transcript (or the failure) comes home. */
+        private inner class Bridge {
+            @JavascriptInterface
+            fun result(text: String) {
+                val cb = onDone
+                onDone = null; onFail = null
+                main.post { cb?.invoke(text) }
+            }
+
+            @JavascriptInterface
+            fun fail(why: String) {
+                val cb = onFail
+                onDone = null; onFail = null
+                main.post { cb?.invoke(why) }
+            }
+        }
+
+        /** push the WAV in ~200 KB chunks, then fire the decode. */
+        fun run(b64: String, audioBytes: Int, done: (String) -> Unit,
+               fail: (String) -> Unit) {
+            main.post {
+                if (destroyed) { fail("destroyed"); return@post }
+                val seq = jobSeq.incrementAndGet()
+                // a previous job never resolved: re-arm the page first
+                // (the OCR busy-guard law)
+                if (onDone != null || onFail != null) {
+                    onDone = null; onFail = null
+                    try { wv.evaluateJavascript("window.__reset&&window.__reset()", null) } catch (_: Throwable) {}
+                }
+                onDone = done
+                onFail = fail
+                try {
+                    val CH = 200_000
+                    var i = 0
+                    while (i < b64.length) {
+                        val part = b64.substring(i, minOf(i + CH, b64.length))
+                        val js = "window.__push&&window.__push('" + part + "')"
+                        wv.evaluateJavascript(js, null)
+                        i += CH
+                    }
+                    wv.evaluateJavascript(
+                        "window.__voice&&window.__voice($audioBytes)", null)
+                } catch (t: Throwable) {
+                    onDone = null; onFail = null
+                    fail("push")
+                }
+                // the watchdog: whisper on a low-end CPU is slow, but not
+                // THAT slow — 150 s covers the worst decode + the first
+                // pipeline build
+                main.postDelayed({
+                    if (jobSeq.get() == seq && onDone != null) {
+                        onDone = null; onFail = null
+                        fail("timeout")
+                        try { wv.evaluateJavascript("window.__reset&&window.__reset()", null) } catch (_: Throwable) {}
+                    }
+                }, 150_000L)
+            }
+        }
+
+        fun destroy() {
+            destroyed = true
+            main.post {
+                try { wv.stopLoading(); wv.destroy() } catch (_: Throwable) {}
+            }
+        }
+    }
+
+    @Volatile private var host: Host? = null
+    @Volatile private var hostAliveAt = 0L
+
+    /** one host per process (rebuilt after a destroy). */
+    @Synchronized private fun host(a: Activity): Host {
+        val h = host
+        if (h != null && System.currentTimeMillis() - hostAliveAt < 600_000L) return h
+        h?.destroy()
+        val nh = Host(a)
+        host = nh
+        hostAliveAt = System.currentTimeMillis()
+        return nh
+    }
+
+    /**
+     * THE DECODE DOOR: [wav] is a complete WAV (44-byte header + PCM16
+     * mono 16 kHz); the transcript rides [done] on the UI thread, a
+     * failure rides [fail] (UI thread too).
+     */
+    @JvmStatic
+    fun transcribe(a: Activity, wav: ByteArray,
+                   done: (String) -> Unit, fail: (String) -> Unit) {
+        if (!ready(a)) { fail("no-model"); return }
+        val b64 = android.util.Base64.encodeToString(
+            wav, android.util.Base64.NO_WRAP)
+        host(a).run(b64, wav.size - 44, done, fail)
+    }
+
+    // -------------------------------------------------------- the capture
+
+    /** THE CAPTURE: 16 kHz mono PCM16 through AudioRecord — the model's
+     *  own sample rate (no resample, no codec roulette). [onLevel] rides
+     *  the UI thread (0..100, the overlay's pulse); stop() returns the
+     *  WAV bytes (or null when nothing was captured). */
+    class Capture(private val onLevel: (Int) -> Unit) {
+        private var rec: AudioRecord? = null
+        private var thread: Thread? = null
+        @Volatile private var running = false
+        private val buf = ByteArrayOutputStream()
+
+        fun start(ctx: Context): Boolean {
+            if (running) return true
+            running = true
+            try {
+                val sr = 16_000
+                val min = AudioRecord.getMinBufferSize(sr,
+                    AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
+                @SuppressLint("MissingPermission")   // the caller owns the grant
+                val r = AudioRecord(MediaRecorder.AudioSource.MIC, sr,
+                    AudioFormat.CHANNEL_IN_MONO,
+                    AudioFormat.ENCODING_PCM_16BIT, min * 2)
+                rec = r
+                if (r.state != AudioRecord.STATE_INITIALIZED) { running = false; return false }
+                r.startRecording()
+                thread = Thread({
+                    try {
+                        val chunk = ShortArray(2048)
+                        val main = Handler(Looper.getMainLooper())
+                        var lastUi = 0L
+                        while (running) {
+                            val n = r.read(chunk, 0, chunk.size)
+                            if (n <= 0) continue
+                            val b = ByteArray(n * 2)
+                            var sum = 0L
+                            for (i in 0 until n) {
+                                val v = chunk[i].toInt()
+                                sum += (v * v).toLong()
+                                b[i * 2] = (v and 0xff).toByte()
+                                b[i * 2 + 1] = ((v shr 8) and 0xff).toByte()
+                            }
+                            synchronized(buf) { buf.write(b) }
+                            val now = android.os.SystemClock.uptimeMillis()
+                            if (now - lastUi > 120) {
+                                lastUi = now
+                                val rms = Math.sqrt(sum.toDouble() / n)
+                                val lvl = (rms / 60.0).coerceIn(0.0, 1.0)
+                                main.post { onLevel((lvl * 100).toInt()) }
+                            }
+                        }
+                    } catch (_: Throwable) {
+                    }
+                }, "bolt-voice-mic").also { it.start() }
+                return true
+            } catch (t: Throwable) {
+                running = false
+                return false
+            }
+        }
+
+        /** stop the mic and return the WAV (null when under ~0.3 s of
+         *  audio — a tap, not a phrase). */
+        fun stop(): ByteArray? {
+            running = false
+            try { thread?.join(1500) } catch (_: Throwable) {}
+            try { rec?.stop(); rec?.release() } catch (_: Throwable) {}
+            rec = null
+            val pcm: ByteArray
+            synchronized(buf) { pcm = buf.toByteArray() }
+            if (pcm.size < 16_000 * 2 * 3 / 10) return null   // <0.3 s
+            return wav(pcm)
+        }
+
+        fun cancel() {
+            running = false
+            try { thread?.join(800) } catch (_: Throwable) {}
+            try { rec?.stop(); rec?.release() } catch (_: Throwable) {}
+            rec = null
+        }
+
+        companion object {
+            /** THE WAV WRAP: a 44-byte RIFF header + the PCM body —
+             *  little-endian mono 16 kHz 16-bit (the format the page's
+             *  pcmToFloat decodes). */
+            fun wav(pcm: ByteArray): ByteArray {
+                val total = 44 + pcm.size
+                val h = ByteArray(44)
+                fun le(off: Int, v: Int, len: Int) {
+                    for (i in 0 until len) h[off + i] = ((v shr (8 * i)) and 0xff).toByte()
+                }
+                "RIFF".toByteArray().copyInto(h, 0)
+                le(4, total - 8, 4)
+                "WAVE".toByteArray().copyInto(h, 8)
+                "fmt ".toByteArray().copyInto(h, 12)
+                le(16, 16, 4)          // chunk size
+                le(20, 1, 2)            // PCM
+                le(22, 1, 2)            // mono
+                le(24, 16_000, 4)       // sample rate
+                le(28, 32_000, 4)       // byte rate
+                le(32, 2, 2)            // block align
+                le(34, 16, 2)           // bits per sample
+                "data".toByteArray().copyInto(h, 36)
+                le(40, pcm.size, 4)
+                val out = ByteArray(total)
+                h.copyInto(out, 0)
+                pcm.copyInto(out, 44)
+                return out
+            }
+        }
+    }
+}

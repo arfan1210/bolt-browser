@@ -207,6 +207,21 @@ public class SettingsItemsActivity extends BaseListActivity {
                 prefs.suggestNetwork(), (b, on) -> prefs.set("suggestNetwork", on));
         ns.sub = "The address bar asks your search engine for completions after a 300 ms pause — never in incognito";
         rows.add(ns);
+        // v1.4.37-beta22 (P3) — VOICE INPUT (the engine ladder's model
+        // manager): the mic runs the offline system engine first and the
+        // on-device whisper model behind it (no Google, no third-party
+        // service — the transcript never leaves the phone). The row shows
+        // the model state; the sheet owns download/delete.
+        long vmBytes = com.bolt.browser.util.VoiceWasm.downloadedBytes(this);
+        Row vm = choice(R.drawable.ic_mic, "Voice input",
+                com.bolt.browser.util.VoiceWasm.ready(this)
+                        ? ("On-device model ready (" + vmBytes / 1048576 + " MB)")
+                        : (vmBytes > 0
+                            ? "Model incomplete — tap to finish the download"
+                            : "Model downloads on first use (~41 MB)"),
+                () -> voiceModelSheet());
+        vm.sub = "Fully on-device speech to text — fills the address bar, searches from the home pill";
+        rows.add(vm);
         // v1.3.40 — WORKSPACES (field task 15): the session manager + the
         // backup "profile" merged into ONE Chrome-style concept — named
         // spaces with their own tab sets. Old sessions.json migrates on
@@ -941,5 +956,71 @@ public class SettingsItemsActivity extends BaseListActivity {
         r.sub = sub;
         r.click = v -> run.run();
         return r;
+    }
+
+    /** v1.4.37-beta22 (P3) — the voice-model sheet: download (with a
+     *  live progress line) / delete. Metered connections ask first (the
+     *  math-fonts law, one confirmation per app life). */
+    private void voiceModelSheet() {
+        final android.widget.LinearLayout body =
+                com.bolt.browser.util.Ui.sheetBody(this);
+        final android.app.Dialog[] sheet = new android.app.Dialog[1];
+        final android.widget.TextView t = new android.widget.TextView(this);
+        t.setText("Voice input");
+        t.setTextSize(18);
+        t.setTypeface(com.bolt.browser.util.Ui.medium());
+        t.setTextColor(com.bolt.browser.util.Fx.txt(this));
+        t.setPadding(Fx.dp(this, 6), Fx.dp(this, 12), Fx.dp(this, 6), Fx.dp(this, 8));
+        body.addView(t, new android.widget.LinearLayout.LayoutParams(-1, -2));
+        final android.widget.TextView st = new android.widget.TextView(this);
+        boolean ready = com.bolt.browser.util.VoiceWasm.ready(this);
+        long mb = com.bolt.browser.util.VoiceWasm.downloadedBytes(this) / 1048576;
+        st.setText(ready
+                ? "The on-device model is downloaded (" + mb + " MB). Voice runs "
+                        + "offline — the offline system engine first, the whisper "
+                        + "model behind it."
+                : "The whisper model (~41 MB) downloads once and runs fully "
+                        + "on-device — no Google, no third-party service, no "
+                        + "network recognition.");
+        st.setTextSize(14);
+        st.setTextColor(com.bolt.browser.util.Fx.dim(this));
+        st.setPadding(Fx.dp(this, 6), Fx.dp(this, 4), Fx.dp(this, 6), Fx.dp(this, 12));
+        body.addView(st, new android.widget.LinearLayout.LayoutParams(-1, -2));
+        final android.widget.Button[] act = new android.widget.Button[1];
+        if (ready) {
+            act[0] = com.bolt.browser.util.Ui.quiet(this, "Delete model");
+            act[0].setOnClickListener(vv -> {
+                try {
+                    java.io.File d = com.bolt.browser.util.VoiceWasm.modelDir(this);
+                    java.io.File[] fs = d.listFiles();
+                    if (fs != null) for (java.io.File f : fs) f.delete();
+                    d.delete();
+                } catch (Throwable ignored) {}
+                if (sheet[0] != null) sheet[0].dismiss();
+                Fx.toast(this, "Voice model deleted");
+                refresh();
+            });
+        } else {
+            act[0] = com.bolt.browser.util.Ui.filled(this, "Download (~41 MB)");
+            act[0].setOnClickListener(vv -> {
+                act[0].setEnabled(false);
+                st.setText("Downloading… 0 %");
+                new Thread(() -> {
+                    final boolean ok = com.bolt.browser.util.VoiceWasm
+                            .downloadBlocking(this, p -> runOnUiThread(
+                                    () -> st.setText("Downloading… " + p + " %")));
+                    runOnUiThread(() -> {
+                        Fx.toast(this, ok ? "Voice model ready" : "Download failed — check connection");
+                        if (sheet[0] != null) sheet[0].dismiss();
+                        refresh();
+                    });
+                }, "voicemodel-dl").start();
+            });
+        }
+        android.widget.LinearLayout.LayoutParams alp =
+                new android.widget.LinearLayout.LayoutParams(-1, Fx.dp(this, 48));
+        alp.topMargin = Fx.dp(this, 10);
+        body.addView(act[0], alp);
+        sheet[0] = com.bolt.browser.util.Ui.showSheet(this, body);
     }
 }

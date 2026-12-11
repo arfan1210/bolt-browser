@@ -3,20 +3,39 @@
 Bolt's own code is original work. The following third-party components are
 bundled or used:
 
-## Bundled filter lists
+## Bundled filter list (the offline floor)
+
+v1.4.37-beta22 (2026-12-12, the size round): of the seven lists that rode
+the APK in beta21, only Peter Lowe's stays BUNDLED — the tiny offline floor
+(70,939 B raw / ~23 KB compressed) that guarantees a fresh install blocks
+the classic ad-server hosts with zero network. The other six left the APK
+and download on first use (see the next section — the same attribution and
+licenses apply, the delivery channel changed, not the content).
 
 | File | What | License | Upstream |
 |---|---|---|---|
-| `app/src/main/assets/filters/easylist.txt` | EasyList ad-blocking filter list (unmodified snapshot, `Version: 202610260831`) | Dual-licensed **GPL-3.0-or-later** / **CC BY-SA 3.0-or-later** | https://easylist.to/ · https://github.com/easylist/easylist |
-| `app/src/main/assets/filters/easyprivacy.txt` | EasyPrivacy tracker-blocking filter list (unmodified snapshot, `Version: 202610260831`) | Dual-licensed **GPL-3.0-or-later** / **CC BY-SA 3.0-or-later** | https://easylist.to/ · https://github.com/easylist/easylist |
 | `app/src/main/assets/filters/peterlowe.txt` | Peter Lowe's ad-server host list (unmodified snapshot, `2026-12-11`) | Free to use with attribution (see the list header) | https://pgl.yoyo.org/adservers/ |
-| `app/src/main/assets/filters/agmobile.txt` | AdGuard Mobile Ads filter, optimized build (unmodified snapshot, `2.0.58.50`, `2026-12-10`) | **GPL-3.0** (AdGuard) | https://github.com/AdguardTeam/AdguardFilters |
-| `app/src/main/assets/filters/agurltrack.txt` | AdGuard URL Tracking filter, optimized build (unmodified snapshot, `2026-12-11`) | **GPL-3.0** (AdGuard) | https://github.com/AdguardTeam/AdguardFilters |
-| `app/src/main/assets/filters/agcookie.txt` | AdGuard Cookie Notices filter, optimized build (unmodified snapshot, `2026-12-10`) | **GPL-3.0** (AdGuard) | https://github.com/AdguardTeam/AdguardFilters |
-| `app/src/main/assets/filters/hzpro.txt` | HaGeZi's Multi PRO DNS blocklist, ABP format (unmodified snapshot, `2026.1211.0746.16`) | **GPL-3.0** | https://github.com/hagezi/dns-blocklists |
+
+## Downloaded default-on filter lists (v1.4.37-beta21 bundled; beta22 on-demand)
+
+The six DNS-grade lists ship NOTHING in the APK: the first-run fetch (or
+"Update all" / an enable in Filter Lists) downloads the live list into
+`filesDir/filters/builtin_<key>.txt` through the built-in update path with
+per-key size guards (a CDN error page never blanks the adblock). Default
+ON; the engine re-warms as each list lands. Byte-identical downloads of
+the same upstream lists (same snapshots as beta21's bundled set):
+
+| Key | List | License | Upstream |
+|---|---|---|---|
+| `easylist` | EasyList ad-blocking filter list (unmodified snapshot, `Version: 202610260831`) | Dual-licensed **GPL-3.0-or-later** / **CC BY-SA 3.0-or-later** | https://easylist.to/ · https://github.com/easylist/easylist |
+| `easyprivacy` | EasyPrivacy tracker-blocking filter list (unmodified snapshot, `Version: 202610260831`) | Dual-licensed **GPL-3.0-or-later** / **CC BY-SA 3.0-or-later** | https://easylist.to/ · https://github.com/easylist/easylist |
+| `agmobile` | AdGuard Mobile Ads filter, optimized build (unmodified snapshot, `2.0.58.50`, `2026-12-10`) | **GPL-3.0** (AdGuard) | https://github.com/AdguardTeam/AdguardFilters |
+| `agurltrack` | AdGuard URL Tracking filter, optimized build (unmodified snapshot, `2026-12-11`) | **GPL-3.0** (AdGuard) | https://github.com/AdguardTeam/AdguardFilters |
+| `agcookie` | AdGuard Cookie Notices filter, optimized build (unmodified snapshot, `2026-12-10`) | **GPL-3.0** (AdGuard) | https://github.com/AdguardTeam/AdguardFilters |
+| `hzpro` | HaGeZi's Multi PRO DNS blocklist, ABP format (unmodified snapshot, `2026.1211.0746.16`) | **GPL-3.0** | https://github.com/hagezi/dns-blocklists |
 
 The two EasyList lists are © The EasyList authors, the AdGuard lists are ©
-AdGuard, the HaGeZi list is © Niqui/HaGeZi — each redistributed unmodified
+AdGuard, the HaGeZi list is © Niqui/HaGeZi — each downloaded unmodified
 with their original headers intact. The license texts:
 [GPL-3.0](https://www.gnu.org/licenses/gpl-3.0.txt) ·
 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/legalcode.txt).
@@ -36,11 +55,13 @@ Nothing ships in the APK; the entries exist for attribution:
 | AdGuard Base (optimized) | AdGuard's core filter, optimized build (v1.4.37-beta20) | **GPL-3.0** (AdGuard) | https://adguard.com/en/filter-rules.html |
 | HaGeZi Multi Ultimate | The aggressive DNS-blocklist tier, ABP format (v1.4.37-beta21) | **GPL-3.0** | https://github.com/hagezi/dns-blocklists |
 
-Peter Lowe's list, AdGuard Mobile Ads and AdGuard URL Tracking moved from
-this catalog to the BUNDLED set in v1.4.37-beta21 (default on); the
-beta20-era "AdGuard Mobile tracking" entry pointed at AdGuard filter id 16,
-which is actually the AdGuard **French** filter — retired (see the
-`DOWNLOAD_CATALOG` note in FilterEngine.java).
+v1.4.37-beta21 moved Peter Lowe, AdGuard Mobile Ads and AdGuard URL
+Tracking (plus Cookie Notices and HaGeZi PRO) into the APK; v1.4.37-beta22
+moved that whole set to the DOWNLOADED default-on set above (the size
+round — the APK returned to ~2.6 MB). The beta20-era "AdGuard Mobile
+tracking" entry pointed at AdGuard filter id 16, which is actually the
+AdGuard **French** filter — retired (see the `DOWNLOAD_CATALOG` note in
+FilterEngine.java).
 
 ## Dependencies (Apache-2.0)
 
@@ -78,6 +99,15 @@ Trademark rights in those marks belong to their respective owners.
 
 - **tesseract.js** (Apache-2.0) + `tessdata_fast` models — fetched once on
   demand from jsDelivr for on-device screen OCR; nothing ships in the APK.
+- **transformers.js** (Apache-2.0, jsDelivr-served) + **OpenAI
+  whisper-tiny.en** int8-quantized ONNX weights (Apache-2.0) — v1.4.37-beta22's
+  on-device voice recognition: the ~0.9 MB WASM library loads from the pinned
+  jsDelivr immutable cache (the same CDN family tesseract.js rides) and the
+  ~41 MB model files download once from the huggingface.co file CDN into
+  `filesDir/voicemodels/` (metered connections ask first). Recognition runs
+  100% on-device inside a headless WebView — no Google, no third-party
+  service, no account; the transcript never leaves the phone. The APK
+  carries only the ~4 KB host page (`assets/voice.html`).
 
 ## Platform
 

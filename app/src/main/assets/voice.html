@@ -1,0 +1,105 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>bolt voice</title>
+</head>
+<body>
+<!-- Bolt on-device voice recognition host (v1.4.37-beta22, the size round).
+
+  WHY THIS PAGE EXISTS: the maintainer's ask — "non-google or 3rd party
+  dependent voice search… downloads on demand… a complete super light
+  weight voice recognition basically". The ask mirrors the OCR law
+  (v1.3.73, scr_ocr.html): the heavy part lives OUTSIDE the APK. This
+  page runs transformers.js (the browser WASM engine, ~0.9 MB from the
+  pinned jsDelivr immutable cache — the same CDN family tesseract.js
+  rides) and OpenAI's whisper-tiny.en model in int8-quantized ONNX
+  (~41 MB) — downloaded ONCE by Kotlin into filesDir and served from
+  local storage through shouldInterceptRequest at
+  https://bolt.voice/whisper-tiny.en/… — the host never resolves
+  anywhere, every model byte stays on the device. The APK carries only
+  this ~4 KB page. No Google, no third-party service, no API keys, no
+  network recognition: the ONLY real-network fetch is the pinned
+  cdn.jsdelivr.net library itself (immutable-cached by the WebView).
+
+  Data flow (never the network):
+    Kotlin captures 16 kHz mono PCM16 through AudioRecord (the model's
+    own sample rate — no resample, no MediaRecorder codec roulette),
+    wraps it in a WAV header, and pushes base64 in ~200 KB chunks via
+    window.__push; then calls window.__voice(). The page decodes the
+    PCM to Float32 (÷32768 — the format whisper's feature extractor
+    wants), runs the whisper pipeline fully in WASM, and hands the
+    transcript back through the BoltVoice JavascriptInterface bridge.
+-->
+<script src="https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2/dist/transformers.min.js"></script>
+<script>
+(function () {
+  var chunks = [];
+  var pipe = null;
+  var pending = false;
+
+  function B() { return window.BoltVoice; }
+
+  window.__push = function (s) { chunks.push(s); };
+
+  // the clean re-arm (the OCR busy-guard law): a stuck pipeline never
+  // queues the next run — Kotlin resets FIRST when it knows a job is
+  // pending, this is the race backstop.
+  window.__reset = function () {
+    chunks = [];
+    pipe = null;
+    pending = false;
+  };
+
+  // b64 -> bytes -> Int16 PCM -> Float32/32768 (the WAV data Kotlin
+  // wrote; the header is 44 bytes and is skipped by the caller)
+  function pcmToFloat(b64, dataLen) {
+    var bin = atob(b64);
+    var n = dataLen >> 1;
+    var out = new Float32Array(n);
+    for (var i = 0; i < n; i++) {
+      var lo = bin.charCodeAt(44 + i * 2) & 0xff;
+      var hi = bin.charCodeAt(45 + i * 2) & 0xff;
+      var v = (lo | (hi << 8));
+      if (v >= 32768) v -= 65536;
+      out[i] = v / 32768.0;
+    }
+    return out;
+  }
+
+  window.__voice = function (dataLen) {
+    var b64 = chunks.join(''); chunks = [];
+    if (!window.transformers) { try { B().fail('no-lib'); } catch (e) {} return; }
+    if (pending) { try { B().fail('busy'); } catch (e) {} return; }
+    pending = true;
+    try {
+      // the model bytes arrive from Kotlin's interceptor at
+      // https://bolt.voice/<model>/<file> (local cache — never DNS)
+      transformers.env.allowLocalModels = false;
+      transformers.env.remoteHost = 'https://bolt.voice/';
+      transformers.env.remotePathTemplate = '{model}/{file}';
+      var p = pipe
+        ? Promise.resolve(pipe)
+        : transformers.pipeline('automatic-speech-recognition',
+              'whisper-tiny.en', { quantized: true })
+            .then(function (t) { pipe = t; return t; });
+      p.then(function (t) {
+        var audio = pcmToFloat(b64, dataLen);
+        return t(audio, { return_timestamps: false });
+      }).then(function (r) {
+        pending = false;
+        var txt = (r && r.text) ? String(r.text).trim() : '';
+        try { B().result(txt); } catch (e) {}
+      }).catch(function (e) {
+        pending = false;
+        try { B().fail('' + (e && e.message ? e.message : e)); } catch (er) {}
+      });
+    } catch (e) {
+      pending = false;
+      try { B().fail('' + e); } catch (er) {}
+    }
+  };
+})();
+</script>
+</body>
+</html>

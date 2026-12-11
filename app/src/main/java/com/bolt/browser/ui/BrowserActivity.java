@@ -5343,11 +5343,26 @@ public class BrowserActivity extends AppCompatActivity {
 
     // ------------------------------------------------------------ v1.3.38 features
 
-    /** menu / quick-action entry: fire the system speech recognizer. From
-     *  the omnibox (1010) the transcript fills the field; from the home
-     *  pill (1011) it searches straight away. */
+    /** menu / quick-action entry: fire the VOICE ENGINE LADDER (v1.4.37-
+     *  beta22: Bolt's own overlay — the offline system engine first, the
+     *  on-demand whisper WASM engine behind it; no Google, no third-party
+     *  service, the transcript never leaves the phone). From the omnibox
+     *  (1010) the transcript fills the field; from the home pill (1011)
+     *  it searches straight away. */
     protected void startVoiceSearch(int req) {
-        com.bolt.browser.util.VoiceSearch.launch(this, req);
+        final boolean fillField = (req == 1010);
+        com.bolt.browser.util.VoiceSearch.launch(this, fillField, said -> {
+            if (fillField && activeOmniField != null
+                    && activeOmniField.getParent() != null) {
+                try {
+                    activeOmniField.setText(said);
+                    activeOmniField.setSelection(said.length());
+                    activeOmniField.requestFocus();
+                } catch (Throwable ignored) {}
+            } else {
+                loadInTab(said);
+            }
+        });
     }
 
     /** SHARE PAGE AS QR — the current URL rendered as a scannable QR with
@@ -19686,7 +19701,11 @@ public class BrowserActivity extends AppCompatActivity {
         try {
             android.widget.ImageButton mic = lay.findViewById(R.id.btn_omni_voice);
             if (mic != null) {
-                if (!incognito && com.bolt.browser.util.VoiceSearch.available(this)) {
+                // v1.4.37-beta22 (P3): available() is always true now —
+                // the on-demand whisper tier puts voice on every device
+                // (the old system-recognizer gate hid the mic entirely on
+                // de-Googled phones); incognito keeps hiding it.
+                if (!incognito) {
                     mic.setColorFilter(dim);
                     mic.setOnClickListener(v -> {
                         Ui.tap(v);
@@ -21478,6 +21497,13 @@ public class BrowserActivity extends AppCompatActivity {
             } else {
                 Fx.toast(this, "Camera permission needed for photo search");
             }
+        } else if (requestCode == com.bolt.browser.util.VoiceSearch.PERM_REQ) {
+            // v1.4.37-beta22 (P3) — THE VOICE OVERLAY'S MIC GRANT: the
+            // ladder re-launches on grant (the pending launch rides inside
+            // VoiceSearch — the overlay then owns the mic for its life)
+            com.bolt.browser.util.VoiceSearch.onPermissionResult(
+                    grantResults.length > 0
+                            && grantResults[0] == PackageManager.PERMISSION_GRANTED);
         }
     }
 
@@ -21541,27 +21567,10 @@ public class BrowserActivity extends AppCompatActivity {
             }
             return;
         }
-        // v1.3.38 — VOICE SEARCH. From the omnibox (1010): the transcript
-        // fills the still-open field (editable before GO). From the home
-        // pill (1011): instant search — the Chrome voice-search behavior.
-        if (requestCode == 1010 || requestCode == 1011) {
-            if (resultCode == RESULT_OK && data != null) {
-                String said = com.bolt.browser.util.VoiceSearch.result(data);
-                if (said != null && !said.isEmpty()) {
-                    if (requestCode == 1010 && activeOmniField != null
-                            && activeOmniField.getParent() != null) {
-                        try {
-                            activeOmniField.setText(said);
-                            activeOmniField.setSelection(said.length());
-                            activeOmniField.requestFocus();
-                        } catch (Throwable ignored) {}
-                    } else {
-                        loadInTab(said);
-                    }
-                }
-            }
-            return;
-        }
+        // v1.4.37-beta22 (P3): the 1010/1011 voice branch is RETIRED —
+        // the voice engine ladder (VoiceSearch.launch) delivers its
+        // transcript through the Consumer callback directly; the old
+        // startActivityForResult round-trip no longer exists.
         if (requestCode == 1001 && resultCode == RESULT_OK
                 && data != null && data.getData() != null) {
             final Uri target = data.getData();

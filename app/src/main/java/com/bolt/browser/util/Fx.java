@@ -459,6 +459,37 @@ public class Fx {
         }
     }
 
+    /**
+     * v1.4.37-beta22 (P3) — THE VOICE-MODEL GET: one HTTPS GET as bytes
+     * with sane timeouts, gzip requested and honored (the whisper model
+     * files ride the HF file CDN; the big ONNX bodies are already
+     * quantized — gzip saves what it can). Null on any failure.
+     */
+    public static byte[] httpGetBytes(String url) {
+        java.net.HttpURLConnection c = null;
+        try {
+            c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+            c.setConnectTimeout(15000);
+            c.setReadTimeout(60000);
+            c.setRequestProperty("Accept-Encoding", "gzip");
+            java.io.InputStream in = c.getInputStream();
+            if ("gzip".equalsIgnoreCase(
+                    c.getContentEncoding() != null ? c.getContentEncoding() : "")) {
+                in = new java.util.zip.GZIPInputStream(in);
+            }
+            java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+            byte[] b = new byte[65536];
+            int n;
+            while ((n = in.read(b)) > 0) bo.write(b, 0, n);
+            try { in.close(); } catch (Throwable ignored) {}
+            return bo.toByteArray();
+        } catch (Throwable t) {
+            return null;
+        } finally {
+            try { if (c != null) c.disconnect(); } catch (Throwable ignored) {}
+        }
+    }
+
     public static String readAsset(Context c, String name) {
         try (InputStream in = c.getAssets().open(name)) {
             java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
