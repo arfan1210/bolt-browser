@@ -28,7 +28,7 @@ round, seven asks:
      codes and identify and list all the different types of lists,
      tiles, buttons etc. used, then use a common style, size, shape and
      shade for all to keep things consistent."
-  H  VERSION PINS + THE DOCS: 169 / 1.4.37-beta222 in build.gradle, the
+  H  VERSION PINS + THE DOCS: 169 / 1.4.37-beta22 in build.gradle, the
      CHANGELOG section, the gate wired into release.sh, the sweep, the
      README session narrative under the 60 KB law
 
@@ -326,4 +326,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("test_v1437o: ALL GREEN — the visual-audit round pinned (169 / 1.4.37-beta222)")
+print("test_v1437o: ALL GREEN — the visual-audit round pinned (169 / 1.4.37-beta22)")

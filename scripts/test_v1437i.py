@@ -41,7 +41,7 @@ PRE-RELEASE on BOTH repos, /latest keeps serving 150/1.4.36):
   F  THE STOCK-DIALOG RETIREMENT: ZERO AlertDialog.Builder across the
      audited surfaces; the shared ZEN doors (askSheet / inputSheet /
      noticeSheet / showFormSheet with the FormSave gate)
-  G  VERSION PINS: 169 / 1.4.37-beta222 + the CHANGELOG section
+  G  VERSION PINS: 169 / 1.4.37-beta22 + the CHANGELOG section
 """
 import os
 import re

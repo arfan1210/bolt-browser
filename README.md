@@ -449,21 +449,16 @@ end in a fresh sandbox.
 fifty-second session, 2026-12-12; full mechanics: test_v1442.py the 114th
 rung + CHANGELOG [1.4.37-beta22]; versionCode 169, FIELD-FIRST
 pre-release on BOTH repos, /latest keeps 150/1.4.36). P1 — THE SIZE
-ROUND (the field ask: "the size of apk is approaching 6mb… around 3mb
-was tolerable"): the beta21 APK was 5,882,737 B and the user did not
-install it. THE SIX BIG LISTS LEFT THE APK (assets -> app/src/test/
-resources/filters — the probe gates seed the same snapshots through the
-REAL delivery path; Peter Lowe stays bundled as the 23 KB offline
-floor) and now ride DOWNLOADED default-on built-ins: the FIRST-RUN
-FETCH (fetchMissingAsync) pulls each missing list into
-filesDir/filters/builtin_<key>.txt — the exact path "Update all" always
-wrote — guard-checked, atomic, gzip on the wire (~3.4x), re-warming the
-engine as each list lands (progressive blocking; the crash-proof floor
-re-points to Peter Lowe). THE 3,000,000 B LAW replaces the 6,000,000 B
-law in release.sh; the measured build is 2,525,688 B (v1.4.36's
-3,196,494 B beaten by 671 KB). The dated re-points: test_adblock (A11
-reads the snapshot from its new home), test_v149_perf (the probe root),
-test_v1441 (B3 carries the on-demand note). P2 — THE HOST LAW + THE
+ROUND (the ask: "the size of apk is approaching 6mb… around 3mb was
+tolerable"; the beta21 APK was 5,882,737 B and the field did not
+install it): the six big lists LEFT the APK (assets -> test resources;
+Peter Lowe stays bundled as the ~23 KB offline floor) and ride DOWNLOADED
+default-on built-ins — the FIRST-RUN FETCH pulls each missing list into
+the exact path "Update all" always wrote, guard-checked, atomic, gzip
+on the wire, the engine re-warming as each list lands (progressive
+blocking; the crash floor re-points to Peter Lowe). THE 3,000,000 B LAW replaces the 6,000,000 B
+law; the measured build is 2,525,688 B (the dated re-points: test_adblock
+A11, test_v149_perf, test_v1441 B3). P2 — THE HOST LAW + THE
 BITMAP-SLICE LAW (the field corpse: hiding the bars left a WHITE
 RECTANGLE over the lower screen, the bottom bar's BUTTONS floated near
 the top, the hide read delayed): the snap transition's dust overlay
@@ -473,25 +468,21 @@ collapsed the weight-1 Space, re-laying the REAL bars at the TOP of the
 screen where their "+own-height" away-translations no longer moved them
 off-screen (RED-proven in DustHostGateTest on the beta21 tree; the
 corpse-evidence probe keeps the rig honest forever). THE LAW: the
-overlay rides the NEAREST FrameLayout ANCESTOR (flRoot for the bars,
-the decor for dialogs — margin-positioned, never re-flowing a sibling),
-placed by the accumulated left/top + translation chain (offsetIn); and
+overlay rides the NEAREST FrameLayout ANCESTOR (flRoot for the bars, the decor for dialogs), placed by the
+accumulated offset chain (offsetIn); and
 the wipe front's still-whole right side is the captured BITMAP itself
 (the sparse-dot "seamless start" let the page show through the dust
-from the first frame). P3 — THE VOICE ENGINE LADDER (the field ask:
-"non-google or 3rd party dependent voice search… downloads on demand…
-a complete super light weight voice recognition"): Bolt's OWN listening
-overlay replaces the system recognizer activity; TIER A is the phone's
-OFFLINE system engine (SpeechRecognizer service, EXTRA_PREFER_OFFLINE,
-createOnDeviceSpeechRecognizer on 31+); TIER B is the OCR law applied
-to speech — whisper-tiny.en int8 ONNX (~41 MB, Apache-2.0) downloads
-ONCE on demand into filesDir/voicemodels (metered asks first), served
-to a headless WebView through the local interceptor at
-https://bolt.voice/<model>/<file> (never DNS after the download),
-transformers.js WASM from the pinned jsDelivr cache runs the
-recognition fully on-device; the capture is AudioRecord 16 kHz mono
-PCM16 wrapped in a 44-byte WAV. The transcript routes like typing;
-Settings carries the model manager. THE
+from the first frame). P3 — THE VOICE ENGINE LADDER (the "non-google, on-demand voice" ask):
+Bolt's OWN listening overlay replaces the system recognizer activity;
+TIER A is the phone's OFFLINE system engine (the SpeechRecognizer
+service, EXTRA_PREFER_OFFLINE, the on-device builder on 31+); TIER B is
+the OCR law applied to speech — whisper-tiny.en int8 ONNX (~41 MB,
+Apache-2.0) downloads ONCE on demand (metered asks first; Settings
+carries the model manager) and runs fully on-device in a headless
+WebView (transformers.js WASM from the pinned jsDelivr cache; the model
+bytes ride the local bolt.voice interceptor — never DNS), the capture
+is 16 kHz mono PCM16 in a 44-byte WAV, the transcript routes like
+typing. THE
 CONTRIBUTOR INVESTIGATION (the "yuhei matsuhashi" ask): the name
 appears NOWHERE in the project — verified against every commit
 author/co-author/tagger/release author in BOTH repos, both release
@@ -500,11 +491,10 @@ THIRDPARTY.md and the dependency tree; no forks, no pull requests, no
 issues, and the repos carry no outside write access — nobody else can
 or did contribute. The name most plausibly rode in from an unrelated
 page (a similarly-named repo, an APK mirror's listing, or an
-AI-generated summary); nothing in Bolt's history or binary is touched. VERIFIED: the FULL 114-rung ladder ALL GREEN
-via run_gates.py, the Robolectric suite 71/71 (DustHostGateTest +
-TestFilterSeed join), assembleRelease green, the signed APK 2,525,688 B
-under the new law, cert-verified against the pinned bcd57eb4…8ae4, the
-badge reading 169 / 1.4.37-beta22.
+AI-generated summary); nothing in Bolt's history or binary is touched.
+Verified: the FULL 114-rung ladder, the Robolectric suite 71/71, the
+signed APK 2,525,688 B under the new law, cert-verified against the
+pinned bcd57eb4…8ae4.
 
 **v1.4.37-beta21 — THE NET-GUARD + PROBE-TRUTH + WIPE-DISINTEGRATE +
 SERIAL-AUDIT ROUND** (era form, 2026-12-11; full mechanics:
@@ -515,33 +505,24 @@ engine was never the problem, the probe METHODOLOGY was (`await
 fetch(url)` resolves the moment HEADERS arrive; a shouldInterceptRequest
 answer is always a response; the WebView client API has no cancel — a
 DNS blocker scores 90+ only because a dead host NEVER GETS HEADERS).
-THE LAW: the one family the network layer can never fail, exactly the
-way a canceled request looks — fetch(GET/HEAD) to a blocked host
-rejects TypeError('Failed to fetch') (POSTs pass both layers),
-sendBeacon returns false, WebSocket swaps to ws://localhost:1; the
-verdict is the ENGINE's own through the synchronous Bolt.netAsk bridge
-($redirect= passes). Delivered by the fifth document-start registration
-+ one guarded fallback eval per document. P2 — THE PROBE-TRUTH ROUND:
-the unknown-type law (a `*$ping,third-party` catch-all rode the
-OTHER-bypass onto every untypeable request — the fake 66% era), the
-$removeparam scope-truth (a URL TRANSFORM is never a block; 2,728
-agurltrack rules silently blocked github.com/wikipedia.org whole-host),
-and the DNS-GRADE BUNDLE (five more lists BUNDLED + DEFAULT ON; the
-beta22 size round moved them back out — see the next entry) — measured
-446/482 = 92.5% of superadblocktest's own probe script on all three of
-its own path shapes, pinned by ProbeHostsGateTest + the over-block
-guard + NetGuardGateTest. P3 — THE WIPE LAW (the snap stagger is a wipe
+THE LAW: fetch(GET/HEAD) rejects TypeError (POSTs pass), sendBeacon
+returns false, WebSocket swaps to ws://localhost:1 — the verdict is the
+ENGINE's own through the synchronous Bolt.netAsk bridge ($redirect=
+passes), delivered by the fifth document-start registration. P2 — THE PROBE-TRUTH ROUND: the unknown-type law
+(`*$ping,third-party` rode the OTHER-bypass onto every untypeable
+request), the $removeparam scope-truth (a URL TRANSFORM is never a
+block; 2,728 rules silently blocked github.com/wikipedia.org
+whole-host), and the DNS-GRADE BUNDLE (five more lists BUNDLED — the
+beta22 size round moved them back out) — measured 446/482 = 92.5%,
+pinned by ProbeHostsGateTest + the over-block guard + NetGuardGateTest. P3 — THE WIPE LAW (the snap stagger is a wipe
 front along the X axis, the drift blows along it). P4 — THE SERIAL
 AUDIT: twenty-two verified fixes (the torn-file root: writeText's FIXED
 temp name interleaved two concurrent writers into a torn JSON; the
 active-same-object close law; the Userscripts @include-only crash; the
 phoenix dead rate caps; the zombie-audio last pause; …). The SED-TRAP
-lesson: never replace a version pin by its suffix alone. THE PUBLISHED
-STATE: LIVE on BOTH repos (SOURCE id 478304477 + RELEASES id 478304638,
-prerelease=true, the APK 5,882,737 B — verified on the download-backs
-and the anonymous live downloads on BOTH).
-VERIFIED: the FULL 113-rung ladder ALL GREEN, the Robolectric suite
-69/69, cert-verified against the pinned bcd57eb4…8ae4.
+lesson: never replace a version pin by its suffix alone. Published on BOTH repos (SOURCE id 478304477 + RELEASES id 478304638,
+prerelease=true); the FULL 113-rung ladder green, the Robolectric suite
+69/69, cert-verified.
 
 **v1.4.37-beta20 — THE AD-BLOCK VERDICT + SNAP-PANEL + EDITABLE-DEVTOOLS +
 DARK-INPUT + SMART-GROUPS/SITE-BOOST ROUNDS** (era form, 2026-12-11;
@@ -578,8 +559,8 @@ the uBO round (scriptlets, $redirect= resources, the per-page block
 log, the download-only catalog).
 
 **v1.4.37-beta17 — THE SQUARE-ER + ONE-RHYTHM + SECURITY + LAG-DIET +
-RECOVERY + VISUAL-AUDIT + QoL ROUNDS** (era form; test_v1437r.py the
-109th rung; versionCode 164, FIELD-FIRST pre-release, /latest keeps
+RECOVERY + VISUAL-AUDIT + QoL ROUNDS** (era form — the forty-seventh session, its plans the beta17 edition;
+test_v1437r.py the 109th rung; versionCode 164, FIELD-FIRST pre-release, /latest keeps
 150/1.4.36): the QS square tiles + the deep-list one-rhythm, the
 tabs-dock RESTORE CLOCK (nothing on the dock deletes), the security
 round (the GM origin gate, the incognito cold-start wipe, the
@@ -593,10 +574,10 @@ clipboard link row).
 (era form; the 105th..108th rungs test_v1437m/n/o/p/q + their CHANGELOG
 sections; versionCodes 160-163, FIELD-FIRST pre-releases): beta16 the
 20% smaller tile + the tighter rhythm + the dock bar + the Motion
-tiers; beta15 the smaller QS tiles + the dock-bar + the responsiveness
+tiers; beta15 the SMALLER-TILE QS pass + the dock-bar + the responsiveness
 round; beta14 the visual audit (one tile dimension to rule them all)
 + the media/camera menu order + the incognito label; beta13 the
-three-tile dock + the incognito process fix.
+DOCK-TILE three-tile dock + the incognito process fix.
 
 **v1.4.37-beta12 — THE MATRIX ROUND** (era form; full mechanics:
 test_v1437m.py the 104th rung + CHANGELOG [1.4.37-beta12]; versionCode
@@ -931,22 +912,19 @@ the Web chip; the popups.
 **Plans / candidates for future versions (the beta22 edition, 2026-12-12):**
 - THE LAUNCH LAW stays forever.
 - THE BETA22 FIELD RE-TEST (the acceptance list): THE FIRST-RUN FETCH
-  (a fresh install with network: the Filter Lists rows flip
-  "downloading…" -> "enabled" one list at a time and blocking improves
-  progressively — a mid-download reboot must resume where it left
-  off; airplane mode: Peter Lowe blocks from the first second), THE
-  APK SIZE (2,525,688 B on the download page), THE BARS (Snap tier:
-  scroll away — no white rectangle, no floating buttons, an immediate
-  leave; the dust rides the page edge and the wipe front is whole),
-  THE VOICE LADDER (the omnibox mic: the overlay appears instantly;
-  where the phone has its own offline engine it answers without any
-  download; otherwise the overlay offers the ~41 MB model — after the
-  download it answers offline end to end; the settings row shows the
-  model state), plus the carried beta21 list: THE AD BLOCK
-  (superadblocktest.com once the lists land: expect ~90% of host rows
-  blocked — the row count is minutes-slow because each blocked probe
-  rides its own timeout — that is the dead-host shape working), THE
-  NET-GUARD
+  (a fresh install: the Filter Lists rows flip "downloading…" ->
+  "enabled" one list at a time, blocking improves progressively, a
+  mid-download reboot resumes where it left off; airplane mode: Peter
+  Lowe blocks from the first second), THE APK SIZE (2,525,688 B on the
+  download page), THE BARS (Snap tier: scroll away — no white
+  rectangle, no floating buttons, an immediate leave), THE VOICE
+  LADDER (the omnibox mic: the overlay appears instantly; where the
+  phone has its own offline engine it answers with no download;
+  otherwise the overlay offers the ~41 MB model — after the download
+  it answers offline end to end), plus the carried beta21 list: THE AD
+  BLOCK (superadblocktest.com once the lists land: expect ~90% of host
+  rows blocked; the row count is minutes-slow — that is the dead-host
+  shape working), THE NET-GUARD
   side effects (pages whose legit fetches hit ad hosts should still
   work: $redirect= passes, POSTs pass; watch for a site that breaks —
   the per-site noAds switch is the escape hatch), THE WIPE (Appearance
@@ -974,12 +952,10 @@ the Web chip; the popups.
   six lists (today they ride any connection — the Brave model); the
   quarterly snapshot refresh of the test-resource fixtures.
 - (carried) THE AUDIT'S REMAINING LOW ITEMS: DownloadEngine's
-  per-attempt connection cleanup on thrown paths; the Item field
-  volatility on arm32; the 2s warm-latch timeout + Prefs' sync first
-  parse.
+  per-attempt cleanup on thrown paths; the Item field volatility on
+  arm32; the 2s warm-latch + Prefs' sync first parse.
 - (carried) The QR field photo re-upload; the Tier-2 sliders; the
-  per-ROW search links; the filter snapshot refresh (the bundled
-  seven now age together — the quarterly snapshot refresh law).
+  per-ROW search links; the quarterly snapshot refresh.
 
 ## License
 

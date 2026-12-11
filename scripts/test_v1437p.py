@@ -33,7 +33,7 @@ maintainer's field round, five asks + the bug hunt:
      when loading sites and registering clicks" — the Motion tiers
      return to the beta8-13 pace, NEW_TAB trims to 520ms, the progress
      strip stops relayouting the root per tick.
-  H  VERSION PINS + THE DOCS: 169 / 1.4.37-beta222 in build.gradle, the
+  H  VERSION PINS + THE DOCS: 169 / 1.4.37-beta22 in build.gradle, the
      CHANGELOG section, the gate wired into release.sh, the sweep, the
      README session narrative under the 60 KB law.
 
@@ -280,4 +280,4 @@ if FAILS:
         print("  - " + f)
     sys.exit(1)
 print("test_v1437p: ALL GREEN — the smaller-tile + dock-bar round pinned "
-      "(169 / 1.4.37-beta222)")
+      "(169 / 1.4.37-beta22)")

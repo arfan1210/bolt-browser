@@ -20,7 +20,7 @@ RMX2020 read-back 12-02 16:37-16:50):
   F  P6 the Opera-style tiles (TileTitles, the vertical tile, the
      width law, the 320/360/411dp Robolectric probe)
   G  P7 the diag hygiene (the summary clears, fps n/a, site=blank)
-  H  the version pins (169 / 1.4.37-beta222) + the RED/GREEN evidence +
+  H  the version pins (169 / 1.4.37-beta22) + the RED/GREEN evidence +
      the compiled decision-class row sweep on the REAL ScrollChainGate /
      EdgeExclusion / TileTitles / BgPlayGate
 """
@@ -301,7 +301,7 @@ need('site = "blank"' in s21,
 # ----------------------------------------------------------------------
 section("H — THE VERSION PINS + THE EVIDENCE + THE COMPILED ROWS")
 need('versionName "1.4.37-beta22"' in gradle and 'versionCode 169' in gradle,
-     'build.gradle pins 169 / 1.4.37-beta222 (the beta5 pre-release '
+     'build.gradle pins 169 / 1.4.37-beta22 (the beta5 pre-release '
      'shape; /latest keeps 150/1.4.36 — the FIELD-FIRST GATE)')
 for ev in ("scripts/v1437e/red_v1437e_evidence.txt",
            "scripts/v1437e/green_v1437e_evidence.txt",

@@ -31,7 +31,7 @@ The maintainer's Gemini-spec round, four asks:
   D  P4 — THE DESTRUCTIVE FAMILY (Gemini's Tier-2 tail): the
      destructive/reset rows isolate in their own bottom card and paint
      the muted red (BaseListActivity.Row.danger, per-bind colour)
-  E  VERSION PINS + THE DOCS: 169 / 1.4.37-beta222 in build.gradle, the
+  E  VERSION PINS + THE DOCS: 169 / 1.4.37-beta22 in build.gradle, the
      CHANGELOG section, the gate wired into release.sh, the sweep, the
      README session narrative under the 60 KB law
 
@@ -414,4 +414,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("test_v1437l: ALL GREEN — the quick settings + deep settings + one-menu round pinned (169 / 1.4.37-beta222)")
+print("test_v1437l: ALL GREEN — the quick settings + deep settings + one-menu round pinned (169 / 1.4.37-beta22)")

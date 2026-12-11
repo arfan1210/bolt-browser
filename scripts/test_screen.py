@@ -249,9 +249,14 @@ def main():
     print("OK: S7 no new permissions (screenshot OCR needs none)")
 
     # S8 — the budget is ENFORCED at release time, not just remembered
+    # v1.4.37-beta22 re-point (2026-12-12, the size round): the law is
+    # 3,000,000 B now (the maintainer's "around 3 MB was tolerable" — the
+    # six big filter lists left the APK for on-demand downloads; the
+    # measured beta22 build is 2,525,688 B).
     rel = pathlib.Path(RELEASE).read_text(encoding="utf-8")
-    if "6000000" not in rel or "SIZE" not in rel:
-        print("FAIL: release.sh does not enforce the 6,000,000 B APK budget")
+    if "3000000" not in rel or "SIZE" not in rel:
+        print("FAIL: release.sh does not enforce the 3,000,000 B APK budget "
+              "(the v1.4.37-beta22 size law)")
         return 1
     m = re.search(r'SIZE=\$\(stat -c%s "\$APK"\)', rel)
     if not m:

@@ -26,7 +26,7 @@ Sections:
   G  P9 the spawned-child Back law (the persistence + the decision
      table)
   H  P10 the consumed-once intent law (the gate + the erasure)
-  I  the version pins (169 / 1.4.37-beta222) + the dated re-points
+  I  the version pins (169 / 1.4.37-beta22) + the dated re-points
 """
 import os
 import re

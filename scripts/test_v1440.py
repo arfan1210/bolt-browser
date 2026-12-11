@@ -197,8 +197,13 @@ need("isVeilish" in TFX and "fullBleed" in TFX,
 need("findViewById(android.R.id.content)" not in TFX,
      "the content-frame raster is retired (the whole-screen corpse)")
 print("B2. THE MEASURED-GEOMETRY LAW")
+# v1.4.37-beta22 re-point (2026-12-12, the host law round): the overlay
+# params are now FrameLayout.LayoutParams (the host family — a weighted
+# linear parent collapsed under the old MarginLayoutParams child), still
+# built ONLY from the target's measured w/h.
 need("THE MEASURED-GEOMETRY LAW" in TFX
-     and "new ViewGroup.MarginLayoutParams(w, h)" in TFX,
+     and "new android.widget.FrameLayout.LayoutParams(w, h)" in TFX
+     and "NEVER propagated" in TFX,
      "the overlay is built from the MEASURED size (never MATCH_PARENT)")
 print("B3. THE FINER DUST")
 need("SHEET_CAP = 1440" in TFX and "BAR_CAP = 560" in TFX,
@@ -210,9 +215,11 @@ need("(col >>> 24) < 96" in TFX,
 print("B4. ONE STORM, MANY-FIXED")
 need("THE RE-ARM COOLDOWN" in TFX and "lastBarSnap < 650L" in TFX,
      "the bar dust cools down (one storm per 650 ms window)")
-need("ONE DUST PER PARENT" in TFX and "transition_dust" in TFX
+# v1.4.37-beta22 re-point: ONE DUST PER HOST (the sweep rides the host
+# since the host-law round; the beta20 wording lives on in the doc)
+need("ONE DUST PER HOST" in TFX and "transition_dust" in TFX
      and 'name="transition_dust" type="id"' in IDS,
-     "a second overlay on the same parent removes the first (the id tag)")
+     "a second overlay on the same host removes the first (the id tag)")
 
 print()
 print("C. THE EDITABLE-DEVTOOLS ROUND (P3)")

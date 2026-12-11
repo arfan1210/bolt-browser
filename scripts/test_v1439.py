@@ -119,23 +119,31 @@ need("if ((col >>> 24) < 96) continue;" in TFX
 # blows along the sweep; test_v1441's C pins the wipe law.
 need("(xFrac * spanMs + rnd.nextFloat() * 45f)" in TFX,
      "the stagger: the dust sweeps LEFT-TO-RIGHT (the beta21 wipe law)")
-need("parent.addView(ov, nlp);" in TFX
-     and "ov.setTranslationY(target.getTranslationY());" in TFX,
-     "THE GEOMETRY LAW: the overlay rides the target's own parent, laid "
-     "out over its frame WITH its translation (a mid-drag sheet "
-     "disintegrates exactly where the finger left it)")
+# v1.4.37-beta22 re-point (2026-12-12, the host law round): the overlay
+# left the target's own parent (the weighted-column corpse — see
+# DustHostGateTest) and rides the NEAREST FrameLayout ancestor now; the
+# offset walk (offsetIn) carries the target's accumulated left/top +
+# translation chain, so a mid-drag sheet still disintegrates exactly
+# where the finger left it — the geometry law holds, the host changed.
+need("host.addView(ov, nlp);" in TFX
+     and "offsetIn" in TFX
+     and "nlp.leftMargin = off[0];" in TFX
+     and "nlp.topMargin = off[1];" in TFX,
+     "THE GEOMETRY LAW: the overlay rides a FrameLayout host, placed by "
+     "the accumulated offset chain (the beta22 host law)")
 _snapsrc = TFX.split("public static void snapBars")[1].split(
     "private static ViewGroup parentOf")[0] if "public static void snapBars" in TFX else "setVisibility(View.INVISIBLE)"
 need("setVisibility" not in _snapsrc,
      "the bars' VISIBILITY is never touched by the dust (the show door "
      "must be able to bring them back)")
 need("new Particle();" in TFX
-     and "sample(anchor, SHEET_CAP, 260f)" in TFX
-     and "sample(topBar, BAR_CAP, 150f)" in TFX
-     and "sample(bottomBar, BAR_CAP, 150f)" in TFX,
+     and "sampleParticles(anchor, SHEET_CAP, 260f, keep)" in TFX
+     and "sampleParticles(topBar, BAR_CAP, 150f, keep)" in TFX
+     and "sampleParticles(bottomBar, BAR_CAP, 150f, keep)" in TFX,
      "THE BOUNDS: the particle caps (beta20's finer-dust round doubled "
-     "them: SHEET_CAP 1440 / BAR_CAP 560 — the beta19 720/300 pin moved "
-     "with a dated note)")
+     "them: SHEET_CAP 1440 / BAR_CAP 560 — the beta22 host-law round "
+     "renamed the sampler to sampleParticles, the pair-door that keeps "
+     "the bitmap base alive for the wipe slice)")
 need("TransitionFx.dismissDragged(dialog, this);" in UI,
      "the swipe-dismiss drag close routes through the family (Slide "
      "keeps the door's historic rest-of-the-way slide)")
