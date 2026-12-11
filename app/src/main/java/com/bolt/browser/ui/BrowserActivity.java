@@ -280,8 +280,6 @@ public class BrowserActivity extends AppCompatActivity {
      *  is called on every media event; identical vectors are skipped (IPC + diag). */
     protected String lastPolicySig = null;
     protected android.app.Dialog sheetDialog;      // open bottom-sheet menu (main/site settings)
-    protected View quickPanel;                     // floating quick-settings overlay
-    protected View quickScrim;                     // tap-to-close scrim behind quickPanel
     /** v1.3.31 — the pending WebView file-picker callback. MUST be answered
      *  exactly once (with null on cancel) or Chromium refuses to ever open
      *  the chooser again on that page ("Duplicate showFileChooser result"). */
@@ -3402,8 +3400,7 @@ public class BrowserActivity extends AppCompatActivity {
                 // while it is open (its chips scroll horizontally anyway).
                 if (e.getY() - scrollShowDownY > Fx.dp(this, 24)) {
                     scrollShowArmed = false;
-                    if (quickPanel == null || quickPanel.getVisibility() != View.VISIBLE)
-                        showBarsNow(true);
+                    showBarsNow(true);
                 }
                 if (barsShown) scrollShowArmed = false;
             }
@@ -6003,7 +6000,6 @@ public class BrowserActivity extends AppCompatActivity {
                 ((MediaAwareContent) flContent).setHomeShown(t.isHome);
             }
         } catch (Throwable ignored) {}
-        hideQuickPanel();
         hidePwChip();                                 // v1.3.38: no dangling fill chip
         // v1.4.16 — THE FIND-BAR BLEED-OVER: openFind() runs against the page
         // it was opened ON, but a tab switch (switcher tap, tab notification,
@@ -10346,9 +10342,8 @@ public class BrowserActivity extends AppCompatActivity {
             // v1.3.60: the runtime-added floating surfaces are swept too —
             // they attach to flRoot AFTER the customView, so Android paints
             // them ABOVE the video (the XML chrome is below it by addView
-            // order, but the quick panel and the fill chips are added later
+            // order, but the fill chips are added later
             // and would ride over fullscreen video)
-            try { hideQuickPanel(); } catch (Throwable ignored) {}
             try { hideOtpChip(); } catch (Throwable ignored) {}
             try { hidePwChip(); } catch (Throwable ignored) {}
             try { hideProfileChip(); } catch (Throwable ignored) {}
@@ -12502,7 +12497,6 @@ public class BrowserActivity extends AppCompatActivity {
                         } catch (Throwable ignored) {}
                         if (on && customView == null && !inPip) {
                             pseudoFullscreen = true;
-                            try { hideQuickPanel(); } catch (Throwable ignored) {}
                             try { hideOtpChip(); } catch (Throwable ignored) {}
                             try { hidePwChip(); } catch (Throwable ignored) {}
                             try { hideProfileChip(); } catch (Throwable ignored) {}
@@ -16082,191 +16076,6 @@ public class BrowserActivity extends AppCompatActivity {
         return Fx.cardBg(this, 16);
     }
 
-    // ------------------------------------------------------------ quick settings panel
-
-    protected void toggleQuickPanel() {
-        if (quickPanel != null && quickPanel.getParent() != null) {
-            hideQuickPanel();
-        } else {
-            showQuickPanel();
-        }
-    }
-
-    protected void showQuickPanel() {
-        hideQuickPanel();
-        ensureBarsShown();   // v1.3.33: the panel anchors under the top bar
-        final Tab t = activeTab();
-        final String base = curHost();   // v1.4.36 — the exact-host key
-        final boolean onWeb = !t.isHome && !base.isEmpty();
-        int dim = Fx.tint(this);
-        int txt = Fx.txt(this);
-
-        // scrim: tap anywhere outside closes the panel
-        quickScrim = new View(this);
-        quickScrim.setBackgroundColor(0x22000000);
-        quickScrim.setOnClickListener(v -> hideQuickPanel());
-        flRoot.addView(quickScrim, new FrameLayout.LayoutParams(-1, -1));
-        flRoot.bringChildToFront(quickScrim);
-
-        // floating card
-        LinearLayout panel = new LinearLayout(this);
-        panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setBackground(getDrawable(R.drawable.bg_card));
-        panel.setElevation(Fx.dp(this, 8));
-        int pad = Fx.dp(this, 10);
-        panel.setPadding(pad, pad / 2, pad, pad);
-
-        TextView head = new TextView(this);
-        head.setText(onWeb ? base : getString(R.string.quick_settings));
-        head.setTextSize(11);
-        head.setTextColor(dim);
-        head.setPadding(Fx.dp(this, 4), 0, 0, Fx.dp(this, 3));
-        panel.addView(head, new LinearLayout.LayoutParams(-2, -2));
-
-        // the single, horizontally scrolling chip row
-        android.widget.HorizontalScrollView hsv = new android.widget.HorizontalScrollView(this);
-        hsv.setHorizontalScrollBarEnabled(false);
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        hsv.addView(row, new ViewGroup.LayoutParams(-2, -2));
-
-        // 1. ad block (global)
-        row.addView(quickChip(R.drawable.ic_filter, getString(R.string.ad_blocking),
-                prefs.adblockEnabled(), v -> {
-            boolean now = !prefs.adblockEnabled();
-            prefs.setAdblock(now);
-            Fx.toast(this, getString(R.string.ad_blocking) + ": " + (now ? "ON" : "OFF"));
-            dismissAllOverlays();
-            if (t.web != null && !t.isHome) t.web.reload();
-        }));
-        // 2. desktop site (per-site, reload)
-        row.addView(quickChip(R.drawable.ic_desktop, getString(R.string.desktop_site),
-                onWeb && prefs.siteBool(base, "desktop", false), v -> {
-            if (!onWeb) { Fx.toast(this, "Open a website first"); return; }
-            boolean now = !prefs.siteBool(base, "desktop", false);
-            prefs.setSite(base, "desktop", now);
-            Fx.toast(this, getString(R.string.desktop_site) + ": " + (now ? "ON" : "OFF"));
-            dismissAllOverlays();
-            if (t.web != null) {
-                t.applyUa(this, t.web);
-                t.web.reload();
-            }
-        }));
-        // 3. user agent (opens chooser)
-        row.addView(quickChip(R.drawable.ic_mobile, getString(R.string.user_agent),
-                prefs.siteInt(base, "ua", -1) >= 0, v -> {
-            if (!onWeb) { Fx.toast(this, "Open a website first"); return; }
-            hideQuickPanel();
-            chooseUa(base);
-        }));
-        // 4. javascript (per-site, reload)
-        row.addView(quickChip(R.drawable.ic_code, getString(R.string.block_javascript),
-                onWeb && prefs.siteBool(base, "noJs", false), v -> {
-            if (!onWeb) { Fx.toast(this, "Open a website first"); return; }
-            boolean now = !prefs.siteBool(base, "noJs", false);
-            prefs.setSite(base, "noJs", now);
-            Fx.toast(this, "JavaScript: " + (now ? "blocked" : "allowed"));
-            dismissAllOverlays();
-            if (t.web != null) t.web.reload();
-        }));
-        // 5. cookies (per-site, reload)
-        row.addView(quickChip(R.drawable.ic_lock, getString(R.string.block_cookies),
-                onWeb && prefs.siteBool(base, "noCookies", false), v -> {
-            if (!onWeb) { Fx.toast(this, "Open a website first"); return; }
-            boolean now = !prefs.siteBool(base, "noCookies", false);
-            prefs.setSite(base, "noCookies", now);
-            Fx.toast(this, "Cookies: " + (now ? "blocked" : "allowed"));
-            dismissAllOverlays();
-            if (t.web != null) t.web.reload();
-        }));
-        // 6. clear site data (per-site, reload)
-        row.addView(quickChip(R.drawable.ic_delete, getString(R.string.clear_site_data),
-                false, v -> {
-            if (!onWeb) { Fx.toast(this, "Open a website first"); return; }
-            dismissAllOverlays();
-            confirmWipeSite(base);
-        }));
-        // 7. theme (cycles light/dark/auto -> activity recreates). v1.3.33:
-        // with a non-Classic skin the cycle is meaningless — the chip jumps
-        // straight to the Appearance picker instead.
-        int themeNow = prefs.i("theme", 1);
-        row.addView(quickChip(R.drawable.ic_moon, getString(R.string.theme),
-                themeNow == 1 && prefs.skin() == 0, v -> {
-            if (prefs.skin() != 0) {
-                hideQuickPanel();
-                startActivity(new Intent(this, AppearanceActivity.class));
-                return;
-            }
-            int next = (themeNow + 1) % 3;
-            prefs.set("theme", next);
-            Fx.toast(this, next == 0 ? "Light theme" : (next == 1 ? "Dark theme" : "Auto theme"));
-            recreate();
-        }));
-        // 8. find in page
-        row.addView(quickChip(R.drawable.ic_search, getString(R.string.find_in_page),
-                false, v -> {
-            dismissAllOverlays();
-            openFind();
-        }));
-        // 9. full site settings sheet
-        row.addView(quickChip(R.drawable.ic_tune, getString(R.string.site_settings),
-                false, v -> {
-            hideQuickPanel();
-            showSiteSettings();
-        }));
-
-        panel.addView(hsv, new LinearLayout.LayoutParams(-2, -2));
-        quickPanel = panel;
-
-        View tb = findViewById(R.id.topbar);
-        int top = tb != null && tb.getHeight() > 0
-                ? tb.getHeight() + Fx.dp(this, 4) : Fx.dp(this, 66);
-        FrameLayout.LayoutParams plp = new FrameLayout.LayoutParams(-2, -2);
-        plp.gravity = Gravity.TOP | Gravity.START;
-        plp.leftMargin = Fx.dp(this, 8);
-        plp.topMargin = top;
-        flRoot.addView(panel, plp);
-        flRoot.bringChildToFront(panel);
-    }
-
-    protected void hideQuickPanel() {
-        try {
-            if (quickPanel != null && quickPanel.getParent() == flRoot) flRoot.removeView(quickPanel);
-        } catch (Throwable ignored) {}
-        try {
-            if (quickScrim != null && quickScrim.getParent() == flRoot) flRoot.removeView(quickScrim);
-        } catch (Throwable ignored) {}
-        quickPanel = null;
-        quickScrim = null;
-    }
-
-    /** small pressable toggle chip used by the quick settings panel */
-    protected View quickChip(int icon, String label, boolean on, View.OnClickListener click) {
-        int dim = Fx.tint(this);
-        int txt = Fx.txt(this);
-        LinearLayout c = new LinearLayout(this);
-        c.setOrientation(LinearLayout.HORIZONTAL);
-        c.setGravity(Gravity.CENTER_VERTICAL);
-        c.setPadding(Fx.dp(this, 10), Fx.dp(this, 5), Fx.dp(this, 10), Fx.dp(this, 5));
-        c.setBackground(getDrawable(on ? R.drawable.bg_quickchip_on : R.drawable.bg_quickchip));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, Fx.dp(this, 30));
-        lp.rightMargin = Fx.dp(this, 6);
-        c.setLayoutParams(lp);
-        ImageView ic = new ImageView(this);
-        ic.setImageResource(icon);
-        ic.setColorFilter(on ? Fx.accentText(this) : dim);
-        c.addView(ic, new LinearLayout.LayoutParams(Fx.dp(this, 14), Fx.dp(this, 14)));
-        TextView tv = new TextView(this);
-        tv.setText(label);
-        tv.setTextSize(12);
-        tv.setTextColor(on ? Fx.accentText(this) : txt);
-        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-2, -2);
-        tlp.leftMargin = Fx.dp(this, 5);
-        c.addView(tv, tlp);
-        c.setOnClickListener(click);
-        pressFx(c, ic, on ? Fx.accentText(this) : dim);
-        return c;
-    }
 
     /** programmatically leave fullscreen video (page navigation, tab switch, back) */
     protected void exitFullscreenVideo() {
@@ -17072,7 +16881,6 @@ public class BrowserActivity extends AppCompatActivity {
         } catch (Throwable ignored) {}
         closeQuickSettings();                        // v1.4.37-beta9 (T6)
         dismissSdFolderWindow();                        // v1.4.0: the folder window
-        hideQuickPanel();
         hideOtpChip();                                 // v1.3.31
         hidePwChip();                                  // v1.3.38
         hideProfileChip();                             // v1.3.39
@@ -17102,13 +16910,17 @@ public class BrowserActivity extends AppCompatActivity {
             otpChipShownAt = System.currentTimeMillis();
             TextView tv = new TextView(this);
             // v1.3.33: runtime accent (bg_pill would use the skin default)
+            // v1.4.37-beta17 (P6) — THE CHIP FAMILY: a 999dp capsule (was a
+            // stray 18dp), the medium weight (the family's — not BOLD), and
+            // Fx.onAccent for the label (a hardcoded white was ILLEGIBLE on
+            // Mono's paper-white accent)
             android.graphics.drawable.GradientDrawable chipBg =
                     new android.graphics.drawable.GradientDrawable();
             chipBg.setColor(Fx.accent(this));
-            chipBg.setCornerRadius(Fx.dp(this, 18));
+            chipBg.setCornerRadius(Fx.dp(this, 999));
             tv.setBackground(chipBg);
-            tv.setTextColor(0xFFFFFFFF);
-            tv.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            tv.setTextColor(Fx.onAccent(this));
+            tv.setTypeface(com.bolt.browser.util.Ui.medium());
             tv.setTextSize(15);
             int ph = Fx.dp(this, 16), pv = Fx.dp(this, 10);
             tv.setPadding(ph, pv, ph, pv);
@@ -17752,13 +17564,15 @@ public class BrowserActivity extends AppCompatActivity {
             root.setOrientation(LinearLayout.VERTICAL);
 
             // ---- the drag pill (the shared sheet language)
+            // v1.4.37-beta17 (P6): the family handle — 36x4dp like every
+            // sheet's grab handle (was a stray 32)
             View pill = new View(this);
             GradientDrawable pd = new GradientDrawable();
             pd.setCornerRadius(Fx.dp(this, 2));
             pd.setColor((Fx.dim(this) & 0x00FFFFFF) | 0x55000000);
             pill.setBackground(pd);
             LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(
-                    Fx.dp(this, 32), Fx.dp(this, 4));
+                    Fx.dp(this, 36), Fx.dp(this, 4));
             plp.gravity = android.view.Gravity.CENTER_HORIZONTAL;
             plp.topMargin = Fx.dp(this, 8);
             root.addView(pill, plp);
@@ -17771,7 +17585,10 @@ public class BrowserActivity extends AppCompatActivity {
             top.setPadding(Fx.dp(this, 20), Fx.dp(this, 8), Fx.dp(this, 14), Fx.dp(this, 2));
             TextView head = new TextView(this);
             head.setText(qsEditing ? "Customize tiles" : "Quick Settings");
-            head.setTextSize(16f);
+            // v1.4.37-beta17 (P6): the 18sp sheet-title family (was a
+            // stray 16 — the QS sheet's title read one rung under every
+            // other sheet's)
+            head.setTextSize(18f);
             head.setTypeface(com.bolt.browser.util.Ui.medium());
             head.setTextColor(Fx.txt(this));
             top.addView(head, new LinearLayout.LayoutParams(0, -2, 1f));
@@ -17780,7 +17597,9 @@ public class BrowserActivity extends AppCompatActivity {
             if (qsEditing) {
                 TextView done = new TextView(this);
                 done.setText("Done");
-                done.setTextSize(14.5f);
+                // v1.4.37-beta17 (P6): 15sp — the row family's action size
+                // (a 14.5 existed nowhere else)
+                done.setTextSize(15f);
                 done.setTypeface(com.bolt.browser.util.Ui.medium());
                 done.setTextColor(Fx.accent(this));
                 done.setPadding(Fx.dp(this, 14), Fx.dp(this, 6), Fx.dp(this, 8), Fx.dp(this, 6));
@@ -19186,7 +19005,6 @@ public class BrowserActivity extends AppCompatActivity {
      * at the bottom (urlBarBottom pref) it anchors to the bottom instead,
      * mirroring the bar it belongs to. */
     protected void showOmnibox() {
-        hideQuickPanel();
         ensureBarsShown();   // v1.3.33: bars visible while typing a URL
         android.view.View lay = getLayoutInflater().inflate(R.layout.dialog_omnibox, null);
         final EditText et = lay.findViewById(R.id.et_omni);
@@ -19215,7 +19033,9 @@ public class BrowserActivity extends AppCompatActivity {
         applyTooltip(lay.findViewById(R.id.omni_engine), getString(R.string.search_engine));
         applyTooltip(lay.findViewById(R.id.btn_omni_clear), getString(R.string.clear));
         applyTooltip(lay.findViewById(R.id.btn_omni_copy), getString(R.string.copy));
-        applyTooltip(lay.findViewById(R.id.btn_omni_paste), getString(R.string.paste));
+        // v1.4.37-beta17 (P6): the tooltip teaches the paste-and-go hold
+        applyTooltip(lay.findViewById(R.id.btn_omni_paste),
+                getString(R.string.paste) + " (hold to paste and go)");
         applyTooltip(lay.findViewById(R.id.btn_omni_dup), getString(R.string.duplicate_tab));
         applyTooltip(lay.findViewById(R.id.btn_omni_cam), "Image search");
         applyTooltip(lay.findViewById(R.id.btn_omni_voice), "Voice search");
@@ -19316,6 +19136,29 @@ public class BrowserActivity extends AppCompatActivity {
                     Fx.toast(this, "Clipboard is empty");
                 }
             } catch (Throwable ignored) {}
+        });
+        // v1.4.37-beta17 (P6) — PASTE & GO (the QoL round): a LONG-PRESS on
+        // Paste fills the field AND fires the navigation — the fastest
+        // "open the link I just copied" path (the tap stays fill-only, the
+        // one-gesture-less sibling; Chrome's own paste-and-go)
+        lay.findViewById(R.id.btn_omni_paste).setOnLongClickListener(v -> {
+            try {
+                ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                if (cm != null && cm.getPrimaryClip() != null
+                        && cm.getPrimaryClip().getItemCount() > 0) {
+                    CharSequence t = cm.getPrimaryClip().getItemAt(0).coerceToText(this);
+                    String s = t == null ? "" : t.toString().trim();
+                    if (s.isEmpty()) {
+                        Fx.toast(this, "Clipboard is empty");
+                        return true;
+                    }
+                    loadInTab(s);
+                    omniboxDismiss(lay);
+                } else {
+                    Fx.toast(this, "Clipboard is empty");
+                }
+            } catch (Throwable ignored) {}
+            return true;
         });
         // copy current field
         // v1.4.18 — EMPTY-FIELD COPY (the focus law's sibling): the strip
@@ -19720,12 +19563,42 @@ public class BrowserActivity extends AppCompatActivity {
             String ql = q.toLowerCase();
             // 0) v1.3.39 INSTANT ANSWER (menu-3 #2): math and unit queries
             // answer LOCALLY — "12*34", "100kg in lbs", "2h30m in minutes".
-            // Tap copies the result.
+            // Tap copies the result. v1.4.37-beta17 (P6): the corpse fix —
+            // this row built into [items] (the ADAPTER's list, mutated from
+            // THIS background thread while the main thread clears it in
+            // update()) instead of [out]; the row now rides the same
+            // returned snapshot as every other row.
             try {
                 String ans = com.bolt.browser.util.InstantAnswers.answer(q);
                 if (ans != null) {
-                    items.add(new Object[]{R.drawable.ic_calc, "= " + ans,
+                    out.add(new Object[]{R.drawable.ic_calc, "= " + ans,
                             "Instant answer — tap to copy", "copy:" + ans});
+                }
+            } catch (Throwable ignored) {}
+            // 0b) v1.4.37-beta17 (P6) — THE CLIPBOARD LINK (the QoL round):
+            // an EMPTY field + a URL in the clipboard -> the "Link you
+            // copied" row at the very top (Chrome's own omnibox QoL — the
+            // fastest "open the link I just copied here" path; a tap
+            // navigates through the standard URL action). The row only
+            // renders on the empty fresh-open state — a typed query means
+            // the user is already somewhere else.
+            try {
+                if (ql.isEmpty()) {
+                    android.content.ClipboardManager cm =
+                            (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                    if (cm != null && cm.getPrimaryClip() != null
+                            && cm.getPrimaryClip().getItemCount() > 0) {
+                        CharSequence cs = cm.getPrimaryClip()
+                                .getItemAt(0).coerceToText(BrowserActivity.this);
+                        String s = cs == null ? "" : cs.toString().trim();
+                        boolean urlish = s.startsWith("http://") || s.startsWith("https://")
+                                || s.startsWith("www.")
+                                || s.matches("(?i)[a-z0-9-]+(\\.[a-z0-9-]+)+(/.*)?");
+                        if (urlish && s.length() < 2000) {
+                            out.add(new Object[]{R.drawable.ic_copy, s,
+                                    "Link you copied — tap to open", s});
+                        }
+                    }
                 }
             } catch (Throwable ignored) {}
             // 1) open tabs — switching beats reloading
@@ -20775,10 +20648,8 @@ public class BrowserActivity extends AppCompatActivity {
         // v1.4.37-beta6 (WIP 7 P2): the Bolt Arc retired — its Back
         // ownership went with it (the Zen Quick Sheet is a real Dialog;
         // the system dismisses it on Back natively)
-        if (quickPanel != null && quickPanel.getParent() != null) {
-            hideQuickPanel();
-            return;
-        }
+        // v1.4.37-beta17 (P6): the legacy quick panel died with its
+        // no-caller corpse — Back starts at fullscreen video again
         if (customView != null) {
             exitFullscreenVideo();
             return;

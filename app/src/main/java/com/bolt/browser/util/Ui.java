@@ -364,7 +364,9 @@ public class Ui {
 
         TextView t = new TextView(c);
         t.setText(title);
-        t.setTextSize(17);
+        // v1.4.37-beta17 (P6): 17sp was a size between the 16 and 18
+        // rungs, used nowhere else — the empty-state title rides the 16
+        t.setTextSize(16);
         t.setTypeface(medium());
         t.setTextColor(Fx.txt(c));
         t.setGravity(Gravity.CENTER);
@@ -723,10 +725,18 @@ public class Ui {
     }
 
     /** skin-aware rounded-top sheet background (per-skin radius: sheets run
-     *  a notch rounder than cards) */
+     *  a notch rounder than cards).
+     *  v1.4.37-beta17 (P6) — THE SHEET HAIRLINE LAW: EVERY skin strokes the
+     *  1px rim now (was: glass + shadow skins only) — every card, tile and
+     *  row inside a sheet carries a hairline, so a hairless sheet read as
+     *  an unfinished edge on the flat skins (Zen). The 24dp family radius
+     *  (ZenTokens.RADIUS_SHEET_DP) pins the flat skins' sheet corner too. */
     public static GradientDrawable sheetBg(Context c) {
         GradientDrawable g = new GradientDrawable();
-        int r = Fx.dp(c, Math.min(28, Fx.radius(c) + 4));
+        int radiusDp = Fx.isGlass(c) || wantShadows(c)
+                ? Math.min(28, Fx.radius(c) + 4)
+                : com.bolt.browser.util.ZenTokens.RADIUS_SHEET_DP;
+        int r = Fx.dp(c, radiusDp);
         g.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
         if (Fx.isGlass(c)) {
             boolean dark = Prefs.get(c).isDark();
@@ -734,7 +744,9 @@ public class Ui {
             g.setStroke(Math.max(1, Fx.dp(c, 1)), dark ? 0x29FFFFFF : 0x291B1B2E);
         } else {
             g.setColor(Fx.surface(c));
-            if (wantShadows(c)) g.setStroke(Math.max(1, Fx.dp(c, 1)), Fx.outline(c));
+            g.setStroke(Math.max(1, Fx.dp(c, 1)),
+                    wantShadows(c) ? Fx.outline(c)
+                            : com.bolt.browser.util.ZenTokens.hairline(c));
         }
         return g;
     }
@@ -1478,7 +1490,10 @@ public class Ui {
             }
             TextView label = new TextView(a);
             label.setText(options[i]);
-            label.setTextSize(16);
+            // v1.4.37-beta17 (P6): 15sp — the row family's number (the
+            // actionSheet rows ride 15; the choice rows read one rung
+            // hot beside their sibling sheet)
+            label.setTextSize(15);
             label.setTextColor(Fx.txt(a));
             row.addView(label, new LinearLayout.LayoutParams(0, -2, 1f));
             row.addView(radioDot(a, i == selected), new LinearLayout.LayoutParams(-2, -2));

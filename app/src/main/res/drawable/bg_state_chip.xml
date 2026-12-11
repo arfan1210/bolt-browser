@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- v1.4.37 wip5 (P6) — the tile's state chip: a small rounded pill that
-     carries the row's one-line state under the title (the tile NEVER
-     renders long text — the hold dialog owns it). -->
-<shape xmlns:android="http://schemas.android.com/apk/res/android"
-    android:shape="rectangle">
-    <corners android:radius="9dp"/>
-    <solid android:color="#1A000000"/>
-</shape>

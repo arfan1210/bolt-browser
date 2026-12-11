@@ -974,9 +974,11 @@ public class TabsActivity extends AppCompatActivity {
         dragBadge = new TextView(this);
         dragBadge.setMaxLines(1);
         dragBadge.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
-        dragBadge.setTextColor(0xFFFFFFFF);
-        dragBadge.setTypeface(android.graphics.Typeface.create(
-                android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD));
+        // v1.4.37-beta17 (P6): onAccent over the accent fill (the family's
+        // contrast law) + the medium weight (BOLD existed nowhere else in
+        // the chrome)
+        dragBadge.setTextColor(Fx.onAccent(this));
+        dragBadge.setTypeface(com.bolt.browser.util.Ui.medium());
         dragBadge.setPadding(Fx.dp(this, 12), Fx.dp(this, 5), Fx.dp(this, 12), Fx.dp(this, 5));
         // v1.3.43: armed pill + progress pill (dim track, accent fill that
         // clips left-to-right as the dwell accumulates)
@@ -2795,6 +2797,13 @@ public class TabsActivity extends AppCompatActivity {
                     getString(R.string.select_tabs),
                     "Pick several tabs at once — close or move them in bulk.",
                     false, this::enterSelMode));
+            // v1.4.37-beta17 (P6) — CLOSE OTHERS (the QoL round): the
+            // keep-this-tab sweep Chrome's own switcher carries — everything
+            // except the tab you're on closes in one tap (the trash keeps
+            // them 7 days, so it stays undoable through the bin)
+            rows.add(new Ui.ActionRow(R.drawable.ic_close, getString(R.string.close_others),
+                    "Close everything except this tab (the trash keeps them 7 days).",
+                    true, this::closeOthers));
             rows.add(new Ui.ActionRow(R.drawable.ic_trash,
                     getString(R.string.close_all_tabs),
                     "Close every open tab at once (the trash keeps them 7 days).",
@@ -2982,6 +2991,36 @@ public class TabsActivity extends AppCompatActivity {
                     adapter.reload();
                     finish();
                 });
+    }
+
+    /**
+     * v1.4.37-beta17 (P6) — CLOSE OTHERS (the QoL round): keep THIS tab,
+     * close everything else. No confirm — the sweep keeps every closed tab
+     * in the 7-day bin (recoverable from the dock's restore door), the kept
+     * tab lands ACTIVE, and the board stays open on the survivor (the user
+     * can see what remains). Descending close order: the kept tab's index
+     * never shifts mid-sweep, and the final indexOf re-land pins it.
+     */
+    private void closeOthers() {
+        try {
+            Tab keep;
+            synchronized (tm.tabs) {
+                if (tm.tabs.isEmpty()) return;
+                int ai = Math.max(0, Math.min(tm.tabs.size() - 1, tm.active));
+                keep = tm.tabs.get(ai);
+            }
+            for (int i = tm.tabs.size() - 1; i >= 0; i--) {
+                if (tm.tabs.get(i) != keep) tm.close(i);
+            }
+            int ki = tm.tabs.indexOf(keep);
+            if (ki >= 0) {
+                synchronized (tm.tabs) { tm.active = ki; }
+            }
+            adapter.reload();
+            int n;
+            synchronized (tm.tabs) { n = tm.tabs.size(); }
+            Fx.toast(this, n == 1 ? "Closed every other tab" : "Only this tab remained");
+        } catch (Throwable ignored) {}
     }
 
     private void pickGroups() {
@@ -3479,6 +3518,24 @@ public class TabsActivity extends AppCompatActivity {
                         ? Fx.dp(TabsActivity.this, 2) : 0);
                 // v1.3.35: per-skin corner radius
                 try { v.setBackground(Fx.cardBg(TabsActivity.this, 0)); } catch (Throwable ignored) {}
+                // v1.4.37-beta17 (P6) — THE ONE-BOARD-GEOMETRY LAW: on the
+                // redesigned skin the TAB cards paint the opaque 16dp zen
+                // card at bind time (applySelVisuals) while the GROUP cards
+                // kept the translucent 20dp legacy paint — two card
+                // geometries in one grid. The folder cards now paint the
+                // same 16dp opaque zen card + hairline (0dp elevation by
+                // law), so the whole board reads one family.
+                if (com.bolt.browser.util.Volt.isVolt(TabsActivity.this)) {
+                    try {
+                        android.graphics.drawable.GradientDrawable gc =
+                                new android.graphics.drawable.GradientDrawable();
+                        gc.setCornerRadius(Fx.dp(TabsActivity.this, 16));
+                        gc.setColor(com.bolt.browser.util.ZenTokens.card(TabsActivity.this));
+                        gc.setStroke(Math.max(1, Fx.dp(TabsActivity.this, 1)),
+                                com.bolt.browser.util.ZenTokens.hairline(TabsActivity.this));
+                        v.setBackground(gc);
+                    } catch (Throwable ignored) {}
+                }
                 return new GroupHolder(v);
             }
             // v1.3.31 — cards (thumbnail grid) or compact list rows
@@ -3621,7 +3678,13 @@ public class TabsActivity extends AppCompatActivity {
                     if (selMode && selected.contains(t)) {
                         strip.setBackgroundColor(Fx.accent(TabsActivity.this));
                     } else if (t.groupId != 0) {
-                        strip.setBackgroundColor(Fx.GROUP_COLORS[0]);
+                        // v1.4.37-beta17 (P6) — THE GROUP COLOR BUG: this
+                        // painted GROUP_COLORS[0] for EVERY grouped tab — a
+                        // renamed/recolored folder's members kept the first
+                        // swatch forever. The strip now reads the FOLDER's
+                        // own color (the same clamped read the folder cards
+                        // and the color picker ride).
+                        strip.setBackgroundColor(Fx.GROUP_COLORS[groupColorIdx(t.groupId)]);
                     } else {
                         strip.setBackgroundColor(0x00000000);
                     }
@@ -3629,7 +3692,22 @@ public class TabsActivity extends AppCompatActivity {
             }
         }
 
-        private void applySelVisuals(View v, Tab t) {
+        /** v1.4.37-beta17 (P6) — the folder's clamped color index (the strip
+     *  and the folder cards/picker read the same number). */
+    private int groupColorIdx(long gid) {
+        try {
+            org.json.JSONArray gs = prefs.groups();
+            for (int i = 0; i < gs.length(); i++) {
+                org.json.JSONObject g = gs.optJSONObject(i);
+                if (g != null && g.optLong("id") == gid)
+                    return Math.max(0, Math.min(Fx.GROUP_COLORS.length - 1,
+                            g.optInt("color", 0)));
+            }
+        } catch (Throwable ignored) {}
+        return 0;
+    }
+
+    private void applySelVisuals(View v, Tab t) {
             try {
                 boolean sel = selMode && selected.contains(t);
                 // v1.3.38 FIELD FIX ("Highlight the current open tab"): the

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- v1.3.34 — the modern sheet-menu row: rounded-card row with a 40dp
      NEUTRAL icon container (surface2 + tint icon — menus stay calm; the
-     colorful accent containers are for settings), 16sp title, 13sp sub,
+     colorful accent containers are for settings), 15sp title, 12.5sp sub,
      value pill / modern switch slot at the end.
      v1.3.40 DE-CONGESTION (field task: "too cramped to read comfortably"):
      58dp minHeight (was 54), 14dp side / 11dp vertical padding (was 12/9)
@@ -9,7 +9,11 @@
      render (3-dot sheet, site settings, deep-settings rows).
      v1.4.37-beta16 (P3) — THE BREATHING ROUND 2: 62dp minHeight,
      13dp vertical padding — the sheet menus' rows breathe with the deep
-     lists' new air (the "everything looks congested" verdict). -->
+     lists' new air (the "everything looks congested" verdict).
+     v1.4.37-beta17 (P6) — THE ROW-RHYTHM LAW: the title rides the 15sp
+     family number (was 16sp — one rung hot beside every zen row: the
+     actionSheet's rows, zenRowCard, the choice rows) and the sub the
+     12.5sp pair (was 13). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:orientation="horizontal" android:layout_width="match_parent"
     android:layout_height="wrap_content" android:minHeight="62dp"
@@ -26,10 +30,10 @@
         android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="14dp">
         <TextView android:id="@+id/tv_menu_title" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:textColor="?attr/colorText"
-            android:textSize="16sp" android:fontFamily="sans-serif"/>
+            android:textSize="15sp" android:fontFamily="sans-serif"/>
         <TextView android:id="@+id/tv_menu_sub" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:textColor="?attr/colorTextDim"
-            android:textSize="13sp" android:visibility="gone" android:layout_marginTop="2dp"/>
+            android:textSize="12.5sp" android:visibility="gone" android:layout_marginTop="2dp"/>
     </LinearLayout>
     <TextView android:id="@+id/tv_menu_value" android:layout_width="wrap_content"
         android:layout_height="wrap_content" android:textColor="?attr/colorAccent"

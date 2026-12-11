@@ -551,6 +551,7 @@
          from the congested six-button switcher header) -->
     <string name="select_tabs">Select tabs</string>
     <string name="close_all_tabs">Close all tabs</string>
+    <string name="close_others">Close other tabs</string>
     <string name="exit_selection">Exit selection</string>
 
     <!-- v1.3.31 file upload -->

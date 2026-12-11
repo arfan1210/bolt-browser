@@ -71,7 +71,11 @@ object BoltHintPopup {
                 background = GradientDrawable().apply {
                     setColor(ZenTokens.elevated(c))
                     cornerRadius = Fx.dp(c, 16).toFloat()
-                    setStroke(Math.max(1, Fx.dp(c, 1)), ZenTokens.accent(c))
+                    // v1.4.37-beta17 (P6) — THE RIM LAW: the hairline, like
+                    // every other zen rim (was the only accent-stroked
+                    // surface in the app); the elevation stays — a floating
+                    // popup NEEDS to read above its page
+                    setStroke(Math.max(1, Fx.dp(c, 1)), ZenTokens.hairline(c))
                 }
                 elevation = Fx.dp(c, 10).toFloat()
             }

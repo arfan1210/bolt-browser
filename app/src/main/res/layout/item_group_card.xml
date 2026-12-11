@@ -18,7 +18,7 @@
         </FrameLayout>
         <TextView android:id="@+id/tv_group_name" android:layout_width="0dp" android:layout_height="wrap_content"
             android:layout_weight="1" android:layout_marginStart="6dp" android:textColor="?attr/colorText"
-            android:textSize="13sp" android:textStyle="bold" android:singleLine="true" android:ellipsize="end"/>
+            android:textSize="14sp" android:textStyle="bold" android:singleLine="true" android:ellipsize="end"/>
         <TextView android:id="@+id/tv_group_count" android:layout_width="wrap_content"
             android:layout_height="wrap_content" android:textColor="?attr/colorTextDim" android:textSize="12sp"/>
         <ImageView android:id="@+id/iv_group_chevron" android:layout_width="18dp" android:layout_height="18dp"
