@@ -112,11 +112,16 @@ abstract class ZenSubActivity : AppCompatActivity() {
     /** the screen's rows (called once after the chrome is up). */
     protected abstract fun buildContent(host: LinearLayout)
 
-    /** a section label (20dp gap above — the section-gap law). */
+    /** a section label — v1.4.37-beta17 (P2) THE ONE-RHYTHM LAW: 38dp of
+     *  air above (the inter-list gap, GAP_SECTION), and NOTHING below —
+     *  the first row's own 16dp item gap carries the label→content air
+     *  (the beta16 label→row gap read 32dp — the label's 16 bottom
+     *  margin DOUBLED with the row's own 16 top margin; one rhythm now:
+     *  every list separates from the next at 38, every row sits 16 from
+     *  whatever precedes it — label or row alike). */
     protected fun addSection(host: LinearLayout, text: String): TextView {
         val lp = LinearLayout.LayoutParams(-1, -2)
         lp.topMargin = Fx.dp(this, ZenTokens.GAP_SECTION_DP)
-        lp.bottomMargin = Fx.dp(this, ZenTokens.GAP_ITEM_DP)
         return addSection(host, text, lp)
     }
 

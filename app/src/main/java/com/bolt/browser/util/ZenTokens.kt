@@ -80,6 +80,14 @@ object ZenTokens {
     // beta15, more than double the pre-beta15 air), so one list's card
     // visibly separates from the next instead of reading as one
     // continuous column.
+    // v1.4.37-beta17 (P2) — THE ONE-RHYTHM LIST LAW (the maintainer's
+    // ask: "make the line spaces between the lists a bit more
+    // consistent in the deep settings"): the NUMBERS hold; the law is
+    // CONSISTENCY — every list surface (BaseListActivity's decoration
+    // AND the zen screens' margins) renders the same rhythm from these
+    // two tokens: 16dp between rows/cards/label-to-content, 38dp
+    // between lists. The label itself carries no air of its own (a
+    // pure text component — Ui.sectionLabel).
     const val GAP_ITEM_DP = 16
     const val GAP_SECTION_DP = 38
     const val RADIUS_CARD_DP = 16

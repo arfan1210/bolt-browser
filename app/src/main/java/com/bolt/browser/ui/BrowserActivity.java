@@ -16862,9 +16862,18 @@ public class BrowserActivity extends AppCompatActivity {
         }
         for (MenuRow r : rows) {
             // v1.4.8 — a section label row: the small dim title between
-            // chunks (no icon, no switch, no press feedback)
+            // chunks (no icon, no switch, no press feedback).
+            // v1.4.37-beta17 (P2) — the label is a pure text component
+            // now; the sheet's own section air rides HERE (30 above —
+            // the label reads as a new list — 10 below, the sheet row
+            // padding does the rest)
             if (r.header) {
-                list.addView(com.bolt.browser.util.Ui.sectionLabel(this, r.title));
+                TextView lbl = com.bolt.browser.util.Ui.sectionLabel(this, r.title);
+                LinearLayout.LayoutParams llp2 =
+                        new LinearLayout.LayoutParams(-1, -2);
+                llp2.topMargin = Fx.dp(this, 30);
+                llp2.bottomMargin = Fx.dp(this, 10);
+                list.addView(lbl, llp2);
                 continue;
             }
             View row = getLayoutInflater().inflate(R.layout.item_menu_row, list, false);
@@ -17601,12 +17610,21 @@ public class BrowserActivity extends AppCompatActivity {
             final int pagePad = com.bolt.browser.util.Ui.gridPad(this);
             final int cols = com.bolt.browser.util.Ui.gridCols(this);
             final int side = com.bolt.browser.util.Ui.gridSide(this);
-            final int qsGap = com.bolt.browser.util.Ui.gridGap(this);
-            // v1.4.37-beta15 (P2) — THE TIGHTER VERTICAL RHYTHM: the rows
-            // ride the quarter-tighter vertical gap (the horizontal even
-            // spread keeps the full computed gap — "reduce the vertical
-            // gaps between them a bit everywhere")
-            final int qsGapV = com.bolt.browser.util.Ui.gridGapV(this);
+            // v1.4.37-beta17 (P1) — THE SQUARE-ER TILE LAW: the matrix's
+            // gap rides the CAP (Ui.matrixGap <= 16dp) — the leftover the
+            // cap frees goes into the WEIGHTED tile width, so a tile
+            // fills its cell edge to edge and reads as a square (the
+            // beta16 36dp gutters on a 360dp field shrank the weighted
+            // tiles to ~54x67dp portrait rectangles in fat empty space;
+            // the capped spread lands ~72dp wide tiles — "make the tiles
+            // square-er, like make them wider, that will use a bit more
+            // of the empty spaces properly")
+            final int qsGap = com.bolt.browser.util.Ui.matrixGap(this);
+            // v1.4.37-beta17 (P1): the rows ride the capped gap's own
+            // quarter-tighter rhythm (the wide beta16 gapV fed the
+            // portrait-tile corpse's other half — the tile HEIGHT grew
+            // with the sheet window while the width stayed small)
+            final int qsGapV = com.bolt.browser.util.Ui.matrixGapV(this);
             final int perPage = cols * 4;            // 4 rows, always
             final int pageCount = (tiles.size() + perPage - 1) / perPage;
             qsTileH = side;                        // square — the canonical side
@@ -17695,13 +17713,15 @@ public class BrowserActivity extends AppCompatActivity {
                         // THE CLEAN CUTOFF BORDER: the page padding PAYS FOR
                         // the half-gap cell margins (pagePad − qsGap/2), so
                         // the outer frame lands on exactly the 12dp border
-                        // while the inner pitch is the computed even gap.
-                        // v1.4.37-beta16 (P1) — THE 4×4 spread grows the
-                        // computed gap PAST 24dp on phones (36dp on a
-                        // 360dp field), so the pay-for math would go
-                        // NEGATIVE — the clamp keeps the padding legal and
-                        // the border reads as gap/2 instead: uniform on
-                        // every side, no off-screen tile ever.
+                        // while the inner pitch is the matrix's capped gap.
+                        // v1.4.37-beta16 (P1): the clamp keeps the padding
+                        // legal (never negative) — uniform on every side,
+                        // no off-screen tile ever. v1.4.37-beta17 (P1):
+                        // with the gap capped at 16dp the pay-for math is
+                        // positive again on phones (12 − 8 = 4dp + the
+                        // 8dp half-gap margin = the 12dp border exactly);
+                        // the WEIGHTED cells widen to eat the cap's freed
+                        // leftover — the square-er law's whole point.
                         page.setPadding(Math.max(0, pagePad - qsGap / 2),
                                 Fx.dp(BrowserActivity.this, 4),
                                 Math.max(0, pagePad - qsGap / 2),
@@ -18093,7 +18113,7 @@ public class BrowserActivity extends AppCompatActivity {
         gridHeader.setOrientation(LinearLayout.VERTICAL);
         gridHeader.addView(quickActionStrip(stripActs));
         LinearLayout.LayoutParams pglp = new LinearLayout.LayoutParams(-1, -2);
-        pglp.topMargin = Fx.dp(this, 14);
+        pglp.topMargin = Fx.dp(this, 26);
         gridHeader.addView(com.bolt.browser.util.Ui.sectionLabel(this, "Quick actions"), pglp);
         gridHeader.addView(com.bolt.browser.util.CompactMenuGrid.build(this, pageTiles));
 

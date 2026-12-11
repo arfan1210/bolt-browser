@@ -322,8 +322,24 @@ public abstract class BaseListActivity extends AppCompatActivity {
         // v1.4.37-beta6 (WIP 7 P4) — THE GROUPED-INSET GEOMETRY: rows in
         // the SAME section touch (the stroke pair overlaps by 1px = ONE
         // internal hairline); a GROUP-FIRST row opens a fresh card with
-        // the 8dp item gap above it (the section label carries the 20dp
+        // the item gap above it (the section label carries the 20dp
         // section gap). The 2-column tile grid retired.
+        // v1.4.37-beta17 (P2) — THE ONE-RHYTHM LIST LAW (the maintainer's
+        // ask: "make the line spaces between the lists a bit more
+        // consistent in the deep settings"). THE CORPSE: a section label
+        // fell through the decoration's else-branch and received the
+        // IN-GROUP -1px offset — the label's only separation from the
+        // previous list was its own 18dp XML padding, while the row
+        // below it opened at 16dp: the inter-list air (~17dp) read
+        // nearly HALF the zen screens' 68dp for the same visual event,
+        // and inconsistent WITHIN one screen (17 above a label vs 16
+        // to its first row vs 0 between touching rows). THE LAW — one
+        // rhythm everywhere, the air owned by the decoration:
+        //   - a LABEL carries GAP_SECTION (38dp) above it — the inter-list
+        //     air, the same number the zen screens ride;
+        //   - the first row under a label opens at GAP_ITEM (16dp) — the
+        //     same air as between separate cards;
+        //   - rows inside one list keep touching (the internal hairline).
         rv.addItemDecoration(new RecyclerView.ItemDecoration() {
             @Override
             public void getItemOffsets(@NonNull android.graphics.Rect outRect,
@@ -333,11 +349,28 @@ public abstract class BaseListActivity extends AppCompatActivity {
                 outRect.top = 0;
                 outRect.left = 0;
                 outRect.right = 0;
-                if (pos <= 0) return;
+                if (pos < 0) return;
+                if (pos == 0) {
+                    // a screen-top cushion for a leading label (the pure-text
+                    // label no longer carries its own padding)
+                    try {
+                        if (items.get(0) instanceof String) outRect.top =
+                                Fx.dp(BaseListActivity.this, 12);
+                    } catch (Throwable t) { }
+                    return;
+                }
                 try {
+                    Object cur = items.get(pos);
+                    if (cur instanceof String) {
+                        // the label opens a new list: the full inter-list
+                        // air above it (was the -1px in-group corpse)
+                        outRect.top = Fx.dp(BaseListActivity.this,
+                                com.bolt.browser.util.ZenTokens.GAP_SECTION_DP);
+                        return;
+                    }
                     Object prev = items.get(pos - 1);
                     if (prev instanceof String) {
-                        // the row opens a group: the 8dp gap (the item-gap law)
+                        // the row opens a group: the item-gap law
                         outRect.top = Fx.dp(BaseListActivity.this,
                                 com.bolt.browser.util.ZenTokens.GAP_ITEM_DP);
                     } else {

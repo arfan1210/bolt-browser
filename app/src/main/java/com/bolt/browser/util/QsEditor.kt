@@ -51,6 +51,12 @@ import com.bolt.browser.R
  * at the SAME side and the SAME even gaps the sheet matrix paints
  * (Ui.gridSide / Ui.gridGap — one dimension everywhere; the span math
  * lands each cell on exactly side x side).
+ *
+ * v1.4.37-beta17 (P1) — THE SQUARE-ER GEOMETRY: the editor's cells ride
+ * the matrix's own numbers (Ui.matrixTileW / Ui.matrixGap) so the
+ * customization grid renders the tile the SHEET renders — the wide
+ * square-ish cell the 4×4 spread lands, not the small canonical square
+ * (the editor must preview the real anatomy or a drag reads wrong).
  */
 object QsEditor {
 
@@ -82,9 +88,11 @@ object QsEditor {
         // v1.4.37-beta14 (P3) — THE CANONICAL GEOMETRY: the span count +
         // the side/gap ride the shared helpers (the SAME grid the sheet
         // paints), and the item margins carry the half-gap so every
-        // editor cell lands on exactly side x side
+        // editor cell lands on the matrix's own square-ish tile
+        // v1.4.37-beta17 (P1): the cells ride the CAPPED matrix gap and
+        // the WIDE matrix tile — the editor previews the real anatomy
         val cols = Ui.gridCols(a)
-        val gap = Ui.gridGap(a)
+        val gap = Ui.matrixGap(a)
         val lm = GridLayoutManager(a, cols)
         lm.spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
             override fun getSpanSize(position: Int): Int =
@@ -95,12 +103,12 @@ object QsEditor {
         rv.layoutManager = lm
         rv.adapter = adapter
         ItemTouchHelper(EditorDrag(adapter)).attachToRecyclerView(rv)
-        // the span math: span width = side + gap exactly (the padding
+        // the span math: span width = tileW + gap exactly (the padding
         // derives from the real screen width), so a cell minus its
-        // half-gap margins is the canonical square
+        // half-gap margins is the matrix's wide tile
         val w = a.resources.displayMetrics.widthPixels
-        val side = Ui.gridSide(a)
-        val spanW = side + gap
+        val tileW = Ui.matrixTileW(a)
+        val spanW = tileW + gap
         val padX = ((w - cols * spanW) / 2).coerceAtLeast(0)
         rv.setPadding(padX, Fx.dp(a, 4), padX, Fx.dp(a, 8))
         rv.clipToPadding = false
@@ -159,7 +167,14 @@ object QsEditor {
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
             val v = when (viewType) {
-                0 -> Ui.sectionLabel(parent.context, "")
+                // v1.4.37-beta17 (P2): the captions own their air explicitly
+                // (the pure-text label + RV margins — the one-rhythm law)
+                0 -> Ui.sectionLabel(parent.context, "").also {
+                    val clp = RecyclerView.LayoutParams(-1, -2)
+                    clp.topMargin = Fx.dp(parent.context, 26)
+                    clp.bottomMargin = Fx.dp(parent.context, 10)
+                    it.layoutParams = clp
+                }
                 1 -> cellWrap(parent.context)
                 2 -> cellWrap(parent.context)
                 3 -> dockRow(parent.context)
@@ -180,24 +195,22 @@ object QsEditor {
             } catch (ignored: Throwable) {}
         }
 
-        private val side: Int get() = Ui.tileSide(a)
-
-        /** one tile cell wrapper: [host frame at the canonical side] (the
-         *  active arm overlays its × badge inside the host; the item
-         *  margins carry the half-gaps — horizontal from the even
-         *  spread, vertical from the quarter-tighter rhythm — so the
-         *  cell lands on the canonical square; v1.4.37-beta15 (P2): the
-         *  wrap no longer carries the extra below-tile band the beta14
-         *  item height added (the vertical pitch read DOUBLE the
-         *  horizontal gap — the "reduce the vertical gaps" corpse)). */
+        /** one tile cell wrapper: [host frame at the matrix's wide tile]
+         * (the active arm overlays its × badge inside the host; the item
+         * margins carry the half-gaps — horizontal from the capped
+         * matrix spread, vertical from its quarter-tighter rhythm — so
+         * the cell lands on the SAME wide square-ish tile the sheet
+         * renders; v1.4.37-beta17 (P1): the cell is Ui.matrixTileW wide
+         * and as tall — the square-er anatomy, not the small square). */
         private fun cellWrap(ctx: Context): View {
             val wrap = FrameLayout(ctx)
             val host = FrameLayout(ctx)
             host.tag = "host"
-            wrap.addView(host, FrameLayout.LayoutParams(-1, side))
-            val gap = Ui.gridGap(a)
-            val gapV = Ui.gridGapV(a)
-            val lp = RecyclerView.LayoutParams(-1, side)
+            val cellSide = Ui.matrixTileW(a)
+            wrap.addView(host, FrameLayout.LayoutParams(-1, cellSide))
+            val gap = Ui.matrixGap(a)
+            val gapV = Ui.matrixGapV(a)
+            val lp = RecyclerView.LayoutParams(-1, cellSide)
             lp.setMargins(gap / 2, gapV / 2, gap / 2, gapV / 2)
             wrap.layoutParams = lp
             return wrap

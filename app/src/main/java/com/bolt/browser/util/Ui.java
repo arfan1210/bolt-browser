@@ -385,22 +385,29 @@ public class Ui {
         return col;
     }
 
-    /** grouped-settings section label (dim, medium, roomy) —
-     *  v1.4.37-beta16 (P3): the breathing round 2 — the label's own
-     *  padding grows 22/8 -> 30/10dp (a section title reads as the start
-     *  of a NEW list). */
+    /** grouped-settings section label (dim, medium) — v1.4.37-beta17
+     *  (P2): the one-rhythm law — a PURE TEXT component; the air rides
+     *  every caller's own margins (38 above a label, 16 to its content). */
     public static TextView sectionLabel(Context c, String text) {
         TextView v = new TextView(c);
         v.setText(text);
         v.setTextSize(14);
         v.setTypeface(medium());
         v.setTextColor(Fx.dim(c));
-        // v1.4.37-beta16 (P3) — THE BREATHING ROUND 2: the label's own
-        // top padding grows 22 -> 30dp (and its bottom 8 -> 10dp) so the
-        // section title reads as the start of a NEW list, not a row in
-        // the one above it (the beta15 22dp read as continuity; the
-        // maintainer's verdict: "still feels too tightly packed").
-        v.setPadding(Fx.dp(c, 6), Fx.dp(c, 30), Fx.dp(c, 6), Fx.dp(c, 10));
+        // v1.4.37-beta17 (P2) — THE ONE-RHYTHM LIST LAW (the maintainer's
+        // field ask: "make the line spaces between the lists a bit more
+        // consistent in the deep settings"). THE CORPSE: the label carried
+        // its section air INSIDE its own padding (beta16: 30/10dp) while
+        // every caller ALSO carried margins — so the air between two
+        // lists depended on WHOSE margins landed (BaseList's ~17dp vs the
+        // zen screens' 68dp — the same "list gap" reading wildly different
+        // on different screens). THE LAW: the label is now a PURE TEXT
+        // component (a 2dp optical padding only) and EVERY caller owns
+        // its air explicitly — the shared rhythm: 38dp above a label (the
+        // inter-list air, GAP_SECTION), 16dp from the label to its first
+        // row (GAP_ITEM, the same air as between rows — the beta16
+        // label→row 32dp doubled-gap corpse dies with it).
+        v.setPadding(Fx.dp(c, 6), Fx.dp(c, 2), Fx.dp(c, 6), Fx.dp(c, 2));
         return v;
     }
 
@@ -1716,6 +1723,52 @@ public class Ui {
      */
     public static int gridGapV(Context c) {
         return Math.max(Fx.dp(c, 8), gridGap(c) * 3 / 4);
+    }
+
+    /**
+     * v1.4.37-beta17 (P1) — THE SQUARE-ER TILE LAW (the maintainer's field
+     * ask on beta16: "make the tiles in quick settings square-er, like
+     * make them wider, that will use a bit more of the empty spaces
+     * properly"). THE CORPSE: beta16's 4×4 law kept the canonical 57dp
+     * side and spent the smaller tile's leftover ENTIRELY on the gaps —
+     * on a 360dp field that ballooned the gap to 36dp, so the WEIGHTED
+     * matrix tiles landed ~54dp wide while their cells' weighted HEIGHT
+     * grew to ~67dp: the tiles read as PORTRAIT rectangles floating in
+     * fat empty gutters. THE LAW (the beta13 square-ish law, returned):
+     * the MATRIX's horizontal gap CAPS at the 16dp comfort band — the
+     * leftover the cap frees goes into the WEIGHTED tile WIDTH (a tile
+     * fills its cell edge to edge), so the phone field renders ~72dp
+     * wide × ~70dp tall tiles reading as SQUARES with calm uniform
+     * gutters. The FIXED-SIDE grids (the 3-dot page grid, the card
+     * strips) keep [gridGap] — their tiles cannot widen, so their even
+     * spread stays the no-dead-band law; only the two WEIGHTED surfaces
+     * (the sheet matrix + the grid editor's cells, which render the
+     * matrix's own tiles) ride the capped [matrixGap].
+     */
+    public static int matrixGap(Context c) {
+        return Math.min(gridGap(c), Fx.dp(c, 16));
+    }
+
+    /** the matrix's vertical pitch — the same quarter-tighter rhythm the
+     *  grids ride, computed from the CAPPED gap (the wide beta16 gapV
+     *  was the portrait-tile corpse's other half). */
+    public static int matrixGapV(Context c) {
+        return Math.max(Fx.dp(c, 8), matrixGap(c) * 3 / 4);
+    }
+
+    /**
+     * the matrix tile's WIDTH — the number the weighted 4×4 cells land on:
+     * the row width (the screen minus the clamped pay-for padding) minus
+     * the capped gaps, over the columns. The grid editor sizes its own
+     * cells by THIS number so the editor renders the tile the sheet
+     * renders (one anatomy, both doors).
+     */
+    public static int matrixTileW(Context c) {
+        int w = c.getResources().getDisplayMetrics().widthPixels;
+        int cols = gridCols(c);
+        int gap = matrixGap(c);
+        int rowW = w - 2 * Math.max(0, gridPad(c) - gap / 2);
+        return Math.max(Fx.dp(c, 44), (rowW - cols * gap) / cols);
     }
 
     /** the canonical grid's clean cutoff border (the outer frame every

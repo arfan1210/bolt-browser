@@ -37,8 +37,14 @@ class EnginesActivity : ZenSubActivity() {
     }
 
     override fun buildContent(root: LinearLayout) {
-        root.addView(Ui.sectionLabel(this,
-                "Type the bang in the address bar: \"!w cats\" searches with the engine"))
+        // v1.4.37-beta17 (P2): the label is a pure text component now —
+        // this intro line carries its own bottom air
+        val intro = Ui.sectionLabel(this,
+                "Type the bang in the address bar: \"!w cats\" searches with the engine")
+        val ilp = LinearLayout.LayoutParams(-1, -2)
+        ilp.topMargin = Fx.dp(this, 4)
+        ilp.bottomMargin = Fx.dp(this, 10)
+        root.addView(intro, ilp)
 
         list = LinearLayout(this)
         list!!.orientation = LinearLayout.VERTICAL
