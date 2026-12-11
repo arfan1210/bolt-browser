@@ -540,8 +540,13 @@ public class UserscriptEngine {
 
     // ---------------------------------------------------------------- wrapping
 
-    /** Build the injected wrapper: full GM_* shim + requires + user code. */
-    public static String wrap(Script s) {
+    /** Build the injected wrapper: full GM_* shim + requires + user code.
+     *  v1.4.37-beta17 (P4): [gmToken] is the per-(view, generation) GM
+     *  origin grant — every GM bridge call carries it (the bridge rejects
+     *  calls without a valid one; a page with no matching script has
+     *  none). */
+    public static String wrap(Script s, String gmToken) {
+        final String gmT = gmToken == null ? "" : gmToken;
         Context c = appCtx;
         StringBuilder req = new StringBuilder();
         if (c != null) {
@@ -603,6 +608,7 @@ public class UserscriptEngine {
         sb.append("if(window.__BOLT_US&&window.__BOLT_US[__BOLT_GUARD])return;\n");
         sb.append("(window.__BOLT_US=window.__BOLT_US||{})[__BOLT_GUARD]=1;}catch(e){}\n");
         sb.append("var __BOLT_UUID=").append(JSONObject.quote(s.uuid)).append(";\n");
+        sb.append("var __BOLT_GM=").append(JSONObject.quote(gmT)).append(";\n");
         sb.append("var __GM_STORAGE=").append(storageInit).append(";\n");
         sb.append("var __GM_RES=").append(res.toString()).append(";\n");
         sb.append("var __MENU_CMDS=[];\n");
@@ -616,8 +622,10 @@ public class UserscriptEngine {
                 + "r.response=(r.responseType==='blob')?new Blob([u8]):u8.buffer;}catch(x){}}"
                 + "if(r&&r.error&&r.status===0){f('error',r);}else{f('load',r);}}}"
                 + "catch(e){try{console.log('[GM xhr] '+e);}catch(x){}}};\n");
-        // ---- storage write-behind ----
-        sb.append("function __gmPersist(){try{Bolt.gmSet(__BOLT_UUID,'__map__',JSON.stringify(__GM_STORAGE));}catch(e){}}\n");
+        // ---- storage write-behind (v1.4.37-beta17 P4: the GM origin grant
+        // rides every bridge call — the gate is the law) ----
+        sb.append("function __gmPersist(){try{Bolt.gmSet(__BOLT_UUID,'__map__',"
+                + "JSON.stringify(__GM_STORAGE),__BOLT_GM);}catch(e){}}\n");
         // ---- GM4 namespace ----
         sb.append("var GM={\n");
         sb.append("info:").append(meta.toString()).append(",\n");
@@ -636,9 +644,9 @@ public class UserscriptEngine {
         sb.append("setClipboard:function(t){try{Bolt.copy(String(t));}catch(e){}},\n");
         sb.append("openInTab:function(u){try{Bolt.openTab(String(u));}catch(e){}},\n");
         sb.append("download:function(o){try{var j=(typeof o==='string')?{url:o}:o;"
-                + "Bolt.gmDownload(JSON.stringify(j));}catch(e){}},\n");
+                + "Bolt.gmDownload(JSON.stringify(j),__BOLT_GM);}catch(e){}},\n");
         sb.append("registerMenuCommand:function(n,f){try{__MENU_CMDS.push(f);"
-                + "Bolt.gmMenuCmd(String(n));}catch(e){}},\n");
+                + "Bolt.gmMenuCmd(String(n),__BOLT_GM);}catch(e){}},\n");
         sb.append("xmlHttpRequest:function(o){return __gmXhr(o);}\n");
         sb.append("};\n");
         // ---- legacy global aliases ----
@@ -672,9 +680,9 @@ public class UserscriptEngine {
         sb.append("__cbs[id]=ev;\n");
         sb.append("var j={id:id,url:o.url,method:o.method||'GET',headers:o.headers||{},"
                 + "data:(o.data==null?null:String(o.data)),timeout:o.timeout||0,"
-                + "responseType:o.responseType||'',user:o.user||null,password:o.password||null};\n");
-        sb.append("Bolt.gmXhr(JSON.stringify(j));\n");
-        sb.append("return {abort:function(){try{Bolt.gmXhrAbort(id);}catch(e){}}};\n");
+                + "responseType:o.responseType||'',user:o.user||null,password:o.password||null,__gm:__BOLT_GM};\n");
+        sb.append("Bolt.gmXhr(JSON.stringify(j),__BOLT_GM);\n");
+        sb.append("return {abort:function(){try{Bolt.gmXhrAbort(id,__BOLT_GM);}catch(e){}}};\n");
         sb.append("}catch(e){try{if(o.onerror)o.onerror({error:String(e)});}catch(x){}return {abort:function(){}};}}\n");
         // ---- menu command runner ----
         sb.append("window.__boltRunMenuCmd=function(i){try{var f=__MENU_CMDS[i];if(f)f();}catch(e){"
@@ -704,6 +712,67 @@ public class UserscriptEngine {
         if (b < 0) return code;
         int nl = code.indexOf('\n', b);
         return nl > 0 ? code.substring(nl + 1) : "";
+    }
+
+    // ---------------------------------------------------------------- v1.4.37-beta17 (P4) THE GM ORIGIN GATE
+
+    /**
+     * THE CORPSE this gate kills: the Bolt bridge rode EVERY tab WebView,
+     * so a page with NO matching userscript could still call Bolt.gmXhr /
+     * gmValues / gmSet / gmResource — a universal SOP bypass that attached
+     * the WebView cookie jar (authenticated cross-site reads from any
+     * page, no script needed) and let any page dump any known public
+     * userscript's GM storage (the uuid is deterministic, so API keys a
+     * script stored were readable by every site on earth).
+     *
+     * THE LAW: a page earns GM access ONLY when a userscript actually
+     * MATCHED it. The injection pass (BrowserActivity.injectUserscripts,
+     * UI thread) mints a per-(WebView, document-generation) grant token
+     * and prepends it to the shim; every GM bridge call carries the token
+     * and the bridge validates it against the view + generation it was
+     * minted for. A page with no injected script has no token — every GM
+     * door returns empty / no-ops. A full navigation bumps the document
+     * generation and the old token dies with the document (SPA hops keep
+     * theirs — the script keeps its grant for the life of ITS document,
+     * Tampermonkey semantics).
+     */
+    private static final java.util.Map<String, Object[]> gmGrants =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** mint (or reuse) the GM grant for a (view, document-generation). */
+    public static String mintGmGrant(android.webkit.WebView v, long gen) {
+        if (v == null || gen < 0) return "";
+        try {
+            for (java.util.Map.Entry<String, Object[]> e : gmGrants.entrySet()) {
+                Object[] g = e.getValue();
+                android.webkit.WebView gv =
+                        ((java.lang.ref.WeakReference<android.webkit.WebView>) g[0]).get();
+                if (gv == null) { gmGrants.remove(e.getKey()); continue; }
+                if (gv == v && ((Long) g[1]) == gen) return e.getKey();
+            }
+            if (gmGrants.size() > 128) gmGrants.clear();   // bounded, reminted on demand
+            String token = Long.toHexString(System.nanoTime())
+                    + Long.toHexString(System.identityHashCode(v))
+                    + Long.toHexString(Double.doubleToLongBits(Math.random()));
+            gmGrants.put(token, new Object[]{
+                    new java.lang.ref.WeakReference<>(v), gen});
+            return token;
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
+    /** the bridge's validation: the token must name THIS view at THIS
+     *  document generation (a stolen token from another tab or an older
+     *  document of this tab is rejected). */
+    public static boolean gmGrantValid(String token, android.webkit.WebView v, long gen) {
+        if (token == null || token.isEmpty() || v == null || gen < 0) return false;
+        Object[] g = gmGrants.get(token);
+        if (g == null) return false;
+        android.webkit.WebView gv =
+                ((java.lang.ref.WeakReference<android.webkit.WebView>) g[0]).get();
+        if (gv == null) { gmGrants.remove(token); return false; }
+        return gv == v && ((Long) g[1]) == gen;
     }
 
     // ---------------------------------------------------------------- GM_xmlhttpRequest (Java side)

@@ -1010,6 +1010,57 @@ public class BrowserActivity extends AppCompatActivity {
      *  content:// (SAF) is copied into the cache dir first because WebView's
      *  content access is disabled. */
     protected void openArchive(final String uriString) {
+        // v1.4.37-beta17 (P4) — THE LOCAL-FILE VIEW GATE: the exported
+        // VIEW face accepted file:// and content:// archives from ANY
+        // app (an explicit intent needs no user gesture), and a file://
+        // page loads in a JS-enabled file: origin inside the trusted
+        // chrome — a phishing surface another app steers silently.
+        // THE LAW: Bolt's OWN saved pages (prefs.offlineDir — the Saved
+        // pages list's own home) open silently as always; anything from
+        // OUTSIDE the app's dir opens only after an explicit confirm
+        // that names the file. content:// already staged into the
+        // private cache; the confirm is about CONSENT, not location.
+        try {
+            boolean own = false;
+            String display = uriString;
+            if (uriString.startsWith("file://")) {
+                try {
+                    File f = new File(java.net.URI.create(uriString).getPath());
+                    File ownDir = prefs.offlineDir();
+                    String fp = f.getCanonicalPath();
+                    String op = ownDir.getCanonicalPath() + File.separator;
+                    own = fp.startsWith(op);
+                    display = f.getName();
+                } catch (Throwable t) {
+                    try { display = new File(java.net.URI.create(uriString).getPath()).getName(); }
+                    catch (Throwable ignored) { display = uriString; }
+                }
+            } else {
+                try { display = new File(java.net.URI.create(uriString).getPath()).getName(); }
+                catch (Throwable ignored) {}
+            }
+            if (own) {
+                openArchiveNow(uriString);
+                return;
+            }
+            final String uri = uriString;
+            final String fname = display == null || display.isEmpty()
+                    ? "the file" : display;
+            // the ask sheet is title+choices (no body): the file name rides
+            // the title line, the risk rides the "Local file" label
+            com.bolt.browser.util.Ui.choiceSheet(this,
+                    "Open \"" + fname + "\"?",
+                    new String[]{"Open local file from another app", "Cancel"}, 0,
+                    pick -> {
+                        if (pick == 0) openArchiveNow(uri);
+                    });
+        } catch (Throwable e) {
+            Fx.toast(this, "Can't open saved page");
+        }
+    }
+
+    /** the load itself (the gate's confirmed path — or Bolt's own files). */
+    private void openArchiveNow(final String uriString) {
         try {
             String fileUrl;
             if (uriString.startsWith("file://")) {
@@ -9634,12 +9685,18 @@ public class BrowserActivity extends AppCompatActivity {
         protected void injectUserscripts(final WebView view, final String url, final String phase) {
             if (url == null || !url.startsWith("http")) return;
             try {
+                // v1.4.37-beta17 (P4) — THE GM ORIGIN GATE: mint the grant on
+                // the UI thread (docGen is main-owned) before the executor
+                // rides — a token per (view, document); the shim carries it
+                // and every GM bridge call validates it (a page with no
+                // matching script has none)
+                final String gmToken = UserscriptEngine.mintGmGrant(view, docGenOf(view));
                 US_EXEC.execute(() -> {
                     try {
                         List<UserscriptEngine.Script> list =
                                 UserscriptEngine.forUrl(getApplicationContext(), url, phase);
                         for (UserscriptEngine.Script s : list) {
-                            final String js = UserscriptEngine.wrap(s);
+                            final String js = UserscriptEngine.wrap(s, gmToken);
                             docInj++;
                             docInjBytes += js.length();
                             ui.post(() -> {
@@ -12633,8 +12690,22 @@ public class BrowserActivity extends AppCompatActivity {
         public void favIcon(final String host, final String dataUrl) {
             if (incognito) return;
             try {
+                // v1.4.37-beta17 (P4) — THE FAVICON HOST LAW: the page
+                // supplies BOTH the host and the PNG — a phishing page
+                // could poison another domain's icon in the switcher and
+                // history (spoofing another site's identity). Java keys
+                // the store on the SENDING TAB's real host instead; the
+                // page-supplied string is ignored entirely.
+                String realHost = null;
+                try {
+                    Tab ft = tabOf(attached);
+                    if (ft == null) ft = activeTab();
+                    if (ft != null && ft.url != null && ft.url.startsWith("http"))
+                        realHost = com.bolt.browser.util.Fx.hostOf(ft.url);
+                } catch (Throwable ignored) {}
+                if (realHost == null || realHost.isEmpty()) return;   // refuse, never trust
                 com.bolt.browser.util.FaviconStore.storePngDataUrl(
-                        getApplicationContext(), host, dataUrl);
+                        getApplicationContext(), realHost, dataUrl);
             } catch (Throwable ignored) {}
         }
 
@@ -12644,7 +12715,18 @@ public class BrowserActivity extends AppCompatActivity {
         public void favMiss(final String host) {
             if (incognito) return;
             try {
-                com.bolt.browser.util.FaviconStore.markDomTried(host);
+                // v1.4.37-beta17 (P4): the same host law — the sending
+                // tab's real host (a page must not be able to mark
+                // ANOTHER host "tried" and silently block its icon pass)
+                String realHost = null;
+                try {
+                    Tab ft = tabOf(attached);
+                    if (ft == null) ft = activeTab();
+                    if (ft != null && ft.url != null && ft.url.startsWith("http"))
+                        realHost = com.bolt.browser.util.Fx.hostOf(ft.url);
+                } catch (Throwable ignored) {}
+                if (realHost == null || realHost.isEmpty()) return;
+                com.bolt.browser.util.FaviconStore.markDomTried(realHost);
             } catch (Throwable ignored) {}
         }
 
@@ -12718,44 +12800,74 @@ public class BrowserActivity extends AppCompatActivity {
         }
 
         // ---------------- userscript (GM_*) support ----------------
+        // v1.4.37-beta17 (P4) — THE GM ORIGIN GATE: every GM method takes
+        // the per-(view, document-generation) grant token minted at
+        // injection and validates it BEFORE anything runs (a page with no
+        // matching userscript has no token — the old surface was a
+        // universal SOP bypass that attached the cookie jar; see
+        // UserscriptEngine's gate block). Arity changes are deliberate:
+        // Android's JS bridge does not overload — the old un-gated
+        // signatures are gone, not shadowed.
+        private boolean gmOk(final String token) {
+            try {
+                WebView w = attached;
+                if (w == null) { Tab t = activeTab(); if (t != null) w = t.web; }
+                return UserscriptEngine.gmGrantValid(token, w, docGenOf(w));
+            } catch (Throwable t) {
+                return false;
+            }
+        }
 
         /** whole per-script storage map as JSON (sync return) */
         @JavascriptInterface
-        public String gmValues(String uuid) {
+        public String gmValues(String uuid, String gmToken) {
+            if (!gmOk(gmToken)) return "{}";
             return UserscriptEngine.gmValues(uuid);
         }
 
         @JavascriptInterface
-        public void gmSet(String uuid, String key, String valueJson) {
+        public void gmSet(String uuid, String key, String valueJson, String gmToken) {
+            if (!gmOk(gmToken)) return;
             UserscriptEngine.gmSet(getApplicationContext(), uuid, key, valueJson);
         }
 
         @JavascriptInterface
-        public void gmDelete(String uuid, String key) {
+        public void gmDelete(String uuid, String key, String gmToken) {
+            if (!gmOk(gmToken)) return;
             UserscriptEngine.gmDelete(uuid, key);
         }
 
         @JavascriptInterface
-        public String gmResource(String uuid, String name) {
+        public String gmResource(String uuid, String name, String gmToken) {
+            if (!gmOk(gmToken)) return null;
             return UserscriptEngine.resourceText(uuid, name);
         }
 
         /** GM_xmlhttpRequest: executed off-thread, events delivered via
          *  window.__boltXhrEvent(id, {...}) back into the calling page. */
         @JavascriptInterface
-        public void gmXhr(final String json) {
+        public void gmXhr(final String json, final String gmToken) {
+            // the gate ALSO reads the embedded __gm field (the shim's
+            // abort payload path carries the token there)
+            String tok = gmToken;
+            if ((tok == null || tok.isEmpty()) && json != null) {
+                try { tok = new JSONObject(json).optString("__gm", ""); } catch (Throwable ignored) {}
+            }
+            if (!gmOk(tok)) return;
             UserscriptEngine.performXhr(getApplicationContext(), json, this::eval);
         }
 
         /** GM_xmlhttpRequest abort (from the returned object's abort()). */
         @JavascriptInterface
-        public void gmXhrAbort(final String id) {
+        public void gmXhrAbort(final String id, final String gmToken) {
+            if (!gmOk(gmToken)) return;
             UserscriptEngine.gmXhrAbort(id);
         }
 
         /** GM_download */
         @JavascriptInterface
-        public void gmDownload(final String json) {
+        public void gmDownload(final String json, final String gmToken) {
+            if (!gmOk(gmToken)) return;
             try {
                 JSONObject o = new JSONObject(json);
                 final String url = o.optString("url");
@@ -12830,7 +12942,8 @@ public class BrowserActivity extends AppCompatActivity {
 
         /** GM_registerMenuCommand — surfaced in the browser's 3-dot menu */
         @JavascriptInterface
-        public void gmMenuCmd(final String name) {
+        public void gmMenuCmd(final String name, final String gmToken) {
+            if (!gmOk(gmToken)) return;
             ui.post(() -> {
                 if (name != null && !name.isEmpty() && !scriptMenuCmds.contains(name))
                     scriptMenuCmds.add(name);

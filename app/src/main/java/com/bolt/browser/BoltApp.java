@@ -151,6 +151,36 @@ public class BoltApp extends Application {
                     com.bolt.browser.util.Diag.logSync(this,
                             "incognito data-dir suffix boltinc applied FIRST");
                 } catch (Throwable ignored) {}
+                // v1.4.37-beta17 (P4) — THE INCOGNITO COLD-START WIPE: the
+                // exit-door and onDestroy wipes never run when the OS kills
+                // the process (swipe-from-recents, an OEM reaper, a crash) —
+                // so the NEXT incognito session silently reused the previous
+                // one's cookies and localStorage from the suffixed data dir.
+                // THE LAW: the FIRST thing the :incognito process does after
+                // arming its own data dir is WIPE IT — cookies, web storage,
+                // http auth — before any WebView is built or page loads. A
+                // cleanly-exited session wipes twice (harmless); a killed one
+                // finally stops leaking. The provider loads HERE for the
+                // first time in this process, safely AFTER the suffix is set.
+                try {
+                    new Thread(() -> {
+                        try {
+                            android.webkit.CookieManager cm =
+                                    android.webkit.CookieManager.getInstance();
+                            cm.removeAllCookies(null);
+                            cm.removeSessionCookies(null);
+                            cm.flush();
+                            android.webkit.WebStorage.getInstance().deleteAllData();
+                            try {
+                                android.webkit.WebViewDatabase
+                                        .getInstance(getApplicationContext())
+                                        .clearHttpAuthUsernamePassword();
+                            } catch (Throwable ignored) {}
+                            com.bolt.browser.util.Diag.logSync(getApplicationContext(),
+                                    "incognito cold-start wipe done");
+                        } catch (Throwable ignored) {}
+                    }, "incognito-wipe").start();
+                } catch (Throwable ignored) {}
             } catch (Throwable t) {
                 incognitoSuffixFailed = true;
                 try {
