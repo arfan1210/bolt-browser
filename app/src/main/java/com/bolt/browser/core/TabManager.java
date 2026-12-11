@@ -71,11 +71,14 @@ public class TabManager {
 
     /** Immediate save — cancels any pending debounce and writes now. Call from
      *  activity onStop(): the process may be killed at any moment after the app
-     *  leaves the foreground, and this is the last guaranteed hook. */
+     *  leaves the foreground, and this is the last guaranteed hook.
+     *  v1.4.37-beta17 (P5): the SYNC path — the write happens on the calling
+     *  thread before this returns (the backgrounding process cannot die
+     *  between the post and the write). */
     public void flushSave() {
         if (INCOGNITO) return;
         saveH.removeCallbacks(saveRun);
-        save();
+        save(true);
     }
 
     private TabManager(Context c) {
@@ -437,6 +440,8 @@ public class TabManager {
         }
         // v1.3.39 TAB TRASH (menu-3 #7, default on): the closed tab drops
         // into the 7-day bin before its WebView dies.
+        // v1.4.37-beta17 (P5): the write rides the trash's own IO thread —
+        // one read+prune+write per entry, OFF the UI thread.
         try { com.bolt.browser.util.TabTrash.onClose(appCtx, t); } catch (Throwable ignored) {}
         // v1.3.36 — remember the closed tab for UNDO (the snackbar's
         // action): the WebView is destroyed below, so reopening re-builds it
@@ -514,37 +519,62 @@ public class TabManager {
     }
 
     public void save() {
+        // v1.4.37-beta17 (P5) — THE OFF-MAIN SAVE LAW: the corpse was the
+        // whole save riding the UI thread — a 77-tab session serialized
+        // ~1MB of JSON and took a full write+fd.sync() per debounced
+        // navigation save, per drag-commit and per tab close ON MAIN (the
+        // "sites feel sluggish while loading" field read). THE SPLIT: the
+        // ONE WebView-owned step (the awake tabs' saveState capture — the
+        // UI thread owns WebView methods, the v1.4.21 law) stays on main;
+        // the serialize + atomic write + fsync rides the single-thread
+        // tabs-io executor (last-submitted snapshot lands last — one
+        // writer, ordered, no torn tabs.json). flushSave() (onStop — the
+        // process may die right after) keeps the SYNCHRONOUS path.
+        save(false);
+    }
+
+    /** [sync] writes inline on the CALLING thread (onStop's flushSave —
+     *  the one caller that must not return before the bytes are on disk). */
+    private void save(boolean sync) {
         if (INCOGNITO) return; // never persist incognito tabs
+        try {
+            boolean onMain = android.os.Looper.myLooper() == android.os.Looper.getMainLooper();
+            if (onMain) {
+                synchronized (tabs) {
+                    for (Tab t : tabs) {
+                        // v1.4.21 — BACK-HISTORY SURVIVAL: an AWAKE tab
+                        // refreshes its saveState capture NOW (a sleeping
+                        // tab's was captured at its sleep) so tabs.json
+                        // always carries a FRESH history blob.
+                        if (t.web != null && !t.isHome) {
+                            try { t.saveHist(t.web); } catch (Throwable ignored) {}
+                        }
+                    }
+                }
+            }
+            if (sync || !onMain) {
+                saveIo();
+            } else {
+                IO_EXEC.execute(this::saveIo);
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /** the serialize + write itself — pure Java + file IO, safe on any
+     *  thread (the tabs monitor owns the list read; the WebView was
+     *  never touched here). */
+    private void saveIo() {
         try {
             JSONArray a = new JSONArray();
             synchronized (tabs) {
-                // v1.4.21 — the main-thread guard for the hist refresh below:
-                // save() normally rides the main-looper handler (saveH), but
-                // flushSave() calls it inline from its caller — WebView
-                // methods demand the UI thread, so a background flush keeps
-                // each tab's last captured blob instead of touching webs.
-                boolean onMain = android.os.Looper.myLooper() == android.os.Looper.getMainLooper();
+                // v1.3.18: persist EVERY tab — including pure home/new-tab
+                // pages (the "open 2 new tabs, close via recents, reopen →
+                // tabs gone" corpse; a freshly opened tab IS a home tab).
                 for (Tab t : tabs) {
-                // v1.3.18: persist EVERY tab — including pure home/new-tab pages.
-                // The old filter (skip isHome tabs with empty url) is exactly how
-                // "open 2 new tabs, close via recents, reopen → tabs gone" lost
-                // them: a freshly opened tab IS a home tab, and one that hasn't
-                // navigated yet never becomes anything else on disk. Restore
-                // always handled home tabs; the placeholder auto-created at
-                // launch only appears when the list is empty, so removing the
-                // filter cannot accumulate stray tabs either.
-                // v1.4.21 — BACK-HISTORY SURVIVAL: an AWAKE tab refreshes its
-                // saveState capture HERE (a sleeping tab's was captured at
-                // its sleep) so tabs.json always carries a FRESH history —
-                // a cold start then restores the back/forward list (the
-                // "hist" blob), not just the current url.
-                if (onMain && t.web != null && !t.isHome) {
-                    try { t.saveHist(t.web); } catch (Throwable ignored) {}
-                }
-                JSONObject o = t.toJson();
-                // v1.3.27: playing-media tabs persist a YouTube resume point
-                try { o.put("url", resumeUrl(t)); } catch (Throwable ignored) {}
-                a.put(o);
+                    JSONObject o = t.toJson();
+                    // v1.3.27: playing-media tabs persist a YouTube resume point
+                    try { o.put("url", resumeUrl(t)); } catch (Throwable ignored) {}
+                    a.put(o);
                 }
             }
             Fx.writeJsonArray(new java.io.File(prefs.filesDir(), "tabs.json"), a);
@@ -552,6 +582,15 @@ public class TabManager {
                     String.valueOf(active));
         } catch (Throwable ignored) {}
     }
+
+    /** the single tabs-io writer (ordered writes, one fsync at a time —
+     *  never on the UI thread since v1.4.37-beta17). */
+    private static final java.util.concurrent.ExecutorService IO_EXEC =
+            java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+                Thread t = new Thread(r, "tabs-io");
+                t.setDaemon(true);
+                return t;
+            });
 
     /** v1.3.31 — the tabs the SWITCHER shows, in the user's chosen sort.
      *  tm.tabs order stays the real (manual/drag) order — the sort is purely
@@ -630,9 +669,12 @@ public class TabManager {
             n = tabs.size();
         }
         // v1.3.39: everything the sweep closes lands in the trash bin too.
-        for (Tab t : snapshot) {
-            try { com.bolt.browser.util.TabTrash.onClose(appCtx, t); } catch (Throwable ignored) {}
-        }
+        // v1.4.37-beta17 (P5) — THE BATCH LAW: the old per-tab loop did a
+        // full read+prune+fsync'd write PER closed tab on the UI thread (N
+        // full IO cycles while the user watches) — the sweep now hands the
+        // whole snapshot to ONE batch write (still off-main, TabTrash's
+        // own single writer).
+        try { com.bolt.browser.util.TabTrash.onCloseBatch(appCtx, snapshot); } catch (Throwable ignored) {}
         for (int i = n - 1; i >= 0; i--) {
             try { com.bolt.browser.media.MediaControlService.onTabGone(null, i); }
             catch (Throwable ignored) {}

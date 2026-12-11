@@ -162,6 +162,18 @@ public final class WebPool {
         if (lastTrimLevel >= 60) return;                // TRIM_MEMORY_MODERATE+: a trim storm never grows the pool
         if (lowRam) return;                             // the low-RAM floor
         if (appCtx == null) return;
+        // v1.4.37-beta17 (P5) — THE BACKGROUND REFILL GUARD: opening a
+        // tab then immediately leaving the app left the armed 1.5 s
+        // refill building a ~300 ms WebView on an idle main thread — the
+        // wake cost came out of the user's battery for nobody. The
+        // foreground return re-arms it (BoltApp's lifecycle callback →
+        // WebPool.onForeground).
+        try {
+            if (!com.bolt.browser.BoltApp.isAppForeground()) {
+                com.bolt.browser.util.Diag.log(appCtx, "web pool refill skipped=background");
+                return;
+            }
+        } catch (Throwable ignored) {}
         long t0 = android.os.SystemClock.elapsedRealtime();
         try {
             spare = new com.bolt.browser.ui.BoltWeb(
@@ -170,6 +182,12 @@ public final class WebPool {
         } catch (Throwable t) {
             spare = null;
         }
+    }
+
+    /** v1.4.37-beta17 (P5) — the foreground return re-arms the refill a
+     *  skipped background arm never ran. */
+    public static void onForeground() {
+        try { refillSoon(); } catch (Throwable ignored) {}
     }
 
     /**

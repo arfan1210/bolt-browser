@@ -71,13 +71,28 @@ public final class Diag {
     }
 
     private static String stamp() {
+        // v1.4.37-beta17 (P5) — THE STAMP DIET: this ran a fresh
+        // SimpleDateFormat allocation + clone per line on the 284 call
+        // sites' paths (several in gesture/scroll-adjacent code —
+        // edgeNav, ptr, media events). SimpleDateFormat is NOT
+        // thread-safe so a shared instance could corrupt; a ThreadLocal
+        // formatter is both free after the first line per thread and
+        // safe on every thread.
         try {
-            return new java.text.SimpleDateFormat(
-                    "MM-dd HH:mm:ss.SSS", java.util.Locale.US).format(new java.util.Date());
+            java.text.SimpleDateFormat f = STAMP_FMT.get();
+            if (f == null) {
+                f = new java.text.SimpleDateFormat(
+                        "MM-dd HH:mm:ss.SSS", java.util.Locale.US);
+                STAMP_FMT.set(f);
+            }
+            return f.format(new java.util.Date());
         } catch (Throwable t) {
             return "-- --:--:--.---";
         }
     }
+
+    private static final ThreadLocal<java.text.SimpleDateFormat> STAMP_FMT =
+            new ThreadLocal<>();
 
     private static void ensureFlusherLocked(Context c) {
         try {

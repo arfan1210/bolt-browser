@@ -353,6 +353,10 @@ public class BoltApp extends Application {
                     if (++startedActivities == 1) {
                         appH.removeCallbacks(bgEngage);
                         com.bolt.browser.media.MediaControlService.onAppForeground();
+                        // v1.4.37-beta17 (P5): the skipped background pool
+                        // refill re-arms on the foreground return
+                        try { com.bolt.browser.core.WebPool.onForeground(); }
+                        catch (Throwable ignored) {}
                     }
                 }
                 @Override public void onActivityStopped(Activity a) {
