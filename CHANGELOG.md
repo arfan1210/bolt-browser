@@ -4,6 +4,106 @@ Notes for releases published from this repository. Versions before v1.4.10
 were released from the maintainer's earlier private repository — their full
 notes live on the [releases page](https://github.com/arfan1210/bolt-browser-releases/releases).
 
+## [1.4.37-beta23] — 2026-12-12 (THE HONEST-ENGINE ROUND: the net-guard
+retirement + the stall retirement + the essential filter defaults + the
+dark-island repair + the lighter voice model + the wave spectrum +
+THE MENTION LAW)
+
+### P1 — THE NET-GUARD RETIREMENT (the z.ai corpse)
+- The field report: "since beta22 zai web chat does not load and shows
+  unavailable in bolt, it works fine in Via in the same account same
+  chat." The investigation (the whole story rides the README's
+  fifty-third session): z.ai's own fetch wrappers — the session-refresh
+  gate that throws "Failed to fetch: session refresh is temporarily
+  unavailable" and flips the app to its unavailability banner, and the
+  global handler that counts every 'Failed to fetch' — read Bolt's
+  beta21 wrapper (window.fetch, navigator.sendBeacon, window.WebSocket
+  replaced by non-native functions on EVERY page) as tampering, exactly
+  the shape anti-bot verification flags. A stock-environment browser
+  (Via) passes; Bolt now passes too: **no web API is patched anywhere**
+  — the engine blocks at the network layer only (shouldInterceptRequest,
+  what every WebView blocker can honestly do), and the engine's own
+  verdict channel (`JsBridge.netAsk`) stays as a diagnostic bridge.
+- The maintainer's verdict on the score the wrapper produced: "bypassing
+  the test for a high score is meaningless for me" — the wrapper WAS the
+  bypass (its class doc said so out loud: it existed to defeat the probe
+  sites' fetch methodology). The 90%+ probe score rode JS-level
+  rejections, not the engine.
+
+### P1b — THE STALL RETIREMENT (the lag corpse)
+- "The superadblock test lags a lot": the 7-second dead-host stall (pure
+  probe theater — it out-waited the test's own AbortControllers) held a
+  real Chromium worker thread per blocked request; 482 probes over the
+  8-permit budget is minutes of held threads, and a beacon-heavy SPA
+  starved the interceptor pool for every tab. A block now FAILS
+  INSTANTLY (the gzip poison + the throwing stream — the honest
+  ERR_CONTENT_DECODING_FAILED signal). No sleep, no permits, no theater.
+
+### P2 — THE ESSENTIAL-DEFAULTS LAW (the size + over-block corpses)
+- "Optimise the filters list giving the essential ones as the app size
+  is exceeding 100 MB while in use": the DEFAULT-ON set is the essential
+  trio (EasyList + EasyPrivacy + Peter Lowe, ~2.6 MB on disk); the four
+  DNS-grade legs (AdGuard Mobile/URL-Tracking/Cookie, HaGeZi Multi PRO)
+  are DEFAULT-OFF opt-ins — the aggressive tier over-blocked
+  hypersensitive sites' functional third parties (the z.ai corpse).
+- An explicitly-toggled preference ALWAYS wins (`Prefs.listExplicitly`).
+- A one-time PRUNE deletes the beta22 first-run artifacts whose prefs
+  were never toggled (~10 MB of disk back); the enable-switch fetches an
+  opt-in list on demand.
+- The honest engine bars (JVM-measured over the real 482-host probe
+  set): the essential trio blocks 74%; the opt-in capability set blocks
+  92%. A fresh install honestly carries 74 — the on-page test score can
+  read below these numbers (the WebView client API has no cancel; a bare
+  fetch resolves at headers) and that is the truth, not a regression.
+
+### P3 — THE DARK ISLAND REPAIR (the Google search-box corpse)
+- "In google, bolt's dark mode causes the search box text to be black
+  on a forced white rectangle background which looks ugly. The default
+  should be the text turns white above dark background like standard
+  dark mode everywhere." The beta20 input island forced WHITE ground +
+  dark text (the white rectangle). The island now forces the STANDARD
+  dark-theme pair — #202124 ground, WHITE text/caret/-webkit-text-fill,
+  #9aa0a6 placeholder, the dark autofill shadow — the counter-invert
+  filter stays (the invisible-typing corpse it fixed stays dead).
+
+### P4 — THE LIGHTER VOICE MODEL + THE WAVE SPECTRUM
+- "Is the 41 MB pack worth it? Is it as good as whisper-flow? Otherwise
+  use a lighter option." The honest answer: whisper-tiny.en is NOT
+  whisper-flow-class. The swap: **moonshine-tiny** (Useful Sensors,
+  Apache-2.0, 27 M params vs 39 M) — ~32 MB vs 41 MB, roughly
+  whisper-tiny accuracy on short-form dictation at a fraction of the
+  decode cost on a low-end CPU; verified live in the field rig (perfect
+  JFK transcription on transformers.js 3.7.6 WASM, the pinned jsDelivr
+  cache, 924 ms decode on a desktop-class CPU).
+- THE ES-MODULE LAW: transformers 3.x ships ESM-only (2.17.2's UMD
+  `window.transformers` is gone) — the host page imports
+  `{ pipeline, env }`; `remotePathTemplate` takes `'{model}'` (the v2
+  `{model}/{file}` shape produces a literal `%7Bfile%7D` path — verified
+  live); the whisper-era flat files never survive the moonshine
+  pipeline (the per-model directory + the legacy sweep — a stale
+  whisper `tokenizer.json` passes the floor checks while decoding
+  garbage).
+- THE WAVE SPECTRUM: the pulsing mic circle is replaced by a live
+  spectrum — 28 amplitude-driven bars riding the REAL audio level
+  (Tier A's onRmsChanged / Tier B's RMS envelope), each bar at its own
+  phase, a breathing idle when quiet. Pure canvas, zero APK bytes.
+
+### P5 — THE MENTION LAW (the "@match" contributor mystery, closed)
+- The maintainer's clue: "the yuhei matsuhashi was the @match user
+  listed as contributor." GitHub auto-links a bare `@match` in a commit
+  message as a MENTION of github.com/match — Yohei Matsuhashi, a real
+  but entirely unrelated user. The beta21 P4 commit (4daec3f) carries
+  three bare `@match` words (userscript directives, un-backticked), so
+  its page renders links that read exactly like an outside contributor.
+  Nobody contributed anything: the contributors API answers arfan1210
+  only, on both repos; no forks, no pull requests, no outside write
+  access — the beta22 investigation was right about the footprint and
+  wrong about the mechanism. THE LAW: userscript directives
+  (`@match`, `@include`, `@grant`, `@run-at`, ...) in every future
+  commit message, release body and doc ride inside backticks. The
+  published history is immutable (the tags carry it); this law owns
+  everything from here.
+
 ## [1.4.37-beta22] — 2026-12-12 (THE SIZE ROUND + HOST LAW + VOICE
 LADDER: the APK is back to 2.41 MB — the six big filter lists left the
 APK and download once on first use (the same lists, the same guards, the

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1442.py — the v1.4.37-beta22 gate (THE SIZE ROUND + THE HOST LAW +
-THE VOICE LADDER; versionCode 169 / versionName "1.4.37-beta22"). The
+THE VOICE LADDER; versionCode 170 / versionName "1.4.37-beta23"). The
 maintainer's round asks:
 
   A  P1 — THE SIZE ROUND (the field report: "i did not try out the beta 21
@@ -125,10 +125,15 @@ need(exists(os.path.join(
     ROOT, "app/src/main/assets/filters/peterlowe.txt")),
     "Peter Lowe stays bundled (the offline floor)")
 print("A2. the on-demand law in the engine")
-for key in ("easylist", "easyprivacy", "agmobile", "agurltrack",
-            "agcookie", "hzpro"):
-    need('"' + key + '"' in FE.split("DOWNLOADED_DEFAULTS")[1][:220],
-         "DOWNLOADED_DEFAULTS carries " + key)
+# 2026-12-12 (v1.4.37-beta23 re-point): THE ESSENTIAL-DEFAULTS LAW —
+# DOWNLOADED_DEFAULTS carries only the easylist.to pair; the four DNS-
+# grade legs are DEFAULT-OFF opt-ins (OPTIN_LEGACY_KEYS, the z.ai corpse
+# + the 100 MB size report); the enable-switch fetch + the prune sweep
+# own them.
+need('"easylist", "easyprivacy"' in FE.split("DOWNLOADED_DEFAULTS")[1][:120],
+     "DOWNLOADED_DEFAULTS carries the easylist.to pair (beta23)")
+need("OPTIN_LEGACY_KEYS" in FE and '"agmobile"' in FE.split("OPTIN_LEGACY_KEYS")[1][:140],
+     "the four DNS-grade legs ride OPTIN_LEGACY_KEYS (default-off)")
 need("fetchMissingAsync" in FE and "filters-first-run" in FE,
      "the first-run fetch thread (fetchMissingAsync)")
 need('try { fetchMissingAsync(app); } catch (Throwable ignored) {}' in FE,
@@ -206,13 +211,23 @@ need("SpeechRecognizer.isRecognitionAvailable" in VSE,
      "the availability gate")
 need("onPartialResults" in VSE,
      "live partials ride Bolt's own overlay")
-print("C2. Tier B — the on-demand whisper engine")
-need("whisper-tiny.en" in VWA and "encoder_model_quantized.onnx" in VWA
+# 2026-12-12 (v1.4.37-beta23 re-point): THE LIGHTER MODEL — the ask:
+# "the voice pack seems a bit too large… is it as good as whisper flow?
+# otherwise use a lighter option". whisper-tiny.en is NOT whisper-flow-
+# class; the swap is moonshine-tiny (~32 MB, edge-native, ~whisper-tiny
+# accuracy on short-form dictation at a fraction of the decode cost).
+print("C2. Tier B — the on-demand moonshine engine (beta23)")
+need("moonshine-tiny-ONNX" in VWA and "onnx-community/moonshine-tiny-ONNX" in VWA
+     and "encoder_model_quantized.onnx" in VWA
      and "decoder_model_merged_quantized.onnx" in VWA,
-     "the int8 ONNX model set (~41 MB, Apache-2.0)")
+     "the q8 ONNX model set (~32 MB, Apache-2.0, the pinned repo)")
+need("APPROX_BYTES = 32_100_000L" in VWA,
+     "the honest wire-size pin (~32 MB — 9 MB lighter than the 41 MB pack)")
+need("pruneLegacy" in VWA and "voiceRoot" in VWA,
+     "the whisper-era flat files never survive (the legacy sweep)")
 need("bolt.voice" in VWA and "shouldInterceptRequest" in VWA,
      "the model bytes arrive through the local interceptor (never DNS)")
-need("huggingface.co/Xenova/" in VWA and "resolve/main/$f" in VWA,
+need("huggingface.co/$REPO/resolve/main/$f" in VWA,
      "the pinned model file CDN (the static-file host law)")
 need("16_000" in VWA and "ENCODING_PCM_16BIT" in VWA,
      "AudioRecord 16 kHz mono PCM16 (the model's own rate)")
@@ -223,11 +238,19 @@ need("VoiceWasm.ready" in VSE or "VoiceWasm.ready(a)" in VSE,
 need("downloadBlocking" in VWA and "metered" in VSE,
      "the one-time download (metered asks first — the math-fonts law)")
 print("C3. the WASM host page")
-need("cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2" in VHTML,
-     "the pinned transformers.js WASM engine (jsDelivr immutable cache)")
+need("cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.6" in VHTML,
+     "the pinned transformers.js 3.7.6 WASM engine (jsDelivr immutable "
+     "cache — the beta23 ES-module law: 2.17.2's UMD window.transformers "
+     "is gone, the page imports the module)")
+need("script type=\"module\"" in VHTML and "import { pipeline, env }" in VHTML,
+     "the module-script import shape (v3 ships as ESM only)")
+need("remotePathTemplate = '{model}'" in VHTML,
+     "the v3 template law: {model} only (the v2 {file} key is gone)")
 need("https://bolt.voice/" in VHTML and "remotePathTemplate" in VHTML,
      "the page fetches its models from the local host")
-need("pcmToFloat" in VHTML and "32768" in VHTML,
+# 2026-12-12 (v1.4.37-beta23): pcmToFloat became the module-shared
+# window.__boltPcmToFloat (the classic state half holds it)
+need("__boltPcmToFloat" in VHTML and "32768" in VHTML,
      "the PCM16 -> Float32 decode (the whisper feature format)")
 need("BoltVoice" in VHTML and "__reset" in VHTML,
      "the bridge + the clean re-arm (the OCR busy-guard law)")
@@ -242,17 +265,21 @@ need("return java.util.function.Consumer" not in BA
 need("Voice input" in SIA and "voiceModelSheet" in SIA,
      "the Settings row + the model manager sheet")
 need("ic_mic" in SIA, "the row carries the mic glyph")
-need("transformers.js" in THIRD and "whisper-tiny.en" in THIRD,
-     "THIRDPARTY carries the voice engine attribution")
+need("transformers.js" in THIRD and "moonshine" in THIRD,
+     "THIRDPARTY carries the voice engine attribution (beta23: "
+     "transformers.js + moonshine)")
 
 print()
 print("D. THE VERSION + ABOUT PINS")
 print("-" * 64)
-need("versionCode 169" in GRADLE, 'versionCode 169 (app/build.gradle)')
-need('versionName "1.4.37-beta22"' in GRADLE,
-     'versionName "1.4.37-beta22" (app/build.gradle)')
+need("versionCode 170" in GRADLE, 'versionCode 170 (app/build.gradle)')
+need('versionName "1.4.37-beta23"' in GRADLE,
+     'versionName "1.4.37-beta23" (app/build.gradle)')
+# 2026-12-12 (v1.4.37-beta23 re-point): the beta23 entry landed at [0];
+# this gate's beta22 entry keeps its slide one slot down (the standing
+# law; test_v1443 pins the beta23 entry at [0]).
 need("1.4.37-beta22|" in STR,
-     "the About changelog slide carries the beta22 entry at [0]")
+     "the About changelog keeps the beta22 entry (now at [1])")
 
 print()
 if FAILS:
@@ -260,4 +287,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("ALL PASS — v1.4.37-beta22")
+print("ALL PASS — v1.4.37-beta23")

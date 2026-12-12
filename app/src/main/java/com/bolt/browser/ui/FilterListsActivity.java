@@ -43,15 +43,18 @@ public class FilterListsActivity extends BaseListActivity {
         List<Row> rows = new ArrayList<>();
         rows.add(builtIn("easylist", "EasyList", "Ads — easylist.to"));
         rows.add(builtIn("easyprivacy", "EasyPrivacy", "Trackers — easylist.to"));
-        // v1.4.37-beta21 (P2) — THE DNS-GRADE BUNDLE: four more lists ride
-        // BUNDLED + DEFAULT ON (the superadblocktest round: 91.9% with
-        // only what ships in the APK — the host-root shapes the path-
-        // oriented lists cannot give). All seven toggle like the old two.
+        // v1.4.37-beta23 (P2) — THE ESSENTIAL-DEFAULTS LAW: the trio
+        // (EasyList + EasyPrivacy + Peter Lowe) ships DEFAULT ON (the
+        // classic coverage); the four DNS-grade legs below ride DEFAULT
+        // OFF — honest extras now (a tap downloads on demand through the
+        // enable-switch path; the beta21/22 round made them default-on
+        // and the aggressive tier broke hypersensitive sites while
+        // riding ~10 MB of disk — the z.ai corpse + the size report).
         rows.add(builtIn("peterlowe", "Peter Lowe's ad servers", "Ad servers — pgl.yoyo.org"));
-        rows.add(builtIn("agmobile", "AdGuard Mobile ads", "Mobile ad networks — AdGuard"));
-        rows.add(builtIn("agurltrack", "AdGuard URL tracking", "Redirect & tracking params — AdGuard"));
-        rows.add(builtIn("agcookie", "AdGuard Cookie notices", "Consent banners & trackers — AdGuard"));
-        rows.add(builtIn("hzpro", "HaGeZi Multi PRO", "DNS-grade hosts — hagezi's recommended tier"));
+        rows.add(builtIn("agmobile", "AdGuard Mobile ads", "Extra (off) — mobile ad networks"));
+        rows.add(builtIn("agurltrack", "AdGuard URL tracking", "Extra (off) — redirect & tracking params"));
+        rows.add(builtIn("agcookie", "AdGuard Cookie notices", "Extra (off) — consent banners"));
+        rows.add(builtIn("hzpro", "HaGeZi Multi PRO", "Extra (off) — aggressive DNS-grade tier"));
         // v1.4.37-beta18 (P5) — THE DOWNLOAD-ONLY CATALOG (the Brave
         // model: a catalog, not a payload): two more well-known lists ride
         // DEFAULT OFF — tapping one ON downloads it through the built-in
@@ -108,9 +111,12 @@ public class FilterListsActivity extends BaseListActivity {
         long ts = prefs.l("listTs_" + key, 0);
         String upd = ts > 0 ? " — updated " + java.text.DateFormat.getDateInstance(
                 java.text.DateFormat.SHORT).format(new java.util.Date(ts)) : "";
-        boolean isDl = false;
-        for (String k : FilterEngine.DOWNLOADED_DEFAULTS)
-            if (k.equals(key)) { isDl = true; break; }
+        // v1.4.37-beta23 (P2) — the on-demand law widened: EVERY built-in
+        // whose asset left the APK (easylist/easyprivacy + the four
+        // opt-in legs) fetches on enable when its file is missing — the
+        // beta22 gate checked only DOWNLOADED_DEFAULTS, which no longer
+        // carries the opt-ins.
+        boolean isDl = !"peterlowe".equals(key);
         final boolean onDemand = isDl;
         final File df = FilterEngine.builtinUpdateFile(prefs, key);
         String state;

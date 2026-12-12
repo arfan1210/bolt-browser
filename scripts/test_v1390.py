@@ -168,8 +168,8 @@ need("sdOriginX = sdLastX;" in act,
 
 print("V1 — version pin")
 # v1.4.37-beta13 re-point (2026-12-11): the 160s band joins (beta13 = 160)
-need(re.search(r"versionCode 10[3456789]\b|versionCode 1[23][0-9]\b|versionCode 1[456][0-9]\b", gradle) is not None,  # v1.4.26 re-point (2026-11-21): the 140s band joined  # v1.4.36 re-point (2026-12-01): the 150s band joins
-     "versionCode 103-160 (v1.4.9: 123 in the class)")
+need(re.search(r"versionCode 10[3456789]\b|versionCode 1[23][0-9]\b|versionCode 1[4567][0-9]\b", gradle) is not None,  # v1.4.37-beta23 re-point (2026-12-12): the 170s band joins (beta23 = 170)  # v1.4.26 re-point (2026-11-21): the 140s band joined  # v1.4.36 re-point (2026-12-01): the 150s band joins
+     "versionCode 103-170 (v1.4.9: 123 in the class)")
 need(re.search(r'versionName "1\.(3\.1|4\.[0123456789])', gradle) is not None,
      'versionName 1.3.1xx / 1.4.x (v1.4.9: 1.4.9 in the class)')
 

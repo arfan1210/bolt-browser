@@ -536,8 +536,28 @@ public class Prefs {
     public boolean clearExit(String what) { return b("exit_" + what, false); }
 
     // filter lists
-    public boolean listEnabled(String key) { return b("list_" + key, true); }
+    /** v1.4.37-beta23 (P2) — THE ESSENTIAL-DEFAULTS LAW: the 1-arg
+     *  default (a pref NEVER explicitly toggled) is ON only for the
+     *  essential trio — easylist, easyprivacy, peterlowe (the classic
+     *  README coverage, ~2.6 MB on disk). The beta21/22 DNS-grade
+     *  expansion (agmobile, agurltrack, agcookie, hzpro) ships DEFAULT
+     *  OFF now: the aggressive host-root tier over-blocked real
+     *  sites' functional third parties (the z.ai corpse) and the six
+     *  lists rode ~13 MB on disk (the "app size exceeding 100 MB"
+     *  report). A user who EXPLICITLY toggled a list keeps their
+     *  stored choice — setListEnabled writes the pref and the stored
+     *  value always beats the default. */
+    public boolean listEnabled(String key) {
+        boolean essential = "easylist".equals(key) || "easyprivacy".equals(key)
+                || "peterlowe".equals(key);
+        return b("list_" + key, essential);
+    }
     public void setListEnabled(String key, boolean v) { set("list_" + key, v); }
+    /** v1.4.37-beta23 (P2) — true when the user EXPLICITLY wrote this
+     *  list's toggle — the one-time prune pass only reclaims lists whose
+     *  pref is UNSET (never a user choice; the beta22 first-run fetch
+     *  never wrote a list_ pref, only listTs_). */
+    public boolean listExplicitly(String key) { return has("list_" + key); }
     /** v1.4.37-beta18 (P5) — the DOWNLOAD-ONLY built-in slots (Peter
      *  Lowe's + the uBO quick fixes) read DEFAULT OFF (the two bundled
      *  lists keep their default-on; the new two are opt-in downloads

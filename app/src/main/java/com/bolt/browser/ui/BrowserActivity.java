@@ -9818,11 +9818,10 @@ public class BrowserActivity extends AppCompatActivity {
             // and ONE guarded fallback per document on WebViews without
             // the feature (the commit-time twin is gone).
             com.bolt.browser.media.MediaHook.injectCore(view, prefs);
-            // v1.4.37-beta21 (P1) — the net-guard's own no-op-or-eval
-            // (the same law as injectCore: armed WebViews get nothing,
-            // the rest get the ONE guarded fallback per document)
-            try { com.bolt.browser.adblock.NetGuard.injectFallback(view); }
-            catch (Throwable ignored) {}
+            // v1.4.37-beta23 (P1) — the net-guard's document-start
+            // wrapper is RETIRED (the z.ai corpse + the honest-score
+            // ask); this site used to carry its fallback eval — nothing
+            // patches the page's web APIs anymore.
             // v1.3.58 — frame hooks (supersedes v1.3.57's ClipboardWrite):
             // the blob:null field log proved Gemini mints its download blobs
             // inside an OPAQUE-ORIGIN (sandboxed) iframe — no main-frame
@@ -12611,15 +12610,17 @@ public class BrowserActivity extends AppCompatActivity {
         }
 
         /**
-         * v1.4.37-beta21 (P1) — THE NET-GUARD VERDICT CHANNEL. The
-         * document-start wrapper (NetGuard) calls this SYNCHRONOUSLY
-         * from every page-side fetch/sendBeacon/WebSocket to a page
-         * script's target. Same verdict basis as the network layer
+         * v1.4.37-beta21 (P1) — THE NET-GUARD VERDICT CHANNEL; v1.4.37-
+         * beta23 (P1): THE RETIREMENT EDITION — the page-side wrapper
+         * that called this from every fetch/sendBeacon/WebSocket is
+         * RETIRED (the z.ai tamper corpse + the honest-score ask), so
+         * this bridge now serves as the ENGINE's own verdict channel
+         * (diagnostics; any future feature needing the engine's judgment
+         * on demand). Same verdict basis as the network layer
          * (BoltClient.shouldInterceptRequest), same exceptions, same
-         * per-site rules — the wrapper is the second mile of the same
-         * one judgment, never a second opinion. Answers:
+         * per-site rules. Answers:
          *   "0" = allow (pass through to the network untouched)
-         *   "1" = plain block (the wrapper rejects: the dead-host shape)
+         *   "1" = plain block
          *   "2" = $redirect= verdict (ALLOW here — the network layer
          *         must deliver its neutered resource, a redirect must
          *         never become a reject)

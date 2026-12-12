@@ -27,10 +27,21 @@ public final class TestFilterSeed {
             FilterEngine.DOWNLOADED_DEFAULTS;
 
     public static void seed(Context c) {
+        seedKeys(c, SEED_KEYS);
+    }
+
+    /** v1.4.37-beta23 (P2) — the opt-in legs (agmobile, agurltrack,
+     *  agcookie, hzpro) for ProbeHostsGateTest's CAPABILITY bar: the
+     *  same delivery path, keyed by OPTIN_LEGACY_KEYS. */
+    public static void seedOptIns(Context c) {
+        seedKeys(c, FilterEngine.OPTIN_LEGACY_KEYS);
+    }
+
+    private static void seedKeys(Context c, String[] keys) {
         try {
             File dir = com.bolt.browser.util.Prefs.get(c).filtersDir();
             if (!dir.exists()) dir.mkdirs();
-            for (String key : SEED_KEYS) {
+            for (String key : keys) {
                 File f = FilterEngine.builtinUpdateFile(
                         com.bolt.browser.util.Prefs.get(c), key);
                 if (f.exists() && f.length() > FilterEngine.builtinGuard(key)) {

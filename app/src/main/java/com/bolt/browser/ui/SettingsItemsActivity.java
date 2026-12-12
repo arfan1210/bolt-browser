@@ -209,7 +209,7 @@ public class SettingsItemsActivity extends BaseListActivity {
         rows.add(ns);
         // v1.4.37-beta22 (P3) — VOICE INPUT (the engine ladder's model
         // manager): the mic runs the offline system engine first and the
-        // on-device whisper model behind it (no Google, no third-party
+        // on-device moonshine model behind it (no Google, no third-party
         // service — the transcript never leaves the phone). The row shows
         // the model state; the sheet owns download/delete.
         long vmBytes = com.bolt.browser.util.VoiceWasm.downloadedBytes(this);
@@ -218,7 +218,7 @@ public class SettingsItemsActivity extends BaseListActivity {
                         ? ("On-device model ready (" + vmBytes / 1048576 + " MB)")
                         : (vmBytes > 0
                             ? "Model incomplete — tap to finish the download"
-                            : "Model downloads on first use (~41 MB)"),
+                            : "Model downloads on first use (~32 MB)"),
                 () -> voiceModelSheet());
         vm.sub = "Fully on-device speech to text — fills the address bar, searches from the home pill";
         rows.add(vm);
@@ -977,9 +977,9 @@ public class SettingsItemsActivity extends BaseListActivity {
         long mb = com.bolt.browser.util.VoiceWasm.downloadedBytes(this) / 1048576;
         st.setText(ready
                 ? "The on-device model is downloaded (" + mb + " MB). Voice runs "
-                        + "offline — the offline system engine first, the whisper "
+                        + "offline — the offline system engine first, the moonshine "
                         + "model behind it."
-                : "The whisper model (~41 MB) downloads once and runs fully "
+                : "The moonshine model (~32 MB) downloads once and runs fully "
                         + "on-device — no Google, no third-party service, no "
                         + "network recognition.");
         st.setTextSize(14);
@@ -1001,7 +1001,7 @@ public class SettingsItemsActivity extends BaseListActivity {
                 refresh();
             });
         } else {
-            act[0] = com.bolt.browser.util.Ui.filled(this, "Download (~41 MB)");
+            act[0] = com.bolt.browser.util.Ui.filled(this, "Download (~32 MB)");
             act[0].setOnClickListener(vv -> {
                 act[0].setEnabled(false);
                 st.setText("Downloading… 0 %");

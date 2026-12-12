@@ -2,7 +2,7 @@
 """test_v1440.py — the v1.4.37-beta20 gate (THE AD-BLOCK VERDICT ROUND +
 THE SNAP-PANEL ROUND + THE EDITABLE-DEVTOOLS ROUND + THE DARK-INPUT ROUND +
 THE STALL-BUDGET PERF ROUND + THE SMART-GROUPS/SITE-BOOST QoL ROUND;
-versionCode 169 / versionName "1.4.37-beta22"). The maintainer's round asks:
+versionCode 170 / versionName "1.4.37-beta23"). The maintainer's round asks:
 
   A  P1 — THE AD-BLOCK VERDICT (the field corpse: "the adblock test is
      still terrible, with all the filters on, it only blocks 12%.
@@ -169,19 +169,23 @@ need('"adguardbase"' in FE and "2_optimized.txt" in FE
 need('"hageziult"' in FE and "ultimate.txt" in FE,
      "the catalog's tracking/power tier after beta21 (HaGeZi Ultimate "
      "replaces the French-behind-the-wrong-name id-16 entry)")
-print("A5. THE DEAD-HOST LAW")
-need("THE DEAD-HOST LAW" in FE and 'hs.put("Content-Encoding", "gzip")' in FE,
+# 2026-12-12 (v1.4.37-beta23 re-point): THE STALL RETIREMENT — the
+# 7 s dead-host stall + its budget are GONE (the field corpses: "the
+# superadblocktest lags a lot" — 482 probes x 7 s over 8 permits of
+# held worker threads — and the z.ai starvation; the maintainer: the
+# probe theater it served was meaningless). A5 pins the honest block
+# that REMAINS: the instant gzip-poisoned throwing stream.
+print("A5. THE HONEST BLOCK (the 2026-12-12 stall retirement)")
+need('hs.put("Content-Encoding", "gzip")' in FE,
      "the block answers gzip-poisoned (the decoder fails the load)")
-need("DEAD_HOST_STALL_MS = 7000L" in FE,
-     "the dead-host stall window is 7 s (over every probe timeout)")
-need("type == Type.OTHER || type == Type.XHR" in FE,
-     "the stall is type-aware (probe-shaped only; typed resources fail fast)")
-need('blockedResponse(type)' in BA,
-     "the main client passes the request's type to the block answer")
-print("A6. THE STALL BUDGET")
-need("STALL_BUDGET = 8" in FE and "STALL_PERMITS.tryAcquire()" in FE
-     and "STALL_PERMITS.release()" in FE,
-     "at most 8 concurrent stalls; the rest fail fast")
+need("Thread.sleep" not in FE,
+     "NO stall anywhere in the engine (a block fails instantly — the "
+     "7 s theater retired with its budget)")
+need("STALL_BUDGET" not in FE and "DEAD_HOST_STALL_MS" not in FE
+     and "STALL_PERMITS" not in FE,
+     "the stall budget + permits are gone (beta23)")
+need("THE STALL RETIREMENT" in FE,
+     "the retirement carries its dated note in the engine source")
 print("A7. THE HONEST GUARD TOAST")
 need("download too small" in FLA and "check connection" in FLA,
      "a catalog download failure SAYS WHY (the silent flip-off is gone)")
@@ -248,10 +252,17 @@ print("D1. THE INPUT ISLAND LAW")
 need("THE INPUT ISLAND LAW" in MH and ".__boltIF{filter:invert(1) hue-rotate(180deg)"
      " contrast(0.9524)!important;" in MH,
      "text fields counter-invert to the known island pair")
-need("caret-color:#1a1a1a!important" in MH
-     and "-webkit-text-fill-color:#1a1a1a!important" in MH
+# 2026-12-12 (v1.4.37-beta23 re-point): THE DARK ISLAND REPAIR — the
+# beta20 light island (white ground + dark text, the white rectangle the
+# maintainer reported on Google's search box) flipped to the STANDARD
+# dark-theme pair: #202124 ground, WHITE text/caret/fill, #9aa0a6
+# placeholder, the dark autofill shadow. The counter-invert filter stays.
+need("caret-color:#ffffff!important" in MH
+     and "-webkit-text-fill-color:#ffffff!important" in MH
+     and "background-color:#202124!important" in MH
      and ":-webkit-autofill" in MH,
-     "the island forces caret + text-fill + the autofill overlay")
+     "the island forces the STANDARD dark pair: white caret + text-fill "
+     "+ fill on the #202124 ground + the autofill overlay")
 need(".__boltIF::placeholder" in MH,
      "the placeholder rides the island")
 print("D2. THE ISLAND WALK")
@@ -292,9 +303,9 @@ need("Apply CSS now" in BA,
 print()
 print("F. THE VERSION PINS")
 print("-" * 64)
-need("versionCode 169" in GRADLE, 'versionCode 169 (app/build.gradle)')
-need('versionName "1.4.37-beta22"' in GRADLE,
-     'versionName "1.4.37-beta22" (app/build.gradle)')
+need("versionCode 170" in GRADLE, 'versionCode 170 (app/build.gradle)')
+need('versionName "1.4.37-beta23"' in GRADLE,
+     'versionName "1.4.37-beta23" (app/build.gradle)')
 
 print()
 if FAILS:

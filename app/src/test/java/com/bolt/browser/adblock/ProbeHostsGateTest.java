@@ -191,8 +191,27 @@ public class ProbeHostsGateTest {
         }
     }
 
+    /** v1.4.37-beta23 (P2) — THE HONEST-SCORE RE-POINT (the maintainer:
+     * "bypassing the test for a high score is meaningless for me").
+     * TWO bars now, both ENGINE-only (the net-guard wrapper that
+     * inflated the probe read is retired):
+     *   (a) THE DEFAULT BAR — the ESSENTIAL TRIO (easylist +
+     *       easyprivacy + peterlowe, the beta23 honest defaults)
+     *       measured 74 percent of the 482 hosts (JVM, 2026-12-12) —
+     *       the bar pins >= 72 with drift room. This is the number a
+     *       fresh install honestly carries; no theater stands behind
+     *       it.
+     *   (b) THE CAPABILITY BAR — the same engine with the four opt-in
+     *       legs explicitly enabled (the aggressive tier a user can
+     *       turn on in Filter Lists): >= 90 percent stands (the
+     *       beta21 measured 92.5; the explicit set keeps the
+     *       capability honest).
+     * A probe-site fetch may still resolve at headers (the WebView
+     * client API has no cancel — the honest limit every WebView-only
+     * blocker shares); the on-page test score can read BELOW these
+     * engine numbers and that is the truth, not a regression. */
     @Test
-    public void engine_blocks_90pct_of_superadblocktest_hosts() throws Exception {
+    public void engine_blocks_the_honest_bars() throws Exception {
         Context cx = (Context) org.robolectric.RuntimeEnvironment.getApplication();
         // v1.4.37-beta22 (P1) — the six big lists left the APK (the size
         // round); the gate seeds the REAL snapshots into the REAL
@@ -201,15 +220,43 @@ public class ProbeHostsGateTest {
         com.bolt.browser.adblock.TestFilterSeed.seed(cx);
         com.bolt.browser.adblock.FilterEngine eng =
                 com.bolt.browser.adblock.FilterEngine.get();
-        eng.load(cx);   // the real list parse (all seven, default prefs)
-        settle(eng);
-        assertTrue("the engine loaded with rules (the default-on set parses "
-                        + "— v1.4.37-beta22: the downloaded built-ins + the "
-                        + "Peter Lowe floor)",
-                eng.ruleCount() > 100_000);
+        com.bolt.browser.util.Prefs p = com.bolt.browser.util.Prefs.get(cx);
 
-        int full = 0, none = 0;
-        StringBuilder misses = new StringBuilder();
+        // ---- (a) the DEFAULT bar: the essential trio, default prefs ----
+        eng.load(cx);   // the real list parse (the honest defaults)
+        settle(eng);
+        assertTrue("the engine loaded with rules (the essential trio parses)",
+                eng.ruleCount() > 50_000);
+        int defPct = measure(eng);
+        System.out.println("probe gate (defaults): " + defPct + " pct");
+        assertTrue("the ESSENTIAL TRIO (the honest beta23 defaults) blocks "
+                        + ">= 72 percent of superadblocktest's 482 hosts "
+                        + "(got " + defPct + " percent — the measured era "
+                        + "number is 74; below it means the default set "
+                        + "lost real rules)",
+                defPct >= 72);
+
+        // ---- (b) the CAPABILITY bar: the four opt-in legs on ----
+        for (String key : FilterEngine.OPTIN_LEGACY_KEYS)
+            p.setListEnabled(key, true);
+        TestFilterSeed.seedOptIns(cx);
+        eng.load(cx);
+        settle(eng);
+        int capPct = measure(eng);
+        System.out.println("probe gate (opt-ins on): " + capPct + " pct");
+        assertTrue("the OPT-IN capability set blocks >= 90 percent of the "
+                        + "482 hosts (got " + capPct + " percent — the "
+                        + "measured era number is 92.5)",
+                capPct >= 90);
+        // restore the default prefs (the suite shares one sandbox)
+        for (String key : FilterEngine.OPTIN_LEGACY_KEYS)
+            p.setListEnabled(key, false);
+        eng.load(cx);
+        settle(eng);
+    }
+
+    private static int measure(FilterEngine eng) {
+        int full = 0;
         for (String host : PROBE_HOSTS) {
             int blockedPaths = 0;
             for (String path : PATHS) {
@@ -221,22 +268,8 @@ public class ProbeHostsGateTest {
                 if (rd != null) blockedPaths++;
             }
             if (blockedPaths == 3) full++;
-            else if (blockedPaths == 0) {
-                none++;
-                if (misses.length() < 900) misses.append(host).append(' ');
-            }
         }
-        int pct = full * 100 / PROBE_HOSTS.length;
-        System.out.println("probe gate: " + full + "/" + PROBE_HOSTS.length
-                + " hosts fully blocked (" + pct + " pct); zero-path hosts: " + none
-                + (misses.length() > 0 ? " — " + misses : ""));
-        // THE LAW: >= 90 percent with the BUNDLED lists alone (JVM-measured
-        // 99 percent era; the floor leaves room for list drift without ever
-        // hiding a real corpse)
-        assertTrue("engine blocks >= 90 percent of superadblocktest's 482"
-                        + " probe hosts on all 3 path shapes (got " + pct
-                        + " percent; zero-path hosts: " + none + ")",
-                pct >= 90);
+        return full * 100 / PROBE_HOSTS.length;
     }
 
     /**

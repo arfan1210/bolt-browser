@@ -495,13 +495,14 @@ public class Tab {
         // (and fire-and-forget trackers) send — the one shape the
         // shouldInterceptRequest network layer can never fail (an answer
         // is a response; `await fetch()` resolves at headers). Same laws
-        // as the four above: before first loadUrl, once per WebView,
-        // never throws; the fallback (injectFallback) covers old
-        // WebViews. ONLY where the "Bolt" bridge exists — the wrapper's
-        // ask() rides it; the bridge-less children (the media service's
-        // headless web) stay network-layer-only by design.
-        if (jsBridge != null)
-            com.bolt.browser.adblock.NetGuard.arm(w);
+        // v1.4.37-beta23 (P1) — THE NET-GUARD RETIREMENT: the JS wrapper
+        // that patched window.fetch/sendBeacon/WebSocket here is GONE
+        // (the z.ai corpse: a hypersensitive SPA's anti-bot stack and
+        // session-refresh gate read the patched APIs as tampering —
+        // "unavailable"; and the probe score the wrapper produced was
+        // the bypass the maintainer called meaningless). The engine
+        // blocks at the NETWORK layer only; no web API is patched. The
+        // bridge stays (netAsk — the engine's own verdict channel).
         // v1.3.24: bolt's own on-device authenticator — the CEREMONY backend.
         // Exposed as window.BoltWebAuthn (probed by webauthn_compat.js, bound
         // ahead of the native engine). Available at document start in every

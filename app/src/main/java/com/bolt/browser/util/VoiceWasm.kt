@@ -30,10 +30,11 @@ import java.util.concurrent.atomic.AtomicInteger
  *
  * THE OCR LAW, APPLIED TO SPEECH (v1.3.73's tesseract pattern verbatim):
  * the heavy part lives OUTSIDE the APK. This object owns
- *   (a) THE MODEL MANAGER — whisper-tiny.en in int8-quantized ONNX
- *       (~41 MB, Apache-2.0, OpenAI's own open weights) downloads ONCE
- *       from the pinned huggingface.co file CDN into
- *       filesDir/voicemodels/whisper-tiny.en/ (metered connections ask
+ *   (a) THE MODEL MANAGER — v1.4.37-beta23: moonshine-tiny in q8 ONNX
+ *       (~32 MB, Apache-2.0, Useful Sensors' edge-native open weights —
+ *       the lighter-model law) downloads ONCE from the pinned
+ *       huggingface.co file CDN into
+ *       filesDir/voicemodels/moonshine-tiny-ONNX/ (metered connections ask
  *       first — the math-fonts law); nothing ships in the APK but a
  *       ~4 KB host page;
  *   (b) THE HEADLESS HOST — a 1×1, never-attached, applicationContext
@@ -53,50 +54,103 @@ import java.util.concurrent.atomic.AtomicInteger
  */
 object VoiceWasm {
 
-    /** the model repo (whisper-tiny.en — English, 39 M params, the
-     *  smallest real-accuracy tier; the int8 ONNX builds are the
-     *  browser-sized ones transformers.js 2.17.2 fetches with
-     *  quantized:true). */
-    private const val MODEL = "whisper-tiny.en"
+    /** v1.4.37-beta23 (P1) — THE LIGHTER MODEL (the maintainer's ask: "the
+     *  voice pack seems a bit too large, is it worth the 41mb? like is it
+     *  as good as the ones like whisper flow… otherwise use a lighter
+     *  option"). THE HONEST ANSWER: whisper-tiny.en is NOT whisper-flow-
+     *  class (those run small/medium-tier models — far beyond a phone);
+     *  tiny is the floor tier. THE SWAP: moonshine-tiny (Useful Sensors,
+     *  Apache-2.0, 27 M params vs whisper-tiny's 39 M) — built for edge
+     *  CPUs, roughly whisper-tiny accuracy on short-form dictation
+     *  (exactly the voice-search use) at a fraction of the decode cost
+     *  on a low-end phone, and the q8 set lands ~32 MB on disk vs 41 MB
+     *  on the wire. English, 16 kHz mono — same capture path, same WAV
+     *  wrap, same interceptor; only the repo + the file set change. */
+    private const val MODEL = "moonshine-tiny-ONNX"
 
-    /** every file the pipeline fetches (the small configs + the two ONNX
-     *  bodies). The tiny files ride < 1 MB together; mirroring the whole
-     *  set removes any guesswork about the library's per-file needs. */
+    /** the huggingface repo the one-time download fetches from. */
+    private const val REPO = "onnx-community/moonshine-tiny-ONNX"
+
+    /** every file the pipeline fetches (the configs + the two q8 ONNX
+     *  bodies — transformers.js 3.7.6's dtype:'q8' naming, the
+     *  *_quantized.onnx builds the repo carries). The small files ride
+     *  < 4 MB together (moonshine's tokenizer.json is 3.8 MB — the
+     *  whisper one was under 1 MB; the ONNX bodies are 8 + 20 MB vs
+     *  tiny.en's 10 + 31 MB). */
     private val FILES = arrayOf(
         "config.json",
         "generation_config.json",
         "preprocessor_config.json",
+        "special_tokens_map.json",
         "tokenizer.json",
         "tokenizer_config.json",
-        "special_tokens_map.json",
-        "vocab.json",
-        "merges.txt",
-        "added_tokens.json",
-        "normalizer.json",
         "onnx/encoder_model_quantized.onnx",
         "onnx/decoder_model_merged_quantized.onnx",
     )
 
     /** the per-file sanity floors (an error page must never pose as a
-     *  model — the filter-guard law). */
+     *  model — the filter-guard law). v1.4.37-beta23: the floors are
+     *  PER-FILE now — moonshine's real special_tokens_map.json is 3 B
+     *  and its generation_config.json 147 B, far under the old blanket
+     *  200 B floor that would have rejected a VALID file forever. */
     private val MIN = mapOf(
+        "special_tokens_map.json" to 1L,
+        "generation_config.json" to 100L,
+        "preprocessor_config.json" to 100L,
+        "tokenizer.json" to 3_000_000L,
+        "tokenizer_config.json" to 100_000L,
         "onnx/encoder_model_quantized.onnx" to 5_000_000L,
         "onnx/decoder_model_merged_quantized.onnx" to 15_000_000L,
     )
 
-    /** ~41 MB on the wire (10.1 + 30.7 MB ONNX + the small configs). */
-    const val APPROX_BYTES = 41_000_000L
+    /** ~32 MB on the wire (7.9 + 20.2 MB ONNX + the 3.9 MB tokenizer
+     *  family) — 9 MB lighter than whisper-tiny.en's 41 MB. */
+    const val APPROX_BYTES = 32_100_000L
 
-    /** the model's directory in filesDir. */
+    /** the voice-model ROOT (holds the per-model directories). */
     @JvmStatic
-    fun modelDir(c: Context): File =
+    fun voiceRoot(c: Context): File =
         File(Prefs.get(c).filesDir(), "voicemodels")
+
+    /** the CURRENT model's own directory (beta23: per-model — the
+     *  whisper era stored everything FLAT in the root, and a moonshine
+     *  pipeline served whisper's stale flat files would fail at
+     *  runtime). */
+    @JvmStatic
+    fun modelDir(c: Context): File = File(voiceRoot(c), MODEL)
+
+    /** v1.4.37-beta23 (P1) — THE LEGACY SWEEP: the beta22 whisper-tiny.en
+     *  set rode FLAT inside the voicemodels root (~41 MB of files that
+     *  are NOT moonshine's and must never be served to it — the same
+     *  names, different bodies: a stale tokenizer.json passes the new
+     *  floor while decoding garbage). Everything in the root that is
+     *  not the CURRENT model's own directory leaves the disk, once per
+     *  process, before any ready()/serve/download check. */
+    @Volatile private var legacySwept = false
+
+    @JvmStatic
+    private fun pruneLegacy(c: Context) {
+        if (legacySwept) return
+        legacySwept = true
+        try {
+            val root = voiceRoot(c)
+            val keep = MODEL
+            root.listFiles()?.forEach { f ->
+                if (f.name != keep) {
+                    try { f.deleteRecursively() } catch (_: Throwable) {}
+                }
+            }
+        } catch (_: Throwable) {}
+    }
 
     private fun fileFor(c: Context, rel: String): File = File(modelDir(c), rel)
 
-    /** true when every file is present and guard-passing. */
+    /** true when every file is present and guard-passing (the legacy
+     *  sweep runs first — a stale whisper-era flat file must never pass
+     *  for the moonshine set). */
     @JvmStatic
     fun ready(c: Context): Boolean {
+        pruneLegacy(c)
         for (f in FILES) {
             val fh = fileFor(c, f)
             val floor = MIN[f] ?: 200L
@@ -108,6 +162,7 @@ object VoiceWasm {
     /** bytes already on disk (the settings row shows the size). */
     @JvmStatic
     fun downloadedBytes(c: Context): Long {
+        pruneLegacy(c)
         var s = 0L
         for (f in FILES) { val fh = fileFor(c, f); if (fh.exists()) s += fh.length() }
         return s
@@ -125,6 +180,7 @@ object VoiceWasm {
     fun downloadBlocking(c: Context,
                          prog: java.util.function.IntConsumer): Boolean {
         val ctx = c.applicationContext
+        pruneLegacy(ctx)
         val dir = modelDir(ctx)
         if (!dir.exists()) dir.mkdirs()
         var done = 0
@@ -134,7 +190,7 @@ object VoiceWasm {
             if (fh.exists() && fh.length() >= floor) { done++; continue }
             try {
                 val bytes = Fx.httpGetBytes(
-                    "https://huggingface.co/Xenova/$MODEL/resolve/main/$f")
+                    "https://huggingface.co/$REPO/resolve/main/$f")
                 if (bytes == null || bytes.size < floor) return false
                 val tmp = File(dir, ".$f.part")
                 tmp.parentFile?.mkdirs()
@@ -183,6 +239,10 @@ object VoiceWasm {
             wv.webViewClient = object : WebViewClient() {
                 override fun shouldInterceptRequest(v: WebView,
                         req: WebResourceRequest): WebResourceResponse? {
+                    // v1.4.37-beta23: the sweep guards the serve too — a
+                    // stale whisper-era flat file must never reach the
+                    // moonshine pipeline (same names, wrong bodies).
+                    pruneLegacy(appCtx)
                     val u = req.url
                     if (u.host == "bolt.voice") {
                         val f = File(modelDir(appCtx),
@@ -262,9 +322,9 @@ object VoiceWasm {
                     onDone = null; onFail = null
                     fail("push")
                 }
-                // the watchdog: whisper on a low-end CPU is slow, but not
-                // THAT slow — 150 s covers the worst decode + the first
-                // pipeline build
+                // the watchdog: moonshine on a low-end CPU is fast, but
+                // the FIRST run also builds the pipeline — 150 s covers
+                // the worst decode + the cold build
                 main.postDelayed({
                     if (jobSeq.get() == seq && onDone != null) {
                         onDone = null; onFail = null

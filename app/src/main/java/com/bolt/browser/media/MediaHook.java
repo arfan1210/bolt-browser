@@ -1646,22 +1646,33 @@ public class MediaHook {
                 // ride the element's COMPUTED colors and can paint
                 // UNFILTERED on the visually-dark field: dark computed
                 // color = black on black while typing, invisible text.
-                // THE LAW — THE LIGHT ISLAND: every text-bearing form field
-                // under the inversion counter-inverts (the DK composition:
-                // invert + 180 + the exact inverse contrast) and FORCES the
-                // deterministic pair — white ground, dark text, dark caret,
-                // dark -webkit-text-fill-color, gray placeholder, the
-                // autofill box-shadow in white. Whatever layer paints —
-                // filtered page pixels OR the unfiltered typing layers —
-                // lands on a KNOWN readable pair (a light island on the
-                // dark page, the same shape every native dark theme gives
-                // its form fields).
+                // v1.4.37-beta23 (P1) — THE DARK ISLAND REPAIR (the field
+                // report: "in google, bolt's dark mode causes the search
+                // box text to be black on a forced white rectangle
+                // background which looks ugly. The default should be the
+                // text turns white above dark background like standard
+                // dark mode everywhere"). The beta20 LIGHT island forced
+                // WHITE ground + dark text — a white rectangle slapped on
+                // the dark page (exactly Google's search box reading).
+                // THE LAW NOW — THE DARK ISLAND: the counter-invert filter
+                // STAYS (it cancels the html inversion so the island's own
+                // paints land at their face value) and the forced pair
+                // flips to the STANDARD DARK THEME pair every native dark
+                // mode gives its fields — dark ground (#202124, Google's
+                // own dark-field gray), WHITE text, white caret, white
+                // -webkit-text-fill-color, gray placeholder (#9aa0a6),
+                // the autofill box-shadow in dark. The typing layers
+                // (computed colors: white on #202124) and the painted
+                // pixels (white on #202124 through the identity
+                // counter-filter) land on the SAME readable dark pair —
+                // the original invisible-typing corpse stays dead AND the
+                // field reads dark like the rest of the page.
                 + ".__boltIF{filter:invert(1) hue-rotate(180deg) contrast(0.9524)!important;"
-                + "background-color:#ffffff!important;color:#1a1a1a!important;"
-                + "caret-color:#1a1a1a!important;-webkit-text-fill-color:#1a1a1a!important;}"
-                + ".__boltIF::placeholder{color:#5f6368!important;-webkit-text-fill-color:#5f6368!important;}"
-                + ".__boltIF:-webkit-autofill{-webkit-box-shadow:0 0 0 1000px #ffffff inset"
-                + "!important;-webkit-text-fill-color:#1a1a1a!important;transition:background-color"
+                + "background-color:#202124!important;color:#ffffff!important;"
+                + "caret-color:#ffffff!important;-webkit-text-fill-color:#ffffff!important;}"
+                + ".__boltIF::placeholder{color:#9aa0a6!important;-webkit-text-fill-color:#9aa0a6!important;}"
+                + ".__boltIF:-webkit-autofill{-webkit-box-shadow:0 0 0 1000px #202124 inset"
+                + "!important;-webkit-text-fill-color:#ffffff!important;transition:background-color"
                 + " 9999s ease-out!important;}"
                 + "html body *:not(img):not(video):not(picture):not(canvas)"
                 + ":not(svg):not(iframe):not(embed):not(object)"

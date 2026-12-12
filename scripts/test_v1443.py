@@ -1,0 +1,259 @@
+#!/usr/bin/env python3
+"""test_v1443.py — the v1.4.37-beta23 gate (THE HONEST-ENGINE ROUND +
+THE CONTRIBUTOR-MENTION LAW; versionCode 170 / versionName
+"1.4.37-beta23"). The maintainer's round asks:
+
+  A  P1 — THE NET-GUARD RETIREMENT (the field corpse: "Weirdly since
+     beta22 zai web chat does not load and shows unavailable in bolt, it
+     works fin in other browsers like via in the same account same
+     chat"). THE INVESTIGATION (the whole story rides the README's
+     fifty-third session): z.ai's own fetch wrappers — the
+     session-refresh gate that throws "session refresh is temporarily
+     unavailable" and flips the whole app to its "unavailable" banner,
+     and the global handler that beacons every 'Failed to fetch' — read
+     Bolt's beta21 wrapper (window.fetch, navigator.sendBeacon,
+     window.WebSocket replaced by non-native JS functions on EVERY
+     page) as TAMPERING, exactly the shape anti-bot verification
+     flags; a stock-environment browser (Via) passes. The wrapper also
+     produced the 90%+ probe score the maintainer then called out: "it
+     does give 90%+ but i don't think it is doing it by going through
+     and passing the test but instead bypassing the test altogether.
+     Bypassing the test for a high score is meaningless for me." THE
+     LAW: the engine blocks at the NETWORK layer only; NO web API is
+     patched; the JsBridge.netAsk verdict channel stays.
+
+  B  P1b — THE STALL RETIREMENT (the corpse: "the superadblock test
+     lags a lot"): the 7-second dead-host stall (pure probe theater)
+     held a real Chromium worker thread per blocked request — 482
+     probes over an 8-permit budget is minutes of held threads, and a
+     beacon-heavy SPA starved the interceptor pool for every tab. THE
+     LAW: a block fails INSTANTLY (gzip poison + the throwing stream);
+     no sleep, no permits.
+
+  C  P2 — THE ESSENTIAL-DEFAULTS LAW (the corpse: "optimise the filters
+     list giving the essential ones as the app size is exceeding 100mb
+     while use"): the DEFAULT-ON set is the essential trio (EasyList +
+     EasyPrivacy + Peter Lowe, ~2.6 MB on disk); the four DNS-grade
+     legs (agmobile, agurltrack, agcookie, hzpro) are DEFAULT-OFF
+     opt-ins — the aggressive tier over-blocked hypersensitive sites'
+     functional third parties (the z.ai corpse). An explicitly-toggled
+     pref always wins (Prefs.listExplicitly); a one-time PRUNE deletes
+     the beta22 first-run artifacts whose prefs were never toggled
+     (~10 MB back); the enable-switch fetches on demand.
+
+  D  P3 — THE DARK ISLAND REPAIR (the corpse: "in google, bolt's dark
+     mode causes the search box text to be black on a forced white
+     rectangle background which looks ugly. The default should be the
+     text turns white above dark background like standard dark mode
+     everywhere"): the beta20 input island forced WHITE ground + dark
+     text (a white rectangle on the dark page). THE LAW: the
+     counter-invert filter stays, the forced pair flips to the STANDARD
+     dark-theme pair — #202124 ground, WHITE text/caret/fill, #9aa0a6
+     placeholder, dark autofill shadow.
+
+  E  P4 — THE LIGHTER VOICE MODEL + THE WAVE SPECTRUM (the ask: "the
+     voice pack seems a bit too large, is it worth the 41mb? like is it
+     as good as the ones like whisper flow voice to text? then i might
+     consider, otherwise use a lighter option. Also make the voice
+     animation like the wave spectrum moving kind to match the voice").
+     THE HONEST ANSWER: whisper-tiny.en is NOT whisper-flow-class (those
+     run small/medium-tier models far beyond a phone). THE SWAP:
+     moonshine-tiny (Useful Sensors, Apache-2.0, 27 M params vs 39 M)
+     — ~32 MB vs 41 MB, roughly whisper-tiny accuracy on short-form
+     dictation at a fraction of the decode cost on a low-end CPU;
+     verified live in the field rig (perfect JFK transcription,
+     transformers.js 3.7.6 WASM, the pinned jsDelivr cache). THE
+     ES-MODULE LAW: transformers 3.x ships ESM-only (2.17.2's UMD
+     window.transformers is gone) — the host page imports
+     { pipeline, env }; remotePathTemplate takes '{model}' (the v2
+     '{model}/{file}' shape produces a %7Bfile%7D path — verified
+     live); the whisper-era flat files never survive the moonshine
+     pipeline (the per-model directory + the legacy sweep). THE WAVE:
+     the pulsing mic circle is replaced by a live wave-spectrum panel
+     (28 amplitude-driven bars riding the REAL audio level — Tier A's
+     onRmsChanged / Tier B's RMS envelope, each bar at its own phase,
+     a breathing idle when quiet).
+
+  F  P5 — THE MENTION LAW (the "@match" contributor mystery closed):
+     GitHub auto-links a bare `@match` in a commit message as a
+     MENTION of github.com/match = Yohei Matsuhashi — the beta21 P4
+     commit (4daec3f) carries three bare @match words, so the commit
+     page renders links that read exactly like an outside contributor.
+     Nobody contributed anything (the contributors API: arfan1210
+     only, both repos). THE LAW: userscript directives in every future
+     commit message, release body and doc ride inside backticks. The
+     published history is immutable; this gate pins the law on the
+     CHANGELOG's own text going forward.
+
+  G  THE VERSION PINS — versionCode 170 / versionName "1.4.37-beta23",
+     the About slide's beta23 entry at [0].
+"""
+
+import os
+import sys
+
+FAILS = []
+
+
+def read(p):
+    with open(p, encoding="utf-8", errors="replace") as fh:
+        return fh.read()
+
+
+def need(cond, what):
+    print(("  PASS " if cond else "  FAIL ") + what)
+    if not cond:
+        FAILS.append(what)
+
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+os.chdir(ROOT)
+
+FE = read("app/src/main/java/com/bolt/browser/adblock/FilterEngine.java")
+BA = read("app/src/main/java/com/bolt/browser/ui/BrowserActivity.java")
+TAB = read("app/src/main/java/com/bolt/browser/core/Tab.java")
+PRF = read("app/src/main/java/com/bolt/browser/util/Prefs.java")
+FLA = read("app/src/main/java/com/bolt/browser/ui/FilterListsActivity.java")
+MH = read("app/src/main/java/com/bolt/browser/media/MediaHook.java")
+VWA = read("app/src/main/java/com/bolt/browser/util/VoiceWasm.kt")
+VSE = read("app/src/main/java/com/bolt/browser/util/VoiceSearch.kt")
+VHTML = read("app/src/main/assets/voice.html")
+GRADLE = read("app/build.gradle")
+STR = read("app/src/main/res/values/strings.xml", )
+CHG = read("CHANGELOG.md")
+TP = read("THIRDPARTY.md")
+
+print("A. THE NET-GUARD RETIREMENT (the z.ai corpse + the honest-score ask)")
+print("-" * 72)
+need(not os.path.exists("app/src/main/java/com/bolt/browser/adblock/NetGuard.java"),
+     "NetGuard.java is GONE (no page-side web-API wrapper ships)")
+need("NetGuard" not in TAB and "NetGuard" not in BA,
+     "no arm()/injectFallback() call site survives anywhere")
+need("THE NET-GUARD RETIREMENT" in TAB,
+     "Tab.buildWeb carries the retirement's dated note")
+need("public String netAsk(String url, String pageHost)" in BA,
+     "the engine's verdict channel (JsBridge.netAsk) stays")
+
+print()
+print("B. THE STALL RETIREMENT (the lag corpse)")
+print("-" * 72)
+need("Thread.sleep" not in FE,
+     "no sleep anywhere in the engine (a block fails instantly)")
+need("STALL_BUDGET" not in FE and "STALL_PERMITS" not in FE
+     and "DEAD_HOST_STALL_MS" not in FE,
+     "the stall budget + permits + window constant are gone")
+need("THE STALL RETIREMENT" in FE,
+     "the retirement carries its dated note in FilterEngine")
+need('hs.put("Content-Encoding", "gzip")' in FE,
+     "the honest block keeps the gzip poison (ERR_CONTENT_DECODING_FAILED)")
+
+print()
+print("C. THE ESSENTIAL-DEFAULTS LAW (the size + over-block corpses)")
+print("-" * 72)
+need('"easylist", "easyprivacy"' in FE.split("DOWNLOADED_DEFAULTS")[1][:120],
+     "the first-run fetch carries only the easylist.to pair")
+need('"agmobile", "agurltrack", "agcookie", "hzpro"' in FE
+     and "OPTIN_LEGACY_KEYS" in FE,
+     "the four DNS-grade legs ride OPTIN_LEGACY_KEYS (default-off)")
+need('"easylist".equals(key) || "easyprivacy".equals(key)' in PRF
+     and '|| "peterlowe".equals(key)' in PRF,
+     "the 1-arg default is ON only for the essential trio")
+need("listExplicitly" in PRF and "has(\"list_\" + key)" in PRF,
+     "an explicitly-toggled pref always beats the default")
+need("p.listExplicitly(key)" in FE and "f.delete()" in FE,
+     "the one-time prune deletes never-toggled beta22 artifacts")
+need('"peterlowe".equals(key)' in FLA,
+     "every non-peterlowe built-in fetches on enable (the widened "
+     "on-demand law)")
+need("Extra (off)" in FLA,
+     "the opt-in rows carry the honest 'Extra (off)' labeling")
+
+print()
+print("D. THE DARK ISLAND REPAIR (the Google search-box corpse)")
+print("-" * 72)
+need("background-color:#202124!important;color:#ffffff!important;" in MH,
+     "the island forces the STANDARD dark pair: #202124 ground + white text")
+need("caret-color:#ffffff!important;-webkit-text-fill-color:#ffffff!important;"
+     in MH,
+     "white caret + white -webkit-text-fill (the typing layers stay readable)")
+need(".__boltIF::placeholder{color:#9aa0a6" in MH,
+     "the gray placeholder (#9aa0a6, Google's own dark-mode gray)")
+need("0 0 0 1000px #202124 inset" in MH,
+     "the autofill shadow flips dark (no more white autofill box)")
+need("background-color:#ffffff!important" not in MH
+     and "0 0 0 1000px #ffffff inset" not in MH,
+     "no white ground or white autofill shadow survives the island")
+need("THE DARK ISLAND REPAIR" in MH,
+     "the repair carries its dated note in the island law")
+
+print()
+print("E. THE LIGHTER VOICE MODEL + THE WAVE SPECTRUM")
+print("-" * 72)
+print("E1. THE LIGHTER MODEL (moonshine-tiny, ~32 MB)")
+need('MODEL = "moonshine-tiny-ONNX"' in VWA
+     and 'REPO = "onnx-community/moonshine-tiny-ONNX"' in VWA,
+     "the model + the pinned repo (whisper-tiny.en's 41 MB is retired)")
+need("APPROX_BYTES = 32_100_000L" in VWA,
+     "the honest wire size (~32 MB — 9 MB lighter)")
+need('"special_tokens_map.json" to 1L' in VWA
+     and '"generation_config.json" to 100L' in VWA,
+     "the per-file floors (moonshine's 3 B special_tokens_map would fail "
+     "the old blanket 200 B floor)")
+need("voiceRoot" in VWA and "pruneLegacy" in VWA,
+     "the per-model directory + the legacy sweep (a stale whisper file "
+     "never reaches the moonshine pipeline)")
+print("E2. THE ES-MODULE LAW (transformers 3.7.6)")
+need("cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.6" in VHTML,
+     "the pinned transformers.js 3.7.6 (ESM-only)")
+need("script type=\"module\"" in VHTML
+     and "import { pipeline, env }" in VHTML,
+     "the module-script import (window.transformers is gone in v3)")
+need("remotePathTemplate = '{model}'" in VHTML,
+     "the v3 template law: '{model}' only (the v2 {file} key would "
+     "produce a %7Bfile%7D path)")
+need("wasmPaths" in VHTML,
+     "the ORT wasm runtime rides the same pinned dist/")
+need("dtype: 'q8'" in VHTML,
+     "the q8 dtype (the *_quantized.onnx bodies)")
+print("E3. THE WAVE SPECTRUM")
+need("class WaveView" in VSE and "private fun wave(level: Float)" in VSE,
+     "the spectrum panel + its driver replace the pulse")
+need("onRmsChanged" in VSE and "wave(((rmsdB.coerceIn" in VSE,
+     "Tier A: the recognizer's own RMS envelope feeds the bars")
+need("wave(lvl / 100f)" in VSE,
+     "Tier B: the capture's RMS feeds the bars")
+need("drawRoundRect" in VSE and "postInvalidateOnAnimation" in VSE,
+     "pure-canvas bars on the animation loop (no APK bytes)")
+need("micRing" not in VSE and "pulse(" not in VSE,
+     "the pulsing mic circle is gone")
+need("~32 MB" in VSE and "~32 MB" in read(
+        "app/src/main/java/com/bolt/browser/ui/SettingsItemsActivity.java"),
+     "the honest size copy everywhere (overlay + settings)")
+
+print()
+print("F. THE MENTION LAW (the @match contributor mystery, closed)")
+print("-" * 72)
+need("THE MENTION LAW" in CHG,
+     "the CHANGELOG carries the mention law (userscript directives ride "
+     "backticks in every commit/release/doc text)")
+# the standing example: the README's userscript line keeps its directive
+# inside backticks (GitHub never autolinks a code span)
+need("`@match`" in read("README.md"),
+     "the README's own @match reference stays inside backticks")
+
+print()
+print("G. THE VERSION + ABOUT PINS")
+print("-" * 72)
+need("versionCode 170" in GRADLE, 'versionCode 170 (app/build.gradle)')
+need('versionName "1.4.37-beta23"' in GRADLE,
+     'versionName "1.4.37-beta23" (app/build.gradle)')
+need("1.4.37-beta23|" in STR,
+     "the About changelog slide carries the beta23 entry at [0]")
+
+print()
+if FAILS:
+    print("FAILED: %d" % len(FAILS))
+    for f in FAILS:
+        print("  - " + f)
+    sys.exit(1)
+print("ALL PASS — v1.4.37-beta23")

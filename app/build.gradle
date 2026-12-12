@@ -239,8 +239,8 @@ android {
         // corpse), and the mic runs the voice engine ladder (the offline
         // system engine first, the on-demand whisper WASM engine behind it
         // — no Google, no third-party service).
-        versionCode 169
-        versionName "1.4.37-beta22"
+        versionCode 170
+        versionName "1.4.37-beta23"
         // v1.3.73 — THE SIZE LAW (user-set): the base APK must stay super
         // light (≤ 5-6 MB). v1.3.72 shipped ML Kit's bundled OCR models and
         // hit 23.4 MB — that is out of budget. OCR is now on-demand

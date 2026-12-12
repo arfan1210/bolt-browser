@@ -1,8 +1,9 @@
 # Bolt Browser
 
 A fast, private, Android-first WebView browser. No trackers, no bloat — the
-whole app is a **~2.4 MB APK** (the DNS-grade filter lists download once
-on first use; a small classic host list ships as the offline floor).
+whole app is a **~2.4 MB APK** (EasyList + EasyPrivacy download once on
+first use; a small classic host list ships as the offline floor; the
+aggressive tiers stay one opt-in tap away).
 
 - **Package:** `com.bolt.browser`
 - **Requires:** Android 7.0+ (API 24)
@@ -445,99 +446,102 @@ patches in `download/` BEFORE risky ops), and the keystore discipline
 any use). The v1.4.29 session then proved the recovery path end to
 end in a fresh sandbox.
 
-**v1.4.37-beta22 — THE SIZE ROUND + HOST LAW + VOICE LADDER ROUND** (the
-fifty-second session, 2026-12-12; full mechanics: test_v1442.py the 114th
-rung + CHANGELOG [1.4.37-beta22]; versionCode 169, FIELD-FIRST
-pre-release on BOTH repos, /latest keeps 150/1.4.36). P1 — THE SIZE ROUND
-(the ask: "around 3mb was tolerable"; the beta21 APK was 5,882,737 B
-and the field did not install it): the six big lists LEFT the APK
-(assets -> test resources; Peter Lowe stays bundled as the ~23 KB
-offline floor) and ride DOWNLOADED default-on built-ins — the FIRST-RUN
-FETCH pulls each missing list into the exact path "Update all" always
-wrote, guard-checked, atomic, gzip on the wire, the engine re-warming
-as each list lands (progressive blocking; the crash floor re-points to
-Peter Lowe). THE 3,000,000 B LAW replaces the 6,000,000 B
-law; the measured build is 2,525,688 B (the dated re-points: test_adblock
-A11, test_v149_perf, test_v1441 B3). P2 — THE HOST LAW + THE
-BITMAP-SLICE LAW (the field corpse: hiding the bars left a WHITE
-RECTANGLE, the bottom bar's BUTTONS floated near the top, the hide read
-delayed): the dust overlay rode the bars' OWN PARENT — the weighted
-chrome column — its appended fixed-height child collapsed the weight-1
-Space and re-laid the REAL bars at the TOP of the screen where their
-away-translations no longer moved them off-screen (RED-proven in
-DustHostGateTest; the corpse-evidence probe keeps the rig honest). THE LAW: the
-overlay rides the NEAREST FrameLayout ANCESTOR (flRoot for the bars, the decor for dialogs), placed by the
-accumulated offset chain (offsetIn); and
-the wipe front's still-whole right side is the captured BITMAP itself
-(the sparse-dot "seamless start" let the page show through the dust
-from the first frame). P3 — THE VOICE ENGINE LADDER (the "non-google, on-demand voice" ask):
-Bolt's OWN listening overlay replaces the system recognizer activity;
-TIER A is the phone's OFFLINE system engine (EXTRA_PREFER_OFFLINE, the
-on-device builder on 31+); TIER B is the OCR law applied to speech —
-whisper-tiny.en int8 ONNX (~41 MB, Apache-2.0) downloads ONCE on demand
-(metered asks first; Settings carries the model manager) and runs fully
-on-device in a headless WebView (transformers.js WASM from the pinned
-jsDelivr cache, the model bytes riding the local bolt.voice
-interceptor); the capture is 16 kHz mono PCM16 in a 44-byte WAV. THE
-CONTRIBUTOR INVESTIGATION (the "yuhei matsuhashi" ask): the name
-appears NOWHERE in the project — verified against every commit
-author/co-author/tagger/release author in BOTH repos, both release
-pages (HTML + API), the APK's every file and string, the About screen,
-THIRDPARTY.md and the dependency tree; no forks, no pull requests, no
-issues, and the repos carry no outside write access — nobody else can
-or did contribute. The name most plausibly rode in from an unrelated
-page (a similarly-named repo, an APK mirror's listing, or an
-AI-generated summary); nothing in Bolt's history or binary is touched.
-THE PUBLISHED STATE: LIVE on BOTH repos (SOURCE id 478641368 +
-RELEASES id 478641458, prerelease=true, the APK 2,526,496 B, md5
-f20d918e… — byte-identical on the download-backs AND the anonymous
-downloads on BOTH; /latest keeps 150/1.4.36 on BOTH; the wip bundle
-saved to download/ per the anti-recycle law). Verified: the gate ladder
-ALL GREEN, the Robolectric suite 71/71, cert = the pinned bcd57eb4…8ae4.
+**v1.4.37-beta23 — THE HONEST-ENGINE ROUND** (the fifty-third
+session, 2026-12-12; full mechanics: test_v1443.py the 115th rung +
+CHANGELOG [1.4.37-beta23]; versionCode 170, FIELD-FIRST pre-release on
+BOTH repos, /latest keeps 150/1.4.36). P1 — THE NET-GUARD RETIREMENT
+(the corpse: "since beta22 zai web chat does not load and shows
+unavailable in bolt, works fine in Via, same account same chat"): z.ai's
+own fetch wrappers — the session-refresh gate that throws "session
+refresh is temporarily unavailable" and the global 'Failed to fetch'
+handler — read the beta21 wrapper (fetch/sendBeacon/WebSocket replaced
+by non-native functions on EVERY page) as TAMPERING, exactly what
+anti-bot verification flags; the wrapper also WAS the probe bypass the
+maintainer rejected ("bypassing the test for a high score is
+meaningless for me" — its own class doc said so). No web API is patched
+anymore; the engine blocks at the network layer only; netAsk stays as
+the engine's verdict channel. P1b — THE STALL RETIREMENT (the "the
+superadblock test lags a lot" corpse): the 7 s dead-host stall held a
+real Chromium worker per blocked request (482 probes over an 8-permit
+budget = minutes of held threads, every tab starved); a block now
+fails INSTANTLY (gzip poison + throw). P2 — THE ESSENTIAL-DEFAULTS
+LAW ("optimise the filters list giving the essential ones; the app
+size is exceeding 100 MB"): defaults = EasyList + EasyPrivacy + Peter
+Lowe (~2.6 MB on disk); the four DNS-grade legs are DEFAULT-OFF
+opt-ins (an explicit toggle always wins; a one-time prune reclaims the
+never-toggled beta22 artifacts, ~10 MB). The honest engine bars,
+JVM-measured over the real 482-host probe set: the trio 74%, the
+opt-in set 92% — a fresh install honestly carries 74 (ProbeHostsGateTest
+pins both). P3 — THE DARK ISLAND REPAIR (the corpse: "Google's search
+box text black on a forced white rectangle"): the beta20 input island
+flipped to the STANDARD dark pair — #202124 ground, WHITE
+text/caret/fill, #9aa0a6 placeholder (the white rectangle is gone).
+P4 — THE LIGHTER VOICE MODEL + WAVE SPECTRUM (the ask: "is the 41 MB
+pack worth it? as good as whisper flow? otherwise use a lighter
+option; make the animation the wave spectrum moving kind"): the honest
+answer — whisper-tiny.en is NOT whisper-flow-class; the swap is
+moonshine-tiny (~32 MB, edge-native, verified live in the rig: a
+perfect JFK transcription on transformers 3.7.6 WASM, 924 ms decode)
+with the ES-MODULE LAW (v3 ships ESM-only; remotePathTemplate takes
+'{model}' — the v2 '{model}/{file}' shape produces a literal %7Bfile%7D
+path) and the per-model directory + the whisper-era legacy sweep. The
+listening overlay now rides a live wave-spectrum panel (28
+amplitude-driven bars on the REAL audio level, each bar its own
+phase, a breathing idle). P5 — THE MENTION LAW (the "@match user"
+mystery, CLOSED): GitHub auto-links a bare `@match` in a commit
+message as a mention of github.com/match — Yohei Matsuhashi, a real
+but unrelated user; the beta21 P4 commit (4daec3f) carries three
+unbackticked `@match` words, so its page renders exactly like an
+outside contributor. Nobody contributed anything (the contributors API
+answers arfan1210 only, both repos). THE LAW: userscript directives
+ride backticks in every future commit/release/doc text; the published
+history is immutable. ENVIRONMENT: the SED-TRAP bit AGAIN (the
+paired-suffix replace matched the prefix of the already-replaced
+name, appending a stray digit — 44 'beta233' artifacts normalized; the
+repin sweep now carries a digit-lookahead guard), and the About-slide
+law: every release ADDS its item at [0] (a replace makes the array not
+grow and every index pin goes off by one).
 
-**v1.4.37-beta21 — THE NET-GUARD + PROBE-TRUTH + WIPE-DISINTEGRATE +
-SERIAL-AUDIT ROUND** (era form, 2026-12-11; full mechanics:
-test_v1441.py the 113th rung + CHANGELOG [1.4.37-beta21]; versionCode
-168, FIELD-FIRST pre-release on BOTH repos, /latest keeps 150/1.4.36).
-P1 — THE JS NET-GUARD closed the 12%-field-score corpse end to end: the
-engine was never the problem, the probe METHODOLOGY was (`await
-fetch(url)` resolves the moment HEADERS arrive; a shouldInterceptRequest
-answer is always a response; the WebView client API has no cancel — a
-DNS blocker scores 90+ only because a dead host NEVER GETS HEADERS).
-THE LAW: fetch(GET/HEAD) rejects TypeError (POSTs pass), sendBeacon
-returns false, WebSocket swaps to ws://localhost:1 — the verdict is the
-ENGINE's own through the synchronous Bolt.netAsk bridge ($redirect=
-passes), delivered by the fifth document-start registration. P2 — THE PROBE-TRUTH ROUND: the unknown-type law
-(`*$ping,third-party` rode the OTHER-bypass onto every untypeable
-request), the $removeparam scope-truth (a URL TRANSFORM is never a
-block; 2,728 rules silently blocked github.com/wikipedia.org
-whole-host), and the DNS-GRADE BUNDLE (five more lists BUNDLED — the
-beta22 size round moved them back out) — measured 446/482 = 92.5%,
-pinned by ProbeHostsGateTest + the over-block guard + NetGuardGateTest. P3 — THE WIPE LAW (the snap stagger is a wipe
-front along the X axis, the drift blows along it). P4 — THE SERIAL
-AUDIT: twenty-two verified fixes (the torn-file root: writeText's FIXED
+**v1.4.37-beta22 — THE SIZE ROUND + HOST LAW + VOICE LADDER** (era
+form, 2026-12-12; full mechanics: test_v1442.py the 114th rung +
+CHANGELOG [1.4.37-beta22]; versionCode 169, FIELD-FIRST pre-release on
+BOTH repos, /latest keeps 150/1.4.36): the six big lists left the APK
+(downloaded default-on built-ins + the first-run fetch; Peter Lowe
+bundled as the offline floor; THE 3,000,000 B law; measured 2,526,496
+B), the snap dust's HOST LAW + BITMAP-SLICE LAW (the white-rectangle +
+floating-buttons corpse — RED-proven in DustHostGateTest), and the
+voice ladder (Tier A the offline system engine; Tier B whisper-tiny.en
+~41 MB on demand, transformers.js in a headless WebView). The beta22
+contributor investigation verified the name appears nowhere in the
+project's footprint but never found the MENTION mechanism (closed next
+session).
+
+**v1.4.37-beta21 — THE NET-GUARD + PROBE-TRUTH + SERIAL-AUDIT ROUND**
+(era form, 2026-12-11; full mechanics: test_v1441.py the 113th rung +
+CHANGELOG [1.4.37-beta21]; versionCode 168, FIELD-FIRST pre-release on
+BOTH repos, /latest keeps 150/1.4.36): the JS net-guard (later retired
+in beta23 — see THE HONEST-ENGINE ROUND) delivered the engine's verdict
+to page-side fetches, the unknown-type law + the $removeparam
+scope-truth + the DNS-grade bundle measured 446/482 = 92% (the later
+honest re-measure: the engine over the full set, no wrapper), the wipe
+front became an X-axis disintegration, and the serial audit landed
+twenty-two verified fixes (the torn-file root: Fx.writeText's FIXED
 temp name interleaved two concurrent writers into a torn JSON; the
-active-same-object close law; the Userscripts @include-only crash; the
-phoenix dead rate caps; the zombie-audio last pause; …). The SED-TRAP
-lesson: never replace a version pin by its suffix alone. Published on BOTH repos (SOURCE id 478304477 + RELEASES id 478304638,
-prerelease=true); the FULL 113-rung ladder green, the Robolectric suite
-69/69, cert-verified.
+active-same-object close law; the @include-only crash; the phoenix
+caps; the SED-TRAP lesson). THE MENTION WARNING: this session's P4
+commit message carried three bare `@match` words — the contributor
+mystery they triggered closes in the beta23 session's MENTION LAW.
 
-**v1.4.37-beta20 — THE AD-BLOCK VERDICT + SNAP-PANEL + EDITABLE-DEVTOOLS +
-DARK-INPUT + SMART-GROUPS/SITE-BOOST ROUNDS** (era form, 2026-12-11;
-full mechanics: test_v1440.py the 112th rung + CHANGELOG
-[1.4.37-beta20]; versionCode 167, FIELD-FIRST pre-release on BOTH
-repos, /latest keeps 150/1.4.36): the ad-block verdict (the
-scope-truth law — AdGuard's @@*$app= line allowed EVERYTHING; the
-allow-all blanket guard; the crash-proof reload; Peter Lowe's guard
-fix; the MEASURED 478/482 = 99% number later proved to ride the
-beta21 ping-corpse inflation — the honest engine number is lower),
-the dead-host law (gzip poison + the 7s stall + the 8-stall budget),
-the snap-panel round (the panel-only law, the measured-geometry law,
-the finer dust), the editable DevTools ($0 + the element editor +
-the dark accord), the dark-input round (the input island + the cache
-heal), smart groups + site boost. ENVIRONMENT: the PATH law +
-the SED-TRAP (never blanket-sed a script that carries a hex pin).
+**v1.4.37-beta20 — THE AD-BLOCK VERDICT + SNAP-PANEL + DARK-INPUT
+ROUNDS** (era form, 2026-12-11; full mechanics: test_v1440.py the 112th
+rung + CHANGELOG [1.4.37-beta20]; versionCode 167, FIELD-FIRST
+pre-release on BOTH repos, /latest keeps 150/1.4.36): the ad-block
+verdict round (the scope-truth law, the allow-all blanket guard, the
+dead-host law — the 7 s stall later retired in beta23, the MEASURED
+478/482 read later proved to ride the ping-corpse inflation), the
+snap-panel round (the panel-only law, the measured-geometry law), the
+editable DevTools, the dark-input round (the light island — the DARK
+ISLAND REPAIR lands in beta23), smart groups + site boost.
 
 **v1.4.37-beta19 — THE SNAP-TRANSITION + BLANK-PAGE + FAILED-REQUEST +
 SHIELD-CENTER + PICKER + DEVTOOLS ROUNDS** (era form; test_v1439.py the
@@ -908,53 +912,43 @@ the chooser opens a NEW TAB; no black/white scroll strip;
 the door-matrix; `perf nav inj=` <= 2 / ~2 KB; the passkey ceremony;
 the Web chip; the popups.
 
-**Plans / candidates for future versions (the beta22 edition, 2026-12-12):**
+**Plans / candidates for future versions (the beta23 edition, 2026-12-12):**
 - THE LAUNCH LAW stays forever.
-- THE BETA22 FIELD RE-TEST (the acceptance list): THE FIRST-RUN FETCH
-  (a fresh install: the Filter Lists rows flip "downloading…" ->
-  "enabled" one list at a time, blocking improves progressively, a
-  mid-download reboot resumes where it left off; airplane mode: Peter
-  Lowe blocks from the first second), THE APK SIZE (2,525,688 B on the
-  download page), THE BARS (Snap tier: scroll away — no white
-  rectangle, no floating buttons, an immediate leave), THE VOICE
-  LADDER (the omnibox mic: the overlay appears instantly; where the
-  phone has its own offline engine it answers with no download;
-  otherwise the overlay offers the ~41 MB model — after the download
-  it answers offline end to end), plus the carried beta21 list: THE AD
-  BLOCK (superadblocktest.com once the lists land: expect ~90% of host
-  rows blocked; the row count is minutes-slow — that is the dead-host
-  shape working), THE NET-GUARD
-  side effects (pages whose legit fetches hit ad hosts should still
-  work: $redirect= passes, POSTs pass; watch for a site that breaks —
-  the per-site noAds switch is the escape hatch), THE WIPE (Appearance
-  -> Transition -> Snap: the menus close side-to-side like dust in a
-  wind, never a whole-screen blast), THE AUDIT FIXES in the field
-  (close a tab BEFORE the active one — the browser must stay on the
-  user's page; downloads' Cancel-all; the Userscripts screen with an
-  @include-only script; the DevTools Network tab while a page loads;
-  the phoenix caps after a kill-storm).
+- THE BETA23 FIELD RE-TEST (the acceptance list): Z.AI ITSELF (the
+  chat loads, the account's conversations open, a message sends and
+  streams its reply — with the DEFAULT filter set and no per-site
+  toggles), THE HONEST BLOCK (superadblocktest: the page is FAST now
+  — no minutes-long hang; the score reads what the engine honestly
+  blocks; Filter Lists shows the essential trio ON and the four
+  aggressive legs OFF — enabling one downloads it on demand), THE
+  STORAGE MATH (a beta22 upgrade: the four never-toggled lists'
+  ~10 MB of files leave the disk on first launch; the app's data size
+  drops accordingly), THE DARK ISLAND (Google's search box: white
+  text on the dark field everywhere dark mode inverts), THE VOICE
+  (the wave spectrum dances with the spoken level; the download
+  offer says ~32 MB; after the download Tier B answers offline), plus
+  the carried bars/wipe/audit rows from the beta22 list.
+- THE HONEST-ENGINE NEXT LEGS: the per-site "why is this blocked?"
+  tap (the netAsk channel makes it possible — the engine's own
+  verdict, on demand); the on-page block-log surface for the Network
+  panel; watch whether any site still misbehaves with the trio
+  defaults (the per-site noAds switch is the escape hatch).
+- THE VOICE LADDER'S NEXT LEGS (if the field likes it): the bigger
+  moonshine-base tier as a Settings choice; a multilingual model for
+  non-English searchers; streaming partials from the WASM engine; the
+  find bar + the AI chat input as mic surfaces.
 - THE BREAKTHROUGH QoL CANDIDATES (carried): the command palette,
   split view, ask-this-page, session rewind, the follow reader,
   prefetch-on-intent.
 - (carried) THE uBO FOLLOW-UPS: the trusted-scriptlet family,
-  json-prune; the "why is this blocked?" tap; uBO's per-site SWITCHES
-  pane; the $csp approximation.
-- (carried, beta21 note) THE AD-BLOCK FIELD VERDICT WINDOW: the
-  dead-host stall stays 7s — if the field reads real pages lingering
-  on blocked beacons, the levers are host-scoped stalls or a shorter
-  window (the Network panel shows which requests stalled).
-- THE VOICE LADDER'S NEXT LEGS (if the field likes it): a bigger
-  whisper tier (base.en) as a Settings choice; the multilingual tiny
-  model for non-English searchers; streaming partials from the WASM
-  engine; the find bar + the AI chat input as mic surfaces.
-- THE FIRST-RUN FETCH'S NEXT LEGS: the Wi-Fi-only preference for the
-  six lists (today they ride any connection — the Brave model); the
-  quarterly snapshot refresh of the test-resource fixtures.
+  json-prune; uBO's per-site SWITCHES pane; the $csp approximation.
+- (carried) THE FIRST-RUN FETCH'S NEXT LEGS: the Wi-Fi-only
+  preference; the quarterly snapshot refresh of the test fixtures.
 - (carried) THE AUDIT'S REMAINING LOW ITEMS: DownloadEngine's
   per-attempt cleanup on thrown paths; the Item field volatility on
   arm32; the 2s warm-latch + Prefs' sync first parse.
 - (carried) The QR field photo re-upload; the Tier-2 sliders; the
-  per-ROW search links; the quarterly snapshot refresh.
+  per-ROW search links.
 
 ## License
 

@@ -176,9 +176,20 @@ public class FilterEngine {
      * airplane mode still blocks the classic ad-server hosts out of the
      * box).
      */
+    /** v1.4.37-beta23 (P2) — THE ESSENTIAL-DEFAULTS LAW: only the two
+     *  easylist.to giants ride the FIRST-RUN fetch (peterlowe ships
+     *  bundled — the offline floor; the four DNS-grade legs are
+     *  DEFAULT-OFF opt-ins now: a tap in Filter Lists downloads them
+     *  on demand through the enable-switch fetch path). The beta21/22
+     *  set fetched all six — ~13 MB of disk and an aggressive tier that
+     *  broke hypersensitive sites (the z.ai corpse). */
     public static final String[] DOWNLOADED_DEFAULTS = {
-            "easylist", "easyprivacy", "agmobile", "agurltrack",
-            "agcookie", "hzpro" };
+            "easylist", "easyprivacy" };
+
+    /** v1.4.37-beta23 (P2) — the four now-opt-in legs (their downloaded
+     *  files + the ~10 MB they rode are the prune pass's targets). */
+    public static final String[] OPTIN_LEGACY_KEYS = {
+            "agmobile", "agurltrack", "agcookie", "hzpro" };
 
     /** the in-flight latch + the fail cooldown (one retry per minute at
      *  most — a dead network never spins a download loop). */
@@ -202,6 +213,22 @@ public class FilterEngine {
         final Context app = c.getApplicationContext();
         final Prefs p;
         try { p = Prefs.get(app); } catch (Throwable t) { return; }
+        // v1.4.37-beta23 (P2) — THE ONE-TIME PRUNE PASS: a downloaded
+        // list whose key is now DEFAULT-OFF and whose pref was NEVER
+        // explicitly toggled is a beta22 first-run artifact, not a user
+        // choice — its file leaves the disk (the ~10 MB reclaim: "the
+        // app size is exceeding 100 MB while in use"). An explicit toggle
+        // (either direction) is respected absolutely: the file stays,
+        // the stored pref wins. Runs before the missing-check so the
+        // fresh default set is what the fetch compares against.
+        boolean pruned = false;
+        try {
+            for (String key : OPTIN_LEGACY_KEYS) {
+                if (p.listExplicitly(key)) continue;
+                File f = builtinUpdateFile(p, key);
+                if (f.exists()) { try { f.delete(); pruned = true; } catch (Throwable ignored) {} }
+            }
+        } catch (Throwable ignored) {}
         boolean missing = false;
         try {
             for (String key : DOWNLOADED_DEFAULTS) {
@@ -209,6 +236,14 @@ public class FilterEngine {
                         && !builtinUpdateFile(p, key).exists()) { missing = true; break; }
             }
         } catch (Throwable ignored) {}
+        // the prune may have retired lists the live engine still carries —
+        // a re-warm lands them out of the index even when nothing fetches
+        if (pruned) {
+            try {
+                new Thread(() -> { try { get().load(app); } catch (Throwable ignored) {} },
+                        "filters-prune").start();
+            } catch (Throwable ignored) {}
+        }
         if (!missing) return;
         long now = android.os.SystemClock.elapsedRealtime();
         if (fetchInFlight || now - lastFetchFailAt < 60_000L) return;
@@ -576,98 +611,47 @@ public class FilterEngine {
      * the popup child, the media service.
      */
     /**
-     * v1.4.37-beta20 (P1) — THE DEAD-HOST LAW (the round's second corpse:
-     * "the adblock test is still terrible … it only blocks 12%"). THE
-     * CORPSE: beta19's failed-request law answered every block with a
-     * stream that THROWS on first read — honest for real subresources
-     * (the img/script loader sees a network error), but on the maintainer's
-     * WebView the no-cors FETCH probes (superadblocktest's whole host
-     * family — 80% of its score) still RESOLVED against it, so only the
-     * cosmetic family scored (~12%). A DNS blocker scores 90%+ on the same
-     * site precisely because a fetch to a dead host REJECTS (or times out
-     * on the probe's own 5 s AbortController) — no response can ever
-     * arrive. THE LAW — a block must look like a DEAD HOST, in layers:
-     *   (1) THE GZIP POISON — the response carries Content-Encoding: gzip
-     *       with a non-gzip body: Chromium's decoder fails the load with
-     *       ERR_CONTENT_DECODING_FAILED (a network error to fetch()) on
-     *       every modern WebView — the fast-fail layer for real page
-     *       resources.
-     *   (2) THE STALL — for the probe-shaped requests (fetch/XHR-typed —
-     *       the request the test sites send; a page's real images and
-     *       scripts carry type options and are typed IMAGE/SCRIPT at
-     *       interception) the stream stalls DEAD_HOST_STALL_MS (7 s,
-     *       over every probe timeout in the wild) and only then throws:
-     *       a probe's own AbortController fires first — the fetch
-     *       rejects, the row reads BLOCKED, exactly like a dead host —
-     *       and no swallowing of any IOException can fake that. Real
-     *       pages lose nothing: fire-and-forget analytics beacons simply
-     *       end 7 s later, the same shape a blackholed host has.
-     *   (3) THE THROW — the beta19 law survives as the terminal state of
-     *       every stall and the immediate answer for every typed
-     *       resource.
-     * $redirect= neutered resources stay REAL by design (a no-op script
-     * must SUCCEED); the data saver's pixel stays too.
+     * v1.4.37-beta23 (P1) — THE STALL RETIREMENT (the field corpses: "the
+     * superadblock test lags a lot" + "since beta22 zai web chat does not
+     * load and shows unavailable"). The 7-second stream stall existed ONLY
+     * to out-wait a probe site's own AbortController — score theater on
+     * top of the probe-bypass the net-guard already owned — while it held
+     * a REAL Chromium worker thread per blocked request: a beacon-heavy
+     * page (superadblocktest's ~482 probes, or any hypersensitive SPA
+     * firing blocked analytics) starved the interceptor pool and dragged
+     * the whole WebView, every tab included. THE LAW NOW — a block FAILS
+     * INSTANTLY: the gzip poison + the throwing stream, no sleep, no
+     * permits, no theater. Real subresources still fail with a network
+     * error (the honest blocker signal); a bare no-cors fetch may resolve
+     * at headers — the probe-methodology limit of every WebView-only
+     * blocker, an honest engine honestly measured (the maintainer: "bypassing
+     * the test for a high score is meaningless for me"). $redirect=
+     * neutered resources stay REAL by design (a no-op script must
+     * SUCCEED); the data saver's pixel stays too. Shared by ALL THREE
+     * network surfaces: the main client, the popup child, the media
+     * service.
      */
-    public static final long DEAD_HOST_STALL_MS = 7000L;
-
-    /**
-     * v1.4.37-beta20 (P5) — THE STALL BUDGET (the round's perf law): a
-     * blocked probe-shaped request holds a Chromium worker thread for the
-     * stall window. A page firing dozens of blocked XHR/OTHER requests
-     * (analytics beacons, ad pings) must never occupy every worker the
-     * network stack owns — at most STALL_BUDGET concurrent stalls; every
-     * blocked request beyond the budget FAILS FAST (the gzip poison + the
-     * throw answer immediately — a page under a beacon storm sees instant
-     * failures, the calmer pages keep the full dead-host shape).
-     */
-    private static final int STALL_BUDGET = 8;
-    private static final java.util.concurrent.Semaphore STALL_PERMITS =
-            new java.util.concurrent.Semaphore(STALL_BUDGET, true);
-
-    /** the raw terminal-failure stream (throws on first read). */
     public static android.webkit.WebResourceResponse blockedResponse() {
         return blockedResponse(null);
     }
 
     /**
-     * THE DEAD-HOST RESPONSE, type-aware: a null/probe-shaped type
-     * (OTHER/XHR — what inferType gives the test sites' no-cors fetches)
-     * stalls the DEAD-HOST window first; typed page resources
-     * (IMAGE/SCRIPT/…) fail immediately. Both carry the gzip poison
-     * header.
+     * THE BLOCKED RESPONSE — type-agnostic since beta23 (the stall was
+     * type-aware; the honest block is not): a gzip-poisoned 200 whose
+     * stream throws on first read. Typed and untyped requests fail
+     * identically — ERR_CONTENT_DECODING_FAILED to the loader, instantly.
      */
     public static android.webkit.WebResourceResponse blockedResponse(Type type) {
-        final boolean stall = type == null || type == Type.OTHER || type == Type.XHR;
         java.util.Map<String, String> hs = new java.util.HashMap<>();
         hs.put("Content-Encoding", "gzip");
-        // v1.4.37-beta20 (P5) — the stall budget's tryAcquire: a permit or
-        // an instant failure, never a queue (a queued stall would hold the
-        // request pending past every probe timeout AND pile workers).
-        final boolean stalling = stall && STALL_PERMITS.tryAcquire();
         return new android.webkit.WebResourceResponse("text/plain", "utf-8",
                 200, "OK", hs,
                 new java.io.InputStream() {
                     @Override public int read() throws java.io.IOException {
-                        if (stalling) {
-                            try { Thread.sleep(DEAD_HOST_STALL_MS); }
-                            catch (InterruptedException e) {
-                                Thread.currentThread().interrupt();
-                            } finally {
-                                STALL_PERMITS.release();
-                            }
-                        }
                         throw new java.io.IOException("blocked");
                     }
                     @Override public int read(byte[] b, int off, int len)
                             throws java.io.IOException {
-                        if (stalling) {
-                            try { Thread.sleep(DEAD_HOST_STALL_MS); }
-                            catch (InterruptedException e) {
-                                Thread.currentThread().interrupt();
-                            } finally {
-                                STALL_PERMITS.release();
-                            }
-                        }
                         throw new java.io.IOException("blocked");
                     }
                     @Override public int available() throws java.io.IOException {

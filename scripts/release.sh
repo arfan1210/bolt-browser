@@ -1044,6 +1044,15 @@ python3 scripts/test_v1440.py
 # the on-demand whisper WASM engine behind it — no Google, no
 # third-party service, the transcript never leaves the phone).
 python3 scripts/test_v1442.py
+
+# ---- v1.4.37-beta23 — THE HONEST-ENGINE GATE (the 115th rung) ----
+# The net-guard retirement (no web API patched — the z.ai tamper corpse),
+# the stall retirement (no Thread.sleep — the lag corpse), the essential
+# filter defaults (the trio default-on; the DNS-grade legs opt-in; the
+# one-time prune), the dark-island repair (#202124 + white), the lighter
+# voice model (moonshine-tiny, transformers 3.7.6 ESM, ~32 MB), the wave
+# spectrum, and THE MENTION LAW (the @match contributor mystery closed).
+python3 scripts/test_v1443.py
 mark gates
 fi
 

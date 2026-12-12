@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_v1441.py — the v1.4.37-beta21 gate (THE NET-GUARD + THE PROBE-TRUTH
-ROUND + THE WIPE-DISINTEGRATE LAW + THE SERIAL AUDIT; versionCode 169 /
-versionName "1.4.37-beta22"). The maintainer's round asks:
+ROUND + THE WIPE-DISINTEGRATE LAW + THE SERIAL AUDIT; versionCode 170 /
+versionName "1.4.37-beta23"). The maintainer's round asks:
 
   A  P1 — THE JS NET-GUARD (the field corpse: "the superadblocktest.com
      still maxes out at 12% only. Test with it and update the adblock
@@ -106,7 +106,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(ROOT)
 
 FE = read("app/src/main/java/com/bolt/browser/adblock/FilterEngine.java")
-NG = read("app/src/main/java/com/bolt/browser/adblock/NetGuard.java")
+# NG (NetGuard.java) retired in beta23 — the file no longer exists; the
+# A1 retirement pins assert its absence directly.
+NG = ""
 BA = read("app/src/main/java/com/bolt/browser/ui/BrowserActivity.java")
 TAB = read("app/src/main/java/com/bolt/browser/core/Tab.java")
 TFX = read("app/src/main/java/com/bolt/browser/util/TransitionFx.java")
@@ -131,22 +133,22 @@ NGT = read("app/src/test/java/com/bolt/browser/ui/NetGuardGateTest.java")
 
 print("A. THE JS NET-GUARD (P1)")
 print("-" * 64)
-print("A1. THE WRAPPER'S DEAD-HOST SHAPES")
-need("if(window.__boltNetGuard)return;window.__boltNetGuard=1;" in NG,
-     "the once-per-document guard installs first")
-need("Promise.reject(new TypeError('Failed to fetch'))" in NG
-     and "m==='GET'||m==='HEAD'" in NG,
-     "fetch(GET/HEAD) to a blocked host rejects with the uBO signal "
-     "(the body-carrier law)")
-need("navigator.sendBeacon" in NG and "return false;" in NG,
-     "sendBeacon answers false (the cancel signal)")
-need("ws://localhost:1/bolt" in NG and "class extends OWS" in NG,
-     "WebSocket to a blocked host swaps to the dead port (no byte leaves)")
-need("'http://'+u.slice(5)" in NG and "'https://'+u.slice(6)" in NG,
-     "ws/wss urls are judged as http/https (||host^ rules apply)")
-need("return b.netAsk(u,pageHost())||'0'" in NG,
-     "the ask consults the bridge at PAGE CALL time (never injection time)")
-print("A2. THE VERDICT CHANNEL")
+# 2026-12-12 (v1.4.37-beta23 re-point): THE NET-GUARD RETIREMENT —
+# the page-side wrapper that patched fetch/sendBeacon/WebSocket is
+# GONE (the z.ai corpse: a hypersensitive SPA read the patched web
+# APIs as tampering — "unavailable" where Via's stock environment
+# works — and the 90%+ probe score rode the wrapper's JS-level
+# rejections, the bypass the maintainer called meaningless). The
+# retirement pins replace the wrapper pins; the VERDICT CHANNEL
+# (A2) stays exactly as it was.
+print("A1. THE RETIREMENT (the 2026-12-12 net-guard retirement)")
+need(not os.path.exists("app/src/main/java/com/bolt/browser/adblock/NetGuard.java"),
+     "NetGuard.java is GONE (no page-side web-API wrapper can ship)")
+need("NetGuard" not in TAB and "NetGuard" not in BA,
+     "no arm/injectFallback call site survives anywhere")
+need("THE NET-GUARD RETIREMENT" in TAB,
+     "Tab.buildWeb carries the retirement's dated note")
+print("A2. THE VERDICT CHANNEL (kept)")
 need("public String netAsk(String url, String pageHost)" in BA,
      "the synchronous Bolt.netAsk bridge exists")
 need('rd == null ? "0" : (rd.isEmpty() ? "1" : "2")' in BA,
@@ -156,13 +158,9 @@ need("FilterEngine.typeFromUrl(u)" in BA,
 need("public static Type typeFromUrl(String url)" in FE,
      "typeFromUrl lives on the engine (extension decisions identical "
      "to the network layer)")
-print("A3. THE DELIVERY")
-need("com.bolt.browser.adblock.NetGuard.arm(w)" in TAB
-     and "jsBridge != null" in TAB,
-     "Tab.buildWeb arms the net-guard beside MediaHook, only where the "
-     "Bolt bridge exists")
-need("NetGuard.injectFallback(view)" in BA,
-     "the onPageStarted fallback eval rides the same law as injectCore")
+print("A3. THE HONEST DELIVERY")
+need("shouldInterceptRequest" in BA,
+     "the network layer is the ONLY delivery (nothing patches the page)")
 
 print()
 print("B. THE PROBE-TRUTH ROUND (P2)")
@@ -186,6 +184,14 @@ print("B3. THE DNS-GRADE BUNDLE (the 'without the dns helping' ask)")
 # are unchanged; the assets moved app/src/main/assets -> app/src/test/
 # resources (the probe gates read the same snapshots there). Peter Lowe
 # stays bundled as the offline floor.
+# v1.4.37-beta23 re-point (2026-12-12, THE ESSENTIAL-DEFAULTS LAW): the
+# four DNS-grade legs are DEFAULT-OFF opt-ins now (the z.ai corpse: the
+# aggressive tier over-blocked hypersensitive sites; the size report: the
+# six lists rode ~13 MB on disk). DOWNLOADED_DEFAULTS carries only the
+# easylist.to pair; the four legs ride OPTIN_LEGACY_KEYS (enable-switch
+# fetch + the one-time prune sweep); an explicitly-toggled pref ALWAYS
+# wins (Prefs.listExplicitly). The parse lines + guards below stay
+# exactly as they were — the lists are all still supported.
 for key, name in (("peterlowe", "Peter Lowe"), ("agmobile", "AdGuard Mobile ads"),
                   ("agurltrack", "AdGuard URL tracking"),
                   ("agcookie", "AdGuard Cookie notices"),
@@ -200,6 +206,13 @@ for key, name in (("peterlowe", "Peter Lowe"), ("agmobile", "AdGuard Mobile ads"
              "the %s snapshot rides the test fixtures (on-demand on device)" % name)
 need("DOWNLOADED_DEFAULTS" in FE and "fetchMissingAsync" in FE,
      "the beta22 on-demand law: DOWNLOADED_DEFAULTS + the first-run fetch")
+# the beta23 essential defaults (dated re-point)
+need('"easylist", "easyprivacy"' in FE.split("DOWNLOADED_DEFAULTS")[1][:120],
+     "the FIRST-RUN fetch carries only the easylist.to pair (beta23)")
+need("OPTIN_LEGACY_KEYS" in FE and "listExplicitly" in FE
+     and "pruneLegacy" not in FE,
+     "the four DNS-grade legs ride OPTIN_LEGACY_KEYS (default-off, "
+     "explicit toggles respected, the one-time prune in fetchMissingAsync)")
 need("case \"peterlowe\": return 40_000L;" in FE
      and "case \"agmobile\": return 300_000L;" in FE
      and "case \"agurltrack\": return 60_000L;" in FE
@@ -232,10 +245,12 @@ need("engine_blocks_90pct_of_superadblocktest_hosts" in PGT
 need("clean_hosts_stay_allowed" in PGT,
      "the over-block guard (known-clean hosts stay allowed — the corpse "
      "class catcher)")
-need("netAsk_bridge_judges_with_the_real_engine" in NGT
-     and "netGuard_payload_carries_the_dead_host_shapes" in NGT,
-     "the net-guard gates ride the suite (the real bridge over the real "
-     "engine + the payload shapes)")
+# 2026-12-12 (v1.4.37-beta23 re-point): the Robolectric gate carries
+# the RETIREMENT (the class is gone) + the kept verdict channel.
+need("the_net_guard_class_is_retired" in NGT
+     and "netAsk_bridge_judges_with_the_real_engine" in NGT,
+     "the net-guard gate pins the retirement + the kept verdict channel "
+     "(the real bridge over the real engine)")
 print("B6. THE ATTRIBUTION")
 for name in ("Peter Lowe", "AdGuard Mobile Ads", "AdGuard URL Tracking",
              "AdGuard Cookie Notices", "HaGeZi"):
@@ -344,9 +359,9 @@ need("THE RE-ARM finally exists" in WP,
 print()
 print("E. THE VERSION PINS")
 print("-" * 64)
-need("versionCode 169" in GRADLE, 'versionCode 169 (app/build.gradle)')
-need('versionName "1.4.37-beta22"' in GRADLE,
-     'versionName "1.4.37-beta22" (app/build.gradle)')
+need("versionCode 170" in GRADLE, 'versionCode 170 (app/build.gradle)')
+need('versionName "1.4.37-beta23"' in GRADLE,
+     'versionName "1.4.37-beta23" (app/build.gradle)')
 
 print()
 if FAILS:
@@ -354,4 +369,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("ALL PASS — v1.4.37-beta22")
+print("ALL PASS — v1.4.37-beta23")

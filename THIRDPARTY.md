@@ -99,15 +99,19 @@ Trademark rights in those marks belong to their respective owners.
 
 - **tesseract.js** (Apache-2.0) + `tessdata_fast` models — fetched once on
   demand from jsDelivr for on-device screen OCR; nothing ships in the APK.
-- **transformers.js** (Apache-2.0, jsDelivr-served) + **OpenAI
-  whisper-tiny.en** int8-quantized ONNX weights (Apache-2.0) — v1.4.37-beta22's
-  on-device voice recognition: the ~0.9 MB WASM library loads from the pinned
-  jsDelivr immutable cache (the same CDN family tesseract.js rides) and the
-  ~41 MB model files download once from the huggingface.co file CDN into
-  `filesDir/voicemodels/` (metered connections ask first). Recognition runs
-  100% on-device inside a headless WebView — no Google, no third-party
-  service, no account; the transcript never leaves the phone. The APK
-  carries only the ~4 KB host page (`assets/voice.html`).
+- **transformers.js** (Apache-2.0, jsDelivr-served) + **moonshine-tiny**
+  q8-quantized ONNX weights (Apache-2.0, Useful Sensors) — v1.4.37-beta23's
+  on-device voice recognition (the lighter-model law: whisper-tiny.en's
+  41 MB pack was not whisper-flow-class, so the edge-native moonshine-tiny
+  took the tier — ~32 MB, roughly whisper-tiny accuracy on short-form
+  dictation at a fraction of the decode cost on a low-end CPU): the
+  ~0.9 MB WASM library loads from the pinned jsDelivr immutable cache (the
+  same CDN family tesseract.js rides) and the model files download once
+  from the huggingface.co file CDN into `filesDir/voicemodels/` (metered
+  connections ask first). Recognition runs 100% on-device inside a
+  headless WebView — no Google, no third-party service, no account; the
+  transcript never leaves the phone. The APK carries only the ~4 KB host
+  page (`assets/voice.html`).
 
 ## Platform
 

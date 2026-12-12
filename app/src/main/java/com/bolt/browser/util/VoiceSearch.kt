@@ -38,12 +38,25 @@ import androidx.core.content.ContextCompat
  *   Tier B — never to the network.
  *
  *   TIER B — THE WASM ENGINE (the OCR law applied to speech, see
- *   VoiceWasm): whisper-tiny.en int8 ONNX (~41 MB) downloads ONCE on
- *   demand into filesDir and runs fully on-device inside a headless
- *   WebView (transformers.js WASM). No Google, no third-party service,
- *   no account — the transcript never leaves the phone. While the
- *   model is missing the overlay shows the one-time download offer
- *   (metered connections ask first — the math-fonts law).
+ *   VoiceWasm): v1.4.37-beta23 — moonshine-tiny in q8 ONNX (~32 MB,
+ *   the lighter-model law: whisper-tiny.en's 41 MB was not whisper-
+ *   flow-class, and moonshine matches its short-form dictation quality
+ *   at ~2/3 the bytes and a fraction of the decode cost on a low-end
+ *   CPU) downloads ONCE on demand into filesDir and runs fully
+ *   on-device inside a headless WebView (transformers.js 3.7.6 WASM).
+ *   No Google, no third-party service, no account — the transcript never
+ *   leaves the phone. While the model is missing the overlay shows the
+ *   one-time download offer (metered connections ask first — the
+ *   math-fonts law).
+ *
+ * v1.4.37-beta23 (P1) — THE WAVE SPECTRUM (the maintainer's ask: "make
+ * the voice animation like the wave spectrum moving kind to match the
+ * voice, it should feel and look cooler"): the pulsing mic circle is
+ * replaced by a live spectrum — a row of amplitude-driven bars riding
+ * the REAL audio level (Tier A: the recognizer's own onRmsChanged dB;
+ * Tier B: the capture's RMS envelope), each bar dancing at its own
+ * phase so the row reads like a moving waveform, settling to a soft
+ * breathing idle when nobody speaks.
  *
  * The transcript routes exactly like typing: [fillField] true drops it
  * into the caller's field (the omnibox flow — editable before GO);
@@ -129,10 +142,10 @@ object VoiceSearch {
 
     /**
      * Bolt's own listening card — a small centered dialog (the ZEN
-     * family's typography and pill buttons): the pulsing mic, the live
-     * partial transcript, Cancel / Done, and Tier B's one-time download
-     * state. Owns the whole session: the ladder, the capture, the
-     * recognizer teardown, and the result routing.
+     * family's typography and pill buttons): the live wave spectrum,
+     * the live partial transcript, Cancel / Done, and Tier B's one-time
+     * download state. Owns the whole session: the ladder, the capture,
+     * the recognizer teardown, and the result routing.
      */
     private class VoiceOverlay(
         private val a: Activity,
@@ -143,12 +156,11 @@ object VoiceSearch {
         private val main = android.os.Handler(android.os.Looper.getMainLooper())
         private lateinit var status: TextView
         private lateinit var sub: TextView
-        private lateinit var micRing: View
+        private var waveView: WaveView? = null
         private lateinit var done: android.widget.Button
         private var sysSr: SpeechRecognizer? = null
         private var capture: VoiceWasm.Capture? = null
         private var delivered = false
-        private var pulsing = false
 
         fun show() {
             val body = LinearLayout(a)
@@ -158,28 +170,27 @@ object VoiceSearch {
             body.layoutParams = ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
 
-            // the mic circle
-            val ring = FrameLayout(a)
-            val rlp = LinearLayout.LayoutParams(Fx.dp(a, 92), Fx.dp(a, 92))
-            rlp.gravity = Gravity.CENTER_HORIZONTAL
-            rlp.bottomMargin = Fx.dp(a, 16)
-            val circleBg = try {
-                val d = android.graphics.drawable.GradientDrawable()
-                d.shape = android.graphics.drawable.GradientDrawable.OVAL
-                d.setColor(Fx.accent(a))
-                d
-            } catch (t: Throwable) { null }
-            val ringView = FrameLayout(a)
-            micRing = ringView
-            if (circleBg != null) ringView.background = circleBg
+            // v1.4.37-beta23 (P1) — THE WAVE SPECTRUM row: a small mic
+            // glyph beside the live spectrum panel (the bars ride the
+            // REAL audio level — Tier A's onRmsChanged / Tier B's RMS
+            // envelope; a breathing idle when quiet)
+            val waveRow = LinearLayout(a)
+            waveRow.orientation = LinearLayout.HORIZONTAL
+            waveRow.gravity = Gravity.CENTER_VERTICAL
+            val wrlp = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Fx.dp(a, 64))
+            wrlp.bottomMargin = Fx.dp(a, 14)
             val mic = ImageView(a)
             mic.setImageResource(com.bolt.browser.R.drawable.ic_mic)
-            mic.setColorFilter(android.graphics.Color.WHITE)
-            val mlp = FrameLayout.LayoutParams(Fx.dp(a, 38), Fx.dp(a, 38), Gravity.CENTER)
-            ringView.addView(mic, mlp)
-            ring.addView(ringView, FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-            body.addView(ring, rlp)
+            mic.setColorFilter(Fx.accent(a))
+            val mlp2 = LinearLayout.LayoutParams(Fx.dp(a, 26), Fx.dp(a, 26))
+            mlp2.marginEnd = Fx.dp(a, 14)
+            waveRow.addView(mic, mlp2)
+            val wave = WaveView(a)
+            waveView = wave
+            waveRow.addView(wave, LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
+            body.addView(waveRow, wrlp)
 
             // the status line (live partials land here)
             status = TextView(a)
@@ -256,7 +267,7 @@ object VoiceSearch {
                 sysSr = sr
                 sr.setRecognitionListener(object : RecognitionListener {
                     override fun onRmsChanged(rmsdB: Float) {
-                        pulse(((rmsdB.coerceIn(0f, 12f)) / 12f))
+                        wave(((rmsdB.coerceIn(0f, 12f)) / 12f))
                     }
                     override fun onPartialResults(partial: android.os.Bundle?) {
                         val ps = partial?.getStringArrayList(
@@ -323,9 +334,9 @@ object VoiceSearch {
         private fun startWasm() {
             if (!VoiceWasm.ready(a)) { showDownloadState(); return }
             wantsWasm = true
-            sub.text = "On-device whisper model"
+            sub.text = "On-device moonshine engine"
             status.text = "Listening…"
-            val cap = VoiceWasm.Capture { lvl -> pulse(lvl / 100f) }
+            val cap = VoiceWasm.Capture { lvl -> wave(lvl / 100f) }
             capture = cap
             if (!cap.start(a)) {
                 status.text = "Microphone unavailable"
@@ -379,7 +390,7 @@ object VoiceSearch {
 
         private fun showDownloadState() {
             status.text = "The on-device voice model"
-            sub.text = "Downloads once (~41 MB) — Wi-Fi recommended"
+            sub.text = "Downloads once (~32 MB) — lighter & faster than whisper"
             done.text = "Download"
             done.isEnabled = true
             done.setOnClickListener {
@@ -406,7 +417,7 @@ object VoiceSearch {
                     main.post {
                         if (ok) {
                             status.text = "Voice model ready"
-                            sub.text = "On-device whisper engine"
+                            sub.text = "On-device moonshine engine"
                             done.text = "Done"
                             done.setOnClickListener { stopAndDecode() }
                             startWasm()
@@ -444,23 +455,91 @@ object VoiceSearch {
             capture = null
         }
 
-        /** the mic ring's pulse: scale + a soft alpha ring. */
-        private fun pulse(level: Float) {
-            val ring: View = micRing ?: return
-            try {
-                val s = 1f + level.coerceIn(0f, 1f) * 0.22f
-                ring.animate().scaleX(s).scaleY(s)
-                    .setDuration(140).start()
-            } catch (ignored: Throwable) {}
-            if (!pulsing) {
-                pulsing = true
+        /** v1.4.37-beta23 (P1) — THE WAVE SPECTRUM DRIVER: every level
+         *  sample (Tier A's onRmsChanged envelope / Tier B's capture
+         *  RMS, 0..1) feeds the bars; the view owns its own animation
+         *  loop while attached. */
+        private fun wave(level: Float) {
+            val w: WaveView = waveView ?: return
+            try { w.setLevel(level.coerceIn(0f, 1f)) } catch (ignored: Throwable) {}
+        }
+
+        /**
+         * v1.4.37-beta23 (P1) — THE SPECTRUM PANEL: N bars whose heights
+         * ride the live audio level, each bar chasing its own
+         * phase-shifted target so the row reads like a moving waveform;
+         * a soft breathing baseline keeps it alive when quiet. Pure
+         * canvas — no animation framework, no APK bytes.
+         */
+        private class WaveView(ctx: Context) : View(ctx) {
+            private val bars = 28
+            private val heights = FloatArray(bars) { 0.05f }
+            @Volatile private var level = 0f
+            private val paint = android.graphics.Paint(
+                android.graphics.Paint.ANTI_ALIAS_FLAG)
+            private var accent = 0xFF4F8CFF.toInt()
+
+ init {
+                try { accent = Fx.accent(ctx) } catch (ignored: Throwable) {}
+                paint.style = android.graphics.Paint.Style.FILL
+            }
+
+            fun setLevel(v: Float) {
+                level = v
+                try { postInvalidateOnAnimation() } catch (ignored: Throwable) {}
+            }
+
+ override fun onAttachedToWindow() {
+                super.onAttachedToWindow()
+                loop()
+            }
+
+            /** the self-driven frame loop (stops with detach — the
+             *  dialog's dismissal tears the view off the tree). */
+            private fun loop() {
+                try { postInvalidateOnAnimation() } catch (ignored: Throwable) {}
+            }
+
+            override fun onDraw(canvas: android.graphics.Canvas) {
                 try {
-                    ring.postOnAnimation {
-                        pulsing = false
-                        ring.animate().scaleX(1f).scaleY(1f)
-                            .setDuration(220).start()
+                    val w = width.toFloat()
+                    val h = height.toFloat()
+                    if (w <= 0f || h <= 0f) { loop(); return }
+                    val t = android.os.SystemClock.uptimeMillis() / 1000f
+                    val lv = level
+                    val slot = w / bars
+                    val bw = slot * 0.52f
+                    val usable = h * 0.92f
+                    for (i in 0 until bars) {
+                        val phase = i * 0.62f
+                        // each bar chases its own dancer: the live level
+                        // scaled by two out-of-phase sines — a spectrum,
+                        // never one moving block
+                        val dance = 0.5f + 0.5f *
+                                kotlin.math.sin(t * 2.6f + phase)
+                        val dance2 = 0.5f + 0.5f *
+                                kotlin.math.sin(t * 4.1f + phase * 1.7f + 1.1f)
+                        val target = if (lv > 0.012f) {
+                            val amp = Math.pow(lv.toDouble(), 0.72).toFloat()
+                            (0.26f + 0.74f * (0.35f * dance + 0.65f * dance2)) * amp
+                        } else {
+                            // the breathing idle
+                            0.05f + 0.035f * (0.5f + 0.5f *
+                                    kotlin.math.sin(t * 1.3f + phase))
+                        }
+                        var cur = heights[i] + (target - heights[i]) * 0.38f
+                        cur = cur.coerceIn(0.04f, 1f)
+                        heights[i] = cur
+                        val bh = (cur * usable).coerceAtLeast(slot * 0.9f)
+                        val top = (h - bh) / 2f
+                        val left = i * slot + (slot - bw) / 2f
+                        paint.color = (accent and 0x00FFFFFF) or
+                                ((60 + (cur * 170).toInt()).coerceAtMost(255) shl 24)
+                        canvas.drawRoundRect(left, top, left + bw, top + bh,
+                                bw / 2f, bw / 2f, paint)
                     }
                 } catch (ignored: Throwable) {}
+                loop()
             }
         }
     }

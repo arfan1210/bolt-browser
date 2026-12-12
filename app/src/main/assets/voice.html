@@ -5,7 +5,8 @@
 <title>bolt voice</title>
 </head>
 <body>
-<!-- Bolt on-device voice recognition host (v1.4.37-beta22, the size round).
+<!-- Bolt on-device voice recognition host (v1.4.37-beta22, the size round;
+     v1.4.37-beta23, the lighter-model round).
 
   WHY THIS PAGE EXISTS: the maintainer's ask — "non-google or 3rd party
   dependent voice search… downloads on demand… a complete super light
@@ -13,93 +14,124 @@
   (v1.3.73, scr_ocr.html): the heavy part lives OUTSIDE the APK. This
   page runs transformers.js (the browser WASM engine, ~0.9 MB from the
   pinned jsDelivr immutable cache — the same CDN family tesseract.js
-  rides) and OpenAI's whisper-tiny.en model in int8-quantized ONNX
-  (~41 MB) — downloaded ONCE by Kotlin into filesDir and served from
-  local storage through shouldInterceptRequest at
-  https://bolt.voice/whisper-tiny.en/… — the host never resolves
-  anywhere, every model byte stays on the device. The APK carries only
-  this ~4 KB page. No Google, no third-party service, no API keys, no
-  network recognition: the ONLY real-network fetch is the pinned
-  cdn.jsdelivr.net library itself (immutable-cached by the WebView).
+  rides) and moonshine-tiny in q8 ONNX (~32 MB — the beta23 lighter-model
+  law: whisper-tiny.en's 41 MB was NOT whisper-flow-class, and moonshine
+  matches its short-form dictation quality at ~2/3 the bytes and a
+  fraction of the decode cost on a low-end CPU) — downloaded ONCE by
+  Kotlin into filesDir and served from local storage through
+  shouldInterceptRequest at https://bolt.voice/moonshine-tiny-ONNX/… —
+  the host never resolves anywhere, every model byte stays on the
+  device. The APK carries only this ~4 KB page. No Google, no third-
+  party service, no API keys, no network recognition: the ONLY
+  real-network fetches are the pinned cdn.jsdelivr.net library itself
+  (immutable-cached by the WebView) and its ORT-WASM runtime files from
+  the same pinned dist/ folder.
+
+  THE MODULE LAW (beta23): transformers 3.x ships as an ES MODULE
+  (v2.17.2's UMD window.transformers is gone) — a <script type=module>
+  imports { pipeline, env } from the pinned URL and installs the REAL
+  window.__voice; the classic script below it holds the STATE and a
+  'no-lib' fallback for the pre-module window (a module's network fetch
+  is asynchronous by nature; Kotlin's evaluateJavascript calls only land
+  after the document is live, and the 150 s watchdog covers a CDN that
+  never answers).
 
   Data flow (never the network):
     Kotlin captures 16 kHz mono PCM16 through AudioRecord (the model's
     own sample rate — no resample, no MediaRecorder codec roulette),
     wraps it in a WAV header, and pushes base64 in ~200 KB chunks via
     window.__push; then calls window.__voice(). The page decodes the
-    PCM to Float32 (÷32768 — the format whisper's feature extractor
-    wants), runs the whisper pipeline fully in WASM, and hands the
-    transcript back through the BoltVoice JavascriptInterface bridge.
+    PCM to Float32 (÷32768 — the format the feature extractor wants),
+    runs the moonshine pipeline fully in WASM, and hands the transcript
+    back through the BoltVoice JavascriptInterface bridge.
 -->
-<script src="https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2/dist/transformers.min.js"></script>
 <script>
-(function () {
-  var chunks = [];
-  var pipe = null;
-  var pending = false;
+// THE STATE HALF (classic script — runs before the module's async
+// fetch resolves): the chunk buffer, the busy flag, the WAV decoder,
+// and the pre-module fallbacks (the module REPLACES __voice/__reset
+// with the real pipeline once it lands; until then a call reports
+// no-lib — Kotlin's watchdog owns the never-landing case).
+window.__boltChunks = [];
+window.__boltPending = false;
 
-  function B() { return window.BoltVoice; }
+window.__push = function (s) { window.__boltChunks.push(s); };
 
-  window.__push = function (s) { chunks.push(s); };
+window.__reset = function () {
+  window.__boltChunks.length = 0;
+  window.__boltPending = false;
+};
 
-  // the clean re-arm (the OCR busy-guard law): a stuck pipeline never
-  // queues the next run — Kotlin resets FIRST when it knows a job is
-  // pending, this is the race backstop.
-  window.__reset = function () {
-    chunks = [];
-    pipe = null;
-    pending = false;
-  };
-
-  // b64 -> bytes -> Int16 PCM -> Float32/32768 (the WAV data Kotlin
-  // wrote; the header is 44 bytes and is skipped by the caller)
-  function pcmToFloat(b64, dataLen) {
-    var bin = atob(b64);
-    var n = dataLen >> 1;
-    var out = new Float32Array(n);
-    for (var i = 0; i < n; i++) {
-      var lo = bin.charCodeAt(44 + i * 2) & 0xff;
-      var hi = bin.charCodeAt(45 + i * 2) & 0xff;
-      var v = (lo | (hi << 8));
-      if (v >= 32768) v -= 65536;
-      out[i] = v / 32768.0;
-    }
-    return out;
+// b64 -> bytes -> Int16 PCM -> Float32/32768 (the WAV data Kotlin
+// wrote; the header is 44 bytes and is skipped by the caller)
+window.__boltPcmToFloat = function (b64, dataLen) {
+  var bin = atob(b64);
+  var n = dataLen >> 1;
+  var out = new Float32Array(n);
+  for (var i = 0; i < n; i++) {
+    var lo = bin.charCodeAt(44 + i * 2) & 0xff;
+    var hi = bin.charCodeAt(45 + i * 2) & 0xff;
+    var v = (lo | (hi << 8));
+    if (v >= 32768) v -= 65536;
+    out[i] = v / 32768.0;
   }
+  return out;
+};
 
-  window.__voice = function (dataLen) {
-    var b64 = chunks.join(''); chunks = [];
-    if (!window.transformers) { try { B().fail('no-lib'); } catch (e) {} return; }
-    if (pending) { try { B().fail('busy'); } catch (e) {} return; }
-    pending = true;
-    try {
-      // the model bytes arrive from Kotlin's interceptor at
-      // https://bolt.voice/<model>/<file> (local cache — never DNS)
-      transformers.env.allowLocalModels = false;
-      transformers.env.remoteHost = 'https://bolt.voice/';
-      transformers.env.remotePathTemplate = '{model}/{file}';
-      var p = pipe
-        ? Promise.resolve(pipe)
-        : transformers.pipeline('automatic-speech-recognition',
-              'whisper-tiny.en', { quantized: true })
-            .then(function (t) { pipe = t; return t; });
-      p.then(function (t) {
-        var audio = pcmToFloat(b64, dataLen);
-        return t(audio, { return_timestamps: false });
-      }).then(function (r) {
-        pending = false;
-        var txt = (r && r.text) ? String(r.text).trim() : '';
-        try { B().result(txt); } catch (e) {}
-      }).catch(function (e) {
-        pending = false;
-        try { B().fail('' + (e && e.message ? e.message : e)); } catch (er) {}
-      });
-    } catch (e) {
-      pending = false;
-      try { B().fail('' + e); } catch (er) {}
-    }
-  };
-})();
+window.__voice = function (dataLen) {
+  window.__boltChunks.length = 0;
+  try { window.BoltVoice.fail('no-lib'); } catch (e) {}
+};
+</script>
+<script type="module">
+import { pipeline, env } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.6/dist/transformers.min.js';
+
+// the model bytes arrive from Kotlin's interceptor at
+// https://bolt.voice/<model>/<file> (local cache — never DNS).
+// v1.4.37-beta23: transformers 3.7.6 — remotePathTemplate takes
+// {model}/{revision}/{subfolder} keys only (the v2 {file} key is gone;
+// the file is appended after the template — '{model}' yields exactly
+// https://bolt.voice/moonshine-tiny-ONNX/<file>, verified live in the
+// field rig); the ONNX runtime's own .wasm files load from the SAME
+// pinned dist/ folder the library rides (no unpinned fetch).
+env.allowLocalModels = false;
+env.remoteHost = 'https://bolt.voice/';
+env.remotePathTemplate = '{model}';
+try {
+  if (env.backends && env.backends.onnx && env.backends.onnx.wasm) {
+    env.backends.onnx.wasm.wasmPaths =
+      'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.6/dist/';
+  }
+} catch (e) {}
+
+var pipe = null;
+
+window.__reset = function () {
+  window.__boltChunks.length = 0;
+  pipe = null;
+  window.__boltPending = false;
+};
+
+window.__voice = function (dataLen) {
+  var b64 = window.__boltChunks.join(''); window.__boltChunks.length = 0;
+  if (window.__boltPending) { try { window.BoltVoice.fail('busy'); } catch (e) {} return; }
+  window.__boltPending = true;
+  var p = pipe
+    ? Promise.resolve(pipe)
+    : pipeline('automatic-speech-recognition',
+          'moonshine-tiny-ONNX', { dtype: 'q8', device: 'wasm' })
+        .then(function (t) { pipe = t; return t; });
+  p.then(function (t) {
+    var audio = window.__boltPcmToFloat(b64, dataLen);
+    return t(audio, { return_timestamps: false });
+  }).then(function (r) {
+    window.__boltPending = false;
+    var txt = (r && r.text) ? String(r.text).trim() : '';
+    try { window.BoltVoice.result(txt); } catch (e) {}
+  }).catch(function (e) {
+    window.__boltPending = false;
+    try { window.BoltVoice.fail('' + (e && e.message ? e.message : e)); } catch (er) {}
+  });
+};
 </script>
 </body>
 </html>
