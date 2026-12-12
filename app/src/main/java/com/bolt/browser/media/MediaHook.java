@@ -1821,14 +1821,15 @@ public class MediaHook {
                 + "if(t!==null&&t>=0.55&&(bodyBg!==null&&bodyBg<=0.35))return '1';}}catch(x){}"
                 // (6) element sampling: >=60% of OPAQUE visible bgs are
                 // dark. v1.4.37-beta24 (P2) — THE AREA-WEIGHT LAW (the
-                // field report: "the dark mode does not forcibly apply
-                // to a lot of sites like zai" — a mixed SPA whose dark
+                // field report: 'the dark mode does not forcibly apply
+                // to a lot of sites like zai' — a mixed SPA whose dark
                 // sidebar/drawer dominates the ELEMENT count while its
-                // big content pane is LIGHT read "native-dark" on the
+                // big content pane is LIGHT read native-dark on the
                 // count and never got the inversion). The verdict is now
                 // weighted by VISIBLE AREA: a big light content pane
                 // outweighs a column of small dark drawers. The dark
-                // fraction rides r.width*r.height sums.
+                // fraction rides r.width*r.height sums. (no double
+                // quotes in body comments — the JS extractor's law)
                 + "try{if(document.body){var all=document.body.querySelectorAll('*');"
                 + "var dark=0,area=0,n2=0,darkA=0;"
                 + "for(var j=0;j<all.length&&n2<80;j++){var e2=all[j];"
@@ -1839,7 +1840,7 @@ public class MediaHook {
                 + "var a2=Math.round(r2.width*r2.height);"
                 + "if(a2<1)a2=1;area+=a2;n2++;"
                 + "if(bl<0.16){dark++;darkA+=a2;}}catch(x){}}"
-                + "if(area>0&&n2>=4){if(darkA*2>=area)return '1';}}catch(x){}"
+                + "if(area>0&&n2>=4&&darkA*2>=area)return '1';}}catch(x){}"
                 + "return '0';}catch(e){return '0'}})()";
     }
 
