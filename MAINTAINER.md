@@ -603,7 +603,7 @@ Robolectric 57/57, the signed APK 3,576,066 B.
 
 **v1.4.37-beta7 — ELECTRIC ZEN** (the thirty-seventh session, 2026-12-10;
 full mechanics: test_v1437h.py the 99th rung + CHANGELOG [1.4.37-beta7] —
-compressed to the era-history law 2026-12-10). Gemini's full-codebase
+era-compressed 2026-12-10). Gemini's full-codebase
 audit: THE THUMB-ZONE LAW (the kinetic BOTTOM TAB STRIP above the bottom
 bar — favicon pills, sliding with the chrome group in both layouts), THE
 COMPACT MENU GRID (CompactMenuGrid.kt — the zero-scroll 4-column icon
@@ -637,110 +637,98 @@ signer). VERIFIED (wip7): the ladder 98/98; the suite 57/57; the APK
 build; /latest keeps serving 150/1.4.36.
 
 **v1.4.37-beta5 — THE RELEASE-PREP ROUND** (the thirty-fourth session,
-2026-12-02, wip5 — compressed to the era-history law 2026-12-10; the
-full mechanics live in test_v1437e.py + scripts/v1437e/VERIFICATION.md
-+ probe_v1437e.py 22/22 RED + 22/22 GREEN). Ten fixes off the beta4
-read-back (the youtube row was the SECOND STRIKE — a new mechanism,
-never constants; the corpse was the PLATFORM'S bottom-200dp exclusion
-rule counted from the BOTTOM edge): the nested-scroll authority, the
-bottom-anchored exclusion + the reclaim belt, the cosmetic doc-start
-mechanism switch (addDocumentStartJavaScript), the full-viewport snap +
-the themed skeleton, the themed link sheet, the OPERA-STYLE TILES, the
-diag hygiene. Gates: test_v1437e.py (the 96th rung) + the 59-file
-sweep; the ladder 96/96; the suite 57/55+2.
+2026-12-02, wip5 — era-compressed 2026-12-10; the full
+mechanics live in test_v1437e.py + scripts/v1437e/VERIFICATION.md).
+Ten fixes off the beta4 read-back (the youtube row was the SECOND
+STRIKE — a new mechanism, never constants; the corpse was the
+PLATFORM'S bottom-200dp exclusion rule counted from the BOTTOM edge):
+the nested-scroll authority, the bottom-anchored exclusion + the
+reclaim belt, the cosmetic doc-start mechanism switch
+(addDocumentStartJavaScript), the full-viewport snap + the themed
+skeleton, the themed link sheet, the OPERA-STYLE TILES, the diag
+hygiene. Gates: test_v1437e.py (the 96th rung) + the 59-file sweep;
+the ladder 96/96; the suite 57/55+2.
 **v1.4.37-beta4 — THE FIELD ROUND IV** (the thirty-third session,
 2026-12-02, wip4). Ten fixes off the beta3 read-back (RMX2020); the
-two-strikes rule FIRED (the launch law + the fps law each failed a
-read-back — both fixes are NEW MECHANISMS, never tuned constants). The
-record: scripts/v1437d/VERIFICATION.md + probe_v1437d.py (29/29 RED on
-beta3, GREEN here). The laws: THE LETTERBOX SWITCH OVERLAY (FIT_CENTER
-over the theme webBg; the crossfade starts on the destination's first
-draw); THE SCROLL-CHAIN VETO (the pane probes the scrollable chain
-under the finger AT DOWN — an inner-div chat keeps scrollY 0 forever)
-+ the per-site PTR opt-out + the pull-distance row; THE GESTURE PREFS
-APPLY LIVE (the same-process listener registry, never a recreate
-channel); ANCHOR FIRST (the sync IMAGE early-exit moved behind the
-probe, shadow-DOM aware); BACKGROUND PLAYBACK DEFAULT OFF + the
-per-site opt-in whitelist (the dated migration retires the global ON).
+two-strikes rule FIRED (both fixes are NEW MECHANISMS, never tuned
+constants; the record: scripts/v1437d/VERIFICATION.md +
+probe_v1437d.py 29/29 RED on beta3, GREEN here). The laws: THE
+LETTERBOX SWITCH OVERLAY (FIT_CENTER over the theme webBg; the
+crossfade starts on the destination's first draw); THE SCROLL-CHAIN
+VETO (the pane probes the scrollable chain under the finger AT DOWN —
+an inner-div chat keeps scrollY 0 forever) + the per-site PTR opt-out
++ the pull-distance row; THE GESTURE PREFS APPLY LIVE (the same-process
+listener registry, never a recreate channel); ANCHOR FIRST (the sync
+IMAGE early-exit moved behind the probe, shadow-DOM aware); BACKGROUND
+PLAYBACK DEFAULT OFF + the per-site opt-in whitelist (the dated
+migration retires the global ON).
 
 **v1.4.37-beta3 — THE FIELD ROUND III** (the thirty-second session,
-2026-12-01, wip3 — compressed to the era-history law 2026-12-10; the full
+2026-12-01, wip3 — era-compressed 2026-12-10; the full
 mechanics live in test_v1437c.py + scripts/v1437c/VERIFICATION.md). Ten
-fixes off the beta2 read-back (versionCode 151, the pre-release asset on
-the releases repo only): the ONE OWNER of the page-layer transform
+fixes off the beta2 read-back: the ONE OWNER of the page-layer transform
 (SlideReset, one writer + the 300ms idle watchdog), THE PTR TOUCH-ARM
-(PtrTouchGate — the pane intercepts a vertical-down drag at the top
-BEFORE the child), THE SYSTEM-GESTURE EXCLUSION LAW (EdgeExclusion, 22dp
-bands re-applied per layout), the anchor-coordinates door
-(AnchorResolve), the PAGE-MARKER COSMETIC GUARD (the once-per-document
-guard lives IN THE PAGE — window.__boltCosmeticArmed), the retained
-switch-snap store (LRU 20, ~4MB, exempt from the trim diet), THE INTENT
-DOOR (spawn diag only at spawn points + the cold replay veto; the MAIN
-premise refuted — the OEM's cold re-delivery was the creep), the cold
-external prewarm, the diag privacy sweep (Fx.diagHost on every
-URL-carrying emitter) and the settings hub's nine stable sections. TWO
-task hypotheses + ONE premise refuted in the verification record. The
+(PtrTouchGate), THE SYSTEM-GESTURE EXCLUSION LAW (EdgeExclusion, 22dp
+bands re-applied per layout), the anchor-coordinates door (AnchorResolve),
+the PAGE-MARKER COSMETIC GUARD (window.__boltCosmeticArmed — the guard
+lives IN THE PAGE), the retained switch-snap store (LRU 20, ~4MB, exempt
+from the trim diet), THE INTENT DOOR (spawn diag only at spawn points +
+the cold replay veto; the MAIN premise refuted — the OEM's cold
+re-delivery was the creep), the cold external prewarm, the diag privacy
+sweep (Fx.diagHost) and the settings hub's nine stable sections. The
 beta3 read-back came back MIXED — its ten new corpses became beta4's
-input. Gates: test_v1437c.py (the 94th rung, 74 checks) + the dated
-re-points; the ladder 94/94; probe_v1437c.py 24/24 RED + 24/24 GREEN.
+input. Gates: test_v1437c.py (the 94th rung, 74 checks); the ladder
+94/94; probe_v1437c.py 24/24 RED + 24/24 GREEN.
 
 **v1.4.37-beta2 — THE FIELD ROUND II** (the thirty-first session,
-2026-12-01, wip2 — compressed to the era-history law 2026-12-02; the
+2026-12-01, wip2 — era-compressed 2026-12-02; the
 beta3 read-back returned its open rows and the full mechanics live in
-test_v1437b.py + scripts/v1437b/VERIFICATION.md + the CHANGELOG's beta2
-table). Ten fixes off the wip1 read-back; the live scanner was GREEN in
-the field and NOT reworked. The laws this round minted, one line each:
-the GALLERY ORCHESTRATOR (decodeGalleryFrame — the ~2.6 MP first pass,
-the probe-first chroma jump, EXIF pre-rotation, the true full-res pass
-as a LATER rung), THE WEBPOOL REFILL LAW, THE SURFACE LAW (the blank
-park + the home snap + the destination-correct overlay), the gesture
-upgrades (SwipeNav's page slide + EdgeNav's peek + the PtrGate
-selection veto — the VERIFY-ABSENCE law held: all three EXISTED), THE
-CHOOSER LAW (exactly ONE exported VIEW face), THE RELIABLE LONG-PRESS
-SHEET, THE SPAWNED-CHILD BACK LAW, and THE CONSUMED-ONCE INTENT LAW.
-Gates: test_v1437b.py (the 93rd rung); the suite 29 -> 55; 18/18 RED on
-the pristine wip1 + 18/18 GREEN.
+test_v1437b.py + scripts/v1437b/VERIFICATION.md). Ten fixes off the wip1
+read-back; the live scanner was GREEN in the field and NOT reworked. The
+laws this round minted: the GALLERY ORCHESTRATOR (decodeGalleryFrame —
+the ~2.6 MP first pass, the probe-first chroma jump, EXIF pre-rotation,
+the true full-res pass as a LATER rung), THE WEBPOOL REFILL LAW, THE
+SURFACE LAW (the blank park + the home snap + the destination-correct
+overlay), the gesture upgrades (SwipeNav's page slide + EdgeNav's peek +
+the PtrGate selection veto — the VERIFY-ABSENCE law held: all three
+EXISTED), THE CHOOSER LAW (exactly ONE exported VIEW face), THE RELIABLE
+LONG-PRESS SHEET, THE SPAWNED-CHILD BACK LAW, and THE CONSUMED-ONCE
+INTENT LAW. Gates: test_v1437b.py (the 93rd rung); the suite 29 -> 55;
+18/18 RED on the pristine wip1 + 18/18 GREEN.
 
 **v1.4.37 — THE PROVEN-ENGINE ROUND** (the thirtieth session, 2026-12-01
-— compressed to the era-history law 2026-12-10; the full mechanics live
+— era-compressed 2026-12-10; the full mechanics live
 in test_v1437.py + scripts/v1437/ + the CHANGELOG). Seven fixes off the
-v1.4.36 read-backs under the FIELD-FIRST GATE (the WIP APK rides the
-releases repo as a pre-release; the real release waits for the
-maintainer's GREEN): THE PROVEN ENGINE — the hand-rolled Camera2
-transform stack RETIRED from the live path (the producer probe, the
-stripe calibration, the marker leg, qrMeasRot.*, the undo modes, the
-stream pickers, the pad math) and androidx.camera 1.3.4 owns it —
-PreviewView FIT_CENTER, ImageAnalysis rotationDegrees feeding the
-decode through the upright crop, Y + U/V into reused buffers with the
-ImageProxy closed immediately; the committed real photo: frame 1 HIT
-211 ms, frame 2 HIT 53 ms with the memory riding; the viewfinder-square
-crop + the half-res-green-first branch + the live greenness stats diag;
-THE SPLIT LAW (DATA wipes key on the base domain, SETTINGS resolve
-exact-host first); P6 the standing anti-recycle section; the P7 perf
-round (the redirect double-injection backstop gen, the per-host dark
-verdict cache LRU 64, the idle prefetch-restore, the structural perf
-budget). Gates: test_v1437.py + the absence-pins across the thirteen
-scanner-era gates; the probe suite 20/20 RED on v1.4.36 / 20/20 GREEN
-here. OPEN READ-BACKS + the release rows live in the gates + CHANGELOG.
+v1.4.36 read-backs under the FIELD-FIRST GATE: THE PROVEN ENGINE — the
+hand-rolled Camera2 transform stack RETIRED from the live path and
+androidx.camera 1.3.4 owns it (PreviewView FIT_CENTER, ImageAnalysis
+rotationDegrees feeding the decode through the upright crop, Y + U/V
+into reused buffers, the ImageProxy closed immediately; the committed
+real photo: frame 1 HIT 211 ms, frame 2 HIT 53 ms with the memory
+riding; the viewfinder-square crop + the half-res-green-first branch +
+the live greenness stats diag); THE SPLIT LAW (DATA wipes key on the
+base domain, SETTINGS resolve exact-host first); P6 the standing
+anti-recycle section; the P7 perf round (the redirect double-injection
+backstop gen, the per-host dark verdict cache LRU 64, the idle
+prefetch-restore, the structural perf budget). Gates: test_v1437.py +
+the absence-pins across the thirteen scanner-era gates; the probe
+suite 20/20 RED on v1.4.36 / 20/20 GREEN here.
 
 **v1.4.36 — THE STOCK-CAMERA PREVIEW ROUND** (the twenty-ninth session,
-2026-12-01 — compressed to the era-history law 2026-12-10; the full
-mechanics live in test_v1436.py + scripts/v1436/probe_v1436.py + the
-CHANGELOG). Four fixes off the v1.4.35 field reports: THE NET ROTATION
-LAW (the preview's upright dims ride netDisplayed(producer, theta) —
-producer-independent: content=720x960 at every producer turn); THE
-POSTURE LAW (a gravity-rounded OrientationEventListener is the display
-input of the portrait-locked activity); THE MEASURED ROTATION
-CORRECTION (the stripe pattern's asymmetry marker reads the producer's
-true effect; rotCorrection persisted once per (model, sensor) under
-qrMeasRot.*; always-fill undo + the JPEG formula the fallback); the
-LIVE LEG PLAN (decodeLiveFrame's memory-first leg kit with the spread
-branch jumping straight to greenness — 523.9 -> 170.9 ms/frame); the
-UA write off the click path (shouldOverrideUrlLoading never applies a
-UA; the heal owns changes); THE EXACT-HOST-FIRST LAW (site prefs
-resolve + write the exact host; block3rd + the site-data wipe stay
-base-scoped on purpose). Era lesson: every measured-rotation correction
-of this era was a guess the v1.4.37 engine retired.
+2026-12-01 — era-compressed 2026-12-10; the full
+mechanics live in test_v1436.py + scripts/v1436/probe_v1436.py). Four
+fixes off the v1.4.35 field reports: THE NET ROTATION LAW (the
+preview's upright dims ride netDisplayed(producer, theta) —
+producer-independent), THE POSTURE LAW (the gravity-rounded
+OrientationEventListener as the display input), THE MEASURED ROTATION
+CORRECTION (rotCorrection persisted once per (model, sensor) under
+qrMeasRot.*; always-fill undo + the JPEG formula the fallback), the
+LIVE LEG PLAN (decodeLiveFrame's memory-first leg kit — 523.9 ->
+170.9 ms/frame), the UA write off the click path, THE
+EXACT-HOST-FIRST LAW (site prefs resolve + write the exact host;
+block3rd + the site-data wipe stay base-scoped on purpose). Era
+lesson: every measured-rotation correction of this era was a guess the
+v1.4.37 engine retired.
 
 **v1.4.35 — THE SCANNER-TRUST ROUND** (the twenty-eighth session,
 2026-11-30). Six fixes off the v1.4.34 field reports: THE ALWAYS-FILL LAW
@@ -804,7 +792,7 @@ the web-context law. Era lesson: the injection budget is measured, not
 assumed — the perf nav line is the evidence channel.
 
 **v1.4.30 — THE FIELD ROUND** (the twenty-third session,
-2026-11-24 — compressed to the era-history law 2026-12-02; the six
+2026-11-24 — era-compressed 2026-12-02; the six
 fixes' full mechanics live in test_v1430.py and the CHANGELOG): the
 QR producer-transform compensation (L1 the getTransformMatrix
 quarter-turn, subtracted from theta_eff) + the persisted per-device
@@ -904,6 +892,24 @@ gates' javac legs read "extraction anchors + javac are present" RED
 before setup_toolchain.sh re-grafted it); the toolchain rebuild took
 one script run, and the FULL 115-command ladder ran green on the
 fixed tree.
+THE PUBLISHED STATE (the beta25 addendum): the pre-release is LIVE on
+BOTH repos (SOURCE id 479562787 + RELEASES id 479562854, both
+prerelease=true, the APK 2,546,448 B live, md5 a0add27076a83ed2317a1e
+fb830cf3b byte-identical on the authenticated download-backs AND the
+anonymous live downloads on BOTH; /latest keeps serving 150/1.4.36 on
+BOTH; the badge reads 172 / 1.4.37-beta25, cert-verified against the
+pinned bcd57eb4…8ae4). The full verification: the 116-command ladder
+ALL GREEN (the 117th rung test_v1445 included), the Robolectric suite
+75/75 (the 2 new AddHomeGateTest legs), the front-page docs commit on
+main (f60b4f0 — pure docs, zero FIELD-FIRST risk: the GitHub front
+page shows the short readme immediately; the merge at the real 1.4.37
+resolves README/MAINTAINER conflicts by taking wip's versions — the
+newer log). THE PUBLISHER'S LESSON (a live catch, the beta23 P7
+family revisited): the release NAME must carry NO inner double
+quotes — bash expands `\"` inside the variable into a RAW quote that
+terminates the -d JSON string literal ("Problems parsing JSON"); the
+beta25 name's quoted phrase lost its quotes. The wip bundle saved to
+download/ per the anti-recycle law.
 
 **Plans / candidates for future versions (the beta25 edition, 2026-12-12):**
 - THE LAUNCH LAW stays forever.
