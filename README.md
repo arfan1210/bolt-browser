@@ -502,6 +502,15 @@ repin sweep now carries a digit-lookahead guard), and the About-slide
 law: every release ADDS its item at [0] (a replace makes the array not
 grow and every index pin goes off by one).
 
+**THE PUBLISHED STATE (the beta23 addendum):** LIVE on BOTH repos
+(SOURCE id 479303145 + RELEASES id 479303176, both prerelease=true, the
+APK 2,527,916 B live, md5 7c826a5d… byte-identical on the download-backs
+AND the anonymous live downloads on BOTH; /latest keeps serving
+150/1.4.36 on BOTH; the wip bundle saved to download/ per the
+anti-recycle law). The 115-rung ladder ALL GREEN (test_v1443 the final
+rung), the Robolectric suite 71/71, the cert = the pinned
+bcd57eb4…8ae4, badge 170 / 1.4.37-beta23.
+
 **v1.4.37-beta22 — THE SIZE ROUND + HOST LAW + VOICE LADDER** (era
 form, 2026-12-12; full mechanics: test_v1442.py the 114th rung +
 CHANGELOG [1.4.37-beta22]; versionCode 169, FIELD-FIRST pre-release on
