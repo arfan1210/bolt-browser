@@ -32,7 +32,7 @@ def main():
         orig = src
         s = src.replace(f'versionName "{old}"', f'versionName "{new}"')
         s = s.replace(f'versionName \\"{old}\\"', f'versionName \\"{new}\\"')
-        # the pin MESSAGE strings ("build.gradle pins 171 / 1.4.37-beta24-beta24")
+        # the pin MESSAGE strings ("build.gradle pins 171 / 1.4.37-beta24")
         s = s.replace(f'151 / {old}"', f'151 / {new}"')
         s = s.replace(f'151 / {old})', f'151 / {new})')
         s = s.replace(f'151/{old}', f'151/{new}')

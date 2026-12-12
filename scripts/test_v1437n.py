@@ -29,7 +29,7 @@
      same for the same type of item. Like I am currently in aura theme,
      there is a wide variety of shades of purple used in different
      places breaking immersion, check other modes and fix."
-  H  VERSION PINS + THE DOCS: 171 / 1.4.37-beta24-beta24 in build.gradle, the
+  H  VERSION PINS + THE DOCS: 171 / 1.4.37-beta24 in build.gradle, the
      CHANGELOG section, the gate wired into release.sh, the sweep, the
      README session narrative under the 60 KB law
 
@@ -326,4 +326,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("test_v1437n: ALL GREEN — the dock-tile round pinned (171 / 1.4.37-beta24-beta24)")
+print("test_v1437n: ALL GREEN — the dock-tile round pinned (171 / 1.4.37-beta24)")

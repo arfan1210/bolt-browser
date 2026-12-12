@@ -227,7 +227,11 @@ need("pruneLegacy" in VWA and "voiceRoot" in VWA,
      "the whisper-era flat files never survive (the legacy sweep)")
 need("bolt.voice" in VWA and "shouldInterceptRequest" in VWA,
      "the model bytes arrive through the local interceptor (never DNS)")
-need("huggingface.co/$REPO/resolve/main/$f" in VWA,
+need('"https://huggingface.co"' in VWA and '"https://hf-mirror.com"' in VWA
+     and "$base/$REPO/resolve/main/$f" in VWA,
+     # v1.4.37-beta24 re-point (2026-12-12): THE MIRROR LADDER — the
+     # pinned HF host now rides the MIRRORS array with hf-mirror.com
+     # behind it (the field download-failure ladder)
      "the pinned model file CDN (the static-file host law)")
 need("16_000" in VWA and "ENCODING_PCM_16BIT" in VWA,
      "AudioRecord 16 kHz mono PCM16 (the model's own rate)")

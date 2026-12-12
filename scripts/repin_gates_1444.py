@@ -22,12 +22,19 @@ def slide_about_pins(src):
                   "at [0])")
     out = []
     for line in src.split("\n"):
+        # THE IDEMPOTENCE GUARD (the beta24 lesson): a line already slid
+        # by THIS sweep NEVER slides again — the old shape appended the
+        # note but still emitted the bumped line, so every re-run slid
+        # every pin again (the sweep ran thrice this round; the pins paid)
+        if "v1.4.37-beta24 re-point" in line:
+            out.append(line)
+            continue
         if ("entries[" in line and ".startswith(" in line
                 and "re.finditer" not in line):
             def bump(m):
                 return "entries[%d]" % (int(m.group(1)) + 1)
             new_line = re.sub(r"entries\[(\d+)\]", bump, line)
-            if new_line != line and "v1.4.37-beta24 re-point" not in line:
+            if new_line != line:
                 # append the dated note once per line (the chain grows)
                 if line.rstrip().endswith(")"):
                     new_line = new_line.rstrip() + slide_note
@@ -54,6 +61,30 @@ def unslide_about_pins(src):
             out.append(new_line)
         else:
             out.append(line)
+    return "\n".join(out)
+
+
+def bump_bare_entry_pins(src):
+    """THE STANDING SWEEP LAW, second half (mechanics from
+    repin_gates_1436's bump_bare_entry_pins — the beta23 edition dropped
+    it and the beta24 round paid for it: the 1.4.10-line CONTENT pins
+    sat one slot high): NON-startswith entries[N] checks slide too —
+    every entries[N] on an un-noted, non-startswith line becomes
+    entries[N+1]."""
+    note = (" # v1.4.37-beta24 re-point (2026-12-12): every "
+            "About-changelog pin slid one slot down (beta24 landed "
+            "at [0])")
+    bare = re.compile(r'entries\[(\d+)\](?!\.startswith)')
+    out = []
+    for line in src.split("\n"):
+        if "v1.4.37-beta24 re-point" in line:
+            out.append(line)
+            continue
+        if ".startswith" in line or not bare.search(line):
+            out.append(line)
+            continue
+        out.append(bare.sub(lambda m: "entries[%d]" % (int(m.group(1)) + 1),
+                             line).rstrip() + note)
     return "\n".join(out)
 
 
@@ -123,6 +154,7 @@ def main():
             s = unslide_about_pins(s)
         else:
             s = slide_about_pins(s)
+            s = bump_bare_entry_pins(s)
         if s != orig:
             try:
                 open(path, "w", encoding="utf8").write(s)

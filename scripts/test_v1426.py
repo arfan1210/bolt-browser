@@ -144,7 +144,11 @@ need("function parityEl(el,inv,gl){" in mh_raw
      and "if(bl2!==null)myGl=(inv===1)?(1-bl2):bl2;" in mh_raw,
      "the walk threads the rendered ground luminance (gl) for the clamp")
 need("var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0};" in mh_raw
-     and "' late='+(o.late||0)+' keep='+(o.keep||0);" in mh_raw,
+     and "' keep='+(o.keep||0)" in mh_raw
+     and "+' il='+(o.ilight||0)+' id='+(o.idark||0);" in mh_raw,
+     # v1.4.37-beta24 re-point (2026-12-12): the census reader grew the
+     # smart-island pair counts (il= light-ground fields, id= dark-ground
+     # fields) after 'keep='; the late/keep read-back fields stay.
      "the census carries the late + keep read-back fields")
 
 # the PURE arithmetic tables (transcribed)

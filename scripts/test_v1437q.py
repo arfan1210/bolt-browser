@@ -46,7 +46,7 @@ maintainer's field round, the six asks + the diag:
   F  P6 — THE SECURITY CHECK: the posture audit — no exported surface
      beyond the deliberate chooser law, content access OFF, the update
      checker stays HTTPS, the bridges stay internal.
-  G  VERSION PINS + THE DOCS: 171 / 1.4.37-beta24-beta24 in build.gradle, the
+  G  VERSION PINS + THE DOCS: 171 / 1.4.37-beta24 in build.gradle, the
      CHANGELOG section, the gate wired into release.sh, the sweep, the
      README session narrative under the 60 KB law.
 
@@ -270,4 +270,4 @@ if FAILS:
         print("  - " + f)
     sys.exit(1)
 print("test_v1437q: ALL GREEN — the decongestion + diet round pinned "
-      "(171 / 1.4.37-beta24-beta24)")
+      "(171 / 1.4.37-beta24)")

@@ -181,8 +181,11 @@ need("setAlgorithmicDarkeningAllowed(false)" in tab,
      "the native algorithmic darkener is OFF (one engine, every API/theme)")
 need("data-color-mode" in mhk and "nightmode" in mhk,
      "the probe reads theme ATTRIBUTES (the YouTube/Reddit/X family)")
-need("t>=0.55" in mhk and "dark/opaque>=0.6" in mhk,
-     "the text test + element sampling joined the probe")
+need("t>=0.55" in mhk and "darkA*2>=area" in mhk,
+     "the text test + element sampling joined the probe"
+     "  # v1.4.37-beta24 re-point (2026-12-12): THE AREA-WEIGHT LAW —"
+     " the count-based dark/opaque>=0.6 shape became darkA*2>=area"
+     " (the z.ai mixed-SPA mis-verdict; test_v1444 pins the new law)")
 need("}, 2500);" in act and "dark late-flip" in act,
      "the 2.5 s late re-probe pulls a late-flipped dark theme's inversion")
 need("MutationObserver" in mhk and "12000);" in mhk,

@@ -49,7 +49,7 @@ versionName "1.4.37-beta24"; the beta17 PRE-RELEASE on BOTH repos,
   G  P7 — THE QoL ROUND: PASTE & GO (long-press the omnibox Paste),
      CLOSE OTHERS (the More sheet's keep-this-tab sweep), THE
      CLIPBOARD LINK row + the instant-answer race fix.
-  H  VERSION PINS + THE DOCS: 171 / 1.4.37-beta24-beta24 in build.gradle, the
+  H  VERSION PINS + THE DOCS: 171 / 1.4.37-beta24 in build.gradle, the
      CHANGELOG section, the gate wired into release.sh, the sweep, the
      README session narrative under the 60 KB law.
 

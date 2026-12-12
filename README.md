@@ -496,11 +496,12 @@ REPAIR (the beta23 RELEASE BODIES on BOTH repos carried two bare
 `@match` words each — GitHub autolinked them to the yuhei user, exactly
 the "still appears as a contributor in beta 23" report; PATCHed via
 the releases API, backticked; the immutable beta21 tag keeps its three).
-ENVIRONMENT: the sandbox recycle ate the whole toolchain + the clone
-(the bundle at download/bolt-wip-v1437-beta23.bundle rebuilt it
-losslessly — the anti-recycle law pays again); the JDK graft + SDK
-re-fetch via setup_toolchain.sh; /dev/kvm absent (no emulator — the
-Chromium-source reading settled the mechanism instead).
+ENVIRONMENT: the recycle ate the toolchain + the clone (the download/
+bundle rebuilt it losslessly); no /dev/kvm (the Chromium-source reading
+settled the mechanism); THE SWEEP IDEMPOTENCE corpse (the About-slide
+ran 3x and slid every pin thrice — the guard now skips noted lines; the
+bare-pin bump returned from the 1436 law); the JS extractor's
+no-quotes-in-comments law + a brace-count catch, both via check_dark_js.
 
 **v1.4.37-beta23 — THE HONEST-ENGINE ROUND** (the fifty-third
 session, 2026-12-12; full mechanics: test_v1443.py the 115th rung +
@@ -617,72 +618,51 @@ QS 4×3 matrix, the settings-font family, the tab-safety round, the
 easier-close law, the uBO round (scriptlets, $redirect=, the per-page
 block log, the download-only catalog).
 
-**v1.4.37-beta17 — era row** (test_v1437r.py the 109th rung; versionCode
-164, FIELD-FIRST, /latest keeps 150/1.4.36): the QS square tiles, the
+**v1.4.37-beta17 — era row** (the forty-seventh session, its plans the
+beta17 edition; test_v1437r.py the 109th rung; versionCode 164,
+FIELD-FIRST, /latest keeps 150/1.4.36): the QS square tiles, the
 tabs-dock restore clock, the security round (the GM origin gate, the
 incognito wipe, the local-file gate, the favicon host law), the lag
 diet, the visual audit 3, the QoL round.
 
-**v1.4.37-beta13..16 — era row** (the 105th..108th rungs; versionCodes
-160-163, FIELD-FIRST): the QS tile-size/rhythm family (the 20% smaller
-tile, the dock bar, the Motion tiers), the visual audit's one-tile
-dimension, the three-tile dock + the incognito process fix.
+**v1.4.37-beta13..16 — THE DECONGESTION/RESPONSIVENESS/MATRIX ERA** (the
+105th..108th rungs; versionCodes 160-163, FIELD-FIRST): beta16 the 20%
+smaller tile + the Motion tiers; beta15 the SMALLER-TILE QS pass + the
+dock bar; beta14 the VISUAL-AUDIT (one tile dimension); beta13 the
+DOCK-TILE three-tile dock + the incognito fix.
 
-**v1.4.37-beta12 — THE MATRIX ROUND** (era form; test_v1437m.py the 104th
-rung; versionCode 159): the 4×4 weighted matrix, the registry 14→22
-tiles, THE UNIFIED TILE LAW, the wrap-then-cut RISE corpse fixed, the
-raw-coordinates flicker fix, the group-destiny toggles.
+**v1.4.37-beta12 — THE MATRIX ROUND** (test_v1437m.py the 104th rung;
+versionCode 159): the 4×4 weighted matrix, the registry 14→22 tiles, THE
+UNIFIED TILE LAW, the wrap-then-cut RISE corpse, the flicker fix, the
+group-destiny toggles.
 
-**v1.4.37-beta11 — THE GEMINI ROUND** (the forty-first session,
-2026-12-10; test_v1437l.py the 103rd rung): the Quick Settings sheet
-(the paged 2x4 tile grid + the QuickTiles registry + the customizer),
-the deep-settings tier-1 (the live-subtitle law, the hub retirement),
-the colour-row fix + THE ONE-MENU LAW (Ui.actionSheet across 9
-screens), the destructive family (Row.danger), the 30-min session
-check-in, the Gemini four-pack self-test
+**v1.4.37-beta11 — THE GEMINI ROUND: QUICK SETTINGS + DEEP SETTINGS +
+ONE-MENU** (the forty-first session, 2026-12-10; test_v1437l.py the
+103rd rung): the QUICK SETTINGS sheet (the paged 2x4 tile grid + the
+QuickTiles registry + the customizer), the deep-settings tier-1 (the
+live-subtitle law, the hub retirement), the colour-row fix + THE
+ONE-MENU LAW (Ui.actionSheet across 9 screens), the destructive family
+(Row.danger), the 30-min session check-in, the Gemini four-pack
+self-test
 
-**v1.4.37-beta10 — THE MAINTAINER'S FOUR-TASK ROUND** (era form, 2026-12-10;
-full mechanics: test_v1437k.py the 102nd rung + CHANGELOG
-[1.4.37-beta10]): the merged ONE-SURFACE settings menu (the Search pill
-opens the hub focused), the HOME-FOOTPRINT badge fix, the theme-accordance
-law (ZenTokens.accent reads the live accent), the zen action sheet +
-the new-tab-in-group door. ENVIRONMENT: the sixth recycle — the toolchain
-rebuilt lossless via setup_toolchain.sh.
+**v1.4.37-beta10 — era row** (test_v1437k.py the 102nd rung): the merged
+ONE-SURFACE settings menu, the HOME-FOOTPRINT badge fix, the
+theme-accordance law, the zen action sheet. ENVIRONMENT: the sixth
+recycle — the toolchain rebuilt lossless.
 
-**v1.4.37-beta9 — GEMINI'S INTERACTION + HIERARCHY** (the thirty-ninth
-session, 2026-12-10; full mechanics: test_v1437j.py the 101st rung +
-CHANGELOG [1.4.37-beta9] — compressed to the era-history law 2026-12-10).
-Gemini's THIRD audit, seven inspected-first tasks: the TOP-BAR
-RELOAD/STOP returns right of the capsule (long-press = a TRUE
-cache-bypass hardReload; the overflow row retired); the SURFACE CARDS
-(Display & comfort + Browsing) + the prominent All-settings row; THE
-SWIPE-DISMISS LAW (Ui.SwipeDismissLayout on every zen sheet —
-top-of-scroll interception, the finger-tracked scrim, 28%-or-fling); the
-LIGHTNING UPGRADE (full-screen, three layered strokes, the detach
-cancel); the SOFT RING; THE AUTO-CLOSE LAW (menuAction); the 4-LAYER
-MENU HIERARCHY (the site sheet's security header, the 3-dot's
-quick-action strip + split grids with the de-dup pass, the deep tree's
-seven families). The fifth recycle ate the whole workspace — the
-toolchain survived on the persistent share. The full ladder 100 rungs
-ALL GREEN; APK signed with the maintainer's key.
+**v1.4.37-beta9 — era row** (test_v1437j.py the 101st rung; the fifth
+recycle ate the workspace, the toolchain survived on the persistent
+share; the 100-rung ladder ALL GREEN): the TOP-BAR RELOAD/STOP (the
+true cache-bypass hardReload), the SURFACE CARDS, THE SWIPE-DISMISS
+LAW (SwipeDismissLayout on every zen sheet), the LIGHTNING UPGRADE,
+THE AUTO-CLOSE LAW, the 4-LAYER MENU HIERARCHY
 
-**v1.4.37-beta8 — GEMINI'S DECLUTTER + MOTION** (the thirty-eighth
-session, 2026-12-10; full mechanics: test_v1437i.py the 100th rung +
-CHANGELOG [1.4.37-beta8] — compressed 2026-12-11 under the 60 KB law;
-every moved surface + re-point lives in the dated gate). Gemini's
-SECOND audit on the beta7 tree: THE BOTTOM BAR RE-SHAPE (the inline
-tab strip retired — one numbered tabs badge; the 3-bar surface
-trigger); THE UNIVERSAL ARC-PULSE (BoltTabHighlightDrawable, the
-per-view lifecycle); THE MOTION LAW (Motion.kt — one speed pref
-scaling every transition, the 380ms Normal XMLs + tier pairs, the
-choke points); THE SETTINGS OVERHAUL (Appearance's four groups, the
-surface sheet, the compact hub); SIX verified bug fixes (TabTrash's
-reversed restore, WatchLater's sort, FullShot's Y stitch, Engines'
-template, WallpaperAdjust's shared params, BoltHintPopup's leak) +
-the stock-dialog retirement (~70 AlertDialogs -> the zen sheets);
-the review pass caught two commit-vs-diff gaps + the repin suffix
-chain + NINE dated re-points. VERIFIED: the ladder 99/99 + the new
-100th rung, Robolectric 57/57, the signed APK 3,576,066 B.
+**v1.4.37-beta8 — era row** (test_v1437i.py the 100th rung): the bottom
+bar re-shape (the inline strip retired, the numbered tabs badge), THE
+UNIVERSAL ARC-PULSE, THE MOTION LAW (one speed pref scaling every
+transition), THE SETTINGS OVERHAUL, six verified bug fixes + the
+stock-dialog retirement; the ladder 99/99 + the 100th rung,
+Robolectric 57/57, the signed APK 3,576,066 B.
 
 **v1.4.37-beta7 — ELECTRIC ZEN** (the thirty-seventh session, 2026-12-10;
 full mechanics: test_v1437h.py the 99th rung + CHANGELOG [1.4.37-beta7] —
@@ -935,13 +915,14 @@ dual-published (SOURCE 464171579, RELEASES 464171670); both /latest
 served 149/1.4.35. The narrative lives in CHANGELOG [1.4.35] +
 test_v1435.py.
 
-**Open field read-backs (the acceptance list; the v1.4.30-34 era rows
-compressed under the 60 KB law — the diag lines live in the dated
-gates).** The QR + app-era rows (the 4:3 stream, the letterbox, the
-measured solve, the convergence retry, the quarter-leg codes, the
-portrait lock; the chooser-new-tab, the scroll strip, the door matrix,
-`perf nav inj=`, the passkey ceremony, the Web chip, the popups) ride
-their gates; the beta24 acceptance list above owns the live rows.
+**Open field read-backs (the acceptance list; the v1.4.30–34 era rows
+compressed 2026-12-09 under the 60 KB law — the diag lines live in the
+dated gates).** The QR + app-era rows — the 4:3 stream + letterbox preview;
+the dual-prior measured solve; the convergence retry; the swap nomination; the quarter-leg dense-dot codes;
+the portrait-lock (display=0, zero-tap upright); the chooser opens a NEW TAB;
+no black/white scroll strip; the door-matrix; `perf nav inj=`;
+the passkey ceremony; the Web chip; the popups — ride their
+gates; the beta24 acceptance list above owns the live rows.
 
 **Plans / candidates for future versions (the beta24 edition, 2026-12-12):**
 - THE LAUNCH LAW stays forever.

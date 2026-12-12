@@ -35,7 +35,7 @@
      left site settings and the top right 3 dot menu. I need you to keep
      either one in the menus where it is more convenient to group or
      organise it and remove from the other one."
-  H  VERSION PINS + THE DOCS: 171 / 1.4.37-beta24-beta24 in build.gradle, the
+  H  VERSION PINS + THE DOCS: 171 / 1.4.37-beta24 in build.gradle, the
      CHANGELOG section, the gate wired into release.sh, the sweep, the
      README session narrative under the 60 KB law
 
@@ -335,4 +335,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("test_v1437m: ALL GREEN — the matrix round pinned (171 / 1.4.37-beta24-beta24)")
+print("test_v1437m: ALL GREEN — the matrix round pinned (171 / 1.4.37-beta24)")

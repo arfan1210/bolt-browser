@@ -363,7 +363,8 @@ need("!((bannerish(el)||photoCtx(el))" in mh_raw
 need("var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0};" in mh_raw,  # v1.4.25 re-point (2026-11-21): +fi (font-icon glyphs)  # v1.4.26 re-point (2026-11-21): +late/keep (the deferred-IC + contrast-preserve read-backs)
      "the census carries the mono field")
 need("mono='+(o.mono||0)+' fi='+(o.fi||0)" in mh_raw
-     and "' late='+(o.late||0)+' keep='+(o.keep||0);" in mh_raw,  # v1.4.25 re-point (2026-11-21): the reader grew fi=N  # v1.4.26 re-point (2026-11-21): +late/keep tails
+     and "' late='+(o.late||0)+' keep='+(o.keep||0)" in mh_raw
+     and "+' il='+(o.ilight||0)+' id='+(o.idark||0);" in mh_raw,  # v1.4.25 re-point (2026-11-21): the reader grew fi=N  # v1.4.26 re-point (2026-11-21): +late/keep tails  # v1.4.37-beta24 re-point (2026-12-12): +il/id tails (the smart-island pair counts)
      "the census reader reports mono=N (the read-back)")
 
 # ---- the behavioral probe: the fresh darkSmartJs against a mock DOM ----

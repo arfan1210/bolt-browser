@@ -748,7 +748,8 @@ need("var nc=fontIc?null:clampCss(cs.color,gl);" in mh_raw,
 need("var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0};" in mh_raw,
      "the census carries the fi field")
 need("' fi='+(o.fi||0)" in mh_raw
-     and "' late='+(o.late||0)+' keep='+(o.keep||0);" in mh_raw,
+     and "' late='+(o.late||0)+' keep='+(o.keep||0)" in mh_raw
+     and "+' il='+(o.ilight||0)+' id='+(o.idark||0);" in mh_raw,  # v1.4.37-beta24 re-point (2026-12-12): +il/id tails (the smart-island pair counts)
      "the census reader reports fi=N (and the v1.4.26 late/keep tails)")
 need('try{if(iconFont(cs))cnt.fi++;}catch(x){}' in mh_raw,
      "every icon-font glyph the walk sees counts as fi")

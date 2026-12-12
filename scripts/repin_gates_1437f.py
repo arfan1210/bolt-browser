@@ -58,7 +58,7 @@ def main():
         s = s.replace('versionName "' + old_v + '"', 'versionName "' + new_v + '"')
         s = s.replace('versionName \\"' + old_v + '\\"',
                       'versionName \\"' + new_v + '\\"')
-        # the pin MESSAGE strings ("build.gradle pins 171 / 1.4.37-beta24-beta24-betaN")
+        # the pin MESSAGE strings ("build.gradle pins 171 / 1.4.37-beta24-betaN")
         s = s.replace(old_code + " / " + old_v + '"', new_code + " / " + new_v + '"')
         s = s.replace(old_code + " / " + old_v + ")", new_code + " / " + new_v + ")")
         s = s.replace(old_code + "/" + old_v, new_code + "/" + new_v)

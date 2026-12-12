@@ -28,7 +28,7 @@ Sections:
   I  P9 the diag privacy sweep (F.diagHost at every URL emitter)
   J  P10 the settings hub (the three named fixtures + the search
      synonyms + the census)
-  K  the version pins (171 / 1.4.37-beta24-beta24) + the dated re-points
+  K  the version pins (171 / 1.4.37-beta24) + the dated re-points
 """
 import os
 import re
