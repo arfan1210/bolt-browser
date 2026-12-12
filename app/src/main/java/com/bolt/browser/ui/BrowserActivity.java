@@ -20910,15 +20910,20 @@ public class BrowserActivity extends AppCompatActivity {
             return;
         }
         int txt = Fx.txt(this);
-        LinearLayout wrap = new LinearLayout(this);
-        wrap.setOrientation(LinearLayout.VERTICAL);
-        int p = Fx.dp(this, 20);
-        wrap.setPadding(p, p / 2, p, 0);
+        // v1.4.37-beta25 — THE ORPHANED-WRAP REPAIR (the "adding website to
+        // home or bolt home does not work" corpse, alive since beta8's P6):
+        // the stock-dialog retirement deleted the AlertDialog that used to
+        // host `wrap`, but left `wrap.addView(etName, …)` behind — so etName
+        // already had a parent when the ZEN sheet's own addView ran, the
+        // second add threw IllegalStateException ("child already has a
+        // parent"), and menuAction's catch-all swallowed it — the tile
+        // died SILENTLY, no sheet ever appeared, and BOTH destinations
+        // (browser home + launcher) were unreachable. The dead wrap goes;
+        // etName's one parent is the ZEN sheet body now.
         final EditText etName = new EditText(this);
         etName.setText(t.title == null || t.title.isEmpty() ? Fx.hostOf(t.url) : t.title);
         etName.setTextColor(txt);
         etName.setSingleLine(true);
-        wrap.addView(etName, new LinearLayout.LayoutParams(-1, -2));
         final String url = t.url;
         // v1.4.37-beta8 (P6): the stock two-target form -> the ZEN form
         // sheet (browser home) + the launcher door as a quiet second button
