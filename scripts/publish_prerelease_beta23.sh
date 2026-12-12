@@ -55,17 +55,7 @@ SRC_API="https://api.github.com/repos/arfan1210/bolt-browser"
 SRC_PUSH="https://x-access-token:${TOK}@github.com/arfan1210/bolt-browser.git"
 TAG="v1.4.37-beta23"
 VER="1.4.37-beta23"
-NAME="Bolt 1.4.37-beta23 — THE HONEST-ENGINE ROUND: blocking is honest end to end
- (the score-gaming net-guard and the artificial 7-second stalls are retired — blocked
- requests fail instantly; the filter defaults are the essential trio: EasyList +
- EasyPrivacy + Peter Lowe, the aggressive tiers one opt-in tap away, ~10 MB of stored
- lists reclaimed; the honest engine bars measured over the real 482-host probe set:
- the defaults 74%, the opt-in tier 92%), chat.z.ai loads again (the JS-layer tampering
- its verification read as a bot is gone), dark mode's text fields flip white-on-dark
- everywhere (no more white rectangles in Google's search box), and the voice model got
- a diet — moonshine-tiny (~32 MB) replaces whisper-tiny: lighter, faster on weak
- phones, with a live wave-spectrum that dances with your voice (FIELD TEST — do not
- treat as a release)"
+NAME="Bolt 1.4.37-beta23 — THE HONEST-ENGINE ROUND: blocking is honest end to end (the score-gaming net-guard and the artificial 7-second stalls are retired — blocked requests fail instantly; the filter defaults are the essential trio: EasyList + EasyPrivacy + Peter Lowe, the aggressive tiers one opt-in tap away, ~10 MB of stored lists reclaimed; the honest engine bars measured over the real 482-host probe set: the defaults 74%, the opt-in tier 92%), chat.z.ai loads again (the JS-layer tampering its verification read as a bot is gone), dark mode's text fields flip white-on-dark everywhere (no more white rectangles in Google's search box), and the voice model got a diet — moonshine-tiny (~32 MB) replaces whisper-tiny: lighter, faster on weak phones, with a live wave-spectrum that dances with your voice (FIELD TEST — do not treat as a release)"
 CERT_EXPECT="bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4"
 
 cd $REPO
