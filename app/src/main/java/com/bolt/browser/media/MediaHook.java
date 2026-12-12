@@ -1637,6 +1637,27 @@ public class MediaHook {
                 // changes on this round.
                 + "picture img,picture video,picture canvas,picture svg"
                 + "{filter:none!important;}"
+                // v1.4.37-beta24 (P2) — THE ODD-COUNT IMAGE LAW (the field
+                // report: "does not invert any kind of images like content,
+                // logo or profile pictures in websites like fb, yt or
+                // thumbnails like in the daily star"): an img/video/svg
+                // inside a COUNTER-INVERTED container (a .__boltNI
+                // background-image card, an inline [style*=background-image]
+                // wrapper) stacked THREE inversions (html global + the
+                // container counter + the media's own counter) = an ODD
+                // count — the photo came out as an x-ray negative. The
+                // v1.4.27 picture>img law, GENERALIZED: media inside a
+                // counter-inverted container contributes NO second
+                // counter (html x container = 2 = the original pixels;
+                // inside .__boltDK the existing rules agree on
+                // filter:none either way).
+                + ".__boltNI img,.__boltNI video,.__boltNI picture,.__boltNI canvas,"
+                + ".__boltNI svg,[style*=\"background-image\"] img,"
+                + "[style*=\"background-image\"] video,"
+                + "[style*=\"background-image\"] picture,"
+                + "[style*=\"background-image\"] canvas,"
+                + "[style*=\"background-image\"] svg"
+                + "{filter:none!important;}"
                 // v1.4.37-beta20 (P4) — THE INPUT ISLAND LAW (the field
                 // report: "sometimes [dark mode] does not apply properly,
                 // makes black text on black background while typing the
@@ -1646,34 +1667,44 @@ public class MediaHook {
                 // ride the element's COMPUTED colors and can paint
                 // UNFILTERED on the visually-dark field: dark computed
                 // color = black on black while typing, invisible text.
-                // v1.4.37-beta23 (P1) — THE DARK ISLAND REPAIR (the field
-                // report: "in google, bolt's dark mode causes the search
-                // box text to be black on a forced white rectangle
-                // background which looks ugly. The default should be the
-                // text turns white above dark background like standard
-                // dark mode everywhere"). The beta20 LIGHT island forced
-                // WHITE ground + dark text — a white rectangle slapped on
-                // the dark page (exactly Google's search box reading).
-                // THE LAW NOW — THE DARK ISLAND: the counter-invert filter
-                // STAYS (it cancels the html inversion so the island's own
-                // paints land at their face value) and the forced pair
-                // flips to the STANDARD DARK THEME pair every native dark
-                // mode gives its fields — dark ground (#202124, Google's
-                // own dark-field gray), WHITE text, white caret, white
-                // -webkit-text-fill-color, gray placeholder (#9aa0a6),
-                // the autofill box-shadow in dark. The typing layers
-                // (computed colors: white on #202124) and the painted
-                // pixels (white on #202124 through the identity
-                // counter-filter) land on the SAME readable dark pair —
-                // the original invisible-typing corpse stays dead AND the
-                // field reads dark like the rest of the page.
-                + ".__boltIF{filter:invert(1) hue-rotate(180deg) contrast(0.9524)!important;"
-                + "background-color:#202124!important;color:#ffffff!important;"
-                + "caret-color:#ffffff!important;-webkit-text-fill-color:#ffffff!important;}"
-                + ".__boltIF::placeholder{color:#9aa0a6!important;-webkit-text-fill-color:#9aa0a6!important;}"
-                + ".__boltIF:-webkit-autofill{-webkit-box-shadow:0 0 0 1000px #202124 inset"
-                + "!important;-webkit-text-fill-color:#ffffff!important;transition:background-color"
-                + " 9999s ease-out!important;}"
+                // v1.4.37-beta23 (P1) — the dark-island repair forced the
+                // STANDARD DARK PAIR (#202124 ground + white text).
+                // v1.4.37-beta24 (P2) — THE SMART ISLAND (the maintainer's
+                // verdict on the forced pair: "I don't want any extra
+                // artificial background at all. I want the dark mode to
+                // smartly adjust everything like when background is
+                // white, shift to black text and white text for blackish
+                // background"). THE LAW NOW — NO FORCED GROUND EVER: the
+                // counter-invert stays (it cancels the html inversion so
+                // the field's own paints land at their FACE VALUE — the
+                // site's own light field shows light, a dark-themed field
+                // shows dark) and the typing-layer pair is chosen BY THE
+                // FIELD'S OWN EFFECTIVE GROUND LUMINANCE: a LIGHT ground
+                // gets dark text (#202124, placeholder #5f6368); a DARK
+                // ground gets white text (placeholder #9aa0a6). The island
+                // walker (inputFix, [darkSmartJs]) measures the field's
+                // computed background (walking up through transparent
+                // ancestors — a transparent field rides the INVERTED
+                // ancestor ground) and pins the pair class: __boltL on a
+                // light ground, __boltD on a dark one. The
+                // original invisible-typing corpse stays dead (the computed
+                // color always contrasts its own effective ground) AND no
+                // artificial rectangle ever paints.
+                + ".__boltIF{filter:invert(1) hue-rotate(180deg) contrast(0.9524)!important;}"
+                + ".__boltIF.__boltL{color:#202124!important;caret-color:#202124!important;"
+                + "-webkit-text-fill-color:#202124!important;}"
+                + ".__boltIF.__boltL::placeholder{color:#5f6368!important;"
+                + "-webkit-text-fill-color:#5f6368!important;}"
+                + ".__boltIF.__boltL:-webkit-autofill{-webkit-box-shadow:0 0 0 1000px #ffffff"
+                + " inset!important;-webkit-text-fill-color:#202124!important;"
+                + "transition:background-color 9999s ease-out!important;}"
+                + ".__boltIF.__boltD{color:#ffffff!important;caret-color:#ffffff!important;"
+                + "-webkit-text-fill-color:#ffffff!important;}"
+                + ".__boltIF.__boltD::placeholder{color:#9aa0a6!important;"
+                + "-webkit-text-fill-color:#9aa0a6!important;}"
+                + ".__boltIF.__boltD:-webkit-autofill{-webkit-box-shadow:0 0 0 1000px #303134"
+                + " inset!important;-webkit-text-fill-color:#ffffff!important;"
+                + "transition:background-color 9999s ease-out!important;}"
                 + "html body *:not(img):not(video):not(picture):not(canvas)"
                 + ":not(svg):not(iframe):not(embed):not(object)"
                 + "{text-shadow:0 0 0.35px currentColor;}";
@@ -1788,16 +1819,27 @@ public class MediaHook {
                 + "try{if(document.body){"
                 + "var t=lumOf(getComputedStyle(document.body).color);"
                 + "if(t!==null&&t>=0.55&&(bodyBg!==null&&bodyBg<=0.35))return '1';}}catch(x){}"
-                // (6) element sampling: >=60% of OPAQUE visible bgs are dark
+                // (6) element sampling: >=60% of OPAQUE visible bgs are
+                // dark. v1.4.37-beta24 (P2) — THE AREA-WEIGHT LAW (the
+                // field report: "the dark mode does not forcibly apply
+                // to a lot of sites like zai" — a mixed SPA whose dark
+                // sidebar/drawer dominates the ELEMENT count while its
+                // big content pane is LIGHT read "native-dark" on the
+                // count and never got the inversion). The verdict is now
+                // weighted by VISIBLE AREA: a big light content pane
+                // outweighs a column of small dark drawers. The dark
+                // fraction rides r.width*r.height sums.
                 + "try{if(document.body){var all=document.body.querySelectorAll('*');"
-                + "var dark=0,opaque=0,n2=0;"
+                + "var dark=0,area=0,n2=0,darkA=0;"
                 + "for(var j=0;j<all.length&&n2<80;j++){var e2=all[j];"
                 + "try{var r2=e2.getBoundingClientRect();"
                 + "if(r2.width<50||r2.height<20)continue;"
                 + "var bl=lumOf(getComputedStyle(e2).backgroundColor);"
-                + "if(bl===null)continue;opaque++;n2++;"
-                + "if(bl<0.16)dark++;}catch(x){}}"
-                + "if(opaque>=4&&dark/opaque>=0.6)return '1';}}catch(x){}"
+                + "if(bl===null)continue;"
+                + "var a2=Math.round(r2.width*r2.height);"
+                + "if(a2<1)a2=1;area+=a2;n2++;"
+                + "if(bl<0.16){dark++;darkA+=a2;}}catch(x){}}"
+                + "if(area>0&&n2>=4){if(darkA*2>=area)return '1';}}catch(x){}"
                 + "return '0';}catch(e){return '0'}})()";
     }
 
@@ -2319,8 +2361,20 @@ public class MediaHook {
                 + "if(t==='BUTTON'||t==='A'||t==='LABEL'||t==='SUMMARY'||t==='HEADER'||t==='NAV')return true;"
                 + "if(el.getAttribute&&el.getAttribute('role')==='button')return true;"
                 + "return false;}catch(e){return false}}"
-                + "function both(e){try{var cs=getComputedStyle(e);"
-                + "var b=cs.backgroundImage;if(b&&b.indexOf('url(')>=0){e.classList.add(NI);n++;cnt.ni++;"
+                // v1.4.37-beta24 (P2) — THE PSEUDO-BG LAW: a photo set
+                // as a ::before/::after background (the daily-star
+                // thumbnail shape) never matched the element-level scan —
+                // the pseudo's pixels inverted while the element's own
+                // background read none. The class on the ELEMENT covers
+                // its pseudos (filters inherit down).
+                + "function bgUrlEl(e){try{var cs=getComputedStyle(e);"
+                + "if(cs.backgroundImage&&cs.backgroundImage.indexOf('url(')>=0)return true;"
+                + "var pb=getComputedStyle(e,'::before').backgroundImage;"
+                + "if(pb&&pb.indexOf('url(')>=0)return true;"
+                + "var pa=getComputedStyle(e,'::after').backgroundImage;"
+                + "return !!(pa&&pa.indexOf('url(')>=0);}catch(x){return false}}"
+                + "function both(e){try{"
+                + "if(bgUrlEl(e)){e.classList.add(NI);n++;cnt.ni++;"
                 + "if(bgUiIcon(e)){e.classList.add(IC);cnt.ic++;}}}catch(x){}"
                 // v1.4.37-beta20 (P4): late-added form fields get their
                 // island in the observer sweep too (SPA login dialogs)
@@ -2328,16 +2382,24 @@ public class MediaHook {
                 + "parityEl(e,ancInv(e),null);}"
                 + "var all=document.body?document.body.querySelectorAll('*'):[];"
                 + "var i=0;"
-                + "function pinEl(e){try{var cs=getComputedStyle(e);var b=cs.backgroundImage;"
-                + "if(b&&b.indexOf('url(')>=0){e.classList.add(NI);n++;cnt.ni++;"
+                + "function pinEl(e){try{"
+                + "if(bgUrlEl(e)){e.classList.add(NI);n++;cnt.ni++;"
                 + "if(bgUiIcon(e)){e.classList.add(IC);cnt.ic++;}}}catch(x){}}"
                 // ================= v1.4.37-beta20 (P4) THE INPUT ISLAND PASS =================
                 // (bounded, runs once after the walk + in the observer
-                // sweep for late fields): every TEXT-bearing form field
-                // gets the light island (the typing layers read computed
-                // colors, not filtered pixels — see the INPUT ISLAND LAW in
-                // darkFallbackCss). Buttons/checkboxes/radios and friends
-                // carry no typing; they keep their page rendering.
+                // sweep for late fields): every TEXT-bearing form field gets
+                // the island (the typing layers read computed colors, not
+                // filtered pixels — see the INPUT ISLAND LAW in
+                // darkFallbackCss). v1.4.37-beta24 (P2) — THE SMART PAIR:
+                // the field's own EFFECTIVE GROUND LUMINANCE picks the
+                // typing pair — a LIGHT ground pins __boltL (dark text), a
+                // DARK ground pins __boltD (white text); NO ground is ever
+                // forced. An opaque field reads its own computed
+                // backgroundColor (the counter-invert lands it at face
+                // value); a transparent field walks up to the nearest
+                // opaque ancestor and rides its INVERTED luminance (the
+                // html inversion darkens a light page — the field shows
+                // dark, so the text goes white).
                 + "var ifDone=0;"
                 + "function isTextField(el){try{var t=el.tagName;"
                 + "if(t==='TEXTAREA'||t==='SELECT')return true;"
@@ -2347,10 +2409,34 @@ public class MediaHook {
                 + "||ty==='tel'||ty==='url'||ty==='number'||ty==='date'"
                 + "||ty==='datetime-local'||ty==='month'||ty==='time'||ty==='week';"
                 + "}catch(x){return false}}"
+                // THE GROUND WALK: returns the field's effective ground
+                // luminance. own=true -> the element's own opaque bg;
+                // own=false -> the nearest opaque ancestor's bg INVERTED
+                // (the html-level inversion it shows through).
+                + "function groundLum(el){try{"
+                + "var e=el, hops=0;"
+                + "while(e&&e.nodeType===1&&hops<12){hops++;"
+                + "var cs=getComputedStyle(e);"
+                + "var l=lumOf(cs.backgroundColor);"
+                + "if(l!==null){return {lum:l,own:(e===el)};}"
+                + "e=e.parentElement;}"
+                + "return null;}catch(x){return null}}"
                 + "function inputFix(el){try{"
                 + "if(!isTextField(el))return;"
-                + "if(el.classList.contains(IF))return;"
-                + "el.classList.add(IF);ifDone++;cnt.ifield=(cnt.ifield||0)+1;"
+                + "var first=!el.classList.contains(IF);"
+                + "if(first){el.classList.add(IF);ifDone++;"
+                + "cnt.ifield=(cnt.ifield||0)+1;}"
+                + "var g=groundLum(el);"
+                + "if(g){var lum=g.own?g.lum:(1-g.lum);"
+                + "var dark=(lum<0.5);"
+                + "if(dark){el.classList.add('__boltD');"
+                + "el.classList.remove('__boltL');}"
+                + "else{el.classList.add('__boltL');"
+                + "el.classList.remove('__boltD');}"
+                // the census counts FIRST decisions only (the pair
+                // re-evaluates on every pass; the counters do not)
+                + "if(first){if(dark)cnt.idark=(cnt.idark||0)+1;"
+                + "else cnt.ilight=(cnt.ilight||0)+1;}}"
                 + "}catch(x){}}"
                 + "function inputPass(){try{"
                 + "if(!document.body)return;"
@@ -2474,7 +2560,8 @@ public class MediaHook {
                 + "if(!o)return '';"
                 + "return 'small='+o.small+' ic='+o.ic+' ni='+o.ni"
                 + "+' rescue='+o.rescue+' mono='+(o.mono||0)+' fi='+(o.fi||0)"
-                + "+' late='+(o.late||0)+' keep='+(o.keep||0);"
+                + "+' late='+(o.late||0)+' keep='+(o.keep||0)"
+                + "+' il='+(o.ilight||0)+' id='+(o.idark||0);"
                 + "}catch(e){return ''}})()";
     }
 
@@ -2489,11 +2576,13 @@ public class MediaHook {
                 + "var s=document.getElementById('bolt-darkcss');if(s)s.remove();"
                 // v1.4.20 — the pseudo-floor sheet rides out with the rest
                 + "var ps=document.getElementById('bolt-psfl');if(ps)ps.remove();"
-                + "var cl=document.querySelectorAll('.__boltNI,.__boltDK,.__boltIC,.__boltIF');"
+                + "var cl=document.querySelectorAll('.__boltNI,.__boltDK,.__boltIC,.__boltIF,.__boltL,.__boltD');"
                 + "for(var i=0;i<cl.length;i++){cl[i].classList.remove('__boltNI');"
                 + "cl[i].classList.remove('__boltDK');"
                 + "cl[i].classList.remove('__boltIC');"
-                + "cl[i].classList.remove('__boltIF');}"
+                + "cl[i].classList.remove('__boltIF');"
+                + "cl[i].classList.remove('__boltL');"
+                + "cl[i].classList.remove('__boltD');}"
                 // v1.4.19 — THE STROKE-FLOOR RESTORE: the walk's inline
                 // color/border-color writes are sticky, so pulling the
                 // inversion must put the ORIGINAL inline values back (the

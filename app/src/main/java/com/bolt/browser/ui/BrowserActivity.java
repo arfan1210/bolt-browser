@@ -6053,6 +6053,14 @@ public class BrowserActivity extends AppCompatActivity {
         // the switch (debounced) so a kill mid-session restores the right tab.
         tm.scheduleSave();
         Tab t = tm.tabs.get(idx);
+        // v1.4.37-beta24 (P1) — THE TUNNEL'S FOREGROUND CONTEXT follows the
+        // switch too (the shown tab's page host scopes the loopback tunnel's
+        // CONNECT verdicts; onPageStarted keeps it fresh within a tab).
+        try {
+            com.bolt.browser.util.TunnelBlock.setForegroundHost(
+                    com.bolt.browser.util.Fx.hostOf(
+                            t == null || t.url == null ? "" : t.url));
+        } catch (Throwable ignored) {}
         // v1.3.97 — PULL-TO-REFRESH IS A WEB-PAGE GESTURE. On the home/start
         // tab it has nothing to reload, yet the old listener ran a FULL
         // refreshHome() — and a drag begun on a shortcut tile (the finger
@@ -7862,6 +7870,10 @@ public class BrowserActivity extends AppCompatActivity {
             }
             // v1.3.43: bars hidden by scroll/keyboard -> the page takes the space
             if (!barsShown && barsAutoHidden) { tp = 0; bp = 0; }
+            // v1.4.37-beta24 (P3) — THE KEYBOARD-BAR LAW: while the IME
+            // holds the screen and the bar is hidden, the page owns the
+            // bottom edge (the GONE bar must not keep its inset)
+            if (kbBarHidden) bp = 0;
             // v1.3.89 — THE FULLSCREEN IME PAD rides on top of whatever the
             // bars computed: in fullscreen browsing the window NEVER resizes
             // for the keyboard (SYSTEM_UI_FLAG_FULLSCREEN defeats
@@ -8312,6 +8324,42 @@ public class BrowserActivity extends AppCompatActivity {
                             applyContentInsets(false);
                         }
                     }
+                    // v1.4.37-beta24 (P3) — THE KEYBOARD-BAR LAW (the
+                    // maintainer's ask: "when typing and the virtual
+                    // keyboard opens, currently the bottom toolbar fits
+                    // above the keyboard. I think it would be better default
+                    // to hide it when keyboard opens as it allows more
+                    // content on screen. Give an option in settings to
+                    // toggle it either way"). Default ON: the bar that
+                    // docks at the SCREEN-BOTTOM edge (the toolbar in the
+                    // classic layout, the URL bar in the flipped layout)
+                    // hides for the whole IME session and the page takes
+                    // its inset (bp=0). The v1.3.78 TRUCE survives by the
+                    // v1.3.89 precedent: ONE INSTANT inset change on the
+                    // transition (applyContentInsets(false), no animation
+                    // — the same shape the fullscreen IME pad proved in the
+                    // field); the old corpse was the ANIMATED second
+                    // resize, not the instant one.
+                    if (!com.bolt.browser.util.Fullscreen.on(this)
+                            && customView == null && prefs.kbHideBar()) {
+                        if (kb != kbBarHidden) {
+                            kbBarHidden = kb;
+                            View bottomEdgeBar = findViewById(
+                                    urlBarAtBottom() ? R.id.topbar : R.id.bottombar);
+                            if (bottomEdgeBar != null)
+                                bottomEdgeBar.setVisibility(kb ? View.GONE : View.VISIBLE);
+                            applyContentInsets(false);
+                        }
+                    } else if (kbBarHidden) {
+                        // the pref flipped mid-IME or fullscreen took over:
+                        // restore the bar, the inset pass recomputes
+                        kbBarHidden = false;
+                        View bottomEdgeBar = findViewById(
+                                urlBarAtBottom() ? R.id.topbar : R.id.bottombar);
+                        if (bottomEdgeBar != null)
+                            bottomEdgeBar.setVisibility(View.VISIBLE);
+                        applyContentInsets(false);
+                    }
                     // v1.3.78 — THE KEYBOARD TRUCE: the bars STAY while the
                     // keyboard is open. v1.3.33-77 hid them (and animated
                     // the content insets — a second, 15-frame resize of the
@@ -8331,6 +8379,11 @@ public class BrowserActivity extends AppCompatActivity {
 
     /** last keyboard state seen by the layout listener (v1.3.43). */
     protected boolean kbWasOpen = false;
+
+    /** v1.4.37-beta24 (P3) — true while the keyboard holds the screen and
+     *  the bottom-edge bar is hidden by the KEYBOARD-BAR LAW (its inset is
+     *  0 for the whole IME session). */
+    protected boolean kbBarHidden = false;
 
     /** v1.3.89 — the live fullscreen IME pad (see applyContentInsets).
      *  Zero when no keyboard is open (or not fullscreen) — the normal
@@ -9587,18 +9640,38 @@ public class BrowserActivity extends AppCompatActivity {
                 com.bolt.browser.util.DevLog.net(url, type.name(),
                         rd == null ? "allow" : (rd.isEmpty() ? "block" : "redirect:" + rd));
                 if (rd != null) {
+                    // v1.4.37-beta24 (P1) — THE TUNNEL DEFER LAW (the
+                    // "as strong as uBlock" round): a PLAIN block whose
+                    // verdict is HOST-ROOT-STABLE (the engine still says
+                    // blocked for "https://host/" — a ||host^ rule, a
+                    // plain-host list hit) returns null and rides the
+                    // loopback tunnel, whose refused CONNECT fails the
+                    // request at the CONNECTION level — the page's own
+                    // fetch() promise rejects with a real net::ERR_*,
+                    // byte-for-byte the desktop-uBlock signal (the
+                    // four-beta 3-13 percent probe-score corpse: an
+                    // intercepted response always resolves a bare fetch
+                    // at headers on this WebView build, so the probe
+                    // sites read "accessible"). PATH-shaped blocks and
+                    // every $redirect= neutered resource stay HERE (the
+                    // tunnel cannot see paths through TLS; a neutered
+                    // resource must SUCCEED). The tunnel consults the
+                    // SAME engine question (TunnelBlock.wouldRefuse) —
+                    // the two layers can never disagree.
+                    if (rd.isEmpty() && reqHost != null
+                            && com.bolt.browser.util.TunnelBlock.wouldRefuse(
+                                    BrowserActivity.this, reqHost, pageHost)) {
+                        com.bolt.browser.util.DevLog.net(url, type.name(), "defer");
+                        return null;   // the tunnel's refusal is the block
+                    }
                     // WIP 6 P5 — THE SHIELD TELEMETRY: the real blocked-request
                     // counter (the start-page pill + the arc badge read it)
                     com.bolt.browser.util.VoltStats.noteBlocked(BrowserActivity.this);
                     notePageBlock(reqHost, type, rd);   // the per-page log (hosts only — the diag law)
-                    // v1.4.37-beta20 (P1) — THE DEAD-HOST LAW: a plain
-                    // block answers as a dead host, TYPE-AWARE (the probe-
-                    // shaped OTHER/XHR requests stall the dead-host window
-                    // so the test sites' own AbortControllers fire — the
-                    // fetch rejects, the row reads blocked; typed page
-                    // resources fail fast on the gzip-poisoned stream).
-                    // A $redirect= kind still answers with its neutered
-                    // REAL resource.
+                    // v1.4.37-beta20 (P1) — THE DEAD-HOST LAW (RETIRED in
+                    // beta24: the poison's throwing stream stays for the
+                    // PATH-shaped blocks the tunnel cannot judge; see
+                    // FilterEngine.blockedResponse for the whole story).
                     return rd.isEmpty() ? FilterEngine.blockedResponse(type)
                             : redirectResponse(rd);
                 }
@@ -9733,6 +9806,23 @@ public class BrowserActivity extends AppCompatActivity {
                         "window.__boltStorageEvent=undefined;", null);
             } catch (Throwable ignored) {}
             Tab t = tabOf(view);
+            // v1.4.37-beta24 (P1) — THE TUNNEL'S FOREGROUND CONTEXT: the
+            // loopback tunnel scopes CONNECT verdicts by the page host of
+            // the visible tab (a CONNECT carries no page context — the
+            // honest approximation TunnelBlock.wouldRefuse documents).
+            try {
+                if (t != null && t == activeTab())
+                    com.bolt.browser.util.TunnelBlock.setForegroundHost(
+                            com.bolt.browser.util.Fx.hostOf(url == null ? "" : url));
+            } catch (Throwable ignored) {}
+            // v1.4.37-beta24 (P1) — THE TUNNEL INSTALL RIDES THE FIRST
+            // DOCUMENT (idempotent + cheap): a WebView now certainly
+            // exists, so the PROXY_OVERRIDE feature check answers for the
+            // real provider (the earliest safe moment to route the app's
+            // WebViews through the loopback blocker).
+            try {
+                com.bolt.browser.util.TunnelBlock.install(BrowserActivity.this);
+            } catch (Throwable ignored) {}
             if (t != null) {
                 // v1.4.19 — THE data: GUARD (the offline-error corpse's
                 // mechanism): a data: URL is never a tab's address — it is a
@@ -10420,8 +10510,18 @@ public class BrowserActivity extends AppCompatActivity {
                     if (st == activeTab()) updateBars();
                 } else {
                     try {
+                        // v1.4.37-beta24 (P6) — the base domain rides the
+                        // subframe line too (the diag law's shape — the
+                        // 18:05-18:06 field log carried 30+ bare
+                        // "ssl fail sub code=" lines from the adblock
+                        // test's dead-host probes and nothing named WHO;
+                        // with the tunnel those hosts refuse before any
+                        // TLS, so a remaining line is a REAL certificate
+                        // problem worth reading back)
                         com.bolt.browser.util.Diag.log(BrowserActivity.this,
-                                "ssl fail sub code=" + error.getPrimaryError());
+                                "ssl fail sub code=" + error.getPrimaryError()
+                                        + " host=" + com.bolt.browser.util.Fx.diagHost(
+                                                failUrl == null ? "" : failUrl));
                     } catch (Throwable ignored) {}
                 }
             } catch (Throwable ignored) {}
@@ -11345,6 +11445,18 @@ public class BrowserActivity extends AppCompatActivity {
                 else if (prefs.siteAdblock(pageHost) == 0) return null;
                 if (FilterEngine.get().blocked(url, pageHost,
                         FilterEngine.Type.OTHER, null)) {
+                    // v1.4.37-beta24 (P1) — THE TUNNEL DEFER LAW rides the
+                    // child's network pass too: a host-root-stable block
+                    // lets the tunnel's refused CONNECT fail the request
+                    // (the honest connection-level signal). The child's
+                    // own page host scopes it — the same approximation the
+                    // tunnel itself uses for the foreground tab.
+                    String reqHost;
+                    try { reqHost = u.getHost(); } catch (Throwable t) { reqHost = null; }
+                    if (reqHost != null && com.bolt.browser.util.TunnelBlock
+                            .wouldRefuse(BrowserActivity.this, reqHost, pageHost)) {
+                        return null;   // the tunnel's refusal is the block
+                    }
                     // WIP 6 P5 — the child's network-pass vetoes count too
                     com.bolt.browser.util.VoltStats.noteBlocked(BrowserActivity.this);
                     // v1.4.37-beta19 (P3) — the failed-request law rides
@@ -21094,6 +21206,11 @@ public class BrowserActivity extends AppCompatActivity {
                         all, saved),
                 prefs.adblockEnabled(), (b, on) -> {
                     prefs.setAdblock(on);
+                    // v1.4.37-beta24 (P1) — the master switch also drives the
+                    // loopback tunnel: on routes the WebViews through it, off
+                    // clears the override (the interceptor keeps blocking
+                    // either way; the tunnel only owns the CONNECT refusals)
+                    com.bolt.browser.util.TunnelBlock.apply(BrowserActivity.this);
                     reloadIfLive();
                 }));
         {

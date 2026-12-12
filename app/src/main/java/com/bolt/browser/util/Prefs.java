@@ -537,20 +537,24 @@ public class Prefs {
 
     // filter lists
     /** v1.4.37-beta23 (P2) — THE ESSENTIAL-DEFAULTS LAW: the 1-arg
-     *  default (a pref NEVER explicitly toggled) is ON only for the
-     *  essential trio — easylist, easyprivacy, peterlowe (the classic
-     *  README coverage, ~2.6 MB on disk). The beta21/22 DNS-grade
-     *  expansion (agmobile, agurltrack, agcookie, hzpro) ships DEFAULT
-     *  OFF now: the aggressive host-root tier over-blocked real
-     *  sites' functional third parties (the z.ai corpse) and the six
-     *  lists rode ~13 MB on disk (the "app size exceeding 100 MB"
-     *  report). A user who EXPLICITLY toggled a list keeps their
-     *  stored choice — setListEnabled writes the pref and the stored
-     *  value always beats the default. */
+     *  default (a pref NEVER explicitly toggled) is ON for the WHOLE
+     *  seven-list set — easylist, easyprivacy, peterlowe (the essential
+     *  trio) plus the four DNS-grade legs agmobile, agurltrack, agcookie,
+     *  hzpro. v1.4.37-beta24 (P1) — THE STRONG-DEFAULTS LAW: beta23's
+     *  essential-defaults round (the trio only) left the on-page
+     *  protection at the honest-but-weak floor, and the maintainer's
+     *  round verdict re-prioritized: "primary focus making the adblock
+     *  as strong as ublock" — with the TUNNEL BLOCK turning host-root
+     *  refusals into real connection failures, the DNS-grade legs are
+     *  the layer that carries the score (JVM-measured pure-host
+     *  coverage of the superadblocktest 482-host probe set: the trio
+     *  73 percent, all seven 94 percent). A user who EXPLICITLY toggled
+     *  a list keeps their stored choice — setListEnabled writes the
+     *  pref and the stored value always beats the default. The per-site
+     *  noAds switch and the Filter Lists screen stay the escape hatches
+     *  for any site the strong set over-blocks. */
     public boolean listEnabled(String key) {
-        boolean essential = "easylist".equals(key) || "easyprivacy".equals(key)
-                || "peterlowe".equals(key);
-        return b("list_" + key, essential);
+        return b("list_" + key, true);
     }
     public void setListEnabled(String key, boolean v) { set("list_" + key, v); }
     /** v1.4.37-beta23 (P2) — true when the user EXPLICITLY wrote this
@@ -563,6 +567,15 @@ public class Prefs {
      *  lists keep their default-on; the new two are opt-in downloads
      *  — the Brave model: a catalog, not a payload). */
     public boolean listEnabled(String key, boolean def) { return b("list_" + key, def); }
+    /** v1.4.37-beta24 (P3) — THE KEYBOARD-BAR LAW (the maintainer's ask:
+     *  "when typing and the virtual keyboard opens, currently the bottom
+     *  toolbar fits above the keyboard. I think it would be better default
+     *  to hide it when keyboard opens as it allows more content on screen.
+     *  Give an option in settings to toggle it either way"). Default ON =
+     *  the bar hides (more content); a user who wants the old docked
+     *  toolbar flips the Appearance row. */
+    public boolean kbHideBar() { return b("kbHideBar", true); }
+    public void setKbHideBar(boolean v) { set("kbHideBar", v); }
     public JSONArray customLists() { return customLists; }
     public void saveCustomLists() { set("customLists", customLists); }
 

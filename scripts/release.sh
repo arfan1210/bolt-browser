@@ -1053,6 +1053,16 @@ python3 scripts/test_v1442.py
 # voice model (moonshine-tiny, transformers 3.7.6 ESM, ~32 MB), the wave
 # spectrum, and THE MENTION LAW (the @match contributor mystery closed).
 python3 scripts/test_v1443.py
+
+# ---- v1.4.37-beta24 — THE TUNNEL-BLOCK GATE (the 116th rung) ----
+# The loopback proxy (a blocked host's CONNECT refuses at the connection
+# level — the honest net::ERR_* a desktop blocker gives; the four-beta
+# 3-13-percent probe-score corpse dies), the strong defaults (all seven
+# lists on; the prune retired), the smart island (no artificial grounds),
+# the odd-count image law + the pseudo-bg law + the area-weighted probe,
+# the keyboard-bar law (+ its Appearance row), the voice mirror ladder +
+# the lightning spectrum + the beta23 mention repair.
+python3 scripts/test_v1444.py
 mark gates
 fi
 

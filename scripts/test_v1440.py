@@ -2,7 +2,7 @@
 """test_v1440.py — the v1.4.37-beta20 gate (THE AD-BLOCK VERDICT ROUND +
 THE SNAP-PANEL ROUND + THE EDITABLE-DEVTOOLS ROUND + THE DARK-INPUT ROUND +
 THE STALL-BUDGET PERF ROUND + THE SMART-GROUPS/SITE-BOOST QoL ROUND;
-versionCode 170 / versionName "1.4.37-beta23"). The maintainer's round asks:
+versionCode 171 / versionName "1.4.37-beta24"). The maintainer's round asks:
 
   A  P1 — THE AD-BLOCK VERDICT (the field corpse: "the adblock test is
      still terrible, with all the filters on, it only blocks 12%.
@@ -253,18 +253,20 @@ need("THE INPUT ISLAND LAW" in MH and ".__boltIF{filter:invert(1) hue-rotate(180
      " contrast(0.9524)!important;" in MH,
      "text fields counter-invert to the known island pair")
 # 2026-12-12 (v1.4.37-beta23 re-point): THE DARK ISLAND REPAIR — the
-# beta20 light island (white ground + dark text, the white rectangle the
-# maintainer reported on Google's search box) flipped to the STANDARD
-# dark-theme pair: #202124 ground, WHITE text/caret/fill, #9aa0a6
-# placeholder, the dark autofill shadow. The counter-invert filter stays.
-need("caret-color:#ffffff!important" in MH
-     and "-webkit-text-fill-color:#ffffff!important" in MH
-     and "background-color:#202124!important" in MH
+# beta20 light island flipped to the forced #202124 pair.
+# 2026-12-12 (v1.4.37-beta24 re-point): THE SMART ISLAND — the maintainer's
+# verdict ("I don't want any extra artificial background at all… shift to
+# black text and white text for blackish background") retired EVERY forced
+# ground: the typing pair now follows the field's own ground luminance
+# (__boltL dark text on light grounds / __boltD white text on dark
+# grounds; the groundLum walk) — pinned in test_v1444.py section C.
+need(".__boltIF.__boltL{color:#202124" in MH
+     and ".__boltIF.__boltD{color:#ffffff" in MH
      and ":-webkit-autofill" in MH,
-     "the island forces the STANDARD dark pair: white caret + text-fill "
-     "+ fill on the #202124 ground + the autofill overlay")
-need(".__boltIF::placeholder" in MH,
-     "the placeholder rides the island")
+     "the island's typing pair follows the ground (the beta24 smart law)")
+need("__boltIF.__boltL::placeholder" in MH
+     and "__boltIF.__boltD::placeholder" in MH,
+     "the placeholder rides both pairs of the island")
 print("D2. THE ISLAND WALK")
 need("isTextField" in MH and "inputPass" in MH
      and "inputFix" in MH and "j<400" in MH,
@@ -303,9 +305,9 @@ need("Apply CSS now" in BA,
 print()
 print("F. THE VERSION PINS")
 print("-" * 64)
-need("versionCode 170" in GRADLE, 'versionCode 170 (app/build.gradle)')
-need('versionName "1.4.37-beta23"' in GRADLE,
-     'versionName "1.4.37-beta23" (app/build.gradle)')
+need("versionCode 171" in GRADLE, 'versionCode 171 (app/build.gradle)')
+need('versionName "1.4.37-beta24"' in GRADLE,
+     'versionName "1.4.37-beta24" (app/build.gradle)')
 
 print()
 if FAILS:

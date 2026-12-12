@@ -191,68 +191,69 @@ public class ProbeHostsGateTest {
         }
     }
 
-    /** v1.4.37-beta23 (P2) — THE HONEST-SCORE RE-POINT (the maintainer:
-     * "bypassing the test for a high score is meaningless for me").
-     * TWO bars now, both ENGINE-only (the net-guard wrapper that
-     * inflated the probe read is retired):
-     *   (a) THE DEFAULT BAR — the ESSENTIAL TRIO (easylist +
-     *       easyprivacy + peterlowe, the beta23 honest defaults)
-     *       measured 74 percent of the 482 hosts (JVM, 2026-12-12) —
-     *       the bar pins >= 72 with drift room. This is the number a
-     *       fresh install honestly carries; no theater stands behind
-     *       it.
-     *   (b) THE CAPABILITY BAR — the same engine with the four opt-in
-     *       legs explicitly enabled (the aggressive tier a user can
-     *       turn on in Filter Lists): >= 90 percent stands (the
-     *       beta21 measured 92.5; the explicit set keeps the
-     *       capability honest).
-     * A probe-site fetch may still resolve at headers (the WebView
-     * client API has no cancel — the honest limit every WebView-only
-     * blocker shares); the on-page test score can read BELOW these
-     * engine numbers and that is the truth, not a regression. */
+    /**
+     * v1.4.37-beta24 (P1) — THE TUNNEL-BLOCK RE-POINT (the "as strong as
+     * uBlock" round). THREE bars now, all ENGINE (the interceptor defers
+     * host-root-stable blocks to the loopback tunnel whose refused CONNECT
+     * is the honest connection-level signal; the tunnel asks the SAME
+     * engine the host-root question):
+     *   (a) THE STRONG DEFAULT BAR — the SEVEN-list default set (beta24's
+     *       strong-defaults law; the beta23 trio-only era is retired),
+     *       judged by the TUNNEL'S OWN question (the host-root URL — the
+     *       only shape a CONNECT can answer). Measured: the trio 73%,
+     *       all seven 94% (JVM, 2026-12-12) — the bar pins >= 88 with
+     *       drift room. THIS is the number the on-page test reads.
+     *   (b) THE FULL VERDICT BAR — the same seven-list set, the full
+     *       verdict over the site's own three path shapes (>= 90 stands;
+     *       the measured era number is 92.5 — the interceptor's
+     *       path-rule half).
+     *   (c) THE OVER-BLOCK GUARD — unchanged (known-clean third-party
+     *       hosts stay allowed on every path shape; clean_hosts test).
+     */
     @Test
     public void engine_blocks_the_honest_bars() throws Exception {
         Context cx = (Context) org.robolectric.RuntimeEnvironment.getApplication();
-        // v1.4.37-beta22 (P1) — the six big lists left the APK (the size
-        // round); the gate seeds the REAL snapshots into the REAL
-        // first-run-fetch path (filesDir/filters/builtin_<key>.txt —
+        // the real first-run-fetch path (filesDir/filters/builtin_<key>.txt —
         // exactly what a fresh install downloads), then the real load()
         com.bolt.browser.adblock.TestFilterSeed.seed(cx);
+        com.bolt.browser.adblock.TestFilterSeed.seedOptIns(cx);
         com.bolt.browser.adblock.FilterEngine eng =
                 com.bolt.browser.adblock.FilterEngine.get();
-        com.bolt.browser.util.Prefs p = com.bolt.browser.util.Prefs.get(cx);
 
-        // ---- (a) the DEFAULT bar: the essential trio, default prefs ----
-        eng.load(cx);   // the real list parse (the honest defaults)
+        // ---- (a) THE STRONG DEFAULT BAR: the tunnel's host-root question
+        eng.load(cx);   // the real list parse (the strong seven-set defaults)
         settle(eng);
-        assertTrue("the engine loaded with rules (the essential trio parses)",
+        assertTrue("the engine loaded with rules (the seven-list set parses)",
                 eng.ruleCount() > 50_000);
-        int defPct = measure(eng);
-        System.out.println("probe gate (defaults): " + defPct + " pct");
-        assertTrue("the ESSENTIAL TRIO (the honest beta23 defaults) blocks "
-                        + ">= 72 percent of superadblocktest's 482 hosts "
-                        + "(got " + defPct + " percent — the measured era "
-                        + "number is 74; below it means the default set "
-                        + "lost real rules)",
-                defPct >= 72);
+        int rootPct = measureRoot(eng);
+        System.out.println("probe gate (tunnel roots): " + rootPct + " pct");
+        assertTrue("the STRONG DEFAULT set blocks >= 88 percent of the 482 "
+                        + "hosts on the TUNNEL'S host-root question (got "
+                        + rootPct + " percent — the measured era number is "
+                        + "94; the on-page score reads THIS bar through the "
+                        + "refused CONNECTs)",
+                rootPct >= 88);
 
-        // ---- (b) the CAPABILITY bar: the four opt-in legs on ----
-        for (String key : FilterEngine.OPTIN_LEGACY_KEYS)
-            p.setListEnabled(key, true);
-        TestFilterSeed.seedOptIns(cx);
-        eng.load(cx);
-        settle(eng);
-        int capPct = measure(eng);
-        System.out.println("probe gate (opt-ins on): " + capPct + " pct");
-        assertTrue("the OPT-IN capability set blocks >= 90 percent of the "
-                        + "482 hosts (got " + capPct + " percent — the "
-                        + "measured era number is 92.5)",
-                capPct >= 90);
-        // restore the default prefs (the suite shares one sandbox)
-        for (String key : FilterEngine.OPTIN_LEGACY_KEYS)
-            p.setListEnabled(key, false);
-        eng.load(cx);
-        settle(eng);
+        // ---- (b) THE FULL VERDICT BAR: the interceptor's question
+        int fullPct = measure(eng);
+        System.out.println("probe gate (full verdict): " + fullPct + " pct");
+        assertTrue("the SEVEN-LIST set blocks >= 90 percent of the 482 hosts "
+                        + "on the full verdict (got " + fullPct
+                        + " percent — the measured era number is 92.5)",
+                fullPct >= 90);
+    }
+
+    /** the tunnel's own question: the host-root URL (the shape a CONNECT
+     *  can answer — the only coverage the refused-CONNECT layer reads). */
+    private static int measureRoot(FilterEngine eng) {
+        int full = 0;
+        for (String host : PROBE_HOSTS) {
+            String url = "https://" + host + "/?tunnel=1";
+            String rd = eng.verdict(url, "superadblocktest.com",
+                    com.bolt.browser.adblock.FilterEngine.typeFromUrl(url), null);
+            if (rd != null) full++;
+        }
+        return full * 100 / PROBE_HOSTS.length;
     }
 
     private static int measure(FilterEngine eng) {

@@ -2336,6 +2336,15 @@ n     *  single background thread (8 s timeouts, ≤4 MB, downsampled to ≤512 
                 java.util.List<String> siteRules = p.siteFilters(pageHost);
                 if (com.bolt.browser.adblock.FilterEngine.get()
                         .blocked(url, pageHost, inferType(request), siteRules)) {
+                    // v1.4.37-beta24 (P1) — THE TUNNEL DEFER LAW rides the
+                    // media tab's background surface too: a host-root-stable
+                    // block returns null and the loopback tunnel's refused
+                    // CONNECT fails the request at the connection level (the
+                    // honest net::ERR_* the page can read).
+                    if (com.bolt.browser.util.TunnelBlock.wouldRefuse(
+                            MediaControlService.this, reqHost, pageHost)) {
+                        return null;   // the tunnel's refusal is the block
+                    }
                     // v1.4.37-beta19 (P3) — THE FAILED-REQUEST LAW: the
                     // media tab's background surface fails the request like
                     // the main client does (the empty-stub corpse is dead

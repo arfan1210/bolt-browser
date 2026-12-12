@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """repin_gates_1443.py — THE STANDING SWEEP for the v1.4.37-beta23 build:
 re-points every gate file's version pins from 169/1.4.37-beta22 to
-170/1.4.37-beta23 in every shape they were ever written (the plain pins,
+171/1.4.37-beta24 in every shape they were ever written (the plain pins,
 the regex-escaped names, the group-compare forms and the paired message
 labels), then slides every About-changelog INDEX pin one slot down (the
 beta23 entry landed at [0] — the standing one-slot law). Follows the
@@ -99,7 +99,7 @@ def main():
         # the paired message shapes (longest FIRST, the 1437i law).
         # THE DIGIT-LOOKAHEAD GUARD (the beta233 lesson, 2026-12-12): the
         # bare replace matched the PREFIX of an already-replaced newer
-        # name ("169 / 1.4.37-beta2" prefixes "169 / 1.4.37-beta23",
+        # name ("169 / 1.4.37-beta2" prefixes "169 / 1.4.37-beta24",
         # appending a stray digit) — a match only counts when the next
         # character is NOT a digit.
         for suffix in ["-beta22", "-beta21", "-beta20", "-beta19",

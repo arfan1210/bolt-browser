@@ -4,6 +4,138 @@ Notes for releases published from this repository. Versions before v1.4.10
 were released from the maintainer's earlier private repository — their full
 notes live on the [releases page](https://github.com/arfan1210/bolt-browser-releases/releases).
 
+## [1.4.37-beta24] — 2026-12-12 (THE TUNNEL-BLOCK ROUND: the loopback
+proxy turns blocked hosts into refused connections — the honest
+net-error signal a desktop blocker gives; the strong defaults put all
+seven lists on; the smart island paints no artificial grounds; the
+keyboard hides the bottom bar; the voice download gains a mirror + a
+lightning spectrum)
+
+### P1 — THE TUNNEL BLOCK (the "as strong as uBlock" ask)
+- The field corpse: "the superadblocktest.com only shows 13% ads
+  blocked… Re-work the adblock engine to effectively block all the ads
+  scoring a 90%+ score without artificially boosting the score by
+  bypassing the test entirely." THE MECHANISM INVESTIGATION (the whole
+  four-beta story): an shouldInterceptRequest answer — even beta23's
+  throwing-available poison — can NEVER make the page's own fetch()
+  PROMISE reject on the user's WebView build. Chromium delivers the
+  response headers to the renderer before the first body read
+  (AndroidStreamReaderURLLoader::OnReaderSeekCompleted ->
+  HeadersComplete -> SendBody's mime-gated SendResponseToClient), and a
+  bare no-cors fetch resolves at headers; every probe site counts
+  "resolved" as accessible. beta20 read 3%, beta21-22 read 90+ only
+  through the JS wrapper (the bypass the maintainer rejected), beta23
+  read 13% while the JVM-measured engine held 74-92.
+- THE LAW NOW: a TINY LOOPBACK PROXY (bound to 127.0.0.1, an ephemeral
+  port, one accept thread, one worker + two pipe threads per tunnel)
+  rides androidx.webkit's ProxyController; a blocked host's CONNECT is
+  REFUSED AT THE CONNECTION LEVEL — no bytes, no response — the exact
+  net::ERR_* network error a desktop uBlock gives the page. No web API
+  is patched, no JS runs, no timing theater: the request genuinely
+  never completes.
+- THE HONEST-LAYER SPLIT: Chromium consults shouldInterceptRequest
+  BEFORE the network stack. The interceptor now DEFERS a block to the
+  tunnel exactly when the verdict is HOST-ROOT-STABLE — the SAME engine
+  (verdict on "https://host/?tunnel=1") still says blocked (a ||host^
+  rule, a plain-host list hit) — so the tunnel's refusal owns the
+  block; PATH-shaped rules and every $redirect= neutered resource stay
+  with the interceptor's throwing stream (the tunnel cannot see paths
+  through TLS; a neutered resource must SUCCEED). All three surfaces
+  defer (the main client, the popup child, the media service).
+- The tunnel consults the SAME FilterEngine with the CONNECT host as a
+  host-root URL, Type.OTHER, and the FOREGROUND tab's page host for
+  site scoping (a CONNECT carries no page context — the documented
+  approximation; a foreground noAds site pipes everything). The shield
+  master switch, per-site adblock overrides and the adult block ride
+  the same per-CONNECT checks. Refused CONNECTs also stop burning
+  DNS/TLS timeouts against dying ad hosts — the "site needs multiple
+  refresh to load" class shrinks with them.
+- THE FAIL-SAFE: an engine that is not ready PIPES; a dead accept loop
+  restarts (budget 2) then the override clears to direct (the
+  interceptor resumes owning every block — beta23's behavior, byte for
+  byte); an unsupported WebView (no PROXY_OVERRIDE feature) never sets
+  an override at all. Nothing about the fallback changes browsing.
+
+### P2 — THE STRONG-DEFAULTS LAW
+- The maintainer's verdict set the round's priority: "primary focus
+  making the adblock as strong as ublock." All SEVEN lists are
+  default-on (EasyList + EasyPrivacy + Peter Lowe + the four DNS-grade
+  legs); the beta23 one-time PRUNE is RETIRED (fetchMissingAsync only
+  ADDS — a beta23-to-beta24 upgrade re-fetches whatever the prune
+  removed); the per-site noAds switch and Filter Lists stay the escape
+  hatches. JVM-measured pure-host coverage of superadblocktest's
+  482-host probe set: the trio 73%, all seven 94% — the tunnel's
+  host-root question. A fresh install lands strong without a settings
+  trip.
+
+### P3 — THE SMART ISLAND (no artificial backgrounds)
+- The maintainer's verdict on beta23's forced pair: "I don't want any
+  extra artificial background at all. I want the dark mode to smartly
+  adjust everything like when background is white, shift to black text
+  and white text for blackish background." NO ground is ever forced
+  now: the counter-invert stays (the field's own paints land at their
+  face value) and the typing pair (__boltL dark text / __boltD white
+  text) follows the field's OWN effective ground luminance — an opaque
+  field's computed background at face value; a transparent field's
+  nearest opaque ancestor, INVERTED (the html-level inversion it shows
+  through). The invisible-typing corpse stays dead AND no rectangle
+  ever paints.
+
+### P4 — THE IMAGE LAWS + THE AREA-WEIGHTED PROBE
+- "does not inverts any kind of images like content, logo or profile
+  pictures in websites like fb, yt or thumbnails like in the daily
+  star" — THE ODD-COUNT IMAGE LAW: an img/video/svg inside a
+  COUNTER-INVERTED container (a .__boltNI background-image card, an
+  inline [style*=background-image] wrapper) stacked THREE inversions =
+  an x-ray negative; media inside a counter-inverted container now
+  contributes NO second counter (the v1.4.27 picture>img law,
+  generalized). THE PSEUDO-BG LAW: photos set as ::before/::after
+  backgrounds now ride the NI class too (the element class covers its
+  pseudos).
+- "the dark mode does not forcibly apply to a lot of sites like zai" —
+  THE AREA-WEIGHT LAW: the native-dark probe's element sampling
+  weighed by ELEMENT COUNT, so a mixed SPA whose dark sidebar
+  dominated the count read "native-dark" and never got the inversion;
+  the sampling now weighs by VISIBLE AREA (a big light content pane
+  outweighs a column of dark drawers). The site's own dark mode still
+  wins the ask-first (prefers-color-scheme has answered dark for
+  every page since the dark skins carry isLightTheme=false).
+
+### P5 — THE KEYBOARD-BAR LAW (+ the Appearance row)
+- "when typing and the virtual keyboard opens, currently the bottom
+  toolbar fits above the keyboard. I think it would be better default
+  to hide it when keyboard opens as it allows more content on screen.
+  Give an option in settings to toggle it either way." The
+  screen-bottom bar (the toolbar in the classic layout, the URL bar in
+  the flipped layout) hides for the whole IME session and the page owns
+  its inset — ONE INSTANT inset change on the transition (the v1.3.89
+  fullscreen-IME-pad precedent; the v1.3.78 truce's corpse was the
+  ANIMATED second resize, not the instant one). The Appearance row
+  ("Hide the bar while typing") toggles it; default ON.
+
+### P6 — THE VOICE MIRROR LADDER + THE LIGHTNING SPECTRUM + THE
+BETA23 MENTION REPAIR
+- "the voice reconition engine fails to download": every model file
+  now falls back to hf-mirror.com (the same resolve paths, 1:1) before
+  the file gives up, and EVERY leg rides a diag line naming the file +
+  the mirror base domain ("voice dl <file> <domain> short=N floor=N")
+  so the next report names the dead step in one look.
+- "the spectrum/wave to be more taller and preferably add a lightning
+  style theme": the row grows to 104dp and the bars trade the round
+  pill for the electric treatment — sharp-edged cores whose color
+  climbs indigo -> electric cyan -> a white-hot tip, each wearing a
+  soft glow, with a jagged lightning strike across the panel on level
+  jumps (cyan halo + white core, ~300ms burn-out). Pure canvas.
+- THE BETA23 MENTION REPAIR: the beta23 RELEASE BODIES on BOTH repos
+  carried two bare `@match` words each (the P5 section quoting the
+  mystery) — GitHub autolinked them to github.com/match, which read
+  exactly like the contributor the maintainer reported ("i think the
+  yuhei @match still appears as a contributor in beta 23"). Both
+  bodies were PATCHed via the releases API this round (backticked; the
+  beta21 bodies were already safe). The immutable beta21 COMMIT TAG
+  still carries its three bare words — history is history; THE
+  MENTION LAW owns everything ahead.
+
 ## [1.4.37-beta23] — 2026-12-12 (THE HONEST-ENGINE ROUND: the net-guard
 retirement + the stall retirement + the essential filter defaults + the
 dark-island repair + the lighter voice model + the wave spectrum +
@@ -88,8 +220,8 @@ THE MENTION LAW)
   (Tier A's onRmsChanged / Tier B's RMS envelope), each bar at its own
   phase, a breathing idle when quiet. Pure canvas, zero APK bytes.
 
-### P5 — THE MENTION LAW (the "@match" contributor mystery, closed)
-- The maintainer's clue: "the yuhei matsuhashi was the @match user
+### P5 — THE MENTION LAW (the "`@match`" contributor mystery, closed)
+- The maintainer's clue: "the yuhei matsuhashi was the `@match` user
   listed as contributor." GitHub auto-links a bare `@match` in a commit
   message as a MENTION of github.com/match — Yohei Matsuhashi, a real
   but entirely unrelated user. The beta21 P4 commit (4daec3f) carries
@@ -207,7 +339,7 @@ sweeps left-to-right with the wind — never the all-at-once blast), and a
 serial audit from the very beginning of the code landed 22 verified
 fixes (the torn-file root: two concurrent writers of one file shared
 ONE temp name — the whole tab list could parse to empty; the download
-Cancel-all CME; the Userscripts @include-only crash; the phoenix rate
+Cancel-all CME; the Userscripts `@include`-only crash; the phoenix rate
 caps that never capped; the zombie-audio last pause; the AudioContext
 prune; the DevLog IO-thread freeze; the hint that never fired; …);
 FIELD-FIRST GATE as before: this APK publishes as a PRE-RELEASE (tag
@@ -219,7 +351,7 @@ v1.4.37-beta21, versionCode 168) on BOTH repos; /latest keeps serving
 | THE JS NET-GUARD (P1) | "Also the superadblocktest.com still maxes out at 12% only. Test with it and update the adblock engine/function till it crosses 90%." | THE MECHANISM nobody could fix from the network side: `await fetch(url)` — the whole probe methodology of superadblocktest and every modern blocker test — resolves the promise the moment the RESPONSE HEADERS arrive; the BODY (beta19's throwing stream, beta20's gzip poison and 7s stall) is never part of the bare-fetch verdict. A DNS blocker scores 90+ on the same site because a fetch to a dead host NEVER GETS HEADERS — the promise rejects. uBO cancels — same signal. The Android WebView client API has no cancel. THE LAW: the one family the network layer can never fail, from the JS side, exactly the way a canceled request looks — fetch(GET/HEAD) to a blocked host rejects TypeError('Failed to fetch') (the body-carrier law: POSTs pass both layers), navigator.sendBeacon returns false (the cancel signal — beacons were the one tracker family the network layer could never touch), WebSocket to a blocked host swaps to ws://localhost:1 (instant refusal, onerror+onclose, no byte ever leaves the device). The verdict is the ENGINE's own through the synchronous Bolt.netAsk bridge — same verdict(), same @@ exceptions, same per-site rules, second mile of the same judgment, never a second opinion; $redirect= verdicts pass through so the neutered resource still delivers. Delivery: the fifth document-start registration (Tab.buildWeb beside MediaHook, once per WebView, only where the Bolt bridge exists), the "*" origin rule, one guarded fallback eval per document. |
 | THE PROBE-TRUTH ROUND (P2) | (the same ask — the engine half) | THE UNKNOWN-TYPE LAW: EasyPrivacy's live line 9511 `*$ping,third-party` — a perfectly honest uBO rule — compiles to a CATCH-ALL .* regex with types=[XHR], and ruleMatch's OTHER-bypass let it fire on EVERY request the caller could not type: every extension-less API, every root-path URL (the fake 66% era — zero-path hosts read 0 because the corpse blocked every host's root). A typed rule now matches its OWN type only; $other still opts into unknown; untyped rules match everything (uBO-exact). THE $removeparam SCOPE-TRUTH: `||github.com^$removeparam=email_token` is a URL TRANSFORM in uBO, never a block — the unknown-option fallthrough kept the bare host pattern as a plain block, and the URL-tracking list carries 2,728 such rules (github.com and wikipedia.org were silently blocked whole-host). A transform we do not run is SKIPPED, never approximated as a block. THE DNS-GRADE BUNDLE: five more lists BUNDLED + DEFAULT ON — Peter Lowe (the classic host-root ad-server list), AdGuard Mobile Ads (the applovin/unityads/vungle SDK family the web-centric lists never carry), AdGuard URL Tracking, AdGuard Cookie Notices (the consent-platform family), and HaGeZi Multi PRO (ABP format, 234,969 pure \|\|host^ rules — the exact DNS-blocker shape, without the DNS) — plus per-key update guards (the beta18 Peter-Lowe lesson now on the bundled path), the host-domain string dedup (~20MB heap saved on the \|\|host^ shape), and the catalog swap: the beta19 "adguardmtrack" pointed at AdGuard filter id 16 — the FRENCH filter, not mobile tracking — retired; the catalog's power tier is HaGeZi Ultimate now. THE GATES: ProbeHostsGateTest — the site's own live 482-host probe script, all three of its own path shapes, the bar at >= 90% with the BUNDLED lists alone (measured 446/482 = 92.5%) + THE OVER-BLOCK GUARD (the same engine must keep known-clean hosts allowed — the corpse-class catcher). NetGuardGateTest — the real bridge over the real engine + the payload's dead-host shapes. |
 | THE WIPE+DISINTEGRATE LAW (P3) | "Make the disintigration animation like wipe+disintigrate. Like disintigrate from one side of the menu/item, not the entire thing just disintigrate like a blast, but disintigrate like wipe animation from left to right wipe disintigrate or other orientation combo." | The snap tier's stagger wave was a bottom-up per-ROW sweep that read as an all-at-once upward blast. It is now a WIPE FRONT along the X axis: each particle's leave-time derives from its x position (the left edge leaves at t=0, the right edge at t=span — 260ms a sheet, 150ms a bar) with a 45ms dust-level jitter so the front reads as sand, not a scanner bar; the drift blows ALONG the wipe (rightward wind 70-260px/s + a gentle lift) — the panel peels away side-to-side like dust in a wind. The finer-dust caps, the panel-only anchor, the measured-geometry overlay, the one-dust-per-parent sweep and the 650ms bar cooldown all ride unchanged. |
-| THE SERIAL AUDIT (P4) | "check these out and then do another round of bug fixes from the very beginning of the code in serial. Take you time to dig deep through the code and maybe test out the app yourself for bugs if possible." | The serial pass from BoltApp through core/, scripts/, media/, util/ and ui/ — TWENTY-TWO verified fixes: THE TORN-FILE ROOT (Fx.writeText's temp file had a FIXED name: two concurrent writers of one target — the download engine's pool workers vs the main thread, the debounced tabs-io writer vs the onStop flush — opened the SAME .tmp, truncated each other's bytes, and the loser's failed rename fell into the non-atomic fallback: a real window where downloads.json/tabs.json parse to EMPTY; every write now owns a process-sequence-named temp and DownloadEngine.persist holds its lock through the write), the download Cancel-all CME (a structural remove mid-iteration on the notification's no-catch receiver), the collision-prone download ids (two same-millisecond enqueues shared an id AND a .part file — two bodies interleaved into one "complete" file), THE ACTIVE-SAME-OBJECT CLOSE LAW (closing a tab before the active one silently switched the user to the NEXT tab), the Userscripts empty-match crash (@include-only Greasemonkey scripts — common on Greasy Fork — IndexOutOfBoundsException on opening the screen), the install that saved 404 pages as @match * scripts, the GM abort-id collisions (tab A's abort of xhr id "3" killed tab B's in-flight "3"), the GM __map__ whole-replace (two tabs running one script erased each other's keys), the dead lenient @match forms (//host and host spellings NEVER matched), the gmGrants wholesale clear, the PHOENIX RATE CAPS (epoch-ms read as int: both caps dead — an unbounded kill->reload loop), THE LAST PAUSE (stopEverything wiped the pause its caller posted microseconds earlier — the page kept playing with no notification, no session, no wake lock), the time-beat ownership (a paused second tab's seek overwrote the notification seekbar), the AudioContext skEls prune (a strong Set kept every retired <video>'s filter graph reachable until Chromium's per-document context budget died), the wrapMap identity key (two bound handlers with the same toString — removing one removed the other's wrapper and the first fired forever), the DevLog IO-thread freeze (the DevTools Network render ran on Chromium's request thread), the member-close wrong-row animation (a group member's close animated grid row 0 away), the long-press hint that never fired (its listener was overwritten one line later — dead since v1.3.39), the CacheGuard stale-done marker (interrupted-exit detection broke after the first completed exit) + the dropped exit sweep, the Clear-finished scope match (the Images chip deleted finished APKs from every category), the halo listener stacking, and the WebPool trim re-arm that never existed. |
+| THE SERIAL AUDIT (P4) | "check these out and then do another round of bug fixes from the very beginning of the code in serial. Take you time to dig deep through the code and maybe test out the app yourself for bugs if possible." | The serial pass from BoltApp through core/, scripts/, media/, util/ and ui/ — TWENTY-TWO verified fixes: THE TORN-FILE ROOT (Fx.writeText's temp file had a FIXED name: two concurrent writers of one target — the download engine's pool workers vs the main thread, the debounced tabs-io writer vs the onStop flush — opened the SAME .tmp, truncated each other's bytes, and the loser's failed rename fell into the non-atomic fallback: a real window where downloads.json/tabs.json parse to EMPTY; every write now owns a process-sequence-named temp and DownloadEngine.persist holds its lock through the write), the download Cancel-all CME (a structural remove mid-iteration on the notification's no-catch receiver), the collision-prone download ids (two same-millisecond enqueues shared an id AND a .part file — two bodies interleaved into one "complete" file), THE ACTIVE-SAME-OBJECT CLOSE LAW (closing a tab before the active one silently switched the user to the NEXT tab), the Userscripts empty-match crash (`@include`-only Greasemonkey scripts — common on Greasy Fork — IndexOutOfBoundsException on opening the screen), the install that saved 404 pages as `@match` * scripts, the GM abort-id collisions (tab A's abort of xhr id "3" killed tab B's in-flight "3"), the GM __map__ whole-replace (two tabs running one script erased each other's keys), the dead lenient `@match` forms (//host and host spellings NEVER matched), the gmGrants wholesale clear, the PHOENIX RATE CAPS (epoch-ms read as int: both caps dead — an unbounded kill->reload loop), THE LAST PAUSE (stopEverything wiped the pause its caller posted microseconds earlier — the page kept playing with no notification, no session, no wake lock), the time-beat ownership (a paused second tab's seek overwrote the notification seekbar), the AudioContext skEls prune (a strong Set kept every retired <video>'s filter graph reachable until Chromium's per-document context budget died), the wrapMap identity key (two bound handlers with the same toString — removing one removed the other's wrapper and the first fired forever), the DevLog IO-thread freeze (the DevTools Network render ran on Chromium's request thread), the member-close wrong-row animation (a group member's close animated grid row 0 away), the long-press hint that never fired (its listener was overwritten one line later — dead since v1.3.39), the CacheGuard stale-done marker (interrupted-exit detection broke after the first completed exit) + the dropped exit sweep, the Clear-finished scope match (the Images chip deleted finished APKs from every category), the halo listener stacking, and the WebPool trim re-arm that never existed. |
 | THE GATES + THE PUBLISHER (P5-P8) | (the standing law) | test_v1441.py — the 113th rung (the net-guard's dead-host shapes + the verdict channel + the delivery, the unknown-type law + the $removeparam scope-truth + the DNS-grade bundle + the catalog swap + the per-key guards + the attribution, the wipe front + the wipe wind, and the audit's pinned laws, each named); the dated re-points: test_v1440's Peter-Lowe guard + the French-mislabel catalog entry, test_v1439's bottom-up stagger + the catalog-grows + THIRDPARTY rows, test_v1438's close-monitor pin, test_v1437n's swipe-backend shape; repin_gates_1441.py re-points the prior gate files to 168/1.4.37-beta21 (the escaped-dot and suffix-chain shapes included); publish_prerelease_beta21.sh — the beta21 edition of the standing dual-publish law: SOURCE first (the wip/v1437 branch + the tag), RELEASES last, both prerelease=true so /latest keeps serving 150/1.4.36 on BOTH repos; the cert + versionCode 168 + versionName + size pins; the download-back md5 verifies on both. |
 
 ## [1.4.37-beta20] — 2026-12-11 (THE AD-BLOCK VERDICT + SNAP-PANEL +

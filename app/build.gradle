@@ -239,8 +239,29 @@ android {
         // corpse), and the mic runs the voice engine ladder (the offline
         // system engine first, the on-demand whisper WASM engine behind it
         // — no Google, no third-party service).
-        versionCode 170
-        versionName "1.4.37-beta23"
+        // v1.4.37-beta23 (2026-12-12): THE HONEST-ENGINE ROUND — the
+        // net-guard retirement (no web API is patched; the engine blocks
+        // at the network layer only), the stall retirement (a block fails
+        // instantly), the essential-defaults law + the one-time prune,
+        // the dark-island repair, the lighter moonshine-tiny voice model
+        // + the wave spectrum, THE MENTION LAW. Full mechanics:
+        // scripts/test_v1443.py (the 115th rung).
+        // v1.4.37-beta24 (2026-12-12): THE TUNNEL-BLOCK ROUND — the
+        // loopback proxy turns blocked hosts into refused CONNECTs (the
+        // honest net::ERR_* a desktop uBlock gives — the four-beta
+        // 3-13-percent probe-score corpse dies), the STRONG-DEFAULTS law
+        // (all seven filter lists default-on; the prune retired), the
+        // smart island (no forced backgrounds; the typing pair follows
+        // the field's own ground luminance), the odd-count image law +
+        // the pseudo-bg law (photos inside counter-inverted containers
+        // and pseudo-element backgrounds keep their pixels), the
+        // area-weighted dark probe (the z.ai mixed-SPA corpse), the
+        // keyboard-bar law (+ its Appearance row), the voice mirror
+        // ladder + per-file diag + THE LIGHTNING SPECTRUM, and the
+        // beta23 release-body mention repair (both repos, backticked).
+        // Full mechanics: scripts/test_v1444.py (the 116th rung).
+        versionCode 171
+        versionName "1.4.37-beta24"
         // v1.3.73 — THE SIZE LAW (user-set): the base APK must stay super
         // light (≤ 5-6 MB). v1.3.72 shipped ML Kit's bundled OCR models and
         // hit 23.4 MB — that is out of budget. OCR is now on-demand

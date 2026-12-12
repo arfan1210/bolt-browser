@@ -178,7 +178,7 @@ object VoiceSearch {
             waveRow.orientation = LinearLayout.HORIZONTAL
             waveRow.gravity = Gravity.CENTER_VERTICAL
             val wrlp = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, Fx.dp(a, 64))
+                ViewGroup.LayoutParams.MATCH_PARENT, Fx.dp(a, 104))
             wrlp.bottomMargin = Fx.dp(a, 14)
             val mic = ImageView(a)
             mic.setImageResource(com.bolt.browser.R.drawable.ic_mic)
@@ -465,31 +465,67 @@ object VoiceSearch {
         }
 
         /**
-         * v1.4.37-beta23 (P1) — THE SPECTRUM PANEL: N bars whose heights
-         * ride the live audio level, each bar chasing its own
-         * phase-shifted target so the row reads like a moving waveform;
-         * a soft breathing baseline keeps it alive when quiet. Pure
-         * canvas — no animation framework, no APK bytes.
+         * v1.4.37-beta24 (P5) — THE LIGHTNING SPECTRUM (the maintainer's
+         * ask: "I want the spectrum/wave to be more taller and
+         * preferably add a lightning style theme"): the row grows to
+         * 104 dp and the bars trade their round-pill look for the
+         * electric treatment — sharp-edged cores whose color climbs a
+         * lightning gradient (deep indigo base -> electric cyan -> a
+         * white-hot tip on the tallest), each bar wearing a soft outer
+         * glow; a voice level JUMP fires a jagged lightning strike
+         * across the panel that burns out over ~300 ms. Pure canvas,
+         * zero APK bytes, still no animation framework.
          */
         private class WaveView(ctx: Context) : View(ctx) {
             private val bars = 28
             private val heights = FloatArray(bars) { 0.05f }
             @Volatile private var level = 0f
+            private var avgLevel = 0f
             private val paint = android.graphics.Paint(
                 android.graphics.Paint.ANTI_ALIAS_FLAG)
+            private val glow = android.graphics.Paint(
+                android.graphics.Paint.ANTI_ALIAS_FLAG)
+            private val bolt = android.graphics.Paint(
+                android.graphics.Paint.ANTI_ALIAS_FLAG)
             private var accent = 0xFF4F8CFF.toInt()
+            /** a live strike: the fire time + the jagged points (null when cold). */
+            private var strikeAt = 0L
+            private var strikePts: FloatArray? = null
 
- init {
+            init {
                 try { accent = Fx.accent(ctx) } catch (ignored: Throwable) {}
                 paint.style = android.graphics.Paint.Style.FILL
+                glow.style = android.graphics.Paint.Style.FILL
+                bolt.style = android.graphics.Paint.Style.STROKE
+                bolt.strokeWidth = 3f
+                bolt.strokeCap = android.graphics.Paint.Cap.ROUND
+                bolt.strokeJoin = android.graphics.Paint.Join.ROUND
             }
 
             fun setLevel(v: Float) {
                 level = v
+                // THE STRIKE ARM: a sharp jump over the running average
+                // fires the lightning flash (a clap, a stressed syllable)
+                if (v > avgLevel + 0.22f && v > 0.25f && strikePts == null) {
+                    strikeAt = android.os.SystemClock.uptimeMillis()
+                    strikePts = jag()
+                }
                 try { postInvalidateOnAnimation() } catch (ignored: Throwable) {}
             }
 
- override fun onAttachedToWindow() {
+            /** a jagged polyline across the panel (the bolt's geometry). */
+            private fun jag(): FloatArray {
+                val pts = FloatArray(14)
+                val seed = android.os.SystemClock.uptimeMillis() % 1000
+                for (i in 0 until 7) {
+                    pts[i * 2] = -0.05f + 1.1f * i / 6f
+                    pts[i * 2 + 1] = 0.15f + 0.7f * kotlin.math.abs(
+                        kotlin.math.sin(i * 2.399f + seed))
+                }
+                return pts
+            }
+
+            override fun onAttachedToWindow() {
                 super.onAttachedToWindow()
                 loop()
             }
@@ -507,9 +543,10 @@ object VoiceSearch {
                     if (w <= 0f || h <= 0f) { loop(); return }
                     val t = android.os.SystemClock.uptimeMillis() / 1000f
                     val lv = level
+                    avgLevel += (lv - avgLevel) * 0.08f
                     val slot = w / bars
-                    val bw = slot * 0.52f
-                    val usable = h * 0.92f
+                    val bw = slot * 0.42f
+                    val usable = h * 0.96f
                     for (i in 0 until bars) {
                         val phase = i * 0.62f
                         // each bar chases its own dancer: the live level
@@ -521,22 +558,56 @@ object VoiceSearch {
                                 kotlin.math.sin(t * 4.1f + phase * 1.7f + 1.1f)
                         val target = if (lv > 0.012f) {
                             val amp = Math.pow(lv.toDouble(), 0.72).toFloat()
-                            (0.26f + 0.74f * (0.35f * dance + 0.65f * dance2)) * amp
+                            (0.30f + 0.70f * (0.35f * dance + 0.65f * dance2)) * amp
                         } else {
-                            // the breathing idle
-                            0.05f + 0.035f * (0.5f + 0.5f *
-                                    kotlin.math.sin(t * 1.3f + phase))
+                            // the electric simmer: a low uneven idle with a
+                            // spark walking the row
+                            val spark = if ((i + (t * 3).toInt()) % 9 == 0) 0.14f else 0f
+                            0.06f + 0.05f * (0.5f + 0.5f *
+                                    kotlin.math.sin(t * 1.3f + phase)) + spark
                         }
                         var cur = heights[i] + (target - heights[i]) * 0.38f
-                        cur = cur.coerceIn(0.04f, 1f)
+                        cur = cur.coerceIn(0.05f, 1f)
                         heights[i] = cur
                         val bh = (cur * usable).coerceAtLeast(slot * 0.9f)
                         val top = (h - bh) / 2f
                         val left = i * slot + (slot - bw) / 2f
-                        paint.color = (accent and 0x00FFFFFF) or
-                                ((60 + (cur * 170).toInt()).coerceAtMost(255) shl 24)
-                        canvas.drawRoundRect(left, top, left + bw, top + bh,
-                                bw / 2f, bw / 2f, paint)
+                        // THE LIGHTNING PAIR: a soft wide glow body behind
+                        // a sharp core whose color climbs with the bar's
+                        // own height — deep indigo short bars, electric
+                        // cyan mid bars, a white-hot tip at full voice
+                        val heat = (cur * 1.25f).coerceAtMost(1f)
+                        val r = (40 + 130 * heat).toInt()
+                        val g = (70 + 165 * heat).toInt()
+                        val b = (140 + 115 * heat).toInt()
+                        glow.color = (0x30 shl 24) or (r shl 16) or (g shl 8) or b
+                        canvas.drawRoundRect(left - bw * 0.35f, top - bw * 0.35f,
+                                left + bw * 1.35f, top + bh + bw * 0.35f,
+                                bw * 0.55f, bw * 0.55f, glow)
+                        paint.color = (0xFF shl 24) or (r shl 16) or (g shl 8) or b
+                        canvas.drawRect(left, top, left + bw, top + bh, paint)
+                    }
+                    // THE STRIKE: a jagged bolt burns across the panel for
+                    // ~300 ms after a level jump — a white core over a cyan
+                    // halo, fading as it goes
+                    val pts = strikePts
+                    if (pts != null) {
+                        val age = android.os.SystemClock.uptimeMillis() - strikeAt
+                        if (age > 320) {
+                            strikePts = null
+                        } else {
+                            val fade = 1f - age / 320f
+                            val path = android.graphics.Path()
+                            for (i in 0 until 7) {
+                                val px = pts[i * 2] * w
+                                val py = pts[i * 2 + 1] * h
+                                if (i == 0) path.moveTo(px, py) else path.lineTo(px, py)
+                            }
+                            bolt.color = ((0x66 * fade).toInt() shl 24) or 0x00CFFF
+                            canvas.drawPath(path, bolt)
+                            bolt.color = ((0xEE * fade).toInt() shl 24) or 0xFFFFFF
+                            canvas.drawPath(path, bolt)
+                        }
                     }
                 } catch (ignored: Throwable) {}
                 loop()

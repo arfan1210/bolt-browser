@@ -231,6 +231,17 @@ public class AppearanceActivity extends AppCompatActivity {
         list.addView(rowWithSwitch(getString(R.string.hide_bars_scroll),
                 getString(R.string.hide_bars_scroll_desc), prefs.b("hideBarsScroll", true),
                 on -> prefs.set("hideBarsScroll", on)));
+        // v1.4.37-beta24 (P3) — THE KEYBOARD-BAR ROW (the maintainer's
+        // ask: "give an option in settings to toggle it either way" for
+        // the keyboard hiding the bottom toolbar): default ON = the bar
+        // hides while typing (more page on screen); OFF keeps the classic
+        // docked toolbar above the keyboard.
+        list.addView(rowWithSwitch("Hide the bar while typing",
+                "The bottom toolbar hides while the keyboard is open — more of the "
+                        + "page fits on screen; off keeps the toolbar docked above "
+                        + "the keyboard",
+                prefs.kbHideBar(),
+                on -> prefs.setKbHideBar(on)));
         list.addView(rowWithSwitch(getString(R.string.fullscreen_mode),
                 "Every Bolt bar and the status bar stay hidden — true edge-to-edge pages; "
                         + "the floating chevron button brings them back",

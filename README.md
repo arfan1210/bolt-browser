@@ -446,6 +446,62 @@ patches in `download/` BEFORE risky ops), and the keystore discipline
 any use). The v1.4.29 session then proved the recovery path end to
 end in a fresh sandbox.
 
+**v1.4.37-beta24 — THE TUNNEL-BLOCK ROUND** (the fifty-fourth session,
+2026-12-12; full mechanics: test_v1444.py the 116th rung + CHANGELOG
+[1.4.37-beta24]; versionCode 171, FIELD-FIRST pre-release on BOTH repos,
+/latest keeps 150/1.4.36). P1 — THE TUNNEL BLOCK (the corpse: "the
+superadblocktest.com only shows 13% ads blocked… primary focus making the
+adblock as strong as ublock"). THE MECHANISM, FINALLY NAILED: an
+shouldInterceptRequest answer can NEVER make the page's fetch() promise
+reject — Chromium (read at source: AndroidStreamReaderURLLoader) delivers
+the intercepted response's headers to the renderer before the first body
+read, and a bare no-cors fetch resolves at headers (the probe sites'
+own definition of "accessible"); beta20 read 3%, beta21-22's 90+ rode
+the wrapper (the rejected bypass), beta23's honest poison read 13 while
+the JVM engine held 74-92 — the score NEVER moved because it COULDN'T.
+THE LAW NOW: a tiny loopback proxy (127.0.0.1, ephemeral port) rides
+androidx.webkit's ProxyController; a blocked host's CONNECT is REFUSED
+AT THE CONNECTION LEVEL — byte-for-byte the net::ERR_* a desktop uBlock
+gives. The interceptor DEFERS host-root-stable blocks to the tunnel
+(TunnelBlock.wouldRefuse — the SAME engine question both layers ask;
+path rules + $redirect= stay with the poison); three surfaces defer
+(main, popup child, media). Fail-open everywhere: not-ready pipes, a
+dead accept loop restarts (budget 2) then the override clears, no
+PROXY_OVERRIDE feature = no override at all. THE SIDE WINS: refused
+CONNECTs stop the dead-ad-host DNS/TLS timeout burn (the "needs
+multiple refresh" class) and the subframe ssl-fail storm shrinks. P2 —
+THE STRONG-DEFAULTS LAW (the maintainer re-prioritized strength): all
+SEVEN lists default-on (the beta23 trio-only era retired; the one-time
+prune RETIRED — fetchMissingAsync only ADDS); JVM pure-host coverage of
+the 482-host probe set: trio 73%, all seven 94% (ProbeHostsGateTest's
+new TUNNEL-ROOT bar pins >= 88 — the number the page reads; TunnelBlock-
+GateTest drives refuseFor over the real engine). P3 — THE SMART ISLAND
+("I don't want any extra artificial background at all… black text on
+white, white text on blackish"): no ground is ever forced; the typing
+pair (__boltL/__boltD) follows the field's own effective ground
+luminance (groundLum walk; a transparent field rides the INVERTED
+ancestor). P4 — THE IMAGE LAWS (the fb/yt/daily-star negative-photo
+corpses): media inside a counter-inverted container contributed a THIRD
+inversion (the v1.4.27 picture>img law generalized to .__boltNI +
+[style*=background-image] containers); ::before/::after background
+photos ride NI now; the native-dark probe weighs element samples by
+AREA (the z.ai dark-sidebar/light-pane mis-verdict). P5 — THE
+KEYBOARD-BAR LAW: the screen-bottom bar hides for the IME session (ONE
+instant inset pass — the v1.3.89 precedent; the Appearance row toggles
+it, default ON). P6 — the voice mirror ladder (HF -> hf-mirror.com +
+per-file diag: "voice dl <file> <domain> short=N floor=N") + THE
+LIGHTNING SPECTRUM (104dp, sharp indigo->cyan->white-hot cores with
+glow bodies + strike flashes on level jumps) + THE BETA23 MENTION
+REPAIR (the beta23 RELEASE BODIES on BOTH repos carried two bare
+`@match` words each — GitHub autolinked them to the yuhei user, exactly
+the "still appears as a contributor in beta 23" report; PATCHed via
+the releases API, backticked; the immutable beta21 tag keeps its three).
+ENVIRONMENT: the sandbox recycle ate the whole toolchain + the clone
+(the bundle at download/bolt-wip-v1437-beta23.bundle rebuilt it
+losslessly — the anti-recycle law pays again); the JDK graft + SDK
+re-fetch via setup_toolchain.sh; /dev/kvm absent (no emulator — the
+Chromium-source reading settled the mechanism instead).
+
 **v1.4.37-beta23 — THE HONEST-ENGINE ROUND** (the fifty-third
 session, 2026-12-12; full mechanics: test_v1443.py the 115th rung +
 CHANGELOG [1.4.37-beta23]; versionCode 170, FIELD-FIRST pre-release on
@@ -487,7 +543,7 @@ with the ES-MODULE LAW (v3 ships ESM-only; remotePathTemplate takes
 path) and the per-model directory + the whisper-era legacy sweep. The
 listening overlay now rides a live wave-spectrum panel (28
 amplitude-driven bars on the REAL audio level, each bar its own
-phase, a breathing idle). P5 — THE MENTION LAW (the "@match user"
+phase, a breathing idle). P5 — THE MENTION LAW (the "`@match` user"
 mystery, CLOSED): GitHub auto-links a bare `@match` in a commit
 message as a mention of github.com/match — Yohei Matsuhashi, a real
 but unrelated user; the beta21 P4 commit (4daec3f) carries three
@@ -536,7 +592,7 @@ honest re-measure: the engine over the full set, no wrapper), the wipe
 front became an X-axis disintegration, and the serial audit landed
 twenty-two verified fixes (the torn-file root: Fx.writeText's FIXED
 temp name interleaved two concurrent writers into a torn JSON; the
-active-same-object close law; the @include-only crash; the phoenix
+active-same-object close law; the `@include`-only crash; the phoenix
 caps; the SED-TRAP lesson). THE MENTION WARNING: this session's P4
 commit message carried three bare `@match` words — the contributor
 mystery they triggered closes in the beta23 session's MENTION LAW.
@@ -552,70 +608,38 @@ snap-panel round (the panel-only law, the measured-geometry law), the
 editable DevTools, the dark-input round (the light island — the DARK
 ISLAND REPAIR lands in beta23), smart groups + site boost.
 
-**v1.4.37-beta19 — THE SNAP-TRANSITION + BLANK-PAGE + FAILED-REQUEST +
-SHIELD-CENTER + PICKER + DEVTOOLS ROUNDS** (era form; test_v1439.py the
-111th rung + CHANGELOG [1.4.37-beta19]; versionCode 166, FIELD-FIRST
-pre-release on BOTH repos, /latest keeps 150/1.4.36): the transition
-family (one pref uiTransition: Slide default / Fade / SNAP the testing
-tier), the pre-raster retire (the blank-until-scroll corpse), the
-failed-request law + the catalog's uBO/AdGuard-Mobile lists, the shield
-center, the uBO-style element picker, the DevTools (MAIN only).
+**v1.4.37-beta19/18 — era rows** (test_v1439.py the 111th + test_v1438.py
+the 110th rung; versionCode 166/165, FIELD-FIRST, /latest keeps
+150/1.4.36): beta19 — the uiTransition family (Slide/Fade/SNAP), the
+pre-raster retire (the blank-until-scroll corpse), the failed-request
+law, the shield center, the element picker, the DevTools; beta18 — the
+QS 4×3 matrix, the settings-font family, the tab-safety round, the
+easier-close law, the uBO round (scriptlets, $redirect=, the per-page
+block log, the download-only catalog).
 
-**v1.4.37-beta18 — THE 4×3 + FONTS + TAB-SAFETY + EASIER-CLOSE + uBO
-ROUNDS** (era form; test_v1438.py the 110th rung + CHANGELOG
-[1.4.37-beta18]; versionCode 165, FIELD-FIRST pre-release, /latest
-keeps 150/1.4.36): the QS 4×3 matrix + the settings-font family
-(+0.5sp, BROWSER/SITE scoped), the tab-safety round (close-others
-confirms, the group-residue sweep), the easier-close law (10% verdict),
-the uBO round (scriptlets, $redirect= resources, the per-page block
-log, the download-only catalog).
+**v1.4.37-beta17 — era row** (test_v1437r.py the 109th rung; versionCode
+164, FIELD-FIRST, /latest keeps 150/1.4.36): the QS square tiles, the
+tabs-dock restore clock, the security round (the GM origin gate, the
+incognito wipe, the local-file gate, the favicon host law), the lag
+diet, the visual audit 3, the QoL round.
 
-**v1.4.37-beta17 — THE SQUARE-ER + ONE-RHYTHM + SECURITY + LAG-DIET +
-RECOVERY + VISUAL-AUDIT + QoL ROUNDS** (era form — the forty-seventh session, its plans the beta17 edition;
-test_v1437r.py the 109th rung; versionCode 164, FIELD-FIRST pre-release, /latest keeps
-150/1.4.36): the QS square tiles + the deep-list one-rhythm, the
-tabs-dock RESTORE CLOCK (nothing on the dock deletes), the security
-round (the GM origin gate, the incognito cold-start wipe, the
-local-file view gate, the favicon host law), the lag diet (off-main
-session saves, the trash write-behind, the ThreadLocal date stamps),
-the visual audit round 3 (the group-color bug, one-board geometry,
-the hairline law), and the QoL round (paste-and-go, close-others, the
-clipboard link row).
+**v1.4.37-beta13..16 — era row** (the 105th..108th rungs; versionCodes
+160-163, FIELD-FIRST): the QS tile-size/rhythm family (the 20% smaller
+tile, the dock bar, the Motion tiers), the visual audit's one-tile
+dimension, the three-tile dock + the incognito process fix.
 
-**v1.4.37-beta13..16 — THE DECONGESTION/RESPONSIVENESS/MATRIX ERA**
-(era form; the 105th..108th rungs test_v1437m/n/o/p/q + their CHANGELOG
-sections; versionCodes 160-163, FIELD-FIRST pre-releases): beta16 the
-20% smaller tile + the tighter rhythm + the dock bar + the Motion
-tiers; beta15 the SMALLER-TILE QS pass + the dock-bar + the responsiveness
-round; beta14 the visual audit (one tile dimension to rule them all)
-+ the media/camera menu order + the incognito label; beta13 the
-DOCK-TILE three-tile dock + the incognito process fix.
+**v1.4.37-beta12 — THE MATRIX ROUND** (era form; test_v1437m.py the 104th
+rung; versionCode 159): the 4×4 weighted matrix, the registry 14→22
+tiles, THE UNIFIED TILE LAW, the wrap-then-cut RISE corpse fixed, the
+raw-coordinates flicker fix, the group-destiny toggles.
 
-**v1.4.37-beta12 — THE MATRIX ROUND** (era form; full mechanics:
-test_v1437m.py the 104th rung + CHANGELOG [1.4.37-beta12]; versionCode
-159): the 4×4 weighted matrix, the registry 14→22 tiles + the dated
-migration, THE UNIFIED TILE LAW (Ui.zenTile), the wrap-then-cut RISE
-corpse fixed (the pre-sized 66% window), the raw-coordinates FLICKER
-fix, the group-destiny toggles + the one-menu dedup.
-
-**v1.4.37-beta11 — THE GEMINI ROUND: QUICK SETTINGS + DEEP SETTINGS +
-ONE-MENU** (the forty-first session, 2026-12-10 — compressed to the
-era-history law 2026-12-10; the full mechanics live in test_v1437l.py
-the 103rd rung + the CHANGELOG's [1.4.37-beta11] table). The maintainer's
-four Gemini-spec asks: P1 — THE QUICK SETTINGS SHEET (the surface
-settings rebuilt as the half-screen horizontally-paged 2x4 tile grid +
-the QuickTiles registry (14 tiles: 9 default + a 5-pool) + the
-QuickTilesActivity customizer (drag/x/+/Reset) + the six-audited-glyph
-icon audit + the surfaceSheet->quickSheet rename); P2 — THE DEEP
-SETTINGS TIER-1 (the LIVE-SUBTITLE law on every category row, the Quick
-Settings row, the backup pill, THE HUB RETIREMENT — SettingsHomeActivity
-deleted); P3 — THE COLOUR-ROW FIX + THE ONE-MENU LAW (Ui.choiceSheetColors
-— all 8 dots on ONE line; every action-kind menu migrated to
-Ui.actionSheet across 9 screens, the pickers stay choiceSheet); P4 — THE
-DESTRUCTIVE FAMILY (Row.danger paints the wipe rows the muted red PER
-BIND). THE SURGERY CORPSE (P1, dated): a walk-back anchor compared
-strip()=='/**' against a single-line '/**' opener — 255 lines
-swallowed; startswith() + post-conditions BEFORE the write is the law.
+**v1.4.37-beta11 — THE GEMINI ROUND** (the forty-first session,
+2026-12-10; test_v1437l.py the 103rd rung): the Quick Settings sheet
+(the paged 2x4 tile grid + the QuickTiles registry + the customizer),
+the deep-settings tier-1 (the live-subtitle law, the hub retirement),
+the colour-row fix + THE ONE-MENU LAW (Ui.actionSheet across 9
+screens), the destructive family (Row.danger), the 30-min session
+check-in, the Gemini four-pack self-test
 
 **v1.4.37-beta10 — THE MAINTAINER'S FOUR-TASK ROUND** (era form, 2026-12-10;
 full mechanics: test_v1437k.py the 102nd rung + CHANGELOG
@@ -911,53 +935,47 @@ dual-published (SOURCE 464171579, RELEASES 464171670); both /latest
 served 149/1.4.35. The narrative lives in CHANGELOG [1.4.35] +
 test_v1435.py.
 
-**Open field read-backs (the acceptance list; the v1.4.30–34 era rows
-compressed 2026-12-09 under the 60 KB law — the diag lines live in the
-dated gates).** The QR asks: the 4:3 stream + letterbox preview;
-the dual-prior measured solve; the convergence retry;
-the swap nomination; the quarter-leg dense-dot codes;
-the portrait-lock (display=0, zero-tap upright). The app rows:
-the chooser opens a NEW TAB; no black/white scroll strip;
-the door-matrix; `perf nav inj=` <= 2 / ~2 KB; the passkey ceremony;
-the Web chip; the popups.
+**Open field read-backs (the acceptance list; the v1.4.30-34 era rows
+compressed under the 60 KB law — the diag lines live in the dated
+gates).** The QR + app-era rows (the 4:3 stream, the letterbox, the
+measured solve, the convergence retry, the quarter-leg codes, the
+portrait lock; the chooser-new-tab, the scroll strip, the door matrix,
+`perf nav inj=`, the passkey ceremony, the Web chip, the popups) ride
+their gates; the beta24 acceptance list above owns the live rows.
 
-**Plans / candidates for future versions (the beta23 edition, 2026-12-12):**
+**Plans / candidates for future versions (the beta24 edition, 2026-12-12):**
 - THE LAUNCH LAW stays forever.
-- THE BETA23 FIELD RE-TEST (the acceptance list): Z.AI ITSELF (the
-  chat loads, the account's conversations open, a message sends and
-  streams its reply — with the DEFAULT filter set and no per-site
-  toggles), THE HONEST BLOCK (superadblocktest: the page is FAST now
-  — no minutes-long hang; the score reads what the engine honestly
-  blocks; Filter Lists shows the essential trio ON and the four
-  aggressive legs OFF — enabling one downloads it on demand), THE
-  STORAGE MATH (a beta22 upgrade: the four never-toggled lists'
-  ~10 MB of files leave the disk on first launch; the app's data size
-  drops accordingly), THE DARK ISLAND (Google's search box: white
-  text on the dark field everywhere dark mode inverts), THE VOICE
-  (the wave spectrum dances with the spoken level; the download
-  offer says ~32 MB; after the download Tier B answers offline), plus
-  the carried bars/wipe/audit rows from the beta22 list.
-- THE HONEST-ENGINE NEXT LEGS: the per-site "why is this blocked?"
-  tap (the netAsk channel makes it possible — the engine's own
-  verdict, on demand); the on-page block-log surface for the Network
-  panel; watch whether any site still misbehaves with the trio
-  defaults (the per-site noAds switch is the escape hatch).
-- THE VOICE LADDER'S NEXT LEGS (if the field likes it): the bigger
-  moonshine-base tier as a Settings choice; a multilingual model for
-  non-English searchers; streaming partials from the WASM engine; the
-  find bar + the AI chat input as mic surfaces.
+- THE BETA24 FIELD RE-TEST (the acceptance list): THE TUNNEL SCORE
+  (superadblocktest reads ~94 — the refused-CONNECT bars; if it reads
+  13 again, pull the diag line "tunnel on port=" + "tunnel refuse
+  host=" and check WebViewFeature PROXY_OVERRIDE support on the
+  device), THE LIST STATE (Filter Lists shows all seven ON; a
+  beta23->24 upgrade re-downloads what the prune removed), THE PAGE
+  SPEED (the dead-ad-host timeout class shrinks — sites stop needing
+  multiple refreshes), THE SMART ISLAND (Google's search box: the
+  site's own field colors, no rectangle; the census line grows
+  il=/id= pair counts), THE IMAGES (fb/yt/daily-star photos keep
+  their pixels inside card layouts + pseudo backgrounds), THE z.AI
+  DARK (the area-weighted probe: a light pane + dark sidebar now
+  inverts), THE KEYBOARD (the bottom bar hides while typing; the
+  Appearance row flips it), THE VOICE (the download ladder — a
+  failure now names the file + mirror; the 104dp lightning spectrum),
+  and THE MENTION (the beta23 release pages no longer link the yuhei
+  user).
+- THE TUNNEL'S NEXT LEGS (if the field holds): the on-page "why is
+  this blocked?" row over the netAsk channel; the block-log surface
+  for tunnel refusals (they already ride DevLog as "block" rows); a
+  metered-data guard on the first-run seven-list fetch.
+- THE VOICE LADDER'S NEXT LEGS (carried): the moonshine-base tier as a
+  Settings choice; streaming partials; the find bar + the AI chat
+  input as mic surfaces.
 - THE BREAKTHROUGH QoL CANDIDATES (carried): the command palette,
   split view, ask-this-page, session rewind, the follow reader,
   prefetch-on-intent.
 - (carried) THE uBO FOLLOW-UPS: the trusted-scriptlet family,
-  json-prune; uBO's per-site SWITCHES pane; the $csp approximation.
-- (carried) THE FIRST-RUN FETCH'S NEXT LEGS: the Wi-Fi-only
-  preference; the quarterly snapshot refresh of the test fixtures.
+  json-prune; uBO's per-site SWITCHES pane.
 - (carried) THE AUDIT'S REMAINING LOW ITEMS: DownloadEngine's
-  per-attempt cleanup on thrown paths; the Item field volatility on
-  arm32; the 2s warm-latch + Prefs' sync first parse.
-- (carried) The QR field photo re-upload; the Tier-2 sliders; the
-  per-ROW search links.
+  per-attempt cleanup on thrown paths; the 2s warm-latch.
 
 ## License
 

@@ -182,12 +182,21 @@ public class FilterEngine {
      *  DEFAULT-OFF opt-ins now: a tap in Filter Lists downloads them
      *  on demand through the enable-switch fetch path). The beta21/22
      *  set fetched all six — ~13 MB of disk and an aggressive tier that
-     *  broke hypersensitive sites (the z.ai corpse). */
+     *  broke hypersensitive sites (the z.ai corpse).
+     *  v1.4.37-beta24 (P1) — THE STRONG-DEFAULTS LAW RETIRES THE
+     *  ESSENTIAL-DEFAULTS SHAPE: every list rides the first-run fetch
+     *  again (all six downloads, peterlowe stays bundled), because the
+     *  seven-list default-on set IS the strong tier the maintainer
+     *  re-prioritized ("primary focus making the adblock as strong as
+     *  ublock") and a fresh install must land strong without a settings
+     *  trip. The per-site noAds switch stays the escape hatch. */
     public static final String[] DOWNLOADED_DEFAULTS = {
-            "easylist", "easyprivacy" };
+            "easylist", "easyprivacy", "agmobile", "agurltrack", "agcookie", "hzpro" };
 
-    /** v1.4.37-beta23 (P2) — the four now-opt-in legs (their downloaded
-     *  files + the ~10 MB they rode are the prune pass's targets). */
+    /** v1.4.37-beta23 (P2) — the four DNS-grade legs (kept as a key set
+     *  for the gates' opt-in seeding; beta24's strong-defaults law has
+     *  them default-ON like the rest — the prune that targeted their
+     *  files is retired). */
     public static final String[] OPTIN_LEGACY_KEYS = {
             "agmobile", "agurltrack", "agcookie", "hzpro" };
 
@@ -208,27 +217,18 @@ public class FilterEngine {
      * adblock). Runs at most one fetcher per process; a failed pass waits
      * a minute before retrying. The fetch is idempotent — existing files
      * are never re-downloaded by this path ("Update all" owns refresh).
+     * v1.4.37-beta24 (P1) — THE ONE-TIME PRUNE IS RETIRED: the beta23
+     *  prune deleted never-toggled opt-in legs in the name of disk size,
+     * and the strong-defaults law that replaces it WANTS those legs on
+     * disk (the tunnel's host-root refusals are the score layer; a
+     * missing leg is a coverage hole). fetchMissingAsync now only ADDS:
+     * a beta23-to-beta24 upgrade re-fetches whatever the prune removed,
+     * nothing is ever deleted by this path.
      */
     public static void fetchMissingAsync(final Context c) {
         final Context app = c.getApplicationContext();
         final Prefs p;
         try { p = Prefs.get(app); } catch (Throwable t) { return; }
-        // v1.4.37-beta23 (P2) — THE ONE-TIME PRUNE PASS: a downloaded
-        // list whose key is now DEFAULT-OFF and whose pref was NEVER
-        // explicitly toggled is a beta22 first-run artifact, not a user
-        // choice — its file leaves the disk (the ~10 MB reclaim: "the
-        // app size is exceeding 100 MB while in use"). An explicit toggle
-        // (either direction) is respected absolutely: the file stays,
-        // the stored pref wins. Runs before the missing-check so the
-        // fresh default set is what the fetch compares against.
-        boolean pruned = false;
-        try {
-            for (String key : OPTIN_LEGACY_KEYS) {
-                if (p.listExplicitly(key)) continue;
-                File f = builtinUpdateFile(p, key);
-                if (f.exists()) { try { f.delete(); pruned = true; } catch (Throwable ignored) {} }
-            }
-        } catch (Throwable ignored) {}
         boolean missing = false;
         try {
             for (String key : DOWNLOADED_DEFAULTS) {
@@ -236,14 +236,6 @@ public class FilterEngine {
                         && !builtinUpdateFile(p, key).exists()) { missing = true; break; }
             }
         } catch (Throwable ignored) {}
-        // the prune may have retired lists the live engine still carries —
-        // a re-warm lands them out of the index even when nothing fetches
-        if (pruned) {
-            try {
-                new Thread(() -> { try { get().load(app); } catch (Throwable ignored) {} },
-                        "filters-prune").start();
-            } catch (Throwable ignored) {}
-        }
         if (!missing) return;
         long now = android.os.SystemClock.elapsedRealtime();
         if (fetchInFlight || now - lastFetchFailAt < 60_000L) return;

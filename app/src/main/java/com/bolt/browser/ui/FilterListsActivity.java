@@ -43,18 +43,19 @@ public class FilterListsActivity extends BaseListActivity {
         List<Row> rows = new ArrayList<>();
         rows.add(builtIn("easylist", "EasyList", "Ads — easylist.to"));
         rows.add(builtIn("easyprivacy", "EasyPrivacy", "Trackers — easylist.to"));
-        // v1.4.37-beta23 (P2) — THE ESSENTIAL-DEFAULTS LAW: the trio
-        // (EasyList + EasyPrivacy + Peter Lowe) ships DEFAULT ON (the
-        // classic coverage); the four DNS-grade legs below ride DEFAULT
-        // OFF — honest extras now (a tap downloads on demand through the
-        // enable-switch path; the beta21/22 round made them default-on
-        // and the aggressive tier broke hypersensitive sites while
-        // riding ~10 MB of disk — the z.ai corpse + the size report).
+        // v1.4.37-beta24 (P1) — THE STRONG-DEFAULTS LAW: all seven ride
+        // DEFAULT ON (the maintainer's round verdict — "primary focus
+        // making the adblock as strong as ublock"; beta23's trio-only
+        // era is retired, and the DNS-grade legs are the layer the
+        // tunnel's host-root refusals read). The beta23 "Extra (off)"
+        // copy is gone — every row is an honest on-by-default list; the
+        // per-site noAds switch stays the escape hatch for any site the
+        // strong set over-blocks.
         rows.add(builtIn("peterlowe", "Peter Lowe's ad servers", "Ad servers — pgl.yoyo.org"));
-        rows.add(builtIn("agmobile", "AdGuard Mobile ads", "Extra (off) — mobile ad networks"));
-        rows.add(builtIn("agurltrack", "AdGuard URL tracking", "Extra (off) — redirect & tracking params"));
-        rows.add(builtIn("agcookie", "AdGuard Cookie notices", "Extra (off) — consent banners"));
-        rows.add(builtIn("hzpro", "HaGeZi Multi PRO", "Extra (off) — aggressive DNS-grade tier"));
+        rows.add(builtIn("agmobile", "AdGuard Mobile ads", "Mobile ad networks"));
+        rows.add(builtIn("agurltrack", "AdGuard URL tracking", "Redirect & tracking params"));
+        rows.add(builtIn("agcookie", "AdGuard Cookie notices", "Consent banners"));
+        rows.add(builtIn("hzpro", "HaGeZi Multi PRO", "Aggressive DNS-grade tier"));
         // v1.4.37-beta18 (P5) — THE DOWNLOAD-ONLY CATALOG (the Brave
         // model: a catalog, not a payload): two more well-known lists ride
         // DEFAULT OFF — tapping one ON downloads it through the built-in

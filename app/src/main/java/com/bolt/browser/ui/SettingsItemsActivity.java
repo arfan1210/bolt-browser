@@ -254,6 +254,10 @@ public class SettingsItemsActivity extends BaseListActivity {
                 prefs.adblockEnabled(), (b, on) -> {
                     prefs.setAdblock(on);
                     FilterEngine.warmAsync(this);
+                    // v1.4.37-beta24 (P1) — the master switch also drives the
+                    // loopback tunnel (on routes the WebViews through it, off
+                    // clears the override; the interceptor keeps blocking)
+                    com.bolt.browser.util.TunnelBlock.apply(this);
                 });
         master.section = getString(R.string.cat_privacy);
         rows.add(master);

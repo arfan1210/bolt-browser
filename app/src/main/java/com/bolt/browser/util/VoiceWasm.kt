@@ -175,6 +175,15 @@ object VoiceWasm {
      * through Fx.writeText's temp-rename. [prog] rides (0..100, -1 =
      * failed) on the caller's thread. Synchronous — run off the UI
      * thread. Returns true when the whole set is on disk.
+     * v1.4.37-beta24 (P5) — THE MIRROR LADDER + THE PER-FILE DIAG (the
+     * field report: "the voice recognition engine fails to download"
+     * with no evidence line): huggingface.co answers its big LFS bodies
+     * with a 302 to a signed CDN, and on slow or filtered networks that
+     * hop is exactly where the beta23 chain died — every failure now
+     * falls to the hf-mirror.com mirror (the same paths, 1:1) before
+     * the file gives up, and EVERY leg rides a diag line naming the
+     * file + the mirror base domain so the next report names the dead
+     * step in one look (the filter-guard law's evidence shape).
      */
     @JvmStatic
     fun downloadBlocking(c: Context,
@@ -188,19 +197,37 @@ object VoiceWasm {
             val fh = fileFor(ctx, f)
             val floor = MIN[f] ?: 200L
             if (fh.exists() && fh.length() >= floor) { done++; continue }
+            var got: ByteArray? = null
+            for (base in MIRRORS) {
+                try {
+                    val bytes = Fx.httpGetBytes("$base/$REPO/resolve/main/$f")
+                    if (bytes != null && bytes.size >= floor) { got = bytes; break }
+                    try {
+                        Diag.log(ctx, "voice dl $f " + Fx.diagHost("$base/$f")
+                                + " short=" + (bytes?.size ?: -1) + " floor=" + floor)
+                    } catch (_: Throwable) {}
+                } catch (t: Throwable) {
+                    try {
+                        Diag.log(ctx, "voice dl $f " + Fx.diagHost("$base/$f")
+                                + " throw=" + t.javaClass.simpleName)
+                    } catch (_: Throwable) {}
+                }
+            }
+            if (got == null) {
+                prog.accept(-1)
+                return false
+            }
             try {
-                val bytes = Fx.httpGetBytes(
-                    "https://huggingface.co/$REPO/resolve/main/$f")
-                if (bytes == null || bytes.size < floor) return false
                 val tmp = File(dir, ".$f.part")
                 tmp.parentFile?.mkdirs()
-                tmp.writeBytes(bytes)
+                tmp.writeBytes(got)
                 if (!tmp.renameTo(fh)) {
                     // cross-file rename fallback (same dir — rare)
-                    fh.writeBytes(bytes)
+                    fh.writeBytes(got)
                     tmp.delete()
                 }
             } catch (t: Throwable) {
+                prog.accept(-1)
                 return false
             }
             done++
@@ -208,6 +235,15 @@ object VoiceWasm {
         }
         return ready(ctx)
     }
+
+    /** v1.4.37-beta24 (P5) — the mirror ladder: huggingface.co first,
+     * then hf-mirror.com (the community mirror that carries the same
+     * resolve paths 1:1 — the standard fallback where the HF CDN hop is
+     * slow or filtered). */
+    private val MIRRORS = arrayOf(
+        "https://huggingface.co",
+        "https://hf-mirror.com",
+    )
 
     // ---------------------------------------------------------- the host
 

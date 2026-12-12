@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_v1437r.py — the v1.4.37-beta17 gate (THE SQUARE-ER + ONE-RHYTHM +
-SECURITY + LAG-DIET + VISUAL-AUDIT + QoL ROUND; versionCode 170 /
-versionName "1.4.37-beta23"; the beta17 PRE-RELEASE on BOTH repos,
+SECURITY + LAG-DIET + VISUAL-AUDIT + QoL ROUND; versionCode 171 /
+versionName "1.4.37-beta24"; the beta17 PRE-RELEASE on BOTH repos,
 /latest keeps serving 150/1.4.36). The maintainer's field round:
 
   A  P1 — THE SQUARE-ER TILE LAW: "Make the tiles in quicl settings
@@ -49,7 +49,7 @@ versionName "1.4.37-beta23"; the beta17 PRE-RELEASE on BOTH repos,
   G  P7 — THE QoL ROUND: PASTE & GO (long-press the omnibox Paste),
      CLOSE OTHERS (the More sheet's keep-this-tab sweep), THE
      CLIPBOARD LINK row + the instant-answer race fix.
-  H  VERSION PINS + THE DOCS: 170 / 1.4.37-beta23 in build.gradle, the
+  H  VERSION PINS + THE DOCS: 171 / 1.4.37-beta24-beta24 in build.gradle, the
      CHANGELOG section, the gate wired into release.sh, the sweep, the
      README session narrative under the 60 KB law.
 
@@ -287,9 +287,9 @@ need("out.add(new Object[]{R.drawable.ic_calc" in BA,
 
 print("H. VERSION PINS + THE DOCS")
 print("-" * 64)
-need(re.search(r'versionCode\s+170\b', GRADLE) is not None,
-     "build.gradle pins versionCode 170")
-need('versionName "1.4.37-beta23"' in GRADLE,
+need(re.search(r'versionCode\s+171\b', GRADLE) is not None,
+     "build.gradle pins versionCode 171")
+need('versionName "1.4.37-beta24"' in GRADLE,
      "build.gradle pins versionName 1.4.37-beta17")
 need("[1.4.37-beta17]" in CHANGELOG
      and "THE SQUARE-ER TILE LAW (P1)" in CHANGELOG,

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_v1443.py — the v1.4.37-beta23 gate (THE HONEST-ENGINE ROUND +
-THE CONTRIBUTOR-MENTION LAW; versionCode 170 / versionName
-"1.4.37-beta23"). The maintainer's round asks:
+THE CONTRIBUTOR-MENTION LAW; versionCode 171 / versionName
+"1.4.37-beta24"). The maintainer's round asks:
 
   A  P1 — THE NET-GUARD RETIREMENT (the field corpse: "Weirdly since
      beta22 zai web chat does not load and shows unavailable in bolt, it
@@ -85,7 +85,7 @@ THE CONTRIBUTOR-MENTION LAW; versionCode 170 / versionName
      published history is immutable; this gate pins the law on the
      CHANGELOG's own text going forward.
 
-  G  THE VERSION PINS — versionCode 170 / versionName "1.4.37-beta23",
+  G  THE VERSION PINS — versionCode 171 / versionName "1.4.37-beta24",
      the About slide's beta23 entry at [0].
 """
 
@@ -148,44 +148,45 @@ need('hs.put("Content-Encoding", "gzip")' in FE,
      "the honest block keeps the gzip poison (ERR_CONTENT_DECODING_FAILED)")
 
 print()
-print("C. THE ESSENTIAL-DEFAULTS LAW (the size + over-block corpses)")
+print("C. THE ESSENTIAL-DEFAULTS LAW (beta23's shape — re-pointed 2026-12-12)")
 print("-" * 72)
-need('"easylist", "easyprivacy"' in FE.split("DOWNLOADED_DEFAULTS")[1][:120],
-     "the first-run fetch carries only the easylist.to pair")
+# v1.4.37-beta24 re-point (2026-12-12): THE STRONG-DEFAULTS LAW retired
+# the trio-only defaults + the one-time prune, and THE TUNNEL BLOCK
+# round re-prioritized strength ("as strong as ublock"). This section
+# now pins what SURVIVES of beta23's law; the beta24 shapes live in
+# test_v1444.py section B.
+need('"easylist", "easyprivacy"' in FE.split("DOWNLOADED_DEFAULTS")[1][:130],
+     "the first-run fetch carries the easylist.to pair (now beside the "
+     "DNS-grade legs — the beta24 strong defaults)")
 need('"agmobile", "agurltrack", "agcookie", "hzpro"' in FE
      and "OPTIN_LEGACY_KEYS" in FE,
-     "the four DNS-grade legs ride OPTIN_LEGACY_KEYS (default-off)")
-need('"easylist".equals(key) || "easyprivacy".equals(key)' in PRF
-     and '|| "peterlowe".equals(key)' in PRF,
-     "the 1-arg default is ON only for the essential trio")
+     "the four DNS-grade legs keep their key set (now DEFAULT-ON — the "
+     "beta24 re-point)")
 need("listExplicitly" in PRF and "has(\"list_\" + key)" in PRF,
      "an explicitly-toggled pref always beats the default")
-need("p.listExplicitly(key)" in FE and "f.delete()" in FE,
-     "the one-time prune deletes never-toggled beta22 artifacts")
 need('"peterlowe".equals(key)' in FLA,
      "every non-peterlowe built-in fetches on enable (the widened "
      "on-demand law)")
-need("Extra (off)" in FLA,
-     "the opt-in rows carry the honest 'Extra (off)' labeling")
-
 print()
-print("D. THE DARK ISLAND REPAIR (the Google search-box corpse)")
+print("D. THE DARK ISLAND REPAIR (re-pointed 2026-12-12: THE SMART ISLAND)")
 print("-" * 72)
-need("background-color:#202124!important;color:#ffffff!important;" in MH,
-     "the island forces the STANDARD dark pair: #202124 ground + white text")
-need("caret-color:#ffffff!important;-webkit-text-fill-color:#ffffff!important;"
-     in MH,
-     "white caret + white -webkit-text-fill (the typing layers stay readable)")
-need(".__boltIF::placeholder{color:#9aa0a6" in MH,
-     "the gray placeholder (#9aa0a6, Google's own dark-mode gray)")
-need("0 0 0 1000px #202124 inset" in MH,
-     "the autofill shadow flips dark (no more white autofill box)")
-need("background-color:#ffffff!important" not in MH
-     and "0 0 0 1000px #ffffff inset" not in MH,
-     "no white ground or white autofill shadow survives the island")
-need("THE DARK ISLAND REPAIR" in MH,
-     "the repair carries its dated note in the island law")
-
+# v1.4.37-beta24 re-point (2026-12-12): the maintainer's verdict on the
+# forced pair — "I don't want any extra artificial background at all" —
+# retired EVERY forced ground (THE SMART ISLAND: the typing pair follows
+# the field's own ground luminance; test_v1444.py section C pins it).
+# What stands here pins what SURVIVES: the counter-invert + the
+# readable typing pair.
+need(".__boltIF{filter:invert(1) hue-rotate(180deg) contrast(0.9524)!important;}" in MH,
+     "the island's counter-invert stays (the typing corpse stays dead)")
+need("caret-color:#" in MH and "-webkit-text-fill-color:#" in MH,
+     "the typing layers stay readable (the caret + the fill color)")
+need(".__boltIF.__boltD::placeholder{color:#9aa0a6" in MH,
+     "the dark-ground gray placeholder (#9aa0a6 — Google's own dark gray)")
+need("background-color:#202124!important" not in MH
+     and "background-color:#ffffff!important" not in MH,
+     "NO forced ground of any color survives (the beta24 smart-island law)")
+need("THE SMART ISLAND" in MH,
+     "the smart island carries its dated note (beta24)")
 print()
 print("E. THE LIGHTER VOICE MODEL + THE WAVE SPECTRUM")
 print("-" * 72)
@@ -244,9 +245,9 @@ need("`@match`" in read("README.md"),
 print()
 print("G. THE VERSION + ABOUT PINS")
 print("-" * 72)
-need("versionCode 170" in GRADLE, 'versionCode 170 (app/build.gradle)')
-need('versionName "1.4.37-beta23"' in GRADLE,
-     'versionName "1.4.37-beta23" (app/build.gradle)')
+need("versionCode 171" in GRADLE, 'versionCode 171 (app/build.gradle)')
+need('versionName "1.4.37-beta24"' in GRADLE,
+     'versionName "1.4.37-beta24" (app/build.gradle)')
 need("1.4.37-beta23|" in STR,
      "the About changelog slide carries the beta23 entry at [0]")
 
@@ -256,4 +257,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("ALL PASS — v1.4.37-beta23")
+print("ALL PASS — v1.4.37-beta24")

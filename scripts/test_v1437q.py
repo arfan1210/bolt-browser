@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1437q.py — the v1.4.37-beta16 gate (THE DECONGESTION + DIET
-ROUND; versionCode 170 / versionName "1.4.37-beta23"; the beta16
+ROUND; versionCode 171 / versionName "1.4.37-beta24"; the beta16
 PRE-RELEASE on BOTH repos, /latest keeps serving 150/1.4.36). The
 maintainer's field round, the six asks + the diag:
 
@@ -46,7 +46,7 @@ maintainer's field round, the six asks + the diag:
   F  P6 — THE SECURITY CHECK: the posture audit — no exported surface
      beyond the deliberate chooser law, content access OFF, the update
      checker stays HTTPS, the bridges stay internal.
-  G  VERSION PINS + THE DOCS: 170 / 1.4.37-beta23 in build.gradle, the
+  G  VERSION PINS + THE DOCS: 171 / 1.4.37-beta24-beta24 in build.gradle, the
      CHANGELOG section, the gate wired into release.sh, the sweep, the
      README session narrative under the 60 KB law.
 
@@ -248,10 +248,10 @@ need("webauthn" in CHANGELOG.lower() or "passkey" in CHANGELOG.lower(),
 print()
 print("G. VERSION PINS + THE DOCS")
 print("-" * 64)
-need("versionCode 170" in GRADLE, "build.gradle versionCode 170")
-need('versionName "1.4.37-beta23"' in GRADLE,
-     'build.gradle versionName "1.4.37-beta23"')
-m = re.search(r"^## \[1\.4\.37-beta23\]", CHANGELOG, re.M)
+need("versionCode 171" in GRADLE, "build.gradle versionCode 171")
+need('versionName "1.4.37-beta24"' in GRADLE,
+     'build.gradle versionName "1.4.37-beta24"')
+m = re.search(r"^## \[1\.4\.37-beta24\]", CHANGELOG, re.M)
 need(m is not None, "the CHANGELOG carries the [1.4.37-beta16] section")
 need("test_v1437q.py" in REL, "the 108th rung wired into release.sh")
 need(REL.find("test_v1437q.py") > REL.find("test_v1437p.py"),
@@ -270,4 +270,4 @@ if FAILS:
         print("  - " + f)
     sys.exit(1)
 print("test_v1437q: ALL GREEN — the decongestion + diet round pinned "
-      "(170 / 1.4.37-beta23)")
+      "(171 / 1.4.37-beta24-beta24)")
