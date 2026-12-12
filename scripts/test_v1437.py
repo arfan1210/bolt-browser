@@ -48,7 +48,7 @@ prefs = read("app/src/main/java/com/bolt/browser/util/Prefs.java")
 ba = read("app/src/main/java/com/bolt/browser/ui/BrowserActivity.java")
 ba_code = re.sub(r"/\*.*?\*/", " ", ba, flags=re.S)
 ba_code = re.sub(r"//[^\n]*", " ", ba_code)
-readme = read("README.md")
+readme = read("MAINTAINER.md")  # v1.4.37-beta25 re-point (2026-12-12): the maintainer log moved to MAINTAINER.md (THE README SPLIT law — the front page is the short features/install one now)
 gradle = read("app/build.gradle")
 probe = read("scripts/v1437/probe_v1437.py")
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1437o.py — the v1.4.37-beta14 gate (THE VISUAL-AUDIT ROUND;
-versionCode 171 / versionName "1.4.37-beta24"; the beta14 PRE-RELEASE on
+versionCode 172 / versionName "1.4.37-beta25"; the beta14 PRE-RELEASE on
 BOTH repos, /latest keeps serving 150/1.4.36). The maintainer's field
 round, seven asks:
 
@@ -28,7 +28,7 @@ round, seven asks:
      codes and identify and list all the different types of lists,
      tiles, buttons etc. used, then use a common style, size, shape and
      shade for all to keep things consistent."
-  H  VERSION PINS + THE DOCS: 171 / 1.4.37-beta24 in build.gradle, the
+  H  VERSION PINS + THE DOCS: 172 / 1.4.37-beta25-beta25 in build.gradle, the
      CHANGELOG section, the gate wired into release.sh, the sweep, the
      README session narrative under the 60 KB law
 
@@ -68,7 +68,7 @@ FX = read("app/src/main/java/com/bolt/browser/util/LightningFx.kt")
 MOTION = read("app/src/main/java/com/bolt/browser/util/Motion.kt")
 GRADLE = read("app/build.gradle")
 CHANGELOG = read("CHANGELOG.md")
-README = read("README.md")
+README = read("MAINTAINER.md")  # v1.4.37-beta25 re-point (2026-12-12): the maintainer log moved to MAINTAINER.md (THE README SPLIT law — the front page is the short features/install one now)
 REL = read("scripts/release.sh")
 OPEN_FAST = read("app/src/main/res/anim/bolt_open_enter_fast.xml")
 OPEN_SLOW = read("app/src/main/res/anim/bolt_open_enter_slow.xml")
@@ -305,10 +305,10 @@ need("MenuCards.press(cell);" in UI and "BoltHintPopup.attach(cell, label, hint)
 print()
 print("H. VERSION PINS + THE DOCS")
 print("-" * 64)
-need("versionCode 171" in GRADLE, "build.gradle versionCode 171")
-need('versionName "1.4.37-beta24"' in GRADLE,
-     'build.gradle versionName "1.4.37-beta24"')
-m = re.search(r"^## \[1\.4\.37-beta24\]", CHANGELOG, re.M)
+need("versionCode 172" in GRADLE, "build.gradle versionCode 172")
+need('versionName "1.4.37-beta25"' in GRADLE,
+     'build.gradle versionName "1.4.37-beta25"')
+m = re.search(r"^## \[1\.4\.37-beta25\]", CHANGELOG, re.M)
 need(m is not None, "the CHANGELOG carries the [1.4.37-beta14] section")
 need("test_v1437o.py" in REL, "the 106th rung wired into release.sh")
 need(REL.find("test_v1437o.py") > REL.find("test_v1437n.py"),
@@ -326,4 +326,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("test_v1437o: ALL GREEN — the visual-audit round pinned (171 / 1.4.37-beta24)")
+print("test_v1437o: ALL GREEN — the visual-audit round pinned (172 / 1.4.37-beta25-beta25)")

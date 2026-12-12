@@ -260,8 +260,16 @@ android {
         // ladder + per-file diag + THE LIGHTNING SPECTRUM, and the
         // beta23 release-body mention repair (both repos, backticked).
         // Full mechanics: scripts/test_v1444.py (the 116th rung).
-        versionCode 171
-        versionName "1.4.37-beta24"
+        // v1.4.37-beta25 — the orphaned-wrap repair (the add-to-home
+        // corpse: the beta8 stock-dialog retirement left the name field
+        // with TWO parents, addShortcut() died silently, BOTH add-to-home
+        // doors unreachable since beta8) + THE README SPLIT (the short
+        // front page vs MAINTAINER.md, the detailed reference) + the
+        // beta24 fold (the tunnel-block round rides this release —
+        // beta24 never shipped separately).
+        // Full mechanics: scripts/test_v1445.py (the 117th rung).
+        versionCode 172
+        versionName "1.4.37-beta25"
         // v1.3.73 — THE SIZE LAW (user-set): the base APK must stay super
         // light (≤ 5-6 MB). v1.3.72 shipped ML Kit's bundled OCR models and
         // hit 23.4 MB — that is out of budget. OCR is now on-demand

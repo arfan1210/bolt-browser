@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1437p.py — the v1.4.37-beta15 gate (THE SMALLER-TILE + DOCK-BAR
-RESPONSIVENESS ROUND; versionCode 171 / versionName "1.4.37-beta24"; the
+RESPONSIVENESS ROUND; versionCode 172 / versionName "1.4.37-beta25"; the
 beta15 PRE-RELEASE on BOTH repos, /latest keeps serving 150/1.4.36). The
 maintainer's field round, five asks + the bug hunt:
 
@@ -33,7 +33,7 @@ maintainer's field round, five asks + the bug hunt:
      when loading sites and registering clicks" — the Motion tiers
      return to the beta8-13 pace, NEW_TAB trims to 520ms, the progress
      strip stops relayouting the root per tick.
-  H  VERSION PINS + THE DOCS: 171 / 1.4.37-beta24 in build.gradle, the
+  H  VERSION PINS + THE DOCS: 172 / 1.4.37-beta25-beta25 in build.gradle, the
      CHANGELOG section, the gate wired into release.sh, the sweep, the
      README session narrative under the 60 KB law.
 
@@ -76,7 +76,7 @@ TABS = read("app/src/main/java/com/bolt/browser/ui/TabsActivity.java")
 PROBE = read("app/src/test/java/com/bolt/browser/util/QsDockProbe.java")
 GRADLE = read("app/build.gradle")
 CHANGELOG = read("CHANGELOG.md")
-README = read("README.md")
+README = read("MAINTAINER.md")  # v1.4.37-beta25 re-point (2026-12-12): the maintainer log moved to MAINTAINER.md (THE README SPLIT law — the front page is the short features/install one now)
 REL = read("scripts/release.sh")
 
 print("A. THE 20% SMALLER TILE + THE DENSE PACK (P1)")
@@ -258,10 +258,10 @@ need("THE LOAD-PATH DIET" in BA
 print()
 print("H. VERSION PINS + THE DOCS")
 print("-" * 64)
-need("versionCode 171" in GRADLE, "build.gradle versionCode 171")
-need('versionName "1.4.37-beta24"' in GRADLE,
-     'build.gradle versionName "1.4.37-beta24"')
-m = re.search(r"^## \[1\.4\.37-beta24\]", CHANGELOG, re.M)
+need("versionCode 172" in GRADLE, "build.gradle versionCode 172")
+need('versionName "1.4.37-beta25"' in GRADLE,
+     'build.gradle versionName "1.4.37-beta25"')
+m = re.search(r"^## \[1\.4\.37-beta25\]", CHANGELOG, re.M)
 need(m is not None, "the CHANGELOG carries the [1.4.37-beta15] section")
 need("test_v1437p.py" in REL, "the 107th rung wired into release.sh")
 need(REL.find("test_v1437p.py") > REL.find("test_v1437o.py"),
@@ -280,4 +280,4 @@ if FAILS:
         print("  - " + f)
     sys.exit(1)
 print("test_v1437p: ALL GREEN — the smaller-tile + dock-bar round pinned "
-      "(171 / 1.4.37-beta24)")
+      "(172 / 1.4.37-beta25-beta25)")

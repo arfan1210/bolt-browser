@@ -82,11 +82,11 @@ strings = read("app/src/main/res/values/strings.xml")
 chlog = read("CHANGELOG.md")
 rels = read("scripts/release.sh")
 settings = read("app/src/main/java/com/bolt/browser/ui/SettingsItemsActivity.java")
-readme = read("README.md")
+readme = read("MAINTAINER.md")  # v1.4.37-beta25 re-point (2026-12-12): the maintainer log moved to MAINTAINER.md (THE README SPLIT law — the front page is the short features/install one now)
 
 print("A — version pins")
-need("versionCode 171" in gradle and 'versionName "1.4.37-beta24"' in gradle,
-     "build.gradle pins 171 / 1.4.37-beta24")
+need("versionCode 172" in gradle and 'versionName "1.4.37-beta25"' in gradle,
+     "build.gradle pins 172 / 1.4.37-beta25-beta25")
 need('<item>1.4.30|' in strings,
      "the About changelog carries the 1.4.30 line at [0] (newest first)")
 i30 = strings.find("<item>1.4.30|")

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1437m.py — the v1.4.37-beta12 gate (THE MATRIX ROUND; versionCode
-159 / versionName "1.4.37-beta24"; the beta12 PRE-RELEASE on BOTH repos,
+159 / versionName "1.4.37-beta25"; the beta12 PRE-RELEASE on BOTH repos,
 /latest keeps serving 150/1.4.36). The maintainer's field round, seven asks:
 
   A  P3 — THE 4x4 MATRIX + THE RISE WINDOW: "make the quick settings
@@ -35,7 +35,7 @@
      left site settings and the top right 3 dot menu. I need you to keep
      either one in the menus where it is more convenient to group or
      organise it and remove from the other one."
-  H  VERSION PINS + THE DOCS: 171 / 1.4.37-beta24 in build.gradle, the
+  H  VERSION PINS + THE DOCS: 172 / 1.4.37-beta25-beta25 in build.gradle, the
      CHANGELOG section, the gate wired into release.sh, the sweep, the
      README session narrative under the 60 KB law
 
@@ -76,7 +76,7 @@ GRID = read("app/src/main/java/com/bolt/browser/util/CompactMenuGrid.kt")
 STRINGS = read("app/src/main/res/values/strings.xml")
 GRADLE = read("app/build.gradle")
 CHANGELOG = read("CHANGELOG.md")
-README = read("README.md")
+README = read("MAINTAINER.md")  # v1.4.37-beta25 re-point (2026-12-12): the maintainer log moved to MAINTAINER.md (THE README SPLIT law — the front page is the short features/install one now)
 REL = read("scripts/release.sh")
 
 print("A. THE 4x4 MATRIX + THE RISE WINDOW (P3)")
@@ -315,9 +315,9 @@ need("quickActionStrip(stripActs)" in mm
 print()
 print("H. VERSION PINS + THE DOCS")
 print("-" * 64)
-need("versionCode 171" in GRADLE, "build.gradle versionCode 171")
-need('versionName "1.4.37-beta24"' in GRADLE, 'build.gradle versionName "1.4.37-beta24"')
-m = re.search(r"^## \[1\.4\.37-beta24\]", CHANGELOG, re.M)
+need("versionCode 172" in GRADLE, "build.gradle versionCode 172")
+need('versionName "1.4.37-beta25"' in GRADLE, 'build.gradle versionName "1.4.37-beta25"')
+m = re.search(r"^## \[1\.4\.37-beta25\]", CHANGELOG, re.M)
 need(m is not None, "the CHANGELOG carries the [1.4.37-beta12] section")
 need("test_v1437m.py" in REL, "the 104th rung wired into release.sh")
 need(REL.find("test_v1437m.py") > REL.find("test_v1437l.py"),
@@ -335,4 +335,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("test_v1437m: ALL GREEN — the matrix round pinned (171 / 1.4.37-beta24)")
+print("test_v1437m: ALL GREEN — the matrix round pinned (172 / 1.4.37-beta25-beta25)")

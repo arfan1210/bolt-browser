@@ -1063,6 +1063,16 @@ python3 scripts/test_v1443.py
 # the keyboard-bar law (+ its Appearance row), the voice mirror ladder +
 # the lightning spectrum + the beta23 mention repair.
 python3 scripts/test_v1444.py
+
+# ---- v1.4.37-beta25 — THE ORPHANED-WRAP + README-SPLIT GATE (the 117th rung) ----
+# The add-to-home corpse (beta8's stock-dialog retirement left the name
+# field with TWO parents — addShortcut died silently, BOTH doors
+# unreachable; the dead wrap goes, the ZEN sheet owns the field, the
+# AddHomeGateTest legs drive the REAL round-trip RED-proven on the
+# corpse tree) + THE README SPLIT (the short front page: features,
+# Download up top; MAINTAINER.md: the detailed reference; 14 gates
+# re-pointed; test_v1443's front-page @match pin stays on README.md).
+python3 scripts/test_v1445.py
 mark gates
 fi
 

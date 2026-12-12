@@ -4,6 +4,61 @@ Notes for releases published from this repository. Versions before v1.4.10
 were released from the maintainer's earlier private repository — their full
 notes live on the [releases page](https://github.com/arfan1210/bolt-browser-releases/releases).
 
+## [1.4.37-beta25] — 2026-12-12 (THE ORPHANED-WRAP REPAIR + THE README
+SPLIT; carries the whole beta24 tunnel-block round, which never shipped
+separately — beta24's commit landed, its release did not)
+
+### P1 — THE ORPHANED-WRAP REPAIR ("the adding website to home or bolt
+home does not work. I forgot to mention it")
+- THE FIELD CORPSE, alive since beta8: tapping "Add to home" did
+  NOTHING — no sheet, no toast, both doors (browser home + launcher)
+  dead. THE MECHANISM: beta8's stock-dialog retirement rebuilt
+  addShortcut() around the ZEN form sheet and re-added the name field
+  to the new sheet body, but left the OLD dialog's
+  `wrap.addView(etName, …)` line behind — etName had TWO parents, the
+  second addView threw IllegalStateException ("The specified child
+  already has a parent"), and menuAction's catch-all swallowed it: the
+  whole flow died SILENTLY before any sheet could show.
+- THE FIX: the dead wrap goes; etName's one parent is the ZEN sheet
+  body. The full chain is reachable again — the sheet, the folder
+  chooser (Home / any folder / New folder…), the Prefs write, and the
+  launcher pin (ShortcutManager.requestPinShortcut).
+- THE AUDIT: every other form container from the same beta8 sweep
+  (zoom, downloads, bookmarks ×2, offline save, both Authenticator
+  forms) hosts its wrap through showFormSheet/sheetBody as a UNIT —
+  addShortcut was the only orphan.
+- THE GATE: AddHomeGateTest (2 Robolectric legs) drives the REAL
+  round-trip — the sheet opens over the live activity, the folder
+  chooser follows, the Home row tap lands the tile in prefs.speeddial
+  with the page's url; the launcher door fires requestPinShortcut on a
+  pinning-capable launcher with the success toast. RED-proven on the
+  corpse tree (both legs fail with exactly the two-parent exception),
+  green on the fix.
+
+### P2 — THE README SPLIT ("it might be better to keep 2 versions of
+it, one detailed one… for all the future references and another shorter
+readme that is shown if the github page front which lists features and
+positives of the app… the full readme being in the first front github
+page makes me scroll a lot down to get to the releases section")
+- README.md is the SHORT FRONT PAGE now: intro, the features/positives
+  list, the Download section with both repos' release links near the
+  TOP (the whole point of the ask), build notes, doc pointers,
+  license. No maintainer log, no anti-recycle law, no project layout.
+- MAINTAINER.md is the DETAILED REFERENCE: project layout, the
+  anti-recycle standing law, the full maintainer log (every fix, every
+  law, future plans), the release-pipeline mechanics. Every future
+  session appends its learnings there; 14 gates re-pointed to it with
+  the dated note (test_v1443's front-page `@match` pin keeps reading
+  README.md — the Highlights line stayed).
+- THE ERA-COMPRESSION REPAIR (a latent RED the split caught): the
+  beta24 round's unverified README compression had broken
+  test_v1437r's "the beta17 edition" contiguous-string pin — re-wrapped.
+
+### Version
+- versionCode 172 / versionName "1.4.37-beta25"; the About changelog's
+  beta25 entry at [0] (the beta24 entry stays — its round IS in this
+  APK, folded).
+
 ## [1.4.37-beta24] — 2026-12-12 (THE TUNNEL-BLOCK ROUND: the loopback
 proxy turns blocked hosts into refused connections — the honest
 net-error signal a desktop blocker gives; the strong defaults put all

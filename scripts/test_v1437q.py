@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1437q.py — the v1.4.37-beta16 gate (THE DECONGESTION + DIET
-ROUND; versionCode 171 / versionName "1.4.37-beta24"; the beta16
+ROUND; versionCode 172 / versionName "1.4.37-beta25"; the beta16
 PRE-RELEASE on BOTH repos, /latest keeps serving 150/1.4.36). The
 maintainer's field round, the six asks + the diag:
 
@@ -46,7 +46,7 @@ maintainer's field round, the six asks + the diag:
   F  P6 — THE SECURITY CHECK: the posture audit — no exported surface
      beyond the deliberate chooser law, content access OFF, the update
      checker stays HTTPS, the bridges stay internal.
-  G  VERSION PINS + THE DOCS: 171 / 1.4.37-beta24 in build.gradle, the
+  G  VERSION PINS + THE DOCS: 172 / 1.4.37-beta25-beta25 in build.gradle, the
      CHANGELOG section, the gate wired into release.sh, the sweep, the
      README session narrative under the 60 KB law.
 
@@ -88,7 +88,7 @@ LISTROW = read("app/src/main/res/layout/item_list_row.xml")
 MENUROW = read("app/src/main/res/layout/item_menu_row.xml")
 GRADLE = read("app/build.gradle")
 CHANGELOG = read("CHANGELOG.md")
-README = read("README.md")
+README = read("MAINTAINER.md")  # v1.4.37-beta25 re-point (2026-12-12): the maintainer log moved to MAINTAINER.md (THE README SPLIT law — the front page is the short features/install one now)
 REL = read("scripts/release.sh")
 
 print("A. THE 4x4 SQUARE-GRID LAW (P1)")
@@ -248,10 +248,10 @@ need("webauthn" in CHANGELOG.lower() or "passkey" in CHANGELOG.lower(),
 print()
 print("G. VERSION PINS + THE DOCS")
 print("-" * 64)
-need("versionCode 171" in GRADLE, "build.gradle versionCode 171")
-need('versionName "1.4.37-beta24"' in GRADLE,
-     'build.gradle versionName "1.4.37-beta24"')
-m = re.search(r"^## \[1\.4\.37-beta24\]", CHANGELOG, re.M)
+need("versionCode 172" in GRADLE, "build.gradle versionCode 172")
+need('versionName "1.4.37-beta25"' in GRADLE,
+     'build.gradle versionName "1.4.37-beta25"')
+m = re.search(r"^## \[1\.4\.37-beta25\]", CHANGELOG, re.M)
 need(m is not None, "the CHANGELOG carries the [1.4.37-beta16] section")
 need("test_v1437q.py" in REL, "the 108th rung wired into release.sh")
 need(REL.find("test_v1437q.py") > REL.find("test_v1437p.py"),
@@ -270,4 +270,4 @@ if FAILS:
         print("  - " + f)
     sys.exit(1)
 print("test_v1437q: ALL GREEN — the decongestion + diet round pinned "
-      "(171 / 1.4.37-beta24)")
+      "(172 / 1.4.37-beta25-beta25)")
