@@ -945,3 +945,19 @@ LESSON (this session's own): the beta-suffix crash in release.sh's
 live-version guard — every earlier beta only passed it because the
 /latest fetch failed silently; a guard never honestly exercised is no
 guard. The field read-backs stay open and claimed nowhere.
+**THE PUBLISHED STATE (the beta31 addendum):** the pre-release is LIVE on
+BOTH repos (SOURCE id 480774366 + RELEASES id 480774416, both
+prerelease=true; APK 2,573,028 B, md5 72f5ca2d…49c byte-identical on
+the download-backs AND the anonymous live downloads on BOTH; /latest
+keeps 150/1.4.36 on BOTH; badge 178 / 1.4.37-beta31, cert-verified
+bcd57eb4…8ae4). The known-good numbers: the FULL 122-command ladder
+ALL GREEN (the 123rd rung test_v1451.py + the dated re-points of the
+seven drifted gates — the reloadgate homeGen disjunct, the adblock
+generic addAll, the v1439 bar-dust base retirement, the v1442/1443
+model pins, the v1444 seven-list fetch, the v1449 preseed call, the
+v1450 voice beats), the Robolectric suite 80/80 (77 prior + the new
+AdblockTesterGateTest 3 — every one of the tester's own probes blocks
+over the seeded set), the repin sweep's own corpse caught in-session
+(the generated NOTE replacement missed — the sweep skipped 18 slide
+lines whose guard matched the stale beta30 note; fixed and re-run). The
+field read-backs stay open and claimed nowhere.
