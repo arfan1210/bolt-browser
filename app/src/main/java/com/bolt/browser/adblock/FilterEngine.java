@@ -234,15 +234,22 @@ public class FilterEngine {
         new Thread(() -> get().load(app), "filters").start();
     }
 
-    /** v1.4.37-beta28 (P1) — THE 72h AUTO-UPDATE (the list-drift law).
+    /** v1.4.37-beta28 (P1) — THE AUTO-UPDATE (the list-drift law; the
+     *  window itself is the beta32 P8 law below).
      *  One attempt per day at most (the pref-carried cooldown), only the
-     *  built-ins whose file is older than 72h, guard-checked + atomic like
-     *  Update all, UNMETERED networks only (a metered link skips — the
+     *  built-ins whose file is older than the window, guard-checked + atomic
+     *  like Update all, UNMETERED networks only (a metered link skips — the
      *  voice-metered law's shape), each landing re-warms the engine
      *  through the side-build (no allow-window — the reload never pipes).
      *  The update itself is a re-download of the same guard-checked
      *  builtinUpdateUrl path "Update all" uses; a failed pass costs
-     *  nothing and retries no sooner than the next day. */
+     *  nothing and retries no sooner than the next day.
+     *  v1.4.37-beta32 (P8) — THE 24 H WINDOW (the field: "the
+     *  adblocker-test.com scores 81 now but can go higher" — the beta31
+     *  device-side read-back named the stale-list gap as the score's
+     *  missing points). 72h -> 24h: the ad hosts churn daily and the
+     *  daily session rides a fresh set; the metered veto and the one
+     *  attempt/day cooldown still own the cost side. */
     public static void autoUpdateAsync(Context c) {
         final Context app = c.getApplicationContext();
         final Prefs p;
@@ -271,7 +278,7 @@ public class FilterEngine {
                             long ts = p.l("listTs_" + key, 0L);
                             long age = ts > 0 ? System.currentTimeMillis() - ts
                                     : System.currentTimeMillis() - f.lastModified();
-                            if (age < 72L * 3600L * 1000L) continue;
+                            if (age < 24L * 3600L * 1000L) continue;   // beta32 P8: the 24h window
                             String txt = downloadListText(builtinUpdateUrl(key));
                             if (txt != null && txt.length() > builtinGuard(key)) {
                                 Fx.writeText(f, txt);
@@ -338,6 +345,27 @@ public class FilterEngine {
      *  + cosmetic), so it rides the DEFAULT set like the other legs:
      *  fetched on first run, guard-checked, updated with "Update all"
      *  and the 72 h auto-update. */
+
+    /**
+     * v1.4.37-beta32 (P7) — THE ENGINE'S OWN SITE-FIX SET. Bolt's own
+     * field-verified site-scoped element hiding, parsed at EVERY load —
+     * never shadowed by a list download or update (the dailystar banner
+     * corpse: the beta30 rules rode only the bundled peterlowe asset,
+     * which the downloaded Peter Lowe file shadows on every updated
+     * device). The beta30 dailystar family, verbatim. Dated entries
+     * only — a fix rides after the field verifies it.
+     */
+    private static final String BOLT_SITE_FIXES =
+            // beta30 (P8) — the thedailystar.net DFP/sticky/popup family
+            "thedailystar.net##[id^=\"block-swallow-dfp\"]\n"
+            + "thedailystar.net##.block-dfp\n"
+            + "thedailystar.net##.block-dfp-block\n"
+            + "thedailystar.net##.block-sticky-footer-ad-block\n"
+            + "thedailystar.net###dsspHS\n"
+            + "thedailystar.net##[id^=\"js-dfp-tag-\"]\n"
+            + "thedailystar.net##.region-header-ads\n"
+            + "thedailystar.net##.top-leaderboard\n"
+            + "thedailystar.net##iframe[id^=\"google_ads_iframe\"]\n";
 
     /** v1.4.37-beta23 (P2) — the four DNS-grade legs (kept as a key set
      *  for the gates' opt-in seeding; beta24's strong-defaults law has
@@ -580,6 +608,23 @@ public class FilterEngine {
         // editor in Filter Lists) were WRITTEN but never READ: the pref fed
         // nothing. They now ride the same parser (network + cosmetic).
         parse(p.s("customRules", ""), "Custom");
+
+        // v1.4.37-beta32 (P7) — THE ENGINE'S OWN SITE-FIX SET (the banner
+        // corpse: "the pdf should have shown you how the banner ads still
+        // show through the adblock"). THE CORPSE: the thedailystar.net
+        // site-scoped element-hiding rules rode ONLY the BUNDLED
+        // peterlowe.txt asset — but builtinList() prefers the DOWNLOADED
+        // filtersDir/builtin_peterlowe.txt ("Update all" + the 72h
+        // auto-update write the PRISTINE Peter Lowe mirror there), so a
+        // device with a downloaded list NEVER SAW the appended section —
+        // the dailystar DFP blocks, the sticky footer and the popup
+        // banners all rendered through. THE LAW: Bolt's own site fixes
+        // parse at EVERY load from THIS constant — a list download can
+        // never shadow them. The rules are the same beta30 set, verbatim
+        // (they also stay in the bundled asset — a fresh install's
+        // offline floor; duplicate parses dedupe in the hostSelectors
+        // set). Future field-verified site fixes ride here, dated.
+        parse(BOLT_SITE_FIXES, "Bolt site fixes");
 
         {
             // v1.4.37-beta31 (P5) — THE PARSE-ORDER LAW: antiafk parses

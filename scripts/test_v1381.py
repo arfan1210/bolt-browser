@@ -83,9 +83,18 @@ need("if (!siteDarkNow(host)) {" in act
 
 print("D2 — the ghost kill sequencing")
 need("THE GHOST KILL" in act, "the ghost-kill contract comment is missing")
-need(re.search(r"applyContentInsets\(false\);\s*if \(animate\) \{\s*ui\.postDelayed", act),
-     "hideBarsNow must inset FIRST then post the slide (covered resize)")
+# v1.4.37-beta32 re-point (2026-12-14, the deferred-inset law): the
+# scroll-driven hide rides the deferred branch (the WebView resizes at
+# scroll-idle — the white-rectangle corpse's true home); the immediate
+# inset stays for the NON-scroll hides and the slide still starts one
+# beat (~50 ms) after the arms. The regex accepts both shapes.
+need(re.search(r"applyContentInsets\(false\);\s*\}\s*if \(animate\) \{\s*ui\.postDelayed", act)
+     or re.search(r"applyContentInsets\(false\);\s*if \(animate\) \{\s*ui\.postDelayed", act),
+     "hideBarsNow must inset FIRST then post the slide (covered resize; "
+     "the scroll-driven deferral rides its own branch — the beta32 law)")
 need("}, 50L);" in act, "the slide must start ~50 ms after the instant inset")
+need("insetDeferRun" in act or "DEFERRED-INSET" in act,
+     "the beta32 deferred-inset engine rides beside the ghost kill")
 need(act.count("ValueAnimator.ofFloat(0f, 1f)") == 0 or "insetAnim = va" not in act,
      "no per-frame inset animator may exist")
 need(re.search(r"applyContentInsets\(false\);\s*\} catch \(Throwable ignored\) \{\}\s*\}\s*\}\s*\n\s*protected void hideBarsNow", act)

@@ -50,10 +50,23 @@ import java.util.WeakHashMap;
  */
 public final class CosmeticDocStart {
 
-    /** per-WebView registered signatures: base domain -> payload length
-     *  (a re-registration only when the base or the payload changes). */
-    private static final WeakHashMap<WebView, HashMap<String, Integer>>
+    /** per-WebView registered signatures: base domain -> the script
+     *  HANDLE + the payload length it carries (a re-registration only
+     *  when the base or the payload changes; the handle owns the
+     *  removal of the registration it replaced — the beta32 stale-script
+     *  law). */
+    private static final WeakHashMap<WebView, HashMap<String, ScriptHandle>>
             ARMED = new WeakHashMap<>();
+
+    /** v1.4.37-beta32 (P2) — one registration's identity: the handle +
+     *  the payload length it was armed with. */
+    private static final class ScriptHandle {
+        final androidx.webkit.ScriptHandler handle;
+        final int len;
+        ScriptHandle(androidx.webkit.ScriptHandler h, int len) {
+            this.handle = h; this.len = len;
+        }
+    }
 
     private CosmeticDocStart() {}
 
@@ -137,6 +150,18 @@ public final class CosmeticDocStart {
      * happened (the caller's diag row), false when the family already
      * rides (or the feature is unsupported — the honest degradation).
      * Any thread (AwContents owns the threading; FrameHooks.arm's law).
+     * v1.4.37-beta32 (P2) — THE STALE-SCRIPT KILL: addDocumentStart-
+     * JavaScript ADDS; nothing about a repeat call replaces the older
+     * script — every payload change (the dark preseed riding or leaving
+     * the registration on a dark toggle) stacked ANOTHER script on the
+     * WebView, forever (for that WebView's life). The dark-OFF corpse:
+     * the stale ON-era script kept injecting bolt-darkcss at EVERY
+     * document start — the commit-pass clear fought it per page and
+     * the FIRST-PAINT window stayed inverted on every OFF-state load
+     * (the field: "tds lightmode still shows black text on dark
+     * background"). THE LAW: the previous registration is REMOVED the
+     * instant the payload changes (the ScriptHandler the add returns);
+     * exactly ONE script per host family rides a WebView at any time.
      */
     public static boolean arm(WebView w, String host, String base,
             String payload) {
@@ -144,23 +169,37 @@ public final class CosmeticDocStart {
         if (!featureSupported()) return false;
         if (host == null || host.isEmpty()) return false;
         String sig = base == null ? host : base;
+        androidx.webkit.ScriptHandler toRemove = null;
         synchronized (ARMED) {
-            HashMap<String, Integer> sigs = ARMED.get(w);
+            HashMap<String, ScriptHandle> sigs = ARMED.get(w);
             if (sigs == null) {
                 sigs = new HashMap<>();
                 ARMED.put(w, sigs);
             }
-            Integer prev = sigs.get(sig);
-            if (prev != null && prev == payload.length()) return false;
+            ScriptHandle prev = sigs.get(sig);
+            if (prev != null && prev.len == payload.length()) return false;
+            if (prev != null) {
+                toRemove = prev.handle;
+                sigs.remove(sig);
+            }
         }
         try {
+            if (toRemove != null) {
+                try { toRemove.remove(); } catch (Throwable ignored) {}
+                try {
+                    com.bolt.browser.util.Diag.log(w.getContext(),
+                            "cosmetic docstart swap host=" + sig);
+                } catch (Throwable ignored) {}
+            }
             Set<String> rules = rulesFor(host, base);
             if (rules == null) return false;
-            androidx.webkit.WebViewCompat.addDocumentStartJavaScript(
-                    w, payload, rules);
+            androidx.webkit.ScriptHandler h =
+                    androidx.webkit.WebViewCompat.addDocumentStartJavaScript(
+                            w, payload, rules);
+            if (h == null) return false;
             synchronized (ARMED) {
-                HashMap<String, Integer> sigs = ARMED.get(w);
-                if (sigs != null) sigs.put(sig, payload.length());
+                HashMap<String, ScriptHandle> sigs = ARMED.get(w);
+                if (sigs != null) sigs.put(sig, new ScriptHandle(h, payload.length()));
             }
             return true;
         } catch (Throwable ignored) {

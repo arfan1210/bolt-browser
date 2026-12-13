@@ -14,12 +14,12 @@
   (v1.3.73, scr_ocr.html): the heavy part lives OUTSIDE the APK. This
   page runs transformers.js (the browser WASM engine, ~0.9 MB from the
   pinned jsDelivr immutable cache — the same CDN family tesseract.js
-  rides) and moonshine-tiny in q8 ONNX (~32 MB — the beta23 lighter-model
-  law: whisper-tiny.en's 41 MB was NOT whisper-flow-class, and moonshine
-  matches its short-form dictation quality at ~2/3 the bytes and a
-  fraction of the decode cost on a low-end CPU) — downloaded ONCE by
+  rides) and the CURRENT moonshine tier in q8 ONNX (beta31+:
+  moonshine-base, ~67 MB — the quality tier; the model's own name
+  arrives from VoiceWasm.MODEL through the %%BOLTVOICEMODEL%% token at
+  host-load time, the beta32 model-name law) — downloaded ONCE by
   Kotlin into filesDir and served from local storage through
-  shouldInterceptRequest at https://bolt.voice/moonshine-tiny-ONNX/… —
+  shouldInterceptRequest at https://bolt.voice/<model>/… —
   the host never resolves anywhere, every model byte stays on the
   device. The APK carries only this ~4 KB page. No Google, no third-
   party service, no API keys, no network recognition: the ONLY
@@ -103,14 +103,24 @@ window.__voice = function (dataLen) {
 <script type="module">
 import { pipeline, env } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.6/dist/transformers.min.js';
 
-// the model bytes arrive from Kotlin's interceptor at
+// v1.4.37-beta32 (P1) — THE MODEL-NAME LAW (the golden corpse of
+// the round: "the voice models download but does not convert anything
+// I say to text"): this page hardcoded 'moonshine-tiny-ONNX' while
+// Kotlin's MODEL constant moved to 'moonshine-base-ONNX' in beta31 —
+// every model-file fetch hit the interceptor's 404 (the downloaded
+// files live under the NEW name's directory), the pipeline build
+// rejected, and NO decode ever ran. THE LAW: the page never names the
+// model again — the %%BOLTVOICEMODEL%% token below is replaced by
+// VoiceWasm with the LIVE MODEL constant at host-load time (one source
+// of truth; a future model bump can never split the two halves again).
+// The model bytes arrive from Kotlin's interceptor at
 // https://bolt.voice/<model>/<file> (local cache — never DNS).
 // v1.4.37-beta23: transformers 3.7.6 — remotePathTemplate takes
 // {model}/{revision}/{subfolder} keys only (the v2 {file} key is gone;
 // the file is appended after the template — '{model}' yields exactly
-// https://bolt.voice/moonshine-tiny-ONNX/<file>, verified live in the
-// field rig); the ONNX runtime's own .wasm files load from the SAME
-// pinned dist/ folder the library rides (no unpinned fetch).
+// https://bolt.voice/<MODEL>/<file>); the ONNX runtime's own .wasm
+// files load from the SAME pinned dist/ folder the library rides (no
+// unpinned fetch).
 env.allowLocalModels = false;
 env.remoteHost = 'https://bolt.voice/';
 env.remotePathTemplate = '{model}';
@@ -159,7 +169,7 @@ window.__voice = function (dataLen) {
   var p = pipe
     ? Promise.resolve(pipe)
     : pipeline('automatic-speech-recognition',
-          'moonshine-tiny-ONNX', { dtype: 'q8', device: 'wasm' })
+          '%%BOLTVOICEMODEL%%', { dtype: 'q8', device: 'wasm' })
         .then(function (t) { pipe = t; return t; });
   p.then(function (t) {
     var audio = window.__boltPcmToFloat(b64, dataLen);

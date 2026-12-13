@@ -37,13 +37,23 @@ public final class AnchorResolve {
      * WebView.getScale() no longer reflects pinch zoom; it stays the
      * fallback argument). Coordinates are VIEW px.
      * Never throws; a null/undefined reply is the no-anchor answer.
+     * v1.4.37-beta32 (P6) — THE DARK-FIX FIELDS ride the SAME probe:
+     *   s — a CSS selector for the element under the finger (id first,
+     *       then its class chain, then the tag; digits/quotes stripped —
+     *       the darkFixCss parser's shape), for the manual dark-fix
+     *       picker (the field's ask: hold an element -> invert it).
+     *   t — the element's OWN direct text length (child text nodes):
+     *       a text-bearing element keeps the native text-selection
+     *       long-press; a picture/container element opens the dark
+     *       picker sheet instead (the dead-end corpse: door=selection
+     *       resolved NOTHING for non-anchor containers).
      */
     public static String probeJs(float xView, float yView, float scale) {
         return "(function(){try{var sc=(window.visualViewport&&visualViewport.scale)||"
                 + trim(scale) + ";"
                 + "var x=" + trim(xView) + "/sc,y=" + trim(yView) + "/sc;"
                 + "var e=document.elementFromPoint(x,y);"
-                + "if(!e)return JSON.stringify({h:'',i:''});"
+                + "if(!e)return JSON.stringify({h:'',i:'',s:'',t:0});"
                 + "var a=null,href='',n=e;"
                 + "while(n){"
                 + "a=n.closest?n.closest('a'):null;"
@@ -51,7 +61,32 @@ public final class AnchorResolve {
                 + "var root=n.getRootNode?n.getRootNode():null;"
                 + "if(root&&root.host){n=root.host;}else break;}"
                 + "var img=(e.tagName==='IMG')?e:(a?a.querySelector('img'):null);"
-                + "return JSON.stringify({h:href,i:img?(img.src||''):''});"
+                // v1.4.37-beta32 (P6) — the element's own DIRECT text
+                // (child TEXT nodes only — a link's label counts on the
+                // link, a container's paragraph text counts on the
+                // paragraph; a logo/card wrapper carries none)
+                + "var tw=0;try{for(var ci=0;ci<e.childNodes.length;ci++){"
+                + "var nd=e.childNodes[ci];"
+                + "if(nd.nodeType===3&&nd.textContent)tw+=nd.textContent.trim().length;}}catch(x){}"
+                // v1.4.37-beta32 (P6) — the dark-fix selector: id > class
+                // chain > tag (no quotes, no spaces — the darkFixCss
+                // parser's law; a numeric-start class is escaped, the
+                // rest ride verbatim)
+                + "var s='';try{var tn=(e.tagName||'').toLowerCase();"
+                + "var id=e.id?String(e.id):'';"
+                + "var cn=e.className;"
+                + "if(cn&&cn.baseVal!==undefined)cn=cn.baseVal;"
+                + "cn=cn?String(cn):'';"
+                + "if(id&&!/^\\d/.test(id)&&/[\\w-]+$/.test(id)){s='#'+id;}"
+                + "else{var parts=cn.split(/\\s+/).filter(function(p){return p&&!/^\\d/.test(p)&&/^[\\w-]+$/.test(p);});"
+                + "if(parts.length){var css=[tn];"
+                + "for(var pi=0;pi<parts.length&&pi<2;pi++)css.push('.'+parts[pi]);"
+                + "s=css.join('');}"
+                + "else{s=tn;}}"
+                + "if(a){var aid=a.id,acl=(a.className&&a.className.baseVal!==undefined)?a.className.baseVal:a.className;"
+                + "if(aid&&!/^\\d/.test(aid)&&/[\\w-]+$/.test(aid)){s='#'+aid;}}"
+                + "}catch(x){}"
+                + "return JSON.stringify({h:href,i:img?(img.src||''):'',s:s,t:tw});"
                 + "}catch(err){return ''}})();";
     }
 

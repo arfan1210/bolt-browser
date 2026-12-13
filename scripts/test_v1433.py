@@ -90,8 +90,8 @@ readme = read("MAINTAINER.md")  # v1.4.37-beta25 re-point (2026-12-12): the main
 manifest = read("app/src/main/AndroidManifest.xml")
 
 print("A — version pins")
-need("versionCode 178" in gradle and 'versionName "1.4.37-beta31"' in gradle,
-     "build.gradle pins 178 / 1.4.37-beta31-beta31-beta30-beta29-beta28-beta27-beta26-beta25")
+need("versionCode 179" in gradle and 'versionName "1.4.37-beta32"' in gradle,
+     "build.gradle pins 179 / 1.4.37-beta32-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25")
 need('<item>1.4.33|' in strings,
      "the About changelog carries the 1.4.33 line at [0] (newest first)")
 i33 = strings.find("<item>1.4.33|")

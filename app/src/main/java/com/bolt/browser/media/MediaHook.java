@@ -2414,10 +2414,53 @@ public class MediaHook {
                 + "try{var a=((el.alt||'')+((el.getAttribute&&el.getAttribute('aria-label'))||'')).toLowerCase();"
                 + "if(a.indexOf('logo')>=0||a.indexOf('avatar')>=0||a.indexOf('photo')>=0)return true;}catch(x){}"
                 + "return false;}catch(e){return false}}"
+                // v1.4.37-beta32 (P5) — THE CHILD-STROKE TRUTH (the
+                // stroke-truth law's sampler): a stroke-drawn svg's ink
+                // lives on the child shapes' STROKES (the dailystar
+                // hamburger's three stroked paths). Up to 8 descendant
+                // shapes' computed stroke luminance: any lum < 0.35
+                // answers TRUE (a dark-inked glyph); a light-inked set
+                // answers FALSE (a knockout glyph, rides fine); no
+                // stroked shape at all answers NULL (the caller falls to
+                // gray(cs.color)). Bounded (8 shapes, getComputedStyle
+                // each — a 20x14 icon costs ~8 computed styles once per
+                // walk). (single-quoted JS only — the extractor law)
+                + "function childStrokeDark(el){try{"
+                + "var sh=null;try{sh=el.querySelectorAll('path,line,rect,circle,polyline,polygon');}catch(x){}"
+                + "if(!sh||!sh.length)return null;"
+                + "var seen=0;"
+                + "for(var i=0;i<sh.length&&seen<8;i++){var c=sh[i];"
+                + "var st=null;try{var c2=getComputedStyle(c);st=(c2.stroke&&c2.stroke!=='none')?c2.stroke:null;}catch(x){}"
+                + "if(!st)continue;seen++;"
+                + "var l=lumOf(st);"
+                + "if(l!==null&&l<0.35)return true;}"
+                + "return seen>0?false:null;}catch(e){return null}}"
                 + "function monoOf(el,cs){try{var t=el.tagName;"
+                // v1.4.37-beta32 (P5) — THE STROKE-TRUTH LAW (the field:
+                // the 3 bar menu in tds on the top right is not visible
+                // at all or very thin in dark mode). THE CORPSE: a
+                // stroke-drawn icon (the dailystar hamburger: a 20x14 svg,
+                // root fill=none stroke=none, THREE paths each carrying
+                // stroke #040D33) hides its ink in the CHILD STROKES —
+                // the root's computed paint reads none/none and the
+                // verdict fell to gray(cs.color), the INHERITED text
+                // color, which has nothing to do with the ink the icon
+                // actually paints. When that inherited color missed the
+                // mono test the icon rode as CONTENT (the media counter
+                // F^-1 held its dark strokes at face value) — dark navy
+                // strokes on the inverted dark page, invisible. THE LAW:
+                // when the ROOT paints nothing, the CHILD strokes speak:
+                // up to 8 path/line/rect/circle descendants' computed
+                // stroke luminance — ANY dark ink (lum < 0.35) says
+                // GLYPH (mono true, rides the page inversion like text).
+                // (no double quotes in body comments — check_dark_js)
+                // (single-quoted JS only — the extractor law)
                 + "if(t==='SVG'){var f=(cs.fill&&cs.fill!=='none')?cs.fill:null;"
                 + "var s=(cs.stroke&&cs.stroke!=='none')?cs.stroke:null;"
-                + "if(!f&&!s)return gray(cs.color);"
+                + "if(!f&&!s){"
+                + "var cdk=childStrokeDark(el);"
+                + "if(cdk!==null)return cdk;"
+                + "return gray(cs.color);}"
                 + "if(f&&!s)return gray(f);"
                 + "if(!f&&s)return gray(s);"
                 + "return gray(f)&&gray(s);}"
@@ -2598,6 +2641,26 @@ public class MediaHook {
                 + "var sw=parseFloat(cs.strokeWidth)||0;"
                 + "if(sw>0&&sw<1.5&&(sl!==null||fll!==null)){"
                 + "svSave(el);try{el.style.strokeWidth='2';}catch(x){}}"
+                // v1.4.37-beta32 (P5) — THE CHILD-HAIRLINE BUMP (the
+                // very-thin half of the hamburger report): the width
+                // bump above reads the ROOT's stroke width — a
+                // stroke-drawn icon carries its widths on the CHILD
+                // shapes (attribute-set), so a hairline 0.5-1px child
+                // stroke NEVER got the 2px clarity bump. The walk bumps
+                // hairline CHILD strokes on a stroke-drawn svg the same
+                // way (bounded: 8 shapes, svSave per shape so the clear
+                // restores the attribute-erased property honestly).
+                + "if(sl===null&&fll===null&&el.tagName==='SVG'){"
+                + "try{var chs=el.querySelectorAll('path,line,polyline,polygon,rect,circle');"
+                + "var nb=0;"
+                + "for(var ci=0;ci<chs.length&&nb<8;ci++){var cc=chs[ci];"
+                + "var ccs=null;try{ccs=getComputedStyle(cc);}catch(x){}"
+                + "if(!ccs)continue;"
+                + "var cst=null;try{cst=(ccs.stroke&&ccs.stroke!=='none')?ccs.stroke:null;}catch(x){}"
+                + "if(!cst)continue;"
+                + "var cw=parseFloat(ccs.strokeWidth)||0;"
+                + "if(cw>0&&cw<1.5){svSave(cc);try{cc.style.strokeWidth='2';}catch(x){}nb++;}"
+                + "}}catch(x){}}"
                 + "}catch(e){}}"
                 // v1.4.20 — THE PSEUDO FLOOR (bounded): ::before/::after
                 // glyph icons that set their OWN light color invert into
@@ -2999,9 +3062,18 @@ public class MediaHook {
                 // alpha-gated mean — cross-origin throws and keeps its
                 // pixels). Candidate cap 240, rescue cap 80, canvas cap 40.
                 + "var rCand=0,rSave=0,rCanvas=0;"
+                // v1.4.37-beta32 (P5) — darkSvgEl rides the stroke-truth
+                // law too: a root that paints nothing but whose CHILD
+                // strokes are dark IS a dark-drawn icon (the old verdict
+                // read none/none -> not dark -> the rescue NEVER fired
+                // for stroke-drawn icons — the dailystar hamburger had
+                // no second chance when the walk's mono leg missed it).
                 + "function darkSvgEl(el){try{var cs=getComputedStyle(el);"
                 + "var f=(cs.fill&&cs.fill!=='none')?lumOf(cs.fill):null;"
                 + "var s=(cs.stroke&&cs.stroke!=='none')?lumOf(cs.stroke):null;"
+                + "if(f===null&&s===null){"
+                + "var cdk=childStrokeDark(el);"
+                + "if(cdk!==null)return cdk;}"
                 + "return (f!==null&&f<0.2)||(s!==null&&s<0.2);}catch(e){return false}}"
                 + "function darkImgEl(el){"
                 + "if(rCanvas>=40)return false;rCanvas++;"

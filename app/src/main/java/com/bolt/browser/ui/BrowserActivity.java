@@ -4389,6 +4389,27 @@ public class BrowserActivity extends AppCompatActivity {
                         } else {
                             t.web.evaluateJavascript(
                                     MediaHook.darkClearJs(), null);
+                            // v1.4.37-beta32 (P3) — THE SWEEP'S OWN VERIFY:
+                            // the site-toggle path has carried the beta31
+                            // post-clear second pass since P3; the GLOBAL
+                            // toggle (Appearance -> Darken websites, the
+                            // resume sweep) only cleared ONCE — a leg that
+                            // raced the single clear re-armed the sheet
+                            // with nothing behind it to clear it again (the
+                            // field: light mode still shows black on dark).
+                            // The same 350 ms belt-and-braces pass rides
+                            // here now: a re-armed sheet dies in the second
+                            // sweep, live state re-read at fire time.
+                            final WebView fw = t.web;
+                            final String th = host;
+                            ui.postDelayed(() -> {
+                                try {
+                                    if (tabOf(fw) == null) return;
+                                    if (siteDarkNow(th)) return;
+                                    fw.evaluateJavascript(
+                                            MediaHook.darkClearJs(), null);
+                                } catch (Throwable ignored) {}
+                            }, 350L);
                         }
                     } catch (Throwable ignored) {}
                 }
@@ -6248,6 +6269,19 @@ public class BrowserActivity extends AppCompatActivity {
     // per-frame __boltFillPwAll — the same relay that already reaches
     // the cross-origin SSO iframe Google's popup could not).
     protected void googlePwDoor(final String host) {
+        googlePwDoor(host, true);
+    }
+
+    /** v1.4.37-beta32 (P10) — THE ORIGIN FALLBACK (the field: "the google
+     *  password fill up still does not work when I tap on the prompted
+     *  pop up"). The API-34 Credential-Manager contract can reject a
+     *  web origin an app does not own (the origin association law) —
+     *  the door then died with only the fail diag. THE LAW: an errored
+     *  ORIGIN-scoped ask retries ONCE WITHOUT the origin (the picker
+     *  still surfaces the device providers' saved logins for the app;
+     *  a match the user picks still fills through the verified relay).
+     *  The diag names which leg answered. */
+    protected void googlePwDoor(final String host, final boolean withOrigin) {
         try {
             if (android.os.Build.VERSION.SDK_INT < 34) return;
             final String h = (host == null ? "" : host).trim();
@@ -6262,13 +6296,14 @@ public class BrowserActivity extends AppCompatActivity {
             android.credentials.GetCredentialRequest.Builder rb =
                     new android.credentials.GetCredentialRequest.Builder(new android.os.Bundle());
             try {
-                if (!h.isEmpty()) rb.setOrigin("https://" + h);
+                if (withOrigin && !h.isEmpty()) rb.setOrigin("https://" + h);
             } catch (Throwable ignored) {}
             final android.credentials.GetCredentialRequest req = rb
                     .addCredentialOption(opt).build();
             try {
                 com.bolt.browser.util.Diag.log(getApplicationContext(),
-                        "pw google door host=" + h);
+                        "pw google door host=" + h
+                                + (withOrigin ? "" : " leg=no-origin"));
             } catch (Throwable ignored) {}
             cm.getCredential(BrowserActivity.this, req, null,
                     java.util.concurrent.Executors.newSingleThreadExecutor(),
@@ -6328,8 +6363,19 @@ public class BrowserActivity extends AppCompatActivity {
                 @Override public void onError(
                         android.credentials.GetCredentialException e) {
                     try {
-                        Diag.log(getApplicationContext(), "pw google fail err="
-                                + (e == null ? "?" : e.getMessage()));
+                        String why = e == null ? "?" : String.valueOf(e.getMessage());
+                        com.bolt.browser.util.Diag.log(getApplicationContext(),
+                                "pw google fail err=" + why
+                                        + (withOrigin ? " origin=1" : " origin=0"));
+                        // v1.4.37-beta32 (P10) — the origin-reject fallback:
+                        // an origin-scoped failure retries ONCE without the
+                        // origin (the association law's honest escape — the
+                        // picker still answers for the app's providers)
+                        if (withOrigin && (why == null || !why.contains("NoCredential"))
+                                && !h.isEmpty()) {
+                            ui.post(() -> googlePwDoor(h, false));
+                            return;
+                        }
                     } catch (Throwable ignored) {}
                     try {
                         Fx.toast(BrowserActivity.this,
@@ -9012,9 +9058,41 @@ public class BrowserActivity extends AppCompatActivity {
     /** true when the bars were hidden by scroll/keyboard (not fullscreen) */
     protected boolean barsAutoHidden = false;
 
+    /** v1.4.37-beta32 (P9) — the pending deferred inset (a scroll-driven
+     *  hide armed it; scroll-idle applies it). */
+    protected boolean insetDeferred = false;
+
+    /** v1.4.37-beta32 (P9) — the scroll-idle inset application: waits for
+     *  ~160 ms of scroll silence, then resizes the WebView once (the
+     *  deferred-inset law's engine). Re-posts itself while the fling
+     *  still lives; cancelled by showBarsNow. */
+    protected final Runnable insetDeferRun = new Runnable() {
+        @Override public void run() {
+            try {
+                if (!insetDeferred) return;
+                if (barsShown) { insetDeferred = false; return; }
+                long since = android.os.SystemClock.uptimeMillis() - lastScrollAt;
+                if (since < 160L) {
+                    ui.removeCallbacks(this);
+                    ui.postDelayed(this, 170L);
+                    return;
+                }
+                insetDeferred = false;
+                applyContentInsets(false);
+                try {
+                    Diag.log(BrowserActivity.this, "inset defer applied idleMs=" + since);
+                } catch (Throwable ignored) {}
+            } catch (Throwable ignored) {}
+        }
+    };
+
     protected void showBarsNow(boolean animate) {
         barsShown = true;
         barsAutoHidden = false;
+        // v1.4.37-beta32 (P9) — the deferred inset dies with the show: the
+        // arriving bars own the immediate resize (today's ghost-kill law)
+        insetDeferred = false;
+        ui.removeCallbacks(insetDeferRun);
         lastBarToggleAt = android.os.SystemClock.uptimeMillis();   // v1.3.76: toggle cooldown
         // v1.4.37-beta6 (WIP 6 P2): the bars return EXPANDED — the fresh-state
         // law (a fresh bar state starts a fresh scroll accumulation) carries
@@ -9082,6 +9160,31 @@ public class BrowserActivity extends AppCompatActivity {
     }
 
     protected void hideBarsNow(boolean animate) {
+        hideBarsNow(animate, false);
+    }
+
+    /**
+     * v1.4.37-beta32 (P9) — THE DEFERRED-INSET LAW (the field: "the
+     * white rectangle issue while scrolling is still here greatly").
+     * THE CORPSE: a scroll-driven hide resized the WebView MID-FLING —
+     * the renderer had to re-layout AND re-raster the newly exposed
+     * strip while the fling held the main thread busy, and the
+     * strip's first painted frame read as a popping WHITE/BLACK
+     * RECTANGLE at the bottom edge (three rounds of overlay fixes —
+     * the dust, the host law, the particles-only wipe — never touched
+     * the resize itself; the rectangle was never the overlay, it was
+     * Chromium racing the resize). THE LAW: a scroll-driven hide
+     * defers the content-inset change to SCROLL-IDLE (~170 ms after
+     * the last scroll event): the bars still leave on their beat
+     * (slide/dust), the vacated strip shows flContent's colorBg (the
+     * skin's own ground — quiet, consistent), and the WebView grows
+     * ONCE, on an idle thread, when a resize flash is imperceptible.
+     * The fling also stops paying the mid-scroll layout pass (the
+     * perf law's own win). Non-scroll hides (menu, sheet, site
+     * settings) keep today's immediate resize — they are not racing
+     * a fling.
+     */
+    protected void hideBarsNow(boolean animate, boolean scrollDriven) {
         if (customView != null) return;          // fullscreen video owns the screen
         if (findbar.getVisibility() == View.VISIBLE
                 || ttsbar.getVisibility() == View.VISIBLE) return;
@@ -9142,7 +9245,20 @@ public class BrowserActivity extends AppCompatActivity {
             // before the bar leaves its strip exposed. The old order
             // (animated insets racing the slide) is what painted the
             // "black rectangle ghost" strip.
-            applyContentInsets(false);
+            // v1.4.37-beta32 (P9): the scroll-driven hide rides the
+            // DEFERRED-INSET law instead — the resize waits for the
+            // scroll to idle (insetDeferRun), the strip the bar
+            // vacates paints flContent's colorBg until then.
+            boolean defer = scrollDriven
+                    && !com.bolt.browser.util.Fullscreen.on(this)
+                    && fsKbBottom <= 0;
+            if (defer) {
+                insetDeferred = true;
+                ui.removeCallbacks(insetDeferRun);
+                ui.postDelayed(insetDeferRun, 200L);
+            } else {
+                applyContentInsets(false);
+            }
             if (animate) {
                 ui.postDelayed(() -> {
                     try {
@@ -9333,7 +9449,7 @@ public class BrowserActivity extends AppCompatActivity {
                 // — the bars leave at the FIRST flicker of intent.
                 if (barsShown && scrollDeltaSinceBar > Fx.dp(this, 3)) {
                     scrollDeltaSinceBar = 0;
-                    hideBarsNow(true);
+                    hideBarsNow(true, false);   // fullscreen hides keep the immediate inset (edge-to-edge zeros)
                 } else if (Math.abs(scrollDeltaSinceBar) > Fx.dp(this, 200)) {
                     scrollDeltaSinceBar = 0;
                 }
@@ -9357,7 +9473,10 @@ public class BrowserActivity extends AppCompatActivity {
                 // hide the instant the finger means it; the depth gate now
                 // only excludes the top sliver (rubber-band overscroll).
                 scrollDeltaSinceBar = 0;
-                hideBarsNow(true);
+                // v1.4.37-beta32 (P9) — the scroll-driven hide rides the
+                // DEFERRED-INSET law (no WebView resize mid-fling — the
+                // white-rectangle corpse's true home)
+                hideBarsNow(true, true);
             } else if (Math.abs(scrollDeltaSinceBar) > Fx.dp(this, 200)) {
                 scrollDeltaSinceBar = 0;   // long glide without crossing a threshold
             }
@@ -9812,6 +9931,52 @@ public class BrowserActivity extends AppCompatActivity {
      *  + one honest row when the feature is missing ("cosmetic
      *  docstart skip reason=feature" — the cosmetic hiding degrades,
      *  the ad-block NETWORK pass still ran). */
+    /** v1.4.37-beta32 (P8) — THE TESTER-PROBE TRUTH (the score's
+     *  device-side read-back): when an adblock-tester family page loads,
+     *  the ENGINE's verdicts for the tester's own probe inventory ride
+     *  the diag as one compact line — the next field report that reads
+     *  "the score is N" carries WHICH probes this device's current lists
+     *  let through (the JVM gate pins the engine over the seeded set;
+     *  this line names the DEVICE's set). Once per host per session.
+     *  Pure diagnostics — nothing is blocked, nothing is bypassed (the
+     *  bypassing-the-test law stands: the engine's own verdicts only). */
+    private final java.util.HashSet<String> testerTruthLogged =
+            new java.util.HashSet<String>();
+
+    private void logTesterProbeTruth(String host) {
+        try {
+            if (host == null) return;
+            String base = Fx.baseDomain(host);
+            boolean testerFamily = "adblock-tester.com".equals(base)
+                    || "turtlecute.org".equals(base);
+            if (!testerFamily) return;
+            if (!testerTruthLogged.add(base)) return;
+            FilterEngine eng = FilterEngine.get();
+            String[][] probes = {
+                    {"custom", "https://ymatuhin.ru/ads/ads.js"},
+                    {"adsense", "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"},
+                    {"yandex", "https://an.yandex.ru/system/context.js"},
+                    {"ga", "https://www.googletagmanager.com/gtag/js?id=G-EPK7X69JWC"},
+                    {"hotjar", "https://static.hotjar.com/c/hotjar-1639117.js?sv=6"},
+                    {"metrica", "https://mc.yandex.ru/metrika/tag.js"},
+                    {"sentry", "https://js.sentry-cdn.com/98eefed2636036c3bdb8377b11ff28fe.min.js"},
+                    {"bugsnag", "https://d2wy8f7a9ursnm.cloudfront.net/v4/bugsnag.min.js"},
+                    {"banner", "https://adblock-tester.com/banners/pr_advertising_ads_banner.png"},
+            };
+            StringBuilder sb = new StringBuilder("tester-probe ready="
+                    + (eng.ready ? 1 : 0));
+            for (String[] pr : probes) {
+                boolean blocked;
+                try {
+                    blocked = eng.blocked(pr[1], "adblock-tester.com",
+                            com.bolt.browser.adblock.FilterEngine.Type.SCRIPT, null);
+                } catch (Throwable t) { blocked = false; }
+                sb.append(' ').append(pr[0]).append('=').append(blocked ? 1 : 0);
+            }
+            com.bolt.browser.util.Diag.log(this, sb.toString());
+        } catch (Throwable ignored) {}
+    }
+
     protected void armCosmeticDocStart(WebView view, String url) {
         try {
             if (view == null || url == null || !url.startsWith("http")) return;
@@ -9890,6 +10055,17 @@ public class BrowserActivity extends AppCompatActivity {
             String payload = com.bolt.browser.util.CosmeticDocStart
                     .buildPayload(css, proc, sj + (bj.isEmpty() ? "" : bj));
             if (payload.isEmpty()) return;
+            // v1.4.37-beta32 (P8) — THE TESTER-PROBE TRUTH (the vaguer-
+            // description law, the score's device-side read-back): when
+            // the tester family loads, the ENGINE's verdict for the
+            // tester's own 8 service probes rides the diag — the next
+            // "the score reads N" report names exactly which probes slip
+            // on THIS device's current list state (a probe that reads
+            // allow with fresh lists is the tunnel/interceptor race; a
+            // probe that reads blocked on-device means the page-side
+            // check methodology). Pure diagnostics — nothing is blocked
+            // or bypassed here.
+            try { logTesterProbeTruth(host); } catch (Throwable ignored) {}
             if (com.bolt.browser.util.CosmeticDocStart.arm(
                     view, host, base, payload)) {
                 try {
@@ -13097,7 +13273,11 @@ public class BrowserActivity extends AppCompatActivity {
                                                             .diagHost(href));
                                 } catch (Throwable ignored) {}
                                 statAdd("lpSheet", 1);   // v1.4.37-beta4 (P10)
-                                showLinkSheet(w, link2, href, null);
+                                // v1.4.37-beta32 (P6) — the probe's dark-fix
+                                // selector rides the sheet (the element dark
+                                // row's input; see showLinkSheet's darkSel)
+                                showLinkSheet(w, link2, href, null,
+                                        parseAnchorProbe(value, "s"));
                             } else if (imageHit && extra != null
                                     && !extra.trim().isEmpty()) {
                                 // the sync IMAGE hit survives ONLY when the
@@ -13125,13 +13305,52 @@ public class BrowserActivity extends AppCompatActivity {
                                 statAdd("lpImage", 1);   // v1.4.37-beta4 (P10)
                                 showLinkSheet(w, link3, null, img);
                             } else {
-                                try {
-                                    com.bolt.browser.util.Diag.log(this,
-                                            "longpress type=" + type
-                                                    + " resolved=0 door=selection"
-                                                    + " reason=no-anchor");
-                                } catch (Throwable ignored) {}
-                                statAdd("lpSelection", 1);   // v1.4.37-beta4 (P10)
+                                // v1.4.37-beta32 (P6) — THE ELEMENT DARK
+                                // PICKER door (the field's ask: "when I
+                                // hold an element I don't see the option
+                                // to manually change its dark mode").
+                                // THE CORPSE: the door=selection class
+                                // (no anchor, no image) resolved NOTHING —
+                                // a logo, a card, a banner wrapper
+                                // long-pressed and the browser just sat
+                                // there. THE LAW: an element under the
+                                // finger whose OWN text is empty (< 4
+                                // chars — nothing for a text selection
+                                // to start on anyway) opens the DARK
+                                // PICKER sheet when dark is ON for the
+                                // host: Invert in dark / Keep original /
+                                // Hide in dark — the same +/x directives
+                                // the site sheet's Dark-fixes editor
+                                // takes, applied LIVE (no reload). A
+                                // text-bearing element keeps the native
+                                // selection path untouched.
+                                String psel = parseAnchorProbe(value, "s");
+                                String ptw = parseAnchorProbe(value, "t");
+                                int tw = 0;
+                                try { tw = ptw == null ? 0 : Integer.parseInt(ptw.trim()); }
+                                catch (Throwable ignored) {}
+                                String dHost = Fx.hostOf(activeTab().url == null ? "" : activeTab().url);
+                                if (psel != null && !psel.trim().isEmpty()
+                                        && tw < 4 && !dHost.isEmpty()
+                                        && siteDarkNow(dHost)) {
+                                    try {
+                                        com.bolt.browser.util.Diag.log(this,
+                                                "longpress type=" + type
+                                                        + " resolved=1 door=darkpick"
+                                                        + " sel=" + com.bolt.browser.util.Fx
+                                                                .diagHost(psel));
+                                    } catch (Throwable ignored) {}
+                                    statAdd("lpDarkPick", 1);
+                                    showElementDarkSheet(w, dHost, psel.trim());
+                                } else {
+                                    try {
+                                        com.bolt.browser.util.Diag.log(this,
+                                                "longpress type=" + type
+                                                        + " resolved=0 door=selection"
+                                                        + " reason=no-anchor");
+                                    } catch (Throwable ignored) {}
+                                    statAdd("lpSelection", 1);   // v1.4.37-beta4 (P10)
+                                }
                             }
                         } catch (Throwable ignored) {}
                     });
@@ -13196,6 +13415,21 @@ public class BrowserActivity extends AppCompatActivity {
     protected void showLinkSheet(WebView w,
             final java.util.concurrent.atomic.AtomicReference<String> link,
             final String anchorExtra, final String imageExtra) {
+        showLinkSheet(w, link, anchorExtra, imageExtra, null);
+    }
+
+    /**
+     * v1.4.37-beta32 (P6) — the darkSel overload: the anchor branch of
+     * the long-press probe carries the element's dark-fix selector; a
+     * dark-ON host gains the element dark rows at the sheet's bottom
+     * (Invert / Keep original / Hide — the same directives the element
+     * picker writes, one grammar). The legacy 4-arg callers keep
+     * today's sheet (no selector in hand — the honest shape).
+     */
+    protected void showLinkSheet(WebView w,
+            final java.util.concurrent.atomic.AtomicReference<String> link,
+            final String anchorExtra, final String imageExtra,
+            final String darkSel) {
         try {
             final List<String> opts = new ArrayList<>();
             final List<Runnable> acts = new ArrayList<>();
@@ -13365,6 +13599,55 @@ public class BrowserActivity extends AppCompatActivity {
                 rlp.topMargin = Fx.dp(this, 2);
                 list.addView(row, rlp);
             }
+            // v1.4.37-beta32 (P6) — THE ELEMENT DARK ROWS: a dark-ON host
+            // with the probe's selector gains the manual dark verdict at the
+            // link sheet's own bottom (the field: "when I hold an element I
+            // don't see the option to manually change its dark mode" — an
+            // anchor-wrapped logo answers HERE, a bare element at the
+            // element picker). One row opens the picker sheet; the picker
+            // owns the +/x grammar and the live apply.
+            try {
+                if (darkSel != null && !darkSel.trim().isEmpty()) {
+                    String dHost = Fx.hostOf(activeTab().url == null ? "" : activeTab().url);
+                    if (!dHost.isEmpty() && siteDarkNow(dHost)) {
+                        LinearLayout drow = new LinearLayout(this);
+                        drow.setOrientation(LinearLayout.HORIZONTAL);
+                        drow.setGravity(Gravity.CENTER_VERTICAL);
+                        drow.setPadding(pad, Fx.dp(this, 14), pad, Fx.dp(this, 14));
+                        ImageView div = new ImageView(this);
+                        div.setImageResource(R.drawable.ic_moon);
+                        int dtint = Fx.txt(this);
+                        div.setColorFilter(dtint);
+                        div.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                        drow.addView(div, new android.widget.LinearLayout.LayoutParams(
+                                Fx.dp(this, 22), Fx.dp(this, 22)));
+                        TextView dtv = new TextView(this);
+                        dtv.setText("Dark: fix this element");
+                        dtv.setTextSize(15.5f);
+                        dtv.setTextColor(dtint);
+                        android.widget.LinearLayout.LayoutParams dtlp =
+                                new android.widget.LinearLayout.LayoutParams(-2, -2);
+                        dtlp.leftMargin = Fx.dp(this, 16);
+                        drow.addView(dtv, dtlp);
+                        android.graphics.drawable.GradientDrawable drowBg =
+                                new android.graphics.drawable.GradientDrawable();
+                        drowBg.setCornerRadius(Fx.dp(this, 14));
+                        drowBg.setColor(0x00000000);
+                        drow.setBackground(drowBg);
+                        drow.setOnClickListener(v -> {
+                            try {
+                                com.bolt.browser.util.Ui.springDismissSheet(holder[0]);
+                            } catch (Throwable ignored) {}
+                            showElementDarkSheet(w, dHost, darkSel.trim());
+                        });
+                        pressFx(drow, div, dtint);
+                        android.widget.LinearLayout.LayoutParams drlp =
+                                new android.widget.LinearLayout.LayoutParams(-1, -2);
+                        drlp.topMargin = Fx.dp(this, 2);
+                        list.addView(drow, drlp);
+                    }
+                }
+            } catch (Throwable ignored) {}
             // the spring enter/exit + the 24 dp corners; the dialog rides
             // the activity's sheetDialog (dismissAllOverlays' contract)
             try {
@@ -20010,6 +20293,145 @@ public class BrowserActivity extends AppCompatActivity {
         slp.topMargin = Fx.dp(this, 14);
         body.addView(save, slp);
         sheet[0] = com.bolt.browser.util.Ui.showSheet(this, body);
+    }
+
+    /**
+     * v1.4.37-beta32 (P6) — THE ELEMENT DARK PICKER (the field's ask,
+     * verbatim: "when I hold an element I don't see the option to
+     * manually change its dark mode"). THE CORPSE: the long-press's
+     * door=selection class (no anchor, no image under the finger)
+     * resolved NOTHING — holding a logo, a card or a banner wrapper
+     * sat dead. THE LAW: a non-text element long-pressed on a dark-ON
+     * host opens THIS sheet — the manual dark verdict for the element
+     * the finger is on, written as the SAME +/x directives the Dark
+     * fixes editor takes (one place, one grammar), applied LIVE (the
+     * applySiteDarkNow path re-injects both sheets on the family tabs —
+     * no reload, no flash). The selector comes from the anchor probe
+     * (AnchorResolve's s field — id first, then the class chain, then
+     * the tag). A text-bearing element keeps the native selection path
+     * (the caller's law).
+     */
+    protected void showElementDarkSheet(final WebView w, final String host,
+            final String sel) {
+        try {
+            final android.widget.LinearLayout body =
+                    com.bolt.browser.util.Ui.sheetBody(this);
+            final android.app.Dialog[] sheet = new android.app.Dialog[1];
+            TextView t = new TextView(this);
+            t.setText("Dark fix — " + host);
+            t.setTextSize(18);
+            t.setTypeface(com.bolt.browser.util.Ui.medium());
+            t.setTextColor(Fx.txt(this));
+            t.setPadding(Fx.dp(this, 6), Fx.dp(this, 12), Fx.dp(this, 6), Fx.dp(this, 8));
+            body.addView(t, new LinearLayout.LayoutParams(-1, -2));
+            TextView selRow = new TextView(this);
+            selRow.setText(sel);
+            selRow.setTextSize(12.5f);
+            selRow.setTypeface(android.graphics.Typeface.MONOSPACE);
+            selRow.setTextColor(Fx.dim(this));
+            selRow.setPadding(Fx.dp(this, 6), Fx.dp(this, 8), Fx.dp(this, 6), Fx.dp(this, 10));
+            body.addView(selRow, new LinearLayout.LayoutParams(-1, -2));
+
+            String[][] acts = {
+                    {"+ " + sel, "Invert this element in dark", "ic_moon"},
+                    {"- " + sel, "Keep its original colors", "ic_sun"},
+                    {"x " + sel, "Hide this element in dark", "ic_close"},
+            };
+            for (String[] a : acts) {
+                final String directive = a[0];
+                LinearLayout row = new LinearLayout(this);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                row.setPadding(Fx.dp(this, 6), Fx.dp(this, 13), Fx.dp(this, 6), Fx.dp(this, 13));
+                ImageView iv = new ImageView(this);
+                try {
+                    int rid = a[2].equals("ic_moon") ? R.drawable.ic_moon
+                            : a[2].equals("ic_sun") ? R.drawable.ic_sun
+                            : R.drawable.ic_close;
+                    iv.setImageResource(rid);
+                } catch (Throwable ignored) {}
+                int tint = Fx.txt(this);
+                try { iv.setColorFilter(tint, android.graphics.PorterDuff.Mode.SRC_IN); }
+                catch (Throwable ignored) {}
+                row.addView(iv, new LinearLayout.LayoutParams(Fx.dp(this, 22), Fx.dp(this, 22)));
+                LinearLayout col = new LinearLayout(this);
+                col.setOrientation(LinearLayout.VERTICAL);
+                LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, -2);
+                clp.weight = 1f;
+                clp.leftMargin = Fx.dp(this, 12);
+                TextView t1 = new TextView(this);
+                t1.setText(a[1]);
+                t1.setTextSize(15f);
+                t1.setTextColor(tint);
+                col.addView(t1, new LinearLayout.LayoutParams(-1, -2));
+                TextView t2 = new TextView(this);
+                t2.setText(directive);
+                t2.setTextSize(11.5f);
+                t2.setTypeface(android.graphics.Typeface.MONOSPACE);
+                t2.setTextColor(Fx.dim(this));
+                col.addView(t2, new LinearLayout.LayoutParams(-1, -2));
+                row.addView(col, clp);
+                row.setOnClickListener(vv -> {
+                    com.bolt.browser.util.Ui.tap(vv);
+                    appendDarkFixDirective(host, directive);
+                    try { if (sheet[0] != null) sheet[0].dismiss(); } catch (Throwable ignored) {}
+                });
+                body.addView(row, new LinearLayout.LayoutParams(-1, -2));
+            }
+            // the editor door (the picker writes one line; the editor
+            // owns the whole grammar — one tap away)
+            LinearLayout ed = new LinearLayout(this);
+            ed.setOrientation(LinearLayout.HORIZONTAL);
+            ed.setGravity(Gravity.CENTER_VERTICAL);
+            ed.setPadding(Fx.dp(this, 6), Fx.dp(this, 13), Fx.dp(this, 6), Fx.dp(this, 13));
+            TextView et1 = new TextView(this);
+            et1.setText("Edit all dark fixes");
+            et1.setTextSize(15f);
+            et1.setTextColor(Fx.accent(this));
+            ed.addView(et1, new LinearLayout.LayoutParams(-2, -2));
+            ed.setOnClickListener(vv -> {
+                com.bolt.browser.util.Ui.tap(vv);
+                try { if (sheet[0] != null) sheet[0].dismiss(); } catch (Throwable ignored) {}
+                showDarkFixEditor(host);
+            });
+            body.addView(ed, new LinearLayout.LayoutParams(-1, -2));
+            sheet[0] = com.bolt.browser.util.Ui.showSheet(this, body);
+        } catch (Throwable ignored) {}
+    }
+
+    /**
+     * v1.4.37-beta32 (P6) — append ONE directive to the host's darkfix
+     * list: a same-selector line is REPLACED (the verdict changes, it
+     * never stacks); the new list persists and applies LIVE (the
+     * applySiteDarkNow path — both sheets re-inject idempotently, dark
+     * off rides the clear). Diag: dark fix pick names host + op + sel.
+     */
+    protected void appendDarkFixDirective(final String host, final String directive) {
+        try {
+            String cur = prefs.siteStr(host, "darkfix", "");
+            String sel = directive.substring(2).trim();
+            StringBuilder sb = new StringBuilder();
+            boolean replaced = false;
+            for (String ln : (cur == null ? "" : cur).split("\\n")) {
+                String tr = ln == null ? "" : ln.trim();
+                if (tr.isEmpty()) continue;
+                String trSel = tr.length() > 2 ? tr.substring(2).trim() : "";
+                if (trSel.equals(sel)) { replaced = true; continue; }   // the old verdict dies
+                sb.append(tr).append('\n');
+            }
+            sb.append(directive);
+            String next = sb.toString();
+            prefs.setSite(host, "darkfix", next);
+            try {
+                com.bolt.browser.util.Diag.log(this, "dark fix pick host="
+                        + com.bolt.browser.util.Fx.diagHost(host)
+                        + " op=" + directive.substring(0, 1)
+                        + (replaced ? " replace=1" : " replace=0"));
+            } catch (Throwable ignored) {}
+            // the LIVE apply (the save path's own body — dark ON
+            // re-injects both sheets on the family; dark OFF clears)
+            applySiteDarkNow(host, siteDarkNow(host));
+        } catch (Throwable ignored) {}
     }
 
     /**

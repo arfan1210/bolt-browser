@@ -1225,6 +1225,29 @@ python3 scripts/test_v1450.py
 # list state + the voice decode + the shortcut write lines — the
 # vaguer-description law).
 python3 scripts/test_v1451.py
+# ---- 1y-b32. v1.4.37-beta32 — THE RESIDUE ROUND gate (2026-12-14) ----
+# Every corpse found in the field's own evidence: THE MODEL-NAME LAW
+# (the voice host page still named moonshine-tiny while the engine
+# downloaded moonshine-base — every model fetch 404'd, nothing ever
+# decoded; the page now takes the model name through the
+# %%BOLTVOICEMODEL%% token the host injects, one source of truth);
+# THE STALE-SCRIPT KILL (addDocumentStartJavaScript never replaced —
+# every dark toggle stacked another script and the ON-era script kept
+# re-darkening pages after an OFF toggle; the previous registration is
+# now removed on payload change); THE SWEEP'S OWN VERIFY (the global
+# dark toggle gains the per-site toggle's 350 ms post-clear verify);
+# THE STROKE-TRUTH LAW (the tds hamburger's ink lives on the child
+# paths' strokes — monoOf, the rescue and the hairline bump now read
+# them); THE ELEMENT DARK PICKER (hold a non-text element -> Invert /
+# Keep original / Hide, live-applied, plus the link-sheet dark row);
+# THE ENGINE'S OWN SITE-FIX SET (the dailystar banner rules parse at
+# every load — a downloaded list can never shadow them again); THE
+# 24 H LIST WINDOW + THE TESTER-PROBE TRUTH (fresher lists + the
+# device-side score read-back line); THE DEFERRED-INSET LAW (the
+# scroll-driven bar hide never resizes the WebView mid-fling — the
+# white rectangle's true home); THE ORIGIN FALLBACK (the google-pw
+# door retries without the origin when the association law rejects).
+python3 scripts/test_v1452.py || { echo "ERROR: beta32 gate failed"; exit 1; }
 mark gates
 fi
 

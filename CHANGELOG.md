@@ -4,6 +4,168 @@ Notes for releases published from this repository. Versions before v1.4.10
 were released from the maintainer's earlier private repository — their full
 notes live on the [releases page](https://github.com/arfan1210/bolt-browser-releases/releases).
 
+## [1.4.37-beta32] — 2026-12-14 (THE RESIDUE ROUND: the voice model-name
+corpse + the stale-script kill + the stroke-truth law + the element dark
+picker + the engine's own site fixes + the deferred-inset law + the
+24h list window)
+
+### P1 — THE MODEL-NAME LAW (the field: "The voice models download but
+does not convert anything I say to text and don't search")
+- THE GOLDEN CORPSE: the beta31 quality swap moved Kotlin's MODEL
+  constant to `moonshine-base-ONNX` — but the host page
+  (assets/voice.html) still built its pipeline with the hardcoded
+  string `'moonshine-tiny-ONNX'`. Every model-file fetch rode
+  `https://bolt.voice/moonshine-tiny-ONNX/<file>` while the disk
+  carried `voicemodels/moonshine-base-ONNX/` — the interceptor 404'd,
+  the pipeline build rejected, and NO decode ever ran (the field's
+  "nothing converts" is exactly this). THE LAW: the page never names
+  the model again — a `%%BOLTVOICEMODEL%%` token in the pipeline()
+  call resolves to the LIVE MODEL constant at host-load time
+  (VoiceWasm injects it; one source of truth — a future model bump can
+  never split the two halves again). The decode-evidence law grows
+  its fail twin: `voice fail why=… model=…` rides every failed decode
+  (a model-fetch fail names itself; the beta31 field report carried no
+  voice lines at all because the fail path was silent).
+
+### P2 — THE STALE-SCRIPT KILL (the light-mode residue's first home; the
+field: "tds lightmode still actually shows black text on dark
+background as in the pdf")
+- THE CORPSE: `addDocumentStartJavaScript` ADDS a script and nothing
+  about a repeat call ever REPLACES the older one. The cosmetic
+  registration's payload changes with the dark state (the preseed +
+  the scheme ask ride it), so EVERY dark toggle stacked one more
+  script on the WebView — and the ON-era script (carrying the dark
+  preseed) kept injecting `bolt-darkcss` at EVERY document start long
+  after the user switched dark OFF. The commit-pass clear fought it
+  per page load; the first-paint window stayed inverted, and any leg
+  that raced the clear left the sheet standing (the field's OFF-state
+  residue). THE LAW: the previous registration is REMOVED the instant
+  the payload changes (the `ScriptHandler` the add returns);
+  exactly ONE script per host family rides a WebView at any time. The
+  swap leaves its own diag (`cosmetic docstart swap host=…`).
+
+### P3 — THE SWEEP'S OWN VERIFY (the light-mode residue's second home)
+- The per-site dark toggle has carried a 350 ms post-clear verify sweep
+  since beta31 P3; the GLOBAL toggle (Appearance -> Darken websites,
+  applied through the resume sweep) only cleared once — a leg that
+  raced the single clear re-armed the sheet with nothing behind it to
+  clear again. The sweep's off-clear now runs the same belt-and-braces
+  second pass, live state re-read at fire time.
+
+### P5 — THE STROKE-TRUTH LAW (the field: "the 3 bar menu in tds on the
+top right is not visible at all or ver thin in dark mode. You fixed
+this for some other site in an older version")
+- THE CORPSE: the dailystar hamburger is a 20x14 inline SVG whose ROOT
+  paints nothing (`fill="none"`, no root stroke) — its ink lives on
+  three child `<path stroke="#040D33">` elements. All three
+  classifiers (`monoOf`'s SVG branch, the rescue's `darkSvgEl`, and
+  `iconClamp`'s hairline bump) read only the ROOT's computed paint:
+  the mono verdict fell to the INHERITED text color (unrelated to the
+  icon's actual ink), the rescue answered not-dark for every
+  stroke-drawn icon, and the width bump never fired on child
+  strokes. A dark-inked stroke-drawn icon rode as CONTENT — its dark
+  navy strokes held at face value on the inverted dark page:
+  invisible. THE LAW: when the root paints nothing, the CHILD strokes
+  speak — up to 8 shape descendants' computed stroke luminance; any
+  dark ink (< 0.35) is glyph class (rides the page inversion like
+  text); hairline child strokes (< 1.5 px) bump to 2 px (the "very
+  thin" half). Both the walk and the rescue ride the same truth.
+
+### P6 — THE ELEMENT DARK PICKER (the field: "when I hold an element I
+don't see the option to manually change its dark mode")
+- THE CORPSE: the long-press's door=selection class (no anchor, no
+  image under the finger) resolved NOTHING — holding a logo, a card
+  or a banner wrapper sat dead. THE LAW: the anchor probe now also
+  answers the element's own dark-fix selector (id > class chain >
+  tag) and its direct-text length; a NON-TEXT element (< 4 chars —
+  nothing for a selection to start on) long-pressed on a dark-ON host
+  opens the DARK PICKER sheet: Invert this element in dark (the `+`
+  directive) / Keep its original colors (`-`) / Hide in dark (`x`) —
+  the same grammar the site sheet's Dark-fixes editor takes, applied
+  LIVE through the same path (no reload, no flash), with "Edit all
+  dark fixes" one tap away. A text-bearing element keeps the native
+  selection path untouched. The link sheet (an anchor-wrapped logo)
+  carries a "Dark: fix this element" row when dark is ON for the host.
+  The picker writes `dark fix pick host= op=` to the diag.
+
+### P7 — THE ENGINE'S OWN SITE-FIX SET (the field: "the pdf should have
+shown you how the banner ads still show through the adblock")
+- THE CORPSE: the thedailystar.net site-scoped element-hiding rules
+  (beta30 P8's family — the DFP blocks, the sticky footer, the popup
+  banners) rode ONLY the bundled peterlowe.txt asset. But
+  `builtinList()` prefers the DOWNLOADED `filtersDir/builtin_peterlowe.txt`
+  — the file "Update all" and the auto-update write — which is the
+  PRISTINE Peter Lowe mirror. A device with a downloaded list NEVER
+  SAW the appended section: the dailystar banners all rendered
+  through. THE LAW: Bolt's own site fixes parse at EVERY engine load
+  from a source constant (`BOLT_SITE_FIXES`) — a list download can
+  never shadow them. The dailystar family rides verbatim; future
+  field-verified site fixes land there, dated.
+
+### P8 — THE 24 H LIST WINDOW + THE TESTER-PROBE TRUTH (the field: "The
+adblocker-test.com scores 81 now but can go higher")
+- THE 24 H WINDOW: the list auto-update window halves (72 h -> 24 h;
+  the metered-network veto and the one-attempt-per-day cooldown keep
+  owning the cost side). The beta31 device-side read-back named the
+  stale-list gap as the score's missing points — the daily session
+  now rides a fresh set.
+- THE TESTER-PROBE TRUTH: when an adblock-tester family page loads,
+  the diag logs the ENGINE's verdict for the tester's own probe
+  inventory (`tester-probe ready=1 custom=1 adsense=1 …`) — the next
+  "the score reads N" report names exactly which probes THIS device's
+  current lists let through. Pure diagnostics; nothing is blocked or
+  bypassed (the bypassing-the-test law stands).
+
+### P9 — THE DEFERRED-INSET LAW (the field: "The white rectangle issue
+while scrolling is still here greatly")
+- THE CORPSE, FINALLY AT ITS TRUE HOME: three rounds of overlay fixes
+  (the bitmap slice, the front-start-22%, the particles-only wipe)
+  never touched the actual source — a scroll-driven bar hide resized
+  the WebView MID-FLING (`applyContentInsets` at hide time), and the
+  renderer had to re-layout AND re-raster the newly exposed strip
+  while the fling held the main thread busy; the strip's first
+  painted frame read as the popping white/black rectangle. The
+  rectangle was never the dust overlay; it was Chromium racing the
+  resize. THE LAW: a scroll-driven hide defers the content-inset
+  change to SCROLL-IDLE (~160 ms after the last scroll event): the
+  bars still leave on their own beat (slide/dust), the vacated strip
+  paints the content container's theme ground (quiet, consistent),
+  and the WebView grows ONCE, on an idle main thread, when a resize
+  flash is imperceptible. The fling also stops paying the mid-scroll
+  layout pass (the perf law's own win). Non-scroll hides (menu,
+  sheet, site settings) keep the immediate resize — they race no
+  fling. The deferred apply leaves `inset defer applied idleMs=` on
+  the diag.
+
+### P10 — THE ORIGIN FALLBACK (the field: "The google password fill up
+still does not work when I tap on the prompted pop up to fill it")
+- The API-34 Credential-Manager contract can reject a web origin an app
+  does not own (the origin-association law) — the door then died with
+  only the fail diag. THE LAW: an errored ORIGIN-scoped ask retries
+  ONCE without the origin (the picker still surfaces the device
+  providers' saved logins; a picked pair still fills through the
+  verified per-frame relay). The diag names which leg answered
+  (`leg=no-origin`).
+
+### The field-read acceptance list
+- THE VOICE: clear speech decodes to text and searches (the beta31
+  `voice decode ms=… len=` lines finally carry real numbers; a
+  failure now names itself in `voice fail why=…`).
+- THE LIGHT MODE: toggle dark off on thedailystar — the page goes
+  FULLY light and STAYS light across navigation and toggles.
+- THE HAMBURGER: the 3-bar menu in thedailystar's top right reads
+  clearly in dark mode (the stroke-truth verdict + the 2px child
+  bumps).
+- THE PICKER: hold a logo/card/banner with dark on — the dark picker
+  offers Invert / Keep original / Hide; the verdict applies live.
+- THE BANNERS: thedailystar's DFP/sticky/popup banners stay hidden
+  with a downloaded Peter Lowe list on disk (the engine's own set
+  carries them).
+- THE SCROLL: no rectangle mid-fling; the page grows once the scroll
+  settles.
+- THE SCORE: a fresh adblock-tester run with 24h-fresh lists; the
+  `tester-probe` line names any probe this device's lists miss.
+
 ## [1.4.37-beta31] — 2026-12-14 (THE EVIDENCE ROUND: the generic-cosmetic
 resurrection + the anti-adblock leg + the logo ride v2 + the manual dark
 fixes + the off-residue kill + the voice quality tier + the shortcut

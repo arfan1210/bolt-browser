@@ -84,6 +84,14 @@ object VoiceWasm {
      *  one. English, 16 kHz mono. */
     private const val MODEL = "moonshine-base-ONNX"
 
+    /** v1.4.37-beta32 (P1) — THE MODEL-NAME LAW's other half: the host
+     *  page's %%BOLTVOICEMODEL%% token resolves to THIS constant at
+     *  host-load time (the page and the downloader can never name
+     *  different models again — the beta31 base swap left the page on
+     *  tiny and every model fetch 404'd; nothing ever decoded). */
+    @JvmStatic
+    fun modelName(): String = MODEL
+
     /** the huggingface repo the one-time download fetches from. */
     private const val REPO = "onnx-community/moonshine-base-ONNX"
 
@@ -699,7 +707,13 @@ object VoiceWasm {
                 }
             }
             val html = try {
+                // v1.4.37-beta32 (P1) — THE MODEL-NAME LAW: the page's
+                // %%BOLTVOICEMODEL%% token resolves to the LIVE MODEL
+                // constant (the beta31 corpse: the page still named
+                // moonshine-tiny while the disk carried moonshine-base —
+                // every model fetch 404'd, nothing ever decoded).
                 appCtx.assets.open("voice.html").bufferedReader().use { it.readText() }
+                        .replace("%%BOLTVOICEMODEL%%", MODEL)
             } catch (t: Throwable) { "" }
             wv.loadDataWithBaseURL("https://cdn.jsdelivr.net/", html,
                 "text/html", "utf-8", null)
@@ -843,6 +857,11 @@ object VoiceWasm {
         // — a 2.1 s clip decoding in 3 s to len=0 names a MODEL problem;
         // len=7 names a hearing-the-user problem; the line rides the
         // wrapped callback, not the raw one.
+        // v1.4.37-beta32 (P1) — THE FAIL TWIN rides the same law (the
+        // beta31 field report had NO voice lines at all: the fail path
+        // was silent, so the model-name 404 corpse was invisible — now
+        // every decode failure names its reason; a "model fetch" fail
+        // line is the stale-page/model-mismatch read-back).
         val t0 = android.os.SystemClock.elapsedRealtime()
         val secs = (wav.size - 44) / 32000.0
         fun wrapDone(s: String) {
@@ -854,6 +873,13 @@ object VoiceWasm {
             } catch (_: Throwable) {}
             done(s)
         }
+        fun wrapFail(why: String) {
+            try {
+                Diag.log(a, "voice fail why=" + (why ?: "?")
+                        + " model=" + MODEL + " audio=" + String.format("%.1f", secs) + "s")
+            } catch (_: Throwable) {}
+            fail(why)
+        }
         // v1.4.37-beta30 (P5) — THE HOST THREAD LAW (the field: the
         // voice engine downloads fine but crashes after Done — the first
         // decode built the Host WebView ON THE DECODE WORKER THREAD; a
@@ -864,7 +890,7 @@ object VoiceWasm {
         // posts, so the caller contract is unchanged.
         android.os.Handler(android.os.Looper.getMainLooper()).post {
             try {
-                host(a).run(b64, wav.size - 44, ::wrapDone, fail)
+                host(a).run(b64, wav.size - 44, ::wrapDone, ::wrapFail)
             } catch (t: Throwable) {
                 fail("host")
             }
