@@ -911,6 +911,19 @@ test_v1452.py + the v1381 dated re-point), the Robolectric suite 80/80,
 versionCode 179 / 1.4.37-beta32, APK 2,575,144 B, cert
 bcd57eb4…8ae4 (the pinned key).
 
+**THE PUBLISHED STATE (the beta32 addendum):** the pre-release is LIVE on
+BOTH repos (SOURCE id 480859490 + RELEASES id 480859537, both
+prerelease=true; APK 2,575,144 B, md5 09f61cda…25c byte-identical on the
+download-backs AND the anonymous live downloads on BOTH; /latest keeps
+150/1.4.36 on BOTH; badge 179 / 1.4.37-beta32, cert-verified
+bcd57eb4…8ae4; wip/v1437 pushed afb0c0b..8c0c071, tag v1.4.37-beta32 at
+the head). The known-good numbers: the FULL 123-command ladder ALL GREEN
+(the 124th rung test_v1452.py + the v1381 ghost-kill dated re-point for
+the deferred-inset branch), the Robolectric suite 80/80, the 60 KB law
+held (58,722 B after the beta30/31 era-row compression — the pinned-phrase
+lesson: era compressions must re-check the gates' pinned phrases BEFORE
+delivery, not after). The field read-backs stay open and claimed nowhere.
+
 **Plans / candidates for future versions (the beta32 edition,
 2026-12-14):**
 - THE LAUNCH LAW stays forever.
