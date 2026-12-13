@@ -79,7 +79,21 @@ if [ -n "$LIVE_VER" ]; then
   python3 - "$LIVE_VER" "$VER" << 'PYEOF' || exit 1
 import sys
 live, ver = sys.argv[1], sys.argv[2]
-key = lambda s: [int(x) for x in s.split(".")]
+# v1.4.37-beta30 — THE BETA-SUFFIX FIX: the old key() died on 'int(37-
+# beta30)' (every beta-series release crashed the guard; the earlier
+# betas only slipped past when the /latest fetch came back empty). A
+# token like '37-beta30' now parses as (37, ('beta', 30)); a clean
+# '37' as (37, ('', 0)) — the plain number sorts BELOW its own beta
+# suffix, beta numbers compare numerically, and the guard's rising-
+# versionCode question is finally answerable for every name shape.
+def tok(x):
+    n, _, suf = x.partition("-")
+    if not suf:
+        return (int(n), ("", 0))
+    head = suf.rstrip("0123456789")
+    numstr = suf[len(head):]
+    return (int(n), (head, int(numstr) if numstr.isdigit() else 0))
+key = lambda s: [tok(x) for x in s.split(".")]
 if key(live) >= key(ver):
     print(f"ERROR: releases repo already serves v{live} — v{ver} is not a RISING "
           "version and Android would reject the update (the v1.4.10 corpse). "
