@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_v1439.py — the v1.4.37-beta19 gate (THE TRANSITION FAMILY + THE
 PRE-RASTER RETIRE + THE FAILED-REQUEST LAW + THE SHIELD CENTER + THE
-ELEMENT PICKER + THE DEVTOOLS; versionCode 177 / versionName
+ELEMENT PICKER + THE DEVTOOLS; versionCode 178 / versionName
 "1.4.37-beta19"). The maintainer's round asks:
 
   A  P1 — THE TRANSITION FAMILY ("the closing animations using the thanos
@@ -138,12 +138,14 @@ need("setVisibility" not in _snapsrc,
      "must be able to bring them back)")
 need("new Particle();" in TFX
      and "sampleParticles(anchor, SHEET_CAP, 260f, keep)" in TFX
-     and "sampleParticles(topBar, BAR_CAP, 150f, keep)" in TFX
-     and "sampleParticles(bottomBar, BAR_CAP, 150f, keep)" in TFX,
+     and "sampleParticles(topBar, BAR_CAP, 150f, null)" in TFX
+     and "sampleParticles(bottomBar, BAR_CAP, 150f, null)" in TFX,
      "THE BOUNDS: the particle caps (beta20's finer-dust round doubled "
      "them: SHEET_CAP 1440 / BAR_CAP 560 — the beta22 host-law round "
      "renamed the sampler to sampleParticles, the pair-door that keeps "
-     "the bitmap base alive for the wipe slice)")
+     "the bitmap base alive for the wipe slice; v1.4.37-beta31 re-point "
+     "2026-12-14: the BAR dust retired its base (particles only — the "
+     "rectangle corpse), the sheet anchor keeps the pair-door)")
 need("TransitionFx.dismissDragged(dialog, this);" in UI,
      "the swipe-dismiss drag close routes through the family (Slide "
      "keeps the door's historic rest-of-the-way slide)")
@@ -302,9 +304,9 @@ need("if (!incognito) {" in BA.split('getString(R.string.dev_tools)')[0][-400:],
 
 print("G. THE VERSION PINS")
 print("-" * 64)
-need("versionCode 177" in GRADLE
-     and 'versionName "1.4.37-beta30"' in GRADLE,
-     "the badge pins versionCode 177 / versionName 1.4.37-beta19")
+need("versionCode 178" in GRADLE
+     and 'versionName "1.4.37-beta31"' in GRADLE,
+     "the badge pins versionCode 178 / versionName 1.4.37-beta19")
 
 print()
 if FAILS:

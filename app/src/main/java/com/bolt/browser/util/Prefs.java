@@ -1517,7 +1517,24 @@ public class Prefs {
         saveSpeeddial();
     }
 
-    public void saveSpeeddial() { scheduleWrite(); } // v1.3.79
+    public void saveSpeeddial() {
+        // v1.4.37-beta31 (P6) — THE SPEEDDIAL GENERATION: every speeddial
+        // write bumps a counter the home arrival reads — the cached
+        // homeView only ever rebuilt on Fx.homeGen (favicons, wallpaper,
+        // skin), so a shortcut added from a PAGE (the normal case: menu →
+        // Add shortcut) landed in the JSON while the LIVE grid kept the
+        // old tiles (the field: "adding shortcuts to bolt home does not
+        // add it anywhere"). The home rebuilds on arrival when the
+        // generation moved; the counter is in-memory only (the rebuild is
+        // a view concern, the JSON ride the coalesced writer as before).
+        try { sdGen++; } catch (Throwable ignored) {}
+        scheduleWrite();
+    } // v1.3.79
+
+    /** v1.4.37-beta31 (P6) — the generation counter (bumped by every
+     *  speeddial write; the home arrival compares it). */
+    private int sdGen = 0;
+    public int speeddialGen() { return sdGen; }
 
     /** v1.3.91 — UNDO INSERT: put a captured entry back at a given index
      *  (the delete-undo snackbar's restore path; clamped to the list). */

@@ -123,7 +123,7 @@ public class FilterEngine {
     // half-built index to a matching thread.
     private volatile AhoCorasick ac = new AhoCorasick();
     private AhoCorasick acBuild;   // transient, only non-null inside load()
-    private Set<String> globalSelectors = new HashSet<>();
+    private Set<String> globalSelectors = new java.util.LinkedHashSet<>();
     private Map<String, List<String>> hostSelectors = new HashMap<>();
     private Map<String, List<String>> negSelectors = new HashMap<>();
     // v1.4.37-beta18 (P5) — uBO SCRIPTLETS ("domain##+js(name, arg, …)"):
@@ -180,7 +180,7 @@ public class FilterEngine {
         final Buckets allow = new Buckets();
         final Buckets popups = new Buckets();
         final List<NetRule> importantBlocks = new ArrayList<>();
-        final Set<String> globalSelectors = new HashSet<>();
+        final Set<String> globalSelectors = new java.util.LinkedHashSet<>();
         final Map<String, List<String>> hostSelectors = new HashMap<>();
         final Map<String, List<String>> negSelectors = new HashMap<>();
         final List<String[]> scriptGlobal = new ArrayList<>();
@@ -259,7 +259,7 @@ public class FilterEngine {
                 if (cm != null && cm.isActiveNetworkMetered()) return;
             } catch (Throwable ignored) {}
             final String[] keys = {"easylist", "easyprivacy", "peterlowe",
-                    "agmobile", "agurltrack", "agcookie", "hzpro"};
+                    "agmobile", "agurltrack", "agcookie", "hzpro", "antiafk"};
             new Thread(() -> {
                 boolean anyLanded = false;
                 try {
@@ -323,7 +323,21 @@ public class FilterEngine {
      *  ublock") and a fresh install must land strong without a settings
      *  trip. The per-site noAds switch stays the escape hatch. */
     public static final String[] DOWNLOADED_DEFAULTS = {
-            "easylist", "easyprivacy", "agmobile", "agurltrack", "agcookie", "hzpro" };
+            "easylist", "easyprivacy", "agmobile", "agurltrack", "agcookie",
+            "hzpro", "antiafk" };
+
+    /** v1.4.37-beta31 (P5) — THE ANTI-ADBLOCK LEG (the field's ask:
+     *  "make the adblock engine more hidden from websites so it cannot
+     *  block me for using ad-block"): the EasyList authors' own
+     *  antiadblockfilters.txt (the AAK list — ~3,028 rules, ~72 KB of
+     *  classic-syntax network rules + 430 ## selectors, verified live
+     *  2026-12-13) neutralizes the DETECTION side: the nag overlays
+     *  ("please disable your adblocker" walls), the blocker-detection
+     *  scripts, the bait checks. Our engine already speaks every
+     *  construct it carries (no scriptlets, no redirects — pure network
+     *  + cosmetic), so it rides the DEFAULT set like the other legs:
+     *  fetched on first run, guard-checked, updated with "Update all"
+     *  and the 72 h auto-update. */
 
     /** v1.4.37-beta23 (P2) — the four DNS-grade legs (kept as a key set
      *  for the gates' opt-in seeding; beta24's strong-defaults law has
@@ -504,6 +518,35 @@ public class FilterEngine {
                         + " ms=" + (System.currentTimeMillis() - t0)
                         + " gen=" + generation);
             } catch (Throwable ignored) {}
+            // v1.4.37-beta31 (P5/P8) — THE LIST-STATE LINE (the vaguer-
+            // description law: the field reports "score 78" with no way
+            // to see WHY — a stale or missing list is invisible from the
+            // score alone). One line per load names every default list's
+            // on-disk bytes and age: the next report reads the state
+            // directly (el=2.1MB/3d names an easylist three days fresh;
+            // el=missing names a first-run fetch that never landed).
+            try {
+                StringBuilder st = new StringBuilder("filters state");
+                Prefs p = Prefs.get(c);
+                String[] ks = {"easylist", "easyprivacy", "peterlowe",
+                        "agmobile", "agurltrack", "agcookie", "hzpro",
+                        "antiafk"};
+                String[] ab = {"el", "ep", "pl", "am", "au", "ac", "hz", "ak"};
+                for (int i = 0; i < ks.length; i++) {
+                    File f = builtinUpdateFile(p, ks[i]);
+                    if (!f.exists()) { // the bundled asset may still carry it
+                        st.append(' ').append(ab[i]).append("=asset");
+                        continue;
+                    }
+                    long age = System.currentTimeMillis()
+                            - (p.l("listTs_" + ks[i], 0L) > 0
+                            ? p.l("listTs_" + ks[i], 0L) : f.lastModified());
+                    st.append(' ').append(ab[i]).append('=')
+                            .append(f.length() / 1024).append("KB/")
+                            .append(age / 86400000L).append('d');
+                }
+                Diag.log(c, st.toString());
+            } catch (Throwable ignored) {}
         } else {
             acBuild = null;
         }
@@ -539,6 +582,12 @@ public class FilterEngine {
         parse(p.s("customRules", ""), "Custom");
 
         {
+            // v1.4.37-beta31 (P5) — THE PARSE-ORDER LAW: antiafk parses
+            // FIRST so the AAK's 149 generic nag-wall selectors always sit
+            // at the head of the budgeted generic sheet (a stealth leg cut
+            // by a size budget would be a dead list).
+            if (p.listEnabled("antiafk"))
+                parse(builtinList(c, p, "antiafk"), "Anti-adblock killer");
             if (p.listEnabled("easylist"))
                 parse(builtinList(c, p, "easylist"), "EasyList");
             if (p.listEnabled("easyprivacy"))
@@ -613,6 +662,11 @@ public class FilterEngine {
             case "agurltrack": return 60_000L;
             case "hzpro": return 1_000_000L;
             case "agcookie": return 400_000L;
+            // v1.4.37-beta31 (P5) — the AAK list's live size is ~72 KB —
+            // the guard sits at 40 KB, UNDER it (the beta18 Peter-Lowe
+            // lesson's exact shape: a blanket 100 KB guard would have
+            // rejected this live list as an "error page" forever).
+            case "antiafk": return 40_000L;
             default: return 100_000L;
         }
     }
@@ -730,6 +784,10 @@ public class FilterEngine {
                 return "https://filters.adtidy.org/android/filters/18_optimized.txt";
             case "hzpro":
                 return "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/pro.txt";
+            // v1.4.37-beta31 (P5) — the anti-adblock killer's own home
+            // (the EasyList authors' AAK list).
+            case "antiafk":
+                return "https://easylist-downloads.adblockplus.org/antiadblockfilters.txt";
             default:
                 return "https://easylist.to/easylist/" + key + ".txt";
         }
@@ -943,7 +1001,18 @@ public class FilterEngine {
 
     private void parseCosmetic(String line) {
         int idx = indexOfSeparatorHash(line);
-        if (idx <= 0) return;
+        // v1.4.37-beta31 (P5) — THE GENERIC-COSMETIC CORPSE (the field:
+        // "the adblock engine scores 78 in adblock-tester.com"): the old
+        // `idx <= 0` guard rejected the LEGAL empty-domain form — every
+        // generic ##selector rule (13,630 in the live EasyList, 149 in
+        // the AAK list) was silently dropped at parse since the public
+        // birth, so the cosmetic sheet only ever carried host-scoped
+        // rules and every generic ad shape (.adsbygoogle-box, the nag
+        // walls, the banner classes) rode the page unhidden. THE FIX:
+        // idx < 0 (not found) is the only dead shape; idx == 0 is the
+        // generic form and the empty domPart below already routes it to
+        // globalSelectors.
+        if (idx < 0) return;
         String domPart = line.substring(0, idx);
         String selector = line.substring(idx + 2).trim();
         if (selector.isEmpty() || selector.length() > 400) return;
@@ -1890,7 +1959,25 @@ public class FilterEngine {
             collect(negSelectors, host, negs);
             all.removeAll(negs);
         }
-        if (!noGeneric && listsOn) all.addAll(globalSelectors);
+        if (!noGeneric && listsOn) {
+            // v1.4.37-beta31 (P5) — THE GENERIC-SHEET BUDGET (the speed
+            // law): the fixed parse now admits ~14k generic selectors
+            // (~340 KB of CSS) — the whole set would ride EVERY page's
+            // docstart payload and cost the low-end phone a real slice of
+            // every load. THE BUDGET: the sheet keeps the generic
+            // selectors in PARSE ORDER (a LinkedHashSet; antiafk parses
+            // FIRST so the stealth leg always makes the cut) until the
+            // generic half reaches ~96 KB — the head of EasyList's
+            // generic section carries the most-common ad shapes (the
+            // file's own historical ordering), and the host-scoped rules
+            // above ride un-budgeted either way.
+            int gen = 0;
+            for (String s : globalSelectors) {
+                if (gen >= 96_000) break;
+                gen += s.length() + 48;   // + the injected rule body
+                all.add(s);
+            }
+        }
         // v1.3.80 — cosmetic exceptions (#@#) retire list-derived selectors
         // for this host; global exceptions retire them everywhere. Applied
         // AFTER the negSelectors pass so both carve the same set.

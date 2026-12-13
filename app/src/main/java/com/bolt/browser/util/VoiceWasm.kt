@@ -66,10 +66,26 @@ object VoiceWasm {
      *  on a low-end phone, and the q8 set lands ~32 MB on disk vs 41 MB
      *  on the wire. English, 16 kHz mono — same capture path, same WAV
      *  wrap, same interceptor; only the repo + the file set change. */
-    private const val MODEL = "moonshine-tiny-ONNX"
+    /** v1.4.37-beta31 (P4) — THE QUALITY TIER (the field: "the voice
+     *  recognition does not seem to recognise what I say clearly or at
+     *  all"): the beta23 lighter-model law traded quality for bytes —
+     *  moonshine-TINY's 27 M params misread accented speech and quiet
+     *  rooms. THE SWAP: moonshine-BASE (61 M params, the same Useful
+     *  Sensors architecture, Apache-2.0) — the q8 set lands ~67 MB on
+     *  disk (20.5 + 42.5 MB ONNX + the 4 MB tokenizer family) vs tiny's
+     *  32 MB: 2.1x the bytes for the tier of accuracy the field is
+     *  asking for, still 100 percent on-device, same capture path, same
+     *  WAV wrap, same interceptor; only the repo + the file set + the
+     *  floors change. The legacy sweep retires the tiny set on first
+     *  use (one re-download for the beta30 user — the price of the
+     *  quality tier, paid once). The decode cost roughly doubles per
+     *  utterance (a couple of seconds on a low-end phone) — accepted
+     *  knowingly: an answer the user can READ beats an instant wrong
+     *  one. English, 16 kHz mono. */
+    private const val MODEL = "moonshine-base-ONNX"
 
     /** the huggingface repo the one-time download fetches from. */
-    private const val REPO = "onnx-community/moonshine-tiny-ONNX"
+    private const val REPO = "onnx-community/moonshine-base-ONNX"
 
     /** every file the pipeline fetches (the configs + the two q8 ONNX
      *  bodies — transformers.js 3.7.6's dtype:'q8' naming, the
@@ -99,13 +115,13 @@ object VoiceWasm {
         "preprocessor_config.json" to 100L,
         "tokenizer.json" to 3_000_000L,
         "tokenizer_config.json" to 100_000L,
-        "onnx/encoder_model_quantized.onnx" to 5_000_000L,
-        "onnx/decoder_model_merged_quantized.onnx" to 15_000_000L,
+        "onnx/encoder_model_quantized.onnx" to 15_000_000L,
+        "onnx/decoder_model_merged_quantized.onnx" to 35_000_000L,
     )
 
-    /** ~32 MB on the wire (7.9 + 20.2 MB ONNX + the 3.9 MB tokenizer
-     *  family) — 9 MB lighter than whisper-tiny.en's 41 MB. */
-    const val APPROX_BYTES = 32_100_000L
+    /** ~67 MB on the wire (20.5 + 42.5 MB ONNX + the ~4 MB tokenizer
+     *  family) — moonshine-base q8. */
+    const val APPROX_BYTES = 67_400_000L
 
     /** the voice-model ROOT (holds the per-model directories). */
     @JvmStatic
@@ -821,6 +837,23 @@ object VoiceWasm {
         if (!ready(a)) { fail("no-model"); return }
         val b64 = android.util.Base64.encodeToString(
             wav, android.util.Base64.NO_WRAP)
+        // v1.4.37-beta31 (P8) — THE DECODE EVIDENCE (the vaguer-description
+        // law): the next "the voice does not recognise what I say" report
+        // carries the audio seconds + the decode ms + the transcript length
+        // — a 2.1 s clip decoding in 3 s to len=0 names a MODEL problem;
+        // len=7 names a hearing-the-user problem; the line rides the
+        // wrapped callback, not the raw one.
+        val t0 = android.os.SystemClock.elapsedRealtime()
+        val secs = (wav.size - 44) / 32000.0
+        fun wrapDone(s: String) {
+            try {
+                Diag.log(a, "voice decode ms="
+                        + (android.os.SystemClock.elapsedRealtime() - t0)
+                        + " audio=" + String.format("%.1f", secs) + "s"
+                        + " len=" + s.trim().length)
+            } catch (_: Throwable) {}
+            done(s)
+        }
         // v1.4.37-beta30 (P5) — THE HOST THREAD LAW (the field: the
         // voice engine downloads fine but crashes after Done — the first
         // decode built the Host WebView ON THE DECODE WORKER THREAD; a
@@ -831,7 +864,7 @@ object VoiceWasm {
         // posts, so the caller contract is unchanged.
         android.os.Handler(android.os.Looper.getMainLooper()).post {
             try {
-                host(a).run(b64, wav.size - 44, done, fail)
+                host(a).run(b64, wav.size - 44, ::wrapDone, fail)
             } catch (t: Throwable) {
                 fail("host")
             }
@@ -895,12 +928,33 @@ object VoiceWasm {
                 val sr = 16_000
                 val min = AudioRecord.getMinBufferSize(sr,
                     AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
+                // v1.4.37-beta31 (P4) — THE ASR-GRADE SOURCE (the field:
+                // "the voice recognition does not seem to recognise what
+                // I say clearly or at all"): the raw MIC source hands the
+                // model UNPROCESSED audio — no noise suppression, no gain —
+                // and a quiet or noisy room decodes into garbage. The
+                // VOICE_RECOGNITION source routes through the device's own
+                // voice-processing chain (NS/AGC — the same path the system
+                // recognizer records); where an OEM refuses it the honest
+                // fallback is the plain MIC (a source that fails to
+                // initialize never blocks the mic).
                 @SuppressLint("MissingPermission")   // the caller owns the grant
-                val r = AudioRecord(MediaRecorder.AudioSource.MIC, sr,
-                    AudioFormat.CHANNEL_IN_MONO,
-                    AudioFormat.ENCODING_PCM_16BIT, min * 2)
+                var r: android.media.AudioRecord? = null
+                try {
+                    r = AudioRecord(android.media.MediaRecorder.AudioSource.VOICE_RECOGNITION,
+                        sr, AudioFormat.CHANNEL_IN_MONO,
+                        AudioFormat.ENCODING_PCM_16BIT, min * 2)
+                } catch (t: Throwable) { r = null }
+                if (r == null || r.state != android.media.AudioRecord.STATE_INITIALIZED) {
+                    try { r?.release() } catch (_: Throwable) {}
+                    r = AudioRecord(MediaRecorder.AudioSource.MIC, sr,
+                        AudioFormat.CHANNEL_IN_MONO,
+                        AudioFormat.ENCODING_PCM_16BIT, min * 2)
+                }
+                if (r == null || r.state != android.media.AudioRecord.STATE_INITIALIZED) {
+                    running = false; return false
+                }
                 rec = r
-                if (r.state != AudioRecord.STATE_INITIALIZED) { running = false; return false }
                 r.startRecording()
                 thread = Thread({
                     try {
@@ -921,13 +975,16 @@ object VoiceWasm {
                             synchronized(buf) { buf.write(b) }
                             val now = android.os.SystemClock.uptimeMillis()
                             // v1.4.37-beta30 (P6) — the LIVE-CAPTION PUMP:
-                            // every ~2.5 s (once >=1.2 s of speech) hand
-                            // the caller a WAV SNAPSHOT of the audio so
-                            // far; the caller routes it to liveDecode and
-                            // the overlay's status line grows the words
-                            // as they are spoken (the live-caption law).
-                            if (onLive != null && now - lastLive > 2500
-                                    && buf.size() >= 16_000 * 2 * 12 / 10) {
+                            // v1.4.37-beta31 (P4) — THE 1 s BEAT (the
+                            // field: "I want to see what I said added
+                            // every 1 second instead of 2.5s"): the beat
+                            // drops to 1 s and the first-caption gate to
+                            // 1.0 s of speech — the caption grows at
+                            // conversational cadence, not lecture cadence;
+                            // a busy pipe still skips (a caption may lag a
+                            // beat, never delay the word).
+                            if (onLive != null && now - lastLive > 1000
+                                    && buf.size() >= 16_000 * 2) {
                                 lastLive = now
                                 val snap = synchronized(buf) { buf.toByteArray() }
                                 try { onLive?.invoke(snap) } catch (x2: Throwable) {}

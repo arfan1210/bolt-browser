@@ -56,6 +56,13 @@ public class FilterListsActivity extends BaseListActivity {
         rows.add(builtIn("agurltrack", "AdGuard URL tracking", "Redirect & tracking params"));
         rows.add(builtIn("agcookie", "AdGuard Cookie notices", "Consent banners"));
         rows.add(builtIn("hzpro", "HaGeZi Multi PRO", "Aggressive DNS-grade tier"));
+        // v1.4.37-beta31 (P5) — THE ANTI-ADBLOCK LEG'S OWN ROW (the field's
+        // ask: "make the adblock engine more hidden from websites so it
+        // cannot block me for using ad-block"): the AAK list rides
+        // default ON with the rest of the strong set — the blocker-DETECT
+        // side (nag walls, detection scripts) meets the wall itself
+        // blocked. Update all + the 72 h auto-update keep it fresh.
+        rows.add(builtIn("antiafk", "Anti-adblock killer", "Hide the blocker from sites"));
         // v1.4.37-beta18 (P5) — THE DOWNLOAD-ONLY CATALOG (the Brave
         // model: a catalog, not a payload): two more well-known lists ride
         // DEFAULT OFF — tapping one ON downloads it through the built-in
@@ -327,7 +334,7 @@ public class FilterListsActivity extends BaseListActivity {
                 java.util.List<String> keys = new java.util.ArrayList<>(
                         java.util.Arrays.asList("easylist", "easyprivacy",
                                 "peterlowe", "agmobile", "agurltrack",
-                                "agcookie", "hzpro"));
+                                "agcookie", "hzpro", "antiafk"));
                 for (String[] cat : FilterEngine.DOWNLOAD_CATALOG) {
                     if (prefs.listEnabled(cat[0], false) || FilterEngine
                             .builtinUpdateFile(prefs, cat[0]).exists()) {

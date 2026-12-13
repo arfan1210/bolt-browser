@@ -147,6 +147,9 @@ public class BrowserActivity extends AppCompatActivity {
      *  pause+resume and reloaded every page — the aggressive-reload field
      *  report. */
     protected int homeShownGen = Fx.homeGen;
+    /** v1.4.37-beta31 (P6) — the speeddial generation the live homeView
+     *  was built at (see showTab's home arrival gate). */
+    protected int homeSdGen = -1;
     protected android.widget.ScrollView homeScroll;
     protected final List<View> sdCells = new ArrayList<>();
     protected View sdGhost, sdOverlay;
@@ -4322,8 +4325,34 @@ public class BrowserActivity extends AppCompatActivity {
                     if (!family) continue;
                     try {
                         if (on) darkInvertNow(t.web, th);
-                        else t.web.evaluateJavascript(
-                                MediaHook.darkClearJs(), null);
+                        else {
+                            t.web.evaluateJavascript(
+                                    MediaHook.darkClearJs(), null);
+                            // v1.4.37-beta31 (P3) — THE POST-CLEAR VERIFY:
+                            // a second clear ~350 ms later on the SAME tab.
+                            // THE CORPSE (the field's OFF-state PDFs: the
+                            // page still renders inverted — black body,
+                            // light header — while the saved MHT DOM is
+                            // CLEAN): the first clear races the engine's
+                            // async legs (the 2.5 s cache-heal postDelayed,
+                            // the walk's chunk loop mid-flight) — a leg that
+                            // fired between the toggle and its own guard
+                            // re-arms the sheet AFTER the clear, and nothing
+                            // ever clears it again (the off-clear only runs
+                            // at navigation/toggle). The verify sweep is
+                            // the belt-and-braces second pass: a re-armed
+                            // sheet/class dies here, 350 ms after the hand
+                            // left the switch.
+                            final WebView fw = t.web;
+                            ui.postDelayed(() -> {
+                                try {
+                                    if (tabOf(fw) == null) return;
+                                    if (siteDarkNow(th)) return;
+                                    fw.evaluateJavascript(
+                                            MediaHook.darkClearJs(), null);
+                                } catch (Throwable ignored) {}
+                            }, 350L);
+                        }
                     } catch (Throwable ignored) {}
                 }
             }
@@ -4380,6 +4409,19 @@ public class BrowserActivity extends AppCompatActivity {
         try {
             w.evaluateJavascript(MediaHook.cssInjectOnce(
                     "bolt-darkcss", MediaHook.darkFallbackCss()), null);
+            // v1.4.37-beta31 (P2) — the site's MANUAL DARK FIXES ride
+            // beside the engine sheet: the user's +/x directives are the
+            // hand on the verdict the engine alone cannot reach (the
+            // dailystar's own marks, a site's odd logo). Same-id replace
+            // keeps a re-run idempotent.
+            try {
+                String fixDir = prefs.siteStr(host, "darkfix", "");
+                String fixCss = MediaHook.darkFixCss(fixDir);
+                if (!fixCss.isEmpty()) {
+                    w.evaluateJavascript(MediaHook.cssInjectOnce(
+                            "bolt-darkfix", fixCss), null);
+                }
+            } catch (Throwable ignored) {}
             w.evaluateJavascript(MediaHook.darkSmartJs(), null);
             // v1.3.91 — THE LATE RE-PROBE (2.5 s): SPAs apply their theme
             // AFTER onLoad (YouTube flips html[dark] from the user's stored
@@ -4428,6 +4470,19 @@ public class BrowserActivity extends AppCompatActivity {
                             if (!cnt.isEmpty()) {
                                 com.bolt.browser.util.Diag.log(getApplicationContext(),
                                         "dark icons " + host + " " + cnt);
+                            }
+                        } catch (Throwable ignored) {}
+                    });
+                    // v1.4.37-beta31 (P8) — THE DARK AUDIT read-back rides
+                    // the same 2.5 s leg: sheet/fix/walk/seed + the live
+                    // class counts (the applied-state truth for the next
+                    // "dark looks wrong" report).
+                    w.evaluateJavascript(MediaHook.darkAuditJs(), res4 -> {
+                        try {
+                            String a = res4 == null ? "" : res4.replace("\"", "");
+                            if (!a.isEmpty()) {
+                                com.bolt.browser.util.Diag.log(getApplicationContext(),
+                                        "dark audit " + host + " " + a);
                             }
                         } catch (Throwable ignored) {}
                     });
@@ -4576,10 +4631,16 @@ public class BrowserActivity extends AppCompatActivity {
                                             getApplicationContext(),
                                             "dark spa-native " + sHost);
                                 } else {
-                                    darkInvertNow(view, sHost);
-                                    com.bolt.browser.util.Diag.log(
-                                            getApplicationContext(),
-                                            "dark spa-invert " + sHost);
+                                    // v1.4.37-beta31 (P3) — the live-state
+                                    // guard rides the SPA re-decide too (a
+                                    // leg armed before the toggle must
+                                    // never re-invert an OFF host).
+                                    if (siteDarkNow(sHost)) {
+                                        darkInvertNow(view, sHost);
+                                        com.bolt.browser.util.Diag.log(
+                                                getApplicationContext(),
+                                                "dark spa-invert " + sHost);
+                                    }
                                 }
                             } catch (Throwable ignored) {}
                         });
@@ -4624,6 +4685,16 @@ public class BrowserActivity extends AppCompatActivity {
                             if (tabOf(fw) == null) return;
                             Tab at = activeTab();
                             if (at != null && fw == at.web && customView != null) return;
+                            // v1.4.37-beta31 (P3) — THE LIVE-STATE GUARD: the
+                            // heal leg fires up to 2.5 s after it was armed;
+                            // if the user pulled dark OFF inside that window
+                            // this leg would re-invert the page into the
+                            // OFF-state residue (the field's OFF PDFs: the
+                            // body inverted under a light header, nothing
+                            // ever clears it again). The dark state is re-read
+                            // AT FIRE TIME — an armed leg never outruns the
+                            // user's hand.
+                            if (!siteDarkNow(fhost)) return;
                             fw.evaluateJavascript(MediaHook.darkProbeJs(), r -> {
                                 try {
                                     boolean nowDark = "1".equals(
@@ -6640,7 +6711,12 @@ public class BrowserActivity extends AppCompatActivity {
             // built (favicons, wallpaper style) — a REBUILD, never a
             // recreate; detachTabsForSwitch above already removed the old
             // home view from flContent, so this is a clean swap.
-            if (homeView == null || Fx.homeGen != homeShownGen) {
+            // v1.4.37-beta31 (P6) — THE SPEEDDIAL-GENERATION CHECK rides the
+            // same arrival gate (the shortcut-added-from-a-page corpse: the
+            // cached grid never saw the new tile — the field: "adding
+            // shortcuts to bolt home does not add it anywhere").
+            if (homeView == null || Fx.homeGen != homeShownGen
+                    || prefs.speeddialGen() != homeSdGen) {
                 buildHomeView();
             }
             if (homeView.getParent() != flContent) flContent.addView(homeView);
@@ -9788,7 +9864,15 @@ public class BrowserActivity extends AppCompatActivity {
                         dkCached = darkVerdictCache.get(darkCacheKey(host, base));
                     }
                     if (dkCached != null && !dkCached) {
-                        String ps = MediaHook.darkPreseedJs();
+                        // v1.4.37-beta31 (P2) — the host's MANUAL DARK FIX
+                        // sheet rides the preseed too (both sheets land
+                        // before first paint on a known-light host).
+                        String fixCss = "";
+                        try {
+                            fixCss = MediaHook.darkFixCss(
+                                    prefs.siteStr(host, "darkfix", ""));
+                        } catch (Throwable ignored) {}
+                        String ps = MediaHook.darkPreseedJs(fixCss);
                         if (!ps.isEmpty()) {
                             ps = "try{" + ps + "}catch(e){}";
                             bj = ps + bj;
@@ -14790,6 +14874,7 @@ public class BrowserActivity extends AppCompatActivity {
         }
         homeRestoreScroll = 0;
         homeShownGen = Fx.homeGen;   // v1.3.53: this build is current (see the field comment)
+        homeSdGen = prefs.speeddialGen();   // v1.4.37-beta31 (P6): the sd generation this build carries
     }
 
     /** v1.3.36 — the suggested-sites row: horizontal chips of the user's
@@ -19730,6 +19815,23 @@ public class BrowserActivity extends AppCompatActivity {
                     // base domain and never saw the exact-host entry at all.
                     applySiteDarkNow(domain, on);
                 }));
+        // v1.4.37-beta31 (P2) — THE MANUAL DARK FIXES ROW (the field's ask:
+        // "give me the ability to manually change stuff like what needs
+        // to be inverted extra etc."). A line-driven editor of the
+        // engine's dark verdict for THIS host: + selector (invert extra),
+        // - selector (never invert), x selector (hide in dark). The row's
+        // value chip names the live directive count so the hand on the
+        // verdict is visible at a glance.
+        MenuRow df = row(R.drawable.ic_moon, "Dark fixes",
+                "Hand-edit what the dark engine inverts on this site: + sel (invert extra), - sel (never invert), x sel (hide in dark). One directive per line.",
+                v -> menuAction(() -> showDarkFixEditor(domain)));
+        try {
+            String fixDir = prefs.siteStr(domain, "darkfix", "");
+            int nFix = 0;
+            for (String ln : fixDir.split("\\n")) if (ln.trim().length() >= 3) nFix++;
+            df.value = nFix > 0 ? nFix + " on" : "None";
+        } catch (Throwable ignored) {}
+        rows.add(df);
         rows.add(switchRow(R.drawable.ic_desktop, getString(R.string.always_desktop),
                 "Always request the DESKTOP version of this site.",
                 prefs.siteBool(domain, "desktop", false), (b, on) -> {
@@ -19839,6 +19941,75 @@ public class BrowserActivity extends AppCompatActivity {
                     reloadIfLive();
                     return true;
                 });
+    }
+
+    /**
+     * v1.4.37-beta31 (P2) — THE DARK FIX EDITOR (the manual hand on the
+     * dark verdict — the field's ask, verbatim: "give me the ability to
+     * manually change stuff like what needs to be inverted extra etc.").
+     * One field, one directive per line:
+     *   + sel — invert extra (F rides the subtree — the engine's miss
+     *           paints dark with the page);
+     *   - sel — never invert (F^-1 — the wrong inversion paints at face
+     *           value);
+     *   x sel — hide in dark (display:none — the ad-shaped leftovers).
+     * Save persists under the EXACT host and applies LIVE to every
+     * family tab (dark on: both sheets re-inject idempotently; dark
+     * off: the fix sheet rides out with the clear). A toggle-off of a
+     * nonempty editor line "un-fixes" by deleting the line.
+     */
+    protected void showDarkFixEditor(final String domain) {
+        final android.widget.LinearLayout body =
+                com.bolt.browser.util.Ui.sheetBody(this);
+        final android.app.Dialog[] sheet = new android.app.Dialog[1];
+        TextView t = new TextView(this);
+        t.setText("Dark fixes — " + domain);
+        t.setTextSize(18);
+        t.setTypeface(com.bolt.browser.util.Ui.medium());
+        t.setTextColor(Fx.txt(this));
+        t.setPadding(Fx.dp(this, 6), Fx.dp(this, 12), Fx.dp(this, 6), Fx.dp(this, 8));
+        body.addView(t, new LinearLayout.LayoutParams(-1, -2));
+
+        TextView hint = new TextView(this);
+        hint.setText("+ selector — invert extra\u2026\n- selector — never invert\u2026\nx selector — hide in dark\u2026");
+        hint.setTextSize(12.5f);
+        hint.setTextColor(Fx.dim(this));
+        hint.setPadding(Fx.dp(this, 6), Fx.dp(this, 8), Fx.dp(this, 6), Fx.dp(this, 4));
+        body.addView(hint, new LinearLayout.LayoutParams(-1, -2));
+        final EditText edits = new EditText(this);
+        edits.setText(prefs.siteStr(domain, "darkfix", ""));
+        edits.setHint("+ .site-wordmark\n- .brand-photo-card\nx .promo-strip");
+        edits.setMinLines(6);
+        edits.setGravity(Gravity.TOP);
+        edits.setTypeface(android.graphics.Typeface.MONOSPACE);
+        edits.setTextSize(13);
+        edits.setTextColor(Fx.txt(this));
+        edits.setHintTextColor(Fx.dim(this));
+        try { edits.setBackground(com.bolt.browser.util.ZenTokens.pillBg(this)); } catch (Throwable ignored) {}
+        edits.setPadding(Fx.dp(this, 16), Fx.dp(this, 12), Fx.dp(this, 16), Fx.dp(this, 12));
+        body.addView(edits, new LinearLayout.LayoutParams(-1, -2));
+
+        android.widget.Button save = com.bolt.browser.util.Ui.filled(this, getString(R.string.save));
+        save.setOnClickListener(vv -> {
+            com.bolt.browser.util.Ui.tap(vv);
+            prefs.setSite(domain, "darkfix", edits.getText().toString().trim());
+            try { if (sheet[0] != null) sheet[0].dismiss(); } catch (Throwable ignored) {}
+            Fx.toast(this, "Dark fixes saved");
+            // v1.4.37-beta31 (P3) — the LIVE APPLY: dark on for the host
+            // re-injects both sheets on every family tab (the fix sheet
+            // replaces its own id); dark off clears them. The verdict
+            // cache drops so the next document is honest to the new
+            // directives.
+            applySiteDarkNow(domain, siteDarkNow(domain));
+            try {
+                com.bolt.browser.util.Diag.log(this,
+                        "dark fix save host=" + domain);
+            } catch (Throwable ignored) {}
+        });
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-1, Fx.dp(this, 48));
+        slp.topMargin = Fx.dp(this, 14);
+        body.addView(save, slp);
+        sheet[0] = com.bolt.browser.util.Ui.showSheet(this, body);
     }
 
     /**
@@ -21758,6 +21929,15 @@ public class BrowserActivity extends AppCompatActivity {
             prefs.addSpeeddial(name, url);
             Fx.toast(this, getString(R.string.shortcut_added));
         }
+        // v1.4.37-beta31 (P8) — THE SHORTCUT-ADD EVIDENCE (the vaguer-
+        // description law): the next "shortcuts do not land anywhere"
+        // report carries the write's truth — the tile count after the
+        // add + the folder it landed in — and the P6 generation bump
+        // answers the home-arrival rebuild.
+        try {
+            com.bolt.browser.util.Diag.log(this, "sd add n="
+                    + prefs.speeddial().length() + " at=" + idx);
+        } catch (Throwable ignored) {}
         Tab cur = activeTab();
         if (cur.isHome) refreshHome();
     }

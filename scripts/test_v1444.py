@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_v1444.py — the v1.4.37-beta24 gate (THE TUNNEL-BLOCK ROUND +
 THE STRONG-DEFAULTS LAW + THE SMART ISLAND + THE KEYBOARD-BAR LAW;
-versionCode 177 / versionName "1.4.37-beta30"). The maintainer's round asks:
+versionCode 178 / versionName "1.4.37-beta31"). The maintainer's round asks:
 
   A  P1 — THE TUNNEL BLOCK (the primary ask: "Re-work the adblock engine
      to effectively block all the ads scoring a 90%+ score without
@@ -79,7 +79,7 @@ versionCode 177 / versionName "1.4.37-beta30"). The maintainer's round asks:
      carried two bare @match words each — backticked via the releases
      API this round (the CHANGELOG records it).
 
-  G  THE VERSION PINS — versionCode 177 / versionName "1.4.37-beta30",
+  G  THE VERSION PINS — versionCode 178 / versionName "1.4.37-beta31",
      the About slide's beta24 entry at [0].
 """
 
@@ -169,8 +169,10 @@ need("rd.isEmpty() && reqHost != null" in BA
 print()
 print("B. THE STRONG-DEFAULTS LAW (all seven lists default-on)")
 print("-" * 72)
-need('"easylist", "easyprivacy", "agmobile", "agurltrack", "agcookie", "hzpro"' in FE,
-     "the first-run fetch carries all six downloads again")
+need('"easylist", "easyprivacy", "agmobile", "agurltrack", "agcookie",\n            "hzpro", "antiafk"' in FE,
+     "the first-run fetch carries all seven downloads again "
+     "(v1.4.37-beta31 re-point 2026-12-14: the AAK stealth leg joined "
+     "the default set)")
 need('return b("list_" + key, true);' in PRF,
      "the 1-arg default is ON for the WHOLE seven-list set")
 need("THE ONE-TIME PRUNE IS RETIRED" in FE
@@ -260,9 +262,9 @@ need("THE BETA23 MENTION REPAIR" in CHG,
 print()
 print("G. THE VERSION + ABOUT PINS")
 print("-" * 72)
-need("versionCode 177" in GRADLE, 'versionCode 177 (app/build.gradle)')
-need('versionName "1.4.37-beta30"' in GRADLE,
-     'versionName "1.4.37-beta30" (app/build.gradle)')
+need("versionCode 178" in GRADLE, 'versionCode 178 (app/build.gradle)')
+need('versionName "1.4.37-beta31"' in GRADLE,
+     'versionName "1.4.37-beta31" (app/build.gradle)')
 need("1.4.37-beta24|" in STR,
      "the About changelog slide carries the beta24 entry at [0]")
 
@@ -357,4 +359,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("ALL PASS — v1.4.37-beta30")
+print("ALL PASS — v1.4.37-beta31")

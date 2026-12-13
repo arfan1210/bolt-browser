@@ -345,21 +345,29 @@ public final class TransitionFx {
             }
             if (topBar != null && topBar.getVisibility() == View.VISIBLE
                     && topBar.getWidth() > 0) {
-                Bitmap[] keep = new Bitmap[1];
-                List<Particle> ps = sampleParticles(topBar, BAR_CAP, 150f, keep);
+                // v1.4.37-beta31 (P7) — THE BASE-SLICE RETIREMENT FOR BARS:
+                // the beta30 kill (front 22 percent in, slice faded by 30
+                // percent) still read a faint solid block under scroll jank
+                // (the field: "disappears faster now but is still
+                // noticeable"). A thin bar never needed the seam — the
+                // particles alone carry the wipe. THE LAW: the bar dust
+                // rides PARTICLES ONLY (base null: no bitmap, no slice, no
+                // rectangle POSSIBLE — the storm is dots from frame one);
+                // the panel/sheet wipe keeps its bitmap slice (the seam
+                // matters there — the sparse-dots corpse lived on panels).
+                List<Particle> ps = sampleParticles(topBar, BAR_CAP, 150f, null);
                 ViewGroup host = frameHost(topBar);
                 if (ps != null && !ps.isEmpty() && host != null) {
-                    runSnap(host, topBar, ps, 560L, null, keep[0]);
-                } else if (keep[0] != null) keep[0].recycle();
+                    runSnap(host, topBar, ps, 420L, null, null);
+                }
             }
             if (bottomBar != null && bottomBar.getVisibility() == View.VISIBLE
                     && bottomBar.getWidth() > 0) {
-                Bitmap[] keep = new Bitmap[1];
-                List<Particle> ps = sampleParticles(bottomBar, BAR_CAP, 150f, keep);
+                List<Particle> ps = sampleParticles(bottomBar, BAR_CAP, 150f, null);
                 ViewGroup host = frameHost(bottomBar);
                 if (ps != null && !ps.isEmpty() && host != null) {
-                    runSnap(host, bottomBar, ps, 560L, null, keep[0]);
-                } else if (keep[0] != null) keep[0].recycle();
+                    runSnap(host, bottomBar, ps, 420L, null, null);
+                }
             }
             lastBarSnap = now;
             try {

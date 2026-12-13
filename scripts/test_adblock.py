@@ -71,8 +71,11 @@ ok("hostKeyOf(pattern)" in FE and "pattern.startsWith(\"||\")" in FE,
    "hostKeyOf extracts ||domain^ hosts for the opt-out sets")
 ok("hostInSet(elemhideHosts, host)" in FE and "noGeneric" in FE and "noSpecific" in FE,
    "cssFor computes the hide flags from the opt-out sets")
-ok("all.addAll(globalSelectors)" in FE and "noGeneric && listsOn" in FE,
-   "generic selectors skipped on $generichide hosts")
+ok("globalSelectors" in FE and "noGeneric && listsOn" in FE
+   and "THE GENERIC-SHEET BUDGET" in FE,
+   "generic selectors skipped on $generichide hosts "
+   "(v1.4.37-beta31 re-point 2026-12-14: the addAll became the budgeted "
+   "loop — same noGeneric gate, the 96 KB parse-order budget rides)")
 
 print("A4 procedural :has-text() (was invalid CSS)")
 ok('selector.indexOf(":has-text(")' in FE and "procGlobal.add(pair)" in FE

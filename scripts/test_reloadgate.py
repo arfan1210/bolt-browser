@@ -114,6 +114,10 @@ if "protected int homeShownGen" not in ba:
 # btnReload click handler (the v1.4.35 reload-to-X law introduced an
 # isHome branch there too) — the pin anchors on the showTab(int, boolean)
 # method body first, then the isHome branch inside it.
+# v1.4.37-beta31 repin (2026-12-14, the speeddial-generation law): the
+# homeGen pin grows a second disjunct — prefs.speeddialGen() != homeSdGen
+# (the shortcut-added-from-a-page corpse: the cached grid never saw the
+# new tile) — the stale-homeGen half rides unchanged beside it.
 m_st = re.search(r"protected void showTab\(int idx, boolean viaSwipe\) \{(.*?)\n    \}",
                  ba, re.S)
 m = re.search(r"if \(t\.isHome\) \{(.*?)\n        \} else \{",
@@ -122,7 +126,7 @@ if not m:
     failures.append("showTab isHome branch not found")
 else:
     branch = m.group(1)
-    if not re.search(r"if \(homeView == null \|\| Fx\.homeGen != homeShownGen\)",
+    if not re.search(r"if \(homeView == null \|\| Fx\.homeGen != homeShownGen(\s*\|\|.*)?\)",
                      branch):
         failures.append("showTab's isHome branch no longer rebuilds on a "
                         "stale homeGen (favicon/wallpaper changes would "

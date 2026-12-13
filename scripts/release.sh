@@ -1194,6 +1194,37 @@ python3 scripts/test_v1449.py
 # FLUSH-HOP LAW (the 64-line diag flush hops off the main thread — the
 # typing-cursor stall dies).
 python3 scripts/test_v1450.py
+# ---- v1.4.37-beta31 (THE EVIDENCE ROUND — the 123rd rung): the round
+# worked from the field's own evidence handoff (the OFF-state PDFs show
+# the page inverted under a light header while the saved MHT DOM is
+# clean). THE LOGO RIDE v2 (the black tds logo.svg at 330x64 missed the
+# beta30 law on three gates — the 320 px budget, the data:-only sample,
+# the 'logo' photo marker — the budget rises to 384 (512 for .svg), the
+# remote srcs sample, the transparency+mono verdict stands); THE MANUAL
+# DARK FIXES (the field's ask: hand-edit what the dark engine inverts —
+# a per-site directive editor (+ sel invert extra / - sel never invert /
+# x sel hide) whose bolt-darkfix sheet rides the dark sheet, the preseed
+# and the clear); THE OFF-RESIDUE KILL (every delayed engine leg re-
+# checks the live dark state at fire time — the 2.5 s cache-heal and the
+# SPA re-decide can never re-invert an OFF host — and a 350 ms post-
+# clear verify sweep re-clears the family tabs after a toggle-off);
+# THE VOICE QUALITY (moonshine-base — 61 M params, the recognition tier
+# the field asks for — + the VOICE_RECOGNITION audio source with the MIC
+# fallback + the 1 s caption beat); THE ADLOCK ROUND (the field: score
+# 78 + hide the blocker — THE GENERIC-COSMETIC CORPSE: every ##selector
+# with an empty domain was dropped at parse since the public birth,
+# 13,630 EasyList rules never ran; the generic sheet now rides with a
+# 96 KB parse-order budget, and the anti-adblock killer list (the
+# EasyList authors' AAK) ships default-on so the blocker-detecting sites
+# meet their own walls blocked — plus the AdblockTesterGateTest rung
+# pinning all 11 of adblock-tester.com's own probes + the cosmetics
+# + the filters-state diag line); THE SHORTCUT CORPSE (the cached home
+# grid never rebuilt on a speeddial write — the speeddialGen law); THE
+# BAR-DUST PARTICLE LAW (the scroll dust rides particles only — a
+# rectangle is impossible); THE DIAG EXPANSION (the dark audit + the
+# list state + the voice decode + the shortcut write lines — the
+# vaguer-description law).
+python3 scripts/test_v1451.py
 mark gates
 fi
 

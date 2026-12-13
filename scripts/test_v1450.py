@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1450.py — the v1.4.37-beta30 gate (THE DEAD-HAND ROUND; versionCode
-177 / versionName "1.4.37-beta30"). The field's round:
+177 / versionName "1.4.37-beta31"). The field's round:
 
   A  P1 — THE DEAD-HAND LAW (the field: "the dailystar is partially black
      even after I turn off the dark mode" + the blackish text + the weird
@@ -131,8 +131,10 @@ print("E. THE VOICE HOST-THREAD LAW + THE LIVE CAPTION")
 print("-" * 72)
 need("THE HOST THREAD LAW" in VW, "the crash law carries its dated note")
 need("Looper.getMainLooper()).post" in VW and
-     "host(a).run(b64, wav.size - 44, done, fail)" in VW,
-     "transcribe builds and drives the host on the main looper")
+     "host(a).run(b64, wav.size - 44" in VW,
+     "transcribe builds and drives the host on the main looper "
+     "(v1.4.37-beta31 re-point 2026-12-14: the callback grew the "
+     "decode-evidence wrapper — the host drive itself is unchanged)")
 need("fun prewarmHost(a: Activity)" in VW,
      "the prewarm door exists (the first Done pays no cold build)")
 need("VoiceWasm.prewarmHost(a)" in VS, "the overlay prewarms while speaking")
@@ -144,8 +146,10 @@ need("window.__livePush" in VH and "window.__live" in VH,
      "the live push + fire doors exist in the host page")
 need("window.__boltLiveBusy" in VH,
      "the busy-skip guard (a caption beat never delays a decode)")
-need("now - lastLive > 2500" in VW,
-     "the capture pumps a snapshot every ~2.5 s")
+need("now - lastLive > 1000" in VW,
+     "the capture pumps a snapshot every ~1 s "
+     "(v1.4.37-beta31 re-point 2026-12-14: the beat dropped 2.5 s -> 1 s "
+     "per the field's own ask)")
 need("THE LIVE CAPTION (the field" in VS,
      "the overlay wires the caption into the status line")
 need("Capture.Companion.wav(pcm)" in VS,
@@ -215,8 +219,8 @@ need("0.22f + 0.78f" in TF,
      "the wipe front starts 22 percent in (never a solid block)")
 need("sliceA" in TF and "slicePaint.setAlpha(sliceA)" in TF,
      "the base slice fades to zero alpha by 30 percent of the storm")
-need("versionCode 177" in GRADLE, "versionCode 177 pinned")
-need('versionName "1.4.37-beta30"' in GRADLE, "versionName beta30 pinned")
+need("versionCode 178" in GRADLE, "versionCode 178 pinned")
+need('versionName "1.4.37-beta31"' in GRADLE, "versionName beta30 pinned")
 need("1.4.37-beta30 re-point" in STR and "<item>1.4.37-beta30|" in STR,
      "the About changelog carries the beta30 entry at [0]")
 need("## [1.4.37-beta30]" in CHG, "the CHANGELOG section exists")

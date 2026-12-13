@@ -429,6 +429,9 @@ object VoiceSearch {
             wantsWasm = true
             sub.text = "On-device moonshine engine"
             status.text = "Listening…"
+            // v1.4.37-beta31 (P4) — the engine kind line: the overlay names
+            // the QUALITY tier the user is on (base since beta31; a stale
+            // tiny-era install re-downloads to it).
             // v1.4.37-beta30 (P5b) — THE HOST PREWARM: the decode Host
             // (its WebView + the pipeline page) builds on the UI thread
             // NOW, while the user is still speaking — the first Done tap
@@ -532,7 +535,7 @@ object VoiceSearch {
             // shape, no pill ever spills.
             try { song.visibility = android.view.View.GONE } catch (ignored: Throwable) {}
             status.text = "The on-device voice model"
-            sub.text = "Downloads once (~32 MB) — lighter & faster than whisper"
+            sub.text = "Downloads once (~67 MB) — the higher-accuracy moonshine-base engine"
             done.text = "Download"
             done.isEnabled = true
             builtIn.visibility = android.view.View.VISIBLE

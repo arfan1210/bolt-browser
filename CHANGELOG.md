@@ -4,6 +4,118 @@ Notes for releases published from this repository. Versions before v1.4.10
 were released from the maintainer's earlier private repository — their full
 notes live on the [releases page](https://github.com/arfan1210/bolt-browser-releases/releases).
 
+## [1.4.37-beta31] — 2026-12-14 (THE EVIDENCE ROUND: the generic-cosmetic
+resurrection + the anti-adblock leg + the logo ride v2 + the manual dark
+fixes + the off-residue kill + the voice quality tier + the shortcut
+corpses + the diag expansion)
+
+### P1 — THE LOGO RIDE v2 (the field: "in dark mode on, i see white text
+on black background with black tds logo on black background. I need you
+to detect the logo too and that it needs inversion... make the dark mode
+identifier smarter")
+- THE CORPSE: the beta30 medium-wordmark law missed the REAL logo on
+  three gates — the dailystar wordmark is `logo.svg` RENDERED at 330x64
+  (ten pixels past the 320 px budget), a REMOTE src (the sample gate
+  only ever ran for `data:` URIs), and its path carries "logo" (the
+  photoish marker's photo family). The pixel ladder never fired, the
+  media counter kept the black ink at face value, and the mark read
+  black-on-black. THE v2 LAW: the budget rises to 384 px (512 for
+  .svg-src images — vector content is mark-or-illustration, the
+  saturation sample separates them), the data: gate is gone (a
+  cross-origin src taints the canvas and rides out null — honest), and
+  the transparency+monochrome verdict stands: ink-on-air wordmarks ride
+  the page inversion, photos keep their pixels.
+
+### P2 — THE MANUAL DARK FIXES (the field: "give me the ability to
+manually change stuff like what needs to be inverted extra etc.")
+- Site settings grows the "Dark fixes" row: a line-per-directive editor
+  — `+ selector` (invert extra — the engine's miss paints dark with
+  the page), `- selector` (never invert — the wrong inversion paints
+  at face value), `x selector` (hide in dark). The sheet rides the
+  engine's own `bolt-darkfix` id (idempotent, !important, cleared with
+  the dark sheet), lands in the doc-start preseed, and applies LIVE on
+  save.
+
+### P3 — THE OFF-RESIDUE KILL (the field's evidence: the OFF-state PDF
+shows the page inverted under a light header while the saved MHT DOM
+is clean)
+- The residue's shape: the 2.5 s cache-heal leg (and the SPA
+  re-decide) could re-arm the full inversion AFTER the user pulled the
+  dark toggle off inside the leg's window — nothing ever cleared it
+  again (the off-clear only runs at navigation/toggle). THE LAWS: every
+  delayed leg re-reads the live dark state AT FIRE TIME, and a 350 ms
+  post-clear verify sweep re-clears the family tabs after every
+  toggle-off — a re-armed sheet dies before the eye ever sees it.
+
+### P4 — THE VOICE QUALITY (the field: "the voice recognition does not
+seem to recognise what I say clearly or at all" + "I want to see what I
+said added every 1 second instead of 2.5s")
+- THE MODEL: moonshine-tiny → moonshine-base (61 M params, the q8 set
+  ~67 MB — one re-download for the beta30 user, the legacy sweep
+  retires the old files; the decode cost roughly doubles per
+  utterance, accepted knowingly: an answer the user can READ beats an
+  instant wrong one). THE AUDIO: the capture records through the
+  VOICE_RECOGNITION source (the device's own NS/AGC chain — the same
+  path the system recognizer uses) with the plain MIC as the honest
+  fallback. THE CAPTION: the live-caption beat drops to 1 s with the
+  first-caption gate at 1.0 s of speech.
+
+### P5 — THE ADLOCK ROUND (the field: "the adblock engine scores 78 in
+adblock-tester.com. try to make the engine better so it score 90+ here
+too. While at it, also make the adblock engine more hidden from
+websites so it cannot block me for using ad-block")
+- THE GENERIC-COSMETIC CORPSE (the round's golden corpse): every
+  `##selector` rule with an EMPTY domain — the generic form — was
+  dropped at parse since the public birth (`idx <= 0` rejected the
+  legal zero index). 13,630 EasyList rules + 149 anti-adblock rules
+  never ran: every generic ad shape rode pages unhidden, the
+  tester's visibility checks failed, and the cosmetic half of the
+  engine never existed. THE FIX: `idx < 0` (not-found) is the only
+  dead shape; the generic sheet now rides with a 96 KB parse-order
+  budget (the speed law; the head of EasyList's generic section is its
+  own most-common-first ordering).
+- THE ANTI-ADBLOCK LEG: the EasyList authors' own
+  antiadblockfilters.txt (the AAK list — ~3,028 rules) rides
+  DEFAULT-ON: the sites that detect the blocker and lock the page
+  behind a "disable your adblocker" wall meet the wall itself
+  blocked (nag overlays + detection scripts are rules + selectors,
+  both native to the engine). Guard 40 KB under its ~72 KB live size
+  (the Peter-Lowe lesson).
+- THE READ-BACKS: `filters state` names every default list's bytes +
+  age on every load (the next "score 78" report reads its own list
+  freshness), and AdblockTesterGateTest pins all 11 of
+  adblock-tester.com's own probe URLs + the flash-visibility
+  cosmetics + the AAK selectors over the REAL engine.
+
+### P6 — THE SHORTCUT CORPSE (the field: "just found adding shortcuts
+to bolt home does not add it anywhere")
+- The home view is CACHED and only ever rebuilt on Fx.homeGen
+  (favicons, wallpaper, skin) — a speeddial write from a PAGE (the
+  normal add-shortcut flow) landed in the JSON while the live grid
+  kept the old tiles. THE LAW: every speeddial write bumps a
+  generation counter; the home arrival gate rebuilds when it moved.
+  The write leaves its own evidence line (`sd add n= at=`).
+
+### P7 — THE BAR-DUST PARTICLE LAW (the field: "the lazy white
+rectangle while scrolling disappears faster now but is still
+noticible")
+- The beta30 kill still drew the base slice for the BAR dust — under
+  scroll jank the first landed frame could still read a faint solid
+  block. THE LAW: the bar wipe rides PARTICLES ONLY (no bitmap, no
+  slice — a rectangle is impossible); the panel/sheet wipes keep their
+  seam. The bar storm shortens 560 → 420 ms.
+
+### P8 — THE DIAG EXPANSION (the field: "make the diagnostics more
+detailed and updated for next versions to detect and help you identify
+a lot more issues with even vauge-er description by me or having to give
+you files")
+- The new read-back lines: `dark audit <host> sheet= fix= walk= seed=
+  dk= ni= ic= mc= sv=` (the applied-state truth — an OFF-state residue
+  names its surviving layer), `filters state` (the list freshness),
+  `voice decode ms= audio= len=` (the model-vs-hearing split), `sd add
+  n= at=` (the shortcut write), `dark fix save host=` (the manual-fix
+  save).
+
 ## [1.4.37-beta30] — 2026-12-13 (THE DEAD-HAND ROUND: the toggle-off
 contamination kill + the logo ride + the voice host-thread law + the
 live caption + the active-tab error law + the htm door + the

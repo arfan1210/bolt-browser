@@ -1913,8 +1913,64 @@ public class MediaHook {
      * pre-seeded into a white flash (the v1.4.17 law stands).
      */
     public static String darkPreseedJs() {
+        return darkPreseedJs("");
+    }
+
+    /** v1.4.37-beta31 (P2) — THE MANUAL DARK FIXES (the field's ask:
+     *  "give me the ability to manually change stuff like what needs
+     *  to be inverted extra etc."): a per-site directive text the user
+     *  edits in the site sheet; every line is one lever on the dark
+     *  engine's verdict for THIS host:
+     *    + sel  — invert EXTRA: the subtree rides one more inversion (F)
+     *             — the thing the engine missed paints dark with the page;
+     *    - sel  — never invert: the subtree keeps its FACE VALUE (F^-1)
+     *             — the wrongly-inverted block paints as the site drew it;
+     *    x sel  — hide in dark: display:none (the ad-shaped leftovers).
+     *  The sheet rides beside bolt-darkcss as bolt-darkfix (idempotent
+     *  same-id replace), and darkClearJs takes it out with the rest. The
+     *  CSS is ALWAYS !important — a manual fix must beat the walk's
+     *  classes and the site's own styles alike. The directive parser is
+     *  strict- defensive: a malformed line is dropped, never breaks the
+     *  sheet. (single-quoted JS only — the extractor law) */
+    public static String darkFixCss(String directives) {
+        if (directives == null || directives.isEmpty()) return "";
+        StringBuilder sb = new StringBuilder();
+        String[] lines = directives.split("\n");
+        for (String raw : lines) {
+            String line = raw == null ? "" : raw.trim();
+            if (line.isEmpty() || line.length() < 3 || line.length() > 400) continue;
+            char op = line.charAt(0);
+            String sel;
+            if (op == '+' || op == '-' || op == 'x') {
+                sel = line.substring(1).trim();
+            } else {
+                continue;   // a directive always names its lever first
+            }
+            if (sel.isEmpty() || sel.indexOf('<') >= 0) continue;   // selectors only, never markup
+            // cssEscape the selector into a JS string literal (the sheet
+            // injects through cssInjectOnce's single-quoted textContent)
+            String safe = sel.replace("\\", "\\\\").replace("'", "\\'");
+            if (op == '+') {
+                sb.append(safe).append("{filter:invert(1) hue-rotate(180deg)"
+                        + " contrast(1.05)!important;}");
+            } else if (op == '-') {
+                sb.append(safe).append("{filter:contrast(0.9524) hue-rotate(-180deg)"
+                        + " invert(1)!important;}");
+            } else {
+                sb.append(safe).append("{display:none!important;}");
+            }
+        }
+        return sb.toString();
+    }
+
+    /** v1.4.37-beta31 (P2) — the preseed with the site's manual fix sheet
+     *  riding beside the dark sheet (a known-light host with user fixes
+     *  gets BOTH sheets before first paint). */
+    public static String darkPreseedJs(String fixCss) {
         return "(function(){try{"
                 + cssInjectOnce("bolt-darkcss", darkFallbackCss())
+                + (fixCss == null || fixCss.isEmpty() ? "" :
+                        cssInjectOnce("bolt-darkfix", fixCss))
                 + "window.__boltDkPre=1;"
                 + "}catch(e){}})()";
     }
@@ -2296,12 +2352,30 @@ public class MediaHook {
                 // grayscale wordmark and a black-and-white PHOTO — the
                 // photo keeps its pixels, the wordmark rides. Census: lg.
                 // (no double quotes in body comments — check_dark_js)
+                // v1.4.37-beta31 (P1) — THE LOGO RIDE v2 (the field: the
+                // dailystar wordmark STILL hides — logo.svg rendered at
+                // 330x64 with a REMOTE src, not data:). THREE gates killed
+                // the beta30 law on the real logo: the 320 px budget
+                // missed the 330 px wordmark by 10 px, the data:-only
+                // sample gate skipped every remote src, and photoish marks
+                // a src carrying 'logo' as the photo family. THE v2 LAW:
+                // the budget rises to 384 px (a wordmark's world — hero
+                // photos start at four digits) and drops the data: gate
+                // (a same-origin drawImage samples fine; a cross-origin
+                // src taints the canvas, getImageData throws, null rides
+                // out honestly); a .svg-src img samples in the 65..512
+                // band (vector content is mark-or-illustration — the
+                // saturation sample separates them). The sample gates stay
+                // the same: transparency + monochrome = the wordmark
+                // rides, everything else keeps its pixels.
                 + "function pixLogo(el){try{"
                 + "var m=rectMax(el);"
-                + "if(m<=64||m>320)return null;"
-                + "if(cnt.pix>=PIX_MAX)return null;"
                 + "var su='';try{su=(el.currentSrc||el.src||'');}catch(x){}"
-                + "if(!su||su.indexOf('data:')!==0)return null;"
+                + "var svgSrc=false;try{var up=su.split('?')[0].toLowerCase();"
+                + "svgSrc=up.length>4&&up.indexOf('.svg')===up.length-4;}catch(x){}"
+                + "if(m<=64)return null;"
+                + "if(m>512||(m>384&&!svgSrc))return null;"
+                + "if(cnt.pix>=PIX_MAX)return null;"
                 + "try{if(!el.complete||!el.naturalWidth)return null;}catch(x){return null}"
                 + "var cv=document.createElement('canvas');var S=24;"
                 + "cv.width=S;cv.height=S;"
@@ -3055,6 +3129,28 @@ public class MediaHook {
                 + "}catch(e){return ''}})()";
     }
 
+    /** v1.4.37-beta31 (P8) — THE DARK AUDIT LINE (the vaguer-description
+     *  law: the field reports "dark mode looks wrong on site X" and the
+     *  next session needs the exact applied state, not guesses). One read
+     *  answers the three layers: the SHEET (bolt-darkcss present? the
+     *  fix sheet bolt-darkfix?), the WALK (the __boltDKrun flag + the
+     *  live class census on the DOM), and the doc-start seed marker. A
+     *  "still black with dark off" report now names which layer survived
+     *  (sheet=1 under an OFF state is the residue; sheet=0 walk=1 names
+     *  the class-only leftover shape). (single-quoted JS only — the
+     *  extractor law) */
+    public static String darkAuditJs() {
+        return "(function(){try{"
+                + "var q=function(c){try{return document.querySelectorAll('.'+c).length;}catch(e){return 0}};"
+                + "return 'sheet='+(document.getElementById('bolt-darkcss')?1:0)"
+                + "+' fix='+(document.getElementById('bolt-darkfix')?1:0)"
+                + "+' walk='+(window.__boltDKrun?1:0)"
+                + "+' seed='+(window.__boltDkPre?1:0)"
+                + "+' dk='+q('__boltDK')+' ni='+q('__boltNI')+' ic='+q('__boltIC')"
+                + "+' mc='+q('__boltMC')+' sv='+q('__boltSV');"
+                + "}catch(e){return 'err'}})()";
+    }
+
     /** v1.3.92 — THE FULL CLEAR: pulling the inversion (already-dark page,
      *  late re-probe flip) must also STRIP the pin/walk classes — .__boltNI
      *  and .__boltDK each carry an ACTIVE filter of their own, so leaving
@@ -3064,6 +3160,10 @@ public class MediaHook {
     public static String darkClearJs() {
         return "(function(){try{"
                 + "var s=document.getElementById('bolt-darkcss');if(s)s.remove();"
+                // v1.4.37-beta31 (P2) — the manual dark-fix sheet rides out
+                // with the dark sheet (a leftover fix filter would paint
+                // inverted patches on the now-light page).
+                + "var fx=document.getElementById('bolt-darkfix');if(fx)fx.remove();"
                 // v1.4.20 — the pseudo-floor sheet rides out with the rest
                 + "var ps=document.getElementById('bolt-psfl');if(ps)ps.remove();"
                 // v1.4.37-beta30 (P1) — THE DEAD-HAND KILL: the late-
