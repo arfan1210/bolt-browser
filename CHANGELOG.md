@@ -4,6 +4,158 @@ Notes for releases published from this repository. Versions before v1.4.10
 were released from the maintainer's earlier private repository — their full
 notes live on the [releases page](https://github.com/arfan1210/bolt-browser-releases/releases).
 
+## [1.4.37-beta27] — 2026-12-13 (THE POPUP-AD ROUND: the $popup family
++ the honest options + the dark master-switch + the pixel-truth logo law +
+the voice 416-completion)
+
+### P1 — THE POPUP-AD GATE (the beta26 field report: "still it could not
+block pop up ads in the daily star website")
+- THE CORPSE: the parser skipRule'd every `$popup` option wholesale —
+  uBO's own popup-blocker family (2,761 rules in today's EasyList
+  alone) never parsed. An ad popup's only defense was the
+  OAuth-vs-ordinary classification that SHOWED the same-base shape (a
+  first-party ad URL read as a consent chain and rode a visible child)
+  and prompted for the rest; the ad windows themselves always opened.
+- THE LAW, two layers: (a) THE POPUP BUCKET — `$popup` rules live in
+  their own bucket consulted ONLY by the new `popupBlocked()` (uBO
+  semantics: the rule matches the URL the popup is ABOUT TO OPEN,
+  scoped by the OPENER host through `domain=`; the rule never touches
+  the network path — the window dies, the page never does); (b) THE
+  POPUP-AD GATE in BrowserActivity, consulted BEFORE every OAuth/
+  ordinary classification in both the child's override hook and the
+  onPageStarted belt-and-braces: an AD popup (a `$popup` rule hit, or
+  a target host the tunnel itself would refuse) dies SILENTLY — no
+  window, no tab, no prompt; the diag line `popup ad blocked host=`
+  rides the evidence law. `$all` joins both worlds (every type + the
+  popup shape, uBO's own law).
+- THE ROBOLECTRIC GATE (popup_laws_block_ad_popups_only): the
+  popup-network family (popads.net, popcash.net, propellerads.com, …)
+  blocks at the popup gate from the daily-star opener; the everyday
+  web NEVER popup-blocks; THE SEPARATION WITNESS (getgx.net carries
+  only a `$popup` rule in the fixtures) popup-blocks while its
+  requests PIPE — the net path and the popup path are separate
+  worlds. Measured live on the JVM over today's lists: 8/10 popup
+  networks die at the gate (0/10 on the beta26 tree), the everyday web
+  14/14 clean.
+
+### P2 — THE HONEST OPTIONS (the beta26 field report: "the adblock test
+score 84%, so could be improved further")
+- The strict-option law (beta26) SKIPS every rule naming a world the
+  engine cannot live in — right law, but four option families are
+  worlds this engine CAN live in honestly, and they now parse:
+  `strict1p`/`strict3p` map EXACTLY to 1p/3p (uBO's strict variants
+  differ only through CNAME un-cloaking, which this engine — judging
+  by literal hostnames — never does); `$important` takes its uBO
+  precedence (an important BLOCK beats @@ exceptions — consulted
+  before the allow bucket, from a small flat list); `$all` = every
+  type + the popup shape; the negated `$~type` family opts OUT of a
+  type (a `$~script` rule matches everything but scripts). 420
+  rules that were skipped yesterday are live today (659,760 →
+  660,180 over today's live lists); `~important` and `match-case`
+  keep skipping honestly.
+- The bars, re-measured over TODAY's live lists on the REAL compiled
+  engine (the beta26 JVM method — scripts/measure_beta27.py): the
+  all-thirteen field state 95/95 (tunnel-root / full verdict, 461/482
+  probe hosts), the seven-default state 92/92 — the beta26 tree
+  measures the same on today's lists (list drift, not regression),
+  and the CLEAN HOSTS bar stays 0 (no web-killer backslide). The
+  popup layer is the genuinely new capability.
+
+### P3 — THE DARK MASTER-SWITCH (the beta26 field report: "the dark
+mode to light mode switch don't properly take place even after I
+restart bolt")
+- THE CORPSE: `webDark()` honors an EXPLICIT `webDark` key over the
+  skin forever (the v1.3.94 law), and every quick tile / Appearance
+  toggle WRITES that explicit key — so a user who ever touched the
+  web-dark toggle could flip the global mode to light and the web
+  stayed dark across restarts with no path back short of re-toggling
+  webDark itself.
+- THE MASTER-SWITCH LAW: flipping the global light/dark MODE
+  (Appearance chips, the quick theme picker) REMOVES the explicit
+  override (`resetWebDarkOverride()`) so webDark() follows the skin
+  again; a user who wants dark-web-under-light-skin re-toggles it
+  after the flip. Per-site "dark" overrides keep their own manager
+  and survive (they are named per-host choices, not a forgotten
+  global pin).
+
+### P4 — THE LIVE SWEEP (the beta26 field report: "a lot of the changes
+don't take place until browser refresh")
+- THE WEB-PREF GENERATION (Fx.webGen): a web-affecting pref changed
+  OUTSIDE the browser's walls (the Appearance dark-web row, the font
+  slider, a mode flip's master-switch reset) bumps it; onResume
+  compares a STATIC seen-mark (static so the mark survives the
+  recreate a mode flip itself triggers) and sweeps EVERY live tab —
+  dark apply (the honest probe chain, native-dark sites keep their
+  own colors) or clear (darkClearJs — no reload, no flash), plus the
+  textZoom re-apply in the same pass. The quick webdark tile sweeps
+  directly (it used to reload ONLY the active tab — every other open
+  page kept its old mode until a manual refresh).
+- The site sheet rows were already live (reloadIfLive); the font
+  slider and the dark-web row join them.
+
+### P5 — THE PIXEL-TRUTH LOGO LAW (the beta26 field report: "the
+google profile logo gets inverted, review the inversion for logos png
+and svg and to do it smartly")
+- THE CORPSE: monoOf's IMG half guessed by SHAPE and SIZE — a remote
+  avatar at 96x96 intrinsic read "icon asset" (mono), and a colorful
+  small element with no content veto RODE the inversion (the square
+  googleusercontent avatar inverted; the field log read mono=1521 on
+  google.com).
+- THE LAW: (a) THE PIXEL TRUTH — a 24x24 canvas sample measures
+  saturation directly: >= 8% saturated pixels = a COLORFUL image (a
+  brand logo, an avatar photo, an emoji) = CONTENT, never inverted;
+  grayscale-dominant = the mono glyph ticket. Budgeted (48 samples
+  per walk) and cached per src (`window.__boltPixCache`). (b) THE
+  MARKER FALLBACK for tainted canvases (cross-origin without CORS):
+  googleusercontent / .jpg / .webp / avatar / profile / photo / logo
+  markers in src/alt/aria-label = content. (c) THE
+  COLORFUL-NEVER-RIDES LAW: mono is the ride's one and only ticket —
+  a colorful IMG/SVG never rides, whatever its shape or wrapper (the
+  SVG paint law already knew gray(); now its verdict matters).
+- The parity probe (dark_parity_probe.py) carries the new fixtures:
+  THE GOOGLE AVATAR (saturated), THE TAINTED AVATAR (marker fallback),
+  THE COLORFUL SVG LOGO, THE GRAY SVG ICON, THE PIXEL-GRAY GLYPH, THE
+  SMALL .JPG PHOTO — 20/20 green (14 legacy + 6 new). The census grows
+  `pix=N` (the pixel-sampled count) for the next field read-back.
+
+### P6 — THE VOICE 416-COMPLETION LAW (the beta26 field report: "the
+voice engine download does not fail now but it does never move up from
+0% downloaded")
+- THE CORPSE, verified live from this sandbox: the moonshine encoder's
+  true size is EXACTLY 7,937,661 bytes; the field's `.part` already
+  held the whole file, but the mirror answered the big-body ranges
+  with NO total (`total` stayed 0), so the loop kept asking for one
+  more chunk; the server answered 416 (a range at the file end is
+  unsatisfiable) and fetchChunk read it as a failure — 24 attempts of
+  `short at=7937661/0` on a COMPLETE file, progress pinned at 0%
+  (percent only ever fired with a known total).
+- THE LAWS: (a) a 416 on a `from > 0` range is the COMPLETE signal
+  (the COMPLETE sentinel −2 rides out of fetchChunk; the 416's own
+  `Content-Range: bytes */TOTAL` names the truth when carried);
+  (b) THE ONE-BYTE TOTAL PROBE — a `Range: bytes=0-0` request reads
+  the total off `Content-Range: bytes 0-0/TOTAL` (verified live:
+  `bytes 0-0/7937661` on both mirrors, the 308/302 redirect walk
+  included); (c) THE MOVING BAR — progress rides real bytes even
+  under an unknown total (at-least-floor scaling, capped at 99);
+  (d) THE HONEST TOTAL — a gzip body's Content-Length is the
+  COMPRESSED length and never feeds the total (it could end a
+  download early and promote a truncated body past its floor).
+
+### THE FIELD-FIRST GATE (the honest bars for this round)
+- THE POPUPS: the Daily Star (and its kin) — pop-up ads die before
+  they open; pull the diag `popup ad blocked host=` lines.
+- THE SCORE: superadblocktest with all thirteen lists on reads the
+  engine's own bars (95/95 measured live; the on-page number rides
+  the tunnel's refused CONNECTs).
+- THE SWITCH: dark → light in Appearance or the quick theme picker
+  takes EVERY open page light (the sweep runs on return; a restart
+  re-reads the fresh mode — no pin survives).
+- THE LOGO: the Google profile avatar keeps its pixels in dark mode;
+  colored SVG logos keep their colors; gray glyphs still invert. The
+  `dark icons` census line grows `pix=N`.
+- THE VOICE: the download moves (real percent), finishes, and the
+  `voice dl` diag never reads a stuck `at=N/0` ladder again.
+
 ## [1.4.37-beta26] — 2026-12-13 (THE WEB-KILLER ROUND: the strict-option
 truth + the counter-truth parity + the stable IME signal + the voice
 engine chooser)

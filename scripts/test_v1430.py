@@ -85,8 +85,8 @@ settings = read("app/src/main/java/com/bolt/browser/ui/SettingsItemsActivity.jav
 readme = read("MAINTAINER.md")  # v1.4.37-beta25 re-point (2026-12-12): the maintainer log moved to MAINTAINER.md (THE README SPLIT law — the front page is the short features/install one now)
 
 print("A — version pins")
-need("versionCode 173" in gradle and 'versionName "1.4.37-beta26"' in gradle,
-     "build.gradle pins 173 / 1.4.37-beta26-beta26-beta25")
+need("versionCode 174" in gradle and 'versionName "1.4.37-beta27"' in gradle,
+     "build.gradle pins 174 / 1.4.37-beta27-beta27-beta26-beta25")
 need('<item>1.4.30|' in strings,
      "the About changelog carries the 1.4.30 line at [0] (newest first)")
 i30 = strings.find("<item>1.4.30|")

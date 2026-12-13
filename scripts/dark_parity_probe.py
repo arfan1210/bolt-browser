@@ -67,11 +67,39 @@ function gcs(e, pseudo) {
 }
 const document = {
   body: null, documentElement: el('html', 100, 100), head: el('head', 0, 0),
-  createElement: (t) => el(t, 0, 0), getElementById: () => null,
+  createElement: (t) => {
+    const e = el(t, 0, 0);
+    // v1.4.37-beta27 (P3) — THE CANVAS STUB: the pixel-truth sampler
+    // draws the img to a 24x24 canvas and reads saturation; the stub
+    // returns the FIXTURE's preset pixel data (e.__imgData) so the
+    // probe drives the REAL sampler over known pixels.
+    if (t === 'canvas') {
+      e.getContext = (kind) => ({
+        drawImage: (img) => { e.__src = img; },
+        getImageData: (x, y, w2, h2) => (e.__src && e.__src.__imgData) || { data: new Uint8ClampedArray(0) }
+      });
+    }
+    return e;
+  }, getElementById: () => null,
   querySelectorAll: () => [] };
 let MutationObserver = function (cb) { this.observe = () => {}; this.disconnect = () => {}; };
 let window = { addEventListener: () => {}, removeEventListener: () => {} };
 global.setTimeout = (fn, ms) => { fn(); return 0; };
+
+// preset pixel builders: SATURATED (a colorful avatar/logo) vs GRAY (a glyph)
+function saturatedData(pct) {
+  const d = new Uint8ClampedArray(24 * 24 * 4);
+  for (let i = 0; i < d.length; i += 4) {
+    if ((i / 4) % 100 < pct) { d[i] = 66; d[i+1] = 133; d[i+2] = 244; d[i+3] = 255; }
+    else { d[i] = 32; d[i+1] = 32; d[i+2] = 32; d[i+3] = 255; }
+  }
+  return { data: d };
+}
+function grayData() {
+  const d = new Uint8ClampedArray(24 * 24 * 4);
+  for (let i = 0; i < d.length; i += 4) { d[i] = 30; d[i+1] = 30; d[i+2] = 30; d[i+3] = 255; }
+  return { data: d };
+}
 
 // ---------------- THE NEWS-SITE FIXTURE (the daily-star / TBS shapes) --
 const body = el('body', 1200, 3000);
@@ -130,6 +158,46 @@ thumb2.src = 'https://img.example/a2.jpg';
 // a small UI glyph (the IC baseline: 24x24 dark glyph rides inversion)
 const glyph = link(art, el('img', 24, 24));
 glyph.src = 'https://img.example/glyph.png';
+
+// ---------------- THE v1.4.37-beta27 (P3) LOGO/AVATAR FIXTURES ------
+// THE GOOGLE PROFILE AVATAR (the field corpse): a 32px googleusercontent
+// img whose pixels are SATURATED (the photo logo) — the pixel law must
+// keep it un-inverted (no IC class), where the beta26 shape law inverted
+// it (mono read true on the 96x96-intrinsic proxy — the field log read
+// mono=1521 on google.com)
+const header = link(body, el('header', 1200, 56));
+const avatar = link(header, el('img', 32, 32));
+avatar.src = 'https://lh3.googleusercontent.com/a/ACg8ocK-32px';
+avatar.naturalWidth = 96; avatar.naturalHeight = 96;   // the intrinsic-proxy corpse shape
+avatar.__imgData = saturatedData(20);                  // 20% saturated pixels = a photo
+
+// THE MARKER-FALLBACK AVATAR: the same googleusercontent src but TAINTED
+// (no canvas data — the sampler returns null) — the src marker alone must
+// keep it un-inverted
+const avatarT = link(header, el('img', 32, 32));
+avatarT.src = 'https://lh3.googleusercontent.com/a/ACg8ocK-tainted';
+avatarT.naturalWidth = 96; avatarT.naturalHeight = 96;
+
+// THE COLORFUL SVG LOGO: a small brand mark with a colorful fill — never
+// rides (the beta26 law would have inverted it once no content veto hit)
+const svgLogo = link(header, el('svg', 28, 28));
+svgLogo._cs = { fill: 'rgb(66, 133, 244)' };
+
+// THE GRAY SVG ICON (the ride baseline): a gray-filled small svg keeps
+// riding the inversion
+const svgIcon = link(header, el('svg', 24, 24));
+svgIcon._cs = { fill: 'rgb(34, 34, 34)' };
+
+// THE PIXEL-GRAY GLYPH: a remote png whose sampled pixels read grayscale —
+// the pixel law CONFIRMS the ride (mono is the ticket)
+const glyphPx = link(art, el('img', 24, 24));
+glyphPx.src = 'https://img.example/glyph-gray.png';
+glyphPx.__imgData = grayData();
+
+// THE JPEG PHOTO THUMBNAIL MARKER (tainted, .jpg src): never a glyph
+const photoJpg = link(art, el('img', 40, 40));
+photoJpg.src = 'https://img.example/inline-40px.jpg';
+photoJpg.naturalWidth = 100; photoJpg.naturalHeight = 100;
 
 const f = new Function('window', 'document', 'MutationObserver', 'getComputedStyle', DARK_PAYLOAD);
 f(window, document, MutationObserver, gcs);
@@ -217,6 +285,20 @@ t('THE PLAIN ARTICLE THUMBS stay even (the never-broken baseline)',
   parity(thumb1) % 2 === 0 && parity(thumb2) % 2 === 0);
 t('THE SMALL GLYPH rides the inversion (IC baseline)',
   glyph.classList.contains('__boltIC'));
+
+// ---------------- THE v1.4.37-beta27 (P3) LOGO/AVATAR LAWS -------------
+t('THE GOOGLE AVATAR keeps its pixels (the field corpse — the pixel law)',
+  !avatar.classList.contains('__boltIC'));
+t('THE TAINTED AVATAR keeps its pixels (the marker fallback decides)',
+  !avatarT.classList.contains('__boltIC'));
+t('THE COLORFUL SVG LOGO keeps its pixels (colorful never rides)',
+  !svgLogo.classList.contains('__boltIC'));
+t('THE GRAY SVG ICON rides (mono is the one ticket)',
+  svgIcon.classList.contains('__boltIC'));
+t('THE PIXEL-GRAY GLYPH rides (the pixel law confirms mono)',
+  glyphPx.classList.contains('__boltIC'));
+t('THE SMALL .JPG PHOTO keeps its pixels (the extension marker)',
+  !photoJpg.classList.contains('__boltIC'));
 
 console.log('parity probe: ' + ok + ' ok, ' + bad + ' bad');
 process.exit(bad ? 1 : 0);

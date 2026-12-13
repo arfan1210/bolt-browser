@@ -268,6 +268,14 @@ public class BrowserActivity extends AppCompatActivity {
      *  nothing consumed it — the bottom-address-bar toggle only applied
      *  after a process restart; this closes that gap. */
     protected int seenGen = Fx.skinGen;
+    /** v1.4.37-beta27 (P2) — THE WEB-PREF SWEEP MARK (static on purpose):
+     *  unlike skinGen's seenGen above, the web channel's mark must SURVIVE
+     *  the recreate a mode flip itself causes — a flip bumps BOTH skinGen
+     *  (the skin recreate) and webGen (the live sweep); an instance field
+     *  would re-init to the CURRENT webGen inside the recreated activity
+     *  and swallow the sweep exactly when it matters. Class-load pins it
+     *  once per process; every later bump sweeps on the next resume. */
+    private static int sSeenWebGen = Fx.webGen;
     protected int shownTabIndex = -1;   // tab currently attached to flContent (avoids re-attach churn)
     /** v1.3.51 — the tab OBJECT currently attached to flContent. Indexes
      *  LIE after a workspace switch (WorkspacesActivity.doSwitch replaces
@@ -1245,6 +1253,16 @@ public class BrowserActivity extends AppCompatActivity {
             seenGen = Fx.skinGen;
             recreate();
             return;
+        }
+        // v1.4.37-beta27 (P2) — THE WEB-PREF SWEEP: a pref changed while
+        // this screen was backgrounded (Appearance rows, the mode flip's
+        // master-switch reset). The static mark survives the recreate the
+        // flip itself triggers, so the sweep lands exactly once. Runs
+        // AFTER the recreate gate — a recreated instance falls through
+        // here on its own onResume.
+        if (Fx.webGen != sSeenWebGen) {
+            sSeenWebGen = Fx.webGen;
+            sweepWebPrefsAll();
         }
         // v1.4.37-beta8 (P6d): adaptive-glass changes made in Appearance
         // ride the LIVE channel here — noteGlassLum reads the pref at
@@ -4224,6 +4242,44 @@ public class BrowserActivity extends AppCompatActivity {
         } catch (Throwable t) {
             return prefs.webDark();
         }
+    }
+
+    /** v1.4.37-beta27 (P2) — THE LIVE SWEEP (the "a lot of the changes
+     *  don't take place until browser refresh" corpse's dark + font
+     *  halves): a web-affecting pref changed outside these walls (the
+     *  Appearance dark-web row, the font slider, a mode flip's
+     *  master-switch reset) — apply it to EVERY live tab NOW, not just
+     *  the active one. Dark on: the honest probe chain runs per page
+     *  (a native-dark site keeps its own colors; the one-shot
+     *  __boltDKrun guard + the idempotent classes make a re-run safe;
+     *  the 2.5 s late re-probe stays the safety net). Dark off: the
+     *  inversion classes and the saved inline values ride out per page
+     *  (darkClearJs — no reload, no flash). Zoom re-applies per tab in
+     *  the same pass (textZoom is live). Tabs without a WebView (cold
+     *  or parked) read the fresh prefs when they build — the sweep is
+     *  only for the LIVE ones. */
+    protected void sweepWebPrefsAll() {
+        try {
+            synchronized (tm.tabs) {   // the thread law — size()+get() as one step
+                for (int i = 0; i < tm.tabs.size(); i++) {
+                    Tab t = tm.tabs.get(i);
+                    if (t == null || t.isHome || t.web == null) continue;
+                    try { t.applyZoom(this, t.web); } catch (Throwable ignored) {}
+                    String host = Fx.hostOf(t.url == null ? "" : t.url);
+                    try {
+                        if (siteDarkNow(Fx.baseDomain(host))) {
+                            darkInvertNow(t.web, host);
+                        } else {
+                            t.web.evaluateJavascript(
+                                    MediaHook.darkClearJs(), null);
+                        }
+                    } catch (Throwable ignored) {}
+                }
+            }
+            try {
+                Diag.log(this, "web pref sweep dark=" + prefs.webDark());
+            } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {}
     }
 
     /** v1.3.94 — apply the smart inversion NOW (the no-designed-dark
@@ -11226,6 +11282,50 @@ public class BrowserActivity extends AppCompatActivity {
         }
     };
 
+    /** v1.4.37-beta27 (P4) — THE POPUP-AD GATE (the Daily-Star round:
+     *  "still it could not block pop up ads in the daily star website").
+     *  TWO honest layers, consulted BEFORE any OAuth/ordinary
+     *  classification — an AD popup dies SILENTLY (no window, no tab, no
+     *  prompt; the ad never renders, exactly uBO's popup-blocker
+     *  behavior):
+     *  LAYER A — the $popup rules: the engine's own popup bucket matches
+     *  the popup's target URL, scoped by the OPENER host (uBO semantics;
+     *  EasyList carries a thousand+ of them — the popup-network family
+     *  the old parser skipped wholesale).
+     *  LAYER B — the ad-host verdict: a popup whose TARGET HOST the
+     *  tunnel itself would refuse is an ad tab — letting it open serves
+     *  the user a dead-connection error page in a visible child; killing
+     *  the window outright is strictly better.
+     *  Both layers honor the opener site's adblock prefs (noAds / site
+     *  adblock off) — the same gates every other block consults. */
+    private boolean popupAdBlocked(String url) {
+        try {
+            if (url == null || !(url.startsWith("http://")
+                    || url.startsWith("https://"))) return false;
+            String opener = popupOpenerUrl;
+            String openerHost = opener == null ? null : Fx.hostOf(opener);
+            String openerBase = openerHost == null ? "" : Fx.baseDomain(openerHost);
+            boolean siteOff = false;
+            if (!openerBase.isEmpty()) {
+                if (prefs.siteBool(openerBase, "noAds", false)) siteOff = true;
+                else if (prefs.siteAdblock(openerBase) == 0) siteOff = true;
+            }
+            if (!siteOff && !prefs.adblockEnabled()) siteOff = true;
+            if (!siteOff) {
+                java.util.List<String> extra = openerBase.isEmpty()
+                        ? null : prefs.siteFilters(openerBase);
+                if (com.bolt.browser.adblock.FilterEngine.get()
+                        .popupBlocked(url, openerHost, extra)) return true;
+                String targetHost = Fx.hostOf(url);
+                if (com.bolt.browser.util.TunnelBlock.wouldRefuse(
+                        this, targetHost, openerHost)) return true;
+            }
+            return false;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     /** the recognized-OAuth popup allow-shape: authorization/redirect
      *  chains ride the related child EVEN under the blocker. Three laws:
      *  (a) the OAuth URL SHAPE (Tab.isAuthRequestUrl / isAuthResponseUrl —
@@ -11409,6 +11509,26 @@ public class BrowserActivity extends AppCompatActivity {
                 return true;
             }
             if (url.startsWith("about:")) return false;
+            // v1.4.37-beta27 (P4) — THE POPUP-AD GATE rides BEFORE every
+            // classification: an AD popup (a $popup-rule hit or a
+            // target host the tunnel would refuse) dies SILENTLY here —
+            // before the OAuth classifier can show it, before the
+            // ordinary-popup prompt can ask about it. The Daily-Star
+            // corpse: same-base and ad-network popups rode the visible
+            // child / newtab paths because the blocker only ever asked
+            // "is this OAuth?" — nobody ever asked "is this an AD?".
+            if (popupAdBlocked(url)) {
+                try {
+                    Diag.log(BrowserActivity.this, "popup ad blocked host="
+                            + Fx.diagHost(url));
+                } catch (Throwable ignored) {}
+                try {
+                    com.bolt.browser.util.VoltStats.noteBlocked(
+                            BrowserActivity.this);
+                } catch (Throwable ignored) {}
+                closePopupChild();
+                return true;
+            }
             // the classification point (the popup's first real navigation)
             if (isPopupOAuthUrl(popupOpenerUrl, url)) {
                 // v1.4.30 — THE SAME-SITE POPUP DESTINATION: a user who
@@ -11465,6 +11585,21 @@ public class BrowserActivity extends AppCompatActivity {
             try {
                 if (popupChild != v) return;
                 if (url != null && !url.startsWith("about:")) {
+                    // v1.4.37-beta27 (P4) — the belt-and-braces popup-ad
+                    // leg: a navigation that skipped the override hook
+                    // still faces the ad gate before the child shows
+                    if (!popupChildVisible && popupAdBlocked(url)) {
+                        try {
+                            Diag.log(BrowserActivity.this, "popup ad blocked host="
+                                    + Fx.diagHost(url));
+                        } catch (Throwable ignored) {}
+                        try {
+                            com.bolt.browser.util.VoltStats.noteBlocked(
+                                    BrowserActivity.this);
+                        } catch (Throwable ignored) {}
+                        closePopupChild();
+                        return;
+                    }
                     popupNavigated = true;
                     ui.removeCallbacks(popupTimeoutR);
                 }
@@ -17770,8 +17905,14 @@ public class BrowserActivity extends AppCompatActivity {
                 Ui.choiceSheet(this, getString(R.string.mode), names,
                         prefs.i("theme", 1), w -> {
                             prefs.set("theme", w);
-                            Fx.skinGen++;          // the sanctioned MODE channel
-                            showQuickSettings();   // re-render the state line
+                            // v1.4.37-beta27 (P2) — the master-switch law
+                            // + the live sweep (webDark re-aligns)
+                            prefs.resetWebDarkOverride();
+                            Fx.webGen++;
+                            sSeenWebGen = Fx.webGen;
+                            sweepWebPrefsAll();
+                            Fx.skinGen++;
+                            showQuickSettings();
                         });
                 break;
             }
@@ -17807,10 +17948,8 @@ public class BrowserActivity extends AppCompatActivity {
                 closeQuickSettings();
                 boolean on = prefs.webDark();
                 prefs.set("webDark", !on);
-                try {
-                    Tab tb = activeTab();
-                    if (tb != null && tb.web != null && !tb.isHome) tb.web.reload();
-                } catch (Throwable ignored) {}
+                // v1.4.37-beta27 (P2) — the live sweep (every live tab)
+                sweepWebPrefsAll();
                 break;
             }
             case "night": {

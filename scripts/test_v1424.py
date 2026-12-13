@@ -100,9 +100,9 @@ ar_code = strip(ar)
 bai_code = strip(bai)
 
 print("V0 — version + changelog")
-need(re.search(r"versionCode\s+173\b", gradle) is not None, "versionCode 173")
-need(re.search(r'versionName\s+"1\.4\.37-beta26"', gradle) is not None,
-     'versionName "1.4.37-beta26"')
+need(re.search(r"versionCode\s+174\b", gradle) is not None, "versionCode 174")
+need(re.search(r'versionName\s+"1\.4\.37-beta27"', gradle) is not None,
+     'versionName "1.4.37-beta27"')
 need("<item>1.4.24|" in strings, "the 1.4.24 About-changelog entry landed")
 need("stale navigation snapshot" in strings.lower()
      or "resurrects the OLD page" in strings,
@@ -358,13 +358,13 @@ need("if(sp<=32)return true;" in mh_raw,
 need("el.naturalWidth<=128&&el.naturalHeight<=128" in mh_raw,
      "an IMG with tiny INTRINSIC size is an icon asset (mono)")
 need("!((bannerish(el)||photoCtx(el))" in mh_raw
-     and "!monoOf(el,getComputedStyle(el))" in mh_raw,
+     and "mn===false)return false;" in mh_raw and "mn===true)return true;" in mh_raw,  # v1.4.37-beta27 re-point (2026-12-13): the tri-state law — KNOWN colorful (mono false) is content period, KNOWN mono rides, UNKNOWN (undecoded) keeps this v1.4.24 default-flip; the deferred re-evaluation + the rescue pass own the late truth
      "ridesFlip: the content veto only holds for COLORFUL media")
-need("var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0};" in mh_raw,  # v1.4.25 re-point (2026-11-21): +fi (font-icon glyphs)  # v1.4.26 re-point (2026-11-21): +late/keep (the deferred-IC + contrast-preserve read-backs)
+need("var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,pix:0};" in mh_raw,  # v1.4.25 re-point (2026-11-21): +fi (font-icon glyphs)  # v1.4.26 re-point (2026-11-21): +late/keep (the deferred-IC + contrast-preserve read-backs)  # v1.4.37-beta27 re-point (2026-12-13): +pix (the pixel-sampled count — the logo/avatar round)
      "the census carries the mono field")
 need("mono='+(o.mono||0)+' fi='+(o.fi||0)" in mh_raw
      and "' late='+(o.late||0)+' keep='+(o.keep||0)" in mh_raw
-     and "+' il='+(o.ilight||0)+' id='+(o.idark||0);" in mh_raw,  # v1.4.25 re-point (2026-11-21): the reader grew fi=N  # v1.4.26 re-point (2026-11-21): +late/keep tails  # v1.4.37-beta24 re-point (2026-12-12): +il/id tails (the smart-island pair counts)
+     and "+' il='+(o.ilight||0)+' id='+(o.idark||0)+' pix='+(o.pix||0);" in mh_raw,  # v1.4.25 re-point (2026-11-21): the reader grew fi=N  # v1.4.26 re-point (2026-11-21): +late/keep tails  # v1.4.37-beta24 re-point (2026-12-12): +il/id tails (the smart-island pair counts)  # v1.4.37-beta27 re-point (2026-12-13): +pix tail (the pixel-sampled count)
      "the census reader reports mono=N (the read-back)")
 
 # ---- the behavioral probe: the fresh darkSmartJs against a mock DOM ----

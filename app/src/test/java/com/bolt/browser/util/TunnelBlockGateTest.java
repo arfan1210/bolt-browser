@@ -173,4 +173,80 @@ public class TunnelBlockGateTest {
                         + "all-thirteen field set (refused: " + dead + ")",
                 dead.length() == 0);
     }
+
+    /**
+     * v1.4.37-beta27 (P4) — THE POPUP-LAW BARS (the Daily-Star popup-ads
+     * round: "still it could not block pop up ads in the daily star
+     * website"). THE CORPSE: the parser skipRule'd every $popup option
+     * wholesale — uBO's own popup-blocker family (a thousand+ rules in
+     * EasyList) never parsed, so an ad popup's only defense was the
+     * OAuth-vs-ordinary classification that SHOWED the same-base shape
+     * and prompted for the rest. THE LAW: $popup rules live in their own
+     * bucket consulted ONLY by popupBlocked() — a popup whose target URL
+     * matches dies BEFORE it opens (scoped by the OPENER host). Bars:
+     * (a) the popup-network hosts in the probe corpus (popads.net,
+     * popcash.net, propellerads.com, …) BLOCK at the popup gate from
+     * the daily-star opener; (b) the everyday web NEVER popup-blocks
+     * (google.com, the news sites themselves); (c) the popup rules stay
+     * OFF the network path — a $popup-only host still pipes at the
+     * tunnel (the net buckets never see it).
+     */
+    @Test
+    public void popup_laws_block_ad_popups_only() throws Exception {
+        Context cx = (Context) org.robolectric.RuntimeEnvironment.getApplication();
+        com.bolt.browser.adblock.TestFilterSeed.seed(cx);
+        com.bolt.browser.adblock.TestFilterSeed.seedOptIns(cx);
+        com.bolt.browser.adblock.TestFilterSeed.seedCatalog(cx);
+        com.bolt.browser.adblock.FilterEngine eng =
+                com.bolt.browser.adblock.FilterEngine.get();
+        eng.load(cx);
+        long gen = eng.generation();
+        for (int i = 0; i < 100 && !(eng.ready && eng.generation() == gen); i++) {
+            Thread.sleep(60);
+            if (eng.ready && eng.generation() != gen) gen = eng.generation();
+        }
+        assertTrue("the engine is ready over the all-thirteen set", eng.ready);
+
+        // (a) the popup networks die at the popup gate
+        String[] POPUPNET = {
+                "popads.net", "popcash.net", "popmyads.com",
+                "clickadu.com", "exoclick.com", "juicyads.com",
+                "propellerads.com", "propellerclick.com", "onclickads.net",
+        };
+        int blocked = 0;
+        for (String host : POPUPNET) {
+            if (eng.popupBlocked("https://" + host + "/ad.html",
+                    "thedailystar.net", null)) blocked++;
+        }
+        assertTrue("the popup-network family blocks at the popup gate (got "
+                        + blocked + "/" + POPUPNET.length + " — the $popup "
+                        + "rules must parse and fire)",
+                blocked >= POPUPNET.length - 2);
+
+        // (b) the everyday web NEVER popup-blocks
+        String[] EVERYDAY = {
+                "google.com", "www.google.com", "github.com", "facebook.com",
+                "z.ai", "superadblocktest.com", "tbsnews.net",
+                "www.thedailystar.net", "example.org", "www.wikipedia.org",
+        };
+        for (String host : EVERYDAY) {
+            assertFalse("the everyday web never dies at the popup gate ("
+                    + host + ")", eng.popupBlocked("https://" + host + "/",
+                    "thedailystar.net", null));
+        }
+
+        // (c) THE SEPARATION WITNESS: getgx.net carries ONLY a $popup rule
+        // in the fixtures (no net rule anywhere) — the popup gate BLOCKS
+        // it while the NET path PIPES it: a $popup rule never fires on a
+        // request scan; the window dies, the page never does.
+        assertTrue("the separation witness popup-blocks (getgx.net's $popup "
+                + "rule fires at the popup gate)",
+                eng.popupBlocked("https://getgx.net/offer",
+                        "thedailystar.net", null));
+        assertFalse("a $popup rule never fires on the NET path (getgx.net "
+                + "carries no net rule — the request must pipe)",
+                eng.blocked("https://getgx.net/script.js", "example.org",
+                        com.bolt.browser.adblock.FilterEngine.Type.OTHER,
+                        null));
+    }
 }

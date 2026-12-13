@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1437o.py — the v1.4.37-beta14 gate (THE VISUAL-AUDIT ROUND;
-versionCode 173 / versionName "1.4.37-beta26"; the beta14 PRE-RELEASE on
+versionCode 174 / versionName "1.4.37-beta27"; the beta14 PRE-RELEASE on
 BOTH repos, /latest keeps serving 150/1.4.36). The maintainer's field
 round, seven asks:
 
@@ -28,7 +28,7 @@ round, seven asks:
      codes and identify and list all the different types of lists,
      tiles, buttons etc. used, then use a common style, size, shape and
      shade for all to keep things consistent."
-  H  VERSION PINS + THE DOCS: 173 / 1.4.37-beta26-beta26-beta25 in build.gradle, the
+  H  VERSION PINS + THE DOCS: 174 / 1.4.37-beta27-beta27-beta26-beta25 in build.gradle, the
      CHANGELOG section, the gate wired into release.sh, the sweep, the
      README session narrative under the 60 KB law
 
@@ -305,10 +305,10 @@ need("MenuCards.press(cell);" in UI and "BoltHintPopup.attach(cell, label, hint)
 print()
 print("H. VERSION PINS + THE DOCS")
 print("-" * 64)
-need("versionCode 173" in GRADLE, "build.gradle versionCode 173")
-need('versionName "1.4.37-beta26"' in GRADLE,
-     'build.gradle versionName "1.4.37-beta26"')
-m = re.search(r"^## \[1\.4\.37-beta26\]", CHANGELOG, re.M)
+need("versionCode 174" in GRADLE, "build.gradle versionCode 174")
+need('versionName "1.4.37-beta27"' in GRADLE,
+     'build.gradle versionName "1.4.37-beta27"')
+m = re.search(r"^## \[1\.4\.37-beta27\]", CHANGELOG, re.M)
 need(m is not None, "the CHANGELOG carries the [1.4.37-beta14] section")
 need("test_v1437o.py" in REL, "the 106th rung wired into release.sh")
 need(REL.find("test_v1437o.py") > REL.find("test_v1437n.py"),
@@ -326,4 +326,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("test_v1437o: ALL GREEN — the visual-audit round pinned (173 / 1.4.37-beta26-beta26-beta25)")
+print("test_v1437o: ALL GREEN — the visual-audit round pinned (174 / 1.4.37-beta27-beta27-beta26-beta25)")

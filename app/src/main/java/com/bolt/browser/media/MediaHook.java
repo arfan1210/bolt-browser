@@ -1951,7 +1951,7 @@ public class MediaHook {
                 + "var DK='__boltDK',NI='__boltNI',SV='__boltSV',IC='__boltIC',IF='__boltIF',MC='__boltMC';var n=0;"
                 // the census object (v1.4.23): per-page decision counts the
                 // BrowserActivity diag reads back 2.5 s after the commit
-                + "var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0};"
+                + "var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,pix:0};"
                 // luminance of a css color (mirrors darkProbeJs); null =
                 // transparent / too-transparent / unparseable
                 + "function lumOf(c){try{if(!c||c==='transparent')return null;"
@@ -2090,6 +2090,71 @@ public class MediaHook {
                 + "var sp=spreadOf(c);if(sp===null)return false;"
                 + "if(sp<=32)return true;var l=lumOf(c);"
                 + "return (l!==null)&&(l<=0.25||l>=0.75);}catch(e){return false}}"
+                // v1.4.37-beta27 (P3) — THE PIXEL TRUTH (the Google
+                // profile-logo corpse: 'the google profile logo gets
+                // inverted… review the inversion for logos png and svg and
+                // do it smartly'). monoOf's IMG half guessed by SHAPE and
+                // SIZE (a remote avatar at 96x96 intrinsic read 'icon
+                // asset'); the truth is the PIXELS: a 24x24 canvas sample
+                // measures saturation directly — a COLORFUL image (>= 8%
+                // saturated pixels — the Google logo, an avatar photo, an
+                // emoji, a brand mark) is NEVER a mono glyph; a
+                // grayscale-dominant sample IS. Budgeted (48 samples per
+                // walk) and cached per src (window.__boltPixCache) so
+                // re-passes and the deferred queue never resample.
+                // Tainted canvases (cross-origin without CORS) throw at
+                // getImageData — the sampler returns null (UNKNOWN) and
+                // the marker fallback decides. (single-quoted JS only —
+                // the extractor law)
+                + "var PIX_MAX=48;"
+                + "function pixMono(el){try{"
+                + "var su='';try{su=(el.currentSrc||el.src||'');}catch(x){}"
+                + "if(!su)return null;"
+                + "try{if(!window.__boltPixCache)window.__boltPixCache={};"
+                + "var pc=window.__boltPixCache;"
+                + "if(su in pc)return pc[su];}catch(x){}"
+                + "if(cnt.pix>=PIX_MAX)return null;"
+                + "try{if(!el.complete||!el.naturalWidth)return null;}catch(x){return null}"
+                + "var cv=null;try{cv=document.createElement('canvas');}catch(x){return null}"
+                + "var S=24;try{cv.width=S;cv.height=S;}catch(x){return null}"
+                + "var cx=null;try{cx=cv.getContext?cv.getContext('2d'):null;}catch(x){return null}"
+                + "if(!cx||!cx.getImageData)return null;"
+                + "try{cx.drawImage(el,0,0,S,S);}catch(x){return null}"
+                + "var d=null;try{d=cx.getImageData(0,0,S,S).data;}catch(x){return null}"
+                + "if(!d)return null;"
+                + "var sat=0,tot=0;"
+                + "for(var i=0;i<d.length;i+=4){"
+                + "if(d[i+3]<40)continue;"
+                + "tot++;"
+                + "var mx=Math.max(d[i],d[i+1],d[i+2]),mn=Math.min(d[i],d[i+1],d[i+2]);"
+                + "if(mx-mn>50)sat++;}"
+                // a ZERO-VISIBLE-PIXEL sample (an empty/tainted read) is
+                // UNKNOWN, never mono — the marker fallback decides
+                + "if(tot===0)return null;"
+                + "cnt.pix++;"
+                + "var v=true;"
+                + "if(tot>0&&((sat*100)/tot)>=8)v=false;"
+                + "try{window.__boltPixCache[su]=v;}catch(x){}"
+                + "return v;}catch(e){return null}}"
+                // v1.4.37-beta27 (P3) — THE MARKER FALLBACK: pixels
+                // unknowable (tainted canvas, not-yet-decoded beyond the
+                // budget) — the src/alt/aria markers name the photo/logo
+                // family (googleusercontent avatars, .jpg/.webp bodies,
+                // avatar/profile/photo/logo names). A marked image is
+                // NEVER a glyph; an unmarked unknown keeps the intrinsic
+                // size proxy below (a 24px remote .png arrow still rides).
+                // (single-quoted JS only — the extractor law)
+                + "function photoish(el){try{"
+                + "var su='';try{su=(el.currentSrc||el.src||'');}catch(x){}"
+                + "var s=(su||'').toLowerCase();"
+                + "if(!s||s.indexOf('data:')===0)return false;"
+                + "if(s.indexOf('googleusercontent')>=0)return true;"
+                + "if(/\\.(jpe?g|webp)(\\?|$)/.test(s))return true;"
+                + "if(s.indexOf('avatar')>=0||s.indexOf('profile')>=0"
+                + "||s.indexOf('/photo')>=0||s.indexOf('logo')>=0)return true;"
+                + "try{var a=((el.alt||'')+((el.getAttribute&&el.getAttribute('aria-label'))||'')).toLowerCase();"
+                + "if(a.indexOf('logo')>=0||a.indexOf('avatar')>=0||a.indexOf('photo')>=0)return true;}catch(x){}"
+                + "return false;}catch(e){return false}}"
                 + "function monoOf(el,cs){try{var t=el.tagName;"
                 + "if(t==='SVG'){var f=(cs.fill&&cs.fill!=='none')?cs.fill:null;"
                 + "var s=(cs.stroke&&cs.stroke!=='none')?cs.stroke:null;"
@@ -2098,15 +2163,23 @@ public class MediaHook {
                 + "if(!f&&s)return gray(s);"
                 + "return gray(f)&&gray(s);}"
                 + "try{if(t==='IMG'){"
-                // v1.4.26 — data:URI images are icon ASSETS (the portal-fixture
-                // hamburger + the 48x48 sidebar glyphs are inline base64
-                // PNGs); a tiny INTRINSIC size once naturalWidth is KNOWN is
-                // the same verdict — the decode-unknown case is handled by
-                // the deferred re-evaluation, never by a frozen guess
+                // v1.4.37-beta27 (P3) — THE PIXEL-FIRST LADDER, TRI-STATE:
+                // true = KNOWN mono (rides), false = KNOWN colorful/photo
+                // (content, never rides), null = UNKNOWN (undecoded —
+                // pixMono had nothing to sample and the intrinsic proxy
+                // cannot speak yet); ridesFlip falls back to the v1.4.24
+                // default-flip for the UNKNOWN half (the deferred
+                // re-evaluation + the rescue pass own the truth once the
+                // pixels land — a dark glyph never waits uncovered).
                 + "var su='';try{su=(el.currentSrc||el.src||'');}catch(x){}"
+                + "var pm=pixMono(el);"
+                + "if(pm!==null)return pm;"
                 + "if(su.indexOf('data:')===0)return true;"
-                + "if(el.complete&&el.naturalWidth>0"
-                + "&&el.naturalWidth<=128&&el.naturalHeight<=128)return true;}}catch(x){}"
+                + "if(photoish(el))return false;"
+                + "if(el.complete&&el.naturalWidth>0){"
+                + "if(el.naturalWidth<=128&&el.naturalHeight<=128)return true;"
+                + "return null;}"
+                + "return null;}}catch(x){}"
                 + "return false;}catch(e){return false}}"
                 // ridesFlip — v1.4.24: the content veto (bannerish or
                 // photoCtx) only holds for COLORFUL media; a monochrome
@@ -2120,8 +2193,27 @@ public class MediaHook {
                 // timing; a 0-rect element (undecoded / not yet laid out /
                 // d-none at this width) lets the ANCESTOR signal alone
                 // decide — photoCtx (pure DOM ancestry) still guards
-                // article/figure contexts (no double quotes in body
-                // comments — check_dark_js reads them)
+                // article/figure contexts.
+                // v1.4.37-beta27 (P3) — THE COLORFUL-NEVER-RIDES LAW (the
+                // logo round: 'review the inversion for logos png and svg
+                // and to do it smartly'): a laid-out small IMG/SVG that is
+                // NOT monochrome (per the pixel truth or the SVG paint
+                // law) is CONTENT — a brand logo, an avatar, an emoji
+                // keeps its pixels on the dark ground, whatever its shape
+                // or wrapper. The old law let a COLORFUL un-vetoed glyph
+                // ride (the square googleusercontent avatar had no
+                // bannerish and no photoCtx — it inverted). Mono stays the
+                // ride's one and only ticket (the v1.4.24 law).
+                // v1.4.37-beta27 (P3) — THE TRI-STATE LADDER, revised
+                // (the v1427 probe's named-wrapper law): the STRONG
+                // verdicts — a sampled pixel truth, a photo/logo marker —
+                // decide content outright (false = never rides); mono
+                // rides. The WEAK unknowns (a big-intrinsic undecoded
+                // image, an unsampleable remote) ride the v1.4.24
+                // default-flip with the ANCESTOR ICON SIGNAL intact —
+                // the v1.4.26 law (the named wrapper beats the weak
+                // intrinsic proxy; a 200px-intrinsic 56px glyph is a
+                // 2x-density icon asset, not a photo).
                 + "function ridesFlip(el){try{"
                 + "var m=rectMax(el);"
                 + "if(m>64)return false;"
@@ -2132,9 +2224,12 @@ public class MediaHook {
                 // not a glyph (the data:URI/icon-named icons never match)
                 + "if(m>48&&el.tagName==='IMG'&&!named&&remoteUrl(el))return false;"
                 + "if(m>0){"
+                + "var mn=null;"
+                + "try{mn=monoOf(el,getComputedStyle(el));}catch(x){mn=null;}"
+                + "if(mn===false)return false;"
+                + "if(mn===true)return true;"
                 + "if(named)return true;"
-                + "return !((bannerish(el)||photoCtx(el))"
-                + "&&!monoOf(el,getComputedStyle(el)));}"
+                + "return !((bannerish(el)||photoCtx(el)));}"
                 + "return named&&!photoCtx(el);"
                 + "}catch(e){return false}}"
                 // v1.4.20 — the icon-font detector: glyphs drawn by an icon
@@ -2675,7 +2770,7 @@ public class MediaHook {
                 + "return 'small='+o.small+' ic='+o.ic+' ni='+o.ni"
                 + "+' rescue='+o.rescue+' mono='+(o.mono||0)+' fi='+(o.fi||0)"
                 + "+' late='+(o.late||0)+' keep='+(o.keep||0)"
-                + "+' il='+(o.ilight||0)+' id='+(o.idark||0);"
+                + "+' il='+(o.ilight||0)+' id='+(o.idark||0)+' pix='+(o.pix||0);"
                 + "}catch(e){return ''}})()";
     }
 

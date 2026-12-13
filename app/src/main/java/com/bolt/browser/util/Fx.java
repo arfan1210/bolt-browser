@@ -66,6 +66,18 @@ public class Fx {
      *  the skinGen rule above for why. */
     public static volatile int homeGen = 0;
 
+    /** v1.4.37-beta27 (P2) — THE WEB-PREF GENERATION (the "a lot of the
+     *  changes don't take place until browser refresh" corpse). Bumped
+     *  whenever a WEB-affecting pref changes OUTSIDE BrowserActivity's
+     *  own walls (the Appearance dark-web row, the font slider, the
+     *  master-switch reset); BrowserActivity.onResume compares against
+     *  its STATIC seen-mark and sweeps every live tab — dark apply/clear
+     *  and textZoom re-apply — so the setting takes place on the open
+     *  pages the moment the user returns, no manual refresh. It is a
+     *  sibling of skinGen/homeGen BY DESIGN: a recreate destroys every
+     *  tab's WebView, and this channel must NOT — it is the LIVE one. */
+    public static volatile int webGen = 0;
+
     public static int dp(Context c, int v) {
         return (int) (v * c.getResources().getDisplayMetrics().density + 0.5f);
     }

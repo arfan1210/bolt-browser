@@ -235,9 +235,37 @@ object VoiceWasm {
      *  overhead stays noise. */
     private const val CHUNK = 2_097_152L
 
+    /** v1.4.37-beta27 (P2) — THE COMPLETE SENTINEL: fetchChunk's return
+     *  contract grows one value. >0 = bytes appended; 0 = this attempt
+     *  failed (the ladder's next leg); −2 = the server answered 416 on a
+     *  `from > 0` range — NOTHING is left at the resume point, the file
+     *  is whole. A negative never collides with a byte count. */
+    private const val COMPLETE = -2L
+
     /** v1.4.37-beta26 (P4) — THE RESUMABLE FILE LEG: ranges, retries and
      *  the manual redirect walk. [pct] rides 0..100 for THIS file's
-     *  bytes. Returns true when the file passes its floor on disk. */
+     *  bytes. Returns true when the file passes its floor on disk.
+     *  v1.4.37-beta27 (P2) — THE COMPLETE-SIGNAL LAW (the field report:
+     *  "the download never moves up from 0%" — the diag read exactly
+     *  `voice dl onnx/encoder_model_quantized.onnx short at=7937661/0
+     *  tries=1..24"). THE CORPSE: some mirrors answer a RANGE request
+     *  206 WITHOUT a total (a `bytes a-b/*` wildcard or a chunked body
+     *  with no Content-Range at all), so `total` stays 0; the final
+     *  chunk then hits EOF exactly at the file end and writes its
+     *  (short) bytes — `have` reaches the COMPLETE size — but the loop
+     *  condition `total == 0L || have < total` keeps asking for one more
+     *  chunk; the server answers 416 (range start == file size is
+     *  unsatisfiable), fetchChunk reads a non-206 and returns 0, and
+     *  the retry ladder burns 24 attempts at a file that was already
+     *  whole. THE LAWS: (a) a 416 on a `from > 0` range is the
+     *  COMPLETE signal (the COMPLETE sentinel −2L rides out of
+     *  fetchChunk; its `Content-Range: bytes */TOTAL` names the truth
+     *  when the mirror carries it); (b) when the body never names a
+     *  total, ONE `Range: bytes=0-0` PROBE per file learns it from the
+     *  `Content-Range: bytes 0-0/TOTAL` line nearly every server
+     *  answers; (c) progress rides real bytes EVEN under an unknown
+     *  total (at-least-floor scaling, capped at 99 — 100 only on
+     *  completion), so the bar moves the way the field expects. */
     private fun downloadFileResumable(ctx: Context, dir: File, rel: String,
                                       floor: Long, pct: (Int) -> Unit): Boolean {
         val part = File(dir, ".$rel.part")
@@ -246,17 +274,28 @@ object VoiceWasm {
         // from the first 206's Content-Range (bytes a-b/TOTAL)
         var have = if (part.exists()) part.length() else 0L
         var total = 0L
+        var totalProbed = false
         var attempts = 0
         val out = java.io.RandomAccessFile(part, "rw")
         try {
             out.setLength(have)
-            while (total == 0L || have < total) {
+            var complete = false
+            while (!complete && (total == 0L || have < total)) {
                 if (attempts >= 24) return false   // the bounded ladder end
                 val n = try {
                     fetchChunk(REPO, rel, have, MIRRORS, attempts, out) { t ->
                         if (t > total) total = t
                     }
                 } catch (t: Throwable) { 0L }
+                if (n == COMPLETE) {
+                    // the 416 law: the server says nothing is left at `have`
+                    // — the file is whole. Its Content-Range named a total we
+                    // may not have had (fetchChunk already fed it to onTotal);
+                    // an unnamed total takes `have` as the truth now.
+                    if (total < have) total = have
+                    complete = true
+                    break
+                }
                 if (n <= 0L) {
                     attempts++
                     // v1.4.37-beta26 (P4) — the per-leg diag (the beta24
@@ -267,13 +306,38 @@ object VoiceWasm {
                         Diag.log(ctx, "voice dl " + rel + " short at=" + have
                                 + "/" + total + " tries=" + attempts)
                     } catch (_: Throwable) {}
+                    // v1.4.37-beta27 (P2) — the ladder end must also PROBE:
+                    // a stuck `short at=N/0` loop is usually a wildcard-total
+                    // mirror that the one-shot 0-0 probe can pin down
+                    if (total == 0L && !totalProbed && have >= floor) {
+                        totalProbed = true
+                        try {
+                            val t = probeTotal(REPO, rel, MIRRORS)
+                            if (t > 0) total = t
+                            if (t in 1..have) { complete = true; break }
+                        } catch (_: Throwable) {}
+                    }
                     continue
                 }
                 have += n
                 attempts = 0
+                // v1.4.37-beta27 (P2) — THE MOVING BAR: even an unnamed
+                // total shows honest motion (at-least-floor scaling, never
+                // 100 — completion owns that); a known total rides the
+                // exact share as before
                 if (total > 0) {
                     val p = ((have * 100) / total).toInt()
                     pct(p.coerceIn(0, 100))
+                } else {
+                    val scale = if (floor > 0) floor else 1L
+                    pct((have * 100 / scale).toInt().coerceIn(1, 99))
+                    if (!totalProbed) {
+                        totalProbed = true
+                        try {
+                            val t = probeTotal(REPO, rel, MIRRORS)
+                            if (t > 0) total = t
+                        } catch (_: Throwable) {}
+                    }
                 }
             }
         } finally {
@@ -350,15 +414,45 @@ object VoiceWasm {
                         continue
                     }
                     if (code != 200 && code != 206) {
+                        // v1.4.37-beta27 (P2) — THE 416-COMPLETION LAW: a
+                        // 416 on a `from > 0` range request says the resume
+                        // point sits AT (or past) the file end — the .part
+                        // already holds the whole body. The wildcard-total
+                        // corpse burned its whole 24-attempt ladder here on
+                        // a complete file. The 416's own
+                        // `Content-Range: bytes */TOTAL` names the truth when
+                        // the mirror carries it (fed to onTotal); from==0
+                        // 416 stays a failure (a zero-byte/gone file).
+                        if (code == 416 && from > 0) {
+                            try {
+                                val cr416 = conn.getHeaderField("Content-Range")
+                                if (cr416 != null && cr416.contains("/")) {
+                                    val t416 = cr416.substring(
+                                        cr416.lastIndexOf('/') + 1)
+                                        .trim().toLongOrNull() ?: 0L
+                                    if (t416 > 0) try { onTotal(t416) } catch (_: Throwable) {}
+                                }
+                            } catch (_: Throwable) {}
+                            conn.disconnect()
+                            return COMPLETE
+                        }
                         conn.disconnect(); break
                     }
                     // a 200 answers the WHOLE body: only honest at from=0
                     if (code == 200 && from > 0) { conn.disconnect(); break }
-                    // the total once: Content-Range bytes a-b/TOTAL (206)
-                    val cr = conn.getHeaderField("Content-Range")
-                    val tot = if (cr != null && cr.contains("/")) {
-                        cr.substring(cr.lastIndexOf('/') + 1).toLongOrNull() ?: 0L
-                    } else conn.contentLengthLong
+                    // the total once: Content-Range bytes a-b/TOTAL (206).
+                    // v1.4.37-beta27 (P2) — THE HONEST TOTAL: a gzip body's
+                    // contentLengthLong is the COMPRESSED length (smaller
+                    // than the real file) — feeding it as the total could
+                    // end a download early and promote a TRUNCATED body
+                    // that passes its floor. Content-Length rides only for
+                    // an IDENTITY-encoded body.
+                    val encPre = conn.contentEncoding
+                    val crPre = conn.getHeaderField("Content-Range")
+                    val tot = if (crPre != null && crPre.contains("/")) {
+                        crPre.substring(crPre.lastIndexOf('/') + 1).toLongOrNull() ?: 0L
+                    } else if ("gzip".equals(encPre, true)) 0L
+                    else conn.contentLengthLong
                     if (tot > 0) try { onTotal(tot) } catch (_: Throwable) {}
                     // a gzip body on a RANGE request is a CDN misstep —
                     // only honest for the from-0 whole-file read
@@ -388,6 +482,65 @@ object VoiceWasm {
                 }
             } catch (_: Throwable) {
                 // this mirror leg failed — the ladder's next leg
+            }
+        }
+        return 0L
+    }
+
+    /**
+     * v1.4.37-beta27 (P2) — THE ONE-BYTE TOTAL PROBE: a `Range: bytes=0-0`
+     * request reads the file's full size off the
+     * `Content-Range: bytes 0-0/TOTAL` response line — one byte on the
+     * wire, honored by virtually every HTTP server even when the big-body
+     * responses ride chunked encoding or a wildcard `*` total. Walks the
+     * same manual redirect ladder (302/303/307/308, the hf-mirror shape)
+     * and the mirror list; returns 0 when nobody names a total (the
+     * caller keeps its unknown-total fallbacks).
+     */
+    private fun probeTotal(repo: String, rel: String, mirrors: Array<String>): Long {
+        for (base in mirrors) {
+            var url = "$base/$repo/resolve/main/$rel"
+            try {
+                for (hop in 0 until 5) {
+                    val conn = java.net.URL(url).openConnection()
+                            as java.net.HttpURLConnection
+                    conn.connectTimeout = 10000
+                    conn.readTimeout = 10000
+                    conn.instanceFollowRedirects = false
+                    conn.setRequestProperty("User-Agent",
+                        "Mozilla/5.0 (Linux; Android 10) Bolt/1.4")
+                    conn.setRequestProperty("Range", "bytes=0-0")
+                    val code: Int = try { conn.responseCode } catch (t: Throwable) {
+                        conn.disconnect(); break
+                    }
+                    if (code in 300..399) {
+                        val loc = conn.getHeaderField("Location")
+                        conn.disconnect()
+                        if (loc == null) break
+                        url = java.net.URL(java.net.URL(url), loc).toString()
+                        continue
+                    }
+                    if (code != 206 && code != 200) { conn.disconnect(); break }
+                    try {
+                        val cr = conn.getHeaderField("Content-Range")
+                        if (cr != null && cr.contains("/")) {
+                            val t = cr.substring(cr.lastIndexOf('/') + 1)
+                                    .trim().toLongOrNull() ?: 0L
+                            if (t > 0) return t
+                        }
+                        // a 200 answer to a range probe carries the plain
+                        // Content-Length of the whole body (some mirrors)
+                        if (code == 200) {
+                            val cl = conn.contentLengthLong
+                            if (cl > 0) return cl
+                        }
+                    } finally {
+                        try { conn.disconnect() } catch (_: Throwable) {}
+                    }
+                    break
+                }
+            } catch (_: Throwable) {
+                // this mirror leg failed — the next leg
             }
         }
         return 0L

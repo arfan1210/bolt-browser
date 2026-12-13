@@ -142,6 +142,13 @@ public class AppearanceActivity extends AppCompatActivity {
             tchips[i].setLayoutParams(lp);
             tchips[i].setOnClickListener(v -> {
                 prefs.set("theme", idx);
+                // v1.4.37-beta27 (P2) — THE MASTER-SWITCH LAW: the global
+                // mode flip re-aligns the web (an explicit webDark pin from
+                // any earlier toggle must not outlive the master) and the
+                // live sweep channel tells the browser to apply it to the
+                // open pages the moment the user returns
+                prefs.resetWebDarkOverride();
+                Fx.webGen++;
                 Fx.skinGen++;
                 styleChips(tchips, idx);
                 recreate();     // re-theme this screen with the new lightness
@@ -417,7 +424,14 @@ public class AppearanceActivity extends AppCompatActivity {
         list.addView(section(getString(R.string.dark_web_pages)));
         LinearLayout dwRow = rowWithSwitch(getString(R.string.dark_web_pages),
                 getString(R.string.dark_web_desc), prefs.webDark(),
-                on -> prefs.set("webDark", on));
+                on -> {
+                    prefs.set("webDark", on);
+                    // v1.4.37-beta27 (P2) — the LIVE channel: the browser
+                    // sweeps every live tab on resume (the old write-only
+                    // row left every open page on its old mode until a
+                    // manual refresh)
+                    Fx.webGen++;
+                });
         list.addView(dwRow);
         // v1.3.40 — PER-SITE DARK EXCEPTIONS MANAGER (round-4 #12): the
         // page-menu chip's backlog, one screen with bulk toggle + reset.
@@ -476,6 +490,10 @@ public class AppearanceActivity extends AppCompatActivity {
             @Override public void onProgressChanged(SeekBar s, int pr, boolean fromUser) {
                 fsVal.setText((80 + pr) + "%");
                 prefs.set("fontSize", 80 + pr);
+                // v1.4.37-beta27 (P2) — the LIVE channel: open tabs re-apply
+                // the text zoom on resume (the old row left every open
+                // page at the old size until a manual refresh)
+                Fx.webGen++;
             }
             @Override public void onStartTrackingTouch(SeekBar s) {}
             @Override public void onStopTrackingTouch(SeekBar s) {}

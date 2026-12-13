@@ -58,8 +58,20 @@ public class FilterEngine {
         byte plainKind;          // PLAIN_* constant; PLAIN_NONE when regex != null
         boolean allow;           // @@ exceptions ride the shared automaton
         EnumSet<Type> types;     // empty = all types
+        // v1.4.37-beta27 (P4) — THE NEGATED TYPES ($~script and kin):
+        // the rule opts OUT of a type instead of in; a request of a
+        // negated type never matches. Null = none.
+        EnumSet<Type> negTypes;
         Boolean thirdParty;      // null = any
         String[] domAllow, domDeny; // domain= option
+        // v1.4.37-beta27 (P4) — $important (uBO law): an important BLOCK
+        // beats @@ exceptions. Only BLOCK rules carry it (an @@ $important
+        // is meaningless).
+        boolean important;
+        // v1.4.37-beta27 (P4) — true when the rule lives ONLY in the popup
+        // bucket ($popup without $all): the shared automaton must SKIP it
+        // on normal request scans (it names a window, not a request).
+        boolean popupOnly;
         // v1.4.37-beta18 (P5) — the $redirect= resource name (normalized:
         // "js"/"txt"/"css"/"html"/"gif"/"png"/"mp3"/"mp4"; null = a
         // plain block). A redirect rule IMPLIES blocking (uBO semantics).
@@ -82,6 +94,19 @@ public class FilterEngine {
     private static volatile FilterEngine instance;
     private final Buckets block = new Buckets();
     private final Buckets allow = new Buckets();
+    // v1.4.37-beta27 (P4) — THE POPUP BUCKET (the Daily-Star popup-ads
+    // round): $popup rules never block normal network traffic (a popup
+    // rule names a WINDOW shape, not a request shape) — they live in
+    // their OWN bucket, consulted ONLY by the popup gate
+    // (popupBlocked): a popup whose target URL matches (scoped by the
+    // OPENER host through domain=) dies before it ever opens — silently,
+    // no prompt, the ad never renders. uBO's own popup-blocker law.
+    private final Buckets popups = new Buckets();
+    // v1.4.37-beta27 (P4) — THE IMPORTANT LIST: $important blocks beat
+    // @@ exceptions (uBO precedence); kept as its own small flat list so
+    // blocked() can consult it BEFORE the allow bucket without touching
+    // the hot path's shape. Important rules are rare in the wild lists.
+    private final List<NetRule> importantBlocks = new ArrayList<>();
     // v1.4.9 — the shared literal automaton (block + allow generic rules
     // alike). Built off to the side inside synchronized load() and swapped
     // in as ONE volatile reference, so a list refresh can never expose a
@@ -353,6 +378,10 @@ public class FilterEngine {
     private void clearAll() {
         block.byHost.clear(); block.catchAll.clear(); block.count = 0;
         allow.byHost.clear(); allow.catchAll.clear(); allow.count = 0;
+        // v1.4.37-beta27 (P4) — the popup bucket + the important list ride
+        // the same reload lifecycle (a list toggle must empty them too)
+        popups.byHost.clear(); popups.catchAll.clear(); popups.count = 0;
+        importantBlocks.clear();
         globalSelectors.clear(); hostSelectors.clear(); negSelectors.clear();
         cosmeticExcGlobal.clear(); cosmeticExcHost.clear();
         elemhideHosts.clear(); generichideHosts.clear(); specifichideHosts.clear();
@@ -868,10 +897,14 @@ public class FilterEngine {
 
         // options
         EnumSet<Type> types = EnumSet.noneOf(Type.class);
+        EnumSet<Type> negTypes = null;   // v1.4.37-beta27 (P4): $~type
         Boolean thirdParty = null;
         List<String> domAllow = null, domDeny = null;
         boolean skipRule = false;
         String redirectName = null;   // v1.4.37-beta18 (P5): the $redirect= resource
+        boolean popupRule = false;     // v1.4.37-beta27 (P4): $popup — the popup-gate bucket
+        boolean importantRule = false; // v1.4.37-beta27 (P4): $important — beats @@
+        boolean allTypes = false;      // v1.4.37-beta27 (P4): $all — every type + popup
         int dollar = line.indexOf('$');
         String pattern = line;
         if (dollar > 0 && dollar < line.length() - 1) {
@@ -893,12 +926,84 @@ public class FilterEngine {
                     case "ping": case "beacon": types.add(Type.XHR); break;
                     case "other": case "object": types.add(Type.OTHER); break;
                     case "document": types.add(Type.DOCUMENT); break;
+                    // v1.4.37-beta27 (P4) — THE NEGATED TYPES: $~script and
+                    // kin opt OUT of a type; the rule matches every type
+                    // except the negated ones (ruleMatch consults the set).
+                    // Honest coverage for the ~image/~stylesheet/~script
+                    // family the strict-option law used to skip wholesale.
+                    case "~script": case "~worker": case "~service-worker": case "~websocket":
+                        if (negTypes == null) negTypes = EnumSet.noneOf(Type.class);
+                        negTypes.add(Type.SCRIPT); break;
+                    case "~image":
+                        if (negTypes == null) negTypes = EnumSet.noneOf(Type.class);
+                        negTypes.add(Type.IMAGE); break;
+                    case "~stylesheet":
+                        if (negTypes == null) negTypes = EnumSet.noneOf(Type.class);
+                        negTypes.add(Type.STYLESHEET); break;
+                    case "~xmlhttprequest": case "~fetch":
+                        if (negTypes == null) negTypes = EnumSet.noneOf(Type.class);
+                        negTypes.add(Type.XHR); break;
+                    case "~subdocument": case "~object-subrequest":
+                        if (negTypes == null) negTypes = EnumSet.noneOf(Type.class);
+                        negTypes.add(Type.SUBDOC); break;
+                    case "~font":
+                        if (negTypes == null) negTypes = EnumSet.noneOf(Type.class);
+                        negTypes.add(Type.FONT); break;
+                    case "~media":
+                        if (negTypes == null) negTypes = EnumSet.noneOf(Type.class);
+                        negTypes.add(Type.MEDIA); break;
+                    case "~ping": case "~beacon":
+                        if (negTypes == null) negTypes = EnumSet.noneOf(Type.class);
+                        negTypes.add(Type.XHR); break;
+                    case "~other": case "~object":
+                        if (negTypes == null) negTypes = EnumSet.noneOf(Type.class);
+                        negTypes.add(Type.OTHER); break;
+                    case "~document":
+                        if (negTypes == null) negTypes = EnumSet.noneOf(Type.class);
+                        negTypes.add(Type.DOCUMENT); break;
                     case "third-party": case "3p": thirdParty = true; break;
                     case "first-party": case "1p": thirdParty = false; break;
+                    // v1.4.37-beta27 (P4) — THE STRICT-PARTY TRUTH: uBO's
+                    // strict1p/strict3p differ from 1p/3p ONLY through
+                    // CNAME un-cloaking (a request to a third-party-looking
+                    // host that CNAME-resolves into the first party counts
+                    // as 3p for 3p but 1p for strict3p). This engine judges
+                    // by LITERAL hostnames — no DNS resolution in the hot
+                    // path — so the two spellings are EXACTLY the same law
+                    // here. Mapping them honestly un-skips every
+                    // ||host^$strict3p rule in the live lists.
+                    case "strict-third-party": case "strict3p": thirdParty = true; break;
+                    case "strict-first-party": case "strict1p": thirdParty = false; break;
                     case "~third-party": case "~3p": thirdParty = false; break;
                     case "~first-party": case "~1p": thirdParty = true; break;
-                    case "popup": case "match-case":
-                        skipRule = true; break; // handled elsewhere / not applicable
+                    // v1.4.37-beta27 (P4) — THE POPUP LAW: $popup rules
+                    // live in their OWN bucket, consulted only by the
+                    // popup gate (a popup rule names a WINDOW, not a
+                    // request — keeping it in the net path was the old
+                    // over-blocking fallthrough). An @@ $popup exception
+                    // is not supported — under-blocking stays the safe
+                    // failure mode, so @@ popup rules skip.
+                    case "popup":
+                        if (isAllow) { skipRule = true; }
+                        else popupRule = true;
+                        break;
+                    // v1.4.37-beta27 (P4) — $all = every type + popup
+                    // (uBO law; the document half stays out of the net
+                    // path — the never-block-navigations law). The rule
+                    // joins BOTH the net buckets and the popup bucket.
+                    case "all":
+                        if (isAllow) { skipRule = true; }
+                        else { allTypes = true; popupRule = true; }
+                        break;
+                    // v1.4.37-beta27 (P4) — $important: an important BLOCK
+                    // beats @@ exceptions (uBO precedence); the negation is
+                    // not supported and skips honestly.
+                    case "important":
+                        if (isAllow) { skipRule = true; }
+                        else importantRule = true;
+                        break;
+                    case "match-case":
+                        skipRule = true; break; // case-sensitive matching is not run here
                     // v1.3.80 — the cosmetic-opt-out options. These ride
                     // ALLOW rules ("@@||site^$generichide"): the site asked
                     // for no (generic) cosmetic filtering. Before v1.3.80 they
@@ -955,8 +1060,7 @@ public class FilterEngine {
                                 // never approximated as a block.
                                 || o.startsWith("removeparam")
                                 || o.startsWith("permissions=") || o.startsWith("badfilter")
-                                || o.equals("important") || o.equals("~important")
-                                || o.startsWith("mp4")) {
+                                || o.equals("~important") || o.startsWith("mp4")) {
                             skipRule = true; break;
                         }
                         // v1.4.37-beta18 (P5) — the $redirect= option (uBO
@@ -1054,8 +1158,10 @@ public class FilterEngine {
 
         NetRule r = new NetRule();
         r.types = types.isEmpty() ? null : types;
+        r.negTypes = negTypes;   // v1.4.37-beta27 (P4): $~type opts OUT
         r.thirdParty = thirdParty;
         r.redirect = redirectName;   // null = a plain block
+        r.important = importantRule && !isAllow;   // v1.4.37-beta27 (P4)
         if (domAllow != null) r.domAllow = domAllow.toArray(new String[0]);
         if (domDeny != null) r.domDeny = domDeny.toArray(new String[0]);
 
@@ -1149,8 +1255,43 @@ public class FilterEngine {
         }
 
         Buckets b = isAllow ? allow : block;
+        // v1.4.37-beta27 (P4) — THE POPUP-ONLY LAW: a $popup rule (that is
+        // not $all) NEVER joins the net buckets — it names a window, not
+        // a request; the popup gate (popupBlocked) is its only consumer.
+        // $all joins BOTH (every type + the popup shape, uBO law).
+        if (popupRule && !allTypes) {
+            popups.count++;
+            if (hostKey != null) {
+                popups.byHost.computeIfAbsent(hostKey, k -> new ArrayList<>()).add(r);
+            } else if (r.plainKind != PLAIN_NONE) {
+                acBuild.add(r.plain, r);
+            } else {
+                String token = firstLiteralToken(p);
+                if (token != null) acBuild.add(token, r);
+                else popups.catchAll.add(r);
+            }
+            return;
+        }
         b.count++;
         if (r.redirect != null && !isAllow) redirects.add(r);
+        // v1.4.37-beta27 (P4) — the important blocks ride the flat
+        // precedence list too (blocked() consults it BEFORE the allow
+        // bucket; the net buckets keep the rule as well — an important
+        // rule matches in both places)
+        if (r.important) importantBlocks.add(r);
+        r.popupOnly = popupRule && !allTypes;
+        if (popupRule) {   // the $all half: the popup bucket too
+            popups.count++;
+            if (hostKey != null) {
+                popups.byHost.computeIfAbsent(hostKey, k -> new ArrayList<>()).add(r);
+            } else if (r.plainKind != PLAIN_NONE) {
+                acBuild.add(r.plain, r);
+            } else {
+                String token = firstLiteralToken(p);
+                if (token != null) acBuild.add(token, r);
+                else popups.catchAll.add(r);
+            }
+        }
         if (hostKey != null) {
             // host-anchored rules (plain and regex alike) live under their
             // host key — the match-time walk probes the request host and
@@ -1269,6 +1410,16 @@ public class FilterEngine {
         boolean third = pageHost != null && !pageHost.isEmpty()
                 && !Fx.baseDomain(reqHost).equals(Fx.baseDomain(pageHost));
 
+        // v1.4.37-beta27 (P4) — THE IMPORTANT PRECEDENCE (uBO law): a
+        // $important BLOCK beats @@ exceptions. Consulted BEFORE the
+        // allow bucket so an exception rule can never save an ad the
+        // list author pinned with $important. The flat list is small
+        // (important rules are rare) — no hot-path cost worth naming.
+        if (!importantBlocks.isEmpty()) {
+            for (NetRule r : importantBlocks) {
+                if (ruleMatch(r, u, reqHost, pageHost, type, third)) return true;
+            }
+        }
         if (matchBucket(allow, u, reqHost, pageHost, type, third)) return false;
         // v1.4.9 — one AhoCorasick scan finds every generic candidate (the
         // literal bodies AND the regex rules' literal tokens); an allow hit
@@ -1307,6 +1458,40 @@ public class FilterEngine {
             }
         } catch (Throwable ignored) {}
         return "";
+    }
+
+    /**
+     * v1.4.37-beta27 (P4) — THE POPUP GATE'S READ SIDE (the Daily-Star
+     * popup-ads round). uBO semantics: a $popup rule matches the URL a
+     * popup window is ABOUT TO OPEN, scoped by the OPENER host through
+     * domain= (and by 1p/3p through the popup-vs-opener base-domain
+     * relationship). Returns true when the popup must die BEFORE it
+     * opens — no window, no tab, no prompt; the ad never renders. The
+     * per-site custom rules keep their priority (the same law blocked()
+     * honors). This NEVER blocks normal network traffic — the popup
+     * bucket is this method's only consumer.
+     */
+    public boolean popupBlocked(String url, String openerHost, List<String> extraSiteRules) {
+        if (!ready || url == null) return false;
+        String u = url.toLowerCase();
+        if (!u.startsWith("http:") && !u.startsWith("https:")) return false;
+        // per-site custom rules take priority (the blocked() law)
+        if (extraSiteRules != null) {
+            for (String rule : extraSiteRules) {
+                if (rule == null || rule.isEmpty()) continue;
+                boolean isAllow = rule.startsWith("@@");
+                String pat = isAllow ? rule.substring(2) : rule;
+                if (matchSimple(pat, u)) return !isAllow;
+            }
+        }
+        try {
+            String reqHost = Fx.hostOf(u);
+            boolean third = openerHost != null && !openerHost.isEmpty()
+                    && !Fx.baseDomain(reqHost).equals(Fx.baseDomain(openerHost));
+            return matchBucket(popups, u, reqHost, openerHost, Type.OTHER, third);
+        } catch (Throwable t) {
+            return false;
+        }
     }
 
     /**
@@ -1415,6 +1600,9 @@ public class FilterEngine {
             // opts into unknown requests (contains(OTHER) below keeps it).
             else if (!r.types.contains(type)) return false;
         }
+        // v1.4.37-beta27 (P4) — the negated types: a request of a negated
+        // type never matches ("$~script" = everything but scripts)
+        if (r.negTypes != null && r.negTypes.contains(type)) return false;
         if (r.thirdParty != null && r.thirdParty != third) return false;
         if (r.domAllow != null || r.domDeny != null) {
             if (pageHost == null || pageHost.isEmpty()) return false;
@@ -1519,6 +1707,9 @@ public class FilterEngine {
 
         @Override public boolean accept(Object payload) {
             NetRule r = (NetRule) payload;
+            // v1.4.37-beta27 (P4) — popup-only rules never fire on request
+            // scans (the popup gate owns them)
+            if (r.popupOnly) return true;
             if (ruleMatch(r, url, reqHost, pageHost, type, third)) {
                 if (r.allow) { allowHit = true; return false; }
                 blockHit = true;

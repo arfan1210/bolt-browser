@@ -387,6 +387,27 @@ public class Prefs {
      * Unset = the skin's own mode; an explicit toggle (Settings or the
      * per-site chip) still wins over the default. */
     public boolean webDark() { return has("webDark") ? b("webDark", isDark()) : isDark(); }
+    /** v1.4.37-beta27 (P2) — THE MASTER-SWITCH RESET (the field corpse:
+     *  "the dark mode to light mode switch don't properly take place
+     *  even after I restart bolt"). THE CORPSE: webDark() honors an
+     *  EXPLICIT webDark key over the skin forever (the v1.3.94 law),
+     *  and every quick tile / Appearance toggle WRITES that explicit key
+     *  — so a user who ever touched the web-dark toggle could flip the
+     *  global mode light and the web stayed dark across restarts with
+     *  no path back short of re-toggling webDark itself. THE LAW: the
+     *  global mode switch is the MASTER — flipping it (Appearance
+     *  light/dark/system chips, the quick theme picker) REMOVES the
+     *  explicit override so webDark() follows the skin again; a user
+     *  who wants dark-web-under-light-skin re-toggles it after the
+     *  flip (their choice, re-pinned, surviving until the next mode
+     *  flip). Per-site "dark" overrides keep their own manager and
+     *  survive (they are named per-host choices with a UI, not a
+     *  forgotten global pin). */
+    public void resetWebDarkOverride() {
+        try {
+            if (has("webDark")) { remove("webDark"); writeNow(); }
+        } catch (Throwable ignored) {}
+    }
     public boolean dnt() { return b("dnt", false); }
     public boolean restoreTabs() { return b("restoreTabs", true); }
 

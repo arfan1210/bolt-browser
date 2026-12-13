@@ -1085,6 +1085,24 @@ python3 scripts/test_v1445.py
 # the voice engine chooser + the resumable chunked model download, and
 # the negative-space gates (the everyday web never dies at the tunnel).
 python3 scripts/test_v1446.py
+
+# ---- v1.4.37-beta27 — THE POPUP-AD GATE (the 119th rung) ----
+# The Daily-Star popup-ads corpse (the $popup family never parsed —
+# a dedicated popup bucket now feeds a popup gate consulted BEFORE any
+# OAuth/ordinary classification: an ad popup dies silently, no window,
+# no tab, no prompt; $all joins both worlds) + THE HONEST OPTIONS
+# (strict1p/strict3p, $important precedence, $all, the negated $~type
+# family — 420 rules the strict-option law used to skip now live; the
+# bars hold with clean hosts 0) + THE DARK MASTER-SWITCH (a mode flip
+# re-aligns the web; the live sweep applies dark/font changes to every
+# open tab without a refresh) + THE PIXEL-TRUTH LOGO LAW (a 24x24 canvas
+# sample decides: colorful = content, never inverted — the Google
+# profile avatar corpse; the parity probe grows the avatar/logo
+# fixtures) + THE VOICE 416-COMPLETION LAW (the encoder was complete on
+# disk while the ladder burned 24 attempts at 416s reading "short at=
+# 7937661/0" and the bar sat at 0% — the complete signal, the one-byte
+# total probe, the moving bar).
+python3 scripts/test_v1447.py
 mark gates
 fi
 

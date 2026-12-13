@@ -98,8 +98,8 @@ need("var ICON_RE=/(^|[^a-z])(icon|menu|hamburger|burger|nav|toggle|chevron|arro
 # the ridesFlip rect laws
 need("if(m>64)return false;" in mh_raw,
      "ridesFlip: a laid-out BIG (>64 px) element is content, period")
-need("if(named)return true;" in mh_raw
-     and "return named&&!photoCtx(el);" in mh_raw,
+need("if(mn===true)return true;" in mh_raw
+     and "return named&&!photoCtx(el);" in mh_raw,  # v1.4.37-beta27 re-point (2026-12-13): the tri-state law — KNOWN mono rides (the named-wraper law folded into it: a mono named element rides), the 0-rect tail unchanged
      "ridesFlip: the named-wraper signal decides (0-rect rides too — decode-timing independent)")
 # the deferred re-evaluation queue
 need("defer.push(el);" in mh_raw
@@ -118,8 +118,8 @@ need("cnt.ic++;cnt.late++;" in mh_raw,
 # monoOf: data:URI = icon asset; intrinsic once naturalWidth known
 need("su.indexOf('data:')===0" in mh_raw,
      "monoOf: a data:URI img is an icon asset (the portal-fixture hamburger is inline base64)")
-need("if(el.complete&&el.naturalWidth>0" in mh_raw
-     and "&&el.naturalWidth<=128&&el.naturalHeight<=128)return true;" in mh_raw,
+need("if(el.complete&&el.naturalWidth>0){" in mh_raw
+     and "if(el.naturalWidth<=128&&el.naturalHeight<=128)return true;" in mh_raw,  # v1.4.37-beta27 re-point (2026-12-13): the tri-state ladder — decoded tiny intrinsic stays mono, a decoded BIG intrinsic reads content, an undecoded image reads UNKNOWN (null) and ridesFlip falls to the v1.4.24 default
      "monoOf: tiny intrinsic size once naturalWidth is KNOWN")
 
 print()
@@ -143,12 +143,14 @@ need("!iconFont(cs)&&targetOf(myGl)===null" in mh_raw
 need("function parityEl(el,inv,gl){" in mh_raw
      and "if(bl2!==null)myGl=(inv===1)?(1-bl2):bl2;" in mh_raw,
      "the walk threads the rendered ground luminance (gl) for the clamp")
-need("var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0};" in mh_raw
+need("var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,pix:0};" in mh_raw
      and "' keep='+(o.keep||0)" in mh_raw
-     and "+' il='+(o.ilight||0)+' id='+(o.idark||0);" in mh_raw,
+     and "+' il='+(o.ilight||0)+' id='+(o.idark||0)+' pix='+(o.pix||0);" in mh_raw,
      # v1.4.37-beta24 re-point (2026-12-12): the census reader grew the
      # smart-island pair counts (il= light-ground fields, id= dark-ground
      # fields) after 'keep='; the late/keep read-back fields stay.
+     # v1.4.37-beta27 re-point (2026-12-13): +pix tail (the pixel-sampled
+     # count — the logo/avatar round's read-back).
      "the census carries the late + keep read-back fields")
 
 # the PURE arithmetic tables (transcribed)
@@ -887,8 +889,8 @@ need(sweep == 0, "the standing sweep repinned every gate to 140/1.4.26 "
      f"({sweep} stragglers)")
 need(os.path.isfile(os.path.join(ROOT, "scripts/repin_gates_1426.py")),
      "the v1.4.26 sweep script is checked in (provenance)")
-need('versionName "1.4.37-beta26"' in open(BG, encoding="utf8").read()
-     and "versionCode 173" in open(BG, encoding="utf8").read(),
+need('versionName "1.4.37-beta27"' in open(BG, encoding="utf8").read()
+     and "versionCode 174" in open(BG, encoding="utf8").read(),
      "the build carries versionName 1.4.28 / versionCode 142")
      # v1.4.27 re-point (2026-11-22): the build pin + its label moved to
      # 141/1.4.27 (the picture-stack + merged-pipeline round)

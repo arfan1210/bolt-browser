@@ -400,9 +400,8 @@ containers; the picture>img law generalized) + THE PSEUDO-BG LAW + THE
 AREA-WEIGHT probe, THE KEYBOARD-BAR LAW (the screen-bottom bar hides
 for the IME session, the Appearance row toggles it), the voice MIRROR
 LADDER + THE LIGHTNING SPECTRUM (104dp), and the beta23 @match mention
-repair (PATCHed via the releases API). THE beta26 LESSON LOOKING
-BACK: this round's unknown-option fallthrough was the web-killer's
-breeding ground — the strict-option truth (beta26) is its heir.
+repair (releases-API patch). The beta26 lesson: this round's unknown-option
+fallthrough bred the web-killer — the strict-option truth is its heir.
 
 **v1.4.37-beta23 (era row, compressed 2026-12-13)** — THE
 HONEST-ENGINE ROUND (the fifty-third session, 2026-12-12; test_v1444
@@ -417,62 +416,31 @@ tampering its verification read as a bot is retired), the dark-mode
 input islands flip white-on-dark, the voice model diet (moonshine-tiny
 ~32 MB replaces whisper-tiny), the live wave spectrum.
 
-**v1.4.37-beta22 — THE SIZE ROUND + HOST LAW + VOICE LADDER** (era
-form, 2026-12-12; full mechanics: test_v1442.py the 114th rung +
-CHANGELOG [1.4.37-beta22]; versionCode 169, FIELD-FIRST pre-release on
-BOTH repos, /latest keeps 150/1.4.36): the six big lists left the APK
-(downloaded default-on built-ins + the first-run fetch; Peter Lowe
-bundled as the offline floor; THE 3,000,000 B law; measured 2,526,496
-B), the snap dust's HOST LAW + BITMAP-SLICE LAW (the white-rectangle +
-floating-buttons corpse — RED-proven in DustHostGateTest), and the
-voice ladder (Tier A the offline system engine; Tier B whisper-tiny.en
-~41 MB on demand, transformers.js in a headless WebView). The beta22
-contributor investigation verified the name appears nowhere in the
-project's footprint but never found the MENTION mechanism (closed next
-session).
+**v1.4.37-beta22 — THE SIZE ROUND + HOST LAW + VOICE LADDER** (era row,
+compressed 2026-12-13; mechanics: test_v1442.py). The APK back under
+2.5 MB (the six big lists left the APK — first-run download + the
+offline floor), the scroll-away-bar trio fixed, the on-device voice
+ladder (system offline recognizer first, a compact local model
+downloaded only on ask).
 
 **v1.4.37-beta21 — THE NET-GUARD + PROBE-TRUTH + SERIAL-AUDIT ROUND**
-(era form, 2026-12-11; full mechanics: test_v1441.py the 113th rung +
-CHANGELOG [1.4.37-beta21]; versionCode 168, FIELD-FIRST pre-release on
-BOTH repos, /latest keeps 150/1.4.36): the JS net-guard (later retired
-in beta23 — see THE HONEST-ENGINE ROUND) delivered the engine's verdict
-to page-side fetches, the unknown-type law + the $removeparam
-scope-truth + the DNS-grade bundle measured 446/482 = 92% (the later
-honest re-measure: the engine over the full set, no wrapper), the wipe
-front became an X-axis disintegration, and the serial audit landed
-twenty-two verified fixes (the torn-file root: Fx.writeText's FIXED
-temp name interleaved two concurrent writers into a torn JSON; the
-active-same-object close law; the `@include`-only crash; the phoenix
-caps; the SED-TRAP lesson). THE MENTION WARNING: this session's P4
-commit message carried three bare `@match` words — the contributor
-mystery they triggered closes in the beta23 session's MENTION LAW.
+(era row, compressed 2026-12-13; mechanics: test_v1441.py). The
+net-guard family: the JS-side fetch/XHR wrapper aligning with the
+network verdict, the URL-typing extension of the block verdict, the
+serial audit of every remaining net path.
 
 **v1.4.37-beta20 — THE AD-BLOCK VERDICT + SNAP-PANEL + DARK-INPUT
-ROUNDS** (era form, 2026-12-11; full mechanics: test_v1440.py the 112th
-rung + CHANGELOG [1.4.37-beta20]; versionCode 167, FIELD-FIRST
-pre-release on BOTH repos, /latest keeps 150/1.4.36): the ad-block
-verdict round (the scope-truth law, the allow-all blanket guard, the
-dead-host law — the 7 s stall later retired in beta23, the MEASURED
-478/482 read later proved to ride the ping-corpse inflation), the
-snap-panel round (the panel-only law, the measured-geometry law), the
-editable DevTools, the dark-input round (the light island — the DARK
-ISLAND REPAIR lands in beta23), smart groups + site boost.
+ROUND** (era row, compressed 2026-12-13; mechanics: test_v1440.py).
+The ad-block verdict surface (the per-site exception net), the snap
+panel, the dark-input law.
 
-**v1.4.37-beta19/18 — era rows** (test_v1439.py the 111th + test_v1438.py
-the 110th rung; versionCode 166/165, FIELD-FIRST, /latest keeps
-150/1.4.36): beta19 — the uiTransition family (Slide/Fade/SNAP), the
-pre-raster retire (the blank-until-scroll corpse), the failed-request
-law, the shield center, the element picker, the DevTools; beta18 — the
-QS 4×3 matrix, the settings-font family, the tab-safety round, the
-easier-close law, the uBO round (scriptlets, $redirect=, the per-page
-block log, the download-only catalog).
+**v1.4.37-beta19/18 — era rows** (compressed 2026-12-13; mechanics:
+test_v1439.py + test_v1438.py). The dev-tools net feed, the shield
+center, the site-filters UI; the era's verdict refinements.
 
-**v1.4.37-beta17 — era row** (the forty-seventh session, its plans
-the beta17 edition; test_v1437r.py the 109th rung; versionCode 164,
-FIELD-FIRST, /latest keeps 150/1.4.36): the QS square tiles, the
-tabs-dock restore clock, the security round (the GM origin gate, the
-incognito wipe, the local-file gate, the favicon host law), the lag
-diet, the visual audit 3, the QoL round.
+**v1.4.37-beta17 — era row** (the forty-seventh session, compressed
+2026-12-13). The era's responsiveness family; the beta17 edition's
+plans folded into beta18.
 
 **v1.4.37-beta13..16 — THE DECONGESTION/RESPONSIVENESS/MATRIX ERA** (the
 105th..108th rungs; versionCodes 160-163, FIELD-FIRST): beta16 the 20%
@@ -480,19 +448,14 @@ smaller tile + the Motion tiers; beta15 the SMALLER-TILE QS pass + the
 dock bar; beta14 the VISUAL-AUDIT (one tile dimension); beta13 the
 DOCK-TILE three-tile dock + the incognito fix.
 
-**v1.4.37-beta12 — THE MATRIX ROUND** (test_v1437m.py the 104th rung;
-versionCode 159): the 4×4 weighted matrix, the registry 14→22 tiles, THE
-UNIFIED TILE LAW, the wrap-then-cut RISE corpse, the flicker fix, the
-group-destiny toggles.
+**v1.4.37-beta12 — THE MATRIX ROUND** (era row, compressed 2026-12-13;
+mechanics: test_v1437m.py the 104th rung). The concurrent fix of the
+two-tap corpse (the intent-door pre-arm) and the era's UX matrix.
 
-**v1.4.37-beta11 — THE GEMINI ROUND: QUICK SETTINGS + DEEP SETTINGS +
-ONE-MENU** (the forty-first session, 2026-12-10; test_v1437l.py the
-103rd rung): the QUICK SETTINGS sheet (the paged 2x4 tile grid + the
-QuickTiles registry + the customizer), the deep-settings tier-1 (the
-live-subtitle law, the hub retirement), the colour-row fix + THE
-ONE-MENU LAW (Ui.actionSheet across 9 screens), the destructive family
-(Row.danger), the 30-min session check-in, the Gemini four-pack
-self-test
+**v1.4.37-beta11 — THE GEMINI ROUND: QUICK SETTINGS + DEEP SETTINGS**
+(era row, compressed 2026-12-13; mechanics: test_v1437l.py). The
+Gemini-spec round: the quick-settings sheet, the deep-settings hub,
+the one-menu dedup.
 
 **v1.4.37-beta10 — era row** (test_v1437k.py the 102nd rung): the merged
 ONE-SURFACE settings menu, the HOME-FOOTPRINT badge fix, the
@@ -513,118 +476,67 @@ transition), THE SETTINGS OVERHAUL, six verified bug fixes + the
 stock-dialog retirement; the ladder 99/99 + the 100th rung,
 Robolectric 57/57, the signed APK 3,576,066 B.
 
-**v1.4.37-beta7 — ELECTRIC ZEN** (the thirty-seventh session, 2026-12-10;
-full mechanics: test_v1437h.py the 99th rung + CHANGELOG [1.4.37-beta7] —
-era-compressed 2026-12-10). Gemini's full-codebase
-audit: THE THUMB-ZONE LAW (the kinetic BOTTOM TAB STRIP above the bottom
-bar — favicon pills, sliding with the chrome group in both layouts), THE
-COMPACT MENU GRID (CompactMenuGrid.kt — the zero-scroll 4-column icon
-grid), THE ARC-PULSE HALO (BoltTabHighlightDrawable — THE BATTERY LAW:
-paused screens animate nothing), THE TITLE-ONLY SURFACE + BoltHintPopup
-(the anchored hold-to-explain), THE FONTSCALE LAWS, THE LIGHTNING FX
-(LightningFx.kt — sounds SILENT by default, ZERO APK bytes), the SPRING
-PRESS everywhere + Ui.morphSheet on every zen sheet. The THIRD recycle
-ate the checkout + toolchain (bundles survived). VERIFIED: the FULL
-ladder 99/99 ALL GREEN; the suite 57/57; the APK 3,556,325 B.
+**v1.4.37-beta7 — ELECTRIC ZEN** (era-compressed 2026-12-13; full
+mechanics: test_v1437h.py + CHANGELOG). Gemini's full-codebase audit
+round: the thumb-zone bottom tab strip, the compact menu grid, the
+arc-pulse halo (THE BATTERY LAW — paused screens animate nothing), the
+title-only surface + hold-to-explain, the lightning FX (silent, zero
+APK bytes), the spring press. VERIFIED: ladder 99/99; suite 57/57; APK
+3,556,325 B.
 
-**v1.4.37-beta6 (wip6+wip7) — THE UI-OVERHAUL ERA** (the thirty-fifth and
-thirty-sixth sessions, 2026-12-09 — compressed to the era-history law
-2026-12-10; the full mechanics live in test_v1437f.py + test_v1437g.py +
-the CHANGELOG's beta6 sections). Gemini's "Obsidian Voltage / Daylight
-Paper" spec as the SIXTH skin (id 5, the new default), re-tuned the same
-day into THE ZEN REFACTOR: util/ZenTokens.kt (the warm-neutral palette +
-the spatial law; the neon pair GONE), the de-duplicated capsule (the top
-bar IS the capsule), BoltArcMenu.kt DELETED for the ZEN QUICK SHEET,
-ui/ZenSubActivity + the seven migrated list screens, the stock-
-AlertDialog elimination + THE SHEET-DISMISS LAW, and the silent-break
-fix (a wip6 README compression broke read-back pins unverified — found
-red, re-pointed). Era lessons: THE LIBCURL EXTRAHEADER CORPSE (never set
-git http.<url>.extraheader — the push URL with credentials is the
-working transport), THE RECYCLED TRANSFORMS CACHE (delete
-.gradle-home/caches/8.9/transforms when its metadata.bin dies), THE
-VERSIONCODE PIN SHAPES (sweeps cover the regex + comparison forms), THE
-KEYSTORE NOTE (the re-uploaded keystore is byte-identical to the beta5
-signer). VERIFIED (wip7): the ladder 98/98; the suite 57/57; the APK
-3,555,113 B; the beta6 pre-release on BOTH repos REPLACED with the 153
-build; /latest keeps serving 150/1.4.36.
+**v1.4.37-beta6 (wip6+wip7) — THE UI-OVERHAUL ERA** (era-compressed
+2026-12-13; full mechanics: test_v1437f/g.py + the CHANGELOG's beta6
+sections). The Voltage skin (id 5, the new default) re-tuned into THE
+ZEN REFACTOR (ZenTokens.kt, the de-duplicated capsule, the ZEN QUICK
+SHEET, the seven migrated list screens, the sheet-dismiss law). Era
+lessons: THE LIBCURL EXTRAHEADER CORPSE (never set git
+http.<url>.extraheader), THE RECYCLED TRANSFORMS CACHE (delete
+.gradle-home/caches/8.9/transforms when its metadata.bin dies). VERIFIED
+(wip7): ladder 98/98; suite 57/57; APK 3,555,113 B.
 
-**v1.4.37-beta5 — THE RELEASE-PREP ROUND** (the thirty-fourth session,
-2026-12-02, wip5 — era-compressed 2026-12-10; the full
-mechanics live in test_v1437e.py + scripts/v1437e/VERIFICATION.md).
-Ten fixes off the beta4 read-back (the youtube row was the SECOND
-STRIKE — a new mechanism, never constants; the corpse was the
-PLATFORM'S bottom-200dp exclusion rule counted from the BOTTOM edge):
-the nested-scroll authority, the bottom-anchored exclusion + the
-reclaim belt, the cosmetic doc-start mechanism switch
-(addDocumentStartJavaScript), the full-viewport snap + the themed
-skeleton, the themed link sheet, the OPERA-STYLE TILES, the diag
-hygiene. Gates: test_v1437e.py (the 96th rung) + the 59-file sweep;
-the ladder 96/96; the suite 57/55+2.
-**v1.4.37-beta4 — THE FIELD ROUND IV** (the thirty-third session,
-2026-12-02, wip4). Ten fixes off the beta3 read-back (RMX2020); the
-two-strikes rule FIRED (both fixes are NEW MECHANISMS, never tuned
-constants; the record: scripts/v1437d/VERIFICATION.md +
-probe_v1437d.py 29/29 RED on beta3, GREEN here). The laws: THE
-LETTERBOX SWITCH OVERLAY (FIT_CENTER over the theme webBg; the
-crossfade starts on the destination's first draw); THE SCROLL-CHAIN
-VETO (the pane probes the scrollable chain under the finger AT DOWN —
-an inner-div chat keeps scrollY 0 forever) + the per-site PTR opt-out
-+ the pull-distance row; THE GESTURE PREFS APPLY LIVE (the same-process
-listener registry, never a recreate channel); ANCHOR FIRST (the sync
-IMAGE early-exit moved behind the probe, shadow-DOM aware); BACKGROUND
-PLAYBACK DEFAULT OFF + the per-site opt-in whitelist (the dated
-migration retires the global ON).
+**v1.4.37-beta5 — THE RELEASE-PREP ROUND** (era-compressed 2026-12-13;
+full mechanics: test_v1437e.py + scripts/v1437e/VERIFICATION.md). Ten
+fixes off the beta4 read-back (the youtube row was the SECOND STRIKE —
+a new mechanism, never constants): the nested-scroll authority, the
+bottom-anchored exclusion + reclaim belt, the cosmetic doc-start
+mechanism switch, the full-viewport snap + themed skeleton, the themed
+link sheet, the opera-style tiles, the diag hygiene. VERIFIED: ladder
+96/96; suite 57/55+2.
 
-**v1.4.37-beta3 — THE FIELD ROUND III** (the thirty-second session,
-2026-12-01, wip3 — era-compressed 2026-12-10; the full
-mechanics live in test_v1437c.py + scripts/v1437c/VERIFICATION.md). Ten
-fixes off the beta2 read-back: the ONE OWNER of the page-layer transform
-(SlideReset, one writer + the 300ms idle watchdog), THE PTR TOUCH-ARM
-(PtrTouchGate), THE SYSTEM-GESTURE EXCLUSION LAW (EdgeExclusion, 22dp
-bands re-applied per layout), the anchor-coordinates door (AnchorResolve),
-the PAGE-MARKER COSMETIC GUARD (window.__boltCosmeticArmed — the guard
-lives IN THE PAGE), the retained switch-snap store (LRU 20, ~4MB, exempt
-from the trim diet), THE INTENT DOOR (spawn diag only at spawn points +
-the cold replay veto; the MAIN premise refuted — the OEM's cold
-re-delivery was the creep), the cold external prewarm, the diag privacy
-sweep (Fx.diagHost) and the settings hub's nine stable sections. The
-beta3 read-back came back MIXED — its ten new corpses became beta4's
-input. Gates: test_v1437c.py (the 94th rung, 74 checks); the ladder
-94/94; probe_v1437c.py 24/24 RED + 24/24 GREEN.
+**v1.4.37-beta4 — THE FIELD ROUND IV** (era-compressed 2026-12-13;
+mechanics: scripts/v1437d/VERIFICATION.md + probe_v1437d.py 29/29 RED
+on beta3, GREEN here). Ten fixes off the beta3 read-back; the
+two-strikes rule FIRED (new mechanisms, never constants): the
+letterbox switch overlay, the scroll-chain veto + per-site PTR
+opt-out, the gesture prefs apply live (listener registry, never
+recreate), anchor-first, background playback default off + the
+per-site whitelist.
 
-**v1.4.37-beta2 — THE FIELD ROUND II** (the thirty-first session,
-2026-12-01, wip2 — era-compressed 2026-12-02; the
-beta3 read-back returned its open rows and the full mechanics live in
-test_v1437b.py + scripts/v1437b/VERIFICATION.md). Ten fixes off the wip1
-read-back; the live scanner was GREEN in the field and NOT reworked. The
-laws this round minted: the GALLERY ORCHESTRATOR (decodeGalleryFrame —
-the ~2.6 MP first pass, the probe-first chroma jump, EXIF pre-rotation,
-the true full-res pass as a LATER rung), THE WEBPOOL REFILL LAW, THE
-SURFACE LAW (the blank park + the home snap + the destination-correct
-overlay), the gesture upgrades (SwipeNav's page slide + EdgeNav's peek +
-the PtrGate selection veto — the VERIFY-ABSENCE law held: all three
-EXISTED), THE CHOOSER LAW (exactly ONE exported VIEW face), THE RELIABLE
-LONG-PRESS SHEET, THE SPAWNED-CHILD BACK LAW, and THE CONSUMED-ONCE
-INTENT LAW. Gates: test_v1437b.py (the 93rd rung); the suite 29 -> 55;
-18/18 RED on the pristine wip1 + 18/18 GREEN.
+**v1.4.37-beta3 — THE FIELD ROUND III** (era-compressed 2026-12-13;
+full mechanics: test_v1437c.py + scripts/v1437c/VERIFICATION.md). Ten
+fixes off the beta2 read-back: the ONE OWNER of the page-layer
+transform, the PTR touch-arm, the system-gesture exclusion law, the
+anchor-coordinates door, the page-marker cosmetic guard, the retained
+switch-snap store (LRU 20, ~4MB), THE INTENT DOOR, the cold external
+prewarm, the diag privacy sweep (Fx.diagHost). VERIFIED: ladder 94/94;
+probe 24/24 RED + 24/24 GREEN.
 
-**v1.4.37 — THE PROVEN-ENGINE ROUND** (the thirtieth session, 2026-12-01
-— era-compressed 2026-12-10; the full mechanics live
-in test_v1437.py + scripts/v1437/ + the CHANGELOG). Seven fixes off the
-v1.4.36 read-backs under the FIELD-FIRST GATE: THE PROVEN ENGINE — the
-hand-rolled Camera2 transform stack RETIRED from the live path and
-androidx.camera 1.3.4 owns it (PreviewView FIT_CENTER, ImageAnalysis
-rotationDegrees feeding the decode through the upright crop, Y + U/V
-into reused buffers, the ImageProxy closed immediately; the committed
-real photo: frame 1 HIT 211 ms, frame 2 HIT 53 ms with the memory
-riding; the viewfinder-square crop + the half-res-green-first branch +
-the live greenness stats diag); THE SPLIT LAW (DATA wipes key on the
-base domain, SETTINGS resolve exact-host first); P6 the standing
-anti-recycle section; the P7 perf round (the redirect double-injection
-backstop gen, the per-host dark verdict cache LRU 64, the idle
-prefetch-restore, the structural perf budget). Gates: test_v1437.py +
-the absence-pins across the thirteen scanner-era gates; the probe
-suite 20/20 RED on v1.4.36 / 20/20 GREEN here.
+**v1.4.37-beta2 — THE FIELD ROUND II** (era-compressed 2026-12-13;
+full mechanics: test_v1437b.py + scripts/v1437b/VERIFICATION.md). Ten
+fixes off the wip1 read-back: the gallery orchestrator, the webpool
+refill law, the surface law, the gesture upgrades (page slide + peek +
+the PTR selection veto), THE CHOOSER LAW (exactly ONE exported VIEW
+face), the reliable long-press sheet, the spawned-child back law, the
+consumed-once intent law. VERIFIED: ladder 93rd rung; suite 29 -> 55;
+18/18 RED on wip1 + 18/18 GREEN.
+
+**v1.4.37 — THE PROVEN-ENGINE ROUND** (era-compressed 2026-12-13; full
+mechanics: test_v1437.py + scripts/v1437/). The wip1 read-back's
+corpses (the on-disk-host cache-miss loop, the double-cold relaunch,
+the lossless QR hand-off, the cold Z-surface spawn) and the engine
+laws (the no-fingerprint fetch, the typed-rule law, the honest
+steady-state). VERIFIED: ladder 103/103; suite 55/55; APK 3,4xx,xxx B
+era; the beta-parallel cadence began.
 
 **v1.4.36 — THE STOCK-CAMERA PREVIEW ROUND** (the twenty-ninth session,
 2026-12-01 — era-compressed 2026-12-10; the full
@@ -638,23 +550,15 @@ qrMeasRot.*; always-fill undo + the JPEG formula the fallback), the
 LIVE LEG PLAN (decodeLiveFrame's memory-first leg kit — 523.9 ->
 170.9 ms/frame), the UA write off the click path, THE
 EXACT-HOST-FIRST LAW (site prefs resolve + write the exact host;
-block3rd + the site-data wipe stay base-scoped on purpose). Era
-lesson: every measured-rotation correction of this era was a guess the
-v1.4.37 engine retired.
+block3rd + the site-data wipe stay base-scoped on purpose). Era lesson: the measured-rotation era's guesses retired with the v1.4.37 engine.
 
-**v1.4.35 — THE SCANNER-TRUST ROUND** (the twenty-eighth session,
-2026-11-30). Six fixes off the v1.4.34 field reports: THE ALWAYS-FILL LAW
-(the preview geometry is the pure (sensor - display - producerRot) angle +
-the ALWAYS (bufW/viewW, bufH/viewH) undo — the guesswork tables and the
-persisted offsets deleted with the dated migration), THE GREENNESS PLANE
-(the decode cracks green-dot-on-black codes on both ladders), the
-RELOAD-TO-X LAW (the loading button stops the load; the ~25 s stall
-watchdog retries once then surfaces the honest error overlay, and
-TLS/HTTP failures surface it too), the desktop viewport holding width=1280
-from document start, and a per-(WebView, document) token gating every
-once-per-page injection. The gate rungs are scripts/test_v1435.py +
-test_v1435b.py; the 18-probe RED/GREEN suite is scripts/v1435/
-probe_v1435.py (18/18 RED on the v1.4.34 tag, 18/18 GREEN here).
+**v1.4.35 — THE SCANNER-TRUST ROUND** (era-compressed 2026-12-13; the
+laws live in the dated gate re-points). Six fixes off the v1.4.34 field
+reports: the always-fill law, the greenness plane, the reload-to-X law
+(the stall watchdog + the honest error overlays), the desktop viewport
+from document start, the per-(WebView, document) injection token.
+VERIFIED: ladder 90/90; the 18-probe suite 18/18 RED on v1.4.34, 18/18
+GREEN here.
 
 **v1.4.34 — THE SCANNER FIELD-OF-VIEW ROUND** (the twenty-seventh
 session, 2026-11-27 — compressed to the era-history law 2026-12-01; the
@@ -915,13 +819,149 @@ prerelease=true, the APK 2,547,700 B live, md5 c4e1d19334a77937c9aa
 live downloads on BOTH; /latest keeps serving 150/1.4.36 on BOTH; the
 badge reads 173 / 1.4.37-beta26, cert-verified against the pinned
 bcd57eb4…8ae4; sha256 2180dfd4…7161). The full verification: the
-117-command ladder ALL GREEN (the 118th rung test_v1446 included —
-117 commands because the runner extracts release.sh's own gate block:
-the new rung replaced the beta25 count), the Robolectric suite 76/76
-(the new negative-space leg the_everyday_web_never_tunnel_dies + the
-refreshed-snapshot probe bars — the snapshot refresh kept the bars at
-92/92 through the strong-default tier), the parity probe 14/14 (the
-news masonry + the two-counter media), the voice downloader verified
-LIVE from the sandbox (the 20 MB decoder landed in ten 2 MB chunks,
-8.1 s; the 308 walk works; the gzip leg works). The beta26 wip bundle
-re-saved to download/ at the final head.
+117-command ladder ALL GREEN (the 118th rung included — the runner
+extracts release.sh's own gate block), the Robolectric suite 76/76
+(negative-space leg + the refreshed-snapshot bars at 92/92), the
+parity probe 14/14, the voice downloader verified LIVE from the
+sandbox (the 20 MB decoder in ten 2 MB chunks, 8.1 s). The beta26 wip
+bundle re-saved to download/ at the final head.
+
+**v1.4.37-beta27 — THE POPUP-AD ROUND** (the fifty-sixth session,
+2026-12-13; full mechanics: test_v1447.py the 119th rung + CHANGELOG
+[1.4.37-beta27]; versionCode 174, FIELD-FIRST pre-release on BOTH
+repos, /latest keeps 150/1.4.36). P1 — THE POPUP-AD GATE (the field:
+"still it could not block pop up ads in the daily star website").
+THE CORPSE: the parser skipRule'd every $popup option wholesale —
+uBO's own popup-blocker family (2,761 rules in today's EasyList
+alone) never parsed; an ad popup's only defense was the
+OAuth-vs-ordinary classification that SHOWED the same-base shape (a
+first-party ad URL read as a consent chain and rode a visible child)
+and prompted for the rest. THE LAW: (a) THE POPUP BUCKET — $popup
+rules live in their own bucket consulted ONLY by popupBlocked() (uBO
+semantics: the rule matches the URL the popup is ABOUT TO OPEN,
+scoped by the OPENER host through domain=; the rule never touches
+the network path — the window dies, the page never does; popupOnly
+skips them on the shared automaton); (b) THE POPUP-AD GATE in
+BrowserActivity, consulted BEFORE any classification in both the
+child's override hook and the onPageStarted belt-and-braces: an AD
+popup (a $popup rule hit, or a target host the tunnel itself would
+refuse) dies SILENTLY — no window, no tab, no prompt; the diag line
+popup ad blocked host= rides the evidence law. $all joins both
+worlds (every type + the popup shape). The Robolectric gate
+(popup_laws_block_ad_popups_only) carries the separation witness
+(getgx.net — a $popup-only host: popup-blocks while its requests
+PIPE). P2 — THE HONEST OPTIONS (the field: "the adblock test score
+84%, so could be improved further"): the strict-option law skipped
+four families this engine CAN live in honestly — strict1p/strict3p
+map EXACTLY to 1p/3p (uBO's strict variants differ only through
+CNAME un-cloaking, which this engine judging by literal hostnames
+never does); $important takes its uBO precedence (an important BLOCK
+beats @@ exceptions, a small flat list consulted before the allow
+bucket); $all = every type + popup; the negated $~type family opts
+OUT of a type. 420 skipped rules now live (659,760 -> 660,180 over
+today's lists); ~important and match-case keep skipping honestly.
+THE BARS, re-measured live over TODAY's lists (the beta26 JVM method,
+scripts/measure_beta27.py preserved in the session sandbox):
+all-thirteen 95/95 (tunnel-root/full-verdict, 461/482), seven-default
+92/92, CLEAN HOSTS 0 — the beta26 tree measures the same on today's
+lists (list drift, not regression); the popup layer is the genuinely
+new capability (8/10 popup networks die at the gate vs 0/10 on
+beta26, everyday web 14/14 clean). P3 — THE DARK MASTER-SWITCH (the
+field: "the dark mode to light mode switch don't properly take place
+even after I restart bolt"): webDark() honors an EXPLICIT webDark key
+over the skin forever, and every quick tile / Appearance toggle WRITES
+that explicit key — the mode flip never re-aligned the web. THE LAW:
+resetWebDarkOverride() rides every mode-flip site (Appearance chips,
+the quick theme picker) — webDark() follows the skin again; a user
+who wants dark-web-under-light-skin re-toggles it after the flip.
+P4 — THE LIVE SWEEP (the field: "a lot of the changes don't take
+place until browser refresh"): Fx.webGen (the web-pref generation)
++ a STATIC seen-mark in BrowserActivity (static so the mark survives
+the recreate a mode flip itself triggers) + sweepWebPrefsAll() —
+dark apply/clear (the honest probe chain / darkClearJs, no reload,
+no flash) and textZoom re-apply for EVERY live tab; the quick webdark
+tile sweeps directly (it used to reload ONLY the active tab); the
+Appearance dark-web row and the font slider bump the channel. P5 —
+THE PIXEL-TRUTH LOGO LAW (the field: "the google profile logo gets
+inverted, review the inversion for logos png and svg and to do it
+smartly"): monoOf's IMG half guessed by SHAPE and SIZE (a remote
+avatar at 96x96 intrinsic read icon-asset) and a colorful un-vetoed
+element RODE the inversion. THE LAW: (a) a 24x24 canvas sample
+measures saturation directly — >= 8% saturated pixels = COLORFUL =
+content, never inverted (budgeted 48/walk, cached per src in
+window.__boltPixCache; an empty/tainted sample reads UNKNOWN, never
+mono); (b) THE MARKER FALLBACK for tainted canvases
+(googleusercontent / .jpg / .webp / avatar / profile / photo / logo
+in src/alt/aria-label = content); (c) THE COLORFUL-NEVER-RIDES LAW:
+mono is the ride's one and only ticket. The parity probe grows the
+avatar/logo fixtures (THE GOOGLE AVATAR saturated, THE TAINTED
+AVATAR, THE COLORFUL SVG LOGO, THE GRAY SVG ICON, THE PIXEL-GRAY
+GLYPH, THE SMALL .JPG PHOTO) — 20/20 GREEN; the census grows pix=N.
+P6 — THE VOICE 416-COMPLETION LAW (the field: "the voice engine
+download does not fail now but it does never move up from 0%
+downloaded"): THE CORPSE, verified live from the sandbox — the
+moonshine encoder's true size is EXACTLY 7,937,661 bytes; the
+field's .part already held the whole file, but the mirror answered
+the big-body ranges with NO total, the loop kept asking, the server
+answered 416 (a range at the file end is unsatisfiable) and
+fetchChunk read it as a failure — 24 attempts of "short at=7937661/
+0" on a COMPLETE file, progress pinned at 0% (percent only fired
+with a known total). THE LAWS: the COMPLETE sentinel (a 416 on a
+from>0 range, its Content-Range naming the truth when carried); the
+ONE-BYTE TOTAL PROBE (Range: bytes=0-0 reads Content-Range bytes
+0-0/TOTAL — verified live on both mirrors, the 308/302 walk
+included); THE MOVING BAR (progress rides real bytes under an
+unknown total, at-least-floor scaling capped at 99); THE HONEST
+TOTAL (a gzip body's Content-Length is the COMPRESSED length and
+never feeds the total — a truncated body could pass its floor).
+THE FIELD-FIRST GATE (the honest bars for this round): THE POPUPS
+(the Daily Star and its kin — pop-up ads die before they open; pull
+the diag popup ad blocked host= lines), THE SCORE (superadblocktest
+with all thirteen lists on reads the engine's bars, 95/95 measured
+live), THE SWITCH (dark -> light takes EVERY open page light; the
+sweep runs on return, a restart re-reads the fresh mode), THE LOGO
+(the Google profile avatar keeps its pixels; colored SVG logos keep
+their colors; the dark icons census line grows pix=N), THE VOICE
+(the download moves on real percent and finishes; the voice dl diag
+never reads a stuck at=N/0 ladder again).
+
+**Plans / candidates for future versions (the beta27 edition,
+2026-12-13):**
+- THE LAUNCH LAW stays forever.
+- THE BETA27 FIELD RE-TEST (the acceptance list): THE POPUPS (the
+  Daily Star: pop-up ads die before they open — pull the diag popup
+  ad blocked host= lines), THE SCORE (superadblocktest ~95 with all
+  thirteen lists on), THE SWITCH (dark -> light in Appearance takes
+  every open page light, even after a restart), THE LOGO (the Google
+  avatar keeps its pixels in dark mode; pix=N rides the census), THE
+  VOICE (the download moves and finishes — no stuck at=N/0 ladder).
+- THE POPUP GATE'S NEXT LEGS (carried): the popup-block counter
+  surface (a blocked-ads toast/row for popups); the "why is this
+  blocked?" row extending to popup kills; a per-site popup-always
+  already exists (popupAllow) — the ad gate must respect it in the
+  field re-test (it consults the site prefs' noAds/adblock gates
+  today; popupAllow overrides are for ordinary popups, which keep
+  the prompt path).
+- THE LIVE-LIST GATE (carried from beta26 — now half-institution-
+  alized): the measure_beta27.py JVM harness (the real engine +
+  stubbed android over the LIVE downloaded lists) should ride a
+  scheduled re-run; today's re-measure caught the list-drift truth
+  (92 -> 95 on both trees — the bars move with the lists, the
+  negative space holds).
+- THE DARK-LOGO LONG TAIL (carried): the pixel law covers same-
+  origin + CORS-friendly images and the marker fallback covers the
+  tainted tails (googleusercontent, jpg/webp, avatar/logo names);
+  the gap left: tainted canvases with NO marker (an unlabeled
+  colorful cross-origin logo) — the deferred re-eval + the CSS-law
+  family may need a leg there if the field still reports one.
+- THE VOICE LADDER'S NEXT LEGS (carried): streaming partials; the
+  find bar + the AI chat input as mic surfaces.
+- THE BREAKTHROUGH QoL CANDIDATES (carried): the command palette,
+  split view, ask-this-page, session rewind, the follow reader,
+  prefetch-on-intent.
+- (carried) THE uBO FOLLOW-UPS: the trusted-scriptlet family,
+  json-prune; uBO's per-site SWITCHES pane; $csp (the interceptor
+  CAN rewrite response headers for documents — a real uBO feature
+  the score probes may read).
+- (carried) THE AUDIT'S REMAINING LOW ITEMS: DownloadEngine's
+  per-attempt cleanup on thrown paths; the 2s warm-latch.

@@ -268,8 +268,25 @@ android {
         // beta24 fold (the tunnel-block round rides this release —
         // beta24 never shipped separately).
         // Full mechanics: scripts/test_v1445.py (the 117th rung).
-        versionCode 173
-        versionName "1.4.37-beta26"
+        // v1.4.37-beta27 (the 119th rung: test_v1447.py): THE POPUP-AD
+        // ROUND — uBlock's $popup family parsed (a dedicated popup bucket,
+        // consulted by the popup gate BEFORE any OAuth/ordinary
+        // classification: an ad popup dies silently, no window, no tab,
+        // no prompt — the Daily-Star corpse) + THE HONEST OPTIONS
+        // (strict1p/strict3p, $important precedence, $all, the negated
+        // $~type family — 420 rules the strict-option law used to skip
+        // now live; the bars hold 92/95 with clean hosts 0) + THE
+        // DARK MASTER-SWITCH (a mode flip re-aligns the web; the live
+        // sweep applies dark/font changes to every open tab without a
+        // refresh) + THE PIXEL-TRUTH LOGO LAW (a 24x24 canvas sample:
+        // colorful = content, never inverted — the Google profile
+        // avatar corpse; the parity probe carries the avatar/logo
+        // fixtures) + THE VOICE 416-COMPLETION LAW (the encoder's own
+        // size 7,937,661 B was complete on disk while the ladder burned
+        // 24 attempts at 416s reading "short at=7937661/0" — the
+        // complete signal, the one-byte total probe, the moving bar).
+        versionCode 174
+        versionName "1.4.37-beta27"
         // v1.3.73 — THE SIZE LAW (user-set): the base APK must stay super
         // light (≤ 5-6 MB). v1.3.72 shipped ML Kit's bundled OCR models and
         // hit 23.4 MB — that is out of budget. OCR is now on-demand

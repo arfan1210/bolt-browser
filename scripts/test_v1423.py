@@ -81,9 +81,9 @@ st_code = strip(st)
 ar_code = strip(ar)
 
 print("V0 — version + changelog")
-need(re.search(r"versionCode\s+173\b", gradle) is not None, "versionCode 173")
-need(re.search(r'versionName\s+"1\.4\.37-beta26"', gradle) is not None,
-     'versionName "1.4.37-beta26"')
+need(re.search(r"versionCode\s+174\b", gradle) is not None, "versionCode 174")
+need(re.search(r'versionName\s+"1\.4\.37-beta27"', gradle) is not None,
+     'versionName "1.4.37-beta27"')
 need("<item>1.4.23|" in strings, "the 1.4.23 About-changelog entry landed")
 need("the release now verifies the app OPENS" in strings,
      "the changelog tells the user the launch-verification law honestly")
@@ -122,7 +122,7 @@ need("function rescuePass(){" in mh and "function darkImgEl(el)" in mh
 need("rCand<240&&rSave<80" in mh and "rCanvas>=40" in mh,
      "the rescue is bounded (240 candidates / 80 rescues / 40 canvas samples)")
 need("window.__boltDarkCount=cnt" in mh
-     and "var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0};" in mh,  # v1.4.24 re-point (2026-11-21): the census grew the mono field (the monochrome-glyph law)  # v1.4.25 re-point (2026-11-21): +fi (the font-icon glyph count — the FA-hamburger read-back)  # v1.4.26 re-point (2026-11-21): +late/keep (the deferred-IC + contrast-preserve read-backs)
+     and "var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,pix:0};" in mh,  # v1.4.24 re-point (2026-11-21): the census grew the mono field (the monochrome-glyph law)  # v1.4.25 re-point (2026-11-21): +fi (the font-icon glyph count — the FA-hamburger read-back)  # v1.4.26 re-point (2026-11-21): +late/keep (the deferred-IC + contrast-preserve read-backs)  # v1.4.37-beta27 re-point (2026-12-13): +pix (the pixel-sampled count — the logo/avatar round's read-back)
      "the census publishes window.__boltDarkCount")
 need("function clampCss(c,gl){" in mh   # v1.4.26 re-point (2026-11-21): the 153 corpse replaced by the contrast-aware target
      and "if(y<=153)return null;" in mh
