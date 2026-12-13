@@ -700,247 +700,32 @@ COMPLETE on disk while the ladder burned 24 attempts at 416s; the
 COMPLETE sentinel + the one-byte total probe + the moving bar).
 versionCode 174.
 
-**Plans / candidates for future versions (the beta27 edition,
-2026-12-13):**
-- THE LAUNCH LAW stays forever.
-- THE BETA27 FIELD RE-TEST (the acceptance list): THE POPUPS (the
-  Daily Star: pop-up ads die before they open — pull the diag popup
-  ad blocked host= lines), THE SCORE (superadblocktest ~95 with all
-  thirteen lists on), THE SWITCH (dark -> light in Appearance takes
-  every open page light, even after a restart), THE LOGO (the Google
-  avatar keeps its pixels in dark mode; pix=N rides the census), THE
-  VOICE (the download moves and finishes — no stuck at=N/0 ladder).
-- THE POPUP GATE'S NEXT LEGS (carried): the popup-block counter
-  surface (a blocked-ads toast/row for popups); the "why is this
-  blocked?" row extending to popup kills; a per-site popup-always
-  already exists (popupAllow) — the ad gate must respect it in the
-  field re-test (it consults the site prefs' noAds/adblock gates
-  today; popupAllow overrides are for ordinary popups, which keep
-  the prompt path).
-- THE LIVE-LIST GATE (carried from beta26 — now half-institution-
-  alized): the measure_beta27.py JVM harness (the real engine +
-  stubbed android over the LIVE downloaded lists) should ride a
-  scheduled re-run; today's re-measure caught the list-drift truth
-  (92 -> 95 on both trees — the bars move with the lists, the
-  negative space holds).
-- THE DARK-LOGO LONG TAIL (carried): the pixel law covers same-
-  origin + CORS-friendly images and the marker fallback covers the
-  tainted tails (googleusercontent, jpg/webp, avatar/logo names);
-  the gap left: tainted canvases with NO marker (an unlabeled
-  colorful cross-origin logo) — the deferred re-eval + the CSS-law
-  family may need a leg there if the field still reports one.
-- THE VOICE LADDER'S NEXT LEGS (carried): streaming partials; the
-  find bar + the AI chat input as mic surfaces.
-- THE BREAKTHROUGH QoL CANDIDATES (carried): the command palette,
-  split view, ask-this-page, session rewind, the follow reader,
-  prefetch-on-intent.
-- (carried) THE uBO FOLLOW-UPS: the trusted-scriptlet family,
-  json-prune; uBO's per-site SWITCHES pane; $csp (the interceptor
-  CAN rewrite response headers for documents — a real uBO feature
-  the score probes may read).
-- (carried) THE AUDIT'S REMAINING LOW ITEMS: DownloadEngine's
-  per-attempt cleanup on thrown paths; the 2s warm-latch.
+**Plans / candidates for future versions (the beta27 edition, 2026-12-13 — COMPRESSED 2026-12-13 under the 60 KB law; every carried item lives on in the beta28/beta29 editions below):** the launch law, the beta27 field re-test (the popups/score/switch/logo/voice acceptance list), the score long tail, the dark long tail, the voice legs, the QoL candidates, the uBO follow-ups, the audit low items.
 
-**THE PUBLISHED STATE (the beta27 addendum):** the pre-release is LIVE
-on BOTH repos (SOURCE id 480273064 + RELEASES id 480273105, both
-prerelease=true, the APK 2,548,924 B live, md5 70db083c…bc6e7
-byte-identical on the download-backs AND the anonymous live downloads
-on BOTH; /latest keeps 150/1.4.36 on BOTH; badge 174 / 1.4.37-beta27,
-cert-verified against the pinned bcd57eb4…8ae4). The full
-verification: the 118-command ladder ALL GREEN (the 119th rung
-test_v1447 included), the Robolectric suite 77/77 (the popup-law
-gate: the popup networks block, the everyday web never does, the
-getgx.net separation witness pipes), the parity probe 20/20 (the
-avatar/logo fixtures), the live-list bars (all-thirteen 95/95,
-seven-default 92/92, clean hosts 0, popup networks 8/10 vs 0/10 on
-beta26), the voice corpse verified live (the encoder's exact size
-7,937,661 B, the 0-0 probe, the 416-complete). The era rows
-compressed to hold the 60 KB law; the beta23-25 gates re-pointed with
-dated notes (the census pix tail, the tri-state ridesFlip, the qsTap
-window 3600->4000). The beta27 wip bundle re-saved to download/ at the
-final head.
-
-**The beta28 round (2026-12-13) — THE WARM-LAW session (the field's
-report verbatim: "Adblock score still at 84% only. Also I noticed that
-the adblocks take a while to load, when I started the test first time
-very fast this time, the score was below 10% initially and then reached
-61% by end. Then the next re-tests all scored 84%" + the shorts-script
-lag + the voice download failure + no ask + the song search ask + the
-Google autofill miss + the DIU portals' force-dark miss + the Google
-avatar's weird colour + the site-dark switch not lifting + the scheme
-ask + the undo-toast size + the thanos check + the wider-diag ask).**
-
-P1 — THE WARM LAW (the below-10% first-test corpse): THE CORPSE, three
-legs — (a) FilterEngine.warmAsync only ever ran in
-BrowserActivity.onCreate, so the ~660k-rule parse started only after
-the whole activity UI had built and the first navigation raced it
-through an unready engine (the first superadblocktest of a session
-read single digits, climbing as rules landed); (b) THE ALLOW-WINDOW:
-load() flipped ready=false at the TOP of every reload (the v1.4.20
-crash-proof law's own choice) — every list toggle, every Update-all,
-every first-run progressive re-warm piped EVERYTHING for the whole
-parse (seconds); (c) the parse itself paid text.split("\n") — a
-~660k-entry String[] allocated before the first rule parsed. THE LAWS:
-the process-start warm (BoltApp.onCreate — the parse thread exists
-the moment the app object does; BrowserActivity's warm stays,
-idempotent), THE SIDE-BUILD (every load parses into a fresh Build
-holder while the LIVE containers keep serving the previous complete
-build until publish() swaps them under the monitor — the volatile
-ready/generation writes after publish are the JMM release that
-publishes the new containers to the lock-free match path; the
-allow-window is retired, and the v1.4.20 Peter-Lowe floor scopes to
-the EMPTY first load — a mid-parse crash keeps the OLD rules serving,
-an upgrade over the old clear-to-floor), THE FAST LINE WALK (an
-index-based slicer, zero intermediate arrays), THE READY DIAG (one
-line per load: filters ready rules=N ms=N gen=N — the next field
-report names the moment the engine went ready), and THE 72h
-AUTO-UPDATE (lists older than 72h refresh on an unmetered network, at
-most one attempt per day, guard-checked + atomic like Update all; the
-field's aged lists drift the score down — they now stay fresh). P1b —
-THE USERSCRIPT DOCUMENT-START REGISTRATION (the shorts corpse: "the
-script i use to hide youtube shorts sometimes load slower and shorts
-render. The shorts go away after some reloads"): the start-phase
-scripts rode the Java onPageStarted eval — an evaluateJavascript that
-lands seconds into the page, AFTER the page's own scripts rendered
-the shorts (a warm reload lands earlier — "after some reloads",
-exactly). The no-bridge @grant-none scripts now ride the SAME
-addDocumentStartJavaScript the cosmetic payload rides (Chromium
-injects BEFORE the page's first script — the hider beats the renderer
-to the DOM every load); the GM-needing scripts keep the eval path
-(the per-document token the registration cannot mint) and the
-__BOLT_US uuid guard dedupes whichever ran first; the payload is
-gated to the top frame (the eval path's exact main-frame semantics).
-
-P2 — THE VOICE ROUND (the field: "The voice engine now again says
-download failed. Also does not ask if to download or use the built in
-voice to text search. Also Add the ability to search for songs using
-the voice"): (a) THE BACKOFF LAW — the ladder retried a dead
-mirror as fast as the loop could open sockets, so a rate-limiting
-mirror answered 429/5xx to the hammer and burned all 24 attempts in
-seconds ("Download failed"); the polite ladder waits 500ms growing to
-4s between failed legs, and every dead leg names the HTTP code + the
-mirror in the diag (voice dl <file> <why> code=N via=host); (b) THE
-ASK-FIRST LAW — the missing-model state offers BOTH roads up front:
-Download Bolt's on-device engine, or the built-in-voice pill (Tier A
-re-armed directly, zero downloads — the choice is the user's every
-time); (c) THE SONG LEG — the mic sheet's Song button delivers the
-transcript to the music search (music.youtube.com/search?q= — a
-normal navigation); the tier diag lines (voice tier start
-engine=/download-offer/built-in pick) ride the evidence law.
-
-P3 — THE AUTOFILL VERIFY (the field: "The google password autofil
-does not fill in the password even after pressing on it"): THE
-SET-VERIFY LAW (a fill that the page's framework reverts gets ONE
-full-event retry — focus + keydown + the native setter + keyup — and
-the read-back gates the verdict), THE ALWAYS-FRESH FOCUS LAW
-(__boltPwFocused names the CURRENT field on every login-field focus
-— the old code only wrote it at the disarmed->armed transition, so a
-password step following an email step inside one armed group filled
-the USERNAME into the email field while the password sat empty — the
-google-sign-in shape exactly), and THE PRESS/GATE EVIDENCE (the chip
-tap logs pw fill press host= before the unlock gate; the gate logs
-which leg ran — a report with no press line says the tap never
-landed, a press with no fill after it names the gate as the eater).
-
-P4 — THE DARK ROUND, three laws: (a) THE EXACT-HOST DARK LAW — the
-round's GOLDEN CORPSE, both halves of the dark complaints in one
-read: the site sheet WRITES the per-site "dark" entry under the
-EXACT host (the v1.4.36 exact-host-first law's write side) while
-runWebDarkPass/sweep/darkCacheKey all resolved by BASE domain — the
-entries were NEVER read: a site-dark ON under a global-OFF never
-fired (THE DIU BLC + student portal that would not darken) and a
-site-dark OFF under a global-ON never lifted (THE google search
-that would not go light after the user switched the site off). The
-resolver now walks the FULL host through Prefs.siteBool's own
-exact-first ladder; the site sheet's Dark site toggle applies LIVE
-(applySiteDarkNow — invert now / clear now + the verdict-cache drop,
-no reload); a dark-OFF host clears any stale inversion at the commit
-pass with its own diag (dark off <host> (site)); (b) THE
-EXACT-COUNTER LAW (the avatar's weird colour: the root filter is
-F = invert(1) hue-rotate(180deg) contrast(1.05) and the old media
-counter C = invert(1) hue-rotate(180deg) — F(C(p)) is NOT identity:
-invert and hue-rotate do not commute, a residue hue shift rode every
-protected photo, and the 1.05 contrast rode them too. Every counter
-now carries the EXACT inverse F^-1 = contrast(0.9524)
-hue-rotate(-180deg) invert(1) — the CSS list applies in order and
-F.F^-1 = identity EXACTLY (contrast is affine around the 0.5 pivot,
-1.05 x 0.9524 = 1; the hue rotations cancel as matrices; invert
-squared is the identity); the media-under-two-counters restore
-(__boltMC) became F itself (root F x NI F^-1 x DK F^-1 x MC-F =
-identity), and the input island's un-invert is F^-1 too — the
-field's own paints land at their face value); (c) THE SCHEME ASK
-(the field verbatim: "not asking the website for it's built in dark
-mode availability before falling back to inversion"): a doc-start
-matchMedia patch — when dark is ON for the host and the WebView's
-real scheme reads light, matchMedia('(prefers-color-scheme: dark)')
-reports dark for the site's own JS theme checks (a stubbed MQL; the
-listener arms are silent no-ops; the CSS-level @media scheme rides
-the renderer's real scheme untouched — the honest half). The site's
-built-in dark ACTIVATES itself — its real colors, its avatars — and
-the commit probe's native-site branch honors it before any
-inversion.
-
-P5/P6/P7 — THE QoL + EVIDENCE ROUND: THE UNDO-TOAST THICKNESS LAW
-(the field: "can sometimes take up half of screen for huge urls…
-standardise the size to be around as thick as a tab at most" — the
-snackbar message NEVER wraps: one line, middle-ellipsized, the pill
-stays tab-thick), THE SNAP EVIDENCE (the field: "the thanos snap
-disintegrate effect might be not working properly" — every real run
-writes snap sheet parts=N / snap bars armed and every skip names its
-reason: snap skip reason=empty|cooldown — the next report reads the
-dead leg in one look), and THE WIDER DIAG LENS (the round's ask:
-"improve the diagnostics capability" — filters ready rules=N ms=N
-gen=N, voice tier …, userscript docstart host=, dark off <host>
-(site), pw fill press/gate=…, snap … — the field's next diagnostic
-export names the truth on its own).
-
-**Plans / candidates for future versions (the beta28 edition,
-2026-12-13):**
-- THE LAUNCH LAW stays forever.
-- THE BETA28 FIELD RE-TEST (the acceptance list): THE WARM (a fresh
-  session's first superadblocktest run should NOT read single digits
-  — pull the filters ready rules=N ms=N line and compare the test
-  start against it; the re-tests should hold the 84%+ and climb with
-  fresh lists), THE SHORTS (the userscript docstart host=youtube.com
-  line + the shorts never render first, no reloads needed), THE
-  SWITCH (site-settings Dark site OFF lifts google search's dark on
-  the spot; Dark site ON darkens the DIU portals under a light app),
-  THE AVATAR (the Google profile picture keeps its EXACT colors in
-  dark mode — the counter math is identity now), THE SCHEME (a
-  scheme-aware site self-darkens when Bolt's dark is on for it), THE
-  VOICE (the download finishes through the backoff ladder — the diag
-  names code+mirror if not; the choice row offers the built-in; the
-  Song button searches the music), THE AUTOFILL (google sign-in
-  fills — the pw fill press/gate/fill chain in the diag names the
-  eater if not), THE UNDO PILL (one line tall on a huge URL), THE
-  SNAP (the snap lines fire on every close when the tier is Snap).
-- THE WARM LONG TAIL (carried): a serialized engine snapshot (persist
-  the compiled buckets, skip the parse on a warm start) if the ready
-  ms still reads slow on the low-end field after this round; the
-  per-list progressive publish (readiness per landed list) is the
-  deeper cut.
-- THE SCORE LONG TAIL (carried): the path-shape rules cannot be
-  enforced at the tunnel for https (CONNECT carries no path) — the
-  honest ceiling for the probe class; the live-list JVM re-measure
-  harness should ride a scheduled re-run (the list-drift truth: the
-  bars move with the lists, and the auto-update keeps the field's
-  lists young).
-- THE DARK LONG TAIL (carried): the CSS-level prefers-color-scheme
-  lever (a per-WebView context wrapper with an overridden uiMode —
-  heavy surgery, only if the JS-side ask leaves the field reporting
-  the CSS half); the dark-cache TTL (the 64-entry verdict cache holds
-  a host's verdict for the session — a site that flips its own theme
-  between visits re-probes on the cache-heal leg only).
-- THE VOICE LADDER'S NEXT LEGS (carried): streaming partials; the
-  find bar + the AI chat input as mic surfaces; the song search could
-  grow a recognizer door (a hummed query is not a name).
-- THE BREAKTHROUGH QoL CANDIDATES (carried): the command palette,
-  split view, ask-this-page, session rewind, the follow reader,
-  prefetch-on-intent.
-- (carried) THE uBO FOLLOW-UPS: the trusted-scriptlet family,
-  json-prune; uBO's per-site SWITCHES pane; $csp.
-- (carried) THE AUDIT'S REMAINING LOW ITEMS: DownloadEngine's
-  per-attempt cleanup on thrown paths; the 2s warm-latch.
+**v1.4.37-beta28 (era row, compressed 2026-12-13 under the 60 KB
+law; full mechanics: test_v1448.py the 120th rung + CHANGELOG
+[1.4.37-beta28])** — THE WARM-LAW ROUND: the process-start warm
+(BoltApp.onCreate) + THE SIDE-BUILD reload (the live containers keep
+serving the previous complete build while a fresh Build parses — the
+allow-window retired, the crash floor scoped to the empty first load)
++ the fast line walk + the 72h list auto-update + the ready diag
+line; THE USERSCRIPT DOCUMENT-START REGISTRATION (the @grant-none
+start scripts ride the cosmetic payload's addDocumentStartJavaScript
+— the shorts hider beats the page's own scripts, no reloads needed);
+THE EXACT-HOST DARK LAW (the round's golden corpse: the site sheet
+WROTE the exact host while the dark pass resolved by BASE domain —
+the portals that would not darken and the Google page that would not
+go light are one corpse) + the live site-dark toggle + the
+off-clear law; THE EXACT-COUNTER CSS (every counter carries the EXACT
+inverse F^-1 = contrast(0.9524) hue-rotate(-180deg) invert(1) — the
+composition is identity, the avatar keeps its true pixels); THE
+SCHEME ASK (a doc-start matchMedia patch answers the site's own
+dark-mode questions before inversion); THE VOICE ROUND (the polite
+backoff ladder + the per-leg code/mirror diag + the ask-first choice
+row + the Song search leg); THE AUTOFILL VERIFY (the s0 native-setter
++ the read-back retry + the always-fresh focus + the press/gate
+evidence); the undo-toast one-line thickness law; the snap evidence
+lines; the 120-rung gate. versionCode 175.
 
 **THE PUBLISHED STATE (the beta28 addendum):** the pre-release is LIVE
 on BOTH repos (SOURCE id 480369414 + RELEASES id 480369471, both
@@ -961,3 +746,178 @@ re-pointed with dated notes (the exact-host resolver, the set-verify
 s0 shape, the side-build bb. writes, the exact-counter lists, the
 popup field's final drop). The beta28 wip bundle re-saved to
 download/ at the final head.
+
+**The beta29 round (2026-12-13) — THE WRITE-PATH + TEXT-TRUTH session
+(the field's report verbatim: "the dark mode seems mostly good but there
+are occasional problem in inversion of font colours. Like the black texts
+stay black on the dark inverted background. I want it to happen faster
+and work better where it does not. Auto fill ups of account and
+passwords still don't happen when logging in. The websites seem to take
+a bit long to load, see if you can optimize performance and speed more.
+And for the voice engine, it still fails to download. And the buttons on
+the voice option are not well organised/designed and look out of place
+and ugly. Like the music, download buttons don't fit in the wave box and
+come out." + the adblock verdict "the adblock seems good" — the first
+field GOOD the engine ever read — plus the diagnostics export with the
+voice-dl FileNotFoundException pair).**
+
+P1 — THE VOICE WRITE CORPSE (the round's golden corpse, found in the
+diag the beta28 evidence law built): the diag read `voice dl
+onnx/encoder_model_quantized.onnx write=FileNotFoundException` — the
+downloader minted its .part files under a DOT-PREFIXED name
+(`File(dir, "." + rel + ".part")`), so the two onnx/* bodies landed
+their parts inside a HIDDEN `dir/.onnx/` directory while the FINAL
+rename targets `dir/onnx/…` — a directory NO code path ever created.
+The rename failed on the absent parent and the byte-copy fallback
+threw FileNotFoundException: a COMPLETELY downloaded body died at the
+very last move, every time, every onnx file, ready() never passed —
+four straight betas of "download failed" over a one-line naming
+choice. THE LAWS: the .part rides the FINAL file's own directory
+(its parentFile mkdirs() then creates dir/onnx/ for both names), the
+final parent gets an explicit mkdirs() belt before the move, and the
+beta28 dot-names (the hidden .onnx/ dir, the flat .config.json.part
+files) leave the disk once in pruneLegacy. THE LESSON (recorded for
+every future file-mover): a temp-name minter that REWRITES the path
+also rewrites the DIRECTORY — verify the rename target's parent exists
+on the same line the part name is chosen.
+
+P2 — THE TIDY VOICE CARD (the field: "the buttons on the voice option
+are not well organised/designed and look out of place and ugly. Like
+the music, download buttons don't fit in the wave box and come out"):
+the beta28 card shoehorned a "♪ Song" pill into the action row at
+weight 0.72 beside Cancel and Done — on a 82%-width dialog the three
+pills crushed each other and the labels spilled. THE LAWS: (a) the
+Song action rides INSIDE the wave row — one 44dp round chip at the
+spectrum's right end, beside the audio it acts on; (b) the action row
+carries exactly TWO pills everywhere (Cancel quiet + Done filled) —
+no label ever wraps, no pill ever overflows, the card keeps one shape
+in every state; (c) the download state relabels Done -> Download on
+the same two-pill row, adds the one full-width built-in choice above
+it, and hides the song chip (no transcript exists to route yet).
+
+P3 — THE DARK TEXT-TRUTH LAWS (the field: "occasional problem in
+inversion of font colours. Like the black texts stay black on the
+dark inverted background"). Four corpses, one law-family — media
+counters (F^-1 = face value) held TEXT hostage: (a) THE URL-SHAPE
+SELECTOR: the CSS counter matched the SUBSTRING background-image in
+any inline style — including background-image:none — so a mere RESET
+carved a face-value island (its black text stayed black on the
+inverted page); the selector now matches the url() shapes only (the
+NI walk-pin was already url()-honest — the first-paint half now is
+too). (b) THE SVG-TEXT RIDE: a wordmark/heading drawn as SVG <text>
+glyphs sat under the media counter at face value at ANY size (the
+>64px content veto fired before any glyph test); an SVG whose text
+nodes paint DARK (computed fill luminance < 0.45) is GLYPH CLASS and
+rides the page inversion — black ink flips to white exactly like the
+page's own text; budgeted (<=8 text nodes/svg, <=64 svgs/walk). (c)
+THE CANVAS PIXEL TRUTH: canvas-rendered text (charts, canvas
+headings) had NO walk leg at all; the same 24x24 saturation sample
+the IMG pixel-truth uses, drawn FROM the live canvas — monochrome =
+glyph class = rides (the chart's white ground flips dark and its
+black labels flip white), colorful = content, tainted/blank =
+UNKNOWN = conservative keep. (d) THE CLIP-TEXT RIDE: a
+gradient-clipped heading (-webkit-background-clip:text) paints its
+gradient AS the glyphs; the NI counter parked them at face value
+(dark wordmark glyphs staying dark); the clip-text detector pins the
+IC ride instead. All three legs publish census fields (svt / cvx /
+clip) that ride the dark-icons diag line — the next field report
+reads the legs that fired on its own pages. The node smoke
+(scripts/v1437/smoke_texttruth.js) pins the trio against a mock DOM
+GREEN before any build.
+
+P4 — THE DOCUMENT-START DARK SEED (the field: "I want it to happen
+faster"): the inversion only ever landed at the COMMIT pass — an
+async evaluateJavascript roundtrip AFTER the first visible paint —
+so every repeat visit of a dark host painted LIGHT for a frame or
+two. THE LAW: a host whose SESSION verdict cache already reads LIGHT
+gets the full darkFallbackCss injected at DOCUMENT START (the same
+addDocumentStartJavaScript registration the cosmetic payload rides)
+— dark at the first frame, zero white flash, zero eval roundtrip.
+The darkSmartJs walk stays at commit (it needs the DOM); the
+commit-pass cache branch re-applies the identical style id
+(idempotent no-op). UNKNOWN hosts are NEVER pre-seeded — a
+native-dark site must not be flashed white (the v1.4.17 commit-pass
+law stands). Evidence: `dark docstart seed host=<host>`, deduped
+per host per session.
+
+P5 — THE AUTOFILL AUTO-FILL-UP (the field: "Auto fill ups of account
+and passwords still don't happen when logging in"): the beta28
+verify-and-retry made the FILL honest but the ENTRY was still a chip
+hunt. THE LAW: tapping INTO a login field fills the single saved
+login INSTANTLY (Chrome's own login-form behavior): exactly ONE
+saved entry for the page's own host (SSO iframes included — the
+v1.3.91 page-host law), the unlock gate warm-or-not-needed (a
+device-credential prompt NEVER fires uninvited — a cold gate falls
+to the chip and the user's tap owns the prompt), and ONE auto-fill
+per (WebView, document). Ambiguity keeps the chip path (the account
+picker for multi-entry hosts). Evidence: `pw autofill host=<host>`,
+then the existing verified fill + the visible outcome toast.
+
+P6 — THE RELAY LAW (the field: "The websites seem to take a bit long
+to load"): every allowed byte of every piped request rode an 8 KB
+buffered stream with a 16 KB copy loop through the loopback tunnel —
+4x the syscall count per 64 KB the kernel needs on a heavy page. The
+head streams and the copy array ride 64 KB now, and the CONNECT
+refuse verdict moved AHEAD of the header drain (the probe-happy test
+pages that fire hundreds of CONNECTs stop paying a header read per
+refusal). THE HONEST SCOPE, written down for the next round: the
+remaining perceived slowness on the university portal is
+Cloudflare's own 403 challenge (an external gate, named in the diag
+as http fail code=403) — no Bolt-side lever moves it; the perf nav
+lines (finish=229/811/943 ms on the field's own log) read healthy
+for the connection class, and ftP50=17/P95=20 stayed flat.
+
+P7 — THE GATE + THE PINS: the 121st rung test_v1449.py wired into
+release.sh; the standing sweep repin_gates_1449.py re-pointed 107
+gate files to 176/1.4.37-beta29; the drifted v1420/v1423/v1424/
+v1425/v1426/v1444 pins re-pointed with dated notes (the CANVAS ride
+ladder, the svt/cvx/clip census tails, the url-shape selector);
+versionCode 176; the About entry at [0]; the CHANGELOG section; the
+sandbox recycle was re-paid in the established recipes (the grafted
+JDK 21, Gradle 8.9, the SDK, the android-all i6 jar from the aliyun
+mirror, the 8.9 transforms cache purge — a HALF-eaten gradle-home is
+WORSE than none: the stale transforms metadata poisoned the build
+until purged).
+
+**Plans / candidates for future versions (the beta29 edition,
+2026-12-13):**
+- THE LAUNCH LAW stays forever.
+- THE BETA29 FIELD RE-TEST (the acceptance list): THE VOICE (the
+  download finally COMPLETES — the bar rides to 100 and the tier
+  flips to the on-device engine; the diag carries no
+  write=FileNotFoundException leg), THE CARD (two tidy pills + the ♪
+  chip inside the wave box; the download state keeps the card shape),
+  THE TEXT-TRUTH (a site with an SVG wordmark or a canvas chart reads
+  light-on-dark in Bolt dark — pull `dark icons ... svt=N cvx=N
+  clip=N` and expect nonzero on the glyph-class pages), THE SPEED
+  (a repeat visit of a dark host paints dark at the FIRST frame —
+  `dark docstart seed host=` names it; no white flash between pages),
+  THE AUTOFILL (tap a login field on a single-entry host: it fills
+  instantly with `pw autofill host=` in the diag; the university SSO
+  iframe included), THE LOADS (heavy pages through the tunnel at 64 KB
+  buffers — the field's own feel is the read-back).
+- THE DARK LONG TAIL (carried): the CSS-level prefers-color-scheme
+  lever (the per-WebView uiMode wrapper — heavy surgery, only if the
+  JS-side ask leaves the field reporting the CSS half); the dark-cache
+  TTL; the text-truth long tail — LARGE monochrome PATH-only svg
+  wordmarks (no <text> nodes) still sit in the counter (a fill-walk
+  detector could name them mono; risky for B/W line art — wait for a
+  field report naming the class).
+- THE AUTOFILL LONG TAIL (carried): a load-time auto-fill (no focus
+  needed — Chrome fills at page load; needs an iframe-honest "this
+  document carries a login field" report from the frame relay); the
+  multi-step SPA fill ordering.
+- THE WARM LONG TAIL (carried): a serialized engine snapshot if the
+  ready ms still reads slow on the low-end field.
+- THE SCORE LONG TAIL (carried): the path-shape rules' honest tunnel
+  ceiling; the scheduled live-list re-measure.
+- THE VOICE LADDER'S NEXT LEGS (carried): streaming partials; the
+  find bar + AI chat input as mic surfaces; the hummed-query
+  recognizer door.
+- THE BREAKTHROUGH QoL CANDIDATES (carried): the command palette,
+  split view, ask-this-page, session rewind, the follow reader,
+  prefetch-on-intent.
+- (carried) THE uBO FOLLOW-UPS: the trusted-scriptlet family,
+  json-prune; uBO's per-site SWITCHES pane; $csp.
+- (carried) THE AUDIT'S REMAINING LOW ITEMS: DownloadEngine's
+  per-attempt cleanup on thrown paths; the 2s warm-latch.

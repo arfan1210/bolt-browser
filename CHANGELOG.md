@@ -4,6 +4,126 @@ Notes for releases published from this repository. Versions before v1.4.10
 were released from the maintainer's earlier private repository — their full
 notes live on the [releases page](https://github.com/arfan1210/bolt-browser-releases/releases).
 
+## [1.4.37-beta29] — 2026-12-13 (THE WRITE-PATH + TEXT-TRUTH ROUND: the
+voice download write corpse + the tidy voice card + the dark text-truth
+laws + the document-start dark seed + the autofill auto-fill-up + the
+relay buffers)
+
+### P1 — THE VOICE WRITE CORPSE (the field report: "for the voice engine,
+it still fails to download", the diag reading `voice dl
+onnx/encoder_model_quantized.onnx write=FileNotFoundException`)
+- THE CORPSE, found in the diag the round itself built: the downloader
+  minted its `.part` files under a DOT-PREFIXED name —
+  `File(dir, "." + rel + ".part")` — so for the two onnx/* bodies the
+  part landed inside a HIDDEN `dir/.onnx/` directory while the FINAL file
+  targets `dir/onnx/…`, and that directory was never created anywhere in
+  the code: the final `renameTo` failed (target parent absent) and the
+  byte-copy fallback threw FileNotFoundException — a COMPLETELY
+  downloaded body was discarded on the very last move, every time, for
+  every onnx file, and `ready()` could never pass. THE PART-NAME SWEEP:
+  the beta28 dead names (the hidden `.onnx/` dir, the flat
+  `.config.json.part` files) leave the disk once.
+- THE LAWS: (a) THE SAME-DIRECTORY PART LAW — the `.part` rides the
+  FINAL file's own directory (`File(dir, rel + ".part")`), so
+  `part.parentFile.mkdirs()` creates `dir/onnx/` for both names and the
+  rename is an in-directory move; (b) the final parent gets an explicit
+  `mkdirs()` belt before the move; (c) the resume-across-restarts law is
+  unchanged — the name is stable and the `.part` keeps its bytes.
+
+### P2 — THE TIDY VOICE CARD (the field report: "the buttons on the voice
+option are not well organised/designed and look out of place and ugly.
+Like the music, download buttons don't fit in the wave box and come out")
+- THE LAWS: (a) the Song action rides INSIDE the wave row — a compact
+  44dp round chip at the spectrum's right end, beside the audio it acts
+  on, replacing the cramped 26%-width pill that squeezed the action row;
+  (b) the action row carries exactly TWO pills everywhere (Cancel quiet +
+  Done filled) so labels never wrap, never overflow, and the card keeps
+  one shape in every state; (c) the download state swaps the SAME
+  two-pill row's label (Done -> Download) and adds the one full-width
+  built-in choice above it — the song chip hides (no transcript exists
+  to route yet), nothing moves, no pill ever spills.
+
+### P3 — THE DARK TEXT-TRUTH LAWS (the field report: "there are
+occasional problem in inversion of font colours. Like the black texts
+stay black on the dark inverted background")
+- THE URL-SHAPE SELECTOR LAW: the CSS counter rule matched ANY inline
+  style carrying the SUBSTRING background-image — including
+  `background-image:none` — so an element merely RESETTING a background
+  still got the counter filter and painted its whole subtree (text
+  included) at FACE VALUE: black text on the inverted dark page. The
+  selector now matches the url() shapes only.
+- THE SVG-TEXT RIDE: a wordmark or heading drawn as SVG `<text>` glyphs
+  sat under the media counter at face value — black ink staying black,
+  whatever its size (the >64px content veto fired before any glyph test
+  ever ran). An SVG whose text nodes PAINT DARK (computed fill luminance
+  < 0.45) is GLYPH CLASS: it rides the page inversion like text, any
+  size — the black ink flips to white exactly the way the page's own text
+  does. Budgeted (<= 8 text nodes per svg, <= 64 svgs per walk); the
+  census reads it back (`svt=N` on the dark-icons diag line).
+- THE CANVAS PIXEL TRUTH: canvas-rendered text (charts, canvas headings)
+  had NO walk leg at all — the media counter owned every canvas at face
+  value. The same 24x24 saturation sample the IMG pixel-truth uses, drawn
+  FROM the live canvas: >= 8% saturated = painted content (keep the
+  pixels), monochrome = glyph class (ride the flip). Tainted/blank
+  samples read UNKNOWN — conservative keep. Census: `cvx=N`.
+- THE CLIP-TEXT RIDE: a gradient-clipped heading
+  (`-webkit-background-clip:text`) paints its gradient AS THE GLYPHS; the
+  NI counter parked them at face value (dark wordmark glyphs staying
+  dark). The clip-text detector pins the IC ride instead — the glyphs
+  flip with the page. Census: `clip=N`.
+
+### P4 — THE DOCUMENT-START DARK SEED (the field report: "I want it to
+happen faster")
+- THE CORPSE: the inversion only ever landed at the COMMIT pass — an
+  async evaluateJavascript roundtrip AFTER the first visible paint — so
+  every repeat visit of a dark host painted LIGHT for a frame or two
+  before the root filter arrived.
+- THE LAW: a host whose SESSION verdict cache already reads LIGHT gets
+  the full darkFallbackCss injected at DOCUMENT START (the same
+  addDocumentStartJavaScript registration the cosmetic payload rides) —
+  the inversion lands BEFORE the page's first paint, zero white frame,
+  zero eval roundtrip. The darkSmartJs walk stays at commit (it needs
+  the DOM); the commit-pass cache branch re-applies the identical style
+  id (idempotent no-op). UNKNOWN hosts are NEVER pre-seeded — a
+  native-dark site must not be flashed white (the v1.4.17 law stands).
+  Evidence: `dark docstart seed host=<host>` (once per host per session).
+
+### P5 — THE AUTOFILL AUTO-FILL-UP (the field report: "Auto fill ups of
+account and passwords still don't happen when logging in")
+- THE LAW: tapping INTO a login field fills the single saved login
+  INSTANTLY — no chip hunt, no press — exactly what Chrome's autofill
+  does on a login form: (a) exactly ONE saved entry for the page's own
+  host (SSO iframes included); (b) the unlock gate is either not needed
+  (pref off / no secure lock screen) or its ~60s cache is WARM — a
+  device-credential prompt NEVER fires uninvited (a cold gate falls to
+  the chip and the user's tap owns the prompt); (c) ONE auto-fill per
+  (WebView, document) — later focuses keep the chip as the re-fill
+  affordance. The fill itself is the verified chip path (native-setter +
+  full event sequence + read-back verify + per-frame relay + visible
+  outcome toast). Evidence: `pw autofill host=<host>`.
+
+### P6 — THE RELAY LAW (the field report: "The websites seem to take a
+bit long to load, see if you can optimize performance and speed more")
+- Every allowed byte of every piped request rode an 8 KB buffered stream
+  with a 16 KB copy loop through the loopback tunnel — 4x the syscall
+  count per 64 KB the kernel needs on a heavy page. The head streams and
+  the copy array ride 64 KB now (a quarter the syscalls on the same
+  bytes), and the CONNECT refuse verdict moved AHEAD of the header drain
+  (a refused CONNECT closes at the first request line — the probe-happy
+  test pages stop paying a header read per refusal).
+- The honest scope: the remaining perceived slowness the field reads on
+  the university portal is Cloudflare's own 403 challenge (an external
+  gate, named in the diag as `http fail code=403`), not a Bolt-side cost.
+
+### P7 — THE GATE + THE PINS
+- The 121st rung `test_v1449.py` (this round's source pins: the
+  same-directory part law, the tidy card, the three text-truth legs + the
+  census fields, the pre-seed, the auto-fill-up, the relay buffers, the
+  version pins) wired into release.sh's gate ladder; the standing sweep
+  `repin_gates_1449.py` re-pointed 107 gate files to 176/1.4.37-beta29;
+  versionCode 176 / versionName "1.4.37-beta29"; the About changelog
+  entry at [0].
+
 ## [1.4.37-beta28] — 2026-12-13 (THE WARM-LAW ROUND: the process-start
 warm + the side-build reload + the userscript doc-start + the exact-host
 dark law + the exact-counter CSS + the scheme ask + the voice backoff /

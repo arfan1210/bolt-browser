@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_v1444.py — the v1.4.37-beta24 gate (THE TUNNEL-BLOCK ROUND +
 THE STRONG-DEFAULTS LAW + THE SMART ISLAND + THE KEYBOARD-BAR LAW;
-versionCode 175 / versionName "1.4.37-beta28"). The maintainer's round asks:
+versionCode 176 / versionName "1.4.37-beta29"). The maintainer's round asks:
 
   A  P1 — THE TUNNEL BLOCK (the primary ask: "Re-work the adblock engine
      to effectively block all the ads scoring a 90%+ score without
@@ -79,7 +79,7 @@ versionCode 175 / versionName "1.4.37-beta28"). The maintainer's round asks:
      carried two bare @match words each — backticked via the releases
      API this round (the CHANGELOG records it).
 
-  G  THE VERSION PINS — versionCode 175 / versionName "1.4.37-beta28",
+  G  THE VERSION PINS — versionCode 176 / versionName "1.4.37-beta29",
      the About slide's beta24 entry at [0].
 """
 
@@ -207,7 +207,7 @@ print()
 print("D. THE ODD-COUNT IMAGE LAW + THE PSEUDO-BG LAW + THE AREA-WEIGHT")
 print("-" * 72)
 need(".__boltNI img,.__boltNI video" in MH
-     and '[style*=\\"background-image\\"] img' in MH,
+     and '[style*=\\"background-image:url(\\"] img' in MH,   # v1.4.37-beta29 re-point (2026-12-13): the selector narrowed to the url() shapes (background-image:none no longer carves a face-value island — the text-truth round)
      "media inside a counter-inverted container contributes no second "
      "counter (the picture>img law generalized)")
 need("getComputedStyle(e,'::before').backgroundImage" in MH,
@@ -260,9 +260,9 @@ need("THE BETA23 MENTION REPAIR" in CHG,
 print()
 print("G. THE VERSION + ABOUT PINS")
 print("-" * 72)
-need("versionCode 175" in GRADLE, 'versionCode 175 (app/build.gradle)')
-need('versionName "1.4.37-beta28"' in GRADLE,
-     'versionName "1.4.37-beta28" (app/build.gradle)')
+need("versionCode 176" in GRADLE, 'versionCode 176 (app/build.gradle)')
+need('versionName "1.4.37-beta29"' in GRADLE,
+     'versionName "1.4.37-beta29" (app/build.gradle)')
 need("1.4.37-beta24|" in STR,
      "the About changelog slide carries the beta24 entry at [0]")
 
@@ -357,4 +357,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("ALL PASS — v1.4.37-beta28")
+print("ALL PASS — v1.4.37-beta29")

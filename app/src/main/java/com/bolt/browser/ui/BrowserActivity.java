@@ -4463,6 +4463,12 @@ public class BrowserActivity extends AppCompatActivity {
     private final java.util.HashSet<String> darkOffLogged =
             new java.util.HashSet<String>();
 
+    /** v1.4.37-beta29 (P4) — the dark-seed dedupe (one line per host per
+     *  session — the document-start pre-seed's evidence channel; the arm
+     *  door runs at every load, the line must not). */
+    private final java.util.HashSet<String> darkSeedLogged =
+            new java.util.HashSet<String>();
+
     private final java.util.LinkedHashMap<String, Boolean> darkVerdictCache =
             new java.util.LinkedHashMap<String, Boolean>(64, 0.75f, true) {
                 protected boolean removeEldestEntry(
@@ -5894,6 +5900,58 @@ public class BrowserActivity extends AppCompatActivity {
             ui.removeCallbacks(pwChipRetire);
             ui.postDelayed(pwChipRetire, 30_000);
         } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta29 (P5) — THE AUTO-FILL-UP LAW (the field report:
+     *  "Auto fill ups of account and passwords still don't happen when
+     *  logging in"). THE LAW: a login field's focus event tries the fill
+     *  itself when the answer is UNAMBIGUOUS and the gate is already warm:
+     *  (a) exactly ONE saved entry for the page's host (the page's own
+     *  host — the v1.3.91 law, SSO iframes included);
+     *  (b) the unlock gate either needs nothing (pref off / no secure
+     *  lock screen) or its ~60 s cache is WARM — a device-credential
+     *  prompt must NEVER fire uninvited, so a cold gate falls to the
+     *  chip and the user's tap owns the prompt;
+     *  (c) ONE auto-fill per (WebView, document) — the docGen guard;
+     *  later focuses of the same form keep the chip (a re-fill
+     *  affordance, never a loop).
+     *  The fill itself is the verified chip path (fillPwFromChip —
+     *  the s0 native-setter + full event sequence + the read-back
+     *  verify, the per-frame relay for SSO iframes, the visible
+     *  pwFillResult toast + diag). Returns true when IT filled (the
+     *  caller then skips the chip).
+     */
+    private final java.util.WeakHashMap<WebView, Long> pwAutoGen =
+            new java.util.WeakHashMap<WebView, Long>();
+
+    protected boolean maybeAutoFillPw(String host) {
+        try {
+            if (host == null || host.isEmpty()) return false;
+            Tab t = activeTab();
+            if (t == null || t.web == null) return false;
+            if (docAlready(pwAutoGen, t.web)) return false;
+            boolean gateWarm;
+            try {
+                gateWarm = !prefs.b("pwGate", true)
+                        || (android.os.SystemClock.elapsedRealtime() - pwGateOkAt
+                                < 60_000L);
+            } catch (Throwable x) { gateWarm = false; }
+            if (!gateWarm) return false;
+            java.util.List<com.bolt.browser.util.PasswordVault.Entry> es =
+                    com.bolt.browser.util.PasswordVault.findAll(this, host);
+            if (es.size() != 1) return false;
+            com.bolt.browser.util.PasswordVault.Entry e = es.get(0);
+            if (e.pass == null || e.pass.isEmpty()) return false;
+            markDoc(pwAutoGen, t.web);
+            try {
+                com.bolt.browser.util.Diag.log(getApplicationContext(),
+                        "pw autofill host=" + host);
+            } catch (Throwable ignored) {}
+            fillPwFromChip(e);
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 
     /** tap on the chip: push the saved login into the page's form.
@@ -9514,6 +9572,39 @@ public class BrowserActivity extends AppCompatActivity {
                 String dj = MediaHook.darkSchemeJs();
                 if (!dj.isEmpty()) dj = "try{" + dj + "}catch(e){}";
                 bj = dj + (bj.isEmpty() ? "" : bj);
+                // v1.4.37-beta29 (P4) — THE DARK DOCUMENT-START SEED (the
+                // field report: "I want it to happen faster"): a host whose
+                // SESSION verdict cache already reads LIGHT gets the full
+                // darkFallbackCss injected at DOCUMENT START (the same
+                // registration the cosmetic payload rides) — the inversion
+                // lands BEFORE the page's first paint, no white frame, no
+                // commit-time eval roundtrip. The commit-pass cache branch
+                // re-applies the identical style id (idempotent no-op) and
+                // the darkSmartJs walk still classes the DOM at commit;
+                // UNKNOWN hosts are NEVER pre-seeded (the honest probe
+                // chain keeps the v1.4.17 law — a native-dark site must
+                // not be flashed white). The payload length changes with
+                // the seed, so the signature cache re-registers honestly
+                // on the verdict flip.
+                try {
+                    Boolean dkCached = null;
+                    synchronized (darkVerdictCache) {
+                        dkCached = darkVerdictCache.get(darkCacheKey(host, base));
+                    }
+                    if (dkCached != null && !dkCached) {
+                        String ps = MediaHook.darkPreseedJs();
+                        if (!ps.isEmpty()) {
+                            ps = "try{" + ps + "}catch(e){}";
+                            bj = ps + bj;
+                            try {
+                                if (darkSeedLogged.add(host)) {
+                                    com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                                            "dark docstart seed host=" + host);
+                                }
+                            } catch (Throwable ignored) {}
+                        }
+                    }
+                } catch (Throwable ignored) {}
             }
             if (css.isEmpty() && proc.isEmpty() && sj.isEmpty() && bj.isEmpty()) return;
             String payload = com.bolt.browser.util.CosmeticDocStart
@@ -13584,7 +13675,17 @@ public class BrowserActivity extends AppCompatActivity {
             if (incognito) return;
             ui.post(() -> {
                 try {
-                    if (focused) showPwChip(host); else hidePwChip();
+                    // v1.4.37-beta29 (P5) — THE AUTO-FILL-UP LAW (the field
+                    // report: "Auto fill ups of account and passwords still
+                    // don't happen when logging in"): tapping INTO a login
+                    // field fills the single saved login INSTANTLY — no
+                    // chip hunt, no press — exactly what Chrome's autofill
+                    // does on a login form. Ambiguity (0 or 2+ entries) and
+                    // a cold unlock gate keep today's chip path (the
+                    // device-credential prompt must NEVER fire on its own).
+                    if (focused) {
+                        if (!maybeAutoFillPw(host)) showPwChip(host);
+                    } else hidePwChip();
                 } catch (Throwable ignored) {}
             });
         }

@@ -143,9 +143,9 @@ need("!iconFont(cs)&&targetOf(myGl)===null" in mh_raw
 need("function parityEl(el,inv,gl){" in mh_raw
      and "if(bl2!==null)myGl=(inv===1)?(1-bl2):bl2;" in mh_raw,
      "the walk threads the rendered ground luminance (gl) for the clamp")
-need("var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,pix:0};" in mh_raw
+need("var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,pix:0,svt:0,cvx:0,clip:0};" in mh_raw
      and "' keep='+(o.keep||0)" in mh_raw
-     and "+' il='+(o.ilight||0)+' id='+(o.idark||0)+' pix='+(o.pix||0);" in mh_raw,
+     and "+' il='+(o.ilight||0)+' id='+(o.idark||0)+' pix='+(o.pix||0)+' svt='+(o.svt||0)+' cvx='+(o.cvx||0)+' clip='+(o.clip||0);" in mh_raw,  # v1.4.37-beta29 re-point (2026-12-13): the reader grew the text-truth tails (svt/cvx/clip — the svg-text/canvas/clip rides' read-backs)
      # v1.4.37-beta24 re-point (2026-12-12): the census reader grew the
      # smart-island pair counts (il= light-ground fields, id= dark-ground
      # fields) after 'keep='; the late/keep read-back fields stay.
@@ -889,8 +889,8 @@ need(sweep == 0, "the standing sweep repinned every gate to 140/1.4.26 "
      f"({sweep} stragglers)")
 need(os.path.isfile(os.path.join(ROOT, "scripts/repin_gates_1426.py")),
      "the v1.4.26 sweep script is checked in (provenance)")
-need('versionName "1.4.37-beta28"' in open(BG, encoding="utf8").read()
-     and "versionCode 175" in open(BG, encoding="utf8").read(),
+need('versionName "1.4.37-beta29"' in open(BG, encoding="utf8").read()
+     and "versionCode 176" in open(BG, encoding="utf8").read(),
      "the build carries versionName 1.4.28 / versionCode 142")
      # v1.4.27 re-point (2026-11-22): the build pin + its label moved to
      # 141/1.4.27 (the picture-stack + merged-pipeline round)

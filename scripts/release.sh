@@ -1126,6 +1126,30 @@ python3 scripts/test_v1447.py
 # line, middle-ellipsized) + THE SNAP EVIDENCE LINES + the wider diag
 # lens (filters ready / voice tier / userscript docstart / dark off).
 python3 scripts/test_v1448.py
+# ---- v1.4.37-beta29 (THE WRITE-PATH + TEXT-TRUTH ROUND — the 121st rung):
+# THE VOICE WRITE CORPSE (the dot-prefix .part names landed the onnx/*
+# bodies in a HIDDEN .onnx/ dir while the final rename targeted an onnx/
+# dir that never existed — a fully downloaded body died at the last move
+# with FileNotFoundException, every time; the same-directory part law +
+# the final-parent belt + the beta28 part-name sweep); THE TIDY VOICE
+# CARD (the field: the music/download buttons do not fit and come out of
+# the wave box — the song chip rides INSIDE the wave row, the action row
+# is exactly two pills, the download state keeps the card shape); THE
+# DARK TEXT-TRUTH LAWS (the field: black texts stay black on the dark
+# inverted background — the url-shape selector (background-image:none no
+# longer carves a face-value island), THE SVG-TEXT RIDE (dark-inked svg
+# wordmarks ride the flip at any size), THE CANVAS PIXEL TRUTH (a 24x24
+# saturation sample drawn from the live canvas: monochrome = glyph class =
+# rides), THE CLIP-TEXT RIDE (gradient-clipped headings flip like text),
+# all three with census fields svt/cvx/clip); THE DOCUMENT-START DARK
+# SEED (the field: "I want it to happen faster" — session-known-light
+# hosts get the root filter at document start, before first paint);
+# THE AUTOFILL AUTO-FILL-UP (tapping into a login field fills the single
+# saved login instantly — Chrome-style; the unlock gate never prompts
+# uninvited); THE RELAY LAW (64 KB tunnel buffers + the refuse verdict
+# before the head drain — a quarter the syscalls per byte on heavy
+# pages).
+python3 scripts/test_v1449.py
 mark gates
 fi
 

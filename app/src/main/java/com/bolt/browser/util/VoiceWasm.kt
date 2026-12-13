@@ -140,6 +140,19 @@ object VoiceWasm {
                     try { f.deleteRecursively() } catch (_: Throwable) {}
                 }
             }
+            // v1.4.37-beta29 (P1) — THE BETA28 PART-NAME SWEEP (the write-
+            // corpse round): the beta28 downloader minted its .part files
+            // under a DOT-PREFIXED name (".onnx/encoder….onnx.part" inside
+            // a HIDDEN .onnx/ directory — the rename target onnx/ never
+            // existed and every download died at the FileNotFoundException
+            // write-back). Those dead names (the hidden .onnx/ dir, the flat
+            // ".config.json.part" files) leave the disk once, here.
+            val md = File(root, MODEL)
+            md.listFiles()?.forEach { f ->
+                if (f.name.startsWith(".")) {
+                    try { f.deleteRecursively() } catch (_: Throwable) {}
+                }
+            }
         } catch (_: Throwable) {}
     }
 
@@ -268,8 +281,27 @@ object VoiceWasm {
      *  completion), so the bar moves the way the field expects. */
     private fun downloadFileResumable(ctx: Context, dir: File, rel: String,
                                       floor: Long, pct: (Int) -> Unit): Boolean {
-        val part = File(dir, ".$rel.part")
+        // v1.4.37-beta29 (P1) — THE SAME-DIRECTORY PART LAW (the field
+        // report: "the voice engine still fails to download", the diag
+        // reading "voice dl onnx/encoder_model_quantized.onnx
+        // write=FileNotFoundException"). THE CORPSE: the .part rode a
+        // DOT-PREFIXED name — File(dir, "." + rel + ".part") — so for the
+        // onnx/* bodies the part landed inside a HIDDEN dir/.onnx/
+        // directory while the FINAL file targets dir/onnx/…, and THAT
+        // directory was never created anywhere in the code: the rename
+        // failed (target parent absent) and the byte-copy fallback threw
+        // FileNotFoundException — a COMPLETELY downloaded body was
+        // discarded on the very last move, every time, for every onnx
+        // file, and ready() never passed. THE LAW: the .part rides the
+        // FINAL file's own directory (File(dir, rel + ".part") — its
+        // parentFile mkdirs() below then creates dir/onnx/ for both the
+        // part and the final name), and the final file's parent gets an
+        // explicit mkdirs() belt before the move. The resume-across-
+        // restarts law is unchanged — the name is stable and the .part
+        // keeps its bytes.
+        val part = File(dir, "$rel.part")
         part.parentFile?.mkdirs()
+        File(dir, rel).parentFile?.mkdirs()
         // how much of the file the .part already holds; the TOTAL comes
         // from the first 206's Content-Range (bytes a-b/TOTAL)
         var have = if (part.exists()) part.length() else 0L
@@ -369,6 +401,11 @@ object VoiceWasm {
         }
         val fh = fileFor(ctx, rel)
         return try {
+            // v1.4.37-beta29 (P1) — the belt of the same-directory law: the
+            // final parent exists by construction, but mkdirs() is cheap
+            // and idempotent — the last move may never die on a directory
+            // that was one call away.
+            try { fh.parentFile?.mkdirs() } catch (_: Throwable) {}
             if (fh.exists()) fh.delete()
             if (part.renameTo(fh)) true else {
                 // the rename fallback (the beta23 law)

@@ -1,0 +1,197 @@
+#!/usr/bin/env python3
+"""test_v1449.py — the v1.4.37-beta29 gate (THE WRITE-PATH + TEXT-TRUTH
+ROUND; versionCode 176 / versionName "1.4.37-beta29"). The field's round:
+
+  A  P1 — THE VOICE WRITE CORPSE (the field: "for the voice engine, it
+     still fails to download", diag `voice dl onnx/... write=
+     FileNotFoundException`): the same-directory part law + the final
+     parent belt + the beta28 part-name sweep.
+
+  B  P2 — THE TIDY VOICE CARD (the field: "the buttons on the voice
+     option are not well organised/designed and look out of place and
+     ugly. Like the music, download buttons don't fit in the wave box
+     and come out"): the song chip inside the wave row, the two-pill
+     action row, the download state on the same card shape.
+
+  C  P3 — THE DARK TEXT-TRUTH LAWS (the field: "occasional problem in
+     inversion of font colours. Like the black texts stay black on the
+     dark inverted background"): the url-shape selector, the svg-text
+     ride, the canvas pixel truth, the clip-text ride, the census fields.
+
+  D  P4 — THE DOCUMENT-START DARK SEED (the field: "I want it to happen
+     faster"): the pre-seed for session-known-light hosts.
+
+  E  P5 — THE AUTOFILL AUTO-FILL-UP (the field: "Auto fill ups of
+     account and passwords still don't happen when logging in"): the
+     single-entry instant fill, the warm-gate law, the once-per-document
+     guard.
+
+  F  P6 — THE RELAY LAW (the field: "The websites seem to take a bit
+     long to load"): the 64 KB buffers + the refuse-before-drain.
+
+  G  P7 — the version pins + the About entry + the rung wiring.
+"""
+
+import os
+import sys
+
+FAILS = []
+
+
+def read(p):
+    with open(p, encoding="utf-8", errors="replace") as fh:
+        return fh.read()
+
+
+def need(cond, what):
+    print(("  PASS " if cond else "  FAIL ") + what)
+    if not cond:
+        FAILS.append(what)
+
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+os.chdir(ROOT)
+
+VW = read("app/src/main/java/com/bolt/browser/util/VoiceWasm.kt")
+VS = read("app/src/main/java/com/bolt/browser/util/VoiceSearch.kt")
+MH = read("app/src/main/java/com/bolt/browser/media/MediaHook.java")
+BA = read("app/src/main/java/com/bolt/browser/ui/BrowserActivity.java")
+TB = read("app/src/main/java/com/bolt/browser/util/TunnelBlock.java")
+GRADLE = read("app/build.gradle")
+STR = read("app/src/main/res/values/strings.xml")
+CHG = read("CHANGELOG.md")
+REL = read("scripts/release.sh")
+
+print("A. THE VOICE WRITE CORPSE (the same-directory part law)")
+print("-" * 72)
+need("THE SAME-DIRECTORY PART LAW" in VW,
+     "the law carries its dated corpse note")
+need('val part = File(dir, "$rel.part")' in VW,
+     "the .part rides the FINAL file's own directory")
+need('File(dir, rel).parentFile?.mkdirs()' in VW,
+     "the final file's parent is created up front")
+need("THE BETA28 PART-NAME SWEEP" in VW
+     and 'f.name.startsWith(".")' in VW,
+     "the hidden .onnx dir + dot-parts leave the disk once")
+need('fh.parentFile?.mkdirs()' in VW,
+     "the last-move belt mkdirs before the rename")
+need('File(dir, ".$rel.part")' not in VW,
+     "the dot-prefix part name is gone")
+
+print("B. THE TIDY VOICE CARD (the buttons round)")
+print("-" * 72)
+need("THE TIDY CARD" in VS,
+     "the tidy card carries its dated field note")
+need("lateinit var song: android.widget.Button" in VS,
+     "the song chip is its own member")
+need('song = Ui.quiet(a, "\\u266A")' in VS,
+     "the song chip is the compact glyph pill")
+need("waveRow.addView(song, snlp)" in VS
+     and "snlp.marginStart" in VS,
+     "the chip rides INSIDE the wave row")
+need("lateinit var builtIn" in VS and "builtIn.visibility" in VS,
+     "the built-in choice keeps its ask-first row")
+need('Ui.quiet(a, "Cancel")' in VS and 'Ui.filled(a, "Done")' in VS,
+     "the action row is exactly two pills")
+need('val sglp = LinearLayout.LayoutParams(0, Fx.dp(a, 44), 0.72f)' not in VS,
+     "the cramped 0.72-weight song pill is gone")
+need('song.visibility = android.view.View.GONE' in VS,
+     "the download state hides the song chip")
+need('song.visibility = android.view.View.VISIBLE' in VS,
+     "the engine's return restores the chip")
+
+print("C. THE DARK TEXT-TRUTH LAWS (the black-text corpse)")
+print("-" * 72)
+need("THE URL-SHAPE SELECTOR LAW" in MH,
+     "the selector law carries its dated note")
+need('[style*=\\"background-image:url(\\"]' in MH
+     and '[style*=\\"background-image: url(\\"]' in MH,
+     "the counter selector matches the url() shapes only")
+need('[style*=\\"background-image\\"],.__boltNI' not in MH,
+     "the bare substring selector is gone from the base rule")
+need("THE SVG-TEXT RIDE" in MH and "function svgTextDark(el)" in MH,
+     "the svg-text ride exists with its note")
+need("querySelectorAll('text,tspan,textPath')" in MH,
+     "the text-node probe walks text/tspan/textPath")
+need("THE CANVAS PIXEL TRUTH" in MH and "function pixCanvas(el)" in MH,
+     "the canvas pixel truth exists with its note")
+need("THE CLIP-TEXT RIDE" in MH and "function clipTextEl(e)" in MH,
+     "the clip-text detector + ride exist")
+need(MH.count("cnt.clip++") >= 2,
+     "the clip census fires on both walk paths")
+need("if(t0==='SVG'&&svgTextDark(el)){cnt.svt++;return true;}" in MH,
+     "the svg-text ladder answers BEFORE the size veto")
+need("if(t0==='CANVAS'){var cm=pixCanvas(el)" in MH,
+     "the canvas ladder answers BEFORE the size veto")
+need("var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,pix:0,svt:0,cvx:0,clip:0};" in MH,
+     "the census carries svt/cvx/clip")
+need("+' svt='+(o.svt||0)+' cvx='+(o.cvx||0)+' clip='+(o.clip||0);" in MH,
+     "the census read-back emits the new fields")
+need("(t==='IMG'||t==='SVG'||t==='CANVAS')&&ridesFlip(el)" in MH,
+     "isMedia gives canvas its own ride verdict")
+
+print("D. THE DOCUMENT-START DARK SEED (the faster ask)")
+print("-" * 72)
+need("THE DOCUMENT-START DARK SEED" in MH and "darkPreseedJs" in MH,
+     "the pre-seed payload exists with its dated note")
+need("window.__boltDkPre=1" in MH
+     and 'cssInjectOnce("bolt-darkcss", darkFallbackCss())' in MH,
+     "the pre-seed injects the same style id the commit pass uses")
+need("THE DARK DOCUMENT-START SEED" in BA,
+     "the arm door carries its dated note")
+need("MediaHook.darkPreseedJs()" in BA
+     and "darkVerdictCache.get(darkCacheKey(host, base))" in BA,
+     "the seed keys on the session verdict cache")
+need("darkSeedLogged" in BA and "dark docstart seed host=" in BA,
+     "the seed's evidence line is deduped per host")
+need(BA.find("dark docstart seed") > BA.find("darkVerdictCache.get"),
+     "the cache read gates the seed")
+
+print("E. THE AUTOFILL AUTO-FILL-UP (the logging-in ask)")
+print("-" * 72)
+need("THE AUTO-FILL-UP LAW" in BA and "maybeAutoFillPw" in BA,
+     "the auto-fill-up law exists with its dated note")
+need("pwAutoGen" in BA and "docAlready(pwAutoGen, t.web)" in BA,
+     "the once-per-document guard rides the docGen law")
+need('!prefs.b("pwGate", true)' in BA.split("maybeAutoFillPw")[1][:900],
+     "a warm-or-off unlock gate is the auto-fill's own precondition")
+need("es.size() != 1" in BA,
+     "ambiguity keeps the chip path")
+need('"pw autofill host="' in BA,
+     "the auto-fill writes its evidence line")
+need("if (!maybeAutoFillPw(host)) showPwChip(host);" in BA,
+     "a served auto-fill skips the chip")
+
+print("F. THE RELAY LAW (the load-speed round)")
+print("-" * 72)
+need("THE RELAY LAW" in TB,
+     "the relay law carries its dated note")
+need("client.getInputStream(), 64 * 1024" in TB
+     and "client.getOutputStream(), 64 * 1024" in TB,
+     "the head streams ride 64 KB buffers")
+need("byte[] b = new byte[64 * 1024];" in TB,
+     "the copy array rides 64 KB")
+need("byte[] b = new byte[16 * 1024];" not in TB,
+     "the 16 KB copy loop is gone")
+need(TB.find("if (refuseHttps(host)) {") < TB.find("drainHeaders(in);"),
+     "the refuse verdict fires BEFORE the head drain")
+
+print("G. THE VERSION PINS + THE RUNG WIRING")
+print("-" * 72)
+need("versionCode 176" in GRADLE, "versionCode 176 pinned")
+need('versionName "1.4.37-beta29"' in GRADLE, "versionName beta29 pinned")
+need("1.4.37-beta29 re-point" in STR and "<item>1.4.37-beta29|" in STR,
+     "the About changelog carries the beta29 entry at [0]")
+need("## [1.4.37-beta29]" in CHG, "the CHANGELOG section exists")
+need("python3 scripts/test_v1449.py" in REL,
+     "the rung rides release.sh's gate ladder")
+need(os.path.exists("scripts/v1437/smoke_texttruth.js"),
+     "the text-truth legs carry their node smoke harness")
+
+print()
+if FAILS:
+    print("FAILURES (%d):" % len(FAILS))
+    for f in FAILS:
+        print("  - " + f)
+    sys.exit(1)
+print("ALL GREEN — the v1.4.37-beta29 gate passes")

@@ -296,8 +296,8 @@ android {
         // backoff + the ask-first choice + the song search, the pw fill
         // verify + press/gate evidence, the undo-toast thickness law,
         // the 72h list auto-update, the snap evidence lines.
-        versionCode 175
-        versionName "1.4.37-beta28"
+        versionCode 176
+        versionName "1.4.37-beta29"
         // v1.3.73 — THE SIZE LAW (user-set): the base APK must stay super
         // light (≤ 5-6 MB). v1.3.72 shipped ML Kit's bundled OCR models and
         // hit 23.4 MB — that is out of budget. OCR is now on-demand

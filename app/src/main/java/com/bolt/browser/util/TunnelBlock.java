@@ -293,15 +293,26 @@ public final class TunnelBlock {
 
         /** one connection: CONNECT -> verdict + relay or refusal;
          *  absolute-form http -> the plain proxy shape (the engine sees
-         *  the full URL there — paths included, in the clear). */
+         *  the full URL there — paths included, in the clear).
+         *  v1.4.37-beta29 (P6) — THE RELAY LAW (the field report: "the
+         *  websites seem to take a bit long to load"): every allowed
+         *  byte of every piped request rode an 8 KB buffered stream
+         *  with a 16 KB copy loop — 4 syscalls per 64 KB against the
+         *  kernel for the whole page (a heavy page pipes megabytes
+         *  through this loopback). The buffers ride 64 KB now (head
+         *  streams + the copy array) — a quarter the syscall count on
+         *  the same bytes; the refuse verdict ALSO moved AHEAD of the
+         *  head drain (a refused CONNECT closes at the first request
+         *  line — the test pages that fire hundreds of probe CONNECTs
+         *  stop paying a header read each). */
         private void serve(Socket client) {
             Socket upstream = null;
             try {
                 client.setTcpNoDelay(true);
                 InputStream in = new BufferedInputStream(
-                        client.getInputStream(), 8 * 1024);
+                        client.getInputStream(), 64 * 1024);
                 OutputStream out = new BufferedOutputStream(
-                        client.getOutputStream(), 8 * 1024);
+                        client.getOutputStream(), 64 * 1024);
                 String line = readLine(in);
                 if (line == null) { close(client, null); return; }
                 line = line.trim();
@@ -312,11 +323,14 @@ public final class TunnelBlock {
                     if (sp > 0) hp = hp.substring(0, sp);
                     String host = hostOf(hp);
                     if (host == null || host.isEmpty()) { close(client, null); return; }
-                    drainHeaders(in);
+                    // v1.4.37-beta29 (P6) — the verdict BEFORE the drain: a
+                    // refused CONNECT never needs the rest of the head — the
+                    // socket dies here, a piped one drains below as before.
                     if (refuseHttps(host)) {
                         refused(host, client);
                         return;
                     }
+                    drainHeaders(in);
                     upstream = new Socket();
                     upstream.setTcpNoDelay(true);
                     upstream.connect(new InetSocketAddress(host,
@@ -454,10 +468,12 @@ public final class TunnelBlock {
         }
 
         /** copy until EOF/error; both ends close when either direction
-         *  ends (a tunnel is only as alive as its weaker side). */
+         *  ends (a tunnel is only as alive as its weaker side).
+         *  v1.4.37-beta29 (P6) — the copy array rides 64 KB (THE RELAY
+         *  LAW — a quarter the syscalls per byte through the loopback). */
         private static void copy(InputStream from, OutputStream to) {
             try {
-                byte[] b = new byte[16 * 1024];
+                byte[] b = new byte[64 * 1024];
                 int n;
                 while ((n = from.read(b)) != -1) {
                     to.write(b, 0, n);

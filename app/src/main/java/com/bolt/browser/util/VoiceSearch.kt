@@ -167,6 +167,10 @@ object VoiceSearch {
         private lateinit var sub: TextView
         private var waveView: WaveView? = null
         private lateinit var done: android.widget.Button
+        /** v1.4.37-beta29 (P2) — THE SONG CHIP: the music leg rides INSIDE
+         *  the wave row (a compact round pill beside the spectrum) — see
+         *  THE TIDY CARD note in show(). */
+        private lateinit var song: android.widget.Button
         /** v1.4.37-beta28 (P2) — the built-in-engine choice (the ask-first
          *  law): a quiet pill shown only in the download state. */
         private lateinit var builtIn: android.widget.Button
@@ -182,15 +186,26 @@ object VoiceSearch {
             body.layoutParams = ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
 
-            // v1.4.37-beta23 (P1) — THE WAVE SPECTRUM row: a small mic
-            // glyph beside the live spectrum panel (the bars ride the
-            // REAL audio level — Tier A's onRmsChanged / Tier B's RMS
-            // envelope; a breathing idle when quiet)
+            // v1.4.37-beta29 (P2) — THE TIDY CARD (the field report: "the
+            // buttons on the voice option are not well organised/designed
+            // and look out of place and ugly. Like the music, download
+            // buttons don't fit in the wave box and come out"). THE LAWS:
+            // (a) the Song action rides INSIDE the wave row — a compact
+            //     44dp round chip at the spectrum's right end, beside the
+            //     audio it acts on — not a cramped 26%-width pill in the
+            //     action row;
+            // (b) the action row carries exactly TWO pills everywhere
+            //     (Cancel + Done/Download, equal weight) so labels never
+            //     wrap, never overflow, and the card keeps one shape in
+            //     every state;
+            // (c) the download state swaps the SAME two-pill row's labels
+            //     (Download) and adds the one full-width built-in choice
+            //     above it — the card grows one row, nothing moves.
             val waveRow = LinearLayout(a)
             waveRow.orientation = LinearLayout.HORIZONTAL
             waveRow.gravity = Gravity.CENTER_VERTICAL
             val wrlp = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, Fx.dp(a, 104))
+                ViewGroup.LayoutParams.MATCH_PARENT, Fx.dp(a, 96))
             wrlp.bottomMargin = Fx.dp(a, 14)
             val mic = ImageView(a)
             mic.setImageResource(com.bolt.browser.R.drawable.ic_mic)
@@ -202,6 +217,22 @@ object VoiceSearch {
             waveView = wave
             waveRow.addView(wave, LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
+            // v1.4.37-beta28 (P2) was a "\u266A Song" pill shoehorned into
+            // the action row at weight 0.72 — the music leg's new home is
+            // HERE: one 44dp round chip, one glyph, always where the audio
+            // is. The tap keeps its meaning: the next decode routes to the
+            // music search (asSong).
+            song = Ui.quiet(a, "\u266A")
+            song.textSize = 18f
+            try { song.contentDescription = "Search song" } catch (ignored: Throwable) {}
+            song.setPadding(0, 0, 0, 0)
+            val snlp = LinearLayout.LayoutParams(Fx.dp(a, 44), Fx.dp(a, 44))
+            snlp.marginStart = Fx.dp(a, 10)
+            song.setOnClickListener {
+                asSong = true
+                stopAndDecode()
+            }
+            waveRow.addView(song, snlp)
             body.addView(waveRow, wrlp)
 
             // the status line (live partials land here)
@@ -236,28 +267,22 @@ object VoiceSearch {
             builtIn.visibility = android.view.View.GONE
             body.addView(builtIn, bilp)
 
-            // the button row — v1.4.37-beta28 (P2): the Song pill rides
-            // first (the transcript routes to the music search)
+            // the button row — v1.4.37-beta29 (P2): exactly TWO pills
+            // (THE TIDY CARD law) — Cancel quiet, Done filled; the Song
+            // leg lives in the wave row above; the download state relabels
+            // Done into Download on the same two-pill shape
             val row = LinearLayout(a)
             row.orientation = LinearLayout.HORIZONTAL
             row.gravity = Gravity.CENTER
             val rlp2 = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, Fx.dp(a, 44))
-            val song = Ui.quiet(a, "\u266A Song")
-            val sglp = LinearLayout.LayoutParams(0, Fx.dp(a, 44), 0.72f)
-            song.setOnClickListener {
-                asSong = true
-                stopAndDecode()
-            }
-            row.addView(song, sglp)
             val cancel = Ui.quiet(a, "Cancel")
             val clp = LinearLayout.LayoutParams(0, Fx.dp(a, 44), 1f)
             clp.marginEnd = Fx.dp(a, 8)
-            clp.marginStart = Fx.dp(a, 8)
             cancel.setOnClickListener { close() }
             row.addView(cancel, clp)
             done = Ui.filled(a, "Done")
-            val dlp = LinearLayout.LayoutParams(0, Fx.dp(a, 44), 1f)
+            val dlp = LinearLayout.LayoutParams(0, Fx.dp(a, 44), 1.12f)
             done.setOnClickListener { stopAndDecode() }
             row.addView(done, dlp)
             body.addView(row, rlp2)
@@ -404,6 +429,9 @@ object VoiceSearch {
             wantsWasm = true
             sub.text = "On-device moonshine engine"
             status.text = "Listening…"
+            // v1.4.37-beta29 (P2): the song chip rides again once the
+            // engine is live (it left with the download state)
+            try { song.visibility = android.view.View.VISIBLE } catch (ignored: Throwable) {}
             val cap = VoiceWasm.Capture { lvl -> wave(lvl / 100f) }
             capture = cap
             if (!cap.start(a)) {
@@ -472,6 +500,12 @@ object VoiceSearch {
             try {
                 com.bolt.browser.util.Diag.log(a, "voice tier download-offer")
             } catch (ignored: Throwable) {}
+            // v1.4.37-beta29 (P2) — THE TIDY CARD's download state: the song
+            // chip hides (no transcript exists to route yet) and the SAME
+            // two-pill action row relabels Done -> Download; the built-in
+            // choice stays the one full-width row above it. One card, one
+            // shape, no pill ever spills.
+            try { song.visibility = android.view.View.GONE } catch (ignored: Throwable) {}
             status.text = "The on-device voice model"
             sub.text = "Downloads once (~32 MB) — lighter & faster than whisper"
             done.text = "Download"

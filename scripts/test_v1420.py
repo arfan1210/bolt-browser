@@ -148,8 +148,8 @@ ar_code = strip_comments_strings(ar)
 bd_code = strip_comments_strings(bd)
 
 print("V — the version pin")
-need("versionCode 175" in gradle, "versionCode 135 (Android only installs RISING codes; v1.4.21 re-point 2026-11-20)")
-need('versionName "1.4.37-beta28"' in gradle, 'versionName "1.4.37-beta28"')
+need("versionCode 176" in gradle, "versionCode 135 (Android only installs RISING codes; v1.4.21 re-point 2026-11-20)")
+need('versionName "1.4.37-beta29"' in gradle, 'versionName "1.4.37-beta29"')
 
 print("A — fix 1: the API<=29 artwork cap (the async notification kill)")
 need("static int api29ArtCap(int fatalMax) {" in mcs_code,
@@ -171,7 +171,7 @@ need("function smallOf(el)" in mh and "m>0&&m<=64" in mh
      and "function ridesFlip(el)" in mh,  # v1.4.23 re-point (2026-11-20): the DEFAULT-FLIP classifier (ridesFlip/smallOf/bannerish/photoCtx) replaced the uiIcon family — see test_v1423 section A
      "the small-media classifier exists: longest edge <= 64 px is SMALL "
      "(the size cut); ridesFlip is the default-flip verdict (RAW)")
-need("if((t==='IMG'||t==='SVG')&&ridesFlip(el))return false;" in mh,
+need("(t==='IMG'||t==='SVG'||t==='CANVAS')&&ridesFlip(el)" in mh,   # v1.4.37-beta29 re-point (2026-12-13): CANVAS joined the ride ladder (the text-truth round — monochrome canvases ride the page flip)
      "isMedia lets UI icons through to the walk (they were skipped AND "
      "left un-inverted — the dark-hamburger vanish) "
      "(v1.4.21 re-point 2026-11-20: IMG joined SVG — menu images were "
@@ -350,7 +350,7 @@ need("(v.tag as? String) ?:" in bai,
      # v1.4.28 re-point: the tag copy reads the CONTAINER's tag (v.tag)
 
 print("I — the standing sweep count")
-need(gradle.count("versionCode 175") == 1,
+need(gradle.count("versionCode 176") == 1,
      "exactly one versionCode pin in build.gradle")
 
 # the compiled probe: every extractable pure body, transcribed and RUN

@@ -108,9 +108,9 @@ mh_code = strip(mh_raw)
 thin_code = strip(thin)
 
 print("V0 — version + changelog")
-need(re.search(r"versionCode\s+175\b", gradle) is not None, "versionCode 175")
-need(re.search(r'versionName\s+"1\.4\.37-beta28"', gradle) is not None,
-     'versionName "1.4.37-beta28"')
+need(re.search(r"versionCode\s+176\b", gradle) is not None, "versionCode 176")
+need(re.search(r'versionName\s+"1\.4\.37-beta29"', gradle) is not None,
+     'versionName "1.4.37-beta29"')
 need("<item>1.4.25|" in strings, "the 1.4.25 About-changelog entry landed")
 need("Math fonts" in strings, "the changelog tells the math-reliability story")
 need("WHOLE page" in strings, "the changelog tells the grid-coverage story")
@@ -745,11 +745,11 @@ need("if(!iconFont(cs)&&pl!==null&&pl>0.8)" in mh_raw
 # gained late/keep fields and the reader string gained their tails.
 need("var nc=fontIc?null:clampCss(cs.color,gl);" in mh_raw,
      "strokeFloor: the element clamp skips icon-font glyphs too")
-need("var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,pix:0};" in mh_raw,  # v1.4.37-beta27 re-point (2026-12-13): +pix (the pixel-sampled count — the logo/avatar round's read-back)
+need("var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,pix:0,svt:0,cvx:0,clip:0};" in mh_raw,  # v1.4.37-beta27 re-point (2026-12-13): +pix (the pixel-sampled count — the logo/avatar round's read-back) # v1.4.37-beta29 re-point (2026-12-13): +svt/cvx/clip (the text-truth census)
      "the census carries the fi field")
 need("' fi='+(o.fi||0)" in mh_raw
      and "' late='+(o.late||0)+' keep='+(o.keep||0)" in mh_raw
-     and "+' il='+(o.ilight||0)+' id='+(o.idark||0)+' pix='+(o.pix||0);" in mh_raw,  # v1.4.37-beta24 re-point (2026-12-12): +il/id tails (the smart-island pair counts)  # v1.4.37-beta27 re-point (2026-12-13): +pix tail (the pixel-sampled count)
+     and "+' il='+(o.ilight||0)+' id='+(o.idark||0)+' pix='+(o.pix||0)+' svt='+(o.svt||0)+' cvx='+(o.cvx||0)+' clip='+(o.clip||0);" in mh_raw,  # v1.4.37-beta24 re-point (2026-12-12): +il/id tails (the smart-island pair counts)  # v1.4.37-beta27 re-point (2026-12-13): +pix tail (the pixel-sampled count)  # v1.4.37-beta29 re-point (2026-12-13): the reader grew the text-truth tails (svt/cvx/clip — the svg-text/canvas/clip rides' read-backs)
      "the census reader reports fi=N (and the v1.4.26 late/keep tails)")
 need('try{if(iconFont(cs))cnt.fi++;}catch(x){}' in mh_raw,
      "every icon-font glyph the walk sees counts as fi")

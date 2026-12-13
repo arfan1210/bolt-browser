@@ -1613,14 +1613,30 @@ public class MediaHook {
         // becomes F itself (root F x counter F^-1 x counter F^-1 x
         // MC-F = identity), and the input island's un-invert is F^-1
         // too - the field's own paints finally land at their face value.
+        // v1.4.37-beta29 (P3) — THE URL-SHAPE SELECTOR LAW (the field
+        //  report: "occasional problem in inversion of font colours — the
+        //  black texts stay black on the dark inverted background").
+        //  THE CORPSE, first half: the attribute selector matched ANY
+        //  inline style carrying the SUBSTRING background-image — including
+        //  background-image:none — so an element merely RESETTING a
+        //  background still got the counter filter F^-1: its whole subtree
+        //  (text included) painted at FACE VALUE, black text on the inverted
+        //  dark page. THE LAW: the selector now matches the url() shapes
+        //  only (background-image:url( and the spaced variant) — a real
+        //  inline image gets the first-paint counter, a none/gradient
+        //  reset rides the page inversion like content. The NI pin (the
+        //  computed-background walk below) is the steady-state owner and
+        //  already speaks url() only — this closes the first-paint gap the
+        //  same way.
         return "html{filter:invert(1) hue-rotate(180deg) contrast(1.05)!important;}"
                 + "img,video,picture,canvas,svg,iframe,embed,object,[role=\"img\"],"
-                + "[style*=\"background-image\"],.__boltNI"
+                + "[style*=\"background-image:url(\"],[style*=\"background-image: url(\"],.__boltNI"
                 + "{filter:contrast(0.9524) hue-rotate(-180deg) invert(1)!important;}"
                 + ".__boltDK{filter:contrast(0.9524) hue-rotate(-180deg) invert(1)!important;}"
                 + ".__boltDK img,.__boltDK video,.__boltDK picture,.__boltDK canvas,"
                 + ".__boltDK svg,.__boltDK iframe,.__boltDK embed,.__boltDK object,"
-                + ".__boltDK [role=\"img\"],.__boltDK [style*=\"background-image\"],"
+                + ".__boltDK [role=\"img\"],.__boltDK [style*=\"background-image:url(\"],"
+                + ".__boltDK [style*=\"background-image: url(\"],"
                 + ".__boltDK .__boltNI{filter:none!important;}"
                 // v1.4.20 — THE UI-ICON RULE: the walk classes small svgs
                 // (<= 64 px — hamburger menus, chevrons, tool glyphs) with
@@ -1698,11 +1714,16 @@ public class MediaHook {
                 // inside .__boltDK the existing rules agree on
                 // filter:none either way).
                 + ".__boltNI img,.__boltNI video,.__boltNI picture,.__boltNI canvas,"
-                + ".__boltNI svg,[style*=\"background-image\"] img,"
-                + "[style*=\"background-image\"] video,"
-                + "[style*=\"background-image\"] picture,"
-                + "[style*=\"background-image\"] canvas,"
-                + "[style*=\"background-image\"] svg"
+                + ".__boltNI svg,[style*=\"background-image:url(\"] img,"
+                + "[style*=\"background-image: url(\"] img,"
+                + "[style*=\"background-image:url(\"] video,"
+                + "[style*=\"background-image: url(\"] video,"
+                + "[style*=\"background-image:url(\"] picture,"
+                + "[style*=\"background-image: url(\"] picture,"
+                + "[style*=\"background-image:url(\"] canvas,"
+                + "[style*=\"background-image: url(\"] canvas,"
+                + "[style*=\"background-image:url(\"] svg,"
+                + "[style*=\"background-image: url(\"] svg"
                 + "{filter:none!important;}"
                 // v1.4.37-beta20 (P4) — THE INPUT ISLAND LAW (the field
                 // report: "sometimes [dark mode] does not apply properly,
@@ -1873,6 +1894,31 @@ public class MediaHook {
                 + "}catch(e){return 'skip'}})()";
     }
 
+    /**
+     * v1.4.37-beta29 (P4) — THE DOCUMENT-START DARK SEED (the field
+     * report: "I want it to happen faster"). THE CORPSE: the inversion
+     * only ever landed at the COMMIT pass — an async evaluateJavascript
+     * roundtrip AFTER the first visible paint — so every repeat visit of
+     * a dark host painted LIGHT for a frame (or two, on a loaded UI
+     * thread) before the root filter arrived. THE LAW: for a host whose
+     * SESSION verdict already reads LIGHT (the cache branch at commit
+     * would invert it anyway, without probing), the armCosmeticDocStart
+     * door rides THIS payload in the same document-start script the
+     * cosmetic pass rides: the full darkFallbackCss lands under the SAME
+     * 'bolt-darkcss' id BEFORE the page's first paint — zero white flash,
+     * zero eval roundtrip, dark at first frame. The darkSmartJs walk
+     * stays at commit (it needs the DOM); the commit-pass cache branch
+     * re-applies the identical id (idempotent no-op). Unknown hosts keep
+     * the honest commit-time probe — a native-dark site must never be
+     * pre-seeded into a white flash (the v1.4.17 law stands).
+     */
+    public static String darkPreseedJs() {
+        return "(function(){try{"
+                + cssInjectOnce("bolt-darkcss", darkFallbackCss())
+                + "window.__boltDkPre=1;"
+                + "}catch(e){}})()";
+    }
+
     /** v1.3.87 — THE ALREADY-DARK PROBE (the field report: "the dark site
      *  is not properly detecting if the website is already dark and ends
      *  up inversing on the dark website making it white"). Runs BEFORE the
@@ -2015,7 +2061,7 @@ public class MediaHook {
                 + "var DK='__boltDK',NI='__boltNI',SV='__boltSV',IC='__boltIC',IF='__boltIF',MC='__boltMC';var n=0;"
                 // the census object (v1.4.23): per-page decision counts the
                 // BrowserActivity diag reads back 2.5 s after the commit
-                + "var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,pix:0};"
+                + "var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,pix:0,svt:0,cvx:0,clip:0};"
                 // luminance of a css color (mirrors darkProbeJs); null =
                 // transparent / too-transparent / unparseable
                 + "function lumOf(c){try{if(!c||c==='transparent')return null;"
@@ -2200,6 +2246,38 @@ public class MediaHook {
                 + "if(tot>0&&((sat*100)/tot)>=8)v=false;"
                 + "try{window.__boltPixCache[su]=v;}catch(x){}"
                 + "return v;}catch(e){return null}}"
+                // v1.4.37-beta29 (P3) — THE CANVAS PIXEL TRUTH (the
+                // black-text-stays-black corpse, the canvas half: a
+                // canvas-rendered wordmark, a chart with black axis
+                // labels, a canvas-drawn heading — every one of them sat
+                // under the media counter F^-1 at FACE VALUE, its black
+                // ink staying black on the inverted dark page, and the
+                // walk had NO canvas leg at all). THE LAW: the same 24x24
+                // saturation sample the IMG pixel-truth uses, drawn FROM
+                // the live canvas: >= 8 percent saturated pixels = a
+                // colorful painted body = content, keep the pixels; a
+                // monochrome sample = text-or-glyph class = RIDE the page
+                // inversion (the counter never applies). Tainted and
+                // blank samples (a webgl surface without a preserved
+                // buffer) read UNKNOWN — conservative keep. (no double
+                // quotes in body comments — check_dark_js reads them)
+                + "function pixCanvas(el){try{"
+                + "if(cnt.pix>=PIX_MAX)return null;"
+                + "var cv=document.createElement('canvas');var S=24;cv.width=S;cv.height=S;"
+                + "var cx=cv.getContext('2d');if(!cx||!cx.getImageData)return null;"
+                + "try{cx.drawImage(el,0,0,S,S);}catch(x){return null}"
+                + "var d=null;try{d=cx.getImageData(0,0,S,S).data;}catch(x){return null}"
+                + "if(!d)return null;"
+                + "var sat=0,tot=0;"
+                + "for(var i=0;i<d.length;i+=4){"
+                + "if(d[i+3]<40)continue;"
+                + "tot++;"
+                + "var mx=Math.max(d[i],d[i+1],d[i+2]),mn=Math.min(d[i],d[i+1],d[i+2]);"
+                + "if(mx-mn>50)sat++;}"
+                + "if(tot===0)return null;"
+                + "cnt.pix++;"
+                + "return ((sat*100)/tot)<8;"
+                + "}catch(e){return null}}"
                 // v1.4.37-beta27 (P3) — THE MARKER FALLBACK: pixels
                 // unknowable (tainted canvas, not-yet-decoded beyond the
                 // budget) — the src/alt/aria markers name the photo/logo
@@ -2245,6 +2323,38 @@ public class MediaHook {
                 + "return null;}"
                 + "return null;}}catch(x){}"
                 + "return false;}catch(e){return false}}"
+                // v1.4.37-beta29 (P3) — THE SVG-TEXT RIDE (the
+                // black-text-stays-black corpse, the svg half: a wordmark
+                // or heading drawn as SVG <text>/<tspan> glyphs sat under
+                // the media counter F^-1 at FACE VALUE — its black ink
+                // stayed black on the inverted dark page, whatever its
+                // size, because the >64px content veto fired before any
+                // glyph test ever ran). THE LAW: an SVG whose text nodes
+                // PAINT DARK (computed fill luminance < 0.45 — the ink
+                // color, read from the node own fill then the svg root
+                // when the node inherits) is GLYPH CLASS, not photo class:
+                // it rides the page inversion like text, at any size —
+                // the black ink flips to white exactly the way the page
+                // own text does. Light-filled svg text keeps the counter
+                // (already readable on the dark ground); budgeted (<= 8
+                // text nodes per svg, <= 64 svgs per walk).
+                + "var SVT_MAX=64;var svtN=0;"
+                + "function svgTextDark(el){try{"
+                + "if(svtN>=SVT_MAX)return false;"
+                + "var ts=el.querySelectorAll?el.querySelectorAll('text,tspan,textPath'):null;"
+                + "if(!ts||!ts.length)return false;"
+                + "var seen=0;"
+                + "for(var i=0;i<ts.length;i++){var t=ts[i];"
+                + "var tx='';try{tx=(t.textContent||'');}catch(x){}"
+                + "if(!tx||!tx.trim())continue;"
+                + "seen++;if(seen>=8)break;"
+                + "var f=null;"
+                + "try{var c2=getComputedStyle(t);f=(c2.fill&&c2.fill!=='none')?c2.fill:c2.color;}catch(x){}"
+                + "if(!f){try{var c3=getComputedStyle(el);f=(c3.fill&&c3.fill!=='none')?c3.fill:c3.color;}catch(x){}}"
+                + "var l=lumOf(f);"
+                + "if(l!==null&&l<0.45){svtN++;return true;}"
+                + "svtN++;}"
+                + "return false;}catch(e){return false}}"
                 // ridesFlip — v1.4.24: the content veto (bannerish or
                 // photoCtx) only holds for COLORFUL media; a monochrome
                 // small glyph inverts by default wherever it sits.
@@ -2279,6 +2389,17 @@ public class MediaHook {
                 // intrinsic proxy; a 200px-intrinsic 56px glyph is a
                 // 2x-density icon asset, not a photo).
                 + "function ridesFlip(el){try{"
+                // v1.4.37-beta29 (P3) — THE TEXT-TRUTH LADDER, ahead of the
+                // size veto: (a) THE SVG-TEXT RIDE — a dark-inked svg
+                // wordmark is glyph class, whatever its size;
+                // (b) THE CANVAS PIXEL TRUTH — a monochrome canvas
+                // (sampled) is glyph class, whatever its size. Both legs
+                // answer BEFORE the >64px content veto, which used to be
+                // an unconditional death sentence for every text-bearing
+                // svg and every canvas in the media counter.
+                + "var t0=el.tagName;"
+                + "if(t0==='SVG'&&svgTextDark(el)){cnt.svt++;return true;}"
+                + "if(t0==='CANVAS'){var cm=pixCanvas(el);if(cm===true)cnt.cvx++;return cm===true;}"
                 + "var m=rectMax(el);"
                 + "if(m>64)return false;"
                 + "var named=iconNamed(el);"
@@ -2433,7 +2554,7 @@ public class MediaHook {
                 // glyph inverts even in photo context) keeps the
                 // un-inverted media family.
                 + "function isMedia(el){var t=el.tagName;"
-                + "if((t==='IMG'||t==='SVG')&&ridesFlip(el))return false;"
+                + "if((t==='IMG'||t==='SVG'||t==='CANVAS')&&ridesFlip(el))return false;"
                 + "return t==='IMG'||t==='VIDEO'||t==='PICTURE'||t==='CANVAS'||t==='SVG'"
                 + "||t==='IFRAME'||t==='EMBED'||t==='OBJECT'||el.getAttribute('role')==='img';}"
                 // the per-element decision; inv = current filter parity of
@@ -2449,9 +2570,11 @@ public class MediaHook {
                 // longest edge lands in (0, 64] is counted, then the
                 // default-flip decides its class; v1.4.24 adds the mono
                 // count (the over-keep census field)
-                + "if(t==='IMG'||t==='SVG'){try{if(smallOf(el)){cnt.small++;el.__boltSc=1;"
+                + "if(t==='IMG'||t==='SVG'||t==='CANVAS'){try{"
+                + "if(t!=='CANVAS'&&smallOf(el)){cnt.small++;el.__boltSc=1;"
                 + "try{if(monoOf(el,getComputedStyle(el)))cnt.mono++;}catch(x){}"
-                + "rides=ridesFlip(el);}}catch(x){}}"
+                + "rides=ridesFlip(el);}"
+                + "else if(t==='CANVAS'){rides=ridesFlip(el);}}catch(x){}}"
                 // v1.4.26 — THE DEFERRED RE-EVALUATION QUEUE (the one-shot
                 // race killer): an IMG/SVG that stayed non-riding while it
                 // had NO rect / was !complete / had no naturalWidth yet is
@@ -2642,8 +2765,16 @@ public class MediaHook {
                 + "var pa=getComputedStyle(e,'::after').backgroundImage;"
                 + "return !!(pa&&pa.indexOf('url(')>=0);}catch(x){return false}}"
                 + "function both(e){try{"
-                + "if(bgUrlEl(e)&&!inCounter(e)){e.classList.add(NI);n++;cnt.ni++;"
-                + "if(bgUiIcon(e)){e.classList.add(IC);cnt.ic++;}}}catch(x){}"
+                // v1.4.37-beta29 (P3) — THE CLIP-TEXT RIDE (the observer
+                // path shares the law): a background-image element whose
+                // background is CLIPPED TO TEXT paints its gradient AS THE
+                // GLYPHS — the NI counter would render them at face value
+                // (dark wordmark glyphs stuck dark on the dark page); the
+                // IC ride flips them with the page like every text.
+                + "if(bgUrlEl(e)&&!inCounter(e)){"
+                + "if(clipTextEl(e)){e.classList.add(IC);n++;cnt.ic++;cnt.clip++;}"
+                + "else{e.classList.add(NI);n++;cnt.ni++;"
+                + "if(bgUiIcon(e)){e.classList.add(IC);cnt.ic++;}}}}catch(x){}"
                 // v1.4.37-beta20 (P4): late-added form fields get their
                 // island in the observer sweep too (SPA login dialogs)
                 + "try{if(e.tagName)inputFix(e);}catch(x){}"
@@ -2656,8 +2787,22 @@ public class MediaHook {
                 // see the note at both()); a bg-url element inside an
                 // already-counter-inverted subtree paints at face value
                 // already, its photo needs NO second counter
-                + "if(bgUrlEl(e)&&!inCounter(e)){e.classList.add(NI);n++;cnt.ni++;"
-                + "if(bgUiIcon(e)){e.classList.add(IC);cnt.ic++;}}}catch(x){}}"
+                // v1.4.37-beta29 (P3) — THE CLIP-TEXT RIDE: the same law on
+                // the chunked walk's pin — a background-image element whose
+                // background is CLIPPED TO TEXT paints its gradient AS THE
+                // GLYPHS; the NI counter would park them at face value
+                // (dark wordmark glyphs staying dark on the dark page);
+                // the IC ride flips them with the page like every text.
+                + "if(bgUrlEl(e)&&!inCounter(e)){"
+                + "if(clipTextEl(e)){e.classList.add(IC);n++;cnt.ic++;cnt.clip++;}"
+                + "else{e.classList.add(NI);n++;cnt.ni++;"
+                + "if(bgUiIcon(e)){e.classList.add(IC);cnt.ic++;}}}}catch(x){}}"
+                // v1.4.37-beta29 (P3) — THE CLIP-TEXT DETECTOR (pure):
+                // computed -webkit-background-clip / backgroundclip = text
+                + "function clipTextEl(e){try{"
+                + "var cs=getComputedStyle(e);"
+                + "var c1=(cs.webkitBackgroundClip||''),c2=(cs.backgroundClip||'');"
+                + "return c1==='text'||c2==='text';}catch(x){return false}}"
                 // ================= v1.4.37-beta20 (P4) THE INPUT ISLAND PASS =================
                 // (bounded, runs once after the walk + in the observer
                 // sweep for late fields): every TEXT-bearing form field gets
@@ -2834,7 +2979,7 @@ public class MediaHook {
                 + "return 'small='+o.small+' ic='+o.ic+' ni='+o.ni"
                 + "+' rescue='+o.rescue+' mono='+(o.mono||0)+' fi='+(o.fi||0)"
                 + "+' late='+(o.late||0)+' keep='+(o.keep||0)"
-                + "+' il='+(o.ilight||0)+' id='+(o.idark||0)+' pix='+(o.pix||0);"
+                + "+' il='+(o.ilight||0)+' id='+(o.idark||0)+' pix='+(o.pix||0)+' svt='+(o.svt||0)+' cvx='+(o.cvx||0)+' clip='+(o.clip||0);"
                 + "}catch(e){return ''}})()";
     }
 
