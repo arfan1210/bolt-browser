@@ -906,3 +906,22 @@ diag "voice dl" lines if anything still fails).
   json-prune; uBO's per-site SWITCHES pane.
 - (carried) THE AUDIT'S REMAINING LOW ITEMS: DownloadEngine's
   per-attempt cleanup on thrown paths; the 2s warm-latch.
+
+
+**THE PUBLISHED STATE (the beta26 addendum):** the pre-release is LIVE
+on BOTH repos (SOURCE id 480023412 + RELEASES id 480023453, both
+prerelease=true, the APK 2,547,700 B live, md5 c4e1d19334a77937c9aa
+240fc01ae197 byte-identical on the download-backs AND the anonymous
+live downloads on BOTH; /latest keeps serving 150/1.4.36 on BOTH; the
+badge reads 173 / 1.4.37-beta26, cert-verified against the pinned
+bcd57eb4…8ae4; sha256 2180dfd4…7161). The full verification: the
+117-command ladder ALL GREEN (the 118th rung test_v1446 included —
+117 commands because the runner extracts release.sh's own gate block:
+the new rung replaced the beta25 count), the Robolectric suite 76/76
+(the new negative-space leg the_everyday_web_never_tunnel_dies + the
+refreshed-snapshot probe bars — the snapshot refresh kept the bars at
+92/92 through the strong-default tier), the parity probe 14/14 (the
+news masonry + the two-counter media), the voice downloader verified
+LIVE from the sandbox (the 20 MB decoder landed in ten 2 MB chunks,
+8.1 s; the 308 walk works; the gzip leg works). The beta26 wip bundle
+re-saved to download/ at the final head.
