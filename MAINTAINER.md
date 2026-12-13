@@ -762,200 +762,172 @@ dark seed, the autofill auto-fill-up, the relay law (64 KB tunnel
 buffers + the refuse-before-drain). The download fix finally let the
 decode RUN — and woke the dormant Host-thread corpse (P5).
 
-**The beta30 round (2026-12-13) — THE DEAD-HAND session
-(the field's report verbatim: "Add the option to save page as htm
-(sometimes htm format better than html). Also html files opened from
-file manager don't give bolt as an option to open the html with. The
-voice engine now downloads fine, but crashes after I click done after
-saying something. Also I want a live preview of the word I said like
-live caption, this is important. The adblock score is fine but the
-dailystar popup kind and banner kind ads still show up. Also the
-dailystar has the dark mode rendering issue that it is partially black
-even after I turn of the dark mode and in dark mode the black logo
-hides on the black background. Also in the dark mode off one, there is
-the blackish text above black background issue. I will try to attach
-the htmls of both of them. Also thedailystar shows a weird dark
-border. The password saved in my google account still fails to auto
-fill the account and password in bolt after tapping the pop up given by
-the google password manager. Check this thoroughly. Also the browser
-feels a bit laggy while tapping places to shift cursor while typing.
-Fix this too. Also switching dark mode on and off does not close the
-menu to bring me back and show me the website. Also the white/black
-rectangle near bottom of screen while scrolling issue is back. Also a
-random crash screen shows up for some site while loading up another
-site." — plus the saved DOMs of both dark states and a filetransfer.io
-handoff: the round worked from the field's own EVIDENCE).**
+**The beta30 round (2026-12-13) — THE DEAD-HAND session (the field's
+11-item report; full mechanics: test_v1450.py the 122nd rung + CHANGELOG
+[1.4.37-beta30]) — COMPRESSED 2026-12-14 under the 60 KB law:** P1 THE
+DEAD-HAND LAW (the async-continuation kill: the walk's observer + chunk
+loop die with __boltDKrun, darkClearJs disconnects the handle — the
+lesson: an injector with async legs MUST carry a kill switch for every
+leg); P2 the logo ride (320 px, the transparency discriminator); P3 the
+border truth (the 2 px bump retires); P4 the active-tab error law; P5
+the voice host-thread law + the live caption; P6 the htm door + the
+saved-page door; P7 the dailystar ad family (site-scoped element
+hiding); P8 the Google-password door; P9 the see-it law; P10 the
+flush-hop law; P12 the first rectangle kill. versionCode 177.
 
-P1 — THE DEAD-HAND LAW (the round's golden corpse, read in the saved
-DOMs the field attached): the darkmodeoff.html capture carried ZERO
-bolt classes yet the field still SAW partially-black, blackish text
-and dark borders with dark off — the contamination is TIME-WINDOWED:
-the walk arms a 12 s MutationObserver and a chunked 16 ms/40 ms loop,
-and darkClearJs killed NEITHER — every lazily-added node (the
-infinite-feed cards, the carousel slides) kept collecting inverted
-inline pins AFTER the clear, on a page with no filter left to cancel
-them: dark border-colors, dark text clamps, 2 px widths, visible
-until the next reload. THE LAWS: the observer callback, the chunk
-loop (and the standing reEval) all die with window.__boltDKrun; the
-observer rides the window.__boltDKmo handle and darkClearJs
-disconnects it outright. THE LESSON (the async-continuation law, for
-every future injector): an injector with async legs MUST carry a kill
-switch for every leg — a "clear" that only strips the synchronous
-state leaves the async half writing into the dark.
+**Plans / candidates for future versions (the beta30 edition, 2026-12-13 —
+SUPERSEDED 2026-12-14 by the beta31 edition below; every carried item
+lives on there):** the launch law, the beta30 field re-test acceptance
+list, the dark/autofill/voice/score long tails, the uBO follow-ups,
+the QoL candidates.
 
-P2 — THE LOGO RIDE (the field: "in dark mode the black logo hides on
-the black background" — the dailystar wordmark is a 300x60 PNG, black
-ink on TRANSPARENT, confirmed in the saved DOM with the
-counter-invert filter on the img): the 64 px small-image budget never
-sampled it. THE LAW: a MEDIUM image (<= 320 px longest edge) whose
-24x24 sample is BOTH >= 25 percent transparent AND monochrome among
-the opaque pixels is glyph-class — the transparency bar is the honest
-line between a grayscale wordmark (ink on air) and a black-and-white
-PHOTO (fully opaque). Census field lg.
+**v1.4.37-beta30 (era row, compressed 2026-12-14 under the 60 KB law;
+full mechanics: test_v1450.py the 122nd rung + CHANGELOG
+[1.4.37-beta30])** — THE DEAD-HAND ROUND: the async-continuation kill
+(observer + chunk loop die with __boltDKrun), the first logo ride
+(320 px), the border truth, the active-tab error law, the voice
+host-thread law + the live caption, the htm door, the dailystar ad
+family, the Google-password door, the see-it law, the flush-hop law,
+the first rectangle kill. versionCode 177.
 
-P3 — THE BORDER TRUTH (the field: "thedailystar shows a weird dark
-border"): the stroke floor's width bump doubled every pinned border
-to 2 px — the COLOR clamp already carries the contrast after
-inversion, so the geometry bump retired (the svg icon-stroke bump
-inside 64 px glyphs stays — that is the hairline-icon guarantee).
+**The beta31 round (2026-12-14) — THE EVIDENCE session (the field's
+report verbatim: "The pdfs show what I trully see. The .mht files seems
+normal but that is not what I see. I see in dark mode off, black
+background with dark text and the tds logo black on white background.
+In dark mode on, i see white text on black background with blacl tds
+logo on black background. I need you to detect the logo too and that
+it needs inversion as it hides up as black on black. Make the dark
+mode identifier smarter. Also give me the ability to manually change
+stuff like what needs to be inverted extra etc. — the voice
+recognition does not seem to recognise what I say clearly or at all. I
+also want to see what I said added every 1 second instead of 2.5s. —
+The lazy white rectangle while scrolling disappears faster now but is
+still noticible. — The adblock engine scores 78 in adblock-tester.com.
+try to make the engine better so it score 90+ here too. While at it,
+also make the adblock engine more hidden from websites so it cannot
+block me for using ad-block. — Just found adding shortcuts to bolt home
+does not add it anywhere. — Make the diagnostics more detailed and
+updated for next versions to detect and help you identify a lot more
+issues with even vauge-er description by me or having to give you
+files." — plus the mht+pdf handoff: the round worked from the field's
+own EVIDENCE, and the EVIDENCE found the corpses).**
 
-P4 — THE ACTIVE-TAB ERROR LAW (the field: "a random crash screen shows
-up for some site while loading up another site"): the sad-face overlay
-paints flContent — the SHARED surface of whatever page is on screen
-NOW — and the SSL/HTTP/offline paths painted it from BACKGROUND tabs
-(the transfernow 403s in the field's own diag kept covering the page
-being read). The overlay paints only when the failing view's own tab
-is the ACTIVE one; a background failure keeps its errUrl marker and
-showTab re-surfaces it on arrival.
+THE EVIDENCE METHOD (this round's own lesson, worth naming forever):
+the field's PDF (what the user TRULY SEES) and the field's MHT (the
+DOM at save time) are DIFFERENT witnesses of the same bug — the PDF
+showed the OFF-state page inverted under a light header (pixel-identical
+to the ON state below the header) while the MHT DOM was CLEAN (no
+sheets, no classes, no pins). A renderer state that leaves no DOM
+evidence is the residue class: the delayed legs. Forensics beats
+hypothesis: the OFF/ON PDF diff by image bands, the MHT cid:css parts
+(the injected CSSOM DOES serialize there — check them, not just the
+HTML part), the headless re-render of the saved DOMs, the live capture
+of the tester's own probe URLs from its own src JS.
 
-P5 — THE VOICE HOST-THREAD LAW + THE LIVE CAPTION (the field: "crashes
-after I click done" + "I want a live preview of the word I said like
-live caption, this is important"): the crash was the beta29 download
-fix's HEIR — the first decode built the Host (a WebView +
-loadDataWithBaseURL) ON THE DECODE WORKER THREAD; the thread-affinity
-error left uncaught on that worker = the crash screen (a latent corpse
-that could never fire while the download died first). The host builds
-on the MAIN looper now, prewarmed while the user speaks; and the LIVE
-CAPTION runs a WAV snapshot every ~2.5 s through the same pipeline
-page (__livePush/__live, skip-when-busy — a caption beat never delays
-a decode), the partials growing on the status line like Tier A's
-onPartialResults always did.
+P1 — THE LOGO RIDE v2 (the round's first corpse, read in the field's
+own dark-mode DOM): the beta30 wordmark law missed the REAL logo on
+THREE gates — logo.svg RENDERED at 330x64 (ten pixels past the 320 px
+budget), a REMOTE src (the sample only ran for data: URIs), and the
+path carries "logo" (photoish's photo family). THE v2 LAW: the budget
+rises to 384 px (512 for .svg-src — vector content is
+mark-or-illustration, the saturation sample separates them), remote
+srcs sample (cross-origin taints → null → honest), and the
+transparency+mono verdict stands.
 
-P6 — THE HTM DOOR + THE SAVED-PAGE DOOR: the save sheet's HTML row
-asks for the extension (.html / .htm); the manifest VIEW face gains
-file:// + content:// text/html (the saved-archive door already knew
-how to open what arrives). P7 — THE DAILYSTAR AD FAMILY (the
-popup-kind + banner-kind + the sticky footer): first-party markup no
-host rule touches — site-scoped element hiding rides the SHIPPED
-list (the block-swallow-dfp prefix, .block-dfp, #dsspHS, the
-js-dfp-tag prefix, the header regions, the GPT containers).
+P2 — THE MANUAL DARK FIXES (the field's ask, verbatim): the per-site
+DARK FIX EDITOR — site settings → Dark fixes — one directive per line:
+`+ sel` (invert extra — F rides the subtree), `- sel` (never invert —
+F^-1), `x sel` (hide in dark). The bolt-darkfix sheet rides the dark
+sheet, the doc-start preseed, and the clear; save applies LIVE to the
+family tabs. The user now owns the verdict the engine cannot reach.
 
-P8 — THE GOOGLE-PASSWORD DOOR (the field's "check this thoroughly"):
-the thorough read — the system autofill popup taps fine but the
-WebView's autofill tree cannot reach the cross-origin SSO iframe, so
-nothing lands; the door is Android's Credential Manager (API 34+
-framework classes, ZERO new APK bytes): the empty-vault chip becomes
-"Use Google-saved password", the system picker consents, the pair
-fills through Bolt's iframe-honest relay. The diag names the door and
-the bundle's real keys (pw google door/ok/fail) so the next field
-read-back can pin the contract.
+P3 — THE OFF-RESIDUE KILL (the field's OFF-state PDF): the 2.5 s
+cache-heal leg (and the SPA re-decide) could re-arm the inversion
+AFTER a toggle-off — nothing ever cleared it again. THE LAWS: every
+delayed leg re-reads siteDarkNow AT FIRE TIME, and a 350 ms post-clear
+verify sweep re-clears the family tabs after every toggle-off.
 
-P9 — THE SEE-IT LAW (the dark toggle dismisses the menus so the user
-SEES the site flip). P10 — THE FLUSH-HOP LAW (the typing-cursor lag:
-the touch path's diag lines filled the 64-line buffer and the
-size-triggered flush wrote the file ON THE MAIN THREAD mid-gesture —
-the flush hops to a background lane; the edgeNav down-line only logs
-in-band downs). P12 — THE RECTANGLE KILL (the white/black bottom
-rectangle while scrolling: the dust slice started at full alpha with
-the front at zero — scroll jank starved the animator into a frozen
-solid rectangle; the front starts 22 percent in and the slice fades
-by 30 percent, alpha from time, never frame luck).
+P4 — THE VOICE QUALITY: moonshine-tiny → moonshine-BASE (61 M params,
+~67 MB q8 — the recognition tier; one re-download, the legacy sweep
+retires tiny; the decode doubles, accepted knowingly) + the
+VOICE_RECOGNITION audio source (the device's NS/AGC chain; MIC as the
+honest fallback) + the caption beat 2.5 s → 1 s (the field's exact
+ask) + the first-caption gate 1.2 s → 1.0 s.
 
-**Plans / candidates for future versions (the beta30 edition,
-2026-12-13):**
+P5 — THE ADLOCK ROUND (the round's GOLDEN CORPSE): parseCosmetic's
+`idx <= 0` guard rejected the LEGAL empty-domain form — every generic
+##selector rule was dropped AT PARSE since the public birth. 13,630
+EasyList rules + 149 AAK rules never ran; the cosmetic half of the
+engine never existed; the tester's visibility checks failed on
+containers no rule ever hid. THE FIX: `idx < 0` is the only dead
+shape; the generic sheet rides with a 96 KB parse-order budget (the
+speed law; EasyList's own ordering is most-common-first, antiafk
+parses FIRST so the stealth leg always makes the cut). THE STEALTH
+LEG: the EasyList authors' antiadblockfilters.txt (AAK, ~72 KB live,
+guard 40 KB — the Peter-Lowe lesson's shape) rides DEFAULT-ON: the
+blocker-detecting sites meet their own walls blocked. THE READ-BACK:
+`filters state` names every list's bytes + age per load; the
+AdblockTesterGateTest rung pins all 11 of adblock-tester.com's own
+probes + the flash cosmetics + the AAK selectors over the REAL engine.
+
+P6 — THE SHORTCUT CORPSE: the home view is CACHED and only rebuilt on
+Fx.homeGen — a speeddial write from a PAGE (the normal add flow)
+landed in the JSON while the live grid kept the old tiles. THE LAW:
+speeddialGen (bumped by every write) + the home-arrival rebuild gate
++ the `sd add n=` evidence line. P7 — THE BAR-DUST PARTICLE LAW
+(the rectangle, fully dead): the bar wipe rides PARTICLES ONLY (no
+bitmap, no slice — a rectangle is IMPOSSIBLE; the panel/sheet wipes
+keep their seam); the bar storm 560 → 420 ms. P8 — THE DIAG
+EXPANSION (the vaguer-description law): `dark audit <host> sheet=
+fix= walk= seed= dk=…`, `filters state`, `voice decode ms= audio=
+len=`, `sd add n= at=`, `dark fix save host=`.
+
+**Plans / candidates for future versions (the beta31 edition,
+2026-12-14):**
 - THE LAUNCH LAW stays forever.
-- THE BETA30 FIELD RE-TEST (the acceptance list): THE DEAD-HAND
-  (toggle dark off on thedailystar, keep scrolling 15 s: no dark pins
-  land — the diag's dark lines go quiet after the clear), THE LOGO
-  (the dailystar wordmark reads WHITE on the dark page — the dark
-  icons line carries lg=1 on the page), THE BORDERS (the hairline
-  borders keep their 1 px — no thick frames in either mode), THE
-  ERRORS (a background tab's 403/SSL failure never paints the sad
-  face over the page being read; arriving on that tab shows it),
-  THE VOICE (Done never crashes; the caption grows live while
-  speaking — the status line fills before Done), THE HTM DOOR (Save
-  page -> HTML asks .html/.htm; a file-manager .html AND .htm both
-  offer Bolt), THE ADS (the dailystar popup + banner + sticky footer
-  stay dead), THE GOOGLE DOOR (an empty-vault login page offers the
-  Google-saved password; the picker's pair fills the SSO iframe —
-  pw google ok names the keys), THE TYPING (cursor taps in text
-  fields feel snappy), THE SHEET (the dark toggle closes the menu and
-  the site flips in view), THE SCROLL (no white/black rectangle near
-  the bottom during long flings).
-- (carried) THE DARK LONG TAIL: prefers-color-scheme's CSS half; the
-  dark-cache TTL; the PATH-only svg wordmarks. THE AUTOFILL LONG
-  TAIL: the load-time auto-fill; the SPA fill ordering; a
-  Credential-Manager read-back that pins the password bundle's
-  contract keys (the first pw google ok line names them). THE VOICE
-  LADDER: the find bar + AI chat as mic surfaces; the hummed-query
-  door. THE SCORE LONG TAIL: the path-shape ceiling; the
-  live-list re-measure. THE uBO FOLLOW-UPS: trusted scriptlets,
-  json-prune, the SWITCHES pane, $csp. THE BREAKTHROUGH QoL
-  CANDIDATES: the command palette, split view, ask-this-page,
-  session rewind, the follow reader, prefetch-on-intent.
-
-**Plans / candidates for future versions (the beta29 edition,
-2026-12-13):**
-- THE LAUNCH LAW stays forever.
-- THE BETA29 FIELD RE-TEST (the acceptance list): THE VOICE (the
-  download finally COMPLETES — the bar rides to 100 and the tier
-  flips to the on-device engine; the diag carries no
-  write=FileNotFoundException leg), THE CARD (two tidy pills + the ♪
-  chip inside the wave box; the download state keeps the card shape),
-  THE TEXT-TRUTH (a site with an SVG wordmark or a canvas chart reads
-  light-on-dark in Bolt dark — pull `dark icons ... svt=N cvx=N
-  clip=N` and expect nonzero on the glyph-class pages), THE SPEED
-  (a repeat visit of a dark host paints dark at the FIRST frame —
-  `dark docstart seed host=` names it; no white flash between pages),
-  THE AUTOFILL (tap a login field on a single-entry host: it fills
-  instantly with `pw autofill host=` in the diag; the university SSO
-  iframe included), THE LOADS (heavy pages through the tunnel at 64 KB
-  buffers — the field's own feel is the read-back).
+- THE BETA31 FIELD RE-TEST (the acceptance list): THE LOGO (the
+  dailystar wordmark reads WHITE on the dark page — `dark icons …
+  lg=1` on the page; the PDF/mht pair at last agrees), THE FIXES
+  (site settings → Dark fixes: `+ .site-header .logo` inverts it,
+  `- .photo-card` un-inverts it, live, no reload), THE OFF-STATE
+  (toggle dark off on thedailystar: the page goes FULLY light and
+  STAYS light — `dark audit` reads sheet=0 walk=0 within a second of
+  the toggle), THE VOICE (clear speech decodes accurately — `voice
+  decode ms= audio= len=` carries real numbers; the caption grows
+  every ~1 s), THE SCORE (a fresh adblock-tester run reads 90+ — the
+  generic sheet now hides the containers; `filters state` names the
+  lists' freshness — the device-side state is now readable), THE
+  STEALTH (a nag-wall site that locked the page before lets the
+  content through), THE SHORTCUT (add a shortcut from a page, go
+  home: the tile is there), THE SCROLL (no rectangle — the bar dust
+  is dots only).
+- THE SCORE LONG TAIL (carried): the list-state line is the new
+  read-back — a stale easylist on the device names itself; consider
+  lowering the auto-update window for the two EasyList giants. THE
+  GENERIC BUDGET: 96 KB is the first cut — the field's own feel on
+  low-end phones is the read-back.
 - THE DARK LONG TAIL (carried): the CSS-level prefers-color-scheme
-  lever (the per-WebView uiMode wrapper — heavy surgery, only if the
-  JS-side ask leaves the field reporting the CSS half); the dark-cache
-  TTL; the text-truth long tail — LARGE monochrome PATH-only svg
-  wordmarks (no <text> nodes) still sit in the counter (a fill-walk
-  detector could name them mono; risky for B/W line art — wait for a
-  field report naming the class).
-- THE AUTOFILL LONG TAIL (carried): a load-time auto-fill (no focus
-  needed — Chrome fills at page load; needs an iframe-honest "this
-  document carries a login field" report from the frame relay); the
-  multi-step SPA fill ordering.
-- THE WARM LONG TAIL (carried): a serialized engine snapshot if the
-  ready ms still reads slow on the low-end field.
-- THE SCORE LONG TAIL (carried): the path-shape rules' honest tunnel
-  ceiling; the scheduled live-list re-measure.
-- THE VOICE LADDER'S NEXT LEGS (carried): streaming partials; the
-  find bar + AI chat input as mic surfaces; the hummed-query
-  recognizer door.
+  lever; the dark-cache TTL; the fix-editor's element picker (a
+  long-press → "invert this" inspector — the natural next step for
+  the manual-fix door).
+- THE AUTOFILL LONG TAIL (carried): the load-time auto-fill; the SPA
+  fill ordering; the Credential-Manager read-back (pw google ok).
+- THE VOICE LONG TAIL (carried): streaming partials; the find bar +
+  AI chat as mic surfaces; the hummed-query door; a
+  moonshine-base field read-back before any further model work.
+- THE uBO FOLLOW-UPS (carried): trusted scriptlets, json-prune, the
+  SWITCHES pane, $csp.
 - THE BREAKTHROUGH QoL CANDIDATES (carried): the command palette,
   split view, ask-this-page, session rewind, the follow reader,
   prefetch-on-intent.
-- (carried) THE uBO FOLLOW-UPS: the trusted-scriptlet family,
-  json-prune; uBO's per-site SWITCHES pane; $csp.
 - (carried) THE AUDIT'S REMAINING LOW ITEMS: DownloadEngine's
   per-attempt cleanup on thrown paths; the 2s warm-latch.
 
-**THE PUBLISHED STATE (the beta29 addendum):** the pre-release is LIVE
-on BOTH repos (SOURCE 480443395 + RELEASES 480443440, prerelease=true;
-APK 2,551,904 B, md5 80e8a96e…566 byte-identical on the anonymous
-re-downloads on BOTH; /latest keeps 150/1.4.36 on BOTH; badge 176 /
-1.4.37-beta29, cert-verified against the pinned bcd57eb4…8ae4; the tag
-rides the final head). The known-good numbers: the FULL 120-command
-ladder ALL GREEN, the Robolectric 77/77, check_dark_js + check_js
-green, the node text-truth smoke GREEN. The era rows compressed to hold
-the 60 KB law. The field read-backs stay open and claimed nowhere.
+**THE PUBLISHED STATE (the beta29 addendum, compressed 2026-12-14):**
+the pre-release was LIVE on BOTH repos (SOURCE 480443395 + RELEASES
+480443440, prerelease=true; APK 2,551,904 B byte-identical on the
+anonymous re-downloads; badge 176 / 1.4.37-beta29, cert-verified
+bcd57eb4…8ae4).
 
 **THE PUBLISHED STATE (the beta30 addendum):** the pre-release is LIVE
 on BOTH repos (SOURCE 480553730 + RELEASES 480553863, both
