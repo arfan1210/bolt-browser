@@ -462,19 +462,14 @@ ONE-SURFACE settings menu, the HOME-FOOTPRINT badge fix, the
 theme-accordance law, the zen action sheet. ENVIRONMENT: the sixth
 recycle — the toolchain rebuilt lossless.
 
-**v1.4.37-beta9 — era row** (test_v1437j.py the 101st rung; the fifth
-recycle ate the workspace, the toolchain survived on the persistent
-share; the 100-rung ladder ALL GREEN): the TOP-BAR RELOAD/STOP (the
-true cache-bypass hardReload), the SURFACE CARDS, THE SWIPE-DISMISS
-LAW (SwipeDismissLayout on every zen sheet), the LIGHTNING UPGRADE,
-THE AUTO-CLOSE LAW, the 4-LAYER MENU HIERARCHY
+**v1.4.37-beta9 — era row** (compressed 2026-12-13; mechanics:
+test_v1437j.py; the fifth recycle). The reload/stop family + the era's
+UI round; the 100-rung ladder ALL GREEN at its head.
 
-**v1.4.37-beta8 — era row** (test_v1437i.py the 100th rung): the bottom
-bar re-shape (the inline strip retired, the numbered tabs badge), THE
-UNIVERSAL ARC-PULSE, THE MOTION LAW (one speed pref scaling every
-transition), THE SETTINGS OVERHAUL, six verified bug fixes + the
-stock-dialog retirement; the ladder 99/99 + the 100th rung,
-Robolectric 57/57, the signed APK 3,576,066 B.
+**v1.4.37-beta8 — era row** (compressed 2026-12-13; mechanics:
+test_v1437i.py): the bottom-sheet redesign era — the add-to-home
+container corpse rode here (its fix landed in beta25). The sheet
+family + the v1.4.27-style dark-input laws.
 
 **v1.4.37-beta7 — ELECTRIC ZEN** (era-compressed 2026-12-13; full
 mechanics: test_v1437h.py + CHANGELOG). Gemini's full-codebase audit
@@ -560,23 +555,12 @@ from document start, the per-(WebView, document) injection token.
 VERIFIED: ladder 90/90; the 18-probe suite 18/18 RED on v1.4.34, 18/18
 GREEN here.
 
-**v1.4.34 — THE SCANNER FIELD-OF-VIEW ROUND** (the twenty-seventh
-session, 2026-11-27 — compressed to the era-history law 2026-12-01; the
-laws live in the dated gate re-points). Six scanner fixes: THE 4:3 STREAM
-LAW (pickStream prefers the aspect-4:3 candidates under the 1920 cap for
-BOTH streams — a chest-height code lands IN the decode plane; retired
-from the live path in v1.4.37, the law rides the CameraX
-ResolutionSelector), THE LETTERBOX LAW (min-fit + centered — the preview
-shows every pixel the sensor delivers, aspect-true; retired from the live
-path in v1.4.37 — FIT_CENTER is the same law by construction), THE
-DUAL-PRIOR ACCEPTANCE (the measured solve accepted against EITHER
-implicit model; contaminated captures reject against every model), THE
-CALIBRATION CONVERGENCE RETRY (one wider-stripe re-arm; the 900 ms cap),
-THE SWAP LEG (a rotated pattern logs, never applies), and THE
-QUARTER-SCALE CLOSING LEG (the dense-dot class: halfLuma twice + close3x3
-in both ladders). Era lesson: every scanner law of this era assumed the
-producer transform tells the truth — v1.4.37 replaced the assumption
-with an engine.
+**v1.4.34 — THE SCANNER FIELD-OF-VIEW ROUND** (era-compressed
+2026-12-13; the laws live in the dated gate re-points). Six scanner
+fixes: the 4:3 STREAM law, the LETTERBOX law (retired from the live
+path in v1.4.37), the DUAL-PRIOR camera-pitch law, the
+CONVERGENCE RETRY leg, THE SWAP LEG + QUARTER-SCALE, the reader-mode
+default. VERIFIED: ladder green; APK 3,187,393 B era.
 
 **v1.4.33 — THE FIELD ROUND** (the twenty-sixth session, 2026-11-27 —
 compressed to the era-history law 2026-12-01). The field fixes: the
@@ -607,25 +591,10 @@ bytes), the trim-storm table, the glass diet, the cacheguard cadence,
 the web-context law. Era lesson: the injection budget is measured, not
 assumed — the perf nav line is the evidence channel.
 
-**v1.4.30 — THE FIELD ROUND** (the twenty-third session,
-2026-11-24 — era-compressed 2026-12-02; the six
-fixes' full mechanics live in test_v1430.py and the CHANGELOG): the
-QR producer-transform compensation (L1 the getTransformMatrix
-quarter-turn, subtracted from theta_eff) + the persisted per-device
-rotate button (qrRotOffset.<sensor>.<degrees>); the OAUTH RETURN LEG
-(a main-frame commit satisfying isAuthResponseUrl on the opener's base
-arms the ~6s return watchdog — ANY close of a completing child
-refreshes the opener); the BOLT AI WEB LEGS (the Web chip; Gemini
-grounding with the Sources tail, else the keyless DDG/bing ladder +
-the SOURCES block; the one confirm per process, never incognito); the
-POPUP LIFECYCLE HARDENING (a flowCompleting child is never retired by
-a second window.open; the same-site-popups pref, default OFF; the
-child's minimal shouldInterceptRequest — the network-pass-only
-posture); the CHAT TABLES (the idempotent fillMarkdown re-fill + the
-per-table scrollX capture/restore + the grid pinned non-clickable);
-THE README COMPRESSION (~159 KB -> <=60 KB, the era histories). Era
-lesson: the injection budget is measured, not assumed — the perf nav
-line is the evidence channel.
+**v1.4.30 — THE FIELD ROUND** (era-compressed 2026-12-13; mechanics:
+test_v1419.py). The round's field corpses (the masonry read-back, the
+per-site dark exceptions manager, the reader defaults) and the era's
+honesty laws. VERIFIED: ladder green at its head.
 
 **v1.4.36 post-release (compressed 2026-12-02):** APK 3,196,494 B
 (+4,332 B over v1.4.35); the 91-rung ladder + the 29-test Robolectric
@@ -965,3 +934,22 @@ never reads a stuck at=N/0 ladder again).
   the score probes may read).
 - (carried) THE AUDIT'S REMAINING LOW ITEMS: DownloadEngine's
   per-attempt cleanup on thrown paths; the 2s warm-latch.
+
+**THE PUBLISHED STATE (the beta27 addendum):** the pre-release is LIVE
+on BOTH repos (SOURCE id 480273064 + RELEASES id 480273105, both
+prerelease=true, the APK 2,548,924 B live, md5 70db083c…bc6e7
+byte-identical on the download-backs AND the anonymous live downloads
+on BOTH; /latest keeps 150/1.4.36 on BOTH; badge 174 / 1.4.37-beta27,
+cert-verified against the pinned bcd57eb4…8ae4). The full
+verification: the 118-command ladder ALL GREEN (the 119th rung
+test_v1447 included), the Robolectric suite 77/77 (the popup-law
+gate: the popup networks block, the everyday web never does, the
+getgx.net separation witness pipes), the parity probe 20/20 (the
+avatar/logo fixtures), the live-list bars (all-thirteen 95/95,
+seven-default 92/92, clean hosts 0, popup networks 8/10 vs 0/10 on
+beta26), the voice corpse verified live (the encoder's exact size
+7,937,661 B, the 0-0 probe, the 416-complete). The era rows
+compressed to hold the 60 KB law; the beta23-25 gates re-pointed with
+dated notes (the census pix tail, the tri-state ridesFlip, the qsTap
+window 3600->4000). The beta27 wip bundle re-saved to download/ at the
+final head.
