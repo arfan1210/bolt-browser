@@ -216,7 +216,7 @@ object VoiceWasm {
             val floor = MIN[f] ?: 200L
             if (fh.exists() && fh.length() >= floor) { done++; continue }
             val ok = downloadFileResumable(ctx, dir, f, floor,
-                pct -> pct.let { p ->
+                { p ->
                     // overall = files already landed + this file's share
                     prog.accept(((done * 100) + p) / FILES.size)
                 })
