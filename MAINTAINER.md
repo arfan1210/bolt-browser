@@ -941,3 +941,23 @@ export names the truth on its own).
   json-prune; uBO's per-site SWITCHES pane; $csp.
 - (carried) THE AUDIT'S REMAINING LOW ITEMS: DownloadEngine's
   per-attempt cleanup on thrown paths; the 2s warm-latch.
+
+**THE PUBLISHED STATE (the beta28 addendum):** the pre-release is LIVE
+on BOTH repos (SOURCE id 480369414 + RELEASES id 480369471, both
+prerelease=true, the APK 2,550,708 B live, md5 fc73c940…83df
+byte-identical on the download-backs AND the anonymous live downloads
+on BOTH; /latest keeps 150/1.4.36 on BOTH; badge 175 / 1.4.37-beta28,
+cert-verified against the pinned bcd57eb4…8ae4). The full
+verification: the 119-command ladder ALL GREEN (the 120th rung
+test_v1448 included), the Robolectric suite 77/77, the parity probe
+20/20, check_dark_js + check_js green, and the publisher's own
+download-backs + anonymous re-downloads. The publisher's own corpse
+this round: GitHub rejected the 1,544-char NAME (Validation Failed —
+beta27's 981 rode under the same cap); the beta28 name landed at 807
+chars — THE NAME BUDGET LAW joins the publisher's quote law (keep the
+name under ~950). The era rows (beta26 + beta27) compressed to hold
+the 60 KB law; the v1381/1417/1425/1438/1440/1443/1447 gates
+re-pointed with dated notes (the exact-host resolver, the set-verify
+s0 shape, the side-build bb. writes, the exact-counter lists, the
+popup field's final drop). The beta28 wip bundle re-saved to
+download/ at the final head.
