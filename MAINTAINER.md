@@ -749,27 +749,18 @@ download/ at the final head.
 
 **v1.4.37-beta29 (era row, compressed 2026-12-13)** — THE
 WRITE-PATH + TEXT-TRUTH ROUND (the fifty-sixth session, 2026-12-13;
-full mechanics: test_v1449.py the 121st rung + CHANGELOG
-[1.4.37-beta29]; versionCode 176): THE VOICE WRITE CORPSE (the .part
-minter's dot-prefix landed the onnx bodies in a HIDDEN .onnx/ dir while
-the rename targeted a dir/onnx that never existed — a fully downloaded
-body died at the last move, every time; the same-directory part law +
-the final-parent belt + the dot-name sweep), THE TIDY VOICE CARD (the
-song chip inside the wave row, the two-pill action row, the download
-state keeps the card shape), THE DARK TEXT-TRUTH LAWS (the url-shape
-selector — background-image:none no longer carves a face-value island;
-THE SVG-TEXT RIDE — dark-inked svg wordmarks ride the flip at any
-size; THE CANVAS PIXEL TRUTH — a 24x24 saturation sample drawn from
-the live canvas; THE CLIP-TEXT RIDE — gradient-clipped headings flip
-like text; census fields svt/cvx/clip), THE DOCUMENT-START DARK SEED
-(session-known-light hosts get the root filter at document start,
-before first paint), THE AUTOFILL AUTO-FILL-UP (tapping into a login
-field fills the single saved login instantly, Chrome-style; the unlock
-gate never prompts uninvited), THE RELAY LAW (64 KB tunnel buffers +
-the refuse-before-drain). THE LESSON that pays forward: the beta29
-download fix finally let the decode path RUN for the first time — and
-the first run woke the dormant Host-thread corpse the next session
-found (the dead-hand round's P5).
+mechanics: test_v1449.py the 121st rung + CHANGELOG
+[1.4.37-beta29]; versionCode 176): the voice write corpse (the .part
+dot-prefix landed the onnx bodies in a HIDDEN .onnx/ dir while the
+rename targeted a dir that never existed — a fully downloaded body
+died at the last move; the same-directory part law + the final-parent
+belt + the dot-name sweep), the tidy voice card (the song chip
+inside the wave row, the two-pill action row), the dark text-truth
+laws (the url-shape selector; the svg-text ride; the canvas pixel
+truth; the clip-text ride; census svt/cvx/clip), the document-start
+dark seed, the autofill auto-fill-up, the relay law (64 KB tunnel
+buffers + the refuse-before-drain). The download fix finally let the
+decode RUN — and woke the dormant Host-thread corpse (P5).
 
 **The beta30 round (2026-12-13) — THE DEAD-HAND session
 (the field's report verbatim: "Add the option to save page as htm
@@ -792,37 +783,35 @@ Fix this too. Also switching dark mode on and off does not close the
 menu to bring me back and show me the website. Also the white/black
 rectangle near bottom of screen while scrolling issue is back. Also a
 random crash screen shows up for some site while loading up another
-site." — eleven distinct issues in one report, plus the saved DOMs of
-both dark states, the diagnostics export, and a filetransfer.io
-handoff — the round worked from the field's own EVIDENCE files).**
+site." — plus the saved DOMs of both dark states and a filetransfer.io
+handoff: the round worked from the field's own EVIDENCE).**
 
 P1 — THE DEAD-HAND LAW (the round's golden corpse, read in the saved
 DOMs the field attached): the darkmodeoff.html capture carried ZERO
-bolt classes yet the field still SAW partially-black, blackish text and
-dark borders with dark off — a clean clear could not reproduce it in
-the saved state, because the contamination is TIME-WINDOWED: the walk
-arms a 12 s MutationObserver and a chunked 16 ms/40 ms loop, and
-darkClearJs never killed EITHER — every lazily-added node (the
+bolt classes yet the field still SAW partially-black, blackish text
+and dark borders with dark off — the contamination is TIME-WINDOWED:
+the walk arms a 12 s MutationObserver and a chunked 16 ms/40 ms loop,
+and darkClearJs killed NEITHER — every lazily-added node (the
 infinite-feed cards, the carousel slides) kept collecting inverted
 inline pins AFTER the clear, on a page with no filter left to cancel
-them: dark border-colors, dark text clamps, 2 px widths, visible until
-the next reload. THE LAWS: the observer callback, the chunk loop (and
-the standing reEval) all die with window.__boltDKrun; the observer
-rides the window.__boltDKmo handle and darkClearJs disconnects it
-outright. THE LESSON (the async-continuation law, recorded for every
-future injector): an injector with async legs MUST carry a kill
+them: dark border-colors, dark text clamps, 2 px widths, visible
+until the next reload. THE LAWS: the observer callback, the chunk
+loop (and the standing reEval) all die with window.__boltDKrun; the
+observer rides the window.__boltDKmo handle and darkClearJs
+disconnects it outright. THE LESSON (the async-continuation law, for
+every future injector): an injector with async legs MUST carry a kill
 switch for every leg — a "clear" that only strips the synchronous
 state leaves the async half writing into the dark.
 
 P2 — THE LOGO RIDE (the field: "in dark mode the black logo hides on
 the black background" — the dailystar wordmark is a 300x60 PNG, black
 ink on TRANSPARENT, confirmed in the saved DOM with the
-counter-invert filter on the img): the pixel-truth ladder's 64 px
-small-image budget never sampled it. THE LAW: a MEDIUM image (<= 320
-px longest edge) whose 24x24 sample is BOTH >= 25 percent transparent
-AND monochrome among the opaque pixels is glyph-class — the
-transparency bar is the honest line between a grayscale wordmark (ink
-on air) and a black-and-white PHOTO (fully opaque). Census field lg.
+counter-invert filter on the img): the 64 px small-image budget never
+sampled it. THE LAW: a MEDIUM image (<= 320 px longest edge) whose
+24x24 sample is BOTH >= 25 percent transparent AND monochrome among
+the opaque pixels is glyph-class — the transparency bar is the honest
+line between a grayscale wordmark (ink on air) and a black-and-white
+PHOTO (fully opaque). Census field lg.
 
 P3 — THE BORDER TRUTH (the field: "thedailystar shows a weird dark
 border"): the stroke floor's width bump doubled every pinned border
@@ -835,31 +824,31 @@ up for some site while loading up another site"): the sad-face overlay
 paints flContent — the SHARED surface of whatever page is on screen
 NOW — and the SSL/HTTP/offline paths painted it from BACKGROUND tabs
 (the transfernow 403s in the field's own diag kept covering the page
-being read). The overlay only paints when the failing view's own tab
+being read). The overlay paints only when the failing view's own tab
 is the ACTIVE one; a background failure keeps its errUrl marker and
-the showTab path re-surfaces it on arrival.
+showTab re-surfaces it on arrival.
 
 P5 — THE VOICE HOST-THREAD LAW + THE LIVE CAPTION (the field: "crashes
-after I click done after saying something" + "I want a live preview of
-the word I said like live caption, this is important"): the crash was
-the beta29 download fix's HEIR — the first decode built the Host (a
-WebView + loadDataWithBaseURL) ON THE DECODE WORKER THREAD; the WebView
-thread-affinity error left uncaught on that worker = the crash screen
-(a latent corpse that could never fire while the download died first).
-The host is now built and driven on the MAIN looper, prewarmed while
-the user speaks; and the LIVE CAPTION runs a WAV snapshot every ~2.5 s
-through the same pipeline page (__livePush/__live, skip-when-busy — a
-caption beat never delays a decode), the partials growing on the
-status line exactly like Tier A's onPartialResults always did.
+after I click done" + "I want a live preview of the word I said like
+live caption, this is important"): the crash was the beta29 download
+fix's HEIR — the first decode built the Host (a WebView +
+loadDataWithBaseURL) ON THE DECODE WORKER THREAD; the thread-affinity
+error left uncaught on that worker = the crash screen (a latent corpse
+that could never fire while the download died first). The host builds
+on the MAIN looper now, prewarmed while the user speaks; and the LIVE
+CAPTION runs a WAV snapshot every ~2.5 s through the same pipeline
+page (__livePush/__live, skip-when-busy — a caption beat never delays
+a decode), the partials growing on the status line like Tier A's
+onPartialResults always did.
 
 P6 — THE HTM DOOR + THE SAVED-PAGE DOOR: the save sheet's HTML row
-asks for the extension (.html / .htm — the same archive); the manifest
-VIEW face gains file:// + content:// text/html (the file/content door
-already knew how to open what arrives). P7 — THE DAILYSTAR AD FAMILY
-(the popup-kind + banner-kind + the site's own sticky footer):
-first-party markup no host rule can touch — site-scoped element hiding
-rides the SHIPPED list ([id^="block-swallow-dfp"], .block-dfp,
-#dsspHS, [id^="js-dfp-tag-"], the header regions, the GPT containers).
+asks for the extension (.html / .htm); the manifest VIEW face gains
+file:// + content:// text/html (the saved-archive door already knew
+how to open what arrives). P7 — THE DAILYSTAR AD FAMILY (the
+popup-kind + banner-kind + the sticky footer): first-party markup no
+host rule touches — site-scoped element hiding rides the SHIPPED
+list (the block-swallow-dfp prefix, .block-dfp, #dsspHS, the
+js-dfp-tag prefix, the header regions, the GPT containers).
 
 P8 — THE GOOGLE-PASSWORD DOOR (the field's "check this thoroughly"):
 the thorough read — the system autofill popup taps fine but the
@@ -867,9 +856,9 @@ WebView's autofill tree cannot reach the cross-origin SSO iframe, so
 nothing lands; the door is Android's Credential Manager (API 34+
 framework classes, ZERO new APK bytes): the empty-vault chip becomes
 "Use Google-saved password", the system picker consents, the pair
-fills through Bolt's own iframe-honest relay. The diag names the door
-and the credential bundle's real keys (pw google door/ok/fail) so the
-next field read-back can pin the contract.
+fills through Bolt's iframe-honest relay. The diag names the door and
+the bundle's real keys (pw google door/ok/fail) so the next field
+read-back can pin the contract.
 
 P9 — THE SEE-IT LAW (the dark toggle dismisses the menus so the user
 SEES the site flip). P10 — THE FLUSH-HOP LAW (the typing-cursor lag:
@@ -878,10 +867,9 @@ size-triggered flush wrote the file ON THE MAIN THREAD mid-gesture —
 the flush hops to a background lane; the edgeNav down-line only logs
 in-band downs). P12 — THE RECTANGLE KILL (the white/black bottom
 rectangle while scrolling: the dust slice started at full alpha with
-the front at zero — scroll jank starved the animator and the solid
-bar bitmap read as a frozen rectangle; the front starts 22 percent in
-and the slice fades to zero by the storm's first 30 percent — the
-alpha is computed from time, never from frame luck).
+the front at zero — scroll jank starved the animator into a frozen
+solid rectangle; the front starts 22 percent in and the slice fades
+by 30 percent, alpha from time, never frame luck).
 
 **Plans / candidates for future versions (the beta30 edition,
 2026-12-13):**
@@ -904,23 +892,17 @@ alpha is computed from time, never from frame luck).
   fields feel snappy), THE SHEET (the dark toggle closes the menu and
   the site flips in view), THE SCROLL (no white/black rectangle near
   the bottom during long flings).
-- THE DARK LONG TAIL (carried): prefers-color-scheme's CSS half; the
-  dark-cache TTL; LARGE mono PATH-only svg wordmarks (no <text>
-  nodes) still sit in the counter.
-- THE AUTOFILL LONG TAIL (carried): the load-time auto-fill (no
-  focus needed); the multi-step SPA fill ordering; a Credential-
-  Manager read-back that pins the password bundle's exact contract
-  keys (the first pw google ok line names them).
-- THE VOICE LADDER (carried): the find bar + AI chat input as mic
-  surfaces; the hummed-query recognizer door; streaming partials
-  finer than the 2.5 s snapshot beat.
-- THE SCORE LONG TAIL (carried): the path-shape rules' honest tunnel
-  ceiling; the scheduled live-list re-measure.
-- (carried) THE uBO FOLLOW-UPS: the trusted-scriptlet family,
-  json-prune; uBO's per-site SWITCHES pane; $csp.
-- (carried) THE BREAKTHROUGH QoL CANDIDATES: the command palette,
-  split view, ask-this-page, session rewind, the follow reader,
-  prefetch-on-intent.
+- (carried) THE DARK LONG TAIL: prefers-color-scheme's CSS half; the
+  dark-cache TTL; the PATH-only svg wordmarks. THE AUTOFILL LONG
+  TAIL: the load-time auto-fill; the SPA fill ordering; a
+  Credential-Manager read-back that pins the password bundle's
+  contract keys (the first pw google ok line names them). THE VOICE
+  LADDER: the find bar + AI chat as mic surfaces; the hummed-query
+  door. THE SCORE LONG TAIL: the path-shape ceiling; the
+  live-list re-measure. THE uBO FOLLOW-UPS: trusted scriptlets,
+  json-prune, the SWITCHES pane, $csp. THE BREAKTHROUGH QoL
+  CANDIDATES: the command palette, split view, ask-this-page,
+  session rewind, the follow reader, prefetch-on-intent.
 
 **Plans / candidates for future versions (the beta29 edition,
 2026-12-13):**
@@ -974,3 +956,20 @@ rides the final head). The known-good numbers: the FULL 120-command
 ladder ALL GREEN, the Robolectric 77/77, check_dark_js + check_js
 green, the node text-truth smoke GREEN. The era rows compressed to hold
 the 60 KB law. The field read-backs stay open and claimed nowhere.
+
+**THE PUBLISHED STATE (the beta30 addendum):** the pre-release is LIVE
+on BOTH repos (SOURCE 480553730 + RELEASES 480553863, both
+prerelease=true after a post-publish PATCH (the name API's 256-char
+cap forced the concise FIELD TEST title; the narrative rides the
+body); the APK 2,554,760 B live, anonymous downloads md5-match on
+BOTH; /latest keeps 150/1.4.36 on BOTH; badge
+177 / 1.4.37-beta30, cert-verified bcd57eb4…8ae4; wip/v1437 pushed
+f6a1bd5..bb9c80b). The known-good numbers: the 91-file test_v ladder
+ALL GREEN (the 122nd rung + the dated re-points of the drifted
+census/bump/VIEW pins), the Robolectric 77/77 (the android-all i6
+jar re-fetched after the recycle), the adblock gates green over the
+peterlowe.txt that now carries element-hiding rules. THE RECYCLE
+LESSON (this session's own): the beta-suffix crash in release.sh's
+live-version guard — every earlier beta only passed it because the
+/latest fetch failed silently; a guard never honestly exercised is no
+guard. The field read-backs stay open and claimed nowhere.
