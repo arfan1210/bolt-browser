@@ -980,8 +980,40 @@ public class FilterEngine {
                                 if (d.startsWith("~")) domDeny.add(d.substring(1));
                                 else if (!d.isEmpty()) domAllow.add(d);
                             }
+                            break;   // a scoping enrichment, not a world name
                         }
-                        // unknown option: ignore, keep rule
+                        // v1.4.37-beta26 (P1) — THE STRICT-OPTION TRUTH (the
+                        // web-killer corpse, the third of its family). THE
+                        // CORPSE: uBO's live privacy list line 1964 carries
+                        // "*$strict3p,ipaddress=0.0.0.0,domain=~localhost|~127.
+                        // 0.0.1|~[::1]|~0.0.0.0|~[::]|~local" — the
+                        // 0-0-0-0-day localhost-API protection. uBO semantics:
+                        // "block third-party requests that RESOLVE to
+                        // 0.0.0.0, except on localhost pages". Bolt's parser
+                        // IGNORED the two options it did not know (the old
+                        // "unknown option: ignore, keep rule" law below) and
+                        // kept the bare "*" pattern — compiled to a CATCH-ALL
+                        // .* REGEX with a deny-only domain list: every
+                        // request on every non-localhost page BLOCKED. The
+                        // field read exactly that: "the new adblock now
+                        // stops any search result from loading" — google.
+                        // com, github.com, facebook.com, superadblocktest.
+                        // com itself, every CONNECT refused by the tunnel
+                        // once the engine finished parsing (fail-open kept
+                        // the first seconds alive; every page after died
+                        // with code=-1). The same fallthrough degraded
+                        // AdGuard's "||bing.com^$cookie=ABDEF" (a cookie
+                        // STRIP) into a whole-host bing.com block. THE LAW
+                        // (uBO's own behavior, and the beta20 scope-truth
+                        // law generalized): a rule naming a world Bolt
+                        // cannot live in is SKIPPED, never approximated —
+                        // an unknown option means the pattern's meaning is
+                        // NOT what the pattern alone says. Under-blocking
+                        // is the safe failure mode; over-blocking is the
+                        // web-killer. ($strict3p/$ipaddress=/$cookie=/
+                        // $removeheader=/$denyallow=/$header=/$method=/the
+                        // ~type negations — all die here now.)
+                        skipRule = true;
                 }
             }
         }
@@ -997,6 +1029,25 @@ public class FilterEngine {
         // blind by a single list line (the AdGuard-Mobile corpse's belt
         // and braces).
         if (isAllow && (domAllow == null || domAllow.isEmpty())) {
+            String bare = pattern.replace("|", "").replace("^", "").trim();
+            if (bare.isEmpty() || bare.equals("*")) return;
+        }
+        // v1.4.37-beta26 (P1) — THE BARE-STAR BLOCK GUARD (the strict-option
+        // truth's belt and braces): a BLOCK rule whose pattern is a bare "*"
+        // (or "|*", the anchor-dressed twin) names the WHOLE internet. With
+        // no domain= allow-scoping it is never a real list rule — uBO
+        // requires bare-star rules to carry the options that give the
+        // pattern its meaning ($strict3p's ipaddress=, $denyallow=, a type
+        // list…), and this engine's honest subset of those options is
+        // exactly what the strict-option law above skips. The field corpse
+        // rode one: even with every option KNOWN, a "*$3p,from=~localhost|…"
+        // shape would still compile to a catch-all .* and kill every
+        // third-party request on the non-localhost web. A bare-star block
+        // WITH domAllow survives (the "*$script,3p,domain=site" family —
+        // "block all scripts on these sites" is a real rule); a bare-star
+        // block with deny-only or no scoping dies here, whatever its
+        // options say. No single list line can ever block the whole web.
+        if (!isAllow && (domAllow == null || domAllow.isEmpty())) {
             String bare = pattern.replace("|", "").replace("^", "").trim();
             if (bare.isEmpty() || bare.equals("*")) return;
         }

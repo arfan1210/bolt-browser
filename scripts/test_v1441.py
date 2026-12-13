@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_v1441.py — the v1.4.37-beta21 gate (THE NET-GUARD + THE PROBE-TRUTH
-ROUND + THE WIPE-DISINTEGRATE LAW + THE SERIAL AUDIT; versionCode 172 /
-versionName "1.4.37-beta25"). The maintainer's round asks:
+ROUND + THE WIPE-DISINTEGRATE LAW + THE SERIAL AUDIT; versionCode 173 /
+versionName "1.4.37-beta26"). The maintainer's round asks:
 
   A  P1 — THE JS NET-GUARD (the field corpse: "the superadblocktest.com
      still maxes out at 12% only. Test with it and update the adblock
@@ -359,9 +359,9 @@ need("THE RE-ARM finally exists" in WP,
 print()
 print("E. THE VERSION PINS")
 print("-" * 64)
-need("versionCode 172" in GRADLE, 'versionCode 172 (app/build.gradle)')
-need('versionName "1.4.37-beta25"' in GRADLE,
-     'versionName "1.4.37-beta25" (app/build.gradle)')
+need("versionCode 173" in GRADLE, 'versionCode 173 (app/build.gradle)')
+need('versionName "1.4.37-beta26"' in GRADLE,
+     'versionName "1.4.37-beta26" (app/build.gradle)')
 
 print()
 if FAILS:
@@ -369,4 +369,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("ALL PASS — v1.4.37-beta25")
+print("ALL PASS — v1.4.37-beta26")

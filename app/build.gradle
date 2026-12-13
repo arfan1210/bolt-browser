@@ -268,8 +268,8 @@ android {
         // beta24 fold (the tunnel-block round rides this release —
         // beta24 never shipped separately).
         // Full mechanics: scripts/test_v1445.py (the 117th rung).
-        versionCode 172
-        versionName "1.4.37-beta25"
+        versionCode 173
+        versionName "1.4.37-beta26"
         // v1.3.73 — THE SIZE LAW (user-set): the base APK must stay super
         // light (≤ 5-6 MB). v1.3.72 shipped ML Kit's bundled OCR models and
         // hit 23.4 MB — that is out of budget. OCR is now on-demand

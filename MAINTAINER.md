@@ -383,127 +383,39 @@ patches in `download/` BEFORE risky ops), and the keystore discipline
 any use). The v1.4.29 session then proved the recovery path end to
 end in a fresh sandbox.
 
-**v1.4.37-beta24 — THE TUNNEL-BLOCK ROUND** (the fifty-fourth session,
-2026-12-12; full mechanics: test_v1444.py the 116th rung + CHANGELOG
-[1.4.37-beta24]; versionCode 171, FIELD-FIRST pre-release on BOTH repos,
-/latest keeps 150/1.4.36). P1 — THE TUNNEL BLOCK (the corpse: "the
-superadblocktest.com only shows 13% ads blocked… primary focus making the
-adblock as strong as ublock"). THE MECHANISM, FINALLY NAILED: an
-shouldInterceptRequest answer can NEVER make the page's fetch() promise
-reject — Chromium (read at source: AndroidStreamReaderURLLoader) delivers
-the intercepted response's headers to the renderer before the first body
-read, and a bare no-cors fetch resolves at headers (the probe sites'
-own definition of "accessible"); beta20 read 3%, beta21-22's 90+ rode
-the wrapper (the rejected bypass), beta23's honest poison read 13 while
-the JVM engine held 74-92 — the score NEVER moved because it COULDN'T.
-THE LAW NOW: a tiny loopback proxy (127.0.0.1, ephemeral port) rides
-androidx.webkit's ProxyController; a blocked host's CONNECT is REFUSED
-AT THE CONNECTION LEVEL — byte-for-byte the net::ERR_* a desktop uBlock
-gives. The interceptor DEFERS host-root-stable blocks to the tunnel
-(TunnelBlock.wouldRefuse — the SAME engine question both layers ask;
-path rules + $redirect= stay with the poison); three surfaces defer
-(main, popup child, media). Fail-open everywhere: not-ready pipes, a
-dead accept loop restarts (budget 2) then the override clears, no
-PROXY_OVERRIDE feature = no override at all. THE SIDE WINS: refused
-CONNECTs stop the dead-ad-host DNS/TLS timeout burn (the "needs
-multiple refresh" class) and the subframe ssl-fail storm shrinks. P2 —
-THE STRONG-DEFAULTS LAW (the maintainer re-prioritized strength): all
-SEVEN lists default-on (the beta23 trio-only era retired; the one-time
-prune RETIRED — fetchMissingAsync only ADDS); JVM pure-host coverage of
-the 482-host probe set: trio 73%, all seven 94% (ProbeHostsGateTest's
-new TUNNEL-ROOT bar pins >= 88 — the number the page reads; TunnelBlock-
-GateTest drives refuseFor over the real engine). P3 — THE SMART ISLAND
-("I don't want any extra artificial background at all… black text on
-white, white text on blackish"): no ground is ever forced; the typing
-pair (__boltL/__boltD) follows the field's own effective ground
-luminance (groundLum walk; a transparent field rides the INVERTED
-ancestor). P4 — THE IMAGE LAWS (the fb/yt/daily-star negative-photo
-corpses): media inside a counter-inverted container contributed a THIRD
-inversion (the v1.4.27 picture>img law generalized to .__boltNI +
-[style*=background-image] containers); ::before/::after background
-photos ride NI now; the native-dark probe weighs element samples by
-AREA (the z.ai dark-sidebar/light-pane mis-verdict). P5 — THE
-KEYBOARD-BAR LAW: the screen-bottom bar hides for the IME session (ONE
-instant inset pass — the v1.3.89 precedent; the Appearance row toggles
-it, default ON). P6 — the voice mirror ladder (HF -> hf-mirror.com +
-per-file diag: "voice dl <file> <domain> short=N floor=N") + THE
-LIGHTNING SPECTRUM (104dp, sharp indigo->cyan->white-hot cores with
-glow bodies + strike flashes on level jumps) + THE BETA23 MENTION
-REPAIR (the beta23 RELEASE BODIES on BOTH repos carried two bare
-`@match` words each — GitHub autolinked them to the yuhei user, exactly
-the "still appears as a contributor in beta 23" report; PATCHed via
-the releases API, backticked; the immutable beta21 tag keeps its three).
-ENVIRONMENT: the recycle ate the toolchain + the clone (the download/
-bundle rebuilt it losslessly); no /dev/kvm (the Chromium-source reading
-settled the mechanism); THE SWEEP IDEMPOTENCE corpse (the About-slide
-ran 3x and slid every pin thrice — the guard now skips noted lines; the
-bare-pin bump returned from the 1436 law); the JS extractor's
-no-quotes-in-comments law + a brace-count catch, both via check_dark_js.
+**v1.4.37-beta24 (era row, compressed 2026-12-13)** — THE TUNNEL-BLOCK
+ROUND (the fifty-fourth session, 2026-12-12; full mechanics:
+test_v1444.py the 116th rung + CHANGELOG [1.4.37-beta24]; versionCode
+171, folded into the beta25 release): the loopback proxy
+(127.0.0.1 + androidx.webkit ProxyController — an intercepted
+response's headers reach the renderer before the first body read, so a
+bare no-cors fetch resolves at headers and the probe sites count it
+accessible; a refused CONNECT is the honest net::ERR_* a desktop uBlock
+gives) with THE HONEST-LAYER SPLIT (host-root-stable blocks defer to
+the tunnel, path rules stay with the interceptor's poison), THE
+STRONG-DEFAULTS LAW (all seven lists default-on), THE SMART ISLAND
+(the typing pair follows the field's own effective ground — no forced
+ground ever), THE ODD-COUNT IMAGE LAW (media inside counter-inverted
+containers; the picture>img law generalized) + THE PSEUDO-BG LAW + THE
+AREA-WEIGHT probe, THE KEYBOARD-BAR LAW (the screen-bottom bar hides
+for the IME session, the Appearance row toggles it), the voice MIRROR
+LADDER + THE LIGHTNING SPECTRUM (104dp), and the beta23 @match mention
+repair (PATCHed via the releases API). THE beta26 LESSON LOOKING
+BACK: this round's unknown-option fallthrough was the web-killer's
+breeding ground — the strict-option truth (beta26) is its heir.
 
-**v1.4.37-beta23 — THE HONEST-ENGINE ROUND** (the fifty-third
-session, 2026-12-12; full mechanics: test_v1443.py the 115th rung +
-CHANGELOG [1.4.37-beta23]; versionCode 170, FIELD-FIRST pre-release on
-BOTH repos, /latest keeps 150/1.4.36). P1 — THE NET-GUARD RETIREMENT
-(the corpse: "since beta22 zai web chat does not load and shows
-unavailable in bolt, works fine in Via, same account same chat"): z.ai's
-own fetch wrappers — the session-refresh gate that throws "session
-refresh is temporarily unavailable" and the global 'Failed to fetch'
-handler — read the beta21 wrapper (fetch/sendBeacon/WebSocket replaced
-by non-native functions on EVERY page) as TAMPERING, exactly what
-anti-bot verification flags; the wrapper also WAS the probe bypass the
-maintainer rejected ("bypassing the test for a high score is
-meaningless for me" — its own class doc said so). No web API is patched
-anymore; the engine blocks at the network layer only; netAsk stays as
-the engine's verdict channel. P1b — THE STALL RETIREMENT (the "the
-superadblock test lags a lot" corpse): the 7 s dead-host stall held a
-real Chromium worker per blocked request (482 probes over an 8-permit
-budget = minutes of held threads, every tab starved); a block now
-fails INSTANTLY (gzip poison + throw). P2 — THE ESSENTIAL-DEFAULTS
-LAW ("optimise the filters list giving the essential ones; the app
-size is exceeding 100 MB"): defaults = EasyList + EasyPrivacy + Peter
-Lowe (~2.6 MB on disk); the four DNS-grade legs are DEFAULT-OFF
-opt-ins (an explicit toggle always wins; a one-time prune reclaims the
-never-toggled beta22 artifacts, ~10 MB). The honest engine bars,
-JVM-measured over the real 482-host probe set: the trio 74%, the
-opt-in set 92% — a fresh install honestly carries 74 (ProbeHostsGateTest
-pins both). P3 — THE DARK ISLAND REPAIR (the corpse: "Google's search
-box text black on a forced white rectangle"): the beta20 input island
-flipped to the STANDARD dark pair — #202124 ground, WHITE
-text/caret/fill, #9aa0a6 placeholder (the white rectangle is gone).
-P4 — THE LIGHTER VOICE MODEL + WAVE SPECTRUM (the ask: "is the 41 MB
-pack worth it? as good as whisper flow? otherwise use a lighter
-option; make the animation the wave spectrum moving kind"): the honest
-answer — whisper-tiny.en is NOT whisper-flow-class; the swap is
-moonshine-tiny (~32 MB, edge-native, verified live in the rig: a
-perfect JFK transcription on transformers 3.7.6 WASM, 924 ms decode)
-with the ES-MODULE LAW (v3 ships ESM-only; remotePathTemplate takes
-'{model}' — the v2 '{model}/{file}' shape produces a literal %7Bfile%7D
-path) and the per-model directory + the whisper-era legacy sweep. The
-listening overlay now rides a live wave-spectrum panel (28
-amplitude-driven bars on the REAL audio level, each bar its own
-phase, a breathing idle). P5 — THE MENTION LAW (the "`@match` user"
-mystery, CLOSED): GitHub auto-links a bare `@match` in a commit
-message as a mention of github.com/match — Yohei Matsuhashi, a real
-but unrelated user; the beta21 P4 commit (4daec3f) carries three
-unbackticked `@match` words, so its page renders exactly like an
-outside contributor. Nobody contributed anything (the contributors API
-answers arfan1210 only, both repos). THE LAW: userscript directives
-ride backticks in every future commit/release/doc text; the published
-history is immutable. ENVIRONMENT: the SED-TRAP bit AGAIN (the
-paired-suffix replace matched the prefix of the already-replaced
-name, appending a stray digit — 44 'beta233' artifacts normalized; the
-repin sweep now carries a digit-lookahead guard), and the About-slide
-law: every release ADDS its item at [0] (a replace makes the array not
-grow and every index pin goes off by one).
-
-**THE PUBLISHED STATE (the beta23 addendum):** LIVE on BOTH repos
-(SOURCE id 479303145 + RELEASES id 479303176, both prerelease=true, the
-APK 2,527,916 B live, md5 7c826a5d… byte-identical on the download-backs
-AND the anonymous live downloads on BOTH; /latest keeps serving
-150/1.4.36 on BOTH; the wip bundle saved to download/ per the
-anti-recycle law). The 115-rung ladder ALL GREEN (test_v1443 the final
-rung), the Robolectric suite 71/71, the cert = the pinned
-bcd57eb4…8ae4, badge 170 / 1.4.37-beta23.
+**v1.4.37-beta23 (era row, compressed 2026-12-13)** — THE
+HONEST-ENGINE ROUND (the fifty-third session, 2026-12-12; test_v1444
+pins; versionCode 170): the score theater retired (the 7s stream
+stall held a Chromium worker per blocked request and starved the
+whole WebView — a block now fails instantly; the honest poison read
+13% on superadblocktest while the JVM engine held 74-92 — the
+probe-methodology limit that birthed beta24's tunnel), THE
+ESSENTIAL-DEFAULTS trio (easylist+easyprivacy+peterlowe; the
+aggressive legs one tap away), z.ai loads again (the JS-layer fetch
+tampering its verification read as a bot is retired), the dark-mode
+input islands flip white-on-dark, the voice model diet (moonshine-tiny
+~32 MB replaces whisper-tiny), the live wave spectrum.
 
 **v1.4.37-beta22 — THE SIZE ROUND + HOST LAW + VOICE LADDER** (era
 form, 2026-12-12; full mechanics: test_v1442.py the 114th rung +
@@ -835,114 +747,158 @@ no black/white scroll strip; the door-matrix; `perf nav inj=`;
 the passkey ceremony; the Web chip; the popups — ride their
 gates; the beta24 acceptance list above owns the live rows.
 
-**v1.4.37-beta25 — THE ORPHANED-WRAP ROUND + THE README SPLIT** (the
-fifty-fifth session, 2026-12-12; full mechanics: test_v1445.py the 117th
-rung + CHANGELOG [1.4.37-beta25]; versionCode 172, FIELD-FIRST
-pre-release on BOTH repos, /latest keeps 150/1.4.36; THE BETA24 FOLD —
-the tunnel-block round's commit landed but its release never did, so
-beta25 carries the whole round inside; the About list keeps both
-entries, the release notes name the fold). P1 — THE ORPHANED-WRAP
-REPAIR (the field: "the adding website to home or bolt home does not
-work. I forgot to mention it"). THE CORPSE, alive since beta8's
-stock-dialog retirement: the ZEN rework re-added the name field to the
-new sheet body but left the OLD dialog's `wrap.addView(etName, …)`
-behind — etName had TWO parents, the second addView threw
-IllegalStateException ("The specified child already has a parent"),
-and menuAction's catch-all swallowed it: addShortcut() died SILENTLY,
-no sheet ever showed, BOTH doors (browser home + launcher) were
-unreachable for SEVENTEEN BETAS. THE LESSON (the silent-death class):
-menuAction's `catch (Throwable ignored) {}` is the standing design,
-so ANY construction-time throw in a menu action reads as "the tile
-does nothing" with zero diagnostics — a behavioral gate that DRIVES
-the flow (not a source pin) is the only proof a sheet ever opens.
-THE GATE: AddHomeGateTest (the 74th+75th Robolectric legs) drives the
-REAL round-trip — the sheet opens over the live activity, the folder
-chooser follows, the Home row tap lands the tile in prefs.speeddial
-by the page's url; the launcher door fires requestPinShortcut on a
-pinning-capable launcher (Shadow.extract(sm) +
-setIsRequestPinShortcutSupported — the Realme field shape). RED-proven
-on the corpse tree: both legs fail with exactly the two-parent
-exception. THE AUDIT LAW (the sweep that found the only orphan):
-every beta8-sweep form container (zoom, downloads, bookmarks ×2,
-offline save, both Authenticator forms) hosts its `wrap` as a UNIT
-through showFormSheet/sheetBody — grep for `wrap.addView(` + a second
-addView of the same child is the whole audit; addShortcut was the only
-orphan.
-P2 — THE README SPLIT (the field: "keep 2 versions of it, one
-detailed one that is currently now for all the future references and
-another shorter readme that is shown if the github page front which
-lists features and positives of the app… makes me scroll a lot down to
-get to the releases section"). THE SPLIT LAW: README.md is the SHORT
-FRONT PAGE (intro, the features/positives list, the Download section
-with BOTH repos' release links ABOVE the highlights — the whole point
-of the ask, build notes, doc pointers, license; pinned ≤ 6,500 B);
-MAINTAINER.md is the DETAILED REFERENCE (project layout, the
-anti-recycle standing law, this very log, the plans lists; the 60 KB
-law rides it now). THE RE-POINT LAW: 14 maintainer-log gates read
-MAINTAINER.md via the dated note (repin_readme_split.py, idempotent);
-test_v1443's front-page `@match` pin keeps reading README.md (the
-Highlights userscript line stayed on the front page). THE LATENT RED
-the split caught: the beta24 round's unverified README era-compression
-had broken test_v1437r's contiguous "the beta17 edition" pin — the
-era row re-wrapped; THE STANDING LESSON: never leave a README
-compression unverified (the previous session died between compression
-and ladder).
-ENVIRONMENT: the recycle ate the grafted JDK again (no jdk21/ — the
-gates' javac legs read "extraction anchors + javac are present" RED
-before setup_toolchain.sh re-grafted it); the toolchain rebuild took
-one script run, and the FULL 115-command ladder ran green on the
-fixed tree.
-THE PUBLISHED STATE (the beta25 addendum): the pre-release is LIVE on
-BOTH repos (SOURCE id 479562787 + RELEASES id 479562854, both
-prerelease=true, the APK 2,546,448 B live, md5 a0add27076a83ed2317a1e
-fb830cf3b byte-identical on the authenticated download-backs AND the
-anonymous live downloads on BOTH; /latest keeps serving 150/1.4.36 on
-BOTH; the badge reads 172 / 1.4.37-beta25, cert-verified against the
-pinned bcd57eb4…8ae4). The full verification: the 116-command ladder
-ALL GREEN (the 117th rung test_v1445 included), the Robolectric suite
-75/75 (the 2 new AddHomeGateTest legs), the front-page docs commit on
-main (f60b4f0 — pure docs, zero FIELD-FIRST risk: the GitHub front
-page shows the short readme immediately; the merge at the real 1.4.37
-resolves README/MAINTAINER conflicts by taking wip's versions — the
-newer log). THE PUBLISHER'S LESSON (a live catch, the beta23 P7
-family revisited): the release NAME must carry NO inner double
-quotes — bash expands `\"` inside the variable into a RAW quote that
-terminates the -d JSON string literal ("Problems parsing JSON"); the
-beta25 name's quoted phrase lost its quotes. The wip bundle saved to
-download/ per the anti-recycle law.
+**v1.4.37-beta25 (era row, compressed 2026-12-13)** — THE ORPHANED-WRAP
+REPAIR + THE README SPLIT (the fifty-fourth-and-a-half session,
+2026-12-12; full mechanics: test_v1445.py the 117th rung + CHANGELOG
+[1.4.37-beta25]; versionCode 172): the add-to-home corpse (beta8's
+stock-dialog retirement left the shortcut name field with TWO parents
+— addShortcut() threw IllegalStateException inside a catch-all and died
+SILENTLY, both doors dead for seventeen betas; the dead wrap went, the
+ZEN sheet owns the field, AddHomeGateTest drives the REAL round-trip
+RED-proven with exactly the two-parent exception) + the README split
+(the short front page: features + Download up top; the full log in
+MAINTAINER.md; 14 gates re-pointed, test_v1443's front-page @match pin
+stays on README.md) + the beta24 tunnel round folded in (its commit
+landed, its release did not). PUBLISHED on BOTH repos (SOURCE id
+479562787 + RELEASES id 479562854, prerelease=true, the APK 2,546,448 B
+live and byte-identical on download-backs, badge 172 / 1.4.37-beta25,
+cert-verified bcd57eb4…8ae4; the 116-command ladder ALL GREEN incl.
+test_v1445, Robolectric 75/75; /latest keeps 150/1.4.36). THE
+PUBLISHER'S LESSON (a live catch): the release NAME must carry NO
+inner double quotes — bash expands `\"` inside the variable into a RAW
+quote that breaks the -d JSON ("Problems parsing JSON").
 
-**Plans / candidates for future versions (the beta25 edition, 2026-12-12):**
+**v1.4.37-beta26 — THE WEB-KILLER ROUND** (the fifty-fifth session,
+2026-12-13; full mechanics: test_v1446.py the 118th rung + CHANGELOG
+[1.4.37-beta26]; versionCode 173, FIELD-FIRST pre-release on BOTH
+repos, /latest keeps 150/1.4.36). P1 — THE STRICT-OPTION TRUTH (the
+field report: "the new adblock now stop any search result from
+loading"). THE CORPSE, REPRODUCED LIVE: the beta24/25 tunnel refused
+EVERY CONNECT — google.com, github.com, facebook.com, superadblocktest
+.com itself — a few seconds after launch (fail-open held the first
+seconds; the timeline fits the engine's parse completing), every page
+after died with "offline fail code=-1" and commit=0. THE METHOD (the
+round's own law, worth keeping forever): drive the REAL compiled
+FilterEngine + AhoCorasick over the REAL LIVE-DOWNLOADED lists on the
+JVM (stub android/Prefs/Fx; the filters dir as builtin_<key>.txt
+files; the same refuseFor question the tunnel asks) — the seven
+defaults piped clean, but the field ran "all the filters" and the
+CATALOG set (ublockprivacy live line 1964:
+"*$strict3p,ipaddress=0.0.0.0,domain=~localhost|~127.0.0.1|…" — the
+0-0-0-0-day localhost-API protection, uBO semantics: block third-party
+requests RESOLVING to 0.0.0.0 except on localhost pages) degraded,
+under the beta21-era "unknown option: ignore, keep rule" fallthrough,
+into a CATCH-ALL .* REGEX with a deny-only domain list — every request
+on every non-localhost page BLOCKED. THE STANDING LESSON (the third
+corpse of this family — beta20's $app= allow-all, beta21's
+$removeparam github.com, now $strict3p's web-killer): a rule naming a
+world the engine cannot live in is SKIPPED, never approximated; the
+unknown-option fallthrough is a corpse factory. THE FIX, two layers:
+(a) THE STRICT-OPTION TRUTH — unknown option => skipRule (uBO's own
+behavior); (b) THE BARE-STAR BLOCK GUARD — a BLOCK rule with a bare
+"*" pattern and no domAllow dies at parse (no single list line can
+ever block the whole web, whatever its options say). The same
+fallthrough was degrading AdGuard's "||bing.com^$cookie=ABDEF" (a
+cookie STRIP) into a whole-host bing block — both corpses die now.
+THE BARS, re-measured over today's live lists on the REAL engine:
+tunnel-root 92% (bar >= 88), full verdict 92% (bar >= 90) — the
+strength holds; 3,474 dishonest rules skipped. THE NEGATIVE-SPACE
+GATES (the forever-law, the reason this round's gates would have
+caught the corpse): the fixture snapshots refreshed to TODAY's lists
++ the six CATALOG lists added as fixtures (the field's maximum state
+— the gates only ever seeded the defaults); TestFilterSeed
+.seedCatalog; TunnelBlockGateTest's third test drives the everyday web
+(google.com, z.ai, github.com, superadblocktest.com, …) through
+refuseFor over the all-thirteen set with every foreground — the
+everyday web NEVER dies at the tunnel. P2 — THE COUNTER-TRUTH PARITY
+(the field: "it still inverts images like news article thumbnails…
+this thumbnail inversion was fixed in an older version so refer to
+that" — the v1.4.27 picture>img era): the beta24 odd-count laws
+exempted media under exactly ONE counter-inverted container; the news
+masonry stacks TWO (a photo tile inside a photo card — the pin pass
+stacked .__boltNI on .__boltNI, html x NI x NI = 3, the x-ray
+thumbnail) and a FOURTH shape hid in the parity walk (a LIGHT tile on
+a photo card takes the DK re-invert; media under html x NI x DK read
+3). THE LAW (v1.4.27 generalized to the CHAIN): a counter never stacks
+on a counter (inCounter walks the ancestors at both pin sites); the
+parity walk knows NI (an NI element's children recurse at face value,
+no DK on top); ancInv toggles on NI too; and a media leaf under TWO
+counters gets the NEW .__boltMC counter-restore class (the CSS ladder
+out-specifies every exemption) — a photo's pixels ALWAYS keep their
+true colors, whatever the chain above. The parity probe
+(scripts/dark_parity_probe.py — the REAL extracted darkSmartJs over a
+news-site DOM, the v1.4.26-harness shape) pins it 14/14. P2b — THE SPA
+ROUTE RE-DECIDE (the field: "the darkmode still does not force all
+websites… like zai"): the per-document verdict froze dark-shell SPAs
+at their first route (z.ai's dark shell read native-dark; the LIGHT
+chat route never re-decided); a same-document url change now re-decides
+through the bolt-aware darkSpaProbeJs ("skip" when Bolt's own
+inversion is live — the probe cannot tell site-dark from bolt-dark;
+no flash, no double-dark; else the honest verdict, light => invert).
+P3 — THE STABLE IME SIGNAL (the field: "the bottom toolbar still does
+not hide when typing"): the beta24 detector compared the root height
+against the visible frame, but adjustResize resizes the WINDOW ITSELF
+(h=1544 -> h=1054 in the field log), the post-resize pass read
+kb=FALSE mid-IME and the bar popped back — the beta24 law NEVER
+worked in the field. THE LAW: the RESIZE ITSELF is the signal — the
+largest-seen-height high-water mark (reset per width; the legacy
+visible-frame diff stays as the OR leg); keyboardOpen() rides the same
+signal. P4 — THE VOICE ROUND: THE ENGINE CHOOSER (the field: "allow to
+change/choose audio input type… bolt's built-in one or google or
+their phone's built in one") — the voiceEngine pref (auto/bolt/google
+/phone) + the four-row picker in the Voice input sheet + the overlay's
+engine line names the choice (google = the quicksearchbox component
+inside Bolt's card, falling to the plain service; phone = the OEM
+service as shipped, online allowed); THE RESUME LAW (the field: "the
+download of the voice model still fails every time", reproduced from
+the sandbox: one un-resumed GET per file — the 20 MB decoder dies
+mid-body over a weak link, everything fetched thrown away, ~11 MB
+stuck forever; plus the hf-mirror leg answered 308, which
+HttpURLConnection does NOT auto-follow — a silent dud mirror): every
+file downloads in 2 MB RANGE CHUNKS (each its own connection; a stall
+loses one chunk), bytes append to the .part AS THEY ARRIVE (the
+resume point across attempts, mirrors and app restarts), redirects
+302/303/307/308 followed MANUALLY with the Range carried across hops,
+progress rides real bytes against the Content-Range total. VERIFIED
+live from the sandbox: the 20 MB decoder lands in ten chunks (8.1 s),
+the 308 walk works, the gzip small-file leg works. P5 — THE README
+POINTER (the maintainer's ask: "refer in the readme that the main
+history for reference has been moved to maintainer.md") — the
+Documentation section names the move plainly. THE FIELD-FIRST GATE
+(the honest bars for this round): THE WEB LOADS (google.com, github,
+facebook, z.ai — the every-host refusal is DEAD; the diag line
+"tunnel refuse host=" must only ever name AD hosts now), THE SCORE
+(superadblocktest reads ~92 with all thirteen lists on — the honest
+engine number), THE THUMBNAILS (news thumbnails keep their pixels
+inside photo cards + photo tiles inside photo cards), THE z.AI DARK
+(the chat route darkens after the shell), THE KEYBOARD (the bottom bar
+actually hides now — type in the omnibox AND in page fields), THE
+VOICE (the sheet's four engines; the download resumes — pull the
+diag "voice dl" lines if anything still fails).
+
+**Plans / candidates for future versions (the beta26 edition,
+2026-12-13):**
 - THE LAUNCH LAW stays forever.
-- THE BETA25 FIELD RE-TEST (the acceptance list — the beta24 rows plus
-  this round's): THE ADD-TO-HOME (the sheet opens; the browser-home
-  tile lands in the chosen folder — Home or a New folder made on the
-  spot; the launcher pin lands on the home screen; both doors were
-  dead for seventeen betas, so test BOTH), THE SHORT README (the
-  GitHub front page reads features + Download up top; the log lives
-  in MAINTAINER.md), and the carried beta24 rows — THE TUNNEL SCORE
-  (superadblocktest reads ~94 — the refused-CONNECT bars; if it reads
-  13 again, pull the diag line "tunnel on port=" + "tunnel refuse
-  host=" and check WebViewFeature PROXY_OVERRIDE support on the
-  device), THE LIST STATE (Filter Lists shows all seven ON; a
-  beta23->24 upgrade re-downloads what the prune removed), THE PAGE
-  SPEED (the dead-ad-host timeout class shrinks — sites stop needing
-  multiple refreshes), THE SMART ISLAND (Google's search box: the
-  site's own field colors, no rectangle; the census line grows
-  il=/id= pair counts), THE IMAGES (fb/yt/daily-star photos keep
-  their pixels inside card layouts + pseudo backgrounds), THE z.AI
-  DARK (the area-weighted probe: a light pane + dark sidebar now
-  inverts), THE KEYBOARD (the bottom bar hides while typing; the
-  Appearance row flips it), THE VOICE (the download ladder — a
-  failure now names the file + mirror; the 104dp lightning spectrum),
-  and THE MENTION (the beta23 release pages no longer link the yuhei
-  user).
-- THE TUNNEL'S NEXT LEGS (if the field holds): the on-page "why is
-  this blocked?" row over the netAsk channel; the block-log surface
-  for tunnel refusals (they already ride DevLog as "block" rows); a
-  metered-data guard on the first-run seven-list fetch.
-- THE VOICE LADDER'S NEXT LEGS (carried): the moonshine-base tier as a
-  Settings choice; streaming partials; the find bar + the AI chat
-  input as mic surfaces.
+- THE BETA26 FIELD RE-TEST (the acceptance list): THE WEB LOADS (the
+  web-killer is dead — browse google/github/facebook/z.ai with all
+  thirteen lists on; "tunnel refuse host=" must only name ad hosts),
+  THE SCORE (superadblocktest ~92 with everything on; if it reads low,
+  check Filter Lists — the strict-option law skips ~3.5k dishonest
+  rules), THE THUMBNAILS (news sites: photo tiles inside photo cards
+  keep their pixels), THE z.AI DARK (the chat route darkens after the
+  dark shell), THE KEYBOARD (the bottom bar hides in BOTH typing
+  shapes), THE VOICE (the engine picker + the resuming download —
+  "Continue download" carries the .part forward).
+- THE TUNNEL'S NEXT LEGS (carried): the on-page "why is this blocked?"
+  row; the block-log surface for tunnel refusals; the metered-data
+  guard on the first-run seven-list fetch.
+- THE LIVE-LIST GATE (the round's own lesson, worth institutionalizing
+  next time): a scheduled re-run of the negative-space bars against
+  the LIVE lists (not just snapshots) — today's corpse came from list
+  drift a frozen fixture cannot see; the JVM harness (the real engine
+  + the stubbed android) is the shape.
+- THE VOICE LADDER'S NEXT LEGS (carried): streaming partials; the
+  find bar + the AI chat input as mic surfaces.
 - THE BREAKTHROUGH QoL CANDIDATES (carried): the command palette,
   split view, ask-this-page, session rewind, the follow reader,
   prefetch-on-intent.

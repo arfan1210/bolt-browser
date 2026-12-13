@@ -83,8 +83,8 @@ readme = read("MAINTAINER.md")  # v1.4.37-beta25 re-point (2026-12-12): the main
 javac = shutil.which("javac")
 
 print("A — version pins")
-need("versionCode 172" in gradle and 'versionName "1.4.37-beta25"' in gradle,
-     "build.gradle pins 172 / 1.4.37-beta25-beta25")
+need("versionCode 173" in gradle and 'versionName "1.4.37-beta26"' in gradle,
+     "build.gradle pins 173 / 1.4.37-beta26-beta26-beta25")
 need('<item>1.4.34|' in strings,
      "the About changelog carries the 1.4.34 line at [0] (newest first)")
 i34 = strings.find("<item>1.4.34|")

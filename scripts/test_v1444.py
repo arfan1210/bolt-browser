@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_v1444.py — the v1.4.37-beta24 gate (THE TUNNEL-BLOCK ROUND +
 THE STRONG-DEFAULTS LAW + THE SMART ISLAND + THE KEYBOARD-BAR LAW;
-versionCode 172 / versionName "1.4.37-beta25"). The maintainer's round asks:
+versionCode 173 / versionName "1.4.37-beta26"). The maintainer's round asks:
 
   A  P1 — THE TUNNEL BLOCK (the primary ask: "Re-work the adblock engine
      to effectively block all the ads scoring a 90%+ score without
@@ -79,7 +79,7 @@ versionCode 172 / versionName "1.4.37-beta25"). The maintainer's round asks:
      carried two bare @match words each — backticked via the releases
      API this round (the CHANGELOG records it).
 
-  G  THE VERSION PINS — versionCode 172 / versionName "1.4.37-beta25",
+  G  THE VERSION PINS — versionCode 173 / versionName "1.4.37-beta26",
      the About slide's beta24 entry at [0].
 """
 
@@ -242,8 +242,12 @@ print("F. THE VOICE MIRROR LADDER + THE LIGHTNING SPECTRUM + THE MENTION")
 print("-" * 72)
 need('"https://huggingface.co"' in VWA and '"https://hf-mirror.com"' in VWA,
      "the mirror ladder (HF first, hf-mirror behind it)")
-need("voice dl $f " in VWA,
-     "the per-file diag lines name the file + the mirror domain")
+need("voice dl " in VWA and "short at=" in VWA,
+     # v1.4.37-beta26 re-point (2026-12-13): THE RESUME LAW rewrote the
+     # downloader (2 MB range chunks, per-attempt resume) — the per-file
+     # diag now names the file + the resume point + the attempt count
+     # ("voice dl <file> short at=<have>/<total> tries=N")
+     "the per-file diag lines name the file + the resume point")
 need("THE LIGHTNING SPECTRUM" in VSE and "104" in VSE,
      "the taller (104dp) lightning spectrum")
 need("drawPath(path, bolt)" in VSE and "0x00CFFF" in VSE and "0xFFFFFF" in VSE,
@@ -256,9 +260,9 @@ need("THE BETA23 MENTION REPAIR" in CHG,
 print()
 print("G. THE VERSION + ABOUT PINS")
 print("-" * 72)
-need("versionCode 172" in GRADLE, 'versionCode 172 (app/build.gradle)')
-need('versionName "1.4.37-beta25"' in GRADLE,
-     'versionName "1.4.37-beta25" (app/build.gradle)')
+need("versionCode 173" in GRADLE, 'versionCode 173 (app/build.gradle)')
+need('versionName "1.4.37-beta26"' in GRADLE,
+     'versionName "1.4.37-beta26" (app/build.gradle)')
 need("1.4.37-beta24|" in STR,
      "the About changelog slide carries the beta24 entry at [0]")
 
@@ -353,4 +357,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("ALL PASS — v1.4.37-beta25")
+print("ALL PASS — v1.4.37-beta26")

@@ -72,10 +72,14 @@ built and signed by the maintainer; the signing key is never in this repo.
 
 ## Documentation
 
-- **[MAINTAINER.md](MAINTAINER.md)** — the detailed reference for future
-  work: project layout, the anti-recycle / sandbox-wipe standing law, the
-  full maintainer log (every fix, every law, future plans), and the
-  release pipeline mechanics. Start there for anything deep.
+- **[MAINTAINER.md](MAINTAINER.md)** — **the main history for reference
+  has been moved here** (the README used to carry it; this front page
+  stays short so the releases are one scroll away). It is the
+  detailed reference for all future work: project layout, the
+  anti-recycle / sandbox-wipe standing law, the full maintainer log
+  (every fix, every law, future plans), and the release pipeline
+  mechanics. Start there for anything deep — and for the background
+  of any release before this one.
 - **[CHANGELOG.md](CHANGELOG.md)** — the per-release changelog.
 - **[THIRDPARTY.md](THIRDPARTY.md)** — third-party components and licenses
   (filter lists, the OCR core, the voice model weights).

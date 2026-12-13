@@ -4362,7 +4362,56 @@ public class BrowserActivity extends AppCompatActivity {
             // page — the exact corpse the run-token law below could not
             // see (it compares URLS; SPA routes change the url, never the
             // document).
-            if (docAlready(darkCommitGen, view)) return;
+            if (docAlready(darkCommitGen, view)) {
+                // v1.4.37-beta26 (P2) — THE SPA ROUTE RE-DECIDE (the zai
+                // class: "the dark mode does not forcibly apply to a lot
+                // of sites like zai"). The per-document token froze the
+                // verdict for every later route of the same SPA document —
+                // a dark-shell first document (native-dark, never
+                // inverted) left every LIGHT route of the app un-darkened
+                // forever. On a real url change the verdict re-decides
+                // now, through the BOLT-AWARE probe (darkSpaProbeJs): a
+                // page carrying Bolt's OWN inversion answers 'skip' (the
+                // probe cannot tell site-dark from bolt-dark — the
+                // run-token law's own reason; no flash, no double-dark),
+                // an un-inverted page re-probes honestly and a route that
+                // turned light gets its inversion. The cache re-keys with
+                // the fresh verdict so the next document inherits truth.
+                try {
+                    final Tab st = tabOf(view);
+                    final String sHost = host, sBase = base;
+                    if (st != null && url != null && !url.equals(st.darkPassUrl)
+                            && url.startsWith("http")) {
+                        view.evaluateJavascript(
+                                MediaHook.darkSpaProbeJs(), res -> {
+                            try {
+                                String v = res == null
+                                        ? "skip" : res.replace("\"", "");
+                                if ("skip".equals(v)) { st.darkPassUrl = url; return; }
+                                boolean nativeDark = "1".equals(v);
+                                synchronized (darkVerdictCache) {
+                                    darkVerdictCache.put(
+                                            darkCacheKey(sHost, sBase), nativeDark);
+                                }
+                                st.darkPassUrl = url;
+                                if (nativeDark) {
+                                    view.evaluateJavascript(
+                                            MediaHook.darkClearJs(), null);
+                                    com.bolt.browser.util.Diag.log(
+                                            getApplicationContext(),
+                                            "dark spa-native " + sHost);
+                                } else {
+                                    darkInvertNow(view, sHost);
+                                    com.bolt.browser.util.Diag.log(
+                                            getApplicationContext(),
+                                            "dark spa-invert " + sHost);
+                                }
+                            } catch (Throwable ignored) {}
+                        });
+                    }
+                } catch (Throwable ignored) {}
+                return;
+            }
             markDoc(darkCommitGen, view);
             // v1.4.37 — THE CACHE READ (P7b): a session-verdict for this
             // host skips the probe eval entirely — the cached verdict is
@@ -8292,7 +8341,33 @@ public class BrowserActivity extends AppCompatActivity {
                     android.graphics.Rect r = new android.graphics.Rect();
                     flRoot.getWindowVisibleDisplayFrame(r);
                     int visible = r.height();
-                    boolean kb = flRoot.getHeight() - visible > Fx.dp(this, 180);
+                    int rootH = flRoot.getHeight();
+                    // v1.4.37-beta26 (P3) — THE STABLE IME SIGNAL (the
+                    // beta24/25 field corpse: "the bottom toolbar still
+                    // does not hide when typing"). The old signal compared
+                    // the ROOT height against the VISIBLE FRAME — but with
+                    // windowSoftInputMode=adjustResize the WINDOW ITSELF
+                    // resizes under the IME (the field logs read h=1544
+                    // -> h=1054 while typing), so the post-resize layout
+                    // pass measured height == visible == 1054, the diff
+                    // fell under the 180 dp floor, and kb flipped FALSE
+                    // mid-IME — the bar hid for a flash and popped right
+                    // back (or never hid: a fast OEM resize can swallow
+                    // the transitional pass entirely — the beta24 law
+                    // never actually worked in the field). THE LAW: the
+                    // RESIZE ITSELF is the signal — the window only
+                    // sits below its largest-seen height while the IME
+                    // holds it there (the width change resets the
+                    // high-water mark for rotation; the legacy
+                    // visible-frame diff stays as the OR leg for any
+                    // OEM that defies the resize).
+                    if (kbMaxRootW != flRoot.getWidth()) {
+                        kbMaxRootW = flRoot.getWidth();
+                        kbMaxRoot = rootH;
+                    }
+                    if (rootH > kbMaxRoot) kbMaxRoot = rootH;
+                    boolean kb = (kbMaxRoot - rootH) > Fx.dp(this, 180)
+                            || (rootH - visible) > Fx.dp(this, 180);
                     // v1.3.43: act only on real keyboard TRANSITIONS. The
                     // v1.3.33-42 listener re-evaluated (and re-SHOWED the
                     // bars) on EVERY layout pass — and in fullscreen browsing
@@ -8379,11 +8454,17 @@ public class BrowserActivity extends AppCompatActivity {
 
     /** last keyboard state seen by the layout listener (v1.3.43). */
     protected boolean kbWasOpen = false;
-
     /** v1.4.37-beta24 (P3) — true while the keyboard holds the screen and
      *  the bottom-edge bar is hidden by the KEYBOARD-BAR LAW (its inset is
      *  0 for the whole IME session). */
     protected boolean kbBarHidden = false;
+
+    /** v1.4.37-beta26 (P3) — the resize high-water mark: the largest
+     *  height this window has laid out at (per width — rotation resets
+     *  it). The window only sits below it while the IME holds the
+     *  adjustResize shrink; see THE STABLE IME SIGNAL note above. */
+    protected int kbMaxRoot = 0;
+    protected int kbMaxRootW = 0;
 
     /** v1.3.89 — the live fullscreen IME pad (see applyContentInsets).
      *  Zero when no keyboard is open (or not fullscreen) — the normal
@@ -8636,12 +8717,24 @@ public class BrowserActivity extends AppCompatActivity {
     /** v1.3.51 — the keyboard's LIVE state. The layout listener's kbWasOpen
      *  is an edge detector (it only updates on TRANSITIONS) — a restore path
      *  must ask the window itself, so a missed/dropped transition can never
-     *  strand the bars behind a stale flag. */
+     *  strand the bars behind a stale flag.
+     *  v1.4.37-beta26 (P3) — THE STABLE IME SIGNAL rides here too (the
+     *  same adjustResize corpse the layout listener documents): the
+     *  post-resize window measures height == visible, so the old
+     *  visible-frame diff alone answered FALSE mid-IME. The high-water
+     *  mark answers TRUE for as long as the IME holds the shrink. */
     protected boolean keyboardOpen() {
         try {
             android.graphics.Rect r = new android.graphics.Rect();
             flRoot.getWindowVisibleDisplayFrame(r);
-            return flRoot.getHeight() - r.height() > Fx.dp(this, 180);
+            int rootH = flRoot.getHeight();
+            if (kbMaxRootW != flRoot.getWidth()) {
+                kbMaxRootW = flRoot.getWidth();
+                kbMaxRoot = rootH;
+            }
+            if (rootH > kbMaxRoot) kbMaxRoot = rootH;
+            return (kbMaxRoot - rootH) > Fx.dp(this, 180)
+                    || (rootH - r.height()) > Fx.dp(this, 180);
         } catch (Throwable t) { return kbWasOpen; }
     }
 

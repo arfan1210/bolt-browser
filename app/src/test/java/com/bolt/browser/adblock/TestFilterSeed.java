@@ -37,6 +37,28 @@ public final class TestFilterSeed {
         seedKeys(c, FilterEngine.OPTIN_LEGACY_KEYS);
     }
 
+    /**
+     * v1.4.37-beta26 (P1) — THE CATALOG SEED (the web-killer corpse's
+     * gate companion). THE CORPSE: the beta24/25 field died because the
+     * seeded gates measured only the seven DEFAULT lists while the
+     * maintainer's own device ran "all the filters" — uBlock's privacy
+     * list line 1964 ("*$strict3p,ipaddress=0.0.0.0,domain=~localhost|…")
+     * degraded, under the old unknown-option fallthrough, into a
+     * catch-all .* regex that blocked EVERY request on every non-
+     * localhost page; every CONNECT was tunnel-refused and no page
+     * loaded. THE LAW: the gate's fixture set must mirror the FIELD's
+     * maximum state — the maintainer enables every catalog list, so the
+     * gate seeds every catalog list (the six DOWNLOAD_CATALOG slots,
+     * default-on here for the seed only; the DEVICE defaults are
+     * unchanged). TunnelBlockGateTest's negative bar drives this set.
+     */
+    public static void seedCatalog(Context c) {
+        String[] keys = new String[FilterEngine.DOWNLOAD_CATALOG.length];
+        for (int i = 0; i < keys.length; i++)
+            keys[i] = FilterEngine.DOWNLOAD_CATALOG[i][0];
+        seedKeys(c, keys);
+    }
+
     private static void seedKeys(Context c, String[] keys) {
         try {
             File dir = com.bolt.browser.util.Prefs.get(c).filtersDir();

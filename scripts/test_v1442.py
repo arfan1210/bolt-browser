@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1442.py — the v1.4.37-beta22 gate (THE SIZE ROUND + THE HOST LAW +
-THE VOICE LADDER; versionCode 172 / versionName "1.4.37-beta25"). The
+THE VOICE LADDER; versionCode 173 / versionName "1.4.37-beta26"). The
 maintainer's round asks:
 
   A  P1 — THE SIZE ROUND (the field report: "i did not try out the beta 21
@@ -228,10 +228,13 @@ need("pruneLegacy" in VWA and "voiceRoot" in VWA,
 need("bolt.voice" in VWA and "shouldInterceptRequest" in VWA,
      "the model bytes arrive through the local interceptor (never DNS)")
 need('"https://huggingface.co"' in VWA and '"https://hf-mirror.com"' in VWA
-     and "$base/$REPO/resolve/main/$f" in VWA,
+     and "$base/$repo/resolve/main/$rel" in VWA,
      # v1.4.37-beta24 re-point (2026-12-12): THE MIRROR LADDER — the
      # pinned HF host now rides the MIRRORS array with hf-mirror.com
      # behind it (the field download-failure ladder)
+     # v1.4.37-beta26 re-point (2026-12-13): THE RESUME LAW — the URL
+     # builds inside fetchChunk now (lowercase params, the 2 MB range
+     # chunk engine; the same MIRRORS array, the same resolve paths)
      "the pinned model file CDN (the static-file host law)")
 need("16_000" in VWA and "ENCODING_PCM_16BIT" in VWA,
      "AudioRecord 16 kHz mono PCM16 (the model's own rate)")
@@ -276,9 +279,9 @@ need("transformers.js" in THIRD and "moonshine" in THIRD,
 print()
 print("D. THE VERSION + ABOUT PINS")
 print("-" * 64)
-need("versionCode 172" in GRADLE, 'versionCode 172 (app/build.gradle)')
-need('versionName "1.4.37-beta25"' in GRADLE,
-     'versionName "1.4.37-beta25" (app/build.gradle)')
+need("versionCode 173" in GRADLE, 'versionCode 173 (app/build.gradle)')
+need('versionName "1.4.37-beta26"' in GRADLE,
+     'versionName "1.4.37-beta26" (app/build.gradle)')
 # 2026-12-12 (v1.4.37-beta23 re-point): the beta23 entry landed at [0];
 # this gate's beta22 entry keeps its slide one slot down (the standing
 # law; test_v1443 pins the beta23 entry at [0]).
@@ -291,4 +294,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("ALL PASS — v1.4.37-beta25")
+print("ALL PASS — v1.4.37-beta26")

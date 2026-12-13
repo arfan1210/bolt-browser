@@ -576,6 +576,25 @@ public class Prefs {
      *  toolbar flips the Appearance row. */
     public boolean kbHideBar() { return b("kbHideBar", true); }
     public void setKbHideBar(boolean v) { set("kbHideBar", v); }
+
+    /**
+     * v1.4.37-beta26 (P4) — THE VOICE-ENGINE CHOOSER (the maintainer's
+     * ask: "allow to change/choose audio input type, like the bolt's
+     * built-in one or google or their phone's built in one"). The
+     * values:
+     *   "" / "auto"   — THE LADDER (default): the phone's offline
+     *                   engine first, Bolt's on-device moonshine behind
+     *                   it (the beta22 law, unchanged);
+     *   "bolt"        — Bolt's own on-device moonshine engine ONLY;
+     *   "google"      — Google's recognition service inside Bolt's own
+     *                   listening card (the quicksearchbox component,
+     *                   falling to the plain service where the Google
+     *                   app is absent);
+     *   "phone"       — the phone's own SpeechRecognizer service,
+     *                   online or offline as the OEM shipped it.
+     */
+    public String voiceEngine() { return s("voiceEngine", "auto"); }
+    public void setVoiceEngine(String v) { set("voiceEngine", v); }
     public JSONArray customLists() { return customLists; }
     public void saveCustomLists() { set("customLists", customLists); }
 

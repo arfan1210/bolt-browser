@@ -4,6 +4,129 @@ Notes for releases published from this repository. Versions before v1.4.10
 were released from the maintainer's earlier private repository — their full
 notes live on the [releases page](https://github.com/arfan1210/bolt-browser-releases/releases).
 
+## [1.4.37-beta26] — 2026-12-13 (THE WEB-KILLER ROUND: the strict-option
+truth + the counter-truth parity + the stable IME signal + the voice
+engine chooser)
+
+### P1 — THE STRICT-OPTION TRUTH (the beta25 field report: "the new
+adblock now stop any search result from loading")
+- THE FIELD CORPSE, reproduced live: the beta24/25 tunnel refused every
+  CONNECT — google.com, github.com, facebook.com, superadblocktest.com
+  itself, the works — a few seconds after launch (fail-open kept the
+  first seconds alive), and every page after died with offline fail
+  code=-1. THE MECHANISM, found by driving the REAL compiled FilterEngine
+  over the REAL live lists on the JVM: uBlock's live privacy list line
+  1964 carries `*$strict3p,ipaddress=0.0.0.0,domain=~localhost|~127.0.0.1|…`
+  — the 0-0-0-0-day localhost-API protection (block third-party requests
+  that RESOLVE to 0.0.0.0, except on localhost pages). Bolt's parser
+  IGNORED the two options it did not know (the beta21-era "unknown
+  option: ignore, keep rule" law) and kept the bare `*` pattern —
+  compiled to a CATCH-ALL `.*` REGEX with a deny-only domain list:
+  every request on every non-localhost page BLOCKED. The same
+  fallthrough degraded AdGuard's `||bing.com^$cookie=ABDEF` (a cookie
+  STRIP, never a block) into a whole-host bing.com block.
+- THE FIX, two layers: (a) THE STRICT-OPTION TRUTH — a rule naming an
+  option Bolt does not understand is SKIPPED, never approximated (uBO's
+  own behavior; under-blocking is the safe failure mode, over-blocking
+  is the web-killer); (b) THE BARE-STAR BLOCK GUARD — a BLOCK rule
+  whose pattern is a bare `*` with no domain= allow-scoping is never a
+  real list rule and dies at parse (no single list line can ever block
+  the whole web, whatever its options say).
+- THE BARS, re-measured over today's LIVE lists on the REAL compiled
+  engine: tunnel-root 92% (bar ≥ 88), full verdict 92% (bar ≥ 90) —
+  the strength holds; the everyday web pipes.
+- THE NEGATIVE-SPACE GATES (the corpse's forever-law): the test
+  snapshots refreshed to today's live lists + the six catalog lists
+  added as fixtures (the field ran "all the filters" — the gates only
+  seeded the defaults); TestFilterSeed.seedCatalog seeds the
+  all-thirteen maximum state; TunnelBlockGateTest's new negative bar
+  drives google.com/facebook.com/github.com/z.ai/superadblocktest.com
+  (and more) through refuseFor over that set with every foreground —
+  the everyday web NEVER dies at the tunnel.
+
+### P2 — THE COUNTER-TRUTH PARITY (the dark-mode report: "it still
+inverts images like news article thumbnails… this thumbnail inversion
+was fixed in an older version so refer to that")
+- THE CORPSE (the third odd-count round): the beta24 odd-count laws
+  exempted media under EXACTLY ONE counter-inverted container — but the
+  news masonry stacks TWO (a photo tile inside a photo card): the pin
+  pass stacked `.__boltNI` on `.__boltNI`, the img's exemption zeroed
+  its own counter, and the thumbnail read html×NI×NI = 3 = an x-ray
+  negative. A fourth shape hid inside the parity walk: a LIGHT tile on
+  a photo card gets the DK re-invert, and media under that chain
+  (html×NI×DK) read 3 too.
+- THE LAW (the v1.4.27 picture>img law, generalized to the CHAIN): a
+  counter never stacks on a counter (the pin pass walks the ancestors);
+  the parity walk knows NI (children of an NI element recurse at face
+  value, no DK on top); the late/observer path's ancestor parity
+  toggles on NI too; and a media leaf under TWO counters gets the new
+  `.__boltMC` counter-restore class — a photo's pixels ALWAYS keep
+  their true colors, whatever the chain above.
+- THE GATE: the parity fixture probe (Node, the REAL extracted
+  darkSmartJs over a news-site DOM — the hero picture, the masonry
+  tiles, the pseudo-bg tile, the white tile, the dark chip, the plain
+  thumbnails, the UI glyph) asserts the net inversion count is EVEN
+  for every media pixel: 14/14 GREEN.
+
+### P2b — THE SPA ROUTE RE-DECIDE (the dark-mode report: "the dark
+mode does not force all websites… like zai")
+- THE CORPSE: the dark verdict is cached per (WebView, document) — a
+  dark-shell first document (native-dark, never inverted) left every
+  LIGHT route of the same SPA un-darkened forever. THE LAW: on a real
+  same-document url change, the verdict re-decides through the new
+  bolt-aware probe (darkSpaProbeJs): a page carrying Bolt's OWN
+  inversion answers "skip" (no flash, no double-dark), an un-inverted
+  page re-probes honestly and a route that turned light gets its
+  inversion.
+
+### P3 — THE STABLE IME SIGNAL (the report: "the bottom toolbar still
+does not hide when typing")
+- THE CORPSE: the beta24 KEYBOARD-BAR LAW's detector compared the
+  root height against the visible frame — but with
+  windowSoftInputMode=adjustResize the WINDOW ITSELF resizes under
+  the IME (the field logs read h=1544 → h=1054 while typing), so the
+  post-resize layout pass measured height == visible, the diff fell
+  under the 180 dp floor and kb flipped FALSE mid-IME — the bar hid
+  for a flash and popped right back (or never hid). The beta24 law
+  never actually worked in the field. THE LAW: the RESIZE ITSELF is
+  the signal — the window only sits below its largest-seen height
+  while the IME holds it there (the high-water mark resets per
+  width/rotation; the legacy visible-frame diff stays as the OR leg).
+
+### P4 — THE VOICE ROUND (the reports: "allow to change/choose audio
+input type, like the bolt's built-in one or google or their phone's
+built in one" + "the download of the voice model still fails every
+time")
+- THE ENGINE CHOOSER: the "Voice input" settings sheet opens with the
+  four engine rows — Automatic (the offline-first ladder), Bolt's
+  built-in moonshine (on-device only), Google's voice service (the
+  quicksearchbox component inside Bolt's own listening card), the
+  phone's built-in engine (the OEM service as shipped, online
+  allowed). The overlay's engine line names the choice.
+- THE RESUME LAW (the download corpse, reproduced from the sandbox):
+  the old download was ONE un-resumed GET per file — the 20 MB decoder
+  over a weak mobile link dies mid-body, everything fetched is thrown
+  away, and the next attempt starts over and dies again (the field
+  read exactly that: ~11 MB stuck forever). On top, the hf-mirror leg
+  answered 308 — which HttpURLConnection does NOT auto-follow — so the
+  mirror was a silent dud. THE LAW: every file downloads in 2 MB
+  RANGE CHUNKS (each its own connection — a stall loses one chunk),
+  bytes are appended to the .part AS THEY ARRIVE (a mid-stream death
+  loses nothing — the part is the resume point, across attempts,
+  mirrors and app restarts), redirects (302/303/307/308) are followed
+  manually with the Range carried across hops, and the progress rides
+  real bytes against the Content-Range total.
+
+### P5 — THE README POINTER: the front page now names it plainly — the
+main history and detailed reference lives in MAINTAINER.md.
+
+- versionCode 173 / versionName "1.4.37-beta26"; the About changelog's
+  beta26 entry at [0]; the 118th rung test_v1446.py (the strict-option
+  + bare-star + negative-space source pins, the live-list fixture
+  integrity bar, and the parity probe law pins) wired into release.sh;
+  the standing sweep repin_gates_1446.py (101 files re-pointed,
+  idempotent).
+
 ## [1.4.37-beta25] — 2026-12-12 (THE ORPHANED-WRAP REPAIR + THE README
 SPLIT; carries the whole beta24 tunnel-block round, which never shipped
 separately — beta24's commit landed, its release did not)

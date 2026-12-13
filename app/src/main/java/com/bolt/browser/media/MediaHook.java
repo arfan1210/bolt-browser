@@ -1637,6 +1637,29 @@ public class MediaHook {
                 // changes on this round.
                 + "picture img,picture video,picture canvas,picture svg"
                 + "{filter:none!important;}"
+                // v1.4.37-beta26 (P2) — THE COUNTER-RESTORE RULE (the
+                // fourth odd-count shape, the media-under-two-counters
+                // corpse): the exemptions above (.__boltNI img / .__boltDK
+                // img / picture img) all assume EXACTLY ONE counter above
+                // the media — html x one counter = even, media exempt =
+                // original pixels. But a LIGHT element inside a counter
+                // subtree gets DK from the parity walk (the white tile on
+                // a photo card: the walk re-inverts it so it reads dark),
+                // and media under THAT chain (html x NI x DK) counted
+                // THREE — the exemption zeroed the media's own counter
+                // and the photo read as an x-ray negative. THE WALK now
+                // pins .__boltMC on a media leaf whose ancestor chain
+                // carries TWO counters (its incoming parity is odd):
+                // the class RESTORES the media counter (html x NI x DK x
+                // MC = 4 = even = original pixels). The selector ladder
+                // here out-specifies every exemption above (the
+                // under-counter pair is 0-2-0, the tagged element pair
+                // 0-1-1 later in the sheet — both !important).
+                + ".__boltNI .__boltMC,.__boltDK .__boltMC"
+                + "{filter:invert(1) hue-rotate(180deg)!important;}"
+                + "img.__boltMC,video.__boltMC,picture.__boltMC,canvas.__boltMC,"
+                + "svg.__boltMC,iframe.__boltMC,embed.__boltMC,object.__boltMC"
+                + "{filter:invert(1) hue-rotate(180deg)!important;}"
                 // v1.4.37-beta24 (P2) — THE ODD-COUNT IMAGE LAW (the field
                 // report: "does not invert any kind of images like content,
                 // logo or profile pictures in websites like fb, yt or
@@ -1756,6 +1779,34 @@ public class MediaHook {
                 + "for(var k=0;k<at.length;k++){if(h.getAttribute(at[k]))return '1';}"
                 + "if(/(^|\\s)(dark|theme-dark|dark-mode|night|nightmode)(\\s|$)/i.test(h.className||''))return '1';}catch(e){}"
                 + "return '0';}catch(e){return '0'}})()";
+    }
+
+    /**
+     * v1.4.37-beta26 (P2) — THE SPA ROUTE RE-PROBE (the zai class: "the
+     * dark mode does not forcibly apply to a lot of sites like zai").
+     * THE CORPSE: the dark decision chain runs ONCE per (WebView,
+     * document) — the per-document token (the v1.4.35 gate, a CORRECT law
+     * for its own corpse) also froze the verdict for every LATER ROUTE of
+     * the same SPA document: z.ai's first document read native-dark (its
+     * dark shell), the inversion never landed, and the LIGHT chat route
+     * that replaced it a beat later kept the stale verdict forever —
+     * "does not force" in the field. THE LAW: on a SAME-DOCUMENT route
+     * change (a real url change with the token already spoken for), the
+     * verdict re-decides — but ONLY when the page carries NO Bolt
+     * inversion (the bolt-darkcss style element is absent): a probe on
+     * Bolt's own inverted page cannot tell site-dark from bolt-dark (the
+     * run-token law's own reason), so an inverted page keeps its state
+     * (no flash, no double-dark — SPAs keep one theme across routes in
+     * practice) while an UN-inverted page re-probes honestly and a route
+     * that turned LIGHT finally gets its inversion. Answers: "skip"
+     * (Bolt's inversion is live — keep it), else the probe's own
+     * "1"/"0".
+     */
+    public static String darkSpaProbeJs() {
+        return "(function(){try{"
+                + "if(document.getElementById('bolt-darkcss'))return 'skip';"
+                + "return " + darkProbeJs() + ";"
+                + "}catch(e){return 'skip'}})()";
     }
 
     /** v1.3.87 — THE ALREADY-DARK PROBE (the field report: "the dark site
@@ -1897,7 +1948,7 @@ public class MediaHook {
      *  observer processes late subtrees through BOTH passes for 12 s. */
     public static String darkSmartJs() {
         return "(function(){try{if(window.__boltDKrun)return;window.__boltDKrun=1;"
-                + "var DK='__boltDK',NI='__boltNI',SV='__boltSV',IC='__boltIC',IF='__boltIF';var n=0;"
+                + "var DK='__boltDK',NI='__boltNI',SV='__boltSV',IC='__boltIC',IF='__boltIF',MC='__boltMC';var n=0;"
                 // the census object (v1.4.23): per-page decision counts the
                 // BrowserActivity diag reads back 2.5 s after the commit
                 + "var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0};"
@@ -2259,10 +2310,39 @@ public class MediaHook {
                 + "&&(rectMax(el)===0||(t==='IMG'&&(!el.complete||el.naturalWidth===0)))){"
                 + "defer.push(el);"
                 + "if(t==='IMG'){el.addEventListener('load',function(){reEval(el);});}}}catch(x){}"
-                + "if(!rides&&isMedia(el))return inv;"
+                + "if(!rides&&isMedia(el)){"
+                // v1.4.37-beta26 (P2) — THE COUNTER-RESTORE PIN: a media
+                // leaf whose ancestor chain carries TWO counters (its
+                // incoming parity is ODD — html x NI x DK, the light-tile-
+                // inside-a-photo-card shape) must KEEP its own media
+                // counter: every CSS exemption above (. __boltNI img, .
+                // __boltDK img, picture img) assumes ONE counter and
+                // zeroes it, leaving THREE total — the x-ray thumbnail.
+                // The MC class restores it (4 = even = original pixels).
+                // A media leaf under ONE counter (parity even) keeps the
+                // exemptions (2 = original); under none, the base rule
+                // (html x img = 2 = original). Photos never invert,
+                // whatever the chain above.
+                + "try{if(inv===1&&inCounter(el))el.classList.add(MC);}catch(x){}"
+                + "return inv;}"
                 // an IC-pinned element is a LEAF like media: the walk never
                 // adds DK on top of the IC filter (one class, one meaning)
                 + "try{if(el.classList&&el.classList.contains(IC))return inv;}catch(x){}"
+                // v1.4.37-beta26 (P2) — THE COUNTER-TRUTH PARITY (the
+                // news-thumbnail corpse's parity-walk half): the NI pin
+                // pass ran BEFORE this walk, and an element carrying
+                // .__boltNI already owns a counter — its whole subtree
+                // paints at FACE VALUE (html x NI = even). No DK may
+                // stack on top (html x NI x DK = ODD — a dark chip on a
+                // photo card read x-ray), the inverted-side floors do not
+                // apply (the subtree is not inverted), and the children
+                // recurse at parity 0: the old walk never knew a counter
+                // sat above and pinned DK on every designed-dark child
+                // of every photo card.
+                + "try{if(el.classList&&el.classList.contains(NI)){"
+                + "var chN=el.children;"
+                + "for(var iN=0;iN<chN.length;iN++){if(n>=3500)break;"
+                + "parityEl(chN[iN],0,gl);}return 0;}}catch(x){}"
                 + "var cs;try{cs=getComputedStyle(el);}catch(x){return inv;}"
                 + "try{if(iconFont(cs))cnt.fi++;}catch(x){}"
                 + "try{if(cs.filter&&cs.filter!=='none')return inv;}catch(x){}"   // never clobber a site's own filter
@@ -2324,8 +2404,15 @@ public class MediaHook {
                 + "return inv;}"
                 // one element through BOTH passes (the observer path);
                 // v1.3.93 — the starting parity is the ANCESTOR parity
+                // v1.4.37-beta26 (P2) — THE COUNTER-TRUTH PARITY: a
+                // .__boltNI ancestor counter-inverts its subtree exactly
+                // like a .__boltDK one — the late/observer path must
+                // toggle on BOTH or every late element under a photo
+                // card computes the wrong starting parity
                 + "function ancInv(e){var inv=1;try{var p=e.parentElement;"
-                + "while(p&&p!==document.body){if(p.classList&&p.classList.contains(DK))inv=1-inv;"
+                + "while(p&&p!==document.body){"
+                + "if(p.classList&&p.classList.contains(DK))inv=1-inv;"
+                + "if(p.classList&&p.classList.contains(NI))inv=1-inv;"
                 + "p=p.parentElement;}}catch(x){}return inv;}"
                 // v1.4.23 — the background-icon half stays: a SMALL element
                 // whose OWN tag is interactive (button/a/label/summary/
@@ -2368,6 +2455,27 @@ public class MediaHook {
                 // the pseudo's pixels inverted while the element's own
                 // background read none. The class on the ELEMENT covers
                 // its pseudos (filters inherit down).
+                // v1.4.37-beta26 (P2) — THE COUNTER-TRUTH PARITY (the
+                // news-thumbnail corpse, the THIRD odd-count round): the
+                // pin used to stack .__boltNI on EVERY bg-url element,
+                // INCLUDING ones already inside a counter-inverted
+                // container — a photo tile inside a photo card (the news
+                // masonry shape) got TWO counter filters under the html
+                // inversion and its pixels read as x-ray negatives
+                // (html x NI x NI = ODD), and the beta24 media exemptions
+                // (.__boltNI img {filter:none}) only ever assumed ONE
+                // counter above. THE LAW: a counter never stacks on a
+                // counter — an element already inside a .__boltNI or
+                // .__boltDK subtree paints at FACE VALUE (html x one
+                // counter = even); its own bg photo and its text keep
+                // their designed pixels, so NO pin is needed. This is the
+                // v1.4.27 picture>img law, generalized to the CHAIN: the
+                // count that matters is the whole ancestor counter total,
+                // not any single link.
+                + "function inCounter(e){try{var p=e.parentElement,lvl=0;"
+                + "while(p&&p.nodeType===1&&lvl<64){"
+                + "if(p.classList&&(p.classList.contains(NI)||p.classList.contains(DK)))return true;"
+                + "p=p.parentElement;lvl++;}return false;}catch(x){return false}}"
                 + "function bgUrlEl(e){try{var cs=getComputedStyle(e);"
                 + "if(cs.backgroundImage&&cs.backgroundImage.indexOf('url(')>=0)return true;"
                 + "var pb=getComputedStyle(e,'::before').backgroundImage;"
@@ -2375,7 +2483,7 @@ public class MediaHook {
                 + "var pa=getComputedStyle(e,'::after').backgroundImage;"
                 + "return !!(pa&&pa.indexOf('url(')>=0);}catch(x){return false}}"
                 + "function both(e){try{"
-                + "if(bgUrlEl(e)){e.classList.add(NI);n++;cnt.ni++;"
+                + "if(bgUrlEl(e)&&!inCounter(e)){e.classList.add(NI);n++;cnt.ni++;"
                 + "if(bgUiIcon(e)){e.classList.add(IC);cnt.ic++;}}}catch(x){}"
                 // v1.4.37-beta20 (P4): late-added form fields get their
                 // island in the observer sweep too (SPA login dialogs)
@@ -2384,7 +2492,12 @@ public class MediaHook {
                 + "var all=document.body?document.body.querySelectorAll('*'):[];"
                 + "var i=0;"
                 + "function pinEl(e){try{"
-                + "if(bgUrlEl(e)){e.classList.add(NI);n++;cnt.ni++;"
+                // v1.4.37-beta26 (P2) — THE COUNTER-TRUTH PARITY: the
+                // inCounter guard (a counter never stacks on a counter —
+                // see the note at both()); a bg-url element inside an
+                // already-counter-inverted subtree paints at face value
+                // already, its photo needs NO second counter
+                + "if(bgUrlEl(e)&&!inCounter(e)){e.classList.add(NI);n++;cnt.ni++;"
                 + "if(bgUiIcon(e)){e.classList.add(IC);cnt.ic++;}}}catch(x){}}"
                 // ================= v1.4.37-beta20 (P4) THE INPUT ISLAND PASS =================
                 // (bounded, runs once after the walk + in the observer
@@ -2577,11 +2690,15 @@ public class MediaHook {
                 + "var s=document.getElementById('bolt-darkcss');if(s)s.remove();"
                 // v1.4.20 — the pseudo-floor sheet rides out with the rest
                 + "var ps=document.getElementById('bolt-psfl');if(ps)ps.remove();"
-                + "var cl=document.querySelectorAll('.__boltNI,.__boltDK,.__boltIC,.__boltIF,.__boltL,.__boltD');"
+                // v1.4.37-beta26 (P2) — .__boltMC rides out with the rest
+                // (the counter-restore class carries an ACTIVE filter; a
+                // leftover paints an inverted photo on the pulled page)
+                + "var cl=document.querySelectorAll('.__boltNI,.__boltDK,.__boltIC,.__boltIF,.__boltMC,.__boltL,.__boltD');"
                 + "for(var i=0;i<cl.length;i++){cl[i].classList.remove('__boltNI');"
                 + "cl[i].classList.remove('__boltDK');"
                 + "cl[i].classList.remove('__boltIC');"
                 + "cl[i].classList.remove('__boltIF');"
+                + "cl[i].classList.remove('__boltMC');"
                 + "cl[i].classList.remove('__boltL');"
                 + "cl[i].classList.remove('__boltD');}"
                 // v1.4.19 — THE STROKE-FLOOR RESTORE: the walk's inline

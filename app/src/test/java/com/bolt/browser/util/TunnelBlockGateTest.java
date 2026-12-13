@@ -19,6 +19,9 @@ import static org.junit.Assert.assertTrue;
  * own coverage — this one pins the TUNNEL'S refusal of it, including
  * the shield + site-scoping legs), and the CONNECT parser (hostOf/
  * portOf — the exact shapes the gate's compiled probe also walks).
+ * v1.4.37-beta26 (P1) — THE NEGATIVE-SPACE BAR joins (the third test
+ * below): the all-thirteen catalog seed + the everyday-web pipe law,
+ * the beta25 web-killer corpse's forever-gate.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
@@ -107,5 +110,67 @@ public class TunnelBlockGateTest {
                             "superadblocktest.com"));
         }
         p.setAdblock(wasOn);
+    }
+
+    /**
+     * v1.4.37-beta26 (P1) — THE NEGATIVE-SPACE BAR (the web-killer
+     * corpse's forever-gate). THE CORPSE (the beta25 field report: "the
+     * new adblock now stops any search result from loading"): the user
+     * ran EVERY catalog list enabled ("all the filters"); uBO's live
+     * privacy list carried "*$strict3p,ipaddress=0.0.0.0,domain=~local-
+     * host|~127.0.0.1|…" (the 0-0-0-0-day localhost protection — block
+     * third-party requests RESOLVING to 0.0.0.0, except on localhost
+     * pages); Bolt's parser ignored the two unknown options and kept the
+     * bare "*" pattern — a catch-all .* regex with a deny-only domain
+     * list — and the engine BLOCKED EVERY REQUEST on every non-localhost
+     * page. The tunnel refused every CONNECT the moment the engine
+     * finished parsing (the first seconds were fail-open; everything
+     * after died with offline fail code=-1 — google.com, github.com,
+     * facebook.com, superadblocktest.com itself, the works). THE BAR:
+     * over the ALL-THIRTEEN set (defaults + every catalog list — the
+     * field's maximum state, seeded by TestFilterSeed.seedCatalog), with
+     * a real page host foregrounded AND with none, the everyday web must
+     * NEVER get a host-root refusal: the search engines, the socials,
+     * the code hosts, the test site itself. The positive bars above
+     * guard the blocking strength; THIS one guards the web.
+     */
+    @Test
+    public void the_everyday_web_never_tunnel_dies() throws Exception {
+        Context cx = (Context) org.robolectric.RuntimeEnvironment.getApplication();
+        com.bolt.browser.adblock.TestFilterSeed.seed(cx);
+        com.bolt.browser.adblock.TestFilterSeed.seedOptIns(cx);
+        com.bolt.browser.adblock.TestFilterSeed.seedCatalog(cx);
+        com.bolt.browser.adblock.FilterEngine eng =
+                com.bolt.browser.adblock.FilterEngine.get();
+        eng.load(cx);
+        long gen = eng.generation();
+        for (int i = 0; i < 100 && !(eng.ready && eng.generation() == gen); i++) {
+            Thread.sleep(60);
+            if (eng.ready && eng.generation() != gen) gen = eng.generation();
+        }
+        assertTrue("the engine is ready over the all-thirteen set", eng.ready);
+        Prefs p = Prefs.get(cx);
+
+        String[] EVERYDAY = {
+                "google.com", "www.google.com", "superadblocktest.com",
+                "facebook.com", "github.com", "githubusercontent.com",
+                "googleapis.com", "z.ai", "chat.z.ai", "youtube.com",
+                "wikipedia.org", "thedailystar.net", "prothomalo.com",
+                "yahoo.com", "bing.com", "duckduckgo.com", "x.com",
+                "example.org", "www.wikipedia.org", "cdn.jsdelivr.net",
+        };
+        String[] FGS = { "superadblocktest.com", "facebook.com",
+                "github.com", "www.google.com", "z.ai", null, "" };
+        StringBuilder dead = new StringBuilder();
+        for (String host : EVERYDAY) {
+            for (String fg : FGS) {
+                if (TunnelBlock.refuseFor(cx, p, eng, host, fg)) {
+                    dead.append(host).append('/').append(fg).append(' ');
+                }
+            }
+        }
+        assertTrue("the everyday web NEVER dies at the tunnel over the "
+                        + "all-thirteen field set (refused: " + dead + ")",
+                dead.length() == 0);
     }
 }

@@ -964,7 +964,13 @@ public class SettingsItemsActivity extends BaseListActivity {
 
     /** v1.4.37-beta22 (P3) — the voice-model sheet: download (with a
      *  live progress line) / delete. Metered connections ask first (the
-     *  math-fonts law, one confirmation per app life). */
+     *  math-fonts law, one confirmation per app life).
+     *  v1.4.37-beta26 (P4) — THE ENGINE CHOOSER joins (the maintainer's
+     *  ask: "allow to change/choose audio input type, like the bolt's
+     *  built-in one or google or their phone's built in one"): the sheet
+     *  opens with the four engine rows (Auto — the offline-first ladder
+     *  — Bolt's own moonshine, Google's voice service, the phone's own
+     *  engine), then the model section below. */
     private void voiceModelSheet() {
         final android.widget.LinearLayout body =
                 com.bolt.browser.util.Ui.sheetBody(this);
@@ -977,18 +983,70 @@ public class SettingsItemsActivity extends BaseListActivity {
         t.setPadding(Fx.dp(this, 6), Fx.dp(this, 12), Fx.dp(this, 6), Fx.dp(this, 8));
         body.addView(t, new android.widget.LinearLayout.LayoutParams(-1, -2));
         final android.widget.TextView st = new android.widget.TextView(this);
+
+        // ---- v1.4.37-beta26 (P4) THE ENGINE CHOOSER ROWS ----
+        final String[][] ENGINES = {
+                {"auto", "Automatic (recommended)",
+                        "The phone's offline engine first, Bolt's on-device model behind it"},
+                {"bolt", "Bolt's built-in engine",
+                        "The on-device moonshine model — no Google, no service, fully offline"},
+                {"google", "Google voice engine",
+                        "Google's recognition service inside Bolt's listening card"},
+                {"phone", "Phone's built-in engine",
+                        "The phone's own speech service, online or offline as it ships"},
+        };
+        String cur = "";
+        try { cur = prefs.voiceEngine(); } catch (Throwable ignored) {}
+        if (cur == null || cur.isEmpty()) cur = "auto";
+        for (final String[] e : ENGINES) {
+            android.widget.LinearLayout row = new android.widget.LinearLayout(this);
+            row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+            row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            android.widget.RadioButton rb = new android.widget.RadioButton(this);
+            rb.setChecked(e[0].equals(cur));
+            rb.setPadding(Fx.dp(this, 4), Fx.dp(this, 10), Fx.dp(this, 8), Fx.dp(this, 10));
+            android.widget.LinearLayout txt = new android.widget.LinearLayout(this);
+            txt.setOrientation(android.widget.LinearLayout.VERTICAL);
+            txt.setPadding(0, Fx.dp(this, 4), 0, Fx.dp(this, 4));
+            android.widget.TextView l1 = new android.widget.TextView(this);
+            l1.setText(e[1]);
+            l1.setTextSize(16);
+            l1.setTextColor(com.bolt.browser.util.Fx.txt(this));
+            l1.setTypeface(com.bolt.browser.util.Ui.medium());
+            android.widget.TextView l2 = new android.widget.TextView(this);
+            l2.setText(e[2]);
+            l2.setTextSize(13);
+            l2.setTextColor(com.bolt.browser.util.Fx.dim(this));
+            txt.addView(l1); txt.addView(l2);
+            android.widget.LinearLayout.LayoutParams tlp =
+                    new android.widget.LinearLayout.LayoutParams(0, -2, 1f);
+            row.addView(rb, new android.widget.LinearLayout.LayoutParams(-2, -2));
+            row.addView(txt, tlp);
+            row.setOnClickListener(vv -> {
+                try { prefs.setVoiceEngine(e[0]); } catch (Throwable ignored) {}
+                if (sheet[0] != null) sheet[0].dismiss();
+                Fx.toast(this, "Voice engine: " + e[1]);
+                refresh();
+            });
+            android.widget.LinearLayout.LayoutParams rlp =
+                    new android.widget.LinearLayout.LayoutParams(-1, -2);
+            rlp.topMargin = Fx.dp(this, 4);
+            body.addView(row, rlp);
+        }
+
         boolean ready = com.bolt.browser.util.VoiceWasm.ready(this);
         long mb = com.bolt.browser.util.VoiceWasm.downloadedBytes(this) / 1048576;
         st.setText(ready
-                ? "The on-device model is downloaded (" + mb + " MB). Voice runs "
-                        + "offline — the offline system engine first, the moonshine "
-                        + "model behind it."
-                : "The moonshine model (~32 MB) downloads once and runs fully "
-                        + "on-device — no Google, no third-party service, no "
-                        + "network recognition.");
+                ? "The on-device model is downloaded (" + mb + " MB). The Bolt "
+                        + "engine and the automatic ladder's offline fallback "
+                        + "run with no network at all."
+                : "Bolt's own engine needs the moonshine model (~32 MB, "
+                        + "downloaded once — the download now RESUMES where it "
+                        + "left off, in 2 MB chunks, so a weak connection can "
+                        + "finish it across retries).");
         st.setTextSize(14);
         st.setTextColor(com.bolt.browser.util.Fx.dim(this));
-        st.setPadding(Fx.dp(this, 6), Fx.dp(this, 4), Fx.dp(this, 6), Fx.dp(this, 12));
+        st.setPadding(Fx.dp(this, 6), Fx.dp(this, 16), Fx.dp(this, 6), Fx.dp(this, 12));
         body.addView(st, new android.widget.LinearLayout.LayoutParams(-1, -2));
         final android.widget.Button[] act = new android.widget.Button[1];
         if (ready) {
@@ -1005,16 +1063,21 @@ public class SettingsItemsActivity extends BaseListActivity {
                 refresh();
             });
         } else {
-            act[0] = com.bolt.browser.util.Ui.filled(this, "Download (~32 MB)");
+            act[0] = com.bolt.browser.util.Ui.filled(this,
+                    com.bolt.browser.util.VoiceWasm.downloadedBytes(this) > 0
+                            ? "Continue download (~32 MB)" : "Download (~32 MB)");
             act[0].setOnClickListener(vv -> {
                 act[0].setEnabled(false);
                 st.setText("Downloading… 0 %");
                 new Thread(() -> {
                     final boolean ok = com.bolt.browser.util.VoiceWasm
                             .downloadBlocking(this, p -> runOnUiThread(
-                                    () -> st.setText("Downloading… " + p + " %")));
+                                    () -> st.setText(p >= 0
+                                            ? "Downloading… " + p + " %"
+                                            : "Retrying… (resumes where it stopped)")));
                     runOnUiThread(() -> {
-                        Fx.toast(this, ok ? "Voice model ready" : "Download failed — check connection");
+                        Fx.toast(this, ok ? "Voice model ready"
+                                : "Download stalled — tap again to resume");
                         if (sheet[0] != null) sheet[0].dismiss();
                         refresh();
                     });

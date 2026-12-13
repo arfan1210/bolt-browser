@@ -250,20 +250,56 @@ object VoiceSearch {
             start()
         }
 
-        /** THE LADDER: Tier A when a system engine exists, else Tier B. */
+        /** THE LADDER, CHOOSER-AWARE (v1.4.37-beta26 P4): the engine
+         *  pref routes first — "bolt" skips the system tier, "google" and
+         *  "phone" pin their own service — and "auto" (the default) keeps
+         *  the beta22 ladder: the phone's offline engine, Tier B behind. */
         private fun start() {
-            if (sysAvailable(a)) startSys()
-            else startWasm()
+            val eng = try { Prefs.get(a).voiceEngine() } catch (t: Throwable) { "auto" }
+            when (eng) {
+                "bolt" -> startWasm()
+                "google" -> startSys(2)
+                "phone" -> startSys(1)
+                else -> if (sysAvailable(a)) startSys(0) else startWasm()
+            }
         }
 
-        // ---- TIER A: the offline system engine ----
+        // ---- TIER A: the system engine (kind 0 = offline preferred, the
+        // ladder default; kind 1 = the phone's own service as shipped,
+        // online allowed; kind 2 = Google's recognition service) ----
 
-        private fun startSys() {
-            sub.text = if (Build.VERSION.SDK_INT >= 31) "System on-device engine" else "System engine (offline preferred)"
+        private fun startSys(kind: Int) {
+            sub.text = when (kind) {
+                1 -> "Phone's built-in engine"
+                2 -> "Google voice engine"
+                else -> if (Build.VERSION.SDK_INT >= 31)
+                    "System on-device engine" else "System engine (offline preferred)"
+            }
             try {
-                val sr = if (Build.VERSION.SDK_INT >= 31)
-                    SpeechRecognizer.createOnDeviceSpeechRecognizer(a)
-                else SpeechRecognizer.createSpeechRecognizer(a)
+                // v1.4.37-beta26 (P4) — THE ENGINE KIND: kind 2 pins
+                // Google's own recognition service inside Bolt's card
+                // (the quicksearchbox component; where the Google app
+                // is absent the component form dies at bind — the plain
+                // service takes over, which on most phones IS Google's);
+                // kind 1 keeps the phone's OEM service as shipped (the
+                // online-capable default, no offline preference); kind 0
+                // is the ladder's offline-preferred default.
+                val sr = when (kind) {
+                    2 -> {
+                        val comp = android.content.ComponentName(
+                            "com.google.android.googlequicksearchbox",
+                            "com.google.android.voicesearch.service.GoogleRecognitionService")
+                        try {
+                            SpeechRecognizer.createSpeechRecognizer(a, comp)
+                        } catch (t: Throwable) {
+                            SpeechRecognizer.createSpeechRecognizer(a)
+                        }
+                    }
+                    1 -> SpeechRecognizer.createSpeechRecognizer(a)
+                    else -> if (Build.VERSION.SDK_INT >= 31)
+                        SpeechRecognizer.createOnDeviceSpeechRecognizer(a)
+                    else SpeechRecognizer.createSpeechRecognizer(a)
+                }
                 sysSr = sr
                 sr.setRecognitionListener(object : RecognitionListener {
                     override fun onRmsChanged(rmsdB: Float) {
@@ -295,7 +331,7 @@ object VoiceSearch {
                     RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                 i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
                 i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
-                if (Build.VERSION.SDK_INT >= 23) {
+                if (kind == 0 && Build.VERSION.SDK_INT >= 23) {
                     i.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
                 }
                 sr.startListening(i)

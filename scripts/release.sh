@@ -1073,6 +1073,18 @@ python3 scripts/test_v1444.py
 # Download up top; MAINTAINER.md: the detailed reference; 14 gates
 # re-pointed; test_v1443's front-page @match pin stays on README.md).
 python3 scripts/test_v1445.py
+
+# ---- v1.4.37-beta26 — THE WEB-KILLER GATE (the 118th rung) ----
+# The beta24/25 tunnel refused EVERY CONNECT a few seconds after launch
+# (uBO's privacy list line 1964 — "*$strict3p,ipaddress=0.0.0.0,…" —
+# degraded, under the old unknown-option fallthrough, into a catch-all
+# .* regex: every request on every non-localhost page BLOCKED; the fix
+# skips unknown-option rules and bare-star unscoped blocks), the dark
+# parity counter-truth (the nested-counter news-thumbnail corpse), the
+# stable IME signal (the adjustResize resize IS the keyboard signal),
+# the voice engine chooser + the resumable chunked model download, and
+# the negative-space gates (the everyday web never dies at the tunnel).
+python3 scripts/test_v1446.py
 mark gates
 fi
 

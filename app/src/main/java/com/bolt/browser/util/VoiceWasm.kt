@@ -172,9 +172,9 @@ object VoiceWasm {
      * THE ONE-TIME DOWNLOAD (the OCR-model law): sequential, resumable
      * per file (a file that already passes its floor is skipped), gzip
      * requested where the CDN honors it, every file written atomically
-     * through Fx.writeText's temp-rename. [prog] rides (0..100, -1 =
-     * failed) on the caller's thread. Synchronous — run off the UI
-     * thread. Returns true when the whole set is on disk.
+     * through the temp-rename. [prog] rides (0..100, -1 = failed) on the
+     * caller's thread. Synchronous — run off the UI thread. Returns true
+     * when the whole set is on disk.
      * v1.4.37-beta24 (P5) — THE MIRROR LADDER + THE PER-FILE DIAG (the
      * field report: "the voice recognition engine fails to download"
      * with no evidence line): huggingface.co answers its big LFS bodies
@@ -184,7 +184,25 @@ object VoiceWasm {
      * the file gives up, and EVERY leg rides a diag line naming the
      * file + the mirror base domain so the next report names the dead
      * step in one look (the filter-guard law's evidence shape).
-     */
+     * v1.4.37-beta26 (P4) — THE RESUME LAW (the field report: "the
+     * download of the voice model still fails every time"). THE CORPSE,
+     * reproduced from this very sandbox: the download was ONE un-resumed
+     * GET per file — the 20 MB decoder body over a weak mobile link dies
+     * somewhere in the middle, EVERYTHING already fetched is thrown
+     * away, and the next attempt starts over from byte 0 and dies again
+     * (the field read exactly that: ~11 MB stuck forever — every small
+     * file plus the 8 MB encoder, the 20 MB decoder never landing). On
+     * top of that, the hf-mirror leg answered 308 — which HttpURLConnection
+     * does NOT auto-follow (only 301/302/303) — so the mirror was a
+     * silent dud. THE LAW: (a) every big file downloads in 2 MB RANGE
+     * CHUNKS, each chunk its own connection — a stall only loses one
+     * chunk, never the file; (b) the chunk loop RESUMES from whatever
+     * the .part already holds (Range: bytes=N-), so a retry continues
+     * across attempts, mirrors and app restarts; (c) redirects are
+     * followed MANUALLY — 302/303/307/308 alike, the Range header
+     * carried across the hop (the 308 corpse); (d) the progress rides
+     * real BYTES against the Content-Range total, not the file count
+     * (the "0 %" for minutes shape). */
     @JvmStatic
     fun downloadBlocking(c: Context,
                          prog: java.util.function.IntConsumer): Boolean {
@@ -197,36 +215,12 @@ object VoiceWasm {
             val fh = fileFor(ctx, f)
             val floor = MIN[f] ?: 200L
             if (fh.exists() && fh.length() >= floor) { done++; continue }
-            var got: ByteArray? = null
-            for (base in MIRRORS) {
-                try {
-                    val bytes = Fx.httpGetBytes("$base/$REPO/resolve/main/$f")
-                    if (bytes != null && bytes.size >= floor) { got = bytes; break }
-                    try {
-                        Diag.log(ctx, "voice dl $f " + Fx.diagHost("$base/$f")
-                                + " short=" + (bytes?.size ?: -1) + " floor=" + floor)
-                    } catch (_: Throwable) {}
-                } catch (t: Throwable) {
-                    try {
-                        Diag.log(ctx, "voice dl $f " + Fx.diagHost("$base/$f")
-                                + " throw=" + t.javaClass.simpleName)
-                    } catch (_: Throwable) {}
-                }
-            }
-            if (got == null) {
-                prog.accept(-1)
-                return false
-            }
-            try {
-                val tmp = File(dir, ".$f.part")
-                tmp.parentFile?.mkdirs()
-                tmp.writeBytes(got)
-                if (!tmp.renameTo(fh)) {
-                    // cross-file rename fallback (same dir — rare)
-                    fh.writeBytes(got)
-                    tmp.delete()
-                }
-            } catch (t: Throwable) {
+            val ok = downloadFileResumable(ctx, dir, f, floor,
+                pct -> pct.let { p ->
+                    // overall = files already landed + this file's share
+                    prog.accept(((done * 100) + p) / FILES.size)
+                })
+            if (!ok) {
                 prog.accept(-1)
                 return false
             }
@@ -234,6 +228,169 @@ object VoiceWasm {
             prog.accept(done * 100 / FILES.size)
         }
         return ready(ctx)
+    }
+
+    /** the chunk size — 2 MB: small enough that a mobile stall loses
+     *  seconds, not minutes; big enough that the per-connection
+     *  overhead stays noise. */
+    private const val CHUNK = 2_097_152L
+
+    /** v1.4.37-beta26 (P4) — THE RESUMABLE FILE LEG: ranges, retries and
+     *  the manual redirect walk. [pct] rides 0..100 for THIS file's
+     *  bytes. Returns true when the file passes its floor on disk. */
+    private fun downloadFileResumable(ctx: Context, dir: File, rel: String,
+                                      floor: Long, pct: (Int) -> Unit): Boolean {
+        val part = File(dir, ".$rel.part")
+        part.parentFile?.mkdirs()
+        // how much of the file the .part already holds; the TOTAL comes
+        // from the first 206's Content-Range (bytes a-b/TOTAL)
+        var have = if (part.exists()) part.length() else 0L
+        var total = 0L
+        var attempts = 0
+        val out = java.io.RandomAccessFile(part, "rw")
+        try {
+            out.setLength(have)
+            while (total == 0L || have < total) {
+                if (attempts >= 24) return false   // the bounded ladder end
+                val n = try {
+                    fetchChunk(REPO, rel, have, MIRRORS, attempts, out) { t ->
+                        if (t > total) total = t
+                    }
+                } catch (t: Throwable) { 0L }
+                if (n <= 0L) {
+                    attempts++
+                    // v1.4.37-beta26 (P4) — the per-leg diag (the beta24
+                    // evidence law rides the new downloader): every failed
+                    // chunk names the file + the resume point + the attempt
+                    // count so the next field report names the dead step
+                    try {
+                        Diag.log(ctx, "voice dl " + rel + " short at=" + have
+                                + "/" + total + " tries=" + attempts)
+                    } catch (_: Throwable) {}
+                    continue
+                }
+                have += n
+                attempts = 0
+                if (total > 0) {
+                    val p = ((have * 100) / total).toInt()
+                    pct(p.coerceIn(0, 100))
+                }
+            }
+        } finally {
+            try { out.close() } catch (_: Throwable) {}
+        }
+        if (total > 0 && have < total) return false
+        if (have < floor) {
+            // a finished body UNDER the floor is an error page, not a
+            // model — the filter-guard law; delete and say no
+            try { part.delete() } catch (_: Throwable) {}
+            try {
+                Diag.log(ctx, "voice dl $rel short total=$have floor=$floor")
+            } catch (_: Throwable) {}
+            return false
+        }
+        val fh = fileFor(ctx, rel)
+        return try {
+            if (fh.exists()) fh.delete()
+            if (part.renameTo(fh)) true else {
+                // the rename fallback (the beta23 law)
+                fh.writeBytes(part.inputStream().readBytes())
+                part.delete()
+                fh.length() >= floor
+            }
+        } catch (t: Throwable) {
+            try {
+                Diag.log(ctx, "voice dl $rel write=" + t.javaClass.simpleName)
+            } catch (_: Throwable) {}
+            false
+        }
+    }
+
+    /**
+     * v1.4.37-beta26 (P4) — THE BOUNDED CHUNK FETCH: ONE [CHUNK]-sized
+     * range from [from], written STRAIGHT into [out] as the bytes arrive
+     * (a mid-stream death loses nothing — everything already written is
+     * the new resume point). Redirects (302/303/307/308 —
+     * HttpURLConnection only auto-follows the first three) are followed
+     * MANUALLY with the Range header carried across hops (the
+     * hf-mirror.com 308 corpse). [onTotal] rides the file's full size
+     * once the Content-Range names it. The caller's [attemptHint] walks
+     * the mirror ladder on early after straight failures. Returns the
+     * bytes appended (0 = this attempt failed).
+     */
+    private fun fetchChunk(repo: String, rel: String, from: Long,
+                           mirrors: Array<String>, attemptHint: Int,
+                           out: java.io.RandomAccessFile,
+                           onTotal: (Long) -> Unit): Long {
+        for (m in mirrors.indices) {
+            // the hint ladder: after 3 straight failures on the first
+            // mirror, prefer the next one before burning it again
+            val idx = if (attemptHint >= 3 && m == 0 && mirrors.size > 1) 1 else m
+            val base = mirrors[idx]
+            var url = "$base/$repo/resolve/main/$rel"
+            try {
+                for (hop in 0 until 5) {
+                    val conn = java.net.URL(url).openConnection()
+                            as java.net.HttpURLConnection
+                    conn.connectTimeout = 15000
+                    conn.readTimeout = 20000
+                    conn.instanceFollowRedirects = false
+                    conn.setRequestProperty("User-Agent",
+                        "Mozilla/5.0 (Linux; Android 10) Bolt/1.4")
+                    conn.setRequestProperty("Range",
+                        "bytes=$from-${from + CHUNK - 1}")
+                    val code: Int = try { conn.responseCode } catch (t: Throwable) {
+                        conn.disconnect(); break
+                    }
+                    if (code in 300..399) {
+                        val loc = conn.getHeaderField("Location")
+                        conn.disconnect()
+                        if (loc == null) break
+                        url = java.net.URL(java.net.URL(url), loc).toString()
+                        continue
+                    }
+                    if (code != 200 && code != 206) {
+                        conn.disconnect(); break
+                    }
+                    // a 200 answers the WHOLE body: only honest at from=0
+                    if (code == 200 && from > 0) { conn.disconnect(); break }
+                    // the total once: Content-Range bytes a-b/TOTAL (206)
+                    val cr = conn.getHeaderField("Content-Range")
+                    val tot = if (cr != null && cr.contains("/")) {
+                        cr.substring(cr.lastIndexOf('/') + 1).toLongOrNull() ?: 0L
+                    } else conn.contentLengthLong
+                    if (tot > 0) try { onTotal(tot) } catch (_: Throwable) {}
+                    // a gzip body on a RANGE request is a CDN misstep —
+                    // only honest for the from-0 whole-file read
+                    val enc = conn.contentEncoding
+                    if ("gzip".equals(enc, true) && from > 0) {
+                        conn.disconnect(); break
+                    }
+                    val inp = if ("gzip".equals(enc, true))
+                        java.util.zip.GZIPInputStream(conn.inputStream)
+                    else conn.inputStream
+                    var wrote = 0L
+                    try {
+                        out.seek(from)
+                        val b = ByteArray(65536)
+                        while (true) {
+                            val n = inp.read(b)
+                            if (n < 0) break
+                            out.write(b, 0, n)
+                            wrote += n
+                        }
+                    } finally {
+                        try { inp.close() } catch (_: Throwable) {}
+                        conn.disconnect()
+                    }
+                    if (wrote > 0) return wrote
+                    break   // empty body: the ladder's next leg
+                }
+            } catch (_: Throwable) {
+                // this mirror leg failed — the ladder's next leg
+            }
+        }
+        return 0L
     }
 
     /** v1.4.37-beta24 (P5) — the mirror ladder: huggingface.co first,
