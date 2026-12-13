@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1449.py — the v1.4.37-beta29 gate (THE WRITE-PATH + TEXT-TRUTH
-ROUND; versionCode 176 / versionName "1.4.37-beta29"). The field's round:
+ROUND; versionCode 177 / versionName "1.4.37-beta30"). The field's round:
 
   A  P1 — THE VOICE WRITE CORPSE (the field: "for the voice engine, it
      still fails to download", diag `voice dl onnx/... write=
@@ -123,10 +123,12 @@ need("if(t0==='SVG'&&svgTextDark(el)){cnt.svt++;return true;}" in MH,
      "the svg-text ladder answers BEFORE the size veto")
 need("if(t0==='CANVAS'){var cm=pixCanvas(el)" in MH,
      "the canvas ladder answers BEFORE the size veto")
-need("var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,pix:0,svt:0,cvx:0,clip:0};" in MH,
-     "the census carries svt/cvx/clip")
-need("+' svt='+(o.svt||0)+' cvx='+(o.cvx||0)+' clip='+(o.clip||0);" in MH,
-     "the census read-back emits the new fields")
+# v1.4.37-beta30 re-point (2026-12-13): the census grew the lg tail (the LOGO RIDE round)
+need("var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,pix:0,svt:0,cvx:0,clip:0,lg:0};" in MH,
+     "the census carries svt/cvx/clip (+ the beta30 lg)")
+# v1.4.37-beta30 re-point (2026-12-13): the read-back grew the lg tail
+need("+' svt='+(o.svt||0)+' cvx='+(o.cvx||0)+' clip='+(o.clip||0)+' lg='+(o.lg||0);" in MH,
+     "the census read-back emits the new fields (+ lg)")
 need("(t==='IMG'||t==='SVG'||t==='CANVAS')&&ridesFlip(el)" in MH,
      "isMedia gives canvas its own ride verdict")
 
@@ -178,8 +180,8 @@ need(TB.find("if (refuseHttps(host)) {") < TB.find("drainHeaders(in);"),
 
 print("G. THE VERSION PINS + THE RUNG WIRING")
 print("-" * 72)
-need("versionCode 176" in GRADLE, "versionCode 176 pinned")
-need('versionName "1.4.37-beta29"' in GRADLE, "versionName beta29 pinned")
+need("versionCode 177" in GRADLE, "versionCode 177 pinned")
+need('versionName "1.4.37-beta30"' in GRADLE, "versionName beta29 pinned")
 need("1.4.37-beta29 re-point" in STR and "<item>1.4.37-beta29|" in STR,
      "the About changelog carries the beta29 entry at [0]")
 need("## [1.4.37-beta29]" in CHG, "the CHANGELOG section exists")

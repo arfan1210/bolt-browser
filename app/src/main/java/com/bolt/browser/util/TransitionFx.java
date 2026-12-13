@@ -516,6 +516,8 @@ public final class TransitionFx {
                                 final List<Particle> ps, final long durMs,
                                 final Runnable end, final Bitmap base) {
         final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        // v1.4.37-beta30 (P12): the base slice's fading brush
+        final Paint slicePaint = new Paint();
         final float[] frac = {0f};
         final int w = target.getWidth(), h = target.getHeight();
         if (w <= 0 || h <= 0) {
@@ -543,11 +545,35 @@ public final class TransitionFx {
             @Override
             protected void onDraw(Canvas c) {
                 float t = frac[0] * (durMs / 1000f);
+                // v1.4.37-beta30 (P12) — THE RECTANGLE KILL (the field:
+                // the white/black rectangle near the bottom while
+                // scrolling is back): the wipe front used to START at
+                // zero with the slice at FULL alpha — under scroll jank
+                // (the animator's frames starved by the scrolling
+                // Choreographer) the first draws held the whole solid
+                // bar bitmap in place and read as a frozen white/black
+                // RECTANGLE at the bottom edge. Two laws: the front
+                // starts 22 percent in (the first visible frame is
+                // already dissolving, never a solid block), and the
+                // slice's OWN alpha fades to zero by the storm's first
+                // 30 percent — a dropped-frame burst can never park a
+                // solid rectangle, because the next frame that does land
+                // computes a low alpha from time, not from luck.
                 int frontX = base != null && maxDelay > 0f
-                        ? (int) Math.min(w, (t * 1000f / maxDelay) * w) : w;
+                        ? (int) Math.min(w, w * (0.22f + 0.78f
+                                * (t * 1000f / maxDelay))) : w;
                 if (base != null && !base.isRecycled() && frontX < w) {
-                    c.drawBitmap(base, new Rect(frontX, 0, w, h),
-                            new Rect(frontX, 0, w, h), null);
+                    int sliceA = 255;
+                    try {
+                        float k = t / (0.30f * durMs / 1000f);
+                        if (k > 1f) k = 1f;
+                        sliceA = (int) (255f * (1f - k));
+                    } catch (Throwable ignored) {}
+                    if (sliceA > 0) {
+                        slicePaint.setAlpha(sliceA);
+                        c.drawBitmap(base, new Rect(frontX, 0, w, h),
+                                new Rect(frontX, 0, w, h), slicePaint);
+                    }
                 }
                 for (Particle p : ps) {
                     float lt = t - p.delay / 1000f;

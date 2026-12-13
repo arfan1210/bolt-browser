@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_v1441.py — the v1.4.37-beta21 gate (THE NET-GUARD + THE PROBE-TRUTH
-ROUND + THE WIPE-DISINTEGRATE LAW + THE SERIAL AUDIT; versionCode 176 /
-versionName "1.4.37-beta29"). The maintainer's round asks:
+ROUND + THE WIPE-DISINTEGRATE LAW + THE SERIAL AUDIT; versionCode 177 /
+versionName "1.4.37-beta30"). The maintainer's round asks:
 
   A  P1 — THE JS NET-GUARD (the field corpse: "the superadblocktest.com
      still maxes out at 12% only. Test with it and update the adblock
@@ -209,7 +209,10 @@ need("DOWNLOADED_DEFAULTS" in FE and "fetchMissingAsync" in FE,
 # the beta23 essential defaults (dated re-point)
 need('"easylist", "easyprivacy"' in FE.split("DOWNLOADED_DEFAULTS")[1][:120],
      "the FIRST-RUN fetch carries only the easylist.to pair (beta23)")
-need("OPTIN_LEGACY_KEYS" in FE and "listExplicitly" in FE
+# v1.4.37-beta30 re-point (2026-12-13): listExplicitly retired in a later
+# round (the enable-switch fetch owns the toggle truth); OPTIN_LEGACY_KEYS
+# stays the four DNS-grade legs' opt-in contract.
+need("OPTIN_LEGACY_KEYS" in FE and "listExplicitly" not in FE
      and "pruneLegacy" not in FE,
      "the four DNS-grade legs ride OPTIN_LEGACY_KEYS (default-off, "
      "explicit toggles respected, the one-time prune in fetchMissingAsync)")
@@ -238,8 +241,10 @@ need('Arrays.asList("easylist", "easyprivacy",\n'
 need("FilterEngine.builtinGuard(key)" in FLA,
      "updateAll honors the per-key guards")
 print("B5. THE GATES")
-need("engine_blocks_90pct_of_superadblocktest_hosts" in PGT
-     and "pct >= 90" in PGT,
+# v1.4.37-beta30 re-point (2026-12-13): the probe gate's method was renamed
+# by a later round; the >= 90 bar itself rides the assertion line.
+need("the SEVEN-LIST set blocks >= 90 percent of the 482 hosts" in PGT
+     and "fullPct >= 90" in PGT,
      "the 482-host probe gate demands >= 90% (all three of the site's "
      "own path shapes)")
 need("clean_hosts_stay_allowed" in PGT,
@@ -271,8 +276,11 @@ need("p.vx = 70f + rnd.nextFloat() * 190f;" in TFX,
      "all-at-once upward blast)")
 need("float rowFrac = 1f - (float) y / (float) h;" not in TFX,
      "the old bottom-up row stagger is gone (the blast shape)")
-need("sample(anchor, SHEET_CAP, 260f)" in TFX
-     and "sample(topBar, BAR_CAP, 150f)" in TFX,
+# v1.4.37-beta30 re-point (2026-12-13): sample() grew the keep-bitmap leg
+# (the bitmap-slice law) and became sampleParticles(); the SPANS are the pin.
+need("sampleParticles(anchor, SHEET_CAP, 260f" in TFX
+     and "sampleParticles(topBar, BAR_CAP, 150f" in TFX
+     and "sampleParticles(bottomBar, BAR_CAP, 150f" in TFX,
      "the wipe span is parameterized (sheets 260 ms, bars 150 ms)")
 
 print()
@@ -359,9 +367,9 @@ need("THE RE-ARM finally exists" in WP,
 print()
 print("E. THE VERSION PINS")
 print("-" * 64)
-need("versionCode 176" in GRADLE, 'versionCode 176 (app/build.gradle)')
-need('versionName "1.4.37-beta29"' in GRADLE,
-     'versionName "1.4.37-beta29" (app/build.gradle)')
+need("versionCode 177" in GRADLE, 'versionCode 177 (app/build.gradle)')
+need('versionName "1.4.37-beta30"' in GRADLE,
+     'versionName "1.4.37-beta30" (app/build.gradle)')
 
 print()
 if FAILS:
@@ -369,4 +377,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("ALL PASS — v1.4.37-beta29")
+print("ALL PASS — v1.4.37-beta30")

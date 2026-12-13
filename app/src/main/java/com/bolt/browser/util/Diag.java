@@ -44,18 +44,52 @@ public final class Diag {
 
     private Diag() {}
 
-    /** timestamped line (buffered — see class doc) */
+    /** timestamped line (buffered — see class doc).
+     * v1.4.37-beta30 (P10) — THE FLUSH-HOP LAW (the field: the browser
+     * feels a bit laggy while tapping places to shift the cursor while
+     * typing): the touch path logs (edgeNav/ptr/pw lines fire on nearly
+     * every tap), and when the 64-line buffer filled, flushLocked() ran
+     * the real file open+write+close ON THE MAIN THREAD mid-gesture — a
+     * several-ms stall exactly when the user touched. The size-triggered
+     * flush now HOPS to a background executor when the caller is the
+     * main thread (logSync keeps its synchronous contract — evidence
+     * lines that must survive the process still write immediately). */
     public static void log(Context c, String line) {
         try {
+            boolean hop = false;
             synchronized (LOCK) {
                 PENDING.add(stamp() + " " + line);
                 ensureFlusherLocked(c);
-                if (PENDING.size() >= FLUSH_LINES) flushLocked();
+                if (PENDING.size() >= FLUSH_LINES) {
+                    if (android.os.Looper.myLooper()
+                            == android.os.Looper.getMainLooper()) {
+                        hop = true;      // never write files on the UI thread
+                    } else {
+                        flushLocked();
+                    }
+                }
+            }
+            if (hop) {
+                try {
+                    FLUSH_EXEC.execute(() -> {
+                        try {
+                            synchronized (LOCK) { flushLocked(); }
+                        } catch (Throwable ignored) {}
+                    });
+                } catch (Throwable ignored) {}
             }
         } catch (Throwable ignored) {
             // diagnostics must never crash the app
         }
     }
+
+    /** v1.4.37-beta30 (P10) — the single background flush lane. */
+    private static final java.util.concurrent.ExecutorService FLUSH_EXEC =
+            java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+                Thread t = new Thread(r, "bolt-diag-flush");
+                t.setDaemon(true);
+                return t;
+            });
 
     /** timestamped line written IMMEDIATELY (plus everything pending) — for
      *  evidence that must survive the process dying mid-write. */

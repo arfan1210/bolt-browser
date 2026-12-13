@@ -429,10 +429,35 @@ object VoiceSearch {
             wantsWasm = true
             sub.text = "On-device moonshine engine"
             status.text = "Listening…"
+            // v1.4.37-beta30 (P5b) — THE HOST PREWARM: the decode Host
+            // (its WebView + the pipeline page) builds on the UI thread
+            // NOW, while the user is still speaking — the first Done tap
+            // pays neither the WebView construction nor the cold pipe
+            // build, and no worker thread ever constructs a View (the
+            // Done-crash corpse's other half).
+            try { VoiceWasm.prewarmHost(a) } catch (ignored: Throwable) {} 
             // v1.4.37-beta29 (P2): the song chip rides again once the
             // engine is live (it left with the download state)
             try { song.visibility = android.view.View.VISIBLE } catch (ignored: Throwable) {}
-            val cap = VoiceWasm.Capture { lvl -> wave(lvl / 100f) }
+            // v1.4.37-beta30 (P6) — THE LIVE CAPTION (the field: I want
+            // a live preview of the word I said like live caption —
+            // this is important): the capture thread hands a WAV
+            // snapshot every ~2.5 s to the snapshot decoder; every
+            // partial transcript lands on the status line the same way
+            // Tier A's onPartialResults always did — the on-device tier
+            // finally captions live too.
+            val cap = VoiceWasm.Capture({ lvl -> wave(lvl / 100f) }, { pcm ->
+                try {
+                    val wav = VoiceWasm.Capture.Companion.wav(pcm)
+                    VoiceWasm.liveDecode(a, wav) { said ->
+                        try {
+                            if (said.isNotBlank() && !delivered) {
+                                main.post { if (!delivered) status.text = said }
+                            }
+                        } catch (ignored: Throwable) {}
+                    }
+                } catch (ignored: Throwable) {}
+            })
             capture = cap
             if (!cap.start(a)) {
                 status.text = "Microphone unavailable"

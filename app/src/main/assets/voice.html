@@ -59,6 +59,24 @@ window.__push = function (s) { window.__boltChunks.push(s); };
 window.__reset = function () {
   window.__boltChunks.length = 0;
   window.__boltPending = false;
+  window.__boltLiveChunks.length = 0;
+  window.__boltLiveBusy = false;
+};
+
+// v1.4.37-beta30 (P6) — THE LIVE-CAPTION HALF: Kotlin pushes a snapshot's
+// chunks through __livePush then fires __live; the page decodes the
+// audio-so-far on the SAME pipe and hands the partial transcript back
+// through BoltVoice.live (a second bridge channel that never disturbs the
+// pending FINAL decode). A busy pipe SKIPS the beat (the next beat
+// catches up) — a live caption may lag one beat, never block the decode.
+window.__boltLiveChunks = [];
+window.__boltLiveBusy = false;
+window.__livePush = function (s) { window.__boltLiveChunks.push(s); };
+window.__live = function () {
+  // pre-module: a live beat is silently dropped (the module has not
+  // landed; the caption is optional by law — never a fail that could
+  // retire a pending final decode)
+  window.__boltLiveChunks.length = 0;
 };
 
 // b64 -> bytes -> Int16 PCM -> Float32/32768 (the WAV data Kotlin
@@ -109,6 +127,29 @@ window.__reset = function () {
   window.__boltChunks.length = 0;
   pipe = null;
   window.__boltPending = false;
+};
+
+// v1.4.37-beta30 (P6) — THE LIVE DECODE (module half): decode the
+// audio-so-far snapshot on the same pipe; skip the beat when the pipe
+// is mid-decode or still building (the caption may lag a beat, it must
+// never delay the word). Delivers through BoltVoice.live.
+window.__live = function (dataLen) {
+  var b64 = window.__boltLiveChunks.join('');
+  window.__boltLiveChunks.length = 0;
+  if (!pipe || window.__boltPending || window.__boltLiveBusy) return;
+  window.__boltLiveBusy = true;
+  var audio = null;
+  try { audio = window.__boltPcmToFloat(b64, dataLen); } catch (e) {}
+  if (!audio) { window.__boltLiveBusy = false; return; }
+  Promise.resolve(pipe).then(function (t) {
+    return t(audio, { return_timestamps: false });
+  }).then(function (r) {
+    window.__boltLiveBusy = false;
+    var txt = (r && r.text) ? String(r.text).trim() : '';
+    if (txt) { try { window.BoltVoice.live(txt); } catch (e) {} }
+  }).catch(function () {
+    window.__boltLiveBusy = false;
+  });
 };
 
 window.__voice = function (dataLen) {

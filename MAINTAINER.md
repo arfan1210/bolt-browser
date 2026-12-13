@@ -747,137 +747,180 @@ s0 shape, the side-build bb. writes, the exact-counter lists, the
 popup field's final drop). The beta28 wip bundle re-saved to
 download/ at the final head.
 
-**The beta29 round (2026-12-13) — THE WRITE-PATH + TEXT-TRUTH session
-(the field's report verbatim: "the dark mode seems mostly good but there
-are occasional problem in inversion of font colours. Like the black texts
-stay black on the dark inverted background. I want it to happen faster
-and work better where it does not. Auto fill ups of account and
-passwords still don't happen when logging in. The websites seem to take
-a bit long to load, see if you can optimize performance and speed more.
-And for the voice engine, it still fails to download. And the buttons on
-the voice option are not well organised/designed and look out of place
-and ugly. Like the music, download buttons don't fit in the wave box and
-come out." + the adblock verdict "the adblock seems good" — the first
-field GOOD the engine ever read — plus the diagnostics export with the
-voice-dl FileNotFoundException pair).**
+**v1.4.37-beta29 (era row, compressed 2026-12-13)** — THE
+WRITE-PATH + TEXT-TRUTH ROUND (the fifty-sixth session, 2026-12-13;
+full mechanics: test_v1449.py the 121st rung + CHANGELOG
+[1.4.37-beta29]; versionCode 176): THE VOICE WRITE CORPSE (the .part
+minter's dot-prefix landed the onnx bodies in a HIDDEN .onnx/ dir while
+the rename targeted a dir/onnx that never existed — a fully downloaded
+body died at the last move, every time; the same-directory part law +
+the final-parent belt + the dot-name sweep), THE TIDY VOICE CARD (the
+song chip inside the wave row, the two-pill action row, the download
+state keeps the card shape), THE DARK TEXT-TRUTH LAWS (the url-shape
+selector — background-image:none no longer carves a face-value island;
+THE SVG-TEXT RIDE — dark-inked svg wordmarks ride the flip at any
+size; THE CANVAS PIXEL TRUTH — a 24x24 saturation sample drawn from
+the live canvas; THE CLIP-TEXT RIDE — gradient-clipped headings flip
+like text; census fields svt/cvx/clip), THE DOCUMENT-START DARK SEED
+(session-known-light hosts get the root filter at document start,
+before first paint), THE AUTOFILL AUTO-FILL-UP (tapping into a login
+field fills the single saved login instantly, Chrome-style; the unlock
+gate never prompts uninvited), THE RELAY LAW (64 KB tunnel buffers +
+the refuse-before-drain). THE LESSON that pays forward: the beta29
+download fix finally let the decode path RUN for the first time — and
+the first run woke the dormant Host-thread corpse the next session
+found (the dead-hand round's P5).
 
-P1 — THE VOICE WRITE CORPSE (the round's golden corpse, found in the
-diag the beta28 evidence law built): the diag read `voice dl
-onnx/encoder_model_quantized.onnx write=FileNotFoundException` — the
-downloader minted its .part files under a DOT-PREFIXED name
-(`File(dir, "." + rel + ".part")`), so the two onnx/* bodies landed
-their parts inside a HIDDEN `dir/.onnx/` directory while the FINAL
-rename targets `dir/onnx/…` — a directory NO code path ever created.
-The rename failed on the absent parent and the byte-copy fallback
-threw FileNotFoundException: a COMPLETELY downloaded body died at the
-very last move, every time, every onnx file, ready() never passed —
-four straight betas of "download failed" over a one-line naming
-choice. THE LAWS: the .part rides the FINAL file's own directory
-(its parentFile mkdirs() then creates dir/onnx/ for both names), the
-final parent gets an explicit mkdirs() belt before the move, and the
-beta28 dot-names (the hidden .onnx/ dir, the flat .config.json.part
-files) leave the disk once in pruneLegacy. THE LESSON (recorded for
-every future file-mover): a temp-name minter that REWRITES the path
-also rewrites the DIRECTORY — verify the rename target's parent exists
-on the same line the part name is chosen.
+**The beta30 round (2026-12-13) — THE DEAD-HAND session
+(the field's report verbatim: "Add the option to save page as htm
+(sometimes htm format better than html). Also html files opened from
+file manager don't give bolt as an option to open the html with. The
+voice engine now downloads fine, but crashes after I click done after
+saying something. Also I want a live preview of the word I said like
+live caption, this is important. The adblock score is fine but the
+dailystar popup kind and banner kind ads still show up. Also the
+dailystar has the dark mode rendering issue that it is partially black
+even after I turn of the dark mode and in dark mode the black logo
+hides on the black background. Also in the dark mode off one, there is
+the blackish text above black background issue. I will try to attach
+the htmls of both of them. Also thedailystar shows a weird dark
+border. The password saved in my google account still fails to auto
+fill the account and password in bolt after tapping the pop up given by
+the google password manager. Check this thoroughly. Also the browser
+feels a bit laggy while tapping places to shift cursor while typing.
+Fix this too. Also switching dark mode on and off does not close the
+menu to bring me back and show me the website. Also the white/black
+rectangle near bottom of screen while scrolling issue is back. Also a
+random crash screen shows up for some site while loading up another
+site." — eleven distinct issues in one report, plus the saved DOMs of
+both dark states, the diagnostics export, and a filetransfer.io
+handoff — the round worked from the field's own EVIDENCE files).**
 
-P2 — THE TIDY VOICE CARD (the field: "the buttons on the voice option
-are not well organised/designed and look out of place and ugly. Like
-the music, download buttons don't fit in the wave box and come out"):
-the beta28 card shoehorned a "♪ Song" pill into the action row at
-weight 0.72 beside Cancel and Done — on a 82%-width dialog the three
-pills crushed each other and the labels spilled. THE LAWS: (a) the
-Song action rides INSIDE the wave row — one 44dp round chip at the
-spectrum's right end, beside the audio it acts on; (b) the action row
-carries exactly TWO pills everywhere (Cancel quiet + Done filled) —
-no label ever wraps, no pill ever overflows, the card keeps one shape
-in every state; (c) the download state relabels Done -> Download on
-the same two-pill row, adds the one full-width built-in choice above
-it, and hides the song chip (no transcript exists to route yet).
+P1 — THE DEAD-HAND LAW (the round's golden corpse, read in the saved
+DOMs the field attached): the darkmodeoff.html capture carried ZERO
+bolt classes yet the field still SAW partially-black, blackish text and
+dark borders with dark off — a clean clear could not reproduce it in
+the saved state, because the contamination is TIME-WINDOWED: the walk
+arms a 12 s MutationObserver and a chunked 16 ms/40 ms loop, and
+darkClearJs never killed EITHER — every lazily-added node (the
+infinite-feed cards, the carousel slides) kept collecting inverted
+inline pins AFTER the clear, on a page with no filter left to cancel
+them: dark border-colors, dark text clamps, 2 px widths, visible until
+the next reload. THE LAWS: the observer callback, the chunk loop (and
+the standing reEval) all die with window.__boltDKrun; the observer
+rides the window.__boltDKmo handle and darkClearJs disconnects it
+outright. THE LESSON (the async-continuation law, recorded for every
+future injector): an injector with async legs MUST carry a kill
+switch for every leg — a "clear" that only strips the synchronous
+state leaves the async half writing into the dark.
 
-P3 — THE DARK TEXT-TRUTH LAWS (the field: "occasional problem in
-inversion of font colours. Like the black texts stay black on the
-dark inverted background"). Four corpses, one law-family — media
-counters (F^-1 = face value) held TEXT hostage: (a) THE URL-SHAPE
-SELECTOR: the CSS counter matched the SUBSTRING background-image in
-any inline style — including background-image:none — so a mere RESET
-carved a face-value island (its black text stayed black on the
-inverted page); the selector now matches the url() shapes only (the
-NI walk-pin was already url()-honest — the first-paint half now is
-too). (b) THE SVG-TEXT RIDE: a wordmark/heading drawn as SVG <text>
-glyphs sat under the media counter at face value at ANY size (the
->64px content veto fired before any glyph test); an SVG whose text
-nodes paint DARK (computed fill luminance < 0.45) is GLYPH CLASS and
-rides the page inversion — black ink flips to white exactly like the
-page's own text; budgeted (<=8 text nodes/svg, <=64 svgs/walk). (c)
-THE CANVAS PIXEL TRUTH: canvas-rendered text (charts, canvas
-headings) had NO walk leg at all; the same 24x24 saturation sample
-the IMG pixel-truth uses, drawn FROM the live canvas — monochrome =
-glyph class = rides (the chart's white ground flips dark and its
-black labels flip white), colorful = content, tainted/blank =
-UNKNOWN = conservative keep. (d) THE CLIP-TEXT RIDE: a
-gradient-clipped heading (-webkit-background-clip:text) paints its
-gradient AS the glyphs; the NI counter parked them at face value
-(dark wordmark glyphs staying dark); the clip-text detector pins the
-IC ride instead. All three legs publish census fields (svt / cvx /
-clip) that ride the dark-icons diag line — the next field report
-reads the legs that fired on its own pages. The node smoke
-(scripts/v1437/smoke_texttruth.js) pins the trio against a mock DOM
-GREEN before any build.
+P2 — THE LOGO RIDE (the field: "in dark mode the black logo hides on
+the black background" — the dailystar wordmark is a 300x60 PNG, black
+ink on TRANSPARENT, confirmed in the saved DOM with the
+counter-invert filter on the img): the pixel-truth ladder's 64 px
+small-image budget never sampled it. THE LAW: a MEDIUM image (<= 320
+px longest edge) whose 24x24 sample is BOTH >= 25 percent transparent
+AND monochrome among the opaque pixels is glyph-class — the
+transparency bar is the honest line between a grayscale wordmark (ink
+on air) and a black-and-white PHOTO (fully opaque). Census field lg.
 
-P4 — THE DOCUMENT-START DARK SEED (the field: "I want it to happen
-faster"): the inversion only ever landed at the COMMIT pass — an
-async evaluateJavascript roundtrip AFTER the first visible paint —
-so every repeat visit of a dark host painted LIGHT for a frame or
-two. THE LAW: a host whose SESSION verdict cache already reads LIGHT
-gets the full darkFallbackCss injected at DOCUMENT START (the same
-addDocumentStartJavaScript registration the cosmetic payload rides)
-— dark at the first frame, zero white flash, zero eval roundtrip.
-The darkSmartJs walk stays at commit (it needs the DOM); the
-commit-pass cache branch re-applies the identical style id
-(idempotent no-op). UNKNOWN hosts are NEVER pre-seeded — a
-native-dark site must not be flashed white (the v1.4.17 commit-pass
-law stands). Evidence: `dark docstart seed host=<host>`, deduped
-per host per session.
+P3 — THE BORDER TRUTH (the field: "thedailystar shows a weird dark
+border"): the stroke floor's width bump doubled every pinned border
+to 2 px — the COLOR clamp already carries the contrast after
+inversion, so the geometry bump retired (the svg icon-stroke bump
+inside 64 px glyphs stays — that is the hairline-icon guarantee).
 
-P5 — THE AUTOFILL AUTO-FILL-UP (the field: "Auto fill ups of account
-and passwords still don't happen when logging in"): the beta28
-verify-and-retry made the FILL honest but the ENTRY was still a chip
-hunt. THE LAW: tapping INTO a login field fills the single saved
-login INSTANTLY (Chrome's own login-form behavior): exactly ONE
-saved entry for the page's own host (SSO iframes included — the
-v1.3.91 page-host law), the unlock gate warm-or-not-needed (a
-device-credential prompt NEVER fires uninvited — a cold gate falls
-to the chip and the user's tap owns the prompt), and ONE auto-fill
-per (WebView, document). Ambiguity keeps the chip path (the account
-picker for multi-entry hosts). Evidence: `pw autofill host=<host>`,
-then the existing verified fill + the visible outcome toast.
+P4 — THE ACTIVE-TAB ERROR LAW (the field: "a random crash screen shows
+up for some site while loading up another site"): the sad-face overlay
+paints flContent — the SHARED surface of whatever page is on screen
+NOW — and the SSL/HTTP/offline paths painted it from BACKGROUND tabs
+(the transfernow 403s in the field's own diag kept covering the page
+being read). The overlay only paints when the failing view's own tab
+is the ACTIVE one; a background failure keeps its errUrl marker and
+the showTab path re-surfaces it on arrival.
 
-P6 — THE RELAY LAW (the field: "The websites seem to take a bit long
-to load"): every allowed byte of every piped request rode an 8 KB
-buffered stream with a 16 KB copy loop through the loopback tunnel —
-4x the syscall count per 64 KB the kernel needs on a heavy page. The
-head streams and the copy array ride 64 KB now, and the CONNECT
-refuse verdict moved AHEAD of the header drain (the probe-happy test
-pages that fire hundreds of CONNECTs stop paying a header read per
-refusal). THE HONEST SCOPE, written down for the next round: the
-remaining perceived slowness on the university portal is
-Cloudflare's own 403 challenge (an external gate, named in the diag
-as http fail code=403) — no Bolt-side lever moves it; the perf nav
-lines (finish=229/811/943 ms on the field's own log) read healthy
-for the connection class, and ftP50=17/P95=20 stayed flat.
+P5 — THE VOICE HOST-THREAD LAW + THE LIVE CAPTION (the field: "crashes
+after I click done after saying something" + "I want a live preview of
+the word I said like live caption, this is important"): the crash was
+the beta29 download fix's HEIR — the first decode built the Host (a
+WebView + loadDataWithBaseURL) ON THE DECODE WORKER THREAD; the WebView
+thread-affinity error left uncaught on that worker = the crash screen
+(a latent corpse that could never fire while the download died first).
+The host is now built and driven on the MAIN looper, prewarmed while
+the user speaks; and the LIVE CAPTION runs a WAV snapshot every ~2.5 s
+through the same pipeline page (__livePush/__live, skip-when-busy — a
+caption beat never delays a decode), the partials growing on the
+status line exactly like Tier A's onPartialResults always did.
 
-P7 — THE GATE + THE PINS: the 121st rung test_v1449.py wired into
-release.sh; the standing sweep repin_gates_1449.py re-pointed 107
-gate files to 176/1.4.37-beta29; the drifted v1420/v1423/v1424/
-v1425/v1426/v1444 pins re-pointed with dated notes (the CANVAS ride
-ladder, the svt/cvx/clip census tails, the url-shape selector);
-versionCode 176; the About entry at [0]; the CHANGELOG section; the
-sandbox recycle was re-paid in the established recipes (the grafted
-JDK 21, Gradle 8.9, the SDK, the android-all i6 jar from the aliyun
-mirror, the 8.9 transforms cache purge — a HALF-eaten gradle-home is
-WORSE than none: the stale transforms metadata poisoned the build
-until purged).
+P6 — THE HTM DOOR + THE SAVED-PAGE DOOR: the save sheet's HTML row
+asks for the extension (.html / .htm — the same archive); the manifest
+VIEW face gains file:// + content:// text/html (the file/content door
+already knew how to open what arrives). P7 — THE DAILYSTAR AD FAMILY
+(the popup-kind + banner-kind + the site's own sticky footer):
+first-party markup no host rule can touch — site-scoped element hiding
+rides the SHIPPED list ([id^="block-swallow-dfp"], .block-dfp,
+#dsspHS, [id^="js-dfp-tag-"], the header regions, the GPT containers).
+
+P8 — THE GOOGLE-PASSWORD DOOR (the field's "check this thoroughly"):
+the thorough read — the system autofill popup taps fine but the
+WebView's autofill tree cannot reach the cross-origin SSO iframe, so
+nothing lands; the door is Android's Credential Manager (API 34+
+framework classes, ZERO new APK bytes): the empty-vault chip becomes
+"Use Google-saved password", the system picker consents, the pair
+fills through Bolt's own iframe-honest relay. The diag names the door
+and the credential bundle's real keys (pw google door/ok/fail) so the
+next field read-back can pin the contract.
+
+P9 — THE SEE-IT LAW (the dark toggle dismisses the menus so the user
+SEES the site flip). P10 — THE FLUSH-HOP LAW (the typing-cursor lag:
+the touch path's diag lines filled the 64-line buffer and the
+size-triggered flush wrote the file ON THE MAIN THREAD mid-gesture —
+the flush hops to a background lane; the edgeNav down-line only logs
+in-band downs). P12 — THE RECTANGLE KILL (the white/black bottom
+rectangle while scrolling: the dust slice started at full alpha with
+the front at zero — scroll jank starved the animator and the solid
+bar bitmap read as a frozen rectangle; the front starts 22 percent in
+and the slice fades to zero by the storm's first 30 percent — the
+alpha is computed from time, never from frame luck).
+
+**Plans / candidates for future versions (the beta30 edition,
+2026-12-13):**
+- THE LAUNCH LAW stays forever.
+- THE BETA30 FIELD RE-TEST (the acceptance list): THE DEAD-HAND
+  (toggle dark off on thedailystar, keep scrolling 15 s: no dark pins
+  land — the diag's dark lines go quiet after the clear), THE LOGO
+  (the dailystar wordmark reads WHITE on the dark page — the dark
+  icons line carries lg=1 on the page), THE BORDERS (the hairline
+  borders keep their 1 px — no thick frames in either mode), THE
+  ERRORS (a background tab's 403/SSL failure never paints the sad
+  face over the page being read; arriving on that tab shows it),
+  THE VOICE (Done never crashes; the caption grows live while
+  speaking — the status line fills before Done), THE HTM DOOR (Save
+  page -> HTML asks .html/.htm; a file-manager .html AND .htm both
+  offer Bolt), THE ADS (the dailystar popup + banner + sticky footer
+  stay dead), THE GOOGLE DOOR (an empty-vault login page offers the
+  Google-saved password; the picker's pair fills the SSO iframe —
+  pw google ok names the keys), THE TYPING (cursor taps in text
+  fields feel snappy), THE SHEET (the dark toggle closes the menu and
+  the site flips in view), THE SCROLL (no white/black rectangle near
+  the bottom during long flings).
+- THE DARK LONG TAIL (carried): prefers-color-scheme's CSS half; the
+  dark-cache TTL; LARGE mono PATH-only svg wordmarks (no <text>
+  nodes) still sit in the counter.
+- THE AUTOFILL LONG TAIL (carried): the load-time auto-fill (no
+  focus needed); the multi-step SPA fill ordering; a Credential-
+  Manager read-back that pins the password bundle's exact contract
+  keys (the first pw google ok line names them).
+- THE VOICE LADDER (carried): the find bar + AI chat input as mic
+  surfaces; the hummed-query recognizer door; streaming partials
+  finer than the 2.5 s snapshot beat.
+- THE SCORE LONG TAIL (carried): the path-shape rules' honest tunnel
+  ceiling; the scheduled live-list re-measure.
+- (carried) THE uBO FOLLOW-UPS: the trusted-scriptlet family,
+  json-prune; uBO's per-site SWITCHES pane; $csp.
+- (carried) THE BREAKTHROUGH QoL CANDIDATES: the command palette,
+  split view, ask-this-page, session rewind, the follow reader,
+  prefetch-on-intent.
 
 **Plans / candidates for future versions (the beta29 edition,
 2026-12-13):**
@@ -923,19 +966,11 @@ until purged).
   per-attempt cleanup on thrown paths; the 2s warm-latch.
 
 **THE PUBLISHED STATE (the beta29 addendum):** the pre-release is LIVE
-on BOTH repos (SOURCE id 480443395 + RELEASES id 480443440, both
-prerelease=true, the APK 2,551,904 B live, md5 80e8a96e…566
-byte-identical on the publisher's download-backs AND the anonymous
+on BOTH repos (SOURCE 480443395 + RELEASES 480443440, prerelease=true;
+APK 2,551,904 B, md5 80e8a96e…566 byte-identical on the anonymous
 re-downloads on BOTH; /latest keeps 150/1.4.36 on BOTH; badge 176 /
-1.4.37-beta29, cert-verified against the pinned bcd57eb4…8ae4; the
-tag rides the final head ffc3ecf). The known-good numbers: the FULL
-120-command ladder ALL GREEN (the 121st rung test_v1449.py included),
-the Robolectric suite 77/77, check_dark_js + check_js green, the node
-text-truth smoke GREEN (16 probes), the toolchain rebuilt after the
-sandbox recycle (the grafted JDK 21, Gradle 8.9, the SDK, the
-android-all i6 jar via the aliyun mirror — and the LESSON: a
-half-eaten .gradle-home is WORSE than a missing one, the stale 8.9
-transforms metadata poisoned the build until purged). The era rows
-compressed (the beta28 session -> an era row, the beta27 plans ->
-a pointer) to hold the 60 KB law (56,571 B). The field read-backs
-stay open and claimed nowhere.
+1.4.37-beta29, cert-verified against the pinned bcd57eb4…8ae4; the tag
+rides the final head). The known-good numbers: the FULL 120-command
+ladder ALL GREEN, the Robolectric 77/77, check_dark_js + check_js
+green, the node text-truth smoke GREEN. The era rows compressed to hold
+the 60 KB law. The field read-backs stay open and claimed nowhere.

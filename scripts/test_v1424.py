@@ -100,9 +100,9 @@ ar_code = strip(ar)
 bai_code = strip(bai)
 
 print("V0 — version + changelog")
-need(re.search(r"versionCode\s+176\b", gradle) is not None, "versionCode 176")
-need(re.search(r'versionName\s+"1\.4\.37-beta29"', gradle) is not None,
-     'versionName "1.4.37-beta29"')
+need(re.search(r"versionCode\s+177\b", gradle) is not None, "versionCode 177")
+need(re.search(r'versionName\s+"1\.4\.37-beta30"', gradle) is not None,
+     'versionName "1.4.37-beta30"')
 need("<item>1.4.24|" in strings, "the 1.4.24 About-changelog entry landed")
 need("stale navigation snapshot" in strings.lower()
      or "resurrects the OLD page" in strings,
@@ -360,11 +360,13 @@ need("el.naturalWidth<=128&&el.naturalHeight<=128" in mh_raw,
 need("!((bannerish(el)||photoCtx(el))" in mh_raw
      and "mn===false)return false;" in mh_raw and "mn===true)return true;" in mh_raw,  # v1.4.37-beta27 re-point (2026-12-13): the tri-state law — KNOWN colorful (mono false) is content period, KNOWN mono rides, UNKNOWN (undecoded) keeps this v1.4.24 default-flip; the deferred re-evaluation + the rescue pass own the late truth
      "ridesFlip: the content veto only holds for COLORFUL media")
-need("var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,pix:0,svt:0,cvx:0,clip:0};" in mh_raw,  # v1.4.25 re-point (2026-11-21): +fi (font-icon glyphs)  # v1.4.26 re-point (2026-11-21): +late/keep (the deferred-IC + contrast-preserve read-backs)  # v1.4.37-beta27 re-point (2026-12-13): +pix (the pixel-sampled count — the logo/avatar round) # v1.4.37-beta29 re-point (2026-12-13): +svt/cvx/clip (the text-truth census)
+  # v1.4.37-beta30 re-point (2026-12-13): the census grew the lg field (the LOGO RIDE round's read-back)
+need("var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,pix:0,svt:0,cvx:0,clip:0,lg:0};" in mh_raw,  # v1.4.25 re-point (2026-11-21): +fi (font-icon glyphs)  # v1.4.26 re-point (2026-11-21): +late/keep (the deferred-IC + contrast-preserve read-backs)  # v1.4.37-beta27 re-point (2026-12-13): +pix (the pixel-sampled count — the logo/avatar round) # v1.4.37-beta29 re-point (2026-12-13): +svt/cvx/clip (the text-truth census)
      "the census carries the mono field")
 need("mono='+(o.mono||0)+' fi='+(o.fi||0)" in mh_raw
      and "' late='+(o.late||0)+' keep='+(o.keep||0)" in mh_raw
-     and "+' il='+(o.ilight||0)+' id='+(o.idark||0)+' pix='+(o.pix||0)+' svt='+(o.svt||0)+' cvx='+(o.cvx||0)+' clip='+(o.clip||0);" in mh_raw,  # v1.4.25 re-point (2026-11-21): the reader grew fi=N  # v1.4.26 re-point (2026-11-21): +late/keep tails  # v1.4.37-beta24 re-point (2026-12-12): +il/id tails (the smart-island pair counts)  # v1.4.37-beta27 re-point (2026-12-13): +pix tail (the pixel-sampled count)  # v1.4.37-beta29 re-point (2026-12-13): the reader grew the text-truth tails (svt/cvx/clip — the svg-text/canvas/clip rides' read-backs)
+     # v1.4.37-beta30 re-point (2026-12-13): the reader grew the lg tail (the LOGO RIDE round's read-back)
+     and "+' il='+(o.ilight||0)+' id='+(o.idark||0)+' pix='+(o.pix||0)+' svt='+(o.svt||0)+' cvx='+(o.cvx||0)+' clip='+(o.clip||0)+' lg='+(o.lg||0);" in mh_raw,  # v1.4.25 re-point (2026-11-21): the reader grew fi=N  # v1.4.26 re-point (2026-11-21): +late/keep tails  # v1.4.37-beta24 re-point (2026-12-12): +il/id tails (the smart-island pair counts)  # v1.4.37-beta27 re-point (2026-12-13): +pix tail (the pixel-sampled count)  # v1.4.37-beta29 re-point (2026-12-13): the reader grew the text-truth tails (svt/cvx/clip — the svg-text/canvas/clip rides' read-backs)
      "the census reader reports mono=N (the read-back)")
 
 # ---- the behavioral probe: the fresh darkSmartJs against a mock DOM ----

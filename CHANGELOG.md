@@ -4,6 +4,152 @@ Notes for releases published from this repository. Versions before v1.4.10
 were released from the maintainer's earlier private repository — their full
 notes live on the [releases page](https://github.com/arfan1210/bolt-browser-releases/releases).
 
+## [1.4.37-beta30] — 2026-12-13 (THE DEAD-HAND ROUND: the toggle-off
+contamination kill + the logo ride + the voice host-thread law + the
+live caption + the active-tab error law + the htm door + the
+Google-password door)
+
+### P1 — THE DEAD-HAND LAW (the field report: "the dailystar is
+partially black even after I turn off the dark mode", plus the
+blackish-text-on-black and the weird dark border on the same site)
+- THE CORPSE, read in the saved DOMs the field attached: darkClearJs
+  strips the classes, the sheet, and the inline pins of every element
+  present at clear time — but the walk's ASYNC legs never die: the
+  12 s MutationObserver keeps running `both()` on every lazily-added
+  node (infinite-scroll cards, carousel slides), and the 16 ms chunk
+  loop (40 ms breathers) keeps pinning if the clear lands mid-walk.
+  Every post-clear write is an INVERTED pin with no page filter left to
+  cancel it — dark border-colors, dark text clamps, 2 px widths painted
+  over a light page, visible until the next reload. THE LAWS: the
+  observer callback and the chunk loop both die with the
+  `window.__boltDKrun` flag, the observer rides the
+  `window.__boltDKmo` handle, and darkClearJs DISCONNECTS it outright —
+  no async continuation of the walk ever outlives the inversion.
+
+### P2 — THE LOGO RIDE (the field: "in dark mode the black logo hides on
+the black background")
+- The Daily Star's wordmark is a 330x64 black-ink PNG on TRANSPARENT —
+  far beyond the 64 px small-image budget, so the pixel-truth ladder
+  never sampled it and the media counter kept its black ink at face
+  value on the inverted dark page. THE LAW: a MEDIUM image (longest edge
+  <= 320 px) whose 24x24 canvas sample is BOTH significantly transparent
+  (>= 25 percent alpha<40 pixels — a B/W photo is fully opaque, a
+  wordmark is ink on air) AND monochrome among the opaque pixels (< 8
+  percent saturated — the same bar pixMono rides) is glyph-class and
+  RIDES the page inversion: the black logo flips to white. Census field
+  `lg` rides the dark-icons diag line.
+
+### P3 — THE BORDER TRUTH (the field: "thedailystar shows a weird dark
+border")
+- The stroke floor's width bump (every light border pinned 1 px -> 2 px
+  for post-inversion visibility) doubled the site's own hairline
+  geometry into heavy frames. The bump RETIRES: the COLOR clamp already
+  carries the contrast; the site's border widths are never rewritten.
+  (The SVG icon-stroke bump inside 64 px glyphs stays — that is the
+  hairline-icon guarantee, not page geometry.)
+
+### P4 — THE ACTIVE-TAB ERROR LAW (the field: "a random crash screen
+shows up for some site while loading up another site")
+- The sad-face overlay paints flContent — the SHARED surface of whatever
+  page is on screen NOW — and the SSL / HTTP-error / offline paths
+  painted it from BACKGROUND tabs' failed loads (the transfernow 403s
+  kept covering the page being read). THE LAW: the overlay only paints
+  when the failing view's own tab is the ACTIVE one; a background
+  failure keeps its per-tab errUrl marker and the showTab path re-surfaces
+  it when the user arrives (the v1.4.19 rides-its-tab law, closed).
+
+### P5 — THE VOICE HOST-THREAD LAW + THE LIVE CAPTION (the field: "the
+voice engine now downloads fine, but crashes after I click done after
+saying something" + "I want a live preview of the word I said like live
+caption, this is important")
+- THE CRASH: the first decode built the Host (a WebView +
+  loadDataWithBaseURL) ON THE DECODE WORKER THREAD — the WebView
+  thread-affinity error left uncaught on that thread = the crash screen
+  (the download fix of beta29 finally REACHED the decode, waking this
+  dormant corpse). THE LAW: the host is built and driven on the MAIN
+  looper, always; and the overlay PREWARMS the host while the user
+  speaks, so the first Done pays neither the WebView construction nor
+  the pipeline cold build.
+- THE LIVE CAPTION: the capture thread hands a WAV snapshot of the
+  audio-so-far every ~2.5 s to the snapshot decoder (`__livePush` /
+  `__live` on the same pipeline page, skip-when-busy so a caption beat
+  never delays a decode); every partial transcript grows on the status
+  line exactly like Tier A's onPartialResults always did — the
+  on-device tier finally captions live.
+
+### P6 — THE HTM DOOR + THE SAVED-PAGE DOOR (the field: "add the option
+to save page as htm (sometimes htm format better than html)" + "html
+files opened from file manager don't give bolt as an option")
+- The save sheet's HTML row now asks for the extension (.html / .htm —
+  the same single-file archive, the shorter legacy door). And the VIEW
+  face gains the file:// + content:// schemes for text/html in the
+  manifest (file managers map BOTH .html and .htm to that mime) — the
+  file/content door (BrowserActivity's saved-archive path: file loads
+  directly, content stages into the cache) already knew how to open
+  what arrives.
+
+### P7 — THE DAILYSTAR AD FAMILY (the field: "the dailystar popup kind
+and banner kind ads still show up")
+- The site's ad wrappers are FIRST-PARTY markup (its DFP blocks, the
+  popup banner, the out-of-page popup, its own sticky footer with the
+  hover-ad skin) — no host rule can touch them and the containers
+  render through the site's own ad CSS. Site-scoped element hiding
+  rides the SHIPPED list (the engine parses ## lines from every list):
+  [id^="block-swallow-dfp"], .block-dfp, .block-sticky-footer-ad-block,
+  #dsspHS, [id^="js-dfp-tag-"], .region-header-ads, .top-leaderboard,
+  iframe[id^="google_ads_iframe"] — the popup kind, the banner kind and
+  the sticky kind all die by name.
+
+### P8 — THE GOOGLE-PASSWORD DOOR (the field: "the password saved in my
+google account still fails to auto fill in bolt after tapping the pop up
+given by the google password manager" — check this thoroughly)
+- THE THOROUGH READ: the system autofill popup taps fine, but the
+  WebView's own autofill tree cannot reach the cross-origin SSO login
+  iframe, so nothing lands in the field — the popup is Google's, the
+  fill target is Chromium's, and the two never meet on that form. THE
+  LAW: Android's Credential Manager (API 34+ framework classes, zero
+  new APK bytes) is the honest door: when Bolt's own vault holds
+  nothing for the site, the login chip becomes "Use Google-saved
+  password" — the SYSTEM picker shows the Google account's saved logins
+  for the origin, the consented pair comes home as a password
+  credential, and the fill rides Bolt's own per-frame relay (the one
+  that already reaches the SSO iframe). The diag names the door
+  (`pw google door/ok/fail` + the credential data's real key names) so
+  the next field read-back can pin the contract.
+
+### P9 — THE SEE-IT LAW (the field: "switching dark mode on and off does
+not close the menu to bring me back and show me the website")
+- The site sheet's Dark-site toggle now dismisses every overlay the
+  instant it applies the live change — the user SEES the site flip (the
+  auto-close law's own door: no menu floats over the page it just
+  changed).
+
+### P10 — THE FLUSH-HOP LAW (the field: "the browser feels a bit laggy
+while tapping places to shift cursor while typing")
+- The touch path logs (edgeNav/ptr/pw lines on nearly every tap) fed
+  the 64-line diag buffer, and the size-triggered flushLocked ran the
+  real file open+write+close ON THE MAIN THREAD mid-gesture — a
+  several-ms stall exactly when the user touched. The flush now HOPS to
+  a background lane when the caller is the main thread (logSync keeps
+  its synchronous evidence contract), and the edgeNav down-line only
+  logs the in-band downs (the center-tap side=none churn is gone).
+
+### P12 — THE RECTANGLE KILL (the field: "the white/black rectangle
+near bottom of screen while scrolling issue is back")
+- The bar-dust wipe front started at zero with the slice at FULL alpha —
+  under scroll jank the animator's starved frames held the whole solid
+  bar bitmap in place and read as a frozen white/black RECTANGLE at the
+  bottom edge. THE LAWS: the front starts 22 percent in (the first
+  visible frame is already dissolving) and the slice's own alpha fades
+  to zero by the storm's first 30 percent — a dropped-frame burst can
+  never park a solid rectangle, because the next frame that does land
+  computes a low alpha from time, not from luck.
+
+### The gates
+- test_v1450.py (the 122nd rung) wires the round into release.sh;
+  the standing sweep repins every gate file to 177/1.4.37-beta30;
+  versionCode 177; the About entry at [0]; this CHANGELOG section.
+
 ## [1.4.37-beta29] — 2026-12-13 (THE WRITE-PATH + TEXT-TRUTH ROUND: the
 voice download write corpse + the tidy voice card + the dark text-truth
 laws + the document-start dark seed + the autofill auto-fill-up + the

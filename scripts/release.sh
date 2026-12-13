@@ -1150,6 +1150,36 @@ python3 scripts/test_v1448.py
 # before the head drain — a quarter the syscalls per byte on heavy
 # pages).
 python3 scripts/test_v1449.py
+# ---- v1.4.37-beta30 (THE DEAD-HAND ROUND — the 122nd rung): the dark
+# toggle-off contamination kill (the late mutation observer + the mid-walk
+# chunk loop both die with the __boltDKrun flag; darkClearJs disconnects
+# the observer through the window.__boltDKmo handle — no async
+# continuation of the walk ever outlives the inversion, so lazily-loaded
+# sections can never again collect dark pins on a page turned light);
+# THE LOGO RIDE (a medium transparent-mono wordmark — ink on air —
+# samples its pixels and rides the page inversion like text: the black
+# dailystar logo flips to white on the dark page); THE BORDER TRUTH (the
+# 2 px border-width bump retires — the color clamp already carries the
+# contrast, the site's own hairline geometry is never rewritten);
+# THE ACTIVE-TAB ERROR LAW (the sad-face overlay only paints when the
+# FAILING view's own tab is the active one — a background tab's 403 no
+# longer covers the page being read); THE VOICE HOST-THREAD LAW + THE
+# LIVE CAPTION (the decode host WebView is built on the UI thread and
+# prewarmed while the user speaks — the Done-crash dies — and the
+# on-device engine captions live: a WAV snapshot every ~2.5 s decodes on
+# the same pipe and the words grow on the status line); THE HTM DOOR +
+# THE SAVED-PAGE DOOR (the save sheet offers .htm; the manifest VIEW face
+# gains file:// + content:// text/html so file managers offer Bolt for
+# .html/.htm); THE DAILYSTAR AD FAMILY (site-scoped element hiding rides
+# the shipped list: the DFP blocks, the popup banner, the out-of-page
+# popup, the sticky footer, the header regions, the GPT containers);
+# THE GOOGLE-PASSWORD DOOR (the framework Credential Manager on API 34+
+# — zero new APK bytes — the system picker's consented pair fills through
+# Bolt's own iframe-honest relay); THE SEE-IT LAW (the site-sheet dark
+# toggle dismisses the overlays so the user SEES the site flip); THE
+# FLUSH-HOP LAW (the 64-line diag flush hops off the main thread — the
+# typing-cursor stall dies).
+python3 scripts/test_v1450.py
 mark gates
 fi
 

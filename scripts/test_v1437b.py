@@ -26,7 +26,7 @@ Sections:
   G  P9 the spawned-child Back law (the persistence + the decision
      table)
   H  P10 the consumed-once intent law (the gate + the erasure)
-  I  the version pins (176 / 1.4.37-beta29-beta29-beta28-beta27-beta26-beta25) + the dated re-points
+  I  the version pins (177 / 1.4.37-beta30-beta30-beta29-beta28-beta27-beta26-beta25) + the dated re-points
 """
 import os
 import re
@@ -234,9 +234,13 @@ def main():
         for a in aliases), "the five icon aliases carry LAUNCHER ONLY "
         "(no VIEW filter survives on any of them; the v1.3.83 "
         "immortal-default contract untouched)")
-    need(manifest.count('android.intent.action.VIEW" />') == 1 and
-         manifest.count('android.intent.action.VIEW" />') >= 1,
-         "exactly ONE VIEW action declaration in the manifest")
+    # v1.4.37-beta30 re-point (2026-12-13): the VIEW face gained the SECOND
+    # filter (file/content + text/html — the saved-page door); the CHOOSER
+    # LAW holds on the COMPONENT, not the filter count: exactly ONE
+    # exported VIEW-capable activity carries the whole filter set.
+    need(manifest.count('android.intent.action.VIEW" />') == 2,
+         "exactly TWO VIEW action declarations in the manifest (the "
+         "http/https set + the saved-page door), all on the ONE component")
     need("intent view face=" in ba_raw, "the VIEW door's diag "
          "(intent view face= act= tab=new host=) rides")
     need("t.spawnedWithUrl = true" in ba and "t.openerTid = 0L" in ba,
@@ -274,9 +278,9 @@ def main():
          "intent first (the docs' own requirement)")
 
     print("I — THE VERSION PINS + THE DATED RE-POINTS")
-    need('versionCode 176' in gradle, "versionCode stays 151 (the "
+    need('versionCode 177' in gradle, "versionCode stays 151 (the "
          "maintainer's instruction: a pre-release asset)")
-    need('versionName "1.4.37-beta29"' in gradle, 'versionName '
+    need('versionName "1.4.37-beta30"' in gradle, 'versionName '
          '"1.4.37-beta6" (the beta2 pre-release shape; repin_gates_'
          '1437b.py --restore puts 1.4.37 back at the real release)')
     need("test_v1437b" in rd("scripts/release.sh"), "the rung is wired "

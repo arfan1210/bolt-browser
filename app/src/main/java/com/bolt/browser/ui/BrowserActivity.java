@@ -2365,6 +2365,17 @@ public class BrowserActivity extends AppCompatActivity {
             cancelStallWatchdog(null);
             Tab t = tabOf(view);
             if (t != null) t.errUrl = origUrl;
+            // v1.4.37-beta30 (P4) — THE ACTIVE-TAB ERROR LAW (the field:
+            // a random crash screen shows up for some site while loading
+            // up another site — the sad-face overlay painted flContent,
+            // the SHARED surface of whatever page is on screen NOW, from
+            // a BACKGROUND tab's failed load; the transfernow 403s kept
+            // covering the page the user was actually reading). The
+            // overlay only paints when the failing view's own tab is the
+            // ACTIVE one; a background failure keeps its per-tab errUrl
+            // marker and the showTab path re-surfaces it when the user
+            // arrives there (the v1.4.19 overlay-rides-its-tab law).
+            if (t != null && t != activeTab()) return;
             hideErrorOverlay();
             LinearLayout ov = new LinearLayout(this);
             ov.setOrientation(LinearLayout.VERTICAL);
@@ -3036,16 +3047,27 @@ public class BrowserActivity extends AppCompatActivity {
                             // edge (no down= line at all) from a band-math
                             // miss (down=1 side=none x=<px>) instantly
                             try {
+                                // v1.4.37-beta30 (P10b) — THE DOWN-LINE
+                                // DIET: the line fired on EVERY tap (the
+                                // field log carried dozens of center-tap
+                                // side=none lines — pure churn that fed
+                                // the 64-line diag flush on the gesture
+                                // path). It now logs ONLY the in-band
+                                // downs (side=left/right) — the line's
+                                // real job was telling a system-owned
+                                // edge from a band-miss, and a center tap
+                                // never answers that question.
                                 int edgeD = Fx.dp(getContext(), 22);
-                                com.bolt.browser.util.Diag.log(getContext(),
-                                        "edgeNav down=1 side="
-                                                + (downX <= edgeD ? "left"
-                                                        : downX >= getWidth() - edgeD
-                                                                ? "right" : "none")
-                                                + " x=" + (int) downX
-                                                + " band=" + edgeD
-                                                + " w=" + getWidth()
-                                                + " h=" + getHeight());
+                                String side = downX <= edgeD ? "left"
+                                        : downX >= getWidth() - edgeD ? "right" : null;
+                                if (side != null) {
+                                    com.bolt.browser.util.Diag.log(getContext(),
+                                            "edgeNav down=1 side=" + side
+                                                    + " x=" + (int) downX
+                                                    + " band=" + edgeD
+                                                    + " w=" + getWidth()
+                                                    + " h=" + getHeight());
+                                }
                             } catch (Throwable ignored) {}
                             // only the two screen edges belong to us
                             tracking = downX <= edge || downX >= getWidth() - edge;
@@ -5394,7 +5416,21 @@ public class BrowserActivity extends AppCompatActivity {
         rows.add(new com.bolt.browser.util.Ui.ActionRow(R.drawable.ic_code,
                 getString(R.string.save_html),
                 "The page as an HTML archive.", false,
-                () -> savePageOption(t, title, 2)));
+                () -> {
+                    // v1.4.37-beta30 (P7) — THE HTM DOOR (the field: add
+                    // the option to save page as htm — sometimes htm is
+                    // better than html): the HTML row now asks for the
+                    // extension — .html (the default) or .htm (the same
+                    // single-file archive, the shorter legacy door some
+                    // file managers and older Windows-side tools prefer).
+                    com.bolt.browser.util.Ui.choiceSheet(BrowserActivity.this,
+                            "Save page as",
+                            new String[]{".html archive", ".htm archive",
+                                    getString(R.string.cancel)}, -1, ix -> {
+                                if (ix == 0) savePageOption(t, title, 2);
+                                else if (ix == 1) savePageOption(t, title, 5);
+                            });
+                }));
         rows.add(new com.bolt.browser.util.Ui.ActionRow(R.drawable.ic_offline,
                 getString(R.string.save_page_offline),
                 "A file copy that opens without network.", false,
@@ -5453,6 +5489,15 @@ public class BrowserActivity extends AppCompatActivity {
                         }
                     } else if (w == 1) {
                         com.bolt.browser.util.PageSave.print(BrowserActivity.this, t.web, title);
+                    } else if (w == 2 || w == 5) {
+                        // v1.4.37-beta30 (P7): w=5 is the .htm twin — the
+                        // same single-file archive with the .htm extension
+                        com.bolt.browser.util.PageSave.saveHtml(
+                                BrowserActivity.this, t.web, title, res -> {
+                            Fx.toast(BrowserActivity.this, res.msg);
+                            if (res.ok && res.uri != null)
+                                shareSavedFile(res.uri, "text/html");
+                        }, w == 5);
                     } else if (w == 2) {
                         Fx.toast(BrowserActivity.this, "Building the HTML archive…");
                         com.bolt.browser.util.PageSave.saveHtml(
@@ -5830,7 +5875,46 @@ public class BrowserActivity extends AppCompatActivity {
                     es = com.bolt.browser.util.PasswordVault.findAll(this, tabHost);
                 }
             }
-            if (es.isEmpty()) return;
+            if (es.isEmpty()) {
+                // v1.4.37-beta30 (P11): the vault holds nothing for this
+                // site — on API 34+ the Google-password door takes the
+                // chip's place (the field's saved logins live in the
+                // google account, not Bolt's vault; the system picker +
+                // Bolt's iframe-honest relay is the road that works).
+                if (android.os.Build.VERSION.SDK_INT >= 34) {
+                    final String gh = host;
+                    TextView gv = new TextView(this);
+                    android.graphics.drawable.GradientDrawable gbg =
+                            new android.graphics.drawable.GradientDrawable();
+                    gbg.setColor(Fx.accent(this));
+                    gbg.setCornerRadius(Fx.dp(this, 18));
+                    gv.setBackground(gbg);
+                    gv.setTextColor(0xFFFFFFFF);
+                    gv.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+                    gv.setTextSize(15);
+                    gv.setPadding(Fx.dp(this, 16), Fx.dp(this, 10),
+                            Fx.dp(this, 16), Fx.dp(this, 10));
+                    gv.setText("Use Google-saved password");
+                    gv.setOnClickListener(vv -> {
+                        try {
+                            com.bolt.browser.util.Diag.log(getApplicationContext(),
+                                    "pw google press host=" + gh);
+                        } catch (Throwable ignored) {}
+                        googlePwDoor(gh);
+                        hidePwChip();
+                    });
+                    pwChip = gv;
+                    FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-2, -2,
+                            Gravity.CENTER_HORIZONTAL | Gravity.TOP);
+                    lp.topMargin = Fx.dp(this, 96);
+                    flRoot.addView(gv, lp);
+                    anchorChipToField(gv);
+                    chipSettle(gv);
+                    ui.removeCallbacks(pwChipRetire);
+                    ui.postDelayed(pwChipRetire, 30_000);
+                }
+                return;
+            }
             boolean anySecret = false;
             for (com.bolt.browser.util.PasswordVault.Entry e : es) {
                 if (e.pass != null && !e.pass.isEmpty()) { anySecret = true; break; }
@@ -6077,6 +6161,118 @@ public class BrowserActivity extends AppCompatActivity {
     }
 
     // ------------------------------------------------------------ v1.3.39 profile fill chip
+
+    // ------------------------------------------------ v1.4.37-beta30 (P11)
+    // THE GOOGLE-PASSWORD DOOR (the field: the password saved in my
+    // google account still fails to auto fill the account and password
+    // in bolt after tapping the pop up given by the google password
+    // manager — the system autofill popup taps fine but the WebView's
+    // own autofill tree cannot reach the SSO login iframe, so NOTHING
+    // lands). THE LAW: Android's Credential Manager (API 34+, the
+    // framework classes — zero new APK bytes) is the honest door to the
+    // device's password providers (Google Password Manager among them):
+    // the user taps the chip, the SYSTEM picker sheet shows their Google
+    // saved logins, the consented pair comes home as a password
+    // credential, and the fill rides Bolt's OWN verified relay (the
+    // per-frame __boltFillPwAll — the same relay that already reaches
+    // the cross-origin SSO iframe Google's popup could not).
+    protected void googlePwDoor(final String host) {
+        try {
+            if (android.os.Build.VERSION.SDK_INT < 34) return;
+            final String h = (host == null ? "" : host).trim();
+            Object svc = getSystemService(android.content.Context.CREDENTIAL_SERVICE);
+            if (!(svc instanceof android.credentials.CredentialManager)) return;
+            android.credentials.CredentialManager cm =
+                    (android.credentials.CredentialManager) svc;
+            android.credentials.CredentialOption opt =
+                    new android.credentials.CredentialOption.Builder(
+                            android.credentials.Credential.TYPE_PASSWORD_CREDENTIAL,
+                            new android.os.Bundle(), new android.os.Bundle()).build();
+            android.credentials.GetCredentialRequest.Builder rb =
+                    new android.credentials.GetCredentialRequest.Builder(new android.os.Bundle());
+            try {
+                if (!h.isEmpty()) rb.setOrigin("https://" + h);
+            } catch (Throwable ignored) {}
+            final android.credentials.GetCredentialRequest req = rb
+                    .addCredentialOption(opt).build();
+            try {
+                com.bolt.browser.util.Diag.log(getApplicationContext(),
+                        "pw google door host=" + h);
+            } catch (Throwable ignored) {}
+            cm.getCredential(BrowserActivity.this, req, null,
+                    java.util.concurrent.Executors.newSingleThreadExecutor(),
+                    new android.os.OutcomeReceiver<
+                            android.credentials.GetCredentialResponse,
+                            android.credentials.GetCredentialException>() {
+                @Override public void onResult(
+                        android.credentials.GetCredentialResponse r) {
+                    try {
+                        android.credentials.Credential cred =
+                                r == null ? null : r.getCredential();
+                        if (cred == null || !android.credentials.Credential
+                                .TYPE_PASSWORD_CREDENTIAL.equals(cred.getType())) {
+                            Diag.log(getApplicationContext(), "pw google fail type=other");
+                            return;
+                        }
+                        // the contract keys are not public API surface —
+                        // hunt by name, fall back to the two strings, and
+                        // NAME the keys in the diag so a field read-back
+                        // can pin the exact contract.
+                        android.os.Bundle d = cred.getData();
+                        String u = null, p = null, keys = "";
+                        if (d != null) {
+                            for (String k : d.keySet()) {
+                                keys += k + ";";
+                                Object v = d.get(k);
+                                if (!(v instanceof String)) continue;
+                                String sv = (String) v;
+                                String lk = k.toLowerCase(java.util.Locale.US);
+                                if (u == null && (lk.contains("user")
+                                        || lk.contains("name") || lk.contains("id"))) {
+                                    u = sv;
+                                } else if (p == null && lk.contains("pass")) {
+                                    p = sv;
+                                } else if (u == null) u = sv;
+                                else if (p == null) p = sv;
+                            }
+                        }
+                        try {
+                            Diag.log(getApplicationContext(),
+                                    "pw google ok host=" + h + " keys=" + keys);
+                        } catch (Throwable ignored) {}
+                        if (u == null || p == null) return;
+                        final String fu = u, fp = p;
+                        ui.post(() -> fillPwFromChip(
+                                new com.bolt.browser.util.PasswordVault.Entry(
+                                        h.isEmpty() ? Fx.hostOf(
+                                                activeTab().url == null ? ""
+                                                        : activeTab().url) : h,
+                                        fu, fp, 0L)));
+                    } catch (Throwable t) {
+                        try {
+                            Diag.log(getApplicationContext(), "pw google fail parse");
+                        } catch (Throwable ignored) {}
+                    }
+                }
+                @Override public void onError(
+                        android.credentials.GetCredentialException e) {
+                    try {
+                        Diag.log(getApplicationContext(), "pw google fail err="
+                                + (e == null ? "?" : e.getMessage()));
+                    } catch (Throwable ignored) {}
+                    try {
+                        Fx.toast(BrowserActivity.this,
+                                "No Google-saved login here");
+                    } catch (Throwable ignored) {}
+                }
+            });
+        } catch (Throwable t) {
+            try {
+                com.bolt.browser.util.Diag.log(getApplicationContext(),
+                        "pw google fail open=" + t.getClass().getSimpleName());
+            } catch (Throwable ignored) {}
+        }
+    }
 
     protected TextView profileChip;
     protected final Runnable profileChipRetire = this::hideProfileChip;
@@ -19513,6 +19709,15 @@ public class BrowserActivity extends AppCompatActivity {
                 "Force this site to render dark (per-site override of the global dark-web toggle).",
                 prefs.siteBool(domain, "dark", prefs.webDark()), (b, on) -> {
                     prefs.setSite(domain, "dark", on);
+                    // v1.4.37-beta30 (P9) — THE SEE-IT LAW (the field:
+                    // switching dark mode on and off does not close the
+                    // menu to bring me back and show me the website):
+                    // the toggle applies to the live page the moment it
+                    // flips — the sheet leaves the SAME instant so the
+                    // user SEES the site flip (the auto-close law's
+                    // door: no menu floats over the page it just
+                    // changed).
+                    try { dismissAllOverlays(); } catch (Throwable ignored) {}
                     // v1.4.37-beta28 (P4) — THE LIVE DARK TOGGLE (the field:
                     // "switching off dark mode in site settings does not
                     // remove the forced dark mode" — and its flip side, the

@@ -86,6 +86,22 @@
                 <action android:name="android.intent.action.WEB_SEARCH" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
+            <!-- v1.4.37-beta30 (P7b) — THE SAVED-PAGE DOOR (the field: html files
+                 opened from the file manager do not give Bolt as an option
+                 to open the html with): the VIEW face gains the file:// and
+                 content:// schemes for text/html (file managers map BOTH
+                 .html and .htm to that mime); the existing file/content
+                 door (BrowserActivity's saved-archive path: file:// loads
+                 directly, content:// stages into the cache dir) already
+                 knows how to open what arrives here. BROWSABLE is not
+                 needed for a file-manager hand-off; DEFAULT is. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="file" />
+                <data android:scheme="content" />
+                <data android:mimeType="text/html" />
+            </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />

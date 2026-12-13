@@ -2061,7 +2061,7 @@ public class MediaHook {
                 + "var DK='__boltDK',NI='__boltNI',SV='__boltSV',IC='__boltIC',IF='__boltIF',MC='__boltMC';var n=0;"
                 // the census object (v1.4.23): per-page decision counts the
                 // BrowserActivity diag reads back 2.5 s after the commit
-                + "var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,pix:0,svt:0,cvx:0,clip:0};"
+                + "var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,pix:0,svt:0,cvx:0,clip:0,lg:0};"
                 // luminance of a css color (mirrors darkProbeJs); null =
                 // transparent / too-transparent / unparseable
                 + "function lumOf(c){try{if(!c||c==='transparent')return null;"
@@ -2278,6 +2278,49 @@ public class MediaHook {
                 + "cnt.pix++;"
                 + "return ((sat*100)/tot)<8;"
                 + "}catch(e){return null}}"
+                // v1.4.37-beta30 (P2) — THE LOGO RIDE (the field: in dark mode
+                // the black The Daily Star logo hides on the black
+                // background — the site's wordmark is a 330x64 black-ink
+                // PNG on TRANSPARENT, far beyond the 64 px small-image
+                // budget, so the pixel-truth ladder never sampled it and
+                // the media counter kept its black ink at face value).
+                // THE LAW: a MEDIUM image (longest edge <= 320 px — a
+                // wordmark, never a hero photo) whose 24x24 sample is BOTH
+                // significantly transparent (>= 25 percent alpha<40 pixels
+                // — a B/W PHOTO is fully opaque, a logo is ink on air) AND
+                // monochrome among the opaque pixels (< 8 percent
+                // saturated — the same bar pixMono rides) is a GLYPH-CLASS
+                // wordmark: it RIDES the page inversion like text (the
+                // black ink flips to white on the dark page). The
+                // transparency discriminator is the honest line between a
+                // grayscale wordmark and a black-and-white PHOTO — the
+                // photo keeps its pixels, the wordmark rides. Census: lg.
+                // (no double quotes in body comments — check_dark_js)
+                + "function pixLogo(el){try{"
+                + "var m=rectMax(el);"
+                + "if(m<=64||m>320)return null;"
+                + "if(cnt.pix>=PIX_MAX)return null;"
+                + "var su='';try{su=(el.currentSrc||el.src||'');}catch(x){}"
+                + "if(!su||su.indexOf('data:')!==0)return null;"
+                + "try{if(!el.complete||!el.naturalWidth)return null;}catch(x){return null}"
+                + "var cv=document.createElement('canvas');var S=24;"
+                + "cv.width=S;cv.height=S;"
+                + "var cx=cv.getContext('2d');"
+                + "if(!cx||!cx.getImageData)return null;"
+                + "try{cx.drawImage(el,0,0,S,S);}catch(x){return null}"
+                + "var d=null;try{d=cx.getImageData(0,0,S,S).data;}catch(x){return null}"
+                + "if(!d)return null;"
+                + "var tot=0,tr=0,sat=0;"
+                + "for(var i=0;i<d.length;i+=4){"
+                + "if(d[i+3]<40){tr++;continue;}"
+                + "tot++;"
+                + "var mx=Math.max(d[i],d[i+1],d[i+2]),mn=Math.min(d[i],d[i+1],d[i+2]);"
+                + "if(mx-mn>50)sat++;}"
+                + "if(tot===0)return null;"
+                + "cnt.pix++;cnt.lg++;"
+                + "var v=((tr*100)/(tot+tr))>=25&&((sat*100)/tot)<8;"
+                + "try{window.__boltPixCache[su+'_logo']=v;}catch(x){}"
+                + "return v;}catch(e){return null}}"
                 // v1.4.37-beta27 (P3) — THE MARKER FALLBACK: pixels
                 // unknowable (tainted canvas, not-yet-decoded beyond the
                 // budget) — the src/alt/aria markers name the photo/logo
@@ -2454,8 +2497,13 @@ public class MediaHook {
                 + "var bl=lumOf(cs.borderTopColor);"
                 + "if(bl!==null&&bl>0.8){var nb=clampCss(cs.borderTopColor,gl);"
                 + "if(nb){svSave(el);el.style.borderColor=nb;"
-                + "var bw=bumpW(cs.borderTopWidth);"
-                + "if(bw){try{el.style.borderWidth=bw;}catch(x){}}}}}"
+                // v1.4.37-beta30 (P3) — THE BORDER TRUTH: the width bump RETIRES
+                // (the field: thedailystar shows a weird dark border — every pinned
+                // border doubled to 2 px read as a heavy frame). The COLOR clamp
+                // already carries the contrast after inversion; the site's own
+                // geometry (1 px hairlines and all) is never rewritten again. The
+                // svSave restore field W stays (old pins still restore honestly).
+                + "}}}"
                 + "}catch(e){}}"
                 // v1.4.23 — THE ICON CLAMP (the media half of the stroke
                 // floor, freshly named): a RIDING icon (IC-classed small
@@ -2574,7 +2622,14 @@ public class MediaHook {
                 + "if(t!=='CANVAS'&&smallOf(el)){cnt.small++;el.__boltSc=1;"
                 + "try{if(monoOf(el,getComputedStyle(el)))cnt.mono++;}catch(x){}"
                 + "rides=ridesFlip(el);}"
-                + "else if(t==='CANVAS'){rides=ridesFlip(el);}}catch(x){}}"
+                + "else if(t==='CANVAS'){rides=ridesFlip(el);}"
+                // v1.4.37-beta30 (P2) — THE LOGO RIDE: a medium wordmark that samples
+                // transparent+mono rides the inversion (IC class) like the small
+                // glyphs do — the black-on-transparent logo no longer vanishes.
+                + "else if(t==='IMG'){try{"
+                + "var lg=pixLogo(el);"
+                + "if(lg===true){rides=true;el.classList.add(IC);cnt.ic++;}}"
+                + "catch(x){}}}catch(x){}}"
                 // v1.4.26 — THE DEFERRED RE-EVALUATION QUEUE (the one-shot
                 // race killer): an IMG/SVG that stayed non-riding while it
                 // had NO rect / was !complete / had no naturalWidth yet is
@@ -2932,6 +2987,11 @@ public class MediaHook {
                 + "window.removeEventListener('orientationchange',rz);}catch(x){}},30000);"
                 + "}catch(x){}}"
                 + "function chunk(){try{var t0=Date.now();"
+                // v1.4.37-beta30 (P1) — the dead-hand law chunk half: a
+                // toggle-off mid-walk (16 ms slices with 40 ms breathers)
+                // must stop pinning too — the flag is the walk-s only
+                // authority once the clear runs.
+                + "if(!window.__boltDKrun)return;"
                 + "for(;i<all.length&&n<3500;i++){pinEl(all[i]);"
                 + "if((i&63)===0&&Date.now()-t0>16)break;}}catch(x){}"
                 + "if(i<all.length&&n<3500)setTimeout(chunk,40);"
@@ -2947,12 +3007,24 @@ public class MediaHook {
                 // the late-nodes observer (12 s, then rest) — added subtrees
                 // go through BOTH passes
                 + "var mo=new MutationObserver(function(muts){"
+                // v1.4.37-beta30 (P1) — THE DEAD-HAND LAW: the late
+                // observer must never write a pin after the inversion is
+                // PULLED (the field: thedailystar stays partially black
+                // with dark off — added nodes kept collecting inverted
+                // inline pins for up to 12 s after darkClearJs ran, with
+                // no page filter left to cancel them). Every async
+                // continuation of the walk now dies with the flag: the
+                // observer callback AND the chunk loop both check
+                // window.__boltDKrun, and darkClearJs disconnects the
+                // observer outright through the window.__boltDKmo handle.
+                + "if(!window.__boltDKrun)return;"
                 + "for(var m=0;m<muts.length;m++){var ad=muts[m].addedNodes;"
                 + "for(var k=0;k<ad.length;k++){var nd=ad[k];"
                 + "if(!nd||nd.nodeType!==1)continue;"
                 + "try{if(nd.querySelectorAll){var sub=nd.querySelectorAll('*');"
                 + "for(var s2=0;s2<sub.length&&n<4500;s2++)both(sub[s2]);}both(nd);}catch(x){}}}});"
                 + "mo.observe(document.body,{childList:true,subtree:true});"
+                + "window.__boltDKmo=mo;"
                 + "setTimeout(function(){try{mo.disconnect();}catch(x){}},12000);"
                 + "}catch(x){}}"
                 + "}chunk();}catch(e){}})()";
@@ -2979,7 +3051,7 @@ public class MediaHook {
                 + "return 'small='+o.small+' ic='+o.ic+' ni='+o.ni"
                 + "+' rescue='+o.rescue+' mono='+(o.mono||0)+' fi='+(o.fi||0)"
                 + "+' late='+(o.late||0)+' keep='+(o.keep||0)"
-                + "+' il='+(o.ilight||0)+' id='+(o.idark||0)+' pix='+(o.pix||0)+' svt='+(o.svt||0)+' cvx='+(o.cvx||0)+' clip='+(o.clip||0);"
+                + "+' il='+(o.ilight||0)+' id='+(o.idark||0)+' pix='+(o.pix||0)+' svt='+(o.svt||0)+' cvx='+(o.cvx||0)+' clip='+(o.clip||0)+' lg='+(o.lg||0);"
                 + "}catch(e){return ''}})()";
     }
 
@@ -2994,6 +3066,15 @@ public class MediaHook {
                 + "var s=document.getElementById('bolt-darkcss');if(s)s.remove();"
                 // v1.4.20 — the pseudo-floor sheet rides out with the rest
                 + "var ps=document.getElementById('bolt-psfl');if(ps)ps.remove();"
+                // v1.4.37-beta30 (P1) — THE DEAD-HAND KILL: the late-
+                // nodes observer (window.__boltDKmo, set by the walk)
+                // is DISCONNECTED here — a live observer kept writing
+                // fresh inverted pins on every lazily-added node for up
+                // to 12 s AFTER the clear, painting dark borders and
+                // dark text over the now-light page (the thedailystar
+                // partially-black-with-dark-off corpse).
+                + "try{if(window.__boltDKmo){window.__boltDKmo.disconnect();"
+                + "window.__boltDKmo=null;}}catch(e){}"
                 // v1.4.37-beta26 (P2) — .__boltMC rides out with the rest
                 // (the counter-restore class carries an ACTIVE filter; a
                 // leftover paints an inverted photo on the pulled page)

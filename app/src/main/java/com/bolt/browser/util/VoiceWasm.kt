@@ -636,6 +636,8 @@ object VoiceWasm {
         @Volatile private var destroyed = false
         @Volatile private var onDone: ((String) -> Unit)? = null
         @Volatile private var onFail: ((String) -> Unit)? = null
+        /** v1.4.37-beta30 (P6) — the live-caption one-shot slot. */
+        @Volatile private var onLive: ((String) -> Unit)? = null
         private val jobSeq = AtomicInteger(0)
 
         init {
@@ -696,11 +698,51 @@ object VoiceWasm {
                 main.post { cb?.invoke(text) }
             }
 
+            /** v1.4.37-beta30 (P6) — the LIVE CAPTION channel: a
+             * mid-flight decode's partial transcript rides home the same
+             * way, but never disturbs the pending final decode (the
+             * HOST's one-shot onLive slot, read through the inner
+             * class's outer reference). */
+            @JavascriptInterface
+            fun live(text: String) {
+                val cb = onLive
+                onLive = null
+                main.post { cb?.invoke(text) }
+            }
+
             @JavascriptInterface
             fun fail(why: String) {
                 val cb = onFail
                 onDone = null; onFail = null
                 main.post { cb?.invoke(why) }
+            }
+        }
+
+        /**
+         * v1.4.37-beta30 (P6) — THE LIVE DECODE: a mid-flight snapshot
+         * decode for the live caption. Rides the SAME page and pipe; the
+         * page-side guard skips it when the pipeline is busy with a real
+         * decode (a skipped caption is honest — the next beat catches
+         * up). onLive is one-shot per call.
+         */
+        fun liveDecode(b64: String, audioBytes: Int, live: (String) -> Unit) {
+            main.post {
+                if (destroyed) return@post
+                onLive = live
+                try {
+                    val CH = 200_000
+                    var i = 0
+                    while (i < b64.length) {
+                        val part = b64.substring(i, minOf(i + CH, b64.length))
+                        wv.evaluateJavascript(
+                            "window.__livePush&&window.__livePush('" + part + "')", null)
+                        i += CH
+                    }
+                    wv.evaluateJavascript(
+                        "window.__live&&window.__live(" + audioBytes + ")", null)
+                } catch (t: Throwable) {
+                    onLive = null
+                }
             }
         }
 
@@ -779,7 +821,57 @@ object VoiceWasm {
         if (!ready(a)) { fail("no-model"); return }
         val b64 = android.util.Base64.encodeToString(
             wav, android.util.Base64.NO_WRAP)
-        host(a).run(b64, wav.size - 44, done, fail)
+        // v1.4.37-beta30 (P5) — THE HOST THREAD LAW (the field: the
+        // voice engine downloads fine but crashes after Done — the first
+        // decode built the Host WebView ON THE DECODE WORKER THREAD; a
+        // WebView constructed or driven off the UI thread throws the
+        // thread-affinity error as an UNCAUGHT exception on that worker
+        // — the crash screen). The host is now built and driven on the
+        // MAIN looper, always: the callbacks were already UI-thread
+        // posts, so the caller contract is unchanged.
+        android.os.Handler(android.os.Looper.getMainLooper()).post {
+            try {
+                host(a).run(b64, wav.size - 44, done, fail)
+            } catch (t: Throwable) {
+                fail("host")
+            }
+        }
+    }
+
+    /**
+     * v1.4.37-beta30 (P5b) — THE HOST PREWARM: build the decode Host
+     * (its WebView + the pipeline page) on the UI thread BEFORE the user
+     * finishes speaking, so the first Done tap pays neither the WebView
+     * construction nor the pipeline cold build, and the decode thread
+     * never constructs a View. Idempotent per 10-minute host lifetime.
+     */
+    @JvmStatic
+    fun prewarmHost(a: Activity) {
+        try {
+            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                try { host(a) } catch (ignored: Throwable) {}
+            }
+        } catch (ignored: Throwable) {}
+    }
+
+    /**
+     * v1.4.37-beta30 (P6) — THE LIVE-CAPTION DOOR: decode the audio-so-
+     * far NOW (a snapshot WAV), delivering the partial transcript to
+     * [live] on the UI thread. Never blocks, never fails loudly — a busy
+     * or cold pipe just skips the beat.
+     */
+    @JvmStatic
+    fun liveDecode(a: Activity, wav: ByteArray, live: (String) -> Unit) {
+        try {
+            if (!ready(a)) return
+            if (wav.size <= 44) return
+            val b64 = android.util.Base64.encodeToString(
+                wav, android.util.Base64.NO_WRAP)
+            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                try { host(a).liveDecode(b64, wav.size - 44, live) }
+                catch (ignored: Throwable) {}
+            }
+        } catch (ignored: Throwable) {}
     }
 
     // -------------------------------------------------------- the capture
@@ -788,11 +880,13 @@ object VoiceWasm {
      *  own sample rate (no resample, no codec roulette). [onLevel] rides
      *  the UI thread (0..100, the overlay's pulse); stop() returns the
      *  WAV bytes (or null when nothing was captured). */
-    class Capture(private val onLevel: (Int) -> Unit) {
+    class Capture(private val onLevel: (Int) -> Unit,
+                 private val onLive: ((ByteArray) -> Unit)? = null) {
         private var rec: AudioRecord? = null
         private var thread: Thread? = null
         @Volatile private var running = false
         private val buf = ByteArrayOutputStream()
+        private var lastLive = 0L
 
         fun start(ctx: Context): Boolean {
             if (running) return true
@@ -826,6 +920,18 @@ object VoiceWasm {
                             }
                             synchronized(buf) { buf.write(b) }
                             val now = android.os.SystemClock.uptimeMillis()
+                            // v1.4.37-beta30 (P6) — the LIVE-CAPTION PUMP:
+                            // every ~2.5 s (once >=1.2 s of speech) hand
+                            // the caller a WAV SNAPSHOT of the audio so
+                            // far; the caller routes it to liveDecode and
+                            // the overlay's status line grows the words
+                            // as they are spoken (the live-caption law).
+                            if (onLive != null && now - lastLive > 2500
+                                    && buf.size() >= 16_000 * 2 * 12 / 10) {
+                                lastLive = now
+                                val snap = synchronized(buf) { buf.toByteArray() }
+                                try { onLive?.invoke(snap) } catch (x2: Throwable) {}
+                            }
                             if (now - lastUi > 120) {
                                 lastUi = now
                                 val rms = Math.sqrt(sum.toDouble() / n)

@@ -3599,3 +3599,31 @@
 ||zpu.samsungelectronics.com^
 ||zqtk.net^
 ||zzhc.vnet.cn^
+
+! ===== v1.4.37-beta30 (P8) — THE DAILYSTAR AD FAMILY (the field: the
+! popup-kind and banner-kind ads still show on thedailystar.net) =====
+! The site's own DFP/sticky wrappers are FIRST-PARTY markup — no host
+! rule can touch them, and the GPT containers render through the site's
+! own ad skin. Site-scoped element hiding (the engine parses ## lines
+! from every list, including this one):
+!  - [id^="block-swallow-dfp"] — every DFP block (the header leaderboard
+!    block-swallow-dfpadblock-2, the POPUP banner block-swallow-
+!    dfptagpopupbanner, the out-of-page popup block-swallow-dfptagpop-up-
+!    banner-out-of-page)
+!  - .block-dfp / .block-dfp-block — the DFP block classes (the
+!    random-suffix block-dfp-<uuid> family included)
+!  - .block-sticky-footer-ad-block + #dsspHS — the site's own sticky
+!    footer ad (its close button included)
+!  - [id^="js-dfp-tag-"] — every named DFP slot (eh_one_banner,
+!    popup_banner, pop_up_banner_out_of_page, homepage_bottom_sticky_hover)
+!  - .region-header-ads / .top-leaderboard — the header ad regions
+!  - iframe[id^="google_ads_iframe"] — the rendered GPT containers
+thedailystar.net##[id^="block-swallow-dfp"]
+thedailystar.net##.block-dfp
+thedailystar.net##.block-dfp-block
+thedailystar.net##.block-sticky-footer-ad-block
+thedailystar.net###dsspHS
+thedailystar.net##[id^="js-dfp-tag-"]
+thedailystar.net##.region-header-ads
+thedailystar.net##.top-leaderboard
+thedailystar.net##iframe[id^="google_ads_iframe"]
