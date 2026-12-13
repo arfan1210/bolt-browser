@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1437l.py — the v1.4.37-beta11 gate (THE QUICK SETTINGS + DEEP
-SETTINGS + ONE-MENU ROUND; versionCode 174 / versionName "1.4.37-beta27";
+SETTINGS + ONE-MENU ROUND; versionCode 175 / versionName "1.4.37-beta28";
 the beta11 PRE-RELEASE on BOTH repos, /latest keeps serving 150/1.4.36).
 The maintainer's Gemini-spec round, four asks:
 
@@ -31,7 +31,7 @@ The maintainer's Gemini-spec round, four asks:
   D  P4 — THE DESTRUCTIVE FAMILY (Gemini's Tier-2 tail): the
      destructive/reset rows isolate in their own bottom card and paint
      the muted red (BaseListActivity.Row.danger, per-bind colour)
-  E  VERSION PINS + THE DOCS: 174 / 1.4.37-beta27-beta27-beta26-beta25 in build.gradle, the
+  E  VERSION PINS + THE DOCS: 175 / 1.4.37-beta28-beta28-beta27-beta26-beta25 in build.gradle, the
      CHANGELOG section, the gate wired into release.sh, the sweep, the
      README session narrative under the 60 KB law
 
@@ -394,9 +394,9 @@ need("cd.section = getString(R.string.clear_browsing_data);" in SI,
 print()
 print("E. VERSION PINS + THE DOCS")
 print("-" * 64)
-need("versionCode 174" in GRADLE, "build.gradle versionCode 174")
-need('versionName "1.4.37-beta27"' in GRADLE, 'build.gradle versionName "1.4.37-beta27"')
-m = re.search(r"^## \[1\.4\.37-beta27\]", CHANGELOG, re.M)
+need("versionCode 175" in GRADLE, "build.gradle versionCode 175")
+need('versionName "1.4.37-beta28"' in GRADLE, 'build.gradle versionName "1.4.37-beta28"')
+m = re.search(r"^## \[1\.4\.37-beta28\]", CHANGELOG, re.M)
 need(m is not None, "the CHANGELOG carries the [1.4.37-beta11] section")
 need("test_v1437l.py" in REL, "the 103rd rung wired into release.sh")
 need(REL.find("test_v1437l.py") > REL.find("test_v1437k.py"),
@@ -414,4 +414,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("test_v1437l: ALL GREEN — the quick settings + deep settings + one-menu round pinned (174 / 1.4.37-beta27-beta27-beta26-beta25)")
+print("test_v1437l: ALL GREEN — the quick settings + deep settings + one-menu round pinned (175 / 1.4.37-beta28-beta28-beta27-beta26-beta25)")

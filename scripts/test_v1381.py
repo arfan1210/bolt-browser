@@ -68,7 +68,7 @@ for m in re.finditer(r'<style name="(Theme\.Bolt[^"]*)"', styles):
     want = "false" if ".Dark" in m.group(1) else "true"
     need(f'android:isLightTheme">{want}<' in block,
          f"{m.group(1)} must set isLightTheme={want}")
-need("siteDarkNow(base)" in act,
+need("siteDarkNow(host)" in act,  # v1.4.37-beta28 re-point (2026-12-13): the resolver walked the v1.4.36 exact-host-first law — the golden corpse round (the site sheet's exact-host entries are finally READ)
      "the per-site dark gate (siteDarkNow) drives the CSS engine in BrowserActivity")
 # v1.3.91: ONE ENGINE — the CSS inversion + smart probe run on EVERY api
 # level and theme; the native darkener is force-OFF everywhere (it was
@@ -77,8 +77,8 @@ need("setAlgorithmicDarkeningAllowed(false)" in tab,
      "v1.3.91: applyWebDark must keep the 33+ native darkener OFF (the CSS engine owns web dark)")
 need(re.search(r"setForceDark\(WebSettings\.FORCE_DARK_OFF", tab),
      "the 29-32 legacy force-dark stays OFF")
-need("if (!siteDarkNow(base)) return;" in act
-     and "SDK_INT < 33" not in act.split("protected void runWebDarkPass(")[1][:700],  # v1.4.17 re-point (2026-11-18): the v1.3.91 chain moved into runWebDarkPass (commit-time, the white-flash fix); the gate now pins the siteDarkNow gate + no SDK carve-out
+need("if (!siteDarkNow(host)) {" in act
+     and "SDK_INT < 33" not in act.split("protected void runWebDarkPass(")[1][:700],  # v1.4.17 re-point (2026-11-18): the v1.3.91 chain moved into runWebDarkPass (commit-time, the white-flash fix); the gate now pins the siteDarkNow gate + no SDK carve-out. v1.4.37-beta28 re-point (2026-12-13): the off branch grew the clear+diag (the off-clear law) and the resolver went exact-host
      "v1.3.91: the probe+CSS path runs on every SDK/theme (no carve-out)")
 
 print("D2 — the ghost kill sequencing")

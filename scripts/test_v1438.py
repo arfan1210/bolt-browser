@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1438.py — the v1.4.37-beta18 gate (THE 4×3 + FONTS + TAB-SAFETY +
-EASIER-CLOSE + uBO ROUND; versionCode 174 / versionName "1.4.37-beta27").
+EASIER-CLOSE + uBO ROUND; versionCode 175 / versionName "1.4.37-beta28").
 The maintainer's round asks:
 
   A  P1 — THE 4×3 MATRIX LAW: "Lets make the quick settings 4*3 matrix
@@ -234,7 +234,7 @@ need("if (o.startsWith(\"redirect=\") || o.startsWith(\"redirect-rule=\"))"
      and '"js"' in FE and '"gif"' in FE and '"mp4"' in FE,
      "the $redirect= option parses + normalizes to the 8 resource "
      "kinds (redirect-rule= folds into the same behavior)")
-need("if (r.redirect != null && !isAllow) redirects.add(r);" in FE,
+need("if (r.redirect != null && !isAllow) bb.redirects.add(r);" in FE,  # v1.4.37-beta28 re-point (2026-12-13): the write rides the side-build holder
      "redirect rules register in the verdict walk (block-side only)")
 need("public String verdict(String url, String pageHost, Type type, "
      "List<String> extraSiteRules)" in FE,
@@ -285,9 +285,9 @@ need("Peter Lowe" in THIRD and "uBlock filters" in THIRD,
 
 print("F. THE VERSION PINS")
 print("-" * 64)
-need("versionCode 174" in GRADLE
-     and 'versionName "1.4.37-beta27"' in GRADLE,
-     "the badge pins versionCode 174 / versionName 1.4.37-beta18")
+need("versionCode 175" in GRADLE
+     and 'versionName "1.4.37-beta28"' in GRADLE,
+     "the badge pins versionCode 175 / versionName 1.4.37-beta18")
 
 print()
 if FAILS:

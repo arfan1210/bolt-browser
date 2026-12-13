@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1447.py — the v1.4.37-beta27 gate (THE POPUP-AD ROUND;
-versionCode 174 / versionName "1.4.37-beta27"). The field's round asks:
+versionCode 175 / versionName "1.4.37-beta28"). The field's round asks:
 
   A  P1 — THE POPUP-AD GATE (the field: "still it could not block pop up
      ads in the daily star website"). THE CORPSE: the parser skipRule'd
@@ -52,7 +52,7 @@ versionCode 174 / versionName "1.4.37-beta27"). The field's round asks:
      one-byte total probe (Range: bytes=0-0), the moving bar, the
      honest (non-gzip) total.
 
-  G  THE VERSION + ABOUT PINS — versionCode 174 / versionName
+  G  THE VERSION + ABOUT PINS — versionCode 175 / versionName
      "1.4.37-beta27", the About slide's beta27 entry at [0].
 """
 
@@ -92,7 +92,7 @@ DPP = read("scripts/dark_parity_probe.py")
 
 print("A. THE POPUP-AD GATE (the Daily-Star popup-ads corpse)")
 print("-" * 72)
-need("THE POPUP BUCKET" in FE and "private final Buckets popups" in FE,
+need("THE POPUP BUCKET" in FE and "Buckets popups = new Buckets()" in FE,  # v1.4.37-beta28 re-point (2026-12-13): the field joined the side-build holder (no longer final)
      "the popup bucket carries its dated note")
 need("case \"popup\":" in FE and "popupRule = true" in FE,
      "$popup parses (no more skipRule — the family lives)")
@@ -224,10 +224,10 @@ need('"gzip".equals(encPre, true)) 0L' in VW,
 print()
 print("G. THE VERSION + ABOUT PINS")
 print("-" * 72)
-need("versionCode 174" in GRADLE,
-     'versionCode 174 (app/build.gradle)')
-need('versionName "1.4.37-beta27"' in GRADLE,
-     'versionName "1.4.37-beta27" (app/build.gradle)')
+need("versionCode 175" in GRADLE,
+     'versionCode 175 (app/build.gradle)')
+need('versionName "1.4.37-beta28"' in GRADLE,
+     'versionName "1.4.37-beta28" (app/build.gradle)')
 need("1.4.37-beta27|" in STR,
      "the About changelog carries the beta27 entry at [0]")
 need("popups round" in STR.lower(),
@@ -243,4 +243,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("ALL PASS — v1.4.37-beta27")
+print("ALL PASS — v1.4.37-beta28")

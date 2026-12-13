@@ -285,8 +285,19 @@ android {
         // size 7,937,661 B was complete on disk while the ladder burned
         // 24 attempts at 416s reading "short at=7937661/0" — the
         // complete signal, the one-byte total probe, the moving bar).
-        versionCode 174
-        versionName "1.4.37-beta27"
+        // v1.4.37-beta28 (2026-12-13): THE WARM LAW round — the process-
+        // start warm + the side-build reload (no allow-window, the engine
+        // never stops matching), the userscript document-start
+        // registration (the shorts-never-render law), the exact-host dark
+        // resolution (the DIU-portals + google-switch corpses), the
+        // exact-counter CSS (the avatar's weird colour dies — the filter
+        // pairs compose to identity EXACTLY), the scheme ask (the
+        // prefers-color-scheme answer before inversion), the voice
+        // backoff + the ask-first choice + the song search, the pw fill
+        // verify + press/gate evidence, the undo-toast thickness law,
+        // the 72h list auto-update, the snap evidence lines.
+        versionCode 175
+        versionName "1.4.37-beta28"
         // v1.3.73 — THE SIZE LAW (user-set): the base APK must stay super
         // light (≤ 5-6 MB). v1.3.72 shipped ML Kit's bundled OCR models and
         // hit 23.4 MB — that is out of budget. OCR is now on-demand

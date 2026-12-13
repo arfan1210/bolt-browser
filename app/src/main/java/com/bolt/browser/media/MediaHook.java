@@ -1594,11 +1594,30 @@ public class MediaHook {
         // text-shadow still wins). The DK compensation is the exact
         // inverse: 1/1.05 = 0.9524 (the two compose to identity — contrast
         // is affine around the 0.5 pivot and the applications multiply).
+        // v1.4.37-beta28 (P4) - THE EXACT-COUNTER LAW (the field report:
+        // "the profile picture in google search still has weird colour in
+        // dark mode"). THE CORPSE: the root filter is F = invert(1)
+        // hue-rotate(180deg) contrast(1.05) (applied in that order), and
+        // the media counter was C = invert(1) hue-rotate(180deg) - the
+        // composition F(C(p)) is NOT identity: invert and hue-rotate do
+        // not commute (a residue hue shift on saturated colors) and the
+        // 1.05 contrast rides unprotected photos. A colorful avatar
+        // under that pair reads exactly as weird colour. THE LAW: every
+        // counter carries the EXACT inverse of F as a CSS list -
+        // F^-1 = contrast(0.9524) hue-rotate(-180deg) invert(1)
+        // (contrast first, negative hue, plain invert last: the list
+        // applies in order and the composition F.F^-1 = identity EXACTLY
+        // - contrast is affine around the 0.5 pivot so 1.05 x 0.9524 = 1,
+        // the hue rotations cancel as matrices, invert squared is the
+        // identity). The media-under-two-counters restore (__boltMC)
+        // becomes F itself (root F x counter F^-1 x counter F^-1 x
+        // MC-F = identity), and the input island's un-invert is F^-1
+        // too - the field's own paints finally land at their face value.
         return "html{filter:invert(1) hue-rotate(180deg) contrast(1.05)!important;}"
                 + "img,video,picture,canvas,svg,iframe,embed,object,[role=\"img\"],"
                 + "[style*=\"background-image\"],.__boltNI"
-                + "{filter:invert(1) hue-rotate(180deg)!important;}"
-                + ".__boltDK{filter:invert(1) hue-rotate(180deg) contrast(0.9524)!important;}"
+                + "{filter:contrast(0.9524) hue-rotate(-180deg) invert(1)!important;}"
+                + ".__boltDK{filter:contrast(0.9524) hue-rotate(-180deg) invert(1)!important;}"
                 + ".__boltDK img,.__boltDK video,.__boltDK picture,.__boltDK canvas,"
                 + ".__boltDK svg,.__boltDK iframe,.__boltDK embed,.__boltDK object,"
                 + ".__boltDK [role=\"img\"],.__boltDK [style*=\"background-image\"],"
@@ -1655,11 +1674,15 @@ public class MediaHook {
                 // here out-specifies every exemption above (the
                 // under-counter pair is 0-2-0, the tagged element pair
                 // 0-1-1 later in the sheet — both !important).
+                // v1.4.37-beta28 (P4) - the exact-counter algebra: under
+                // TWO counters (root F x NI F^-1 x DK F^-1) the media
+                // needs F itself to come back to identity (the old list
+                // left the same non-commutative residue the base pair did)
                 + ".__boltNI .__boltMC,.__boltDK .__boltMC"
-                + "{filter:invert(1) hue-rotate(180deg)!important;}"
+                + "{filter:invert(1) hue-rotate(180deg) contrast(1.05)!important;}"
                 + "img.__boltMC,video.__boltMC,picture.__boltMC,canvas.__boltMC,"
                 + "svg.__boltMC,iframe.__boltMC,embed.__boltMC,object.__boltMC"
-                + "{filter:invert(1) hue-rotate(180deg)!important;}"
+                + "{filter:invert(1) hue-rotate(180deg) contrast(1.05)!important;}"
                 // v1.4.37-beta24 (P2) — THE ODD-COUNT IMAGE LAW (the field
                 // report: "does not invert any kind of images like content,
                 // logo or profile pictures in websites like fb, yt or
@@ -1713,7 +1736,7 @@ public class MediaHook {
                 // original invisible-typing corpse stays dead (the computed
                 // color always contrasts its own effective ground) AND no
                 // artificial rectangle ever paints.
-                + ".__boltIF{filter:invert(1) hue-rotate(180deg) contrast(0.9524)!important;}"
+                + ".__boltIF{filter:contrast(0.9524) hue-rotate(-180deg) invert(1)!important;}"
                 + ".__boltIF.__boltL{color:#202124!important;caret-color:#202124!important;"
                 + "-webkit-text-fill-color:#202124!important;}"
                 + ".__boltIF.__boltL::placeholder{color:#5f6368!important;"
@@ -1802,6 +1825,47 @@ public class MediaHook {
      * (Bolt's inversion is live — keep it), else the probe's own
      * "1"/"0".
      */
+    /**
+     * v1.4.37-beta28 (P4) - THE SCHEME ASK (the field report verbatim:
+     * "the dark mode detection is not accurate as it is not asking the
+     * website for it's built in dark mode availability before falling
+     * back to inversion"). THE LAW: a doc-start patch that ANSWERS the
+     * website's own question before it can even ask it - when Bolt's
+     * dark is ON for this host and the WebView's real color scheme
+     * still reads light, matchMedia('(prefers-color-scheme: dark)')
+     * reports dark for every JS-side theme check (a stubbed
+     * MediaQueryList; the listener arms are silent no-ops - a theme
+     * that flips at runtime keeps its own listeners on the REAL object
+     * through the untouched om reference). The site's own dark mode
+     * then ACTIVATES itself - its real colors, its own avatars and
+     * logos untouched - and the commit probe's native-site branch
+     * honors it (no inversion for a site that just darkened itself).
+     * The CSS-level @media scheme rides the renderer's real scheme
+     * (unchanged by any JS patch - the honest half); the patch arms the
+     * JS-side theme machinery. Idempotent (the window marker); a real
+     * dark scheme or an absent matchMedia leaves everything untouched.
+     */
+    public static String darkSchemeJs() {
+        return "(function(){try{"
+                + "if(window.__boltScheme)return;"
+                + "window.__boltScheme=1;"
+                + "var om=window.matchMedia;"
+                + "if(typeof om!=='function')return;"
+                + "var real=null;try{real=om.call(window,'(prefers-color-scheme: dark)');}catch(e){}"
+                + "if(real&&real.matches)return;"
+                + "window.matchMedia=function(q){try{"
+                + "q=String(q);"
+                + "if(q.indexOf('prefers-color-scheme')>=0&&q.indexOf('dark')>=0"
+                + "&&q.indexOf('light')<0){"
+                + "return{matches:true,media:q,onchange:null,"
+                + "addListener:function(){},removeListener:function(){},"
+                + "addEventListener:function(){},removeEventListener:function(){},"
+                + "dispatchEvent:function(){return false;}};}"
+                + "}catch(e){}"
+                + "return om.call(window,q);};"
+                + "}catch(e){}})()";
+    }
+
     public static String darkSpaProbeJs() {
         return "(function(){try{"
                 + "if(document.getElementById('bolt-darkcss'))return 'skip';"

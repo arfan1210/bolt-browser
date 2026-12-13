@@ -397,6 +397,91 @@ public class UserscriptEngine {
      *  writes scripts through paths that keep mtime granularity coarse). */
     public static void invalidateCache() { allSig = "\u0000"; }
 
+    // ------------------------------------------------ the document-start arm
+
+    /** v1.4.37-beta28 (P1b) — per-WebView registration signatures: host
+     *  family -> payload length (a repeat registration only when the
+     *  payload changed; addDocumentStartJavaScript flushes the
+     *  back-forward cache, so the signature cache refuses repeats). */
+    private static final java.util.WeakHashMap<android.webkit.WebView,
+            java.util.HashMap<String, Integer>> DS_ARMED = new java.util.WeakHashMap<>();
+
+    /**
+     * v1.4.37-beta28 (P1b) — THE USERSCRIPT DOCUMENT-START REGISTRATION
+     * (the field report: "the script i use to hide youtube shorts
+     * sometimes load slower and shorts render. The shorts go away after
+     * some reloads"). THE CORPSE: the "start" phase rode the Java
+     * onPageStarted door — an evaluateJavascript the renderer can only
+     * run once the document's script context exists, posted through the
+     * UI-thread queue: a busy launch beat lands the injection seconds
+     * into the page, AFTER the page's own scripts already rendered the
+     * shorts. On a warm reload the eval lands earlier — the "goes away
+     * after some reloads" shape, exactly.
+     * THE LAW: the SAME registration the hooks already ride
+     * (FrameHooks/MediaHook's addDocumentStartJavaScript): Chromium
+     * injects the payload BEFORE the page's first script runs — the
+     * hider beats the renderer to the DOM, no race, every load.
+     * SCOPE (the honest split): only the scripts that need NO bridge —
+     * @grant none / no @grant entries (their GM surface never speaks;
+     * a bridge-needing script keeps the onPageStarted eval path, whose
+     * per-document token the registration cannot mint — the eval's own
+     * __BOLT_US uuid guard dedupes whichever ran first). The whole
+     * payload is gated to the top frame (the eval path's exact main-
+     * frame semantics, unchanged) and each script rides its own
+     * try/catch so one broken body never kills the rest.
+     */
+    @android.annotation.SuppressLint("WrongThread")
+    public static boolean armDocStart(android.webkit.WebView w, Context c, String url) {
+        try {
+            if (w == null || url == null || !url.startsWith("http")) return false;
+            try {
+                if (!androidx.webkit.WebViewFeature.isFeatureSupported(
+                        androidx.webkit.WebViewFeature.DOCUMENT_START_SCRIPT)) return false;
+            } catch (Throwable t) { return false; }
+            String host = Fx.hostOf(url);
+            if (host == null || host.isEmpty()) return false;
+            String base = Fx.baseDomain(host);
+            List<Script> list = forUrl(c, url, "start");
+            // the no-bridge set only (the GM split above)
+            List<Script> riders = new ArrayList<>();
+            for (Script s : list) {
+                if (s.grants.isEmpty()
+                        || (s.grants.size() == 1 && "none".equals(s.grants.get(0)))) {
+                    riders.add(s);
+                }
+            }
+            if (riders.isEmpty()) return false;
+            StringBuilder sb = new StringBuilder("(function(){try{");
+            sb.append("if(window.top!==window.self)return;");
+            for (Script s : riders) {
+                sb.append("try{").append(wrap(s, "")).append("}catch(e){}");
+            }
+            sb.append("}catch(e){}})();");
+            String payload = sb.toString();
+            String sig = base;
+            synchronized (DS_ARMED) {
+                java.util.HashMap<String, Integer> sigs = DS_ARMED.get(w);
+                if (sigs == null) { sigs = new java.util.HashMap<>(); DS_ARMED.put(w, sigs); }
+                Integer prev = sigs.get(sig);
+                if (prev != null && prev == payload.length()) return false;
+            }
+            java.util.Set<String> rules =
+                    com.bolt.browser.util.CosmeticDocStart.rulesFor(host, base);
+            if (rules == null || rules.isEmpty()) return false;
+            try {
+                androidx.webkit.WebViewCompat.addDocumentStartJavaScript(
+                        w, payload, rules);
+            } catch (Throwable t) { return false; }
+            synchronized (DS_ARMED) {
+                java.util.HashMap<String, Integer> sigs = DS_ARMED.get(w);
+                if (sigs != null) sigs.put(sig, payload.length());
+            }
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     // ---------------------------------------------------------------- GM storage
 
     private static File gmStoreFile(Context c) {

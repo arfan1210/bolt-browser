@@ -283,6 +283,33 @@ public class BoltApp extends Application {
         // blob) and the blobs fill lazily off-main.
         try { com.bolt.browser.core.TabManager.warmAsync(this); }
         catch (Throwable ignored) {}
+        // v1.4.37-beta28 (P1) — THE PROCESS-START WARM (the field report:
+        // "the adblocks take a while to load, when I started the test
+        // first time… the score was below 10% initially and then reached
+        // 61% by end"). THE CORPSE: FilterEngine.warmAsync only ever ran
+        // in BrowserActivity.onCreate — the ~660k-rule parse started only
+        // after the whole activity UI had built, so the FIRST navigation
+        // (home, a restored tab, an external link) raced the parse and
+        // every request of the first seconds pipled through an unready
+        // engine. THE LAW: the warm (the parse thread + the first-run
+        // fetch) starts here, at the process start, the moment the app
+        // object exists — the engine's ready line lands whole seconds
+        // earlier (see the filters ready rules=N ms=N diag). The
+        // BrowserActivity warm call stays (idempotent — the same thread
+        // name, the fetch latch; the second warm is a no-op parse if the
+        // first already finished, a re-parse only if lists landed since).
+        try { com.bolt.browser.adblock.FilterEngine.warmAsync(this); }
+        catch (Throwable ignored) {}
+        // v1.4.37-beta28 (P1) — THE 72h AUTO-UPDATE (the list-drift law:
+        // the field's lists age between manual "Update all" taps, and the
+        // score drifts with them — the bars re-measured over today's lists
+        // read a point or two above the field's aged copies). At most one
+        // attempt per day, only lists older than 72h, guard-checked and
+        // atomic exactly like Update all, unmetered networks only (the
+        // voice-metered law's shape), and every landing re-warms the
+        // engine through the side-build (no allow-window).
+        try { com.bolt.browser.adblock.FilterEngine.autoUpdateAsync(this); }
+        catch (Throwable ignored) {}
         // v1.3.48 — NIGHT SCREEN EVERYWHERE: one amber veil per activity
         // window (the v1.3.39 filter only tinted the browser's fl_root —
         // the "not in the tabs, not in the settings" field report).

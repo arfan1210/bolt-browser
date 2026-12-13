@@ -499,6 +499,17 @@ public class Ui {
         TextView msg = new TextView(a);
         msg.setText(message);
         msg.setTextSize(15);
+        // v1.4.37-beta28 (P5) — THE TAB-THICKNESS LAW (the field report:
+        // "the undo toast that appears after closing tabs can sometimes
+        // take up half of screen for huge urls, that is ugly and breaks
+        // immersion, so standardise the size to be around as thick as a
+        // tab at most"): the message NEVER wraps — one line, middle-
+        // ellipsized (a huge URL keeps its domain and its tail, the two
+        // halves a closed tab is recognized by), and the pill stays as
+        // thick as a tab card whatever the text.
+        msg.setMaxLines(1);
+        msg.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+        msg.setSingleLine(true);
         msg.setTextColor(Prefs.get(a).isDark() ? Fx.txt(a) : 0xFFEDEFF2);
         bar.addView(msg, new LinearLayout.LayoutParams(0, -2, 1f));
 

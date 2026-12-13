@@ -108,9 +108,9 @@ mh_code = strip(mh_raw)
 thin_code = strip(thin)
 
 print("V0 — version + changelog")
-need(re.search(r"versionCode\s+174\b", gradle) is not None, "versionCode 174")
-need(re.search(r'versionName\s+"1\.4\.37-beta27"', gradle) is not None,
-     'versionName "1.4.37-beta27"')
+need(re.search(r"versionCode\s+175\b", gradle) is not None, "versionCode 175")
+need(re.search(r'versionName\s+"1\.4\.37-beta28"', gradle) is not None,
+     'versionName "1.4.37-beta28"')
 need("<item>1.4.25|" in strings, "the 1.4.25 About-changelog entry landed")
 need("Math fonts" in strings, "the changelog tells the math-reliability story")
 need("WHOLE page" in strings, "the changelog tells the grid-coverage story")
@@ -556,7 +556,7 @@ need("window.__boltFillPwAll" in fh and "window.__boltFillPw=function" in fh,
      "the robust fill + the orchestrator ride EVERY frame (FrameHooks)")
 need("Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value')" in fh,
      "the NATIVE value setter rides the fill (React/Vue forms notice)")
-need("d.set.call(el,v)" in fh and "dispatchEvent(new Event('input'" in fh,
+need("d.set.call(e2,v2)" in fh and "dispatchEvent(new Event('input'" in fh,  # v1.4.37-beta28 re-point (2026-12-13): the setter moved inside s0() — the set-verify law's retry shape
      "native setter + input/change events (the field-matching kit)")
 need("t:'pwArm'" in fh and "t:'fillPw'" in fh and "t:'fillRes'" in fh,
      "the per-frame relay messages: pwArm / fillPw / fillRes")

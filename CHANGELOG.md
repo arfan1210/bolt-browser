@@ -4,6 +4,150 @@ Notes for releases published from this repository. Versions before v1.4.10
 were released from the maintainer's earlier private repository — their full
 notes live on the [releases page](https://github.com/arfan1210/bolt-browser-releases/releases).
 
+## [1.4.37-beta28] — 2026-12-13 (THE WARM-LAW ROUND: the process-start
+warm + the side-build reload + the userscript doc-start + the exact-host
+dark law + the exact-counter CSS + the scheme ask + the voice backoff /
+ask-first / song search + the autofill verify)
+
+### P1 — THE WARM LAW (the beta27 field report: "the adblocks take a while
+to load, when I started the test first time… the score was below 10%
+initially and then reached 61% by end. Then the next re-tests all scored
+84%")
+- THE CORPSE, three-legged: (a) the warm only ever ran in
+  BrowserActivity.onCreate — the ~660k-rule parse started only after the
+  whole activity UI had built, so the first navigation of a session raced
+  the parse through an unready engine (below 10% on the first test, the
+  score climbing as rules landed); (b) `ready` flipped FALSE at the top of
+  EVERY load — every reload (a list toggle, an Update-all, the first-run
+  progressive re-warms) opened a seconds-long window in which NOTHING
+  blocked; (c) the parse itself paid `text.split("\n")` — a ~660k-entry
+  String[] allocated before the first rule parsed.
+- THE LAWS: (a) THE PROCESS-START WARM — FilterEngine.warmAsync now rides
+  BoltApp.onCreate (the parse thread starts the moment the app object
+  exists; BrowserActivity's warm stays, idempotent); (b) THE SIDE-BUILD —
+  every load parses into a fresh Build holder and the LIVE containers keep
+  serving the previous complete build until publish() swaps them at the end
+  (the allow-window is retired — an in-flight reload never pipes; a
+  mid-parse crash keeps the OLD rules serving, and the v1.4.20 Peter-Lowe
+  floor now scopes itself to the empty first-load only); (c) THE FAST LINE
+  WALK — an index-based slicer replaces the split; (d) THE READY DIAG —
+  one line per load (`filters ready rules=N ms=N gen=N`) so the next report
+  names the moment the engine went ready.
+- THE 72h AUTO-UPDATE (the list-drift law): lists older than 72h refresh
+  themselves on an unmetered network, at most one attempt per day,
+  guard-checked + atomic exactly like Update all, and each landing
+  re-warms through the side-build (no allow-window). The field's aged
+  lists drift the score down a point or two; they now stay fresh.
+
+### P1b — THE USERSCRIPT DOCUMENT-START REGISTRATION (the field report:
+"the script i use to hide youtube shorts sometimes load slower and shorts
+render. The shorts go away after some reloads")
+- THE CORPSE: the "start" phase rode the Java onPageStarted door — an
+  evaluateJavascript the renderer can only run once the document's script
+  context exists, posted through the busy launch queue: the injection
+  landed seconds into the page, after the page's own scripts had already
+  rendered the shorts. A warm reload lands it earlier — the "goes away
+  after some reloads" shape exactly.
+- THE LAW: the no-bridge document-start scripts (`@grant none` / no
+  @grant entries) ride the SAME addDocumentStartJavaScript registration
+  the cosmetic payload rides — Chromium injects them BEFORE the page's
+  first script runs, so the hider beats the renderer to the DOM every
+  load, no race. GM-needing scripts keep the onPageStarted eval path
+  (the per-document token the registration cannot mint); the in-page
+  __BOLT_US uuid guard dedupes whichever ran first; the payload is gated
+  to the top frame (the eval path's exact main-frame semantics).
+
+### P2 — THE VOICE ROUND (the field: "The voice engine now again says
+download failed. Also does not ask if to download or use the built in
+voice to text search. Also Add the ability to search for songs using the
+voice")
+- THE BACKOFF LAW: the download ladder retried a dead/misfiring mirror as
+  fast as the loop could open sockets — a rate-limiting mirror answered
+  429/5xx to the hammer and 24 attempts burned in seconds ("Download
+  failed"). A polite ladder waits between legs (500 ms growing to 4 s),
+  and every dead leg now writes the HTTP code + the mirror into the diag
+  (`voice dl <file> <why> code=N via=host`) — the next report names the
+  dead step in one look.
+- THE ASK-FIRST LAW: the missing-model state offers BOTH roads —
+  "Download" (Bolt's on-device engine) and "Use built-in voice instead"
+  (the phone's own engine for this session, zero downloads); the choice
+  is the user's every time, never a forced download.
+- THE SONG LEG: the mic sheet grows a Song button — the transcript
+  routes to the music search (YouTube Music) instead of the omnibox; the
+  decode note names it ("Finding the song…"); the tier diag lines
+  (`voice tier start engine=` / `voice tier download-offer` / `voice
+  tier built-in pick`) ride the evidence law.
+
+### P3 — THE AUTOFILL VERIFY (the field: "The google password autofil
+does not fill in the password even after pressing on it")
+- THE SET-VERIFY LAW: a fill that the page's own framework reverts (a
+  controlled input resetting on the synthetic input event) gets one
+  full-event retry (focus + keydown + the native setter + keyup); the
+  read-back gates the verdict honestly.
+- THE ALWAYS-FRESH FOCUS LAW: `__boltPwFocused` names the CURRENT field
+  on every login-field focus (the old code only wrote it at the
+  disarmed->armed transition — a password step following an email step
+  inside one armed group filled the USERNAME into the email field while
+  the password sat empty).
+- THE PRESS/GATE EVIDENCE: the chip tap logs `pw fill press host=` before
+  the unlock gate, the gate logs which leg ran (`pw fill gate=prompt|
+  cache|pref-off|no-intent`) — a report with no press line says the tap
+  never landed; a press with no fill after it names the gate as the
+  eater.
+
+### P4 — THE DARK ROUND (the field: force-dark not darkening the DIU
+portals; the Google avatar's weird colour; site-dark off not lifting the
+inversion; the scheme ask)
+- THE EXACT-HOST DARK LAW (the golden corpse — BOTH halves of the dark
+  complaints): `siteDarkNow` was fed the BASE domain by every caller, so
+  the per-site "dark" entries the site sheet WRITES under the EXACT host
+  (the v1.4.36 exact-host-first law's write side) were NEVER read —
+  a site-dark ON under a global-OFF never fired (the university portals
+  stayed light), and a site-dark OFF under a global-ON never lifted
+  (google search stayed inverted after the user switched the site off).
+  The resolver now walks the FULL host through Prefs.siteBool's own
+  exact-first ladder; the site sheet's Dark site toggle applies LIVE
+  (invert now / clear now + the verdict-cache drop, no reload); a
+  dark-OFF host logs `dark off <host> (site)` and lifts any stale
+  inversion at the commit pass.
+- THE EXACT-COUNTER LAW (the avatar's weird colour): the root filter is
+  F = invert(1) hue-rotate(180deg) contrast(1.05); the old media counter
+  C = invert(1) hue-rotate(180deg) does NOT compose to identity — invert
+  and hue-rotate do not commute (a residue hue shift on saturated colors)
+  and the 1.05 contrast rode every protected photo. Every counter now
+  carries the EXACT inverse F^-1 = contrast(0.9524)
+  hue-rotate(-180deg) invert(1) (the composition is identity EXACTLY);
+  the media-under-two-counters restore (__boltMC) becomes F itself; the
+  input island's un-invert is F^-1 too — the field's own paints land at
+  their face value.
+- THE SCHEME ASK (the field verbatim: "not asking the website for it's
+  built in dark mode availability before falling back to inversion"):
+  a doc-start patch — when dark is ON for the host and the WebView's
+  real scheme still reads light, matchMedia('(prefers-color-scheme:
+  dark)') reports dark for the site's own JS theme checks — the site's
+  built-in dark ACTIVATES itself (its real colors, avatars untouched)
+  and the commit probe's native-site branch honors it before any
+  inversion. The CSS-level @media scheme rides the renderer's real
+  scheme (untouched by any JS patch — the honest half).
+
+### P5/P6/P7 — THE QoL + EVIDENCE ROUND
+- THE UNDO-TOAST THICKNESS LAW (the field: "the undo toast… can
+  sometimes take up half of screen for huge urls… standardise the size
+  to be around as thick as a tab at most"): the snackbar message NEVER
+  wraps — one line, middle-ellipsized (a huge URL keeps domain + tail);
+  the pill stays tab-thick whatever the text.
+- THE SNAP EVIDENCE (the field: "the thanos snap disintegrate effect
+  might be not working properly"): every real run writes its line
+  (`snap sheet parts=N`, `snap bars armed`) and every skip names its
+  reason (`snap skip reason=empty|cooldown`) — the next report reads
+  the dead leg in one look.
+- THE WIDER DIAG LENS: `filters ready rules=N ms=N gen=N` (the engine's
+  ready moment + parse cost), `voice tier …` (which engine ladder leg
+  runs), `userscript docstart host=` (the registration's evidence),
+  `dark off <host> (site)` (the resolver's honest skip), `pw fill
+  press/gate` (the autofill chain), `snap …` (the transition family) —
+  the field's next diagnostic export names the truth on its own.
+
 ## [1.4.37-beta27] — 2026-12-13 (THE POPUP-AD ROUND: the $popup family
 + the honest options + the dark master-switch + the pixel-truth logo law +
 the voice 416-completion)

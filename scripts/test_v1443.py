@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_v1443.py — the v1.4.37-beta23 gate (THE HONEST-ENGINE ROUND +
-THE CONTRIBUTOR-MENTION LAW; versionCode 174 / versionName
-"1.4.37-beta27"). The maintainer's round asks:
+THE CONTRIBUTOR-MENTION LAW; versionCode 175 / versionName
+"1.4.37-beta28"). The maintainer's round asks:
 
   A  P1 — THE NET-GUARD RETIREMENT (the field corpse: "Weirdly since
      beta22 zai web chat does not load and shows unavailable in bolt, it
@@ -85,7 +85,7 @@ THE CONTRIBUTOR-MENTION LAW; versionCode 174 / versionName
      published history is immutable; this gate pins the law on the
      CHANGELOG's own text going forward.
 
-  G  THE VERSION PINS — versionCode 174 / versionName "1.4.37-beta27",
+  G  THE VERSION PINS — versionCode 175 / versionName "1.4.37-beta28",
      the About slide's beta23 entry at [0].
 """
 
@@ -176,7 +176,7 @@ print("-" * 72)
 # the field's own ground luminance; test_v1444.py section C pins it).
 # What stands here pins what SURVIVES: the counter-invert + the
 # readable typing pair.
-need(".__boltIF{filter:invert(1) hue-rotate(180deg) contrast(0.9524)!important;}" in MH,
+need(".__boltIF{filter:contrast(0.9524) hue-rotate(-180deg) invert(1)!important;}" in MH,  # v1.4.37-beta28 re-point (2026-12-13): the exact-counter law — F^-1 exactly
      "the island's counter-invert stays (the typing corpse stays dead)")
 need("caret-color:#" in MH and "-webkit-text-fill-color:#" in MH,
      "the typing layers stay readable (the caret + the fill color)")
@@ -245,9 +245,9 @@ need("`@match`" in read("README.md"),
 print()
 print("G. THE VERSION + ABOUT PINS")
 print("-" * 72)
-need("versionCode 174" in GRADLE, 'versionCode 174 (app/build.gradle)')
-need('versionName "1.4.37-beta27"' in GRADLE,
-     'versionName "1.4.37-beta27" (app/build.gradle)')
+need("versionCode 175" in GRADLE, 'versionCode 175 (app/build.gradle)')
+need('versionName "1.4.37-beta28"' in GRADLE,
+     'versionName "1.4.37-beta28" (app/build.gradle)')
 need("1.4.37-beta23|" in STR,
      "the About changelog slide carries the beta23 entry at [0]")
 
@@ -257,4 +257,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("ALL PASS — v1.4.37-beta27")
+print("ALL PASS — v1.4.37-beta28")

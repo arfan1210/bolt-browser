@@ -84,30 +84,30 @@ object VoiceSearch {
 
     private class PendingLaunch(val a: Activity,
                                 val fillField: Boolean,
-                                val onSaid: java.util.function.Consumer<String>)
+                                val onSaid: java.util.function.Consumer<String>,
+                                val onSong: java.util.function.Consumer<String>?)
 
-    /** true when RECORD_AUDIO is granted. */
-    fun hasPermission(a: Activity): Boolean =
-        ContextCompat.checkSelfPermission(a, Manifest.permission.RECORD_AUDIO) ==
-                PackageManager.PERMISSION_GRANTED
-
-    /**
-     * LAUNCH: the permission gate first (the voice overlay owns the mic
-     * for its whole life — unlike the old system-activity flow, the ask
-     * happens up front, once, and Bolt's own overlay then never bounces
-     * the user into another app). Returns true when the overlay opened.
-     */
+    /** v1.4.37-beta28 (P2) — THE SONG LEG (the field ask: "add the ability
+     *  to search for songs using the voice"): the overlay grows a Song
+     * button — the transcript routes to the music search (YouTube Music)
+     * instead of the omnibox; [onSong] null falls back to [onSaid]. */
     @JvmStatic
     fun launch(a: Activity, fillField: Boolean,
-                onSaid: java.util.function.Consumer<String>): Boolean {
+                onSaid: java.util.function.Consumer<String>): Boolean =
+            launch(a, fillField, onSaid, null)
+
+    @JvmStatic
+    fun launch(a: Activity, fillField: Boolean,
+                onSaid: java.util.function.Consumer<String>,
+                onSong: java.util.function.Consumer<String>?): Boolean {
         return try {
             if (!hasPermission(a)) {
-                pendingLaunch = PendingLaunch(a, fillField, onSaid)
+                pendingLaunch = PendingLaunch(a, fillField, onSaid, onSong)
                 ActivityCompat.requestPermissions(a,
                     arrayOf(Manifest.permission.RECORD_AUDIO), PERM_REQ)
                 return true
             }
-            VoiceOverlay(a, fillField, onSaid).show()
+            VoiceOverlay(a, fillField, onSaid, onSong).show()
             true
         } catch (t: Throwable) {
             try { Fx.toast(a, "Voice input unavailable") } catch (ignored: Throwable) {}
@@ -115,6 +115,11 @@ object VoiceSearch {
             false
         }
     }
+
+    /** true when RECORD_AUDIO is granted. */
+    fun hasPermission(a: Activity): Boolean =
+        ContextCompat.checkSelfPermission(a, Manifest.permission.RECORD_AUDIO) ==
+                PackageManager.PERMISSION_GRANTED
 
     /** BrowserActivity's onRequestPermissionsResult hand-off (code 1024). */
     @JvmStatic
@@ -125,7 +130,7 @@ object VoiceSearch {
             try { Fx.toast(p.a, "Microphone permission needed for voice input") } catch (ignored: Throwable) {}
             return true
         }
-        try { VoiceOverlay(p.a, p.fillField, p.onSaid).show() } catch (t: Throwable) {}
+        try { VoiceOverlay(p.a, p.fillField, p.onSaid, p.onSong).show() } catch (t: Throwable) {}
         return true
     }
 
@@ -151,13 +156,20 @@ object VoiceSearch {
         private val a: Activity,
         private val fillField: Boolean,
         private val onSaid: java.util.function.Consumer<String>,
+        private val onSong: java.util.function.Consumer<String>?,
     ) {
+        /** v1.4.37-beta28 (P2) — the song leg: the next decode delivers to
+         *  the music search (the Song button sets it before Done/decode). */
+        private var asSong = false
         private val dlg: Dialog = Dialog(a)
         private val main = android.os.Handler(android.os.Looper.getMainLooper())
         private lateinit var status: TextView
         private lateinit var sub: TextView
         private var waveView: WaveView? = null
         private lateinit var done: android.widget.Button
+        /** v1.4.37-beta28 (P2) — the built-in-engine choice (the ask-first
+         *  law): a quiet pill shown only in the download state. */
+        private lateinit var builtIn: android.widget.Button
         private var sysSr: SpeechRecognizer? = null
         private var capture: VoiceWasm.Capture? = null
         private var delivered = false
@@ -215,20 +227,37 @@ object VoiceSearch {
             ubp.bottomMargin = Fx.dp(a, 16)
             body.addView(sub, ubp)
 
-            // the button row
+            // v1.4.37-beta28 (P2) — the built-in-choice pill (hidden until
+            // the download state shows it — the ask-first law)
+            builtIn = Ui.quiet(a, "Use built-in voice instead")
+            val bilp = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Fx.dp(a, 40))
+            bilp.bottomMargin = Fx.dp(a, 10)
+            builtIn.visibility = android.view.View.GONE
+            body.addView(builtIn, bilp)
+
+            // the button row — v1.4.37-beta28 (P2): the Song pill rides
+            // first (the transcript routes to the music search)
             val row = LinearLayout(a)
             row.orientation = LinearLayout.HORIZONTAL
             row.gravity = Gravity.CENTER
             val rlp2 = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, Fx.dp(a, 44))
+            val song = Ui.quiet(a, "\u266A Song")
+            val sglp = LinearLayout.LayoutParams(0, Fx.dp(a, 44), 0.72f)
+            song.setOnClickListener {
+                asSong = true
+                stopAndDecode()
+            }
+            row.addView(song, sglp)
             val cancel = Ui.quiet(a, "Cancel")
             val clp = LinearLayout.LayoutParams(0, Fx.dp(a, 44), 1f)
             clp.marginEnd = Fx.dp(a, 8)
+            clp.marginStart = Fx.dp(a, 8)
             cancel.setOnClickListener { close() }
             row.addView(cancel, clp)
             done = Ui.filled(a, "Done")
             val dlp = LinearLayout.LayoutParams(0, Fx.dp(a, 44), 1f)
-            dlp.marginStart = Fx.dp(a, 8)
             done.setOnClickListener { stopAndDecode() }
             row.addView(done, dlp)
             body.addView(row, rlp2)
@@ -256,6 +285,9 @@ object VoiceSearch {
          *  the beta22 ladder: the phone's offline engine, Tier B behind. */
         private fun start() {
             val eng = try { Prefs.get(a).voiceEngine() } catch (t: Throwable) { "auto" }
+            try {
+                com.bolt.browser.util.Diag.log(a, "voice tier start engine=" + eng)
+            } catch (ignored: Throwable) {}
             when (eng) {
                 "bolt" -> startWasm()
                 "google" -> startSys(2)
@@ -386,7 +418,7 @@ object VoiceSearch {
         private fun stopAndDecode() {
             val cap = capture ?: run { close(); return }
             capture = null
-            status.text = "Decoding your words…"
+            status.text = if (asSong) "Finding the song…" else "Decoding your words…"
             done.isEnabled = false
             Thread({
                 val wav = try { cap.stop() } catch (t: Throwable) { null }
@@ -424,11 +456,34 @@ object VoiceSearch {
 
         // ---- Tier B's missing-model state ----
 
+        /**
+         * v1.4.37-beta28 (P2) — THE ASK-FIRST LAW (the field report: "it
+         *  does not ask if to download or use the built in voice to text
+         *  search"): the missing-model state offers BOTH roads up front —
+         *  Download Bolt's on-device model, or keep using the phone's
+         *  built-in (system) voice engine this session. The built-in leg
+         *  re-arms Tier A directly (kind 0, the offline-preferred engine —
+         *  the user whose engine pref fell through, or whose system tier
+         *  errored once, keeps their phone's voice with zero downloads);
+         *  if that tier fails again it honestly lands back here — the
+         *  choice stays the user's, every time, never a forced download.
+         */
         private fun showDownloadState() {
+            try {
+                com.bolt.browser.util.Diag.log(a, "voice tier download-offer")
+            } catch (ignored: Throwable) {}
             status.text = "The on-device voice model"
             sub.text = "Downloads once (~32 MB) — lighter & faster than whisper"
             done.text = "Download"
             done.isEnabled = true
+            builtIn.visibility = android.view.View.VISIBLE
+            builtIn.setOnClickListener {
+                try {
+                    com.bolt.browser.util.Diag.log(a, "voice tier built-in pick")
+                } catch (ignored: Throwable) {}
+                builtIn.visibility = android.view.View.GONE
+                startSys(0)
+            }
             done.setOnClickListener {
                 val metered = try {
                     val cm = a.getSystemService(Context.CONNECTIVITY_SERVICE)
@@ -472,11 +527,19 @@ object VoiceSearch {
         // ---- the plumbing ----
 
         /** route the transcript exactly like typing (the omnibox fill vs
-         *  the instant search) and close. */
+         *  the instant search) and close.
+         *  v1.4.37-beta28 (P2) — THE SONG ROUTE: a decode the Song button
+         *  asked for delivers to the music-search consumer (the onSong leg)
+         *  and clears the flag; a null onSong falls back to [onSaid]. */
         private fun deliver(said: String) {
             if (delivered) return
             delivered = true
-            try { onSaid.accept(said) } catch (ignored: Throwable) {}
+            val song = asSong
+            asSong = false
+            try {
+                if (song && onSong != null) onSong.accept(said)
+                else onSaid.accept(said)
+            } catch (ignored: Throwable) {}
             close()
         }
 

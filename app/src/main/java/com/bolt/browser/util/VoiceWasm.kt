@@ -283,7 +283,7 @@ object VoiceWasm {
             while (!complete && (total == 0L || have < total)) {
                 if (attempts >= 24) return false   // the bounded ladder end
                 val n = try {
-                    fetchChunk(REPO, rel, have, MIRRORS, attempts, out) { t ->
+                    fetchChunk(ctx, REPO, rel, have, MIRRORS, attempts, out) { t ->
                         if (t > total) total = t
                     }
                 } catch (t: Throwable) { 0L }
@@ -305,6 +305,20 @@ object VoiceWasm {
                     try {
                         Diag.log(ctx, "voice dl " + rel + " short at=" + have
                                 + "/" + total + " tries=" + attempts)
+                    } catch (_: Throwable) {}
+                    // v1.4.37-beta28 (P2) — THE BACKOFF LAW (the field
+                    // report: "the voice engine now again says download
+                    // failed"): the old ladder retried a dead/misfiring
+                    // mirror as fast as the loop could open sockets — a
+                    // rate-limiting mirror answers 429/5xx to the hammer,
+                    // every leg fails inside a second, 24 attempts burn in
+                    // half a minute and the overlay reads Download failed.
+                    // A polite ladder waits between legs (500 ms growing
+                    // to 4 s) — the mirror recovers, the .part keeps its
+                    // bytes, the resume carries the progress forward.
+                    try {
+                        val wait = (500L + attempts * 400L).coerceAtMost(4000L)
+                        Thread.sleep(wait)
                     } catch (_: Throwable) {}
                     // v1.4.37-beta27 (P2) — the ladder end must also PROBE:
                     // a stuck `short at=N/0` loop is usually a wildcard-total
@@ -382,7 +396,7 @@ object VoiceWasm {
      * the mirror ladder on early after straight failures. Returns the
      * bytes appended (0 = this attempt failed).
      */
-    private fun fetchChunk(repo: String, rel: String, from: Long,
+    private fun fetchChunk(ctx: Context, repo: String, rel: String, from: Long,
                            mirrors: Array<String>, attemptHint: Int,
                            out: java.io.RandomAccessFile,
                            onTotal: (Long) -> Unit): Long {
@@ -392,6 +406,15 @@ object VoiceWasm {
             val idx = if (attemptHint >= 3 && m == 0 && mirrors.size > 1) 1 else m
             val base = mirrors[idx]
             var url = "$base/$repo/resolve/main/$rel"
+            // v1.4.37-beta28 (P2) — the dead-leg diag: each failure names
+            // the file, the HTTP code and the mirror, so the next "download
+            // failed" report reads the dead step in one look.
+            fun legFail(code: Int, why: String) {
+                try {
+                    Diag.log(ctx, "voice dl " + rel + " " + why
+                            + " code=" + code + " via=" + Fx.diagHost(base))
+                } catch (_: Throwable) {}
+            }
             try {
                 for (hop in 0 until 5) {
                     val conn = java.net.URL(url).openConnection()
@@ -404,6 +427,7 @@ object VoiceWasm {
                     conn.setRequestProperty("Range",
                         "bytes=$from-${from + CHUNK - 1}")
                     val code: Int = try { conn.responseCode } catch (t: Throwable) {
+                        legFail(-1, "net")
                         conn.disconnect(); break
                     }
                     if (code in 300..399) {
@@ -436,10 +460,14 @@ object VoiceWasm {
                             conn.disconnect()
                             return COMPLETE
                         }
+                        if (code != 416) legFail(code, "http")
                         conn.disconnect(); break
                     }
                     // a 200 answers the WHOLE body: only honest at from=0
-                    if (code == 200 && from > 0) { conn.disconnect(); break }
+                    if (code == 200 && from > 0) {
+                        legFail(200, "whole-body")
+                        conn.disconnect(); break
+                    }
                     // the total once: Content-Range bytes a-b/TOTAL (206).
                     // v1.4.37-beta27 (P2) — THE HONEST TOTAL: a gzip body's
                     // contentLengthLong is the COMPRESSED length (smaller

@@ -1103,6 +1103,29 @@ python3 scripts/test_v1446.py
 # 7937661/0" and the bar sat at 0% — the complete signal, the one-byte
 # total probe, the moving bar).
 python3 scripts/test_v1447.py
+
+# ---- v1.4.37-beta28 (THE WARM-LAW ROUND — the 120th rung): the process-
+# start warm + the side-build reload (the engine never stops matching mid-
+# reload; the crash floor scopes to the empty first load) + the fast line
+# walk + the 72h list auto-update; the userscript document-start
+# registration (the shorts-never-render law — the no-bridge start scripts
+# ride the same addDocumentStartJavaScript the cosmetic payload rides);
+# THE EXACT-HOST DARK LAW (the golden corpse — the site sheet writes the
+# EXACT host, the dark pass resolved by BASE domain and never read the
+# entries: the university portals that would not darken under a light app
+# and the google page that would not go light under a dark app are the
+# same corpse, now fixed on the read side + the live toggle); THE EXACT-
+# COUNTER LAW (the avatar's weird colour dies — every counter filter is
+# the exact inverse F^-1 = contrast(0.9524) hue-rotate(-180deg) invert(1)
+# so the composition is identity EXACTLY, and the MC restore is F itself);
+# THE SCHEME ASK (a doc-start matchMedia answer for the site's own built-
+# in dark before inversion); THE VOICE ROUND (the backoff ladder + the
+# per-leg code/mirror diag, the ask-first choice row, the Song search
+# leg); THE AUTOFILL VERIFY (the set-verify retry + the always-fresh
+# focus + the press/gate evidence); THE UNDO-TOAST THICKNESS LAW (one
+# line, middle-ellipsized) + THE SNAP EVIDENCE LINES + the wider diag
+# lens (filters ready / voice tier / userscript docstart / dark off).
+python3 scripts/test_v1448.py
 mark gates
 fi
 

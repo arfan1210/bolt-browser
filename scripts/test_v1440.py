@@ -2,7 +2,7 @@
 """test_v1440.py — the v1.4.37-beta20 gate (THE AD-BLOCK VERDICT ROUND +
 THE SNAP-PANEL ROUND + THE EDITABLE-DEVTOOLS ROUND + THE DARK-INPUT ROUND +
 THE STALL-BUDGET PERF ROUND + THE SMART-GROUPS/SITE-BOOST QoL ROUND;
-versionCode 174 / versionName "1.4.37-beta27"). The maintainer's round asks:
+versionCode 175 / versionName "1.4.37-beta28"). The maintainer's round asks:
 
   A  P1 — THE AD-BLOCK VERDICT (the field corpse: "the adblock test is
      still terrible, with all the filters on, it only blocks 12%.
@@ -249,8 +249,7 @@ print()
 print("D. THE DARK-INPUT ROUND (P4)")
 print("-" * 64)
 print("D1. THE INPUT ISLAND LAW")
-need("THE INPUT ISLAND LAW" in MH and ".__boltIF{filter:invert(1) hue-rotate(180deg)"
-     " contrast(0.9524)!important;" in MH,
+need("THE INPUT ISLAND LAW" in MH and ".__boltIF{filter:contrast(0.9524) hue-rotate(-180deg) invert(1)!important;}" in MH,  # v1.4.37-beta28 re-point (2026-12-13): the exact-counter law — the island un-invert is the EXACT inverse of the root filter
      "text fields counter-invert to the known island pair")
 # 2026-12-12 (v1.4.37-beta23 re-point): THE DARK ISLAND REPAIR — the
 # beta20 light island flipped to the forced #202124 pair.
@@ -305,9 +304,9 @@ need("Apply CSS now" in BA,
 print()
 print("F. THE VERSION PINS")
 print("-" * 64)
-need("versionCode 174" in GRADLE, 'versionCode 174 (app/build.gradle)')
-need('versionName "1.4.37-beta27"' in GRADLE,
-     'versionName "1.4.37-beta27" (app/build.gradle)')
+need("versionCode 175" in GRADLE, 'versionCode 175 (app/build.gradle)')
+need('versionName "1.4.37-beta28"' in GRADLE,
+     'versionName "1.4.37-beta28" (app/build.gradle)')
 
 print()
 if FAILS:

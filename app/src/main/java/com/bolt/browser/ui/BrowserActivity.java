@@ -4236,12 +4236,76 @@ public class BrowserActivity extends AppCompatActivity {
     // ------------------------------------------------------------ v1.3.39 round-3 feature actions
 
     /** per-site dark resolved for the current domain (override → global). */
-    protected boolean siteDarkNow(String base) {
+    protected boolean siteDarkNow(String host) {
+        // v1.4.37-beta28 (P4) — THE EXACT-HOST DARK LAW (THE GOLDEN CORPSE
+        // of the round's two field reports: "force dark mode still does
+        // not force dark in websites like daffodil university's blc and
+        // daffodil's student portal" + "switching off dark mode in site
+        // settings does not remove the forced dark mode of google
+        // search"). THE CORPSE: this resolver was fed Fx.baseDomain(host)
+        // by every caller, so the per-site "dark" entries the site sheet
+        // WRITES under the EXACT host (the v1.4.36 exact-host-first law's
+        // write side) were NEVER read here — a site-dark ON under a
+        // global-OFF never fired (the university portals stayed light),
+        // and a site-dark OFF under a global-ON never lifted (google
+        // search stayed inverted after the user switched the site off).
+        // THE LAW: resolve the FULL host through Prefs.siteBool's own
+        // exact-first ladder (exact host -> base domain -> global) — the
+        // write side and the read side finally meet.
         try {
-            return prefs.siteBool(base, "dark", prefs.webDark());
+            return prefs.siteBool(host, "dark", prefs.webDark());
         } catch (Throwable t) {
             return prefs.webDark();
         }
+    }
+
+    /** v1.4.37-beta28 (P4) — THE LIVE SITE-DARK APPLY (the site sheet's
+     *  Dark site switch): [host]'s per-site dark state changed — apply it
+     *  to every live tab whose page is on that host family NOW (invert on
+     *  the honest probe chain / clear on darkClearJs — no reload, no
+     *  flash), and drop the host family's verdict-cache entries so the
+     *  next commit re-decides honestly. Also the escape for the field's
+     *  "does not remove the forced dark mode" corpse: the CLEAR runs even
+     *  when the tab carries the inversion from the old state. */
+    protected void applySiteDarkNow(String host, boolean on) {
+        try {
+            if (host == null || host.isEmpty()) return;
+            final String fHost = host;
+            final String fBase = Fx.baseDomain(host);
+            synchronized (darkVerdictCache) {
+                // drop the host family's entries: key shape is
+                // "host|webDark|siteDark" — the first token is the host.
+                darkVerdictCache.keySet().removeIf(k -> {
+                    if (k == null || k.isEmpty()) return false;
+                    String kh = k;
+                    int cut = kh.indexOf('|');
+                    if (cut > 0) kh = kh.substring(0, cut);
+                    return kh.equals(fHost)
+                            || (fBase != null && !fBase.isEmpty()
+                            && fBase.equals(Fx.baseDomain(kh)));
+                });
+            }
+            try {
+                com.bolt.browser.util.Diag.log(getApplicationContext(),
+                        "dark site-toggle host=" + host + " on=" + on);
+            } catch (Throwable ignored) {}
+            synchronized (tm.tabs) {
+                for (int i = 0; i < tm.tabs.size(); i++) {
+                    Tab t = tm.tabs.get(i);
+                    if (t == null || t.isHome || t.web == null) continue;
+                    String th = Fx.hostOf(t.url == null ? "" : t.url);
+                    if (th == null || th.isEmpty()) continue;
+                    boolean family = th.equals(host)
+                            || Fx.baseDomain(th).equals(Fx.baseDomain(host));
+                    if (!family) continue;
+                    try {
+                        if (on) darkInvertNow(t.web, th);
+                        else t.web.evaluateJavascript(
+                                MediaHook.darkClearJs(), null);
+                    } catch (Throwable ignored) {}
+                }
+            }
+        } catch (Throwable ignored) {}
     }
 
     /** v1.4.37-beta27 (P2) — THE LIVE SWEEP (the "a lot of the changes
@@ -4267,7 +4331,9 @@ public class BrowserActivity extends AppCompatActivity {
                     try { t.applyZoom(this, t.web); } catch (Throwable ignored) {}
                     String host = Fx.hostOf(t.url == null ? "" : t.url);
                     try {
-                        if (siteDarkNow(Fx.baseDomain(host))) {
+                        // v1.4.37-beta28 (P4) — the exact-host resolution
+                        // (the siteDarkNow law)
+                        if (siteDarkNow(host)) {
                             darkInvertNow(t.web, host);
                         } else {
                             t.web.evaluateJavascript(
@@ -4392,6 +4458,11 @@ public class BrowserActivity extends AppCompatActivity {
      *  darkInvertNow stays the safety net: an async-dark site that flips
      *  after its cached "light" verdict still pulls the inversion back.
      *  LRU-bounded (64 hosts). */
+    /** v1.4.37-beta28 (P4) — the dark-off dedupe (one line per host per
+     *  session — the off-clear law's evidence channel). */
+    private final java.util.HashSet<String> darkOffLogged =
+            new java.util.HashSet<String>();
+
     private final java.util.LinkedHashMap<String, Boolean> darkVerdictCache =
             new java.util.LinkedHashMap<String, Boolean>(64, 0.75f, true) {
                 protected boolean removeEldestEntry(
@@ -4401,16 +4472,36 @@ public class BrowserActivity extends AppCompatActivity {
             };
 
     /** the cache key: host + the flags that change what the verdict means
-     *  (a settings flip must re-probe, not reuse). */
+     *  (a settings flip must re-probe, not reuse).
+     *  v1.4.37-beta28 (P4) — the site resolution rides the EXACT host (the
+     *  siteDarkNow law above): a per-site dark toggle now re-keys the
+     *  cache, so the next document of that host re-decides honestly. */
     private String darkCacheKey(String host, String base) {
-        return host + "|" + prefs.webDark() + "|" + siteDarkNow(base);
+        return host + "|" + prefs.webDark() + "|" + siteDarkNow(host);
     }
 
     protected void runWebDarkPass(final WebView view, final String url) {
         try {
             final String host = Fx.hostOf(url);
             String base = Fx.baseDomain(host);
-            if (!siteDarkNow(base)) return;
+            // v1.4.37-beta28 (P4) — THE OFF-CLEAR LAW: dark is OFF for this
+            // host (the exact-host resolver above) — the page keeps Bolt's
+            // inversion from an earlier state ONLY if the clear never ran;
+            // the honest move (and the field report's exact ask — "switching
+            // off dark mode in site settings does not remove the forced
+            // dark mode") is to LIFT any inversion the document still
+            // carries, then say so in the diag. First refusal per host per
+            // session (the dedupe law).
+            if (!siteDarkNow(host)) {
+                try {
+                    if (darkOffLogged.add(host)) {
+                        com.bolt.browser.util.Diag.log(getApplicationContext(),
+                                "dark off " + host + " (site)");
+                    }
+                    view.evaluateJavascript(MediaHook.darkClearJs(), null);
+                } catch (Throwable ignored) {}
+                return;
+            }
             // v1.4.35 — THE PER-DOCUMENT TOKEN: the chain runs ONCE per
             // (WebView, document). The commit pass fired per SPA event on
             // the SAME document (the field diag: dark commit-pass on every
@@ -5456,6 +5547,19 @@ public class BrowserActivity extends AppCompatActivity {
      *  it searches straight away. */
     protected void startVoiceSearch(int req) {
         final boolean fillField = (req == 1010);
+        // v1.4.37-beta28 (P2) — THE SONG LEG (the field ask: "add the
+        // ability to search for songs using the voice"): the overlay's
+        // Song button delivers its transcript here — the music search
+        // (YouTube Music's own search) opens as a normal navigation.
+        java.util.function.Consumer<String> onSong = said -> {
+            try {
+                String q = java.net.URLEncoder.encode(said == null ? "" : said,
+                        "UTF-8");
+                loadInTab("https://music.youtube.com/search?q=" + q);
+            } catch (Throwable t) {
+                try { loadInTab(said); } catch (Throwable ignored) {}
+            }
+        };
         com.bolt.browser.util.VoiceSearch.launch(this, fillField, said -> {
             if (fillField && activeOmniField != null
                     && activeOmniField.getParent() != null) {
@@ -5467,7 +5571,7 @@ public class BrowserActivity extends AppCompatActivity {
             } else {
                 loadInTab(said);
             }
-        });
+        }, onSong);
     }
 
     /** SHARE PAGE AS QR — the current URL rendered as a scannable QR with
@@ -5745,6 +5849,16 @@ public class BrowserActivity extends AppCompatActivity {
                     : getString(R.string.pw_fill_chip,
                             picks.get(0).user.isEmpty() ? picks.get(0).host : picks.get(0).user));
             tv.setOnClickListener(v -> {
+                // v1.4.37-beta28 (P3) — THE PRESS DIAG (the evidence law
+                // for the google-autofill report): the tap itself leaves
+                // its line BEFORE the gate — a report with no press line
+                // says the tap never reached the handler (the chip was
+                // covered or retired); a press line with no fill line
+                // after it names the gate as the eater.
+                try {
+                    com.bolt.browser.util.Diag.log(getApplicationContext(),
+                            "pw fill press host=" + chipHost);
+                } catch (Throwable ignored) {}
                 // v1.4.28 — THE AUTOFILL AUTH GATE (the security round's ask:
                 // "before fillPwFromChip AND the account picker, require
                 // device credential"): BOTH legs of the chip tap — the
@@ -5870,16 +5984,35 @@ public class BrowserActivity extends AppCompatActivity {
     protected void runPwGated(final Runnable r) {
         try {
             if (r == null) return;
-            if (!prefs.b("pwGate", true)) { r.run(); return; }              // the pref (default ON)
-            if (android.os.SystemClock.elapsedRealtime() - pwGateOkAt < 60_000L) {
-                r.run(); return;                                            // the ~60 s cache
+            String gwhy = null;
+            if (!prefs.b("pwGate", true)) { r.run(); gwhy = "pref-off"; }
+            else if (android.os.SystemClock.elapsedRealtime() - pwGateOkAt < 60_000L) {
+                r.run(); gwhy = "cache";
+            }
+            if (gwhy != null) {
+                try {
+                    com.bolt.browser.util.Diag.log(getApplicationContext(),
+                            "pw fill gate=" + gwhy);
+                } catch (Throwable ignored) {}
+                return;
             }
             android.app.KeyguardManager km = (android.app.KeyguardManager)
                     getSystemService(KEYGUARD_SERVICE);
             if (km == null || !km.isDeviceSecure()) { r.run(); return; }    // nothing to gate with
             android.content.Intent i = km.createConfirmDeviceCredentialIntent(
                     "Bolt is locked", "Unlock to autofill saved passwords");
-            if (i == null) { r.run(); return; }
+            if (i == null) {
+                try {
+                    com.bolt.browser.util.Diag.log(getApplicationContext(),
+                            "pw fill gate=no-intent");
+                } catch (Throwable ignored) {}
+                r.run();
+                return;
+            }
+            try {
+                com.bolt.browser.util.Diag.log(getApplicationContext(),
+                        "pw fill gate=prompt");
+            } catch (Throwable ignored) {}
             pwGatePending = r;
             startActivityForResult(i, 1014);
         } catch (Throwable ignored) {}
@@ -6389,6 +6522,10 @@ public class BrowserActivity extends AppCompatActivity {
                     // cache)
                     try { armCosmeticDocStart(w, t.url); }
                     catch (Throwable ignored) {}
+                    // v1.4.37-beta28 (P1b) — the userscript doc-start rides
+                    // the SAME door (the shorts-never-render law)
+                    try { armUserscriptsDocStart(w, t.url); }
+                    catch (Throwable ignored) {}
                     boolean restored = false;
                     try { restored = t.restoreHist(w); } catch (Throwable ignored) {}
                     if (!restored) {
@@ -6843,6 +6980,10 @@ public class BrowserActivity extends AppCompatActivity {
                 // v1.4.37 wip5 (P3) — THE PREFETCH-RESTORE DOOR: the same
                 // registration before the load
                 try { armCosmeticDocStart(w, best.url); }
+                catch (Throwable ignored) {}
+                // v1.4.37-beta28 (P1b) — the userscript doc-start rides
+                // the SAME door
+                try { armUserscriptsDocStart(w, best.url); }
                 catch (Throwable ignored) {}
                 boolean warm = best.sleepState != null;
                 boolean restored = false;
@@ -9359,6 +9500,21 @@ public class BrowserActivity extends AppCompatActivity {
             String bj = siteBoostJs(host, base);
             if (!bj.isEmpty())
                 bj = "try{" + bj + "}catch(e){}";
+            // v1.4.37-beta28 (P4) — THE SCHEME ASK rides the SAME one
+            // registration (the field: "not asking the website for it's
+            // built in dark mode availability before falling back to
+            // inversion"): when dark is ON for this host (the exact-host
+            // resolver), the doc-start patch answers the site's own
+            // prefers-color-scheme checks with dark — its built-in dark
+            // activates natively and the commit probe honors it; a
+            // dark-OFF host never asks (light stays light). The payload
+            // length changes with the dark state, so the signature cache
+            // re-registers honestly on a toggle.
+            if (siteDarkNow(host)) {
+                String dj = MediaHook.darkSchemeJs();
+                if (!dj.isEmpty()) dj = "try{" + dj + "}catch(e){}";
+                bj = dj + (bj.isEmpty() ? "" : bj);
+            }
             if (css.isEmpty() && proc.isEmpty() && sj.isEmpty() && bj.isEmpty()) return;
             String payload = com.bolt.browser.util.CosmeticDocStart
                     .buildPayload(css, proc, sj + (bj.isEmpty() ? "" : bj));
@@ -9376,6 +9532,32 @@ public class BrowserActivity extends AppCompatActivity {
                     com.bolt.browser.util.Diag.log(BrowserActivity.this,
                             "cosmetic docstart skip reason=feature host="
                                     + base);
+                } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta28 (P1b) - THE USERSCRIPT DOC-START DOOR (the field:
+     *  "the script i use to hide youtube shorts sometimes load slower
+     *  and shorts render. The shorts go away after some reloads"): the
+     *  document-start scripts that need no bridge ride the SAME
+     *  document-start registration the cosmetic payload rides -
+     *  Chromium injects them BEFORE the page's first script runs, so
+     *  the hider beats the renderer to the DOM every load, no
+     *  UI-thread race. The registration runs on the load doors beside
+     *  armCosmeticDocStart (the userscript signature cache refuses
+     *  repeats); a new registration logs its evidence line. */
+    protected void armUserscriptsDocStart(WebView view, String url) {
+        try {
+            if (view == null || url == null || !url.startsWith("http")) return;
+            if (incognito) return;   // userscripts never run in incognito
+            boolean armed = com.bolt.browser.scripts.UserscriptEngine
+                    .armDocStart(view, this, url);
+            if (armed) {
+                try {
+                    com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                            "userscript docstart host="
+                                    + Fx.baseDomain(Fx.hostOf(url)));
                 } catch (Throwable ignored) {}
             }
         } catch (Throwable ignored) {}
@@ -9450,6 +9632,9 @@ public class BrowserActivity extends AppCompatActivity {
             // family's cosmetic payload registers BEFORE the load (the
             // doc-start contract covers the document)
             try { armCosmeticDocStart(t.web, url); } catch (Throwable ignored) {}
+            // v1.4.37-beta28 (P1b) — the userscript doc-start rides the
+            // SAME door
+            try { armUserscriptsDocStart(t.web, url); } catch (Throwable ignored) {}
             t.web.loadUrl(url);
             showTab(tm.active);
         }
@@ -9699,6 +9884,9 @@ public class BrowserActivity extends AppCompatActivity {
             // document starts (the doc-start contract covers it; a
             // same-family tap is a no-op via the signature cache)
             try { armCosmeticDocStart(view, url); } catch (Throwable ignored) {}
+            // v1.4.37-beta28 (P1b) — the userscript doc-start rides the
+            // SAME door
+            try { armUserscriptsDocStart(view, url); } catch (Throwable ignored) {}
             return false;
         }
 
@@ -19224,7 +19412,17 @@ public class BrowserActivity extends AppCompatActivity {
                 "Force this site to render dark (per-site override of the global dark-web toggle).",
                 prefs.siteBool(domain, "dark", prefs.webDark()), (b, on) -> {
                     prefs.setSite(domain, "dark", on);
-                    reloadIfLive();
+                    // v1.4.37-beta28 (P4) — THE LIVE DARK TOGGLE (the field:
+                    // "switching off dark mode in site settings does not
+                    // remove the forced dark mode" — and its flip side, the
+                    // university portals that never darkened): the toggle
+                    // applies to the LIVE document the moment it flips —
+                    // invert now / clear now, no reload, no cache staleness
+                    // (the verdict cache drops the host family so the next
+                    // commit re-decides). The reload was the old slow path
+                    // AND the corpse's shape: runWebDarkPass resolved by
+                    // base domain and never saw the exact-host entry at all.
+                    applySiteDarkNow(domain, on);
                 }));
         rows.add(switchRow(R.drawable.ic_desktop, getString(R.string.always_desktop),
                 "Always request the DESKTOP version of this site.",

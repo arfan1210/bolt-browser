@@ -216,9 +216,25 @@ public final class TransitionFx {
             List<Particle> ps = sampleParticles(anchor, SHEET_CAP, 260f, keep);
             ViewGroup host = frameHost(anchor);
             if (host == null || ps == null || ps.isEmpty()) {
+                // v1.4.37-beta28 (P6) — the honest skip line (the field's
+                // "the thanos snap disintegrate effect might be not working
+                // properly" report now names the dead leg in one look)
+                try {
+                    com.bolt.browser.util.Diag.log(anchor.getContext(),
+                            "snap skip reason=empty cls="
+                                    + anchor.getClass().getSimpleName());
+                } catch (Throwable ignored) {}
                 if (keep[0] != null) keep[0].recycle();
                 d.dismiss(); return;
             }
+            // v1.4.37-beta28 (P6) — one line per real run (the evidence
+            // channel: a report with NO run line and NO skip line means
+            // the door never reached the effect at all)
+            try {
+                com.bolt.browser.util.Diag.log(anchor.getContext(),
+                        "snap sheet parts=" + ps.size()
+                                + " cls=" + anchor.getClass().getSimpleName());
+            } catch (Throwable ignored) {}
             runSnap(host, anchor, ps, 700L, () -> {
                 try { d.dismiss(); } catch (Throwable ignored) {}
             }, keep[0]);
@@ -316,6 +332,14 @@ public final class TransitionFx {
             // beat). One storm per cooldown window per bar pair; the hide
             // itself always runs.
             if (now - lastBarSnap < 650L) {
+                // v1.4.37-beta28 (P6) — the cooldown skip is honest too
+                // (one storm per window, the re-arm corpse's law)
+                try {
+                    com.bolt.browser.util.Diag.log(
+                            topBar != null ? topBar.getContext()
+                                    : (bottomBar != null ? bottomBar.getContext() : null),
+                            "snap bars skip reason=cooldown");
+                } catch (Throwable ignored) {}
                 if (gone != null) gone.run();
                 return;
             }
@@ -338,6 +362,11 @@ public final class TransitionFx {
                 } else if (keep[0] != null) keep[0].recycle();
             }
             lastBarSnap = now;
+            try {
+                com.bolt.browser.util.Diag.log(
+                        topBar != null ? topBar.getContext() : null,
+                        "snap bars armed");
+            } catch (Throwable ignored) {}
             if (gone != null) gone.run();
         } catch (Throwable t) {
             if (gone != null) gone.run();
