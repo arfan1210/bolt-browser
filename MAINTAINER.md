@@ -921,3 +921,21 @@ until purged).
   json-prune; uBO's per-site SWITCHES pane; $csp.
 - (carried) THE AUDIT'S REMAINING LOW ITEMS: DownloadEngine's
   per-attempt cleanup on thrown paths; the 2s warm-latch.
+
+**THE PUBLISHED STATE (the beta29 addendum):** the pre-release is LIVE
+on BOTH repos (SOURCE id 480443395 + RELEASES id 480443440, both
+prerelease=true, the APK 2,551,904 B live, md5 80e8a96e…566
+byte-identical on the publisher's download-backs AND the anonymous
+re-downloads on BOTH; /latest keeps 150/1.4.36 on BOTH; badge 176 /
+1.4.37-beta29, cert-verified against the pinned bcd57eb4…8ae4; the
+tag rides the final head ffc3ecf). The known-good numbers: the FULL
+120-command ladder ALL GREEN (the 121st rung test_v1449.py included),
+the Robolectric suite 77/77, check_dark_js + check_js green, the node
+text-truth smoke GREEN (16 probes), the toolchain rebuilt after the
+sandbox recycle (the grafted JDK 21, Gradle 8.9, the SDK, the
+android-all i6 jar via the aliyun mirror — and the LESSON: a
+half-eaten .gradle-home is WORSE than a missing one, the stale 8.9
+transforms metadata poisoned the build until purged). The era rows
+compressed (the beta28 session -> an era row, the beta27 plans ->
+a pointer) to hold the 60 KB law (56,571 B). The field read-backs
+stay open and claimed nowhere.
