@@ -691,6 +691,23 @@ public class BrowserActivity extends AppCompatActivity {
         } catch (Throwable ignored) {}
         buildHomeView();
         FilterEngine.warmAsync(this);
+        // v1.4.37-beta34 (P2) — THE WARM-UP RE-ARM LAW: the engine's
+        // on-warm listener hops to the UI thread and sweeps every live
+        // tab — a family whose cosmetic document-start registration built
+        // EMPTY while the engine was still parsing (the first load racing
+        // the warm-up; the send-anywhere ad-wait corpse's delivery half)
+        // re-arms with the real payload NOW, and the still-live document
+        // gets the payload evaluated once (the late leg — the CSS applies
+        // immediately, the scriptlet override catches every later timer
+        // registration). LEAK LAW: the listener is ONE static Runnable
+        // (registered once per process) that reads the CURRENT activity
+        // through a WeakReference — an activity rebuild never grows the
+        // static list and a dead activity is never pinned by it.
+        warmActivityRef = new java.lang.ref.WeakReference<>(this);
+        if (!warmListenerArmed) {
+            warmListenerArmed = true;
+            com.bolt.browser.adblock.FilterEngine.addOnWarm(warmSweepListener);
+        }
         MediaHookInit();
         // v1.3.19: download-complete popup — the engine reports each finished
         // file here; if the browser is visible it asks "Open file?" right away,
@@ -10160,12 +10177,27 @@ public class BrowserActivity extends AppCompatActivity {
         } catch (Throwable ignored) {}
     }
 
-    protected void armCosmeticDocStart(WebView view, String url) {
+    /** v1.4.37-beta34 (P2) — the warm-up miss ledger: WebViews whose
+     *  cosmetic payload built EMPTY while the filter engine was still
+     *  parsing (the first load of a session racing the engine warm-up —
+     *  the signature cache then holds nothing for that family, and an
+     *  SPA session never re-arms: zero cosmetic + zero scriptlets rode
+     *  the whole session — the send-anywhere ad-wait corpse's delivery
+     *  half). The warm sweep (onFiltersWarmSweep) drains it: re-arm the
+     *  family AND evaluate the payload once into the LIVE document (the
+     *  in-page idempotence guard makes the late leg safe; a scriptlet
+     *  override applied after the page's boot still catches every later
+     *  setInterval — the TransferAd mounts on user action, long after). */
+    private final java.util.WeakHashMap<WebView, String> cosmeticWarmMiss =
+            new java.util.WeakHashMap<>();
+
+    /** v1.4.37-beta34 (P2) — build the family's full doc-start payload (the
+     *  cosmetic CSS + procedural pass + uBO scriptlets + the boost/scheme/
+     *  dark-preseed riders), EXACTLY as the arm path builds it. Empty string
+     *  when nothing applies. Also records the warm-up miss (see the ledger
+     *  above) when the engine is still cold — the sweep's evidence source. */
+    protected String buildCosmeticPayload(WebView view, String url, String host, String base) {
         try {
-            if (view == null || url == null || !url.startsWith("http")) return;
-            String host = Fx.hostOf(url);
-            if (host == null || host.isEmpty()) return;
-            String base = Fx.baseDomain(host);
             String css = adblockCssFor(host, base);
             String proc = adblockProcFor(host, base);
             // v1.4.37-beta18 (P5) — the scriptlets ride the SAME
@@ -10234,9 +10266,96 @@ public class BrowserActivity extends AppCompatActivity {
                     }
                 } catch (Throwable ignored) {}
             }
-            if (css.isEmpty() && proc.isEmpty() && sj.isEmpty() && bj.isEmpty()) return;
-            String payload = com.bolt.browser.util.CosmeticDocStart
+            if (css.isEmpty() && proc.isEmpty() && sj.isEmpty() && bj.isEmpty()) {
+                // v1.4.37-beta34 (P2) — THE WARM-UP MISS: an empty payload
+                // built while the ENGINE is still cold is a MISS, not the
+                // host's truth (a warm engine with no rules for the family
+                // builds empty honestly — no ledger entry, the sweep's
+                // re-build would be empty too).
+                try {
+                    if (!com.bolt.browser.adblock.FilterEngine.get().ready) {
+                        synchronized (cosmeticWarmMiss) {
+                            cosmeticWarmMiss.put(view, url);
+                        }
+                    }
+                } catch (Throwable ignored) {}
+                return "";
+            }
+            return com.bolt.browser.util.CosmeticDocStart
                     .buildPayload(css, proc, sj + (bj.isEmpty() ? "" : bj));
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
+    /** v1.4.37-beta34 (P2) — THE WARM SWEEP: the filter engine finished a
+     *  load (FilterEngine.addOnWarm fires this on the UI thread): every
+     *  live tab re-arms its family registration (the now-warm payload's
+     *  length changes → the signature cache swaps the script; every NEW
+     *  document of the family carries the real payload), and every tab
+     *  still holding a warm-up MISS gets the payload evaluated ONCE into
+     *  the LIVE document (the CSS applies now; the scriptlet override
+     *  catches every later timer registration — the late leg). Bounded:
+     *  the miss ledger is drained per entry; the sweep itself is
+     *  idempotent (an empty re-build skips the eval). */
+    /** the current activity (weak — the static listener never pins a dead
+     *  one; onCreate refreshes it before any sweep can fire). */
+    private static volatile java.lang.ref.WeakReference<BrowserActivity> warmActivityRef;
+    private static volatile boolean warmListenerArmed = false;
+    private static final Runnable warmSweepListener = new Runnable() {
+        @Override public void run() {
+            try {
+                final BrowserActivity a = warmActivityRef == null
+                        ? null : warmActivityRef.get();
+                if (a == null) return;
+                a.ui.post(() -> {
+                    try {
+                        if (!a.isFinishing() && !a.isDestroyed()) a.onFiltersWarmSweep();
+                    } catch (Throwable ignored) {}
+                });
+            } catch (Throwable ignored) {}
+        }
+    };
+
+    protected void onFiltersWarmSweep() {
+        try {
+            java.util.List<Tab> live = new ArrayList<>();
+            synchronized (tm.tabs) {
+                for (int i = 0; i < tm.tabs.size(); i++) {
+                    Tab t = tm.tabs.get(i);
+                    if (t != null && !t.isHome && t.web != null
+                            && t.url != null && t.url.startsWith("http")) live.add(t);
+                }
+            }
+            for (Tab t : live) {
+                try { armCosmeticDocStart(t.web, t.url); } catch (Throwable ignored) {}
+                String missed = null;
+                synchronized (cosmeticWarmMiss) { missed = cosmeticWarmMiss.get(t.web); }
+                if (missed == null) continue;
+                synchronized (cosmeticWarmMiss) { cosmeticWarmMiss.remove(t.web); }
+                try {
+                    String host = Fx.hostOf(missed);
+                    if (host == null || host.isEmpty()) continue;
+                    String base = Fx.baseDomain(host);
+                    String payload = buildCosmeticPayload(t.web, missed, host, base);
+                    if (payload.isEmpty()) continue;
+                    t.web.evaluateJavascript(payload, null);
+                    try {
+                        com.bolt.browser.util.Diag.log(this, "cosmetic late-arm host="
+                                + base + " bytes=" + payload.length());
+                    } catch (Throwable ignored) {}
+                } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    protected void armCosmeticDocStart(WebView view, String url) {
+        try {
+            if (view == null || url == null || !url.startsWith("http")) return;
+            String host = Fx.hostOf(url);
+            if (host == null || host.isEmpty()) return;
+            String base = Fx.baseDomain(host);
+            String payload = buildCosmeticPayload(view, url, host, base);
             if (payload.isEmpty()) return;
             // v1.4.37-beta32 (P8) — THE TESTER-PROBE TRUTH (the vaguer-
             // description law, the score's device-side read-back): when
@@ -10975,6 +11094,17 @@ public class BrowserActivity extends AppCompatActivity {
             // and ONE guarded fallback per document on WebViews without
             // the feature (the commit-time twin is gone).
             com.bolt.browser.media.MediaHook.injectCore(view, prefs);
+            // v1.4.37-beta34 (P2) — THE EVERY-DOCUMENT ARM DOOR: link taps,
+            // the omnibox funnel, restore and prefetch all re-arm the
+            // target family — but JS-initiated navigations (location
+            // changes, meta refreshes, redirect chains into a NEW family)
+            // fire no shouldOverrideUrlLoading and no loadInTab, so a
+            // family reached that way never registered its cosmetic
+            // payload at all. onPageStarted is the one door every
+            // navigation fires; a same-family re-arm is the signature
+            // cache's cheap no-op (an unchanged payload length refuses
+            // the re-registration — no back-forward-cache flush risk).
+            try { armCosmeticDocStart(view, url); } catch (Throwable ignored) {}
             // v1.4.37-beta23 (P1) — the net-guard's document-start
             // wrapper is RETIRED (the z.ai corpse + the honest-score
             // ask); this site used to carry its fallback eval — nothing

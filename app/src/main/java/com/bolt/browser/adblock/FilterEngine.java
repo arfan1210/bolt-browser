@@ -396,7 +396,27 @@ public class FilterEngine {
             // v1.4.37-beta33 (P1) — the same family on the mirror hosts
             // (realtimesender and kin ship the same TransferAd widget)
             + "realtimesender.com##.TransferAd\n"
-            + "realtimesender.com##+js(prevent-setinterval, autoCloseTime)\n";
+            + "realtimesender.com##+js(prevent-setinterval, autoCloseTime)\n"
+            // v1.4.37-beta34 (P2) — THE AD-NETWORK HALF of the ad-wait kill
+            // (the field: "the ads in sendanywhere still does not auto skip.
+            // Learn from ublock"). The live bundle names THREE ad stacks on
+            // the transfer page: googletag (doubleclick — EasyList carries
+            // it), Criteo (EasyList carries it) and DAWIN — vplayer.dawin.tv,
+            // the VIDEO ad player of the transfer page's video ad (the
+            // 5-second wait the field actually watches). NO default list
+            // carries dawin.tv (verified against the live EasyList this
+            // session: 0 hits) — the video ad loaded on every transfer
+            // while uBlock's laptop (extra lists / different ad routing)
+            // showed none. THE LAW: the engine's own set carries the
+            // network block — the video never loads, and with the
+            // interval dead (the scriptlet half) the skip row never
+            // renders: the uBlock state exactly (no ad, no countdown, no
+            // skip tap — the transfer proceeds). buysellads rides beside
+            // it (the bundle's fourth stack; EasyList carries it, the
+            // belt keeps it alive on a stale list).
+            + "||dawin.tv^\n"
+            + "||servedby-buysellads.com^\n"
+            + "||m.servedby-buysellads.com^\n";
 
     /** v1.4.37-beta23 (P2) — the four DNS-grade legs (kept as a key set
      *  for the gates' opt-in seeding; beta24's strong-defaults law has
@@ -627,6 +647,34 @@ public class FilterEngine {
         } else {
             acBuild = null;
         }
+        // v1.4.37-beta34 (P2) — THE WARM-UP RE-ARM FIRE (the delivery half of
+        // the ad-wait kill): the UI layer re-arms every live tab's cosmetic
+        // document-start registration when the engine finishes a load — the
+        // field corpse this retires: a page whose family registered while the
+        // engine was still parsing (css/proc/scriptlet all empty — the
+        // signature cache then held an EMPTY payload for that family) rode
+        // ZERO cosmetic + ZERO scriptlets for the whole SPA session, because
+        // no later load door ever re-fired for a same-document session. The
+        // listeners run on the LOADING thread; they must hop to the UI looper
+        // themselves. Pure JVM-safe (the gates can fire it with no listener).
+        try {
+            java.util.List<Runnable> ls;
+            synchronized (warmListeners) { ls = new java.util.ArrayList<>(warmListeners); }
+            for (Runnable r : ls) {
+                try { r.run(); } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta34 (P2) — the on-warm listener list (fired at the tail of
+     *  every successful load(); see the fire site above). */
+    private static final java.util.List<Runnable> warmListeners =
+            new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    /** register an on-warm listener (idempotent per object; never throws). */
+    public static void addOnWarm(Runnable r) {
+        try { if (r != null && !warmListeners.contains(r)) warmListeners.add(r); }
+        catch (Throwable ignored) {}
     }
 
     /** v1.4.37-beta28 (P1) — point the LIVE fields at the finished build
