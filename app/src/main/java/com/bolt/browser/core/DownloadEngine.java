@@ -82,6 +82,11 @@ public class DownloadEngine {
         public long time = System.currentTimeMillis();
         // transient control flags (not persisted)
         public volatile boolean cancelReq = false, pauseReq = false;
+        /** v1.4.37-beta34 (P1) — THE PREWARM LAW: this item started fetching
+         *  at onDownloadStart (before the ask-dialog confirm) to stay inside
+         *  one-time-link windows (see prewarm()); cleared on adoption; never
+         *  persisted (a restored item is an ordinary paused one). */
+        public volatile boolean prewarming = false;
 
         JSONObject toJson() {
             try {
@@ -369,6 +374,97 @@ public class DownloadEngine {
         notifyUi(true);
         pump();
         return it.id;
+    }
+
+    // ------------------------------------------------------------ v1.4.37-beta34 (P1)
+    // THE PREWARM LAW (the field: "the issue of failed download arises every
+    // time I am receiving a file on bolt. Sending works fine"). THE CORPSE,
+    // root-caused against the LIVE send-anywhere bundle this session (the
+    // downloadKey saga, verbatim): the page's single-file receive flow is
+    //   getDownloadUrl(key, uuids, secret)  -> a ONE-TIME presigned URL
+    //   createDownload({url, name}).trigger()  -> an anchor click -> the
+    //   WebView fires onDownloadStart
+    //   setTimeout(()=>{ completeDownload(key, secret) }, 100)  -> the page
+    //   tells the server the download is COMPLETE 100 ms after the click.
+    // The server retires one-time links at complete — every browser that
+    // STARTS fetching inside that ~100-300 ms window gets the bytes (desktop
+    // Chrome downloads immediately and asks "keep?" AFTER the fact), but Bolt
+    // showed the ask-every-time dialog FIRST and only fetched after the user
+    // answered — SECONDS later, against a retired link: 404/403, "failed
+    // download arises every time I am receiving a file". THE LAW: the ask
+    // route PREWARMS the transfer the instant onDownloadStart fires — the
+    // engine opens the connection and streams into the item's .part file
+    // while the dialog is open; the dialog's confirm just adopts the already
+    // running item (a rename is a field on the item — the part file is keyed
+    // by id, the name only matters at completion); a cancel cancels it
+    // (removeItem deletes the part); an outside-tap dismissal is a cancel.
+    // The Direct route and every pre-ask path are untouched — they already
+    // start immediately.
+
+    /** Start fetching [url] NOW (before any dialog confirm) into its .part
+     *  file. Returns the item id (an ordinary RUNNING item the shelf can
+     *  already show), or -1 when the URL is not fetchable. The caller keeps
+     *  the id and later calls adoptPrewarm() on confirm or cancel() on
+     *  dismissal. Idempotent per URL: a second prewarm for the same URL
+     *  while one runs returns the live item's id (redirect double-fires and
+     *  anchor+iframe duplicates dedupe here). */
+    public long prewarm(String url, String name, String mime, String ua, String referer) {
+        try {
+            if (url == null || !url.startsWith("http")) return -1;
+            synchronized (lock) {
+                for (Item it : items) {
+                    if (it.prewarming && url.equals(it.url)
+                            && (it.status == ST_RUNNING || it.status == ST_QUEUED)) {
+                        return it.id;   // the dedupe law above
+                    }
+                }
+            }
+            long id = enqueue(url, name, mime, ua, referer);
+            Item it = byId(id);
+            if (it != null) it.prewarming = true;
+            return id;
+        } catch (Throwable t) {
+            return -1;
+        }
+    }
+
+    /** Adopt a prewarmed item: the user confirmed the dialog — rename the
+     *  running item (and re-run the mime extension heuristic so a user-typed
+     *  name keeps its extension), keep the already-flowing transfer. Returns
+     *  true when the adoption landed on a live prewarm; false when the
+     *  prewarm is gone (already failed — a completed one-time link that
+     *  died even inside the window; the caller falls back to the ordinary
+     *  enqueue, which may still work for a patient server) and the caller
+     *  should enqueue fresh. */
+    public boolean adoptPrewarm(long id, String name) {
+        try {
+            Item it = byId(id);
+            if (it == null || !it.prewarming) return false;
+            it.prewarming = false;
+            if (it.status != ST_RUNNING && it.status != ST_QUEUED
+                    && it.status != ST_PAUSED) return false;
+            if (name != null && !name.trim().isEmpty()) {
+                String n = safeName(name.trim());
+                if (!n.isEmpty()) it.name = ensureExt(n, it.mime);
+            }
+            persist();
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** true when the id names a live prewarm item (the dialog's dismissal
+     *  guard: only a prewarm may be cancelled on dismissal — an ordinary
+     *  item the shelf shows was enqueued by an EARLIER confirm and must
+     *  survive this sheet closing). */
+    public boolean isPrewarm(long id) {
+        try {
+            Item it = byId(id);
+            return it != null && it.prewarming;
+        } catch (Throwable t) {
+            return false;
+        }
     }
 
     /** Save a data: URL (or a blob fetched JS-side into a data URL). */

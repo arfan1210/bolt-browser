@@ -375,8 +375,29 @@ public class Tab {
         // tab's last frame when they are re-attached ("ghosting of previous tabs")
         // v1.3.33: skin-aware (Fx.webBg resolves from the skin pref directly —
         // this also runs in the service process where no activity theme exists)
+        // v1.4.37-beta34 (P7) — THE BUILD-TIME DARK CANVAS (the field: "the
+        // white rectangle issue is a bit here during the early loading stage
+        // scrolling"). THE CORPSE: this line painted the WebView LIGHT
+        // unconditionally at construction while the dark canvas pass
+        // (applyWebDark, the v1.4.17 law) only re-painted it later at the
+        // navigation doors — the window between them is EXACTLY the early
+        // load, and an unpainted surface mid-scroll (the renderer's
+        // uncommitted regions) painted WHITE RECTANGLES in dark mode until
+        // the pass caught up. THE LAW: the construction itself resolves the
+        // same site-dark truth applyWebDark reads — a WebView born under a
+        // dark-for-this-host navigation is born dark-canvas; a pooled spare
+        // with no URL yet keeps the theme's own webBg (the take path
+        // re-resolves on the first navigation as always).
         try {
-            w.setBackgroundColor(Fx.webBg(c));
+            boolean siteDark;
+            try {
+                Prefs p = Prefs.get(c);
+                siteDark = p.siteBool(Fx.hostOf(url == null ? "" : url),
+                        "dark", p.webDark());
+            } catch (Throwable t) {
+                siteDark = Prefs.get(c).webDark();
+            }
+            w.setBackgroundColor(siteDark ? Fx.webBgDark(c) : Fx.webBg(c));
         } catch (Throwable ignored) {}
         // v1.4.33 — THE BOTTOM-FLASH KILL (leg a): fast scrolling showed an
         // UNPAINTED canvas strip at the bottom — the WebView's overscroll

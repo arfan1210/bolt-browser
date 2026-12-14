@@ -12950,12 +12950,50 @@ public class BrowserActivity extends AppCompatActivity {
             // pair is armed synchronously, so a save racing the posted
             // goBack still persists the real page)
             repairDownloadPage(url);
+            // v1.4.37-beta34 (P1) — THE PREWARM LAW: root-caused against the
+            // live send-anywhere bundle — the page retires the one-time
+            // download link ~100 ms after the anchor click (its own
+            // completeDownload fires then), so a browser that only STARTS
+            // fetching after the user answers the ask-dialog (seconds)
+            // hits a dead link every time ("failed download arises every
+            // time I am receiving a file" — sending works because the
+            // page's own XHR uploads ride no dialog). THE FIX: on the ASK
+            // route the engine opens the connection NOW and streams into
+            // the .part while the dialog is open; the confirm adopts the
+            // running item, a cancel/outside-tap cancels it. The Direct
+            // route enqueues immediately as before.
+            long pwid = -1;
+            if (url != null && url.startsWith("http")
+                    && DownloadEngine.dlDialogRoute(prefs.downloadAsk(), url)) {
+                try {
+                    String pwName = downloadAnchorName(url);
+                    if (pwName == null) {
+                        pwName = DownloadEngine.humanName(url,
+                                android.webkit.URLUtil.guessFileName(url, contentDisposition, mimetype));
+                    }
+                    String wua = userAgent;
+                    try {
+                        if ((wua == null || wua.isEmpty()) && activeTab() != null
+                                && activeTab().web != null)
+                            wua = activeTab().web.getSettings().getUserAgentString();
+                    } catch (Throwable ignored) {}
+                    String pageUrl = activeTab() == null ? "" : activeTab().url;
+                    String pref = pageUrl != null && pageUrl.startsWith("http") ? pageUrl : "";
+                    pwid = DownloadEngine.get(this).prewarm(url, pwName, mimetype, wua, pref);
+                    try {
+                        com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                                "dl prewarm id=" + pwid + " " + Fx.diagHost(url));
+                    } catch (Throwable ignored) {}
+                } catch (Throwable ignored) {}
+            }
+            final long prewarmId = pwid;
             // v1.4.20 — the ask-every-time router: Direct skips the
             // confirm and enqueues with the honest guessed name (the
             // engine refines mime/extension on the response anyway);
             // Ask (the default) keeps the rename + destination dialog
             if (DownloadEngine.dlDialogRoute(prefs.downloadAsk(), url)) {
-                showDownloadDialog(url, userAgent, contentDisposition, mimetype, contentLength);
+                showDownloadDialog(url, userAgent, contentDisposition, mimetype, contentLength,
+                        null, prewarmId);
             } else {
                 enqueueDownload(url, userAgent,
                         DownloadEngine.humanName(url,
@@ -13066,9 +13104,23 @@ public class BrowserActivity extends AppCompatActivity {
     /** v1.4.20 — the full form: nameHint is the honest name a rescue
      *  already chose (the blob chain's anchor/download attribute — the
      *  data: URL it hands over would otherwise guess garbage); the info
-     *  line names the SAVED BYTES for data: offers instead of a host. */
+     *  line names the SAVED BYTES for data: offers instead of a host.
+     *  v1.4.37-beta34 (P1) — prewarmId: THE PREWARM LAW's dialog half —
+     *  the engine has ALREADY been fetching this URL into its .part since
+     *  onDownloadStart (the one-time-link window law); the confirm ADOPTS
+     *  the running item (adoptPrewarm renames it, the transfer never
+     *  restarts), and every dismissal (cancel, outside-tap) CANCELS it
+     *  (a prewarm left running after a refusal would keep a dead link's
+     *  bytes for no user — removeItem deletes the part). -1 = the plain
+     *  pre-beta34 path (no live prewarm — data:/blob: offers and the
+     *  prewarm-refused shapes). */
     protected void showDownloadDialog(final String url, final String ua, String cd,
             final String mime, long len, final String nameHint) {
+        showDownloadDialog(url, ua, cd, mime, len, nameHint, -1L);
+    }
+
+    protected void showDownloadDialog(final String url, final String ua, String cd,
+            final String mime, long len, final String nameHint, final long prewarmId) {
         int dim = Fx.dim(this);
         int txt = Fx.txt(this);
         // v1.3.86 — the REAL filename, in order of trust: (1) the anchor's
@@ -13160,10 +13212,48 @@ public class BrowserActivity extends AppCompatActivity {
                 java.util.Collections.singletonList(wrap), getString(R.string.download), () -> {
                     String name = etName.getText().toString().trim();
                     if (name.isEmpty()) name = guessed;
+                    // v1.4.37-beta34 (P1) — THE PREWARM ADOPT: the transfer
+                    // started at onDownloadStart and has been flowing while
+                    // this dialog was open; the confirm renames the RUNNING
+                    // item instead of enqueuing a second fetch against a
+                    // link the page already retired. An adoption miss (the
+                    // prewarm failed even inside the window, or none was
+                    // armed) falls back to the ordinary enqueue.
+                    if (prewarmId > 0) {
+                        try {
+                            boolean adopted = DownloadEngine.get(BrowserActivity.this)
+                                    .adoptPrewarm(prewarmId, name);
+                            com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                                    (adopted ? "dl prewarm-adopt id=" : "dl prewarm-miss id=")
+                                            + prewarmId);
+                            if (adopted) {
+                                ensureDlShelfListener();
+                                Fx.toast(BrowserActivity.this,
+                                        getString(R.string.download_started) + ": " + name);
+                                return true;
+                            }
+                        } catch (Throwable ignored) {}
+                    }
                     enqueueDownload(url, ua, name, mime);
                     return true;
                 });
-        dlSheet.setOnDismissListener(d -> dlDestLabel = null);
+        dlSheet.setOnDismissListener(d -> {
+            dlDestLabel = null;
+            // v1.4.37-beta34 (P1) — THE PREWARM DROP: the sheet closed
+            // WITHOUT the confirm leg (outside-tap / back / cancel): the
+            // prewarm transfer dies here (a refusal must never keep a
+            // one-time link's bytes). The confirm leg itself clears the
+            // prewarming flag first, so an adopted item survives this.
+            if (prewarmId > 0) {
+                try {
+                    if (DownloadEngine.get(BrowserActivity.this).isPrewarm(prewarmId)) {
+                        DownloadEngine.get(BrowserActivity.this).cancel(prewarmId);
+                        com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                                "dl prewarm-drop id=" + prewarmId);
+                    }
+                } catch (Throwable ignored) {}
+            }
+        });
     }
 
     /** SAF folder picker for downloads */
