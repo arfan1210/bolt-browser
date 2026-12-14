@@ -434,9 +434,9 @@ ROUND** (era row, compressed 2026-12-13; mechanics: test_v1440.py).
 The ad-block verdict surface (the per-site exception net), the snap
 panel, the dark-input law.
 
-**v1.4.37-beta19/18 — era rows** (compressed 2026-12-13; mechanics:
-test_v1439.py + test_v1438.py). The dev-tools net feed, the shield
-center, the site-filters UI; the era's verdict refinements.
+**v1.4.37-beta19/18 — era rows** (mechanics: test_v1439.py +
+test_v1438.py): the dev-tools feed, the shield center, the
+site-filters UI.
 
 **v1.4.37-beta17 — era row** (the forty-seventh session, compressed
 2026-12-13). The era's responsiveness family; the beta17 edition's
@@ -605,7 +605,7 @@ served 149/1.4.35. The narrative lives in CHANGELOG [1.4.35] +
 test_v1435.py.
 
 **Open field read-backs (the acceptance list; the v1.4.30–34 era rows compressed 2026-12-09 under the 60 KB law; the diag lines live in the dated gates):** the QR/app-era rows — the 4:3 stream + letterbox preview, the dual-prior measured solve, the convergence retry, the swap nomination, the quarter-leg dense-dot codes, the portrait-lock (display=0, zero-tap upright), the chooser opens a NEW TAB, no black/white scroll strip, the door-matrix, `perf nav inj=`, the passkey ceremony — ride their gates; the beta24+ acceptance lists own the live rows.
-**v1.4.37-beta25 (era row, re-compressed 2026-12-14 under the 60 KB law; full mechanics: test_v1445.py + CHANGELOG [1.4.37-beta25])** — the orphaned-wrap repair (the wip branch orphaned mid-round), the README split round, the add-to-home corpse, the beta25 field gates. versionCode 172.
+**v1.4.37-beta25 (era-compressed; mechanics: test_v1445.py)** — the orphaned-wrap repair, the README split, the add-to-home corpse. versionCode 172.
 
 **v1.4.37-beta26 (era row, compressed 2026-12-13 under the 60 KB
 law; full mechanics: test_v1446.py the 118th rung + CHANGELOG
@@ -631,55 +631,21 @@ keyboard signal — the high-water mark). P4: the voice engine chooser
 chunks, the manual redirect walk). P5: the README pointer.
 versionCode 173.
 
-**THE PUBLISHED STATE (the beta26 addendum, era-compressed):** LIVE on BOTH repos (ids 480223229+480223252, prerelease=true; APK 2,522,412 B md5-matched; /latest kept 150/1.4.36; badge 173/1.4.37-beta26).
+**THE PUBLISHED STATE (beta26, era-compressed):** LIVE on BOTH repos (ids 480223229+480223252; APK 2,522,412 B md5-matched; badge 173).
 
-**v1.4.37-beta27 (era row, compressed 2026-12-13 under the 60 KB
-law; full mechanics: test_v1447.py the 119th rung + CHANGELOG
-[1.4.37-beta27])** — THE POPUP-AD ROUND. P1: THE POPUP-AD GATE (the
-Daily-Star popups — uBO's $popup family never parsed; a dedicated
-popup bucket consulted only by popupBlocked(), opener-scoped; the
-BrowserActivity gate kills an ad popup silently before any
-classification; the Robolectric gate carries the getgx.net separation
-witness). P2: the honest options (strict1p/3p map to 1p/3p,
-$important precedence, $all, the negated ~type family; 420 rules
-live; the live-list bars: all-thirteen 95/95, seven-default 92/92,
-clean hosts 0, popup networks 8/10 at the gate). P3: the dark
-master-switch (resetWebDarkOverride rides every mode-flip site —
-webDark() follows the skin again). P4: the live sweep (sweepWebPrefs
-All — dark/font changes apply to every live tab without a refresh).
-P5: the pixel-truth logo law (a 24x24 canvas saturation sample +
-the marker fallback; mono is the ride's only ticket; the parity
-probe 20/20). P6: the voice 416-completion law (the encoder was
-COMPLETE on disk while the ladder burned 24 attempts at 416s; the
-COMPLETE sentinel + the one-byte total probe + the moving bar).
-versionCode 174.
+**v1.4.37-beta27 (era-compressed; mechanics: test_v1447.py)** — THE
+POPUP-AD ROUND: the popup-ad gate ($popup family + opener scope), the
+honest options (strict1p/3p, $important, $all), the dark
+master-switch, the live sweep, the pixel-truth logo law, the voice
+416-completion law. versionCode 174.
 
 **Plans / candidates for future versions (the beta27 edition, 2026-12-13 — COMPRESSED 2026-12-13 under the 60 KB law; every carried item lives on in the beta28/beta29 editions below):** the launch law, the beta27 field re-test (the popups/score/switch/logo/voice acceptance list), the score long tail, the dark long tail, the voice legs, the QoL candidates, the uBO follow-ups, the audit low items.
 
-**v1.4.37-beta28 (era row, compressed 2026-12-13 under the 60 KB
-law; full mechanics: test_v1448.py the 120th rung + CHANGELOG
-[1.4.37-beta28])** — THE WARM-LAW ROUND: the process-start warm
-(BoltApp.onCreate) + THE SIDE-BUILD reload (the live containers keep
-serving the previous complete build while a fresh Build parses — the
-allow-window retired, the crash floor scoped to the empty first load)
-+ the fast line walk + the 72h list auto-update + the ready diag
-line; THE USERSCRIPT DOCUMENT-START REGISTRATION (the @grant-none
-start scripts ride the cosmetic payload's addDocumentStartJavaScript
-— the shorts hider beats the page's own scripts, no reloads needed);
-THE EXACT-HOST DARK LAW (the round's golden corpse: the site sheet
-WROTE the exact host while the dark pass resolved by BASE domain —
-the portals that would not darken and the Google page that would not
-go light are one corpse) + the live site-dark toggle + the
-off-clear law; THE EXACT-COUNTER CSS (every counter carries the EXACT
-inverse F^-1 = contrast(0.9524) hue-rotate(-180deg) invert(1) — the
-composition is identity, the avatar keeps its true pixels); THE
-SCHEME ASK (a doc-start matchMedia patch answers the site's own
-dark-mode questions before inversion); THE VOICE ROUND (the polite
-backoff ladder + the per-leg code/mirror diag + the ask-first choice
-row + the Song search leg); THE AUTOFILL VERIFY (the s0 native-setter
-+ the read-back retry + the always-fresh focus + the press/gate
-evidence); the undo-toast one-line thickness law; the snap evidence
-lines; the 120-rung gate. versionCode 175.
+**v1.4.37-beta28 (era-compressed; mechanics: test_v1448.py)** — THE
+WARM-LAW ROUND: the process-start warm + the side-build reload, the
+userscript doc-start registration, THE EXACT-HOST DARK LAW, the
+exact-counter CSS, the scheme ask, the voice backoff + song leg, the
+autofill verify, the 120-rung gate. versionCode 175.
 
 **THE PUBLISHED STATE (the beta28 addendum, era-compressed):** LIVE on BOTH repos (ids 480297035+480297104, prerelease=true; APK 2,529,075 B md5-matched; /latest kept 150/1.4.36; badge 174/1.4.37-beta28; the five dated re-points).
 
@@ -698,14 +664,10 @@ dark seed, the autofill auto-fill-up, the relay law (64 KB tunnel
 buffers + the refuse-before-drain). The download fix finally let the
 decode RUN — and woke the dormant Host-thread corpse (P5).
 
-**The beta30 round (2026-12-13) — THE DEAD-HAND session (era row,
-compressed 2026-12-14 under the 60 KB law; full mechanics: CHANGELOG
-[1.4.37-beta30])** — the async-continuation kill (observer + chunk
-loop die with __boltDKrun), the first logo ride (320 px), the border
-truth, the active-tab error law, the voice host-thread law + the live
-caption, the htm door, the dailystar ad family, the Google-password
-door (the Credential-Manager ask), the see-it law, the flush-hop law,
-the first rectangle kill. versionCode 177.
+**The beta30 round (2026-12-13) — THE DEAD-HAND session (era-compressed;
+mechanics: CHANGELOG [1.4.37-beta30])** — the async-continuation kill,
+the first logo ride, the border truth, the voice host-thread law + the
+live caption, the Google-password door, the first rectangle kill. versionCode 177.
 
 **Plans / candidates for future versions (the beta30 edition, 2026-12-13 —
 SUPERSEDED 2026-12-14 by the beta31 edition below; every carried item
@@ -738,20 +700,11 @@ hypothesis: the OFF/ON PDF diff by image bands, the MHT cid:css parts
 HTML part), the headless re-render of the saved DOMs, the live capture
 of the tester's own probe URLs from its own src JS.
 
-P1..P8 (era-compressed 2026-12-14 under the 60 KB law; the full
-mechanics live in CHANGELOG [1.4.37-beta31]): P1 the logo ride v2
-(384/512-svg budget, remote srcs sample, transparency+mono verdict);
-P2 the manual dark fixes (the +/x directive editor, the bolt-darkfix
-sheet); P3 the off-residue kill (fire-time live-state re-reads + the
-350 ms post-clear verify); P4 the voice quality tier (moonshine-base,
-VOICE_RECOGNITION source, the 1 s caption beat); P5 the adlock round
-(THE GENERIC-COSMETIC CORPSE — every empty-domain ##selector dropped
-at parse since the public birth, 13,630 EasyList rules never ran; the
-generic sheet with the 96 KB parse-order budget; the AAK stealth leg
-default-on; the AdblockTesterGateTest rung); P6 the shortcut corpse
-(the speeddialGen law); P7 the bar-dust particle law (the wipe rides
-particles only); P8 the diag expansion (the dark audit / filters
-state / voice decode / sd add lines).
+P1..P8 (era-compressed; full mechanics: CHANGELOG [1.4.37-beta31]): the
+logo ride v2, the manual +/x dark-fix editor, the off-residue kill, the
+voice base tier, THE GENERIC-COSMETIC CORPSE (13,630 empty-domain
+##selectors dropped at parse since birth) + the AAK default-on leg, the
+shortcut corpse, the bar-dust law, the diag expansion.
 
 **Plans / candidates for future versions (the beta31 edition,
 2026-12-14 — era-compressed 2026-12-14 under the 60 KB law; every
@@ -772,28 +725,13 @@ badge 178/1.4.37-beta31; the 123-rung ladder + the Robolectric 80/80
 incl. the new AdblockTesterGateTest; the repin sweep's NOTE-replacement
 miss caught in-session).
 
-**The beta32 round (2026-12-14) — THE RESIDUE ROUND (era-compressed
-2026-12-14 under the 60 KB law; the full mechanics live in CHANGELOG
-[1.4.37-beta32]; the field's verbatim report is quoted in the beta33
-round above):** P1 THE MODEL-NAME LAW (the golden corpse — voice.html
-hardcoded moonshine-tiny while the engine downloaded moonshine-base,
-every model fetch 404'd, nothing ever decoded; the %%BOLTVOICEMODEL%%
-token is the one source of truth + the voice fail diag twin); P2 THE
-STALE-SCRIPT KILL (addDocumentStartJavaScript ADDS — the ON-era script
-kept re-darkening after an OFF toggle; the previous registration is
-REMOVED on payload change via ScriptHandler.remove()); P3 THE SWEEP'S
-OWN VERIFY (the global toggle gains the per-site 350 ms post-clear
-verify); P5 THE STROKE-TRUTH LAW (the tds hamburger's ink lives on the
-CHILD paths' strokes — monoOf/darkSvgEl/the hairline bump read them;
-NOTE the beta33 round: that law was DEAD CODE for lowercase svgs — the
-case-truth corpse); P6 THE ELEMENT DARK PICKER (hold a non-text
-element → Invert/Keep/Hide, live-applied); P7 THE ENGINE'S OWN
-SITE-FIX SET (BOLT_SITE_FIXES parses at every load — a downloaded list
-can never shadow the dailystar family); P8 THE 24 H LIST WINDOW + THE
-TESTER-PROBE TRUTH (fresher lists + the engine-side score read-back);
-P9 THE DEFERRED-INSET LAW (the scroll-driven hide defers the WebView
-resize to scroll-idle — the white rectangle's true home); P10 THE
-ORIGIN FALLBACK (the google-pw door retries without the origin).
+**The beta32 round (2026-12-14) — THE RESIDUE ROUND (era-compressed;
+mechanics: CHANGELOG [1.4.37-beta32]):** the model-name law (the
+%%BOLTVOICEMODEL%% token), the stale-script kill (ScriptHandler.remove
+on payload change), the sweep's own verify, the stroke-truth law (dead
+code until beta33's case-truth), the element dark picker, BOLT_SITE_FIXES
+(at every load), the 24h list window, the deferred-inset law, the origin
+fallback.
 
 VERIFIED (era-compressed): the FULL 123-command ladder ALL GREEN (the
 124th rung test_v1452.py), the Robolectric suite 80/80, versionCode 179
@@ -882,73 +820,146 @@ v1451's three drifted pins), the Robolectric suite 80/80,
 versionCode 180 / 1.4.37-beta33, APK 2,577,136 B, cert
 bcd57eb4…8ae4 (the pinned key).
 
-**THE PUBLISHED STATE (the beta33 addendum):** the pre-release is LIVE on
-BOTH repos (SOURCE id 481498839 + RELEASES id 481498933, both
-prerelease=true; APK 2,577,136 B, md5 f61bcc2c…2f8c byte-identical on
-the download-backs AND the anonymous live downloads on BOTH; /latest
-keeps 150/1.4.36 on BOTH; badge 180 / 1.4.37-beta33, cert-verified
-bcd57eb4…8ae4; wip/v1437 pushed bab983d..a1e57de, tag v1.4.37-beta33 at
-the head). The known-good numbers: the FULL 124-command ladder ALL
-GREEN (the 125th rung test_v1453.py + the dated re-points of v1390's
-versionCode band and v1451's three drifted pins), the Robolectric
-suite 80/80, the 60 KB law held (59,636 B — the beta32-era compression
-ran BEFORE the final gate re-check, the pinned-phrase lesson obeyed).
-The field read-backs stay open and claimed nowhere.
+**THE PUBLISHED STATE (the beta33 addendum):** LIVE on BOTH repos (ids
+481498839 + 481498933, prerelease=true; APK 2,577,136 B, md5-matched on
+the download-backs AND the anonymous live downloads; badge 180 /
+1.4.37-beta33, cert-verified; tag at the head). Known-good: the FULL
+124-command ladder ALL GREEN (test_v1453 + the dated re-points), the
+Robolectric suite 80/80, the 60 KB law held (59,636 B). Field
+read-backs stay open.
 
-**THE PUBLISHED STATE (the beta32 addendum):** the pre-release is LIVE on
-BOTH repos (SOURCE id 480859490 + RELEASES id 480859537, both
-prerelease=true; APK 2,575,144 B, md5 09f61cda…25c byte-identical on the
-download-backs AND the anonymous live downloads on BOTH; /latest keeps
-150/1.4.36 on BOTH; badge 179 / 1.4.37-beta32, cert-verified
-bcd57eb4…8ae4; wip/v1437 pushed afb0c0b..8c0c071, tag v1.4.37-beta32 at
-the head). The known-good numbers: the FULL 123-command ladder ALL GREEN
-(the 124th rung test_v1452.py + the v1381 ghost-kill dated re-point for
-the deferred-inset branch), the Robolectric suite 80/80, the 60 KB law
-held (58,722 B after the beta30/31 era-row compression — the pinned-phrase
-lesson: era compressions must re-check the gates' pinned phrases BEFORE
-delivery, not after). The field read-backs stay open and claimed nowhere.
+**THE PUBLISHED STATE (the beta32 addendum):** LIVE on BOTH repos (ids
+480859490 + 480859537, prerelease=true; APK 2,575,144 B, md5-matched;
+badge 179 / 1.4.37-beta32, cert-verified). Known-good: the FULL
+123-command ladder ALL GREEN (test_v1452 + the dated re-point), the
+Robolectric suite 80/80, the 60 KB law held (58,722 B — the
+pinned-phrase lesson: era compressions re-check the gates BEFORE
+delivery). Field read-backs stay open.
 
-**Plans / candidates for future versions (the beta33 edition,
-2026-12-14):**
+
+**The beta34 round (2026-12-15) — THE PREWARM + uBLOCK-TRUTH ROUND (the
+field's verbatim report is quoted at the CHANGELOG [1.4.37-beta34]
+head; the per-problem mechanics live there — this log carries the laws,
+the lessons and the standing ledger).**
+
+P1 — THE PREWARM LAW (the golden corpse of the round: "the issue of
+failed download arises every time I am receiving a file on bolt.
+Sending works fine"): root-caused against the LIVE send-anywhere
+bundle — the receive flow's own JS retires the one-time presigned link
+~100 ms after the anchor click (its completeDownload fires then).
+Desktop Chrome fetches immediately and asks "keep?" AFTER; Bolt's
+ask-dialog answered FIRST — a dead link every time. THE FIX: the engine
+prewarms at onDownloadStart; the confirm adopts; the dismissal cancels.
+THE LESSON: a save-dialog is a FETCH DELAY — one-time-link sites make
+that delay fatal; bytes must start flowing at the OFFER, not the
+confirm.
+
+P2 — THE WARM-UP RE-ARM + THE DAWIN BLOCK (the ad-skip's delivery
+corpse): the scriptlet runtime was verified LIVE this session (the
+exact extracted runtime kills the exact live-bundle countdown in a
+real browser — "time=0, css=yes, adHidden=none"); what failed on the
+device was DELIVERY — an empty payload registered during the engine
+warm-up rides the whole SPA session. THE LAW: on-warm listeners + the
+per-tab sweep + the one-shot late in-page leg + the every-document
+onPageStarted arm door. Plus ||dawin.tv^ (the video-ad stack NO
+default list carries — 0 hits in the live EasyList). THE LESSON:
+cosmetic/scriptlet delivery is a RACE against the engine warm-up, and
+an SPA never re-fires a load door — the warm-up completion itself must
+be a delivery door.
+
+P3 — THE VOICE INTEGRITY LAW (the no-text corpse): the exact pipeline
+was reproduced LIVE (a real browser decoded a 4.5 s TTS-generated clip
+perfectly through the same transformers.js + moonshine-base q8 path) —
+the pipeline is sound; the device corpse is the model-file integrity
+(a floor-passing TRUNCATED body). THE LAW: the sizes.json manifest
+ledger + the legacy verify sweep (probe remote totals, wipe
+mismatches) + the decode self-heal. THE LESSON: a download whose only
+gate is a MINIMUM size can never be trusted — pin the EXACT total.
+
+P4/P5 — THE SPLIT VIEW + THE CONTAINER TABS (the field's two
+productivity asks): the split rides the ordinary showTab passes for
+both halves' wiring (never custom-wire a second pane); containers ride
+WebViewCompat.setProfile AT CONSTRUCTION (the API's timing law: before
+anything else touches the view — no evaluateJavascript, no navigation,
+no getProfile) with the profile named "bolt-container-N" (persistent by
+name in the WebView data dir).
+
+P6..P8 — the build-time dark canvas (buildWeb painted LIGHT
+unconditionally), the autofill opt-in + the below-34 commit-verify
+(IMPORTANT_FOR_AUTOFILL YES — the AUTO default reads NO on OEM builds),
+and the light-mode residue audit (`light audit <host> darkOnDark=N:tag.
+cls` — the residue class finally has its evidence channel).
+
+THE RECURRING-ISSUE LEDGER (what has been TRIED and what REMAINS):
+- SEND-ANYWHERE RECEIVE: tried (failed before beta34): the p2f
+  cloudfront refusal (wrong host), the full-host evidence line (named
+  the AD). DONE: the prewarm law (the 100ms completeDownload window,
+  root-caused in the live bundle). REMAINS: the field re-test (the
+  acceptance lines are `dl prewarm id=` + `dl prewarm-adopt id=`); a
+  prewarm-miss means the link dies even inside the window — re-request
+  via the page's own API would be the next round.
+- SEND-ANYWHERE AD-SKIP: tried: ##.TransferAd hide + the
+  prevent-setinterval scriptlet (beta33 — the runtime works live;
+  delivery failed). DONE: the warm-up re-arm + the every-document door
+  + ||dawin.tv^. REMAINS: the field re-test; if the countdown still
+  ticks, add a `__boltSj` presence probe to the diag.
+- VOICE NO-TEXT: tried: the model-name law (beta32), the noise gate
+  (beta33 — field-confirmed). DONE: the integrity law (manifest +
+  verify sweep + self-heal). REMAINS: the field re-test (`voice verify
+  ... wiped` or `voice decode ... len>0`); if NEITHER shows, the ORT
+  error text already rides the voice wasm console lines.
+- TDS LIGHT MODE: tried: the scheme-stub restore + the toggle's own
+  re-arm (beta33 — the hamburger fixed, light mode still broken). THIS
+  ROUND: the residue audit (evidence only — the darkOnDark count line
+  is the next report's decisive evidence). REMAINS: (a) offender
+  under the top bar = the overlay/inset family; (b) whole body + light
+  header = the beta31 corpse shape (hunt the paint/layer state — add a
+  Java-side overlay census to the audit); (c) count=0 = the site's
+  own CSS (nothing Bolt-side).
+- GOOGLE PW FILL: tried: the origin fallback (beta32), the launch
+  guard + the below-34 autofill leg (beta33). DONE: the autofill opt-in
+  + the commit-verify. REMAINS: the field re-test — `pw google nofill
+  host=` = the framework commit still fails (the Chromium-WebView
+  iframe ceiling; the honest road: Bolt's vault save-on-submit); `pw
+  google filled host=` = the opt-in fixed it.
+- SCORE (81/100): the page-side read-back rides beta33+ — the next
+  report names the lost rows; engine-side all 16 probes block. REMAINS:
+  the failed-row-driven work (a GA leg the page cannot fail is a
+  page-side ceiling — name it honestly).
+- WHITE RECTANGLE: tried: the deferred-inset law (beta32), the
+  show-side defer (beta33). DONE: the build-time dark canvas. REMAINS:
+  the field re-test; any remaining early-load rect points at the
+  SNAPSHOT OVERLAY family (the veil/crossfade).
+- WEBRTC QUESTION (the 6-digit-key REAL-TIME mode, open from beta33):
+  whether WebRTC data channels survive the ProxyController override is
+  UNMEASURED; the field's few-KB death on the real-time mode may be it.
+  REMAINS: needs a live 6-digit transfer test on the device.
+
+VERIFIED (this session, in-environment): the live-bundle forensic reads
+(send-anywhere index + FloatingMenu chunks + the HF model file set),
+the scriptlet runtime live test (a real browser, the countdown dies),
+the voice pipeline live test (a real browser, the transcript returns),
+the toolchain rebuild + the compile gate. The FULL gate ladder +
+Robolectric + the signed build + the dual-publish ride the release
+pipeline below (the standing law).
+
+**Plans / candidates for future versions (the beta34 edition,
+2026-12-15):**
 - THE LAUNCH LAW stays forever.
-- THE BETA33 FIELD RE-TEST (the acceptance list): THE HAMBURGER (the 3-bar
-  menu reads clearly in dark — the case-truth law is the first svg fix
-  that ever ran on a real page; the census line should read mono>0),
-  THE LIGHT MODE (dark off goes fully light — the scheme stub now
-  restores + the toggle re-arms the doc-start on the spot), THE VOICE
-  (silence reads flat, speech decodes to text and searches; a no-speech
-  capture says so honestly), THE AD-WAIT (send-anywhere: the countdown
-  never starts, no skip needed), THE TRANSFER (the send-anywhere relay —
-  the new tunnel refuse line names the FULL refused host in the next
-  report), THE PW DOOR (the chip shows on the Android 10 device; the
-  launch-fail/cancel legs name themselves; the autofill leg answers),
-  THE SCROLL (no flashes in EITHER direction — inset defer applied
-  show=1 rides the diag), THE SCORE (the tester page score line names
-  the exact lost points).
-- THE SEND-ANYWHERE TRANSFER (the open corpse): the refused cloudfront
-  host was the page's AD (correct); the few-KB death is UNRESOLVED — the
-  next report with the full-host refuse line + the WebRTC question (the
-  P2P data channel through the tunnel proxy on WebView) is the evidence
-  the next round starts from.
-- THE SCORE LONG TAIL (carried): the page-side read-back names the lost
-  points; a GA leg the tester itself may not be able to fail (GA is
-  half-dead in 2026) is a page-side ceiling, not an engine gap — name
-  it honestly when it appears.
-- THE DARK LONG TAIL (carried): prefers-color-scheme CSS-level lever;
-  the dark-cache TTL; the input-island parity under a light real scheme.
-- THE AUTOFILL LONG TAIL (carried): the Jetpack androidx.credentials
-  door (the real Google-password path below API 34 — a size-cost
-  decision for a future round; the system-autofill leg is the honest
-  interim).
-- THE VOICE LONG TAIL (carried): streaming partials; the base model's
-  field read-back now that the noise gate feeds it words.
+- THE BETA34 FIELD RE-TEST (the acceptance list): THE RECEIVE (a
+  send-anywhere link-mode download completes; the diag rides dl
+  prewarm/adopt), THE AD-SKIP (no countdown, no skip tap; the dawin
+  block rides), THE VOICE (speech decodes to text OR the verify line
+  names a wiped truncated set), THE SPLIT (two panes, divider drags,
+  pane tap focuses), THE CONTAINERS (two containers keep two logins
+  side by side), THE WHITE RECTANGLE (early-load scroll in dark mode),
+  THE PW DOOR (pw google filled/nofill names the leg), THE LIGHT AUDIT
+  (the tds count line lands in the diag).
 - THE uBO FOLLOW-UPS (carried): trusted scriptlets, json-prune, the
   SWITCHES pane, $csp.
-- THE PERF LONG TAIL (carried): the sheet-snap particle diet (the
-  ~6MB raster + 1440-cap particles of a sheet close); the 91-tab
-  trimMemory pressure; the second list mirror.
-- THE BREAKTHROUGH QoL CANDIDATES (carried): the command palette,
-  split view, ask-this-page, session rewind, the follow reader,
-  prefetch-on-intent.
-- (carried) THE AUDIT'S REMAINING LOW ITEMS: DownloadEngine's
-  per-attempt cleanup on thrown paths; the 2s warm-latch.
+- THE PERF LONG TAIL (carried): the sheet-snap particle diet, the
+  91-tab trimMemory pressure, the second list mirror.
+- THE QoL CANDIDATES (carried): the command palette, ask-this-page,
+  session rewind, the follow reader, prefetch-on-intent.
+- (carried) DownloadEngine's per-attempt cleanup on thrown paths; the
+  2s warm-latch.

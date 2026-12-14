@@ -4,6 +4,136 @@ Notes for releases published from this repository. Versions before v1.4.10
 were released from the maintainer's earlier private repository — their full
 notes live on the [releases page](https://github.com/arfan1210/bolt-browser-releases/releases).
 
+## [1.4.37-beta34] — 2026-12-15 (THE PREWARM + uBLOCK-TRUTH ROUND: the
+one-time-link download corpse + the ad-skip's delivery half + the voice
+integrity law + the split view + the container tabs + the build-time dark
+canvas + the autofill opt-in + the light-mode residue audit)
+
+### P1 — THE PREWARM LAW (the field: "the issue of failed download arises
+every time I am receiving a file on bolt. Sending works fine")
+- THE CORPSE, root-caused against the LIVE send-anywhere bundle this
+  session (the downloadKey saga, read verbatim from the shipped JS): the
+  single-file receive flow fetches a ONE-TIME presigned URL, triggers it
+  through an anchor click (the WebView fires onDownloadStart), and calls
+  its own completeDownload ~100 ms later — the server retires the link at
+  complete. Desktop Chrome downloads IMMEDIATELY and asks "keep?" after
+  the bytes are already flowing; Bolt asked the save-dialog FIRST and
+  only fetched after the user answered — SECONDS later, against a
+  retired link: 404/403, "failed download arises every time I am
+  receiving a file". THE LAW: the ask route PREWARMS at onDownloadStart —
+  the engine opens the connection NOW and streams into the item's .part
+  while the dialog is open; the confirm ADOPTS the running item (the
+  rename is a field on the item — the part file is keyed by id), a
+  cancel/outside-tap cancels it (removeItem deletes the part). Diag
+  lines: dl prewarm / prewarm-adopt / prewarm-miss / prewarm-drop.
+- Verified live this session: the exact page-side mechanism (the
+  weblink relay-iframe path rides the same door — the prewarm covers
+  both).
+
+### P2 — THE WARM-UP RE-ARM LAW + THE DAWIN BLOCK (the field: "the ads
+in sendanywhere still does not auto skip. Learn from ublock")
+- THE DELIVERY CORPSE: the uBlock scriptlet runtime was verified live
+  (the exact SCRIPTLET_JS_TEMPLATE extracted and run against the exact
+  live-bundle TransferAd mechanism in a real browser — the countdown
+  DIES when the payload actually lands). What failed on the device was
+  DELIVERY: a family whose cosmetic registration built EMPTY while the
+  engine was still parsing (the first load racing the warm-up; the
+  signature cache then held nothing for that family) rode ZERO cosmetic
+  + ZERO scriptlets for the whole SPA session — no later load door ever
+  re-fired for a same-document session. THE LAW: the engine fires
+  on-warm listeners at every load completion; the activity sweeps every
+  live tab (re-arm the family registration + a ONE-SHOT late in-page
+  leg into the current document — the interval override still catches
+  the TransferAd's late-mounted timer), and onPageStarted becomes the
+  every-document arm door (JS-initiated navigations and redirect
+  chains into new families never fired any door before).
+- THE AD-NETWORK HALF: the live bundle names THREE ad stacks on the
+  transfer page — googletag (EasyList), Criteo (EasyList) and DAWIN
+  (vplayer.dawin.tv, the VIDEO ad the field actually waits on) — NO
+  default list carries dawin.tv (verified against the live EasyList:
+  0 hits). ||dawin.tv^ + buysellads join BOLT_SITE_FIXES: the video
+  never loads, the timer never ticks, the skip row never renders — the
+  uBlock state exactly.
+
+### P3 — THE VOICE INTEGRITY LAW (the field: "the voice engine detects
+sound as the waves do change, but it does not form any words or makes
+any text")
+- THE LIVE REPRO: the exact voice.html pipeline (transformers.js
+  3.7.6 + moonshine-base q8, the same code path) was run in a real
+  browser this session and decoded a 4.5 s speech clip PERFECTLY — the
+  pipeline is sound; a never-decoding device names a DEVICE-side
+  corpse, and the prime suspect is a floor-passing TRUNCATED model
+  body (the floor is a minimum: a 36 MB slice of the 42.5 MB decoder
+  passes the 35 MB floor forever, and the ONNX runtime rejects every
+  session build). THE LAW, three legs: the sizes.json manifest ledger
+  (a completed body's EXACT bytes; ready() demands the match when a
+  manifest exists), THE LEGACY VERIFY SWEEP (once per process at
+  prewarm: each un-pinned file's remote total probed, a mismatch wiped
+  so the download offer re-arms, matches pinned), THE DECODE SELF-HEAL
+  (a model-shaped failure wipes the set once per process + the honest
+  toast; the re-download lands a known-good set).
+
+### P4 — THE SPLIT VIEW (the field: "add an option to view 2 tabs in a
+screen like split screen")
+- THE DESIGN: the content pane swaps its single child for a vertical
+  pair container — the CURRENT tab on top, a fresh HOME tab below (a
+  real ordinary tab: it browses, it lives in the tab list). Both
+  halves ride the ORDINARY showTab passes for their full wiring
+  (clients, bridges, listeners, insets — every law applies verbatim),
+  then both views move into the two panes. A draggable 6dp divider
+  resizes the weights (0.2..0.8); a pane tap focuses its tab (the
+  omnibox, the back button and the menus all read activeTab()); any
+  non-pair switch exits split cleanly (both tabs stay alive); the
+  split-aware showTab interception keeps pair members from ever being
+  re-attached out of their panes; the detach sweep is guarded.
+
+### P5 — THE CONTAINER TABS (the field: "I would like to be able to open
+different accounts in different tabs… account A in one and B in other")
+- THE LAW: each container is its own named WebView PROFILE
+  (WebViewCompat.setProfile at construction — the API's own timing law:
+  before anything else touches the view; the profile CREATES on first
+  use and is persistent by name in the WebView's data dir): its own
+  cookie jar, DOM storage and cache, so two tabs of the same site
+  carry two INDEPENDENT logins. Tab.profileId persists in tabs.json
+  (both the legacy and the streaming parser read it); the "New
+  container tab" menu row rotates containers 1..5; feature-gated on
+  MULTI_PROFILE (Chromium 135+ — the field's 158-class build carries
+  it), hidden otherwise; an unsupported build degrades to the default
+  jar honestly.
+
+### P6 — THE BUILD-TIME DARK CANVAS (the field: "the white rectangle
+issue is a bit here during the early loading stage scrolling")
+- THE CORPSE: buildWeb painted every WebView LIGHT at construction
+  while the dark canvas pass (applyWebDark) only re-painted it later at
+  the navigation doors — the window between them is EXACTLY the early
+  load, and an unpainted surface mid-scroll (the renderer's
+  uncommitted regions) painted WHITE RECTANGLES in dark mode. THE LAW:
+  the construction itself resolves the same site-dark truth
+  applyWebDark reads.
+
+### P7 — THE AUTOFILL OPT-IN + THE COMMIT-VERIFY (the field: "the google
+password fill up still does nothing after selecting an account")
+- Every WebView now carries setImportantForAutofill(YES) (API 26+) —
+  the AUTO default reads as NO on several OEM builds and the framework
+  never asks the WebView for its structure. The below-34 Google door
+  (requestAutofill) gains THE COMMIT-VERIFY: ~2.5 s after the picker,
+  the focused login field (Bolt's own frame hooks track it) is probed
+  — a still-empty field names the nofill corpse honestly in the diag
+  and the toast offers the road that always reaches the field (Bolt's
+  own vault).
+
+### P8 — THE LIGHT-MODE RESIDUE AUDIT (the field: "dark text on dark
+background in lightmode… probably some rendering or visual issue as the
+htmls don't carry the same issue")
+- The saved HTMLs are clean — the residue class (beta31's evidence
+  method: a paint state with no DOM evidence) gets its missing
+  evidence channel: once per host per session the finished LIGHT page
+  is probed for dark-text-on-dark-background painted elements in the
+  viewport (bounded: 500 elements / 20 ms) and the count + the first
+  offender's tag.class ride the diag (`light audit <host>
+  darkOnDark=N:tag.cls`). The next report either names the residue
+  (count>0 on a clean DOM = a paint-state corpse) or clears it.
+
 ## [1.4.37-beta33] — 2026-12-14 (THE CASE-TRUTH ROUND: the svg tagName
 corpse + the own-counter guard + the scheme-stub restore + the toggle's
 own re-arm + the voice noise gate + the Send-Anywhere ad-wait kill + the
