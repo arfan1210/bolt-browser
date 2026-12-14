@@ -296,8 +296,8 @@ android {
         // backoff + the ask-first choice + the song search, the pw fill
         // verify + press/gate evidence, the undo-toast thickness law,
         // the 72h list auto-update, the snap evidence lines.
-        versionCode 179
-        versionName "1.4.37-beta32"
+        versionCode 180
+        versionName "1.4.37-beta33"
         // v1.3.73 — THE SIZE LAW (user-set): the base APK must stay super
         // light (≤ 5-6 MB). v1.3.72 shipped ML Kit's bundled OCR models and
         // hit 23.4 MB — that is out of budget. OCR is now on-demand
@@ -403,6 +403,11 @@ android {
         def roboDir = new File('/home/z/my-project/robolectric-deps')
         if (roboDir.isDirectory()) {
             unitTests.all {
+                // v1.4.37-beta33 (P7): the parallel list ladder's peak (live
+                // build + the merging build + the scratch fragments) needs
+                // more than the default test-heap — the suite OOM-killed at
+                // the default 512m (exit 137) with the ladder live.
+                maxHeapSize = '1536m'
                 systemProperty 'maven.repo.local', roboDir.getAbsolutePath()
                 systemProperty 'robolectric.dependency.repo.dir', roboDir.getAbsolutePath()
                 // v1.4.37 wip5: the FETCH falls through to mavenCentral

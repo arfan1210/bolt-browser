@@ -198,6 +198,14 @@ public class FilterEngine {
     /** the build-in-progress (null outside load()). */
     private Build bb;
 
+    // v1.4.37-beta33 (P7) — THE PARALLEL LIST LADDER's keyword channel:
+    // every automaton registration now records (keyword, rule) here (the
+    // scratch-engine merge drains it — see loadInner's ladder). On the
+    // main thread the load() drain feeds the same acBuild the direct
+    // adds used to feed — same order, same automaton, zero behavior
+    // change; a scratch engine's pairs ride home through the merge.
+    private final List<Object[]> acKeywords = new ArrayList<>();
+
     // v1.4.31 — THE LIST GENERATION: bumped at the end of every load() —
     // the cosmetic CSS cache keys on it, so a reloaded list invalidates
     // every cached payload without touching the cache itself.
@@ -365,7 +373,30 @@ public class FilterEngine {
             + "thedailystar.net##[id^=\"js-dfp-tag-\"]\n"
             + "thedailystar.net##.region-header-ads\n"
             + "thedailystar.net##.top-leaderboard\n"
-            + "thedailystar.net##iframe[id^=\"google_ads_iframe\"]\n";
+            + "thedailystar.net##iframe[id^=\"google_ads_iframe\"]\n"
+            // v1.4.37-beta33 (P4) — THE SEND-ANYWHERE AD-WAIT KILL (the
+            // field: "ublock on my laptop automatically hid the ad in
+            // send anywhere and skipped the 5 second ad wait completely.
+            // In bolt it only hides the ad but I still need to wait the 5
+            // seconds and hit skip manually. Make more like ublock").
+            // THE MECHANISM (read from the live send-anywhere bundle,
+            // 2026-12-14): the TransferAd component rides a 1 s
+            // setInterval whose tick arrow carries autoCloseTime
+            // (setInterval(()=>{const n=this.state.time+1;...n>=this.
+            // props.skipOptions.autoCloseTime&&this.onComplete()},1e3))
+            // — the SKIP row only renders once state.time > 0, so killing
+            // that ONE interval reproduces uBlock's state EXACTLY: the
+            // timer never ticks, the skip row never renders, the ad box
+            // stays empty and the transfer proceeds unimpeded (uBlock's
+            // gpt.js block did the same through the googletag.cmd queue
+            // never draining). The TransferAd container hides too (the
+            // cosmetic half).
+            + "send-anywhere.com##.TransferAd\n"
+            + "send-anywhere.com##+js(prevent-setinterval, autoCloseTime)\n"
+            // v1.4.37-beta33 (P1) — the same family on the mirror hosts
+            // (realtimesender and kin ship the same TransferAd widget)
+            + "realtimesender.com##.TransferAd\n"
+            + "realtimesender.com##+js(prevent-setinterval, autoCloseTime)\n";
 
     /** v1.4.37-beta23 (P2) — the four DNS-grade legs (kept as a key set
      *  for the gates' opt-in seeding; beta24's strong-defaults law has
@@ -516,6 +547,12 @@ public class FilterEngine {
                     // the v1.4.20 floor only ever mattered for the empty.)
                     bb = new Build();
                     acBuild = new AhoCorasick();
+                    // v1.4.37-beta33 (P7) — the floor's keyword hygiene: a
+                    // mid-load crash can leave the main-thread channel with
+                    // partial pairs whose rules never joined the floor's
+                    // buckets — an automaton orphan would block by itself.
+                    // The floor parse starts from a clean channel.
+                    acKeywords.clear();
                     Prefs pf = Prefs.get(c);
                     if (pf.listEnabled("peterlowe"))
                         parse(builtinList(c, pf, "peterlowe"), "Peter Lowe");
@@ -527,6 +564,18 @@ public class FilterEngine {
         if (done != null) {
             try {
                 if (acBuild == null) acBuild = new AhoCorasick();
+                // v1.4.37-beta33 (P7) — THE KEYWORD DRAIN: the parse path
+                // records (keyword, rule) pairs instead of registering the
+                // automaton mid-parse — the scratch-engine ladder needs the
+                // pairs (the merge feeds the ONE automaton), and the main-
+                // thread parses ride the same channel (same order, same
+                // automaton — the registered set is identical).
+                try {
+                    for (Object[] pr : acKeywords) {
+                        acBuild.add((String) pr[0], pr[1]);
+                    }
+                } catch (Throwable ignored) {}
+                acKeywords.clear();
                 acBuild.build();
                 ac = acBuild;
             } catch (Throwable ignored) {}
@@ -631,54 +680,46 @@ public class FilterEngine {
             // FIRST so the AAK's 149 generic nag-wall selectors always sit
             // at the head of the budgeted generic sheet (a stealth leg cut
             // by a size budget would be a dead list).
+            // v1.4.37-beta33 (P7) — THE PARALLEL LIST LADDER (the field's
+            // warm-up evidence: "filters ready rules=663097 ms=8880"…
+            // 39776 — 9-40 s of sequential parse on the low-end device
+            // while the first-run fetch already proved the lists arrive in
+            // parallel). THE LAW: the list jobs parse on a small worker
+            // pool (<= 3), each into its OWN throwaway scratch
+            // FilterEngine — the parse methods are instance-methods writing
+            // per-instance containers, so a scratch engine IS a private
+            // fragment with ZERO signature changes (the pinned parse
+            // shapes stay verbatim); the workers are work-stealing over the
+            // job list, and the SEQUENTIAL MERGE folds the fragments in
+            // the EXACT list order (the parse-order law survives: the
+            // generic sheet's LinkedHashSet order, the host-bucket rule
+            // order, the catchAll order — byte-for-byte the sequential
+            // parse's containers). A job list under 3 lists (or a single-CPU
+            // device) keeps the sequential path — the ladder only ever
+            // speeds up the many-list loads.
+            java.util.List<Object[]> jobs = new ArrayList<>();   // {text, source} in parse order
             if (p.listEnabled("antiafk"))
-                parse(builtinList(c, p, "antiafk"), "Anti-adblock killer");
+                jobs.add(new Object[]{builtinList(c, p, "antiafk"), "Anti-adblock killer"});
             if (p.listEnabled("easylist"))
-                parse(builtinList(c, p, "easylist"), "EasyList");
+                jobs.add(new Object[]{builtinList(c, p, "easylist"), "EasyList"});
             if (p.listEnabled("easyprivacy"))
-                parse(builtinList(c, p, "easyprivacy"), "EasyPrivacy");
-            // v1.4.37-beta22 (P1) — THE DOWNLOADED BUILT-INS: the six big
-            // lists left the APK (the size round; see DOWNLOADED_DEFAULTS)
-            // — builtinList() prefers filtersDir/builtin_<key>.txt (the
-            // first-run fetch + "Update all" both write it) and falls to
-            // the asset only where one still rides the APK (peterlowe).
-            // v1.4.37-beta21 (P2) — THE DNS-GRADE BUNDLE (the beta21 note:
-            // five more lists shipped BUNDLED + DEFAULT ON — the host-root
-            // shapes the path-oriented EasyList family cannot give;
-            // measured JVM: 446/482 = 92.5% of superadblocktest's probe
-            // hosts on all three of its own path shapes; ProbeHostsGateTest
-            // pins the same bar over the downloaded set):
-            //   peterlowe — the classic host-root ad-server list (STILL
-            //     the bundled offline floor);
-            //   agmobile — AdGuard Mobile Ads (the applovin/unityads/vungle
-            //     SDK family the web-centric lists never carry);
-            //   agurltrack — AdGuard URL Tracking (the redirect/tracking
-            //     param family);
-            //   hzpro — HaGeZi's Multi PRO, the DNS-blocklist world's own
-            //     recommended tier, ABP format (234,969 pure ||host^ rules
-            //     — exactly the DNS-blocker shape, without the DNS);
-            //   agcookie — AdGuard Cookie Notices (the consent-platform
-            //     family: onetrust/cookiebot/usercentrics).
+                jobs.add(new Object[]{builtinList(c, p, "easyprivacy"), "EasyPrivacy"});
+            // (the DNS-GRADE BUNDLE + catalog + custom-list notes stay —
+            // the ladder carries the same lists the sequential walk did)
             if (p.listEnabled("peterlowe"))
-                parse(builtinList(c, p, "peterlowe"), "Peter Lowe");
+                jobs.add(new Object[]{builtinList(c, p, "peterlowe"), "Peter Lowe"});
             if (p.listEnabled("agmobile"))
-                parse(builtinList(c, p, "agmobile"), "AdGuard Mobile ads");
+                jobs.add(new Object[]{builtinList(c, p, "agmobile"), "AdGuard Mobile ads"});
             if (p.listEnabled("agurltrack"))
-                parse(builtinList(c, p, "agurltrack"), "AdGuard URL tracking");
+                jobs.add(new Object[]{builtinList(c, p, "agurltrack"), "AdGuard URL tracking"});
             if (p.listEnabled("hzpro"))
-                parse(builtinList(c, p, "hzpro"), "HaGeZi Multi PRO");
+                jobs.add(new Object[]{builtinList(c, p, "hzpro"), "HaGeZi Multi PRO"});
             if (p.listEnabled("agcookie"))
-                parse(builtinList(c, p, "agcookie"), "AdGuard Cookie notices");
-            // v1.4.37-beta18 (P5) — THE DOWNLOAD-ONLY BUILT-IN SLOTS (the
-            // Brave model: a catalog, not a payload): Peter Lowe's classic
-            // host list + the uBO quick fixes ride DEFAULT OFF — one tap
-            // in Filter Lists downloads them into the filtersDir (the
-            // built-in update path with per-key size guards); no bundled
-            // asset grows the APK. listEnabled's 2-arg form carries the
-            // default (the two bundled lists keep their default-on).
+                jobs.add(new Object[]{builtinList(c, p, "agcookie"), "AdGuard Cookie notices"});
             for (String[] cat : DOWNLOAD_CATALOG) {
                 if (p.listEnabled(cat[0], false))
-                    parse(builtinDownload(c, p, cat[0], Long.parseLong(cat[3])), cat[1]);
+                    jobs.add(new Object[]{
+                            builtinDownload(c, p, cat[0], Long.parseLong(cat[3])), cat[1]});
             }
             // custom downloaded lists
             try {
@@ -687,9 +728,132 @@ public class FilterEngine {
                     org.json.JSONObject o = custom.optJSONObject(i);
                     if (o == null || !o.optBoolean("enabled", true)) continue;
                     java.io.File f = new File(p.filtersDir(), o.optString("file"));
-                    if (f.exists()) parse(Fx.readText(f), o.optString("name"));
+                    if (f.exists()) jobs.add(new Object[]{Fx.readText(f), o.optString("name")});
                 }
             } catch (Throwable ignored) {}
+            int lanes = Math.max(1, Math.min(3,
+                    Runtime.getRuntime().availableProcessors() / 2));
+            // v1.4.37-beta33 (P7) — THE LOW-RAM LANE GUARD: the ladder's
+            // peak holds the live build + the merging build + the scratch
+            // fragments; a small-memory device (the field's 2 GB / 91-tab
+            // phone already trims at level 80) gets 2 lanes instead of 3 —
+            // the parse still rides parallel, the transient halved.
+            try {
+                android.app.ActivityManager am = (android.app.ActivityManager)
+                        c.getSystemService(Context.ACTIVITY_SERVICE);
+                if (am != null && am.getMemoryClass() < 128) lanes = Math.min(lanes, 2);
+            } catch (Throwable ignored) {}
+            if (jobs.size() >= 3 && lanes > 1) {
+                final FilterEngine[] frags = new FilterEngine[jobs.size()];
+                final java.util.concurrent.atomic.AtomicInteger cursor =
+                        new java.util.concurrent.atomic.AtomicInteger(0);
+                final java.util.List<Object[]> theJobs = jobs;
+                Thread[] pool = new Thread[lanes];
+                for (int t = 0; t < lanes; t++) {
+                    pool[t] = new Thread(() -> {
+                        while (true) {
+                            int jx = cursor.getAndIncrement();
+                            if (jx >= theJobs.size()) return;
+                            try {
+                                FilterEngine sc = new FilterEngine();
+                                sc.bb = new Build();
+                                sc.acBuild = new AhoCorasick();
+                                sc.parse((String) theJobs.get(jx)[0],
+                                        (String) theJobs.get(jx)[1]);
+                                frags[jx] = sc;
+                            } catch (Throwable ignored) {}
+                        }
+                    }, "bolt-filters-" + t);
+                    pool[t].setDaemon(true);
+                    pool[t].start();
+                }
+                for (Thread w : pool) {
+                    try { w.join(); } catch (Throwable ignored) {}
+                }
+                // the sequential merge — the exact list order, the exact
+                // containers a sequential parse would have built
+                for (int jx = 0; jx < frags.length; jx++) {
+                    FilterEngine sc = frags[jx];
+                    if (sc != null) mergeFragment(sc);
+                }
+            } else {
+                for (Object[] job : jobs) {
+                    parse((String) job[0], (String) job[1]);
+                }
+            }
+        }
+    }
+
+    /** v1.4.37-beta33 (P7) — THE FRAGMENT MERGE: fold a scratch engine's
+     *  containers into THIS build (the parallel list ladder's second
+     *  half). Every container of the sequential parse has an exact merge
+     *  here; the order-sensitive ones (the generic sheet's LinkedHashSet,
+     *  the per-host rule lists, the catchAll lists, the proc/script
+     *  globals) merge in the fragment's own insertion order, and the
+     *  fragments themselves arrive in list order — the merged containers
+     *  are byte-for-byte the sequential parse's. */
+    private void mergeFragment(FilterEngine sc) {
+        try {
+            if (sc == null) return;
+            Build o = sc.bb;
+            if (o == null) {
+                try { sc.acKeywords.clear(); } catch (Throwable ignored) {}
+                return;
+            }
+            mergeBuckets(bb.block, o.block);
+            mergeBuckets(bb.allow, o.allow);
+            mergeBuckets(bb.popups, o.popups);
+            bb.importantBlocks.addAll(o.importantBlocks);
+            bb.redirects.addAll(o.redirects);
+            bb.globalSelectors.addAll(o.globalSelectors);
+            mergeStrLists(bb.hostSelectors, o.hostSelectors);
+            mergeStrLists(bb.negSelectors, o.negSelectors);
+            bb.scriptGlobal.addAll(o.scriptGlobal);
+            mergeArrLists(bb.scriptHost, o.scriptHost);
+            bb.cosmeticExcGlobal.addAll(o.cosmeticExcGlobal);
+            mergeStrLists(bb.cosmeticExcHost, o.cosmeticExcHost);
+            bb.elemhideHosts.addAll(o.elemhideHosts);
+            bb.generichideHosts.addAll(o.generichideHosts);
+            bb.specifichideHosts.addAll(o.specifichideHosts);
+            bb.procGlobal.addAll(o.procGlobal);
+            mergeArrLists(bb.procHost, o.procHost);
+            try {
+                for (Object[] pr : sc.acKeywords) {
+                    acKeywords.add(pr);
+                }
+            } catch (Throwable ignored) {}
+            // the scratch is garbage after the merge — drop its references
+            sc.bb = null;
+            sc.acKeywords.clear();
+        } catch (Throwable ignored) {}
+    }
+
+    /** merge one rule bucket: the per-host lists concat (later-list rules
+     *  append after earlier-list rules, exactly the sequential order) and
+     *  the catchAll list appends; the count sums. */
+    private static void mergeBuckets(Buckets into, Buckets from) {
+        into.count += from.count;
+        for (Map.Entry<String, List<NetRule>> e : from.byHost.entrySet()) {
+            into.byHost.computeIfAbsent(e.getKey(), k -> new ArrayList<>()).addAll(e.getValue());
+        }
+        into.catchAll.addAll(from.catchAll);
+    }
+
+    /** merge Map<String, List<String>> containers (the host selectors,
+     *  negSelectors, cosmetic exception hosts). */
+    private static void mergeStrLists(Map<String, List<String>> into,
+            Map<String, List<String>> from) {
+        for (Map.Entry<String, List<String>> e : from.entrySet()) {
+            into.computeIfAbsent(e.getKey(), k -> new ArrayList<>()).addAll(e.getValue());
+        }
+    }
+
+    /** merge Map<String, List<String[]>> containers (the scriptlet and
+     *  procedural per-host maps). */
+    private static void mergeArrLists(Map<String, List<String[]>> into,
+            Map<String, List<String[]>> from) {
+        for (Map.Entry<String, List<String[]>> e : from.entrySet()) {
+            into.computeIfAbsent(e.getKey(), k -> new ArrayList<>()).addAll(e.getValue());
         }
     }
 
@@ -1527,10 +1691,10 @@ public class FilterEngine {
             if (hostKey != null) {
                 bb.popups.byHost.computeIfAbsent(hostKey, k -> new ArrayList<>()).add(r);
             } else if (r.plainKind != PLAIN_NONE) {
-                acBuild.add(r.plain, r);
+                acKeywords.add(new Object[]{r.plain, r});
             } else {
                 String token = firstLiteralToken(p);
-                if (token != null) acBuild.add(token, r);
+                if (token != null) acKeywords.add(new Object[]{token, r});
                 else bb.popups.catchAll.add(r);
             }
             return;
@@ -1548,10 +1712,10 @@ public class FilterEngine {
             if (hostKey != null) {
                 bb.popups.byHost.computeIfAbsent(hostKey, k -> new ArrayList<>()).add(r);
             } else if (r.plainKind != PLAIN_NONE) {
-                acBuild.add(r.plain, r);
+                acKeywords.add(new Object[]{r.plain, r});
             } else {
                 String token = firstLiteralToken(p);
-                if (token != null) acBuild.add(token, r);
+                if (token != null) acKeywords.add(new Object[]{token, r});
                 else bb.popups.catchAll.add(r);
             }
         }
@@ -1561,10 +1725,10 @@ public class FilterEngine {
             // each parent domain
             b.byHost.computeIfAbsent(hostKey, k -> new ArrayList<>()).add(r);
         } else if (r.plainKind != PLAIN_NONE) {
-            acBuild.add(r.plain, r);          // the literal body is the keyword
+            acKeywords.add(new Object[]{r.plain, r});          // the literal body is the keyword
         } else {
             String token = firstLiteralToken(p);
-            if (token != null) acBuild.add(token, r);   // regex rule: literal token rides the automaton
+            if (token != null) acKeywords.add(new Object[]{token, r});   // regex rule: literal token rides the automaton
             else b.catchAll.add(r);
         }
     }

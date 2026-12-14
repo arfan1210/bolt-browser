@@ -429,8 +429,20 @@ public final class TunnelBlock {
             try {
                 if (sLogged.add(host)) {
                     try {
-                        Diag.log(appCtx, "tunnel refuse host=" + Fx.diagHost(
-                                "https://" + host + "/"));
+                        // v1.4.37-beta33 (P1) — THE FULL-HOST EVIDENCE (the
+                        // Send Anywhere round's lesson): the old line rode
+                        // Fx.diagHost (BASE DOMAIN + path hash) — a
+                        // cloudfront refusal named only "cloudfront.net",
+                        // and the SUBDOMAIN (the actual refused distribution
+                        // — an ad host or a file relay) was LOST FOREVER.
+                        // A refused CONNECT's full host IS the evidence (an
+                        // ad/relay host carries no secret), so the line now
+                        // names it verbatim with the base-domain tag riding
+                        // beside — the next "transfer dies after a few KB"
+                        // report reads exactly which host was refused.
+                        Diag.log(appCtx, "tunnel refuse host=" + host
+                                + " base=" + Fx.diagHost(
+                                        "https://" + host + "/"));
                     } catch (Throwable ignored) {}
                 }
                 try {

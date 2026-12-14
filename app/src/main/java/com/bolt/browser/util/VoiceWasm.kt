@@ -938,7 +938,24 @@ object VoiceWasm {
     /** THE CAPTURE: 16 kHz mono PCM16 through AudioRecord — the model's
      *  own sample rate (no resample, no codec roulette). [onLevel] rides
      *  the UI thread (0..100, the overlay's pulse); stop() returns the
-     *  WAV bytes (or null when nothing was captured). */
+     *  WAV bytes (or null when nothing was captured).
+     *  v1.4.37-beta33 (P2) — THE NOISE-GATE LAW (the field: "the voice
+     *  engine probably has a lot of noise as when I don't speak, still
+     *  there is a wave form. As a result I don't get any result at all —
+     *  like no text is formed to search"). THE CORPSE: the waveform drew
+     *  the RAW RMS (mic self-noise + ambient + AGC pumping reads 50-300
+     *  even in silence), so the wave always moved AND the decoder got
+     *  fed pure noise (a garbage-in-garbage-out decode — no text). THE
+     *  LAW, three legs: (1) THE ADAPTIVE FLOOR — a running ambient floor
+     *  (decays toward every quiet chunk, drifts up slowly) and the wave
+     *  draws RMS-ABOVE-FLOOR (silence now reads FLAT, the wave moves only
+     *  for speech); (2) THE SPEECH SEEN FLAG — a chunk above floor*2.5+120
+     *  marks real speech: stop() with NO speech seen answers null (the
+     *  honest "Didn't hear you — no decode burn") and the live-caption
+     *  beat only fires around speech (noise-only beats never burn the
+     *  pipe); (3) THE TRIM — the returned WAV keeps the speech region
+     *  with 240 ms pads (leading/trailing noise drops out — the decoder
+     *  sees words, not room). */
     class Capture(private val onLevel: (Int) -> Unit,
                  private val onLive: ((ByteArray) -> Unit)? = null) {
         private var rec: AudioRecord? = null
@@ -946,6 +963,12 @@ object VoiceWasm {
         @Volatile private var running = false
         private val buf = ByteArrayOutputStream()
         private var lastLive = 0L
+        // v1.4.37-beta33 (P2) — the noise-gate state: the adaptive ambient
+        // floor, the speech-seen flag, the last speech stamp (the wave + the
+        // live beat + the stop verdict all read the GATED values)
+        @Volatile private var noiseFloor = 240.0
+        @Volatile private var speechSeen = false
+        @Volatile private var lastSpeechAt = 0L
 
         fun start(ctx: Context): Boolean {
             if (running) return true
@@ -1000,6 +1023,24 @@ object VoiceWasm {
                             }
                             synchronized(buf) { buf.write(b) }
                             val now = android.os.SystemClock.uptimeMillis()
+                            // v1.4.37-beta33 (P2) — THE ADAPTIVE FLOOR +
+                            // THE SPEECH GATE (the noise-gate law's live
+                            // half): the floor decays toward every quiet
+                            // chunk (a floor only silence can lower) and
+                            // drifts up toward a louder room so the
+                            // baseline re-tracks; a chunk above
+                            // floor*2.5+120 marks speech (the wave and the
+                            // live beat read the GATED values from here).
+                            val rms = Math.sqrt(sum.toDouble() / n)
+                            if (rms < noiseFloor) {
+                                noiseFloor = 0.7 * noiseFloor + 0.3 * rms
+                            } else {
+                                noiseFloor = Math.min(noiseFloor + 0.001, rms * 0.9)
+                            }
+                            if (rms > noiseFloor * 2.5 + 120.0) {
+                                speechSeen = true
+                                lastSpeechAt = now
+                            }
                             // v1.4.37-beta30 (P6) — the LIVE-CAPTION PUMP:
                             // v1.4.37-beta31 (P4) — THE 1 s BEAT (the
                             // field: "I want to see what I said added
@@ -1009,16 +1050,22 @@ object VoiceWasm {
                             // conversational cadence, not lecture cadence;
                             // a busy pipe still skips (a caption may lag a
                             // beat, never delay the word).
+                            // v1.4.37-beta33 (P2) — the beat fires only
+                            // around REAL speech (now-lastSpeech < 2.5 s —
+                            // a noise-only second never burns a decode).
                             if (onLive != null && now - lastLive > 1000
-                                    && buf.size() >= 16_000 * 2) {
+                                    && buf.size() >= 16_000 * 2
+                                    && now - lastSpeechAt < 2500) {
                                 lastLive = now
                                 val snap = synchronized(buf) { buf.toByteArray() }
                                 try { onLive?.invoke(snap) } catch (x2: Throwable) {}
                             }
                             if (now - lastUi > 120) {
                                 lastUi = now
-                                val rms = Math.sqrt(sum.toDouble() / n)
-                                val lvl = (rms / 60.0).coerceIn(0.0, 1.0)
+                                // the wave draws RMS-ABOVE-FLOOR (silence
+                                // reads FLAT — the field's own ask)
+                                val lvl = ((rms - noiseFloor) / 650.0)
+                                        .coerceIn(0.0, 1.0)
                                 main.post { onLevel((lvl * 100).toInt()) }
                             }
                         }
@@ -1033,7 +1080,12 @@ object VoiceWasm {
         }
 
         /** stop the mic and return the WAV (null when under ~0.3 s of
-         *  audio — a tap, not a phrase). */
+         *  audio — a tap, not a phrase — or when THE NOISE GATE never saw
+         *  speech: v1.4.37-beta33 (P2), the honest no-burn answer for a
+         *  silence-only capture — the field's "wave form moves but no
+         *  text is formed" was pure noise fed to the decoder). The body
+         *  TRIMS to the speech region (a 100 ms-RMS envelope, a speech
+         *  mask, 240 ms pads) so the decoder sees words, not room. */
         fun stop(): ByteArray? {
             running = false
             try { thread?.join(1500) } catch (_: Throwable) {}
@@ -1042,7 +1094,61 @@ object VoiceWasm {
             val pcm: ByteArray
             synchronized(buf) { pcm = buf.toByteArray() }
             if (pcm.size < 16_000 * 2 * 3 / 10) return null   // <0.3 s
-            return wav(pcm)
+            if (!speechSeen) return null   // the noise gate: no decode burn
+            val trimmed = trimSpeech(pcm)
+            return wav(trimmed)
+        }
+
+        /** v1.4.37-beta33 (P2) — THE SPEECH TRIM (the noise-gate law's
+         *  decode half): a 100 ms-envelope over the PCM, a speech mask
+         *  (frame RMS > floor*2.5+120 where floor = the envelope's 10th
+         *  percentile — the ambient), the speech region + 240 ms pads.
+         *  All-speech or trim-failure keeps the whole capture (the honest
+         *  fallback — never a shorter-than-spoken answer). */
+        private fun trimSpeech(pcm: ByteArray): ByteArray {
+            try {
+                val sr = 16_000
+                val frame = sr / 10   // 100 ms in samples
+                val nFrames = pcm.size / 2 / frame
+                if (nFrames < 4) return pcm
+                val env = DoubleArray(nFrames)
+                for (f in 0 until nFrames) {
+                    var sum = 0.0
+                    val base = f * frame
+                    for (i in 0 until frame) {
+                        val lo = pcm[(base + i) * 2].toInt() and 0xff
+                        val hi = pcm[(base + i) * 2 + 1].toInt() and 0xff
+                        val v = lo or (hi shl 8)
+                        val s = if (v >= 32768) v - 65536 else v
+                        sum += (s * s).toDouble()
+                    }
+                    env[f] = Math.sqrt(sum / frame)
+                }
+                val sorted = env.copyOf().also { it.sort() }
+                val floor = sorted[(sorted.size * 0.1).toInt()
+                        .coerceIn(0, sorted.size - 1)]
+                val gate = floor * 2.5 + 120.0
+                var first = -1
+                var last = -1
+                for (f in 0 until nFrames) {
+                    if (env[f] > gate) {
+                        if (first < 0) first = f
+                        last = f
+                    }
+                }
+                if (first < 0) return pcm
+                val padFrames = 3   // ~240 ms (3 x 100 ms)
+                val f0 = (first - padFrames).coerceAtLeast(0)
+                val f1 = (last + 1 + padFrames).coerceAtMost(nFrames)
+                val s0 = f0 * frame * 2
+                val s1 = f1 * frame * 2
+                if (s0 <= 0 && s1 >= pcm.size) return pcm
+                val out = ByteArray(s1 - s0)
+                System.arraycopy(pcm, s0, out, 0, out.size)
+                return out
+            } catch (_: Throwable) {
+                return pcm
+            }
         }
 
         fun cancel() {

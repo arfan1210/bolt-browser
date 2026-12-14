@@ -4,6 +4,165 @@ Notes for releases published from this repository. Versions before v1.4.10
 were released from the maintainer's earlier private repository — their full
 notes live on the [releases page](https://github.com/arfan1210/bolt-browser-releases/releases).
 
+## [1.4.37-beta33] — 2026-12-14 (THE CASE-TRUTH ROUND: the svg tagName
+corpse + the own-counter guard + the scheme-stub restore + the toggle's
+own re-arm + the voice noise gate + the Send-Anywhere ad-wait kill + the
+full-host tunnel evidence + the parallel list ladder + the show-side
+defer + the pw gate's launch guard + the page-side score read-back)
+
+### P1 — THE CASE-TRUTH LAW (the golden corpse; the field: "the dark mode
+hides the hamburger menu — the 3 bar menu in tds on the top right is not
+visible at all or very thin in dark mode")
+- THE CORPSE, verified against the live thedailystar.net DOM in a
+  headless browser this session: `el.tagName` for an SVG-namespace
+  element in an HTML document is THE CASE IT WAS WRITTEN IN — `svg`,
+  lowercase, on every real-world page — while every comparison in the
+  dark engine read `=== 'SVG'` (UPPERCASE). The entire svg-specific law
+  family shipped since beta27 (monoOf's SVG branch, the svgTextDark
+  wordmark ride, the beta32 child-stroke truth, the child-hairline
+  2px bump, the walk's media census, the rescue, the deferred
+  re-evaluation) was DEAD CODE for lowercase svgs: monoOf fell through
+  to `return false`, every svg was classed CONTENT, kept the media
+  counter-filter at face value — its dark navy strokes (the
+  dailystar hamburger's `#040D33`) on the inverted dark page,
+  INVISIBLE. THE LAW: every tag comparison in the dark walk reads
+  `(el.tagName||'').toUpperCase()` — HTML elements are uppercase
+  already (zero change), the svg family finally speaks. THE LIVE
+  VERIFICATION: the hamburger svg classed `__boltIC`, the computed
+  filter `none`, the page-level inversion flowing through it — the
+  census's `mono` counter reads 11 on a page where it read 0 forever.
+
+### P2 — THE OWN-COUNTER SIGNATURE (the hamburger corpse's second half)
+- The walk's filter guard ("never clobber a site's own filter") also
+  read `cs.filter !== 'none'` on the tag-level media counter Bolt's
+  OWN sheet pins on every svg/img/… — `contrast(0.9524)
+  hue-rotate(-180deg) invert(1)` — and RETURNED before the IC ride
+  could ever class a glyph. THE LAW: the counter's exact serialized
+  string is a named constant (CFLIP); the guard exempts it — Bolt's
+  own counter passes, a site's own filter still guards.
+
+### P3 — THE LIGHT-MODE RESIDUE's remaining homes (the field: "the light
+mode shows dark text on dark background")
+- THE SCHEME-STUB RESTORE: `darkSchemeJs` stubbed
+  `window.matchMedia('(prefers-color-scheme: dark)')` to answer
+  `matches:true` while dark is ON — and the stub OUTLIVED every
+  toggle (the live document kept answering dark forever; a site with
+  a JS-driven theme re-reading it after an OFF toggle darkens itself
+  under a light page state). The real function is saved
+  (`window.__boltMM`) the moment the stub arms; `darkClearJs` swaps
+  it back and drops both markers. THE TOGGLE'S OWN RE-ARM: the
+  beta32 stale-script kill only ever fired at the NEXT LOAD DOOR —
+  the per-site toggle AND the global sweep now re-arm the family's
+  doc-start registration ON THE SPOT (the payload rebuild reads the
+  live dark state; the signature change removes the stale ON-era
+  script immediately — no fresh document between the toggle and the
+  next navigation can re-inject the dark preseed).
+
+### P4 — THE NOISE-GATE LAW (the field: "the voice engine probably has a
+lot of noise as when I don't speak, still there is a wave form. As a
+result I don't get any result at all — like no text is formed to search")
+- THE CORPSE: the waveform drew the RAW RMS (mic self-noise + ambient
+  + AGC pumping reads 50-300 in silence) — the wave always moved AND
+  the decoder was fed pure noise (garbage in, no text out). THE LAW,
+  three legs: (1) the ADAPTIVE FLOOR — a running ambient floor
+  (decays toward every quiet chunk, drifts up toward louder rooms)
+  and the wave draws RMS-ABOVE-FLOOR — silence reads FLAT, the wave
+  moves only for speech; (2) the SPEECH-SEEN FLAG — a chunk above
+  `floor*2.5+120` marks real speech: a capture with NO speech seen
+  answers null (the honest "didn't hear you", no decode burn) and
+  the live-caption beat fires only around speech (a noise-only
+  second never burns the pipe); (3) THE TRIM — the returned WAV
+  keeps the speech region with 240ms pads (a 100ms-RMS envelope +
+  a 10th-percentile ambient floor define the mask) — the decoder
+  sees words, not room.
+
+### P5 — THE AD-WAIT KILL (the field: "ublock on my laptop automatically
+hid the ad in send anywhere and skipped the 5 second ad wait completely.
+In bolt it only hides the ad but I still need to wait the 5 seconds and
+hit skip manually. Make more like ublock")
+- THE MECHANISM, read from the live send-anywhere bundle: the
+  TransferAd component's countdown rides a 1s `setInterval` whose
+  tick arrow carries `autoCloseTime`; the SKIP row only renders once
+  `state.time > 0` — so killing that ONE interval reproduces uBlock's
+  state exactly (the timer never ticks, the skip row never renders,
+  the ad box stays empty, the transfer proceeds). THE LAW: the
+  engine's own site-fix set carries
+  `send-anywhere.com##+js(prevent-setinterval, autoCloseTime)` +
+  `send-anywhere.com##.TransferAd` (the container hides too), and the
+  mirror host (realtimesender.com) rides the same family — parsed at
+  every engine load, never shadowed by a list download.
+
+### P6 — THE FULL-HOST EVIDENCE (the Send-Anywhere transfer hunt)
+- The round's diagnosis lesson: the tunnel refusal line rode
+  `Fx.diagHost` (base domain + path hash) — the refused cloudfront
+  distribution named only `cloudfront.net` and the SUBDOMAIN (the
+  actual evidence — an ad host or a file relay) was lost forever.
+  THE LAW: the refuse line names the FULL CONNECT host verbatim with
+  the base-domain tag beside it. (The refused `d5nxst8fruw4z
+  .cloudfront.net` this session turned out to be the page's AD host
+  — correctly blocked; the transfer's few-KB death stays under
+  investigation with the new evidence line riding every report.)
+
+### P7 — THE PARALLEL LIST LADDER (the field's warm-up evidence:
+"filters ready rules=663097 ms=8880"…"39776" — 9-40s of sequential
+parse on the low-end device)
+- THE LAW: the list jobs parse on a <= 3-lane worker pool, each into
+  its OWN throwaway scratch FilterEngine — the parse methods are
+  instance-confined, so a scratch engine IS a private fragment with
+  zero signature changes (the pinned parse shapes stay verbatim).
+  The workers are work-stealing over the job list; the SEQUENTIAL
+  MERGE folds the fragments in the EXACT list order (the parse-order
+  law survives: the generic sheet's LinkedHashSet order, the
+  per-host rule order, the catchAll order — byte-for-byte the
+  sequential parse's containers). The automaton keywords ride the
+  new `acKeywords` channel through the load() drain; the crash floor
+  starts from a clean channel. A job list under 3 lists (or a
+  single-CPU device) keeps the sequential path. MEASURED on this
+  JVM: the seeded default set parses in 1.6s (358,695 rules) with
+  the ladder live.
+
+### P8 — THE SHOW-SIDE DEFER (the field: "there are some flashes of the
+white rectangle while scrolling")
+- The beta32 deferred-inset law only covered the scroll-driven HIDE;
+  the scroll-up SHOW still shrank the WebView MID-FLING (the bars
+  re-claimed their strips + one resize pass under fling pressure).
+  THE LAW: the scroll-driven show keeps the bars' own arrival
+  immediate (they slide in OVER the content, Chrome-like) and defers
+  the WebView shrink to scroll-idle — the deferral owns BOTH
+  directions now; the single resize lands when the main thread is
+  quiet.
+
+### P9 — THE GATE'S OWN LAUNCH GUARD (the field: "The password fill in
+from google still does not work. I tap to fill the account and password
+but nothing happens, even after multiple tries")
+- THE CORPSE: `startActivityForResult` on the confirm-credential
+  intent can THROW on OEM builds (ActivityNotFoundException /
+  SecurityException) — the outer catch swallowed it WHOLE: no
+  prompt, no fill, no diag (the tap died in silence every try; the
+  field's log ends at `pw fill gate=prompt` with nothing after).
+  THE LAW: the launch rides its own guard — a throw runs the waiting
+  action DIRECTLY (fail-open: the user's explicit tap owns the
+  intent) and names the leg (`pw fill gate=launch-fail why=…`); a
+  cancel now leaves its own line + toast (never silent again).
+- THE BELOW-34 LEG: the "Use Google-saved password" chip appeared on
+  API 34+ only — the user's Android 10 device never saw it. The chip
+  now shows on API 26+; below 34 the tap FORCES the system autofill
+  (`AutofillManager.requestAutofill` on the focused WebView) — the
+  framework's own picker surfaces the device provider's saved
+  logins; the diag names the leg.
+
+### P10 — THE PAGE-SIDE SCORE READ-BACK (the field: "Adblock-tester.com
+still gives 78 out of 100 only")
+- The engine-side tester-probe line already names the ENGINE's
+  verdicts (all blocked on this build — the JVM probe drives the
+  REAL parallel-loaded engine: every one of the 16 probe URLs
+  blocks, the cosmetic sheet rides). The gap lives in the PAGE's own
+  measurement — THE LAW: ~6s after the tester family loads, the
+  page's OWN score + its failed/likely-failed rows ride the diag
+  (`tester page score=N fail[0]=…`) — the next "the score reads N"
+  report names the exact lost points (a GA leg the page itself cannot
+  pass, a visibility check, a timing window) instead of one number.
+
 ## [1.4.37-beta32] — 2026-12-14 (THE RESIDUE ROUND: the voice model-name
 corpse + the stale-script kill + the stroke-truth law + the element dark
 picker + the engine's own site fixes + the deferred-inset law + the

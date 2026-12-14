@@ -4328,6 +4328,22 @@ public class BrowserActivity extends AppCompatActivity {
                         else {
                             t.web.evaluateJavascript(
                                     MediaHook.darkClearJs(), null);
+                            // v1.4.37-beta33 (P3) — THE TOGGLE'S OWN RE-ARM
+                            // (the light-mode residue's fourth home): the
+                            // stale-script kill only ever fired at the NEXT
+                            // LOAD DOOR — after an OFF toggle the doc-start
+                            // registration still carried the ON-era payload
+                            // (scheme ask + dark preseed), so every fresh
+                            // document between the toggle and the next load
+                            // door re-injected the dark preseed before first
+                            // paint (the commit clear then raced it). THE
+                            // LAW: the toggle itself re-arms the family's
+                            // registration NOW — the payload rebuild reads
+                            // the LIVE dark state, the signature change
+                            // removes the stale script immediately.
+                            try {
+                                armCosmeticDocStart(t.web, t.url);
+                            } catch (Throwable ignored) {}
                             // v1.4.37-beta31 (P3) — THE POST-CLEAR VERIFY:
                             // a second clear ~350 ms later on the SAME tab.
                             // THE CORPSE (the field's OFF-state PDFs: the
@@ -4389,6 +4405,15 @@ public class BrowserActivity extends AppCompatActivity {
                         } else {
                             t.web.evaluateJavascript(
                                     MediaHook.darkClearJs(), null);
+                            // v1.4.37-beta33 (P3) — THE TOGGLE'S OWN RE-ARM
+                            // (the sweep's dark-OFF half): same law as the
+                            // per-site toggle — the global sweep re-arms
+                            // every live tab's doc-start registration on the
+                            // spot, so the stale ON-era preseed/script dies
+                            // NOW, not at the next load door.
+                            try {
+                                armCosmeticDocStart(t.web, t.url);
+                            } catch (Throwable ignored) {}
                             // v1.4.37-beta32 (P3) — THE SWEEP'S OWN VERIFY:
                             // the site-toggle path has carried the beta31
                             // post-clear second pass since P3; the GLOBAL
@@ -5973,8 +5998,32 @@ public class BrowserActivity extends AppCompatActivity {
                 // chip's place (the field's saved logins live in the
                 // google account, not Bolt's vault; the system picker +
                 // Bolt's iframe-honest relay is the road that works).
-                if (android.os.Build.VERSION.SDK_INT >= 34) {
+                // v1.4.37-beta33 (P6) — THE BELOW-34 LEG (the field: the
+                // user's phone runs Android 10 — the beta30 door's
+                // SDK_INT>=34 gate made the whole "Use Google-saved
+                // password" surface a NO-OP on their device, and the
+                // system autofill popup's commit into the WebView's
+                // fields was the only road left). THE LAW: the chip shows
+                // on API 26+ — on 34+ it rides the Credential-Manager
+                // door; on 26..33 the tap FORCES the system autofill
+                // (AutofillManager.requestAutofill on the focused
+                // WebView) — the framework's own picker surfaces the
+                // device provider's saved logins (Google Password
+                // Manager) and its own commit fills the fields; the diag
+                // names the leg so the next field read-back pins which
+                // door answered. Below 26 the surface stays hidden (no
+                // autofill framework exists to call).
+                boolean door34 = false;
+                try {
+                    door34 = android.os.Build.VERSION.SDK_INT >= 34;
+                } catch (Throwable ignored) {}
+                boolean autofillLeg = false;
+                try {
+                    autofillLeg = !door34 && android.os.Build.VERSION.SDK_INT >= 26;
+                } catch (Throwable ignored) {}
+                if (door34 || autofillLeg) {
                     final String gh = host;
+                    final boolean legAutofill = autofillLeg;
                     TextView gv = new TextView(this);
                     android.graphics.drawable.GradientDrawable gbg =
                             new android.graphics.drawable.GradientDrawable();
@@ -5990,9 +6039,38 @@ public class BrowserActivity extends AppCompatActivity {
                     gv.setOnClickListener(vv -> {
                         try {
                             com.bolt.browser.util.Diag.log(getApplicationContext(),
-                                    "pw google press host=" + gh);
+                                    "pw google press host=" + gh
+                                            + (legAutofill ? " leg=autofill" : ""));
                         } catch (Throwable ignored) {}
-                        googlePwDoor(gh);
+                        if (legAutofill) {
+                            // v1.4.37-beta33 (P6) — the system-autofill
+                            // door (API 26..33): force the framework's own
+                            // fill UI for the focused field — the picker
+                            // that surfaces the device's saved logins.
+                            try {
+                                android.view.autofill.AutofillManager afm =
+                                        getSystemService(android.view.autofill.AutofillManager.class);
+                                Tab at = activeTab();
+                                if (afm != null && at != null && at.web != null) {
+                                    afm.requestAutofill(at.web);
+                                    Fx.toast(BrowserActivity.this,
+                                            "Pick the login from the Google suggestion");
+                                } else {
+                                    Fx.toast(BrowserActivity.this,
+                                            "No autofill provider on this device");
+                                }
+                            } catch (Throwable t2) {
+                                try {
+                                    com.bolt.browser.util.Diag.log(getApplicationContext(),
+                                            "pw google fail autofill="
+                                                    + t2.getClass().getSimpleName());
+                                } catch (Throwable ignored) {}
+                                Fx.toast(BrowserActivity.this,
+                                        "Autofill unavailable — try again");
+                            }
+                        } else {
+                            googlePwDoor(gh);
+                        }
                         hidePwChip();
                     });
                     pwChip = gv;
@@ -6248,7 +6326,29 @@ public class BrowserActivity extends AppCompatActivity {
                         "pw fill gate=prompt");
             } catch (Throwable ignored) {}
             pwGatePending = r;
-            startActivityForResult(i, 1014);
+            // v1.4.37-beta33 (P6) — THE GATE'S OWN LAUNCH GUARD (the
+            // field: "I tap to fill the account and password but nothing
+            // happens, even after multiple tries"): startActivityForResult
+            // on the confirm-credential intent can THROW on OEM builds
+            // (ActivityNotFoundException / SecurityException — ColorOS-class
+            // devices ship no exported confirm-credential activity) — the
+            // outer catch swallowed the throw WHOLE: no prompt, no fill, no
+            // diag, nothing (the tap died in silence every try). THE LAW:
+            // the launch rides its own guard — a throw runs the waiting
+            // action DIRECTLY (fail-open: the user's explicit tap owns the
+            // intent; a swallowed tap is the worse crime) and names the
+            // leg in the diag.
+            try {
+                startActivityForResult(i, 1014);
+            } catch (Throwable lt) {
+                try {
+                    com.bolt.browser.util.Diag.log(getApplicationContext(),
+                            "pw fill gate=launch-fail why="
+                                    + lt.getClass().getSimpleName());
+                } catch (Throwable ignored) {}
+                pwGatePending = null;
+                try { r.run(); } catch (Throwable ignored) {}
+            }
         } catch (Throwable ignored) {}
     }
 
@@ -9065,12 +9165,20 @@ public class BrowserActivity extends AppCompatActivity {
     /** v1.4.37-beta32 (P9) — the scroll-idle inset application: waits for
      *  ~160 ms of scroll silence, then resizes the WebView once (the
      *  deferred-inset law's engine). Re-posts itself while the fling
-     *  still lives; cancelled by showBarsNow. */
+     *  still lives; cancelled by the immediate-inset paths.
+     *  v1.4.37-beta33 (P5b) — THE SHOW-SIDE SYMMETRY (the field: "there
+     *  are some flashes of the white rectangle while scrolling"): the
+     *  deferral now owns BOTH directions — a scroll-driven SHOW shrinks
+     *  the WebView at scroll-idle too (the bars slide in over the content,
+     *  Chrome-like, and the one resize lands when the main thread is
+     *  idle — the scroll-up flash dies the same death as the scroll-down
+     *  one). The barsShown-cancel branch retired with it: a pending
+     *  deferral applies whatever the CURRENT inset state says (fresh
+     *  compute at fire time), whichever way the bars went. */
     protected final Runnable insetDeferRun = new Runnable() {
         @Override public void run() {
             try {
                 if (!insetDeferred) return;
-                if (barsShown) { insetDeferred = false; return; }
                 long since = android.os.SystemClock.uptimeMillis() - lastScrollAt;
                 if (since < 160L) {
                     ui.removeCallbacks(this);
@@ -9080,17 +9188,29 @@ public class BrowserActivity extends AppCompatActivity {
                 insetDeferred = false;
                 applyContentInsets(false);
                 try {
-                    Diag.log(BrowserActivity.this, "inset defer applied idleMs=" + since);
+                    Diag.log(BrowserActivity.this, "inset defer applied idleMs=" + since
+                            + (barsShown ? " show=1" : ""));
                 } catch (Throwable ignored) {}
             } catch (Throwable ignored) {}
         }
     };
 
     protected void showBarsNow(boolean animate) {
+        showBarsNow(animate, false);
+    }
+
+    /** v1.4.37-beta33 (P5b) — the scroll-driven SHOW: [scrollDriven]=true
+     *  keeps the bars' own arrival (slide-in) immediate but defers the
+     *  content-inset change to scroll-idle — the DEFERRED-INSET law's
+     *  show-side twin (a mid-fling WebView shrink was the remaining
+     *  resize flash while scrolling up). */
+    protected void showBarsNow(boolean animate, boolean scrollDriven) {
         barsShown = true;
         barsAutoHidden = false;
         // v1.4.37-beta32 (P9) — the deferred inset dies with the show: the
         // arriving bars own the immediate resize (today's ghost-kill law)
+        // — EXCEPT when the show itself is scroll-driven (the P5b twin:
+        // the deferral re-arms and the single resize lands at idle).
         insetDeferred = false;
         ui.removeCallbacks(insetDeferRun);
         lastBarToggleAt = android.os.SystemClock.uptimeMillis();   // v1.3.76: toggle cooldown
@@ -9150,12 +9270,24 @@ public class BrowserActivity extends AppCompatActivity {
                 }
                 ui.postDelayed(this::updateBlurSnapshots, 120);
             }
-            // v1.3.43: the page gives the bars their space back — same beat
+            // v1.3.40: the page gives the bars their space back — same beat
             // as the slide-in (the "contents don't readjust" field fix).
             // v1.3.81: ONE instant set (ghost kill — no per-frame resize);
             // the vacated strips show flContent's colorBg, the same family
             // the arriving bars paint, so the swap reads seamless.
-            applyContentInsets(false);
+            // v1.4.37-beta33 (P5b) — a SCROLL-driven show defers this set:
+            // the bars arrive floating OVER the content (Chrome-like) and
+            // the single resize lands at scroll-idle (the white-rectangle
+            // law's show-side twin — no mid-fling shrink, no flash).
+            if (scrollDriven
+                    && !com.bolt.browser.util.Fullscreen.on(this)
+                    && fsKbBottom <= 0) {
+                insetDeferred = true;
+                ui.removeCallbacks(insetDeferRun);
+                ui.postDelayed(insetDeferRun, 200L);
+            } else {
+                applyContentInsets(false);
+            }
         } catch (Throwable ignored) {}
     }
 
@@ -9462,7 +9594,11 @@ public class BrowserActivity extends AppCompatActivity {
                 // behind an overlay flag that outlived its UI (the
                 // "refuses to appear back" field report).
                 scrollDeltaSinceBar = 0;
-                showBarsNow(true);
+                // v1.4.37-beta33 (P5b) — the scroll-up SHOW rides the same
+                // DEFERRED-INSET law as the hide (no mid-fling WebView
+                // shrink — the last "flash of the white rectangle while
+                // scrolling" home)
+                showBarsNow(true, true);
             } else if (findbar.getVisibility() == View.VISIBLE
                     || ttsbar.getVisibility() == View.VISIBLE) {
                 return;   // never HIDE while an anchored overlay is open
@@ -9974,6 +10110,53 @@ public class BrowserActivity extends AppCompatActivity {
                 sb.append(' ').append(pr[0]).append('=').append(blocked ? 1 : 0);
             }
             com.bolt.browser.util.Diag.log(this, sb.toString());
+            // v1.4.37-beta33 (P4) — THE PAGE-SIDE SCORE READ-BACK (the
+            // vaguer-description law's last mile: the engine-side line says
+            // every probe blocks, the field still reads 78 — the gap lives
+            // in the PAGE's own measurement, and no evidence has ever named
+            // WHICH checks the page scored down). THE LAW: ~6 s after the
+            // tester family loads, the page's OWN score line and its
+            // failed/likely-failed rows ride the diag — the next "the score
+            // reads N" report names the exact lost points (a GA leg the
+            // page itself cannot pass, a visibility check, a timing window)
+            // instead of a single number. Pure diagnostics — nothing is
+            // blocked or bypassed.
+            try {
+                final WebView tw = activeTab() != null ? activeTab().web : null;
+                if (tw != null) {
+                    ui.postDelayed(() -> {
+                        try {
+                            if (tabOf(tw) == null) return;
+                            String tjs = "(function(){try{var s=document.body.innerText||'';"
+                                    + "var m=s.match(/(\\d+)\\s*points\\s+out\\s+of\\s+100/);"
+                                    + "var f=(s.match(/❌[^\\n]{0,60}/g)||[]);"
+                                    + "var l=(s.match(/⚠️[^\\n]{0,70}/g)||[]);"
+                                    + "return JSON.stringify({sc:m?m[1]:'',f:f.slice(0,12),l:l.slice(0,12)});"
+                                    + "}catch(e){return ''}})()";
+                            tw.evaluateJavascript(tjs, v -> {
+                                try {
+                                    if (v == null || v.length() < 4) return;
+                                    String txt = new org.json.JSONArray(v).optString(0, "");
+                                    if (txt.isEmpty()) return;
+                                    org.json.JSONObject o = new org.json.JSONObject(txt);
+                                    StringBuilder rb = new StringBuilder("tester page score="
+                                            + o.optString("sc", "?"));
+                                    org.json.JSONArray f = o.optJSONArray("f");
+                                    if (f != null) for (int i = 0; i < f.length(); i++)
+                                        rb.append(" fail[").append(i).append("]=")
+                                                .append(f.optString(i, "").trim());
+                                    org.json.JSONArray l = o.optJSONArray("l");
+                                    if (l != null) for (int i = 0; i < l.length(); i++)
+                                        rb.append(" likely[").append(i).append("]=")
+                                                .append(l.optString(i, "").trim());
+                                    com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                                            rb.toString());
+                                } catch (Throwable ignored) {}
+                            });
+                        } catch (Throwable ignored) {}
+                    }, 6000L);
+                }
+            } catch (Throwable ignored) {}
         } catch (Throwable ignored) {}
     }
 
@@ -23000,6 +23183,9 @@ public class BrowserActivity extends AppCompatActivity {
         // stamps the ~60 s unlock cache and runs the action that was waiting
         // (the fill, or the account picker); ANY other result (cancel / back)
         // drops the pending action — nothing is filled, no picker opens.
+        // v1.4.37-beta33 (P6) — THE VISIBLE MISS: a cancel now leaves its
+        // own line + toast (the field: a dropped gate read as "nothing
+        // happens" — the tap's fate is never silent again).
         if (requestCode == 1014) {
             Runnable r = pwGatePending;
             pwGatePending = null;
@@ -23008,6 +23194,13 @@ public class BrowserActivity extends AppCompatActivity {
                 if (r != null) {
                     try { r.run(); } catch (Throwable ignored) {}
                 }
+            } else {
+                try {
+                    com.bolt.browser.util.Diag.log(this, "pw fill gate=cancel");
+                } catch (Throwable ignored) {}
+                try {
+                    Fx.toast(this, "Autofill cancelled — nothing was filled");
+                } catch (Throwable ignored) {}
             }
             return;
         }

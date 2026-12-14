@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1451.py — the v1.4.37-beta31 gate (THE EVIDENCE ROUND; versionCode
-178 / versionName "1.4.37-beta32"). The field's round — the mht/pdf
+178 / versionName "1.4.37-beta33"). The field's round — the mht/pdf
 handoff read as the round's own EVIDENCE (the OFF-state PDFs show the
 page inverted under a light header while the saved MHT DOM is clean):
 
@@ -146,8 +146,9 @@ need("AudioRecord(MediaRecorder.AudioSource.MIC" in VW,
      "the plain-MIC fallback survives an OEM refusal")
 need("now - lastLive > 1000" in VW,
      "the caption beat drops to 1 s (the field's exact ask)")
-need("buf.size() >= 16_000 * 2)" in VW,
-     "the first-caption gate drops to 1.0 s of speech")
+need("buf.size() >= 16_000 * 2" in VW
+     and "now - lastSpeechAt < 2500" in VW,  # v1.4.37-beta33 re-point (2026-12-14): the noise-gate law added the speech window to the beat
+     "the first-caption gate drops to 1.0 s of speech (around real speech)")
 need("~67 MB" in VS,
      "the download card names the honest size")
 
@@ -163,10 +164,9 @@ need('case "antiafk": return 40_000L;' in FE,
      "the AAK guard sits under its ~72 KB live size")
 need("antiadblockfilters.txt" in FE,
      "the AAK list's own home is pinned")
-need('"antiafk"))\n                parse(builtinList(c, p, "antiafk"), "Anti-adblock killer");' in FE
-     or 'parse(builtinList(c, p, "antiafk"), "Anti-adblock killer");' in FE,
+need('builtinList(c, p, "antiafk"), "Anti-adblock killer"' in FE,  # v1.4.37-beta33 re-point (2026-12-14): the parallel list ladder carries the list as a job ({text, source}) — the antiafk text still parses with the strong set
      "the AAK list parses with the strong set")
-need('if (p.listEnabled("antiafk"))' in FE.split("THE PARSE-ORDER LAW")[1][:600],
+need('if (p.listEnabled("antiafk"))' in FE.split("THE PARSE-ORDER LAW")[1][:2600],  # v1.4.37-beta33 re-point (2026-12-14): the parallel-ladder note rides between the law and the call — antiafk still collects as the FIRST job
      "antiafk parses FIRST (the stealth leg survives the budget)")
 need("THE GENERIC-SHEET BUDGET" in FE,
      "the generic sheet is budgeted (the speed law)")
@@ -231,8 +231,8 @@ need("filters state" in FE,
 
 print("I. THE VERSION PINS")
 print("-" * 72)
-need("versionCode 179" in GRADLE, "versionCode 179 pinned")
-need('versionName "1.4.37-beta32"' in GRADLE, "versionName beta31 pinned")
+need("versionCode 180" in GRADLE, "versionCode 180 pinned")
+need('versionName "1.4.37-beta33"' in GRADLE, "versionName beta31 pinned")
 need("1.4.37-beta31 re-point" in STR and "<item>1.4.37-beta31|" in STR,
      "the About changelog carries the beta31 entry at [0]")
 need("## [1.4.37-beta31]" in read("CHANGELOG.md"),

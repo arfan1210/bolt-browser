@@ -1248,6 +1248,30 @@ python3 scripts/test_v1451.py
 # white rectangle's true home); THE ORIGIN FALLBACK (the google-pw
 # door retries without the origin when the association law rejects).
 python3 scripts/test_v1452.py || { echo "ERROR: beta32 gate failed"; exit 1; }
+# ---- 1y-b33. v1.4.37-beta33 — THE CASE-TRUTH ROUND gate (2026-12-14) ----
+# The golden corpse and its kin, all from the field's own evidence:
+# THE CASE-TRUTH LAW (an SVG element's tagName in an HTML document is
+# the case it was WRITTEN IN — lowercase — while the dark engine
+# compared UPPERCASE; every svg law since beta27 never ran on a real
+# page; all decision points now read toUpperCase()); THE OWN-COUNTER
+# SIGNATURE (the walk's filter guard bailed on Bolt's own tag counter
+# before the IC ride could land); THE SCHEME-STUB RESTORE + THE
+# TOGGLE'S OWN RE-ARM (the light-mode residue's remaining homes — the
+# real matchMedia is saved and restored, and the toggle re-arms the
+# doc-start registration on the spot); THE NOISE-GATE LAW (the voice
+# wave draws above an adaptive floor, a silence-only capture never
+# burns a decode, the decode trims to the words); THE AD-WAIT KILL
+# (the Send Anywhere countdown's setInterval neutralized by name —
+# the uBlock parity ask); THE FULL-HOST EVIDENCE (tunnel refuse lines
+# name the subdomain); THE PARALLEL LIST LADDER (the 9-40 s list
+# parse rides <= 3 scratch-engine lanes with an order-preserving
+# merge); THE SHOW-SIDE DEFER (the scroll-up show defers the WebView
+# shrink to scroll-idle — the white rectangle's last home); THE
+# GATE'S OWN LAUNCH GUARD (a thrown confirm-credential launch fails
+# open + the cancel is named + the Google chip rides the system
+# autofill below API 34); THE PAGE-SIDE SCORE READ-BACK (the tester
+# family's own score + failed rows land in diagnostics).
+python3 scripts/test_v1453.py || { echo "ERROR: beta33 gate failed"; exit 1; }
 mark gates
 fi
 

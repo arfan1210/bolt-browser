@@ -1872,6 +1872,13 @@ public class MediaHook {
                 + "window.__boltScheme=1;"
                 + "var om=window.matchMedia;"
                 + "if(typeof om!=='function')return;"
+                // v1.4.37-beta33 (P3) — THE STUB'S OWN UNDO (the
+                // light-mode residue's third home): the clear must be able
+                // to RESTORE the real matchMedia — the original function is
+                // saved under window.__boltMM the moment the stub arms
+                // (darkClearJs swaps it back and deletes both markers, so
+                // an OFF-state page re-reads its theme honestly).
+                + "try{window.__boltMM=om;}catch(e){}"
                 + "var real=null;try{real=om.call(window,'(prefers-color-scheme: dark)');}catch(e){}"
                 + "if(real&&real.matches)return;"
                 + "window.matchMedia=function(q){try{"
@@ -2118,6 +2125,18 @@ public class MediaHook {
                 // the census object (v1.4.23): per-page decision counts the
                 // BrowserActivity diag reads back 2.5 s after the commit
                 + "var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,pix:0,svt:0,cvx:0,clip:0,lg:0};"
+                // v1.4.37-beta33 (P3) — THE OWN-COUNTER SIGNATURE: the
+                // tag-level media counter the sheet pins on every
+                // img/svg/… — the walk's filter guard must NOT mistake
+                // Bolt's OWN counter (set by the sheet, exactly this
+                // string after Chromium serializes it) for a site's own
+                // filter and bail before the ride decision ever runs (the
+                // hamburger corpse's second half: every svg carried this
+                // exact computed filter and the walk returned at the
+                // guard before the IC class could land). A computed filter
+                // that equals the signature is BOLT'S; anything else is
+                // the site's (the guard keeps skipping those).
+                + "var CFLIP='contrast(0.9524) hue-rotate(-180deg) invert(1)';"
                 // luminance of a css color (mirrors darkProbeJs); null =
                 // transparent / too-transparent / unparseable
                 + "function lumOf(c){try{if(!c||c==='transparent')return null;"
@@ -2435,7 +2454,22 @@ public class MediaHook {
                 + "var l=lumOf(st);"
                 + "if(l!==null&&l<0.35)return true;}"
                 + "return seen>0?false:null;}catch(e){return null}}"
-                + "function monoOf(el,cs){try{var t=el.tagName;"
+                // v1.4.37-beta33 (P3) — THE CASE-TRUTH LAW (the
+                // golden corpse of the tds hamburger: el.tagName for an
+                // SVG-namespace element in an HTML document is the CASE IT
+                // WAS WRITTEN IN — lowercase for every real-world page —
+                // while every comparison here read ==='SVG' (uppercase), so
+                // the ENTIRE svg law family (monoOf's SVG branch, the
+                // svgTextDark ride, the child-hairline bump, the walk's
+                // media census, the rescue, reEval) was DEAD CODE for
+                // lowercase svgs: every svg fell to 'return false' monoOf,
+                // never classed IC, kept the media counter-filter at face
+                // value — dark-inked icons (the dailystar 3-bar menu)
+                // invisible on the inverted dark page. THE LAW: the tag
+                // reads through toUpperCase() at every decision point —
+                // HTML elements are uppercase already (no change), the
+                // svg family finally speaks. (single-quoted JS only)
+                + "function monoOf(el,cs){try{var t=(el.tagName||'').toUpperCase();"
                 // v1.4.37-beta32 (P5) — THE STROKE-TRUTH LAW (the field:
                 // the 3 bar menu in tds on the top right is not visible
                 // at all or very thin in dark mode). THE CORPSE: a
@@ -2549,6 +2583,11 @@ public class MediaHook {
                 // intrinsic proxy; a 200px-intrinsic 56px glyph is a
                 // 2x-density icon asset, not a photo).
                 + "function ridesFlip(el){try{"
+                // v1.4.37-beta33 (P3) — THE CASE-TRUTH LAW: t0 rides
+                // toUpperCase() (the svg family is lowercase in HTML
+                // documents — see monoOf's comment; the svgTextDark leg
+                // finally runs for real pages)
+                + "var t0=(el.tagName||'').toUpperCase();"
                 // v1.4.37-beta29 (P3) — THE TEXT-TRUTH LADDER, ahead of the
                 // size veto: (a) THE SVG-TEXT RIDE — a dark-inked svg
                 // wordmark is glyph class, whatever its size;
@@ -2650,7 +2689,7 @@ public class MediaHook {
                 // hairline CHILD strokes on a stroke-drawn svg the same
                 // way (bounded: 8 shapes, svSave per shape so the clear
                 // restores the attribute-erased property honestly).
-                + "if(sl===null&&fll===null&&el.tagName==='SVG'){"
+                + "if(sl===null&&fll===null&&(el.tagName||'').toUpperCase()==='SVG'){"
                 + "try{var chs=el.querySelectorAll('path,line,polyline,polygon,rect,circle');"
                 + "var nb=0;"
                 + "for(var ci=0;ci<chs.length&&nb<8;ci++){var cc=chs[ci];"
@@ -2738,7 +2777,7 @@ public class MediaHook {
                 // photo-classed AND colorful — v1.4.24: a monochrome small
                 // glyph inverts even in photo context) keeps the
                 // un-inverted media family.
-                + "function isMedia(el){var t=el.tagName;"
+                + "function isMedia(el){var t=(el.tagName||'').toUpperCase();"
                 + "if((t==='IMG'||t==='SVG'||t==='CANVAS')&&ridesFlip(el))return false;"
                 + "return t==='IMG'||t==='VIDEO'||t==='PICTURE'||t==='CANVAS'||t==='SVG'"
                 + "||t==='IFRAME'||t==='EMBED'||t==='OBJECT'||el.getAttribute('role')==='img';}"
@@ -2750,7 +2789,7 @@ public class MediaHook {
                 // null = unknown (the clamp's default near-black canvas).
                 // parityEl(el, inv, gl)
                 + "function parityEl(el,inv,gl){"
-                + "var t=el.tagName;var rides=false;"
+                + "var t=(el.tagName||'').toUpperCase();var rides=false;"
                 // v1.4.23 — the census small count: every IMG/SVG whose
                 // longest edge lands in (0, 64] is counted, then the
                 // default-flip decides its class; v1.4.24 adds the mono
@@ -2819,7 +2858,7 @@ public class MediaHook {
                 + "parityEl(chN[iN],0,gl);}return 0;}}catch(x){}"
                 + "var cs;try{cs=getComputedStyle(el);}catch(x){return inv;}"
                 + "try{if(iconFont(cs))cnt.fi++;}catch(x){}"
-                + "try{if(cs.filter&&cs.filter!=='none')return inv;}catch(x){}"   // never clobber a site's own filter
+                + "try{if(cs.filter&&cs.filter!=='none'&&cs.filter!==CFLIP)return inv;}catch(x){}"   // never clobber a site's own filter (Bolt's own tag counter — CFLIP — passes: the ride owns it)
                 + "var want=inv;"
                 + "try{var bi=cs.backgroundImage;"
                 + "if(bi&&bi.indexOf('url(')>=0){want=0;"        // photo ground keeps its overlays
@@ -3091,7 +3130,7 @@ public class MediaHook {
                 + "var el=cand[j];rCand++;"
                 + "try{"
                 + "if(el.classList&&el.classList.contains(IC))continue;"
-                + "var t=el.tagName;"
+                + "var t=(el.tagName||'').toUpperCase();"
                 + "if(t!=='IMG'&&t!=='SVG')continue;"
                 + "if(!smallOf(el))continue;"
                 + "var dark=(t==='SVG')?darkSvgEl(el):darkImgEl(el);"
@@ -3109,7 +3148,7 @@ public class MediaHook {
                 + "if(!window.__boltDKrun)return;"
                 + "if(!el||!el.classList)return;"
                 + "if(el.classList.contains(IC))return;"
-                + "var t=el.tagName;"
+                + "var t=(el.tagName||'').toUpperCase();"
                 + "if(t!=='IMG'&&t!=='SVG')return;"
                 // v1.4.26: the recount is guarded by the walk's own counted
                 // marker — an element the census already saw at the walk
@@ -3284,6 +3323,17 @@ public class MediaHook {
                                 // v1.4.23 — the census object rides out with the run flag
                 + "try{delete window.__boltDKrun;}catch(e){}"
                 + "try{delete window.__boltDarkCount;}catch(e){}"
+                // v1.4.37-beta33 (P3) — THE SCHEME-STUB RESTORE (the
+                // light-mode residue's third home): darkSchemeJs stubbed
+                // window.matchMedia to answer dark; the stub outlived every
+                // OFF toggle (a live document keeps answering dark forever,
+                // and a site with a JS-driven theme re-reading it after the
+                // toggle darkens itself under a light page state). The
+                // clear now swaps the REAL matchMedia back and drops both
+                // markers — the OFF-state page reads its own theme again.
+                + "try{if(window.__boltMM){window.matchMedia=window.__boltMM;"
+                + "try{delete window.__boltMM;}catch(e){}}}catch(e){}"
+                + "try{delete window.__boltScheme;}catch(e){}"
                 + "}catch(e){}})();";
     }
 
