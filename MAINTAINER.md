@@ -765,22 +765,12 @@ tails; the uBO follow-ups; the QoL candidates.
 
 **THE PUBLISHED STATE (the beta30 addendum, era-compressed):** pre-release LIVE on BOTH repos (ids 480553730+480553863, prerelease=true; APK 2,554,760 B md5-matched on BOTH; /latest kept 150/1.4.36; badge 177/1.4.37-beta30; wip/v1437 pushed f6a1bd5..bb9c80b; the beta-suffix release-guard crash fixed in-session).
 
-**THE PUBLISHED STATE (the beta31 addendum):** the pre-release is LIVE on
-BOTH repos (SOURCE id 480774366 + RELEASES id 480774416, both
-prerelease=true; APK 2,573,028 B, md5 72f5ca2d…49c byte-identical on
-the download-backs AND the anonymous live downloads on BOTH; /latest
-keeps 150/1.4.36 on BOTH; badge 178 / 1.4.37-beta31, cert-verified
-bcd57eb4…8ae4). The known-good numbers: the FULL 122-command ladder
-ALL GREEN (the 123rd rung test_v1451.py + the dated re-points of the
-seven drifted gates — the reloadgate homeGen disjunct, the adblock
-generic addAll, the v1439 bar-dust base retirement, the v1442/1443
-model pins, the v1444 seven-list fetch, the v1449 preseed call, the
-v1450 voice beats), the Robolectric suite 80/80 (77 prior + the new
-AdblockTesterGateTest 3 — every one of the tester's own probes blocks
-over the seeded set), the repin sweep's own corpse caught in-session
-(the generated NOTE replacement missed — the sweep skipped 18 slide
-lines whose guard matched the stale beta30 note; fixed and re-run). The
-field read-backs stay open and claimed nowhere.
+**THE PUBLISHED STATE (the beta31 addendum, era-compressed):** LIVE on
+BOTH repos (ids 480774366+480774416, prerelease=true; APK 2,573,028 B
+md5-matched incl. the anonymous re-downloads; /latest kept 150/1.4.36;
+badge 178/1.4.37-beta31; the 123-rung ladder + the Robolectric 80/80
+incl. the new AdblockTesterGateTest; the repin sweep's NOTE-replacement
+miss caught in-session).
 
 **The beta32 round (2026-12-14) — THE RESIDUE ROUND (era-compressed
 2026-12-14 under the 60 KB law; the full mechanics live in CHANGELOG
@@ -892,10 +882,18 @@ v1451's three drifted pins), the Robolectric suite 80/80,
 versionCode 180 / 1.4.37-beta33, APK 2,577,136 B, cert
 bcd57eb4…8ae4 (the pinned key).
 
-**THE PUBLISHED STATE (the beta33 addendum — filled at publish):** the
-pre-release goes LIVE on BOTH repos at the pipeline's end (this line
-names the ids, the byte counts, the md5s and the badge when the
-dual-publish lands).
+**THE PUBLISHED STATE (the beta33 addendum):** the pre-release is LIVE on
+BOTH repos (SOURCE id 481498839 + RELEASES id 481498933, both
+prerelease=true; APK 2,577,136 B, md5 f61bcc2c…2f8c byte-identical on
+the download-backs AND the anonymous live downloads on BOTH; /latest
+keeps 150/1.4.36 on BOTH; badge 180 / 1.4.37-beta33, cert-verified
+bcd57eb4…8ae4; wip/v1437 pushed bab983d..a1e57de, tag v1.4.37-beta33 at
+the head). The known-good numbers: the FULL 124-command ladder ALL
+GREEN (the 125th rung test_v1453.py + the dated re-points of v1390's
+versionCode band and v1451's three drifted pins), the Robolectric
+suite 80/80, the 60 KB law held (59,636 B — the beta32-era compression
+ran BEFORE the final gate re-check, the pinned-phrase lesson obeyed).
+The field read-backs stay open and claimed nowhere.
 
 **THE PUBLISHED STATE (the beta32 addendum):** the pre-release is LIVE on
 BOTH repos (SOURCE id 480859490 + RELEASES id 480859537, both
