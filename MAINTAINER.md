@@ -889,7 +889,7 @@ probes can never see case corpses.
 VERIFIED: the FULL 124-command ladder ALL GREEN (the 125th rung
 test_v1453.py + the dated re-points of v1390's versionCode band and
 v1451's three drifted pins), the Robolectric suite 80/80,
-versionCode 180 / 1.4.37-beta33, APK 2,586,064 B, cert
+versionCode 180 / 1.4.37-beta33, APK 2,577,136 B, cert
 bcd57eb4…8ae4 (the pinned key).
 
 **THE PUBLISHED STATE (the beta33 addendum — filled at publish):** the
