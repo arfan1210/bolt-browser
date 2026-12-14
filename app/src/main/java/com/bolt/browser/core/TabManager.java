@@ -232,6 +232,10 @@ public class TabManager {
         long op = o.optLong("op", 0L);
         if (op > 0) t.openerTid = op;
         t.spawnedWithUrl = o.optBoolean("sw", false);
+        // v1.4.37-beta34 (P6) — the container id rides tabs.json (the
+        // profile itself persists in the WebView's data dir)
+        int pid = o.optInt("pid", 0);
+        if (pid > 0) t.profileId = pid;
         return t;
     }
 
@@ -282,6 +286,13 @@ public class TabManager {
                         break;
                     }
                     case "sw": t.spawnedWithUrl = jr.nextBoolean(); break;
+                    case "pid": {
+                        // v1.4.37-beta34 (P6) — the container id rides the
+                        // streaming pass too
+                        int p = jr.nextInt();
+                        if (p > 0) t.profileId = p;
+                        break;
+                    }
                     default: jr.skipValue();
                 }
             }

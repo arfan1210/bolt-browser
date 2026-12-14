@@ -82,6 +82,18 @@ public class Tab {
      * relationship). */
     public long openerTid = 0L;
     public boolean spawnedWithUrl = false;
+    /** v1.4.37-beta34 (P6) — THE CONTAINER LAW (the field: "I would like
+     *  to be able to open different accounts in different tabs… account A
+     *  in one and B in other"): 0 = the default profile (the ordinary
+     *  cookie jar every tab shares); N > 0 = this tab lives in CONTAINER
+     *  N — its own WebView PROFILE with its own cookie jar, storage and
+     *  cache, so two tabs on the same site carry two INDEPENDENT logins.
+     *  Persisted ("pid") — the profile itself is persistent in the
+     *  WebView's data dir, so a container tab keeps its logins across
+     *  restarts. Only meaningful when the WebView supports MULTI_PROFILE
+     *  (Chromium 135+; a 0 on an unsupported build degrades to the
+     *  default jar honestly — buildWeb ignores it then). */
+    public int profileId = 0;
     /** v1.3.31 — epoch ms when the tab was created ("sort by newest opened").
      *  Persisted; sessions restored from old saves carry 0 and fall back to
      *  list-position order as the final tiebreaker. */
@@ -333,6 +345,17 @@ public class Tab {
     public WebView buildWeb(Context c, WebViewClient vc, WebChromeClient cc,
                             Object jsBridge, boolean incognito) {
         if (web != null) return web;
+        // v1.4.37-beta34 (P6) — THE CONTAINER BRANCH: a container tab's
+        // WebView is BORN into its own profile (its own cookie jar — the
+        // account-isolation ask). It can never ride the prewarm pool (the
+        // spare is a default-profile view); ProfileStore is feature-gated
+        // and an unsupported WebView (or a failed creation) degrades
+        // honestly to the default-jar path — the tab still browses.
+        WebView w = null;
+        if (profileId > 0 && !incognito && containerProfilesSupported(c)) {
+            w = createContainerWeb(c, profileId);
+        }
+        if (w == null) {
         // v1.4.13 — THE PRE-WARM TAKE: pull BoltApp's spare WebView when the
         // pool still holds one (its MutableContextWrapper swaps to THIS
         // caller's context inside take — see core/WebPool.java) and fall
@@ -340,7 +363,7 @@ public class Tab {
         // either instance identically: the settings block is idempotent and
         // the once-per-WebView guards (PasskeyCompat, FrameHooks, ShadowGate)
         // see a fresh view either way.
-        WebView w = com.bolt.browser.core.WebPool.take(c);
+        w = com.bolt.browser.core.WebPool.take(c);
         if (w == null) {
             // v1.4.19 — THE CONSTRUCTION GUARD (the incognito crash loop's
             // hardening leg): this fallback was NOT try/catch-wrapped, so a
@@ -371,6 +394,7 @@ public class Tab {
                 return null;
             }
         }
+        }   // v1.4.37-beta34 (P6): the container branch's fallback close
         // opaque background: transparent WebView surfaces can flash the previous
         // tab's last frame when they are re-attached ("ghosting of previous tabs")
         // v1.3.33: skin-aware (Fx.webBg resolves from the skin pref directly —
@@ -420,6 +444,20 @@ public class Tab {
         // — the dated re-point of the v1.4.33 gate leg carries this.
         try { w.setOverScrollMode(android.view.View.OVER_SCROLL_NEVER); }
         catch (Throwable ignored) {}
+        // v1.4.37-beta34 (P8) — THE AUTOFILL OPT-IN (the field: "the google
+        // password fill up still does nothing after selecting an account to
+        // auto fill" on the Android 10 device — the framework's commit into
+        // the WebView is the below-34 Google door's whole road). The WebView
+        // default (IMPORTANT_FOR_AUTOFILL_AUTO) reads as NO on several OEM
+        // builds (ColorOS-class) when the activity never opted in — the
+        // framework then never asks the WebView for its autofill structure
+        // and every selection commit dies in silence. The explicit YES (API
+        // 26+) is the platform's own recipe for hosts that WANT autofill —
+        // the system picker keeps its per-user control either way.
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 26)
+                w.setImportantForAutofill(android.view.View.IMPORTANT_FOR_AUTOFILL_YES);
+        } catch (Throwable ignored) {}
         try {
             if (android.os.Build.VERSION.SDK_INT >= 26) {
                 java.lang.reflect.Method m = android.webkit.WebView.class
@@ -899,6 +937,51 @@ public class Tab {
         }
     }
 
+    // ------------------------------------------------------------ v1.4.37-beta34 (P6)
+    // THE CONTAINER TABS (the per-tab account isolation). androidx.webkit
+    // 1.13+'s ProfileStore gives every named profile its OWN cookie jar,
+    // DOM storage and cache — exactly the Firefox-container shape: tab A
+    // logs into account A, tab B into account B, and the two never see
+    // each other. Feature-gated on WebView 135+ (MULTI_PROFILE); the
+    // user's 158-class build carries it.
+
+    /** true when this WebView build supports named profiles (MULTI_PROFILE,
+     *  Chromium 135+). Never throws; false everywhere else. */
+    public static boolean containerProfilesSupported(Context c) {
+        try {
+            return androidx.webkit.WebViewFeature.isFeatureSupported(
+                    androidx.webkit.WebViewFeature.MULTI_PROFILE);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** v1.4.37-beta34 (P6) — create a WebView for container [n] and set its
+     *  named profile IMMEDIATELY after construction (the API law: setProfile
+     *  must be called before anything else touches the WebView — no
+     *  navigation, no evaluateJavascript, no getProfile; the method CREATES
+     *  the profile when it doesn't exist). The profile is persistent by name
+     *  in the WebView's data dir, so container logins survive restarts.
+     *  Returns null on ANY failure (the caller degrades to the default
+     *  jar — the tab still browses, it just shares cookies). */
+    public static WebView createContainerWeb(Context c, int n) {
+        try {
+            String name = "bolt-container-" + n;
+            WebView w = new WebView(c);
+            androidx.webkit.WebViewCompat.setProfile(w, name);
+            try {
+                com.bolt.browser.util.Diag.log(c, "web container create name=" + name);
+            } catch (Throwable ignored) {}
+            return w;
+        } catch (Throwable t) {
+            try {
+                com.bolt.browser.util.Diag.log(c, "web container create failed cls="
+                        + t.getClass().getSimpleName());
+            } catch (Throwable ignored) {}
+            return null;
+        }
+    }
+
     public JSONObject toJson() {
         try {
             JSONObject o = new JSONObject();
@@ -916,6 +999,10 @@ public class Tab {
             // v1.4.37-beta2 (P9) — the spawned-child relationship persists
             if (openerTid > 0) o.put("op", openerTid);
             if (spawnedWithUrl) o.put("sw", true);
+            // v1.4.37-beta34 (P6) — the container id persists (the profile
+            // itself is persistent in the WebView's data dir; the tab must
+            // re-find it after a process death)
+            if (profileId > 0) o.put("pid", profileId);
             // v1.3.88: the download-repair pair persists ONLY while the tab
             // is genuinely stranded (url == dlUrl) — a kill mid-download
             // then restores the real page (TabManager's constructor swap)

@@ -3262,6 +3262,48 @@ public class MediaHook {
                 + "}catch(e){return 'err'}})()";
     }
 
+    /**
+     * v1.4.37-beta34 (P4) — THE LIGHT-MODE RESIDUE AUDIT (the field: "the
+     * dark text on dark background issue is still here in lightmode. It is
+     * probably some rendering or visual issue as the htmls don't carry the
+     * same issue" — the saved HTML is clean, so the residue class is a
+     * PAINT-state corpse). THE PROBE: sweep the first ~500 rendered
+     * elements of the finished LIGHT page and count the ones whose own
+     * text color AND effective background are BOTH dark (luma < 0.35
+     * each) — the unreadable shape the field actually sees. Bounded by
+     * count and by ~20 ms of wall clock; the answer names the count and
+     * the first offender's tag+class so the next field report carries
+     * WHERE the residue paints. '0' = nothing dark-on-dark (the site's
+     * own CSS, nothing Bolt-side).
+     */
+    public static String lightAuditJs() {
+        return "(function(){try{"
+                + "function lum(r,g,b){return (0.2126*r+0.7152*g+0.0722*b)/255;}"
+                + "function darkCol(s){try{var m=s&&s.match(/rgba?\\(([^)]+)\\)/);"
+                + "if(!m)return null;var p=m[1].split(',');"
+                + "var a=p.length>3?parseFloat(p[3]):1;if(a<0.4)return null;"
+                + "return lum(+p[0],+p[1],+p[2])<0.35;}catch(e){return null;}}"
+                + "var es=document.body?document.body.querySelectorAll('*'):[];"
+                + "var n=0,first='',t0=Date.now();"
+                + "for(var i=0;i<es.length&&i<500&&Date.now()-t0<20;i++){"
+                + "try{var e=es[i];if(!e.textContent||!e.textContent.trim())continue;"
+                + "var r=e.getBoundingClientRect();if(r.width<2||r.height<2)continue;"
+                + "var cs=getComputedStyle(e);"
+                + "var td=darkCol(cs.color);if(td!==true)continue;"
+                + "var bg=null,el=e;var hops=0;"
+                + "while(el&&el!==document.documentElement&&hops<8){"
+                + "var c2=getComputedStyle(el).backgroundColor;var d2=darkCol(c2);"
+                + "if(d2===true){bg=true;break;}if(c2&&c2.indexOf('(0, 0, 0, 0)')<0"
+                + "&&c2.indexOf('rgba(0, 0, 0, 0)')<0&&c2!=='transparent'){break;}"
+                + "el=el.parentElement;hops++;}"
+                + "if(bg){n++;if(!first){first=e.tagName.toLowerCase()"
+                + "+(e.className&&typeof e.className==='string'"
+                + "?'.'+e.className.trim().split(/\\s+/).slice(0,2).join('.'):'');}}"
+                + "}catch(x){}}"
+                + "return n>0?n+':'+first.slice(0,40):'0';"
+                + "}catch(e){return '0'}})()";
+    }
+
     /** v1.3.92 — THE FULL CLEAR: pulling the inversion (already-dark page,
      *  late re-probe flip) must also STRIP the pin/walk classes — .__boltNI
      *  and .__boltDK each carry an ACTIVE filter of their own, so leaving

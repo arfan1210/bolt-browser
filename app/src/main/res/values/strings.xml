@@ -29,6 +29,10 @@
     <string name="dev_tools">Developer tools</string>
     <string name="inspect_elements">Inspect elements</string>
     <string name="text_to_speech">Read page aloud</string>
+    <!-- v1.4.37-beta34 (P4): the split view row (two tabs on one screen) -->
+    <string name="split_view">Split view</string>
+    <!-- v1.4.37-beta34 (P6): the container tab row (per-tab cookie isolation) -->
+    <string name="new_container_tab">New container tab</string>
     <string name="active_scripts">Active scripts</string>
     <string name="ad_blocking">Ad blocking</string>
     <string name="new_tab">New tab</string>

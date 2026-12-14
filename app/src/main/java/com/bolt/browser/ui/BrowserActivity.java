@@ -6072,6 +6072,46 @@ public class BrowserActivity extends AppCompatActivity {
                                     afm.requestAutofill(at.web);
                                     Fx.toast(BrowserActivity.this,
                                             "Pick the login from the Google suggestion");
+                                    // v1.4.37-beta34 (P8) — THE COMMIT-VERIFY
+                                    // (the field: "still does nothing after
+                                    // SELECTING an account" — the picker shows,
+                                    // the user picks, nothing lands): ~2.5 s
+                                    // after the ask, the focused login field
+                                    // (Bolt's own frame hooks track it) is
+                                    // probed for a landed value — a still-empty
+                                    // field names the corpse honestly (the
+                                    // framework's commit never reached the
+                                    // page's field) and the toast offers the
+                                    // road that ALWAYS reaches the field:
+                                    // saving the login into Bolt's own vault.
+                                    final WebView fw = at.web;
+                                    final String fhost = gh;
+                                    ui.postDelayed(() -> {
+                                        try {
+                                            fw.evaluateJavascript(
+                                                    "(function(){try{var e=window.__boltPwFocused;"
+                                                    + "return (e&&String(e.value||'').length>0)"
+                                                    + "?'filled':'empty'}catch(x){'empty'}})()",
+                                                    v -> {
+                                                        try {
+                                                            String st = v == null ? ""
+                                                                    : v.replace("\"", "");
+                                                            if (!"filled".equals(st)) {
+                                                                com.bolt.browser.util.Diag.log(
+                                                                        getApplicationContext(),
+                                                                        "pw google nofill host=" + fhost);
+                                                                Fx.toast(BrowserActivity.this,
+                                                                        "Google autofill didn't reach this field — "
+                                                                        + "save it in Bolt's vault for one-tap fill");
+                                                            } else {
+                                                                com.bolt.browser.util.Diag.log(
+                                                                        getApplicationContext(),
+                                                                        "pw google filled host=" + fhost);
+                                                            }
+                                                        } catch (Throwable ignored) {}
+                                                    });
+                                        } catch (Throwable ignored) {}
+                                    }, 2500L);
                                 } else {
                                     Fx.toast(BrowserActivity.this,
                                             "No autofill provider on this device");
@@ -6753,6 +6793,19 @@ public class BrowserActivity extends AppCompatActivity {
      *  switch (switcher tap, link, restore…) still stamps — the sort stays
      *  truthful for deliberate navigation. */
     protected void showTab(int idx, boolean viaSwipe) {
+        // v1.4.37-beta34 (P4) — THE SPLIT-AWARE SWITCH: while the pair is
+        // mounted, a switch to one of the two halves is a FOCUS move (the
+        // pane already shows it — no re-attach churn, the web must NEVER be
+        // pulled out of its pane by the ordinary attach path below); any
+        // other switch exits split first and falls through to the ordinary
+        // single-pane path.
+        if (splitOn()) {
+            if (idx == splitTopIdx || idx == splitBotIdx) {
+                setSplitFocus(idx == splitBotIdx);
+                return;
+            }
+            exitSplitView(false);
+        }
         // v1.4.37 wip5 (P2) — the edge exclusions re-apply at every tab
         // switch (the ColorOS reclaim belt: a released/re-applied request
         // may not re-honor until a fresh pass — showTab is the app's own
@@ -7096,6 +7149,232 @@ public class BrowserActivity extends AppCompatActivity {
         // v1.4.37 — the idle prefetch arms AFTER the switch settles (the
         // 8 s window; every switch re-arms, a pause/trim cancels)
         schedulePrefetchRestore();
+    }
+
+    // ------------------------------------------------------------ v1.4.37-beta34 (P4)
+    // THE SPLIT VIEW (the field: "add an option to view 2 tabs in a screen
+    // like split screen" — the productivity ask beside per-tab accounts).
+    // THE DESIGN: the content pane swaps its single child for a vertical
+    // pair container — the CURRENT tab on top, a fresh HOME tab below (a
+    // real, ordinary tab: it browses, it lives in the tab list, it keeps
+    // its own renderer). The wiring for both halves rides the ORDINARY
+    // showTab passes (each tab is shown normally FIRST, so every client,
+    // bridge, listener and inset law applies verbatim) — then both webs
+    // move into the two panes and the container itself is the only child
+    // of flContent. The omnibox/bars/menu always follow the FOCUSED pane
+    // (tm.active follows the last-touched half; the pair container's
+    // touch wrappers do the routing), the divider drags to resize, and
+    // any non-pair switch exits split first (the ordinary single-pane
+    // path takes over from there). State is deliberately NOT persisted:
+    // a rotation or a process death returns to the single pane with both
+    // tabs alive.
+
+    /** the pair container while split is on (null = single pane). */
+    protected LinearLayout splitLL;
+    protected FrameLayout splitTopPane, splitBotPane;
+    protected int splitTopIdx = -1, splitBotIdx = -1;
+    protected float splitWeight = 0.5f;
+
+    /** true when the split pair is mounted (guards the sweep + showTab). */
+    protected boolean splitOn() { return splitLL != null; }
+
+    /** v1.4.37-beta34 (P4) — THE ENTER: current tab on top + a fresh home
+     *  tab below, both fully wired through the ordinary showTab passes
+     *  (the reuse law above), then both views move into the pair panes.
+     *  Never in incognito (the fresh-tab flow adds a normal-mode tab). */
+    protected void enterSplitView() {
+        try {
+            if (splitOn()) {
+                Fx.toast(this, "Already split — tap Exit split in the menu");
+                return;
+            }
+            Tab top = activeTab();
+            if (top == null) return;
+            int topIdx = tm.active;
+            // the bottom half: a FRESH home tab right after the current one
+            Tab bot = tm.newTabAt(topIdx + 1);
+            if (bot == null) return;
+            int botIdx = topIdx + 1;
+            // wire BOTH halves through the ordinary passes (clients, bridge,
+            // listeners, insets — every law applies verbatim)
+            showTab(botIdx);
+            showTab(topIdx);
+            // build the pair container
+            LinearLayout ll = new LinearLayout(this);
+            ll.setOrientation(LinearLayout.VERTICAL);
+            splitTopPane = new FrameLayout(this);
+            splitBotPane = new FrameLayout(this);
+            final View divider = new View(this);
+            divider.setBackgroundColor(Fx.dim(this));
+            LinearLayout.LayoutParams topLp = new LinearLayout.LayoutParams(-1, 0, 0.5f);
+            LinearLayout.LayoutParams divLp = new LinearLayout.LayoutParams(-1, Fx.dp(this, 6));
+            LinearLayout.LayoutParams botLp = new LinearLayout.LayoutParams(-1, 0, 0.5f);
+            ll.addView(splitTopPane, topLp);
+            ll.addView(divider, divLp);
+            ll.addView(splitBotPane, botLp);
+            // THE DIVIDER DRAG: the weight pair resizes live under the finger
+            // (clamped 0.2..0.8 — neither pane ever dies)
+            divider.setOnTouchListener((v2, ev) -> {
+                try {
+                    if (ev.getActionMasked() == android.view.MotionEvent.ACTION_MOVE
+                            || ev.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) {
+                        float fy = ev.getY() + divider.getTop() + ll.getTop();
+                        float h = ll.getHeight();
+                        if (h > 0) {
+                            float w = (fy / h);
+                            splitWeight = Math.max(0.2f, Math.min(0.8f, w));
+                            topLp.weight = splitWeight;
+                            botLp.weight = 1f - splitWeight;
+                            ll.requestLayout();
+                            return true;
+                        }
+                    }
+                } catch (Throwable ignored) {}
+                return false;
+            });
+            // mount both halves' views into their panes
+            Tab tTop = tm.tabs.get(topIdx), tBot = tm.tabs.get(botIdx);
+            View topView = tTop != null && tTop.web != null ? (View) tTop.web
+                    : (tTop != null && tTop.homeView != null ? tTop.homeView : null);
+            if (tBot != null && tBot.isHome && tBot.homeView == null) {
+                // the fresh bottom tab's home view may not exist yet
+                try { buildHomeView(); } catch (Throwable ignored) {}
+            }
+            View botView = tBot != null && tBot.isHome
+                    ? (tBot.homeView != null ? tBot.homeView : null)
+                    : (tBot != null && tBot.web != null ? (View) tBot.web : null);
+            if (topView == null || botView == null) {
+                Fx.toast(this, "Can't split this tab");
+                return;
+            }
+            detachSplitViews();
+            ViewGroup parTop = (ViewGroup) topView.getParent();
+            if (parTop != null) parTop.removeView(topView);
+            ViewGroup parBot = (ViewGroup) botView.getParent();
+            if (parBot != null) parBot.removeView(botView);
+            splitTopPane.addView(topView, new FrameLayout.LayoutParams(-1, -1));
+            splitBotPane.addView(botView, new FrameLayout.LayoutParams(-1, -1));
+            // the pair container becomes flContent's only child
+            for (int i = flContent.getChildCount() - 1; i >= 0; i--) flContent.removeViewAt(i);
+            flContent.addView(ll, new FrameLayout.LayoutParams(-1, -1));
+            splitLL = ll;
+            splitTopIdx = topIdx;
+            splitBotIdx = botIdx;
+            // THE FOCUS ROUTERS: a touch on either pane focuses that half
+            // (tm.active follows — the omnibox, menus and the back button
+            // all read activeTab()). The WebView keeps every gesture (the
+            // listener returns false).
+            View[] focusPair = { topView, botView };
+            for (int k = 0; k < 2; k++) {
+                final boolean isBot = k == 1;
+                try {
+                    focusPair[k].setOnTouchListener((v3, ev) -> {
+                        try {
+                            if (ev.getActionMasked() == android.view.MotionEvent.ACTION_DOWN)
+                                setSplitFocus(isBot);
+                        } catch (Throwable ignored) {}
+                        return false;
+                    });
+                } catch (Throwable ignored) {}
+            }
+            setSplitFocus(false);
+            showTab(topIdx);   // the bookkeeping pass (bars, insets, priorities)
+            try {
+                com.bolt.browser.util.Diag.log(this, "split enter top=" + topIdx
+                        + " bot=" + botIdx);
+            } catch (Throwable ignored) {}
+            Fx.toast(this, "Split view — drag the divider, tap a pane to focus it");
+        } catch (Throwable t) {
+            try { exitSplitView(false); } catch (Throwable ignored) {}
+        }
+    }
+
+    /** remove the focus wrapper from both panes' children (the webs keep
+     *  their ordinary listeners — the split wrapper was ADDITIVE). */
+    private void detachSplitViews() {
+        try {
+            if (splitTopPane != null) {
+                View c = splitTopPane.getChildAt(0);
+                if (c != null) try { c.setOnTouchListener(null); } catch (Throwable ignored) {}
+            }
+            if (splitBotPane != null) {
+                View c = splitBotPane.getChildAt(0);
+                if (c != null) try { c.setOnTouchListener(null); } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta34 (P4) — THE FOCUS ROUTER: tm.active follows the
+     *  last-touched pane (the omnibox, the back button, every menu read
+     *  activeTab() — they all naturally act on the focused half). */
+    protected void setSplitFocus(boolean bot) {
+        try {
+            if (!splitOn()) return;
+            int idx = bot ? splitBotIdx : splitTopIdx;
+            if (idx < 0 || idx >= tm.tabs.size()) return;
+            if (tm.active != idx) {
+                tm.active = idx;
+                updateBars();
+                try { tm.scheduleSave(); } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta34 (P6) — THE NEXT-CONTAINER OPENER: opens a fresh home
+     *  tab in the container AFTER the highest one currently live (rotating
+     *  1..5 — a tap with container 5 live re-opens container 1). The tab's
+     *  profile gives it its own cookie jar: log account A into a container-1
+     *  tab, account B into a container-2 tab, and both stay signed in side
+     *  by side (the field's exact productivity ask). A toast names the
+     *  container so the rotation is legible. */
+    protected void openNextContainerTab() {
+        try {
+            int maxLive = 0;
+            synchronized (tm.tabs) {
+                for (int i = 0; i < tm.tabs.size(); i++) {
+                    Tab t = tm.tabs.get(i);
+                    if (t != null && t.profileId > maxLive) maxLive = t.profileId;
+                }
+            }
+            int next = maxLive >= 5 ? 1 : maxLive + 1;
+            int at = Math.max(0, tm.active);
+            Tab t = tm.newTabAt(at + 1);
+            if (t == null) return;
+            t.profileId = next;
+            t.isHome = true;
+            tm.scheduleSave();
+            showTab(at + 1);
+            Fx.toast(this, "Container " + next
+                    + " — its own cookies; log into a different account here");
+            try {
+                com.bolt.browser.util.Diag.log(this, "container open n=" + next);
+            } catch (Throwable ignored) {}
+        } catch (Throwable t) {
+            try { Fx.toast(this, "Couldn't open a container tab"); } catch (Throwable ignored) {}
+        }
+    }
+
+    /** v1.4.37-beta34 (P4) — THE EXIT: the pair container unmounts, both
+     *  panes' views detach (both TABS stay alive — the bottom half keeps
+     *  its web and its place in the tab list), and [topIdx] retakes the
+     *  full pane through the ordinary showTab pass. */
+    protected void exitSplitView(boolean toast) {
+        try {
+            if (!splitOn()) return;
+            int keepTop = splitTopIdx;
+            detachSplitViews();
+            LinearLayout ll = splitLL;
+            splitLL = null;
+            splitTopPane = null; splitBotPane = null;
+            splitTopIdx = -1; splitBotIdx = -1;
+            try { flContent.removeView(ll); } catch (Throwable ignored) {}
+            if (keepTop >= 0 && keepTop < tm.tabs.size()) showTab(keepTop);
+            else showTab(Math.max(0, tm.active));
+            if (toast) Fx.toast(this, "Split closed");
+            try {
+                com.bolt.browser.util.Diag.log(this, "split exit");
+            } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {}
     }
 
     /**
@@ -7594,6 +7873,13 @@ public class BrowserActivity extends AppCompatActivity {
 
     protected void detachTabsForSwitch(int showIdx) {
         try {
+            // v1.4.37-beta34 (P4) — THE SPLIT GUARD: while the pair is
+            // mounted, flContent's only child IS the pair container and
+            // both halves' webs live INSIDE it — the sweep must never
+            // strip them (both panes' tabs count as "shown" for the
+            // sweep's purpose). Pair members' media/visibility are
+            // handled by the panes themselves.
+            if (splitOn()) return;
             List<WebView> keepShown = null;   // target's own web — stays attached as-is
             List<WebView> keepHidden = null;  // other media tabs — attached, INVISIBLE
             Tab tgt = showIdx >= 0 && showIdx < tm.tabs.size() ? tm.tabs.get(showIdx) : null;
@@ -11490,6 +11776,35 @@ public class BrowserActivity extends AppCompatActivity {
                 if (dt == null || !url.equals(dt.darkPassUrl)) {
                     runWebDarkPass(view, url);
                 }
+                // v1.4.37-beta34 (P4) — THE LIGHT-MODE RESIDUE AUDIT (the
+                // field: "the dark text on dark background issue is still
+                // here in lightmode. It is probably some rendering or
+                // visual issue as the htmls don't carry the same issue").
+                // The saved HTMLs are CLEAN — the residue class (beta31's
+                // evidence method: a renderer state that leaves no DOM
+                // evidence). THIS is the missing evidence channel: once per
+                // host per session, the FINISHED light page (this door) is
+                // probed for dark-text-on-dark-background painted elements
+                // in the viewport (the exact unreadable shape the field
+                // sees) and the count + the first offender's tag.class ride
+                // the diag — the next report either names the residue
+                // (count>0 on a clean DOM = a paint-state corpse — the
+                // overlay/layer family) or clears it (count=0 = the site's
+                // own CSS in that state, nothing Bolt-side to fix).
+                try {
+                    if (!incognito && !siteDarkNow(Fx.hostOf(url))) {
+                        final String fhost = Fx.hostOf(url);
+                        view.evaluateJavascript(MediaHook.lightAuditJs(), res -> {
+                            try {
+                                String v = res == null ? "" : res.replace("\"", "");
+                                if (!v.isEmpty() && !"0".equals(v)) {
+                                    com.bolt.browser.util.Diag.log(getApplicationContext(),
+                                            "light audit " + fhost + " darkOnDark=" + v);
+                                }
+                            } catch (Throwable ignored) {}
+                        });
+                    }
+                } catch (Throwable ignored) {}
                 // v1.4.37 wip5 (P3) — the bounded proc pass rides the
                 // DOCUMENT-START payload (CosmeticDocStart.buildPayload
                 // appends it next to the CSS; the pass carries its own
@@ -13109,7 +13424,7 @@ public class BrowserActivity extends AppCompatActivity {
                     } catch (Throwable ignored) {}
                     String pageUrl = activeTab() == null ? "" : activeTab().url;
                     String pref = pageUrl != null && pageUrl.startsWith("http") ? pageUrl : "";
-                    pwid = DownloadEngine.get(this).prewarm(url, pwName, mimetype, wua, pref);
+                    pwid = DownloadEngine.get(BrowserActivity.this).prewarm(url, pwName, mimetype, wua, pref);
                     try {
                         com.bolt.browser.util.Diag.log(BrowserActivity.this,
                                 "dl prewarm id=" + pwid + " " + Fx.diagHost(url));
@@ -20169,6 +20484,37 @@ public class BrowserActivity extends AppCompatActivity {
                         }
                         enterPipIfEligible();
                     }));
+        }
+        // v1.4.37-beta34 (P4) — THE SPLIT VIEW row (the field: "add an
+        // option to view 2 tabs in a screen like split screen"). Enter:
+        // this tab on top + a fresh home tab below, draggable divider,
+        // tap a pane to focus it (the omnibox follows). Exit: both tabs
+        // stay alive; the top half retakes the full pane.
+        rows.add(row(R.drawable.ic_bars, splitOn() ? "Exit split view"
+                        : getString(R.string.split_view),
+                splitOn()
+                        ? "Close the split — both tabs stay open; the top half retakes the full screen."
+                        : "Show two tabs on one screen — this tab on top, a fresh tab below. "
+                        + "Drag the divider to resize; tap a pane to make it the active one.",
+                v -> menuAction(() -> {
+                    if (splitOn()) exitSplitView(true);
+                    else enterSplitView();
+                })));
+        // v1.4.37-beta34 (P6) — THE CONTAINER TAB row (the field: "I
+        // would like to be able to open different accounts in different
+        // tabs… account A in one and B in other for productivity"). Each
+        // container is its own WebView PROFILE: its own cookie jar, its
+        // own storage — two tabs of the same site carry two independent
+        // logins. The tap opens the NEXT container (rotating 1..5), so
+        // consecutive taps land in different jars; each tap of THIS row
+        // also cycles back to container 0's tabs. Hidden when the WebView
+        // lacks MULTI_PROFILE (Chromium 135+).
+        if (!incognito && Tab.containerProfilesSupported(this)) {
+            rows.add(row(R.drawable.ic_desktop, getString(R.string.new_container_tab),
+                    "Open a tab with its OWN cookie jar — log into account A here, "
+                    + "account B in another container tab; the two never mix. "
+                    + "Each tap rotates to the next container (1–5).",
+                    v -> menuAction(this::openNextContainerTab)));
         }
 
         // --- Content blocking --- v1.4.37-beta12 (P6): THE WHOLE SECTION
