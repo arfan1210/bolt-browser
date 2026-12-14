@@ -184,16 +184,136 @@ object VoiceWasm {
 
     /** true when every file is present and guard-passing (the legacy
      *  sweep runs first — a stale whisper-era flat file must never pass
-     *  for the moonshine set). */
+     *  for the moonshine set).
+     *  v1.4.37-beta34 (P3) — THE INTEGRITY LAW (the field: "the voice
+     *  engine detects sound as the waves do change, but it does not form
+     *  any words or makes any text"). The live-pipeline repro this session
+     *  (the exact voice.html code path + moonshine-base q8 in a real
+     *  browser) decoded a 4.5 s clip perfectly — the pipeline is sound,
+     *  so a device that never decodes is a DEVICE-side corpse, and the
+     *  prime suspect is a TRUNCATED model file: the floor is a MINIMUM,
+     *  not the truth (a 36 MB decoder of the 42.5 MB body passes the
+     *  35 MB floor forever — the beta28-era rename fallback even wrote
+     *  those short bodies deliberately). THE LAW: a download that
+     *  completes writes the file's EXACT byte count into sizes.json;
+     *  ready() demands the manifest match when a manifest exists (a
+     *  floor-only legacy set passes for now and the verify sweep pins
+     *  it below). */
     @JvmStatic
     fun ready(c: Context): Boolean {
         pruneLegacy(c)
+        val man = readManifest(c)
         for (f in FILES) {
             val fh = fileFor(c, f)
             val floor = MIN[f] ?: 200L
             if (!fh.exists() || fh.length() < floor) return false
+            val want = man.optLong(f, -1L)
+            if (want > 0 && fh.length() != want) return false
         }
         return true
+    }
+
+    /** v1.4.37-beta34 (P3) — the sizes manifest (file -> exact bytes,
+     *  written only when the full body landed; the integrity law's
+     *  ledger). */
+    private fun manifestFile(c: Context): File = File(modelDir(c), "sizes.json")
+
+    private fun readManifest(c: Context): org.json.JSONObject {
+        try {
+            val f = manifestFile(c)
+            if (f.exists() && f.length() in 2..4096) {
+                return org.json.JSONObject(f.readText())
+            }
+        } catch (_: Throwable) {}
+        return org.json.JSONObject()
+    }
+
+    private fun writeManifest(c: Context, man: org.json.JSONObject) {
+        try {
+            manifestFile(c).writeText(man.toString())
+        } catch (_: Throwable) {}
+    }
+
+    /** v1.4.37-beta34 (P3) — THE LEGACY VERIFY SWEEP (once per process,
+     *  background — prewarmHost arms it): an install whose model files
+     *  predate the integrity law has NO manifest, and a floor-passing
+     *  TRUNCATED file rides it forever. Each file's remote total is
+     *  probed once (the same probeTotal the downloader rides); a
+     *  mismatch DELETES the file (the honest state — the download offer
+     *  re-arms) and every match is pinned into the manifest so the
+     *  sweep never re-probes a good set. */
+    @Volatile private var verifySwept = false
+
+    @JvmStatic
+    fun verifyModelIntegrityAsync(c: Context) {
+        if (verifySwept) return
+        verifySwept = true
+        val ctx = c.applicationContext
+        Thread({
+            try {
+                val man = readManifest(ctx)
+                var changed = false
+                for (f in FILES) {
+                    try {
+                        val fh = fileFor(ctx, f)
+                        if (!fh.exists()) continue
+                        if (man.optLong(f, -1L) == fh.length()) continue
+                        val total = try {
+                            probeTotal(REPO, f, MIRRORS)
+                        } catch (_: Throwable) { -1L }
+                        if (total > 0 && fh.length() != total) {
+                            try { fh.delete() } catch (_: Throwable) {}
+                            try {
+                                Diag.log(ctx, "voice verify " + f
+                                        + " short " + fh.length() + "/" + total
+                                        + " — wiped, re-download offered")
+                            } catch (_: Throwable) {}
+                            changed = true
+                        } else if (total > 0) {
+                            man.put(f, fh.length())
+                            changed = true
+                        }
+                    } catch (_: Throwable) {}
+                }
+                if (changed) writeManifest(ctx, man)
+            } catch (_: Throwable) {}
+        }, "bolt-voice-verify").start()
+    }
+
+    /** v1.4.37-beta34 (P3) — THE DECODE SELF-HEAL (the integrity law's
+     *  in-session leg): a pipeline failure that smells like the MODEL
+     *  (onnx/wasm/model/session/tensor/graph/fetch markers in the page's
+     *  own error text) wipes the model set ONCE per process — the ready()
+     *  door then honestly re-offers the download, and the next download
+     *  (the resumable ladder + the manifest write) lands a known-good
+     *  set. A timing/abort/blocked error never wipes (the model may be
+     *  perfectly fine). Returns true when the wipe ran. */
+    @Volatile private var selfHealed = false
+
+    @JvmStatic
+    fun selfHealIfModelError(c: Context, why: String?): Boolean {
+        try {
+            if (selfHealed) return false
+            val w = (why ?: "").lowercase()
+            val modelish = listOf("onnx", "wasm", "model", "session",
+                    "tensor", "graph", "protobuf", "fetch", "invalid", "corrupt")
+                    .any { w.contains(it) }
+            if (!modelish) return false
+            selfHealed = true
+            val ctx = c.applicationContext
+            try {
+                val dir = modelDir(ctx)
+                dir.listFiles()?.forEach { f ->
+                    try { f.deleteRecursively() } catch (_: Throwable) {}
+                }
+            } catch (_: Throwable) {}
+            try {
+                Diag.log(ctx, "voice selfheal wipe why=" + w.take(80))
+            } catch (_: Throwable) {}
+            return true
+        } catch (_: Throwable) {
+            return false
+        }
     }
 
     /** bytes already on disk (the settings row shows the size). */
@@ -261,6 +381,17 @@ object VoiceWasm {
                 prog.accept(-1)
                 return false
             }
+            // v1.4.37-beta34 (P3) — THE MANIFEST WRITE: the completed body's
+            // EXACT byte count is the integrity ledger — ready() from now on
+            // demands file-length == manifest (a truncated re-copy can never
+            // ride the floor again). Only a body THIS download finished gets
+            // pinned (a floor-passing skip may be a truncated legacy file —
+            // the verify sweep owns probing and pinning those).
+            try {
+                val man = readManifest(ctx)
+                man.put(f, fh.length())
+                writeManifest(ctx, man)
+            } catch (_: Throwable) {}
             done++
             prog.accept(done * 100 / FILES.size)
         }
@@ -862,6 +993,14 @@ object VoiceWasm {
         // was silent, so the model-name 404 corpse was invisible — now
         // every decode failure names its reason; a "model fetch" fail
         // line is the stale-page/model-mismatch read-back).
+        // v1.4.37-beta34 (P3) — THE SELF-HEAL rides the fail twin: a
+        // model-shaped failure (onnx/wasm/session markers in the error)
+        // wipes the model set once per process and re-offers the download
+        // (the integrity law's in-session leg — the prime suspect for
+        // "the waves move but no text ever forms" was a floor-passing
+        // TRUNCATED body served to the ONNX runtime, which then rejects
+        // every session build; the wipe + the manifest-verified re-download
+        // lands a known-good set).
         val t0 = android.os.SystemClock.elapsedRealtime()
         val secs = (wav.size - 44) / 32000.0
         fun wrapDone(s: String) {
@@ -877,6 +1016,15 @@ object VoiceWasm {
             try {
                 Diag.log(a, "voice fail why=" + (why ?: "?")
                         + " model=" + MODEL + " audio=" + String.format("%.1f", secs) + "s")
+            } catch (_: Throwable) {}
+            try {
+                if (selfHealIfModelError(a, why)) {
+                    android.os.Handler(android.os.Looper.getMainLooper()).post {
+                        try {
+                            Fx.toast(a, "Voice model was corrupt — downloading a fresh copy")
+                        } catch (_: Throwable) {}
+                    }
+                }
             } catch (_: Throwable) {}
             fail(why)
         }
@@ -907,6 +1055,12 @@ object VoiceWasm {
     @JvmStatic
     fun prewarmHost(a: Activity) {
         try {
+            // v1.4.37-beta34 (P3) — THE LEGACY VERIFY rides the prewarm (once
+            // per process, background thread): a floor-passing TRUNCATED
+            // body is the prime no-text suspect; the sweep probes the remote
+            // totals and wipes the mismatch, so the download offer re-arms
+            // before the user ever taps Done on a dead set.
+            try { verifyModelIntegrityAsync(a) } catch (ignored: Throwable) {}
             android.os.Handler(android.os.Looper.getMainLooper()).post {
                 try { host(a) } catch (ignored: Throwable) {}
             }
