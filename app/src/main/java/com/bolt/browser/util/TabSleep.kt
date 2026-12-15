@@ -93,6 +93,35 @@ object TabSleep {
         if (n > 0) tm.scheduleSave()
     }
 
+    /** v1.4.37-beta39 (P0) — THE STOP-SLEEP LEG (BoltApp's
+     * onActivityStopped / startedActivities==0 door: the app left the
+     * foreground ENTIRELY): sleep the background tabs whose idle age
+     * ALREADY exceeds the user's own sleepAfter window — the same
+     * criterion sweep() applies at resume, applied while the app sits
+     * backgrounded instead, so the renderers are released BEFORE the OEM
+     * killer arrives (a backgrounded Bolt holding live renderers is the
+     * top of the kill list). The user's policy governs: sleepAfter=0
+     * (automatic off) sleeps nothing here — their choice. Media tabs and
+     * the active tab stay awake (canSleep's own law). Main-thread only
+     * (the view-detach law; the lifecycle callback delivers there). */
+    @JvmStatic
+    fun sleepIdleForStop(c: Context, tm: TabManager): Int {
+        val min = minutes(c)
+        if (min <= 0) return 0
+        val cutoff = System.currentTimeMillis() - min * 60_000L
+        var n = 0
+        val snapshot: List<Tab> = synchronized(tm.tabs) { ArrayList(tm.tabs) }
+        for (i in snapshot.indices) {
+            if (i == Math.max(0, tm.active)) continue
+            val t = snapshot[i]
+            if (t.lastVisitedAt in 1 until cutoff && canSleep(t)) {
+                if (sleep(t)) n++
+            }
+        }
+        if (n > 0) tm.scheduleSave()
+        return n
+    }
+
     /** woken in showTab: the rebuilt WebView loads the url; this restores
      *  the reading position once the page finished. */
     @JvmStatic

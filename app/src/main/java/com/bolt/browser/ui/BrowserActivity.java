@@ -1471,6 +1471,10 @@ public class BrowserActivity extends AppCompatActivity {
 
     @Override
     protected void onPause() {
+        // v1.4.37-beta39 (P0) — THE FLUSH DOOR: persist the buffered diag
+        //  lines at the pause boundary (BoltApp's onActivityStopped covers
+        //  the full leave; this belt catches dialog-covered pauses too)
+        try { com.bolt.browser.util.Diag.flush(this); } catch (Throwable ignored) {}
         // v1.3.17: PREVENTIVE background play. Engage the window-visibility
         // spoof BEFORE super.onPause() — the window can be reported hidden the
         // moment pausing completes, and Chromium must not learn it: the page
@@ -1578,6 +1582,10 @@ public class BrowserActivity extends AppCompatActivity {
         // self-stopping callback is the primary path)
         frameSamplerDisarm();
         emitSessionSummary();
+        // v1.4.37-beta39 (P0) — THE FLUSH DOOR (the log-survival law's
+        // activity-side half: the session summary + everything buffered
+        // persists BEFORE the OS can kill the process at the leave)
+        try { com.bolt.browser.util.Diag.flush(this); } catch (Throwable ignored) {}
         // v1.4.37-beta6 (WIP 6 P5) — the shield telemetry's periodic flush
         // (the last ≤7 unflushed blocks ride the same onStop as the summary)
         try { com.bolt.browser.util.VoltStats.flush(this); } catch (Throwable ignored) {}

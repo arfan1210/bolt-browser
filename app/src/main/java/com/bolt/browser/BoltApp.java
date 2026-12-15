@@ -399,6 +399,31 @@ public class BoltApp extends Application {
                         com.bolt.browser.media.MediaControlService.onAppBackgrounding();
                         // ...debounced backstop engage (no-op if already engaged)
                         appH.postDelayed(bgEngage, 700);
+                        // v1.4.37-beta39 (P0) — THE FLUSH DOOR + THE STOP-SLEEP
+                        // LEG: the app left the foreground ENTIRELY (no activity
+                        // of ours visible — in-app screens never land here, so
+                        // Settings etc. never triggers this). Two laws ride:
+                        // (a) Diag.flush() persists the buffered lines BEFORE
+                        // the OS can kill the process (the log-survival law's
+                        // lifecycle half); (b) background tabs idle past the
+                        // user's own sleepAfter window (default 30 min) sleep
+                        // NOW — a backgrounded Bolt holding live renderers is
+                        // the top of the OEM kill list (the 92-tab process-kill
+                        // class), and sleeping per the user's own policy costs
+                        // nothing they did not already choose. Media tabs stay
+                        // awake (TabSleep.canSleep's own law).
+                        try { com.bolt.browser.util.Diag.flush(BoltApp.this); }
+                        catch (Throwable ignored) {}
+                        try {
+                            com.bolt.browser.core.TabManager tmi =
+                                    com.bolt.browser.core.TabManager.get(BoltApp.this);
+                            int slept = com.bolt.browser.util.TabSleep
+                                    .sleepIdleForStop(BoltApp.this, tmi);
+                            if (slept > 0) {
+                                com.bolt.browser.util.Diag.log(BoltApp.this,
+                                        "tabs slept=" + slept + " on stop idle");
+                            }
+                        } catch (Throwable ignored) {}
                     }
                 }
                 @Override public void onActivityCreated(Activity a, Bundle b) { }
@@ -459,7 +484,17 @@ public class BoltApp extends Application {
 
     /** v1.4.37-beta2 (P2) — the pool's trim hook: a MODERATE+ trim cancels
      *  the pending WebPool refill (a trim storm must never GROW the pool —
-     *  the trim law's shape applied to the stutter damper). */
+     *  the trim law's shape applied to the stutter damper).
+     *  v1.4.37-beta39 (P0) — THE TRIM-SLEEP LEG: a trim at level >=
+     *  TRIM_MEMORY_BACKGROUND (40 — the process is on the LRU kill list;
+     *  UI_HIDDEN=20, the every-backgrounding noise, is deliberately
+     *  EXCLUDED) sleeps every sleepable background tab NOW (media tabs
+     *  stay awake — canSleep's own law; the active tab keeps its
+     *  renderer). A backgrounded Bolt holding 92 live renderers is the
+     *  top of the OEM kill list — releasing them under OS pressure is
+     *  the survival move; the diag line names the level and the count.
+     *  Main-thread: onTrimMemory delivers on the main thread — the
+     *  view-detach law holds. */
     @Override
     public void onTrimMemory(int level) {
         super.onTrimMemory(level);
@@ -470,6 +505,19 @@ public class BoltApp extends Application {
         // contention)
         if (level >= TRIM_MEMORY_MODERATE) {
             lastTrimAtMs = android.os.SystemClock.elapsedRealtime();
+        }
+        if (level >= TRIM_MEMORY_BACKGROUND) {
+            try {
+                com.bolt.browser.core.TabManager tmi =
+                        com.bolt.browser.core.TabManager.get(BoltApp.this);
+                int keep = Math.max(0, tmi.active);
+                int slept = com.bolt.browser.util.TabSleep
+                        .sleepOthers(BoltApp.this, tmi, keep);
+                if (slept > 0) {
+                    com.bolt.browser.util.Diag.log(BoltApp.this,
+                            "tabs slept=" + slept + " on trim level=" + level);
+                }
+            } catch (Throwable ignored) {}
         }
     }
 

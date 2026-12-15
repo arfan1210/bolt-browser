@@ -30,11 +30,32 @@ import java.util.ArrayDeque;
  *
  * Deliberately dependency-free and never-throwing: diagnostics must be the
  * last thing standing when things go wrong.
+ *
+ * v1.4.37-beta39 (P0) — THE LOG SURVIVAL LAW (the maintainer's #1: the
+ * 64 KB CAP did f.delete() when crossed — the WHOLE log wiped mid-test,
+ * the field's "logs refresh on reload": a session's evidence evaporated
+ * the moment the chatty diag layer crossed 64 KB, so every "send me
+ * the log" ask answered itself with a half-empty file). THE FIX, three
+ * laws: (a) ROTATE-KEEP-TAIL — crossing the cap now rotates diag.log
+ * to diag.log.1 (the previous rotation's .1 dies; tail() reads BOTH
+ * files oldest-first so the exported log keeps continuity) and the
+ * rotate names itself (diag rotate kept=N bytes=N); never delete-all
+ * again. CAP raised 64 KB -> 512 KB (the brief's band; ~2x with .1 on
+ * disk = bounded at ~1 MB). (b) THE FLUSH DOOR — public flush() for the
+ * lifecycle: BrowserActivity.onStop/onPause AND BoltApp's
+ * onActivityStopped (startedActivities==0) flush the buffer BEFORE the
+ * OS can kill the process — the buffered <5 s window never loses more
+ * evidence at an app switch. (c) THE TRIM/STOP SLEEP LEG rides BoltApp
+ * (onTrimMemory >= MODERATE sleeps the background tabs' renderers; the
+ * full stop sleeps idle-per-policy tabs — the 92-tab process kill
+ * class). See BoltApp for the tabs slept= lines.
  */
 public final class Diag {
 
     private static final String NAME = "diag.log";
-    private static final long CAP = 64 * 1024;   // hard cap; over → reset (keep it simple)
+    /** the rotated predecessor (the rotate-keep-tail law's other half). */
+    private static final String NAME1 = "diag.log.1";
+    private static final long CAP = 512 * 1024;  // v1.4.37-beta39: 64K->512K (the log-survival law)
     private static final int FLUSH_LINES = 64;
     private static final long FLUSH_MS = 5_000;
     private static final Object LOCK = new Object();
@@ -90,6 +111,20 @@ public final class Diag {
                 t.setDaemon(true);
                 return t;
             });
+
+    /** v1.4.37-beta39 (P0) — THE FLUSH DOOR: synchronous flush for the
+     *  lifecycle callers (BrowserActivity.onStop/onPause,
+     *  BoltApp.onActivityStopped) so the buffer persists BEFORE the OS
+     *  can kill the process at an app switch. Never throws. */
+    public static void flush(Context c) {
+        try {
+            synchronized (LOCK) {
+                ensureFlusherLocked(c);
+                flushLocked();
+            }
+        } catch (Throwable ignored) {
+        }
+    }
 
     /** timestamped line written IMMEDIATELY (plus everything pending) — for
      *  evidence that must survive the process dying mid-write. */
@@ -147,21 +182,44 @@ public final class Diag {
         } catch (Throwable ignored) {}
     }
 
-    /** LOCK must be held. Writes all pending lines in ONE file open/write/close. */
+    /** LOCK must be held. Writes all pending lines in ONE file open/write/close.
+     * v1.4.37-beta39 (P0) — ROTATE-KEEP-TAIL: a file over CAP rotates to
+     * diag.log.1 (the old .1 dies) instead of being deleted wholesale —
+     * the mid-test wipe ("logs refresh on reload") is dead; the kept
+     * half stays readable through tail() reading BOTH files. */
     private static void flushLocked() {
-        if (PENDING.isEmpty() || APPCTX == null) return;
+        if (PENDING.isEmpty() && APPCTX == null) return;
+        if (PENDING.isEmpty()) return;
+        if (APPCTX == null) return;
         try {
             File dir = APPCTX.getFilesDir();
             if (dir == null) return;
             //noinspection ResultOfMethodCallIgnored
             dir.mkdirs();
             File f = new File(dir, NAME);
+            long kept = 0;
             if (f.exists() && f.length() > CAP) {
-                //noinspection ResultOfMethodCallIgnored
-                f.delete();
+                try {
+                    kept = f.length();              // captured BEFORE the rename
+                    File old1 = new File(dir, NAME1);
+                    //noinspection ResultOfMethodCallIgnored
+                    old1.delete();                    // the previous rotation dies
+                    //noinspection ResultOfMethodCallIgnored
+                    f.renameTo(old1);              // NEVER delete-all: the tail lives
+                } catch (Throwable ignored) {
+                    kept = 0;   // a failed rotate falls through to the append
+                    // (the cap is soft — the never-throw law)
+                }
             }
             StringBuilder sb = new StringBuilder(PENDING.size() * 96);
             while (!PENDING.isEmpty()) sb.append(PENDING.poll()).append('\n');
+            if (kept > 0) {
+                // the rotation's own marker rides at the head of the fresh
+                // file: kept = the bytes that survived into .1, bytes = the
+                // bytes this flush wrote into the fresh file
+                sb.insert(0, stamp() + " diag rotate kept=" + kept
+                        + " bytes=" + sb.length() + '\n');
+            }
             try (FileOutputStream out = new FileOutputStream(f, true)) {
                 out.write(sb.toString().getBytes(StandardCharsets.UTF_8));
             }
@@ -170,17 +228,33 @@ public final class Diag {
         }
     }
 
-    /** last {@code maxChars} of the log ("" when empty) */
+    /** last {@code maxChars} of the log ("" when empty).
+     * v1.4.37-beta39 (P0) — reads .1 THEN the live file (the rotate's
+     * kept half stays part of the exported evidence). */
     public static String tail(Context c, int maxChars) {
         try {
             synchronized (LOCK) {
                 ensureFlusherLocked(c);
                 flushLocked();
             }
-            File f = new File(c.getFilesDir(), NAME);
-            if (!f.exists()) return "";
-            byte[] b = java.nio.file.Files.readAllBytes(f.toPath());
-            String s = new String(b, StandardCharsets.UTF_8);
+            File dir = c.getFilesDir();
+            StringBuilder sb = new StringBuilder();
+            try {
+                File f1 = new File(dir, NAME1);
+                if (f1.exists() && f1.length() > 0) {
+                    byte[] b = java.nio.file.Files.readAllBytes(f1.toPath());
+                    sb.append(new String(b, StandardCharsets.UTF_8));
+                    if (sb.length() > 0 && sb.charAt(sb.length() - 1) != '\n') {
+                        sb.append('\n');
+                    }
+                }
+            } catch (Throwable ignored) {}
+            File f = new File(dir, NAME);
+            if (f.exists()) {
+                byte[] b = java.nio.file.Files.readAllBytes(f.toPath());
+                sb.append(new String(b, StandardCharsets.UTF_8));
+            }
+            String s = sb.toString();
             return s.length() > maxChars ? s.substring(s.length() - maxChars) : s;
         } catch (Throwable t) {
             return "";
@@ -202,10 +276,26 @@ public final class Diag {
                 ensureFlusherLocked(c);
                 flushLocked();
             }
-            File f = new File(c.getFilesDir(), NAME);
-            if (!f.exists()) return null;
-            byte[] b = java.nio.file.Files.readAllBytes(f.toPath());
-            String[] lines = new String(b, StandardCharsets.UTF_8).split("\n");
+            // v1.4.37-beta39 (P0): the rotation pair reads as ONE log —
+            // a session that straddled a rotation keeps its markers
+            File dir = c.getFilesDir();
+            StringBuilder sb = new StringBuilder();
+            try {
+                File f1 = new File(dir, NAME1);
+                if (f1.exists() && f1.length() > 0) {
+                    byte[] b = java.nio.file.Files.readAllBytes(f1.toPath());
+                    sb.append(new String(b, StandardCharsets.UTF_8));
+                    if (sb.length() > 0 && sb.charAt(sb.length() - 1) != '\n') {
+                        sb.append('\n');
+                    }
+                }
+            } catch (Throwable ignored) {}
+            File f = new File(dir, NAME);
+            if (f.exists()) {
+                byte[] b = java.nio.file.Files.readAllBytes(f.toPath());
+                sb.append(new String(b, StandardCharsets.UTF_8));
+            }
+            String[] lines = sb.toString().split("\n");
             // lastStart = current session's "app start" (already written by
             // BoltApp before any activity runs); prevStart = the session before
             int lastStart = -1, prevStart = -1;
