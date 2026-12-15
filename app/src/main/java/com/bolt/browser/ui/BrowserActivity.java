@@ -10624,6 +10624,14 @@ public class BrowserActivity extends AppCompatActivity {
                     if (host == null || host.isEmpty()) continue;
                     String base = Fx.baseDomain(host);
                     String payload = buildCosmeticPayload(t.web, missed, host, base);
+                    // v1.4.37-beta35 (P2) — the sweep's late leg carries the
+                    // TRANSFER-AD DEFUSER beside the engine payload (the cold
+                    // cold-armed document must get the defuser's hooks even
+                    // though the cosmetic half already ran).
+                    if (com.bolt.browser.util.CosmeticDocStart.transferAdFamily(base)) {
+                        payload = com.bolt.browser.util.CosmeticDocStart
+                                .transferAdDefuserJs() + payload;
+                    }
                     if (payload.isEmpty()) continue;
                     t.web.evaluateJavascript(payload, null);
                     try {
@@ -10641,7 +10649,25 @@ public class BrowserActivity extends AppCompatActivity {
             String host = Fx.hostOf(url);
             if (host == null || host.isEmpty()) return;
             String base = Fx.baseDomain(host);
+            // v1.4.37-beta35 (P2) — THE TRANSFER-AD DEFUSER rides the same
+            // registration but is ENGINE-INDEPENDENT: on the send-anywhere
+            // family the defuser arms even when the filter engine is still
+            // cold (the whole warm-up race the scriptlet channel loses by
+            // construction). It rides BEFORE the cosmetic IIFE with its
+            // own __boltTa guard, so the cold-armed document still gets it
+            // and the warm sweep's full re-arm can never skip it.
+            String defuser = com.bolt.browser.util.CosmeticDocStart
+                    .transferAdFamily(base)
+                    ? com.bolt.browser.util.CosmeticDocStart.transferAdDefuserJs() : "";
             String payload = buildCosmeticPayload(view, url, host, base);
+            if (defuser != null && !defuser.isEmpty()) {
+                payload = defuser + payload;
+                try {
+                    com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                            "sj defuser armed host=" + base);
+                } catch (Throwable ignored) {}
+                probeScriptletPresence(view, base);
+            }
             if (payload.isEmpty()) return;
             // v1.4.37-beta32 (P8) — THE TESTER-PROBE TRUTH (the vaguer-
             // description law, the score's device-side read-back): when
@@ -10682,6 +10708,43 @@ public class BrowserActivity extends AppCompatActivity {
      *  UI-thread race. The registration runs on the load doors beside
      *  armCosmeticDocStart (the userscript signature cache refuses
      *  repeats); a new registration logs its evidence line. */
+    /** v1.4.37-beta35 (P2) — THE SCRIPTLET PRESENCE PROBE (the ledger's own
+     *  ask): ~3 s after a TransferAd-family page armed, the live document
+     *  is asked whether the defuser (__boltTa) and the engine's scriptlet
+     *  runtime (__boltSj) actually RAN, and whether a .TransferAd element
+     *  is live right now. The next field log names the delivery's truth on
+     *  the device: ta=0 means the defuser never ran (the registration's
+     *  origin rules missed); ta=1 ad=1 means the overlay is present anyway
+     *  (the timer drives something other than the killed arrow); ta=1
+     *  ad=0 means the uBlock state (the defuser owns the overlay). Once
+     *  per WebView per session. */
+    private final java.util.WeakHashMap<WebView, Boolean> sjProbed =
+            new java.util.WeakHashMap<>();
+
+    private void probeScriptletPresence(WebView view, String base) {
+        try {
+            synchronized (sjProbed) {
+                if (sjProbed.containsKey(view)) return;
+                sjProbed.put(view, true);
+            }
+            ui.postDelayed(() -> {
+                try {
+                    String js = "(function(){try{"
+                            + "return (window.__boltTa?1:0)+','+(window.__boltSj?1:0)"
+                            + "+','+(document.querySelectorAll('.TransferAd').length>0?1:0)"
+                            + ";}catch(e){return '?';}})()";
+                    view.evaluateJavascript(js, v -> {
+                        try {
+                            String st = v == null ? "?" : v.replace("\"", "");
+                            com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                                    "sj probe ta/sj/ad=" + st + " host=" + base);
+                        } catch (Throwable ignored) {}
+                    });
+                } catch (Throwable ignored) {}
+            }, 3000L);
+        } catch (Throwable ignored) {}
+    }
+
     protected void armUserscriptsDocStart(WebView view, String url) {
         try {
             if (view == null || url == null || !url.startsWith("http")) return;
@@ -13265,7 +13328,27 @@ public class BrowserActivity extends AppCompatActivity {
     /** v1.3.86 — bridge target for the FrameHooks a[download] click capture.
      *  Synthetic element.click() downloads (zai's export flow) dispatch
      *  through capture listeners, so the href→name pair lands here before
-     *  the WebView fires onDownloadStart for the same URL. */
+     *  the WebView fires onDownloadStart for the same URL.
+     *  v1.4.37-beta35 (P1) — THE CLICK-PREWARM LAW (the field: "send
+     *  anywhere still fails to download received files" — beta34's
+     *  onDownloadStart prewarm still lost the race on the device). THE
+     *  REASONED WINDOW: the one-time link's killer is the page's own
+     *  completeDownload timer (~100 ms after the CLICK) — but Bolt only
+     *  STARTED fetching at onDownloadStart, which fires AFTER the
+     *  response's headers arrive (a full network RTT past the click,
+     *  routinely 150-400 ms on mobile) — the retirement wins BEFORE the
+     *  WebView ever hands the URL over, the engine's own fetch then hits
+     *  the dead link, 404. THE LAW: the SAME click capture that names the
+     *  file also STARTS THE TRANSFER — a[download] http(s) offers on the
+     *  ask-route prewarm at the CLICK (0-15 ms later, before the page's
+     *  own timer can retire anything), and the onDownloadStart prewarm
+     *  DEDUPES onto the live item (the engine's same-URL law). A
+     *  no-listener fallback covers the other half: when the page's
+     *  retirement kills the WebView's own request before the download
+     *  listener ever fires (no dialog, nothing — the silent corpse), the
+     *  click's pending entry offers the dialog itself ~1.2 s later — the
+     *  prewarm transfer has been running the whole time, the confirm
+     *  adopts it. */
     @JavascriptInterface
     public void noteDownloadAnchor(final String href, final String name) {
         try {
@@ -13277,7 +13360,71 @@ public class BrowserActivity extends AppCompatActivity {
                 dlAnchorNames.put(href, n);
             }
             com.bolt.browser.util.Diag.log(getApplicationContext(), "dl anchor " + n);
+            // v1.4.37-beta35 (P1): the click itself arms the prewarm (the
+            // transfer starts inside the one-time window, not a network
+            // round-trip after it). Only http(s) offers on the ask-route.
+            if (href.startsWith("http")
+                    && DownloadEngine.dlDialogRoute(prefs.downloadAsk(), href)) {
+                ui.post(() -> clickPrewarm(href, n));
+            }
         } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta35 (P1) — the click-prewarm half (main thread): start the
+     *  engine's fetch NOW and arm the no-listener fallback door. */
+    protected void clickPrewarm(final String url, final String name) {
+        try {
+            Tab t = activeTab();
+            String wua = null;
+            try {
+                if (t != null && t.web != null)
+                    wua = t.web.getSettings().getUserAgentString();
+            } catch (Throwable ignored) {}
+            String pageUrl = t == null ? "" : t.url;
+            String pref = pageUrl != null && pageUrl.startsWith("http") ? pageUrl : "";
+            long id = DownloadEngine.get(BrowserActivity.this)
+                    .prewarm(url, name, null, wua, pref);
+            if (id <= 0) return;
+            final String fua = wua;
+            com.bolt.browser.util.Diag.log(this, "dl click-prewarm id=" + id
+                    + " " + com.bolt.browser.util.Fx.diagHost(url));
+            // THE NO-LISTENER FALLBACK: if onDownloadStart never names this
+            // URL within ~1.2 s (the page retired the link before the
+            // WebView's own request got headers — the old silent corpse),
+            // the click's own offer dialog takes the case; the transfer
+            // has been flowing the whole time and the confirm adopts it.
+            ui.postDelayed(() -> {
+                try {
+                    if (!downloadListenerConsumed(url)) {
+                        com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                                "dl click-offer " + com.bolt.browser.util.Fx.diagHost(url));
+                        showDownloadDialog(url, fua, null, null, -1L, name, id);
+                    }
+                } catch (Throwable ignored) {}
+            }, 1200L);
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta35 (P1) — URLs the downloadListener has already handled
+     *  this session (the click-prewarm's no-listener fallback consults it:
+     *  a URL the listener took over never needs the click's own offer).
+     *  Bounded LRU like dlAnchorNames. */
+    protected final java.util.LinkedHashMap<String, Boolean> dlListenerSeen =
+            new java.util.LinkedHashMap<String, Boolean>() {
+                @Override
+                protected boolean removeEldestEntry(
+                        java.util.Map.Entry<String, Boolean> eldest) {
+                    return size() > 12;
+                }
+            };
+
+    /** true when onDownloadStart has fired for this URL since the click
+     *  capture (the fallback door's guard). */
+    protected boolean downloadListenerConsumed(String url) {
+        if (url == null || url.isEmpty()) return true;
+        synchronized (dlListenerSeen) {
+            return dlListenerSeen.containsKey(url);
+        }
     }
 
     /** the remembered a[download] name for this download URL, or null.
@@ -13318,6 +13465,16 @@ public class BrowserActivity extends AppCompatActivity {
         @Override
         public void onDownloadStart(final String url, String userAgent, String contentDisposition,
                 String mimetype, long contentLength) {
+            // v1.4.37-beta35 (P1) — the click-prewarm's consumed mark: this
+            // listener owning the URL retires the click's fallback offer.
+            try {
+                if (url != null && url.startsWith("http")) {
+                    synchronized (dlListenerSeen) {
+                        dlListenerSeen.remove(url);
+                        dlListenerSeen.put(url, true);
+                    }
+                }
+            } catch (Throwable ignored) {}
             // v1.3.57 — field evidence: which URL/mime actually reached the
             // listener (the next "download fails" report must show this line).
             // v1.4.37-beta3 (P9) — THE NO-SECRET-DIAG SWEEP: the truncated

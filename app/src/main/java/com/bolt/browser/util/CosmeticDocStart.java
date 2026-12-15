@@ -144,6 +144,73 @@ public final class CosmeticDocStart {
         }
     }
 
+    // ------------------------------------------------------------ v1.4.37-beta35 (P2)
+    // THE TRANSFER-AD DEFUSER (the field: "the adblock still does not skip
+    // the 5 second waiting and I have to press the skip button manually
+    // still. Desktop ublock skips the wait and auto skips entirely").
+    // WHY A DEDICATED PAYLOAD: the beta33/beta34 legs rode the ENGINE's
+    // scriptlet collection (+js(prevent-setinterval, autoCloseTime)) —
+    // a channel that depends on the engine being WARM when the page's
+    // family arms (the cold-start race the beta34 warm sweep patched,
+    // but the field still watches the countdown tick). THE LAW: the
+    // defuser rides the SAME document-start registration but is built
+    // WITHOUT THE ENGINE — a pure static string for the send-anywhere
+    // family, armed even on a stone-cold engine, immune to every warm-up
+    // race there is. THE MECHANIC (uBlock's own state, twice over):
+    //   (a) the TIMER KILL — any setInterval/setTimeout whose function
+    //       source mentions the countdown arrow (autoCloseTime) dies at
+    //       registration: the skip row never renders, the countdown
+    //       never ticks;
+    //   (b) THE OVERLAY SWEEP — a bounded 60 s watcher force-removes the
+    //       .TransferAd overlay at first sight (the ad mounts on user
+    //       action, long after this script ran) and clicks any
+    //       skip/complete control it finds — whatever timer actually
+    //       drives the wait (a different chunk, a renamed class), the
+    //       overlay never gates the transfer.
+
+    /** the send-anywhere TransferAd family (the hosts the defuser rides). */
+    private static final String[] TRANSFER_AD_FAMILY = {
+            "send-anywhere.com", "realtimesender.com", "sendanywhere.com" };
+
+    /** true when the base domain rides the TransferAd family. */
+    public static boolean transferAdFamily(String base) {
+        if (base == null || base.isEmpty()) return false;
+        for (String f : TRANSFER_AD_FAMILY) if (f.equals(base)) return true;
+        return false;
+    }
+
+    /** v1.4.37-beta35 (P2) — the defuser payload (its own IIFE + its own
+     *  __boltTa guard, independent of the cosmetic pass's marker so a
+     *  re-registration of the full payload never skips the defuser's
+     *  first run on a cold-armed document). Empty string never — the
+     *  family check is the caller's. */
+    public static String transferAdDefuserJs() {
+        return "(function(){try{"
+                + "if(window.__boltTa)return;window.__boltTa=1;"
+                + "var N='autoclosetime';"
+                + "var oi=window.setInterval,ot=window.setTimeout;"
+                + "window.setInterval=function(f,ms){try{"
+                + "if(String(f).toLowerCase().indexOf(N)>=0)return 0;}catch(e){}"
+                + "return oi(f,ms);};"
+                + "window.setTimeout=function(f,ms){try{"
+                + "if(String(f).toLowerCase().indexOf(N)>=0)return 0;}catch(e){}"
+                + "return ot(f,ms);};"
+                + "function kill(){try{"
+                + "var els=document.querySelectorAll('.TransferAd,[class*=\\\"TransferAd\\\"],[class*=\\\"transferad\\\"]');"
+                + "for(var i=0;i<els.length;i++){var e=els[i];"
+                + "try{var sk=e.querySelector('[class*=\"skip\" i],[class*=\"complete\" i],button');"
+                + "if(sk)sk.click();}catch(x){}"
+                + "try{e.parentNode&&e.parentNode.removeChild(e);}catch(x){}}"
+                + "}catch(e){}}"
+                + "try{if(document.readyState==='loading'){"
+                + "document.addEventListener('DOMContentLoaded',"
+                + "function(){try{ot(kill,0);}catch(e){}},true);"
+                + "}else kill();}catch(e){}"
+                + "var c=0;var iv=oi(function(){try{kill();}catch(e){}"
+                + "if(++c>=120){try{window.clearInterval(iv);}catch(e){}}},500);"
+                + "}catch(e){}})();";
+    }
+
     /**
      * register the payload as a document-start script on this WebView
      * for the host family. Returns TRUE when a NEW registration
