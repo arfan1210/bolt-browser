@@ -174,6 +174,26 @@ object VoiceSearch {
         /** v1.4.37-beta28 (P2) — the built-in-engine choice (the ask-first
          *  law): a quiet pill shown only in the download state. */
         private lateinit var builtIn: android.widget.Button
+        /** v1.4.37-beta39 (P4) — the tier chips (Fast/Accurate) on the
+         *  card — the voice model's own visible tier choice. */
+        private lateinit var tierFast: android.widget.Button
+        private lateinit var tierAcc: android.widget.Button
+
+        /** v1.4.37-beta39 (P4) — a tier flip re-decides the whole state:
+         *  the engine re-checks readiness for the NEW tier's set (a
+         *  missing set re-opens the download offer for it; a ready one
+         *  starts the engine lane). Runs on the UI thread (the chips are
+         *  on it). */
+        private fun redecideAfterTierFlip() {
+            try {
+                com.bolt.browser.util.Diag.log(a, "voice tier flip model="
+                        + VoiceWasm.tier(a))
+            } catch (ignored: Throwable) {}
+            try {
+                if (VoiceWasm.ready(a)) startWasm()
+                else showDownloadState()
+            } catch (ignored: Throwable) {}
+        }
         private var sysSr: SpeechRecognizer? = null
         private var capture: VoiceWasm.Capture? = null
         private var delivered = false
@@ -257,6 +277,50 @@ object VoiceSearch {
             ubp.topMargin = Fx.dp(a, 4)
             ubp.bottomMargin = Fx.dp(a, 16)
             body.addView(sub, ubp)
+
+            // v1.4.37-beta39 (P4) — THE TIER ROW (the brain's fast-tier
+            // ask, landed as a visible choice on the card itself): Fast
+            // (moonshine-tiny, ~32 MB, ~2x faster decode — the slow-device
+            // tier the Helio-G70 field report needs) vs Accurate
+            // (moonshine-base, ~67 MB — the beta31 quality law). A tap
+            // writes the voiceModel pref and re-decides the state: a tier
+            // whose model is not on disk re-opens the download offer for
+            // THAT tier; a ready tier goes straight to the engine (the
+            // WASM host rebuilds itself through the model-name guard).
+            val tierRow = LinearLayout(a)
+            tierRow.orientation = LinearLayout.HORIZONTAL
+            tierRow.gravity = Gravity.CENTER
+            tierFast = Ui.quiet(a, "")
+            tierAcc = Ui.quiet(a, "")
+            tierFast.textSize = 12f
+            tierAcc.textSize = 12f
+            val tfp = LinearLayout.LayoutParams(0, Fx.dp(a, 32), 1f)
+            tfp.marginEnd = Fx.dp(a, 6)
+            val tap = LinearLayout.LayoutParams(0, Fx.dp(a, 32), 1f)
+            tierRow.addView(tierFast, tfp)
+            tierRow.addView(tierAcc, tap)
+            fun renderTier() {
+                val t = VoiceWasm.tier(a)
+                tierFast.text = if (t == 1) "● Fast · tiny" else "Fast · tiny"
+                tierAcc.text = if (t == 0) "● Accurate · base" else "Accurate · base"
+            }
+            renderTier()
+            tierFast.setOnClickListener {
+                if (VoiceWasm.tier(a) != 1) {
+                    try { Prefs.get(a).set("voiceModel", 1) } catch (ignored: Throwable) {}
+                    renderTier(); redecideAfterTierFlip()
+                }
+            }
+            tierAcc.setOnClickListener {
+                if (VoiceWasm.tier(a) != 0) {
+                    try { Prefs.get(a).set("voiceModel", 0) } catch (ignored: Throwable) {}
+                    renderTier(); redecideAfterTierFlip()
+                }
+            }
+            val trlp = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            trlp.bottomMargin = Fx.dp(a, 10)
+            body.addView(tierRow, trlp)
 
             // v1.4.37-beta28 (P2) — the built-in-choice pill (hidden until
             // the download state shows it — the ask-first law)
@@ -431,7 +495,8 @@ object VoiceSearch {
         private fun startWasm() {
             if (!VoiceWasm.ready(a)) { showDownloadState(); return }
             wantsWasm = true
-            sub.text = "On-device moonshine engine"
+            sub.text = "On-device moonshine engine (" +
+                    (if (VoiceWasm.tier(a) == 1) "tiny" else "base") + ")"
             status.text = "Listening…"
             // v1.4.37-beta31 (P4) — the engine kind line: the overlay names
             // the QUALITY tier the user is on (base since beta31; a stale
@@ -602,7 +667,7 @@ object VoiceSearch {
             // shape, no pill ever spills.
             try { song.visibility = android.view.View.GONE } catch (ignored: Throwable) {}
             status.text = "The on-device voice model"
-            sub.text = "Downloads once (~67 MB) — the higher-accuracy moonshine-base engine"
+            sub.text = "Downloads once — " + VoiceWasm.tierLabel(a)
             done.text = "Download"
             done.isEnabled = true
             builtIn.visibility = android.view.View.VISIBLE
@@ -637,7 +702,8 @@ object VoiceSearch {
                     main.post {
                         if (ok) {
                             status.text = "Voice model ready"
-                            sub.text = "On-device moonshine engine"
+                            sub.text = "On-device moonshine engine (" +
+                                    (if (VoiceWasm.tier(a) == 1) "tiny" else "base") + ")"
                             done.text = "Done"
                             done.setOnClickListener { stopAndDecode() }
                             startWasm()

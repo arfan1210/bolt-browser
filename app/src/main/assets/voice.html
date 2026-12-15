@@ -146,6 +146,27 @@ try {
       'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.6/dist/';
   }
 } catch (e) {}
+// v1.4.37-beta39 (P4) — THE THREADS TRUTH: the page names its own WASM
+// thread lane through the stage channel: what ort's wasm env is set to
+// (or the honest fallback — multi-thread needs SharedArrayBuffer, and a
+// loadDataWithBaseURL page cannot carry the COOP/COEP pair that enables
+// it, so the lane is 1 on the WebView host by construction; the line
+// says so instead of guessing) + the device's own core count for context.
+try {
+  var __bt = 1;
+  try {
+    var __sab = (typeof SharedArrayBuffer !== 'undefined') ? 1 : 0;
+    var __hc = (navigator.hardwareConcurrency || 1);
+    var __ot = (env.backends && env.backends.onnx
+        && env.backends.onnx.wasm && env.backends.onnx.wasm.numThreads)
+        ? env.backends.onnx.wasm.numThreads : 0;
+    __bt = __ot > 0 ? __ot : (__sab ? __hc : 1);
+    window.BoltVoice.stage('threads=' + __bt + ' cores=' + __hc
+        + ' sab=' + __sab);
+  } catch (e2) {
+    window.BoltVoice.stage('threads=1 cores=?');
+  }
+} catch (e3) {}
 
 var pipe = null;
 

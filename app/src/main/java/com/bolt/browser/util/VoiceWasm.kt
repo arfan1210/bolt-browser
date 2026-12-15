@@ -82,26 +82,28 @@ object VoiceWasm {
      *  utterance (a couple of seconds on a low-end phone) — accepted
      *  knowingly: an answer the user can READ beats an instant wrong
      *  one. English, 16 kHz mono. */
-    private const val MODEL = "moonshine-base-ONNX"
+    // v1.4.37-beta39 (P4) — THE TIER SYSTEM (the brain's brief,
+    // verified against the live stack first): the Helio-G70 device's
+    // "2 minutes for hello" names moonshine-BASE q8 WASM as the
+    // bottleneck — the honest speed lever the WASM host can offer is
+    // the TINY tier (27 M params, ~2x faster decode, ~32 MB) the beta31
+    // quality round retired. THE LAW: BOTH tiers live side by side under
+    // voicemodels/ (the sweep keeps BOTH dirs; the user's pick is the
+    // pref voiceModel: 0 = Accurate (base, the default — the quality
+    // tier the beta31 field report asked for) / 1 = Fast (tiny — the
+    // slow-device tier); every file the pipeline touches resolves through
+    // setFor(c) so the downloader, the ready() door, the interceptor and
+    // the host page can never name different models (the model-name law's
+    // own shape, now per-tier).
+    /** the tier pref key: 0 = Accurate (moonshine-base), 1 = Fast (moonshine-tiny). */
+    private const val TIER_PREF = "voiceModel"
 
-    /** v1.4.37-beta32 (P1) — THE MODEL-NAME LAW's other half: the host
-     *  page's %%BOLTVOICEMODEL%% token resolves to THIS constant at
-     *  host-load time (the page and the downloader can never name
-     *  different models again — the beta31 base swap left the page on
-     *  tiny and every model fetch 404'd; nothing ever decoded). */
-    @JvmStatic
-    fun modelName(): String = MODEL
+    private class ModelSet(
+        val name: String, val repo: String,
+        val files: Array<String>, val min: Map<String, Long>,
+        val approx: Long, val label: String)
 
-    /** the huggingface repo the one-time download fetches from. */
-    private const val REPO = "onnx-community/moonshine-base-ONNX"
-
-    /** every file the pipeline fetches (the configs + the two q8 ONNX
-     *  bodies — transformers.js 3.7.6's dtype:'q8' naming, the
-     *  *_quantized.onnx builds the repo carries). The small files ride
-     *  < 4 MB together (moonshine's tokenizer.json is 3.8 MB — the
-     *  whisper one was under 1 MB; the ONNX bodies are 8 + 20 MB vs
-     *  tiny.en's 10 + 31 MB). */
-    private val FILES = arrayOf(
+    private val FILES_SHAPE = arrayOf(
         "config.json",
         "generation_config.json",
         "preprocessor_config.json",
@@ -112,24 +114,73 @@ object VoiceWasm {
         "onnx/decoder_model_merged_quantized.onnx",
     )
 
-    /** the per-file sanity floors (an error page must never pose as a
-     *  model — the filter-guard law). v1.4.37-beta23: the floors are
-     *  PER-FILE now — moonshine's real special_tokens_map.json is 3 B
-     *  and its generation_config.json 147 B, far under the old blanket
-     *  200 B floor that would have rejected a VALID file forever. */
-    private val MIN = mapOf(
-        "special_tokens_map.json" to 1L,
-        "generation_config.json" to 100L,
-        "preprocessor_config.json" to 100L,
-        "tokenizer.json" to 3_000_000L,
-        "tokenizer_config.json" to 100_000L,
-        "onnx/encoder_model_quantized.onnx" to 15_000_000L,
-        "onnx/decoder_model_merged_quantized.onnx" to 35_000_000L,
-    )
+    /** THE ACCURATE TIER (default): moonshine-base q8, ~67 MB, the beta31
+     *  quality law's own set (floors unchanged). */
+    private val BASE = ModelSet(
+        "moonshine-base-ONNX", "onnx-community/moonshine-base-ONNX",
+        FILES_SHAPE,
+        mapOf(
+            "special_tokens_map.json" to 1L,
+            "generation_config.json" to 100L,
+            "preprocessor_config.json" to 100L,
+            "tokenizer.json" to 3_000_000L,
+            "tokenizer_config.json" to 100_000L,
+            "onnx/encoder_model_quantized.onnx" to 15_000_000L,
+            "onnx/decoder_model_merged_quantized.onnx" to 35_000_000L,
+        ),
+        67_400_000L, "accurate")
 
-    /** ~67 MB on the wire (20.5 + 42.5 MB ONNX + the ~4 MB tokenizer
-     *  family) — moonshine-base q8. */
-    const val APPROX_BYTES = 67_400_000L
+    /** THE FAST TIER: moonshine-tiny q8, ~32 MB, the beta23 lighter-model
+     *  law's own set (the floors from that round's own tree) — the
+     *  Helio-class device's tier (the 61M-param base decodes ~2x slower
+     *  than the 27M tiny on the same WASM lane). */
+    private val TINY = ModelSet(
+        "moonshine-tiny-ONNX", "onnx-community/moonshine-tiny-ONNX",
+        FILES_SHAPE,
+        mapOf(
+            "special_tokens_map.json" to 1L,
+            "generation_config.json" to 100L,
+            "preprocessor_config.json" to 100L,
+            "tokenizer.json" to 3_000_000L,
+            "tokenizer_config.json" to 100_000L,
+            "onnx/encoder_model_quantized.onnx" to 5_000_000L,
+            "onnx/decoder_model_merged_quantized.onnx" to 15_000_000L,
+        ),
+        32_100_000L, "fast")
+
+    /** resolve the live tier (the pref read; base when anything is off). */
+    private fun setFor(c: Context?): ModelSet {
+        try {
+            if (c != null && Prefs.get(c).i(TIER_PREF, 0) == 1) return TINY
+        } catch (_: Throwable) {}
+        return BASE
+    }
+
+    /** v1.4.37-beta39 (P4) — the tier read for the UI (the voice
+     *  panel's own labels): 1 = fast/tiny, 0 = accurate/base. */
+    @JvmStatic
+    fun tier(c: Context): Int = if (setFor(c) === TINY) 1 else 0
+
+    /** v1.4.37-beta39 (P4) — the tier's own one-line label (the
+     *  download sheet's honest description of WHAT lands). */
+    @JvmStatic
+    fun tierLabel(c: Context): String {
+        return if (setFor(c) === TINY)
+            "Fast — moonshine-tiny (~32 MB), ~2x faster decode on a slow device"
+        else
+            "Accurate — moonshine-base (~67 MB), the higher-accuracy tier"
+    }
+
+    /** v1.4.37-beta32 (P1) — THE MODEL-NAME LAW (per-tier now): the
+     *  host page's %%BOLTVOICEMODEL%% token resolves to the LIVE tier's
+     *  name at host-load time (the page and the downloader can never name
+     *  different models). */
+    @JvmStatic
+    fun modelName(c: Context? = null): String = setFor(c).name
+
+    /** the byte label for the UI (per-tier). */
+    @JvmStatic
+    fun approxBytes(c: Context): Long = setFor(c).approx
 
     /** the voice-model ROOT (holds the per-model directories). */
     @JvmStatic
@@ -141,7 +192,7 @@ object VoiceWasm {
      *  pipeline served whisper's stale flat files would fail at
      *  runtime). */
     @JvmStatic
-    fun modelDir(c: Context): File = File(voiceRoot(c), MODEL)
+    fun modelDir(c: Context): File = File(voiceRoot(c), setFor(c).name)
 
     /** v1.4.37-beta23 (P1) — THE LEGACY SWEEP: the beta22 whisper-tiny.en
      *  set rode FLAT inside the voicemodels root (~41 MB of files that
@@ -158,9 +209,13 @@ object VoiceWasm {
         legacySwept = true
         try {
             val root = voiceRoot(c)
-            val keep = MODEL
+            // v1.4.37-beta39 (P4) — BOTH tier dirs are KEEPERS now (the
+            // tier switch must not re-download a set the other tier
+            // already holds); the sweep kills only the whisper-era flat
+            // residue + anything unknown.
+            val keep = setOf(BASE.name, TINY.name)
             root.listFiles()?.forEach { f ->
-                if (f.name != keep) {
+                if (f.name !in keep) {
                     try { f.deleteRecursively() } catch (_: Throwable) {}
                 }
             }
@@ -170,11 +225,14 @@ object VoiceWasm {
             // a HIDDEN .onnx/ directory — the rename target onnx/ never
             // existed and every download died at the FileNotFoundException
             // write-back). Those dead names (the hidden .onnx/ dir, the flat
-            // ".config.json.part" files) leave the disk once, here.
-            val md = File(root, MODEL)
-            md.listFiles()?.forEach { f ->
-                if (f.name.startsWith(".")) {
-                    try { f.deleteRecursively() } catch (_: Throwable) {}
+            // ".config.json.part" files) leave the disk once, here — in
+            // BOTH tier dirs now.
+            for (kn in keep) {
+                val md = File(root, kn)
+                md.listFiles()?.forEach { f ->
+                    if (f.name.startsWith(".")) {
+                        try { f.deleteRecursively() } catch (_: Throwable) {}
+                    }
                 }
             }
         } catch (_: Throwable) {}
@@ -203,9 +261,10 @@ object VoiceWasm {
     fun ready(c: Context): Boolean {
         pruneLegacy(c)
         val man = readManifest(c)
-        for (f in FILES) {
+        val ms = setFor(c)
+        for (f in ms.files) {
             val fh = fileFor(c, f)
-            val floor = MIN[f] ?: 200L
+            val floor = ms.min[f] ?: 200L
             if (!fh.exists() || fh.length() < floor) return false
             val want = man.optLong(f, -1L)
             if (want > 0 && fh.length() != want) return false
@@ -251,15 +310,16 @@ object VoiceWasm {
         val ctx = c.applicationContext
         Thread({
             try {
+                val ms = setFor(ctx)
                 val man = readManifest(ctx)
                 var changed = false
-                for (f in FILES) {
+                for (f in ms.files) {
                     try {
                         val fh = fileFor(ctx, f)
                         if (!fh.exists()) continue
                         if (man.optLong(f, -1L) == fh.length()) continue
                         val total = try {
-                            probeTotal(REPO, f, MIRRORS)
+                            probeTotal(ms.repo, f, MIRRORS)
                         } catch (_: Throwable) { -1L }
                         if (total > 0 && fh.length() != total) {
                             try { fh.delete() } catch (_: Throwable) {}
@@ -321,7 +381,8 @@ object VoiceWasm {
     fun downloadedBytes(c: Context): Long {
         pruneLegacy(c)
         var s = 0L
-        for (f in FILES) { val fh = fileFor(c, f); if (fh.exists()) s += fh.length() }
+        val ms0 = setFor(c)
+        for (f in ms0.files) { val fh = fileFor(c, f); if (fh.exists()) s += fh.length() }
         return s
     }
 
@@ -368,14 +429,15 @@ object VoiceWasm {
         val dir = modelDir(ctx)
         if (!dir.exists()) dir.mkdirs()
         var done = 0
-        for (f in FILES) {
+        val ms = setFor(ctx)
+        for (f in ms.files) {
             val fh = fileFor(ctx, f)
-            val floor = MIN[f] ?: 200L
+            val floor = ms.min[f] ?: 200L
             if (fh.exists() && fh.length() >= floor) { done++; continue }
             val ok = downloadFileResumable(ctx, dir, f, floor,
                 { p ->
                     // overall = files already landed + this file's share
-                    prog.accept(((done * 100) + p) / FILES.size)
+                    prog.accept(((done * 100) + p) / ms.files.size)
                 })
             if (!ok) {
                 prog.accept(-1)
@@ -393,7 +455,7 @@ object VoiceWasm {
                 writeManifest(ctx, man)
             } catch (_: Throwable) {}
             done++
-            prog.accept(done * 100 / FILES.size)
+            prog.accept(done * 100 / ms.files.size)
         }
         return ready(ctx)
     }
@@ -436,6 +498,7 @@ object VoiceWasm {
      *  completion), so the bar moves the way the field expects. */
     private fun downloadFileResumable(ctx: Context, dir: File, rel: String,
                                       floor: Long, pct: (Int) -> Unit): Boolean {
+        val ms2 = setFor(ctx)
         // v1.4.37-beta29 (P1) — THE SAME-DIRECTORY PART LAW (the field
         // report: "the voice engine still fails to download", the diag
         // reading "voice dl onnx/encoder_model_quantized.onnx
@@ -470,7 +533,7 @@ object VoiceWasm {
             while (!complete && (total == 0L || have < total)) {
                 if (attempts >= 24) return false   // the bounded ladder end
                 val n = try {
-                    fetchChunk(ctx, REPO, rel, have, MIRRORS, attempts, out) { t ->
+                    fetchChunk(ctx, ms2.repo, rel, have, MIRRORS, attempts, out) { t ->
                         if (t > total) total = t
                     }
                 } catch (t: Throwable) { 0L }
@@ -513,7 +576,7 @@ object VoiceWasm {
                     if (total == 0L && !totalProbed && have >= floor) {
                         totalProbed = true
                         try {
-                            val t = probeTotal(REPO, rel, MIRRORS)
+                            val t = probeTotal(ms2.repo, rel, MIRRORS)
                             if (t > 0) total = t
                             if (t in 1..have) { complete = true; break }
                         } catch (_: Throwable) {}
@@ -535,7 +598,7 @@ object VoiceWasm {
                     if (!totalProbed) {
                         totalProbed = true
                         try {
-                            val t = probeTotal(REPO, rel, MIRRORS)
+                            val t = probeTotal(ms2.repo, rel, MIRRORS)
                             if (t > 0) total = t
                         } catch (_: Throwable) {}
                     }
@@ -787,6 +850,11 @@ object VoiceWasm {
     private class Host(a: Activity) {
         private val appCtx: Context = a.applicationContext
         private val main = Handler(Looper.getMainLooper())
+        /** v1.4.37-beta39 (P4) — the tier this host's page was built for
+         *  (a tier flip mid-session rebuilds the host through host()'s
+         *  own model guard below — the page and the disk can never name
+         *  different models, the model-name law's per-tier shape). */
+        @Volatile var builtModel: String? = null
         private val wv: WebView
         @Volatile private var destroyed = false
         @Volatile private var onDone: ((String) -> Unit)? = null
@@ -813,9 +881,16 @@ object VoiceWasm {
                     pruneLegacy(appCtx)
                     val u = req.url
                     if (u.host == "bolt.voice") {
-                        val f = File(modelDir(appCtx),
-                                u.path!!.removePrefix("/$MODEL/"))
-                        val floor = MIN[u.path!!.removePrefix("/$MODEL/")] ?: 200L
+                        // v1.4.37-beta39 (P4) - the tier-resolved serve: the
+                        // path may name EITHER tier's dir (a mid-session tier
+                        // flip keeps the old host page until its own rebuild
+                        // serves the old model - both dirs exist on disk)
+                        val servedName = u.path!!.trim('/').substringBefore('/')
+                        val srvSet = if (servedName == TINY.name) TINY else BASE
+                        val f = File(voiceRoot(appCtx), servedName
+                                + "/" + u.path!!.removePrefix("/" + servedName + "/"))
+                        val floor = srvSet.min[u.path!!
+                                .removePrefix("/" + servedName + "/")] ?: 200L
                         if (f.exists() && f.length() >= floor) {
                             val r = WebResourceResponse("application/octet-stream",
                                 null, FileInputStream(f))
@@ -838,13 +913,15 @@ object VoiceWasm {
                 }
             }
             val html = try {
-                // v1.4.37-beta32 (P1) — THE MODEL-NAME LAW: the page's
-                // %%BOLTVOICEMODEL%% token resolves to the LIVE MODEL
-                // constant (the beta31 corpse: the page still named
-                // moonshine-tiny while the disk carried moonshine-base —
-                // every model fetch 404'd, nothing ever decoded).
+                // v1.4.37-beta32 (P1) — THE MODEL-NAME LAW (per-tier now,
+                // v1.4.37-beta39 P4): the page's %%BOLTVOICEMODEL%% token
+                // resolves to the LIVE tier's name at host-load time (the
+                // beta31 corpse: the page still named moonshine-tiny while
+                // the disk carried moonshine-base — every model fetch 404'd,
+                // nothing ever decoded).
+                builtModel = setFor(appCtx).name
                 appCtx.assets.open("voice.html").bufferedReader().use { it.readText() }
-                        .replace("%%BOLTVOICEMODEL%%", MODEL)
+                        .replace("%%BOLTVOICEMODEL%%", builtModel!!)
             } catch (t: Throwable) { "" }
             wv.loadDataWithBaseURL("https://cdn.jsdelivr.net/", html,
                 "text/html", "utf-8", null)
@@ -885,6 +962,14 @@ object VoiceWasm {
             fun stage(s: String) {
                 try {
                     Diag.log(appCtx, "voice stage " + (s ?: "?"))
+                    // v1.4.37-beta39 (P4) - THE THREADS TRUTH: the page
+                    // reports its own WASM thread lane at lib-land time
+                    // ('threads=N cores=M'); the decode line reads the cache
+                    // so every voice decode names the lane it actually ran on
+                    val t = s ?: ""
+                    if (t.startsWith("threads=")) {
+                        lastThreads = t
+                    }
                 } catch (_: Throwable) {}
             }
         }
@@ -969,11 +1054,18 @@ object VoiceWasm {
 
     @Volatile private var host: Host? = null
     @Volatile private var hostAliveAt = 0L
+    /** v1.4.37-beta39 (P4) - the page's own threads report (the stage
+     *  line's cache; '?' until the page lands its lib). */
+    @Volatile private var lastThreads: String? = null
 
-    /** one host per process (rebuilt after a destroy). */
+    /** one host per process (rebuilt after a destroy, and after a TIER
+     *  flip — v1.4.37-beta39 (P4): the page must re-name the model the
+     *  disk now carries, the model-name law's per-tier shape). */
     @Synchronized private fun host(a: Activity): Host {
         val h = host
-        if (h != null && System.currentTimeMillis() - hostAliveAt < 600_000L) return h
+        val wantModel = setFor(a).name
+        if (h != null && h.builtModel == wantModel
+                && System.currentTimeMillis() - hostAliveAt < 600_000L) return h
         h?.destroy()
         val nh = Host(a)
         host = nh
@@ -1015,8 +1107,14 @@ object VoiceWasm {
         val secs = (wav.size - 44) / 32000.0
         fun wrapDone(s: String) {
             try {
+                // v1.4.37-beta39 (P4) - model= names the TIER that served
+                // (base/tiny) and threads= the page's own WASM lane report
+                // (the brief's exact diag; the slow-device class reads its
+                // answer off one line now)
                 Diag.log(a, "voice decode ms="
                         + (android.os.SystemClock.elapsedRealtime() - t0)
+                        + " model=" + setFor(a).name
+                        + " threads=" + (lastThreads ?: "?")
                         + " audio=" + String.format("%.1f", secs) + "s"
                         + " tokens=" + (s.trim().split(Regex("\\s+"))
                                 .count { it.isNotEmpty() })
@@ -1027,7 +1125,7 @@ object VoiceWasm {
         fun wrapFail(why: String) {
             try {
                 Diag.log(a, "voice fail why=" + (why ?: "?")
-                        + " model=" + MODEL + " audio=" + String.format("%.1f", secs) + "s")
+                        + " model=" + setFor(a).name + " audio=" + String.format("%.1f", secs) + "s")
             } catch (_: Throwable) {}
             try {
                 if (selfHealIfModelError(a, why)) {
