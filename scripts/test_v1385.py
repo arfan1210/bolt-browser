@@ -116,7 +116,11 @@ need('name="upload_auth_hint"' in strings and "sign in" in strings,
 # (the P4 fix: a main-frame 500/502 now surfaces the native overlay). The
 # hint path itself is unchanged — the !incognito guard still fronts the
 # toast; only its offset inside the method moved.
-need("!incognito" in act.split("public void onReceivedHttpError")[1][:4000],
+# v1.4.37-beta37 repin (2026-12-15): the window grew 4000 -> 5500 because
+# beta37's P4 added the navfail blocked-resource line into the same handler
+# (the tunnel's recent-refusal ring read) BEFORE the hint path — the hint
+# itself is untouched, only its offset moved again.
+need("!incognito" in act.split("public void onReceivedHttpError")[1][:5500],
      "no hint in incognito sessions")
 need("if (carriesBody) return null" in act,
      "the v1.3.84 body-carrier law is untouched (observe, never intercept)")
