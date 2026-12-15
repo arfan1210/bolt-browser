@@ -1,6 +1,8 @@
 package com.bolt.browser.core;
 
 import android.content.Context;
+import android.content.MutableContextWrapper;
+import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.os.Bundle;
 import android.view.View;
@@ -345,15 +347,41 @@ public class Tab {
     public WebView buildWeb(Context c, WebViewClient vc, WebChromeClient cc,
                             Object jsBridge, boolean incognito) {
         if (web != null) return web;
+        // v1.4.37-beta35 (P4/P8) — THE SCHEME-TRUTH LAW (the field: "the
+        // dark text on dark background issue in light mode shows only when
+        // bolt is in dark mode (the browser itself, not the website)" +
+        // "there is a mismatch or clash between site dark/light mode and
+        // browser dark/light mode and they are not communicating
+        // effectively"). THE ROOT: the browser skin's dark state drives
+        // webDark() (Prefs: webDark() == isDark() when no explicit toggle),
+        // the darkSchemeJs stub then told the site's JS that
+        // prefers-color-scheme: dark — but the RENDERER'S CSS @media half
+        // still read LIGHT (the context config never carried the night
+        // bit): a TORN page — JS-dark + CSS-light — the exact dark-text-on-
+        // dark-background residue on TDS. THE LAW: the WebView is BORN with
+        // the tab's RESOLVED site-dark state in its context configuration
+        // (uiMode NIGHT when dark-for-this-host), so the site's CSS @media,
+        // its JS matchMedia AND Bolt's engine all read ONE truth: a
+        // native-dark site darkens itself coherently (its own colors, the
+        // engine's probe honors it, no inversion, no residue); a
+        // site-light override stays fully light. The scheme is read at
+        // CONSTRUCTION (the config-change door is the only live re-read and
+        // it needs an OS event) — the resolution lands on every buildWeb
+        // (new tab, restore, container) and the darkSchemeJs stub stays as
+        // the SELF-ARMING FALLBACK: its own guard disarms it the moment the
+        // renderer truly reads dark (the stub only ever answers when the
+        // construction scheme could not be armed).
+        boolean schemeDark = resolvedSiteDark(c, url);
         // v1.4.37-beta34 (P6) — THE CONTAINER BRANCH: a container tab's
         // WebView is BORN into its own profile (its own cookie jar — the
         // account-isolation ask). It can never ride the prewarm pool (the
         // spare is a default-profile view); ProfileStore is feature-gated
         // and an unsupported WebView (or a failed creation) degrades
         // honestly to the default-jar path — the tab still browses.
+        // v1.4.37-beta35 (P4/P8): the container carries the scheme too.
         WebView w = null;
         if (profileId > 0 && !incognito && containerProfilesSupported(c)) {
-            w = createContainerWeb(c, profileId);
+            w = createContainerWeb(c, profileId, schemeDark);
         }
         if (w == null) {
         // v1.4.13 — THE PRE-WARM TAKE: pull BoltApp's spare WebView when the
@@ -363,7 +391,10 @@ public class Tab {
         // either instance identically: the settings block is idempotent and
         // the once-per-WebView guards (PasskeyCompat, FrameHooks, ShadowGate)
         // see a fresh view either way.
-        w = com.bolt.browser.core.WebPool.take(c);
+        // v1.4.37-beta35 (P4/P8): the take carries the wanted SCHEME — a
+        // spare built with the other scheme is honestly declined (the plain
+        // construction below carries the night/day config itself).
+        w = com.bolt.browser.core.WebPool.take(c, schemeDark);
         if (w == null) {
             // v1.4.19 — THE CONSTRUCTION GUARD (the incognito crash loop's
             // hardening leg): this fallback was NOT try/catch-wrapped, so a
@@ -385,7 +416,7 @@ public class Tab {
                 return null;
             }
             try {
-                w = new com.bolt.browser.ui.BoltWeb(c);
+                w = newSchemeWeb(c, schemeDark);
             } catch (Throwable t) {
                 try {
                     com.bolt.browser.util.Diag.log(c, "web construct failed cls="
@@ -956,21 +987,81 @@ public class Tab {
         }
     }
 
+    /** v1.4.37-beta35 (P4/P8) — THE SCHEME-TRUTH RESOLVER: the tab's
+     *  resolved site-dark state (the per-site override else the global
+     *  webDark — the SAME expression applyWebDark's canvas law reads, one
+     *  resolver, one truth). */
+    public static boolean resolvedSiteDark(Context c, String url) {
+        try {
+            Prefs p = Prefs.get(c);
+            return p.siteBool(Fx.hostOf(url == null ? "" : url),
+                    "dark", p.webDark());
+        } catch (Throwable t) {
+            try { return Prefs.get(c).webDark(); } catch (Throwable ignored) {}
+            return false;
+        }
+    }
+
+    /** v1.4.37-beta35 (P4/P8) — a context whose configuration carries the
+     *  resolved scheme's night bit (uiMode NIGHT_YES/NO); the WebView
+     *  reads it at construction and the RENDERER'S prefers-color-scheme
+     *  (both the CSS @media half and the JS matchMedia half) follows —
+     *  the site's own dark mode activates coherently, and the
+     *  darkSchemeJs stub's self-disarm guard turns it into a no-op. */
+    public static Context nightCfgContext(Context base, boolean night) {
+        try {
+            Configuration cfg = new Configuration(
+                    base.getResources().getConfiguration());
+            cfg.uiMode = (cfg.uiMode & ~Configuration.UI_MODE_NIGHT_MASK)
+                    | (night ? Configuration.UI_MODE_NIGHT_YES
+                             : Configuration.UI_MODE_NIGHT_NO);
+            return base.createConfigurationContext(cfg);
+        } catch (Throwable t) {
+            return base;
+        }
+    }
+
+    /** v1.4.37-beta35 (P4/P8) — construct a WebView BORN with the wanted
+     *  scheme while its LIVE context stays the caller's (the v1.4.13
+     *  CONTEXT LAW's own shape, generalized: the AwContents reads uiMode
+     *  at construction through the MutableContextWrapper whose base rides
+     *  the night configuration; the base then swaps to the REAL caller
+     *  context — a base swap fires no configuration event, so the scheme
+     *  stays — and every dialog/token/theme the WebView later needs reads
+     *  the honest caller). */
+    public static WebView newSchemeWeb(Context c, boolean night) {
+        MutableContextWrapper wctx =
+                new MutableContextWrapper(nightCfgContext(c, night));
+        WebView w = new com.bolt.browser.ui.BoltWeb(wctx);
+        try { wctx.setBaseContext(c); } catch (Throwable ignored) {}
+        return w;
+    }
+
     /** v1.4.37-beta34 (P6) — create a WebView for container [n] and set its
      *  named profile IMMEDIATELY after construction (the API law: setProfile
      *  must be called before anything else touches the WebView — no
      *  navigation, no evaluateJavascript, no getProfile; the method CREATES
      *  the profile when it doesn't exist). The profile is persistent by name
      *  in the WebView's data dir, so container logins survive restarts.
+     *  v1.4.37-beta35 (P4/P8): the container WebView is born with the
+     *  resolved scheme too (the night-config construction law) and over a
+     *  BoltWeb-grade wrapper (its live context swaps to the real caller
+     *  right after construction — the plain-WebView corpse of the beta34
+     *  container: a bare android.webkit.WebView built on the raw context
+     *  with no wrapper law at all).
      *  Returns null on ANY failure (the caller degrades to the default
      *  jar — the tab still browses, it just shares cookies). */
-    public static WebView createContainerWeb(Context c, int n) {
+    public static WebView createContainerWeb(Context c, int n, boolean night) {
         try {
             String name = "bolt-container-" + n;
-            WebView w = new WebView(c);
+            MutableContextWrapper wctx =
+                    new MutableContextWrapper(nightCfgContext(c, night));
+            WebView w = new WebView(wctx);
             androidx.webkit.WebViewCompat.setProfile(w, name);
+            try { wctx.setBaseContext(c); } catch (Throwable ignored) {}
             try {
-                com.bolt.browser.util.Diag.log(c, "web container create name=" + name);
+                com.bolt.browser.util.Diag.log(c, "web container create name=" + name
+                        + " scheme=" + (night ? "night" : "day"));
             } catch (Throwable ignored) {}
             return w;
         } catch (Throwable t) {

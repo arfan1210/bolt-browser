@@ -58,6 +58,11 @@ import android.webkit.WebView;
 public final class WebPool {
 
     private static WebView spare;
+    /** v1.4.37-beta35 (P4/P8) — the spare's construction scheme (THE
+     *  SCHEME-TRUTH LAW: the AwContents reads uiMode at construction —
+     *  a spare born night reports prefers-color-scheme dark; a take
+     *  wanting the OTHER scheme honestly declines it). */
+    private static boolean spareNight = false;
     /** the application context the spare builds on (set by prewarm). */
     private static Context appCtx;
     /** the refill clock (main thread — the same thread prewarm/take run). */
@@ -100,8 +105,18 @@ public final class WebPool {
                         .getSystemService(Context.ACTIVITY_SERVICE))
                         .isLowRamDevice();
             } catch (Throwable ignored) {}
+            // v1.4.37-beta35 (P4/P8) — the spare is born with the app's
+            // CURRENT webDark scheme (the default resolution for hosts
+            // without per-site overrides — a dark-browser session's takes
+            // mostly match; a mismatched take declines and the caller's
+            // plain construction carries its own scheme).
+            boolean night = false;
+            try { night = com.bolt.browser.util.Prefs.get(appCtx).webDark(); }
+            catch (Throwable ignored) {}
+            spareNight = night;
             spare = new com.bolt.browser.ui.BoltWeb(
-                    new MutableContextWrapper(appCtx));
+                    new MutableContextWrapper(
+                            com.bolt.browser.core.Tab.nightCfgContext(appCtx, night)));
             lastPrewarmMs = android.os.SystemClock.elapsedRealtime() - t0;
         } catch (Throwable t) {
             spare = null;   // a WebView that fails to construct must not poison the slot
@@ -112,11 +127,16 @@ public final class WebPool {
      * Take the spare for a real owner (main thread). Returns null when the
      * pool is empty — the caller falls back to plain construction; NEVER
      * waits, NEVER constructs on behalf of the caller.
+     * v1.4.37-beta35 (P4/P8) — THE SCHEME-MATCH GATE: a take wanting the
+     * other scheme (a per-site light override under a dark browser, or the
+     * reverse) declines the spare honestly (the caller's plain
+     * construction carries its own night-config context) — the spare stays
+     * for the next matching take.
      */
-    public static synchronized WebView take(Context real) {
-        boolean hit = spare != null;
-        WebView w = spare;
-        spare = null;
+    public static synchronized WebView take(Context real, boolean wantNight) {
+        boolean hit = spare != null && spareNight == wantNight;
+        WebView w = hit ? spare : null;
+        if (hit) spare = null;
         if (w != null && real != null) {
             try {
                 android.content.Context cur = w.getContext();
@@ -133,11 +153,17 @@ public final class WebPool {
         try { refillSoon(); } catch (Throwable ignored) {}
         try {
             com.bolt.browser.util.Diag.log(appCtx != null ? appCtx : real,
-                    "web pool take=" + (hit ? "hit" : "miss")
+                    "web pool take=" + (hit ? "hit" : (spare != null ? "scheme-miss" : "miss"))
                             + " prewarmMs=" + lastPrewarmMs
                             + " refillMs=" + lastRefillMs);
         } catch (Throwable ignored) {}
         return w;
+    }
+
+    /** the scheme-less legacy take (any spare, either scheme). */
+    public static synchronized WebView take(Context real) {
+        if (spare == null) return null;
+        return take(real, spareNight);
     }
 
     /**
@@ -176,8 +202,13 @@ public final class WebPool {
         } catch (Throwable ignored) {}
         long t0 = android.os.SystemClock.elapsedRealtime();
         try {
+            boolean night = false;
+            try { night = com.bolt.browser.util.Prefs.get(appCtx).webDark(); }
+            catch (Throwable ignored) {}
+            spareNight = night;
             spare = new com.bolt.browser.ui.BoltWeb(
-                    new MutableContextWrapper(appCtx));
+                    new MutableContextWrapper(
+                            com.bolt.browser.core.Tab.nightCfgContext(appCtx, night)));
             lastRefillMs = android.os.SystemClock.elapsedRealtime() - t0;
         } catch (Throwable t) {
             spare = null;

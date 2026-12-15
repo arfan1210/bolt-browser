@@ -4609,6 +4609,12 @@ public class BrowserActivity extends AppCompatActivity {
     private final java.util.HashSet<String> darkSeedLogged =
             new java.util.HashSet<String>();
 
+    /** v1.4.37-beta35 (P4/P8) — hosts whose RENDERER scheme answer was
+     *  probed this session (THE SCHEME PROBE's one-shot law — the
+     *  night-config construction's read-back). */
+    private final java.util.HashSet<String> schemeProbed =
+            new java.util.HashSet<String>();
+
     private final java.util.LinkedHashMap<String, Boolean> darkVerdictCache =
             new java.util.LinkedHashMap<String, Boolean>(64, 0.75f, true) {
                 protected boolean removeEldestEntry(
@@ -4787,6 +4793,30 @@ public class BrowserActivity extends AppCompatActivity {
             // diag report now carries the hook's firing per host.
             com.bolt.browser.util.Diag.log(getApplicationContext(),
                     "dark commit-pass " + host);
+            // v1.4.37-beta35 (P4/P8) — THE SCHEME PROBE (the
+            // SCHEME-TRUTH LAW's own read-back): the RENDERER'S own
+            // prefers-color-scheme answer rides the diag once per host
+            // per session — renderer=1 means the night-config
+            // construction worked (the site's CSS @media dark activates
+            // natively, the darkSchemeJs stub self-disarms, NO tear);
+            // renderer=0 means the device's WebView ignores the
+            // context's night bit and the stub stays the only half that
+            // answers (the JS-dark/CSS-light tear lives on — the next
+            // round's leg is the scheme-live flip door).
+            try {
+                if (siteDarkNow(host) && schemeProbed.add(base)) {
+                    view.evaluateJavascript(
+                            "(function(){try{return window.matchMedia"
+                            + "&&window.matchMedia('(prefers-color-scheme: dark)')"
+                            + ".matches?1:0;}catch(e){return '?'}})()", r -> {
+                        try {
+                            com.bolt.browser.util.Diag.log(getApplicationContext(),
+                                    "scheme host=" + host + " renderer="
+                                            + (r == null ? "?" : r.replace("\"", "")));
+                        } catch (Throwable ignored) {}
+                    });
+                }
+            } catch (Throwable ignored) {}
             Tab t = tabOf(view);
             if (t != null) t.darkPassUrl = url;
             view.evaluateJavascript(MediaHook.darkProbeJs(), res -> {
