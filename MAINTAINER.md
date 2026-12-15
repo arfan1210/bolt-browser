@@ -1772,3 +1772,208 @@ blocked essential host.
 PROVEN FIXED: filter coalesce (gen=1 vs 4), the diagnostics layer. Laws unchanged
 (wip/v1437, gates, pinned key, dual-publish, TOKEN LAW; MAINTAINER uncapped).
 Handback = commit, don't chat.
+
+**The beta38 round (2026-12-15) — THE REAL-SELECTOR + HONEST-TRUTH ROUND
+(the brain's brief, verified LIVE before coding per the standing review
+law; the full per-problem mechanics + the field-reconciliation table live
+in CHANGELOG [1.4.37-beta38]; this log carries the laws, the
+disagreements with the brain — all evidence-verified — the diag coverage
+map update, and the next plan).**
+
+THE ROUND'S HEADLINE (the honest-truth law): every claim of the brain's
+beta38 brief was re-verified against the live code + live web BEFORE any
+code was written, and the round's biggest finds were the places the
+brief itself was wrong:
+(a) P1 REFUTED: "resolvedSiteDark still follows the skin" — live code:
+resolvedSiteDark reads siteBool(host,"dark",webDark()) — the SAME
+decoupled expression the canvas pass reads; Prefs.webDark is
+light-when-unset since beta36. The claim's true source was a STALE
+COMMENT in Tab.java (the pre-beta36 law's own text, never updated) —
+corrected this round (THE COMMENT-TRUTH LAW: a comment that contradicts
+the live law is a corpse in the next brain round's evidence). The REAL
+corpse in the theme stack, found by reading the readback's own
+plumbing: the residue line's renderer= read window.matchMedia — WHICH
+IS THE darkSchemeJs STUB whenever it armed (the stub answers dark for
+every prefers-color-scheme query), so renderer=1 could be the STUB's
+fingerprint, not the renderer's truth. THE FIX: the readback reads
+through the ORIGINAL matchMedia the stub saved (window.__boltMM —
+darkClearJs restores the same reference) and the line carries stub=1|0:
+renderer=0 stub=1 names the TORN-PAGE class (light CSS renderer, a JS
+theme that answered dark because Bolt told it to) — one segment, no
+masquerade. (The brain's "MediaHook:1819 returns '1' for PRESENCE" was
+HALF-refuted: 1819 is askDarkJs's signal (c) — the does-this-page-HAVE-
+dark-mode probe, where presence-of-rule is the correct contract; the
+residue readback at 3341 already used .matches.)
+(b) P2 DOUBLE-REFUTED: "the re-request leg re-clicks the button which
+reuses the dead URL" — the live bundle (re-fetched this session: the
+1.1MB FloatingMenu chunk + the 820KB index chunk) shows (i) the beta37
+leg's button.wide-btn selector matches NOTHING anywhere in the live
+receive code — the verdict was ALWAYS nobtn:0 and NO re-click EVER
+happened; (ii) the REAL button (the .link-download bar's
+button.IconButton.with-text carrying the sa-icon-icon_download_normal
+icon span) has a click handler that RE-MINTS fresh per click
+(prepareDownloadV2 -> getDownloadUrl -> a NEW anchor — read at the
+bundle's downloadKey). The brain's fix ask ("call getDownloadUrl
+directly") is UNIMPLEMENTABLE (the api object rides a module closure,
+no global) — the button click IS the fresh-mint machine. THE FIX: the
+three-rung real-button ladder (.link-download's icon button -> any
+IconButton with the download icon -> a label-text last resort), the
+verdict names the rung (click:icon|click:label|nobtn:N).
+(c) P4 ROOT-CAUSED from the field's own numbers (floor=1, secs=8.3, NO
+vad=stop, audio=0.7s tokens=0): on a quiet mic the DYN bar
+(peak>min*3.5 && rms>min*2.2) degenerates to NEAR-ZERO thresholds
+(min≈1-3) — every noise chunk re-marked speech, lastSpeechAt never went
+stale, the 1.3s silence window never elapsed (THE VAD STARVATION); the
+trim's own gate (p10*2.5+120 — an absolute bar in a percentile hat) cut
+the spoken region to the 0.7s sliver the decoder got. THE LAW: a
+12-chunk ring keeps a running MEDIAN — the noise band's own center; the
+low-gain criterion is rms>med*1.35+20 (replacing the floor-relative
+bar whose additive term collapsed with the floor) and the dyn bar is
+median-gated; the trim gate is p10*1.9+25 (the beta35
+amplitude-agnostic law now owns the trim too). med= rides the capture
+line; a starving trim logs voice trim kept=Xs of=Ys.
+(d) P3 CONFIRMED (the device's wall): MULTI_PROFILE can hold while
+Profile.getCookieManager() answers null — the jar IS separate but the
+clone cannot WRITE it. THE LAW: the feature bit rides the open line
+(multiprofile=0|1); a non-isolating WebView names it in the sheet +
+toast BEFORE the user picks (the old "isolated from now on" was a lie
+on such builds — the honest escape hatch: an incognito tab or a
+WebView update); the manager-null fallback injects the DEFAULT jar's
+cookies per host through document.cookie at page-finish (once per
+(container,host) per session; container inject n= cookies=N
+src=session) — SESSION-ONLY with the HttpOnly limit NAMED, not hidden
+(most login session cookies cannot ride a document.cookie write; the
+per-profile manager remains the real fix — the androidx bump round).
+(e) P5 CONFIRMED on the SHOW side only: beta37 unified the hide; the
+show's glass still faded at its own 70ms while the scroll-driven slide
+ran 160ms eased — the background arrived a beat before the icons (the
+residual "bg precedes icons on some toggles"). The glass now rides the
+slide's own duration + interpolator (ONE beat both directions) + the
+wobble guard gained THE DEPTH RELEASE (a genuine >=28dp up-crossing
+breaks through the 450ms echo window — the brain's own "don't swallow a
+legitimate show" ask) + beat=unified on the trigger lines.
+(f) P6 CONFIRMED (live page read): the .name span carries only the
+PREFIX ("File loading:"); the specific test lives in the SECTION HEADER
+(h4.heading — "Flash banners"/"Gif image"/"Static image") and the probe
+URL in the row's own .include child. The probe captures service::row +
+url= now; the score read is regex-first (points?-out-of-100 OR N/100)
+with the computed census fallback (score=? calc=N — the flaky 2nd-visit
+empty read never blanks the line). EASYLIST'S OWN TESTER RULES verified
+live this session: ||adblock-tester.com/banners/$~third-party + the
+object[width="240"] cosmetics are IN the live list — a failing device
+with the default set on is a LIST-STATE or engine-match corpse, not a
+missing rule; the field log's new fail[...] rows decide which.
+(g) P7 LANDED IN BETA37 (verified live): both error doors already name
+orig= and the refused hosts; this round folds the failing site's base
+INTO the navfail line (navfail site= blocked=N last=... window=30s) so
+the WHICH-SITES pair rides one line.
+
+THE ROUND'S OWN DISCOVERY (the honest ladder note): test_v1441's
+per-key parse needles + its seven-key Arrays.asList assertion were
+ALREADY stale at the beta37 handback HEAD (proven via git-stash this
+session: the rung fails identically at f1dac12) — the per-key DIRECT
+parse lines became the warm-jobs structure and the warm list grew
+"antiafk" in later rounds, so the beta37 session's "full ladder green"
+claim did not reproduce at its own HEAD for that rung. The dated
+re-point law applied (the drift named with dated notes inside the
+rung); the ladder is 99/99 GREEN again this round.
+
+THE GATES: test_v1458.py (the 129th rung) + the standing sweep
+repin_gates_1458.py (184/beta37 -> 185/beta38, the About one-slot
+slide, 124 gate files re-pointed) + the dated re-points (test_v1457's
+wide-btn/matchMedia/navfail pins, test_v1453's score regex,
+test_v1455's rel bar, test_v1441's pre-existing stale needles) + THE
+FULL LADDER 99/99 GREEN (with the JDK on PATH — the recycled sandbox's
+24 initial failures were the eaten gradle cache + the missing javac
+env, repopulated by the build itself) + the Robolectric suite 80/80
+(the android-all jar re-seeded at the exact 150,646,262 B + the 512m
+no-daemon build JVM + the workerMain wipe — the recycle lessons paid
+again).
+
+THE DIAG COVERAGE MAP (the standing layer's maintained table — issue
+-> diag line -> what it discriminates -> status; updated EVERY round):
+| issue | diag line | discriminates | status |
+| --- | --- | --- | --- |
+| send-anywhere receive | dl result id= status= ct= bytes= pw= err=; dl re-request leg=page verdict=click:icon\|click:label\|nobtn:N; dl click-prewarm / click-offer / prewarm-adopt | the corpse CLASS (403/404 dead link vs 200 text/html error wall vs 200 honest file); WHICH selector rung matched the real button | beta38: the wide-btn no-op is dead — the next log's verdict names the rung that clicked |
+| send-anywhere ad-skip | sj spoof leg=initad\|script\|fiber; sj defuser armed/skip shield= | which unlock leg fired; the shield gate | beta36: fixed-in-code; field re-test rides |
+| voice no-text / slow / no auto-stop | voice vad=stop reason=silence; voice result=committed src=live\|final; voice capture sr= frames= peak= floor= med= verdict=; voice trim kept=Xs of=Ys; voice decode ms= tokens= | the auto-stop; the noise band's own center (med=); the trim's own verdict; the decode cost | beta38: the median band + the relative trim ride; the field re-test decides the quiet-mic class |
+| TDS light residue | lightresidue late=1\|scroll n= cause= renderer= stub= cov= (the full-document twin) + the finish-time original; web pool take= want= spare= | the residue AT the residue moment; the RENDERER's true scheme (read through __boltMM) vs the STUB's armed state — renderer=0 stub=1 names the torn page; the pool's scheme pairing | beta38: the stub-poisoned readback is dead; the next log separates renderer-truth from stub-state |
+| google pw fill | af pwfocus host= vault=; af request fired= reason= svc=; af structure kind=; pw google filled/nofill; pw autofill host= | the detector's arrival; the framework ask; the structure; the commit | beta36 ladder complete; the next accounts.google.com log decides |
+| container keyboard / containers | ime inset-hold / inset-release / inset-chg; container open n= mode= multiprofile=; container mode=copy cookies=N isolated=1 verdict=; container inject n= cookies=N src=session | WHO changed insets mid-IME; whether containers isolate AT ALL (multiprofile=0); the clone's count + verdict; the fallback injection's survivors | beta38: the feature bit + the fallback ride; the field decides the device's exact wall |
+| bars churn / smoothness | bars trigger= hide/show insetDelay= animate=1 beat=unified toggles=; bars animate=ran\|skipped motion=off; session barToggles | which trigger; ONE beat both directions now (the show-side split is dead); the wobble depth release; the count | beta38: show-side one-beat + depth release ride |
+| sluggishness / contention | session summary inj injBytes slowCommitMs slowFinishMs barToggles imeInsetChg; filters coalesce reason= + reload debounced coalesced= + skip=unchanged; filters ready gen= ms= | the injection volume; the parse storm (coalesced) vs the single settle-parse | beta37 settled; carried |
+| score / sites fail shield-on | tester page score= fail[service::row url=] likely[...] (+ calc= fallback); navfail site= blocked=N last= window=30s; navfail shield-off base=; filters state | the page's own lost rows WITH the service + the file it loaded; the failing site's own base paired with the refused hosts in the window; the escape-hatch takes | beta38: the full-row identity + the site= segment ride; the next log names the failing service + URL |
+| wipe survivors | siteWipe storage / the settled survivor read + toast | real undeletable shapes vs the queue race | beta35: settled; carried |
+| multi-account | iso offer/isolate; container open n= mode= multiprofile=; container mode=copy cookies=N isolated=1 verdict=; container inject n= cookies=N src=session | the offer door; the fork + the feature bit; the clone's count + verdict; the fallback's survivors | beta38: the honesty + the fallback ride; two-account isolation still needs MULTI_PROFILE + the per-profile manager |
+
+VERIFIED (this session, in-environment): the LIVE send-anywhere bundle
+re-fetched and re-read (the wide-btn absence + the real button's class
+chain + the fresh-mint-per-click handler + the module-scoped api
+closure — the double refutation's own evidence), the LIVE
+adblock-tester.com DOM read (the row/service/include shapes + the
+banner probe URLs + the score text), the LIVE EasyList grep
+(||adblock-tester.com/banners/$~third-party + the object/embed
+cosmetics present at the live easylist-downloads copy), the LIVE
+d3ward/kiwihub 404 probe (the tester is adblock-tester.com — the row
+labels matched its DOM), the keytool keystore verification (the OLD
+boltbrowser123 opens the store, the rotated JOqf2sIU value FAILS —
+the BACKUP-INDEX law confirmed; the cert fingerprint is the invariant
+and matches the pin bcd57eb4…8ae4), the FULL 99-rung ladder ALL GREEN
+(with the JDK env), the Robolectric suite 80/80 (the jar re-seeded at
+exactly 150,646,262 B), the signed build 2,605,576 B under the
+3,000,000 B law, cert-verified, the dual publish SOURCE 483566049
+first / RELEASES 483566174 last (both prerelease=true after the
+create-short/widen-PATCH shape — the 256-char name law held via the
+short-name fallback this round; the full narrative rides the BODY),
+the md5 2bcaf053e7d06d5d8db7e78ff3861b38 matched on the
+download-backs AND the anonymous live downloads on BOTH repos, and
+/latest keeps 150/1.4.36 / False on BOTH.
+
+**THE PUBLISHED STATE (beta38, 2026-12-15):** LIVE on BOTH repos (ids
+483566049 SOURCE + 483566174 RELEASES, prerelease=true on both; APK
+2,605,576 B, md5 2bcaf053e7d06d5d8db7e78ff3861b38, matched on the
+download-backs AND the anonymous live downloads on BOTH; badge 185 /
+1.4.37-beta38, cert-verified; /latest keeps 150/1.4.36 on BOTH). The
+bundles this round: download/bolt-wip-v1437-beta38-p1p7.bundle (the
+P1..P7 commit 186a2a3) + the final handback bundle lands below;
+BACKUP-INDEX.md updated.
+
+**Plans / candidates for future versions (the beta38 edition,
+2026-12-15):**
+- THE LAUNCH LAW stays forever.
+- THE BETA38 FIELD RE-TEST (the acceptance list): THE RECEIVE (a
+  send-anywhere link-mode download completes OR `dl result` names the
+  corpse class; `dl re-request verdict=click:icon` fires on the
+  link-death class — the REAL button click's fresh mint decides the
+  404 class once and for all), THE THEME (lightresidue lines with
+  renderer= + stub= on a light site under bolt-dark — renderer=0
+  stub=1 names the torn page, renderer=1 names a true night leak),
+  THE CONTAINER (container open multiprofile= + mode=copy verdict= +
+  inject cookies= — the two-account re-test), THE VOICE (speech
+  auto-stops at ~1.3s silence on the QUIET mic: voice vad=stop
+  reason=silence + capture med= + trim kept=; the transcript
+  commits), THE BARS (the show-side one beat: beat=unified on both
+  trigger lines; a deliberate deep up-flick right after a hide SHOWS),
+  THE SCORE (tester page score= fail[Flash banners::File loading
+  url=/banners/pr_advertising_ads_banner.gif]-shaped rows — the service
+  + URL decide list-state vs engine-match), THE SITES-FAIL (navfail
+  site= blocked= pairs on a failing site; the shield-off offer).
+- THE uBO FOLLOW-UPS (carried): trusted scriptlets, json-prune, the
+  SWITCHES pane, $csp.
+- THE PERF LONG TAIL (carried): the 91-tab trimMemory pressure, the
+  second list mirror, the sheet-snapshot walk cost.
+- THE QoL CANDIDATES (carried): the command palette, ask-this-page,
+  session rewind, the follow reader, prefetch-on-intent.
+- THE NEXT CONTAINER LEG (carried, now with better evidence): the
+  androidx.webkit bump (1.16+ carries richer per-profile cookie APIs)
+  rides as its own risk round if the field's multiprofile=1 +
+  no-profile-cookie-manager verdict repeats.
+- THE VOICE SPEED QUESTION (carried): if the next log's voice decode
+  ms= still reads ~16-22s for sub-second audio on the WASM tier, the
+  moonshine-tiny-vs-base tier choice (or the beam-size trim) is the
+  next round's own question.
+- THE D3WARD TESTER SECOND HOME (new, the round's own find): the
+  d3ward toolz/adblock.html links 404 at the source (moved to
+  kiwihub) — if the user's tester page was d3ward's, the probe's
+  service::row shape still rides (the row anatomy is the same family);
+  adblock-tester.com is the verified live one.
