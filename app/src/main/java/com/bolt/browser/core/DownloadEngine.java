@@ -196,9 +196,40 @@ public class DownloadEngine {
         // URL path (saveBytes), so EVERY http download died with
         // FileNotFoundException (ENOENT) -> "all downloads fail".
         try {
-            File parts = new File(ctx.getCacheDir(), "dlparts");
+            // v1.4.37-beta39 (P6) — THE PERSISTENT PARTS DIR: the .part
+            // files moved from cacheDir to filesDir — the cache is the
+            // OS's own wipe zone (an app-kill under storage pressure, any
+            // "clear cache", the system's own GC) and the RESUME STATE
+            // died with it every time; filesDir survives both. The legacy
+            // cache dir is MIGRATED below (in-flight parts upgrade, not
+            // lost), and the hygiene sweep covers both dirs.
+            File parts = new File(ctx.getFilesDir(), "dlparts");
             if (!parts.exists()) //noinspection ResultOfMethodCallIgnored
                 parts.mkdirs();
+            try {
+                File legacy = new File(ctx.getCacheDir(), "dlparts");
+                File[] olds = legacy.listFiles();
+                if (olds != null && olds.length > 0) {
+                    int moved = 0;
+                    for (File of : olds) {
+                        try {
+                            if (of.isFile() && of.getName().endsWith(".part")) {
+                                File to = new File(parts, of.getName());
+                                if (!to.exists() && of.renameTo(to)) moved++;
+                                else //noinspection ResultOfMethodCallIgnored
+                                    of.delete();
+                            } else {
+                                //noinspection ResultOfMethodCallIgnored
+                                of.delete();
+                            }
+                        } catch (Throwable ignored2) {}
+                    }
+                    if (moved > 0) {
+                        Diag.log(ctx, "dl parts moved=" + moved
+                                + " cache->files (resume survives kills now)");
+                    }
+                }
+            } catch (Throwable ignored2) {}
         } catch (Throwable ignored) {}
         load();
         registerReceiver();
@@ -242,23 +273,34 @@ public class DownloadEngine {
                     if (o != null) known.add(o.optLong("id"));
                 }
             } catch (Throwable ignored) {}
-            File dir = new File(app.getCacheDir(), "dlparts");
-            File[] fs = dir.listFiles();
-            if (fs == null) return;
+            // v1.4.37-beta39 (P6) — BOTH part dirs sweep now: the
+            // persistent filesDir/dlparts (the live location — same rules:
+            // an untracked id or older than 7 days leaves; a TRACKED
+            // item's part is the resume state and SURVIVES by design) and
+            // the legacy cacheDir/dlparts (any survivor of the migration
+            // window is stale by definition — the cache dir itself is the
+            // wipe zone).
             long cutoff = System.currentTimeMillis() - 7L * 24 * 60 * 60 * 1000;
-            for (File f : fs) {
-                try {
-                    if (!f.isFile()) continue;
-                    String n = f.getName();
-                    int dot = n.lastIndexOf('.');
-                    if (dot <= 0 || !"part".equals(n.substring(dot + 1))) continue;
-                    long id = -1;
-                    try { id = Long.parseLong(n.substring(0, dot)); } catch (Throwable ignored) {}
-                    if (!known.contains(id) || f.lastModified() < cutoff) {
-                        //noinspection ResultOfMethodCallIgnored
-                        f.delete();
-                    }
-                } catch (Throwable ignored) {}
+            for (File dir : new File[]{new File(app.getFilesDir(), "dlparts"),
+                    new File(app.getCacheDir(), "dlparts")}) {
+                File[] fs = dir.listFiles();
+                if (fs == null) continue;
+                boolean legacy = dir.getParentFile() != null
+                        && "cache".equals(dir.getParentFile().getName());
+                for (File f : fs) {
+                    try {
+                        if (!f.isFile()) continue;
+                        String n = f.getName();
+                        int dot = n.lastIndexOf('.');
+                        if (dot <= 0 || !"part".equals(n.substring(dot + 1))) continue;
+                        long id = -1;
+                        try { id = Long.parseLong(n.substring(0, dot)); } catch (Throwable ignored) {}
+                        if (legacy || !known.contains(id) || f.lastModified() < cutoff) {
+                            //noinspection ResultOfMethodCallIgnored
+                            f.delete();
+                        }
+                    } catch (Throwable ignored) {}
+                }
             }
         } catch (Throwable ignored) {}
     }
@@ -270,7 +312,12 @@ public class DownloadEngine {
 
     private File queueFile() { return new File(ctx.getFilesDir(), "downloads.json"); }
     private File partFile(Item it) {
-        File dir = new File(ctx.getCacheDir(), "dlparts");
+        // v1.4.37-beta39 (P6) — the persistent parts dir (filesDir, the
+        // app's own data zone: survives the OS's cache wipes + app-kills
+        // under storage pressure; the resume contract finally outlives the
+        // process). The legacy cacheDir location is migrated at engine
+        // construction.
+        File dir = new File(ctx.getFilesDir(), "dlparts");
         if (!dir.exists()) { try { //noinspection ResultOfMethodCallIgnored
             dir.mkdirs(); } catch (Throwable ignored) {} }
         return new File(dir, it.id + ".part");
@@ -834,6 +881,20 @@ public class DownloadEngine {
                     conn.setRequestProperty("If-Range", it.etag);
             }
             int code = conn.getResponseCode();
+            // v1.4.37-beta39 (P6) — THE RESUME DIAG (the brief's exact
+            // ask): a resumed leg names the part bytes it carried + the
+            // status the server answered (206 append / 200 changed-file
+            // restart / 416 whole-already) — the resume contract's own
+            // evidence line, so the next "download resumes from scratch"
+            // report reads the deciding class off one line.
+            if (resume) {
+                try {
+                    Diag.log(ctx, "dl resume id=" + it.id
+                            + " part=" + part.length()
+                            + " range=" + part.length() + "-"
+                            + " status=" + code);
+                } catch (Throwable ignored) {}
+            }
             if (code >= 300 && code < 400) {
                 String loc = conn.getHeaderField("Location");
                 conn.disconnect();   // v1.3.90: 3xx hops leaked a connection each
