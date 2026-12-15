@@ -10842,28 +10842,41 @@ public class BrowserActivity extends AppCompatActivity {
             try {
                 final WebView tw = activeTab() != null ? activeTab().web : null;
                 if (tw != null) {
-                    ui.postDelayed(() -> {
+                    // v1.4.37-beta35 (P10) — THE PARSE FIX + THE LATE TWIN:
+                    // the read-back's evaluateJavascript returns a
+                    // QUOTED-STRING JSON value — the old `new JSONArray(v)`
+                    // THREW on it (swallowed by the catch: the line NEVER
+                    // LOGGED, the beta33 P10 read-back was dead code on the
+                    // device — the field's 81 had no row evidence at all).
+                    // The JSONTokener unquote fixes it; the probe also rides
+                    // TWICE (~6 s and ~21 s — the page's own script timeouts
+                    // resolve at 20 s, the late twin carries the settled
+                    // state the user actually reads).
+                    final java.util.function.BiConsumer<WebView, Long> probe =
+                            (v2, delay) -> {
                         try {
-                            if (tabOf(tw) == null) return;
+                            if (tabOf(v2) == null) return;
                             String tjs = "(function(){try{var s=document.body.innerText||'';"
                                     + "var m=s.match(/(\\d+)\\s*points\\s+out\\s+of\\s+100/);"
                                     + "var f=(s.match(/❌[^\\n]{0,60}/g)||[]);"
                                     + "var l=(s.match(/⚠️[^\\n]{0,70}/g)||[]);"
                                     + "return JSON.stringify({sc:m?m[1]:'',f:f.slice(0,12),l:l.slice(0,12)});"
                                     + "}catch(e){return ''}})()";
-                            tw.evaluateJavascript(tjs, v -> {
+                            v2.evaluateJavascript(tjs, v -> {
                                 try {
                                     if (v == null || v.length() < 4) return;
-                                    String txt = new org.json.JSONArray(v).optString(0, "");
+                                    Object o = new org.json.JSONTokener(v).nextValue();
+                                    String txt = o instanceof String ? (String) o : "";
                                     if (txt.isEmpty()) return;
-                                    org.json.JSONObject o = new org.json.JSONObject(txt);
+                                    org.json.JSONObject jo = new org.json.JSONObject(txt);
                                     StringBuilder rb = new StringBuilder("tester page score="
-                                            + o.optString("sc", "?"));
-                                    org.json.JSONArray f = o.optJSONArray("f");
+                                            + jo.optString("sc", "?")
+                                            + (delay > 10000L ? " settled=1" : ""));
+                                    org.json.JSONArray f = jo.optJSONArray("f");
                                     if (f != null) for (int i = 0; i < f.length(); i++)
                                         rb.append(" fail[").append(i).append("]=")
                                                 .append(f.optString(i, "").trim());
-                                    org.json.JSONArray l = o.optJSONArray("l");
+                                    org.json.JSONArray l = jo.optJSONArray("l");
                                     if (l != null) for (int i = 0; i < l.length(); i++)
                                         rb.append(" likely[").append(i).append("]=")
                                                 .append(l.optString(i, "").trim());
@@ -10872,7 +10885,9 @@ public class BrowserActivity extends AppCompatActivity {
                                 } catch (Throwable ignored) {}
                             });
                         } catch (Throwable ignored) {}
-                    }, 6000L);
+                    };
+                    ui.postDelayed(() -> probe.accept(tw, 6000L), 6000L);
+                    ui.postDelayed(() -> probe.accept(tw, 21000L), 21000L);
                 }
             } catch (Throwable ignored) {}
         } catch (Throwable ignored) {}
@@ -22120,79 +22135,121 @@ public class BrowserActivity extends AppCompatActivity {
             //    line naming it. NEVER global damage again.
             // 4. verify + second targeted cookie pass; survivors get a THIRD
             //    targeted pass, then honest reporting -- the jar is never nuked
+            //    v1.4.37-beta35 (P11) — THE SETTLE-AND-VERIFY LAW (the field:
+            //    "the wipe site data this beta is not successfully clearing all
+            //    cookies of that specific site... I got a toast for something
+            //    like 20 cookies survived"). THE CORPSE: the survivor READ ran
+            //    on the SAME call stack as the fire-and-forget delete writes —
+            //    CookieManager.setCookie hands the delete to Chromium's cookie
+            //    backend queue, and a busy queue (the CHIPS scan lore's own
+            //    lock-contention world) answers the immediate getCookie with
+            //    the PRE-delete jar: every cookie reads as a survivor (the
+            //    suspiciously round "20" of a whole site's test set). THE LAW:
+            //    the deletes + flush land first, the survivor READ rides ~350
+            //    ms out (the queue's drain window); a non-empty read gets one
+            //    more targeted delete pass + a second settled read before
+            //    anything is declared a survivor.
             ui.postDelayed(() -> {
-                java.util.List<String> survivors = expireAndVerify(targets);
-                if (!survivors.isEmpty()) survivors = expireAndVerify(targets);
-                if (!survivors.isEmpty()) {
-                    try {
-                        StringBuilder sb = new StringBuilder("siteWipe survivors");
-                        for (String s : survivors) sb.append(' ').append(s);
-                        com.bolt.browser.util.Diag.log(BrowserActivity.this, sb.toString());
-                    } catch (Throwable ignored) {}
-                    Fx.toast(BrowserActivity.this, getString(R.string.site_data_cleared)
-                            + " (" + survivors.size() + " cookies survived)");
-                } else {
-                    Fx.toast(BrowserActivity.this, getString(R.string.site_data_cleared));
-                }
-                // 5. v1.3.54 FIRST-VISIT PASS — physically delete the site's
-                //    per-origin storage DIRECTORIES from the WebView profiles:
-                //    IndexedDB (+ the legacy File System / WebSQL trees). Why
-                //    this had to exist: the in-page indexedDB.deleteDatabase()
-                //    can never complete while the page is alive (the page's OWN
-                //    open connections BLOCK the delete request — exactly
-                //    YouTube's case, a heavy IDB user), and
-                //    WebStorage.deleteOrigin's documented contract covers only
-                //    AppCache/WebSQL/localStorage — IndexedDB is NOT in it
-                //    (chromium issue 41199168: Won't Fix). So every previous
-                //    wipe PROMISED IndexedDB deletion in the dialog text but
-                //    structurally could not deliver it, and the surviving IDB
-                //    carried the site's device-local memory (YouTube's
-                //    signed-out history) straight through every wipe — "logins
-                //    clear, history remains". The sweep runs on its own thread
-                //    and touches ONLY directories named https_<target-host>_ /
-                //    http_<target-host>_ under the IndexedDB / File System /
-                //    databases subtrees of app_webview* — the per-site blast
-                //    radius stays BY CONSTRUCTION (the shared Local Storage
-                //    LevelDB is never touched here; it dies per-origin via
-                //    deleteOrigin + the in-page clear).
-                final boolean[] rebuilt = {false};
-                final Runnable rebuild = () -> {
-                    if (rebuilt[0]) return;
-                    rebuilt[0] = true;
-                    // 6. rebuild the affected tabs with fresh, cookieless,
-                    //    storage-less WebViews
-                    for (int i = 0; i < affected.size(); i++) {
-                        Tab t2 = affected.get(i);
-                        if (restoreUrls[i] != null && !restoreUrls[i].isEmpty()) {
-                            t2.url = restoreUrls[i];
-                            t2.isHome = false;
-                        } else {
-                            t2.isHome = true;
-                            t2.url = "";
+                final CookieManager fcm = CookieManager.getInstance();
+                // the report + the step-5 tail, extracted so both verify
+                // branches ride it
+                final Runnable step5 = () -> {
+                    // 5. v1.3.54 FIRST-VISIT PASS — physically delete the site's
+                    //    per-origin storage DIRECTORIES from the WebView profiles:
+                    //    IndexedDB (+ the legacy File System / WebSQL trees). Why
+                    //    this had to exist: the in-page indexedDB.deleteDatabase()
+                    //    can never complete while the page is alive (the page's OWN
+                    //    open connections BLOCK the delete request — exactly
+                    //    YouTube's case, a heavy IDB user), and
+                    //    WebStorage.deleteOrigin's documented contract covers only
+                    //    AppCache/WebSQL/localStorage — IndexedDB is NOT in it
+                    //    (chromium issue 41199168: Won't Fix). So every previous
+                    //    wipe PROMISED IndexedDB deletion in the dialog text but
+                    //    structurally could not deliver it, and the surviving IDB
+                    //    carried the site's device-local memory (YouTube's
+                    //    signed-out history) straight through every wipe — "logins
+                    //    clear, history remains". The sweep runs on its own thread
+                    //    and touches ONLY directories named https_<target-host>_ /
+                    //    http_<target-host>_ under the IndexedDB / File System /
+                    //    databases subtrees of app_webview* — the per-site blast
+                    //    radius stays BY CONSTRUCTION (the shared Local Storage
+                    //    LevelDB is never touched here; it dies per-origin via
+                    //    deleteOrigin + the in-page clear).
+                    final boolean[] rebuilt = {false};
+                    final Runnable rebuild = () -> {
+                        if (rebuilt[0]) return;
+                        rebuilt[0] = true;
+                        // 6. rebuild the affected tabs with fresh, cookieless,
+                        //    storage-less WebViews
+                        for (int i = 0; i < affected.size(); i++) {
+                            Tab t2 = affected.get(i);
+                            if (restoreUrls[i] != null && !restoreUrls[i].isEmpty()) {
+                                t2.url = restoreUrls[i];
+                                t2.isHome = false;
+                            } else {
+                                t2.isHome = true;
+                                t2.url = "";
+                            }
                         }
+                        if (activeAffected || shownTabIndex < 0) showTab(tm.active);
+                        else updateBars();
+                    };
+                    try {
+                        com.bolt.browser.util.SiteStorageWipe.wipeOriginStorage(
+                                BrowserActivity.this, targets,
+                                r -> ui.post(() -> {
+                                    try {
+                                        StringBuilder sb = new StringBuilder("siteWipe storage ")
+                                                .append(r.freedBytes).append("B");
+                                        for (int i = 0; i < r.origins.size() && i < 12; i++)
+                                            sb.append(' ').append(r.origins.get(i));
+                                        com.bolt.browser.util.Diag.log(BrowserActivity.this, sb.toString());
+                                    } catch (Throwable ignored) {}
+                                    rebuild.run();
+                                }));
+                    } catch (Throwable err) {
+                        rebuild.run();
                     }
-                    if (activeAffected || shownTabIndex < 0) showTab(tm.active);
-                    else updateBars();
+                    // safety: file IO must never be able to hang the UI — rebuild
+                    // regardless after 1500ms even if the sweep thread stalls
+                    ui.postDelayed(rebuild, 1500);
                 };
+                final java.util.function.Consumer<java.util.List<String>> report =
+                        survivors -> {
+                    try {
+                        if (!survivors.isEmpty()) {
+                            try {
+                                StringBuilder sb = new StringBuilder("siteWipe survivors");
+                                for (String s : survivors) sb.append(' ').append(s);
+                                com.bolt.browser.util.Diag.log(BrowserActivity.this, sb.toString());
+                            } catch (Throwable ignored) {}
+                            Fx.toast(BrowserActivity.this, getString(R.string.site_data_cleared)
+                                    + " (" + survivors.size() + " cookies survived)");
+                        } else {
+                            Fx.toast(BrowserActivity.this, getString(R.string.site_data_cleared));
+                        }
+                    } catch (Throwable ignored) {}
+                    step5.run();
+                };
+                // THE SETTLED VERIFY: deletes + flush now, reads ride +350 ms
                 try {
-                    com.bolt.browser.util.SiteStorageWipe.wipeOriginStorage(
-                            BrowserActivity.this, targets,
-                            r -> ui.post(() -> {
-                                try {
-                                    StringBuilder sb = new StringBuilder("siteWipe storage ")
-                                            .append(r.freedBytes).append("B");
-                                    for (int i = 0; i < r.origins.size() && i < 12; i++)
-                                        sb.append(' ').append(r.origins.get(i));
-                                    com.bolt.browser.util.Diag.log(BrowserActivity.this, sb.toString());
-                                } catch (Throwable ignored) {}
-                                rebuild.run();
-                            }));
-                } catch (Throwable err) {
-                    rebuild.run();
-                }
-                // safety: file IO must never be able to hang the UI — rebuild
-                // regardless after 1500ms even if the sweep thread stalls
-                ui.postDelayed(rebuild, 1500);
+                    for (String d : targets) expireCookies(fcm, d, Fx.baseDomain(d));
+                    fcm.flush();
+                } catch (Throwable ignored) {}
+                ui.postDelayed(() -> {
+                    java.util.List<String> survivors = readSurvivors(targets);
+                    if (survivors.isEmpty()) {
+                        report.accept(survivors);
+                        return;
+                    }
+                    // a settled non-empty read: ONE more targeted pass + a
+                    // second settle before any honest survivor is declared
+                    try {
+                        for (String d : targets) expireCookies(fcm, d, Fx.baseDomain(d));
+                        fcm.flush();
+                    } catch (Throwable ignored) {}
+                    ui.postDelayed(() -> report.accept(readSurvivors(targets)), 350);
+                }, 350);
             }, 300);
         }, 600);
     }
@@ -22200,15 +22257,25 @@ public class BrowserActivity extends AppCompatActivity {
     /** one full expiry pass over the wipe targets, then the names (host:cookie)
      *  of any cookie that still reads back with a value -- for honest
      *  per-site reporting. v1.3.52: the old remains-check was `contains("=")`
-     *  which counted our own empty-value expiry residue as survivors and then
-     *  nuked the whole jar; this pass skips empty-value pairs (residue, not
-     *  live cookies) and only reports what verifiably survived. */
+     *  which counted the expiry residue rows ("name=" with nothing after) as
+     *  live cookies. v1.4.37-beta35 (P11): the SURVIVOR READ moved to
+     *  readSurvivors (the settle law's separate read; this method keeps the
+     *  same-stack shape for any caller that wants delete+read in one beat). */
     private java.util.List<String> expireAndVerify(java.util.Set<String> targets) {
-        java.util.List<String> survivors = new ArrayList<>();
         try {
             CookieManager cm = CookieManager.getInstance();
             for (String d : targets) expireCookies(cm, d, Fx.baseDomain(d));
             cm.flush();
+        } catch (Throwable ignored) {}
+        return readSurvivors(targets);
+    }
+
+    /** v1.4.37-beta35 (P11) — THE SETTLED READ: the survivor read alone
+     *  (the deletes + flush ran earlier; this reads the drained jar). */
+    private java.util.List<String> readSurvivors(java.util.Set<String> targets) {
+        java.util.List<String> survivors = new ArrayList<>();
+        try {
+            CookieManager cm = CookieManager.getInstance();
             for (String d : targets) {
                 for (String scheme : new String[]{"https", "http"}) {
                     String c = cm.getCookie(scheme + "://" + d + "/");
