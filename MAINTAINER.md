@@ -1916,7 +1916,8 @@ banner probe URLs + the score text), the LIVE EasyList grep
 cosmetics present at the live easylist-downloads copy), the LIVE
 d3ward/kiwihub 404 probe (the tester is adblock-tester.com — the row
 labels matched its DOM), the keytool keystore verification (the OLD
-boltbrowser123 opens the store, the rotated JOqf2sIU value FAILS —
+the old backup value (in the local Bolt-Keystore-Password.txt) opens
+the store, the rotated value FAILS —
 the BACKUP-INDEX law confirmed; the cert fingerprint is the invariant
 and matches the pin bcd57eb4…8ae4), the FULL 99-rung ladder ALL GREEN
 (with the JDK env), the Robolectric suite 80/80 (the jar re-seeded at
@@ -2114,7 +2115,8 @@ veil's zero callers, the canvas's existing resolution, the cacheDir
 parts, the child's missing DownloadListener, the sysAvailable ladder);
 the signed build 2,607,868 B under the 3,000,000 B law, cert-verified
 against the pinned fingerprint bcd57eb4…8ae4 (the OLD password
-boltbrowser123 opens the store — the rotated JOqf2sIU value in the
+the old backup value (in the local Bolt-Keystore-Password.txt) opens the
+store — the rotated value in the
 txt file is STALE, the BACKUP-INDEX law confirmed again), the FULL
 ladder 129/129 ALL GREEN, the Robolectric suite 80/80, the dual
 publish SOURCE 483766742 first / RELEASES 483766856 last (both
