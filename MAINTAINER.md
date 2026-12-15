@@ -1174,3 +1174,19 @@ Robolectric suite 80/80. The maintainer's own ci-probe commits
   session rewind, the follow reader, prefetch-on-intent.
 - (carried) DownloadEngine's per-attempt cleanup on thrown paths; the
   2s warm-latch.
+
+**THE PUBLISHED STATE (the beta35 addendum, 2026-12-15):** LIVE on BOTH
+repos (ids 482723878 SOURCE + 482723963 RELEASES, both prerelease=true;
+APK 2,599,016 B, md5 cd345be7…29f015, matched on the download-backs AND
+the anonymous live downloads on BOTH; badge 182 / 1.4.37-beta35,
+cert-verified bcd57eb4…8ae4; /latest keeps 150/1.4.36 on BOTH). Known-
+good: the FULL 126-command ladder ALL GREEN (test_v1455 the 126th rung
++ the six dated re-points), the Robolectric suite 80/80. NEW LAW (the
+round's own): THE 256-CHAR NAME LAW EXTENDED — the full-name PATCH
+widening was REJECTED this round on both repos ("full name rejected —
+keeping the short name"): the name ceiling now enforces on POST AND
+PATCH both; the short name + the body narrative is the settled shape
+for every future release (the beta34-era PATCH-widening leg is retired
+from the publishers). The maintainer's own ci-probe commits
+(61c1cdc + a74befe) rode the branch mid-round — rebased, harmless.
+Field read-backs stay open (the BETA35 FIELD RE-TEST list above).
