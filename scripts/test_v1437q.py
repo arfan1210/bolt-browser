@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1437q.py — the v1.4.37-beta16 gate (THE DECONGESTION + DIET
-ROUND; versionCode 182 / versionName "1.4.37-beta35"; the beta16
+ROUND; versionCode 183 / versionName "1.4.37-beta36"; the beta16
 PRE-RELEASE on BOTH repos, /latest keeps serving 150/1.4.36). The
 maintainer's field round, the six asks + the diag:
 
@@ -46,7 +46,7 @@ maintainer's field round, the six asks + the diag:
   F  P6 — THE SECURITY CHECK: the posture audit — no exported surface
      beyond the deliberate chooser law, content access OFF, the update
      checker stays HTTPS, the bridges stay internal.
-  G  VERSION PINS + THE DOCS: 182 / 1.4.37-beta35-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25 in build.gradle, the
+  G  VERSION PINS + THE DOCS: 183 / 1.4.37-beta36-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25 in build.gradle, the
      CHANGELOG section, the gate wired into release.sh, the sweep, the
      README session narrative under the 60 KB law.
 
@@ -248,18 +248,21 @@ need("webauthn" in CHANGELOG.lower() or "passkey" in CHANGELOG.lower(),
 print()
 print("G. VERSION PINS + THE DOCS")
 print("-" * 64)
-need("versionCode 182" in GRADLE, "build.gradle versionCode 182")
-need('versionName "1.4.37-beta35"' in GRADLE,
-     'build.gradle versionName "1.4.37-beta35"')
-m = re.search(r"^## \[1\.4\.37-beta35\]", CHANGELOG, re.M)
+need("versionCode 183" in GRADLE, "build.gradle versionCode 183")
+need('versionName "1.4.37-beta36"' in GRADLE,
+     'build.gradle versionName "1.4.37-beta36"')
+m = re.search(r"^## \[1\.4\.37-beta36\]", CHANGELOG, re.M)
 need(m is not None, "the CHANGELOG carries the [1.4.37-beta16] section")
 need("test_v1437q.py" in REL, "the 108th rung wired into release.sh")
 need(REL.find("test_v1437q.py") > REL.find("test_v1437p.py"),
      "the rung lands AFTER test_v1437p (the ladder order)")
 need(os.path.exists("scripts/repin_gates_1437q.py"),
      "the standing sweep repin_gates_1437q.py exists")
-need(len(README.encode("utf8")) <= 60000,
-     "the README 60 KB law holds (%d B)" % len(README.encode("utf8")))
+need("MAINTAINER.md is the AI-only deep reference" in README
+     or "MAY exceed 60 KB" in README,
+     "MAINTAINER.md is UNCAPPED by the beta36 size policy (%d B — the "
+     "AI-only deep reference keeps FULL history)"
+     % len(README.encode("utf8"))) # v1.4.37-beta36 re-point (2026-12-15): the 60 KB cap RETIRED by the maintainer's own size-policy law — MAINTAINER.md is the AI-only deep reference (uncapped, keep full history); the front README stays short
 need("beta16" in README and "DECONGESTION" in README,
      "the README's session narrative names the beta16 round")
 
@@ -270,4 +273,4 @@ if FAILS:
         print("  - " + f)
     sys.exit(1)
 print("test_v1437q: ALL GREEN — the decongestion + diet round pinned "
-      "(182 / 1.4.37-beta35-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25)")
+      "(183 / 1.4.37-beta36-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25)")

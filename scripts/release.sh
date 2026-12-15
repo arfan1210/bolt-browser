@@ -1274,6 +1274,17 @@ python3 scripts/test_v1452.py || { echo "ERROR: beta32 gate failed"; exit 1; }
 python3 scripts/test_v1453.py || { echo "ERROR: beta33 gate failed"; exit 1; }
 python3 scripts/test_v1454.py || { echo "ERROR: beta34 gate failed"; exit 1; }
 python3 scripts/test_v1455.py || { echo "ERROR: beta35 gate failed"; exit 1; }
+# v1.4.37-beta36 — THE COMPLETION-SPOOF + DECOUPLE ROUND (the shield-gated
+# TransferAd completion spoof with the dawin3 stub + the script-load spoof
+# + the React-fiber belt; the +js(prevent-setinterval) retire; the webDark
+# skin-decouple + the lightresidue culprit line; the pw-fill ladder's
+# negative probes + the every-focus picker; the mid-IME inset hold; the
+# calmer bar hysteresis + the scroll-hide dust retirement + the toggle
+# diag; the voice pipe warmup + persistence + the bounded live window +
+# the stage lines; the particle diet + the session-health extension; the
+# tester fail-row labels; the fresh-or-copy containers with the Profile
+# cookie clone + the teal marker; the app-start vc= stamp).
+python3 scripts/test_v1456.py || { echo "ERROR: beta36 gate failed"; exit 1; }
 mark gates
 fi
 

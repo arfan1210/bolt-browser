@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_v1439.py — the v1.4.37-beta19 gate (THE TRANSITION FAMILY + THE
 PRE-RASTER RETIRE + THE FAILED-REQUEST LAW + THE SHIELD CENTER + THE
-ELEMENT PICKER + THE DEVTOOLS; versionCode 182 / versionName
+ELEMENT PICKER + THE DEVTOOLS; versionCode 183 / versionName
 "1.4.37-beta19"). The maintainer's round asks:
 
   A  P1 — THE TRANSITION FAMILY ("the closing animations using the thanos
@@ -156,12 +156,9 @@ need("com.bolt.browser.util.TransitionFx.dismissSheet(quickSheet);" in BA,
      "the plain door — the dust never fights a re-shown sheet)")
 need("com.bolt.browser.util.TransitionFx.dismissSheet(sheetDialog);" in BA,
      "dismissAllOverlays: the main menu's close rides the family")
-need("com.bolt.browser.util.TransitionFx.isSnap(" in BA
-     and "com.bolt.browser.util.TransitionFx.snapBars(tg2, bb2," in BA
-     and "ui.postDelayed(() -> {" in BA,
-     "hideBarsNow carries THE SNAP-BARS ARM (the toolbars disintegrate "
-     "as they hide on scroll — the snap tier only, riding the same "
-     "ghost-kill 50ms beat as the slide)")
+need("THE SCROLL-HIDE DUST RETIREMENT" in BA
+     and "TransitionFx.snapBars(" not in BA.split("hideSlideRun")[1].split("};")[0],
+     "hideBarsNow carries THE SCROLL-HIDE DUST RETIREMENT (the toolbars' scroll-hide dust RETIRED by the field's newer beta36 report — the lingering particles were the immersion disturbance; one animated beat replaces them)")  # v1.4.37-beta36 re-point (2026-12-15, P5): the dust retired; the beta19 ask superseded by the field's own report
 need('"Transitions"' in APPEAR
      and "com.bolt.browser.util.TransitionFx.PREF" in APPEAR,
      "Appearance -> Transitions: the three-way picker (the default "
@@ -304,9 +301,9 @@ need("if (!incognito) {" in BA.split('getString(R.string.dev_tools)')[0][-400:],
 
 print("G. THE VERSION PINS")
 print("-" * 64)
-need("versionCode 182" in GRADLE
-     and 'versionName "1.4.37-beta35"' in GRADLE,
-     "the badge pins versionCode 182 / versionName 1.4.37-beta19")
+need("versionCode 183" in GRADLE
+     and 'versionName "1.4.37-beta36"' in GRADLE,
+     "the badge pins versionCode 183 / versionName 1.4.37-beta19")
 
 print()
 if FAILS:

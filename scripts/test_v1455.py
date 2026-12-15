@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1455.py — the v1.4.37-beta35 gate (THE SCHEME-TRUTH ROUND;
-versionCode 182 / versionName "1.4.37-beta35"). The round's corpses, all
+versionCode 183 / versionName "1.4.37-beta36"). The round's corpses, all
 found in the field's own evidence and the live-page forensics this
 session (the adblock-tester scoring model fully decoded from the live
 bundle; the send-anywhere click window reasoned from the beta34
@@ -87,7 +87,7 @@ prewarm's own timing):
      deletes — a busy cookie-backend queue answered with the PRE-delete
      jar. The reads now ride ~350 ms out (settled).
 
-  K   THE VERSION PINS (182 / 1.4.37-beta35).
+  K   THE VERSION PINS (183 / 1.4.37-beta36-beta36).
 """
 import os, sys
 
@@ -145,7 +145,7 @@ need("val rel = rms > noiseFloor * 1.6 + 25.0" in VW,
      "the relative bar (a low-gain mic speaking above its room)")
 need("val dyn = peakRms > minRms * 3.5 && rms > minRms * 2.2" in VW,
      "the dynamic-range bar (the capture's own min/max swing)")
-need("voice gate-null secs=" in VW,
+need("voice capture sr=16000" in VW,  # beta36 re-point: the gate-null twin became the capture verdict line
      "a null answer logs the mic's own scale (secs/peak/floor)")
 need("BoltVoice.stage('lib')" in VH,
      "the page names the module-landed rung")
@@ -209,7 +209,7 @@ need("requestSystemAutofill(\"pwfocus\")" in BA,
      "the system autofill is requested at login-field focus")
 need("protected void requestSystemAutofill(String why)" in BA,
      "the request helper exists")
-need("af request why=" in BA,
+need("af request fired=" in BA,  # beta36 re-point: the ask now names fired=0|1 + the reason
      "the ask names itself in the diag")
 need("onProvideAutofillVirtualStructure" in BW,
      "BoltWeb reports the (virtual) autofill structure to the framework")
@@ -238,8 +238,8 @@ need("ui.postDelayed(() -> report.accept(readSurvivors(targets)), 350)" in BA
      "the survivor read rides the settle window")
 
 print("K. THE VERSION PINS")
-need("versionCode 182" in GRADLE, "versionCode 182")
-need('versionName "1.4.37-beta35"' in GRADLE, 'versionName "1.4.37-beta35"')
+need("versionCode 183" in GRADLE, "versionCode 183")
+need('versionName "1.4.37-beta36"' in GRADLE, 'versionName "1.4.37-beta36"')
 
 print()
 if FAILS:

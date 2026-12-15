@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1453.py — the v1.4.37-beta33 gate (THE CASE-TRUTH ROUND; versionCode
-180 / versionName "1.4.37-beta35"). The round's corpses, all found in the
+180 / versionName "1.4.37-beta36"). The round's corpses, all found in the
 field's own evidence:
 
   A  P3 — THE CASE-TRUTH LAW (the golden corpse: "the dark mode hides the
@@ -62,7 +62,7 @@ field's own evidence:
   J  P4b — THE PAGE-SIDE SCORE READ-BACK: the tester family load reads
      the page's OWN score + failed rows back into diagnostics ~6 s in.
 
-  K   THE VERSION PINS (182 / 1.4.37-beta35-beta35-beta34).
+  K   THE VERSION PINS (183 / 1.4.37-beta36-beta36-beta35-beta34).
 """
 import os, sys
 
@@ -133,12 +133,18 @@ need("padFrames = 3" in VW,
      "the trim keeps ~240 ms pads around the words")
 
 print("E. THE AD-WAIT KILL (the uBlock parity ask)")
-need('send-anywhere.com##+js(prevent-setinterval, autoCloseTime)' in FE,
-     "the countdown's setInterval is neutralized by name")
+need('send-anywhere.com##.TransferAd' in FE
+     and 'send-anywhere.com##+js(prevent-setinterval, autoCloseTime)' not in FE,
+     "the countdown's kill is RETIRED (the completion spoof owns the "
+     "unlock — a killed countdown can never reach autoCloseTime)"
+     )  # v1.4.37-beta36 re-point (2026-12-15, P1): the timer kill STALLED the ad-gated flow (onComplete never fires); the gated transferAdDefuserJs spoof is the deterministic unlock
 need("send-anywhere.com##.TransferAd" in FE,
      "the TransferAd container hides")
-need("realtimesender.com##+js(prevent-setinterval, autoCloseTime)" in FE,
-     "the mirror host rides the same family")
+need("realtimesender.com##.TransferAd" in FE
+     and "realtimesender.com##+js(prevent-setinterval, autoCloseTime)" not in FE,
+     "the mirror host rides the same family (the cosmetic hide; the "
+     "scriptlet retired with the send-anywhere one)"
+     )  # v1.4.37-beta36 re-point (2026-12-15, P1)
 need('"prevent-setinterval"' in FE.split("SCRIPTLET_KNOWN = new java.util.HashSet")[1][:3000],
      "the scriptlet name is registered")
 
@@ -197,8 +203,8 @@ need("points\\\\s+out\\\\s+of\\\\s+100" in BA or "out\\\\s+of\\\\s+100" in BA,
      "the score regex rides the read-back")
 
 print("K. THE VERSION PINS")
-need("versionCode 182" in GRADLE, "versionCode 182")
-need('versionName "1.4.37-beta35"' in GRADLE, 'versionName "1.4.37-beta35"')
+need("versionCode 183" in GRADLE, "versionCode 183")
+need('versionName "1.4.37-beta36"' in GRADLE, 'versionName "1.4.37-beta36"')
 
 print()
 if FAILS:

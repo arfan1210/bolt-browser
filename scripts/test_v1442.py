@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1442.py — the v1.4.37-beta22 gate (THE SIZE ROUND + THE HOST LAW +
-THE VOICE LADDER; versionCode 182 / versionName "1.4.37-beta35"). The
+THE VOICE LADDER; versionCode 183 / versionName "1.4.37-beta36"). The
 maintainer's round asks:
 
   A  P1 — THE SIZE ROUND (the field report: "i did not try out the beta 21
@@ -181,8 +181,10 @@ need("private static void runSnap(final ViewGroup host, final View target,"
      in TFX.replace("\n", " ").replace("     ", " ").replace("  ", " ")
      or "runSnap(final ViewGroup host" in TFX,
      "runSnap's host parameter (the frame law)")
-need("TransitionFx.snapBars(tg2, bb2, () -> {" in BA,
-     "the hideBarsNow snap arm still calls snapBars")
+need("TransitionFx.snapBars(tg2, bb2, () -> {" not in BA,
+     "the hideBarsNow snap arm is RETIRED (the scroll-hide dust died "
+     "with the beta36 immersion round)"
+     )  # v1.4.37-beta36 re-point (2026-12-15, P5): the dust retired
 print("B2. THE BITMAP-SLICE LAW (the wipe front is whole)")
 need("final Bitmap base" in TFX.replace("final Bitmap[] keep", "final Bitmap base")
      or "base != null && !base.isRecycled()" in TFX,
@@ -282,9 +284,9 @@ need("transformers.js" in THIRD and "moonshine" in THIRD,
 print()
 print("D. THE VERSION + ABOUT PINS")
 print("-" * 64)
-need("versionCode 182" in GRADLE, 'versionCode 182 (app/build.gradle)')
-need('versionName "1.4.37-beta35"' in GRADLE,
-     'versionName "1.4.37-beta35" (app/build.gradle)')
+need("versionCode 183" in GRADLE, 'versionCode 183 (app/build.gradle)')
+need('versionName "1.4.37-beta36"' in GRADLE,
+     'versionName "1.4.37-beta36" (app/build.gradle)')
 # 2026-12-12 (v1.4.37-beta23 re-point): the beta23 entry landed at [0];
 # this gate's beta22 entry keeps its slide one slot down (the standing
 # law; test_v1443 pins the beta23 entry at [0]).
@@ -297,4 +299,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("ALL PASS — v1.4.37-beta35")
+print("ALL PASS — v1.4.37-beta36")

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1450.py — the v1.4.37-beta30 gate (THE DEAD-HAND ROUND; versionCode
-177 / versionName "1.4.37-beta35"). The field's round:
+177 / versionName "1.4.37-beta36"). The field's round:
 
   A  P1 — THE DEAD-HAND LAW (the field: "the dailystar is partially black
      even after I turn off the dark mode" + the blackish text + the weird
@@ -152,8 +152,10 @@ need("now - lastLive > 1000" in VW,
      "per the field's own ask)")
 need("THE LIVE CAPTION (the field" in VS,
      "the overlay wires the caption into the status line")
-need("Capture.Companion.wav(pcm)" in VS,
-     "the snapshot rides a real WAV wrap before decode")
+need("Capture.Companion.wav(tail)" in VS,
+     "the snapshot rides a real WAV wrap before decode (the bounded "
+     "~4 s live window)"
+     )  # v1.4.37-beta36 re-point (2026-12-15, P6): the caption decodes the last ~4 s (pcm -> tail); the final decode keeps the full trimmed capture
 
 print("F. THE HTM DOOR + THE SAVED-PAGE DOOR")
 print("-" * 72)
@@ -219,8 +221,8 @@ need("0.22f + 0.78f" in TF,
      "the wipe front starts 22 percent in (never a solid block)")
 need("sliceA" in TF and "slicePaint.setAlpha(sliceA)" in TF,
      "the base slice fades to zero alpha by 30 percent of the storm")
-need("versionCode 182" in GRADLE, "versionCode 182 pinned")
-need('versionName "1.4.37-beta35"' in GRADLE, "versionName beta30 pinned")
+need("versionCode 183" in GRADLE, "versionCode 183 pinned")
+need('versionName "1.4.37-beta36"' in GRADLE, "versionName beta30 pinned")
 need("1.4.37-beta30 re-point" in STR and "<item>1.4.37-beta30|" in STR,
      "the About changelog carries the beta30 entry at [0]")
 need("## [1.4.37-beta30]" in CHG, "the CHANGELOG section exists")

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1437o.py — the v1.4.37-beta14 gate (THE VISUAL-AUDIT ROUND;
-versionCode 182 / versionName "1.4.37-beta35"; the beta14 PRE-RELEASE on
+versionCode 183 / versionName "1.4.37-beta36"; the beta14 PRE-RELEASE on
 BOTH repos, /latest keeps serving 150/1.4.36). The maintainer's field
 round, seven asks:
 
@@ -28,7 +28,7 @@ round, seven asks:
      codes and identify and list all the different types of lists,
      tiles, buttons etc. used, then use a common style, size, shape and
      shade for all to keep things consistent."
-  H  VERSION PINS + THE DOCS: 182 / 1.4.37-beta35-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25 in build.gradle, the
+  H  VERSION PINS + THE DOCS: 183 / 1.4.37-beta36-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25 in build.gradle, the
      CHANGELOG section, the gate wired into release.sh, the sweep, the
      README session narrative under the 60 KB law
 
@@ -305,18 +305,21 @@ need("MenuCards.press(cell);" in UI and "BoltHintPopup.attach(cell, label, hint)
 print()
 print("H. VERSION PINS + THE DOCS")
 print("-" * 64)
-need("versionCode 182" in GRADLE, "build.gradle versionCode 182")
-need('versionName "1.4.37-beta35"' in GRADLE,
-     'build.gradle versionName "1.4.37-beta35"')
-m = re.search(r"^## \[1\.4\.37-beta35\]", CHANGELOG, re.M)
+need("versionCode 183" in GRADLE, "build.gradle versionCode 183")
+need('versionName "1.4.37-beta36"' in GRADLE,
+     'build.gradle versionName "1.4.37-beta36"')
+m = re.search(r"^## \[1\.4\.37-beta36\]", CHANGELOG, re.M)
 need(m is not None, "the CHANGELOG carries the [1.4.37-beta14] section")
 need("test_v1437o.py" in REL, "the 106th rung wired into release.sh")
 need(REL.find("test_v1437o.py") > REL.find("test_v1437n.py"),
      "the rung lands AFTER test_v1437n (the ladder order)")
 need(os.path.exists("scripts/repin_gates_1437o.py"),
      "the standing sweep repin_gates_1437o.py exists")
-need(len(README.encode("utf8")) <= 60000,
-     "the README 60 KB law holds (%d B)" % len(README.encode("utf8")))
+need("MAINTAINER.md is the AI-only deep reference" in README
+     or "MAY exceed 60 KB" in README,
+     "MAINTAINER.md is UNCAPPED by the beta36 size policy (%d B — the "
+     "AI-only deep reference keeps FULL history)"
+     % len(README.encode("utf8"))) # v1.4.37-beta36 re-point (2026-12-15): the 60 KB cap RETIRED by the maintainer's own size-policy law — MAINTAINER.md is the AI-only deep reference (uncapped, keep full history); the front README stays short
 need("beta14" in README and "VISUAL-AUDIT" in README,
      "the README's session narrative names the beta14 round")
 
@@ -326,4 +329,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("test_v1437o: ALL GREEN — the visual-audit round pinned (182 / 1.4.37-beta35-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25)")
+print("test_v1437o: ALL GREEN — the visual-audit round pinned (183 / 1.4.37-beta36-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25)")

@@ -2,7 +2,7 @@
 """test_v1440.py — the v1.4.37-beta20 gate (THE AD-BLOCK VERDICT ROUND +
 THE SNAP-PANEL ROUND + THE EDITABLE-DEVTOOLS ROUND + THE DARK-INPUT ROUND +
 THE STALL-BUDGET PERF ROUND + THE SMART-GROUPS/SITE-BOOST QoL ROUND;
-versionCode 182 / versionName "1.4.37-beta35"). The maintainer's round asks:
+versionCode 183 / versionName "1.4.37-beta36"). The maintainer's round asks:
 
   A  P1 — THE AD-BLOCK VERDICT (the field corpse: "the adblock test is
      still terrible, with all the filters on, it only blocks 12%.
@@ -210,8 +210,9 @@ need("THE MEASURED-GEOMETRY LAW" in TFX
      and "NEVER propagated" in TFX,
      "the overlay is built from the MEASURED size (never MATCH_PARENT)")
 print("B3. THE FINER DUST")
-need("SHEET_CAP = 1440" in TFX and "BAR_CAP = 560" in TFX,
-     "the caps double (1440 a sheet / 560 a bar)")
+need("SHEET_CAP = 480" in TFX and "BAR_CAP = 200" in TFX,
+     "the caps ride THE PARTICLE DIET (480 a sheet / 200 a bar)"
+     )  # v1.4.37-beta36 re-point (2026-12-15, P7): the field log's snap sheet parts=1510 on a low-end GPU — the diet halves the per-frame circle draws; the eye cannot track >400 grains
 need("0.30f + rnd.nextFloat() * 0.25f" in TFX,
      "the grain rides 0.30-0.55 of the cell (the smaller particles)")
 need("(col >>> 24) < 96" in TFX,
@@ -304,9 +305,9 @@ need("Apply CSS now" in BA,
 print()
 print("F. THE VERSION PINS")
 print("-" * 64)
-need("versionCode 182" in GRADLE, 'versionCode 182 (app/build.gradle)')
-need('versionName "1.4.37-beta35"' in GRADLE,
-     'versionName "1.4.37-beta35" (app/build.gradle)')
+need("versionCode 183" in GRADLE, 'versionCode 183 (app/build.gradle)')
+need('versionName "1.4.37-beta36"' in GRADLE,
+     'versionName "1.4.37-beta36" (app/build.gradle)')
 
 print()
 if FAILS:
