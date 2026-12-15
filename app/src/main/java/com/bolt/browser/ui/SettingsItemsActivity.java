@@ -253,7 +253,10 @@ public class SettingsItemsActivity extends BaseListActivity {
         Row master = toggle(R.drawable.ic_filter, getString(R.string.adblock_master),
                 prefs.adblockEnabled(), (b, on) -> {
                     prefs.setAdblock(on);
-                    FilterEngine.warmAsync(this);
+                    // v1.4.37-beta37 (P8) — the master-switch reload rides
+                    // the coalesce gate (an instant full re-parse per flip
+                    // was a contention leg; the debounce parses once).
+                    FilterEngine.requestReload(this, "master");
                     // v1.4.37-beta24 (P1) — the master switch also drives the
                     // loopback tunnel (on routes the WebViews through it, off
                     // clears the override; the interceptor keeps blocking)

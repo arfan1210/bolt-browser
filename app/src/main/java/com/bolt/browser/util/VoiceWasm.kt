@@ -1123,7 +1123,17 @@ object VoiceWasm {
      *  with 240 ms pads (leading/trailing noise drops out — the decoder
      *  sees words, not room). */
     class Capture(private val onLevel: (Int) -> Unit,
-                 private val onLive: ((ByteArray) -> Unit)? = null) {
+                 private val onLive: ((ByteArray) -> Unit)? = null,
+                 /** v1.4.37-beta37 (P7) — THE VAD AUTO-STOP (the brief's own
+                  *  ask, verified against the beta36 log: the captures ran
+                  *  secs=9.0/19.3 with NO auto-stop — the user had to tap
+                  *  Done on a slow WASM pipe every single time): after real
+                  *  speech, ~1.3 s of silence fires [onVadSilence] ONCE on
+                  *  the main thread — the overlay runs the exact Done path
+                  *  (finalize + decode the trimmed capture). A PAUSE that
+                  *  outruns the window simply re-arms the mic through the
+                  *  existing no-burn leg — Chrome's own voice search shape. */
+                 private val onVadSilence: (() -> Unit)? = null) {
         private var rec: AudioRecord? = null
         private var thread: Thread? = null
         @Volatile private var running = false
@@ -1243,6 +1253,21 @@ object VoiceWasm {
                             if (abs1 || rel || dyn) {
                                 speechSeen = true
                                 lastSpeechAt = now
+                            }
+                            // v1.4.37-beta37 (P7) — THE VAD AUTO-STOP: speech
+                            // happened, then ~1.3 s of silence — the user
+                            // finished their query; fire the Done path once
+                            // (the main-thread hop is the overlay's own law).
+                            if (onVadSilence != null && speechSeen
+                                    && lastSpeechAt > 0
+                                    && now - lastSpeechAt > 1300L) {
+                                running = false
+                                try {
+                                    Handler(Looper.getMainLooper()).post {
+                                        try { onVadSilence.invoke() } catch (x3: Throwable) {}
+                                    }
+                                } catch (x4: Throwable) {}
+                                break
                             }
                             // v1.4.37-beta30 (P6) — the LIVE-CAPTION PUMP:
                             // v1.4.37-beta31 (P4) — THE 1 s BEAT (the

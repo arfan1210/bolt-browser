@@ -570,6 +570,8 @@ public class BrowserActivity extends AppCompatActivity {
 
     // ---- v1.3.19 download-complete popup ----
     protected DownloadEngine.CompletionListener dlCompletion;
+    /** v1.4.37-beta37 (P1) — the failure twin's handle (removed onDestroy). */
+    protected DownloadEngine.FailureListener dlFailure;
     protected final List<DownloadEngine.Item> dlPopupQueue = new ArrayList<>();
     // v1.4.37-beta8 (P6): the completion popup is a ZEN sheet now
     protected android.app.Dialog dlPopup;             // currently-showing completion sheet
@@ -717,6 +719,11 @@ public class BrowserActivity extends AppCompatActivity {
         // side effects the engine design deliberately avoids).
         dlCompletion = this::onDownloadComplete;
         DownloadEngine.addCompletionListener(dlCompletion);
+        // v1.4.37-beta37 (P1) — the FAILURE TWIN: a FAILED item now reaches
+        // the UI layer too (the send-anywhere re-request leg + the honest
+        // toast); three betas of receive failures never reached ANY code.
+        dlFailure = this::onDownloadFailedItem;
+        DownloadEngine.addFailureListener(dlFailure);
         // v1.3.40 download shelf: find the views + prime visibility (the
         // engine listener attaches lazily — see ensureDlShelfListener)
         setupDlShelf();
@@ -2078,6 +2085,7 @@ public class BrowserActivity extends AppCompatActivity {
         pseudoFullscreen = false;
         // v1.3.19: never let the app-scoped download engine hold a dead activity
         if (dlCompletion != null) DownloadEngine.removeCompletionListener(dlCompletion);
+        if (dlFailure != null) DownloadEngine.removeFailureListener(dlFailure);
         if (dlPopup != null) { try { dlPopup.dismiss(); } catch (Throwable ignored) {} dlPopup = null; }
         if (tts != null) {
             try { tts.stop(); tts.shutdown(); } catch (Throwable ignored) {}
@@ -2447,6 +2455,47 @@ public class BrowserActivity extends AppCompatActivity {
             LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-2, -2);
             rp.topMargin = Fx.dp(this, 22);
             ov.addView(retry, rp);
+            // v1.4.37-beta37 (P4) — THE SHIELD-OFF OFFER (the brief's ask:
+            // "offer per-site shield-off" when the strong-default set's
+            // over-blocking is a live suspect on a failed nav): when the
+            // page's shield is ON and the tunnel refused resources in the
+            // load window, the error overlay carries a one-tap "Shield off
+            // for this site & retry" row — it flips the site's own noAds
+            // override (the existing per-site escape hatch, base-domain
+            // scoped) and reloads; a user who declines keeps the shield
+            // and the Retry row. The diag names the take.
+            try {
+                final String siteBase = Fx.baseDomain(origUrl);
+                if (siteBase != null && !siteBase.isEmpty()
+                        && prefs.adblockEnabled()
+                        && prefs.siteAdblock(siteBase) != 0
+                        && com.bolt.browser.util.TunnelBlock.active()
+                        && !com.bolt.browser.util.TunnelBlock.refusalsIn(30_000L).isEmpty()) {
+                    android.widget.Button so = new android.widget.Button(this);
+                    so.setText("Shield off for this site & retry");
+                    so.setTextSize(14f);
+                    so.setTextColor(Fx.txt(this));
+                    GradientDrawable sobg = new GradientDrawable();
+                    sobg.setColor(0x00000000);
+                    sobg.setStroke(Fx.dp(this, 1), Fx.accent(this));
+                    sobg.setCornerRadius(Fx.dp(this, 10));
+                    so.setBackground(sobg);
+                    so.setPadding(Fx.dp(this, 18), Fx.dp(this, 10),
+                            Fx.dp(this, 18), Fx.dp(this, 10));
+                    so.setOnClickListener(b -> {
+                        try {
+                            prefs.setSite(siteBase, "noAds", true);
+                            com.bolt.browser.util.Diag.log(this, "navfail shield-off base="
+                                    + com.bolt.browser.util.Fx.diagHost(origUrl));
+                        } catch (Throwable ignored) {}
+                        hideErrorOverlay();
+                        try { w.loadUrl(target); } catch (Throwable ignored) {}
+                    });
+                    LinearLayout.LayoutParams sp2 = new LinearLayout.LayoutParams(-2, -2);
+                    sp2.topMargin = Fx.dp(this, 10);
+                    ov.addView(so, sp2);
+                }
+            } catch (Throwable ignored) {}
             flContent.addView(ov, new android.view.ViewGroup.LayoutParams(-1, -1));
             flContent.bringChildToFront(ov);
             errOverlay = ov;
@@ -4629,6 +4678,86 @@ public class BrowserActivity extends AppCompatActivity {
      *  night-config construction's read-back). */
     private final java.util.HashSet<String> schemeProbed =
             new java.util.HashSet<String>();
+
+    /** v1.4.37-beta37 (P2) — hosts whose LATE residue probe already fired
+     *  this session (the +2.5 s full-document twin rides once per host —
+     *  the negative probe (n=0 late=1) is itself the evidence, but it
+     *  never needs to run twice for one host). */
+    private final java.util.HashSet<String> lateResidueProbed =
+            new java.util.HashSet<String>();
+
+    /** v1.4.37-beta37 (P2) — the LATE residue probe's body (full-document
+     *  walk + the renderer's prefers-color-scheme readback in the SAME
+     *  line — the residue moment is the only moment that readback decides
+     *  anything). [late] = 1 (the +2.5 s twin) or 2 (the first scroll
+     *  after finish — the paint settles under motion; the caller arms the
+     *  scroll leg per page, this body runs it once). The line:
+     *  lightresidue late=N n= first= color= bg= cause= renderer= cov=
+     *  — renderer=1 on a LIGHT site names the night-config leak class;
+     *  renderer=0 + n>0 names the page's own paint; n=0 + cause=clean at
+     *  BOTH moments honestly clears the residue. */
+    protected void runLateResidueProbe(final WebView w, final String host, final int late) {
+        try {
+            if (w == null || tabOf(w) == null) return;
+            w.evaluateJavascript(
+                    com.bolt.browser.media.MediaHook.lightAuditJs(true), res -> {
+                try {
+                    String v = res == null ? "" : res.replace("\"", "");
+                    // v = n:tag.cls:fgHex:bgHex:sheet:scheme:cov/total
+                    String[] seg = v.split(":", -1);
+                    String n = seg.length > 0 ? seg[0] : "0";
+                    String first = seg.length > 1 ? seg[1] : "";
+                    String fg = seg.length > 2 ? seg[2] : "";
+                    String bg = seg.length > 3 ? seg[3] : "";
+                    String sheet = seg.length > 4 ? seg[4] : "0";
+                    String sch = seg.length > 5 ? seg[5] : "?";
+                    String cov = seg.length > 6 ? seg[6] : "?";
+                    String cause = "1".equals(sheet) ? "forcedark" : "site";
+                    if ("0".equals(n)) cause = "clean";
+                    com.bolt.browser.util.Diag.log(getApplicationContext(),
+                            "lightresidue late=" + late
+                                    + " n=" + n
+                                    + (first.isEmpty() ? "" : " first=" + first)
+                                    + (fg.isEmpty() ? "" : " color=" + fg)
+                                    + (bg.isEmpty() ? "" : " bg=" + bg)
+                                    + " cause=" + cause
+                                    + " renderer=" + sch
+                                    + " cov=" + cov
+                                    + " skin=1");
+                } catch (Throwable ignored) {}
+            });
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta37 (P2) — arm the SCROLL twin: the FIRST scroll event at
+     *  least 1.5 s after this page's finish re-fires the late probe once
+     *  (the residue settles differently under motion — the field sees it
+     *  while READING, i.e. scrolling). One shot per arm; re-armed per
+     *  finish. */
+    protected void armScrollResidueProbe(final WebView w, final String host) {
+        try {
+            scrollResidueArm.put(w, host);
+        } catch (Throwable ignored) {}
+    }
+
+    /** the armed scroll-twin targets (WeakHashMap — a WebView that died
+     *  takes its arm with it). */
+    private final java.util.WeakHashMap<WebView, String> scrollResidueArm =
+            new java.util.WeakHashMap<>();
+
+    /** v1.4.37-beta37 (P2) — the scroll-twin's fire moment (called from
+     *  onContentScrolled, once per arm; a guard flag prevents re-arming
+     *  loops — the probe is a read, never a scroll-effect producer). */
+    protected void fireScrollResidueProbeIfNeeded(final int scrollY) {
+        try {
+            if (scrollY <= 0) return;
+            Tab t = activeTab();
+            if (t == null || t.web == null) return;
+            String host = scrollResidueArm.remove(t.web);
+            if (host == null) return;
+            runLateResidueProbe(t.web, host, 2);
+        } catch (Throwable ignored) {}
+    }
 
     private final java.util.LinkedHashMap<String, Boolean> darkVerdictCache =
             new java.util.LinkedHashMap<String, Boolean>(64, 0.75f, true) {
@@ -9320,6 +9449,10 @@ public class BrowserActivity extends AppCompatActivity {
      *  churn counter: the diag line + the session summary both read it —
      *  "aggressive" becomes a number, comparable across betas). */
     protected int barToggles = 0;
+    /** v1.4.37-beta37 (P6) — the last scroll-driven HIDE's stamp (the
+     *  wobble-pair guard's memory: a scroll-driven SHOW inside 450 ms of
+     *  it is the bounce echo — swallowed; genuine up-motion still shows). */
+    protected long lastScrollHideAt = 0L;
     /** v1.4.37-beta35 (P5) — the last IME-churn diag stamp (the probe's
      *  dedupe). v1.4.37-beta36 (P4): the dedupe is 150 ms now (a
      *  per-keystroke burst must be visible; only pure duplicates
@@ -10257,6 +10390,9 @@ public class BrowserActivity extends AppCompatActivity {
         barsAutoHidden = true;
         lastBarToggleAt = android.os.SystemClock.uptimeMillis();   // v1.3.76: toggle cooldown
         scrollDeltaSinceBar = 0;                 // v1.3.41: fresh state, fresh accumulator
+        // v1.4.37-beta37 (P6) — rearm the cap-restart kill's flag (the
+        // next toggle's slide body may run).
+        hideSlideRan = false;
         try {
             // v1.3.39: sliding the chrome away also drops the system bars in
             // fullscreen mode (true edge-to-edge, notch included when the
@@ -10292,16 +10428,25 @@ public class BrowserActivity extends AppCompatActivity {
                 }
             }
             // v1.3.35: fade the blurred backdrops out with the bars
-            // (v1.4.37-beta8 P3: the Motion tier owns the fade)
+            // (v1.4.37-beta8 P3: the Motion tier owns the fade).
+            // v1.4.37-beta37 (P6) — THE ONE-BEAT LAW (the field: the
+            // background "vanishes BEFORE the icons" — read live in this
+            // round: the blur backdrops faded at T+0..70 ms while the
+            // cover-beat held the BAR (icons + solid bg) at its covering
+            // position until T+240 ms — TWO different exits in ONE hide,
+            // the glass leaving first and reading as the background
+            // disappearing ahead of the toolbar). THE FIX: the blur fade
+            // rides INSIDE the beat now — it starts when the slide starts
+            // (hideSlideRun), with the slide's own duration, so bg +
+            // icons + glass all leave in ONE beat. The non-animated path
+            // keeps the instant snap (both at once — already one beat).
             if (blurTop != null && blurBottom != null) {
-                long blurMs = com.bolt.browser.util.Motion.ms(this, 70L);
-                if (animate && blurMs > 0L) {
-                    blurTop.animate().alpha(0f).setDuration(blurMs).start();
-                    blurBottom.animate().alpha(0f).setDuration(blurMs).start();
-                } else {
+                if (!animate) {
                     blurTop.setAlpha(0f);
                     blurBottom.setAlpha(0f);
                 }
+                // (the animated fade moved into hideSlideRun — the beat's
+                // own body — so the glass never outruns the bar)
             }
             // v1.3.81 — GHOST-KILL SEQUENCE: the ONE instant inset change
             // (a single WebView resize) lands FIRST, while the bars still
@@ -10335,7 +10480,18 @@ public class BrowserActivity extends AppCompatActivity {
     /** v1.4.37-beta35 (P6) — THE SLIDE RUN (the ghost-kill sequence's
      *  beat body, extracted so THE COVER LAW's draw-gated and capped
      *  beats re-use the exact same slide; idempotent — a bar already
-     *  slid is re-sliding to the same translation). */
+     *  slid is re-sliding to the same translation).
+     *  v1.4.37-beta37 (P6) — THE CAP-RESTART KILL + THE ONE-BEAT BODY:
+     *  the 480 ms hard-cap re-fire used to RE-RUN this body mid-slide —
+     *  ViewPropertyAnimator.start() on a running animator RESTARTS it
+     *  from the current value, and a bar 60 ms into its 70 ms slide
+     *  restarted and visibly hitched (the "animate not always smooth"
+     *  corpse — the ONLY animator-restart in the whole toggle chain).
+     *  THE LAW: the body runs ONCE per toggle (hideSlideRan arms at the
+     *  first slide; the cap leg becomes a no-op unless the first beat
+     * never fired); the blur backdrops fade INSIDE the beat now (the
+     * one-beat law — bg, glass and icons leave together), and the run
+     * logs animate=ran|skipped so the Motion tier's part is countable. */
     protected final Runnable hideSlideRun = new Runnable() {
         @Override public void run() {
             try {
@@ -10343,6 +10499,9 @@ public class BrowserActivity extends AppCompatActivity {
                 // never slide a bar away that the user just got back
                 // (showBarsNow already zeroed it)
                 if (barsShown) return;
+                // the cap-restart kill: this toggle's slide already ran
+                if (hideSlideRan) return;
+                hideSlideRan = true;
                 View tg2 = findViewById(R.id.top_group);
                 View bb2 = findViewById(R.id.bottombar);
                 boolean flip2 = urlBarAtBottom();
@@ -10362,6 +10521,15 @@ public class BrowserActivity extends AppCompatActivity {
                 //  page — never mid-fling).
                 long barMs = com.bolt.browser.util.Motion.ms(
                         BrowserActivity.this, 70L);
+                // v1.4.37-beta37 (P6) — THE ANIMATE VERDICT LINE (the
+                //  brief's own diag ask: animate=ran|skipped — the Motion
+                //  tier's part is countable now; skipped names the snap
+                //  path, ran names the one-beat slide).
+                try {
+                    com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                            "bars animate=" + (barMs > 0L ? "ran" : "skipped motion=off")
+                                    + " ms=" + barMs);
+                } catch (Throwable ignored) {}
                 // the Motion-Off tier: snap the bars away exactly
                 // like the non-animated path (no slide, no ghost)
                 if (barMs <= 0L) {
@@ -10381,6 +10549,8 @@ public class BrowserActivity extends AppCompatActivity {
                         if (soff == 0f) soff = Fx.dp(BrowserActivity.this, 56);
                         sh2.setTranslationY(soff);
                     }
+                    if (blurTop != null) blurTop.setAlpha(0f);
+                    if (blurBottom != null) blurBottom.setAlpha(0f);
                     return;
                 }
                 if (tg2 != null) {
@@ -10399,9 +10569,22 @@ public class BrowserActivity extends AppCompatActivity {
                     if (soff == 0f) soff = Fx.dp(BrowserActivity.this, 56);
                     sh2.animate().translationY(soff).setDuration(barMs).start();
                 }
+                // v1.4.37-beta37 (P6) — THE ONE-BEAT BODY: the glass fades
+                // HERE, with the slide's own duration — bg, glass and
+                // icons leave in ONE beat (the old T+0 fade outran the
+                // T+240 cover beat and read as the background vanishing
+                // before the icons).
+                if (blurTop != null && blurBottom != null) {
+                    blurTop.animate().alpha(0f).setDuration(barMs).start();
+                    blurBottom.animate().alpha(0f).setDuration(barMs).start();
+                }
             } catch (Throwable ignored) {}
         }
     };
+
+    /** v1.4.37-beta37 (P6) — true once THIS toggle's slide body ran (the
+     *  cap-restart kill's flag; rearmed at every hideBarsNow). */
+    protected boolean hideSlideRan = false;
 
     /** call whenever an overlay opens that anchors to the bars (omnibox,
      *  quick panel, find bar) so the bars are guaranteed visible */
@@ -10446,6 +10629,11 @@ public class BrowserActivity extends AppCompatActivity {
             // flag checks once painted.
             lastScrollAt = android.os.SystemClock.uptimeMillis();
             if (barsShown) markBackdropStale();
+            // v1.4.37-beta37 (P2) — the late residue probe's scroll twin:
+            // the FIRST scroll after finish (the reading moment the field
+            // actually sees the residue in) re-fires the full-document
+            // audit once; one shot per arm (re-armed per finish).
+            try { fireScrollResidueProbeIfNeeded(scrollY); } catch (Throwable ignored) {}
             Tab t = activeTab();
             if (t == null || t.isHome) { ensureBarsShown(); return; }
             if (customView != null) return;
@@ -10518,11 +10706,18 @@ public class BrowserActivity extends AppCompatActivity {
                 // the "hiding and unhiding aggressively" the field reads;
                 // the toggles now need DECIDED intent, and the one-beat slide
                 // (no dust) makes each arrival legible).
-                // v1.3.51: the SHOW runs BEFORE the find/tts overlay gate —
-                // those overlays ANCHOR to the bars, so showing is always
-                // safe; the old shared early-return could strand the bars
-                // behind an overlay flag that outlived its UI (the
-                // "refuses to appear back" field report).
+                // v1.4.37-beta37 (P6) — THE WOBBLE PAIR GUARD (the brief's
+                // debounce ask): a scroll-driven SHOW inside 450 ms of a
+                // scroll-driven HIDE is the classic bounce echo (the finger
+                // lifting reads as an up-flick) — swallow it whole; the
+                // bars return on the NEXT genuine upward motion. Only the
+                // hide->show direction is guarded (a show->hide pair is
+                // far rarer and the 350 ms settle window already owns it).
+                long nowS = android.os.SystemClock.uptimeMillis();
+                if (lastScrollHideAt > 0L && nowS - lastScrollHideAt < 450L) {
+                    scrollDeltaSinceBar = 0;
+                    return;
+                }
                 scrollDeltaSinceBar = 0;
                 // v1.4.37-beta36 (P5) — THE TOGGLE DIAG: every scroll-driven
                 // toggle names its trigger + the beat + the running count
@@ -10554,6 +10749,10 @@ public class BrowserActivity extends AppCompatActivity {
                 scrollDeltaSinceBar = 0;
                 barToggles++;
                 statAdd("barToggles", 1);
+                // v1.4.37-beta37 (P6) — the wobble-pair guard's own stamp
+                // (the show side reads it: a scroll SHOW < 450 ms after a
+                // scroll HIDE is the bounce echo, swallowed).
+                lastScrollHideAt = android.os.SystemClock.uptimeMillis();
                 try {
                     com.bolt.browser.util.Diag.log(this, "bars trigger=hide"
                             + " insetDelay=cover animate=1 toggles=" + barToggles);
@@ -12606,6 +12805,33 @@ public class BrowserActivity extends AppCompatActivity {
                                 }
                             } catch (Throwable ignored) {}
                         });
+                        // v1.4.37-beta37 (P2) — THE LATE + FULL-DOCUMENT
+                        // TWIN (the brief's ask, verified against the beta36
+                        // log: the finish-time probe answered n=0 cause=clean
+                        // while the USER still saw the residue — the probe is
+                        // TEMPORALLY BLIND: the residue class paints after
+                        // finish (late stylesheets, lazy fonts, paint-state
+                        // residue the beta31 evidence law names) and the
+                        // 500-element cap never reached the article body).
+                        // THE LAW: the same audit re-fires at finish+2.5 s
+                        // (late=1) AND once on the first scroll after finish
+                        // (late=scroll — the paint settles under motion) —
+                        // FULL-document (4000 elements / 60 ms) and carrying
+                        // the RENDERER'S prefers-color-scheme readback AT THE
+                        // RESIDUE MOMENT: a light site answering renderer=1
+                        // names the night-config leak in one line; renderer=0
+                        // + n>0 names the page's own paint; n=0 cause=clean
+                        // late=1 at BOTH moments clears the residue honestly.
+                        // Dedupe: once per host per session (the late family
+                        // rides its own set).
+                        if (skinDark && lateResidueProbed.add(Fx.baseDomain(url))) {
+                            final WebView lw = view;
+                            ui.postDelayed(() -> {
+                                try { runLateResidueProbe(lw, fhost, 1); }
+                                catch (Throwable ignored) {}
+                            }, 2500L);
+                        }
+                        if (skinDark) armScrollResidueProbe(view, fhost);
                     }
                 } catch (Throwable ignored) {}
                 // v1.4.37 wip5 (P3) — the bounded proc pass rides the
@@ -12694,6 +12920,21 @@ public class BrowserActivity extends AppCompatActivity {
                             "offline fail code=" + code + " orig="
                                     + com.bolt.browser.util.Fx.diagHost(orig));
                 } catch (Throwable ignored) {}
+                // v1.4.37-beta37 (P4) — THE BLOCKED-ESSENTIAL-RESOURCE LINE
+                // (the brief's ask: on a failed nav, NAME what the shield
+                // refused in the load's window — the strong-default-set
+                // over-blocking hypothesis settles from the field log:
+                // blocked=N last=<the newest refused hosts>. Only when the
+                // tunnel is active (a dead tunnel never refused anything).
+                try {
+                    if (com.bolt.browser.util.TunnelBlock.active()) {
+                        String rr = com.bolt.browser.util.TunnelBlock.refusalsIn(30_000L);
+                        if (!rr.isEmpty()) {
+                            com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                                    "navfail blocked=" + rr + " window=30s");
+                        }
+                    }
+                } catch (Throwable ignored) {}
                 // v1.4.35 — a surfaced error ends the navigation: the X
                 // retires and the watchdog disarms (the overlay is the
                 // answer now; a stalled retry must not fire under it).
@@ -12751,6 +12992,18 @@ public class BrowserActivity extends AppCompatActivity {
                         com.bolt.browser.util.Diag.log(BrowserActivity.this,
                                 "http fail code=" + code + " orig="
                                         + com.bolt.browser.util.Fx.diagHost(orig));
+                    } catch (Throwable ignored) {}
+                    // v1.4.37-beta37 (P4) — the blocked-resource line rides
+                    // the HTTP-error door too (a 5xx/4xx main-frame answer
+                    // with refusals in the window names the same class).
+                    try {
+                        if (com.bolt.browser.util.TunnelBlock.active()) {
+                            String rr = com.bolt.browser.util.TunnelBlock.refusalsIn(30_000L);
+                            if (!rr.isEmpty()) {
+                                com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                                        "navfail blocked=" + rr + " window=30s");
+                            }
+                        }
                     } catch (Throwable ignored) {}
                     if (ht != null) ht.loadingNow = false;
                     cancelStallWatchdog("http error");
@@ -16238,6 +16491,73 @@ public class BrowserActivity extends AppCompatActivity {
             dlPopupQueue.add(it);
         }
     }
+
+    /** v1.4.37-beta37 (P1) — THE RE-REQUEST LEG (the brief's ask, read
+     *  against the LIVE bundle first): the page's download API is
+     *  MODULE-SCOPED (no callable global — verified in the live JS this
+     *  session: completeDownload/getDownloadUrl ride a closure, not
+     *  window), so the only honest re-entry is the PAGE'S OWN download
+     *  button: re-clicking it runs the page's full mint chain
+     *  (prepareDownload -> getDownloadUrl -> a FRESH one-time URL -> a
+     *  new anchor click -> a new onDownloadStart -> a new prewarm). THE
+     *  GATE: exactly ONE re-request per failed item, only when the
+     *  failure rides the garbage/4xx class (the link/session class), and
+     *  only when the failing item's referer still matches the ACTIVE
+     *  tab's base domain (the page the user is looking at — the flow can
+     *  still see it). The THEATER GUARD: the spoof's fiber leg was
+     *  REFUTED as the link-retirer (the live bundle's onComplete is
+     *  props-onComplete -> a redux 'shown' dispatch — it never touches
+     *  the download API); the 100 ms completeDownload PUT is the page's
+     *  own beat and the fresh mint rides the page's own flow. */
+    protected void onDownloadFailedItem(DownloadEngine.Item it) {
+        try {
+            if (it == null || it.status != DownloadEngine.ST_FAILED) return;
+            boolean garbage = it.ct != null && "text/html".equals(it.ct);
+            boolean linkClass = garbage
+                    || (it.httpStatus >= 400 && it.httpStatus < 600);
+            if (!linkClass) return;
+            if (dlReRequested.contains(it.id)) return;
+            String refBase = it.referer == null ? ""
+                    : com.bolt.browser.util.Fx.baseDomain(it.referer);
+            if (refBase.isEmpty()) return;
+            Tab at = activeTab();
+            String tabBase = at == null || at.url == null ? ""
+                    : com.bolt.browser.util.Fx.baseDomain(at.url);
+            if (!refBase.equals(tabBase)) return;
+            if (!com.bolt.browser.util.CosmeticDocStart.transferAdFamily(refBase)) return;
+            dlReRequested.add(it.id);
+            if (dlReRequested.size() > 24) {   // bounded LRU-style
+                dlReRequested.remove(dlReRequested.iterator().next());
+            }
+            try {
+                com.bolt.browser.util.Diag.log(this, "dl re-request leg=page"
+                        + " status=" + it.httpStatus
+                        + " base=" + com.bolt.browser.util.Fx.diagHost(it.referer));
+            } catch (Throwable ignored) {}
+            if (at.web != null) {
+                at.web.evaluateJavascript(
+                        "(function(){try{"
+                        + "var bs=document.querySelectorAll('button.wide-btn:not([disabled])');"
+                        + "if(bs.length===1){bs[0].click();return 'click';}"
+                        + "return 'nobtn:'+bs.length;"
+                        + "}catch(e){return 'err'}})()", v -> {
+                            try {
+                                String r = v == null ? "?" : v.replace("\"", "");
+                                com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                                        "dl re-request verdict=" + r);
+                                if (!r.startsWith("click")) {
+                                    Fx.toast(BrowserActivity.this,
+                                            "Download failed — tap the page's download button again");
+                                }
+                            } catch (Throwable ignored) {}
+                        });
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta37 (P1) — failed items that already burned their one
+     *  page re-request (bounded). */
+    protected final java.util.HashSet<Long> dlReRequested = new java.util.HashSet<>();
 
     /** pop the next queued completion (onResume + dialog-dismiss chain). */
     protected void showQueuedDlPopups() {

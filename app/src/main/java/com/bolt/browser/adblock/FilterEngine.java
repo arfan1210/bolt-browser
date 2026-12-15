@@ -216,6 +216,116 @@ public class FilterEngine {
         return generation;
     }
 
+    // v1.4.37-beta37 (P8) — THE RELOAD COALESCE GATE (the field log's
+    // corpse: `filters ready gen=1..4 ms=10375..28537` — FOUR full
+    // 664K-rule re-parses in ONE session, 10-28 s each on a Helio G70,
+    // while the user browsed: the first-run fetch re-warmed after EVERY
+    // landing, every list toggle re-warmed the WHOLE engine instantly, and
+    // "Update all" re-warmed again — the parses are the CPU/mem contention
+    // the scroll-lockup reports rode, not lock-blocking). THE LAW: every
+    // non-start reload request routes through requestReload — a DEBOUNCED
+    // gate that waits for QUIET (8 s after the LAST request — downloads
+    // settling, a run of toggles finishing) and then parses ONCE. The
+    // process-start warm keeps its immediate parse (the first navigation
+    // must never block on a debounce); the first-run fetch keeps ONE
+    // immediate parse on its FIRST landing (the beta22 progressive law's
+    // own floor — a fresh install still blocks the classic hosts seconds
+    // into the download) and coalesces the rest. THE UNCHANGED-SKIP: the
+    // parse itself first fingerprints the list state (enabled keys + file
+    // lengths); a fingerprint equal to the last PARSED one skips the whole
+    // rebuild (a reload that changed nothing — the toggle-on-toggle-off
+    // pair, a double warm) logs `filters coalesce skip=unchanged` and the
+    // running build keeps serving.
+    private static final Object RELOAD_LOCK = new Object();
+    private static final android.os.Handler reloadH = new android.os.Handler(
+            android.os.Looper.getMainLooper());
+    private static volatile boolean reloadPending = false;
+    private static volatile String reloadReason = "";
+    private static volatile int reloadRequests = 0;
+    private static volatile Context reloadCtx = null;
+    /** the quiet window: 8 s after the LAST request (the settle window —
+     *  a list download run and a toggle run each finish inside it). */
+    private static final long RELOAD_QUIET_MS = 8000L;
+    private static final Runnable reloadRun = new Runnable() {
+        @Override public void run() {
+            final Context c = reloadCtx;
+            final String why = reloadReason;
+            final int n = reloadRequests;
+            synchronized (RELOAD_LOCK) {
+                reloadPending = false;
+                reloadReason = "";
+                reloadRequests = 0;
+            }
+            if (c == null) return;
+            try {
+                Diag.log(c, "filters reload debounced reason=" + why
+                        + " coalesced=" + n);
+            } catch (Throwable ignored) {}
+            try {
+                new Thread(() -> get().load(c), "filters").start();
+            } catch (Throwable ignored) {}
+        }
+    };
+
+    /** v1.4.37-beta37 (P8) — request one engine reload AFTER the quiet
+     *  window (repeat requests inside the window COALESCE — the count
+     *  rides the diag). The start-warm path (warmAsync) never routes here. */
+    public static void requestReload(Context c, String reason) {
+        try {
+            final Context app = c.getApplicationContext();
+            synchronized (RELOAD_LOCK) {
+                reloadCtx = app;
+                reloadReason = reason;
+                reloadRequests++;
+                reloadPending = true;
+            }
+            reloadH.removeCallbacks(reloadRun);
+            reloadH.postDelayed(reloadRun, RELOAD_QUIET_MS);
+            try {
+                Diag.log(app, "filters coalesce reason=" + reason
+                        + " pending=" + (reloadPending ? 1 : 0));
+            } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta37 (P8) — the list-state fingerprint the unchanged-skip
+     *  reads (the enabled set + every list file's length: a state change
+     *  the engine would serve differently). */
+    private static String listsFingerprint(Context c) {
+        try {
+            Prefs p = Prefs.get(c);
+            StringBuilder sb = new StringBuilder(128);
+            String[] ks = {"easylist", "easyprivacy", "peterlowe",
+                    "agmobile", "agurltrack", "agcookie", "hzpro",
+                    "antiafk"};
+            for (String k : ks) {
+                sb.append(p.listEnabled(k) ? 1 : 0);
+                java.io.File f = builtinUpdateFile(p, k);
+                sb.append(f.exists() ? f.length() : -1).append(';');
+            }
+            for (String[] cat : DOWNLOAD_CATALOG) {
+                sb.append(p.listEnabled(cat[0], false) ? 1 : 0);
+                java.io.File f = builtinUpdateFile(p, cat[0]);
+                sb.append(f.exists() ? f.length() : -1).append(';');
+            }
+            sb.append(p.customLists().length());
+            for (int i = 0; i < p.customLists().length(); i++) {
+                org.json.JSONObject o = p.customLists().optJSONObject(i);
+                if (o == null) continue;
+                sb.append(o.optBoolean("enabled", true) ? 1 : 0);
+                java.io.File f = new java.io.File(p.filtersDir(), o.optString("file"));
+                sb.append(f.exists() ? f.length() : -1).append(';');
+            }
+            return sb.toString();
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
+    /** the last fingerprint a load() PARSED (the unchanged-skip's memory;
+     *  process-local — a fresh process always parses its first load). */
+    private static volatile String lastParsedFp = "";
+
     private FilterEngine() {
         seedAdult();
     }
@@ -297,11 +407,12 @@ public class FilterEngine {
                     }
                 } finally {
                     if (anyLanded) {
-                        try { new Thread(() -> get().load(app), "filters").start(); }
+                        // v1.4.37-beta37 (P8) — the auto-update rides the
+                        // COALESCE gate (a settle window, ONE parse; the
+                        // per-attempt instant re-warm was a contention
+                        // leg of the gen=1..4 corpse).
+                        try { requestReload(app, "auto-update"); }
                         catch (Throwable ignored) {}
-                        try {
-                            Diag.log(app, "filters auto-update re-warmed");
-                        } catch (Throwable ignored) {}
                     }
                 }
             }, "filters-auto-update").start();
@@ -476,6 +587,7 @@ public class FilterEngine {
         fetchInFlight = true;
         new Thread(() -> {
             boolean anyLanded = false, anyFailed = false;
+            boolean firstLanding = true;
             try {
                 for (String key : DOWNLOADED_DEFAULTS) {
                     try {
@@ -487,10 +599,22 @@ public class FilterEngine {
                             Fx.writeText(f, txt);
                             p.set("listTs_" + key, System.currentTimeMillis());
                             anyLanded = true;
-                            // re-warm after every landing (progressive
-                            // blocking — the first list is live seconds
-                            // into the download, not minutes)
-                            new Thread(() -> get().load(app), "filters").start();
+                            // v1.4.37-beta37 (P8) — THE COALESCE LAW: the
+                            // FIRST landing keeps its immediate re-warm (the
+                            // beta22 progressive law's floor — a fresh
+                            // install blocks the classic hosts seconds into
+                            // the download); every later landing rides the
+                            // DEBOUNCED gate (ONE parse after the download
+                            // run settles — the per-landing re-warm was the
+                            // gen=1..4 corpse's main leg: a 7-list fetch
+                            // re-parsed the whole 664K-rule engine up to 7
+                            // times, 10-28 s each on the field device).
+                            if (firstLanding) {
+                                firstLanding = false;
+                                new Thread(() -> get().load(app), "filters").start();
+                            } else {
+                                requestReload(app, "first-run");
+                            }
                         } else {
                             anyFailed = true;
                         }
@@ -500,9 +624,11 @@ public class FilterEngine {
                 fetchInFlight = false;
                 if (anyFailed) lastFetchFailAt = android.os.SystemClock.elapsedRealtime();
                 // a landing re-warms even on mixed results (a partial
-                // fresh-install fetch still beats an empty engine)
+                // fresh-install fetch still beats an empty engine) — v1.4.37-
+                // beta37 (P8): through the COALESCE gate now (the run's
+                // settle-reload; the first landing already warmed above).
                 if (anyLanded) {
-                    try { new Thread(() -> get().load(app), "filters").start(); } catch (Throwable ignored) {}
+                    try { requestReload(app, "first-run-settle"); } catch (Throwable ignored) {}
                 }
             }
         }, "filters-first-run").start();
@@ -564,10 +690,26 @@ public class FilterEngine {
         // publishes the new containers to the lock-free match path).
         long t0 = System.currentTimeMillis();
         boolean hadRules = ruleCount > 0;
+        // v1.4.37-beta37 (P8) — THE UNCHANGED-SKIP: a reload whose list
+        // state fingerprints identically to the last PARSED state serves
+        // the running build (the parse would reproduce it byte for byte —
+        // the toggle pair that returned to the same set, the double warm).
+        // The first load of a process always parses (no memory yet), and
+        // a CRASHED parse never records its fingerprint (the floor keeps
+        // serving, the next request re-parses).
+        String fp = listsFingerprint(c);
+        if (!lastParsedFp.isEmpty() && lastParsedFp.equals(fp)) {
+            try {
+                Diag.log(c, "filters coalesce skip=unchanged gen=" + generation);
+            } catch (Throwable ignored) {}
+            return;
+        }
         Build done = null;
+        boolean fullParse = false;
         try {
             loadInner(c);
             done = bb;
+            fullParse = done != null;
         } catch (Throwable t) {
             try {
                 if (!hadRules) {
@@ -611,6 +753,10 @@ public class FilterEngine {
             acBuild = null;
             publish(done);
             ready = ruleCount > 0;
+            // v1.4.37-beta37 (P8) — the unchanged-skip's memory records
+            // only SUCCESSFUL FULL parses (the crash-floor publish never
+            // records — the next request re-tries the full list set).
+            if (fullParse) lastParsedFp = fp;
             // v1.4.31 — every rebuild invalidates the cosmetic CSS cache keys
             generation++;
             // v1.4.37-beta28 (P1) — THE READY DIAG (the warm-up corpse's

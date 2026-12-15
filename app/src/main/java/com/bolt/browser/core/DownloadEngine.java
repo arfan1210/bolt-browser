@@ -77,6 +77,11 @@ public class DownloadEngine {
         public String etag = "";
         public int status = ST_QUEUED;
         public long done = 0, total = 0;
+        /** v1.4.37-beta37 (P1) — the FINAL response's HTTP status (the
+         *  run-loop outcome's own evidence: `dl result status=NNN` names
+         *  the one-time-link corpse class — 403/404 the link died, 200+
+         *  text/html the server answered a page, 200 the honest file). */
+        public int httpStatus = 0;
         public long speed = 0;   // bytes/s while RUNNING (transient, not persisted)
         public String finalUri = "", error = "";
         public long time = System.currentTimeMillis();
@@ -140,6 +145,22 @@ public class DownloadEngine {
     }
 
     public static void removeCompletionListener(CompletionListener l) { completionListeners.remove(l); }
+
+    /** v1.4.37-beta37 (P1) — the FAILURE twin (the send-anywhere
+     *  receive corpse's own ask: the run loop logged offer/prewarm/adopt
+     *  but NO outcome for three betas — a FAILED item never reached any
+     *  listener, so no leg could react or even name the error). Fired on
+     *  the MAIN thread, once per FAILED item. */
+    public interface FailureListener { void onDownloadFailed(Item it); }
+    private static final CopyOnWriteArrayList<FailureListener> failureListeners =
+            new CopyOnWriteArrayList<>();
+
+    public static void addFailureListener(FailureListener l) {
+        if (l != null && !failureListeners.contains(l)) failureListeners.add(l);
+    }
+
+    public static void removeFailureListener(FailureListener l) { failureListeners.remove(l); }
+
     private static final CopyOnWriteArrayList<Listener> listeners = new CopyOnWriteArrayList<>();
 
     private static DownloadEngine instance;
@@ -663,6 +684,21 @@ public class DownloadEngine {
                         // honestly instead. Only when the server NOW says
                         // text/html while the download was NEVER meant to be
                         // a page (enqueue mime a known non-HTML type).
+                        // v1.4.37-beta37 (P1) — THE ANCHOR-PROMISE ARM: the
+                        // generic mimes (octet-stream and friends) were
+                        // EXEMPT from the guard — a page that names its file
+                        // "report.pdf" in the download attribute (the
+                        // send-anywhere shape: the presigned URL carries no
+                        // mime, the listener hands the engine
+                        // application/octet-stream) received 200 text/html
+                        // and the engine SAVED THE ERROR PAGE AS THE FILE —
+                        // a "successful" corrupt download, the field's
+                        // "the file fails" with a green shelf row. The
+                        // NAME is the promise now: a real non-HTML extension
+                        // on the item's name arms the same guard (the
+                        // anchor said .pdf; the server said text/html —
+                        // garbage). Names with NO real extension keep the
+                        // old exemption (nothing promised).
                         if ("text/html".equals(it.ct)
                                 && it.mime != null && !it.mime.isEmpty()
                                 && !it.mime.contains("*")
@@ -672,6 +708,9 @@ public class DownloadEngine {
                                 && !"text/html".equals(it.mime)
                                 && !"application/xhtml+xml".equals(it.mime)
                                 && !it.mime.startsWith("text/")) {
+                            throw new GarbageException();
+                        }
+                        if ("text/html".equals(it.ct) && namePromisesNonHtml(it.name)) {
                             throw new GarbageException();
                         }
                         // real Content-Type + magic-byte sniffing + extension fix
@@ -720,7 +759,39 @@ public class DownloadEngine {
         notifyUi(true);
         it.speed = 0; // stale speeds must never leak into paused/done/failed rows
         if (it.status == ST_DONE) { notifyDone(it); fireComplete(it); }
-        else if (it.status == ST_FAILED) notifyDone(it);
+        else if (it.status == ST_FAILED) { notifyDone(it); fireFailed(it); }
+        // v1.4.37-beta37 (P1) — THE OUTCOME LINE (the brief's own first ask:
+        // "add dl result at the run-loop outcome — 3 betas blind without
+        // it"). EVERY terminal state logs once, with the final HTTP code,
+        // the REAL content-type the engine saw, the byte count and the
+        // error — the next "receive fails" report names the exact corpse
+        // class instead of a silent shelf row:
+        //   done status=200 ct=audio/mpeg bytes=N            the honest file
+        //   failed status=403 ct=text/html err=HTTP 403    the dead one-time link
+        //   failed status=200 ct=text/html err=site returned a web page…
+        //        (the anchor-promise garbage guard: the name promised a
+        //        non-HTML file; the server answered a page)
+        //   failed status=0 ct= err=<exception>            transport died
+        // pw=1 marks a prewarm-adopted item (the dialog flow participated).
+        try {
+            String outcome = it.status == ST_DONE ? "done"
+                    : it.status == ST_FAILED ? "failed"
+                    : it.status == ST_PAUSED ? "paused" : "end";
+            String err = "";
+            if (it.error != null && !it.error.isEmpty()) {
+                err = it.error.replaceAll("\\s+", " ").trim()
+                        .replaceAll("[\\u0000-\\u001f]", "");
+                if (err.length() > 90) err = err.substring(0, 90);
+            }
+            com.bolt.browser.util.Diag.log(ctx,
+                    "dl result id=" + it.id
+                            + " " + outcome
+                            + " status=" + it.httpStatus
+                            + " ct=" + (it.ct == null ? "" : it.ct)
+                            + " bytes=" + it.done + "/" + it.total
+                            + " pw=" + (it.prewarming ? 1 : 0)
+                            + (err.isEmpty() ? "" : " err=" + err));
+        } catch (Throwable ignored) {}
     }
 
     private static class PauseException extends RuntimeException {}
@@ -829,6 +900,7 @@ public class DownloadEngine {
                 if (et != null && !et.trim().isEmpty()) it.etag = et.trim();
             } catch (Throwable ignored) {}
             it.lastUrl = url;   // v1.3.90: the post-redirect URL feeds the path-extension rescue
+            it.httpStatus = code;   // v1.4.37-beta37 (P1): the outcome line's own evidence
             it.total = resume ? part.length() + Math.max(0, contentLen) : Math.max(0, contentLen);
             if (it.total <= 0) it.total = 0;
             it.done = resume ? part.length() : 0;
@@ -1226,6 +1298,29 @@ public class DownloadEngine {
         }
     }
 
+    /** v1.4.37-beta37 (P1) — THE ANCHOR-PROMISE READ (the garbage guard's
+     *  octet-stream arm): true when the item's NAME carries a REAL
+     *  non-HTML extension — a page that named the file "report.pdf" in
+     *  its download attribute PROMISED a PDF; a text/html response for
+     *  that promise is an error wall, not the file. A name with no real
+     *  extension (or an html/htm one) promises nothing — the old
+     *  exemption keeps those. Pure, static, gate-testable. */
+    static boolean namePromisesNonHtml(String name) {
+        try {
+            if (name == null || name.isEmpty()) return false;
+            int dot = name.lastIndexOf('.');
+            if (dot <= 0 || dot == name.length() - 1) return false;
+            String ext = name.substring(dot + 1).toLowerCase();
+            if (ext.length() < 2 || ext.length() > 5) return false;
+            if ("html".equals(ext) || "htm".equals(ext)
+                    || "bin".equals(ext) || "part".equals(ext)) return false;
+            if (ext.charAt(0) >= '0' && ext.charAt(0) <= '9') return false;
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     /** magic-byte sniffing — the source of truth when even the server sends a
      *  generic Content-Type. Covers the formats people actually download. */
     private static String sniffMime(byte[] b) {
@@ -1614,6 +1709,16 @@ public class DownloadEngine {
         ui.post(() -> {
             for (CompletionListener l : completionListeners) {
                 try { l.onDownloadComplete(it); } catch (Throwable ignored) {}
+            }
+        });
+    }
+
+    /** v1.4.37-beta37 (P1) — the failure twin's dispatch (main thread,
+     *  once per FAILED item — see FailureListener). */
+    private void fireFailed(Item it) {
+        ui.post(() -> {
+            for (FailureListener l : failureListeners) {
+                try { l.onDownloadFailed(it); } catch (Throwable ignored) {}
             }
         });
     }

@@ -163,12 +163,18 @@ public class FilterListsActivity extends BaseListActivity {
                     final String fail = why;
                     runOnUiThread(() -> {
                         if (!fail.isEmpty()) Fx.toast(this, name + ": " + fail);
-                        FilterEngine.warmAsync(this);
+                        // v1.4.37-beta37 (P8) — THE TOGGLE COALESCE: a list
+                        // switch routes through the debounced gate (three
+                        // toggles in a settings trip = ONE parse after the
+                        // run settles — each old instant warmAsync was a
+                        // FULL 10-28 s re-parse on the field device).
+                        FilterEngine.requestReload(this, "toggles");
                         refresh();
                     });
                 }, "bdl-" + key).start();
             } else {
-                FilterEngine.warmAsync(this);
+                // v1.4.37-beta37 (P8) — same coalesce for the on-disk toggle.
+                FilterEngine.requestReload(this, "toggles");
             }
             refresh();
         };
@@ -218,12 +224,15 @@ public class FilterListsActivity extends BaseListActivity {
                     final String fail = why;
                     runOnUiThread(() -> {
                         if (!fail.isEmpty()) Fx.toast(this, name + ": " + fail);
-                        FilterEngine.warmAsync(this);
+                        // v1.4.37-beta37 (P8) — the catalog toggle rides the
+                        // coalesce gate too (ONE parse after the settings trip).
+                        FilterEngine.requestReload(this, "toggles");
                         refresh();
                     });
                 }, "catdl-" + key).start();
             } else {
-                FilterEngine.warmAsync(this);
+                // v1.4.37-beta37 (P8) — the coalesce gate (see above).
+                FilterEngine.requestReload(this, "toggles");
             }
             refresh();
         };
@@ -240,7 +249,9 @@ public class FilterListsActivity extends BaseListActivity {
         r.checked = o.optBoolean("enabled", true);
         r.switchChange = (b, on) -> {
             try { o.put("enabled", on); prefs.saveCustomLists(); } catch (Throwable ignored) {}
-            FilterEngine.warmAsync(this);
+            // v1.4.37-beta37 (P8) — the custom-list toggle rides the
+            // coalesce gate.
+            FilterEngine.requestReload(this, "toggles");
             refresh();
         };
         return r;
@@ -306,7 +317,9 @@ public class FilterListsActivity extends BaseListActivity {
                 prefs.saveCustomLists();
                 runOnUiThread(() -> {
                     Fx.toast(this, "List added (" + txt.split("\n").length + " lines)");
-                    FilterEngine.warmAsync(this);
+                    // v1.4.37-beta37 (P8) — the custom-add rides the
+                    // coalesce gate (the fresh list parses once).
+                    FilterEngine.requestReload(this, "custom-add");
                     refresh();
                 });
             } catch (Throwable e) {
@@ -365,7 +378,11 @@ public class FilterListsActivity extends BaseListActivity {
                     } catch (Throwable ignored) {}
                 }
                 runOnUiThread(() -> {
-                    FilterEngine.warmAsync(this);
+                    // v1.4.37-beta37 (P8) — THE UPDATE-ALL COALESCE: the
+                    // fresh lists ride the debounced gate (ONE parse after
+                    // the downloads settle — the old warmAsync raced its own
+                    // per-list siblings into the gen=1..4 contention).
+                    FilterEngine.requestReload(this, "update-all");
                     Fx.toast(this, "Lists updated");
                     refresh();
                 });

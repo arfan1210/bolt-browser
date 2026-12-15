@@ -406,6 +406,10 @@ object VoiceSearch {
 
         private var wantsWasm = false
 
+        /** v1.4.37-beta37 (P7) — the last non-blank live caption (the
+         *  best-result commit's memory; retired at every deliver). */
+        @Volatile private var bestLiveSaid: String? = null
+
         /** Tier A failed: Tier B silently when the model is already on
          *  disk (the user only ever sees one overlay), else the honest
          *  download state. */
@@ -467,11 +471,35 @@ object VoiceSearch {
                     VoiceWasm.liveDecode(a, wav) { said ->
                         try {
                             if (said.isNotBlank() && !delivered) {
+                                // v1.4.37-beta37 (P7) — THE BEST-RESULT
+                                // MEMORY: the last non-blank live caption
+                                // is kept as the fallback transcript (the
+                                // final decode of a short capture can answer
+                                // blank/garbage while the LIVE caption had
+                                // already read the words — committing the
+                                // best result, never the worse).
+                                bestLiveSaid = said
                                 main.post { if (!delivered) status.text = said }
                             }
                         } catch (ignored: Throwable) {}
                     }
                 } catch (ignored: Throwable) {}
+            }, {
+                // v1.4.37-beta37 (P7) — THE VAD AUTO-STOP's overlay leg: the
+                // capture's own silence detector (speech then ~1.3 s of
+                // quiet) fires the EXACT Done path — finalize + decode, no
+                // per-keystroke-style races (stopAndDecode is idempotent
+                // through the capture=null swap). The diag names the stop's
+                // own reason so the next log separates the auto-stop from a
+                // user Done.
+                try {
+                    com.bolt.browser.util.Diag.log(a, "voice vad=stop reason=silence")
+                } catch (ignored: Throwable) {}
+                main.post {
+                    try {
+                        if (capture != null) stopAndDecode() else close()
+                    } catch (ignored: Throwable) {}
+                }
             })
             capture = cap
             if (!cap.start(a)) {
@@ -516,11 +544,26 @@ object VoiceSearch {
                     { said ->
                         main.post {
                             if (said.isBlank()) {
-                                status.text = "Didn't catch that"
-                                sub.text = "Tap the mic and speak again"
-                                done.isEnabled = true
-                                startWasm()
-                            } else deliver(said)
+                                // v1.4.37-beta37 (P7) — THE BEST-RESULT COMMIT
+                                // (the brief's ask: "commit the BEST result,
+                                // never overwrite with a worse re-decode" —
+                                // the field's "the transcript changes to
+                                // wrong"): the final decode answered blank
+                                // but the LIVE caption had already read the
+                                // words — commit the LIVE transcript, never
+                                // the worse answer. The diag names the source
+                                // (src=live|final) so the next log counts
+                                // both roads.
+                                val live = bestLiveSaid
+                                if (live != null && live.isNotBlank()) {
+                                    deliver(live, "live")
+                                } else {
+                                    status.text = "Didn't catch that"
+                                    sub.text = "Tap the mic and speak again"
+                                    done.isEnabled = true
+                                    startWasm()
+                                }
+                            } else deliver(said, "final")
                         }
                     },
                     { why ->
@@ -616,10 +659,23 @@ object VoiceSearch {
          *  the instant search) and close.
          *  v1.4.37-beta28 (P2) — THE SONG ROUTE: a decode the Song button
          *  asked for delivers to the music-search consumer (the onSong leg)
-         *  and clears the flag; a null onSong falls back to [onSaid]. */
-        private fun deliver(said: String) {
+         *  and clears the flag; a null onSong falls back to [onSaid].
+         *  v1.4.37-beta37 (P7) — THE COMMIT DIAG (the brief's ask:
+         *  result=committed|overwritten): every deliver names its source
+         *  (src=final the full-capture decode — the accurate road; src=live
+         *  the best-result fallback when the final answered blank) and the
+         *  live caption's memory is retired with the card (never a stale
+         *  transcript leaks into the next utterance). */
+        private fun deliver(said: String) { deliver(said, "final") }
+
+        private fun deliver(said: String, src: String) {
             if (delivered) return
             delivered = true
+            try {
+                com.bolt.browser.util.Diag.log(a, "voice result=committed"
+                        + " src=" + src + " len=" + said.trim().length)
+            } catch (ignored: Throwable) {}
+            bestLiveSaid = null
             val song = asSong
             asSong = false
             try {

@@ -92,6 +92,64 @@ public final class TunnelBlock {
     private static final java.util.Set<String> sLogged =
             java.util.Collections.synchronizedSet(new java.util.HashSet<>());
 
+    /** v1.4.37-beta37 (P4) — THE RECENT-REFUSAL RING (the failed-nav
+     *  evidence): the last 64 refused CONNECTs with their timestamps —
+     *  a failed nav names the blocked resources that rode its window
+     *  (the strong-default set over-blocking essential resources is a
+     *  hypothesis the next field log settles: navfail blocked=N
+     *  last=<hosts>). Privacy-safe: hosts only, no paths. */
+    private static final java.util.ArrayDeque<long[]> sRefusedAt =
+            new java.util.ArrayDeque<>(64);
+    private static final java.util.ArrayDeque<String> sRefusedHost =
+            new java.util.ArrayDeque<>(64);
+    private static long sRefusedSeq = 0L;
+
+    /** record one refusal into the ring (called inside refused()). */
+    private static void noteRefusal(String host) {
+        try {
+            synchronized (sRefusedHost) {
+                sRefusedSeq++;
+                sRefusedAt.addLast(new long[]{sRefusedSeq, System.currentTimeMillis()});
+                sRefusedHost.addLast(host == null ? "" : host);
+                while (sRefusedHost.size() > 64) {
+                    sRefusedHost.removeFirst();
+                    sRefusedAt.removeFirst();
+                }
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta37 (P4) — the refusals inside the last [windowMs] as
+     *  "count last1,last2,last3" (the newest last; base domains only when
+     *  the caller asks). Empty string when none — the navfail line omits
+     *  the whole field then. */
+    public static String refusalsIn(long windowMs) {
+        try {
+            long now = System.currentTimeMillis();
+            java.util.ArrayList<String> hs = new java.util.ArrayList<>();
+            synchronized (sRefusedHost) {
+                java.util.Iterator<String> ih = sRefusedHost.descendingIterator();
+                java.util.Iterator<long[]> ia = sRefusedAt.descendingIterator();
+                while (ih.hasNext() && ia.hasNext()) {
+                    long[] ent = ia.next();
+                    String h = ih.next();
+                    if (now - ent[1] <= windowMs) hs.add(h);
+                    else break;
+                }
+            }
+            if (hs.isEmpty()) return "";
+            StringBuilder sb = new StringBuilder();
+            sb.append(hs.size());
+            int cap = Math.min(3, hs.size());
+            for (int i = 0; i < cap; i++) {
+                sb.append(' ').append(hs.get(i));
+            }
+            return sb.toString();
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
     // ------------------------------------------------------------ the door
 
     /** true when the WebView feature is present (WebView 83+; the user's
@@ -445,6 +503,7 @@ public final class TunnelBlock {
                                         "https://" + host + "/"));
                     } catch (Throwable ignored) {}
                 }
+                try { noteRefusal(host); } catch (Throwable ignored) {}
                 try {
                     com.bolt.browser.util.VoltStats.noteBlocked(appCtx);
                 } catch (Throwable ignored) {}

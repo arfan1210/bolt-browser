@@ -151,9 +151,18 @@ public final class WebPool {
         // v1.4.37-beta2 (P2) — THE REFILL: every take re-arms the idle
         // refill (the stutter damper never goes empty for long again)
         try { refillSoon(); } catch (Throwable ignored) {}
+        // v1.4.37-beta37 (P2) — the take line carries BOTH schemes now
+        // (want= the tab's RESOLVED site-dark, spare= the born scheme):
+        // the brief's own verify ask — "a light site NEVER takes a
+        // NIGHT_YES pool spare" — is readable straight off the next field
+        // log (want=light + spare=night answers scheme-miss, never hit;
+        // take=hit with want=light means the spare itself was born light).
         try {
             com.bolt.browser.util.Diag.log(appCtx != null ? appCtx : real,
                     "web pool take=" + (hit ? "hit" : (spare != null ? "scheme-miss" : "miss"))
+                            + " want=" + (wantNight ? "night" : "light")
+                            + " spare=" + (spare != null
+                                    ? (spareNight ? "night" : "light") : "-")
                             + " prewarmMs=" + lastPrewarmMs
                             + " refillMs=" + lastRefillMs);
         } catch (Throwable ignored) {}

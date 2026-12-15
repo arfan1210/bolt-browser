@@ -3283,7 +3283,27 @@ public class MediaHook {
      * left it) vs cause=site (the site's own CSS paints it). Shape:
      * n:tag.cls:fgHex:bgHex:sheet (sheet=1 while any dark pin lives).
      */
-    public static String lightAuditJs() {
+    public static String lightAuditJs() { return lightAuditJs(false); }
+
+    /** v1.4.37-beta37 (P2) — THE LATE/FULL-DOCUMENT TWIN (the brief's ask,
+     * verified against the beta36 live probe): the finish-time probe is
+     * TEMPORALLY BLIND (the residue class paints AFTER the finish — the
+     * beta31 evidence method's own law: a renderer state that leaves no
+     * DOM evidence at commit time) and CAPS at the first 500 DOM elements
+     * in document order (deep page sections after a 500-element header
+     * stack were never audited — thedailystar's article body lives past
+     * the cap). [full]=true walks the WHOLE document (bounded 4000
+     * elements / 60 ms — the cost of honesty on a Helio G70) and appends
+     * the RENDERER'S OWN prefers-color-scheme answer to the same line —
+     * the residue moment is the ONLY moment that readback matters (a
+     * light site answering renderer=1 at the residue names the
+     * night-config leak class in one line). The answer shape grows a
+     * sixth segment: n:tag.cls:fgHex:bgHex:sheet:scheme ('?' when
+     * matchMedia is absent). The coverage rides the tail:
+     * …:scheme:covered/total so a capped walk names itself. */
+    public static String lightAuditJs(boolean full) {
+        int cap = full ? 4000 : 500;
+        long budget = full ? 60L : 20L;
         return "(function(){try{"
                 + "function lum(r,g,b){return (0.2126*r+0.7152*g+0.0722*b)/255;}"
                 + "function hex(s){try{var m=s&&s.match(/rgba?\\(([^)]+)\\)/);"
@@ -3296,7 +3316,9 @@ public class MediaHook {
                 + "return lum(+p[0],+p[1],+p[2])<0.35;}catch(e){return null;}}"
                 + "var es=document.body?document.body.querySelectorAll('*'):[];"
                 + "var n=0,first='',fg='',bgc='',t0=Date.now();"
-                + "for(var i=0;i<es.length&&i<500&&Date.now()-t0<20;i++){"
+                + "var cov=0;"
+                + "for(var i=0;i<es.length&&i<" + cap + "&&Date.now()-t0<" + budget + ";i++){"
+                + "cov++;"
                 + "try{var e=es[i];if(!e.textContent||!e.textContent.trim())continue;"
                 + "var r=e.getBoundingClientRect();if(r.width<2||r.height<2)continue;"
                 + "var cs=getComputedStyle(e);"
@@ -3316,7 +3338,12 @@ public class MediaHook {
                 + "var q=function(c){try{return document.querySelectorAll('.'+c).length;}catch(e){return 0}};"
                 + "var sheet=((document.getElementById('bolt-darkcss')?1:0)"
                 + "+q('__boltDK')+q('__boltNI')+q('__boltIC')+q('__boltMC')+q('__boltSV'))>0?1:0;"
-                + "return n>0?n+':'+first.slice(0,40)+':'+fg+':'+bgc+':'+sheet:'0';"
+                + "var sch='?';try{sch=window.matchMedia"
+                + "&&window.matchMedia('(prefers-color-scheme: dark)').matches?'1':'0';"
+                + "}catch(e){sch='?'}"
+                + "var tot=es.length;"
+                + "return n>0?n+':'+first.slice(0,40)+':'+fg+':'+bgc+':'+sheet+':'+sch+':'+cov+'/'+tot"
+                + ":'0::::'+sheet+':'+sch+':'+cov+'/'+tot;"
                 + "}catch(e){return '0'}})()";
     }
 
