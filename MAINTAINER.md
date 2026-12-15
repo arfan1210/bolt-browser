@@ -980,3 +980,197 @@ Robolectric executor OOM-died exit 137 under the 4 GB cgroup until the
 build JVM rode -Xmx512m beside the executor's 1536m, and the gate-results
 marker keeps stale FAILs (reset before a single-stamp claim). Field
 read-backs stay open.
+
+
+**The beta35 round (2026-12-15) — THE SCHEME-TRUTH ROUND (the field's
+verbatim report is quoted at the CHANGELOG [1.4.37-beta35] head; the
+per-problem mechanics live there — this log carries the laws, the
+lessons and the standing ledger).**
+
+P1 — THE CLICK-PREWARM LAW (the send-anywhere receive, the THIRD window
+hypothesis in a row): onDownloadStart fires a full network RTT after
+the CLICK, so the page's ~100 ms completeDownload retirement beat the
+beta34 onDownloadStart prewarm EVERY TIME on the device. The FrameHooks
+a[download] click capture (the same one that names the file) now starts
+the transfer AT THE CLICK; the no-listener fallback covers the other
+half (the retirement that kills the WebView's own request before the
+listener ever fires — the silent no-dialog corpse — the click's own
+offer dialog takes the case 1.2 s later). THE LESSON: when a race keeps
+losing by a fixed margin, measure WHERE the losing gun actually fires —
+the beta34 fix armed the same weapon at a LATER door.
+
+P2 — THE TRANSFER-AD DEFUSER (the ad-skip): the beta33/beta34 legs rode
+the ENGINE's scriptlet channel — a channel that depends on the engine
+being warm when the family arms. The defuser is a DEDICATED
+engine-independent payload (armed on a stone-cold engine): the timer
+kill by the autoCloseTime needle + a bounded 60 s overlay sweep that
+force-removes .TransferAd whatever drives the wait. THE LESSON: a
+delivery channel that can race should not carry a fix that must not.
+
+P3 — THE AMPLITUDE-AGNOSTIC GATE + THE STAGE LAW (the voice no-text):
+the speech gate demanded an ABSOLUTE amplitude bar a low-gain OEM mic
+never clears — the wave moved (it draws rms-floor normalized), the gate
+never opened, no decode, no diag. The gate now ORs three legs (the old
+absolute, a relative bar, a dynamic-range bar) and a null answer logs
+its numbers; the page names its rungs (lib/pipe) through the new
+BoltVoice.stage bridge. THE LESSON: a gate calibrated on one mic's
+numbers is a gate that only one mic passes.
+
+P4/P8 — THE SCHEME-TRUTH LAW (THE GOLDEN CORPSE of the round, the
+field's own added information: "the dark text on dark background issue
+in light mode shows only when bolt is in dark mode — the browser
+itself, not the website"): webDark() follows the browser skin, the
+darkSchemeJs stub told the site's JS that prefers-color-scheme: dark
+while the RENDERER'S CSS @media half still read LIGHT — a torn page
+(JS-dark + CSS-light), the exact TDS residue. THE LAW: the WebView is
+BORN with the tab's resolved site-dark state in its context
+configuration (night-config over a MutableContextWrapper, the base
+swapped to the real caller after construction — the v1.4.13 context
+law's own shape); the stub stays as the SELF-ARMING fallback (its own
+real.matches guard disarms it when the renderer truly reads dark); the
+scheme probe diag (scheme host= renderer=1|0) names whether the
+construction flip actually worked on the device — the next field log
+decides whether a LIVE per-navigation scheme flip door (the config
+event is the only re-read) joins the next round. THE LESSON: when two
+systems answer the same question, one of them is lying — and the
+symptom lives exactly at the seam.
+
+P5 — THE SECOND-LOGIN ISOLATION (the field: "simply be able to login to
+another account without having to re-login with passwords separately"):
+the offer fires at the moment it means something — a login field
+focused on a site ANOTHER OPEN TAB shares while the jar holds a session
+— one tap forks the tab into its own container jar BEFORE the second
+password is typed. The container WebView also now constructs over the
+MutableContextWrapper law (beta34's bare new WebView(c) corpse) and
+carries the scheme; THE IME-CHURN PROBE names every mid-IME padding
+change (the container keyboard corpse's evidence channel — the classic
+two-competing-resizes IME restart has no other honest witness).
+
+P6 — THE COVER LAW + THE SMOOTH SHOW: the beta32 deferred-inset's own
+cost — the vacated padding strips painted the skin's near-black colorBg
+for the whole fling ("2 black bars until I leave my finger") — retired
+the hide-side deferral: the scroll-driven hide resizes IMMEDIATELY under
+the covering bars (no strip can exist) and the bars hold ~240 ms (480
+hard cap) before sliding; the scroll-up show rides a 160 ms
+decelerate-eased slide. THE LESSON: every fix that defers a visual
+problem to idle should ask what the user watches DURING the wait.
+
+P7 — THE FOCUS REQUEST LAW: the system autofill is requested the
+moment a login field gains focus (Chrome's own behavior; Bolt
+previously only ever asked on the chip tap) + BoltWeb's
+onProvideAutofillStructure overrides log the structure asks — the
+pw-fill ladder finally names every rung (the ask, the structure, the
+commit-verify).
+
+P9 — THE GHOST-BAR KILL: the missed-transition REASSERT (an OEM resize
+swallow used to strand the screen-bottom bar above the IME for the
+whole session) + THE HIDDEN-BAR REBASE (pre-IME out-translations
+re-issued against the shrunk window — a partially visible hidden bar
+above the keyboard was the floating ghost).
+
+P10 — THE READ-BACK PARSE FIX: the beta33 page-side score read-back
+NEVER LOGGED on the device — evaluateJavascript returns a QUOTED-STRING
+value and the old new JSONArray(v) THREW silently. The JSONTokener
+unquote + the twice-probe (6 s/21 s). The tester's scoring model is
+FULLY DECODED this round (statusWeights blocked=1/likelyBlocked=.75/
+likelyUnblocked=.25/unknown excluded; typeWeights script=eval=
+localLoading=.75, size=1; section priorities critical=1/high=.8/
+medium=.6/low=.4) — the next "tester page score=" line names the exact
+lost points; the engine-side probes all block, so the lost 19 live in
+the page's own methodology and the rows will name them.
+
+P11 — THE SETTLE-AND-VERIFY LAW: the wipe survivor READ rode the same
+call stack as the fire-and-forget deletes — a busy cookie-backend queue
+answered the immediate getCookie with the PRE-delete jar (the round
+"20 survivors" of the whole site's test set). The reads ride ~350 ms
+out; a settled non-empty read earns one more targeted pass + a second
+settle. THE LESSON: same-stack read-after-write on a queue-backed store
+is a race wearing a lab coat.
+
+THE RECURRING-ISSUE LEDGER (beta35 edition — what has been TRIED and
+what REMAINS):
+- SEND-ANYWHERE RECEIVE: tried: the p2f cloudfront refusal (wrong
+  host), the full-host evidence (named the AD), the onDownloadStart
+  prewarm (beta34 — the RTT-after-click corpse), the click-prewarm +
+  the no-listener fallback (beta35). REMAINS: the field re-test (the
+  acceptance lines: dl click-prewarm / dl click-offer / the adopted
+  prewarm-adopt); if the click-prewarm STILL 404s, the link is not
+  one-time-by-CLICK but one-time-by-REQUEST — the page's own API
+  re-request leg (getDownloadUrl again) is the next round.
+- SEND-ANYWHERE AD-SKIP: tried: the TransferAd hide + the interval
+  scriptlet (beta33), the warm-up re-arm + every-document door +
+  ||dawin.tv^ (beta34), the engine-independent defuser + the overlay
+  sweep (beta35). REMAINS: the field re-test (sj probe ta/sj/ad= —
+  ta=1 ad=0 is the uBlock state).
+- VOICE NO-TEXT: tried: the model-name law, the noise gate, the
+  integrity law, the amplitude-agnostic gate + the stage law (beta35).
+  REMAINS: the field re-test — the stage lines name the exact rung
+  ('lib' missing = the CDN fetch failed; 'pipe' missing = the model/
+  session corpse; gate-null lines = the mic; decode ms huge = the
+  speed tier question — moonshine-tiny on low-RAM devices is the
+  standing candidate).
+- TDS LIGHT MODE: tried: the svg case law, the scheme-stub restore,
+  the residue audit, the SCHEME-TRUTH LAW (beta35 — the torn-page
+  root). REMAINS: the field re-test (the scheme host= renderer= line
+  decides: renderer=1 and the residue dies with the tear; renderer=0
+  means the device's WebView ignores the context night bit and the LIVE
+  scheme-flip door is the next round).
+- GOOGLE PW FILL: tried: the origin fallback, the launch guard, the
+  below-34 leg, the opt-in + commit-verify, the focus request + the
+  structure diag (beta35). REMAINS: the field re-test — af request
+  svc=0 means no autofill service is enabled on the device (a settings
+  ask, not a bug); af structure missing = the framework never asked;
+  pw google nofill with the structure present = the Chromium-WebView
+  commit ceiling (the vault save-on-submit is the honest road).
+- SCORE (81/100): the read-back is live now (the parse corpse is
+  dead). REMAINS: the next report's "tester page score= fail[..]"
+  rows name the exact lost points — then the row-driven work (a GA leg
+  the page cannot fail is a page-side ceiling to name honestly).
+- WHITE RECTANGLE / BARS: tried: the deferred inset (beta32), the
+  show-side defer (beta33), the build-time canvas (beta34), the cover
+  law + the smooth show (beta35). REMAINS: the field re-test; any
+  remaining early-load rect points at the SNAPSHOT OVERLAY family (the
+  veil/crossfade) — the last open home.
+- MULTI-ACCOUNT: DONE: the second-login isolation offer (the
+  automatic door to the container jars). REMAINS: the field re-test
+  (the iso offer/isolate lines); the container-tab keyboard corpse
+  rides the ime inset-chg evidence next log.
+- WIPE SURVIVORS: the settle law. REMAINS: the field re-test — if a
+  SETTLED read still names survivors, they are real undeletable
+  shapes (path-scoped cookies the public CookieManager API cannot
+  enumerate — the honest ceiling, named in the toast).
+
+VERIFIED (this session, in-environment): the live adblock-tester
+forensics (the raw HTML + the JS bundle decoded to the exact scoring
+weights), the superadblocktest landing probe (no first-party cookies in
+the landing HTML — the cookie test rides a sub-page), the FULL 126-
+command ladder ALL GREEN (test_v1455 the 126th rung + the six dated
+re-points: v1381's cover-beat slide, v1413's scheme take, v1437's
+settled read + the widened wipe window, v1449's focus-request chip
+gate, v1453's OR'ed gate legs, sitewipe's settled reader), the
+Robolectric suite 80/80. The maintainer's own ci-probe commits
+(61c1cdc + a74befe) rode the branch mid-round — rebased, harmless.
+
+**Plans / candidates for future versions (the beta35 edition,
+2026-12-15):**
+- THE LAUNCH LAW stays forever.
+- THE BETA35 FIELD RE-TEST (the acceptance list): THE RECEIVE (a
+  send-anywhere download completes; dl click-prewarm/click-offer), THE
+  AD-SKIP (no countdown, no skip tap; sj probe ta=1 ad=0), THE VOICE
+  (speech decodes to text OR the stage/gate-null lines name the rung),
+  THE SCHEME (scheme host= renderer= — the TDS residue dies with the
+  tear when renderer=1), THE MULTI-ACCOUNT (two z.ai accounts in two
+  ordinary tabs via the isolation chip; the container keyboard's ime
+  inset-chg evidence), THE BARS (no black strips, no white rect, the
+  smooth show, no ghost above the IME), THE PW LADDER (af request/af
+  structure/pw google filled|nofill), THE SCORE (tester page score=
+  rows name the lost points), THE WIPE (the settled survivor toast).
+- THE uBO FOLLOW-UPS (carried): trusted scriptlets, json-prune, the
+  SWITCHES pane, $csp.
+- THE PERF LONG TAIL (carried): the sheet-snap particle diet (parts=
+  1510 this round again), the 91-tab trimMemory pressure, the second
+  list mirror.
+- THE QoL CANDIDATES (carried): the command palette, ask-this-page,
+  session rewind, the follow reader, prefetch-on-intent.
+- (carried) DownloadEngine's per-attempt cleanup on thrown paths; the
+  2s warm-latch.
