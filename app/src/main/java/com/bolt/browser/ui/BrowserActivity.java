@@ -14228,6 +14228,29 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             cm.setAcceptCookie(true);
             cm.setAcceptThirdPartyCookies(w, true);
         } catch (Throwable ignored) {}
+        // v1.4.37-beta39 (P8) — THE DOWNLOAD POPUP (the field's "download
+        // popups blocked with ad popups" corpse, the child's own half): a
+        // popup whose target is a FILE fires the child's onDownloadStart —
+        // and the child had NO download listener, so the download died
+        // silently behind the classified/retired child (the "download
+        // popup" class NEVER reached the engine). THE LAW: the child routes
+        // its downloads into the browser's OWN download listener (the
+        // prewarm-consumed mark + the dl offer line + the ask router —
+        // the same door every download rides), the child retires (its job
+        // was the one hand-off), and the classification diag names
+        // kind=download — the download popup is ALLOWED by design,
+        // distinguished from an ad popup the moment the truth arrives.
+        try {
+            w.setDownloadListener((url, ua, cd, mime, len) -> {
+                try {
+                    Diag.log(BrowserActivity.this, "popup kind=download");
+                } catch (Throwable ignored) {}
+                try {
+                    downloadListener.onDownloadStart(url, ua, cd, mime, len);
+                } catch (Throwable ignored) {}
+                try { closePopupChild(); } catch (Throwable ignored) {}
+            });
+        } catch (Throwable ignored) {}
         w.setWebViewClient(new PopupChildClient());
         w.setWebChromeClient(new PopupChildChrome());
         return w;
@@ -14320,8 +14343,8 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             // "is this OAuth?" — nobody ever asked "is this an AD?".
             if (popupAdBlocked(url)) {
                 try {
-                    Diag.log(BrowserActivity.this, "popup ad blocked host="
-                            + Fx.diagHost(url));
+                    Diag.log(BrowserActivity.this, "popup kind=ad"
+                            + " gate=1 host=" + Fx.diagHost(url));
                 } catch (Throwable ignored) {}
                 try {
                     com.bolt.browser.util.VoltStats.noteBlocked(
@@ -14332,6 +14355,13 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             }
             // the classification point (the popup's first real navigation)
             if (isPopupOAuthUrl(popupOpenerUrl, url)) {
+                // v1.4.37-beta39 (P8) — THE KIND LINE: the OAuth class
+                // names itself here (kind=ad names itself at the ad gate,
+                // kind=ask at the ordinary prompt, kind=download at the
+                // child's own download door — one read of which class a
+                // popup fell into)
+                try { Diag.log(BrowserActivity.this, "popup kind=oauth"); }
+                catch (Throwable ignored) {}
                 // v1.4.30 — THE SAME-SITE POPUP DESTINATION: a user who
                 // prefers TABS sends the classified popup into a new tab
                 // at the FIRST classified navigation (openNewTab — the
@@ -14369,6 +14399,8 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 // an ordinary popup under the blocker: the child was never
                 // visible — tear it down and keep the v1.4.28 prompt UX
                 String pu = url;
+                try { Diag.log(BrowserActivity.this, "popup kind=ask"); }
+                catch (Throwable ignored) {}
                 closePopupChild();
                 promptOrdinaryPopup(pu);
                 return true;
