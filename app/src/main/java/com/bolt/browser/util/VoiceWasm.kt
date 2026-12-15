@@ -877,6 +877,16 @@ object VoiceWasm {
                 onDone = null; onFail = null
                 main.post { cb?.invoke(why) }
             }
+
+            /** v1.4.37-beta35 (P3) — THE STAGE LAW's bridge: the page names
+             *  its rungs as they clear (lib landed / pipe built) — pure diag,
+             *  never blocks a decode. */
+            @JavascriptInterface
+            fun stage(s: String) {
+                try {
+                    Diag.log(appCtx, "voice stage " + (s ?: "?"))
+                } catch (_: Throwable) {}
+            }
         }
 
         /**
@@ -1123,10 +1133,30 @@ object VoiceWasm {
         @Volatile private var noiseFloor = 240.0
         @Volatile private var speechSeen = false
         @Volatile private var lastSpeechAt = 0L
+        // v1.4.37-beta35 (P3) — THE AMPLITUDE-AGNOSTIC GATE (the field:
+        // "the voice engine still fails to produce any texts from my
+        // voice"): the old gate demanded rms > floor*2.5+120 — an ABSOLUTE
+        // amplitude bar that a low-gain mic (many OEM builds cap the
+        // VOICE_RECOGNITION source) NEVER clears: speech RMS 1.5-2x above
+        // a quiet floor still loses, speechSeen never sets, stop()
+        // answers null, no decode, NO TEXT, no diag — while the WAVE
+        // (rms-floor normalized) visibly moves the whole time. THE LAW:
+        // the gate errs toward DECODING now — several OR'ed criteria
+        // (the old absolute one kept, a relative one for low-gain mics,
+        // a dynamic-range one that watches the capture's own min/max):
+        // a false positive costs one wasted decode; a false negative was
+        // the whole corpse. The peak/floor ride the gate-null diag so the
+        // next log names the mic's own scale.
+        @Volatile private var peakRms = 0.0
+        @Volatile private var minRms = 1.0e9
+        // v1.4.37-beta35 (P3) — the capture's own app context (the gate-null
+        // diag's logger; set at start()).
+        @Volatile private var awakeCtx: Context? = null
 
         fun start(ctx: Context): Boolean {
             if (running) return true
             running = true
+            awakeCtx = ctx.applicationContext
             try {
                 val sr = 16_000
                 val min = AudioRecord.getMinBufferSize(sr,
@@ -1186,12 +1216,29 @@ object VoiceWasm {
                             // floor*2.5+120 marks speech (the wave and the
                             // live beat read the GATED values from here).
                             val rms = Math.sqrt(sum.toDouble() / n)
+                            if (rms > peakRms) peakRms = rms
+                            if (rms < minRms) minRms = rms
                             if (rms < noiseFloor) {
                                 noiseFloor = 0.7 * noiseFloor + 0.3 * rms
                             } else {
                                 noiseFloor = Math.min(noiseFloor + 0.001, rms * 0.9)
                             }
-                            if (rms > noiseFloor * 2.5 + 120.0) {
+                            // v1.4.37-beta35 (P3) — THE AMPLITUDE-AGNOSTIC
+                            // SPEECH GATE: the old single absolute bar
+                            // (floor*2.5+120) never cleared on low-gain mics —
+                            // the "wave moves, no text, no diag" corpse.
+                            // The gate now fires on ANY of: (a) the old
+                            // absolute bar (a loud mic, unchanged behavior);
+                            // (b) the RELATIVE bar rms > floor*1.6+25 (a
+                            // low-gain mic speaking above its room);
+                            // (c) the DYNAMIC-RANGE bar — the capture has
+                            // swung >= 3.5x between min and max and this
+                            // chunk is above min*2.2 (speech on a device whose
+                            // whole scale sits low).
+                            val abs1 = rms > noiseFloor * 2.5 + 120.0
+                            val rel = rms > noiseFloor * 1.6 + 25.0
+                            val dyn = peakRms > minRms * 3.5 && rms > minRms * 2.2
+                            if (abs1 || rel || dyn) {
                                 speechSeen = true
                                 lastSpeechAt = now
                             }
@@ -1248,7 +1295,20 @@ object VoiceWasm {
             val pcm: ByteArray
             synchronized(buf) { pcm = buf.toByteArray() }
             if (pcm.size < 16_000 * 2 * 3 / 10) return null   // <0.3 s
-            if (!speechSeen) return null   // the noise gate: no decode burn
+            // v1.4.37-beta35 (P3) — THE GATE-NULL DIAG (the same field's
+            // evidence law): a null answer is never silent again — the
+            // seconds + the peak/floor numbers name the mic's own scale on
+            // the device, and the next "no text" log tells whether the
+            // gate (peak~floor = a dead mic gate) or the decode owned it.
+            if (!speechSeen) {
+                try {
+                    Diag.log(awakeCtx, "voice gate-null secs="
+                            + String.format("%.1f", pcm.size / 32000.0)
+                            + " peak=" + peakRms.toInt()
+                            + " floor=" + noiseFloor.toInt())
+                } catch (_: Throwable) {}
+                return null   // the noise gate: no decode burn
+            }
             val trimmed = trimSpeech(pcm)
             return wav(trimmed)
         }

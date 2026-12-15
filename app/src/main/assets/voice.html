@@ -103,6 +103,16 @@ window.__voice = function (dataLen) {
 <script type="module">
 import { pipeline, env } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.6/dist/transformers.min.js';
 
+// v1.4.37-beta35 (P3) — THE STAGE LAW (the field: "the voice engine
+// still fails to produce any texts") — the failure ladder now names its
+// rungs in the diag: 'lib' (this module LANDED — the CDN fetch of the
+// transformers.js library succeeded; its absence was the no-lib corpse),
+// 'pipe' (the model pipeline BUILT — the wasm session lives; its
+// absence names a model/session corpse), and the Kotlin decode/fail
+// lines name the rest. The next field log pins the exact rung the
+// device dies on.
+try { window.BoltVoice.stage('lib'); } catch (e) {}
+
 // v1.4.37-beta32 (P1) — THE MODEL-NAME LAW (the golden corpse of
 // the round: "the voice models download but does not convert anything
 // I say to text"): this page hardcoded 'moonshine-tiny-ONNX' while
@@ -170,7 +180,13 @@ window.__voice = function (dataLen) {
     ? Promise.resolve(pipe)
     : pipeline('automatic-speech-recognition',
           '%%BOLTVOICEMODEL%%', { dtype: 'q8', device: 'wasm' })
-        .then(function (t) { pipe = t; return t; });
+        .then(function (t) {
+          pipe = t;
+          // v1.4.37-beta35 (P3) — the pipe-built stage (the model files +
+          // the wasm session all landed and the pipeline object is live).
+          try { window.BoltVoice.stage('pipe'); } catch (e) {}
+          return t;
+        });
   p.then(function (t) {
     var audio = window.__boltPcmToFloat(b64, dataLen);
     return t(audio, { return_timestamps: false });
