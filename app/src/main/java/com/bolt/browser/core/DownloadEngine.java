@@ -225,7 +225,7 @@ public class DownloadEngine {
                         } catch (Throwable ignored2) {}
                     }
                     if (moved > 0) {
-                        Diag.log(ctx, "dl parts moved=" + moved
+                        com.bolt.browser.util.Diag.log(ctx, "dl parts moved=" + moved
                                 + " cache->files (resume survives kills now)");
                     }
                 }
@@ -892,7 +892,7 @@ public class DownloadEngine {
             // report reads the deciding class off one line.
             if (resume) {
                 try {
-                    Diag.log(ctx, "dl resume id=" + it.id
+                    com.bolt.browser.util.Diag.log(ctx, "dl resume id=" + it.id
                             + " part=" + part.length()
                             + " range=" + part.length() + "-"
                             + " status=" + code);

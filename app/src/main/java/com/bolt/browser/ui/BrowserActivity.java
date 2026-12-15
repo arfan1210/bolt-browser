@@ -6299,6 +6299,27 @@ public class BrowserActivity extends AppCompatActivity {
                 if (door34 || autofillLeg) {
                     final String gh = host;
                     final boolean legAutofill = autofillLeg;
+                    // v1.4.37-beta39 (P9) — THE SVC=0 DOOR (the field's
+                    // "svc=0, vault=0" device: NO autofill service is
+                    // enabled, so the Google-saved door CANNOT answer —
+                    // the chip steered users into a dead tap). The chip
+                    // reads the device's own truth: a live service keeps
+                    // the Google door; a svc=0 device gets the HONEST door
+                    // — Bolt's own vault (saves on the sign-in prompt,
+                    // fills on the chip) + the guidance to enable an
+                    // autofill service if they want Google's logins.
+                    boolean svc0 = false;
+                    try {
+                        android.view.autofill.AutofillManager afm0 =
+                                getSystemService(android.view.autofill.AutofillManager.class);
+                        svc0 = (afm0 == null) || !afm0.hasEnabledAutofillServices();
+                    } catch (Throwable ignored) {}
+                    if (svc0) {
+                        try {
+                            com.bolt.browser.util.Diag.log(getApplicationContext(),
+                                    "af chip svc=0 door=vault host=" + gh);
+                        } catch (Throwable ignored) {}
+                    }
                     TextView gv = new TextView(this);
                     android.graphics.drawable.GradientDrawable gbg =
                             new android.graphics.drawable.GradientDrawable();
@@ -6310,13 +6331,34 @@ public class BrowserActivity extends AppCompatActivity {
                     gv.setTextSize(15);
                     gv.setPadding(Fx.dp(this, 16), Fx.dp(this, 10),
                             Fx.dp(this, 16), Fx.dp(this, 10));
-                    gv.setText("Use Google-saved password");
+                    final boolean svc0f = svc0;
+                    gv.setText(svc0
+                            ? "Save logins in Bolt's vault"
+                            : "Use Google-saved password");
                     gv.setOnClickListener(vv -> {
                         try {
                             com.bolt.browser.util.Diag.log(getApplicationContext(),
                                     "pw google press host=" + gh
-                                            + (legAutofill ? " leg=autofill" : ""));
+                                            + (legAutofill ? " leg=autofill" : "")
+                                            + (svc0f ? " svc=0" : ""));
                         } catch (Throwable ignored) {}
+                        if (svc0f) {
+                            // THE GUIDANCE (the brief's ask): no autofill
+                            // service answers on this device — the honest
+                            // roads: enable one in the system settings, or
+                            // ride Bolt's own vault (saves on the sign-in
+                            // prompt, fills on the chip that shows the
+                            // moment a login lands in the vault)
+                            try {
+                                Fx.toast(BrowserActivity.this,
+                                        "No autofill service is enabled on this"
+                                        + " device — enable one in Settings →"
+                                        + " Passwords & autofill, or just sign"
+                                        + " in: Bolt's own vault will offer to"
+                                        + " save, then fill with one tap");
+                            } catch (Throwable ignored2) {}
+                            return;
+                        }
                         if (legAutofill) {
                             // v1.4.37-beta33 (P6) — the system-autofill
                             // door (API 26..33): force the framework's own
@@ -10925,6 +10967,8 @@ public class BrowserActivity extends AppCompatActivity {
             // actually sees the residue in) re-fires the full-document
             // audit once; one shot per arm (re-armed per finish).
             try { fireScrollResidueProbeIfNeeded(scrollY); } catch (Throwable ignored) {}
+            Tab t = activeTab();
+            if (t == null || t.isHome) { ensureBarsShown(); return; }
             // v1.4.37-beta39 (P5) — THE EARLY-SCROLL CANVAS GUARD: a scroll
             // BEFORE the page finishes (the field's exact flash trigger —
             // "early scroll before load") hits the unpainted regions while
@@ -10935,8 +10979,6 @@ public class BrowserActivity extends AppCompatActivity {
             // (door=early-scroll). Cheap: one color compare while the
             // loading flag holds; the repaint self-disarms the check.
             try { fixEarlyScrollCanvas(t); } catch (Throwable ignored) {}
-            Tab t = activeTab();
-            if (t == null || t.isHome) { ensureBarsShown(); return; }
             if (customView != null) return;
             // v1.3.76 — THE SETTLE GUARD: while an inset animation is still
             // settling (or a bar toggle just landed <350ms ago), scroll deltas
