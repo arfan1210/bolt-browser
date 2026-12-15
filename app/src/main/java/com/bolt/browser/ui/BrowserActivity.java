@@ -6362,6 +6362,228 @@ public class BrowserActivity extends AppCompatActivity {
         pwChip = null;
     }
 
+    // ------------------------------------------------------------ v1.4.37-beta35 (P5)
+    // THE SECOND-LOGIN ISOLATION (the field: "I just tried to use 2
+    // different accounts simultaneously in z.ai in 2 tabs but switching
+    // accounts in one tab also switched the account in both tabs. I want
+    // to be able to do this without having to specifically open container
+    // tabs (keep it as a feature but I want to be simply be able to login
+    // to another account without having to re-login with passwords
+    // separately)"). THE SHAPE: the offer arrives at the moment it means
+    // something — the user focuses a LOGIN field on a site ANOTHER OPEN
+    // TAB shares while the cookie jar holds a session — one tap on the
+    // chip forks THIS tab into its own container jar BEFORE the second
+    // password is typed: the tab reloads its login page in the fresh jar,
+    // the user types the second account once, and every OTHER tab keeps
+    // the first session (the "re-login with passwords separately" the
+    // field explicitly does not want). The container tabs stay as the
+    // manual feature; this is the automatic door to the same isolation.
+
+    /** the live isolation chip's view (null when none). */
+    protected View isoChipView;
+    /** the chip's auto-retire (30 s, the pw chip's own law). */
+    protected final Runnable isoChipRetire = this::hideIsoChip;
+    /** base domains the user declined this session (the offer never nags). */
+    protected final java.util.HashSet<String> isoSuppressed =
+            new java.util.HashSet<>();
+
+    /** the offer's gate: a login field focused on a shared-session site. */
+    protected void maybeOfferIsolation(String pageHost) {
+        try {
+            if (incognito || customView != null) return;
+            if (!com.bolt.browser.core.Tab.containerProfilesSupported(this)) return;
+            Tab t = activeTab();
+            if (t == null || t.profileId > 0 || t.isHome || t.web == null) return;
+            String host = pageHost == null || pageHost.isEmpty()
+                    ? Fx.hostOf(t.url == null ? "" : t.url) : pageHost;
+            String base = Fx.baseDomain(host);
+            if (base == null || base.isEmpty()) return;
+            synchronized (isoSuppressed) { if (isoSuppressed.contains(base)) return; }
+            // (a) a SIBLING tab shares this base domain's jar (the exact
+            // two-tabs shape the field described — isolation only means
+            // something with another tab to protect)
+            boolean sibling = false;
+            synchronized (tm.tabs) {
+                for (int i = 0; i < tm.tabs.size(); i++) {
+                    Tab o = tm.tabs.get(i);
+                    if (o == null || o == t || o.isHome || o.url == null) continue;
+                    if (base.equals(Fx.baseDomain(Fx.hostOf(o.url)))) { sibling = true; break; }
+                }
+            }
+            if (!sibling) return;
+            // (b) the jar actually holds a SESSION-ish cookie for the family
+            // (the thing isolation would protect)
+            String ck = null;
+            try {
+                ck = android.webkit.CookieManager.getInstance().getCookie(
+                        "https://" + host);
+            } catch (Throwable ignored) {}
+            if (ck == null || ck.isEmpty()) return;
+            String low = ck.toLowerCase();
+            boolean sess = low.contains("session") || low.contains("sess")
+                    || low.contains("sid") || low.contains("auth")
+                    || low.contains("token") || low.contains("login")
+                    || low.contains("uid");
+            if (!sess) return;
+            showIsoChip(host);
+        } catch (Throwable ignored) {}
+    }
+
+    /** the offer chip: one pill, tap = isolate, the side ✕ = not now
+     *  (suppresses the base domain for the session). */
+    protected void showIsoChip(final String host) {
+        try {
+            if (pwChip != null && pwChip.getParent() != null) return;   // one chip family at a time — the vault chip owns the slot
+            if (isoChipView != null && isoChipView.getParent() != null) return;
+            final String base = Fx.baseDomain(host);
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            android.graphics.drawable.GradientDrawable bg =
+                    new android.graphics.drawable.GradientDrawable();
+            bg.setColor(Fx.accent(this));
+            bg.setCornerRadius(Fx.dp(this, 18));
+            row.setBackground(bg);
+            row.setPadding(Fx.dp(this, 14), Fx.dp(this, 8), Fx.dp(this, 8), Fx.dp(this, 8));
+            TextView tv = new TextView(this);
+            tv.setTextColor(0xFFFFFFFF);
+            tv.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            tv.setTextSize(14);
+            tv.setText("Different account? Isolate this tab");
+            row.addView(tv, new LinearLayout.LayoutParams(0, -2, 1f));
+            TextView no = new TextView(this);
+            no.setTextColor(0xFFFFFFFF);
+            no.setTextSize(14);
+            no.setText("✕");
+            no.setPadding(Fx.dp(this, 10), 0, Fx.dp(this, 10), 0);
+            row.addView(no, new LinearLayout.LayoutParams(-2, -2));
+            row.setOnClickListener(v -> {
+                hideIsoChip();
+                isolateLoginNow(host);
+            });
+            no.setOnClickListener(v -> {
+                hideIsoChip();
+                try {
+                    synchronized (isoSuppressed) { isoSuppressed.add(base); }
+                } catch (Throwable ignored) {}
+            });
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-2, -2,
+                    Gravity.CENTER_HORIZONTAL | Gravity.TOP);
+            lp.topMargin = Fx.dp(this, 96);
+            flRoot.addView(row, lp);
+            placeChipView(row);
+            chipSettleView(row);
+            ui.removeCallbacks(isoChipRetire);
+            ui.postDelayed(isoChipRetire, 30_000);
+            isoChipView = row;
+            try {
+                com.bolt.browser.util.Diag.log(this, "iso offer host=" + base);
+            } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta35 (P5) — the row-shaped chip's anchor (the pw chip's
+     *  own keyboard-anchoring primitive generalized one type up). */
+    protected void placeChipView(View chip) {
+        try {
+            anchorChipAboveKeyboardView(chip);
+        } catch (Throwable ignored) {}
+    }
+    protected void chipSettleView(View chip) {
+        try {
+            final View c = chip;
+            ui.postDelayed(() -> { try { if (c.getParent() != null) anchorChipAboveKeyboardView(c); } catch (Throwable ignored) {} }, 350);
+        } catch (Throwable ignored) {}
+    }
+    protected void anchorChipAboveKeyboardView(View chip) {
+        try {
+            chip.measure(View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+                    View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+            int ch = Math.max(chip.getMeasuredHeight(), Fx.dp(this, 36));
+            android.graphics.Rect vf = new android.graphics.Rect();
+            flRoot.getWindowVisibleDisplayFrame(vf);
+            int kb = flRoot.getHeight() - vf.bottom;
+            int top = flRoot.getHeight() - Math.max(Fx.dp(this, 160), kb + Fx.dp(this, 78)) - ch;
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) chip.getLayoutParams();
+            lp.gravity = Gravity.CENTER_HORIZONTAL | Gravity.TOP;
+            lp.topMargin = Math.max(Fx.dp(this, 8), top);
+            chip.setLayoutParams(lp);
+        } catch (Throwable ignored) {}
+    }
+
+    protected void hideIsoChip() {
+        try {
+            ui.removeCallbacks(isoChipRetire);
+            if (isoChipView != null && isoChipView.getParent() == flRoot)
+                flRoot.removeView(isoChipView);
+        } catch (Throwable ignored) {}
+        isoChipView = null;
+    }
+
+    /** THE FORK: assign the tab the next free container (its own cookie
+     *  jar), rebuild its WebView through the ordinary showTab pass (the
+     *  container branch constructs it), reload the page it was on. The
+     *  user types the second login ONCE in the fresh jar; every other tab
+     *  keeps the shared session. */
+    protected void isolateLoginNow(String host) {
+        try {
+            final Tab t = activeTab();
+            if (t == null || t.profileId > 0 || incognito) return;
+            if (!com.bolt.browser.core.Tab.containerProfilesSupported(this)) {
+                Fx.toast(this, "This WebView build can't isolate tabs");
+                return;
+            }
+            // the next free container id (never collide with a live one)
+            boolean[] used = new boolean[6];
+            synchronized (tm.tabs) {
+                for (int i = 0; i < tm.tabs.size(); i++) {
+                    Tab o = tm.tabs.get(i);
+                    if (o != null && o.profileId >= 1 && o.profileId <= 5) used[o.profileId] = true;
+                }
+            }
+            int n = -1;
+            for (int i = 1; i <= 5; i++) if (!used[i]) { n = i; break; }
+            if (n < 0) n = 1;
+            int idx = tm.tabs.indexOf(t);
+            if (idx < 0) return;
+            // close the keyboard before the view swap (the InputConnection
+            // dies with the view — never let the IME restart on it)
+            try {
+                android.view.inputmethod.InputMethodManager imm =
+                        (android.view.inputmethod.InputMethodManager)
+                                getSystemService(INPUT_METHOD_SERVICE);
+                if (imm != null && t.web != null)
+                    imm.hideSoftInputFromWindow(t.web.getWindowToken(), 0);
+            } catch (Throwable ignored) {}
+            hidePwChip();
+            String keepUrl = t.url;
+            t.profileId = n;
+            if (t.web != null) {
+                try { ((ViewGroup) t.web.getParent()).removeView(t.web); } catch (Throwable ignored) {}
+                try { t.web.destroy(); } catch (Throwable ignored) {}
+                t.web = null;
+            }
+            // the fresh jar can't restore the shared jar's history blob
+            t.sleepState = null;
+            t.histBlob = null;
+            try { tm.scheduleSave(); } catch (Throwable ignored) {}
+            showTab(idx);
+            try {
+                if (t.web != null && keepUrl != null && keepUrl.startsWith("http")
+                        && (t.web.getUrl() == null)) {
+                    t.web.loadUrl(keepUrl);
+                }
+            } catch (Throwable ignored) {}
+            Fx.toast(this, "Container " + n + " — this tab keeps its own cookies now");
+            try {
+                com.bolt.browser.util.Diag.log(this, "iso isolate n=" + n
+                        + " host=" + Fx.baseDomain(host == null ? keepUrl : host));
+            } catch (Throwable ignored) {}
+        } catch (Throwable t) {
+            try { Fx.toast(this, "Couldn't isolate this tab"); } catch (Throwable ignored) {}
+        }
+    }
+
     // ------------------------------------------------------------ v1.4.28 the autofill auth gate
 
     /** v1.4.28 — the last successful device unlock (elapsedRealtime ms —
@@ -8890,6 +9112,9 @@ public class BrowserActivity extends AppCompatActivity {
      *  deltas entirely, and no two toggles may land closer than 350 ms. */
     protected long insetSettleUntil = 0L;
     protected long lastBarToggleAt = 0L;
+    /** v1.4.37-beta35 (P5) — the last IME-churn diag stamp (the probe's
+     *  dedupe). */
+    protected long lastImeInsetChgAt = 0L;
 
     /** v1.3.43: the content insets FOLLOW the bars. The v1.3.33-42 layout
      *  kept the bar-height padding when the bars scrolled away, leaving two
@@ -8949,6 +9174,26 @@ public class BrowserActivity extends AppCompatActivity {
             }
             int curT = flContent.getPaddingTop(), curB = flContent.getPaddingBottom();
             if (curT == tp && curB == bp) return;
+            // v1.4.37-beta35 (P5) — THE IME-CHURN PROBE (the field: "when
+            // trying to log in to google in the container tab, the keyboard
+            // kept shutting down after every key stroke" — the classic IME
+            // restart is TWO competing resizes of the view holding the
+            // InputConnection). The ONE method that resizes the WebView now
+            // names every mid-IME change it makes: a single open/close
+            // transition is the law working; a BURST of these WHILE the IME
+            // holds the window is the corpse itself (the next field log's
+            // decisive evidence — which caller, which cadence).
+            try {
+                if (keyboardOpen()) {
+                    long nowMs = android.os.SystemClock.uptimeMillis();
+                    if (nowMs - lastImeInsetChgAt > 1500L) {
+                        lastImeInsetChgAt = nowMs;
+                        com.bolt.browser.util.Diag.log(this, "ime inset-chg "
+                                + curT + "/" + curB + "->" + tp + "/" + bp
+                                + " kbBar=" + kbBarHidden + " bars=" + barsShown);
+                    }
+                }
+            } catch (Throwable ignored) {}
             if (insetAnim != null) { insetAnim.cancel(); insetAnim = null; }
             // v1.3.76: the settle window — a resize echo still lands once and
             // bar logic must not hear it
@@ -15152,8 +15397,19 @@ public class BrowserActivity extends AppCompatActivity {
                     // a cold unlock gate keep today's chip path (the
                     // device-credential prompt must NEVER fire on its own).
                     if (focused) {
+                        // v1.4.37-beta35 (P5) — THE SECOND-LOGIN ISOLATION
+                        // OFFER rides first (independent of the vault state):
+                        // focus a login field on a site another OPEN tab
+                        // shares + a session in the jar -> the isolation
+                        // chip (one tap forks THIS tab into its own container
+                        // jar BEFORE the user types — the second login lands
+                        // isolated, the sibling tabs keep the first session).
+                        try { maybeOfferIsolation(host); } catch (Throwable ignored) {}
                         if (!maybeAutoFillPw(host)) showPwChip(host);
-                    } else hidePwChip();
+                    } else {
+                        hidePwChip();
+                        hideIsoChip();
+                    }
                 } catch (Throwable ignored) {}
             });
         }
