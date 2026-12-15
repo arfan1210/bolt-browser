@@ -3275,16 +3275,27 @@ public class MediaHook {
      * the first offender's tag+class so the next field report carries
      * WHERE the residue paints. '0' = nothing dark-on-dark (the site's
      * own CSS, nothing Bolt-side).
+     * v1.4.37-beta36 (P2) — THE CAUSE TWIN: the answer now carries the
+     * offender's computed COLOR and the dark BACKGROUND hex too, and the
+     * residue CAUSE discriminator — whether Bolt's own dark machinery is
+     * LIVE in this document (the bolt-darkcss sheet / the __boltDK|NI|IC
+     * pins) — so the caller can tag cause=forcedark (Bolt's inversion
+     * left it) vs cause=site (the site's own CSS paints it). Shape:
+     * n:tag.cls:fgHex:bgHex:sheet (sheet=1 while any dark pin lives).
      */
     public static String lightAuditJs() {
         return "(function(){try{"
                 + "function lum(r,g,b){return (0.2126*r+0.7152*g+0.0722*b)/255;}"
+                + "function hex(s){try{var m=s&&s.match(/rgba?\\(([^)]+)\\)/);"
+                + "if(!m)return '';var p=m[1].split(',');"
+                + "return '#'+p.slice(0,3).map(function(v){var n=parseInt(v).toString(16);"
+                + "return n.length<2?'0'+n:n;}).join('');}catch(e){return '';}}"
                 + "function darkCol(s){try{var m=s&&s.match(/rgba?\\(([^)]+)\\)/);"
                 + "if(!m)return null;var p=m[1].split(',');"
                 + "var a=p.length>3?parseFloat(p[3]):1;if(a<0.4)return null;"
                 + "return lum(+p[0],+p[1],+p[2])<0.35;}catch(e){return null;}}"
                 + "var es=document.body?document.body.querySelectorAll('*'):[];"
-                + "var n=0,first='',t0=Date.now();"
+                + "var n=0,first='',fg='',bgc='',t0=Date.now();"
                 + "for(var i=0;i<es.length&&i<500&&Date.now()-t0<20;i++){"
                 + "try{var e=es[i];if(!e.textContent||!e.textContent.trim())continue;"
                 + "var r=e.getBoundingClientRect();if(r.width<2||r.height<2)continue;"
@@ -3293,14 +3304,19 @@ public class MediaHook {
                 + "var bg=null,el=e;var hops=0;"
                 + "while(el&&el!==document.documentElement&&hops<8){"
                 + "var c2=getComputedStyle(el).backgroundColor;var d2=darkCol(c2);"
-                + "if(d2===true){bg=true;break;}if(c2&&c2.indexOf('(0, 0, 0, 0)')<0"
+                + "if(d2===true){bg=true;if(!bgc)bgc=hex(c2);break;}"
+                + "if(c2&&c2.indexOf('(0, 0, 0, 0)')<0"
                 + "&&c2.indexOf('rgba(0, 0, 0, 0)')<0&&c2!=='transparent'){break;}"
                 + "el=el.parentElement;hops++;}"
                 + "if(bg){n++;if(!first){first=e.tagName.toLowerCase()"
                 + "+(e.className&&typeof e.className==='string'"
-                + "?'.'+e.className.trim().split(/\\s+/).slice(0,2).join('.'):'');}}"
+                + "?'.'+e.className.trim().split(/\\s+/).slice(0,2).join('.'):'');"
+                + "fg=hex(cs.color);}}"
                 + "}catch(x){}}"
-                + "return n>0?n+':'+first.slice(0,40):'0';"
+                + "var q=function(c){try{return document.querySelectorAll('.'+c).length;}catch(e){return 0}};"
+                + "var sheet=((document.getElementById('bolt-darkcss')?1:0)"
+                + "+q('__boltDK')+q('__boltNI')+q('__boltIC')+q('__boltMC')+q('__boltSV'))>0?1:0;"
+                + "return n>0?n+':'+first.slice(0,40)+':'+fg+':'+bgc+':'+sheet:'0';"
                 + "}catch(e){return '0'}})()";
     }
 

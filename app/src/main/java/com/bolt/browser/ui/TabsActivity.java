@@ -3835,6 +3835,19 @@ public class TabsActivity extends AppCompatActivity {
                 ch.title.setText((t.isHome ? getString(R.string.home)
                         : (t.title == null || t.title.isEmpty() ? t.url : t.title))
                         + (t.sleeping ? "  ·  asleep" : ""));
+                // v1.4.37-beta36 (P9) — THE CONTAINER MARKER (the field:
+                // "give a different border colour or something to show it
+                // is a container tab and not a normal one"): a container
+                // tab's card carries the CONTAINER TEAL rim (the rim inset
+                // law's own shape — distinct from the active halo, the
+                // selMode accent and every GROUP color) + the "· container"
+                // title suffix + the teal strip; a normal tab keeps its
+                // plain look. The rim lives in applySelVisuals (it owns the
+                // foreground).
+                if (t.profileId > 0) {
+                    ch.title.setText((ch.title.getText() == null ? "" : ch.title.getText().toString())
+                            + "  ·  container " + t.profileId);
+                }
                 ch.domain.setText(t.isHome ? "" : Fx.hostOf(t.url));
                 // v1.3.38 TAB SLEEP: a slept tab shows its kept thumbnail at
                 // reduced presence — tap wakes it (the normal switch path
@@ -3865,8 +3878,12 @@ public class TabsActivity extends AppCompatActivity {
                     // ONLY active indicator now. The strip still paints the
                     // MULTI-SELECT accent and a grouped tab's group color
                     // (both are membership states, not the active state).
+                    // v1.4.37-beta36 (P9): the CONTAINER teal outranks the
+                    // group color — isolation is the stronger membership.
                     if (selMode && selected.contains(t)) {
                         strip.setBackgroundColor(Fx.accent(TabsActivity.this));
+                    } else if (t.profileId > 0) {
+                        strip.setBackgroundColor(0xFF00897B);
                     } else if (t.groupId != 0) {
                         // v1.4.37-beta17 (P6) — THE GROUP COLOR BUG: this
                         // painted GROUP_COLORS[0] for EVERY grouped tab — a
@@ -3944,6 +3961,21 @@ public class TabsActivity extends AppCompatActivity {
                     // drawable; its detach listener + the battery law own
                     // its lifetime.
                     attachDeckHalo(v, Fx.dp(TabsActivity.this, 14) * 1f);
+                } else if (t.profileId > 0) {
+                    // v1.4.37-beta36 (P9) — THE CONTAINER RIM: the isolated
+                    // tab's own mark — the CONTAINER TEAL stroke (the rim
+                    // inset law's shape, the CONTAINER color — never the
+                    // active accent, never a GROUP color). A plain (not
+                    // active, not selected) container card wears it; the
+                    // active/sel states keep their own marks above.
+                    GradientDrawable g = new GradientDrawable();
+                    g.setCornerRadius(Fx.dp(TabsActivity.this, 14));
+                    int rimPx = Math.max(2, Math.round(
+                            getResources().getDisplayMetrics().density * 1.5f));
+                    g.setStroke(rimPx, 0xFF00897B);
+                    v.setForeground(new android.graphics.drawable.InsetDrawable(
+                            g, Fx.dp(TabsActivity.this, 2)));
+                    detachDeckHalo(v);
                 } else {
                     v.setForeground(null);
                     detachDeckHalo(v);

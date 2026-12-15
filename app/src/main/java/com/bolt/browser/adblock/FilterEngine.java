@@ -391,12 +391,21 @@ public class FilterEngine {
             // gpt.js block did the same through the googletag.cmd queue
             // never draining). The TransferAd container hides too (the
             // cosmetic half).
+            // v1.4.37-beta36 (P1) — THE SCRIPTLET RETIRES (the field:
+            // "Send anywhere now fails to send or receive files as the
+            // ad to allow me to move on does not load at all"): a KILLED
+            // countdown can never reach autoCloseTime -> onComplete NEVER
+            // fires -> the ad-GATED transfer STALLS when the belt spoofs
+            // miss (the beta35 corpse's own shape). THE COMPLETION SPOOF
+            // (the gated transferAdDefuserJs — initAd answers
+            // onAdVideoComplete instantly, the fiber belt calls the
+            // component's own onComplete) is the deterministic unlock;
+            // the countdown may live to run its course as the fallback.
+            // The .TransferAd hide stays (the empty box stays invisible).
             + "send-anywhere.com##.TransferAd\n"
-            + "send-anywhere.com##+js(prevent-setinterval, autoCloseTime)\n"
             // v1.4.37-beta33 (P1) — the same family on the mirror hosts
             // (realtimesender and kin ship the same TransferAd widget)
             + "realtimesender.com##.TransferAd\n"
-            + "realtimesender.com##+js(prevent-setinterval, autoCloseTime)\n"
             // v1.4.37-beta34 (P2) — THE AD-NETWORK HALF of the ad-wait kill
             // (the field: "the ads in sendanywhere still does not auto skip.
             // Learn from ublock"). The live bundle names THREE ad stacks on

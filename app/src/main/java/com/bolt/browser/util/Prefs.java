@@ -382,11 +382,23 @@ public class Prefs {
         } catch (Throwable ignored) {}
     }
     public boolean mediaNotif() { return b("mediaNotif", true); }
-    /** v1.3.94 — FOLLOW-THE-SKIN DEFAULT (the field spec: "if the browser
-     * is in dark mode, all sites will open by default in dark mode").
-     * Unset = the skin's own mode; an explicit toggle (Settings or the
-     * per-site chip) still wins over the default. */
-    public boolean webDark() { return has("webDark") ? b("webDark", isDark()) : isDark(); }
+    /** v1.3.94 — the per-site dark override key (an explicit per-host
+     *  choice; the global default lives in webDark()).
+     *  v1.4.37-beta36 (P2) — THE WEB-THEME DECOUPLE (the field: "bolt in
+     *  light mode has fine dark and light mode in webpage. But bolt in
+     *  dark mode has the dark text on dark background issue in webpage
+     *  light mode" — the browser's OWN skin decides the web content's
+     *  theme). THE CORPSE: webDark() followed the skin (unset ==
+     *  isDark()) — bolt-dark forced the night-config + the dark engine
+     *  onto EVERY natively-light page (the TDS dark-on-dark residue:
+     *  scheme renderer=1 on a light page). THE LAW: the web content's
+     *  theme is INDEPENDENT of the UI skin — unset reads LIGHT for every
+     *  site; dark web content comes from the EXPLICIT global web-dark
+     *  toggle (Appearance) or the per-site "dark" override, never from
+     *  the skin. The master-switch reset (resetWebDarkOverride) keeps
+     *  its own law: a mode flip clears a forgotten explicit pin so the
+     *  decoupled default owns the content again. */
+    public boolean webDark() { return has("webDark") ? b("webDark", false) : false; }
     /** v1.4.37-beta27 (P2) — THE MASTER-SWITCH RESET (the field corpse:
      *  "the dark mode to light mode switch don't properly take place
      *  even after I restart bolt"). THE CORPSE: webDark() honors an

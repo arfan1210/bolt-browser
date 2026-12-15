@@ -1018,6 +1018,8 @@ object VoiceWasm {
                 Diag.log(a, "voice decode ms="
                         + (android.os.SystemClock.elapsedRealtime() - t0)
                         + " audio=" + String.format("%.1f", secs) + "s"
+                        + " tokens=" + (s.trim().split(Regex("\\s+"))
+                                .count { it.isNotEmpty() })
                         + " len=" + s.trim().length)
             } catch (_: Throwable) {}
             done(s)
@@ -1294,6 +1296,23 @@ object VoiceWasm {
             rec = null
             val pcm: ByteArray
             synchronized(buf) { pcm = buf.toByteArray() }
+            // v1.4.37-beta36 (P6) — THE CAPTURE VERDICT (the stage/timing
+            // breakdown: the stop names its numbers so a slow/broken
+            // session is attributable to a STAGE — the brief's own diag
+            // spec). verdict=short (<0.3 s), gate (no speech seen — the
+            // honest no-burn), speech (the decode rides).
+            val verdict: String
+            if (pcm.size < 16_000 * 2 * 3 / 10) verdict = "short"
+            else if (!speechSeen) verdict = "gate"
+            else verdict = "speech"
+            try {
+                Diag.log(awakeCtx, "voice capture sr=16000"
+                        + " secs=" + String.format("%.1f", pcm.size / 32000.0)
+                        + " frames=" + (pcm.size / 2)
+                        + " peak=" + peakRms.toInt()
+                        + " floor=" + noiseFloor.toInt()
+                        + " verdict=" + verdict)
+            } catch (_: Throwable) {}
             if (pcm.size < 16_000 * 2 * 3 / 10) return null   // <0.3 s
             // v1.4.37-beta35 (P3) — THE GATE-NULL DIAG (the same field's
             // evidence law): a null answer is never silent again — the
@@ -1301,12 +1320,6 @@ object VoiceWasm {
             // the device, and the next "no text" log tells whether the
             // gate (peak~floor = a dead mic gate) or the decode owned it.
             if (!speechSeen) {
-                try {
-                    Diag.log(awakeCtx, "voice gate-null secs="
-                            + String.format("%.1f", pcm.size / 32000.0)
-                            + " peak=" + peakRms.toInt()
-                            + " floor=" + noiseFloor.toInt())
-                } catch (_: Throwable) {}
                 return null   // the noise gate: no decode burn
             }
             val trimmed = trimSpeech(pcm)

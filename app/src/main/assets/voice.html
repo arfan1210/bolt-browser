@@ -63,6 +63,12 @@ window.__reset = function () {
   window.__boltLiveBusy = false;
 };
 
+// v1.4.37-beta36 (P6) — THE PIPE WARMUP (pre-module stub): Kotlin's
+// prewarmHost may call this BEFORE the ES module lands; the real warmup
+// (the module half below) replaces it when the module resolves. Calling
+// the stub is a harmless no-op.
+window.__warmup = function () {};
+
 // v1.4.37-beta30 (P6) — THE LIVE-CAPTION HALF: Kotlin pushes a snapshot's
 // chunks through __livePush then fires __live; the page decodes the
 // audio-so-far on the SAME pipe and hands the partial transcript back
@@ -145,8 +151,35 @@ var pipe = null;
 
 window.__reset = function () {
   window.__boltChunks.length = 0;
-  pipe = null;
+  // v1.4.37-beta36 (P6) — THE PIPE SURVIVES THE RESET (the per-utterance
+  // re-init corpse: a fresh job that found a pending one used to null the
+  // PIPE here — the next decode REBUILT the whole wasm session + model
+  // load, seconds on a slow device, the "extremely slow" field read; the
+  // pipe is the expensive object and it is NEVER the thing to reset — the
+  // pending flag is).)
   window.__boltPending = false;
+};
+
+// v1.4.37-beta36 (P6) — THE REAL PIPE WARMUP (module scope: pipeline and
+// pipe live here): Kotlin's prewarmHost calls this the moment the sheet
+// opens — the pipeline (the wasm session + the model) builds while the
+// user is STILL SPEAKING, so the first Done tap pays neither the library
+// cold path nor the session build. Idempotent; race-safe with __voice
+// (the pipe variable IS the promise while building).
+window.__warmup = function () {
+  try {
+    if (window.__boltWarm) return;
+    window.__boltWarm = 1;
+    if (!pipe && !window.__boltPending) {
+      pipe = pipeline('automatic-speech-recognition',
+          '%%BOLTVOICEMODEL%%', { dtype: 'q8', device: 'wasm' })
+        .then(function (t) {
+          pipe = t;
+          try { window.BoltVoice.stage('pipe-warm'); } catch (e) {}
+          return t;
+        });
+    }
+  } catch (e) {}
 };
 
 // v1.4.37-beta30 (P6) — THE LIVE DECODE (module half): decode the
@@ -199,6 +232,12 @@ window.__voice = function (dataLen) {
     try { window.BoltVoice.fail('' + (e && e.message ? e.message : e)); } catch (er) {}
   });
 };
+
+// v1.4.37-beta36 (P6) — THE AUTO-WARM: the module landing IS the warmup
+// door (Kotlin's prewarmHost builds this page while the user still speaks;
+// the classic-half stub could not warm — pipeline lives only in THIS
+// scope). The pipe builds NOW; the first Done tap decodes on a warm pipe.
+try { window.__warmup(); } catch (e) {}
 </script>
 </body>
 </html>

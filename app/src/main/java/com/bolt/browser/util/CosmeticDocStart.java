@@ -145,29 +145,32 @@ public final class CosmeticDocStart {
     }
 
     // ------------------------------------------------------------ v1.4.37-beta35 (P2)
-    // THE TRANSFER-AD DEFUSER (the field: "the adblock still does not skip
-    // the 5 second waiting and I have to press the skip button manually
-    // still. Desktop ublock skips the wait and auto skips entirely").
-    // WHY A DEDICATED PAYLOAD: the beta33/beta34 legs rode the ENGINE's
-    // scriptlet collection (+js(prevent-setinterval, autoCloseTime)) —
-    // a channel that depends on the engine being WARM when the page's
-    // family arms (the cold-start race the beta34 warm sweep patched,
-    // but the field still watches the countdown tick). THE LAW: the
-    // defuser rides the SAME document-start registration but is built
-    // WITHOUT THE ENGINE — a pure static string for the send-anywhere
-    // family, armed even on a stone-cold engine, immune to every warm-up
-    // race there is. THE MECHANIC (uBlock's own state, twice over):
-    //   (a) the TIMER KILL — any setInterval/setTimeout whose function
-    //       source mentions the countdown arrow (autoCloseTime) dies at
-    //       registration: the skip row never renders, the countdown
-    //       never ticks;
-    //   (b) THE OVERLAY SWEEP — a bounded 60 s watcher force-removes the
-    //       .TransferAd overlay at first sight (the ad mounts on user
-    //       action, long after this script ran) and clicks any
-    //       skip/complete control it finds — whatever timer actually
-    //       drives the wait (a different chunk, a renamed class), the
-    //       overlay never gates the transfer.
-
+    // v1.4.37-beta36 (P1) — THE TRANSFER-AD COMPLETION SPOOF (the field:
+    // "Send anywhere now fails to send or receive files as the ad to allow
+    // me to move on does not load at all. Even with shield off").
+    //
+    // THE CORPSE (beta35's own defuser): it armed with NO shield gate (it
+    // broke the transfer even shield-OFF) and its MECHANIC was
+    // timer-kill + force-remove: a KILLED countdown can never reach
+    // autoCloseTime -> onComplete NEVER fires -> the ad-gated transfer
+    // STALLS forever (the exact field corpse).
+    //
+    // THE LIVE-BUNDLE TRUTH (read from the live send-anywhere index JS,
+    // 2026-12-15): the unlock is window.dawin3.initAd({callback:
+    // {onAdVideoComplete: this.onComplete, ...}}) — the page's own
+    // ad-completion callback chain, and with the shield ON the dawin
+    // script itself never loads (the tunnel refuses vplayer.dawin.tv),
+    // so nothing ever calls it. THE SPOOF (uBlock's ad-gate bypass,
+    // deterministic): (a) a pre-page window.dawin3 stub whose initAd
+    // answers onAdVideoComplete INSTANTLY; (b) a script-load spoof — the
+    // blocked ad-player <script>'s 'load' listener can never fire, so it
+    // runs NOW (the page's own displayDawin chain reaches the stub);
+    // (c) THE INSTANCE BELT — if a .TransferAd still lives, the React
+    // fiber walk from the live DOM node calls the component's own
+    // onComplete() (no DOM removal, no timer kill — the page's own
+    // unlock, invoked early). The caller gates the whole payload behind
+    // the shield: shield-OFF arms NOTHING (the real ad loads and
+    // completes on its own — the honest path).
     /** the send-anywhere TransferAd family (the hosts the defuser rides). */
     private static final String[] TRANSFER_AD_FAMILY = {
             "send-anywhere.com", "realtimesender.com", "sendanywhere.com" };
@@ -179,36 +182,29 @@ public final class CosmeticDocStart {
         return false;
     }
 
-    /** v1.4.37-beta35 (P2) — the defuser payload (its own IIFE + its own
-     *  __boltTa guard, independent of the cosmetic pass's marker so a
-     *  re-registration of the full payload never skips the defuser's
-     *  first run on a cold-armed document). Empty string never — the
-     *  family check is the caller's. */
+    /** v1.4.37-beta36 (P1) — the spoof payload (its own IIFE + its own
+     *  __boltTa guard). Its own IIFE + its own guard so a re-registration
+     *  never skips the first run on a cold-armed document. Empty string
+     *  never — the family check is the caller's. */
     public static String transferAdDefuserJs() {
-        return "(function(){try{"
-                + "if(window.__boltTa)return;window.__boltTa=1;"
-                + "var N='autoclosetime';"
-                + "var oi=window.setInterval,ot=window.setTimeout;"
-                + "window.setInterval=function(f,ms){try{"
-                + "if(String(f).toLowerCase().indexOf(N)>=0)return 0;}catch(e){}"
-                + "return oi(f,ms);};"
-                + "window.setTimeout=function(f,ms){try{"
-                + "if(String(f).toLowerCase().indexOf(N)>=0)return 0;}catch(e){}"
-                + "return ot(f,ms);};"
-                + "function kill(){try{"
-                + "var els=document.querySelectorAll('.TransferAd,[class*=\\\"TransferAd\\\"],[class*=\\\"transferad\\\"]');"
-                + "for(var i=0;i<els.length;i++){var e=els[i];"
-                + "try{var sk=e.querySelector('[class*=\"skip\" i],[class*=\"complete\" i],button');"
-                + "if(sk)sk.click();}catch(x){}"
-                + "try{e.parentNode&&e.parentNode.removeChild(e);}catch(x){}}"
-                + "}catch(e){}}"
-                + "try{if(document.readyState==='loading'){"
-                + "document.addEventListener('DOMContentLoaded',"
-                + "function(){try{ot(kill,0);}catch(e){}},true);"
-                + "}else kill();}catch(e){}"
-                + "var c=0;var iv=oi(function(){try{kill();}catch(e){}"
-                + "if(++c>=120){try{window.clearInterval(iv);}catch(e){}}},500);"
-                + "}catch(e){}})();";
+        return "(function(){try{\nif(window.__boltTa)return;window.__boltTa=1;\nvar lg=function(l){try{window.Bolt&&Bolt.sjSpo" +
+                "of&&Bolt.sjSpoof(l);}catch(e){}};\nif(!window.dawin3){window.dawin3={\n  initAd:function(c){try{\n    var cb=(" +
+                "c&&c.callback)||{};\n    if(cb.onAdVideoComplete){lg('initad');cb.onAdVideoComplete();}\n    else if(cb.onComp" +
+                "lete){lg('initad');cb.onComplete();}\n    else if(cb.onAdError){try{cb.onAdError();}catch(x){}}\n  }catch(e){}" +
+                "},\n  startAd:function(){}\n};}\ntry{\n  var HSE=window.HTMLScriptElement&&window.HTMLScriptElement.prototype;" +
+                "\n  if(HSE&&HSE.addEventListener){\n    var oa=HSE.addEventListener;\n    HSE.addEventListener=function(t,f){\n" +
+                "      try{\n        if(t==='load'&&typeof f==='function'&&this&&this.src\n           &&/dawin\\.tv|vplayer/i.t" +
+                "est(String(this.src))){\n          lg('script');\n          try{f.call(this,{target:this,type:'load'});}catch(" +
+                "x){}\n          return;\n        }\n      }catch(e){}\n      return oa.apply(this,arguments);\n    };\n  }\n}c" +
+                "atch(e){}\nfunction uk(){\n  try{\n    var els=document.querySelectorAll('.TransferAd,[class*=\"TransferAd\"]'" +
+                ");\n    var any=els.length>0;\n    for(var i=0;i<els.length;i++){\n      var e=els[i],done=false;\n      for(v" +
+                "ar k in e){\n        if(k.indexOf('__react')!==0)continue;\n        var f=e[k];\n        if(!f||!f.return)cont" +
+                "inue;\n        for(var h=0;h<16&&f;h++){\n          if(f.stateNode&&typeof f.stateNode.onComplete==='function'" +
+                "){\n            try{lg('fiber');f.stateNode.onComplete();}catch(x){}\n            done=true;break;\n          " +
+                "}\n          f=f.return;\n        }\n        if(done)break;\n      }\n    }\n    if(!uk.said&&any){uk.said=1;l" +
+                "g('gate=open');}\n  }catch(e){}\n}\nvar n=0;\ntry{\n  var biv=window.setInterval(function(){\n    try{uk();}ca" +
+                "tch(x){}\n    if(++n>=24){try{window.clearInterval(biv);}catch(x){}}\n  },2500);\n}catch(e){}\n}catch(e){}})()" +
+                ";";
     }
 
     /**

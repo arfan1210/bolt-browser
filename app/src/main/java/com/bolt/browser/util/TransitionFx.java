@@ -80,9 +80,19 @@ public final class TransitionFx {
 
     /** v1.4.37-beta20 (P2) — THE FINER-DUST CAPS (twice the samples of the
      *  beta19 round; each grain rides ~half the cell — the maintainer's
-     *  "make the disintegrated particles smaller"). */
-    private static final int SHEET_CAP = 1440;
-    private static final int BAR_CAP = 560;
+     *  "make the disintegrated particles smaller").
+     *  v1.4.37-beta36 (P7) — THE PARTICLE DIET (the field: "this beta
+     *  feels a lot more sluggish and slower in switching menus"): the
+     *  caps climbed to 1440/560 and the field log read `snap sheet
+     *  parts=1510` — 1510 drawCircle calls per animator FRAME for 700 ms
+     *  (~63 K circles per close, twice per fling for the bars) on a
+     *  low-end GPU. THE LAW: sheets 480, bars 200 (the dust reads the same
+     *  at 60 fps — the eye cannot track >400 moving grains), the sheet
+     *  storm shortens 700 -> 500 ms, and the SCROLL-hide bar dust retired
+     *  entirely this round (BrowserActivity.hideSlideRun — the lingering
+     *  artifacts + the armed/skip churn). */
+    private static final int SHEET_CAP = 480;
+    private static final int BAR_CAP = 200;
 
     private TransitionFx() {}
 
@@ -235,7 +245,7 @@ public final class TransitionFx {
                         "snap sheet parts=" + ps.size()
                                 + " cls=" + anchor.getClass().getSimpleName());
             } catch (Throwable ignored) {}
-            runSnap(host, anchor, ps, 700L, () -> {
+            runSnap(host, anchor, ps, 500L, () -> {
                 try { d.dismiss(); } catch (Throwable ignored) {}
             }, keep[0]);
             anchor.setVisibility(View.INVISIBLE);

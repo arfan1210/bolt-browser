@@ -3964,6 +3964,15 @@ public class BrowserActivity extends AppCompatActivity {
         } catch (Throwable ignored) {}
     }
 
+    /** v1.4.37-beta36 (P7) — the MAX twin (the slowest stage tracker): the
+     *  session summary's slowestNavStage evidence — max, not sum. */
+    private void statMax(String k, long v) {
+        try {
+            Long cur = sessionStats.get(k);
+            if (cur == null || v > cur) sessionStats.put(k, v);
+        } catch (Throwable ignored) {}
+    }
+
     /** the gesture frame-time samples (the Choreographer sampler; the
      *  percentiles compute off-main at summary time). v1.4.37-beta4
      *  (2026-12-02, the suite corpse): the sampler armed WHILE RESUMED —
@@ -4066,6 +4075,12 @@ public class BrowserActivity extends AppCompatActivity {
                 kv.put("ftP50", String.valueOf(pp[0]));
                 kv.put("ftP95", String.valueOf(pp[1]));
             }
+            // v1.4.37-beta36 (P7) — THE SESSION HEALTH EXTENSION (the
+            // standing layer's ask: the summary carries the inj volume, the
+            // slowest nav stages, the bar/IME churn — "sluggish" becomes
+            // numbers, comparable across betas; barToggles/imeInsetChg are
+            // statAdd-bumped at the source sites, inj/injBytes/
+            // slowCommit/slowFinish at the perf nav line).
             com.bolt.browser.util.Diag.log(this,
                     com.bolt.browser.util.DiagSummary.sessionLine(kv));
             sessionStats.clear();   // the next summary covers the NEXT session
@@ -6591,22 +6606,53 @@ public class BrowserActivity extends AppCompatActivity {
      *  focused WebView's picker (Chrome's own login-field behavior; the
      *  diag names each ask so the next field log tells whether the
      *  framework even saw the WebView — the af structure lines from
-     *  BoltWeb's overrides prove the opt-in reached it). */
+     *  BoltWeb's overrides prove the opt-in reached it).
+     *  v1.4.37-beta36 (P3) — THE NEGATIVE PROBE LAW (the field: "the
+     *  google password fill up does not even show up anymore" — the
+     *  beta35 log had ZERO af request lines): the ask used to log ONLY
+     *  inside its success branch (afm != null && t.web != null) — a null
+     *  AutofillManager or a missing tab died in SILENCE, the exact blind
+     *  spot. The ladder now names every rung: fired=1 svc=0|1, or
+     *  fired=0 + the reason (no-afm | no-tab | api<26) — absence is
+     *  diagnosable from the next field log. */
     protected void requestSystemAutofill(String why) {
         try {
-            if (android.os.Build.VERSION.SDK_INT < 26) return;
+            if (android.os.Build.VERSION.SDK_INT < 26) {
+                try {
+                    com.bolt.browser.util.Diag.log(this,
+                            "af request fired=0 why=" + why + " reason=api<26");
+                } catch (Throwable ignored) {}
+                return;
+            }
             android.view.autofill.AutofillManager afm =
                     getSystemService(android.view.autofill.AutofillManager.class);
             Tab t = activeTab();
-            if (afm != null && t != null && t.web != null) {
-                afm.requestAutofill(t.web);
+            if (afm == null) {
                 try {
                     com.bolt.browser.util.Diag.log(this,
-                            "af request why=" + why + " svc="
-                                    + (afm.hasEnabledAutofillServices() ? 1 : 0));
+                            "af request fired=0 why=" + why + " reason=no-afm");
                 } catch (Throwable ignored) {}
+                return;
             }
-        } catch (Throwable ignored) {}
+            if (t == null || t.web == null) {
+                try {
+                    com.bolt.browser.util.Diag.log(this,
+                            "af request fired=0 why=" + why + " reason=no-tab");
+                } catch (Throwable ignored) {}
+                return;
+            }
+            afm.requestAutofill(t.web);
+            try {
+                com.bolt.browser.util.Diag.log(this,
+                        "af request fired=1 why=" + why + " svc="
+                                + (afm.hasEnabledAutofillServices() ? 1 : 0));
+            } catch (Throwable ignored) {}
+        } catch (Throwable t) {
+            try {
+                com.bolt.browser.util.Diag.log(this,
+                        "af request fired=0 why=" + why + " reason=threw");
+            } catch (Throwable ignored) {}
+        }
     }
 
     // ------------------------------------------------------------ v1.4.28 the autofill auth gate
@@ -7603,7 +7649,25 @@ public class BrowserActivity extends AppCompatActivity {
      *  profile gives it its own cookie jar: log account A into a container-1
      *  tab, account B into a container-2 tab, and both stay signed in side
      *  by side (the field's exact productivity ask). A toast names the
-     *  container so the rotation is legible. */
+     *  container so the rotation is legible.
+     *  v1.4.37-beta36 (P9) — THE FRESH-OR-COPY ASK (the field: "make it
+     *  ask if I want a fresh container or a copy of the main browser. If I
+     *  choose a copy of the main browser, keep its cookies in the new
+     *  container so that I don't have to log in to any accounts again. But
+     *  still since they are in different containers, switching active
+     *  account in the container tab should not change the account in the
+     *  main tabs"): FRESH = the old behavior (an empty jar); COPY-MAIN
+     *  clones the DEFAULT profile's cookies for every host the user has
+     *  actually visited (the live tabs' own back-forward histories — the
+     *  honest visited set) into the container's OWN jar via the
+     *  androidx.webkit Profile.getCookieManager() (vendored 1.14 carries
+     *  it — VERIFIED against the live AAR's class descriptors this
+     *  session). The clone is session-scoped at worst (the public
+     *  getCookie() answer carries no expiry attributes) — the logins ride
+     *  within the process; a re-open of the same container re-clones. The
+     *  ISOLATION is the profile's own: whatever the user does in the
+     *  container NEVER writes the main jar (the isolation the field
+     *  asked for by name). */
     protected void openNextContainerTab() {
         try {
             int maxLive = 0;
@@ -7613,22 +7677,137 @@ public class BrowserActivity extends AppCompatActivity {
                     if (t != null && t.profileId > maxLive) maxLive = t.profileId;
                 }
             }
-            int next = maxLive >= 5 ? 1 : maxLive + 1;
-            int at = Math.max(0, tm.active);
-            Tab t = tm.newTabAt(at + 1);
-            if (t == null) return;
-            t.profileId = next;
-            t.isHome = true;
-            tm.scheduleSave();
-            showTab(at + 1);
-            Fx.toast(this, "Container " + next
-                    + " — its own cookies; log into a different account here");
-            try {
-                com.bolt.browser.util.Diag.log(this, "container open n=" + next);
-            } catch (Throwable ignored) {}
+            final int next = maxLive >= 5 ? 1 : maxLive + 1;
+            com.bolt.browser.util.Ui.choiceSheet(this, "Container " + next,
+                    new String[]{
+                            "Fresh — an empty cookie jar",
+                            "Copy of main — your logins carried over"
+                    }, -1, pick -> {
+                        if (pick < 0) return;
+                        openContainerTab(next, pick == 1);
+                    });
         } catch (Throwable t) {
             try { Fx.toast(this, "Couldn't open a container tab"); } catch (Throwable ignored) {}
         }
+    }
+
+    /** v1.4.37-beta36 (P9) — the container's own opener (the ask's chosen
+     *  leg): [copyMain] clones the default jar's cookies for the visited
+     *  hosts into the container's own jar after the tab + profile exist. */
+    protected void openContainerTab(int n, boolean copyMain) {
+        try {
+            int at = Math.max(0, tm.active);
+            Tab t = tm.newTabAt(at + 1);
+            if (t == null) return;
+            t.profileId = n;
+            t.isHome = true;
+            tm.scheduleSave();
+            showTab(at + 1);
+            Fx.toast(this, "Container " + n
+                    + (copyMain ? " — main logins copied, isolated from now on"
+                                : " — its own cookies; log into a different account here"));
+            try {
+                com.bolt.browser.util.Diag.log(this, "container open n=" + n
+                        + " mode=" + (copyMain ? "copy" : "fresh"));
+            } catch (Throwable ignored) {}
+            if (copyMain) cloneMainCookiesIntoContainer(n);
+        } catch (Throwable t) {
+            try { Fx.toast(this, "Couldn't open a container tab"); } catch (Throwable ignored) {}
+        }
+    }
+
+    /** v1.4.37-beta36 (P9) — THE COPY-MAIN COOKIE CLONE: reads the DEFAULT
+     *  jar's cookie lines for every host the user actually visited (the
+     *  live tabs + their back-forward histories — the honest set) and
+     *  writes them into the CONTAINER profile's own CookieManager. Privacy
+     *  law: host names never ride the diag (the count does). Degrades
+     *  honestly (a diag line names the reason) when the profile cookie
+     *  manager is unavailable on the device's WebView build. */
+    protected void cloneMainCookiesIntoContainer(int n) {
+        final String profileName = "bolt-container-" + n;
+        new Thread(() -> {
+            int copied = 0;
+            String verdict = "ok";
+            try {
+                // 1. the visited-host set: every live tab's url + its
+                // back-forward list entries (base domains only)
+                java.util.HashSet<String> hosts = new java.util.HashSet<>();
+                try {
+                    synchronized (tm.tabs) {
+                        for (int i = 0; i < tm.tabs.size(); i++) {
+                            Tab t = tm.tabs.get(i);
+                            if (t == null || t.url == null) continue;
+                            hosts.add(Fx.hostOf(t.url));
+                            if (t.web != null) {
+                                try {
+                                    android.webkit.WebBackForwardList hl =
+                                            t.web.copyBackForwardList();
+                                    for (int k = 0; k < hl.getSize(); k++) {
+                                        android.webkit.WebHistoryItem it =
+                                                hl.getItemAtIndex(k);
+                                        if (it != null) hosts.add(Fx.hostOf(it.getUrl()));
+                                    }
+                                } catch (Throwable ignored) {}
+                            }
+                        }
+                    }
+                } catch (Throwable ignored) {}
+                hosts.remove(null); hosts.remove("");
+                // 2. the container's OWN cookie manager (the per-profile
+                //    API the vendored androidx.webkit 1.14 carries).
+                //    getOrCreate: a container tab opened on HOME has not
+                //    built its WebView yet (no setProfile run) — the
+                //    clone itself creates the named profile; the later
+                //    container WebView attaches to the SAME one by name.
+                android.webkit.CookieManager dst = null;
+                try {
+                    androidx.webkit.ProfileStore ps =
+                            androidx.webkit.ProfileStore.getInstance();
+                    androidx.webkit.Profile prof = ps == null
+                            ? null : ps.getOrCreateProfile(profileName);
+                    dst = prof == null ? null : prof.getCookieManager();
+                } catch (Throwable t) { dst = null; }
+                if (dst == null) { verdict = "no-profile-cookie-manager"; }
+                else {
+                    // 3. the clone: read the default jar per host, write into
+                    //    the container's own jar (getCookie answers the cookie
+                    //    header line; setCookie plants it for the host)
+                    android.webkit.CookieManager src =
+                            android.webkit.CookieManager.getInstance();
+                    for (String h : hosts) {
+                        try {
+                            if (h == null || h.isEmpty()) continue;
+                            String base = Fx.baseDomain(h);
+                            for (String hh : new String[]{h, base}) {
+                                if (hh == null || hh.isEmpty()) continue;
+                                String cookies = src.getCookie("https://" + hh + "/");
+                                if (cookies == null || cookies.isEmpty()) continue;
+                                for (String c : cookies.split(";")) {
+                                    String one = c.trim();
+                                    if (one.isEmpty()) continue;
+                                    dst.setCookie("https://" + hh + "/", one);
+                                    copied++;
+                                }
+                            }
+                        } catch (Throwable ignored) {}
+                    }
+                    try { dst.flush(); } catch (Throwable ignored) {}
+                    verdict = "ok";
+                }
+            } catch (Throwable t) { verdict = "threw"; }
+            final int n2 = copied;
+            final String v2 = verdict;
+            ui.post(() -> {
+                try {
+                    com.bolt.browser.util.Diag.log(this, "container mode=copy"
+                            + " cookies=" + n2 + " isolated=1 verdict=" + v2);
+                    if ("ok".equals(v2) && n2 > 0) {
+                        Fx.toast(this, "Carried " + n2
+                                + " cookies into container " + n);
+                    }
+                } catch (Throwable ignored) {}
+            });
+        }, "bolt-cookie-clone").start();
     }
 
     /** v1.4.37-beta34 (P4) — THE EXIT: the pair container unmounts, both
@@ -9137,9 +9316,19 @@ public class BrowserActivity extends AppCompatActivity {
      *  deltas entirely, and no two toggles may land closer than 350 ms. */
     protected long insetSettleUntil = 0L;
     protected long lastBarToggleAt = 0L;
+    /** v1.4.37-beta36 (P5) — the session's scroll-driven bar toggles (the
+     *  churn counter: the diag line + the session summary both read it —
+     *  "aggressive" becomes a number, comparable across betas). */
+    protected int barToggles = 0;
     /** v1.4.37-beta35 (P5) — the last IME-churn diag stamp (the probe's
-     *  dedupe). */
+     *  dedupe). v1.4.37-beta36 (P4): the dedupe is 150 ms now (a
+     *  per-keystroke burst must be visible; only pure duplicates
+     *  throttle). */
     protected long lastImeInsetChgAt = 0L;
+    /** v1.4.37-beta36 (P4) — THE MID-IME HOLD: true while a padding change
+     *  waits for the IME to leave (applyContentInsets refused it mid-IME);
+     *  the first post-IME call releases it and lands the change. */
+    protected boolean imeInsetHold = false;
 
     /** v1.3.43: the content insets FOLLOW the bars. The v1.3.33-42 layout
      *  kept the bar-height padding when the bars scrolled away, leaving two
@@ -9208,17 +9397,53 @@ public class BrowserActivity extends AppCompatActivity {
             // transition is the law working; a BURST of these WHILE the IME
             // holds the window is the corpse itself (the next field log's
             // decisive evidence — which caller, which cadence).
-            try {
-                if (keyboardOpen()) {
+            // v1.4.37-beta36 (P4) — THE MID-IME HOLD: any padding change
+            // while the IME holds the window is DEFERRED now — the WebView
+            // NEVER resizes mid-IME (the kbBar hide, a scroll-driven toggle
+            // landing while typing, the field-jump page scrolls — the whole
+            // restart class dies at the ONE method that owns the resize).
+            // The probe now logs EVERY change (the 1.5 s dedupe retired —
+            // a per-keystroke burst must be VISIBLE), throttled only
+            // 150 ms against pure duplicates.
+            boolean imeHolds = false;
+            try { imeHolds = keyboardOpen() && customView == null; } catch (Throwable t) {}
+            if (imeHolds) {
+                // v1.3.89 exception: the fullscreen IME pad is the composer's
+                // own lifeline (blind typing) — it rides even mid-IME (the
+                // fullscreen window never resizes for the IME; this pad is
+                // not a resize competitor).
+                if (fsKbBottom <= 0) {
+                    imeInsetHold = true;
+                    statAdd("imeInsetChg", 1);
                     long nowMs = android.os.SystemClock.uptimeMillis();
-                    if (nowMs - lastImeInsetChgAt > 1500L) {
+                    if (nowMs - lastImeInsetChgAt > 150L) {
                         lastImeInsetChgAt = nowMs;
-                        com.bolt.browser.util.Diag.log(this, "ime inset-chg "
+                        com.bolt.browser.util.Diag.log(this, "ime inset-hold "
                                 + curT + "/" + curB + "->" + tp + "/" + bp
                                 + " kbBar=" + kbBarHidden + " bars=" + barsShown);
                     }
+                    return;   // the padding change lands when the IME leaves
                 }
-            } catch (Throwable ignored) {}
+            } else {
+                // the IME is gone: a held change releases NOW (this same
+                // call carries it)
+                if (imeInsetHold) {
+                    imeInsetHold = false;
+                    statAdd("imeInsetChg", 1);
+                    try {
+                        com.bolt.browser.util.Diag.log(this, "ime inset-release "
+                                + curT + "/" + curB + "->" + tp + "/" + bp);
+                    } catch (Throwable ignored) {}
+                }
+                long nowMs = android.os.SystemClock.uptimeMillis();
+                if (nowMs - lastImeInsetChgAt > 150L) {
+                    lastImeInsetChgAt = nowMs;
+                    statAdd("imeInsetChg", 1);
+                    com.bolt.browser.util.Diag.log(this, "ime inset-chg "
+                            + curT + "/" + curB + "->" + tp + "/" + bp
+                            + " kbBar=" + kbBarHidden + " bars=" + barsShown);
+                }
+            }
             if (insetAnim != null) { insetAnim.cancel(); insetAnim = null; }
             // v1.3.76: the settle window — a resize echo still lands once and
             // bar logic must not hear it
@@ -10121,39 +10346,20 @@ public class BrowserActivity extends AppCompatActivity {
                 View tg2 = findViewById(R.id.top_group);
                 View bb2 = findViewById(R.id.bottombar);
                 boolean flip2 = urlBarAtBottom();
-                // v1.4.37-beta19 (P1) — THE SNAP-BARS ARM (the
-                // maintainer's ask: "while scrolling the toolbars
-                // disintegrate animation"): when the transition
-                // pref says Snap, the bars' pixels turn to dust and
-                // the translations snap away beneath it (no slide
-                // to fight the particles). The dust rides the SAME
-                // ghost-kill beat — the inset already landed covered.
-                if (com.bolt.browser.util.TransitionFx.isSnap(
-                        BrowserActivity.this)
-                        && com.bolt.browser.util.Motion.enabled(
-                                BrowserActivity.this)) {
-                    com.bolt.browser.util.TransitionFx.snapBars(tg2, bb2, () -> {
-                        try {
-                            if (tg2 != null) {
-                                float off = tg2.getHeight();
-                                if (off == 0f) off = Fx.dp(BrowserActivity.this, 62);
-                                tg2.setTranslationY(flip2 ? off : -off);
-                            }
-                            if (bb2 != null) {
-                                float off = bb2.getHeight();
-                                if (off == 0f) off = Fx.dp(BrowserActivity.this, 56);
-                                bb2.setTranslationY(flip2 ? -off : off);
-                            }
-                            View shS = findViewById(R.id.dl_shelf);
-                            if (shS != null && shS.getVisibility() == View.VISIBLE) {
-                                float soff = shS.getHeight();
-                                if (soff == 0f) soff = Fx.dp(BrowserActivity.this, 56);
-                                shS.setTranslationY(soff);
-                            }
-                        } catch (Throwable ignored) {}
-                    });
-                    return;
-                }
+                // v1.4.37-beta36 (P5) — THE SCROLL-HIDE DUST RETIREMENT (the
+                //  field: "the toolbars vanishing seems to have some bug… I
+                //  feel it hiding and unhiding aggressively and not smoothly
+                //  with some artifacts staying longer than others so a
+                //  disturbance in immersion"): the dust WAS the lingering
+                //  artifact — the particle storm outlives the 70 ms slide by
+                //  350+ ms, and every scroll bounce re-armed it (the armed /
+                //  skip-cooldown churn the field log shows 10x per minute:
+                //  two bitmap captures + two particle storms per fling on the
+                //  GPU). THE LAW: a scroll-driven hide rides ONE animated
+                //  beat — the covered inset + the single eased slide, no
+                //  raster, no particles (the Snap pref still owns the
+                //  sheet/menu closes, where the wipe reads against a still
+                //  page — never mid-fling).
                 long barMs = com.bolt.browser.util.Motion.ms(
                         BrowserActivity.this, 70L);
                 // the Motion-Off tier: snap the bars away exactly
@@ -10303,15 +10509,30 @@ public class BrowserActivity extends AppCompatActivity {
                 } else if (Math.abs(scrollDeltaSinceBar) > Fx.dp(this, 200)) {
                     scrollDeltaSinceBar = 0;
                 }
-            } else if (!barsShown && scrollDeltaSinceBar < -Fx.dp(this, 6)) {
+            } else if (!barsShown && scrollDeltaSinceBar < -Fx.dp(this, 10)) {
                 // v1.3.47: 12dp -> 6dp — the bars return at the first hint
                 // of an upward flick (field: "appear even faster").
+                // v1.4.37-beta36 (P5) — 6dp -> 10dp (THE CALMER HYSTERESIS:
+                // the v1.3.47-era thresholds — 4dp hide / 6dp show — armed a
+                // toggle on every finger wobble and scroll-bounce echo,
+                // the "hiding and unhiding aggressively" the field reads;
+                // the toggles now need DECIDED intent, and the one-beat slide
+                // (no dust) makes each arrival legible).
                 // v1.3.51: the SHOW runs BEFORE the find/tts overlay gate —
                 // those overlays ANCHOR to the bars, so showing is always
                 // safe; the old shared early-return could strand the bars
                 // behind an overlay flag that outlived its UI (the
                 // "refuses to appear back" field report).
                 scrollDeltaSinceBar = 0;
+                // v1.4.37-beta36 (P5) — THE TOGGLE DIAG: every scroll-driven
+                // toggle names its trigger + the beat + the running count
+                // (the churn is countable now, not a feel).
+                barToggles++;
+                statAdd("barToggles", 1);
+                try {
+                    com.bolt.browser.util.Diag.log(this, "bars trigger=show"
+                            + " insetDelay=scroll-idle animate=1 toggles=" + barToggles);
+                } catch (Throwable ignored) {}
                 // v1.4.37-beta33 (P5b) — the scroll-up SHOW rides the same
                 // DEFERRED-INSET law as the hide (no mid-fling WebView
                 // shrink — the last "flash of the white rectangle while
@@ -10320,13 +10541,23 @@ public class BrowserActivity extends AppCompatActivity {
             } else if (findbar.getVisibility() == View.VISIBLE
                     || ttsbar.getVisibility() == View.VISIBLE) {
                 return;   // never HIDE while an anchored overlay is open
-            } else if (barsShown && scrollDeltaSinceBar > Fx.dp(this, 4)
-                    && scrollY > Fx.dp(this, 8)) {
+            } else if (barsShown && scrollDeltaSinceBar > Fx.dp(this, 10)
+                    && scrollY > Fx.dp(this, 24)) {
                 // v1.3.43: 12dp -> 8dp accumulate + 24dp -> 12dp depth.
                 // v1.3.47 field: 8dp -> 4dp accumulate, 12dp -> 8dp depth —
-                // hide the instant the finger means it; the depth gate now
-                // only excludes the top sliver (rubber-band overscroll).
+                // hide the instant the finger means it.
+                // v1.4.37-beta36 (P5) — 4dp -> 10dp + 8dp -> 24dp (THE CALMER
+                // HYSTERESIS — the field's "hiding and unhiding aggressively"
+                // was these two thresholds firing on every wobble; the depth
+                // gate reads as intent again, and the cover beat + the eased
+                // slide carry the ONE-beat exit).
                 scrollDeltaSinceBar = 0;
+                barToggles++;
+                statAdd("barToggles", 1);
+                try {
+                    com.bolt.browser.util.Diag.log(this, "bars trigger=hide"
+                            + " insetDelay=cover animate=1 toggles=" + barToggles);
+                } catch (Throwable ignored) {}
                 // v1.4.37-beta32 (P9) — the scroll-driven hide rides the
                 // DEFERRED-INSET law (no WebView resize mid-fling — the
                 // white-rectangle corpse's true home)
@@ -10852,15 +11083,40 @@ public class BrowserActivity extends AppCompatActivity {
                     // TWICE (~6 s and ~21 s — the page's own script timeouts
                     // resolve at 20 s, the late twin carries the settled
                     // state the user actually reads).
+                    // v1.4.37-beta36 (P8) — THE LABEL LAW (the field: the
+                    // read-back captured '❌ test failed' but NOT the test
+                    // NAMES — the brief: "capture the failed-row LABELS"):
+                    // the live page's row shape (read from the live DOM,
+                    // 2026-12-15) is <span class="result"><span
+                    // class="name">File loading:&nbsp;</span><b class="status"
+                    // data-status="unblocked">❌ test failed</b></span> — the
+                    // LABEL is the .name SIBLING of the status mark, so the
+                    // innerText regex could never see it. The probe now
+                    // walks the b.status elements, pairs each with its .name
+                    // sibling, and the fail[...] rows carry the TEST NAMES
+                    // (the exact lost points — the row-driven filter work the
+                    // score round needs).
                     final java.util.function.BiConsumer<WebView, Long> probe =
                             (v2, delay) -> {
                         try {
                             if (tabOf(v2) == null) return;
-                            String tjs = "(function(){try{var s=document.body.innerText||'';"
+                            String tjs = "(function(){try{"
+                                    + "var s=document.body.innerText||'';"
                                     + "var m=s.match(/(\\d+)\\s*points\\s+out\\s+of\\s+100/);"
-                                    + "var f=(s.match(/❌[^\\n]{0,60}/g)||[]);"
-                                    + "var l=(s.match(/⚠️[^\\n]{0,70}/g)||[]);"
-                                    + "return JSON.stringify({sc:m?m[1]:'',f:f.slice(0,12),l:l.slice(0,12)});"
+                                    + "var sc=m?m[1]:'';"
+                                    + "var f=[],l=[],n=0;"
+                                    + "try{var bs=document.querySelectorAll('b.status,.status');"
+                                    + "for(var i=0;i<bs.length;i++){"
+                                    + "var b=bs[i];var t=(b.textContent||'');"
+                                    + "var st='';try{st=b.getAttribute('data-status')||'';}catch(e){}"
+                                    + "var nm='';try{var p=b.parentElement;"
+                                    + "var sp=p.querySelector('.name');"
+                                    + "nm=sp?sp.textContent.trim():'';}catch(e){}"
+                                    + "if(!nm)nm=t.trim().slice(0,24);"
+                                    + "if(st==='unblocked'||t.indexOf('❌')>=0){if(f.length<12)f.push(nm);}"
+                                    + "else if(st==='likelyUnblocked'||t.indexOf('⚠')>=0){if(l.length<12)l.push(nm);}"
+                                    + "}}catch(e){}"
+                                    + "return JSON.stringify({sc:sc,f:f,l:l});"
                                     + "}catch(e){return ''}})()";
                             v2.evaluateJavascript(tjs, v -> {
                                 try {
@@ -11058,7 +11314,11 @@ public class BrowserActivity extends AppCompatActivity {
                     // TRANSFER-AD DEFUSER beside the engine payload (the cold
                     // cold-armed document must get the defuser's hooks even
                     // though the cosmetic half already ran).
-                    if (com.bolt.browser.util.CosmeticDocStart.transferAdFamily(base)) {
+                    // v1.4.37-beta36 (P1) — the SHIELD GATE rides here too
+                    // (the arm door's own law — an un-gated late leg would
+                    // re-break shield-OFF the moment the sweep runs).
+                    if (com.bolt.browser.util.CosmeticDocStart.transferAdFamily(base)
+                            && adblockListsOn(base)) {
                         payload = com.bolt.browser.util.CosmeticDocStart
                                 .transferAdDefuserJs() + payload;
                     }
@@ -11086,9 +11346,31 @@ public class BrowserActivity extends AppCompatActivity {
             // construction). It rides BEFORE the cosmetic IIFE with its
             // own __boltTa guard, so the cold-armed document still gets it
             // and the warm sweep's full re-arm can never skip it.
-            String defuser = com.bolt.browser.util.CosmeticDocStart
-                    .transferAdFamily(base)
+            // v1.4.37-beta36 (P1) — THE SHIELD GATE (the field: "the ad
+            // does not load at all. Even with shield off"): beta35 armed
+            // the defuser with NO adblockListsOn() gate — it killed the
+            // countdown and force-removed the ad even shield-OFF, and a
+            // KILLED countdown can never reach autoCloseTime, so the
+            // ad-GATED transfer stalled on BOTH shield states (the
+            // regression). THE LAW: the defuser is an adblock site-fix —
+            // it arms ONLY when the lists are ON for this base; shield-OFF
+            // arms nothing and the real ad loads and completes on its own.
+            // Its MECHANIC is now the COMPLETION SPOOF (see
+            // transferAdDefuserJs — no kill, no removal, the page's own
+            // onComplete invoked early), and the negative probe logs the
+            // skip so shield-OFF is provable from the next field log.
+            boolean fam = com.bolt.browser.util.CosmeticDocStart.transferAdFamily(base);
+            boolean shield = adblockListsOn(base);
+            String defuser = (fam && shield)
                     ? com.bolt.browser.util.CosmeticDocStart.transferAdDefuserJs() : "";
+            // the negative probe: shield-OFF names the skip (so the next
+            // field log proves the gate works — absence must be diagnosable)
+            if (fam && !shield) {
+                try {
+                    com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                            "sj defuser skip shield=0 host=" + base);
+                } catch (Throwable ignored) {}
+            }
             String payload = buildCosmeticPayload(view, url, host, base);
             if (defuser != null && !defuser.isEmpty()) {
                 payload = defuser + payload;
@@ -12284,15 +12566,43 @@ public class BrowserActivity extends AppCompatActivity {
                 // (count>0 on a clean DOM = a paint-state corpse — the
                 // overlay/layer family) or clears it (count=0 = the site's
                 // own CSS in that state, nothing Bolt-side to fix).
+                // v1.4.37-beta36 (P2) — THE CULPRIT LINE (the brief's own
+                // diag spec): while bolt-dark, the audit fires on EVERY
+                // light page (n=0 included — the negative probe: absence
+                // must be diagnosable) and the line discriminates the
+                // competing causes: cause=forcedark (Bolt's own dark
+                // sheet/pins live in the document — the inversion left the
+                // residue) vs cause=site (the site's own CSS paints
+                // dark-on-dark on a light page). The follow-the-skin
+                // coupling is dead (webDark decoupled this round); a
+                // forcedark hit on a light page under bolt-dark names the
+                // decouple's own residue class for the next round.
                 try {
                     if (!incognito && !siteDarkNow(Fx.hostOf(url))) {
                         final String fhost = Fx.hostOf(url);
+                        final boolean skinDark = prefs.isDark();
                         view.evaluateJavascript(MediaHook.lightAuditJs(), res -> {
                             try {
                                 String v = res == null ? "" : res.replace("\"", "");
-                                if (!v.isEmpty() && !"0".equals(v)) {
+                                // v = n:tag.cls:fgHex:bgHex:sheet ('0' = clean)
+                                String[] seg = v.split(":", -1);
+                                if (seg.length >= 5) {
+                                    String cause = "1".equals(seg[4]) ? "forcedark" : "site";
                                     com.bolt.browser.util.Diag.log(getApplicationContext(),
                                             "light audit " + fhost + " darkOnDark=" + v);
+                                    com.bolt.browser.util.Diag.log(getApplicationContext(),
+                                            "lightresidue n=" + seg[0]
+                                                    + " first=" + seg[1]
+                                                    + " color=" + seg[2]
+                                                    + " bg=" + seg[3]
+                                                    + " cause=" + cause
+                                                    + " skin=" + (skinDark ? 1 : 0));
+                                } else if (skinDark) {
+                                    // the negative probe: bolt-dark + a clean
+                                    // light page — the residue died with the
+                                    // decouple (this line is its proof)
+                                    com.bolt.browser.util.Diag.log(getApplicationContext(),
+                                            "lightresidue n=0 cause=clean skin=1");
                                 }
                             } catch (Throwable ignored) {}
                         });
@@ -12343,6 +12653,14 @@ public class BrowserActivity extends AppCompatActivity {
                             + " finish=" + fin + " inj=" + inj + " bytes=" + bytes
                             + " doc=" + (Boolean.TRUE.equals(docCommitSeen.get(view))
                                     ? "new" : "spa"));
+                    // v1.4.37-beta36 (P7) — THE SESSION HEALTH EXTENSION
+                    // (the standing layer: a sluggish beta is caught by
+                    // NUMBERS — the summary's inj volume, the slowest nav
+                    // stages, comparable across betas).
+                    statAdd("inj", inj);
+                    statAdd("injBytes", bytes);
+                    statMax("slowCommitMs", Math.max(0L, docCommitMs));
+                    statMax("slowFinishMs", fin);
                 }
             } catch (Throwable ignored) {}
             // userscripts: document-end now, document-idle shortly after
@@ -15079,6 +15397,21 @@ public class BrowserActivity extends AppCompatActivity {
             attached = w;
         }
 
+        /** v1.4.37-beta36 (P1) — THE SPOOF LEG'S EVIDENCE: the send-anywhere
+         *  completion spoof reports WHICH leg fired — 'initad' (the page's
+         *  own displayDawin chain reached the stub), 'script' (the blocked
+         *  ad-player script's load listener ran now), 'fiber' (the belt
+         *  called the component's own onComplete), 'gate=open' (a
+         *  .TransferAd lives but no leg could complete it — the next field
+         *  log's honest stall witness). Pure diagnostics, never blocks. */
+        @android.webkit.JavascriptInterface
+        public void sjSpoof(final String leg) {
+            try {
+                com.bolt.browser.util.Diag.log(getApplicationContext(),
+                        "sj spoof leg=" + (leg == null ? "?" : leg));
+            } catch (Throwable ignored) {}
+        }
+
         private void eval(String js) {
             WebView w = attached;
             if (w == null) {
@@ -15543,6 +15876,24 @@ public class BrowserActivity extends AppCompatActivity {
             if (incognito) return;
             ui.post(() -> {
                 try {
+                    // v1.4.37-beta36 (P3) — THE ARRIVAL RUNG: the JS-side
+                    // focus detector's report lands here; a field log with
+                    // ZERO af pwfocus lines names the JS detector (the
+                    // registration/arming) as the corpse — the ladder's
+                    // first rung, finally visible (the beta35 log's zero
+                    // 'af request' lines were indistinguishable from a dead
+                    // detector).
+                    try {
+                        int vaultN = 0;
+                        try {
+                            vaultN = com.bolt.browser.util.PasswordVault
+                                    .findAll(BrowserActivity.this, host).size();
+                        } catch (Throwable ignored) {}
+                        com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                                "af pwfocus host=" + (host == null ? "" : host)
+                                        + " on=" + (focused ? 1 : 0)
+                                        + " vault=" + vaultN);
+                    } catch (Throwable ignored) {}
                     // v1.4.37-beta29 (P5) — THE AUTO-FILL-UP LAW (the field
                     // report: "Auto fill ups of account and passwords still
                     // don't happen when logging in"): tapping INTO a login
@@ -15560,24 +15911,18 @@ public class BrowserActivity extends AppCompatActivity {
                         // jar BEFORE the user types — the second login lands
                         // isolated, the sibling tabs keep the first session).
                         try { maybeOfferIsolation(host); } catch (Throwable ignored) {}
-                        if (!maybeAutoFillPw(host)) {
-                            // v1.4.37-beta35 (P7) — THE FOCUS REQUEST LAW
-                            // (the field: "the google password fill ups still
-                            // do not fill in the account and password. Are
-                            // your diagnostics not able to pinpoint the
-                            // issues?"): Chrome's own behavior on a login
-                            // field — the SYSTEM autofill is REQUESTED the
-                            // moment the field gains focus (the picker /
-                            // keyboard strip shows on its own; no chip tap
-                            // needed); Bolt previously only ever asked when
-                            // the user tapped the Google-saved chip — a
-                            // second interaction the field never made. The
-                            // vault's single-login auto-fill answer keeps
-                            // precedence (a filled field needs no picker);
-                            // an ambiguous/empty vault asks the system NOW.
-                            requestSystemAutofill("pwfocus");
-                            showPwChip(host);
-                        }
+                        boolean filled = maybeAutoFillPw(host);
+                        // v1.4.37-beta36 (P3) — THE PICKER RIDES EVERY FOCUS
+                        // (Chrome's own shape): the system autofill is asked
+                        // the moment a login field gains focus, EVEN when
+                        // Bolt's own vault just filled (the filled field and
+                        // the picker coexist — the user can override; the
+                        // beta35 gate kept the ask OFF whenever the vault's
+                        // single login filled, and a vault-miss then left
+                        // NOTHING on screen — "the fill does not even show
+                        // up anymore").
+                        requestSystemAutofill("pwfocus");
+                        if (!filled) showPwChip(host);
                     } else {
                         hidePwChip();
                         hideIsoChip();

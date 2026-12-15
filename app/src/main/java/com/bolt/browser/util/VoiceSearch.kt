@@ -451,7 +451,19 @@ object VoiceSearch {
             // finally captions live too.
             val cap = VoiceWasm.Capture({ lvl -> wave(lvl / 100f) }, { pcm ->
                 try {
-                    val wav = VoiceWasm.Capture.Companion.wav(pcm)
+                    // v1.4.37-beta36 (P6) — THE BOUNDED LIVE WINDOW: the
+                    // caption beat used to decode the WHOLE capture so far
+                    // (5 s, 12 s, 20 s…) — the live decode cost grew with
+                    // every spoken second (the "live text preview is even
+                    // slower" field read), and a Done landing mid-live
+                    // queued the FINAL decode behind a full-length one. THE
+                    // LAW: the live window is the last ~4 s of speech — the
+                    // caption's own horizon (the words being spoken NOW) —
+                    // while the FINAL decode still owns the full trimmed
+                    // capture (no accuracy loss where it matters).
+                    val tail = if (pcm.size > 4 * 32_000)
+                        pcm.copyOfRange(pcm.size - 4 * 32_000, pcm.size) else pcm
+                    val wav = VoiceWasm.Capture.Companion.wav(tail)
                     VoiceWasm.liveDecode(a, wav) { said ->
                         try {
                             if (said.isNotBlank() && !delivered) {
@@ -478,6 +490,18 @@ object VoiceSearch {
             done.isEnabled = false
             Thread({
                 val wav = try { cap.stop() } catch (t: Throwable) { null }
+                // v1.4.37-beta36 (P6) — THE DONE VERDICT (the Done-too-fast
+                // race's evidence line): Done FINALIZES — a null capture
+                // names WHY (short | gate) and re-arms the mic honestly; a
+                // real capture decodes (the previous job's pipe is never
+                // reset-killed anymore — the per-utterance re-init corpse
+                // died in the page half). done=wait = a live decode still
+                // holds the pipe (the final queues behind, bounded by the
+                // 4 s live window now); done=decode = the final owns it.
+                try {
+                    com.bolt.browser.util.Diag.log(a, "voice done verdict="
+                            + (if (wav != null) "decode" else "no-burn"))
+                } catch (ignored: Throwable) {}
                 if (wav == null) {
                     main.post {
                         status.text = "Didn't catch that"

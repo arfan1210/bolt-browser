@@ -230,6 +230,7 @@ public class BoltApp extends Application {
             } catch (Throwable ignored) {}
             com.bolt.browser.util.Diag.logSync(this,
                     "app start v" + vn
+                            + " vc=" + com.bolt.browser.BuildConfig.VERSION_CODE
                             + " proc=" + pn
                             + " os=" + android.os.Build.VERSION.RELEASE
                             + "/sdk" + android.os.Build.VERSION.SDK_INT
