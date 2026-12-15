@@ -4,6 +4,155 @@ Notes for releases published from this repository. Versions before v1.4.10
 were released from the maintainer's earlier private repository — their full
 notes live on the [releases page](https://github.com/arfan1210/bolt-browser-releases/releases).
 
+## [1.4.37-beta37] — 2026-12-15 (THE OUTCOME + COALESCE ROUND: the
+download outcome line + the anchor-promise garbage guard + the page
+re-request + the late full-document residue twin + the navfail
+blocked-resource line + the shield-off offer + the bars one-beat law +
+the voice VAD auto-stop + the best-result commit + THE RELOAD COALESCE)
+
+THE BRAIN'S BRIEF, VERIFIED LIVE BEFORE CODING (the standing review law —
+every claim checked against the live bundle/code this session; the
+disagreements are named with their evidence below and in MAINTAINER.md):
+
+### THE FIELD-RECONCILIATION TABLE (beta36 reported -> beta37)
+
+| the beta36 report | verdict | the deciding evidence / this round's leg |
+| --- | --- | --- |
+| send-anywhere: ad-skip works, the file fails; the log shows offer/prewarm/adopt but NO outcome | CONFIRMED BLIND (not yet root-caused — the outcome line is the round's #1 ask) | the run loop had ZERO terminal-state diag (3 betas blind). This round: `dl result id= done|failed status=NNN ct= bytes= pw= err=` at the DownloadEngine outcome + the failure-listener twin. The next report names the corpse class: 403/404 = the dead one-time link; 200 text/html = the error wall (see the garbage guard below); 200 = the honest file |
+| the prime suspect: the spoof's React-fiber onComplete() retires the one-time link (completeDownload) at spoof time, so the click 5s later hits a dead link | REFUTED (live bundle, this session) | the FloatingMenu chunk (1.1 MB, re-read 2026-12-15): the TransferAd class components' onComplete is `this.props.onComplete && this.props.onComplete()` and the RECEIVE page passes `onCompleteRewardAd: () => a("shown")` — a REDUX STATE DISPATCH that dismisses the ad gate; `completeDownload` (the PUT /key/download/complete API) fires ONLY from the page's own download flow (100ms after the anchor click) and is MODULE-SCOPED — no spoof leg can reach it. Implemented the guard anyway as a theater-guard comment + the re-request leg covers the real link-death class |
+| TDS dark-on-dark: the probe reads clean, the user sees it | CONFIRMED BLIND (the probe's own shape) | the finish-time probe is TEMPORALLY BLIND (fires once at commit; the residue paints later) and CAPS at 500 DOM elements (the article body after a 500-element header never audited). This round: the LATE twin (finish+2.5s AND the first scroll) walks the full document (4000 elements / 60ms, cov=N/total) with the RENDERER's prefers-color-scheme readback IN the residue line; the pool take line gains want=/spare= (the take gate was verified already-correct in live code — a light take DECLINES a night spare) |
+| the google picker: only the vault shows | CODE-COMPLETE (the ladder is armed; the field log decides) | verified live: af pwfocus -> af request fired=1 svc= fires on EVERY login-field focus (beta36 P3); the single-login auto-fill rides; the offline-first ask IS the beta22 default ladder (auto -> sysAvailable -> EXTRA_PREFER_OFFLINE). No new code — the next accounts.google.com visit in the log decides which leg answered |
+| score 81 + sites fail shield-on: the strong-default 664K set (hagezi ult 5.3MB) over-blocks | PARTIALLY REFUTED (the "ult" half) | live code: `hageziult` (HaGeZi ULTIMATE) is a DOWNLOAD_CATALOG entry — OPT-IN, not in the default set; the default carries hzpro (HaGeZi PRO). The over-blocking hypothesis stays OPEN with real instrumentation: a failed nav now names the refused resources in its window (`navfail blocked=N last=<hosts>`) + the error overlay offers a one-tap "Shield off for this site & retry" + the tester fail-row LABELS (beta36) ride |
+| container logins not carried | CODE-COMPLETE (verified live) | the copy-main path was re-read this session: cloneMainCookiesIntoContainer reads the default jar per host (host+base) and writes through Profile.getCookieManager() — exactly the per-host getCookie->setCookie shape the brief asked to verify; `container mode=copy cookies=N isolated=1 verdict=` rides. The field re-test decides whether the device's WebView honors the per-profile cookie manager |
+| bars: insetDelay=cover vanishes the background BEFORE the icons; animate not always smooth | CONFIRMED (read live in the code) | the blur backdrops faded at T+0..70ms while the cover beat held the bar until T+240ms — TWO exits in one hide. THE ONE-BEAT LAW: the glass fades INSIDE the slide (same duration — bg, glass, icons leave together). The "not always smooth": the 480ms hard-cap leg RE-RAN the slide body mid-animation (ViewPropertyAnimator.start() RESTARTS a running animator — the hitch); the body runs once per toggle now + `bars animate=ran|skipped` + the wobble-pair guard (a scroll SHOW <450ms after a scroll HIDE is the bounce echo) |
+| voice: no auto-stop (secs=9.0/19.3); slow decode; "the transcript changes to wrong" | CONFIRMED | THE VAD AUTO-STOP: the capture's own noise-gate state (speechSeen + lastSpeechAt) now fires the exact Done path after ~1.3s of post-speech silence (`voice vad=stop reason=silence`); THE BEST-RESULT COMMIT: a blank final decode never overwrites a live caption that read the words (`voice result=committed src=live|final`). The offline-first ladder was verified ALREADY-LIVE (the brain's ask IS the beta22 default) |
+| scroll lockup / memory: gen=1..4 full re-parses (10-28s) are the contention | CONFIRMED | THE RELOAD COALESCE: every non-start reload (toggles, the first-run landings after the first, update-all, the master switch, custom-add) routes through an 8s debounced gate — ONE parse after the requests settle; the first-run keeps ONE immediate first-landing warm (the progressive floor); the UNCHANGED-SKIP fingerprints the list state and serves the running build when nothing changed (`filters coalesce reason=` / `filters reload debounced reason= coalesced=` / `filters coalesce skip=unchanged`) |
+
+### P1 — THE OUTCOME LINE + THE ANCHOR-PROMISE GARBAGE GUARD + THE
+RE-REQUEST LEG (the receive corpse's three real holes)
+- THE BLINDNESS: DownloadEngine carried ZERO diag of its own — offer,
+  prewarm and adopt logged from BrowserActivity, the terminal state
+  never reached any line (three betas of "the file fails" reports with
+  no status, no content-type, no byte count, no error text). THE LAW:
+  every terminal state logs once — `dl result id= N done|failed|paused
+  status=NNN ct= bytes=N/N pw= err=` (the item now carries the FINAL
+  response's httpStatus, stashed in downloadHttp).
+- THE ANCHOR-PROMISE GARBAGE GUARD: the HTML-garbage guard exempted the
+  generic mimes (octet-stream and friends) — a page that PROMISED
+  "report.pdf" through the anchor's download attribute (the send-
+  anywhere shape: presigned URLs carry no mime, the listener hands the
+  engine application/octet-stream) got a 200 text/html answer and the
+  engine SAVED THE ERROR PAGE AS THE FILE — a "successful" corrupt
+  download. The NAME is the promise now: a real non-HTML extension arms
+  the same GarbageException (html/htm/bin/part/no-extension names
+  promise nothing and keep the exemption).
+- THE PAGE RE-REQUEST LEG + THE FAILURE LISTENER: a FAILED item now
+  reaches the UI (the FailureListener twin — static registration, main
+  thread, once per FAILED item), and the link-class failure (garbage
+  or 4xx) on the send-anywhere family re-clicks the PAGE'S OWN download
+  button once — the live bundle's mint chain (prepareDownload ->
+  getDownloadUrl -> a fresh one-time URL -> a new anchor click -> a new
+  prewarm) is module-scoped, so the button is the only honest re-entry.
+  Bounded: one re-request per failed item, the referer must match the
+  ACTIVE tab's base, `dl re-request leg=page status= base=` +
+  `dl re-request verdict=click|nobtn:N`.
+
+### P2 — THE LATE + FULL-DOCUMENT RESIDUE TWIN (the "probe reads clean,
+user sees it" corpse)
+- The finish-time probe was temporally blind AND 500-element capped. THE
+  LAW: the same audit re-fires at finish+2.5s (late=1) AND on the first
+  scroll after finish (late=2 — the reading moment the field actually
+  sees the residue in), full-document (4000 elements / 60ms with
+  cov=N/total naming a capped walk), and the RENDERER's prefers-color-
+  scheme answer rides the residue line itself — renderer=1 on a LIGHT
+  site names the night-config leak class in one line; renderer=0 + n>0
+  names the page's own paint; n=0 cause=clean at BOTH moments honestly
+  clears the residue. Once per host per session; bolt-dark only.
+- THE POOL SCHEME LINE: `web pool take= want=light|night spare=light|
+  night|-` — the brief's own verify ask readable straight off the log
+  (the take gate itself was verified already-correct in live code: the
+  spare is born with the GLOBAL webDark, a take wanting the other
+  scheme DECLINES it).
+
+### P4 — THE NAVFAIL BLOCKED-RESOURCE LINE + THE SHIELD-OFF OFFER
+- The tunnel now keeps a bounded ring of recent refusals (host+ts, 64);
+  a failed nav (both error doors) names what the shield refused in the
+  load's window: `navfail blocked=N last=<newest hosts> window=30s` —
+  the strong-default over-blocking hypothesis settles from the field
+  log instead of staying a hypothesis.
+- THE SHIELD-OFF OFFER: when the page's shield is ON and refusals rode
+  the window, the error overlay gains a one-tap "Shield off for this
+  site & retry" row (it flips the site's OWN noAds override — the
+  existing escape hatch — and reloads; `navfail shield-off base=`).
+  The hageziult sub-claim was REFUTED live (the ULTIMATE tier is catalog
+  opt-in; the default carries hzpro); the tester fail-row labels
+  (beta36 P8) ride unchanged.
+
+### P6 — THE BARS ONE-BEAT LAW + THE CAP-RESTART KILL + THE WOBBLE GUARD
+- THE ONE-BEAT LAW: the blur backdrops faded at T+0..70ms while the
+  cover beat held the BAR at its covering position until T+240ms — the
+  glass left first and read as "the background vanishes before the
+  icons". The glass now fades INSIDE the slide body, with the slide's
+  own duration — bg, glass and icons leave in ONE beat (the non-
+  animated snap already was one).
+- THE CAP-RESTART KILL: the 480ms hard-cap leg re-fired the slide body
+  MID-ANIMATION — ViewPropertyAnimator.start() on a running animator
+  RESTARTS it from the current value, a bar 60ms into its 70ms slide
+  hitched visibly (the "animate not always smooth" corpse — the only
+  animator-restart in the toggle chain). The body runs once per toggle
+  (hideSlideRan arms/rearms), and the run logs `bars animate=ran|
+  skipped motion=off ms=`.
+- THE WOBBLE-PAIR GUARD: a scroll-driven SHOW inside 450ms of a
+  scroll-driven HIDE is the classic bounce echo (the finger lifting
+  reads as an up-flick) — swallowed whole; genuine up-motion still
+  shows. (The 34/35 toggle count in the field log is normal
+  scroll-hide behavior — the smoothness, not the count, was the
+  complaint; the count stays countable.)
+
+### P7 — THE VOICE VAD AUTO-STOP + THE BEST-RESULT COMMIT
+- THE VAD AUTO-STOP (the beta36 log's proof: secs=9.0/19.3 with no
+  auto-stop): the capture's own noise-gate state (speechSeen +
+  lastSpeechAt — the beta33 law's machinery, reused) fires the EXACT
+  Done path after ~1.3s of post-speech silence — finalize + decode the
+  trimmed capture; a pause that outruns the window re-arms the mic
+  through the existing no-burn leg (Chrome's own voice-search shape).
+  `voice vad=stop reason=silence` separates the auto-stop from a user
+  Done in the log.
+- THE BEST-RESULT COMMIT (the "transcript changes to wrong" report): a
+  blank final decode never overwrites a live caption that had already
+  read the words — the live transcript is delivered instead
+  (`voice result=committed src=live|final`); the memory retires with
+  every deliver.
+- THE OFFLINE-FIRST ASK was verified ALREADY-LIVE (the disagreement
+  rides MAINTAINER): auto -> sysAvailable -> createSpeechRecognizer +
+  EXTRA_PREFER_OFFLINE (createOnDeviceSpeechRecognizer on 31+) with the
+  WASM tier behind — exactly the beta22 ladder; no code change.
+
+### P8 — THE RELOAD COALESCE (the gen=1..4 corpse)
+- THE FIELD LOG read `filters ready gen=1..4 ms=10375..28537` — FOUR
+  full 664K-rule re-parses in one session, 10-28s each on the Helio
+  G70, while the user browsed. THE SOURCES (all verified in live
+  code): every list toggle re-warmed the WHOLE engine instantly
+  (warmAsync), the first-run fetch re-warmed after EVERY landing,
+  update-all + the master switch + custom-add each re-warmed again.
+- THE LAW: every non-start reload routes through requestReload — a
+  debounced gate that waits for QUIET (8s after the LAST request) and
+  parses ONCE (`filters coalesce reason=` on the request,
+  `filters reload debounced reason= coalesced=N` on the fire). The
+  process-start warm keeps its immediate parse (the first navigation
+  must never block on a debounce); the first-run keeps ONE immediate
+  first-landing warm (the beta22 progressive floor) and coalesces the
+  rest. THE UNCHANGED-SKIP: the parse fingerprints the list state
+  (enabled keys + file lengths); an unchanged fingerprint logs
+  `filters coalesce skip=unchanged` and the running build keeps serving
+  (only a SUCCESSFUL FULL parse records the fingerprint — the crash
+  floor re-tries).
+
+### The carried laws
+- versionCode 184 / versionName "1.4.37-beta37"; the beta37 gate
+  (test_v1457.py) + the repin sweep (repin_gates_1457.py); /latest
+  keeps 150/1.4.36; the pinned cert; the TOKEN LAW.
+
 ## [1.4.37-beta36] — 2026-12-15 (THE COMPLETION-SPOOF + DECOUPLE
 ROUND: the shield-gated send-anywhere ad bypass + the web-theme decouple +
 the mid-IME inset hold + the pw-fill ladder's negative probes + the calmer

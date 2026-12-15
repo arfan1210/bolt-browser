@@ -1285,6 +1285,19 @@ python3 scripts/test_v1455.py || { echo "ERROR: beta35 gate failed"; exit 1; }
 # tester fail-row labels; the fresh-or-copy containers with the Profile
 # cookie clone + the teal marker; the app-start vc= stamp).
 python3 scripts/test_v1456.py || { echo "ERROR: beta36 gate failed"; exit 1; }
+# v1.4.37-beta37 — THE OUTCOME + COALESCE ROUND (the brain's brief verified
+# live before coding — the send-anywhere bundle re-read REFUTED the fiber-
+# retires-the-link suspect; the real holes: the blind run loop, the
+# octet-stream garbage exemption, the reload storm): the dl result outcome
+# line + the failure-listener twin + the anchor-promise garbage guard +
+# the page re-request leg; the late + full-document lightresidue twin with
+# the renderer scheme readback + the pool want/spare line; the navfail
+# blocked-resource line + the error-overlay shield-off offer; the bars
+# one-beat law + the cap-restart kill + the wobble-pair guard + the
+# animate verdict; the voice VAD auto-stop + the best-result commit; THE
+# RELOAD COALESCE (the gen=1..4 corpse: one debounced parse after the
+# toggles/downloads settle + the unchanged-skip).
+python3 scripts/test_v1457.py || { echo "ERROR: beta37 gate failed"; exit 1; }
 mark gates
 fi
 
