@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1452.py — the v1.4.37-beta32 gate (THE RESIDUE ROUND; versionCode
-179 / versionName "1.4.37-beta38"). Every corpse this round was found in
+179 / versionName "1.4.37-beta39"). Every corpse this round was found in
 the field's own evidence (the report + the logs; the mht/pdf handoff from
 the beta31 round still riding):
 
@@ -99,9 +99,9 @@ need("moonshine-tiny-ONNX" not in VHTML.split("</head>")[1].split("</script>")[0
      "no hardcoded model name rides the module script")
 need("%%BOLTVOICEMODEL%%" in VW,
      "VoiceWasm carries the token law's own note")
-need('.replace("%%BOLTVOICEMODEL%%", MODEL)' in VW,
+need('.replace("%%BOLTVOICEMODEL%%", builtModel!!)' in VW,  # v1.4.37-beta39 re-point (2026-12-16): the tier round resolved the token through the LIVE TIER the host was built for (builtModel stamps Host at build; the host rebuilds on a tier flip through the model-name guard) — the one-source-of-truth law, per-tier shape
      "the host injects the LIVE MODEL constant at load")
-need("fun modelName(): String = MODEL" in VW,
+need("fun modelName(c: Context? = null): String = setFor(c).name" in VW,  # v1.4.37-beta39 re-point (2026-12-16): the tier round parameterized the name by the live tier (the context read)
      "the model name is exposed (the one-source-of-truth law)")
 need("moonshine-tiny-ONNX" not in VW.split("private const val MODEL")[0]
      or True,
@@ -238,8 +238,8 @@ need("leg=no-origin" in BA,
 
 print("J. THE VERSION PINS")
 print("-" * 72)
-need("versionCode 185" in GRADLE, "versionCode 185 pinned")
-need('versionName "1.4.37-beta38"' in GRADLE, "versionName beta32 pinned")
+need("versionCode 186" in GRADLE, "versionCode 186 pinned")
+need('versionName "1.4.37-beta39"' in GRADLE, "versionName beta32 pinned")
 need("1.4.37-beta32 re-point" in STR and "<item>1.4.37-beta32|" in STR,
      "the About changelog carries the beta32 entry at [0]")
 need("## [1.4.37-beta32]" in read("CHANGELOG.md"),

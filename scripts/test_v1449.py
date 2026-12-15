@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1449.py — the v1.4.37-beta29 gate (THE WRITE-PATH + TEXT-TRUTH
-ROUND; versionCode 185 / versionName "1.4.37-beta38"). The field's round:
+ROUND; versionCode 186 / versionName "1.4.37-beta39"). The field's round:
 
   A  P1 — THE VOICE WRITE CORPSE (the field: "for the voice engine, it
      still fails to download", diag `voice dl onnx/... write=
@@ -184,8 +184,8 @@ need(TB.find("if (refuseHttps(host)) {") < TB.find("drainHeaders(in);"),
 
 print("G. THE VERSION PINS + THE RUNG WIRING")
 print("-" * 72)
-need("versionCode 185" in GRADLE, "versionCode 185 pinned")
-need('versionName "1.4.37-beta38"' in GRADLE, "versionName beta29 pinned")
+need("versionCode 186" in GRADLE, "versionCode 186 pinned")
+need('versionName "1.4.37-beta39"' in GRADLE, "versionName beta29 pinned")
 need("1.4.37-beta29 re-point" in STR and "<item>1.4.37-beta29|" in STR,
      "the About changelog carries the beta29 entry at [0]")
 need("## [1.4.37-beta29]" in CHG, "the CHANGELOG section exists")

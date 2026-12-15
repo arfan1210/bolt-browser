@@ -4,6 +4,106 @@ Notes for releases published from this repository. Versions before v1.4.10
 were released from the maintainer's earlier private repository — their full
 notes live on the [releases page](https://github.com/arfan1210/bolt-browser-releases/releases).
 
+## [1.4.37-beta39] — 2026-12-16 (THE LOG-SURVIVAL + VOICE-TIER
+ROUND: the Diag wipe + the stale webDark pin + the voice fast tier +
+the switch-side flash + the persistent download parts + the popup kind
+lines + the svc=0 vault door)
+
+THE BRAIN'S BRIEF, VERIFIED LIVE BEFORE CODING (the standing review law
+— every claim checked against the live code + a real compile this
+session; the disagreements are named with their evidence below and in
+MAINTAINER.md):
+
+### THE FIELD-RECONCILIATION TABLE (beta38 reported -> beta39)
+
+| the beta38 report / the brain's claim | verdict | the deciding evidence / this round's leg |
+| --- | --- | --- |
+| LOG SURVIVAL: "Diag CAP=64KB does f.delete() when over → the WHOLE log wipes mid-test" | CONFIRMED (live code, Diag.java:159) | the wipe was real — the beta38 diag layer's own chatty lines crossed 64KB and the export answered itself with a half-empty file. THE FIX: rotate-keep-tail (diag.log → diag.log.1, never delete-all; CAP 512KB; tail()/lastSessionSummary read BOTH files as one log) + the flush door (onPause/onStop/onActivityStopped) + the trim/stop sleep legs |
+| THEME: "webDark() is decoupled (correct) BUT the device resolves want=night + renderer=1 stub=0 on light sites → webDark=true on device" | CONFIRMED (the root-cause is a STALE PIN, not a skin coupling) | the ONLY two webDark write sites in the tree are the EXPLICIT toggles (Appearance row + quick tile — verified by count); the skin/mode chips only REMOVE (resetWebDarkOverride). The device's want=night names a pin from the pre-marker era nobody ever explicitly chose. THE FIX: the one-time stale-pin migration (webDark=true with no webDarkPinned marker → cleared, logged) + the marker on every future explicit toggle + the theme line |
+| "when web-dark IS intentionally on, complete the dark engine's inversion (the TDS headline class stays dark-on-dark)" | REFUSED WITHOUT THE DOM (the honest disagreement) | no TDS DOM capture exists; the engine already carries the beta31 manual +/-/x directives as the per-site lever. A blind inversion rework with no specimen would be the anti-field-first law. The new theme line (webDark= isDark= siteDark= renderer= stub=) names the exact combination on the next log; the residue lines carry renderer truth since beta38 |
+| CONTAINER: "multiprofile=1 but Profile.getCookieManager()=null → document.cookie fallback carries non-HttpOnly only" | CONFIRMED (already landed beta38; this round adds the number) | the inject line now carries httponly=N (attempted minus survivors) and fires whenever ANY cookie was attempted — the old landed>0 gate kept all-HttpOnly hosts (Google logins among them) SILENT. The HttpOnly limit stays named, never promised away |
+| SEND-ANYWHERE: "capture dl re-request verdict + dl result status to verify the fresh URL lands" | ALREADY-LIVE (beta38, verified) | the three-rung verdict line + the dl result status line both ride since beta38 — the brief's ask is the shipped ladder; the field log decides |
+| VOICE: "moonshine-base q8 WASM too heavy for Helio G70 — offer moonshine-tiny as a fast tier / enable multi-thread WASM / make the system offline recognizer the primary" | SPLIT: the tier LANDED; two asks REFUTED | (a) the tier system: moonshine-tiny (fast, ~32MB, the beta23 floors) rides BESIDE base (accurate, ~67MB) — the voiceModel pref + the tier chips on the card + both dirs survive the sweep + the host page resolves the live tier (host rebuilds on a flip). (b) "make the system recognizer primary" — ALREADY the default (VoiceSearch's sysAvailable→startSys ladder; the beta37 round verified the same). (c) "enable multi-thread WASM" — REFUTED-IN-PRACTICE: the host page rides loadDataWithBaseURL where COOP/COEP headers never ride, so SharedArrayBuffer never arms and the WASM lane is 1 BY CONSTRUCTION; the page now REPORTS its lane honestly (voice stage threads=N cores=M sab=0/1) instead of guessing |
+| WHITE/BLACK FLASH: "the canvas (Fx.webBg follows UI skin) shows through un-painted regions" | HALF-REFUTED, the real corpses found | the WebView canvas itself is ALREADY site-dark-resolved (build-time + the onPageStarted door — the beta34 P7 law). The REAL flash surfaces: the missing-snap SKELETON + the SNAP overlay's letterbox edges painted the SKIN's webBg (and addSwitchVeil is DEAD CODE — zero callers). THE FIX: both covers resolve the destination tab's own site-dark truth + the early-scroll canvas guard (one color-compare per scroll while the loading flag holds) |
+| DOWNLOAD RESUME: ".part in cacheDir/dlparts is cleared on the app-kill" | CONFIRMED (live code) | the parts dir moves to filesDir/dlparts (persistent); the legacy cache location MIGRATES at engine construction (dl parts moved=N); the hygiene sweep covers both dirs; dl resume id= part=N range=N- status= rides |
+| BAETE shield-on: "capture navfail site= blocked= host; consider compat exceptions for first-party essentials" | DIAG ALREADY-LIVE (beta37/38); the exception REFUSED | navfail site= blocked= window=30s + the shield-off offer ride. A blanket first-party exemption would let self-hosted-ad sites (ads.example.com under example.com) ride the shield — one corpse class traded for a worse one; the per-site shield-off + the navfail line decide the real over-block cases with the failing hosts in hand |
+| ADBLOCK DETECTED + POPUPS: "classify a popup that triggers onDownloadStart as a download (allow) vs an ad popup" | CONFIRMED (buildPopupChild had NO DownloadListener) | a download popup died silently behind the classified child. THE FIX: the child routes onDownloadStart into the browser's OWN download listener (the same door every download rides; the child retires after the hand-off) + the kind lines: kind=download|kind=ad gate=1 host=|kind=oauth|kind=ask. The anti-adblock-wall half rides the existing shield-off offer — no blind engine change without the wall's own DOM |
+| GOOGLE FILL svc=0: "AutofillManager service unavailable; vault=0" | CONFIRMED (the dead-tap corpse) | requestAutofill with no provider does NOTHING — the "Use Google-saved password" chip steered users into a dead tap. THE FIX: the chip reads the device's truth (a live service keeps the Google door; a svc=0 device gets the honest door — the chip relabels to the vault + the tap guides; the dead request is never fired). af chip svc=0 door=vault rides |
+
+### P0 — THE LOG SURVIVAL (the maintainer's #1)
+- ROTATE-KEEP-TAIL: crossing the 512KB cap rotates diag.log to
+  diag.log.1 (the previous .1 dies; never delete-all); tail() and
+  lastSessionSummary read BOTH files as one continuous log; the
+  rotation names itself (diag rotate kept=N bytes=N).
+- THE FLUSH DOOR: public Diag.flush() rides BrowserActivity
+  onPause/onStop and BoltApp's full-stop onActivityStopped — the
+  buffered lines persist before an OS kill at an app switch.
+- THE TRIM/STOP SLEEP LEGS: onTrimMemory >= TRIM_MEMORY_BACKGROUND
+  (the LRU signal; the every-backgrounding UI_HIDDEN noise excluded)
+  sleeps every sleepable background tab (media protected by canSleep)
+  with tabs slept=N on trim level=; the full stop sleeps
+  idle-per-policy tabs (the user's own sleepAfter window) via the new
+  TabSleep.sleepIdleForStop with tabs slept=N on stop idle — the
+  92-tab process-kill class.
+
+### P1 — THE THEME ROUND (the stale-pin root-cause)
+- The stale-pin migration (one-time per device, the marker-of-migration
+  gates re-runs): a webDark=true with NO webDarkPinned marker predates
+  the marker law — it clears (theme migrate webDark cleared stale=1);
+  every FUTURE explicit toggle stamps webDarkPinned.
+- THE NEVER-WRITE LAW (verified, gate-pinned): exactly TWO webDark
+  write sites in the whole tree — the Appearance row + the quick tile;
+  the skin/mode toggles only REMOVE the key.
+- THE THEME LINE on the web pref sweep:
+  theme webDark= isDark= siteDark= renderer= stub= — the renderer
+  read goes through the ORIGINAL matchMedia the stub saved.
+
+### P4 — THE VOICE TIER
+- BOTH tiers live side by side under voicemodels/ (the sweep keeps
+  both dirs); the tier chips on the voice card (Fast · tiny /
+  Accurate · base) write the voiceModel pref and re-decide the state
+  (a ready tier starts the engine; a missing set re-opens the download
+  offer for THAT tier); the host page's model token resolves the LIVE
+  tier and the host rebuilds on a flip (the model-name law's per-tier
+  shape).
+- THE THREADS TRUTH: the page reports its own WASM lane through the
+  stage channel (voice stage threads=N cores=M sab=0/1) and the decode
+  line reads it: voice decode ms= model= threads= audio= tokens= len=.
+
+### P5 — THE FLASH ROUND
+- The missing-snap skeleton + the snap overlay's letterbox edges
+  resolve the DESTINATION tab's own site-dark truth (the same resolver
+  the canvas pass reads) instead of the skin's webBg.
+- THE EARLY-SCROLL CANVAS GUARD: while the tab's loading flag holds,
+  one color-compare per scroll re-asserts the canvas the moment a
+  pooled-spare born scheme mismatches the resolved truth
+  (flash canvas=light|dark page=dark|light door=early-scroll
+  repaint=1); the switch-side moments log door=switch skel=1|snap=1
+  only on the actual flash class (skin vs page theme disagreement).
+
+### P6 — THE PERSISTENT PARTS
+- .part files move to filesDir/dlparts (the app's own data zone —
+  the resume contract finally outlives the process); the legacy
+  cacheDir location MIGRATES at engine construction; the hygiene
+  sweep covers both dirs (tracked-item parts survive by design; the
+  legacy location sweeps whole); dl resume id= part=N range=N-
+  status=206|200|416 is the resume contract's own evidence line.
+
+### P8 — THE POPUP KIND LINES + THE DOWNLOAD-POPUP DOOR
+- The popup child routes its onDownloadStart into the browser's own
+  download listener (the prewarm-consumed mark + the dl offer line +
+  the ask router — the same door every download rides), then retires.
+- kind=download | kind=ad gate=1 host= | kind=oauth | kind=ask —
+  one read of which class a popup fell into.
+
+### P9 — THE SVC=0 VAULT DOOR
+- The login chip reads the device's autofill truth at creation: a
+  live service keeps the Google-saved door; a svc=0 device gets the
+  honest door (the chip relabels "Save logins in Bolt's vault" + the
+  guidance toast: enable a service in Settings → Passwords &
+  autofill, or just sign in — Bolt's own vault will offer to save,
+  then fill with one tap). The no-service dead request never fires.
+
 ## [1.4.37-beta38] — 2026-12-15 (THE REAL-SELECTOR + HONEST-TRUTH ROUND:
 the stub-poisoned renderer readback + the real download button + the
 container honesty + the voice median band + the relative trim gate + the

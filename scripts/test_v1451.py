@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1451.py — the v1.4.37-beta31 gate (THE EVIDENCE ROUND; versionCode
-178 / versionName "1.4.37-beta38"). The field's round — the mht/pdf
+178 / versionName "1.4.37-beta39"). The field's round — the mht/pdf
 handoff read as the round's own EVIDENCE (the OFF-state PDFs show the
 page inverted under a light header while the saved MHT DOM is clean):
 
@@ -130,15 +130,15 @@ need(", 350L);" in BA and "fw.evaluateJavascript(" in BA,
 
 print("D. THE VOICE QUALITY (the recognition tier + the 1 s caption)")
 print("-" * 72)
-need('MODEL = "moonshine-base-ONNX"' in VW,
+need('"moonshine-base-ONNX", "onnx-community/moonshine-base-ONNX"' in VW,  # v1.4.37-beta39 re-point (2026-12-16): the tier round moved the model+repo pins into the ModelSet shape (BASE carries both, TINY beside it)
      "the engine swaps to moonshine-base (61 M params)")
-need('REPO = "onnx-community/moonshine-base-ONNX"' in VW,
-     "the repo pin follows")
+need('"moonshine-tiny-ONNX", "onnx-community/moonshine-tiny-ONNX"' in VW,  # v1.4.37-beta39 re-point (2026-12-16): the FAST tier rides beside the base tier (the voiceModel pref decides)
+     "the repo pin follows (and the fast tier beside it)")
 need("encoder_model_quantized.onnx\" to 15_000_000L" in VW,
      "the encoder floor fits the base body (20.5 MB)")
 need("decoder_model_merged_quantized.onnx\" to 35_000_000L" in VW,
      "the decoder floor fits the base body (42.5 MB)")
-need("APPROX_BYTES = 67_400_000L" in VW,
+need("67_400_000L, \"accurate\")" in VW,  # v1.4.37-beta39 re-point (2026-12-16): the const became the BASE ModelSet's own approx (the tier round)
      "the honest wire size (~67 MB)")
 need("AudioSource.VOICE_RECOGNITION" in VW,
      "the ASR-grade audio source rides (NS/AGC)")
@@ -149,8 +149,8 @@ need("now - lastLive > 1000" in VW,
 need("buf.size() >= 16_000 * 2" in VW
      and "now - lastSpeechAt < 2500" in VW,  # v1.4.37-beta33 re-point (2026-12-14): the noise-gate law added the speech window to the beat
      "the first-caption gate drops to 1.0 s of speech (around real speech)")
-need("~67 MB" in VS,
-     "the download card names the honest size")
+need("the higher-accuracy tier" in VW and "~67 MB" in VW,  # v1.4.37-beta39 re-point (2026-12-16): the card's size text moved into VoiceWasm.tierLabel (the card reads it live)
+     "the download card names the honest size (through the tier label)")
 
 print("E. THE ADLOCK ROUND (the 78 + the stealth)")
 print("-" * 72)
@@ -231,8 +231,8 @@ need("filters state" in FE,
 
 print("I. THE VERSION PINS")
 print("-" * 72)
-need("versionCode 185" in GRADLE, "versionCode 185 pinned")
-need('versionName "1.4.37-beta38"' in GRADLE, "versionName beta31 pinned")
+need("versionCode 186" in GRADLE, "versionCode 186 pinned")
+need('versionName "1.4.37-beta39"' in GRADLE, "versionName beta31 pinned")
 need("1.4.37-beta31 re-point" in STR and "<item>1.4.37-beta31|" in STR,
      "the About changelog carries the beta31 entry at [0]")
 need("## [1.4.37-beta31]" in read("CHANGELOG.md"),

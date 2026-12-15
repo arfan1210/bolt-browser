@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_v1443.py — the v1.4.37-beta23 gate (THE HONEST-ENGINE ROUND +
-THE CONTRIBUTOR-MENTION LAW; versionCode 185 / versionName
-"1.4.37-beta38"). The maintainer's round asks:
+THE CONTRIBUTOR-MENTION LAW; versionCode 186 / versionName
+"1.4.37-beta39"). The maintainer's round asks:
 
   A  P1 — THE NET-GUARD RETIREMENT (the field corpse: "Weirdly since
      beta22 zai web chat does not load and shows unavailable in bolt, it
@@ -85,7 +85,7 @@ THE CONTRIBUTOR-MENTION LAW; versionCode 185 / versionName
      published history is immutable; this gate pins the law on the
      CHANGELOG's own text going forward.
 
-  G  THE VERSION PINS — versionCode 185 / versionName "1.4.37-beta38",
+  G  THE VERSION PINS — versionCode 186 / versionName "1.4.37-beta39",
      the About slide's beta23 entry at [0].
 """
 
@@ -191,12 +191,11 @@ print()
 print("E. THE LIGHTER VOICE MODEL + THE WAVE SPECTRUM")
 print("-" * 72)
 print("E1. THE LIGHTER MODEL (moonshine-tiny, ~32 MB)")
-need('MODEL = "moonshine-base-ONNX"' in VWA
-     and 'REPO = "onnx-community/moonshine-base-ONNX"' in VWA,
+need('"moonshine-base-ONNX", "onnx-community/moonshine-base-ONNX"' in VWA,  # v1.4.37-beta39 re-point (2026-12-16): the tier round moved the model+repo pins into the BASE ModelSet shape — the fast tier (tiny) rides BESIDE it now (the beta31 "tiny is retired" note is history; the tier system is the beta39 law)
      "the model + the pinned repo (v1.4.37-beta31 re-point 2026-12-14: "
      "the quality tier — moonshine-BASE, 61 M params, per the field's "
      "recognition report; tiny's 32 MB is retired)")
-need("APPROX_BYTES = 67_400_000L" in VWA,
+need("67_400_000L, \"accurate\")" in VWA,  # v1.4.37-beta39 re-point (2026-12-16): the const became the BASE ModelSet's own approx (the tier round)
      "the honest wire size (~67 MB — the base tier) "
      "(v1.4.37-beta31 re-point 2026-12-14)")
 need('"special_tokens_map.json" to 1L' in VWA
@@ -248,9 +247,9 @@ need("`@match`" in read("README.md"),
 print()
 print("G. THE VERSION + ABOUT PINS")
 print("-" * 72)
-need("versionCode 185" in GRADLE, 'versionCode 185 (app/build.gradle)')
-need('versionName "1.4.37-beta38"' in GRADLE,
-     'versionName "1.4.37-beta38" (app/build.gradle)')
+need("versionCode 186" in GRADLE, 'versionCode 186 (app/build.gradle)')
+need('versionName "1.4.37-beta39"' in GRADLE,
+     'versionName "1.4.37-beta39" (app/build.gradle)')
 need("1.4.37-beta23|" in STR,
      "the About changelog slide carries the beta23 entry at [0]")
 
@@ -260,4 +259,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("ALL PASS — v1.4.37-beta38")
+print("ALL PASS — v1.4.37-beta39")

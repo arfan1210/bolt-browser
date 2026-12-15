@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1442.py — the v1.4.37-beta22 gate (THE SIZE ROUND + THE HOST LAW +
-THE VOICE LADDER; versionCode 185 / versionName "1.4.37-beta38"). The
+THE VOICE LADDER; versionCode 186 / versionName "1.4.37-beta39"). The
 maintainer's round asks:
 
   A  P1 — THE SIZE ROUND (the field report: "i did not try out the beta 21
@@ -225,7 +225,7 @@ need("moonshine-base-ONNX" in VWA and "onnx-community/moonshine-base-ONNX" in VW
      "the q8 ONNX model set (~67 MB, Apache-2.0, the pinned repo) "
      "(v1.4.37-beta31 re-point 2026-12-14: the quality tier — moonshine-BASE "
      "per the field's own recognition report; tiny is retired)")
-need("APPROX_BYTES = 67_400_000L" in VWA,
+need("67_400_000L, \"accurate\")" in VWA,  # v1.4.37-beta39 re-point (2026-12-16): the tier round moved the const into the BASE ModelSet's own approx (the tier's real size, unchanged)
      "the honest wire-size pin (~67 MB — the base tier's real size) "
      "(v1.4.37-beta31 re-point 2026-12-14)")
 need("pruneLegacy" in VWA and "voiceRoot" in VWA,
@@ -284,9 +284,9 @@ need("transformers.js" in THIRD and "moonshine" in THIRD,
 print()
 print("D. THE VERSION + ABOUT PINS")
 print("-" * 64)
-need("versionCode 185" in GRADLE, 'versionCode 185 (app/build.gradle)')
-need('versionName "1.4.37-beta38"' in GRADLE,
-     'versionName "1.4.37-beta38" (app/build.gradle)')
+need("versionCode 186" in GRADLE, 'versionCode 186 (app/build.gradle)')
+need('versionName "1.4.37-beta39"' in GRADLE,
+     'versionName "1.4.37-beta39" (app/build.gradle)')
 # 2026-12-12 (v1.4.37-beta23 re-point): the beta23 entry landed at [0];
 # this gate's beta22 entry keeps its slide one slot down (the standing
 # law; test_v1443 pins the beta23 entry at [0]).
@@ -299,4 +299,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("ALL PASS — v1.4.37-beta38")
+print("ALL PASS — v1.4.37-beta39")

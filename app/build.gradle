@@ -344,8 +344,26 @@ android {
         // through), the tester full-row identity (service::row + the
         // probe URL + the computed-score fallback), and the navfail
         // site= segment.
-        versionCode 185
-        versionName "1.4.37-beta38"
+        // v1.4.37-beta39 — THE LOG-SURVIVAL + VOICE-TIER ROUND (the
+        // brain's brief, verified LIVE before coding): the Diag CAP wipe
+        // (64KB -> f.delete() erased the WHOLE log mid-test) dies —
+        // rotate-keep-tail to diag.log.1 (CAP 512KB, tail reads both
+        // files) + the lifecycle flush door (onStop/onPause/onActivity-
+        // Stopped) + the trim/stop sleep legs (the 92-tab process-kill
+        // class); the theme round (the stale webDark pin migration + the
+        // theme webDark=/isDark=/siteDark=/renderer=/stub= line; the
+        // never-write law verified — the skin toggles only REMOVE); the
+        // container httponly= delta; the voice TIER system (moonshine-
+        // tiny fast tier beside base — the Helio-class device's ~2x
+        // decode; the multi-thread WASM ask refuted-in-practice on this
+        // host shape; the system-recognizer-primary ask already the
+        // default); the flash round (the switch skeleton/snap edges ride
+        // the page's own theme + the early-scroll canvas guard); the
+        // persistent download parts (filesDir + the resume diag); the
+        // popup kind= lines + the download-popup door; the svc=0 vault
+        // door on the Google-fill chip.
+        versionCode 186
+        versionName "1.4.37-beta39"
         // v1.3.73 — THE SIZE LAW (user-set): the base APK must stay super
         // light (≤ 5-6 MB). v1.3.72 shipped ML Kit's bundled OCR models and
         // hit 23.4 MB — that is out of budget. OCR is now on-demand

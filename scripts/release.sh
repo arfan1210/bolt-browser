@@ -1315,6 +1315,27 @@ python3 scripts/test_v1457.py || { echo "ERROR: beta37 gate failed"; exit 1; }
 # full-row identity (service::row + the probe URL + the census
 # fallback), and the navfail site= segment.
 python3 scripts/test_v1458.py || { echo "ERROR: beta38 gate failed"; exit 1; }
+# ---- 1z1. v1.4.37-beta39 — THE LOG-SURVIVAL + VOICE-TIER ROUND ----
+# Every claim of the brain's beta39 brief was verified against the live
+# code + a real compile before coding (the standing review law); the
+# disagreements are named in the rung's own header: P0's Diag wipe was
+# CONFIRMED live (CAP=64KB did f.delete() — the whole log wiped
+# mid-test; the rotate-keep-tail + the flush door + the trim/stop sleep
+# legs land), the theme root-cause is a STALE webDark pin (the only two
+# write sites are the explicit toggles — the stale-pin migration + the
+# theme line land), the send-anywhere + navfail asks were
+# ALREADY-LIVE (beta38's ladder), the voice asks SPLIT (the tiny fast
+# tier lands; the system-recognizer-primary ask was already the default;
+# the multi-thread WASM ask is refuted-in-practice — the
+# loadDataWithBaseURL host cannot carry COOP/COEP, the lane is 1 by
+# construction and the page now reports it honestly), the flash corpses
+# were the switch-side covers (the skeleton + the snap edges painted the
+# skin's webBg — both resolve the page's own theme now + the
+# early-scroll canvas guard), the download .part moves to filesDir (the
+# resume state outlives the process), the popup child gains the
+# download door + the kind= lines, and the svc=0 login chip reads the
+# device's truth.
+python3 scripts/test_v1459.py || { echo "ERROR: beta39 gate failed"; exit 1; }
 mark gates
 fi
 
