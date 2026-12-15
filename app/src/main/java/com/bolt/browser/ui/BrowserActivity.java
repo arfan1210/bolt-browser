@@ -4746,6 +4746,32 @@ public class BrowserActivity extends AppCompatActivity {
      *  — renderer=1 on a LIGHT site names the night-config leak class;
      *  renderer=0 + n>0 names the page's own paint; n=0 + cause=clean at
      *  BOTH moments honestly clears the residue. */
+    /** v1.4.37-beta39 (P5) — THE EARLY-SCROLL CANVAS GUARD: while the tab
+     *  is still loading, compare the WebView canvas's ACTUAL color with
+     *  the resolved page theme; a mismatch (the pooled spare's born
+     *  scheme, a cross-theme hop mid-load) repaints NOW and names the
+     *  flash class. One-shot by construction: the repaint makes the next
+     *  compare pass. */
+    protected void fixEarlyScrollCanvas(Tab t) {
+        try {
+            if (t == null || t.isHome || t.web == null || !t.loadingNow) return;
+            boolean sd = Tab.resolvedSiteDark(this, t.url == null ? "" : t.url);
+            int expect = sd ? Fx.webBgDark(this) : Fx.webBg(this);
+            android.graphics.drawable.Drawable d = t.web.getBackground();
+            if (d instanceof android.graphics.drawable.ColorDrawable
+                    && ((android.graphics.drawable.ColorDrawable) d).getColor()
+                            != expect) {
+                t.applyWebDark(this, t.web);
+                try {
+                    com.bolt.browser.util.Diag.log(this, "flash canvas="
+                            + (sd ? "light" : "dark")
+                            + " page=" + (sd ? "dark" : "light")
+                            + " door=early-scroll repaint=1");
+                } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {}
+    }
+
     protected void runLateResidueProbe(final WebView w, final String host, final int late) {
         try {
             if (w == null || tabOf(w) == null) return;
@@ -8736,7 +8762,31 @@ public class BrowserActivity extends AppCompatActivity {
             final android.widget.LinearLayout sk = new android.widget.LinearLayout(this);
             sk.setOrientation(android.widget.LinearLayout.VERTICAL);
             sk.setGravity(android.view.Gravity.CENTER);
-            sk.setBackgroundColor(Fx.webBg(this));
+            // v1.4.37-beta39 (P5) — THE SKELETON RIDES THE PAGE'S THEME, not
+            // the skin's: the missing-snap stand-in painted Fx.webBg (the
+            // UI skin's web canvas) — a dark site under a light skin
+            // flashed WHITE at the switch (and the reverse); the skeleton
+            // now resolves the DESTINATION tab's own site-dark truth (the
+            // same resolver the canvas pass reads) and the flash-class
+            // moment names itself in the diag (canvas= skin color it left,
+            // page= the resolved truth, door=switch).
+            {
+                boolean sd = false;
+                try { sd = Tab.resolvedSiteDark(this,
+                        t == null ? "" : (t.url == null ? "" : t.url)); }
+                catch (Throwable ignored) {}
+                boolean skinDark = false;
+                try { skinDark = prefs.isDark(); } catch (Throwable ignored) {}
+                try {
+                    if (sd != skinDark) {
+                        com.bolt.browser.util.Diag.log(this, "flash canvas="
+                                + (skinDark ? "dark" : "light")
+                                + " page=" + (sd ? "dark" : "light")
+                                + " door=switch skel=1");
+                    }
+                } catch (Throwable ignored) {}
+                sk.setBackgroundColor(sd ? Fx.webBgDark(this) : Fx.webBg(this));
+            }
             sk.setClickable(false);
             sk.setFocusable(false);
             int pad = Fx.dp(this, 40);
@@ -9093,7 +9143,27 @@ public class BrowserActivity extends AppCompatActivity {
             final ImageView ov = new ImageView(this);
             ov.setImageBitmap(snap);
             ov.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            ov.setBackgroundColor(Fx.webBg(this));
+            // v1.4.37-beta39 (P5) — the SNAP overlay's letterbox edges ride
+            // the DESTINATION page's resolved theme (the same corpse class
+            // as the skeleton: skin-colored edges under a fading snapshot
+            // = the post-switch flash); the diag names the flash class.
+            {
+                boolean sd = false;
+                try { sd = Tab.resolvedSiteDark(this,
+                        snapTab == null ? "" : (snapTab.url == null ? "" : snapTab.url)); }
+                catch (Throwable ignored) {}
+                boolean skinDark = false;
+                try { skinDark = prefs.isDark(); } catch (Throwable ignored) {}
+                try {
+                    if (sd != skinDark) {
+                        com.bolt.browser.util.Diag.log(this, "flash canvas="
+                                + (skinDark ? "dark" : "light")
+                                + " page=" + (sd ? "dark" : "light")
+                                + " door=switch snap=1");
+                    }
+                } catch (Throwable ignored) {}
+                ov.setBackgroundColor(sd ? Fx.webBgDark(this) : Fx.webBg(this));
+            }
             ov.setClickable(false);
             ov.setFocusable(false);
             ov.setDuplicateParentStateEnabled(false);
@@ -10855,6 +10925,16 @@ public class BrowserActivity extends AppCompatActivity {
             // actually sees the residue in) re-fires the full-document
             // audit once; one shot per arm (re-armed per finish).
             try { fireScrollResidueProbeIfNeeded(scrollY); } catch (Throwable ignored) {}
+            // v1.4.37-beta39 (P5) — THE EARLY-SCROLL CANVAS GUARD: a scroll
+            // BEFORE the page finishes (the field's exact flash trigger —
+            // "early scroll before load") hits the unpainted regions while
+            // the canvas may still carry a theme that no longer matches
+            // the resolved truth (a pooled spare's born scheme, a
+            // cross-theme hop); the guard re-asserts the canvas the moment
+            // the mismatch shows itself, and the flash class names itself
+            // (door=early-scroll). Cheap: one color compare while the
+            // loading flag holds; the repaint self-disarms the check.
+            try { fixEarlyScrollCanvas(t); } catch (Throwable ignored) {}
             Tab t = activeTab();
             if (t == null || t.isHome) { ensureBarsShown(); return; }
             if (customView != null) return;
