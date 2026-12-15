@@ -6584,6 +6584,31 @@ public class BrowserActivity extends AppCompatActivity {
         }
     }
 
+    // ------------------------------------------------------------ v1.4.37-beta35 (P7)
+    // THE SYSTEM-AUTOFILL FOCUS REQUEST + THE STRUCTURE DIAG
+
+    /** v1.4.37-beta35 (P7) — ask the SYSTEM autofill framework for the
+     *  focused WebView's picker (Chrome's own login-field behavior; the
+     *  diag names each ask so the next field log tells whether the
+     *  framework even saw the WebView — the af structure lines from
+     *  BoltWeb's overrides prove the opt-in reached it). */
+    protected void requestSystemAutofill(String why) {
+        try {
+            if (android.os.Build.VERSION.SDK_INT < 26) return;
+            android.view.autofill.AutofillManager afm =
+                    getSystemService(android.view.autofill.AutofillManager.class);
+            Tab t = activeTab();
+            if (afm != null && t != null && t.web != null) {
+                afm.requestAutofill(t.web);
+                try {
+                    com.bolt.browser.util.Diag.log(this,
+                            "af request why=" + why + " svc="
+                                    + (afm.hasEnabledAutofillServices() ? 1 : 0));
+                } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {}
+    }
+
     // ------------------------------------------------------------ v1.4.28 the autofill auth gate
 
     /** v1.4.28 — the last successful device unlock (elapsedRealtime ms —
@@ -9626,7 +9651,19 @@ public class BrowserActivity extends AppCompatActivity {
                     // every scroll-hide popped the bars straight back ("the
                     // bars don't hide at all when I scroll"). In fullscreen
                     // the hover button owns showing, per the v1.3.40 design.
-                    if (kb == kbWasOpen) return;
+                    if (kb == kbWasOpen) {
+                        // v1.4.37-beta35 (P9) — THE REASSERT: a missed
+                        // transition (an OEM resize swallow, a layout pass
+                        // mid-IME) used to leave the bottom bar stranded
+                        // ABOVE the keyboard for the whole IME session (the
+                        // field's ghosting: "the buttons of the bottom
+                        // toolbar float and appear above the keyboard and
+                        // are clickable"). Every non-transition pass now
+                        // re-asserts the KEYBOARD-BAR law's state while the
+                        // IME holds — idempotent, one findViewById.
+                        try { reassertKbBarState(kb); } catch (Throwable ignored) {}
+                        return;
+                    }
                     kbWasOpen = kb;
                     // v1.3.89 — THE FULLSCREEN IME PAD: in fullscreen
                     // browsing the window never resizes for the keyboard
@@ -9676,6 +9713,31 @@ public class BrowserActivity extends AppCompatActivity {
                                 bottomEdgeBar.setVisibility(kb ? View.GONE : View.VISIBLE);
                             applyContentInsets(false);
                         }
+                        // v1.4.37-beta35 (P9) — THE HIDDEN-BAR REBASE: while
+                        // the IME holds and the bars were scroll-hidden, the
+                        // hidden bars' out-translations were computed against
+                        // the FULL-height window — adjustResize's shrink moved
+                        // every view's layout position up, leaving a hidden
+                        // bar PARTIALLY visible above the keyboard (the
+                        // floating ghost). The translations are re-issued
+                        // against the shrunk window on every reassert — the
+                        // bar is fully offscreen again (and nothing of it is
+                        // clickable).
+                        if (kb && !barsShown && barsAutoHidden) {
+                            View tgx = findViewById(R.id.top_group);
+                            View bbx = findViewById(R.id.bottombar);
+                            boolean flipx = urlBarAtBottom();
+                            if (tgx != null) {
+                                float off = tgx.getHeight();
+                                if (off == 0f) off = Fx.dp(this, 62);
+                                tgx.setTranslationY(flipx ? off : -off);
+                            }
+                            if (bbx != null) {
+                                float off = bbx.getHeight();
+                                if (off == 0f) off = Fx.dp(this, 56);
+                                bbx.setTranslationY(flipx ? -off : off);
+                            }
+                        }
                     } else if (kbBarHidden) {
                         // the pref flipped mid-IME or fullscreen took over:
                         // restore the bar, the inset pass recomputes
@@ -9700,6 +9762,47 @@ public class BrowserActivity extends AppCompatActivity {
                             && !com.bolt.browser.util.Fullscreen.on(this)) showBarsNow(true);
                 } catch (Throwable ignored) {}
             });
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta35 (P9) — THE KEYBOARD-BAR REASSERT (idempotent; runs
+     *  on every non-transition layout pass while the IME state is known):
+     *  a missed open-transition used to strand the screen-bottom bar ABOVE
+     *  the keyboard for the whole IME session — the field's floating
+     *  ghost. While the IME holds and the law says hide, a still-visible
+     *  bar is hidden NOW; the pre-IME hidden translations are also re-based
+     *  (see THE HIDDEN-BAR REBASE at the call site). */
+    protected void reassertKbBarState(boolean kb) {
+        try {
+            if (kb && !kbBarHidden && prefs.kbHideBar()
+                    && !com.bolt.browser.util.Fullscreen.on(this)
+                    && customView == null) {
+                kbBarHidden = true;
+                View bottomEdgeBar = findViewById(
+                        urlBarAtBottom() ? R.id.topbar : R.id.bottombar);
+                if (bottomEdgeBar != null)
+                    bottomEdgeBar.setVisibility(View.GONE);
+                applyContentInsets(false);
+            }
+            // THE HIDDEN-BAR REBASE (the same law the transition site rides):
+            // re-issue the scroll-hidden bars' out-translations against the
+            // SHRUNK window — a partially visible hidden bar above the
+            // keyboard is the floating ghost.
+            if (kb && !barsShown && barsAutoHidden) {
+                View tgx = findViewById(R.id.top_group);
+                View bbx = findViewById(R.id.bottombar);
+                boolean flipx = urlBarAtBottom();
+                if (tgx != null) {
+                    float off = tgx.getHeight();
+                    if (off == 0f) off = Fx.dp(this, 62);
+                    tgx.setTranslationY(flipx ? off : -off);
+                }
+                if (bbx != null) {
+                    float off = bbx.getHeight();
+                    if (off == 0f) off = Fx.dp(this, 56);
+                    bbx.setTranslationY(flipx ? -off : off);
+                }
+            }
         } catch (Throwable ignored) {}
     }
 
@@ -15442,7 +15545,24 @@ public class BrowserActivity extends AppCompatActivity {
                         // jar BEFORE the user types — the second login lands
                         // isolated, the sibling tabs keep the first session).
                         try { maybeOfferIsolation(host); } catch (Throwable ignored) {}
-                        if (!maybeAutoFillPw(host)) showPwChip(host);
+                        if (!maybeAutoFillPw(host)) {
+                            // v1.4.37-beta35 (P7) — THE FOCUS REQUEST LAW
+                            // (the field: "the google password fill ups still
+                            // do not fill in the account and password. Are
+                            // your diagnostics not able to pinpoint the
+                            // issues?"): Chrome's own behavior on a login
+                            // field — the SYSTEM autofill is REQUESTED the
+                            // moment the field gains focus (the picker /
+                            // keyboard strip shows on its own; no chip tap
+                            // needed); Bolt previously only ever asked when
+                            // the user tapped the Google-saved chip — a
+                            // second interaction the field never made. The
+                            // vault's single-login auto-fill answer keeps
+                            // precedence (a filled field needs no picker);
+                            // an ambiguous/empty vault asks the system NOW.
+                            requestSystemAutofill("pwfocus");
+                            showPwChip(host);
+                        }
                     } else {
                         hidePwChip();
                         hideIsoChip();

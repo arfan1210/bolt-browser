@@ -46,6 +46,38 @@ open class BoltWeb(context: Context) : WebView(context) {
      *  selection must never turn into a refresh. */
     @JvmField var actionModeActive = false
 
+    // ------------------------------------------------------------ v1.4.37-beta35 (P7)
+    // THE AUTOFILL STRUCTURE DIAG (the field: "are your diagnostics not
+    // able to pinpoint the issues?" — the pw-fill ladder's missing rungs):
+    // the framework asking the WebView for its (virtual) autofill structure
+    // is the PROOF the opt-in reached the view; the commit itself still
+    // names its fate through the pw google filled/nofill lines. Deduped —
+    // one line per 4 s per view.
+
+    private var lastAfDiag = 0L
+
+    override fun onProvideAutofillVirtualStructure(
+            structure: android.view.ViewStructure, flags: Int) {
+        super.onProvideAutofillVirtualStructure(structure, flags)
+        afDiag("virt")
+    }
+
+    override fun onProvideAutofillStructure(
+            structure: android.view.ViewStructure, flags: Int) {
+        super.onProvideAutofillStructure(structure, flags)
+        afDiag("top")
+    }
+
+    private fun afDiag(kind: String) {
+        try {
+            val now = android.os.SystemClock.uptimeMillis()
+            if (now - lastAfDiag < 4000L) return
+            lastAfDiag = now
+            com.bolt.browser.util.Diag.log(
+                    context.applicationContext, "af structure kind=" + kind)
+        } catch (_: Throwable) {}
+    }
+
     override fun startActionMode(callback: ActionMode.Callback): ActionMode? {
         val w = actionModeWrapper
         val mode = if (w != null) super.startActionMode(w.invoke(callback))
