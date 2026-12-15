@@ -1437,3 +1437,53 @@ shield-off REFUTATION, the dawin3-stub-alone incompleteness the live read
 added, the pure-overlay layout that made the padding the only resizer,
 the ProfileStore.getInstance() signature correction, the Profile
 cookie-manager verification).
+
+**The beta37 plan (2026-12-15 — THE BRAIN'S beta36 FIELD RECONCILIATION,
+multi-reviewed against the live code + the 18:44-18:57 log; full brief rides
+the prompt).** PROVEN FIXED in beta36: the ad-skip spoof (sj spoof gate=open
+fires, ads skip), the container keyboard (mid-IME inset hold; keyboard fine),
+perf somewhat better. STILL OPEN, with narrowed causes:
+(1) SEND-ANYWHERE DOWNLOAD (ad-skip works, file fails): the run loop logs
+offer/prewarm/adopt but NO outcome — add `dl result status= ct= bytes= err=`.
+The GarbageException path (text/html for a non-HTML mime = retired link) is
+the likely failure. PRIME SUSPECT: the spoof's React-fiber onComplete() may
+be the TRANSFER's completeDownload (retires the one-time link at spoof time,
+18:57:04) so the download click 5s later (18:57:09) hits a dead link. Verify
+live: spoof ONLY onAdVideoComplete, never completeDownload; re-request a fresh
+getDownloadUrl at click if the link died.
+(2) TDS dark-on-dark under bolt-dark: decouple claimed, but log reads
+`dark off (site)` + `lightresidue n=0 cause=clean skin=1` while the user SEES
+it. Force-dark REJECTED (Tab sets AlgorithmicDarkening false + FORCE_DARK_OFF).
+So the probe is TEMPORALLY BLIND (runs once at commit; residue paints later)
+and/or `web pool take=hit` handed a NIGHT_YES spare to a light site. Fix: a
+LATE + full-document residue probe (after load+2s+on scroll) + a renderer
+prefers-color-scheme readback at the residue moment + verify the pool spare
+scheme matches the resolved site scheme (a light site never takes a dark spare).
+(3) GOOGLE PICKER gone (only vault shows): no accounts.google visit in this
+log -> no af ladder. Capture it; Google blocks system autofill in embedded
+WebViews, so lean on the vault JS fill (make it one-tap) if svc=0/blocked.
+(4) SCORE 81 + SITES FAIL shield-on: no tester visit here. The strong-default
+664K-rule set (hagezi ult 5.3MB) over-blocks essential resources -> name the
+blocked essential resource on a failed nav; offer per-site shield-off; consider
+hagezi-ult opt-in. Capture tester fail-row LABELS.
+(5) CONTAINER logins not carried: verify the copy-main path actually copies the
+default profile cookies into the container jar (cross-profile cookie API); add
+`container mode=fresh|copy cookies=N isolated=1`.
+(6) BARS: `insetDelay=cover` vanishes the background BEFORE the icons slide;
+animate not always smooth. Synchronize bg+icons in ONE beat; debounce erratic-
+scroll toggles (toggles=34/35).
+(7) VOICE: log proves NO auto-stop (capture secs=9.0/19.3) + slow decode
+(ms=22099 for audio=0.8s, tokens=1) + cold lib/pipe-warm. Add VAD auto-stop
+(~1.2s silence post-speech); system offline recognizer as the fast primary tier
+on low-end (RMX2020/Helio G70), WASM fallback; pre-warm on voice-UI open; commit
+the BEST result, never overwrite with a worse re-decode (the 'changes to wrong').
+(8) SCROLL LOCKUP / MEMORY: `filters ready gen=1..4 ms=10375..28537` = FOUR full
+664K-rule re-parses in one session (per-list re-warm + autoUpdate). blocked() is
+lock-free (confirmed) so it is CPU/mem contention, not lock-blocking. COALESCE
+reloads (one debounced reload after downloads settle; skip if unchanged); trim
+snapshot/thumbnail retention; debounce bar resizes during erratic scroll.
+DIAGNOSTICS to add: dl result; late/full lightresidue + renderer scheme readback;
+container cookie count; af fired=0 reason on Google; tester labels; voice VAD +
+per-stage ms + result-commit; filters coalesce reason; blocked-essential-resource
+on failed nav. Laws unchanged (wip/v1437, gates, pinned key, dual-publish, TOKEN
+LAW; MAINTAINER uncapped). Handback = commit, don't chat.
