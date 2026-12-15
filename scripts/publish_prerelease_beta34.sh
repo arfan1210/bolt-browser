@@ -47,6 +47,13 @@ SRC_PUSH="https://x-access-token:${TOK}@github.com/arfan1210/bolt-browser.git"
 TAG="v1.4.37-beta34"
 VER="1.4.37-beta34"
 NAME="Bolt 1.4.37-beta34 — THE PREWARM + uBLOCK-TRUTH ROUND (receiving files finally works like sending: the one-time download link is fetched the instant the page offers it, while the save dialog is still open — the page retires that link ~100ms after the tap, so the old ask-first flow always hit a dead link; Send Anywhere five-second ads get the full uBlock treatment — the video-ad network no blocklist carries is now blocked outright and the timer-skip scripts re-arm the moment the filter engine finishes warming; voice search heals itself — the model files carry an exact-size ledger, a background verify wipes any truncated body, and a model-shaped failure re-downloads once; two productivity asks land: split view puts two tabs on one screen with a draggable divider, and container tabs give each tab its own cookie jar so account A and account B stay signed in side by side; the early-load white rectangle is born dark now; the Google-password door checks whether the picker actually filled and says so) (FIELD TEST — do not treat as a release)"
+# THE 256-CHAR NAME LAW (2026-12-15, discovered live): the POST create path
+# now enforces a 256-char name ceiling ("name is too long (maximum is 256
+# characters)") — beta33's 915-char live name rode the PATCH path, which
+# still accepts the long narrative. So: create SHORT, widen by PATCH, and
+# if even PATCH refuses, keep the short name (the release body carries the
+# full narrative regardless).
+SHORTNAME="Bolt 1.4.37-beta34 — THE PREWARM + uBLOCK-TRUTH ROUND (FIELD TEST — do not treat as a release)"
 CERT_EXPECT="bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4"
 
 cd $REPO
@@ -89,6 +96,9 @@ PYEOF
 [ "$BODY" != '""' ] || { echo "ERROR: empty body"; exit 1; }
 
 # ---- 4. upsert the pre-release (idempotent: refresh when it exists) ----
+# the 256-char name law rides here: POST creates with SHORTNAME (the POST
+# path enforces a 256 ceiling), then PATCH widens to the full narrative;
+# the PATCH failure never kills the release — the short name stays.
 publish_upsert() {
   local RAPI="$1" TARGET="$2" LABEL="$3"
   curl -s -H "$AUTH" -H "$ACC" "$RAPI/releases/tags/$TAG" > /tmp/b34rel.json
@@ -97,12 +107,27 @@ publish_upsert() {
     echo "[$LABEL] release $TAG exists (id $RELID) — refreshing"
     curl -s -X PATCH -H "$AUTH" -H "$ACC" "$RAPI/releases/$RELID" \
       -d "{\"name\":\"$NAME\",\"body\":$BODY,\"prerelease\":true,\"draft\":false}" > /tmp/b34rel.json
+    if ! python3 -c "import json,sys;sys.exit(0 if 'id' in json.load(open('/tmp/b34rel.json')) else 1)" 2>/dev/null; then
+      echo "[$LABEL] WARNING: full name rejected — keeping the short name"
+      curl -s -X PATCH -H "$AUTH" -H "$ACC" "$RAPI/releases/$RELID" \
+        -d "{\"name\":\"$SHORTNAME\",\"body\":$BODY,\"prerelease\":true,\"draft\":false}" > /tmp/b34rel.json
+    fi
   else
     curl -s -X POST -H "$AUTH" -H "$ACC" "$RAPI/releases" \
-      -d "{\"tag_name\":\"$TAG\",\"target_commitish\":\"$TARGET\",\"name\":\"$NAME\",\"body\":$BODY,\"prerelease\":true,\"draft\":false}" > /tmp/b34rel.json
+      -d "{\"tag_name\":\"$TAG\",\"target_commitish\":\"$TARGET\",\"name\":\"$SHORTNAME\",\"body\":$BODY,\"prerelease\":true,\"draft\":false}" > /tmp/b34rel.json
     RELID=$(python3 -c "import json;print(json.load(open('/tmp/b34rel.json'))['id'])" 2>/dev/null) || { echo "ERROR: release create failed"; python3 -c "import json;print(json.load(open('/tmp/b34rel.json')).get('message'))"; exit 1; }
     echo "[$LABEL] created pre-release id $RELID (target $TARGET)"
+    curl -s -X PATCH -H "$AUTH" -H "$ACC" "$RAPI/releases/$RELID" \
+      -d "{\"name\":\"$NAME\",\"body\":$BODY,\"prerelease\":true,\"draft\":false}" > /tmp/b34rel.json
+    if python3 -c "import json,sys;sys.exit(0 if 'id' in json.load(open('/tmp/b34rel.json')) else 1)" 2>/dev/null; then
+      echo "[$LABEL] name widened to the full round narrative"
+    else
+      echo "[$LABEL] WARNING: full name rejected — keeping the short name"
+    fi
   fi
+  # re-fetch the settled release state (the PATCH/POST responses can be
+  # error bodies; the asset upload needs a real upload_url)
+  curl -s -H "$AUTH" -H "$ACC" "$RAPI/releases/$RELID" > /tmp/b34rel.json
   # upload/replace the APK asset
   UPURL=$(python3 -c "import json;print(json.load(open('/tmp/b34rel.json'))['upload_url'].replace('{?name,label}',''))")
   for AID in $(curl -s -H "$AUTH" -H "$ACC" "$RAPI/releases/$RELID/assets" | python3 -c "import json,sys;print(' '.join(str(a['id']) for a in json.load(sys.stdin) if a['name']=='Bolt-$TAG.apk'))"); do
