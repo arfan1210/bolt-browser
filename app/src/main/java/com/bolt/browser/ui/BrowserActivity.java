@@ -8117,15 +8117,27 @@ public class BrowserActivity extends AppCompatActivity {
                     + "return String(n);"
                     + "}catch(e){return '0'}})()";
             final int container = t.profileId;
+            // v1.4.37-beta39 (P2) - THE HTTONLY DELTA: the jar's cookie
+            // lines attempted vs the SURVIVORS the read-back counted -
+            // the difference IS the HttpOnly class (a document.cookie
+            // write silently no-ops HttpOnly cookies; most login session
+            // cookies ride that class - the honest limit, now a NUMBER on
+            // the line instead of a silent absence). The line fires
+            // whenever ANY cookie was attempted (all-HttpOnly hosts -
+            // Google logins among them - were SILENT under the old
+            // landed>0 gate; they name their wall now).
+            final int attempted = lines.length() == 0 ? 0
+                    : lines.toString().split(";").length;
             w.evaluateJavascript(js, v -> {
                 try {
                     String r = v == null ? "0" : v.replace("\"", "");
                     int landed = 0;
                     try { landed = Integer.parseInt(r.trim()); } catch (Throwable ignored) {}
-                    if (landed > 0) {
+                    if (attempted > 0) {
                         com.bolt.browser.util.Diag.log(this,
                                 "container inject n=" + container
                                         + " cookies=" + landed
+                                        + " httponly=" + Math.max(0, attempted - landed)
                                         + " src=session");
                     }
                 } catch (Throwable ignored) {}
