@@ -1487,3 +1487,231 @@ container cookie count; af fired=0 reason on Google; tester labels; voice VAD +
 per-stage ms + result-commit; filters coalesce reason; blocked-essential-resource
 on failed nav. Laws unchanged (wip/v1437, gates, pinned key, dual-publish, TOKEN
 LAW; MAINTAINER uncapped). Handback = commit, don't chat.
+
+
+**The beta37 round (2026-12-15) — THE OUTCOME + COALESCE ROUND (the brain's
+beta37 brief, verified LIVE before coding per the standing review law; the
+full per-problem mechanics + the field-reconciliation table live in
+CHANGELOG [1.4.37-beta37]; this log carries the laws, the disagreements,
+the diag coverage map and the next plan).**
+
+P1 — THE OUTCOME LINE + THE ANCHOR-PROMISE GARBAGE GUARD + THE PAGE
+RE-REQUEST LEG (the field: "ad-skip works, the file fails"; the beta36
+log logged offer/prewarm/adopt but NO outcome). THREE corpses found where
+the brief suspected one:
+(a) THE BLINDNESS: DownloadEngine carried ZERO diag of its own — the run
+loop's terminal state never reached any line for THREE BETAS. THE LAW:
+every terminal state logs once — `dl result id= done|failed|paused
+status=NNN ct= bytes= pw= err=` (the item stashes the FINAL response's
+httpStatus in downloadHttp; a FailureListener twin hands FAILED items to
+the UI layer at all).
+(b) THE OCTET-STREAM EXEMPTION (the round's own find, missed by both the
+brain and every earlier round): the HTML-garbage guard exempted the
+generic mimes, so a page that PROMISED "report.pdf" through the anchor's
+download attribute (the send-anywhere shape — presigned URLs carry no
+mime) received a 200 text/html answer and the engine SAVED THE ERROR PAGE
+AS THE FILE — a "successful" corrupt download (the green-shelf corpse:
+"the file fails" could read as DONE). THE NAME IS THE PROMISE NOW: a real
+non-HTML extension arms the same GarbageException (html/htm/bin/part and
+no-extension names promise nothing and keep the exemption).
+(c) THE PAGE RE-REQUEST LEG: the link-class failure (garbage/4xx) on the
+send-anywhere family re-clicks the PAGE'S OWN download button once — the
+live bundle's mint chain (prepareDownload -> getDownloadUrl -> a fresh
+one-time URL -> a new anchor click) is MODULE-SCOPED, so the button is
+the only honest re-entry. Bounded: one per failed item, the referer must
+match the ACTIVE tab's base, `dl re-request leg=page` + `verdict=click`.
+
+THE DISAGREEMENT (the round's own REFUTATION, named with evidence): the
+brief's PRIME SUSPECT — "the spoof's React-fiber onComplete() retires the
+one-time link (completeDownload) at spoof time" — was REFUTED against the
+live bundle (the 1.1 MB FloatingMenu chunk at
+/static/assets/FloatingMenu-3lPASyQh.js, re-read this session): the
+TransferAd class components' onComplete is `this.props.onComplete &&
+this.props.onComplete()`, and the RECEIVE page passes
+`onCompleteRewardAd: () => a("shown")` — a REDUX STATE DISPATCH that
+dismisses the ad gate; `completeDownload` (the PUT
+/key/download/complete/{key} API) fires ONLY from the page's own download
+flow ~100ms after the anchor click and is MODULE-SCOPED — no spoof leg
+can reach it (the ad-skip and the link-death are independent machines).
+The theater-guard comment rides the re-request leg; the outcome line
+decides the REAL corpse class from the next field log.
+
+P2 — THE LATE + FULL-DOCUMENT RESIDUE TWIN (the field: the probe reads
+clean, the user sees it): the finish-time probe was TEMPORALLY BLIND
+(residue paints after commit — the beta31 evidence method's own law) and
+capped at 500 DOM elements (the article body never audited). THE LAW:
+the audit re-fires at finish+2.5s AND on the FIRST scroll after finish —
+full-document (4000 elements / 60ms, cov=N/total names a capped walk) —
+and the RENDERER's prefers-color-scheme answer rides the residue line
+itself (`lightresidue late= n= cause= renderer= cov= skin=1`): renderer=1
+on a LIGHT site names the night-config leak; renderer=0 + n>0 names the
+page's own paint; n=0 cause=clean at BOTH moments clears it honestly.
+The pool take line gained want=/spare= (the brief's verify ask: the take
+gate was VERIFIED already-correct in live code — the spare is born with
+the GLOBAL webDark and a take wanting the other scheme DECLINES; the
+field log can now prove it).
+
+P3 (the google picker) — CODE-COMPLETE, NO NEW CODE (the honest
+verdict): the af ladder is fully armed since beta36 (af pwfocus -> af
+request fired= svc= on EVERY login-field focus, the single-login
+auto-fill, the google door on 34+/the autofill leg on 26..33). The
+brief's "capture the af ladder on a real accounts.google.com login"
+needs the FIELD device — the ladder rides the next log's acceptance. The
+brief's "if svc=0, make the vault fill one-tap" — the single-login
+auto-fill already fills with ZERO taps (beta29's auto-fill-up law).
+
+P4 — THE NAVFAIL BLOCKED-RESOURCE LINE + THE SHIELD-OFF OFFER: the
+tunnel now keeps a bounded ring (64) of recent refusals; a failed nav
+(both error doors) names what the shield refused in its window
+(`navfail blocked=N last=<hosts> window=30s`), and the error overlay
+carries a one-tap "Shield off for this site & retry" row when the shield
+is on with refusals in the window (it flips the site's own noAds — the
+existing escape hatch — `navfail shield-off base=`).
+THE DISAGREEMENT (half-refuted): the brief's "the strong-default 664K set
+(hagezi ult 5.3MB)" — live code: `hageziult` (HaGeZi ULTIMATE) is a
+DOWNLOAD_CATALOG entry, OPT-IN; the default set carries hzpro (HaGeZi
+PRO). The brief's own "consider hagezi-ult opt-in" IS the live shape. The
+over-blocking hypothesis stays OPEN with the instrumentation above + the
+tester fail-row labels (beta36) riding.
+
+P5 (the container copy) — CODE-COMPLETE, verified live again this
+session: cloneMainCookiesIntoContainer reads the default jar per host
+(host + base) and writes through Profile.getCookieManager() — exactly the
+per-host getCookie->setCookie shape the brief asked to verify. The field
+re-test decides (verdict=ok + cookies=N>0 + the login carried; a
+no-profile-cookie-manager verdict names the androidx-bump round).
+
+P6 — THE BARS ONE-BEAT LAW + THE CAP-RESTART KILL + THE WOBBLE GUARD
+(the field: "insetDelay=cover vanishes the background BEFORE the icons;
+animate not always smooth"). THREE finds read live in the code:
+(a) the blur backdrops faded at T+0..70ms while the cover beat held the
+BAR at its covering position until T+240ms — TWO different exits in one
+hide; the glass now fades INSIDE the slide body, same duration, ONE beat
+(bg, glass, icons leave together).
+(b) THE CAP-RESTART KILL (the round's own find): the 480ms hard-cap leg
+re-fired the slide body MID-ANIMATION — ViewPropertyAnimator.start() on a
+RUNNING animator RESTARTS it from the current value, so a bar 60ms into
+its 70ms slide visibly hitched. The body runs ONCE per toggle now
+(hideSlideRan arms/rearms) + `bars animate=ran|skipped motion=off`.
+(c) the wobble-pair guard: a scroll-driven SHOW inside 450ms of a
+scroll-driven HIDE is the bounce echo (the finger lifting reads as an
+up-flick) — swallowed whole. NOTE (the honest read): the field's
+"toggles=34/35" is NORMAL scroll-hide behavior (Chrome's own), not churn
+— the smoothness was the complaint, and the count stays countable.
+
+P7 — THE VAD AUTO-STOP + THE BEST-RESULT COMMIT (the beta36 log's own
+proof: capture secs=9.0/19.3 with NO auto-stop). THE LAW: the capture's
+own noise-gate state (speechSeen + lastSpeechAt — the beta33 machinery,
+reused) fires the EXACT Done path after ~1.3s of post-speech silence
+(`voice vad=stop reason=silence`); a pause that outruns the window
+re-arms the mic through the no-burn leg (Chrome's own shape). THE
+BEST-RESULT COMMIT: a blank final decode never overwrites a live caption
+that read the words — the live transcript delivers instead
+(`voice result=committed src=live|final`).
+THE DISAGREEMENT (verified already-live): the brief's "system offline
+SpeechRecognizer (EXTRA_PREFER_OFFLINE) as fast primary on low-end, WASM
+fallback; pre-warm on voice-UI open" IS the beta22 default ladder
+(auto -> sysAvailable -> createSpeechRecognizer + EXTRA_PREFER_OFFLINE
+on <31, createOnDeviceSpeechRecognizer on 31+; the WASM tier behind;
+prewarmHost at sheet-open since beta36) — no code change; the log's
+`voice tier start engine=auto` + the tier-A error line name why the field
+fell to the WASM (the offline engine unavailable on the device, most
+likely — RMX2020/Android 10 has no offline recognizer service).
+
+P8 — THE RELOAD COALESCE (the field log's corpse: `filters ready gen=1..4
+ms=10375..28537` — FOUR full 664K-rule parses in one session, 10-28s
+each on the Helio G70). THE SOURCES (all verified live): every list
+toggle re-warmed the WHOLE engine instantly (warmAsync per switch), the
+first-run fetch re-warmed after EVERY landing, update-all + the master
+switch + custom-add each re-warmed again. THE LAW: every non-start
+reload routes through requestReload — a DEBOUNCED gate (8s after the
+LAST request; repeat requests COALESCE, the count rides the diag). The
+process-start warm keeps its immediate parse; the first-run keeps ONE
+immediate first-landing warm (the beta22 progressive floor) and
+coalesces the rest. THE UNCHANGED-SKIP: the parse fingerprints the list
+state (enabled keys + file lengths); an unchanged fingerprint logs
+`filters coalesce skip=unchanged` and the running build keeps serving
+(only a SUCCESSFUL FULL parse records the fingerprint — the crash floor
+re-tries). The snapshot/thumbnail retention was left as-is (the memory
+store is already LRU-bounded 20/~4MB + disk ~40/8MB — the field's
+contention was the parses, now dead).
+
+THE DIAG COVERAGE MAP (the standing layer's maintained table — issue ->
+diag line -> what it discriminates -> status; updated EVERY round):
+| issue | diag line | discriminates | status |
+| --- | --- | --- | --- |
+| send-anywhere receive | dl result id= status= ct= bytes= pw= err=; dl re-request leg=page verdict=; dl click-prewarm / click-offer / prewarm-adopt | the corpse CLASS (403/404 dead link vs 200 text/html error wall vs 200 honest file); the re-request's take | beta37: the blindness is dead — the next log names the class |
+| send-anywhere ad-skip | sj spoof leg=initad\|script\|fiber; sj defuser armed/skip shield= | which unlock leg fired; the shield gate | beta36: fixed-in-code; field re-test rides |
+| voice no-text / slow / no auto-stop | voice vad=stop reason=silence; voice result=committed src=live\|final; voice stage lib/pipe/pipe-warm; voice capture sr= frames= peak/floor verdict=; voice decode ms= tokens= | the auto-stop; the best-result road; which stage died; the decode cost | beta37: VAD + best-commit landed; field re-test rides |
+| TDS light residue | lightresidue late=1\|scroll n= cause= renderer= cov= (the full-document twin) + the finish-time original; web pool take= want= spare= | the residue AT the residue moment (late + full-doc); the renderer's own scheme at that moment; the pool's scheme pairing | beta37: the temporal blindness + the cap are dead; renderer=1 on light names the leak |
+| google pw fill | af pwfocus host= vault=; af request fired= reason= svc=; af structure kind=; pw google filled/nofill; pw autofill host= | the detector's arrival; the framework ask; the structure; the commit | beta36 ladder complete; the next accounts.google.com log decides |
+| container keyboard | ime inset-hold / inset-release / inset-chg + session imeInsetChg | WHO changed insets mid-IME and when | beta36: class killed; zero inset-chg during typing is the proof |
+| bars churn / smoothness | bars trigger= hide/show insetDelay= animate=1 toggles=; bars animate=ran\|skipped motion=off; session barToggles | which trigger; the slide's own run verdict; the churn count | beta37: one-beat + cap-restart kill + wobble guard; the count stays the honest metric |
+| sluggishness / contention | session summary inj injBytes slowCommitMs slowFinishMs barToggles imeInsetChg; filters coalesce reason= + reload debounced coalesced= + skip=unchanged; filters ready gen= ms= | the injection volume; the parse storm (coalesced now) vs the single settle-parse | beta37: the gen=1..4 corpse is dead by construction |
+| score / sites fail shield-on | tester page score= fail[NAME]; navfail blocked=N last= window=30s; navfail shield-off base=; filters state | the page's own lost rows (by NAME); the refused resources in the failed nav's window; the escape-hatch takes | the row-driven work follows the next log |
+| wipe survivors | siteWipe storage / the settled survivor read + toast | real undeletable shapes vs the queue race | beta35: settled; carried |
+| multi-account | iso offer/isolate; container open n= mode=; container mode=copy cookies=N isolated=1 verdict= | the offer door; the fork; the clone's count + verdict | beta36: landed; field re-test rides |
+
+VERIFIED (this session, in-environment): the LIVE send-anywhere bundle
+forensics (the FloatingMenu chunk's TransferAd onComplete chain +
+completeDownload's module scope + the redux 'shown' dispatch — the
+prime suspect's REFUTATION), the live hageziult catalog/opt-in read, the
+live offline-first ladder read, the live cloneMainCookiesIntoContainer
+read, the FULL 128-command ladder ALL GREEN (test_v1457 the 128th rung +
+the v1385 onReceivedHttpError window re-point 4000->5500), the
+Robolectric suite 80/80 (the beta34 memory law held — the workspace
+gradle.properties at 1536m survived this session's smoke leg; the direct
+suite run rode the -Dorg.gradle.jvmargs=-Xmx512m wrapper per the law),
+the recycle lessons paid again (the poisoned transforms cache wiped per
+the standing recipe), the signed build 2,603,688 B under the 3,000,000 B
+law, cert bcd57eb4…8ae4 (the pinned key; the upload-folder keystore copy
+opens with the OLD password value — the cert fingerprint is the invariant
+and it matches), the dual publish SOURCE 483329957 first / RELEASES
+483330341 last, the prerelease=true PATCH on both (the 256-char name law
+held — the short name + the 13,240-char body narrative), the md5
+988cbeee49e80efb4c1d117b4d1aa617 matched on the download-backs AND the
+anonymous live downloads on BOTH repos, and /latest keeps 150/1.4.36 on
+BOTH.
+
+**THE PUBLISHED STATE (beta37, 2026-12-15):** LIVE on BOTH repos (ids
+483329957 SOURCE + 483330341 RELEASES, prerelease=true on both after the
+beta-publisher PATCH leg; APK 2,603,688 B, md5
+988cbeee49e80efb4c1d117b4d1aa617, matched on the download-backs AND the
+anonymous live downloads on BOTH; badge 184 / 1.4.37-beta37,
+cert-verified; /latest keeps 150/1.4.36 on BOTH). The bundles this
+round: download/bolt-wip-v1437-beta37-p1p8.bundle (the P1..P8 commit)
++ the final handback bundle lands below; BACKUP-INDEX.md updated.
+
+**Plans / candidates for future versions (the beta37 edition,
+2026-12-15):**
+- THE LAUNCH LAW stays forever.
+- THE BETA37 FIELD RE-TEST (the acceptance list): THE RECEIVE (a
+  send-anywhere link-mode download completes OR `dl result` names the
+  corpse class; `dl re-request leg=page verdict=click` fires on the
+  link-death class), THE AD-SKIP (unchanged from beta36 — no regression),
+  THE VOICE (speech auto-stops at ~1.3s silence: `voice vad=stop
+  reason=silence`; the transcript commits: `voice result=committed
+  src=`), THE RESIDUE (lightresidue late= lines with renderer= + cov= on
+  TDS under bolt-dark; a renderer=1 on a light site names the leak), THE
+  KEYBOARD (zero inset-chg during typing — beta36's law must not
+  regress), THE BARS (the one-beat hide; bars animate=ran; the toggles
+  count), THE SLUGGISHNESS (`filters coalesce` + `reload debounced`
+  instead of gen= stacking; the session-health numbers), THE SCORE
+  (tester page score= fail[NAME] rows + `navfail blocked=` on a failing
+  site), THE CONTAINERS (copy cookies=N verdict=; two accounts side by
+  side), THE PW LADDER (the accounts.google.com af lines).
+- THE uBO FOLLOW-UPS (carried): trusted scriptlets, json-prune, the
+  SWITCHES pane, $csp.
+- THE PERF LONG TAIL (carried): the 91-tab trimMemory pressure, the
+  second list mirror, the sheet-snapshot walk cost.
+- THE QoL CANDIDATES (carried): the command palette, ask-this-page,
+  session rewind, the follow reader, prefetch-on-intent.
+- THE NEXT CONTAINER LEG (carried): the androidx.webkit bump (1.16+
+  carries richer per-profile cookie APIs) rides as its own risk round if
+  the copy verdict names the device's WebView lacking the per-profile
+  cookie manager.
+- THE VOICE SPEED QUESTION (carried, now with better evidence): if the
+  next log's `voice decode ms=` still reads ~22s for sub-second audio on
+  the WASM tier, the moonshine-tiny-vs-base tier choice (or the
+  beam-size trim) is the next round's own question — the offline-first
+  ladder already routes around it when the device has an engine.
