@@ -1977,3 +1977,201 @@ BACKUP-INDEX.md updated.
   kiwihub) — if the user's tester page was d3ward's, the probe's
   service::row shape still rides (the row anatomy is the same family);
   adblock-tester.com is the verified live one.
+
+**The beta39 round (2026-12-16) — THE LOG-SURVIVAL + VOICE-TIER ROUND
+(the brain's brief, verified LIVE before coding per the standing review
+law; the full per-problem mechanics + the field-reconciliation table
+live in CHANGELOG [1.4.37-beta39]; this log carries the laws, the
+disagreements with the brain — all evidence-verified — the diag
+coverage map update, and the next plan).**
+
+THE ROUND'S HEADLINE: the maintainer's #1 (P0) was CONFIRMED at live
+code and fixed FIRST — Diag.java:159 did f.delete() when the 64KB CAP
+crossed: the WHOLE log wiped mid-test (the field's "logs refresh on
+reload" — the beta38 chatty diag layer crossed 64KB in one session and
+every export answered itself half-empty). THE LAW (a) ROTATE-KEEP-TAIL:
+crossing the (now 512KB) cap rotates diag.log to diag.log.1 — never
+delete-all; tail()/lastSessionSummary read BOTH files as one continuous
+log; the rotate names itself (diag rotate kept=N bytes=N). (b) THE
+FLUSH DOOR: public Diag.flush() rides BrowserActivity
+onPause/onStop + BoltApp's full-stop onActivityStopped — the buffer
+persists before an OS kill at an app switch. (c) THE TRIM/STOP SLEEP
+LEGS: onTrimMemory >= TRIM_MEMORY_BACKGROUND (40 — the LRU kill-list
+signal; the every-backgrounding UI_HIDDEN=20 noise deliberately
+EXCLUDED) sleeps every sleepable background tab (media protected by
+canSleep's own law) with tabs slept=N on trim level=; the full stop
+(when NO activity of ours is visible — in-app screens never trigger
+it) sleeps idle-per-policy tabs via the new TabSleep.sleepIdleForStop
+(tabs slept=N on stop idle) — the user's OWN sleepAfter window governs
+(a user who set "never" keeps every renderer; their choice), and the
+92-tab process-kill class finally has its survival move.
+
+THE DISAGREEMENTS WITH THE BRAIN (all evidence-verified, reported per
+the standing law):
+(1) P1's root-cause READ DIFFERS (the fix rides anyway): the brief
+framed the device's want=night + renderer=1 stub=0 as "webDark=true on
+device" — true — but the honest wiring read shows the ONLY two webDark
+write sites in the whole tree are the EXPLICIT toggles (Appearance row
++ quick tile; verified by grep count) and the skin/mode chips only
+REMOVE the key (resetWebDarkOverride). So the pin is STALE (pre-marker
+era), not a live skin coupling — and the FIX is the one-time migration
+(webDark=true + no webDarkPinned marker -> cleared, logged as theme
+migrate webDark cleared stale=1), the marker stamped by every future
+explicit toggle, and THE NEVER-WRITE LAW pinned in the gate (exactly
+two write sites, asserted).
+(2) P1's "complete the dark engine's inversion (the TDS headline class
+stays dark-on-dark)" — REFUSED WITHOUT THE DOM: no TDS DOM capture
+exists anywhere in the tree/history; a blind inversion rework would be
+the anti-field-first law. The engine's per-site +/-/x directives
+(beta31) are the in-app lever; the new theme line (webDark= isDark=
+siteDark= renderer= stub=) names the exact combination on the next
+field log and decides the round after.
+(3) P4's three asks SPLIT: (a) "offer moonshine-tiny as a fast tier" —
+LANDED (the tier system: ModelSet data shape, the voiceModel pref, the
+tier chips on the card, both dirs survive the sweep, the host rebuilds
+on a flip through the model-name guard, the per-tier floors from the
+beta23 tree). (b) "make the system offline recognizer the primary" —
+REFUTED AS A FIX: already the default (VoiceSearch's sysAvailable ->
+startSys ladder; the beta37 round verified the same ask already-live).
+(c) "enable multi-thread WASM" — REFUTED-IN-PRACTICE: the host page
+rides loadDataWithBaseURL where COOP/COEP response headers never ride,
+so SharedArrayBuffer never arms and the onnxruntime-web lane is 1 BY
+CONSTRUCTION on this host shape. THE HONEST MOVE: the page now REPORTS
+its own lane through the stage bridge (voice stage threads=N cores=M
+sab=0/1) and the decode line reads the cache (voice decode ms=
+model= threads= ...).
+(4) P5's canvas framing was HALF-WRONG (the fix found the real
+corpses): the WebView canvas itself is ALREADY site-dark-resolved (the
+beta34 P7 build-time law + the onPageStarted door — verified live); the
+REAL flash surfaces were the switch-side covers — the missing-snap
+SKELETON and the SNAP overlay's letterbox edges painted the SKIN's
+webBg regardless of the destination page's theme (and addSwitchVeil
+is DEAD CODE — zero callers, verified). Both covers resolve the
+destination tab's own site-dark truth now + THE EARLY-SCROLL CANVAS
+GUARD (one color-compare per scroll while the loading flag holds —
+a pooled-spare born scheme or a cross-theme hop names itself: flash
+canvas= page= door=early-scroll repaint=1).
+(5) P7's "compat exceptions for first-party essentials" — REFUSED
+with the reasoning on the record: a blanket first-party exemption
+would let self-hosted-ad sites (ads.example.com under example.com)
+ride the shield — one corpse class traded for a worse one. The navfail
+site= blocked= pairing (beta38) + the per-site shield-off (beta37)
+decide the real over-block cases WITH the failing hosts in hand; the
+P8 anti-adblock-wall half rides the same shield-off offer — no blind
+engine change without the wall's own DOM.
+(6) P0's own diag names the trim leg honestly: the brief asked
+"on trim>=MODERATE/onStop run TabSleep.sleepOthers" — the landed shape
+is trim>=BACKGROUND(40) for the sleep (the LRU signal — MODERATE=60
+arrives when the UI is already hidden deep) and the STOP leg rides the
+user's own idle policy (NOT a blanket sleepOthers at every app-switch:
+that would reload every tab on a brief settings-screen visit — the
+in-app screens never trigger the startedActivities==0 door, but a
+split-second app hop would; the user's own sleepAfter window is the
+honest criterion at that door).
+
+THE KEESTONE environment note (the round's own discovery): the
+recycled sandbox's setup_toolchain.sh left a STALE MAIN CLONE at
+/home/z/my-project/bolt-browser (the gates' hardcoded BASE) —
+test_reloadgate/test_sitewipe read OLD main code and went RED against
+a tree that was itself green. THE FIX: the live wip tree moved INTO
+the canonical path (mv src -> bolt-browser; symlinks are blocked in
+this sandbox) and both gates went green on the SAME code. Lesson:
+after a sandbox recycle, verify the gates' BASE path points at the
+LIVE tree before trusting any RED.
+
+THE GATES: test_v1459.py (the 130th rung — the log-survival + tier +
+theme-migration + flash + parts + popup-kind + svc0 pins, GREEN) + the
+standing sweep repin_gates_1459.py (185/beta38 -> 186/beta39 + the
+About one-slot slide; THE SELF-EXCLUSION LAW added — the beta39 sweep
+itself mangled its own docstring on the first run before the exclusion)
++ the dated re-points (test_v1451's ModelSet shapes, test_v1442/1443's
+approx pins, test_v1452's builtModel token law, test_v1437e's shimmer
+window) + THE FULL LADDER 129/129 ALL GREEN (run_gates.py) + the
+Robolectric suite 80/80 (the android-all i6 jar survived the recycle
+in /home/z/my-project/robolectric-deps).
+
+THE DIAG COVERAGE MAP (the standing layer's maintained table — issue
+-> diag line -> what it discriminates -> status; updated EVERY round):
+| issue | diag line | discriminates | status |
+| --- | --- | --- | --- |
+| LOG SURVIVAL (the maintainer's #1) | diag rotate kept=N bytes=N; the .1 pair reads as one log in every export | whether the rotation kept the tail (kept>0 = the wipe is dead); the byte shape | beta39: rotate-keep-tail + 512KB cap + the flush door ride; the next export proves the pair |
+| process kill under tab load | tabs slept=N on trim level=; tabs slept=N on stop idle | WHICH door slept them (the OS trim vs the full stop) + the count; the user's own policy governs the stop leg | beta39: the trim + stop sleep legs ride; the 92-tab class gets its survival move |
+| TDS light residue / theme | theme webDark= isDark= siteDark= renderer= stub= (the sweep) + lightresidue renderer= stub= (the residue moment) + theme migrate webDark cleared stale=1 (the one-time migration) | the whole stack in ONE line: the global pin, the skin, the page's own resolution, the RENDERER's true scheme, the stub's armed state; the migration's own evidence | beta39: the stale-pin migration + the theme line ride; want=night with webDark=0 names a NEW corpse class next log |
+| container keyboard / containers | ime inset lines; container open n= mode= multiprofile=; container mode=copy cookies=N isolated= verdict=; container inject n= cookies=N httponly=M src=session | WHO changed insets; whether containers isolate AT ALL; the clone's count; the HttpOnly DELTA (attempted minus survivors) — all-HttpOnly hosts name their wall now instead of silence | beta39: the httponly delta rides |
+| voice no-text / slow / no auto-stop | voice vad=stop reason=silence; voice result=committed src=; voice capture sr= frames= peak= floor= med= verdict=; voice trim kept= of=; voice decode ms= model= threads=; voice stage threads=N cores=M sab=; voice tier flip model= | the auto-stop; the noise band's center; the trim verdict; WHICH TIER served the decode + the WASM lane the page actually ran on (the multi-thread question answered from the page's own mouth) | beta39: the tier system + the threads truth ride; the fast-tier decode cost reads off ONE line |
+| flash on switch / early load | flash canvas= page= door=switch skel=1|snap=1; flash canvas= page= door=early-scroll repaint=1 | WHICH cover flashed (the skeleton vs the snap edges), the skin-vs-page disagreement (fires ONLY on the flash class), and the early-scroll canvas repaint | beta39: the switch-side covers + the guard ride |
+| download resume | dl resume id= part=N range=N- status=206|200|416; dl parts moved=N cache->files; dl result id= status= | the resume contract's own classes (append / changed-file restart / whole-already); the migration; the terminal outcome | beta39: the persistent parts + the resume diag ride; the app-kill re-test decides |
+| popup / adblock-detect | popup kind=download|ad gate=1 host=|oauth|ask; navfail site= blocked= last= window=30s; navfail shield-off base= | which class a popup fell into (a download popup HANDS OFF, an ad dies silently, consent rides, ordinary asks); the failing site paired with the refused hosts | beta39: the kind lines + the download door ride |
+| google pw fill | af chip svc=0 door=vault host=; af request fired= why= svc=; pw google press ... svc=0; af pwfocus host= vault= | whether the device HAS a service (svc=0 = the dead-tap class, now the honest vault door); the ask's own ladder | beta39: the svc=0 door rides |
+| send-anywhere receive | dl result id= status= ct= bytes= pw= err=; dl re-request verdict=click:icon|click:label|nobtn:N | the corpse class + WHICH rung clicked | beta38 shipped, verified live this round; the field decides |
+| score / sites fail shield-on | tester page score= fail[service::row url=] (+ calc=); navfail site= blocked= | the page's own lost rows; the failing site paired with refused hosts | beta38 shipped, carried |
+| wipe survivors | siteWipe storage / the settled survivor read | real undeletable shapes vs the queue race | beta35: settled; carried |
+| sluggishness / contention | session summary; filters coalesce reason= + reload debounced coalesced= skip=unchanged; filters ready gen= ms= | the injection volume; the parse storm vs the single settle-parse | beta37 settled; carried |
+
+VERIFIED (this session, in-environment): every P0..P9 claim read
+against the LIVE code before coding (the two-write-sites count, the
+veil's zero callers, the canvas's existing resolution, the cacheDir
+parts, the child's missing DownloadListener, the sysAvailable ladder);
+the signed build 2,607,868 B under the 3,000,000 B law, cert-verified
+against the pinned fingerprint bcd57eb4…8ae4 (the OLD password
+boltbrowser123 opens the store — the rotated JOqf2sIU value in the
+txt file is STALE, the BACKUP-INDEX law confirmed again), the FULL
+ladder 129/129 ALL GREEN, the Robolectric suite 80/80, the dual
+publish SOURCE 483766742 first / RELEASES 483766856 last (both
+prerelease=true; the 256-char name law held via the short-name
+fallback — the full narrative rides the BODY), the md5
+aadce18af7f017c9c40ee6704f21defe matched on the download-backs AND
+the anonymous live downloads on BOTH repos, and /latest keeps
+150/1.4.36 / False on BOTH.
+
+**THE PUBLISHED STATE (beta39, 2026-12-16):** LIVE on BOTH repos (ids
+483766742 SOURCE + 483766856 RELEASES, prerelease=true on both; APK
+2,607,868 B, md5 aadce18af7f017c9c40ee6704f21defe, matched on the
+download-backs AND the anonymous live downloads on BOTH; badge 186 /
+1.4.37-beta39, cert-verified; /latest keeps 150/1.4.36 on BOTH). The
+bundle this round: download/bolt-wip-v1437-beta39-final.bundle (the
+tag v1.4.37-beta39 sits at the publisher commit afbb140);
+BACKUP-INDEX.md updated below.
+
+**Plans / candidates for future versions (the beta39 edition,
+2026-12-16):**
+- THE LAUNCH LAW stays forever.
+- THE BETA39 FIELD RE-TEST (the acceptance list): THE LOG (an export
+  after a long chatty session shows the ROTATE pair — diag rotate
+  kept=N + the .1 continuity — instead of the wipe; a mid-test export
+  keeps the earlier lines), THE TRIM (a 90+ tab backgrounded session
+  logs tabs slept=N on trim level= or on stop idle and the process
+  SURVIVES), THE THEME (a light site under bolt-dark reads want=light
+  after the migration line theme migrate webDark cleared stale=1; the
+  theme line names webDark=0 isDark= siteDark= renderer=0), THE VOICE
+  (the Fast tier's decode line: voice decode ms= model=moonshine-tiny
+  threads= + voice stage threads=1 cores=N sab=0 — the "2 minutes for
+  hello" class should drop ~2x on tiny; a tier flip mid-session
+  rebuilds the host), THE FLASH (a tab-switch on a dark site under a
+  light skin logs NO door=switch line now — the line fires only on the
+  flash class, which is itself gone; an early scroll mid-load on a
+  cross-theme hop may log door=early-scroll repaint=1), THE DOWNLOAD
+  (kill the app mid-download, relaunch: dl resume id= part=N
+  status=206 and the download continues; a beta38-era part migrates:
+  dl parts moved=N cache->files), THE POPUP (a download-popup site
+  logs kind=download + the download offers; ad popups keep dying with
+  kind=ad gate=1 host=), THE FILL (a svc=0 device shows the vault
+  chip + af chip svc=0 door=vault), THE CONTAINER (the inject line
+  carries httponly=N — the Google-login class finally names its wall).
+- THE VOICE TIER NEXT QUESTIONS (carried from beta38 + the tier round):
+  the tiny-tier accuracy on the field's own accent (the beta31 swap
+  happened for a reason — the tier chips let the user decide per
+  session now); the beam-size trim; a true multi-thread host would
+  need the interceptor-served page shape (COOP/COEP on an intercepted
+  https://bolt.voice page + CORP on every subresource — a big
+  architecture question, NOT a quick round).
+- THE THEME NEXT ROUND (the TDS headline class): the next field log's
+  theme line + lightresidue renderer= stub= decides the exact stack;
+  if webDark=0 renderer=0 and the headline still reads dark-on-dark,
+  the corpse is the PAGE's own CSS and the +/- directives are the
+  lever (surface them in the site sheet when dark is on — a candidate).
+- THE uBO FOLLOW-UPS (carried): trusted scriptlets, json-prune, the
+  SWITCHES pane, $csp.
+- THE PERF LONG TAIL (carried): the 91-tab trimMemory pressure, the
+  second list mirror, the sheet-snapshot walk cost.
+- THE QoL CANDIDATES (carried): the command palette, ask-this-page.
