@@ -138,6 +138,64 @@ tabs")
   cookies=N isolated=1 verdict=.
 
 ### THE DIAGNOSTICS STANDING LAYER (the round's headline ask)
+- The standing layer's ask + its instrument list ride this section; the
+  MAINTAINER's DIAG COVERAGE MAP (issue -> diag line -> what it
+  discriminates -> status) owns the maintained table, updated every round.
+
+### THE FIELD RECONCILIATION (beta35's reported issues -> this round)
+- SEND-ANYWHERE (fails to send/receive, ad never loads, even shield-off):
+  PROVEN FIXED IN CODE + the spoof verified in a live node harness (the
+  three legs: initad / script / fiber; the harness transcript rode the
+  exact payload). The beta35 defuser armed with NO shield gate and its
+  timer-kill+force-remove stalled the ad-gated flow — the corpse was
+  OUR OWN defuser, not the site. The deciding diag next log: sj defuser
+  skip shield=0 (the off-state probe), sj spoof leg=initad|script|fiber
+  (the fired leg), sj probe ta=1 ad=0 (the uBlock state). The dawin.tv
+  shield-off claim from the brief was REFUTED in live code (refuseFor
+  honors the shield at its first line).
+- VOICE (slow, live preview slower, Done-too-fast): PROVEN SLOWER-BY-DESIGN
+  KILLED (the pipe survived resets + warms at sheet-open + the live window
+  bounded to ~4 s) — the deciding diag: voice stage pipe-warm, voice
+  capture verdict=speech sr=16000 frames=, voice decode ms= tokens=,
+  voice done verdict=decode|no-burn. The Done-too-fast race rides the
+  same verdict lines (a no-burn names WHY: short | gate).
+- TDS LIGHT MODE (dark text on dark only under bolt-dark): PROVEN FIXED AT
+  THE ROOT (the webDark skin-decouple — a light site stays light under
+  bolt-dark; dark web content only from the explicit toggle or per-site
+  override). The deciding diag: lightresidue n=0 cause=clean skin=1 (the
+  negative probe under bolt-dark — the decouple's proof), scheme host=
+  renderer=0 on natively-light pages now.
+- GOOGLE PW FILL (does not even show up): PROVEN LADDER-COMPLETE (the
+  arrival + ask + structure rungs all log now, with reasons when absent;
+  the picker rides every focus). The deciding diag: af pwfocus host=
+  vault=N -> af request fired=1 svc=|fired=0 reason= -> af structure
+  kind=. A zero-pwfocus log names the JS detector as the corpse.
+- CONTAINER KEYBOARD (per-keystroke close): PROVEN CLASS-KILLED (the
+  mid-IME inset hold — the WebView NEVER resizes while the IME holds).
+  The deciding diag: ime inset-hold/inset-release pairs and ZERO
+  inset-chg lines during typing (the 150 ms throttle makes a burst
+  visible).
+- BARS (aggressive hide/unhide, artifacts): PROVEN CALMED (10dp/24dp
+  hysteresis + the one-beat cover/slide + the scroll-hide dust retired).
+  The deciding diag: bars trigger= insetDelay= animate= toggles=N + the
+  session summary's barToggles.
+- SLUGGISHNESS (menus, switching): PROVEN TRIMMED (the particle diet —
+  1440/560 -> 480/200, the 700 -> 500 ms storm, the dust retirement;
+  the standing numbers now ride the session summary: inj, injBytes,
+  slowCommitMs, slowFinishMs, barToggles, imeInsetChg).
+- SCORE (still 81): EVIDENCE UPGRADED, STILL OPEN (the fail-row LABELS
+  now ride the read-back — the next log names the exact lost tests and
+  the row-driven filter/scriptlet work follows; the ad-gate spoof also
+  stops the tester's own ad-gated rows from stalling).
+- WIPE SURVIVORS: carried (no new field report this round; the
+  settle-and-verify law rides).
+- MULTI-ACCOUNT (two z.ai logins): FEATURE LANDED (the fresh-or-copy
+  ask + the Profile cookie clone + the teal marker) — the deciding diag:
+  container open n= mode=fresh|copy, container mode=copy cookies=N
+  isolated=1 verdict=. The honest ceiling: the public cookie line
+  carries no expiry attributes (the clones are session-scoped; a
+  re-open re-clones) and domain-scoped cookies clone host-scoped.
+
 - Culprit-discriminating lines (lightresidue cause=, sj spoof leg=,
   af request fired=0 reason=), real labels (the tester's failed-row
   test names, the residue's tag.cls + color + bg), positive AND negative

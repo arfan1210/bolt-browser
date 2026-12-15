@@ -1211,18 +1211,229 @@ Robolectric suite 80/80. The maintainer's own ci-probe commits
 - (carried) DownloadEngine's per-attempt cleanup on thrown paths; the
   2s warm-latch.
 
-**The beta36 plan (2026-12-15 — THE BRAIN'S beta35 FIELD RECONCILIATION;
-full brief rides the prompt).** beta35's diag upgrade works (scheme/ime/
-container/score lines fire) but the field shows: (1) send-anywhere REGRESSED
-— the TransferAd defuser has NO adblockListsOn gate (breaks transfer even
-shield-OFF) and force-removing the ad stalls the ad-GATED flow; fix = gate
-every site-fix behind the shield + an ad-completion SPOOF (uBlock's ad-gate
-bypass), verified live. (2) scheme-truth still torn: webDark() follows the
-skin -> bolt-dark forces night-config on light pages (scheme renderer=1) =
-TDS dark-on-dark; GENERAL fix decouples web theme from UI skin. (3) pw-fill
-REGRESSED (no 'af request' on accounts.google.com). (4) bars churn (armed/
-skip-cooldown + inset defer). (5) voice slow + Done-too-fast race. (6) perf
-regression (inj=3 bytes=25455; snap sheet parts=1510). (7) score fail rows
-generic — capture LABELS. (8) containers: ASK fresh vs copy-main-cookies +
-border colour. (9) MAINTAINER.md size policy RELAXED — AI-only deep reference,
-uncapped, keep full history; README stays short for users.
+**The beta36 round (2026-12-15) — THE COMPLETION-SPOOF + DECOUPLE ROUND
+(the brain's brief is quoted at the CHANGELOG [1.4.37-beta36] head; the
+per-problem mechanics live there — this log carries the laws, the
+disagreements, the diag coverage map and the next plan).**
+
+P1 — THE SHIELD GATE + THE AD-COMPLETION SPOOF (the field: "Send anywhere
+now fails to send or receive files as the ad to allow me to move on does
+not load at all. Even with shield off"). THE CORPSE was beta35's OWN
+defuser: it armed with NO adblockListsOn() gate and its mechanic was
+timer-kill + force-remove — a KILLED countdown can never reach
+autoCloseTime, so the page's onComplete NEVER fired and the ad-GATED
+transfer STALLED on both shield states. THE FIX (read from the LIVE
+send-anywhere index JS this session): the unlock chain is
+window.dawin3.initAd({callback:{onAdVideoComplete: this.onComplete, …}})
+— the page's own ad-completion callback — and the CRITICAL nuance the
+live read added: the page's displayDawin runs ONLY from the blocked
+player script's 'load' event (which the tunnel's refusal never fires),
+so a dawin3 stub ALONE would never be called. THE SPOOF, three legs:
+(a) the pre-page dawin3 stub whose initAd answers onAdVideoComplete
+instantly; (b) the script-load spoof — the blocked script's 'load'
+listener runs NOW (the page's own chain reaches the stub); (c) THE
+INSTANCE BELT — a bounded React-fiber walk calls the component's own
+onComplete() while a .TransferAd lives (no removal, no timer kill). The
+defuser arms ONLY when the lists are ON for the base (the skip logs
+itself — the negative probe); the +js(prevent-setinterval) scriptlet
+RETIRES from the engine's own set (the stall's own shape). THE
+VERIFICATION: a live node harness rode the exact payload — the fiber
+leg, the script leg and the initAd leg all fired onComplete in the
+harness (the transcript rode the session's scripts/payloads).
+THE DISAGREEMENT (named with evidence): the brief's "||dawin.tv^ stops
+the ad loading [with shield off]" was REFUTED in live code —
+TunnelBlock.refuseFor() reads p.adblockEnabled() at its FIRST gate and
+the per-site noAds/siteAdblock shields right after; with the shield off
+the tunnel pipes everything. The ONLY un-gated site-fix was the defuser
+itself (the code-proven claim, confirmed). The fix landed at the one
+ungated piece.
+
+P2 — THE WEB-THEME DECOUPLE (the field: "bolt in dark mode has the dark
+text on dark background issue in webpage light mode"): webDark() followed
+the UI skin (unset == isDark()), so bolt-dark forced the night-config +
+the dark engine onto every natively-light page — the TDS dark-on-dark
+residue's true root (the beta35 scheme-truth round fixed the TEAR; the
+beta36 round kills the COUPLING). THE LAW: the web content's theme is
+INDEPENDENT of the UI skin — unset reads LIGHT for every site; dark web
+content comes only from the explicit global web-dark toggle (Appearance)
+or the per-site override, never from the skin. The master-switch reset
+law survives. The v1.3.94 follow-the-skin field spec is SUPERSEDED by
+the same user's newer report (the gate's dated re-point rides
+test_v1394.py). The lightresidue culprit line (n/first tag.cls/color/bg/
+cause=forcedark|site|clean) fires on every light page under bolt-dark —
+cause=clean is the decouple's own negative probe.
+
+P3 — THE PW-FILL LADDER'S NEGATIVE PROBES (the field: "the google
+password fill up does not even show up anymore"): the beta35 log had ZERO
+af request lines because the ask logged ONLY inside its success branch —
+a null AutofillManager or a missing tab died in silence. THE LAW: every
+rung names itself — af pwfocus (the JS detector's arrival + the vault
+count), af request fired=1 svc= or fired=0 + the reason (no-afm |
+no-tab | api<26 | threw), and the ask rides EVERY login-field focus
+(Chrome's own shape — the picker shows even after the vault filled; the
+beta35 gate kept the ask OFF after a vault fill, so a vault-miss left
+NOTHING on screen — the regression's own shape).
+
+P4 — THE MID-IME INSET HOLD (the field: the container-tab keyboard
+dying per keystroke): the ONE method that resizes the WebView
+(flContent.setPadding in applyContentInsets) now REFUSES any change
+while the IME holds the window — the change holds (ime inset-hold) and
+lands when the keyboard leaves (ime inset-release). The kbBar hide, a
+scroll-driven toggle landing while typing, the field-jump page scrolls
+— the whole two-competing-resizes restart class dies at the one method
+that owns the resize. THE EVIDENCE the live layout added: the chrome is
+a PURE OVERLAY over the window-filling flContent (activity_browser.xml),
+so the bar's setVisibility(GONE) never resizes the WebView — the
+padding change is the only resizer there ever was. The probe's 1.5 s
+dedupe retired (150 ms throttle only — a per-keystroke burst is
+VISIBLE), and the count rides the session summary.
+
+P5 — THE CALMER BARS + THE DUST RETIREMENT (the field: "hiding and
+unhiding aggressively and not smoothly with some artifacts staying
+longer than others"): the v1.3.47-era thresholds (4dp hide / 6dp show /
+8dp depth) armed a toggle on every finger wobble — now 10dp + a 24dp
+depth gate (decided intent). The scroll-hide bar DUST retired (the
+lingering particles WERE the artifacts — 350+ ms of GPU storm
+outliving the 70 ms slide, and the armed/skip-cooldown churn the field
+log showed 10x a minute); a scroll-driven hide is ONE animated beat
+(the covered inset + the eased slide). Every toggle logs
+bars trigger=hide|show insetDelay= animate= toggles=N (the churn is
+countable now, not a feel). The Snap pref keeps the sheet/menu
+closes. The beta19 maintainer ask (the scroll-dust) is superseded by
+the same user's beta36 report — the dated re-points ride test_v1439
+and test_v1442.
+
+P6 — THE VOICE PIPE (the field: "extremely slow and the live text
+preview is even slower. Sometimes pressing done too quick breaks it"):
+three corpses killed — (a) the pipe REBUILT per utterance (a fresh job
+that found a pending one nulled the PIPE in the page's __reset; the
+next decode rebuilt the whole wasm session — seconds on a slow device);
+(b) the pipe never warmed before the first Done (the module landing
+now auto-warms — the sheet-open prewarm pays nothing); (c) the live
+caption decoded the WHOLE capture-so-far (the cost grew with every
+spoken second, and a Done landing mid-live queued behind a
+full-length decode — the Done-too-fast break). THE LAW: the pipe
+SURVIVES resets, WARMS at sheet-open, and the live window is the last
+~4 s (the final decode keeps the full trimmed capture). The
+capture/done/decode lines carry the stage numbers (sr, frames,
+peak/floor, verdict=short|gate|speech, tokens, done=decode|no-burn).
+
+P7 — THE PARTICLE DIET + THE SESSION HEALTH (the field: "this beta
+feels a lot more sluggish and slower in switching menus"): the field
+log read `snap sheet parts=1510` — 1510 drawCircle calls per animator
+frame for 700 ms on a low-end GPU (twice per fling for the bars).
+THE LAW: sheets 480 particles, bars 200, the sheet storm 500 ms (the
+eye cannot track >400 moving grains). The session summary now carries
+inj / injBytes / slowCommitMs / slowFinishMs / barToggles /
+imeInsetChg — sluggish becomes numbers, comparable across betas —
+and every session's app-start line stamps its versionCode (logs are
+attributable).
+
+P8 — THE TESTER FAIL-ROW LABELS (the field: "the adblock scores are
+not improving"): the read-back captured '❌ test failed' but never the
+test NAMES. THE LIVE READ: the row shape is <span class="result"><span
+class="name">File loading:&nbsp;</span><b class="status"
+data-status="unblocked">❌ test failed</b></span> — the label is the
+.name SIBLING of the mark, invisible to the innerText regex. The probe
+walks the status elements and pairs each with its label — the next
+score report names the exact lost tests.
+
+P9 — THE FRESH-OR-COPY CONTAINERS (the field's own product spec): the
+ASK (fresh vs copy-of-main) + THE COOKIE CLONE — the copy reads the
+default jar's cookie lines for every host the user actually visited
+(the live tabs' URLs + their back-forward histories) and writes them
+into the container's OWN jar via androidx.webkit's
+Profile.getCookieManager(). THE VERIFICATION (the brief's own ask):
+the vendored androidx.webkit 1.14.0's Profile interface DOES carry
+getCookieManager() — read from the live AAR's class descriptors this
+session ('()Landroid/webkit/CookieManager;'); ProfileStore.getInstance()
+takes NO context (the descriptor read the same way — the compile caught
+the wrong call shape). THE HONEST CEILINGS: the public getCookie() line
+carries no expiry attributes (the clones are session-scoped; a re-open
+re-clones) and domain-scoped cookies clone host-scoped. The container
+tab wears the CONTAINER TEAL rim + the title marker + the strip. Diag:
+container open n= mode=fresh|copy; container mode=copy cookies=N
+isolated=1 verdict=ok|no-profile-cookie-manager|threw.
+
+THE DIAG COVERAGE MAP (the standing layer's maintained table — issue ->
+diag line -> what it discriminates -> status; updated EVERY round):
+| issue | diag line | discriminates | status |
+| --- | --- | --- | --- |
+| send-anywhere receive | dl click-prewarm / click-offer / prewarm-adopt; sj defuser armed/skip shield=; sj spoof leg=initad\|script\|fiber; sj probe ta/sj/ad | the click window, the offer fallback, the shield gate, WHICH spoof leg fired, the delivery truth | beta36: fixed-in-code, harness-verified; field re-test rides |
+| send-anywhere ad-wait | (same spoof lines) + tester fail rows | the unlock's leg vs a live stall (gate=open) | beta36: fixed-in-code |
+| voice no-text / slow | voice stage lib/pipe/pipe-warm; voice capture sr= frames= peak= floor= verdict=; voice decode ms= tokens=; voice done verdict= | which stage died; the mic's own scale; decode cost; Done's verdict | beta36: fixed-in-code; field re-test rides |
+| TDS light residue | scheme host= renderer=; light audit darkOnDark=; lightresidue n= first= color= bg= cause= skin= | torn vs coupled vs site CSS; Bolt's machinery live vs the site's own | beta36: root fixed (the decouple); cause=clean is the proof line |
+| google pw fill | af pwfocus host= vault=; af request fired= reason=; af structure kind=; pw google filled/nofill; pw autofill host= | the detector's arrival, the framework ask, the structure, the commit | beta36: ladder complete; field re-test decides the leg |
+| container keyboard | ime inset-hold / inset-release / inset-chg (150 ms throttle) + session imeInsetChg | WHO changed insets mid-IME and when; a burst = the corpse | beta36: class killed; zero inset-chg during typing is the proof |
+| bars churn | bars trigger= hide/show insetDelay= animate= toggles= + session barToggles + snap sheet parts= | which trigger, which beat, the churn count | beta36: calmed; the numbers ride the summary |
+| sluggishness | session summary inj injBytes slowCommitMs slowFinishMs + snap sheet parts= + app start vc= | the injection volume, the slowest nav stages, the sheet cost, the version attribution | beta36: standing (cumulative) |
+| score | tester-probe ready=…; tester page score= settled=1 fail[NAME] likely[NAME] | engine-side verdicts vs the page's own lost rows (now by NAME) | open: the row-driven work follows the next log |
+| wipe survivors | siteWipe storage / the settled survivor read + toast | real undeletable shapes vs the queue race | beta35: settled; carried |
+| multi-account | iso offer/isolate; container open n= mode=; container mode=copy cookies=N isolated=1 verdict= | the offer door, the fork, the clone's count + verdict | beta36: landed; field re-test rides |
+
+VERIFIED (this session, in-environment): the live send-anywhere bundle
+forensics (the dawin3 unlock chain + the script-load gate + the
+TransferAd React shape), the live adblock-tester row-DOM read (the
+.name sibling), the live androidx.webkit 1.14.0 AAR descriptor reads
+(Profile.getCookieManager / ProfileStore.getInstance), the node-harness
+spoof verification (all three legs fired), the FULL 127-command ladder
+ALL GREEN (test_v1456 the 127th rung + the dated re-points: v1394's
+skin pin, v1439/v1442's dust pins, v1440's caps pin, v1445/v1437k..r/
+v1430's 60 KB pins, v1449's chip gate, v1450's WAV wrap, v1453's
+scriptlet pins), the Robolectric suite 80/80 (THE BETA34 MEMORY LAW
+RELIVED: the recycle ate robolectric-deps AND the heap block's dir gate
+died silently — the android-all i6 jar re-curled into the maven layout
+and the suite needs the no-daemon build JVM at 512m beside the
+executor's 1536m or the executor OOM-kills at exit 137), the workers
+corpses (the GradleWorkerMain stale-cache kill — MAINTAINER law 6 paid
+again), the apostrophe corpse (a raw ' in the About entry killed aapt2's
+values compile with an NPE — escape ALL raw apostrophes), and the
+signed build 2,601,604 B, cert bcd57eb4…8ae4 (the pinned key).
+
+**THE PUBLISHED STATE (beta36, 2026-12-15):** LIVE on BOTH repos (ids
+482939105 SOURCE + 482939266 RELEASES, prerelease=true; APK 2,601,604 B,
+md5 4e12edf0756eb2e38f618b76d00fada7, matched on the download-backs AND
+the anonymous live downloads on BOTH; badge 183 / 1.4.37-beta36,
+cert-verified; /latest keeps 150/1.4.36 on BOTH). The full PATCH name was
+REFUSED on both (the 256-char law now enforces on POST AND PATCH — the
+beta35 lesson held; the short names + the body narratives stand).
+
+**Plans / candidates for future versions (the beta36 edition,
+2026-12-15):**
+- THE LAUNCH LAW stays forever.
+- THE BETA36 FIELD RE-TEST (the acceptance list): THE RECEIVE (a
+  send-anywhere link-mode download completes; sj spoof leg= names the
+  leg; shield-OFF shows sj defuser skip shield=0 and the real ad's own
+  completion), THE VOICE (speech decodes on a warm pipe; the stage/
+  verdict lines name any corpse), THE SCHEME (scheme host= renderer=0 on
+  light pages under bolt-dark; lightresidue n=0 cause=clean), THE PW
+  LADDER (af pwfocus -> af request fired= -> af structure kind= — the
+  zero-line names the leg), THE CONTAINERS (the fresh-or-copy ask; the
+  copy's cookies=N verdict=; two z.ai accounts side by side; the teal
+  marker), THE KEYBOARD (zero inset-chg during typing in the container),
+  THE BARS (calmer toggles, no dust, no lingering artifacts; barToggles
+  counts the churn), THE SCORE (tester page score= fail[NAME] — the
+  row-driven work), THE SLUGGISHNESS (the session-health numbers).
+- THE uBO FOLLOW-UPS (carried): trusted scriptlets, json-prune, the
+  SWITCHES pane, $csp.
+- THE PERF LONG TAIL (carried): the 91-tab trimMemory pressure, the
+  second list mirror, the sheet-snapshot walk cost.
+- THE QoL CANDIDATES (carried): the command palette, ask-this-page,
+  session rewind, the follow reader, prefetch-on-intent.
+- THE NEXT CONTAINER LEG (if the copy-mode verdict= names the device's
+  WebView lacking the per-profile cookie manager): the androidx.webkit
+  bump (1.16+ carries richer per-profile cookie APIs) rides as its own
+  risk round.
+
+
+**The beta36 published-state addendum (2026-12-15, later in the session):
+THE BACKUP INDEX + THE HANDBACK.** The bundles this round:
+download/bolt-wip-v1437-beta36-p1p9.bundle (the P1..P9 commit af01b6a),
+bolt-wip-v1437-beta36-gates.bundle (the gates commit 08cbbb7), and the
+final handback commit (the CHANGELOG reconciliation + this narrative)
+lands below; BACKUP-INDEX.md updated. THE HANDBACK LAW HELD: every
+disagreement with the brain rides this log with its evidence (the dawin.tv
+shield-off REFUTATION, the dawin3-stub-alone incompleteness the live read
+added, the pure-overlay layout that made the padding the only resizer,
+the ProfileStore.getInstance() signature correction, the Profile
+cookie-manager verification).
