@@ -9737,7 +9737,9 @@ public class BrowserActivity extends AppCompatActivity {
     protected boolean barsAutoHidden = false;
 
     /** v1.4.37-beta32 (P9) — the pending deferred inset (a scroll-driven
-     *  hide armed it; scroll-idle applies it). */
+     *  SHOW armed it; scroll-idle applies it).
+     *  v1.4.37-beta35 (P6) — THE COVER LAW retired the HIDE-side deferral
+     *  (see hideBarsNow): the deferral now owns the SHOW side only. */
     protected boolean insetDeferred = false;
 
     /** v1.4.37-beta32 (P9) — the scroll-idle inset application: waits for
@@ -9752,7 +9754,10 @@ public class BrowserActivity extends AppCompatActivity {
      *  idle — the scroll-up flash dies the same death as the scroll-down
      *  one). The barsShown-cancel branch retired with it: a pending
      *  deferral applies whatever the CURRENT inset state says (fresh
-     *  compute at fire time), whichever way the bars went. */
+     *  compute at fire time), whichever way the bars went.
+     *  v1.4.37-beta35 (P6) — the hide side rides THE COVER LAW instead
+     *  (an immediate covered resize — see hideBarsNow); this runner keeps
+     *  the show-side ownership. */
     protected final Runnable insetDeferRun = new Runnable() {
         @Override public void run() {
             try {
@@ -9813,19 +9818,32 @@ public class BrowserActivity extends AppCompatActivity {
             View bb = findViewById(R.id.bottombar);
             // v1.3.47 field ("hide and appear even faster"): the slide is
             // 120ms -> 70ms — a flick, not an animation.
+            // v1.4.37-beta35 (P6) — THE SMOOTH SHOW (the field: "when I
+            // scroll up the bars appear suddenly, I want a smooth
+            // animation for this as well"): the SCROLL-driven show's slide
+            // rides a longer, eased curve (70ms -> 160ms with a decelerate
+            // interpolator — the arrival reads as a settle, not a snap);
+            // every other show keeps the 70ms flick.
+            long showMs = com.bolt.browser.util.Motion.ms(this,
+                    scrollDriven ? 160L : 70L);
             if (tg != null) {
-                long barMs = com.bolt.browser.util.Motion.ms(this, 70L);
-                if (animate && barMs > 0L)
-                    tg.animate().translationY(0f).setDuration(barMs).start();
-                else tg.setTranslationY(0f);
+                if (animate && showMs > 0L) {
+                    tg.animate().translationY(0f).setDuration(showMs)
+                            .setInterpolator(
+                                    scrollDriven ? new android.view.animation
+                                            .DecelerateInterpolator(1.2f) : null)
+                            .start();
+                } else tg.setTranslationY(0f);
             }
             if (bb != null) {
                 // v1.4.37-beta8 (P3): the Motion tier owns the bar slides
-                // (base 70ms); the Off tier snaps every bar home
-                long barMs = com.bolt.browser.util.Motion.ms(this, 70L);
-                if (animate && barMs > 0L)
-                    bb.animate().translationY(0f).setDuration(barMs).start();
-                else bb.setTranslationY(0f);
+                if (animate && showMs > 0L) {
+                    bb.animate().translationY(0f).setDuration(showMs)
+                            .setInterpolator(
+                                    scrollDriven ? new android.view.animation
+                                            .DecelerateInterpolator(1.2f) : null)
+                            .start();
+                } else bb.setTranslationY(0f);
             }
             // v1.3.40: the download shelf rides with the bars
             View sh = findViewById(R.id.dl_shelf);
@@ -9883,16 +9901,25 @@ public class BrowserActivity extends AppCompatActivity {
      * RECTANGLE at the bottom edge (three rounds of overlay fixes —
      * the dust, the host law, the particles-only wipe — never touched
      * the resize itself; the rectangle was never the overlay, it was
-     * Chromium racing the resize). THE LAW: a scroll-driven hide
-     * defers the content-inset change to SCROLL-IDLE (~170 ms after
-     * the last scroll event): the bars still leave on their beat
-     * (slide/dust), the vacated strip shows flContent's colorBg (the
-     * skin's own ground — quiet, consistent), and the WebView grows
-     * ONCE, on an idle thread, when a resize flash is imperceptible.
-     * The fling also stops paying the mid-scroll layout pass (the
-     * perf law's own win). Non-scroll hides (menu, sheet, site
-     * settings) keep today's immediate resize — they are not racing
-     * a fling.
+     * Chromium racing the resize).
+     * v1.4.37-beta35 (P6) — THE COVER LAW (the field: "the scrolling
+     * toolbar disappear a bit buggily like it leaves 2 black bars in
+     * the top and bottom toolbars until I leave my finger while
+     * scrolling"). THE DEFERRED INSET'S OWN COST: while the fling held,
+     * the bars had ALREADY left but the WebView still ended at the old
+     * boundary — the padding strips the bars vacated painted
+     * flContent's colorBg (near-black in the dark skins) for the WHOLE
+     * fling: two visible black bars until the finger lifts. THE NEW
+     * LAW: a scroll-driven hide resizes IMMEDIATELY (the ONE instant
+     * inset — the WebView grows under the bars at once, no strip ever
+     * exists), and the bars hold their covering positions for a
+     * LONGER, draw-gated beat (~220 ms + the renderer's first pre-draw
+     * at the new size) before sliding away — the raster that used to
+     * read as the white/black rectangle now completes UNDER THE
+     * COVERING BARS, off-screen. The mid-fling resize still happens,
+     * but nothing unpainted is ever exposed: the bar covers it, then
+     * the content is there. Non-scroll hides keep the ghost-kill
+     * sequence's 50 ms beat (never raced a fling).
      */
     protected void hideBarsNow(boolean animate, boolean scrollDriven) {
         if (customView != null) return;          // fullscreen video owns the screen
@@ -9955,68 +9982,55 @@ public class BrowserActivity extends AppCompatActivity {
             // before the bar leaves its strip exposed. The old order
             // (animated insets racing the slide) is what painted the
             // "black rectangle ghost" strip.
-            // v1.4.37-beta32 (P9): the scroll-driven hide rides the
-            // DEFERRED-INSET law instead — the resize waits for the
-            // scroll to idle (insetDeferRun), the strip the bar
-            // vacates paints flContent's colorBg until then.
-            boolean defer = scrollDriven
-                    && !com.bolt.browser.util.Fullscreen.on(this)
-                    && fsKbBottom <= 0;
-            if (defer) {
-                insetDeferred = true;
-                ui.removeCallbacks(insetDeferRun);
-                ui.postDelayed(insetDeferRun, 200L);
-            } else {
-                applyContentInsets(false);
-            }
+            // v1.4.37-beta35 (P6) — THE COVER LAW: the scroll-driven hide
+            // resizes IMMEDIATELY too (no deferred strip, no black bars),
+            // and its slide beat stretches to ~220 ms + the renderer's
+            // first pre-draw — the bars COVER the raster-in-progress.
+            applyContentInsets(false);
             if (animate) {
-                ui.postDelayed(() -> {
-                    try {
-                        // state may have flipped back to shown inside the
-                        // 50 ms beat — never slide a bar away that the user
-                        // just got back (showBarsNow already zeroed it)
-                        if (barsShown) return;
-                        View tg2 = findViewById(R.id.top_group);
-                        View bb2 = findViewById(R.id.bottombar);
-                        boolean flip2 = urlBarAtBottom();
-                        // v1.4.37-beta19 (P1) — THE SNAP-BARS ARM (the
-                        // maintainer's ask: "while scrolling the toolbars
-                        // disintegrate animation"): when the transition
-                        // pref says Snap, the bars' pixels turn to dust and
-                        // the translations snap away beneath it (no slide
-                        // to fight the particles). The dust rides the SAME
-                        // ghost-kill beat — the inset already landed covered.
-                        if (com.bolt.browser.util.TransitionFx.isSnap(
-                                BrowserActivity.this)
-                                && com.bolt.browser.util.Motion.enabled(
-                                        BrowserActivity.this)) {
-                            com.bolt.browser.util.TransitionFx.snapBars(tg2, bb2, () -> {
-                                try {
-                                    if (tg2 != null) {
-                                        float off = tg2.getHeight();
-                                        if (off == 0f) off = Fx.dp(BrowserActivity.this, 62);
-                                        tg2.setTranslationY(flip2 ? off : -off);
-                                    }
-                                    if (bb2 != null) {
-                                        float off = bb2.getHeight();
-                                        if (off == 0f) off = Fx.dp(BrowserActivity.this, 56);
-                                        bb2.setTranslationY(flip2 ? -off : off);
-                                    }
-                                    View shS = findViewById(R.id.dl_shelf);
-                                    if (shS != null && shS.getVisibility() == View.VISIBLE) {
-                                        float soff = shS.getHeight();
-                                        if (soff == 0f) soff = Fx.dp(BrowserActivity.this, 56);
-                                        shS.setTranslationY(soff);
-                                    }
-                                } catch (Throwable ignored) {}
-                            });
-                            return;
-                        }
-                        long barMs = com.bolt.browser.util.Motion.ms(
-                                BrowserActivity.this, 70L);
-                        // the Motion-Off tier: snap the bars away exactly
-                        // like the non-animated path (no slide, no ghost)
-                        if (barMs <= 0L) {
+                boolean coverBeat = scrollDriven
+                        && !com.bolt.browser.util.Fullscreen.on(this)
+                        && fsKbBottom <= 0;
+                // v1.4.37-beta35 (P6) — THE COVER BEAT: the scroll-driven
+                // hide's slide waits ~240 ms (4-5 frames past the resize —
+                // the raster's cover window) with a ~480 ms hard cap so a
+                // pathologically slow raster never strands the bars; the
+                // non-scroll hide keeps the ghost-kill 50 ms beat (never
+                // raced a fling).
+                long beat = coverBeat ? 240L : 50L;
+                ui.postDelayed(hideSlideRun, beat);
+                if (coverBeat) ui.postDelayed(hideSlideRun, 480L);
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta35 (P6) — THE SLIDE RUN (the ghost-kill sequence's
+     *  beat body, extracted so THE COVER LAW's draw-gated and capped
+     *  beats re-use the exact same slide; idempotent — a bar already
+     *  slid is re-sliding to the same translation). */
+    protected final Runnable hideSlideRun = new Runnable() {
+        @Override public void run() {
+            try {
+                // state may have flipped back to shown inside the beat —
+                // never slide a bar away that the user just got back
+                // (showBarsNow already zeroed it)
+                if (barsShown) return;
+                View tg2 = findViewById(R.id.top_group);
+                View bb2 = findViewById(R.id.bottombar);
+                boolean flip2 = urlBarAtBottom();
+                // v1.4.37-beta19 (P1) — THE SNAP-BARS ARM (the
+                // maintainer's ask: "while scrolling the toolbars
+                // disintegrate animation"): when the transition
+                // pref says Snap, the bars' pixels turn to dust and
+                // the translations snap away beneath it (no slide
+                // to fight the particles). The dust rides the SAME
+                // ghost-kill beat — the inset already landed covered.
+                if (com.bolt.browser.util.TransitionFx.isSnap(
+                        BrowserActivity.this)
+                        && com.bolt.browser.util.Motion.enabled(
+                                BrowserActivity.this)) {
+                    com.bolt.browser.util.TransitionFx.snapBars(tg2, bb2, () -> {
+                        try {
                             if (tg2 != null) {
                                 float off = tg2.getHeight();
                                 if (off == 0f) off = Fx.dp(BrowserActivity.this, 62);
@@ -10027,35 +10041,58 @@ public class BrowserActivity extends AppCompatActivity {
                                 if (off == 0f) off = Fx.dp(BrowserActivity.this, 56);
                                 bb2.setTranslationY(flip2 ? -off : off);
                             }
-                            View sh2 = findViewById(R.id.dl_shelf);
-                            if (sh2 != null && sh2.getVisibility() == View.VISIBLE) {
-                                float soff = sh2.getHeight();
+                            View shS = findViewById(R.id.dl_shelf);
+                            if (shS != null && shS.getVisibility() == View.VISIBLE) {
+                                float soff = shS.getHeight();
                                 if (soff == 0f) soff = Fx.dp(BrowserActivity.this, 56);
-                                sh2.setTranslationY(soff);
+                                shS.setTranslationY(soff);
                             }
-                            return;
-                        }
-                        if (tg2 != null) {
-                            float off = tg2.getHeight();
-                            if (off == 0f) off = Fx.dp(BrowserActivity.this, 62);
-                            tg2.animate().translationY(flip2 ? off : -off).setDuration(barMs).start();
-                        }
-                        if (bb2 != null) {
-                            float off = bb2.getHeight();
-                            if (off == 0f) off = Fx.dp(BrowserActivity.this, 56);
-                            bb2.animate().translationY(flip2 ? -off : off).setDuration(barMs).start();
-                        }
-                        View sh2 = findViewById(R.id.dl_shelf);
-                        if (sh2 != null && sh2.getVisibility() == View.VISIBLE) {
-                            float soff = sh2.getHeight();
-                            if (soff == 0f) soff = Fx.dp(BrowserActivity.this, 56);
-                            sh2.animate().translationY(soff).setDuration(barMs).start();
-                        }
-                    } catch (Throwable ignored) {}
-                }, 50L);
-            }
-        } catch (Throwable ignored) {}
-    }
+                        } catch (Throwable ignored) {}
+                    });
+                    return;
+                }
+                long barMs = com.bolt.browser.util.Motion.ms(
+                        BrowserActivity.this, 70L);
+                // the Motion-Off tier: snap the bars away exactly
+                // like the non-animated path (no slide, no ghost)
+                if (barMs <= 0L) {
+                    if (tg2 != null) {
+                        float off = tg2.getHeight();
+                        if (off == 0f) off = Fx.dp(BrowserActivity.this, 62);
+                        tg2.setTranslationY(flip2 ? off : -off);
+                    }
+                    if (bb2 != null) {
+                        float off = bb2.getHeight();
+                        if (off == 0f) off = Fx.dp(BrowserActivity.this, 56);
+                        bb2.setTranslationY(flip2 ? -off : off);
+                    }
+                    View sh2 = findViewById(R.id.dl_shelf);
+                    if (sh2 != null && sh2.getVisibility() == View.VISIBLE) {
+                        float soff = sh2.getHeight();
+                        if (soff == 0f) soff = Fx.dp(BrowserActivity.this, 56);
+                        sh2.setTranslationY(soff);
+                    }
+                    return;
+                }
+                if (tg2 != null) {
+                    float off = tg2.getHeight();
+                    if (off == 0f) off = Fx.dp(BrowserActivity.this, 62);
+                    tg2.animate().translationY(flip2 ? off : -off).setDuration(barMs).start();
+                }
+                if (bb2 != null) {
+                    float off = bb2.getHeight();
+                    if (off == 0f) off = Fx.dp(BrowserActivity.this, 56);
+                    bb2.animate().translationY(flip2 ? -off : off).setDuration(barMs).start();
+                }
+                View sh2 = findViewById(R.id.dl_shelf);
+                if (sh2 != null && sh2.getVisibility() == View.VISIBLE) {
+                    float soff = sh2.getHeight();
+                    if (soff == 0f) soff = Fx.dp(BrowserActivity.this, 56);
+                    sh2.animate().translationY(soff).setDuration(barMs).start();
+                }
+            } catch (Throwable ignored) {}
+        }
+    };
 
     /** call whenever an overlay opens that anchors to the bars (omnibox,
      *  quick panel, find bar) so the bars are guaranteed visible */
