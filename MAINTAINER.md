@@ -714,9 +714,11 @@ fixes / the off-state / the voice / the score / the stealth / the
 shortcut / the scroll); the score, dark, autofill, voice long
 tails; the uBO follow-ups; the QoL candidates.
 
-**THE PUBLISHED STATE (the beta29 addendum, era-compressed):** pre-release LIVE on BOTH repos (ids 480443395+480443440, prerelease=true; APK 2,551,904 B md5-matched on the anonymous re-downloads; /latest kept 150/1.4.36; badge 176/1.4.37-beta29).
+**THE PUBLISHED STATE (beta29, era-compressed 2026-12-15):** ids
+480443395+480443440, prerelease=true, APK 2,551,904 B, badge 176.
 
-**THE PUBLISHED STATE (the beta30 addendum, era-compressed):** pre-release LIVE on BOTH repos (ids 480553730+480553863, prerelease=true; APK 2,554,760 B md5-matched on BOTH; /latest kept 150/1.4.36; badge 177/1.4.37-beta30; wip/v1437 pushed f6a1bd5..bb9c80b; the beta-suffix release-guard crash fixed in-session).
+**THE PUBLISHED STATE (beta30, era-compressed 2026-12-15):** ids
+480553730+480553863, prerelease=true, APK 2,554,760 B, badge 177.
 
 **THE PUBLISHED STATE (the beta31 addendum, era-compressed):** LIVE on
 BOTH repos (ids 480774366+480774416, prerelease=true; APK 2,573,028 B
@@ -828,13 +830,10 @@ the download-backs AND the anonymous live downloads; badge 180 /
 Robolectric suite 80/80, the 60 KB law held (59,636 B). Field
 read-backs stay open.
 
-**THE PUBLISHED STATE (the beta32 addendum):** LIVE on BOTH repos (ids
-480859490 + 480859537, prerelease=true; APK 2,575,144 B, md5-matched;
-badge 179 / 1.4.37-beta32, cert-verified). Known-good: the FULL
-123-command ladder ALL GREEN (test_v1452 + the dated re-point), the
-Robolectric suite 80/80, the 60 KB law held (58,722 B — the
-pinned-phrase lesson: era compressions re-check the gates BEFORE
-delivery). Field read-backs stay open.
+**THE PUBLISHED STATE (beta32, era-compressed 2026-12-15):** ids
+480859490/480859537, prerelease=true, APK 2,575,144 B md5-matched, badge
+179, ladder 123 GREEN (test_v1452), suite 80/80 (full detail: that gate +
+CHANGELOG).
 
 
 **The beta34 round (2026-12-15) — THE PREWARM + uBLOCK-TRUTH ROUND (the
@@ -963,3 +962,21 @@ pipeline below (the standing law).
   session rewind, the follow reader, prefetch-on-intent.
 - (carried) DownloadEngine's per-attempt cleanup on thrown paths; the
   2s warm-latch.
+
+**THE PUBLISHED STATE (the beta34 addendum, 2026-12-15):** LIVE on BOTH
+repos (ids 482606167 SOURCE + 482130215 RELEASES, prerelease=true; APK
+2,580,188 B, md5 db1b41cd…d35e81d, matched on the download-backs AND
+the anonymous live downloads on BOTH; badge 181 / 1.4.37-beta34,
+cert-verified; /latest keeps 150/1.4.36 on BOTH). Known-good: the FULL
+125-command ladder 125/125 GREEN (test_v1454 the 125th rung), the
+Robolectric suite 80/80. NEW LAWS (this round's own): THE 256-CHAR
+NAME LAW — the release-name ceiling enforces on POST AND PATCH now
+(beta33's 915-char name is grandfathered; future names ride <=256
+chars, the narrative lives in the body — release-prep part 3); THE
+RECYCLE LESSONS — the eighth recycle ate the /home/z toolchain but LEFT
+the /tmp PolarFS mirror intact (the canonical gradle-home lost the jar
+BODIES, the mirror kept them — rsync it back BEFORE any gate run), the
+Robolectric executor OOM-died exit 137 under the 4 GB cgroup until the
+build JVM rode -Xmx512m beside the executor's 1536m, and the gate-results
+marker keeps stale FAILs (reset before a single-stamp claim). Field
+read-backs stay open.
