@@ -426,6 +426,10 @@ public class AppearanceActivity extends AppCompatActivity {
                 getString(R.string.dark_web_desc), prefs.webDark(),
                 on -> {
                     prefs.set("webDark", on);
+                    // v1.4.37-beta39 (P1) - the explicit-choice marker (one
+                    // of the ONLY two webDark write sites; the skin/mode
+                    // toggles never write it - the never-write law)
+                    prefs.pinWebDarkChoice();
                     // v1.4.37-beta27 (P2) — the LIVE channel: the browser
                     // sweeps every live tab on resume (the old write-only
                     // row left every open page on its old mode until a

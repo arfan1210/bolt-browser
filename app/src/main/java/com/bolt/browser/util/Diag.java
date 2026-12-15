@@ -315,18 +315,18 @@ public final class Diag {
                 else if (lines[i].contains("REPAIR")) repairs++;
             }
             if (rendererGone == 0 && uncaught == 0) return null;
-            StringBuilder sb = new StringBuilder();
-            if (rendererGone > 0) sb.append(rendererGone).append(rendererGone == 1
+            StringBuilder out = new StringBuilder();
+            if (rendererGone > 0) out.append(rendererGone).append(rendererGone == 1
                     ? " renderer restart" : " renderer restarts");
             if (uncaught > 0) {
-                if (sb.length() > 0) sb.append(", ");
-                sb.append(uncaught).append(uncaught == 1 ? " error" : " errors");
+                if (out.length() > 0) out.append(", ");
+                out.append(uncaught).append(uncaught == 1 ? " error" : " errors");
             }
             if (repairs > 0) {
-                if (sb.length() > 0) sb.append(", ");
-                sb.append(repairs).append(repairs == 1 ? " repair" : " repairs");
+                if (out.length() > 0) out.append(", ");
+                out.append(repairs).append(repairs == 1 ? " repair" : " repairs");
             }
-            return sb.toString();
+            return out.toString();
         } catch (Throwable t) {
             return null;
         }

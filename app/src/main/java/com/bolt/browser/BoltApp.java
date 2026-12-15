@@ -237,6 +237,19 @@ public class BoltApp extends Application {
                             + " dev=" + android.os.Build.MODEL
                             + wv + wa);
         } catch (Throwable ignored) {}
+        // v1.4.37-beta39 (P1) — THE STALE-PIN MIGRATION (the theme round's
+        // root-cause leg: the field's device carried want=night +
+        // renderer=1 stub=0 on light sites = a webDark=true pin the user
+        // never explicitly chose — the pre-marker era's residue). Runs once
+        // per device (webDarkMigrated), BEFORE any tab resolves a theme;
+        // when it clears, the evidence line says so and the live tabs sweep
+        // on the browser's own resume channel (webGen).
+        try {
+            if (com.bolt.browser.util.Prefs.get(this).migrateStaleWebDark()) {
+                com.bolt.browser.util.Diag.logSync(this,
+                        "theme migrate webDark cleared stale=1");
+            }
+        } catch (Throwable ignored) {}
         // (the suffix block that used to live here moved to the TOP of
         // onCreate — see the v1.4.19 suffix-first law above; this spot ran
         // too late, after the Diag block had already loaded the provider)

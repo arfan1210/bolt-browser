@@ -4528,8 +4528,50 @@ public class BrowserActivity extends AppCompatActivity {
                     } catch (Throwable ignored) {}
                 }
             }
+            // v1.4.37-beta39 (P1) - THE THEME LINE (the sweep's own
+            // read-back, the brief's exact diag): webDark= the global pin,
+            // isDark= the UI skin, siteDark= the ACTIVE page's own
+            // resolution (the exact-host ladder), renderer= the RENDERER's
+            // true scheme read through the ORIGINAL matchMedia the stub
+            // saved (window.__boltMM), stub= the armed state - one line
+            // names the whole stack; renderer=1 + webDark=0 on a light site
+            // is the leak class, renderer=1 + webDark=1 the intentional
+            // dark-engine page, renderer=0 + stub=1 the torn page.
             try {
-                Diag.log(this, "web pref sweep dark=" + prefs.webDark());
+                final boolean twd = prefs.webDark();
+                final boolean tskin = prefs.isDark();
+                final boolean tsd = siteDarkNow(curHost());
+                final Tab at0 = activeTab();
+                final WebView aww = at0 == null ? null : at0.web;
+                if (aww != null && at0.url != null && at0.url.startsWith("http")) {
+                    aww.evaluateJavascript(
+                            "(function(){try{"
+                                    + "var stub=(typeof window.__boltMM==='function')?1:0;"
+                                    + "var mm=stub?window.__boltMM:window.matchMedia;"
+                                    + "if(typeof mm!=='function')return '?:?';"
+                                    + "var r='0';try{r=mm.call(window,"
+                                    + "'(prefers-color-scheme: dark)').matches?'1':'0'}catch(e){}"
+                                    + "return r+':'+stub;}catch(e){return '?:?'}})()",
+                            v -> {
+                                try {
+                                    String sv = v == null ? "?:?"
+                                            : v.replace("\"", "");
+                                    int sc = sv.indexOf(':');
+                                    String rr = sc > 0 ? sv.substring(0, sc) : "?";
+                                    String st = sc >= 0 && sc + 1 < sv.length()
+                                            ? sv.substring(sc + 1) : "?";
+                                    Diag.log(this, "theme webDark=" + (twd ? 1 : 0)
+                                            + " isDark=" + (tskin ? 1 : 0)
+                                            + " siteDark=" + (tsd ? 1 : 0)
+                                            + " renderer=" + rr
+                                            + ("?".equals(st) ? "" : " stub=" + st));
+                                } catch (Throwable ignored) {}
+                            });
+                } else {
+                    Diag.log(this, "theme webDark=" + (twd ? 1 : 0)
+                            + " isDark=" + (tskin ? 1 : 0)
+                            + " siteDark=" + (tsd ? 1 : 0));
+                }
             } catch (Throwable ignored) {}
         } catch (Throwable ignored) {}
     }
@@ -21077,6 +21119,10 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 closeQuickSettings();
                 boolean on = prefs.webDark();
                 prefs.set("webDark", !on);
+                // v1.4.37-beta39 (P1) — the explicit-choice marker (this is
+                // one of the ONLY two webDark write sites; the skin toggles
+                // never write it — the never-write law)
+                prefs.pinWebDarkChoice();
                 // v1.4.37-beta27 (P2) — the live sweep (every live tab)
                 sweepWebPrefsAll();
                 break;

@@ -399,6 +399,48 @@ public class Prefs {
      *  its own law: a mode flip clears a forgotten explicit pin so the
      *  decoupled default owns the content again. */
     public boolean webDark() { return has("webDark") ? b("webDark", false) : false; }
+
+    /** v1.4.37-beta39 (P1) — THE EXPLICIT-CHOICE MARKER: every EXPLICIT
+     *  web-dark toggle (the Appearance "Darken websites" switch, the quick
+     *  panel's webdark tile) stamps webDarkPinned from now on, so a
+     *  future migration can tell a user's OWN pin from the pre-marker
+     *  era's residue. The UI-skin toggle NEVER writes webDark (verified
+     *  live this round: the mode chips + the quick theme picker only
+     *  REMOVE the key through resetWebDarkOverride — the never-write law
+     *  pins in the gate). */
+    public void pinWebDarkChoice() {
+        try { set("webDarkPinned", true); } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta39 (P1) — THE STALE-PIN MIGRATION (the field's device
+     *  evidence: want=night + renderer=1 stub=0 on light sites = a
+     *  webDark=true the user says they never chose — a pin from the
+     *  pre-beta27/pre-marker era riding forever because the
+     *  master-switch reset only fires on a mode flip, and the user never
+     *  flips). THE LAW (dated, one-time per device): a webDark=true with
+     *  NO webDarkPinned marker predates the marker law — the pre-marker
+     *  era's toggles wrote the key without a stamp, and the honest read
+     *  of the field's own report is that the pin is STALE; it clears
+     *  (logged: theme migrate webDark cleared), the marker-of-migration
+     *  webDarkMigrated prevents any re-run, and every FUTURE explicit
+     *  toggle writes webDarkPinned so it is never touched again. A user
+     *  who genuinely wanted dark-web re-toggles it once (the
+     *  master-switch precedent's own price class). Returns true when it
+     *  cleared something (the caller sweeps the live tabs). */
+    public boolean migrateStaleWebDark() {
+        try {
+            if (has("webDarkMigrated")) return false;
+            set("webDarkMigrated", true);
+            if (has("webDark") && b("webDark", false) && !has("webDarkPinned")) {
+                remove("webDark");
+                writeNow();
+                return true;
+            }
+            return false;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
     /** v1.4.37-beta27 (P2) — THE MASTER-SWITCH RESET (the field corpse:
      *  "the dark mode to light mode switch don't properly take place
      *  even after I restart bolt"). THE CORPSE: webDark() honors an
