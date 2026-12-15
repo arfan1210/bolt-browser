@@ -1715,3 +1715,60 @@ round: download/bolt-wip-v1437-beta37-p1p8.bundle (the P1..P8 commit)
   the WASM tier, the moonshine-tiny-vs-base tier choice (or the
   beam-size trim) is the next round's own question — the offline-first
   ladder already routes around it when the device has an engine.
+
+**The beta38 plan (2026-12-15 — THE BRAIN'S beta37 RECONCILIATION,
+multi-reviewed vs the live code + the 20:51-20:58 log).** FIRST: the
+diagnostics layer DID land and now NAMES the culprits (dl result err=HTTP 404;
+container verdict=no-profile-cookie-manager cookies=0; tester fail labels
+File loading x3 + Block visibility x2; lightresidue late n=13 first=
+a.stickybox-inner bg=#121212; bars animate=ran ms=105; filters coalesce
+skip=unchanged gen=1). The FUNCTIONAL fixes mostly did not work — now with
+exact causes:
+(1) THEME (PROVEN divergence): Prefs.webDark() IS decoupled (returns false
+when unset) and feeds the CANVAS background — but the RENDERER scheme uses
+`resolvedSiteDark(c,url)` (Tab:374 -> newSchemeWeb:419), a SEPARATE path that
+still follows the skin. So a light site gets a NIGHT renderer -> its own
+prefers-color-scheme:dark CSS activates -> dark-on-dark (github/qwen/TDS
+bg #121212/#222222). FIX: resolvedSiteDark() must use the SAME decoupled truth
+as webDark() (light when unset, NEVER isDark()/skin). ALSO the renderer=
+readback is MISLEADING: MediaHook:1819 returns '1' for the PRESENCE of a
+prefers-color-scheme stylesheet rule, NOT whether it MATCHES dark — change it
+to window.matchMedia('(prefers-color-scheme: dark)').matches so the diag names
+the ACTUAL renderer state. (The brain's earlier 'renderer=1=night' reading was
+wrong; corrected here.)
+(2) DOWNLOAD (PROVEN 404): dl result err=HTTP 404 = the one-time link is DEAD
+at fetch. zai REFUTED the fiber->completeDownload theory (onComplete is a redux
+'shown' dispatch). The page-re-request leg re-CLICKS the button, which reuses
+the cached dead URL -> 404 again. FIX: at click, mint a FRESH presigned URL via
+the page's own getDownloadUrl(key,uuids,secret) API (module-scoped in the live
+bundle), not a re-click; start the fetch inside the one-time window.
+(3) CONTAINER (PROVEN API wall): ProfileStore.getOrCreateProfile().getCookieManager()
+returns null -> verdict=no-profile-cookie-manager, cookies=0. On RMX2020/webview158
+either MULTI_PROFILE is unsupported (containers then DON'T isolate — same jar)
+or the per-profile cookie API is absent. FIX: feature-detect MULTI_PROFILE; if
+unsupported, honestly tell the user containers can't isolate on this WebView
+(offer incognito / WebView update) — two-account isolation NEEDS it; if supported
+but getCookieManager null, copy via default CookieManager.getCookie per host +
+inject into the container view (document.cookie / setCookie with profile active).
+(4) VOICE (code-complete but ineffective): VAD auto-stop code exists
+(VoiceSearch:488) but NO vad=stop fired (secs=8.3) — the silence detector never
+trips (floor=1 always). decode ms=16006 audio=0.7s tokens=0 len=0 (WASM produced
+NOTHING). System offline recognizer NOT used (sysAvailable false on this device
+-> WASM only). FIX: make the VAD floor adaptive so speech-end is detected; debug
+the 0-token decode (model load / audio trim cutting speech / sample format);
+pre-warm on voice-UI open; if no offline system recognizer, a faster quantized
+model is the only fast road on Helio G70.
+(5) BARS: one-beat law + cap-restart kill landed (animate=ran ms=105) but the
+user still sees bg-before-icons + occasional hitch; verify the glass fade is
+INSIDE the slide on EVERY toggle (toggles=16-26 churn) and the wobble guard
+doesn't swallow a legitimate show.
+(6) SCORE 81: labels now captured (File loading x3, Block visibility x2) but the
+specific test names after the colon are EMPTY — capture the full row text + the
+probe URLs; block those files + hide those elements. The 2nd tester visit read
+score= EMPTY (flaky read-back) — make it robust.
+(7) SITES FAIL shield-on: navfail blocked= line + shield-off offer landed; hagezi
+ULT is already opt-in (default carries hzpro). Capture WHICH sites fail + the
+blocked essential host.
+PROVEN FIXED: filter coalesce (gen=1 vs 4), the diagnostics layer. Laws unchanged
+(wip/v1437, gates, pinned key, dual-publish, TOKEN LAW; MAINTAINER uncapped).
+Handback = commit, don't chat.
