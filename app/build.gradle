@@ -325,8 +325,27 @@ android {
         // the best-result commit, and THE RELOAD COALESCE (the
         // gen=1..4 corpse: one debounced parse after the toggles/
         // downloads settle; the unchanged-skip serves the running build).
-        versionCode 184
-        versionName "1.4.37-beta37"
+        // v1.4.37-beta38 (THE REAL-SELECTOR + HONEST-TRUTH ROUND): the
+        // renderer readback reads through the ORIGINAL matchMedia the
+        // darkSchemeJs stub saved (renderer= names the renderer's truth;
+        // stub=1|0 names the armed state — the torn-page class is one
+        // line now), the re-request leg clicks the REAL download button
+        // (the wide-btn selector matched NOTHING in the live bundle —
+        // the verdict was always nobtn:0; the real button's own handler
+        // re-mints fresh per click), the container honesty (the
+        // multiprofile feature bit on the open line + the
+        // no-isolation sheet/toast + the manager-null document.cookie
+        // fallback — session-only, HttpOnly named), the voice MEDIAN
+        // band (the quiet-mic dyn bar re-marked every noise chunk and
+        // starved the VAD silence window) + the relative trim gate
+        // (p10*1.9+25 — the 0.7s-of-8.3s sliver corpse), the show-side
+        // one-beat law (the glass fades in on the slide's own duration
+        // + interpolator) + the wobble depth release (>= 28dp breaks
+        // through), the tester full-row identity (service::row + the
+        // probe URL + the computed-score fallback), and the navfail
+        // site= segment.
+        versionCode 185
+        versionName "1.4.37-beta38"
         // v1.3.73 — THE SIZE LAW (user-set): the base APK must stay super
         // light (≤ 5-6 MB). v1.3.72 shipped ML Kit's bundled OCR models and
         // hit 23.4 MB — that is out of budget. OCR is now on-demand

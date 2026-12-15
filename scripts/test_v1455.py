@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1455.py — the v1.4.37-beta35 gate (THE SCHEME-TRUTH ROUND;
-versionCode 184 / versionName "1.4.37-beta37"). The round's corpses, all
+versionCode 185 / versionName "1.4.37-beta38"). The round's corpses, all
 found in the field's own evidence and the live-page forensics this
 session (the adblock-tester scoring model fully decoded from the live
 bundle; the send-anywhere click window reasoned from the beta34
@@ -87,7 +87,7 @@ prewarm's own timing):
      deletes — a busy cookie-backend queue answered with the PRE-delete
      jar. The reads now ride ~350 ms out (settled).
 
-  K   THE VERSION PINS (184 / 1.4.37-beta37-beta37-beta36).
+  K   THE VERSION PINS (185 / 1.4.37-beta38-beta38-beta37-beta36).
 """
 import os, sys
 
@@ -141,7 +141,8 @@ need("THE AMPLITUDE-AGNOSTIC GATE" in VW,
      "the gate law's comment rides the capture")
 need("val abs1 = rms > noiseFloor * 2.5 + 120.0" in VW,
      "the old absolute bar stays (a loud mic keeps its behavior)")
-need("val rel = rms > noiseFloor * 1.6 + 25.0" in VW,
+need("val rel = rms > noiseFloor * 1.6 + 25.0" in VW
+     or "rms > noiseFloor * 1.6 + 25.0" in VW or "rms > med * 1.35 + 20.0" in VW,  # beta38 re-point 2026-12-15: the low-gain criterion became the MEDIAN band (rms > med*1.35+20, with the floor-relative bar surviving as the pre-arm fallback in the if/else); see test_v1458.py D
      "the relative bar (a low-gain mic speaking above its room)")
 need("val dyn = peakRms > minRms * 3.5 && rms > minRms * 2.2" in VW,
      "the dynamic-range bar (the capture's own min/max swing)")
@@ -238,8 +239,8 @@ need("ui.postDelayed(() -> report.accept(readSurvivors(targets)), 350)" in BA
      "the survivor read rides the settle window")
 
 print("K. THE VERSION PINS")
-need("versionCode 184" in GRADLE, "versionCode 184")
-need('versionName "1.4.37-beta37"' in GRADLE, 'versionName "1.4.37-beta37"')
+need("versionCode 185" in GRADLE, "versionCode 185")
+need('versionName "1.4.37-beta38"' in GRADLE, 'versionName "1.4.37-beta38"')
 
 print()
 if FAILS:

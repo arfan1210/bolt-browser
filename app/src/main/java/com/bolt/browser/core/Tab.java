@@ -352,8 +352,19 @@ public class Tab {
         // bolt is in dark mode (the browser itself, not the website)" +
         // "there is a mismatch or clash between site dark/light mode and
         // browser dark/light mode and they are not communicating
-        // effectively"). THE ROOT: the browser skin's dark state drives
-        // webDark() (Prefs: webDark() == isDark() when no explicit toggle),
+        // effectively"). THE ROOT (the beta35-era corpse, RETIRED by the
+        // beta36 decouple): the browser skin's dark state used to drive
+        // webDark() — and
+        // v1.4.37-beta38 (P1) — THE COMMENT TRUTH (this comment block's own
+        // stale line said "webDark() == isDark() when no explicit toggle"
+        // and fed the beta38 brain's "resolvedSiteDark still follows the
+        // skin" read): webDark() is DECOUPLED since beta36 (unset reads
+        // LIGHT, never the skin) and resolvedSiteDark() reads the SAME
+        // decoupled expression the canvas pass reads (per-site override
+        // else webDark — Tab:451 and the resolver below are ONE truth).
+        // Verified live this round, no behavior change; the real corpse
+        // was the READBACK's stub poisoning (MediaHook lightAuditJs now
+        // reads through the __boltMM original). The beta35-era chain:
         // the darkSchemeJs stub then told the site's JS that
         // prefers-color-scheme: dark — but the RENDERER'S CSS @media half
         // still read LIGHT (the context config never carried the night

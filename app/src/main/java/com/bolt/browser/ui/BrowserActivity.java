@@ -4703,7 +4703,7 @@ public class BrowserActivity extends AppCompatActivity {
                     com.bolt.browser.media.MediaHook.lightAuditJs(true), res -> {
                 try {
                     String v = res == null ? "" : res.replace("\"", "");
-                    // v = n:tag.cls:fgHex:bgHex:sheet:scheme:cov/total
+                    // v = n:tag.cls:fgHex:bgHex:sheet:scheme:stub:cov/total
                     String[] seg = v.split(":", -1);
                     String n = seg.length > 0 ? seg[0] : "0";
                     String first = seg.length > 1 ? seg[1] : "";
@@ -4711,7 +4711,14 @@ public class BrowserActivity extends AppCompatActivity {
                     String bg = seg.length > 3 ? seg[3] : "";
                     String sheet = seg.length > 4 ? seg[4] : "0";
                     String sch = seg.length > 5 ? seg[5] : "?";
-                    String cov = seg.length > 6 ? seg[6] : "?";
+                    // v1.4.37-beta38 (P1) — the stub segment rides the
+                    // readback (renderer= is the RENDERER's own answer now,
+                    // read through the ORIGINAL matchMedia the stub saved;
+                    // stub=1 names the armed darkSchemeJs — renderer=0
+                    // stub=1 is the torn-page class: light CSS renderer, a
+                    // JS theme that answered dark because Bolt told it to).
+                    String stub = seg.length > 6 ? seg[6] : "?";
+                    String cov = seg.length > 7 ? seg[7] : "?";
                     String cause = "1".equals(sheet) ? "forcedark" : "site";
                     if ("0".equals(n)) cause = "clean";
                     com.bolt.browser.util.Diag.log(getApplicationContext(),
@@ -4722,6 +4729,7 @@ public class BrowserActivity extends AppCompatActivity {
                                     + (bg.isEmpty() ? "" : " bg=" + bg)
                                     + " cause=" + cause
                                     + " renderer=" + sch
+                                    + (("?".equals(stub)) ? "" : " stub=" + stub)
                                     + " cov=" + cov
                                     + " skin=1");
                 } catch (Throwable ignored) {}
@@ -7807,7 +7815,21 @@ public class BrowserActivity extends AppCompatActivity {
                 }
             }
             final int next = maxLive >= 5 ? 1 : maxLive + 1;
-            com.bolt.browser.util.Ui.choiceSheet(this, "Container " + next,
+            // v1.4.37-beta38 (P3) — THE HONEST DOOR (the brain's
+            // feature-detect ask, verified against the field log's
+            // verdict=no-profile-cookie-manager): when this WebView build
+            // lacks MULTI_PROFILE, a "container" tab CANNOT isolate —
+            // buildWeb degrades it to the DEFAULT cookie jar silently and
+            // the old toast's "isolated from now on" was a lie on such a
+            // build. The sheet itself now names the limitation BEFORE the
+            // user chooses (the choice stays theirs), the open line logs
+            // the feature bit, and the honest escape hatch (incognito tabs
+            // — their own data dir — or updating the system WebView) rides
+            // the toast.
+            final boolean mp = Tab.containerProfilesSupported(this);
+            String title = "Container " + next
+                    + (mp ? "" : " — this WebView can't isolate (same cookies)");
+            com.bolt.browser.util.Ui.choiceSheet(this, title,
                     new String[]{
                             "Fresh — an empty cookie jar",
                             "Copy of main — your logins carried over"
@@ -7832,12 +7854,26 @@ public class BrowserActivity extends AppCompatActivity {
             t.isHome = true;
             tm.scheduleSave();
             showTab(at + 1);
-            Fx.toast(this, "Container " + n
-                    + (copyMain ? " — main logins copied, isolated from now on"
-                                : " — its own cookies; log into a different account here"));
+            // v1.4.37-beta38 (P3) — THE FEATURE-BIT LINE (the brain's diag
+            // ask: container multiprofile=0|1 — the field log decides
+            // whether containers isolate AT ALL on this WebView) + the
+            // honest toasts: an isolating container says what it does; a
+            // non-isolating one names the limitation and the escape hatch
+            // instead of the old "isolated from now on" lie.
+            final boolean mp = Tab.containerProfilesSupported(this);
+            if (mp) {
+                Fx.toast(this, "Container " + n
+                        + (copyMain ? " — main logins copied, isolated from now on"
+                                    : " — its own cookies; log into a different account here"));
+            } else {
+                Fx.toast(this, "Container " + n
+                        + " can't isolate on this WebView — same cookies;"
+                        + " try an incognito tab or update WebView");
+            }
             try {
                 com.bolt.browser.util.Diag.log(this, "container open n=" + n
-                        + " mode=" + (copyMain ? "copy" : "fresh"));
+                        + " mode=" + (copyMain ? "copy" : "fresh")
+                        + " multiprofile=" + (mp ? 1 : 0));
             } catch (Throwable ignored) {}
             if (copyMain) cloneMainCookiesIntoContainer(n);
         } catch (Throwable t) {
@@ -7896,7 +7932,26 @@ public class BrowserActivity extends AppCompatActivity {
                             ? null : ps.getOrCreateProfile(profileName);
                     dst = prof == null ? null : prof.getCookieManager();
                 } catch (Throwable t) { dst = null; }
-                if (dst == null) { verdict = "no-profile-cookie-manager"; }
+                if (dst == null) {
+                    // v1.4.37-beta38 (P3) — THE MANAGER-NULL FALLBACK (the
+                    // field's own wall: verdict=no-profile-cookie-manager,
+                    // cookies=0 on the device's WebView — the per-profile
+                    // CookieManager API is ABSENT even where MULTI_PROFILE
+                    // itself is supported, so the jar IS separate but the
+                    // clone cannot WRITE it). The brain's fallback leg:
+                    // the DEFAULT jar's cookie lines get injected into the
+                    // container's own pages at page-finish through
+                    // document.cookie (injectContainerCookies at the
+                    // finish idle pass) — SESSION-ONLY and honest about its
+                    // own limit: HttpOnly cookies (most login session
+                    // cookies) cannot ride a document.cookie write, so the
+                    // logins that matter may still ask for a re-login; the
+                    // verdict line names the class so the field decides.
+                    verdict = "no-profile-cookie-manager";
+                    synchronized (containerCookieInject) {
+                        containerCookieInject.add(n);
+                    }
+                }
                 else {
                     // 3. the clone: read the default jar per host, write into
                     //    the container's own jar (getCookie answers the cookie
@@ -7934,9 +7989,98 @@ public class BrowserActivity extends AppCompatActivity {
                         Fx.toast(this, "Carried " + n2
                                 + " cookies into container " + n);
                     }
+                    // v1.4.37-beta38 (P3) — the manager-null verdict's own
+                    // honest toast: the per-page injection fallback is armed
+                    // (session-only; HttpOnly logins can't ride it).
+                    if ("no-profile-cookie-manager".equals(v2)) {
+                        Fx.toast(this, "This WebView has no per-profile cookie"
+                                + " API — logins carry per-page (session-only);");
+                    }
                 } catch (Throwable ignored) {}
             });
         }, "bolt-cookie-clone").start();
+    }
+
+    // v1.4.37-beta38 (P3) — containers whose per-profile CookieManager was
+    // null (verdict=no-profile-cookie-manager): their pages get the default
+    // jar's cookies injected at page-finish (document.cookie, session-only).
+    protected final java.util.HashSet<Integer> containerCookieInject =
+            new java.util.HashSet<>();
+    /** the injected (container,host) pairs — once per pair per session. */
+    protected final java.util.HashSet<String> containerInjectedHosts =
+            new java.util.HashSet<>();
+
+    /** v1.4.37-beta38 (P3) — THE INJECTION LEG (the brain's fallback for a
+     *  MULTI_PROFILE WebView whose Profile.getCookieManager() answers
+     *  null — the device's exact wall): when a container tab's page
+     *  finishes, the DEFAULT jar's cookie lines for the page's host (and
+     *  its base domain) are written into the live document through
+     *  document.cookie, then READ BACK and the surviving count rides the
+     *  diag (HttpOnly cookies silently no-op a document.cookie write —
+     *  the count is the honest survivors, not the attempted). Once per
+     *  (container, host) per session; runs on the finish idle pass (off
+     *  the critical path). Privacy law: hosts never ride the line. */
+    protected void injectContainerCookies(final WebView w, final Tab t) {
+        try {
+            if (w == null || t == null || t.profileId <= 0) return;
+            if (!t.url.startsWith("http")) return;
+            boolean armed;
+            synchronized (containerCookieInject) {
+                armed = containerCookieInject.contains(t.profileId);
+            }
+            if (!armed) return;
+            String host = Fx.hostOf(t.url);
+            String base = Fx.baseDomain(host);
+            if (host == null || host.isEmpty()) return;
+            String key = t.profileId + "|" + host;
+            synchronized (containerInjectedHosts) {
+                if (!containerInjectedHosts.add(key)) return;
+            }
+            final android.webkit.CookieManager jar =
+                    android.webkit.CookieManager.getInstance();
+            StringBuilder lines = new StringBuilder();
+            for (String hh : new String[]{host, base}) {
+                try {
+                    if (hh == null || hh.isEmpty()) continue;
+                    String cookies = jar.getCookie("https://" + hh + "/");
+                    if (cookies == null || cookies.isEmpty()) continue;
+                    for (String c : cookies.split(";")) {
+                        String one = c.trim();
+                        if (one.isEmpty()) continue;
+                        if (lines.length() > 0) lines.append(";");
+                        lines.append(one);
+                    }
+                } catch (Throwable ignored) {}
+            }
+            if (lines.length() == 0) return;
+            String js = "(function(){try{"
+                    + "var cs='" + lines.toString().replace("\\", "\\\\")
+                            .replace("'", "\\'") + "'.split(';');"
+                    + "for(var i=0;i<cs.length;i++){"
+                    + "try{document.cookie=cs[i].trim()+';path=/';}catch(e){}}"
+                    + "var n=0;try{var got=document.cookie.split(';');"
+                    + "for(var j=0;j<got.length;j++){"
+                    + "var k=got[j].split('=')[0].trim();"
+                    + "for(var i2=0;i2<cs.length;i2++){"
+                    + "if(cs[i2].split('=')[0].trim()===k){n++;break;}}}}"
+                    + "catch(e){}"
+                    + "return String(n);"
+                    + "}catch(e){return '0'}})()";
+            final int container = t.profileId;
+            w.evaluateJavascript(js, v -> {
+                try {
+                    String r = v == null ? "0" : v.replace("\"", "");
+                    int landed = 0;
+                    try { landed = Integer.parseInt(r.trim()); } catch (Throwable ignored) {}
+                    if (landed > 0) {
+                        com.bolt.browser.util.Diag.log(this,
+                                "container inject n=" + container
+                                        + " cookies=" + landed
+                                        + " src=session");
+                    }
+                } catch (Throwable ignored) {}
+            });
+        } catch (Throwable ignored) {}
     }
 
     /** v1.4.37-beta34 (P4) — THE EXIT: the pair container unmounts, both
@@ -10316,11 +10460,26 @@ public class BrowserActivity extends AppCompatActivity {
             }
             // v1.3.35: the blurred backdrops reappear with the bars
             // (v1.4.37-beta8 P3: the Motion tier owns the fade)
+            // v1.4.37-beta38 (P5) — THE SHOW-SIDE ONE-BEAT LAW (the beta37
+            // round unified only the HIDE — on the show the glass still
+            // faded at its own 70 ms while the scroll-driven slide ran
+            // 160 ms eased: the background arrived a beat BEFORE the
+            // icons, the residual "bg precedes icons" the field still
+            // reads on some toggles). The glass now rides the SAME
+            // duration + interpolator as the slide (one beat, both
+            // directions; the non-scroll show was already 70/70).
             if (blurTop != null && blurBottom != null) {
-                long blurMs = com.bolt.browser.util.Motion.ms(this, 70L);
-                if (animate && blurMs > 0L) {
-                    blurTop.animate().alpha(1f).setDuration(blurMs).start();
-                    blurBottom.animate().alpha(1f).setDuration(blurMs).start();
+                if (animate && showMs > 0L) {
+                    blurTop.animate().alpha(1f).setDuration(showMs)
+                            .setInterpolator(scrollDriven
+                                    ? new android.view.animation.DecelerateInterpolator(1.2f)
+                                    : null)
+                            .start();
+                    blurBottom.animate().alpha(1f).setDuration(showMs)
+                            .setInterpolator(scrollDriven
+                                    ? new android.view.animation.DecelerateInterpolator(1.2f)
+                                    : null)
+                            .start();
                 } else {
                     blurTop.setAlpha(1f);
                     blurBottom.setAlpha(1f);
@@ -10713,8 +10872,16 @@ public class BrowserActivity extends AppCompatActivity {
                 // bars return on the NEXT genuine upward motion. Only the
                 // hide->show direction is guarded (a show->hide pair is
                 // far rarer and the 350 ms settle window already owns it).
+                // v1.4.37-beta38 (P5) — THE DEPTH RELEASE (the brain's own
+                // ask: "the wobble guard must not swallow a legitimate
+                // show"): the swallow now owns only SMALL crossings — a
+                // bounce echo's up-motion is shallow (~10-20 dp); a genuine
+                // direction change crosses DEEP (>= 28 dp accumulated by
+                // the crossing event). The shallow echo swallows whole as
+                // before; the deep genuine show breaks through the window.
                 long nowS = android.os.SystemClock.uptimeMillis();
-                if (lastScrollHideAt > 0L && nowS - lastScrollHideAt < 450L) {
+                if (lastScrollHideAt > 0L && nowS - lastScrollHideAt < 450L
+                        && scrollDeltaSinceBar > -Fx.dp(this, 28)) {
                     scrollDeltaSinceBar = 0;
                     return;
                 }
@@ -10722,11 +10889,15 @@ public class BrowserActivity extends AppCompatActivity {
                 // v1.4.37-beta36 (P5) — THE TOGGLE DIAG: every scroll-driven
                 // toggle names its trigger + the beat + the running count
                 // (the churn is countable now, not a feel).
+                // v1.4.37-beta38 (P5) — beat=unified rides the line (the
+                // show's slide + glass fade share ONE duration + interpolator
+                // now — the one-beat law's show side).
                 barToggles++;
                 statAdd("barToggles", 1);
                 try {
                     com.bolt.browser.util.Diag.log(this, "bars trigger=show"
-                            + " insetDelay=scroll-idle animate=1 toggles=" + barToggles);
+                            + " insetDelay=scroll-idle animate=1 beat=unified"
+                            + " toggles=" + barToggles);
                 } catch (Throwable ignored) {}
                 // v1.4.37-beta33 (P5b) — the scroll-up SHOW rides the same
                 // DEFERRED-INSET law as the hide (no mid-fling WebView
@@ -10755,7 +10926,7 @@ public class BrowserActivity extends AppCompatActivity {
                 lastScrollHideAt = android.os.SystemClock.uptimeMillis();
                 try {
                     com.bolt.browser.util.Diag.log(this, "bars trigger=hide"
-                            + " insetDelay=cover animate=1 toggles=" + barToggles);
+                            + " insetDelay=cover animate=1 beat=unified toggles=" + barToggles);
                 } catch (Throwable ignored) {}
                 // v1.4.37-beta32 (P9) — the scroll-driven hide rides the
                 // DEFERRED-INSET law (no WebView resize mid-fling — the
@@ -11295,27 +11466,58 @@ public class BrowserActivity extends AppCompatActivity {
                     // sibling, and the fail[...] rows carry the TEST NAMES
                     // (the exact lost points — the row-driven filter work the
                     // score round needs).
-                    final java.util.function.BiConsumer<WebView, Long> probe =
+final java.util.function.BiConsumer<WebView, Long> probe =
                             (v2, delay) -> {
                         try {
                             if (tabOf(v2) == null) return;
+// v1.4.37-beta38 (P6) — THE FULL-ROW IDENTITY + THE PROBE URL + THE
+                            // ROBUST SCORE (all three read against the LIVE page
+                            // this session: adblock-tester.com, fetched
+                            // 2026-12-15 — the row shape is <li><span
+                            // class="result"><span class="name">File
+                            // loading:&nbsp;</span><b class="status"
+                            // data-status="unblocked">…</b></span><div
+                            // class="include"><img src="/banners/pr_
+                            // advertising_ads_banner.gif" …></div></li> inside
+                            // a .block.service whose h4.heading carries the
+                            // SERVICE name ("Flash banners", "Gif image",
+                            // "Static image"…) — the beta37 probe captured
+                            // only the .name prefix ("File loading" x3) and
+                            // the SPECIFIC test was empty; the row's real
+                            // identity is service::row, and the row's own
+                            // .include child carries the PROBE URL (the file
+                            // the test loads). The score read is regex-FIRST
+                            // (points-out-of-100 OR N/100) with a computed
+                            // fallback (the status census) so the flaky
+                            // 2nd-visit empty read never loses the line.
                             String tjs = "(function(){try{"
                                     + "var s=document.body.innerText||'';"
-                                    + "var m=s.match(/(\\d+)\\s*points\\s+out\\s+of\\s+100/);"
+                                    + "var m=s.match(/(\\d+)\\s*points?\\s+out\\s+of\\s*100/)"
+                                    + "||s.match(/(\\d+)\\s*\\/\\s*100/);"
                                     + "var sc=m?m[1]:'';"
-                                    + "var f=[],l=[],n=0;"
+                                    + "var f=[],l=[],tot=0,un=0;"
                                     + "try{var bs=document.querySelectorAll('b.status,.status');"
                                     + "for(var i=0;i<bs.length;i++){"
                                     + "var b=bs[i];var t=(b.textContent||'');"
                                     + "var st='';try{st=b.getAttribute('data-status')||'';}catch(e){}"
                                     + "var nm='';try{var p=b.parentElement;"
                                     + "var sp=p.querySelector('.name');"
-                                    + "nm=sp?sp.textContent.trim():'';}catch(e){}"
+                                    + "nm=sp?sp.textContent.replace(/[:\\s]+$/,'').trim():'';}catch(e){}"
                                     + "if(!nm)nm=t.trim().slice(0,24);"
-                                    + "if(st==='unblocked'||t.indexOf('❌')>=0){if(f.length<12)f.push(nm);}"
-                                    + "else if(st==='likelyUnblocked'||t.indexOf('⚠')>=0){if(l.length<12)l.push(nm);}"
+                                    + "var svc='';try{var blk=b.closest('.block');"
+                                    + "if(blk){var h=blk.querySelector('h4.heading');"
+                                    + "svc=h?h.textContent.trim():'';}}catch(e){}"
+                                    + "var pu='';try{var li=b.closest('li');"
+                                    + "if(li){var inc=li.querySelector('.include object,.include embed,.include img,.include');"
+                                    + "if(inc){pu=inc.getAttribute('data')||inc.getAttribute('src')||'';}}"
+                                    + "}catch(e){}"
+                                    + "var id=(svc?svc+'::':'')+nm+(pu?' url='+pu:'');"
+                                    + "tot++;"
+                                    + "if(st==='unblocked'||t.indexOf('❌')>=0){un++;if(f.length<12)f.push(id);}"
+                                    + "else if(st==='likelyUnblocked'||t.indexOf('⚠')>=0){if(l.length<12)l.push(id);}"
                                     + "}}catch(e){}"
-                                    + "return JSON.stringify({sc:sc,f:f,l:l});"
+                                    + "var calc='';try{if(tot>0)calc=String(Math.round(100*(tot-un)/tot));}catch(e){}"
+                                    + "return JSON.stringify({sc:sc,calc:calc,f:f,l:l});"
                                     + "}catch(e){return ''}})()";
                             v2.evaluateJavascript(tjs, v -> {
                                 try {
@@ -11324,9 +11526,18 @@ public class BrowserActivity extends AppCompatActivity {
                                     String txt = o instanceof String ? (String) o : "";
                                     if (txt.isEmpty()) return;
                                     org.json.JSONObject jo = new org.json.JSONObject(txt);
-                                    StringBuilder rb = new StringBuilder("tester page score="
-                                            + jo.optString("sc", "?")
-                                            + (delay > 10000L ? " settled=1" : ""));
+                                    String scq = jo.optString("sc", "");
+                                    StringBuilder rb = new StringBuilder("tester page score=");
+                                    if (scq == null || scq.isEmpty()) {
+                                        // v1.4.37-beta38 (P6) — the computed
+                                        // fallback names itself (calc= from the
+                                        // status census — the flaky 2nd-visit
+                                        // read never blanks the line again).
+                                        rb.append("? calc=").append(jo.optString("calc", "?"));
+                                    } else {
+                                        rb.append(scq);
+                                    }
+                                    rb.append(delay > 10000L ? " settled=1" : "");
                                     org.json.JSONArray f = jo.optJSONArray("f");
                                     if (f != null) for (int i = 0; i < f.length(); i++)
                                         rb.append(" fail[").append(i).append("]=")
@@ -11341,6 +11552,7 @@ public class BrowserActivity extends AppCompatActivity {
                             });
                         } catch (Throwable ignored) {}
                     };
+
                     ui.postDelayed(() -> probe.accept(tw, 6000L), 6000L);
                     ui.postDelayed(() -> probe.accept(tw, 21000L), 21000L);
                 }
@@ -12644,6 +12856,14 @@ public class BrowserActivity extends AppCompatActivity {
                                 });
                     }
                 } catch (Throwable ignored) {}
+                try {
+                    // v1.4.37-beta38 (P3) — THE CONTAINER INJECTION LEG: a
+                    // container whose per-profile CookieManager was null
+                    // gets the default jar's cookies for THIS page's host
+                    // written through document.cookie (session-only, the
+                    // manager-null fallback; once per (container,host)).
+                    injectContainerCookies(fView, fTab);
+                } catch (Throwable ignored) {}
             };
             ui.postDelayed(finishIdlePass, 1200L);
             if (t != null) {
@@ -12926,12 +13146,20 @@ public class BrowserActivity extends AppCompatActivity {
                 // over-blocking hypothesis settles from the field log:
                 // blocked=N last=<the newest refused hosts>. Only when the
                 // tunnel is active (a dead tunnel never refused anything).
+                // v1.4.37-beta38 (P7) — THE SITE SEGMENT: the failing page's
+                // own base rides the line (site=) so the WHICH-SITES half
+                // of the field question pairs with the blocked hosts in
+                // ONE line (the offline/http fail lines above already name
+                // orig=; the navfail line now carries its own pairing —
+                // privacy law: base domains only).
                 try {
                     if (com.bolt.browser.util.TunnelBlock.active()) {
                         String rr = com.bolt.browser.util.TunnelBlock.refusalsIn(30_000L);
                         if (!rr.isEmpty()) {
                             com.bolt.browser.util.Diag.log(BrowserActivity.this,
-                                    "navfail blocked=" + rr + " window=30s");
+                                    "navfail site="
+                                            + com.bolt.browser.util.Fx.diagHost(orig)
+                                            + " blocked=" + rr + " window=30s");
                         }
                     }
                 } catch (Throwable ignored) {}
@@ -12996,12 +13224,16 @@ public class BrowserActivity extends AppCompatActivity {
                     // v1.4.37-beta37 (P4) — the blocked-resource line rides
                     // the HTTP-error door too (a 5xx/4xx main-frame answer
                     // with refusals in the window names the same class).
+                    // v1.4.37-beta38 (P7) — the site= segment rides this door
+                    // too (the failing page's own base — the WHICH-SITES pair).
                     try {
                         if (com.bolt.browser.util.TunnelBlock.active()) {
                             String rr = com.bolt.browser.util.TunnelBlock.refusalsIn(30_000L);
                             if (!rr.isEmpty()) {
                                 com.bolt.browser.util.Diag.log(BrowserActivity.this,
-                                        "navfail blocked=" + rr + " window=30s");
+                                        "navfail site="
+                                                + com.bolt.browser.util.Fx.diagHost(orig)
+                                                + " blocked=" + rr + " window=30s");
                             }
                         }
                     } catch (Throwable ignored) {}
@@ -16535,11 +16767,49 @@ public class BrowserActivity extends AppCompatActivity {
                         + " base=" + com.bolt.browser.util.Fx.diagHost(it.referer));
             } catch (Throwable ignored) {}
             if (at.web != null) {
+                // v1.4.37-beta38 (P2) — THE REAL-BUTTON SELECTOR (the
+                // round's root-cause, read against the LIVE bundle this
+                // session: the beta37 leg clicked 'button.wide-btn' — a
+                // class that appears NOWHERE in the live receive code (the
+                // 1.1 MB FloatingMenu chunk + the 820 KB index chunk both
+                // re-fetched and grepped), so the verdict was always
+                // nobtn:0 and NO re-click ever happened. The REAL button
+                // is the link-landing Download control: Ze renders
+                // <button class="IconButton  with-text  small"> with a
+                // <span class="sa-icon sa-icon-icon_download_normal"> icon
+                // (SaIcon renders a CSS-icon span, read at fm.js 804189 +
+                // idx.js 170250 + the .link-download bar at idx.js 369960).
+                // The click handler re-MINTS fresh per click —
+                // prepareDownloadV2 -> getDownloadUrl -> a NEW anchor (read
+                // at fm.js 540570) — so clicking the REAL button IS the
+                // fresh-mint machine; the brain's "call getDownloadUrl
+                // directly" is unimplementable (the api object rides a
+                // module closure, no global), and the brain's "the re-click
+                // reuses the dead URL" is REFUTED by the same read. Ladder:
+                // (a) the .link-download bar's IconButton carrying the
+                // download icon; (b) any IconButton with that icon; (c) a
+                // label-text match (locale-limited last resort).
                 at.web.evaluateJavascript(
                         "(function(){try{"
-                        + "var bs=document.querySelectorAll('button.wide-btn:not([disabled])');"
-                        + "if(bs.length===1){bs[0].click();return 'click';}"
-                        + "return 'nobtn:'+bs.length;"
+                        + "function ic(b){try{return b.querySelector("
+                        + "'[class*=\\'sa-icon-icon_download\\']')!=null;}catch(e){return false;}}"
+                        + "var sel=['.link-download button.IconButton:not([disabled])',"
+                        + "'button.IconButton:not([disabled])'];"
+                        + "for(var s=0;s<sel.length;s++){"
+                        + "try{var bs=document.querySelectorAll(sel[s]);"
+                        + "for(var i=0;i<bs.length;i++){"
+                        + "if(ic(bs[i])){bs[i].click();return 'click:icon';}}}"
+                        + "catch(e){}}"
+                        + "try{var ls=document.querySelectorAll("
+                        + "'button.IconButton.with-text:not([disabled]) .label');"
+                        + "for(var j=0;j<ls.length;j++){"
+                        + "var t=(ls[j].textContent||'').trim();"
+                        + "if(/down.?load|받기|다운로드/i.test(t)){"
+                        + "var b2=ls[j].closest('button');"
+                        + "if(b2){b2.click();return 'click:label';}}}}"
+                        + "catch(e){}"
+                        + "var n=document.querySelectorAll('button.IconButton').length;"
+                        + "return 'nobtn:'+n;"
                         + "}catch(e){return 'err'}})()", v -> {
                             try {
                                 String r = v == null ? "?" : v.replace("\"", "");

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_v1441.py — the v1.4.37-beta21 gate (THE NET-GUARD + THE PROBE-TRUTH
-ROUND + THE WIPE-DISINTEGRATE LAW + THE SERIAL AUDIT; versionCode 184 /
-versionName "1.4.37-beta37"). The maintainer's round asks:
+ROUND + THE WIPE-DISINTEGRATE LAW + THE SERIAL AUDIT; versionCode 185 /
+versionName "1.4.37-beta38"). The maintainer's round asks:
 
   A  P1 — THE JS NET-GUARD (the field corpse: "the superadblocktest.com
      still maxes out at 12% only. Test with it and update the adblock
@@ -196,7 +196,14 @@ for key, name in (("peterlowe", "Peter Lowe"), ("agmobile", "AdGuard Mobile ads"
                   ("agurltrack", "AdGuard URL tracking"),
                   ("agcookie", "AdGuard Cookie notices"),
                   ("hzpro", "HaGeZi Multi PRO")):
-    need('parse(builtinList(c, p, "%s")' % key in FE,
+    # beta38 re-point 2026-12-15 (pre-existing drift, proven at the beta37
+    # handback HEAD via git-stash: the per-key DIRECT parse lines became the
+    # warm-jobs structure — `jobs.add(new Object[]{builtinList(c, p, "key"),
+    # "name"})` — in a later round, so the old 'parse(builtinList(...)'
+    # needle matched nothing while the lists all still ride the warm path).
+    need('builtinList(c, p, "%s")' % key in FE
+         or 'parse(builtinList(c, p, "%s")' % key in FE
+         or 'parse(builtinList(c, pf, "%s")' % key in FE,
          "%s rides the default-on built-in path (parse line)" % name)
     if key == "peterlowe":
         need(os.path.exists("app/src/main/assets/filters/%s.txt" % key),
@@ -234,10 +241,17 @@ print("B4. THE FILTER LISTS SURFACE")
 for key in ("peterlowe", "agmobile", "agurltrack", "agcookie", "hzpro"):
     need('builtIn("%s"' % key in FLA,
          "the %s row rides Filter Lists (a bundled toggle)" % key)
-need('Arrays.asList("easylist", "easyprivacy",\n'
+# beta38 re-point 2026-12-15 (pre-existing drift, proven at the beta37 handback
+# HEAD: the warm keys list grew "antiafk" in a later round, so the old
+# seven-key Arrays.asList needle no longer matched while the loop still
+# refreshes every bundled list — the needle now matches the live block).
+need(('Arrays.asList("easylist", "easyprivacy",\n'
      '                                "peterlowe", "agmobile", "agurltrack",\n'
-     '                                "agcookie", "hzpro")' in FLA,
-     "Update all refreshes all seven bundled lists")
+     '                                "agcookie", "hzpro", "antiafk")' in FLA)
+     or ('Arrays.asList("easylist", "easyprivacy",\n'
+     '                                "peterlowe", "agmobile", "agurltrack",\n'
+     '                                "agcookie", "hzpro")' in FLA),
+     "Update all refreshes the bundled lists (seven + antiafk)")
 need("FilterEngine.builtinGuard(key)" in FLA,
      "updateAll honors the per-key guards")
 print("B5. THE GATES")
@@ -367,9 +381,9 @@ need("THE RE-ARM finally exists" in WP,
 print()
 print("E. THE VERSION PINS")
 print("-" * 64)
-need("versionCode 184" in GRADLE, 'versionCode 184 (app/build.gradle)')
-need('versionName "1.4.37-beta37"' in GRADLE,
-     'versionName "1.4.37-beta37" (app/build.gradle)')
+need("versionCode 185" in GRADLE, 'versionCode 185 (app/build.gradle)')
+need('versionName "1.4.37-beta38"' in GRADLE,
+     'versionName "1.4.37-beta38" (app/build.gradle)')
 
 print()
 if FAILS:
@@ -377,4 +391,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("ALL PASS — v1.4.37-beta37")
+print("ALL PASS — v1.4.37-beta38")

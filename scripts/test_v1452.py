@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1452.py — the v1.4.37-beta32 gate (THE RESIDUE ROUND; versionCode
-179 / versionName "1.4.37-beta37"). Every corpse this round was found in
+179 / versionName "1.4.37-beta38"). Every corpse this round was found in
 the field's own evidence (the report + the logs; the mht/pdf handoff from
 the beta31 round still riding):
 
@@ -238,8 +238,8 @@ need("leg=no-origin" in BA,
 
 print("J. THE VERSION PINS")
 print("-" * 72)
-need("versionCode 184" in GRADLE, "versionCode 184 pinned")
-need('versionName "1.4.37-beta37"' in GRADLE, "versionName beta32 pinned")
+need("versionCode 185" in GRADLE, "versionCode 185 pinned")
+need('versionName "1.4.37-beta38"' in GRADLE, "versionName beta32 pinned")
 need("1.4.37-beta32 re-point" in STR and "<item>1.4.37-beta32|" in STR,
      "the About changelog carries the beta32 entry at [0]")
 need("## [1.4.37-beta32]" in read("CHANGELOG.md"),

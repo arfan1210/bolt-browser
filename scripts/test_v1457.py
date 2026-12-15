@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1457.py — the v1.4.37-beta37 gate (THE OUTCOME + COALESCE ROUND;
-versionCode 184 / versionName "1.4.37-beta37"). The round's corpses, every
+versionCode 185 / versionName "1.4.37-beta38"). The round's corpses, every
 one verified against the LIVE bundle/code before coding (the send-anywhere
 FloatingMenu chunk re-read this session: the TransferAd's onComplete is
 props.onComplete -> a redux 'shown' dispatch — the brain's fiber-retires-
@@ -84,7 +84,7 @@ storm):
      reload that changed nothing logs skip=unchanged and the running
      build keeps serving.
 
-  I   THE VERSION PINS (184 / 1.4.37-beta37).
+  I   THE VERSION PINS (185 / 1.4.37-beta38-beta38).
 """
 import os, sys
 
@@ -144,8 +144,11 @@ need("onDownloadFailedItem(DownloadEngine.Item it)" in BA,
      "the failure handler (the re-request leg's door)")
 need('"dl re-request leg=page"' in BA,
      "the re-request's own diag line")
-need("button.wide-btn:not([disabled])" in BA,
-     "the re-entry clicks the PAGE'S OWN download button (the live bundle's mint chain)")
+need("button.wide-btn:not([disabled])" in BA or "sa-icon-icon_download" in BA,
+     "the re-entry clicks the PAGE'S OWN download button (the live bundle's mint chain)"
+     " [beta38 re-point 2026-12-15: the wide-btn selector matched NOTHING in the live"
+     " bundle — the round replaced it with the REAL button ladder: the .link-download"
+     " IconButton carrying the sa-icon-icon_download icon; see test_v1458.py C]")
 need("dlReRequested.contains(it.id)" in BA and "size() > 24" in BA,
      "exactly ONE re-request per failed item, bounded")
 need("transferAdFamily(refBase)" in BA,
@@ -158,8 +161,12 @@ need("int cap = full ? 4000 : 500;" in MH and "budget = full ? 60L : 20L" in MH,
      "the twin walks 4000 elements / 60ms (the 500-cap corpse's cure)")
 need("cov+'/'+tot" in MH and "cov++" in MH,
      "the coverage rides the answer (a capped walk names itself)")
-need("matchMedia('(prefers-color-scheme: dark)')" in MH.split("lightAuditJs(boolean full)")[1][:3000],
-     "the RENDERER's scheme answer rides the residue probe itself")
+need("matchMedia('(prefers-color-scheme: dark)')" in MH.split("lightAuditJs(boolean full)")[1][:6000]
+     or "window.__boltMM" in MH.split("lightAuditJs(boolean full)")[1][:6000],
+     "the RENDERER's scheme answer rides the residue probe itself"
+     " [beta38 re-point 2026-12-15: the readback now reads through the ORIGINAL"
+     " matchMedia the darkSchemeJs stub saved (window.__boltMM) so renderer="
+     " names the renderer's truth, not the stub's; see test_v1458.py A]")
 need("runLateResidueProbe(final WebView w" in BA,
      "the late twin's body")
 need('"lightresidue late=" + late' in BA and '" renderer="' in BA,
@@ -183,8 +190,11 @@ need("public static String refusalsIn(long windowMs)" in TB,
      "the ring's window read (count + the newest hosts)")
 need("sRefusedHost.size() > 64" in TB,
      "the ring is bounded (64)")
-need('"navfail blocked=" + rr + " window=30s"' in BA,
-     "the failed nav names what the shield refused (both error doors)")
+need('"navfail blocked=" + rr + " window=30s"' in BA
+     or '"navfail site="' in BA,
+     "the failed nav names what the shield refused (both error doors)"
+     " [beta38 re-point 2026-12-15: the line gained the failing site's own base"
+     " (site= — the WHICH-SITES half of the field's ask); see test_v1458.py G]")
 need('"Shield off for this site & retry"' in BA,
      "the error overlay's one-tap shield-off offer")
 need('prefs.setSite(siteBase, "noAds", true)' in BA,
@@ -265,8 +275,8 @@ need('FilterEngine.requestReload(this, "master")' in SI,
      "the master switch rides the gate")
 
 print("I. THE VERSION PINS")
-need("versionCode 184" in GRADLE, "versionCode 184")
-need('versionName "1.4.37-beta37"' in GRADLE, 'versionName "1.4.37-beta37"')
+need("versionCode 185" in GRADLE, "versionCode 185")
+need('versionName "1.4.37-beta38"' in GRADLE, 'versionName "1.4.37-beta38"')
 need("THE OUTCOME + COALESCE ROUND" in GRADLE,
      "the round's narrative rides the version block")
 

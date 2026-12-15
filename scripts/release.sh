@@ -1298,6 +1298,23 @@ python3 scripts/test_v1456.py || { echo "ERROR: beta36 gate failed"; exit 1; }
 # RELOAD COALESCE (the gen=1..4 corpse: one debounced parse after the
 # toggles/downloads settle + the unchanged-skip).
 python3 scripts/test_v1457.py || { echo "ERROR: beta37 gate failed"; exit 1; }
+# ---- 1z0. v1.4.37-beta38 — THE REAL-SELECTOR + HONEST-TRUTH ROUND ----
+# Every claim of the brain's beta38 brief was verified against the live
+# code + live web before coding (the standing review law); the REFUTED
+# claims are named in the rung's own header: resolvedSiteDark was already
+# decoupled (the stale comment that fed the misread is corrected), the
+# wide-btn selector matched nothing in the live bundle (the re-request
+# leg NEVER clicked — the REAL button ladder replaces it), and the
+# renderer readback's stub poisoning (window.matchMedia IS the
+# darkSchemeJs stub when armed) is cured by reading through the saved
+# ORIGINAL (__boltMM) with stub=1|0 naming the armed state. The
+# container honesty (multiprofile bit + the no-isolation sheet/toast +
+# the manager-null document.cookie fallback), the voice MEDIAN band (the
+# quiet-mic dyn bar starved the VAD silence window) + the relative trim
+# gate, the show-side one-beat + the wobble depth release, the tester
+# full-row identity (service::row + the probe URL + the census
+# fallback), and the navfail site= segment.
+python3 scripts/test_v1458.py || { echo "ERROR: beta38 gate failed"; exit 1; }
 mark gates
 fi
 

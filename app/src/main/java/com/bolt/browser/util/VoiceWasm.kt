@@ -1161,6 +1161,37 @@ object VoiceWasm {
         // next log names the mic's own scale.
         @Volatile private var peakRms = 0.0
         @Volatile private var minRms = 1.0e9
+        // v1.4.37-beta38 (P4) — THE MEDIAN BAND (the VAD-starvation corpse,
+        // root-caused from the field log's own numbers: floor=1 with an
+        // 8.3 s capture and NO vad=stop — on a quiet mic the DYN bar
+        // (peak>min*3.5 && rms>min*2.2) degenerates to near-zero
+        // thresholds (min≈1-3), so EVERY noise chunk re-marked speech
+        // and lastSpeechAt stayed fresh forever — the 1.3 s silence
+        // window never elapsed; the same numbers starved the trim
+        // (audio=0.7s of an 8.3s capture) and the decode got a
+        // sliver (tokens=0). THE LAW: a 12-chunk ring (~1.5 s) of chunk
+        // RMS values keeps a running MEDIAN — the noise band's own
+        // center — and the low-gain speech criterion becomes
+        // rms > med*1.35+20 (replacing the floor-relative bar whose
+        // additive term collapsed with the floor). The median ALSO
+        // rises while speech runs (speech chunks enter the ring), so
+        // post-speech silence sits FAR below it — no re-mark, the
+        // window elapses, vad=stop fires. med= rides the capture line
+        // so the next log names the noise band's center.
+        private val medRing = DoubleArray(12)
+        @Volatile private var medN = 0
+        private var medIdx = 0
+        @Volatile private var medVal = -1.0
+        private fun medPush(rms: Double) {
+            try {
+                medRing[medIdx] = rms
+                medIdx = (medIdx + 1) % medRing.size
+                if (medN < medRing.size) medN++
+                val filled = if (medN >= medRing.size) medRing else medRing.copyOf(medN)
+                filled.sort()
+                medVal = filled[filled.size / 2]
+            } catch (_: Throwable) {}
+        }
         // v1.4.37-beta35 (P3) — the capture's own app context (the gate-null
         // diag's logger; set at start()).
         @Volatile private var awakeCtx: Context? = null
@@ -1230,6 +1261,7 @@ object VoiceWasm {
                             val rms = Math.sqrt(sum.toDouble() / n)
                             if (rms > peakRms) peakRms = rms
                             if (rms < minRms) minRms = rms
+                            medPush(rms)
                             if (rms < noiseFloor) {
                                 noiseFloor = 0.7 * noiseFloor + 0.3 * rms
                             } else {
@@ -1239,17 +1271,28 @@ object VoiceWasm {
                             // SPEECH GATE: the old single absolute bar
                             // (floor*2.5+120) never cleared on low-gain mics —
                             // the "wave moves, no text, no diag" corpse.
-                            // The gate now fires on ANY of: (a) the old
-                            // absolute bar (a loud mic, unchanged behavior);
-                            // (b) the RELATIVE bar rms > floor*1.6+25 (a
-                            // low-gain mic speaking above its room);
-                            // (c) the DYNAMIC-RANGE bar — the capture has
-                            // swung >= 3.5x between min and max and this
-                            // chunk is above min*2.2 (speech on a device whose
-                            // whole scale sits low).
+                            // v1.4.37-beta38 (P4) — THE MEDIAN BAND LAW: the
+                            // gate fires on ANY of (a) the old absolute bar
+                            // (a loud mic, unchanged); (b) the MEDIAN bar
+                            // rms > med*1.35+20 (replaces the floor-relative
+                            // bar — its additive term collapsed with the
+                            // floor on a quiet mic and marked every noise
+                            // chunk, starving the VAD silence window; the
+                            // ring median names the noise band's own center
+                            // and only real speech clears it — the first
+                            // ~1 s keeps the old floor-relative bar until
+                            // the ring arms at 8 samples); (c) the
+                            // DYNAMIC-RANGE bar, now gated by the median too
+                            // (on a quiet mic min≈1-3 degenerated it into a
+                            // near-zero bar that marked EVERYTHING — the
+                            // VAD-starvation corpse's own engine).
+                            val med = medVal
                             val abs1 = rms > noiseFloor * 2.5 + 120.0
-                            val rel = rms > noiseFloor * 1.6 + 25.0
+                            val rel = if (med > 0.0 && medN >= 8)
+                                    rms > med * 1.35 + 20.0
+                            else rms > noiseFloor * 1.6 + 25.0
                             val dyn = peakRms > minRms * 3.5 && rms > minRms * 2.2
+                                    && (med <= 0.0 || rms > med * 1.25)
                             if (abs1 || rel || dyn) {
                                 speechSeen = true
                                 lastSpeechAt = now
@@ -1336,6 +1379,13 @@ object VoiceWasm {
                         + " frames=" + (pcm.size / 2)
                         + " peak=" + peakRms.toInt()
                         + " floor=" + noiseFloor.toInt()
+                        // v1.4.37-beta38 (P4) — the MEDIAN band's center +
+                        // the TRIM verdict ride the capture line: med= names
+                        // the noise band the speech gate now reads, and
+                        // trims= names what the trim kept (the 0.7s-of-8.3s
+                        // corpse is countable now — a starving trim names
+                        // itself in the same line as the gate that fed it).
+                        + " med=" + (if (medVal > 0) medVal.toInt() else 0)
                         + " verdict=" + verdict)
             } catch (_: Throwable) {}
             if (pcm.size < 16_000 * 2 * 3 / 10) return null   // <0.3 s
@@ -1347,16 +1397,31 @@ object VoiceWasm {
             if (!speechSeen) {
                 return null   // the noise gate: no decode burn
             }
+            val rawSecs = pcm.size / 32000.0
             val trimmed = trimSpeech(pcm)
+            try {
+                if (trimmed.size != pcm.size) {
+                    Diag.log(awakeCtx, "voice trim kept=" + String.format("%.1fs", trimmed.size / 32000.0)
+                            + " of=" + String.format("%.1fs", rawSecs))
+                }
+            } catch (_: Throwable) {}
             return wav(trimmed)
         }
 
         /** v1.4.37-beta33 (P2) — THE SPEECH TRIM (the noise-gate law's
-         *  decode half): a 100 ms-envelope over the PCM, a speech mask
-         *  (frame RMS > floor*2.5+120 where floor = the envelope's 10th
-         *  percentile — the ambient), the speech region + 240 ms pads.
-         *  All-speech or trim-failure keeps the whole capture (the honest
-         *  fallback — never a shorter-than-spoken answer). */
+         *  decode half): a 100 ms-envelope over the PCM, a speech mask,
+         *  the speech region + 240 ms pads. All-speech or trim-failure
+         *  keeps the whole capture (the honest fallback — never a
+         *  shorter-than-spoken answer).
+         *  v1.4.37-beta38 (P4) — THE RELATIVE TRIM GATE: the old mask bar
+         *  (p10*2.5+120 — an absolute-flavored bar wearing a percentile
+         *  hat) cut low-gain speech to slivers on a quiet mic (the
+         *  field's own numbers: 0.7 s kept of an 8.3 s capture -> the
+         *  decode got a fragment -> tokens=0). The beta35 amplitude-
+         *  agnostic law now owns the trim too: the mask bar is
+         *  p10*1.9+25 — RELATIVE-first, scale-adaptive both ways (a quiet
+         *  mic's p10≈2 gates at ~29; a loud room's p10≈100 gates at
+         *  215) — the decoder finally receives the whole spoken region. */
         private fun trimSpeech(pcm: ByteArray): ByteArray {
             try {
                 val sr = 16_000
@@ -1379,7 +1444,9 @@ object VoiceWasm {
                 val sorted = env.copyOf().also { it.sort() }
                 val floor = sorted[(sorted.size * 0.1).toInt()
                         .coerceIn(0, sorted.size - 1)]
-                val gate = floor * 2.5 + 120.0
+                // v1.4.37-beta38 (P4) — the relative trim gate (see the
+                // header): p10*1.9+25 replaces p10*2.5+120.
+                val gate = floor * 1.9 + 25.0
                 var first = -1
                 var last = -1
                 for (f in 0 until nFrames) {

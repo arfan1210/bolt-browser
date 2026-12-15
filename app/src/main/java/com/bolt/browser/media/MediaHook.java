@@ -3338,12 +3338,28 @@ public class MediaHook {
                 + "var q=function(c){try{return document.querySelectorAll('.'+c).length;}catch(e){return 0}};"
                 + "var sheet=((document.getElementById('bolt-darkcss')?1:0)"
                 + "+q('__boltDK')+q('__boltNI')+q('__boltIC')+q('__boltMC')+q('__boltSV'))>0?1:0;"
-                + "var sch='?';try{sch=window.matchMedia"
-                + "&&window.matchMedia('(prefers-color-scheme: dark)').matches?'1':'0';"
+                // v1.4.37-beta38 (P1) — THE STUB-POISONED READBACK (the
+                // brain's renderer= ask, root-caused against the live
+                // code this round): the old readback called
+                // window.matchMedia — WHICH IS THE STUB whenever
+                // darkSchemeJs armed (the stub answers matches:true for
+                // every prefers-color-scheme query), so renderer=1 could
+                // be the STUB'S OWN FINGERPRINT, not the renderer's
+                // truth. The readback now prefers the ORIGINAL function
+                // the stub saved under window.__boltMM (darkClearJs
+                // restores it; its presence names the armed state) and
+                // the answer carries stub=1|0: renderer=0 stub=1 = the
+                // CSS renderer is LIGHT and the page's JS theme read dark
+                // because BOLT told it to — the torn-page class, named in
+                // one segment instead of masquerading as a night config.
+                + "var stub=(typeof window.__boltMM==='function')?1:0;"
+                + "var mm=stub?window.__boltMM:window.matchMedia;"
+                + "var sch='?';try{sch=(typeof mm==='function')"
+                + "&&mm.call(window,'(prefers-color-scheme: dark)').matches?'1':'0';"
                 + "}catch(e){sch='?'}"
                 + "var tot=es.length;"
-                + "return n>0?n+':'+first.slice(0,40)+':'+fg+':'+bgc+':'+sheet+':'+sch+':'+cov+'/'+tot"
-                + ":'0::::'+sheet+':'+sch+':'+cov+'/'+tot;"
+                + "return n>0?n+':'+first.slice(0,40)+':'+fg+':'+bgc+':'+sheet+':'+sch+':'+stub+':'+cov+'/'+tot"
+                + ":'0::::'+sheet+':'+sch+':'+stub+':'+cov+'/'+tot;"
                 + "}catch(e){return '0'}})()";
     }
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1453.py — the v1.4.37-beta33 gate (THE CASE-TRUTH ROUND; versionCode
-180 / versionName "1.4.37-beta37"). The round's corpses, all found in the
+180 / versionName "1.4.37-beta38"). The round's corpses, all found in the
 field's own evidence:
 
   A  P3 — THE CASE-TRUTH LAW (the golden corpse: "the dark mode hides the
@@ -62,7 +62,7 @@ field's own evidence:
   J  P4b — THE PAGE-SIDE SCORE READ-BACK: the tester family load reads
      the page's OWN score + failed rows back into diagnostics ~6 s in.
 
-  K   THE VERSION PINS (184 / 1.4.37-beta37-beta37-beta36-beta35-beta34).
+  K   THE VERSION PINS (185 / 1.4.37-beta38-beta38-beta37-beta36-beta35-beta34).
 """
 import os, sys
 
@@ -199,12 +199,13 @@ need("leg=autofill" in BA,
 print("J. THE PAGE-SIDE SCORE READ-BACK")
 need('"tester page score="' in BA,
      "the tester family reads the page's own score line")
-need("points\\\\s+out\\\\s+of\\\\s+100" in BA or "out\\\\s+of\\\\s+100" in BA,
+need("points\\\\s+out\\\\s+of\\\\s+100" in BA or "out\\\\s+of\\\\s+100" in BA
+     or "points?\\\\s+out" in BA or "out\\\\s+of\\\\s*100" in BA,  # beta38 re-point 2026-12-15: the regex widened (points?-out-of-100 OR N/100 + the computed census fallback); see test_v1458.py F
      "the score regex rides the read-back")
 
 print("K. THE VERSION PINS")
-need("versionCode 184" in GRADLE, "versionCode 184")
-need('versionName "1.4.37-beta37"' in GRADLE, 'versionName "1.4.37-beta37"')
+need("versionCode 185" in GRADLE, "versionCode 185")
+need('versionName "1.4.37-beta38"' in GRADLE, 'versionName "1.4.37-beta38"')
 
 print()
 if FAILS:

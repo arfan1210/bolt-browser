@@ -4,6 +4,125 @@ Notes for releases published from this repository. Versions before v1.4.10
 were released from the maintainer's earlier private repository — their full
 notes live on the [releases page](https://github.com/arfan1210/bolt-browser-releases/releases).
 
+## [1.4.37-beta38] — 2026-12-15 (THE REAL-SELECTOR + HONEST-TRUTH ROUND:
+the stub-poisoned renderer readback + the real download button + the
+container honesty + the voice median band + the relative trim gate + the
+show-side one-beat + the wobble depth release + the tester full-row
+identity + the navfail site segment)
+
+THE BRAIN'S BRIEF, VERIFIED LIVE BEFORE CODING (the standing review law —
+every claim checked against the live code + live web this session; the
+disagreements are named with their evidence below and in MAINTAINER.md):
+
+### THE FIELD-RECONCILIATION TABLE (beta37 reported -> beta38)
+
+| the beta37 report / the brain's claim | verdict | the deciding evidence / this round's leg |
+| --- | --- | --- |
+| THEME: "resolvedSiteDark STILL follows the skin — light sites get a night renderer" | REFUTED (live code, this session) | Tab.resolvedSiteDark reads `siteBool(host,"dark", webDark())` — the SAME decoupled expression the canvas pass reads (Tab:451); Prefs.webDark is light-when-unset since beta36. The claim's source was a STALE COMMENT ("webDark() == isDark() when no explicit toggle") — corrected this round (the comment-truth law). The REAL readback corpse: the residue line's renderer= read window.matchMedia — WHICH IS THE darkSchemeJs STUB when armed — see P1 |
+| "MediaHook:1819 returns '1' for the PRESENCE of a rule, not the MATCH" | HALF-REFUTED | 1819 is askDarkJs's signal (c) — the does-this-page-have-dark-mode probe, where presence-of-rule is the correct signal (a page with a prefers-color-scheme rule RESPONDS to the hint). The residue readback (lightAuditJs:3341) ALREADY read .matches — but through the STUB. Fixed the poisoning instead: the readback now reads through the saved ORIGINAL (`window.__boltMM`) + `stub=1|0` rides the line |
+| DOWNLOAD: "the re-request leg re-clicks the button which reuses the dead URL" | DOUBLE-REFUTED (live bundle, re-fetched this session) | (a) the leg's `button.wide-btn` selector matches NOTHING in the live code (the 1.1 MB FloatingMenu chunk + the 820 KB index chunk grepped) — the verdict was always nobtn:0 and NO re-click EVER happened; (b) the REAL button's handler re-MINTS fresh per click (prepareDownloadV2 -> getDownloadUrl -> a NEW anchor, read at the bundle's downloadKey). The "mint via the page's getDownloadUrl API directly" fix is unimplementable (the api object rides a module closure, no global) — the button click IS the fresh-mint machine. THE FIX: the real-button ladder |
+| CONTAINER: "ProfileStore.getCookieManager()=null (verdict=no-profile-cookie-manager)" | CONFIRMED (the device's wall) | the per-profile CookieManager API is absent where MULTI_PROFILE itself holds — the jar isolates but the clone cannot WRITE it. This round: the multiprofile feature bit on the open line + the honest no-isolation sheet/toast + the manager-null document.cookie fallback (session-only; HttpOnly logins can't ride — said honestly) |
+| VOICE: "VAD never fires (floor stuck=1)"; "decode tokens=0" | ROOT-CAUSED (the field's own numbers) | floor=1 + an 8.3s capture with NO vad=stop: on a quiet mic the DYN bar (peak>min*3.5 && rms>min*2.2) degenerates to near-zero thresholds — every noise chunk re-marked speech, lastSpeechAt never went stale, the 1.3s silence window never elapsed. The 0.7s-of-8.3s trim + tokens=0: the trim gate (p10*2.5+120, an absolute bar in a percentile hat) cut the spoken region to a sliver and the decode got a fragment. THE FIX: the median band + the relative trim gate |
+| BARS: "bg still precedes icons on some toggles" | CONFIRMED (read live) | beta37 unified only the HIDE; the show's glass still faded at its own 70ms while the scroll-driven slide ran 160ms eased — the background arrived a beat early ON THE SHOW SIDE. The show now rides one beat; the wobble guard gained the depth release (a >=28dp genuine up-flick breaks through the 450ms window) |
+| SCORE 81: "labels captured but the specific test names EMPTY" | CONFIRMED (live page read) | the .name span carries only the PREFIX ("File loading:"); the specific test lives in the SECTION HEADER (h4.heading: "Flash banners"/"Gif image"/"Static image") and the probe URL in the row's own .include child. The probe captures service::row + url= now, and the flaky 2nd-visit empty score has a computed fallback (the status census) |
+| SITES FAIL shield-on: "capture WHICH sites + the blocked essential host" | LANDED IN BETA37 (verified live) | the offline/http fail lines name orig=, the navfail line names the refused hosts — this round folds the failing site's own base INTO the navfail line (`navfail site= blocked=N last=...`) so the pair rides one line |
+
+### P1 — THE STUB-POISONED RENDERER READBACK (the theme round's real corpse)
+- The residue probe's renderer= answer called `window.matchMedia` —
+  which IS the darkSchemeJs stub whenever it armed (the stub answers
+  matches:true for every prefers-color-scheme query), so renderer=1
+  could name the STUB's fingerprint, not the renderer's truth. The
+  readback now reads through the ORIGINAL function the stub saved
+  (`window.__boltMM`; restored by darkClearJs, whose presence names
+  the armed state) and the line carries `stub=1|0`:
+  `lightresidue late= n= cause= renderer= stub= cov= skin=1` —
+  renderer=0 stub=1 names the torn-page class (a light CSS renderer,
+  a JS theme that answered dark because Bolt told it to) in one
+  segment instead of masquerading as a night config.
+- resolvedSiteDark is UNCHANGED (verified already-decoupled); the
+  stale Tab comment that fed the brain's misread is corrected.
+
+### P2 — THE REAL-BUTTON SELECTOR (the round's root-cause)
+- The beta37 re-request leg clicked `button.wide-btn` — a class that
+  appears NOWHERE in the live receive code, so the verdict was always
+  nobtn:0 and the leg NEVER re-clicked. The real button (read against
+  the live bundle this session): the `.link-download` bar's
+  `<button class="IconButton with-text small">` carrying the
+  `sa-icon-icon_download_normal` icon span; its own click handler
+  re-MINTS fresh per click. The leg now climbs a three-rung ladder
+  (the bar's icon button -> any IconButton with the download icon -> a
+  label-text last resort) and the verdict names the rung:
+  `dl re-request verdict=click:icon|click:label|nobtn:N`.
+
+### P3 — THE CONTAINER HONESTY + THE MANAGER-NULL FALLBACK
+- THE FEATURE BIT: `container open n= mode= multiprofile=0|1` — the
+  field log decides whether containers isolate AT ALL on the device.
+- THE HONEST DOOR: a WebView without MULTI_PROFILE cannot isolate a
+  container (buildWeb degrades to the default jar silently) — the
+  choice sheet names it BEFORE the user picks, the toast carries the
+  escape hatch (an incognito tab or a WebView update), and the old
+  "isolated from now on" lie is gone on such builds.
+- THE MANAGER-NULL FALLBACK: where MULTI_PROFILE holds but
+  Profile.getCookieManager() answers null (the device's own wall —
+  verdict=no-profile-cookie-manager), the DEFAULT jar's cookies for
+  each page's host ride the container's pages at page-finish through
+  document.cookie (once per (container,host) per session, the finish
+  idle pass): `container inject n= cookies=N src=session`. The limit
+  is named, not hidden: HttpOnly cookies (most login session cookies)
+  cannot ride a document.cookie write — the honest verdict + toast say
+  so; the per-profile manager remains the real fix (the androidx bump
+  round).
+
+### P4 — THE MEDIAN BAND + THE RELATIVE TRIM GATE (the VAD starvation)
+- THE MEDIAN BAND: a 12-chunk ring (~1.5s) keeps a running MEDIAN of
+  chunk RMS — the noise band's own center. The low-gain speech
+  criterion is `rms > med*1.35+20` (replacing the floor-relative bar
+  whose additive term collapsed with the floor on a quiet mic) and the
+  DYNAMIC-RANGE bar is median-gated too — the near-zero-threshold
+  re-mark corpse is dead: post-speech silence no longer re-marks,
+  lastSpeechAt goes stale, the 1.3s window elapses, `voice vad=stop
+  reason=silence` fires. `med=` rides the capture line.
+- THE RELATIVE TRIM GATE: `p10*1.9+25` replaces `p10*2.5+120` (the
+  absolute-flavored bar that cut low-gain speech to slivers — the
+  0.7s-of-8.3s corpse); a trim that keeps less than the capture logs
+  `voice trim kept=Xs of=Ys` so a starving trim names itself.
+
+### P5 — THE SHOW-SIDE ONE-BEAT LAW + THE DEPTH RELEASE
+- THE SHOW-SIDE LAW: the glass fade-in now rides the SAME duration +
+  interpolator as the show slide (the scroll-driven show's 160ms
+  eased beat — one beat, both directions; beta37 unified the hide
+  only). The trigger lines carry `beat=unified`.
+- THE DEPTH RELEASE: the wobble-pair guard swallows only SHALLOW
+  crossings — a genuine direction change that crosses DEEP (>= 28dp
+  accumulated at the crossing event) breaks through the 450ms window
+  (the brain's own "don't swallow a legitimate show" ask); the
+  shallow bounce echo swallows whole as before.
+
+### P6 — THE FULL-ROW IDENTITY + THE PROBE URL + THE ROBUST SCORE
+- THE PROBE (read against the live adblock-tester.com DOM this
+  session): each `b.status` row pairs with its SERVICE header (the
+  `.block`'s `h4.heading` — "Flash banners", "Gif image", "Static
+  image"…) and the row's own probe URL (the `.include` child's
+  object/embed/img data/src — the file the test loads):
+  `fail[i]=Flash banners::File loading url=/banners/pr_advertising_
+  ads_banner.gif`. The score read is regex-first (points-out-of-100 OR
+  N/100) with a computed fallback (the status census: `score=? calc=N`)
+  — the flaky 2nd-visit empty read never blanks the line again.
+- EASYLIST'S OWN TESTER RULES verified live this session:
+  `||adblock-tester.com/banners/$~third-party` (the network rule that
+  blocks all three File-loading tests) + the `object[width="240"]` /
+  `embed[width="240"]` cosmetics are IN the live EasyList — so a
+  device that fails those rows with the default set on is a LIST-STATE
+  or engine-match corpse, not a missing rule; the field log's new
+  fail[...] rows + the engine's own gates decide which.
+
+### P7 — THE SITE SEGMENT ON THE NAVFAIL LINE
+- Both error doors fold the failing page's own base into the
+  blocked-resource line: `navfail site=<base> blocked=N last=<hosts>
+  window=30s` — the WHICH-SITES half of the field's question pairs
+  with the refused hosts in ONE line (privacy law: base domains
+  only). The shield-off offer (beta37) rides unchanged.
+
 ## [1.4.37-beta37] — 2026-12-15 (THE OUTCOME + COALESCE ROUND: the
 download outcome line + the anchor-promise garbage guard + the page
 re-request + the late full-document residue twin + the navfail
