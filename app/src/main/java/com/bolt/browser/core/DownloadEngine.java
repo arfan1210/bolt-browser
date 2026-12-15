@@ -258,10 +258,13 @@ public class DownloadEngine {
      *  the cache staging dir that no longer belong to any tracked item —
      *  orphans from a killed process or from items aged out of the 200-entry
      *  history — plus any part older than 7 days. Failed-download residue must
-     *  never accumulate: everything transient already lives in the CACHE dir
-     *  (never app data), so "Clear cache" wipes it AND this purge keeps it
-     *  bounded between clears. Static on purpose: must not construct the
-     *  engine (that could start foreground services on cold start). */
+     *  never accumulate. v1.4.37-beta39 (P6): the parts dir is filesDir
+     *  (persistent - the resume state outlives the process by design; the
+     *  tracked-item rule keeps ONLY parts the queue still owns, the 7-day
+     *  cutoff bounds the rest); the legacy cacheDir location sweeps whole
+     *  (a survivor there is stale by definition). Static on purpose: must
+     *  not construct the engine (that could start foreground services on
+     *  cold start). */
     public static void purgeStaleParts(Context c) {
         try {
             Context app = c.getApplicationContext();
