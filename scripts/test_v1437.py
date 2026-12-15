@@ -232,13 +232,14 @@ need("rotKey" not in qsa_code and "measuredRotCorr" not in qsa_code,
 print()
 print("C — P5: THE SPLIT LAW (host-first SETTINGS, base-first DATA wipes)")
 wipe_i = ba_code.find("protected void wipeSiteData(String domain) {")
-wipe = ba_code[wipe_i:wipe_i + 8000] if wipe_i >= 0 else ""
+wipe = ba_code[wipe_i:wipe_i + 14000] if wipe_i >= 0 else ""  # v1.4.37-beta35 re-point (2026-12-15): the settle-and-verify law's nested postDelayed chain grew the method body past the 8000-char window
 need("Fx.baseDomain(domain)" in wipe and "relatedDomains(base)" in wipe,
      "the DATA wipe keys on the BASE domain (every leg: cookies, "
      "WebStorage, the storage sweep, the tab census)")
-need("chipsHosts" in wipe and "expireAndVerify(targets)" in wipe,
+need("chipsHosts" in wipe and ("expireAndVerify(targets)" in wipe
+     or "readSurvivors(targets)" in wipe),
      "the wipe's targets enumeration stays base-family scoped (the CHIPS "
-     "scan + the verification ride the same set)")
+     "scan + the verification ride the same set)")  # v1.4.37-beta35 re-point (2026-12-15, the settle-and-verify law): the survivor read moved to readSurvivors (the reads ride ~350 ms out of the fire-and-forget delete stack — the pre-delete-jar race corpse); the base-family target set is unchanged
 # the SETTINGS side: exact-host first (the v1.4.36 law rides)
 for fn in ("siteBool", "siteInt", "siteAdblock"):
     m = re.search(r"public [a-z]+ " + fn + r"\(String domain[^)]*\) \{(.*?)\n    \}",

@@ -84,15 +84,27 @@ need("if (!siteDarkNow(host)) {" in act
 print("D2 — the ghost kill sequencing")
 need("THE GHOST KILL" in act, "the ghost-kill contract comment is missing")
 # v1.4.37-beta32 re-point (2026-12-14, the deferred-inset law): the
-# scroll-driven hide rides the deferred branch (the WebView resizes at
-# scroll-idle — the white-rectangle corpse's true home); the immediate
-# inset stays for the NON-scroll hides and the slide still starts one
-# beat (~50 ms) after the arms. The regex accepts both shapes.
+# scroll-driven hide rode the deferred branch (the WebView resized at
+# scroll-idle). v1.4.37-beta35 re-point (2026-12-15, THE COVER LAW): the
+# deferred-inset's own cost — the vacated padding strips painted the
+# skin's near-black colorBg for the whole fling ("2 black bars until I
+# leave my finger") — retired the hide-side deferral; the scroll-driven
+# hide now resizes IMMEDIATELY under the covering bars and the slide
+# rides the extracted hideSlideRun at a cover beat (240 ms + a 480 ms
+# hard cap; the NON-scroll hide keeps the 50 ms ghost-kill beat). The
+# regex accepts all three eras' shapes.
 need(re.search(r"applyContentInsets\(false\);\s*\}\s*if \(animate\) \{\s*ui\.postDelayed", act)
-     or re.search(r"applyContentInsets\(false\);\s*if \(animate\) \{\s*ui\.postDelayed", act),
+     or re.search(r"applyContentInsets\(false\);\s*if \(animate\) \{\s*ui\.postDelayed", act)
+     or re.search(r"applyContentInsets\(false\);\s*if \(animate\) \{\s*boolean coverBeat", act),
      "hideBarsNow must inset FIRST then post the slide (covered resize; "
      "the scroll-driven deferral rides its own branch — the beta32 law)")
-need("}, 50L);" in act, "the slide must start ~50 ms after the instant inset")
+# v1.4.37-beta35 re-point: the slide beat lives as the cover ternary now
+# (coverBeat ? 240L : 50L — the extracted hideSlideRun carries it); the
+# literal "}, 50L);" of the old inline lambda retired with the extraction.
+need("coverBeat ? 240L : 50L" in act,
+     "the slide beat: 240 ms cover (scroll) / 50 ms ghost-kill (rest)")
+need("hideSlideRun" in act,
+     "the slide body extracted (the capped re-use)")
 need("insetDeferRun" in act or "DEFERRED-INSET" in act,
      "the beta32 deferred-inset engine rides beside the ghost kill")
 need(act.count("ValueAnimator.ofFloat(0f, 1f)") == 0 or "insetAnim = va" not in act,

@@ -1273,6 +1273,7 @@ python3 scripts/test_v1452.py || { echo "ERROR: beta32 gate failed"; exit 1; }
 # family's own score + failed rows land in diagnostics).
 python3 scripts/test_v1453.py || { echo "ERROR: beta33 gate failed"; exit 1; }
 python3 scripts/test_v1454.py || { echo "ERROR: beta34 gate failed"; exit 1; }
+python3 scripts/test_v1455.py || { echo "ERROR: beta35 gate failed"; exit 1; }
 mark gates
 fi
 

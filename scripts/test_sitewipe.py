@@ -67,6 +67,11 @@ def strip_comments(text):
 
 wipe = method_body(r"protected void wipeSiteData\(String domain\) \{")
 verify = method_body(r"private java\.util\.List<String> expireAndVerify\(")
+# v1.4.37-beta35 re-point (2026-12-15, the settle-and-verify law): the
+# survivor read lives in readSurvivors now (the reads ride ~350 ms out of
+# the fire-and-forget delete stack — the pre-delete-jar race corpse);
+# expireAndVerify delegates to it. The gate reads both bodies.
+verify2 = method_body(r"private java\.util\.List<String> readSurvivors\(")
 expire = method_body(r"private void expireCookies\(")
 related = method_body(r"private java\.util\.List<String> relatedDomains\(")
 
@@ -89,7 +94,7 @@ if related is None:
     sys.exit("FAIL: relatedDomains not found")
 
 wipe_code = strip_comments(wipe)
-verify_code = strip_comments(verify)
+verify_code = strip_comments((verify or "") + "\n" + (verify2 or ""))
 expire_code = strip_comments(expire)
 
 print("== the per-site flow must contain NO global wipe call (the regression) ==")
@@ -110,6 +115,16 @@ check("verification is per-target (getCookie over targets)",
       "getCookie" in verify_code)
 check("verification skips empty-value residue (v1.3.52)",
       "isEmpty()" in verify_code and "contains(\"=\")" not in verify_code)
+# v1.4.37-beta35 re-point (2026-12-15, the settle-and-verify law): the
+# survivor READ moved out of the same call stack as the fire-and-forget
+# deletes (readSurvivors; the reads ride ~350 ms out so a busy cookie
+# backend queue can never answer with the pre-delete jar) — the
+# per-target getCookie + the empty-value skip shapes ride the new reader.
+check("the settled reader carries the per-target verify",
+      "readSurvivors" in wipe_code and "getCookie" in verify_code)
+check("the settled read is posted out of the delete stack",
+      re.search(r"postDelayed\(\(\) -> report\.accept\(readSurvivors\(targets\)\), 350\)",
+                wipe_code) is not None)
 check("survivors reported honestly, never nuked",
       "survived" in wipe_code and "removeAllCookies" not in wipe_code)
 check("affected tabs rebuilt after the wipe",

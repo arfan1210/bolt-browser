@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1453.py — the v1.4.37-beta33 gate (THE CASE-TRUTH ROUND; versionCode
-180 / versionName "1.4.37-beta34"). The round's corpses, all found in the
+180 / versionName "1.4.37-beta35"). The round's corpses, all found in the
 field's own evidence:
 
   A  P3 — THE CASE-TRUTH LAW (the golden corpse: "the dark mode hides the
@@ -62,7 +62,7 @@ field's own evidence:
   J  P4b — THE PAGE-SIDE SCORE READ-BACK: the tester family load reads
      the page's OWN score + failed rows back into diagnostics ~6 s in.
 
-  K   THE VERSION PINS (181 / 1.4.37-beta34-beta34).
+  K   THE VERSION PINS (182 / 1.4.37-beta35-beta35-beta34).
 """
 import os, sys
 
@@ -117,9 +117,11 @@ need(BA.count("armCosmeticDocStart(t.web, t.url);") >= 2,
 print("D. THE NOISE-GATE LAW (silence reads flat, decodes get words)")
 need("noiseFloor" in VW and "@Volatile private var noiseFloor = 240.0" in VW,
      "the capture carries the adaptive ambient floor")
-need("speechSeen" in VW and "if (rms > noiseFloor * 2.5 + 120.0)" in VW,
-     "the speech gate: floor*2.5+120 marks real speech")
-need("if (!speechSeen) return null" in VW,
+need("speechSeen" in VW and ("if (rms > noiseFloor * 2.5 + 120.0)" in VW
+     or "val abs1 = rms > noiseFloor * 2.5 + 120.0" in VW),
+     "the speech gate: floor*2.5+120 marks real speech")  # v1.4.37-beta35 re-point (2026-12-15, THE AMPLITUDE-AGNOSTIC GATE): the absolute bar stayed as ONE of three OR'ed legs (rel floor*1.6+25, dyn min/max swing) — a low-gain OEM mic that never cleared the absolute bar no longer starves the decoder; the gate-null answer logs secs/peak/floor now
+need(("if (!speechSeen) return null" in VW
+     or "if (!speechSeen) {" in VW),
      "a silence-only capture answers null (no decode burn)")
 need("val lvl = ((rms - noiseFloor) / 650.0)" in VW,
      "the wave draws RMS-above-floor (silence reads flat)")
@@ -195,8 +197,8 @@ need("points\\\\s+out\\\\s+of\\\\s+100" in BA or "out\\\\s+of\\\\s+100" in BA,
      "the score regex rides the read-back")
 
 print("K. THE VERSION PINS")
-need("versionCode 181" in GRADLE, "versionCode 181")
-need('versionName "1.4.37-beta34"' in GRADLE, 'versionName "1.4.37-beta34"')
+need("versionCode 182" in GRADLE, "versionCode 182")
+need('versionName "1.4.37-beta35"' in GRADLE, 'versionName "1.4.37-beta35"')
 
 print()
 if FAILS:

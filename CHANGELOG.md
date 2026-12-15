@@ -4,6 +4,179 @@ Notes for releases published from this repository. Versions before v1.4.10
 were released from the maintainer's earlier private repository — their full
 notes live on the [releases page](https://github.com/arfan1210/bolt-browser-releases/releases).
 
+## [1.4.37-beta35] — 2026-12-15 (THE SCHEME-TRUTH ROUND: the browser/site
+dark-mode communication corpse + the click-prewarm + the dedicated ad
+defuser + the amplitude-agnostic voice gate + the second-login isolation +
+the cover-law bars + the focus-request autofill + the read-back/wipe
+diagnosis fixes)
+
+### P1 — THE CLICK-PREWARM LAW (the field: "Send anywhere still fails to
+download received files")
+- THE NEXT WINDOW, reasoned from the beta34 prewarm's own timing: the
+  page retires the one-time link ~100 ms after the CLICK, but
+  onDownloadStart fires a full network RTT AFTER the click (the WebView
+  only hands the URL over once the response's headers arrive) — the
+  retirement routinely wins before the WebView ever speaks, and the
+  engine's own fetch then hits the dead link. THE LAW: the FrameHooks
+  a[download] click capture (the same one that names the file) STARTS
+  THE TRANSFER AT THE CLICK (0-15 ms later, inside the one-time window);
+  the onDownloadStart prewarm dedupes onto the live item (the engine's
+  same-URL law). THE NO-LISTENER FALLBACK covers the other half: when
+  the retirement kills the WebView's own request before the download
+  listener ever fires (the old silent corpse — no dialog, nothing), the
+  click's pending entry offers the dialog itself ~1.2 s later; the
+  transfer has been running the whole time and the confirm adopts it.
+  Diag: dl click-prewarm / dl click-offer.
+
+### P2 — THE TRANSFER-AD DEFUSER (the field: "the adblock still does not
+skip the 5 second waiting and I have to press the skip button manually
+still. Desktop ublock skips the wait and auto skips entirely")
+- THE DELIVERY IMMUNITY: the beta33/beta34 legs rode the ENGINE's
+  scriptlet collection — a channel that depends on the engine being
+  warm when the family arms. THE LAW: the defuser is a DEDICATED static
+  payload for the send-anywhere family, armed even on a stone-cold
+  engine: (a) the TIMER KILL — any setInterval/setTimeout whose function
+  source mentions the countdown arrow (autoCloseTime) dies at
+  registration (uBlock's exact state: the skip row never renders);
+  (b) THE OVERLAY SWEEP — a bounded 60 s watcher force-removes the
+  .TransferAd overlay at first sight and clicks any skip/complete control
+  — whatever timer actually drives the wait on a different chunk or a
+  renamed class, the overlay never gates the transfer. Rides the same
+  doc-start registration, its own __boltTa guard; the warm sweep's late
+  leg carries it. Diag: sj defuser armed + the sj probe ta/sj/ad
+  presence line (the ledger's own ask — the next field log names the
+  delivery's truth on the device).
+
+### P3 — THE AMPLITUDE-AGNOSTIC GATE + THE STAGE LAW (the field: "the
+voice engine still fails to produce any texts from my voice, maybe the
+offline engine is too slow?")
+- THE GATE CORPSE: the speech gate demanded rms > floor*2.5+120 — an
+  ABSOLUTE amplitude bar a low-gain OEM mic never clears (speech 1.5-2x
+  above a quiet floor still loses): the wave moved (it draws
+  rms-floor normalized), speechSeen never set, stop() answered null,
+  no decode, NO TEXT, no diag. THE LAW: the gate ORs the old absolute
+  bar + a relative bar (floor*1.6+25) + a dynamic-range bar (the
+  capture's own min/max swing) — erring toward decoding (a false
+  positive costs one wasted decode; the false negative was the corpse).
+  THE GATE-NULL DIAG: a null answer logs secs/peak/floor (the mic's own
+  scale). THE STAGE LAW: the page names its rungs in the diag — 'lib'
+  (the transformers.js module landed off the CDN) and 'pipe' (the wasm
+  pipeline built) via the new BoltVoice.stage bridge — the next field
+  log pins the exact rung the device dies on.
+
+### P4/P8 — THE SCHEME-TRUTH LAW (the field: "the dark text on dark
+background issue in light mode shows only when bolt is in dark mode" +
+"there is a mismatch or clash between site dark/light mode and browser
+dark/light mode and they are not communicating effectively")
+- THE ROOT: webDark() follows the browser skin; the darkSchemeJs stub
+  told the site's JS that prefers-color-scheme: dark while the
+  RENDERER'S CSS @media half still read LIGHT (the context config never
+  carried the night bit) — a TORN page, JS-dark + CSS-light, exactly the
+  TDS dark-on-dark residue in light mode whenever the browser is dark.
+  THE LAW: the WebView is BORN with the tab's resolved site-dark state
+  in its context configuration (uiMode NIGHT over a
+  MutableContextWrapper, base swapped to the real caller after
+  construction — the v1.4.13 context law's own shape) — the site's CSS,
+  its JS matchMedia AND Bolt's engine read ONE truth: a native-dark site
+  darkens itself coherently (no inversion, no residue); a site-light
+  override stays fully light. The darkSchemeJs stub stays as the
+  SELF-ARMING FALLBACK (its own real.matches guard turns it into a
+  no-op the moment the renderer truly reads dark). The pool's spare
+  builds with the app's webDark state and a scheme-mismatched take
+  honestly declines (take=hit|scheme-miss|miss). THE SCHEME PROBE diag
+  (scheme host= renderer=1|0, once per host per session) names whether
+  the night-config construction actually flipped the renderer on the
+  device.
+
+### P5 — THE SECOND-LOGIN ISOLATION + THE CONTAINER TRUTHS (the field:
+"I want to be able to do this without having to specifically open
+container tabs — simply login to another account without having to
+re-login with passwords separately")
+- THE OFFER: focus a login field on a site ANOTHER OPEN TAB shares
+  while the jar holds a session — the isolation chip (tap = fork, ✕ =
+  not-now, suppressed per base domain for the session). THE FORK: the
+  tab is assigned the next free container and its WebView rebuilt
+  through the ordinary showTab pass (the container branch constructs
+  it) BEFORE the second password is typed — the login lands in the
+  fresh jar, every other tab keeps the first session. Diag: iso offer /
+  iso isolate. THE CONTAINER TRUTHS: the container WebView now
+  constructs over the MutableContextWrapper law (beta34's bare
+  new WebView(c) had no wrapper at all), the night-config scheme rides
+  it, and THE IME-CHURN PROBE (the field: "the keyboard kept shutting
+  down after every key stroke" in the container tab — the classic
+  two-competing-resizes IME restart) — applyContentInsets now names
+  every mid-IME padding change it makes (ime inset-chg, 1.5 s dedupe)
+  so the next field log pins the exact caller.
+
+### P6 — THE COVER LAW + THE SMOOTH SHOW (the field: "the scrolling
+toolbar disappear leaves 2 black bars in the top and bottom until I
+leave my finger while scrolling" + "when I scroll up the bars appear
+suddenly, I want a smooth animation")
+- THE BLACK BARS: the beta32 deferred-inset held the WebView at its
+  old boundary for the whole fling while the bars had already left —
+  the vacated padding strips painted flContent's near-black colorBg.
+  THE LAW: the scroll-driven hide resizes IMMEDIATELY (the one instant
+  inset — the WebView grows under the bars at once, no strip ever
+  exists) and the bars HOLD their covering positions ~240 ms (4-5
+  frames of raster cover, a 480 ms hard cap so a slow raster never
+  strands them) before sliding — the white/black rectangle corpse's
+  raster completes under the covering bars. THE SMOOTH SHOW: the
+  scroll-up show rides a 160 ms decelerate-eased slide (the 70 ms flick
+  read as "appearing suddenly"); the show-side inset deferral (beta33
+  P5b) stays.
+
+### P7 — THE FOCUS REQUEST LAW + THE STRUCTURE DIAG (the field: "the
+google password fill ups still do not fill in the account and password.
+Are your diagnostics not able to pinpoint the issues?")
+- Chrome's own login-field behavior: the SYSTEM autofill is REQUESTED
+  the moment a login field gains focus (the picker/keyboard strip shows
+  on its own; no chip tap needed) — Bolt previously only ever asked on
+  the Google-saved chip tap. The vault's single-login auto-fill keeps
+  precedence; an ambiguous/empty vault asks the system NOW. Diag: af
+  request why=pwfocus svc=0|1 + BoltWeb's onProvideAutofillStructure/
+  VirtualStructure overrides log "af structure kind=virt|top" (4 s
+  dedupe) — the pw-fill ladder finally names every rung: the ask, the
+  structure, the commit-verify.
+
+### P9 — THE GHOST-BAR KILL (the field: "the buttons of the bottom
+toolbar float and appear above the keyboard and are clickable while I
+type passwords")
+- TWO homes closed: (a) the missed-transition REASSERT — an OEM resize
+  swallow used to strand the screen-bottom bar above the IME for the
+  whole session; every non-transition layout pass now re-asserts the
+  keyboard-bar law idempotently; (b) THE HIDDEN-BAR REBASE —
+  scroll-hidden bars' out-translations were computed against the
+  FULL-height window, and adjustResize's shrink moved every view's
+  layout position up, leaving the hidden bar PARTIALLY visible above
+  the keyboard; the translations re-issue against the shrunk window on
+  every reassert.
+
+### P10 — THE READ-BACK PARSE FIX + THE LATE TWIN (the field: "adblock
+tester still failed at 81, not above 90 yet")
+- THE CORPSE: the beta33 page-side score read-back NEVER LOGGED on the
+  device — evaluateJavascript returns a QUOTED-STRING JSON value and
+  the old `new JSONArray(v)` THREW on it (the catch swallowed the whole
+  line). The JSONTokener unquote fixes it; the probe rides TWICE (~6 s
+  and ~21 s — the page's own 20 s script timeouts resolve by then; the
+  late twin carries the settled state). The tester's scoring model is
+  fully decoded this round (statusWeights blocked=1 / likelyBlocked=.75
+  / likelyUnblocked=.25 / unknown excluded; typeWeights script=eval=
+  localLoading=.75, size=1; section priorities critical=1 / high=.8 /
+  medium=.6 / low=.4) — the next "tester page score=" line names the
+  exact lost points, the honest road to 90+.
+
+### P11 — THE SETTLE-AND-VERIFY LAW (the field: "the wipe site data
+this beta is not successfully clearing all cookies — a toast for
+something like 20 cookies survived")
+- THE CORPSE: the survivor READ rode the SAME call stack as the
+  fire-and-forget delete writes — CookieManager.setCookie hands each
+  delete to Chromium's cookie backend queue, and a busy queue answers
+  the immediate getCookie with the PRE-delete jar (the whole site's
+  test set reads as the round "20 survivors"). THE LAW: deletes +
+  flush land first, the survivor READ rides ~350 ms out (the queue's
+  drain window); a settled non-empty read earns ONE more targeted pass
+  + a second settle before anything is declared a survivor.
+
 ## [1.4.37-beta34] — 2026-12-15 (THE PREWARM + uBLOCK-TRUTH ROUND: the
 one-time-link download corpse + the ad-skip's delivery half + the voice
 integrity law + the split view + the container tabs + the build-time dark

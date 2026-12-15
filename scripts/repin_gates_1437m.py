@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """repin_gates_1437m.py — THE STANDING SWEEP for the v1.4.37-beta12 build:
 re-points every gate file's version pins from 158/1.4.37-beta11 to
-181/1.4.37-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25 in every shape they were ever written (the plain pins,
+182/1.4.37-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25 in every shape they were ever written (the plain pins,
 the regex-escaped names, the group-compare forms and the paired message
 labels). Follows the 1437i/j/k/l law exactly: longest suffix FIRST (the
 suffix-chain bug fix), and the sweep never touches itself. --restore

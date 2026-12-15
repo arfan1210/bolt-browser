@@ -77,8 +77,8 @@ readme = read("MAINTAINER.md")  # v1.4.37-beta25 re-point (2026-12-12): the main
 boot_js = read("app/src/main/assets/webauthn_bootstrap.js")
 
 print("A — version pins")
-need("versionCode 181" in gradle and 'versionName "1.4.37-beta34"' in gradle,
-     "build.gradle pins 181 / 1.4.37-beta34-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25")
+need("versionCode 182" in gradle and 'versionName "1.4.37-beta35"' in gradle,
+     "build.gradle pins 182 / 1.4.37-beta35-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25")
 need('<item>1.4.32|' in strings,
      "the About changelog carries the 1.4.32 line at [0] (newest first)")
 i32 = strings.find("<item>1.4.32|")
