@@ -1351,6 +1351,22 @@ python3 scripts/test_v1458.py || { echo "ERROR: beta38 gate failed"; exit 1; }
 # download door + the kind= lines, and the svc=0 login chip reads the
 # device's truth.
 python3 scripts/test_v1459.py || { echo "ERROR: beta39 gate failed"; exit 1; }
+
+# ---- 1z2. v1.4.37-beta40 — THE SECRET-GATE + MEMORY-KILL + RENDERER-
+# SCHEME ROUND ----
+# Every claim of the brain's beta40 brief was verified against the LIVE
+# code + a real compile before coding (the standing review law); the
+# round's own disagreements are named in the rung's header and ride the
+# handback: the tunnel corpse was WORSE than the brief's read (the
+# request line went to the CLIENT's stream — the origin never saw ANY
+# request line; the first header played it -> 400), the P0 pressure pass
+# COMPOSES with the beta39 idle leg (no gate amendment needed), the P6
+# container ladder lands legs 1/2/4 (the separate-process leg refused
+# with reasoning), the P7 streaming tier honestly deferred (the
+# fast-live lane + the multi-thread arm are the measurable first legs).
+# The G0 gate is the round's own law-arm: the secret scan runs at step
+# 0a, at the upload door, and at every push (the pre-push hook).
+python3 scripts/test_v1460.py || { echo "ERROR: beta40 gate failed"; exit 1; }
 mark gates
 fi
 

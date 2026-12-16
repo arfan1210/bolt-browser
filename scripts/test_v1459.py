@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1459.py — the v1.4.37-beta39 gate (THE LOG-SURVIVAL + VOICE-TIER
-ROUND; versionCode 186 / versionName "1.4.37-beta39"). Every claim of the
+ROUND; versionCode 187 / versionName "1.4.37-beta40"). Every claim of the
 brain's beta39 brief was verified against the LIVE code + a real compile
 before coding this round; the disagreements are named with their evidence
 and ride the handback (the standing review law):
@@ -96,7 +96,7 @@ and ride the handback (the standing review law):
      chip relabels to the vault + the tap guides; the no-service dead
      request is never fired). DIAG: af chip svc=0 door=vault.
 
-  K   THE VERSION PINS (186 / 1.4.37-beta39).
+  K   THE VERSION PINS (187 / 1.4.37-beta40-beta40).
 """
 import os, sys
 
@@ -245,8 +245,8 @@ need("Save logins in Bolt's vault" in BA
      "the svc=0 chip + guidance (the vault door, no dead request)")
 
 print("K. THE VERSION PINS")
-need("versionCode 186" in GRADLE, "versionCode 186")
-need('versionName "1.4.37-beta39"' in GRADLE, 'versionName "1.4.37-beta39"')
+need("versionCode 187" in GRADLE, "versionCode 187")
+need('versionName "1.4.37-beta40"' in GRADLE, 'versionName "1.4.37-beta40"')
 need("THE LOG-SURVIVAL + VOICE-TIER ROUND" in GRADLE,
      "the round's narrative rides the version block")
 

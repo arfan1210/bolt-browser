@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1455.py — the v1.4.37-beta35 gate (THE SCHEME-TRUTH ROUND;
-versionCode 186 / versionName "1.4.37-beta39"). The round's corpses, all
+versionCode 187 / versionName "1.4.37-beta40"). The round's corpses, all
 found in the field's own evidence and the live-page forensics this
 session (the adblock-tester scoring model fully decoded from the live
 bundle; the send-anywhere click window reasoned from the beta34
@@ -87,7 +87,7 @@ prewarm's own timing):
      deletes — a busy cookie-backend queue answered with the PRE-delete
      jar. The reads now ride ~350 ms out (settled).
 
-  K   THE VERSION PINS (186 / 1.4.37-beta39-beta39-beta38-beta37-beta36).
+  K   THE VERSION PINS (187 / 1.4.37-beta40-beta40-beta39-beta38-beta37-beta36).
 """
 import os, sys
 
@@ -239,8 +239,8 @@ need("ui.postDelayed(() -> report.accept(readSurvivors(targets)), 350)" in BA
      "the survivor read rides the settle window")
 
 print("K. THE VERSION PINS")
-need("versionCode 186" in GRADLE, "versionCode 186")
-need('versionName "1.4.37-beta39"' in GRADLE, 'versionName "1.4.37-beta39"')
+need("versionCode 187" in GRADLE, "versionCode 187")
+need('versionName "1.4.37-beta40"' in GRADLE, 'versionName "1.4.37-beta40"')
 
 print()
 if FAILS:

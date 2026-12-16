@@ -344,6 +344,41 @@ android {
         // through), the tester full-row identity (service::row + the
         // probe URL + the computed-score fallback), and the navfail
         // site= segment.
+        // v1.4.37-beta40 — THE SECRET-GATE + MEMORY-KILL + RENDERER-
+        // SCHEME ROUND (the brain's brief, verified LIVE + REAL-COMPILED
+        // before coding; every disagreement named with its evidence): G0
+        // the SECRET GATE (scripts/secret_scan.py — every tracked file +
+        // staged diff + commit messages + release body; ZERO secret hits
+        // or the push DIES; wired into release.sh step 0a + the upload
+        // door + every git push via the setup-installed pre-push hook;
+        // pinned FUNCTIONALLY by test_v1460); P0 the MEMORY-KILL pass
+        // (trim>=COMPLETE(80) OR full-stop sleeps ALL sleepable tabs
+        // REGARDLESS of idle age, keep recent 2-4 + media + active, cap
+        // live WebViews ~12; the 91-tab OS-kill class; tabs slept=N
+        // pressure= + mem pss=KB total=MB awake=); P1 the renderer-scheme
+        // leak (the algorithmic-darkening opt-out rides the WEBVIEW
+        // feature gate — the old Build>=33 platform gate never fired on
+        // API-29; the wrapper base swaps go to nightCfgContext(real,
+        // schemeDark) NOT the raw caller — the raw-night swap re-flips
+        // the renderer on WebView 158/159; webview= scheme lines + the
+        // theme commit line); P2 the tunnel origin-form rewrite (the
+        // corpse was WORSE than the brief's read: the request line went
+        // to the CLIENT, the origin never saw one — every request head
+        // now rewritten to origin-form, Proxy-Connection stripped, Host
+        // kept, bodies relayed); P3 the Content-Range total (a 206's
+        // bytes a-b/TOTAL is the only honest total; fallback part+CL
+        // only when absent-and-CL>0, else indeterminate); P4 the blob
+        // ST_DONE truth (a null save -> ST_FAILED + the named error; a
+        // real save -> done=total; blobdl result ok= bytes= uri=); P5
+        // the switch-door canvas repaint + the letterbox kill (the snap
+        // center-cropped to the view's aspect); P6 the container clone
+        // ladder (the construction-time manager retry + the file-level
+        // cookie-DB clone before first load + the androidx.webkit bump
+        // 1.15.0); P7 the voice lanes (the Fast live (online) opt-in
+        // chip + the COOP/COEP bolt.voice origin so crossOriginIsolated
+        // arms + numThreads=min(cores,4); voice tier= live ms=); P8 the
+        // tester capture trio's filters-state line; P9 the session
+        // markers + the per-nav refusal count + the PSS/totalMem stamps.
         // v1.4.37-beta39 — THE LOG-SURVIVAL + VOICE-TIER ROUND (the
         // brain's brief, verified LIVE before coding): the Diag CAP wipe
         // (64KB -> f.delete() erased the WHOLE log mid-test) dies —
@@ -362,8 +397,8 @@ android {
         // persistent download parts (filesDir + the resume diag); the
         // popup kind= lines + the download-popup door; the svc=0 vault
         // door on the Google-fill chip.
-        versionCode 186
-        versionName "1.4.37-beta39"
+        versionCode 187
+        versionName "1.4.37-beta40"
         // v1.3.73 — THE SIZE LAW (user-set): the base APK must stay super
         // light (≤ 5-6 MB). v1.3.72 shipped ML Kit's bundled OCR models and
         // hit 23.4 MB — that is out of budget. OCR is now on-demand

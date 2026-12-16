@@ -4,6 +4,105 @@ Notes for releases published from this repository. Versions before v1.4.10
 were released from the maintainer's earlier private repository — their full
 notes live on the [releases page](https://github.com/arfan1210/bolt-browser-releases/releases).
 
+## [1.4.37-beta40] — 2026-12-16 (THE SECRET-GATE + MEMORY-KILL +
+RENDERER-SCHEME ROUND: the pre-push secret gate + the 91-tab pressure
+pass + the renderer-scheme leak + the tunnel origin-form rewrite + the
+Content-Range total + the blob-done truth + the switch-door repaint +
+the container clone ladder + the voice lanes + the tester capture trio)
+
+THE BRAIN'S BRIEF, VERIFIED LIVE + REAL-COMPILED BEFORE CODING (the
+standing review law; every disagreement is named with its evidence
+below and in MAINTAINER.md):
+
+### THE FIELD-RECONCILIATION TABLE (beta39 reported -> beta40)
+
+| the beta39 report / the brain's claim | verdict | the deciding evidence / this round's leg |
+| --- | --- | --- |
+| "the crash is an OS memory-kill" (log survival CONFIRMED: no wipe 09:42->10:26 across switches + rendererGone prioAtExit + a cold restart) | CONFIRMED (the round's P0) | sleepIdleForStop only slept tabs idle past the 30-minute window — ~85/91 WebViews stayed resident at the kill moment. THE FIX: TabSleep.sleepForPressure — on trim >= COMPLETE(80) OR the full stop, sleep EVERY sleepable background tab REGARDLESS of idle age, keep recent 2-4 + media + active, cap the live WebViews ~12; the beta39 legs compose with it (the idle leg first, the 40-79 leg below the 80 door — no beta39 gate amendment needed, verified green). DIAG: tabs slept=N pressure=0|1 + mem pss=KB total=MB awake=N |
+| THEME: "want=light + webDark=0 + sheet=0 BUT lightresidue sch=1 stub=0 — the RENDERER is night on light-resolved sites" | CONFIRMED at live code, TWO corpses | (a) applyWebDark's setAlgorithmicDarkeningAllowed(false) was gated on Build.VERSION>=33 — a PLATFORM gate that never fired on the field's API-29 device while the setForceDark else-branch is a no-op for targetSdk-34: NEITHER opt-out applied. THE FIX: the androidx WEBVIEW feature gate (isFeatureSupported(ALGORITHMIC_DARKENING) — the INSTALLED WebView decides, ALL device APIs). (b) the wrapper base swaps (newSchemeWeb/createContainerWeb/WebPool.take) went to the RAW caller — the "a base swap fires no config event" comment is FALSE on WebView 158/159; a night-skinned caller re-flipped the renderer to night. THE FIX: the base swaps ride nightCfgContext(real, schemeDark). DIAG: webview= door=construct|container|spare scheme=night|day renderer= + theme commit host= dark= renderer= |
+| BAETE 400: "TunnelBlock.serve absolute-form forwards the request line VERBATIM to the origin" | CONFIRMED and WORSE than the brief's read | the live code's out.write(line) wrote the request line to the CLIENT's stream — the origin NEVER saw ANY request line (the first HEADER played it -> "Host: baete.com" parsed as a malformed method -> 400) and the client got its own request line echoed into its response stream. THE FIX: rewriteClientToUpstream — EVERY request head on the proxy connection is read + rewritten to origin-form ("METHOD /path?query VER"), Proxy-Connection + Proxy-Authorization stripped, Host kept (added from the URL authority when absent), bodies relayed by Content-Length or to the chunked terminator (Chromium REUSES proxy connections — request #2 needed the same rewrite). Proven byte-level by scripts/SimTunnelForm (compiled + run green in the gate). DIAG: tunnel form=origin|absolute |
+| DOWNLOAD PROGRESS: "it.total = resume ? part+contentLen : contentLen — a 206 without Content-Length makes total the resume point" | CONFIRMED (live code) | THE FIX: a 206's Content-Range "bytes a-b/TOTAL" is the ONLY honest total; the part+CL fallback only when Content-Range is absent AND CL>0; else total=0 (the indeterminate state — the UI's own if(total>0) law renders no % for it). The decision table transcribed in the gate. DIAG: dl resume total= cr= |
+| SEND-ANYWHERE RECEIVE: "the blob path marks ST_DONE even when saveBytes returns null" | CONFIRMED (live code) | THE FIX: a real save -> it.done=it.total + ST_DONE; a null save -> ST_FAILED + the named error; DIAG: blobdl result id= ok=0|1 bytes=N/total uri=<scheme+authority> (privacy-safe — no raw paths in the DevLog) |
+| FLASH: "the snap overlay/skeleton letterbox still paints the skin bg while the destination page is light (snap=1 every switch)" | HALF-ALREADY-FIXED, the missing legs landed | the beta39 round had already themed both covers (verified live); the missing legs: (1) the switch door now REPAINTS the destination WebView's own canvas at the flash-class moment (repaintCanvasNow — the shared compare+reassert, the same helper the early-scroll guard rides); the flash line gains repaint=1. (2) the snap is CENTER-CROPPED to the view's own aspect before display (a rotation or a cold-restore disk snap letterboxed under FIT_CENTER — the bars cannot exist by construction) |
+| CONTAINER: "(1) construct the WebView FIRST then getCookieManager; (2) file-level clone of the Cookies DB incl HttpOnly; (3) separate-process; (4) webkit bump" | LEGS 1/2/4 LANDED; 3 REFUSED with reasoning | (1) retryContainerManagerClone at the first construction moment (the open-time probe ran on a HOME tab with no WebView — the manager may materialize only after setProfile); the shared copyCookiesToJar. (2) Tab.cloneDefaultCookieDb — the default profile's Cookies SQLite (+journal/wal/shm) copies into the named profile's dir BEFORE the container WebView constructs, first-time gate only (a live Chromium's DB is never overwritten); the OSCrypt question is the DEVICE's — the field log + re-login behavior decide. (3) REFUSED: the per-profile jars DO isolate on the field device — the wall is the CLONE, not the isolation; a process-per-container is an architecture change the field has not proven necessary. (4) androidx.webkit 1.14.0 -> 1.15.0 (compiled clean; the null is the device WebView's own). DIAG: container clone=manager|db|inject cookies=N httponly= |
+| VOICE: "(1) a streaming tier (sherpa/vosk); (2) surface the online recognizer as opt-in 'Fast live (online)'; (3) the COOP/COEP origin workaround for multi-thread" | SPLIT: 2+3 LANDED, 1 DEFERRED | (2) the card gains the clearly-labeled "Fast live · online" chip (one tap routes the session to the online system recognizer — the ~200ms-partials lane that exists TODAY; the default lanes stay on-device) + the settings engine rows relabel the online engines with the speech-goes-to-the-service disclosure. (3) the voice host page now LOADS from the intercepted https://bolt.voice origin served WITH COOP/COEP (a loadUrl main frame CAN carry them — the beta39 refutation's root was the loadDataWithBaseURL host) so crossOriginIsolated arms; the page arms numThreads=min(cores,4) when iso+sab. (1) DEFERRED honestly: a streaming WASM runtime + an on-demand model pipeline is a full round of its own — the field first decides whether the fast-live lane + the multi-thread arm kill the latency corpse (the voice tier= live ms= line measures exactly that) |
+| SCORE 68: "capture fail[service::row url=] + filters state + cosmetic docstart bytes FIRST" | the capture TRIO completed | the fail-row read-back + the cosmetic docstart bytes= registration line already ride (beta38); the missing third — FilterEngine.stateLine (the enabled-list set + the rule count + the ready bit) — lands on the tester family load. The leg work picks from the NEXT field log's rows (the brief's own law: do not guess; the throwing-stream + the doc-start seed arms already ride from beta23/29) |
+| G0: THE SECRET LAW's gate | LANDED FIRST (the round's own law-arm) | scripts/secret_scan.py scans every tracked file + the staged diff + the in-flight commit messages + the release body for the literal store passwords (loaded from OUT-OF-BAND homes at RUN TIME only — env, the gitignored local.properties, the offline password file; the tracked scanner itself carries no secret), token shapes with real bodies, credential assignments with values, MII base64 / hex key blobs, PRIVATE KEY blocks — ZERO hits or the push DIES. Wired into release.sh step 0a + the upload door + every git push (the setup-installed pre-push hook). Pinned FUNCTIONALLY by test_v1460 (a synthetic repo with a planted secret of every rule class FAILS the scan naming every rule without echoing the secret; a placeholder-only tree PASSES). The gate caught its own test fixtures twice during the round — the fragments now ride runtime concatenation only |
+
+### G0 — THE SECRET GATE
+- scripts/secret_scan.py (tracked, secret-free by construction) + the
+  pre-push hook (installed by setup_toolchain.sh, machine-local) +
+  release.sh step 0a + the release-body upload door. R1-literal
+  (out-of-band loaded), R2 token shapes, R3 credential assignments,
+  R4 MII blobs, R5 hex blobs, R6 PRIVATE KEY blocks; fail-closed.
+
+### P0 — THE MEMORY-KILL PASS
+- TabSleep.sleepForPressure (keepRecent 4, cap 12): on trim >=
+  TRIM_MEMORY_COMPLETE (80) OR the full stop (after the beta39 idle
+  leg), sleep ALL sleepable tabs REGARDLESS of idle age; the recent
+  band recomputes over the AWAKE survivors so the two laws compose.
+- DIAG: tabs slept=N pressure=0|1 + mem pss=KB total=MB awake=N (the
+  PSS/totalMem stamps on trim).
+
+### P1 — THE RENDERER-SCHEME LEAK
+- The algorithmic-darkening opt-out rides the WEBVIEW feature gate; the
+  wrapper base swaps ride nightCfgContext(real, schemeDark) in
+  newSchemeWeb, createContainerWeb AND WebPool.take.
+- DIAG: webview= door=construct|container|spare scheme=night|day
+  renderer= + theme commit host= dark= renderer= (a construction line
+  that disagrees with the commit line is the leak's exact signature).
+
+### P2 — THE TUNNEL ORIGIN-FORM REWRITE
+- rewriteClientToUpstream: every request head on the proxy connection
+  read + rewritten (origin-form line, Proxy-Connection and
+  Proxy-Authorization stripped, Host kept/added, Content-Length and
+  chunked bodies relayed, the pinned-socket host mismatch ends the
+  loop honestly). scripts/SimTunnelForm proves it byte-level in the
+  gate (compiled + run).
+- DIAG: tunnel form=origin host= line= | form=absolute (the degenerate
+  fallback names itself).
+
+### P3 — THE CONTENT-RANGE TOTAL
+- it.total=TOTAL from a 206's Content-Range; the part+CL fallback only
+  when absent AND CL>0; else 0 (indeterminate). DIAG: dl resume
+  total= cr=.
+
+### P4 — THE BLOB-DONE TRUTH
+- A null save -> ST_FAILED + the named error; a real save ->
+  it.done=it.total. DIAG: blobdl result id= ok=0|1 bytes=N/total
+  uri=<scheme+authority>.
+
+### P5 — THE SWITCH-DOOR REPAINT + THE LETTERBOX KILL
+- repaintCanvasNow (the shared canvas compare+reassert) at the
+  switch door's BOTH flash-class moments (the snap overlay + the
+  skeleton); the snap center-cropped to the view's aspect before
+  display. DIAG: flash canvas= page= door=switch snap=1|skel=1
+  repaint=1.
+
+### P6 — THE CONTAINER CLONE LADDER
+- retryContainerManagerClone (the construction-time manager probe,
+  the ordering law) + copyCookiesToJar (the shared copy loop) +
+  Tab.cloneDefaultCookieDb (the file-level DB clone before first
+  load, first-time gated) + androidx.webkit 1.15.0. The
+  separate-process leg refused with the reasoning on the record.
+- DIAG: container clone=manager|db|inject cookies=N httponly= (+ the
+  retry=1 line).
+
+### P7 — THE VOICE LANES
+- The Fast live (online) opt-in chip on the card + the relabeled
+  settings engine rows; the host page on the intercepted bolt.voice
+  origin with COOP/COEP so crossOriginIsolated arms (numThreads =
+  min(cores,4) when iso+sab; the threaded ORT wasm from the same
+  pinned dist/). DIAG: voice tier=sys|wasm live ms= (+ threads=
+  sab= iso= on the wasm half). The sherpa/vosk streaming tier is
+  honestly deferred — the round's measurable legs land first.
+
+### P8/P9 — THE DIAG COVERAGE
+- The filters-state line on the tester family load (the capture
+  trio completed); the sess mark=resume|pause session markers; the
+  per-nav nav refused=N count at the finish boundary; the PSS/totalMem
+  stamps and the theme commit line ride with P0/P1.
+
 ## [1.4.37-beta39] — 2026-12-16 (THE LOG-SURVIVAL + VOICE-TIER
 ROUND: the Diag wipe + the stale webDark pin + the voice fast tier +
 the switch-side flash + the persistent download parts + the popup kind

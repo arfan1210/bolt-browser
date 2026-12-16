@@ -559,6 +559,12 @@ need("getPss()" in APP and "totalMem" in APP,
 need('"theme commit host="' in TJ,
      "the theme line on the dark decision (rode with P1)")
 
+print("K. THE VERSION PINS")
+need("versionCode 187" in GRADLE, "versionCode 187")
+need('versionName "1.4.37-beta40"' in GRADLE, 'versionName "1.4.37-beta40"')
+need("THE SECRET-GATE + MEMORY-KILL + RENDERER-" in GRADLE,
+     "the round's narrative rides the version block")
+
 print()
 if FAILS:
     print("FAILURES (%d):" % len(FAILS))

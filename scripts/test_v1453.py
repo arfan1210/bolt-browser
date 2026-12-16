@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1453.py — the v1.4.37-beta33 gate (THE CASE-TRUTH ROUND; versionCode
-180 / versionName "1.4.37-beta39"). The round's corpses, all found in the
+180 / versionName "1.4.37-beta40"). The round's corpses, all found in the
 field's own evidence:
 
   A  P3 — THE CASE-TRUTH LAW (the golden corpse: "the dark mode hides the
@@ -62,7 +62,7 @@ field's own evidence:
   J  P4b — THE PAGE-SIDE SCORE READ-BACK: the tester family load reads
      the page's OWN score + failed rows back into diagnostics ~6 s in.
 
-  K   THE VERSION PINS (186 / 1.4.37-beta39-beta39-beta38-beta37-beta36-beta35-beta34).
+  K   THE VERSION PINS (187 / 1.4.37-beta40-beta40-beta39-beta38-beta37-beta36-beta35-beta34).
 """
 import os, sys
 
@@ -204,8 +204,8 @@ need("points\\\\s+out\\\\s+of\\\\s+100" in BA or "out\\\\s+of\\\\s+100" in BA
      "the score regex rides the read-back")
 
 print("K. THE VERSION PINS")
-need("versionCode 186" in GRADLE, "versionCode 186")
-need('versionName "1.4.37-beta39"' in GRADLE, 'versionName "1.4.37-beta39"')
+need("versionCode 187" in GRADLE, "versionCode 187")
+need('versionName "1.4.37-beta40"' in GRADLE, 'versionName "1.4.37-beta40"')
 
 print()
 if FAILS:
