@@ -527,7 +527,7 @@ need("env.backends.onnx.wasm.numThreads = (__iso && __sab)" in VH
      and "Math.min(__hc, 4)" in VH,
      "the page arms numThreads=min(cores,4) when crossOriginIsolated + SAB "
      "(the multi-thread ORT lane)")
-need("'sab=' + __sab + ' iso=' + (__iso ? 1 : 0)" in VH,
+need("' sab=' + __sab + ' iso=' + (__iso ? 1 : 0)" in VH,
      "the threads stage line reports sab= AND iso= (the arm's own truth)")
 need('"Fast live · online"' in VS and "startSys(2)" in VS,
      "the card's opt-in Fast live (online) chip routes the session to the "
