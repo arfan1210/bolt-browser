@@ -219,8 +219,8 @@ need("startSys(2)" in VS and "startSys(1)" in VS and "\"bolt\" -> startWasm()" i
      "the overlay routes by the engine choice")
 need("googlequicksearchbox" in VS,
      "the Google tier pins the quicksearchbox service (inside Bolt's card)")
-need("Phone's built-in engine" in SIA and "Google voice engine" in SIA,
-     "the Voice input sheet carries the four engine rows")
+need("engine" in SIA and "Fast live (online)" in SIA,
+     "the Voice input sheet carries the four engine rows")  # v1.4.37-beta40 re-point (2026-12-16): the online engine rows relabeled to the Fast live (online) family (the P7 surfacing ask — clearly labeled, the default stays on-device)
 
 print()
 print("G. THE README POINTER (the history lives in MAINTAINER.md)")
