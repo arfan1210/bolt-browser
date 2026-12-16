@@ -160,11 +160,13 @@ need("if(bgUrlEl(e)&&!inCounter(e))" in MH,
 need("el.classList.contains(NI)){" in MH
      and "parityEl(chN[iN],0,gl);" in MH,
      "the parity walk knows NI (children recurse at face value)")
-need("p.classList.contains(NI))inv=1-inv;" in MH,
+need("p.classList.contains(DK)||p.classList.contains(NI)))tb=1;" in MH
+     and "else if(inlineBg(p))tb=1;" in MH
+     and "if(tb)inv=1-inv;" in MH, # v1.4.37-beta44 re-point (2026-12-16): the ancInv toggle's ONCE-PER-ELEMENT form (class OR inline — a classed element counts once; the inline-counter vision round)
      "ancInv toggles on NI (the late/observer path)")
 need("MC='__boltMC'" in MH,
      "the counter-restore class exists (media under TWO counters)")
-need("if(inv===1&&inCounter(el))el.classList.add(MC);" in MH,
+need("if(inv===1&&inCounter(el)){el.classList.add(MC);cnt.mc++;}" in MH, # v1.4.37-beta44 re-point (2026-12-16): the MC pin grew its census count (the inline-counter parity round's read-back)
      "the walk pins MC on the two-counter media leaf")
 need(".__boltNI .__boltMC,.__boltDK .__boltMC" in MH,
      "the counter-restore CSS out-specifies the exemptions")
