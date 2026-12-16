@@ -1428,6 +1428,33 @@ python3 scripts/test_v1462.py || { echo "ERROR: beta42 gate failed"; exit 1; }
 # THEME resolves the flag; the born WebView's wrapper base carries it;
 # the live assert flips it, idempotently).
 python3 scripts/test_v1463.py || { echo "ERROR: beta43 gate failed"; exit 1; }
+
+# ---- 1z-104. v1.4.37-beta44 gate: THE DARK-ENGINE POLISH ROUND (two
+# regressions of the beta43 win, which itself must not regress —
+# cricinfo renderer=1 stays the stable form). FIX A — cricinfo dark
+# reverts on refresh/scroll: the verdict cache held 'light' for a
+# resolved-dark NATIVE site and the late-flip that pulled Bolt's
+# inversion never WROTE the healed verdict back, so every later document
+# re-seeded and re-inverted (the refresh flash) and only a clean SPA
+# re-probe window healed it. THE LAW: the late flip writes native-dark
+# into the verdict cache (live-state guarded) and names the heal in its
+# diag line — dark late-flip host (verdict native-dark); the renderer=1
+# hold and the strip-not-clear discipline already landed in beta43 (the
+# field log's own stable theme-commit lines proved them — no change).
+# FIX B — dhakatribune homepage thumbnails inverted (article imgs
+# fine): the sheet pins a counter on inline-style background-image
+# elements through its ATTRIBUTE selectors — CSS-level, unconditional —
+# but the walk's counter vision only ever saw the NI/DK classes, so an
+# inline tile nested inside a class-countered card carried a counter no
+# parity code could see (odd chains, starved MC, frozen lazy parity).
+# THE LAW: the walk sees the inline flavor everywhere it decides parity
+# (inCounter / ancInv / the parityEl recursion toggle / the reEval
+# load-path recompute — each element counts ONCE), and the sheet's
+# under-counter MC rule gains the inline variants so the restore
+# out-specifies the odd-count exemptions. The parity_probe_beta44 (22
+# legs: RED on the beta43 tree S2/S3/S4, GREEN here) is the
+# RED->GREEN instrument, run by the gate's section C.
+python3 scripts/test_v1464.py || { echo "ERROR: beta44 gate failed"; exit 1; }
 mark gates
 fi
 

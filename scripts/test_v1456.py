@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1456.py — the v1.4.37-beta36 gate (THE COMPLETION-SPOOF +
-DECOUPLE ROUND; versionCode 190 / versionName "1.4.37-beta43"). The
+DECOUPLE ROUND; versionCode 191 / versionName "1.4.37-beta44"). The
 round's corpses, all found in the field's own evidence and the live-page
 forensics this session (the send-anywhere bundle's dawin3 unlock chain
 read from the LIVE index JS; the adblock-tester row shape read from the
@@ -94,7 +94,7 @@ read from the vendored AAR):
      API, verified live this session), and the container tab wears
      the teal rim + the title marker + the teal strip.
 
-  J   THE VERSION PINS (190 / 1.4.37-beta43-beta43-beta42-beta41-beta40-beta39-beta38-beta37) + the app-start vc= stamp.
+  J   THE VERSION PINS (191 / 1.4.37-beta44-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37) + the app-start vc= stamp.
 """
 import os, sys
 
@@ -274,8 +274,8 @@ need("container \" + t.profileId" in TAB,
      "the title marker (· container N)")
 
 print("J. THE VERSION PINS + THE STAMP")
-need("versionCode 190" in GRADLE, "versionCode 190")
-need('versionName "1.4.37-beta43"' in GRADLE, 'versionName "1.4.37-beta43"')
+need("versionCode 191" in GRADLE, "versionCode 191")
+need('versionName "1.4.37-beta44"' in GRADLE, 'versionName "1.4.37-beta44"')
 need("vc=\" + com.bolt.browser.BuildConfig.VERSION_CODE" in APP,
      "the app-start line stamps the versionCode (logs attributable)")
 
