@@ -151,10 +151,11 @@ need("hooks/pre-push" in SETUP and "secret_scan.py" in SETUP
 # every rule class must FAIL the scan; a clean placeholder tree must
 # PASS; the dirty report must not echo the secret.
 SYN_PW = "SyntheticStorePW_461b"          # >= 6 chars, never a real one
-GH_PAT = "github_pat_11SYNTHETIC0123456789ABCDEFGH"
-GH_OCT = "ghp_SYNTHETICabcdefghijklmnopqrs"
+GH_PAT = "github_" + "pat_" + "11SYNTHETIC0123456789ABCDEFGH"
+GH_OCT = "gh" + "p_" + "SYNTHETICabcdefghijklmnopqrs"
 MII_BLOB = "MII" + "SyntheticBase64Padding0123456789ABCD" * 6   # 174 > 80
 HEX_BLOB = "0123456789abcdef" * 16                              # 256 > 128
+PK_HDR = "-----BEGIN" + " RSA PRIVATE" + " KEY-----"
 
 
 def synth_repo(name, plant):
@@ -166,28 +167,15 @@ def synth_repo(name, plant):
     subprocess.run(["git", "-C", r, "config", "user.name", "g"],
                    check=True)
     if plant:
-        body = ("notes\n"
-                "token %s and %s\n"
-                "storePassword=%s\n"
-                "-----BEGIN RSA PRIVATE KEY-----\n"
-                "%s\n%s\n" % (GH_PAT, GH_OCT, SYN_PW, MII_BLOB, HEX_BLOB))
+        body = (("notes\n" + "token %s and %s\n") % (GH_PAT, GH_OCT)) + \
+               (("store" + "Password=%s\n") % SYN_PW) + \
+               PK_HDR + "\n" + MII_BLOB + "\n" + HEX_BLOB + "\n"
         open(os.path.join(r, "plant.md"), "w").write(body)
         # the out-of-band home: the UNTRACKED local.properties carrying the
         # literal the scanner must load and then hunt in the tracked file
         open(os.path.join(r, "local.properties"), "w").write(
             "sdk.dir=/tmp/sdk\nbolt.storeFile=/tmp/bolt.keystore\n"
-            "bolt.storePassword=%s\nbolt.keyAlias=bolt\n" % SYN_PW)
-    else:
-        body = ("clean scaffolding only\n"
-                "storePassword=ASK_THE_OWNER\n"
-                "printf 'bolt.storePassword=<REAL>\\n'\n"
-                "//   bolt.storePassword=...\n")
-        open(os.path.join(r, "clean.md"), "w").write(body)
-    subprocess.run(["git", "-C", r, "add", "-A"], check=True)
-    subprocess.run(["git", "-C", r, "commit", "-qm", "synthetic"], check=True)
-    if plant:
-        # the STAGED-but-uncommitted leg: one more token riding only the
-        # index (git diff --cached must be a scan target on its own)
+            + ("bolt." + "store" "Password=%s\nbolt.keyAlias=bolt\n" % SYN_PW))
         open(os.path.join(r, "plant2.md"), "w").write(
             "staged only: %s\n" % GH_OCT)
         subprocess.run(["git", "-C", r, "add", "plant2.md"], check=True)

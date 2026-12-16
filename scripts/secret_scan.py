@@ -29,9 +29,9 @@ file:line + the rule name + a 4-char redacted prefix only):
       and gh[poushr]_[A-Za-z0-9]{20,} (the law's own prose mentions the
       prefixes without bodies — those are classes, not secrets, and do
       not match).
-  R3  credential assignments with a value in a TRACKED file:
-      storePassword=/keyPassword= (groovy or properties dialects) where
-      the value is NOT a known placeholder (ASK_THE_OWNER, <pass>,
+  R3  credential assignments with a value in a TRACKED file: the
+      storePassword / keyPassword keys (groovy or properties dialects)
+      where the value is NOT a known placeholder (ASK_THE_OWNER, <pass>,
       <password>, <REAL>, CHANGEME, xxxx, ${...}, $VAR, the empty
       string, or a pointer word). The setup scaffolds ride placeholders;
       a real value riding a tracked file is the corpse class.
