@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1437p.py — the v1.4.37-beta15 gate (THE SMALLER-TILE + DOCK-BAR
-RESPONSIVENESS ROUND; versionCode 187 / versionName "1.4.37-beta40"; the
+RESPONSIVENESS ROUND; versionCode 188 / versionName "1.4.37-beta41"; the
 beta15 PRE-RELEASE on BOTH repos, /latest keeps serving 150/1.4.36). The
 maintainer's field round, five asks + the bug hunt:
 
@@ -33,7 +33,7 @@ maintainer's field round, five asks + the bug hunt:
      when loading sites and registering clicks" — the Motion tiers
      return to the beta8-13 pace, NEW_TAB trims to 520ms, the progress
      strip stops relayouting the root per tick.
-  H  VERSION PINS + THE DOCS: 187 / 1.4.37-beta40-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25 in build.gradle, the
+  H  VERSION PINS + THE DOCS: 188 / 1.4.37-beta41-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25 in build.gradle, the
      CHANGELOG section, the gate wired into release.sh, the sweep, the
      README session narrative under the 60 KB law.
 
@@ -258,10 +258,10 @@ need("THE LOAD-PATH DIET" in BA
 print()
 print("H. VERSION PINS + THE DOCS")
 print("-" * 64)
-need("versionCode 187" in GRADLE, "build.gradle versionCode 187")
-need('versionName "1.4.37-beta40"' in GRADLE,
-     'build.gradle versionName "1.4.37-beta40"')
-m = re.search(r"^## \[1\.4\.37-beta40\]", CHANGELOG, re.M)
+need("versionCode 188" in GRADLE, "build.gradle versionCode 188")
+need('versionName "1.4.37-beta41"' in GRADLE,
+     'build.gradle versionName "1.4.37-beta41"')
+m = re.search(r"^## \[1\.4\.37-beta41\]", CHANGELOG, re.M)
 need(m is not None, "the CHANGELOG carries the [1.4.37-beta15] section")
 need("test_v1437p.py" in REL, "the 107th rung wired into release.sh")
 need(REL.find("test_v1437p.py") > REL.find("test_v1437o.py"),
@@ -283,4 +283,4 @@ if FAILS:
         print("  - " + f)
     sys.exit(1)
 print("test_v1437p: ALL GREEN — the smaller-tile + dock-bar round pinned "
-      "(187 / 1.4.37-beta40-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25)")
+      "(188 / 1.4.37-beta41-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25)")

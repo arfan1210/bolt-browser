@@ -4,6 +4,46 @@ Notes for releases published from this repository. Versions before v1.4.10
 were released from the maintainer's earlier private repository — their full
 notes live on the [releases page](https://github.com/arfan1210/bolt-browser-releases/releases).
 
+## [1.4.37-beta41] — 2026-12-16 (THE RENDERER-SCHEME LEAK'S COMPLETION
+ROUND: one bug only — the TDS dark-on-dark class, hunted to its last
+construction site, its detector made honest, and its proof instrument
+built)
+
+PUBLISHED: prerelease=true on BOTH repos; /latest keeps 150/1.4.36 on
+BOTH (the prerelease PATCH leg). versionCode 188 / "1.4.37-beta41".
+
+THE BRAIN'S BRIEF, VERIFIED AGAINST THE LIVE TREE FIRST (the standing
+review law — the brain had NO repo access this round, so the brief was
+written against its beta39-era memory; every disagreement is named with
+evidence below and in HANDBACK.md):
+
+### THE FIELD-RECONCILIATION TABLE (the beta41 brief -> the beta41 tree)
+
+| the brief's item | verdict | the deciding evidence / this round's leg |
+| --- | --- | --- |
+| FIX 1 — "Tab.applyWebDark's opt-out is gated on Build.VERSION.SDK_INT>=33 so it NEVER runs on the API-29 field phone, and setForceDark is a no-op for targetSdk34. Replace with the WebViewFeature.ALGORITHMIC_DARKENING gate" | ALREADY LANDED (beta40's P1 half (a) — verified LIVE at d607597 before any edit) | the live applyWebDark at HEAD already reads `if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) setAlgorithmicDarkeningAllowed(false); else if (SDK_INT>=29) setForceDark(FORCE_DARK_OFF)` — the exact gate the brief prescribes. NOT re-shipped; this round additionally routes the gate question through the ONE resolver (Tab.algDarkeningSupported) so the log's new algdark_supported= field IS the gate's own answer (one question, one truth). The regression is pinned frozen by test_v1461 section F |
+| FIX 2 — "the base-swap re-flips the renderer: in Tab.newSchemeWeb, Tab.createContainerWeb and WebPool.take, change setBaseContext(real) to setBaseContext(Tab.nightCfgContext(real, <resolved site scheme>))" | ALREADY LANDED (beta40's P1 half (b) — verified LIVE) | all three sites at HEAD already swap to nightCfgContext(caller, resolvedSiteDark) — newSchemeWeb Tab.java:1085-era, createContainerWeb Tab.java:1137-era, WebPool.take(real, wantNight) WebPool.java:161-era, each caller passing the tab's resolvedSiteDark. NOT re-shipped; pinned frozen by test_v1461 section F + the new Robolectric probes |
+| FIX 3, DIAG — "emit theme renderer= at construction AND at commit (read via window.__boltMM), plus webview= and algdark_supported= on the scheme line" | THE COMMIT HALF WAS A CORPSE — fixed THIS round | the construction line existed (webview= door=construct scheme= renderer=). But beta40's "theme commit host= dark= renderer=" line carried renderer= as an ECHO of the armed schemeDark (the same expression as dark=) — it could NEVER disagree with the construction line, so the leak's own detector was blind. NOW: the REAL renderer answer rides the page-finish door — the __boltMM probe (the ORIGINAL matchMedia the stub saves, the exact expression the lightresidue line reads) — `theme commit host= dark= renderer= stub=`; the build-time decision record keeps its own line renamed `theme arm host= dark= renderer=`. algdark_supported= rides EVERY webview= scheme line (construct/spare/refill/container/popup) |
+| (not in the brief — found by the live audit) the POPUP child: buildPopupChild constructed a RAW `new WebView(this)` on the night-skinned activity | THE LEAK'S LAST CONSTRUCTION SITE — fixed THIS round | a dark Bolt UI forced the popup renderer night regardless of the popup site's resolved scheme (the same corpse class; the popup door was never covered by the beta40 law). NOW: born over nightCfgContext(opener's resolved scheme) + the base swap + the ALGORITHMIC_DARKENING opt-out, and PopupChildClient's first-nav door re-resolves the TARGET's scheme before first paint (webview= door=popup + door=popup-resolve) |
+| ACCEPTANCE — "RED on current build: night app + resolved-light site => renderer matchMedia dark = true. GREEN after fix: = false. VERIFY on device/emulator" | instrument built + RED->GREEN PROVEN in-sandbox; the DEVICE leg armed | no emulator exists in this sandbox (no /dev/kvm — evidence captured in HANDBACK.md) and no device rides it. The in-sandbox instrument: Robolectric SchemeContextTest — on the beta39 tree (tag afbb140, raw setBaseContext(real)) the two leak-shape probes FAIL (`expected:<16> NIGHT_NO but was:<32> NIGHT_YES` — the exact context state the renderer reads); on the beta41 tree all 4 pass (suite 84/84). The DEVICE instrument: the new theme commit renderer= line + lightresidue renderer= — night app + thedailystar.net must read renderer=0 (and sch=0 on the residue line); a per-site-dark/native-dark site must still read renderer=1 (the no-regression leg, pinned in the same test as nightCaller_nightScheme_bornNight) |
+| the brief's handback protocol — HANDBACK.md at repo root with the verbatim changed methods + the RED->GREEN probe output + the acceptance diag lines; plus a one-tap "Save diag as .txt" (share sheet) | LANDED | HANDBACK.md rides this commit with the fixed sections; Settings gains "Save diagnostics (.txt)" — the log writes to files/shared (the QR share's FileProvider path) and leaves through the share sheet as text/plain |
+
+### THE ROUND'S LEGS (one bug, four sites)
+- THE COMMIT READ (P1-diag): the real __boltMM renderer answer at
+  page-commit; the arm record renamed; the detector can finally
+  DISAGREE. DIAG: theme commit host= dark= renderer= stub=.
+- THE ALGDARK FIELD (P1-diag): algdark_supported= on every webview=
+  scheme line — the installed WebView build's own answer to the
+  darkening-opt-out question (the ONE resolver the gate arms).
+- THE POPUP CHILD (P1-code): the context law + the opt-out + the
+  first-nav target re-resolve. DIAG: webview= door=popup scheme=
+  renderer= algdark_supported= + webview= door=popup-resolve.
+- THE INSTRUMENT (P1-proof): Robolectric SchemeContextTest — night
+  caller + light-resolved scheme => wrapper base NIGHT_NO; the beta39
+  raw-swap shape fails it, this shape passes (84/84 suite green).
+- THE SAVE-DIAG DOOR (the brief's ask): Save diagnostics (.txt) in
+  Settings — files/shared + ACTION_SEND (upload the file as-is).
+
 ## [1.4.37-beta40] — 2026-12-16 (THE SECRET-GATE + MEMORY-KILL +
 RENDERER-SCHEME ROUND: the pre-push secret gate + the 91-tab pressure
 pass + the renderer-scheme leak + the tunnel origin-form rewrite + the

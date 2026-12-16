@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_v1437k.py — the v1.4.37-beta10 gate (THE MAINTAINER'S FOUR-TASK
 ROUND). Pins the maintainer's four field asks on top of the GEMINI'S
-INTERACTION + HIERARCHY round (versionCode 187 / versionName
+INTERACTION + HIERARCHY round (versionCode 188 / versionName
 "1.4.37-beta10"; the beta10 PRE-RELEASE on BOTH repos, /latest keeps
 serving 150/1.4.36):
 
@@ -33,7 +33,7 @@ serving 150/1.4.36):
      newTabInGroup handler (two doors: the folder 3-dot's PRIMARY + the
      group sheet's filled row), the three menus re-homed with their
      handlers byte-identical
-  E  VERSION PINS + THE DOCS: 187 / 1.4.37-beta40-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25 in build.gradle, the
+  E  VERSION PINS + THE DOCS: 188 / 1.4.37-beta41-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25 in build.gradle, the
      CHANGELOG section, the gate wired into release.sh, the sweep, the
      README session narrative under the 60 KB law
 
@@ -273,9 +273,9 @@ need("Sleep tab" in co and "TabSleep.sleep(t)" in co,
 print()
 print("E. VERSION PINS + THE DOCS")
 print("-" * 64)
-need("versionCode 187" in GRADLE, "build.gradle versionCode 187")
-need('versionName "1.4.37-beta40"' in GRADLE, 'build.gradle versionName "1.4.37-beta40"')
-m = re.search(r"^## \[1\.4\.37-beta40\]", CHANGELOG, re.M)
+need("versionCode 188" in GRADLE, "build.gradle versionCode 188")
+need('versionName "1.4.37-beta41"' in GRADLE, 'build.gradle versionName "1.4.37-beta41"')
+m = re.search(r"^## \[1\.4\.37-beta41\]", CHANGELOG, re.M)
 need(m is not None, "the CHANGELOG carries the [1.4.37-beta10] section")
 need("test_v1437k.py" in REL, "the 102nd rung wired into release.sh")
 need(os.path.exists("scripts/repin_gates_1437k.py"),
@@ -294,4 +294,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("test_v1437k: ALL GREEN — the four-task round pinned (187 / 1.4.37-beta40-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25)")
+print("test_v1437k: ALL GREEN — the four-task round pinned (188 / 1.4.37-beta41-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25)")

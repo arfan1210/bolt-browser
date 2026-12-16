@@ -1367,6 +1367,22 @@ python3 scripts/test_v1459.py || { echo "ERROR: beta39 gate failed"; exit 1; }
 # The G0 gate is the round's own law-arm: the secret scan runs at step
 # 0a, at the upload door, and at every push (the pre-push hook).
 python3 scripts/test_v1460.py || { echo "ERROR: beta40 gate failed"; exit 1; }
+
+# v1.4.37-beta41 (188) — the renderer-scheme leak's COMPLETION round (one
+# bug only, the brain's brief): the brief's two headline changes were
+# verified against the live tree and were already beta40's own (the
+# disagreement + evidence ride HANDBACK.md); what this round ships is the
+# leak's remaining legs — the REAL renderer read at page-commit (the
+# __boltMM probe; beta40's "theme commit" line was an echo of the armed
+# scheme — the leak's own detector was blind), algdark_supported= on
+# every webview= scheme line (the installed build's own answer to the
+# darkening-opt-out question), the POPUP child's raw construction (the
+# leak's last construction site — nightCfgContext wrapper + opt-out +
+# the first-nav target re-resolve), the Settings Save-diagnostics-as-txt
+# share sheet, and the Robolectric context-law probes (the in-sandbox
+# RED->GREEN instrument: night caller + light scheme => wrapper base
+# NIGHT_NO; the beta39 raw-swap shape fails that probe).
+python3 scripts/test_v1461.py || { echo "ERROR: beta41 gate failed"; exit 1; }
 mark gates
 fi
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1460.py — the v1.4.37-beta40 gate (THE SECRET-GATE + MEMORY-KILL
-+ RENDERER-SCHEME ROUND; versionCode 187 / versionName "1.4.37-beta40").
++ RENDERER-SCHEME ROUND; versionCode 188 / versionName "1.4.37-beta41").
 The brain's beta40 brief was verified against the LIVE code + a real
 compile before coding (the standing review law); the disagreements are
 named with their evidence and ride the handback:
@@ -355,10 +355,12 @@ need('"webview= door=container name="' in TJ,
      "the container's construction joins the webview= shape")
 need('"webview= door=spare scheme="' in WP,
      "the pool's spare constructions join the webview= shape")
-need('"theme commit host="' in TJ and '" dark=" + (schemeDark ? 1 : 0)' in TJ,
-     "the commit line: theme commit host= dark= renderer= (the renderer at "
-     "commit — a construction line that disagrees with it is the leak's "
-     "signature)")
+need('"theme arm host="' in TJ and '" dark=" + (schemeDark ? 1 : 0)' in TJ,
+     "the build-time decision record: theme arm host= dark= renderer= "
+     "(the v1.4.37-beta41 re-point, 2026-12-16: the line was beta40's theme "
+     "commit ECHO — its renderer= was the same expression as dark= and could "
+     "never disagree with the construction line; the commit name now belongs "
+     "to the REAL __boltMM read at BrowserActivity's page-finish door)")
 
 print("D. THE TUNNEL ORIGIN-FORM REWRITE (the BAETE 400 corpse)")
 TB = rd("app/src/main/java/com/bolt/browser/util/TunnelBlock.java")
@@ -556,12 +558,13 @@ need('"nav refused=" + refused' in BA and "pageBlockCount()" in BA,
      "the per-nav refusal count at the finish boundary")
 need("getPss()" in APP and "totalMem" in APP,
      "the PSS/totalMem stamps on trim (rode with P0)")
-need('"theme commit host="' in TJ,
-     "the theme line on the dark decision (rode with P1)")
+need('"theme arm host="' in TJ,
+     "the theme line on the dark decision (rode with P1; the beta41 re-point: "
+     "the arm record keeps the name, the real read owns theme commit)")
 
 print("K. THE VERSION PINS")
-need("versionCode 187" in GRADLE, "versionCode 187")
-need('versionName "1.4.37-beta40"' in GRADLE, 'versionName "1.4.37-beta40"')
+need("versionCode 188" in GRADLE, "versionCode 188")
+need('versionName "1.4.37-beta41"' in GRADLE, 'versionName "1.4.37-beta41"')
 need("THE SECRET-GATE + MEMORY-KILL + RENDERER-" in GRADLE,
      "the round's narrative rides the version block")
 
