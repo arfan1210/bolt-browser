@@ -1,273 +1,275 @@
-# HANDBACK.md — v1.4.37-beta42 (the brain's review channel)
+# HANDBACK.md — v1.4.37-beta43 (the brain's review channel)
 
-ONE BUG ONLY (the brief's law): the dark CANVAS / snap-letterbox on
-light pages under a dark UI. The beta41 renderer fix is PROVEN LANDED
-by the field log itself (TDS: `theme commit host=www.thedailystar.net
-dark=0 renderer=0 stub=0`, `lightresidue n=0 ... cause=site skin=1`)
-— this round kills the LAST visible half: the backing surface still
-followed the SKIN.
+ONE BUG ONLY (the brief's law): dark-mode state doesn't stick / doesn't
+apply live — github/cricinfo went dark properly and reverted to light
+after seconds; a per-site dark toggle (and the global flip) needed a
+manual page refresh. TDS was already correct (the beta41/42 legs — not
+regressed, pinned frozen by test_v1463 section G).
 
 ## (1) VERSION / IDs
 
-- versionName: **1.4.37-beta42** — versionCode: **189**
-- Release tag `v1.4.37-beta42` at commit **bb36e22** (the code commit
-  is 2430dbd below it; this handback commit rides above on wip/v1437)
-- LIVE on BOTH: SOURCE id **484627067**, RELEASES id **484627299**,
-  prerelease=true on BOTH (the pipeline's own PATCH leg — the beta41
-  fix, first full ride this round, no hand-patch needed), APK
-  **2,629,752 B** md5 **e1ed2493cf39d10b0ae5473bf9b63b36**,
+- versionName: **1.4.37-beta43** — versionCode: **190**
+- Release tag `v1.4.37-beta43` at commit **e76fa5a** (the round-infra
+  commit; the code commit is 5b92d98 below it; this handback commit
+  rides above on wip/v1437)
+- LIVE on BOTH: SOURCE id **485051038**, RELEASES id **485051363**,
+  prerelease=true on BOTH (the pipeline's own PATCH leg — clean ride),
+  APK **2,633,332 B** md5 **57df6199450989e782fd76677cd165d4**,
   download-back verified on BOTH + anonymous live download verified on
   BOTH; cert bcd57eb4…8ae4 (the pinned key, keytool-verified BEFORE
   signing); /latest keeps **v1.4.36** on BOTH (verified after publish).
-- Gates: the FULL 103-rung ladder green (the beta42 gate test_v1462 is
-  rung #103) + Robolectric **90 tests / 0 failures / 3 honest
-  Assume-skips** (was 84/84 + the 6 new CanvasPairTest legs).
+- Gates: the FULL 104-rung ladder green (the beta43 gate test_v1463 is
+  rung #104) + Robolectric **93 tests / 0 failures / 3 honest
+  Assume-skips** (was 90/0/3 + the 3 new SchemeThemeTest legs, zero
+  skips on them).
 
 ## (2) THE VERBATIM FINAL CODE (every changed method)
 
-THE PAIR (Fx.java — webBgLight is the brief's item 1; the text pair is
-the skeleton's readability leg, the round's first judgment call):
+THE SCHEME-FLAG OVERLAYS (res/values/styles.xml — the renderer's own
+truth; parent the manifest base so the WebView's own dialogs are
+UNCHANGED, the flag is the ONLY delta):
+
+```xml
+<style name="Theme.Bolt.WebScheme.Dark" parent="Theme.Bolt">
+    <item name="android:isLightTheme">false</item>
+</style>
+<style name="Theme.Bolt.WebScheme.Light" parent="Theme.Bolt">
+    <item name="android:isLightTheme">true</item>
+</style>
+```
+
+THE THEME LEG (Tab.java — nightCfgContext arms the flag the renderer
+actually reads; the uiMode half stays as the honest read-back the
+assert door trusts):
 
 ```java
-    /**
-     * v1.4.37-beta42 — THE LIGHT ARM of the pair. [webBg] follows the APP
-     * theme (the skin's own light/dark), so under a DARK Bolt UI it hands
-     * a LIGHT-resolved site the skin's DARK canvas — the beta42 field
-     * corpse: the page painted light on a dark canvas ("flash canvas=dark
-     * page=light"), the black rectangle mid-scroll (the renderer's
-     * uncommitted regions showing the canvas) and the dark letterbox under
-     * the switch snapshot. THE LAW this method carries: the WebView canvas
-     * is the PAGE'S stand-in, not the UI's — the light-resolved arm is the
-     * skin's LIGHT value regardless of what the skin itself is showing
-     * (mirrors [webBgDark]'s shape exactly: skin-only, theme-blind).
-     */
-    public static int webBgLight(Context c) {
-        switch (com.bolt.browser.util.Prefs.get(c).skin()) {
-            case 1: return 0xFFF4F1FD;   // Aura
-            case 2: return 0xFFFFFFFF;   // Mono
-            case 3: return 0xFFF0E9DB;   // Origins
-            case 4: return 0xFFF1EFFE;   // Pulse
-            case 5: return 0xFFF6F5F2;   // Zen paper (wip7)
+    public static Context nightCfgContext(Context base, boolean night) {
+        try {
+            Configuration cfg = new Configuration(
+                    base.getResources().getConfiguration());
+            cfg.uiMode = (cfg.uiMode & ~Configuration.UI_MODE_NIGHT_MASK)
+                    | (night ? Configuration.UI_MODE_NIGHT_YES
+                             : Configuration.UI_MODE_NIGHT_NO);
+            Context c = base.createConfigurationContext(cfg);
+            try {
+                c.setTheme(night
+                        ? com.bolt.browser.R.style.Theme_Bolt_WebScheme_Dark
+                        : com.bolt.browser.R.style.Theme_Bolt_WebScheme_Light);
+            } catch (Throwable ignored) {}
+            return c;
+        } catch (Throwable t) {
+            return base;
         }
-        return 0xFFFAFAFD;              // Classic
     }
 ```
 
-plus `webTxtLight` / `webTxtDark` (same switch shape: the per-skin
-text arms — Aura 0xFF221A3E/0xFFF2EFFF, Mono 0xFF0A0A0A/0xFFFFFFFF,
-Origins 0xFF3D3223/0xFFF2E8D6, Pulse 0xFF221B47/0xFFF0EDFF, Zen
-0xFF1A1A1C/0xFFF2F1EE, Classic 0xFF1B1B20/0xFFEDEDF2).
-
-Tab.buildWeb's born-canvas (the brief's item 2) AND Tab.applyWebDark's
-re-assert (the brief's own principle, "applied everywhere the canvas
-is painted" — the re-assert pass carried the SAME expression and would
-have re-darkened the canvas at every navigation door; the round's
-second judgment call, recorded in the CHANGELOG table):
+THE LIVE RE-ASSERT CORE (Tab.java — the brief's item 1: the scheme
+TRACKS resolvedSiteDark; the drift is read off the wrapper base's own
+uiMode — the same read the beta41 popup-resolve door trusts — and the
+base re-swaps, which on WebView 158/159 re-flips the renderer's config;
+the diag fires ONLY on a real correction):
 
 ```java
+    public static boolean assertScheme(Context real, WebView w,
+            boolean siteDark, String host, String src) {
         try {
-            boolean siteDark;
+            if (w == null) return false;
+            android.content.Context cur = w.getContext();
+            if (!(cur instanceof MutableContextWrapper)) return false;
+            android.content.Context base =
+                    ((MutableContextWrapper) cur).getBaseContext();
+            boolean curNight = (base.getResources().getConfiguration().uiMode
+                    & Configuration.UI_MODE_NIGHT_MASK)
+                    == Configuration.UI_MODE_NIGHT_YES;
+            if (curNight == siteDark) return false;
+            ((MutableContextWrapper) cur).setBaseContext(
+                    nightCfgContext(real, siteDark));
             try {
-                Prefs p = Prefs.get(c);
-                siteDark = p.siteBool(Fx.hostOf(url == null ? "" : url),
-                        "dark", p.webDark());
-            } catch (Throwable t) {
-                siteDark = Prefs.get(c).webDark();
-            }
-            w.setBackgroundColor(siteDark ? Fx.webBgDark(c) : Fx.webBgLight(c));
-        } catch (Throwable ignored) {}
-```
-
-(identical in both Tab.buildWeb and Tab.applyWebDark — the one
-expression the gate pins by count == 2).
-
-THE FLASH REPAINT (BrowserActivity — repaintCanvasNow's expect + the
-canvas's own arm read):
-
-```java
-    protected boolean repaintCanvasNow(Tab t) {
-        try {
-            if (t == null || t.isHome || t.web == null) return false;
-            boolean sd = Tab.resolvedSiteDark(this, t.url == null ? "" : t.url);
-            int expect = sd ? Fx.webBgDark(this) : Fx.webBgLight(this);
-            android.graphics.drawable.Drawable d = t.web.getBackground();
-            if (d instanceof android.graphics.drawable.ColorDrawable
-                    && ((android.graphics.drawable.ColorDrawable) d).getColor()
-                            != expect) {
-                t.applyWebDark(this, t.web);
-                return true;
-            }
-            return false;
-        } catch (Throwable ignored) {
+                com.bolt.browser.util.Diag.log(real, "theme assert host="
+                        + host + " dark=" + (siteDark ? 1 : 0)
+                        + (src == null || src.isEmpty() ? "" : " src=" + src)
+                        + " live=1");
+            } catch (Throwable ignored) {}
+            return true;
+        } catch (Throwable t) {
             return false;
         }
     }
+```
 
-    private boolean canvasIsDark(View w) {
+THE DOOR (BrowserActivity.java — resolve + assert + the verdict-cache
+drop; called at the FOUR doors where drift surfaces):
+
+```java
+    protected void assertWebScheme(WebView w, String url, String src) {
         try {
-            android.graphics.drawable.Drawable d = w == null ? null : w.getBackground();
-            if (d instanceof android.graphics.drawable.ColorDrawable) {
-                return ((android.graphics.drawable.ColorDrawable) d).getColor()
-                        == Fx.webBgDark(this);
+            if (w == null || url == null || !url.startsWith("http")) return;
+            String host = Fx.hostOf(url);
+            boolean sd = com.bolt.browser.core.Tab
+                    .resolvedSiteDark(this, url);
+            if (com.bolt.browser.core.Tab.assertScheme(this, w, sd,
+                    host == null ? "" : host, src)) {
+                dropDarkVerdicts(host);
             }
         } catch (Throwable ignored) {}
-        return false;
     }
 ```
 
-THE SKELETON (addSwitchSkeleton — the bg pair, the title pair, the
-honest diag):
+plus the four call sites (verbatim lines, each with its dated comment
+block in place): `assertWebScheme(t.web, t.url, "site-toggle")` in
+applySiteDarkNow's family loop (BEFORE darkInvertNow/clear — the
+renderer's own flip first); `assertWebScheme(t.web, t.url, "sweep")` in
+sweepWebPrefsAll's live-tab loop; `assertWebScheme(view, url,
+"docstart")` at armCosmeticDocStart's top (PRE-PAINT); and
+`assertWebScheme(view, url, "commit")` at runWebDarkPass's top (the
+belt-and-braces — a LIGHT host's doc-start payload builds empty, so
+that door never fired for the light direction). `dropDarkVerdicts(host)`
+is applySiteDarkNow's own family removal, extracted and shared —
+verdicts measured under the OTHER scheme die with the scheme.
+
+THE STRIP-CLEAR SPLIT (the brief's item 2b — the native-site/off clear
+decision, verbatim):
 
 ```java
-            boolean sd = false;
-            {
-                try { sd = Tab.resolvedSiteDark(this,
-                        t == null ? "" : (t.url == null ? "" : t.url)); }
-                catch (Throwable ignored) {}
-                boolean skinDark = false;
-                try { skinDark = prefs.isDark(); } catch (Throwable ignored) {}
-                try {
-                    if (sd != skinDark) {
-                        boolean wasDark = canvasIsDark(t == null ? null : t.web);
-                        boolean rep = repaintCanvasNow(t);
-                        com.bolt.browser.util.Diag.log(this, "flash canvas="
-                                + (wasDark ? "dark" : "light")
-                                + " page=" + (sd ? "dark" : "light")
-                                + " door=switch skel=1"
-                                + (rep ? " repaint=1" : ""));
+                    if (nativeDark) {
+                        // v1.4.37-beta43 (P3) — THE STRIP, NOT THE CLEAR (the
+                        // brief's law: darkClearJs — which restores the raw
+                        // matchMedia — runs ONLY when the site resolves
+                        // LIGHT; a resolved-dark native site keeps its
+                        // scheme): the cosmetic sheets/classes ride out, the
+                        // darkSchemeJs stub stays armed as the JS-side
+                        // fallback, and the renderer's own scheme (asserted
+                        // at this same door since P1) owns the page. THE
+                        // CORPSE this line killed: github/cricinfo went dark
+                        // at load, the clear restored a LIGHT matchMedia,
+                        // and the site reverted to light seconds later.
+                        view.evaluateJavascript(
+                                MediaHook.darkStripJs(), null);
+                        com.bolt.browser.util.Diag.log(getApplicationContext(),
+                                "dark native-site " + host);
+                    } else {
+                        // v1.4.18 — LIGHT AT COMMIT = INVERT NOW (the
+                        // ask-first hold died here; see the method doc)
+                        darkInvertNow(view, host);
                     }
-                } catch (Throwable ignored) {}
-                sk.setBackgroundColor(sd ? Fx.webBgDark(this) : Fx.webBgLight(this));
-            }
-            ...
-            try {
-                tv.setTextColor(sd ? Fx.webTxtDark(this) : Fx.webTxtLight(this));
-            } catch (Throwable ignored) {
-                tv.setTextColor(Fx.txt(this));
-            }
 ```
 
-THE SNAP-OVERLAY LETTERBOX (addSnapOverlay):
+(the same strip rides the spa-native branch, the cache native-dark
+branch, and darkInvertNow's 2.5 s late-flip pull — four call sites
+total; the FULL darkClearJs — matchMedia restored — now runs only on
+the light-resolved legs: the runWebDarkPass off-clear, applySiteDarkNow's
+OFF half, sweepWebPrefsAll's OFF half, and the two post-clear verify
+sweeps). `MediaHook.darkStripJs()` is darkClearJs's whole body MINUS
+the scheme restore — the sheets (bolt-darkcss/bolt-darkfix/bolt-psfl),
+the dead-hand observer kill, every `__bolt*` class, the sticky inline
+restores, the run flag — WITHOUT `window.matchMedia=window.__boltMM`
+and WITHOUT the `__boltScheme` deletion.
+
+THE HONEST STUB MARKER (MediaHook.darkSchemeJs — the relocation; the
+readbacks' stub= field finally means "the compensating stub is
+WRAPPED"):
 
 ```java
-            {
-                boolean sd = false;
-                try { sd = Tab.resolvedSiteDark(this,
-                        snapTab == null ? "" : (snapTab.url == null ? "" : snapTab.url)); }
-                catch (Throwable ignored) {}
-                boolean skinDark = false;
-                try { skinDark = prefs.isDark(); } catch (Throwable ignored) {}
-                try {
-                    if (sd != skinDark) {
-                        boolean wasDark = canvasIsDark(
-                                snapTab == null ? null : snapTab.web);
-                        boolean rep = repaintCanvasNow(snapTab);
-                        com.bolt.browser.util.Diag.log(this, "flash canvas="
-                                + (wasDark ? "dark" : "light")
-                                + " page=" + (sd ? "dark" : "light")
-                                + " door=switch snap=1"
-                                + (rep ? " repaint=1" : ""));
-                    }
-                } catch (Throwable ignored) {}
-                ov.setBackgroundColor(sd ? Fx.webBgDark(this) : Fx.webBgLight(this));
-            }
+                + "var real=null;try{real=om.call(window,'(prefers-color-scheme: dark)');}catch(e){}"
+                + "if(real&&real.matches)return;"
+                + "try{window.__boltMM=om;}catch(e){}"
+                + "window.matchMedia=function(q){try{"
 ```
 
-THE ONE-DOOR FIX (fixEarlyScrollCanvas) needed no code change: its
-existing `canvas=` print names the PRE-repaint mismatch (canvas= the
-arm it left), which is exactly the honest form; the mismatch itself
-now keys on the new expect (via repaintCanvasNow above).
+(the `window.__boltMM=om` save moved BELOW the real check — a renderer
+that truly reads dark self-disarms with the marker ABSENT: stub=0,
+`theme commit ... dark=1 renderer=1 stub=0` is the GREEN line; the
+torn-page class renderer=0 stub=1 keeps its old meaning).
 
 ## (3) THE RED->GREEN PROBE OUTPUT
 
-**RED — the beta41 tree** (git worktree at tag v1.4.37-beta41, the
+**RED — the beta42 tree** (git worktree at tag v1.4.37-beta42, the
 gate + probe copied in, shared GRADLE_USER_HOME):
 
-1. The gate (`python3 scripts/test_v1462.py`): **15 legs FAIL** —
-   `Fx.webBgLight exists...`, `the text pair exists...`, `Tab's canvas
-   lines paint the PAGE-RESOLVED pair...`, `BOTH canvas paint sites
-   ride the pair`, `the theme-aware webBg light arm is RETIRED...`,
-   `repaintCanvasNow expects the page-resolved pair`, `canvasIsDark
-   exists`, `canvasIsDark compares against the dark arm`, `the
-   missing-snap skeleton paints the pair`, `the snap overlay's
-   letterbox bars paint the pair`, `the skeleton title rides the
-   pair's own text arm`, `the flash lines read the canvas's ACTUAL
-   arm`, `both door=switch flash lines print canvas= from the canvas
-   itself`, `versionCode 189`, `versionName "1.4.37-beta42"` —
-   exit 1.
-2. The probe (Robolectric CanvasPairTest): **cannot compile** —
-   `error: cannot find symbol` ×4: `method webBgLight(Context)` ×2,
-   `method webTxtDark(Context)`, `method webTxtLight(Context)` — the
-   method-level RED (the arms do not exist on the beta41 tree).
+1. The gate (`python3 scripts/test_v1463.py`): **16 legs FAIL** — the
+   overlays (2), the theme leg (3), the four assert doors (7), the
+   strip-clear split (3 — darkStripJs absent, the four branches still
+   on the full clear), the honest stub marker (1), and the version
+   pins (2) — exit 1.
+2. The probe (Robolectric SchemeThemeTest, the assertScheme legs
+   trimmed for compilability): **2 flag legs FAIL** —
+   `schemeContext_themeFlagTracksTheScheme` and
+   `bornWebView_carriesTheSchemeThemeFlag` both die on
+   `assertFalse(lightFlag(Tab.nightCfgContext(app, true)))` — the
+   derived context resolves the APP theme on that tree (isLightTheme
+   true: the corpse's own state, the exact value the renderer read).
+3. The full probe on that tree cannot even compile —
+   `error: cannot find symbol ... assertScheme(...)` — the
+   method-level RED.
 
-**GREEN — this tree (the release run itself)**: the full 103-rung gate
-ladder `ALL GREEN` (release.sh output, above) + the Robolectric suite
-`90 tests / 0 failures / 3 skipped` (the skips are the readback legs'
-honest Assume — below).
-
-**THE HONEST ENVIRONMENTAL NOTE (the instrument's limit, verified this
-round — the beta41 narrative's "readback" correction):** this
-sandbox's Robolectric NEVER materializes WebView backgrounds — a plain
-`new WebView(app)` + `setBackgroundColor(0xFFABCDEF)` returns
-`getBackground()==null`, on BOTH trees and at BOTH @Config sdk=34 and
-sdk=29 (a ShadowView quirk of the local android-all; no test in the
-suite ever read a View background before, so it never surfaced — a
-plain `View` DOES materialize, the quirk is WebView-specific). The
-probe's readback legs (`darkSkin_lightHost_bornLightCanvas`,
-`darkSkin_siteDarkOverride_bornDarkCanvas`,
-`lightSkin_siteDarkOverride_bornDarkCanvas`) therefore ride
-`Assume.assumeTrue(backgroundsMaterialize(...))` — they SKIP here and
-run where backgrounds materialize; the DEVICE's flash lines are the
-readback's ground truth. (Consequence for the record: the beta41
-HANDBACK's "RED expected:<16> but was:<32>" probe rode the CONTEXT
-read — unaffected; only background READBACK is dead in this sandbox.)
-
-**The always-on legs that DO run green here**: `pairTable_perSkin`
-(the six skins' light/dark arms + webBg==webBgDark under a dark skin —
-the corpse's own value shape), `textPair_perSkin`,
-`resolver_darkSkin_lightHost_resolvesLight` (the paint's site-dark
-input under the exact TDS posture: dark skin, no override => light;
-the per-site override => dark).
+**GREEN — this tree (the release run itself)**: the FULL 104-rung
+gate ladder `ALL GREEN` (release.sh output, above, through
+`test_v1463.py` — the smoke + suite legs inside the run) + the
+Robolectric suite **93 tests / 0 failures / 3 skipped** (the skips are
+beta42's CanvasPairTest readback legs' honest Assume — this sandbox's
+Robolectric never materializes WebView backgrounds; the three NEW
+SchemeThemeTest legs — the scheme-context flag readback, the born
+WebView's flag, the live assert + idempotence — all run, all green,
+zero skips).
 
 ## (4) THE ACCEPTANCE + THE PROVING DIAG LINES
 
-**GREEN (the brief's acceptance, on device, dark Bolt UI +
-thedailystar.net):**
+**GREEN (the brief's acceptance, on device):**
 
-- the visible: the article LIGHT and readable, NO dark canvas behind
-  it, NO black rectangle while scrolling/switching, NO dark letterbox
-  bars framing the switch snapshot, NO dark skeleton on a missing snap.
-- the proving lines (the user's next DevLog export):
-  - `flash canvas=light page=light door=switch snap=1` (or the line
-    not firing at all) — canvas=light page=light is the GREEN form;
-    a `canvas=dark page=light ... repaint=1` would name a stale dark
-    canvas that was JUST repainted (the regression detector).
-  - beta41's own stack still agreeing light: `theme arm host=...
-    dark=0 renderer=0`, `theme commit host=... dark=0 renderer=0
-    stub=0`, `lightresidue n=0 ... cause=site skin=1`,
-    `webview= door=construct scheme=day renderer=0
-    algdark_supported=1` (all four ride unchanged — pinned by
-    test_v1462 section F).
+- github/cricinfo under per-site dark (or the global engine): the
+  site's OWN dark activates and STAYS — no revert after seconds. The
+  proving lines (the user's next DevLog export):
+  - `theme commit host=github.com dark=1 renderer=1 stub=0` — the
+    stable line (was `dark=1 renderer=0 stub=1` → `stub=0` → revert);
+    the same for cricinfo. The pair must NOT flip 1->0 over the
+    session (the brief's "no 1->0 flip, no revert").
+  - `dark native-site github.com` (or `dark commit-pass ... (cache
+    native-dark)`) now rides the STRIP — the stub is not restored, and
+    with renderer=1 the page never needed it.
+- The per-site dark toggle / the global flip applies LIVE — no manual
+  refresh. The proving line at the toggle moment:
+  `theme assert host=github.com dark=1 src=site-toggle live=1` (the
+  toggle ALWAYS fires it — the resolved state changed, the born scheme
+  disagreed, the base re-swapped); the global flip fires
+  `src=sweep` per live tab.
+- A day-born WebView loading a dark host after a toggle (the old
+  "refresh needed" corpse's own load): `theme assert host=...
+  dark=1 src=docstart live=1` (pre-paint) — or `src=commit` for the
+  light direction (a light host's doc-start payload builds empty).
 
 **NO-REGRESSION legs (the brief's own):**
 
-- a per-site-dark / native-dark site (e.g. github.com under its
-  native dark): still DARK — `scheme=night renderer=1` +
-  `theme commit ... renderer=1`; its canvas stays the dark arm
-  (pinned by CanvasPairTest's siteDark legs + the light-skin reverse
-  leg: a dark-resolved site under a LIGHT skin keeps the dark canvas —
-  the v1.4.17 white-flash law, never bleached).
-- the dark UI chrome (bars, menus, dialogs, the error/crash pages)
-  UNCHANGED — they are chrome, not page stand-ins, and were
-  deliberately left on the skin's own colors (the round's scope line:
-  the canvas pair touched ONLY surfaces that stand in for a PAGE).
+- TDS light-under-dark-UI stays exactly as beta41/42 fixed it: the
+  whole frozen stack — `theme commit host=www.thedailystar.net dark=0
+  renderer=0 stub=0`, `lightresidue n=0 ... cause=site skin=1`,
+  `flash canvas=light page=light door=switch snap=1` (pinned by
+  test_v1463 section G + the beta41/42 gates).
+- A dark-resolved site keeps its DARK canvas (the beta42 pair law —
+  untouched; pinned by the canvas count == 2 leg).
+- The dark UI chrome unchanged (the overlays parent the manifest base;
+  the flag is the ONLY delta — the WebView's own dialogs render
+  exactly as before).
+- The algorithmic darkener stays OPTED OUT (the v1.3.91 law survives —
+  `if (algDarkeningSupported()) setAlgorithmicDarkeningAllowed(false)`
+  untouched; this round only tells the page the truth via the theme
+  flag, and by the platform's own contract content that defines its
+  own dark styles is never algorithmically darkened).
 
 **THE FIELD RE-TEST LIST (one pass over the next log decides FIXED vs
-STILL OPEN):** TDS under dark UI (the lines above), one per-site-dark
-site (the no-regression leg), one native-dark site (ditto), a cold
-restore into a light page (the skeleton leg — the title must be
-readable on the light stand-in), a mid-load scroll (the early-scroll
-leg — `door=early-scroll repaint=1` may appear ONCE as the stale
-beta41-era canvases flush out of the pool; it must not recur on the
-second pass), Settings → Save diagnostics (.txt) (unchanged, still
-rides).
+STILL OPEN):** github + cricinfo under dark (the `theme commit
+dark=1 renderer=1 stub=0` stable lines + no revert), ONE per-site dark
+toggle watched live (the `theme assert ... src=site-toggle live=1`
+line + the site darkening without refresh), the global dark-web flip
+(`src=sweep` lines + every live tab applying), TDS under dark UI (the
+frozen light stack unchanged), Settings -> Save diagnostics (.txt)
+(unchanged, still rides).
+
+**THE DISAGREEMENT, on the record (the brief's "uiMode" framing vs
+the mechanism that actually works):** the renderer's
+prefers-color-scheme NEVER followed the uiMode night bit — not at
+construction, not ever (the smoking gun in the beta42 log: a
+NIGHT-BORN construct committing `renderer=0` 0.6 s later). It follows
+the THEME's `android:isLightTheme` attribute (the Android docs' own
+law; Bolt's own v1.3.81 skin matrix already knew it). The fix rides
+the theme flag; the uiMode stays as the honest read-back +
+belt-and-braces. The next round's brain must not chase uiMode ghosts.

@@ -2702,3 +2702,129 @@ flash lines decide FIXED vs STILL OPEN honestly; CARRIED: the uBO
 follow-ups (json-prune, SWITCHES, $csp), the perf long tail (the
 beam-size trim, the sheet-snapshot walk), the QoL candidates (the
 command palette, ask-this-page).
+
+## THE beta43 HANDBACK (2026-12-16 — THE DARK-MODE-STICKS ROUND;
+versionCode 190 / "1.4.37-beta43"; commits 5b92d98 + e76fa5a, the tag
+v1.4.37-beta43 at e76fa5a; HANDBACK.md rewritten at the repo root with
+the four fixed sections + the verbatim final code)
+
+THE ROUND'S HEADLINE: the user's beta42 re-test read "this one was a
+good update" (the canvas round landed — flash canvas=light page=light
+in the log) but named the next corpse in their own words: github and
+cricinfo "become dark properly but then change back after few seconds
+to light mode", and "the effect changes need website refresh to
+activate properly. I would prefer not having to refresh." THE ROOT,
+verified against the live tree + the field log + the Android docs
+before any edit: the renderer's prefers-color-scheme NEVER followed
+the night uiMode the beta35-42 construction armed — it follows the
+THEME's android:isLightTheme attribute (the platform docs' own law:
+unspecified => light, and every createConfigurationContext context
+resolves the APP theme), so the renderer read LIGHT on every WebView
+the app ever built — the smoking gun being the beta42 log's own
+NIGHT-BORN google construct (theme arm renderer=1 + webview=
+door=construct scheme=night renderer=1) committing renderer=0 0.6 s
+later. With the renderer always light, the darkSchemeJs stub was the
+only dark half a page ever saw, and every dark-side clear branch
+(native-site, spa-native, cache-native, late-flip) killed it — the
+revert. THE LAW this round leaves behind: THE RENDERER'S SCHEME FOLLOWS
+THE THEME FLAG, AND THE THEME FLAG FOLLOWS THE PAGE —
+Theme.Bolt.WebScheme.Dark (isLightTheme=false) on every resolved-dark
+WebView context, .Light on every resolved-light one, re-asserted LIVE
+at the four doors where drift surfaces (the site toggle, the global
+sweep, the doc-start arm pre-paint, the commit pass) — no manual
+refresh, no torn loads.
+
+THE REVIEW VERDICT ON THE BRAIN'S BRIEF (one disagreement, evidence on
+the record): the brief's diagnosis ("the WebView renderer's
+prefers-color-scheme does not stably equal resolvedSiteDark"; "the
+compensating darkSchemeJs stub is cleared for resolved-dark native
+sites"; "uiMode is only set at construction so toggling need a manual
+refresh") was DIRECTIONALLY right and the fix list (live tracking at
+the toggle + flip doors; renderer=1 for resolved-dark with no stub
+reliance; darkClearJs only for resolved-light; the commit-line diag
+stability) landed essentially as written. The one disagreement: the
+brief's mechanism framing ("make the renderer uiMode track") was
+wronger than it knew — the uiMode NEVER reached the renderer at all
+(the beta35-42 construction was a no-op for prefers-color-scheme), and
+the beta41 SchemeContextTest had pinned the CONTEXT CONFIGURATION's
+night bit, which is real but irrelevant to the renderer's scheme. The
+fix therefore rides a pair of isLightTheme-flagged theme overlays on
+every WebView context (parented on the manifest base so the WebView's
+own dialogs are unchanged — the flag is the only delta), with the
+uiMode kept as the honest read-back the assert door trusts. THE
+NARRATIVE CORRECTION, on the record: the beta40 "raw-swap re-flip"
+was the SAME mechanism misread — the raw dark-SKINNED activity theme
+carries isLightTheme=false (Bolt's own v1.3.81 law; every skin sets it),
+and THAT is what flipped the renderer on 158/159; the beta40 "fix"
+(wrapping the base swap in nightCfgContext) silenced the flip by
+hiding the theme, not by carrying the right bit. The beta41/42 eras
+were therefore "correct by accident" in the light direction (the
+derived context's app theme reads light for light-resolved sites) and
+"blind in the dark direction" (nothing could ever make a dark site's
+renderer read dark).
+
+THE ROUND'S LEGS (one bug, five sites): the overlays + the theme leg
+inside nightCfgContext (every construction/take/popup/container
+context carries the flag); Tab.assertScheme + the four assert doors
+(applySiteDarkNow / sweepWebPrefsAll / armCosmeticDocStart pre-paint /
+runWebDarkPass) with dropDarkVerdicts extracted (verdicts measured
+under the other scheme die with it); THE STRIP-CLEAR SPLIT (the
+brief's own law — darkStripJs = the cosmetic clear WITHOUT the
+matchMedia restore, riding the four dark-side branches; the full
+darkClearJs only on the light-resolved legs — this is the exact line
+that killed github/cricinfo); THE HONEST STUB MARKER (darkSchemeJs
+saves __boltMM only after the real check — stub= names the WRAPPED
+state; the GREEN commit line for a dark site is dark=1 renderer=1
+stub=0); the Robolectric SchemeThemeTest instrument (the scheme
+context's THEME resolves the flag, the born WebView's base carries it,
+the live assert flips it idempotently — RED on the beta42 tree in both
+senses: the two flag legs fail AND the full probe cannot compile
+assertScheme; on this tree 93/0/3 with zero skips on the new legs).
+
+THE GATE-FIX LED (the standing pattern, dated notes in-file): v1390's
+versionCode band regex joined the 190s (the 140-189 band ended at
+189 — beta43 = 190 needed the new band); v1394's
+darkProbeJs->darkInvertNow window widened 900->2000 (the beta43 dated
+comment block in the native-site branch pushed the pinned call past
+the old edge — the law unchanged). The repin sweep (repin_gates_1463,
+the 1461/1462/self exclusion window) re-pointed 128 files
+189/beta42 -> 190/beta43 and slid the About-changelog pins one slot
+(beta43 at [0]). THE ROUND'S OWN SANDBOX CORPSE: the recycled sandbox
+left .gradle-home's transform metadata corrupted ("Could not read
+workspace metadata from .../transforms/.../metadata.bin") — the fix
+was deleting caches/8.9/transforms + workerMain (they re-seed); and
+BACKUP-INDEX.md itself was truncated by a tangled inline edit mid-round
+and rebuilt fresh (the bundles were all intact; the note rides at the
+top of the rebuilt file).
+
+PUBLISHED: ids 485051038 (SOURCE) + 485051363 (RELEASES),
+prerelease=true on BOTH (the PATCH leg's clean ride), APK 2,633,332 B
+md5 57df6199450989e782fd76677cd165d4, download-back + anonymous live
+verified on BOTH, /latest v1.4.36 on BOTH (checked after publish), cert
+bcd57eb4…8ae4 (keytool-verified BEFORE signing; the working store
+password remains the OLD value — the rotated one still fails keytool).
+
+THE DIAG COVERAGE MAP (the beta43 row):
+| the corpse class | the line that decides it | the state |
+| --- | --- | --- |
+| the dark-site revert (github/cricinfo: dark at load, light seconds later) + the toggle/flip that needs a refresh | `theme commit host= dark= renderer= stub=` (the stable form: dark=1 renderer=1 stub=0 for a dark site, dark=0 renderer=0 stub=0 for light — no 1->0 flip over the session) + `theme assert host= dark= src=site-toggle|sweep|docstart|commit live=1` (the correction record — a toggle ALWAYS fires; a healthy load never does) | the renderer's scheme now rides the theme flag the renderer actually reads, re-asserted live at the four drift doors; the dark-side clears strip Bolt's own paint and never touch the page's scheme |
+| (the standing rows ride unchanged: the dark-canvas pair, the renderer-scheme leak's light direction, the popup door, the memory-kill, the tunnel form, the download total, the blob save, the switch flash, the container clone, the voice lane, the tester score, the session audit) | | |
+
+THE beta43 FIELD RE-TEST (the acceptance list): github + cricinfo
+under dark (the dark=1 renderer=1 stub=0 stable lines + no revert), one
+per-site dark toggle watched live (the src=site-toggle live=1 line +
+the site darkening WITHOUT refresh), the global dark-web flip
+(src=sweep + every live tab applying), TDS under dark UI (the frozen
+light stack unchanged — beta41/42's crown jewels), Settings -> Save
+diagnostics (.txt) (unchanged).
+
+PLANS / CANDIDATES FOR THE NEXT ROUND (carried): the MQL change-event
+dispatch leg if some stubborn SPA still needs a nudge to re-read its
+theme after a live flip (the registry of stub-issued MQLs + a flip
+function that fires change events — the standard dark-mode-extension
+technique; only if the field still shows a lazy flip); the P7
+streaming tier if the field still says latency; the P6 ladder's next
+rungs; the P8 legs from the NEXT log's fail[service::row url=] rows;
+the uBO follow-ups (json-prune, SWITCHES, $csp), the perf long tail
+(the beam-size trim, the sheet-snapshot walk), the QoL candidates (the
+command palette, ask-this-page).
