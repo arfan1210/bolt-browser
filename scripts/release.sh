@@ -1446,6 +1446,14 @@ fi
 # product's whole premise. 6,000,000 B is the hard ceiling (a little
 # under the user's stated 5-6 MB range); anything heavier needs an
 # on-demand architecture, not a bigger APK.
+# v1.4.37-beta40 — THE RESUME DERIVATION (the stage-stamp gap): a run
+# that stamped `build` then died mid-tag (this round's own corpse: the
+# local-main ref was missing after the fresh clone) resumes PAST the
+# build block — APK was set only inside it. Re-derive the built path so
+# the size law and every later phase still read the artifact.
+if [ $REPUBLISH -eq 0 ]; then
+  APK="${APK:-$REPO_DIR/app/build/outputs/apk/release/app-release.apk}"
+fi
 SIZE=$(stat -c%s "$APK")
 # v1.4.37-beta22 (2026-12-12): THE 3,000,000 B LAW — the maintainer's
 # "around 3 MB was tolerable". The six big lists left the APK (on-demand
