@@ -262,7 +262,12 @@ try:
     except Exception:
         need(True, "a wrong passphrase fails the GCM tag (importEncrypted's "
                    "-1 law)")
-except ImportError:
+except ImportError as _ie:
+    import sys as _sys
+    import os as _os2
+    print("CRYPTO-IMPORT-DEBUG:", repr(_ie), "python:", _sys.executable,
+          "PATH:", _os2.environ.get("PATH", "")[:260],
+          "cwd-args:", _sys.argv[:1], file=_sys.stderr)
     need(False, "the cryptography primitive probe needs the python "
                 "cryptography package")
 
