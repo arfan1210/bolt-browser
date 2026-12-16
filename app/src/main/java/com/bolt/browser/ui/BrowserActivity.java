@@ -7564,6 +7564,16 @@ public class BrowserActivity extends AppCompatActivity {
             // re-add replaces the phoenix bridge on the NEXT page load; until
             // then the phoenix bridge keeps forwarding media events (it
             // routes through the static service entry, instance-safe).
+            // v1.4.37-beta40 (P6) — THE MANAGER RETRY AFTER CONSTRUCTION (the
+            // brief's leg 1, the ordering law): the per-profile
+            // CookieManager may materialize only AFTER a WebView attaches to
+            // the profile (setProfile) — the open-time probe ran on a HOME
+            // tab with no WebView. The first construction moment retries
+            // the manager probe; the verdict line names which leg won
+            // (container clone=manager|db|inject).
+            if (t.profileId > 0) {
+                try { retryContainerManagerClone(t.profileId); } catch (Throwable ignored) {}
+            }
             if (w.getContext() != this) {
                 try { w.setWebViewClient(new BoltClient()); } catch (Throwable ignored) {}
                 try { w.setWebChromeClient(new BoltChrome()); } catch (Throwable ignored) {}
@@ -8035,36 +8045,20 @@ public class BrowserActivity extends AppCompatActivity {
             int copied = 0;
             String verdict = "ok";
             try {
-                // 1. the visited-host set: every live tab's url + its
-                // back-forward list entries (base domains only)
-                java.util.HashSet<String> hosts = new java.util.HashSet<>();
-                try {
-                    synchronized (tm.tabs) {
-                        for (int i = 0; i < tm.tabs.size(); i++) {
-                            Tab t = tm.tabs.get(i);
-                            if (t == null || t.url == null) continue;
-                            hosts.add(Fx.hostOf(t.url));
-                            if (t.web != null) {
-                                try {
-                                    android.webkit.WebBackForwardList hl =
-                                            t.web.copyBackForwardList();
-                                    for (int k = 0; k < hl.getSize(); k++) {
-                                        android.webkit.WebHistoryItem it =
-                                                hl.getItemAtIndex(k);
-                                        if (it != null) hosts.add(Fx.hostOf(it.getUrl()));
-                                    }
-                                } catch (Throwable ignored) {}
-                            }
-                        }
-                    }
-                } catch (Throwable ignored) {}
-                hosts.remove(null); hosts.remove("");
-                // 2. the container's OWN cookie manager (the per-profile
+                // v1.4.37-beta40 (P6) — the visited-host walk lives in the
+                // SHARED copy loop (copyCookiesToJar) now: the open-time
+                // clone and the construction-time retry walk the same
+                // honest set — one loop, one truth.
+                // 1. the container's OWN cookie manager (the per-profile
                 //    API the vendored androidx.webkit 1.14 carries).
                 //    getOrCreate: a container tab opened on HOME has not
                 //    built its WebView yet (no setProfile run) — the
                 //    clone itself creates the named profile; the later
                 //    container WebView attaches to the SAME one by name.
+                //    v1.4.37-beta40 (P6): the construction-time RETRY
+                //    (retryContainerManagerClone) now exists for the
+                //    materialization hypothesis; this open-time probe
+                //    stays as the FIRST attempt.
                 android.webkit.CookieManager dst = null;
                 try {
                     androidx.webkit.ProfileStore ps =
@@ -8094,29 +8088,10 @@ public class BrowserActivity extends AppCompatActivity {
                     }
                 }
                 else {
-                    // 3. the clone: read the default jar per host, write into
-                    //    the container's own jar (getCookie answers the cookie
-                    //    header line; setCookie plants it for the host)
-                    android.webkit.CookieManager src =
-                            android.webkit.CookieManager.getInstance();
-                    for (String h : hosts) {
-                        try {
-                            if (h == null || h.isEmpty()) continue;
-                            String base = Fx.baseDomain(h);
-                            for (String hh : new String[]{h, base}) {
-                                if (hh == null || hh.isEmpty()) continue;
-                                String cookies = src.getCookie("https://" + hh + "/");
-                                if (cookies == null || cookies.isEmpty()) continue;
-                                for (String c : cookies.split(";")) {
-                                    String one = c.trim();
-                                    if (one.isEmpty()) continue;
-                                    dst.setCookie("https://" + hh + "/", one);
-                                    copied++;
-                                }
-                            }
-                        } catch (Throwable ignored) {}
-                    }
-                    try { dst.flush(); } catch (Throwable ignored) {}
+                    // 3. the clone: the shared copy loop (the visited-host
+                    //    set against the default jar, written into the
+                    //    container's own jar)
+                    copied = copyCookiesToJar(dst);
                     verdict = "ok";
                 }
             } catch (Throwable t) { verdict = "threw"; }
@@ -8140,6 +8115,57 @@ public class BrowserActivity extends AppCompatActivity {
                 } catch (Throwable ignored) {}
             });
         }, "bolt-cookie-clone").start();
+    }
+
+    /** v1.4.37-beta40 (P6) — THE SHARED COPY LOOP: the visited-host set
+     *  (every live tab's url + back-forward base domains) walked against
+     *  the default jar, each cookie line written into [dst]. Returns the
+     *  copied count. Used by the open-time clone AND the
+     *  construction-retry — one loop, one truth. */
+    protected int copyCookiesToJar(android.webkit.CookieManager dst) {
+        int copied = 0;
+        java.util.HashSet<String> hosts = new java.util.HashSet<>();
+        try {
+            synchronized (tm.tabs) {
+                for (int i = 0; i < tm.tabs.size(); i++) {
+                    Tab t = tm.tabs.get(i);
+                    if (t == null || t.url == null) continue;
+                    hosts.add(Fx.hostOf(t.url));
+                    if (t.web != null) {
+                        try {
+                            android.webkit.WebBackForwardList hl =
+                                    t.web.copyBackForwardList();
+                            for (int k = 0; k < hl.getSize(); k++) {
+                                android.webkit.WebHistoryItem it =
+                                        hl.getItemAtIndex(k);
+                                if (it != null) hosts.add(Fx.hostOf(it.getUrl()));
+                            }
+                        } catch (Throwable ignored) {}
+                    }
+                }
+            }
+        } catch (Throwable ignored) {}
+        hosts.remove(null); hosts.remove("");
+        android.webkit.CookieManager src = android.webkit.CookieManager.getInstance();
+        for (String h : hosts) {
+            try {
+                if (h == null || h.isEmpty()) continue;
+                String base = Fx.baseDomain(h);
+                for (String hh : new String[]{h, base}) {
+                    if (hh == null || hh.isEmpty()) continue;
+                    String cookies = src.getCookie("https://" + hh + "/");
+                    if (cookies == null || cookies.isEmpty()) continue;
+                    for (String c : cookies.split(";")) {
+                        String one = c.trim();
+                        if (one.isEmpty()) continue;
+                        dst.setCookie("https://" + hh + "/", one);
+                        copied++;
+                    }
+                }
+            } catch (Throwable ignored) {}
+        }
+        try { dst.flush(); } catch (Throwable ignored) {}
+        return copied;
     }
 
     // v1.4.37-beta38 (P3) — containers whose per-profile CookieManager was
@@ -8235,6 +8261,50 @@ public class BrowserActivity extends AppCompatActivity {
             });
         } catch (Throwable ignored) {}
     }
+
+    /** v1.4.37-beta40 (P6) — THE CONSTRUCTION-TIME MANAGER RETRY (the
+     *  brief's leg 1, the ordering law: construct the container WebView
+     *  FIRST (setProfile), THEN ProfileStore.getProfile(name)
+     *  .getCookieManager()): the open-time clone probed the manager on a
+     *  HOME tab with NO WebView attached; the profile's manager may
+     *  materialize only after a WebView instantiates the profile. This
+     *  retry runs at the FIRST construction moment; the verdict line
+     *  carries the brief's shape (container clone=manager cookies=N
+     *  httponly=-) — getCookie cannot count HttpOnly (that's the API's
+     *  own limit; the db-clone leg is the one that carries them, and the
+     *  inject leg's httponly= number is the survivor delta). A null
+     *  manager here confirms the WebView build's own wall and the
+     *  inject fallback stays armed. */
+    protected void retryContainerManagerClone(final int n) {
+        final String profileName = "bolt-container-" + n;
+        new Thread(() -> {
+            int copied = 0;
+            String verdict;
+            try {
+                androidx.webkit.ProfileStore ps =
+                        androidx.webkit.ProfileStore.getInstance();
+                androidx.webkit.Profile prof = ps == null
+                        ? null : ps.getProfile(profileName);
+                android.webkit.CookieManager dst =
+                        prof == null ? null : prof.getCookieManager();
+                if (dst == null) {
+                    verdict = "no-profile-cookie-manager";
+                } else {
+                    copied = copyCookiesToJar(dst);
+                    verdict = "manager";
+                }
+            } catch (Throwable t) { verdict = "threw"; }
+            final int n2 = copied;
+            final String v2 = verdict;
+            ui.post(() -> {
+                try {
+                    com.bolt.browser.util.Diag.log(this, "container clone=" + v2
+                            + " cookies=" + n2 + " httponly=- retry=1");
+                } catch (Throwable ignored) {}
+            });
+        }, "bolt-clone-retry").start();
+    }
+
 
     /** v1.4.37-beta34 (P4) — THE EXIT: the pair container unmounts, both
      *  panes' views detach (both TABS stay alive — the bottom half keeps

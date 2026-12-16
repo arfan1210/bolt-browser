@@ -21,6 +21,8 @@ import com.bolt.browser.util.WebAuthnHelper;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.File;
+
 /** One browser tab: WebView wrapper + meta. */
 public class Tab {
     public WebView web;
@@ -1105,11 +1107,29 @@ public class Tab {
      *  law too (the raw-swap re-flip refuted on WebView 158/159 — see
      *  newSchemeWeb's own note) and the container's construction line
      *  joins the webview= scheme-line shape with its renderer bit.
+     *  v1.4.37-beta40 (P6) — THE FILE-LEVEL COOKIE-DB CLONE (the HttpOnly
+     *  wall's leg 2, the brief's ordered ladder): BEFORE this WebView
+     *  constructs, the default profile's Cookies SQLite DB is copied into
+     *  the named profile's data dir — a FILE copy carries HttpOnly cookies
+     *  that no CookieManager API can clone (the inject fallback's wall).
+     *  First-time gate: only when the destination never had a Cookies DB
+     *  (a live Chromium's DB is never overwritten). The layouts are probed
+     *  (the named-profile dir layout is WebView-build-dependent — the
+     *  clone verdict names what it found); the OSCrypt key question
+     *  (whether the container profile decrypts the copied values) is the
+     *  DEVICE's to answer — the field log decides via this line + the
+     *  re-login behavior.
      *  Returns null on ANY failure (the caller degrades to the default
      *  jar — the tab still browses, it just shares cookies). */
     public static WebView createContainerWeb(Context c, int n, boolean night) {
         try {
             String name = "bolt-container-" + n;
+            try {
+                int files = cloneDefaultCookieDb(c, name);
+                if (files > 0) {
+                    com.bolt.browser.util.Diag.log(c, "container clone=db files=" + files);
+                }
+            } catch (Throwable ignored) {}
             MutableContextWrapper wctx =
                     new MutableContextWrapper(nightCfgContext(c, night));
             WebView w = new WebView(wctx);
@@ -1127,6 +1147,83 @@ public class Tab {
                         + t.getClass().getSimpleName());
             } catch (Throwable ignored) {}
             return null;
+        }
+    }
+
+    /** v1.4.37-beta40 (P6) — THE FILE-LEVEL COOKIE-DB CLONE (the brief's
+     *  leg 2): copy the default profile's Cookies SQLite DB (+ its
+     *  journal/wal/shm siblings) into the named profile's data dir BEFORE
+     *  the container WebView constructs. A file copy carries HttpOnly
+     *  cookies that no CookieManager API can clone. THE GATES: (a) the
+     *  destination never had a Cookies DB (a live Chromium's DB is never
+     *  overwritten); (b) the source must exist (the default profile's own
+     *  Cookies). THE LAYOUTS are probed — the named-profile dir layout is
+     *  WebView-build-dependent, so both the Profiles/<name> shape and the
+     *  <name> shape get the copy (each gated on its own first-time rule;
+     *  whichever this build actually reads gets the DB, the other is
+     *  inert). THE HONEST LIMIT: whether the container profile's OSCrypt
+     *  decrypts the copied values is the DEVICE's question — the diag
+     *  line (container clone=db files=N) + the field's re-login behavior
+     *  decide it; a wrong-key copy is silently dropped by Chromium (never
+     *  a crash). Returns the file count copied (0 = nothing to clone). */
+    public static int cloneDefaultCookieDb(Context c, String profileName) {
+        try {
+            File dataRoot = c.getFilesDir().getParentFile();
+            if (dataRoot == null) return 0;
+            File wv = new File(dataRoot, "app_webview");
+            if (!wv.isDirectory()) return 0;
+            // the SOURCE: the default profile's Cookies (the single-profile
+            // layout app_webview/Cookies and the Default/ layout both ride)
+            File src = null;
+            for (File cand : new File[]{new File(wv, "Cookies"),
+                    new File(wv, "Default/Cookies")}) {
+                if (cand.isFile() && cand.length() > 0) { src = cand; break; }
+            }
+            if (src == null) return 0;
+            String[] tails = {"", "-journal", "-wal", "-shm"};
+            // the DESTINATIONS: the named-profile dir shapes this WebView
+            // build might use; each gated on its own first-time rule
+            java.util.ArrayList<File> dests = new java.util.ArrayList<>();
+            File profiles = new File(wv, "Profiles");
+            if (profiles.isDirectory()) dests.add(new File(profiles, profileName));
+            dests.add(new File(wv, profileName));   // the flat shape
+            int copied = 0;
+            for (File destRoot : dests) {
+                File dest = new File(destRoot, "Cookies");
+                if (dest.exists()) continue;         // never overwrite a live DB
+                if (!destRoot.exists()) {
+                    try { destRoot.mkdirs(); } catch (Throwable ignored) {}
+                }
+                if (!destRoot.isDirectory()) continue;
+                for (String t : tails) {
+                    File s = new File(src.getParent(), "Cookies" + t);
+                    if (!s.isFile()) continue;
+                    File d = new File(destRoot, "Cookies" + t);
+                    try {
+                        java.nio.file.Files.copy(s.toPath(), d.toPath(),
+                                java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                        copied++;
+                    } catch (Throwable ignored) {}
+                }
+                // the Default/ sub-layout the profile may also read
+                File dflt = new File(destRoot, "Default");
+                File dest2 = new File(dflt, "Cookies");
+                if (!dest2.exists() && dflt.isDirectory()) {
+                    for (String t : tails) {
+                        File s = new File(src.getParent(), "Cookies" + t);
+                        if (!s.isFile()) continue;
+                        try {
+                            java.nio.file.Files.copy(s.toPath(),
+                                    new File(dflt, "Cookies" + t).toPath(),
+                                    java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                            copied++;
+                        } catch (Throwable ignored) {}
+                    }
+                }
+            }
+            return copied;
+        } catch (Throwable t) {
+            return 0;
         }
     }
 

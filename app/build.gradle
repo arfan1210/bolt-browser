@@ -501,7 +501,7 @@ dependencies {
     // v1.3.20: WebAuthn/passkeys in WebView — setWebAuthenticationSupport(
     // WEB_AUTHENTICATION_SUPPORT_FOR_BROWSER). 1.12.0 is the API floor; every
     // newer stable works.
-    implementation 'androidx.webkit:webkit:1.14.0'
+    implementation 'androidx.webkit:webkit:1.15.0'
     // v1.3.32: QR decode/encode for the authenticator's Google-transfer
     // flow (screenshot import + per-account export QR). Pure-Java core
     // module only — no camera, no Activity, ~500 KB.

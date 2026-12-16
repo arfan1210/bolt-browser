@@ -481,10 +481,39 @@ need("Tab.resolvedSiteDark(this," in _ovdef[:2000]
      "the overlay + skeleton paint the DESTINATION page's resolved bg (the "
      "beta39 law, kept)")
 
+print("H. THE CONTAINER CLONE LADDER (the HttpOnly wall)")
+GRADLE = rd("app/build.gradle")
+need("cloneDefaultCookieDb(Context c, String profileName)" in TJ,
+     "the file-level cookie-DB clone exists (leg 2)")
+db_call = TJ.split("public static WebView createContainerWeb")[1][:900]
+need("cloneDefaultCookieDb(c, name)" in db_call
+     and db_call.index("cloneDefaultCookieDb") < db_call.index("new WebView(wctx)"),
+     "the DB clone runs BEFORE the container WebView constructs (the "
+     "profile's Chromium adopts the copied DB at startup)")
+need("dest.exists()) continue;         // never overwrite a live DB" in TJ,
+     "the first-time gate (a live Chromium's DB is never overwritten)")
+need('"container clone=db files="' in TJ,
+     "the db verdict line: container clone=db files=N")
+need("retryContainerManagerClone(final int n)" in BA
+     and "retryContainerManagerClone(t.profileId)" in BA,
+     "the construction-time manager retry (leg 1, the ordering law: "
+     "construct the WebView FIRST, then getCookieManager)")
+need("copyCookiesToJar(android.webkit.CookieManager dst)" in BA
+     and "copied = copyCookiesToJar(dst);" in BA,
+     "the shared copy loop (the open-time clone + the retry walk one "
+     "honest visited-host set)")
+need('"container clone=" + v2' in BA and '" httponly=- retry=1"' in BA,
+     "the retry verdict line: container clone=manager cookies=N "
+     "httponly=- retry=1")
+need("implementation 'androidx.webkit:webkit:1.15.0'" in GRADLE,
+     "the androidx.webkit bump (leg 4: 1.14.0 -> 1.15.0 — the "
+     "per-profile manager bridge rides the newer androidx line; the "
+     "device WebView decides the null)")
+
 print()
 if FAILS:
     print("FAILURES (%d):" % len(FAILS))
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("ALL GREEN — the v1.4.37-beta40 gate passes (sections A-G so far)")
+print("ALL GREEN — the v1.4.37-beta40 gate passes (sections A-H so far)")
