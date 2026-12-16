@@ -437,6 +437,18 @@ public class BoltApp extends Application {
                                         "tabs slept=" + slept + " on stop idle");
                             }
                         } catch (Throwable ignored) {}
+                        // v1.4.37-beta40 (P0) — THE PRESSURE LEG (the full
+                        // stop is the ONE reliable pre-kill door: the field's
+                        // corpse had NO trim callback before lmkd shot the
+                        // process — only this door fired, and its idle-only
+                        // policy left ~85/91 WebViews resident). The idle leg
+                        // above ran first (the beta39 law); the pressure pass
+                        // now completes the survival move over its survivors:
+                        // sleep every remaining sleepable tab REGARDLESS of
+                        // idle age, keep recent 2-4 + media + active, cap the
+                        // live WebViews ~12 (tabs slept=N pressure=0 + the
+                        // mem pss= total= awake= stamp).
+                        pressureSleep(0);
                     }
                 }
                 @Override public void onActivityCreated(Activity a, Bundle b) { }
@@ -507,7 +519,17 @@ public class BoltApp extends Application {
      *  top of the OEM kill list — releasing them under OS pressure is
      *  the survival move; the diag line names the level and the count.
      *  Main-thread: onTrimMemory delivers on the main thread — the
-     *  view-detach law holds. */
+     *  view-detach law holds.
+     *  v1.4.37-beta40 (P0) — THE PRESSURE DOOR: a trim at level >=
+     *  TRIM_MEMORY_COMPLETE (80 — the system is BEGINNING to kill
+     *  backgrounded processes; the field log had level=80 fire with the
+     *  process still dying later) now takes the PRESSURE PASS instead:
+     *  sleep all sleepable tabs REGARDLESS of idle age, keep recent 2-4
+     *  + media + active, cap the live WebViews ~12 (TabSleep.
+     *  sleepForPressure) — the beta39 40-79 leg (all-but-active) rides
+     *  unchanged BELOW it. The diag pair names the door (tabs slept=N
+     *  pressure=1) and stamps the memory state (mem pss=KB total=MB
+     *  awake=N — the P9 stamp on trim). */
     @Override
     public void onTrimMemory(int level) {
         super.onTrimMemory(level);
@@ -519,7 +541,11 @@ public class BoltApp extends Application {
         if (level >= TRIM_MEMORY_MODERATE) {
             lastTrimAtMs = android.os.SystemClock.elapsedRealtime();
         }
-        if (level >= TRIM_MEMORY_BACKGROUND) {
+        if (level >= TRIM_MEMORY_COMPLETE) {
+            // v1.4.37-beta40 (P0) — the pressure door (keep recent 2-4 +
+            // media + active, cap ~12 — the 91-tab OS-kill class)
+            pressureSleep(1);
+        } else if (level >= TRIM_MEMORY_BACKGROUND) {
             try {
                 com.bolt.browser.core.TabManager tmi =
                         com.bolt.browser.core.TabManager.get(BoltApp.this);
@@ -532,6 +558,49 @@ public class BoltApp extends Application {
                 }
             } catch (Throwable ignored) {}
         }
+    }
+
+    /** v1.4.37-beta40 (P0) — THE PRESSURE PASS + ITS MEMORY STAMP. Runs on
+     *  the trim >= TRIM_MEMORY_COMPLETE door (pressure=1) and after the
+     *  full-stop idle leg (pressure=0). The pass itself lives in
+     *  TabSleep.sleepForPressure; this wrapper owns the DIAG pair the
+     *  brief ordered: the door line (tabs slept=N pressure=) fires even
+     *  when nothing was sleepable (a level-80 trim over an already-slept
+     *  tab set is itself evidence), and the memory stamp (mem pss=KB
+     *  total=MB awake=N — the PSS/totalMem ask) names the process's own
+     *  footprint at the pressure moment so the NEXT field log can score
+     *  the cap's honesty (awake= should sit <= 12 unless media-heavy). */
+    private void pressureSleep(int pressure) {
+        try {
+            com.bolt.browser.core.TabManager tmi =
+                    com.bolt.browser.core.TabManager.get(BoltApp.this);
+            int slept = com.bolt.browser.util.TabSleep
+                    .sleepForPressure(BoltApp.this, tmi);
+            try {
+                com.bolt.browser.util.Diag.log(BoltApp.this,
+                        "tabs slept=" + slept + " pressure=" + pressure);
+            } catch (Throwable ignored) {}
+            try {
+                long pss = android.os.Debug.getPss();   // KB (the process's own)
+                long totalMb = 0L;
+                try {
+                    android.app.ActivityManager.MemoryInfo mi =
+                            new android.app.ActivityManager.MemoryInfo();
+                    android.app.ActivityManager am =
+                            getSystemService(android.app.ActivityManager.class);
+                    if (am != null) { am.getMemoryInfo(mi); totalMb = mi.totalMem >> 20; }
+                } catch (Throwable ignored) {}
+                int awake = 0;
+                synchronized (tmi.tabs) {
+                    for (com.bolt.browser.core.Tab t : tmi.tabs) {
+                        if (t != null && t.web != null) awake++;
+                    }
+                }
+                com.bolt.browser.util.Diag.log(BoltApp.this,
+                        "mem pss=" + pss + "KB total=" + totalMb
+                                + "MB awake=" + awake);
+            } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {}
     }
 
     /** v1.4.37-beta4 (P7) — the last trim >= MODERATE (elapsedRealtime). */

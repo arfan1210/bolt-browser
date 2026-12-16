@@ -114,6 +114,7 @@ RELEASE = rd("scripts/release.sh")
 SETUP = rd("scripts/setup_toolchain.sh")
 BA = rd("app/src/main/java/com/bolt/browser/ui/BrowserActivity.java")
 APP = rd("app/src/main/java/com/bolt/browser/BoltApp.java")
+TS = rd("app/src/main/java/com/bolt/browser/util/TabSleep.kt")
 TAB = rd("app/src/main/java/com/bolt/browser/core/Tab.java")
 
 print("A. THE SECRET GATE (the SECRET LAW's arm — pinned functionally)")
@@ -216,10 +217,118 @@ need(p.returncode == 0,
      " are pointers, not secrets")
 shutil.rmtree(clean, ignore_errors=True)
 
+print("B. THE MEMORY-KILL PASS (the 91-tab OS-kill class)")
+need("fun sleepForPressure(c: Context, tm: TabManager" in TS,
+     "TabSleep.sleepForPressure exists (the pressure pass)")
+need("keepRecent: Int = 4, cap: Int = 12" in TS,
+     "the keep band 2-4 and the ~12 cap are the function's own defaults")
+need("@JvmOverloads" in TS.split("fun sleepForPressure")[0].split("@JvmStatic")[-1],
+     "the Java callers reach it (@JvmOverloads)")
+need("pressureSleep(1)" in APP and "TRIM_MEMORY_COMPLETE" in APP,
+     "the trim >= COMPLETE (80) door takes the pressure pass")
+need("pressureSleep(0)" in APP,
+     "the full-stop door runs the pressure pass after the idle leg")
+need(".sleepIdleForStop(BoltApp.this, tmi)" in APP
+     and "tabs slept=\" + slept + \" on stop idle" in APP,
+     "the beta39 idle leg still rides the stop door first (no regression)")
+need(".sleepOthers(BoltApp.this, tmi, keep)" in APP
+     and "tabs slept=\" + slept + \" on trim level=" in APP,
+     "the beta39 trim leg (40-79, all-but-active) rides unchanged")
+need('needless' not in APP, "no placeholder text in BoltApp")
+
+# B1 — the LOGIC TRANSCRIPTION (the house Sim style): the pass as pure
+# Python over the field corpse's own shapes.
+def pressure_pass(tabs, active, keep_recent=4, cap=12):
+    """tabs: list of dicts {lv (lastVisitedAt ms), media, web, home,
+    sleeping}; returns (slept, awake_after, keepN)."""
+    now = 1_000_000
+    never = []
+    for i, t in enumerate(tabs):
+        if i == active:
+            never.append(t)
+            continue
+        if t["media"]:
+            never.append(t)
+
+    def can_sleep(t):
+        return (not t["home"]) and t["web"] and not t["sleeping"] \
+            and not t["media"]
+
+    bg = [t for t in tabs if t not in never and can_sleep(t)]
+    bg.sort(key=lambda t: t["lv"] if t["lv"] > 0 else now, reverse=True)
+    keep_n = max(2, min(4, keep_recent))
+    never_awake = sum(1 for t in never if t["web"])
+    while keep_n > 2 and never_awake + keep_n > cap:
+        keep_n -= 1
+    keep = set(id(t) for t in bg[:keep_n])
+    slept = 0
+    for t in tabs:
+        if t in never or id(t) in keep or not can_sleep(t):
+            continue
+        t["web"] = False
+        t["sleeping"] = True
+        slept += 1
+    awake = sum(1 for t in tabs if t["web"])
+    return slept, awake, keep_n
+
+
+# the FIELD CORPSE: 91 tabs, no media, active=0, all recently touched
+# (idle-only policy slept ~nothing — the OS killed the process)
+field = [{"lv": 500_000 + i, "media": False, "web": True,
+          "home": False, "sleeping": False} for i in range(91)]
+slept, awake, keep_n = pressure_pass(field, active=0)
+need(slept == 86 and awake == 5 and keep_n == 4,
+     "the field corpse: 91 recently-touched tabs -> 86 slept, awake=5 "
+     "(active + recent-4), the OS-kill class is dead")
+
+# the IDLE-LEG COMPOSITE: the beta39 leg sleeps the >30m-old ones first;
+# the pressure pass keeps 4 of the AWAKE survivors (no collision)
+comp = [{"lv": 500_000 + i, "media": False, "web": True,
+         "home": False, "sleeping": False} for i in range(20)]
+for t in comp[:5]:
+    t["lv"] = 100_000          # 5 tabs older than the 30m window
+for t in (comp[0], comp[2], comp[3], comp[4]):   # active=1 never sleeps
+    t["web"] = False
+    t["sleeping"] = True       # the idle leg already slept them
+slept, awake, keep_n = pressure_pass(comp, active=1)
+need(slept == 10 and awake == 5 and keep_n == 4,
+     "the composite: the pressure pass keeps 4 of the AWAKE survivors "
+     "(the beta39 idle leg and the beta40 pass compose)")
+
+# the CAP: 20 MEDIA holders stay awake by their own law; the recent band
+# shrinks 4 -> 2 while the projected awake set crosses the cap
+media = [{"lv": 500_000 + i, "media": True, "web": True,
+          "home": False, "sleeping": False} for i in range(20)]
+plain = [{"lv": 500_000 + i, "media": False, "web": True,
+          "home": False, "sleeping": False} for i in range(8)]
+slept, awake, keep_n = pressure_pass(media + plain, active=0)
+need(slept == 6 and keep_n == 2 and awake == 22,
+     "media's own law wins over the cap (20 holders + active + recent-2 "
+     "= 22 awake, honestly unbudgeted) and the band shrank 4 -> 2")
+
+# the MEDIA-PROTECTED NEIGHBOR: a media tab's co-tab sleeps; the media tab
+# never does
+pair = ([{"lv": 500_000, "media": False, "web": True, "home": False,
+          "sleeping": False},
+         {"lv": 500_001, "media": True, "web": True, "home": False,
+          "sleeping": False}])
+slept, awake, _ = pressure_pass(pair, active=0)
+need(slept == 0 and awake == 2,
+     "a 2-tab session sleeps NOTHING (recent band covers the sleepable)")
+
+# B2 — the DIAG pins (the brief's own line shapes)
+need('tabs slept=" + slept + " pressure=' in APP,
+     'the door line: tabs slept=N pressure=0|1')
+need('"mem pss=" + pss + "KB total=" + totalMb' in APP
+     and 'MB awake=" + awake' in APP,
+     "the memory stamp: mem pss=KB total=MB awake=N (the P9 ask)")
+need("Debug.getPss()" in APP,
+     "the PSS read rides the stamp")
+
 print()
 if FAILS:
     print("FAILURES (%d):" % len(FAILS))
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("ALL GREEN — the v1.4.37-beta40 gate passes (section A so far)")
+print("ALL GREEN — the v1.4.37-beta40 gate passes (sections A + B so far)")
