@@ -127,8 +127,9 @@ need("if(t0==='CANVAS'){var cm=pixCanvas(el)" in MH,
 need("var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,pix:0,svt:0,cvx:0,clip:0,lg:0,mc:0,mcload:0};" in MH, # v1.4.37-beta44 re-point (2026-12-16): +mc/mcload (the inline-counter parity round's census — the walk's MC pins and the load-path recomputes)
      "the census carries svt/cvx/clip (+ the beta30 lg)")
 # v1.4.37-beta30 re-point (2026-12-13): the read-back grew the lg tail
-need("+' svt='+(o.svt||0)+' cvx='+(o.cvx||0)+' clip='+(o.clip||0)+' lg='+(o.lg||0)"
-need("+' mc='+(o.mc||0)+' mcl='+(o.mcload||0);" in MH, # v1.4.37-beta44 re-point (2026-12-16): +mc/mcl tails (the inline-counter parity round's census read-back) in MH,
+# v1.4.37-beta44 re-point (2026-12-16): +mc/mcl tails (the inline-counter parity round's census read-back)
+need("+' svt='+(o.svt||0)+' cvx='+(o.cvx||0)+' clip='+(o.clip||0)+' lg='+(o.lg||0)" in MH
+     and "+' mc='+(o.mc||0)+' mcl='+(o.mcload||0);" in MH,
      "the census read-back emits the new fields (+ lg)")
 need("(t==='IMG'||t==='SVG'||t==='CANVAS')&&ridesFlip(el)" in MH,
      "isMedia gives canvas its own ride verdict")
