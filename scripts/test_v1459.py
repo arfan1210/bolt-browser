@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1459.py — the v1.4.37-beta39 gate (THE LOG-SURVIVAL + VOICE-TIER
-ROUND; versionCode 188 / versionName "1.4.37-beta41"). Every claim of the
+ROUND; versionCode 189 / versionName "1.4.37-beta42"). Every claim of the
 brain's beta39 brief was verified against the LIVE code + a real compile
 before coding this round; the disagreements are named with their evidence
 and ride the handback (the standing review law):
@@ -96,7 +96,7 @@ and ride the handback (the standing review law):
      chip relabels to the vault + the tap guides; the no-service dead
      request is never fired). DIAG: af chip svc=0 door=vault.
 
-  K   THE VERSION PINS (188 / 1.4.37-beta41-beta41-beta40).
+  K   THE VERSION PINS (189 / 1.4.37-beta42-beta42-beta41-beta40).
 """
 import os, sys
 
@@ -207,7 +207,9 @@ need("door=switch skel=1" in BA and "door=switch snap=1" in BA,
      "the flash-class moments name themselves (door=switch)")
 need("door=early-scroll repaint=1" in BA and "fixEarlyScrollCanvas" in BA,
      "THE EARLY-SCROLL CANVAS GUARD + its own diag")
-need("t.applyWebDark(this, t.web)" in BA.split("fixEarlyScrollCanvas(Tab t)")[1][:2000],
+# v1.4.37-beta42: the window widened 2000->2800 (the beta42 comment
+# block on repaintCanvasNow pushed the applyWebDark call deeper)
+need("t.applyWebDark(this, t.web)" in BA.split("fixEarlyScrollCanvas(Tab t)")[1][:2800],
      "the guard re-asserts through the canvas pass's own door")
 
 print("G. THE PERSISTENT PARTS (the resume state outlives the process)")
@@ -245,8 +247,8 @@ need("Save logins in Bolt's vault" in BA
      "the svc=0 chip + guidance (the vault door, no dead request)")
 
 print("K. THE VERSION PINS")
-need("versionCode 188" in GRADLE, "versionCode 188")
-need('versionName "1.4.37-beta41"' in GRADLE, 'versionName "1.4.37-beta41"')
+need("versionCode 189" in GRADLE, "versionCode 189")
+need('versionName "1.4.37-beta42"' in GRADLE, 'versionName "1.4.37-beta42"')
 need("THE LOG-SURVIVAL + VOICE-TIER ROUND" in GRADLE,
      "the round's narrative rides the version block")
 

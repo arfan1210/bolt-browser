@@ -4,6 +4,75 @@ Notes for releases published from this repository. Versions before v1.4.10
 were released from the maintainer's earlier private repository — their full
 notes live on the [releases page](https://github.com/arfan1210/bolt-browser-releases/releases).
 
+## [1.4.37-beta42] — 2026-12-16 (THE DARK-CANVAS ROUND: one bug only —
+the light page's SKIN-colored backing surface, retired everywhere it
+was painted)
+
+versionCode 189 / "1.4.37-beta42". THE FIELD LOG that armed it (the
+beta41 re-test): the renderer fix is PROVEN LANDED — TDS reads `theme
+commit host=www.thedailystar.net dark=0 renderer=0 stub=0`,
+`lightresidue n=0 ... cause=site skin=1` — but the flash line read
+`flash canvas=dark page=light door=switch snap=1` (twice: TDS and
+chat.qwen.ai) and the user named the visible corpse: a light article
+sitting on a dark backing surface, a black rectangle while scrolling/
+switching. THE ROOT (verified against the live tree BEFORE any edit —
+the standing review law): the WebView canvas is the PAGE'S stand-in,
+but its light arm was Fx.webBg — the SKIN'S OWN theme-aware value:
+under a dark Bolt UI every light-resolved page was born on the skin's
+dark canvas, the re-assert pass (applyWebDark) re-painted it dark at
+every navigation door, the repaint compare (repaintCanvasNow)
+"expected" the skin's dark value so it could never flag the mismatch,
+and both switch stand-ins (the skeleton, the snap letterbox) painted
+the same dark value.
+
+THE BRAIN'S BRIEF vs THE LIVE TREE (every claim verified, no
+disagreements this round — the brief's read of the five paint sites was
+exact; the one judgment call the brief did not name is recorded
+below):
+
+### THE FIELD-RECONCILIATION TABLE (the beta42 brief -> the beta42 tree)
+
+| the brief's item | verdict | the deciding evidence / this round's leg |
+| --- | --- | --- |
+| 1 — "Add Fx.webBgLight(c) = the LIGHT arm of the existing webBg switch (per-skin light values), mirroring Fx.webBgDark" | LANDED AS WRITTEN | Fx.webBgLight resolves from the skin pref alone (theme-blind), mirroring webBgDark's shape exactly: Aura 0xFFF4F1FD / Mono 0xFFFFFFFF / Origins 0xFFF0E9DB / Pulse 0xFFF1EFFE / Zen 0xFFF6F5F2 / Classic 0xFFFAFAFD — the light arms of webBg's own switch |
+| 2 — "Tab.buildWeb: change w.setBackgroundColor(siteDark ? Fx.webBgDark(c) : Fx.webBg(c)) to ... Fx.webBgLight(c)" | LANDED, PLUS the brief's own principle carried one site further ("applied everywhere the canvas is painted"): Tab.applyWebDark (the RE-ASSERT pass at the navigation doors) carried the SAME expression — leaving it on webBg would re-darken the canvas at every door. Both Tab sites now paint siteDark ? webBgDark : webBgLight | the two paint expressions in Tab.java are now identical; pinned by test_v1462 section B (count == 2) and the re-pointed v1417/v1454 gates (their old literals advanced with dated notes) |
+| 3 — "the switch snap overlay letterbox + the missing-snap skeleton + the early-scroll/switch flash repaint: use the SAME page-resolved pair (resolvedSiteDark ? webBgDark : webBgLight), never the skin webBg" | LANDED AS WRITTEN at the three sites — addSnapOverlay's letterbox bars, addSwitchSkeleton's background, repaintCanvasNow's EXPECT (the compare now demands the page-resolved canvas, so a stale dark canvas under a light page IS a mismatch and gets repainted — the beta41-era compare agreed with the corpse and could never flag it) | pinned by test_v1462 sections C+D (the expect pair, the skeleton/snap paints, the canvasIsDark read) and the re-pointed v1460 gate (window widened 2000->2800 — the beta42 comment blocks pushed the resolver calls deeper) |
+| 4 DIAG — "the flash line must now read canvas=light page=light (or not fire) on TDS under dark UI; keep theme renderer= lines" | LANDED — with one honesty fix the brief did not spell out: canvas= now reads the canvas's ACTUAL arm (canvasIsDark, read PRE-repaint) instead of the skin's color — the beta41-era line printed the SKIN's answer, which is exactly why it reported canvas=dark while the fix was still missing. Both door=switch lines (skel=1 / snap=1) carry it; the theme arm/commit renderer= lines ride unchanged (beta41's own) | the GREEN line on TDS under a dark UI: `flash canvas=light page=light door=switch snap=1` (or no line when nothing crosses); a stale dark canvas names itself `canvas=dark page=light ... repaint=1` — the round's own regression detector |
+| ACCEPTANCE — "RED current: TDS under dark UI shows flash canvas=dark page=light + black rectangle. GREEN: no dark canvas/letterbox; article light and readable; no black rectangle on scroll/switch. NO REGRESSION: per-site-dark/native-dark still dark; dark UI chrome unchanged" | PROVEN in-sandbox (RED->GREEN below); the DEVICE leg armed with the flash lines as the readback's ground truth | RED (the beta41 tree, worktree at tag v1.4.37-beta41): the round's gate test_v1462.py FAILS 15 legs (webBgLight absent, all paint sites still on webBg, canvasIsDark absent) and the probe cannot even compile (cannot find symbol webBgLight/webTxtLight/webTxtDark — 4 errors). GREEN (this tree): the full Robolectric suite 90 tests, 0 failures (3 honest Assume-skips — see the instrument note below). NO-REGRESSION pinned: per-site-dark hosts keep the dark arm under BOTH skins; the dark UI chrome (bars, menus, error/crash pages) untouched — they are chrome, not page stand-ins |
+| HAND BACK — "ONE file HANDBACK.md at repo root, committed with the round: (1) version/versionCode/sha; (2) VERBATIM final code of Fx.webBgLight, Tab.buildWeb canvas line, the snap-overlay/skeleton/flash repaint; (3) RED->GREEN probe output; (4) acceptance + the exact diag lines proving pass. Also keep the one-tap Save diag as .txt" | LANDED | HANDBACK.md rides this commit with the four fixed sections + the verbatim final code of every changed method (including the two judgment-call legs the brief did not name — see below); the Save-diagnostics (.txt) door rides unchanged (pinned by test_v1462 section F) |
+
+### THE ROUND'S JUDGMENT CALLS (the brief did not name them; each is one
+line inside a named fix item, recorded here for the record)
+- THE SKELETON'S TITLE ARM: the skeleton now paints the page-resolved
+  canvas, but its title still took the SKIN's text color — a dark
+  skin's light text on the light canvas arm would be invisible at
+  exactly the flash this round kills. Fx.webTxtDark/webTxtLight (the
+  per-skin text pair from colors.xml) now ride the canvas arm. One
+  method pair + one line, inside the brief's own skeleton item.
+- THE applyWebDark LEG: the brief named buildWeb; the re-assert pass
+  carried the same expression (see the table's item 2).
+
+### THE INSTRUMENT (in-sandbox RED->GREEN; the honest environmental
+note)
+- CanvasPairTest (Robolectric): the ALWAYS-ON legs — the per-skin pair
+  table (webBgLight/webBgDark/webBg's own skin arm: the corpse's value
+  shape itself), the text pair, and the RESOLVER legs (the paint's
+  site-dark input under the TDS posture). On the beta41 tree these
+  cannot even compile (the methods are absent) — the method-level RED.
+- THE READBACK legs (buildWeb's returned canvas IS the light arm; the
+  site-dark overrides keep the dark arm) ride Assume: this sandbox's
+  Robolectric NEVER materializes WebView backgrounds — verified with a
+  plain `new WebView + setBackgroundColor -> getBackground()==null` on
+  BOTH trees and two SDKs (a ShadowView quirk of the local android-all;
+  no test in the suite ever read a View background before, so it never
+  surfaced). The legs SKIP here and run where backgrounds materialize;
+  the DEVICE's flash lines are the readback's ground truth.
+- The 4 gate fixes this round (dated notes in-file): v1417/v1454/v1460
+  literals advanced to the pair expression (the law unchanged — the
+  construction/stand-ins resolve the site-dark truth; only the light
+  arm's value changed); v1459/v1460 windows widened 2000->2800 (the
+  beta42 comment blocks pushed the pinned calls deeper).
+
 ## [1.4.37-beta41] — 2026-12-16 (THE RENDERER-SCHEME LEAK'S COMPLETION
 ROUND: one bug only — the TDS dark-on-dark class, hunted to its last
 construction site, its detector made honest, and its proof instrument

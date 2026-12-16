@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1460.py — the v1.4.37-beta40 gate (THE SECRET-GATE + MEMORY-KILL
-+ RENDERER-SCHEME ROUND; versionCode 188 / versionName "1.4.37-beta41").
++ RENDERER-SCHEME ROUND; versionCode 189 / versionName "1.4.37-beta42").
 The brain's beta40 brief was verified against the LIVE code + a real
 compile before coding (the standing review law); the disagreements are
 named with their evidence and ride the handback:
@@ -478,8 +478,12 @@ need("Math.abs(var - bar) > 0.02f" in BA and "createBitmap" in BA.split("THE LET
      "the snap is center-cropped to the view's aspect before display (the "
      "letterbox bars cannot exist by construction)")
 _ovdef = BA[BA.rindex("protected void addSnapOverlay"):]
-need("Tab.resolvedSiteDark(this," in _ovdef[:2000]
-     and "ov.setBackgroundColor(sd ? Fx.webBgDark(this) : Fx.webBg(this));" in BA,
+# v1.4.37-beta42 re-point: the beta39 law's light arm advanced to the
+# pair's own light value (webBgLight) — the destination's resolved bg;
+# the window widened 2000->2800 (the beta42 comment block on the
+# overlay pushed the resolver call deeper)
+need("Tab.resolvedSiteDark(this," in _ovdef[:2800]
+     and "ov.setBackgroundColor(sd ? Fx.webBgDark(this) : Fx.webBgLight(this));" in BA,
      "the overlay + skeleton paint the DESTINATION page's resolved bg (the "
      "beta39 law, kept)")
 
@@ -563,8 +567,8 @@ need('"theme arm host="' in TJ,
      "the arm record keeps the name, the real read owns theme commit)")
 
 print("K. THE VERSION PINS")
-need("versionCode 188" in GRADLE, "versionCode 188")
-need('versionName "1.4.37-beta41"' in GRADLE, 'versionName "1.4.37-beta41"')
+need("versionCode 189" in GRADLE, "versionCode 189")
+need('versionName "1.4.37-beta42"' in GRADLE, 'versionName "1.4.37-beta42"')
 need("THE SECRET-GATE + MEMORY-KILL + RENDERER-" in GRADLE,
      "the round's narrative rides the version block")
 

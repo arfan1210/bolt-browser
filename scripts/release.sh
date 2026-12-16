@@ -1383,6 +1383,28 @@ python3 scripts/test_v1460.py || { echo "ERROR: beta40 gate failed"; exit 1; }
 # RED->GREEN instrument: night caller + light scheme => wrapper base
 # NIGHT_NO; the beta39 raw-swap shape fails that probe).
 python3 scripts/test_v1461.py || { echo "ERROR: beta41 gate failed"; exit 1; }
+
+# v1.4.37-beta42 (189) — the DARK-CANVAS round (one bug only, the brain's
+# brief; the beta41 renderer fix is proven landed by the field log — TDS
+# reads theme commit dark=0 renderer=0 stub=0 + lightresidue n=0): the
+# canvas is the PAGE'S stand-in, not the UI's — the WebView background
+# still followed the SKIN, so a light-resolved page under a dark Bolt UI
+# sat on a dark canvas ("flash canvas=dark page=light door=switch
+# snap=1", the black rectangle mid-scroll, the dark letterbox/skeleton
+# at the switch). Every stand-in surface now paints the PAGE-RESOLVED
+# pair (resolvedSiteDark ? webBgDark : webBgLight — Fx.webBgLight is the
+# new theme-blind light arm): the construction canvas (buildWeb), the
+# re-assert pass (applyWebDark — the repaint target itself), the repaint
+# compare (repaintCanvasNow now EXPECTS the light canvas under a light
+# page; the old compare agreed with the corpse), the switch skeleton +
+# its title's own text arm, and the snap overlay's letterbox bars. The
+# flash lines read the canvas's ACTUAL arm (canvasIsDark, pre-repaint):
+# canvas=light page=light is the GREEN line on TDS under a dark UI; a
+# canvas=dark page=light names a stale canvas that just got repainted.
+# The Robolectric CanvasPairTest is the RED->GREEN instrument (a dark
+# skin + light-resolved host => the constructed canvas IS webBgLight;
+# per-site-dark hosts keep the dark arm under both skins).
+python3 scripts/test_v1462.py || { echo "ERROR: beta42 gate failed"; exit 1; }
 mark gates
 fi
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1454.py — the v1.4.37-beta34 gate (THE PREWARM + UBLOCK-TRUTH
-ROUND; versionCode 188 / versionName "1.4.37-beta41"). The round's
+ROUND; versionCode 189 / versionName "1.4.37-beta42"). The round's
 corpses, all found in the field's own evidence and the live-bundle
 forensics this session:
 
@@ -67,7 +67,7 @@ forensics this session:
      dark-on-dark painted elements and the count + first offender ride
      the diag.
 
-  I   THE VERSION PINS (188 / 1.4.37-beta41-beta41-beta40-beta39-beta38-beta37-beta36-beta35).
+  I   THE VERSION PINS (189 / 1.4.37-beta42-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35).
 """
 import os, sys
 
@@ -174,7 +174,10 @@ need('name="new_container_tab"' in open(os.path.join(ROOT,
 print("F. THE BUILD-TIME DARK CANVAS (the early-load white rectangle)")
 need("THE BUILD-TIME DARK CANVAS" in TAB,
      "the law's comment rides Tab.buildWeb")
-need("w.setBackgroundColor(siteDark ? Fx.webBgDark(c) : Fx.webBg(c));" in TAB,
+# v1.4.37-beta42 re-point: the construction canvas paints the PAGE-
+# resolved pair now (the light arm is webBgLight, theme-blind — the
+# same site-dark truth the pass reads)
+need("w.setBackgroundColor(siteDark ? Fx.webBgDark(c) : Fx.webBgLight(c));" in TAB,
      "the construction resolves the same site-dark truth")
 
 print("G. THE AUTOFILL OPT-IN + THE COMMIT-VERIFY")
@@ -192,8 +195,8 @@ need("darkOnDark=" in BA,
      "the audit line rides the finish door in light mode")
 
 print("I. THE VERSION PINS")
-need("versionCode 188" in GRADLE, "versionCode 188")
-need('versionName "1.4.37-beta41"' in GRADLE, 'versionName "1.4.37-beta41"')
+need("versionCode 189" in GRADLE, "versionCode 189")
+need('versionName "1.4.37-beta42"' in GRADLE, 'versionName "1.4.37-beta42"')
 
 print()
 if FAILS:
