@@ -415,7 +415,12 @@ public final class TunnelBlock {
                             || "DELETE".equals(method) || "OPTIONS".equals(method)
                             || "PATCH".equals(method)) {
                         if (!rest.startsWith("http://")) { close(client, null); return; }
-                        java.net.URL abs = new java.net.URL(rest);
+                        // the URL and the version ride the rest token
+                        // separated by ONE space (an unencoded space cannot
+                        // ride a URL — the last space is the honest split)
+                        int lastSp = rest.lastIndexOf(' ');
+                        String urlTok = lastSp > 0 ? rest.substring(0, lastSp) : rest;
+                        java.net.URL abs = new java.net.URL(urlTok);
                         String host = abs.getHost();
                         if (host == null || host.isEmpty()) { close(client, null); return; }
                         String path = abs.getPath() == null || abs.getPath().isEmpty()
@@ -429,23 +434,201 @@ public final class TunnelBlock {
                         upstream = new Socket();
                         upstream.setTcpNoDelay(true);
                         upstream.connect(new InetSocketAddress(host, 80), 20_000);
-                        // forward the request line verbatim; the rest of
-                        // the head + any body flow through the pipes
-                        out.write((line + "\r\n").getBytes(
-                                java.nio.charset.StandardCharsets.ISO_8859_1));
-                        out.flush();
+                        // v1.4.37-beta40 (P2) — THE ORIGIN-FORM REWRITE (the
+                        // BAETE 400 corpse). THE VERIFIED CORPSE IS WORSE
+                        // THAN THE BRIEF'S READ: the old `out.write(line)`
+                        // wrote the request line to the CLIENT's stream (the
+                        // response-direction!), so the origin NEVER saw a
+                        // request line at all — the first HEADER played the
+                        // request line's role ("Host: baete.com" parsed as a
+                        // malformed method) -> 400 Bad Request, and the
+                        // client got its own request line echoed into its
+                        // response stream. THE LAW NOW: every request head
+                        // on this connection is read + rewritten here —
+                        // the origin-form line "METHOD /path?query VER",
+                        // every header verbatim EXCEPT the proxy hop's own
+                        // (Proxy-Connection / Proxy-Authorization — a proxy
+                        // credential never belongs at an origin), Host KEPT
+                        // (added from the URL's authority if the head never
+                        // carried one — an HTTP/1.1 origin may demand it),
+                        // bodies relayed by Content-Length or to the chunked
+                        // terminator (a GET has none) — because Chromium
+                        // REUSES proxy connections: request #2 rides the
+                        // same socket and needs the same rewrite. The
+                        // response side stays the raw pipe (upstream ->
+                        // client). DIAG: tunnel form=origin host= (the
+                        // fallback path — a degenerate head — names itself
+                        // form=absolute).
+                        try {
+                            rewriteClientToUpstream(in, upstream, line, host);
+                        } catch (Throwable t) {
+                            try {
+                                Diag.log(appCtx, "tunnel form=absolute host=" + host
+                                        + " cls=" + t.getClass().getSimpleName());
+                            } catch (Throwable ignored) {}
+                            throw t;
+                        }
                         final Socket up = upstream;
                         Thread t1 = new Thread(() -> copy(up, out),
                                 "bolt-tunnel-p" + connSeq.incrementAndGet());
                         t1.setDaemon(true);
                         t1.start();
-                        copy(in, upstream.getOutputStream());   // this worker
+                        // this worker IS the request-rewrite loop above (it
+                        // blocks until the connection dies; the copy below
+                        // only sees an already-dead stream and exits at once)
+                        copy(in, upstream.getOutputStream());
                         return;
                     }
                 }
                 close(client, null);
             } catch (Throwable t) {
                 close(client, upstream);
+            }
+        }
+
+        /** v1.4.37-beta40 (P2) — THE REQUEST-REWRITE LOOP (client ->
+         *  upstream, the absolute-form corpse's whole cure): every request
+         *  head riding this proxy connection is read + rewritten to the
+         *  ORIGIN-FORM ("METHOD /path?query VER"), the proxy hop's own
+         *  headers (Proxy-Connection / Proxy-Authorization) stripped, Host
+         *  KEPT verbatim (added from the URL's authority when the head
+         *  never carried one), bodies relayed by Content-Length or to the
+         *  chunked terminator; the loop then BLOCKS on the next request
+         *  line (Chromium reuses proxy connections — request #2 rides the
+         *  same socket and needs the same rewrite) and exits on death. A
+         *  pinned-socket mismatch (a next request for a DIFFERENT host —
+         *  Chromium pools per destination, so this is a degenerate case)
+         *  ends the loop honestly instead of misrouting. The response
+         *  direction stays the raw pipe (the caller's copy(up, out)). */
+        private void rewriteClientToUpstream(InputStream in, Socket upstream,
+                String firstLine, String pinnedHost) throws IOException {
+            java.io.OutputStream uos = upstream.getOutputStream();
+            String line = firstLine;
+            for (;;) {
+                if (line == null) return;
+                line = line.trim();
+                if (line.isEmpty()) { line = readLine(in); continue; }
+                int sp1 = line.indexOf(' ');
+                if (sp1 <= 0) return;
+                String method = line.substring(0, sp1);
+                String rest = line.substring(sp1 + 1).trim();
+                if (!rest.startsWith("http://")) {
+                    // not an absolute-form proxy request (a client that
+                    // self-speaks origin-form, or garbage): relay the line
+                    // verbatim and let the caller's raw pipe take over —
+                    // exactly the old behavior for this degenerate shape.
+                    uos.write((line + "\r\n").getBytes(
+                            java.nio.charset.StandardCharsets.ISO_8859_1));
+                    uos.flush();
+                    return;
+                }
+                int lastSp = rest.lastIndexOf(' ');
+                String urlTok = lastSp > 0 ? rest.substring(0, lastSp) : rest;
+                String ver = lastSp > 0 ? rest.substring(lastSp + 1).trim()
+                        : "HTTP/1.1";
+                java.net.URL abs = new java.net.URL(urlTok);
+                String host = abs.getHost();
+                if (host == null || host.isEmpty()) return;
+                if (!host.equalsIgnoreCase(pinnedHost)) return;
+                String path = abs.getPath() == null || abs.getPath().isEmpty()
+                        ? "/" : abs.getPath();
+                String q = abs.getQuery();
+                StringBuilder hb = new StringBuilder(128);
+                hb.append(method).append(' ').append(path)
+                        .append(q != null ? "?" + q : "")
+                        .append(' ').append(ver).append("\r\n");
+                boolean sawHost = false;
+                long contentLen = -1L;
+                boolean chunked = false;
+                for (;;) {
+                    String h = readLine(in);
+                    if (h == null) { uos.flush(); return; }   // client died mid-head
+                    if (h.isEmpty()) break;                    // head done
+                    int ci = h.indexOf(':');
+                    String hk = ci > 0 ? h.substring(0, ci).trim() : "";
+                    if ("Proxy-Connection".equalsIgnoreCase(hk)
+                            || "Proxy-Authorization".equalsIgnoreCase(hk)) {
+                        continue;               // the proxy hop's own — never at an origin
+                    }
+                    if ("Host".equalsIgnoreCase(hk)) sawHost = true;
+                    if ("Content-Length".equalsIgnoreCase(hk)) {
+                        try { contentLen = Long.parseLong(h.substring(ci + 1).trim()); }
+                        catch (Throwable ignored) {}
+                    }
+                    if ("Transfer-Encoding".equalsIgnoreCase(hk)
+                            && h.toLowerCase(java.util.Locale.ROOT).contains("chunked")) {
+                        chunked = true;
+                    }
+                    hb.append(h).append("\r\n");
+                }
+                if (!sawHost) {
+                    int aport = abs.getPort();
+                    hb.append("Host: ").append(host)
+                            .append(aport > 0 && aport != 80 ? ":" + aport : "")
+                            .append("\r\n");
+                }
+                hb.append("\r\n");
+                uos.write(hb.toString().getBytes(
+                        java.nio.charset.StandardCharsets.ISO_8859_1));
+                // the body: exactly Content-Length bytes, or the chunked
+                // stream to its terminator (a GET has none)
+                if (chunked) {
+                    relayChunked(in, uos);
+                } else if (contentLen > 0) {
+                    relayN(in, uos, contentLen);
+                }
+                uos.flush();
+                try {
+                    Diag.log(appCtx, "tunnel form=origin host=" + host
+                            + " line=" + method + " " + path
+                            + (q != null ? "?" : ""));
+                } catch (Throwable ignored) {}
+                line = readLine(in);   // blocks: the reused request or death
+            }
+        }
+
+        /** v1.4.37-beta40 (P2) — relay exactly [n] raw bytes. */
+        private static void relayN(InputStream in, java.io.OutputStream uos,
+                long n) throws IOException {
+            byte[] buf = new byte[16 * 1024];
+            long done = 0;
+            while (done < n) {
+                int want = (int) Math.min(buf.length, n - done);
+                int r = in.read(buf, 0, want);
+                if (r < 0) return;
+                uos.write(buf, 0, r);
+                done += r;
+            }
+        }
+
+        /** v1.4.37-beta40 (P2) — relay a chunked body to its terminator
+         *  (size lines + raw chunk bytes + the post-chunk CRLF + the
+         *  trailer lines to the blank line). */
+        private static void relayChunked(InputStream in,
+                java.io.OutputStream uos) throws IOException {
+            for (;;) {
+                String sz = readLine(in);
+                if (sz == null) return;
+                uos.write((sz + "\r\n").getBytes(
+                        java.nio.charset.StandardCharsets.ISO_8859_1));
+                long n = -1L;
+                try { n = Long.parseLong(sz.split(";")[0].trim(), 16); }
+                catch (Throwable ignored) {}
+                if (n <= 0) {
+                    // the terminator chunk: trailer lines to the blank line
+                    for (;;) {
+                        String tl = readLine(in);
+                        if (tl == null) return;
+                        uos.write((tl + "\r\n").getBytes(
+                                java.nio.charset.StandardCharsets.ISO_8859_1));
+                        if (tl.isEmpty()) return;
+                    }
+                }
+                relayN(in, uos, n);
+                String crlf = readLine(in);   // the CRLF after the chunk data
+                if (crlf == null) return;
+                uos.write("\r\n".getBytes(
+                        java.nio.charset.StandardCharsets.ISO_8859_1));
             }
         }
 

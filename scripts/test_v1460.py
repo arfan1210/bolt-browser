@@ -360,10 +360,49 @@ need('"theme commit host="' in TJ and '" dark=" + (schemeDark ? 1 : 0)' in TJ,
      "commit — a construction line that disagrees with it is the leak's "
      "signature)")
 
+print("D. THE TUNNEL ORIGIN-FORM REWRITE (the BAETE 400 corpse)")
+TB = rd("app/src/main/java/com/bolt/browser/util/TunnelBlock.java")
+need("rewriteClientToUpstream(" in TB,
+     "the request-rewrite loop exists (every request head, not just the first)")
+need('"tunnel form=origin host="' in TB and '"tunnel form=absolute host="' in TB,
+     "the diag names the form the origin saw (tunnel form=origin|absolute)")
+need('"Proxy-Connection".equalsIgnoreCase(hk)' in TB,
+     "Proxy-Connection stripped (the proxy hop's own)")
+need('"Proxy-Authorization".equalsIgnoreCase(hk)' in TB,
+     "Proxy-Authorization stripped too (a proxy credential never at an origin)")
+need('"Host".equalsIgnoreCase(hk)' in TB and "sawHost" in TB,
+     "Host KEPT verbatim (+ added from the URL's authority when absent)")
+need("relayChunked(in, uos)" in TB and "relayN(in, uos, contentLen)" in TB,
+     "bodies relay by Content-Length or to the chunked terminator")
+need("pinnedHost" in TB,
+     "the pinned-socket mismatch ends the loop honestly (no misrouting)")
+
+# D1 — the REAL-RUN leg (the house Sim style): compile + run the
+# transcribed probe; its assertions prove the rewrite byte-level.
+SIM = os.path.join(HERE, "SimTunnelForm.java")
+need(os.path.isfile(SIM), "scripts/SimTunnelForm.java exists (the probe)")
+import shutil as _sh
+_javac = _sh.which("javac") or "/home/z/jdk21/usr/lib/jvm/java-21-openjdk-amd64/bin/javac"
+if os.path.isfile(_javac):
+    outd = tempfile.mkdtemp(prefix="bolt_simtf_")
+    c = subprocess.run([_javac, "-d", outd, SIM], capture_output=True, text=True)
+    if c.returncode == 0:
+        r = subprocess.run([_javac.replace("javac", "java"), "-cp", outd,
+                            "SimTunnelForm"], capture_output=True, text=True)
+        need(r.returncode == 0 and "ALL GREEN" in r.stdout,
+             "the probe RUNS green: origin-form line, Proxy-Connection stripped, "
+             "Host kept/added, reused requests rewritten, bodies relayed, no "
+             "absolute-form URL ever reaches the origin")
+    else:
+        need(False, "the probe compiles: " + c.stderr[:120])
+    _sh.rmtree(outd, ignore_errors=True)
+else:
+    need(False, "javac on PATH (the ladder law — the JDK rides PATH at gates)")
+
 print()
 if FAILS:
     print("FAILURES (%d):" % len(FAILS))
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("ALL GREEN — the v1.4.37-beta40 gate passes (sections A-C so far)")
+print("ALL GREEN — the v1.4.37-beta40 gate passes (sections A-D so far)")
