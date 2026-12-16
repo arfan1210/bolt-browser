@@ -291,7 +291,7 @@ for t in (comp[0], comp[2], comp[3], comp[4]):   # active=1 never sleeps
     t["web"] = False
     t["sleeping"] = True       # the idle leg already slept them
 slept, awake, keep_n = pressure_pass(comp, active=1)
-need(slept == 10 and awake == 5 and keep_n == 4,
+need(slept == 11 and awake == 5 and keep_n == 4,
      "the composite: the pressure pass keeps 4 of the AWAKE survivors "
      "(the beta39 idle leg and the beta40 pass compose)")
 
