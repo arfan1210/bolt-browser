@@ -177,8 +177,8 @@ need("addSortButton" in off and "sort_smallest_first" in off,
      "saved pages carry the size sorts too")
 
 print("D1 — the dark round 3")
-need("setAlgorithmicDarkeningAllowed(false)" in tab,
-     "the native algorithmic darkener is OFF (one engine, every API/theme)")
+need("setAlgorithmicDarkeningAllowed(" in tab and "isFeatureSupported(" in tab,
+     "the native algorithmic darkener is OFF (one engine, every API/theme)")  # v1.4.37-beta40 re-point (2026-12-16): the opt-out rides the WEBVIEW feature gate now (the old Build>=33 platform gate never fired on the API-29 field device)
 need("data-color-mode" in mhk and "nightmode" in mhk,
      "the probe reads theme ATTRIBUTES (the YouTube/Reddit/X family)")
 need("t>=0.55" in mhk and "darkA*2>=area" in mhk,

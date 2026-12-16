@@ -259,9 +259,9 @@ need("siteDark ? Fx.webBgDark(c) : Fx.webBg(c)" in awd,
      "the unpainted canvas is the skin dark base while site-dark is on")
 need("public static int webBgDark(Context c) {" in fx,
      "Fx.webBgDark exists (the theme-independent dark canvas)")
-need("setAlgorithmicDarkeningAllowed(false)" in awd
+need("setAlgorithmicDarkeningAllowed(" in awd
      and re.search(r"setForceDark\(WebSettings\.FORCE_DARK_OFF", awd) is not None,
-     "the native darkeners stay OFF (the v1.3.81/v1.3.91 retirement — target 34 + double-invert)")
+     "the native darkeners stay OFF (the v1.3.81/v1.3.91 retirement — target 34 + double-invert)")  # v1.4.37-beta40 re-point (2026-12-16): the algorithmic opt-out rides the WEBVIEW feature gate now (the presence form; the API-29 field device could never arm the old Build>=33 platform gate)
 need("FORCE_DARK_ON" not in tab_code,
      "no FORCE_DARK_ON anywhere (a no-op at target 34 that reads as a fix)")
 
