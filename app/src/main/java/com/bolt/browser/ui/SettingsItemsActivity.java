@@ -739,6 +739,47 @@ public class SettingsItemsActivity extends BaseListActivity {
                         try { Fx.toast(this, "Copy failed"); } catch (Throwable ignored) {}
                     }
                 }));
+        // v1.4.37-beta41 (the beta41 brief) — SAVE DIAG AS .TXT (the
+        // maintainer's one-tap file export): the whole log writes to a
+        // timestamped .txt under files/shared (the FileProvider path the
+        // QR share already owns) and leaves through the share sheet as
+        // text/plain — upload the file as-is instead of
+        // clipboard-copying it into chat.
+        rows.add(action(R.drawable.ic_info, "Save diagnostics (.txt)",
+                "Writes the log to a file and opens the share sheet — upload it as-is",
+                () -> {
+                    try {
+                        String log = com.bolt.browser.util.Diag.tail(this, 20000);
+                        java.io.File dir = new java.io.File(getFilesDir(), "shared");
+                        //noinspection ResultOfMethodCallIgnored
+                        dir.mkdirs();
+                        String stamp = new java.text.SimpleDateFormat(
+                                "yyyyMMdd-HHmmss", java.util.Locale.US)
+                                .format(new java.util.Date());
+                        java.io.File f = new java.io.File(dir,
+                                "bolt-diag-" + stamp + ".txt");
+                        try (java.io.FileOutputStream out =
+                                     new java.io.FileOutputStream(f)) {
+                            out.write((log.isEmpty()
+                                    ? "(no diagnostics recorded)" : log)
+                                    .getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                        }
+                        android.net.Uri uri =
+                                androidx.core.content.FileProvider.getUriForFile(
+                                        this, "com.bolt.browser.fileprovider", f);
+                        android.content.Intent it = new android.content.Intent(
+                                android.content.Intent.ACTION_SEND);
+                        it.setType("text/plain");
+                        it.putExtra(android.content.Intent.EXTRA_STREAM, uri);
+                        it.putExtra(android.content.Intent.EXTRA_TITLE, f.getName());
+                        it.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        startActivity(android.content.Intent.createChooser(
+                                it, "Share diagnostics"));
+                        Fx.toast(this, f.getName() + " ready to share");
+                    } catch (Throwable t) {
+                        try { Fx.toast(this, "Save failed"); } catch (Throwable ignored) {}
+                    }
+                }));
         rows.add(action(R.drawable.ic_fire, "Repair web engine",
                 "Clears cached page code — fixes pages that keep crashing", () ->
                 new Thread(() -> {

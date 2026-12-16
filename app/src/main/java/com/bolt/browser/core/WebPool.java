@@ -57,7 +57,10 @@ import android.webkit.WebView;
  */
 public final class WebPool {
 
-    private static WebView spare;
+    /** package-visible for the beta41 Robolectric context-law probe
+     *  (SchemeContextTest reads whether a spare ever armed — an
+     *  unsupported-WebView environment skips the pool leg honestly). */
+    static WebView spare;
     /** v1.4.37-beta35 (P4/P8) — the spare's construction scheme (THE
      *  SCHEME-TRUTH LAW: the AwContents reads uiMode at construction —
      *  a spare born night reports prefers-color-scheme dark; a take
@@ -123,7 +126,9 @@ public final class WebPool {
             try {
                 com.bolt.browser.util.Diag.log(appCtx, "webview= door=spare scheme="
                         + (night ? "night" : "day")
-                        + " renderer=" + (night ? 1 : 0));
+                        + " renderer=" + (night ? 1 : 0)
+                        + " algdark_supported="
+                        + (com.bolt.browser.core.Tab.algDarkeningSupported() ? 1 : 0));
             } catch (Throwable ignored) {}
             lastPrewarmMs = android.os.SystemClock.elapsedRealtime() - t0;
         } catch (Throwable t) {
@@ -242,7 +247,9 @@ public final class WebPool {
             try {
                 com.bolt.browser.util.Diag.log(appCtx, "webview= door=spare scheme="
                         + (night ? "night" : "day")
-                        + " renderer=" + (night ? 1 : 0));
+                        + " renderer=" + (night ? 1 : 0)
+                        + " algdark_supported="
+                        + (com.bolt.browser.core.Tab.algDarkeningSupported() ? 1 : 0));
             } catch (Throwable ignored) {}
             lastRefillMs = android.os.SystemClock.elapsedRealtime() - t0;
         } catch (Throwable t) {

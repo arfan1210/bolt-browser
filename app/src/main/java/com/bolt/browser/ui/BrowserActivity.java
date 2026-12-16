@@ -13155,6 +13155,51 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                             "nav refused=" + refused);
                 }
             } catch (Throwable ignored) {}
+            // v1.4.37-beta41 (P1) — THE COMMIT READ (the brief's "renderer=
+            // at commit, read via window.__boltMM"): the beta40 build-time
+            // "theme commit" line carried renderer= as an ECHO of the armed
+            // scheme — it could never disagree with the construction line,
+            // so the leak's own detector was blind. The REAL renderer answer
+            // rides the page-finish boundary now: the same __boltMM
+            // expression the lightresidue probe reads (the stub saves the
+            // original matchMedia under __boltMM; the probe reads through
+            // it), one line naming the whole stack — host, the armed dark,
+            // the renderer's true scheme, the stub state. A construction
+            // line (webview= door=construct scheme= renderer=) that
+            // DISAGREES with this one names the leak in the next field log;
+            // renderer=1 + dark=0 is the dark-on-dark corpse itself.
+            try {
+                if (url != null && (url.startsWith("https://")
+                        || url.startsWith("http://"))) {
+                    final String thost = Fx.hostOf(url);
+                    final boolean tsd = com.bolt.browser.core.Tab
+                            .resolvedSiteDark(BrowserActivity.this, url);
+                    view.evaluateJavascript(
+                            "(function(){try{"
+                                    + "var stub=(typeof window.__boltMM==='function')?1:0;"
+                                    + "var mm=stub?window.__boltMM:window.matchMedia;"
+                                    + "if(typeof mm!=='function')return '?:?';"
+                                    + "var r='0';try{r=mm.call(window,"
+                                    + "'(prefers-color-scheme: dark)').matches?'1':'0'}catch(e){}"
+                                    + "return r+':'+stub;}catch(e){return '?:?'}})()",
+                            v -> {
+                                try {
+                                    String sv = v == null ? "?:?"
+                                            : v.replace("\"", "");
+                                    int sc = sv.indexOf(':');
+                                    String rr = sc > 0 ? sv.substring(0, sc) : "?";
+                                    String st = sc >= 0 && sc + 1 < sv.length()
+                                            ? sv.substring(sc + 1) : "?";
+                                    com.bolt.browser.util.Diag.log(
+                                            getApplicationContext(),
+                                            "theme commit host=" + thost
+                                                    + " dark=" + (tsd ? 1 : 0)
+                                                    + " renderer=" + rr
+                                                    + ("?".equals(st) ? "" : " stub=" + st));
+                                } catch (Throwable ignored) {}
+                            });
+                }
+            } catch (Throwable ignored) {}
             // WIP 6 P2: the Volt sparkline retires with the same moment
             setCapsuleProgress(100);
             // v1.4.35 — THE LOAD IS OVER: the X returns to being reload and
@@ -14412,9 +14457,47 @@ final java.util.function.BiConsumer<WebView, Long> probe =
     }
 
     /** the child WebView: minimal settings, opener identity, its own
-     *  client pair (the classifier + the close door). NEVER addJavascriptInterface. */
+     *  client pair (the classifier + the close door). NEVER addJavascriptInterface.
+     *  v1.4.37-beta41 (P1) — THE CHILD JOINS THE CONTEXT LAW (the leak's
+     *  LAST construction site): the child was a RAW new WebView(this) on
+     *  the NIGHT-SKINNED activity — a dark Bolt UI forced the popup
+     *  renderer night and a light-resolved popup site painted
+     *  dark-on-dark (the same corpse the beta40 base-swap law killed on
+     *  the main path; the popup door was never covered). The child now
+     *  rides the identical law: born over nightCfgContext(opener's
+     *  resolved scheme), the base swapped to the same (a WebView 158/159
+     *  re-read lands on it), and the ALGORITHMIC_DARKENING opt-out the
+     *  main path arms. The popup TARGET is unknown at construction — the
+     *  child is born on the OPENER's scheme and PopupChildClient's
+     *  first-nav door re-resolves the TARGET before first paint. */
     private WebView buildPopupChild(WebView opener) {
-        WebView w = new WebView(this);
+        boolean popSchemeDark = false;
+        try {
+            popSchemeDark = com.bolt.browser.core.Tab.resolvedSiteDark(this,
+                    opener != null ? opener.getUrl() : null);
+        } catch (Throwable ignored) {}
+        android.content.MutableContextWrapper wctx =
+                new android.content.MutableContextWrapper(
+                        com.bolt.browser.core.Tab.nightCfgContext(this, popSchemeDark));
+        WebView w = new WebView(wctx);
+        try { wctx.setBaseContext(
+                com.bolt.browser.core.Tab.nightCfgContext(this, popSchemeDark)); }
+        catch (Throwable ignored) {}
+        try {
+            if (com.bolt.browser.core.Tab.algDarkeningSupported()) {
+                androidx.webkit.WebSettingsCompat
+                        .setAlgorithmicDarkeningAllowed(w.getSettings(), false);
+            } else if (android.os.Build.VERSION.SDK_INT >= 29) {
+                w.getSettings().setForceDark(WebSettings.FORCE_DARK_OFF);
+            }
+        } catch (Throwable ignored) {}
+        try {
+            Diag.log(this, "webview= door=popup scheme="
+                    + (popSchemeDark ? "night" : "day")
+                    + " renderer=" + (popSchemeDark ? 1 : 0)
+                    + " algdark_supported="
+                    + (com.bolt.browser.core.Tab.algDarkeningSupported() ? 1 : 0));
+        } catch (Throwable ignored) {}
         try {
             WebSettings s = w.getSettings();
             s.setJavaScriptEnabled(true);
@@ -14550,6 +14633,38 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 return true;
             }
             if (url.startsWith("about:")) return false;
+            // v1.4.37-beta41 (P1) — THE TARGET RE-RESOLVE (the popup's own
+            // applyWebDark door): the child was born on the OPENER's scheme
+            // (the popup target is unknown at construction); a cross-scheme
+            // popup (light opener -> dark site, or the reverse) swaps the
+            // wrapper base to the TARGET's resolved scheme BEFORE the load
+            // paints — the main path's construction law, applied at the
+            // only door that ever sees the target. Quiet by design: the swap
+            // and its webview= line fire only on a real scheme hop (the
+            // 158/159 re-read lands on the TARGET's scheme, never raw).
+            try {
+                boolean pcd = com.bolt.browser.core.Tab.resolvedSiteDark(
+                        BrowserActivity.this, url);
+                android.content.Context pcc = v.getContext();
+                if (pcc instanceof android.content.MutableContextWrapper) {
+                    android.content.Context pcb =
+                            ((android.content.MutableContextWrapper) pcc).getBaseContext();
+                    boolean curNight = (pcb.getResources().getConfiguration().uiMode
+                            & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                            == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+                    if (curNight != pcd) {
+                        ((android.content.MutableContextWrapper) pcc).setBaseContext(
+                                com.bolt.browser.core.Tab.nightCfgContext(
+                                        BrowserActivity.this, pcd));
+                        try {
+                            Diag.log(BrowserActivity.this,
+                                    "webview= door=popup-resolve scheme="
+                                            + (pcd ? "night" : "day")
+                                            + " renderer=" + (pcd ? 1 : 0));
+                        } catch (Throwable ignored) {}
+                    }
+                }
+            } catch (Throwable ignored) {}
             // v1.4.37-beta27 (P4) — THE POPUP-AD GATE rides BEFORE every
             // classification: an AD popup (a $popup-rule hit or a
             // target host the tunnel would refuse) dies SILENTLY here —

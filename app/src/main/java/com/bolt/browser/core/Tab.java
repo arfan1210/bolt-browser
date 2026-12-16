@@ -385,14 +385,20 @@ public class Tab {
         // renderer truly reads dark (the stub only ever answers when the
         // construction scheme could not be armed).
         boolean schemeDark = resolvedSiteDark(c, url);
-        // v1.4.37-beta40 (P1) — THE COMMIT LINE (the brief's renderer= at
-        // commit): the scheme decision this build arms, named with the
-        // host it resolved for — a construction line (webview= door=
-        // construct scheme=) that DISAGREES with this one is the leak's
-        // exact signature (a pooled spare or a base-swap flip between the
-        // decision and the landing).
+        // v1.4.37-beta41 (P1) — THE ARM LINE (was beta40's "theme
+        // commit" echo: its renderer= was the same expression as dark=,
+        // so it could never disagree with the construction line — the
+        // leak's own detector was blind). The build-time decision keeps
+        // its record as "theme arm" (what THIS build armed, the born bit);
+        // the REAL renderer read at commit rides BrowserActivity's
+        // page-finish door as "theme commit host= dark= renderer= stub=" —
+        // the __boltMM probe, the same expression the lightresidue line
+        // reads — so a construction line (webview= door=construct scheme=
+        // renderer=) that DISAGREES with the commit line finally names the
+        // leak (a pooled spare or a base-swap flip between the decision
+        // and the landing).
         try {
-            com.bolt.browser.util.Diag.log(c, "theme commit host="
+            com.bolt.browser.util.Diag.log(c, "theme arm host="
                     + com.bolt.browser.util.Fx.hostOf(url == null ? "" : url)
                     + " dark=" + (schemeDark ? 1 : 0)
                     + " renderer=" + (schemeDark ? 1 : 0));
@@ -954,9 +960,12 @@ public class Tab {
         // supported by the INSTALLED WebView, ALL device APIs; an API-29
         // device with WebView 158/159 carries it); the plain setForceDark
         // else-branch stays for WebViews old enough to only know it.
+        // v1.4.37-beta41 (P1) — one resolver, one truth: the gate question
+        // itself moved into algDarkeningSupported() (the same probe every
+        // webview= diag line names as algdark_supported= — the answer the
+        // log carries is the answer the gate armed).
         try {
-            if (androidx.webkit.WebViewFeature.isFeatureSupported(
-                    androidx.webkit.WebViewFeature.ALGORITHMIC_DARKENING)) {
+            if (algDarkeningSupported()) {
                 androidx.webkit.WebSettingsCompat
                         .setAlgorithmicDarkeningAllowed(w.getSettings(), false);
             } else if (android.os.Build.VERSION.SDK_INT >= 29) {
@@ -1057,6 +1066,21 @@ public class Tab {
         }
     }
 
+    /** v1.4.37-beta41 (P1) — THE WEBVIEW-BUILD FEATURE PROBE (never
+     *  throws; false everywhere unsupported): true = the
+     *  ALGORITHMIC_DARKENING opt-out this WebView build can arm — the
+     *  applyWebDark gate's own question, named as algdark_supported= on
+     *  every webview= diag line (the brief's scheme-line ask). One
+     *  resolver, one truth: the log's answer IS the gate's answer. */
+    public static boolean algDarkeningSupported() {
+        try {
+            return androidx.webkit.WebViewFeature.isFeatureSupported(
+                    androidx.webkit.WebViewFeature.ALGORITHMIC_DARKENING);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     /** v1.4.37-beta35 (P4/P8) — construct a WebView BORN with the wanted
      *  scheme while its LIVE context stays the caller's (the v1.4.13
      *  CONTEXT LAW's own shape, generalized: the AwContents reads uiMode
@@ -1076,8 +1100,10 @@ public class Tab {
      *  re-read lands on the same scheme the construction armed; the
      *  dialogs still read the caller's own theme (nightCfgContext copies
      *  the caller's configuration and flips ONLY the night bit). DIAG:
-     *  webview= door=construct scheme=night|day renderer= (the brief's
-     *  renderer= at construction). */
+     *  webview= door=construct scheme=night|day renderer= +
+     *  algdark_supported= (the beta41 scheme-line ask: the installed
+     *  build's own answer to the darkening-opt-out question, read off
+     *  the same probe the gate arms). */
     public static WebView newSchemeWeb(Context c, boolean night) {
         MutableContextWrapper wctx =
                 new MutableContextWrapper(nightCfgContext(c, night));
@@ -1086,7 +1112,8 @@ public class Tab {
         try {
             com.bolt.browser.util.Diag.log(c, "webview= door=construct scheme="
                     + (night ? "night" : "day")
-                    + " renderer=" + (night ? 1 : 0));
+                    + " renderer=" + (night ? 1 : 0)
+                    + " algdark_supported=" + (algDarkeningSupported() ? 1 : 0));
         } catch (Throwable ignored) {}
         return w;
     }
@@ -1138,7 +1165,8 @@ public class Tab {
             try {
                 com.bolt.browser.util.Diag.log(c, "webview= door=container name="
                         + name + " scheme=" + (night ? "night" : "day")
-                        + " renderer=" + (night ? 1 : 0));
+                        + " renderer=" + (night ? 1 : 0)
+                        + " algdark_supported=" + (algDarkeningSupported() ? 1 : 0));
             } catch (Throwable ignored) {}
             return w;
         } catch (Throwable t) {
