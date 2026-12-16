@@ -10,6 +10,13 @@ pass + the renderer-scheme leak + the tunnel origin-form rewrite + the
 Content-Range total + the blob-done truth + the switch-door repaint +
 the container clone ladder + the voice lanes + the tester capture trio)
 
+PUBLISHED: prerelease=true on BOTH repos (ids 484389300 SOURCE +
+484389437 RELEASES); APK 2,627,008 B, md5 09d1b83c17b8cc8fbe4f35fad07150fb,
+byte-matched on the download-backs AND the anonymous live downloads on
+BOTH; cert bcd57eb4…8ae4 (the pinned key, verified before signing);
+/latest keeps 150/1.4.36 on BOTH (the prerelease PATCH leg; the
+in-app update checker endpoint untouched).
+
 THE BRAIN'S BRIEF, VERIFIED LIVE + REAL-COMPILED BEFORE CODING (the
 standing review law; every disagreement is named with its evidence
 below and in MAINTAINER.md):

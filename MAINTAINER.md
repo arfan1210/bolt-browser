@@ -2179,6 +2179,147 @@ BACKUP-INDEX.md updated below.
 - THE QoL CANDIDATES (carried): the command palette, ask-this-page.
 
 
+## THE beta40 HANDBACK (2026-12-16 — THE SECRET-GATE + MEMORY-KILL +
+RENDERER-SCHEME ROUND; versionCode 187 / "1.4.37-beta40"; the 131-rung
+ladder + the Robolectric suite 80/80 green; published LIVE as
+prerelease=true on BOTH repos, ids 484389300 SOURCE + 484389437
+RELEASES; APK 2,627,008 B, md5 09d1b83c17b8cc8fbe4f35fad07150fb,
+matched on the download-backs AND the anonymous live downloads on
+BOTH; badge 187 / 1.4.37-beta40, cert bcd57eb4…8ae4 verified before
+signing; /latest keeps 150/1.4.36 on BOTH after the prerelease PATCH
+leg). The bundles: download/bolt-wip-v1437-beta40-*.bundle (one per
+problem, the anti-recycle law) + the final below.
+
+THE ROUND'S HEADLINE (G0): THE SECRET LAW got its enforcement arm —
+scripts/secret_scan.py scans EVERY tracked file + the staged diff +
+the in-flight commit messages + the release body for the literal store
+passwords (loaded at RUN TIME from out-of-band homes only — env, the
+gitignored local.properties, the offline password file; the tracked
+scanner itself carries no secret), token shapes with real bodies,
+credential assignments with values, MII base64 blobs, hex key blobs,
+PRIVATE KEY blocks — ZERO hits or the push DIES, wired into release.sh
+step 0a + the release-body upload door + EVERY git push (the
+setup-installed pre-push hook). THE GATE PROVED ITSELF TWICE THIS
+ROUND: it caught its own gate fixtures (synthetic tokens riding the
+tracked test file — now concatenated at RUNTIME only) and it caught
+the push itself the first time. test_v1460 pins it FUNCTIONALLY.
+
+THE DISAGREEMENTS WITH THE BRAIN (all evidence-verified, per the
+standing law):
+(1) P2's TUNNEL CORPSE WAS WORSE THAN THE BRIEF'S READ: the brief
+said "forwards the request line VERBATIM to the origin" — the live
+code wrote the request line to the CLIENT's stream (the response
+direction); the origin NEVER saw any request line (the first HEADER
+played the request line's role -> 400 Bad Request, the exact BAETE
+corpse) and the client got its own request line echoed into its
+response stream. The fix rewrites EVERY request head on the proxy
+connection (Chromium reuses proxy connections — request #2 needed
+the same rewrite); scripts/SimTunnelForm proves it byte-level
+(compiled + RUN in the gate).
+(2) P0's PRESSURE PASS COMPOSES, never collides: the full-stop door
+runs the beta39 idle-per-policy leg FIRST, then the pressure pass
+recomputes its keep band over the AWAKE survivors — no gate
+amendment was needed (the beta39 pins stayed green untouched; only
+the 80+ door restructured). The brief's "keep recent 2-4" and the
+beta39 "the user's own window" compose instead of contradicting.
+(3) P6's LEG 3 (separate-process container) REFUSED with reasoning:
+the per-profile jars DO isolate on the field device — the wall is the
+CLONE, not the isolation; a process-per-container is an architecture
+change the field has not proven necessary. Legs 1 (the
+construction-time manager retry), 2 (the file-level cookie-DB clone
+before first load) and 4 (androidx.webkit 1.14.0 -> 1.15.0) landed.
+(4) P7's STREAMING TIER DEFERRED (the honest split): a sherpa/vosk
+WASM runtime + an on-demand model pipeline is a full round of its
+own; the measurable legs landed first — the Fast live (online)
+opt-in chip (the ~200ms-partials lane that exists TODAY) + the
+COOP/COEP intercepted-origin host (the beta39 multi-thread
+refutation's own workaround — a loadUrl main frame CAN carry the
+pair; the page arms numThreads=min(cores,4) when crossOriginIsolated)
++ the voice tier= live ms= line that measures exactly whether those
+legs killed the latency corpse.
+(5) P1's fix (b) reached FURTHER than the brief named: the raw base
+swap lived in THREE sites (newSchemeWeb, createContainerWeb AND
+WebPool.take — the take's scheme-match gate was being ERASED by the
+swap below it); all three now ride nightCfgContext(real, schemeDark).
+
+THE ROUND'S OWN DISCOVERIES (the sandbox/tooling corpses, for the
+next recycle):
+- THE v1428 CRYPTOGRAPHY CORPSE: release.sh's PATH resolves python3
+  to /bin/python3 (a bare /bin lands between the JDK prepend and the
+  venv) — the SYSTEM python lacked the cryptography package while the
+  venv had it; the gate failed only under release.sh. FIX: installed
+  the package for /bin/python3 too. Any future gate needing a python
+  package must install it for BOTH interpreters.
+- THE MISSING LOCAL MAIN: a fresh `git clone --branch wip/v1437`
+  leaves NO local main ref — release.sh's `git push $PUSHURL main`
+  dies with "src refspec main does not match any". FIX: `git branch
+  main origin/main` before the pipeline. THE STAGE-STAMP RESUME GAP:
+  a run that stamps `build` then dies at the tag push resumes with
+  APK unset (the size-law stat died on an empty path) — release.sh
+  now re-derives the APK path on resume (the dated fix).
+- THE ROBOLECTRIC JAR RE-SEED still needs the manual curl (the
+  in-JVM fetch fails on this sandbox): 150,646,262 B exactly into
+  /home/z/my-project/robolectric-deps/org/robolectric/android-all-
+  instrumented/14-robolectric-10818077-i6/.
+- THE LADDER RE-POINTS (the standard beta-round work, all with dated
+  notes): v1.3.47 (onPause window widened — the sess-mark lines),
+  v1.3.81/v1.3.91/v1.4.17 (the darkening pins — the WEBVIEW feature
+  gate's presence form), v1.4.13 (the take() context law — the
+  nightCfgContext re-point), v1.4.31 (onResume window), v1.4.46 (the
+  engine rows — the Fast live family labels), the standing
+  repin_gates_1460.py sweep (126 files).
+
+THE DIAG COVERAGE MAP (beta40 additions to the standing table):
+| the corpse class | the line that decides it | the state |
+| --- | --- | --- |
+| the OS memory-kill under tab load | tabs slept=N pressure=0|1; mem pss=KB total=MB awake=N | the pressure pass fires at trim>=80 + full-stop; awake= should sit <=12 unless media-heavy |
+| the renderer-scheme leak (dark-on-dark on light-resolved sites) | webview= door= scheme= renderer= at construction + theme commit host= dark= renderer= at commit | a construction line that DISAGREES with the commit line names the leak |
+| the tunnel request form | tunnel form=origin|absolute host= line= | origin-form every request; absolute = the degenerate fallback |
+| the download total | dl resume total= cr= | Content-Range decides; 0 = honest indeterminate |
+| the blob save | blobdl result ok=0|1 bytes=N/total uri=<authority> | a null save names itself ST_FAILED now |
+| the switch flash | flash canvas= page= door=switch snap=1|skel=1 repaint=1 | repaint=1 = the canvas was re-asserted at the switch |
+| the container clone | container clone=manager|db|inject cookies=N httponly= + retry=1 | the ladder's own verdicts; the OSCrypt question rides the db leg |
+| the voice lane | voice tier=sys|wasm live ms= (+ threads= cores= sab= iso=) | the fast-live lane + the multi-thread arm's own truth |
+| the tester score | tester page score= fail[service::row url=] + filters state ready= rules= | the capture trio complete; the leg work picks from the rows |
+| the session audit | sess mark=resume|pause bg= + nav refused=N | the survival brackets + the per-nav counts |
+
+THE beta40 FIELD RE-TEST (the acceptance list): THE MEMORY (a
+90+ tab session backgrounded under pressure logs tabs slept=N
+pressure=1 + mem pss= awake=<=12 and the process SURVIVES the
+switch-away), THE THEME (a light site under a dark skin: the
+construction + commit lines agree on scheme=day renderer=0 and
+lightresidue sch=0 — the leak class gone), THE TUNNEL (a plain-http
+strict site (the BAETE class) loads where it 400'd before; tunnel
+form=origin rides), THE DOWNLOAD (a resumed 206 shows an honest
+progress — never >100%; dl resume total= cr= names the deciding
+header), THE VOICE (the Fast live chip's voice tier=sys live ms= —
+the first partial's latency; the wasm lane's threads= sab= iso= —
+the multi-thread arm), THE CONTAINER (container clone=db files= +
+clone=manager|no-profile-cookie-manager retry=1 — the clone
+ladder's verdicts, then whether the logins actually carry), THE
+SCORE (the tester's filters state + fail rows in one log — the legs
+picked from the rows, never guessed), THE SECRET GATE (every push
+prints SECRET GATE: CLEAN — the law's own heartbeat).
+
+PLANS / CANDIDATES FOR THE NEXT ROUND (the beta40 edition):
+- THE P7 STREAMING TIER (if the field says the fast-live lane did
+  not kill the latency): sherpa-onnx WASM or vosk-browser, small
+  model on demand, the moonshine final pass kept — the deferred leg
+  with its evidence bar now measurable (voice tier= live ms=).
+- THE P6 LADDER's next rungs (if the clone verdicts say the wall
+  stands): the separate-process container (the refused leg — now
+  with the field's clone verdicts to justify it) or the 1.16-alpha
+  androidx line.
+- THE P8 LEGS (from the fail rows the capture now writes): the
+  uBO trusted scriptlets + $redirect legs the tester's script
+  probes ask for — picked from the NEXT log's fail[service::row
+  url=] rows per the brief's own law.
+- CARRIED: the TDS headline class (the theme line now names the
+  whole stack), the uBO follow-ups (json-prune, SWITCHES, $csp), the
+  perf long tail (the beam-size trim, the sheet-snapshot walk), the
+  QoL candidates (the command palette, ask-this-page).
+
+
 ## THE SECRET LAW (hardened 2026-12-16 — the maintainer's explicit order
 after the beta38/39 password slip; supersedes/extends the TOKEN LAW)
 
