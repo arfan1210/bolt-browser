@@ -1878,9 +1878,19 @@ public class MediaHook {
                 // saved under window.__boltMM the moment the stub arms
                 // (darkClearJs swaps it back and deletes both markers, so
                 // an OFF-state page re-reads its theme honestly).
-                + "try{window.__boltMM=om;}catch(e){}"
+                // v1.4.37-beta43 (P1) — THE HONEST MARKER (moved below the
+                // real check): __boltMM now exists ONLY when matchMedia is
+                // actually WRAPPED — the readbacks' stub= field finally
+                // means "the compensating stub is armed" instead of "the
+                // stub script ran". A renderer that truly reads dark (the
+                // beta43 theme-flag leg) self-disarms HERE: __boltMM
+                // absent, stub=0, and theme commit reads renderer=1
+                // stub=0 — the stable GREEN line for a resolved-dark site;
+                // renderer=0 stub=1 stays the torn-page class it always
+                // named.
                 + "var real=null;try{real=om.call(window,'(prefers-color-scheme: dark)');}catch(e){}"
                 + "if(real&&real.matches)return;"
+                + "try{window.__boltMM=om;}catch(e){}"
                 + "window.matchMedia=function(q){try{"
                 + "q=String(q);"
                 + "if(q.indexOf('prefers-color-scheme')>=0&&q.indexOf('dark')>=0"
@@ -3435,6 +3445,56 @@ public class MediaHook {
                 + "try{if(window.__boltMM){window.matchMedia=window.__boltMM;"
                 + "try{delete window.__boltMM;}catch(e){}}}catch(e){}"
                 + "try{delete window.__boltScheme;}catch(e){}"
+                + "}catch(e){}})();";
+    }
+
+    /** v1.4.37-beta43 (P3) — THE COSMETIC STRIP (the resolved-dark site's
+     *  half of the clear): everything darkClearJs strips — the sheets
+     *  (darkcss/darkfix/psfl), the dead-hand observer, every __bolt*
+     *  class, the sticky inline restores, the run flag — WITHOUT the
+     *  matchMedia restore and WITHOUT the __boltScheme deletion: the
+     *  page's JS-side scheme answer stays whatever it currently is (the
+     *  renderer's own scheme since beta43's P1; the armed stub as the
+     *  fallback where the theme-flag leg did not land). THE LAW (the
+     *  brief's): the FULL clear — which restores the raw matchMedia —
+     *  runs ONLY when the site resolves LIGHT (the off-clear, the
+     *  toggles' OFF leg); a resolved-dark native site pulls Bolt's own
+     *  paint, never the page's scheme. THE CORPSE the split kills: the
+     *  native-site/late-flip branches ran the full clear on
+     *  github/cricinfo, restored a LIGHT matchMedia under a LIGHT
+     *  renderer, and the site reverted to light seconds after going
+     *  dark. (Identical idempotence: a clean page strips to a no-op.) */
+    public static String darkStripJs() {
+        return "(function(){try{"
+                + "var s=document.getElementById('bolt-darkcss');if(s)s.remove();"
+                + "var fx=document.getElementById('bolt-darkfix');if(fx)fx.remove();"
+                + "var ps=document.getElementById('bolt-psfl');if(ps)ps.remove();"
+                + "try{if(window.__boltDKmo){window.__boltDKmo.disconnect();"
+                + "window.__boltDKmo=null;}}catch(e){}"
+                + "var cl=document.querySelectorAll('.__boltNI,.__boltDK,.__boltIC,.__boltIF,.__boltMC,.__boltL,.__boltD');"
+                + "for(var i=0;i<cl.length;i++){cl[i].classList.remove('__boltNI');"
+                + "cl[i].classList.remove('__boltDK');"
+                + "cl[i].classList.remove('__boltIC');"
+                + "cl[i].classList.remove('__boltIF');"
+                + "cl[i].classList.remove('__boltMC');"
+                + "cl[i].classList.remove('__boltL');"
+                + "cl[i].classList.remove('__boltD');}"
+                + "var sv=document.querySelectorAll('.__boltSV');"
+                + "for(var k=0;k<sv.length;k++){var el=sv[k];var o=null;"
+                + "try{o=JSON.parse(el.getAttribute('data-boltsv')||'{}');}catch(e){}"
+                + "try{if(o&&o.c)el.style.color=o.c;else el.style.removeProperty('color');}catch(e){}"
+                + "try{if(o&&o.b)el.style.borderColor=o.b;else el.style.removeProperty('border-color');}catch(e){}"
+                + "try{if(o&&o.s)el.style.stroke=o.s;else el.style.removeProperty('stroke');}catch(e){}"
+                + "try{if(o&&o.f)el.style.fill=o.f;else el.style.removeProperty('fill');}catch(e){}"
+                + "try{if(o&&o.w)el.style.strokeWidth=o.w;else el.style.removeProperty('stroke-width');}catch(e){}"
+                + "try{if(o&&o.W)el.style.borderWidth=o.W;else el.style.removeProperty('border-width');}catch(e){}"
+                + "try{if(o&&o.t)el.style.webkitTextStroke=o.t;else el.style.removeProperty('-webkit-text-stroke');}catch(e){}"
+                + "try{el.removeAttribute('data-boltsv');}catch(e){}"
+                + "try{el.removeAttribute('data-boltpb');}catch(e){}"
+                + "try{el.removeAttribute('data-boltpa');}catch(e){}"
+                + "el.classList.remove('__boltSV');}"
+                + "try{delete window.__boltDKrun;}catch(e){}"
+                + "try{delete window.__boltDarkCount;}catch(e){}"
                 + "}catch(e){}})();";
     }
 

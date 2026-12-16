@@ -4387,6 +4387,53 @@ public class BrowserActivity extends AppCompatActivity {
         }
     }
 
+    /** v1.4.37-beta43 (P1) — THE VERDICT-CACHE DROP, extracted (the toggle
+     *  door's own removal, now the assert door's too): verdicts measured
+     *  under the OTHER renderer scheme die with the scheme — the next
+     *  document re-probes honestly under the fresh scheme (a "light"
+     *  verdict measured under renderer=0 is a lie under renderer=1). */
+    private void dropDarkVerdicts(String host) {
+        if (host == null || host.isEmpty()) return;
+        final String fHost = host;
+        final String fBase = Fx.baseDomain(host);
+        synchronized (darkVerdictCache) {
+            darkVerdictCache.keySet().removeIf(k -> {
+                if (k == null || k.isEmpty()) return false;
+                String kh = k;
+                int cut = kh.indexOf('|');
+                if (cut > 0) kh = kh.substring(0, cut);
+                return kh.equals(fHost)
+                        || (fBase != null && !fBase.isEmpty()
+                        && fBase.equals(Fx.baseDomain(kh)));
+            });
+        }
+    }
+
+    /** v1.4.37-beta43 (P1) — THE LIVE SCHEME-ASSERT DOOR (the brief's item
+     *  1: the renderer uiMode TRACKS resolvedSiteDark LIVE): resolve the
+     *  url's scheme, compare with the WebView's BORN scheme, re-swap the
+     *  wrapper base when they disagree (the beta40-proven live re-read on
+     *  158/159 + the theme-flag leg the renderer actually reads) and
+     *  drop the host's verdict cache — the verdicts were measured under
+     *  the other scheme. Called from the four doors where drift can
+     *  surface: the site toggle, the global sweep, the doc-start arm
+     *  (pre-paint — catches a day-born view loading a dark host after a
+     *  toggle), and the commit pass (the belt-and-braces light direction:
+     *  a light host builds an EMPTY doc-start payload, so that door never
+     *  fires for it). */
+    protected void assertWebScheme(WebView w, String url, String src) {
+        try {
+            if (w == null || url == null || !url.startsWith("http")) return;
+            String host = Fx.hostOf(url);
+            boolean sd = com.bolt.browser.core.Tab
+                    .resolvedSiteDark(this, url);
+            if (com.bolt.browser.core.Tab.assertScheme(this, w, sd,
+                    host == null ? "" : host, src)) {
+                dropDarkVerdicts(host);
+            }
+        } catch (Throwable ignored) {}
+    }
+
     /** v1.4.37-beta28 (P4) — THE LIVE SITE-DARK APPLY (the site sheet's
      *  Dark site switch): [host]'s per-site dark state changed — apply it
      *  to every live tab whose page is on that host family NOW (invert on
@@ -4394,25 +4441,20 @@ public class BrowserActivity extends AppCompatActivity {
      *  flash), and drop the host family's verdict-cache entries so the
      *  next commit re-decides honestly. Also the escape for the field's
      *  "does not remove the forced dark mode" corpse: the CLEAR runs even
-     *  when the tab carries the inversion from the old state. */
+     *  when the tab carries the inversion from the old state.
+     *  v1.4.37-beta43 (P1) — THE RENDERER RIDES THE TOGGLE (the "effect
+     *  changes need website refresh to activate" corpse's root): the
+     *  toggle now re-asserts the tab's SCHEME live — the base swap's
+     *  re-read flips the renderer's prefers-color-scheme on 158/159, so
+     *  the site's own dark/light applies NOW (github/cricinfo darken the
+     *  moment the switch moves), no manual refresh; the verdict drop
+     *  rides the same door so the next document probes under the fresh
+     *  scheme. */
     protected void applySiteDarkNow(String host, boolean on) {
         try {
             if (host == null || host.isEmpty()) return;
             final String fHost = host;
-            final String fBase = Fx.baseDomain(host);
-            synchronized (darkVerdictCache) {
-                // drop the host family's entries: key shape is
-                // "host|webDark|siteDark" — the first token is the host.
-                darkVerdictCache.keySet().removeIf(k -> {
-                    if (k == null || k.isEmpty()) return false;
-                    String kh = k;
-                    int cut = kh.indexOf('|');
-                    if (cut > 0) kh = kh.substring(0, cut);
-                    return kh.equals(fHost)
-                            || (fBase != null && !fBase.isEmpty()
-                            && fBase.equals(Fx.baseDomain(kh)));
-                });
-            }
+            dropDarkVerdicts(host);
             try {
                 com.bolt.browser.util.Diag.log(getApplicationContext(),
                         "dark site-toggle host=" + host + " on=" + on);
@@ -4427,6 +4469,11 @@ public class BrowserActivity extends AppCompatActivity {
                             || Fx.baseDomain(th).equals(Fx.baseDomain(host));
                     if (!family) continue;
                     try {
+                        // v1.4.37-beta43 — the scheme first (the renderer's
+                        // own live flip, BEFORE the paint layers: the site's
+                        // own dark then rides its own CSS/JS instead of
+                        // Bolt's inversion).
+                        assertWebScheme(t.web, t.url, "site-toggle");
                         if (on) darkInvertNow(t.web, th);
                         else {
                             t.web.evaluateJavascript(
@@ -4499,6 +4546,16 @@ public class BrowserActivity extends AppCompatActivity {
                     Tab t = tm.tabs.get(i);
                     if (t == null || t.isHome || t.web == null) continue;
                     try { t.applyZoom(this, t.web); } catch (Throwable ignored) {}
+                    // v1.4.37-beta43 (P1) — THE GLOBAL FLIP'S LIVE HALF (the
+                    // brief's item 1, the sweep's own door): the master dark
+                    // switch moved — every live tab's renderer re-resolves
+                    // NOW (the scheme assert's live base swap), not at the
+                    // next refresh; the verdict drop rides the assert so
+                    // each tab's next document probes under the fresh
+                    // scheme. Idempotent: a font-only sweep finds every
+                    // armed scheme agreeing and touches nothing.
+                    try { assertWebScheme(t.web, t.url, "sweep"); }
+                    catch (Throwable ignored) {}
                     String host = Fx.hostOf(t.url == null ? "" : t.url);
                     try {
                         // v1.4.37-beta28 (P4) — the exact-host resolution
@@ -4637,8 +4694,14 @@ public class BrowserActivity extends AppCompatActivity {
                         try {
                             if ("1".equals(
                                     res2 == null ? "0" : res2.replace("\"", ""))) {
+                                // v1.4.37-beta43 (P3) — the strip-not-clear
+                                // law (the brief's own corpse: the late pull
+                                // cleared the STUB too — the page that looked
+                                // dark BECAUSE the stub said dark reverted
+                                // to light the moment the stub died; the
+                                // pull now lifts only Bolt's own paint).
                                 w.evaluateJavascript(
-                                        MediaHook.darkClearJs(), null);
+                                        MediaHook.darkStripJs(), null);
                                 com.bolt.browser.util.Diag.log(getApplicationContext(),
                                         "dark late-flip " + host);
                             }
@@ -4927,6 +4990,16 @@ public class BrowserActivity extends AppCompatActivity {
         try {
             final String host = Fx.hostOf(url);
             String base = Fx.baseDomain(host);
+            // v1.4.37-beta43 (P1) — THE COMMIT DOOR'S OWN SCHEME CHECK (the
+            // belt-and-braces leg of the live tracking): the doc-start door
+            // asserts pre-paint, but a LIGHT host's doc-start payload builds
+            // EMPTY (no rules, no stub — the arm door returns before any
+            // registration), so a night-born view loading a light host had
+            // NO door. The commit pass sees EVERY http document — the assert
+            // here is idempotent (a agreeing base is never re-swapped) and
+            // the post-paint half of the same law.
+            try { assertWebScheme(view, url, "commit"); }
+            catch (Throwable ignored) {}
             // v1.4.37-beta28 (P4) — THE OFF-CLEAR LAW: dark is OFF for this
             // host (the exact-host resolver above) — the page keeps Bolt's
             // inversion from an earlier state ONLY if the clear never ran;
@@ -4985,8 +5058,10 @@ public class BrowserActivity extends AppCompatActivity {
                                 }
                                 st.darkPassUrl = url;
                                 if (nativeDark) {
+                                    // v1.4.37-beta43 (P3) — the strip-not-clear
+                                    // law (see the native-site branch above).
                                     view.evaluateJavascript(
-                                            MediaHook.darkClearJs(), null);
+                                            MediaHook.darkStripJs(), null);
                                     com.bolt.browser.util.Diag.log(
                                             getApplicationContext(),
                                             "dark spa-native " + sHost);
@@ -5024,7 +5099,10 @@ public class BrowserActivity extends AppCompatActivity {
                 Tab t0 = tabOf(view);
                 if (t0 != null) t0.darkPassUrl = url;
                 if (cached) {
-                    view.evaluateJavascript(MediaHook.darkClearJs(), null);
+                    // v1.4.37-beta43 (P3) — the strip-not-clear law (see the
+                    // native-site branch above): a cached native-dark
+                    // verdict rides the same scheme discipline.
+                    view.evaluateJavascript(MediaHook.darkStripJs(), null);
                     // v1.4.37-beta20 (P4) — THE CACHE HEAL (the field
                     // report: "sometimes [dark mode] does not
                     // activate/apply properly"). THE CORPSE: a probe that
@@ -5118,8 +5196,19 @@ public class BrowserActivity extends AppCompatActivity {
                         darkVerdictCache.put(darkCacheKey(host, base), nativeDark);
                     }
                     if (nativeDark) {
+                        // v1.4.37-beta43 (P3) — THE STRIP, NOT THE CLEAR (the
+                        // brief's law: darkClearJs — which restores the raw
+                        // matchMedia — runs ONLY when the site resolves
+                        // LIGHT; a resolved-dark native site keeps its
+                        // scheme): the cosmetic sheets/classes ride out, the
+                        // darkSchemeJs stub stays armed as the JS-side
+                        // fallback, and the renderer's own scheme (asserted
+                        // at this same door since P1) owns the page. THE
+                        // CORPSE this line killed: github/cricinfo went dark
+                        // at load, the clear restored a LIGHT matchMedia,
+                        // and the site reverted to light seconds later.
                         view.evaluateJavascript(
-                                MediaHook.darkClearJs(), null);
+                                MediaHook.darkStripJs(), null);
                         com.bolt.browser.util.Diag.log(getApplicationContext(),
                                 "dark native-site " + host);
                     } else {
@@ -12149,6 +12238,18 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             String host = Fx.hostOf(url);
             if (host == null || host.isEmpty()) return;
             String base = Fx.baseDomain(host);
+            // v1.4.37-beta43 (P1) — THE DOC-START SCHEME DOOR (the pre-paint
+            // half of the live tracking): a WebView whose BORN scheme
+            // disagrees with this host's resolved scheme (a day-born pool
+            // view loading a dark host post-toggle, a night-born view after
+            // the user flipped the host light) re-asserts the base NOW —
+            // BEFORE the page's first paint, so the site's own dark CSS/JS
+            // activates from the first frame (no torn load, no white flash,
+            // no manual refresh). The commit door below repeats the check
+            // post-paint as the belt-and-braces (a light host's EMPTY
+            // doc-start payload would skip this door).
+            try { assertWebScheme(view, url, "docstart"); }
+            catch (Throwable ignored) {}
             // v1.4.37-beta35 (P2) — THE TRANSFER-AD DEFUSER rides the same
             // registration but is ENGINE-INDEPENDENT: on the send-anywhere
             // family the defuser arms even when the filter engine is still

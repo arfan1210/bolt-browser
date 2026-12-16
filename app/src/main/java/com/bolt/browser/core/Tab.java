@@ -1067,7 +1067,22 @@ public class Tab {
      *  reads it at construction and the RENDERER'S prefers-color-scheme
      *  (both the CSS @media half and the JS matchMedia half) follows —
      *  the site's own dark mode activates coherently, and the
-     *  darkSchemeJs stub's self-disarm guard turns it into a no-op. */
+     *  darkSchemeJs stub's self-disarm guard turns it into a no-op.
+     *  v1.4.37-beta43 (P1) — THE THEME-FLAG LEG (the round's own root
+     *  correction): the beta42 field log proved the uiMode half of that
+     *  claim NEVER reached the renderer — every theme commit read
+     *  renderer=0, even for a NIGHT-BORN construct. The RENDERER'S
+     *  prefers-color-scheme follows the THEME'S android:isLightTheme
+     *  attribute (the Android docs' own law: unspecified => light), and
+     *  a createConfigurationContext context resolves the APP theme, so
+     *  the night bit rode a config nobody read. The context now ALSO
+     *  carries the matching scheme-flag overlay (Theme.Bolt.WebScheme.Dark
+     *  / .Light — parented on the manifest base so the WebView's dialogs
+     *  are unchanged): dark-flagged for a resolved-dark host (the site's
+     *  OWN dark CSS/JS activates and persists — no stub reliance, the
+     *  algorithmic darkener stays opted out), light-flagged for a
+     *  resolved-light host. The uiMode half stays (belt-and-braces + the
+     *  honest read-back the assert door reads). */
     public static Context nightCfgContext(Context base, boolean night) {
         try {
             Configuration cfg = new Configuration(
@@ -1075,9 +1090,56 @@ public class Tab {
             cfg.uiMode = (cfg.uiMode & ~Configuration.UI_MODE_NIGHT_MASK)
                     | (night ? Configuration.UI_MODE_NIGHT_YES
                              : Configuration.UI_MODE_NIGHT_NO);
-            return base.createConfigurationContext(cfg);
+            Context c = base.createConfigurationContext(cfg);
+            try {
+                c.setTheme(night
+                        ? com.bolt.browser.R.style.Theme_Bolt_WebScheme_Dark
+                        : com.bolt.browser.R.style.Theme_Bolt_WebScheme_Light);
+            } catch (Throwable ignored) {}
+            return c;
         } catch (Throwable t) {
             return base;
+        }
+    }
+
+    /** v1.4.37-beta43 (P1) — THE SCHEME-ASSERT DOOR'S CORE (the renderer
+     *  TRACKS resolvedSiteDark live). A WebView's born scheme is read off
+     *  its wrapper base's uiMode night bit (the same read the beta41
+     *  popup-resolve door trusts); when it disagrees with the freshly
+     *  resolved scheme (a per-site toggle, a global flip, a day-born view
+     *  loading a dark host post-toggle), the base re-swaps to
+     *  nightCfgContext(real, resolved) — the beta40-proven live re-read:
+     *  on WebView 158/159 the base swap re-flips the renderer's config,
+     *  and the theme-flag leg carries the isLightTheme the renderer
+     *  actually reads. Returns true when a drift was corrected (the
+     *  caller drops the host's verdict-cache entries — verdicts measured
+     *  under the other scheme die with it). The diag line
+     *  "theme assert host= dark= src=" fires ONLY on a real correction —
+     *  the stable state stays silent (the theme commit line owns
+     *  stability). */
+    public static boolean assertScheme(Context real, WebView w,
+            boolean siteDark, String host, String src) {
+        try {
+            if (w == null) return false;
+            android.content.Context cur = w.getContext();
+            if (!(cur instanceof MutableContextWrapper)) return false;
+            android.content.Context base =
+                    ((MutableContextWrapper) cur).getBaseContext();
+            boolean curNight = (base.getResources().getConfiguration().uiMode
+                    & Configuration.UI_MODE_NIGHT_MASK)
+                    == Configuration.UI_MODE_NIGHT_YES;
+            if (curNight == siteDark) return false;
+            ((MutableContextWrapper) cur).setBaseContext(
+                    nightCfgContext(real, siteDark));
+            try {
+                com.bolt.browser.util.Diag.log(real, "theme assert host="
+                        + host + " dark=" + (siteDark ? 1 : 0)
+                        + (src == null || src.isEmpty() ? "" : " src=" + src)
+                        + " live=1");
+            } catch (Throwable ignored) {}
+            return true;
+        } catch (Throwable t) {
+            return false;
         }
     }
 

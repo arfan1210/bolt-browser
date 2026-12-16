@@ -77,6 +77,36 @@
         <item name="android:isLightTheme">true</item>
     </style>
 
+    <!-- v1.4.37-beta43 (P1) — THE SCHEME-FLAG OVERLAYS (the renderer's own
+         truth, not the skin's). THE ROOT the beta42 field log named: every
+         theme commit read renderer=0 — even for a NIGHT-BORN construct
+         (google at 18:32:17: armed night at construct, committed
+         renderer=0 0.6 s later) — because the RENDERER'S
+         prefers-color-scheme follows the THEME'S android:isLightTheme
+         attribute, NOT the configuration's night bit: a
+         createConfigurationContext context resolves the APP theme
+         (isLightTheme unspecified => light), so the beta35-42 nightCfgContext
+         armed a night uiMode nobody ever read. The beta40 "raw-swap
+         re-flip" was the same mechanism misread: the raw dark-SKINNED
+         activity theme carries isLightTheme=false (the v1.3.81 law), which
+         is what actually flipped the renderer; laundering the base through
+         createConfigurationContext silenced the flip by hiding the theme,
+         not by carrying the right night bit. THE LAW these two overlays
+         carry: the WebView context's theme flags the PAGE-RESOLVED scheme —
+         Theme.Bolt.WebScheme.Dark (isLightTheme=false: the site's own
+         prefers-color-scheme:dark CSS/JS activates and PERSISTS, no stub,
+         no algorithmic darkener — it stays opted out) for a resolved-dark
+         host, Theme.Bolt.WebScheme.Light (isLightTheme=true: TDS stays
+         light under any skin) for a resolved-light host. Parented on the
+         manifest base (Theme.Bolt) so the WebView's own dialogs render
+         exactly as they did before — the flag is the ONLY delta. -->
+    <style name="Theme.Bolt.WebScheme.Dark" parent="Theme.Bolt">
+        <item name="android:isLightTheme">false</item>
+    </style>
+    <style name="Theme.Bolt.WebScheme.Light" parent="Theme.Bolt">
+        <item name="android:isLightTheme">true</item>
+    </style>
+
     <style name="Theme.Bolt.Dark">
         <item name="alertDialogTheme">@style/BoltDialog.Dark</item>
         <item name="colorBg">@color/dark_bg</item>
