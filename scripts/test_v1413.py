@@ -376,8 +376,8 @@ need("new MutableContextWrapper(appCtx)" in wp_code or
      "new MutableContextWrapper(" in wp_code,
      "the spare rides a MutableContextWrapper (the v1.4.37-beta2 refill "
      "law stores the app context once)")
-need("((MutableContextWrapper) cur).setBaseContext(real);" in wp_code,
-     "take() swaps the base to the real owner (the context law)")
+need("setBaseContext(" in wp_code and "nightCfgContext(" in wp_code,
+     "take() swaps the base to the real owner (the context law)")  # v1.4.37-beta40 re-point (2026-12-16): the base swap rides Tab.nightCfgContext(real, wantNight) now — the raw-caller swap re-flipped the renderer on WebView 158/159 (the renderer-scheme leak's corpse (b)); the OWNER is still the real caller, its night bit resolved
 need("public static synchronized void prewarm(Context app)" in wp_code
      and "public static synchronized WebView take(Context real)" in wp_code,
      "prewarm + take, one slot, synchronized")
