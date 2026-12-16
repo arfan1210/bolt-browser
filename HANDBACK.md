@@ -1,275 +1,348 @@
-# HANDBACK.md — v1.4.37-beta43 (the brain's review channel)
+# HANDBACK.md — v1.4.37-beta44 (the brain's review channel)
 
-ONE BUG ONLY (the brief's law): dark-mode state doesn't stick / doesn't
-apply live — github/cricinfo went dark properly and reverted to light
-after seconds; a per-site dark toggle (and the global flip) needed a
-manual page refresh. TDS was already correct (the beta41/42 legs — not
-regressed, pinned frozen by test_v1463 section G).
+ONE COHERENT BUG (the brief's law): dark-engine correctness — two
+regressions of the beta43 win. FIX A: cricinfo's dark mode going away
+after refresh or scrolling (the verdict cache held "light" for a
+resolved-dark native site; the late-flip never wrote the healed verdict
+back). FIX B: the Dhaka Tribune homepage thumbnails reading as x-ray
+negatives while the same images inside the opened articles were fine
+(not-all-images — only the inline-background-image cards). Beta43's own
+win was verified GOOD first and is pinned frozen: renderer=1 stayed the
+stable form through the whole field log (the disagreement below: two of
+the brief's three FIX-A legs were already beta43's own law — the ONE
+missing piece was the verdict write).
 
 ## (1) VERSION / IDs
 
-- versionName: **1.4.37-beta43** — versionCode: **190**
-- Release tag `v1.4.37-beta43` at commit **e76fa5a** (the round-infra
-  commit; the code commit is 5b92d98 below it; this handback commit
-  rides above on wip/v1437)
-- LIVE on BOTH: SOURCE id **485051038**, RELEASES id **485051363**,
-  prerelease=true on BOTH (the pipeline's own PATCH leg — clean ride),
-  APK **2,633,332 B** md5 **57df6199450989e782fd76677cd165d4**,
+- versionName: **1.4.37-beta44** — versionCode: **191**
+- Release tag `v1.4.37-beta44` at commit **09b8f2dd**
+  (09b8f2dd24d1a0add8b76bd58e177fc0eec48fde; the code commit is
+  e9ddd35, the infra 74cd5a7, the reconciliation 533fb09, the dated
+  gate fixes a03c6f8/a0f3ba3/09b8f2d; this handback commit rides above
+  on wip/v1437)
+- LIVE on BOTH: SOURCE id **485216705**, RELEASES id **485216893**,
+  prerelease=true on BOTH (the pipeline's own PATCH leg), APK
+  **2,635,128 B** md5 **9fa5955cf4ca11e637c9c6f5d3920d7b**,
   download-back verified on BOTH + anonymous live download verified on
-  BOTH; cert bcd57eb4…8ae4 (the pinned key, keytool-verified BEFORE
-  signing); /latest keeps **v1.4.36** on BOTH (verified after publish).
-- Gates: the FULL 104-rung ladder green (the beta43 gate test_v1463 is
-  rung #104) + Robolectric **93 tests / 0 failures / 3 honest
-  Assume-skips** (was 90/0/3 + the 3 new SchemeThemeTest legs, zero
-  skips on them).
+  BOTH; cert **bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787
+  ee46082938ae4** (the pinned key, apksigner-verified on the shipped
+  APK; the working store password remains the OLD value — the rotated
+  one still fails keytool); /latest keeps **v1.4.36** on BOTH (verified
+  after publish — and this round the check is ENFORCED by the pipeline
+  itself, below).
+- Gates: the FULL 105-rung ladder green (the beta44 gate test_v1464 is
+  rung #105) + Robolectric **93 tests / 0 failures / 3 honest
+  Assume-skips** (the beta43 baseline exactly — zero new skips, zero
+  regressions).
+- The round's own pipeline corpse, fixed live (a dated release.sh fix
+  committed 42e2d3e): the final live-verification leg was BETA-BLIND —
+  it demanded /releases/latest == the beta, impossible for a
+  prerelease and contradicting the beta law itself; every beta since
+  the beta41 PATCH leg died there AFTER the publish had fully
+  succeeded. The leg is now beta-aware (the tag's release live + /latest
+  NOT the beta — the law verified positively). The release.sh run
+  exited **0** end-to-end on this round.
 
 ## (2) THE VERBATIM FINAL CODE (every changed method)
 
-THE SCHEME-FLAG OVERLAYS (res/values/styles.xml — the renderer's own
-truth; parent the manifest base so the WebView's own dialogs are
-UNCHANGED, the flag is the ONLY delta):
-
-```xml
-<style name="Theme.Bolt.WebScheme.Dark" parent="Theme.Bolt">
-    <item name="android:isLightTheme">false</item>
-</style>
-<style name="Theme.Bolt.WebScheme.Light" parent="Theme.Bolt">
-    <item name="android:isLightTheme">true</item>
-</style>
-```
-
-THE THEME LEG (Tab.java — nightCfgContext arms the flag the renderer
-actually reads; the uiMode half stays as the honest read-back the
-assert door trusts):
+### 2a. THE VERDICT-CACHE WRITE — darkInvertNow's late leg
+(BrowserActivity.java, inside the 2.5 s postDelayed; the beta43
+strip-not-clear law above it is UNCHANGED):
 
 ```java
-    public static Context nightCfgContext(Context base, boolean night) {
-        try {
-            Configuration cfg = new Configuration(
-                    base.getResources().getConfiguration());
-            cfg.uiMode = (cfg.uiMode & ~Configuration.UI_MODE_NIGHT_MASK)
-                    | (night ? Configuration.UI_MODE_NIGHT_YES
-                             : Configuration.UI_MODE_NIGHT_NO);
-            Context c = base.createConfigurationContext(cfg);
-            try {
-                c.setTheme(night
-                        ? com.bolt.browser.R.style.Theme_Bolt_WebScheme_Dark
-                        : com.bolt.browser.R.style.Theme_Bolt_WebScheme_Light);
-            } catch (Throwable ignored) {}
-            return c;
-        } catch (Throwable t) {
-            return base;
-        }
-    }
-```
-
-THE LIVE RE-ASSERT CORE (Tab.java — the brief's item 1: the scheme
-TRACKS resolvedSiteDark; the drift is read off the wrapper base's own
-uiMode — the same read the beta41 popup-resolve door trusts — and the
-base re-swaps, which on WebView 158/159 re-flips the renderer's config;
-the diag fires ONLY on a real correction):
-
-```java
-    public static boolean assertScheme(Context real, WebView w,
-            boolean siteDark, String host, String src) {
-        try {
-            if (w == null) return false;
-            android.content.Context cur = w.getContext();
-            if (!(cur instanceof MutableContextWrapper)) return false;
-            android.content.Context base =
-                    ((MutableContextWrapper) cur).getBaseContext();
-            boolean curNight = (base.getResources().getConfiguration().uiMode
-                    & Configuration.UI_MODE_NIGHT_MASK)
-                    == Configuration.UI_MODE_NIGHT_YES;
-            if (curNight == siteDark) return false;
-            ((MutableContextWrapper) cur).setBaseContext(
-                    nightCfgContext(real, siteDark));
-            try {
-                com.bolt.browser.util.Diag.log(real, "theme assert host="
-                        + host + " dark=" + (siteDark ? 1 : 0)
-                        + (src == null || src.isEmpty() ? "" : " src=" + src)
-                        + " live=1");
-            } catch (Throwable ignored) {}
-            return true;
-        } catch (Throwable t) {
-            return false;
-        }
-    }
-```
-
-THE DOOR (BrowserActivity.java — resolve + assert + the verdict-cache
-drop; called at the FOUR doors where drift surfaces):
-
-```java
-    protected void assertWebScheme(WebView w, String url, String src) {
-        try {
-            if (w == null || url == null || !url.startsWith("http")) return;
-            String host = Fx.hostOf(url);
-            boolean sd = com.bolt.browser.core.Tab
-                    .resolvedSiteDark(this, url);
-            if (com.bolt.browser.core.Tab.assertScheme(this, w, sd,
-                    host == null ? "" : host, src)) {
-                dropDarkVerdicts(host);
+w.evaluateJavascript(MediaHook.darkProbeJs(), res2 -> {
+    try {
+        if ("1".equals(
+                res2 == null ? "0" : res2.replace("\"", ""))) {
+            // v1.4.37-beta43 (P3) — the strip-not-clear law
+            // (the brief's own corpse: the late pull cleared the STUB
+            // too — the page that looked dark BECAUSE the stub said
+            // dark reverted to light the moment the stub died; the
+            // pull now lifts only Bolt's own paint).
+            w.evaluateJavascript(
+                    MediaHook.darkStripJs(), null);
+            // v1.4.37-beta44 (FIX A) — THE LATE-FLIP VERDICT HEAL
+            // (the cricinfo dark-goes-away-after-refresh/scroll
+            // corpse's root): the page just proved it paints itself
+            // dark under Bolt's inversion — the verdict that drove
+            // this invert was WRONG (a stale 'light' read from a
+            // probe that ran before the site's own dark theme
+            // applied, the async-dark class). The corpse: the flip
+            // stripped the inversion but NEVER wrote the cache — the
+            // verdict stayed 'light' forever, so every later document
+            // of the host re-seeded the inversion at doc-start and
+            // re-inverted at commit (the refresh flash), and the SPA
+            // re-decides only healed it after a clean probe window.
+            // THE LAW: the flip WRITES native-dark into the verdict
+            // cache (the live-state guard: the user who pulled dark
+            // OFF inside the 2.5 s window keeps the OFF key
+            // untouched) — the next document reads (cache
+            // native-dark) and rides the strip-hold, no seed, no
+            // re-invert, and the diag names the heal.
+            boolean liveDark = siteDarkNow(host);
+            if (liveDark) {
+                synchronized (darkVerdictCache) {
+                    darkVerdictCache.put(
+                            darkCacheKey(host,
+                                    Fx.baseDomain(host)), true);
+                }
             }
-        } catch (Throwable ignored) {}
+            com.bolt.browser.util.Diag.log(getApplicationContext(),
+                    "dark late-flip " + host
+                            + (liveDark
+                            ? " (verdict native-dark)"
+                            : ""));
+        }
+    } catch (Throwable ignored) {}
+});
+```
+
+### 2b. THE SPA-NATIVE / LATE-FLIP HOLD — verified already beta43's own law, UNCHANGED this round
+(The brief's FIX A(3); the field log's own 30+ stable
+`theme commit host=www.cricinfo.com dark=1 renderer=1 stub=0` lines —
+across the refresh at 22:37:58 and the whole spa-native storm — are the
+proof that renderer=1 holds and nothing clears the page's scheme. The
+spa-native branch, verbatim as it stands — the strip is an idempotent
+no-op on a clean page, and the only re-invert path is the light-verdict
+branch, the zai-class law:)
+
+```java
+if (nativeDark) {
+    // v1.4.37-beta43 (P3) — the strip-not-clear law (see the
+    // native-site branch above).
+    view.evaluateJavascript(
+            MediaHook.darkStripJs(), null);
+    com.bolt.browser.util.Diag.log(
+            getApplicationContext(),
+            "dark spa-native " + sHost);
+} else {
+    // v1.4.37-beta31 (P3) — the live-state guard rides the SPA
+    // re-decide too (a leg armed before the toggle must never
+    // re-invert an OFF host).
+    if (siteDarkNow(sHost)) {
+        darkInvertNow(view, sHost);
+        com.bolt.browser.util.Diag.log(
+                getApplicationContext(),
+                "dark spa-invert " + sHost);
     }
+}
 ```
 
-plus the four call sites (verbatim lines, each with its dated comment
-block in place): `assertWebScheme(t.web, t.url, "site-toggle")` in
-applySiteDarkNow's family loop (BEFORE darkInvertNow/clear — the
-renderer's own flip first); `assertWebScheme(t.web, t.url, "sweep")` in
-sweepWebPrefsAll's live-tab loop; `assertWebScheme(view, url,
-"docstart")` at armCosmeticDocStart's top (PRE-PAINT); and
-`assertWebScheme(view, url, "commit")` at runWebDarkPass's top (the
-belt-and-braces — a LIGHT host's doc-start payload builds empty, so
-that door never fired for the light direction). `dropDarkVerdicts(host)`
-is applySiteDarkNow's own family removal, extracted and shared —
-verdicts measured under the OTHER scheme die with the scheme.
+### 2c. THE MEDIA-PARITY RECOMPUTE — the walk's counter vision grows the inline flavor
+(MediaHook.darkSmartJs; the sheet pins a counter on
+inline-style background-image elements through its ATTRIBUTE selectors
+— CSS-level, unconditional — and the walk's parity code never saw that
+flavor. Every decision site below, verbatim:)
 
-THE STRIP-CLEAR SPLIT (the brief's item 2b — the native-site/off clear
-decision, verbatim):
+**The counter-vision helper + the pin guard (inCounter):**
 
 ```java
-                    if (nativeDark) {
-                        // v1.4.37-beta43 (P3) — THE STRIP, NOT THE CLEAR (the
-                        // brief's law: darkClearJs — which restores the raw
-                        // matchMedia — runs ONLY when the site resolves
-                        // LIGHT; a resolved-dark native site keeps its
-                        // scheme): the cosmetic sheets/classes ride out, the
-                        // darkSchemeJs stub stays armed as the JS-side
-                        // fallback, and the renderer's own scheme (asserted
-                        // at this same door since P1) owns the page. THE
-                        // CORPSE this line killed: github/cricinfo went dark
-                        // at load, the clear restored a LIGHT matchMedia,
-                        // and the site reverted to light seconds later.
-                        view.evaluateJavascript(
-                                MediaHook.darkStripJs(), null);
-                        com.bolt.browser.util.Diag.log(getApplicationContext(),
-                                "dark native-site " + host);
-                    } else {
-                        // v1.4.18 — LIGHT AT COMMIT = INVERT NOW (the
-                        // ask-first hold died here; see the method doc)
-                        darkInvertNow(view, host);
-                    }
++ "function inlineBg(el){try{var s=null;"
++ "if(el.getAttribute)s=el.getAttribute('style');"
++ "if(!s)return false;s=String(s);"
++ "return s.indexOf('background-image:url(')>=0"
++ "||s.indexOf('background-image: url(')>=0;"
++ "}catch(x){return false}}"
++ "function inCounter(e){try{var p=e.parentElement,lvl=0;"
++ "while(p&&p.nodeType===1&&lvl<64){"
++ "if(p.classList&&(p.classList.contains(NI)||p.classList.contains(DK)))return true;"
++ "if(inlineBg(p))return true;"
++ "p=p.parentElement;lvl++;}return false;}catch(x){return false}}"
 ```
 
-(the same strip rides the spa-native branch, the cache native-dark
-branch, and darkInvertNow's 2.5 s late-flip pull — four call sites
-total; the FULL darkClearJs — matchMedia restored — now runs only on
-the light-resolved legs: the runWebDarkPass off-clear, applySiteDarkNow's
-OFF half, sweepWebPrefsAll's OFF half, and the two post-clear verify
-sweeps). `MediaHook.darkStripJs()` is darkClearJs's whole body MINUS
-the scheme restore — the sheets (bolt-darkcss/bolt-darkfix/bolt-psfl),
-the dead-hand observer kill, every `__bolt*` class, the sticky inline
-restores, the run flag — WITHOUT `window.matchMedia=window.__boltMM`
-and WITHOUT the `__boltScheme` deletion.
-
-THE HONEST STUB MARKER (MediaHook.darkSchemeJs — the relocation; the
-readbacks' stub= field finally means "the compensating stub is
-WRAPPED"):
+**The observer/late path's parity source (ancInv — ONCE per element:
+class OR inline, never both):**
 
 ```java
-                + "var real=null;try{real=om.call(window,'(prefers-color-scheme: dark)');}catch(e){}"
-                + "if(real&&real.matches)return;"
-                + "try{window.__boltMM=om;}catch(e){}"
-                + "window.matchMedia=function(q){try{"
++ "function ancInv(e){var inv=1;try{var p=e.parentElement;"
++ "while(p&&p!==document.body){var tb=0;"
++ "if(p.classList&&(p.classList.contains(DK)||p.classList.contains(NI)))tb=1;"
++ "else if(inlineBg(p))tb=1;"
++ "if(tb)inv=1-inv;"
++ "p=p.parentElement;}}catch(x){}return inv;}"
 ```
 
-(the `window.__boltMM=om` save moved BELOW the real check — a renderer
-that truly reads dark self-disarms with the marker ABSENT: stub=0,
-`theme commit ... dark=1 renderer=1 stub=0` is the GREEN line; the
-torn-page class renderer=0 stub=1 keeps its old meaning).
+**The recursion toggle (parityEl — an UNCLASSED inline element's
+children recurse at the toggled parity):**
+
+```java
++ "try{if(inlineBg(el)&&!(el.classList&&el.classList.contains(NI))"
++ "&&!(el.classList&&el.classList.contains(DK))){"
++ "var chB=el.children;var pb=1-inv;"
++ "for(var iB=0;iB<chB.length;iB++){if(n>=3500)break;"
++ "parityEl(chB[iB],pb,gl);}return pb;}}catch(x){}"
+```
+
+**The MC pin (the walk's parity pin, now with its census count):**
+
+```java
++ "try{if(inv===1&&inCounter(el)){el.classList.add(MC);cnt.mc++;}}catch(x){}"
+```
+
+**The LOAD-PATH PARITY RECOMPUTE (reEval — the brief's
+pin-time/load/observer/lazy-load law; the observer path already rides
+parityEl through both()):**
+
+```java
++ "try{var pv=ancInv(el);"
++ "if(pv===1&&inCounter(el)&&!el.classList.contains(MC)){"
++ "el.classList.add(MC);cnt.mc++;cnt.mcload++;}"
++ "else if(pv!==1&&el.classList.contains(MC)){"
++ "el.classList.remove(MC);}}catch(x){}"
+```
+
+**The census + the read-back (darkSmartJs's cnt object +
+darkCountJs's tail):**
+
+```java
++ "var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,pix:0,svt:0,cvx:0,clip:0,lg:0,mc:0,mcload:0};"
+...
++ "+' mc='+(o.mc||0)+' mcl='+(o.mcload||0);"
+```
+
+**The sheet's under-counter MC rule (darkFallbackCss — the inline
+variants join the 0,2,0 rung so the restore out-specifies the odd-count
+exemptions on every flavor):**
+
+```java
++ ".__boltNI .__boltMC,.__boltDK .__boltMC,"
++ "[style*=\"background-image:url(\"] .__boltMC,"
++ "[style*=\"background-image: url(\"] .__boltMC"
++ "{filter:invert(1) hue-rotate(180deg) contrast(1.05)!important;}"
+```
 
 ## (3) THE RED->GREEN PROBE OUTPUT
 
-**RED — the beta42 tree** (git worktree at tag v1.4.37-beta42, the
-gate + probe copied in, shared GRADLE_USER_HOME):
+**RED — the beta43 tree** (git show HEAD:MediaHook.java into a temp
+tree, the probe pointed at it — the round's instrument is
+scripts/parity_probe_beta44.py, which extracts the REAL darkSmartJs and
+runs it over the dhakatribune corpus):
 
-1. The gate (`python3 scripts/test_v1463.py`): **16 legs FAIL** — the
-   overlays (2), the theme leg (3), the four assert doors (7), the
-   strip-clear split (3 — darkStripJs absent, the four branches still
-   on the full clear), the honest stub marker (1), and the version
-   pins (2) — exit 1.
-2. The probe (Robolectric SchemeThemeTest, the assertScheme legs
-   trimmed for compilability): **2 flag legs FAIL** —
-   `schemeContext_themeFlagTracksTheScheme` and
-   `bornWebView_carriesTheSchemeThemeFlag` both die on
-   `assertFalse(lightFlag(Tab.nightCfgContext(app, true)))` — the
-   derived context resolves the APP theme on that tree (isLightTheme
-   true: the corpse's own state, the exact value the renderer read).
-3. The full probe on that tree cannot even compile —
-   `error: cannot find symbol ... assertScheme(...)` — the
-   method-level RED.
+```
+$ BOLT_REPO=/tmp/b43tree python3 scripts/parity_probe_beta44.py
+darkSmartJs extracted: 21624 bytes, syntax OK
+  probe FAIL: S2 THE INLINE-UNDER-NI tile img reads even parity (the starved-MC corpse)
+  probe FAIL: S3 THE PICTURE under NI+inline reads even parity (the picture/source shape)
+  probe FAIL: S4 THE LAZY img reads even parity AFTER its decode (the load-path recompute)
+beta44 parity probe: 19 ok, 3 bad
+```
 
-**GREEN — this tree (the release run itself)**: the FULL 104-rung
-gate ladder `ALL GREEN` (release.sh output, above, through
-`test_v1463.py` — the smoke + suite legs inside the run) + the
-Robolectric suite **93 tests / 0 failures / 3 skipped** (the skips are
-beta42's CanvasPairTest readback legs' honest Assume — this sandbox's
-Robolectric never materializes WebView backgrounds; the three NEW
-SchemeThemeTest legs — the scheme-context flag readback, the born
-WebView's flag, the live assert + idempotence — all run, all green,
-zero skips).
+The RED-state dump (scripts/red_state_dump.py — the walk's own classes
+per shape; the inline tile and its img got NOTHING — the class-flavor
+MC law never fired because inCounter was blind to the inline flavor):
+
+```
+DUMP inlineWrap=__boltNI
+DUMP s1Tile= s1Img=
+DUMP s2Card=__boltNI s2Tile= s2Img=
+DUMP s3Tile= s3Pic= s3Img=
+DUMP s4Tile= s4Img=
+DUMP s5Card=__boltNI s5White=__boltDK s5Img=__boltMC
+```
+
+**GREEN — this tree (the release run itself):**
+
+```
+$ python3 scripts/parity_probe_beta44.py
+darkSmartJs extracted: 22359 bytes, syntax OK
+beta44 parity probe: 22 ok, 0 bad
+BETA44 PARITY: ALL GREEN
+
+$ python3 scripts/dark_parity_probe.py        # the standing beta26 instrument
+parity probe: 20 ok, 0 bad
+COUNTER-TRUTH PARITY: ALL GREEN
+```
+
+The frozen legs (the hero picture, the masonry NI cards, the
+two-counter MC case, the pseudo-bg tile, the plain thumbs, the glyph
+rides) stayed green on BOTH trees — the fix breaks none of beta26/27's
+laws. The gate (test_v1464) runs both probes for real in its section C;
+the FULL 105-rung ladder ran green inside release.sh, and the
+Robolectric suite read 93/0/3 (the beta43 baseline).
 
 ## (4) THE ACCEPTANCE + THE PROVING DIAG LINES
 
-**GREEN (the brief's acceptance, on device):**
+**FIX A GREEN (the brief's acceptance, on device):**
 
-- github/cricinfo under per-site dark (or the global engine): the
-  site's OWN dark activates and STAYS — no revert after seconds. The
+- cricinfo stays dark after refresh AND after scrolling/SPA nav. The
   proving lines (the user's next DevLog export):
-  - `theme commit host=github.com dark=1 renderer=1 stub=0` — the
-    stable line (was `dark=1 renderer=0 stub=1` → `stub=0` → revert);
-    the same for cricinfo. The pair must NOT flip 1->0 over the
-    session (the brief's "no 1->0 flip, no revert").
-  - `dark native-site github.com` (or `dark commit-pass ... (cache
-    native-dark)`) now rides the STRIP — the stub is not restored, and
-    with renderer=1 the page never needed it.
-- The per-site dark toggle / the global flip applies LIVE — no manual
-  refresh. The proving line at the toggle moment:
-  `theme assert host=github.com dark=1 src=site-toggle live=1` (the
-  toggle ALWAYS fires it — the resolved state changed, the born scheme
-  disagreed, the base re-swapped); the global flip fires
-  `src=sweep` per live tab.
-- A day-born WebView loading a dark host after a toggle (the old
-  "refresh needed" corpse's own load): `theme assert host=...
-  dark=1 src=docstart live=1` (pre-paint) — or `src=commit` for the
-  light direction (a light host's doc-start payload builds empty).
+  - On the first cricinfo document of a session (the async-dark
+    correction cycle, once): `dark late-flip www.cricinfo.com (verdict
+    native-dark)` — the heal names itself (the OLD line carried no
+    verdict write at all).
+  - On every REFRESH after that: `dark commit-pass www.cricinfo.com
+    (cache native-dark)` — NOT `(cache light)` — and NO docstart seed
+    line for the host (`dark docstart seed` fires only for a
+    cached-light host; its absence on refresh is the proof the seed
+    stopped).
+  - Through scrolling/SPA: `dark spa-native www.cricinfo.com` (the
+    hold) and NO `dark spa-invert www.cricinfo.com` (no re-invert).
+  - The stable form throughout: `theme commit host=www.cricinfo.com
+    dark=1 renderer=1 stub=0` (beta43's own crown — untouched).
+- The one-cycle correction on the first document is the async-dark
+  tradeoff the v1.4.18 law accepted knowingly; if the field shows it
+  objectionable, the next lever is a verdict re-probe on the FIRST
+  document (noted as a candidate, NOT taken this round — one beta per
+  round, the smallest honest change).
 
-**NO-REGRESSION legs (the brief's own):**
+**FIX B GREEN:**
 
-- TDS light-under-dark-UI stays exactly as beta41/42 fixed it: the
-  whole frozen stack — `theme commit host=www.thedailystar.net dark=0
-  renderer=0 stub=0`, `lightresidue n=0 ... cause=site skin=1`,
-  `flash canvas=light page=light door=switch snap=1` (pinned by
-  test_v1463 section G + the beta41/42 gates).
-- A dark-resolved site keeps its DARK canvas (the beta42 pair law —
-  untouched; pinned by the canvas count == 2 leg).
-- The dark UI chrome unchanged (the overlays parent the manifest base;
-  the flag is the ONLY delta — the WebView's own dialogs render
-  exactly as before).
-- The algorithmic darkener stays OPTED OUT (the v1.3.91 law survives —
-  `if (algDarkeningSupported()) setAlgorithmicDarkeningAllowed(false)`
-  untouched; this round only tells the page the truth via the theme
-  flag, and by the platform's own contract content that defines its
-  own dark styles is never algorithmically darkened).
+- No inverted thumbnails on the dhakatribune homepage; the article
+  image unchanged; the not-all-images regression gone (only the
+  inline-background-image cards were wrong — the probe's S2/S3/S4 are
+  those shapes). The proving lines:
+  - `dark icons www.dhakatribune.com … mc=<N> mcl=<M>` — the walk's
+    own MC parity pins + the load-path recomputes (NEW fields; today's
+    log carries NO mc=/mcl= at all — the read-back's own proof of the
+    round).
+  - `dark audit www.dhakatribune.com … mc=<N>` — the LIVE DOM count
+    (the audit's own field, unchanged) — the two lines now cross-check
+    (census mc ≈ audit mc once the walk settles).
+- TDS light-under-dark-UI stays correct (beta42's crown, frozen by
+  test_v1464 section D); github dark holds; the dark UI chrome is
+  unchanged (the sheet's only delta is the MC rule's selector list).
 
-**THE FIELD RE-TEST LIST (one pass over the next log decides FIXED vs
-STILL OPEN):** github + cricinfo under dark (the `theme commit
-dark=1 renderer=1 stub=0` stable lines + no revert), ONE per-site dark
-toggle watched live (the `theme assert ... src=site-toggle live=1`
-line + the site darkening without refresh), the global dark-web flip
-(`src=sweep` lines + every live tab applying), TDS under dark UI (the
-frozen light stack unchanged), Settings -> Save diagnostics (.txt)
-(unchanged, still rides).
+**NO REGRESSION (the field re-test list):** cricinfo refresh + scroll
+(the lines above), github under dark (the stable theme-commit line),
+TDS under the dark UI (the frozen light stack: `theme commit
+host=www.thedailystar.net dark=0 renderer=0 stub=0` + `lightresidue
+n=0`), the per-site toggle + global flip live (beta43's `theme assert …
+live=1` correction lines), dhakatribune thumbnails (the mc=/mcl= lines),
+Settings -> Save diagnostics (.txt) (unchanged door, pinned).
 
-**THE DISAGREEMENT, on the record (the brief's "uiMode" framing vs
-the mechanism that actually works):** the renderer's
-prefers-color-scheme NEVER followed the uiMode night bit — not at
-construction, not ever (the smoking gun in the beta42 log: a
-NIGHT-BORN construct committing `renderer=0` 0.6 s later). It follows
-the THEME's `android:isLightTheme` attribute (the Android docs' own
-law; Bolt's own v1.3.81 skin matrix already knew it). The fix rides
-the theme flag; the uiMode stays as the honest read-back +
-belt-and-braces. The next round's brain must not chase uiMode ghosts.
+## THE ROUND'S DISAGREEMENTS WITH THE BRAIN (evidence on the record)
+
+1. FIX A's brief asked for THREE legs; the live tree + the field log
+   say TWO were already beta43's own law ((2) the renderer=1 hold and
+   the persistent matchMedia hint — every theme-commit line of the
+   session reads renderer=1, the strip never touches matchMedia, and
+   under renderer=1 the docstart stub self-disarms so the REAL
+   matchMedia IS the hint; (3) the spa-native/late-flip no-op hold —
+   the spa-native storm carried zero spa-invert lines). The ONLY
+   missing piece was the verdict-cache WRITE on the late flip — the
+   fix landed as that one surgical change. Re-implementing the
+   already-landed legs would have risked the beta43 win itself.
+2. FIX B's brief framed the corpse as "the MC counter-restore catches
+   only some" (partial coverage). The live-code read + the RED probe
+   say BLINDNESS, not partial coverage: the walk's counter vision
+   never counted the inline-style counter the SHEET pins via its
+   attribute selectors — the RED dump shows NOTHING pinned on the
+   inline tile's chain (`s2Tile= s2Img=`). The fix therefore grew the
+   walk's counter vision (once-per-element) rather than widening MC
+   conditions.
+3. The live-site leg of the verification could not run from this
+   sandbox — Cloudflare hard-blocked the sandbox IP on every avenue
+   (curl, googlebot UA, the headless browser, a reader proxy, the
+   wayback machine). The evidence base: the user's field log + the
+   sister-site template (tbsnews.net, same publisher — fetched live:
+   the `picture.ratio > img.lazyload[data-src]` card shape) + the
+   engine algebra + the empirical RED->GREEN probe. The brain's
+   live-web analysis filled the gap; the next field log decides.
+
+## THE FIELD-LOG CORPSES THIS ROUND NAMES (the diag coverage map's row)
+
+| the corpse class | the line that decides it | the state |
+| --- | --- | --- |
+| cricinfo dark reverts on refresh/scroll (the stale light verdict re-seeding + re-inverting) | `dark late-flip <host> (verdict native-dark)` (the heal) -> `dark commit-pass <host> (cache native-dark)` (the held state) + the ABSENCE of `dark docstart seed` on refresh + zero `dark spa-invert` | the late flip writes the verdict it proved; the next document rides the strip-hold |
+| the inline-shape thumbnail inversion (not-all-images; the article imgs fine) | `dark icons <host> … mc=N mcl=M` + `dark audit <host> … mc=N` (the walk's pins vs the live DOM — cross-checking) | the walk sees the inline counter at every decision site; the lazy img recomputes on load |
+| (the standing rows ride unchanged: the theme-commit stable form, the dark-canvas pair, the renderer-scheme leak, the popup door, the memory-kill, the tunnel form, the download total, the blob save, the switch flash, the container clone, the voice lane, the tester score, the session audit) | | |

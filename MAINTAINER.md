@@ -2828,3 +2828,144 @@ rungs; the P8 legs from the NEXT log's fail[service::row url=] rows;
 the uBO follow-ups (json-prune, SWITCHES, $csp), the perf long tail
 (the beam-size trim, the sheet-snapshot walk), the QoL candidates (the
 command palette, ask-this-page).
+
+## THE beta44 HANDBACK (2026-12-16 — THE DARK-ENGINE POLISH ROUND;
+versionCode 191 / "1.4.37-beta44"; commits e9ddd35 + 74cd5a7 + 533fb09
++ the dated fixes a03c6f8/a0f3ba3/09b8f2d + the beta-/latest release.sh
+fix 42e2d3e, the tag v1.4.37-beta44 at 09b8f2dd; HANDBACK.md rewritten
+at the repo root with the four fixed sections + the verbatim final code)
+
+THE ROUND'S HEADLINE: the user's beta43 re-test read "the darkmode is
+mostly good now except a few issues" and named the two corpses in
+their own words: "The cricinfo.com issue of dark mode going away after
+refresh or scrolling still happens" and "I was visiting another
+newspaper site dhakatribune.com and in it some news thumbnails colour
+were getting inverted. The image when that article is open is not
+inverted anymore but while browsing the homepage as a thumbnail it is
+inverted. Note that not all images are inverted though on the site."
+THE ROOTS, verified against the live tree + the field log BEFORE any
+edit (the standing review law):
+
+FIX A's root — the verdict cache held FALSE for cricinfo because the
+probe that wrote it ran at COMMIT, BEFORE the site's own dark theme
+applied (the async-dark class), and the late-flip that later stripped
+Bolt's stale inversion NEVER WROTE the healed verdict back. The field
+log's own corpse chain: `dark commit-pass www.cricinfo.com (cache
+light)` -> invert -> `dark late-flip` (the strip, NO cache write) ->
+the next document AGAIN `(cache light)` (the seed + the re-invert) ->
+only the SPA re-decides healed it (the spa-native storm writing TRUE),
+so the 22:37:58 refresh finally read `(cache native-dark)` — the heal
+existed but only on the SPA path. THE LAW: the late flip WRITES
+native-dark into the verdict cache (live-state guarded — an OFF
+toggle inside the 2.5 s window never touches the OFF key) and names
+the heal in its diag line — `dark late-flip <host> (verdict native-
+dark)` — so the next document reads (cache native-dark) and rides the
+strip-hold: no doc-start seed, no commit re-invert, dark at first
+paint.
+
+FIX A's disagreements (evidence on the record): the brief asked for
+THREE legs; TWO were already beta43's own law — the renderer=1 hold
+(every theme-commit line of the session reads dark=1 renderer=1 stub=0,
+across the refresh and the whole spa-native storm; the strip never
+touches matchMedia; under renderer=1 the docstart stub self-disarms so
+the REAL matchMedia answers dark — that IS the persistent hint) and the
+spa-native/late-flip no-op hold (the spa-native storm carried ZERO
+spa-invert lines). The only missing piece was the verdict WRITE — the
+fix landed as that one surgical change rather than re-implementing the
+landed legs (re-implementing would have risked the beta43 win itself).
+
+FIX B's root — the Dhaka Tribune homepage thumbnails: the sheet pins a
+counter on inline-style background-image elements through its ATTRIBUTE
+selectors (`[style*="background-image:url("]` — CSS-level,
+UNCONDITIONAL), but the walk's counter vision only ever saw the NI/DK
+CLASSES. An inline tile nested inside a class-countered card (where the
+counter-truth law rightly blocks the NI pin — no stacking) therefore
+carried a counter NO parity code could see: the chain computed even
+while the sheet stacked it odd (html x NI x inline = 3 — the x-ray
+negative), the MC restore never fired (inCounter said no counter), and
+the lazy img froze whatever wrong parity it had (reEval re-ran the
+rides only). That IS the not-all-images shape: only the cards using the
+inline background-image style were wrong; the plain picture>img cards
+(the article pages' shape) rode even — exactly the user's report. THE
+LAW (the inline-counter vision): inlineBg mirrors the sheet's two
+exact attribute substrings and feeds every parity decision — inCounter
+(the NI-pin guard + the MC-pin condition), ancInv (ONCE per element:
+class OR inline, never both — a NI-pinned inline element is ONE
+counter, not two), the parityEl recursion (an UNCLASSED inline
+element's children toggle), reEval's LOAD-PATH PARITY RECOMPUTE (pin
+the missing MC on odd, lift a stale one on even — the brief's
+pin-time/load/observer/lazy-load law), the sheet's under-counter MC
+rule gaining the inline variants (the restore must out-specify the
+odd-count exemptions at 0,2,0 — at a 0,1,1 tie the LATER exemption
+rule wins and the restore would never land), and the census/read-back
+gaining mc=/mcl= beside the audit's live DOM mc= (the two lines
+cross-check now).
+
+FIX B's disagreement: the brief framed the corpse as "the MC
+counter-restore catches only some" (partial coverage). The live-code
+read + the RED probe say BLINDNESS, not partial coverage — the RED
+dump shows NOTHING pinned on the inline tile's chain (`s2Tile= s2Img=`
+— no class, no MC). The fix grew the walk's counter vision instead of
+widening MC conditions.
+
+THE ROUND'S INSTRUMENT: scripts/parity_probe_beta44.py — the REAL
+extracted darkSmartJs over a dhakatribune-corpus fixture (22 legs: the
+frozen beta26/27 shapes + the three new corpse shapes S2 inline-under-
+NI / S3 picture-under-NI+inline / S4 lazy-img). RED on the beta43 tree
+(19 ok, 3 bad — the three shapes read ODD), GREEN on this tree (22/0),
+and the standing beta26 counter-truth probe re-run green on both
+trees (no regression). The gate test_v1464 runs both probes for real
+in its section C — the first gate to run the walk's behavior, not just
+pin its shape.
+
+THE ROUND'S OWN CORPSES (the standing pattern, dated fixes
+in-file): (a) the census pins — v1423/v1424/v1425/v1426/v1449 pinned
+the exact census literal + the exact reader tail; the mc/mcload growth
+re-pointed all five exactly as the beta24/25/26/27/29/30 census
+growths did before it (the note chains on the pinned lines carry the
+history); (b) v1446's counter-truth pins (ancInv's shape + the MC
+pin's census form) — re-pointed, the LAW unchanged; (c) THE BETA
+/latest LAW in release.sh itself: the final live-verification leg was
+beta-blind — it demanded /releases/latest == the beta, which GitHub
+never returns for a prerelease=true release and which CONTRADICTS the
+beta law it was meant to enforce (/latest keeps the stable); every
+beta since the beta41 PATCH leg has died at that leg AFTER the publish
+had fully succeeded (the beta42/43 runs included — their "checked
+after publish" notes were the manual legs). The leg is now
+beta-aware: for a -beta tag the TAG's release must be live on the
+RELEASES repo AND /releases/latest must NOT be this tag — the beta
+law verified positively by the pipeline, exit 0 end-to-end this round;
+(d) the round's own sandbox corpse — a fresh recycle left the
+.gradle-home transforms metadata corrupted again (the beta43 round's
+own documented fix re-applied: delete caches/8.9/transforms +
+workerMain; they re-seed), and javac must ride PATH through the
+grafted JDK when release.sh runs (the gate ladder's compile probes
+need it — the toolchain script's own final message names the env).
+
+PUBLISHED: ids 485216705 (SOURCE) + 485216893 (RELEASES),
+prerelease=true on BOTH (the PATCH leg), APK 2,635,128 B md5
+9fa5955cf4ca11e637c9c6f5d3920d7b, download-back + anonymous live
+verified on BOTH, /latest v1.4.36 on BOTH (verified AND enforced by
+the pipeline now), cert bcd57eb4…8ae4 (apksigner-verified on the
+shipped APK; the working store password remains the OLD value — the
+rotated one still fails keytool). The Robolectric suite reads 93
+tests / 0 failures / 3 honest Assume-skips (the beta43 baseline
+exactly).
+
+THE beta44 FIELD RE-TEST (the acceptance list): cricinfo refresh +
+scroll (the `dark late-flip www.cricinfo.com (verdict native-dark)`
+heal line, then `dark commit-pass … (cache native-dark)` on every
+refresh, NO `dark docstart seed` for the host, zero `dark spa-invert`;
+the stable `theme commit … dark=1 renderer=1 stub=0` throughout),
+github under dark (the stable line), TDS under dark UI (the frozen
+light stack), the per-site toggle + global flip live (beta43's theme
+assert lines), dhakatribune homepage (NO inverted thumbnails; the
+`dark icons … mc=N mcl=M` + `dark audit … mc=N` cross-check), Settings
+-> Save diagnostics (.txt) unchanged.
+
+THE CARRIED PLANS (unchanged from the beta43 handback, one beta per
+round — this round took none of them): the MQL change-dispatch
+candidate first, then the DL recv-path discriminator legs, the voice
+tier if latency still reads, the P6 ladder's next rungs, the P8 legs
+from the NEXT log's fail[service::row url=] rows, the uBO follow-ups
+(json-prune, SWITCHES, $csp), the perf long tail, the QoL candidates.
