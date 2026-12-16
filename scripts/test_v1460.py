@@ -325,10 +325,45 @@ need('"mem pss=" + pss + "KB total=" + totalMb' in APP
 need("Debug.getPss()" in APP,
      "the PSS read rides the stamp")
 
+print("C. THE RENDERER-SCHEME LEAK (want=light + webDark=0 + sheet=0 BUT "
+      "lightresidue sch=1 stub=0)")
+TJ = rd("app/src/main/java/com/bolt/browser/core/Tab.java")
+WP = rd("app/src/main/java/com/bolt/browser/core/WebPool.java")
+need("isFeatureSupported(" in TJ
+     and "ALGORITHMIC_DARKENING" in TJ
+     and "setAlgorithmicDarkeningAllowed(" in TJ,
+     "the opt-out rides the WEBVIEW feature gate (isFeatureSupported — ALL "
+     "device APIs; the old Build.VERSION>=33 platform gate never fired on "
+     "API-29)")
+need("Build.VERSION.SDK_INT >= 33" not in TJ.split("THE WEBVIEW FEATURE GATE")[1][:2000]
+     if "THE WEBVIEW FEATURE GATE" in TJ else False,
+     "the platform gate is gone from the darkening ladder")
+need(TJ.count("setBaseContext(nightCfgContext(") >= 2
+     and "setBaseContext(c); " not in TJ.split("newSchemeWeb")[1][:800],
+     "newSchemeWeb + createContainerWeb swap the wrapper base to "
+     "nightCfgContext(real, schemeDark) — NOT the raw caller (the raw-night "
+     "swap re-flips the renderer on WebView 158/159)")
+need("nightCfgContext(\n                                    real, wantNight)" in WP
+     or "nightCfgContext(" in WP.split("public static synchronized WebView take")[1][:900],
+     "WebPool.take swaps the base to the wanted scheme's nightCfgContext "
+     "(the take's scheme-match gate was being erased by the raw swap)")
+need('"webview= door=construct scheme="' in TJ
+     and '" renderer=" + (night ? 1 : 0)' in TJ,
+     "the construction line: webview= door=construct scheme= renderer= "
+     "(renderer= at construction)")
+need('"webview= door=container name="' in TJ,
+     "the container's construction joins the webview= shape")
+need('"webview= door=spare scheme="' in WP,
+     "the pool's spare constructions join the webview= shape")
+need('"theme commit host="' in TJ and '" dark=" + (schemeDark ? 1 : 0)' in TJ,
+     "the commit line: theme commit host= dark= renderer= (the renderer at "
+     "commit — a construction line that disagrees with it is the leak's "
+     "signature)")
+
 print()
 if FAILS:
     print("FAILURES (%d):" % len(FAILS))
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("ALL GREEN — the v1.4.37-beta40 gate passes (sections A + B so far)")
+print("ALL GREEN — the v1.4.37-beta40 gate passes (sections A-C so far)")

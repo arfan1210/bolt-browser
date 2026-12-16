@@ -117,6 +117,14 @@ public final class WebPool {
             spare = new com.bolt.browser.ui.BoltWeb(
                     new MutableContextWrapper(
                             com.bolt.browser.core.Tab.nightCfgContext(appCtx, night)));
+            // v1.4.37-beta40 (P1) — the spare's construction joins the
+            // webview= scheme-line shape (the brief: webview= on scheme
+            // lines; the born renderer bit rides it).
+            try {
+                com.bolt.browser.util.Diag.log(appCtx, "webview= door=spare scheme="
+                        + (night ? "night" : "day")
+                        + " renderer=" + (night ? 1 : 0));
+            } catch (Throwable ignored) {}
             lastPrewarmMs = android.os.SystemClock.elapsedRealtime() - t0;
         } catch (Throwable t) {
             spare = null;   // a WebView that fails to construct must not poison the slot
@@ -141,7 +149,18 @@ public final class WebPool {
             try {
                 android.content.Context cur = w.getContext();
                 if (cur instanceof MutableContextWrapper) {
-                    ((MutableContextWrapper) cur).setBaseContext(real);
+                    // v1.4.37-beta40 (P1) — THE RAW-SWAP REFUTED ON 158/159:
+                    // the base must swap to a context carrying the WANTED
+                    // scheme's night bit, NOT the raw caller — a night-
+                    // skinned caller swapped in raw re-flipped the renderer
+                    // config on WebView 158/159 and the light-resolved
+                    // sites' own prefers-color-scheme:dark CSS painted
+                    // dark-on-dark (lightresidue sch=1 stub=0, the field's
+                    // renderer-scheme leak). The take's scheme-match gate
+                    // (beta35) was being ERASED by the swap below it.
+                    ((MutableContextWrapper) cur).setBaseContext(
+                            com.bolt.browser.core.Tab.nightCfgContext(
+                                    real, wantNight));
                 }
             } catch (Throwable ignored) {}
         }
@@ -218,6 +237,13 @@ public final class WebPool {
             spare = new com.bolt.browser.ui.BoltWeb(
                     new MutableContextWrapper(
                             com.bolt.browser.core.Tab.nightCfgContext(appCtx, night)));
+            // v1.4.37-beta40 (P1) — the refill's spare joins the webview=
+            // scheme-line shape too (the born renderer bit rides it).
+            try {
+                com.bolt.browser.util.Diag.log(appCtx, "webview= door=spare scheme="
+                        + (night ? "night" : "day")
+                        + " renderer=" + (night ? 1 : 0));
+            } catch (Throwable ignored) {}
             lastRefillMs = android.os.SystemClock.elapsedRealtime() - t0;
         } catch (Throwable t) {
             spare = null;

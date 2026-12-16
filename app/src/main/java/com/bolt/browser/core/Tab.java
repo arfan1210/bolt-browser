@@ -383,6 +383,18 @@ public class Tab {
         // renderer truly reads dark (the stub only ever answers when the
         // construction scheme could not be armed).
         boolean schemeDark = resolvedSiteDark(c, url);
+        // v1.4.37-beta40 (P1) — THE COMMIT LINE (the brief's renderer= at
+        // commit): the scheme decision this build arms, named with the
+        // host it resolved for — a construction line (webview= door=
+        // construct scheme=) that DISAGREES with this one is the leak's
+        // exact signature (a pooled spare or a base-swap flip between the
+        // decision and the landing).
+        try {
+            com.bolt.browser.util.Diag.log(c, "theme commit host="
+                    + com.bolt.browser.util.Fx.hostOf(url == null ? "" : url)
+                    + " dark=" + (schemeDark ? 1 : 0)
+                    + " renderer=" + (schemeDark ? 1 : 0));
+        } catch (Throwable ignored) {}
         // v1.4.37-beta34 (P6) — THE CONTAINER BRANCH: a container tab's
         // WebView is BORN into its own profile (its own cookie jar — the
         // account-isolation ask). It can never ride the prewarm pool (the
@@ -929,15 +941,26 @@ public class Tab {
         // MutationObserver keep photos positive).
         // Both setters are now always OFF so no WebView ever carries a
         // second darkener under ours.
-        if (android.os.Build.VERSION.SDK_INT >= 33) {
-            try {
-                w.getSettings().setAlgorithmicDarkeningAllowed(false);
-            } catch (Throwable ignored) {}
-        } else if (android.os.Build.VERSION.SDK_INT >= 29) {
-            try {
+        // v1.4.37-beta40 (P1) — THE WEBVIEW FEATURE GATE (the renderer-
+        // scheme leak's half (a)): the old ladder gated the androidx
+        // opt-out on Build.VERSION>=33 — a PLATFORM gate — so on the
+        // field's API-29 device it NEVER fired, and the else-branch's
+        // setForceDark(FORCE_DARK_OFF) is a no-op for this targetSdk-34
+        // app: NEITHER opt-out applied and the algorithmic darkener rode
+        // under the CSS engine. The honest gate is the WEBVIEW's own
+        // feature flag (androidx WebViewFeature.ALGORITHMIC_DARKENING —
+        // supported by the INSTALLED WebView, ALL device APIs; an API-29
+        // device with WebView 158/159 carries it); the plain setForceDark
+        // else-branch stays for WebViews old enough to only know it.
+        try {
+            if (androidx.webkit.WebViewFeature.isFeatureSupported(
+                    androidx.webkit.WebViewFeature.ALGORITHMIC_DARKENING)) {
+                androidx.webkit.WebSettingsCompat
+                        .setAlgorithmicDarkeningAllowed(w.getSettings(), false);
+            } else if (android.os.Build.VERSION.SDK_INT >= 29) {
                 w.getSettings().setForceDark(WebSettings.FORCE_DARK_OFF);
-            } catch (Throwable ignored) {}
-        }
+            }
+        } catch (Throwable ignored) {}
         // v1.4.17 — THE DARK CANVAS (the white-flash report's native leg).
         // The report's proposed cure — setForceDark(FORCE_DARK_ON) plus
         // setAlgorithmicDarkeningAllowed(true) — is the exact pair this
@@ -1039,12 +1062,30 @@ public class Tab {
      *  the night configuration; the base then swaps to the REAL caller
      *  context — a base swap fires no configuration event, so the scheme
      *  stays — and every dialog/token/theme the WebView later needs reads
-     *  the honest caller). */
+     *  the honest caller).
+     *  v1.4.37-beta40 (P1) — THE RAW-SWAP REFUTED ON 158/159: the field
+     *  proved the base swap DOES re-flip the renderer config on WebView
+     *  158/159 (the "no config event" comment was false on those builds —
+     *  lightresidue sch=1 stub=0 on LIGHT-resolved sites: a NIGHT-skinned
+     *  caller swapped in raw, the renderer flipped night, and the sites'
+     *  OWN prefers-color-scheme:dark CSS painted dark-on-dark). THE LAW:
+     *  the base swaps to nightCfgContext(real, schemeDark) — a context
+     *  carrying the RESOLVED site scheme's night bit — so a 158/159
+     *  re-read lands on the same scheme the construction armed; the
+     *  dialogs still read the caller's own theme (nightCfgContext copies
+     *  the caller's configuration and flips ONLY the night bit). DIAG:
+     *  webview= door=construct scheme=night|day renderer= (the brief's
+     *  renderer= at construction). */
     public static WebView newSchemeWeb(Context c, boolean night) {
         MutableContextWrapper wctx =
                 new MutableContextWrapper(nightCfgContext(c, night));
         WebView w = new com.bolt.browser.ui.BoltWeb(wctx);
-        try { wctx.setBaseContext(c); } catch (Throwable ignored) {}
+        try { wctx.setBaseContext(nightCfgContext(c, night)); } catch (Throwable ignored) {}
+        try {
+            com.bolt.browser.util.Diag.log(c, "webview= door=construct scheme="
+                    + (night ? "night" : "day")
+                    + " renderer=" + (night ? 1 : 0));
+        } catch (Throwable ignored) {}
         return w;
     }
 
@@ -1060,6 +1101,10 @@ public class Tab {
      *  right after construction — the plain-WebView corpse of the beta34
      *  container: a bare android.webkit.WebView built on the raw context
      *  with no wrapper law at all).
+     *  v1.4.37-beta40 (P1): the base swap now rides the nightCfgContext
+     *  law too (the raw-swap re-flip refuted on WebView 158/159 — see
+     *  newSchemeWeb's own note) and the container's construction line
+     *  joins the webview= scheme-line shape with its renderer bit.
      *  Returns null on ANY failure (the caller degrades to the default
      *  jar — the tab still browses, it just shares cookies). */
     public static WebView createContainerWeb(Context c, int n, boolean night) {
@@ -1069,10 +1114,11 @@ public class Tab {
                     new MutableContextWrapper(nightCfgContext(c, night));
             WebView w = new WebView(wctx);
             androidx.webkit.WebViewCompat.setProfile(w, name);
-            try { wctx.setBaseContext(c); } catch (Throwable ignored) {}
+            try { wctx.setBaseContext(nightCfgContext(c, night)); } catch (Throwable ignored) {}
             try {
-                com.bolt.browser.util.Diag.log(c, "web container create name=" + name
-                        + " scheme=" + (night ? "night" : "day"));
+                com.bolt.browser.util.Diag.log(c, "webview= door=container name="
+                        + name + " scheme=" + (night ? "night" : "day")
+                        + " renderer=" + (night ? 1 : 0));
             } catch (Throwable ignored) {}
             return w;
         } catch (Throwable t) {
