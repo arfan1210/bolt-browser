@@ -138,8 +138,8 @@ need("ui.postDelayed(cacheBgSweep, 10 * 60 * 1000L);" in onstop
      "onStop arms ONLY the delayed sweep (no immediate exit) — 10 "
      "minutes since v1.4.33 (the 5-minute row re-pointed)")
 need("ui.removeCallbacks(cacheBgSweep);" in ba[
-    ba.find("protected void onResume()"):ba.find("protected void onResume()") + 4000],
-     "onResume cancels the delayed sweep (the v1.3.77 cadence)")
+    ba.find("protected void onResume()"):ba.find("protected void onResume()") + 5200],
+     "onResume cancels the delayed sweep (the v1.3.77 cadence)")  # v1.4.37-beta40 re-point (2026-12-16): the window widened — onResume's head gained the beta40 sess-mark lines (the P9 session bracket)
 need("visitLeft = Long.MAX_VALUE" in cg and
      "the exit sweep is UNBOUNDED" in cg,
      "the exit sweep stays unbounded (the ~20 MB promise)")
