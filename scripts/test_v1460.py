@@ -171,11 +171,23 @@ def synth_repo(name, plant):
                (("store" + "Password=%s\n") % SYN_PW) + \
                PK_HDR + "\n" + MII_BLOB + "\n" + HEX_BLOB + "\n"
         open(os.path.join(r, "plant.md"), "w").write(body)
+    else:
+        body = ("clean scaffolding only\n"
+                "store" "Password=ASK_THE_OWNER\n"
+                "printf 'bolt.store" "Password=<REAL>\\n'\n"
+                "//   bolt.store" "Password=...\n")
+        open(os.path.join(r, "clean.md"), "w").write(body)
+    subprocess.run(["git", "-C", r, "add", "-A"], check=True)
+    subprocess.run(["git", "-C", r, "commit", "-qm", "synthetic"], check=True)
+    if plant:
         # the out-of-band home: the UNTRACKED local.properties carrying the
         # literal the scanner must load and then hunt in the tracked file
+        # (written AFTER the commit so it stays untracked — the real shape)
         open(os.path.join(r, "local.properties"), "w").write(
             "sdk.dir=/tmp/sdk\nbolt.storeFile=/tmp/bolt.keystore\n"
             + ("bolt." + "store" "Password=%s\nbolt.keyAlias=bolt\n" % SYN_PW))
+        # the STAGED-but-uncommitted leg: one more token riding only the
+        # index (git diff --cached must be a scan target on its own)
         open(os.path.join(r, "plant2.md"), "w").write(
             "staged only: %s\n" % GH_OCT)
         subprocess.run(["git", "-C", r, "add", "plant2.md"], check=True)
