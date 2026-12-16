@@ -288,6 +288,28 @@ public class FilterEngine {
         } catch (Throwable ignored) {}
     }
 
+    /** v1.4.37-beta40 (P8) — THE TESTER'S FILTERS-STATE LINE (the brief's
+     *  capture ask: fail rows + filters state + cosmetic docstart bytes
+     *  together on the tester family load — the NEXT field log carries
+     *  the exact state the score ran under, one line): the enabled-list
+     *  set, the engine's rule count, the ready bit. Pure diagnostics. */
+    public static String stateLine(Context c) {
+        try {
+            Prefs p = Prefs.get(c);
+            StringBuilder sb = new StringBuilder("ready=" + (get().ready ? 1 : 0));
+            try { sb.append(" rules=").append(instance != null ? instance.ruleCount : 0); }
+            catch (Throwable ignored) {}
+            String[] ks = {"easylist", "easyprivacy", "peterlowe",
+                    "agmobile", "agurltrack", "agcookie", "hzpro", "antiafk"};
+            for (String k : ks) {
+                sb.append(' ').append(k).append('=').append(p.listEnabled(k) ? 1 : 0);
+            }
+            return sb.toString();
+        } catch (Throwable t) {
+            return "state=?";
+        }
+    }
+
     /** v1.4.37-beta37 (P8) — the list-state fingerprint the unchanged-skip
      *  reads (the enabled set + every list file's length: a state change
      *  the engine would serve differently). */

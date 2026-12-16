@@ -1142,6 +1142,14 @@ public class BrowserActivity extends AppCompatActivity {
 
     @Override
     protected void onResume() {
+        // v1.4.37-beta40 (P9) — THE SESSION MARKER (the survival-audit
+        //  ask: onResume/onPause markers bracket every session segment so
+        //  the exported log's survival reads as segments, not one blur —
+        //  a wipe or a kill shows up as a marker gap, never silently).
+        try {
+            com.bolt.browser.util.Diag.log(this, "sess mark=resume "
+                    + "bg=" + (activityBackground ? 1 : 0));
+        } catch (Throwable ignored) {}
         // v1.4.37-beta7 (P6) — THE IGNITION STRIKE (the spec §7): once per
         // PROCESS (LightningFx's own guard — a warm resume never re-strikes);
         // non-blocking — the overlay rides the decor while the chrome, the
@@ -1471,6 +1479,12 @@ public class BrowserActivity extends AppCompatActivity {
 
     @Override
     protected void onPause() {
+        // v1.4.37-beta40 (P9) — THE SESSION MARKER's pause twin (the
+        //  survival-audit bracket; bg= names the pause's own context).
+        try {
+            com.bolt.browser.util.Diag.log(this, "sess mark=pause "
+                    + "bg=" + (activityBackground ? 1 : 0));
+        } catch (Throwable ignored) {}
         // v1.4.37-beta39 (P0) — THE FLUSH DOOR: persist the buffered diag
         //  lines at the pause boundary (BoltApp's onActivityStopped covers
         //  the full leave; this belt catches dialog-covered pauses too)
@@ -11751,6 +11765,17 @@ public class BrowserActivity extends AppCompatActivity {
                 sb.append(' ').append(pr[0]).append('=').append(blocked ? 1 : 0);
             }
             com.bolt.browser.util.Diag.log(this, sb.toString());
+            // v1.4.37-beta40 (P8) — THE FILTERS-STATE LINE (the brief's
+            // capture trio's missing third: fail rows ride the page-side
+            // read-back below, the cosmetic docstart bytes ride the
+            // registration line — this names the STATE the score ran
+            // under: the enabled-list set + the rule count + the ready
+            // bit, so the next "the score reads N" log decides the legs
+            // with the whole picture in one place).
+            try {
+                com.bolt.browser.util.Diag.log(this, "filters state "
+                        + com.bolt.browser.adblock.FilterEngine.stateLine(this));
+            } catch (Throwable ignored) {}
             // v1.4.37-beta33 (P4) — THE PAGE-SIDE SCORE READ-BACK (the
             // vaguer-description law's last mile: the engine-side line says
             // every probe blocks, the field still reads 78 — the gap lives
@@ -13118,6 +13143,18 @@ final java.util.function.BiConsumer<WebView, Long> probe =
         public void onPageFinished(WebView view, String url) {
             super.onPageFinished(view, url);
             vProgress.setVisibility(View.GONE);
+            // v1.4.37-beta40 (P9) — THE PER-NAV REFUSAL COUNT (the brief's
+            //  diag ask): the page's own block ring's size rides at the
+            //  finish boundary — the per-nav telemetry (nav refused=N) that
+            //  pairs with the navfail lines and the tester's fail rows
+            //  (hosts never ride — the count does, the diag law).
+            try {
+                int refused = pageBlockCount();
+                if (refused > 0) {
+                    com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                            "nav refused=" + refused);
+                }
+            } catch (Throwable ignored) {}
             // WIP 6 P2: the Volt sparkline retires with the same moment
             setCapsuleProgress(100);
             // v1.4.35 — THE LOAD IS OVER: the X returns to being reload and

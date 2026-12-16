@@ -543,10 +543,26 @@ need("Fast live (online) — Google voice" in SIA
      "the settings engine rows relabel the online recognizers as the "
      "fast-live family (clearly labeled, the default stays on-device)")
 
+print("J. THE P8/P9 DIAG COVERAGE (the tester capture trio + the audit legs)")
+FE = rd("app/src/main/java/com/bolt/browser/adblock/FilterEngine.java")
+need("public static String stateLine(Context c)" in FE
+     and "filters state " in BA and "FilterEngine.stateLine(this)" in BA,
+     "the filters-state line rides the tester family load (the capture "
+     "trio's third: fail rows + cosmetic docstart bytes already ride "
+     "beta38's read-back + the registration line)")
+need('"sess mark=resume "' in BA and '"sess mark=pause "' in BA,
+     "the onResume/onPause session markers (the survival audit brackets)")
+need('"nav refused=" + refused' in BA and "pageBlockCount()" in BA,
+     "the per-nav refusal count at the finish boundary")
+need("getPss()" in APP and "totalMem" in APP,
+     "the PSS/totalMem stamps on trim (rode with P0)")
+need('"theme commit host="' in TJ,
+     "the theme line on the dark decision (rode with P1)")
+
 print()
 if FAILS:
     print("FAILURES (%d):" % len(FAILS))
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("ALL GREEN — the v1.4.37-beta40 gate passes (sections A-I so far)")
+print("ALL GREEN — the v1.4.37-beta40 gate passes")
