@@ -881,6 +881,33 @@ object VoiceWasm {
                     pruneLegacy(appCtx)
                     val u = req.url
                     if (u.host == "bolt.voice") {
+                        // v1.4.37-beta40 (P7) — THE HOST PAGE rides the
+                        // intercepted origin too: https://bolt.voice/host/voice.html
+                        // serves the built page WITH the COOP/COEP pair — a
+                        // loadUrl main frame CAN carry them (a
+                        // loadDataWithBaseURL page NEVER could — the beta39
+                        // multi-thread refutation's own root), so
+                        // crossOriginIsolated can arm and SharedArrayBuffer
+                        // exists for the ORT threaded wasm. The jsDelivr lib
+                        // + wasm fetches ride CORS mode + ACAO:* (they pass
+                        // COEP require-corp); the model bytes are same-origin.
+                        val p = u.path ?: ""
+                        if (p == "/host/voice.html") {
+                            val html = try {
+                                builtModel = setFor(appCtx).name
+                                appCtx.assets.open("voice.html")
+                                        .bufferedReader().use { it.readText() }
+                                        .replace("%%BOLTVOICEMODEL%%", builtModel ?: "")
+                            } catch (t: Throwable) { "" }
+                            val r = WebResourceResponse("text/html", "utf-8",
+                                    ByteArrayInputStream(html.toByteArray()))
+                            r.responseHeaders = mapOf(
+                                    "Cross-Origin-Opener-Policy" to "same-origin",
+                                    "Cross-Origin-Embedder-Policy" to "require-corp",
+                                    "Cross-Origin-Resource-Policy" to "same-origin",
+                                    "Cache-Control" to "no-store")
+                            return r
+                        }
                         // v1.4.37-beta39 (P4) - the tier-resolved serve: the
                         // path may name EITHER tier's dir (a mid-session tier
                         // flip keeps the old host page until its own rebuild
@@ -912,19 +939,28 @@ object VoiceWasm {
                     return true
                 }
             }
-            val html = try {
-                // v1.4.37-beta32 (P1) — THE MODEL-NAME LAW (per-tier now,
-                // v1.4.37-beta39 P4): the page's %%BOLTVOICEMODEL%% token
-                // resolves to the LIVE tier's name at host-load time (the
-                // beta31 corpse: the page still named moonshine-tiny while
-                // the disk carried moonshine-base — every model fetch 404'd,
-                // nothing ever decoded).
-                builtModel = setFor(appCtx).name
-                appCtx.assets.open("voice.html").bufferedReader().use { it.readText() }
-                        .replace("%%BOLTVOICEMODEL%%", builtModel!!)
-            } catch (t: Throwable) { "" }
-            wv.loadDataWithBaseURL("https://cdn.jsdelivr.net/", html,
-                "text/html", "utf-8", null)
+            // v1.4.37-beta40 (P7) — THE INTERCEPTED-ORIGIN HOST: the page
+            // LOADS from https://bolt.voice/host/voice.html (the
+            // shouldInterceptRequest above serves the built html WITH the
+            // COOP/COEP pair) instead of loadDataWithBaseURL — the beta39
+            // refutation's own workaround: a loadUrl main frame CAN carry
+            // the crossOriginIsolated pair, so SharedArrayBuffer arms and
+            // the ORT threaded wasm lane becomes reachable (numThreads>1
+            // when crossOriginIsolated — see the page's THREADS TRUTH
+            // block). The html build stays here for the fallback: if the
+            // intercepted load ever fails, the loadDataWithBaseURL shape
+            // still renders the page single-threaded.
+            try {
+                wv.loadUrl("https://bolt.voice/host/voice.html")
+            } catch (t: Throwable) {
+                val html = try {
+                    builtModel = setFor(appCtx).name
+                    appCtx.assets.open("voice.html").bufferedReader().use { it.readText() }
+                            .replace("%%BOLTVOICEMODEL%%", builtModel!!)
+                } catch (t2: Throwable) { "" }
+                wv.loadDataWithBaseURL("https://cdn.jsdelivr.net/", html,
+                    "text/html", "utf-8", null)
+            }
         }
 
         /** the bridge — the transcript (or the failure) comes home. */
@@ -1057,6 +1093,12 @@ object VoiceWasm {
     /** v1.4.37-beta39 (P4) - the page's own threads report (the stage
      *  line's cache; '?' until the page lands its lib). */
     @Volatile private var lastThreads: String? = null
+
+    /** v1.4.37-beta40 (P7) — the live-lane accessor: the page's own
+     *  threads= cores= sab= iso= report (the stage line's cache) for
+     *  the live-stamp line — the lane truth the field decides on. */
+    @JvmStatic
+    fun lane(): String? = lastThreads
 
     /** one host per process (rebuilt after a destroy, and after a TIER
      *  flip — v1.4.37-beta39 (P4): the page must re-name the model the

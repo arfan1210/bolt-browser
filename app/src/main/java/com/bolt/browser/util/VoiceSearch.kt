@@ -198,6 +198,27 @@ object VoiceSearch {
         private var capture: VoiceWasm.Capture? = null
         private var delivered = false
 
+        /** v1.4.37-beta40 (P7) — THE LIVE-LANE STAMP: the session's start
+         *  clock + the first-partial flag — the brief's
+         *  voice tier=sys|wasm live ms= line (the latency truth of the
+         *  lane the session actually ran on; the wasm half carries the
+         *  page's own threads= sab= report). */
+        private var sessionStartMs = 0L
+        private var liveStamped = false
+
+        private fun stampLive(lane: String) {
+            if (liveStamped) return
+            liveStamped = true
+            try {
+                val ms = android.os.SystemClock.elapsedRealtime() - sessionStartMs
+                val extra = if (lane == "wasm") {
+                    " " + (try { com.bolt.browser.util.VoiceWasm.lane()
+                        ?: "threads=?" } catch (t: Throwable) { "threads=?" })
+                } else ""
+                com.bolt.browser.util.Diag.log(a, "voice tier=$lane live ms=$ms$extra")
+            } catch (ignored: Throwable) {}
+        }
+
         fun show() {
             val body = LinearLayout(a)
             body.orientation = LinearLayout.VERTICAL
@@ -322,6 +343,34 @@ object VoiceSearch {
             trlp.bottomMargin = Fx.dp(a, 10)
             body.addView(tierRow, trlp)
 
+            // v1.4.37-beta40 (P7) — THE FAST-LIVE (ONLINE) CHIP (the brief's
+            // leg 2: surface the EXISTING online system recognizer as a
+            // clearly-labeled OPT-IN choice ON THE CARD — the moment the
+            // user FEELS the on-device latency; the default lanes stay
+            // on-device, this chip is the user's own explicit online route).
+            // A tap routes THIS session to the online recognizer (kind 2 —
+            // Google's service; the phone's own engine is the settings
+            // chooser's own row) with the honest label: live partials as
+            // you speak, speech goes to the service.
+            val fastLive = Ui.quiet(a, "Fast live · online")
+            fastLive.textSize = 12f
+            fastLive.setOnClickListener {
+                try {
+                    stopSys()
+                    // stop the wasm capture lane quietly (its own stop
+                    // releases the mic; the sys engine needs it back)
+                    try { capture?.stop() } catch (ignored: Throwable) {}
+                    capture = null
+                    status.text = "Listening…"
+                    sub.text = "Fast live · online — partials as you speak"
+                    startSys(2)
+                } catch (ignored: Throwable) {}
+            }
+            val fllp = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Fx.dp(a, 32))
+            fllp.bottomMargin = Fx.dp(a, 6)
+            body.addView(fastLive, fllp)
+
             // v1.4.37-beta28 (P2) — the built-in-choice pill (hidden until
             // the download state shows it — the ask-first law)
             builtIn = Ui.quiet(a, "Use built-in voice instead")
@@ -374,6 +423,8 @@ object VoiceSearch {
          *  the beta22 ladder: the phone's offline engine, Tier B behind. */
         private fun start() {
             val eng = try { Prefs.get(a).voiceEngine() } catch (t: Throwable) { "auto" }
+            sessionStartMs = android.os.SystemClock.elapsedRealtime()
+            liveStamped = false
             try {
                 com.bolt.browser.util.Diag.log(a, "voice tier start engine=" + eng)
             } catch (ignored: Throwable) {}
@@ -430,6 +481,7 @@ object VoiceSearch {
                         val ps = partial?.getStringArrayList(
                             SpeechRecognizer.RESULTS_RECOGNITION)
                         if (!ps.isNullOrEmpty() && ps[0].isNotBlank()) {
+                            stampLive("sys")
                             status.text = ps[0]
                         }
                     }
@@ -536,6 +588,11 @@ object VoiceSearch {
                     VoiceWasm.liveDecode(a, wav) { said ->
                         try {
                             if (said.isNotBlank() && !delivered) {
+                                // v1.4.37-beta40 (P7) — the first live
+                                // caption stamps the wasm lane's own
+                                // live ms (the latency truth the brief
+                                // wants named per lane).
+                                stampLive("wasm")
                                 // v1.4.37-beta37 (P7) — THE BEST-RESULT
                                 // MEMORY: the last non-blank live caption
                                 // is kept as the fallback transcript (the

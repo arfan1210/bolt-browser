@@ -152,17 +152,33 @@ try {
 // loadDataWithBaseURL page cannot carry the COOP/COEP pair that enables
 // it, so the lane is 1 on the WebView host by construction; the line
 // says so instead of guessing) + the device's own core count for context.
+// v1.4.37-beta40 (P7) — THE MULTI-THREAD ARM: the host page now rides
+// the INTERCEPTED https://bolt.voice origin (Kotlin serves it with the
+// COOP/COEP pair — see VoiceWasm), so crossOriginIsolated CAN be true
+// and SharedArrayBuffer CAN exist: when it does, the ORT wasm env arms
+// numThreads = min(cores, 4) (the threaded wasm loads from the same
+// pinned dist/ folder) and the stage line reports the REAL lane; when
+// it does not (the old host shape, or a WebView that refuses the pair),
+// the lane stays 1 and the line says so — the honest fallback either way.
 try {
   var __bt = 1;
   try {
+    var __iso = (typeof crossOriginIsolated !== 'undefined')
+        && !!crossOriginIsolated;
     var __sab = (typeof SharedArrayBuffer !== 'undefined') ? 1 : 0;
     var __hc = (navigator.hardwareConcurrency || 1);
+    try {
+      if (env.backends && env.backends.onnx && env.backends.onnx.wasm) {
+        env.backends.onnx.wasm.numThreads = (__iso && __sab)
+            ? Math.max(1, Math.min(__hc, 4)) : 1;
+      }
+    } catch (e1) {}
     var __ot = (env.backends && env.backends.onnx
         && env.backends.onnx.wasm && env.backends.onnx.wasm.numThreads)
         ? env.backends.onnx.wasm.numThreads : 0;
     __bt = __ot > 0 ? __ot : (__sab ? __hc : 1);
     window.BoltVoice.stage('threads=' + __bt + ' cores=' + __hc
-        + ' sab=' + __sab);
+        + ' sab=' + __sab + ' iso=' + (__iso ? 1 : 0));
   } catch (e2) {
     window.BoltVoice.stage('threads=1 cores=?');
   }

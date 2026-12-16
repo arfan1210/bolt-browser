@@ -510,10 +510,43 @@ need("implementation 'androidx.webkit:webkit:1.15.0'" in GRADLE,
      "per-profile manager bridge rides the newer androidx line; the "
      "device WebView decides the null)")
 
+print("I. THE VOICE LANES (the instant-live asks)")
+VW = rd("app/src/main/java/com/bolt/browser/util/VoiceWasm.kt")
+VS = rd("app/src/main/java/com/bolt/browser/util/VoiceSearch.kt")
+VH = rd("app/src/main/assets/voice.html")
+SIA = rd("app/src/main/java/com/bolt/browser/ui/SettingsItemsActivity.java")
+need('wv.loadUrl("https://bolt.voice/host/voice.html")' in VW
+     and 'loadDataWithBaseURL("https://cdn.jsdelivr.net/"' in VW,
+     "the host page LOADS from the intercepted bolt.voice origin (the "
+     "loadDataWithBaseURL shape stays only as the fallback)")
+need('"Cross-Origin-Opener-Policy" to "same-origin"' in VW
+     and '"Cross-Origin-Embedder-Policy" to "require-corp"' in VW,
+     "the intercepted origin carries the COOP/COEP pair (crossOriginIsolated "
+     "can arm — the beta39 multi-thread refutation worked around)")
+need("env.backends.onnx.wasm.numThreads = (__iso && __sab)" in VH
+     and "Math.min(__hc, 4)" in VH,
+     "the page arms numThreads=min(cores,4) when crossOriginIsolated + SAB "
+     "(the multi-thread ORT lane)")
+need("'sab=' + __sab + ' iso=' + (__iso ? 1 : 0)" in VH,
+     "the threads stage line reports sab= AND iso= (the arm's own truth)")
+need('"Fast live · online"' in VS and "startSys(2)" in VS,
+     "the card's opt-in Fast live (online) chip routes the session to the "
+     "online system recognizer")
+need("stampLive(\"sys\")" in VS and "stampLive(\"wasm\")" in VS
+     and "voice tier=$lane live ms=$ms" in VS,
+     "the live-lane stamp: voice tier=sys|wasm live ms= (the wasm half "
+     "carries the page's threads= report)")
+need("fun lane(): String? = lastThreads" in VW,
+     "the lane accessor rides the threads cache")
+need("Fast live (online) — Google voice" in SIA
+     and "Fast live (online) — phone engine" in SIA,
+     "the settings engine rows relabel the online recognizers as the "
+     "fast-live family (clearly labeled, the default stays on-device)")
+
 print()
 if FAILS:
     print("FAILURES (%d):" % len(FAILS))
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("ALL GREEN — the v1.4.37-beta40 gate passes (sections A-H so far)")
+print("ALL GREEN — the v1.4.37-beta40 gate passes (sections A-I so far)")

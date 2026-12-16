@@ -988,14 +988,19 @@ public class SettingsItemsActivity extends BaseListActivity {
         final android.widget.TextView st = new android.widget.TextView(this);
 
         // ---- v1.4.37-beta26 (P4) THE ENGINE CHOOSER ROWS ----
+        // v1.4.37-beta40 (P7) — the online engines get the FAST-LIVE
+        // framing (the brief's leg 2): the latency-sensitive choice is
+        // labeled at its own point of use (live partials, speech goes to
+        // the service) instead of the neutral engine names; the DEFAULT
+        // stays the on-device ladder (auto).
         final String[][] ENGINES = {
                 {"auto", "Automatic (recommended)",
                         "The phone's offline engine first, Bolt's on-device model behind it"},
                 {"bolt", "Bolt's built-in engine",
                         "The on-device moonshine model — no Google, no service, fully offline"},
-                {"google", "Google voice engine",
-                        "Google's recognition service inside Bolt's listening card"},
-                {"phone", "Phone's built-in engine",
+                {"google", "Fast live (online) — Google voice",
+                        "Live partials as you speak; speech goes to Google's recognition service"},
+                {"phone", "Fast live (online) — phone engine",
                         "The phone's own speech service, online or offline as it ships"},
         };
         String cur = "";
