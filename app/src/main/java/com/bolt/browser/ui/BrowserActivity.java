@@ -4790,12 +4790,18 @@ public class BrowserActivity extends AppCompatActivity {
      *  color disagreed with the tab's RESOLVED page theme and was
      *  re-asserted NOW (applyWebDark re-paints the canvas + re-arms the
      *  darkening opt-outs). The switch door, the early-scroll door and
-     *  any future flash door ride the one truth. */
+     *  any future flash door ride the one truth.
+     *  v1.4.37-beta42 — the EXPECTED pair is the page-resolved pair: the
+     *  light arm was [webBg] (theme-aware), so under a dark skin a light-
+     *  resolved page "expected" the skin's DARK canvas and this compare
+     *  could never flag it (the corpse agreed with itself). [webBgLight]
+     *  now carries the light arm — a stale dark canvas under a light page
+     *  IS a mismatch and gets repainted. */
     protected boolean repaintCanvasNow(Tab t) {
         try {
             if (t == null || t.isHome || t.web == null) return false;
             boolean sd = Tab.resolvedSiteDark(this, t.url == null ? "" : t.url);
-            int expect = sd ? Fx.webBgDark(this) : Fx.webBg(this);
+            int expect = sd ? Fx.webBgDark(this) : Fx.webBgLight(this);
             android.graphics.drawable.Drawable d = t.web.getBackground();
             if (d instanceof android.graphics.drawable.ColorDrawable
                     && ((android.graphics.drawable.ColorDrawable) d).getColor()
@@ -4807,6 +4813,26 @@ public class BrowserActivity extends AppCompatActivity {
         } catch (Throwable ignored) {
             return false;
         }
+    }
+
+    /** v1.4.37-beta42 — the canvas's OWN arm (the flash line's honest
+     *  read): dark iff the view's background color IS the dark-canvas
+     *  value the pair paints (webBgDark); anything else — the light arm,
+     *  an unpainted default — reads light. The switch flash lines print
+     *  what the canvas ACTUALLY was (pre-repaint), not what the skin
+     *  would have painted: post-fix the line reads canvas=light page=
+     *  light on a light-resolved page under a dark UI (agreement), and
+     *  a canvas=dark page=light names a stale dark canvas that just got
+     *  repainted — the round's own regression detector. */
+    private boolean canvasIsDark(View w) {
+        try {
+            android.graphics.drawable.Drawable d = w == null ? null : w.getBackground();
+            if (d instanceof android.graphics.drawable.ColorDrawable) {
+                return ((android.graphics.drawable.ColorDrawable) d).getColor()
+                        == Fx.webBgDark(this);
+            }
+        } catch (Throwable ignored) {}
+        return false;
     }
 
     protected void runLateResidueProbe(final WebView w, final String host, final int late) {
@@ -8919,8 +8945,17 @@ public class BrowserActivity extends AppCompatActivity {
             // same resolver the canvas pass reads) and the flash-class
             // moment names itself in the diag (canvas= skin color it left,
             // page= the resolved truth, door=switch).
+            // v1.4.37-beta42 — THE CANVAS'S OWN ARM: the light arm below was
+            // still [webBg] (theme-aware — a light page under a dark skin
+            // got the skin's DARK stand-in: the field's dark skeleton), and
+            // the diag's canvas= printed the SKIN's color, not the canvas's.
+            // The skeleton paints the page-resolved pair now
+            // (webBgDark/webBgLight), the flash line reads the canvas's
+            // ACTUAL arm pre-repaint, and the title takes the pair's own
+            // text arm (a dark skin's light text on the light canvas arm
+            // would be invisible — the flash's own readability leg).
+            boolean sd = false;
             {
-                boolean sd = false;
                 try { sd = Tab.resolvedSiteDark(this,
                         t == null ? "" : (t.url == null ? "" : t.url)); }
                 catch (Throwable ignored) {}
@@ -8931,15 +8966,16 @@ public class BrowserActivity extends AppCompatActivity {
                         // v1.4.37-beta40 (P5) — the skeleton's own switch-door
                         // repaint leg (the missing-snap stand-in leaves the
                         // canvas exposed for the whole skeleton lifetime)
+                        boolean wasDark = canvasIsDark(t == null ? null : t.web);
                         boolean rep = repaintCanvasNow(t);
                         com.bolt.browser.util.Diag.log(this, "flash canvas="
-                                + (skinDark ? "dark" : "light")
+                                + (wasDark ? "dark" : "light")
                                 + " page=" + (sd ? "dark" : "light")
                                 + " door=switch skel=1"
                                 + (rep ? " repaint=1" : ""));
                     }
                 } catch (Throwable ignored) {}
-                sk.setBackgroundColor(sd ? Fx.webBgDark(this) : Fx.webBg(this));
+                sk.setBackgroundColor(sd ? Fx.webBgDark(this) : Fx.webBgLight(this));
             }
             sk.setClickable(false);
             sk.setFocusable(false);
@@ -8960,7 +8996,14 @@ public class BrowserActivity extends AppCompatActivity {
             tv.setText(t == null ? "" : (t.title == null ? "" : t.title));
             tv.setTextSize(15f);
             tv.setTypeface(com.bolt.browser.util.Ui.medium());
-            tv.setTextColor(Fx.txt(this));
+            // v1.4.37-beta42 — the title rides the canvas pair's own text
+            // arm (the skin's text on a page-resolved canvas inverts the
+            // contrast at exactly the cross-skin switch this covers)
+            try {
+                tv.setTextColor(sd ? Fx.webTxtDark(this) : Fx.webTxtLight(this));
+            } catch (Throwable ignored) {
+                tv.setTextColor(Fx.txt(this));
+            }
             tv.setMaxLines(1);
             tv.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
             tv.setPadding(0, Fx.dp(this, 14), 0, 0);
@@ -9301,6 +9344,13 @@ public class BrowserActivity extends AppCompatActivity {
             // the DESTINATION page's resolved theme (the same corpse class
             // as the skeleton: skin-colored edges under a fading snapshot
             // = the post-switch flash); the diag names the flash class.
+            // v1.4.37-beta42 — THE PAGE-RESOLVED PAIR: the light arm below
+            // was still [webBg] (theme-aware), so a light-resolved
+            // destination under a dark skin letterboxed on the skin's DARK
+            // bars around a LIGHT snapshot — the field's "dark
+            // letterbox/snap frame". The bars paint the pair's light arm
+            // now, and the flash line reads the canvas's ACTUAL arm
+            // (pre-repaint) instead of the skin's color.
             {
                 boolean sd = false;
                 try { sd = Tab.resolvedSiteDark(this,
@@ -9318,15 +9368,17 @@ public class BrowserActivity extends AppCompatActivity {
                         // construction painted for the OTHER theme; the
                         // overlay fades in 200 ms and the canvas must be
                         // right underneath it).
+                        boolean wasDark = canvasIsDark(
+                                snapTab == null ? null : snapTab.web);
                         boolean rep = repaintCanvasNow(snapTab);
                         com.bolt.browser.util.Diag.log(this, "flash canvas="
-                                + (skinDark ? "dark" : "light")
+                                + (wasDark ? "dark" : "light")
                                 + " page=" + (sd ? "dark" : "light")
                                 + " door=switch snap=1"
                                 + (rep ? " repaint=1" : ""));
                     }
                 } catch (Throwable ignored) {}
-                ov.setBackgroundColor(sd ? Fx.webBgDark(this) : Fx.webBg(this));
+                ov.setBackgroundColor(sd ? Fx.webBgDark(this) : Fx.webBgLight(this));
             }
             // v1.4.37-beta40 (P5) — THE LETTERBOX KILL (the brief's
             // capture-ascent leg): the retained snap keeps its CAPTURE

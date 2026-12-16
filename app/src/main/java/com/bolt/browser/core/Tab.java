@@ -474,6 +474,14 @@ public class Tab {
         // dark-for-this-host navigation is born dark-canvas; a pooled spare
         // with no URL yet keeps the theme's own webBg (the take path
         // re-resolves on the first navigation as always).
+        // v1.4.37-beta42 — THE CANVAS RIDES THE PAGE, NOT THE SKIN: the
+        // light arm was [webBg] (the skin's own theme-aware value), so a
+        // LIGHT-resolved site under a DARK Bolt UI was born on the skin's
+        // DARK canvas — the field's "flash canvas=dark page=light" + the
+        // black rectangle mid-scroll. The light arm is now [webBgLight]
+        // (the skin's LIGHT value, theme-blind) — the pair this line and
+        // every canvas pass paint is the PAGE-RESOLVED pair, never the
+        // skin's own light/dark state.
         try {
             boolean siteDark;
             try {
@@ -483,7 +491,7 @@ public class Tab {
             } catch (Throwable t) {
                 siteDark = Prefs.get(c).webDark();
             }
-            w.setBackgroundColor(siteDark ? Fx.webBgDark(c) : Fx.webBg(c));
+            w.setBackgroundColor(siteDark ? Fx.webBgDark(c) : Fx.webBgLight(c));
         } catch (Throwable ignored) {}
         // v1.4.33 — THE BOTTOM-FLASH KILL (leg a): fast scrolling showed an
         // UNPAINTED canvas strip at the bottom — the WebView's overscroll
@@ -991,6 +999,13 @@ public class Tab {
         // (the v1.3.33 ghosting fix, unchanged). The blank canvas is the
         // ONLY thing this colors — once the page paints, its own colors
         // own the surface.
+        // v1.4.37-beta42 — the light arm above is RETIRED: theme-aware
+        // [webBg] handed a LIGHT-resolved site under a DARK skin the
+        // skin's dark canvas (the field corpse — this very pass
+        // "corrected" a light page back onto a dark canvas every time it
+        // ran). The light arm is [webBgLight] now: this re-assert paints
+        // the SAME page-resolved pair the construction paints, so a
+        // repaintCanvasNow compare can never disagree with itself.
         try {
             boolean siteDark;
             try {
@@ -1001,7 +1016,7 @@ public class Tab {
             } catch (Throwable t) {
                 siteDark = Prefs.get(c).webDark();
             }
-            w.setBackgroundColor(siteDark ? Fx.webBgDark(c) : Fx.webBg(c));
+            w.setBackgroundColor(siteDark ? Fx.webBgDark(c) : Fx.webBgLight(c));
         } catch (Throwable ignored) {}
     }
 

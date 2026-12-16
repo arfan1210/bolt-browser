@@ -203,6 +203,62 @@ public class Fx {
         return 0xFF0E0E13;              // Classic
     }
 
+    /**
+     * v1.4.37-beta42 — THE LIGHT ARM of the pair. [webBg] follows the APP
+     * theme (the skin's own light/dark), so under a DARK Bolt UI it hands
+     * a LIGHT-resolved site the skin's DARK canvas — the beta42 field
+     * corpse: the page painted light on a dark canvas ("flash canvas=dark
+     * page=light"), the black rectangle mid-scroll (the renderer's
+     * uncommitted regions showing the canvas) and the dark letterbox under
+     * the switch snapshot. THE LAW this method carries: the WebView canvas
+     * is the PAGE'S stand-in, not the UI's — the light-resolved arm is the
+     * skin's LIGHT value regardless of what the skin itself is showing
+     * (mirrors [webBgDark]'s shape exactly: skin-only, theme-blind).
+     */
+    public static int webBgLight(Context c) {
+        switch (com.bolt.browser.util.Prefs.get(c).skin()) {
+            case 1: return 0xFFF4F1FD;   // Aura
+            case 2: return 0xFFFFFFFF;   // Mono
+            case 3: return 0xFFF0E9DB;   // Origins
+            case 4: return 0xFFF1EFFE;   // Pulse
+            case 5: return 0xFFF6F5F2;   // Zen paper (wip7)
+        }
+        return 0xFFFAFAFD;              // Classic
+    }
+
+    /**
+     * v1.4.37-beta42 — the TEXT pair for the canvas arms (the skeleton's
+     * own colors): the switch skeleton rides the PAGE-resolved canvas pair
+     * ([webBgDark]/[webBgLight]), so its title can no longer take the
+     * SKIN's text color — a dark skin's light text on the light canvas arm
+     * would be invisible at exactly the flash this round kills. The light
+     * arm is each skin's light-variant text (colors.xml *_light_text), the
+     * dark arm its dark-variant text; both resolve from the skin pref
+     * alone, mirroring the canvas pair.
+     */
+    public static int webTxtLight(Context c) {
+        switch (com.bolt.browser.util.Prefs.get(c).skin()) {
+            case 1: return 0xFF221A3E;   // Aura (aura_light_text)
+            case 2: return 0xFF0A0A0A;   // Mono (mono_light_text)
+            case 3: return 0xFF3D3223;   // Origins (origins_text)
+            case 4: return 0xFF221B47;   // Pulse (pulse_light_text)
+            case 5: return 0xFF1A1A1C;   // Zen (voltage_light_text)
+        }
+        return 0xFF1B1B20;              // Classic (light_text)
+    }
+
+    /** v1.4.37-beta42 — the dark arm of the text pair (see [webTxtLight]). */
+    public static int webTxtDark(Context c) {
+        switch (com.bolt.browser.util.Prefs.get(c).skin()) {
+            case 1: return 0xFFF2EFFF;   // Aura (aura_text)
+            case 2: return 0xFFFFFFFF;   // Mono (mono_text)
+            case 3: return 0xFFF2E8D6;   // Origins (origins_dark_text)
+            case 4: return 0xFFF0EDFF;   // Pulse (pulse_text)
+            case 5: return 0xFFF2F1EE;   // Zen (voltage_text)
+        }
+        return 0xFFEDEDF2;              // Classic (dark_text)
+    }
+
     // ---------------- v1.3.35 per-skin geometry + signature accents ----------------
 
     /**
