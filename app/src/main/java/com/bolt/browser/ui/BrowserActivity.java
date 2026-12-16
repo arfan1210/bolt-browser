@@ -4702,8 +4702,43 @@ public class BrowserActivity extends AppCompatActivity {
                                 // pull now lifts only Bolt's own paint).
                                 w.evaluateJavascript(
                                         MediaHook.darkStripJs(), null);
+                                // v1.4.37-beta44 (FIX A) — THE LATE-FLIP
+                                // VERDICT HEAL (the cricinfo
+                                // dark-goes-away-after-refresh/scroll
+                                // corpse's root): the page just proved it
+                                // paints itself dark under Bolt's
+                                // inversion — the verdict that drove this
+                                // invert was WRONG (a stale 'light' read
+                                // from a probe that ran before the site's
+                                // own dark theme applied, the async-dark
+                                // class). The corpse: the flip stripped
+                                // the inversion but NEVER wrote the cache —
+                                // the verdict stayed 'light' forever, so
+                                // every later document of the host re-seeded
+                                // the inversion at doc-start and re-inverted
+                                // at commit (the refresh flash), and the SPA
+                                // re-decides only healed it after a clean
+                                // probe window. THE LAW: the flip WRITES
+                                // native-dark into the verdict cache (the
+                                // live-state guard: the user who pulled
+                                // dark OFF inside the 2.5 s window keeps
+                                // the OFF key untouched) — the next
+                                // document reads (cache native-dark) and
+                                // rides the strip-hold, no seed, no
+                                // re-invert, and the diag names the heal.
+                                boolean liveDark = siteDarkNow(host);
+                                if (liveDark) {
+                                    synchronized (darkVerdictCache) {
+                                        darkVerdictCache.put(
+                                                darkCacheKey(host,
+                                                        Fx.baseDomain(host)), true);
+                                    }
+                                }
                                 com.bolt.browser.util.Diag.log(getApplicationContext(),
-                                        "dark late-flip " + host);
+                                        "dark late-flip " + host
+                                                + (liveDark
+                                                ? " (verdict native-dark)"
+                                                : ""));
                             }
                         } catch (Throwable ignored) {}
                     });

@@ -1694,7 +1694,17 @@ public class MediaHook {
                 // TWO counters (root F x NI F^-1 x DK F^-1) the media
                 // needs F itself to come back to identity (the old list
                 // left the same non-commutative residue the base pair did)
-                + ".__boltNI .__boltMC,.__boltDK .__boltMC"
+                + ".__boltNI .__boltMC,.__boltDK .__boltMC,"
+                // v1.4.37-beta44 (FIX B) — the INLINE flavors join the
+                // under-counter MC rule (the dhakatribune thumbnail
+                // corpse's CSS half): the MC the walk pins on a media
+                // leaf under an inline-style counter must out-specify the
+                // odd-count exemptions below (a tie at 0,1,1 loses to the
+                // LATER rule — the exemption — and the restore never
+                // lands). The attribute variants ride the same 0,2,0
+                // rung as the class ones.
+                + "[style*=\"background-image:url(\"] .__boltMC,"
+                + "[style*=\"background-image: url(\"] .__boltMC"
                 + "{filter:invert(1) hue-rotate(180deg) contrast(1.05)!important;}"
                 + "img.__boltMC,video.__boltMC,picture.__boltMC,canvas.__boltMC,"
                 + "svg.__boltMC,iframe.__boltMC,embed.__boltMC,object.__boltMC"
@@ -2134,7 +2144,7 @@ public class MediaHook {
                 + "var DK='__boltDK',NI='__boltNI',SV='__boltSV',IC='__boltIC',IF='__boltIF',MC='__boltMC';var n=0;"
                 // the census object (v1.4.23): per-page decision counts the
                 // BrowserActivity diag reads back 2.5 s after the commit
-                + "var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,pix:0,svt:0,cvx:0,clip:0,lg:0};"
+                + "var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,pix:0,svt:0,cvx:0,clip:0,lg:0,mc:0,mcload:0};"
                 // v1.4.37-beta33 (P3) — THE OWN-COUNTER SIGNATURE: the
                 // tag-level media counter the sheet pins on every
                 // img/svg/… — the walk's filter guard must NOT mistake
@@ -2846,7 +2856,7 @@ public class MediaHook {
                 // exemptions (2 = original); under none, the base rule
                 // (html x img = 2 = original). Photos never invert,
                 // whatever the chain above.
-                + "try{if(inv===1&&inCounter(el))el.classList.add(MC);}catch(x){}"
+                + "try{if(inv===1&&inCounter(el)){el.classList.add(MC);cnt.mc++;}}catch(x){}"
                 + "return inv;}"
                 // an IC-pinned element is a LEAF like media: the walk never
                 // adds DK on top of the IC filter (one class, one meaning)
@@ -2866,6 +2876,21 @@ public class MediaHook {
                 + "var chN=el.children;"
                 + "for(var iN=0;iN<chN.length;iN++){if(n>=3500)break;"
                 + "parityEl(chN[iN],0,gl);}return 0;}}catch(x){}"
+                // v1.4.37-beta44 (FIX B) — THE INLINE-COUNTER TOGGLE (the
+                // recursion half of the inline-counter vision): an
+                // UNCLASSED inline-bg element contributes its counter to
+                // its subtree — the children recurse at the TOGGLED
+                // parity (html x inline = even above them, so a media leaf
+                // under it alone rides face-value via the exemption, and a
+                // second counter above pins the MC restore exactly as the
+                // class flavors do). A classed element (NI or DK) counts
+                // once through its class — the clause stays out of the
+                // way so no double toggle ever lands.
+                + "try{if(inlineBg(el)&&!(el.classList&&el.classList.contains(NI))"
+                + "&&!(el.classList&&el.classList.contains(DK))){"
+                + "var chB=el.children;var pb=1-inv;"
+                + "for(var iB=0;iB<chB.length;iB++){if(n>=3500)break;"
+                + "parityEl(chB[iB],pb,gl);}return pb;}}catch(x){}"
                 + "var cs;try{cs=getComputedStyle(el);}catch(x){return inv;}"
                 + "try{if(iconFont(cs))cnt.fi++;}catch(x){}"
                 + "try{if(cs.filter&&cs.filter!=='none'&&cs.filter!==CFLIP)return inv;}catch(x){}"   // never clobber a site's own filter (Bolt's own tag counter — CFLIP — passes: the ride owns it)
@@ -2933,9 +2958,10 @@ public class MediaHook {
                 // toggle on BOTH or every late element under a photo
                 // card computes the wrong starting parity
                 + "function ancInv(e){var inv=1;try{var p=e.parentElement;"
-                + "while(p&&p!==document.body){"
-                + "if(p.classList&&p.classList.contains(DK))inv=1-inv;"
-                + "if(p.classList&&p.classList.contains(NI))inv=1-inv;"
+                + "while(p&&p!==document.body){var tb=0;"
+                + "if(p.classList&&(p.classList.contains(DK)||p.classList.contains(NI)))tb=1;"
+                + "else if(inlineBg(p))tb=1;"
+                + "if(tb)inv=1-inv;"
                 + "p=p.parentElement;}}catch(x){}return inv;}"
                 // v1.4.23 — the background-icon half stays: a SMALL element
                 // whose OWN tag is interactive (button/a/label/summary/
@@ -2995,9 +3021,38 @@ public class MediaHook {
                 // v1.4.27 picture>img law, generalized to the CHAIN: the
                 // count that matters is the whole ancestor counter total,
                 // not any single link.
+                // v1.4.37-beta44 (FIX B) — THE INLINE-COUNTER VISION (the
+                // dhakatribune homepage-thumbnail corpse: SOME thumbnails
+                // read as x-ray negatives while the article page's images
+                // stay clean). THE ROOT: the sheet pins a counter on the
+                // inline-style bg-url family through its ATTRIBUTE
+                // selectors — CSS-level, UNCONDITIONAL — but the walk's
+                // counter vision only ever saw the NI/DK CLASSES.
+                // An inline-style tile nested inside a class-countered
+                // card (where the counter-truth law rightly blocks the
+                // NI pin) therefore carried a counter NO parity code could
+                // see: the chain computed even while the sheet stacked it
+                // odd (html x NI x inline = 3), the MC pin never fired
+                // (inCounter said no counter), and the lazy img froze
+                // whatever wrong parity it had (reEval re-ran the rides
+                // only). THE LAW: inlineBg mirrors the sheet's two exact
+                // attribute substrings — an element whose RAW style text
+                // carries the inline bg-url IS a counter source for the
+                // walk: inCounter sees it, ancInv toggles it, the parityEl
+                // recursion toggles its children, and each element counts
+                // ONCE (class OR inline — a NI-pinned inline element is
+                // one counter, not two). (no double quotes in body
+                // comments — check_dark_js reads them)
+                + "function inlineBg(el){try{var s=null;"
+                + "if(el.getAttribute)s=el.getAttribute('style');"
+                + "if(!s)return false;s=String(s);"
+                + "return s.indexOf('background-image:url(')>=0"
+                + "||s.indexOf('background-image: url(')>=0;"
+                + "}catch(x){return false}}"
                 + "function inCounter(e){try{var p=e.parentElement,lvl=0;"
                 + "while(p&&p.nodeType===1&&lvl<64){"
                 + "if(p.classList&&(p.classList.contains(NI)||p.classList.contains(DK)))return true;"
+                + "if(inlineBg(p))return true;"
                 + "p=p.parentElement;lvl++;}return false;}catch(x){return false}}"
                 + "function bgUrlEl(e){try{var cs=getComputedStyle(e);"
                 + "if(cs.backgroundImage&&cs.backgroundImage.indexOf('url(')>=0)return true;"
@@ -3167,6 +3222,23 @@ public class MediaHook {
                 + "try{if(smallOf(el)&&!el.__boltSc){cnt.small++;el.__boltSc=1;"
                 + "try{if(monoOf(el,getComputedStyle(el)))cnt.mono++;}catch(x){}}}catch(x){}"
                 + "try{if(ridesFlip(el)){el.classList.add(IC);cnt.ic++;cnt.late++;}}catch(x){}"
+                // v1.4.37-beta44 (FIX B) — THE LOAD-PATH PARITY RECOMPUTE
+                // (the brief's own law: every raster media re-checks its
+                // ancestor counter parity at pin time AND on img load AND
+                // in the late observer AND after lazy-load — the SPA
+                // re-render timing can flip an ancestor counter AFTER the
+                // walk spoke, and the old reEval only re-ran the rides).
+                // The effective parity = ancInv (every counter flavor,
+                // classes AND inline styles) + the own-filter state: an
+                // ODD total under a real counter pins __boltMC (the
+                // restore makes it even — face value); an EVEN total with
+                // a stale MC lifts it. mcload counts the late landings
+                // for the field read-back.
+                + "try{var pv=ancInv(el);"
+                + "if(pv===1&&inCounter(el)&&!el.classList.contains(MC)){"
+                + "el.classList.add(MC);cnt.mc++;cnt.mcload++;}"
+                + "else if(pv!==1&&el.classList.contains(MC)){"
+                + "el.classList.remove(MC);}}catch(x){}"
                 + "}catch(x){}}"
                 + "function rePass(){try{"
                 + "for(var q=0;q<defer.length;q++){reEval(defer[q]);}"
@@ -3246,7 +3318,13 @@ public class MediaHook {
                 + "return 'small='+o.small+' ic='+o.ic+' ni='+o.ni"
                 + "+' rescue='+o.rescue+' mono='+(o.mono||0)+' fi='+(o.fi||0)"
                 + "+' late='+(o.late||0)+' keep='+(o.keep||0)"
-                + "+' il='+(o.ilight||0)+' id='+(o.idark||0)+' pix='+(o.pix||0)+' svt='+(o.svt||0)+' cvx='+(o.cvx||0)+' clip='+(o.clip||0)+' lg='+(o.lg||0);"
+                + "+' il='+(o.ilight||0)+' id='+(o.idark||0)+' pix='+(o.pix||0)+' svt='+(o.svt||0)+' cvx='+(o.cvx||0)+' clip='+(o.clip||0)+' lg='+(o.lg||0)"
+                // v1.4.37-beta44 (FIX B) — the MC decisions ride the
+                // read-back (mc = the walk's parity pins, mcl = the
+                // load-path recomputes) so the next field log names the
+                // counter restore's own numbers beside the audit's live
+                // DOM count
+                + "+' mc='+(o.mc||0)+' mcl='+(o.mcload||0);"
                 + "}catch(e){return ''}})()";
     }
 
