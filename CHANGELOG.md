@@ -4,6 +4,88 @@ Notes for releases published from this repository. Versions before v1.4.10
 were released from the maintainer's earlier private repository — their full
 notes live on the [releases page](https://github.com/arfan1210/bolt-browser-releases/releases).
 
+## [1.4.37-beta44] — 2026-12-16 (THE DARK-ENGINE POLISH ROUND: two
+regressions of the beta43 win — cricinfo's dark going away after
+refresh/scroll, and the Dhaka Tribune homepage thumbnails reading as
+x-ray negatives)
+
+versionCode 191 / "1.4.37-beta44". THE FIELD LOG that armed it (the
+user's own words): "The darkmode is mostly good now except a few
+issues. The cricinfo.com issue of dark mode going away after refresh or
+scrolling still happens." and "I was visiting another newspaper site
+dhakatribune.com and in it some news thumbnails colour were getting
+inverted. The image when that article is open is not inverted anymore
+but while browsing the homepage as a thumbnail it is inverted. Note
+that not all images are inverted though on the site." Beta43's own win
+was verified GOOD first and must not regress: the whole session's
+theme-commit lines read `dark=1 renderer=1 stub=0` (cricinfo renderer=1
+stable — the strip-not-clear law holds).
+
+### THE FIELD-RECONCILIATION TABLE (the beta44 brief -> the beta44 tree)
+
+| the brief's item | verdict | the deciding evidence / this round's leg |
+| --- | --- | --- |
+| FIX A claim — "The verdict cache stores 'light' for a resolved-dark NATIVE site" | CONFIRMED, with the mechanism named: the cache held FALSE because the probe that wrote it ran at commit, BEFORE cricinfo's own dark theme applied (the async-dark class), and NO path ever corrected the verdict after the site proved itself | the log's own chain: `dark commit-pass www.cricinfo.com (cache light)` (22:37:05.438, the restored tab) -> invert -> `dark late-flip www.cricinfo.com` (22:37:30.029, the strip) with NO cache write between -> the NEXT document again `(cache light)` (22:37:26.741 was the same loop's earlier turn) -> only the spa re-decides (22:37:39-51, the `dark spa-native` storm writing TRUE) healed it, and the 22:37:58 refresh read `(cache native-dark)` — the heal existed but ONLY on the SPA path |
+| FIX A (1) — "Store NATIVE-DARK in the dark verdict cache for such sites (not light)" | LANDED as THE LATE-FLIP VERDICT HEAL: the late flip now WRITES native-dark into darkVerdictCache (live-state guarded — an OFF toggle inside the 2.5 s window never writes the OFF key) so the next document reads (cache native-dark) and rides the strip-hold — no doc-start seed, no commit re-invert, dark at first paint | darkInvertNow's late leg, pinned by test_v1464 section A; the diag line now reads `dark late-flip <host> (verdict native-dark)` — the heal names itself |
+| FIX A (2) — "For a resolved-dark native site, HOLD renderer=1 and keep a persistent matchMedia-dark hint; do NOT clear it on refresh/SPA/scroll" | VERIFIED ALREADY LANDED IN BETA43 — no change this round (the disagreement is on the record: nothing needed re-doing): renderer=1 held through EVERY theme-commit line of the session; darkStripJs (all four dark-side branches) never touches matchMedia; the docstart stub self-disarms under renderer=1 so the REAL matchMedia answers dark — that IS the persistent hint | the field log's own 30+ stable `theme commit host=www.cricinfo.com dark=1 renderer=1 stub=0` lines including across the refresh at 22:37:58 and the whole spa-native storm |
+| FIX A (3) — "Make the spa-native / late-flip path a NO-OP hold for resolved-dark native sites (no clear, no re-invert)" | VERIFIED ALREADY LANDED IN BETA43 — no change: the spa-native branch strips (an idempotent no-op on a clean page) and never re-inverts; the late flip strips Bolt's own stale paint only (the necessary correction when the verdict was wrong); the only re-invert path is the light-verdict branch (the zai-class law — a genuinely light route GETS its inversion) | the log's spa-native storm carried zero `dark spa-invert` lines; the strip rides every branch per test_v1464's frozen-leg count == 4 |
+| ACCEPTANCE — "cricinfo stays dark after refresh AND after scrolling/SPA nav" | THE MECHANISM NOW HOLDS: after the first flip heals the verdict, every later document reads native-dark (no seed, no invert), and every SPA hop probes the painted page (dark -> strip-hold). The one-cycle correction on the FIRST document of a session is the same async-dark tradeoff the v1.4.18 law accepted knowingly ("a brief double-dark on that rare async-dark class") | the gate's FIX A pins + the field re-test list (below); the proving lines: `dark late-flip www.cricinfo.com (verdict native-dark)` then `dark commit-pass www.cricinfo.com (cache native-dark)` on the refresh, and NO `(cache light)` re-appearance |
+| FIX B claim — "Homepage thumbs (lazy img / picture>img / bg-image) end at ODD inversion parity; the MC counter-restore catches only some" | CONFIRMED with a DEEPER mechanism (the round's disagreement, below): the sheet pins a counter on inline-style background-image elements through its ATTRIBUTE selectors — CSS-level, UNCONDITIONAL — but the walk's counter vision only ever saw the NI/DK CLASSES: an inline tile nested inside a class-countered card carried a counter NO parity code could see (odd chains, starved MC, frozen lazy parity) | the RED probe: scripts/parity_probe_beta44.py runs the REAL darkSmartJs over the dhakatribune corpus — on the beta43 tree S2 (inline-under-NI) / S3 (picture under NI+inline) / S4 (lazy img) read ODD with NO MC pinned (`s2Tile= s2Img=` — the class-flavor MC law never fired because inCounter was blind to the inline flavor) |
+| FIX B (1) — "Recompute ancestor counter parity for EVERY raster media at pin time AND on img 'load' AND in the late observer AND after lazy-load, applying NI/MC so total parity is EVEN" | LANDED as THE INLINE-COUNTER VISION: inlineBg mirrors the sheet's two exact attribute substrings and feeds every parity decision — inCounter (the NI-pin guard + the MC-pin condition), ancInv (once per element: class OR inline, never both), the parityEl recursion (an UNCLASSED inline element's children toggle), and reEval's LOAD-PATH PARITY RECOMPUTE (pin the missing MC on odd, lift a stale one on even) | pinned by test_v1464 section B; the beta44 probe's 22 legs read GREEN (the frozen beta26/27 shapes included); the standing counter-truth probe re-run GREEN (no regression) |
+| FIX B (2) — "Cover picture/source and CSS-bg thumbnail shapes the walk currently misses" | LANDED: the picture under NI+inline now gets its own MC (the recursion's honest parity), and the sheet's under-counter MC rule gains the inline variants `[style*=background-image:url(...)] .__boltMC` (0,2,0 — the restore MUST out-specify the odd-count exemptions: at a 0,1,1 tie the LATER exemption rule wins and the restore would never land) | the probe's S3 leg (picture>img under NI+inline) reads EVEN; the sheet pins ride test_v1464 section B |
+| DIAG — richer than today | LANDED: the dark-icons census gains `mc=` (the walk's parity pins) + `mcl=` (the load-path recomputes) so the next field log names the counter-restore's own numbers BESIDE the audit's live DOM `mc=` count; the late-flip line names its heal | darkCountJs + the audit line unchanged (the audit already reads the live DOM count — the two lines now cross-check: census mc=N vs audit mc=N) |
+| NO REGRESSION — "TDS light-under-dark-UI correct; github dark holds; dark UI chrome unchanged" | PINNED FROZEN: the beta42 canvas pair, the beta41 nightCfgContext base swaps, the beta43 scheme-flag overlays + the four assert doors + the strip-clear split (count == 4) + the honest stub marker + the Save-diagnostics door — all pinned in test_v1464 section D; the Robolectric suite reads 93 tests / 0 failures / 3 honest skips (the beta43 baseline exactly) | the whole gate ladder green through the release run |
+| HAND BACK — HANDBACK.md at repo root, four sections + verbatim code + RED->GREEN + acceptance lines | LANDED (the handback commit, after publish, carries the ids) | the four fixed sections + the verbatim final code of the verdict-cache write, the spa-native/late-flip hold, and the media-parity recompute |
+
+### THE ROUND'S DISAGREEMENTS WITH THE BRAIN (evidence on the record)
+
+- FIX A's brief asked for THREE legs; the live tree + the field log say
+  TWO of them were already beta43's own law (the renderer=1 hold and
+  the no-op hold on the dark-side branches — the log's own stable
+  theme-commit lines are the proof), and the ONLY missing piece was the
+  verdict-cache WRITE on the late flip. The fix landed as that one
+  surgical write + its diag; re-implementing the already-landed legs
+  would have risked the beta43 win itself.
+- FIX B's brief framed the corpse as "the MC counter-restore catches
+  only some" (a coverage gap in MC pinning). The live-code read + the
+  RED probe say the mechanism is BLINDNESS, not partial coverage: the
+  walk's counter vision (inCounter/ancInv/the parityEl recursion) never
+  counted the inline-style counter the SHEET pins via its attribute
+  selectors — so no amount of MC-pinning at the existing sites could
+  ever reach the inline-flavored chains (the probe's dump: `s2Tile=
+  s2Img=` — NOTHING pinned under an NI card + an inline tile). The fix
+  therefore grew the walk's counter vision (once-per-element) instead of
+  widening MC conditions.
+- The live-site leg of the verification could not run from this sandbox
+  (Cloudflare hard-blocked the sandbox IP on every avenue: plain curl,
+  googlebot UA, the headless browser, the reader proxy, the wayback
+  machine) — the evidence base is the user's field log + the sister-site
+  template (tbsnews.net, same publisher — fetched live: the
+  `<picture class="ratio ratio__16x9">` + `img.lazyload data-src`
+  card shape) + the engine algebra + the empirical RED->GREEN probe.
+  The brain's live-web analysis filled the gap; the next field log
+  decides on device.
+
+### THE ROUND'S JUDGMENT CALLS (the brief did not name them)
+
+- THE ONCE-PER-ELEMENT COUNTER RULE: an element carrying BOTH an NI
+  class and an inline bg-url style is ONE counter, not two (the sheet's
+  two rules both pin F^-1 on it — one filter in the cascade). The
+  ancInv toggle and the inCounter check therefore count each element
+  once (class OR inline) — double-counting would invert the parity of
+  every top-level inline card (the walk pins NI on a bg-url element
+  whose inline style also matches the attribute selector — the probe's
+  S1 leg froze exactly this: the top-level inline wrapper self-heals
+  through its own NI pin).
+- THE HEAL'S LIVE-STATE GUARD: the verdict write happens only when dark
+  is still ON for the host at fire time (mirroring the cache-heal leg's
+  own beta31 guard) — the OFF-state cache key never inherits a stale
+  native-dark verdict from a leg that armed before the toggle moved.
+- THE 0,2,0 RUNG: the inline variants join the EXISTING under-counter
+  MC rule (`.__boltNI .__boltMC,.__boltDK .__boltMC`) rather than a new
+  rule — the ladder stays one rung, and the restore out-specifies the
+  odd-count exemptions on every flavor equally.
+
 ## [1.4.37-beta43] — 2026-12-16 (THE DARK-MODE-STICKS ROUND: one bug
 only — the renderer's scheme never followed the resolved site dark, so
 native-dark sites reverted and dark toggles needed a manual refresh)
