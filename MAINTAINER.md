@@ -2592,3 +2592,113 @@ decide FIXED vs STILL OPEN honestly; CARRIED: the uBO follow-ups
 (json-prune, SWITCHES, $csp), the perf long tail (the beam-size trim,
 the sheet-snapshot walk), the QoL candidates (the command palette,
 ask-this-page).
+
+## THE beta42 HANDBACK (2026-12-16 — THE DARK-CANVAS ROUND; versionCode
+189 / "1.4.37-beta42"; commits 2430dbd + bb36e22, the tag
+v1.4.37-beta42 at bb36e22; HANDBACK.md rewritten at the repo root with
+the round's four fixed sections + the verbatim final code)
+
+THE ROUND'S HEADLINE: the beta41 renderer fix is PROVEN LANDED by the
+field log itself (TDS reads theme commit dark=0 renderer=0 stub=0 and
+lightresidue n=0 cause=site skin=1 — the leak row's whole stack agrees
+light); what remained was the VISIBLE half the user named: "the
+WebView background still follows the SKIN, so a light page sits on a
+dark canvas" — flash canvas=dark page=light door=switch snap=1 (TDS
+and chat.qwen.ai in the log), the black rectangle mid-scroll, the dark
+letterbox/skeleton at the switch. THE LAW this round leaves behind: THE
+CANVAS IS THE PAGE'S STAND-IN, NOT THE UI'S — every surface that stands
+in for a page paints the PAGE-RESOLVED pair (resolvedSiteDark ?
+webBgDark : webBgLight), never the skin's theme-aware webBg.
+
+THE REVIEW VERDICT ON THE BRAIN'S BRIEF (no disagreements this round —
+the first brief in the chain written against the code itself, exactly
+as the HANDBACK protocol intended): all five paint sites existed
+exactly as the brief read them (Fx.webBg's skin-follow, Tab.buildWeb's
+light arm on webBg, the skeleton/snap-overlay sites, the flash
+repaint's expect). The brief's item 2 named buildWeb; the same
+expression ALSO rode applyWebDark (the re-assert pass at every
+navigation door — leaving it would have re-darkened the canvas at each
+door) and repaintCanvasNow's expect (the compare "expected" the skin's
+dark value under a light page, so it could never flag the corpse) —
+the brief's own "applied everywhere the canvas is painted" principle
+carried to the five sites. Two judgment calls beyond the brief's
+letter, each one line inside a named item, recorded in CHANGELOG +
+HANDBACK: (a) the applyWebDark leg; (b) the skeleton's TITLE arm —
+the stand-in's title took the skin's text color, invisible on the new
+light arm at exactly the cross-skin flash; Fx.webTxtDark/webTxtLight
+(the per-skin text pair from colors.xml) now ride the canvas arm.
+
+THE DIAG HONESTY LEG (the round's own): the flash lines' canvas=
+field printed the SKIN's color — which is exactly why the beta41-era
+line reported canvas=dark page=light while the fix was still missing.
+canvas= now reads the canvas's ACTUAL arm (canvasIsDark, the
+background ColorDrawable compared against webBgDark, read
+PRE-repaint) — the GREEN line on TDS under dark UI is "flash
+canvas=light page=light door=switch snap=1" (or the line not firing);
+a "canvas=dark page=light ... repaint=1" names a stale dark canvas
+that was JUST repainted — the round's own regression detector.
+
+THE ROUND'S OWN CORPSE (found + fixed live, the instrument's): this
+sandbox's Robolectric NEVER materializes WebView backgrounds — a plain
+new WebView + setBackgroundColor returns getBackground()==null (both
+trees, sdk 34 and 29; a plain View DOES materialize — the quirk is
+WebView-specific, in the local android-all). No test in the suite ever
+read a View background before, so it never surfaced. Consequences
+handled: (1) CanvasPairTest's readback legs (buildWeb's returned
+canvas IS the light arm) ride Assume.assumeTrue(backgroundsMaterialize)
+— they SKIP here, run where backgrounds exist, and the DEVICE flash
+lines are the readback's ground truth; the always-on legs (the pair
+table, the text pair, the resolver) run green in-sandbox. (2) THE
+NARRATIVE CORRECTION, on the record: the beta41 round's RED-worktree
+"behavioral RED" claim must be read carefully — its probe failure at
+line 47 was the instanceof (the SAME null-background quirk), NOT a
+dark-arm readback; beta41's actual proof leg was the CONTEXT probe
+(expected:<16> NIGHT_NO but was:<32> NIGHT_YES — unaffected by this
+quirk) + the static gate legs. The beta42 RED is honestly layered:
+15 static-gate legs + the probe's compile-miss (webBgLight/webTxt
+absent — the method-level RED).
+
+THE GATE-FIX LED (the standing pattern, dated notes in-file): four
+gates needed advancing — v1417/v1454/v1460 pinned the OLD canvas
+literals (siteDark ? webBgDark : webBg) and were advanced to the pair
+expression (the LAW unchanged: the construction/stand-ins still
+resolve the site-dark truth; only the light arm's VALUE changed);
+v1459/v1460 had 2000-char split windows that the beta42 comment blocks
+pushed the pinned calls past — widened to 2800. The repin sweep
+(repin_gates_1462.py, the 1460/1461/self exclusion window) re-pointed
+127 files 188/beta41 -> 189/beta42 and slid the About-changelog pins
+one slot (beta42 at [0]).
+
+PUBLISHED: ids 484627067 (SOURCE) + 484627299 (RELEASES),
+prerelease=true on BOTH — the pipeline's own PATCH leg rode CLEAN this
+time (the beta41 fix's first full ride: no hand-patch, no /latest
+flip), APK 2,629,752 B md5 e1ed2493cf39d10b0ae5473bf9b63b36,
+download-back + anonymous live verified on BOTH, /latest v1.4.36 on
+BOTH (checked after publish), cert bcd57eb4…8ae4 (keytool-verified
+BEFORE signing — the working store password remains the OLD value;
+the rotated one still fails keytool).
+
+THE DIAG COVERAGE MAP (the beta42 row):
+| the corpse class | the line that decides it | the state |
+| --- | --- | --- |
+| the dark canvas / letterbox / skeleton on light-resolved pages under a dark skin | flash canvas=<the canvas's ACTUAL arm> page=<resolved> door=switch snap=1|skel=1 (canvas=light page=light = GREEN; canvas=dark page=light + repaint=1 = a stale canvas just flushed) + the always-agreeing beta41 stack (theme arm/commit renderer=0, lightresidue n=0) | the canvas now rides the page-resolved pair at ALL five paint sites; the compare (repaintCanvasNow) demands it |
+| (the standing rows ride unchanged: the renderer-scheme leak pair, the popup door, the memory-kill, the tunnel form, the download total, the blob save, the switch flash, the container clone, the voice lane, the tester score, the session audit) | | |
+
+THE beta42 FIELD RE-TEST (the acceptance list): TDS under dark UI
+(article LIGHT + the flash line canvas=light page=light or absent; no
+black rectangle mid-scroll), one per-site-dark site (still dark —
+scheme=night renderer=1), one native-dark site (still dark), a cold
+restore into a light page (the skeleton leg — title READABLE on the
+light stand-in), a mid-load scroll (door=early-scroll repaint=1 may
+appear ONCE as beta41-era canvases flush out of the pool; must not
+recur on the second pass), Settings -> Save diagnostics (.txt)
+(unchanged).
+
+PLANS / CANDIDATES FOR THE NEXT ROUND (carried): the P7 streaming
+tier if the field still says latency; the P6 ladder's next rungs; the
+P8 legs from the NEXT log's fail[service::row url=] rows; the TDS
+headline class now rides the canvas= pair — the next field log's
+flash lines decide FIXED vs STILL OPEN honestly; CARRIED: the uBO
+follow-ups (json-prune, SWITCHES, $csp), the perf long tail (the
+beam-size trim, the sheet-snapshot walk), the QoL candidates (the
+command palette, ask-this-page).
