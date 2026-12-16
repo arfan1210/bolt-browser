@@ -4,6 +4,93 @@ Notes for releases published from this repository. Versions before v1.4.10
 were released from the maintainer's earlier private repository — their full
 notes live on the [releases page](https://github.com/arfan1210/bolt-browser-releases/releases).
 
+## [1.4.37-beta43] — 2026-12-16 (THE DARK-MODE-STICKS ROUND: one bug
+only — the renderer's scheme never followed the resolved site dark, so
+native-dark sites reverted and dark toggles needed a manual refresh)
+
+versionCode 190 / "1.4.37-beta43". THE FIELD LOG that armed it (the
+beta42 re-test, the user's own words): "some sites like github and
+cricinfo.com don't stick with their dark mode now... the site becomes
+dark properly but it then changes back after few seconds to light mode"
+and "the effect changes need website refresh to activate properly. I
+would prefer not having to refresh." THE FIELD EVIDENCE, read line by
+line: github `theme commit host=github.com dark=1 renderer=0 stub=1`
+then `stub=0` 22 ms later (the native-site clear killing the stub under
+a light renderer), then `dark late-flip github.com` (the 2.5 s pull
+finishing the job); cricinfo `theme commit host=www.cricinfo.com
+dark=1 renderer=0 stub=0` straight after its native-site verdict; AND
+the smoking gun nobody had: google `theme arm host=www.google.com
+dark=1 renderer=1` + `webview= door=construct scheme=night renderer=1`
+at 18:32:17.444 — a NIGHT-BORN construct — committing `theme commit
+host=www.google.com dark=1 renderer=0` 0.6 s later. A night-born WebView
+whose page read LIGHT: the construction's night bit never reached the
+renderer at all.
+
+### THE ROOT (verified against the live tree + the Android docs BEFORE
+any edit — the standing review law, with one disagreement below)
+
+The renderer's prefers-color-scheme follows the **THEME'S
+`android:isLightTheme` attribute** — NOT the configuration's night bit
+(the Android WebView docs' own law: "WebView always sets
+prefers-color-scheme according to isLightTheme. If isLightTheme is true
+or not specified, then prefers-color-scheme is light"). Every
+nightCfgContext context is a `createConfigurationContext` product that
+resolves the APP theme (isLightTheme unspecified => light) — the
+beta35-42 night uiMode armed a bit nobody read. The beta40 "raw-swap
+re-flip" was the same mechanism misread: the raw dark-SKINNED activity
+theme carries isLightTheme=false (Bolt's own v1.3.81 law — every skin
+sets it), and THAT is what flipped the renderer; the beta40 "fix"
+(wrapping the swap in nightCfgContext) silenced the flip by hiding the
+theme, not by carrying the right bit. With the renderer always light,
+the darkSchemeJs stub was the only dark half a page ever saw — and every
+dark-side clear branch (native-site, spa-native, cache-native,
+late-flip) killed it, so the sites reverted seconds after going dark.
+
+### THE FIELD-RECONCILIATION TABLE (the beta43 brief -> the beta43 tree)
+
+| the brief's item | verdict | the deciding evidence / this round's leg |
+| --- | --- | --- |
+| 1 — "Make the renderer uiMode TRACK resolvedSiteDark LIVE. On a per-site dark toggle AND on the global mode flip, rebuild the tab's WebView with the resolved scheme (preserve history + scroll) OR re-assert the configuration so matchMedia flips immediately — NO manual refresh" | LANDED AS THE RE-ASSERT (the judgment call the brief's own OR offered, recorded here): NO WebView rebuild — Tab.assertScheme re-swaps the wrapper base to the theme-flagged context on drift (the beta40-proven live re-read on 158/159; no history/scroll loss, no pool churn, no reload). Wired at the FOUR doors: applySiteDarkNow (the site toggle), sweepWebPrefsAll (the global flip), armCosmeticDocStart (PRE-PAINT — the drift's own load), runWebDarkPass (the commit belt-and-braces — the light direction's only door, a light host's doc-start payload builds empty) | `assertWebScheme(t.web, t.url, "site-toggle"|"sweep"|"docstart"|"commit")` pinned by test_v1463 section C; the `theme assert host= dark= src= live=1` line fires only on a real correction — the toggle's own proof, since a toggle ALWAYS changes the resolved state and therefore always fires |
+| 2 — "For a resolved-DARK site (per-site or global), the renderer must be NIGHT (renderer=1) so the site's own dark CSS/JS activates and PERSISTS. Do NOT rely on the darkSchemeJs stub, and do NOT call the stub-clearing darkClearJs path for a resolved-dark site" | LANDED — with the round's ONE disagreement (below): renderer=1 rides the THEME FLAG, not the uiMode (the uiMode never reached the renderer — the smoking-gun construct line above). Theme.Bolt.WebScheme.Dark (isLightTheme=false, parent the manifest base — the WebView's own dialogs unchanged, the flag is the ONLY delta) rides nightCfgContext, so every construction/take/popup/container context now carries the flag the renderer reads; the algorithmic darkener stays opted OUT (the v1.3.91 law survives — the site's own dark paints, not Chromium's auto-darkener, and content that defines its own dark styles is never algorithmically darkened by the platform's own contract) | the overlays pinned by test_v1463 section A; `c.setTheme(night ? Theme_Bolt_WebScheme_Dark : Theme_Bolt_WebScheme_Light)` inside nightCfgContext pinned by section B; the stub's self-disarm guard (real matches => no wrap) now leaves __boltMM absent — `theme commit ... dark=1 renderer=1 stub=0` is the GREEN line |
+| 2b — "darkClearJs (strip Bolt inversion classes + restore matchMedia) runs ONLY when the site resolves LIGHT" | LANDED AS THE STRIP-CLEAR SPLIT: MediaHook.darkStripJs = the cosmetic half (sheets/classes/inline restore/observer kill/run flag) WITHOUT the matchMedia restore — the FOUR dark-side branches (native-site, spa-native, cache-native, late-flip) ride the strip; the FULL darkClearJs (matchMedia restored) stays on the light-resolved legs only (the off-clear, the toggles' OFF half, the sweep's OFF half, the two post-clear verifies) | `MediaHook.darkStripJs()` count == 4 and `MediaHook.darkClearJs()` count >= 5 in BrowserActivity, pinned by test_v1463 section D; darkStripJs itself pinned WITHOUT the `window.__boltMM` restore |
+| 3 — "For a resolved-LIGHT site, renderer=0 and no stub (TDS stays light)" | LANDED: the light-flagged overlay (isLightTheme=true) for every resolved-light context; the docstart stub never arms for a dark-OFF host (siteDarkNow gate in buildCosmeticPayload — unchanged); the honest stub marker means the self-disarmed stub reads stub=0 | the beta41/42 no-regression stack stays pinned frozen (test_v1463 section G: the nightCfgContext base swaps, the REAL __boltMM commit read, the canvas pair count == 2, the save-diag door) |
+| 4 DIAG — "theme commit host= dark= renderer= stub= must show dark=1->renderer=1 for dark sites, dark=0->renderer=0 for light, stable over time (no 1->0 flip, no revert)" | LANDED — the line rides UNCHANGED (beta41's own instrument; the values it was built to show finally arrive); PLUS the round's own line: `theme assert host= dark= src= site-toggle|sweep|docstart|commit live=1` (fires only on a real drift correction — the stable state stays silent, the commit line owns stability) | pinned by test_v1463 sections C+E; the honest stub marker (the __boltMM save moved BELOW the real check) makes stub= name the WRAPPED state — stub=0 on a self-disarmed stub |
+| ACCEPTANCE — "RED: github/cricinfo per-site dark reverts after ~2-5s; toggle needs refresh. GREEN: stays dark indefinitely; toggle applies live without refresh; TDS light stays light; global flip applies live" | PROVEN in-sandbox RED->GREEN (below); the DEVICE leg armed — the next field log's theme commit lines decide | RED (the beta42 tree, worktree at tag v1.4.37-beta42): the gate test_v1463 FAILS 16 legs; the probe SchemeThemeTest's two flag legs FAIL (`assertFalse(lightFlag(Tab.nightCfgContext(app, true)))` — the derived context resolves the APP theme on the old tree) and the full probe cannot even compile (`cannot find symbol assertScheme` — the method-level RED). GREEN (this tree): the full gate ladder ALL GREEN + the Robolectric suite 93 tests / 0 failures / 3 honest Assume-skips (beta42's 90 + the 3 new SchemeThemeTest legs, zero skips) |
+| HAND BACK — "ONE file HANDBACK.md at repo root, committed with the round: (1) version/versionCode/sha; (2) VERBATIM final code of the toggle/rebuild path, the uiMode re-assert, and the native-site/off clear decision; (3) RED->GREEN probe output; (4) acceptance + the exact theme-commit diag lines proving stability. Keep one-tap Save diag as .txt" | LANDED | HANDBACK.md rides the repo root with the four fixed sections + the verbatim final code of every changed method; the Save-diagnostics (.txt) door rides unchanged (pinned by test_v1463 section G) |
+
+### THE ROUND'S DISAGREEMENT WITH THE BRAIN (evidence on the record)
+
+- The brief framed the fix as "make the renderer uiMode TRACK
+  resolvedSiteDark" and diagnosed "uiMode is only set at construction".
+  The live code + the field log + the Android docs say something deeper:
+  **the uiMode night bit never reached the renderer AT ALL** — not at
+  construction, not ever (the smoking gun: a night-born construct
+  committing renderer=0; the beta41 SchemeContextTest pinned the CONTEXT
+  CONFIGURATION's night bit, which is real but irrelevant to
+  prefers-color-scheme). The renderer reads the THEME's isLightTheme
+  attribute. The fix therefore rides a pair of isLightTheme-flagged theme
+  overlays on every WebView context — the uiMode stays only as the
+  honest read-back + belt-and-braces. The brief's own acceptance (dark=1
+  -> renderer=1) is exactly what this delivers; the disagreement is
+  recorded because the NEXT round's brain must not chase uiMode ghosts.
+
+### THE ROUND'S JUDGMENT CALLS (the brief did not name them)
+- THE RE-ASSERT OVER THE REBUILD: the brief offered "rebuild the tab's
+  WebView (preserve history + scroll) OR re-assert the configuration" —
+  the re-assert rides (no reload, no scroll loss, no pool churn); the
+  rebuild stays in the drawer for a WebView that proves too stubborn to
+  re-read.
+- THE VERDICT-CACHE DROP ON THE SCHEME FLIP: verdicts measured under
+  renderer=0 are lies under renderer=1 (a "light" verdict for google
+  was the light-renderer's answer) — the assert door drops the host
+  family's entries so the next document re-probes honestly
+  (dropDarkVerdicts, extracted from the toggle's own removal and shared
+  by all four doors).
+- THE STABLE-STATE SILENCE: the theme assert line fires ONLY on a drift
+  correction (a toggle always fires; a healthy load never does) — the
+  theme commit line owns the stability record, the assert line owns the
+  correction record.
+
 ## [1.4.37-beta42] — 2026-12-16 (THE DARK-CANVAS ROUND: one bug only —
 the light page's SKIN-colored backing surface, retired everywhere it
 was painted)

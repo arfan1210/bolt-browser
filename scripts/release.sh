@@ -1405,6 +1405,29 @@ python3 scripts/test_v1461.py || { echo "ERROR: beta41 gate failed"; exit 1; }
 # skin + light-resolved host => the constructed canvas IS webBgLight;
 # per-site-dark hosts keep the dark arm under both skins).
 python3 scripts/test_v1462.py || { echo "ERROR: beta42 gate failed"; exit 1; }
+
+# ---- 1z-103. v1.4.37-beta43 gate: THE DARK-MODE-STICKS ROUND (the
+# renderer's prefers-color-scheme follows the THEME'S isLightTheme
+# attribute, not the configuration's night bit — the beta35-42 night
+# config armed a bit nobody read; the compensating darkSchemeJs stub was
+# the only dark half and every dark-side clear killed it, so
+# github/cricinfo reverted to light seconds after going dark, and toggles
+# needed a manual refresh). THE LAW this round carries: the WebView's
+# context THEME flags the PAGE-RESOLVED scheme (Theme.Bolt.WebScheme.Dark
+# isLightTheme=false for a resolved-dark host — the site's own dark
+# CSS/JS activates and PERSISTS; .Light for a resolved-light host), and
+# the scheme is re-asserted LIVE at the four doors where drift surfaces
+# (the site toggle, the global sweep, the doc-start arm pre-paint, the
+# commit pass) — no manual refresh, no torn loads. The dark-side branches
+# strip Bolt's own paint without touching the page's scheme
+# (darkStripJs); the full darkClearJs (matchMedia restored) runs ONLY on
+# the light-resolved legs. The stub's __boltMM marker now rides below the
+# real check — stub= names the WRAPPED state; theme commit's GREEN line
+# for a dark site is dark=1 renderer=1 stub=0. The Robolectric
+# SchemeThemeTest is the RED->GREEN instrument (the scheme context's
+# THEME resolves the flag; the born WebView's wrapper base carries it;
+# the live assert flips it, idempotently).
+python3 scripts/test_v1463.py || { echo "ERROR: beta43 gate failed"; exit 1; }
 mark gates
 fi
 
