@@ -965,8 +965,52 @@ public class DownloadEngine {
             } catch (Throwable ignored) {}
             it.lastUrl = url;   // v1.3.90: the post-redirect URL feeds the path-extension rescue
             it.httpStatus = code;   // v1.4.37-beta37 (P1): the outcome line's own evidence
-            it.total = resume ? part.length() + Math.max(0, contentLen) : Math.max(0, contentLen);
-            if (it.total <= 0) it.total = 0;
+            // v1.4.37-beta40 (P3) — THE CONTENT-RANGE TOTAL (the wrong-%
+            // corpse): a 206's response often carries NO Content-Length
+            // (a chunked remainder), so the old arithmetic
+            // (part.length() + max(0, contentLen)) made total = the RESUME
+            // POINT — and done grew PAST it (a >100% bar, the field's
+            // "download progress shows wrong percentage" class). The ONLY
+            // honest total on a 206 is the Content-Range's own
+            // "bytes a-b/TOTAL" — it.total=TOTAL. The part+contentLen
+            // fallback rides ONLY when Content-Range is absent AND the
+            // response carried a real Content-Length; else total=0 — the
+            // indeterminate state, never a wrong %.
+            String cr = null;
+            try { cr = conn.getHeaderField("Content-Range"); } catch (Throwable ignored) {}
+            long crTotal = -1L;
+            if (cr != null && !cr.isEmpty()) {
+                try {
+                    int sl = cr.lastIndexOf('/');
+                    if (sl >= 0 && sl + 1 < cr.length()) {
+                        String t = cr.substring(sl + 1).trim();
+                        if (!t.equals("*") && !t.isEmpty()) {
+                            crTotal = Long.parseLong(t);
+                        }
+                    }
+                } catch (Throwable ignored) {}
+            }
+            if (code == 206 && crTotal > 0) {
+                it.total = crTotal;
+            } else if (code == 206) {
+                // no Content-Range (or a total-less */total): the old
+                // arithmetic ONLY under a real Content-Length, else the
+                // honest indeterminate
+                it.total = contentLen > 0 ? part.length() + contentLen : 0;
+            } else {
+                it.total = Math.max(0, contentLen);
+            }
+            if (it.total < 0) it.total = 0;
+            // v1.4.37-beta40 (P3) — the total line (the brief's
+            // dl resume total= cr=): the resume contract's own total truth
+            // with the Content-Range that decided it
+            if (resume) {
+                try {
+                    com.bolt.browser.util.Diag.log(ctx, "dl resume id=" + it.id
+                            + " total=" + it.total
+                            + " cr=" + (cr == null || cr.isEmpty() ? "-" : cr));
+                } catch (Throwable ignored) {}
+            }
             it.done = resume ? part.length() : 0;
             notifyUi(false);
             InputStream in = code >= 400 ? conn.getErrorStream() : conn.getInputStream();

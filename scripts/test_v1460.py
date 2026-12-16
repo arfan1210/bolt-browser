@@ -399,10 +399,58 @@ if os.path.isfile(_javac):
 else:
     need(False, "javac on PATH (the ladder law — the JDK rides PATH at gates)")
 
+print("E. THE CONTENT-RANGE TOTAL (the wrong-% corpse)")
+DE = rd("app/src/main/java/com/bolt/browser/core/DownloadEngine.java")
+need('getHeaderField("Content-Range")' in DE,
+     "the 206 reads the Content-Range header")
+need("crTotal > 0" in DE and "it.total = crTotal" in DE,
+     "a 206 with Content-Range bytes a-b/TOTAL -> it.total=TOTAL (the "
+     "only honest total)")
+need("it.total = contentLen > 0 ? part.length() + contentLen : 0" in DE,
+     "the part+contentLen fallback ONLY when Content-Range is absent AND "
+     "contentLen>0; else total=0 (indeterminate, never a wrong %)")
+need('"dl resume id=" + it.id' in DE and '" total=" + it.total' in DE
+     and '" cr=" + (cr == null || cr.isEmpty() ? "-" : cr)' in DE,
+     "the total line: dl resume total= cr= (the resume contract's total "
+     "truth with the deciding Content-Range)")
+
+# E1 — the decision table transcription (the real-run shape: the exact
+# arithmetic the engine now arms, over every field shape)
+def decide_total(code, cr, content_len, part_len):
+    cr_total = -1
+    if cr:
+        t = cr[cr.rfind('/') + 1:].strip()
+        if t and t != '*':
+            try:
+                cr_total = int(t)
+            except ValueError:
+                pass
+    if code == 206 and cr_total > 0:
+        return cr_total
+    if code == 206:
+        return part_len + content_len if content_len > 0 else 0
+    return max(0, content_len)
+
+
+need(decide_total(206, "bytes 0-49/1234", 0, 500) == 1234,
+     "206 + CR total + NO Content-Length -> 1234 (the corpse's own shape: "
+     "the old arithmetic answered 500 = the resume point)")
+need(decide_total(206, "bytes 500-/1234", 100, 500) == 1234,
+     "the Content-Range wins even when a Content-Length rides")
+need(decide_total(206, None, 500, 300) == 800,
+     "no Content-Range + a real Content-Length -> part+CL (the fallback)")
+need(decide_total(206, None, -1, 700) == 0,
+     "no Content-Range + no Content-Length -> 0 (indeterminate — done "
+     "growing past a 'total' never shows a wrong % again)")
+need(decide_total(206, "bytes 0-0/*", 50, 10) == 60,
+     "a total-less Content-Range (*/) falls to the fallback")
+need(decide_total(200, None, 1000, 0) == 1000,
+     "a plain 200 keeps the old total law")
+
 print()
 if FAILS:
     print("FAILURES (%d):" % len(FAILS))
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("ALL GREEN — the v1.4.37-beta40 gate passes (sections A-D so far)")
+print("ALL GREEN — the v1.4.37-beta40 gate passes (sections A-E so far)")
