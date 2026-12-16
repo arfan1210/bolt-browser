@@ -2177,3 +2177,150 @@ BACKUP-INDEX.md updated below.
 - THE PERF LONG TAIL (carried): the 91-tab trimMemory pressure, the
   second list mirror, the sheet-snapshot walk cost.
 - THE QoL CANDIDATES (carried): the command palette, ask-this-page.
+
+
+## THE SECRET LAW (hardened 2026-12-16 — the maintainer's explicit order
+after the beta38/39 password slip; supersedes/extends the TOKEN LAW)
+
+The password is KEPT (no rotation) per the maintainer; the keystore FILE
+never left the repo, so exposure stayed bounded to a password without its
+keystore. The gate below prevents a recurrence. The cert fingerprint is
+the invariant; a store-password rotation keeps it.
+
+SECRET CLASSES: GitHub PAT/token; keystore store+key passwords; keystore
+file bytes/base64; private-key blocks; any credential.
+
+ONLY HOMES: gitignored local.properties; BOLT_*/GHTOKEN env at RUN TIME;
+the OFFLINE Bolt-Keystore-Password.txt + Bolt Signing Backup. NEVER: any
+tracked file (MAINTAINER/CHANGELOG/gates/release bodies/commit messages),
+any Diag/toast/log/export, any remote URL, any bundle/patch.
+
+THE PRE-PUSH SECRET GATE (hard, automated, EVERY push incl docs-only):
+scripts/secret_scan.py (NEW) scans ALL tracked files + the staged diff +
+the commit message + the release body for: the literal current AND old
+store passwords; github_pat_/ghp_/gho_ shapes; storePassword/keyPassword
+assignments carrying a value; PKCS12/base64 keystore magic (long MII…
+base64 / 0x3082); -----BEGIN … PRIVATE KEY-----. ZERO hits or the push
+DIES. Wired into release.sh step 0 AND every git push (pre-push hook or
+the push wrapper). Pinned by test_v1460.
+
+THE NARRATIVE LAW: reference secrets ONLY by POINTER (the offline file's
+name, the pinned cert fingerprint), NEVER by value. A keytool-verification
+note names the fingerprint + WHICH offline file opens the store — never
+the password string. (The beta38/39 corpse: a keytool note pasted the
+working password into MAINTAINER twice.)
+
+THE HISTORY LAW: a secret that lands in a public repo compromises HISTORY,
+not just HEAD: scrub HEAD AND rotate AND purge history; a HEAD-scrub alone
+is insufficient. (This round the maintainer chose to KEEP the password
+because the keystore FILE never left the repo; the gate prevents
+recurrence.)
+
+THE DIAG SECRET LAW: extends NO-SECRET-DIAG — the exported DevLog must
+never carry passwords, keys, cookies, raw URLs or query text.
+
+## The beta40 plan (2026-12-16 — the brain's beta39 field reconciliation;
+root causes proven from the live code + the 09:42-10:26 log + crash log)
+
+LOG SURVIVAL: CONFIRMED FIXED. The log ran continuously 09:42->10:26
+across app switches, a renderer death (rendererGone didCrash=false
+prioAtExit=2) and a full cold restart (app start vc=186 tabs cold=91) with
+no wipe; tabs slept=N on stop idle / on trim level=80 fire. The "crash"
+after switching to another browser for YouTube is an OS MEMORY-KILL
+(91 tabs + a second browser + video on a 3GB RMX2020), not a code crash;
+no UNCAUGHT line. WebView auto-updated 158.0.8127.94 -> 159.0.8154.58
+mid-day (a new renderer build can change scheme/config behavior).
+
+P0 MEMORY-KILL: sleepIdleForStop only sleeps tabs idle>sleepAfter(30m) so
+~85/91 WebViews stay resident -> OS kill. FIX: on trim>=COMPLETE(80) OR
+full-stop, sleep ALL sleepable background tabs REGARDLESS of idle age
+(pressure overrides idle policy), keep recent 2-4 + media + active; cap
+live WebViews ~8-12. DIAG tabs slept=N pressure=1; mem pss=KB awake=N.
+
+P1 THEME renderer-scheme leak (PROVEN: want=light + webDark=0 + sheet=0
+BUT lightresidue sch=1 stub=0 on TDS/baete/examplefile): the RENDERER is
+night on light-resolved sites -> the sites' OWN prefers-color-scheme:dark
+CSS paints dark-on-dark (Bolt engine innocent, sheet=0). TWO code corpses:
+(a) Tab.applyWebDark gates setAlgorithmicDarkeningAllowed on
+Build.VERSION>=33 (never called on API-29) while setForceDark is a NO-OP
+for targetSdk34 -> NEITHER opt-out applies; (b) newSchemeWeb/WebPool.take/
+createContainerWeb swap the MutableContextWrapper base to the RAW night
+caller (setBaseContext(real)) which re-flips the renderer config on
+WebView 158/159 (the "base swap fires no config event" comment is false on
+this build). FIX: (1) androidx WebSettingsCompat.setAlgorithmicDarkening-
+Allowed(false) gated on WebViewFeature.ALGORITHMIC_DARKENING (a WEBVIEW
+gate, ALL device APIs); (2) swap base to Tab.nightCfgContext(real,
+schemeDark) NOT raw real so uiMode stays the resolved site scheme.
+DIAG theme renderer= at construction AND commit; webview= on scheme lines.
+
+P2 BAETE 400 (PROVEN): TunnelBlock.serve absolute-form forwards
+"GET http://host/path HTTP/1.1" VERBATIM to the ORIGIN (port 80); strict
+origins/WAFs reject absolute-form -> 400. FIX: rewrite to origin-form
+"GET /path?query HTTP/1.1", strip Proxy-Connection, keep Host.
+DIAG tunnel form=origin|absolute.
+
+P3 DOWNLOAD PROGRESS (PROVEN): it.total = resume ? part.length()+max(0,
+contentLen) : contentLen; on a 206 WITHOUT Content-Length contentLen=0 ->
+total=resume point (wrong; done grows past it). FIX: parse Content-Range
+bytes a-b/TOTAL on 206 -> it.total=TOTAL; fallback part+contentLen only if
+Content-Range absent AND contentLen>0; else total=0 (indeterminate).
+DIAG dl resume/result total= cr=.
+
+P4 SEND-ANYWHERE RECEIVE (PROVEN): the blob path (gmSaveBlob) sets
+it.done=0 and marks ST_DONE even when saveBytes/savePart returns NULL
+(save failed) -> "receive fails" while log says done bytes=0/N. FIX: on
+success it.done=it.total; if save returns null -> ST_FAILED + error; add
+blobdl result ok=0|1 bytes=N uri=. Verify the file lands (SAF dest).
+
+P5 FLASH snap letterbox (PROVEN: flash canvas=dark page=light door=switch
+snap=1 fires every switch): the snap overlay/skeleton letterbox still
+paints the SKIN bg while the destination page is light. FIX: paint the
+snap overlay + skeleton background with the DESTINATION page's resolved
+bg; add repaint=1 to the switch door; consider capture aspect == view
+aspect to kill letterbox bars.
+
+P6 CONTAINER clone (HttpOnly wall; DEEP WORKAROUNDS, in order): (1)
+ORDERING: construct the container WebView FIRST (setProfile) THEN
+ProfileStore.getProfile(name).getCookieManager() (manager may materialize
+only after a WebView instantiates the profile); (2) FILE-LEVEL cookie-DB
+clone: copy the default profile's Cookies SQLite DB into the container
+profile dir BEFORE the container provider/WebView loads, incl HttpOnly;
+verify OSCrypt decryption on-device; honest fallback if per-profile key
+fails; (3) separate-process container (:containerN + setDataDirectory-
+Suffix, reuse the incognito suffix machinery) + the same DB clone; (4)
+androidx.webkit bump (1.15/1.16-alpha) where getCookieManager works on
+WebView 159 — test. DIAG container clone=manager|db|inject cookies=N
+httponly=N.
+
+P7 VOICE instant-live (DEEP WORKAROUNDS): single-lane WASM moonshine is
+batch, not live. (1) add a STREAMING tier: sherpa-onnx WASM (streaming
+zipformer) OR vosk-browser (Kaldi online) — true ~200ms partials on
+low-end, small model on demand (tesseract law); keep moonshine for the
+final accuracy pass (hybrid live+final); (2) surface the EXISTING online
+system recognizer (voiceEngine kinds 1/2) as an opt-in "Fast live
+(online)" choice, clearly labeled, default stays on-device; (3) the
+multi-thread "refuted-in-practice" claim has a workaround: serve the host
+page from an intercepted https://bolt.voice origin WITH COOP/COEP response
+headers (shouldInterceptRequest) so crossOriginIsolated/SharedArrayBuffer
+CAN arm -> multi-thread ORT (loadDataWithBaseURL cannot). Try it.
+DIAG voice tier=sherpa|vosk|sys|wasm live ms= threads= sab=.
+
+P8 SCORE 68 (needs the fail rows): capture fail[service::row url=] +
+filters state + cosmetic docstart bytes on adblock-tester. First-party
+https path blocks (||adblock-tester.com/banners/$~third-party) are
+invisible to the CONNECT tunnel (TLS hides path) -> they ride the
+interceptor; ensure object/embed/img throwing-stream + the generic
+cosmetic sheet + antiafk arm BEFORE first paint (doc-start seed); add uBO
+trusted scriptlets + $redirect for the tester's script probes. Pick the
+exact legs from the fail rows; do not guess.
+
+P9 MORE DIAG (the maintainer's ask): per-nav refusal counts; PSS/totalMem
+stamps on trim; theme line on EVERY dark decision; renderer sch at
+construction+commit; container clone verdicts; voice per-stage ms; dl
+Content-Range total; tunnel request-line form; onResume/onPause session
+markers so survival is auditable.
+
+LAWS: wip/v1437 only; push per problem; gates+repin+Robolectric; pinned
+cert BCD57EB4…8AE4; dual-publish SOURCE then RELEASES; /latest stays
+150/1.4.36; MAINTAINER uncapped; TOKEN+SECRET LAW. Handback = commit
+CHANGELOG reconciliation + MAINTAINER, don't chat.
