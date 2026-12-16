@@ -144,10 +144,11 @@ need("function parityEl(el,inv,gl){" in mh_raw
      and "if(bl2!==null)myGl=(inv===1)?(1-bl2):bl2;" in mh_raw,
      "the walk threads the rendered ground luminance (gl) for the clamp")
   # v1.4.37-beta30 re-point (2026-12-13): the census grew the lg field (the LOGO RIDE round's read-back)
-need("var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,pix:0,svt:0,cvx:0,clip:0,lg:0};" in mh_raw
+need("var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,pix:0,svt:0,cvx:0,clip:0,lg:0,mc:0,mcload:0};" in mh_raw # v1.4.37-beta44 re-point (2026-12-16): +mc/mcload (the inline-counter parity round's census — the walk's MC pins and the load-path recomputes)
      and "' keep='+(o.keep||0)" in mh_raw
      # v1.4.37-beta30 re-point (2026-12-13): the reader grew the lg tail (the LOGO RIDE round's read-back)
-     and "+' il='+(o.ilight||0)+' id='+(o.idark||0)+' pix='+(o.pix||0)+' svt='+(o.svt||0)+' cvx='+(o.cvx||0)+' clip='+(o.clip||0)+' lg='+(o.lg||0);" in mh_raw,  # v1.4.37-beta29 re-point (2026-12-13): the reader grew the text-truth tails (svt/cvx/clip — the svg-text/canvas/clip rides' read-backs)
+     and "+' il='+(o.ilight||0)+' id='+(o.idark||0)+' pix='+(o.pix||0)+' svt='+(o.svt||0)+' cvx='+(o.cvx||0)+' clip='+(o.clip||0)+' lg='+(o.lg||0)"
+     and "+' mc='+(o.mc||0)+' mcl='+(o.mcload||0);" in mh_raw, # v1.4.37-beta44 re-point (2026-12-16): +mc/mcl tails (the inline-counter parity round's census read-back)  # v1.4.37-beta29 re-point (2026-12-13): the reader grew the text-truth tails (svt/cvx/clip — the svg-text/canvas/clip rides' read-backs)
      # v1.4.37-beta24 re-point (2026-12-12): the census reader grew the
      # smart-island pair counts (il= light-ground fields, id= dark-ground
      # fields) after 'keep='; the late/keep read-back fields stay.
