@@ -2465,3 +2465,130 @@ LAWS: wip/v1437 only; push per problem; gates+repin+Robolectric; pinned
 cert BCD57EB4…8AE4; dual-publish SOURCE then RELEASES; /latest stays
 150/1.4.36; MAINTAINER uncapped; TOKEN+SECRET LAW. Handback = commit
 CHANGELOG reconciliation + MAINTAINER, don't chat.
+
+## THE beta41 HANDBACK (2026-12-16 — THE RENDERER-SCHEME LEAK'S COMPLETION
+ROUND; versionCode 188 / "1.4.37-beta41"; commits 1dc84c2 + 2923af8, the
+tag v1.4.37-beta41 at 2923af8; HANDBACK.md at the repo root is the
+brain's own review channel — the brief's protocol change: ONE file with
+the fixed sections, verbatim code, the RED->GREEN probe, the acceptance
+diag lines)
+
+THE ROUND'S HEADLINE: the brief arrived naming ONE bug and TWO changes;
+BOTH were verified against the live tree BEFORE any edit and were
+ALREADY beta40's own (the brain had no repo access — its brief was
+written against the beta39-era memory; the handback file exists exactly
+so the next brief can be written from the code). The disagreement is on
+the record with evidence: FIX 1 (the WebViewFeature.ALGORITHMIC_DARKENING
+gate in applyWebDark) and FIX 2 (the nightCfgContext base swaps at
+newSchemeWeb / createContainerWeb / WebPool.take) were present at HEAD
+d607597 — pinned frozen as regression legs (test_v1461 section F), NOT
+re-shipped.
+
+WHAT WAS ACTUALLY MISSING (the round's diff — the same ONE bug, four
+legs):
+- LEG A, THE BLIND DETECTOR: beta40's "theme commit host= dark=
+  renderer=" line carried renderer= as an ECHO of the armed schemeDark
+  (the same expression as dark=) — it could NEVER disagree with the
+  construction line, so the leak's own acceptance instrument was blind.
+  The REAL renderer answer now rides the page-finish door — the
+  __boltMM probe (the ORIGINAL matchMedia the darkSchemeJs stub saves,
+  the exact expression the lightresidue line reads) with the stub state
+  on the line; the build-time decision record renamed "theme arm".
+- LEG B, algdark_supported= on every webview= scheme line (construct /
+  spare / refill / container / popup) — read off ONE resolver
+  (Tab.algDarkeningSupported) that the applyWebDark gate itself now
+  consults: the log's answer IS the gate's answer (one question, one
+  truth).
+- LEG C, THE POPUP DOOR (found by the live audit; not in the brief):
+  buildPopupChild was a RAW new WebView(this) on the night-skinned
+  activity — a dark Bolt UI forced the popup renderer night regardless
+  of the popup site's resolved scheme. The child now rides the identical
+  context law (born over nightCfgContext(opener's resolved scheme), the
+  base swap, the darkening opt-out) and PopupChildClient's first-nav
+  door re-resolves the TARGET's scheme before first paint
+  (webview= door=popup + door=popup-resolve on a cross-scheme hop).
+- LEG D, THE PROOF INSTRUMENT: no emulator exists in the sandbox (no
+  /dev/kvm) and no device rides it — the in-sandbox RED->GREEN is the
+  Robolectric SchemeContextTest (night caller + light-resolved scheme =>
+  wrapper base NIGHT_NO; the beta39 raw-swap shape FAILS it with
+  expected:<16> NIGHT_NO but was:<32> NIGHT_YES — the exact context
+  state the renderer reads; GREEN on this tree, suite 84/84). The DEVICE
+  instrument is the new lines themselves: theme commit renderer= on TDS
+  under a dark skin must read 0; a dark-resolved site must read 1 (the
+  no-regression leg is pinned by nightCaller_nightScheme_bornNight).
+- The brief's QoL ask LANDED: Settings "Save diagnostics (.txt)" — the
+  whole log to files/shared (the QR share's FileProvider path) and out
+  through the share sheet as text/plain (upload the file instead of
+  pasting it).
+
+THE ROUND'S OWN CORPSE (found + fixed live): the release pipeline
+published prerelease=FALSE on BOTH repos and /latest flipped onto the
+beta within minutes of publish (checked minutes after: both repos'
+/latest answered v1.4.37-beta41 — two laws broken at once). Patched to
+prerelease=true by hand immediately; /latest fell back to v1.4.36 on
+both. THE DATED FIX: the prerelease PATCH leg now rides publish_release
+itself (case "$VER" in *-beta*) — release.sh, so no future round can
+repeat it. The beta40 narrative's "the prerelease PATCH leg" was a
+hand-patch wearing a pipeline's name; the leg genuinely rides the
+pipeline only from beta41.
+
+THE ROUND'S OWN SANDBOX DISCOVERIES (for the next recycle):
+- THE MULTIEDIT SEQUENTIAL-APPLICATION TRAP: the MultiEdit tool is NOT
+  atomic in this environment (its own doc claims atomicity) — edits 1-3
+  applied while edit 4 failed, leaving the file HALF-EDITED. The
+  defense: verify with grep after EVERY multi-edit, or use single
+  Edits for load-bearing changes.
+- THE CURLY-APOSTROPHE TRAP: the Edit tool's old_str must match the
+  file's own apostrophe style exactly (the codebase uses ASCII
+  apostrophes; a typographic one in old_str silently no-matches).
+  Anchor old_str on code, not comments, whenever possible.
+- THE RED-WORKTREE RECIPE (the instrument's proof channel): git
+  worktree add <dir> v<old-tag> + the probe file + the one-line
+  visibility patch the probe needs (WebPool.spare -> package-visible)
+  + the shared GRADLE_USER_HOME — the beta39 tree answered RED in one
+  gradle run; git worktree remove --force afterwards.
+- The toolchain rebuild recipe rode exactly as documented (the JDK
+  graft, Gradle 8.9, the SDK, the pre-push secret-gate hook installer,
+  the robolectric jar still in place from the last recycle); the
+  fresh-sandbox cache wipe (transforms + workerMain) before the first
+  build remains required; the first gradle run must go ONLINE (the
+  fresh GRADLE_USER_HOME has no dependency cache — --offline fails at
+  "Searched in the following repositories").
+- The keystore truth, re-verified this round with keytool BEFORE
+  signing: the working store password is the OLD value (the rotated
+  offline value FAILS keytool); the cert fingerprint is the invariant
+  and matched the pin. (The narrative law: the passwords live ONLY in
+  the gitignored local.properties + the offline note — never here.)
+
+THE DIAG COVERAGE MAP (the beta41 rows — the renderer-scheme leak row
+REPLACED by the real-read pair):
+| the corpse class | the line that decides it | the state |
+| --- | --- | --- |
+| the renderer-scheme leak (dark-on-dark on light-resolved sites) | webview= door= scheme= renderer= algdark_supported= at construction + theme arm host= dark= renderer= at arm + theme commit host= dark= renderer= stub= at page-commit (the REAL __boltMM read) | the CONSTRUCTION-vs-COMMIT pair can finally disagree; renderer=1 + dark=0 is the corpse itself; algdark_supported=0 on API-29 names the gate hole |
+| the popup door (the leak's last site) | webview= door=popup scheme= renderer= algdark_supported= + door=popup-resolve on a scheme hop | the popup child mirrors the target's resolved scheme |
+| (the standing beta40 rows ride unchanged: the memory-kill, the tunnel form, the download total, the blob save, the switch flash, the container clone, the voice lane, the tester score, the session audit) | | |
+
+THE beta41 FIELD RE-TEST (the acceptance list — the ONE bug's own
+lines): THE THEME (a dark Bolt skin + thedailystar.net: construction
+says scheme=day renderer=0 algdark_supported=1; the arm line says
+dark=0 renderer=0; THE COMMIT LINE says renderer=0 stub=0; the residue
+line says renderer=0 with cause=clean — the leak class's whole stack
+agrees light), THE NO-REGRESSION LEG (a per-site-dark or native-dark
+site: scheme=night renderer=1, commit renderer=1 — still dark, no
+tear), THE POPUP LEG (open a site popup (a sign-in/consent window) on
+a light-resolved site under the dark skin: webview= door=popup
+scheme=day renderer=0; a cross-scheme popup adds door=popup-resolve),
+THE EXPORT (Settings -> Save diagnostics (.txt) — the share sheet
+offers the file; upload it as-is).
+
+PLANS / CANDIDATES FOR THE NEXT ROUND (carried, unchanged): the P7
+streaming tier (sherpa-onnx WASM / vosk-browser) if the field says the
+fast-live lane did not kill the latency; the P6 ladder's next rungs
+(the separate-process container or the 1.16-alpha androidx line) if
+the clone verdicts still say the wall stands; the P8 legs picked from
+the NEXT log's fail[service::row url=] rows; the TDS headline class
+now has its proving pair — the next field log's theme commit lines
+decide FIXED vs STILL OPEN honestly; CARRIED: the uBO follow-ups
+(json-prune, SWITCHES, $csp), the perf long tail (the beam-size trim,
+the sheet-snapshot walk), the QoL candidates (the command palette,
+ask-this-page).

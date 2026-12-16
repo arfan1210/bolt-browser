@@ -1589,6 +1589,23 @@ else:
   curl -sL -H "$AUTH" -H "Accept: application/octet-stream" "$RAPI/releases/assets/$AID" -o /tmp/verify.apk
   [ "$(md5sum "$APK" | cut -d' ' -f1)" = "$(md5sum /tmp/verify.apk | cut -d' ' -f1)" ] || { echo "ERROR: $LABEL uploaded APK differs"; exit 1; }
   echo "$LABEL: download-back verify OK (md5 match)"
+
+  # v1.4.37-beta41 (dated fix, this round's own corpse) — THE PRERELEASE
+  # LAW rides the PIPELINE at last: every -beta release must be
+  # prerelease=true on BOTH repos (a beta must never hijack /latest from
+  # the stable channel the in-app update checker reads — /latest keeps
+  # 150/1.4.36 until stable). The beta41 run published prerelease=false
+  # on BOTH and /latest flipped onto the beta within minutes; patched
+  # by hand immediately after. The leg now rides publish_release itself
+  # so no future round can repeat the corpse.
+  case "$VER" in
+    *-beta*)
+      curl -s -X PATCH -H "$AUTH" -H "$ACC" "$RAPI/releases/$RELID" \
+        -d '{"prerelease": true}' > /tmp/rel.json
+      python3 -c "import json;d=json.load(open('/tmp/rel.json'));assert d.get('prerelease') is True, d.get('message')"
+      echo "  $LABEL: prerelease=true PATCHED (the beta law — /latest keeps the stable)"
+      ;;
+  esac
 }
 
 if have pubsrc; then
