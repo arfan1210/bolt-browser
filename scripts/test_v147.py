@@ -155,8 +155,8 @@ need(pm.find("if(window.__boltpipx)return true;") < pm.find("isReallyHidden())re
      "the PiP mute keeps priority order (exemption -> pipx -> background)")
 need("private int pausedOrientation = -1;" in ba,
      "BrowserActivity tracks the orientation it left in")
-need("pausedOrientation = getResources().getConfiguration().orientation;" in ba.split("protected void onPause()")[1][:5200],
-     "onPause captures the orientation")
+need("pausedOrientation = getResources().getConfiguration().orientation;" in ba.split("protected void onPause()")[1][:6400],
+     "onPause captures the orientation")  # v1.4.37-beta40 re-point (2026-12-16): the window widened — onPause's head gained the beta40 sess-mark lines (the P9 session bracket)
 rs = ba.split("THE ROTATION RESYNC")[1][:2200] if "THE ROTATION RESYNC" in ba else ""
 need("nowOr != pausedOrientation" in rs and "holdsMedia || t.mediaPlaying" in rs,
      "the resume resync fires only when the orientation CHANGED while away, on media-holding tabs")
