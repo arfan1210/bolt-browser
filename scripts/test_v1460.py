@@ -447,10 +447,26 @@ need(decide_total(206, "bytes 0-0/*", 50, 10) == 60,
 need(decide_total(200, None, 1000, 0) == 1000,
      "a plain 200 keeps the old total law")
 
+print("F. THE BLOB-DONE TRUTH (the send-anywhere receive corpse)")
+blob_src = DE.split("if (it.url.startsWith(\"data:\"))")[1][:2000]
+need("it.done = it.total;" in blob_src
+     and 'it.status = ST_DONE' in blob_src
+     and "u != null" in blob_src,
+     "a real save -> it.done = it.total + ST_DONE (the whole payload landed)")
+need('it.error = "save returned no destination' in blob_src
+     and "it.status = ST_FAILED" in blob_src,
+     "a NULL save -> ST_FAILED + the named error (never DONE-with-0-bytes)")
+need('"blobdl result id=" + it.id' in DE and '" ok=" + (u == null ? 0 : 1)' in DE
+     and '" uri=" + uriAuthority(u)' in DE,
+     "the result line: blobdl result ok=0|1 bytes=N uri= (the SAF "
+     "destination's authority — the file-lands evidence)")
+need("uriAuthority(Uri u)" in DE,
+     "the uri stamp is privacy-safe (scheme+authority only, no raw paths)")
+
 print()
 if FAILS:
     print("FAILURES (%d):" % len(FAILS))
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("ALL GREEN — the v1.4.37-beta40 gate passes (sections A-E so far)")
+print("ALL GREEN — the v1.4.37-beta40 gate passes (sections A-F so far)")

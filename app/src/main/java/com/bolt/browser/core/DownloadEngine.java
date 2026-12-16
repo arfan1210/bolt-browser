@@ -705,8 +705,32 @@ public class DownloadEngine {
                 it.done = 0;
                 refineBytes(it, bytes);
                 Uri u = saveBytes(it, bytes);
-                it.finalUri = u == null ? "" : u.toString();
-                it.status = ST_DONE;
+                // v1.4.37-beta40 (P4) — THE BLOB-DONE TRUTH (the
+                // send-anywhere corpse: "receive fails" while the log says
+                // done bytes=0/N): the old path marked ST_DONE even when
+                // saveBytes returned NULL — the save FAILED (no destination
+                // Uri ever resolved) — and left done=0 while the row said
+                // DONE. THE LAW: a real save -> it.done = it.total (the
+                // whole payload landed at the destination); a null save ->
+                // ST_FAILED + the named error. The blobdl result line
+                // proves where the file landed: ok=0|1 bytes=N uri= (the
+                // uri's scheme+authority only — the DIAG privacy law keeps
+                // paths out of the DevLog).
+                if (u != null) {
+                    it.done = it.total;
+                    it.finalUri = u.toString();
+                    it.status = ST_DONE;
+                } else {
+                    it.finalUri = "";
+                    it.status = ST_FAILED;
+                    it.error = "save returned no destination (SAF/MediaStore write failed)";
+                }
+                try {
+                    com.bolt.browser.util.Diag.log(ctx, "blobdl result id=" + it.id
+                            + " ok=" + (u == null ? 0 : 1)
+                            + " bytes=" + it.done + "/" + it.total
+                            + " uri=" + uriAuthority(u));
+                } catch (Throwable ignored) {}
                 // v1.4.20 — THE PAYLOAD DROP (the 12 MB downloads.json
                 // report): the base64 body has been CONSUMED (the file is
                 // written); keep it out of the persisted item — persistUrl
@@ -1052,6 +1076,23 @@ public class DownloadEngine {
             return meta[1].getBytes(java.nio.charset.StandardCharsets.UTF_8);
         } catch (Throwable e) {
             throw new IOException("bad data url payload");
+        }
+    }
+
+    /** v1.4.37-beta40 (P4) — the diag-safe uri stamp: the destination's
+     *  scheme+authority ONLY (e.g. content://media — the DIAG privacy law
+     *  keeps raw paths out of the DevLog; the authority names WHICH
+     *  destination resolved, which is the whole evidence need). */
+    private static String uriAuthority(Uri u) {
+        if (u == null) return "-";
+        try {
+            String s = u.toString();
+            int ss = s.indexOf("://");
+            if (ss < 0) return "file";
+            int ae = s.indexOf('/', ss + 3);
+            return s.substring(0, ae < 0 ? s.length() : ae);
+        } catch (Throwable t) {
+            return "uri";
         }
     }
 
