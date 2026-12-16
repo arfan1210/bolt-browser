@@ -4751,17 +4751,16 @@ public class BrowserActivity extends AppCompatActivity {
      *  the resolved page theme; a mismatch (the pooled spare's born
      *  scheme, a cross-theme hop mid-load) repaints NOW and names the
      *  flash class. One-shot by construction: the repaint makes the next
-     *  compare pass. */
+     *  compare pass.
+     *  v1.4.37-beta40 (P5): the compare+repaint itself is now the SHARED
+     *  helper (repaintCanvasNow) — the SWITCH door calls it too (the
+     *  brief's repaint=1 leg: a live tab switched-to can carry a canvas
+     *  the old construction painted for the OTHER theme). */
     protected void fixEarlyScrollCanvas(Tab t) {
         try {
             if (t == null || t.isHome || t.web == null || !t.loadingNow) return;
-            boolean sd = Tab.resolvedSiteDark(this, t.url == null ? "" : t.url);
-            int expect = sd ? Fx.webBgDark(this) : Fx.webBg(this);
-            android.graphics.drawable.Drawable d = t.web.getBackground();
-            if (d instanceof android.graphics.drawable.ColorDrawable
-                    && ((android.graphics.drawable.ColorDrawable) d).getColor()
-                            != expect) {
-                t.applyWebDark(this, t.web);
+            if (repaintCanvasNow(t)) {
+                boolean sd = Tab.resolvedSiteDark(this, t.url == null ? "" : t.url);
                 try {
                     com.bolt.browser.util.Diag.log(this, "flash canvas="
                             + (sd ? "light" : "dark")
@@ -4770,6 +4769,30 @@ public class BrowserActivity extends AppCompatActivity {
                 } catch (Throwable ignored) {}
             }
         } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta40 (P5) — THE CANVAS COMPARE+REPAINT (the shared
+     *  re-assert): returns true when the destination WebView's canvas
+     *  color disagreed with the tab's RESOLVED page theme and was
+     *  re-asserted NOW (applyWebDark re-paints the canvas + re-arms the
+     *  darkening opt-outs). The switch door, the early-scroll door and
+     *  any future flash door ride the one truth. */
+    protected boolean repaintCanvasNow(Tab t) {
+        try {
+            if (t == null || t.isHome || t.web == null) return false;
+            boolean sd = Tab.resolvedSiteDark(this, t.url == null ? "" : t.url);
+            int expect = sd ? Fx.webBgDark(this) : Fx.webBg(this);
+            android.graphics.drawable.Drawable d = t.web.getBackground();
+            if (d instanceof android.graphics.drawable.ColorDrawable
+                    && ((android.graphics.drawable.ColorDrawable) d).getColor()
+                            != expect) {
+                t.applyWebDark(this, t.web);
+                return true;
+            }
+            return false;
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 
     protected void runLateResidueProbe(final WebView w, final String host, final int late) {
@@ -8821,10 +8844,15 @@ public class BrowserActivity extends AppCompatActivity {
                 try { skinDark = prefs.isDark(); } catch (Throwable ignored) {}
                 try {
                     if (sd != skinDark) {
+                        // v1.4.37-beta40 (P5) — the skeleton's own switch-door
+                        // repaint leg (the missing-snap stand-in leaves the
+                        // canvas exposed for the whole skeleton lifetime)
+                        boolean rep = repaintCanvasNow(t);
                         com.bolt.browser.util.Diag.log(this, "flash canvas="
                                 + (skinDark ? "dark" : "light")
                                 + " page=" + (sd ? "dark" : "light")
-                                + " door=switch skel=1");
+                                + " door=switch skel=1"
+                                + (rep ? " repaint=1" : ""));
                     }
                 } catch (Throwable ignored) {}
                 sk.setBackgroundColor(sd ? Fx.webBgDark(this) : Fx.webBg(this));
@@ -9198,14 +9226,54 @@ public class BrowserActivity extends AppCompatActivity {
                 try { skinDark = prefs.isDark(); } catch (Throwable ignored) {}
                 try {
                     if (sd != skinDark) {
+                        // v1.4.37-beta40 (P5) — THE SWITCH-DOOR REPAINT LEG
+                        // (the brief's repaint=1): the flash class at the
+                        // switch is not just NAMED — the destination
+                        // WebView's own canvas is re-asserted NOW (a live
+                        // tab switched-to can carry a canvas the old
+                        // construction painted for the OTHER theme; the
+                        // overlay fades in 200 ms and the canvas must be
+                        // right underneath it).
+                        boolean rep = repaintCanvasNow(snapTab);
                         com.bolt.browser.util.Diag.log(this, "flash canvas="
                                 + (skinDark ? "dark" : "light")
                                 + " page=" + (sd ? "dark" : "light")
-                                + " door=switch snap=1");
+                                + " door=switch snap=1"
+                                + (rep ? " repaint=1" : ""));
                     }
                 } catch (Throwable ignored) {}
                 ov.setBackgroundColor(sd ? Fx.webBgDark(this) : Fx.webBg(this));
             }
+            // v1.4.37-beta40 (P5) — THE LETTERBOX KILL (the brief's
+            // capture-ascent leg): the retained snap keeps its CAPTURE
+            // aspect; a view whose aspect drifted (a rotation between the
+            // capture and the switch, a cold-restore disk snap from the
+            // other orientation) letterboxes under FIT_CENTER — bars of
+            // the themed bg that are NOT the page's real color. The snap
+            // is CENTER-CROPPED to the VIEW's own aspect before display —
+            // the bars cannot exist by construction.
+            try {
+                int vw = fl.getWidth(), vh = fl.getHeight();
+                if (vw > 0 && vh > 0 && snap.getWidth() > 0 && snap.getHeight() > 0) {
+                    float var = vw / (float) vh;
+                    float bar = snap.getWidth() / (float) snap.getHeight();
+                    if (Math.abs(var - bar) > 0.02f) {
+                        android.graphics.Bitmap cropped;
+                        if (var > bar) {
+                            int ch = Math.max(1, (int) (snap.getWidth() / var));
+                            int top = Math.max(0, (snap.getHeight() - ch) / 2);
+                            cropped = android.graphics.Bitmap.createBitmap(
+                                    snap, 0, top, snap.getWidth(), ch);
+                        } else {
+                            int cw = Math.max(1, (int) (snap.getHeight() * var));
+                            int left = Math.max(0, (snap.getWidth() - cw) / 2);
+                            cropped = android.graphics.Bitmap.createBitmap(
+                                    snap, left, 0, cw, snap.getHeight());
+                        }
+                        snap = cropped;
+                    }
+                }
+            } catch (Throwable ignored) {}
             ov.setClickable(false);
             ov.setFocusable(false);
             ov.setDuplicateParentStateEnabled(false);

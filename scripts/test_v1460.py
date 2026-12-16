@@ -463,10 +463,28 @@ need('"blobdl result id=" + it.id' in DE and '" ok=" + (u == null ? 0 : 1)' in D
 need("uriAuthority(Uri u)" in DE,
      "the uri stamp is privacy-safe (scheme+authority only, no raw paths)")
 
+print("G. THE SNAP LETTERBOX (the switch-door flash class)")
+need("repaintCanvasNow(Tab t)" in BA,
+     "the shared canvas compare+reassert helper exists")
+need("door=switch snap=1\"" in BA and "+ (rep ? \" repaint=1\" : \"\")" in BA,
+     "the switch door's flash line gains repaint=1 (the snap leg)")
+need('" door=switch skel=1"' in BA and "repaintCanvasNow(t)" in BA.split("addSwitchSkeleton")[1][:3000],
+     "the skeleton's switch door carries the same repaint leg")
+need("door=early-scroll repaint=1" in BA and "repaintCanvasNow(t)) {" in BA,
+     "the early-scroll guard rides the shared helper (one truth)")
+need("Math.abs(var - bar) > 0.02f" in BA and "createBitmap" in BA.split("THE LETTERBOX KILL")[1][:1200],
+     "the snap is center-cropped to the view's aspect before display (the "
+     "letterbox bars cannot exist by construction)")
+_ovdef = BA[BA.rindex("protected void addSnapOverlay"):]
+need("Tab.resolvedSiteDark(this," in _ovdef[:2000]
+     and "ov.setBackgroundColor(sd ? Fx.webBgDark(this) : Fx.webBg(this));" in BA,
+     "the overlay + skeleton paint the DESTINATION page's resolved bg (the "
+     "beta39 law, kept)")
+
 print()
 if FAILS:
     print("FAILURES (%d):" % len(FAILS))
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("ALL GREEN — the v1.4.37-beta40 gate passes (sections A-F so far)")
+print("ALL GREEN — the v1.4.37-beta40 gate passes (sections A-G so far)")
