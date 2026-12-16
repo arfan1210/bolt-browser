@@ -70,6 +70,21 @@ if [ $REPUBLISH -eq 0 ]; then
 VNAME=$(grep -o 'versionName "[^"]*"' app/build.gradle | head -1 | cut -d'"' -f2)
 [ "$VNAME" = "$VER" ] || { echo "ERROR: app/build.gradle says $VNAME, asked to release $VER"; exit 1; }
 
+# ---- 0a. THE SECRET GATE (v1.4.37-beta40 G0 — THE SECRET LAW's arm;
+# MAINTAINER.md carries the law text): every tracked file + the staged
+# diff + the pending commit message + (if given) the notes file — zero
+# secret hits or the pipeline DIES before any gate, build or publish.
+# The literals load from out-of-band homes at RUN TIME (gitignored
+# local.properties, BOLT_*/GHTOKEN env, the offline password file) —
+# the scanner itself carries no secrets. The pre-push hook re-runs the
+# same scanner at the tag/main push; this step-0 pass protects the
+# release body + the tree the build signs from.
+if [ -n "$NOTES" ]; then
+  python3 scripts/secret_scan.py --release-body "$NOTES" || { echo "ERROR: THE SECRET GATE failed — the release DIES (MAINTAINER.md: THE SECRET LAW)"; exit 1; }
+else
+  python3 scripts/secret_scan.py || { echo "ERROR: THE SECRET GATE failed — the release DIES (MAINTAINER.md: THE SECRET LAW)"; exit 1; }
+fi
+
 # ---- 0b. THE LIVE-VERSION GUARD (the v1.4.10 collision corpse: v1.4.9/123
 # was already live from the private repo, so a same-version rebuild could
 # never install — Android only accepts RISING versionCodes). Refuse to
@@ -1467,6 +1482,16 @@ m = re.search(r'^## \[?v?' + re.escape(ver) + r'\]?\s*.*?(?=^## |\Z)', txt, re.M
 print(json.dumps(m.group(0).strip() if m else 'Release ' + ver))
 PYEOF
 )
+fi
+# v1.4.37-beta40 (G0): the body rides the SECRET GATE one more time AT
+# THE UPLOAD DOOR — the CHANGELOG-extracted default body (no notes-file
+# given) was never scanned by step 0a; this is the body the releases
+# page of BOTH repos will show. Zero hits or the pipeline dies.
+if [ -n "$NOTES" ]; then
+  python3 scripts/secret_scan.py --release-body "$NOTES" || { echo "ERROR: THE SECRET GATE failed on the release body — the release DIES"; exit 1; }
+else
+  BODY_PLAIN=$(python3 -c "import json,sys; print(json.loads(sys.argv[1]))" "$BODY")
+  python3 scripts/secret_scan.py --release-body /dev/stdin <<< "$BODY_PLAIN" || { echo "ERROR: THE SECRET GATE failed on the release body — the release DIES"; exit 1; }
 fi
 
 # ---- 7. create release (or reuse) + upload the APK — on BOTH repos ----
