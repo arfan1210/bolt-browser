@@ -1740,7 +1740,26 @@ def check(base, label, by_latest):
 # RELEASES: in full mode /releases/latest (what the in-app update checker
 # reads) must return THIS version; in republish mode the live latest may
 # legitimately have moved on — the tag's release is the repair target.
-check(api, "RELEASES", by_latest=(latest_arg == "1"))
+# v1.4.37-beta44 (dated fix) — THE BETA /latest LAW: a prerelease=true
+# beta NEVER appears on /releases/latest (GitHub excludes prereleases,
+# and the beta law itself demands the checker endpoint keep the stable —
+# /latest keeps v1.4.36 until the real 1.4.37). The old full-mode check
+# demanded /latest == the beta, which is impossible for a prerelease
+# and contradicts the beta law it was supposed to enforce — every beta
+# since the beta41 prerelease PATCH leg has died at this leg after the
+# publish had already fully succeeded. For a beta: the TAG's release
+# must be live (the check below), AND /latest must NOT be this tag.
+is_beta = "-beta" in ver
+check(api, "RELEASES", by_latest=(latest_arg == "1" and not is_beta))
+if latest_arg == "1" and is_beta:
+    req = urllib.request.Request(api + "/releases/latest",
+                                 headers={"Authorization": "Bearer " + tok,
+                                          "Accept": "application/vnd.github+json"})
+    r = json.load(urllib.request.urlopen(req))
+    assert r["tag_name"] != "v" + ver, ("RELEASES /latest flipped onto the beta "
+        + r["tag_name"] + " — THE BETA LAW IS BROKEN (the checker endpoint must keep the stable)")
+    print(f"LIVE OK [RELEASES /latest]: stays on {r['tag_name']} (the beta law — "
+          "the checker endpoint keeps the stable; the beta rides its own tag)")
 # SOURCE: the tag's release must carry the APK (the dual-publish law)
 check(src_api, "SOURCE", by_latest=False)
 PYEOF
