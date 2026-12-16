@@ -73,8 +73,8 @@ need("siteDarkNow(host)" in act,  # v1.4.37-beta28 re-point (2026-12-13): the re
 # v1.3.91: ONE ENGINE — the CSS inversion + smart probe run on EVERY api
 # level and theme; the native darkener is force-OFF everywhere (it was
 # the double-invert / image-invert corpse)
-need("setAlgorithmicDarkeningAllowed(false)" in tab,
-     "v1.3.91: applyWebDark must keep the 33+ native darkener OFF (the CSS engine owns web dark)")
+need("setAlgorithmicDarkeningAllowed(" in tab and "isFeatureSupported(" in tab,
+     "v1.3.91: applyWebDark must keep the native darkener OFF (the CSS engine owns web dark)")  # v1.4.37-beta40 re-point (2026-12-16): the opt-out now rides the WEBVIEW feature gate (isFeatureSupported(ALGORITHMIC_DARKENING) — ALL device APIs, the API-29 field device could never arm the old Build>=33 platform gate; the call itself stays the OFF-opt-out; the gate's ORDER is pinned by test_v1460's C section)
 need(re.search(r"setForceDark\(WebSettings\.FORCE_DARK_OFF", tab),
      "the 29-32 legacy force-dark stays OFF")
 need("if (!siteDarkNow(host)) {" in act
