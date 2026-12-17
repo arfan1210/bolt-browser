@@ -9,7 +9,7 @@ the beta3 APK is a pre-release asset, the real 1.4.37 release re-runs
 this sweep with --restore to put the pins back before it tags main).
 
 Every 'versionName "1.4.37-beta2"' pin across the gate ladder (and its
-message/escaped variants) moves to 'versionName "1.4.37-beta46"'.
+message/escaped variants) moves to 'versionName "1.4.37-beta47"'.
 Nothing else changes. This script never touches itself (its own name is
 excluded below).
 """
@@ -32,7 +32,7 @@ def main():
         orig = src
         s = src.replace(f'versionName "{old}"', f'versionName "{new}"')
         s = s.replace(f'versionName \\"{old}\\"', f'versionName \\"{new}\\"')
-        # the pin MESSAGE strings ("build.gradle pins 193 / 1.4.37-beta46-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25")
+        # the pin MESSAGE strings ("build.gradle pins 194 / 1.4.37-beta47-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25")
         s = s.replace(f'151 / {old}"', f'151 / {new}"')
         s = s.replace(f'151 / {old})', f'151 / {new})')
         s = s.replace(f'151/{old}', f'151/{new}')

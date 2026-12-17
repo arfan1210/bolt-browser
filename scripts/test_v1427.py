@@ -799,8 +799,14 @@ t('the square remote img over 48 px with no icon-named ancestor is CONTENT',
 t('the same square remote img inside div.menu_icon RIDES (the ancestor ' +
   'icon signal beats the content law)',
   menuImg.classList.contains('__boltIC'));
-t('the 44x40 remote square (under the floor) still RIDES as a glyph',
-  glyphSq.classList.contains('__boltIC'));
+// v1.4.37-beta47 re-point (2026-12-18): the tainted-preserve law — this
+// remote square is UNSAMPLEABLE in this harness (no canvas), carries no
+// icon-named wrapper and no photoish marker: the beta46 tree rode it (the
+// v1.4.24 default-flip), the beta47 tree PRESERVES it at face value. The
+// LAW the probe guards (small square glyphs ride when their pixels or
+// their wrapper say glyph) is carried by the menuImg + dataIcon cases.
+t('the 44x40 remote square (under the floor) PRESERVES (the tainted-preserve law)',
+  !glyphSq.classList.contains('__boltIC'));
 t('the data:URI icon still rides (the v1.4.24 mono law untouched)',
   dataIcon.classList.contains('__boltIC'));
 
@@ -855,8 +861,8 @@ need(sweep == 0, "the standing sweep repinned every gate to 141/1.4.27 "
      f"({sweep} stragglers)")
 need(os.path.isfile(os.path.join(ROOT, "scripts/repin_gates_1427.py")),
      "the v1.4.27 sweep script is checked in (provenance)")
-need('versionName "1.4.37-beta46"' in open(BG, encoding="utf8").read()
-     and "versionCode 193" in open(BG, encoding="utf8").read(),
+need('versionName "1.4.37-beta47"' in open(BG, encoding="utf8").read()
+     and "versionCode 194" in open(BG, encoding="utf8").read(),
      "the build carries versionName 1.4.28 / versionCode 142")
 
 print()

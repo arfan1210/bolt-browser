@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1466.py — the v1.4.37-beta46 gate (THE PRESENCE-vs-PAINT ROUND;
-versionCode 193 / versionName "1.4.37-beta46").
+versionCode 194 / versionName "1.4.37-beta47").
 ONE BUG: cricinfo per-site-dark stays light — beta45's doors probed with
 darkProbeJs, whose capability family (the computed color-scheme first
 token, the meta theme-color, the html theme attributes) reports that a
@@ -155,10 +155,11 @@ need("boolean stillDark = siteDarkNow(host);" in flip,
 need(flip.find("MediaHook.darkClearJs()") > flip.find('"dark force-hold " + host'),
     "the resolved-light race guard clears on the late side too (the "
     "brief's if-resolved-light-clear, at the late-flip)")
-seed_guard = BA.find("dkCached != null && !dkCached")
+seed_guard = BA.find("dkCached == null || !dkCached")  # v1.4.37-beta47 re-point (2026-12-18): the seed-first round widened the gate — cache LIGHT (the beta46 law) OR cache UNKNOWN (the first visit) OR a per-site dark override now pre-seeds; cache NATIVE-DARK still never seeds (github) — the native-dark protection moved INTO the payload (the darkPreseedJs seed guard: a page already painting dark at doc-start skips the injection)
 need(seed_guard > 0 and "darkPreseedJs" in BA,
-    "the docstart seed law is unchanged (cached-LIGHT verdicts pre-seed "
-    "— the cricinfo refresh chain paints dark at first frame)")
+    "the docstart seed law is WIDENED (cached-LIGHT verdicts still pre-seed "
+    "— the cricinfo refresh chain paints dark at first frame; the unknown "
+    "arm joined, the native-dark carve-out stands)")
 
 print("C. THE CRASH GUARD (the config-recreate + the pressure cap)")
 cfg = seg(BA, "public void onConfigurationChanged", 3400)
@@ -213,9 +214,9 @@ need(TJ.count("siteDark ? Fx.webBgDark(c) : Fx.webBgLight(c)") == 2,
     "the beta42 canvas pair keeps both paint sites")
 need("window.__boltMM" not in seg(MH, "public static String darkStripJs()", 4200),
     "the strip still never touches the stub (beta43's strip-not-clear)")
-need("versionCode 193" in GRADLE
-        and 'versionName "1.4.37-beta46"' in GRADLE,
-    "the version pins (193 / 1.4.37-beta46)")
+need("versionCode 194" in GRADLE
+        and 'versionName "1.4.37-beta47"' in GRADLE,
+    "the version pins (194 / 1.4.37-beta47-beta47)")
 need("1.4.37-beta46|" in STRINGS
         and STRINGS.find("1.4.37-beta46|") < STRINGS.find("1.4.37-beta45|"),
     "the About changelog carries the beta46 entry at [0]")

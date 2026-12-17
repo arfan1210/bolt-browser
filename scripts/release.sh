@@ -1503,6 +1503,33 @@ python3 scripts/test_v1465.py || { echo "ERROR: beta45 gate failed"; exit 1; }
 # (hash-before-recreate + the pending flag + the door's own diag line)
 # and the pressure cap/UNCAUGHT/rendererGone wiring keeps its laws.
 python3 scripts/test_v1466.py || { echo "ERROR: beta46 gate failed"; exit 1; }
+
+# ---- 108. v1.4.37-beta47 gate — THE DARK-FIRST PAINT + CONTENT-PRESERVE
+# ROUND ---- ONE COHERENT BUG: dark-first paint + content preserve.
+# FIX 1 — the cricinfo country flags inverted in dark mode: a tainted
+# (cross-origin) small img was guessed into the inversion by the
+# v1.4.24 intrinsic-size proxy (a flag is intrinsically tiny -> read as
+# an icon asset -> the ride flipped its colors). THE LAW: colorful
+# content NEVER rides the inversion — pixels decide when they can
+# (pixMono), the flag/country/emoji/sprite URL markers join the photoish
+# family, and the tainted/unknown class PRESERVES at face value unless a
+# CLEAR glyph signal speaks (a data:URI, an icon-named wrapper); the
+# census grows flg/unk so the device readback decomposes the preserves.
+# FIX 2 — the dark loading canvas on ALL doors: the resolved pair
+# (resolvedSiteDark ? webBgDark : webBgLight) repaints at the SITE-TOGGLE
+# and GLOBAL-FLIP (sweep) doors now (construction/switch/snap-overlay/
+# skeleton already painted it since beta34/40/42) — the white screen
+# before a dark-resolved site loads dies at the door that armed it.
+# FIX 3 — THE SEED-FIRST LAW: the doc-start seed fires when resolved-dark
+# AND (cache LIGHT OR cache UNKNOWN — the first visit — OR a per-site
+# dark override); NEVER when cache==native-dark (github); the native-dark
+# protection for the unknown half rides INSIDE darkPreseedJs as THE SEED
+# GUARD (the doc-start isDarkNow: paint lead + THE VETO + the capability
+# family on transparent grounds — a page already painting dark is never
+# double-inverted whatever the cache says). RED->GREEN instrument:
+# scripts/dark_flags_probe_beta47.py (the node mock-DOM harness) — RED on
+# the beta46 tree (the flag RODE, no guard), GREEN here.
+python3 scripts/test_v1467.py || { echo "ERROR: beta47 gate failed"; exit 1; }
 mark gates
 fi
 

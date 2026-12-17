@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1450.py — the v1.4.37-beta30 gate (THE DEAD-HAND ROUND; versionCode
-177 / versionName "1.4.37-beta46"). The field's round:
+177 / versionName "1.4.37-beta47"). The field's round:
 
   A  P1 — THE DEAD-HAND LAW (the field: "the dailystar is partially black
      even after I turn off the dark mode" + the blackish text + the weird
@@ -221,8 +221,8 @@ need("0.22f + 0.78f" in TF,
      "the wipe front starts 22 percent in (never a solid block)")
 need("sliceA" in TF and "slicePaint.setAlpha(sliceA)" in TF,
      "the base slice fades to zero alpha by 30 percent of the storm")
-need("versionCode 193" in GRADLE, "versionCode 193 pinned")
-need('versionName "1.4.37-beta46"' in GRADLE, "versionName beta30 pinned")
+need("versionCode 194" in GRADLE, "versionCode 194 pinned")
+need('versionName "1.4.37-beta47"' in GRADLE, "versionName beta30 pinned")
 need("1.4.37-beta30 re-point" in STR and "<item>1.4.37-beta30|" in STR,
      "the About changelog carries the beta30 entry at [0]")
 need("## [1.4.37-beta30]" in CHG, "the CHANGELOG section exists")

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1449.py — the v1.4.37-beta29 gate (THE WRITE-PATH + TEXT-TRUTH
-ROUND; versionCode 193 / versionName "1.4.37-beta46"). The field's round:
+ROUND; versionCode 194 / versionName "1.4.37-beta47"). The field's round:
 
   A  P1 — THE VOICE WRITE CORPSE (the field: "for the voice engine, it
      still fails to download", diag `voice dl onnx/... write=
@@ -124,12 +124,12 @@ need("if(t0==='SVG'&&svgTextDark(el)){cnt.svt++;return true;}" in MH,
 need("if(t0==='CANVAS'){var cm=pixCanvas(el)" in MH,
      "the canvas ladder answers BEFORE the size veto")
 # v1.4.37-beta30 re-point (2026-12-13): the census grew the lg tail (the LOGO RIDE round)
-need("var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,pix:0,svt:0,cvx:0,clip:0,lg:0,mc:0,mcload:0};" in MH, # v1.4.37-beta44 re-point (2026-12-16): +mc/mcload (the inline-counter parity round's census — the walk's MC pins and the load-path recomputes)
+need("var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,pix:0,svt:0,cvx:0,clip:0,lg:0,mc:0,mcload:0,flg:0,unk:0};" in MH, # v1.4.37-beta44 re-point (2026-12-16): +mc/mcload (the inline-counter parity round's census — the walk's MC pins and the load-path recomputes)  # v1.4.37-beta47 re-point (2026-12-18): +flg/unk (the flags-preserve round's census — the marker preserves and the unknown preserves)
      "the census carries svt/cvx/clip (+ the beta30 lg)")
 # v1.4.37-beta30 re-point (2026-12-13): the read-back grew the lg tail
 # v1.4.37-beta44 re-point (2026-12-16): +mc/mcl tails (the inline-counter parity round's census read-back)
 need("+' svt='+(o.svt||0)+' cvx='+(o.cvx||0)+' clip='+(o.clip||0)+' lg='+(o.lg||0)" in MH
-     and "+' mc='+(o.mc||0)+' mcl='+(o.mcload||0);" in MH,
+     and "+' mc='+(o.mc||0)+' mcl='+(o.mcload||0)" in MH,  # v1.4.37-beta47 re-point (2026-12-18): the mcl tail no longer ends the reader (the flg/unk tails follow — the flags-preserve round's read-back)
      "the census read-back emits the new fields (+ lg)")
 need("(t==='IMG'||t==='SVG'||t==='CANVAS')&&ridesFlip(el)" in MH,
      "isMedia gives canvas its own ride verdict")
@@ -148,9 +148,9 @@ need("MediaHook.darkPreseedJs(" in BA
      "the seed keys on the session verdict cache "
      "(v1.4.37-beta31 re-point 2026-12-14: the call grew the fix-css "
      "argument — the seed still keys on the same cache)")
-need("darkSeedLogged" in BA and "dark docstart seed host=" in BA,
+need("darkSeedLogged" in BA and "dark seed host=" in BA,  # v1.4.37-beta47 re-point (2026-12-18): the line grew the reason arm (dark seed host= reason=cache-light|override|unknown — the seed-first round; the dedupe law is unchanged)
      "the seed's evidence line is deduped per host")
-need(BA.find("dark docstart seed") > BA.find("darkVerdictCache.get"),
+need(BA.find("dark seed host=") > BA.find("darkVerdictCache.get"),
      "the cache read gates the seed")
 
 print("E. THE AUTOFILL AUTO-FILL-UP (the logging-in ask)")
@@ -186,8 +186,8 @@ need(TB.find("if (refuseHttps(host)) {") < TB.find("drainHeaders(in);"),
 
 print("G. THE VERSION PINS + THE RUNG WIRING")
 print("-" * 72)
-need("versionCode 193" in GRADLE, "versionCode 193 pinned")
-need('versionName "1.4.37-beta46"' in GRADLE, "versionName beta29 pinned")
+need("versionCode 194" in GRADLE, "versionCode 194 pinned")
+need('versionName "1.4.37-beta47"' in GRADLE, "versionName beta29 pinned")
 need("1.4.37-beta29 re-point" in STR and "<item>1.4.37-beta29|" in STR,
      "the About changelog carries the beta29 entry at [0]")
 need("## [1.4.37-beta29]" in CHG, "the CHANGELOG section exists")
