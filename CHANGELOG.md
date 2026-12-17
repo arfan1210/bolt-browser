@@ -1,5 +1,95 @@
 # Changelog
 
+## [1.4.37-beta47] — 2026-12-18 (THE DARK-FIRST PAINT + CONTENT-PRESERVE
+ROUND: cricinfo flags inverted + the white pre-load screen + the
+white-to-invert flash)
+
+versionCode 194 / "1.4.37-beta47". THE FIELD that armed it (the user's own
+words, with the beta46 log attached): "the flags of countries get inverted
+in dark mode. Also ... before websites load, I am shown a white screen
+till the site loads then the white site until the inversion processes and
+then finally the inverted dark site. I want the white screen to change to
+dark screen when the bolt is in dark mode. And i want the initial white
+screen flash to not happen ... directly load an exact invert site (when
+the incoming site is detected to be mainly white), then process the fully
+inverted one to make the exclusions." ONE COHERENT BUG: dark-first paint
++ content preserve.
+
+### THE FIELD-RECONCILIATION TABLE (the beta47 brief -> the beta47 tree)
+
+| the brief's item | verdict | the deciding evidence / this round's leg |
+| --- | --- | --- |
+| FIX 1 — "colorful content must NEVER ride the inversion ... for cross-origin/tainted small imgs default to PRESERVE (face value) unless clearly a monochrome glyph; add flag/country/emoji/sprite URL markers to the photoish fallback" | LANDED VERBATIM + one probe-caught refinement: monoOf keeps the TRI-STATE for the tainted class (null flows to ridesFlip — the named-wrapper glyph still rides) instead of collapsing to false (the first cut killed the named-wrapper survivor; the beta47 probe caught it before ship) | photoish gains the four markers; the v1.4.24 intrinsic-size proxy RETIRES from the mono claim (a flag is intrinsically tiny — the exact misfire); the unknown leg preserves; the census grows flg=/unk= (cricinfo's own readback: mono=24 ic=47 on beta46 -> the flags class) |
+| FIX 2 — "set WebView.setBackgroundColor (+ snap overlay + skeleton) to the resolved pair ... at construction AND on site-toggle AND global flip AND tab-switch, not only construction" | LANDED with an honest split: the SITE-TOGGLE + GLOBAL-FLIP doors were genuinely missing (canvasDoorRepaint rides both, the standing flash line names the door); the TAB-SWITCH door + the snap overlay + the skeleton were ALREADY page-resolved since beta39-42 (the log's own `flash canvas=light page=light door=switch snap=1` lines prove it); the switch "veil" (addSwitchVeil) is DEAD CODE — no callers since the skeleton replaced it | the field log's white pre-load: a tab toggled dark kept its LIGHT canvas until the next switch door touched it — exactly the missing doors |
+| FIX 3 — "extend the doc-start seed to fire when resolved-dark AND (verdict cache==light OR per-site dark override OR cache unknown), i.e. first visit too ... Do NOT seed when cache==native-dark (github)" | LANDED VERBATIM + THE SEED GUARD (the round's own extension): the cache gate is now `cache LIGHT \|\| UNKNOWN \|\| override, never native-dark` with the reason-tagged diag (`dark seed host= reason=cache-light\|override\|unknown`) — and the native-dark protection for the UNKNOWN half rides INSIDE darkPreseedJs: the injected script reads the page's own paint at doc-start (the paint lead + THE VETO + the capability family on transparent grounds — the beta46 isDarkNow law, trimmed to what an empty document can answer) and SKIPS the injection on a page already painting dark | the brief's own acceptance pair (cricinfo first visit seeds / github first visit does NOT) is unsatisfiable on a cold cache without the guard: both are cache-unknown at doc-start; the guard reads github's served html[data-color-scheme=dark] and skips — logged-in github never double-inverts |
+| "DIAG: dark seed host= reason=... + flash canvas= page= + the force-hold/native lines + flags preserve census" | LANDED — the new lines: `dark seed host= reason=`, `flash canvas= page= door=site-toggle\|sweep repaint=1`, the census `flg=/unk=` tails; the standing force-hold/native-apply/late-flip/audit families ride unchanged | one-tap Save-diagnostics-as-.txt untouched |
+| the crash rider (the user's pasted fragment: two bars/ptr lines — no crash signature in it) | named honestly: the fragment carries NO crash class (bars trigger + ptr veto only); beta46's crash guard stays armed (loop-proofed recreate, UNCAUGHT/rendererGone capture); the attached log carries ZERO UNCAUGHT/rendererGone lines and the pressure doors read awake=5-6 under trim level=80 — no storm, no cap breach | the next field log's crash class carries its own name per beta46's wiring |
+
+### THE CODE (the verbatim shapes ride HANDBACK.md; here the law summary)
+
+- **MediaHook.darkSmartJs** — photoish grows `flag|country|emoji|sprite`;
+  monoOf's IMG ladder: `pixMono` decides when it can; the data:URI stays
+  the CLEAR glyph; the photoish markers name content; the tainted
+  unknown returns TRI-STATE null (ridesFlip owns it); the v1.4.24
+  intrinsic-size mono claim is RETIRED. ridesFlip's unknown leg:
+  `if(named)return true;` else PRESERVE (+ the unk census, deduped per
+  element through __boltSc). The census object grows `flg:0,unk:0`;
+  darkCountJs appends `flg=/unk=` after mcl.
+- **MediaHook.darkPreseedJs** — THE SEED GUARD: lumOf + html/body
+  grounds + the text test + THE VETO (`painted&&bg>=0.16` silences the
+  family) + the transparent-ground family (color-scheme first token /
+  meta theme-color / the html theme attrs incl. data-color-scheme) ->
+  `if(dark){window.__boltDkPre=0;return;}` else the standing injection
+  (`__boltDkPre=1`). darkClearJs AND darkStripJs now reset the seed
+  marker with the run flag.
+- **BrowserActivity.buildCosmeticPayload** — the seed gate
+  `dkCached == null || !dkCached` (cache-light | unknown; never
+  native-dark) + the reason (siteDarkOverride: siteBool answers the same
+  value under both defaults) + `dark seed host= reason=`.
+- **BrowserActivity.canvasDoorRepaint(Tab, door)** — the shared
+  compare+repaint (canvasIsDark / resolvedSiteDark / repaintCanvasNow)
+  + the door-tagged flash line; called from applySiteDarkNow
+  ("site-toggle", both legs) and sweepWebPrefsAll ("sweep", every live
+  tab).
+
+### THE RED->GREEN INSTRUMENT (scripts/dark_flags_probe_beta47.py — the
+node mock-DOM harness, the v1426 pattern)
+
+- RED on the beta46 tree (measured live, the pristine worktree at
+  fa05ca7): A — THE COUNTRY FLAG RODE (census `ic=4 mono=3`, no
+  flg/unk); B — NO GUARD (the preseed injected unconditionally: the
+  dark-page/github-attrs/dark-meta/light-text skips all seeded).
+- GREEN on this tree: the flag PRESERVES (unk=1), the marker flag
+  PRESERVES (flg=1), the data:URI + icon-named-wrapper glyphs still
+  ride, and the guard skips every dark-painting page while THE VETO
+  keeps a light page with dark hints SEEDED (presence never overrides
+  paint — the beta46 law carried into the seed door).
+
+### THE GATES + THE RE-POINTS (the standing law)
+
+test_v1467 (the round's gate: A the flags preserve / B the canvas doors /
+C the seed-first law / D the behavioral probe / E the frozen laws) +
+repin_gates_1467 (134 files 193/1.4.37-beta46 -> 194/1.4.37-beta47, the
+About-changelog one-slot slide) + the release.sh rung #108. The dated
+re-points: test_v1423 + test_v1424 (their mock fixtures' menu/mono imgs
+carry decodable srcs now — a blank-src img PRESERVES under the beta47
+law; the mono-glyph rides by its PIXELS), test_v1424 + test_v1426 (the
+intrinsic-size pin re-pointed to the pixel-truth ladder),
+test_v1424/v1426/v1449 (the census pins grew flg/unk), test_v1427 (the
+44x40 tainted remote square's expectation flipped to PRESERVES — the
+named-wrapper + data:URI cases carry the glyph law), test_v1449 (the
+seed line pins -> `dark seed host=`), test_v1466 (the seed gate pin
+widened to the beta47 arms). Robolectric 97/0/3 — the beta46 baseline
+exactly.
+
+### THE NO-REGRESSION LIST (the field re-test list)
+
+cricinfo dark stays (the beta46 force-apply/force-hold chain rides the
+seed on top — now from the FIRST frame); github dark keeps its own (the
+native hold + the seed guard's skip); TDS light-under-dark-UI unchanged;
+the dhakatribune thumbnails unchanged (the walk's counter-truth family
+untouched); the per-site toggle + global flip live; the theme-commit
+stable form; Settings -> Save diagnostics (.txt) — untouched this round.
 ## [1.4.37-beta46] — 2026-12-17 (THE PRESENCE-vs-PAINT ROUND: cricinfo
 per-site-dark stays light — the probe family answered for a dark
 VARIANT, not dark PAINT)
