@@ -2969,3 +2969,131 @@ candidate first, then the DL recv-path discriminator legs, the voice
 tier if latency still reads, the P6 ladder's next rungs, the P8 legs
 from the NEXT log's fail[service::row url=] rows, the uBO follow-ups
 (json-prune, SWITCHES, $csp), the perf long tail, the QoL candidates.
+
+## THE beta45 HANDBACK (2026-12-17 — THE THEME-STATE ROUND; versionCode
+192 / "1.4.37-beta45"; commits dabe1d3 (P1) + 950dadd (the dated gate
+re-points) + 88a747b (infra) + 51ce79f (reconciliation) + 8f0a05f (the
+strings aapt2 corpse fix, the tag commit), HANDBACK.md rewritten at the
+repo root with the four fixed sections + the verbatim final code)
+
+THE ROUND'S HEADLINE: the user's beta44 re-test read "Dhakatribune now
+loads images properly. Only issues in dark mode related are cricinfo
+dark mode not staying and the follow system theme does not follow the
+system theme properly for dark/light mode in the appearance settings.
+Also in light mode the 'normal' in normal tab tab view does not invert
+properly." THREE precise fixes, each verified against the live tree +
+the 12-17 field log BEFORE any edit (the standing review law).
+
+FIX 1's root — CONFIRMED exactly as the brief said (the rare round
+where the brain's diagnosis was byte-perfect): Prefs.isDark()'s
+follow-system arm reads `nm == 1` while BrowserActivity.onCreate fed
+setUiMode the RAW masked value (uiMode & UI_MODE_NIGHT_MASK = 0x20
+night / 0x10 day) — never 1 — so "Follow system" resolved LIGHT for
+every system state on every device, forever. THE LAW (the night-bit
+law): the setter NORMALIZES at the boundary (0x20/0x10/1/0 all land
+0/1, isDark() byte-identical); the bit re-reads at onResume BEFORE the
+themeHash comparison (a backgrounded flip rides the existing recreate
+channel); and the manifest HANDLES uiMode (no auto-recreate) with the
+door never read — a NEW onConfigurationChanged override refreshes the
+bit and rides the SAME posted recreate (the live foreground flip, no
+restart). The instrument: PrefsFollowSystemTest (Robolectric, 4 tests)
+— the raw-mask leg FAILS on the beta44 tree (RED proven on a pristine
+worktree at 58cb335 + the test file), GREEN here; the suite reads
+97/0/3 (the 93/0/3 baseline + the four legs). The corpse had NO diag
+line (a prefs bug is invisible to the dark-engine's own readbacks) —
+which is exactly why it survived six beta rounds of dark-engine work.
+
+FIX 2's root — the round's main DISAGREEMENT, evidence on the record:
+the brief's mechanism ("the bolt-darkcss ROOT invert sheet is left
+active on verdict native-dark — audit sheet=1 — and sometimes the
+walk/seed runs, dk=58") is REFUTED by the queue-ordering read of the
+live code: the strip is queued from INSIDE the probe callback while
+the count/audit read-backs were already queued from the postDelayed
+body, so the renderer runs count -> audit -> strip — every
+post-late-flip audit line (13:15:08.229 sheet=1 dk=58; 13:16:22.066
+sheet=1 walk=1 dk=0) is a PRE-strip snapshot, never the settled state.
+The user-visible corpse (the 2.5 s double-inverted LIGHT window —
+"dark mode not staying") is real, but its doors are the two
+UNCONDITIONAL invert calls the field log's own toggle storms hit
+(13:15:01 OFF -> 13:15:05 ON -> 13:15:08 the late-flip heals; repeated
+13:16:16 -> 13:16:19 -> 13:16:22): applySiteDarkNow's ON leg and
+sweepWebPrefsAll's dark-ON half — neither consulted the probe or the
+verdict (the commit/caches paths were already honest). THE LAW (the
+native-dark-aware apply): darkApplyOrHold PROBES first — a page
+already painting itself dark rides the strip-hold (sheet=0, no walk,
+the verdict WRITTEN native-dark so the next document inherits the
+hold) with the new diag `dark native-apply <host> src=`; an
+honestly-light page still inverts (the live-state guard at fire
+time). The brief's darkClearJs ask was REFUSED — beta43's
+strip-not-clear law stands (the full clear restores the RAW matchMedia;
+under renderer=0 that hands a LIGHT answer back and the site reverts —
+the beta43 github/cricinfo corpse; under renderer=1 the stub
+self-disarms so the clear adds nothing — the log's own stub=0 lines).
+The brief's "SKIP the docstart seed" was ALREADY the law (the seed's
+guard fires only for cached-LIGHT verdicts; zero `dark docstart seed`
+lines in the log, every audit reads seed=0). The audit REORDER landed
+as the diag's own fix: the audit read-back now queues INSIDE the
+probe callback AFTER the strip, and darkAuditJs grew the stub-aware
+renderer segment (`r=`/`stub=`) — the ONE audit line after a
+native-dark flip now reads `sheet=0 walk=0 r=1 stub=0` (the brief's
+exact acceptance shape, finally provable on device).
+
+FIX 3's root — the Normal chip: TabsActivity's Volt chip branch
+hardcoded the DARK half of the pair (the active pill 0x24FFFFFF =
+14% WHITE + the VOLT object's dark-mode text constants, which
+delegate to the dark text tokens unconditionally) — in light mode the
+"Normal"/"Workspaces" chips painted white-on-white (invisible label,
+the user's "does not invert properly"). THE LAW: the live tokens —
+the pill wash flips polarity with the mode (14% white on the dark
+glass / 14% black on the light paper, the hairline law's own
+polarity) + ZenTokens.textPrimary/textSecondary (the live per-skin
+family — dark UI byte-identical, the private face's dark resolution
+keeps its values). The deck was verified ALREADY LIVE (applyVoltDeck's
+live ternary, ZenTokens.card/hairline, the theme attrs) — no change
+needed there; the chip branch was the only hardcoded-dark half.
+
+THE ROUND'S OWN PIPELINE CORPSES (the standing pattern, dated fixes
+in-file/commit notes): (a) THE STRINGS AAPT2 CORPSE — the
+About-changelog entry's apostrophes were written as numeric character
+references (`&#39;`); the resource compiler's StAX path dies on that
+shape inside a string-array item with a bare NPE (no position, no
+line — the mergeDebugResources "getAttributeByName is null" crash);
+the standing entries' own style is the backslash escape, and the
+escape form compiles green (commit 8f0a05f, no wording change; the
+NPE survived a full app/build wipe — it was real, not stale state);
+(b) THE PATH LESSON re-learned: release.sh's gate ladder needs BOTH
+the grafted JDK on PATH (the javac compile probes) AND the venv
+python (the cryptography-leg gates) — overriding PATH wholesale
+dropped the venv and killed v1428's cryptography leg; PREPEND, never
+replace; (c) one full app/build wipe for the stale incremental merge
+state (the documented transforms class — it re-seeds).
+
+PUBLISHED: ids 486044774 (SOURCE) + 486044975 (RELEASES),
+prerelease=true on BOTH (the PATCH leg), APK 2,636,560 B md5
+78506f7422a40ac0cbeda96246979e7d, download-back + anonymous live
+verified on BOTH, /latest v1.4.36 on BOTH (verified + enforced),
+cert bcd57eb4…8ae4 (apksigner-verified). The FULL 106-rung ladder
+green (test_v1465 is rung #106 — the round's gate: FIX 1's night-bit
+law + both refresh legs, FIX 2's native-apply door + the audit
+reorder + the renderer segment, FIX 3's live tokens, the frozen
+beta41-44 laws with the strip count re-pointed 4->5, the version
+pins), the Robolectric suite 97/0/3, release.sh exit 0 end-to-end.
+
+THE beta45 FIELD RE-TEST (the acceptance list): Appearance = Follow
+system under a system flip (dark AND light — the setting resolves
+the system's theme, live, no restart); cricinfo: the site-toggle ON
+(`dark native-apply www.cricinfo.com src=site-toggle`, NO 2.5 s light
+window, the post-decision audit `sheet=0 walk=0 … r=1 stub=0`),
+refresh (`dark commit-pass … (cache native-dark)`, no docstart seed),
+scroll/SPA (zero spa-invert); the tabs switcher in LIGHT mode (the
+Normal + Workspaces chips visible — dark text on the light wash);
+dark mode unchanged everywhere (the chip byte-identical, github dark,
+TDS light-under-dark-UI, the dhakatribune thumbnails' mc=/mcl=
+cross-check); Settings -> Save diagnostics (.txt) unchanged.
+
+THE CARRIED PLANS (unchanged from the beta44 handback, one beta per
+round — this round took none of them): the MQL change-dispatch
+candidate first, then the DL recv-path discriminator legs, the voice
+tier if latency still reads, the P6 ladder's next rungs, the P8 legs
+from the NEXT log's fail[service::row url=] rows, the uBO follow-ups
+(json-prune, SWITCHES, $csp), the perf long tail, the QoL candidates.
