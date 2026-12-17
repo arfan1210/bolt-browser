@@ -1,5 +1,68 @@
 # Changelog
 
+## [1.4.37-beta46] — 2026-12-17 (THE PRESENCE-vs-PAINT ROUND: cricinfo
+per-site-dark stays light — the probe family answered for a dark
+VARIANT, not dark PAINT)
+
+versionCode 193 / "1.4.37-beta46". THE FIELD that armed it (the user's
+beta45 re-test, verbatim): "everything worked this round except the
+cricinfo.com dark mode" — the one-line residue of beta45's
+native-dark-aware apply. ONE BUG + the crash guard (the field's
+"several crashes" rider): the new onConfigurationChanged recreate door
+loop-proofed, the pressure cap confirmed, the UNCAUGHT/rendererGone
+capture wiring verified.
+
+### THE FIELD-RECONCILIATION TABLE (the beta46 brief -> the beta46 tree)
+
+| the brief's item | verdict | the deciding evidence / this round's leg |
+| --- | --- | --- |
+| the root claim — "darkProbeJs reports PRESENCE of a dark mode, not CURRENT darkness; cricinfo has a dark variant but defaults light, so native-apply strips Bolt paint and leaves it light" | CONFIRMED LIVE, with the signal class NAMED: darkProbeJs's capability family — signal (2) the computed color-scheme first token, (3) the meta theme-color, (4) the html theme attributes — is the presence half; an instrumented live run (a real browser, the dark scheme emulated = the device's renderer=1 state) on the anonymous-github class (a page painting WHITE under a dark scheme: html bg rgb(255,255,255), computed color-scheme "light", data-color-mode "light", 1/80 sampled dark elements) pinned the misfire to signal (3): the dark meta theme-color #1e2327 (lum 0.134, under the 0.16 dark bar) fired native-dark over a white page — old probe=1, new probe=0. cricinfo itself is Akamai-blocked from this sandbox (named honestly); the fix is signal-agnostic — the light-canvas veto covers WHICHEVER member of the capability family fired | the live instrumented probe matrix (old vs new, both probes on the same pages) |
+| THE FIX — "decide native-vs-force by CURRENT effective darkness; add/extend isDarkNow = effective page background luminance below a threshold (sample html/body + dominant containers)" | LANDED as darkIsNowJs — THE PAINT-FIRST PROBE: the paint signals lead ((1) html/body opaque grounds, (5) the light-text-over-dark test, (6) the area-weighted element sampling — the beta24 law), then THE VETO: a painted LIGHT canvas (an opaque html/body ground >= 0.16 luminance) silences the whole capability family; (2)(3)(4) still speak ONLY on transparent grounds — the color-scheme canvas law (a color-scheme: dark page with transparent grounds really does paint a dark canvas; the live matrix holds that class at 1 so the v1.3.87 white-flash class cannot return) | MediaHook.darkIsNowJs, pinned by test_v1466 section A |
+| "In darkApplyOrHold AND the late-flip: resolved-dark AND isDarkNow -> strip; resolved-dark AND NOT isDarkNow -> darkInvertNow (force); resolved-light -> clear" | LANDED at the doors + carried to every door the brief did not name (the log's own 14:58:52 `dark native-site` proves the COMMIT door was the FIRST poisoner, before any toggle): darkApplyOrHold (native-apply isDarkNow=1 / force-apply isDarkNow=0 / resolved-light race guard -> darkClearJs), the late-flip (darkIsNowJs re-check + the NEW `dark force-hold <host> isDarkNow=0` proving line + the FALSE-verdict write so the next document seeds at doc-start + the resolved-light clear), the commit door (native-site isDarkNow=1 / NEW force-apply src=commit isDarkNow=0, the verdict cache stores the PAINT verdict), the cache-heal leg (a stale TRUE verdict is healable by CURRENT paint — the cricinfo-shaped poison now heals), and the SPA re-probe (darkSpaProbeJs's inner probe is darkIsNowJs) | pinned by test_v1466 section B |
+| "Re-check on late-flip/SPA so if the site later switches itself dark, Bolt strips (no double-invert)" | LANDED + LIVE-VERIFIED: the inversion sheet is a root CSS filter and the walk never writes backgroundColor, so isDarkNow reads the page's OWN paint even under Bolt's force — the live probe-under-the-exact-sheet pair: a light page under the bolt-darkcss sheet reads 0 (the force holds, no self-triggering strip), a dark page under it reads 1 (the misfire heals — the strip fires exactly when the site paints dark) | the live probe-under-sheet run |
+| the DIAG ask — "dark native-apply/force-apply <host> src= isDarkNow=0|1 + the post-decision audit (sheet/walk/r/stub)" | LANDED: the native-apply/force-apply pair rides BOTH manual doors (src=site-toggle|sweep) AND the commit door (src=commit), each carrying its isDarkNow= read-back; the late-flip line grows isDarkNow=1; the NEW force-hold line is the acceptance's stays-dark proof; the post-decision audit (sheet/walk/r/stub, beta45's reorder) rides unchanged after every decision | the diag family in the code, pinned by the gate |
+| the CRASH GUARD — "ensure the new onConfigurationChanged recreate cannot loop (set themeHash before recreate; ignore config callbacks during recreate)" | LANDED: the themeHash is set BEFORE the recreate inside the posted lambda (a re-delivered config compares EQUAL and never re-posts — loop-stopper one); the NEW themeRecreatePending flag makes the door deaf to further config callbacks while one recreate stands, one recreate per config storm (loop-stopper two); the lambda re-computes the hash at RUN time so the freshest flip lands; the door names itself — `theme recreate door=config` — so a recreation storm reads as REPEATED lines, the loop's own detector | pinned by test_v1466 section C |
+| the CRASH GUARD rider — "confirm the trim/stop pressure-sleep still caps live WebViews (~8-12) with ~100 tabs; capture any UNCAUGHT/rendererGone lines" | CONFIRMED, statically pinned: TabSleep.sleepForPressure keeps its cap=12 with the recent-keep band 2-4 and the never-sleep law for media+active; BoltApp's pressureSleep keeps the `mem pss= ... awake=` stamp (the cap's own read-back line for the next field log); BoltApp's default UNCAUGHT handler and the `rendererGone tab=` line (with the waiver machinery) are both wired — the next field log's crash class will carry its own name | test_v1466 section C |
+| NO REGRESSION — "github (already dark) stays dark without double-invert; TDS light-under-dark-UI unchanged; dhakatribune thumbs unchanged" | PINNED + LIVE-CHECKED: github's dark-painted page reads isDarkNow=1 (the strip-hold — no double-invert); TDS reads 0 under BOTH probes (the force treatment unchanged); dhakatribune reads 1 under BOTH probes (same verdict, same treatment, the walk + the mc=/mcl= census untouched); the beta44 late-flip heal, the beta45 audit reorder + renderer segment, the FIVE-strip discipline and the beta41-45 frozen laws all re-pinned | the live old-vs-new matrix + test_v1466 section D |
+
+### THE ROUND'S DISAGREEMENTS WITH THE BRAIN (evidence on the record)
+
+- (a) the brief's "presence" diagnosis is CONFIRMED but the mechanism
+  is now NAMED (signal (3), the dark meta theme-color, proven by the
+  instrumented anonymous-github run) — and the fix KEEPS the capability
+  family, gated behind the veto, instead of removing it: a
+  color-scheme: dark page with transparent grounds genuinely paints a
+  dark canvas (the v1.3.87 white-flash corpse class — removing the
+  family outright would resurrect it; the live matrix holds that class
+  at 1). Presence is dethroned, not deleted.
+- (b) the brief's late-flip law "resolved-dark AND NOT isDarkNow ->
+  darkInvertNow (force)" — by the time the late-flip fires the force
+  has ALREADY run (the late-flip lives inside darkInvertNow); the
+  landed shape is the FORCE-HOLD (keep the standing inversion, write
+  the FALSE verdict, clear on the resolved-light race) — the same
+  acceptance, the honest state machine.
+- (c) the brief named two doors (darkApplyOrHold + the late-flip); the
+  commit door, the cache-heal and the SPA re-probe needed the SAME law
+  or the refresh path would have kept the corpse (the log's own
+  `dark native-site www.cricinfo.com` at 14:58:52.968 — before any
+  toggle — and the `(cache native-dark)` commit-passes it seeded). The
+  law extended beyond the brief's letter; the brief's decision table
+  is implemented verbatim at every door it named.
+
+### THE ROUND'S INSTRUMENT
+
+- THE LIVE PROBE MATRIX (the round's real probe): the exact
+  darkIsNowJs string, run in a real browser with the dark scheme
+  emulated (the device's renderer=1 state) — anonymous-github LIVE
+  (old=1 new=0 — the cricinfo class caught in the act), a dark-painted
+  page (1), the transparent color-scheme canvas (1 — the canvas law),
+  TDS live (0/0 — unchanged), dhakatribune live (1/1 — unchanged), and
+  the probe-under-the-exact-sheet pair (light+sheet=0: the force holds;
+  dark+sheet=1: the misfire heals). cricinfo itself: Akamai-blocked from
+  this sandbox, named honestly — the device diag lines are the arbiter.
+- test_v1466.py — the static gate: RED on the pristine beta45 tree
+  (30 failures at 7d8eb99), ALL GREEN on the beta46 tree.
+
 ## [1.4.37-beta45] — 2026-12-17 (THE THEME-STATE ROUND: three precise
 fixes — the follow-system appearance setting always reading light,
 cricinfo's dark "not staying" through the toggle doors, and the
