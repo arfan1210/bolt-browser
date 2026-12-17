@@ -3097,3 +3097,137 @@ candidate first, then the DL recv-path discriminator legs, the voice
 tier if latency still reads, the P6 ladder's next rungs, the P8 legs
 from the NEXT log's fail[service::row url=] rows, the uBO follow-ups
 (json-prune, SWITCHES, $csp), the perf long tail, the QoL candidates.
+
+## THE beta46 HANDBACK (2026-12-17 — THE PRESENCE-vs-PAINT ROUND; versionCode
+193 / "1.4.37-beta46"; commits bff17cb (P1) + ae8a9fe (P2 the infra:
+test_v1466, repin_gates_1466 (132 files), the release.sh rung #107, the
+dated re-points v1387/v1394/v1465) + 9c4a000 (the CHANGELOG, the tag
+commit) + this handback commit with HANDBACK.md rewritten at the repo
+root — the four fixed sections with the verbatim final code)
+
+THE ROUND'S HEADLINE: the user's beta45 re-test read "everything worked
+this round except the cricinfo.com dark mode" — the one-line residue of
+beta45's own native-dark-aware apply: the probe family it trusted at
+the new doors. THE ROOT (the brain's brief, CONFIRMED LIVE with the
+mechanism NAMED): darkProbeJs's capability family — signal (2) the
+computed color-scheme first token, (3) the meta theme-color, (4) the
+html theme attributes — answers for a site's dark VARIANT, not its
+CURRENT paint; cricinfo declares the capability but defaults light, so
+the native-apply branch stripped Bolt's paint off a still-light page
+(the field log's own 14:59:22 `dark native-apply www.cricinfo.com` +
+the page staying light; the 14:58:52 `dark native-site` — the COMMIT
+door was the FIRST poisoner, before any toggle, and the `(cache
+native-dark)` commit-passes it seeded). THE LIVE INSTRUMENTED RUN (a
+real browser, the dark scheme emulated = the device's renderer=1
+state, on the anonymous-github class — a page painting WHITE under a
+dark scheme): `htmlbg=rgb(255,255,255) | metatheme=#1e2327 (lum 0.134,
+under the 0.16 dark bar) | computedCS=light | dcm=light | matchMedia=
+true | sample dark=1/80` — the ONLY old signal that can fire is (3),
+the dark meta theme-color: PRESENCE, not paint; old probe=1, new
+probe=0. THE LAW (darkIsNowJs, the paint-first probe): the paint
+signals lead ((1) html/body opaque grounds, (5) the light-text test,
+(6) the area-weighted sampling — the beta24 law), a painted LIGHT
+canvas (an opaque html/body ground >= 0.16 luminance) VETOES the whole
+capability family, and (2)(3)(4) still speak ONLY on transparent
+grounds — the color-scheme canvas law (a color-scheme: dark page with
+transparent grounds really paints a dark canvas; the live matrix holds
+that class at 1, so the v1.3.87 white-flash class cannot return — the
+disagreement: the capability family is DETHRONED, not deleted). The
+decision landed at EVERY door (the brief named two — the doors +
+the late-flip — but the log itself proves the commit door was the
+first poisoner, so the law was carried to the commit door, the
+cache-heal and the SPA re-probe too): the toggle/sweep doors
+(`dark native-apply/force-apply <host> src= isDarkNow=1|0`), the
+late-flip (the re-check reads the page's OWN paint under Bolt's
+force — the sheet is a root CSS filter, the walk never writes
+backgroundColor — a light page KEEPS the force with the new
+`dark force-hold <host> isDarkNow=0` proving line + the FALSE-verdict
+write so the next document seeds at doc-start; a dark page strips +
+heals as the beta44 law'd), the commit door (native-site isDarkNow=1 /
+force-apply src=commit isDarkNow=0, the verdict cache stores the
+PAINT verdict), the cache-heal (a stale TRUE verdict is now healable
+by current paint), the SPA re-probe (darkIsNowJs inside
+darkSpaProbeJs). LIVE-VERIFIED matrix: dark-painted 1; light+capability
+0 (the fix, on the REAL anonymous-github page); transparent
+color-scheme 1 (the canvas law); TDS 0/0 (unchanged); dhakatribune 1/1
+(same verdict — the walk untouched); light+the-exact-bolt-darkcss-sheet
+0 (the force holds — no self-triggering strip); dark+sheet 1 (the
+misfire heals). cricinfo itself is Akamai-blocked from this sandbox
+(named honestly — both curl and the real browser eat "Access Denied" at
+the edge); the fix is signal-agnostic (the veto covers whichever
+capability member fired) and the device diag lines are the arbiter.
+
+THE CRASH GUARD (the field's "several crashes" rider): the beta45
+onConfigurationChanged recreate door can never loop — the themeHash is
+set BEFORE the recreate inside the posted lambda (a re-delivered
+config compares EQUAL and never re-posts), the NEW themeRecreatePending
+flag makes the door deaf to further config callbacks while one
+recreate stands (one recreate per config storm; the lambda re-computes
+the hash at RUN time so the freshest flip lands), and the door names
+itself in the diag — `theme recreate door=config` — so a recreation
+storm reads as REPEATED lines, the loop's own detector. The trim/stop
+pressure-sleep cap was CONFIRMED UNCHANGED (sleepForPressure: cap=12,
+the recent-keep band 2-4, never-sleep for media+active, the
+`mem pss= ... awake=` stamp on every pressure door); BoltApp's default
+UNCAUGHT handler and the `rendererGone tab=` line are wired — the next
+field log's crash class carries its own name. All pinned in test_v1466
+section C.
+
+THE ROUND'S INSTRUMENT: the LIVE PROBE MATRIX (the real probe this
+round — both probe strings, old vs new, on the same live pages) +
+test_v1466.py (RED on the pristine beta45 tree at 7d8eb99: 30
+failures; ALL GREEN here). The Robolectric suite reads 97/0/3 exactly
+(the beta45 baseline, zero new skips).
+
+THE ROUND'S OWN PIPELINE CORPSES (the standing pattern, dated in the
+handback): (a) THE STALE WORKERMAIN CACHE — the recycled sandbox kept
+.gradle-home/caches/8.9/workerMain's LOCK but not its generated
+gradle-worker.jar, so every testDebugUnitTest executor died with
+ClassNotFoundException GradleWorkerMain until the stale dir was
+removed (gradle regenerates the jar); (b) THE ROBOLECTRIC DEPS DIR
+(robolectric-deps, inside the workspace, was recycled EMPTY anyway) —
+recreated; the aliyun mirror re-fetched the android-all-instrumented
+jar; (c) THE STRINGS AAPT2 LAW re-learned the hard way: the About
+entry's apostrophes must ride the BACKSLASH escape IN THE FILE — a
+python layer ate the backslashes and the raw apostrophes died in the
+StAX path (the same NPE class beta45 hit with the numeric-entity
+shape); (d) one CHANGELOG write truncated the file head (a tool-layer
+accident) — restored from git and re-prepended before the ladder's
+CHANGELOG-order gate re-ran; (e) the standing PATH lesson held (the
+grafted JDK prepended for the javac legs; the system python carries
+cryptography for the crypto legs this round).
+
+PUBLISHED: ids 486156847 (SOURCE) + 486157015 (RELEASES),
+prerelease=true on BOTH (the PATCH leg), APK 2,637,336 B md5
+fba00e1cc8aac9315d3a53a689364493, download-back + anonymous live
+verified on BOTH, /latest v1.4.36 on BOTH (re-verified with the token
+after the publish), cert bcd57eb4…8ae4 (apksigner-verified). THE
+KEYSTORE NOTE (the password caveat, paid live): the store opened with
+the LEGACY password (the pre-2026-11-17 backup value, NOT the rotated value the
+password file carries — keytool verified BEFORE signing; the CERT
+fingerprint is the invariant and it matched the pin exactly. The FULL
+107-rung ladder green (test_v1466 is rung #107), the Robolectric suite
+97/0/3, release.sh exit 0 end-to-end.
+
+THE beta46 FIELD RE-TEST (the acceptance list): cricinfo per-site-dark
+ON renders DARK (the toggle door logs `dark force-apply
+www.cricinfo.com src=site-toggle isDarkNow=0`, no native-apply over a
+light page) and STAYS dark through refresh (the docstart seed at first
+frame + `(cache light)` commit-passes + `dark force-apply ... 
+src=commit isDarkNow=0`), scroll/SPA (the spa probe 'skip's under the
+standing sheet) and the 2.5 s re-check (`dark force-hold
+www.cricinfo.com isDarkNow=0` — the stays-dark proof line); github
+dark holds (the native strip under isDarkNow=1, no double-invert, the
+`sheet=0 walk=0 r=1 stub=0` audit after any native decision); TDS
+light-under-dark-UI unchanged; the dhakatribune thumbnails unchanged
+(the mc=/mcl= cross-check); the system theme flip live (Follow system:
+one `theme recreate door=config` line per real flip — a recreation
+storm would read as repeated lines); Settings -> Save diagnostics
+(.txt) unchanged (the door untouched this round).
+
+THE CARRIED PLANS (unchanged from the beta44/45 handbacks, one beta
+per round — this round took none of them): the MQL change-dispatch
+candidate first, then the DL recv-path discriminator legs, the voice
+tier if latency still reads, the P6 ladder's next rungs, the P8 legs
+from the NEXT log's fail[service::row url=] rows, the uBO follow-ups
+(json-prune, SWITCHES, $csp), the perf long tail, the QoL candidates.
