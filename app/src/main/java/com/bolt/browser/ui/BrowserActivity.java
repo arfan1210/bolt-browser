@@ -265,6 +265,20 @@ public class BrowserActivity extends AppCompatActivity {
     protected List<String> ttsChunks = new ArrayList<>();
     protected int ttsIdx = 0;
     protected int themeHash = 0;
+    /** v1.4.37-beta46 (the crash guard) — THE CONFIG-RECREATE PENDING
+     *  FLAG: the beta45 onConfigurationChanged door posts a recreate when
+     *  the resolved theme hash moves; a config storm (rotation + uiMode +
+     *  density on some OEMs delivers several events per flip) could post
+     *  one recreate PER EVENT before the first ran — a recreation storm
+     *  that reads as the app crash-looping (the field's several-crashes
+     *  report this round rides with it). THE LAW: one pending recreate
+     *  at a time — while the flag stands the door still refreshes the
+     *  night bit (the posted lambda re-computes the hash at RUN time, so
+     *  the freshest state lands) but posts nothing; the flag dies with
+     *  the instance it guards (the recreated instance's onCreate re-reads
+     *  the themeHash from the live prefs — its own onResume compare then
+     *  finds them equal, the second loop-stopper). */
+    protected boolean themeRecreatePending = false;
     /** v1.3.37 — the OTHER recreate channel: Fx.skinGen is bumped by
      *  urlBarBottom / wallpaper changes (things that change LAYOUT, not
      *  theme colors the themeHash already covers). v1.3.36 bumped it but
@@ -1511,12 +1525,28 @@ public class BrowserActivity extends AppCompatActivity {
             int nowHash = Fx.accent(this)
                     + (prefs.isDark() ? 1 : 0) * 100000
                     + prefs.skin() * 10000000;
-            if (nowHash != themeHash) {
-                final int fh = nowHash;
+            if (nowHash != themeHash && !themeRecreatePending) {
+                // v1.4.37-beta46 (the crash guard) — THE LOOP LAWS: the
+                // hash is set BEFORE the recreate (a re-delivered config
+                // that compares EQUAL never re-posts — loop-stopper one);
+                // the pending flag makes the door deaf to further config
+                // callbacks while the recreate stands (loop-stopper two —
+                // a storm of events posts ONE recreate, and the lambda
+                // re-computes at run time so the freshest flip lands); and
+                // the door names itself in the diag — a recreation storm
+                // reads as repeated `theme recreate door=config` lines, the
+                // loop's own detector line.
+                themeRecreatePending = true;
                 try {
                     ui.post(() -> {
                         try {
-                            themeHash = fh;
+                            themeHash = Fx.accent(this)
+                                    + (prefs.isDark() ? 1 : 0) * 100000
+                                    + prefs.skin() * 10000000;
+                            try {
+                                com.bolt.browser.util.Diag.log(this,
+                                        "theme recreate door=config");
+                            } catch (Throwable ignored) {}
                             recreate();
                         } catch (Throwable ignored) {}
                     });
@@ -4759,7 +4789,18 @@ public class BrowserActivity extends AppCompatActivity {
                     if (tabOf(w) == null) return;
                     Tab at = activeTab();
                     if (at != null && w == at.web && customView != null) return;
-                    w.evaluateJavascript(MediaHook.darkProbeJs(), res2 -> {
+                    // v1.4.37-beta46 (P1) — the re-check probe is
+                    // darkIsNowJs (the presence-vs-paint law): the sheet is
+                    // a root CSS filter and the walk never touches
+                    // backgroundColor, so the re-check reads the page's OWN
+                    // paint even under the force it is re-deciding — a
+                    // light-painting site (cricinfo) reads 0 and KEEPS the
+                    // force; a site that flipped itself dark (the async-dark
+                    // class, or a stale misfire on a genuinely-dark page)
+                    // reads 1 and the strip heals it. Verified live: a light
+                    // page under the exact bolt-darkcss sheet reads 0, a dark
+                    // page under it reads 1.
+                    w.evaluateJavascript(MediaHook.darkIsNowJs(), res2 -> {
                         try {
                             if ("1".equals(
                                     res2 == null ? "0" : res2.replace("\"", ""))) {
@@ -4807,7 +4848,40 @@ public class BrowserActivity extends AppCompatActivity {
                                         "dark late-flip " + host
                                                 + (liveDark
                                                 ? " (verdict native-dark)"
-                                                : ""));
+                                                : "")
+                                                + " isDarkNow=1");
+                            } else {
+                                // v1.4.37-beta46 (P1) — THE FORCE-HOLD + the
+                                // FALSE-VERDICT WRITE (the acceptance's own
+                                // proving line): the page reads LIGHT under
+                                // its own paint 2.5 s in — the force STAYS
+                                // (the sheet is the dark the user asked for;
+                                // no strip, no double-invert), and the
+                                // verdict cache learns what the page proved:
+                                // FALSE (the light-painting class — the next
+                                // document seeds at doc-start and holds its
+                                // force with no re-probe flash). The
+                                // live-state guard rides the write exactly
+                                // as the flip's true-write does.
+                                com.bolt.browser.util.Diag.log(getApplicationContext(),
+                                        "dark force-hold " + host
+                                                + " isDarkNow=0");
+                                boolean stillDark = siteDarkNow(host);
+                                if (stillDark) {
+                                    synchronized (darkVerdictCache) {
+                                        darkVerdictCache.put(
+                                                darkCacheKey(host,
+                                                        Fx.baseDomain(host)), false);
+                                    }
+                                } else {
+                                    // the resolved-light race guard (the
+                                    // brief's if-resolved-light-clear): the
+                                    // user pulled dark OFF inside the window
+                                    // — clear any residue the OFF leg's own
+                                    // passes missed on the late side.
+                                    w.evaluateJavascript(
+                                            MediaHook.darkClearJs(), null);
+                                }
                             }
                             // v1.4.37-beta45 (FIX 2) — THE AUDIT READ-BACK
                             // MOVES INSIDE THE PROBE'S OWN CALLBACK, AFTER
@@ -4888,14 +4962,32 @@ public class BrowserActivity extends AppCompatActivity {
      *  never change computed styles, so the probe reads the page's OWN
      *  state even under a leftover inversion. Live-state guarded at
      *  fire time (an OFF toggle inside the probe's round trip never
-     *  inverts). */
+     *  inverts).
+     *  v1.4.37-beta46 (P1) — THE PRESENCE-vs-PAINT LAW (the cricinfo
+     *  corpse's own completion, the brain's beta46 brief): beta45's door
+     *  probed with darkProbeJs, whose capability family (the computed
+     *  color-scheme first token, the meta theme-color, the html theme
+     *  attributes) reports that a site HAS a dark variant — not that it
+     *  is painting dark NOW. Cricinfo declares the capability but
+     *  defaults light, so the native-apply branch STRIPPED Bolt's paint
+     *  off a still-light page (the field log's own 14:59:22 native-apply
+     *  + the page staying light — proven live on the anonymous-github
+     *  class: a white-painted page whose dark meta theme-color fired the
+     *  old probe). THE LAW: the door now decides by darkIsNowJs — the
+     *  page's CURRENT effective paint (opaque html/body grounds + the
+     *  area-weighted sampling; a painted LIGHT canvas vetoes every
+     *  capability signal): paints-dark -> the strip-hold; paints-light
+     *  -> darkInvertNow (the FORCE: Bolt paints the dark the site would
+     *  not); resolved-light mid-flight (the race guard) -> the clear.
+     *  The isDarkNow= segment on both diag lines is the decision's own
+     *  read-back. */
     protected void darkApplyOrHold(final WebView w, final String host, final String src) {
         try {
-            w.evaluateJavascript(MediaHook.darkProbeJs(), res -> {
+            w.evaluateJavascript(MediaHook.darkIsNowJs(), res -> {
                 try {
-                    boolean nativeDark = "1".equals(
+                    boolean nowDark = "1".equals(
                             res == null ? "0" : res.replace("\"", ""));
-                    if (nativeDark) {
+                    if (nowDark) {
                         // the strip-not-clear law (beta43): a resolved-dark
                         // native site pulls Bolt's own paint, never the
                         // page's scheme.
@@ -4908,12 +5000,26 @@ public class BrowserActivity extends AppCompatActivity {
                         }
                         com.bolt.browser.util.Diag.log(getApplicationContext(),
                                 "dark native-apply " + host
-                                        + " src=" + (src == null ? "" : src));
+                                        + " src=" + (src == null ? "" : src)
+                                        + " isDarkNow=1");
                     } else if (siteDarkNow(host)) {
                         // v1.4.37-beta31 (P3) — the live-state guard (a leg
                         // armed before the toggle must never outrun the
                         // user's hand).
                         darkInvertNow(w, host);
+                        com.bolt.browser.util.Diag.log(getApplicationContext(),
+                                "dark force-apply " + host
+                                        + " src=" + (src == null ? "" : src)
+                                        + " isDarkNow=0");
+                    } else {
+                        // v1.4.37-beta46 — the resolved-light race guard
+                        // (the brief's if-resolved-light-clear): the leg was
+                        // armed for a dark-resolved page and the user pulled
+                        // dark OFF inside the probe round trip — the OFF
+                        // leg's own clear already ran; this is the
+                        // belt-and-braces half on the late side of the race.
+                        w.evaluateJavascript(
+                                MediaHook.darkClearJs(), null);
                     }
                 } catch (Throwable ignored) {}
             });
@@ -5308,7 +5414,14 @@ public class BrowserActivity extends AppCompatActivity {
                             // AT FIRE TIME — an armed leg never outruns the
                             // user's hand.
                             if (!siteDarkNow(fhost)) return;
-                            fw.evaluateJavascript(MediaHook.darkProbeJs(), r -> {
+                            // v1.4.37-beta46 (P1) — the heal re-probe is
+                            // darkIsNowJs (the presence-vs-paint law): a
+                            // stale TRUE verdict must be healable by the
+                            // page's CURRENT PAINT — under the old probe a
+                            // capability-but-light page (the cricinfo class)
+                            // kept answering dark and the wrong verdict was
+                            // UNHEALABLE at this leg.
+                            fw.evaluateJavascript(MediaHook.darkIsNowJs(), r -> {
                                 try {
                                     boolean nowDark = "1".equals(
                                             r == null ? "0" : r.replace("\"", ""));
@@ -5363,7 +5476,18 @@ public class BrowserActivity extends AppCompatActivity {
             } catch (Throwable ignored) {}
             Tab t = tabOf(view);
             if (t != null) t.darkPassUrl = url;
-            view.evaluateJavascript(MediaHook.darkProbeJs(), res -> {
+            // v1.4.37-beta46 (P1) — the commit probe is darkIsNowJs now
+            // (the presence-vs-paint law): the verdict the cache stores —
+            // and the strip-vs-invert decision it drives — reads the
+            // page's CURRENT effective paint, never its declared dark
+            // capability (the beta45 cricinfo corpse: the capability family
+            // answered native-dark for a light-painting site at this exact
+            // door — `dark native-site www.cricinfo.com` over a still-light
+            // page — and the verdict cached TRUE kept every later document
+            // on the strip-hold). A light-painting page inverts now and its
+            // verdict reads FALSE (the doc-start seed law then paints it
+            // dark at first frame on every later document).
+            view.evaluateJavascript(MediaHook.darkIsNowJs(), res -> {
                 try {
                     boolean nativeDark = "1".equals(
                             res == null ? "0" : res.replace("\"", ""));
@@ -5385,11 +5509,15 @@ public class BrowserActivity extends AppCompatActivity {
                         view.evaluateJavascript(
                                 MediaHook.darkStripJs(), null);
                         com.bolt.browser.util.Diag.log(getApplicationContext(),
-                                "dark native-site " + host);
+                                "dark native-site " + host
+                                        + " isDarkNow=1");
                     } else {
                         // v1.4.18 — LIGHT AT COMMIT = INVERT NOW (the
                         // ask-first hold died here; see the method doc)
                         darkInvertNow(view, host);
+                        com.bolt.browser.util.Diag.log(getApplicationContext(),
+                                "dark force-apply " + host
+                                        + " src=commit isDarkNow=0");
                     }
                 } catch (Throwable ignored) {}
             });

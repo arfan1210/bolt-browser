@@ -1915,9 +1915,14 @@ public class MediaHook {
     }
 
     public static String darkSpaProbeJs() {
+        // v1.4.37-beta46 (P1) — the inner probe is darkIsNowJs now (the
+        // presence-vs-paint law): a SPA route re-decides by the page's
+        // CURRENT paint, not its declared capability — the cricinfo class
+        // (capability dark, paint light) must re-force on a light route,
+        // never ride the native hold.
         return "(function(){try{"
                 + "if(document.getElementById('bolt-darkcss'))return 'skip';"
-                + "return " + darkProbeJs() + ";"
+                + "return " + darkIsNowJs() + ";"
                 + "}catch(e){return 'skip'}})()";
     }
 
@@ -2085,6 +2090,89 @@ public class MediaHook {
                 + "if(a2<1)a2=1;area+=a2;n2++;"
                 + "if(bl<0.16){dark++;darkA+=a2;}}catch(x){}}"
                 + "if(area>0&&n2>=4&&darkA*2>=area)return '1';}}catch(x){}"
+                + "return '0';}catch(e){return '0'}})()";
+    }
+
+    /** v1.4.37-beta46 (P1) — THE IS-DARK-NOW PROBE (the cricinfo
+     *  per-site-dark corpse; the brief's presence-vs-paint diagnosis,
+     *  CONFIRMED LIVE with an instrumented run on the anonymous-github
+     *  class: a page that PAINTS WHITE while carrying dark CAPABILITY
+     *  signals read native-dark under darkProbeJs — html bg
+     *  rgb(255,255,255), meta theme-color #1e2327 (lum 0.134, under
+     *  the 0.16 dark bar) — so signal (3) fired on a white page and
+     *  Bolt stripped its own paint, leaving the resolved-dark site
+     *  LIGHT. THE LAW: the PAINT signals lead and a painted LIGHT
+     *  canvas VETOES every capability signal — an opaque html/body
+     *  background at >= 0.16 luminance is the page saying it paints
+     *  light, and no declaration may override that. The capability
+     *  family (the computed color-scheme first token, the meta
+     *  theme-color, the html theme attributes) still speaks ONLY on
+     *  transparent grounds — the color-scheme canvas law: a
+     *  color-scheme: dark page with transparent backgrounds really
+     *  does paint a dark canvas (the v1.3.87 white-flash class must
+     *  not return; the live probe matrix holds it at 1). Signals, in
+     *  order: (1) html/body opaque dark bg; (5) the light-text-over-
+     *  dark-ground test; (6) the area-weighted element sampling; then
+     *  THE VETO; then (2)(3)(4) on transparent grounds only. The
+     *  inversion sheet is a root CSS filter and the walk never writes
+     *  backgroundColor, so computed backgrounds stay the page's OWN
+     *  paint even under Bolt's force — the late-flip re-check stays
+     *  honest (verified live: a light page under the exact bolt-darkcss
+     *  sheet still reads 0, a dark page under it still reads 1). */
+    public static String darkIsNowJs() {
+        return "(function(){try{"
+                + "function lumOf(c){try{if(!c||c==='transparent')return null;"
+                + "if(c.charAt(0)==='#'){var h=c.slice(1);"
+                + "if(h.length===3)h=h.charAt(0)+h.charAt(0)+h.charAt(1)+h.charAt(1)+h.charAt(2)+h.charAt(2);"
+                + "if(h.length===6&&!/[^0-9a-f]/i.test(h))"
+                + "return (0.2126*parseInt(h.slice(0,2),16)+0.7152*parseInt(h.slice(2,4),16)"
+                + "+0.0722*parseInt(h.slice(4,6),16))/255;return null;}"
+                + "var m=c.match(/rgba?\\(([\\d.]+)[,\\s]+([\\d.]+)[,\\s]+([\\d.]+)(?:[,/\\s]+([\\d.]+))?\\)/);"
+                + "if(!m)return null;var a=m.length>4?parseFloat(m[4]):1;if(a<0.35)return null;"
+                + "return (0.2126*parseFloat(m[1])+0.7152*parseFloat(m[2])+0.0722*parseFloat(m[3]))/255;}catch(e){return null}}"
+                // (1) html then body computed background — the PAINT lead
+                + "var els=[document.documentElement,document.body];"
+                + "var bodyBg=null,painted=false;"
+                + "for(var i=0;i<els.length;i++){try{if(!els[i])continue;"
+                + "var l=lumOf(getComputedStyle(els[i]).backgroundColor);"
+                + "if(l!==null){if(l<0.16)return '1';"
+                + "if(bodyBg===null)bodyBg=l;painted=true;}}catch(x){}}"
+                // (5) the text test: light text over a dark-ish ground
+                + "try{if(document.body){"
+                + "var t=lumOf(getComputedStyle(document.body).color);"
+                + "if(t!==null&&t>=0.55&&(bodyBg!==null&&bodyBg<=0.35))return '1';}}catch(x){}"
+                // (6) element sampling, area-weighted (the beta24 law)
+                + "try{if(document.body){var all=document.body.querySelectorAll('*');"
+                + "var dark=0,area=0,n2=0,darkA=0;"
+                + "for(var j=0;j<all.length&&n2<80;j++){var e2=all[j];"
+                + "try{var r2=e2.getBoundingClientRect();"
+                + "if(r2.width<50||r2.height<20)continue;"
+                + "var bl=lumOf(getComputedStyle(e2).backgroundColor);"
+                + "if(bl===null)continue;"
+                + "var a2=Math.round(r2.width*r2.height);"
+                + "if(a2<1)a2=1;area+=a2;n2++;"
+                + "if(bl<0.16){dark++;darkA+=a2;}}catch(x){}}"
+                + "if(area>0&&n2>=4&&darkA*2>=area)return '1';}}catch(x){}}"
+                // THE VETO: a painted LIGHT canvas silences the whole
+                // capability family — presence never overrides paint
+                + "if(painted&&bodyBg!==null&&bodyBg>=0.16)return '0';"
+                // (2) color-scheme: dark, first token — transparent
+                // grounds only now (the canvas law)
+                + "try{var sch=getComputedStyle(document.documentElement).colorScheme||'';"
+                + "if(/^\\s*dark\\b/i.test(sch))return '1';}catch(x){}"
+                // (3) meta theme-color — the anonymous-github misfire
+                // class; the veto above is what keeps it honest
+                + "try{var mt=document.querySelector('meta[name=\"theme-color\"]');"
+                + "if(mt){var c=mt.getAttribute('content');var l2=lumOf(c);"
+                + "if(l2!==null&&l2<0.16)return '1';}}catch(x){}"
+                // (4) theme attributes on html (the YouTube/Reddit/X family)
+                + "try{var h=document.documentElement;"
+                + "var attrs=['data-theme','data-mode','data-color-mode','data-theme-mode','color-scheme'];"
+                + "for(var a2=0;a2<attrs.length;a2++){var v=h.getAttribute(attrs[a2])||'';"
+                + "if(/(^|[^a-z])dark([^a-z]|$)/i.test(v))return '1';}"
+                + "if(h.hasAttribute('dark'))return '1';"
+                + "var hc=(h.className||'')+' '+(h.getAttribute('data-color-mode')||'');"
+                + "if(/(^|\\s)(dark|theme-dark|dark-mode|night|nightmode)(\\s|$)/i.test(hc))return '1';}catch(x){}"
                 + "return '0';}catch(e){return '0'}})()";
     }
 
