@@ -1455,6 +1455,37 @@ python3 scripts/test_v1463.py || { echo "ERROR: beta43 gate failed"; exit 1; }
 # legs: RED on the beta43 tree S2/S3/S4, GREEN here) is the
 # RED->GREEN instrument, run by the gate's section C.
 python3 scripts/test_v1464.py || { echo "ERROR: beta44 gate failed"; exit 1; }
+
+# ---- 1z-105. v1.4.37-beta45 gate: THE THEME-STATE ROUND (three precise
+# fixes; beta43/44 must NOT regress — renderer tracks the site, the
+# dhakatribune thumbs stay correct). FIX 1 — follow-system always light
+# (confirmed on the live tree): Prefs.isDark() theme==2 compared the
+# stored bit with ==1 while onCreate fed setUiMode the RAW masked value
+# (0x20 night / 0x10 day) — never 1 — so Follow system resolved light for
+# every system state. THE LAW: setUiMode normalizes at the boundary; the
+# bit re-reads at onResume (before the re-theme hash) and the
+# manifest-handled uiMode door (onConfigurationChanged — new) rides the
+# same posted recreate channel: a live system dark/light flip applies
+# without a restart. The RED->GREEN instrument: PrefsFollowSystemTest
+# (Robolectric — the raw-mask leg fails on the beta44 tree). FIX 2 —
+# cricinfo dark "not staying" (the 12-17 field log's toggle storms): the
+# site-toggle ON leg and the sweep's dark-ON half called darkInvertNow
+# UNCONDITIONALLY — the scheme assert they run first had already let the
+# native-dark site paint its own dark, and the sheet+walk stacked Bolt's
+# inversion on top = the double-inverted LIGHT page for the 2.5 s window.
+# THE LAW: darkApplyOrHold probes first — a page already painting itself
+# dark rides the strip-hold (sheet=0, no walk, the verdict WRITTEN
+# native-dark, named in the diag "dark native-apply <host> src="); the
+# audit read-back moves INSIDE the probe callback AFTER the strip so the
+# audit line proves the post-decision state (sheet=0 walk=0) and grows
+# the renderer segment (r=/stub=). The strip-not-clear discipline
+# (beta43) is unchanged — the disagreement with the brief's darkClearJs
+# ask is on the record in HANDBACK.md. FIX 3 — the light-mode "Normal"
+# chip invisible: the Volt chip branch hardcoded the dark half (the
+# white wash pill + the dark text constants) — white-on-white in light
+# mode. THE LAW: the live tokens (the polarity-flipping wash +
+# ZenTokens.textPrimary/textSecondary).
+python3 scripts/test_v1465.py || { echo "ERROR: beta45 gate failed"; exit 1; }
 mark gates
 fi
 
