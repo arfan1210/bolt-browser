@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1445.py — the v1.4.37-beta25 gate (THE ORPHANED-WRAP REPAIR +
-THE README SPLIT; versionCode 192 / versionName "1.4.37-beta45").
+THE README SPLIT; versionCode 193 / versionName "1.4.37-beta46").
 The maintainer's round asks:
 
   A  P1 — THE ORPHANED-WRAP REPAIR (the field: "the adding website to
@@ -34,7 +34,7 @@ The maintainer's round asks:
      gates re-pointed with the dated note; test_v1443's front-page
      `@match` pin keeps reading README.md.
 
-  C  THE VERSION + ABOUT PINS — versionCode 192 / versionName
+  C  THE VERSION + ABOUT PINS — versionCode 193 / versionName
      "1.4.37-beta25", the About slide's beta25 entry at [0] (the
      beta24 entry stays: its round IS in this APK, folded — beta24's
      commit landed, its release did not).
@@ -143,9 +143,9 @@ need('need("`@match`" in read("README.md")' in v1443,
 print()
 print("C. THE VERSION + ABOUT PINS")
 print("-" * 72)
-need("versionCode 192" in GRADLE, 'versionCode 192 (app/build.gradle)')
-need('versionName "1.4.37-beta45"' in GRADLE,
-     'versionName "1.4.37-beta45" (app/build.gradle)')
+need("versionCode 193" in GRADLE, 'versionCode 193 (app/build.gradle)')
+need('versionName "1.4.37-beta46"' in GRADLE,
+     'versionName "1.4.37-beta46" (app/build.gradle)')
 need("1.4.37-beta25|" in STR,
      "the About changelog carries the beta25 entry at [0]")
 need("1.4.37-beta24|" in STR,
@@ -169,4 +169,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("ALL PASS — v1.4.37-beta45")
+print("ALL PASS — v1.4.37-beta46")

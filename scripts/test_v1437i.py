@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_v1437i.py — the v1.4.37-beta8 gate (GEMINI'S DECLUTTER + MOTION
 round). Pins Gemini's second audit of the beta7 tree on top of the ELECTRIC
-ZEN round (versionCode 192 / versionName "1.4.37-beta45"; the beta8
+ZEN round (versionCode 193 / versionName "1.4.37-beta46"; the beta8
 PRE-RELEASE on BOTH repos, /latest keeps serving 150/1.4.36):
 
   A  THE BOTTOM BAR RE-SHAPE: the inline tab strip RETIRED (no tab_strip in
@@ -41,7 +41,7 @@ PRE-RELEASE on BOTH repos, /latest keeps serving 150/1.4.36):
   F  THE STOCK-DIALOG RETIREMENT: ZERO AlertDialog.Builder across the
      audited surfaces; the shared ZEN doors (askSheet / inputSheet /
      noticeSheet / showFormSheet with the FormSave gate)
-  G  VERSION PINS: 192 / 1.4.37-beta45-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25 + the CHANGELOG section
+  G  VERSION PINS: 193 / 1.4.37-beta46-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25 + the CHANGELOG section
 """
 import os
 import re
@@ -287,9 +287,9 @@ need("interface FormSave { boolean save(); }" in UI
 
 # ---------------------------------------------------------------- G
 section("G. VERSION PINS")
-need("versionCode 192" in GRADLE, "versionCode 192")
-need('versionName "1.4.37-beta45"' in GRADLE, 'versionName "1.4.37-beta45"')
-need(re.search(r"## \[1\.4\.37-beta45\]", CHANGELOG) is not None,
+need("versionCode 193" in GRADLE, "versionCode 193")
+need('versionName "1.4.37-beta46"' in GRADLE, 'versionName "1.4.37-beta46"')
+need(re.search(r"## \[1\.4\.37-beta46\]", CHANGELOG) is not None,
      "the CHANGELOG carries the beta8 section")
 need(re.search(r"## \[1\.4\.37-beta[7]\]", CHANGELOG) is not None,
      "the beta7 section survives as history (the pre-release stays live)")  # the [7] class (not the literal 'beta7') keeps the escaped-form sweep from re-pinning THIS history pin — dated 2026-12-10

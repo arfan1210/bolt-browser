@@ -1486,6 +1486,23 @@ python3 scripts/test_v1464.py || { echo "ERROR: beta44 gate failed"; exit 1; }
 # mode. THE LAW: the live tokens (the polarity-flipping wash +
 # ZenTokens.textPrimary/textSecondary).
 python3 scripts/test_v1465.py || { echo "ERROR: beta45 gate failed"; exit 1; }
+
+# ---- 107. v1.4.37-beta46 gate — THE PRESENCE-vs-PAINT ROUND ----
+# ONE BUG: cricinfo per-site-dark stays light — beta45's doors probed
+# with darkProbeJs whose capability family (color-scheme, meta
+# theme-color, theme attrs) reports a site HAS a dark variant, not that
+# it paints dark NOW; cricinfo declares the capability but defaults
+# light, so native-apply stripped Bolt's paint off a still-light page.
+# THE FIX: darkIsNowJs (paint signals lead; a painted LIGHT canvas
+# VETOES every capability signal; the capability family speaks only on
+# transparent grounds — the color-scheme canvas law) decides at the
+# doors (native-apply/force-apply isDarkNow=), the late-flip (the
+# force-hold line + the false-verdict write), the commit door (the
+# native-site/force-apply read-backs), the cache-heal and the SPA
+# re-probe. THE CRASH GUARD: the config-recreate door can never loop
+# (hash-before-recreate + the pending flag + the door's own diag line)
+# and the pressure cap/UNCAUGHT/rendererGone wiring keeps its laws.
+python3 scripts/test_v1466.py || { echo "ERROR: beta46 gate failed"; exit 1; }
 mark gates
 fi
 

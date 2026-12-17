@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1465.py — the v1.4.37-beta45 gate (THE THEME-STATE ROUND;
-versionCode 192 / versionName "1.4.37-beta45").
+versionCode 193 / versionName "1.4.37-beta46").
 ONE COHERENT BUG: theme-state correctness, three precise fixes (none may
 regress beta43/44 — renderer tracks the site; dhakatribune thumbs stay
 correct).
@@ -87,7 +87,7 @@ need(res.find("prefs.setUiMode(getResources().getConfiguration().uiMode")
         < res.find("int nowHash = Fx.accent(this)"),
     "the refresh rides BEFORE the themeHash comparison (the recreate "
     "channel applies a flip that landed while backgrounded)")
-cfg = seg(BA, "public void onConfigurationChanged", 2400)
+cfg = seg(BA, "public void onConfigurationChanged", 3400)  # v1.4.37-beta46 re-point (2026-12-17): the crash-guard round's loop-law comments pushed the pinned legs past the old edge — the LAW is unchanged (posted recreate, never mid-dispatch)
 need("onConfigurationChanged" in BA
      and "newConfig.uiMode" in cfg
      and "prefs.setUiMode(mask);" in cfg,
@@ -106,7 +106,8 @@ print("B. FIX 2 — THE NATIVE-DARK-AWARE APPLY (the toggle/sweep doors)")
 need("protected void darkApplyOrHold(final WebView w, final String host, final String src)" in BA,
     "the shared native-dark-aware apply door exists")
 hold = seg(BA, "protected void darkApplyOrHold", 2600)
-need("boolean nativeDark = \"1\".equals(" in hold
+need(("boolean nativeDark = \"1\".equals(" in hold  # v1.4.37-beta46 re-point (2026-12-17): the door decides by darkIsNowJs now (the presence-vs-paint law); the variable reads nowDark
+     or "boolean nowDark = \"1\".equals(" in hold)
      and "MediaHook.darkStripJs()" in hold
      and "darkVerdictCache.put(" in hold,
     "the hold probes first — a page already painting itself dark rides "
@@ -125,7 +126,7 @@ need('darkApplyOrHold(t.web, th, "site-toggle")' in tog,
 sweep = seg(BA, "protected void sweepWebPrefsAll()", 5200)
 need('darkApplyOrHold(t.web, host, "sweep")' in sweep,
     "the web-pref sweep's dark-ON half rides the same law")
-flip = seg(BA, "w.evaluateJavascript(MediaHook.darkProbeJs(), res2 -> {", 7400)
+flip = seg(BA, "w.evaluateJavascript(MediaHook.darkIsNowJs(), res2 -> {", 10000)  # v1.4.37-beta46 re-point: the force-hold else-branch grew the window past 7400 — the ordering LAW is unchanged  # v1.4.37-beta46 re-point (2026-12-17): the late-flip re-check calls darkIsNowJs now (the presence-vs-paint law) — the ordering law it pins is unchanged
 need(flip.find("MediaHook.darkStripJs()") < flip.find("darkAuditJs()")
      and flip.find("darkAuditJs()") < flip.find("darkCountJs()"),
     "the audit read-back rides INSIDE the probe callback AFTER the strip "
@@ -202,8 +203,8 @@ need("window.__boltMM" not in seg(MH, "public static String darkStripJs()", 4200
     "restore NEVER rides the dark-side hold)")
 
 print("E. THE VERSION PINS")
-need("versionCode 192" in GRADLE, "versionCode 192")
-need('versionName "1.4.37-beta45"' in GRADLE, 'versionName "1.4.37-beta45"')
+need("versionCode 193" in GRADLE, "versionCode 193")
+need('versionName "1.4.37-beta46"' in GRADLE, 'versionName "1.4.37-beta46"')
 need("<item>1.4.37-beta45|" in STRINGS
      and STRINGS.index("1.4.37-beta45|") < STRINGS.index("1.4.37-beta44|"),
      "the About changelog carries the beta45 entry at [0]")
