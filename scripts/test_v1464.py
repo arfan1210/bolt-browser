@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1464.py — the v1.4.37-beta44 gate (THE DARK-ENGINE POLISH ROUND;
-versionCode 191 / versionName "1.4.37-beta44").
+versionCode 192 / versionName "1.4.37-beta45").
 ONE COHERENT BUG: dark-engine correctness, two regressions of the
 beta43 win (which itself must NOT regress — cricinfo renderer=1 stays
 the stable form):
@@ -137,9 +137,9 @@ for door in ("site-toggle", "sweep", "docstart", "commit"):
     need('assertWebScheme(t.web, t.url, "%s")' % door in BA
          or 'assertWebScheme(view, url, "%s")' % door in BA,
          "the four assert doors keep the %s leg" % door)
-need(BA.count("MediaHook.darkStripJs()") == 4,
-     "the FOUR dark-side branches keep the strip (native-site, "
-     "spa-native, cache-native, late-flip)")
+need(BA.count("MediaHook.darkStripJs()") == 5,
+     "the FIVE dark-side branches keep the strip (native-site, "
+     "spa-native, cache-native, late-flip + the beta45 native-apply hold)")  # v1.4.37-beta45 re-point (2026-12-17): the count grew 4->5 (the FIX 2 native-dark-aware apply door — darkApplyOrHold — added the fifth strip; the LAW is unchanged, every dark-resolved branch pulls Bolt's own paint only)
 need(BA.count("MediaHook.darkClearJs()") >= 5,
      "the full clear stays on the light-resolved legs")
 ds = seg(MH, "public static String darkSchemeJs()", 2600)
@@ -160,8 +160,8 @@ need("class SchemeThemeTest" in SMT
      "the beta43 Robolectric probe survives the round")
 
 print("E. THE VERSION PINS")
-need("versionCode 191" in GRADLE, "versionCode 191")
-need('versionName "1.4.37-beta44"' in GRADLE, 'versionName "1.4.37-beta44"')
+need("versionCode 192" in GRADLE, "versionCode 192")
+need('versionName "1.4.37-beta45"' in GRADLE, 'versionName "1.4.37-beta45"')
 need("<item>1.4.37-beta44|" in STRINGS
      and STRINGS.index("1.4.37-beta44|") < STRINGS.index("1.4.37-beta43|"),
      "the About changelog carries the beta44 entry at [0]")
