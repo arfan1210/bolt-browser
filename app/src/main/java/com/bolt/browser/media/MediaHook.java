@@ -3339,14 +3339,27 @@ public class MediaHook {
      *  the class-only leftover shape). (single-quoted JS only — the
      *  extractor law) */
     public static String darkAuditJs() {
+        // v1.4.37-beta45 (FIX 2) — the audit grows the RENDERER segment
+        // (r=/stub=): the same stub-aware readback the theme-commit line
+        // carries — the ORIGINAL matchMedia the stub saved
+        // (window.__boltMM) when armed, the live matchMedia otherwise —
+        // so the ONE audit line after a native-dark strip reads
+        // sheet=0 walk=0 r=1 stub=0, the round's whole acceptance proof
+        // (the renderer held its night scheme AND Bolt's paint is gone).
         return "(function(){try{"
                 + "var q=function(c){try{return document.querySelectorAll('.'+c).length;}catch(e){return 0}};"
+                + "var stub=(typeof window.__boltMM==='function')?1:0;"
+                + "var mm=stub?window.__boltMM:window.matchMedia;"
+                + "var r='?';try{r=(typeof mm==='function')"
+                + "&&mm.call(window,'(prefers-color-scheme: dark)').matches?'1':'0';"
+                + "}catch(e){r='?'}"
                 + "return 'sheet='+(document.getElementById('bolt-darkcss')?1:0)"
                 + "+' fix='+(document.getElementById('bolt-darkfix')?1:0)"
                 + "+' walk='+(window.__boltDKrun?1:0)"
                 + "+' seed='+(window.__boltDkPre?1:0)"
                 + "+' dk='+q('__boltDK')+' ni='+q('__boltNI')+' ic='+q('__boltIC')"
-                + "+' mc='+q('__boltMC')+' sv='+q('__boltSV');"
+                + "+' mc='+q('__boltMC')+' sv='+q('__boltSV')"
+                + "+' r='+r+' stub='+stub;"
                 + "}catch(e){return 'err'}})()";
     }
 

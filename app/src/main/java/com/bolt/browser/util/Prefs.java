@@ -293,7 +293,24 @@ public class Prefs {
         return t == 1;
     }
     private int cResNight = -1;
-    public void setUiMode(int ui) { cResNight = ui; }
+    /** v1.4.37-beta45 (FIX 1) — THE NIGHT-BIT LAW (the follow-system
+     *  corpse's root, confirmed on the live tree): setUiMode used to
+     *  store the RAW masked value (uiMode & UI_MODE_NIGHT_MASK = 0x20
+     *  night / 0x10 day), so isDark()'s follow-system read (nm == 1)
+     *  could NEVER be true — "Follow system" resolved LIGHT for every
+     *  system state on every device (the field report: the appearance
+     *  setting does not follow the system theme). THE FIX: the setter
+     *  NORMALIZES at the boundary — the raw night mask (0x20), the raw
+     *  day mask (0x10) and an already-normalized 1/0 all land as 0/1 —
+     *  so the isDark() comparison finally reads what the caller meant.
+     *  The refresh legs (the live flip) ride BrowserActivity: the bit
+     *  re-reads at onResume AND onConfigurationChanged, so a system
+     *  dark/light flip applies without a restart. */
+    public void setUiMode(int ui) {
+        cResNight = (ui == 1
+                || ui == android.content.res.Configuration.UI_MODE_NIGHT_YES)
+                ? 1 : 0;
+    }
     private int cResNight() { return cResNight; }
 
     /** v1.3.35 accent modes: -1 = Auto (each skin's signature accent), -2 =

@@ -1283,6 +1283,19 @@ public class BrowserActivity extends AppCompatActivity {
         internalLaunch = false;
         // re-apply theme if changed in settings (v1.3.33: skin too;
         // v1.3.37: + skinGen for layout-level changes)
+        // v1.4.37-beta45 (FIX 1) — THE NIGHT-BIT REFRESH: the bit was
+        // only ever read at onCreate, so a system dark/light flip that
+        // happened while this screen was backgrounded kept the STALE
+        // bit through every later resume — the follow-system mode never
+        // saw the flip until a full relaunch. The bit re-reads HERE,
+        // BEFORE the re-theme channel's hash comparison, so the
+        // existing recreate channel below applies the flip live (the
+        // themeHash mismatch -> recreate, the same channel a settings
+        // flip rides).
+        try {
+            prefs.setUiMode(getResources().getConfiguration().uiMode
+                    & android.content.res.Configuration.UI_MODE_NIGHT_MASK);
+        } catch (Throwable ignored) {}
         int nowHash = Fx.accent(this) + (prefs.isDark() ? 1 : 0) * 100000 + prefs.skin() * 10000000;
         if (nowHash != themeHash || Fx.skinGen != seenGen) {
             seenGen = Fx.skinGen;
@@ -1475,6 +1488,41 @@ public class BrowserActivity extends AppCompatActivity {
             return;
         }
         showTab(tm.active);
+    }
+
+    @Override
+    public void onConfigurationChanged(@NonNull android.content.res.Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        // v1.4.37-beta45 (FIX 1) — THE LIVE FLIP DOOR: the manifest HANDLES
+        // uiMode here (no auto-recreate on a system dark/light flip), and
+        // no leg ever read this door — a flip while the browser was
+        // foregrounded changed nothing until a relaunch (the follow-system
+        // corpse's live half). THE LAW: the door refreshes the night bit
+        // (normalized by Prefs.setUiMode since this round) and rides the
+        // SAME re-theme channel the resume comparison uses — the posted
+        // recreate (never mid-dispatch) applies the resolved flip live,
+        // no restart. Only the uiMode-relevant leg fires the channel:
+        // the orientation/screenSize legs this door also carries keep
+        // their own stock handling (super first, nothing extra).
+        try {
+            int mask = newConfig.uiMode
+                    & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
+            prefs.setUiMode(mask);
+            int nowHash = Fx.accent(this)
+                    + (prefs.isDark() ? 1 : 0) * 100000
+                    + prefs.skin() * 10000000;
+            if (nowHash != themeHash) {
+                final int fh = nowHash;
+                try {
+                    ui.post(() -> {
+                        try {
+                            themeHash = fh;
+                            recreate();
+                        } catch (Throwable ignored) {}
+                    });
+                } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {}
     }
 
     @Override
@@ -4474,7 +4522,21 @@ public class BrowserActivity extends AppCompatActivity {
                         // own dark then rides its own CSS/JS instead of
                         // Bolt's inversion).
                         assertWebScheme(t.web, t.url, "site-toggle");
-                        if (on) darkInvertNow(t.web, th);
+                        // v1.4.37-beta45 (FIX 2) — THE TOGGLE-ON DOOR GOES
+                        // NATIVE-DARK-AWARE (the cricinfo "dark mode not
+                        // staying" corpse's own door in the 12-17 field log:
+                        // every toggle-ON ran darkInvertNow UNCONDITIONALLY —
+                        // the renderer swap the line above just performed had
+                        // ALREADY let the site paint its own dark, and the
+                        // sheet+walk stacked Bolt's inversion on top of it =
+                        // the double-inverted LIGHT page for the whole 2.5 s
+                        // window until the late-flip stripped it; the user
+                        // saw dark -> light -> dark on every toggle). THE
+                        // LAW: the door probes first — a page that already
+                        // paints itself dark rides the strip-hold (sheet=0,
+                        // no walk, verdict healed native-dark, named in the
+                        // diag); only an honestly-light page inverts.
+                        if (on) darkApplyOrHold(t.web, th, "site-toggle");
                         else {
                             t.web.evaluateJavascript(
                                     MediaHook.darkClearJs(), null);
@@ -4560,8 +4622,15 @@ public class BrowserActivity extends AppCompatActivity {
                     try {
                         // v1.4.37-beta28 (P4) — the exact-host resolution
                         // (the siteDarkNow law)
+                        // v1.4.37-beta45 (FIX 2) — the sweep's dark-ON half
+                        // rides the SAME native-dark-aware apply the
+                        // site-toggle door gained this round: a native-dark
+                        // tab under a web-pref sweep no longer gets sheet +
+                        // walk + the 2.5 s double-inverted window on every
+                        // Appearance change — the probe decides, the
+                        // native-dark page holds the strip.
                         if (siteDarkNow(host)) {
-                            darkInvertNow(t.web, host);
+                            darkApplyOrHold(t.web, host, "sweep");
                         } else {
                             t.web.evaluateJavascript(
                                     MediaHook.darkClearJs(), null);
@@ -4740,6 +4809,38 @@ public class BrowserActivity extends AppCompatActivity {
                                                 ? " (verdict native-dark)"
                                                 : ""));
                             }
+                            // v1.4.37-beta45 (FIX 2) — THE AUDIT READ-BACK
+                            // MOVES INSIDE THE PROBE'S OWN CALLBACK, AFTER
+                            // the strip above. THE CORPSE it kills (the
+                            // 12-17 field log's audit lines): the audit
+                            // used to be queued from the postDelayed BODY —
+                            // BEFORE the probe's callback fired — so the
+                            // renderer ran it BEFORE the strip (the strip
+                            // was queued from INSIDE the callback, after
+                            // the count/audit legs were already queued):
+                            // every "dark audit ... sheet=1" line right
+                            // after a late-flip was a PRE-strip snapshot,
+                            // the applied-state line could NEVER prove
+                            // sheet=0 — the exact acceptance the round is
+                            // asked to prove (audit sheet=0 walk=0). THE
+                            // LAW: the audit now rides AFTER the decision —
+                            // a native-dark flip logs sheet=0 walk=0 (the
+                            // strip proved), a light hold logs sheet=1
+                            // walk=1 (the inversion kept) — the audit
+                            // becomes the post-decision proof, and the
+                            // census read-back above stays where it is
+                            // (it reads the walk's OWN counts, pre-strip —
+                            // the walk's decision numbers, the census's
+                            // own meaning).
+                            w.evaluateJavascript(MediaHook.darkAuditJs(), res4 -> {
+                                try {
+                                    String a = res4 == null ? "" : res4.replace("\"", "");
+                                    if (!a.isEmpty()) {
+                                        com.bolt.browser.util.Diag.log(getApplicationContext(),
+                                                "dark audit " + host + " " + a);
+                                    }
+                                } catch (Throwable ignored) {}
+                            });
                         } catch (Throwable ignored) {}
                     });
                     // v1.4.23 — THE SMALL-ICON CENSUS (the round-4 evidence):
@@ -4762,21 +4863,60 @@ public class BrowserActivity extends AppCompatActivity {
                             }
                         } catch (Throwable ignored) {}
                     });
-                    // v1.4.37-beta31 (P8) — THE DARK AUDIT read-back rides
-                    // the same 2.5 s leg: sheet/fix/walk/seed + the live
-                    // class counts (the applied-state truth for the next
-                    // "dark looks wrong" report).
-                    w.evaluateJavascript(MediaHook.darkAuditJs(), res4 -> {
-                        try {
-                            String a = res4 == null ? "" : res4.replace("\"", "");
-                            if (!a.isEmpty()) {
-                                com.bolt.browser.util.Diag.log(getApplicationContext(),
-                                        "dark audit " + host + " " + a);
-                            }
-                        } catch (Throwable ignored) {}
-                    });
                 } catch (Throwable ignored) {}
             }, 2500);
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta45 (FIX 2) — THE NATIVE-DARK-AWARE APPLY (the manual
+     *  doors' shared law: the per-site toggle's ON leg + the web-pref
+     *  sweep's dark-ON half). THE CORPSE (the 12-17 field log, the
+     *  cricinfo toggle storms at 13:15:05 and 13:16:19): both doors
+     *  called darkInvertNow UNCONDITIONALLY — the scheme assert they run
+     *  FIRST swaps the renderer to night, the site paints its OWN dark
+     *  through it, and the sheet+walk stacked Bolt's inversion ON TOP:
+     *  the double-inverted page reads LIGHT for the full 2.5 s window
+     *  until the late-flip strips it ("dark mode not staying" — dark,
+     *  then light, then dark again, on every toggle). THE LAW: probe
+     *  FIRST, then apply what the page actually is — a page that
+     *  already paints itself dark rides the strip-hold (sheet=0, no
+     *  walk, renderer untouched at 1, the verdict WRITTEN native-dark
+     *  so the next document inherits the hold) and the diag names the
+     *  door; an honestly-light page inverts (darkInvertNow, its own
+     *  late-flip as the standing safety net). The probe is the same
+     *  honest chain the commit pass trusts; the sheet's CSS filters
+     *  never change computed styles, so the probe reads the page's OWN
+     *  state even under a leftover inversion. Live-state guarded at
+     *  fire time (an OFF toggle inside the probe's round trip never
+     *  inverts). */
+    protected void darkApplyOrHold(final WebView w, final String host, final String src) {
+        try {
+            w.evaluateJavascript(MediaHook.darkProbeJs(), res -> {
+                try {
+                    boolean nativeDark = "1".equals(
+                            res == null ? "0" : res.replace("\"", ""));
+                    if (nativeDark) {
+                        // the strip-not-clear law (beta43): a resolved-dark
+                        // native site pulls Bolt's own paint, never the
+                        // page's scheme.
+                        w.evaluateJavascript(
+                                MediaHook.darkStripJs(), null);
+                        synchronized (darkVerdictCache) {
+                            darkVerdictCache.put(
+                                    darkCacheKey(host,
+                                            Fx.baseDomain(host)), true);
+                        }
+                        com.bolt.browser.util.Diag.log(getApplicationContext(),
+                                "dark native-apply " + host
+                                        + " src=" + (src == null ? "" : src));
+                    } else if (siteDarkNow(host)) {
+                        // v1.4.37-beta31 (P3) — the live-state guard (a leg
+                        // armed before the toggle must never outrun the
+                        // user's hand).
+                        darkInvertNow(w, host);
+                    }
+                } catch (Throwable ignored) {}
+            });
         } catch (Throwable ignored) {}
     }
 

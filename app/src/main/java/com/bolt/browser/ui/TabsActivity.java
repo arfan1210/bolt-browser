@@ -3339,17 +3339,31 @@ public class TabsActivity extends AppCompatActivity {
         // v1.4.37-beta6 (WIP 6 P4) — the Volt SpaceChip law (spec PART 5):
         // the active workspace pill is 14% white on the glass, primary text;
         // inactive rides transparent with the secondary text color.
+        // v1.4.37-beta45 (FIX 3) — THE LIVE TOKENS (the "in light mode the
+        // Normal chip does not invert" corpse): this branch hardcoded the
+        // DARK half of the pair — the active pill 0x24FFFFFF (14% WHITE)
+        // plus the VOLT object's dark-mode text constants (they delegate
+        // to the dark text tokens unconditionally) — so in LIGHT mode
+        // the Normal/Workspaces chips painted white-on-white (an invisible
+        // pill, invisible label). THE LAW: the branch reads the LIVE
+        // light/dark tokens — the pill wash flips polarity with the mode
+        // (14% white on the dark glass / 14% black on the light paper,
+        // the hairline law's own polarity), and the labels ride
+        // ZenTokens.textPrimary/textSecondary (the live per-skin family:
+        // dark UI unchanged byte-identical, the private face's dark
+        // resolution keeps its values).
         if (com.bolt.browser.util.Volt.isVolt(this)) {
             if (active) {
                 android.graphics.drawable.GradientDrawable g =
                         new android.graphics.drawable.GradientDrawable();
-                g.setColor(0x24FFFFFF);
+                g.setColor(com.bolt.browser.util.Prefs.get(this).isDark()
+                        ? 0x24FFFFFF : 0x24000000);
                 g.setCornerRadius(Fx.dp(this, 999));
                 seg.setBackground(g);
-                seg.setTextColor(com.bolt.browser.util.Volt.TEXT_PRIMARY);
+                seg.setTextColor(com.bolt.browser.util.ZenTokens.textPrimary(this));
             } else {
                 seg.setBackground(null);
-                seg.setTextColor(com.bolt.browser.util.Volt.TEXT_SECONDARY);
+                seg.setTextColor(com.bolt.browser.util.ZenTokens.textSecondary(this));
             }
             return;
         }
