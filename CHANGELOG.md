@@ -1,5 +1,71 @@
 # Changelog
 
+## [1.4.37-beta45] — 2026-12-17 (THE THEME-STATE ROUND: three precise
+fixes — the follow-system appearance setting always reading light,
+cricinfo's dark "not staying" through the toggle doors, and the
+light-mode Normal chip)
+
+versionCode 192 / "1.4.37-beta45". THE FIELD that armed it (the user's
+own words): "Dhakatribune now loads images properly. Only issues in
+dark mode related are cricinfo dark mode not staying and the follow
+system theme does not follow the system theme properly for dark/light
+mode in the appearance settings. Also in light mode the 'normal' in
+normal tab tab view does not invert properly." Beta43/44 must not
+regress (renderer tracks the site; dhakatribune thumbs correct — the
+12-17 log's own `dark icons www.dhakatribune.com ... mc=5` +
+`dark audit ... mc=5` cross-check reads healthy).
+
+### THE FIELD-RECONCILIATION TABLE (the beta45 brief -> the beta45 tree)
+
+| the brief's item | verdict | the deciding evidence / this round's leg |
+| --- | --- | --- |
+| FIX 1 claim — "Prefs.isDark() theme==2 returns cResNight()==1, but setUiMode stores raw uiMode&UI_MODE_NIGHT_MASK (0x20 night / 0x10 day), so ==1 never true" | CONFIRMED on the live tree BEFORE any edit (the standing review law): BrowserActivity.onCreate line 628-629 feeds setUiMode the raw masked value; isDark()'s follow-system arm compares it to 1 — never true — so Follow system resolved LIGHT for every system state on every device | the code pair itself + the user's report; the corpse leaves NO diag line (a prefs bug has no readback — which is why it survived six beta rounds of dark-engine work) |
+| FIX 1 — "normalize setUiMode to 0/1 (or compare to UI_MODE_NIGHT_YES)" | LANDED as THE NIGHT-BIT LAW: setUiMode NORMALIZES at the boundary (the raw 0x20 mask, the raw 0x10 day mask and an already-normalized 1/0 all land as 0/1); isDark()'s read stays byte-identical | Prefs.java, pinned by test_v1465 section A; the RED->GREEN instrument is PrefsFollowSystemTest (Robolectric: the raw-mask leg FAILS on the beta44 tree, passes here — 4 tests green) |
+| FIX 1 — "Refresh cResNight on onResume + onConfigurationChanged and bump the re-theme channel so a live system flip applies without restart" | LANDED: the bit re-reads at onResume BEFORE the themeHash comparison (a flip that landed while backgrounded rides the existing recreate channel); the manifest HANDLES uiMode (no auto-recreate) and the door was never read — a NEW onConfigurationChanged override refreshes the bit and rides the SAME posted recreate when the resolved darkness flips (the live foreground flip) | BrowserActivity onResume + the new override, pinned by test_v1465 section A (both legs + the before-hash ordering) |
+| FIX 2 claim — "on verdict native-dark the bolt-darkcss ROOT invert sheet is left active (audit sheet=1) and sometimes the walk/seed runs (dk=58), inverting the site's own dark to light" | PARTIALLY REFUTED, with the mechanism re-rooted (the round's disagreement, on the record): the audit lines the brief cited are PRE-STRIP snapshots by QUEUE ORDERING — the strip is queued from INSIDE the probe callback while the count/audit read-backs were already queued from the postDelayed body, so the renderer runs count -> audit -> strip: an audit line right after a late-flip can NEVER show the post-strip state (13:15:08.229 `sheet=1 ... dk=58` and 13:16:22.066 `sheet=1 walk=1 dk=0` are both pre-strip states of pages the strip was about to clean). The doors where the sheet+walk REALLY run wrongly on a native-dark page are the two UNCONDITIONAL invert doors: the site-toggle ON leg (13:15:05.275 -> the 2.5 s double-inverted window -> 13:15:08.213 the late-flip heals it) and the web-pref sweep's dark-ON half | the log's toggle storms (two OFF->ON cycles, each ending in a late-flip) + the code read: applySiteDarkNow's `if (on) darkInvertNow(...)` and sweepWebPrefsAll's dark-ON leg, neither consulting the probe or the verdict |
+| FIX 2 — "For native-dark + resolved-dark + renderer=1: run darkClearJs (remove sheet+pins+stub), SKIP the walk AND the docstart seed, hold renderer=1" | LANDED AS THE NATIVE-DARK-AWARE APPLY (darkApplyOrHold) — with ONE DISAGREEMENT kept on the record: the CLEAR (darkClearJs — which restores the raw matchMedia and deletes the scheme markers) is REFUSED on the dark side as a matter of beta43's strip-not-clear law: under renderer=0 (the torn-page class) the raw matchMedia answers LIGHT and the site reverts seconds later (the beta43 github/cricinfo corpse); under renderer=1 the stub self-disarms (the log's own `stub=0` lines) so the clear would add NOTHING over the strip. The doors now probe first: a page already painting itself dark rides the strip-hold (sheet=0, no walk, the verdict WRITTEN native-dark so the next document inherits the hold); an honestly-light page still inverts | darkApplyOrHold + the two door rewrites (site-toggle ON leg, sweep dark-ON half), pinned by test_v1465 section B; the new diag `dark native-apply <host> src=site-toggle|sweep` names the door |
+| FIX 2 — "Make late-flip/SPA path enforce sheet=0 for native-dark" | LANDED as the AUDIT REORDER + THE RENDERER SEGMENT: the audit read-back moves INSIDE the probe callback, queued AFTER the strip, so the audit line becomes the POST-decision proof — a native-dark flip now logs `dark audit <host> sheet=0 walk=0 ... r=1 stub=0` (the round's exact acceptance shape); the census read-back stays pre-strip (it reads the walk's own decision numbers — the census's own meaning). The audit itself grows the stub-aware renderer readback (`r=`/`stub=`, the theme-commit line's own law) so the ONE line carries sheet+walk+renderer | the queue-ordering analysis + darkAuditJs's new segment, pinned by test_v1465 section B |
+| FIX 3 claim — "the Normal segment chip + normal tab deck must derive colors from the live light/dark tokens, not hardcoded dark" | CONFIRMED on the chip (the deck was already live): TabsActivity's Volt chip branch hardcoded the DARK half — the active pill 0x24FFFFFF (14% WHITE) + the VOLT object's dark-mode text constants (they delegate to the dark text tokens unconditionally) — so light mode painted white text on a white-tinted pill = the "Normal" label invisible; the deck root/cards/segment container already read live state (applyVoltDeck's live ternary, the theme attrs, ZenTokens.card/hairline) | the code read of styleSegment vs applyVoltDeck + the user's report |
+| FIX 3 — "Locate the hardcoded dark in TabsActivity's Normal chip/deck and switch to the live token" | LANDED: the pill wash flips polarity with the mode (14% white on the dark glass / 14% black on the light paper — the hairline law's own polarity) and the labels ride ZenTokens.textPrimary/textSecondary (the live per-skin family: dark UI byte-identical, the private face's dark resolution keeps its values) | TabsActivity.styleSegment, pinned by test_v1465 section C |
+| NO REGRESSION — "beta43/44: renderer tracks site; dhakatribune thumbs correct" | PINNED FROZEN: the beta44 late-flip verdict heal + the inline-counter vision + the mc=/mcl= census; the beta43 strip-not-clear discipline (the matchMedia restore NEVER rides a dark-side branch — now FIVE strips: native-site, spa-native, cache-native, late-flip + the new native-apply hold); the beta41/42 legs; the Save-diagnostics door; the Robolectric suite (now 97 tests with the four new follow-system legs) | test_v1465 section D + the re-pointed v1463/v1464 (the strip count 4->5, the dated re-point pattern); the whole ladder green through the release run |
+
+### THE ROUND'S DISAGREEMENTS WITH THE BRAIN (evidence on the record)
+
+- FIX 2's root ("the sheet is left active on verdict native-dark") is
+  REFUTED by the queue-ordering read: the audit lines after a late-flip
+  run BEFORE the strip (they were queued from the postDelayed body; the
+  strip is queued from inside the probe callback) — they are pre-strip
+  snapshots, not the settled state. The user-visible corpse is real
+  (the 2.5 s double-inverted LIGHT window) but its doors are the two
+  unconditional invert calls (the toggle ON leg + the sweep's dark-ON
+  half), not a leftover sheet. The fix therefore landed at the DOORS
+  (probe-decide), not at the branches the brief named.
+- FIX 2's "run darkClearJs on native-dark" is REFUSED (beta43's
+  strip-not-clear law): the full clear restores the RAW matchMedia —
+  under renderer=0 that hands a LIGHT answer back to the site's own JS
+  and the site reverts (the beta43 github/cricinfo corpse); under
+  renderer=1 the stub self-disarms so the clear is byte-equivalent to
+  the strip. Nothing is gained by the clear anywhere; the risk is real
+  in one state. The strip stays the dark-side law.
+- FIX 2's "SKIP the docstart seed" was ALREADY the law (verified: the
+  seed's own guard fires only for cached-LIGHT verdicts —
+  `dkCached != null && !dkCached`; zero `dark docstart seed` lines in
+  the 12-17 log, and every audit line reads seed=0). The walk
+  likewise never runs on a native-dark verdict (it only runs inside
+  darkInvertNow). The only unconditional doors were the two converted
+  this round.
+
+### THE ROUND'S INSTRUMENT
+
+PrefsFollowSystemTest (Robolectric, 4 tests) — the FIX 1 RED->GREEN
+probe: the raw night-mask leg FAILS on the beta44 tree (the old
+setUiMode stores 0x20, isDark reads light), passes here. FIX 2's
+instrument is the log line itself — the audit after the strip now
+carries `sheet=0 walk=0 r=1 stub=0` (the post-decision proof) and the
+new `dark native-apply <host> src=` line names the doors that used to
+double-invert. FIX 3 is pinned by the gate's live-token legs.
+
+
 Notes for releases published from this repository. Versions before v1.4.10
 were released from the maintainer's earlier private repository — their full
 notes live on the [releases page](https://github.com/arfan1210/bolt-browser-releases/releases).
