@@ -1940,8 +1940,21 @@ public class MediaHook {
      * 'bolt-darkcss' id BEFORE the page's first paint — zero white flash,
      * zero eval roundtrip, dark at first frame. The darkSmartJs walk
      * stays at commit (it needs the DOM); the commit-pass cache branch
-     * re-applies the identical id (idempotent no-op). Unknown hosts keep
-     * the honest commit-time probe — a native-dark site must never be
+     * re-applies the identical id (idempotent no-op).
+     * v1.4.37-beta47 (FIX 3) — THE SEED-FIRST LAW (the brain's brief:
+     * kill the white->invert flash): the seed fires when resolved-dark
+     * AND the verdict is anything but native-dark (cache LIGHT — the
+     * beta29 law — OR cache UNKNOWN, the FIRST visit, OR a per-site
+     * dark override), so the root inversion paints at doc-start and the
+     * exclusion walk refines at commit. The v1.4.17 unknown-host law is
+     * SUPERSEDED on its own terms: the native-dark protection moved
+     * INTO the payload as THE SEED GUARD (see darkPreseedJs) — the
+     * injected script reads the page's own paint at doc-start and SKIPS
+     * the injection on a page that already paints dark (github
+     * logged-in serves html[data-color-scheme=dark]: no seed, no
+     * double-invert flash, whatever the cache says); a page that paints
+     * dark later (the async-dark class) is healed by the standing
+     * late-flip/commit chain exactly as before. Unknown hosts keep — a native-dark site must never be
      * pre-seeded into a white flash (the v1.4.17 law stands).
      */
     public static String darkPreseedJs() {
@@ -1999,7 +2012,60 @@ public class MediaHook {
      *  riding beside the dark sheet (a known-light host with user fixes
      *  gets BOTH sheets before first paint). */
     public static String darkPreseedJs(String fixCss) {
+        // v1.4.37-beta47 (FIX 3) — THE SEED GUARD (the doc-start isDarkNow
+        // law, the same paint-first ladder darkIsNowJs rides, trimmed to the
+        // signals an empty document can answer): the paint lead reads
+        // html/body grounds (document.body may be null at document start —
+        // the html leg alone still speaks), the light-text test rides when
+        // a body exists, THE VETO (a painted LIGHT canvas silences the
+        // capability family — presence never overrides paint, the beta46
+        // law) stands before the transparent-ground family, and the family
+        // (color-scheme first token, the meta theme-color when the head
+        // has parsed it, the html theme attributes) speaks only on
+        // transparent grounds. DARK -> the sheet is NOT injected (a page
+        // already painting dark owns its colors; __boltDkPre=0 names the
+        // skip in the audit) — everything else seeds (the white-flash
+        // kill). (single-quoted JS only — the extractor law)
         return "(function(){try{"
+                + "function lumOf(c){try{if(!c||c==='transparent')return null;"
+                + "if(c.charAt(0)==='#'){var h=c.slice(1);"
+                + "if(h.length===3)h=h.charAt(0)+h.charAt(0)+h.charAt(1)+h.charAt(1)+h.charAt(2)+h.charAt(2);"
+                + "if(h.length===6&&!/[^0-9a-f]/i.test(h))"
+                + "return (0.2126*parseInt(h.slice(0,2),16)+0.7152*parseInt(h.slice(2,4),16)"
+                + "+0.0722*parseInt(h.slice(4,6),16))/255;return null;}"
+                + "var m=c.match(/rgba?\\(([\\d.]+)[,\\s]+([\\d.]+)[,\\s]+([\\d.]+)(?:[,/\\s]+([\\d.]+))?\\)/);"
+                + "if(!m)return null;var a=m.length>4?parseFloat(m[4]):1;if(a<0.35)return null;"
+                + "return (0.2126*parseFloat(m[1])+0.7152*parseFloat(m[2])+0.0722*parseFloat(m[3]))/255;}catch(e){return null}}"
+                // the paint lead: html then body grounds (the veto evidence)
+                + "var dark=false,painted=false,bg=null;"
+                + "try{var e0=document.documentElement;"
+                + "var l0=lumOf(getComputedStyle(e0).backgroundColor);"
+                + "if(l0!==null){if(l0<0.16)dark=true;else{bg=l0;painted=true;}}}catch(x){}"
+                + "if(!dark&&document.body){try{"
+                + "var l1=lumOf(getComputedStyle(document.body).backgroundColor);"
+                + "if(l1!==null){if(l1<0.16)dark=true;else if(bg===null){bg=l1;painted=true;}}}catch(x){}}"
+                // (5) the text test: light text over a dark-ish ground
+                + "if(!dark&&document.body&&bg!==null&&bg<=0.35){try{"
+                + "var t0=lumOf(getComputedStyle(document.body).color);"
+                + "if(t0!==null&&t0>=0.55)dark=true;}catch(x){}}"
+                // THE VETO: a painted LIGHT canvas silences the family
+                + "if(!dark&&!(painted&&bg!==null&&bg>=0.16)){"
+                // (2) color-scheme: dark, first token (transparent grounds)
+                + "try{var sch=getComputedStyle(document.documentElement).colorScheme||'';"
+                + "if(/^\\s*dark\\b/i.test(sch))dark=true;}catch(x){}"
+                // (3) meta theme-color (when the head has parsed it)
+                + "try{var mt=document.querySelector('meta[name=\"theme-color\"]');"
+                + "if(mt){var l2=lumOf(mt.getAttribute('content'));"
+                + "if(l2!==null&&l2<0.16)dark=true;}}catch(x){}"
+                // (4) the html theme attributes (the github family)
+                + "try{var h=document.documentElement;"
+                + "var ats=['data-theme','data-mode','data-color-mode','data-theme-mode','data-color-scheme','color-scheme'];"
+                + "for(var a2=0;a2<ats.length;a2++){var v=h.getAttribute(ats[a2])||'';"
+                + "if(/(^|[^a-z])dark([^a-z]|$)/i.test(v))dark=true;}"
+                + "if(h.hasAttribute('dark'))dark=true;"
+                + "var hc=(h.className||'')+' '+(h.getAttribute('data-color-mode')||'');"
+                + "if(/(^|\\s)(dark|theme-dark|dark-mode|night|nightmode)(\\s|$)/i.test(hc))dark=true;}catch(x){}}"
+                + "if(dark){try{window.__boltDkPre=0;}catch(x){}return;}"
                 + cssInjectOnce("bolt-darkcss", darkFallbackCss())
                 + (fixCss == null || fixCss.isEmpty() ? "" :
                         cssInjectOnce("bolt-darkfix", fixCss))
@@ -2232,7 +2298,11 @@ public class MediaHook {
                 + "var DK='__boltDK',NI='__boltNI',SV='__boltSV',IC='__boltIC',IF='__boltIF',MC='__boltMC';var n=0;"
                 // the census object (v1.4.23): per-page decision counts the
                 // BrowserActivity diag reads back 2.5 s after the commit
-                + "var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,pix:0,svt:0,cvx:0,clip:0,lg:0,mc:0,mcload:0};"
+                // v1.4.37-beta47 (FIX 1) — the flags-preserve census: flg
+                //  (a small img PRESERVED through the marker ladder) + unk
+                //  (a small img PRESERVED through the unknown fallback) —
+                //  the device readback the acceptance rides.
+                + "var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,pix:0,svt:0,cvx:0,clip:0,lg:0,mc:0,mcload:0,flg:0,unk:0};"
                 // v1.4.37-beta33 (P3) — THE OWN-COUNTER SIGNATURE: the
                 // tag-level media counter the sheet pins on every
                 // img/svg/… — the walk's filter guard must NOT mistake
@@ -2536,8 +2606,17 @@ public class MediaHook {
                 + "if(!s||s.indexOf('data:')===0)return false;"
                 + "if(s.indexOf('googleusercontent')>=0)return true;"
                 + "if(/\\.(jpe?g|webp)(\\?|$)/.test(s))return true;"
+                // v1.4.37-beta47 (FIX 1) — THE COLORFUL-CONTENT MARKERS:
+                //  the cricinfo country flags join the photo family — a
+                //  flag/country/emoji/sprite URL is CONTENT (a sprite is
+                //  the photo-sprite class, flags are its crop), whatever a
+                //  tainted canvas cannot prove. The markers ride the SAME
+                //  photoish fallback so a marked small img is preserved at
+                //  face value even before its decode.
                 + "if(s.indexOf('avatar')>=0||s.indexOf('profile')>=0"
-                + "||s.indexOf('/photo')>=0||s.indexOf('logo')>=0)return true;"
+                + "||s.indexOf('/photo')>=0||s.indexOf('logo')>=0"
+                + "||s.indexOf('flag')>=0||s.indexOf('country')>=0"
+                + "||s.indexOf('emoji')>=0||s.indexOf('sprite')>=0)return true;"
                 + "try{var a=((el.alt||'')+((el.getAttribute&&el.getAttribute('aria-label'))||'')).toLowerCase();"
                 + "if(a.indexOf('logo')>=0||a.indexOf('avatar')>=0||a.indexOf('photo')>=0)return true;}catch(x){}"
                 + "return false;}catch(e){return false}}"
@@ -2619,10 +2698,29 @@ public class MediaHook {
                 + "var pm=pixMono(el);"
                 + "if(pm!==null)return pm;"
                 + "if(su.indexOf('data:')===0)return true;"
-                + "if(photoish(el))return false;"
-                + "if(el.complete&&el.naturalWidth>0){"
-                + "if(el.naturalWidth<=128&&el.naturalHeight<=128)return true;"
-                + "return null;}"
+                // v1.4.37-beta47 (FIX 1) — THE TAINTED-PRESERVE LAW (the
+                //  cricinfo country-flags corpse: colorful content must
+                //  NEVER ride the inversion): the v1.4.24 intrinsic-size
+                //  proxy is RETIRED from the mono claim — a country flag
+                //  is intrinsically tiny (24x16 class) and the proxy read
+                //  every tainted flag as an icon asset, so the ride
+                //  inverted its colors. THE NEW LADDER: pixels decide when
+                //  they can (pixMono); the CLEAR signals survive the
+                //  unknown (a data: URI inline asset rides as a glyph; the
+                //  photoish markers name content the other way); everything
+                //  else unknowable (tainted cross-origin, undecoded, the
+                //  sampler budget) PRESERVES at face value — the deferred
+                //  queue re-decides honestly once the pixels land (a mono
+                //  glyph rides then; a colorful photo stays) and the
+                //  rescue pass still lifts DARK same-origin glyphs. Census:
+                //  flg (marker preserves) + unk (unknown preserves), both
+                //  deduped per element through the __boltSc census marker.
+                + "if(photoish(el)){try{if(el.__boltSc&&!el.__boltFG){el.__boltFG=1;cnt.flg++;}}catch(x){}return false;}"
+                // the UNKNOWN stays tri-state (null): ridesFlip's unknown
+                // leg owns the preserve decision (the named-wrapper ride +
+                // the unk census) — a STRONG false here would kill the
+                // clear-glyph survivors (the beta47 probe caught exactly
+                // that: the named wrapper rides through mn===null).
                 + "return null;}}catch(x){}"
                 + "return false;}catch(e){return false}}"
                 // v1.4.37-beta29 (P3) — THE SVG-TEXT RIDE (the
@@ -2720,8 +2818,18 @@ public class MediaHook {
                 + "try{mn=monoOf(el,getComputedStyle(el));}catch(x){mn=null;}"
                 + "if(mn===false)return false;"
                 + "if(mn===true)return true;"
+                // v1.4.37-beta47 (FIX 1) — THE UNKNOWN-PRESERVE (the flags
+                //  law's decision half): an UNKNOWN pixel verdict (tainted
+                //  cross-origin, undecoded, the sampler budget) PRESERVES at
+                //  face value — the v1.4.24 default-flip for unknowns is
+                //  RETIRED (the bannerish/photoCtx ride-defaults it served
+                //  are subsumed: EVERY unknown now preserves). The NAMED
+                //  icon wrapper stays the one clear-glyph signal that rides
+                //  — a wrapper that NAMES itself an icon owns the verdict,
+                //  deterministically, independent of decode timing.
                 + "if(named)return true;"
-                + "return !((bannerish(el)||photoCtx(el)));}"
+                + "try{if(el.__boltSc&&!el.__boltUK){el.__boltUK=1;cnt.unk++;}}catch(x){}"
+                + "return false;}"
                 + "return named&&!photoCtx(el);"
                 + "}catch(e){return false}}"
                 // v1.4.20 — the icon-font detector: glyphs drawn by an icon
@@ -3412,7 +3520,12 @@ public class MediaHook {
                 // load-path recomputes) so the next field log names the
                 // counter restore's own numbers beside the audit's live
                 // DOM count
-                + "+' mc='+(o.mc||0)+' mcl='+(o.mcload||0);"
+                // v1.4.37-beta47 (FIX 1) — the flags-preserve census rides
+                // the readback (flg= the marker preserves, unk= the
+                // unknown preserves) so the next field log decomposes the
+                // small-img preserve decisions the cricinfo round armed.
+                + "+' mc='+(o.mc||0)+' mcl='+(o.mcload||0)"
+                + "+' flg='+(o.flg||0)+' unk='+(o.unk||0);"
                 + "}catch(e){return ''}})()";
     }
 
@@ -3613,6 +3726,9 @@ public class MediaHook {
                                 // v1.4.23 — the census object rides out with the run flag
                 + "try{delete window.__boltDKrun;}catch(e){}"
                 + "try{delete window.__boltDarkCount;}catch(e){}"
+                // v1.4.37-beta47 (FIX 3) — the seed marker rides out with the
+                // run flag (a pulled inversion must never read seed=1)
+                + "try{delete window.__boltDkPre;}catch(e){}"
                 // v1.4.37-beta33 (P3) — THE SCHEME-STUB RESTORE (the
                 // light-mode residue's third home): darkSchemeJs stubbed
                 // window.matchMedia to answer dark; the stub outlived every
@@ -3674,6 +3790,9 @@ public class MediaHook {
                 + "el.classList.remove('__boltSV');}"
                 + "try{delete window.__boltDKrun;}catch(e){}"
                 + "try{delete window.__boltDarkCount;}catch(e){}"
+                // v1.4.37-beta47 (FIX 3) — the seed marker rides out with the
+                // run flag (a pulled inversion must never read seed=1)
+                + "try{delete window.__boltDkPre;}catch(e){}"
                 + "}catch(e){}})();";
     }
 

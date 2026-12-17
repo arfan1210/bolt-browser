@@ -4465,6 +4465,23 @@ public class BrowserActivity extends AppCompatActivity {
         }
     }
 
+    /** v1.4.37-beta47 (FIX 3) — THE EXPLICIT PER-SITE DARK TEST (the seed
+     *  reason's override arm): does THIS host carry its own per-site dark
+     *  entry (either value), as opposed to arriving dark-resolved through
+     *  the global default? siteBool answers the SAME stored value under
+     *  BOTH defaults when an entry exists (the entry wins over either
+     *  default) and two DIFFERENT answers when none does — the difference
+     *  is the explicit-entry signal, read through the public API without
+     *  touching the sites JSON directly. */
+    protected boolean siteDarkOverride(String host) {
+        try {
+            return prefs.siteBool(host, "dark", false)
+                    == prefs.siteBool(host, "dark", true);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     /** v1.4.37-beta43 (P1) — THE VERDICT-CACHE DROP, extracted (the toggle
      *  door's own removal, now the assert door's too): verdicts measured
      *  under the OTHER renderer scheme die with the scheme — the next
@@ -4552,6 +4569,11 @@ public class BrowserActivity extends AppCompatActivity {
                         // own dark then rides its own CSS/JS instead of
                         // Bolt's inversion).
                         assertWebScheme(t.web, t.url, "site-toggle");
+                        // v1.4.37-beta47 (FIX 2) — the toggle repaints the
+                        // canvas to the resolved pair NOW (both legs: ON
+                        // paints dark, OFF paints light — the next load's
+                        // pre-paint window rides the fresh canvas).
+                        canvasDoorRepaint(t, "site-toggle");
                         // v1.4.37-beta45 (FIX 2) — THE TOGGLE-ON DOOR GOES
                         // NATIVE-DARK-AWARE (the cricinfo "dark mode not
                         // staying" corpse's own door in the 12-17 field log:
@@ -4648,6 +4670,10 @@ public class BrowserActivity extends AppCompatActivity {
                     // armed scheme agreeing and touches nothing.
                     try { assertWebScheme(t.web, t.url, "sweep"); }
                     catch (Throwable ignored) {}
+                    // v1.4.37-beta47 (FIX 2) — the global flip's own canvas
+                    // door (both halves: dark-ON repaints dark, dark-OFF
+                    // light — every live tab, the same shared repaint).
+                    canvasDoorRepaint(t, "sweep");
                     String host = Fx.hostOf(t.url == null ? "" : t.url);
                     try {
                         // v1.4.37-beta28 (P4) — the exact-host resolution
@@ -5157,6 +5183,38 @@ public class BrowserActivity extends AppCompatActivity {
         } catch (Throwable ignored) {
             return false;
         }
+    }
+
+    /** v1.4.37-beta47 (FIX 2) — THE CANVAS DOORS (the dark loading canvas
+     *  on ALL doors — the brain's brief): the resolved pair
+     *  (resolvedSiteDark ? webBgDark : webBgLight) painted the WebView at
+     *  CONSTRUCTION and at the SWITCH + early-scroll doors (beta40/42's
+     *  repaintCanvasNow callers, plus the snap overlay's letterbox + the
+     *  skeleton — both already paint the pair) — but the SITE-TOGGLE and
+     *  the GLOBAL-FLIP (sweep) doors never re-painted it: a tab toggled
+     *  dark kept its LIGHT canvas for the whole next load (the field's
+     *  white screen before the site loads — the canvas shows from the
+     *  navigation until the seed/commit paints over it), and a global
+     *  web-dark flip left every live tab's canvas stale until a switch
+     *  door happened to touch it. THE LAW: both doors re-assert the
+     *  canvas NOW through the same shared repaint, and the flash line
+     *  names the door — "flash canvas=<was> page=<resolved> door=site-
+     *  toggle|sweep repaint=1" (the standing shape the switch doors
+     *  already log). Idempotent: a canvas that already agrees repaints
+     *  nothing and logs nothing. */
+    protected void canvasDoorRepaint(Tab t, String door) {
+        try {
+            if (t == null || t.isHome || t.web == null) return;
+            boolean wasDark = canvasIsDark(t.web);
+            boolean sd = Tab.resolvedSiteDark(this, t.url == null ? "" : t.url);
+            boolean rep = repaintCanvasNow(t);
+            if (rep) {
+                com.bolt.browser.util.Diag.log(this, "flash canvas="
+                        + (wasDark ? "dark" : "light")
+                        + " page=" + (sd ? "dark" : "light")
+                        + " door=" + door + " repaint=1");
+            }
+        } catch (Throwable ignored) {}
     }
 
     /** v1.4.37-beta42 — the canvas's OWN arm (the flash line's honest
@@ -12407,17 +12465,31 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 // commit-time eval roundtrip. The commit-pass cache branch
                 // re-applies the identical style id (idempotent no-op) and
                 // the darkSmartJs walk still classes the DOM at commit;
-                // UNKNOWN hosts are NEVER pre-seeded (the honest probe
-                // chain keeps the v1.4.17 law — a native-dark site must
-                // not be flashed white). The payload length changes with
-                // the seed, so the signature cache re-registers honestly
-                // on the verdict flip.
+                // v1.4.37-beta47 (FIX 3) — THE SEED-FIRST LAW (the
+                // brain's brief: kill the white->invert flash — the
+                // 12-18 field log's own corpse: cricinfo's first visit of
+                // the session had NO seed (cache unknown), the page
+                // painted white at its first frame, and the commit-pass
+                // force landed ~430 ms later = the white flash the user
+                // described). THE LAW: the seed fires when resolved-dark
+                // AND (cache LIGHT — the beta29 law — OR cache UNKNOWN,
+                // the first visit — OR a per-site dark override brought
+                // the host here); cache NATIVE-DARK still NEVER seeds
+                // (github keeps its own dark, no double-invert). The
+                // native-dark protection for the UNKNOWN half rides
+                // INSIDE the payload: darkPreseedJs's own SEED GUARD reads
+                // the page's paint at doc-start and skips the injection
+                // on a page already painting dark — the honest probe
+                // chain, moved to the only moment it can still matter.
+                // The payload length changes with the seed, so the
+                // signature cache re-registers honestly on the verdict
+                // flip.
                 try {
                     Boolean dkCached = null;
                     synchronized (darkVerdictCache) {
                         dkCached = darkVerdictCache.get(darkCacheKey(host, base));
                     }
-                    if (dkCached != null && !dkCached) {
+                    if (dkCached == null || !dkCached) {
                         // v1.4.37-beta31 (P2) — the host's MANUAL DARK FIX
                         // sheet rides the preseed too (both sheets land
                         // before first paint on a known-light host).
@@ -12432,8 +12504,21 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                             bj = ps + bj;
                             try {
                                 if (darkSeedLogged.add(host)) {
+                                    // v1.4.37-beta47 (FIX 3) — the reason
+                                    // names WHICH arm fired the seed (the
+                                    // brief's own diag shape):
+                                    // cache-light (the beta29 arm), override
+                                    // (an explicit per-site dark entry —
+                                    // siteBool answers the same value under
+                                    // both defaults), unknown (the first
+                                    // visit under the global default).
+                                    String seedReason = dkCached == null
+                                            ? (siteDarkOverride(host)
+                                            ? "override" : "unknown")
+                                            : "cache-light";
                                     com.bolt.browser.util.Diag.log(BrowserActivity.this,
-                                            "dark docstart seed host=" + host);
+                                            "dark seed host=" + host
+                                            + " reason=" + seedReason);
                                 }
                             } catch (Throwable ignored) {}
                         }
