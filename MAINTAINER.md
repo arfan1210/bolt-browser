@@ -3826,3 +3826,87 @@ force-apply -> icons ~2.4s, google small=3064 walked
 synchronously). beta51 (vc198) = ELEMENT-PICKER DARKFIX (tap-to-pick
 -> stable selector -> the EXISTING darkfix store via
 MediaHook.darkFixCss; no engine change).
+## BRAIN REVIEW + beta50 BRIEF — 2026-12-18 (post-beta49 field test): the YouTube red-SVG residue + the version-stamp defect
+
+(A Qwen/BRAIN entry — docs-only. Written after reading the LIVE beta49
+MediaHook.java (282,047 B) + Diag.java + TunnelBlock.java + the owner's
+12-18 17:01-17:06 beta49 field log + the beta49 HANDBACK. beta49 is LIVE
+(vc196, SOURCE 487528529 / RELEASES 487528687, /latest v1.4.36 on BOTH —
+re-verified). The owner: FB + IG favicons fixed, YouTube STILL pink.)
+
+1. beta49 FIELD VERDICT — PARTIAL ACCEPT. The raster-data split worked
+   for FB/IG: the log carries the new dur bucket (dur=1-6, unk=2-7) and
+   mono dropped (2073->1964 etc.). But YouTube still rides. mono stays
+   ~1964-3011 (the SVG-icon class, which the IMG-data: fix never touched),
+   pix stays ~1-3 (FB/IG were preserved via the raster-data NULL path,
+   not via pixels), late 0-1. The residue is a DIFFERENT door.
+
+2. THE RESIDUE ROOT (confirmed numerically against the live gray()):
+   gray(c) = (spread<=32) OR (lum<=0.25) OR (lum>=0.75).
+   - #FF0000 (YouTube red): spread 255>32 BUT lum 0.213<=0.25 -> gray
+     TRUE -> mono -> RIDES F -> #FF9393 PINK. THE BUG.
+   - #1877F2 (FB blue): lum 0.422 -> gray FALSE -> preserved (fixed).
+   - #833AB4 (IG purple): lum 0.323 -> gray FALSE -> preserved (fixed).
+   - #FFFF00 (yellow): lum 0.928>=0.75 -> gray TRUE (a latent twin bug).
+   The luminance-extreme shortcut misclassifies VIVID SATURATED colors
+   whose luminance happens to be <=0.25 (red) or >=0.75 (yellow) as mono
+   ink. The YouTube favicon rides via the SVG mono path — inline svg
+   gray(fill) / gray(cs.color), OR the data:image/svg blanket `return
+   true` — NOT the raster-data path beta49 fixed. The color-specific
+   symptom (red wrong, blue/purple right) is the gray() signature.
+
+3. THE FIX LAW (beta50, ONE bug — colorful SVG-class content riding):
+   (a) gray()'s extreme-lum shortcut must EXCLUDE vividly saturated
+       colors: guard it with a saturation bound (e.g. spread<=64) so
+       near-black ink (TDS navy #040D33 spread 47 lum 0.054), near-white
+       knockout (spread 0) and dark ink (#202124 spread 4) STILL ride,
+       but vivid red/yellow (spread 255) PRESERVE. zai tunes the bound
+       and proves the navy regression with the probe.
+   (b) the data:image/svg blanket mono claim: a colorful svg-data: brand
+       logo must be paint-read / pixel-sampled (clean same-origin), not
+       blanket-claimed mono. Mono svg-data: glyphs still ride.
+   (c) AUTOPSY DIAG (diag-as-truth): name the YouTube ride path (tag,
+       src-scheme, the monoOf branch that returned true, the fill/color
+       hex) + decompose the mono census by path (svg-gray / svg-data /
+       named / pix) so the next log CONFIRMS the door — the brain infers
+       SVG-gray vs svg-data vs named-wrapper; the autopsy settles it.
+   REGRESSION GUARDS: beta32 navy hamburger rides; white knockout + dark
+   ink ride; mono svg glyphs ride; FB/IG stay fixed; cricinfo flags +
+   thumbs / TDS / github / fs / disk / seed FROZEN.
+
+4. INSTRUMENT: scripts/dark_logo_probe_beta50.py (node mock-DOM, the
+   beta49 pattern): RED on beta49 (a red svg rides), GREEN here (red svg
+   inline + data: preserve; navy stroke svg rides; white knockout rides;
+   mono svg glyph rides). check_dark_js node-checks the edited gray /
+   monoOf. Gate test_v1470 = rung #111 + the frozen beta41-49 set.
+
+5. VERSION: v1.4.37-beta50 / versionCode 197; dual-publish SOURCE then
+   RELEASES, prerelease=true BOTH, /latest keeps v1.4.36 (150); cert
+   bcd57eb4…8ae4 (LEGACY password pointer); full ladder + Robolectric
+   97/0/3; release.sh exit 0.
+
+6. THE VERSION-STAMP DEFECT (the owner's question — CONFIRMED REAL):
+   Diag.java has ZERO BuildConfig/VERSION_NAME/versionCode references;
+   the export/copy path is Diag.tail(this, 20000) with NO version header.
+   The ONLY app-version line in the whole log is TunnelBlock's one-shot
+   `tunnel on port=<p> v<BuildConfig.VERSION_NAME>` banner — the VALUE is
+   correct (the compiled version), but it fires ONCE at tunnel start and
+   scrolls out of the 20K export window (the pasted beta48/beta49 logs
+   carry NO tunnel-on line at all) and can go STALE across the 512K
+   rotate-keep-tail (a prior process's banner misattributing the current
+   log). So the exported .txt has no reliable version stamp. FIX (queued,
+   NOT beta50's one bug): stamp VERSION_NAME + versionCode + build-time
+   at the top of EVERY exported diag and at each session start, so the
+   evidence is always attributable to the exact build.
+
+7. HANDBACK QUALITY NOTE: the beta49 HANDBACK sections 3b/3c/3d carry
+   garbled verbatim code (duplicated/misaligned fragments — 3b re-shows
+   monoOf, 3c/3d re-show the dur leg). The LIVE shipped code is CORRECT
+   (monoOf split / ridesFlip dur / rePass reset all verified this round).
+   zai must re-cut clean verbatim sections — the review channel must
+   carry readable code (the HANDBACK law).
+
+8. ROADMAP (one bug per beta): beta50 = the YouTube residue (this brief);
+   beta51 = inversion speed (was queued beta50); beta52 = element-picker
+   darkfix (was queued beta51); the version-stamp fix rides a diagnostics
+   round. Nothing dropped.
