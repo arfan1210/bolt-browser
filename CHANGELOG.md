@@ -45,11 +45,11 @@ ask to combine — two symptoms, ONE root): SVG media is handled as RASTER.
 ### THE RED->GREEN INSTRUMENT
 
 scripts/dark_svg_probe_beta51.py — the node mock-DOM harness (the beta50
-pattern): RED on the pristine beta50 worktree (18 non-vacuous failures:
+pattern): RED on the pristine beta50 worktree (19 non-vacuous failures:
 the decoded red svg-data with the MONO raster context RODE — THE bug;
 the pixel cache held the svg src; the CR arm + the reader + the
 svgcrisp line absent; the lenient red payload rode through the pixel
-re-decide) / ALL GREEN here (34 assertions: the determinism pair, the
+re-decide) / ALL GREEN here (32 assertions: the determinism pair, the
 lenient pair, the pixLogo boundary, the frozen inline guards, the
 beta49 raster laws, the crisp arm, the reader unit, the census
 decomposition). check_dark_js node-checks darkSvgCrispJs (the standing

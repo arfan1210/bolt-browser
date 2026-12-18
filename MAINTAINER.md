@@ -4134,3 +4134,98 @@ purple again — fix BOTH as one solution, next beta.)
 6. NOTE: one coherent root (SVG-as-raster) satisfies the one-bug law
    even though two symptoms — the owner explicitly asked to combine,
    and they share the root.
+
+## beta51 — 2026-12-18: THE VECTOR-FIRST SVG ROUND (vc198) — the
+pixMono svg-data skip + the lenient decode + the crisp experiment
+
+(A zai/HANDS entry. The brain's brief rode MAINTAINER at 0eec253; the
+diagnosis was verified against the live tree BEFORE any edit and HELD
+on every point: the ladder order `var pm=pixMono(el);
+if(pm!==null)return pm;` above the svg-data paint-read, the no-skip
+sampler with its per-src cache, the counter F^-1 type selector under
+the root F, the pixLogo boundary. The owner's 12-18 19:46-19:50 log
+sealed it: the 19:49:02.704 sweep reads mp=231 pixel-mono verdicts on
+google while the preserved list lost IMG|dsvg|pr|#EA4335 — the
+favicon rode the PIXEL door; the honest nuance is recorded in the
+handback: the first 19:46:52 sweep reads mp=0 with no pr entry either,
+so its door is not directly evidenced.)
+
+THE ROUND (the owner's explicit ask — fix BOTH the intermittent purple
+AND the blur as ONE solution; one root: SVG handled as RASTER): FIX 1
+— THE VECTOR-FIRST LAW: pixMono returns null for data:image/svg BEFORE
+the cache read — an svg-data src is never sampled, never cached, never
+re-decided by pixels; svgDataMono + the inline gray() paint law are the
+SVG authority, deterministic across walks/states/toggles (the red
+YouTube SVG always preserves via paint-read -> always RED). pixLogo's
+remote-.svg wordmark band (the beta30/31 dailystar law) untouched.
+FIX 1b — THE LENIENT DECODE (the round's own completion, caught by the
+beta50 probe's case 8 BEFORE any push): retiring the pixel authority
+left the __boltDV unreadable class riding on the re-decide's pixel
+sample — the exact corpse this round killed; the paint-read now cleans
+the base64 before atob (url-safe pair, foreign chars, the %4===1 tail,
+padding) so it reads everything the BROWSER reads, and what still
+fails is undecodable for the browser too and preserves honestly. FIX 2
+— THE CRISP EXPERIMENT (the blur half, measured): the walk pins
+__boltCR on every PRESERVED svg medium (svgMedia: svg-data IMG + remote
+.svg IMG + inline SVG; riders and raster media stay out) + the crisp
+CSS (image-rendering:-webkit-optimize-contrast/crisp-edges +
+will-change:filter + translateZ(0) — RENDER HINTS ONLY, the color law
+cannot regress through it) + the cr census + the __boltCRE sample +
+the darkSvgCrispJs reader + the BrowserActivity `dark svgcrisp` line
+(tag|css-size|intrinsic-size|dpr|filter-class) — the counter-filter is
+architectural, the crisp gain is NOT guaranteed, and the next log +
+the owner's eye decide KEEP vs ROLLBACK.
+
+RED->GREEN: scripts/dark_svg_probe_beta51.py (the node mock-DOM
+harness, 32 assertions: the determinism pair, the lenient-decode pair,
+the pixLogo boundary, the frozen inline guards, the beta49 raster
+laws, the crisp arm, the reader unit, the census decomposition): RED
+on the pristine beta50 worktree (19 non-vacuous failures — the decoded
+red svg-data with the MONO raster context RODE; the cache held the svg
+src; the CR arm + the reader + the svgcrisp line absent; the lenient
+red payload rode through the pixel re-decide) / ALL GREEN here; the
+beta49 + beta50 probes stayed GREEN throughout (beta50 case 8 carries
+the dated re-point: the unreadable no-authority class preserves — the
+pixel re-decide path it pinned was this round's corpse).
+check_dark_js node-checks darkSvgCrispJs (the standing beta48 law).
+
+GATES: test_v1471 = rung #112 (the vector-first law + the lenient
+decode + the crisp experiment + the probe + the frozen beta41-50 set +
+the 198/1.4.37-beta51 pins) + repin_gates_1471 (142 files swept 197->
+198, the About INDEX slid one slot, beta51 at [0]). DATED re-points:
+v1423/1424/1425/1426/1449/1469/1470 census (+cr:0), v1470 arrays
+(+__boltCRE), v1424/1425/1426/1470 readback (+cr=), v1468's
+darkFallbackCss seg window 17600->21000 (the crisp-CSS insertion
+pushed the fullscreen rules past the old end — the beta50 seg-window
+class, caught by the ladder's own run: the release DIED at the beta48
+rung and the gate re-ran GREEN after the re-point). CHANGELOG section
+landed BEFORE the full ladder. Robolectric 97/0/3 — the baseline
+exact, re-run standalone after the release.
+
+PUBLISH: v1.4.37-beta51 / vc198, tag at dc37b6c, chain 98a97d9 (P1
+the code) -> b43d09f (P2 the infra) -> dc37b6c (P2b the v1468 window
+re-point) -> the handback commit; SOURCE id 488178636, RELEASES id
+488178833, prerelease=true BOTH, APK 2,642,780 B md5
+f211f2187cb2b59a952a8775c34a84d9, cert bcd57eb4...8ae4 (LEGACY
+password, keytool-verified first — the rotated file value stays STALE),
+download-back + anonymous verified on BOTH (byte-identical md5),
+/latest keeps v1.4.36 on BOTH (SOURCE 464296160 / RELEASES
+464296257), release.sh exit 0 end-to-end (all stages marked).
+
+ENV LESSONS (the round's corpses): (a) the \\/ write-artifact caught
+by the compile-before-push leg AGAIN (the lenient-decode line landed
+with a single backslash — javac rejected it; the beta50 class, the
+law held); (b) the seg-window corpse caught by the ladder's own run
+(the v1468 fix above); (c) the ASK_THE_OWNER corpse pre-empted — the
+REAL legacy password rode local.properties BEFORE the first push, the
+gate stayed CLEAN; (d) the stale transforms cleared proactively (no
+mid-build failure); (e) the count-precision note — the pushed P1/P2
+commit messages read 18/34, the measured truth is 19 failures / 32
+assertions (the correction rides HANDBACK section 7f). THE NEXT FIELD
+READ: google sweeps should read mp COLLAPSED (svg-data srcs can no
+longer answer through pixels), md carrying the mono svg-data glyphs,
+the `IMG|dsvg|pr|#EA4335` preserve STABLE across sweeps, the `dark
+svgcrisp` lines + cr=N naming the mechanism numbers for the crisp
+KEEP-vs-ROLLBACK call. ROADMAP (unchanged): beta52 = inversion speed;
+beta53 = element-picker darkfix; the version-stamp fix rides a
+diagnostics round.

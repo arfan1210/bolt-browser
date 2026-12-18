@@ -36,7 +36,7 @@ ink ride; FB/IG stay fixed; F, darkIsNowJs, the fs pair, the disk
 layer, the seed reasons, the vp tail — all FROZEN.
 RED->GREEN (scripts/dark_svg_probe_beta51.py, the node mock-DOM harness
 with the determinism pair + the lenient-decode pair + the reader unit +
-the crisp arm): RED on the beta50 worktree (18 non-vacuous failures) /
+the crisp arm): RED on the beta50 worktree (19 non-vacuous failures) /
 GREEN here. NO REGRESSION: beta41-50 hold."""
 
 import os
