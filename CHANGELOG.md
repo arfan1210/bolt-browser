@@ -1,5 +1,105 @@
 # Changelog
 
+## [1.4.37-beta48] — 2026-12-18 (THE NATIVE-DARK DETECTION + FULLSCREEN
+VIDEO TRUE-COLOR ROUND: youtube/freebuff/anikoto force-inverted to light
++ fullscreen video inverted)
+
+versionCode 195 / "1.4.37-beta48". THE FIELD that armed it (the user's
+own words, with the beta47 log attached): "Websites with dark mode
+default many times cause bolt dark mode to invert the dark page to
+light. Examples include youtube, freebuff, anikoto. Also another big
+issue is that youtube videos play with inverted colours in fullscreen."
+ONE COHERENT BUG: native-dark detection + fullscreen video true-color.
+
+### THE FIELD-RECONCILIATION TABLE (the beta48 brief -> the beta48 tree)
+
+| the brief's item | verdict | the deciding evidence / this round's leg |
+| --- | --- | --- |
+| FIX 1 — "darkIsNowJs leads with html/body computed bg + a light-canvas veto, so a dark app container over a white/transparent body (youtube/freebuff/anikoto) reads light -> force-invert -> light" | LANDED with the diagnosis CORRECTED BY EVIDENCE: the symptom was real (the 12-18 log: `dark force-apply m.youtube.com src=commit isDarkNow=0`, `dark force-hold m.youtube.com isDarkNow=0` twice) but the mechanism was NOT the veto — **the beta46-born darkIsNowJs shipped BRACE-BROKEN** (one extra closing brace; the node syntax check fails to this hour on the beta46/47 worktrees): every evaluateJavascript threw a SyntaxError, every res came back null, and every door read "light" -> force-invert EVERYWHERE. The log's own smoking gun: every isDarkNow in it reads 0 and ZERO native-site lines appear in the whole day. The rendered-viewport law landed verbatim ON TOP of the syntax fix | the node `--check` on the extracted beta47 darkIsNowJs: `SyntaxError: Missing catch or finally after try`; the balance count: -1. The per-round node probes exercised their own round's shapes (the flags walk, the preseed) and NEVER the probe itself; check_dark_js's list never carried it — the blind spot this round also closes |
+| "Make isDarkNow read the RENDERED viewport: elementFromPoint at center + 4 corners, walk ancestors to the first opaque bg, area-weight; dark visible paint => 1. Keep the light veto ONLY when the visible paint is light" | LANDED VERBATIM: the CENTER carries weight 4 (the content region owns the visual field) + the four 8%-inset CORNERS weight 1 each; each point walks its hit's ancestors (self first) to the FIRST OPAQUE background; `dw>=4 && dw>lw` => '1' (the youtube/freebuff/anikoto class reads DARK: native-apply, its own dark); `lw>=4 && lw>dw` is THE VETO (the only veto left — presence never overrides paint); neutral/transparent grounds fall to the capability family exactly as before. The html/body fast-path return and the DOM-wide element census retired WITH the law | the probe's mock-youtube case: a full-viewport dark container over a white html reads '1' vp=d8l0x0 — RED on the beta47 tree (read '0'/threw), GREEN here; cricinfo stays '0' (vp=d0l8x0), github transparent+data-color-scheme reads '1', the light+attrs veto stays '0' |
+| "Persist darkVerdictCache to disk so a known native-dark host never seeds on a later visit" | LANDED VERBATIM: the `bolt_dark_verdicts` store — darkVerdictDiskPut rides every one of the six verdict writes (late-flip heal, force-hold false-write, native-apply hold, the SPA re-decide, the cache-heal, the commit probe), the SEED GATE and the COMMIT DOOR fall through with darkVerdictDiskGet, the site-storage wipe mirrors with darkVerdictDiskDrop, capped at 64 like the LRU; the keys carry the flag bits so a settings flip naturally re-keys | the seed-gate disk fallthrough + the commit-door fallthrough are pinned in the gate; the store opens lazily and never blocks a decision |
+| "This corrects commit + late-flip + seed-after so native-dark strips" | LANDED at all three doors: the commit probe (native-site/force-apply), darkApplyOrHold (native-apply/force-apply) and the late-flip/force-hold re-probe all evaluate the SAME rewritten darkIsNowJs — a native-dark page strips at every door, and the healed verdict now persists so the next session reads (cache native-dark) and never seeds; darkSpaProbeJs wraps the same probe (its 'skip' contract untouched) | the FIVE-strip count survives verbatim (the fs strip rides darkFsStripJs, its own name — the standing 5-call pin holds) |
+| FIX 2 — "add a blanket exact-counter in darkFallbackCss for video and the :fullscreen/::backdrop subtree ... so any video under the root inversion shows true colors, including fullscreen (re-parented/new player elements covered)" | LANDED with the double-counter guard the brief's blanket needed: `video:fullscreen`, `:fullscreen` and `::backdrop` each carry the EXACT counter (contrast(0.9524) hue-rotate(-180deg) invert(1) !important) — and the media INSIDE :Fullscreen goes `filter:none` (the fullscreen element already carries its own counter; a nested media's own would stack html F x fs F^-1 x media F^-1 = the odd count = INVERTED — the exact-counter algebra's own law, applied before it bit) | the sheet's four fs rules pinned in the gate + the probe; the ::backdrop counter is belt-and-braces (Bolt's real fullscreen path renders the custom view OVER the page — the backdrop is never user-visible; if an exotic path ever shows it white, the diag family will name it) |
+| "Optionally strip the root sheet on fs enter and restore on fs hide" | LANDED AS THE PRIMARY DOOR (not optional — the custom-view path is the one the field log proves broken: `fs show` -> `fs enter a=1.7778 land rot` -> `fs fsel=1` over an inverted page): onShowCustomView runs darkFsStripJs (the standing darkStripJs + the had-sheet readback — the strip-not-clear law, the page's own scheme untouched) and records fsDarkWeb/fsDarkHost only when a sheet was actually present; hideCustomViewInternal restores at its HEAD so BOTH exit paths land it (darkFsRestoreJs re-lands the sheet pair + the darkSmartJs walk), the in-PiP death included — the rescue pin re-parents the video INTO the page under the sheet's own media counter | `fs dark strip <host>` / `fs dark restore <host>` — the brief's own diag pair; deduped per webview (the stale re-accept path), live-state guarded (an OFF toggle inside the fullscreen never gets the sheet back), tabOf-guarded (a closed tab drops the state; the next commit re-decides) |
+| "DIAG: dark native-apply/force-apply <host> isDarkNow= + viewport-sample values + fs dark strip/restore + the audit sheet/walk/r/stub family" | LANDED: the native-apply / force-apply / force-hold / late-flip / cache-heal lines all carry `vp=d<l<x>` now — logDarkVp reads window.__boltDkVp (set by every darkIsNowJs run) right after the verdict, one eval per decision; the fs pair rides the fullscreen door; the audit family rides unchanged (its ordering pins intact) | the seven decision lines re-shape through logDarkVp with the isDarkNow= segment VERBATIM (the beta46 line shapes survive — the vp tail appends) |
+| "no regression to beta41-47 (cricinfo force-hold, github native hold, TDS light, dhakatribune thumbs, flags preserve, seed-first)" | HELD: the FIVE-strip count, the clear-count law, the seed gate shape (`dkCached == null || !dkCached`), the seed's reason-tagged diag, the flags-preserve law (photoish markers + flg/unk census), the canvas doors (canvasDoorRepaint + the pair pins) — every frozen pin re-verified green after the round's edits | the dated re-points the round needed: v1464/v1465's late-flip windows widen for the disk write that rides the verdict writes; v1466's probe pins re-point to the rendered-viewport shapes (the walk bar, the lw veto, the elementFromPoint sample) — all with dated comments |
+
+### THE CODE (the verbatim shapes ride HANDBACK.md; here the law summary)
+
+- **MediaHook.darkIsNowJs** — REWRITTEN: lumOf unchanged; the html/body
+  grounds read (the TEXT TEST's own ground — the fast-path return
+  retired); the text test verbatim; THE VIEWPORT SAMPLE (center weight 4
+  + the four 8%-inset corners weight 1, elementFromPoint, the ancestor
+  walk to the first opaque bg, `window.__boltDkVp='d'+dw+'l'+lw+'x'+xw`);
+  `if(dw>=4&&dw>lw)return '1';` then `if(lw>=4&&lw>dw)return '0';` then
+  the capability family on neutral grounds (color-scheme first token /
+  meta theme-color / the html theme attrs — **data-color-scheme JOINED**,
+  the preseed guard's own github family, the two doors now speak the
+  same list).
+- **BrowserActivity — THE VERDICT DISK LAYER** — `bolt_dark_verdicts`
+  (getSharedPreferences), darkVerdictDiskGet / darkVerdictDiskPut (the
+  64-capped order list) / darkVerdictDiskDrop; the six write sites ride
+  the put beside the memory LRU; the seed gate + the commit door fall
+  through on a memory miss.
+- **BrowserActivity.logDarkVp** — the vp read-back helper
+  (darkVpReadJs + the appended ` vp=` tail; the line logs even if the
+  read-back roundtrip fails).
+- **MediaHook.darkFallbackCss** — the fullscreen family: the four rules
+  (`video:fullscreen` / `:fullscreen` / `::backdrop` exact counters +
+  `:fullscreen video,...{filter:none}`).
+- **MediaHook.darkFsStripJs / darkFsRestoreJs / darkVpReadJs** — the fs
+  door's pair (strip + had-sheet readback / the idempotent re-land) and
+  the read-back.
+- **BrowserActivity.fsDarkStrip / fsDarkRestore** — the fs door methods
+  + the fsDarkWeb/fsDarkHost state + the onShowCustomView /
+  hideCustomViewInternal hooks + THE MID-FS GUARD in darkInvertNow (a
+  commit/SPA invert inside the fullscreen tab defers to the door).
+- **scripts/check_dark_js.py — THE SYNTAX-GATE WIDENING** — node-checks
+  EVERY dark JS method now (darkIsNowJs, the preseed, the fs pair, the
+  vp read-back, the scheme stub — with comment-line stripping so
+  quoted phrases in comments never leak into the extraction): the
+  shipped-twice corpse's own pipeline fix. On the beta47 worktree the
+  widened gate reads darkIsNowJs: SYNTAX ERROR — the corpse it should
+  have caught two rounds ago.
+
+### THE RED->GREEN INSTRUMENT (scripts/dark_fs_probe_beta48.py — the
+node mock-DOM harness, the v1426 pattern)
+
+- RED on the pristine beta47 worktree (fa418f9): A — youtube reads
+  light (the old probe threw under the harness — the brace corpse's own
+  signature; every case FAIL); B — no fs family in the sheet; C — no
+  fs door (darkFsStripJs/darkFsRestoreJs absent — every case FAIL);
+  D — no disk layer, no fs hooks.
+- GREEN here: A — youtube '1' (vp=d8l0x0), cricinfo '0' (vp=d0l8x0),
+  github '1' (vp=d0l0x8), the veto '0', the dark ground '1'; B — the
+  four fs rules; C — the strip takes a sheeted page to clean
+  (return '1', __boltFsDk=1) / a clean page '0' / the restore re-lands
+  bolt-darkcss; D — the store, the puts, the seed-gate fallthrough,
+  the wipe mirror, the fs hook lines.
+- The new Function harness bug the round hit and fixed: the beta47
+  probe harness read SIDE EFFECTS only (window markers) — it never
+  needed a return value; the beta48 cases need the verdict itself, so
+  the composed bodies wrap in 'return (...)' before the Function
+  constructor (the value was silently discarded until then — caught by
+  the first RED run printing `got undefined`).
+
+### THE GATES + THE PIPELINE
+
+- test_v1468 (the beta48 gate): A the rendered viewport (the walk, the
+  weights, the veto, the retired shapes, data-color-scheme, __boltDkVp);
+  B the disk layer; C the vp read-back; D the fullscreen true-color law
+  (the CSS family + the fs door + the mid-fs guard); E the syntax-gate
+  widening; F the behavioral probe; G the frozen laws (the beta41-47
+  set + the version pins 195/1.4.37-beta48 + About [0]).
+- repin_gates_1468: the standing sweep re-pointed 136 files
+  194/1.4.37-beta47 -> 195/1.4.37-beta48 (the About INDEX pins slid one
+  slot; beta48 landed at [0]).
+- release.sh rung #109 (the ladder now 109 rungs); the dated re-points:
+  v1464/v1465 windows, v1466's probe pins.
+- The compile leg (`:app:compileReleaseJavaWithJavac`) verified the
+  Java edits BEFORE the ladder; the jars leg needed the fresh-cache
+  pre-fetch (the recycled-sandbox lesson standing).
+
 ## [1.4.37-beta47] — 2026-12-18 (THE DARK-FIRST PAINT + CONTENT-PRESERVE
 ROUND: cricinfo flags inverted + the white pre-load screen + the
 white-to-invert flash)
