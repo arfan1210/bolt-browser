@@ -4005,3 +4005,59 @@ time-sliced walk budget); beta52 = element-picker darkfix (tap-to-pick
 -> stable selector -> the EXISTING darkfix store via
 MediaHook.darkFixCss; no engine change); the version-stamp fix rides a
 diagnostics round. Nothing dropped.
+## BRAIN REVIEW — 2026-12-18 (post-beta50 field test): colors ACCEPT; the SVG-crispness trade-off named
+
+(A Qwen/BRAIN entry — docs-only. Read the LIVE beta50 MediaHook.java
+(295,809 B) + darkFallbackCss + the owner's 12-18 19:18-19:27 beta50
+field log + the beta50 HANDBACK. beta50 LIVE: vc197, SOURCE 487858206 /
+RELEASES 487858467, /latest v1.4.36 on BOTH — re-verified.)
+
+1. beta50 FIELD VERDICT — ACCEPT (colors). Owner: "icons all colour
+   accurate." The AUTOPSY proves the fix door: `dark autopsy
+   www.google.com ... preserved=... IMG|dsvg|pr|#EA4335 ...` — the
+   YouTube favicon is a data:image/svg whose red payload (#EA4335,
+   Google red) the paint-read (pr) vetoed -> preserved at face value;
+   the gray-veto (gv) preserves the inline blue links (#0B57D0). mono
+   decomposes mg=2742 md=0 mp=0 mi=0 (the google UI glyphs still invert
+   correctly via the inline-svg paint law). The beta50 law holds on
+   device — the residue is closed.
+
+2. THE NEW CONCERN (polish, minor): the YouTube logo looks
+   blurry/pixelated. ROOT (the darkFallbackCss architecture, verified):
+   preservation = the element KEEPS the type-selector counter F^-1
+   (contrast(0.9524) hue-rotate(-180deg) invert(1)); a mono glyph gets
+   .__boltIC{filter:none} and rides the html F. BEFORE beta50 the
+   YouTube SVG was mono -> .__boltIC -> filter:none -> rendered CRISP
+   inside the single html-filter raster (wrong color, sharp). beta50
+   correctly PRESERVED it -> it now carries its OWN per-element
+   counter-filter -> Chromium rasterizes the SVG into a filtered layer,
+   then the html filter rasterizes the page again = a DOUBLE resample of
+   a tiny vector icon -> softening. Photos hide it (already raster); a
+   crisp vector favicon shows it. A TRADE-OFF inherent to the
+   root-filter dark-mode architecture, NOT a classification bug.
+
+3. CAN IT BE FIXED? Honest: partially, maybe, not guaranteed.
+   Face-value-under-root-filter REQUIRES a per-element counter (a
+   subtree cannot be exempted from an ancestor filter otherwise), and
+   that forces rasterization. Candidate mitigations to A/B on device (a
+   polish EXPERIMENT, not a guaranteed win): (a) image-rendering:
+   -webkit-optimize-contrast on preserved media (high-quality resample);
+   (b) will-change:filter / translateZ(0) to promote a crisp composited
+   backing; (c) an SVG-specific higher-DPI rasterization hint. FIRST add
+   a diag capturing the preserved element's computed filter + rendered
+   CSS size vs the SVG intrinsic size + device DPR, to confirm the
+   rasterization-scale mechanism before any fix (diag-as-truth). Do NOT
+   regress the color fix or the frozen set for a minor crispness gain
+   (the product vision: polish matters, but never break what works).
+
+4. ROADMAP (one bug per beta): beta51 = inversion speed (queued,
+   unchanged); beta52 = element-picker darkfix (queued, unchanged);
+   beta53 = OPTIONAL SVG-crispness polish experiment (this concern, low
+   priority — owner: "not the end of the world"); the version-stamp fix
+   rides a diagnostics round. The owner decides if the blur jumps queue.
+
+5. VERSION-STAMP: the beta50 log now carries a clear `app start
+   v1.4.37-beta50 vc=197 ...` banner AND `tunnel on port=44957
+   v1.4.37-beta50` — the version is reliably present in this export, so
+   the earlier missing-stamp worry is mitigated in practice (the
+   permanent per-export header is still the queued diagnostics fix).
