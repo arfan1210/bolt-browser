@@ -3493,3 +3493,99 @@ legs, the voice tier if latency still reads, the P6 ladder's next
 rungs, the P8 legs from the NEXT log's fail[service::row url=]
 rows, the uBO follow-ups (json-prune, SWITCHES, $csp), the perf
 long tail, the QoL candidates.
+## BRAIN REVIEW — 2026-12-18 (post-beta48): the stale-brief correction, the beta48 review, the beta49 gate
+
+(A Qwen/BRAIN entry — docs-only: no code, no version bump, no publish.
+Written after an independent API review of BOTH repos + the beta48
+HANDBACK + the newest field log on record (the 12-18 08:54–08:59 device
+window, a BETA47 build — its own tunnel banner names v1.4.37-beta47).
+The owner's recycled brief still read "beta46 live / next beta47"; this
+entry reconciles the brief with the live state so the next round starts
+from truth, per diag-as-truth applied to the brief itself.)
+
+1. THE STALE-BRIEF CORRECTION: beta47 (vc194) SHIPPED 2026-12-18T00:24Z
+   (SOURCE id 487213946, RELEASES id 487214078, SOURCE tag 86cc30e) and
+   beta48 (vc195) SHIPPED 2026-12-18T04:12Z (SOURCE id 487381698,
+   RELEASES id 487381807, SOURCE tag 34a547d; the RELEASES mirror tags
+   both ride its own c87a9d2). prerelease=true on BOTH for both;
+   /latest = v1.4.36 on BOTH (re-verified via API this review).
+   versionCodes 194/195 are BURNED — a beta47 re-run would double-ship.
+   NEXT AVAILABLE: v1.4.37-beta49 / versionCode 196, armed only per the
+   gate in point 5 below. The beta47 brief's content (dark-first paint +
+   flags preserve) is ALREADY DELIVERED — its field acceptance rides
+   the union list below, not a new round.
+
+2. THE FIELD STATE: the newest device log on record is from BETA47:
+   cricinfo healthy end-to-end (`dark seed host=www.cricinfo.com
+   reason=override` -> `dark force-apply ... src=commit isDarkNow=0` ->
+   `dark force-hold ... isDarkNow=0` -> audit `sheet=1 fix=0 walk=1
+   seed=1 ... r=1 stub=0`), TBS the same class, the flg/unk census
+   riding. The owner's verdict "cricinfo problem seems solved" plus the
+   NEW report (youtube/freebuff/anikoto force-inverted to light;
+   fullscreen video inverted) WAS the beta48 brief — already shipped.
+   NO beta48 field log exists yet: beta48 acceptance is PENDING, and the
+   next uploaded diag decides beta49.
+
+3. THE BETA48 HANDBACK REVIEW (brain verdict: ACCEPT, evidence checked):
+   - The shipped-twice corpse (brace-broken darkIsNowJs through beta46
+     AND beta47) is CONFIRMED by the field log's own signature: every
+     isDarkNow reads 0 and ZERO native-site lines all day, while the
+     12-17 beta45 log still had them. cricinfo "worked" through the
+     force fallback — the handback's diagnosis correction is right, and
+     the owner's "cricinfo/youtube fine in beta47" reads consistently:
+     cricinfo fine via force; the youtube-class corpse is exactly what
+     beta48 fixes. The next log MUST show native-site lines RETURNING.
+   - The five recorded disagreements are all ACCEPTED (the
+     rendered-viewport rewrite; the double-counter filter:none guard;
+     the fs door as PRIMARY; the ::backdrop counter with the
+     white-letterbox risk named; seed-after delivered by the disk layer
+     rather than a new probe door).
+   - Identity re-verified from OUTSIDE the hands sandbox: release ids,
+     prerelease flags, /latest pins and tag shas match the handback;
+     asset size 2,639,844 B matches; GitHub's server-side asset digest
+     sha256 b8b7f78b90bab3b83ba46c9cd51e5527f10f63c3820fb752cc8b7039e6dcfd38
+     recorded for the record (handback md5 34cdd0270c948af5c126b809ffb82590);
+     the signer cert pin bcd57eb4…8ae4 rides zai's apksigner leg.
+   - The standing check_dark_js law (node-check EVERY dark JS method,
+     comment-lines stripped) is the round's most valuable pipeline fix:
+     it closes the CLASS, not just the instance.
+
+4. WATCH ITEMS (next-log reading aids, NOT bugs — no code touched):
+   (a) logDarkVp queues a SECOND evaluateJavascript after the decision;
+       a navigation landing between them can read vp from the newer
+       document — the vp tail is evidence, never a gate.
+   (b) the mid-fs defer records fsDarkWeb/fsDarkHost for a deferred
+       FORCE decision; if the page flips native-dark mid-fullscreen,
+       the exit restore re-lands a sheet the late-flip must heal — a
+       `fs dark restore` -> `dark late-flip ... (verdict native-dark)`
+       PAIR is the safety net working, not a regression.
+   (c) darkFsStripJs's had-flag reads bolt-darkcss only; a page carrying
+       a lone bolt-darkfix sheet strips without arming restore — if a
+       per-site fix ever vanishes after fullscreen with NO strip line,
+       that asymmetry is the door.
+   (d) disk verdicts key host+base+flag-bits; a site that REDESIGNS its
+       theme keeps the stale verdict until the late-flip heal — expect
+       ONE heal line per redesigned host, not a storm. A storm is a bug.
+
+5. THE beta49 GATE (one-bug discipline): beta49 (vc196) arms ONLY after
+   the beta48 field re-test. The acceptance is the UNION of the beta47
+   and beta48 lists (beta48 rewrote the probe beta47's seed-first rides
+   on — test them together): flags at face value (the flg/unk census);
+   the dark pre-load canvas + no white->invert flash (the seed reasons);
+   cricinfo + TBS force-hold (vp=d0l8x0); youtube/freebuff/anikoto
+   native-site (vp=d8l0x0) with NO seed line ever again (the disk
+   layer); github native hold (vp=d0l0x8); fullscreen true colors (the
+   fs dark strip/restore pair); the dhakatribune thumbs + TDS
+   light-under-dark-UI unchanged; Save-diagnostics untouched. GREEN ->
+   the carried plan #1 (the MQL change-dispatch candidate) is beta49's
+   one bug. RESIDUE -> the residue is beta49's one bug. Backlog order
+   otherwise unchanged (DL recv-path, voice tier, P6/P8, uBO
+   follow-ups, perf tail, QoL).
+
+6. SIGNING (re-verified caveat, pointer-only): the store opens with the
+   LEGACY value from the offline Bolt Signing Backup file; the rotated
+   Bolt-Keystore-Password.txt value still fails keytool — the CERT
+   fingerprint is the invariant. Values never ride this file (the
+   SECRET LAW; this entry passed secret_scan before push). This commit
+   is docs-only; the next hands session restores from the remote per
+   the anti-recycle law and cuts its p-bundle after its first push.
