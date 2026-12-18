@@ -1,5 +1,60 @@
 # Changelog
 
+## [1.4.37-beta51] — 2026-12-18 (THE VECTOR-FIRST SVG ROUND: the
+favicon intermittently purple + blurry — SVG handled as raster)
+
+versionCode 198 / "1.4.37-beta51". THE FIELD that armed it (the owner's
+own words, with the 12-18 19:46-19:50 log attached): "Honestly, the
+blurriness does get annoying but I just noticed that the youtube logo is
+not red all the time, now I am seeing purpleish again. Try to fix both
+as a same solution in next beta." ONE COHERENT BUG (the owner's explicit
+ask to combine — two symptoms, ONE root): SVG media is handled as RASTER.
+
+### THE FIELD-RECONCILIATION TABLE (the beta51 brief -> the beta51 tree)
+
+| the brief's item | verdict | the deciding evidence / this round's leg |
+| --- | --- | --- |
+| ROOT — "monoOf IMG ladder runs pixMono(el) BEFORE the data:image/svg paint-read; pixMono does NOT skip SVG — it drawImage-rasterizes the SVG to a 24x24 canvas, >=8% saturated -> colorful else MONO, cached per-src. A flaky mono sample OVERRIDES the deterministic paint-read -> rides F -> purple. Log proof: preserved list lost IMG\|dsvg\|pr\|#EA4335; mp=231." | CONFIRMED VERBATIM on the live tree: the ladder reads `var pm=pixMono(el); if(pm!==null)return pm;` above the svg-data branch, and pixMono carries NO scheme check before its 24x24 sample + the __boltPixCache per-src cache; the owner's log reads `mp=231` at the 19:49:02.704 sweep (the post-toggle re-walk) with the preserved list carrying only the inline gv entries — the YouTube favicon's pr entry was gone, exactly the pixel-override signature | the probe's case 1 (the decoded red svg-data with a MONO raster context RODE on the beta50 tree / PRESERVES here) + case 2 (the cache never holds an svg src) |
+| THE BLUR — "A preserved SVG keeps the type-selector counter F^-1 (darkFallbackCss) -> double rasterization (element filter + html filter) -> blur." | CONFIRMED: the preserved svg media keeps `img,...,svg{filter:contrast(0.9524) hue-rotate(-180deg) invert(1)!important;}` under the root F — the double-resample class; the crisp diag + the __boltCR experiment measure it this round | the gate's section B + the probe's case 8 (the CR pin + the CSS + the reader) |
+| FIX 1 — "DETERMINISTIC COLOR: pixMono SKIPS SVG sources (data:image/svg) — return null, never sample/cache an SVG. The svgDataMono paint-read + the inline gray() paint law are the SVG authority. The red YouTube SVG ALWAYS preserves via paint-read -> always RED, never purple. (Inline SVG already never uses pixMono; the hole is the SVG-data IMG.)" | LANDED VERBATIM: `if(su.indexOf('data:image/svg')===0)return null;` rides pixMono BEFORE the cache read (never sampled, never cached, never re-decided by pixels); the paint-read is the SVG authority, deterministic across walks/states/toggles; pixLogo's remote-.svg wordmark band (the beta30/31 dailystar law) untouched — the skip is scoped to the svg-data class exactly as briefed | the probe's cases 1/2/3 (the determinism pair: MONO sample -> preserves, COLORFUL sample -> preserves — the same verdict whatever the raster context) + case 4 (the wordmark still rides) |
+| FIX 2 — "CRISP PRESERVATION (measured experiment): A/B image-rendering:-webkit-optimize-contrast and/or will-change:filter / translateZ(0) on preserved SVG media. FIRST add a diag: rendered CSS size vs SVG intrinsic size vs device DPR + computed filter. The counter-filter is architectural — the crisp gain is NOT guaranteed; measure, never regress the color fix or the frozen set." | LANDED BOTH halves: the walk pins __boltCR on every PRESERVED svg medium (svgMedia: svg-data IMG + remote .svg IMG + inline SVG; riders and raster media stay OUT — the FB/IG class untouched) + the crisp CSS (`image-rendering:-webkit-optimize-contrast/crisp-edges + will-change:filter + translateZ(0)` — RENDER HINTS ONLY, no filter/color change, the color law cannot regress through it) + the cr census + the __boltCRE sample + the darkSvgCrispJs reader + the BrowserActivity `dark svgcrisp <host> tag\|css\|nat\|dpr\|flt` line naming the mechanism numbers (CSS size vs intrinsic vs DPR + the computed filter class ct/no/own) — the A/B keep-or-rollback evidence for the next round | the probe's case 8 (the CR pin + census + array + the reader unit with the ct class + the no class) + the gate's section B |
+| THE UNFORESEEN COMPLETION (this round's own find — the beta50 probe case 8 caught it) | LANDED AS FIX 1b — THE LENIENT DECODE: the pixel authority is retired, so the paint-read is the only voice, and beta50's strict atob was STRICTER THAN THE BROWSER — a payload the browser decodes leniently (url-safe -/_ alphabet, whitespace, missing padding) left the paint-read mute and the glyph stranded preserved (black-on-black); the law: clean the base64 before atob — the url-safe pair translates, foreign chars strip, the %4===1 tail drops, the length pads; the paint-read now succeeds exactly where the browser does, and what STILL fails is undecodable for the browser too (no pixels, no paints) and preserves honestly | the probe's case 10 (the url-safe RED payload preserved through the lenient paint-read on the beta51 tree / RODE through the pixel re-decide on beta50; the lenient MONO payload still rides) |
+| REGRESSION GUARDS — "mono svg-data glyphs still ride (svgDataMono true); colorful svg preserves; FB/IG hold; navy hamburger + white knockout + dark ink ride; cricinfo flags/thumbs/TDS/github/fs/disk/seed FROZEN; the beta49 AND beta50 probes stay GREEN." | HELD: the mono svg-data glyph rides through the paint-read (case 5 + case 10b); FB/IG hold (case 7 + the beta49 probe GREEN); navy/white/ink ride (cases 6a/6b/6c); the beta49 probe GREEN and the beta50 probe GREEN with ONE dated re-point — its case 8 had pinned the deferred pixel re-decide path for unreadable payloads, which is exactly the corpse this round retired; under the beta51 law the unreadable no-authority class honestly PRESERVES (the browser cannot render it either), asserted as such with the dated note | the gate's section D (the frozen laws) + the probes' outputs in section C |
+| THE VERSION pins | 198 / "1.4.37-beta51" + the About entry at [0] + repin_gates_1471 (142 files swept, idempotence verified) + the release.sh rung #112 | the gate's section D |
+
+### THE CODE (the verbatim shapes ride HANDBACK.md; here the law summary)
+
+- **MediaHook.darkSmartJs — pixMono's vector-first skip**: data:image/svg
+  returns null BEFORE the cache read — the pixel sampler never touches a
+  vector source; svgDataMono + the inline gray() paint law are the SVG
+  authority (deterministic color across refresh/SPA/toggle).
+- **MediaHook.darkSmartJs — svgDataMono's lenient decode**: the base64
+  cleans before atob (url-safe pair, foreign chars, the %4===1 tail,
+  padding) — the paint-read reads everything the browser reads.
+- **MediaHook.darkSmartJs — the crisp experiment**: the svgMedia scope
+  test + the __boltCR walk pin (preserved svg media only) + the cr
+  census + the __boltCRE sample + the crisp CSS (image-rendering +
+  will-change:filter + translateZ(0), render hints only) + the
+  darkSvgCrispJs reader (tag|css-size|intrinsic|dpr|filter-class).
+- **BrowserActivity — the svgcrisp readback**: the `dark svgcrisp` line
+  rides beside the census/autopsy readbacks (the mechanism numbers).
+- **The dated re-points**: v1423/1424/1425/1426/1449/1469/1470 census
+  (+cr:0), v1470 arrays (+__boltCRE), v1424/1425/1426/1470 readback
+  (+cr=), the beta50 probe's case 8 (the pixel re-decide retirement).
+
+### THE RED->GREEN INSTRUMENT
+
+scripts/dark_svg_probe_beta51.py — the node mock-DOM harness (the beta50
+pattern): RED on the pristine beta50 worktree (18 non-vacuous failures:
+the decoded red svg-data with the MONO raster context RODE — THE bug;
+the pixel cache held the svg src; the CR arm + the reader + the
+svgcrisp line absent; the lenient red payload rode through the pixel
+re-decide) / ALL GREEN here (34 assertions: the determinism pair, the
+lenient pair, the pixLogo boundary, the frozen inline guards, the
+beta49 raster laws, the crisp arm, the reader unit, the census
+decomposition). check_dark_js node-checks darkSvgCrispJs (the standing
+beta48 law — a dead probe never ships twice).
+
 ## [1.4.37-beta50] — 2026-12-18 (THE YOUTUBE RED-SVG RESIDUE ROUND:
 the red favicon still pink after beta49 — the gray() extreme-lum hole +
 the svg-data blanket)

@@ -1627,6 +1627,41 @@ python3 scripts/test_v1469.py || { echo "ERROR: beta49 gate failed"; exit 1; }
 # v1424/v1467/v1469 the paint-read pin + the named-leg mi pin + the
 # defer-gate __boltDV join + the rides seg windows 1400->2000.
 python3 scripts/test_v1470.py || { echo "ERROR: beta50 gate failed"; exit 1; }
+
+# ---- 112. v1.4.37-beta51 gate — THE VECTOR-FIRST SVG ROUND ----
+# ONE COHERENT BUG (the owner's ask: fix BOTH as one — the intermittent
+# purple AND the blur — one root: SVG media handled as RASTER). THE
+# COLOR CORPSE: monoOf's IMG ladder runs pixMono BEFORE the svg-data
+# paint-read and pixMono never skipped SVG — the 24x24 raster sample
+# (>=8 percent saturated else MONO, cached per-src) OVERRIDED the
+# deterministic paint-read when it read mono (transparent padding /
+# currentColor / anti-alias at 24 px) -> the red SVG rode F -> PURPLE;
+# the lucky sample or the budget-null -> RED — the oscillation (the
+# owner's 12-18 log: mp=231 pixel-mono verdicts on google, the
+# preserved list LOST IMG|dsvg|pr|#EA4335). THE BLUR: a preserved SVG
+# keeps the counter F^-1 under the root F — the double resample of a
+# tiny vector icon. THE FIX LAW: (1) THE VECTOR-FIRST LAW — pixMono
+# returns null for data:image/svg BEFORE the cache (never sampled,
+# never cached, never re-decided by pixels; svgDataMono + the inline
+# gray() paint law are the SVG authority); (1b) THE LENIENT DECODE —
+# the base64 is cleaned before atob (url-safe pair, foreign chars, the
+# %4===1 tail, padding) so the paint-read reads everything the BROWSER
+# reads (the round's own completion — the strict atob was stricter
+# than the browser and stranded glyphs); (2) THE CRISP EXPERIMENT —
+# the walk pins __boltCR on every PRESERVED svg medium (svgMedia) +
+# the crisp CSS (image-rendering + will-change:filter + translateZ(0)
+# — render hints only, the color law cannot regress through it) + the
+# cr census + the __boltCRE sample + the darkSvgCrispJs reader + the
+# 'dark svgcrisp' line (tag|css|nat|dpr|flt — the A/B keep-or-rollback
+# numbers). RED->GREEN instrument: scripts/dark_svg_probe_beta51.py
+# (the node mock-DOM harness with the determinism pair + the lenient
+# pair + the reader unit + the crisp arm) — RED on the beta50 tree
+# (18 non-vacuous failures) / GREEN here; the beta49+beta50 probes
+# stay GREEN (beta50 case 8 dated re-point: the unreadable no-authority
+# class preserves — the pixel re-decide it pinned was the corpse).
+# The dated re-points: v1423/1424/1425/1426/1449/1469/1470 census,
+# v1470 arrays, v1424/1425/1426/1470 readback.
+python3 scripts/test_v1471.py || { echo "ERROR: beta51 gate failed"; exit 1; }
 mark gates
 fi
 

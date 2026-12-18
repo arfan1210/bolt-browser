@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1470.py — the v1.4.37-beta50 gate (THE YOUTUBE RED-SVG RESIDUE
-ROUND; versionCode 197 / versionName "1.4.37-beta50"). ONE COHERENT BUG:
+ROUND; versionCode 198 / versionName "1.4.37-beta51"). ONE COHERENT BUG:
 the YouTube red favicon STILL rides the inversion on google (pink-purple)
 — FB/IG were fixed by the beta49 raster split, but the YouTube rides the
 SVG mono path, which beta49 never touched. ROOT (verified against the
@@ -114,9 +114,9 @@ need("cnt.pix=0;" in repass,
 print("C. THE AUTOPSY DIAG (FIX 3 — the diag-as-truth law)")
 need("var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,"
      "pix:0,svt:0,cvx:0,clip:0,lg:0,mc:0,mcload:0,flg:0,unk:0,dur:0,"
-     "mg:0,md:0,mp:0,mi:0};" in MH,
+     "mg:0,md:0,mp:0,mi:0,cr:0};" in MH,  # v1.4.37-beta51 re-point (2026-12-18): +cr:0 (the preserved-svg crisp marks)
      "the census carries mg/md/mp/mi (the mono decomposition buckets)")
-need("try{window.__boltAU=[];window.__boltAP=[];}catch(x){}" in MH,
+need("try{window.__boltAU=[];window.__boltAP=[];window.__boltCRE=[];}catch(x){}" in MH,  # v1.4.37-beta51 re-point (2026-12-18): +__boltCRE (the crisp sample array)
      "the autopsy arrays init (the bounded ride/preserve samples)")
 need("window.__boltMB=br;" in MH
      and "if(mb==='sg')cnt.mg++;" in MH
@@ -125,7 +125,7 @@ need("window.__boltMB=br;" in MH
      "the census reads monoOf's branch tag — mono decomposes by its door")
 need("if(named){try{if(el.__boltSc&&!el.__boltMI){el.__boltMI=1;cnt.mi++;}}catch(x){}return true;}" in MH,
      "the named-wrapper rides carry the mi census (latched per element)")
-need("+' mg='+(o.mg||0)+' md='+(o.md||0)+' mp='+(o.mp||0)+' mi='+(o.mi||0);" in MH,
+need("+' mg='+(o.mg||0)+' md='+(o.md||0)+' mp='+(o.mp||0)+' mi='+(o.mi||0)+' cr='+(o.cr||0);" in MH,
      "the dark icons readback carries the decomposition tails")
 need("public static String darkAutopsyJs()" in MH
      and "window.__boltAU" in seg(MH, "public static String darkAutopsyJs()", 900),
@@ -187,9 +187,9 @@ need("html{filter:invert(1) hue-rotate(180deg) contrast(1.05)!important;}"
      "F ITSELF unchanged (the root sheet the paint law rides)")
 need(MH.count("try{delete window.__boltDkPre;}catch(e){}") >= 2,
      "the clear AND the strip reset the seed marker (beta47)")
-need("versionCode 197" in GRADLE
-     and 'versionName "1.4.37-beta50"' in GRADLE,
-     "the version pins (197 / 1.4.37-beta50)")
+need("versionCode 198" in GRADLE
+     and 'versionName "1.4.37-beta51"' in GRADLE,
+     "the version pins (198 / 1.4.37-beta51-beta51)")
 need("1.4.37-beta50|" in STRINGS
      and STRINGS.find("1.4.37-beta50|") < STRINGS.find("1.4.37-beta49|"),
      "the About changelog carries the beta50 entry at [0]")

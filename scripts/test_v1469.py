@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1469.py — the v1.4.37-beta49 gate (THE BRAND-LOGO RASTER-DATA
-ROUND; versionCode 197 / versionName "1.4.37-beta50"). ONE COHERENT BUG:
+ROUND; versionCode 198 / versionName "1.4.37-beta51"). ONE COHERENT BUG:
 colorful raster data:URI favicons rode the root inversion on google
 search results — the YouTube circle PINK not red, the FB white-f
 BLACK-on-blue not white-on-blue, the IG gradient off. ROOT: monoOf's IMG
@@ -96,7 +96,7 @@ need("cnt.pix=0;" in repass,
 
 print("C. THE CENSUS + THE READBACK (the diag the acceptance rides)")
 need("var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,"
-     "pix:0,svt:0,cvx:0,clip:0,lg:0,mc:0,mcload:0,flg:0,unk:0,dur:0,mg:0,md:0,mp:0,mi:0};" # v1.4.37-beta50 re-point (2026-12-18): +mg/md/mp/mi (the mono census decomposition — the autopsy's census half)
+     "pix:0,svt:0,cvx:0,clip:0,lg:0,mc:0,mcload:0,flg:0,unk:0,dur:0,mg:0,md:0,mp:0,mi:0,cr:0};" # v1.4.37-beta50 re-point (2026-12-18): +mg/md/mp/mi (the mono census decomposition — the autopsy's census half) # v1.4.37-beta51 re-point (2026-12-18): +cr:0 (the preserved-svg crisp marks — the beta51 vector-first round)
      in MH,
      "the census carries dur:0 (the raster-data-unknown bucket)")
 count = seg(MH, "public static String darkCountJs()", 1400)
@@ -150,9 +150,9 @@ need("darkIsNowJs" in rd("scripts/check_dark_js.py")
      and "darkSmartJs" in rd("scripts/check_dark_js.py"),
      "the standing syntax gate checks the edited walk (a dead probe "
      "never ships twice — the beta48 law)")
-need("versionCode 197" in GRADLE
-     and 'versionName "1.4.37-beta50"' in GRADLE,
-     "the version pins (197 / 1.4.37-beta50-beta50)")
+need("versionCode 198" in GRADLE
+     and 'versionName "1.4.37-beta51"' in GRADLE,
+     "the version pins (198 / 1.4.37-beta51-beta51-beta50)")
 need("1.4.37-beta49|" in STRINGS
      and STRINGS.find("1.4.37-beta49|") < STRINGS.find("1.4.37-beta48|"),
      "the About changelog carries the beta49 entry at [0]")
