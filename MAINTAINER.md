@@ -3589,3 +3589,118 @@ from truth, per diag-as-truth applied to the brief itself.)
    SECRET LAW; this entry passed secret_scan before push). This commit
    is docs-only; the next hands session restores from the remote per
    the anti-recycle law and cuts its p-bundle after its first push.
+## BRAIN REVIEW + beta49 BRIEF — 2026-12-18 (post-beta48 field test): the brand-logo data:URI hole, the one-bug round, the roadmap
+
+(A Qwen/BRAIN entry — docs-only: no code, no version bump, no publish.
+Written after reading the LIVE MediaHook.java (278,287 B, full bytes via
+the raw API) + the owner's 12-18 11:05-11:13 beta48 field log + the
+beta48 HANDBACK. The owner's beta48 verdict: "dark mode issues mostly
+fixed" — ACCEPT, with one new residue. This entry names the beta49 bug
+with evidence and queues the perf + picker work as their own rounds.)
+
+1. beta48 FIELD VERDICT — ACCEPT (mostly green). The 12-18 log proves
+   the beta48 laws live: `dark native-apply freebuff.com src=site-toggle
+   isDarkNow=1`; `dark commit-pass anikototv.bz/freebuff.com (cache
+   native-dark)` (the DISK layer surviving the process); force-hold
+   cricinfo/TDS/google/dhakatribune/thedailycampus `vp=d0l8x0`; seed
+   reasons override/unknown; the vp tail on every decision; zero
+   UNCAUGHT/rendererGone. The native-site verdict RETURNED (the
+   brace-broken probe is dead). RESIDUE = a NEW bug, not a beta41-48
+   regression: brand-logo colors on google search results.
+
+2. THE beta49 BUG (ONE user-visible bug): colorful raster data:URI
+   favicons ride the inversion on google — YouTube circle PINK not red,
+   Facebook white-f BLACK-on-blue not white-on-blue, Instagram gradient
+   off.
+   ROOT (live MediaHook.java, monoOf's IMG ladder): `var pm=pixMono(el);
+   if(pm!==null)return pm; if(su.indexOf('data:')===0)return true;` — a
+   data:URI IMG that pixMono could not sample (undecoded at walk time,
+   or the PIX_MAX=48 budget) gets a STRONG mono verdict and rides F.
+   photoish EXCLUDES data: (`if(s.indexOf('data:')===0)return false`), so
+   no marker rescues it. The deferred-queue gate requires `!rides` — a
+   strong-true element is IC'd and NEVER deferred, so it stays inverted
+   permanently (the load-listener reEval never arms for it).
+   LOG PROOF: google `dark icons small=3064 ... mono=2073 ... pix=0 ...
+   unk=1`, then `mono=2984 pix=2`. ~2000-3000 imgs classed MONO with
+   ZERO/2 pixel samples = the data: shortcut claiming mono without
+   pixels. (A cross-origin gstatic favicon would be tainted -> unknown ->
+   the unk bucket, NOT mono; the mono bucket is the data: path itself.)
+   MATH PROOF: F = invert(1) hue-rotate(180deg) contrast(1.05) (the
+   beta48 counter's inverse): #FF0000->#FF9393 (PINK), #FFFFFF->#000000
+   (BLACK), #1877F2->#3DA0FF (blue stays). EXACTLY the report. F is
+   hue-APPROXIMATE; colorful content must NEVER ride it (the beta47
+   tainted-preserve law) — the raster data: class is the hole beta47
+   left (it treated ALL data: as a clear glyph).
+
+3. THE FIX LAW (beta49): a raster data:URI is NOT a clear glyph.
+   - monoOf IMG: split the data: branch — `data:image/svg` KEEPS the mono
+     claim (a vector glyph is mono-class; the SVG paint law also speaks);
+     a raster data: (png/jpeg/webp/gif) with pixMono===null returns NULL
+     (UNKNOWN), not true. ridesFlip's unknown leg then PRESERVES at face
+     value + the deferred queue re-decides once decoded (pixMono samples
+     the clean same-origin raster: colorful->false stays preserved;
+     mono->true rides then).
+   - REGRESSION GUARDS (do not break beta41-48): (a) an icon-NAMED raster
+     data: glyph still rides (ridesFlip `if(named)return true` before the
+     unk census); (b) a decoded-but-budget-exhausted raster data: unknown
+     must STILL get re-decided — extend the defer gate to queue raster
+     data: unknowns regardless of decode state so the ~1s/~3s re-passes
+     re-sample when the budget resets (a mono data: glyph never strands
+     preserved); (c) the rescue pass still lifts DARK same-origin glyphs
+     (data: is same-origin clean); (d) the svg data: mono claim untouched;
+     (e) cricinfo flags (flg), dhakatribune thumbs (mc/mcl), TDS
+     light-under-dark-UI, github native hold, the fs pair, the disk layer,
+     the seed reasons — all FROZEN.
+   - CENSUS/DIAG: add `dur=` (raster data: unknowns preserved) beside
+     flg/unk; pix must RISE on google as the deferred re-decide samples
+     the favicons; the three brand logos read preserve (face value). The
+     next log decomposes the decision (diagnostics-first law).
+
+4. THE INSTRUMENT: scripts/dark_logo_probe_beta49.py (node mock-DOM, the
+   v1426/beta48 pattern). RED on the beta48 worktree: a colorful raster
+   data:URI undecoded RIDES (the bug). GREEN here: it preserves; mono svg
+   data: rides; mono raster data: named-wrapper rides; decoded colorful
+   raster data: preserves; decoded mono raster data: rides via deferred.
+   check_dark_js node-checks the edited monoOf (the standing law — a dead
+   probe never ships twice). Gate test_v1469 (rung #110) pins the law +
+   the frozen beta41-48 set.
+
+5. ACCEPTANCE (device, beta49): google search results — YouTube circle
+   RED, FB white-f-on-blue, IG true gradient (the three logos face
+   value); `dark icons www.google.com ... mono=<drops> dur=<rises>
+   pix=<rises>`; cricinfo flags face value (flg), dhakatribune thumbs
+   unchanged (mc/mcl), TDS light-under-dark-UI, github native hold, fs
+   true colors, no white flash — all unchanged. Save-diagnostics
+   untouched.
+
+6. PUBLISHED TARGET: v1.4.37-beta49 / versionCode 196; dual-publish
+   SOURCE then RELEASES, prerelease=true on BOTH, /latest keeps v1.4.36
+   (150); cert bcd57eb4…8ae4 (the LEGACY password pointer — the value
+   never rides this file); the full ladder + the Robolectric baseline;
+   release.sh exit 0 end-to-end.
+
+7. THE ROADMAP (one bug per beta, QUEUED — not ignored):
+   - beta50 (vc197) = INVERSION SPEED. Evidence: tbsnews force-apply
+     11:05:12.060 -> icons 14.475 (~2.4s); google small=3064 mono=2073
+     walked synchronously. Levers (confirm against the live walk code
+     when armed): viewport-first classification (visible imgs first,
+     offscreen to idle); a per-src ridesFlip verdict cache (the pix cache
+     exists, the classification re-runs per element per pass); a
+     time-sliced walk budget (ms/frame chunks vs one big synchronous
+     walk); skip getComputedStyle offscreen. The 2.5s late-flip STAYS
+     (the stays-dark proof). Polish/animation never sacrificed (the
+     product vision: light, fast, smooth, pretty).
+   - beta51 (vc198) = ELEMENT-PICKER DARKFIX (feature). Replace the
+     code-based per-site darkfix with tap-to-pick: pick mode -> tap
+     highlights the element -> keep-original-colors / force-dark -> a
+     stable selector -> saved into the EXISTING darkfix store
+     (prefs.siteStr(host,"darkfix") -> MediaHook.darkFixCss), so it rides
+     the current pipeline with NO engine change. List/undo/remove picks.
+     Its own round.
+
+8. REPO ACCESS (the owner's question): FULL file bytes via the GitHub
+   raw API — MediaHook.java 278,287 B read complete this round,
+   MAINTAINER.md and HANDBACK.md full, no truncation. The sandbox
+   recycles between calls (re-fetch per call); large binaries (the APK)
+   time out from the release CDN, but every source file is complete. The
+   web_extractor summarizer truncates; the raw API path does not.
