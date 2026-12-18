@@ -259,6 +259,12 @@ public class BrowserActivity extends AppCompatActivity {
     protected static boolean sRendererRepairDone = false;
     protected View customView;
     protected WebChromeClient.CustomViewCallback customCallback;
+    // v1.4.37-beta48 (FIX 2) — THE FS DARK STRIP STATE: the webview whose
+    // Bolt paint the fullscreen door lifted (fsDarkStrip at fs show) and
+    // its host — the fs hide restore re-lands the sheet pair exactly there
+    // (null = no strip outstanding: a clean page or a restored one).
+    protected WebView fsDarkWeb;
+    protected String fsDarkHost;
     protected PermissionRequest pendingPermRequest;
     protected TextToSpeech tts;
     protected boolean ttsReady, ttsPaused;
@@ -4502,6 +4508,22 @@ public class BrowserActivity extends AppCompatActivity {
                         && fBase.equals(Fx.baseDomain(kh)));
             });
         }
+        // v1.4.37-beta48 (FIX 1b) — the disk layer drops with the memory
+        // map (a site-storage wipe never resurrects a verdict).
+        final String fBase2 = fBase;
+        darkVerdictDiskDrop(k -> {
+            try {
+                if (k == null || k.isEmpty()) return false;
+                String kh = k;
+                int cut = kh.indexOf('|');
+                if (cut > 0) kh = kh.substring(0, cut);
+                return kh.equals(fHost)
+                        || (fBase2 != null && !fBase2.isEmpty()
+                        && fBase2.equals(Fx.baseDomain(kh)));
+            } catch (Throwable t) {
+                return false;
+            }
+        });
     }
 
     /** v1.4.37-beta43 (P1) — THE LIVE SCHEME-ASSERT DOOR (the brief's item
@@ -4780,6 +4802,23 @@ public class BrowserActivity extends AppCompatActivity {
      *  time outcome for a probed-light page (see runWebDarkPass). */
     protected void darkInvertNow(final WebView w, final String host) {
         try {
+            // v1.4.37-beta48 (FIX 2) — THE MID-FS GUARD: a commit-pass or
+            // SPA-redecide invert that fires while THIS webview's fullscreen
+            // owns the screen (customView live on the active tab) would
+            // re-invert the video's surface mid-play — the exact corpse the
+            // fs door kills. The decision DEFERS to the door: the strip
+            // state records the pair (fsDarkWeb/fsDarkHost) and the fs hide
+            // restore re-lands it; a background tab's invert (customView
+            // belongs to the active tab only) runs exactly as before.
+            try {
+                Tab atFs = activeTab();
+                if (customView != null && atFs != null && w == atFs.web
+                        && tabOf(w) != null) {
+                    fsDarkWeb = w;
+                    fsDarkHost = host;
+                    return;
+                }
+            } catch (Throwable ignored) {}
             w.evaluateJavascript(MediaHook.cssInjectOnce(
                     "bolt-darkcss", MediaHook.darkFallbackCss()), null);
             // v1.4.37-beta31 (P2) — the site's MANUAL DARK FIXES ride
@@ -4869,9 +4908,12 @@ public class BrowserActivity extends AppCompatActivity {
                                                 darkCacheKey(host,
                                                         Fx.baseDomain(host)), true);
                                     }
+                                    // v1.4.37-beta48 (FIX 1b) — the disk layer
+                                    // rides the write (native-dark survives).
+                                    darkVerdictDiskPut(darkCacheKey(host,
+                                            Fx.baseDomain(host)), true);
                                 }
-                                com.bolt.browser.util.Diag.log(getApplicationContext(),
-                                        "dark late-flip " + host
+                                logDarkVp(w, "dark late-flip " + host
                                                 + (liveDark
                                                 ? " (verdict native-dark)"
                                                 : "")
@@ -4889,8 +4931,7 @@ public class BrowserActivity extends AppCompatActivity {
                                 // force with no re-probe flash). The
                                 // live-state guard rides the write exactly
                                 // as the flip's true-write does.
-                                com.bolt.browser.util.Diag.log(getApplicationContext(),
-                                        "dark force-hold " + host
+                                logDarkVp(w, "dark force-hold " + host
                                                 + " isDarkNow=0");
                                 boolean stillDark = siteDarkNow(host);
                                 if (stillDark) {
@@ -4899,6 +4940,10 @@ public class BrowserActivity extends AppCompatActivity {
                                                 darkCacheKey(host,
                                                         Fx.baseDomain(host)), false);
                                     }
+                                    // v1.4.37-beta48 (FIX 1b) — the disk layer
+                                    // rides the write (light survives too).
+                                    darkVerdictDiskPut(darkCacheKey(host,
+                                            Fx.baseDomain(host)), false);
                                 } else {
                                     // the resolved-light race guard (the
                                     // brief's if-resolved-light-clear): the
@@ -4968,6 +5013,36 @@ public class BrowserActivity extends AppCompatActivity {
         } catch (Throwable ignored) {}
     }
 
+    /** v1.4.37-beta48 (FIX 1c) — THE VIEWPORT-SAMPLE READ-BACK: every
+     *  isDarkNow decision line carries the probe's own sample weights
+     *  (vp=d<l<x> — the center/corner dark/light/neutral weights the
+     *  verdict actually read, set by darkIsNowJs's rendered-viewport
+     *  sample) so the field log can decompose every native-apply /
+     *  force-apply / force-hold / late-flip verdict into its exact
+     *  rendered-viewport numbers (the brain's own diag ask). The line
+     *  logs even if the read-back round-trip fails — the decision
+     *  never waits on its evidence. */
+    protected void logDarkVp(final WebView w, final String line) {
+        try {
+            w.evaluateJavascript(MediaHook.darkVpReadJs(), r -> {
+                try {
+                    String vp = r == null ? "" : r.replace("\"", "");
+                    com.bolt.browser.util.Diag.log(getApplicationContext(),
+                            line + (vp.isEmpty() ? "" : " vp=" + vp));
+                } catch (Throwable ignored) {
+                    try {
+                        com.bolt.browser.util.Diag.log(
+                                getApplicationContext(), line);
+                    } catch (Throwable ignored2) {}
+                }
+            });
+        } catch (Throwable t) {
+            try {
+                com.bolt.browser.util.Diag.log(getApplicationContext(), line);
+            } catch (Throwable ignored) {}
+        }
+    }
+
     /** v1.4.37-beta45 (FIX 2) — THE NATIVE-DARK-AWARE APPLY (the manual
      *  doors' shared law: the per-site toggle's ON leg + the web-pref
      *  sweep's dark-ON half). THE CORPSE (the 12-17 field log, the
@@ -5024,8 +5099,11 @@ public class BrowserActivity extends AppCompatActivity {
                                     darkCacheKey(host,
                                             Fx.baseDomain(host)), true);
                         }
-                        com.bolt.browser.util.Diag.log(getApplicationContext(),
-                                "dark native-apply " + host
+                        // v1.4.37-beta48 (FIX 1b) — the disk layer rides
+                        // the write (a native-dark host never seeds again).
+                        darkVerdictDiskPut(darkCacheKey(host,
+                                Fx.baseDomain(host)), true);
+                        logDarkVp(w, "dark native-apply " + host
                                         + " src=" + (src == null ? "" : src)
                                         + " isDarkNow=1");
                     } else if (siteDarkNow(host)) {
@@ -5033,8 +5111,7 @@ public class BrowserActivity extends AppCompatActivity {
                         // armed before the toggle must never outrun the
                         // user's hand).
                         darkInvertNow(w, host);
-                        com.bolt.browser.util.Diag.log(getApplicationContext(),
-                                "dark force-apply " + host
+                        logDarkVp(w, "dark force-apply " + host
                                         + " src=" + (src == null ? "" : src)
                                         + " isDarkNow=0");
                     } else {
@@ -5316,6 +5393,103 @@ public class BrowserActivity extends AppCompatActivity {
                 }
             };
 
+    /** v1.4.37-beta48 (FIX 1b) — THE VERDICT DISK LAYER (the brain's
+     *  brief: "persist darkVerdictCache to disk so a known native-dark
+     *  host never seeds on a later visit"). The corpse: the LRU above
+     *  lived and died with the ACTIVITY (and every fresh sandbox session
+     *  started cold), so a native-dark host re-probed on every later
+     *  visit and the doc-start seed fired first — youtube seeded the
+     *  inversion, painted its own dark under it, and the commit pass
+     *  had to strip it back every single time (the white->invert->dark
+     *  flash chain on every session's first view). THE LAW: every put
+     *  rides SharedPreferences beside the memory map (keyed exactly
+     *  like the memory — the flags ride the key, so a settings flip
+     *  naturally re-keys) and every miss falls THROUGH to disk — a
+     *  native-dark verdict survives process death, activity recreates
+     *  and whole sessions; the seed gate then reads native-dark and
+     *  never arms. Bounded exactly like the LRU (64 entries, the eldest
+     *  evicted by the stored order list); the wipe mirrors to disk so
+     *  a site-storage wipe never resurrects a verdict. */
+    protected android.content.SharedPreferences darkVerdictDisk() {
+        try {
+            return getSharedPreferences("bolt_dark_verdicts", MODE_PRIVATE);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private Boolean darkVerdictDiskGet(String key) {
+        try {
+            android.content.SharedPreferences sp = darkVerdictDisk();
+            if (sp == null) return null;
+            String v = sp.getString("v:" + key, null);
+            if (v == null) return null;
+            return "1".equals(v);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    protected void darkVerdictDiskPut(String key, boolean val) {
+        try {
+            android.content.SharedPreferences sp = darkVerdictDisk();
+            if (sp == null) return;
+            String v = val ? "1" : "0";
+            java.util.ArrayList<String> order = new java.util.ArrayList<>();
+            String raw = sp.getString("order", "");
+            if (!raw.isEmpty()) {
+                for (String k : raw.split(",")) if (!k.isEmpty()) order.add(k);
+            }
+            order.remove(key);
+            order.add(key);
+            while (order.size() > 64) order.remove(0);
+            StringBuilder sb = new StringBuilder();
+            for (String k : order) {
+                if (sb.length() > 0) sb.append(',');
+                sb.append(k);
+            }
+            android.content.SharedPreferences.Editor ed = sp.edit()
+                    .putString("v:" + key, v)
+                    .putString("order", sb.toString());
+            if (order.size() < 64) { /* keep every live entry */ }
+            for (String k : sp.getAll().keySet()) {
+                if (k.startsWith("v:") && !order.contains(
+                        k.length() > 2 ? k.substring(2) : "")) {
+                    ed.remove(k);
+                }
+            }
+            ed.apply();
+        } catch (Throwable ignored) {}
+    }
+
+    private void darkVerdictDiskDrop(java.util.function.Predicate<String> match) {
+        try {
+            android.content.SharedPreferences sp = darkVerdictDisk();
+            if (sp == null) return;
+            android.content.SharedPreferences.Editor ed = sp.edit();
+            java.util.ArrayList<String> keep = new java.util.ArrayList<>();
+            String raw = sp.getString("order", "");
+            if (!raw.isEmpty()) {
+                for (String k : raw.split(",")) {
+                    if (k.isEmpty() || !match.test(k)) keep.add(k);
+                }
+            }
+            StringBuilder sb = new StringBuilder();
+            for (String k : keep) {
+                if (sb.length() > 0) sb.append(',');
+                sb.append(k);
+            }
+            ed.putString("order", sb.toString());
+            for (String k : sp.getAll().keySet()) {
+                if (k.startsWith("v:") && !keep.contains(
+                        k.length() > 2 ? k.substring(2) : "")) {
+                    ed.remove(k);
+                }
+            }
+            ed.apply();
+        } catch (Throwable ignored) {}
+    }
+
     /** the cache key: host + the flags that change what the verdict means
      *  (a settings flip must re-probe, not reuse).
      *  v1.4.37-beta28 (P4) — the site resolution rides the EXACT host (the
@@ -5395,6 +5569,10 @@ public class BrowserActivity extends AppCompatActivity {
                                     darkVerdictCache.put(
                                             darkCacheKey(sHost, sBase), nativeDark);
                                 }
+                                // v1.4.37-beta48 (FIX 1b) — the disk layer
+                                // rides the write (the SPA verdict too).
+                                darkVerdictDiskPut(
+                                        darkCacheKey(sHost, sBase), nativeDark);
                                 st.darkPassUrl = url;
                                 if (nativeDark) {
                                     // v1.4.37-beta43 (P3) — the strip-not-clear
@@ -5431,6 +5609,10 @@ public class BrowserActivity extends AppCompatActivity {
             String ck = darkCacheKey(host, base);
             Boolean cached;
             synchronized (darkVerdictCache) { cached = darkVerdictCache.get(ck); }
+            // v1.4.37-beta48 (FIX 1b) — THE DISK FALLTHROUGH at the commit
+            // door: a verdict that survived the process (the disk layer)
+            // decides exactly like the session's own memory did.
+            if (cached == null) cached = darkVerdictDiskGet(ck);
             if (cached != null) {
                 com.bolt.browser.util.Diag.log(getApplicationContext(),
                         "dark commit-pass " + host + " (cache "
@@ -5488,10 +5670,12 @@ public class BrowserActivity extends AppCompatActivity {
                                             darkVerdictCache.put(
                                                     darkCacheKey(fhost, fbase), false);
                                         }
+                                        // v1.4.37-beta48 (FIX 1b) — the disk
+                                        // layer rides the heal write.
+                                        darkVerdictDiskPut(
+                                                darkCacheKey(fhost, fbase), false);
                                         darkInvertNow(fw, fhost);
-                                        com.bolt.browser.util.Diag.log(
-                                                getApplicationContext(),
-                                                "dark cache-heal " + fhost);
+                                        logDarkVp(fw, "dark cache-heal " + fhost);
                                     }
                                 } catch (Throwable ignored) {}
                             });
@@ -5552,6 +5736,14 @@ public class BrowserActivity extends AppCompatActivity {
                     synchronized (darkVerdictCache) {
                         darkVerdictCache.put(darkCacheKey(host, base), nativeDark);
                     }
+                    // v1.4.37-beta48 (FIX 1b) — THE DISK WRITE at the commit
+                    // door itself: the verdict the cache stores is the one
+                    // the doc-start seed gate reads on every later visit —
+                    // native-dark on disk means the host NEVER arms the
+                    // seed again (the youtube class: its own dark, first
+                    // frame, no strip-back flash, whatever the process or
+                    // the session).
+                    darkVerdictDiskPut(darkCacheKey(host, base), nativeDark);
                     if (nativeDark) {
                         // v1.4.37-beta43 (P3) — THE STRIP, NOT THE CLEAR (the
                         // brief's law: darkClearJs — which restores the raw
@@ -5566,15 +5758,13 @@ public class BrowserActivity extends AppCompatActivity {
                         // and the site reverted to light seconds later.
                         view.evaluateJavascript(
                                 MediaHook.darkStripJs(), null);
-                        com.bolt.browser.util.Diag.log(getApplicationContext(),
-                                "dark native-site " + host
+                        logDarkVp(view, "dark native-site " + host
                                         + " isDarkNow=1");
                     } else {
                         // v1.4.18 — LIGHT AT COMMIT = INVERT NOW (the
                         // ask-first hold died here; see the method doc)
                         darkInvertNow(view, host);
-                        com.bolt.browser.util.Diag.log(getApplicationContext(),
-                                "dark force-apply " + host
+                        logDarkVp(view, "dark force-apply " + host
                                         + " src=commit isDarkNow=0");
                     }
                 } catch (Throwable ignored) {}
@@ -12489,6 +12679,14 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                     synchronized (darkVerdictCache) {
                         dkCached = darkVerdictCache.get(darkCacheKey(host, base));
                     }
+                    // v1.4.37-beta48 (FIX 1b) — THE DISK FALLTHROUGH at the
+                    // seed gate (the brief's own law): a KNOWN native-dark
+                    // host never arms the doc-start seed on a later visit,
+                    // whatever the process or the session — the verdict
+                    // survived the disk layer.
+                    if (dkCached == null) {
+                        dkCached = darkVerdictDiskGet(darkCacheKey(host, base));
+                    }
                     if (dkCached == null || !dkCached) {
                         // v1.4.37-beta31 (P2) — the host's MANUAL DARK FIX
                         // sheet rides the preseed too (both sheets land
@@ -14623,6 +14821,20 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                         + com.bolt.browser.util.Fx.hostOf(
                                 activeTab() == null ? "" : activeTab().url));
             } catch (Throwable ignored) {}
+            // v1.4.37-beta48 (FIX 2) — THE FS DARK STRIP (the brain's
+            // brief: "strip the root sheet on fs enter, restore on fs
+            // hide"): the custom-view fullscreen surface rides the page's
+            // root render tree, and the standing media counter never
+            // reached the top layer (the 12-18 field log: youtube
+            // fullscreen video INVERTED). The strip takes EVERY Bolt
+            // paint off the page (the sheets, the __bolt* classes, the
+            // sticky inline writes — darkFsStripJs, the strip-not-clear
+            // discipline: the page's own scheme untouched) so the video
+            // surface carries no inversion at all; the hide door
+            // (fsDarkRestore) re-lands the pair. Idempotent on a clean
+            // page; deduped per webview; a pending older strip restores
+            // first.
+            try { fsDarkStrip(); } catch (Throwable ignored) {}
             // v1.3.41: PiP eligibility flips with the video — auto-enter is
             // armed by params, not computed at gesture time, so it must be
             // live BEFORE the user swipes home
@@ -21001,11 +21213,86 @@ final java.util.function.BiConsumer<WebView, Long> probe =
         hideCustomViewInternal(false);
     }
 
+    /** v1.4.37-beta48 (FIX 2) — THE FS DOOR's strip half: called at
+     *  onShowCustomView. Deduped per webview (the stale re-accept path);
+     *  a pending OLDER strip restores first so the outstanding state is
+     *  always exactly one webview. The strip itself is MediaHook.
+     *  darkFsStripJs (the standing darkStripJs + the had-sheet
+     *  readback): only a page that actually carried the sheet records a
+     *  restore — a native-dark or OFF page strips to a no-op and never
+     *  re-lands anything at fs hide. The diag ("fs dark strip <host>")
+     *  rides only the real strips (the acceptance pair: strip then
+     *  restore, the sheet lifecycle proven). */
+    protected void fsDarkStrip() {
+        try {
+            Tab t = activeTab();
+            if (t == null || t.web == null) return;
+            final WebView w = t.web;
+            if (fsDarkWeb != null) {
+                if (fsDarkWeb == w) return;   // deduped: the strip is idempotent
+                fsDarkRestore();               // the older outstanding strip
+            }
+            final String host = com.bolt.browser.util.Fx.hostOf(
+                    t.url == null ? "" : t.url);
+            w.evaluateJavascript(MediaHook.darkFsStripJs(), r -> {
+                try {
+                    String had = r == null ? "0" : r.replace("\"", "");
+                    if ("1".equals(had)) {
+                        fsDarkWeb = w;
+                        fsDarkHost = host;
+                        com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                                "fs dark strip " + host);
+                    }
+                } catch (Throwable ignored) {}
+            });
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta48 (FIX 2) — THE FS DOOR's restore half: called at
+     *  hideCustomViewInternal's head (both exit paths). Re-lands the
+     *  dark sheet pair (the engine sheet + the site's manual fixes) on
+     *  exactly the webview the strip lifted, re-runs the walk (the
+     *  commit pass's own classes), and logs the pair's closing line
+     *  ("fs dark restore <host>"). Live-state guarded at fire time (an
+     *  OFF toggle inside the fullscreen never gets the sheet back); a
+     *  dead tab simply drops the state (the new document's own commit
+     *  door re-decides). */
+    protected void fsDarkRestore() {
+        try {
+            final WebView w = fsDarkWeb;
+            final String host = fsDarkHost;
+            fsDarkWeb = null;
+            fsDarkHost = null;
+            if (w == null || host == null) return;
+            if (tabOf(w) == null) return;   // the tab died mid-fs: the next
+                                            // document's commit re-decides
+            if (!siteDarkNow(host)) return; // the live-state guard
+            String fixCss = "";
+            try {
+                fixCss = MediaHook.darkFixCss(
+                        prefs.siteStr(host, "darkfix", ""));
+            } catch (Throwable ignored) {}
+            w.evaluateJavascript(
+                    MediaHook.darkFsRestoreJs(fixCss), null);
+            w.evaluateJavascript(MediaHook.darkSmartJs(), null);
+            com.bolt.browser.util.Diag.log(this, "fs dark restore " + host);
+        } catch (Throwable ignored) {}
+    }
+
     protected void hideCustomViewInternal(boolean invokeCallback) {
         if (customView == null) return;
         fsAwaitAspect = false;   // v1.3.91: the pending aspect decision dies with the view
         try { flRoot.removeView(customView); } catch (Throwable ignored) {}
         customView = null;
+        // v1.4.37-beta48 (FIX 2) — THE FS DARK RESTORE, at the door's head
+        // so BOTH paths land it: the normal exit (the page becomes visible
+        // again — its dark comes back exactly as the site-toggle door
+        // paints it) AND the in-PiP death (the custom view died but the
+        // fsApplyCssRescue pin re-parents the video INTO the page — a page
+        // element under the sheet's own media counter keeps true colors).
+        // The live-state guard inside re-reads the host's dark state (a
+        // toggle OFF inside the fullscreen never gets the sheet back).
+        try { fsDarkRestore(); } catch (Throwable ignored) {}
         if (invokeCallback) {
             try { if (customCallback != null) customCallback.onCustomViewHidden(); } catch (Throwable ignored) {}
         }

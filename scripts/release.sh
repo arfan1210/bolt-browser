@@ -1530,6 +1530,45 @@ python3 scripts/test_v1466.py || { echo "ERROR: beta46 gate failed"; exit 1; }
 # scripts/dark_flags_probe_beta47.py (the node mock-DOM harness) — RED on
 # the beta46 tree (the flag RODE, no guard), GREEN here.
 python3 scripts/test_v1467.py || { echo "ERROR: beta47 gate failed"; exit 1; }
+
+# ---- 109. v1.4.37-beta48 gate — THE NATIVE-DARK DETECTION + FULLSCREEN
+# VIDEO TRUE-COLOR ROUND ---- ONE COHERENT BUG: native-dark detection +
+# fullscreen video true-color. FIX 1 — THE RENDERED-VIEWPORT LAW: the
+# 12-18 field log's youtube corpse had TWO layers. The deeper one: the
+# beta46-born darkIsNowJs shipped BRACE-BROKEN (one extra closing brace)
+# — every evaluateJavascript threw a SyntaxError, every res came back
+# null, every dark door read "light" and force-inverted (every
+# isDarkNow=0 in the log, zero native-site lines); the per-round node
+# probes exercised their own shapes and NEVER the probe, and
+# check_dark_js never syntax-checked it. THE LAW: the probe is
+# REWRITTEN on the rendered viewport — elementFromPoint at the CENTER
+# (weight 4) + the four 8%-inset CORNERS (weight 1), walking each hit's
+# ancestors to the first OPAQUE background; dark visible paint => 1 (the
+# youtube/freebuff/anikoto class reads DARK: native-apply, its own
+# dark), a LIGHT visible majority is the only veto left, the capability
+# family (color-scheme, meta theme-color, the html attrs —
+# data-color-scheme joined, the preseed's own github law) speaks only on
+# neutral grounds; the sample's weights ride window.__boltDkVp and the
+# decision lines carry vp= through logDarkVp. The verdict cache
+# PERSISTS to disk (bolt_dark_verdicts: darkVerdictDiskPut rides every
+# write, the seed gate + the commit door fall through with
+# darkVerdictDiskGet, the wipe mirrors) so a known native-dark host
+# never arms the doc-start seed on a later visit. THE SYNTAX-GATE
+# WIDENING: check_dark_js now node-checks EVERY dark JS method — a dead
+# probe can never ship twice again. FIX 2 — THE FULLSCREEN TRUE-COLOR
+# LAW: the sheet pins the exact counter on the fullscreen family
+# (video:fullscreen + :fullscreen + ::backdrop carry F^-1; the media
+# inside :Fullscreen goes filter:none — the double-counter stack
+# killed) AND the native fs door strips Bolt's whole paint at
+# onShowCustomView (darkFsStripJs, the standing strip discipline, the
+# had-sheet readback) restoring at fs hide (darkFsRestoreJs + the walk,
+# live-state guarded, both exit paths incl. the in-PiP death) with the
+# "fs dark strip/restore" diag pair; the mid-fs guard in darkInvertNow
+# defers a commit/SPA invert inside the fullscreen tab to the door.
+# RED->GREEN instrument: scripts/dark_fs_probe_beta48.py (the node
+# mock-DOM harness) — RED on the beta47 tree (youtube read light, no fs
+# family, no disk layer, darkIsNowJs SYNTAX ERROR), GREEN here.
+python3 scripts/test_v1468.py || { echo "ERROR: beta48 gate failed"; exit 1; }
 mark gates
 fi
 

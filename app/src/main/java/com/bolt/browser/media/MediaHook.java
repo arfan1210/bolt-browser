@@ -1784,7 +1784,40 @@ public class MediaHook {
                 + "transition:background-color 9999s ease-out!important;}"
                 + "html body *:not(img):not(video):not(picture):not(canvas)"
                 + ":not(svg):not(iframe):not(embed):not(object)"
-                + "{text-shadow:0 0 0.35px currentColor;}";
+                + "{text-shadow:0 0 0.35px currentColor;}"
+                // v1.4.37-beta48 (FIX 2) — THE FULLSCREEN-VIDEO TRUE-COLOR
+                // LAW (the brain's brief; the 12-18 field log's corpse:
+                // the fs show -> fs enter -> fs fsel=1 chain on
+                // m.youtube.com while the page carried Bolt's root
+                // inversion — the fullscreen video played INVERTED, the
+                // exact-counter the media family pins on inline video
+                // never reaching the fullscreen top layer). THE LAW: the
+                // sheet pins the EXACT counter on the fullscreen family
+                // itself — video:fullscreen and :fullscreen and
+                // ::backdrop each carry F^-1 so any video riding the
+                // root inversion through the top layer shows TRUE
+                // COLORS (a re-parented/new player element covered — the
+                // pseudo-classes match whatever the engine lifted into
+                // the top layer, never a class the walk had to pin), and
+                // the MEDIA INSIDE :Fullscreen goes filter:none — the
+                // fullscreen element already carries its own F^-1, so a
+                // nested media's own counter would stack to the odd
+                // count (html F x fs F^-1 x media F^-1 = INVERTED — the
+                // double-counter corpse the MC family already knows). The
+                // fs DOOR (BrowserActivity.onShowCustomView) strips the
+                // whole sheet for the custom-view path (the fs dark
+                // strip/restore pair); these counters are the belt for
+                // every fs path the strip cannot reach — an in-page
+                // fullscreen where the sheet is still present.
+                + "video:fullscreen{filter:contrast(0.9524) hue-rotate(-180deg)"
+                + " invert(1)!important;}"
+                + ":fullscreen{filter:contrast(0.9524) hue-rotate(-180deg)"
+                + " invert(1)!important;}"
+                + "::backdrop{filter:contrast(0.9524) hue-rotate(-180deg)"
+                + " invert(1)!important;}"
+                + ":fullscreen video,:fullscreen img,:fullscreen picture,"
+                + ":fullscreen canvas,:fullscreen svg,:fullscreen iframe"
+                + "{filter:none!important;}";
     }
 
     /** v1.3.94 — THE ASK STEP (the field spec, verbatim: "If browser is in
@@ -2184,7 +2217,38 @@ public class MediaHook {
      *  backgroundColor, so computed backgrounds stay the page's OWN
      *  paint even under Bolt's force — the late-flip re-check stays
      *  honest (verified live: a light page under the exact bolt-darkcss
-     *  sheet still reads 0, a dark page under it still reads 1). */
+     *  sheet still reads 0, a dark page under it still reads 1).
+     *  v1.4.37-beta48 (FIX 1) THE RENDERED-VIEWPORT LAW (the brain's
+     *  brief; the 12-18 field log's own corpse: m.youtube.com read
+     *  isDarkNow=0 at every door - dark force-apply src=commit, then
+     *  dark force-hold twice - because the beta46 paint lead read
+     *  html/body COMPUTED grounds and YouTube paints its dark APP
+     *  through a container over a white/transparent body: the
+     *  light-canvas veto fired on the body's own white and the force
+     *  inverted the site's own dark into light). THE LAW: the verdict
+     *  reads the RENDERED VIEWPORT - elementFromPoint at the CENTER
+     *  (weight 4 - the content region owns the visual field) plus the
+     *  four 8%-inset CORNERS (weight 1 each), walking each hit's
+     *  ancestors to the FIRST OPAQUE background: dark visible paint
+     *  => 1 (dw>=4 and dw>lw - the youtube/freebuff/anikoto class
+     *  reads DARK: native-apply, its own dark, never force-inverted-
+     *  to-light), a LIGHT visible majority (lw>=4 and lw>dw) is THE
+     *  VETO (the only veto left - visible light paint silences the
+     *  capability family; presence never overrides paint, the beta46
+     *  law carried to the pixels the user actually sees), and a
+     *  NEUTRAL canvas (transparent grounds) falls to the capability
+     *  family exactly as before (the color-scheme canvas law, the
+     *  github attrs). The sample's own weights ride window.__boltDkVp
+     *  (d<l<x>) for the decision diag read-back (the native-apply /
+     *  force-apply / force-hold / late-flip lines carry vp= now). The
+     *  html/body fast-path return and the DOM-wide element census are
+     *  retired WITH the law: the walk reads the same html/body grounds
+     *  as ancestors of whatever the viewport actually shows, and a dark
+     *  html under a full-viewport LIGHT container must read LIGHT -
+     *  the rendered viewport is the truth, not the root element's own
+     *  paint. The sheet stays a root CSS filter and the walk never
+     *  writes backgroundColor - the probe stays honest under Bolt's
+     *  own force. */
     public static String darkIsNowJs() {
         return "(function(){try{"
                 + "function lumOf(c){try{if(!c||c==='transparent')return null;"
@@ -2196,32 +2260,53 @@ public class MediaHook {
                 + "var m=c.match(/rgba?\\(([\\d.]+)[,\\s]+([\\d.]+)[,\\s]+([\\d.]+)(?:[,/\\s]+([\\d.]+))?\\)/);"
                 + "if(!m)return null;var a=m.length>4?parseFloat(m[4]):1;if(a<0.35)return null;"
                 + "return (0.2126*parseFloat(m[1])+0.7152*parseFloat(m[2])+0.0722*parseFloat(m[3]))/255;}catch(e){return null}}"
-                // (1) html then body computed background — the PAINT lead
+                // (1) html/body grounds — the TEXT TEST's own ground read
+                // (the fast-path return is RETIRED: the viewport sample
+                // below walks the same grounds as ANCESTORS of whatever
+                // the viewport actually shows, and a dark html under a
+                // full-viewport LIGHT container must read LIGHT)
                 + "var els=[document.documentElement,document.body];"
-                + "var bodyBg=null,painted=false;"
+                + "var bodyBg=null;"
                 + "for(var i=0;i<els.length;i++){try{if(!els[i])continue;"
                 + "var l=lumOf(getComputedStyle(els[i]).backgroundColor);"
-                + "if(l!==null){if(l<0.16)return '1';"
-                + "if(bodyBg===null)bodyBg=l;painted=true;}}catch(x){}}"
+                + "if(l!==null&&bodyBg===null)bodyBg=l;}catch(x){}}"
                 // (5) the text test: light text over a dark-ish ground
                 + "try{if(document.body){"
                 + "var t=lumOf(getComputedStyle(document.body).color);"
                 + "if(t!==null&&t>=0.55&&(bodyBg!==null&&bodyBg<=0.35))return '1';}}catch(x){}"
-                // (6) element sampling, area-weighted (the beta24 law)
-                + "try{if(document.body){var all=document.body.querySelectorAll('*');"
-                + "var dark=0,area=0,n2=0,darkA=0;"
-                + "for(var j=0;j<all.length&&n2<80;j++){var e2=all[j];"
-                + "try{var r2=e2.getBoundingClientRect();"
-                + "if(r2.width<50||r2.height<20)continue;"
-                + "var bl=lumOf(getComputedStyle(e2).backgroundColor);"
-                + "if(bl===null)continue;"
-                + "var a2=Math.round(r2.width*r2.height);"
-                + "if(a2<1)a2=1;area+=a2;n2++;"
-                + "if(bl<0.16){dark++;darkA+=a2;}}catch(x){}}"
-                + "if(area>0&&n2>=4&&darkA*2>=area)return '1';}}catch(x){}}"
-                // THE VETO: a painted LIGHT canvas silences the whole
+                // (6) THE VIEWPORT SAMPLE (beta48 — THE RENDERED-VIEWPORT
+                // LAW): elementFromPoint at the CENTER (weight 4 — the
+                // content region owns the visual field) + the four 8%-
+                // inset CORNERS (weight 1 each); each point walks its
+                // hit's ancestors to the FIRST OPAQUE background. The
+                // dark side dominating (dw>=4 and dw>lw) = dark visible
+                // paint => 1; a LIGHT visible majority (lw>=4 and lw>dw)
+                // = THE VETO; neutral/transparent grounds fall to the
+                // capability family below. The weights ride
+                // window.__boltDkVp for the decision diag read-back.
+                // (no double quotes in body comments — the extractor law)
+                + "var dw=0,lw=0,xw=0;"
+                + "try{var W2=window.innerWidth||document.documentElement.clientWidth||360;"
+                + "var H2=window.innerHeight||document.documentElement.clientHeight||640;"
+                + "var pts=[[W2/2,H2/2,4],[W2*0.08,H2*0.08,1],[W2*0.92,H2*0.08,1],"
+                + "[W2*0.08,H2*0.92,1],[W2*0.92,H2*0.92,1]];"
+                + "for(var p2=0;p2<pts.length;p2++){"
+                + "var wt2=pts[p2][2];"
+                + "try{var n2=document.elementFromPoint(pts[p2][0],pts[p2][1]);"
+                + "var seen=null;"
+                + "while(n2&&seen===null){"
+                + "var bl2=lumOf(getComputedStyle(n2).backgroundColor);"
+                + "if(bl2!==null){seen=bl2<0.16?'d':'l';}"
+                + "n2=n2.parentElement;}"
+                + "if(seen==='d')dw+=wt2;else if(seen==='l')lw+=wt2;else xw+=wt2;"
+                + "}catch(x){xw+=wt2;}}"
+                + "}catch(x){}"
+                + "try{window.__boltDkVp='d'+dw+'l'+lw+'x'+xw;}catch(e){}"
+                + "if(dw>=4&&dw>lw)return '1';"
+                // THE VETO: a LIGHT visible majority silences the whole
                 // capability family — presence never overrides paint
-                + "if(painted&&bodyBg!==null&&bodyBg>=0.16)return '0';"
+                // (the beta46 law, carried to the rendered viewport)
+                + "if(lw>=4&&lw>dw)return '0';"
                 // (2) color-scheme: dark, first token — transparent
                 // grounds only now (the canvas law)
                 + "try{var sch=getComputedStyle(document.documentElement).colorScheme||'';"
@@ -2231,9 +2316,14 @@ public class MediaHook {
                 + "try{var mt=document.querySelector('meta[name=\"theme-color\"]');"
                 + "if(mt){var c=mt.getAttribute('content');var l2=lumOf(c);"
                 + "if(l2!==null&&l2<0.16)return '1';}}catch(x){}"
-                // (4) theme attributes on html (the YouTube/Reddit/X family)
+                // (4) theme attributes on html (the YouTube/Reddit/X
+                // family; v1.4.37-beta48 — data-color-scheme joins the
+                // list: the preseed guard already reads it (the beta47
+                // github law) and the two doors must speak the SAME
+                // family — a transparent data-color-scheme=dark page
+                // reads dark here exactly as the seed guard reads it)
                 + "try{var h=document.documentElement;"
-                + "var attrs=['data-theme','data-mode','data-color-mode','data-theme-mode','color-scheme'];"
+                + "var attrs=['data-theme','data-mode','data-color-mode','data-theme-mode','data-color-scheme','color-scheme'];"
                 + "for(var a2=0;a2<attrs.length;a2++){var v=h.getAttribute(attrs[a2])||'';"
                 + "if(/(^|[^a-z])dark([^a-z]|$)/i.test(v))return '1';}"
                 + "if(h.hasAttribute('dark'))return '1';"
@@ -3794,6 +3884,54 @@ public class MediaHook {
                 // run flag (a pulled inversion must never read seed=1)
                 + "try{delete window.__boltDkPre;}catch(e){}"
                 + "}catch(e){}})();";
+    }
+
+    /** v1.4.37-beta48 (FIX 2) — THE FULLSCREEN DOOR's strip half (the
+     *  brain's brief: "strip the root sheet on fs enter, restore on fs
+     *  hide"). The custom-view fullscreen path hands the video surface
+     * to the app (onShowCustomView) and the root html filter rides it —
+     * the standing media counter never reached the top layer (the
+     * 12-18 field log: youtube fullscreen video INVERTED). THE LAW: on
+     * fs enter the page strips EVERY Bolt paint — the sheets AND every
+     * __bolt* class AND the sticky inline writes (the exact
+     * darkStripJs, the native-site discipline: the page's own scheme
+     * untouched) — so whatever surface composites the fullscreen video
+     * carries no inversion at all; the return names whether a dark
+     * sheet was actually present ('1'/'0') so the door only records a
+     * restore for a page it actually stripped. The fs hide restore
+     * ([darkFsRestoreJs]) re-lands the sheet pair. Idempotent on a
+     * clean page (the strip's own law). */
+    public static String darkFsStripJs() {
+        return "(function(){try{var had=document.getElementById('bolt-darkcss')?1:0;"
+                + darkStripJs()
+                + "try{window.__boltFsDk=had;}catch(e){}"
+                + "return ''+had;}catch(e){return '0'}})()";
+    }
+
+    /** v1.4.37-beta48 (FIX 2) — THE FULLSCREEN DOOR's restore half: the
+     *  fs exit re-lands the dark sheet pair (the engine sheet + the
+     *  site's manual fixes) through the SAME idempotent cssInjectOnce
+     *  the commit pass trusts — the walk (darkSmartJs, evaluated by the
+     *  door right after this) re-classes the live DOM the way the
+     *  commit pass would. The live-state guard lives at the DOOR (the
+     *  user who pulled dark OFF inside the fullscreen never gets the
+     *  sheet back). */
+    public static String darkFsRestoreJs(String fixCss) {
+        return "(function(){try{"
+                + cssInjectOnce("bolt-darkcss", darkFallbackCss())
+                + (fixCss == null || fixCss.isEmpty() ? "" :
+                        cssInjectOnce("bolt-darkfix", fixCss))
+                + "return '1';}catch(e){return '0'}})()";
+    }
+
+    /** v1.4.37-beta48 (FIX 1) — THE VIEWPORT-SAMPLE READ-BACK: the
+     *  decision doors append vp=<d..l..x..> to their isDarkNow lines —
+     *  the probe's own sample weights (window.__boltDkVp, set by
+     *  darkIsNowJs at every run) so the field log reads the exact
+     *  numbers behind every native-apply/force-apply/force-hold/
+     *  late-flip verdict. */
+    public static String darkVpReadJs() {
+        return "(function(){try{return window.__boltDkVp||''}catch(e){return ''}})()";
     }
 
     /** v1.3.87 — remove an id'd style element (the already-dark gate must

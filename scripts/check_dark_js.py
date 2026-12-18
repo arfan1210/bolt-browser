@@ -2,18 +2,33 @@
 """v1.3.87 — syntax-check the new dark-mode JS payloads in MediaHook.java
 (darkProbeJs / darkSmartJs / darkClearJs / styleRemoveJs) with node --check.
 v1.3.92 — the scan became darkSmartJs (NI pin + the parity walk) and the
-pull path became darkClearJs (style + class strip)."""
+pull path became darkClearJs (style + class strip).
+v1.4.37-beta48 — THE SYNTAX-GATE WIDENING (the beta46/47 corpse the 12-18
+field log proved: darkIsNowJs shipped BRACE-BROKEN in BOTH rounds — one
+extra closing brace, every evaluateJavascript threw a SyntaxError, every
+res came back null, and every dark door read "light" -> force-invert
+everywhere — the youtube/freebuff/anikoto corpse the brain's brief blamed
+on the light-canvas veto while the probe itself was DEAD). The standing
+gate now syntax-checks EVERY dark JS method that rides evaluateJavascript,
+including the doc-start preseed, the fs door pair and the vp read-back —
+the per-round node probes exercise their own round's shapes; THIS gate is
+the one that must catch a broken probe before it ships twice again."""
 import re, subprocess, sys
 from pathlib import Path
 
 src = Path(__file__).resolve().parent.parent / "app/src/main/java/com/bolt/browser/media/MediaHook.java"
 text = src.read_text(encoding="utf-8")
 
+def strip_comment_lines(body):
+    # full-line // comments can carry quoted phrases the literal extractor
+    # would swallow (the darkSchemeJs lesson) — drop them first
+    return re.sub(r"(?m)^[ \t]*//.*$\n?", "", body)
+
 def extract(method):
     m = re.search(r"public static String " + method + r"\([^)]*\)\s*\{(.*?)\n    \}", text, re.S)
     if not m:
         print(f"FAIL: {method} not found"); sys.exit(1)
-    body = m.group(1)
+    body = strip_comment_lines(m.group(1))
     # join Java string concatenation: pull every "..." literal
     parts = re.findall(r'"((?:[^"\\]|\\.)*)"', body)
     js = "".join(p for p in parts)
@@ -21,47 +36,65 @@ def extract(method):
     js = js.replace('\\"', '"').replace("\\\\", "\\").replace("\\n", "\n")
     return js
 
+def extract_body(body):
+    parts = re.findall(r'"((?:[^"\\]|\\.)*)"', body)
+    js = "".join(p for p in parts)
+    js = js.replace('\\"', '"').replace("\\\\", "\\").replace("\\n", "\n")
+    return js
+
+def method_body(sig):
+    m = re.search(sig + r"\s*\{(.*?)\n    \}", text, re.S)
+    if not m:
+        print("FAIL: " + sig + " not found"); sys.exit(1)
+    return strip_comment_lines(m.group(1))
+
+def quote_js_as_java_literal(js):
+    # embed a JS chunk as a Java string literal (for composition subs)
+    lit = js.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
+    return '"' + lit + '"'
+
 ok = True
-# v1.4.23 — darkCountJs (the census reader) joins the syntax gate
-for name in ("darkProbeJs", "darkSmartJs", "darkClearJs", "styleRemoveJs", "darkCountJs"):
-    js = extract(name)
+
+def check(name, js):
+    global ok
     Path(f"/tmp/{name}.js").write_text(js, encoding="utf-8")
-    r = subprocess.run(["node", "--check", f"/tmp/{name}.js"], capture_output=True, text=True)
+    r = subprocess.run(["node", "--check", f"/tmp/{name}.js"],
+                       capture_output=True, text=True)
     status = "OK" if r.returncode == 0 else "SYNTAX ERROR\n" + r.stderr
     print(f"{name}: {len(js)} bytes -> {status}")
     if r.returncode != 0:
         ok = False
 
+# v1.4.23 — darkCountJs (the census reader) joins the syntax gate
+for name in ("darkProbeJs", "darkSmartJs", "darkClearJs",
+             "styleRemoveJs", "darkCountJs", "darkIsNowJs",
+             "darkVpReadJs", "darkSpaProbeJs", "darkSchemeJs"):
+    check(name, extract(name))
+
+# the composed methods: substitute the inner calls the harness can name
+# (cssInjectOnce / darkStripJs / darkFallbackCss) with neutral JS, then
+# extract — the syntax of the WRAPPER is what this gate owns
+pre = method_body(r"public static String darkPreseedJs\(String fixCss\)")
+pre = re.sub(r'cssInjectOnce\("([^"]+)",\s*[^)]+\)',
+             lambda m: '"inject();"', pre)
+check("darkPreseedJs", extract_body(pre))
+
+fsstrip = method_body(r"public static String darkFsStripJs\(\)")
+fsstrip = re.sub(r"\+\s*darkStripJs\(\)",
+                lambda m: "+ " + quote_js_as_java_literal(extract("darkStripJs")),
+                fsstrip)
+check("darkFsStripJs", extract_body(fsstrip))
+
+fsrestore = method_body(r"public static String darkFsRestoreJs\(String fixCss\)")
+fsrestore = re.sub(r'cssInjectOnce\("([^"]+)",\s*[^)]+\)',
+                  lambda m: '"inject();"', fsrestore)
+# the fix-css ternary's isEmpty() call becomes a literal the extractor reads
+fsrestore = fsrestore.replace("fixCss == null || fixCss.isEmpty() ?",
+                              "false ?")
+check("darkFsRestoreJs", extract_body(fsrestore))
+
 # behavioral smoke: the probe against light and dark fake styles
 probe = extract("darkProbeJs")
-node = f"""
-const fs = require('fs');
-const probe = fs.readFileSync('/tmp/darkProbeJs.js', 'utf8');
-function run(bgHtml, bgBody, scheme, themeColor) {{
-  const styleMap = new Map();
-  const docEl = {{ }};
-  const body = {{ }};
-  const gcs = (el) => ({{
-    get backgroundColor() {{ return el === docEl ? bgHtml : bgBody; }},
-    get colorScheme() {{ return scheme || ''; }}
-  }});
-  let meta = null;
-  if (themeColor) meta = {{ getAttribute: () => themeColor }};
-  const document = {{
-    documentElement: docEl, body,
-    querySelector: (s) => s.includes('theme-color') ? meta : null
-  }};
-  return eval('(' + probe.slice(probe.indexOf('{')+1, probe.lastIndexOf('}')) + ')');
-}}
-// note: probe is an IIFE expression; run via Function
-const f = new Function('document', 'getComputedStyle', 'return ' + probe);
-console.log('light body  ->', f({{documentElement:{{}},body:{{}}}}, (el)=>({{backgroundColor:'rgb(255, 255, 255)'}})));
-console.log('dark body   ->', f({{documentElement:{{}},body:{{}}}}, (el)=>({{backgroundColor:'rgb(13, 17, 23)'}})));
-console.log('transparent ->', f({{documentElement:{{}},body:{{}}}}, (el)=>({{backgroundColor:'rgba(0, 0, 0, 0)'}})));
-console.log('scheme dark ->', f({{documentElement:{{}},body:{{}}}}, (el)=>({{backgroundColor:'rgba(0, 0, 0, 0)', colorScheme:'dark light'}})));
-console.log('theme dark  ->', f({{documentElement:{{}},body:{{}}}}, (el)=>({{backgroundColor:'rgba(0, 0, 0, 0)'}})));
-"""
-# the theme-color case needs a document with querySelector; simplify: skip via env mismatch is fine — just run the pure cases
 node_simple = f"""
 const fs = require('fs');
 const probe = fs.readFileSync('/tmp/darkProbeJs.js', 'utf8');

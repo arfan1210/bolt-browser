@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1465.py — the v1.4.37-beta45 gate (THE THEME-STATE ROUND;
-versionCode 194 / versionName "1.4.37-beta47").
+versionCode 195 / versionName "1.4.37-beta48").
 ONE COHERENT BUG: theme-state correctness, three precise fixes (none may
 regress beta43/44 — renderer tracks the site; dhakatribune thumbs stay
 correct).
@@ -172,7 +172,9 @@ need(BA.count("MediaHook.darkStripJs()") == 5,
 need(BA.count("MediaHook.darkClearJs()") >= 5,
      "the full clear stays on the light-resolved legs")
 vj = BA.find("(verdict native-dark)")
-fliph = BA[max(0, vj - 2600):vj + 400] if vj >= 0 else ""
+# v1.4.37-beta48 re-point (2026-12-18): the window widens 2600->3300 — the
+# beta48 disk layer rides every verdict write (+darkVerdictDiskPut).
+fliph = BA[max(0, vj - 3300):vj + 400] if vj >= 0 else ""
 need("darkStripJs()" in fliph and "darkVerdictCache.put(" in fliph,
     "the beta44 late-flip verdict heal survives (strip + the cache write)")
 need("boolean liveDark = siteDarkNow(host);" in fliph,
@@ -203,8 +205,8 @@ need("window.__boltMM" not in seg(MH, "public static String darkStripJs()", 4200
     "restore NEVER rides the dark-side hold)")
 
 print("E. THE VERSION PINS")
-need("versionCode 194" in GRADLE, "versionCode 194")
-need('versionName "1.4.37-beta47"' in GRADLE, 'versionName "1.4.37-beta47"')
+need("versionCode 195" in GRADLE, "versionCode 195")
+need('versionName "1.4.37-beta48"' in GRADLE, 'versionName "1.4.37-beta48"')
 need("<item>1.4.37-beta45|" in STRINGS
      and STRINGS.index("1.4.37-beta45|") < STRINGS.index("1.4.37-beta44|"),
      "the About changelog carries the beta45 entry at [0]")

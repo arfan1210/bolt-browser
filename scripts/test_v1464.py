@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1464.py — the v1.4.37-beta44 gate (THE DARK-ENGINE POLISH ROUND;
-versionCode 194 / versionName "1.4.37-beta47").
+versionCode 195 / versionName "1.4.37-beta48").
 ONE COHERENT BUG: dark-engine correctness, two regressions of the
 beta43 win (which itself must NOT regress — cricinfo renderer=1 stays
 the stable form):
@@ -65,13 +65,16 @@ def seg(text, anchor, n):
 
 print("A. FIX A — THE LATE-FLIP VERDICT HEAL (cricinfo stays dark)")
 vj = BA.find("(verdict native-dark)")
-flip = BA[max(0, vj - 2600):vj + 400] if vj >= 0 else ""
-need("darkStripJs()" in flip and flip.find("darkStripJs()") < 2600 and vj > 0,
+# v1.4.37-beta48 re-point (2026-12-18): the window widens 2600->3300 — the
+# beta48 disk layer rides every verdict write (+darkVerdictDiskPut) and the
+# strip sits that much further from the marker now.
+flip = BA[max(0, vj - 3300):vj + 400] if vj >= 0 else ""
+need("darkStripJs()" in flip and flip.find("darkStripJs()") < 3300 and vj > 0,
     "the late flip keeps pulling Bolt's own paint (the strip stays the "
     "beta43 law)")
 need("darkVerdictCache.put(" in flip
      and "darkCacheKey(host," in flip
-     and flip.find("darkVerdictCache.put(") < 3000,
+     and flip.find("darkVerdictCache.put(") < 3700,
     "the late flip WRITES the healed native-dark verdict (the cache "
     "write inside the flip's own block)")
 need("boolean liveDark = siteDarkNow(host);" in flip
@@ -160,8 +163,8 @@ need("class SchemeThemeTest" in SMT
      "the beta43 Robolectric probe survives the round")
 
 print("E. THE VERSION PINS")
-need("versionCode 194" in GRADLE, "versionCode 194")
-need('versionName "1.4.37-beta47"' in GRADLE, 'versionName "1.4.37-beta47"')
+need("versionCode 195" in GRADLE, "versionCode 195")
+need('versionName "1.4.37-beta48"' in GRADLE, 'versionName "1.4.37-beta48"')
 need("<item>1.4.37-beta44|" in STRINGS
      and STRINGS.index("1.4.37-beta44|") < STRINGS.index("1.4.37-beta43|"),
      "the About changelog carries the beta44 entry at [0]")

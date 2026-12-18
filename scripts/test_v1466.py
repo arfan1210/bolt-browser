@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1466.py — the v1.4.37-beta46 gate (THE PRESENCE-vs-PAINT ROUND;
-versionCode 194 / versionName "1.4.37-beta47").
+versionCode 195 / versionName "1.4.37-beta48").
 ONE BUG: cricinfo per-site-dark stays light — beta45's doors probed with
 darkProbeJs, whose capability family (the computed color-scheme first
 token, the meta theme-color, the html theme attributes) reports that a
@@ -66,29 +66,38 @@ def seg(text, anchor, n):
 
 
 print("A. THE IS-DARK-NOW PROBE (the presence-vs-paint law)")
-probe = seg(MH, "public static String darkIsNowJs()", 3600)
+# v1.4.37-beta48 re-point (2026-12-18): the window widens 3600->5600 —
+# the beta48 RENDERED-VIEWPORT law (elementFromPoint center+corners, the
+# ancestor walk) grew the probe body between the old paint lead and the
+# capability family at the tail.
+probe = seg(MH, "public static String darkIsNowJs()", 5600)
 need("public static String darkIsNowJs()" in MH,
     "the probe exists (darkIsNowJs — the current-paint decider)")
-need("var bodyBg=null,painted=false;" in probe,
-    "the paint lead reads html/body grounds and remembers the painted "
-    "canvas (the veto's own evidence)")
-need("if(l<0.16)return '1';" in probe,
-    "an opaque DARK html/body ground is dark (the 0.16 house bar)")
-need(probe.find("if(painted&&bodyBg!==null&&bodyBg>=0.16)return '0';")
+need("var bodyBg=null;" in probe
+     and "var dw=0,lw=0,xw=0;" in probe,
+    "the paint lead reads html/body grounds (the text test's own) and "
+    "the viewport sample carries the veto's own evidence (dw/lw/xw — the "
+    "beta48 rendered-viewport law)")
+need("seen=bl2<0.16?'d':'l';" in probe,
+    "an opaque DARK ground reads dark through the ancestor walk (the "
+    "0.16 house bar, carried into the viewport sample's own test)")
+need(probe.find("if(lw>=4&&lw>dw)return '0';")
         < probe.find("colorScheme||''"),
-    "THE VETO: a painted LIGHT canvas silences the capability family "
+    "THE VETO: a LIGHT visible majority silences the capability family "
     "BEFORE the color-scheme read (presence never overrides paint — the "
-    "cricinfo/anonymous-github class)")
-need(probe.find("if(painted&&bodyBg!==null&&bodyBg>=0.16)return '0';")
+    "cricinfo/anonymous-github class; the beta48 lw veto)")
+need(probe.find("if(lw>=4&&lw>dw)return '0';")
         < probe.find("meta[name="),
     "the veto also stands before the meta theme-color read (the "
-    "instrumented misfire signal itself)")
+    "instrumented misfire signal itself — the beta48 lw veto)")
 need("t>=0.55&&(bodyBg!==null&&bodyBg<=0.35)" in probe,
     "the light-text-over-dark-ground test rides the paint family (probe "
     "signal 5, unchanged)")
-need("if(area>0&&n2>=4&&darkA*2>=area)return '1';" in probe,
-    "the area-weighted element sampling rides the paint family (probe "
-    "signal 6, the beta24 law unchanged)")
+need("document.elementFromPoint(" in probe
+     and "if(dw>=4&&dw>lw)return '1';" in probe,
+    "the RENDERED-VIEWPORT sample rides the paint family (elementFromPoint "
+    "center+corners, the beta48 law that superseded the beta24 DOM census — "
+    "a dark app container over a white body reads DARK now)")
 need("/^\\\\s*dark\\\\b/i.test(sch)" in probe,
     "the color-scheme canvas law survives (a color-scheme: dark page "
     "with transparent grounds still reads dark — the v1.3.87 "
@@ -214,9 +223,9 @@ need(TJ.count("siteDark ? Fx.webBgDark(c) : Fx.webBgLight(c)") == 2,
     "the beta42 canvas pair keeps both paint sites")
 need("window.__boltMM" not in seg(MH, "public static String darkStripJs()", 4200),
     "the strip still never touches the stub (beta43's strip-not-clear)")
-need("versionCode 194" in GRADLE
-        and 'versionName "1.4.37-beta47"' in GRADLE,
-    "the version pins (194 / 1.4.37-beta47-beta47)")
+need("versionCode 195" in GRADLE
+        and 'versionName "1.4.37-beta48"' in GRADLE,
+    "the version pins (195 / 1.4.37-beta48-beta48-beta47)")
 need("1.4.37-beta46|" in STRINGS
         and STRINGS.find("1.4.37-beta46|") < STRINGS.find("1.4.37-beta45|"),
     "the About changelog carries the beta46 entry at [0]")
