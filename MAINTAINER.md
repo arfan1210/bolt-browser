@@ -3910,3 +3910,98 @@ re-verified). The owner: FB + IG favicons fixed, YouTube STILL pink.)
    beta51 = inversion speed (was queued beta50); beta52 = element-picker
    darkfix (was queued beta51); the version-stamp fix rides a diagnostics
    round. Nothing dropped.
+
+## beta50 — 2026-12-18: THE YOUTUBE RED-SVG RESIDUE ROUND (vc197) — the
+gray() saturation bound + the svg-data paint-read + the mono autopsy
+
+(A zai/HANDS entry. The brain's brief rode MAINTAINER at 6539f36; the
+diagnosis was verified against the live tree BEFORE any edit — no
+correction needed, the first round since beta48 where the brain's
+numerics reproduced exactly: the live gray/spreadOf/lumOf give
+#FF0000 spread 255 lum 0.213 gray TRUE, #FFFF00 lum 0.928 TRUE, #1877F2
+0.422 / #833AB4 0.323 FALSE, #040D33 spread 47 lum 0.054 TRUE; F's
+spec matrices send #FF0000->#FF9393 PINK. The beta49 log's mono=1964-
+3011 with pix=1-3 named the SVG-icon residue exactly as the brief
+read it.)
+
+THE ROUND (one bug, two doors, one instrument): FIX 1 — gray()'s
+extreme-lum shortcut now requires a SATURATION bound (spread<=64):
+vivid red/yellow preserve, near-black ink rides (the beta32 navy
+#040D33 spread 47 — the probe proves the regression); gray()'s only
+callers are monoOf's SVG paint legs (grep-verified — the text floors
+use lumOf). FIX 2 — THE SVG-DATA PAINT-READ: the blanket
+data:image/svg mono claim is DEAD — the payload (already in the src
+string) is decoded (atob/decodeURIComponent) and read for the declared
+paints (fill=/stroke=/stop-color= attrs + the style form + the KC
+keyword map): a declared paint failing the FIXED gray() law = vivid =
+CONTENT preserves; all-mono (or none declared) = glyph rides; an
+unreadable payload returns NULL + the __boltDV marker and the defer
+gate queues it (the beta49 raster law carried to the svg-data class —
+mono svg-data glyphs never strand). FIX 3 — THE AUTOPSY DIAG: every
+monoOf true site carries its branch tag (sg/sd/px) into
+window.__boltMB — the census decomposes mono into mg/md/mp (+ mi the
+named-wrapper rides) and the dark icons line reads mg=/md=/mp=/mi=;
+the first 8 rides + the first 8 NEW-door preserves record into
+__boltAU/__boltAP and the new darkAutopsyJs reader + the BrowserActivity
+`dark autopsy <host> ride=... preserved=...` line NAME the exact door
+each favicon took (tag|scheme|branch|hex — privacy-safe) — the next
+log settles on sight whether the YouTube favicon was an inline-svg
+gray corpse or an svg-data blanket corpse, and any residue names its
+own address.
+
+RED->GREEN: scripts/dark_logo_probe_beta50.py (the node mock-DOM
+harness, 25 assertions incl. the LIVE gray() law unit — gray/spreadOf/
+lumOf spliced out of darkSmartJs and run on the seven named colors):
+RED on the pristine beta49 worktree (the red svgs RODE at the walk;
+the decomposition + autopsy absent; gray(#FF0000)=true) / ALL GREEN
+here; the beta49 probe stayed GREEN throughout (the raster laws hold —
+FB/IG untouched). check_dark_js node-checks the new darkAutopsyJs
+(the standing beta48 law).
+
+GATES: test_v1470 = rung #111 (the saturation bound + the paint-read +
+the autopsy + the probe + the frozen beta41-49 set + the 197/
+1.4.37-beta50 pins) + repin_gates_1470 (140 files swept 196->
+197, the About INDEX slid one slot, beta50 at [0]). DATED re-points:
+v1423/1424/1425/1426/1449/1469 census+reader (+mg/md/mp/mi),
+v1424/v1467/v1469 the paint-read pin + the named-leg mi pin + the
+defer-gate __boltDV join; v1467/v1469 rides seg windows 1400->2000
+(the dur leg sits at 1344+). CHANGELOG section landed BEFORE the full
+ladder (the v1437f rung). Robolectric 97/0/3 — the baseline exact.
+
+PUBLISH: v1.4.37-beta50 / vc197, tag at 8bdfb27, chain f986a67 (P1)
+-> 8bdfb27 (P2) -> the handback commit; SOURCE id 487858206, RELEASES
+id 487858467, prerelease=true BOTH, APK 2,641,816 B md5
+484096eec38b066258989e79c0a8ea03, cert bcd57eb4...8ae4 (LEGACY
+password, keytool-verified first), download-back + anonymous verified
+on BOTH, /latest keeps v1.4.36 on BOTH, release.sh exit 0 end-to-end.
+
+ENV LESSONS (the round's corpses): (a) THE ASK_THE_OWNER SECRET-GATE
+save — after the recycle the setup script wrote the PLACEHOLDER into
+local.properties and R1 hunted it into the placeholder-educating files
+(6 hits, the push DIED) — after a recycle write the REAL password into
+local.properties BEFORE the first push (the gate law paid for itself
+on its own maintainer a third time); (b) the stale transforms again
+(rm + regen) + the fresh-cache jar legs need the compile pre-fetch with
+the JDK on PATH; (c) THE MULTI-LINE JAVA-STRING RE-PIN corpse — a pin
+text that spans Java string literals NEVER sits contiguous in raw
+source — re-cut re-points to single-line substrings (the v2 pass);
+(d) a write-artifact backslash landed in BrowserActivity and was
+caught by the compile pre-fetch — run the compile leg BEFORE the first
+push, not just before the release; (e) the beta49 HANDBACK garble
+class killed at the root — every verbatim section in THIS round's
+handback is EXTRACTED from the live file by anchor slicing
+(scripts/build_handback_beta50.py), hand-typed code sections retired.
+
+THE VERSION-STAMP DEFECT (the owner's question, confirmed by the brain
+and by zai on the live tree): Diag.java has zero version references;
+the only banner is TunnelBlock's one-shot tunnel-on line that scrolls
+out of the 20K export. QUEUED (one-bug law): stamp VERSION_NAME +
+versionCode + build-time at every diag export + session start — rides
+a diagnostics round.
+
+ROADMAP (carried, one bug per beta): beta51 = inversion speed
+(viewport-first classification, per-src ridesFlip verdict cache,
+time-sliced walk budget); beta52 = element-picker darkfix (tap-to-pick
+-> stable selector -> the EXISTING darkfix store via
+MediaHook.darkFixCss; no engine change); the version-stamp fix rides a
+diagnostics round. Nothing dropped.
