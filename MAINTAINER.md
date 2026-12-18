@@ -3231,3 +3231,144 @@ candidate first, then the DL recv-path discriminator legs, the voice
 tier if latency still reads, the P6 ladder's next rungs, the P8 legs
 from the NEXT log's fail[service::row url=] rows, the uBO follow-ups
 (json-prune, SWITCHES, $csp), the perf long tail, the QoL candidates.
+
+
+---
+
+## v1.4.37-beta47 (2026-12-18) — THE DARK-FIRST PAINT + CONTENT-PRESERVE
+ROUND (the maintainer's log entry; the brain's brief: cricinfo flags
+inverted + the white pre-load screen + the white->invert flash — one
+coherent bug, dark-first paint + content preserve; versionCode 194)
+
+THE FIELD (the user's own words): "the flags of countries get inverted
+in dark mode. Also before websites load, I am shown a white screen till
+the site loads then the white site until the inversion processes and
+then finally the inverted dark site. I want the white screen to change
+to dark screen when the bolt is in dark mode. And I want the initial
+white screen flash to not happen. Instead it should be better to
+directly load an exact invert site (when the incoming site is detected
+to be mainly white), then process the fully inverted one to make the
+exclusions." THE 12-18 FIELD LOG (beta46, v192) carried the exact
+evidence: cricinfo's icons census `small=295 ic=47 mono=24 keep=117` —
+the flags class visible in the mono/ic buckets (the v1.4.24 intrinsic
+proxy read every tainted tiny-intrinsic flag as an icon asset, the ride
+flipped its colors); cricinfo's FIRST visit of the session (04:11:57)
+had NO `dark docstart seed` line (cache unknown — the beta29 seed
+required cache==light), so the page painted white at first frame and
+the commit-pass force landed ~430 ms later — the white flash the user
+described, measured; the TDS toggle-ON seed only fired (04:15:23.967)
+AFTER the beta46 force-hold wrote cache=FALSE — the seed's own arming
+chain proving the unknown half was the gap; and every
+`flash canvas=light page=light door=switch snap=1` line proved the
+switch door already painted the pair — the missing canvas doors were
+the TOGGLE and the SWEEP (a tab toggled dark kept its LIGHT canvas
+until a switch door touched it).
+
+THE THREE LAWS THAT LANDED (the verbatim code rides HANDBACK.md; the
+per-release mechanics ride CHANGELOG.md):
+
+1. THE TAINTED-PRESERVE LAW (FIX 1 — colorful content NEVER rides the
+   inversion): photoish gains the flag/country/emoji/sprite markers;
+   monoOf's IMG ladder keeps pixMono as the first voice, the data:URI
+   as the CLEAR glyph, the markers as content — and the v1.4.24
+   intrinsic-size mono claim is RETIRED (a flag is intrinsically
+   tiny — the exact misfire). The tainted/unknown class returns
+   TRI-STATE null (ridesFlip owns the decision: the icon-named
+   wrapper still rides; everything else unknown PRESERVES at face
+   value; the deferred queue re-decides once pixels land; the rescue
+   still lifts DARK same-origin glyphs). The census grows flg/unk
+   (marker preserves / unknown preserves) so the next field log
+   decomposes the decisions. THE HONEST TRADE on the record: a
+   tainted dark glyph with no wrapper and no marker now preserves
+   (invisible-on-dark risk) instead of inverting (wrong-colors
+   always) — the brain chose the trade ("colorful content must NEVER
+   ride the inversion"), the unk bucket reads it back if it bites,
+   and the legacy gates v1423/v1424/v1427 carry dated re-points
+   naming the supersession (their blank-src mock imgs preserved
+   now; their fixtures carry decodable srcs so the pixel truth
+   classifies their mono glyphs).
+
+2. THE CANVAS DOORS (FIX 2 — the dark loading canvas on ALL doors):
+   canvasDoorRepaint (the shared compare+repaint + the door-tagged
+   flash line) rides the SITE-TOGGLE door (both legs) and the sweep
+   (the global flip, every live tab). The construction, the switch
+   door, the snap overlay and the skeleton already painted the
+   page-resolved pair (beta34/40/42) — the log's own switch lines
+   proved it, and the brief's "not only construction" split
+   honestly into what was live vs the two genuinely-missing doors.
+   The addSwitchVeil "veil" is DEAD CODE (no callers since the
+   skeleton replaced it) — named, untouched.
+
+3. THE SEED-FIRST LAW (FIX 3 — kill the white->invert flash): the
+   doc-start seed fires when resolved-dark AND (cache LIGHT — the
+   beta29 law — OR cache UNKNOWN, the first visit — OR a per-site
+   dark override), NEVER when cache==native-dark (github), with the
+   reason-tagged diag (`dark seed host= reason=cache-light|override|
+   unknown`). THE SEED GUARD — the round's own extension, the
+   disagreement-with-the-brief's-acceptance that the acceptance
+   itself demanded: the brief's pair (cricinfo's first visit seeds /
+   github's first visit does NOT) is unsatisfiable on a cold cache
+   (both are cache-unknown at doc-start), so the native-dark
+   protection moved INTO darkPreseedJs — the injected script reads
+   the page's own paint at doc-start (html/body grounds + the
+   light-text test + THE VETO + the transparent-ground family incl.
+   data-color-scheme) and SKIPS the injection on a page already
+   painting dark: logged-in github serves html[data-color-scheme=
+   dark], the guard reads it, no double-invert whatever the cache
+   says; cricinfo's white html seeds at first frame; the audit's
+   seed=0-after-a-seed-line pair names the runtime skip. The clear
+   AND the strip reset __boltDkPre with the run flag (a pulled
+   inversion never reads seed=1).
+
+THE CRASH RIDER: the user's pasted fragment (two lines — a bars
+trigger + a ptr veto) carries NO crash signature; the attached log
+carries zero UNCAUGHT/rendererGone lines and the pressure doors read
+awake=5-6 under trim level=80 with no storm — beta46's crash guard
+stays armed and the next crash class will name itself. Named honestly
+in the CHANGELOG table: a fragment without a stack is a context line,
+not a corpse.
+
+THE ROUND'S OWN PIPELINE CORPSES (fixed live, the standing pattern):
+(a) the sandbox recycled the repo checkout again (the clone + working
+tree rebuilt from the github remote + the beta46 bundles; the
+BACKUP-INDEX restore recipe paid for itself); (b) the Edit-tool
+anchors kept failing on the em-dash/space shapes — every source edit
+this round rode exact-anchor PYTHON scripts instead (the lesson from
+beta46's strings law, generalized: hand the edit layer bytes it can
+not misread); (c) the probe extractor's two lessons: the greedy
+`(.*\n    })` regex swallowed the whole file (non-greedy `.*?` is
+the law) and the Java method calls (cssInjectOnce) are NOT string
+literals — the extractor drops them, so the harness replaces them
+with quoted JS before extraction; (d) the first monoOf cut collapsed
+the tri-state (false instead of null) and killed the named-wrapper
+survivor — the behavioral probe caught it BEFORE any build (the
+gate-paid-for-itself pattern again: the instrument shaped the law).
+
+THE PUBLISHED STATE (the ids + the sha + the md5 ride HANDBACK.md —
+the live record): versionCode 194 / 1.4.37-beta47, prerelease=true on
+BOTH repos, /latest keeps v1.4.36, cert bcd57eb4…8ae4 (apksigner-
+verified before publish), the FULL 108-rung ladder green, Robolectric
+97/0/3 (the beta46 baseline exactly), release.sh exit 0 end-to-end.
+
+THE FIELD RE-TEST LIST (the acceptance): cricinfo per-site-dark ->
+dark from the FIRST frame (`dark seed www.cricinfo.com 
+reason=cache-light|override|unknown` + the audit seed=1) with the
+country flags at FACE VALUE (the census `flg=`/`unk=` tails naming
+the preserves; `mono=` dropping where flags were) and the article
+images normal; the mono glyphs still lift (cricinfo's icon row stays
+visible — the data:URI/named/pixel-truth classes); the dark-resolved
+tab's pre-load canvas DARK with no white window (`flash canvas=
+page=dark door=site-toggle|sweep repaint=1` after the toggles; the
+light-resolved stays light); github dark holds with NO seed line (the
+guard's skip — audit seed=0 on a page with no sheet) and no
+double-invert flash on its first visit; TDS light-under-dark-UI
+unchanged; the dhakatribune thumbnails unchanged; Save-diagnostics
+(.txt) untouched.
+
+THE CARRIED PLANS (unchanged from the beta44/45/46 handbacks, one
+beta per round — this round took none of them): the MQL
+change-dispatch candidate first, then the DL recv-path discriminator
+legs, the voice tier if latency still reads, the P6 ladder's next
+rungs, the P8 legs from the NEXT log's fail[service::row url=] rows,
+the uBO follow-ups (json-prune, SWITCHES, $csp), the perf long tail,
+the QoL candidates.
