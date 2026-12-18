@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1469.py — the v1.4.37-beta49 gate (THE BRAND-LOGO RASTER-DATA
-ROUND; versionCode 196 / versionName "1.4.37-beta49"). ONE COHERENT BUG:
+ROUND; versionCode 197 / versionName "1.4.37-beta50"). ONE COHERENT BUG:
 colorful raster data:URI favicons rode the root inversion on google
 search results — the YouTube circle PINK not red, the FB white-f
 BLACK-on-blue not white-on-blue, the IG gradient off. ROOT: monoOf's IMG
@@ -150,9 +150,9 @@ need("darkIsNowJs" in rd("scripts/check_dark_js.py")
      and "darkSmartJs" in rd("scripts/check_dark_js.py"),
      "the standing syntax gate checks the edited walk (a dead probe "
      "never ships twice — the beta48 law)")
-need("versionCode 196" in GRADLE
-     and 'versionName "1.4.37-beta49"' in GRADLE,
-     "the version pins (196 / 1.4.37-beta49)")
+need("versionCode 197" in GRADLE
+     and 'versionName "1.4.37-beta50"' in GRADLE,
+     "the version pins (197 / 1.4.37-beta50-beta50)")
 need("1.4.37-beta49|" in STRINGS
      and STRINGS.find("1.4.37-beta49|") < STRINGS.find("1.4.37-beta48|"),
      "the About changelog carries the beta49 entry at [0]")

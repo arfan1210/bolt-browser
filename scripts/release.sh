@@ -1597,6 +1597,36 @@ python3 scripts/test_v1468.py || { echo "ERROR: beta48 gate failed"; exit 1; }
 # census+reader, v1424/v1467 data: pins, v1467 ordering + window, the
 # beta47 probe's dataGlyph (svg), v1426/v1427 harness canvas mocks.
 python3 scripts/test_v1469.py || { echo "ERROR: beta49 gate failed"; exit 1; }
+
+# ---- 111. v1.4.37-beta50 gate — THE YOUTUBE RED-SVG RESIDUE ROUND ----
+# ONE COHERENT BUG: the YouTube red favicon STILL rides the inversion on
+# google (pink-purple) — FB/IG fixed by the beta49 raster split, but the
+# YouTube rides the SVG mono path beta49 never touched. ROOT (verified
+# numerically against the live formulas): gray()'s extreme-lum shortcut
+# (lum<=0.25 OR lum>=0.75 without a saturation guard) read #FF0000
+# (spread 255, lum 0.213) as MONO INK -> the inline-svg paint law mono'd
+# the vivid brand glyph -> rode F -> #FF9393 PINK (the #FFFF00 lum 0.928
+# leg the latent twin); AND monoOf's data:image/svg blanket return true
+# never looked at the payload (a colorful svg-data brand logo rode
+# unconditionally). THE FIX LAW: (1) THE SATURATION BOUND — the
+# extreme-lum shortcut requires spread<=64 (near-black ink rides: TDS
+# navy #040D33 spread 47; vivid red/yellow preserve); (2) THE SVG-DATA
+# PAINT-READ — atob/decodeURIComponent the payload and read the declared
+# paints (fill=/stroke=/stop-color= + the style form + the KC keyword
+# map): vivid -> preserve, all-mono -> ride, unreadable -> NULL + the
+# __boltDV defer leg (the beta49 raster law carried to the svg-data
+# class); (3) THE AUTOPSY DIAG — the mono census decomposes into
+# mg/md/mp (+ mi named rides) and the darkAutopsyJs reader + the 'dark
+# autopsy' line name the exact door each favicon took (tag|scheme|
+# branch|hex — the brain's own autopsy ask). RED->GREEN instrument:
+# scripts/dark_logo_probe_beta50.py (the node mock-DOM harness with the
+# paint-read fixtures + the gray-law unit) — RED on the beta49 tree
+# (the red svgs RODE; gray(#FF0000)=true) / GREEN here; the beta49
+# probe stays GREEN (FB/IG hold). The dated re-points:
+# v1423/1424/1425/1426/1449/1469 census+reader (+mg/md/mp/mi),
+# v1424/v1467/v1469 the paint-read pin + the named-leg mi pin + the
+# defer-gate __boltDV join + the rides seg windows 1400->2000.
+python3 scripts/test_v1470.py || { echo "ERROR: beta50 gate failed"; exit 1; }
 mark gates
 fi
 

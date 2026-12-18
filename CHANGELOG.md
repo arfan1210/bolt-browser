@@ -1,8 +1,73 @@
 # Changelog
 
-## [1.4.37-beta49] — 2026-12-18 (THE BRAND-LOGO RASTER-DATA ROUND:
-google search-result favicons inverted — pink YouTube circles,
-black FB white-f's, off IG gradients)
+## [1.4.37-beta50] — 2026-12-18 (THE YOUTUBE RED-SVG RESIDUE ROUND:
+the red favicon still pink after beta49 — the gray() extreme-lum hole +
+the svg-data blanket)
+
+versionCode 197 / "1.4.37-beta50". THE FIELD that armed it (the owner's
+own words, with the beta49 log attached): "The favicons were partially
+fixed. Facebook and instagram favicons show up correctly but youtube is
+still pinkish-purpleish instead of red." ONE COHERENT BUG (the law —
+inversion speed and the element-picker are their own queued rounds):
+the YouTube red favicon STILL rides the inversion — FB/IG were fixed by
+the beta49 raster split, but the YouTube rides the SVG mono path, which
+beta49 never touched.
+
+### THE FIELD-RECONCILIATION TABLE (the beta50 brief -> the beta50 tree)
+
+| the brief's item | verdict | the deciding evidence / this round's leg |
+| --- | --- | --- |
+| ROOT — "gray(c)=spread<=32 OR lum<=0.25 OR lum>=0.75. #FF0000 spread255 lum0.213<=0.25 -> gray TRUE -> mono -> rides F -> #FF9393 pink. #1877F2 lum0.422 / #833AB4 lum0.323 -> false (preserved). The extreme-lum shortcut misclassifies vivid saturated red/yellow as mono ink." | CONFIRMED NUMERICALLY against the live formulas (the extracted gray/spreadOf/lumOf reproduce every verdict exactly: #FF0000 spread 255 lum 0.213 gray TRUE; #FFFF00 lum 0.928 TRUE — the latent twin; #040D33 spread 47 lum 0.054 TRUE; #FFFFFF/#202124 TRUE via the spread branch; #1877F2 0.422 / #833AB4 0.323 FALSE), and F's spec filter matrices send #FF0000->#FF9393 PINK / #FFFF00->#202000 exactly | the probe's case-12 gray-law unit runs the LIVE gray() on all seven named colors — RED on the beta49 tree (#FF0000/#FFFF00 read TRUE) / GREEN here |
+| The SVG door — "The YouTube favicon rides via the SVG mono path — inline svg gray(fill/cs.color), OR the data:image/svg blanket `return true` — NOT the raster-data path beta49 fixed" | CONFIRMED VERBATIM: monoOf's SVG paint legs (gray(f)/gray(s)/gray(cs.color)/childStrokeDark) and the data:image/svg blanket at exactly the briefed shape — beta49's raster split only touched the branch BELOW the blanket; the beta49 log's own signature (mono=1964-3011 with pix=1-3, dur=1-6) reads the mono bucket deciding without pixels while FB/IG's raster preserves count in dur/unk | BOTH svg doors now carry the fix (the gray saturation bound for the inline paints; the paint-read for the svg-data payloads); the AUTOPSY diag below settles which door each real favicon took |
+| FIX 1 — "guard the extreme-lum shortcut with a saturation bound (e.g. spread<=64) so near-black ink (TDS navy #040D33 spread47 lum0.054), white knockout (spread0), dark ink (#202124 spread4) STILL ride; vivid red/yellow (spread255) PRESERVE. Tune the bound; prove the navy regression with the probe." | LANDED at 64: `return (l!==null)&&sp<=64&&(l<=0.25||l>=0.75);` — the bound sits ABOVE the navy (47) and the #001F3F class (63), far below the vivid brands (255) | the probe's case 5 (navy stroke svg RIDES) + cases 6a/6b (white knockout + mono glyph ride) + case 12 (gray(#040D33) TRUE, gray(#FF0000)/gray(#FFFF00) FALSE); gray()'s only callers are monoOf's SVG paint legs (grep-verified — the text floors use lumOf directly) |
+| FIX 2 — "the data:image/svg blanket mono claim: paint-read/pixel-sample a colorful svg-data: brand logo (clean same-origin); mono svg-data: glyphs ride." | LANDED as THE PAINT-READ: the payload is ALREADY in the src string — atob/decodeURIComponent it and read the DECLARED paints (fill=/stroke=/stop-color= attributes + the fill:/stroke: style form, first 40 declarations; the KC keyword map names fill=red-style payloads): a declared paint failing the FIXED gray() law = VIVID = CONTENT -> preserve at face value; every declared paint mono-class (or none declared — currentColor renders black in the img context) = GLYPH -> ride; an UNREADABLE payload returns NULL + the __boltDV marker — the defer gate queues it beside the raster class so the ~1s/~3s re-passes re-decide once decoded (mono svg-data glyphs never strand) | the probe's cases 2/3/4 (base64 red, utf8 red, keyword red — all PRESERVE; RED on the beta49 blanket) + case 7 (mono payload RIDES) + case 8 (unreadable payload preserved at the walk then RIDES via the deferred re-decide — the __boltDV leg; RED on beta49 which rode it AT the walk) |
+| FIX 3 — "AUTOPSY DIAG (diag-as-truth): name the YouTube ride path (tag, src-scheme, the monoOf branch that returned true, fill/color hex) + decompose the mono census by path (svg-gray/svg-data/named/pix) so the next log CONFIRMS the door." | LANDED BOTH halves: every monoOf true site carries its branch tag (sg= the inline-svg paint law, sd= the svg-data paint-read, px= the pixel truth) into window.__boltMB — the census decomposes mono into mg/md/mp (+ mi = the named-wrapper rides, latched __boltMI) and the dark icons line reads `... flg=N unk=N dur=N mg=N md=N mp=N mi=N`; the first 8 mono RIDES + the first 8 NEW-door PRESERVES record into window.__boltAU/__boltAP (tag\|scheme\|branch\|hex — privacy-safe: a scheme class and a hex, never a URL) and the new darkAutopsyJs reader + the BrowserActivity `dark autopsy <host> ride=... preserved=...` line NAME the exact door each favicon took (the gv gray-veto + the pr paint-read preserves name the fixed doors) | the probe's cases 9/10 (mg/md/mp/mi all >=1; the autopsy arrays carry the sg/sd/px rides + the gv/pr preserves with the #FF0000 hex); check_dark_js node-checks darkAutopsyJs (the standing beta48 law) |
+| REGRESSION GUARDS — "beta32 navy hamburger rides; white knockout + dark ink ride; mono svg glyphs ride; FB/IG stay fixed; cricinfo flags+thumbs, TDS, github, fs pair, disk layer, seed reasons, vp tail — all untouched." | HELD: the beta49 probe is STILL GREEN on this tree (the raster laws untouched); F itself, darkIsNowJs, the fs family, the disk layer, the seed reasons — byte-untouched; every frozen pin in the ladder re-verified green | the probe's cases 5/6/7/11 (navy/white/mono ride; colorful raster data: undecoded preserves + dur counted) + the gate's section E (the five-strip count, the disk layer, the seed gate, the rendered-viewport probe, the fs family) |
+| THE VERSION-STAMP DEFECT (the owner's question, the brain's brief item 6) | CONFIRMED REAL: Diag.java has ZERO BuildConfig/VERSION_NAME references; the export path is Diag.tail(this, 20000) with NO version header; the ONLY app-version line in the whole log is TunnelBlock's one-shot `tunnel on port=<p> v<BuildConfig.VERSION_NAME>` banner — correct in VALUE but it fires ONCE at tunnel start and scrolls out of the 20K export window (the pasted beta48/beta49 logs carry NO tunnel-on line at all — verified in the attached log) | QUEUED (the one-bug law — not beta50): stamp VERSION_NAME + versionCode + build-time at the top of EVERY exported diag and at each session start, so the evidence is always attributable to the exact build; the roadmap entry rides MAINTAINER (beta51 inversion speed, beta52 element-picker, the version-stamp fix rides a diagnostics round) |
+
+### THE CODE (the verbatim shapes ride HANDBACK.md; here the law summary)
+
+- **MediaHook.darkSmartJs — gray()'s saturation bound**: the extreme-lum
+  shortcut requires spread<=64 (the inline-svg paint law stops reading
+  vivid reds/yellows as ink).
+- **MediaHook.darkSmartJs — the svg-data paint-read family**: KC (the
+  keyword map) + cssOf (hex/rgb/keyword -> 'rgb(r,g,b)') + hexOf (the
+  autopsy hex) + schOf (the scheme class) + mark/markP (the branch tags
+  + the bounded ride/preserve samples) + svgPaintMono + svgDataMono (the
+  payload decode + the declared-paint walk, first 40 declarations) +
+  monoOf's svg-data branch (paint-read -> true/false/null + the
+  __boltDV marker) + the pixMono px marks + the SVG-branch sg/gv marks.
+- **MediaHook.darkSmartJs — the census + the defer gate**: the census
+  grows mg/md/mp/mi + the __boltAU/__boltAP arrays; the walk census +
+  reEval recount read monoOf's branch tag; the named leg grows the mi
+  latch; the defer gate joins __boltDV with __boltDR; rePass keeps
+  cnt.pix=0.
+- **MediaHook.darkAutopsyJs (new) + BrowserActivity**: the autopsy reader
+  + the `dark autopsy <host> ride=... preserved=...` line beside the
+  dark icons census; check_dark_js node-checks the reader.
+- **The gates**: test_v1470 (rung #111 — the saturation bound, the
+  paint-read, the autopsy, the probe, the frozen beta41-49 set, the
+  version pins 197/1.4.37-beta50) + repin_gates_1470 (140 files
+  re-pointed 196/1.4.37-beta49 -> 197/1.4.37-beta50, the About INDEX
+  pins slid one slot, beta50 landed at [0]).
+- **The dated re-points**: v1423/1424/1425/1426/1449/1469
+  census+reader pins (+mg/md/mp/mi), v1424/v1467/v1469 the svg-data
+  paint-read pin, v1467/v1469 the named-leg mi pin + the defer-gate
+  __boltDV join + the rides seg windows 1400->2000.
+
+### THE RED->GREEN INSTRUMENT (scripts/dark_logo_probe_beta50.py)
+
+RED on the pristine beta49 worktree (the v1.4.37-beta49 tag, measured
+live): the red svg INLINE RODE (case 1), the red svg DATA: RODE through
+the blanket (cases 2/3/4), the unreadable svg-data rode AT THE WALK
+(case 8), the census decomposition + the autopsy arrays ABSENT (cases
+9/10), gray(#FF0000)/gray(#FFFF00) read TRUE (cases 12a/12b) — while
+the regression guards (navy/white/mono ride, cases 5/6/7) and the
+beta49 laws (FB/IG preserve + dur, cases 11) PASSED on both trees (the
+honest tell: the guards prove the blast radius). GREEN here: all 25
+assertions.
+
+
 
 versionCode 196 / "1.4.37-beta49". THE FIELD that armed it (the owner's
 own words, with the beta48 log attached): "some google search results
