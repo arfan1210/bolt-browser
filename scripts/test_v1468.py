@@ -139,7 +139,7 @@ need('"dark force-hold " + host' in BA and '" isDarkNow=0"' in BA,
      "the force-hold line keeps its shape (beta46)")
 
 print("D. THE FULLSCREEN TRUE-COLOR LAW (FIX 2)")
-css = seg(MH, "public static String darkFallbackCss()", 17600)
+css = seg(MH, "public static String darkFallbackCss()", 21000)  # v1.4.37-beta51 re-point (2026-12-18): window 17600->21000 (the beta51 crisp-CSS insertion in darkFallbackCss pushed the fullscreen family past the old seg end — the beta50 seg-window class)
 need("video:fullscreen{filter:contrast(0.9524) hue-rotate(-180deg)"
      in css and ":fullscreen{filter:contrast(0.9524) hue-rotate(-180deg)"
      in css and "::backdrop{filter:contrast(0.9524) hue-rotate(-180deg)"
