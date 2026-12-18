@@ -5027,6 +5027,25 @@ public class BrowserActivity extends AppCompatActivity {
                             }
                         } catch (Throwable ignored) {}
                     });
+                    // v1.4.37-beta51 — THE SVG-CRISP READBACK (the
+                    // measured-experiment half of the brain's beta51
+                    // brief): the walk pinned __boltCR on the preserved
+                    // SVG media; this line reports each one's rendered
+                    // CSS size vs the SVG intrinsic size vs the device
+                    // DPR plus the computed filter class (ct/no/own) —
+                    // the numbers that confirm the double-raster
+                    // mechanism behind the preserved-SVG blur and
+                    // measure the A/B crisp experiment (image-rendering
+                    // + translateZ(0)) against it.
+                    w.evaluateJavascript(MediaHook.darkSvgCrispJs(), res6 -> {
+                        try {
+                            String a = res6 == null ? "" : res6.replace("\"", "");
+                            if (!a.isEmpty()) {
+                                com.bolt.browser.util.Diag.log(getApplicationContext(),
+                                        "dark svgcrisp " + host + " " + a);
+                            }
+                        } catch (Throwable ignored) {}
+                    });
                 } catch (Throwable ignored) {}
             }, 2500);
         } catch (Throwable ignored) {}

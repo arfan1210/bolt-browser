@@ -72,7 +72,10 @@ def check(name, js):
 for name in ("darkProbeJs", "darkSmartJs", "darkClearJs",
              "styleRemoveJs", "darkCountJs", "darkIsNowJs",
              "darkVpReadJs", "darkSpaProbeJs", "darkSchemeJs",
-             "darkAutopsyJs"):
+             "darkAutopsyJs",
+             "darkSvgCrispJs"):  # v1.4.37-beta51 — the crisp reader joins
+    # the standing syntax gate (every dark JS method that rides
+    # evaluateJavascript is node-checked — a dead probe never ships twice)
     check(name, extract(name))
 
 # the composed methods: substitute the inner calls the harness can name

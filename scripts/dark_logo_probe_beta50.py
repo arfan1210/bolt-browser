@@ -265,9 +265,18 @@ if (mode === 'logo') {
     for (const fn of TIMERS.splice(0)) { try { fn(); } catch (e) {} }
     t('case 8: unreadable svg-data: NOT IC at the walk (preserved — the beta49 tree RODE it at the walk)',
       !atWalk);
-    t('case 8: unreadable svg-data: RIDES via the deferred re-decide (the __boltDV leg)',
-      fav.classList.contains('__boltIC')
-      && w.__boltDarkCount && (w.__boltDarkCount.late || 0) >= 1);
+    // v1.4.37-beta51 re-point (2026-12-18): THE PIXEL AUTHORITY FOR SVG
+    // IS RETIRED (the vector-first law — pixMono skips data:image/svg,
+    // never samples, never caches) — the deferred re-decide of an
+    // UNREADABLE payload (the __boltDV class) can no longer ride through
+    // the raster sample; with the lenient decode what still fails atob is
+    // undecodable for the browser too (no pixels, no paints) and honestly
+    // PRESERVES at face value across every re-pass. The ride-through-
+    // pixels assertion this case pinned was the beta51 corpse itself.
+    t('case 8: unreadable svg-data: STAYS PRESERVED through the deferred re-decide (the beta51 vector-first law — the pixels never speak for SVG)',
+      !fav.classList.contains('__boltIC')
+      && fav.__boltDV === 1
+      && !((fav.src) in (w.__boltPixCache || {})));
   }
 
   // ---------------- CASE 9+10: the census decomposition + the autopsy arrays ----------------

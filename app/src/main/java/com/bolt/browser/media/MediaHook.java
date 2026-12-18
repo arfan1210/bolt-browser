@@ -1653,6 +1653,32 @@ public class MediaHook {
                 // pinEl/both). One class, one meaning: filter:none = this
                 // element rides the page inversion.
                 + ".__boltIC{filter:none!important;}"
+                // v1.4.37-beta51 (FIX 2) — THE CRISP-SVG EXPERIMENT (the
+                // blur half of the SVG-as-raster root, the brain's beta51
+                // brief): a PRESERVED SVG medium keeps the type-selector
+                // counter F^-1 under the root F — Chromium rasterizes the
+                // vector into a filtered layer, then the root F raster-
+                // izes the page again: a DOUBLE resample of a tiny vector
+                // icon softens it. The walk pins __boltCR on every
+                // PRESERVED svg medium (svgMedia: svg-data IMG, remote
+                // .svg IMG, inline SVG) and THIS rule adds the crisp
+                // knobs — image-rendering (nearest-neighbor scaling on
+                // the resample: -webkit-optimize-contrast the legacy
+                // alias, crisp-edges the standard spelling — the last
+                // valid one wins) + translateZ(0)/will-change (its own
+                // composited layer so the element rasterizes at device
+                // resolution before the filter passes). RENDER HINTS
+                // ONLY — no filter, no color, no !important: the beta51
+                // color law (pixMono skips SVG) cannot regress through
+                // this rule. The dark svgcrisp diag (darkSvgCrispJs)
+                // measures the mechanism — rendered CSS size vs the SVG
+                // intrinsic size vs the device DPR + the computed filter —
+                // and the next log + the owner's eye name whether the
+                // experiment KEEPS or rolls back (the counter-filter is
+                // architectural; the crisp gain is NOT guaranteed).
+                + ".__boltCR{image-rendering:-webkit-optimize-contrast;"
+                + "image-rendering:crisp-edges;will-change:filter;"
+                + "transform:translateZ(0);}"
                 // v1.4.27 — THE NESTED-MEDIA EXEMPTION (the TBS picture
                 // corpse): the counter-invert above applies to img, video,
                 // picture, canvas and svg TOGETHER, so media INSIDE an
@@ -2385,18 +2411,18 @@ public class MediaHook {
      *  observer processes late subtrees through BOTH passes for 12 s. */
     public static String darkSmartJs() {
         return "(function(){try{if(window.__boltDKrun)return;window.__boltDKrun=1;"
-                + "var DK='__boltDK',NI='__boltNI',SV='__boltSV',IC='__boltIC',IF='__boltIF',MC='__boltMC';var n=0;"
+                + "var DK='__boltDK',NI='__boltNI',SV='__boltSV',IC='__boltIC',IF='__boltIF',MC='__boltMC',CR='__boltCR';var n=0;"
                 // the census object (v1.4.23): per-page decision counts the
                 // BrowserActivity diag reads back 2.5 s after the commit
                 // v1.4.37-beta47 (FIX 1) — the flags-preserve census: flg
                 //  (a small img PRESERVED through the marker ladder) + unk
                 //  (a small img PRESERVED through the unknown fallback) —
                 //  the device readback the acceptance rides.
-                + "var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,pix:0,svt:0,cvx:0,clip:0,lg:0,mc:0,mcload:0,flg:0,unk:0,dur:0,mg:0,md:0,mp:0,mi:0};"
+                + "var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,pix:0,svt:0,cvx:0,clip:0,lg:0,mc:0,mcload:0,flg:0,unk:0,dur:0,mg:0,md:0,mp:0,mi:0,cr:0};"
                 // v1.4.37-beta50 — THE AUTOPSY ARRAYS (the first 8 mono
                 // rides + the first 8 NEW-door preserves — the bounded
                 // sample the darkAutopsyJs reader returns beside the census)
-                + "try{window.__boltAU=[];window.__boltAP=[];}catch(x){}"
+                + "try{window.__boltAU=[];window.__boltAP=[];window.__boltCRE=[];}catch(x){}"
                 // v1.4.37-beta33 (P3) — THE OWN-COUNTER SIGNATURE: the
                 // tag-level media counter the sheet pins on every
                 // img/svg/… — the walk's filter guard must NOT mistake
@@ -2588,6 +2614,32 @@ public class MediaHook {
                 + "function pixMono(el){try{"
                 + "var su='';try{su=(el.currentSrc||el.src||'');}catch(x){}"
                 + "if(!su)return null;"
+                // v1.4.37-beta51 (FIX 1) — THE VECTOR-FIRST SVG LAW (the
+                // brain's beta51 brief; the owner's 12-18 19:46-19:50 log:
+                // the YouTube favicon intermittently PURPLE again — the
+                // 19:49:02 sweep reads mp=231 pixel-mono verdicts on
+                // google and the preserved list LOST IMG|dsvg|pr|#EA4335).
+                // THE CORPSE: monoOf's IMG ladder runs pixMono BEFORE the
+                // svg-data paint-read, and pixMono never skipped SVG — it
+                // drawImage-rasterized the SVG-data IMG to a 24x24 canvas
+                // (>= 8 percent saturated = colorful else MONO) and CACHED
+                // the verdict per-src (__boltPixCache): a flaky raster
+                // sample (transparent padding / currentColor / anti-alias
+                // at 24 px) returned MONO and OVERRIDED the deterministic
+                // paint-read -> the red SVG rode F -> PURPLE; when the
+                // sample read colorful — or null at the budget — the
+                // paint-read preserved it -> RED — the oscillation, one
+                // root: SVG handled as RASTER. THE LAW: the pixel sampler
+                // NEVER touches a VECTOR source — pixMono returns null
+                // BEFORE the cache read (an svg-data src is never sampled,
+                // never cached, never re-decided by pixels); the svg-data
+                // paint-read (svgDataMono — the declared paints) plus the
+                // inline gray() paint law ARE the SVG authority, determin-
+                // istic across walks and states. pixLogo (the remote-.svg
+                // 65..384 wordmark band, the beta30/31 dailystar law) is
+                // a DIFFERENT sampler for a different class — untouched.
+                // (no double quotes in body comments — check_dark_js)
+                + "if(su.indexOf('data:image/svg')===0)return null;"
                 + "try{if(!window.__boltPixCache)window.__boltPixCache={};"
                 + "var pc=window.__boltPixCache;"
                 + "if(su in pc){if(pc[su])mark(el,'px','-');return pc[su];}}catch(x){}"
@@ -2615,6 +2667,24 @@ public class MediaHook {
                 + "try{window.__boltPixCache[su]=v;}catch(x){}"
                 + "if(v)mark(el,'px','-');"
                 + "return v;}catch(e){return null}}"
+                // v1.4.37-beta51 (FIX 2) — THE SVG-MEDIA TEST (the crisp
+                // experiment's scope): an IMG whose src is an svg-data URI
+                // or a remote .svg URL, or an inline SVG element — the
+                // vector-rendered media the counter-filter double-raster
+                // softens. Strict on purpose: raster media (png/jpg
+                // favicons, the FB/IG class beta49 fixed) stays OUT of the
+                // crisp arm; riders are OUT too (filter:none already —
+                // they never meet the counter). (single-quoted JS only)
+                + "function svgMedia(el){try{"
+                + "var t=(el.tagName||'').toUpperCase();"
+                + "if(t==='SVG')return true;"
+                + "if(t!=='IMG')return false;"
+                + "var su='';try{su=(el.currentSrc||el.src||'');}catch(x){}"
+                + "if(!su)return false;"
+                + "if(su.indexOf('data:image/svg')===0)return true;"
+                + "var up='';try{up=su.split('?')[0].toLowerCase();}catch(x){}"
+                + "return up.length>4&&up.indexOf('.svg')===up.length-4;"
+                + "}catch(e){return false}}"
                 // v1.4.37-beta29 (P3) — THE CANVAS PIXEL TRUTH (the
                 // black-text-stays-black corpse, the canvas half: a
                 // canvas-rendered wordmark, a chart with black axis
@@ -2860,7 +2930,29 @@ public class MediaHook {
                 + "if(c<14)return null;"
                 + "var hdr=su.slice(0,c).toLowerCase();"
                 + "var pay=null;"
-                + "if(hdr.indexOf('base64')>=0){try{pay=atob(su.slice(c+1));}catch(x){return null}}"
+                // v1.4.37-beta51 (P1b) — THE LENIENT DECODE (the beta51
+                // completion the round's own probe caught): the pixel
+                // authority for SVG is retired (pixMono skips svg-data
+                // — the vector-first law), so the paint-read is the ONLY
+                // voice, and beta50's strict atob was STRICTER THAN THE
+                // BROWSER: a payload the BROWSER decodes leniently (the
+                // url-safe alphabet -/_ , embedded whitespace, missing
+                // padding) left the paint-read mute -> the glyph strand-
+                // ed preserved (black-on-black, the faint-glyph class).
+                // THE LAW: clean the base64 BEFORE atob — translate the
+                // url-safe pair, strip every foreign char, drop the
+                // impossible %4===1 tail, pad to the length — the paint-
+                // read now succeeds exactly where the browser does; what
+                // STILL fails is undecodable for the browser too (no
+                // pixels either) and preserves honestly at face value.
+                + "if(hdr.indexOf('base64')>=0){"
+                + "var raw=(''+su.slice(c+1)).replace(/-/g,'+').replace(/_/g,'/');"
+                + "raw=raw.replace(/[^A-Za-z0-9+\\/=]/g,'');"
+                + "var m4=raw.length%4;"
+                + "if(m4===1)raw=raw.slice(0,raw.length-1);"
+                + "m4=raw.length%4;"
+                + "if(m4===2)raw=raw+'==';else if(m4===3)raw=raw+'=';"
+                + "try{pay=atob(raw);}catch(x){return null}}"
                 + "else{try{pay=decodeURIComponent(su.slice(c+1));}catch(x){pay=su.slice(c+1);}}"
                 + "if(!pay)return null;"
                 + "try{window.__boltVH='-';}catch(x){}"
@@ -3335,6 +3427,19 @@ public class MediaHook {
                 + "defer.push(el);"
                 + "if(t==='IMG'){el.addEventListener('load',function(){reEval(el);});}}}catch(x){}"
                 + "if(!rides&&isMedia(el)){"
+                // v1.4.37-beta51 (FIX 2) — THE CRISP MARK (the measured
+                // experiment's walk half): every PRESERVED svg medium
+                // (svgMedia: the svg-data IMG, the remote .svg IMG, the
+                // inline SVG that gray-vetoed) keeps the counter F^-1 —
+                // the double-raster blur class; the walk latches __boltCR
+                // (render hints only, the CSS rule above) and counts it
+                // (cnt.cr, once per element through __boltCRm) + records
+                // the first 8 elements into __boltCRE for the darkSvgCrisp
+                // reader (the mechanism's numbers). Riders never reach
+                // this leg (filter:none, no counter, no double raster);
+                // raster media never matches svgMedia.
+                + "try{if(!el.__boltCRm&&svgMedia(el)){el.__boltCRm=1;el.classList.add(CR);cnt.cr++;"
+                + "if(window.__boltCRE&&window.__boltCRE.length<8)window.__boltCRE.push(el);}}catch(x){}"
                 // v1.4.37-beta26 (P2) — THE COUNTER-RESTORE PIN: a media
                 // leaf whose ancestor chain carries TWO counters (its
                 // incoming parity is ODD — html x NI x DK, the light-tile-
@@ -3841,7 +3946,7 @@ public class MediaHook {
                 // verdicts, md= the svg-data paint-read mono, mp= the
                 // pixel-truth mono, mi= the named-wrapper rides) so the
                 // next log decomposes the mono bucket by the door it took.
-                + "+' mg='+(o.mg||0)+' md='+(o.md||0)+' mp='+(o.mp||0)+' mi='+(o.mi||0);"
+                + "+' mg='+(o.mg||0)+' md='+(o.md||0)+' mp='+(o.mp||0)+' mi='+(o.mi||0)+' cr='+(o.cr||0);"
                 + "}catch(e){return ''}})()";
     }
 
@@ -3862,6 +3967,38 @@ public class MediaHook {
                 + "return o.join(' ');};"
                 + "var r=f(R),p=f(P);"
                 + "return (r||p)?('ride='+(r||'-')+' preserved='+(p||'-')):'';"
+                + "}catch(e){return ''}})()";
+    }
+
+    /** v1.4.37-beta51 — THE SVG-CRISP READER (the measured experiment's
+     *  diag half): the walk pins __boltCR on every PRESERVED svg medium
+     *  and records the first 8 in window.__boltCRE; this reader formats
+     *  each — tag, the RENDERED CSS size, the SVG INTRINSIC size, the
+     *  device DPR, the COMPUTED filter class (ct = the F^-1 counter /
+     *  no = none / own = a site filter) — so the next field log names
+     *  the raster-scale mechanism behind the preserved-SVG blur (CSS
+     *  size vs intrinsic size vs DPR) and the A/B crisp experiment
+     *  (image-rendering + translateZ(0)) gets its numbers. Privacy-safe:
+     *  sizes and classes, never URLs. Empty string when nothing is
+     *  recorded. (single-quoted JS only — the extractor law) */
+    public static String darkSvgCrispJs() {
+        return "(function(){try{"
+                + "var E=window.__boltCRE||[];"
+                + "var o=[];"
+                + "for(var i=0;i<E.length&&i<8;i++){var el=E[i];"
+                + "var t='?',w=0,h=0,nw=0,nh=0,dpr=1,fl='?';"
+                + "try{t=(el.tagName||'?');}catch(x){}"
+                + "try{var r=el.getBoundingClientRect();"
+                + "w=Math.round(r.width);h=Math.round(r.height);}catch(x){}"
+                + "try{nw=el.naturalWidth||0;nh=el.naturalHeight||0;}catch(x){}"
+                + "if(!nw){try{nw=parseFloat(el.getAttribute&&el.getAttribute('width'))||0;"
+                + "nh=parseFloat(el.getAttribute&&el.getAttribute('height'))||0;}catch(x){}}"
+                + "try{dpr=window.devicePixelRatio||1;}catch(x){}"
+                + "var dr=Math.round(dpr*100)/100;"
+                + "try{var f=getComputedStyle(el).filter||'none';"
+                + "fl=((''+f).indexOf('invert')>=0)?'ct':((''+f==='none')?'no':'own');}catch(x){}"
+                + "o.push(t+'|'+w+'x'+h+'|'+(nw?nw+'x'+nh:'-')+'|dpr'+dr+'|'+fl);}"
+                + "return o.length?o.join(' '):'';"
                 + "}catch(e){return ''}})()";
     }
 
