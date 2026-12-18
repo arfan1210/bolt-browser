@@ -3704,3 +3704,125 @@ with evidence and queues the perf + picker work as their own rounds.)
    recycles between calls (re-fetch per call); large binaries (the APK)
    time out from the release CDN, but every source file is complete. The
    web_extractor summarizer truncates; the raw API path does not.
+
+## v1.4.37-beta49 (2026-12-18) — THE BRAND-LOGO RASTER-DATA ROUND (the
+google favicon hole; the raster-data split + the defer leg + the budget
+reset; the dur census)
+
+THE ROUND'S LAW: ONE bug (perf and the picker queued as their own
+rounds — beta50 = inversion speed, beta51 = the element-picker
+darkfix, per the BRAIN's roadmap entry). The bug: colorful raster
+data:URI favicons rode the root inversion on google search results —
+the YouTube circle PINK not red, the FB white-f BLACK-on-blue, the IG
+gradient off (the owner's beta48 field verdict: "dark mode issues
+mostly fixed" + this residue).
+
+THE DIAGNOSIS — VERIFIED VERBATIM, NO CORRECTION (the first round
+since the beta48 precedent where the brain's root analysis held on
+every point; recorded because the check is the law, not because a
+correction was found): monoOf's IMG ladder treated EVERY data: URI as
+a CLEAR glyph — a raster data: that pixMono could not sample
+(undecoded at walk time, or the PIX_MAX=48 budget) got a STRONG mono
+verdict and rode the hue-APPROXIMATE F; the defer gate's !rides leg
+never re-decided it; photoish excludes data: so no marker rescued it.
+THE LOG'S OWN SIGNATURE: google `small=3064 mono=2073 pix=0 unk=1`
+(then `mono=2984 pix=2`) — thousands of mono claims with ~zero pixel
+samples (a tainted gstatic favicon would read unk, NOT mono — the
+mono bucket IS the data: path). THE MATH verified numerically with
+the spec filter matrices: F sends #FF0000->#FF9393 (PINK),
+#FFFFFF->#000000, #1877F2->#3DA0FF — exactly the report.
+
+THE FIX (MediaHook.darkSmartJs): (1) THE RASTER-DATA SPLIT —
+data:image/svg KEEPS the mono claim (a vector glyph; the SVG paint
+law also speaks); a raster data: with pixMono===null returns NULL
+(UNKNOWN) + the __boltDR marker — ridesFlip's unknown leg PRESERVES at
+face value (the named leg still rides before the census; the beta47
+tainted-preserve law carried to the raster data: class beta47 left);
+(2) THE DEFER LEG — the gate queues raster-data unknowns REGARDLESS of
+decode state (the budget-exhausted case); (3) THE RE-PASS BUDGET
+RESET — rePass opens with cnt.pix=0 (VERIFIED the walk's closure never
+reset: the 1s/3s re-passes sampled NOTHING after a budget-exhausted
+walk — the stranding corpse; the pixCache holds answered verdicts so
+the queue never churns); (4) THE dur CENSUS — dur (raster-data
+unknowns preserved, latched through __boltDU beside unk/flg) rides
+the census init + the darkCountJs readback.
+
+THE CENSUS pix SEMANTICS (read the next log correctly): after the
+reset, cnt.pix reads the LAST sweep's sample count — the 2.5s
+readback lands BETWEEN the 1s and 3s sweeps, so it reads the 1s
+sweep's count (pix rises 0->~48 on google as the favicons decode;
+mono drops; dur rises). A mono data: glyph rides LATE (the deferred
+re-decide, late>=1) — never stranded.
+
+THE REGRESSION GUARDS held: the named raster data: wrapper rides
+(the named leg before the census); the rescue still lifts DARK
+same-origin glyphs (data: is same-origin clean); the svg mono claim;
+F ITSELF, darkIsNowJs, the fs pair, the disk layer, the seed reasons —
+byte-untouched; the standing parity probes green untouched.
+
+THE RED->GREEN INSTRUMENT (scripts/dark_logo_probe_beta49.py, the
+node mock-DOM harness + the per-element pixel-truth canvas mock + the
+controllable timer queue): RED on the pristine beta48 worktree (the
+colorful raster data: RODE — cases 1/5/6 failing; the deferred leg
+was VACUOUS on beta48: the shortcut IC'd data: elements at the walk,
+so the "re-decide" path never ran) / GREEN here (all six cases: the
+fix, the svg survivor, the named survivor, the pixel-truth preserve,
+the deferred re-decide, the budget-exhausted re-queue+re-decide).
+Case 6's ride assertion is VACUOUS on RED (IC at the walk) — the
+"preserved at the walk" sub-assertion is the real tell; every RED
+case carries at least one non-vacuous failing assertion.
+
+THE VACUOUS-FIXTURE DISCOVERY (the round's own, the brain did not name
+it): the standing v1426/v1427 probes' "plain undecoded icon becomes
+IC after its load" cases were ALSO vacuous on beta48 — the shortcut
+IC'd their plainIcon fixtures AT THE WALK, the load-listener path
+never ran. The re-point (the parity_probe_beta44 canvas-mock pattern
++ mono pixel truths on their data: fixtures) makes them REAL
+preserved-at-walk -> re-decided-at-load tests — the beta47 precedent
+applied again (the LAW is held by the PIXELS now). The dated
+re-points: v1423/1424/1425/1426/1449 census+reader (+dur), v1424/
+v1467 data: pins (the SPLIT shape), v1467 ordering (rfind) + rides
+window, the beta47 probe's dataGlyph (the svg half is the clear-glyph
+survivor).
+
+THE GATES: test_v1469 = rung #110 (the split, the defer leg, the
+budget reset, the census+readback, the behavioral probe, the frozen
+beta41-48 set + the version pins 196/1.4.37-beta49); repin_gates_1469
+re-pointed 138 files 195->196; the compile pre-fetch before the
+fresh-cache jar legs (the standing recipe).
+
+THE ENV LESSONS this round: the recycled sandbox again (remote
+restore + toolchain re-graft + keystore from the offline backup, the
+LEGACY password); the stale .gradle-home/caches/8.9/transforms
+metadata (rm + regen, the beta48 lesson's sibling — now a recurring
+shape); the repin generator's self-exclude rides the NAME replace
+(the explicit exclude edit is redundant — the assert on its anchor
+dies; the standing pattern works, verified the sweep excludes itself);
+the frozen-sweep docstring drift (1465-1468's docstrings take the
+sweep's 1-line cosmetic replace — branches verified intact, the
+standing behavior).
+
+THE PUBLISHED STATE (the ids + the sha + the md5 ride HANDBACK.md —
+the live record): versionCode 196 / 1.4.37-beta49, prerelease=true on
+BOTH repos, /latest keeps v1.4.36 on BOTH (re-verified after the
+publish), cert bcd57eb4…8ae4 (apksigner-verified before publish), the
+FULL 110-rung ladder green, Robolectric 97/0/3, release.sh exit 0
+end-to-end.
+
+THE FIELD RE-TEST LIST (the acceptance): google search results — the
+YouTube circle RED, the FB white-f white-on-blue, the IG gradient its
+own (face value); `dark icons www.google.com ... mono=<drops>
+dur=<rises> pix=<rises>`; the mono data: glyphs ride late (late>=1,
+never stranded); everything beta48 proved stays (cricinfo force-hold
++ flags face value, TBS light, the dhakatribune thumbs, github native
+hold vp=d0l0x8, youtube/freebuff/anikoto native-site + no seed line,
+fullscreen true colors, no white flash, Save-diagnostics).
+
+THE ROADMAP (the BRAIN's queued entries, one bug per beta): beta50
+(vc197) = INVERSION SPEED (viewport-first classification, per-src
+ridesFlip verdict cache, time-sliced walk budget; the 2.5s late-flip
+stays; polish/animation never sacrificed — evidence: tbsnews
+force-apply -> icons ~2.4s, google small=3064 walked
+synchronously). beta51 (vc198) = ELEMENT-PICKER DARKFIX (tap-to-pick
+-> stable selector -> the EXISTING darkfix store via
+MediaHook.darkFixCss; no engine change).
