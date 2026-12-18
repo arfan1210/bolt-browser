@@ -144,12 +144,12 @@ need("function parityEl(el,inv,gl){" in mh_raw
      and "if(bl2!==null)myGl=(inv===1)?(1-bl2):bl2;" in mh_raw,
      "the walk threads the rendered ground luminance (gl) for the clamp")
   # v1.4.37-beta30 re-point (2026-12-13): the census grew the lg field (the LOGO RIDE round's read-back)
-need("var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,pix:0,svt:0,cvx:0,clip:0,lg:0,mc:0,mcload:0,flg:0,unk:0};" in mh_raw # v1.4.37-beta44 re-point (2026-12-16): +mc/mcload (the inline-counter parity round's census — the walk's MC pins and the load-path recomputes)  # v1.4.37-beta47 re-point (2026-12-18): +flg/unk (the flags-preserve round's census — the marker preserves and the unknown preserves)
+need("var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,pix:0,svt:0,cvx:0,clip:0,lg:0,mc:0,mcload:0,flg:0,unk:0,dur:0};" in mh_raw # v1.4.37-beta44 re-point (2026-12-16): +mc/mcload (the inline-counter parity round's census — the walk's MC pins and the load-path recomputes)  # v1.4.37-beta47 re-point (2026-12-18): +flg/unk (the flags-preserve round's census — the marker preserves and the unknown preserves)
      and "' keep='+(o.keep||0)" in mh_raw
      # v1.4.37-beta30 re-point (2026-12-13): the reader grew the lg tail (the LOGO RIDE round's read-back)
      and "+' il='+(o.ilight||0)+' id='+(o.idark||0)+' pix='+(o.pix||0)+' svt='+(o.svt||0)+' cvx='+(o.cvx||0)+' clip='+(o.clip||0)+' lg='+(o.lg||0)"
      and "+' mc='+(o.mc||0)+' mcl='+(o.mcload||0)" in mh_raw  # v1.4.37-beta47 re-point (2026-12-18): the mcl tail no longer ends the reader (the flg/unk tails follow — the flags-preserve round's read-back)
-     and "+' flg='+(o.flg||0)+' unk='+(o.unk||0);" in mh_raw, # v1.4.37-beta44 re-point (2026-12-16): +mc/mcl tails (the inline-counter parity round's census read-back)  # v1.4.37-beta29 re-point (2026-12-13): the reader grew the text-truth tails (svt/cvx/clip — the svg-text/canvas/clip rides' read-backs)
+     and "+' flg='+(o.flg||0)+' unk='+(o.unk||0)+' dur='+(o.dur||0);" in mh_raw, # v1.4.37-beta44 re-point (2026-12-16): +mc/mcl tails (the inline-counter parity round's census read-back)  # v1.4.37-beta29 re-point (2026-12-13): the reader grew the text-truth tails (svt/cvx/clip — the svg-text/canvas/clip rides' read-backs)
      # v1.4.37-beta24 re-point (2026-12-12): the census reader grew the
      # smart-island pair counts (il= light-ground fields, id= dark-ground
      # fields) after 'keep='; the late/keep read-back fields stay.
@@ -712,8 +712,17 @@ function gcs(e) {
     borderLeftWidth: '0px', borderRightWidth: '0px', borderTopColor: 'rgb(0, 0, 0)' };
   return Object.assign(base, e._cs || {});
 }
+// v1.4.37-beta49 re-point (2026-12-18): THE CANVAS MOCK (the
+// parity_probe_beta44 pattern) — the raster-data split samples decoded
+// data: images through pixMono; the fixture's raster data: icons carry
+// their pixel truth now (a MONO sample rides — the beta48 shortcut's
+// ride flows through the PIXELS, the beta47 precedent applied again).
+const mkCanvas = () => { const cv = { width: 0, height: 0, _lastEl: null,
+  getContext: (kind) => ({ drawImage: (elx) => { cv._lastEl = elx; },
+    getImageData: () => (cv._lastEl && cv._lastEl.__imgData) || { data: new Uint8ClampedArray(0) } }) };
+  return cv; };
 const document = { body: null, documentElement: el('html', 100, 100), head: el('head', 0, 0),
-  createElement: (t) => el(t, 0, 0), getElementById: () => null, querySelectorAll: () => [] };
+  createElement: (t) => t === 'canvas' ? mkCanvas() : el(t, 0, 0), getElementById: () => null, querySelectorAll: () => [] };
 let MutationObserver = function (cb) { this.observe = () => {}; this.disconnect = () => {}; };
 let window = { addEventListener: () => {}, removeEventListener: () => {} };
 global.setTimeout = (fn, ms) => { fn(); return 0; };   // the re-passes fire immediately
@@ -760,6 +769,7 @@ for (let i = 0; i < 8; i++) {
   const ic = link(sidebar, el('img', 48, 48));
   ic.src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmH';
   ic.complete = true; ic.naturalWidth = 48; ic.naturalHeight = 48;
+  ic.__imgData = { data: new Uint8ClampedArray([30,30,30,255, 60,60,60,255, 120,120,120,255, 30,30,30,255]) };  // v1.4.37-beta49: the mono pixel truth
   sidebarIcons.push(ic);
 }
 
@@ -802,6 +812,7 @@ hintSpan._cs = { color: 'rgb(255, 255, 255)' };
 // race killer: this one rides only after its decode)
 const plainIcon = link(card, el('img', 0, 0));
 plainIcon.src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAU';
+plainIcon.__imgData = { data: new Uint8ClampedArray([30,30,30,255, 60,60,60,255, 120,120,120,255, 30,30,30,255]) };  // v1.4.37-beta49: the load-time sample the deferred leg reads
 
 const f = new Function('window', 'document', 'MutationObserver', 'getComputedStyle', js);
 f(window, document, MutationObserver, gcs);

@@ -356,20 +356,21 @@ need("function monoOf(el,cs){" in mh_raw and "function spreadOf(c){" in mh_raw,
 need("if(sp<=32)return true;" in mh_raw,
      "grayish = channel spread <= 32 (or extreme luminance)")
 need("if(pm!==null)return pm;" in mh_raw  # v1.4.37-beta47 re-point (2026-12-18): the intrinsic-size mono proxy is RETIRED (the cricinfo flags corpse — a tainted flag is intrinsically tiny and the proxy inverted it); the pixel truth decides first, the data:URI stays the clear glyph, the tainted unknown PRESERVES — the LAW (a small mono glyph rides) is held by the PIXELS now (the probe fixture above carries a decodable src)
-     and "if(su.indexOf('data:')===0)return true;" in mh_raw,
-     "an IMG decides by pixel truth / the data:URI glyph (mono)")
+     and "if(su.indexOf('data:image/svg')===0)return true;" in mh_raw  # v1.4.37-beta49 re-point (2026-12-18): THE RASTER-DATA SPLIT — data:image/svg keeps the mono claim; a raster data: that pixMono could not answer returns NULL (the google-favicon corpse: the shortcut rode brand logos through the hue-approximate F — pink circles, black white-f's); ridesFlip preserves + the defer queue re-decides once decoded
+     and "if(su.indexOf('data:')===0){try{el.__boltDR=1;}catch(x){}return null;}" in mh_raw,
+     "an IMG decides by pixel truth / the svg data: glyph (mono)")
 need("if(mn===false)return false;" in mh_raw  # v1.4.37-beta47 re-point (2026-12-18): the old default-flip tail (!bannerish&&!photoCtx = ride) is RETIRED — an UNKNOWN pixel verdict now PRESERVES (the tainted-preserve law); the STRONG verdicts still decide (mono rides, colorful content never rides)
      and "mn===false)return false;" in mh_raw and "mn===true)return true;" in mh_raw,  # v1.4.37-beta27 re-point (2026-12-13): the tri-state law — KNOWN colorful (mono false) is content period, KNOWN mono rides, UNKNOWN (undecoded) PRESERVES now (the beta47 law); the deferred re-evaluation + the rescue pass own the late truth
      "ridesFlip: the content veto only holds for COLORFUL media")
   # v1.4.37-beta30 re-point (2026-12-13): the census grew the lg field (the LOGO RIDE round's read-back)
-need("var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,pix:0,svt:0,cvx:0,clip:0,lg:0,mc:0,mcload:0,flg:0,unk:0};" in mh_raw, # v1.4.37-beta44 re-point (2026-12-16): +mc/mcload (the inline-counter parity round's census — the walk's MC pins and the load-path recomputes)  # v1.4.25 re-point (2026-11-21): +fi (font-icon glyphs)  # v1.4.26 re-point (2026-11-21): +late/keep (the deferred-IC + contrast-preserve read-backs)  # v1.4.37-beta27 re-point (2026-12-13): +pix (the pixel-sampled count — the logo/avatar round) # v1.4.37-beta29 re-point (2026-12-13): +svt/cvx/clip (the text-truth census)
+need("var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,pix:0,svt:0,cvx:0,clip:0,lg:0,mc:0,mcload:0,flg:0,unk:0,dur:0};" in mh_raw, # v1.4.37-beta44 re-point (2026-12-16): +mc/mcload (the inline-counter parity round's census — the walk's MC pins and the load-path recomputes)  # v1.4.25 re-point (2026-11-21): +fi (font-icon glyphs)  # v1.4.26 re-point (2026-11-21): +late/keep (the deferred-IC + contrast-preserve read-backs)  # v1.4.37-beta27 re-point (2026-12-13): +pix (the pixel-sampled count — the logo/avatar round) # v1.4.37-beta29 re-point (2026-12-13): +svt/cvx/clip (the text-truth census)
      "the census carries the mono field")
 need("mono='+(o.mono||0)+' fi='+(o.fi||0)" in mh_raw
      and "' late='+(o.late||0)+' keep='+(o.keep||0)" in mh_raw
      # v1.4.37-beta30 re-point (2026-12-13): the reader grew the lg tail (the LOGO RIDE round's read-back)
      and "+' il='+(o.ilight||0)+' id='+(o.idark||0)+' pix='+(o.pix||0)+' svt='+(o.svt||0)+' cvx='+(o.cvx||0)+' clip='+(o.clip||0)+' lg='+(o.lg||0)" in mh_raw
      and "+' mc='+(o.mc||0)+' mcl='+(o.mcload||0)" in mh_raw  # v1.4.37-beta44 re-point (2026-12-16): +mc/mcl tails (the inline-counter parity round's census read-back)  # v1.4.25 re-point (2026-11-21): the reader grew fi=N  # v1.4.26 re-point (2026-11-21): +late/keep tails  # v1.4.37-beta24 re-point (2026-12-12): +il/id tails (the smart-island pair counts)  # v1.4.37-beta27 re-point (2026-12-13): +pix tail (the pixel-sampled count)  # v1.4.37-beta29 re-point (2026-12-13): the reader grew the text-truth tails (svt/cvx/clip — the svg-text/canvas/clip rides' read-backs)
-     and "+' flg='+(o.flg||0)+' unk='+(o.unk||0);" in mh_raw,  # v1.4.37-beta47 re-point (2026-12-18): the flags-preserve round's readback tails (flg= marker preserves, unk= unknown preserves)
+     and "+' flg='+(o.flg||0)+' unk='+(o.unk||0)+' dur='+(o.dur||0);" in mh_raw,  # v1.4.37-beta47 re-point (2026-12-18): the flags-preserve round's readback tails (flg= marker preserves, unk= unknown preserves)
      "the census reader reports mono=N (the read-back)")
 
 # ---- the behavioral probe: the fresh darkSmartJs against a mock DOM ----

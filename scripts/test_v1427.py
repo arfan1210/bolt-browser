@@ -682,8 +682,17 @@ function gcs(e) {
     borderLeftWidth: '0px', borderRightWidth: '0px', borderTopColor: 'rgb(0, 0, 0)' };
   return Object.assign(base, e._cs || {});
 }
+// v1.4.37-beta49 re-point (2026-12-18): THE CANVAS MOCK (the
+// parity_probe_beta44 pattern) — the raster-data split samples decoded
+// data: images through pixMono; the fixture's raster data: icons carry
+// their pixel truth now (a MONO sample rides — the beta48 shortcut's
+// ride flows through the PIXELS, the beta47 precedent applied again).
+const mkCanvas = () => { const cv = { width: 0, height: 0, _lastEl: null,
+  getContext: (kind) => ({ drawImage: (elx) => { cv._lastEl = elx; },
+    getImageData: () => (cv._lastEl && cv._lastEl.__imgData) || { data: new Uint8ClampedArray(0) } }) };
+  return cv; };
 const document = { body: null, documentElement: el('html', 100, 100), head: el('head', 0, 0),
-  createElement: (t) => el(t, 0, 0), getElementById: () => null, querySelectorAll: () => [] };
+  createElement: (t) => t === 'canvas' ? mkCanvas() : el(t, 0, 0), getElementById: () => null, querySelectorAll: () => [] };
 let MutationObserver = function (cb) { this.observe = () => {}; this.disconnect = () => {}; };
 let window = { addEventListener: () => {}, removeEventListener: () => {} };
 global.setTimeout = (fn, ms) => { fn(); return 0; };
@@ -749,6 +758,7 @@ glyphSq.complete = true; glyphSq.naturalWidth = 88; glyphSq.naturalHeight = 80;
 // a data:URI square icon: the v1.4.24 mono law still rides it
 const dataIcon = link(col, el('img', 40, 40));
 dataIcon.src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAg';
+dataIcon.__imgData = { data: new Uint8ClampedArray([30,30,30,255, 60,60,60,255, 120,120,120,255, 30,30,30,255]) };  // v1.4.37-beta49: the mono pixel truth the ride reads
 dataIcon.complete = true; dataIcon.naturalWidth = 32; dataIcon.naturalHeight = 32;
 
 // ---------------- the portal-fixture regression carrier (v1.4.26's evidence, compact) ----------------
@@ -770,6 +780,7 @@ const hintSpan = link(card, el('span', 300, 16));
 hintSpan._cs = { color: 'rgb(255, 255, 255)' };
 const plainIcon = link(card, el('img', 0, 0));
 plainIcon.src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAU';
+plainIcon.__imgData = { data: new Uint8ClampedArray([30,30,30,255, 60,60,60,255, 120,120,120,255, 30,30,30,255]) };  // v1.4.37-beta49: the load-time sample the deferred leg reads
 
 const f = new Function('window', 'document', 'MutationObserver', 'getComputedStyle', js);
 f(window, document, MutationObserver, gcs);

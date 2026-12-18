@@ -2392,7 +2392,7 @@ public class MediaHook {
                 //  (a small img PRESERVED through the marker ladder) + unk
                 //  (a small img PRESERVED through the unknown fallback) —
                 //  the device readback the acceptance rides.
-                + "var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,pix:0,svt:0,cvx:0,clip:0,lg:0,mc:0,mcload:0,flg:0,unk:0};"
+                + "var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,pix:0,svt:0,cvx:0,clip:0,lg:0,mc:0,mcload:0,flg:0,unk:0,dur:0};"
                 // v1.4.37-beta33 (P3) — THE OWN-COUNTER SIGNATURE: the
                 // tag-level media counter the sheet pins on every
                 // img/svg/… — the walk's filter guard must NOT mistake
@@ -2787,7 +2787,34 @@ public class MediaHook {
                 + "var su='';try{su=(el.currentSrc||el.src||'');}catch(x){}"
                 + "var pm=pixMono(el);"
                 + "if(pm!==null)return pm;"
-                + "if(su.indexOf('data:')===0)return true;"
+                // v1.4.37-beta49 — THE RASTER-DATA SPLIT (the brain's
+                // brief; the 12-18 field log's brand-logo corpse: google
+                // search favicons are raster data:URI PNGs — a YouTube
+                // red circle read PINK, the FB white-f read BLACK-on-blue,
+                // the IG gradient off. THE CORPSE: this branch treated
+                // EVERY data: URI as a CLEAR glyph — a raster data: that
+                // pixMono could not sample (undecoded at walk time, or the
+                // PIX_MAX=48 budget) got a STRONG mono verdict, rode the
+                // root inversion F, and the defer gate's !rides leg never
+                // re-decided it — permanently inverted (the log's own
+                // signature: small=3064 mono=2073 pix=0 unk=1). F is
+                // hue-APPROXIMATE (invert(1) hue-rotate(180deg)
+                // contrast(1.05) sends #FF0000->#FF9393 PINK,
+                // #FFFFFF->#000000, #1877F2->#3DA0FF — verified
+                // numerically this round): colorful content must NEVER
+                // ride it (the beta47 tainted-preserve law) — the raster
+                // data: class is the hole beta47 left. THE LAW: only
+                // data:image/svg KEEPS the mono claim (a vector glyph is
+                // mono-class; the SVG paint law also speaks); a raster
+                // data: the pixels could not answer returns NULL
+                // (UNKNOWN) + the __boltDR marker — ridesFlip's unknown
+                // leg PRESERVES at face value and the defer queue re-
+                // decides once the sampler can speak (pixMono samples the
+                // clean same-origin raster: colorful->false stays
+                // preserved; mono->true rides then). (no double quotes
+                // in body comments — the extractor law)
+                + "if(su.indexOf('data:image/svg')===0)return true;"
+                + "if(su.indexOf('data:')===0){try{el.__boltDR=1;}catch(x){}return null;}"
                 // v1.4.37-beta47 (FIX 1) — THE TAINTED-PRESERVE LAW (the
                 //  cricinfo country-flags corpse: colorful content must
                 //  NEVER ride the inversion): the v1.4.24 intrinsic-size
@@ -2919,6 +2946,14 @@ public class MediaHook {
                 //  deterministically, independent of decode timing.
                 + "if(named)return true;"
                 + "try{if(el.__boltSc&&!el.__boltUK){el.__boltUK=1;cnt.unk++;}}catch(x){}"
+                // v1.4.37-beta49 — THE RASTER-DATA UNKNOWN BUCKET (dur):
+                // a preserved raster data: unknown counts its own census
+                // class (latched per element through __boltDU, beside
+                // unk/flg) so the next field log decomposes the google
+                // favicon decisions — dur names the brand-logo class the
+                // beta49 law preserved, and pix rises beside it as the
+                // deferred re-decide samples them.
+                + "try{if(el.__boltDR&&!el.__boltDU){el.__boltDU=1;cnt.dur++;}}catch(x){}"
                 + "return false;}"
                 + "return named&&!photoCtx(el);"
                 + "}catch(e){return false}}"
@@ -3126,7 +3161,15 @@ public class MediaHook {
                 // on __boltDKrun so a pulled inversion never re-classes
                 + "try{if((t==='IMG'||t==='SVG')&&!rides"
                 + "&&!(el.classList&&el.classList.contains(IC))"
-                + "&&(rectMax(el)===0||(t==='IMG'&&(!el.complete||el.naturalWidth===0)))){"
+                // v1.4.37-beta49 — THE RASTER-DATA DEFER LEG: a raster
+                // data: UNKNOWN (the __boltDR class — pixMono could not
+                // answer: undecoded OR the sampler budget) is queued
+                // REGARDLESS of decode state, so the ~1s/~3s re-passes
+                // re-sample it once the budget resets (a mono data: glyph
+                // must never strand preserved; a colorful one keeps its
+                // pixels — the pixCache holds the answered verdicts, so
+                // the queue never churns).
+                + "&&((t==='IMG'&&el.__boltDR)||rectMax(el)===0||(t==='IMG'&&(!el.complete||el.naturalWidth===0)))){"
                 + "defer.push(el);"
                 + "if(t==='IMG'){el.addEventListener('load',function(){reEval(el);});}}}catch(x){}"
                 + "if(!rides&&isMedia(el)){"
@@ -3527,6 +3570,15 @@ public class MediaHook {
                 + "el.classList.remove(MC);}}catch(x){}"
                 + "}catch(x){}}"
                 + "function rePass(){try{"
+                // v1.4.37-beta49 — THE RE-PASS BUDGET RESET: the walk's
+                // cnt.pix closure never reset before — a walk that
+                // exhausted PIX_MAX left the 1s/3s re-passes sampling
+                // NOTHING (pixMono returned null at the dead budget and
+                // every deferred raster-data unknown stayed preserved
+                // forever — the stranding corpse the brief named). Each
+                // sweep re-arms the sampler (bounded by PIX_MAX itself,
+                // and the pixCache never re-samples an answered src).
+                + "cnt.pix=0;"
                 + "for(var q=0;q<defer.length;q++){reEval(defer[q]);}"
                 + "}catch(x){}}"
                 + "function armDeferred(){try{"
@@ -3615,7 +3667,7 @@ public class MediaHook {
                 // unknown preserves) so the next field log decomposes the
                 // small-img preserve decisions the cricinfo round armed.
                 + "+' mc='+(o.mc||0)+' mcl='+(o.mcload||0)"
-                + "+' flg='+(o.flg||0)+' unk='+(o.unk||0);"
+                + "+' flg='+(o.flg||0)+' unk='+(o.unk||0)+' dur='+(o.dur||0);"
                 + "}catch(e){return ''}})()";
     }
 

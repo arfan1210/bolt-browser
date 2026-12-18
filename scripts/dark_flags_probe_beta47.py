@@ -114,8 +114,12 @@ if (mode === 'walk') {
   markerFlag.src = 'https://static.cricinfo.com/flags/country/bd.png';
   markerFlag.complete = true; markerFlag.naturalWidth = 24; markerFlag.naturalHeight = 16;
   // the CLEAR GLYPH survivor: a data:URI rides
+  // v1.4.37-beta49 re-point (2026-12-18): THE RASTER-DATA SPLIT — the
+  // svg data: half is the clear-glyph survivor now (a raster data: that
+  // pixMono cannot answer PRESERVES — the google brand-logo corpse the
+  // beta48 shortcut inverted pink/black)
   const dataGlyph = link(body, el('img', 20, 20));
-  dataGlyph.src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAU';
+  dataGlyph.src = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0=';
   dataGlyph.complete = true; dataGlyph.naturalWidth = 20; dataGlyph.naturalHeight = 20;
   // the NAMED-WRAPPER survivor: a tainted img inside div.flag_icon_menu rides
   const wrap = link(body, el('div', 40, 40));
