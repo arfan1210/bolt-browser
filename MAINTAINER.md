@@ -3372,3 +3372,124 @@ legs, the voice tier if latency still reads, the P6 ladder's next
 rungs, the P8 legs from the NEXT log's fail[service::row url=] rows,
 the uBO follow-ups (json-prune, SWITCHES, $csp), the perf long tail,
 the QoL candidates.
+
+## v1.4.37-beta48 (2026-12-18) — THE NATIVE-DARK DETECTION + FULLSCREEN
+VIDEO TRUE-COLOR ROUND (the brace-broken probe the field log proved
+dead, the rendered viewport, the verdict disk, the fs door)
+
+THE ROUND'S HEADLINE — THE SHIPPED-TWICE CORPSE: the beta46-born
+darkIsNowJs shipped BRACE-BROKEN through BOTH beta46 and beta47 (one
+extra closing brace; the extracted JS fails node --check on both
+worktrees, measured live this round). Every evaluateJavascript threw
+a SyntaxError, every res came back null, every dark door read "light"
+and force-inverted EVERY page — the 12-18 field log's own smoking
+gun: every isDarkNow reads 0 and ZERO native-site lines appear in
+the whole day (beta45's log still had them — the native verdict died
+the round the probe was born). The youtube/freebuff/anikoto report
+was the visible half; github's own dark was silently force-inverting
+too. WHY IT SHIPPED TWICE: the per-round node probes exercised their
+own round's shapes (the flags walk, the preseed) and never the
+probe; check_dark_js's list never carried darkIsNowJs. THE STANDING
+LAW (this round): check_dark_js syntax-checks EVERY dark JS method
+that rides evaluateJavascript — darkIsNowJs, the preseed, the fs
+pair, the vp read-back, the scheme stub — with comment-line stripping
+(a full-line comment containing a quoted phrase fed the literal
+extractor garbage; strip comment-only lines first). A dead probe can
+never ship twice again.
+
+FIX 1 — THE RENDERED-VIEWPORT LAW: the rewritten darkIsNowJs reads
+what the viewport actually SHOWS — elementFromPoint at the CENTER
+(weight 4, the content region owns the visual field) + the four
+8%-inset CORNERS (weight 1 each), each hit walking its ancestors to
+the FIRST OPAQUE background; dw>=4 && dw>lw => 1 (the
+dark-container-over-white-body class reads DARK: native-apply, its
+own dark); lw>=4 && lw>dw is THE VETO (the only one left); neutral
+grounds fall to the capability family (color-scheme / meta
+theme-color / the html attrs — data-color-scheme JOINED so isDarkNow
+and the preseed guard speak the same github family). The sample's
+weights ride window.__boltDkVp and the seven decision lines carry
+vp= through logDarkVp (the line logs even if the read-back
+roundtrip fails). The html/body fast-path return and the DOM-wide
+element census retired WITH the law.
+
+FIX 1b — THE VERDICT DISK LAYER: bolt_dark_verdicts
+(getSharedPreferences) — darkVerdictDiskPut rides all six verdict
+writes beside the memory LRU, the seed gate + the commit door fall
+through with darkVerdictDiskGet, the wipe mirrors with
+darkVerdictDiskDrop, 64-capped like the LRU with the flag bits in
+the key (a settings flip re-keys naturally). A known native-dark
+host NEVER arms the doc-start seed on a later visit — whatever the
+process or the session.
+
+FIX 2 — THE FULLSCREEN TRUE-COLOR LAW: (a) the sheet pins the exact
+counter on the fullscreen family — video:fullscreen, :fullscreen and
+::backdrop carry F^-1, and the media INSIDE :Fullscreen goes
+filter:none (the double-counter algebra's own law: a nested media's
+own counter would stack to the odd count = inverted — applied
+before it bit, unlike the brief's literal blanket which would have
+re-inverted exactly the video it was written for); (b) THE FS DOOR
+(the primary leg): onShowCustomView runs darkFsStripJs (the standing
+strip + the had-sheet readback, the strip-not-clear discipline) and
+records fsDarkWeb/fsDarkHost only when a sheet was actually
+present; hideCustomViewInternal restores at its HEAD so BOTH exit
+paths land it (the in-PiP death included — the rescue pin re-parents
+the video INTO the page under the sheet's own media counter);
+"fs dark strip/restore <host>" diag pair, deduped per webview,
+live-state guarded, tabOf-guarded; the mid-fs guard in darkInvertNow
+defers a commit/SPA invert inside the fullscreen tab to the door
+(never re-inverts the video surface mid-play).
+
+THE RED->GREEN INSTRUMENT (scripts/dark_fs_probe_beta48.py, the node
+mock-DOM harness): RED on the beta47 worktree (youtube read light —
+the legacy probe cannot even construct under the harness, its own
+brace signature; no fs family, no disk layer) / GREEN here. The
+gate (test_v1468, rung #109) pins the whole law: the walk, the
+weights, the veto, the retired shapes, the disk layer, the vp
+read-back, the fs family, the frozen beta41-47 set. The dated
+re-points: v1464/v1465's late-flip windows widen for the disk
+write; v1466's probe pins re-point to the rendered-viewport shapes.
+
+THE ENV LESSONS this round: the .gradle-home/caches/8.9/transforms
+metadata goes unreadable after a recycle (a NEW stale-cache shape —
+rm the dir, gradle regenerates; the workerMain lesson's sibling);
+the fresh-cache jar legs of the ladder need the compile pre-fetch
+first (the jars ride the gradle cache, empty until a build); the
+v1437f rung requires the round's CHANGELOG section to exist BEFORE
+the full ladder can pass (the CHANGELOG commit lands before the
+release run — the beta47 chain's order, made explicit); the node
+harness's new Function silently DISCARDS an IIFE body's value
+(`got undefined` — the beta47 harness read side effects only;
+composed bodies wrap in 'return (...)' now, and the probe writes
+EMPTY stubs for missing extractions so a legacy tree fails honestly
+instead of re-reading the last green run's leftover files).
+
+THE PUBLISHED STATE (the ids + the sha + the md5 ride HANDBACK.md —
+the live record): versionCode 195 / 1.4.37-beta48, prerelease=true on
+BOTH repos, /latest keeps v1.4.36 on BOTH, cert bcd57eb4…8ae4
+(apksigner-verified before publish), the FULL 109-rung ladder green,
+Robolectric 97/0/3 (the baseline exactly — through the recreated
+robolectric-deps dir, the aliyun mirror re-fetch), release.sh exit 0
+end-to-end.
+
+THE FIELD RE-TEST LIST (the acceptance): youtube under Bolt dark
+shows ITS OWN dark — first visit `dark native-site m.youtube.com
+isDarkNow=1 vp=d8l0x0` (the viewport sample's own numbers), later
+visits `dark commit-pass m.youtube.com (cache native-dark)` with NO
+seed line ever again (the disk layer); freebuff/anikoto the same
+class; github native hold with the neutral-grounds family
+(vp=d0l0x8); cricinfo/TBS still force-dark (`force-apply/force-hold
+... isDarkNow=0 vp=d0l8x0` — the light majority's own veto); the
+flags preserve + the thumbs unchanged; FULLSCREEN video true colors
+(`fs dark strip m.youtube.com` on enter when a sheet was present /
+`fs dark restore` on exit — and a native-dark page entering
+fullscreen needs no strip at all); the vp= tail on every decision
+line — the field log can finally SEE which pixels drove every
+verdict.
+
+THE CARRIED PLANS (unchanged from the beta44-47 handbacks, one beta
+per round — this round took none of them): the MQL
+change-dispatch candidate first, then the DL recv-path discriminator
+legs, the voice tier if latency still reads, the P6 ladder's next
+rungs, the P8 legs from the NEXT log's fail[service::row url=]
+rows, the uBO follow-ups (json-prune, SWITCHES, $csp), the perf
+long tail, the QoL candidates.
