@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1457.py — the v1.4.37-beta37 gate (THE OUTCOME + COALESCE ROUND;
-versionCode 195 / versionName "1.4.37-beta48"). The round's corpses, every
+versionCode 196 / versionName "1.4.37-beta49"). The round's corpses, every
 one verified against the LIVE bundle/code before coding (the send-anywhere
 FloatingMenu chunk re-read this session: the TransferAd's onComplete is
 props.onComplete -> a redux 'shown' dispatch — the brain's fiber-retires-
@@ -84,7 +84,7 @@ storm):
      reload that changed nothing logs skip=unchanged and the running
      build keeps serving.
 
-  I   THE VERSION PINS (195 / 1.4.37-beta48-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38).
+  I   THE VERSION PINS (196 / 1.4.37-beta49-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38).
 """
 import os, sys
 
@@ -275,8 +275,8 @@ need('FilterEngine.requestReload(this, "master")' in SI,
      "the master switch rides the gate")
 
 print("I. THE VERSION PINS")
-need("versionCode 195" in GRADLE, "versionCode 195")
-need('versionName "1.4.37-beta48"' in GRADLE, 'versionName "1.4.37-beta48"')
+need("versionCode 196" in GRADLE, "versionCode 196")
+need('versionName "1.4.37-beta49"' in GRADLE, 'versionName "1.4.37-beta49"')
 need("THE OUTCOME + COALESCE ROUND" in GRADLE,
      "the round's narrative rides the version block")
 

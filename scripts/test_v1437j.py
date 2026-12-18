@@ -2,7 +2,7 @@
 """test_v1437j.py — the v1.4.37-beta9 gate (GEMINI'S INTERACTION +
 HIERARCHY round). Pins Gemini's third audit — seven audited tasks, every
 one inspected-first — on top of the DECLUTTER + MOTION round (versionCode
-156 / versionName "1.4.37-beta48"; the beta9 PRE-RELEASE on BOTH repos,
+156 / versionName "1.4.37-beta49"; the beta9 PRE-RELEASE on BOTH repos,
 /latest keeps serving 150/1.4.36):
 
   A  T1 — THE TOP-BAR RELOAD/STOP: btn_reload rides activity_browser
@@ -299,9 +299,9 @@ need("buildScripts(rows);" in ITEMS and 'cat(R.drawable.ic_script' not in DEEP
      "LAYER 4: the scripts fold (buildScripts rides buildAdvanced; the cat row retired)")
 need("BackupActivity" in ITEMS,
      "LAYER 4: the Backup door rides its named category")
-need("versionCode 195" in GRADLE, "versionCode 195")
-need('versionName "1.4.37-beta48"' in GRADLE, 'versionName "1.4.37-beta48"')
-need(re.search(r"## \[1\.4\.37-beta48\]", CHANGELOG) is not None,
+need("versionCode 196" in GRADLE, "versionCode 196")
+need('versionName "1.4.37-beta49"' in GRADLE, 'versionName "1.4.37-beta49"')
+need(re.search(r"## \[1\.4\.37-beta49\]", CHANGELOG) is not None,
      "the CHANGELOG carries the beta9 section")
 need(re.search(r"## \[1\.4\.37-beta8\]", CHANGELOG) is not None,
      "the beta8 section survives as history (the pre-release stays live)")

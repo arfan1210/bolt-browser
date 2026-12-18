@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1460.py — the v1.4.37-beta40 gate (THE SECRET-GATE + MEMORY-KILL
-+ RENDERER-SCHEME ROUND; versionCode 195 / versionName "1.4.37-beta48").
++ RENDERER-SCHEME ROUND; versionCode 196 / versionName "1.4.37-beta49").
 The brain's beta40 brief was verified against the LIVE code + a real
 compile before coding (the standing review law); the disagreements are
 named with their evidence and ride the handback:
@@ -567,8 +567,8 @@ need('"theme arm host="' in TJ,
      "the arm record keeps the name, the real read owns theme commit)")
 
 print("K. THE VERSION PINS")
-need("versionCode 195" in GRADLE, "versionCode 195")
-need('versionName "1.4.37-beta48"' in GRADLE, 'versionName "1.4.37-beta48"')
+need("versionCode 196" in GRADLE, "versionCode 196")
+need('versionName "1.4.37-beta49"' in GRADLE, 'versionName "1.4.37-beta49"')
 need("THE SECRET-GATE + MEMORY-KILL + RENDERER-" in GRADLE,
      "the round's narrative rides the version block")
 

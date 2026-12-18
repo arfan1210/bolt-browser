@@ -397,8 +397,8 @@ android {
         // persistent download parts (filesDir + the resume diag); the
         // popup kind= lines + the download-popup door; the svc=0 vault
         // door on the Google-fill chip.
-        versionCode 195
-        versionName "1.4.37-beta48"
+        versionCode 196
+        versionName "1.4.37-beta49"
         // v1.3.73 — THE SIZE LAW (user-set): the base APK must stay super
         // light (≤ 5-6 MB). v1.3.72 shipped ML Kit's bundled OCR models and
         // hit 23.4 MB — that is out of budget. OCR is now on-demand

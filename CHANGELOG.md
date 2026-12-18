@@ -1,5 +1,163 @@
 # Changelog
 
+## [1.4.37-beta49] — 2026-12-18 (THE BRAND-LOGO RASTER-DATA ROUND:
+google search-result favicons inverted — pink YouTube circles,
+black FB white-f's, off IG gradients)
+
+versionCode 196 / "1.4.37-beta49". THE FIELD that armed it (the owner's
+own words, with the beta48 log attached): "some google search results
+logo seems off. Like the small circle youtube logo on the left of
+search result has pink instead of red. Fb has a black surrounded by
+blue instead of the white surrounded by blue. Instagram's logo
+similarly seems off." ONE COHERENT BUG (the law — perf and the picker
+are their own queued rounds): colorful raster data:URI favicons rode
+the root inversion on google search results.
+
+### THE FIELD-RECONCILIATION TABLE (the beta49 brief -> the beta49 tree)
+
+| the brief's item | verdict | the deciding evidence / this round's leg |
+| --- | --- | --- |
+| ROOT — "monoOf's IMG ladder: pixMono; if(data:===0) return true — a raster data:URI that pixMono could not sample (undecoded at walk time, or the PIX_MAX=48 budget) gets a STRONG mono verdict and rides F" | CONFIRMED VERBATIM on the live tree (the anchor exists at exactly that shape in MediaHook.darkSmartJs); photoish excludes data: (no marker rescue); the defer gate requires !rides so a strong-true element is IC'd and NEVER re-decided | the code read this round; the walk census counts mono at the walk — the log's `small=3064 mono=2073 pix=0 unk=1` (then `mono=2984 pix=2`) is the shortcut's own signature: thousands of mono claims with ~zero pixel samples (a cross-origin gstatic favicon would be tainted -> unk, NOT mono — the mono bucket IS the data: path) |
+| MATH — "F sends #FF0000->#FF9393 (pink), #FFFFFF->#000000, #1877F2->#3DA0FF" | VERIFIED NUMERICALLY this round (the spec filter matrices: invert -> hue-rotate(180deg) -> contrast(1.05) applied to the three colors reproduces all three exactly) | the report's three symptoms are F's own signature — F is hue-APPROXIMATE; colorful content must NEVER ride it (the beta47 tainted-preserve law) — the raster data: class is the hole beta47 left (it treated ALL data: as a clear glyph) |
+| FIX 1 — "split the data: branch: data:image/svg KEEPS the mono claim; a raster data: (png/jpeg/webp/gif) with pixMono===null returns NULL (UNKNOWN) so ridesFlip's unknown leg PRESERVES and the deferred queue re-decides once decoded" | LANDED VERBATIM: svg keeps the mono claim; the raster data: with pixMono null returns NULL + the __boltDR marker — ridesFlip preserves (the named leg still rides before the census), the defer queue re-decides once the sampler can speak | the probe's case 1 (colorful raster data: undecoded -> PRESERVES + dur counted) is RED on the beta48 tree / GREEN here; case 4 (decoded colorful -> preserves through the pixel truth) holds both ways |
+| FIX 2 — "extend the defer gate so a raster data: UNKNOWN is queued even when already decoded (the budget-exhausted case) ... VERIFY the re-pass resets the sampler budget; if not, make it so" | LANDED BOTH: the defer gate grows the __boltDR leg (raster-data unknowns queued regardless of decode state), and rePass now opens with cnt.pix=0 — VERIFIED the walk's closure never reset before (the 1s/3s re-passes sampled NOTHING after a budget-exhausted walk: every deferred raster-data unknown stayed preserved forever — the stranding corpse) | the probe's case 6: 48 fillers exhaust PIX_MAX at the walk, the decoded mono favicon is preserved + queued; the re-pass (budget reset) re-samples it -> RIDES — without the reset the case fails; the ride survives the 3s sweep (the IC latch; the pixCache never re-samples answered srcs) |
+| REGRESSION GUARDS — "icon-NAMED raster data: glyphs still ride; the rescue still lifts DARK same-origin glyphs; svg data: mono claim untouched; cricinfo flags (flg), dhakatribune thumbs (mc/mcl), TDS light, github native hold, the fs pair, the disk layer, the seed reasons, darkIsNowJs, and F itself — ALL unchanged" | HELD: the named leg before the census; the rescue untouched (data: is same-origin clean — darkImgEl samples it); the svg branch rides; F, darkIsNowJs, the fs family, the disk layer, the seed gate — byte-untouched this round; every frozen pin in the ladder re-verified green | the probe's case 3 (named wrapper rides) + case 2 (svg rides); the standing parity probes (their canvas mocks carry the pixel truths) ALL GREEN untouched |
+| DIAG — "add a dur= census bucket (raster data: unknowns preserved), deduped per element (a __boltDU marker beside __boltUK/__boltFG), emitted on the dark icons line beside flg=/unk=" | LANDED: dur:0 in the census init, cnt.dur++ latched through __boltDU in ridesFlip's preserve leg, the dur= tail on the darkCountJs readback | the acceptance's own decomposition: on google mono=<drops> dur=<rises> pix=<rises> as the deferred re-decide samples the favicons |
+
+### THE CODE (the verbatim shapes ride HANDBACK.md; here the law summary)
+
+- **MediaHook.darkSmartJs — monoOf's IMG ladder**: the data: branch
+  split (svg keeps the mono claim; raster returns NULL + __boltDR).
+- **MediaHook.darkSmartJs — ridesFlip's unknown-preserve leg**: the dur
+  census latched through __boltDU after the named leg.
+- **MediaHook.darkSmartJs — the defer gate**: the __boltDR leg (queue
+  raster-data unknowns regardless of decode state).
+- **MediaHook.darkSmartJs — rePass**: cnt.pix=0 — the per-sweep
+  sampler-budget reset.
+- **The census + the reader**: dur:0 / dur= (the readback).
+- check_dark_js already syntax-checks darkSmartJs (the whole walk —
+  the edited monoOf rides the standing law: a dead probe never ships
+  twice).
+
+### THE RED->GREEN INSTRUMENT (scripts/dark_logo_probe_beta49.py — the
+node mock-DOM harness; the beta48 pattern extended with the
+per-element pixel-truth canvas mock + the controllable timer queue the
+deferred cases need)
+
+- RED on the pristine beta48 worktree (the v1.4.37-beta48 tag, measured
+  live): case 1 — the colorful raster data: RODE (the bug itself; no
+  dur census); case 5 — the mono data: glyph was IC'd AT THE WALK (the
+  shortcut's strong verdict — the "deferred leg" was vacuous on
+  beta48); case 6 — the favicon was IC'd at the walk (budget-null ->
+  shortcut -> ride, never preserved).
+- GREEN here: case 1 preserves + dur; case 2 (svg) rides; case 3
+  (named wrapper) rides; case 4 (decoded colorful) preserves through
+  the pixel truth; case 5 rides via the deferred re-decide (late>=1);
+  case 6 — the budget-exhausted case preserved at the walk, re-queued,
+  re-decided through the reset, and the ride survives the 3s sweep.
+- The harness's own lesson: the census readback lands ~2.5s after the
+  walk — BETWEEN the 1s and 3s sweeps — so the pix assertion reads the
+  1s sweep's own count (the field's own timing, modeled honestly).
+
+### THE GATES + THE PIPELINE
+
+- test_v1469 (rung #110): A the raster-data split; B the defer leg +
+  the budget reset; C the census + readback; D the behavioral probe;
+  E the frozen beta41-48 set + the version pins 196/1.4.37-beta49.
+- repin_gates_1469: the standing sweep re-pointed 138 files
+  195/1.4.37-beta48 -> 196/1.4.37-beta49 (the About INDEX pins slid
+  one slot; beta49 landed at [0]).
+- The dated re-points the split needed: v1423/1424/1425/1426/1449
+  (census + reader tails +dur), v1424/v1467 (the data: pins -> the
+  SPLIT shape), v1467 (the ordering pin rfind + the rides window
+  900->1400), the beta47 probe's dataGlyph (the svg half is the
+  clear-glyph survivor), v1426/v1427 harnesses (the parity_probe_beta44
+  canvas-mock pattern + mono pixel truths on their data: fixtures —
+  the beta47 precedent applied again: the LAW is held by the PIXELS
+  now; their deferred-leg cases are REAL now — on beta48 the shortcut
+  had IC'd them at the walk).
+- The compile leg pre-fetched before the ladder (the fresh-cache jar
+  legs — the standing recycled-sandbox recipe).
+
+## [1.4.37-beta49] — 2026-12-18 (THE BRAND-LOGO RASTER-DATA ROUND:
+google search-result favicons inverted — pink YouTube circles,
+black FB white-f's, off IG gradients)
+
+versionCode 196 / "1.4.37-beta49". THE FIELD that armed it (the owner's
+own words, with the beta48 log attached): "some google search results
+logo seems off. Like the small circle youtube logo on the left of
+search result has pink instead of red. Fb has a black surrounded by
+blue instead of the white surrounded by blue. Instagram's logo
+similarly seems off." ONE COHERENT BUG (the law — perf and the picker
+are their own queued rounds): colorful raster data:URI favicons rode
+the root inversion on google search results.
+
+### THE FIELD-RECONCILIATION TABLE (the beta49 brief -> the beta49 tree)
+
+| the brief's item | verdict | the deciding evidence / this round's leg |
+| --- | --- | --- |
+| ROOT — "monoOf's IMG ladder: pixMono; if(data:===0) return true — a raster data:URI that pixMono could not sample (undecoded at walk time, or the PIX_MAX=48 budget) gets a STRONG mono verdict and rides F" | CONFIRMED VERBATIM on the live tree (the anchor exists at exactly that shape in MediaHook.darkSmartJs); photoish excludes data: (no marker rescue); the defer gate requires !rides so a strong-true element is IC'd and NEVER re-decided | the code read this round; the walk census counts mono at the walk — the log's `small=3064 mono=2073 pix=0 unk=1` (then `mono=2984 pix=2`) is the shortcut's own signature: thousands of mono claims with ~zero pixel samples (a cross-origin gstatic favicon would be tainted -> unk, NOT mono — the mono bucket IS the data: path) |
+| MATH — "F sends #FF0000->#FF9393 (pink), #FFFFFF->#000000, #1877F2->#3DA0FF" | VERIFIED NUMERICALLY this round (the spec filter matrices: invert -> hue-rotate(180deg) -> contrast(1.05) applied to the three colors reproduces all three exactly) | the report's three symptoms are F's own signature — F is hue-APPROXIMATE; colorful content must NEVER ride it (the beta47 tainted-preserve law) — the raster data: class is the hole beta47 left (it treated ALL data: as a clear glyph) |
+| FIX 1 — "split the data: branch: data:image/svg KEEPS the mono claim; a raster data: (png/jpeg/webp/gif) with pixMono===null returns NULL (UNKNOWN) so ridesFlip's unknown leg PRESERVES and the deferred queue re-decides once decoded" | LANDED VERBATIM: svg keeps the mono claim; the raster data: with pixMono null returns NULL + the __boltDR marker — ridesFlip preserves (the named leg still rides before the census), the defer queue re-decides once the sampler can speak | the probe's case 1 (colorful raster data: undecoded -> PRESERVES + dur counted) is RED on the beta48 tree / GREEN here; case 4 (decoded colorful -> preserves through the pixel truth) holds both ways |
+| FIX 2 — "extend the defer gate so a raster data: UNKNOWN is queued even when already decoded (the budget-exhausted case) ... VERIFY the re-pass resets the sampler budget; if not, make it so" | LANDED BOTH: the defer gate grows the __boltDR leg (raster-data unknowns queued regardless of decode state), and rePass now opens with cnt.pix=0 — VERIFIED the walk's closure never reset before (the 1s/3s re-passes sampled NOTHING after a budget-exhausted walk: every deferred raster-data unknown stayed preserved forever — the stranding corpse) | the probe's case 6: 48 fillers exhaust PIX_MAX at the walk, the decoded mono favicon is preserved + queued; the re-pass (budget reset) re-samples it -> RIDES — without the reset the case fails; the ride survives the 3s sweep (the IC latch; the pixCache never re-samples answered srcs) |
+| REGRESSION GUARDS — "icon-NAMED raster data: glyphs still ride; the rescue still lifts DARK same-origin glyphs; svg data: mono claim untouched; cricinfo flags (flg), dhakatribune thumbs (mc/mcl), TDS light, github native hold, the fs pair, the disk layer, the seed reasons, darkIsNowJs, and F itself — ALL unchanged" | HELD: the named leg before the census; the rescue untouched (data: is same-origin clean — darkImgEl samples it); the svg branch rides; F, darkIsNowJs, the fs family, the disk layer, the seed gate — byte-untouched this round; every frozen pin in the ladder re-verified green | the probe's case 3 (named wrapper rides) + case 2 (svg rides); the standing parity probes (their canvas mocks carry the pixel truths) ALL GREEN untouched |
+| DIAG — "add a dur= census bucket (raster data: unknowns preserved), deduped per element (a __boltDU marker beside __boltUK/__boltFG), emitted on the dark icons line beside flg=/unk=" | LANDED: dur:0 in the census init, cnt.dur++ latched through __boltDU in ridesFlip's preserve leg, the dur= tail on the darkCountJs readback | the acceptance's own decomposition: on google mono=<drops> dur=<rises> pix=<rises> as the deferred re-decide samples the favicons |
+
+### THE CODE (the verbatim shapes ride HANDBACK.md; here the law summary)
+
+- **MediaHook.darkSmartJs — monoOf's IMG ladder**: the data: branch
+  split (svg keeps the mono claim; raster returns NULL + __boltDR).
+- **MediaHook.darkSmartJs — ridesFlip's unknown-preserve leg**: the dur
+  census latched through __boltDU after the named leg.
+- **MediaHook.darkSmartJs — the defer gate**: the __boltDR leg (queue
+  raster-data unknowns regardless of decode state).
+- **MediaHook.darkSmartJs — rePass**: cnt.pix=0 — the per-sweep
+  sampler-budget reset.
+- **The census + the reader**: dur:0 / dur= (the readback).
+- check_dark_js already syntax-checks darkSmartJs (the whole walk —
+  the edited monoOf rides the standing law: a dead probe never ships
+  twice).
+
+### THE RED->GREEN INSTRUMENT (scripts/dark_logo_probe_beta49.py — the
+node mock-DOM harness; the beta48 pattern extended with the
+per-element pixel-truth canvas mock + the controllable timer queue the
+deferred cases need)
+
+- RED on the pristine beta48 worktree (the v1.4.37-beta48 tag, measured
+  live): case 1 — the colorful raster data: RODE (the bug itself; no
+  dur census); case 5 — the mono data: glyph was IC'd AT THE WALK (the
+  shortcut's strong verdict — the "deferred leg" was vacuous on
+  beta48); case 6 — the favicon was IC'd at the walk (budget-null ->
+  shortcut -> ride, never preserved).
+- GREEN here: case 1 preserves + dur; case 2 (svg) rides; case 3
+  (named wrapper) rides; case 4 (decoded colorful) preserves through
+  the pixel truth; case 5 rides via the deferred re-decide (late>=1);
+  case 6 — the budget-exhausted case preserved at the walk, re-queued,
+  re-decided through the reset, and the ride survives the 3s sweep.
+- The harness's own lesson: the census readback lands ~2.5s after the
+  walk — BETWEEN the 1s and 3s sweeps — so the pix assertion reads the
+  1s sweep's own count (the field's own timing, modeled honestly).
+
+### THE GATES + THE PIPELINE
+
+- test_v1469 (rung #110): A the raster-data split; B the defer leg +
+  the budget reset; C the census + readback; D the behavioral probe;
+  E the frozen beta41-48 set + the version pins 196/1.4.37-beta49.
+- repin_gates_1469: the standing sweep re-pointed 138 files
+  195/1.4.37-beta48 -> 196/1.4.37-beta49 (the About INDEX pins slid
+  one slot; beta49 landed at [0]).
+- The dated re-points the split needed: v1423/1424/1425/1426/1449
+  (census + reader tails +dur), v1424/v1467 (the data: pins -> the
+  SPLIT shape), v1467 (the ordering pin rfind + the rides window
+  900->1400), the beta47 probe's dataGlyph (the svg half is the
+  clear-glyph survivor), v1426/v1427 harnesses (the parity_probe_beta44
+  canvas-mock pattern + mono pixel truths on their data: fixtures —
+  the beta47 precedent applied again: the LAW is held by the PIXELS
+  now; their deferred-leg cases are REAL now — on beta48 the shortcut
+  had IC'd them at the walk).
+- The compile leg pre-fetched before the ladder (the fresh-cache jar
+  legs — the standing recycled-sandbox recipe).
+
 ## [1.4.37-beta48] — 2026-12-18 (THE NATIVE-DARK DETECTION + FULLSCREEN
 VIDEO TRUE-COLOR ROUND: youtube/freebuff/anikoto force-inverted to light
 + fullscreen video inverted)

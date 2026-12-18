@@ -1569,6 +1569,34 @@ python3 scripts/test_v1467.py || { echo "ERROR: beta47 gate failed"; exit 1; }
 # mock-DOM harness) — RED on the beta47 tree (youtube read light, no fs
 # family, no disk layer, darkIsNowJs SYNTAX ERROR), GREEN here.
 python3 scripts/test_v1468.py || { echo "ERROR: beta48 gate failed"; exit 1; }
+
+# ---- 110. v1.4.37-beta49 gate — THE BRAND-LOGO RASTER-DATA ROUND ----
+# ONE COHERENT BUG: colorful raster data:URI favicons rode the root
+# inversion on google search results — the YouTube circle PINK not red,
+# the FB white-f BLACK-on-blue not white-on-blue, the IG gradient off.
+# ROOT (verified against the live tree exactly as the brain briefed):
+# monoOf's IMG ladder treated EVERY data: URI as a CLEAR glyph — a
+# raster data: that pixMono could not sample (undecoded at walk, or the
+# PIX_MAX=48 budget) got a STRONG mono verdict and rode the
+# hue-APPROXIMATE F (#FF0000->#FF9393 PINK, #FFFFFF->#000000,
+# #1877F2->#3DA0FF — verified numerically), and the defer gate's
+# !rides leg never re-decided it (the log's signature: google
+# small=3064 mono=2073/2984 pix=0-2 unk=1). THE FIX LAW: the data:
+# branch SPLIT — data:image/svg KEEPS the mono claim; a raster data:
+# with pixMono===null returns NULL (UNKNOWN, the __boltDR marker) so
+# ridesFlip's unknown leg PRESERVES at face value and the defer queue
+# re-decides once the sampler can speak; the defer gate grows the
+# __boltDR leg (raster-data unknowns queued regardless of decode
+# state); rePass RESETS the sampler budget (cnt.pix=0 per sweep — the
+# walk's closure never reset, the stranding corpse); the census grows
+# dur= (the raster-data unknowns preserved). RED->GREEN instrument:
+# scripts/dark_logo_probe_beta49.py (the node mock-DOM harness with
+# the per-element pixel-truth canvas mock + the controllable timer
+# queue) — RED on the beta48 tree (the colorful raster data: RODE),
+# GREEN here. The dated re-points: v1423/1424/1425/1426/1449
+# census+reader, v1424/v1467 data: pins, v1467 ordering + window, the
+# beta47 probe's dataGlyph (svg), v1426/v1427 harness canvas mocks.
+python3 scripts/test_v1469.py || { echo "ERROR: beta49 gate failed"; exit 1; }
 mark gates
 fi
 
