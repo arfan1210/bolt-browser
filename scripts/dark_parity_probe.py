@@ -156,8 +156,14 @@ const thumb2 = link(art, el('img', 360, 240));
 thumb2.src = 'https://img.example/a2.jpg';
 
 // a small UI glyph (the IC baseline: 24x24 dark glyph rides inversion)
+// v1.4.37-beta47 re-point (2026-12-18): the tainted-preserve law — an
+// UNSAMPLEABLE glyph (blank pixels, no wrapper, no marker) preserves at
+// face value now; this IC-baseline glyph carries its PIXEL truth (a gray
+// mono sample — the probe's own grayData builder) so the ride is decided
+// by the pixels the beta47 law trusts
 const glyph = link(art, el('img', 24, 24));
 glyph.src = 'https://img.example/glyph.png';
+glyph.__imgData = grayData();
 
 // ---------------- THE v1.4.37-beta27 (P3) LOGO/AVATAR FIXTURES ------
 // THE GOOGLE PROFILE AVATAR (the field corpse): a 32px googleusercontent

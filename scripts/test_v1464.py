@@ -109,7 +109,7 @@ need('[style*=\\"background-image:url(\\"] .__boltMC,' in css
      and '[style*=\\"background-image: url(\\"] .__boltMC' in css,
     "the sheet's under-counter MC rule gains the inline variants (the "
     "restore out-specifies the odd-count exemptions)")
-cntjs = seg(MH, "public static String darkCountJs()", 900)
+cntjs = seg(MH, "public static String darkCountJs()", 1500)  # v1.4.37-beta47 re-point (2026-12-18): the reader grew the flg/unk tails — the window widens, the mc=/mcl= law it pins is unchanged
 need("+' mc='+(o.mc||0)+' mcl='+(o.mcload||0)" in cntjs,
     "the dark-icons read-back carries mc=/mcl= (the walk's parity pins "
     "and the load-path recomputes)")

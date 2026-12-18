@@ -163,6 +163,11 @@ const thumb2 = link(art, el('img', 360, 240));
 thumb2.src = 'https://img.example/a2.jpg';
 const glyph = link(art, el('img', 24, 24));
 glyph.src = 'https://img.example/glyph.png';
+// v1.4.37-beta47 re-point (2026-12-18): the tainted-preserve law — an
+// UNSAMPLEABLE glyph (blank pixels, no wrapper, no marker) preserves at
+// face value now; this IC-baseline glyph carries its PIXEL truth (a mono
+// gray sample) so the ride is decided by the pixels the beta47 law trusts
+glyph.__imgData = { data: new Uint8ClampedArray([30,30,30,255, 60,60,60,255, 120,120,120,255, 30,30,30,255]) };
 
 // ============ THE beta44 CORPUS (the dhakatribune homepage shapes) =====
 // THE INLINE WRAPPER: style="background-image:url(...)" — the SHEET pins

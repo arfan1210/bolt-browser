@@ -180,7 +180,7 @@ need("boolean liveDark = siteDarkNow(host);" in fliph,
 need("function inlineBg(el){try{var s=null;" in MH
      and "if(inlineBg(p))return true;" in MH,
     "the beta44 inline-counter vision survives (the dhakatribune thumbs)")
-cntjs = seg(MH, "public static String darkCountJs()", 900)
+cntjs = seg(MH, "public static String darkCountJs()", 1500)  # v1.4.37-beta47 re-point (2026-12-18): the reader grew the flg/unk tails — the window widens, the mc=/mcl= law it pins is unchanged
 need("+' mc='+(o.mc||0)+' mcl='+(o.mcload||0)" in cntjs,
     "the mc=/mcl= census read-back survives")
 ds = seg(MH, "public static String darkSchemeJs()", 2600)

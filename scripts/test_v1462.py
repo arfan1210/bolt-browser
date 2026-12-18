@@ -122,9 +122,9 @@ need("tv.setTextColor(sd ? Fx.webTxtDark(this) : Fx.webTxtLight(this));" in BA,
 need("boolean wasDark = canvasIsDark(" in BA,
      "the flash lines read the canvas's ACTUAL arm pre-repaint (both the "
      "skeleton and the snap sites)")
-need(BA.count("+ (wasDark ? \"dark\" : \"light\")") == 2,
-     "both door=switch flash lines print canvas= from the canvas itself "
-     "(canvas=light page=light is the round's GREEN line)")
+need(BA.count("+ (wasDark ? \"dark\" : \"light\")") == 3, # v1.4.37-beta47 re-point (2026-12-18): the count grew 2->3 (the canvasDoorRepaint helper joined the two switch sites — site-toggle + sweep now log the same canvas-arm flash line; the LAW the pin guards — every flash line reads the canvas's OWN arm pre-repaint — is unchanged)
+     "the flash lines print canvas= from the canvas itself (three doors "
+     "now: switch x2 + the beta47 canvas doors)")
 
 print("E. THE PROBE (the RED->GREEN instrument)")
 need("class CanvasPairTest" in CPT
