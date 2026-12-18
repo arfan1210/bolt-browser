@@ -66,9 +66,13 @@ def check(name, js):
         ok = False
 
 # v1.4.23 — darkCountJs (the census reader) joins the syntax gate
+# v1.4.37-beta50 — the autopsy reader joins the standing syntax gate (the
+# beta48 widening law: every dark JS method that rides evaluateJavascript
+# is node-checked — a dead probe never ships twice)
 for name in ("darkProbeJs", "darkSmartJs", "darkClearJs",
              "styleRemoveJs", "darkCountJs", "darkIsNowJs",
-             "darkVpReadJs", "darkSpaProbeJs", "darkSchemeJs"):
+             "darkVpReadJs", "darkSpaProbeJs", "darkSchemeJs",
+             "darkAutopsyJs"):
     check(name, extract(name))
 
 # the composed methods: substitute the inner calls the harness can name

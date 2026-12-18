@@ -76,7 +76,8 @@ need("||s.indexOf('flag')>=0" in photo
 mono = seg(MH, "try{if(t==='IMG'){", 3600)
 need("if(pm!==null)return pm;" in mono,
      "the pixel truth still decides first (sample where possible)")
-need("if(su.indexOf('data:image/svg')===0)return true;" in mono
+need("if(su.indexOf('data:image/svg')===0){" in mono
+     and "var gm=svgDataMono(su);" in mono # v1.4.37-beta50 re-point (2026-12-18): THE SVG-DATA PAINT-READ — the blanket mono claim is DEAD (the YouTube red-SVG residue: a colorful svg-data brand logo rode F through a claim that never looked at the payload); the payload's declared paints now decide (vivid -> preserve, mono -> ride), an unreadable payload returns null + the __boltDV defer leg # v1.4.37-beta50 re-point fix (2026-12-18): the pin text never sits contiguous in RAW source when it spans Java string literals — re-cut to single-line substrings
      and "if(su.indexOf('data:')===0){try{el.__boltDR=1;}catch(x){}return null;}" in mono,  # v1.4.37-beta49 re-point (2026-12-18): THE RASTER-DATA SPLIT — the svg data: keeps the mono claim, a raster data: unknown returns null (the google brand-logo corpse the shortcut inverted)
      "the SVG data:URI stays the CLEAR glyph (rides); the raster data: returns NULL (the beta49 split)")
 need(mono.find("if(photoish(el))") < mono.rfind("return null;"),  # v1.4.37-beta49 re-point (2026-12-18): the raster-data split's own null precedes the photoish marker now — the marker ladder stands before the FINAL unknown return
@@ -84,8 +85,8 @@ need(mono.find("if(photoish(el))") < mono.rfind("return null;"),  # v1.4.37-beta
 need("el.naturalWidth<=128&&el.naturalHeight<=128" not in mono,
      "THE v1.4.24 INTRINSIC-SIZE PROXY IS RETIRED from the mono claim "
      "(the flags corpse's own misfire)")
-rides = seg(MH, "THE UNKNOWN-PRESERVE (the flags", 1400)  # v1.4.37-beta49 re-point (2026-12-18): the window widens 900->1400 — the raster-data dur census leg rides the unknown-preserve leg
-need("if(named)return true;" in rides
+rides = seg(MH, "THE UNKNOWN-PRESERVE (the flags", 2000)  # v1.4.37-beta49 re-point (2026-12-18): the window widens 900->1400 — the raster-data dur census leg rides the unknown-preserve leg # v1.4.37-beta50 re-point fix (2026-12-18): the pin text never sits contiguous in RAW source when it spans Java string literals — re-cut to single-line substrings
+need("if(named){try{if(el.__boltSc&&!el.__boltMI){el.__boltMI=1;cnt.mi++;}}catch(x){}return true;}" in rides # v1.4.37-beta50 re-point (2026-12-18): the named leg grew the mi census latch (the mono census decomposition's named-wrapper bucket) — the ride itself is byte-identical
      and "return false;}" in rides,
      "ridesFlip's unknown leg PRESERVES by default (the named icon "
      "wrapper stays the one clear-glyph signal that rides)")

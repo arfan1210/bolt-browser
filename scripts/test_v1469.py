@@ -60,7 +60,8 @@ def seg(text, anchor, n):
 
 print("A. THE RASTER-DATA SPLIT (the brand-logo corpse)")
 mono = seg(MH, "try{if(t==='IMG'){", 5200)
-need("if(su.indexOf('data:image/svg')===0)return true;" in mono,
+need("if(su.indexOf('data:image/svg')===0){" in mono
+     and "var gm=svgDataMono(su);" in mono, # v1.4.37-beta50 re-point (2026-12-18): THE SVG-DATA PAINT-READ — the blanket mono claim is DEAD (the YouTube red-SVG residue: a colorful svg-data brand logo rode F through a claim that never looked at the payload); the payload's declared paints now decide (vivid -> preserve, mono -> ride), an unreadable payload returns null + the __boltDV defer leg # v1.4.37-beta50 re-point fix (2026-12-18): the pin text never sits contiguous in RAW source when it spans Java string literals — re-cut to single-line substrings
      "data:image/svg KEEPS the mono claim (the vector glyph rides)")
 need("if(su.indexOf('data:')===0){try{el.__boltDR=1;}catch(x){}return null;}"
      in mono,
@@ -71,8 +72,8 @@ need(mono.find("if(pm!==null)return pm;") < mono.find("data:image/svg"),
 need("if(su.indexOf('data:')===0)return true;" not in mono,
      "the beta48 blanket data: shortcut is DEAD (the brand-logo corpse's "
      "own misfire)")
-rides = seg(MH, "THE UNKNOWN-PRESERVE (the flags", 1400)
-need("if(named)return true;" in rides,
+rides = seg(MH, "THE UNKNOWN-PRESERVE (the flags", 2000) # v1.4.37-beta50 re-point fix (2026-12-18): the pin text never sits contiguous in RAW source when it spans Java string literals — re-cut to single-line substrings
+need("if(named){try{if(el.__boltSc&&!el.__boltMI){el.__boltMI=1;cnt.mi++;}}catch(x){}return true;}" in rides, # v1.4.37-beta50 re-point (2026-12-18): the named leg grew the mi census latch (the mono census decomposition's named-wrapper bucket) — the ride itself is byte-identical
      "the icon-NAMED raster data: wrapper still rides (the named leg "
      "before the census — the regression guard)")
 need("try{if(el.__boltDR&&!el.__boltDU){el.__boltDU=1;cnt.dur++;}}catch(x){}"
@@ -82,7 +83,7 @@ need("try{if(el.__boltDR&&!el.__boltDU){el.__boltDU=1;cnt.dur++;}}catch(x){}"
 
 print("B. THE DEFER LEG + THE BUDGET RESET (the stranding corpse)")
 defer = seg(MH, "THE DEFERRED RE-EVALUATION QUEUE", 2600)
-need("&&((t==='IMG'&&el.__boltDR)||rectMax(el)===0" in defer,
+need("&&((t==='IMG'&&(el.__boltDR||el.__boltDV))||rectMax(el)===0" in defer, # v1.4.37-beta50 re-point (2026-12-18): the defer gate's IMG leg joins __boltDR with __boltDV (the svg-data unknowns queue too)
      "the defer gate queues raster-data unknowns REGARDLESS of decode "
      "state (the budget-exhausted case the brain named)")
 need("rectMax(el)===0||(t==='IMG'&&(!el.complete||el.naturalWidth===0))" in defer,
@@ -95,7 +96,7 @@ need("cnt.pix=0;" in repass,
 
 print("C. THE CENSUS + THE READBACK (the diag the acceptance rides)")
 need("var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,"
-     "pix:0,svt:0,cvx:0,clip:0,lg:0,mc:0,mcload:0,flg:0,unk:0,dur:0};"
+     "pix:0,svt:0,cvx:0,clip:0,lg:0,mc:0,mcload:0,flg:0,unk:0,dur:0,mg:0,md:0,mp:0,mi:0};" # v1.4.37-beta50 re-point (2026-12-18): +mg/md/mp/mi (the mono census decomposition — the autopsy's census half)
      in MH,
      "the census carries dur:0 (the raster-data-unknown bucket)")
 count = seg(MH, "public static String darkCountJs()", 1400)

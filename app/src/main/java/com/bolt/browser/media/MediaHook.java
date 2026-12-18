@@ -2392,7 +2392,11 @@ public class MediaHook {
                 //  (a small img PRESERVED through the marker ladder) + unk
                 //  (a small img PRESERVED through the unknown fallback) —
                 //  the device readback the acceptance rides.
-                + "var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,pix:0,svt:0,cvx:0,clip:0,lg:0,mc:0,mcload:0,flg:0,unk:0,dur:0};"
+                + "var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,pix:0,svt:0,cvx:0,clip:0,lg:0,mc:0,mcload:0,flg:0,unk:0,dur:0,mg:0,md:0,mp:0,mi:0};"
+                // v1.4.37-beta50 — THE AUTOPSY ARRAYS (the first 8 mono
+                // rides + the first 8 NEW-door preserves — the bounded
+                // sample the darkAutopsyJs reader returns beside the census)
+                + "try{window.__boltAU=[];window.__boltAP=[];}catch(x){}"
                 // v1.4.37-beta33 (P3) — THE OWN-COUNTER SIGNATURE: the
                 // tag-level media counter the sheet pins on every
                 // img/svg/… — the walk's filter guard must NOT mistake
@@ -2542,7 +2546,28 @@ public class MediaHook {
                 + "function gray(c){try{if(!c||c==='transparent')return false;"
                 + "var sp=spreadOf(c);if(sp===null)return false;"
                 + "if(sp<=32)return true;var l=lumOf(c);"
-                + "return (l!==null)&&(l<=0.25||l>=0.75);}catch(e){return false}}"
+                // v1.4.37-beta50 (FIX 1) — THE SATURATION BOUND (the brain's
+                // beta50 brief; the YouTube red residue: FB/IG fixed by the
+                // beta49 raster split, the YouTube circle STILL pink — the
+                // extreme-lum shortcut inside gray() is the residue door: F
+                // is hue-APPROXIMATE and #FF0000's luminance 0.213<=0.25
+                // read the VIVIDEST red as mono ink, so the inline-svg
+                // paint law mono'd the brand glyph and rode it -> #FF9393
+                // PINK (verified numerically this round against the live
+                // formulas: #FF0000 spread 255 lum 0.213 gray TRUE; the
+                // #FFFF00 lum 0.928 leg is the latent twin). THE LAW: the
+                // extreme-lum shortcut now requires a SATURATION bound
+                // (spread<=64) — near-black ink STILL rides (the TDS navy
+                // #040D33 spread 47 lum 0.054, the beta32 hamburger class;
+                // #001F3F spread 63), the white knockout (spread 0) and the
+                // dark ink (#202124 spread 4) ride through the spread<=32
+                // branch untouched, but VIVID saturated colors (#FF0000,
+                // #FFFF00, the #CC0000/#002FA7 dark brand class) PRESERVE
+                // at face value — the beta47 colorful-never-rides law
+                // extended to the paint law. gray()'s only callers are
+                // monoOf's SVG paint legs (grep-verified) — the blast
+                // radius is the inline-svg mono verdict alone.
+                + "return (l!==null)&&sp<=64&&(l<=0.25||l>=0.75);}catch(e){return false}}"
                 // v1.4.37-beta27 (P3) — THE PIXEL TRUTH (the Google
                 // profile-logo corpse: 'the google profile logo gets
                 // inverted… review the inversion for logos png and svg and
@@ -2565,7 +2590,7 @@ public class MediaHook {
                 + "if(!su)return null;"
                 + "try{if(!window.__boltPixCache)window.__boltPixCache={};"
                 + "var pc=window.__boltPixCache;"
-                + "if(su in pc)return pc[su];}catch(x){}"
+                + "if(su in pc){if(pc[su])mark(el,'px','-');return pc[su];}}catch(x){}"
                 + "if(cnt.pix>=PIX_MAX)return null;"
                 + "try{if(!el.complete||!el.naturalWidth)return null;}catch(x){return null}"
                 + "var cv=null;try{cv=document.createElement('canvas');}catch(x){return null}"
@@ -2588,6 +2613,7 @@ public class MediaHook {
                 + "var v=true;"
                 + "if(tot>0&&((sat*100)/tot)>=8)v=false;"
                 + "try{window.__boltPixCache[su]=v;}catch(x){}"
+                + "if(v)mark(el,'px','-');"
                 + "return v;}catch(e){return null}}"
                 // v1.4.37-beta29 (P3) — THE CANVAS PIXEL TRUTH (the
                 // black-text-stays-black corpse, the canvas half: a
@@ -2746,6 +2772,108 @@ public class MediaHook {
                 // reads through toUpperCase() at every decision point —
                 // HTML elements are uppercase already (no change), the
                 // svg family finally speaks. (single-quoted JS only)
+                // v1.4.37-beta50 (FIX 2) — THE SVG-DATA PAINT-READ + THE
+                // AUTOPSY INSTRUMENT (the brain's beta50 brief; the YouTube
+                // residue the beta49 raster split left: FB/IG hold their
+                // colors now, the YouTube circle STILL pink — it rides the
+                // SVG mono path, NOT the raster path). THE BLANKET CORPSE:
+                // monoOf's data:image/svg branch returned true
+                // unconditionally — a COLORFUL svg-data brand logo rode the
+                // hue-APPROXIMATE F through a claim that never looked at
+                // the payload. THE LAW: a data: svg payload is ALREADY IN
+                // the src string — decode it (base64 via atob, utf8 via
+                // decodeURIComponent) and read the DECLARED paints
+                // (fill=/stroke=/stop-color= attributes and the fill:/stroke:
+                // style form, the first 40 declarations): a declared paint
+                // that fails the FIXED gray() law is a VIVID paint — the
+                // svg is CONTENT and PRESERVES at face value; every
+                // declared paint mono-class (or none declared —
+                // currentColor renders black in the img context) is a GLYPH
+                // and rides. An unreadable payload returns NULL (UNKNOWN,
+                // the __boltDV marker) — ridesFlip preserves and the defer
+                // queue re-decides once decoded (the beta49 raster law
+                // carried to the svg-data class; mono svg-data glyphs still
+                // ride). THE AUTOPSY (the diag-as-truth law): every monoOf
+                // true site carries its BRANCH tag (sg = the inline-svg
+                // paint law, sd = the svg-data paint-read, px = the pixel
+                // truth) into window.__boltMB (the census decomposition
+                // mg/md/mp + mi = the named-wrapper rides) and records the
+                // first 8 rides / the first 8 NEW-door preserves
+                // (window.__boltAU / __boltAP — tag|scheme|branch|hex,
+                // privacy-safe: a scheme CLASS and a hex, never a URL) so
+                // the next field log names the door the YouTube favicon
+                // actually took. The keyword map KC names the hand-written
+                // payloads that declare fill=red / fill=navy instead of
+                // hex. (single-quoted JS only — the extractor law; the
+                // paint regexes hex-escape the quote chars — no literal
+                // double quotes anywhere)
+                + "var KC={red:[255,0,0],blue:[0,0,255],green:[0,128,0],yellow:[255,255,0],orange:[255,165,0],purple:[128,0,128],magenta:[255,0,255],fuchsia:[255,0,255],cyan:[0,255,255],aqua:[0,255,255],lime:[0,255,0],pink:[255,192,203],navy:[0,0,128],teal:[0,128,128],maroon:[128,0,0],olive:[128,128,0],brown:[165,42,42],gold:[255,215,0],crimson:[220,20,60],tomato:[255,99,71],salmon:[250,128,114],coral:[255,127,80],violet:[238,130,238],indigo:[75,0,130],turquoise:[64,224,208],sienna:[160,82,45],tan:[210,180,140],steelblue:[70,130,180],royalblue:[65,105,225],dodgerblue:[30,144,255],orangered:[255,69,0],deeppink:[255,20,147],hotpink:[255,105,180],firebrick:[178,34,34],darkred:[139,0,0],darkblue:[0,0,139],darkgreen:[0,100,0],chartreuse:[127,255,0],springgreen:[0,255,127],skyblue:[135,206,235],lightblue:[173,216,230],lightgreen:[144,238,144],gray:[128,128,128],grey:[128,128,128],silver:[192,192,192],white:[255,255,255],black:[0,0,0],whitesmoke:[245,245,245],gainsboro:[220,220,220],dimgray:[105,105,105],darkgray:[169,169,169],lightgray:[211,211,211],ivory:[255,255,240],beige:[245,245,220]};"
+                + "function cssOf(s){try{"
+                + "var m=s.match(/^#([0-9a-f]{3,8})$/i);"
+                + "if(m){var h=m[1];"
+                + "if(h.length===3)h=h.charAt(0)+h.charAt(0)+h.charAt(1)+h.charAt(1)+h.charAt(2)+h.charAt(2);"
+                + "if(h.length===8)h=h.slice(0,6);"
+                + "if(h.length!==6)return null;"
+                + "return 'rgb('+parseInt(h.slice(0,2),16)+','+parseInt(h.slice(2,4),16)+','+parseInt(h.slice(4,6),16)+')';}"
+                + "m=s.match(/^rgba?\\(\\s*([\\d.]+)\\s*(%)?\\s*[, ]\\s*([\\d.]+)\\s*(%)?\\s*[, ]\\s*([\\d.]+)\\s*(%)?/);"
+                + "if(m){var q=function(x,p){var w=parseFloat(x);if(p)w=w*2.55;return Math.round(w);};"
+                + "return 'rgb('+q(m[1],m[2])+','+q(m[3],m[4])+','+q(m[5],m[6])+')';}"
+                + "var k=KC[s];"
+                + "if(k)return 'rgb('+k[0]+','+k[1]+','+k[2]+')';"
+                + "return null;}catch(e){return null}}"
+                + "function hexOf(c){try{"
+                + "var m=(''+c).match(/rgba?\\(\\s*([\\d.]+)[\\s,]+([\\d.]+)[\\s,]+([\\d.]+)/);"
+                + "if(!m)return '-';"
+                + "var f=function(x){var v=Math.round(parseFloat(x));if(v<0)v=0;if(v>255)v=255;"
+                + "var s=v.toString(16);if(s.length<2)s='0'+s;return s.toUpperCase();};"
+                + "return '#'+f(m[1])+f(m[2])+f(m[3]);}catch(e){return '-'}}"
+                + "function schOf(el){try{"
+                + "var t=(el.tagName||'').toUpperCase();"
+                + "if(t!=='IMG')return 'inline';"
+                + "var su='';try{su=(el.currentSrc||el.src||'');}catch(x){}"
+                + "if(su.indexOf('data:image/svg')===0)return 'dsvg';"
+                + "if(su.indexOf('data:')===0)return 'data';"
+                + "return 'http';}catch(e){return '?'}}"
+                + "function mark(el,br,hx){try{"
+                + "window.__boltMB=br;"
+                + "if(!el.__boltAR){el.__boltAR=1;"
+                + "if(window.__boltAU&&window.__boltAU.length<8)"
+                + "window.__boltAU.push((el.tagName||'?')+'|'+schOf(el)+'|'+br+'|'+(hx||'-'));}}"
+                + "catch(x){}}"
+                + "function markP(el,br,hx){try{"
+                + "if(!el.__boltAPm){el.__boltAPm=1;"
+                + "if(window.__boltAP&&window.__boltAP.length<8)"
+                + "window.__boltAP.push((el.tagName||'?')+'|'+schOf(el)+'|'+br+'|'+(hx||'-'));}}"
+                + "catch(x){}}"
+                + "function svgPaintMono(v){try{"
+                + "if(!v)return null;"
+                + "var s=(''+v).replace(/(^\\s+)|(\\s+$)/g,'').toLowerCase();"
+                + "if(!s||s==='none'||s==='inherit'||s==='transparent'||s==='currentcolor'||s==='initial'||s==='unset')return null;"
+                + "if(s.indexOf('url(')>=0)return null;"
+                + "var cc=cssOf(s);"
+                + "if(!cc)return null;"
+                + "var g=gray(cc);"
+                + "window.__boltVH=hexOf(cc);"
+                + "return g;}catch(e){return null}}"
+                + "function svgDataMono(su){try{"
+                + "var c=su.indexOf(',');"
+                + "if(c<14)return null;"
+                + "var hdr=su.slice(0,c).toLowerCase();"
+                + "var pay=null;"
+                + "if(hdr.indexOf('base64')>=0){try{pay=atob(su.slice(c+1));}catch(x){return null}}"
+                + "else{try{pay=decodeURIComponent(su.slice(c+1));}catch(x){pay=su.slice(c+1);}}"
+                + "if(!pay)return null;"
+                + "try{window.__boltVH='-';}catch(x){}"
+                + "var re1=/(?:fill|stroke|stop-color|color)\\s*=\\s*[\\x22\\x27]([^\\x22\\x27]+)[\\x22\\x27]/g;"
+                + "var re2=/(?:fill|stroke|stop-color|color)\\s*:\\s*([^;\\}\\x22\\x27>]+)/g;"
+                + "var m=null,dec=0;"
+                + "while((m=re1.exec(pay))!==null){if(dec>=40)break;dec++;"
+                + "var r1=svgPaintMono(m[1]);"
+                + "if(r1===false)return false;}"
+                + "while((m=re2.exec(pay))!==null){if(dec>=40)break;dec++;"
+                + "var r2=svgPaintMono(m[1]);"
+                + "if(r2===false)return false;}"
+                + "return true;}catch(e){return null}}"
                 + "function monoOf(el,cs){try{var t=(el.tagName||'').toUpperCase();"
                 // v1.4.37-beta32 (P5) — THE STROKE-TRUTH LAW (the field:
                 // the 3 bar menu in tds on the top right is not visible
@@ -2770,11 +2898,23 @@ public class MediaHook {
                 + "var s=(cs.stroke&&cs.stroke!=='none')?cs.stroke:null;"
                 + "if(!f&&!s){"
                 + "var cdk=childStrokeDark(el);"
-                + "if(cdk!==null)return cdk;"
-                + "return gray(cs.color);}"
-                + "if(f&&!s)return gray(f);"
-                + "if(!f&&s)return gray(s);"
-                + "return gray(f)&&gray(s);}"
+                + "if(cdk!==null){if(cdk){mark(el,'sg','-');}return cdk;}"
+                + "var gc=gray(cs.color);"
+                + "if(gc){mark(el,'sg',hexOf(cs.color));}"
+                + "else{markP(el,'gv',hexOf(cs.color));}"
+                + "return gc;}"
+                + "if(f&&!s){var g1=gray(f);"
+                + "if(g1){mark(el,'sg',hexOf(f));}"
+                + "else{markP(el,'gv',hexOf(f));}"
+                + "return g1;}"
+                + "if(!f&&s){var g2=gray(s);"
+                + "if(g2){mark(el,'sg',hexOf(s));}"
+                + "else{markP(el,'gv',hexOf(s));}"
+                + "return g2;}"
+                + "var g3a=gray(f);var g3b=gray(s);"
+                + "if(g3a&&g3b){mark(el,'sg',hexOf(f));}"
+                + "else{markP(el,'gv',hexOf(g3a?s:f));}"
+                + "return g3a&&g3b;}"
                 + "try{if(t==='IMG'){"
                 // v1.4.37-beta27 (P3) — THE PIXEL-FIRST LADDER, TRI-STATE:
                 // true = KNOWN mono (rides), false = KNOWN colorful/photo
@@ -2813,7 +2953,12 @@ public class MediaHook {
                 // clean same-origin raster: colorful->false stays
                 // preserved; mono->true rides then). (no double quotes
                 // in body comments — the extractor law)
-                + "if(su.indexOf('data:image/svg')===0)return true;"
+                + "if(su.indexOf('data:image/svg')===0){"
+                + "var gm=svgDataMono(su);"
+                + "if(gm===true){mark(el,'sd',window.__boltVH||'-');return true;}"
+                + "if(gm===false){markP(el,'pr',window.__boltVH||'-');return false;}"
+                + "try{el.__boltDV=1;}catch(x){}"
+                + "return null;}"
                 + "if(su.indexOf('data:')===0){try{el.__boltDR=1;}catch(x){}return null;}"
                 // v1.4.37-beta47 (FIX 1) — THE TAINTED-PRESERVE LAW (the
                 //  cricinfo country-flags corpse: colorful content must
@@ -2944,7 +3089,7 @@ public class MediaHook {
                 //  icon wrapper stays the one clear-glyph signal that rides
                 //  — a wrapper that NAMES itself an icon owns the verdict,
                 //  deterministically, independent of decode timing.
-                + "if(named)return true;"
+                + "if(named){try{if(el.__boltSc&&!el.__boltMI){el.__boltMI=1;cnt.mi++;}}catch(x){}return true;}"
                 + "try{if(el.__boltSc&&!el.__boltUK){el.__boltUK=1;cnt.unk++;}}catch(x){}"
                 // v1.4.37-beta49 — THE RASTER-DATA UNKNOWN BUCKET (dur):
                 // a preserved raster data: unknown counts its own census
@@ -3137,7 +3282,19 @@ public class MediaHook {
                 // count (the over-keep census field)
                 + "if(t==='IMG'||t==='SVG'||t==='CANVAS'){try{"
                 + "if(t!=='CANVAS'&&smallOf(el)){cnt.small++;el.__boltSc=1;"
-                + "try{if(monoOf(el,getComputedStyle(el)))cnt.mono++;}catch(x){}"
+                // v1.4.37-beta50 — THE MONO CENSUS DECOMPOSITION: the
+                // census reads monoOf's own branch tag (window.__boltMB —
+                // set at every true site: sg = the inline-svg paint law,
+                // sd = the svg-data paint-read, px = the pixel truth) so
+                // mg+md+mp decomposes the mono bucket exactly and the
+                // next field log names the door the verdicts actually take.
+                + "try{window.__boltMB=null;"
+                + "var mv=monoOf(el,getComputedStyle(el));"
+                + "var mb=null;try{mb=window.__boltMB;}catch(x){}"
+                + "if(mv){cnt.mono++;"
+                + "if(mb==='sg')cnt.mg++;"
+                + "else if(mb==='sd')cnt.md++;"
+                + "else if(mb==='px')cnt.mp++;}}catch(x){}"
                 + "rides=ridesFlip(el);}"
                 + "else if(t==='CANVAS'){rides=ridesFlip(el);}"
                 // v1.4.37-beta30 (P2) — THE LOGO RIDE: a medium wordmark that samples
@@ -3169,7 +3326,12 @@ public class MediaHook {
                 // must never strand preserved; a colorful one keeps its
                 // pixels — the pixCache holds the answered verdicts, so
                 // the queue never churns).
-                + "&&((t==='IMG'&&el.__boltDR)||rectMax(el)===0||(t==='IMG'&&(!el.complete||el.naturalWidth===0)))){"
+                // v1.4.37-beta50 — THE SVG-DATA DEFER LEG: an svg-data
+                // UNKNOWN (the __boltDV class — the payload was unreadable;
+                // atob/uri failed) is queued beside the raster-data class
+                // so the ~1s/~3s re-passes re-decide it once decoded (a
+                // mono svg-data glyph must never strand preserved either).
+                + "&&((t==='IMG'&&(el.__boltDR||el.__boltDV))||rectMax(el)===0||(t==='IMG'&&(!el.complete||el.naturalWidth===0)))){"
                 + "defer.push(el);"
                 + "if(t==='IMG'){el.addEventListener('load',function(){reEval(el);});}}}catch(x){}"
                 + "if(!rides&&isMedia(el)){"
@@ -3549,7 +3711,13 @@ public class MediaHook {
                 // never counts twice (the double-count corpse the v1.4.23
                 // gate's own mock caught)
                 + "try{if(smallOf(el)&&!el.__boltSc){cnt.small++;el.__boltSc=1;"
-                + "try{if(monoOf(el,getComputedStyle(el)))cnt.mono++;}catch(x){}}}catch(x){}"
+                + "try{window.__boltMB=null;"
+                + "var mv=monoOf(el,getComputedStyle(el));"
+                + "var mb=null;try{mb=window.__boltMB;}catch(x){}"
+                + "if(mv){cnt.mono++;"
+                + "if(mb==='sg')cnt.mg++;"
+                + "else if(mb==='sd')cnt.md++;"
+                + "else if(mb==='px')cnt.mp++;}}catch(x){}}}catch(x){}"
                 + "try{if(ridesFlip(el)){el.classList.add(IC);cnt.ic++;cnt.late++;}}catch(x){}"
                 // v1.4.37-beta44 (FIX B) — THE LOAD-PATH PARITY RECOMPUTE
                 // (the brief's own law: every raster media re-checks its
@@ -3667,7 +3835,33 @@ public class MediaHook {
                 // unknown preserves) so the next field log decomposes the
                 // small-img preserve decisions the cricinfo round armed.
                 + "+' mc='+(o.mc||0)+' mcl='+(o.mcload||0)"
-                + "+' flg='+(o.flg||0)+' unk='+(o.unk||0)+' dur='+(o.dur||0);"
+                + "+' flg='+(o.flg||0)+' unk='+(o.unk||0)+' dur='+(o.dur||0)"
+                // v1.4.37-beta50 — THE MONO DECOMPOSITION TAILS (the
+                // autopsy's census half: mg= the inline-svg paint-law mono
+                // verdicts, md= the svg-data paint-read mono, mp= the
+                // pixel-truth mono, mi= the named-wrapper rides) so the
+                // next log decomposes the mono bucket by the door it took.
+                + "+' mg='+(o.mg||0)+' md='+(o.md||0)+' mp='+(o.mp||0)+' mi='+(o.mi||0);"
+                + "}catch(e){return ''}})()";
+    }
+
+    /** v1.4.37-beta50 — THE MONO AUTOPSY READER: darkSmartJs records the
+     *  first 8 mono rides (window.__boltAU) and the first 8 NEW-door
+     *  preserves (window.__boltAP — the gray-veto gv and the svg-data
+     *  paint-read pr) as compact tag|scheme|branch|hex entries; this
+     *  reader returns them beside the census line so the next field log
+     *  names the exact door the YouTube favicon took (tag, src-scheme,
+     *  the monoOf branch, the paint hex — the brain's own autopsy ask,
+     *  the diag-as-truth law). Privacy-safe: scheme CLASSES and hex
+     *  colors, never raw URLs. Empty string when nothing recorded. */
+    public static String darkAutopsyJs() {
+        return "(function(){try{"
+                + "var R=window.__boltAU||[],P=window.__boltAP||[];"
+                + "var f=function(a){var o=[];"
+                + "for(var i=0;i<a.length&&i<8;i++)o.push(a[i]);"
+                + "return o.join(' ');};"
+                + "var r=f(R),p=f(P);"
+                + "return (r||p)?('ride='+(r||'-')+' preserved='+(p||'-')):'';"
                 + "}catch(e){return ''}})()";
     }
 

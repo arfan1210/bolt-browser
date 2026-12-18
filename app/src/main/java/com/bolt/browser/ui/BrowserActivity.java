@@ -5008,6 +5008,25 @@ public class BrowserActivity extends AppCompatActivity {
                             }
                         } catch (Throwable ignored) {}
                     });
+                    // v1.4.37-beta50 — THE MONO AUTOPSY (the brain's
+                    // beta50 ask): the census line above decomposes the
+                    // mono verdicts by path (mg/md/mp/mi); THIS readback
+                    // names the actual elements — the first 8 rides and
+                    // the first 8 NEW-door preserves as tag|scheme|branch|
+                    // hex — so the next field log settles which door the
+                    // YouTube favicon actually took (inline-svg gray vs
+                    // svg-data blanket vs the named wrapper) and names
+                    // the fixed door this round owns (the gray-veto gv /
+                    // the paint-read pr).
+                    w.evaluateJavascript(MediaHook.darkAutopsyJs(), res5 -> {
+                        try {
+                            String a = res5 == null ? "" : res5.replace("\"", "");
+                            if (!a.isEmpty()) {
+                                com.bolt.browser.util.Diag.log(getApplicationContext(),
+                                        "dark autopsy " + host + " " + a);
+                            }
+                        } catch (Throwable ignored) {}
+                    });
                 } catch (Throwable ignored) {}
             }, 2500);
         } catch (Throwable ignored) {}
