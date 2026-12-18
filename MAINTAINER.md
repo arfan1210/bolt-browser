@@ -4061,3 +4061,76 @@ RELEASES 487858467, /latest v1.4.36 on BOTH — re-verified.)
    v1.4.37-beta50` — the version is reliably present in this export, so
    the earlier missing-stamp worry is mitigated in practice (the
    permanent per-export header is still the queued diagnostics fix).
+## BRAIN REVIEW + beta51 BRIEF — 2026-12-18 (post-beta50 re-test): the SVG-as-raster root — intermittent purple + blur, ONE coherent fix
+
+(A Qwen/BRAIN entry — docs-only. Read the LIVE beta50 MediaHook.java
+pixMono + monoOf IMG ladder + darkFallbackCss + the owner's 12-18
+19:46-19:50 log. Owner: the YouTube logo is blurry AND intermittently
+purple again — fix BOTH as one solution, next beta.)
+
+1. THE UNIFIED ROOT (confirmed live): SVG media is treated as RASTER.
+   - COLOR INTERMITTENCY: monoOf's IMG ladder runs pixMono(el) BEFORE
+     the svg-data paint-read (`var pm=pixMono(el); if(pm!==null)return
+     pm;` then the data:image/svg branch). pixMono does NOT skip SVG —
+     it drawImage-rasterizes the SVG-data IMG to a 24x24 canvas, counts
+     saturated pixels (>=8% -> colorful, else MONO), and CACHES the
+     verdict per-src (__boltPixCache). When that raster sample reads
+     <8% saturated (transparent padding / currentColor / anti-aliasing
+     at 24px), it returns MONO, OVERRIDING the deterministic paint-read
+     -> the red YouTube SVG rides F -> PURPLE. The new log PROVES it:
+     the preserved list LOST the `IMG|dsvg|pr|#EA4335` entry (the 19:24
+     beta50 log had it); mp=231 pixel-mono verdicts fire on google; the
+     logo took the pixel path. When pixMono is null (undecoded/budget)
+     the paint-read preserves it (red, blurry) — hence the oscillation
+     purple<->red across walks/states.
+   - BLUR: a preserved SVG keeps the type-selector counter F^-1
+     (darkFallbackCss) -> Chromium rasterizes the vector into a filtered
+     layer, then html F rasterizes the page again = a DOUBLE resample of
+     a tiny vector icon -> softening. (Before beta50 it was mono ->
+     .__boltIC filter:none -> crisp but wrong color.)
+   - BOTH symptoms = ONE root: SVG handled as raster (pixel sampling +
+     filter rasterization) instead of vector (declared paint + crisp
+     render).
+
+2. THE FIX LAW (beta51, ONE coherent bug — VECTOR-FIRST SVG handling):
+   (a) DETERMINISTIC COLOR: pixMono must SKIP SVG sources
+       (data:image/svg) — return null, never sample/cache an SVG. The
+       svg-data paint-read (svgDataMono) + the inline gray() paint law
+       are the SVG authority (declared paint, vector-aware,
+       deterministic). The YouTube red SVG then ALWAYS preserves via
+       paint-read -> always RED, never purple. (Inline SVG already never
+       uses pixMono — the SVG branch; the hole is the SVG-data IMG.)
+   (b) CRISP PRESERVATION (measured experiment, same vector domain):
+       mitigate the preserved-SVG counter-filter blur — A/B
+       image-rendering:-webkit-optimize-contrast and/or will-change:
+       filter / translateZ(0) on preserved SVG media; FIRST add a diag
+       (rendered CSS size vs SVG intrinsic size vs device DPR + computed
+       filter) to confirm the raster-scale mechanism. HONEST: the
+       counter-filter is architectural (face-value under root F requires
+       a per-element counter); the crisp gain is NOT guaranteed —
+       measure, never regress the color fix.
+   REGRESSION GUARDS: mono svg-data glyphs still ride (svgDataMono
+   true); colorful svg preserves; FB/IG hold; navy hamburger + white
+   knockout + dark ink ride; cricinfo flags/thumbs/TDS/github/fs/disk/
+   seed FROZEN; the beta49/50 probes stay GREEN.
+
+3. INSTRUMENT: scripts/dark_svg_probe_beta51.py (node mock-DOM): RED on
+   beta50 (an SVG-data IMG with a flaky/mono pixel context rides via the
+   pixMono override), GREEN here (the paint-read always decides SVG;
+   pixMono skips SVG; the crisp diag present). check_dark_js node-checks
+   the edited pixMono/monoOf. Gate test_v1471 = rung #112 + the frozen
+   beta41-50 set.
+
+4. VERSION v1.4.37-beta51 / versionCode 198; dual-publish SOURCE then
+   RELEASES, prerelease=true BOTH, /latest keeps v1.4.36 (150); cert
+   bcd57eb4…8ae4 (LEGACY password pointer); full ladder + Robolectric
+   97/0/3; release.sh exit 0.
+
+5. ROADMAP (one bug per beta): beta51 = SVG vector-first (this brief,
+   the owner's combined ask); beta52 = inversion speed (was beta51);
+   beta53 = element-picker darkfix (was beta52); the version-stamp fix
+   rides a diagnostics round.
+
+6. NOTE: one coherent root (SVG-as-raster) satisfies the one-bug law
+   even though two symptoms — the owner explicitly asked to combine,
+   and they share the root.
