@@ -4515,3 +4515,77 @@ CHANGELOG.md):
 - ROADMAP: beta54 = inversion speed; beta55 = element-picker; the
   version-stamp fix rides a diagnostics round. Blur DROPPED (owner) —
   the crisp arm stays retired.
+## BRAIN REVIEW + beta54 BRIEF — 2026-12-19 (post-beta53): the ROOT-PAINT door — the vivid-child veto must be UNIVERSAL (YouTube red + IMDb yellow)
+
+(A Qwen/BRAIN entry — docs-only. Read the LIVE beta53 MediaHook.java
+(311,128 B) monoOf SVG branch + the owner's 12-19 17:22 beta53 log + the
+beta53 HANDBACK + web research on the invert-filter logo problem. beta53
+LIVE vc200, /latest v1.4.36 on BOTH. Owner: YouTube STILL purple, IMDb
+yellow now off too — lock in, research, fix.)
+
+1. beta53 VERDICT: the cap-widening landed (childPaintDark + childVividHex
+   both seen<32) and preserved the IMG-data-svg YouTube representation
+   (the log's preserved list now carries IMG|dsvg|pr|#EA4335). BUT the
+   INLINE SVG still rides: vr=1, vividride=svg|inline|sg|#D93025. The
+   widening fixed the root-NONE child door; the favicon rides a DIFFERENT
+   door.
+
+2. THE CONFIRMED ROOT (live beta53 monoOf SVG branch, read this round):
+   the ROOT-PAINT legs decide to ride on gray(root fill/stroke) WITHOUT
+   consulting child paints:
+     if(f&&!s){var g1=gray(f); if(g1){mark(el,'sg',hexOf(f));} ... return g1;}
+     if(!f&&s){var g2=gray(s); if(g2){mark(el,'sg',hexOf(s));} ... return g2;}
+     both: if(g3a&&g3b){mark(el,'sg',hexOf(f));} ...
+   ONLY the root-NONE leg (!f&&!s) calls childPaintDark. The YouTube
+   inline SVG has a gray/dark ROOT fill (passes gray) + a vivid red CHILD
+   (#D93025 play-button) -> rides via the root-fill leg, childPaintDark
+   NEVER called. The watchdog childVividHex finds the vivid child -> vr=1,
+   vividride=sg|#D93025 (the mark hex is the watchdog's vivid override, not
+   the root gray). The beta53 handback's OWN probe case 6a predicted this
+   ("root-dark-fill svg with a vivid child RIDES — the root-paint door, the
+   verdict never consulted"). IMDb yellow = the SAME door (black root +
+   yellow child #F5C518, spread 221 vivid).
+
+3. THE FIX LAW (beta54, ONE coherent bug — the vivid-child veto made
+   UNIVERSAL): a vivid child paint ANYWHERE makes the SVG colorful ->
+   PRESERVE, regardless of root paint. Consult childVividHex at the TOP of
+   the SVG branch (or in each root-paint leg before it rides); if a vivid
+   child exists, markP(el,'cp',hexOf(vc)) and return false. The beta47
+   colorful-never-rides law applied at EVERY SVG door, not just root-none.
+   Research consensus: the invert+hue-rotate hack hue-shifts colorful
+   content (hue-rotate is a matrix approximation); colorful images/logos
+   must be EXCLUDED from inversion — for SVG that means ANY vivid paint
+   (root OR child) preserves.
+   REGRESSION GUARDS: no-vivid-child SVGs proceed unchanged — navy
+   hamburger (#040D33 root stroke), white knockout, dark ink (#202124),
+   mono gray glyphs all ride; FB/IG raster IMG unaffected; the root-none
+   child door (beta52/53) stays; cricinfo flags/thumbs/TDS/github/fs/disk/
+   seed FROZEN; beta49-53 probes GREEN.
+   PERF: childVividHex bounded 32 getComputedStyle reads; call it only when
+   a root-paint leg would ride (gray true) to avoid double-scanning
+   root-none SVGs (already scanned via childPaintDark). Small SVGs only.
+
+4. INSTRUMENT: scripts/dark_svg_probe_beta54.py (node mock-DOM): RED on
+   beta53 (a gray-root-fill inline SVG + vivid red child rides via the
+   root-paint door, vr=1), GREEN here (the universal vivid veto preserves
+   it, vr=0, cp names the vivid hex); the IMDb yellow-child case too.
+   check_dark_js node-checks the edited monoOf. Gate test_v1474 = rung
+   #115 + the frozen beta41-53 set.
+
+5. VERSION v1.4.37-beta54 / versionCode 201; dual-publish SOURCE then
+   RELEASES, prerelease=true BOTH, /latest keeps v1.4.36 (150); cert
+   bcd57eb4…8ae4 (LEGACY password pointer); full ladder + Robolectric
+   97/0/3; release.sh exit 0.
+
+6. ROADMAP: beta54 = the root-paint vivid veto (this brief, residue
+   priority); beta55 = inversion speed; beta56 = element-picker darkfix;
+   the version-stamp fix rides a diagnostics round. Blur DROPPED.
+
+7. ACCEPTANCE: YouTube RED + IMDb YELLOW stable across refresh/SPA/toggle;
+   vr=0; autopsy preserved=svg|inline|cp|#D93025 (YouTube) and
+   cp|#F5C518 (IMDb); the frozen set unchanged; Save-diagnostics untouched.
+
+8. HONESTY: beta52/53 fixed the root-none child door but missed the
+   root-paint door (the handback's case 6a named it as a known ride). The
+   universal vivid-child veto closes ALL SVG doors at once — the complete
+   colorful-never-rides law. This is the last door; the diag (vr) confirms.
