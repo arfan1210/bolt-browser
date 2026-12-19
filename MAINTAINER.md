@@ -4229,3 +4229,82 @@ svgcrisp` lines + cr=N naming the mechanism numbers for the crisp
 KEEP-vs-ROLLBACK call. ROADMAP (unchanged): beta52 = inversion speed;
 beta53 = element-picker darkfix; the version-stamp fix rides a
 diagnostics round.
+## BRAIN REVIEW + beta52 BRIEF — 2026-12-19 (post-beta51): the inline-SVG child-FILL gap — the color door beta50/51 missed; the diag was blind
+
+(A Qwen/BRAIN entry — docs-only. Read the LIVE beta51 MediaHook.java
+(305,306 B): childStrokeDark + monoOf's SVG branch + the autopsy mark.
+beta51 LIVE vc198, /latest v1.4.36 on BOTH — re-verified. Owner: blur NOT
+fixed (DROPPED), color STILL intermittently purple — fix the color.)
+
+1. beta51 VERDICT + AN HONEST CORRECTION: the pixMono SVG-skip LANDED
+   (the 12-19 log reads mp=0, was mp=231) — necessary but NOT sufficient.
+   The brain's beta51 root was INCOMPLETE: the pixMono override was A
+   door, not THE door. The favicon rides a DIFFERENT door this round.
+   Owned honestly (the critical-review culture cuts both ways).
+
+2. THE REMAINING ROOT (confirmed live): the inline-SVG child-FILL gap.
+   monoOf's SVG branch: root fill=none + stroke=none -> childStrokeDark
+   (el) -> reads child STROKES ONLY (c2.stroke), NEVER fills. The YouTube
+   favicon is an inline SVG whose red play-button is a child FILL
+   (stroke=none) -> childStrokeDark sees no strokes -> null -> falls to
+   gray(cs.color) = the INHERITED gray text color (#656773 class) ->
+   gray TRUE -> RIDES F -> PURPLE. beta50 fixed root-fill-red (the gray
+   bound); beta51 fixed IMG-data-svg pixels; NEITHER touched the
+   root-none + child-FILL-red case. The 12-19 log corroborates: NO
+   IMG|dsvg entries anywhere (the favicon is inline SVG this page state),
+   every ride svg|inline|sg, md=0 mp=0 mi=0 — the favicon is an sg ride
+   via the inherited-gray fallback. Google serves the favicon both ways
+   (IMG-data-svg in beta50's page state, inline SVG here) — which is why
+   fixing only the IMG path never fully closed it.
+
+3. THE DIAG WAS BLIND (why we kept guessing): (a) the autopsy ride
+   sample is capped at the FIRST 8 — google has 825 mono rides, all gray
+   UI glyphs ahead of the favicon, so its door never surfaces; (b) the
+   sg-fallback ride mark records hexOf(cs.color) = the inherited GRAY
+   hex, NOT the child's actual red fill — so even sampled, the favicon's
+   ride is indistinguishable from a real gray glyph. TWO blind spots.
+
+4. THE FIX LAW (beta52, ONE coherent bug — the inline-SVG child-fill gap):
+   (a) COLOR: extend the child paint read from STROKES-only to
+       FILLS+STROKES with the saturation bound — a VIVID child fill (red
+       #EA4335 spread>64) makes the SVG COLORFUL -> PRESERVE (veto the
+       ride); a dark mono child fill/stroke still rides (the beta32
+       hamburger guard). The root-none fallback must consult child FILLS
+       before gray(cs.color). (childStrokeDark -> childPaintDark.)
+   (b) DIAG (diag-as-truth prerequisite): the ride mark records the
+       ACTUAL vivid child paint hex; add a VIVID-RIDE sample/census (vr=)
+       capturing rides whose SVG contains a vivid child paint — the
+       corpse signature — so the favicon's door surfaces even under 825
+       gray rides. The next log CONFIRMS: vr collapses to 0, the favicon
+       preserves with its red hex.
+   (c) CRISP ROLLBACK (owner dropped blur): retire the failed __boltCR
+       arm — image-rendering / will-change:filter / translateZ(0) force
+       composited layers (memory/perf cost on the 3GB RMX2020, ~100 tabs)
+       with NO crisp gain (the owner's eye). Remove the CR pin + the CSS
+       rule + the cr census / svgcrisp reader (dead weight). Housekeeping
+       riding the color round.
+   REGRESSION GUARDS: beta32 navy hamburger (#040D33) rides; dark mono
+   child fill/stroke rides; white knockout + dark ink ride; vivid child
+   fill preserves; FB/IG hold; mono svg-data glyphs ride; cricinfo
+   flags/thumbs/TDS/github/fs/disk/seed FROZEN; beta49/50/51 probes GREEN
+   (the pixMono skip + the paint-read stay).
+
+5. INSTRUMENT: scripts/dark_svg_probe_beta52.py (node mock-DOM): RED on
+   beta51 (an inline SVG root-none + red child FILL rides via
+   gray(cs.color)), GREEN here (the child-fill read preserves it; the
+   vivid-ride diag names it; the crisp arm gone). check_dark_js node-
+   checks the edited monoOf/childPaintDark. Gate test_v1472 = rung #113
+   + the frozen beta41-51 set.
+
+6. VERSION v1.4.37-beta52 / versionCode 199; dual-publish SOURCE then
+   RELEASES, prerelease=true BOTH, /latest keeps v1.4.36 (150); cert
+   bcd57eb4…8ae4 (LEGACY password pointer); full ladder + Robolectric
+   97/0/3; release.sh exit 0.
+
+7. ROADMAP: beta52 = the color child-fill fix (this brief); beta53 =
+   inversion speed; beta54 = element-picker darkfix; the version-stamp
+   fix rides a diagnostics round. Blur DROPPED (owner).
+
+8. HONESTY: the brain owns the beta51 incomplete root + the blind
+   autopsy design. The fix is confirmed in code; the vivid-ride diag
+   will confirm on device before any claim of closure.
