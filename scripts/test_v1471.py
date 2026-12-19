@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1471.py — the v1.4.37-beta51 gate (THE VECTOR-FIRST SVG ROUND;
-versionCode 198 / versionName "1.4.37-beta51"). ONE COHERENT BUG (the
+versionCode 199 / versionName "1.4.37-beta52"). ONE COHERENT BUG (the
 owner's ask: fix BOTH the intermittent purple AND the blur as ONE
 solution — ONE root: SVG media is handled as RASTER). ROOT (verified
 against the live tree + the owner's 12-18 19:46-19:50 log): monoOf's IMG
@@ -107,45 +107,44 @@ need("try{pay=atob(raw);}catch(x){return null}" in sdm,
 need("else{try{pay=decodeURIComponent(su.slice(c+1));}catch(x){pay=su.slice(c+1);}}" in sdm,
      "the utf8 decode path survives verbatim (beta50)")
 
-print("B. THE CRISP EXPERIMENT (FIX 2 — the measured A/B arm)")
-need(".__boltCR{image-rendering:-webkit-optimize-contrast;" in MH
-     and "image-rendering:crisp-edges;will-change:filter;" in MH
-     and "transform:translateZ(0);}" in MH,
-     "the crisp CSS rule rides darkFallbackCss (render hints only — "
-     "no filter, no color, the color law cannot regress through it)")
-need("MC='__boltMC',CR='__boltCR';var n=0;" in MH,
-     "the CR class var joins the walk's constants")
-need("function svgMedia(el){try{" in MH
-     and "if(su.indexOf('data:image/svg')===0)return true;" in MH
-     and "up.indexOf('.svg')===up.length-4" in seg(MH, "function svgMedia(el){try{", 600),
-     "the svgMedia scope test rides the walk (svg-data + remote .svg + "
-     "inline SVG)")
-need("try{if(!el.__boltCRm&&svgMedia(el)){el.__boltCRm=1;el.classList.add(CR);cnt.cr++;" in MH,
-     "the CR pin latches in the walk's preserved-media block (once per "
-     "element)")
-need("mi:0,cr:0};" in MH,
-     "the census carries cr:0 (the crisp-mark count)")
-need("window.__boltCRE=[]" in MH,
-     "the __boltCRE sample array inits beside the autopsy arrays")
-need("' mi='+(o.mi||0)+' cr='+(o.cr||0);" in MH,
-     "the dark icons readback carries the cr tail")
-need("public static String darkSvgCrispJs()" in MH,
-     "the darkSvgCrispJs reader rides MediaHook")
-crisp = seg(MH, "public static String darkSvgCrispJs()", 1200)
-need("var E=window.__boltCRE||[];" in crisp
-     and "w=Math.round(r.width);h=Math.round(r.height);" in crisp
-     and "nw=el.naturalWidth||0;nh=el.naturalHeight||0;" in crisp
-     and "try{dpr=window.devicePixelRatio||1;}catch(x){}" in crisp
-     and "indexOf('invert')>=0)?'ct':" in crisp,
-     "the reader formats tag|css|nat|dpr|flt (the mechanism numbers: "
-     "CSS size vs intrinsic size vs DPR + the computed filter class)")
-need('"dark svgcrisp " + host + " " + a' in BA
-     and "MediaHook.darkSvgCrispJs()" in BA,
-     "the BrowserActivity 'dark svgcrisp' line names the numbers beside "
-     "the census")
-need("darkSvgCrispJs" in rd("scripts/check_dark_js.py"),
-     "the standing syntax gate node-checks the new reader (a dead probe "
-     "never ships twice)")
+print("B. THE CRISP ROLLBACK (v1.4.37-beta52 re-point, 2026-12-19 — the owner DROPPED")
+print("   blur after the beta51 A/B: no crisp gain by the eye, and the forced")
+print("   composited layers cost memory on the 3GB RMX2020 at ~100 tabs)")
+need(".__boltCR{" not in MH and "image-rendering:crisp-edges" not in MH
+     and "transform:translateZ(0);}" not in MH,
+     "the crisp CSS rule is GONE (the whole __boltCR arm retired)")
+need("MC='__boltMC';var n=0;" in MH and "CR='__boltCR'" not in MH,
+     "the CR class var is GONE from the walk's constants")
+need("function svgMedia(el){try{" not in MH,
+     "the svgMedia scope test is GONE (no crisp arm left to scope)")
+need("el.__boltCRm=1" not in MH and "window.__boltCRE" not in MH,
+     "the CR walk pin + the __boltCRE sample are GONE")
+need("mi:0,vr:0};" in MH,
+     "the census carries vr:0 (the vivid-ride count — the beta52 diag half)")
+need("window.__boltVR=[]" in MH,
+     "the __boltVR watchdog sample inits beside the autopsy arrays")
+need("' mi='+(o.mi||0)+' vr='+(o.vr||0);" in MH,
+     "the dark icons readback carries the vr tail (the cr tail retired)")
+need("public static String darkSvgCrispJs" not in MH,
+     "the darkSvgCrispJs reader method is GONE from MediaHook")
+need("MediaHook.darkSvgCrispJs()" not in BA,
+     "the BrowserActivity svgcrisp line is GONE")
+need('"darkSvgCrispJs"' not in rd("scripts/check_dark_js.py"),
+     "check_dark_js drops the retired reader from the standing syntax gate")
+print("B2. THE BETA52 CHILD-PAINT LAW (the color half this gate now pins)")
+need("function childPaintDark(el){try{" in MH
+     and "if(c2.fill&&c2.fill!=='none')fp=c2.fill;" in MH,
+     "the child read is FILLS+STROKES (the root-none fallback consults child fills)")
+need("if(viv){try{window.__boltVC=viv;}catch(x){}return false;}" in MH,
+     "the vivid veto (spread > 64) preserves the SVG (the cp door)")
+need("markP(el,'cp',hexOf(vch));" in MH,
+     "the cp preserve mark carries the REAL vivid hex (the autopsy names it)")
+need("function childVividHex(el){try{" in MH
+     and "hx=hexOf(vh);cnt.vr++;" in MH
+     and "window.__boltVR.push(" in MH,
+     "the vivid-ride watchdog rides the mark (vr + __boltVR + the vivid hex)")
+need("var cdk=childPaintDark(el);" in MH.split("function darkSvgEl")[1][:800],
+     "the rescue's darkSvgEl rides the child-paint read too")
 
 print("C. THE BEHAVIORAL PROBE (RED on beta50 / GREEN here)")
 probe_path = os.path.join(ROOT, "scripts", "dark_svg_probe_beta51.py")
@@ -202,9 +201,9 @@ need("html{filter:invert(1) hue-rotate(180deg) contrast(1.05)!important;}"
      "F ITSELF unchanged (the root sheet the paint law rides)")
 need(MH.count("try{delete window.__boltDkPre;}catch(e){}") >= 2,
      "the clear AND the strip reset the seed marker (beta47)")
-need("versionCode 198" in GRADLE
-     and 'versionName "1.4.37-beta51"' in GRADLE,
-     "the version pins (198 / 1.4.37-beta51)")
+need("versionCode 199" in GRADLE
+     and 'versionName "1.4.37-beta52"' in GRADLE,
+     "the version pins (199 / 1.4.37-beta52-beta52)")
 need("1.4.37-beta51|" in STRINGS
      and STRINGS.find("1.4.37-beta51|") < STRINGS.find("1.4.37-beta50|"),
      "the About changelog carries the beta51 entry at [0]")

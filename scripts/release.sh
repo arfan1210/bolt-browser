@@ -1662,6 +1662,34 @@ python3 scripts/test_v1470.py || { echo "ERROR: beta50 gate failed"; exit 1; }
 # The dated re-points: v1423/1424/1425/1426/1449/1469/1470 census,
 # v1470 arrays, v1424/1425/1426/1470 readback.
 python3 scripts/test_v1471.py || { echo "ERROR: beta51 gate failed"; exit 1; }
+
+# ---- 113. v1.4.37-beta52 gate — THE INLINE-SVG CHILD-FILL ROUND ----
+# ONE COHERENT BUG (the owner's 12-19 log on beta51: the favicon STILL
+# intermittently purple — the pixMono SVG-skip landed (mp=0 md=0 mi=0,
+# zero IMG|dsvg, all rides svg|inline|sg) but was NOT the whole root).
+# THE REMAINING ROOT: monoOf's SVG branch, root fill=none + stroke=none
+# -> childStrokeDark reads child STROKES ONLY — the red play-button is
+# a child FILL (no stroke) -> null -> gray(cs.color) = the INHERITED
+# gray -> TRUE -> rides F -> PURPLE. THE FIX LAW: (1) THE CHILD-PAINT
+# LAW — childPaintDark reads FILLS+STROKES with the beta50 saturation
+# bound (a VIVID child paint preserves through the cp door with the
+# REAL hex; a dark child paint still rides; the root-none fallback
+# consults child FILLS BEFORE the inherited gray); (2) THE VIVID-RIDE
+# DIAG — the sg ride mark records the ACTUAL vivid hex + the VIVID-RIDE
+# watchdog (cnt.vr + __boltVR + the vividride= segment) surfaces the
+# favicon's door even under 825 gray rides (the first-8 cap was blind);
+# (3) THE CRISP ROLLBACK — the whole __boltCR arm RETIRES (the owner
+# DROPPED blur: composited-layer memory cost, no crisp gain). RED->GREEN
+# instrument: scripts/dark_svg_probe_beta52.py (the node mock-DOM harness
+# with the child-shape extension + the watchdog gap case + the reader
+# unit) — RED on the pristine beta51 worktree / GREEN here; the
+# beta49+beta50+beta51 probes stay GREEN (the beta51 crisp cases dated
+# re-pointed to the rollback law). The dated re-points: v1452 the
+# childPaintDark name + selector + both call sites, v1423/1424/1425/
+# 1426/1449/1469/1470/1471 the census cr->vr + the readback tails +
+# the v1470 arrays + the v1471 section B (the crisp pins -> the
+# rollback law).
+python3 scripts/test_v1472.py || { echo "ERROR: beta52 gate failed"; exit 1; }
 mark gates
 fi
 

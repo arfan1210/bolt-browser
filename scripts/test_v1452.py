@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1452.py — the v1.4.37-beta32 gate (THE RESIDUE ROUND; versionCode
-179 / versionName "1.4.37-beta51"). Every corpse this round was found in
+179 / versionName "1.4.37-beta52"). Every corpse this round was found in
 the field's own evidence (the report + the logs; the mht/pdf handoff from
 the beta31 round still riding):
 
@@ -138,15 +138,15 @@ print("D. THE STROKE-TRUTH LAW (the tds hamburger)")
 print("-" * 72)
 need("THE STROKE-TRUTH LAW" in MH,
      "the law carries its dated note (the stroke-drawn corpse)")
-need("function childStrokeDark(el)" in MH,
-     "the child-stroke sampler ships")
-need("sh=el.querySelectorAll('path,line,rect,circle,polyline,polygon')" in MH,
+need("function childPaintDark(el)" in MH,  # v1.4.37-beta52 re-point (2026-12-19): the child read is FILLS+STROKES (the beta52 child-paint law; the old name retired)
+     "the child-paint sampler ships")
+need("sh=el.querySelectorAll('path,line,rect,circle,ellipse,polyline,polygon,text')" in MH,  # v1.4.37-beta52 re-point (2026-12-19): +ellipse/text (the child-FILL read's shape net)
      "the sampler walks the shape descendants")
-need("var cdk=childStrokeDark(el);" in MH.split("function monoOf")[1][:2200],
-     "monoOf's SVG branch consults the child strokes when the root paints nothing")
+need("var cdk=childPaintDark(el);" in MH.split("function monoOf")[1][:2200],  # v1.4.37-beta52 re-point (2026-12-19): the child-paint read (fills+strokes) decides before gray(cs.color)
+     "monoOf's SVG branch consults the child paints when the root paints nothing")
 need("if(f===null&&s===null){" in MH,
      "the none/none root falls to the child truth")
-need("var cdk=childStrokeDark(el);" in MH.split("function darkSvgEl")[1][:700],
+need("var cdk=childPaintDark(el);" in MH.split("function darkSvgEl")[1][:700],  # v1.4.37-beta52 re-point (2026-12-19): the rescue rides the child-paint read too
      "the rescue's darkSvgEl rides the same truth")
 need("THE CHILD-HAIRLINE BUMP" in MH,
      "the very-thin half carries its note (the width bump rides child strokes)")
@@ -238,8 +238,8 @@ need("leg=no-origin" in BA,
 
 print("J. THE VERSION PINS")
 print("-" * 72)
-need("versionCode 198" in GRADLE, "versionCode 198 pinned")
-need('versionName "1.4.37-beta51"' in GRADLE, "versionName beta32 pinned")
+need("versionCode 199" in GRADLE, "versionCode 199 pinned")
+need('versionName "1.4.37-beta52"' in GRADLE, "versionName beta32 pinned")
 need("1.4.37-beta32 re-point" in STR and "<item>1.4.37-beta32|" in STR,
      "the About changelog carries the beta32 entry at [0]")
 need("## [1.4.37-beta32]" in read("CHANGELOG.md"),

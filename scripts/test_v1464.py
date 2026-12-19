@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1464.py — the v1.4.37-beta44 gate (THE DARK-ENGINE POLISH ROUND;
-versionCode 198 / versionName "1.4.37-beta51").
+versionCode 199 / versionName "1.4.37-beta52").
 ONE COHERENT BUG: dark-engine correctness, two regressions of the
 beta43 win (which itself must NOT regress — cricinfo renderer=1 stays
 the stable form):
@@ -163,8 +163,8 @@ need("class SchemeThemeTest" in SMT
      "the beta43 Robolectric probe survives the round")
 
 print("E. THE VERSION PINS")
-need("versionCode 198" in GRADLE, "versionCode 198")
-need('versionName "1.4.37-beta51"' in GRADLE, 'versionName "1.4.37-beta51"')
+need("versionCode 199" in GRADLE, "versionCode 199")
+need('versionName "1.4.37-beta52"' in GRADLE, 'versionName "1.4.37-beta52"')
 need("<item>1.4.37-beta44|" in STRINGS
      and STRINGS.index("1.4.37-beta44|") < STRINGS.index("1.4.37-beta43|"),
      "the About changelog carries the beta44 entry at [0]")

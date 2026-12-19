@@ -1,5 +1,56 @@
 # Changelog
 
+## [1.4.37-beta52] — 2026-12-19 (THE INLINE-SVG CHILD-FILL ROUND: the
+favicon still purple — the child read answered strokes only)
+
+versionCode 199 / "1.4.37-beta52". THE FIELD that armed it (the owner's
+own words on beta51, with the 12-19 12:28-12:31 log attached): "I am on
+beta 51. As you can see neither the blurriness or the colour issue was
+fixed. I am dropping the blurriness issue. Fix the colour." ONE
+COHERENT BUG (the color half; the blur DROPPED by the owner — the
+beta51 crisp experiment RETIRES this round).
+
+### THE FIELD-RECONCILIATION TABLE (the beta52 brief -> the beta52 tree)
+
+| the brief's item | verdict | the deciding evidence / this round's leg |
+| --- | --- | --- |
+| ROOT — "monoOf's SVG branch, root fill=none + stroke=none -> childStrokeDark reads child STROKES ONLY (c2.stroke), never FILLS. The red play-button is a child FILL (no stroke) -> childStrokeDark null -> gray(cs.color)=inherited gray -> TRUE -> rides F -> purple. The 12-19 log: zero IMG\|dsvg, all rides svg\|inline\|sg, md=0 mp=0 mi=0." | CONFIRMED VERBATIM on the live tree: the root-none leg reads `var cdk=childStrokeDark(el);` with the sampler matching `c2.stroke` alone (no fill leg anywhere in the function); the owner's 12-19 log reads every ride `svg|inline|sg` with gray hexes (#656773/#000000/#70757A/#4E5059) and md=0 mp=0 mi=0 — the favicon rode the inherited-gray door exactly as briefed | the probe's case 1 (the root-none red child-FILL svg RODE on the beta51 worktree / PRESERVES here) |
+| FIX 1 — "extend the child paint read to FILLS+STROKES with the saturation bound (childStrokeDark -> childPaintDark). A VIVID child fill (red #EA4335 spread>64) -> SVG COLORFUL -> PRESERVE (veto the ride). A dark mono child fill/stroke still rides. The root-none fallback consults child FILLS BEFORE gray(cs.color)." | LANDED VERBATIM: childPaintDark reads `c2.fill` AND `c2.stroke` per child shape (the shape net widened: ellipse + text), the vivid veto consults the SAME spread>64 bound as gray() (the beta47 colorful-never-rides law), a dark paint (lum<0.35) still answers TRUE (the beta32 hamburger guard), a light-inked set preserves (the knockout class — the beta32 stroke-law semantics extended to fills), no painted child answers null -> gray(cs.color); the root-none leg consults it BEFORE the inherited gray; the vivid verdict carries window.__boltVC so the preserve marks the REAL child hex through the new cp door (the autopsy names the favicon preserved with its red hex — the acceptance); darkSvgEl rides the same read (the rescue parity) | the probe's cases 1/2/3/4/5 + the gate's sections A/B2 |
+| FIX 2 — "the sg ride mark records the ACTUAL vivid child paint hex (not just inherited cs.color); add a VIVID-RIDE sample + census vr= for rides whose SVG contains a vivid child paint, so the favicon's door surfaces even under 825 gray-glyph rides (the first-8 cap was blind). Next log must show vr->0 + the favicon preserved red." | LANDED: the mark() watchdog (childVividHex scans up to 16 painted children — beyond the verdict's 8 cap, the gap class the diag exists to name) overrides the ride hex with the vivid paint, counts cnt.vr, samples the first 8 into window.__boltVR, and the darkAutopsyJs reader appends the vividride= segment — the favicon's door surfaces whatever the gray-ride volume; the census tail reads vr= (the next log's acceptance line: vr=0 + the favicon preserved with its red hex) | the probe's case 6 (the 8-dark + vivid-9th gap case: rides, vr=1, the vividride entry names #EA4335, the ride mark records the vivid hex) + case 9/2b (vr=0 for the favicon doc) + case 10 (the reader unit) |
+| FIX 3 — "CRISP ROLLBACK (owner DROPPED blur): retire the failed __boltCR arm — remove the CR pin, the image-rendering/will-change:filter/translateZ CSS rule, the cr census + svgcrisp reader (composited-layer memory cost on the 3GB device, no crisp gain). Housekeeping riding this round." | LANDED COMPLETE: the CSS rule, the CR class var, svgMedia, the __boltCRm walk pin, the cr census, the __boltCRE sample array, the darkSvgCrispJs reader method, the BrowserActivity 'dark svgcrisp' readback line and the check_dark_js list entry are ALL retired (nine sites, each carrying its dated rollback note); the census/readback re-pointed cr->vr across the standing gates; the beta51 probe's crisp cases dated re-pointed to assert the ABSENCE (the experiment they pinned is retired — the beta50 case-8 precedent) | the gate's section C + the probe's case 8h/0i/0j/0k/0l |
+| REGRESSION GUARDS — "beta32 navy hamburger (#040D33) rides; dark mono child fill/stroke rides; white knockout + dark ink ride; vivid child fill preserves; FB/IG hold; mono svg-data glyphs ride; the pixMono SVG-skip + paint-read stay (beta49/50/51 probes GREEN); cricinfo flags/thumbs/TDS/github/fs/disk/seed/vp untouched." | HELD: the navy child-stroke ride + the new dark-child-FILL ride + the white/dark ROOT-fill rides + the mono svg-data ride + the red svg-data preserve + the FB/IG raster preserve all hold; the beta49 + beta50 + beta51 probes GREEN on this tree (the beta51 crisp cases re-pointed, the color laws unchanged); F/darkIsNowJs/fs/disk/seed/vp byte-untouched | the gate's section E + the probes' outputs in section D |
+| THE VERSION pins | 199 / "1.4.37-beta52" + the About entry at [0] + repin_gates_1472 (144 files swept, idempotence verified) + the release.sh rung #113 | the gate's section E |
+
+### THE CODE (the verbatim shapes ride HANDBACK.md; here the law summary)
+
+- **MediaHook.darkSmartJs — childPaintDark**: the child paint read is
+  FILLS+STROKES with the beta50 saturation bound — a vivid child paint
+  vetoes the ride (the SVG is content), a dark child paint rides, a
+  light set preserves, no painted child falls to gray(cs.color); the
+  __boltVC side-channel carries the vivid hex to the caller.
+- **MediaHook.darkSmartJs — the vivid-ride watchdog**: childVividHex
+  (16-cap) rides mark() at the element's first ride mark — the ride
+  hex, cnt.vr and window.__boltVR name a vivid-child ride whatever the
+  gray-ride volume.
+- **MediaHook.darkAutopsyJs — the vividride segment**: the reader appends
+  `vividride=tag|scheme|branch|hex` when the watchdog fired.
+- **MediaHook.darkSvgEl — the rescue parity**: dark child FILLS now
+  rescue; vivid children never rescue-invert.
+- **THE CRISP ROLLBACK**: the whole beta51 __boltCR arm retired (the
+  owner dropped blur — the composited-layer memory cost bought no crisp
+  gain).
+
+### THE DIAGNOSTICS THIS ROUND SHIPS (the acceptance read-back lines)
+
+- `dark autopsy <host> preserved=svg|inline|cp|#EA4335` — the favicon's
+  own door, named with its red hex (the cp child-paint veto).
+- `dark icons <host> ... vr=N` — the vivid-ride census (the corpse
+  signature): N=0 with the favicon preserved is the round's acceptance;
+  N>0 names the exact vivid-child ride the verdict missed (the
+  watchdog catches the 8-cap gap class).
+- `dark autopsy <host> ... vividride=svg|inline|sg|#<hex>` — the
+  vivid-ride sample: the door surfaces even under 825 gray glyphs.
+
 ## [1.4.37-beta51] — 2026-12-18 (THE VECTOR-FIRST SVG ROUND: the
 favicon intermittently purple + blurry — SVG handled as raster)
 
