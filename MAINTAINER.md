@@ -4677,3 +4677,74 @@ CHANGELOG.md):
 - ROADMAP: beta55 = inversion speed; beta56 = element-picker darkfix;
   the version-stamp fix + the MAINTAINER compression ride a
   diagnostics round. Blur DROPPED (the owner).
+## BRAIN REVIEW + beta55 BRIEF — 2026-12-19 (post-beta54): classification FIXED; the residual is the COUNTER-FILTER ROUND-TRIP COLOR LOSS (a rendering bug, not classification)
+
+(A Qwen/BRAIN entry — docs-only. Computed the F(F^-1) round-trip with
+8-bit clamping this round + read the live beta54 darkFallbackCss + the
+owner's 12-19 21:55 beta54 log. beta54 LIVE vc201, /latest v1.4.36. Owner:
+still off-color, "translucent," now Play Store icons too — Truecaller,
+Adobe.)
+
+1. beta54 VERDICT: the universal vivid-child veto LANDED. The 21:55 log
+   reads vr=0 and preserved=svg|inline|cp|#D93025 (YouTube) — the favicon
+   is PRESERVED, the purple F-ride is GONE. The 5-round classification
+   chase is OVER. The residual is a DIFFERENT bug.
+
+2. THE TRUE ROOT (computed proof): preserved colorful media renders
+   through F(F^-1(x)) — the media counter F^-1 under the root F. This
+   round-trip is LOSSY for saturated colors: the intermediate hue-rotate
+   pushes a channel out of [0,1] which the 8-bit element raster CLAMPS,
+   losing information F cannot restore. Computed (8-bit clamp each step):
+     YouTube   #D93025 -> #C04338  (dull/dark red = the "translucent" look)
+     IMDb      #F5C518 -> #E5B670  (yellow -> dull gold = "off")
+     Adobe     #FA0F00 -> #B74031 ; Truecaller #0087FF -> #0289EE
+     FB        #1877F2 -> #1B7AE1 ; mono ink #202124 -> #202024 (negligible)
+     white     #FFFFFF -> #FFFFFF  (exact)
+   Saturated brand colors dull/desaturate; mono/white are fine. Explains
+   YouTube + IMDb + the Play Store icons (all saturated preserved media)
+   AND why mono glyphs look fine. A RENDERING loss, NOT classification
+   (vr=0 proves the classification correct).
+
+3. WHY no counter fix works: the loss is the element raster clamping the
+   out-of-gamut F^-1 result. A single-matrix counter still clamps
+   (computed: the same #C04338). No linear CSS counter avoids it. The ONLY
+   lossless path is to render preserved colorful media WITHOUT the root
+   filter (no F, no counter — true face value).
+
+4. THE FIX LAW (beta55, ONE coherent bug — lossless colorful-media
+   rendering): exempt preserved COLORFUL media (cp/gv/pr/flg) from the
+   root invert so it renders at true face value. CSS cannot exempt a
+   descendant from an ancestor filter; the one mechanism that escapes
+   ancestor filters is the TOP LAYER (popover/dialog/:fullscreen).
+   Prototype: render preserved colorful media via an unfiltered top-layer
+   clone positioned over the original (sync scroll/resize), OR a native
+   unfiltered overlay. MEASURE the actual composited pixel color vs the
+   declared hex (diag-as-truth). Mono media + riders keep the current path
+   (frozen). HONEST: architectural, riskier than the classification fixes;
+   prototype + measure + the owner's eye before commit. Fallback if the
+   top-layer sync is too costly on the 3GB device: a per-site true-color
+   mode (disable force-invert where the site has its own dark theme, e.g.
+   Google) or accept the minor dulling.
+   REGRESSION GUARDS: mono glyphs/riders/FB/IG/flags/thumbs/TDS/github/fs/
+   disk/seed FROZEN; the classification (vr=0, cp) stays; beta49-54 probes
+   GREEN.
+
+5. INSTRUMENT: a render-fidelity probe + a device diag reading the
+   composited color of a preserved colorful element vs its declared hex
+   (the loss proof + the fix proof). Gate test_v1475 rung #116 + frozen
+   set.
+
+6. VERSION v1.4.37-beta55 / versionCode 202; dual-publish SOURCE then
+   RELEASES, prerelease=true BOTH, /latest keeps v1.4.36 (150); cert
+   bcd57eb4…8ae4 (LEGACY password pointer); full ladder + Robolectric
+   97/0/3; release.sh exit 0.
+
+7. ROADMAP: beta55 = lossless colorful-media rendering (this brief,
+   residue priority); beta56 = inversion speed; beta57 = element-picker;
+   version-stamp + MAINTAINER compression ride a diagnostics round.
+
+8. HONESTY: beta49-54 correctly fixed the classification (the purple
+   ride). The residual dulling is a DIFFERENT, fundamental bug (the
+   counter round-trip loss) the classification fixes could never address.
+   The computed proof + the Play Store extension confirm it. This is the
+   real root; the fix is rendering, not classification.
