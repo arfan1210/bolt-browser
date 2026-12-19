@@ -3091,16 +3091,54 @@ public class MediaHook {
                 + "if(gc){mark(el,'sg',hexOf(cs.color));}"
                 + "else{markP(el,'gv',hexOf(cs.color));}"
                 + "return gc;}"
+                // v1.4.37-beta54 — THE UNIVERSAL VIVID-CHILD VETO (the
+                //  brain's beta54 brief, MAINTAINER 8e7df56; the owner's
+                //  12-19 17:22 beta53 log: the YouTube inline favicon STILL
+                //  rode — vr=1 + vividride=svg|inline|sg|#D93025 — while the
+                //  IMG-data-svg half now preserved (IMG|dsvg|pr|#EA4335),
+                //  and IMDb yellow went off too. THE CORPSE: the ROOT-PAINT
+                //  legs decide to ride on gray(root fill/stroke) WITHOUT
+                //  consulting child paints — only the root-none leg calls
+                //  childPaintDark — so a gray/dark ROOT fill with a vivid
+                //  red child rode via the root-fill leg (the beta53
+                //  handback's own probe case 6a pinned exactly this
+                //  other-door rider; the 32-cap widening widened only the
+                //  root-none door). THE LAW: when a root-paint leg would
+                //  ride (gray true), consult childVividHex first — a vivid
+                //  child paint ANYWHERE makes the SVG CONTENT (the beta47
+                //  colorful-never-rides law, now universal): PRESERVE
+                //  through the cp door with the REAL vivid hex; a
+                //  no-vivid-child svg proceeds unchanged (the navy
+                //  hamburger, the white knockout, the dark ink still ride).
+                //  Bounded: childVividHex only at the ride decision (32
+                //  getComputedStyle reads; root-none SVGs are never
+                //  double-scanned — they return before these legs).
+                //  (single-quoted JS only — the extractor law)
                 + "if(f&&!s){var g1=gray(f);"
-                + "if(g1){mark(el,'sg',hexOf(f));}"
+                + "if(g1){var vc1=childVividHex(el);"
+                + "if(vc1){markP(el,'cp',hexOf(vc1));return false;}"
+                + "mark(el,'sg',hexOf(f));}"
                 + "else{markP(el,'gv',hexOf(f));}"
                 + "return g1;}"
+                // v1.4.37-beta54 (leg 2) — the same universal veto on
+                //  the root-STROKE leg: a gray root stroke under a vivid
+                //  child preserves through cp with the vivid hex; the
+                //  no-vivid class rides unchanged (the beta32 navy
+                //  hamburger class rides through this leg today).
                 + "if(!f&&s){var g2=gray(s);"
-                + "if(g2){mark(el,'sg',hexOf(s));}"
+                + "if(g2){var vc2=childVividHex(el);"
+                + "if(vc2){markP(el,'cp',hexOf(vc2));return false;}"
+                + "mark(el,'sg',hexOf(s));}"
                 + "else{markP(el,'gv',hexOf(s));}"
                 + "return g2;}"
+                // v1.4.37-beta54 (leg 3) — the same universal veto on
+                //  the BOTH-paints leg (fill + stroke both gray): the
+                //  vivid child still preserves; the no-vivid class rides
+                //  unchanged.
                 + "var g3a=gray(f);var g3b=gray(s);"
-                + "if(g3a&&g3b){mark(el,'sg',hexOf(f));}"
+                + "if(g3a&&g3b){var vc3=childVividHex(el);"
+                + "if(vc3){markP(el,'cp',hexOf(vc3));return false;}"
+                + "mark(el,'sg',hexOf(f));}"
                 + "else{markP(el,'gv',hexOf(g3a?s:f));}"
                 + "return g3a&&g3b;}"
                 + "try{if(t==='IMG'){"
@@ -3864,10 +3902,28 @@ public class MediaHook {
                 // dark (a dark-filled icon the walk missed gets rescued
                 // too) and a VIVID child fill answers NOT-dark (a colorful
                 // svg is never rescue-inverted — the beta47 law).
+                // v1.4.37-beta54 — THE RESCUE-DOOR VETO (the hands'
+                //  addition to the brief's wiring list, with evidence:
+                //  darkSvgEl's ROOT-PAINT half answered dark on the root
+                //  fill/stroke alone — no child consult — so a svg the
+                //  walk now preserves through the universal veto would be
+                //  RE-ridden by rescuePass at its sweep; the beta54 probe
+                //  case 1e measured the class RED on the beta53 tree — a
+                //  saturated-dark root (spread>64: the walk gv-preserves)
+                //  with a vivid child got rescue-inverted over it,
+                //  cnt.rescue=1). THE LAW: the rescue's dark verdict
+                //  consults childVividHex too — a vivid child NEVER
+                //  rescue-inverts (the beta47 law at the rescue door); a
+                //  no-vivid-child dark svg still rescues (the beta29
+                //  stroke-drawn icon's second chance unchanged). Bounded:
+                //  the veto only when the root-paint half says dark (32
+                //  getComputedStyle reads).
                 + "if(f===null&&s===null){"
                 + "var cdk=childPaintDark(el);"
                 + "if(cdk!==null)return cdk;}"
-                + "return (f!==null&&f<0.2)||(s!==null&&s<0.2);}catch(e){return false}}"
+                + "var rdt=(f!==null&&f<0.2)||(s!==null&&s<0.2);"
+                + "if(rdt){var vcr=childVividHex(el);if(vcr)return false;}"
+                + "return rdt;}catch(e){return false}}"
                 + "function darkImgEl(el){"
                 + "if(rCanvas>=40)return false;rCanvas++;"
                 + "try{var cv=document.createElement('canvas');cv.width=8;cv.height=8;"

@@ -50,8 +50,11 @@ gray(cs.color) = the INHERITED gray -> TRUE -> rides F -> PURPLE.
   svg now PRESERVES; the case-6 block asserts the new law and carries
   the OTHER-door rider (a root-dark-fill svg with a vivid child rides
   through the root-paint door and the watchdog names it — the diag
-  channel lives). Prints RED/LEGACY verdict lines; exit 0 only when
-  every case matches the beta52 law as re-pointed by beta53."""
+  channel lives). v1.4.37-beta54 re-point (2026-12-19): the universal
+  vivid-child veto closed the root-paint door the case-6 rider pinned —
+  the rider PRESERVES now (vr=0; the __boltVR tripwire stays armed).
+  Prints RED/LEGACY verdict lines; exit 0 only when
+  every case matches the beta52 law as re-pointed by beta53 + beta54."""
 import base64
 import os
 import re
@@ -235,7 +238,11 @@ const NAVY = 'rgb(4, 13, 51)';           // #040D33 — the beta32 hamburger ink
 // beta52 tree rode it, vr=1 — this very case predicted the gap). The
 // watchdog's remaining purpose rides the added OTHER-door corpse: a
 // root-dark-fill svg (rides through the root-paint leg, the verdict
-// never consulted) carrying a vivid child — the watchdog names it) ----------------
+// never consulted) carrying a vivid child — the watchdog names it.
+// v1.4.37-beta54 re-point (2026-12-19): the universal vivid-child veto
+// closed that OTHER-door too — the rider PRESERVES now (vr=0, the cp
+// entry names the vivid hex); the watchdog stays armed as the pure
+// tripwire: a nonzero vr in a field log names a door the veto missed) ----------------
 {
   const document = mkDoc();
   const body = el('body', 800, 1800);
@@ -253,12 +260,13 @@ const NAVY = 'rgb(4, 13, 51)';           // #040D33 — the beta32 hamburger ink
   mk()(w, document, MutationObserver, gcs);
   t('case 6a: the 8-dark + vivid-9th svg PRESERVES (v1.4.37-beta53 re-point (2026-12-19): the verdict-cap widening closed the gap — the beta52 tree rode it)',
     !gap.classList.contains('__boltIC'));
-  t('case 6b: the watchdog still counts the OTHER-door vivid ride (v1.4.37-beta53 re-point (2026-12-19): cnt.vr >= 1 — the root-paint-door corpse surfaces; the verdict never consults that door)',
-    ((w.__boltDarkCount || {}).vr || 0) >= 1);
-  t('case 6c: the __boltVR sample names it with the vivid hex (v1.4.37-beta53 re-point (2026-12-19): on the other-door rider)',
-    (w.__boltVR || []).some((x) => String(x).indexOf('sg|#EA4335') >= 0));
-  t('case 6d: the RIDE MARK records the ACTUAL vivid hex (v1.4.37-beta53 re-point (2026-12-19): never the inherited gray — on the other-door rider)',
-    (w.__boltAU || []).some((x) => String(x).indexOf('sg|#EA4335') >= 0));
+  t('case 6b: the OTHER-door rider now PRESERVES too (v1.4.37-beta54 re-point (2026-12-19): the universal vivid-child veto closed the root-paint door — the beta53 tree rode it, vr=1)',
+    !rd.classList.contains('__boltIC')
+    && (w.__boltAP || []).some((x) => String(x).indexOf('cp|#EA4335') >= 0));
+  t('case 6c: no vivid ride in this doc (v1.4.37-beta54 re-point (2026-12-19): vr=0 — the tripwire armed, nothing to count; the beta53 tree read vr=1 here)',
+    ((w.__boltDarkCount || {}).vr || 0) === 0);
+  t('case 6d: no vividride sample (v1.4.37-beta54 re-point (2026-12-19): the __boltVR array stays empty — no ride to sample)',
+    !(w.__boltVR || []).length);
 }
 
 // ---------------- CASE 7: the census decomposition ----------------
@@ -402,8 +410,8 @@ STATIC = [
      and '"dark svgcrisp " + host' not in BA),
     ("case 0l: check_dark_js drops darkSvgCrispJs from the standing syntax gate",
      '"darkSvgCrispJs"' not in CJ),
-    ("case 0m: darkSvgEl rides the child-paint read too (the rescue parity)",
-     "var cdk=childPaintDark(el);" in MH.split("function darkSvgEl")[1][:800]),
+    ("case 0m: darkSvgEl rides the child-paint read too (v1.4.37-beta54 re-point (2026-12-19): the window widens — the dated rescue-veto note sits between the function head and the cdk line now; the parity + the veto both ride)",
+     "var cdk=childPaintDark(el);" in MH.split("function darkSvgEl")[1][:2400]),
 ]
 
 tmp = "/tmp/b52"

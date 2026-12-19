@@ -53,8 +53,11 @@ exactly this 8-cap gap.
      vector-first law rides this round untouched);
   10. the reader unit: darkAutopsyJs appends 'vividride=...' when the
       watchdog fired and omits the segment when it did not.
-Prints RED/LEGACY verdict lines; exit 0 only when every case matches
-the beta53 law."""
+v1.4.37-beta54 re-point (2026-12-19): the universal vivid-child veto
+closed the root-paint door the case-6 rider pinned — the rider PRESERVES
+now (vr=0; the __boltVR tripwire stays armed). Prints RED/LEGACY verdict
+lines; exit 0 only when every case matches
+the beta53 law as re-pointed by beta54."""
 import base64
 import os
 import re
@@ -289,28 +292,33 @@ const DK_INK = 'rgb(32, 33, 36)';         // #202124 — the dark root-fill ink
     !k.classList.contains('__boltIC'));
 }
 
-// ---------------- CASE 6a: the watchdog names an OTHER-door corpse ----------------
+// ---------------- CASE 6a: the OTHER-door rider (v1.4.37-beta54 re-point
+// (2026-12-19): the universal vivid-child veto closed the root-paint
+// door this instrument pinned — the rider PRESERVES now (vr=0; the cp
+// entry names the vivid hex); the watchdog stays armed as the pure
+// tripwire: a nonzero vr in a field log names a door the veto missed) ----------------
 {
   const document = mkDoc();
   const body = el('body', 800, 1800);
   document.body = body;
   body.querySelectorAll = () => [];
-  // a root-DARK-fill svg: rides through the root-paint leg (the verdict
-  // is never consulted), the vivid child under it is the corpse the
-  // watchdog must name
+  // a root-DARK-fill svg with a vivid child: the rider the beta54
+  // universal veto must catch (the beta53 tree rode it through the
+  // root-paint leg, the verdict never consulted)
   const rd = link(body, el('svg', 20, 20));
   rd._cs = { fill: DK_INK };
   mkShapes(rd, [{ cs: { fill: NAVY } }, { cs: { fill: RED_FILL } }, { cs: { fill: NAVY } }]);
   const w = { addEventListener: () => {}, removeEventListener: () => {} };
   mk()(w, document, MutationObserver, gcs);
-  t('case 6a: the root-dark-fill svg with a vivid child RIDES (the root-paint door — the verdict never consulted)',
-    rd.classList.contains('__boltIC'));
-  t('case 6b: the watchdog counts it (cnt.vr >= 1 — the other-door corpse signature surfaces)',
-    ((w.__boltDarkCount || {}).vr || 0) >= 1);
-  t('case 6c: the __boltVR sample names it with the vivid hex',
-    (w.__boltVR || []).some((x) => String(x).indexOf('sg|#EA4335') >= 0));
-  t('case 6d: the RIDE MARK records the ACTUAL vivid hex (never the root\'s dark hex)',
-    (w.__boltAU || []).some((x) => String(x).indexOf('sg|#EA4335') >= 0));
+  t('case 6a: the root-dark-fill svg with a vivid child PRESERVES (v1.4.37-beta54 re-point (2026-12-19): the universal vivid-child veto closed the root-paint door — the beta53 tree rode it, vr=1)',
+    !rd.classList.contains('__boltIC')
+    && (w.__boltAP || []).some((x) => String(x).indexOf('cp|#EA4335') >= 0));
+  t('case 6b: no vivid ride in this doc (v1.4.37-beta54 re-point (2026-12-19): vr=0 — the tripwire armed, nothing to count; the beta53 tree read vr=1 here)',
+    ((w.__boltDarkCount || {}).vr || 0) === 0);
+  t('case 6c: no vividride sample (the __boltVR array stays empty — no ride to sample) (v1.4.37-beta54 re-point (2026-12-19))',
+    !(w.__boltVR || []).length);
+  t('case 6d: no ride mark at all (the corpse class the watchdog hunted is dead at every root-paint door) (v1.4.37-beta54 re-point (2026-12-19))',
+    !(w.__boltAU || []).length);
 }
 
 // ---------------- CASE 6e: THE ALIGNMENT — the vivid child at painted-position 17 ----------------
@@ -327,9 +335,9 @@ const DK_INK = 'rgb(32, 33, 36)';         // #202124 — the dark root-fill ink
   mkShapes(rd, defs);
   const w = { addEventListener: () => {}, removeEventListener: () => {} };
   mk()(w, document, MutationObserver, gcs);
-  t('case 6e: the aligned watchdog reaches the vivid 17th painted child (the 16-cap was blind there — vr=0 on beta52, vr>=1 here)',
-    ((w.__boltDarkCount || {}).vr || 0) >= 1
-    && (w.__boltVR || []).some((x) => String(x).indexOf('sg|#EA4335') >= 0));
+  t('case 6e: the vivid 17th painted child under a dark root PRESERVES too (v1.4.37-beta54 re-point (2026-12-19): the universal veto sees it within the 32 window — the beta53 tree rode it, vr=1)',
+    !rd.classList.contains('__boltIC')
+    && ((w.__boltDarkCount || {}).vr || 0) === 0);
 }
 
 // ---------------- CASE 7: the census decomposition ----------------
@@ -471,8 +479,8 @@ STATIC = [
      and "String darkSvgCrispJs" not in MH
      and "MediaHook.darkSvgCrispJs()" not in BA
      and '"darkSvgCrispJs"' not in CJ),
-    ("case 0g: the rescue parity still rides the child-paint read (darkSvgEl)",
-     "var cdk=childPaintDark(el);" in MH.split("function darkSvgEl")[1][:800]),
+    ("case 0g: the rescue parity still rides the child-paint read (v1.4.37-beta54 re-point (2026-12-19): the window widens — the dated rescue-veto note sits between the function head and the cdk line now; the parity + the veto both ride)",
+     "var cdk=childPaintDark(el);" in MH.split("function darkSvgEl")[1][:2400]),
 ]
 
 tmp = "/tmp/b53"
