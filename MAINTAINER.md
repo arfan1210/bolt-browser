@@ -4589,3 +4589,91 @@ yellow now off too — lock in, research, fix.)
    root-paint door (the handback's case 6a named it as a known ride). The
    universal vivid-child veto closes ALL SVG doors at once — the complete
    colorful-never-rides law. This is the last door; the diag (vr) confirms.
+
+
+## beta54 — 2026-12-19: THE UNIVERSAL VIVID-CHILD VETO ROUND (vc201) — the root-paint legs never looked inside
+
+The hands' narrative (HANDBACK.md at the repo root carries the full
+seven-section handback; the field-reconciliation table rides
+CHANGELOG.md):
+
+- THE CHAIN: P1 5b8f4fc (the universal vivid-child veto: monoOf's
+  three root-paint legs consult childVividHex inside their ride
+  branches + THE RESCUE-DOOR VETO in darkSvgEl — the hands' addition
+  with the case-1e RED evidence + the beta54 probe + the dated
+  re-points: the beta52 + beta53 probes' case-6 other-door riders +
+  their darkSvgEl window statics + their docstring notes) -> P2 6fef507
+  (test_v1474 the rung #115 + repin_gates_1474 (145 files, idempotence
+  verified — the second run repins 0) + the release.sh rung #115 + the
+  version pins 201/1.4.37-beta54 + the About entry at [0] + the
+  CHANGELOG section) -> P2b 1cfc6aa (the ladder's own catch: four
+  standing gates' darkSvgEl window pins (v1452/v1471/v1472/v1473)
+  stopped seeing the cdk parity line under the new rescue note —
+  re-pointed to 2400 with dated notes, zero semantic change; the beta51
+  P2b precedent) -> P3 (this entry + HANDBACK.md).
+- THE DIAGNOSIS: verified live before the edit — the three root-paint
+  legs read live (only the root-none leg called childPaintDark; the
+  beta53 handback §5's own prediction: a nonzero vr names a
+  root-paint-door ride) + THE HANDS' ADDITION with evidence: darkSvgEl
+  (the rescue pass) carries the SAME hole on its root-paint half — the
+  beta54 probe case 1e measured the class RED on the pristine beta53
+  tree FIRST (the walk gv-preserved a saturated-dark root with a vivid
+  child; the rescue inverted it over the child, cnt.rescue=1) — without
+  the rescue veto the fix would have failed on device (the walk
+  preserve undone at the rescue sweep).
+- THE FIX: the vivid-child veto made UNIVERSAL — a vivid child paint
+  ANYWHERE preserves the SVG through the cp door with the REAL vivid
+  hex (#D93025 YouTube / #F5C518 IMDb); the no-vivid class rides
+  unchanged (navy hamburger, white knockout, dark ink); the rescue's
+  dark verdict consults the same veto (a vivid child NEVER
+  rescue-inverts; a no-vivid-child dark svg still rescues — the beta29
+  stroke-drawn icon's second chance unchanged). vr becomes the PURE
+  TRIPWIRE. THE HONEST BOUNDS named: (1) a vivid child beyond the 32nd
+  painted shape still rides (both scans cap at 32); (2) the svgTextDark
+  door (the beta29 text ride: no mark, no watchdog — no dark text in
+  the field classes, left frozen, the next round's brief decides).
+- THE RED->GREEN: dark_svg_probe_beta54 (the node mock-DOM harness,
+  the beta50-53 pattern): RED on the pristine beta53 worktree (the
+  honest 14-failure read: 8 behavioral + 6 static — the bug, the IMDb
+  pair, legs 2/3, THE RESCUE DOOR in isolation, the static law) /
+  GREEN here; the beta49+beta50+beta51+beta52+beta53 probes GREEN (the
+  beta52 + beta53 probes' case-6 riders dated re-pointed to the new
+  law). A PROSE MISCOUNT on the record: the P1/P2 prose said
+  13-failure — the true count is 14; the assertions were exact.
+- THE PUBLISH: SOURCE id 489078292 + RELEASES id 489078410,
+  prerelease=true BOTH, /latest keeps v1.4.36 (150) on BOTH
+  (re-verified live post-publish), main UNMOVED f60b4f0, APK 2,645,584
+  B md5 fff4d26a75ba1f24184c34a6defc487e, cert bcd57eb4...8ae4
+  apksigner-verified (the LEGACY store password, keytool-verified
+  first — the beta52/53 verdict unchanged), vc201/1.4.37-beta54 read
+  back from inside the APK (aapt2 badging), the tag v1.4.37-beta54 at
+  1cfc6aa, release.sh exit 0 end-to-end through one stage-stamp resume,
+  Robolectric 97/0/3 (CanvasPairTest's three Assume-skips, read from
+  the run's own result XMLs).
+- THE NEXT FIELD READ (the acceptance list): the YouTube circle RED +
+  the IMDb wordmark YELLOW, stable across refresh/SPA/toggle; `dark
+  autopsy ... preserved=svg|inline|cp|#D93025` / `cp|#F5C518`; `dark
+  icons ... vr=0` (the pure tripwire — a nonzero vr names a door the
+  veto missed; the svgTextDark door is the one known no-mark
+  exception); `vividride=` empty; cnt.rescue stays 0 for the favicon.
+- ENV LESSONS this round: the recycle ate the WHOLE bolt-browser tree —
+  the anti-recycle system held (restored from the remote + the final
+  bundles, bit-exact: the beta53 probe measured GREEN on the restored
+  tree before any edit); the JDK graft re-ran (~/jdk21 lives outside
+  the kept zone by design); the modules-2 cache had lost the
+  commonmark/zxing groups (the compile pre-fetch restored them — the
+  beta49 lesson); the cryptography python package re-installed (the
+  v1428 jar leg needs it); the workerMain corpse hit AGAIN (rm + regen,
+  the beta46 lesson); NEW: `export A=/path B=$A/...` expands B BEFORE A
+  lands — export JAVA_HOME in a SEPARATE statement before PATH uses
+  it, or javac never reaches PATH and nine jar/extraction gates fail
+  env-shaped; the release needs the local main ref fetched at the
+  stable lineage (the beta47 no-op-push law) and a CLEAN tree (P2b
+  committed and pushed first).
+- THE DEBT (named for a diagnostics round): MAINTAINER.md at 293KB —
+  the <60KB law is 5x over; the compression belongs to a docs round
+  (with the version-stamp fix), not a bugfix round whose diff should
+  stay one law.
+- ROADMAP: beta55 = inversion speed; beta56 = element-picker darkfix;
+  the version-stamp fix + the MAINTAINER compression ride a
+  diagnostics round. Blur DROPPED (the owner).
