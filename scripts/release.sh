@@ -1690,6 +1690,35 @@ python3 scripts/test_v1471.py || { echo "ERROR: beta51 gate failed"; exit 1; }
 # the v1470 arrays + the v1471 section B (the crisp pins -> the
 # rollback law).
 python3 scripts/test_v1472.py || { echo "ERROR: beta52 gate failed"; exit 1; }
+
+# ---- 114. v1.4.37-beta53 gate — THE VERDICT-CAP WIDENING ROUND ----
+# ONE COHERENT BUG (the owner's 12-19 14:18 log on beta52: the favicon
+# STILL rode — the beta52 vivid-ride watchdog NAMED it: vr=1 +
+# vividride=svg|inline|sg|#D93025, Google red, vivid — the beta52
+# handback §6/§8 + probe case 6a predicted exactly this 8-cap gap).
+# ROOT: childPaintDark's verdict loop caps at seen<8 painted children;
+# the red play-button is the 9th+ painted child (the mono circle/rect
+# shapes first), so the loop never reaches it -> dark=true -> rides via
+# sg; the watchdog scans seen<16 and finds it (vr=1 — the diag named
+# what the verdict missed). THE FIX LAW: the verdict scan widens
+# seen<8 -> seen<32 (>= the watchdog's 16, margin for deeper icons;
+# bounded 32 getComputedStyle reads, root-none SVGs only — negligible);
+# the vivid veto already wins after the loop, so the widened cap alone
+# closes the door — the vivid 9th child is now SEEN -> preserved
+# through the cp door with the REAL vivid hex; childVividHex ALIGNS to
+# the same 32 bound (the watchdog's coverage may never fall below the
+# verdict's — the rides that remain are root-paint doors the verdict
+# never consults, and there the watchdog is the only diag voice). THE
+# HONEST BOUND: a vivid child beyond the 32nd painted shape still
+# rides (documented). RED->GREEN instrument:
+# scripts/dark_svg_probe_beta53.py (the node mock-DOM harness) — RED
+# on the pristine beta52 worktree (the honest 8-failure read: the bug
+# + the deeper margin + the alignment + the static law) / GREEN here;
+# the beta49+beta50+beta51+beta52 probes stay GREEN (the beta52
+# probe's case-6 gap block dated re-pointed to the new law — the
+# widening closed the gap it pinned; test_v1472's watchdog pin
+# re-pointed seen<16 -> seen<32).
+python3 scripts/test_v1473.py || { echo "ERROR: beta53 gate failed"; exit 1; }
 mark gates
 fi
 

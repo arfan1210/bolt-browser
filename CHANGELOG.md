@@ -1,5 +1,54 @@
 # Changelog
 
+## [1.4.37-beta53] — 2026-12-19 (THE VERDICT-CAP WIDENING ROUND: the
+favicon still purple — the verdict stopped at eight painted children)
+
+versionCode 200 / "1.4.37-beta53". THE FIELD that armed it (the owner's
+own words on beta52, with the 12-19 14:18 log attached): "I am using
+beta 52. The youtube icon in google search is still off-colour." ONE
+COHERENT BUG — the verdict's own 8-cap gap: the beta52 vivid-ride
+watchdog NAMED it (vr=1, vividride=svg|inline|sg|#D93025 — Google red,
+vivid — while the ride list carried the favicon as svg|inline|sg);
+the beta52 handback §6/§8 + probe case 6a had predicted exactly this
+gap.
+
+### THE FIELD-RECONCILIATION TABLE (the beta53 brief -> the beta53 tree)
+
+| the brief's item | verdict | the deciding evidence / this round's leg |
+| --- | --- | --- |
+| ROOT — "childPaintDark's verdict loop caps at seen<8 painted children; the red play-button is the 9th+ painted child (mono circle/rect shapes first), so the loop never reaches it -> dark=true -> rides via sg. The watchdog childVividHex scans seen<16 and finds it. The 12-19 14:18 log reads vr=1 and vividride=svg\|inline\|sg\|#D93025." | CONFIRMED VERBATIM on the live tree before the edit: the verdict loop read `seen<8` and the watchdog `seen<16` (both greps single-hit); the owner's log read vr=1 + vividride=svg\|inline\|sg\|#D93025 with every ride svg\|inline\|sg and mg=1981 md=0 mp=0 mi=0 — the watchdog named exactly the door the verdict's own cap missed | the probe's case 1 (the 8-dark + vivid-9th svg RODE on the pristine beta52 worktree / PRESERVES here) + case 6e (the old 16-cap watchdog's blind spot) |
+| FIX — "widen childPaintDark's verdict scan from seen<8 to seen<32 (>= the watchdog's 16; margin for deeper icons). The vivid veto already wins after the loop (if(viv)return false; if(dark)return true;), so widening the cap is sufficient — the vivid 9th child is now seen -> preserve via cp. Optionally align childVividHex to the same bound. Perf: bounded 32 getComputedStyle reads, only on root-none SVGs — negligible." | LANDED VERBATIM + THE OPTIONAL HALF TAKEN WITH EVIDENCE: the verdict loop reads `seen<32`; the vivid veto still wins after the loop (the widened cap alone closes the door — the vivid 9th child is SEEN -> preserved through the cp door with the REAL vivid hex); childVividHex ALIGNED to the same 32 bound — the watchdog's coverage may never fall below the verdict's (the rides that remain are root-paint doors the verdict never consults, and there the watchdog is the only diag voice; the probe's case 6e proves the old 16-cap was blind to a vivid 17th painted child under exactly such a ride) | the probe's cases 1/1b/1d (the 9th and the 25th painted child now seen) + 6e (the alignment) + the gate's sections A/B |
+| THE HONEST BOUND (this round's own addition, named in the dated note) — a vivid child beyond the 32nd painted shape still rides: the scan is bounded (32 getComputedStyle reads, root-none SVGs only), and real favicons do not carry 32 painted shapes before the vivid part | DOCUMENTED, NOT SILENT: probe case 1e pins the bound (the 32-dark + vivid-33rd svg rides, vr=0); the dated comment block above childPaintDark names it; the next field log's vr census + vividride segment remains the acceptance channel | the probe's case 1e |
+| REGRESSION GUARDS — "navy hamburger #040D33 (within the first 8) still rides; dark mono child fill/stroke rides; white knockout + dark ink ride; vivid child fill preserves; FB/IG hold; mono svg-data glyphs ride; pixMono SVG-skip + paint-read + gray bound stay; cricinfo flags/thumbs, TDS, github, fs pair, disk layer, seed reasons, vp tail untouched; beta49/50/51/52 probes GREEN." | HELD: every guard case GREEN on BOTH trees (the blast radius is exactly the widened-cap class — the dark verdict is sticky so only a VIVID child beyond position 8 changes any outcome); the beta49+beta50+beta51 probes GREEN on this tree; the beta52 probe's case-6 gap block dated re-pointed to the new law (the widening closed the gap it pinned — the cases now assert the preserve and carry the OTHER-door rider: a root-dark-fill svg with a vivid child rides through the root-paint door and the watchdog names it); test_v1472's watchdog pin re-pointed seen<16 -> seen<32 (the beta52-precedent dated re-point); F/darkIsNowJs/fs/disk/seed/vp byte-untouched | the gate's section D + the probes' outputs in section C |
+| THE VERSION pins — "1.4.37-beta53 / versionCode 200. CHANGELOG commit FIRST, then release.sh full ladder exit 0." | LANDED: 200 / "1.4.37-beta53" + the About entry at [0] (apostrophes backslash-escaped in-file) + repin_gates_1473 (144 files swept, idempotence verified — the second run repins 0) + the release.sh rung #114 + the CHANGELOG you are reading, riding P2 before the ladder ran | the gate's section D |
+
+### THE CODE (the verbatim shapes ride HANDBACK.md; here the law summary)
+
+- **MediaHook.darkSmartJs — childPaintDark's verdict loop**: the scan
+  widens from 8 to 32 painted children — the vivid 9th+ child (the red
+  play-button after the mono circle/rect shapes) is now SEEN and the
+  vivid veto preserves the SVG through the cp door with the REAL vivid
+  hex; the dark verdict stays sticky (a dark child anywhere in the
+  widened window still rides — the beta32 hamburger guard); the bound
+  is honest (a vivid child beyond the 32nd painted shape still rides,
+  documented).
+- **MediaHook.darkSmartJs — childVividHex (the watchdog)**: aligned to
+  the same 32 bound — the diag channel's coverage never falls below the
+  verdict's; the rides that remain are root-paint doors the verdict
+  never consults, and there the watchdog is the only voice (vr + the
+  vividride segment).
+- **THE DATED RE-POINTS**: test_v1472's watchdog pin (seen<16 ->
+  seen<32) + the beta52 probe's case-6 gap block (the widening closed
+  the gap it pinned; the cases carry the OTHER-door rider) + the
+  case-0c label + the beta52 probe's docstring note.
+- **THE INSTRUMENT**: scripts/dark_svg_probe_beta53.py — RED on the
+  pristine beta52 worktree (the honest 8-failure read: the bug cases
+  1/1b/1c ride with vr=1, the deeper margin 1d rides, the alignment
+  6e blind at the 16-cap, the static law 0a/0b/0c) / GREEN here (27
+  behavioral + 7 static assertions; every guard case GREEN on BOTH
+  trees). Gate test_v1473 = rung #114 + the frozen beta41-52 set +
+  Robolectric 97/0/3 + release.sh exit 0.
+
 ## [1.4.37-beta52] — 2026-12-19 (THE INLINE-SVG CHILD-FILL ROUND: the
 favicon still purple — the child read answered strokes only)
 
