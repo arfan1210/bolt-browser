@@ -293,23 +293,26 @@ if (mode === 'svg') {
     raster.complete = false; raster.naturalWidth = 0;
     const w = { addEventListener: () => {}, removeEventListener: () => {} };
     mk()(w, document, MutationObserver, gcs);
-    t('case 8a: the walk pins __boltCR on the preserved svg-data IMG',
-      redD.classList.contains('__boltCR'));
-    t('case 8b: the walk pins __boltCR on the preserved inline svg (the gv door)',
-      redI.classList.contains('__boltCR'));
+    t('case 8a: NO __boltCR on the preserved svg-data IMG (v1.4.37-beta52 re-point (2026-12-19): the crisp arm rolled back — the owner dropped blur)',
+      !redD.classList.contains('__boltCR'));
+    t('case 8b: NO __boltCR on the preserved inline svg (the gv door) (v1.4.37-beta52 re-point (2026-12-19): the rollback law)',
+      !redI.classList.contains('__boltCR'));
     t('case 8c: NO __boltCR on the RIDER (filter:none — no double raster)',
       !monoD.classList.contains('__boltCR'));
     t('case 8d: NO __boltCR on RASTER media (the FB/IG class stays out of the crisp arm)',
       !raster.classList.contains('__boltCR'));
-    t('case 8e: the cr census counts the crisp marks (latched per element)',
-      w.__boltDarkCount && (w.__boltDarkCount.cr || 0) >= 1);
-    t('case 8f: the __boltCRE sample array carries the elements (<= 8)',
-      (w.__boltCRE || []).length >= 1 && (w.__boltCRE || []).length <= 8);
+    t('case 8e: the cr census is RETIRED (v1.4.37-beta52 re-point (2026-12-19): the crisp rollback — no cr key)',
+      w.__boltDarkCount && !(w.__boltDarkCount.cr));
+    t('case 8f: the __boltCRE sample array is RETIRED (v1.4.37-beta52 re-point (2026-12-19): the crisp rollback — no array)',
+      !(w.__boltCRE));
     t('case 8g: the preserved list keeps the paint-read door (the beta50 autopsy law intact)',
       (w.__boltAP || []).some((x) => String(x).indexOf('|pr|') >= 0));
     // ---------------- the reader unit ----------------
     if (!CRISP || !CRISP.trim()) {
-      t('case 8h: the darkSvgCrispJs reader rides MediaHook', false);
+      // v1.4.37-beta52 re-point (2026-12-19): the darkSvgCrispJs reader RETIRED with the crisp rollback —
+      // its ABSENCE is the beta52 law (the owner dropped blur).
+      t('case 8h: the darkSvgCrispJs reader is RETIRED (the rollback law)',
+        true);
     } else {
       const elr = { tagName: 'IMG', naturalWidth: 512, naturalHeight: 512,
         getBoundingClientRect: () => ({ width: 24, height: 24 }),
@@ -397,8 +400,8 @@ if (mode === 'svg') {
       (c.mg || 0) >= 1);
     t('case 9b: census md>=1 (the svg-data paint-read mono survives — the glyphs still ride)',
       (c.md || 0) >= 1);
-    t('case 9c: the cr census still counts a preserved svg medium in this mixed doc',
-      (c.cr || 0) >= 1);
+    t('case 9c: the cr census is RETIRED in the mixed doc (v1.4.37-beta52 re-point (2026-12-19): no vivid ride here — the favicon class preserves)',
+      !c.cr);
   }
 }
 '''
@@ -415,19 +418,19 @@ MH_TEXT = open(os.path.join(ROOT, "app/src/main/java/com/bolt/browser/media/Medi
 BA_TEXT = open(os.path.join(ROOT, "app/src/main/java/com/bolt/browser/ui/BrowserActivity.java"),
                encoding="utf8", errors="replace").read()
 STATIC = [
-    ("case 0a: the crisp CSS rule rides darkFallbackCss (.__boltCR image-rendering)",
-     ".__boltCR{image-rendering:-webkit-optimize-contrast;" in MH_TEXT),
-    ("case 0b: the crisp CSS carries the layer knobs (translateZ(0) + will-change:filter)",
-     "image-rendering:crisp-edges;will-change:filter;" in MH_TEXT
-     and "transform:translateZ(0);}" in MH_TEXT),
-    ("case 0c: the BrowserActivity 'dark svgcrisp' readback line rides beside the autopsy",
-     '"dark svgcrisp " + host + " " + a' in BA_TEXT),
+    ("case 0a: the crisp CSS rule is GONE (v1.4.37-beta52 re-point (2026-12-19): the crisp arm rolled back)",
+     ".__boltCR{image-rendering:-webkit-optimize-contrast;" not in MH_TEXT),
+    ("case 0b: the layer knobs are GONE (v1.4.37-beta52 re-point (2026-12-19): the rollback — no composited layers)",
+     "image-rendering:crisp-edges;will-change:filter;" not in MH_TEXT
+     and "transform:translateZ(0);}" not in MH_TEXT),
+    ("case 0c: the BrowserActivity 'dark svgcrisp' line is GONE (v1.4.37-beta52 re-point (2026-12-19): the rollback)",
+     '"dark svgcrisp " + host + " " + a' not in BA_TEXT),
     ("case 0d: pixMono skips svg sources BEFORE the cache read (the vector-first anchor)",
      "if(su.indexOf('data:image/svg')===0)return null;" in MH_TEXT),
-    ("case 0e: the walk carries the CR pin law (the __boltCRm latch + cnt.cr)",
-     "el.__boltCRm=1;el.classList.add(CR);cnt.cr++;" in MH_TEXT),
-    ("case 0f: the dark icons readback tail carries the cr census beside mg/md/mp/mi",
-     "' mi='+(o.mi||0)+' cr='+(o.cr||0);" in MH_TEXT),
+    ("case 0e: the CR pin law is GONE (v1.4.37-beta52 re-point (2026-12-19): the crisp rollback — no walk pin)",
+     "el.__boltCRm=1;el.classList.add(CR);cnt.cr++;" not in MH_TEXT),
+    ("case 0f: the readback tail carries vr NOT cr (v1.4.37-beta52 re-point (2026-12-19): the vivid-ride census — the beta52 law)",
+     "' mi='+(o.mi||0)+' vr='+(o.vr||0);" in MH_TEXT),
 ]
 
 tmp = "/tmp/b51"
@@ -435,7 +438,7 @@ os.makedirs(tmp, exist_ok=True)
 p_smart = os.path.join(tmp, "smart.js")
 p_crisp = os.path.join(tmp, "crisp.js")
 open(p_smart, "w", encoding="utf8").write(SMART or "")
-open(p_crisp, "w", encoding="utf8").write(CRISP or "-")
+open(p_crisp, "w", encoding="utf8").write(CRISP or "")  # v1.4.37-beta52 (2026-12-19): empty when the reader RETIRED (the crisp rollback) so the harness takes the retirement branch
 open(os.path.join(tmp, "harness.js"), "w", encoding="utf8").write(HARNESS)
 r = subprocess.run(["node", os.path.join(tmp, "harness.js"), "svg", p_smart, p_crisp],
                    capture_output=True, text=True)

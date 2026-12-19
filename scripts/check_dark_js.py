@@ -72,10 +72,12 @@ def check(name, js):
 for name in ("darkProbeJs", "darkSmartJs", "darkClearJs",
              "styleRemoveJs", "darkCountJs", "darkIsNowJs",
              "darkVpReadJs", "darkSpaProbeJs", "darkSchemeJs",
-             "darkAutopsyJs",
-             "darkSvgCrispJs"):  # v1.4.37-beta51 — the crisp reader joins
-    # the standing syntax gate (every dark JS method that rides
-    # evaluateJavascript is node-checked — a dead probe never ships twice)
+             "darkAutopsyJs"):  # v1.4.37-beta52 — darkSvgCrispJs RETIRES
+    # with the crisp rollback (the owner dropped blur; the method no
+    # longer rides evaluateJavascript); darkSmartJs itself still carries
+    # the edited monoOf/childPaintDark through this standing gate (the
+    # beta52 brief's node-check ask). Every dark JS method that rides
+    # evaluateJavascript is node-checked — a dead probe never ships twice.
     check(name, extract(name))
 
 # the composed methods: substitute the inner calls the harness can name

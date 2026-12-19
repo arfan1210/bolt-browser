@@ -5027,25 +5027,14 @@ public class BrowserActivity extends AppCompatActivity {
                             }
                         } catch (Throwable ignored) {}
                     });
-                    // v1.4.37-beta51 — THE SVG-CRISP READBACK (the
-                    // measured-experiment half of the brain's beta51
-                    // brief): the walk pinned __boltCR on the preserved
-                    // SVG media; this line reports each one's rendered
-                    // CSS size vs the SVG intrinsic size vs the device
-                    // DPR plus the computed filter class (ct/no/own) —
-                    // the numbers that confirm the double-raster
-                    // mechanism behind the preserved-SVG blur and
-                    // measure the A/B crisp experiment (image-rendering
-                    // + translateZ(0)) against it.
-                    w.evaluateJavascript(MediaHook.darkSvgCrispJs(), res6 -> {
-                        try {
-                            String a = res6 == null ? "" : res6.replace("\"", "");
-                            if (!a.isEmpty()) {
-                                com.bolt.browser.util.Diag.log(getApplicationContext(),
-                                        "dark svgcrisp " + host + " " + a);
-                            }
-                        } catch (Throwable ignored) {}
-                    });
+                    // v1.4.37-beta52 (FIX 3) — THE CRISP ROLLBACK: the
+                    // beta51 'dark svgcrisp' readback line RETIRES with
+                    // the whole __boltCR arm (the owner dropped the blur
+                    // ask after the beta51 A/B — no crisp gain by the
+                    // eye, and the forced composited layers cost memory
+                    // on the 3GB device at ~100 tabs). The autopsy line
+                    // above (now with the vividride segment) remains the
+                    // round's diag channel.
                 } catch (Throwable ignored) {}
             }, 2500);
         } catch (Throwable ignored) {}

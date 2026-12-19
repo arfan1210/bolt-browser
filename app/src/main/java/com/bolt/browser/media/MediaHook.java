@@ -1653,32 +1653,14 @@ public class MediaHook {
                 // pinEl/both). One class, one meaning: filter:none = this
                 // element rides the page inversion.
                 + ".__boltIC{filter:none!important;}"
-                // v1.4.37-beta51 (FIX 2) — THE CRISP-SVG EXPERIMENT (the
-                // blur half of the SVG-as-raster root, the brain's beta51
-                // brief): a PRESERVED SVG medium keeps the type-selector
-                // counter F^-1 under the root F — Chromium rasterizes the
-                // vector into a filtered layer, then the root F raster-
-                // izes the page again: a DOUBLE resample of a tiny vector
-                // icon softens it. The walk pins __boltCR on every
-                // PRESERVED svg medium (svgMedia: svg-data IMG, remote
-                // .svg IMG, inline SVG) and THIS rule adds the crisp
-                // knobs — image-rendering (nearest-neighbor scaling on
-                // the resample: -webkit-optimize-contrast the legacy
-                // alias, crisp-edges the standard spelling — the last
-                // valid one wins) + translateZ(0)/will-change (its own
-                // composited layer so the element rasterizes at device
-                // resolution before the filter passes). RENDER HINTS
-                // ONLY — no filter, no color, no !important: the beta51
-                // color law (pixMono skips SVG) cannot regress through
-                // this rule. The dark svgcrisp diag (darkSvgCrispJs)
-                // measures the mechanism — rendered CSS size vs the SVG
-                // intrinsic size vs the device DPR + the computed filter —
-                // and the next log + the owner's eye name whether the
-                // experiment KEEPS or rolls back (the counter-filter is
-                // architectural; the crisp gain is NOT guaranteed).
-                + ".__boltCR{image-rendering:-webkit-optimize-contrast;"
-                + "image-rendering:crisp-edges;will-change:filter;"
-                + "transform:translateZ(0);}"
+                // v1.4.37-beta52 (FIX 3) — THE CRISP ROLLBACK: the
+                //  beta51 crisp CSS rule RETIRES (the whole __boltCR arm —
+                //  image-rendering + will-change:filter + translateZ(0)).
+                //  The owner DROPPED the blur ask after the beta51 A/B:
+                //  no crisp gain by the eye, and the forced composited
+                //  layers cost memory on the 3GB RMX2020 at ~100 tabs.
+                //  The counter-filter F^-1 stays (architectural); the
+                //  preserved-SVG softness is accepted as-is.
                 // v1.4.27 — THE NESTED-MEDIA EXEMPTION (the TBS picture
                 // corpse): the counter-invert above applies to img, video,
                 // picture, canvas and svg TOGETHER, so media INSIDE an
@@ -2411,18 +2393,36 @@ public class MediaHook {
      *  observer processes late subtrees through BOTH passes for 12 s. */
     public static String darkSmartJs() {
         return "(function(){try{if(window.__boltDKrun)return;window.__boltDKrun=1;"
-                + "var DK='__boltDK',NI='__boltNI',SV='__boltSV',IC='__boltIC',IF='__boltIF',MC='__boltMC',CR='__boltCR';var n=0;"
+                // v1.4.37-beta52 (FIX 3) — THE CRISP ROLLBACK (the
+                //  owner DROPPED the blur ask; the beta51 A/B measured):
+                //  the whole __boltCR arm RETIRES — the composited layers
+                //  (translateZ(0) + will-change:filter) cost memory on the
+                //  3GB RMX2020 at ~100 tabs and the owner's eye saw NO
+                //  crisp gain; the CR class var, the svgMedia scope test,
+                //  the walk pin, the cr census, the __boltCRE sample, the
+                //  darkSvgCrispJs reader and the 'dark svgcrisp' line all
+                //  go in this round. The color law rides untouched.
+                + "var DK='__boltDK',NI='__boltNI',SV='__boltSV',IC='__boltIC',IF='__boltIF',MC='__boltMC';var n=0;"
                 // the census object (v1.4.23): per-page decision counts the
                 // BrowserActivity diag reads back 2.5 s after the commit
                 // v1.4.37-beta47 (FIX 1) — the flags-preserve census: flg
                 //  (a small img PRESERVED through the marker ladder) + unk
                 //  (a small img PRESERVED through the unknown fallback) —
                 //  the device readback the acceptance rides.
-                + "var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,pix:0,svt:0,cvx:0,clip:0,lg:0,mc:0,mcload:0,flg:0,unk:0,dur:0,mg:0,md:0,mp:0,mi:0,cr:0};"
+                // v1.4.37-beta52 (FIX 2) — vr replaces cr in the
+                //  census: the vivid-ride count (rides whose SVG carries
+                //  a vivid child paint — the favicon corpse signature;
+                //  the next log must read vr=0) beside the cr retirement
+                //  (the crisp arm rolled back — the owner dropped blur).
+                + "var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,pix:0,svt:0,cvx:0,clip:0,lg:0,mc:0,mcload:0,flg:0,unk:0,dur:0,mg:0,md:0,mp:0,mi:0,vr:0};"
                 // v1.4.37-beta50 — THE AUTOPSY ARRAYS (the first 8 mono
-                // rides + the first 8 NEW-door preserves — the bounded
-                // sample the darkAutopsyJs reader returns beside the census)
-                + "try{window.__boltAU=[];window.__boltAP=[];window.__boltCRE=[];}catch(x){}"
+                //  rides + the first 8 NEW-door preserves — the bounded
+                //  sample the darkAutopsyJs reader returns beside the census)
+                // v1.4.37-beta52 (FIX 2) — __boltVR replaces __boltCRE: the
+                //  first 8 VIVID rides (the watchdog sample — the favicon's
+                //  door surfaces even under 825 gray-glyph rides) beside the
+                //  crisp sample's retirement (the rollback).
+                + "try{window.__boltAU=[];window.__boltAP=[];window.__boltVR=[];}catch(x){}"
                 // v1.4.37-beta33 (P3) — THE OWN-COUNTER SIGNATURE: the
                 // tag-level media counter the sheet pins on every
                 // img/svg/… — the walk's filter guard must NOT mistake
@@ -2667,24 +2667,11 @@ public class MediaHook {
                 + "try{window.__boltPixCache[su]=v;}catch(x){}"
                 + "if(v)mark(el,'px','-');"
                 + "return v;}catch(e){return null}}"
-                // v1.4.37-beta51 (FIX 2) — THE SVG-MEDIA TEST (the crisp
-                // experiment's scope): an IMG whose src is an svg-data URI
-                // or a remote .svg URL, or an inline SVG element — the
-                // vector-rendered media the counter-filter double-raster
-                // softens. Strict on purpose: raster media (png/jpg
-                // favicons, the FB/IG class beta49 fixed) stays OUT of the
-                // crisp arm; riders are OUT too (filter:none already —
-                // they never meet the counter). (single-quoted JS only)
-                + "function svgMedia(el){try{"
-                + "var t=(el.tagName||'').toUpperCase();"
-                + "if(t==='SVG')return true;"
-                + "if(t!=='IMG')return false;"
-                + "var su='';try{su=(el.currentSrc||el.src||'');}catch(x){}"
-                + "if(!su)return false;"
-                + "if(su.indexOf('data:image/svg')===0)return true;"
-                + "var up='';try{up=su.split('?')[0].toLowerCase();}catch(x){}"
-                + "return up.length>4&&up.indexOf('.svg')===up.length-4;"
-                + "}catch(e){return false}}"
+                // v1.4.37-beta52 (FIX 3) — THE CRISP ROLLBACK: svgMedia
+                //  (the beta51 crisp scope test) RETIRES with the whole
+                //  __boltCR arm — the composited-layer cost bought no crisp
+                //  gain (the owner's eye; the 12-19 drop). No behavior rides
+                //  this function after the rollback — the pin is gone.
                 // v1.4.37-beta29 (P3) — THE CANVAS PIXEL TRUTH (the
                 // black-text-stays-black corpse, the canvas half: a
                 // canvas-rendered wordmark, a chart with black axis
@@ -2807,26 +2794,80 @@ public class MediaHook {
                 + "if(a.indexOf('logo')>=0||a.indexOf('avatar')>=0||a.indexOf('photo')>=0)return true;}catch(x){}"
                 + "return false;}catch(e){return false}}"
                 // v1.4.37-beta32 (P5) — THE CHILD-STROKE TRUTH (the
-                // stroke-truth law's sampler): a stroke-drawn svg's ink
-                // lives on the child shapes' STROKES (the dailystar
-                // hamburger's three stroked paths). Up to 8 descendant
-                // shapes' computed stroke luminance: any lum < 0.35
-                // answers TRUE (a dark-inked glyph); a light-inked set
-                // answers FALSE (a knockout glyph, rides fine); no
-                // stroked shape at all answers NULL (the caller falls to
-                // gray(cs.color)). Bounded (8 shapes, getComputedStyle
-                // each — a 20x14 icon costs ~8 computed styles once per
-                // walk). (single-quoted JS only — the extractor law)
-                + "function childStrokeDark(el){try{"
-                + "var sh=null;try{sh=el.querySelectorAll('path,line,rect,circle,polyline,polygon');}catch(x){}"
+                //  stroke-truth law's sampler: a stroke-drawn svg's ink
+                //  lives on the child shapes' STROKES (the dailystar
+                //  hamburger's three stroked paths).
+                // v1.4.37-beta52 (FIX 1) — THE CHILD-PAINT LAW (the
+                //  brain's beta52 brief; the owner's 12-19 log: the
+                //  favicon STILL intermittently purple on beta51 — mp=0
+                //  md=0 mi=0, every ride svg|inline|sg, so the pixel door
+                //  is CLOSED and this is a DIFFERENT door). THE CORPSE:
+                //  the child read answered STROKES ONLY — a root-none svg
+                //  whose colored paint lives on a child FILL (the
+                //  play-button, stroke=none) read childStrokeDark null and
+                //  fell to gray(cs.color) = the INHERITED text gray ->
+                //  gray TRUE -> rode F -> PURPLE. THE LAW: the child read
+                //  is FILLS+STROKES with the beta50 saturation bound — a
+                //  VIVID child paint (spread > 64, the beta47 colorful-
+                //  never-rides law) answers FALSE (the SVG is CONTENT,
+                //  PRESERVED); a DARK child paint (lum < 0.35, spread
+                //  <= 64) still answers TRUE (the beta32 dark-ink glyph
+                //  rides); a light-inked set answers FALSE (the knockout
+                //  class); no painted child at all answers NULL (the
+                //  caller falls to gray(cs.color)). The vivid verdict
+                //  sets window.__boltVC (the actual vivid paint) so the
+                //  caller marks the preserve with the REAL child hex, not
+                //  the inherited gray. Bounded (8 painted shapes,
+                //  getComputedStyle each). (single-quoted JS only — the
+                //  extractor law)
+                + "function childPaintDark(el){try{"
+                + "try{window.__boltVC=null;}catch(x){}"
+                + "var sh=null;try{sh=el.querySelectorAll('path,line,rect,circle,ellipse,polyline,polygon,text');}catch(x){}"
+                + "if(!sh||!sh.length)return null;"
+                + "var seen=0,viv=null,dark=false;"
+                + "for(var i=0;i<sh.length&&seen<8;i++){var c=sh[i];"
+                + "var fp=null,sp=null;"
+                + "try{var c2=getComputedStyle(c);"
+                + "if(c2.fill&&c2.fill!=='none')fp=c2.fill;"
+                + "if(c2.stroke&&c2.stroke!=='none')sp=c2.stroke;}catch(x){}"
+                + "if(!fp&&!sp)continue;seen++;"
+                + "var ps=[];if(fp)ps.push(fp);if(sp)ps.push(sp);"
+                + "for(var j=0;j<ps.length;j++){var p1=ps[j];"
+                + "var s1=spreadOf(p1);"
+                + "if(s1!==null&&s1>64){if(!viv)viv=p1;continue;}"
+                + "var l1=lumOf(p1);"
+                + "if(l1!==null&&l1<0.35)dark=true;}}"
+                + "if(viv){try{window.__boltVC=viv;}catch(x){}return false;}"
+                + "if(dark)return true;"
+                + "return seen>0?false:null;}catch(e){return null}}"
+                // v1.4.37-beta52 (FIX 2) — THE VIVID-RIDE WATCHDOG (the
+                //  diag-as-truth half of the child-paint law; the brain's
+                //  blind-autopsy fix): the ride marks record the inherited
+                //  gray under 825 gray-glyph rides and the first-8 autopsy
+                //  cap was BLIND — the favicon's door never surfaced. The
+                //  watchdog re-scans the child paints (to 16 — beyond the
+                //  verdict's 8 cap) at the element's FIRST ride mark: a
+                //  vivid child paint under a RIDING svg is the corpse
+                //  signature — cnt.vr counts it, the first 8 ride into
+                //  window.__boltVR for the darkAutopsyJs vividride
+                //  segment, and the mark records the ACTUAL vivid hex (the
+                //  sg ride names the vivid paint, never the inherited
+                //  gray). (single-quoted JS only — the extractor law)
+                + "function childVividHex(el){try{"
+                + "var sh=null;try{sh=el.querySelectorAll('path,line,rect,circle,ellipse,polyline,polygon,text');}catch(x){}"
                 + "if(!sh||!sh.length)return null;"
                 + "var seen=0;"
-                + "for(var i=0;i<sh.length&&seen<8;i++){var c=sh[i];"
-                + "var st=null;try{var c2=getComputedStyle(c);st=(c2.stroke&&c2.stroke!=='none')?c2.stroke:null;}catch(x){}"
-                + "if(!st)continue;seen++;"
-                + "var l=lumOf(st);"
-                + "if(l!==null&&l<0.35)return true;}"
-                + "return seen>0?false:null;}catch(e){return null}}"
+                + "for(var i=0;i<sh.length&&seen<16;i++){var c=sh[i];"
+                + "var fp=null,sp=null;"
+                + "try{var c2=getComputedStyle(c);"
+                + "if(c2.fill&&c2.fill!=='none')fp=c2.fill;"
+                + "if(c2.stroke&&c2.stroke!=='none')sp=c2.stroke;}catch(x){}"
+                + "if(!fp&&!sp)continue;seen++;"
+                + "var ps=[];if(fp)ps.push(fp);if(sp)ps.push(sp);"
+                + "for(var j=0;j<ps.length;j++){var p1=ps[j];"
+                + "var s1=spreadOf(p1);"
+                + "if(s1!==null&&s1>64)return p1;}}"
+                + "return null;}catch(e){return null}}"
                 // v1.4.37-beta33 (P3) — THE CASE-TRUTH LAW (the
                 // golden corpse of the tds hamburger: el.tagName for an
                 // SVG-namespace element in an HTML document is the CASE IT
@@ -2907,6 +2948,19 @@ public class MediaHook {
                 + "function mark(el,br,hx){try{"
                 + "window.__boltMB=br;"
                 + "if(!el.__boltAR){el.__boltAR=1;"
+                // v1.4.37-beta52 (FIX 2) — THE VIVID-RIDE WATCHDOG: at the
+                // element's FIRST ride mark an SVG ride re-scans its child
+                // paints (to 16 — the verdict's 8 cap is the gap class):
+                // a vivid child paint under a riding svg is the corpse
+                // signature — cnt.vr counts it, the first 8 ride into
+                // __boltVR for the darkAutopsyJs vividride segment, and
+                // the ride mark records the ACTUAL vivid hex (never the
+                // inherited gray). IMG rides skip the scan (no children).
+                + "if((el.tagName||'').toUpperCase()==='SVG'){"
+                + "var vh=childVividHex(el);"
+                + "if(vh!==null){hx=hexOf(vh);cnt.vr++;"
+                + "if(window.__boltVR&&window.__boltVR.length<8)"
+                + "window.__boltVR.push((el.tagName||'?')+'|'+schOf(el)+'|'+br+'|'+hx);}}"
                 + "if(window.__boltAU&&window.__boltAU.length<8)"
                 + "window.__boltAU.push((el.tagName||'?')+'|'+schOf(el)+'|'+br+'|'+(hx||'-'));}}"
                 + "catch(x){}}"
@@ -2989,8 +3043,17 @@ public class MediaHook {
                 + "if(t==='SVG'){var f=(cs.fill&&cs.fill!=='none')?cs.fill:null;"
                 + "var s=(cs.stroke&&cs.stroke!=='none')?cs.stroke:null;"
                 + "if(!f&&!s){"
-                + "var cdk=childStrokeDark(el);"
-                + "if(cdk!==null){if(cdk){mark(el,'sg','-');}return cdk;}"
+                // v1.4.37-beta52 (FIX 1) — the root-none fallback consults
+                // the child FILLS+STROKES BEFORE gray(cs.color) (the
+                // beta52 law): a vivid child fill PRESERVES through the cp
+                // door (the autopsy names the REAL vivid hex), a dark
+                // child fill/stroke rides, and only the no-painted-child
+                // class falls to the inherited gray.
+                + "var cdk=childPaintDark(el);"
+                + "if(cdk!==null){if(cdk){mark(el,'sg','-');}"
+                + "else{var vch=null;try{vch=window.__boltVC;}catch(x){}"
+                + "if(vch){markP(el,'cp',hexOf(vch));}}"
+                + "return cdk;}"
                 + "var gc=gray(cs.color);"
                 + "if(gc){mark(el,'sg',hexOf(cs.color));}"
                 + "else{markP(el,'gv',hexOf(cs.color));}"
@@ -3427,19 +3490,11 @@ public class MediaHook {
                 + "defer.push(el);"
                 + "if(t==='IMG'){el.addEventListener('load',function(){reEval(el);});}}}catch(x){}"
                 + "if(!rides&&isMedia(el)){"
-                // v1.4.37-beta51 (FIX 2) — THE CRISP MARK (the measured
-                // experiment's walk half): every PRESERVED svg medium
-                // (svgMedia: the svg-data IMG, the remote .svg IMG, the
-                // inline SVG that gray-vetoed) keeps the counter F^-1 —
-                // the double-raster blur class; the walk latches __boltCR
-                // (render hints only, the CSS rule above) and counts it
-                // (cnt.cr, once per element through __boltCRm) + records
-                // the first 8 elements into __boltCRE for the darkSvgCrisp
-                // reader (the mechanism's numbers). Riders never reach
-                // this leg (filter:none, no counter, no double raster);
-                // raster media never matches svgMedia.
-                + "try{if(!el.__boltCRm&&svgMedia(el)){el.__boltCRm=1;el.classList.add(CR);cnt.cr++;"
-                + "if(window.__boltCRE&&window.__boltCRE.length<8)window.__boltCRE.push(el);}}catch(x){}"
+                // v1.4.37-beta52 (FIX 3) — THE CRISP ROLLBACK: the
+                //  beta51 __boltCR walk pin RETIRES (the whole measured
+                //  experiment — the owner dropped the blur ask; the
+                //  composited-layer memory cost on the 3GB device bought
+                //  no crisp gain). This block is now empty by design.
                 // v1.4.37-beta26 (P2) — THE COUNTER-RESTORE PIN: a media
                 // leaf whose ancestor chain carries TWO counters (its
                 // incoming parity is ODD — html x NI x DK, the light-tile-
@@ -3771,8 +3826,13 @@ public class MediaHook {
                 + "function darkSvgEl(el){try{var cs=getComputedStyle(el);"
                 + "var f=(cs.fill&&cs.fill!=='none')?lumOf(cs.fill):null;"
                 + "var s=(cs.stroke&&cs.stroke!=='none')?lumOf(cs.stroke):null;"
+                // v1.4.37-beta52 (FIX 1) — the child read is now FILLS+
+                // STROKES (childPaintDark): a DARK child fill also answers
+                // dark (a dark-filled icon the walk missed gets rescued
+                // too) and a VIVID child fill answers NOT-dark (a colorful
+                // svg is never rescue-inverted — the beta47 law).
                 + "if(f===null&&s===null){"
-                + "var cdk=childStrokeDark(el);"
+                + "var cdk=childPaintDark(el);"
                 + "if(cdk!==null)return cdk;}"
                 + "return (f!==null&&f<0.2)||(s!==null&&s<0.2);}catch(e){return false}}"
                 + "function darkImgEl(el){"
@@ -3942,65 +4002,55 @@ public class MediaHook {
                 + "+' mc='+(o.mc||0)+' mcl='+(o.mcload||0)"
                 + "+' flg='+(o.flg||0)+' unk='+(o.unk||0)+' dur='+(o.dur||0)"
                 // v1.4.37-beta50 — THE MONO DECOMPOSITION TAILS (the
-                // autopsy's census half: mg= the inline-svg paint-law mono
-                // verdicts, md= the svg-data paint-read mono, mp= the
-                // pixel-truth mono, mi= the named-wrapper rides) so the
-                // next log decomposes the mono bucket by the door it took.
-                + "+' mg='+(o.mg||0)+' md='+(o.md||0)+' mp='+(o.mp||0)+' mi='+(o.mi||0)+' cr='+(o.cr||0);"
+                //  autopsy's census half: mg= the inline-svg paint-law mono
+                //  verdicts, md= the svg-data paint-read mono, mp= the
+                //  pixel-truth mono, mi= the named-wrapper rides) so the
+                //  next log decomposes the mono bucket by the door it took.
+                // v1.4.37-beta52 — vr replaces cr (the vivid-ride count —
+                //  rides whose SVG carries a vivid child paint, the
+                //  favicon corpse signature; the next log must read vr=0;
+                //  the cr census retired with the crisp rollback).
+                + "+' mg='+(o.mg||0)+' md='+(o.md||0)+' mp='+(o.mp||0)+' mi='+(o.mi||0)+' vr='+(o.vr||0);"
                 + "}catch(e){return ''}})()";
     }
 
     /** v1.4.37-beta50 — THE MONO AUTOPSY READER: darkSmartJs records the
      *  first 8 mono rides (window.__boltAU) and the first 8 NEW-door
-     *  preserves (window.__boltAP — the gray-veto gv and the svg-data
-     *  paint-read pr) as compact tag|scheme|branch|hex entries; this
-     *  reader returns them beside the census line so the next field log
-     *  names the exact door the YouTube favicon took (tag, src-scheme,
-     *  the monoOf branch, the paint hex — the brain's own autopsy ask,
-     *  the diag-as-truth law). Privacy-safe: scheme CLASSES and hex
-     *  colors, never raw URLs. Empty string when nothing recorded. */
+     *  preserves (window.__boltAP — the gray-veto gv, the svg-data
+     *  paint-read pr and the beta52 child-paint veto cp) as compact
+     *  tag|scheme|branch|hex entries; this reader returns them beside
+     *  the census line so the next field log names the exact door the
+     *  YouTube favicon took (tag, src-scheme, the monoOf branch, the
+     *  paint hex — the brain's own autopsy ask, the diag-as-truth law).
+     *  v1.4.37-beta52 — THE VIVIDRIDE SEGMENT (the blind-autopsy fix):
+     *  the first 8 VIVID rides ride window.__boltVR (a ride whose SVG
+     *  carries a vivid child paint — the corpse signature the first-8
+     *  ride cap hid under 825 gray glyphs; the ride entry itself now
+     *  records the ACTUAL vivid hex, never the inherited gray) and this
+     *  reader appends them as vividride= so the favicon's door surfaces
+     *  in the next log whatever the gray-ride volume; vr=0 in the census
+     *  plus an EMPTY vividride segment is the round's own acceptance.
+     *  Privacy-safe: scheme CLASSES and hex colors, never raw URLs.
+     *  Empty string when nothing recorded. */
     public static String darkAutopsyJs() {
         return "(function(){try{"
-                + "var R=window.__boltAU||[],P=window.__boltAP||[];"
+                + "var R=window.__boltAU||[],P=window.__boltAP||[],V=window.__boltVR||[];"
                 + "var f=function(a){var o=[];"
                 + "for(var i=0;i<a.length&&i<8;i++)o.push(a[i]);"
                 + "return o.join(' ');};"
-                + "var r=f(R),p=f(P);"
-                + "return (r||p)?('ride='+(r||'-')+' preserved='+(p||'-')):'';"
+                + "var r=f(R),p=f(P),v=f(V);"
+                + "return (r||p||v)?('ride='+(r||'-')+' preserved='+(p||'-')"
+                + "+((v)?(' vividride='+v):'')):'';"
                 + "}catch(e){return ''}})()";
     }
 
-    /** v1.4.37-beta51 — THE SVG-CRISP READER (the measured experiment's
-     *  diag half): the walk pins __boltCR on every PRESERVED svg medium
-     *  and records the first 8 in window.__boltCRE; this reader formats
-     *  each — tag, the RENDERED CSS size, the SVG INTRINSIC size, the
-     *  device DPR, the COMPUTED filter class (ct = the F^-1 counter /
-     *  no = none / own = a site filter) — so the next field log names
-     *  the raster-scale mechanism behind the preserved-SVG blur (CSS
-     *  size vs intrinsic size vs DPR) and the A/B crisp experiment
-     *  (image-rendering + translateZ(0)) gets its numbers. Privacy-safe:
-     *  sizes and classes, never URLs. Empty string when nothing is
-     *  recorded. (single-quoted JS only — the extractor law) */
-    public static String darkSvgCrispJs() {
-        return "(function(){try{"
-                + "var E=window.__boltCRE||[];"
-                + "var o=[];"
-                + "for(var i=0;i<E.length&&i<8;i++){var el=E[i];"
-                + "var t='?',w=0,h=0,nw=0,nh=0,dpr=1,fl='?';"
-                + "try{t=(el.tagName||'?');}catch(x){}"
-                + "try{var r=el.getBoundingClientRect();"
-                + "w=Math.round(r.width);h=Math.round(r.height);}catch(x){}"
-                + "try{nw=el.naturalWidth||0;nh=el.naturalHeight||0;}catch(x){}"
-                + "if(!nw){try{nw=parseFloat(el.getAttribute&&el.getAttribute('width'))||0;"
-                + "nh=parseFloat(el.getAttribute&&el.getAttribute('height'))||0;}catch(x){}}"
-                + "try{dpr=window.devicePixelRatio||1;}catch(x){}"
-                + "var dr=Math.round(dpr*100)/100;"
-                + "try{var f=getComputedStyle(el).filter||'none';"
-                + "fl=((''+f).indexOf('invert')>=0)?'ct':((''+f==='none')?'no':'own');}catch(x){}"
-                + "o.push(t+'|'+w+'x'+h+'|'+(nw?nw+'x'+nh:'-')+'|dpr'+dr+'|'+fl);}"
-                + "return o.length?o.join(' '):'';"
-                + "}catch(e){return ''}})()";
-    }
+    // v1.4.37-beta52 (FIX 3) — THE CRISP ROLLBACK: the beta51
+    //  darkSvgCrispJs reader RETIRES with the whole __boltCR arm (the
+    //  owner dropped the blur ask; the composited-layer memory cost
+    //  bought no crisp gain). No evaluateJavascript rides this method
+    //  after the rollback; check_dark_js drops it from the standing
+    //  syntax-gate list the same round.
+
 
     /** v1.4.37-beta31 (P8) — THE DARK AUDIT LINE (the vaguer-description
      *  law: the field reports "dark mode looks wrong on site X" and the
