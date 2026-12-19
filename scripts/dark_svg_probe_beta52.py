@@ -44,8 +44,14 @@ gray(cs.color) = the INHERITED gray -> TRUE -> rides F -> PURPLE.
       watchdog fired and omits the segment when it did not;
   11. the pixel cache never holds an svg-data src (the beta51
       vector-first law rides this round untouched).
-Prints RED/LEGACY verdict lines; exit 0 only when every case matches
-the beta52 law."""
+  v1.4.37-beta53 re-point (2026-12-19): THE VERDICT-CAP WIDENING
+  (childPaintDark seen<8 -> seen<32, childVividHex aligned 16 -> 32)
+  closed the case-6 gap this instrument pinned — the 8-dark + vivid-9th
+  svg now PRESERVES; the case-6 block asserts the new law and carries
+  the OTHER-door rider (a root-dark-fill svg with a vivid child rides
+  through the root-paint door and the watchdog names it — the diag
+  channel lives). Prints RED/LEGACY verdict lines; exit 0 only when
+  every case matches the beta52 law as re-pointed by beta53."""
 import base64
 import os
 import re
@@ -223,7 +229,13 @@ const NAVY = 'rgb(4, 13, 51)';           // #040D33 — the beta32 hamburger ink
     !k.classList.contains('__boltIC'));
 }
 
-// ---------------- CASE 6: THE VIVID-RIDE WATCHDOG (the 8-cap gap) ----------------
+// ---------------- CASE 6: THE VIVID-RIDE WATCHDOG (v1.4.37-beta53 re-point
+// (2026-12-19): THE VERDICT-CAP WIDENING (seen<8 -> seen<32) closed the
+// gap this case pinned — the 8-dark + vivid-9th svg now PRESERVES (the
+// beta52 tree rode it, vr=1 — this very case predicted the gap). The
+// watchdog's remaining purpose rides the added OTHER-door corpse: a
+// root-dark-fill svg (rides through the root-paint leg, the verdict
+// never consulted) carrying a vivid child — the watchdog names it) ----------------
 {
   const document = mkDoc();
   const body = el('body', 800, 1800);
@@ -232,17 +244,20 @@ const NAVY = 'rgb(4, 13, 51)';           // #040D33 — the beta32 hamburger ink
   const gap = link(body, el('svg', 20, 20));
   const defs = [];
   for (let i = 0; i < 8; i++) defs.push({ cs: { fill: NAVY } });  // 8 dark children
-  defs.push({ cs: { fill: RED_FILL } });                            // the vivid 9th — beyond the verdict's 8 cap
+  defs.push({ cs: { fill: RED_FILL } });                            // the vivid 9th — inside the widened (32) verdict window now
   mkShapes(gap, defs);
+  const rd = link(body, el('svg', 20, 20));                         // the OTHER-door corpse: root-dark fill
+  rd._cs = { fill: 'rgb(32, 33, 36)' };
+  mkShapes(rd, [{ cs: { fill: RED_FILL } }, { cs: { fill: NAVY } }]);
   const w = { addEventListener: () => {}, removeEventListener: () => {} };
   mk()(w, document, MutationObserver, gcs);
-  t('case 6a: the 8-dark + vivid-9th svg RIDES (the verdict caps at 8 painted children — the gap class)',
-    gap.classList.contains('__boltIC'));
-  t('case 6b: the watchdog counts it (cnt.vr >= 1 — the corpse signature surfaces)',
+  t('case 6a: the 8-dark + vivid-9th svg PRESERVES (v1.4.37-beta53 re-point (2026-12-19): the verdict-cap widening closed the gap — the beta52 tree rode it)',
+    !gap.classList.contains('__boltIC'));
+  t('case 6b: the watchdog still counts the OTHER-door vivid ride (v1.4.37-beta53 re-point (2026-12-19): cnt.vr >= 1 — the root-paint-door corpse surfaces; the verdict never consults that door)',
     ((w.__boltDarkCount || {}).vr || 0) >= 1);
-  t('case 6c: the __boltVR sample names it with the vivid hex',
+  t('case 6c: the __boltVR sample names it with the vivid hex (v1.4.37-beta53 re-point (2026-12-19): on the other-door rider)',
     (w.__boltVR || []).some((x) => String(x).indexOf('sg|#EA4335') >= 0));
-  t('case 6d: the RIDE MARK records the ACTUAL vivid hex (never the inherited gray)',
+  t('case 6d: the RIDE MARK records the ACTUAL vivid hex (v1.4.37-beta53 re-point (2026-12-19): never the inherited gray — on the other-door rider)',
     (w.__boltAU || []).some((x) => String(x).indexOf('sg|#EA4335') >= 0));
 }
 
@@ -359,7 +374,7 @@ STATIC = [
      and "if(c2.fill&&c2.fill!=='none')fp=c2.fill;" in MH),
     ("case 0b: the vivid veto + the __boltVC side-channel ride it",
      "if(viv){try{window.__boltVC=viv;}catch(x){}return false;}" in MH),
-    ("case 0c: childVividHex rides the watchdog (the 16-cap scan)",
+    ("case 0c: childVividHex rides the watchdog (v1.4.37-beta53 re-point (2026-12-19): the 32-cap alignment — the verdict and the watchdog now ride the same bound)",
      "function childVividHex(el){try{" in MH),
     ("case 0d: the root-none leg consults child FILLS BEFORE gray(cs.color) + the cp door",
      "var cdk=childPaintDark(el);" in MH

@@ -2820,12 +2820,35 @@ public class MediaHook {
                 //  the inherited gray. Bounded (8 painted shapes,
                 //  getComputedStyle each). (single-quoted JS only — the
                 //  extractor law)
+                // v1.4.37-beta53 — THE VERDICT-CAP WIDENING (the brain's
+                //  beta53 brief; the owner's 12-19 14:18 log on beta52: the
+                //  favicon STILL rode — vr=1, vividride=svg|inline|sg|#D93025
+                //  — the beta52 vivid-ride watchdog NAMED the exact door
+                //  the verdict's own cap missed; the beta52 handback §6/§8
+                //  + probe case 6a predicted the gap). THE CORPSE: the
+                //  verdict loop stopped at 8 painted children — the red
+                //  play-button is the 9th+ painted child (the mono
+                //  circle/rect shapes first), so the loop never reached it
+                //  -> dark=true -> rode via sg (the 16-cap watchdog found
+                //  it — vr=1). THE LAW: the verdict scan widens 8 -> 32 (>=
+                //  the watchdog's 16, margin for deeper icons; bounded 32
+                //  getComputedStyle reads, root-none SVGs only —
+                //  negligible). The vivid veto already wins after the loop
+                //  (if(viv)return false precedes if(dark)return true), so
+                //  the widened cap alone closes the door: the vivid 9th
+                //  child is now SEEN -> preserved through the cp door with
+                //  the REAL vivid hex. The dark verdict stays sticky (a
+                //  dark child anywhere in the widened window still rides —
+                //  the beta32 hamburger guard); a vivid child beyond the
+                //  32nd painted shape still rides (the honest bound — real
+                //  favicons do not carry 32 painted shapes before the vivid
+                //  part). (single-quoted JS only — the extractor law)
                 + "function childPaintDark(el){try{"
                 + "try{window.__boltVC=null;}catch(x){}"
                 + "var sh=null;try{sh=el.querySelectorAll('path,line,rect,circle,ellipse,polyline,polygon,text');}catch(x){}"
                 + "if(!sh||!sh.length)return null;"
                 + "var seen=0,viv=null,dark=false;"
-                + "for(var i=0;i<sh.length&&seen<8;i++){var c=sh[i];"
+                + "for(var i=0;i<sh.length&&seen<32;i++){var c=sh[i];"
                 + "var fp=null,sp=null;"
                 + "try{var c2=getComputedStyle(c);"
                 + "if(c2.fill&&c2.fill!=='none')fp=c2.fill;"
@@ -2853,11 +2876,21 @@ public class MediaHook {
                 //  segment, and the mark records the ACTUAL vivid hex (the
                 //  sg ride names the vivid paint, never the inherited
                 //  gray). (single-quoted JS only — the extractor law)
+                // v1.4.37-beta53 — THE WATCHDOG ALIGNMENT (the beta53
+                //  brief's optional half, TAKEN): the watchdog scan
+                //  widens 16 -> 32, aligned with the verdict's new cap —
+                //  the watchdog's coverage may never fall BELOW the
+                //  verdict's (the verdict now preserves any svg with a
+                //  vivid child among its first 32 painted children, so the
+                //  rides that remain are doors the verdict never consults
+                //  — the root-paint legs — and there the watchdog is the
+                //  only diag voice; a vivid child beyond its old 16 cap
+                //  under such a riding svg would have gone unnamed).
                 + "function childVividHex(el){try{"
                 + "var sh=null;try{sh=el.querySelectorAll('path,line,rect,circle,ellipse,polyline,polygon,text');}catch(x){}"
                 + "if(!sh||!sh.length)return null;"
                 + "var seen=0;"
-                + "for(var i=0;i<sh.length&&seen<16;i++){var c=sh[i];"
+                + "for(var i=0;i<sh.length&&seen<32;i++){var c=sh[i];"
                 + "var fp=null,sp=null;"
                 + "try{var c2=getComputedStyle(c);"
                 + "if(c2.fill&&c2.fill!=='none')fp=c2.fill;"

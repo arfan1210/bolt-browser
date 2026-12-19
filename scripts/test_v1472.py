@@ -98,8 +98,8 @@ need("var cdk=childPaintDark(el);" in resc,
 
 print("B. THE VIVID-RIDE DIAG (FIX 2 — the watchdog + the census + the reader)")
 need("function childVividHex(el){try{" in MH
-     and "seen<16" in seg(MH, "function childVividHex(el){try{", 900),
-     "the watchdog scan (16 painted children — beyond the verdict's 8 cap)")
+     and "seen<32" in seg(MH, "function childVividHex(el){try{", 900),
+     "the watchdog scan (v1.4.37-beta53 re-point (2026-12-19): the 32-cap alignment — the verdict-cap widening round carried BOTH scans to the same 32 bound; the beta52 pair was 8 verdict / 16 watchdog)")
 mk = seg(MH, "function mark(el,br,hx){try{", 1200)
 need("if((el.tagName||'').toUpperCase()==='SVG'){" in mk
      and "var vh=childVividHex(el);" in mk,
