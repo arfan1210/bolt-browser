@@ -92,7 +92,7 @@ need("markP(el,'cp',hexOf(vch));" in mono,
      "the cp preserve door names the REAL vivid hex (the favicon preserved with its red hex)")
 need("var gc=gray(cs.color);" in mono,
      "the null class alone falls to the inherited gray (the ladder order)")
-resc = seg(MH, "function darkSvgEl", 800)
+resc = seg(MH, "function darkSvgEl", 2400)  # v1.4.37-beta54 re-point (2026-12-19): the window widens — the dated rescue-veto note sits between the function head and the cdk line now
 need("var cdk=childPaintDark(el);" in resc,
      "the rescue's darkSvgEl rides the child-paint read (the parity: dark fills rescue, vivid never rescue-inverts)")
 

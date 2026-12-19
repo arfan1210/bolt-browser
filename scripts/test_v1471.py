@@ -143,7 +143,7 @@ need("function childVividHex(el){try{" in MH
      and "hx=hexOf(vh);cnt.vr++;" in MH
      and "window.__boltVR.push(" in MH,
      "the vivid-ride watchdog rides the mark (vr + __boltVR + the vivid hex)")
-need("var cdk=childPaintDark(el);" in MH.split("function darkSvgEl")[1][:800],
+need("var cdk=childPaintDark(el);" in MH.split("function darkSvgEl")[1][:2400],  # v1.4.37-beta54 re-point (2026-12-19): the window widens — the dated rescue-veto note sits between the function head and the cdk line now
      "the rescue's darkSvgEl rides the child-paint read too")
 
 print("C. THE BEHAVIORAL PROBE (RED on beta50 / GREEN here)")

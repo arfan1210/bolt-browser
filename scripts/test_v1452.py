@@ -146,7 +146,7 @@ need("var cdk=childPaintDark(el);" in MH.split("function monoOf")[1][:2200],  # 
      "monoOf's SVG branch consults the child paints when the root paints nothing")
 need("if(f===null&&s===null){" in MH,
      "the none/none root falls to the child truth")
-need("var cdk=childPaintDark(el);" in MH.split("function darkSvgEl")[1][:700],  # v1.4.37-beta52 re-point (2026-12-19): the rescue rides the child-paint read too
+need("var cdk=childPaintDark(el);" in MH.split("function darkSvgEl")[1][:2400],  # v1.4.37-beta54 re-point (2026-12-19): the window widens — the dated rescue-veto note sits between the function head and the cdk line now
      "the rescue's darkSvgEl rides the same truth")
 need("THE CHILD-HAIRLINE BUMP" in MH,
      "the very-thin half carries its note (the width bump rides child strokes)")

@@ -87,7 +87,7 @@ need("var cdk=childPaintDark(el);" in mono
      and "markP(el,'cp',hexOf(vch));" in mono
      and "var gc=gray(cs.color);" in mono,
      "monoOf's root-none ladder rides unchanged (child paints BEFORE the inherited gray; the cp door names the REAL vivid hex)")
-resc = seg(MH, "function darkSvgEl", 800)
+resc = seg(MH, "function darkSvgEl", 2400)  # v1.4.37-beta54 re-point (2026-12-19): the window widens — the dated rescue-veto note sits between the function head and the cdk line now
 need("var cdk=childPaintDark(el);" in resc,
      "the rescue's darkSvgEl rides the child-paint read (the parity)")
 
