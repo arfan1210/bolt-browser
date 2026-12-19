@@ -4308,3 +4308,104 @@ fixed (DROPPED), color STILL intermittently purple — fix the color.)
 8. HONESTY: the brain owns the beta51 incomplete root + the blind
    autopsy design. The fix is confirmed in code; the vivid-ride diag
    will confirm on device before any claim of closure.
+
+## THE beta52 HANDBACK (2026-12-19 — THE INLINE-SVG CHILD-FILL ROUND: the
+favicon still purple after beta51; the blur DROPPED)
+
+THE OWNER'S FIELD (beta51 live, the 12-19 12:28-12:31 log attached): "I
+am on beta 51. As you can see neither the blurriness or the colour
+issue was fixed. I am dropping the blurriness issue. Fix the colour."
+The log's own signature: every ride svg|inline|sg (zero IMG|dsvg),
+md=0 mp=0 mi=0 — the pixel door CLOSED, a DIFFERENT door riding. THE
+VERDICT ON beta51 (the brain's own honest correction, accepted by the
+hands after live verification): the pixMono SVG-skip was necessary but
+NOT sufficient — the remaining root was monoOf's SVG branch itself:
+root fill=none + stroke=none -> childStrokeDark read child STROKES
+ONLY; the red play-button is a child FILL (no stroke) -> null ->
+gray(cs.color) = the INHERITED gray -> TRUE -> rode F -> PURPLE.
+
+THE ROUND (zai/hands, wip/v1437 chain b1d1f23 P1 + 965b550 P2, tag
+v1.4.37-beta52 at 965b550, released 2026-12-19):
+
+1. FIX 1 — THE CHILD-PAINT LAW: childStrokeDark -> childPaintDark —
+   the child read is FILLS+STROKES with the beta50 saturation bound
+   (a VIVID child paint, spread > 64 -> CONTENT -> PRESERVED through
+   the new cp door with the REAL vivid hex via window.__boltVC; a DARK
+   child paint still rides — the beta32 hamburger guard; a light set
+   preserves — the beta32 stroke-law semantics extended to fills; no
+   painted child -> null -> gray(cs.color)); the shape net widens
+   (ellipse + text); darkSvgEl rides the same read (the rescue parity:
+   dark child fills rescue, vivid children never rescue-invert).
+2. FIX 2 — THE VIVID-RIDE DIAG (the blind-autopsy fix): the sg ride
+   mark records the ACTUAL vivid child paint hex (never the inherited
+   gray) + the VIVID-RIDE watchdog (childVividHex, 16 painted children
+   — beyond the verdict's own 8 cap, the gap class) counts cnt.vr +
+   samples window.__boltVR + the darkAutopsyJs vividride segment — the
+   favicon's door surfaces even under 825 gray-glyph rides (the
+   first-8 cap was blind on beta51). The census/readback tail carries
+   vr= beside mg/md/mp/mi.
+3. FIX 3 — THE CRISP ROLLBACK (the owner DROPPED blur after the
+   beta51 A/B: no crisp gain by the eye, the forced composited layers
+   cost memory on the 3GB RMX2020 at ~100 tabs): the whole __boltCR
+   arm RETIRED across nine sites (the CSS rule, the CR class var,
+   svgMedia, the __boltCRm walk pin, the cr census, the __boltCRE
+   array, the darkSvgCrispJs reader, the BrowserActivity 'dark
+   svgcrisp' line, the check_dark_js entry), each with its dated
+   rollback note; the census cr -> vr across the standing gates.
+4. THE INSTRUMENT: scripts/dark_svg_probe_beta52.py (the node
+   mock-DOM harness with the child-shape mock + the watchdog gap case
+   + the reader unit): RED on the pristine beta51 worktree (21
+   non-vacuous failures — the favicon rode via gray(cs.color), the
+   diag absent, the crisp arm present) / GREEN here (26 behavioral +
+   13 static). The beta49+beta50+beta51 probes GREEN on this tree (the
+   beta51 crisp cases dated re-pointed to the rollback law — the
+   beta50 case-8 precedent). check_dark_js still node-checks the
+   edited monoOf/childPaintDark through darkSmartJs.
+5. GATES: test_v1472 = the ladder rung #113 (A the child-paint law;
+   B the vivid-ride diag; C the crisp rollback's nine absences; D the
+   probes; E the frozen beta41-51 set + the 199/1.4.37-beta52 pins);
+   repin_gates_1472 swept 144 files; the dated re-points: v1452
+   (childPaintDark name + selector + both call sites), v1423/1424/
+   1425/1426/1449/1469/1470 (census cr->vr + readback + v1470 arrays),
+   v1471 section B (the crisp pins -> the rollback law). Robolectric
+   97/0/3 re-verified standalone after the release.
+6. PUBLISHED: SOURCE id 488877376 + RELEASES id 488877487, prerelease
+   true BOTH, /latest stays v1.4.36 on BOTH (re-verified), main
+   UNMOVED (f60b4f0), APK 2,643,892 B md5 1ceb0954..., cert
+   bcd57eb4...8ae4 apksigner-verified BEFORE publish, the LEGACY
+   store password verified FIRST by keytool (the rotated file value
+   STALE — the brief was right), versionCode 199/1.4.37-beta52 read
+   back from INSIDE the APK, anonymous download-back verified BOTH.
+7. THE ROUND'S OWN CORPSES + LESSONS (the honest log): (a) the
+   BrowserActivity crisp rollback over-cut its region by two lines
+   (the inner catch + the postDelayed closer) — the COMPILE LEG caught
+   it BEFORE the push (the beta50 corpse class, standing law; the
+   Kotlin resolver failing on BrowserActivity members was the tell);
+   the region-slice lesson: cut on structural closers, count them;
+   (b) the sandbox recycle ate the toolchain AND the keystore password
+   file — the keytool FIRST law decided the password question in one
+   command (LEGACY the-pre-rotation-value (REDACTED — the literal rides the offline backup only) opens; the rotated value fails);
+   (c) mavenCentral 429s this environment at robolectric-fetch time —
+   the jar re-fetched from the aliyun mirror into /home/z/my-project/
+   robolectric-deps (the build.gradle's own persisted-cache law, the
+   v1.4.26 design paying off); (d) the single-branch clone lacks local
+   main — the release's main-push no-op sync needs `git fetch origin
+   main:main` first (main never moves at a beta).
+8. THE DISAGREEMENTS WITH THE BRIEF (on the record, HANDBACK §6): none
+   material — two extensions in the brief's spirit recorded: the cp
+   door code (the acceptance demanded the red hex in the autopsy; a
+   distinct door is richer diagnostics) and the watchdog's 16-shape
+   scan (the verdict's own 8-cap is the gap the census exists to
+   name). The light-child-fill preserve (vs beta51's inherited-gray
+   ride) is a behavior change on an unguarded class, argued from the
+   beta32 stroke law's own semantics — flagged for the field eye.
+9. THE ACCEPTANCE (the next field log): the YouTube circle RED and
+   STABLE; `dark autopsy ... preserved=svg|inline|cp|#EA4335` present;
+   `dark icons ... vr=0` (any vr>0 names the exact vivid ride the
+   verdict missed — a named corpse, not a silent one); the frozen set
+   unchanged; Save-diagnostics untouched. If purple recurs with vr=0
+   and no cp entry, the door is NEW — the autopsy's ride list + the
+   vividride segment name it on sight.
+10. ROADMAP: beta53 = inversion speed; beta54 = element-picker
+    darkfix; the version-stamp fix rides a diagnostics round. Blur
+    DROPPED (owner) — the crisp arm stays retired.

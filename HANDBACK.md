@@ -1,43 +1,43 @@
-# HANDBACK.md — v1.4.37-beta51 (the brain's review channel)
+# HANDBACK.md — v1.4.37-beta52 (the brain's review channel)
 
-ONE COHERENT BUG (the owner's explicit ask: "the blurriness does get
-annoying but I just noticed that the youtube logo is not red all the
-time, now I am seeing purpleish again. Try to fix both as a same
-solution in next beta." — TWO symptoms, ONE root: SVG media was handled
-as RASTER — pixel-sampled for color (the flaky 24x24 raster read
-overrode the deterministic paint-read -> intermittent PURPLE) and
-filter-rasterized twice (the counter F^-1 under the root F -> blur)).
-No regression may touch beta41-50 (the beta32 navy hamburger, the white
-knockout + dark ink rides, the mono svg glyphs, the cricinfo flags +
-thumbs, the TDS light, the github hold, the rendered viewport, the fs
-pair, the disk layer, the seed reasons, the FB/IG raster split, the
-beta50 paint-read + autopsy). Inversion speed and the element-picker
-stay QUEUED (beta52/beta53 — the roadmap, not this round); the
-version-stamp fix rides a diagnostics round.
+ONE COHERENT BUG (the owner's explicit ask on beta51: "I am on beta 51.
+As you can see neither the blurriness or the colour issue was fixed. I
+am dropping the blurriness issue. Fix the colour." — the COLOR half
+rides this round; the blur DROPPED by the owner — the beta51 crisp
+experiment RETIRES). No regression may touch beta41-51 (the beta32 navy
+hamburger, the white knockout + dark ink rides, the mono svg glyphs,
+the cricinfo flags + thumbs, the TDS light, the github hold, the
+rendered viewport, the fs pair, the disk layer, the seed reasons, the
+FB/IG raster split, the beta50 paint-read + autopsy, the beta51
+vector-first law). Inversion speed and the element-picker stay QUEUED
+(beta53/beta54 — the roadmap, not this round); the version-stamp fix
+rides a diagnostics round.
 
 ## (1) VERSION / IDs
 
-- versionName: **1.4.37-beta51** — versionCode: **198**
-- Release tag `v1.4.37-beta51` at commit **dc37b6c** (the P2b tip: the
-  beta48 seg-window re-point caught by the ladder's own run); the
-  round's chain 98a97d9 (P1 — the vector-first split + the lenient
-  decode + the crisp arm) -> b43d09f (P2 — test_v1471 + repin_gates_1471
-  + the release.sh rung #112 + the version pins + the About + the
-  CHANGELOG) -> dc37b6c (P2b — the v1468 window re-point); the BRAIN's
-  docs-only commits 0eec253 (the beta51 brief) sit below P1.
-- LIVE on BOTH: SOURCE id **488178636**, RELEASES id **488178833**,
-  prerelease=true on BOTH (the beta law); APK **2,642,780 B** md5
-  **f211f2187cb2b59a952a8775c34a84d9**; anonymous download-back
+- versionName: **1.4.37-beta52** — versionCode: **199**
+- Release tag `v1.4.37-beta52` at commit **965b550** (the P2 tip); the
+  round's chain b1d1f23 (P1 — the child-paint law + the vivid-ride diag
+  + the crisp rollback + the beta52 probe + the beta51 probe re-points
+  + check_dark_js) -> 965b550 (P2 — test_v1472 the rung #113 +
+  repin_gates_1472 + the release.sh rung + the version pins + the About
+  + the CHANGELOG); the BRAIN's docs-only commits 57aee7a (the beta52
+  brief) sit below P1.
+- LIVE on BOTH: SOURCE id **488877376**, RELEASES id **488877487**,
+  prerelease=true on BOTH (the beta law); APK **2,643,892 B** md5
+  **1ceb09541d07b51e11d27ad13954b6d3**; anonymous download-back
   verified byte-identical on BOTH (the live-asset md5 match); cert
   **bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938
   ae4** (apksigner-verified BEFORE publish — the pinned key; the store
-  opened with the LEGACY password, keytool-verified first, the CERT
-  fingerprint the invariant); /latest keeps **v1.4.36** on BOTH
-  (re-verified after the publish: SOURCE id 464296160 / RELEASES id
-  464296257); release.sh exited 0 end-to-end (all stages: gates, smoke,
-  build, tag, stage, pubsrc, pubrel); versionCode 198 / versionName
-  1.4.37-beta51 read back from INSIDE the published APK.
-- Gates: the FULL **112-rung** ladder green (test_v1471 is rung #112)
+  opened with the LEGACY password, keytool-verified FIRST — the rotated
+  file value is STALE exactly as the brief said); /latest keeps
+  **v1.4.36** on BOTH (re-verified after the publish: both repos
+  latest=v1.4.36, prerelease=false); main UNMOVED (f60b4f0 — the beta
+  law: main moves only at stable); release.sh exited 0 end-to-end (all
+  stages: gates, smoke, build, tag, stage, pubsrc, pubrel);
+  versionCode 199 / versionName 1.4.37-beta52 read back from INSIDE the
+  published APK (aapt2 badging).
+- Gates: the FULL **113-rung** ladder green (test_v1472 is rung #113)
   + Robolectric **97 tests / 0 failures / 3 honest Assume-skips**
   (testDebugUnitTest exit 0 — re-run standalone after the release, the
   baseline exact).
@@ -46,331 +46,441 @@ version-stamp fix rides a diagnostics round.
 
 The round's first law: verify before editing. Verified, with evidence:
 
-- THE LADDER ORDER: monoOf's IMG half reads `var pm=pixMono(el);` +
-  `if(pm!==null)return pm;` ABOVE the svg-data paint-read branch —
-  exactly the briefed shape (the pixel sample runs FIRST).
-- THE NO-SKIP SAMPLER: pixMono carried NO scheme check — it
-  drawImage-rasterized the SVG-data IMG to a 24x24 canvas, counted
-  saturated pixels (>=8 percent -> colorful else MONO), and CACHED the
-  verdict per-src (`window.__boltPixCache[su]=v`) — the flaky-mono
-  override door, verbatim.
-- THE LOG SIGNATURE: the owner's 12-18 19:49:02.704 sweep reads
-  `mp=231` pixel-mono verdicts on google (the post-site-toggle re-walk)
-  while the preserved list carries only the inline `svg|inline|gv|
-  #0B57D0` entries — the `IMG|dsvg|pr|#EA4335` entry the beta50 log
-  carried was GONE: the YouTube favicon rode the PIXEL door that sweep.
-  The honest nuance (recorded, not a correction): the FIRST sweep
-  (19:46:52.847) reads mp=0 with no pr entry either — the door that
-  first sweep took is not directly evidenced (undecoded-unknown preserve
-  or a walk-state miss); the 19:49:02 sweep is the direct px-ride
-  evidence and matches the owner's "purpleish again" timing.
-- THE BLUR MECHANISM: the preserved svg media keeps the type-selector
-  counter F^-1 (`img,...,svg{filter:contrast(0.9524)
-  hue-rotate(-180deg) invert(1)!important}`) under the root F — the
-  double-raster class, verbatim in darkFallbackCss.
-- THE pixLogo BOUNDARY: pixLogo's remote-.svg wordmark band (65..384,
-  the beta30/31 dailystar law) is a DIFFERENT sampler for a different
-  class — the brief's skip is correctly scoped to data:image/svg alone.
+- THE STROKES-ONLY READ: monoOf's root-none leg read `var
+  cdk=childStrokeDark(el);` with the sampler matching `c2.stroke`
+  ALONE — no fill leg anywhere in the function (grep-verified: the
+  only paint read was `(c2.stroke&&c2.stroke!=='none')?c2.stroke:null`).
+- THE FALLBACK ORDER: the root-none leg fell straight to
+  `var gc=gray(cs.color)` — the INHERITED text color — when the child
+  read answered null, exactly the briefed shape.
+- THE LOG SIGNATURE (the owner's 12-19 12:30:13.032 sweep on
+  www.google.com): every ride `svg|inline|sg` with gray hexes
+  (#656773/#000000/#70757A/#4E5059) + `md=0 mp=0 mi=0` + zero
+  `IMG|dsvg` entries anywhere — the favicon rode the INLINE root-none
+  door via the inherited gray, exactly as the brief claimed (the
+  preserved list carried only the `svg|inline|gv|#0B57D0` Google-G
+  entries — the gv door, root-fill vivid).
+- THE BLIND AUTOPSY: the first-8 ride cap + the sg mark recording
+  hexOf(cs.color) — both blind spots verified in the live reader code
+  (darkAutopsyJs reads only __boltAU/__boltAP; mark() pushed
+  hexOf(cs.color)).
+- THE CRISP ARM: all nine __boltCR sites verified present before the
+  rollback (the CSS rule, the CR var, svgMedia, the walk pin, the cr
+  census, the __boltCRE array, the darkSvgCrispJs reader, the
+  BrowserActivity svgcrisp line, the check_dark_js entry).
 
 ## (3) THE VERBATIM FINAL CODE (extracted from the live file by anchor
 slicing — the beta49 garble class dead by construction)
 
-### 3a. pixMono — THE VECTOR-FIRST SKIP (FIX 1)
+### 3a. childPaintDark — THE CHILD-PAINT LAW (FIX 1)
 
 ```
-                // v1.4.37-beta51 (FIX 1) — THE VECTOR-FIRST SVG LAW (the
-                // brain's beta51 brief; the owner's 12-18 19:46-19:50 log:
-                // the YouTube favicon intermittently PURPLE again — the
-                // 19:49:02 sweep reads mp=231 pixel-mono verdicts on
-                // google and the preserved list LOST IMG|dsvg|pr|#EA4335).
-                // THE CORPSE: monoOf's IMG ladder runs pixMono BEFORE the
-                // svg-data paint-read, and pixMono never skipped SVG — it
-                // drawImage-rasterized the SVG-data IMG to a 24x24 canvas
-                // (>= 8 percent saturated = colorful else MONO) and CACHED
-                // the verdict per-src (__boltPixCache): a flaky raster
-                // sample (transparent padding / currentColor / anti-alias
-                // at 24 px) returned MONO and OVERRIDED the deterministic
-                // paint-read -> the red SVG rode F -> PURPLE; when the
-                // sample read colorful — or null at the budget — the
-                // paint-read preserved it -> RED — the oscillation, one
-                // root: SVG handled as RASTER. THE LAW: the pixel sampler
-                // NEVER touches a VECTOR source — pixMono returns null
-                // BEFORE the cache read (an svg-data src is never sampled,
-                // never cached, never re-decided by pixels); the svg-data
-                // paint-read (svgDataMono — the declared paints) plus the
-                // inline gray() paint law ARE the SVG authority, determin-
-                // istic across walks and states. pixLogo (the remote-.svg
-                // 65..384 wordmark band, the beta30/31 dailystar law) is
-                // a DIFFERENT sampler for a different class — untouched.
-                // (no double quotes in body comments — check_dark_js)
-                + "if(su.indexOf('data:image/svg')===0)return null;"
+                // v1.4.37-beta52 (FIX 1) — THE CHILD-PAINT LAW (the
+                //  brain's beta52 brief; the owner's 12-19 log: the
+                //  favicon STILL intermittently purple on beta51 — mp=0
+                //  md=0 mi=0, every ride svg|inline|sg, so the pixel door
+                //  is CLOSED and this is a DIFFERENT door). THE CORPSE:
+                //  the child read answered STROKES ONLY — a root-none svg
+                //  whose colored paint lives on a child FILL (the
+                //  play-button, stroke=none) read childStrokeDark null and
+                //  fell to gray(cs.color) = the INHERITED text gray ->
+                //  gray TRUE -> rode F -> PURPLE. THE LAW: the child read
+                //  is FILLS+STROKES with the beta50 saturation bound — a
+                //  VIVID child paint (spread > 64, the beta47 colorful-
+                //  never-rides law) answers FALSE (the SVG is CONTENT,
+                //  PRESERVED); a DARK child paint (lum < 0.35, spread
+                //  <= 64) still answers TRUE (the beta32 dark-ink glyph
+                //  rides); a light-inked set answers FALSE (the knockout
+                //  class); no painted child at all answers NULL (the
+                //  caller falls to gray(cs.color)). The vivid verdict
+                //  sets window.__boltVC (the actual vivid paint) so the
+                //  caller marks the preserve with the REAL child hex, not
+                //  the inherited gray. Bounded (8 painted shapes,
+                //  getComputedStyle each). (single-quoted JS only — the
+                //  extractor law)
+                + "function childPaintDark(el){try{"
+                + "try{window.__boltVC=null;}catch(x){}"
+                + "var sh=null;try{sh=el.querySelectorAll('path,line,rect,circle,ellipse,polyline,polygon,text');}catch(x){}"
+                + "if(!sh||!sh.length)return null;"
+                + "var seen=0,viv=null,dark=false;"
+                + "for(var i=0;i<sh.length&&seen<8;i++){var c=sh[i];"
+                + "var fp=null,sp=null;"
+                + "try{var c2=getComputedStyle(c);"
+                + "if(c2.fill&&c2.fill!=='none')fp=c2.fill;"
+                + "if(c2.stroke&&c2.stroke!=='none')sp=c2.stroke;}catch(x){}"
+                + "if(!fp&&!sp)continue;seen++;"
+                + "var ps=[];if(fp)ps.push(fp);if(sp)ps.push(sp);"
+                + "for(var j=0;j<ps.length;j++){var p1=ps[j];"
+                + "var s1=spreadOf(p1);"
+                + "if(s1!==null&&s1>64){if(!viv)viv=p1;continue;}"
+                + "var l1=lumOf(p1);"
+                + "if(l1!==null&&l1<0.35)dark=true;}}"
+                + "if(viv){try{window.__boltVC=viv;}catch(x){}return false;}"
+                + "if(dark)return true;"
+                + "return seen>0?false:null;}catch(e){return null}}"
 ```
 
-### 3b. svgDataMono — THE LENIENT DECODE (FIX 1b, the round's own
-completion: the paint-read must read everything the BROWSER reads)
+### 3b. childVividHex — THE WATCHDOG SCAN (FIX 2's reader half)
 
 ```
-                // v1.4.37-beta51 (P1b) — THE LENIENT DECODE (the beta51
-                // completion the round's own probe caught): the pixel
-                // authority for SVG is retired (pixMono skips svg-data
-                // — the vector-first law), so the paint-read is the ONLY
-                // voice, and beta50's strict atob was STRICTER THAN THE
-                // BROWSER: a payload the BROWSER decodes leniently (the
-                // url-safe alphabet -/_ , embedded whitespace, missing
-                // padding) left the paint-read mute -> the glyph strand-
-                // ed preserved (black-on-black, the faint-glyph class).
-                // THE LAW: clean the base64 BEFORE atob — translate the
-                // url-safe pair, strip every foreign char, drop the
-                // impossible %4===1 tail, pad to the length — the paint-
-                // read now succeeds exactly where the browser does; what
-                // STILL fails is undecodable for the browser too (no
-                // pixels either) and preserves honestly at face value.
-                + "if(hdr.indexOf('base64')>=0){"
-                + "var raw=(''+su.slice(c+1)).replace(/-/g,'+').replace(/_/g,'/');"
-                + "raw=raw.replace(/[^A-Za-z0-9+\\/=]/g,'');"
-                + "var m4=raw.length%4;"
-                + "if(m4===1)raw=raw.slice(0,raw.length-1);"
-                + "m4=raw.length%4;"
-                + "if(m4===2)raw=raw+'==';else if(m4===3)raw=raw+'=';"
-                + "try{pay=atob(raw);}catch(x){return null}}"
+                // v1.4.37-beta52 (FIX 2) — THE VIVID-RIDE WATCHDOG (the
+                //  diag-as-truth half of the child-paint law; the brain's
+                //  blind-autopsy fix): the ride marks record the inherited
+                //  gray under 825 gray-glyph rides and the first-8 autopsy
+                //  cap was BLIND — the favicon's door never surfaced. The
+                //  watchdog re-scans the child paints (to 16 — beyond the
+                //  verdict's 8 cap) at the element's FIRST ride mark: a
+                //  vivid child paint under a RIDING svg is the corpse
+                //  signature — cnt.vr counts it, the first 8 ride into
+                //  window.__boltVR for the darkAutopsyJs vividride
+                //  segment, and the mark records the ACTUAL vivid hex (the
+                //  sg ride names the vivid paint, never the inherited
+                //  gray). (single-quoted JS only — the extractor law)
+                + "function childVividHex(el){try{"
+                + "var sh=null;try{sh=el.querySelectorAll('path,line,rect,circle,ellipse,polyline,polygon,text');}catch(x){}"
+                + "if(!sh||!sh.length)return null;"
+                + "var seen=0;"
+                + "for(var i=0;i<sh.length&&seen<16;i++){var c=sh[i];"
+                + "var fp=null,sp=null;"
+                + "try{var c2=getComputedStyle(c);"
+                + "if(c2.fill&&c2.fill!=='none')fp=c2.fill;"
+                + "if(c2.stroke&&c2.stroke!=='none')sp=c2.stroke;}catch(x){}"
+                + "if(!fp&&!sp)continue;seen++;"
+                + "var ps=[];if(fp)ps.push(fp);if(sp)ps.push(sp);"
+                + "for(var j=0;j<ps.length;j++){var p1=ps[j];"
+                + "var s1=spreadOf(p1);"
+                + "if(s1!==null&&s1>64)return p1;}}"
+                + "return null;}catch(e){return null}}"
 ```
 
-### 3c. svgMedia — THE CRISP SCOPE TEST (FIX 2's gate)
+### 3c. monoOf's root-none leg — THE FILLS-BEFORE-GRAY LADDER + THE cp DOOR
 
 ```
-                // v1.4.37-beta51 (FIX 2) — THE SVG-MEDIA TEST (the crisp
-                // experiment's scope): an IMG whose src is an svg-data URI
-                // or a remote .svg URL, or an inline SVG element — the
-                // vector-rendered media the counter-filter double-raster
-                // softens. Strict on purpose: raster media (png/jpg
-                // favicons, the FB/IG class beta49 fixed) stays OUT of the
-                // crisp arm; riders are OUT too (filter:none already —
-                // they never meet the counter). (single-quoted JS only)
-                + "function svgMedia(el){try{"
-                + "var t=(el.tagName||'').toUpperCase();"
-                + "if(t==='SVG')return true;"
-                + "if(t!=='IMG')return false;"
-                + "var su='';try{su=(el.currentSrc||el.src||'');}catch(x){}"
-                + "if(!su)return false;"
-                + "if(su.indexOf('data:image/svg')===0)return true;"
-                + "var up='';try{up=su.split('?')[0].toLowerCase();}catch(x){}"
-                + "return up.length>4&&up.indexOf('.svg')===up.length-4;"
-                + "}catch(e){return false}}"
+                // v1.4.37-beta52 (FIX 1) — the root-none fallback consults
+                // the child FILLS+STROKES BEFORE gray(cs.color) (the
+                // beta52 law): a vivid child fill PRESERVES through the cp
+                // door (the autopsy names the REAL vivid hex), a dark
+                // child fill/stroke rides, and only the no-painted-child
+                // class falls to the inherited gray.
+                + "var cdk=childPaintDark(el);"
+                + "if(cdk!==null){if(cdk){mark(el,'sg','-');}"
+                + "else{var vch=null;try{vch=window.__boltVC;}catch(x){}"
+                + "if(vch){markP(el,'cp',hexOf(vch));}}"
+                + "return cdk;}"
+                + "var gc=gray(cs.color);"
+                + "if(gc){mark(el,'sg',hexOf(cs.color));}"
+                + "else{markP(el,'gv',hexOf(cs.color));}"
+                + "return gc;}"
 ```
 
-### 3d. THE CLASS VAR + THE CENSUS + THE SAMPLE ARRAY
+### 3d. mark() — THE VIVID-RIDE WATCHDOG (the ride hex + cnt.vr + __boltVR)
 
 ```
-                + "var DK='__boltDK',NI='__boltNI',SV='__boltSV',IC='__boltIC',IF='__boltIF',MC='__boltMC',CR='__boltCR';var n=0;"
-                + "var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,pix:0,svt:0,cvx:0,clip:0,lg:0,mc:0,mcload:0,flg:0,unk:0,dur:0,mg:0,md:0,mp:0,mi:0,cr:0};"
-                + "try{window.__boltAU=[];window.__boltAP=[];window.__boltCRE=[];}catch(x){}"
+                // v1.4.37-beta52 (FIX 2) — THE VIVID-RIDE WATCHDOG: at the
+                // element's FIRST ride mark an SVG ride re-scans its child
+                // paints (to 16 — the verdict's 8 cap is the gap class):
+                // a vivid child paint under a riding svg is the corpse
+                // signature — cnt.vr counts it, the first 8 ride into
+                // __boltVR for the darkAutopsyJs vividride segment, and
+                // the ride mark records the ACTUAL vivid hex (never the
+                // inherited gray). IMG rides skip the scan (no children).
+                + "if((el.tagName||'').toUpperCase()==='SVG'){"
+                + "var vh=childVividHex(el);"
+                + "if(vh!==null){hx=hexOf(vh);cnt.vr++;"
+                + "if(window.__boltVR&&window.__boltVR.length<8)"
+                + "window.__boltVR.push((el.tagName||'?')+'|'+schOf(el)+'|'+br+'|'+hx);}}"
+                + "if(window.__boltAU&&window.__boltAU.length<8)"
+                + "window.__boltAU.push((el.tagName||'?')+'|'+schOf(el)+'|'+br+'|'+(hx||'-'));}}"
 ```
 
-### 3e. darkFallbackCss — THE CRISP CSS RULE (render hints only)
+### 3e. darkSvgEl — THE RESCUE PARITY (dark child fills rescue)
 
 ```
-                // v1.4.37-beta51 (FIX 2) — THE CRISP-SVG EXPERIMENT (the
-                // blur half of the SVG-as-raster root, the brain's beta51
-                // brief): a PRESERVED SVG medium keeps the type-selector
-                // counter F^-1 under the root F — Chromium rasterizes the
-                // vector into a filtered layer, then the root F raster-
-                // izes the page again: a DOUBLE resample of a tiny vector
-                // icon softens it. The walk pins __boltCR on every
-                // PRESERVED svg medium (svgMedia: svg-data IMG, remote
-                // .svg IMG, inline SVG) and THIS rule adds the crisp
-                // knobs — image-rendering (nearest-neighbor scaling on
-                // the resample: -webkit-optimize-contrast the legacy
-                // alias, crisp-edges the standard spelling — the last
-                // valid one wins) + translateZ(0)/will-change (its own
-                // composited layer so the element rasterizes at device
-                // resolution before the filter passes). RENDER HINTS
-                // ONLY — no filter, no color, no !important: the beta51
-                // color law (pixMono skips SVG) cannot regress through
-                // this rule. The dark svgcrisp diag (darkSvgCrispJs)
-                // measures the mechanism — rendered CSS size vs the SVG
-                // intrinsic size vs the device DPR + the computed filter —
-                // and the next log + the owner's eye name whether the
-                // experiment KEEPS or rolls back (the counter-filter is
-                // architectural; the crisp gain is NOT guaranteed).
-                + ".__boltCR{image-rendering:-webkit-optimize-contrast;"
-                + "image-rendering:crisp-edges;will-change:filter;"
-                + "transform:translateZ(0);}"
+                // v1.4.37-beta52 (FIX 1) — the child read is now FILLS+
+                // STROKES (childPaintDark): a DARK child fill also answers
+                // dark (a dark-filled icon the walk missed gets rescued
+                // too) and a VIVID child fill answers NOT-dark (a colorful
+                // svg is never rescue-inverted — the beta47 law).
+                + "if(f===null&&s===null){"
+                + "var cdk=childPaintDark(el);"
+                + "if(cdk!==null)return cdk;}"
 ```
 
-### 3f. THE WALK — THE CRISP MARK (the __boltCR pin)
+### 3f. THE CENSUS + THE ARRAYS (vr replaces cr)
 
 ```
-                // v1.4.37-beta51 (FIX 2) — THE CRISP MARK (the measured
-                // experiment's walk half): every PRESERVED svg medium
-                // (svgMedia: the svg-data IMG, the remote .svg IMG, the
-                // inline SVG that gray-vetoed) keeps the counter F^-1 —
-                // the double-raster blur class; the walk latches __boltCR
-                // (render hints only, the CSS rule above) and counts it
-                // (cnt.cr, once per element through __boltCRm) + records
-                // the first 8 elements into __boltCRE for the darkSvgCrisp
-                // reader (the mechanism's numbers). Riders never reach
-                // this leg (filter:none, no counter, no double raster);
-                // raster media never matches svgMedia.
-                + "try{if(!el.__boltCRm&&svgMedia(el)){el.__boltCRm=1;el.classList.add(CR);cnt.cr++;"
-                + "if(window.__boltCRE&&window.__boltCRE.length<8)window.__boltCRE.push(el);}}catch(x){}"
+                + "var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,pix:0,svt:0,cvx:0,clip:0,lg:0,mc:0,mcload:0,flg:0,unk:0,dur:0,mg:0,md:0,mp:0,mi:0,vr:0};"
+                + "try{window.__boltAU=[];window.__boltAP=[];window.__boltVR=[];}catch(x){}"
 ```
 
-### 3g. THE CENSUS READBACK — the cr tail
+### 3g. THE READBACK TAIL (the vr census beside mg/md/mp/mi)
 
 ```
-                + "+' mg='+(o.mg||0)+' md='+(o.md||0)+' mp='+(o.mp||0)+' mi='+(o.mi||0)+' cr='+(o.cr||0);"
+                + "+' mg='+(o.mg||0)+' md='+(o.md||0)+' mp='+(o.mp||0)+' mi='+(o.mi||0)+' vr='+(o.vr||0);"
 ```
 
-### 3h. darkSvgCrispJs — THE READER (the mechanism numbers)
+### 3h. darkAutopsyJs — THE VIVIDRIDE SEGMENT (the blind-autopsy fix)
 
 ```
-    /** v1.4.37-beta51 — THE SVG-CRISP READER (the measured experiment's
-     *  diag half): the walk pins __boltCR on every PRESERVED svg medium
-     *  and records the first 8 in window.__boltCRE; this reader formats
-     *  each — tag, the RENDERED CSS size, the SVG INTRINSIC size, the
-     *  device DPR, the COMPUTED filter class (ct = the F^-1 counter /
-     *  no = none / own = a site filter) — so the next field log names
-     *  the raster-scale mechanism behind the preserved-SVG blur (CSS
-     *  size vs intrinsic size vs DPR) and the A/B crisp experiment
-     *  (image-rendering + translateZ(0)) gets its numbers. Privacy-safe:
-     *  sizes and classes, never URLs. Empty string when nothing is
-     *  recorded. (single-quoted JS only — the extractor law) */
-    public static String darkSvgCrispJs() {
+    /** v1.4.37-beta50 — THE MONO AUTOPSY READER: darkSmartJs records the
+     *  first 8 mono rides (window.__boltAU) and the first 8 NEW-door
+     *  preserves (window.__boltAP — the gray-veto gv, the svg-data
+     *  paint-read pr and the beta52 child-paint veto cp) as compact
+     *  tag|scheme|branch|hex entries; this reader returns them beside
+     *  the census line so the next field log names the exact door the
+     *  YouTube favicon took (tag, src-scheme, the monoOf branch, the
+     *  paint hex — the brain's own autopsy ask, the diag-as-truth law).
+     *  v1.4.37-beta52 — THE VIVIDRIDE SEGMENT (the blind-autopsy fix):
+     *  the first 8 VIVID rides ride window.__boltVR (a ride whose SVG
+     *  carries a vivid child paint — the corpse signature the first-8
+     *  ride cap hid under 825 gray glyphs; the ride entry itself now
+     *  records the ACTUAL vivid hex, never the inherited gray) and this
+     *  reader appends them as vividride= so the favicon's door surfaces
+     *  in the next log whatever the gray-ride volume; vr=0 in the census
+     *  plus an EMPTY vividride segment is the round's own acceptance.
+     *  Privacy-safe: scheme CLASSES and hex colors, never raw URLs.
+     *  Empty string when nothing recorded. */
+    public static String darkAutopsyJs() {
         return "(function(){try{"
-                + "var E=window.__boltCRE||[];"
-                + "var o=[];"
-                + "for(var i=0;i<E.length&&i<8;i++){var el=E[i];"
-                + "var t='?',w=0,h=0,nw=0,nh=0,dpr=1,fl='?';"
-                + "try{t=(el.tagName||'?');}catch(x){}"
-                + "try{var r=el.getBoundingClientRect();"
-                + "w=Math.round(r.width);h=Math.round(r.height);}catch(x){}"
-                + "try{nw=el.naturalWidth||0;nh=el.naturalHeight||0;}catch(x){}"
-                + "if(!nw){try{nw=parseFloat(el.getAttribute&&el.getAttribute('width'))||0;"
-                + "nh=parseFloat(el.getAttribute&&el.getAttribute('height'))||0;}catch(x){}}"
-                + "try{dpr=window.devicePixelRatio||1;}catch(x){}"
-                + "var dr=Math.round(dpr*100)/100;"
-                + "try{var f=getComputedStyle(el).filter||'none';"
-                + "fl=((''+f).indexOf('invert')>=0)?'ct':((''+f==='none')?'no':'own');}catch(x){}"
-                + "o.push(t+'|'+w+'x'+h+'|'+(nw?nw+'x'+nh:'-')+'|dpr'+dr+'|'+fl);}"
-                + "return o.length?o.join(' '):'';"
+                + "var R=window.__boltAU||[],P=window.__boltAP||[],V=window.__boltVR||[];"
+                + "var f=function(a){var o=[];"
+                + "for(var i=0;i<a.length&&i<8;i++)o.push(a[i]);"
+                + "return o.join(' ');};"
+                + "var r=f(R),p=f(P),v=f(V);"
+                + "return (r||p||v)?('ride='+(r||'-')+' preserved='+(p||'-')"
+                + "+((v)?(' vividride='+v):'')):'';"
                 + "}catch(e){return ''}})()";
     }
 ```
 
-### 3i. BrowserActivity — THE SVGCRISP READBACK LINE
+### 3i. THE CRISP ROLLBACK SITES (the nine retirements, each with its
+dated note — the CSS rule, the walk vars, svgMedia, the walk pin, the
+reader method, the BA line; the census/arrays/tail retirements ride 3f/3g)
 
 ```
-                    // v1.4.37-beta51 — THE SVG-CRISP READBACK (the
-                    // measured-experiment half of the brain's beta51
-                    // brief): the walk pinned __boltCR on the preserved
-                    // SVG media; this line reports each one's rendered
-                    // CSS size vs the SVG intrinsic size vs the device
-                    // DPR plus the computed filter class (ct/no/own) —
-                    // the numbers that confirm the double-raster
-                    // mechanism behind the preserved-SVG blur and
-                    // measure the A/B crisp experiment (image-rendering
-                    // + translateZ(0)) against it.
-                    w.evaluateJavascript(MediaHook.darkSvgCrispJs(), res6 -> {
-                        try {
-                            String a = res6 == null ? "" : res6.replace("\"", "");
-                            if (!a.isEmpty()) {
-                                com.bolt.browser.util.Diag.log(getApplicationContext(),
-                                        "dark svgcrisp " + host + " " + a);
-                            }
-                        } catch (Throwable ignored) {}
-                    });
+                // v1.4.37-beta52 (FIX 3) — THE CRISP ROLLBACK: the
+                //  beta51 crisp CSS rule RETIRES (the whole __boltCR arm —
+                //  image-rendering + will-change:filter + translateZ(0)).
+                //  The owner DROPPED the blur ask after the beta51 A/B:
+                //  no crisp gain by the eye, and the forced composited
+                //  layers cost memory on the 3GB RMX2020 at ~100 tabs.
+                //  The counter-filter F^-1 stays (architectural); the
+                //  preserved-SVG softness is accepted as-is.
+                // v1.4.37-beta52 (FIX 3) — THE CRISP ROLLBACK (the
+                //  owner DROPPED the blur ask; the beta51 A/B measured):
+                //  the whole __boltCR arm RETIRES — the composited layers
+                //  (translateZ(0) + will-change:filter) cost memory on the
+                //  3GB RMX2020 at ~100 tabs and the owner's eye saw NO
+                //  crisp gain; the CR class var, the svgMedia scope test,
+                //  the walk pin, the cr census, the __boltCRE sample, the
+                //  darkSvgCrispJs reader and the 'dark svgcrisp' line all
+                //  go in this round. The color law rides untouched.
+                // v1.4.37-beta52 (FIX 3) — THE CRISP ROLLBACK: svgMedia
+                //  (the beta51 crisp scope test) RETIRES with the whole
+                //  __boltCR arm — the composited-layer cost bought no crisp
+                //  gain (the owner's eye; the 12-19 drop). No behavior rides
+                //  this function after the rollback — the pin is gone.
+                // v1.4.37-beta52 (FIX 3) — THE CRISP ROLLBACK: the
+                //  beta51 __boltCR walk pin RETIRES (the whole measured
+                //  experiment — the owner dropped the blur ask; the
+                //  composited-layer memory cost on the 3GB device bought
+                //  no crisp gain). This block is now empty by design.
+    // v1.4.37-beta52 (FIX 3) — THE CRISP ROLLBACK: the beta51
+    //  darkSvgCrispJs reader RETIRES with the whole __boltCR arm (the
+    //  owner dropped the blur ask; the composited-layer memory cost
+    //  bought no crisp gain). No evaluateJavascript rides this method
+    //  after the rollback; check_dark_js drops it from the standing
+    //  syntax-gate list the same round.
+                    // v1.4.37-beta52 (FIX 3) — THE CRISP ROLLBACK: the
+                    // beta51 'dark svgcrisp' readback line RETIRES with
+                    // the whole __boltCR arm (the owner dropped the blur
+                    // ask after the beta51 A/B — no crisp gain by the
+                    // eye, and the forced composited layers cost memory
+                    // on the 3GB device at ~100 tabs). The autopsy line
+                    // above (now with the vividride segment) remains the
+                    // round's diag channel.
 ```
 
-### 3j. check_dark_js — THE STANDING SYNTAX GATE WIDENS
+### 3j. check_dark_js — THE STANDING SYNTAX GATE (the retired reader
+drops; darkSmartJs still node-checks the edited monoOf/childPaintDark)
 
 ```
-             "darkAutopsyJs",
-             "darkSvgCrispJs"):  # v1.4.37-beta51 — the crisp reader joins
-    # the standing syntax gate (every dark JS method that rides
-    # evaluateJavascript is node-checked — a dead probe never ships twice)
-    
+for name in ("darkProbeJs", "darkSmartJs", "darkClearJs",
+             "styleRemoveJs", "darkCountJs", "darkIsNowJs",
+             "darkVpReadJs", "darkSpaProbeJs", "darkSchemeJs",
+             "darkAutopsyJs"):  # v1.4.37-beta52 — darkSvgCrispJs RETIRES
+    # with the crisp rollback (the owner dropped blur; the method no
+    # longer rides evaluateJavascript); darkSmartJs itself still carries
+    # the edited monoOf/childPaintDark through this standing gate (the
+    # beta52 brief's node-check ask). Every dark JS method that rides
+    # evaluateJavascript is node-checked — a dead probe never ships twice.
+    check(name, extract(name))
 ```
 
-### 3k. The beta50 probe's case-8 re-point (the pixel re-decide
-retired; the no-authority class preserves)
+### 3k. THE DATED RE-POINTS (the beta51 probe's crisp cases + the
+beta32 gate's sampler name; the full re-point set: v1452 name/selector/
+both call sites, v1423/1424/1425/1426/1449/1469/1470 census+readback,
+v1470 arrays, v1471 section B -> the rollback law)
 
 ```
-    // v1.4.37-beta51 re-point (2026-12-18): THE PIXEL AUTHORITY FOR SVG
-    // IS RETIRED (the vector-first law — pixMono skips data:image/svg,
-    // never samples, never caches) — the deferred re-decide of an
-    // UNREADABLE payload (the __boltDV class) can no longer ride through
-    // the raster sample; with the lenient decode what still fails atob is
-    // undecodable for the browser too (no pixels, no paints) and honestly
-    // PRESERVES at face value across every re-pass. The ride-through-
-    // pixels assertion this case pinned was the beta51 corpse itself.
-    t('case 8: unreadable svg-data: STAYS PRESERVED through the deferred re-decide (the beta51 vector-first law — the pixels never speak for SVG)',
-      !fav.classList.contains('__boltIC')
-      && fav.__boltDV === 1
-      && !((fav.src) in (w.__boltPixCache || {})));
+    t('case 8a: NO __boltCR on the preserved svg-data IMG (v1.4.37-beta52 re-point (2026-12-19): the crisp arm rolled back — the owner dropped blur)',
+    ("case 0f: the readback tail carries vr NOT cr (v1.4.37-beta52 re-point (2026-12-19): the vivid-ride census — the beta52 law)",
+need("function childPaintDark(el)" in MH,  # v1.4.37-beta52 re-point (2026-12-19): the child read is FILLS+STROKES (the beta52 child-paint law; the old name retired)
+```
+
+The v1471 section B re-point (the crisp pins -> the rollback law):
+
+```
+print("B. THE CRISP ROLLBACK (v1.4.37-beta52 re-point, 2026-12-19 — the owner DROPPED")
+print("   blur after the beta51 A/B: no crisp gain by the eye, and the forced")
+print("   composited layers cost memory on the 3GB RMX2020 at ~100 tabs)")
+need(".__boltCR{" not in MH and "image-rendering:crisp-edges" not in MH
+     and "transform:translateZ(0);}" not in MH,
+     "the crisp CSS rule is GONE (the whole __boltCR arm retired)")
+need("MC='__boltMC';var n=0;" in MH and "CR='__boltCR'" not in MH,
+     "the CR class var is GONE from the walk's constants")
+need("function svgMedia(el){try{" not in MH,
+     "the svgMedia scope test is GONE (no crisp arm left to scope)")
+need("el.__boltCRm=1" not in MH and "window.__boltCRE" not in MH,
+     "the CR walk pin + the __boltCRE sample are GONE")
+need("mi:0,vr:0};" in MH,
+     "the census carries vr:0 (the vivid-ride count — the beta52 diag half)")
+need("window.__boltVR=[]" in MH,
+     "the __boltVR watchdog sample inits beside the autopsy arrays")
+need("' mi='+(o.mi||0)+' vr='+(o.vr||0);" in MH,
+     "the dark icons readback carries the vr tail (the cr tail retired)")
+need("public static String darkSvgCrispJs" not in MH,
+     "the darkSvgCrispJs reader method is GONE from MediaHook")
+need("MediaHook.darkSvgCrispJs()" not in BA,
+     "the BrowserActivity svgcrisp line is GONE")
+need('"darkSvgCrispJs"' not in rd("scripts/check_dark_js.py"),
+     "check_dark_js drops the retired reader from the standing syntax gate")
+print("B2. THE BETA52 CHILD-PAINT LAW (the color half this gate now pins)")
+need("function childPaintDark(el){try{" in MH
+     and "if(c2.fill&&c2.fill!=='none')fp=c2.fill;" in MH,
+     "the child read is FILLS+STROKES (the root-none fallback consults child fills)")
+need("if(viv){try{window.__boltVC=viv;}catch(x){}return false;}" in MH,
+     "the vivid veto (spread > 64) preserves the SVG (the cp door)")
+need("markP(el,'cp',hexOf(vch));" in MH,
+     "the cp preserve mark carries the REAL vivid hex (the autopsy names it)")
+need("function childVividHex(el){try{" in MH
+     and "hx=hexOf(vh);cnt.vr++;" in MH
+     and "window.__boltVR.push(" in MH,
+     "the vivid-ride watchdog rides the mark (vr + __boltVR + the vivid hex)")
+need("var cdk=childPaintDark(el);" in MH.split("function darkSvgEl")[1][:800],
+     "the rescue's darkSvgEl rides the child-paint read too")
+
+
 ```
 
 ## (4) THE RED->GREEN PROBE OUTPUT
 
-**The instrument: scripts/dark_svg_probe_beta51.py — the node mock-DOM
-harness (the beta50 pattern), extended with the determinism pair (the
-SAME red svg-data under a MONO and a COLORFUL raster context must
-answer the same), the lenient-decode pair (url-safe base64 payloads),
-the pixLogo boundary guard, the crisp arm (the CR pin + the census +
-the array + the reader unit), and the live-JS static checks.**
+**The instrument: scripts/dark_svg_probe_beta52.py — the node mock-DOM
+harness (the beta50/51 pattern), extended with the child-shape mock
+(the svg root's querySelectorAll returns its child shapes with computed
+styles), the watchdog gap case (8 dark children + a vivid 9th — beyond
+the verdict's 8 cap), and the reader unit (the vividride format + the
+empty segment).**
 
-**RED on the pristine beta50 worktree (the v1.4.37-beta50 tag,
+**RED on the pristine beta51 worktree (the v1.4.37-beta51 tag,
 measured live):**
 
 ```
-THE SVG PROBE (darkSmartJs walk + the vector-first law + the crisp arm):
-probe FAIL: case 1: decoded red svg-data + MONO pixel context PRESERVES (the vector-first law; the beta50 tree rode it — PURPLE)
-  probe FAIL: case 2: the pixel cache never samples/caches an svg-data src
-  ok: case 3: the SAME red svg-data with a COLORFUL sample PRESERVES (the pair half — determinism)
-  ok: case 4: the remote-.svg wordmark RIDES through pixLogo (the beta30/31 dailystar law — the skip never over-reaches)
-  ok: case 5: mono svg-data payload RIDES (mono svg-data glyphs still ride — the frozen beta50 law)
-  ok: case 6a: navy stroke svg RIDES (the beta32 guard)
-  ok: case 6b: white knockout svg RIDES
-  ok: case 6c: dark ink svg RIDES
-  ok: case 7a: colorful raster data: undecoded PRESERVES (the beta49 law holds — FB/IG fixed)
-  ok: case 7b: the dur census counts it (the beta49 bucket)
-  probe FAIL: case 8a: the walk pins __boltCR on the preserved svg-data IMG
-  probe FAIL: case 8b: the walk pins __boltCR on the preserved inline svg (the gv door)
-  ok: case 8c: NO __boltCR on the RIDER (filter:none — no double raster)
-  ok: case 8d: NO __boltCR on RASTER media (the FB/IG class stays out of the crisp arm)
-  probe FAIL: case 8e: the cr census counts the crisp marks (latched per element)
-  probe FAIL: case 8f: the __boltCRE sample array carries the elements (<= 8)
-  probe FAIL: case 8g: the preserved list keeps the paint-read door (the beta50 autopsy law intact)
-  probe FAIL: case 8h: the reader formats tag|css|nat|dpr|flt (ct under the counter)
-  probe FAIL: case 8i: the reader names the inline svg with the intrinsic dash (no naturalWidth on SVG)
-  probe FAIL: case 8j: the reader reads the no-filter class (no = none)
-  ok: case 10a: lenient (url-safe) red svg-data NOT IC at the walk (preserved — the strict atob was mute)
-  probe FAIL: case 10a: lenient red svg-data PRESERVES through the deferred re-decide (the lenient decode + the paint-read; the beta50 tree RODE it through the pixel sample — PURPLE)
-  ok: case 10b: lenient mono svg-data RIDES through the lenient paint-read (mono glyphs still ride)
-  probe FAIL: case 10c: the pixel cache never held either lenient svg-data src
-  ok: case 9a: census mg>=1 (the inline paint-law ride survives the round)
-  ok: case 9b: census md>=1 (the svg-data paint-read mono survives — the glyphs still ride)
-  probe FAIL: case 9c: the cr census still counts a preserved svg medium in this mixed doc
-  probe FAIL: case 0a: the crisp CSS rule rides darkFallbackCss (.__boltCR image-rendering)
-  probe FAIL: case 0b: the crisp CSS carries the layer knobs (translateZ(0) + will-change:filter)
-  probe FAIL: case 0c: the BrowserActivity 'dark svgcrisp' readback line rides beside the autopsy
-  probe FAIL: case 0d: pixMono skips svg sources BEFORE the cache read (the vector-first anchor)
-  probe FAIL: case 0e: the walk carries the CR pin law (the __boltCRm latch + cnt.cr)
-  probe FAIL: case 0f: the dark icons readback tail carries the cr census beside mg/md/mp/mi
-PROBE: RED (the legacy law — the beta50 tree rides the flaky SVG sample)
-
+THE SVG PROBE (darkSmartJs walk + the child-paint law + the vivid-ride watchdog):
+probe FAIL: case 1: root-none inline SVG + red child FILL PRESERVES (the child-paint veto; the beta51 tree rode it via gray(cs.color) — PURPLE)
+  probe FAIL: case 2: the cp preserve entry names the REAL vivid hex (the favicon preserved with its red hex)
+  ok: case 2b: no vivid ride in this doc (vr=0 — the acceptance line)
+  ok: case 3: a DARK child fill RIDES (the child-fill ride half — the dark ink still rides)
+  ok: case 4: dark child STROKES ride (the frozen beta32 hamburger guard)
+  probe FAIL: case 5: a light child fill preserves at face value (the knockout class — the beta32 stroke-law semantics, now the fill law too)
+  ok: case 6a: the 8-dark + vivid-9th svg RIDES (the verdict caps at 8 painted children — the gap class)
+  probe FAIL: case 6b: the watchdog counts it (cnt.vr >= 1 — the corpse signature surfaces)
+  probe FAIL: case 6c: the __boltVR sample names it with the vivid hex
+  probe FAIL: case 6d: the RIDE MARK records the ACTUAL vivid hex (never the inherited gray)
+  ok: case 7a: census mg>=1 (the inline paint-law ride survives the round)
+  ok: case 7b: census md>=1 (the svg-data paint-read mono survives — the glyphs still ride)
+  ok: case 8a: navy ROOT-stroke svg rides (the beta32 guard)
+  ok: case 8b: white ROOT-fill knockout rides
+  ok: case 8c: dark ROOT-fill ink rides
+  ok: case 8d: red svg-data IMG PRESERVES (the beta50/51 paint-read law)
+  ok: case 8e: mono svg-data glyph RIDES (the frozen beta50 law)
+  ok: case 8f: colorful raster data: undecoded PRESERVES (the beta49 law holds — FB/IG fixed)
+  ok: case 8g: the dur census counts it (the beta49 bucket)
+  probe FAIL: case 8h: NO __boltCR class anywhere (the crisp arm rolled back)
+  ok: case 11: the pixel cache never samples/caches an svg-data src (the vector-first law rides this round)
+  probe FAIL: case 10a: the reader appends the vividride segment with the vivid hex
+  ok: case 10b: the reader omits the vividride segment when the watchdog never fired
+  probe FAIL: case 0a: childPaintDark rides the walk (the fills+strokes child read)
+  probe FAIL: case 0b: the vivid veto + the __boltVC side-channel ride it
+  probe FAIL: case 0c: childVividHex rides the watchdog (the 16-cap scan)
+  probe FAIL: case 0d: the root-none leg consults child FILLS BEFORE gray(cs.color) + the cp door
+  probe FAIL: case 0e: the mark watchdog counts vr + samples __boltVR + records the vivid hex
+  probe FAIL: case 0f: the census carries vr:0 (the vivid-ride count)
+  probe FAIL: case 0g: the readback tail carries the vr census beside mg/md/mp/mi
+  probe FAIL: case 0h: the autopsy reader carries the vividride segment
+  probe FAIL: case 0i: the crisp CSS rule is GONE (the beta51 experiment retired)
+  probe FAIL: case 0j: the svgMedia scope test + the CR var + the walk pin are GONE
+  probe FAIL: case 0k: the darkSvgCrispJs reader + the BA svgcrisp line are GONE
+  probe FAIL: case 0l: check_dark_js drops darkSvgCrispJs from the standing syntax gate
+  probe FAIL: case 0m: darkSvgEl rides the child-paint read too (the rescue parity)
+PROBE: RED (the beta51 tree rides the root-none child-FILL favicon through the inherited gray)
 ```
 
-The honest read: 19 non-vacuous failures — the COLOR law (case 1: the
-decoded red svg-data with the MONO raster context RODE — THE bug; case
-2: the cache held the svg src; case 10a: the lenient red payload rode
-through the pixel re-decide), the CRISP arm (cases 8a/b/e/f: no CR
-pin/census/array; 8h/i/j: no reader; 0a/0b/0c/0e/0f: no CSS rule, no
-walk pin, no readback line, no readback tail), and the census pair
-(8g: no pr preserve in the flaky-sample doc; 9c: no cr). The
-REGRESSION-GUARD cases (3/4/5/6/7/9a/9b) PASS on BOTH trees — the
-probe proves the blast radius while it proves the fix.
+The honest read: 21 non-vacuous failures — THE BUG (case 1: the
+root-none red child-FILL svg RODE via gray(cs.color); case 2: no cp
+entry), the DIAG (case 6b/6c/6d: no vr census, no __boltVR, no vivid
+ride hex; case 10a: no vividride segment), the LAW (0a-0f: no
+childPaintDark, no veto, no side-channel, no vr census), the CRISP ARM
+(8h/0a/0b/0c/0e/0f: the arm still present — the rollback's own
+RED-half), and case 5 (the light child fill rode via the inherited gray
+on beta51). The REGRESSION-GUARD cases (3/4/7/8a-g/11) PASS on BOTH
+trees — the probe proves the blast radius while it proves the fix.
 
 **GREEN on this tree:**
+
+```
+THE SVG PROBE (darkSmartJs walk + the child-paint law + the vivid-ride watchdog):
+ok: case 1: root-none inline SVG + red child FILL PRESERVES (the child-paint veto; the beta51 tree rode it via gray(cs.color) — PURPLE)
+  ok: case 2: the cp preserve entry names the REAL vivid hex (the favicon preserved with its red hex)
+  ok: case 2b: no vivid ride in this doc (vr=0 — the acceptance line)
+  ok: case 3: a DARK child fill RIDES (the child-fill ride half — the dark ink still rides)
+  ok: case 4: dark child STROKES ride (the frozen beta32 hamburger guard)
+  ok: case 5: a light child fill preserves at face value (the knockout class — the beta32 stroke-law semantics, now the fill law too)
+  ok: case 6a: the 8-dark + vivid-9th svg RIDES (the verdict caps at 8 painted children — the gap class)
+  ok: case 6b: the watchdog counts it (cnt.vr >= 1 — the corpse signature surfaces)
+  ok: case 6c: the __boltVR sample names it with the vivid hex
+  ok: case 6d: the RIDE MARK records the ACTUAL vivid hex (never the inherited gray)
+  ok: case 7a: census mg>=1 (the inline paint-law ride survives the round)
+  ok: case 7b: census md>=1 (the svg-data paint-read mono survives — the glyphs still ride)
+  ok: case 8a: navy ROOT-stroke svg rides (the beta32 guard)
+  ok: case 8b: white ROOT-fill knockout rides
+  ok: case 8c: dark ROOT-fill ink rides
+  ok: case 8d: red svg-data IMG PRESERVES (the beta50/51 paint-read law)
+  ok: case 8e: mono svg-data glyph RIDES (the frozen beta50 law)
+  ok: case 8f: colorful raster data: undecoded PRESERVES (the beta49 law holds — FB/IG fixed)
+  ok: case 8g: the dur census counts it (the beta49 bucket)
+  ok: case 8h: NO __boltCR class anywhere (the crisp arm rolled back)
+  ok: case 11: the pixel cache never samples/caches an svg-data src (the vector-first law rides this round)
+  ok: case 10a: the reader appends the vividride segment with the vivid hex
+  ok: case 10b: the reader omits the vividride segment when the watchdog never fired
+  ok: case 0a: childPaintDark rides the walk (the fills+strokes child read)
+  ok: case 0b: the vivid veto + the __boltVC side-channel ride it
+  ok: case 0c: childVividHex rides the watchdog (the 16-cap scan)
+  ok: case 0d: the root-none leg consults child FILLS BEFORE gray(cs.color) + the cp door
+  ok: case 0e: the mark watchdog counts vr + samples __boltVR + records the vivid hex
+  ok: case 0f: the census carries vr:0 (the vivid-ride count)
+  ok: case 0g: the readback tail carries the vr census beside mg/md/mp/mi
+  ok: case 0h: the autopsy reader carries the vividride segment
+  ok: case 0i: the crisp CSS rule is GONE (the beta51 experiment retired)
+  ok: case 0j: the svgMedia scope test + the CR var + the walk pin are GONE
+  ok: case 0k: the darkSvgCrispJs reader + the BA svgcrisp line are GONE
+  ok: case 0l: check_dark_js drops darkSvgCrispJs from the standing syntax gate
+  ok: case 0m: darkSvgEl rides the child-paint read too (the rescue parity)
+PROBE: GREEN (the beta52 law holds)
+```
+
+**The beta51 probe on THIS tree (the regression chain — the crisp
+cases dated re-pointed to the rollback law):**
 
 ```
 THE SVG PROBE (darkSmartJs walk + the vector-first law + the crisp arm):
@@ -384,35 +494,31 @@ ok: case 1: decoded red svg-data + MONO pixel context PRESERVES (the vector-firs
   ok: case 6c: dark ink svg RIDES
   ok: case 7a: colorful raster data: undecoded PRESERVES (the beta49 law holds — FB/IG fixed)
   ok: case 7b: the dur census counts it (the beta49 bucket)
-  ok: case 8a: the walk pins __boltCR on the preserved svg-data IMG
-  ok: case 8b: the walk pins __boltCR on the preserved inline svg (the gv door)
+  ok: case 8a: NO __boltCR on the preserved svg-data IMG (v1.4.37-beta52 re-point (2026-12-19): the crisp arm rolled back — the owner dropped blur)
+  ok: case 8b: NO __boltCR on the preserved inline svg (the gv door) (v1.4.37-beta52 re-point (2026-12-19): the rollback law)
   ok: case 8c: NO __boltCR on the RIDER (filter:none — no double raster)
   ok: case 8d: NO __boltCR on RASTER media (the FB/IG class stays out of the crisp arm)
-  ok: case 8e: the cr census counts the crisp marks (latched per element)
-  ok: case 8f: the __boltCRE sample array carries the elements (<= 8)
+  ok: case 8e: the cr census is RETIRED (v1.4.37-beta52 re-point (2026-12-19): the crisp rollback — no cr key)
+  ok: case 8f: the __boltCRE sample array is RETIRED (v1.4.37-beta52 re-point (2026-12-19): the crisp rollback — no array)
   ok: case 8g: the preserved list keeps the paint-read door (the beta50 autopsy law intact)
-  ok: case 8h: the reader formats tag|css|nat|dpr|flt (ct under the counter)
-  ok: case 8i: the reader names the inline svg with the intrinsic dash (no naturalWidth on SVG)
-  ok: case 8j: the reader reads the no-filter class (no = none)
+  ok: case 8h: the darkSvgCrispJs reader is RETIRED (the rollback law)
   ok: case 10a: lenient (url-safe) red svg-data NOT IC at the walk (preserved — the strict atob was mute)
   ok: case 10a: lenient red svg-data PRESERVES through the deferred re-decide (the lenient decode + the paint-read; the beta50 tree RODE it through the pixel sample — PURPLE)
   ok: case 10b: lenient mono svg-data RIDES through the lenient paint-read (mono glyphs still ride)
   ok: case 10c: the pixel cache never held either lenient svg-data src
   ok: case 9a: census mg>=1 (the inline paint-law ride survives the round)
   ok: case 9b: census md>=1 (the svg-data paint-read mono survives — the glyphs still ride)
-  ok: case 9c: the cr census still counts a preserved svg medium in this mixed doc
-  ok: case 0a: the crisp CSS rule rides darkFallbackCss (.__boltCR image-rendering)
-  ok: case 0b: the crisp CSS carries the layer knobs (translateZ(0) + will-change:filter)
-  ok: case 0c: the BrowserActivity 'dark svgcrisp' readback line rides beside the autopsy
+  ok: case 9c: the cr census is RETIRED in the mixed doc (v1.4.37-beta52 re-point (2026-12-19): no vivid ride here — the favicon class preserves)
+  ok: case 0a: the crisp CSS rule is GONE (v1.4.37-beta52 re-point (2026-12-19): the crisp arm rolled back)
+  ok: case 0b: the layer knobs are GONE (v1.4.37-beta52 re-point (2026-12-19): the rollback — no composited layers)
+  ok: case 0c: the BrowserActivity 'dark svgcrisp' line is GONE (v1.4.37-beta52 re-point (2026-12-19): the rollback)
   ok: case 0d: pixMono skips svg sources BEFORE the cache read (the vector-first anchor)
-  ok: case 0e: the walk carries the CR pin law (the __boltCRm latch + cnt.cr)
-  ok: case 0f: the dark icons readback tail carries the cr census beside mg/md/mp/mi
+  ok: case 0e: the CR pin law is GONE (v1.4.37-beta52 re-point (2026-12-19): the crisp rollback — no walk pin)
+  ok: case 0f: the readback tail carries vr NOT cr (v1.4.37-beta52 re-point (2026-12-19): the vivid-ride census — the beta52 law)
 PROBE: GREEN (the beta51 law holds)
-
 ```
 
-**The beta50 probe on THIS tree (the regression chain — case 8
-re-pointed with the dated note):**
+**The beta50 probe on THIS tree (the paint-read + gray law hold):**
 
 ```
 THE LOGO PROBE (darkSmartJs walk + the paint-read + the gray law):
@@ -442,7 +548,6 @@ ok: case 1: red svg INLINE PRESERVES (the gray saturation bound; the beta49 tree
   ok: case 12d: gray(#040D33) TRUE (the TDS navy still rides)
   ok: case 12e: gray(#FFFFFF) TRUE and gray(#202124) TRUE (white knockout + dark ink ride)
 PROBE: GREEN (the beta50 law holds)
-
 ```
 
 **The beta49 probe on THIS tree (FB/IG hold):**
@@ -462,123 +567,82 @@ ok: case 1: colorful raster data: undecoded PRESERVES (no IC — the beta49 fix;
   ok: case 6: the sampler actually sampled at the 1s sweep (pix= the sweep's own count — the readback moment)
   ok: case 6: the ride SURVIVES the 3s sweep (the IC latch — no churn)
 PROBE: GREEN (the beta49 law holds)
-
 ```
 
 ## (5) THE ACCEPTANCE + THE PROVING DIAG LINES (the owner's device
 re-test list)
 
 **GOOGLE SEARCH RESULTS:** the YouTube circle RED and STABLE across
-refresh/SPA/toggle — the color decision is now DETERMINISTIC (the pixel
-sampler never touches an svg-data src; the paint-read reads the
-declared paints every walk). The census line's mp bucket should COLLAPSE
-on google (the 19:49:02-class sweeps read mp=231 — svg-data srcs can
-no longer answer through pixels; only http/raster srcs still sample)
-while md carries the mono svg-data glyphs that ride. The AUTOPSY line
-keeps naming the doors: the fix reads as the preserved entry
-`IMG|dsvg|pr|#EA4335` (or `SVG|inline|gv|#FF0000`) PRESENT AND STABLE
-across sweeps — any purple recurrence with a pr entry present is a NEW
-corpse's address; a ride entry with the red hex names the exact door.
+refresh/SPA/toggle — the favicon's decision is now DETERMINISTIC at
+the CHILD-PAINT layer (the root-none leg consults child fills+strokes
+with the same saturation bound as gray() before the inherited gray;
+a vivid child fill vetoes the ride through the cp door). THE PROVING
+LINES:
 
-**THE CRISP EXPERIMENT (the measured A/B):** the `dark svgcrisp <host>`
-line rides beside the census/autopsy lines and reports the first 8
-preserved svg media as `tag|css WxH|nat WxH|dpr D|flt ct/no/own` — e.g.
-`IMG|24x24|512x512|dpr2.75|ct` names the raster-scale mechanism (a
-512-intrinsic vector rendered at 24 CSS px on a 2.75-DPR screen under
-the counter filter). The `cr=N` census tail counts the crisp marks.
-THE HONEST EXPECTATION: the counter-filter is architectural — the
-crisp gain (image-rendering + translateZ(0)) is NOT guaranteed; the
-owner's eye + these numbers decide KEEP vs ROLLBACK next round. If the
-blur persists with cr=N present and nat >> css, the mechanism is
-confirmed and the rollback candidate is the counter itself.
+- `dark autopsy <host> preserved=svg|inline|cp|#EA4335` — the
+  favicon's own door, named with its red hex (the child-paint veto);
+  any recurrence of purple with this entry present is a NEW corpse's
+  address.
+- `dark icons <host> ... vr=N` — the vivid-ride census (THE acceptance
+  line): N=0 with the favicon preserved is the round's own proof;
+  N>0 names the exact vivid-child ride the verdict missed (the
+  watchdog catches the 8-cap gap class — a corpse NAMED, not silent).
+- `dark autopsy <host> ... vividride=svg|inline|sg|#<hex>` — the
+  vivid-ride sample: the favicon's door surfaces even under 825
+  gray-glyph rides (the first-8 cap was blind on beta51).
+- The census line's mp/md/mi buckets should read 0 on google svg rides
+  (the pixel door closed in beta51); mg carries the gray UI glyphs.
 
-**UNCHANGED (the frozen set):** the beta32 navy hamburger rides; white
-knockout + dark ink ride; mono svg glyphs ride (md carries them); the
-FB/IG raster split holds (the beta49 probe GREEN); cricinfo
-force-hold + flags at face value (flg/unk); TDS light-under-dark-UI;
-the dhakatribune thumbs (mc/mcl) AND the dailystar remote-.svg wordmark
-(the lg census — pixLogo untouched); github native hold (vp=);
-youtube/freebuff/anikoto native-site + no seed line ever again (the
-disk layer); fullscreen true colors (the fs pair); no white pre-load
-flash (the seed reasons); the vp tail on every decision line; the audit
-family; Save-diagnostics (.txt) — all byte-untouched this round (the
-frozen pins in the ladder re-verified green).
+**THE CRISP ROLLBACK:** no `dark svgcrisp` line anymore (retired with
+the whole __boltCR arm — the owner dropped blur; the composited-layer
+memory cost is gone with it). The preserved-SVG softness is accepted
+as-is — the counter-filter stays architectural.
 
-## (6) THE ROUND'S DISAGREEMENTS WITH THE BRAIN (evidence on the record)
+**THE FROZEN SET:** navy/mono glyphs/FB/IG/flags/thumbs/TDS/github/
+the fs pair/the disk layer/the seed reasons/the vp tail — byte-untouched
+(the gate's section E + the beta49/50/51 probes GREEN).
 
-1. **No diagnosis correction — the brief held on every point** (the
-   ladder order verbatim, the no-skip sampler verbatim, mp=231 + the
-   lost pr entry re-read from the owner's log, the counter-filter blur
-   mechanism verbatim in darkFallbackCss). Recorded because the beta48
-   precedent demands the check.
-2. **THE UNFORESEEN STRAND — the brief retired the pixel authority but
-   did not re-resolve the __boltDV unreadable class** (its beta50 law
-   was "an unreadable payload rides via the deferred re-decide" — a
-   path that existed ONLY through the pixel sampler this round killed).
-   The beta50 probe's case 8 caught it live (the regression chain red
-   before any push). THE LANDED COMPLETION: THE LENIENT DECODE — the
-   paint-read cleans the base64 before atob (url-safe pair, foreign
-   chars, the %4===1 tail, padding) so it reads everything the BROWSER
-   reads; what still fails is undecodable for the browser too (no
-   pixels, no paints) and preserves honestly at face value. The beta50
-   probe's case 8 carries the dated re-point asserting exactly that.
-   This is a disagreement-with-evidence in the beta48 sense: the brief
-   alone, applied verbatim, would have shipped a regression the
-   standing regression chain caught.
-3. **The first-sweep nuance named honestly (not a correction):** the
-   19:46:52.847 sweep reads mp=0 with no pr entry — the door that
-   sweep took is not directly evidenced (the 19:49:02.704 sweep with
-   mp=231 is the direct px-ride evidence). The brain's root reading
-   stands; the log's first sweep simply does not contradict it.
-4. **The crisp arm's scope went ONE step beyond the brief's wording:**
-   "preserved SVG media" landed as svgMedia = svg-data IMG + remote
-   .svg IMG + inline SVG (the remote-.svg class suffers the same
-   double-raster under the counter; riders and raster media stay out).
-   Wider than "SVG-data IMG" but strictly within "preserved SVG media"
-   — and the FB/IG raster class is provably out (the probe's case 8d).
+## (6) THE DISAGREEMENTS + THE UNFORESEEN (on the record)
 
-## (7) THE ROUND'S OWN PIPELINE CORPSES (fixed live, the standing pattern)
+- NO correction to the brief: the root, the fix law, the diag law and
+  the rollback all verified against the live tree before editing, and
+  all landed as briefed.
+- TWO EXTENSIONS the brief did not name, both in its spirit, recorded
+  for the review: (a) the **cp preserve door** — the brief said "a
+  vivid child fill PRESERVES" but named no branch code; the acceptance
+  demanded "the autopsy names the favicon preserved with its red hex",
+  so the preserve markP carries its own door code cp with the REAL
+  vivid hex (a distinct door is richer diagnostics — the round's
+  diag-as-truth law); (b) the **watchdog's 16-shape scan** — the brief
+  named the vr census; the verdict's own 8-cap is the gap the census
+  exists to name (a vivid 9th child rides unseen), so childVividHex
+  scans to 16 — the diag is WIDER than the verdict by design.
+- THE HONEST NUANCE: the light-child-fill class (a white root-none
+  child fill) now PRESERVES at face value where beta51 rode it via the
+  inherited gray — the beta32 stroke law's OWN semantics (light strokes
+  already preserved) extended to fills by symmetry; the white
+  KNOCKOUT frozen guard (root fill=white) rides unchanged through the
+  f-leg. Recorded because it is a behavior change on an unguarded
+  class, argued from the standing law.
+- THE round's own corpse, caught by the compile leg BEFORE the push
+  (the beta50 corpse class, standing law): the BrowserActivity crisp
+  rollback over-cut its region by two lines (the postDelayed
+  closer `}, 2500);` + the inner catch) — the Kotlin half failed to
+  resolve BrowserActivity members; the repair restored the closers
+  verbatim and the compile leg went green. The region-slice helper
+  (count==1 anchors) now carries the lesson: cut on structural
+  closers, count them in the region.
+- THE ENVIRONMENT (the recycle): the toolchain rebuilt from
+  setup_toolchain.sh; the LEGACY keystore password verified FIRST
+  (the pre-rotation value from the offline backup OPENS the store; the rotated file value FAILS — the brief
+  was right); the stale gradle transforms + the robolectric cache
+  rebuilt (mavenCentral 429s this sandbox — the jar re-fetched from
+  the aliyun mirror into /home/z/my-project/robolectric-deps, the
+  build.gradle's own persisted-cache law); the local main re-fetched
+  so the release's main-push no-op sync holds (main UNMOVED at
+  f60b4f0).
 
-(a) **THE \/ WRITE-ARTIFACT (the beta50 corpse class, caught AGAIN by
-the compile leg before the push):** the lenient-decode line landed with
-`\/` written as `\/`-intended but as a raw `\/` in the JAVA literal —
-javac rejected `\/` as an illegal escape; the compile-before-push law
-(the beta50 handback's own env lesson) caught it at the compile
-pre-fetch, fixed to `\\` in the Java literal (renders `\/` in the JS).
-(b) **THE SEG-WINDOW CORPSE (the beta50 class, caught by the ladder
-itself):** the crisp-CSS insertion inside darkFallbackCss pushed the
-fullscreen-family rules to offset 18135 — past test_v1468's 17600-char
-seg window; the release run DIED at the beta48 rung (the ladder doing
-its job), the window re-pointed 17600->21000 with a dated note, and
-v1464's window re-checked safe (offset 10522/14000). (c) **The probe
-fixture honesty:** the beta51 probe's own case 9c initially asserted
-cr>=1 in a doc with NO preserved svg medium — the vacuous-fixture
-class; fixed by adding a preserved inline svg to the case-9 doc + a
-static readback-tail pin (0f). (d) **The ASK_THE_OWNER corpse
-pre-empted:** the real legacy password rode local.properties BEFORE
-the first push (the beta50 env lesson), keytool-verified first; the
-secret gate stayed CLEAN through every push. (e) The stale
-transforms/workerMain cleared proactively per the recycled-sandbox
-recipe; no mid-build cache failure this round.
-(f) **THE COUNT-PRECISION note (honesty over the pushed history):** the
-  pushed P1/P2 commit messages read "18 non-vacuous failures / 34
-  assertions" — the measured truth, re-counted from the committed RED
-  evidence, is **19** non-vacuous FAILs and **32** GREEN assertions
-  (32 ok lines + the verdict); the CHANGELOG and this handback carry the
-  exact counts. The pushed commit messages stay as history (no amend of
-  pushed commits — the standing law); this note is the correction of
-  record.
+## (7) THE ROADMAP (queued — DO NOT TAKE in the next round)
 
-
-## (8) THE ROADMAP (the one-bug law)
-
-- **beta52 = inversion speed** (the re-decide latency: the ~1s/~3s
-  re-passes — the deferred queue's speed class).
-- **beta53 = element-picker darkfix** (the manual exclusion picker).
-- **The version-stamp fix rides a diagnostics round** (per-export
-  VERSION_NAME + versionCode header in Diag.java — the beta50 defect
-  remains QUEUED, unchanged this round).
-- **THE CRISP A/B READ-BACK rides the next field log** (the
-  `dark svgcrisp` lines + the cr census + the owner's eye: KEEP or
-  ROLLBACK the image-rendering/translateZ arm; if kept, the counter
-  stays architectural).
+beta53 = inversion speed; beta54 = element-picker darkfix; the
+version-stamp fix rides a diagnostics round. Blur DROPPED (the owner).
