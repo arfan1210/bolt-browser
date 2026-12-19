@@ -4409,3 +4409,109 @@ v1.4.37-beta52 at 965b550, released 2026-12-19):
 10. ROADMAP: beta53 = inversion speed; beta54 = element-picker
     darkfix; the version-stamp fix rides a diagnostics round. Blur
     DROPPED (owner) — the crisp arm stays retired.
+
+
+## beta53 BRIEF — 2026-12-19 (the brain's, carried by the HANDS round
+prompt — the brain's tool budget ran out before the MAINTAINER push;
+quoted from the prompt)
+
+(A Qwen/BRAIN brief, carried in the zai round prompt. STATE: beta52
+(vc199) live on BOTH; /latest v1.4.36 (150). NOTE: this brief is not
+in MAINTAINER.md from the brain — the hands appended it at landing.)
+
+1. ONE COHERENT BUG (beta53): the YouTube favicon STILL rides (purple).
+   The beta52 vivid-ride watchdog NAMED it: the 12-19 14:18 log reads
+   vr=1 and vividride=svg|inline|sg|#D93025 (Google red, vivid). ROOT:
+   childPaintDark's verdict loop caps at seen<8 painted children; the
+   red play-button is the 9th+ painted child (mono circle/rect shapes
+   first), so the loop never reaches it -> dark=true -> rides via sg.
+   The watchdog childVividHex scans seen<16 and finds it. The beta52
+   handback §6/§8 + probe case 6a predicted exactly this 8-cap gap.
+
+2. FIX: widen childPaintDark's verdict scan from seen<8 to seen<32 (>=
+   the watchdog's 16; margin for deeper icons). The vivid veto already
+   wins after the loop (if(viv)return false; if(dark)return true;), so
+   widening the cap is sufficient — the vivid 9th child is now seen ->
+   preserve via cp. Optionally align childVividHex to the same bound.
+   Perf: bounded 32 getComputedStyle reads, only on root-none SVGs —
+   negligible.
+
+3. REGRESSION GUARDS (frozen beta41-52): navy hamburger #040D33 (within
+   the first 8) still rides; dark mono child fill/stroke rides; white
+   knockout + dark ink ride; vivid child fill preserves; FB/IG hold;
+   mono svg-data glyphs ride; pixMono SVG-skip + paint-read + gray
+   bound stay; cricinfo flags/thumbs, TDS, github, fs pair, disk
+   layer, seed reasons, vp tail untouched; beta49/50/51/52 probes
+   GREEN.
+
+4. INSTRUMENT: scripts/dark_svg_probe_beta53.py (node mock-DOM): RED on
+   beta52 (the 8-dark + vivid-9th inline SVG rides, vr=1), GREEN here
+   (the widened verdict preserves it, vr=0, cp names #D93025).
+   check_dark_js node-checks edited childPaintDark. Gate test_v1473 =
+   rung #114 + frozen set. Robolectric 97/0/3.
+
+5. VERSION 1.4.37-beta53 / versionCode 200. CHANGELOG commit FIRST,
+   then release.sh full ladder exit 0. SIGN/publish laws verbatim
+   (LEGACY password; cert pin bcd57eb4…8ae4; DUAL publish SOURCE then
+   RELEASES, prerelease=true BOTH; /latest keeps 150).
+
+6. ACCEPTANCE (device): YouTube circle RED and STABLE across refresh/
+   SPA/toggle; dark icons vr=0; autopsy preserved=svg|inline|cp|
+   #D93025 (or #EA4335) present and stable; navy/mono glyphs/FB/IG/
+   frozen set unchanged; Save-diagnostics untouched.
+
+7. QUEUED — DO NOT TAKE: beta54 = inversion speed; beta55 = element-
+   picker; version-stamp fix rides a diagnostics round. Blur DROPPED
+   (owner).
+
+## THE beta53 HANDBACK (2026-12-19 — THE VERDICT-CAP WIDENING ROUND:
+the favicon still purple — the verdict stopped at eight painted
+children; vc200)
+
+The hands' narrative (HANDBACK.md at the repo root carries the full
+seven-section handback; the field-reconciliation table rides
+CHANGELOG.md):
+
+- THE CHAIN: P1 bc200a1 (the verdict scan seen<8 -> seen<32 + the
+  watchdog alignment 16 -> 32, each with its dated note + the beta53
+  probe + the dated re-points: test_v1472's watchdog pin + the beta52
+  probe's case-6 gap block -> the new law with the OTHER-door rider +
+  case-0c + the docstring note) -> P2 f1f3f40 (test_v1473 the rung
+  #114 + repin_gates_1473 (144 files, idempotence verified) + the
+  release.sh rung #114 + the version pins 200/1.4.37-beta53 + the
+  About entry at [0] + the CHANGELOG section) -> P2b cb5bd30 (the
+  v1390 band join). The tag v1.4.37-beta53 at cb5bd30.
+- THE DIAGNOSIS: verified live before the edit — the verdict loop
+  seen<8 (single-hit grep) + the watchdog seen<16; the owner's 12-19
+  14:18 log (vr=1 + vividride=svg|inline|sg|#D93025 + all rides
+  svg|inline|sg + mg=1981 md=0 mp=0 mi=0); NO correction to the brief.
+- THE FIX + THE OPTIONAL HALF TAKEN WITH EVIDENCE: the widening landed
+  verbatim; childVividHex ALIGNED to the same 32 bound (probe case 6e
+  is the argument: a vivid 17th painted child under a root-paint-door
+  ride was BLIND at the old 16-cap — the watchdog's coverage may never
+  fall below the verdict's). THE HONEST BOUND: a vivid child beyond the
+  32nd painted shape still rides (probe case 1e pins the class; real
+  favicons do not carry 32 painted shapes before the vivid part).
+- THE ROUND'S OWN CORPSE (the ladder's own catch, BEFORE any build/
+  tag/publish — the beta51 P2b precedent dc37b6c's class): test_v1390
+  pins the versionCode band as a REGEX and the 200s decade crossed for
+  the first time (no alternative matched 200; the beta43/beta33/beta23
+  comment chain joins the 200s at beta53). LESSON: the standing repin
+  sweep re-points LITERAL pins; a versionCode DECADE crossing needs the
+  one band join — check it every ten versionCodes.
+- THE PUBLISH: SOURCE id 488930914 + RELEASES id 488931034,
+  prerelease=true BOTH, APK 2,644,696 B md5 b1e485bad556438975c811bd
+  dbc49fa1, anonymous download-back verified on BOTH, /latest keeps
+  v1.4.36 on BOTH (re-verified), main UNMOVED (f60b4f0), cert
+  bcd57eb4…8ae4 apksigner-verified BEFORE publish, the LEGACY password
+  (keytool-verified FIRST), versionCode 200 read back from INSIDE the
+  published APK; the FULL 114-rung ladder green + Robolectric 97/0/3;
+  release.sh exit 0 end-to-end.
+- THE NEXT FIELD READ (the acceptance list): the YouTube circle RED and
+  STABLE; the autopsy preserved=svg|inline|cp|#D93025 (or #EA4335)
+  present and stable; dark icons vr=0 on the google sweeps (a nonzero
+  vr now names an OTHER-door corpse — a root-paint-door ride carrying a
+  vivid child); the vividride segment empty; the frozen set unchanged.
+- ROADMAP: beta54 = inversion speed; beta55 = element-picker; the
+  version-stamp fix rides a diagnostics round. Blur DROPPED (owner) —
+  the crisp arm stays retired.

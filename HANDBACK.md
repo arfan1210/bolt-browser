@@ -1,78 +1,82 @@
-# HANDBACK.md — v1.4.37-beta52 (the brain's review channel)
+# HANDBACK.md — v1.4.37-beta53 (the brain's review channel)
 
-ONE COHERENT BUG (the owner's explicit ask on beta51: "I am on beta 51.
-As you can see neither the blurriness or the colour issue was fixed. I
-am dropping the blurriness issue. Fix the colour." — the COLOR half
-rides this round; the blur DROPPED by the owner — the beta51 crisp
-experiment RETIRES). No regression may touch beta41-51 (the beta32 navy
-hamburger, the white knockout + dark ink rides, the mono svg glyphs,
-the cricinfo flags + thumbs, the TDS light, the github hold, the
-rendered viewport, the fs pair, the disk layer, the seed reasons, the
-FB/IG raster split, the beta50 paint-read + autopsy, the beta51
-vector-first law). Inversion speed and the element-picker stay QUEUED
-(beta53/beta54 — the roadmap, not this round); the version-stamp fix
-rides a diagnostics round.
+ONE COHERENT BUG (the owner's explicit ask on beta52, with the 12-19
+14:18 log attached: "I am using beta 52. The youtube icon in google
+search is still off-colour." — the beta52 vivid-ride watchdog had NAMED
+the remaining door: vr=1 + vividride=svg|inline|sg|#D93025, Google
+red, vivid, riding as svg|inline|sg; the beta52 handback §6/§8 + probe
+case 6a predicted exactly this 8-cap gap). The fix is ONE line of law —
+the verdict scan widens 8 -> 32 painted children — plus the watchdog
+alignment the same bound. No regression may touch beta41-52 (the frozen
+set below). Inversion speed and the element-picker stay QUEUED (beta54/
+beta55 — the roadmap, not this round); the version-stamp fix rides a
+diagnostics round. Blur DROPPED (owner). NOTE: the brain's beta53 brief
+did NOT reach MAINTAINER.md this round (the brain's tool budget ran out
+before the push) — THIS round's prompt was the brief, and the MAINTAINER
+entry for it rides this round's P3.
 
 ## (1) VERSION / IDs
 
-- versionName: **1.4.37-beta52** — versionCode: **199**
-- Release tag `v1.4.37-beta52` at commit **965b550** (the P2 tip); the
-  round's chain b1d1f23 (P1 — the child-paint law + the vivid-ride diag
-  + the crisp rollback + the beta52 probe + the beta51 probe re-points
-  + check_dark_js) -> 965b550 (P2 — test_v1472 the rung #113 +
-  repin_gates_1472 + the release.sh rung + the version pins + the About
-  + the CHANGELOG); the BRAIN's docs-only commits 57aee7a (the beta52
-  brief) sit below P1.
-- LIVE on BOTH: SOURCE id **488877376**, RELEASES id **488877487**,
-  prerelease=true on BOTH (the beta law); APK **2,643,892 B** md5
-  **1ceb09541d07b51e11d27ad13954b6d3**; anonymous download-back
-  verified byte-identical on BOTH (the live-asset md5 match); cert
+- versionName: **1.4.37-beta53** — versionCode: **200**
+- Release tag `v1.4.37-beta53` at commit **cb5bd30** (the P2b tip); the
+  round's chain bc200a1 (P1 — the verdict-cap widening seen<8 -> seen<32
+  + the watchdog alignment 16 -> 32 + the beta53 probe + the dated
+  re-points: test_v1472's watchdog pin + the beta52 probe's case-6 gap
+  block + case-0c + the docstring note) -> f1f3f40 (P2 — test_v1473 the
+  rung #114 + repin_gates_1473 (144 files, idempotence verified) + the
+  release.sh rung #114 + the version pins + the About entry + the
+  CHANGELOG section) -> cb5bd30 (P2b — the v1390 band join, the ladder's
+  own catch: the 200s decade crossed and the one regex-band gate missed
+  it; the beta51 P2b precedent).
+- LIVE on BOTH: SOURCE id **488930914**, RELEASES id **488931034**,
+  prerelease=true on BOTH (the beta law); APK **2,644,696 B** md5
+  **b1e485bad556438975c811bddbc49fa1**; anonymous download-back verified
+  byte-identical on BOTH (the live-asset md5 match); cert
   **bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938
   ae4** (apksigner-verified BEFORE publish — the pinned key; the store
   opened with the LEGACY password, keytool-verified FIRST — the rotated
-  file value is STALE exactly as the brief said); /latest keeps
-  **v1.4.36** on BOTH (re-verified after the publish: both repos
-  latest=v1.4.36, prerelease=false); main UNMOVED (f60b4f0 — the beta
-  law: main moves only at stable); release.sh exited 0 end-to-end (all
-  stages: gates, smoke, build, tag, stage, pubsrc, pubrel);
-  versionCode 199 / versionName 1.4.37-beta52 read back from INSIDE the
-  published APK (aapt2 badging).
-- Gates: the FULL **113-rung** ladder green (test_v1472 is rung #113)
-  + Robolectric **97 tests / 0 failures / 3 honest Assume-skips**
-  (testDebugUnitTest exit 0 — re-run standalone after the release, the
-  baseline exact).
+  file value stays STALE, the beta52 verdict unchanged); /latest keeps
+  **v1.4.36** on BOTH (re-verified after the publish: the LIVE check
+  printed "stays on v1.4.36" for RELEASES /latest; main UNMOVED at
+  f60b4f0); release.sh exited 0 end-to-end (gates -> smoke -> build ->
+  tag -> stage -> pubsrc -> pubrel -> live verify); versionCode 200 /
+  versionName 1.4.37-beta53 read back from INSIDE the published APK
+  (aapt2 badging).
+- Gates: the FULL **114-rung** ladder green (test_v1473 is rung #114)
+  + Robolectric **97 tests / 0 failures / 3 honest Assume-skips** (the
+  baseline exact, read from the run's own result XMLs).
 
 ## (2) THE DIAGNOSIS VERIFIED AGAINST THE LIVE TREE
 
 The round's first law: verify before editing. Verified, with evidence:
 
-- THE STROKES-ONLY READ: monoOf's root-none leg read `var
-  cdk=childStrokeDark(el);` with the sampler matching `c2.stroke`
-  ALONE — no fill leg anywhere in the function (grep-verified: the
-  only paint read was `(c2.stroke&&c2.stroke!=='none')?c2.stroke:null`).
-- THE FALLBACK ORDER: the root-none leg fell straight to
-  `var gc=gray(cs.color)` — the INHERITED text color — when the child
-  read answered null, exactly the briefed shape.
-- THE LOG SIGNATURE (the owner's 12-19 12:30:13.032 sweep on
-  www.google.com): every ride `svg|inline|sg` with gray hexes
-  (#656773/#000000/#70757A/#4E5059) + `md=0 mp=0 mi=0` + zero
-  `IMG|dsvg` entries anywhere — the favicon rode the INLINE root-none
-  door via the inherited gray, exactly as the brief claimed (the
-  preserved list carried only the `svg|inline|gv|#0B57D0` Google-G
-  entries — the gv door, root-fill vivid).
-- THE BLIND AUTOPSY: the first-8 ride cap + the sg mark recording
-  hexOf(cs.color) — both blind spots verified in the live reader code
-  (darkAutopsyJs reads only __boltAU/__boltAP; mark() pushed
-  hexOf(cs.color)).
-- THE CRISP ARM: all nine __boltCR sites verified present before the
-  rollback (the CSS rule, the CR var, svgMedia, the walk pin, the cr
-  census, the __boltCRE array, the darkSvgCrispJs reader, the
-  BrowserActivity svgcrisp line, the check_dark_js entry).
+- THE VERDICT'S OWN CAP: childPaintDark's loop read `seen<8` (the live
+  line, grep single-hit) — the red play-button is the 9th+ PAINTED child
+  (the mono circle/rect shapes paint first), so the loop exited at 8
+  dark children with `dark=true` and returned TRUE -> the svg rode the
+  sg door. The watchdog's `seen<16` (single-hit) found the vivid child —
+  vr=1 — which is exactly how the log named the door the verdict missed.
+- THE OWNER'S 12-19 14:18 LOG (the field evidence, verbatim): `dark
+  icons www.google.com ... mg=1981 md=0 mp=0 mi=0 vr=1` + `dark autopsy
+  ... ride=svg|inline|sg|#656773 ... svg|inline|sg|#D93025 ...
+  preserved=svg|inline|gv|#0B57D0 ... vividride=svg|inline|sg|#D93025` —
+  the ride MARK carried the vivid hex (the beta52 watchdog's mark half),
+  the vividride sample named it, and the favicon still rode.
+- THE PREDICTION: the beta52 handback §6 named the 8-cap verdict gap and
+  §8 pinned "the vivid-ride diag will confirm on device before any
+  claim of closure"; the beta52 probe's case 6a asserted the gap as a
+  GREEN case ("the 8-dark + vivid-9th svg RIDES — the gap class"). Both
+  confirmed by this round's device log.
+- NO CORRECTION to the brief: the root, the fix law (the vivid veto
+  already wins after the loop, so the widened cap alone closes the door),
+  and the perf bound (32 getComputedStyle reads, root-none SVGs only)
+  all verified against the live tree before editing.
 
 ## (3) THE VERBATIM FINAL CODE (extracted from the live file by anchor
 slicing — the beta49 garble class dead by construction)
 
-### 3a. childPaintDark — THE CHILD-PAINT LAW (FIX 1)
+### 3a. childPaintDark — THE VERDICT-CAP WIDENING (the beta53 fix; the
+beta52 law above it rides unchanged)
 
 ```
                 // v1.4.37-beta52 (FIX 1) — THE CHILD-PAINT LAW (the
@@ -98,12 +102,35 @@ slicing — the beta49 garble class dead by construction)
                 //  the inherited gray. Bounded (8 painted shapes,
                 //  getComputedStyle each). (single-quoted JS only — the
                 //  extractor law)
+                // v1.4.37-beta53 — THE VERDICT-CAP WIDENING (the brain's
+                //  beta53 brief; the owner's 12-19 14:18 log on beta52: the
+                //  favicon STILL rode — vr=1, vividride=svg|inline|sg|#D93025
+                //  — the beta52 vivid-ride watchdog NAMED the exact door
+                //  the verdict's own cap missed; the beta52 handback §6/§8
+                //  + probe case 6a predicted the gap). THE CORPSE: the
+                //  verdict loop stopped at 8 painted children — the red
+                //  play-button is the 9th+ painted child (the mono
+                //  circle/rect shapes first), so the loop never reached it
+                //  -> dark=true -> rode via sg (the 16-cap watchdog found
+                //  it — vr=1). THE LAW: the verdict scan widens 8 -> 32 (>=
+                //  the watchdog's 16, margin for deeper icons; bounded 32
+                //  getComputedStyle reads, root-none SVGs only —
+                //  negligible). The vivid veto already wins after the loop
+                //  (if(viv)return false precedes if(dark)return true), so
+                //  the widened cap alone closes the door: the vivid 9th
+                //  child is now SEEN -> preserved through the cp door with
+                //  the REAL vivid hex. The dark verdict stays sticky (a
+                //  dark child anywhere in the widened window still rides —
+                //  the beta32 hamburger guard); a vivid child beyond the
+                //  32nd painted shape still rides (the honest bound — real
+                //  favicons do not carry 32 painted shapes before the vivid
+                //  part). (single-quoted JS only — the extractor law)
                 + "function childPaintDark(el){try{"
                 + "try{window.__boltVC=null;}catch(x){}"
                 + "var sh=null;try{sh=el.querySelectorAll('path,line,rect,circle,ellipse,polyline,polygon,text');}catch(x){}"
                 + "if(!sh||!sh.length)return null;"
                 + "var seen=0,viv=null,dark=false;"
-                + "for(var i=0;i<sh.length&&seen<8;i++){var c=sh[i];"
+                + "for(var i=0;i<sh.length&&seen<32;i++){var c=sh[i];"
                 + "var fp=null,sp=null;"
                 + "try{var c2=getComputedStyle(c);"
                 + "if(c2.fill&&c2.fill!=='none')fp=c2.fill;"
@@ -120,7 +147,8 @@ slicing — the beta49 garble class dead by construction)
                 + "return seen>0?false:null;}catch(e){return null}}"
 ```
 
-### 3b. childVividHex — THE WATCHDOG SCAN (FIX 2's reader half)
+### 3b. childVividHex — THE WATCHDOG ALIGNMENT (the brief's optional
+half, TAKEN; the beta52 16-cap note above it rides as history)
 
 ```
                 // v1.4.37-beta52 (FIX 2) — THE VIVID-RIDE WATCHDOG (the
@@ -136,11 +164,21 @@ slicing — the beta49 garble class dead by construction)
                 //  segment, and the mark records the ACTUAL vivid hex (the
                 //  sg ride names the vivid paint, never the inherited
                 //  gray). (single-quoted JS only — the extractor law)
+                // v1.4.37-beta53 — THE WATCHDOG ALIGNMENT (the beta53
+                //  brief's optional half, TAKEN): the watchdog scan
+                //  widens 16 -> 32, aligned with the verdict's new cap —
+                //  the watchdog's coverage may never fall BELOW the
+                //  verdict's (the verdict now preserves any svg with a
+                //  vivid child among its first 32 painted children, so the
+                //  rides that remain are doors the verdict never consults
+                //  — the root-paint legs — and there the watchdog is the
+                //  only diag voice; a vivid child beyond its old 16 cap
+                //  under such a riding svg would have gone unnamed).
                 + "function childVividHex(el){try{"
                 + "var sh=null;try{sh=el.querySelectorAll('path,line,rect,circle,ellipse,polyline,polygon,text');}catch(x){}"
                 + "if(!sh||!sh.length)return null;"
                 + "var seen=0;"
-                + "for(var i=0;i<sh.length&&seen<16;i++){var c=sh[i];"
+                + "for(var i=0;i<sh.length&&seen<32;i++){var c=sh[i];"
                 + "var fp=null,sp=null;"
                 + "try{var c2=getComputedStyle(c);"
                 + "if(c2.fill&&c2.fill!=='none')fp=c2.fill;"
@@ -153,250 +191,94 @@ slicing — the beta49 garble class dead by construction)
                 + "return null;}catch(e){return null}}"
 ```
 
-### 3c. monoOf's root-none leg — THE FILLS-BEFORE-GRAY LADDER + THE cp DOOR
+### 3c. THE DATED RE-POINTS (test_v1472's watchdog pin; the beta52
+probe's case-6 gap block — the widening closed the gap it pinned, the
+cases now assert the new law and carry the OTHER-door rider; the
+case-0c label; the docstring note)
 
 ```
-                // v1.4.37-beta52 (FIX 1) — the root-none fallback consults
-                // the child FILLS+STROKES BEFORE gray(cs.color) (the
-                // beta52 law): a vivid child fill PRESERVES through the cp
-                // door (the autopsy names the REAL vivid hex), a dark
-                // child fill/stroke rides, and only the no-painted-child
-                // class falls to the inherited gray.
-                + "var cdk=childPaintDark(el);"
-                + "if(cdk!==null){if(cdk){mark(el,'sg','-');}"
-                + "else{var vch=null;try{vch=window.__boltVC;}catch(x){}"
-                + "if(vch){markP(el,'cp',hexOf(vch));}}"
-                + "return cdk;}"
-                + "var gc=gray(cs.color);"
-                + "if(gc){mark(el,'sg',hexOf(cs.color));}"
-                + "else{markP(el,'gv',hexOf(cs.color));}"
-                + "return gc;}"
-```
-
-### 3d. mark() — THE VIVID-RIDE WATCHDOG (the ride hex + cnt.vr + __boltVR)
-
-```
-                // v1.4.37-beta52 (FIX 2) — THE VIVID-RIDE WATCHDOG: at the
-                // element's FIRST ride mark an SVG ride re-scans its child
-                // paints (to 16 — the verdict's 8 cap is the gap class):
-                // a vivid child paint under a riding svg is the corpse
-                // signature — cnt.vr counts it, the first 8 ride into
-                // __boltVR for the darkAutopsyJs vividride segment, and
-                // the ride mark records the ACTUAL vivid hex (never the
-                // inherited gray). IMG rides skip the scan (no children).
-                + "if((el.tagName||'').toUpperCase()==='SVG'){"
-                + "var vh=childVividHex(el);"
-                + "if(vh!==null){hx=hexOf(vh);cnt.vr++;"
-                + "if(window.__boltVR&&window.__boltVR.length<8)"
-                + "window.__boltVR.push((el.tagName||'?')+'|'+schOf(el)+'|'+br+'|'+hx);}}"
-                + "if(window.__boltAU&&window.__boltAU.length<8)"
-                + "window.__boltAU.push((el.tagName||'?')+'|'+schOf(el)+'|'+br+'|'+(hx||'-'));}}"
-```
-
-### 3e. darkSvgEl — THE RESCUE PARITY (dark child fills rescue)
-
-```
-                // v1.4.37-beta52 (FIX 1) — the child read is now FILLS+
-                // STROKES (childPaintDark): a DARK child fill also answers
-                // dark (a dark-filled icon the walk missed gets rescued
-                // too) and a VIVID child fill answers NOT-dark (a colorful
-                // svg is never rescue-inverted — the beta47 law).
-                + "if(f===null&&s===null){"
-                + "var cdk=childPaintDark(el);"
-                + "if(cdk!==null)return cdk;}"
-```
-
-### 3f. THE CENSUS + THE ARRAYS (vr replaces cr)
-
-```
-                + "var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,pix:0,svt:0,cvx:0,clip:0,lg:0,mc:0,mcload:0,flg:0,unk:0,dur:0,mg:0,md:0,mp:0,mi:0,vr:0};"
-                + "try{window.__boltAU=[];window.__boltAP=[];window.__boltVR=[];}catch(x){}"
-```
-
-### 3g. THE READBACK TAIL (the vr census beside mg/md/mp/mi)
-
-```
-                + "+' mg='+(o.mg||0)+' md='+(o.md||0)+' mp='+(o.mp||0)+' mi='+(o.mi||0)+' vr='+(o.vr||0);"
-```
-
-### 3h. darkAutopsyJs — THE VIVIDRIDE SEGMENT (the blind-autopsy fix)
-
-```
-    /** v1.4.37-beta50 — THE MONO AUTOPSY READER: darkSmartJs records the
-     *  first 8 mono rides (window.__boltAU) and the first 8 NEW-door
-     *  preserves (window.__boltAP — the gray-veto gv, the svg-data
-     *  paint-read pr and the beta52 child-paint veto cp) as compact
-     *  tag|scheme|branch|hex entries; this reader returns them beside
-     *  the census line so the next field log names the exact door the
-     *  YouTube favicon took (tag, src-scheme, the monoOf branch, the
-     *  paint hex — the brain's own autopsy ask, the diag-as-truth law).
-     *  v1.4.37-beta52 — THE VIVIDRIDE SEGMENT (the blind-autopsy fix):
-     *  the first 8 VIVID rides ride window.__boltVR (a ride whose SVG
-     *  carries a vivid child paint — the corpse signature the first-8
-     *  ride cap hid under 825 gray glyphs; the ride entry itself now
-     *  records the ACTUAL vivid hex, never the inherited gray) and this
-     *  reader appends them as vividride= so the favicon's door surfaces
-     *  in the next log whatever the gray-ride volume; vr=0 in the census
-     *  plus an EMPTY vividride segment is the round's own acceptance.
-     *  Privacy-safe: scheme CLASSES and hex colors, never raw URLs.
-     *  Empty string when nothing recorded. */
-    public static String darkAutopsyJs() {
-        return "(function(){try{"
-                + "var R=window.__boltAU||[],P=window.__boltAP||[],V=window.__boltVR||[];"
-                + "var f=function(a){var o=[];"
-                + "for(var i=0;i<a.length&&i<8;i++)o.push(a[i]);"
-                + "return o.join(' ');};"
-                + "var r=f(R),p=f(P),v=f(V);"
-                + "return (r||p||v)?('ride='+(r||'-')+' preserved='+(p||'-')"
-                + "+((v)?(' vividride='+v):'')):'';"
-                + "}catch(e){return ''}})()";
-    }
-```
-
-### 3i. THE CRISP ROLLBACK SITES (the nine retirements, each with its
-dated note — the CSS rule, the walk vars, svgMedia, the walk pin, the
-reader method, the BA line; the census/arrays/tail retirements ride 3f/3g)
-
-```
-                // v1.4.37-beta52 (FIX 3) — THE CRISP ROLLBACK: the
-                //  beta51 crisp CSS rule RETIRES (the whole __boltCR arm —
-                //  image-rendering + will-change:filter + translateZ(0)).
-                //  The owner DROPPED the blur ask after the beta51 A/B:
-                //  no crisp gain by the eye, and the forced composited
-                //  layers cost memory on the 3GB RMX2020 at ~100 tabs.
-                //  The counter-filter F^-1 stays (architectural); the
-                //  preserved-SVG softness is accepted as-is.
-                // v1.4.37-beta52 (FIX 3) — THE CRISP ROLLBACK (the
-                //  owner DROPPED the blur ask; the beta51 A/B measured):
-                //  the whole __boltCR arm RETIRES — the composited layers
-                //  (translateZ(0) + will-change:filter) cost memory on the
-                //  3GB RMX2020 at ~100 tabs and the owner's eye saw NO
-                //  crisp gain; the CR class var, the svgMedia scope test,
-                //  the walk pin, the cr census, the __boltCRE sample, the
-                //  darkSvgCrispJs reader and the 'dark svgcrisp' line all
-                //  go in this round. The color law rides untouched.
-                // v1.4.37-beta52 (FIX 3) — THE CRISP ROLLBACK: svgMedia
-                //  (the beta51 crisp scope test) RETIRES with the whole
-                //  __boltCR arm — the composited-layer cost bought no crisp
-                //  gain (the owner's eye; the 12-19 drop). No behavior rides
-                //  this function after the rollback — the pin is gone.
-                // v1.4.37-beta52 (FIX 3) — THE CRISP ROLLBACK: the
-                //  beta51 __boltCR walk pin RETIRES (the whole measured
-                //  experiment — the owner dropped the blur ask; the
-                //  composited-layer memory cost on the 3GB device bought
-                //  no crisp gain). This block is now empty by design.
-    // v1.4.37-beta52 (FIX 3) — THE CRISP ROLLBACK: the beta51
-    //  darkSvgCrispJs reader RETIRES with the whole __boltCR arm (the
-    //  owner dropped the blur ask; the composited-layer memory cost
-    //  bought no crisp gain). No evaluateJavascript rides this method
-    //  after the rollback; check_dark_js drops it from the standing
-    //  syntax-gate list the same round.
-                    // v1.4.37-beta52 (FIX 3) — THE CRISP ROLLBACK: the
-                    // beta51 'dark svgcrisp' readback line RETIRES with
-                    // the whole __boltCR arm (the owner dropped the blur
-                    // ask after the beta51 A/B — no crisp gain by the
-                    // eye, and the forced composited layers cost memory
-                    // on the 3GB device at ~100 tabs). The autopsy line
-                    // above (now with the vividride segment) remains the
-                    // round's diag channel.
-```
-
-### 3j. check_dark_js — THE STANDING SYNTAX GATE (the retired reader
-drops; darkSmartJs still node-checks the edited monoOf/childPaintDark)
-
-```
-for name in ("darkProbeJs", "darkSmartJs", "darkClearJs",
-             "styleRemoveJs", "darkCountJs", "darkIsNowJs",
-             "darkVpReadJs", "darkSpaProbeJs", "darkSchemeJs",
-             "darkAutopsyJs"):  # v1.4.37-beta52 — darkSvgCrispJs RETIRES
-    # with the crisp rollback (the owner dropped blur; the method no
-    # longer rides evaluateJavascript); darkSmartJs itself still carries
-    # the edited monoOf/childPaintDark through this standing gate (the
-    # beta52 brief's node-check ask). Every dark JS method that rides
-    # evaluateJavascript is node-checked — a dead probe never ships twice.
-    check(name, extract(name))
-```
-
-### 3k. THE DATED RE-POINTS (the beta51 probe's crisp cases + the
-beta32 gate's sampler name; the full re-point set: v1452 name/selector/
-both call sites, v1423/1424/1425/1426/1449/1469/1470 census+readback,
-v1470 arrays, v1471 section B -> the rollback law)
-
-```
-    t('case 8a: NO __boltCR on the preserved svg-data IMG (v1.4.37-beta52 re-point (2026-12-19): the crisp arm rolled back — the owner dropped blur)',
-    ("case 0f: the readback tail carries vr NOT cr (v1.4.37-beta52 re-point (2026-12-19): the vivid-ride census — the beta52 law)",
-need("function childPaintDark(el)" in MH,  # v1.4.37-beta52 re-point (2026-12-19): the child read is FILLS+STROKES (the beta52 child-paint law; the old name retired)
-```
-
-The v1471 section B re-point (the crisp pins -> the rollback law):
-
-```
-print("B. THE CRISP ROLLBACK (v1.4.37-beta52 re-point, 2026-12-19 — the owner DROPPED")
-print("   blur after the beta51 A/B: no crisp gain by the eye, and the forced")
-print("   composited layers cost memory on the 3GB RMX2020 at ~100 tabs)")
-need(".__boltCR{" not in MH and "image-rendering:crisp-edges" not in MH
-     and "transform:translateZ(0);}" not in MH,
-     "the crisp CSS rule is GONE (the whole __boltCR arm retired)")
-need("MC='__boltMC';var n=0;" in MH and "CR='__boltCR'" not in MH,
-     "the CR class var is GONE from the walk's constants")
-need("function svgMedia(el){try{" not in MH,
-     "the svgMedia scope test is GONE (no crisp arm left to scope)")
-need("el.__boltCRm=1" not in MH and "window.__boltCRE" not in MH,
-     "the CR walk pin + the __boltCRE sample are GONE")
-need("mi:0,vr:0};" in MH,
-     "the census carries vr:0 (the vivid-ride count — the beta52 diag half)")
-need("window.__boltVR=[]" in MH,
-     "the __boltVR watchdog sample inits beside the autopsy arrays")
-need("' mi='+(o.mi||0)+' vr='+(o.vr||0);" in MH,
-     "the dark icons readback carries the vr tail (the cr tail retired)")
-need("public static String darkSvgCrispJs" not in MH,
-     "the darkSvgCrispJs reader method is GONE from MediaHook")
-need("MediaHook.darkSvgCrispJs()" not in BA,
-     "the BrowserActivity svgcrisp line is GONE")
-need('"darkSvgCrispJs"' not in rd("scripts/check_dark_js.py"),
-     "check_dark_js drops the retired reader from the standing syntax gate")
-print("B2. THE BETA52 CHILD-PAINT LAW (the color half this gate now pins)")
-need("function childPaintDark(el){try{" in MH
-     and "if(c2.fill&&c2.fill!=='none')fp=c2.fill;" in MH,
-     "the child read is FILLS+STROKES (the root-none fallback consults child fills)")
-need("if(viv){try{window.__boltVC=viv;}catch(x){}return false;}" in MH,
-     "the vivid veto (spread > 64) preserves the SVG (the cp door)")
-need("markP(el,'cp',hexOf(vch));" in MH,
-     "the cp preserve mark carries the REAL vivid hex (the autopsy names it)")
 need("function childVividHex(el){try{" in MH
-     and "hx=hexOf(vh);cnt.vr++;" in MH
-     and "window.__boltVR.push(" in MH,
-     "the vivid-ride watchdog rides the mark (vr + __boltVR + the vivid hex)")
-need("var cdk=childPaintDark(el);" in MH.split("function darkSvgEl")[1][:800],
-     "the rescue's darkSvgEl rides the child-paint read too")
+     and "seen<32" in seg(MH, "function childVividHex(el){try{", 900),
+     "the watchdog scan (v1.4.37-beta53 re-point (2026-12-19): the 32-cap alignment — the verdict-cap widening round carried BOTH scans to the same 32 bound; the beta52 pair was 8 verdict / 16 watchdog)")
 
+// ---------------- CASE 6: THE VIVID-RIDE WATCHDOG (v1.4.37-beta53 re-point
+// (2026-12-19): THE VERDICT-CAP WIDENING (seen<8 -> seen<32) closed the
+// gap this case pinned — the 8-dark + vivid-9th svg now PRESERVES (the
+// beta52 tree rode it, vr=1 — this very case predicted the gap). The
+// watchdog's remaining purpose rides the added OTHER-door corpse: a
+// root-dark-fill svg (rides through the root-paint leg, the verdict
+// never consulted) carrying a vivid child — the watchdog names it) ----------------
+{
+  const document = mkDoc();
+  const body = el('body', 800, 1800);
+  document.body = body;
+  body.querySelectorAll = () => [];
+  const gap = link(body, el('svg', 20, 20));
+  const defs = [];
+  for (let i = 0; i < 8; i++) defs.push({ cs: { fill: NAVY } });  // 8 dark children
+  defs.push({ cs: { fill: RED_FILL } });                            // the vivid 9th — inside the widened (32) verdict window now
+  mkShapes(gap, defs);
+  const rd = link(body, el('svg', 20, 20));                         // the OTHER-door corpse: root-dark fill
+  rd._cs = { fill: 'rgb(32, 33, 36)' };
+  mkShapes(rd, [{ cs: { fill: RED_FILL } }, { cs: { fill: NAVY } }]);
+  const w = { addEventListener: () => {}, removeEventListener: () => {} };
+  mk()(w, document, MutationObserver, gcs);
+  t('case 6a: the 8-dark + vivid-9th svg PRESERVES (v1.4.37-beta53 re-point (2026-12-19): the verdict-cap widening closed the gap — the beta52 tree rode it)',
+    !gap.classList.contains('__boltIC'));
+  t('case 6b: the watchdog still counts the OTHER-door vivid ride (v1.4.37-beta53 re-point (2026-12-19): cnt.vr >= 1 — the root-paint-door corpse surfaces; the verdict never consults that door)',
+    ((w.__boltDarkCount || {}).vr || 0) >= 1);
+  t('case 6c: the __boltVR sample names it with the vivid hex (v1.4.37-beta53 re-point (2026-12-19): on the other-door rider)',
+    (w.__boltVR || []).some((x) => String(x).indexOf('sg|#EA4335') >= 0));
+  t('case 6d: the RIDE MARK records the ACTUAL vivid hex (v1.4.37-beta53 re-point (2026-12-19): never the inherited gray — on the other-door rider)',
+    (w.__boltAU || []).some((x) => String(x).indexOf('sg|#EA4335') >= 0));
+}
+```
 
+    ("case 0c: childVividHex rides the watchdog (v1.4.37-beta53 re-point (2026-12-19): the 32-cap alignment — the verdict and the watchdog now ride the same bound)",
+
+  v1.4.37-beta53 re-point (2026-12-19): THE VERDICT-CAP WIDENING
+  (childPaintDark seen<8 -> seen<32, childVividHex aligned 16 -> 32)
+  closed the case-6 gap this instrument pinned — the 8-dark + vivid-9th
+  svg now PRESERVES; the case-6 block asserts the new law and carries
+  the OTHER-door rider (a root-dark-fill svg with a vivid child rides
+  through the root-paint door and the watchdog names it — the diag
+  channel lives). Prints RED/LEGACY verdict lines; exit 0 only when
+  every case matches the beta52 law as re-pointed by beta53."""
+```
+
+### 3d. THE P2b BAND JOIN (test_v1390 — the ladder's own catch; the
+200s decade)
+
+```
+need(re.search(r"versionCode 10[3456789]\b|versionCode 1[23][0-9]\b|versionCode 1[45678][0-9]\b|versionCode 19[0-9]\b|versionCode 20[0-9]\b", gradle) is not None,  # v1.4.37-beta53 re-point (2026-12-19): the 200s band joins (beta53 = 200)  # v1.4.37-beta43 re-point (2026-12-16): the 190s band joins (beta43 = 190)  # v1.4.37-beta33 re-point (2026-12-14): the 180s band joins (beta33 = 180)  # v1.4.37-beta23 re-point (2026-12-12): the 170s band joins (beta23 = 170)  # v1.4.26 re-point (2026-11-21): the 140s band joined  # v1.4.36 re-point (2026-12-01): the 150s band joins
 ```
 
 ## (4) THE RED->GREEN PROBE OUTPUT
 
-**The instrument: scripts/dark_svg_probe_beta52.py — the node mock-DOM
-harness (the beta50/51 pattern), extended with the child-shape mock
-(the svg root's querySelectorAll returns its child shapes with computed
-styles), the watchdog gap case (8 dark children + a vivid 9th — beyond
-the verdict's 8 cap), and the reader unit (the vividride format + the
-empty segment).**
+**The instrument: scripts/dark_svg_probe_beta53.py — the node mock-DOM
+harness (the beta50-52 pattern), the case set designed so every guard
+case passes on BOTH trees (the blast radius proof) while the bug cases
+pass only here.**
 
-**RED on the pristine beta51 worktree (the v1.4.37-beta51 tag,
-measured live):**
+**RED on the pristine beta52 worktree (the v1.4.37-beta52 tag,
+measured live — the honest 8-failure read):**
 
 ```
-THE SVG PROBE (darkSmartJs walk + the child-paint law + the vivid-ride watchdog):
-probe FAIL: case 1: root-none inline SVG + red child FILL PRESERVES (the child-paint veto; the beta51 tree rode it via gray(cs.color) — PURPLE)
-  probe FAIL: case 2: the cp preserve entry names the REAL vivid hex (the favicon preserved with its red hex)
-  ok: case 2b: no vivid ride in this doc (vr=0 — the acceptance line)
+THE SVG PROBE (darkSmartJs walk + the verdict-cap widening + the aligned watchdog):
+probe FAIL: case 1: the 8-dark + vivid-9th svg PRESERVES (the verdict now reaches the 9th painted child — the beta52 tree rode it, vr=1)
+  probe FAIL: case 1b: the cp preserve entry names the REAL vivid hex (the favicon preserved with its red hex)
+  probe FAIL: case 1c: no vivid ride in this doc (vr=0 — the round's acceptance census; the beta52 tree read vr=1 here)
+  probe FAIL: case 1d: the 24-dark + vivid-25th svg PRESERVES (the 32-painted-child window)
+  ok: case 1e: THE HONEST BOUND: the 32-dark + vivid-33rd svg RIDES (the bounded scan stops at 32 painted children — documented, not silent)
+  ok: case 2: a root-none svg with the vivid child FIRST still preserves (the beta52 child-paint law rides unchanged)
   ok: case 3: a DARK child fill RIDES (the child-fill ride half — the dark ink still rides)
-  ok: case 4: dark child STROKES ride (the frozen beta32 hamburger guard)
-  probe FAIL: case 5: a light child fill preserves at face value (the knockout class — the beta32 stroke-law semantics, now the fill law too)
-  ok: case 6a: the 8-dark + vivid-9th svg RIDES (the verdict caps at 8 painted children — the gap class)
-  probe FAIL: case 6b: the watchdog counts it (cnt.vr >= 1 — the corpse signature surfaces)
-  probe FAIL: case 6c: the __boltVR sample names it with the vivid hex
-  probe FAIL: case 6d: the RIDE MARK records the ACTUAL vivid hex (never the inherited gray)
+  ok: case 4: dark child STROKES ride (the frozen beta32 hamburger guard — the navy ink within the first 8)
+  ok: case 5: a light child fill preserves at face value (the knockout class)
+  ok: case 6a: the root-dark-fill svg with a vivid child RIDES (the root-paint door — the verdict never consulted)
+  ok: case 6b: the watchdog counts it (cnt.vr >= 1 — the other-door corpse signature surfaces)
+  ok: case 6c: the __boltVR sample names it with the vivid hex
+  ok: case 6d: the RIDE MARK records the ACTUAL vivid hex (never the root's dark hex)
+  probe FAIL: case 6e: the aligned watchdog reaches the vivid 17th painted child (the 16-cap was blind there — vr=0 on beta52, vr>=1 here)
   ok: case 7a: census mg>=1 (the inline paint-law ride survives the round)
   ok: case 7b: census md>=1 (the svg-data paint-read mono survives — the glyphs still ride)
   ok: case 8a: navy ROOT-stroke svg rides (the beta32 guard)
@@ -406,37 +288,74 @@ probe FAIL: case 1: root-none inline SVG + red child FILL PRESERVES (the child-p
   ok: case 8e: mono svg-data glyph RIDES (the frozen beta50 law)
   ok: case 8f: colorful raster data: undecoded PRESERVES (the beta49 law holds — FB/IG fixed)
   ok: case 8g: the dur census counts it (the beta49 bucket)
-  probe FAIL: case 8h: NO __boltCR class anywhere (the crisp arm rolled back)
-  ok: case 11: the pixel cache never samples/caches an svg-data src (the vector-first law rides this round)
-  probe FAIL: case 10a: the reader appends the vividride segment with the vivid hex
+  ok: case 8h: NO __boltCR class anywhere (the crisp arm stays retired — the beta52 rollback law)
+  ok: case 9: the pixel cache never samples/caches an svg-data src (the vector-first law rides this round)
+  ok: case 10a: the reader appends the vividride segment with the vivid hex
   ok: case 10b: the reader omits the vividride segment when the watchdog never fired
-  probe FAIL: case 0a: childPaintDark rides the walk (the fills+strokes child read)
-  probe FAIL: case 0b: the vivid veto + the __boltVC side-channel ride it
-  probe FAIL: case 0c: childVividHex rides the watchdog (the 16-cap scan)
-  probe FAIL: case 0d: the root-none leg consults child FILLS BEFORE gray(cs.color) + the cp door
-  probe FAIL: case 0e: the mark watchdog counts vr + samples __boltVR + records the vivid hex
-  probe FAIL: case 0f: the census carries vr:0 (the vivid-ride count)
-  probe FAIL: case 0g: the readback tail carries the vr census beside mg/md/mp/mi
-  probe FAIL: case 0h: the autopsy reader carries the vividride segment
-  probe FAIL: case 0i: the crisp CSS rule is GONE (the beta51 experiment retired)
-  probe FAIL: case 0j: the svgMedia scope test + the CR var + the walk pin are GONE
-  probe FAIL: case 0k: the darkSvgCrispJs reader + the BA svgcrisp line are GONE
-  probe FAIL: case 0l: check_dark_js drops darkSvgCrispJs from the standing syntax gate
-  probe FAIL: case 0m: darkSvgEl rides the child-paint read too (the rescue parity)
-PROBE: RED (the beta51 tree rides the root-none child-FILL favicon through the inherited gray)
+  probe FAIL: case 0a: the verdict loop reads seen<32 (childPaintDark — the widened scan)
+  probe FAIL: case 0b: the watchdog scan reads seen<32 (childVividHex — the alignment)
+  probe FAIL: case 0c: the old caps are GONE (seen<8 and seen<16 retire from the file)
+  ok: case 0d: the beta52 child-paint law survives verbatim (the fills+strokes read + the vivid veto + the __boltVC side-channel)
+  ok: case 0e: the vivid-ride diag survives (cnt.vr + __boltVR + the readback tail + the vividride reader)
+  ok: case 0f: the crisp rollback stays retired (the beta52 law)
+  ok: case 0g: the rescue parity still rides the child-paint read (darkSvgEl)
+PROBE: RED (the beta52 tree caps the verdict at 8 painted children — the vivid 9th rides)
 ```
 
-The honest read: 21 non-vacuous failures — THE BUG (case 1: the
-root-none red child-FILL svg RODE via gray(cs.color); case 2: no cp
-entry), the DIAG (case 6b/6c/6d: no vr census, no __boltVR, no vivid
-ride hex; case 10a: no vividride segment), the LAW (0a-0f: no
-childPaintDark, no veto, no side-channel, no vr census), the CRISP ARM
-(8h/0a/0b/0c/0e/0f: the arm still present — the rollback's own
-RED-half), and case 5 (the light child fill rode via the inherited gray
-on beta51). The REGRESSION-GUARD cases (3/4/7/8a-g/11) PASS on BOTH
-trees — the probe proves the blast radius while it proves the fix.
+The honest read: 8 non-vacuous failures — THE BUG (case 1/1b/1c: the
+8-dark + vivid-9th svg RODE with vr=1, no cp entry — the favicon class
+exactly as the owner's log named it), THE DEEPER MARGIN (case 1d: the
+24-dark + vivid-25th rode), THE ALIGNMENT (case 6e: the 16-cap
+watchdog was BLIND to a vivid 17th painted child under a root-paint-
+door ride), and THE LAW (0a/0b/0c: no seen<32, the old caps present).
+Every guard case (2/3/4/5/6a-d/7/8/9/10) PASSED on the beta52 tree too
+— the blast radius of the widening is exactly the vivid-beyond-8 class.
 
 **GREEN on this tree:**
+
+```
+THE SVG PROBE (darkSmartJs walk + the verdict-cap widening + the aligned watchdog):
+ok: case 1: the 8-dark + vivid-9th svg PRESERVES (the verdict now reaches the 9th painted child — the beta52 tree rode it, vr=1)
+  ok: case 1b: the cp preserve entry names the REAL vivid hex (the favicon preserved with its red hex)
+  ok: case 1c: no vivid ride in this doc (vr=0 — the round's acceptance census; the beta52 tree read vr=1 here)
+  ok: case 1d: the 24-dark + vivid-25th svg PRESERVES (the 32-painted-child window)
+  ok: case 1e: THE HONEST BOUND: the 32-dark + vivid-33rd svg RIDES (the bounded scan stops at 32 painted children — documented, not silent)
+  ok: case 2: a root-none svg with the vivid child FIRST still preserves (the beta52 child-paint law rides unchanged)
+  ok: case 3: a DARK child fill RIDES (the child-fill ride half — the dark ink still rides)
+  ok: case 4: dark child STROKES ride (the frozen beta32 hamburger guard — the navy ink within the first 8)
+  ok: case 5: a light child fill preserves at face value (the knockout class)
+  ok: case 6a: the root-dark-fill svg with a vivid child RIDES (the root-paint door — the verdict never consulted)
+  ok: case 6b: the watchdog counts it (cnt.vr >= 1 — the other-door corpse signature surfaces)
+  ok: case 6c: the __boltVR sample names it with the vivid hex
+  ok: case 6d: the RIDE MARK records the ACTUAL vivid hex (never the root's dark hex)
+  ok: case 6e: the aligned watchdog reaches the vivid 17th painted child (the 16-cap was blind there — vr=0 on beta52, vr>=1 here)
+  ok: case 7a: census mg>=1 (the inline paint-law ride survives the round)
+  ok: case 7b: census md>=1 (the svg-data paint-read mono survives — the glyphs still ride)
+  ok: case 8a: navy ROOT-stroke svg rides (the beta32 guard)
+  ok: case 8b: white ROOT-fill knockout rides
+  ok: case 8c: dark ROOT-fill ink rides
+  ok: case 8d: red svg-data IMG PRESERVES (the beta50/51 paint-read law)
+  ok: case 8e: mono svg-data glyph RIDES (the frozen beta50 law)
+  ok: case 8f: colorful raster data: undecoded PRESERVES (the beta49 law holds — FB/IG fixed)
+  ok: case 8g: the dur census counts it (the beta49 bucket)
+  ok: case 8h: NO __boltCR class anywhere (the crisp arm stays retired — the beta52 rollback law)
+  ok: case 9: the pixel cache never samples/caches an svg-data src (the vector-first law rides this round)
+  ok: case 10a: the reader appends the vividride segment with the vivid hex
+  ok: case 10b: the reader omits the vividride segment when the watchdog never fired
+  ok: case 0a: the verdict loop reads seen<32 (childPaintDark — the widened scan)
+  ok: case 0b: the watchdog scan reads seen<32 (childVividHex — the alignment)
+  ok: case 0c: the old caps are GONE (seen<8 and seen<16 retire from the file)
+  ok: case 0d: the beta52 child-paint law survives verbatim (the fills+strokes read + the vivid veto + the __boltVC side-channel)
+  ok: case 0e: the vivid-ride diag survives (cnt.vr + __boltVR + the readback tail + the vividride reader)
+  ok: case 0f: the crisp rollback stays retired (the beta52 law)
+  ok: case 0g: the rescue parity still rides the child-paint read (darkSvgEl)
+PROBE: GREEN (the beta53 law holds)
+```
+
+**The regression chain on THIS tree (the beta49 + beta50 + beta51 +
+beta52 probes — the beta52 probe's case-6 gap block dated re-pointed to
+the new law this round; it measured RED before the re-point, the beta50
+re-point-precedent class):**
 
 ```
 THE SVG PROBE (darkSmartJs walk + the child-paint law + the vivid-ride watchdog):
@@ -446,10 +365,10 @@ ok: case 1: root-none inline SVG + red child FILL PRESERVES (the child-paint vet
   ok: case 3: a DARK child fill RIDES (the child-fill ride half — the dark ink still rides)
   ok: case 4: dark child STROKES ride (the frozen beta32 hamburger guard)
   ok: case 5: a light child fill preserves at face value (the knockout class — the beta32 stroke-law semantics, now the fill law too)
-  ok: case 6a: the 8-dark + vivid-9th svg RIDES (the verdict caps at 8 painted children — the gap class)
-  ok: case 6b: the watchdog counts it (cnt.vr >= 1 — the corpse signature surfaces)
-  ok: case 6c: the __boltVR sample names it with the vivid hex
-  ok: case 6d: the RIDE MARK records the ACTUAL vivid hex (never the inherited gray)
+  ok: case 6a: the 8-dark + vivid-9th svg PRESERVES (v1.4.37-beta53 re-point (2026-12-19): the verdict-cap widening closed the gap — the beta52 tree rode it)
+  ok: case 6b: the watchdog still counts the OTHER-door vivid ride (v1.4.37-beta53 re-point (2026-12-19): cnt.vr >= 1 — the root-paint-door corpse surfaces; the verdict never consults that door)
+  ok: case 6c: the __boltVR sample names it with the vivid hex (v1.4.37-beta53 re-point (2026-12-19): on the other-door rider)
+  ok: case 6d: the RIDE MARK records the ACTUAL vivid hex (v1.4.37-beta53 re-point (2026-12-19): never the inherited gray — on the other-door rider)
   ok: case 7a: census mg>=1 (the inline paint-law ride survives the round)
   ok: case 7b: census md>=1 (the svg-data paint-read mono survives — the glyphs still ride)
   ok: case 8a: navy ROOT-stroke svg rides (the beta32 guard)
@@ -465,7 +384,7 @@ ok: case 1: root-none inline SVG + red child FILL PRESERVES (the child-paint vet
   ok: case 10b: the reader omits the vividride segment when the watchdog never fired
   ok: case 0a: childPaintDark rides the walk (the fills+strokes child read)
   ok: case 0b: the vivid veto + the __boltVC side-channel ride it
-  ok: case 0c: childVividHex rides the watchdog (the 16-cap scan)
+  ok: case 0c: childVividHex rides the watchdog (v1.4.37-beta53 re-point (2026-12-19): the 32-cap alignment — the verdict and the watchdog now ride the same bound)
   ok: case 0d: the root-none leg consults child FILLS BEFORE gray(cs.color) + the cp door
   ok: case 0e: the mark watchdog counts vr + samples __boltVR + records the vivid hex
   ok: case 0f: the census carries vr:0 (the vivid-ride count)
@@ -477,12 +396,7 @@ ok: case 1: root-none inline SVG + red child FILL PRESERVES (the child-paint vet
   ok: case 0l: check_dark_js drops darkSvgCrispJs from the standing syntax gate
   ok: case 0m: darkSvgEl rides the child-paint read too (the rescue parity)
 PROBE: GREEN (the beta52 law holds)
-```
 
-**The beta51 probe on THIS tree (the regression chain — the crisp
-cases dated re-pointed to the rollback law):**
-
-```
 THE SVG PROBE (darkSmartJs walk + the vector-first law + the crisp arm):
 ok: case 1: decoded red svg-data + MONO pixel context PRESERVES (the vector-first law; the beta50 tree rode it — PURPLE)
   ok: case 2: the pixel cache never samples/caches an svg-data src
@@ -516,11 +430,7 @@ ok: case 1: decoded red svg-data + MONO pixel context PRESERVES (the vector-firs
   ok: case 0e: the CR pin law is GONE (v1.4.37-beta52 re-point (2026-12-19): the crisp rollback — no walk pin)
   ok: case 0f: the readback tail carries vr NOT cr (v1.4.37-beta52 re-point (2026-12-19): the vivid-ride census — the beta52 law)
 PROBE: GREEN (the beta51 law holds)
-```
 
-**The beta50 probe on THIS tree (the paint-read + gray law hold):**
-
-```
 THE LOGO PROBE (darkSmartJs walk + the paint-read + the gray law):
 ok: case 1: red svg INLINE PRESERVES (the gray saturation bound; the beta49 tree RODE it)
   ok: case 2: red svg DATA: (base64) PRESERVES (the paint-read; the beta49 blanket RODE it)
@@ -548,11 +458,7 @@ ok: case 1: red svg INLINE PRESERVES (the gray saturation bound; the beta49 tree
   ok: case 12d: gray(#040D33) TRUE (the TDS navy still rides)
   ok: case 12e: gray(#FFFFFF) TRUE and gray(#202124) TRUE (white knockout + dark ink ride)
 PROBE: GREEN (the beta50 law holds)
-```
 
-**The beta49 probe on THIS tree (FB/IG hold):**
-
-```
 THE LOGO PROBE (darkSmartJs walk + the deferred re-decide):
 ok: case 1: colorful raster data: undecoded PRESERVES (no IC — the beta49 fix; the beta48 tree RODE it)
   ok: case 1: the dur census counts the raster-data unknown preserved
@@ -573,76 +479,94 @@ PROBE: GREEN (the beta49 law holds)
 re-test list)
 
 **GOOGLE SEARCH RESULTS:** the YouTube circle RED and STABLE across
-refresh/SPA/toggle — the favicon's decision is now DETERMINISTIC at
-the CHILD-PAINT layer (the root-none leg consults child fills+strokes
-with the same saturation bound as gray() before the inherited gray;
-a vivid child fill vetoes the ride through the cp door). THE PROVING
-LINES:
+refresh/SPA/toggle — the favicon's decision is DETERMINISTIC at the
+child-paint layer with the verdict now REACHING the vivid 9th+ painted
+child (the 32-window). THE PROVING LINES:
 
-- `dark autopsy <host> preserved=svg|inline|cp|#EA4335` — the
-  favicon's own door, named with its red hex (the child-paint veto);
-  any recurrence of purple with this entry present is a NEW corpse's
-  address.
-- `dark icons <host> ... vr=N` — the vivid-ride census (THE acceptance
-  line): N=0 with the favicon preserved is the round's own proof;
-  N>0 names the exact vivid-child ride the verdict missed (the
-  watchdog catches the 8-cap gap class — a corpse NAMED, not silent).
-- `dark autopsy <host> ... vividride=svg|inline|sg|#<hex>` — the
-  vivid-ride sample: the favicon's door surfaces even under 825
-  gray-glyph rides (the first-8 cap was blind on beta51).
-- The census line's mp/md/mi buckets should read 0 on google svg rides
-  (the pixel door closed in beta51); mg carries the gray UI glyphs.
+- `dark autopsy <host> preserved=svg|inline|cp|#D93025` (or #EA4335) —
+  the favicon's own door, named with its red hex, PRESENT and STABLE
+  across sweeps (the acceptance line); any recurrence of purple with
+  this entry present is a NEW corpse's address.
+- `dark icons <host> ... vr=0` — the vivid-ride census (THE acceptance
+  line): vr=1 with the favicon riding was the beta52 corpse signature;
+  vr=0 with the favicon preserved is this round's own proof. A NONZERO
+  vr now names an OTHER-door corpse (a root-paint-door ride carrying a
+  vivid child within 32 painted children — the verdict never consults
+  that door; the aligned watchdog is the only diag voice there).
+- `vividride=svg|inline|sg|#<hex>` — the sample segment: EMPTY on the
+  google sweeps is the expected read; any entry is an other-door
+  corpse's address (new information the alignment carries).
+- The census line's mp/md/mi buckets read 0 on google svg rides (the
+  pixel door closed in beta51); mg carries the gray glyphs (mg=1981 on
+  the 12-19 log — unchanged by this round).
 
-**THE CRISP ROLLBACK:** no `dark svgcrisp` line anymore (retired with
-the whole __boltCR arm — the owner dropped blur; the composited-layer
-memory cost is gone with it). The preserved-SVG softness is accepted
-as-is — the counter-filter stays architectural.
-
-**THE FROZEN SET:** navy/mono glyphs/FB/IG/flags/thumbs/TDS/github/
-the fs pair/the disk layer/the seed reasons/the vp tail — byte-untouched
-(the gate's section E + the beta49/50/51 probes GREEN).
+**THE FROZEN SET:** navy/mono glyphs/FB/IG/flags/thumbs/TDS/github/the
+fs pair/the disk layer/the seed reasons/the vp tail — byte-untouched
+(the gate's section D + the beta49/50/51/52 probes GREEN). THE HONEST
+BOUND: an icon whose vivid paint sits beyond its 32nd painted shape
+still rides (probe case 1e pins the class) — real favicons do not carry
+32 painted shapes before the vivid part; the bound is named, not
+silent, and the next field log's vr census is the channel that would
+surface it.
 
 ## (6) THE DISAGREEMENTS + THE UNFORESEEN (on the record)
 
-- NO correction to the brief: the root, the fix law, the diag law and
-  the rollback all verified against the live tree before editing, and
-  all landed as briefed.
-- TWO EXTENSIONS the brief did not name, both in its spirit, recorded
-  for the review: (a) the **cp preserve door** — the brief said "a
-  vivid child fill PRESERVES" but named no branch code; the acceptance
-  demanded "the autopsy names the favicon preserved with its red hex",
-  so the preserve markP carries its own door code cp with the REAL
-  vivid hex (a distinct door is richer diagnostics — the round's
-  diag-as-truth law); (b) the **watchdog's 16-shape scan** — the brief
-  named the vr census; the verdict's own 8-cap is the gap the census
-  exists to name (a vivid 9th child rides unseen), so childVividHex
-  scans to 16 — the diag is WIDER than the verdict by design.
-- THE HONEST NUANCE: the light-child-fill class (a white root-none
-  child fill) now PRESERVES at face value where beta51 rode it via the
-  inherited gray — the beta32 stroke law's OWN semantics (light strokes
-  already preserved) extended to fills by symmetry; the white
-  KNOCKOUT frozen guard (root fill=white) rides unchanged through the
-  f-leg. Recorded because it is a behavior change on an unguarded
-  class, argued from the standing law.
-- THE round's own corpse, caught by the compile leg BEFORE the push
-  (the beta50 corpse class, standing law): the BrowserActivity crisp
-  rollback over-cut its region by two lines (the postDelayed
-  closer `}, 2500);` + the inner catch) — the Kotlin half failed to
-  resolve BrowserActivity members; the repair restored the closers
-  verbatim and the compile leg went green. The region-slice helper
-  (count==1 anchors) now carries the lesson: cut on structural
-  closers, count them in the region.
-- THE ENVIRONMENT (the recycle): the toolchain rebuilt from
-  setup_toolchain.sh; the LEGACY keystore password verified FIRST
-  (the pre-rotation value from the offline backup OPENS the store; the rotated file value FAILS — the brief
-  was right); the stale gradle transforms + the robolectric cache
-  rebuilt (mavenCentral 429s this sandbox — the jar re-fetched from
-  the aliyun mirror into /home/z/my-project/robolectric-deps, the
-  build.gradle's own persisted-cache law); the local main re-fetched
-  so the release's main-push no-op sync holds (main UNMOVED at
-  f60b4f0).
+- NO correction to the brief: the root (the 8-cap verdict loop + the
+  16-cap watchdog, both single-hit greps on the live tree), the fix law
+  (the vivid veto already wins after the loop — the widened cap alone
+  closes the door) and the perf bound all verified before editing and
+  landed as briefed.
+- THE OPTIONAL HALF TAKEN, WITH EVIDENCE (the brief said "Optionally
+  align childVividHex to the same bound"): TAKEN — and probe case 6e
+  is the argument. On the beta52 tree a vivid child at painted-position
+  17 under a ROOT-PAINT-DOOR ride (a root-dark-fill svg — a door the
+  verdict never consults) was BLIND at the 16-cap: the watchdog's
+  coverage fell below the verdict's own widened window. The watchdog
+  is the diag channel for exactly those doors, so its coverage may
+  never fall below the verdict's; the alignment is load-bearing, not
+  cosmetic.
+- THE HONEST BOUND (recorded because it is a real limitation): a vivid
+  child beyond the 32nd painted shape still rides, and the watchdog
+  (also 32) does not name it — the scan is bounded by design (32
+  getComputedStyle reads, root-none SVGs / ride marks only); probe case
+  1e pins the class and the dated note names it in the code. Real
+  favicons do not carry 32 painted shapes before the vivid part; if a
+  field log ever shows a purple icon with vr=0 and the preserved list
+  missing it, THIS bound is the first suspect.
+- THE beta52 PROBE WENT RED ON THIS TREE until the dated re-point (the
+  widening closed the gap its case-6 pinned — the beta50
+  re-point-precedent class): the case-6 block now asserts the preserve
+  AND carries the OTHER-door rider (a root-dark-fill svg with a vivid
+  child rides through the root-paint door and the watchdog names it),
+  so the beta52 instrument keeps asserting the vivid-ride diag while
+  asserting the new law. test_v1472's watchdog pin re-pointed seen<16 ->
+  seen<32 the same round (its message carries the dated note).
+- THE ROUND'S OWN CORPSE, caught by the ladder BEFORE any build, tag or
+  publish (the beta51 P2b precedent, dc37b6c's class): the v1390 gate
+  pins the versionCode band as a REGEX (`versionCode 10[3456789]|...
+  |19[0-9]`) — the 200s decade crossed for the first time this round
+  and NO alternative matched 200. The ladder died at the v1.3.90 rung
+  with nothing staged, nothing published (the stage stamp never marked
+  gates); the band joined as P2b (`|versionCode 20[0-9]`, following
+  the beta43/beta33/beta23 comment chain) and the gate re-ran GREEN
+  standalone, then the full ladder exited 0. LESSON: the standing repin
+  sweep re-points LITERAL pins; a versionCode decade crossing needs the
+  one band join — check it every ten versionCodes.
+- A COSMETIC NOTE (left as-is): the repin sweep's paired-message shapes
+  mangle one old gate's PASS message text (the suffix list doubles the
+  new name — "200 / 1.4.37-beta53-beta53-beta52-..."), the same
+  artifact the prior rounds' sweeps left; the CHECK itself reads the
+  live gradle so nothing regresses — rewriting 138 old message strings
+  is not this round's law.
+- THE ENVIRONMENT (the recycle): the tree survived intact (repo,
+  keystore, gradle-8.9, sdk, robolectric-deps, local.properties all
+  present); the remote re-fetched (the tracking ref was stale — "ahead
+  by 3" was a pre-push snapshot, origin already at the beta52 handback
+  tip); the LEGACY keystore password verified FIRST with keytool (the
+  pre-rotation value opens, the rotated file value fails — the beta52
+  verdict unchanged); no toolchain rebuild needed this round.
 
 ## (7) THE ROADMAP (queued — DO NOT TAKE in the next round)
 
-beta53 = inversion speed; beta54 = element-picker darkfix; the
+beta54 = inversion speed; beta55 = element-picker darkfix; the
 version-stamp fix rides a diagnostics round. Blur DROPPED (the owner).
