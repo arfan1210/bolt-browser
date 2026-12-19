@@ -1719,6 +1719,14 @@ python3 scripts/test_v1472.py || { echo "ERROR: beta52 gate failed"; exit 1; }
 # widening closed the gap it pinned; test_v1472's watchdog pin
 # re-pointed seen<16 -> seen<32).
 python3 scripts/test_v1473.py || { echo "ERROR: beta53 gate failed"; exit 1; }
+# scripts/dark_svg_probe_beta54.py (the node mock-DOM harness) — RED
+# on the pristine beta53 worktree (the honest 13-failure read: the bug
+# + the IMDb pair + the root-stroke and both legs + THE RESCUE DOOR
+# in isolation + the static law) / GREEN here; the beta49+beta50+
+# beta51+beta52+beta53 probes stay GREEN (the beta52 + beta53 probes'
+# case-6 other-door riders dated re-pointed to the beta54 law — the
+# riders PRESERVE now, vr=0, the __boltVR tripwire stays armed).
+python3 scripts/test_v1474.py || { echo "ERROR: beta54 gate failed"; exit 1; }
 mark gates
 fi
 

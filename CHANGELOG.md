@@ -1,5 +1,54 @@
 # Changelog
 
+## [1.4.37-beta54] — 2026-12-19 (THE UNIVERSAL VIVID-CHILD VETO
+ROUND: the favicon still purple — the root-paint legs never looked
+inside)
+
+versionCode 201 / "1.4.37-beta54". THE FIELD that armed it (the owner's
+12-19 17:22 beta53 log, carried by the brain's brief, MAINTAINER
+8e7df56): YouTube STILL purple + IMDb yellow now off too — the log read
+vr=1 + vividride=svg|inline|sg|#D93025 while the preserved list
+carried IMG|dsvg|pr|#EA4335 (the beta53 widening fixed the root-none
+child door; the INLINE svg rode a DIFFERENT door). ONE COHERENT BUG —
+the root-paint door: monoOf's ROOT-PAINT legs decide to ride on
+gray(root fill/stroke) WITHOUT consulting child paints; the beta53
+handback's own probe case 6a pinned exactly this other-door rider.
+
+### THE FIELD-RECONCILIATION TABLE (the beta54 brief -> the beta54 tree)
+
+| the brief's item | verdict | the deciding evidence / this round's leg |
+| --- | --- | --- |
+| ROOT — "the ROOT-PAINT legs decide to ride on gray(root fill/stroke) WITHOUT consulting child paints ... The YouTube inline SVG has a gray/dark ROOT fill (passes gray) + a vivid red CHILD (#D93025 play-button) -> rides via the root-fill leg, childPaintDark NEVER called." | CONFIRMED VERBATIM on the live tree before the edit (all three legs read live; only the root-none leg calls childPaintDark — exactly the other-door corpse the beta53 handback §5 predicted: a nonzero vr names a root-paint-door ride) | the probe's case 1/1b/1c (the dark-root + vivid-child svg RODE on the pristine beta53 worktree with vr=1 / PRESERVES here with the cp entry + vr=0) |
+| FIX — "Consult childVividHex ... in each root-paint leg before it rides; if a vivid child exists, markP(el,'cp',hexOf(vc)) and return false ... at EVERY SVG door, not just root-none." | LANDED at all FOUR doors: legs 1/2/3 each consult childVividHex INSIDE their ride branch (gray true — the perf law honored: no scan when the leg would not ride; root-none SVGs never double-scanned, they return before the legs) + THE RESCUE DOOR (the hands' addition with evidence — the next row) | the gate's section A + the probe's cases 1/1b-block/1c-block/1d-block |
+| THE HANDS' ADDITION (this round's own, named in the P1 note) — darkSvgEl, the RESCUE pass's svg read, carries the SAME hole on its root-paint half (f/s lum<0.2, no child consult): without the rescue veto the walk preserve would be undone at the rescue sweep | LANDED + MEASURED RED FIRST: the probe's case 1e — on the pristine beta53 tree the walk gv-preserved a saturated-dark root (spread>64) with a vivid child, and the RESCUE inverted it over the child (cnt.rescue=1); the rescue's dark verdict now consults childVividHex (a vivid child NEVER rescue-inverts; a no-vivid-child dark svg still rescues — the beta29 stroke-drawn icon's second chance unchanged) | the probe's case 1e/1e2 + the gate's section B |
+| PERF — "childVividHex bounded 32 getComputedStyle reads; call it only when a root-paint leg would ride (gray true) to avoid double-scanning root-none SVGs (already scanned via childPaintDark). Small SVGs only." | HONORED VERBATIM: the veto sits inside the ride branch of every door; root-none SVGs return before the root-paint legs (never scanned twice); riders without vivid children pay one bounded scan (the veto's null return) beside the one the beta52 mark watchdog already paid | the gate's section A (the shape checks) |
+| THE HONEST BOUND (named, not silent) — a vivid child beyond the 32nd painted shape still rides (both scans cap at 32); the svgTextDark door (the beta29 text ride: no mark, no watchdog) is the remaining edge — no dark text in the field classes, left frozen this round and named in the handback | DOCUMENTED: probe case 6 pins the 32-bound (rides with vr=0); the handback carries the svgTextDark note as the next round's decision | the probe's case 6 |
+| REGRESSION GUARDS — "no-vivid-child SVGs proceed unchanged — navy hamburger, white knockout, dark ink, mono gray glyphs all ride; FB/IG raster IMG unaffected; the root-none child door (beta52/53) stays; cricinfo flags/thumbs/TDS/github/fs/disk/seed FROZEN; beta49-53 probes GREEN." | HELD: every guard case GREEN on BOTH trees; the beta49+beta50+beta51+beta52+beta53 probes GREEN on this tree (the beta52 + beta53 probes' case-6 other-door riders dated re-pointed to the beta54 law — the riders PRESERVE now, vr=0, the __boltVR tripwire stays armed; their darkSvgEl window statics widen to 2400); F/darkIsNowJs/fs/disk/seed/vp byte-untouched | the gate's section D + the probes' outputs in section C |
+| THE VERSION pins — "1.4.37-beta54 / versionCode 201. Gate test_v1474 = rung #115 + the frozen beta41-53 set. Dual-publish SOURCE then RELEASES, prerelease=true BOTH, /latest keeps v1.4.36 (150)." | LANDED: 201 / "1.4.37-beta54" + the About entry at [0] (apostrophes backslash-escaped in-file) + repin_gates_1474 (the standing sweep, idempotence verified — the second run repins 0) + the release.sh rung #115 + the CHANGELOG you are reading, riding P2 before the ladder ran | the gate's section D |
+
+### THE CODE (the verbatim shapes ride HANDBACK.md; here the law summary)
+
+- **MediaHook.darkSmartJs — the three ROOT-PAINT legs**: each consults
+  childVividHex inside its ride branch (gray true) — a vivid child
+  paint ANYWHERE preserves the SVG through the cp door with the REAL
+  vivid hex (#D93025 YouTube / #F5C518 IMDb on device); the
+  no-vivid-child class rides unchanged (navy hamburger, white
+  knockout, dark ink).
+- **MediaHook.darkSmartJs — darkSvgEl (the rescue door)**: the
+  root-paint half consults the same veto before it answers dark — a
+  vivid child NEVER rescue-inverts; a no-vivid-child dark svg still
+  rescues (the beta29 stroke-drawn icon's second chance unchanged).
+- **THE DATED RE-POINTS**: the beta52 + beta53 probes' case-6
+  other-door riders (the riders PRESERVE now, vr=0) + their darkSvgEl
+  window statics (2400) + their docstring notes.
+- **THE INSTRUMENT**: scripts/dark_svg_probe_beta54.py — RED on the
+  pristine beta53 worktree (the honest 13-failure read: the bug cases
+  1/1b/1c ride with vr=1, the IMDb pair, the root-stroke + both
+  legs, THE RESCUE DOOR in isolation, the static law 0a-0f) / GREEN
+  here (every guard case GREEN on BOTH trees). Gate test_v1474 =
+  rung #115 + the frozen beta41-53 set + Robolectric 97/0/3 +
+  release.sh exit 0.
+
 ## [1.4.37-beta53] — 2026-12-19 (THE VERDICT-CAP WIDENING ROUND: the
 favicon still purple — the verdict stopped at eight painted children)
 
