@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1466.py — the v1.4.37-beta46 gate (THE PRESENCE-vs-PAINT ROUND;
-versionCode 202 / versionName "1.4.37-beta55").
+versionCode 203 / versionName "1.4.37-beta56").
 ONE BUG: cricinfo per-site-dark stays light — beta45's doors probed with
 darkProbeJs, whose capability family (the computed color-scheme first
 token, the meta theme-color, the html theme attributes) reports that a
@@ -70,7 +70,7 @@ print("A. THE IS-DARK-NOW PROBE (the presence-vs-paint law)")
 # the beta48 RENDERED-VIEWPORT law (elementFromPoint center+corners, the
 # ancestor walk) grew the probe body between the old paint lead and the
 # capability family at the tail.
-probe = seg(MH, "public static String darkIsNowJs()", 5600)
+probe = seg(MH, "public static String darkIsNowJs()", 8000)  # v1.4.37-beta56 re-point: +900 (the grounds segment)
 need("public static String darkIsNowJs()" in MH,
     "the probe exists (darkIsNowJs — the current-paint decider)")
 need("var bodyBg=null;" in probe
@@ -81,12 +81,13 @@ need("var bodyBg=null;" in probe
 need("seen=bl2<0.16?'d':'l';" in probe,
     "an opaque DARK ground reads dark through the ancestor walk (the "
     "0.16 house bar, carried into the viewport sample's own test)")
-need(probe.find("if(lw>=4&&lw>dw)return '0';")
+need(probe.find("if(lw>=4&&lw>dw){")  # v1.4.37-beta56 re-point (2026-12-20): the veto is the grounds-aware branch now
         < probe.find("colorScheme||''"),
     "THE VETO: a LIGHT visible majority silences the capability family "
     "BEFORE the color-scheme read (presence never overrides paint — the "
     "cricinfo/anonymous-github class; the beta48 lw veto)")
-need(probe.find("if(lw>=4&&lw>dw)return '0';")
+need(probe.find("if(lw>=4&&lw>dw){")  # v1.4.37-beta56 re-point (2026-12-20): the veto is the grounds-aware branch; dark grounds -> native-dark, light/transparent keep the veto
+        < probe.find("if(gd==='dk')return '1';")
         < probe.find("meta[name="),
     "the veto also stands before the meta theme-color read (the "
     "instrumented misfire signal itself — the beta48 lw veto)")
@@ -139,8 +140,8 @@ need('"dark force-apply " + host' in BA
         and 'src=commit isDarkNow=0' in BA,
     "the commit door names its force (src=commit isDarkNow=0 — the "
     "cricinfo refresh chain: force-apply then force-hold, dark stays)")
-heal = seg(BA, "dark cache-heal \" + fhost", 4000)
-need("MediaHook.darkIsNowJs()" in heal,
+heal = seg(BA, "fw.evaluateJavascript(MediaHook.darkIsNowJs(), r -> {", 4000)  # v1.4.37-beta56 re-point: the heal rides the paint-dark leg of the commit re-probe now (its anchor is its own re-probe)
+need(('dark cache-heal "' + ' + fhost') in heal,  # v1.4.37-beta56: the heal's logDarkVp tail
     "the cache-heal re-probe is healable by CURRENT paint (a stale TRUE "
     "verdict over a light-painting page now heals)")
 flip = seg(BA, "w.evaluateJavascript(MediaHook.darkIsNowJs(), res2 -> {", 10000)
@@ -223,9 +224,9 @@ need(TJ.count("siteDark ? Fx.webBgDark(c) : Fx.webBgLight(c)") == 2,
     "the beta42 canvas pair keeps both paint sites")
 need("window.__boltMM" not in seg(MH, "public static String darkStripJs()", 4200),
     "the strip still never touches the stub (beta43's strip-not-clear)")
-need("versionCode 202" in GRADLE
-        and 'versionName "1.4.37-beta55"' in GRADLE,
-    "the version pins (202 / 1.4.37-beta55-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47)")
+need("versionCode 203" in GRADLE
+        and 'versionName "1.4.37-beta56"' in GRADLE,
+    "the version pins (203 / 1.4.37-beta56-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47)")
 need("1.4.37-beta46|" in STRINGS
         and STRINGS.find("1.4.37-beta46|") < STRINGS.find("1.4.37-beta45|"),
     "the About changelog carries the beta46 entry at [0]")

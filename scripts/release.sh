@@ -1736,6 +1736,16 @@ python3 scripts/test_v1474.py || { echo "ERROR: beta54 gate failed"; exit 1; }
 # the pristine beta54 worktree — #C04338/#E5B671/#028AEE, 0 clones — /
 # GREEN here).
 python3 scripts/test_v1475.py || { echo "ERROR: beta55 gate failed"; exit 1; }
+# scripts/test_v1476.py (THE VERDICT-MARGINS ROUND — rung #117): the
+# grounds-aware light-veto (darkIsNowJs: light majority + dark grounds =
+# a content island -> native-dark; the vp diag carries g=dk|lt|tr) + the
+# commit-door re-probe (the cached-native-dark verdict re-probes the
+# current paint: dark -> strip + the 2.5 s heal; light -> force-apply +
+# the verdict healed in both stores + the cache-override breadcrumb) +
+# the node mock-DOM probe (dark_verdict_probe_beta56: RED on the
+# pristine beta55 worktree / GREEN here) + the version pins 203/
+# 1.4.37-beta56.
+python3 scripts/test_v1476.py || { echo "ERROR: beta56 gate failed"; exit 1; }
 mark gates
 fi
 

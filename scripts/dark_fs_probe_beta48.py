@@ -191,7 +191,7 @@ if (mode === 'vp') {
       bodyCs: { backgroundColor: 'rgba(0, 0, 0, 0)' },
       hits: { '180,400': mk(), '28.8,64': mk(), '331.2,64': mk(),
               '28.8,736': mk(), '331.2,736': mk() } },
-    '1', 'd8l0x0');
+    '1', 'd8l0x0glt');  // v1.4.37-beta56 re-point: +g grounds (html white -> lt)
 
   // A2 — cricinfo: all light keeps the force
   const mkL = () => { const w = el('div', null); w._cs = { backgroundColor: 'rgb(255, 255, 255)' }; return w; };
@@ -200,7 +200,7 @@ if (mode === 'vp') {
       bodyCs: { backgroundColor: 'rgb(249, 249, 249)' },
       hits: { '180,400': mkL(), '28.8,64': mkL(), '331.2,64': mkL(),
               '28.8,736': mkL(), '331.2,736': mkL() } },
-    '0', 'd0l8x0');
+    '0', 'd0l8x0glt');  // v1.4.37-beta56 re-point: +g grounds (light -> lt)
 
   // A3 — github: transparent + data-color-scheme=dark (neutral -> family)
   run('github: transparent + data-color-scheme=dark reads DARK (the family on neutral grounds)',
@@ -208,7 +208,7 @@ if (mode === 'vp') {
       bodyCs: { backgroundColor: 'rgba(0, 0, 0, 0)' },
       attrs: { 'data-color-scheme': 'dark' },
       hits: {} },
-    '1', 'd0l0x8');
+    '1', 'd0l0x8gtr');  // v1.4.37-beta56 re-point: +g grounds (transparent -> tr)
 
   // A4 — THE VETO: light page with dark attrs stays LIGHT
   run('veto: light page with dark attrs stays LIGHT (presence never overrides paint)',
@@ -223,7 +223,7 @@ if (mode === 'vp') {
     { htmlCs: { backgroundColor: 'rgb(10, 10, 10)' },
       bodyCs: { backgroundColor: 'rgba(0, 0, 0, 0)' },
       hits: {} },
-    '1', 'd8l0x0');
+    '1', 'd8l0x0gdk');  // v1.4.37-beta56 re-point: +g grounds (dark html -> dk)
 }
 
 if (mode === 'fs') {

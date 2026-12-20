@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_v1468.py — the v1.4.37-beta48 gate (THE NATIVE-DARK DETECTION +
-FULLSCREEN VIDEO TRUE-COLOR ROUND; versionCode 202 / versionName
-"1.4.37-beta55"). ONE COHERENT BUG: native-dark detection + fullscreen
+FULLSCREEN VIDEO TRUE-COLOR ROUND; versionCode 203 / versionName
+"1.4.37-beta56"). ONE COHERENT BUG: native-dark detection + fullscreen
 video true-color. FIX 1 — the rendered-viewport law: darkIsNowJs reads
 what the viewport actually SHOWS (elementFromPoint at the center, weight
 4, + the four 8%-inset corners, weight 1 each, walking each hit's
@@ -77,7 +77,7 @@ def seg(text, anchor, n):
 
 
 print("A. THE RENDERED VIEWPORT (darkIsNowJs — the youtube corpse)")
-probe = seg(MH, "public static String darkIsNowJs()", 6000)
+probe = seg(MH, "public static String darkIsNowJs()", 8000)  # v1.4.37-beta56 re-point: +900 (the grounds segment)
 need("document.elementFromPoint(" in probe,
      "the verdict reads the RENDERED viewport (elementFromPoint)")
 need("var pts=[[W2/2,H2/2,4]" in probe
@@ -90,8 +90,9 @@ need("seen=bl2<0.16?'d':'l';" in probe,
      "the walk stops at the FIRST OPAQUE background (the 0.16 bar)")
 need("if(dw>=4&&dw>lw)return '1';" in probe,
      "dark visible paint => 1 (the youtube/freebuff/anikoto class)")
-need("if(lw>=4&&lw>dw)return '0';" in probe,
-     "THE VETO stays ONLY on a light visible majority")
+need("if(lw>=4&&lw>dw){" in probe  # v1.4.37-beta56 re-point (2026-12-20): the veto is the grounds-aware branch
+     and "if(gd==='dk')return '1';" in probe,
+     "THE VETO stays ONLY on a light visible majority (dark grounds -> the content-island native-dark read; light/transparent keep the veto)")
 need("if(painted&&bodyBg!==null&&bodyBg>=0.16)return '0';" not in probe,
      "the html/body painted-canvas veto is retired (the misfire class)")
 need("if(l<0.16)return '1';" not in probe,
@@ -104,7 +105,7 @@ need("t>=0.55&&(bodyBg!==null&&bodyBg<=0.35)" in probe,
 need("'data-color-scheme','color-scheme'" in probe,
      "data-color-scheme joins the theme-attr family (the preseed's own "
      "github law — the two doors speak the SAME family)")
-need("window.__boltDkVp='d'+dw+'l'+lw+'x'+xw;" in probe,
+need("window.__boltDkVp='d'+dw+'l'+lw+'x'+xw+'g'+gd;" in probe,
      "the sample publishes window.__boltDkVp (the decision read-back)")
 
 print("B. THE VERDICT DISK LAYER (native-dark never seeds again)")
@@ -221,9 +222,9 @@ need("function photoish(el){try{" in MH
 need("protected void canvasDoorRepaint(Tab t, String door)" in BA
      and 'canvasDoorRepaint(t, "site-toggle");' in BA,
      "the canvas doors survive (beta47)")
-need("versionCode 202" in GRADLE
-     and 'versionName "1.4.37-beta55"' in GRADLE,
-     "the version pins (202 / 1.4.37-beta55-beta55-beta54-beta53-beta52-beta51-beta50-beta49)")
+need("versionCode 203" in GRADLE
+     and 'versionName "1.4.37-beta56"' in GRADLE,
+     "the version pins (203 / 1.4.37-beta56-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49)")
 need("1.4.37-beta48|" in STRINGS
      and STRINGS.find("1.4.37-beta48|") < STRINGS.find("1.4.37-beta47|"),
      "the About changelog carries the beta48 entry at [0]")
