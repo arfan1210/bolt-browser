@@ -51,7 +51,7 @@ r_mark = region(MH, "                // v1.4.37-beta52 (FIX 2) — THE VIVID-RID
                 "window.__boltAU.push((el.tagName||'?')+'|'+schOf(el)+'|'+br+'|'+(hx||'-'));}}\"")
 r_rescue = region(MH, "                // v1.4.37-beta52 (FIX 1) — the child read is now FILLS+",
                   "if(cdk!==null)return cdk;}\"")
-r_census = line_of(MH, "var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,pix:0,svt:0,cvx:0,clip:0,lg:0,mc:0,mcload:0,flg:0,unk:0,dur:0,mg:0,md:0,mp:0,mi:0,vr:0};")
+r_census = line_of(MH, "var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,pix:0,svt:0,cvx:0,clip:0,lg:0,mc:0,mcload:0,flg:0,unk:0,dur:0,mg:0,md:0,mp:0,mi:0,vr:0,tcb:0,tcr:0,tca:0,tcf:0,tccap:0,tcs:0};")
 r_arrays = line_of(MH, "try{window.__boltAU=[];window.__boltAP=[];window.__boltVR=[];}catch(x){}")
 r_tail = line_of(MH, "+' mg='+(o.mg||0)+' md='+(o.md||0)+' mp='+(o.mp||0)+' mi='+(o.mi||0)+' vr='+(o.vr||0);")
 r_reader = region(MH, "    /** v1.4.37-beta50 — THE MONO AUTOPSY READER",

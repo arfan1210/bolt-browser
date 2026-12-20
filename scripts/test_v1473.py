@@ -104,7 +104,7 @@ need("if((el.tagName||'').toUpperCase()==='SVG'){" in mk
      and "hx=hexOf(vh);cnt.vr++;" in mk
      and "window.__boltVR.push(" in mk,
      "the vivid-ride watchdog rides the mark at the element's first ride (the ride hex + cnt.vr + __boltVR — the OTHER-door corpses still named)")
-need("mi:0,vr:0};" in MH
+need("mi:0,vr:0,tcb:0,tcr:0,tca:0,tcf:0,tccap:0,tcs:0};" in MH
      and "try{window.__boltAU=[];window.__boltAP=[];window.__boltVR=[];}catch(x){}" in MH
      and "' mi='+(o.mi||0)+' vr='+(o.vr||0);" in MH,
      "the census vr + the __boltVR arrays + the readback tail survive the round verbatim")

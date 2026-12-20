@@ -96,7 +96,7 @@ need("cnt.pix=0;" in repass,
 
 print("C. THE CENSUS + THE READBACK (the diag the acceptance rides)")
 need("var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,"
-     "pix:0,svt:0,cvx:0,clip:0,lg:0,mc:0,mcload:0,flg:0,unk:0,dur:0,mg:0,md:0,mp:0,mi:0,vr:0};" # v1.4.37-beta50 re-point (2026-12-18): +mg/md/mp/mi (the mono census decomposition — the autopsy's census half) # v1.4.37-beta51 re-point (2026-12-18): +cr:0 (the preserved-svg crisp marks — the beta51 vector-first round)  # v1.4.37-beta52 re-point (2026-12-19): cr:0 retired (the crisp arm rolled back — the owner dropped blur) +vr:0 (the vivid-ride census — the beta52 child-paint round)
+     "pix:0,svt:0,cvx:0,clip:0,lg:0,mc:0,mcload:0,flg:0,unk:0,dur:0,mg:0,md:0,mp:0,mi:0,vr:0,tcb:0,tcr:0,tca:0,tcf:0,tccap:0,tcs:0};" # v1.4.37-beta50 re-point (2026-12-18): +mg/md/mp/mi (the mono census decomposition — the autopsy's census half) # v1.4.37-beta51 re-point (2026-12-18): +cr:0 (the preserved-svg crisp marks — the beta51 vector-first round)  # v1.4.37-beta52 re-point (2026-12-19): cr:0 retired (the crisp arm rolled back — the owner dropped blur) +vr:0 (the vivid-ride census — the beta52 child-paint round)
      in MH,
      "the census carries dur:0 (the raster-data-unknown bucket)")
 count = seg(MH, "public static String darkCountJs()", 1400)

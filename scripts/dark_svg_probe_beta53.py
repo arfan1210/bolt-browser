@@ -469,7 +469,7 @@ STATIC = [
      and "if(viv){try{window.__boltVC=viv;}catch(x){}return false;}" in MH
      and "markP(el,'cp',hexOf(vch));" in MH),
     ("case 0e: the vivid-ride diag survives (cnt.vr + __boltVR + the readback tail + the vividride reader)",
-     "mi:0,vr:0};" in MH
+     "mi:0,vr:0,tcb:0,tcr:0,tca:0,tcf:0,tccap:0,tcs:0};" in MH
      and "window.__boltVR.push(" in MH
      and "' mi='+(o.mi||0)+' vr='+(o.vr||0);" in MH
      and "' vividride='+v" in MH),
