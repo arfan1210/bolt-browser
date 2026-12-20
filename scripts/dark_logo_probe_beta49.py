@@ -99,6 +99,12 @@ let window = { addEventListener: () => {}, removeEventListener: () => {} };
 // deferred re-decide is what the probe proves.
 const TIMERS = [];
 global.setTimeout = (fn, ms) => { TIMERS.push(fn); return 0; };
+// v1.4.37-beta55 re-point (2026-12-20): the TRUE-COLOR arm arms a setInterval
+// (the 400 ms tick) at the walk start — a REAL node interval keeps the event
+// loop alive forever (the first ladder run hung in flags_probe walk mode);
+// the mock stubs it: the tick is Chromium-probe territory (dark_tc_probe).
+global.setInterval = () => 0;
+global.clearInterval = () => {};
 
 const mode = process.argv[2] || 'logo';
 const SMART = fs.readFileSync(process.argv[3], 'utf8');
