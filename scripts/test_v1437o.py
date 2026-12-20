@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1437o.py — the v1.4.37-beta14 gate (THE VISUAL-AUDIT ROUND;
-versionCode 203 / versionName "1.4.37-beta56"; the beta14 PRE-RELEASE on
+versionCode 204 / versionName "1.4.37-beta57"; the beta14 PRE-RELEASE on
 BOTH repos, /latest keeps serving 150/1.4.36). The maintainer's field
 round, seven asks:
 
@@ -28,7 +28,7 @@ round, seven asks:
      codes and identify and list all the different types of lists,
      tiles, buttons etc. used, then use a common style, size, shape and
      shade for all to keep things consistent."
-  H  VERSION PINS + THE DOCS: 203 / 1.4.37-beta56-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25 in build.gradle, the
+  H  VERSION PINS + THE DOCS: 204 / 1.4.37-beta57-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25 in build.gradle, the
      CHANGELOG section, the gate wired into release.sh, the sweep, the
      README session narrative under the 60 KB law
 
@@ -305,10 +305,10 @@ need("MenuCards.press(cell);" in UI and "BoltHintPopup.attach(cell, label, hint)
 print()
 print("H. VERSION PINS + THE DOCS")
 print("-" * 64)
-need("versionCode 203" in GRADLE, "build.gradle versionCode 203")
-need('versionName "1.4.37-beta56"' in GRADLE,
-     'build.gradle versionName "1.4.37-beta56"')
-m = re.search(r"^## \[1\.4\.37-beta56\]", CHANGELOG, re.M)
+need("versionCode 204" in GRADLE, "build.gradle versionCode 204")
+need('versionName "1.4.37-beta57"' in GRADLE,
+     'build.gradle versionName "1.4.37-beta57"')
+m = re.search(r"^## \[1\.4\.37-beta57\]", CHANGELOG, re.M)
 need(m is not None, "the CHANGELOG carries the [1.4.37-beta14] section")
 need("test_v1437o.py" in REL, "the 106th rung wired into release.sh")
 need(REL.find("test_v1437o.py") > REL.find("test_v1437n.py"),
@@ -329,4 +329,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("test_v1437o: ALL GREEN — the visual-audit round pinned (203 / 1.4.37-beta56-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25)")
+print("test_v1437o: ALL GREEN — the visual-audit round pinned (204 / 1.4.37-beta57-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25)")

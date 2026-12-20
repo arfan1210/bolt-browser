@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1471.py — the v1.4.37-beta51 gate (THE VECTOR-FIRST SVG ROUND;
-versionCode 203 / versionName "1.4.37-beta56"). ONE COHERENT BUG (the
+versionCode 204 / versionName "1.4.37-beta57"). ONE COHERENT BUG (the
 owner's ask: fix BOTH the intermittent purple AND the blur as ONE
 solution — ONE root: SVG media is handled as RASTER). ROOT (verified
 against the live tree + the owner's 12-18 19:46-19:50 log): monoOf's IMG
@@ -201,9 +201,9 @@ need("html{filter:invert(1) hue-rotate(180deg) contrast(1.05)!important;}"
      "F ITSELF unchanged (the root sheet the paint law rides)")
 need(MH.count("try{delete window.__boltDkPre;}catch(e){}") >= 2,
      "the clear AND the strip reset the seed marker (beta47)")
-need("versionCode 203" in GRADLE
-     and 'versionName "1.4.37-beta56"' in GRADLE,
-     "the version pins (203 / 1.4.37-beta56-beta56-beta55-beta54-beta53-beta52)")
+need("versionCode 204" in GRADLE
+     and 'versionName "1.4.37-beta57"' in GRADLE,
+     "the version pins (204 / 1.4.37-beta57-beta57-beta56-beta55-beta54-beta53-beta52)")
 need("1.4.37-beta51|" in STRINGS
      and STRINGS.find("1.4.37-beta51|") < STRINGS.find("1.4.37-beta50|"),
      "the About changelog carries the beta51 entry at [0]")

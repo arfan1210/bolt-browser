@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_v1468.py — the v1.4.37-beta48 gate (THE NATIVE-DARK DETECTION +
-FULLSCREEN VIDEO TRUE-COLOR ROUND; versionCode 203 / versionName
-"1.4.37-beta56"). ONE COHERENT BUG: native-dark detection + fullscreen
+FULLSCREEN VIDEO TRUE-COLOR ROUND; versionCode 204 / versionName
+"1.4.37-beta57"). ONE COHERENT BUG: native-dark detection + fullscreen
 video true-color. FIX 1 — the rendered-viewport law: darkIsNowJs reads
 what the viewport actually SHOWS (elementFromPoint at the center, weight
 4, + the four 8%-inset corners, weight 1 each, walking each hit's
@@ -222,9 +222,9 @@ need("function photoish(el){try{" in MH
 need("protected void canvasDoorRepaint(Tab t, String door)" in BA
      and 'canvasDoorRepaint(t, "site-toggle");' in BA,
      "the canvas doors survive (beta47)")
-need("versionCode 203" in GRADLE
-     and 'versionName "1.4.37-beta56"' in GRADLE,
-     "the version pins (203 / 1.4.37-beta56-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49)")
+need("versionCode 204" in GRADLE
+     and 'versionName "1.4.37-beta57"' in GRADLE,
+     "the version pins (204 / 1.4.37-beta57-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49)")
 need("1.4.37-beta48|" in STRINGS
      and STRINGS.find("1.4.37-beta48|") < STRINGS.find("1.4.37-beta47|"),
      "the About changelog carries the beta48 entry at [0]")

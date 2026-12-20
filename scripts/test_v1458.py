@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1458.py — the v1.4.37-beta38 gate (THE REAL-SELECTOR + HONEST-TRUTH
-ROUND; versionCode 203 / versionName "1.4.37-beta56"). Every claim of the
+ROUND; versionCode 204 / versionName "1.4.37-beta57"). Every claim of the
 brain's beta38 brief was verified against the LIVE code + live web before
 coding this round; the disagreements are named with their evidence and
 the honest disagreements ride the handback (the standing review law):
@@ -95,7 +95,7 @@ the honest disagreements ride the handback (the standing review law):
      pairs with the refused hosts in ONE line (privacy law: base
      domains only).
 
-  H   THE VERSION PINS (203 / 1.4.37-beta56-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39).
+  H   THE VERSION PINS (204 / 1.4.37-beta57-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39).
 """
 import os, sys
 
@@ -207,8 +207,8 @@ need('"navfail site="' in BA and "Fx.diagHost(orig)" in BA.split('"navfail site=
      "both error doors carry the failing site's base (site=)")
 
 print("H. THE VERSION PINS")
-need("versionCode 203" in GRADLE, "versionCode 203")
-need('versionName "1.4.37-beta56"' in GRADLE, 'versionName "1.4.37-beta56"')
+need("versionCode 204" in GRADLE, "versionCode 204")
+need('versionName "1.4.37-beta57"' in GRADLE, 'versionName "1.4.37-beta57"')
 need("THE REAL-SELECTOR + HONEST-TRUTH ROUND" in GRADLE,
      "the round's narrative rides the version block")
 

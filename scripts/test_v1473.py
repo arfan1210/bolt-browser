@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1473.py — the v1.4.37-beta53 gate (THE VERDICT-CAP WIDENING
-ROUND; versionCode 203 / versionName "1.4.37-beta56"). ONE COHERENT BUG
+ROUND; versionCode 204 / versionName "1.4.37-beta57"). ONE COHERENT BUG
 (the brain's beta53 brief): the YouTube favicon STILL rode on beta52 —
 the beta52 vivid-ride watchdog NAMED it (the owner's 12-19 14:18 log:
 vr=1 + vividride=svg|inline|sg|#D93025, Google red, vivid) while the
@@ -182,9 +182,9 @@ need(".__boltCR{" not in MH and "function svgMedia(el){try{" not in MH
      and "String darkSvgCrispJs" not in MH
      and "MediaHook.darkSvgCrispJs()" not in BA,
      "the crisp arm stays retired (the beta52 rollback law — the owner dropped blur)")
-need("versionCode 203" in GRADLE
-     and 'versionName "1.4.37-beta56"' in GRADLE,
-     "the version pins (203 / 1.4.37-beta56-beta56-beta55-beta54)")
+need("versionCode 204" in GRADLE
+     and 'versionName "1.4.37-beta57"' in GRADLE,
+     "the version pins (204 / 1.4.37-beta57-beta57-beta56-beta55-beta54)")
 need("1.4.37-beta53|" in STRINGS
      and STRINGS.find("1.4.37-beta53|") < STRINGS.find("1.4.37-beta52|"),
      "the About changelog carries the beta53 entry at [0]")
