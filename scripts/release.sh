@@ -1746,6 +1746,20 @@ python3 scripts/test_v1475.py || { echo "ERROR: beta55 gate failed"; exit 1; }
 # pristine beta55 worktree / GREEN here) + the version pins 203/
 # 1.4.37-beta56.
 python3 scripts/test_v1476.py || { echo "ERROR: beta56 gate failed"; exit 1; }
+# scripts/test_v1477.py (THE PRE-THEME-RACE ROUND — rung #118): the
+# commit door SETTLES before deciding — never force-or-strip on the
+# instant paint (the cached-native-dark branch arms 'dark settle-armed'
+# + postDelayed(~500 ms) + the live-state guards, then darkIsNowJs
+# decides: paint dark -> settle-strip + the native-dark verdict in
+# both stores + the 2.5 s heal backstop; paint light -> settle-force
+# + the light verdict in both stores; the immediate beta56
+# cache-override retired — it raced the JS theme into the chess.com
+# double-invert BRIGHT corpse) + the node mock-DOM + FAKE-CLOCK probe
+# (dark_verdict_probe_beta57: RED on the pristine beta56 worktree —
+# the sim's force@0 -> DOUBLE-INVERT@400ms / GREEN here) + the frozen
+# darkIsNowJs verdict set byte-untouched + the version pins 204/
+# 1.4.37-beta57.
+python3 scripts/test_v1477.py || { echo "ERROR: beta57 gate failed"; exit 1; }
 mark gates
 fi
 

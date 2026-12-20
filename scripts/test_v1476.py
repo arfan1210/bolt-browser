@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_v1476.py — the v1.4.37-beta56 gate (THE VERDICT-MARGINS ROUND:
 the dark verdict must read the CURRENT PAINT in BOTH directions;
-versionCode 203 / versionName "1.4.37-beta56"). ONE COHERENT BUG (the
+versionCode 204 / versionName "1.4.37-beta57"). ONE COHERENT BUG (the
 brain's beta56 brief, MAINTAINER b0f050c; the owner's 12-20 08:17
 beta55 log): (a) chess.com FALSE-LIGHT — darkIsNowJs's rendered-viewport
 light-veto counted the BRIGHT BOARD (light content) as page paint ->
@@ -74,20 +74,21 @@ need("if(dw>=4&&dw>lw)return '1';" in probe,
      "the dw branch is unchanged (a dark viewport reads dark — the youtube class)")
 need("t>=0.55&&(bodyBg!==null&&bodyBg<=0.35)" in probe,
      "the text-test ground read (bodyBg) is unchanged — the grounds consult reuses it")
-print("B. THE COMMIT RE-PROBE (the Play Store corpse)")
+print("B. THE SETTLE RE-PROBE (the Play Store corpse; v1.4.37-beta57 re-point 2026-12-20: the door now SETTLES ~500 ms before deciding — the pins follow the settle shape, the LAW is unchanged: the cache is the seed-gate hint, never the commit decision)")
 cached_i = BA.find("if (cached != null) {")
 need(cached_i > 0, "the commit door cache branch exists")
-cseg = BA[cached_i:cached_i + 9000]
-need("THE COMMIT RE-PROBE" in cseg
-     and cseg.find("view.evaluateJavascript(MediaHook.darkIsNowJs(), rr -> {")
+cseg = BA[cached_i:cached_i + 16000]
+need("THE SETTLE RE-PROBE" in cseg
+     and cseg.find("ui.postDelayed(() -> {")
+     < cseg.find("rw.evaluateJavascript(MediaHook.darkIsNowJs(), rr -> {")
      < cseg.find("rw.evaluateJavascript(MediaHook.darkStripJs(), null);"),
-     "the cached-native-dark branch re-probes darkIsNowJs BEFORE any strip (the cache is the seed-gate hint, never the commit decision)")
-need('"dark cache-override "' in cseg and cseg.count('"dark cache-override "') == 2,
-     "the paint-light leg's breadcrumb: 'dark cache-override <host> (paint light) isDarkNow=0' + its logDarkVp tail")
+     "the cached-native-dark branch SETTLES: the ~500 ms re-probe precedes any strip (the seed-gate hint, never the commit decision)")
+need('"dark settle-force "' in cseg and cseg.count('"dark settle-force "') == 2,
+     "the paint-light leg's breadcrumb: 'dark settle-force <host> (paint light) isDarkNow=0' + its logDarkVp tail")
 need("darkVerdictCache.put(rck, false)" in cseg
      and "darkVerdictDiskPut(rck, false)" in cseg
      and "darkInvertNow(rw, rhost);" in cseg,
-     "the override heals the verdict in BOTH stores (memory + disk) and force-applies")
+     "the settle-force heals the verdict in BOTH stores (memory + disk) and force-applies")
 need("}, 2500);" in cseg and cseg.find("}, 2500);") > cseg.find("MediaHook.darkStripJs()"),
      "the 2.5 s cache-heal still rides the PAINT-DARK leg (the late-settling corpse's law)")
 need("dark cache-heal " not in cseg or 'logDarkVp(fw, "dark cache-heal "' in BA,
@@ -98,8 +99,8 @@ blind = re.search(r'if \(cached\) \{\s*// v1\.4\.37-beta43[^"]{0,400}?'
 need(not blind, "the blind strip (the beta55 shape) is GONE")
 
 print("C. THE VERSION PINS + THE LADDER")
-need("versionCode 203" in GRADLE and 'versionName "1.4.37-beta56"' in GRADLE,
-     "the version pins (203 / 1.4.37-beta56)")
+need("versionCode 204" in GRADLE and 'versionName "1.4.37-beta57"' in GRADLE,
+     "the version pins (204 / 1.4.37-beta57-beta57)")
 need("1.4.37-beta56|" in STRINGS
      and STRINGS.find("1.4.37-beta56|") < STRINGS.find("1.4.37-beta55|"),
      "the About changelog carries the beta56 entry at [0]")

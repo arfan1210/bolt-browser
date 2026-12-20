@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+"""test_v1477.py — the v1.4.37-beta57 gate (THE PRE-THEME-RACE ROUND:
+settle before deciding — the commit door never force-or-strips on the
+instant paint; versionCode 204 / versionName "1.4.37-beta57"). ONE
+COHERENT BUG (the brain's beta57 brief, MAINTAINER 9015b0f; the owner's
+12-20 09:49 beta56 log): chess.com/Play Store apply their dark theme
+via JS AFTER the commit probe — at the commit instant the grounds AND
+the viewport paint are still LIGHT (the log's own g=lt), so the beta56
+grounds-veto never fires and the IMMEDIATE beta56 cache-override
+force-applied on the pre-theme light; when the theme lands the page
+sits dark under Bolt's sheet = DOUBLE-INVERT = BRIGHT (chess.com) or
+oscillates (Play Store). THE FIX LAW: the cached-native-dark commit
+branch SETTLES — the door decides NOTHING on the instant paint;
+ui.postDelayed(~500 ms) + the live-state guards at fire time, then
+darkIsNowJs decides: paint dark -> strip + the native-dark verdict
+written BOTH stores (+ the 2.5 s heal backstop); paint light ->
+force-apply + the light verdict healed BOTH stores. The settle verdict
+function (darkIsNowJs — the grounds-veto + capability family) is
+BYTE-UNTOUCHED. REGRESSION GUARDS: cricinfo/TDS/anonymous-github
+still light at settle -> force; github native-dark at settle ->
+strip; google color/TC arm untouched; beta49-56 probes GREEN (the
+beta56 probe's door pins re-pointed dated). RED->GREEN
+(scripts/dark_verdict_probe_beta57.py — node mock-DOM + FAKE CLOCK):
+RED on the pristine beta56 worktree (12 failures; the sim's
+force@0 -> DOUBLE-INVERT@400ms) / GREEN here."""
+
+import os
+import re
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+FAILS = []
+
+
+def need(cond, what):
+    if not cond:
+        FAILS.append(what)
+        print("  FAIL: " + what)
+    else:
+        print("  ok:   " + what)
+
+
+def rd(p):
+    with open(os.path.join(ROOT, p), encoding="utf8", errors="replace") as fh:
+        return fh.read()
+
+
+def seg(text, anchor, n):
+    i = text.find(anchor)
+    return text[i:i + n] if i >= 0 else ""
+
+
+BA = rd("app/src/main/java/com/bolt/browser/ui/BrowserActivity.java")
+MH = rd("app/src/main/java/com/bolt/browser/media/MediaHook.java")
+GRADLE = rd("app/build.gradle")
+STRINGS = rd("app/src/main/res/values/strings.xml")
+REL = rd("scripts/release.sh")
+CHK = rd("scripts/check_dark_js.py")
+
+print("A. THE SETTLE VERDICT FUNCTION (darkIsNowJs — byte-untouched, the frozen beta56 set)")
+probe = seg(MH, "public static String darkIsNowJs()", 8000)
+need("var gd='tr';" in probe
+     and "if(bodyBg!==null)gd=(bodyBg<0.16?'dk':'lt');" in probe,
+     "the grounds verdict rides unchanged (bodyBg — html-first, the CSS canvas law)")
+need("window.__boltDkVp='d'+dw+'l'+lw+'x'+xw+'g'+gd;" in probe,
+     "the vp diag keeps the grounds segment (g=dk|lt|tr)")
+need("if(lw>=4&&lw>dw){" in probe and "if(gd==='dk')return '1';" in probe
+     and "return '0';}" in probe,
+     "the grounds-aware veto is unchanged (dark grounds -> '1'; light/transparent keep the veto)")
+need("if(dw>=4&&dw>lw)return '1';" in probe,
+     "the dw branch is unchanged (a dark viewport reads dark — the youtube class)")
+need("t>=0.55&&(bodyBg!==null&&bodyBg<=0.35)" in probe,
+     "the text-test ground read (bodyBg) is unchanged")
+
+print("B. THE SETTLE RE-PROBE (the commit door — the pre-theme race)")
+cached_i = BA.find("if (cached != null) {")
+need(cached_i > 0, "the commit door cache branch exists")
+cseg = BA[cached_i:cached_i + 16000]
+need("THE SETTLE RE-PROBE" in cseg,
+     "the cached-native-dark branch documents THE SETTLE RE-PROBE (the ~500 ms law)")
+need("view.evaluateJavascript(MediaHook.darkIsNowJs(), rr -> {" not in cseg,
+     "NO immediate darkIsNowJs re-probe at the door (the commit instant never decides)")
+need(cseg.find("ui.postDelayed(() -> {") > 0
+     and cseg.find("ui.postDelayed(() -> {") < cseg.find(
+         "rw.evaluateJavascript(MediaHook.darkIsNowJs(), rr -> {"),
+     "the settle: a postDelayed(~500 ms) wraps the re-probe (the door arms, the settle decides)")
+need("}, 500);" in cseg
+     and cseg.find("}, 500);") > cseg.find("rw.evaluateJavascript(MediaHook.darkIsNowJs(), rr -> {"),
+     "the settle re-probe closes at ~500 ms (the fake-clock pin)")
+need('"dark settle-armed "' in cseg,
+     "the arm breadcrumb: 'dark settle-armed <host> (500ms)' — the door's own diag line")
+need("if (tabOf(rw) == null) return;" in cseg
+     and "if (ta != null && rw == ta.web && customView != null) return;" in cseg
+     and "if (!siteDarkNow(rhost)) return;" in cseg,
+     "the settle rides the live-state guards AT FIRE TIME (tabOf + customView + siteDarkNow)")
+strip_i = cseg.find("rw.evaluateJavascript(MediaHook.darkStripJs(), null);")
+need(strip_i > 0 and '"dark settle-strip "' in cseg,
+     "the paint-dark leg: the strip + 'dark settle-strip <host> isDarkNow=1'")
+sseg = cseg[strip_i:strip_i + 900] if strip_i > 0 else ""
+need("darkVerdictCache.put(rck, true);" in sseg
+     and "darkVerdictDiskPut(rck, true);" in sseg,
+     "once settled native-dark the verdict is WRITTEN native-dark in BOTH stores")
+need("}, 2500);" in cseg and cseg.find("}, 2500);") > strip_i,
+     "the 2.5 s cache-heal stays as the BACKSTOP on the paint-dark leg (the late-settling corpse)")
+fseg = seg(cseg, '"dark settle-force "', 300)
+need("darkVerdictCache.put(rck, false);" in seg(cseg, "THE SETTLE-FORCE LEG", 1600)
+     and "darkVerdictDiskPut(rck, false);" in seg(cseg, "THE SETTLE-FORCE LEG", 1600)
+     and "darkInvertNow(rw, rhost);" in seg(cseg, "THE SETTLE-FORCE LEG", 1600)
+     and fseg != "",
+     "the paint-light leg: 'dark settle-force <host> (paint light) isDarkNow=0' + force-apply "
+     "+ the light verdict healed in BOTH stores")
+need(BA.count('"dark cache-override "') == 0,
+     "the immediate beta56 cache-override Diag literal is GONE (retired by the settle)")
+
+print("C. THE VERSION PINS + THE LADDER")
+need("versionCode 204" in GRADLE and 'versionName "1.4.37-beta57"' in GRADLE,
+     "the version pins (204 / 1.4.37-beta57)")
+need("1.4.37-beta57|" in STRINGS
+     and STRINGS.find("1.4.37-beta57|") < STRINGS.find("1.4.37-beta56|"),
+     "the About changelog carries the beta57 entry at [0]")
+need('python3 scripts/test_v1477.py || { echo "ERROR: beta57 gate failed"; exit 1; }' in REL
+     and REL.find("python3 scripts/test_v1477.py") > REL.find("python3 scripts/test_v1476.py"),
+     "release.sh runs this gate AFTER the beta56 gate (rung #118)")
+need('"darkIsNowJs"' in CHK,
+     "the syntax gate covers darkIsNowJs (the beta48 widening law)")
+
+print("D. THE PROBE (the node mock-DOM + fake-clock run of the shipped code)")
+import subprocess
+pr = os.path.join(ROOT, "scripts", "dark_verdict_probe_beta57.py")
+need(os.path.exists(pr), "the settle probe rides the repo")
+if os.path.exists(pr):
+    r = subprocess.run([sys.executable, pr, ROOT], capture_output=True, text=True, cwd=ROOT)
+    out = (r.stdout or "") + (r.stderr or "")
+    print("      " + "\n      ".join(out.strip().split("\n")[-3:])[:800])
+    need(r.returncode == 0,
+         "the settle probe is GREEN (the themed site strips at settle — never bright; the "
+         "still-light site forces; the frozen verdict set unchanged)")
+
+print()
+if FAILS:
+    print("FAILURES (%d):" % len(FAILS))
+    for f in FAILS:
+        print("  - " + f)
+    sys.exit(1)
+print("v1.4.37-beta57 gate: ALL GREEN")

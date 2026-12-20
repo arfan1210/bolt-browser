@@ -168,30 +168,35 @@ need(r.returncode == 0,
      "with vp g=dk; the light-grounds guards keep the veto; the youtube dw "
      "branch unchanged; transparent grounds keep the veto)")
 
-# ---- Part B: the commit door (static pins on the live BrowserActivity) ----
-print('B. THE COMMIT-DOOR RE-PROBE (the Play Store corpse)')
+# ---- Part B: the commit door (static pins on the live BrowserActivity)
+# v1.4.37-beta57 re-point (2026-12-20): the door now SETTLES (~500 ms)
+# before deciding — the pins follow the settle shape (the re-probe rides
+# INSIDE the postDelayed settle; the override leg renamed settle-force);
+# the LAW is unchanged: the cache is a seed-gate hint, never the commit
+# decision, the current paint decides.
+print('B. THE SETTLE RE-PROBE (the Play Store corpse; the beta57 shape)')
 cached_i = BA_TEXT.find('if (cached != null) {')
 need(cached_i > 0, 'the commit door cache branch exists')
 if cached_i > 0:
-    seg = BA_TEXT[cached_i:cached_i + 9000]
-    reprobe_i = seg.find('THE COMMIT RE-PROBE')
-    isnow_i = seg.find('view.evaluateJavascript(MediaHook.darkIsNowJs(), rr -> {')
-    override_i = seg.find('"dark cache-override "')
+    seg = BA_TEXT[cached_i:cached_i + 16000]
+    reprobe_i = seg.find('THE SETTLE RE-PROBE')
+    isnow_i = seg.find('rw.evaluateJavascript(MediaHook.darkIsNowJs(), rr -> {')
+    override_i = seg.find('"dark settle-force "')
     heal_i = seg.find('}, 2500);')
     strip_i = seg.find('rw.evaluateJavascript(MediaHook.darkStripJs(), null);')
     need(reprobe_i > 0 and reprobe_i < isnow_i,
-         'the cached-native-dark branch documents + runs the COMMIT RE-PROBE')
+         'the cached-native-dark branch documents + runs the SETTLE RE-PROBE (the ~500 ms settle)')
     need(isnow_i > 0 and strip_i > isnow_i and heal_i > strip_i,
-         'the re-probe PRECEDES the strip; the 2.5 s heal rides the paint-dark leg after it')
+         'the settle re-probe PRECEDES the strip; the 2.5 s heal rides the paint-dark leg after it')
     need(override_i > 0 and override_i > isnow_i,
-         "the paint-light leg logs 'dark cache-override <host> (paint light) isDarkNow=0'")
-    # the verdict heals in BOTH stores inside the override leg
+         "the paint-light leg logs 'dark settle-force <host> (paint light) isDarkNow=0'")
+    # the verdict heals in BOTH stores inside the settle-force leg
     oseg = seg[override_i - 1400:override_i]
     need('darkVerdictCache.put(rck, false)' in oseg
          and 'darkVerdictDiskPut(rck, false)' in oseg,
-         'the override heals the verdict in BOTH stores (memory + disk)')
+         'the settle-force heals the verdict in BOTH stores (memory + disk)')
     need('darkInvertNow(rw, rhost);' in oseg,
-         'the override force-applies the inversion now')
+         'the settle-force applies the inversion at settle')
     # the strip-only beta55 shape is GONE: a darkStripJs directly inside the
     # cached branch BEFORE any darkIsNowJs re-probe
     beta55_shape = re.search(r'if \(cached\) \{\s*// v1\.4\.37-beta43[^"]{0,400}?'
@@ -199,9 +204,9 @@ if cached_i > 0:
                              BA_TEXT, re.S)
     need(not beta55_shape,
          'the blind strip (beta55 shape: darkStripJs before any re-probe) is GONE')
-need(BA_TEXT.count('"dark cache-override "') == 2
-     and BA_TEXT.count('logDarkVp(rw, "dark cache-override " + rhost)') == 1,
-     'exactly one override leg: the Diag breadcrumb + its logDarkVp vp tail')
+need(BA_TEXT.count('"dark settle-force "') == 2
+     and BA_TEXT.count('logDarkVp(rw, "dark settle-force " + rhost)') == 1,
+     'exactly one settle-force leg: the Diag breadcrumb + its logDarkVp vp tail')
 need("vp g" not in MH_TEXT and "'g'+gd" in MH_TEXT
      and "var gd='tr';" in MH_TEXT,
      "the grounds segment rides the vp diag (g=dk|lt|tr)")
