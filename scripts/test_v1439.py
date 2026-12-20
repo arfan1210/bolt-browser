@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_v1439.py — the v1.4.37-beta19 gate (THE TRANSITION FAMILY + THE
 PRE-RASTER RETIRE + THE FAILED-REQUEST LAW + THE SHIELD CENTER + THE
-ELEMENT PICKER + THE DEVTOOLS; versionCode 201 / versionName
+ELEMENT PICKER + THE DEVTOOLS; versionCode 202 / versionName
 "1.4.37-beta19"). The maintainer's round asks:
 
   A  P1 — THE TRANSITION FAMILY ("the closing animations using the thanos
@@ -301,9 +301,9 @@ need("if (!incognito) {" in BA.split('getString(R.string.dev_tools)')[0][-400:],
 
 print("G. THE VERSION PINS")
 print("-" * 64)
-need("versionCode 201" in GRADLE
-     and 'versionName "1.4.37-beta54"' in GRADLE,
-     "the badge pins versionCode 201 / versionName 1.4.37-beta19")
+need("versionCode 202" in GRADLE
+     and 'versionName "1.4.37-beta55"' in GRADLE,
+     "the badge pins versionCode 202 / versionName 1.4.37-beta19")
 
 print()
 if FAILS:

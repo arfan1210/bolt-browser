@@ -405,6 +405,8 @@
     <!-- one line per recent version (newest first), "version|summary";
          the About screen parses the pipe — keep entries single-line -->
     <string-array name="about_changelog">
+        <!-- v1.4.37-beta55 lands at [0]; the real 1.4.37 keeps its slide -->
+        <item>1.4.37-beta55|True-color logos: preserved colorful icons and logos (the youtube red, the imdb yellow, Play Store app icons, avatars) now render at their exact declared colors through a top-layer true-color path instead of the lossy counter round-trip that dulled saturated colors; icons that move on their own or exceed the size cap keep the previous path.</item>
         <!-- v1.4.37-beta54 lands at [0]; the real 1.4.37 keeps its slide -->
         <item>1.4.37-beta54|Search-result favicon colors in dark mode, part six: the last beta taught the color check to read thirty-two inner shapes, but the youtube icon could still slip through a second way — when the icon\'s outer container itself is painted dark, the check trusted that single outer color and flipped the whole icon without ever looking inside for the red part. This beta makes the inner-color rule universal: whatever the container paints, a strongly colored inner shape is always found first and the icon keeps its true color — the youtube red circle and the imdb yellow wordmark are the two known cases. Plain dark ink icons (menu bars, close buttons, text glyphs) still flip so they stay visible. Everything earlier holds: the facebook and instagram logos, the cricinfo flags, the thumbnail colors, github\'s own dark, the fullscreen video true colors.</item>
         <!-- v1.4.37-beta53 lands at [0]; the real 1.4.37 keeps its slide -->

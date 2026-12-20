@@ -215,14 +215,14 @@ need("6x7" not in BA.replace("v1.3.92", "").replace("THE PAGED MATRIX (the field
 
 # ---------------------------------------------------------------- G
 section("G. THE VERSION PINS + THE STATS WIRING")
-need("versionCode 201" in GRADLE, "versionCode 201")
-need('versionName "1.4.37-beta54"' in GRADLE, 'versionName "1.4.37-beta54"')
+need("versionCode 202" in GRADLE, "versionCode 202")
+need('versionName "1.4.37-beta55"' in GRADLE, 'versionName "1.4.37-beta55"')
 need("VoltStats.noteBlocked(BrowserActivity.this);" in BA.replace("\r", ""),
      "both network veto arms count real blocks")
 need(BA.count("VoltStats.noteBlocked(BrowserActivity.this);") >= 2,
      "the counter rides BOTH veto sites (main + child)")
 need("VoltStats.flush(this)" in BA, "the periodic flush rides onStop")
-need(re.search(r"## \[1\.4\.37-beta54\]", read("CHANGELOG.md")) is not None,
+need(re.search(r"## \[1\.4\.37-beta55\]", read("CHANGELOG.md")) is not None,
      "the CHANGELOG carries the beta6 section")
 
 print()

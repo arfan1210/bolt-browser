@@ -1,5 +1,66 @@
 # Changelog
 
+## [1.4.37-beta55] — 2026-12-20 (THE TRUE-COLOR ARM: the counter
+round-trip color loss — a rendering bug, not classification)
+
+versionCode 202 / "1.4.37-beta55". THE FIELD that armed it (the owner's
+12-19 21:55 beta54 log, carried by the brain's brief, MAINTAINER
+6caa422): still off-colour, "translucent", now the Play Store icons too
+(Truecaller, Adobe) — while the log read vr=0 + preserved=svg|inline|
+cp|#D93025: the CLASSIFICATION is right (beta49-54 fixed the purple
+ride), the colour the user SEES is still wrong. ONE COHERENT BUG — the
+render path: a preserved colourful element renders through F(F^-1(x)),
+the media counter F^-1 under the root filter F, and that round trip is
+LOSSY for saturated colours (the intermediate hue-rotate pushes a
+channel out of [0,255]; the 8-bit element raster clamps it; F cannot
+recover what the clamp destroyed). No linear CSS counter avoids the
+clamp (a merged single matrix clamps the same way).
+
+### THE FIELD-RECONCILIATION TABLE (the beta55 brief -> the beta55 tree)
+
+| the brief's item | verdict | the deciding evidence / this round's leg |
+| --- | --- | --- |
+| ROOT — "preserved colorful media renders through F(F^-1(x)) ... LOSSY for saturated colors: YouTube #D93025 -> #C04338, IMDb #F5C518 -> #E5B670, Adobe #FA0F00 -> #B74031, Truecaller #0087FF -> #0289EE, mono ink + white fine." | CONFIRMED on a real Chromium (playwright chromium-1200) under the REAL production sheet extracted from darkFallbackCss: the counter path measured #C04338 / #E5B671 / #B84032 / #028AEE — the brain's table within the 1-LSB rounding coin on three rows (#E5B670 vs #E5B671, #B74031 vs #B84032, #0289EE vs #028AEE); mono #212124 and white exact | scripts/dark_fidelity_probe_beta55.py (the pure round-trip math, pinned GREEN in the gate) + the lab (scripts/beta55_chromium_lab4.py) |
+| WHY no counter fix works — "the element raster clamps the out-of-gamut F^-1 result; a single-matrix counter still clamps; the ONLY lossless path is to render preserved colorful media WITHOUT the root filter." | CONFIRMED: the lab's case 4 (a counter on an escaped top-layer element) reads #FF887E — the counter alone is the mis-polarized belt; the merged-matrix variant in the fidelity probe agrees with the list variant on every row | the fidelity probe's merged-matrix column (SAME on every row) |
+| THE FIX LAW — "exempt preserved COLORFUL media (cp/gv/pr/flg) from the root invert ... the one mechanism that escapes an ancestor filter is the TOP LAYER (popover/dialog/:fullscreen). Prototype: an unfiltered top-layer clone positioned over the original (sync scroll/resize), OR a native unfiltered overlay. MEASURE the actual composited pixel color vs the declared hex." | LANDED as the TRUE-COLOR ARM (TC): an UNFILTERED clone (IMG re-sourced / inline SVG cloneNode with ids stripped) inside a popover=manual element — measured: the DECLARED hex exactly under the full production sheet (#D93025 / #F5C518 / #0087FF, a gradient svg clone included); a dialog needs showModal, which makes the page INERT, so it is unusable — the popover is the mechanism. The root filter does NOT create a containing block (the lab scrolled 300 px with no listener: the clone stayed at its viewport rect) — so the clone is position:fixed at the original's VIEWPORT rect, glued by a capture-phase scroll/resize listener (rAF-coalesced; inner scrollers too — measured 250/250 and 1380/1380) + a 400 ms poll | the lab (lab4/lab5) + the probe's cases 1/2/3/6 |
+| ONE QUEUE DOOR (the hands' shaping of the brief's cp/gv/pr/flg list) | every SMALL (<=64 px) media the paint/pixel ladder calls NOT-mono is CONTENT preserved at face value and lands on ONE consumer door (mn===false -> tcQ) + the unknown-preserve leg — cp/gv/pr/pixel-colorful/flg/dur/unk all ride it; markP only stashes the declared hex for the pixel diag | the gate's section B (the call census 3: the door + the unknown leg + the src-swap re-queue) |
+| HONEST — "architectural, riskier than the classification fixes; prototype + measure + the owner's eye before commit." | PROTOTYPED + MEASURED before the app edit (five Chromium labs); the owner's eye is this beta's device read — the tcpix diag line is the owner-side proof. BOUNDS named: IMG + inline SVG only (no foreignObject), 2..640 px a side, 24 live / 48 queued (tccap counts the overflow), video/canvas/iframe keep the counter (a clone cannot carry their frames), the >640 px photo class keeps the counter, an original that moves by itself for 3 polls retires to the counter (tca), hover-state filter changes on the original are not mirrored | the probe's cases 4/5 + the gate's section B |
+| INTERACTION + LAYERING | the original stays hit-testable under opacity:0 (elementFromPoint returns the original img / the svg's path — not the clone); pointer-events:none on the clone; a site dialog[open] mutes every clone (html.__boltTCMute) and the dialog paints above; the engine's own .__boltTC subtree is never walked (the first probe run cloned the clones — 24 deep to the cap — caught and guarded) | the probe's cases 7 + the hit-test reads |
+| TEARDOWN | darkClearJs AND darkStripJs call window.__boltTCKill (clones removed, the TCH class stripped, the interval cleared, the mute class lifted); the arm is dead-handed by __boltDKrun; a re-walk kills the previous arm first | the probe's case 8 (0 clones / 0 hidden / interval 0) |
+| INSTRUMENT — "a render-fidelity probe + a device diag reading the composited color of a preserved colorful element vs its declared hex (the loss proof + the fix proof)." | LANDED: dark_fidelity_probe_beta55.py (the math) + the census tail tcb/tcr/tca/tcf/tccap/tcs on the 'dark icons' line + darkTcSampleJs (innerWidth + the in-view clone rects + the declared hex) and BrowserActivity.logDarkTcpix — a software draw of the WebView, a 5x5 grid per rect compared to the declared hex: 'dark tcpix <host> n=N ok=k/tot decl=#D93025 got=#D93025' is the fix proof, a #C04338-class got is the loss proof, 'none' when no clone is in the viewport. The old-WebView class (no showPopover) reads tcf>0 with the counter path intact | the gate's section C + the syntax gate (darkTcSampleJs node-checked) |
+| FALLBACK — "if the top-layer sync is too costly on the 3GB device: a per-site true-color mode ... or accept the minor dulling." | NOT TAKEN: the sync measured ~1 ms per pass for 20 clones on the sandbox desktop (100 passes x 20 clones = 98 ms, getBoundingClientRect + 4 inline-important writes each); the device number is the next field read (tcs on the census line). The per-site true-color mode is REFUTED for Google by the owner's own 12-19 log (renderer=1 + isDarkNow=0: the page answers the dark scheme yet paints light) | the lab's cost read + the brief's own device log |
+| REGRESSION GUARDS — "mono media + riders keep the current path (frozen); the classification (vr=0, cp) stays; beta49-54 probes GREEN." | HELD: the arm only touches the NOT-mono preserve verdict (riders never reach tcQ); F itself, the fullscreen family, the fs pair, the seed guard and the vp tail byte-untouched; the beta49-beta54 probes + their gates run in the ladder before this rung | the gate's section A (F unchanged) + the ladder |
+| THE VERSION pins — "1.4.37-beta55 / versionCode 202. Gate test_v1475 = rung #116 + frozen set. Dual-publish SOURCE then RELEASES, prerelease=true BOTH, /latest keeps v1.4.36 (150); cert bcd57eb4...8ae4." | LANDED: 202 / "1.4.37-beta55" + the About entry at [0] + repin_gates_1475 (idempotence verified — the second run repins 0) + the release.sh rung #116 + this CHANGELOG, committed before the ladder ran; the publish ids ride HANDBACK.md | the gate's section D |
+
+### THE CODE (the verbatim shapes ride HANDBACK.md; here the law summary)
+
+- **MediaHook.darkFallbackCss — the TC rules**: .__boltTC (position:
+  fixed, every UA popover style !important, pointer-events:none),
+  .__boltTC * {filter:none} (the counters never reach the clone),
+  .__boltTCH {opacity:0} (the original, hit-testable), the
+  html.__boltTCMute mute rule.
+- **MediaHook.darkSmartJs — the TRUE-COLOR ARM**: tcQ (the queue, with
+  the clone-subtree guard) / tcMk (the bounds, the popover feature
+  check, the IMG re-source or the SVG cloneNode with ids stripped, the
+  original hidden only after showPopover) / tcPos (inline-important
+  viewport geometry) / tcSync (the scroll-epoch animated retire, the
+  IMG src-swap rebuild, the dialog mute, the dead hand) / tcBuild (the
+  caps, the retry bound) / tcKill (the teardown) / tcTick (the 400 ms
+  tick: 15 s wide, then only while clones or a queue exist, paused when
+  the page is hidden) / tcArm (at the walk START — the queue must exist
+  before the first markP; the capture-phase scroll/resize listeners).
+- **THE QUEUE DOOR**: the small-element verdict consumer
+  (if(mn===false){tcQ(el);return false;}) + the unknown-preserve leg;
+  both() skips the .__boltTC subtree.
+- **THE DIAG**: the census object + the dark icons tail; darkTcSampleJs;
+  BrowserActivity.logDarkTcpix; check_dark_js covers darkTcSampleJs.
+- **THE INSTRUMENT**: scripts/dark_tc_probe_beta55.py — the REAL
+  extracted darkSmartJs + sheet + clear in Chromium: RED on the
+  pristine beta54 worktree (10 failures: the three declared colours
+  read the loss class #C04338/#E5B671/#028AEE, 0 clones, no mute, no
+  census) / GREEN here. Gate test_v1475 = rung #116 + the frozen
+  beta41-54 set + Robolectric 97/0/3 + release.sh exit 0.
+
 ## [1.4.37-beta54] — 2026-12-19 (THE UNIVERSAL VIVID-CHILD VETO
 ROUND: the favicon still purple — the root-paint legs never looked
 inside)

@@ -1727,6 +1727,15 @@ python3 scripts/test_v1473.py || { echo "ERROR: beta53 gate failed"; exit 1; }
 # case-6 other-door riders dated re-pointed to the beta54 law — the
 # riders PRESERVE now, vr=0, the __boltVR tripwire stays armed).
 python3 scripts/test_v1474.py || { echo "ERROR: beta54 gate failed"; exit 1; }
+# scripts/test_v1475.py (THE TRUE-COLOR ARM — rung #116): the sheet rules +
+# the one queue door + the manager (bounds, popover feature check, the
+# animated retire, the scroll epoch, the dialog mute, the dead hand, the
+# teardown) + the diag (darkTcSampleJs + the tcpix draw) + the version
+# pins; the render-fidelity probe (the F(F^-1) loss math) and the REAL
+# Chromium run of the shipped darkSmartJs (dark_tc_probe_beta55: RED on
+# the pristine beta54 worktree — #C04338/#E5B671/#028AEE, 0 clones — /
+# GREEN here).
+python3 scripts/test_v1475.py || { echo "ERROR: beta55 gate failed"; exit 1; }
 mark gates
 fi
 
