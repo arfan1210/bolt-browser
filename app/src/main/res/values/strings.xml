@@ -406,7 +406,7 @@
          the About screen parses the pipe — keep entries single-line -->
     <string-array name="about_changelog">
         <!-- v1.4.37-beta56 lands at [0]; the real 1.4.37 keeps its slide -->
-        <item>1.4.37-beta56|Dark-verdict accuracy, part one: chess-dot-com no longer flips to bright colours (its bright board was mistaken for a light page - the dark grounds around it now keep the site dark), and the Play Store mobile site no longer shows white in dark mode (a stale cached verdict no longer decides; the page's actual colours are re-read at load and the dark theme applies immediately).</item>
+        <item>1.4.37-beta56|Dark-verdict accuracy, part one: chess-dot-com no longer flips to bright colours (its bright board was mistaken for a light page - the dark grounds around it now keep the site dark), and the Play Store mobile site no longer shows white in dark mode (a stale cached verdict no longer decides; the page\'s actual colours are re-read at load and the dark theme applies immediately).</item>
         <!-- v1.4.37-beta55 lands at [0]; the real 1.4.37 keeps its slide -->
         <item>1.4.37-beta55|True-color logos: preserved colorful icons and logos (the youtube red, the imdb yellow, Play Store app icons, avatars) now render at their exact declared colors through a top-layer true-color path instead of the lossy counter round-trip that dulled saturated colors; icons that move on their own or exceed the size cap keep the previous path.</item>
         <!-- v1.4.37-beta54 lands at [0]; the real 1.4.37 keeps its slide -->

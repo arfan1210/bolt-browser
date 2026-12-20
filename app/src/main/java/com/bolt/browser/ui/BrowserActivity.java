@@ -5741,9 +5741,9 @@ public class BrowserActivity extends AppCompatActivity {
                     final String rhost = host, rbase = base, rck = ck;
                     view.evaluateJavascript(MediaHook.darkIsNowJs(), rr -> {
                         try {
-                            boolean nowDark = "1".equals(
+                            boolean paintDark = "1".equals(
                                     rr == null ? "0" : rr.replace("\"", ""));
-                            if (nowDark) {
+                            if (paintDark) {
                                 // v1.4.37-beta43 (P3) — the strip-not-clear
                                 // law (see the native-site branch above): a
                                 // cached-AND-paint-dark verdict rides the
