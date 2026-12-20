@@ -2334,12 +2334,31 @@ public class MediaHook {
                 + "if(seen==='d')dw+=wt2;else if(seen==='l')lw+=wt2;else xw+=wt2;"
                 + "}catch(x){xw+=wt2;}}"
                 + "}catch(x){}"
-                + "try{window.__boltDkVp='d'+dw+'l'+lw+'x'+xw;}catch(e){}"
+                // v1.4.37-beta56 — THE GROUNDS SEGMENT (the brain's beta56
+                // brief): the vp diag carries g=dk|lt|tr — the PAGE GROUNDS
+                // the bodyBg read above already computes (html-FIRST: the
+                // CSS canvas law — an opaque html background IS the page
+                // ground; a transparent html falls to the body's; the brief
+                // said body-first, the canvas order is the one that cannot
+                // false-dark a white-html/dark-body-panel page — the
+                // disagreement rides HANDBACK §6) — so the light-veto
+                // below can consult it: a LIGHT viewport over DARK grounds
+                // is a light CONTENT island, not a light page.
+                + "var gd='tr';"
+                + "if(bodyBg!==null)gd=(bodyBg<0.16?'dk':'lt');"
+                + "try{window.__boltDkVp='d'+dw+'l'+lw+'x'+xw+'g'+gd;}catch(e){}"
                 + "if(dw>=4&&dw>lw)return '1';"
-                // THE VETO: a LIGHT visible majority silences the whole
-                // capability family — presence never overrides paint
-                // (the beta46 law, carried to the rendered viewport)
-                + "if(lw>=4&&lw>dw)return '0';"
+                // v1.4.37-beta56 — THE GROUNDS-AWARE VETO: a LIGHT visible
+                // majority over DARK grounds is a light CONTENT ISLAND (the
+                // chess.com corpse: the bright board is legitimate content
+                // on a native-dark page — the beta48 veto force-inverted the
+                // native-dark UI to BRIGHT). Dark grounds -> '1' (the page
+                // is native-dark; Bolt never force-inverts it). Light or
+                // transparent grounds keep the veto — presence never
+                // overrides paint (the beta46/cricinfo law).
+                + "if(lw>=4&&lw>dw){"
+                + "if(gd==='dk')return '1';"
+                + "return '0';}"
                 // (2) color-scheme: dark, first token — transparent
                 // grounds only now (the canvas law)
                 + "try{var sch=getComputedStyle(document.documentElement).colorScheme||'';"
