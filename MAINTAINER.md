@@ -4885,3 +4885,82 @@ its default dark to BRIGHT.)
    strip); Play Store mobile dark within ~0.5s (settle reads light ->
    force); no force/strip oscillation; google color fixed; frozen set
    unchanged.
+
+## v1.4.37-beta57 (2026-12-20) — THE PRE-THEME-RACE ROUND: settle before deciding (the hands' entry)
+
+THE FIELD (the owner's 12-20 09:49 beta56 log, carried by the brain's
+beta57 brief, MAINTAINER 9015b0f): chess.com still inverts its default
+dark to BRIGHT and the Play Store still mis-applies dark — while google
+colour stays FIXED (tcb=16 tcf=0) and the beta56 grounds-veto reads
+its own g=lt segments. THE ROOT (the brain's read, CONFIRMED against
+the live tree + the log's own chain: 09:51:40.527 commit-pass (cache
+native-dark) -> .548 cache-override (paint light) -> .609
+vp=d0l8x0glt): THE PRE-THEME RACE — the site's dark theme lands via
+JS AFTER the commit probe; at the commit instant the grounds AND the
+paint are still LIGHT, so the grounds-veto never fires and the
+IMMEDIATE beta56 cache-override force-applied on the pre-theme light;
+the theme lands under the sheet -> DOUBLE-INVERT -> BRIGHT (chess.com)
+or oscillates (the Play Store). THE FIX (ONE edit, BrowserActivity's
+cached-native-dark commit branch): the door decides NOTHING on the
+instant paint — 'dark settle-armed <host> (500ms)' +
+ui.postDelayed(~500 ms) + the live-state guards at fire time (tabOf +
+customView + siteDarkNow re-read AT FIRE TIME), then darkIsNowJs
+decides: paint dark -> 'dark settle-strip <host> isDarkNow=1' + the
+verdict WRITTEN native-dark in BOTH stores + the 2.5 s heal backstop
+(kept); paint light -> 'dark settle-force <host> (paint light)
+isDarkNow=0' + force-apply + the light verdict healed in BOTH stores.
+The immediate cache-override Diag literal is RETIRED. MediaHook
+darkIsNowJs is BYTE-UNTOUCHED (the settle verdict function — the
+grounds-aware veto + capability family, the frozen beta56 set). The
+hands' readings on the record (HANDBACK §6): the "later commits may
+strip immediately" clause implemented as NO door-time strip at all (a
+cache-native-dark document is never seeded — nothing to strip at the
+door; every commit settles uniformly, catching theme-off); the scope
+kept to the cached-native-dark branch ONLY (the light-cached branch's
+immediate invert + its own late-flip/force-hold machinery unchanged).
+PROOF: scripts/dark_verdict_probe_beta57.py (node mock-DOM + FAKE
+CLOCK; the door POLICY detected from the live Java — immediate vs
+settle): RED on the pristine beta56 worktree (12 failures; the sim's
+force@0 -> DOUBLE-INVERT@400ms corpse shown) / GREEN here (the themed
+site strips at settle, never bright; the still-light site forces; the
+native-dark site strips; the seven frozen verdict cases unchanged);
+scripts/beta57_edits.py = the round's exact-anchor edit script (the
+anti-recycle evidence). GATES: test_v1477 = rung #118 (GREEN) + the
+dated re-points (test_v1476 section B + dark_verdict_probe_beta56 Part
+B follow the settle shape — window 9000->16000, the re-probe rides
+INSIDE the settle, the override leg renamed settle-force) +
+repin_gates_1477 (the standing sweep: 150 files 203/beta56 ->
+204/beta57, idempotence verified). THE RUN: compile leg GREEN before
+the first push (the catch: the settle lambda's Tab at shadowed the
+heal lambda's Tab at across the nested lambda scopes — renamed ta);
+Robolectric 97/0/3 (the android-all jar re-seeded through the Aliyun
+mirror — the exact 150,646,262 B i6 jar); release.sh exit 0 in ONE
+natural pass (no stage-stamp resumes); the full 118-rung ladder 0
+failures. PUBLISHED: SOURCE 489787689 + RELEASES 489787777,
+prerelease=true BOTH (re-verified authenticated), /latest v1.4.36 on
+BOTH re-verified, main UNMOVED f60b4f0, APK 2,646,728 B md5
+9a12c387c92d46b91b0efb0d00ef54c6, cert bcd57eb4...8ae4 (the LEGACY
+password opened the store — the rotated file value STALE the third
+round running), vc204/1.4.37-beta57 read back from INSIDE the APK
+(aapt); the tag v1.4.37-beta57 at e92bca1 — THE TAG PHASE RAN
+NATURALLY BEFORE THE RELEASE CREATION (the beta56 tag-at-main lesson
+CLOSED: no pre-stamped 'tag' stage; the tag pushed at the wip head,
+ls-remote verified after the publish). THE CHAIN: f22420f (CHANGELOG
+FIRST) + fb3e647 (P1 the fix) + f720b20 (P2 the infra) + e92bca1 (P2b
+the sweep tail) + the handback commit. ENV: the recycle ate the whole
+tree again (restored from the remote; the toolchain re-grafted; the
+keystore re-staged from upload/); the .gradle-home SURVIVED the
+recycle with STALE 8.9 transforms (the beta56 P1b corpse repeated —
+purged the whole caches/8.9, then a clean re-resolve). THE DEBT NAMED
+(the diagnostics round's own): MAINTAINER 317 KB (vs the 60 KB law) +
+the sweep-docstring version-chain mangle ("1.4.37-beta57-beta57-
+beta56-...") in prose-only labels (the assertions untouched — the
+ladder's 0 failures is the proof). NEXT FIELD READ: chess.com 'dark
+settle-armed www.chess.com (500ms)' -> ~0.5 s later 'dark
+settle-strip www.chess.com isDarkNow=1 vp=...gdk' (never bright; a
+settle-force + g=dk pair names a corpse the late-flip should catch);
+play.google.com 'dark settle-force (paint light) isDarkNow=0' within
+~0.5 s (no white, no oscillation); google tcb>=1 tcf=0 + tcpix
+got==decl unchanged. ROADMAP: beta58 = TC icon scroll/lay-out sync (+
+the chess.com tccap=338 over-cap churn); beta59 = inversion speed;
+beta60 = element-picker.
