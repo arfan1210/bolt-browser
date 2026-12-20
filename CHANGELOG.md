@@ -1,5 +1,68 @@
 # Changelog
 
+## [1.4.37-beta57] — 2026-12-20 (THE PRE-THEME-RACE ROUND: settle
+before deciding — the commit door never force-or-strips on the instant
+paint)
+
+versionCode 204 / "1.4.37-beta57". THE FIELD that armed it (the owner's
+12-20 09:49 beta56 log, carried by the brain's brief, MAINTAINER
+9015b0f): chess.com still inverts its default dark to BRIGHT and the
+Play Store still mis-applies dark — while google colour stays FIXED
+(tcb=16 tcf=0) and the beta56 grounds-veto reads its own g=lt
+segments. ONE COHERENT ROOT — THE PRE-THEME RACE: chess.com and the
+Play Store apply their dark theme via JS AFTER the commit probe; at
+the commit instant the grounds AND the viewport paint are still LIGHT
+(the log's own vp g=lt, 09:51:40), so the beta56 grounds-veto never
+fires and the IMMEDIATE beta56 cache-override force-applied on the
+PRE-THEME light; when the theme lands the page sits dark UNDER Bolt's
+sheet = DOUBLE-INVERT = BRIGHT (chess.com, 09:51:40.548 cache-override
+-> the theme lands -> bright) or oscillates (the Play Store).
+
+### THE FIELD-RECONCILIATION TABLE (the beta57 brief -> the beta57 tree)
+
+| the brief's item | verdict | the deciding evidence / this round's leg |
+| --- | --- | --- |
+| THE RACE — "at the commit instant the grounds AND viewport paint are LIGHT (log g=lt), so beta56's grounds-veto never fires and its IMMEDIATE cache-override force-applies on pre-theme light; when the theme lands the page double-inverts to BRIGHT (chess.com) or oscillates (Play Store)." | CONFIRMED live (the log's chain: 09:51:40.527 commit-pass (cache native-dark) -> .548 cache-override (paint light) -> .609 vp=d0l8x0glt — the theme landed AFTER; the page read pre-theme light and the immediate force raced it) | the probe's Part B sim (RED on beta56: force@0 -> DOUBLE-INVERT@400ms) |
+| THE FIX LAW — "at the commit door, do NOT force/strip on the instant paint. Schedule a ~500ms settle re-probe (darkIsNowJs) and decide THEN: paint dark -> strip (native-dark); paint light -> force-apply + heal verdict. Keep the 2.5s heal as backstop. Once settled native-dark, cache native-dark; later commits may strip immediately but still run the settle re-probe to catch a theme-off. Remove the immediate beta56 cache-override force." | LANDED: the cached-native-dark branch now logs 'dark settle-armed <host> (500ms)' and decides NOTHING at the door — ui.postDelayed(~500ms) with the live-state guards (tabOf + customView + siteDarkNow at fire time), then darkIsNowJs decides: paint dark -> 'dark settle-strip <host> isDarkNow=1' + the verdict WRITTEN native-dark in BOTH stores; paint light -> 'dark settle-force <host> (paint light) isDarkNow=0' + force-apply + the verdict healed light in BOTH stores. The 2.5s cache-heal stays as the backstop inside the paint-dark leg; a theme landing AFTER the settle keeps the late-flip backstop inside darkInvertNow. The immediate beta56 cache-override Diag literal is GONE (retired). | the probe's Parts B + C; the settle-strip/settle-force log lines |
+| THE "LATER COMMITS MAY STRIP IMMEDIATELY" clause | SHARPENED (the hands' reading, on the record): the door does NO immediate strip at all — a cache-native-dark document was never seeded (the seed gate seeds only cache-light), so there is nothing to strip at the door; EVERY cached-native-dark commit settles uniformly, which both catches a theme-off and keeps one law (no trusted-entry fast path to mis-trust later) | HANDBACK §6 |
+| "The grounds-veto + capability family stay as the settle verdict function (unchanged)." | HELD: MediaHook.darkIsNowJs is BYTE-UNTOUCHED this round (the grounds segment, the grounds-aware veto, the vp g=dk|lt|tr diag, the capability family — the frozen beta56 set) | the probe's Part A (the seven verdict cases GREEN on both trees) |
+| REGRESSION GUARDS — "cricinfo/TDS/anonymous-github (genuinely light, no late theme) still light at 500ms -> force; github native-dark dark at 500ms -> strip; google color/TC arm untouched; beta49-56 probes GREEN." | HELD: the sim's still-light site forces at settle (force@500), the native-dark-from-t=0 site strips at settle (strip@500); the TC arm and google colour untouched (no MediaHook edit at all); the beta49-55 probes unchanged-GREEN; the beta56 probe's Part B door pins re-pointed (dated) to the settle shape, its verdict cases GREEN | the probe's Parts A + B; the dated re-points |
+| INSTRUMENT — "dark_verdict_probe_beta57.py (node mock-DOM + fake clock): RED on beta56 (pre-theme-light then dark-at-400ms site force-applied at commit -> double-invert), GREEN here (settle at 500ms reads dark -> strip; still-light site forces). check_dark_js on the edited door. Gate test_v1477 = rung #118 + frozen set. Robolectric 97/0/3." | LANDED: the probe (Part A the frozen verdict set; Part B the fake-clock door sim whose policy is DETECTED from the live Java — the double-invert corpse shown on the beta56 worktree; Part C the static settle pins) — RED on the pristine beta56 worktree (12 failures, the sim's DOUBLE-INVERT@400ms) / GREEN here; check_dark_js node-checks every dark JS method (darkIsNowJs untouched, still GREEN); rung #118 rides release.sh after the beta56 gate | the probe output; the gate's section D |
+| VERSION/SIGN/DUAL — "1.4.37-beta57 / versionCode 204; CHANGELOG commit FIRST, then release.sh full ladder exit 0; LEGACY password; keytool-verify FIRST; cert pin ...8AE4; apksigner-verify BEFORE publish; pre-push secret_scan zero hits; dual publish prerelease=true BOTH; /latest keeps v1.4.36 (150); push the TAG BEFORE release creation." | LANDED: 204 / "1.4.37-beta57" + the About entry at [0] + repin_gates_1477 (the standing sweep) + this CHANGELOG committed first; the tag phase runs in release.sh BEFORE the release creation (the beta56 tag-at-main lesson — no pre-stamped 'tag' stage this round) | the gate's section C; the publish trail |
+
+### THE CODE (the verbatim shapes ride HANDBACK.md; here the law summary)
+
+- **BrowserActivity — THE SETTLE RE-PROBE (the only edit)**: the
+  cached-native-dark commit branch replaces beta56's immediate
+  re-probe + cache-override with: the settle-armed breadcrumb ->
+  ui.postDelayed(~500ms) -> the live-state guards at fire time ->
+  darkIsNowJs decides (paint dark: strip + native-dark verdict in both
+  stores + the 2.5s heal backstop; paint light: force-apply + light
+  verdict in both stores + the settle-force breadcrumb). The
+  cached-LIGHT branch (invert now) and the uncached probe path are
+  unchanged; MediaHook is untouched.
+- **THE INSTRUMENT**: scripts/dark_verdict_probe_beta57.py — the node
+  mock-DOM + FAKE CLOCK harness over the REAL extracted darkIsNowJs
+  (the verdict cases) + the door-policy simulation (detected from the
+  live Java: immediate vs settle) + the static commit-door pins;
+  scripts/test_v1477.py = rung #118 (the gate: the settle pins + the
+  version pins + the probe run); scripts/beta57_edits.py = the round's
+  exact-anchor edit script (the anti-recycle evidence).
+
+### THE PROVING LINES (the device read-back the next brief reads)
+
+- chess.com (theme lands): NO 'dark cache-override', NO force at
+  commit — instead `dark settle-armed www.chess.com (500ms)` then
+  `dark settle-strip www.chess.com isDarkNow=1 vp=...gdk` — the page
+  stays DARK (never bright).
+- Play Store mobile (no theme, poisoned verdict): `dark settle-armed`
+  then `dark settle-force play.google.com (paint light) isDarkNow=0`
+  — dark within ~0.5s, no white wait, no oscillation.
+- A theme landing AFTER the settle: `dark late-flip ... isDarkNow=1`
+  (the darkInvertNow backstop) — no double-invert persists.
+- google colour: unchanged `tcb>=1 tcf=0` + `tcpix got==decl` (the
+  TC arm frozen).
+
 ## [1.4.37-beta56] — 2026-12-20 (THE VERDICT-MARGINS ROUND: the dark
 verdict must read the CURRENT PAINT in both directions — chess.com
 false-light + Play Store false-dark)
