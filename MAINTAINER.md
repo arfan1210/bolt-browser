@@ -4828,3 +4828,60 @@ next beta.)
    force-apply; vp g=dk); Play Store mobile renders DARK (cache-override
    force-apply when the mobile paint is light, no white); google color
    stays fixed (tcb>=1 tcf=0); frozen set unchanged.
+## BRAIN REVIEW + beta57 BRIEF — 2026-12-20 (post-beta56): the PRE-THEME RACE — decide force/strip AFTER a short settle, not at commit instant
+
+(A Qwen/BRAIN entry — docs-only. Read the LIVE beta56 darkIsNowJs + the
+owner's 12-20 09:49 beta56 log. beta56 LIVE vc203, /latest v1.4.36. Owner:
+play.google.com + chess.com still not reliably dark; chess.com inverts
+its default dark to BRIGHT.)
+
+1. WHY beta56 DIDN'T FIX IT (the log proof): chess.com + play.google.com
+   vp tails read g=lt (LIGHT grounds), NOT g=dk — so the beta56
+   grounds-aware veto (gd==='dk'->'1') NEVER fires for them. The
+   assumption "chess.com has dark html/body grounds" was WRONG: their
+   dark theme lives on a WRAPPER / loads via JS, so at commit instant
+   the html/body grounds AND the viewport paint are still LIGHT
+   (pre-theme). The probe reads light -> force-invert.
+
+2. THE BRIGHT CORPSE (chess.com): the site applies its dark theme via JS
+   AFTER the commit probe. beta56's IMMEDIATE cache-override (paint light
+   -> force-apply NOW) forces on the PRE-THEME light paint; when the
+   theme lands the page is dark UNDER Bolt's sheet = DOUBLE-INVERT =
+   BRIGHT. The log: force-hold isDarkNow=0 (pre-theme) -> late-flip
+   isDarkNow=1 (theme landed, strip) -> next commit cache-override
+   isDarkNow=0 (pre-theme again) -> force -> bright. The oscillation is
+   the commit re-probe racing the theme.
+
+3. THE FIX LAW (beta57, ONE coherent bug — settle before deciding): at
+   the commit door, do NOT force or strip on the instant paint. Schedule
+   a SHORT settle re-probe (~500ms) and decide THEN: paint dark -> strip
+   (native-dark); paint light -> force-apply. This gives a JS theme time
+   to apply (chess.com -> dark -> strip, never bright) without the 2.5s
+   white wait (Play Store mobile still light at 500ms -> force). Keep the
+   2.5s heal as backstop. Once settled native-dark, cache native-dark;
+   later commits may strip immediately but still run the settle re-probe
+   to catch a theme-off. The grounds-aware veto + capability family stay
+   as the settle re-probe's verdict function (unchanged).
+   REGRESSION GUARDS: cricinfo/TDS/anonymous-github (genuinely light, no
+   late theme) still light at 500ms -> force; github native-dark dark at
+   500ms -> strip; google color/TC arm untouched; beta49-56 probes GREEN.
+
+4. INSTRUMENT: dark_verdict_probe_beta57.py (node mock-DOM with a fake
+   clock): RED on beta56 (a pre-theme-light then dark-at-400ms site gets
+   force-applied at commit -> double-invert), GREEN here (settle re-probe
+   at 500ms reads dark -> strip; a still-light site forces). check_dark_js
+   on the edited door. Gate test_v1477 rung #118 + frozen set.
+
+5. VERSION v1.4.37-beta57 / versionCode 204; dual-publish; /latest keeps
+   v1.4.36 (150); cert bcd57eb4…8ae4 (LEGACY password pointer); full
+   ladder + Robolectric 97/0/3; release.sh exit 0.
+
+6. ROADMAP: beta57 = settle-before-decide (this brief); beta58 = TC icon
+   scroll/lay-out sync (+ the chess.com tccap=338 over-cap churn); beta59
+   = inversion speed; beta60 = element-picker; version-stamp +
+   MAINTAINER compression ride a diagnostics round.
+
+7. ACCEPTANCE: chess.com stays DARK (never bright; settle reads dark ->
+   strip); Play Store mobile dark within ~0.5s (settle reads light ->
+   force); no force/strip oscillation; google color fixed; frozen set
+   unchanged.
