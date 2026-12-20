@@ -1825,7 +1825,32 @@ public class MediaHook {
                 + " invert(1)!important;}"
                 + ":fullscreen video,:fullscreen img,:fullscreen picture,"
                 + ":fullscreen canvas,:fullscreen svg,:fullscreen iframe"
-                + "{filter:none!important;}";
+                + "{filter:none!important;}"
+                // v1.4.37-beta55 — THE TRUE-COLOR ARM (the brain's beta55
+                // brief, MAINTAINER 6caa422): the lossless-render fix law.
+                // .__boltTC = an UNFILTERED clone of a preserved colourful
+                // IMG/inline SVG, lifted into the TOP LAYER as a popover=manual
+                // element (the one mechanism that escapes the root filter — the
+                // lab measured the DECLARED hex under this exact sheet). Every
+                // UA popover style is overridden !important; the geometry rides
+                // inline-important writes (the inset:auto here beats a plain
+                // inline left/top — the lab's own corpse). The clone subtree is
+                // filter:none (the type-selector counters below never reach it;
+                // class specificity beats them). .__boltTCH = the ORIGINAL under
+                // the clone: opacity:0 keeps it hit-testable (clicks/hovers land
+                // on the real element — the lab's elementFromPoint read). The
+                // mute: a site dialog[open] (its own top-layer element, shown
+                // before or after the clones) hides every clone — a logo clone
+                // must never float over a site modal; the darkSmartJs tcSync
+                // toggles html.__boltTCMute.
+                + ".__boltTC{position:fixed!important;inset:auto!important;margin:0"
+                + "!important;padding:0!important;border:0!important;background:"
+                + "transparent!important;overflow:visible!important;pointer-events:"
+                + "none!important;}"
+                + ".__boltTC *{filter:none!important;}"
+                + ".__boltTC svg,.__boltTC img{display:block!important;}"
+                + ".__boltTCH{opacity:0!important;}"
+                + "html.__boltTCMute .__boltTC{visibility:hidden!important;}";
     }
 
     /** v1.3.94 — THE ASK STEP (the field spec, verbatim: "If browser is in
@@ -2414,7 +2439,14 @@ public class MediaHook {
                 //  a vivid child paint — the favicon corpse signature;
                 //  the next log must read vr=0) beside the cr retirement
                 //  (the crisp arm rolled back — the owner dropped blur).
-                + "var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,pix:0,svt:0,cvx:0,clip:0,lg:0,mc:0,mcload:0,flg:0,unk:0,dur:0,mg:0,md:0,mp:0,mi:0,vr:0};"
+                + "var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,pix:0,svt:0,cvx:0,clip:0,lg:0,mc:0,mcload:0,flg:0,unk:0,dur:0,mg:0,md:0,mp:0,mi:0,vr:0,tcb:0,tcr:0,tca:0,tcf:0,tccap:0,tcs:0};"
+                // v1.4.37-beta55 — THE TRUE-COLOR ARMING at the walk START (the
+                // queue must exist before the first markP -> tcQ; the end-of-
+                // walk arm DROPPED every first-walk mark — caught in review).
+                // Listeners + the 400 ms tick (build/sync/retire; 15 s wide,
+                // then only while clones or a queue exist; dead-handed by
+                // __boltDKrun; a re-walk kills the previous arm first).
+                + "try{tcArm();}catch(x){}"
                 // v1.4.37-beta50 — THE AUTOPSY ARRAYS (the first 8 mono
                 //  rides + the first 8 NEW-door preserves — the bounded
                 //  sample the darkAutopsyJs reader returns beside the census)
@@ -2998,10 +3030,173 @@ public class MediaHook {
                 + "window.__boltAU.push((el.tagName||'?')+'|'+schOf(el)+'|'+br+'|'+(hx||'-'));}}"
                 + "catch(x){}}"
                 + "function markP(el,br,hx){try{"
+                // v1.4.37-beta55 — THE TRUE-COLOR QUEUE (the lossless-render
+                // law): the declared vivid hex rides the element for the
+                // composited-pixel diag (darkTcSampleJs); the queue door itself
+                // is the small-element verdict consumer (one door, mn===false).
+                + "try{if(hx&&hx!=='-'){el.__boltTChx=hx;}}catch(x){}"
                 + "if(!el.__boltAPm){el.__boltAPm=1;"
                 + "if(window.__boltAP&&window.__boltAP.length<8)"
                 + "window.__boltAP.push((el.tagName||'?')+'|'+schOf(el)+'|'+br+'|'+(hx||'-'));}}"
                 + "catch(x){}}"
+                // v1.4.37-beta55 - THE TRUE-COLOR ARM (TC) - the lossless-render fix law.
+                // THE CORPSE (the owner's 12-19 21:55 beta54 log: still off-colour,
+                // translucent, now the Play Store icons too): a preserved colourful
+                // element renders through F(F^-1(x)) - the media counter F^-1 under the
+                // root F - and the round trip is LOSSY for saturated colours: the
+                // intermediate hue-rotate pushes a channel out of [0,255], the 8-bit
+                // element raster CLAMPS it, and F cannot recover what the clamp
+                // destroyed (YouTube #D93025 -> #C04338, IMDb #F5C518 -> #E5B671, Adobe
+                // #FA0F00 -> #B84032, Truecaller #0087FF -> #028AEE; mono ink and white
+                // are exact). No linear CSS counter avoids the clamp (a merged single
+                // matrix clamps the same way). THE LAW: a preserved colourful element
+                // renders OUTSIDE the root filter - an UNFILTERED clone in the TOP
+                // LAYER (a popover=manual element; the one mechanism that escapes an
+                // ancestor filter - measured in the lab: the declared hex exactly, under
+                // the full production sheet; a dialog needs showModal, which makes the
+                // page inert, so it is unusable). The clone is position:fixed at the
+                // original's VIEWPORT rect (the root filter does NOT create a
+                // containing block - the lab measured the viewport CB), glued by a
+                // capture-phase scroll/resize listener (rAF-coalesced; inner scrollers
+                // too) + a 400 ms poll that also retires self-moving (animated)
+                // originals back to the counter path and rebuilds on an IMG src swap.
+                // The original stays hit-testable under opacity:0 (interaction intact).
+                // Bounded: IMG + inline SVG only (no foreignObject), 2..640 px a side,
+                // at most 24 live clones, 48 queued; video/canvas/iframe keep the
+                // counter (a clone cannot carry their frames). Mono media + riders keep
+                // the frozen path. Census (the dark icons line): tcb built, tcr
+                // retired, tca animated-retired, tcf failed (no popover support /
+                // exception), tccap over-cap, tcs syncs. The teardown handle
+                // window.__boltTCKill rides darkClearJs / darkStripJs.
+                + "function tcQ(el){try{"
+                + "if(!el||!el.getBoundingClientRect)return;"
+                + "var t=(el.tagName||'').toUpperCase();"
+                + "if(t!=='IMG'&&t!=='SVG')return;"
+                + "if(el.__boltTCc||el.__boltTCq||el.__boltTCx)return;"
+                + "if(el.closest&&el.closest('.__boltTC'))return;"
+                + "var Q=window.__boltTCQ;if(!Q)return;"
+                + "if(Q.length>=48){cnt.tccap++;return;}"
+                + "el.__boltTCq=1;Q.push(el);"
+                + "}catch(x){}}"
+                + "function tcPos(rec){try{"
+                + "var r=rec.el.getBoundingClientRect();"
+                + "var s=rec.c.style;"
+                + "s.setProperty('left',r.left+'px','important');"
+                + "s.setProperty('top',r.top+'px','important');"
+                + "s.setProperty('width',r.width+'px','important');"
+                + "s.setProperty('height',r.height+'px','important');"
+                + "}catch(x){}}"
+                + "function tcMk(el){try{"
+                + "var cs=getComputedStyle(el);"
+                + "if(cs.display==='none'||cs.visibility==='hidden')return false;"
+                + "var r=el.getBoundingClientRect();"
+                + "if(r.width<2||r.height<2||r.width>640||r.height>640)return false;"
+                + "var t=(el.tagName||'').toUpperCase();"
+                + "var c=document.createElement('div');"
+                + "c.className='__boltTC';"
+                + "c.setAttribute('popover','manual');"
+                + "if(typeof c.showPopover!=='function'){cnt.tcf++;return false;}"
+                + "var inner=null;var src='';"
+                + "if(t==='IMG'){"
+                + "if(!el.complete||!el.naturalWidth)return null;"
+                + "src=el.currentSrc||el.src||'';"
+                + "if(!src)return false;"
+                + "inner=document.createElement('img');"
+                + "inner.src=src;"
+                + "inner.decoding='async';"
+                + "inner.style.width='100%';"
+                + "inner.style.height='100%';"
+                + "inner.style.objectFit=cs.objectFit||'fill';"
+                + "}else{"
+                + "if(el.querySelector('foreignObject'))return false;"
+                + "inner=el.cloneNode(true);"
+                + "var ids=inner.querySelectorAll('[id]');"
+                + "for(var i=0;i<ids.length;i++)ids[i].removeAttribute('id');"
+                + "if(inner.hasAttribute('id'))inner.removeAttribute('id');"
+                + "inner.setAttribute('width',r.width);"
+                + "inner.setAttribute('height',r.height);"
+                + "inner.removeAttribute('style');"
+                + "}"
+                + "c.appendChild(inner);"
+                + "document.body.appendChild(c);"
+                + "c.showPopover();"
+                + "el.classList.add('__boltTCH');"
+                + "el.__boltTCc=c;"
+                + "var rec={el:el,c:c,inner:inner,src:src,anim:0,se:0,lx:r.left,ly:r.top};"
+                + "window.__boltTCs.push(rec);"
+                + "cnt.tcb++;"
+                + "tcPos(rec);"
+                + "return true;"
+                + "}catch(x){cnt.tcf++;return false;}}"
+                + "function tcRm(i){try{"
+                + "var L=window.__boltTCs;var rec=L[i];"
+                + "try{if(typeof rec.c.hidePopover==='function')rec.c.hidePopover();}catch(x){}"
+                + "try{rec.c.remove();}catch(x){}"
+                + "try{rec.el.classList.remove('__boltTCH');}catch(x){}"
+                + "rec.el.__boltTCc=null;"
+                + "L.splice(i,1);"
+                + "cnt.tcr++;"
+                + "}catch(x){}}"
+                + "function tcSync(){try{"
+                + "if(!window.__boltDKrun){tcKill();return;}"
+                + "var L=window.__boltTCs;if(!L.length)return;"
+                + "cnt.tcs++;"
+                + "var se=window.__boltTCse||0;"
+                + "var mute=!!document.querySelector('dialog[open]');"
+                + "if(mute!==window.__boltTCm){window.__boltTCm=mute;"
+                + "try{if(mute)document.documentElement.classList.add('__boltTCMute');"
+                + "else document.documentElement.classList.remove('__boltTCMute');}catch(x){}}"
+                + "for(var i=L.length-1;i>=0;i--){var rec=L[i];var el=rec.el;"
+                + "if(!document.documentElement.contains(el)||!document.body.contains(rec.c)){tcRm(i);continue;}"
+                + "var cs=getComputedStyle(el);"
+                + "if(cs.display==='none'||cs.visibility==='hidden'){tcRm(i);continue;}"
+                + "if((el.tagName||'').toUpperCase()==='IMG'&&(el.currentSrc||el.src||'')!==rec.src){tcRm(i);el.__boltTCq=0;tcQ(el);continue;}"
+                + "var r=el.getBoundingClientRect();"
+                + "if(r.width<1||r.height<1){tcRm(i);continue;}"
+                + "if(se===rec.se&&(r.left!==rec.lx||r.top!==rec.ly)){rec.anim++;}else{rec.anim=0;}"
+                + "rec.se=se;rec.lx=r.left;rec.ly=r.top;"
+                + "if(rec.anim>=3){cnt.tca++;tcRm(i);el.__boltTCx=1;continue;}"
+                + "tcPos(rec);"
+                + "}"
+                + "}catch(x){}}"
+                + "function tcBuild(){try{"
+                + "if(!window.__boltDKrun)return;"
+                + "var Q=window.__boltTCQ;if(!Q)return;"
+                + "for(var i=Q.length-1;i>=0;i--){var el=Q[i];"
+                + "if(!document.documentElement.contains(el)){el.__boltTCq=0;Q.splice(i,1);continue;}"
+                + "if(window.__boltTCs.length>=24){cnt.tccap++;el.__boltTCx=1;el.__boltTCq=0;Q.splice(i,1);continue;}"
+                + "var v=tcMk(el);"
+                + "if(v===true||v===false){el.__boltTCq=0;Q.splice(i,1);}"
+                + "else{el.__boltTCn=(el.__boltTCn||0)+1;"
+                + "if(el.__boltTCn>6){el.__boltTCx=1;el.__boltTCq=0;Q.splice(i,1);}}"
+                + "}"
+                + "}catch(x){}}"
+                + "function tcKill(){try{"
+                + "var L=window.__boltTCs;"
+                + "for(var i=L.length-1;i>=0;i--)tcRm(i);"
+                + "var Q=window.__boltTCQ;Q.length=0;"
+                + "if(window.__boltTCiv){clearInterval(window.__boltTCiv);window.__boltTCiv=0;}"
+                + "try{document.documentElement.classList.remove('__boltTCMute');}catch(x){}"
+                + "window.__boltTCm=false;"
+                + "}catch(x){}}"
+                + "function tcTick(){try{"
+                + "if(!window.__boltDKrun){tcKill();return;}"
+                + "if(document.hidden)return;"
+                + "tcBuild();"
+                + "tcSync();"
+                + "if(!window.__boltTCs.length&&!window.__boltTCQ.length&&Date.now()>window.__boltTCend){clearInterval(window.__boltTCiv);window.__boltTCiv=0;}"
+                + "}catch(x){}}"
+                + "function tcArm(){try{"
+                + "window.__boltTCs=[];window.__boltTCQ=[];window.__boltTCse=0;window.__boltTCm=false;"
+                + "window.__boltTCend=Date.now()+15000;"
+                + "window.__boltTCKill=tcKill;"
+                + "var sl=function(){if(window.__boltTCr)return;"
+                + "window.__boltTCr=requestAnimationFrame(function(){window.__boltTCr=0;"
+                + "window.__boltTCse=(window.__boltTCse||0)+1;tcSync();});};"
+                + "window.addEventListener('scroll',sl,true);"
+                + "window.addEventListener('resize',sl,true);"
+                + "window.__boltTCiv=setInterval(tcTick,400);"
+                + "}catch(x){}}"
                 + "function svgPaintMono(v){try{"
                 + "if(!v)return null;"
                 + "var s=(''+v).replace(/(^\\s+)|(\\s+$)/g,'').toLowerCase();"
@@ -3203,6 +3398,10 @@ public class MediaHook {
                 //  rescue pass still lifts DARK same-origin glyphs. Census:
                 //  flg (marker preserves) + unk (unknown preserves), both
                 //  deduped per element through the __boltSc census marker.
+                // v1.4.37-beta55 — the flags preserve joins the TC queue (the
+                // brief's cp/gv/pr/flg list: the flags preserve reaches the ONE
+                // queue door through its false verdict — the >640 px photo class
+                // stays on the counter).
                 + "if(photoish(el)){try{if(el.__boltSc&&!el.__boltFG){el.__boltFG=1;cnt.flg++;}}catch(x){}return false;}"
                 // the UNKNOWN stays tri-state (null): ridesFlip's unknown
                 // leg owns the preserve decision (the named-wrapper ride +
@@ -3304,7 +3503,14 @@ public class MediaHook {
                 + "if(m>0){"
                 + "var mn=null;"
                 + "try{mn=monoOf(el,getComputedStyle(el));}catch(x){mn=null;}"
-                + "if(mn===false)return false;"
+                // v1.4.37-beta55 — THE TRUE-COLOR QUEUE DOOR (one door for the
+                // whole preserve family): a SMALL (<=64 px) media the paint /
+                // pixel ladder calls NOT-mono is CONTENT preserved at face
+                // value — cp / gv / pr / the pixel-colorful / flg / dur all
+                // land here — and the lossy counter is its only render path;
+                // tcQ queues it for the unfiltered top-layer clone (the
+                // clone arm bounds itself: size, cap, popover support).
+                + "if(mn===false){tcQ(el);return false;}"
                 + "if(mn===true)return true;"
                 // v1.4.37-beta47 (FIX 1) — THE UNKNOWN-PRESERVE (the flags
                 //  law's decision half): an UNKNOWN pixel verdict (tainted
@@ -3316,7 +3522,7 @@ public class MediaHook {
                 //  — a wrapper that NAMES itself an icon owns the verdict,
                 //  deterministically, independent of decode timing.
                 + "if(named){try{if(el.__boltSc&&!el.__boltMI){el.__boltMI=1;cnt.mi++;}}catch(x){}return true;}"
-                + "try{if(el.__boltSc&&!el.__boltUK){el.__boltUK=1;cnt.unk++;}}catch(x){}"
+                + "try{if(el.__boltSc&&!el.__boltUK){el.__boltUK=1;cnt.unk++;}}catch(x){}tcQ(el);"
                 // v1.4.37-beta49 — THE RASTER-DATA UNKNOWN BUCKET (dur):
                 // a preserved raster data: unknown counts its own census
                 // class (latched per element through __boltDU, beside
@@ -3324,6 +3530,9 @@ public class MediaHook {
                 // favicon decisions — dur names the brand-logo class the
                 // beta49 law preserved, and pix rises beside it as the
                 // deferred re-decide samples them.
+                // v1.4.37-beta55 — the raster-data unknown (dur: a data: PNG
+                // brand logo the sampler cannot read yet) reaches the ONE queue
+                // door through the unknown-preserve leg — the Play Store icon class.
                 + "try{if(el.__boltDR&&!el.__boltDU){el.__boltDU=1;cnt.dur++;}}catch(x){}"
                 + "return false;}"
                 + "return named&&!photoCtx(el);"
@@ -3783,6 +3992,10 @@ public class MediaHook {
                 + "var pa=getComputedStyle(e,'::after').backgroundImage;"
                 + "return !!(pa&&pa.indexOf('url(')>=0);}catch(x){return false}}"
                 + "function both(e){try{"
+                // v1.4.37-beta55 — the TRUE-COLOR subtree is the engine's own: the
+                // walk never classes it (the first probe run cloned the clones
+                // — 24 deep until the cap — and could floor a clone's glyphs).
+                + "if(e&&e.closest){try{if(e.closest('.__boltTC'))return;}catch(x){}}"
                 // v1.4.37-beta29 (P3) — THE CLIP-TEXT RIDE (the observer
                 // path shares the law): a background-image element whose
                 // background is CLIPPED TO TEXT paints its gradient AS THE
@@ -4049,7 +4262,10 @@ public class MediaHook {
                 + "for(var k=0;k<ad.length;k++){var nd=ad[k];"
                 + "if(!nd||nd.nodeType!==1)continue;"
                 + "try{if(nd.querySelectorAll){var sub=nd.querySelectorAll('*');"
-                + "for(var s2=0;s2<sub.length&&n<4500;s2++)both(sub[s2]);}both(nd);}catch(x){}}}});"
+                + "for(var s2=0;s2<sub.length&&n<4500;s2++)both(sub[s2]);}both(nd);}catch(x){}}"
+                // v1.4.37-beta55 — the late batch feeds the TC builder at once
+                // (a late favicon clone lands with its walk, not 400 ms later).
+                + "try{tcBuild();}catch(x){}}});"
                 + "mo.observe(document.body,{childList:true,subtree:true});"
                 + "window.__boltDKmo=mo;"
                 + "setTimeout(function(){try{mo.disconnect();}catch(x){}},12000);"
@@ -4099,7 +4315,17 @@ public class MediaHook {
                 //  rides whose SVG carries a vivid child paint, the
                 //  favicon corpse signature; the next log must read vr=0;
                 //  the cr census retired with the crisp rollback).
-                + "+' mg='+(o.mg||0)+' md='+(o.md||0)+' mp='+(o.mp||0)+' mi='+(o.mi||0)+' vr='+(o.vr||0);"
+                // v1.4.37-beta55 — THE TRUE-COLOR CENSUS rides the readback:
+                // tcb = clones built (the lossless renders), tcr = retired
+                // (removed/hidden/src-swap), tca = animated-retired (an
+                // original that moved with no scroll between polls — back to
+                // the counter), tcf = failed (no popover support / exception —
+                // the old-WebView class), tccap = over the 24/48 cap, tcs =
+                // syncs. The acceptance: on google tcb>=1 tcf=0 and the
+                // tcpix line (BrowserActivity.logDarkTcpix) reads the declared hex.
+                + "+' mg='+(o.mg||0)+' md='+(o.md||0)+' mp='+(o.mp||0)+' mi='+(o.mi||0)+' vr='+(o.vr||0)"
+                + "+' tcb='+(o.tcb||0)+' tcr='+(o.tcr||0)+' tca='+(o.tca||0)"
+                + "+' tcf='+(o.tcf||0)+' tccap='+(o.tccap||0)+' tcs='+(o.tcs||0);"
                 + "}catch(e){return ''}})()";
     }
 
@@ -4121,6 +4347,28 @@ public class MediaHook {
      *  plus an EMPTY vividride segment is the round's own acceptance.
      *  Privacy-safe: scheme CLASSES and hex colors, never raw URLs.
      *  Empty string when nothing recorded. */
+    /** v1.4.37-beta55 — THE COMPOSITED-PIXEL SAMPLE GEOMETRY (the brain's
+     *  instrument clause: 'a device diag reading the composited color of a
+     *  preserved colorful element vs its declared hex — the loss proof and
+     *  the fix proof'). Returns up to 3 TRUE-COLOR clones whose ORIGINAL is
+     *  fully inside the viewport as 'innerWidth x,y,w,h,declaredHex;...' in
+     *  CSS px (the clone sits exactly over the original's viewport rect; the
+     *  declared hex is the markP vivid hex stashed on the element). The
+     *  BrowserActivity half draws the WebView into a bitmap and reads a 5x5
+     *  grid inside each rect — the composited colour the user actually sees.
+     *  Empty string when no clone is in the viewport (the line then reads
+     *  tcpix=none — honest, never a guess). Privacy-safe: numbers + hex. */
+    public static String darkTcSampleJs() {
+        return "(function(){try{"
+                + "var L=window.__boltTCs||[];var o=[];"
+                + "for(var i=0;i<L.length&&o.length<3;i++){var el=L[i].el;"
+                + "var r=el.getBoundingClientRect();"
+                + "if(r.width<8||r.height<8||r.left<0||r.top<0||r.right>window.innerWidth||r.bottom>window.innerHeight)continue;"
+                + "var hx=el.__boltTChx||'-';"
+                + "o.push(window.innerWidth+','+Math.round(r.left)+','+Math.round(r.top)+','+Math.round(r.width)+','+Math.round(r.height)+','+hx);}"
+                + "return o.join(';');}catch(e){return ''}})()";
+    }
+
     public static String darkAutopsyJs() {
         return "(function(){try{"
                 + "var R=window.__boltAU||[],P=window.__boltAP||[],V=window.__boltVR||[];"
@@ -4304,14 +4552,14 @@ public class MediaHook {
                 // v1.4.37-beta26 (P2) — .__boltMC rides out with the rest
                 // (the counter-restore class carries an ACTIVE filter; a
                 // leftover paints an inverted photo on the pulled page)
-                + "var cl=document.querySelectorAll('.__boltNI,.__boltDK,.__boltIC,.__boltIF,.__boltMC,.__boltL,.__boltD');"
+                + "var cl=document.querySelectorAll('.__boltNI,.__boltDK,.__boltIC,.__boltIF,.__boltMC,.__boltL,.__boltD,.__boltTCH');"
                 + "for(var i=0;i<cl.length;i++){cl[i].classList.remove('__boltNI');"
                 + "cl[i].classList.remove('__boltDK');"
                 + "cl[i].classList.remove('__boltIC');"
                 + "cl[i].classList.remove('__boltIF');"
                 + "cl[i].classList.remove('__boltMC');"
                 + "cl[i].classList.remove('__boltL');"
-                + "cl[i].classList.remove('__boltD');}"
+                + "cl[i].classList.remove('__boltD');cl[i].classList.remove('__boltTCH');}"
                 // v1.4.19 — THE STROKE-FLOOR RESTORE: the walk's inline
                 // color/border-color writes are sticky, so pulling the
                 // inversion must put the ORIGINAL inline values back (the
@@ -4336,6 +4584,9 @@ public class MediaHook {
                 + "try{el.removeAttribute('data-boltpa');}catch(e){}"
                 + "el.classList.remove('__boltSV');}"
                                 // v1.4.23 — the census object rides out with the run flag
+                + "try{if(window.__boltTCKill){window.__boltTCKill();window.__boltTCKill=null;}}catch(e){}"
+                + "var tch=document.querySelectorAll('.__boltTCH');"
+                + "for(var ti=0;ti<tch.length;ti++){tch[ti].classList.remove('__boltTCH');}"
                 + "try{delete window.__boltDKrun;}catch(e){}"
                 + "try{delete window.__boltDarkCount;}catch(e){}"
                 // v1.4.37-beta47 (FIX 3) — the seed marker rides out with the
@@ -4378,14 +4629,14 @@ public class MediaHook {
                 + "var ps=document.getElementById('bolt-psfl');if(ps)ps.remove();"
                 + "try{if(window.__boltDKmo){window.__boltDKmo.disconnect();"
                 + "window.__boltDKmo=null;}}catch(e){}"
-                + "var cl=document.querySelectorAll('.__boltNI,.__boltDK,.__boltIC,.__boltIF,.__boltMC,.__boltL,.__boltD');"
+                + "var cl=document.querySelectorAll('.__boltNI,.__boltDK,.__boltIC,.__boltIF,.__boltMC,.__boltL,.__boltD,.__boltTCH');"
                 + "for(var i=0;i<cl.length;i++){cl[i].classList.remove('__boltNI');"
                 + "cl[i].classList.remove('__boltDK');"
                 + "cl[i].classList.remove('__boltIC');"
                 + "cl[i].classList.remove('__boltIF');"
                 + "cl[i].classList.remove('__boltMC');"
                 + "cl[i].classList.remove('__boltL');"
-                + "cl[i].classList.remove('__boltD');}"
+                + "cl[i].classList.remove('__boltD');cl[i].classList.remove('__boltTCH');}"
                 + "var sv=document.querySelectorAll('.__boltSV');"
                 + "for(var k=0;k<sv.length;k++){var el=sv[k];var o=null;"
                 + "try{o=JSON.parse(el.getAttribute('data-boltsv')||'{}');}catch(e){}"
@@ -4400,6 +4651,9 @@ public class MediaHook {
                 + "try{el.removeAttribute('data-boltpb');}catch(e){}"
                 + "try{el.removeAttribute('data-boltpa');}catch(e){}"
                 + "el.classList.remove('__boltSV');}"
+                + "try{if(window.__boltTCKill){window.__boltTCKill();window.__boltTCKill=null;}}catch(e){}"
+                + "var tch=document.querySelectorAll('.__boltTCH');"
+                + "for(var ti=0;ti<tch.length;ti++){tch[ti].classList.remove('__boltTCH');}"
                 + "try{delete window.__boltDKrun;}catch(e){}"
                 + "try{delete window.__boltDarkCount;}catch(e){}"
                 // v1.4.37-beta47 (FIX 3) — the seed marker rides out with the

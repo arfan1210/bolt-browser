@@ -5027,6 +5027,14 @@ public class BrowserActivity extends AppCompatActivity {
                             }
                         } catch (Throwable ignored) {}
                     });
+                    // v1.4.37-beta55 — THE COMPOSITED-PIXEL PROOF (the
+                    // lossless-render round's own diag): draw the WebView
+                    // into a bitmap and read the colour under each in-view
+                    // TRUE-COLOR clone against its declared hex. The counter
+                    // path measured #C04338 for #D93025 (the clamp loss); the
+                    // clone must read the declared hex. tcpix=none when no
+                    // clone is in the viewport (honest).
+                    logDarkTcpix(w, host);
                     // v1.4.37-beta52 (FIX 3) — THE CRISP ROLLBACK: the
                     // beta51 'dark svgcrisp' readback line RETIRES with
                     // the whole __boltCR arm (the owner dropped the blur
@@ -5049,6 +5057,75 @@ public class BrowserActivity extends AppCompatActivity {
      *  rendered-viewport numbers (the brain's own diag ask). The line
      *  logs even if the read-back round-trip fails — the decision
      *  never waits on its evidence. */
+    /** v1.4.37-beta55 — the composited-pixel reader behind the tcpix line:
+     *  the sample geometry (darkTcSampleJs: innerWidth + the original's
+     *  viewport rect + the declared hex) -> a software draw of the WebView
+     *  at view size -> a 5x5 grid of pixels per rect, each compared to the
+     *  declared hex (exact or within 2/255 per channel = ok). Logs
+     *  'dark tcpix <host> n=<clones> ok=<okPoints>/<points> decl=<hex>
+     *  got=<the closest sample hex>' — the fix proof when got==decl, the
+     *  loss proof (a dull #C04338-class reading) if a clone ever renders
+     *  through the filter again. */
+    protected void logDarkTcpix(final WebView w, final String host) {
+        try {
+            w.evaluateJavascript(MediaHook.darkTcSampleJs(), res -> {
+                try {
+                    String s = res == null ? "" : res.replace("\"", "");
+                    if (s == null || s.isEmpty()) {
+                        com.bolt.browser.util.Diag.log(getApplicationContext(),
+                                "dark tcpix " + host + " none");
+                        return;
+                    }
+                    int vw = w.getWidth(), vh = w.getHeight();
+                    if (vw <= 0 || vh <= 0) return;
+                    android.graphics.Bitmap bmp = android.graphics.Bitmap
+                            .createBitmap(vw, vh, android.graphics.Bitmap.Config.ARGB_8888);
+                    android.graphics.Canvas cv = new android.graphics.Canvas(bmp);
+                    w.draw(cv);
+                    String[] items = s.split(";");
+                    String[] f0 = items[0].split(",");
+                    float scale = vw / (float) Integer.parseInt(f0[0].trim());
+                    int ok = 0, tot = 0, bestDist = 999;
+                    String decl = "-", got = "-";
+                    for (String it : items) {
+                        String[] f = it.split(",");
+                        if (f.length < 6) continue;
+                        float rx = Float.parseFloat(f[1]) * scale;
+                        float ry = Float.parseFloat(f[2]) * scale;
+                        float rw = Float.parseFloat(f[3]) * scale;
+                        float rh = Float.parseFloat(f[4]) * scale;
+                        int dr = Integer.parseInt(f[5].substring(1, 3), 16);
+                        int dg = Integer.parseInt(f[5].substring(3, 5), 16);
+                        int db = Integer.parseInt(f[5].substring(5, 7), 16);
+                        for (int gx = 1; gx <= 5; gx++) {
+                            for (int gy = 1; gy <= 5; gy++) {
+                                int px = (int) (rx + rw * gx / 6f);
+                                int py = (int) (ry + rh * gy / 6f);
+                                if (px < 0 || py < 0 || px >= vw || py >= vh) continue;
+                                int c = bmp.getPixel(px, py);
+                                int r = android.graphics.Color.red(c);
+                                int g = android.graphics.Color.green(c);
+                                int bl = android.graphics.Color.blue(c);
+                                int dist = Math.abs(r - dr) + Math.abs(g - dg) + Math.abs(bl - db);
+                                tot++;
+                                if (Math.abs(r - dr) <= 2 && Math.abs(g - dg) <= 2 && Math.abs(bl - db) <= 2) ok++;
+                                if (dist < bestDist) {
+                                    bestDist = dist;
+                                    decl = f[5];
+                                    got = String.format(java.util.Locale.US, "#%02X%02X%02X", r, g, bl);
+                                }
+                            }
+                        }
+                    }
+                    bmp.recycle();
+                    com.bolt.browser.util.Diag.log(getApplicationContext(),
+                            "dark tcpix " + host + " n=" + items.length + " ok=" + ok + "/" + tot
+                                    + " decl=" + decl + " got=" + got);
+                } catch (Throwable ignored) {}
+            });
+        } catch (Throwable ignored) {}
+    }
+
     protected void logDarkVp(final WebView w, final String line) {
         try {
             w.evaluateJavascript(MediaHook.darkVpReadJs(), r -> {

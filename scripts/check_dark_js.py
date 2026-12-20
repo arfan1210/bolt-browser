@@ -72,7 +72,8 @@ def check(name, js):
 for name in ("darkProbeJs", "darkSmartJs", "darkClearJs",
              "styleRemoveJs", "darkCountJs", "darkIsNowJs",
              "darkVpReadJs", "darkSpaProbeJs", "darkSchemeJs",
-             "darkAutopsyJs"):  # v1.4.37-beta52 — darkSvgCrispJs RETIRES
+             "darkAutopsyJs",  # v1.4.37-beta52 — darkSvgCrispJs RETIRES
+             "darkTcSampleJs"):  # v1.4.37-beta55 — the composited-pixel sample geometry
     # with the crisp rollback (the owner dropped blur; the method no
     # longer rides evaluateJavascript); darkSmartJs itself still carries
     # the edited monoOf/childPaintDark through this standing gate (the
