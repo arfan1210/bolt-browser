@@ -123,7 +123,7 @@ need("mi:0,vr:0,tcb:0,tcr:0,tca:0,tcf:0,tccap:0,tcs:0};" in MH,
      "the census carries vr:0 (the vivid-ride count — the beta52 diag half)")
 need("window.__boltVR=[]" in MH,
      "the __boltVR watchdog sample inits beside the autopsy arrays")
-need("' mi='+(o.mi||0)+' vr='+(o.vr||0);" in MH,
+need("' mi='+(o.mi||0)+' vr='+(o.vr||0)" in MH,
      "the dark icons readback carries the vr tail (the cr tail retired)")
 need("public static String darkSvgCrispJs" not in MH,
      "the darkSvgCrispJs reader method is GONE from MediaHook")

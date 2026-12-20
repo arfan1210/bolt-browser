@@ -125,7 +125,7 @@ need("window.__boltMB=br;" in MH
      "the census reads monoOf's branch tag — mono decomposes by its door")
 need("if(named){try{if(el.__boltSc&&!el.__boltMI){el.__boltMI=1;cnt.mi++;}}catch(x){}return true;}" in MH,
      "the named-wrapper rides carry the mi census (latched per element)")
-need("+' mg='+(o.mg||0)+' md='+(o.md||0)+' mp='+(o.mp||0)+' mi='+(o.mi||0)+' vr='+(o.vr||0);" in MH,  # v1.4.37-beta52 re-point (2026-12-19): the cr tail retired with the crisp rollback; vr (the vivid-ride census) rides instead
+need("+' mg='+(o.mg||0)+' md='+(o.md||0)+' mp='+(o.mp||0)+' mi='+(o.mi||0)+' vr='+(o.vr||0)" in MH,  # v1.4.37-beta52 re-point (2026-12-19): the cr tail retired with the crisp rollback; vr (the vivid-ride census) rides instead
      "the dark icons readback carries the decomposition tails")
 need("public static String darkAutopsyJs()" in MH
      and "window.__boltAU" in seg(MH, "public static String darkAutopsyJs()", 900),

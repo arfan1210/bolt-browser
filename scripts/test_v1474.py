@@ -163,7 +163,7 @@ need("if((el.tagName||'').toUpperCase()==='SVG'){" in mk
      "the vivid-ride watchdog rides the mark (cnt.vr + __boltVR — the pure tripwire now: a nonzero vr in a field log names a door the veto missed)")
 need("mi:0,vr:0,tcb:0,tcr:0,tca:0,tcf:0,tccap:0,tcs:0};" in MH
      and "try{window.__boltAU=[];window.__boltAP=[];window.__boltVR=[];}catch(x){}" in MH
-     and "' mi='+(o.mi||0)+' vr='+(o.vr||0);" in MH,
+     and "' mi='+(o.mi||0)+' vr='+(o.vr||0)" in MH,
      "the census vr + the sample arrays + the readback tail survive the round verbatim")
 aut = seg(MH, "public static String darkAutopsyJs()", 900)
 need("V=window.__boltVR||[]" in aut

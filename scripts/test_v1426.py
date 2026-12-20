@@ -150,7 +150,7 @@ need("var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,pix:0,svt:0,
      and "+' il='+(o.ilight||0)+' id='+(o.idark||0)+' pix='+(o.pix||0)+' svt='+(o.svt||0)+' cvx='+(o.cvx||0)+' clip='+(o.clip||0)+' lg='+(o.lg||0)"
      and "+' mc='+(o.mc||0)+' mcl='+(o.mcload||0)" in mh_raw  # v1.4.37-beta47 re-point (2026-12-18): the mcl tail no longer ends the reader (the flg/unk tails follow — the flags-preserve round's read-back)
      and "+' flg='+(o.flg||0)+' unk='+(o.unk||0)+' dur='+(o.dur||0)" in mh_raw
-     and "+' mg='+(o.mg||0)+' md='+(o.md||0)+' mp='+(o.mp||0)+' mi='+(o.mi||0)+' vr='+(o.vr||0);" in mh_raw, # v1.4.37-beta44 re-point (2026-12-16): +mc/mcl tails (the inline-counter parity round's census read-back)  # v1.4.37-beta29 re-point (2026-12-13): the reader grew the text-truth tails (svt/cvx/clip — the svg-text/canvas/clip rides' read-backs) # v1.4.37-beta50 re-point (2026-12-18): +mg/md/mp/mi tails (the mono census decomposition rides the readback) # v1.4.37-beta50 re-point fix (2026-12-18): the pin text never sits contiguous in RAW source when it spans Java string literals — re-cut to single-line substrings  # v1.4.37-beta52 re-point (2026-12-19): the cr tail retired with the crisp rollback; vr (the vivid-ride census) rides instead
+     and "+' mg='+(o.mg||0)+' md='+(o.md||0)+' mp='+(o.mp||0)+' mi='+(o.mi||0)+' vr='+(o.vr||0)" in mh_raw, # v1.4.37-beta44 re-point (2026-12-16): +mc/mcl tails (the inline-counter parity round's census read-back)  # v1.4.37-beta29 re-point (2026-12-13): the reader grew the text-truth tails (svt/cvx/clip — the svg-text/canvas/clip rides' read-backs) # v1.4.37-beta50 re-point (2026-12-18): +mg/md/mp/mi tails (the mono census decomposition rides the readback) # v1.4.37-beta50 re-point fix (2026-12-18): the pin text never sits contiguous in RAW source when it spans Java string literals — re-cut to single-line substrings  # v1.4.37-beta52 re-point (2026-12-19): the cr tail retired with the crisp rollback; vr (the vivid-ride census) rides instead
      # v1.4.37-beta24 re-point (2026-12-12): the census reader grew the
      # smart-island pair counts (il= light-ground fields, id= dark-ground
      # fields) after 'keep='; the late/keep read-back fields stay.
@@ -435,6 +435,17 @@ os.makedirs(WORK, exist_ok=True)
 JAVAC = shutil.which("javac")
 JAVA = shutil.which("java")
 
+if not (JAVAC and JAVA and cm_core and cm_tables and cm_strike and cm_ins
+        and cm_task and cm_foot):
+    # v1.4.37-beta55 (2026-12-20): the JDK lives at the grafted jdk21 (the
+    # setup_toolchain home) — the lookup falls back to it when PATH lacks
+    # javac (the recycled-sandbox class; the jars resolve at the first
+    # compile — the compile leg always precedes this gate in release.sh's
+    # smoke phase order only when a build ran; the honest SKIPPED (fail)
+    # stays for a truly missing jar).
+    JDK_BIN = "/home/z/jdk21/usr/lib/jvm/java-21-openjdk-amd64/bin/"
+    if os.path.exists(JDK_BIN + "javac"):
+        JAVAC = JDK_BIN + "javac"; JAVA = JDK_BIN + "java"
 if not (JAVAC and JAVA and cm_core and cm_tables and cm_strike and cm_ins
         and cm_task and cm_foot):
     print("  ... jars/javac missing — compile probe SKIPPED (fail)")

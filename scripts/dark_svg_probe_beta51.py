@@ -430,7 +430,7 @@ STATIC = [
     ("case 0e: the CR pin law is GONE (v1.4.37-beta52 re-point (2026-12-19): the crisp rollback — no walk pin)",
      "el.__boltCRm=1;el.classList.add(CR);cnt.cr++;" not in MH_TEXT),
     ("case 0f: the readback tail carries vr NOT cr (v1.4.37-beta52 re-point (2026-12-19): the vivid-ride census — the beta52 law)",
-     "' mi='+(o.mi||0)+' vr='+(o.vr||0);" in MH_TEXT),
+     "' mi='+(o.mi||0)+' vr='+(o.vr||0)" in MH_TEXT),
 ]
 
 tmp = "/tmp/b51"

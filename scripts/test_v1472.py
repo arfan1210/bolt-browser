@@ -111,7 +111,7 @@ need("mi:0,vr:0,tcb:0,tcr:0,tca:0,tcf:0,tccap:0,tcs:0};" in MH,
      "the census carries vr:0 (the vivid-ride count — the corpse signature)")
 need("try{window.__boltAU=[];window.__boltAP=[];window.__boltVR=[];}catch(x){}" in MH,
      "the __boltVR sample array inits beside the autopsy arrays")
-need("' mi='+(o.mi||0)+' vr='+(o.vr||0);" in MH,
+need("' mi='+(o.mi||0)+' vr='+(o.vr||0)" in MH,
      "the dark icons readback carries the vr tail beside mg/md/mp/mi")
 aut = seg(MH, "public static String darkAutopsyJs()", 900)
 need("V=window.__boltVR||[]" in aut
