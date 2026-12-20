@@ -4753,3 +4753,73 @@ Adobe.)
    counter round-trip loss) the classification fixes could never address.
    The computed proof + the Play Store extension confirm it. This is the
    real root; the fix is rendering, not classification.
+## BRAIN REVIEW + beta56 BRIEF — 2026-12-20 (post-beta55): the VERDICT must match the CURRENT PAINT in BOTH directions (chess.com false-light + Play Store false-dark)
+
+(A Qwen/BRAIN entry — docs-only. Read the LIVE beta55 commit door + the
+beta48 darkIsNowJs light-veto + the owner's 12-20 08:17 beta55 log.
+beta55 LIVE vc202, /latest v1.4.36. Owner: google color FIXED (tcb>=1,
+tcf=0); NEW: chess.com inverts dark->bright; Play Store mobile stays
+white; TC icons lag scroll (queued beta57). Owner: fix chess+playstore
+next beta.)
+
+1. beta55 VERDICT: the true-color arm WORKS (the log: tcb=5 tcr=0 tca=0
+   tcf=0 tccap=0; preserved cp|#D93025; vr=0). The google color bug is
+   CLOSED. The TC icon scroll/lay-out lag is a beta55 regression —
+   QUEUED beta57 (separate subsystem: clone geometry sync).
+
+2. THE TWO NEW CORPSES = ONE COHERENT ROOT (the verdict system mis-reads
+   the current paint, in OPPOSITE directions):
+   (a) chess.com FALSE-LIGHT: darkIsNowJs's rendered-viewport light-veto
+       (`if(lw>=4&&lw>dw)return '0'`) counts the BRIGHT BOARD (light
+       squares / canvas — legitimate CONTENT) as page paint -> light
+       verdict -> force-apply -> the native-dark UI inverts to BRIGHT.
+       The board is a light content island on DARK grounds; the veto
+       over-reaches.
+   (b) Play Store FALSE-DARK: the commit door's cache short-circuit
+       (`if(cached!=null){ ...commit-pass (cache native-dark)...; return; }`
+       — "skips the probe eval entirely") APPLIES a cached native-dark
+       verdict (from the desktop-UA render) to the LIGHT mobile render
+       without re-probing -> strip -> WHITE. The log: commit-pass (cache
+       native-dark) then cache-heal vp=d0l8x0 (light) then late-flip
+       native-dark vp=d6l2x0 — the SPA/UA theme race oscillates; the
+       mobile site (light-only) gets stripped white by the poisoned cache.
+
+3. THE FIX LAW (beta56, ONE coherent bug — the current paint is
+   authoritative over BOTH the light-veto and the cached verdict):
+   (a) isDarkNowJs light-veto: when the viewport reads light-majority,
+       consult the PAGE GROUNDS (body opaque backgroundColor, else html);
+       if the grounds are DARK (lum<0.16) the light is a bounded content
+       island -> return '1' (native-dark). Light-ground pages keep the
+       veto. Add a grounds segment to the vp diag (g=dk|lt|tr).
+   (b) commit door: when cached native-dark, RE-PROBE isDarkNow; if it
+       reads light (0) force-apply + heal the verdict to light (a
+       `dark cache-override <host> (paint light) isDarkNow=0` line); if
+       dark (1) strip. The cache stays the seed-gate hint; the commit
+       PAINT decision re-probes.
+   REGRESSION GUARDS: cricinfo/TDS/anonymous-github (light grounds) keep
+   the light-veto -> force-dark; the youtube dark-container-over-white-
+   html case (viewport DARK) never reaches the light-veto -> unchanged;
+   github native-dark commit probe reads dark -> strip unchanged; FB/IG/
+   flags/thumbs/fs/disk/seed/vp FROZEN; beta49-55 probes GREEN; the TC arm
+   (color) untouched.
+
+4. INSTRUMENT: dark_verdict_probe_beta56.py (node mock-DOM): RED on
+   beta55 (a dark-grounds + light-board viewport reads '0' -> force; a
+   cached-native-dark + light-paint commit strips), GREEN here (grounds-
+   aware veto reads '1'; commit re-probe force-applies). check_dark_js on
+   edited darkIsNowJs. Gate test_v1476 rung #117 + frozen set.
+
+5. VERSION v1.4.37-beta56 / versionCode 203; dual-publish SOURCE then
+   RELEASES, prerelease=true BOTH, /latest keeps v1.4.36 (150); cert
+   bcd57eb4…8ae4 (LEGACY password pointer); full ladder + Robolectric
+   97/0/3; release.sh exit 0.
+
+6. ROADMAP: beta56 = verdict-margins (this brief, owner's explicit next);
+   beta57 = TC icon scroll/lay-out sync (the beta55 regression); beta58 =
+   inversion speed; beta59 = element-picker; version-stamp + MAINTAINER
+   compression ride a diagnostics round.
+
+7. ACCEPTANCE: chess.com stays DARK under Bolt dark (native-site, no
+   force-apply; vp g=dk); Play Store mobile renders DARK (cache-override
+   force-apply when the mobile paint is light, no white); google color
+   stays fixed (tcb>=1 tcf=0); frozen set unchanged.
