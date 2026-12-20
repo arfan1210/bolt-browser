@@ -1,5 +1,48 @@
 # Changelog
 
+## [1.4.37-beta56] — 2026-12-20 (THE VERDICT-MARGINS ROUND: the dark
+verdict must read the CURRENT PAINT in both directions — chess.com
+false-light + Play Store false-dark)
+
+versionCode 203 / "1.4.37-beta56". THE FIELD that armed it (the owner's
+12-20 08:17 beta55 log, carried by the brain's brief, MAINTAINER
+b0f050c): google colour FIXED (tcb=5/9 tcf=0 — the beta55 TC arm
+works); NEW: chess.com inverts its default-dark UI to bright; the Play
+Store mobile site stays white in dark mode. ONE COHERENT ROOT — the
+verdict system mis-reads the current paint, in OPPOSITE directions.
+
+### THE FIELD-RECONCILIATION TABLE (the beta56 brief -> the beta56 tree)
+
+| the brief's item | verdict | the deciding evidence / this round's leg |
+| --- | --- | --- |
+| (a) CHESS.COM FALSE-LIGHT — "darkIsNowJs's rendered-viewport light-veto (if(lw>=4&&lw>dw)return '0') counts the BRIGHT BOARD (light content) as page paint -> force-inverts a native-dark UI to bright." | CONFIRMED live (the veto read the viewport, never the grounds); the fix LANDED as the brief's law: when the viewport reads light-majority, consult the PAGE GROUNDS — dark grounds (lum<0.16) means the light is a CONTENT island -> return '1' (native-dark, no force-invert); light/transparent grounds keep the veto | the probe's case 1 (RED on beta55: '0'; GREEN here: '1' with vp=d0l8x0gdk) |
+| THE GROUNDS ORDER — the brief said "body opaque backgroundColor, else html" | SHARPENED (the hands' disagreement, on the record): the grounds consult reuses the bodyBg the text test already computes — html-FIRST (the CSS canvas law: an opaque html background IS the page ground; a transparent html falls to the body's). A body-first read would false-dark a white-html/dark-body-panel page; the canvas order cannot | HANDBACK §6 + the gate's section A (the bodyBg pin) |
+| (b) PLAY STORE FALSE-DARK — "the commit door cache short-circuit applies a cached native-dark verdict to a LIGHT mobile render without re-probing -> strip -> white." | CONFIRMED live (the log's chain: commit-pass (cache native-dark) -> strip -> the 2.5 s heal oscillation); the fix LANDED: the cached-native-dark branch RE-PROBES darkIsNowJs at the commit door itself — paint dark -> the strip-not-clear law (+ the 2.5 s heal still guarding the late-settling paint); paint LIGHT -> force-apply NOW + the verdict healed in BOTH stores (memory + disk) + the 'dark cache-override <host> (paint light) isDarkNow=0' breadcrumb | the probe's part B (the re-probe precedes the strip; the blind beta55 strip is GONE) |
+| "Add a grounds segment to the vp diag (g=dk|lt|tr)." | LANDED: window.__boltDkVp carries 'g'+gd (dk/lt/tr) — every dark-decision line's vp read now names the grounds the veto consulted | the gate's section A + the probe's every case |
+| REGRESSION GUARDS — "cricinfo/TDS/anonymous-github (light grounds) keep the light-veto -> force-dark; the youtube dark-container-over-white-html case never reaches the light-veto -> unchanged; github native-dark commit probe reads dark -> strip unchanged; FB/IG/flags/thumbs/fs/disk/seed/vp/TC-color untouched; beta49-55 probes GREEN." | HELD: the probe's guard cases (light grounds '0' with AND without dark attrs; the youtube dw '1'; the transparent-grounds veto '0'; the dark-viewport dw '1'); the beta47/48/54/parity/TC probes + the v1466-v1475 gates re-pointed and GREEN; F itself, the TC arm, the fs pair, the seed guard byte-untouched | the probe's part A + the gate re-points |
+| INSTRUMENT — "dark_verdict_probe_beta56.py (node mock-DOM): RED on beta55 ... GREEN here. check_dark_js node-checks edited darkIsNowJs. Gate test_v1476 = rung #117 + frozen set." | LANDED (the probe RED on the pristine beta55 worktree: the honest 16-failure read — the chess class reads '0' with NO g segment, the blind strip, no override leg, no re-probe / GREEN here: 7 behavioral cases + 8 static pins); check_dark_js already node-checks darkIsNowJs (the beta48 widening); rung #117 rides release.sh after the beta55 gate | the gate's section D |
+| THE VERSION pins — "1.4.37-beta56 / versionCode 203 ... CHANGELOG commit FIRST, then release.sh full ladder exit 0." | LANDED: 203 / "1.4.37-beta56" + the About entry at [0] + repin_gates_1476 (the standing sweep, idempotence verified — the second run repins 0) + this CHANGELOG, committed before the ladder ran | the gate's section C |
+
+### THE CODE (the verbatim shapes ride HANDBACK.md; here the law summary)
+
+- **MediaHook.darkIsNowJs — THE GROUNDS-AWARE VETO**: the grounds
+  verdict gd (dk/lt/tr) from bodyBg (the text test's own ground read),
+  the vp diag's g segment, and the light-veto branch: dark grounds ->
+  '1' (the content-island law); light/transparent grounds -> '0' (the
+  beta46 law). The dw branch and the capability family are untouched.
+- **BrowserActivity — THE COMMIT RE-PROBE**: the cached-native-dark
+  branch probes darkIsNowJs at the door; paint dark -> strip + the
+  2.5 s heal (both moved inside the now-dark leg); paint light ->
+  cache-override: force-apply + heal the verdict in memory AND on
+  disk + the breadcrumb. The cached-LIGHT branch (invert now) and the
+  uncached probe path are unchanged.
+- **THE INSTRUMENT**: scripts/dark_verdict_probe_beta56.py (the node
+  mock-DOM harness over the REAL extracted darkIsNowJs + the static
+  commit-door pins); the fs probe's vp expectations dated re-pointed
+  (the g segment); the seven DkVp-literal gates + v1466's veto pins
+  re-pointed. Gate test_v1476 = rung #117 + the frozen beta41-55 set +
+  Robolectric 97/0/3 + release.sh exit 0.
+
 ## [1.4.37-beta55] — 2026-12-20 (THE TRUE-COLOR ARM: the counter
 round-trip color loss — a rendering bug, not classification)
 
