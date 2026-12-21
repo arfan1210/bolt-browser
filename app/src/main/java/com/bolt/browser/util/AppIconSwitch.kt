@@ -88,6 +88,9 @@ object AppIconSwitch {
     /** The real activity behind every face — NEVER a launch component
      *  itself again (see the v1.3.83 laws above). */
     private const val REAL_ACTIVITY = "com.bolt.browser.ui.BrowserActivity"
+    // The appId may be suffixed for the Arena flavor; activity class names
+    // remain in the shared source namespace, com.bolt.browser.
+    private const val COMPONENT_CLASS_PACKAGE = "com.bolt.browser"
 
     /** pref index -> component suffix */
     private val COMPONENTS = arrayOf(
@@ -113,7 +116,7 @@ object AppIconSwitch {
     @JvmStatic
     fun component(ctx: Context, idx: Int): ComponentName? {
         if (idx < 0 || idx >= COMPONENTS.size) return null
-        return ComponentName(ctx.packageName, ctx.packageName + COMPONENTS[idx])
+        return ComponentName(ctx.packageName, COMPONENT_CLASS_PACKAGE + COMPONENTS[idx])
     }
 
     /** flip the launcher face: enable exactly the chosen alias and

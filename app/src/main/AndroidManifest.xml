@@ -245,7 +245,7 @@
         <activity
             android:name=".ui.IncognitoActivity"
             android:process=":incognito"
-            android:taskAffinity="com.bolt.browser.incognito"
+android:taskAffinity="${applicationId}.incognito"
             android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize|uiMode|density"
             android:windowSoftInputMode="adjustResize"
             android:supportsPictureInPicture="true"
@@ -299,7 +299,7 @@
 
 
         <activity android:name=".ui.TabsActivity" android:exported="false" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize" />
-        <activity android:name=".ui.TabsIncognitoActivity" android:process=":incognito" android:taskAffinity="com.bolt.browser.incognito" android:exported="false" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize" />
+        <activity android:name=".ui.TabsIncognitoActivity" android:process=":incognito" android:taskAffinity="${applicationId}.incognito" android:exported="false" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize" />
         <!-- v1.3.31 — the built-in TOTP authenticator (main process only;
              identity data stays out of the incognito process) -->
         <activity android:name=".ui.AuthenticatorActivity" android:exported="false" />
