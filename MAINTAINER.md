@@ -5016,3 +5016,114 @@ bright; Play Store shows white shadows/masks; wants Via-like grey depth.)
    damping; beta60 = TC icon sync; beta61 = speed; beta62 = picker;
    version-stamp + MAINTAINER compression + sweep-docstring cleanup ride
    a diagnostics round.
+
+## v1.4.37-beta58 (2026-12-21) — THE APPLIED-THEME CONSULT ROUND: the verdict function reads the site's own dark theme BEFORE the light-veto (the hands' entry)
+
+THE FIELD (the owner's 12-21 13:40 beta57 log, carried by the brain's
+beta58 brief, MAINTAINER 966a39f): chess.com STILL inverts its default
+dark to BRIGHT; the Play Store shows white shadows/masks under the
+forced inversion; the owner wants Via-like grey depth (the grey-depth +
+shadow-damping design is QUEUED beta59 in the brief itself — this round
+stayed scoped to the ONE verdict bug). THE ROOT (the brain's read,
+CONFIRMED against the live tree + the log's own chain: 13:40:43.644
+'dark seed host=www.chess.com reason=cache-light' -> 13:40:44.962
+'dark commit-pass www.chess.com (cache light)' -> 13:40:50.916 'dark
+force-hold www.chess.com isDarkNow=0 vp=d0l8x0glt'): THE CACHE-LIGHT
+SETTLE-BYPASS + THE PRE-VETO FAMILY BLIND SPOT — chess.com's verdict
+reads CACHE LIGHT, so beta57's settle (which lives only in the
+cached-native-dark branch) NEVER RUNS for it; the cached-light branch's
+immediate force + the 2.5 s force-hold re-probe read darkIsNowJs,
+whose light-veto (lw>=4&&lw>dw over the bright board, g=lt — the theme
+lives on a wrapper, not html/body grounds) returned '0' BEFORE the
+applied-theme family ever ran; the site's own dark was INVISIBLE to the
+verdict and Bolt's sheet sat over it = DOUBLE-INVERT = BRIGHT, the
+force-hold holding it there.
+
+THE FIX (ONE edit, MediaHook.darkIsNowJs — the verdict function every
+door reads): the capability family (the computed color-scheme:dark
+first token + the six html theme attrs data-theme/data-mode/
+data-color-mode/data-theme-mode/data-color-scheme/color-scheme + the
+bare html dark attr + the html dark class family) MOVED from after the
+light-veto to BETWEEN the dw-win and the veto — an APPLIED dark theme
+outranks a light CONTENT island (the chess.com board) -> native-dark
+in BOTH cache paths; the meta theme-color stays AFTER the veto (the
+meta-only anonymous-github class); the blocks moved WHOLE (one attrs
+list; the old post-veto copies retired) so the ONLY behavioral delta
+is exactly the light-island-with-applied-theme class. The door
+(BrowserActivity) is byte-untouched — the settle, the cached-light
+immediate force, the late-flip/force-hold machinery all unchanged;
+darkPreseedJs byte-untouched (the theme has not landed at doc-start);
+darkSpaProbeJs embeds darkIsNowJs by reference so the SPA re-decide
+inherits the consult; the TC arm untouched.
+
+THE EVIDENCE: dark_verdict_probe_beta58.py (node mock-DOM, the REAL
+extracted darkIsNowJs; the mock EXTENDED with the attrs/
+computed-colorScheme/html-class/META shapes so the whole signal class
+is modelled) — RED on the pristine beta57 worktree (966a39f: the three
+applied-dark shapes read '0' while every guard kept its verdict — the
+flip is the fix) / GREEN on the beta58 tree (all 10 cases + the ladder
+order pins + check_dark_js). Gate test_v1478 = rung #119 in
+release.sh; the full 144-rung ladder 0 failures (pre-passed locally
+BEFORE the release run); Robolectric 97/0/3; compile leg green before
+the first push.
+
+THE RE-POINTS (all dated 2026-12-21, the MAINTAINER 966a39f reference):
+the beta56 + beta57 verdict probes' 'veto-before-family guard' case and
+the beta48 fs probe's A4 case flip '0'->'1' BY LAW (light grounds +
+light viewport + a dark attr IS the chess.com shape); test_v1466 +
+test_v1476's family-order pins re-pointed to the beta58 ladder and
+their darkIsNowJs seg windows widened 8000->16000 (the beta57 widen
+precedent — the family comment grew the method to 8397 B and the meta
+read fell past the old edge; both catches surfaced in the local
+full-ladder pre-pass, not at release time).
+
+THE ROUND'S OWN CORPSE — THE SECRET-GATE KILL: the CHANGELOG-first
+commit carried the LEGACY store-password LITERAL in its
+keytool-verification note; the secret gate killed the release BEFORE
+any tag/publish (the gate working as designed — this time on the
+hands' own hand). The beta39 bd1d86d hygiene-sweep precedent applied:
+scrubbed to the pointer form, committed, release.sh re-ran clean in
+one pass. BOUNDED exposure (the keystore is not in the repo; the same
+literal has ridden the public branch history since the beta38
+narrative the beta39 sweep scrubbed). THE OWNER NOTE (the standing
+hygiene ask): a real keytool store/key password rotation (keeping the
+pinned cert, so installed Bolts still update) + updating the offline
+file + local.properties would close the class for good — owner
+decision, not a hands unilateral move; the offline file's 'rotated'
+value has now been STALE four rounds running (the LEGACY value is what
+actually opens the store).
+
+PUBLISHED (v1.4.37-beta58, vc205): SOURCE release id 490924452 +
+RELEASES release id 490924668, prerelease=true BOTH, /latest v1.4.36
+on BOTH (re-verified authenticated), main UNMOVED f60b4f0, APK
+2,647,300 B md5 5a1d88dc15c77a02220b14525f59ff4e, cert
+bcd57eb4...8ae4 apksigner-verified before publish, keytool-verified
+FIRST; vc205/1.4.37-beta58 read back from INSIDE the APK; the tag
+v1.4.37-beta58 at the wip head c185793 pushed BEFORE the release
+creation; release.sh exit 0 (one natural pass after the one
+secret-gate kill); the standing sweep repin_gates_1478 (151 files,
+idempotent — the second run repins 0; the round's own new files
+EXCLUDED so the version-chain mangle debt does not grow — the
+diagnostics-round cleanup stands). HANDBACK.md rewritten at the repo
+root (the anchor-sliced verbatim ladder + the RED/GREEN + the proving
+diag lines + the nine disagreements/unforeseen + the roadmap).
+
+THE HONEST GAPS (named for the brain): (1) the brain's live-web read
+of chess.com's html-level theme signals is sandbox-UNVERIFIABLE here
+(Cloudflare challenges the fetch — the cricinfo/Akamai precedent
+class); the probe models the whole signal class and the DEVICE proving
+line decides — if chess.com's theme rides NO html-level signal (a pure
+wrapper-div theme), the family never fires and the corpse stays (the
+'force-hold vp=...glt after the first load' signature names it). (2)
+The transitional flash: the FIRST document of a cache-light host still
+forces at commit and heals at the 2.5 s late re-probe (the door is
+untouched this round) — ONE bounded bright window on the first load,
+then the native-dark steady state; the settle owns the host from the
+second document on.
+
+ROADMAP: beta59 = grey-depth + shadow damping (the brain's design law:
+root contrast <1 (~0.9) so white -> dark-grey preserving elevation, the
+media counter = the exact inverse, the box-shadow damping to kill the
+white masks); beta60 = TC icon sync; beta61 = speed; beta62 = picker;
+the version-stamp + the MAINTAINER compression (325 KB vs the 60 KB
+law) + the sweep-docstring mangle cleanup ride a diagnostics round.
