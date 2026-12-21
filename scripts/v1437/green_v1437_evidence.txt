@@ -1,0 +1,44 @@
+probe_v1437 --expect green: 20 probes
+
+  [ 1] GREEN OK  p1-handrolled-geometry-live
+       the live path is clean of the hand-rolled stack
+  [ 2] GREEN OK  p1-decode-on-camera-thread
+       no ImageReader listener found
+  [ 3] GREEN OK  p1-no-camerax
+       CameraX is wired (PreviewView present)
+  [ 4] GREEN OK  p1-maximages-2
+       no tiny ImageReader cap (CameraX owns it)
+  [ 5] GREEN OK  p1-fps-diag-absent
+       the "qr fps=" diag line rides
+  [ 6] GREEN OK  p2-no-viewfinder-crop
+       the live path crops to the viewfinder region
+  [ 7] GREEN OK  p2-green-full-res-first
+       greenness leads at HALF res (LEG_GREEN_HALF first, the full-res leg the second attempt)
+  [ 8] GREEN OK  p2-stats-absent
+       the greenness stats diag rides
+  [ 9] GREEN OK  p2-leg-memory-unverified
+       the leg memory rides verified (consecutive-frame diag)
+  [10] GREEN OK  p2-slow-full-plane-walk
+       frame1_ms=236.605512 hit=true | frame1_plan=plain,green-half, winner=green-half | frame2_hit=true memRide=true | LIVE PATH PROOF OK
+  [11] GREEN OK  p3-calibration-block-900ms
+       no calibration block in the session setup
+  [12] GREEN OK  p4-qrmeasrot-live
+       qrMeasRot.* is out of the live path (migration note)
+  [13] GREEN OK  p4-no-rotationdegrees-feed
+       rotationDegrees feeds the decode plane
+  [14] GREEN OK  p5-wipe-base-scoped
+       the DATA wipe keys on the BASE domain (Fx.baseDomain + relatedDomains) — the guarantee holds, UNGATED
+  [15] GREEN OK  p5-settings-wipe-split-gate-absent
+       the v1.4.37 gate asserts the settings/data split
+  [16] GREEN OK  p6-readme-antirecycle-absent
+       the README Anti-recycle section rides
+  [17] GREEN OK  p7-cosmetic-backstop-unmarked
+       the finish backstop marks the gen it injected into
+  [18] GREEN OK  p7-dark-cache-absent
+       the dark verdict cache rides
+  [19] GREEN OK  p7-prefetch-restore-absent
+       the likely-next tab is prefetch-restored at idle
+  [20] GREEN OK  p7-perf-budget-gate-absent
+       the perf-budget gate pins inj bytes + launch ms
+
+SUITE OK: every probe matched --expect green

@@ -366,15 +366,23 @@ public class DownloadsActivity extends BaseListActivity implements DownloadEngin
         for (DownloadEngine.Item it : items) if (it.status == DownloadEngine.ST_DONE) finished++;
         if (finished == 0) return;
         final DownloadEngine eng = DownloadEngine.get(this);
-        new android.app.AlertDialog.Builder(this)
-                .setMessage(getString(R.string.clear_finished_q) + " (" + finished + ")")
-                .setPositiveButton(R.string.yes, (d, w) -> {
+        // v1.4.37-beta8 (P6): the stock confirm -> the ZEN ask sheet
+        com.bolt.browser.util.Ui.askSheet(this, getString(R.string.clear_finished_q) + " (" + finished + ")",
+                getString(R.string.yes), getString(R.string.no), () -> {
+                    // v1.4.37-beta21 (P4, serial audit) — THE SCOPE MATCHES
+                    // THE COUNT: the confirmed number counts the ACTIVE
+                    // CATEGORY's finished items, but the old loop deleted
+                    // every finished download in the registry — a
+                    // "Clear finished (1)?" on the Images chip wiped
+                    // finished APKs from every other category too. The
+                    // delete rides the same filter the count did.
                     for (DownloadEngine.Item it : eng.list()) {
-                        if (it.status == DownloadEngine.ST_DONE) eng.delete(it.id);
+                        if (it.status == DownloadEngine.ST_DONE
+                                && ("all".equals(cat) || catOf(it).equals(cat))) {
+                            eng.delete(it.id);
+                        }
                     }
                     reload();
-                })
-                .setNegativeButton(R.string.no, null)
-                .show();
+                });
     }
 }

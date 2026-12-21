@@ -5,64 +5,84 @@ import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.appcompat.app.AppCompatActivity
 import com.bolt.browser.R
 import com.bolt.browser.util.Fx
 import com.bolt.browser.util.MenuCards
-import com.bolt.browser.util.Prefs
 import com.bolt.browser.util.TabTrash
 import com.bolt.browser.util.Ui
+import com.bolt.browser.util.ZenTokens
 
 /**
  * v1.3.39 — the TAB TRASH BIN screen (new code → Kotlin; menu-3 item 7).
- * Reached from the tabs switcher's trash button. Closed tabs rest here
+ * Reached from the tabs switcher's dock trash button. Closed tabs rest here
  * for 7 days; restore reopens them as fresh tabs (exactly like a
  * crash-restore — URL + scroll position).
+ *
+ * v1.4.37-beta6 (WIP 7 P3) — THE TWO-BUTTON FIX (the spec's action bug):
+ * the old single "Restore all · Empty trash" button only ever ran
+ * restoreAll — two destructive-intent actions can never share one trigger.
+ * The bottom row is now TWO distinct, unambiguous buttons — Restore All
+ * (tonal) and Empty Trash (quiet, destructive-red label) — and Empty
+ * Trash confirms through the ZEN choice sheet before wiping (Ui.choiceSheet,
+ * the §5 law: no stock AlertDialogs anywhere).
+ *
+ * v1.4.37-beta6 (WIP 7 P4): migrated onto [ZenSubActivity] (the shared
+ * chrome: 0dp-elevation top bar + 1px hairline + 18sp title + the warm
+ * canvas; the activity_generic_list injection pattern retired).
  */
-class TabTrashActivity : AppCompatActivity() {
+class TabTrashActivity : ZenSubActivity() {
+
+    override val zenTitle = "Recently closed"
 
     private var list: LinearLayout? = null
     private var emptyState: LinearLayout? = null
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        Fx.theme(this)
-        super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_generic_list)
-        findViewById<TextView>(R.id.tv_g_title).text = "Recently closed"
-        findViewById<View>(R.id.rv_g).visibility = View.GONE
-        findViewById<View>(R.id.btn_g_back).post {
-            findViewById<android.widget.ImageButton>(R.id.btn_g_back).setColorFilter(Fx.dim(this))
-        }
-        findViewById<View>(R.id.btn_g_back).setOnClickListener { finish() }
-
-        val root = LinearLayout(this)
-        root.orientation = LinearLayout.VERTICAL
-        val pad = Fx.dp(this, 18)
-        root.setPadding(pad, pad, pad, pad + Fx.dp(this, 12))
-        val scroller = android.widget.ScrollView(this)
-        scroller.setFillViewport(true)
-        scroller.addView(root, LinearLayout.LayoutParams(-1, -2))
-        (findViewById<View>(R.id.btn_g_back).parent.parent as android.view.ViewGroup)
-                .addView(scroller, LinearLayout.LayoutParams(-1, 0, 1f))
-
+    override fun buildContent(root: LinearLayout) {
         list = LinearLayout(this)
-        (list as LinearLayout).orientation = LinearLayout.VERTICAL
+        list!!.orientation = LinearLayout.VERTICAL
         root.addView(list, LinearLayout.LayoutParams(-1, -2))
 
         emptyState = Ui.emptyState(this, R.drawable.ic_trash,
                 "Nothing here", "Closed tabs are kept for 7 days")
         root.addView(emptyState, LinearLayout.LayoutParams(-1, -2))
 
-        val sweep = Ui.quiet(this, "Restore all · Empty trash")
-        sweep.setOnClickListener {
+        // v1.4.37-beta6 (WIP 7 P3) — TWO DISTINCT BUTTONS (the action bug
+        // fix): Restore All does exactly what it says; Empty Trash asks
+        // first (a destructive sweep never rides a bare tap).
+        val restoreAll = Ui.tonal(this, "Restore all")
+        restoreAll.setOnClickListener {
             Ui.tap(it)
             val urls = TabTrash.restoreAll(this)
             if (urls.isEmpty()) { Fx.toast(this, "Trash is empty"); return@setOnClickListener }
             openAll(urls)
         }
-        val clp = LinearLayout.LayoutParams(-1, Fx.dp(this, 48))
+        val empty = Ui.quiet(this, "Empty trash")
+        empty.setTextColor(0xFFE5533D.toInt())
+        empty.setOnClickListener {
+            Ui.tap(it)
+            if (TabTrash.list(this).length() == 0) {
+                Fx.toast(this, "Trash is empty")
+                return@setOnClickListener
+            }
+            Ui.choiceSheet(this, "Empty trash?",
+                    arrayOf("Empty trash — remove all ${TabTrash.list(this).length()} closed tabs",
+                            getString(android.R.string.cancel)), -1) { which ->
+                if (which == 0) {
+                    try { TabTrash.clear(this) } catch (ignored: Throwable) {}
+                    rebuild()
+                    Fx.toast(this, "Trash emptied")
+                }
+            }
+        }
+        val row = LinearLayout(this)
+        row.orientation = LinearLayout.HORIZONTAL
+        val rlp = LinearLayout.LayoutParams(0, Fx.dp(this, 48), 1f)
+        rlp.marginEnd = Fx.dp(this, 10)
+        row.addView(restoreAll, rlp)
+        row.addView(empty, LinearLayout.LayoutParams(0, Fx.dp(this, 48), 1f))
+        val clp = LinearLayout.LayoutParams(-1, -2)
         clp.topMargin = Fx.dp(this, 14)
-        root.addView(sweep, clp)
+        root.addView(row, clp)
         rebuild()
     }
 
@@ -88,16 +108,20 @@ class TabTrashActivity : AppCompatActivity() {
         emptyState?.visibility = if (arr.length() == 0) View.VISIBLE else View.GONE
         for (i in 0 until arr.length()) {
             val o = arr.optJSONObject(i) ?: continue
-            host.addView(trashRow(o.optString("title"), o.optString("url"), i))
+            host.addView(trashRow(o.optString("title"), o.optString("url"),
+                    o.optLong("t", 0L)))
         }
     }
 
-    private fun trashRow(title: String, url: String, idx: Int): View {
+    /** v1.4.37-beta8 (P5): the row restores by (url, timestamp) — the
+     *  reversed-index bug can never bite again (a concurrent prune cannot
+     *  shift what restores). */
+    private fun trashRow(title: String, url: String, at: Long): View {
         val row = LinearLayout(this)
         row.orientation = LinearLayout.HORIZONTAL
         row.gravity = Gravity.CENTER_VERTICAL
-        row.background = Fx.cardBg(this, 0)
-        row.setPadding(Fx.dp(this, 16), Fx.dp(this, 13), Fx.dp(this, 16), Fx.dp(this, 13))
+        row.background = ZenTokens.cardBg(this)
+        row.setPadding(Fx.dp(this, 16), Fx.dp(this, 14), Fx.dp(this, 16), Fx.dp(this, 14))
         val av = android.widget.ImageView(this)
         av.setImageDrawable(com.bolt.browser.util.FaviconStore.avatar(
                 this, Fx.hostOf(url), Fx.baseDomain(Fx.hostOf(url)), 36))
@@ -127,11 +151,11 @@ class TabTrashActivity : AppCompatActivity() {
                 "Closed $title — restoring reopens it as it was (URL + position).")
         row.setOnClickListener {
             Ui.tap(it)
-            val u = TabTrash.restore(this, idx)
+            val u = TabTrash.restoreEntry(this, url, at)
             if (u.isNotEmpty()) openAll(listOf(u)) else rebuild()
         }
         val lp = LinearLayout.LayoutParams(-1, -2)
-        lp.topMargin = Fx.dp(this, 6)
+        lp.topMargin = Fx.dp(this, 8)   // the item-gap law
         row.layoutParams = lp
         return row
     }

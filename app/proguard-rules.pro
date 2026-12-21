@@ -35,6 +35,13 @@
 # unreferenced and tree-shakes away — no rules needed, the direct imports
 # keep the used graph. Noted here so nobody adds a keep-all rule later.
 
+# v1.4.37-beta6 (wip7) — ZenTokens / ZenSubActivity / the Zen sheet
+# builders: referenced ONLY through direct Java/Kotlin imports (no
+# reflection, no XML-driven class lookup), so R8's tree keeps exactly the
+# used graph — ZERO keep rules needed, and a keep-all would bloat the
+# APK against the size law. The wip6 Volt objects ride the same way.
+# Noted here so nobody adds a keep rule for the design system later.
+
 # v1.4.21 — jlatexmath-android: the TeX parser resolves COMMAND NAMES to
 # atom classes through XML-driven tables and some Class.forName lookups
 # (TeXFormulaParser's CreateCommand/CreateTeXFormula paths), so an

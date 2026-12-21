@@ -141,6 +141,359 @@ public class MediaAwareContent extends FrameLayout
         }
     }
 
+    // ---------------- v1.4.37-beta3 (P2) THE TOUCH-ARM (the PRIMARY door) ----------------
+    //
+    // The field corpse: pull-to-refresh NEVER fired (RMX2020, Android 10)
+    // and the arm diag never printed — the whole gesture rode the nested-
+    // scroll contract, and with OVER_SCROLL_NEVER (the v1.4.33 bottom-
+    // flash kill) on this OEM WebView the unconsumed negative dy never
+    // reaches the pane. The touch-delta arm is now the PRIMARY door: the
+    // pane intercepts a vertical-down drag while the page sits at its top
+    // (BEFORE the child consumes the gesture), tracks the pull itself and
+    // commits through the same refresh law. The nested-scroll leg stays
+    // as belt ( PtrTouchGate's rows gate both; the diag names the door).
+
+    /** the touch-arm state (one gesture at a time). */
+    private float ptrDownX, ptrDownY, ptrLastY;
+    private boolean ptrTouchArmed, ptrTracking, ptrTouchActive;
+    private long ptrRefreshStartMs;
+
+    // ---------------- v1.4.37-beta4 (P2) THE SCROLL-CHAIN VETO ----------------
+    //
+    // The field corpse: "PTR refreshes while scrolling UP an AI chat
+    // (inner-div scroller: WebView scrollY==0 forever) and steals flings
+    // (ptr arm=1 scrollY=0 then commit=0 pull=0)". The beta3 arm gated on
+    // the WEBVIEW's scrollY alone — an AI chat scrolls an inner div, the
+    // document never scrolls, so scrollY reads 0 on EVERY drag inside the
+    // chat and the pane stole the gesture. The veto stack now rides
+    // ScrollChainGate: the scrollable chain under the finger answers at
+    // DOWN (a JS probe), a fast vertical drag is a velocity veto, the
+    // pull arms only after a short dwell (the probe's answer window).
+
+    /** v1.4.37-beta4 (P10) — the session counters (the onStop summary
+     *  reads them; volatile statics — the pane outlives no activity
+     *  contract, the counts are process-lifetime diagnostics). */
+    public static volatile int cPtrArm = 0, cPtrCommit = 0,
+            cPtrVetoInner = 0, cPtrVetoVelocity = 0, cPtrVetoPref = 0,
+            cPtrVetoHome = 0, cPtrVetoSel = 0, cPtrVetoRefreshing = 0;
+
+    /** the pane's live tracking state (the frame sampler reads it). */
+    private volatile boolean ptrTrackingLive = false;
+
+    public boolean isPtrTracking() { return ptrTrackingLive; }
+
+    /** the chain probe's answer for the LIVE gesture (null = pending).
+     *  Volatile: the evaluateJavascript callback lands on the UI thread
+     *  between intercept calls. v1.4.37 wip5 (P1): a NULL answer is the
+     *  UNKNOWN answer — it NEVER vetoes (the beta4 corpse); only a
+     *  well-formed TRUE vetoes (the secondary veto). */
+    private volatile Boolean ptrChainInner = null;
+    private volatile int ptrChainN = -1;
+    /** v1.4.37 wip5 (P1) — the probe's diag word: did it answer at all?
+     *  (chain=answer|timeout — the field's chain=-1 was unreadable.) */
+    private volatile boolean ptrChainAnswered = false;
+    private long ptrDownAtMs;
+    private boolean ptrVetoLogged;
+    private android.view.VelocityTracker ptrVelocity;
+    /** the last tracked vertical velocity (px/s — the nested arm reads
+     *  it; the MOVE handler recomputes per frame). */
+    private volatile float ptrLastVelY = 0f;
+
+    // v1.4.37 wip5 (P1) — THE NESTED-AUTHORITY EVIDENCE (per gesture):
+    // nestedEngaged = the WebView started nested scrolling (the nested
+    // dispatch owns the drag — the touch door stands down);
+    // nestedConsumedAny = the content consumed ANY dy this gesture (an
+    // inner scroller was scrolling — the task's law: the pull arms only
+    // when the content consumes NOTHING for the WHOLE drag).
+    private volatile boolean nestedEngaged = false;
+    private volatile boolean nestedConsumedAny = false;
+    /** the probe's answer window (the dwell covers it; a silent probe
+     *  beyond the deadline falls back to the old scrollY behavior so a
+     *  broken page can never kill the pull).
+     *  v1.4.37 wip5 (P1): the deadline no longer gates any veto — kept
+     *  as documentation; the diag word answer|timeout reads it. */
+    private static final long PROBE_DEADLINE_MS = 150L;
+
+    /** v1.4.37-beta4 (P2) — the LIVE pull pref (the global toggle AND
+     *  the per-site opt-out consult the CURRENT values per event — the
+     *  P3 law: a flip must obey on the very next gesture, no restart).
+     *  The cached pullEnabled stays as the fallback for callers that
+     *  never wired the supplier. */
+    private java.util.concurrent.atomic.AtomicReference<
+            java.util.function.BooleanSupplier> pullPrefSupplier =
+            new java.util.concurrent.atomic.AtomicReference<>(null);
+
+    /** v1.4.37-beta4 (P10) — the frame sampler's arm hook: the activity
+     *  installs a Runnable the pane calls at the PTR touch-arm moment
+     *  (the sampler arms PER GESTURE — the standing while-resumed
+     *  callback was the Robolectric frame-storm corpse). */
+    private volatile Runnable ptrSamplerArm;
+    public void setPullSampler(Runnable r) { ptrSamplerArm = r; }
+    private void armFrameSampler() {
+        try { Runnable r = ptrSamplerArm; if (r != null) r.run(); }
+        catch (Throwable ignored) {}
+    }
+
+    public void setPullPrefSupplier(java.util.function.BooleanSupplier s) {
+        pullPrefSupplier.set(s);
+    }
+
+    private boolean livePullPref() {
+        java.util.function.BooleanSupplier s = pullPrefSupplier.get();
+        return s != null ? s.getAsBoolean() : pullEnabled;
+    }
+
+    /** the pull distance (the sensitivity row) — the default stays 76 dp. */
+    public void setPullTriggerPx(float px) {
+        if (px > 0) pullTrigger = px;
+    }
+
+    /** fire the chain probe at DOWN: which inner scroller sits under the
+     *  finger and can it still scroll up? v1.4.37 wip5 (P1): the answer
+     *  is the SECONDARY veto only (a positive up:true vetoes; a silent
+     *  probe never vetoes — it only skips the secondary). */
+    private void probeChainAt(float x, float y) {
+        ptrChainInner = null;
+        ptrChainN = -1;
+        ptrChainAnswered = false;
+        try {
+            for (int i = 0; i < getChildCount(); i++) {
+                View c = getChildAt(i);
+                if (c instanceof com.bolt.browser.ui.BoltWeb) {
+                    final com.bolt.browser.ui.BoltWeb w =
+                            (com.bolt.browser.ui.BoltWeb) c;
+                    String js = com.bolt.browser.util.ScrollChainGate.probeJs(x, y);
+                    w.evaluateJavascript(js, value -> {
+                        ptrChainAnswered = true;
+                        ptrChainInner = com.bolt.browser.util.ScrollChainGate
+                                .replySaysInner(value);
+                        ptrChainN = com.bolt.browser.util.ScrollChainGate
+                                .replyChainDepth(value);
+                    });
+                    return;
+                }
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37 wip5 (P1) — the probe's diag word (answer|timeout). */
+    private String chainDiagWord() {
+        return ptrChainAnswered ? "answer" : "timeout";
+    }
+
+    /** the shown web page's scroll offset (0 = at the top). The WebView
+     *  syncs its content scroll into the view (getScrollY) — the pane
+     *  reads the first live BoltWeb child. */
+    private float webScrollY() {
+        try {
+            for (int i = 0; i < getChildCount(); i++) {
+                View c = getChildAt(i);
+                if (c instanceof com.bolt.browser.ui.BoltWeb) {
+                    return Math.max(0f, c.getScrollY());
+                }
+            }
+        } catch (Throwable ignored) {}
+        return 0f;
+    }
+
+    @Override
+    public boolean onInterceptTouchEvent(android.view.MotionEvent ev) {
+        try {
+            int act = ev.getActionMasked();
+            if (act == android.view.MotionEvent.ACTION_DOWN) {
+                ptrDownX = ev.getX();
+                ptrDownY = ev.getY();
+                ptrLastY = ev.getY();
+                ptrTouchArmed = false;
+                ptrTracking = false;
+                ptrTouchActive = true;
+                ptrVetoLogged = false;
+                ptrTrackingLive = false;
+                ptrDownAtMs = android.os.SystemClock.uptimeMillis();
+                // v1.4.37 wip5 (P1) — the nested authority's per-gesture
+                // evidence resets (the child's own dispatch re-arms it)
+                nestedEngaged = false;
+                nestedConsumedAny = false;
+                ptrLastVelY = 0f;
+                if (ptrVelocity == null) ptrVelocity = android.view.VelocityTracker.obtain();
+                ptrVelocity.clear();
+                ptrVelocity.addMovement(ev);
+                // the chain probe fires AT DOWN — its POSITIVE answer is
+                // the secondary veto; a silent probe NEVER vetoes (the
+                // beta4 corpse: the pending row killed every pull).
+                // v1.4.37-beta16 (P5) — THE PROBE PREF GATE: the probe is
+                // SKIPPED entirely when the pref is already a decisive
+                // veto (the field read "ptr veto=pref chain=timeout" —
+                // an evaluateJavascript round-trip dispatched on every
+                // DOWN of a ptr-off site, never answered (the renderer
+                // is busy scrolling) and worthless (VETO_PREF decided
+                // the gesture before the probe could matter). One fewer
+                // JS IPC per gesture on every ptr-disabled surface, and
+                // the timeout noise is gone from the evidence channel.
+                if (!homeShown && livePullPref()) probeChainAt(ptrDownX, ptrDownY);
+                return false;
+            }
+            if (act == android.view.MotionEvent.ACTION_MOVE) {
+                // v1.4.37 wip5 (P1) — the tracker feeds on EVERY move
+                // (the nested authority's velocity gate reads it even
+                // when the touch door stands down)
+                if (ptrVelocity != null && !ptrTracking) {
+                    ptrVelocity.addMovement(ev);
+                    try {
+                        ptrVelocity.computeCurrentVelocity(1000);
+                        ptrLastVelY = ptrVelocity.getYVelocity();
+                    } catch (Throwable ignored) {}
+                }
+            }
+            if (act == android.view.MotionEvent.ACTION_MOVE && ptrTouchActive
+                    && !ptrTracking) {
+                float dx = ev.getX() - ptrDownX;
+                float dy = ev.getY() - ptrDownY;
+                // the toolbar swipe's own shape (a sideways drag) never
+                // arms the pull — the page's horizontal gestures win first
+                if (com.bolt.browser.util.ScrollChainGate.isHorizontal(dx, dy)) {
+                    ptrTouchActive = false;
+                    return false;
+                }
+                float velY = ptrLastVelY;
+                // v1.4.37 wip5 (P1): the pending leg is GONE — the veto
+                // consults the probe's ANSWER only (unknown never vetoes)
+                int v = com.bolt.browser.util.ScrollChainGate.veto(
+                        livePullPref(), homeShown,
+                        ptrChainInner != null && ptrChainInner, dy, velY,
+                        selectionActionModeActive(), refreshing);
+                if (v != com.bolt.browser.util.ScrollChainGate.VETO_NONE) {
+                    // the P10 veto counters (the session summary reads
+                    // them; veto=inner is the POSITIVE-answer row only
+                    // since wip5)
+                    switch (v) {
+                        case com.bolt.browser.util.ScrollChainGate.VETO_INNER: cPtrVetoInner++; break;
+                        case com.bolt.browser.util.ScrollChainGate.VETO_VELOCITY: cPtrVetoVelocity++; break;
+                        case com.bolt.browser.util.ScrollChainGate.VETO_PREF: cPtrVetoPref++; break;
+                        case com.bolt.browser.util.ScrollChainGate.VETO_HOME: cPtrVetoHome++; break;
+                        case com.bolt.browser.util.ScrollChainGate.VETO_SELECTION: cPtrVetoSel++; break;
+                        case com.bolt.browser.util.ScrollChainGate.VETO_REFRESHING: cPtrVetoRefreshing++; break;
+                    }
+                    // a decided veto — the child owns the drag; the diag
+                    // names the reason + the probe's word (answer|timeout)
+                    if (dy >= com.bolt.browser.util.ScrollChainGate.ARM_PX) {
+                        ptrTouchActive = false;
+                        if (!ptrVetoLogged) {
+                            ptrVetoLogged = true;
+                            try {
+                                com.bolt.browser.util.Diag.log(getContext(),
+                                        "ptr veto="
+                                                + com.bolt.browser.util.ScrollChainGate
+                                                        .reason(v)
+                                                + " scrollY=" + (int) webScrollY()
+                                                + " chain=" + chainDiagWord()
+                                                + " door=touch");
+                            } catch (Throwable ignored) {}
+                        }
+                    }
+                    return false;
+                }
+                boolean dwell = android.os.SystemClock.uptimeMillis()
+                        - ptrDownAtMs >= com.bolt.browser.util.ScrollChainGate.DWELL_MS;
+                // v1.4.37 wip5 (P1) — THE TOUCH DOOR IS THE FALLBACK: it
+                // arms ONLY when the nested dispatch never engaged (the
+                // child never started nesting) AND the pane sits at the
+                // top AND the content consumed nothing — the nested
+                // contract owns every engaged gesture (the AI chat's
+                // inner scroller included: no steal, no stall)
+                boolean nestedOwns = nestedEngaged || nestedConsumedAny
+                        || webScrollY() > 0f;
+                if (!nestedOwns
+                        && dy >= com.bolt.browser.util.ScrollChainGate.ARM_PX
+                        && dwell) {
+                    ptrTracking = true;
+                    ptrTouchArmed = true;
+                    ptrTrackingLive = true;
+                    armFrameSampler();   // v1.4.37-beta4 (P10)
+                    cPtrArm++;
+                    if (!ptrArmedLogged) {
+                        ptrArmedLogged = true;
+                        try {
+                            com.bolt.browser.util.Diag.log(getContext(),
+                                    "ptr arm=1 scrollY=" + (int) webScrollY()
+                                            + " sel=false door=touch chain="
+                                            + chainDiagWord());
+                        } catch (Throwable ignored) {}
+                    }
+                    // the pull starts from where the finger decided
+                    pull = 0f;
+                    invalidate();
+                    return true;   // the child gets ACTION_CANCEL — the pull owns the gesture
+                }
+                if (dy < 0 || Math.abs(dy) > com.bolt.browser.util.ScrollChainGate.ARM_PX * 3) {
+                    // a decided non-pull gesture (upward or well past the
+                    // slop without arming) — stop deciding, let the child
+                    // scroll
+                    ptrTouchActive = false;
+                }
+                return false;
+            }
+            if (act == android.view.MotionEvent.ACTION_UP
+                    || act == android.view.MotionEvent.ACTION_CANCEL) {
+                ptrTouchActive = false;
+                ptrTrackingLive = false;
+                if (ptrVelocity != null) {
+                    try { ptrVelocity.recycle(); } catch (Throwable ignored) {}
+                    ptrVelocity = null;
+                }
+            }
+        } catch (Throwable ignored) {
+            if (ptrVelocity != null) {
+                try { ptrVelocity.recycle(); } catch (Throwable ignored2) {}
+                ptrVelocity = null;
+            }
+        }
+        return false;
+    }
+
+    /** the intercepted drag: the pane tracks the pull directly. */
+    @Override
+    public boolean onTouchEvent(android.view.MotionEvent ev) {
+        try {
+            if (!ptrTracking) return super.onTouchEvent(ev);
+            int act = ev.getActionMasked();
+            if (act == android.view.MotionEvent.ACTION_MOVE) {
+                float dy = ev.getY() - ptrLastY;
+                ptrLastY = ev.getY();
+                if (dy > 0 || pull > 0) {
+                    pull = Math.min(pullTrigger * 2f,
+                            Math.max(0f, pull + dy * 0.85f));
+                    invalidate();
+                }
+                return true;
+            }
+            if (act == android.view.MotionEvent.ACTION_UP
+                    || act == android.view.MotionEvent.ACTION_CANCEL) {
+                ptrTracking = false;
+                ptrTouchArmed = false;
+                ptrTrackingLive = false;
+                boolean commit = pull >= pullTrigger;
+                cPtrCommit++;   // v1.4.37-beta4 (P10) the session counter
+                try {
+                    com.bolt.browser.util.Diag.log(getContext(),
+                            "ptr commit=" + (commit ? "1" : "0")
+                                    + " pull=" + (int) pull);
+                } catch (Throwable ignored) {}
+                if (commit) {
+                    setRefreshing(true);
+                    pull = pullTrigger;
+                    invalidate();
+                    ptrRefreshStartMs = android.os.SystemClock.uptimeMillis();
+                    if (onRefresh != null) onRefresh.run();
+                } else if (pull > 0) {
+                    animatePullTo(0f);
+                }
+                return true;
+            }
+        } catch (Throwable ignored) {}
+        return super.onTouchEvent(ev);
+    }
+
     // ================================================================ v1.3.35 PULL-TO-REFRESH
     //
     // Hand-rolled on the NestedScrollingParent API (the way SwipeRefreshLayout
@@ -163,6 +516,8 @@ public class MediaAwareContent extends FrameLayout
     private boolean refreshing;
     /** gate (Settings → Appearance → Interaction) */
     private boolean pullEnabled = true;
+    /** v1.4.37-beta2 (P6) — the once-per-gesture arm diag latch. */
+    private boolean ptrArmedLogged = false;
     private Runnable onRefresh;
     /** continuous spin animator while refreshing */
     private ValueAnimator spin;
@@ -203,6 +558,17 @@ public class MediaAwareContent extends FrameLayout
             spin.start();
         } else {
             if (spin != null) { spin.cancel(); spin = null; }
+            // v1.4.37-beta3 (P2) — the refreshMs row: the commit-to-finish
+            // latency the field reads back
+            if (ptrRefreshStartMs > 0) {
+                try {
+                    com.bolt.browser.util.Diag.log(getContext(),
+                            "ptr refreshMs="
+                                    + (android.os.SystemClock.uptimeMillis()
+                                            - ptrRefreshStartMs));
+                } catch (Throwable ignored) {}
+                ptrRefreshStartMs = 0;
+            }
             animatePullTo(0f);
         }
     }
@@ -265,14 +631,63 @@ public class MediaAwareContent extends FrameLayout
 
     @Override
     public boolean onStartNestedScroll(View child, View target, int axes, int type) {
-        return pullEnabled && (axes & ViewCompat.SCROLL_AXIS_VERTICAL) != 0;
+        // v1.4.37-beta2 (P6) — THE ACTIONMODE GATE (the law PtrGate pins):
+        // a text-selection ActionMode owns the long-press — the pull
+        // accumulator must never arm while it lives (the selection drag's
+        // handle travel once registered as a pull and refreshed mid-edit).
+        // The VERTICAL axis law stays first (a horizontal scroller never
+        // arms the pull).
+        if ((axes & ViewCompat.SCROLL_AXIS_VERTICAL) == 0) return false;
+        // v1.4.37 wip5 (P1) — THE NESTED-AUTHORITY EVIDENCE: the child
+        // STARTED nested scrolling — the nested dispatch owns this drag
+        // (the touch door stands down; the consumption evidence resets —
+        // the "consumes NOTHING for the whole drag" law reads from the
+        // dispatch start)
+        if (type == ViewCompat.TYPE_TOUCH) {
+            nestedEngaged = true;
+            nestedConsumedAny = false;
+        }
+        // v1.4.37-beta4 (P2/P3) — the nested leg consults the LIVE pref
+        // (the supplier) like the touch arm — a flip obeys on the next
+        // gesture, no restart
+        return com.bolt.browser.util.PtrGate.arm(livePullPref(), homeShown,
+                refreshing, selectionActionModeActive(), false);
     }
+
+    /** v1.4.37-beta2 (P6) — the pane's home-tab marker (BrowserActivity
+     *  sets it at every showTab alongside setPullEnabled). */
+    private volatile boolean homeShown = false;
+
+    public void setHomeShown(boolean home) { homeShown = home; }
+
+    /** v1.4.37-beta2 (P6) — does any live BoltWeb child hold a selection
+     *  ActionMode? (the flag BoltWeb sets at startActionMode /
+     *  SelectionActions clears at onDestroyActionMode). */
+    private boolean selectionActionModeActive() {
+        for (int i = 0; i < getChildCount(); i++) {
+            View c = getChildAt(i);
+            if (c instanceof com.bolt.browser.ui.BoltWeb
+                    && ((com.bolt.browser.ui.BoltWeb) c).actionModeActive) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** the nested-scroll contract leg: the pane only ever arms when the
+     *  content did NOT consume the dy — that guarantee lives in the
+     *  dispatch contract (handlePullScroll's dyConsumed == 0 row), the
+     *  arm call carries it as its contentConsumed leg. */
 
     @Override
     public void onNestedScrollAccepted(View child, View target, int axes, int type) {}
 
     @Override
     public void onStopNestedScroll(View target, int type) {
+        ptrArmedLogged = false;   // v1.4.37-beta2 (P6): the arm diag re-arms per gesture
+        // v1.4.37 wip5 (P1) — the gesture ended: the touch door's fallback
+        // becomes eligible again on the next gesture only
+        nestedEngaged = false;
         if (refreshing) return;
         if (pull >= pullTrigger) {
             setRefreshing(true);
@@ -299,6 +714,7 @@ public class MediaAwareContent extends FrameLayout
     @Override
     public void onNestedScroll(View target, int dxConsumed, int dyConsumed,
             int dxUnconsumed, int dyUnconsumed, int type) {
+        noteNestedConsumption(dyConsumed, type);
         handlePullScroll(dyConsumed, dyUnconsumed);
     }
 
@@ -306,12 +722,49 @@ public class MediaAwareContent extends FrameLayout
     @Override
     public void onNestedScroll(View target, int dxConsumed, int dyConsumed,
             int dxUnconsumed, int dyUnconsumed, int type, int[] consumed) {
+        noteNestedConsumption(dyConsumed, type);
         handlePullScroll(dyConsumed, dyUnconsumed);
     }
 
-    /** the pull signal: at the top, pulling DOWN = unconsumed negative dy. */
+    /** v1.4.37 wip5 (P1) — the nested authority's CONSUMPTION evidence:
+     *  the content consumed any dy this touch gesture (an inner scroller
+     *  owns the drag — the pull must not arm: the "consumes NOTHING for
+     *  the whole drag" law). Non-touch (fling) dispatch never counts. */
+    private void noteNestedConsumption(int dyConsumed, int type) {
+        if (type == ViewCompat.TYPE_TOUCH && dyConsumed != 0) {
+            nestedConsumedAny = true;
+        }
+    }
+
+    /** the pull signal: at the top, pulling DOWN = unconsumed negative dy.
+     *  v1.4.37-beta2 (P6): the arm law rides PtrGate — the ActionMode leg
+     *  lives in onStartNestedScroll; this accumulator additionally refuses
+     *  anything that arrives while a selection lives (belt + braces) and
+     *  names the arm in the diag once per gesture.
+     *  v1.4.37 wip5 (P1) — THE NESTED-SCROLL AUTHORITY: the accumulation
+     *  rides ScrollChainGate.nestedArm — the LIVE pref, the dwell, the
+     *  velocity gate, the positive-probe secondary veto, and the
+     *  content-consumed law (the whole drag consumed nothing). */
     private void handlePullScroll(int dyConsumed, int dyUnconsumed) {
         if (!refreshing && dyConsumed == 0 && dyUnconsumed < 0) {
+            boolean dwellOk = ptrDownAtMs > 0 && android.os.SystemClock
+                    .uptimeMillis() - ptrDownAtMs
+                    >= com.bolt.browser.util.ScrollChainGate.DWELL_MS;
+            if (!com.bolt.browser.util.ScrollChainGate.nestedArm(
+                    livePullPref(), homeShown, selectionActionModeActive(),
+                    refreshing, ptrChainInner != null && ptrChainInner,
+                    nestedConsumedAny || dyConsumed != 0,
+                    ptrLastVelY, dwellOk)) {
+                return;
+            }
+            if (pull == 0 && !ptrArmedLogged) {
+                ptrArmedLogged = true;
+                try { com.bolt.browser.util.Diag.log(getContext(),
+                        "ptr arm=1 scrollY=" + (int) webScrollY()
+                                + " sel=" + selectionActionModeActive()
+                                + " door=nested chain=" + chainDiagWord()); }
+                catch (Throwable ignored) {}
+            }
             pull = Math.min(pullTrigger * 2f, pull - dyUnconsumed);
             invalidate();
         }

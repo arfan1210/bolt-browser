@@ -38,7 +38,11 @@ node = shutil.which("node")
 print("A — P3: THE RELOAD-TO-X LAW")
 need("public boolean loadingNow = false;" in tab,
      "Tab carries the loadingNow flag (Java-side, never persisted)")
-click = re.search(r"btnReload\.setOnClickListener\(v -> \{(.*?)\n        \}\);",
+# v1.4.37-beta6 (wip7) DATED RE-POINT (2026-12-09): the top-bar reload
+# button RETIRED (wip7 P2's de-dup law); the v1.4.35 RELOAD<->X LAW rides
+# zenReload() (the Zen Quick Sheet's top row + pull-to-refresh) — the
+# same body, one door. The extraction regex follows the door.
+click = re.search(r"protected void zenReload\(\) \{(.*?)\n    \}",
                   ba, re.S)
 click_body = click.group(1) if click else ""
 need(bool(click) and "loadingNow" in click_body and "stopLoading" in click_body,
@@ -50,10 +54,11 @@ need("shownTabIndex = -1;" in click_body and "showTab(tm.active)" in click_body,
      "the no-web tab WAKES via showTab (the dead-click guard)")
 ub = ba[ba.find("protected void updateBars()"):]
 ub = ub[:ub.find("\n    }\n")]
-need("t.loadingNow" in ub and "R.drawable.ic_close" in ub
-     and "R.drawable.ic_reload" in ub,
-     "updateBars paints the icon from ONE source of truth (loadingNow -> "
-     "ic_close, otherwise ic_reload)")
+# v1.4.37-beta6 (wip7) DATED RE-POINT: the icon pair retired with the
+# button; the ONE source of truth is the SPOKEN label (zenReloadLabel:
+# "Stop" while loading, "Reload" otherwise — the same state machine).
+need("zenReloadLabel()" in ba and '"Stop"' in ba and '"Reload"' in ba,
+     "zenReloadLabel speaks the state from ONE source of truth (loadingNow -> Stop, otherwise Reload)")
 onstart = ba[ba.find("public void onPageStarted"):]
 onstart = onstart[:onstart.find("public void onPageCommitVisible")]
 onfin = ba[ba.find("public void onPageFinished"):]
@@ -129,11 +134,13 @@ print("D — P6: THE PER-DOCUMENT INJECTION GATES")
 need("docGen.put(view, ++docGenCounter);" in ba_code,
      "the per-document generation bumps at onPageStarted")
 for mp, name in (("darkCommitGen", "the dark commit-pass"),
-                 ("cosmeticCommitGen", "the cosmetic commit pass"),
+                 # ("cosmeticCommitGen", ...) retired — v1.4.37-beta3 re-point (2026-12-01): the cosmetic door consults the PAGE marker (CosmeticGuard) and holds NO Java token authority; its consult state lives below with its own shape
                  ("mediaEvalGen", "the finish media eval"),
                  ("dwSweepGen", "the desktop viewport sweep")):
     need(f"docAlready({mp}, view)" in ba_code and f"markDoc({mp}, view)" in ba_code,
          f"{name} consults + marks the per-document token")
+need("cosmeticConsultOut" not in ba_code and "CosmeticDocStart.arm" in ba_code,  # v1.4.37 wip5 re-point (2026-12-02, P3 THE MECHANISM SWITCH): the async consult raced the commit door (the field's double inject + the youtube inj=4->6->9 climb) — the commit/finish doors + the consult + CosmeticGuard are RETIRED; the payload rides util/CosmeticDocStart (WebViewCompat.addDocumentStartJavaScript per host family at the load doors — once per NEW document by Chromium contract, same-document hops inherit the style, Java never evaluates the payload again)
+     "the cosmetic consult state is RETIRED — the doc-start registration needs no Java-side latch")
 need("evalInj(view, \"window.__boltSetMedia" in ba_code,
      "the 183B setMedia eval is per-document gated (the 185B corpse)")
 need("docAlready(darkCommitGen, view)" in

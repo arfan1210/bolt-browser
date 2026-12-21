@@ -51,6 +51,7 @@ import android.webkit.WebViewDatabase;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.EditText;
+import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.GridLayout;
 import android.widget.ImageButton;
@@ -75,10 +76,12 @@ import com.bolt.browser.core.TabManager;
 import com.bolt.browser.media.MediaControlService;
 import com.bolt.browser.media.MediaHook;
 import com.bolt.browser.scripts.UserscriptEngine;
+import com.bolt.browser.util.DevLog;
 import com.bolt.browser.util.Diag;
 import com.bolt.browser.util.Fx;
 import com.bolt.browser.util.PasskeyCompat;
 import com.bolt.browser.util.Prefs;
+import com.bolt.browser.util.QuickTiles;
 import com.bolt.browser.util.Ui;
 
 import org.json.JSONObject;
@@ -102,11 +105,36 @@ public class BrowserActivity extends AppCompatActivity {
             btnTtsPlay, btnTtsStop, fabMedia;
     /** v1.3.35: the tabs button IS the count square (tv_tab_count) — a
      *  TextView, not an ImageButton (the old 4-square icon + overlaid
-     *  number was the "number overlaps the borders" bug). */
+     *  number was the "number overlaps the borders" bug).
+     *  v1.4.37-beta8 (P1): the numbered badge rides the BOTTOM BAR directly
+     *  right of Home — the capsule's count pill retired (One Element = One
+     *  Place; the count lives next to what it counts). btnTabs aliases the
+     *  same view so the subclasses' null-safe references stay valid. */
     protected View btnTabs;
     protected TextView tvUrl, tvTabCount, tvFindCount, tvTtsStatus;
     protected ImageView ivLock;
     protected View vProgress;
+    /** v1.4.37-beta6 (WIP 6 P2) — THE BOLT CAPSULE (the Volt skin's
+     *  floating omnibox): the glass pill row, its host frame (the height +
+     *  inset morph target), the arc trigger + its glyph, and the 2.5dp
+     *  gradient sparkline. All VISIBLE only under skin 5
+     *  (applyVoltCapsule); every other skin renders the classic url bar.
+     *  v1.4.37-beta8 (P1): the count chip element retired — the numbered
+     *  tabs button now rides the bottom bar right of Home. */
+    protected View urlPill, urlCapsule, boltArc, vSpark;
+    protected ImageView ivBolt;
+    // v1.4.37-beta7 (P2) — the bottom-right surface-settings trigger
+    // (the 3-bar menu glyph since beta8's P1 — ic_menu_3bars)
+    protected ImageButton btnSurface;
+    /** the capsule collapse state: true = the 34dp mini-pill. */
+    protected boolean capsuleCollapsed;
+    /** the collapse morph position (0 = expanded, 1 = collapsed) — the
+     *  spring's live value, so a direction reversal resumes mid-morph. */
+    protected float capsuleCollapseP;
+    /** the scroll accumulator feeding the collapse thresholds. */
+    protected int capsuleDelta;
+    /** the in-flight collapse animator (cancelled on reversal). */
+    protected android.animation.ValueAnimator capsuleAnim;
     protected LinearLayout findbar, ttsbar;
     protected EditText etFind;
     protected View homeView;
@@ -119,6 +147,9 @@ public class BrowserActivity extends AppCompatActivity {
      *  pause+resume and reloaded every page — the aggressive-reload field
      *  report. */
     protected int homeShownGen = Fx.homeGen;
+    /** v1.4.37-beta31 (P6) — the speeddial generation the live homeView
+     *  was built at (see showTab's home arrival gate). */
+    protected int homeSdGen = -1;
     protected android.widget.ScrollView homeScroll;
     protected final List<View> sdCells = new ArrayList<>();
     protected View sdGhost, sdOverlay;
@@ -228,18 +259,46 @@ public class BrowserActivity extends AppCompatActivity {
     protected static boolean sRendererRepairDone = false;
     protected View customView;
     protected WebChromeClient.CustomViewCallback customCallback;
+    // v1.4.37-beta48 (FIX 2) — THE FS DARK STRIP STATE: the webview whose
+    // Bolt paint the fullscreen door lifted (fsDarkStrip at fs show) and
+    // its host — the fs hide restore re-lands the sheet pair exactly there
+    // (null = no strip outstanding: a clean page or a restored one).
+    protected WebView fsDarkWeb;
+    protected String fsDarkHost;
     protected PermissionRequest pendingPermRequest;
     protected TextToSpeech tts;
     protected boolean ttsReady, ttsPaused;
     protected List<String> ttsChunks = new ArrayList<>();
     protected int ttsIdx = 0;
     protected int themeHash = 0;
+    /** v1.4.37-beta46 (the crash guard) — THE CONFIG-RECREATE PENDING
+     *  FLAG: the beta45 onConfigurationChanged door posts a recreate when
+     *  the resolved theme hash moves; a config storm (rotation + uiMode +
+     *  density on some OEMs delivers several events per flip) could post
+     *  one recreate PER EVENT before the first ran — a recreation storm
+     *  that reads as the app crash-looping (the field's several-crashes
+     *  report this round rides with it). THE LAW: one pending recreate
+     *  at a time — while the flag stands the door still refreshes the
+     *  night bit (the posted lambda re-computes the hash at RUN time, so
+     *  the freshest state lands) but posts nothing; the flag dies with
+     *  the instance it guards (the recreated instance's onCreate re-reads
+     *  the themeHash from the live prefs — its own onResume compare then
+     *  finds them equal, the second loop-stopper). */
+    protected boolean themeRecreatePending = false;
     /** v1.3.37 — the OTHER recreate channel: Fx.skinGen is bumped by
      *  urlBarBottom / wallpaper changes (things that change LAYOUT, not
      *  theme colors the themeHash already covers). v1.3.36 bumped it but
      *  nothing consumed it — the bottom-address-bar toggle only applied
      *  after a process restart; this closes that gap. */
     protected int seenGen = Fx.skinGen;
+    /** v1.4.37-beta27 (P2) — THE WEB-PREF SWEEP MARK (static on purpose):
+     *  unlike skinGen's seenGen above, the web channel's mark must SURVIVE
+     *  the recreate a mode flip itself causes — a flip bumps BOTH skinGen
+     *  (the skin recreate) and webGen (the live sweep); an instance field
+     *  would re-init to the CURRENT webGen inside the recreated activity
+     *  and swallow the sweep exactly when it matters. Class-load pins it
+     *  once per process; every later bump sweeps on the next resume. */
+    private static int sSeenWebGen = Fx.webGen;
     protected int shownTabIndex = -1;   // tab currently attached to flContent (avoids re-attach churn)
     /** v1.3.51 — the tab OBJECT currently attached to flContent. Indexes
      *  LIE after a workspace switch (WorkspacesActivity.doSwitch replaces
@@ -253,8 +312,6 @@ public class BrowserActivity extends AppCompatActivity {
      *  is called on every media event; identical vectors are skipped (IPC + diag). */
     protected String lastPolicySig = null;
     protected android.app.Dialog sheetDialog;      // open bottom-sheet menu (main/site settings)
-    protected View quickPanel;                     // floating quick-settings overlay
-    protected View quickScrim;                     // tap-to-close scrim behind quickPanel
     /** v1.3.31 — the pending WebView file-picker callback. MUST be answered
      *  exactly once (with null on cancel) or Chromium refuses to ever open
      *  the chooser again on that page ("Duplicate showFileChooser result"). */
@@ -397,6 +454,13 @@ public class BrowserActivity extends AppCompatActivity {
     // volume of the document (the hook fallbacks count themselves inside
     // their helpers; the client's own evaluates ride evalInj).
     protected long docStartMs;
+    /** v1.4.37-beta4 (P10) — the doc=new|spa classifier: a commit-visible
+     *  between onPageStarted and onPageFinished marks a NEW document; a
+     *  finish without one is a same-document (pushState) hop. Keyed per
+     *  WebView (the WeakHashMap — each WebView's documents live
+     *  independently). */
+    private final java.util.WeakHashMap<WebView, Boolean> docCommitSeen =
+            new java.util.WeakHashMap<>();
     protected long docCommitMs;
     protected int docInj;
     protected long docInjBytes;
@@ -405,9 +469,16 @@ public class BrowserActivity extends AppCompatActivity {
 
     /** v1.4.31 — a counted injection for the perf nav line. */
     protected void evalInj(WebView view, String js) {
+        evalInj(view, js, null);
+    }
+
+    /** v1.4.37-beta3 (P5) — the counted injection with an answer callback
+     *  (the cosmetic consult reads the page marker's reply). */
+    protected void evalInj(WebView view, String js,
+            android.webkit.ValueCallback<String> cb) {
         docInj++;
         docInjBytes += js == null ? 0 : js.length();
-        try { view.evaluateJavascript(js, null); } catch (Throwable ignored) {}
+        try { view.evaluateJavascript(js, cb); } catch (Throwable ignored) {}
     }
 
     private static int hookEvalSnapshot() {
@@ -519,8 +590,11 @@ public class BrowserActivity extends AppCompatActivity {
 
     // ---- v1.3.19 download-complete popup ----
     protected DownloadEngine.CompletionListener dlCompletion;
+    /** v1.4.37-beta37 (P1) — the failure twin's handle (removed onDestroy). */
+    protected DownloadEngine.FailureListener dlFailure;
     protected final List<DownloadEngine.Item> dlPopupQueue = new ArrayList<>();
-    protected AlertDialog dlPopup;                  // currently-showing completion dialog
+    // v1.4.37-beta8 (P6): the completion popup is a ZEN sheet now
+    protected android.app.Dialog dlPopup;             // currently-showing completion sheet
 
     // ---- v1.3.40 DOWNLOAD SHELF (round-4 #8): the Chrome-style strip of
     // running/recent downloads above the bottom bar. Engine listener is
@@ -580,6 +654,9 @@ public class BrowserActivity extends AppCompatActivity {
         // accent/light-dark toggle already used)
         themeHash = Fx.accent(this) + (prefs.isDark() ? 1 : 0) * 100000 + prefs.skin() * 10000000;
         seenGen = Fx.skinGen;
+        // v1.4.37-beta8 (P6d): the glass tracker starts from the real pref
+        // so the first resume never re-drives a phantom change
+        glassAdaptiveSeen = prefs.b("adaptiveGlass", true);
         // v1.3.13: WebViews are owned by their creating ACTIVITY. Any WebView
         // still held by the app-scoped TabManager belongs to a previous
         // (destroyed) activity instance — zombie playback leftovers. They
@@ -600,13 +677,59 @@ public class BrowserActivity extends AppCompatActivity {
         try { com.bolt.browser.util.CacheGuard.completePendingExit(this); } catch (Throwable ignored) {}
 
         wireViews();
+        // v1.4.37-beta4 (P5) — the dated bg-play migration (one neutral
+        // toast on existing installs; the global key retires)
+        try { prefs.bgPlayMigrationV1437b4(this); } catch (Throwable ignored) {}
         // v1.3.36: the address-bar placement (top by default; the
         // Opera-style bottom dock re-orders the chrome column) + the
         // edge-swipe navigation overlay
         applyChromeLayout();
         setupEdgeSwipe();
+        // v1.4.37-beta4 (P3) — THE GESTURE PREFS APPLY LIVE: a toggle flip
+        // in the settings hub obeys on the very next gesture, NO app
+        // restart. The structural legs (the edge overlay's view + its
+        // exclusion rects, the pane's pull distance) ride this
+        // same-process watcher; the arm decisions already read the LIVE
+        // pref per event (the P2 supplier / the per-gesture reads). The
+        // dock flip (urlBarBottom) is NOT here — its recreate is the
+        // pinned layout-change law (test_reloadgate).
+        try { prefs.addListener(gesturePrefWatcher); } catch (Throwable ignored) {}
+        // v1.4.37-beta4 (P7) — the first frame's offset (the launch
+        // breakdown's firstPaint= leg)
+        try {
+            flRoot.getViewTreeObserver().addOnPreDrawListener(
+                    new android.view.ViewTreeObserver.OnPreDrawListener() {
+                @Override public boolean onPreDraw() {
+                    try {
+                        if (firstPaintOffsetMs < 0 && createdUpMs > 0) {
+                            firstPaintOffsetMs = android.os.SystemClock
+                                    .uptimeMillis() - createdUpMs;
+                        }
+                        flRoot.getViewTreeObserver().removeOnPreDrawListener(this);
+                    } catch (Throwable ignored) {}
+                    return true;
+                }
+            });
+        } catch (Throwable ignored) {}
         buildHomeView();
         FilterEngine.warmAsync(this);
+        // v1.4.37-beta34 (P2) — THE WARM-UP RE-ARM LAW: the engine's
+        // on-warm listener hops to the UI thread and sweeps every live
+        // tab — a family whose cosmetic document-start registration built
+        // EMPTY while the engine was still parsing (the first load racing
+        // the warm-up; the send-anywhere ad-wait corpse's delivery half)
+        // re-arms with the real payload NOW, and the still-live document
+        // gets the payload evaluated once (the late leg — the CSS applies
+        // immediately, the scriptlet override catches every later timer
+        // registration). LEAK LAW: the listener is ONE static Runnable
+        // (registered once per process) that reads the CURRENT activity
+        // through a WeakReference — an activity rebuild never grows the
+        // static list and a dead activity is never pinned by it.
+        warmActivityRef = new java.lang.ref.WeakReference<>(this);
+        if (!warmListenerArmed) {
+            warmListenerArmed = true;
+            com.bolt.browser.adblock.FilterEngine.addOnWarm(warmSweepListener);
+        }
         MediaHookInit();
         // v1.3.19: download-complete popup — the engine reports each finished
         // file here; if the browser is visible it asks "Open file?" right away,
@@ -616,6 +739,11 @@ public class BrowserActivity extends AppCompatActivity {
         // side effects the engine design deliberately avoids).
         dlCompletion = this::onDownloadComplete;
         DownloadEngine.addCompletionListener(dlCompletion);
+        // v1.4.37-beta37 (P1) — the FAILURE TWIN: a FAILED item now reaches
+        // the UI layer too (the send-anywhere re-request leg + the honest
+        // toast); three betas of receive failures never reached ANY code.
+        dlFailure = this::onDownloadFailedItem;
+        DownloadEngine.addFailureListener(dlFailure);
         // v1.3.40 download shelf: find the views + prime visibility (the
         // engine listener attaches lazily — see ensureDlShelfListener)
         setupDlShelf();
@@ -632,6 +760,45 @@ public class BrowserActivity extends AppCompatActivity {
                     new String[]{Manifest.permission.POST_NOTIFICATIONS}, 66);
         }
 
+        // v1.4.37-beta3 (P8) — THE COLD EXTERNAL PREWARM: BoltApp posts the
+        // pool's prewarm at +250 ms, but a cold external VIEW builds its
+        // WebView INSIDE onCreate (handleIntent -> the tab doors -> buildWeb
+        // -> WebPool.take) at ~+200 ms — the posted prewarm loses the race
+        // every time (the field's every-cold-VIEW 'take=miss prewarmMs=-1').
+        // An external door prewarms SYNCHRONOUSLY here, BEFORE handleIntent:
+        // the construction cost MOVES (never doubles — the same ~300 ms the
+        // build would pay anyway on this path, now prepaid into the pool),
+        // the launcher path is untouched (its +250 ms post stays), and the
+        // take= diag reads the truth.
+        try {
+            Intent li = getIntent();
+            if (li != null && com.bolt.browser.util.IntentGate.isHandlingAction(
+                    li.getAction())) {
+                boolean hasTarget = com.bolt.browser.util.IntentGate.isLinkData(
+                        li.getDataString());
+                boolean hasQuery =
+                        Intent.ACTION_WEB_SEARCH.equals(li.getAction())
+                                && li.getStringExtra(SearchManager.QUERY) != null
+                        || (Intent.ACTION_SEND.equals(li.getAction())
+                                && li.getStringExtra(Intent.EXTRA_TEXT) != null)
+                        || (Intent.ACTION_PROCESS_TEXT.equals(li.getAction())
+                                && li.getCharSequenceExtra(
+                                        Intent.EXTRA_PROCESS_TEXT) != null);
+                if (hasTarget || hasQuery) {
+                    com.bolt.browser.core.WebPool.prewarm(this);
+                }
+            }
+        } catch (Throwable ignored) {}
+        // v1.4.37-beta3 (P7) — THE COLD TAB-COUNT PROBE (the creep read-back):
+        // every cold start names the restored tab count + the delivery's
+        // action — the maintainer's 3-launch probe reads the delta directly
+        // (the beta2 creep 71->72->74 had no per-launch line to name it).
+        try {
+            com.bolt.browser.util.Diag.log(this, "tabs cold="
+                    + tm.tabs.size() + " active=" + tm.active
+                    + " act=" + (getIntent() == null ? "null"
+                            : String.valueOf(getIntent().getAction())));
+        } catch (Throwable ignored) {}
         handleIntent(getIntent());
         if (tm.tabs.isEmpty()) tm.addTab(new Tab());
         showTab(tm.active < 0 ? 0 : tm.active);
@@ -654,13 +821,13 @@ public class BrowserActivity extends AppCompatActivity {
      *  exceptions. Copy report = full diag log to clipboard. */
     private void showStabilityReport(String summary) {
         try {
-            new AlertDialog.Builder(this)
-                    .setTitle("Stability report")
-                    .setMessage("Last session: " + summary + ".\n\nA diagnostics report was "
+            // v1.4.37-beta8 (P6): the stock stability popup -> the ZEN notice sheet
+            com.bolt.browser.util.Ui.noticeSheet(this, "Stability report",
+                    "Last session: " + summary + ".\n\nA diagnostics report was "
                             + "recorded that identifies the crash cause (web view version, "
                             + "renderer fingerprints, error stacks). Copy it and send it along "
-                            + "if the problem repeats — it replaces guesswork.")
-                    .setPositiveButton("Copy report", (d, w) -> {
+                            + "if the problem repeats — it replaces guesswork.",
+                    "Copy report", () -> {
                         try {
                             String log = com.bolt.browser.util.Diag.tail(this, 20000);
                             ClipboardManager cm =
@@ -671,9 +838,7 @@ public class BrowserActivity extends AppCompatActivity {
                         } catch (Throwable t) {
                             try { Fx.toast(this, "Copy failed"); } catch (Throwable ignored) {}
                         }
-                    })
-                    .setNegativeButton("Dismiss", null)
-                    .show();
+                    });
         } catch (Throwable ignored) {}
     }
 
@@ -682,10 +847,46 @@ public class BrowserActivity extends AppCompatActivity {
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
-        handleIntent(intent);
+        // v1.4.37-beta2 (P10) — the docs' own requirement: getIntent() must
+        // reflect the NEW intent from here on. The handled-once erasure
+        // happens inside handleIntent after the door resolves.
+        try { setIntent(intent); } catch (Throwable ignored) {}
+        handleIntent(intent, true);
     }
 
     private void handleIntent(Intent i) {
+        handleIntent(i, false);
+    }
+
+    /**
+     * v1.4.37-beta2 (P10) — THE CONSUMED-ONCE INTENT LAW. Each
+     * VIEW/SEND/WEB_SEARCH/PROCESS_TEXT intent instance is handled exactly
+     * once (util/IntentGate): a history re-delivery — the Recents/OEM
+     * recents relaunch, activity recreation after process death — NEVER
+     * replays (tabs.json is the single tab memory); after handling, the
+     * activity's intent is ERASED (setIntent ACTION_MAIN) so any later
+     * getIntent() is inert. A genuinely new external link still opens its
+     * new tab (the P7 law).
+     */
+    private void handleIntent(Intent i, boolean fromNewIntent) {
+        // the consumed-once gate (PURE — util/IntentGate)
+        try {
+            String act0 = i == null ? null : i.getAction();
+            String dat0 = i == null ? null : i.getDataString();
+            int fl0 = i == null ? 0 : i.getFlags();
+            if (!com.bolt.browser.util.IntentGate.shouldHandle(
+                    act0, dat0, fl0, fromNewIntent)) {
+                return;
+            }
+        } catch (Throwable t) {
+            return;   // a broken intent never falls through to a duplicate
+        }
+        // v1.4.37-beta3 (P7) — THE DIAG TELLS THE TRUTH: the beta2 diag sat
+        // HERE — before any spawn decision — and printed 'tab=new' for EVERY
+        // gate-passing delivery, including a MAIN/launcher relaunch that
+        // spawns nothing (the field's false 'act=MAIN tab=new' line). The
+        // spawn diag now fires ONLY at the spawn points below, with the
+        // action that really spawned (IntentDoor.spawnsTab is the law).
         // v1.3.79 — the search widget tap: open the omnibox ready to type
         try {
             if (i != null && i.getBooleanExtra("bolt_focus_search", false)) {
@@ -741,7 +942,9 @@ public class BrowserActivity extends AppCompatActivity {
                     if (forwardToIncognitoIfLast(i)) return;
                     try {
                         com.bolt.browser.util.Diag.log(this,
-                                "search intent " + act + " handled (normal)");
+                                "intent search face="
+                                        + (incognito ? "incognito" : "main")
+                                        + " act=" + act + " tab=new door=search");
                     } catch (Throwable ignored) {}
                     try { openQueryInNewTab(q.trim()); } catch (Throwable ignored) {}
                     return;   // a search entry is fully handled — never fall
@@ -752,14 +955,66 @@ public class BrowserActivity extends AppCompatActivity {
         if (i == null || i.getData() == null) return;
         String u = i.getDataString();
         if (u != null && u.startsWith("http")) {
+            // v1.4.37-beta3 (P7) — THE COLD-REPLAY VETO: tabs.json is the
+            // single tab memory. A COLD delivery (onCreate) whose URL
+            // already rides a restored tab is the task's base VIEW intent
+            // being re-delivered (the OEM drops the history flag) — a
+            // REPLAY, never a fresh link; the restore already holds it. A
+            // genuinely NEW external link (its URL rides no tab) still
+            // opens its tab (the beta2 law); a warm onNewIntent delivery
+            // always handles (the consumed-once law's shape).
+            if (!fromNewIntent) {
+                try {
+                    java.util.List<String> held = new ArrayList<>();
+                    synchronized (tm.tabs) {
+                        for (Tab ht : tm.tabs) {
+                            if (ht != null && ht.url != null) held.add(ht.url);
+                        }
+                    }
+                    if (com.bolt.browser.util.IntentDoor.isReplay(u,
+                            held.toArray(new String[0]))) {
+                        try {
+                            com.bolt.browser.util.Diag.log(this,
+                                    "intent view replay=vetoed tab=held host="
+                                            + com.bolt.browser.util.Fx.baseDomain(
+                                                    com.bolt.browser.util.Fx.hostOf(u)));
+                        } catch (Throwable ignored) {}
+                        try { setIntent(new Intent(Intent.ACTION_MAIN)); } catch (Throwable ignored) {}
+                        return;
+                    }
+                } catch (Throwable ignored) {}
+            }
             Tab t = new Tab();
             t.isHome = false;
             t.url = u;
+            // v1.4.37-beta2 (P7/P9) — the maintainer's law: an external
+            // link ALWAYS opens a NEW tab, recorded as a spawned-with-URL
+            // child (the P9 Back law; openerTid stays 0 — the opener is
+            // the fallback: the most recent non-child tab).
+            t.spawnedWithUrl = true;
+            t.openerTid = 0L;
             tm.addTab(t);
             showTab(tm.tabs.size() - 1);
+            // v1.4.37-beta3 (P7) — THE SPAWN DIAG (the truth): this line
+            // fires ONLY because a tab was really added, with the action
+            // that spawned it
+            try {
+                com.bolt.browser.util.Diag.log(this, "intent view face="
+                        + (incognito ? "incognito" : "main")
+                        + " act=" + (i.getAction() == null ? "null" : i.getAction())
+                        + " tab=new idx=" + (tm.tabs.size() - 1) + " host="
+                        + com.bolt.browser.util.Fx.baseDomain(
+                                com.bolt.browser.util.Fx.hostOf(u)));
+            } catch (Throwable ignored) {}
+            // v1.4.37-beta2 (P10) — THE CONSUMED-ONCE LAW's erasure: the
+            // intent instance is now spent. Any later getIntent() (a
+            // same-process recreation, a Recents re-delivery) reads the
+            // inert MAIN intent — tabs.json is the single tab memory.
+            try { setIntent(new Intent(Intent.ACTION_MAIN)); } catch (Throwable ignored) {}
         } else if (u != null && (u.startsWith("file://") || u.startsWith("content://"))) {
             // saved offline pages (.mht) — from the Saved pages list or other apps
             openArchive(u);
+            try { setIntent(new Intent(Intent.ACTION_MAIN)); } catch (Throwable ignored) {}
         }
     }
 
@@ -809,6 +1064,57 @@ public class BrowserActivity extends AppCompatActivity {
      *  content:// (SAF) is copied into the cache dir first because WebView's
      *  content access is disabled. */
     protected void openArchive(final String uriString) {
+        // v1.4.37-beta17 (P4) — THE LOCAL-FILE VIEW GATE: the exported
+        // VIEW face accepted file:// and content:// archives from ANY
+        // app (an explicit intent needs no user gesture), and a file://
+        // page loads in a JS-enabled file: origin inside the trusted
+        // chrome — a phishing surface another app steers silently.
+        // THE LAW: Bolt's OWN saved pages (prefs.offlineDir — the Saved
+        // pages list's own home) open silently as always; anything from
+        // OUTSIDE the app's dir opens only after an explicit confirm
+        // that names the file. content:// already staged into the
+        // private cache; the confirm is about CONSENT, not location.
+        try {
+            boolean own = false;
+            String display = uriString;
+            if (uriString.startsWith("file://")) {
+                try {
+                    File f = new File(java.net.URI.create(uriString).getPath());
+                    File ownDir = prefs.offlineDir();
+                    String fp = f.getCanonicalPath();
+                    String op = ownDir.getCanonicalPath() + File.separator;
+                    own = fp.startsWith(op);
+                    display = f.getName();
+                } catch (Throwable t) {
+                    try { display = new File(java.net.URI.create(uriString).getPath()).getName(); }
+                    catch (Throwable ignored) { display = uriString; }
+                }
+            } else {
+                try { display = new File(java.net.URI.create(uriString).getPath()).getName(); }
+                catch (Throwable ignored) {}
+            }
+            if (own) {
+                openArchiveNow(uriString);
+                return;
+            }
+            final String uri = uriString;
+            final String fname = display == null || display.isEmpty()
+                    ? "the file" : display;
+            // the ask sheet is title+choices (no body): the file name rides
+            // the title line, the risk rides the "Local file" label
+            com.bolt.browser.util.Ui.choiceSheet(this,
+                    "Open \"" + fname + "\"?",
+                    new String[]{"Open local file from another app", "Cancel"}, 0,
+                    pick -> {
+                        if (pick == 0) openArchiveNow(uri);
+                    });
+        } catch (Throwable e) {
+            Fx.toast(this, "Can't open saved page");
+        }
+    }
+
+    /** the load itself (the gate's confirmed path — or Bolt's own files). */
+    private void openArchiveNow(final String uriString) {
         try {
             String fileUrl;
             if (uriString.startsWith("file://")) {
@@ -845,8 +1151,58 @@ public class BrowserActivity extends AppCompatActivity {
      *  this field is how the return knows one happened. */
     private int pausedOrientation = -1;
 
+    /** v1.4.37-beta3 (P10) — THE SITE-SHEET SECOND DOOR (the settings
+     *  hub's Site settings section rings the live browser's per-site
+     *  sheet — ONE owner, two doors; the hook is set at onResume and
+     *  cleared at onDestroy). */
+    public static volatile Runnable siteSettingsOpener = null;
+    /** the live browser's current exact host (the hub's pinned-site row;
+     *  empty = no browser face is live). */
+    public static volatile String liveSiteHost = "";
+
     @Override
     protected void onResume() {
+        // v1.4.37-beta40 (P9) — THE SESSION MARKER (the survival-audit
+        //  ask: onResume/onPause markers bracket every session segment so
+        //  the exported log's survival reads as segments, not one blur —
+        //  a wipe or a kill shows up as a marker gap, never silently).
+        try {
+            com.bolt.browser.util.Diag.log(this, "sess mark=resume "
+                    + "bg=" + (activityBackground ? 1 : 0));
+        } catch (Throwable ignored) {}
+        // v1.4.37-beta7 (P6) — THE IGNITION STRIKE (the spec §7): once per
+        // PROCESS (LightningFx's own guard — a warm resume never re-strikes);
+        // non-blocking — the overlay rides the decor while the chrome, the
+        // WebView restore and the prewarm all continue underneath it.
+        try {
+            flRoot.post(() -> {
+                try {
+                    com.bolt.browser.util.LightningFx.play(BrowserActivity.this,
+                            com.bolt.browser.util.LightningFx.Mode.STARTUP, incognito);
+                } catch (Throwable ignored) {}
+            });
+        } catch (Throwable ignored) {}
+        // v1.4.37-beta15 (P7) — THE TABS-BOARD ENTRANCE (the maintainer's
+        // field report: "the new tab animation only shows when opening new
+        // tab using shortcut, not with the new tab button in tabs"): the
+        // tab board's own new-tab doors (the + pill, the card menu's New
+        // tab row, the group's New tab in group) set the pending flag on
+        // the shared TabManager as they finish(); the browser resumes over
+        // the fresh tab and plays the SAME NEW_TAB bolt the shortcut owns
+        // — one entrance everywhere, theme-accordant (the mark rides the
+        // live skin's accent family + the blank canvas paints the theme's
+        // own canvas color; the incognito face lights it violet).
+        try {
+            if (tm != null && tm.pendingNewTabFx) {
+                tm.pendingNewTabFx = false;
+                flRoot.post(() -> {
+                    try {
+                        com.bolt.browser.util.LightningFx.play(BrowserActivity.this,
+                                com.bolt.browser.util.LightningFx.Mode.NEW_TAB, incognito);
+                    } catch (Throwable ignored) {}
+                });
+            }
+        } catch (Throwable ignored) {}
         // v1.4.18 — THE SESSION RECORD: whichever process's browser face
         // resumes is the session the user is in LAST; the main-process
         // search faces read this (fresh, cross-process) to decide whether
@@ -854,6 +1210,18 @@ public class BrowserActivity extends AppCompatActivity {
         // statement of onResume so no early return below can skip it.
         try {
             com.bolt.browser.util.SessionState.noteForeground(this, incognito);
+        } catch (Throwable ignored) {}
+        // v1.4.37-beta3 (P10) — THE SITE-SHEET SECOND DOOR: the settings
+        // hub's "Site settings" section opens the SAME per-site sheet the
+        // page menu uses (one owner, two doors — this activity owns the
+        // sheet, the hub row only rings it). Cleared in onDestroy; a
+        // satellite hub with no live browser reads the empty host and
+        // says so honestly.
+        try {
+            siteSettingsOpener = () -> {
+                try { showSiteSettings(); } catch (Throwable ignored) {}
+            };
+            liveSiteHost = curHost();
         } catch (Throwable ignored) {}
         // v1.3.76 — CACHE GUARD, mid-session audit (rate-limited to one pass
         // per 5 minutes; over budget it trims the HTTP cache through the
@@ -877,21 +1245,56 @@ public class BrowserActivity extends AppCompatActivity {
             // check below covers the pressure moments; see cacheAuditTick)
             ui.postDelayed(cacheAuditTick, 30 * 60 * 1000L);
         } catch (Throwable ignored) {}
+
+        // v1.4.37-beta19 (P4) — THE DEVTOOLS PICK DOOR: the DevTools
+        // Elements tab's Pick button set the flag on its way out; the
+        // browser arms the classic inspector on the live page the moment
+        // it resumes (one shot — the flag clears on read)
+        try {
+            if (com.bolt.browser.util.DevLog.consumePick()) {
+                flRoot.post(() -> {
+                    try {
+                        Tab pt = activeTab();
+                        if (pt != null && !pt.isHome && pt.web != null)
+                            startInspector();
+                        else Fx.toast(BrowserActivity.this, "Open a website first");
+                    } catch (Throwable ignored) {}
+                });
+            }
+        } catch (Throwable ignored) {}
         // v1.4.31 — THE PERF LAUNCH LINE (one-shot per activity instance):
         // onCreate -> first onResume, the honest launch number the field
         // reads against the known-good round. BEFORE/AFTER pairs live in
         // the release report, never a claim of field verification.
+        // v1.4.37-beta4 (P7) — the BREAKDOWN: restore= (the TabManager
+        // restore pass), n= (the restored tab count), blobs= (the lazy
+        // blob fill), prewarm= (the pool's last construction cost),
+        // firstPaint= (the first frame's offset, -1 = not yet drawn).
         if (!perfLaunchLogged && createdUpMs > 0) {
             perfLaunchLogged = true;
             try {
+                long nowMs = android.os.SystemClock.uptimeMillis();
+                long launchMs = nowMs - createdUpMs;
+                statAdd("launchMs", launchMs);   // v1.4.37-beta4 (P10)
                 com.bolt.browser.util.Diag.log(this, "perf launch ms="
-                        + (android.os.SystemClock.uptimeMillis() - createdUpMs));
+                        + launchMs
+                        + " restore=" + com.bolt.browser.core.TabManager.restoreMs
+                        + " n=" + (tm != null ? tm.tabs.size() : -1)
+                        + " blobs=" + com.bolt.browser.core.TabManager.blobFillMs
+                        + " blobN=" + com.bolt.browser.core.TabManager.blobFillN
+                        + " prewarm=" + com.bolt.browser.core.WebPool.lastPrewarmMs
+                        + " firstPaint=" + firstPaintOffsetMs);
             } catch (Throwable ignored) {}
         }
         // v1.3.17: stop pretending the window is visible — the real VISIBLE
         // dispatch passes through the filter unchanged, so releasing here is
         // safe even mid-rotation (the flag survives onPause→onStop→onResume
         // dips, which is exactly what keeps rotation seamless too).
+        // v1.4.37-beta4 (P10) — the frame sampler ARMS PER GESTURE now
+        // (the standing while-resumed callback is the Robolectric
+        // frame-storm corpse: activity setup pumped doFrame forever).
+        // Arms: the edge arm, the toolbar-slide arm, the PTR arm (the
+        // pane's sampler hook); the onStop disarm stays as belt.
         com.bolt.browser.ui.MediaAwareContent.releaseSpoof();
         super.onResume();
         // v1.3.38: stale in-app-launch marks must never block a legit
@@ -900,12 +1303,47 @@ public class BrowserActivity extends AppCompatActivity {
         internalLaunch = false;
         // re-apply theme if changed in settings (v1.3.33: skin too;
         // v1.3.37: + skinGen for layout-level changes)
+        // v1.4.37-beta45 (FIX 1) — THE NIGHT-BIT REFRESH: the bit was
+        // only ever read at onCreate, so a system dark/light flip that
+        // happened while this screen was backgrounded kept the STALE
+        // bit through every later resume — the follow-system mode never
+        // saw the flip until a full relaunch. The bit re-reads HERE,
+        // BEFORE the re-theme channel's hash comparison, so the
+        // existing recreate channel below applies the flip live (the
+        // themeHash mismatch -> recreate, the same channel a settings
+        // flip rides).
+        try {
+            prefs.setUiMode(getResources().getConfiguration().uiMode
+                    & android.content.res.Configuration.UI_MODE_NIGHT_MASK);
+        } catch (Throwable ignored) {}
         int nowHash = Fx.accent(this) + (prefs.isDark() ? 1 : 0) * 100000 + prefs.skin() * 10000000;
         if (nowHash != themeHash || Fx.skinGen != seenGen) {
             seenGen = Fx.skinGen;
             recreate();
             return;
         }
+        // v1.4.37-beta27 (P2) — THE WEB-PREF SWEEP: a pref changed while
+        // this screen was backgrounded (Appearance rows, the mode flip's
+        // master-switch reset). The static mark survives the recreate the
+        // flip itself triggers, so the sweep lands exactly once. Runs
+        // AFTER the recreate gate — a recreated instance falls through
+        // here on its own onResume.
+        if (Fx.webGen != sSeenWebGen) {
+            sSeenWebGen = Fx.webGen;
+            sweepWebPrefsAll();
+        }
+        // v1.4.37-beta8 (P6d): adaptive-glass changes made in Appearance
+        // ride the LIVE channel here — noteGlassLum reads the pref at
+        // every sample, so we re-drive the verdict as a bar REPAINT
+        // (applySkinChrome), never a WebView-destroying recreate
+        try {
+            boolean glassNow = prefs.b("adaptiveGlass", true);
+            if (glassNow != glassAdaptiveSeen) {
+                glassAdaptiveSeen = glassNow;
+                lastGlassSample = 0;   // bypass the 400 ms debounce
+                sampleGlass();
+            }
+        } catch (Throwable ignored) {}
         syncFromTabManager();
         // v1.3.53: home-CONTENT changes (a favicon landed, wallpaper style
         // adjusted, suggested-sites toggled) rebuild ONLY the home view —
@@ -1012,7 +1450,7 @@ public class BrowserActivity extends AppCompatActivity {
         try {
             long now = System.currentTimeMillis();
             com.bolt.browser.util.Prefs pp = com.bolt.browser.util.Prefs.get(this);
-            boolean unprotected = !incognito && prefs.bgPlay()
+            boolean unprotected = !incognito && anyBgAllowedPlaying()
                     && !com.bolt.browser.util.BackgroundSurvival.isIgnoring(this);
             if (unprotected && now - pp.i("boNagAt", 0) > 6L * 60L * 60L * 1000L) {
                 pp.set("boNagAt", now);
@@ -1073,7 +1511,68 @@ public class BrowserActivity extends AppCompatActivity {
     }
 
     @Override
+    public void onConfigurationChanged(@NonNull android.content.res.Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        // v1.4.37-beta45 (FIX 1) — THE LIVE FLIP DOOR: the manifest HANDLES
+        // uiMode here (no auto-recreate on a system dark/light flip), and
+        // no leg ever read this door — a flip while the browser was
+        // foregrounded changed nothing until a relaunch (the follow-system
+        // corpse's live half). THE LAW: the door refreshes the night bit
+        // (normalized by Prefs.setUiMode since this round) and rides the
+        // SAME re-theme channel the resume comparison uses — the posted
+        // recreate (never mid-dispatch) applies the resolved flip live,
+        // no restart. Only the uiMode-relevant leg fires the channel:
+        // the orientation/screenSize legs this door also carries keep
+        // their own stock handling (super first, nothing extra).
+        try {
+            int mask = newConfig.uiMode
+                    & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
+            prefs.setUiMode(mask);
+            int nowHash = Fx.accent(this)
+                    + (prefs.isDark() ? 1 : 0) * 100000
+                    + prefs.skin() * 10000000;
+            if (nowHash != themeHash && !themeRecreatePending) {
+                // v1.4.37-beta46 (the crash guard) — THE LOOP LAWS: the
+                // hash is set BEFORE the recreate (a re-delivered config
+                // that compares EQUAL never re-posts — loop-stopper one);
+                // the pending flag makes the door deaf to further config
+                // callbacks while the recreate stands (loop-stopper two —
+                // a storm of events posts ONE recreate, and the lambda
+                // re-computes at run time so the freshest flip lands); and
+                // the door names itself in the diag — a recreation storm
+                // reads as repeated `theme recreate door=config` lines, the
+                // loop's own detector line.
+                themeRecreatePending = true;
+                try {
+                    ui.post(() -> {
+                        try {
+                            themeHash = Fx.accent(this)
+                                    + (prefs.isDark() ? 1 : 0) * 100000
+                                    + prefs.skin() * 10000000;
+                            try {
+                                com.bolt.browser.util.Diag.log(this,
+                                        "theme recreate door=config");
+                            } catch (Throwable ignored) {}
+                            recreate();
+                        } catch (Throwable ignored) {}
+                    });
+                } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    @Override
     protected void onPause() {
+        // v1.4.37-beta40 (P9) — THE SESSION MARKER's pause twin (the
+        //  survival-audit bracket; bg= names the pause's own context).
+        try {
+            com.bolt.browser.util.Diag.log(this, "sess mark=pause "
+                    + "bg=" + (activityBackground ? 1 : 0));
+        } catch (Throwable ignored) {}
+        // v1.4.37-beta39 (P0) — THE FLUSH DOOR: persist the buffered diag
+        //  lines at the pause boundary (BoltApp's onActivityStopped covers
+        //  the full leave; this belt catches dialog-covered pauses too)
+        try { com.bolt.browser.util.Diag.flush(this); } catch (Throwable ignored) {}
         // v1.3.17: PREVENTIVE background play. Engage the window-visibility
         // spoof BEFORE super.onPause() — the window can be reported hidden the
         // moment pausing completes, and Chromium must not learn it: the page
@@ -1082,7 +1581,7 @@ public class BrowserActivity extends AppCompatActivity {
         // While engaged, MediaAwareContent re-dispatches GONE as VISIBLE to
         // the WebView subtree, so the page never pauses and never enters the
         // hidden state that makes notification PLAY a dead button.
-        boolean bgOn = prefs.bgPlay();
+        boolean bgOn = anyBgAllowedPlaying();
         // v1.3.64 — PiP IS A WATCHING STATE. While the floating window is up
         // — or is ABOUT to be: onPause runs BEFORE onPictureInPictureMode-
         // Changed(true) on BOTH the 26–30 onUserLeaveHint path and the 31+
@@ -1159,22 +1658,47 @@ public class BrowserActivity extends AppCompatActivity {
                 flRoot.removeView(sdGhost);
             }
         } catch (Throwable ignored) {}
+        // v1.4.37 — a pause cancels the idle prefetch (the user left; the
+        // prefetch re-arms on the next resume+switch)
+        cancelPrefetchRestore();
+    }
+
+    /** v1.4.37 wip5 (P2) — THE RECLAIM BELT (edgeReapplyOnFocus): the OS
+     *  may drop an app's honored exclusion state on focus loss / restore;
+     *  every focus GAIN re-requests the bottom-anchored bands. */
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        try { if (hasFocus) applySystemGestureExclusion(); }
+        catch (Throwable ignored) {}
     }
 
     @Override
     protected void onStop() {
+        // v1.4.37-beta4 (P10) — THE SESSION SUMMARY (one line, the whole
+        // session self-describing) + the frame sampler stops (belt — the
+        // self-stopping callback is the primary path)
+        frameSamplerDisarm();
+        emitSessionSummary();
+        // v1.4.37-beta39 (P0) — THE FLUSH DOOR (the log-survival law's
+        // activity-side half: the session summary + everything buffered
+        // persists BEFORE the OS can kill the process at the leave)
+        try { com.bolt.browser.util.Diag.flush(this); } catch (Throwable ignored) {}
+        // v1.4.37-beta6 (WIP 6 P5) — the shield telemetry's periodic flush
+        // (the last ≤7 unflushed blocks ride the same onStop as the summary)
+        try { com.bolt.browser.util.VoltStats.flush(this); } catch (Throwable ignored) {}
         super.onStop();
         activityBackground = true;
         // v1.3.27: leaving the app FOR REAL with live background media and no
         // battery whitelist — arm the one-time survival offer for the return
         // (this is the exact moment the OEM killer is about to get us).
         try {
-            if (!incognito && prefs.bgPlay()) {
+            if (!incognito && anyBgAllowedPlaying()) {
                 boolean anyMedia = false;
                 synchronized (tm.tabs) {   // v1.4.11: the thread law — iteration under the monitor
                     for (Tab t : tm.tabs) {
                         if (t.web != null && (t.mediaPlaying || t.holdsMedia)
-                                && !siteBlockBg(t)) { anyMedia = true; break; }
+                                && bgTabAllowed(t)) { anyMedia = true; break; }
                     }
                 }
                 if (anyMedia && !com.bolt.browser.util.BackgroundSurvival.isIgnoring(this)) {
@@ -1188,6 +1712,16 @@ public class BrowserActivity extends AppCompatActivity {
         // killer, and that is exactly how "open 2 new tabs → clear recents →
         // reopen → old tabs only" lost them. The write is synchronous, small
         // (a few hundred bytes of JSON), and skips incognito at the source.
+        // v1.4.37-beta4 (P9) — the save capture: the SHOWN tab's look lands
+        // in the retained-snap store (+ the disk spill) BEFORE the process
+        // can die — a cold restore after death switches to pixels
+        try {
+            Tab stc = shownTabRef != null ? shownTabRef : activeTab();
+            if (stc != null && stc.web != null && !stc.isHome) {
+                stc.capture();
+                retainSwitchSnap(stc);
+            }
+        } catch (Throwable ignored) {}
         try { tm.flushSave(); } catch (Throwable ignored) { }
         // v1.3.38 app lock: leaving the foreground arms the re-lock clock
         try { com.bolt.browser.util.AppLock.onActivityStop(); } catch (Throwable ignored) {}
@@ -1284,12 +1818,17 @@ public class BrowserActivity extends AppCompatActivity {
     public void startActivity(android.content.Intent intent) {
         internalLaunch = true;
         super.startActivity(intent);
+        // v1.4.37-beta8 (P3): the Motion tier owns every open transition
+        // from the browser (the single choke point — Fast/Slow override the
+        // pair, Off snaps 0/0, Normal rides the theme's 380ms XMLs)
+        com.bolt.browser.util.Motion.applyActivityOpen(this);
     }
 
     @Override
     public void startActivity(android.content.Intent intent, android.os.Bundle options) {
         internalLaunch = true;
         super.startActivity(intent, options);
+        com.bolt.browser.util.Motion.applyActivityOpen(this);
     }
 
     @Override
@@ -1582,6 +2121,11 @@ public class BrowserActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
+        // v1.4.37-beta4 (P3) — the live-apply watcher dies with its owner
+        try { prefs.removeListener(gesturePrefWatcher); } catch (Throwable ignored) {}
+        // v1.4.37-beta3 (P10) — the second door dies with its owner (a
+        // destroyed browser must never ring a dead sheet)
+        try { siteSettingsOpener = null; liveSiteHost = ""; } catch (Throwable ignored) {}
         ui.removeCallbacksAndMessages(null);
         // v1.4.15 — THE HANDLER SWEEP. sdWinH (the speed-dial hold-to-lift
         // timer) and suggestH (the omnibox network debounce) were created as
@@ -1647,6 +2191,7 @@ public class BrowserActivity extends AppCompatActivity {
         pseudoFullscreen = false;
         // v1.3.19: never let the app-scoped download engine hold a dead activity
         if (dlCompletion != null) DownloadEngine.removeCompletionListener(dlCompletion);
+        if (dlFailure != null) DownloadEngine.removeFailureListener(dlFailure);
         if (dlPopup != null) { try { dlPopup.dismiss(); } catch (Throwable ignored) {} dlPopup = null; }
         if (tts != null) {
             try { tts.stop(); tts.shutdown(); } catch (Throwable ignored) {}
@@ -1820,9 +2365,23 @@ public class BrowserActivity extends AppCompatActivity {
     private final java.util.WeakHashMap<WebView, Long> docGen = new java.util.WeakHashMap<>();
     private long docGenCounter = 0;
     private final java.util.WeakHashMap<WebView, Long> darkCommitGen = new java.util.WeakHashMap<>();
-    private final java.util.WeakHashMap<WebView, Long> cosmeticCommitGen = new java.util.WeakHashMap<>();
+    private final java.util.WeakHashMap<WebView, Long> cosmeticCommitGen = new java.util.WeakHashMap<>();   // RETIRED (P5): kept for the docAlready/markDoc shape other gates share
+    // v1.4.37 wip5 (P3) — THE COSMETIC CONSULT STATE IS RETIRED WITH THE
+    // DOORS (cosmeticConsultOut / cosmeticArmedMirror): the doc-start
+    // registration needs no Java-side latch, no mirror, no consult —
+    // Chromium injects the payload once per NEW document by contract.
     private final java.util.WeakHashMap<WebView, Long> mediaEvalGen = new java.util.WeakHashMap<>();
     private final java.util.WeakHashMap<WebView, Long> dwSweepGen = new java.util.WeakHashMap<>();
+    // v1.4.37-beta16 (P5) — THE PERF-NAV ONCE LAW: the document
+    // generation the perf nav line was LAST logged for. A document fires
+    // MULTIPLE onPageFinished events in the field (in-page hops, SPA
+    // re-finishes — the diag read the same page three times as
+    // "commit=533 finish=1764→2568→2684", the growing finish a
+    // re-measured SAME load, not three loads). One line per document
+    // now: the evidence channel keeps its meaning (each line = one
+    // real navigation) and the diag stops double-counting loads.
+    private final java.util.WeakHashMap<WebView, Long> perfNavGen =
+            new java.util.WeakHashMap<>();
 
     /** the document generation a view's callbacks currently belong to
      *  (-1 = no onPageStarted seen — nothing is gated yet). */
@@ -1926,11 +2485,11 @@ public class BrowserActivity extends AppCompatActivity {
         }
     }
 
-    /** the diag-safe url slice (host + first 60 chars — the watchdog line
-     *  rides the same privacy posture as every other diag line). */
+    /** the diag-safe url form (v1.4.37-beta3 (P9): the base domain + a
+     *  short path hash — the watchdog line rides the same privacy posture
+     *  as every other diag line; the raw slice leaked query strings). */
     private static String shortUrl(String u) {
-        if (u == null) return "?";
-        return u.length() <= 60 ? u : u.substring(0, 60);
+        return com.bolt.browser.util.Fx.diagHost(u);
     }
 
     protected void showErrorOverlay(WebView view, String origUrl) {
@@ -1940,6 +2499,17 @@ public class BrowserActivity extends AppCompatActivity {
             cancelStallWatchdog(null);
             Tab t = tabOf(view);
             if (t != null) t.errUrl = origUrl;
+            // v1.4.37-beta30 (P4) — THE ACTIVE-TAB ERROR LAW (the field:
+            // a random crash screen shows up for some site while loading
+            // up another site — the sad-face overlay painted flContent,
+            // the SHARED surface of whatever page is on screen NOW, from
+            // a BACKGROUND tab's failed load; the transfernow 403s kept
+            // covering the page the user was actually reading). The
+            // overlay only paints when the failing view's own tab is the
+            // ACTIVE one; a background failure keeps its per-tab errUrl
+            // marker and the showTab path re-surfaces it when the user
+            // arrives there (the v1.4.19 overlay-rides-its-tab law).
+            if (t != null && t != activeTab()) return;
             hideErrorOverlay();
             LinearLayout ov = new LinearLayout(this);
             ov.setOrientation(LinearLayout.VERTICAL);
@@ -1991,6 +2561,47 @@ public class BrowserActivity extends AppCompatActivity {
             LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-2, -2);
             rp.topMargin = Fx.dp(this, 22);
             ov.addView(retry, rp);
+            // v1.4.37-beta37 (P4) — THE SHIELD-OFF OFFER (the brief's ask:
+            // "offer per-site shield-off" when the strong-default set's
+            // over-blocking is a live suspect on a failed nav): when the
+            // page's shield is ON and the tunnel refused resources in the
+            // load window, the error overlay carries a one-tap "Shield off
+            // for this site & retry" row — it flips the site's own noAds
+            // override (the existing per-site escape hatch, base-domain
+            // scoped) and reloads; a user who declines keeps the shield
+            // and the Retry row. The diag names the take.
+            try {
+                final String siteBase = Fx.baseDomain(origUrl);
+                if (siteBase != null && !siteBase.isEmpty()
+                        && prefs.adblockEnabled()
+                        && prefs.siteAdblock(siteBase) != 0
+                        && com.bolt.browser.util.TunnelBlock.active()
+                        && !com.bolt.browser.util.TunnelBlock.refusalsIn(30_000L).isEmpty()) {
+                    android.widget.Button so = new android.widget.Button(this);
+                    so.setText("Shield off for this site & retry");
+                    so.setTextSize(14f);
+                    so.setTextColor(Fx.txt(this));
+                    GradientDrawable sobg = new GradientDrawable();
+                    sobg.setColor(0x00000000);
+                    sobg.setStroke(Fx.dp(this, 1), Fx.accent(this));
+                    sobg.setCornerRadius(Fx.dp(this, 10));
+                    so.setBackground(sobg);
+                    so.setPadding(Fx.dp(this, 18), Fx.dp(this, 10),
+                            Fx.dp(this, 18), Fx.dp(this, 10));
+                    so.setOnClickListener(b -> {
+                        try {
+                            prefs.setSite(siteBase, "noAds", true);
+                            com.bolt.browser.util.Diag.log(this, "navfail shield-off base="
+                                    + com.bolt.browser.util.Fx.diagHost(origUrl));
+                        } catch (Throwable ignored) {}
+                        hideErrorOverlay();
+                        try { w.loadUrl(target); } catch (Throwable ignored) {}
+                    });
+                    LinearLayout.LayoutParams sp2 = new LinearLayout.LayoutParams(-2, -2);
+                    sp2.topMargin = Fx.dp(this, 10);
+                    ov.addView(so, sp2);
+                }
+            } catch (Throwable ignored) {}
             flContent.addView(ov, new android.view.ViewGroup.LayoutParams(-1, -1));
             flContent.bringChildToFront(ov);
             errOverlay = ov;
@@ -2010,23 +2621,75 @@ public class BrowserActivity extends AppCompatActivity {
     protected void wireViews() {
         flRoot = findViewById(R.id.fl_root);
         flContent = findViewById(R.id.fl_content);
-        btnSiteSettings = findViewById(R.id.btn_site_settings);
-        btnReload = findViewById(R.id.btn_reload);
-        btnMore = findViewById(R.id.btn_more);
+        // v1.4.37-beta6 (WIP 7 P2) — the retired top-bar buttons (site
+        // settings / reload / more) + the bottom bar's tabs square and
+        // settings satellite left the layout; the fields stay (null) for
+        // the subclasses' null-safe references.
+        tvUrl = findViewById(R.id.tv_url);
         btnBack = findViewById(R.id.btn_back);
         btnForward = findViewById(R.id.btn_forward);
         btnHome = findViewById(R.id.btn_home);
-        // v1.3.35: the tabs button is the count square itself.
-        // v1.3.78: the CELL is the button — the 22x24dp square was a
-        // miss-prone target and taps around it fell through the overlay
-        // to the page (the v1.3.77 field report); the full-height cell
-        // (btn_tabs, with the same ripple as its neighbours) owns the click
+        // v1.4.37-beta8 (P1) — THE STRIP RETIRED + THE NUMBERED TABS
+        // BUTTON RETURNS: the bottom tab strip (its pills, its kinetic
+        // rail, its halo, its insets) is GONE (Gemini's de-clutter round —
+        // tab switching owns ONE thumb-zone button now); the numbered
+        // badge rides the BOTTOM BAR directly right of Home, matching
+        // QuickActions.BUTTONS' slot order exactly (back / forward / home /
+        // tabs / bars). tap = the switcher; long-press = the remappable
+        // "tabs" quick-action slot. btnSurface opens the surface settings
+        // door (ic_menu_3bars — the clean 3-bar menu glyph; the fullscreen
+        // chevrons stay on Fullscreen's HoverButton).
         tvTabCount = findViewById(R.id.tv_tab_count);
-        btnTabs = findViewById(R.id.btn_tabs);
-        btnMenu = findViewById(R.id.btn_menu);
-        tvUrl = findViewById(R.id.tv_url);
+        if (tvTabCount != null) {
+            btnTabs = tvTabCount;   // the subclasses' alias stays valid
+            tvTabCount.setOnClickListener(v -> {
+                com.bolt.browser.util.Ui.tap(v);
+                openTabsView();
+            });
+            tvTabCount.setOnLongClickListener(v -> quickPress("tabs", v));
+        }
+        btnSurface = findViewById(R.id.btn_surface);
+        // v1.4.37-beta9 (T1) — THE TOP-BAR RELOAD/STOP RETURNS: the layout
+        // button is back (right of the capsule); the null-safe wiring below
+        // (click -> zenReload, press FX, the updateBars icon law) becomes
+        // LIVE again unchanged. Long-press = the true cache-bypass hard
+        // reload (hardReload), the v1.3.37 remap door's own default action.
+        btnReload = findViewById(R.id.btn_reload);
+        if (btnReload != null) btnReload.setOnClickListener(v -> zenReload());
+        if (btnReload != null) btnReload.setOnLongClickListener(v -> {
+            hardReload();
+            return true;
+        });
         ivLock = findViewById(R.id.iv_lock);
         vProgress = findViewById(R.id.v_progress);
+        // v1.4.37-beta6 (WIP 7 P2) / beta8 (P1) — THE DE-DUPLICATED CAPSULE:
+        // the omnibox pill IS the chrome — shield, domain, overflow. The
+        // old tune/reload/more top-bar buttons retired; the tab count moved
+        // DOWN to the bottom bar (right of Home) and the settings satellite
+        // became the surface sheet's door (One Element = One Place).
+        urlPill = findViewById(R.id.url_pill);
+        urlCapsule = findViewById(R.id.url_capsule);
+        boltArc = findViewById(R.id.bolt_arc);
+        ivBolt = findViewById(R.id.iv_bolt);
+        vSpark = findViewById(R.id.v_spark);
+        if (boltArc != null) {
+            // element 3 — THE single overflow trigger: the merged menu/more
+            // slot, opening the Zen Quick Sheet (the calm bottom sheet that
+            // replaced the Bolt Arc radial menu + the card carousel).
+            boltArc.setOnClickListener(v -> {
+                com.bolt.browser.util.Ui.tap(v);
+                showMainMenu();
+            });
+            boltArc.setOnLongClickListener(v -> quickPress("overflow", v));
+        }
+        // element 1 — the SHIELD: the site sheet (permissions, tracker
+        // count, HTTPS status) — the old tune button's role, absorbed.
+        if (ivLock != null) {
+            ivLock.setOnClickListener(v -> {
+                com.bolt.browser.util.Ui.tap(v);
+                showSiteSettings();
+            });
+        }
         findbar = findViewById(R.id.findbar);
         etFind = findViewById(R.id.et_find);
         tvFindCount = findViewById(R.id.tv_find_count);
@@ -2040,8 +2703,10 @@ public class BrowserActivity extends AppCompatActivity {
         fabMedia = findViewById(R.id.fab_media);
 
         int dim = Fx.tint(this);
-        int[] tinted = {R.id.btn_site_settings, R.id.btn_reload, R.id.btn_more, R.id.btn_back,
-                R.id.btn_forward, R.id.btn_home, R.id.btn_menu,
+        // v1.4.37-beta6 (WIP 7 P2): the retired bar buttons left the
+        // layout — the tint pass covers the buttons that remain
+        int[] tinted = {R.id.btn_back,
+                R.id.btn_forward, R.id.btn_home, R.id.btn_surface,
                 R.id.btn_find_prev, R.id.btn_find_next, R.id.btn_find_close, R.id.btn_tts_stop};
         for (int id : tinted) {
             View v = findViewById(id);
@@ -2065,6 +2730,17 @@ public class BrowserActivity extends AppCompatActivity {
         if (flContent instanceof MediaAwareContent) {
             MediaAwareContent mac = (MediaAwareContent) flContent;
             mac.setPullEnabled(prefs.pullToRefresh());
+            // v1.4.37-beta4 (P2/P3) — THE LIVE PULL PREF: the global toggle
+            // AND the per-site opt-out consult the CURRENT values per
+            // gesture (the flip must obey on the very next gesture — no
+            // restart); the pull distance rides the sensitivity pref.
+            mac.setPullPrefSupplier(() -> {
+                String h = shownSiteHost();
+                boolean site = h.isEmpty() || prefs.siteBool(h, "ptr", true);
+                return prefs.pullToRefresh() && site;
+            });
+            mac.setPullSampler(this::frameSamplerArm);   // v1.4.37-beta4 (P10)
+            mac.setPullTriggerPx(Fx.dp(this, prefs.i("ptrPullDp", 76)));
             mac.setOnRefreshListener(() -> {
                 Tab t = activeTab();
                 if (t == null || t.isHome) {
@@ -2087,53 +2763,30 @@ public class BrowserActivity extends AppCompatActivity {
         pressFxBar(btnBack, btnBack);
         pressFxBar(btnForward, btnForward);
         pressFxBar(btnHome, btnHome);
-        // v1.3.79 — THE VISIBLE TAB PRESS. The v1.3.78 cell-scale was
-        // invisible: scaling a FULL-HEIGHT cell around its center moves the
-        // little 22x24dp square a couple of pixels and nothing else. The
-        // square itself now answers the press (scale + accent flash +
-        // haptic) while the cell keeps owning the click.
-        pressFxTabCell(btnTabs, tvTabCount);
-        pressFxBar(btnMenu, btnMenu);
+        pressFxBar(btnSurface, btnSurface);   // v1.4.37-beta7 (P2): the surface trigger
+        // v1.4.37-beta6 (WIP 7 P2): the tabs square + the settings satellite
+        // left the bottom bar — their press FX ride with them (the capsule's
+        // count pill + the overflow own the interactions now; null-safe).
+        if (btnTabs != null && tvTabCount != null) pressFxTabCell(btnTabs, tvTabCount);
+        if (btnMenu != null) pressFxBar(btnMenu, btnMenu);
         pressFx(btnFindPrev, btnFindPrev, dim);
         pressFx(btnFindNext, btnFindNext, dim);
         pressFx(btnFindClose, btnFindClose, dim);
         pressFx(btnTtsStop, btnTtsStop, dim);
         pressFx(btnTtsPlay, btnTtsPlay, dim);   // v1.3.79: the one bar button that had none
 
-        btnSiteSettings.setOnClickListener(v -> showSiteSettings());
-        // v1.4.35 — THE RELOAD↔X LAW (the skipped-twice P3): while the tab
-        // is loading the button IS the X — icon ic_close, tap =
-        // stopLoading() (and the watchdog disarms: the user owns the
-        // navigation now); when no load is in flight it is the reload
-        // again, guarded (the P4 corpse leg: a sleeping/no-web tab made
-        // the click a dead no-op — the guard wakes the tab instead).
-        btnReload.setOnClickListener(v -> {
-            Tab t = activeTab();
-            if (t.isHome) { refreshHome(); return; }
-            if (t.loadingNow) {
-                cancelStallWatchdog("manual stop");
-                if (t.web != null) {
-                    try { t.web.stopLoading(); } catch (Throwable ignored) {}
-                }
-                t.loadingNow = false;
-                updateBars();
-                return;
-            }
-            if (t.web == null) {
-                // v1.4.35 — THE WAKE GUARD: a sleeping / renderer-less tab
-                // has no WebView to reload — showTab rebuilds it (the
-                // same path the tab switcher and the renderer-recovery
-                // ride) instead of a dead click.
-                shownTabIndex = -1;
-                shownTabRef = null;
-                try { showTab(tm.active); } catch (Throwable ignored) {}
-                return;
-            }
-            cancelStallWatchdog("reload");
-            try { t.web.stopLoading(); } catch (Throwable ignored) {}
-            try { t.web.reload(); } catch (Throwable ignored) {}
-        });
-        btnMore.setOnClickListener(v -> showMainMenu());
+        // v1.4.37-beta6 (WIP 7 P2) — THE DE-DUPLICATED TOP BAR: the site
+        // settings button (absorbed by the capsule's shield), the reload
+        // button (the overflow sheet's top row + pull-to-refresh) and the
+        // more button (the capsule's overflow owns it) are RETIRED from the
+        // bar; the reload handler itself lives on as zenReload() — the same
+        // v1.4.35 RELOAD↔X + wake-guard law, one door.
+        if (btnSiteSettings != null)
+            btnSiteSettings.setOnClickListener(v -> showSiteSettings());
+        // v1.4.37-beta9 (T1): btnReload's click law moved up to its
+        // findViewById block (right of the capsule) — one wiring, one place
+        if (btnMore != null)
+            btnMore.setOnClickListener(v -> showMainMenu());
         btnBack.setOnClickListener(v -> goBack());
         btnForward.setOnClickListener(v -> {
             Tab t = activeTab();
@@ -2143,8 +2796,24 @@ public class BrowserActivity extends AppCompatActivity {
                 com.bolt.browser.util.HistoryNav.step(BrowserActivity.this, t.web, 1);
         });
         btnHome.setOnClickListener(v -> goHome());
-        btnTabs.setOnClickListener(v -> openTabsView());
-        btnMenu.setOnClickListener(v -> Ui.launchSatellite(this, SettingsHomeActivity.class));
+        // v1.4.37-beta7 (P2) — the 3-BAR QUICK SETTINGS TRIGGER (the
+        // thumb-zone law): tap opens the quick settings door, long-press
+        // rides the remappable "bars" quick-action slot.
+        if (btnSurface != null) {
+            // v1.4.37-beta11 (P1) — THE QUICK SETTINGS DOOR: the 3-bar
+            // trigger opens the ONE quick settings sheet (the half-screen
+            // tile grid + the fixed dock); All settings is one row deeper.
+            btnSurface.setOnClickListener(v -> {
+                com.bolt.browser.util.Ui.tap(v);
+                showQuickSettings();
+            });
+        }
+        if (btnSurface != null) btnSurface.setOnLongClickListener(v -> quickPress("bars", v));
+        if (btnTabs != null) btnTabs.setOnClickListener(v -> openTabsView());
+        // v1.4.37-beta11 (P2): the hub's last door RETIRED with the sheet
+        // merge (the dead btnMenu path — the settings hub class is gone;
+        // the deep tree owns search + every destination: One Element =
+        // One Place).
         tvUrl.setOnClickListener(v -> showOmnibox());
         fabMedia.setOnClickListener(v -> showMediaSheet());
         setupFabDrag();
@@ -2154,17 +2823,20 @@ public class BrowserActivity extends AppCompatActivity {
             return true;
         });
 
-        // v1.3.37 — LONG-PRESS QUICK ACTIONS on every toolbar button (the
-        // reload button's old fixed hard-reload long-press is now just its
-        // DEFAULT: remappable in Appearance → Interaction). Each press
-        // haptic-ticks then dispatches the configured code.
-        btnReload.setOnLongClickListener(v -> quickPress("reload", v));
-        btnMore.setOnLongClickListener(v -> quickPress("more", v));
+        // v1.3.37 — LONG-PRESS QUICK ACTIONS on every toolbar button.
+        // v1.4.37-beta6 (WIP 7 P2): the retired buttons keep their remap
+        // doors null-safe; the vocabulary's merged "overflow" slot is the
+        // capsule overflow's own (QuickActions.BUTTONS carries the law).
+        // v1.4.37-beta9 (T1): the top-bar reload button's long-press is
+        // HARD RELOAD directly (hardReload() at its own wiring — the
+        // remap-"reload" door rode the retired bottom-bar button).
+        if (btnMore != null) btnMore.setOnLongClickListener(v -> quickPress("more", v));
         btnBack.setOnLongClickListener(v -> quickPress("back", v));
         btnForward.setOnLongClickListener(v -> quickPress("forward", v));
         btnHome.setOnLongClickListener(v -> quickPress("home", v));
-        btnTabs.setOnLongClickListener(v -> quickPress("tabs", v));
-        btnMenu.setOnLongClickListener(v -> quickPress("menu", v));
+        if (btnTabs != null) btnTabs.setOnLongClickListener(v -> quickPress("tabs", v));
+        if (btnMenu != null) btnMenu.setOnLongClickListener(v -> quickPress("menu", v));
+        if (btnSurface != null) btnSurface.setOnLongClickListener(v -> quickPress("bars", v));
 
         btnFindPrev.setOnClickListener(v -> {
             Tab t = activeTab();
@@ -2246,6 +2918,8 @@ public class BrowserActivity extends AppCompatActivity {
             // nav row at the top, URL row docked at the bottom, and the
             // v1.3.40 download shelf directly ABOVE the bottom-docked row
             // (it hugs the bottom edge in both layouts)
+            // v1.4.37-beta8 (P1): the bottom tab strip is retired — the
+            // flip carries just the three chrome pieces again
             chrome.addView(bb, 0);
             if (shelf != null) chrome.addView(shelf, 2);
             chrome.addView(tg, shelf != null ? 3 : 2);
@@ -2444,13 +3118,97 @@ public class BrowserActivity extends AppCompatActivity {
      *  the same property the floating chrome relies on). Dragging inward from
      *  the left edge = BACK, from the right = FORWARD, with a floating arrow
      *  indicator that grows with the drag (the Opera/Samsung feel). */
+
+    /** v1.4.37-beta4 (P3) — the gesture prefs' live-apply watcher (the
+     *  registry is the Prefs singleton's; the browser's registration
+     *  rides onCreate/onDestroy). */
+    private final com.bolt.browser.util.Prefs.OnPrefChange gesturePrefWatcher =
+            (k, v) -> applyGesturePrefLive(k, v);
+
+    /** the LIVE APPLY for one gesture pref flip — structural legs only
+     *  (the arm decisions read the pref live per event); never a
+     *  recreate. Diag: "gesture prefs apply=live key= value=". */
+    private void applyGesturePrefLive(String k, Object v) {
+        try {
+            switch (k) {
+                case "edgeNav":
+                    applyEdgeNavLive(v instanceof Boolean && (Boolean) v);
+                    break;
+                case "pullToRefresh":
+                case "ptrPullDp":
+                    if (flContent instanceof MediaAwareContent) {
+                        MediaAwareContent mac = (MediaAwareContent) flContent;
+                        mac.setPullEnabled(prefs.pullToRefresh());
+                        mac.setPullTriggerPx(Fx.dp(this, prefs.i("ptrPullDp", 76)));
+                    }
+                    break;
+                default:
+                    return;   // other keys: no structural leg (the live
+                              // readers — toolbarSwipe/hideBarsScroll —
+                              // already obey per event)
+            }
+            try {
+                com.bolt.browser.util.Diag.log(this, "gesture prefs apply=live key="
+                        + k + " value=" + v);
+                statAdd("prefLive", 1);   // v1.4.37-beta4 (P10)
+            } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta4 (P3) — THE EDGE TOGGLE'S LIVE APPLY. ON: the overlay
+     *  is created (or re-attached) and the exclusion rects re-applied —
+     *  the very next edge drag arms. OFF: the overlay is removed, its
+     *  exclusion rects CLEARED (a dead overlay must never keep owning
+     *  the system edge — the beta3 corpse: rects applied while ON were
+     *  never cleared), any live peek resets home. */
+    protected void applyEdgeNavLive(boolean on) {
+        try {
+            if (on) {
+                if (edgeNavView == null || edgeNavView.getParent() != flRoot) {
+                    setupEdgeSwipe();
+                }
+                applySystemGestureExclusion();
+            } else {
+                clearEdgeExclusion();
+                if (edgeNavTracking) {
+                    edgeNavTracking = false;
+                    resetPageLayer(edgeLayer);
+                }
+                hideEdgeIndicator();
+                if (edgeNavView != null && edgeNavView.getParent() == flRoot) {
+                    flRoot.removeView(edgeNavView);
+                }
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta4 (P3) — release the edge bands' exclusion request
+     *  (the OFF flip's half; applySystemGestureExclusion early-returns
+     *  on OFF so this is the explicit clear). v1.4.37-beta16 (P5): the
+     *  idempotence signature RESETS here too, so a later re-enable
+     *  re-applies (a stale signature would swallow the fresh request). */
+    protected void clearEdgeExclusion() {
+        try {
+            edgeNavLastW = edgeNavLastH = edgeNavLastBand = -1;
+            if (edgeNavView != null
+                    && android.os.Build.VERSION.SDK_INT >= 29) {
+                edgeNavView.setSystemGestureExclusionRects(
+                        java.util.Collections.emptyList());
+            }
+            try {
+                com.bolt.browser.util.Diag.log(this,
+                        "edgeNav excl=0 door=none reason=pref-off");
+            } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {}
+    }
+
     protected void setupEdgeSwipe() {
         try {
             if (!prefs.edgeNav() || flRoot == null) return;
             if (edgeNavView != null && edgeNavView.getParent() == flRoot) return;
             edgeNavView = new View(this) {
                 private float downX, downY;
-                private boolean tracking, horizontal;
+                private boolean tracking, horizontal, leftEdge;
                 @Override
                 public boolean onTouchEvent(android.view.MotionEvent e) {
                     int edge = Fx.dp(getContext(), 22);
@@ -2458,9 +3216,65 @@ public class BrowserActivity extends AppCompatActivity {
                         case android.view.MotionEvent.ACTION_DOWN:
                             downX = e.getX();
                             downY = e.getY();
+                            // v1.4.37 wip5 (P2) — THE DOWN-LEVEL DIAG: EVERY
+                            // DOWN the overlay receives names itself (side/
+                            // x/band/w/h) — the field tells a system-owned
+                            // edge (no down= line at all) from a band-math
+                            // miss (down=1 side=none x=<px>) instantly
+                            try {
+                                // v1.4.37-beta30 (P10b) — THE DOWN-LINE
+                                // DIET: the line fired on EVERY tap (the
+                                // field log carried dozens of center-tap
+                                // side=none lines — pure churn that fed
+                                // the 64-line diag flush on the gesture
+                                // path). It now logs ONLY the in-band
+                                // downs (side=left/right) — the line's
+                                // real job was telling a system-owned
+                                // edge from a band-miss, and a center tap
+                                // never answers that question.
+                                int edgeD = Fx.dp(getContext(), 22);
+                                String side = downX <= edgeD ? "left"
+                                        : downX >= getWidth() - edgeD ? "right" : null;
+                                if (side != null) {
+                                    com.bolt.browser.util.Diag.log(getContext(),
+                                            "edgeNav down=1 side=" + side
+                                                    + " x=" + (int) downX
+                                                    + " band=" + edgeD
+                                                    + " w=" + getWidth()
+                                                    + " h=" + getHeight());
+                                }
+                            } catch (Throwable ignored) {}
                             // only the two screen edges belong to us
                             tracking = downX <= edge || downX >= getWidth() - edge;
+                            if (tracking) {
+                                leftEdge = downX <= edge;
+                                // v1.4.37-beta2 (P5) — THE HIT-TEST-BEFORE-
+                                // ARMING LAW: a text selection's ActionMode
+                                // owns the long-press — the band never steals it.
+                                Tab ct = activeTab();
+                                // the P6 flag (BoltWeb.actionModeActive) is
+                                // the same selection-owned signal
+                                if (ct != null && ct.web instanceof BoltWeb
+                                        && ((BoltWeb) ct.web).actionModeActive) {
+                                    tracking = false;
+                                }
+                            }
                             horizontal = false;
+                            // v1.4.37-beta3 (P3) — THE DOOR DIAG: a received
+                            // DOWN names the door — the exclusions worked and
+                            // BOLT owns this edge (a system-owned edge never
+                            // delivers a DOWN at all — the field reads the
+                            // absence + the excl= row to tell the doors apart)
+                            if (tracking) {
+                                edgeNavTracking = true;
+                                frameSamplerArm();   // v1.4.37-beta4 (P10) — per-gesture sampler
+                                statAdd("edgeArms", 1);   // v1.4.37-beta4 (P10)
+                                try {
+                                    com.bolt.browser.util.Diag.log(getContext(),
+                                            "edgeNav arm=1 door=bolt side="
+                                                    + (leftEdge ? "left" : "right"));
+                                } catch (Throwable ignored) {}
+                            }
                             return tracking;
                         case android.view.MotionEvent.ACTION_MOVE:
                             if (!tracking) return false;
@@ -2469,16 +3283,50 @@ public class BrowserActivity extends AppCompatActivity {
                                     && Math.abs(dx) > Math.abs(dy) * 1.5f) {
                                 horizontal = true;
                             }
-                            if (horizontal) showEdgeIndicator(downX <= edge, dx);
+                            if (horizontal) {
+                                // v1.4.37-beta2 (P5) — THE PAGE PEEK: the
+                                // current page translates (parallax 0.6x,
+                                // rubber-band at a dead edge) over the dimmed
+                                // reveal + the growing arrow (EdgeNav's law:
+                                // a history step's destination has no cheap
+                                // snapshot — the peek is translate-and-reveal,
+                                // never a faked render).
+                                edgeSlide(dx);
+                                showEdgeIndicator(leftEdge, dx);
+                            }
                             return true;
                         case android.view.MotionEvent.ACTION_UP:
                         case android.view.MotionEvent.ACTION_CANCEL:
                             if (tracking && horizontal) {
                                 float dx2 = e.getX() - downX;
-                                if (Math.abs(dx2) > Fx.dp(getContext(), 48)) {
-                                    if (downX <= edge && dx2 > 0) goBack();
-                                    else if (downX >= getWidth() - edge && dx2 < 0) {
-                                        Tab t = activeTab();
+                                int d = com.bolt.browser.util.EdgeNav.decide(
+                                        leftEdge, dx2, e.getY() - downY, 0f,
+                                        Fx.dp(getContext(), 48),
+                                        Fx.dp(getContext(), 40));
+                                boolean go = d == com.bolt.browser.util.EdgeNav.BACK
+                                        || d == com.bolt.browser.util.EdgeNav.FORWARD;
+                                if (go) {
+                                    try { flRoot.performHapticFeedback(
+                                            android.view.HapticFeedbackConstants.KEYBOARD_TAP); }
+                                    catch (Throwable ignored) {}
+                                }
+                                edgeSpringBack(go);
+                                // v1.4.37-beta4 (P3) — the commit diag
+                                // v1.4.37-beta4 (P10) — the session counters
+                                statAdd(go ? (d == com.bolt.browser.util.EdgeNav.BACK
+                                        ? "edgeCommitBack" : "edgeCommitForward")
+                                        : "edgeCancel", 1);
+                                try {
+                                    com.bolt.browser.util.Diag.log(getContext(),
+                                            "edgeNav commit=" + (go ? (d ==
+                                                    com.bolt.browser.util.EdgeNav.BACK
+                                                    ? "back" : "forward") : "cancel"));
+                                } catch (Throwable ignored) {}
+                                if (go) {
+                                    Tab t = activeTab();
+                                    if (leftEdge && dx2 > 0) {
+                                        goBack();   // the P9 spawned-child law rides inside
+                                    } else if (!leftEdge && dx2 < 0) {
                                         if (t != null && t.web != null && t.web.canGoForward())
                                             com.bolt.browser.util.HistoryNav.step(
                                                     BrowserActivity.this, t.web, 1);
@@ -2486,6 +3334,7 @@ public class BrowserActivity extends AppCompatActivity {
                                 }
                             }
                             tracking = false;
+                            edgeNavTracking = false;
                             horizontal = false;
                             hideEdgeIndicator();
                             return tracking;
@@ -2499,6 +3348,88 @@ public class BrowserActivity extends AppCompatActivity {
             // page keeps every non-edge touch
             int idx = flRoot.indexOfChild(flContent) + 1;
             flRoot.addView(edgeNavView, idx, new FrameLayout.LayoutParams(-1, -1));
+            // v1.4.37-beta3 (P3) — THE SYSTEM-GESTURE EXCLUSION LAW: on API
+            // 29+ gesture navigation the SYSTEM owns the edge zones before
+            // the activity's dispatch — ColorOS consumed the horizontal edge
+            // drag and the overlay never saw a DOWN (the field's
+            // "indistinguishable from system back"). The two edge bands now
+            // request exclusion (each within the OS's 200 dp cap),
+            // re-applied on every layout pass (orientation + dock flips
+            // relayout — the listener covers both).
+            applySystemGestureExclusion();
+            edgeNavView.addOnLayoutChangeListener(
+                    (v, l, t2, r, b, ol, ot, or2, ob) -> applySystemGestureExclusion());
+            // v1.4.37 wip5 (P2) — THE RECLAIM BELT: insets changes (the
+            // IME, the system-bar changes) can reset an OEM's honored
+            // exclusion state — the request re-applies on every insets
+            // pass too
+            try {
+                edgeNavView.setOnApplyWindowInsetsListener((v, ins) -> {
+                    applySystemGestureExclusion();
+                    return ins;
+                });
+            } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {}
+    }
+
+    protected boolean edgeNavTracking;
+
+    /** the exclusion request for both edge bands (EdgeExclusion's law:
+     *  the shipped 22 dp band, clamped to the OS cap; two rects on a
+     *  laid-out view; the diag names what was REQUESTED so the field can
+     *  tell a bolt-owned edge from a system-owned one).
+     *  v1.4.37-beta16 (P5) — THE IDEMPOTENCE GUARD: this rides EVERY
+     *  layout pass, EVERY insets pass, every focus gain and every tab
+     *  switch — and the field diag showed it firing every 1-2 s with the
+     *  IDENTICAL rects (the scroll-time glass passes relayout the root).
+     *  The guard: the (width, height, band) signature of the LAST applied
+     *  request is remembered; an unchanged signature is a full no-op —
+     *  no setSystemGestureExclusionRects, no diag line. The line logs
+     *  only when the applied state genuinely CHANGES (first apply, a
+     *  resize/rotation, a pref flip) — the evidence channel keeps its
+     *  meaning and the window manager stops eating a redundant IPC per
+     *  layout pass. */
+    private int edgeNavLastW = -1, edgeNavLastH = -1, edgeNavLastBand = -1;
+
+    protected void applySystemGestureExclusion() {
+        try {
+            if (edgeNavView == null || !prefs.edgeNav()) return;
+            if (android.os.Build.VERSION.SDK_INT < 29) {
+                try {
+                    com.bolt.browser.util.Diag.log(this,
+                            "edgeNav excl=0 door=system reason=api"
+                                    + " api=" + android.os.Build.VERSION.SDK_INT);
+                } catch (Throwable ignored) {}
+                return;
+            }
+            int w = edgeNavView.getWidth(), h = edgeNavView.getHeight();
+            float dens = getResources().getDisplayMetrics().density;
+            int cap = (int) (com.bolt.browser.util.EdgeExclusion.OS_CAP_DP * dens);
+            int band = com.bolt.browser.util.EdgeExclusion.bandPx(dens, cap);
+            // THE IDEMPOTENCE GUARD — the identical request is a no-op
+            if (w == edgeNavLastW && h == edgeNavLastH && band == edgeNavLastBand) {
+                return;
+            }
+            edgeNavLastW = w;
+            edgeNavLastH = h;
+            edgeNavLastBand = band;
+            java.util.List<int[]> bands =
+                    com.bolt.browser.util.EdgeExclusion.rects(w, h, band, cap);
+            java.util.List<android.graphics.Rect> rects = new ArrayList<>();
+            for (int[] b : bands) rects.add(new android.graphics.Rect(b[0], b[1], b[2], b[3]));
+            edgeNavView.setSystemGestureExclusionRects(rects);
+            try {
+                // v1.4.37 wip5 (P2) — the applied rect COORDS ride the line
+                // (the field reads the honored zone, not just the count)
+                StringBuilder rs = new StringBuilder();
+                for (int[] b : bands) rs.append("[").append(b[0]).append(",")
+                        .append(b[1]).append(",").append(b[2]).append(",")
+                        .append(b[3]).append("]");
+                com.bolt.browser.util.Diag.log(this, "edgeNav excl="
+                        + rects.size() + " band=" + band + " cap=" + cap
+                        + " rects=" + rs
+                        + " door=" + (rects.isEmpty() ? "system" : "bolt"));
+            } catch (Throwable ignored) {}
         } catch (Throwable ignored) {}
     }
 
@@ -2547,6 +3478,85 @@ public class BrowserActivity extends AppCompatActivity {
         } catch (Throwable ignored) {}
     }
 
+    // ---------------------------------------------- v1.4.37-beta2 (P5) THE EDGE PEEK
+
+    /** the dimmed reveal beneath the translating page (created lazily). */
+    protected View edgeBackdrop;
+
+    /** the page the edge drag translates (the same slideLayer law as P4). */
+    private View edgeLayer;
+
+    /** v1.4.37-beta2 (P5) — the drag frame: the current page translates at
+     *  EdgeNav's parallax factor (0.6x, rubber-band when the history side
+     *  is dead) while the dimmed backdrop + the arrow name the destination.
+     *  The WebView never re-renders mid-gesture (a pure view transform). */
+    protected void edgeSlide(float dx) {
+        try {
+            if (edgeLayer == null) edgeLayer = slideLayer();
+            View layer = edgeLayer;
+            if (layer == null) return;
+            Tab t = activeTab();
+            boolean deadSide = leftEdgeDead(t, dx);
+            float eff = deadSide ? dx * 0.25f
+                    : (float) com.bolt.browser.util.EdgeNav.contentFactor(dx,
+                            flRoot.getWidth());
+            // v1.4.37-beta3 (P1) — the edge peek routes through the ONE
+            // owner (the second unowned writer is gone)
+            setPageTranslation(layer, eff);
+            if (edgeBackdrop == null) {
+                edgeBackdrop = new View(this);
+                edgeBackdrop.setBackgroundColor(0x66000000);
+                edgeBackdrop.setClickable(false);
+                edgeBackdrop.setFocusable(false);
+                // BEHIND the page (the vacated space reveals it as the page
+                // translates; the page itself is drawn above it)
+                flContent.addView(edgeBackdrop, 0,
+                        new FrameLayout.LayoutParams(-1, -1));
+            }
+            edgeBackdrop.setVisibility(View.VISIBLE);
+            edgeBackdrop.setAlpha((float) com.bolt.browser.util.EdgeNav
+                    .fraction(dx, flRoot.getWidth()));
+        } catch (Throwable ignored) {}
+    }
+
+    /** the release: a commit resets the transform (the history step paints
+     *  the destination into the SAME view); anything else springs the page
+     *  home. */
+    protected void edgeSpringBack(boolean committed) {
+        try {
+            if (edgeLayer != null) {
+                // v1.4.37-beta3 (P1) — the settle rides the one owner (the
+                // 100 ms commit settle / the 160 ms spring-back; both reset
+                // on end AND cancel, and a detached view resets directly)
+                settlePageLayer(edgeLayer, com.bolt.browser.util.Motion.ms(this,
+                            committed ? 100L : 160L),
+                        "idx=-");
+            }
+            edgeLayer = null;
+            if (edgeBackdrop != null) {
+                final View bd = edgeBackdrop;
+                edgeBackdrop = null;
+                bd.animate().alpha(0f).setDuration(160L)
+                        .withEndAction(() -> {
+                            try {
+                                if (bd.getParent() instanceof ViewGroup)
+                                    ((ViewGroup) bd.getParent()).removeView(bd);
+                            } catch (Throwable ignored) {}
+                        }).start();
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /** is the dragged side a dead history edge (no back / no forward)? */
+    private boolean leftEdgeDead(Tab t, float dx) {
+        try {
+            if (t == null || t.web == null) return true;
+            return dx > 0 ? !t.web.canGoBack() : !t.web.canGoForward();
+        } catch (Throwable ignored) {
+            return true;
+        }
+    }
+
     // ------------------------------------------------------------ v1.3.37 toolbar swipe → switch tabs
 
     /**
@@ -2571,6 +3581,11 @@ public class BrowserActivity extends AppCompatActivity {
     private float tswipeDownX, tswipeDownY;
     private boolean tswipeArmed, tswipeHorizontal, tswipeOnTopBar;
     private TextView tswipePill;
+
+    /** v1.4.37-beta2 (P4) — the release velocity + the slide state. */
+    private android.view.VelocityTracker tswipeVT;
+    private ImageView tswipePeek;
+    private View tswipeLayer;
 
     /** v1.3.51 — THE TOOLBAR RETURN GUARANTEE (field: "while scrolling,
      *  toolbars disappear but refuse to appear back when scrolling back up;
@@ -2602,6 +3617,13 @@ public class BrowserActivity extends AppCompatActivity {
                 if (tswipeArmed) {
                     tswipeDownX = e.getX();
                     tswipeDownY = e.getY();
+                    // v1.4.37-beta2 (P4) — the release velocity tracker
+                    try {
+                        if (tswipeVT != null) tswipeVT.recycle();
+                    } catch (Throwable ignored) {}
+                    tswipeVT = android.view.VelocityTracker.obtain();
+                    frameSamplerArm();   // v1.4.37-beta4 (P10) — per-gesture sampler
+                    tswipeVT.addMovement(e);
                 }
             } else if (act == android.view.MotionEvent.ACTION_MOVE && scrollShowArmed) {
                 // 24dp of deliberate downward finger travel = a scroll up.
@@ -2611,8 +3633,7 @@ public class BrowserActivity extends AppCompatActivity {
                 // while it is open (its chips scroll horizontally anyway).
                 if (e.getY() - scrollShowDownY > Fx.dp(this, 24)) {
                     scrollShowArmed = false;
-                    if (quickPanel == null || quickPanel.getVisibility() != View.VISIBLE)
-                        showBarsNow(true);
+                    showBarsNow(true);
                 }
                 if (barsShown) scrollShowArmed = false;
             }
@@ -2622,15 +3643,50 @@ public class BrowserActivity extends AppCompatActivity {
             if (tswipeHorizontal) {
                 // the gesture is ours until the finger lifts
                 if (act == android.view.MotionEvent.ACTION_MOVE) {
-                    showTabSwipePill(e.getX() - tswipeDownX);
+                    float dx = e.getX() - tswipeDownX;
+                    // v1.4.37-beta2 (P4) — THE PAGE-LAYER SLIDE (Via/Firefox
+                    // parity): the content translates with the finger, the
+                    // target's snapshot peeks from the opposite edge, the
+                    // pill still names the target. SwipeNav (PURE) carries
+                    // the decision law; the commit rides the P3 surface law.
+                    if (tswipeVT != null) tswipeVT.addMovement(e);
+                    slideTabLayer(dx);
+                    showTabSwipePill(dx);
+                    // v1.4.37-beta6 (WIP 6 P2) — THE CAPSULE SCRUB: the pill
+                    // follows the drag at the spec's 0.28 factor, clamped to
+                    // ±120dp of raw travel — the pill itself reads as alive
+                    // while the page slides underneath.
+                    if (urlPill != null && com.bolt.browser.util.Volt.isVolt(this)) {
+                        float clamp = Fx.dp(this, 120);
+                        float f = dx * 0.28f;
+                        if (f > clamp) f = clamp;
+                        if (f < -clamp) f = -clamp;
+                        urlPill.setTranslationX(f);
+                    }
                     return true;
                 } else {
                     float dx = e.getX() - tswipeDownX;
+                    float vx = 0f;
+                    try {
+                        if (tswipeVT != null) {
+                            tswipeVT.addMovement(e);
+                            tswipeVT.computeCurrentVelocity(1000);
+                            vx = tswipeVT.getXVelocity();
+                        }
+                    } catch (Throwable ignored) {}
+                    int d = com.bolt.browser.util.SwipeNav.decide(dx,
+                            e.getY() - tswipeDownY, vx, Fx.dp(this, 56),
+                            Fx.dp(this, 40));
                     if (act == android.view.MotionEvent.ACTION_UP
-                            && Math.abs(dx) > Fx.dp(this, 56)) {
+                            && (d == com.bolt.browser.util.SwipeNav.NEXT
+                            || d == com.bolt.browser.util.SwipeNav.PREV)) {
                         int target = tabSwipeTarget(dx);
                         if (target >= 0 && target != tm.active) {
-                            com.bolt.browser.util.Ui.tap(flRoot);
+                            // v1.4.37-beta2 (P4) — THE HAPTIC TICK (the
+                            // commit's tactile confirmation)
+                            try { flRoot.performHapticFeedback(
+                                    android.view.HapticFeedbackConstants.KEYBOARD_TAP); }
+                            catch (Throwable ignored) {}
                             // v1.3.96 — THE DISPATCH LAW (same class as the
                             // home-drag crash): showTab swaps the tab's view
                             // tree, and this runs INSIDE the UP dispatch.
@@ -2645,10 +3701,24 @@ public class BrowserActivity extends AppCompatActivity {
                                         showTab(swTarget, true);   // viaSwipe — no re-stamp
                                 } catch (Throwable ignored) {}
                             });
+                            hideTabSwipePill();
+                            endTabSlide(true);
+                            releaseCapsuleScrub();
+                            // v1.4.37-beta3 (P1) — the commit diag (the
+                            // settle=ok row: the old layer was reset before
+                            // the hand-off; the watchdog holds the rest)
+                            logSwipeCommit("idx=" + swTarget, "ok");
+                            tswipeArmed = tswipeHorizontal = false;
+                            releaseTswipeVT();
+                            return true;
                         }
                     }
+                    // spring back (under threshold, vertical slop, or an edge)
+                    springBackTabLayer();
                     hideTabSwipePill();
+                    releaseCapsuleScrub();
                     tswipeArmed = tswipeHorizontal = false;
+                    releaseTswipeVT();
                     return true;
                 }
             } else if (tswipeArmed && act == android.view.MotionEvent.ACTION_MOVE) {
@@ -2665,12 +3735,21 @@ public class BrowserActivity extends AppCompatActivity {
                         super.dispatchTouchEvent(c);
                         c.recycle();
                     } catch (Throwable ignored) {}
+                    slideTabLayer(dx);
                     showTabSwipePill(dx);
                     return true;
+                }
+                // v1.4.37-beta2 (P4) — THE VERTICAL SLOP: the page's own
+                // scroll wins (SwipeNav's 1.2:1 law) — the arm disarms, the
+                // child keeps its gesture.
+                if (com.bolt.browser.util.SwipeNav.isVertical(dx, dy, Fx.dp(this, 40))) {
+                    tswipeArmed = false;
+                    releaseTswipeVT();
                 }
             } else if (act == android.view.MotionEvent.ACTION_UP
                     || act == android.view.MotionEvent.ACTION_CANCEL) {
                 tswipeArmed = false;              // never armed across gestures
+                releaseTswipeVT();
             }
         } catch (Throwable ignored) {}
         return super.dispatchTouchEvent(e);
@@ -2891,12 +3970,395 @@ public class BrowserActivity extends AppCompatActivity {
     private void hideTabSwipePill() {
         try {
             if (tswipePill != null) {
-                tswipePill.animate().alpha(0f).setDuration(140)
-                        .withEndAction(() -> { try {
-                            tswipePill.setVisibility(View.INVISIBLE);
-                        } catch (Throwable ignored) {} }).start();
+                // v1.4.37-beta8 (P3): the Motion tier owns the pill's fade
+                // (Off hides it at once — the pill never depends on motion)
+                long pillMs = com.bolt.browser.util.Motion.ms(this, 140L);
+                if (pillMs <= 0L) {
+                    tswipePill.animate().cancel();
+                    tswipePill.setAlpha(0f);
+                    tswipePill.setVisibility(View.INVISIBLE);
+                } else {
+                    tswipePill.animate().alpha(0f).setDuration(pillMs)
+                            .withEndAction(() -> { try {
+                                tswipePill.setVisibility(View.INVISIBLE);
+                            } catch (Throwable ignored) {} }).start();
+                }
             }
         } catch (Throwable ignored) {}
+    }
+
+    /**
+     * v1.4.37-beta6 (WIP 6 P2) — THE CAPSULE SCRUB RELEASE: the pill
+     * springs home on the snappy spring (0.65 / 1500, the spec's gesture
+     * physics) after a toolbar-swipe commit OR an under-threshold drop.
+     * No-op on the other skins (the scrub never displaced them).
+     */
+    private void releaseCapsuleScrub() {
+        try {
+            if (urlPill == null) return;
+            final float from = urlPill.getTranslationX();
+            if (Math.abs(from) < 0.5f) return;
+            com.bolt.browser.util.VoltSprings.animate(from, 0f,
+                    com.bolt.browser.util.VoltSprings.DAMP_SNAPPY,
+                    com.bolt.browser.util.VoltSprings.STIFF_SNAPPY,
+                    v -> { try { urlPill.setTranslationX(v); } catch (Throwable ignored) {} },
+                    null);
+        } catch (Throwable ignored) {}
+    }
+
+    // ---------------------------------------------- v1.4.37-beta2 (P4) THE PAGE-LAYER SLIDE
+
+    /** the content layer the slide translates (the shown web, or home). */
+    private View slideLayer() {
+        try {
+            Tab cur = shownTabRef != null ? shownTabRef : activeTab();
+            if (cur != null && cur.web != null && !cur.isHome
+                    && cur.web.getParent() == flContent) return cur.web;
+            if (homeView != null && homeView.getParent() == flContent) return homeView;
+        } catch (Throwable ignored) {}
+        return null;
+    }
+
+    // --------------------------------------- v1.4.37-beta3 (P1) THE ONE OWNER
+    //
+    // The field corpse: a swipe commit left the page layer part-translated
+    // with a black remainder "until manually dragged back". The commit path
+    // nulls its layer reference and relies on detachment — but
+    // Tab.buildWeb returns the SAME WebView instance on the tab's next
+    // show (Tab.java:331) and homeView is a singleton, so the re-attached
+    // view reappears with the last drag offset still applied. TWO unowned
+    // writers (the toolbar slide + the edge peek) made it worse: a settle
+    // animation cancelled by a detach, or a new drag's direct
+    // setTranslationX fighting a live ViewPropertyAnimator, left the
+    // offset wherever the fight ended.
+    //
+    // THE LAW: every page-layer transform write routes through
+    // setPageTranslation (the ONE owner); every attach/park/trim path
+    // resets through resetPageLayer (idempotent — sub-half-pixel offsets
+    // are a settle in progress, not a corpse); settles animate ONLY an
+    // attached view and reset on BOTH onAnimationEnd and
+    // onAnimationCancel; and a watchdog snaps any stale offset home when
+    // no gesture has been live for >=300 ms (SlideReset's law).
+
+    /** the ONE owner: every page-layer translation write goes through
+     *  here (the toolbar slide, the edge peek — no second writer). */
+    private void setPageTranslation(View layer, float tx) {
+        if (layer == null) return;
+        try { layer.setTranslationX(tx); } catch (Throwable ignored) {}
+        armSlideWatchdog();
+    }
+
+    /** the idempotent reset every attach/park/trim path rides. */
+    private void resetPageLayer(View layer) {
+        if (layer == null) return;
+        try {
+            layer.animate().cancel();
+            layer.setTranslationX(0f);
+            layer.setAlpha(1f);
+        } catch (Throwable ignored) {}
+    }
+
+    /** the settle: an attached view animates home (end+cancel both
+     *  reset); a detached view resets directly — an animation on a
+     *  detached tree is the corpse's second face. */
+    private void settlePageLayer(View layer, long ms, String door) {
+        if (layer == null) return;
+        try {
+            // v1.4.37-beta8 (P3): the Motion tier owns the settle duration —
+            // the Off tier (ms == 0) snaps the layer home with no animation
+            if (ms <= 0L || layer.getParent() == null
+                    || !com.bolt.browser.util.SlideReset.animateAllowed(layer.getParent() != null)) {
+                resetPageLayer(layer);
+                logSwipeCommit(door, "cancel");
+                return;
+            }
+            layer.animate().translationX(0f).setDuration(ms)
+                    .setInterpolator(new android.view.animation.DecelerateInterpolator())
+                    .setListener(new android.animation.Animator.AnimatorListener() {
+                        @Override public void onAnimationStart(android.animation.Animator a) {}
+                        @Override public void onAnimationEnd(android.animation.Animator a) {
+                            resetPageLayer(layer);   // BOTH end and cancel reset
+                        }
+                        @Override public void onAnimationCancel(android.animation.Animator a) {
+                            resetPageLayer(layer);
+                        }
+                        @Override public void onAnimationRepeat(android.animation.Animator a) {}
+                    })
+                    .start();
+        } catch (Throwable t) {
+            resetPageLayer(layer);
+        }
+    }
+
+    private void logSwipeCommit(String door, String settle) {
+        try {
+            com.bolt.browser.util.Diag.log(this, "swipe commit " + door
+                    + " settle=" + settle);
+            // v1.4.37-beta4 (P10) — the session counters
+            if ("watchdog".equals(settle)) statAdd("swipeCommitWatchdog", 1);
+            else statAdd("swipeCommit" + settle, 1);
+        } catch (Throwable ignored) {}
+    }
+
+    // ---------------- v1.4.37-beta4 (P10) THE SESSION SUMMARY ----------------
+    //
+    // The future-round instrument: one line at onStop — a 15-minute field
+    // dump is SELF-DESCRIBING (every feel-bug diagnosable from the summary
+    // alone). Privacy-safe by construction: the keys are fixed, the values
+    // are counts (hosts ride only in the per-event lines, base domains).
+
+    /** the process-lifetime counts (LinkedHashMap — the line's shape is
+     *  stable). */
+    private final java.util.LinkedHashMap<String, Long> sessionStats =
+            new java.util.LinkedHashMap<>();
+
+    private void statAdd(String k, long v) {
+        try {
+            Long cur = sessionStats.get(k);
+            sessionStats.put(k, (cur == null ? 0L : cur) + v);
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta36 (P7) — the MAX twin (the slowest stage tracker): the
+     *  session summary's slowestNavStage evidence — max, not sum. */
+    private void statMax(String k, long v) {
+        try {
+            Long cur = sessionStats.get(k);
+            if (cur == null || v > cur) sessionStats.put(k, v);
+        } catch (Throwable ignored) {}
+    }
+
+    /** the gesture frame-time samples (the Choreographer sampler; the
+     *  percentiles compute off-main at summary time). v1.4.37-beta4
+     *  (2026-12-02, the suite corpse): the sampler armed WHILE RESUMED —
+     *  a standing per-frame callback re-posts itself forever and under
+     *  Robolectric the frame loop never idles (activity setup pumped
+     *  doFrame in a tight storm — BackdropStaleTest hung). THE LAW IS
+     *  THE SPEC: the sampler arms at a GESTURE START (edge/tswipe/ptr)
+     *  and the callback re-posts only while a gesture is live; between
+     *  gestures nothing is posted and nothing is recorded. */
+    private final java.util.concurrent.ConcurrentLinkedQueue<Integer>
+            frameSamples = new java.util.concurrent.ConcurrentLinkedQueue<>();
+    private volatile boolean frameSamplingOn = false;
+    private long lastFrameAtMs = 0;
+
+    /** arm the sampler at a gesture start (idempotent — Choreographer
+     *  runs a callback once per post; the flag guards double-arms). */
+    private void frameSamplerArm() {
+        try {
+            if (frameSamplingOn) return;
+            frameSamplingOn = true;
+            lastFrameAtMs = 0;
+            android.view.Choreographer.getInstance().postFrameCallback(frameCallback);
+        } catch (Throwable ignored) {}
+    }
+
+    private void frameSamplerDisarm() {
+        try {
+            frameSamplingOn = false;
+            android.view.Choreographer.getInstance()
+                    .removeFrameCallback(frameCallback);
+        } catch (Throwable ignored) {}
+    }
+
+    private final android.view.Choreographer.FrameCallback frameCallback =
+            new android.view.Choreographer.FrameCallback() {
+        @Override public void doFrame(long frameTimeNanos) {
+            try {
+                long now = frameTimeNanos / 1000000L;
+                boolean live = edgeNavTracking || tswipeArmed
+                        || (flContent instanceof MediaAwareContent
+                                && ((MediaAwareContent) flContent).isPtrTracking());
+                if (lastFrameAtMs > 0) {
+                    long delta = now - lastFrameAtMs;
+                    if (live && delta > 0 && delta < 200
+                            && frameSamples.size() < 512) {
+                        frameSamples.offer((int) delta);
+                    }
+                }
+                lastFrameAtMs = now;
+                // the storm-free re-post: a gesture is live ONLY while the
+                // tracking fields say so — the loop stops itself the frame
+                // after the gesture ends (Robolectric included)
+                if (frameSamplingOn && live) {
+                    android.view.Choreographer.getInstance().postFrameCallback(this);
+                } else {
+                    frameSamplingOn = false;
+                }
+            } catch (Throwable ignored) {}
+        }
+    };
+
+    /** the frame-time percentiles (off-main — the summary's ftP50/ftP95). */
+    private int[] framePercentiles() {
+        try {
+            Integer[] boxed = frameSamples.toArray(new Integer[0]);
+            if (boxed.length == 0) return null;
+            int[] s = new int[boxed.length];
+            for (int i = 0; i < boxed.length; i++) s[i] = boxed[i];
+            final int[] out = s;
+            return com.bolt.browser.util.DiagSummary.percentiles(s);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /** the ONE session line (onStop).
+     *  v1.4.37 wip5 (P7): the counters CLEAR after the emit — the beta4
+     *  corpse re-emitted the same totals at every later onStop (the
+     *  field's "session summary fires repeatedly while idle"); one
+     *  summary per backgrounding, quiet when idle (the empty guard). */
+    private void emitSessionSummary() {
+        try {
+            if (sessionStats.isEmpty() && frameSamples.isEmpty()) return;
+            java.util.Map<String, String> kv = new java.util.LinkedHashMap<>();
+            for (java.util.Map.Entry<String, Long> e : sessionStats.entrySet()) {
+                kv.put(e.getKey(), String.valueOf(e.getValue()));
+            }
+            // the scanner's fps legs (the QR activity's session counters)
+            // v1.4.37 wip5 (P7): the scanner never opened reads n/a — the
+            // beta4 corpse printed fpsMin=0/fpsAvg=0 and the summary lied
+            if (com.bolt.browser.ui.QrScanActivity.cFpsN == 0) {
+                kv.put("fpsMin", "n/a");
+                kv.put("fpsAvg", "n/a");
+            } else {
+                kv.put("fpsMin", String.valueOf(com.bolt.browser.ui.QrScanActivity.cFpsMin));
+                kv.put("fpsAvg", com.bolt.browser.ui.QrScanActivity.cFpsAvg());
+            }
+            int[] pp = framePercentiles();
+            if (pp != null) {
+                kv.put("ftP50", String.valueOf(pp[0]));
+                kv.put("ftP95", String.valueOf(pp[1]));
+            }
+            // v1.4.37-beta36 (P7) — THE SESSION HEALTH EXTENSION (the
+            // standing layer's ask: the summary carries the inj volume, the
+            // slowest nav stages, the bar/IME churn — "sluggish" becomes
+            // numbers, comparable across betas; barToggles/imeInsetChg are
+            // statAdd-bumped at the source sites, inj/injBytes/
+            // slowCommit/slowFinish at the perf nav line).
+            com.bolt.browser.util.Diag.log(this,
+                    com.bolt.browser.util.DiagSummary.sessionLine(kv));
+            sessionStats.clear();   // the next summary covers the NEXT session
+            frameSamples.clear();
+        } catch (Throwable ignored) {}
+    }
+
+    /** the P1 watchdog: no gesture live for >=300 ms + a stale offset =>
+     *  the owner snaps the layer home (the field's "manually dragged
+     *  back" becomes a guarantee). Armed by every setPageTranslation;
+     *  a live gesture re-arms it each frame. */
+    private final Runnable slideWatchdog = new Runnable() {
+        @Override public void run() {
+            try {
+                if (tswipeArmed || tswipeHorizontal || edgeNavTracking) return;
+                boolean snapped = false;
+                for (int i = flContent.getChildCount() - 1; i >= 0; i--) {
+                    View c = flContent.getChildAt(i);
+                    if (c == null) continue;
+                    if (com.bolt.browser.util.SlideReset.watchdogSnap(c.getTranslationX(),
+                            false, com.bolt.browser.util.SlideReset.WATCHDOG_MS)) {
+                        resetPageLayer(c);
+                        snapped = true;
+                    }
+                }
+                if (snapped) logSwipeCommit("idx=-", "watchdog");
+            } catch (Throwable ignored) {}
+        }
+    };
+
+    private void armSlideWatchdog() {
+        try {
+            ui.removeCallbacks(slideWatchdog);
+            ui.postDelayed(slideWatchdog, com.bolt.browser.util.SlideReset.WATCHDOG_MS + 50L);
+        } catch (Throwable ignored) {}
+    }
+
+    /**
+     * v1.4.37-beta2 (P4) — the drag frame: the content translates by [dx]
+     * (a rubber-band 0.25x at an edge), the TARGET tab's snapshot peeks
+     * from the opposite edge (full-slide — the incoming page occupies the
+     * space the finger vacates). The peek rides the P3 surface law's
+     * continuity: the commit's showTab paints the SAME snapshot as its
+     * overlay, so the slide lands without a flash.
+     */
+    private void slideTabLayer(float dx) {
+        try {
+            if (tswipeLayer == null) tswipeLayer = slideLayer();
+            View layer = tswipeLayer;
+            if (layer == null) return;
+            int target = tabSwipeTarget(dx);
+            boolean atEdge = target < 0;
+            float eff = atEdge ? dx * 0.25f : dx;
+            setPageTranslation(layer, eff);
+            // the peek: the target's own last look
+            if (target < 0) { endPeek(); return; }
+            Tab t = tm.tabs.get(target);
+            Bitmap s = t == null ? null : t.snap;
+            int w = flContent.getWidth();
+            if (w <= 0) return;
+            if (tswipePeek == null) {
+                tswipePeek = new ImageView(this);
+                tswipePeek.setScaleType(ImageView.ScaleType.FIT_XY);
+                tswipePeek.setClickable(false);
+                tswipePeek.setFocusable(false);
+                flContent.addView(tswipePeek, 0,
+                        new android.widget.FrameLayout.LayoutParams(-1, -1));
+                // the peek sits BEHIND the translating content
+                if (layer.getParent() == flContent) flContent.bringChildToFront(layer);
+            }
+            if (s != null && !s.isRecycled()) tswipePeek.setImageBitmap(s);
+            else tswipePeek.setBackgroundColor(Fx.bg(this));
+            // full-slide: the peek's offset follows the vacated space
+            tswipePeek.setTranslationX(dx > 0 ? eff - w : eff + w);
+        } catch (Throwable ignored) {}
+    }
+
+    /** the release's spring settle (under threshold / vertical slop / edge). */
+    private void springBackTabLayer() {
+        try {
+            if (tswipeLayer != null) {
+                settlePageLayer(tswipeLayer, com.bolt.browser.util.Motion.ms(this, 160L), "idx=-");
+                tswipeLayer = null;
+            }
+            if (tswipePeek != null && tswipePeek.getParent() == flContent) {
+                int w = flContent.getWidth();
+                tswipePeek.animate()
+                        .translationX(tswipePeek.getTranslationX() > 0 ? w : -w)
+                        .setDuration(160L)
+                        .withEndAction(() -> endPeek())
+                        .start();
+            } else endPeek();
+        } catch (Throwable ignored) {}
+    }
+
+    /** the commit's cleanup: the OLD layer is reset BEFORE the hand-off —
+     *  showTab may re-attach the SAME WebView instance later
+     *  (Tab.buildWeb returns it while it lives), and the re-attached view
+     *  must never carry the drag's offset (the P1 corpse). */
+    private void endTabSlide(boolean commit) {
+        try {
+            if (tswipeLayer != null) resetPageLayer(tswipeLayer);
+            tswipeLayer = null;
+            endPeek();
+        } catch (Throwable ignored) {}
+    }
+
+    private void endPeek() {
+        try {
+            if (tswipePeek != null) {
+                if (tswipePeek.getParent() instanceof android.view.ViewGroup)
+                    ((android.view.ViewGroup) tswipePeek.getParent())
+                            .removeView(tswipePeek);
+                tswipePeek = null;
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    private void releaseTswipeVT() {
+        try {
+            if (tswipeVT != null) { tswipeVT.recycle(); }
+        } catch (Throwable ignored) {}
+        tswipeVT = null;
     }
 
     // ------------------------------------------------------------ v1.3.37 long-press quick actions
@@ -2913,7 +4375,14 @@ public class BrowserActivity extends AppCompatActivity {
         if (code == null || com.bolt.browser.util.QuickActions.NONE.equals(code)) return;
         Tab t = activeTab();
         switch (code) {
-            case com.bolt.browser.util.QuickActions.NEW_TAB: openNewTab(null); break;
+            case com.bolt.browser.util.QuickActions.NEW_TAB:
+                // v1.4.37-beta12 (P5) — THE SHORTCUT'S GROUP DESTINY: the
+                // new tab opens INSIDE the folder the user is reading when
+                // the toggle is on (default ON — the maintainer's ask);
+                // every other NEW_TAB door (the 3-dot tile, links, Bolt
+                // AI) keeps the plain loose-tab law
+                newTabShortcut();
+                break;
             case com.bolt.browser.util.QuickActions.CLOSE_TAB: {
                 if (t == null) break;
                 int was = tm.active;
@@ -2925,7 +4394,10 @@ public class BrowserActivity extends AppCompatActivity {
                         tm.captureGroupRowAnchors(t.groupId);
                     tm.refreshAnchorsAround("t" + t.tid);
                 } catch (Throwable ignored) {}
+                Tab closingTab = tm.tabs.get(tm.active);
+                long closingTid = closingTab == null ? -1L : closingTab.tid;
                 tm.close(tm.active);
+                if (closingTid > 0) dropSwitchSnap(closingTid);   // v1.4.37-beta3 (P6)
                 showTab(Math.max(0, tm.active));
                 showUndoSnack(was);
                 break;
@@ -2944,7 +4416,10 @@ public class BrowserActivity extends AppCompatActivity {
             case com.bolt.browser.util.QuickActions.SHARE: sharePage(); break;
             case com.bolt.browser.util.QuickActions.FIND: openFind(); break;
             case com.bolt.browser.util.QuickActions.HARD_RELOAD:
-                if (t != null && t.web != null) t.web.loadUrl(t.url);
+                // v1.4.37-beta9 (T1): the TRUE bypass-cache law (the old
+                // loadUrl(t.url) re-navigation served the cache like any
+                // load); one door with the top-bar button's long-press
+                hardReload();
                 break;
             case com.bolt.browser.util.QuickActions.QR: startQrScan(); break;
             // v1.3.38 additions (new features → toolbar shortcuts)
@@ -2973,12 +4448,350 @@ public class BrowserActivity extends AppCompatActivity {
     // ------------------------------------------------------------ v1.3.39 round-3 feature actions
 
     /** per-site dark resolved for the current domain (override → global). */
-    protected boolean siteDarkNow(String base) {
+    protected boolean siteDarkNow(String host) {
+        // v1.4.37-beta28 (P4) — THE EXACT-HOST DARK LAW (THE GOLDEN CORPSE
+        // of the round's two field reports: "force dark mode still does
+        // not force dark in websites like daffodil university's blc and
+        // daffodil's student portal" + "switching off dark mode in site
+        // settings does not remove the forced dark mode of google
+        // search"). THE CORPSE: this resolver was fed Fx.baseDomain(host)
+        // by every caller, so the per-site "dark" entries the site sheet
+        // WRITES under the EXACT host (the v1.4.36 exact-host-first law's
+        // write side) were NEVER read here — a site-dark ON under a
+        // global-OFF never fired (the university portals stayed light),
+        // and a site-dark OFF under a global-ON never lifted (google
+        // search stayed inverted after the user switched the site off).
+        // THE LAW: resolve the FULL host through Prefs.siteBool's own
+        // exact-first ladder (exact host -> base domain -> global) — the
+        // write side and the read side finally meet.
         try {
-            return prefs.siteBool(base, "dark", prefs.webDark());
+            return prefs.siteBool(host, "dark", prefs.webDark());
         } catch (Throwable t) {
             return prefs.webDark();
         }
+    }
+
+    /** v1.4.37-beta47 (FIX 3) — THE EXPLICIT PER-SITE DARK TEST (the seed
+     *  reason's override arm): does THIS host carry its own per-site dark
+     *  entry (either value), as opposed to arriving dark-resolved through
+     *  the global default? siteBool answers the SAME stored value under
+     *  BOTH defaults when an entry exists (the entry wins over either
+     *  default) and two DIFFERENT answers when none does — the difference
+     *  is the explicit-entry signal, read through the public API without
+     *  touching the sites JSON directly. */
+    protected boolean siteDarkOverride(String host) {
+        try {
+            return prefs.siteBool(host, "dark", false)
+                    == prefs.siteBool(host, "dark", true);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** v1.4.37-beta43 (P1) — THE VERDICT-CACHE DROP, extracted (the toggle
+     *  door's own removal, now the assert door's too): verdicts measured
+     *  under the OTHER renderer scheme die with the scheme — the next
+     *  document re-probes honestly under the fresh scheme (a "light"
+     *  verdict measured under renderer=0 is a lie under renderer=1). */
+    private void dropDarkVerdicts(String host) {
+        if (host == null || host.isEmpty()) return;
+        final String fHost = host;
+        final String fBase = Fx.baseDomain(host);
+        synchronized (darkVerdictCache) {
+            darkVerdictCache.keySet().removeIf(k -> {
+                if (k == null || k.isEmpty()) return false;
+                String kh = k;
+                int cut = kh.indexOf('|');
+                if (cut > 0) kh = kh.substring(0, cut);
+                return kh.equals(fHost)
+                        || (fBase != null && !fBase.isEmpty()
+                        && fBase.equals(Fx.baseDomain(kh)));
+            });
+        }
+        // v1.4.37-beta48 (FIX 1b) — the disk layer drops with the memory
+        // map (a site-storage wipe never resurrects a verdict).
+        final String fBase2 = fBase;
+        darkVerdictDiskDrop(k -> {
+            try {
+                if (k == null || k.isEmpty()) return false;
+                String kh = k;
+                int cut = kh.indexOf('|');
+                if (cut > 0) kh = kh.substring(0, cut);
+                return kh.equals(fHost)
+                        || (fBase2 != null && !fBase2.isEmpty()
+                        && fBase2.equals(Fx.baseDomain(kh)));
+            } catch (Throwable t) {
+                return false;
+            }
+        });
+    }
+
+    /** v1.4.37-beta43 (P1) — THE LIVE SCHEME-ASSERT DOOR (the brief's item
+     *  1: the renderer uiMode TRACKS resolvedSiteDark LIVE): resolve the
+     *  url's scheme, compare with the WebView's BORN scheme, re-swap the
+     *  wrapper base when they disagree (the beta40-proven live re-read on
+     *  158/159 + the theme-flag leg the renderer actually reads) and
+     *  drop the host's verdict cache — the verdicts were measured under
+     *  the other scheme. Called from the four doors where drift can
+     *  surface: the site toggle, the global sweep, the doc-start arm
+     *  (pre-paint — catches a day-born view loading a dark host after a
+     *  toggle), and the commit pass (the belt-and-braces light direction:
+     *  a light host builds an EMPTY doc-start payload, so that door never
+     *  fires for it). */
+    protected void assertWebScheme(WebView w, String url, String src) {
+        try {
+            if (w == null || url == null || !url.startsWith("http")) return;
+            String host = Fx.hostOf(url);
+            boolean sd = com.bolt.browser.core.Tab
+                    .resolvedSiteDark(this, url);
+            if (com.bolt.browser.core.Tab.assertScheme(this, w, sd,
+                    host == null ? "" : host, src)) {
+                dropDarkVerdicts(host);
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta28 (P4) — THE LIVE SITE-DARK APPLY (the site sheet's
+     *  Dark site switch): [host]'s per-site dark state changed — apply it
+     *  to every live tab whose page is on that host family NOW (invert on
+     *  the honest probe chain / clear on darkClearJs — no reload, no
+     *  flash), and drop the host family's verdict-cache entries so the
+     *  next commit re-decides honestly. Also the escape for the field's
+     *  "does not remove the forced dark mode" corpse: the CLEAR runs even
+     *  when the tab carries the inversion from the old state.
+     *  v1.4.37-beta43 (P1) — THE RENDERER RIDES THE TOGGLE (the "effect
+     *  changes need website refresh to activate" corpse's root): the
+     *  toggle now re-asserts the tab's SCHEME live — the base swap's
+     *  re-read flips the renderer's prefers-color-scheme on 158/159, so
+     *  the site's own dark/light applies NOW (github/cricinfo darken the
+     *  moment the switch moves), no manual refresh; the verdict drop
+     *  rides the same door so the next document probes under the fresh
+     *  scheme. */
+    protected void applySiteDarkNow(String host, boolean on) {
+        try {
+            if (host == null || host.isEmpty()) return;
+            final String fHost = host;
+            dropDarkVerdicts(host);
+            try {
+                com.bolt.browser.util.Diag.log(getApplicationContext(),
+                        "dark site-toggle host=" + host + " on=" + on);
+            } catch (Throwable ignored) {}
+            synchronized (tm.tabs) {
+                for (int i = 0; i < tm.tabs.size(); i++) {
+                    Tab t = tm.tabs.get(i);
+                    if (t == null || t.isHome || t.web == null) continue;
+                    String th = Fx.hostOf(t.url == null ? "" : t.url);
+                    if (th == null || th.isEmpty()) continue;
+                    boolean family = th.equals(host)
+                            || Fx.baseDomain(th).equals(Fx.baseDomain(host));
+                    if (!family) continue;
+                    try {
+                        // v1.4.37-beta43 — the scheme first (the renderer's
+                        // own live flip, BEFORE the paint layers: the site's
+                        // own dark then rides its own CSS/JS instead of
+                        // Bolt's inversion).
+                        assertWebScheme(t.web, t.url, "site-toggle");
+                        // v1.4.37-beta47 (FIX 2) — the toggle repaints the
+                        // canvas to the resolved pair NOW (both legs: ON
+                        // paints dark, OFF paints light — the next load's
+                        // pre-paint window rides the fresh canvas).
+                        canvasDoorRepaint(t, "site-toggle");
+                        // v1.4.37-beta45 (FIX 2) — THE TOGGLE-ON DOOR GOES
+                        // NATIVE-DARK-AWARE (the cricinfo "dark mode not
+                        // staying" corpse's own door in the 12-17 field log:
+                        // every toggle-ON ran darkInvertNow UNCONDITIONALLY —
+                        // the renderer swap the line above just performed had
+                        // ALREADY let the site paint its own dark, and the
+                        // sheet+walk stacked Bolt's inversion on top of it =
+                        // the double-inverted LIGHT page for the whole 2.5 s
+                        // window until the late-flip stripped it; the user
+                        // saw dark -> light -> dark on every toggle). THE
+                        // LAW: the door probes first — a page that already
+                        // paints itself dark rides the strip-hold (sheet=0,
+                        // no walk, verdict healed native-dark, named in the
+                        // diag); only an honestly-light page inverts.
+                        if (on) darkApplyOrHold(t.web, th, "site-toggle");
+                        else {
+                            t.web.evaluateJavascript(
+                                    MediaHook.darkClearJs(), null);
+                            // v1.4.37-beta33 (P3) — THE TOGGLE'S OWN RE-ARM
+                            // (the light-mode residue's fourth home): the
+                            // stale-script kill only ever fired at the NEXT
+                            // LOAD DOOR — after an OFF toggle the doc-start
+                            // registration still carried the ON-era payload
+                            // (scheme ask + dark preseed), so every fresh
+                            // document between the toggle and the next load
+                            // door re-injected the dark preseed before first
+                            // paint (the commit clear then raced it). THE
+                            // LAW: the toggle itself re-arms the family's
+                            // registration NOW — the payload rebuild reads
+                            // the LIVE dark state, the signature change
+                            // removes the stale script immediately.
+                            try {
+                                armCosmeticDocStart(t.web, t.url);
+                            } catch (Throwable ignored) {}
+                            // v1.4.37-beta31 (P3) — THE POST-CLEAR VERIFY:
+                            // a second clear ~350 ms later on the SAME tab.
+                            // THE CORPSE (the field's OFF-state PDFs: the
+                            // page still renders inverted — black body,
+                            // light header — while the saved MHT DOM is
+                            // CLEAN): the first clear races the engine's
+                            // async legs (the 2.5 s cache-heal postDelayed,
+                            // the walk's chunk loop mid-flight) — a leg that
+                            // fired between the toggle and its own guard
+                            // re-arms the sheet AFTER the clear, and nothing
+                            // ever clears it again (the off-clear only runs
+                            // at navigation/toggle). The verify sweep is
+                            // the belt-and-braces second pass: a re-armed
+                            // sheet/class dies here, 350 ms after the hand
+                            // left the switch.
+                            final WebView fw = t.web;
+                            ui.postDelayed(() -> {
+                                try {
+                                    if (tabOf(fw) == null) return;
+                                    if (siteDarkNow(th)) return;
+                                    fw.evaluateJavascript(
+                                            MediaHook.darkClearJs(), null);
+                                } catch (Throwable ignored) {}
+                            }, 350L);
+                        }
+                    } catch (Throwable ignored) {}
+                }
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta27 (P2) — THE LIVE SWEEP (the "a lot of the changes
+     *  don't take place until browser refresh" corpse's dark + font
+     *  halves): a web-affecting pref changed outside these walls (the
+     *  Appearance dark-web row, the font slider, a mode flip's
+     *  master-switch reset) — apply it to EVERY live tab NOW, not just
+     *  the active one. Dark on: the honest probe chain runs per page
+     *  (a native-dark site keeps its own colors; the one-shot
+     *  __boltDKrun guard + the idempotent classes make a re-run safe;
+     *  the 2.5 s late re-probe stays the safety net). Dark off: the
+     *  inversion classes and the saved inline values ride out per page
+     *  (darkClearJs — no reload, no flash). Zoom re-applies per tab in
+     *  the same pass (textZoom is live). Tabs without a WebView (cold
+     *  or parked) read the fresh prefs when they build — the sweep is
+     *  only for the LIVE ones. */
+    protected void sweepWebPrefsAll() {
+        try {
+            synchronized (tm.tabs) {   // the thread law — size()+get() as one step
+                for (int i = 0; i < tm.tabs.size(); i++) {
+                    Tab t = tm.tabs.get(i);
+                    if (t == null || t.isHome || t.web == null) continue;
+                    try { t.applyZoom(this, t.web); } catch (Throwable ignored) {}
+                    // v1.4.37-beta43 (P1) — THE GLOBAL FLIP'S LIVE HALF (the
+                    // brief's item 1, the sweep's own door): the master dark
+                    // switch moved — every live tab's renderer re-resolves
+                    // NOW (the scheme assert's live base swap), not at the
+                    // next refresh; the verdict drop rides the assert so
+                    // each tab's next document probes under the fresh
+                    // scheme. Idempotent: a font-only sweep finds every
+                    // armed scheme agreeing and touches nothing.
+                    try { assertWebScheme(t.web, t.url, "sweep"); }
+                    catch (Throwable ignored) {}
+                    // v1.4.37-beta47 (FIX 2) — the global flip's own canvas
+                    // door (both halves: dark-ON repaints dark, dark-OFF
+                    // light — every live tab, the same shared repaint).
+                    canvasDoorRepaint(t, "sweep");
+                    String host = Fx.hostOf(t.url == null ? "" : t.url);
+                    try {
+                        // v1.4.37-beta28 (P4) — the exact-host resolution
+                        // (the siteDarkNow law)
+                        // v1.4.37-beta45 (FIX 2) — the sweep's dark-ON half
+                        // rides the SAME native-dark-aware apply the
+                        // site-toggle door gained this round: a native-dark
+                        // tab under a web-pref sweep no longer gets sheet +
+                        // walk + the 2.5 s double-inverted window on every
+                        // Appearance change — the probe decides, the
+                        // native-dark page holds the strip.
+                        if (siteDarkNow(host)) {
+                            darkApplyOrHold(t.web, host, "sweep");
+                        } else {
+                            t.web.evaluateJavascript(
+                                    MediaHook.darkClearJs(), null);
+                            // v1.4.37-beta33 (P3) — THE TOGGLE'S OWN RE-ARM
+                            // (the sweep's dark-OFF half): same law as the
+                            // per-site toggle — the global sweep re-arms
+                            // every live tab's doc-start registration on the
+                            // spot, so the stale ON-era preseed/script dies
+                            // NOW, not at the next load door.
+                            try {
+                                armCosmeticDocStart(t.web, t.url);
+                            } catch (Throwable ignored) {}
+                            // v1.4.37-beta32 (P3) — THE SWEEP'S OWN VERIFY:
+                            // the site-toggle path has carried the beta31
+                            // post-clear second pass since P3; the GLOBAL
+                            // toggle (Appearance -> Darken websites, the
+                            // resume sweep) only cleared ONCE — a leg that
+                            // raced the single clear re-armed the sheet
+                            // with nothing behind it to clear it again (the
+                            // field: light mode still shows black on dark).
+                            // The same 350 ms belt-and-braces pass rides
+                            // here now: a re-armed sheet dies in the second
+                            // sweep, live state re-read at fire time.
+                            final WebView fw = t.web;
+                            final String th = host;
+                            ui.postDelayed(() -> {
+                                try {
+                                    if (tabOf(fw) == null) return;
+                                    if (siteDarkNow(th)) return;
+                                    fw.evaluateJavascript(
+                                            MediaHook.darkClearJs(), null);
+                                } catch (Throwable ignored) {}
+                            }, 350L);
+                        }
+                    } catch (Throwable ignored) {}
+                }
+            }
+            // v1.4.37-beta39 (P1) - THE THEME LINE (the sweep's own
+            // read-back, the brief's exact diag): webDark= the global pin,
+            // isDark= the UI skin, siteDark= the ACTIVE page's own
+            // resolution (the exact-host ladder), renderer= the RENDERER's
+            // true scheme read through the ORIGINAL matchMedia the stub
+            // saved (window.__boltMM), stub= the armed state - one line
+            // names the whole stack; renderer=1 + webDark=0 on a light site
+            // is the leak class, renderer=1 + webDark=1 the intentional
+            // dark-engine page, renderer=0 + stub=1 the torn page.
+            try {
+                final boolean twd = prefs.webDark();
+                final boolean tskin = prefs.isDark();
+                final boolean tsd = siteDarkNow(curHost());
+                final Tab at0 = activeTab();
+                final WebView aww = at0 == null ? null : at0.web;
+                if (aww != null && at0.url != null && at0.url.startsWith("http")) {
+                    aww.evaluateJavascript(
+                            "(function(){try{"
+                                    + "var stub=(typeof window.__boltMM==='function')?1:0;"
+                                    + "var mm=stub?window.__boltMM:window.matchMedia;"
+                                    + "if(typeof mm!=='function')return '?:?';"
+                                    + "var r='0';try{r=mm.call(window,"
+                                    + "'(prefers-color-scheme: dark)').matches?'1':'0'}catch(e){}"
+                                    + "return r+':'+stub;}catch(e){return '?:?'}})()",
+                            v -> {
+                                try {
+                                    String sv = v == null ? "?:?"
+                                            : v.replace("\"", "");
+                                    int sc = sv.indexOf(':');
+                                    String rr = sc > 0 ? sv.substring(0, sc) : "?";
+                                    String st = sc >= 0 && sc + 1 < sv.length()
+                                            ? sv.substring(sc + 1) : "?";
+                                    Diag.log(this, "theme webDark=" + (twd ? 1 : 0)
+                                            + " isDark=" + (tskin ? 1 : 0)
+                                            + " siteDark=" + (tsd ? 1 : 0)
+                                            + " renderer=" + rr
+                                            + ("?".equals(st) ? "" : " stub=" + st));
+                                } catch (Throwable ignored) {}
+                            });
+                } else {
+                    Diag.log(this, "theme webDark=" + (twd ? 1 : 0)
+                            + " isDark=" + (tskin ? 1 : 0)
+                            + " siteDark=" + (tsd ? 1 : 0));
+                }
+            } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {}
     }
 
     /** v1.3.94 — apply the smart inversion NOW (the no-designed-dark
@@ -2989,8 +4802,38 @@ public class BrowserActivity extends AppCompatActivity {
      *  time outcome for a probed-light page (see runWebDarkPass). */
     protected void darkInvertNow(final WebView w, final String host) {
         try {
+            // v1.4.37-beta48 (FIX 2) — THE MID-FS GUARD: a commit-pass or
+            // SPA-redecide invert that fires while THIS webview's fullscreen
+            // owns the screen (customView live on the active tab) would
+            // re-invert the video's surface mid-play — the exact corpse the
+            // fs door kills. The decision DEFERS to the door: the strip
+            // state records the pair (fsDarkWeb/fsDarkHost) and the fs hide
+            // restore re-lands it; a background tab's invert (customView
+            // belongs to the active tab only) runs exactly as before.
+            try {
+                Tab atFs = activeTab();
+                if (customView != null && atFs != null && w == atFs.web
+                        && tabOf(w) != null) {
+                    fsDarkWeb = w;
+                    fsDarkHost = host;
+                    return;
+                }
+            } catch (Throwable ignored) {}
             w.evaluateJavascript(MediaHook.cssInjectOnce(
                     "bolt-darkcss", MediaHook.darkFallbackCss()), null);
+            // v1.4.37-beta31 (P2) — the site's MANUAL DARK FIXES ride
+            // beside the engine sheet: the user's +/x directives are the
+            // hand on the verdict the engine alone cannot reach (the
+            // dailystar's own marks, a site's odd logo). Same-id replace
+            // keeps a re-run idempotent.
+            try {
+                String fixDir = prefs.siteStr(host, "darkfix", "");
+                String fixCss = MediaHook.darkFixCss(fixDir);
+                if (!fixCss.isEmpty()) {
+                    w.evaluateJavascript(MediaHook.cssInjectOnce(
+                            "bolt-darkfix", fixCss), null);
+                }
+            } catch (Throwable ignored) {}
             w.evaluateJavascript(MediaHook.darkSmartJs(), null);
             // v1.3.91 — THE LATE RE-PROBE (2.5 s): SPAs apply their theme
             // AFTER onLoad (YouTube flips html[dark] from the user's stored
@@ -3011,15 +4854,138 @@ public class BrowserActivity extends AppCompatActivity {
                     if (tabOf(w) == null) return;
                     Tab at = activeTab();
                     if (at != null && w == at.web && customView != null) return;
-                    w.evaluateJavascript(MediaHook.darkProbeJs(), res2 -> {
+                    // v1.4.37-beta46 (P1) — the re-check probe is
+                    // darkIsNowJs (the presence-vs-paint law): the sheet is
+                    // a root CSS filter and the walk never touches
+                    // backgroundColor, so the re-check reads the page's OWN
+                    // paint even under the force it is re-deciding — a
+                    // light-painting site (cricinfo) reads 0 and KEEPS the
+                    // force; a site that flipped itself dark (the async-dark
+                    // class, or a stale misfire on a genuinely-dark page)
+                    // reads 1 and the strip heals it. Verified live: a light
+                    // page under the exact bolt-darkcss sheet reads 0, a dark
+                    // page under it reads 1.
+                    w.evaluateJavascript(MediaHook.darkIsNowJs(), res2 -> {
                         try {
                             if ("1".equals(
                                     res2 == null ? "0" : res2.replace("\"", ""))) {
+                                // v1.4.37-beta43 (P3) — the strip-not-clear
+                                // law (the brief's own corpse: the late pull
+                                // cleared the STUB too — the page that looked
+                                // dark BECAUSE the stub said dark reverted
+                                // to light the moment the stub died; the
+                                // pull now lifts only Bolt's own paint).
                                 w.evaluateJavascript(
-                                        MediaHook.darkClearJs(), null);
-                                com.bolt.browser.util.Diag.log(getApplicationContext(),
-                                        "dark late-flip " + host);
+                                        MediaHook.darkStripJs(), null);
+                                // v1.4.37-beta44 (FIX A) — THE LATE-FLIP
+                                // VERDICT HEAL (the cricinfo
+                                // dark-goes-away-after-refresh/scroll
+                                // corpse's root): the page just proved it
+                                // paints itself dark under Bolt's
+                                // inversion — the verdict that drove this
+                                // invert was WRONG (a stale 'light' read
+                                // from a probe that ran before the site's
+                                // own dark theme applied, the async-dark
+                                // class). The corpse: the flip stripped
+                                // the inversion but NEVER wrote the cache —
+                                // the verdict stayed 'light' forever, so
+                                // every later document of the host re-seeded
+                                // the inversion at doc-start and re-inverted
+                                // at commit (the refresh flash), and the SPA
+                                // re-decides only healed it after a clean
+                                // probe window. THE LAW: the flip WRITES
+                                // native-dark into the verdict cache (the
+                                // live-state guard: the user who pulled
+                                // dark OFF inside the 2.5 s window keeps
+                                // the OFF key untouched) — the next
+                                // document reads (cache native-dark) and
+                                // rides the strip-hold, no seed, no
+                                // re-invert, and the diag names the heal.
+                                boolean liveDark = siteDarkNow(host);
+                                if (liveDark) {
+                                    synchronized (darkVerdictCache) {
+                                        darkVerdictCache.put(
+                                                darkCacheKey(host,
+                                                        Fx.baseDomain(host)), true);
+                                    }
+                                    // v1.4.37-beta48 (FIX 1b) — the disk layer
+                                    // rides the write (native-dark survives).
+                                    darkVerdictDiskPut(darkCacheKey(host,
+                                            Fx.baseDomain(host)), true);
+                                }
+                                logDarkVp(w, "dark late-flip " + host
+                                                + (liveDark
+                                                ? " (verdict native-dark)"
+                                                : "")
+                                                + " isDarkNow=1");
+                            } else {
+                                // v1.4.37-beta46 (P1) — THE FORCE-HOLD + the
+                                // FALSE-VERDICT WRITE (the acceptance's own
+                                // proving line): the page reads LIGHT under
+                                // its own paint 2.5 s in — the force STAYS
+                                // (the sheet is the dark the user asked for;
+                                // no strip, no double-invert), and the
+                                // verdict cache learns what the page proved:
+                                // FALSE (the light-painting class — the next
+                                // document seeds at doc-start and holds its
+                                // force with no re-probe flash). The
+                                // live-state guard rides the write exactly
+                                // as the flip's true-write does.
+                                logDarkVp(w, "dark force-hold " + host
+                                                + " isDarkNow=0");
+                                boolean stillDark = siteDarkNow(host);
+                                if (stillDark) {
+                                    synchronized (darkVerdictCache) {
+                                        darkVerdictCache.put(
+                                                darkCacheKey(host,
+                                                        Fx.baseDomain(host)), false);
+                                    }
+                                    // v1.4.37-beta48 (FIX 1b) — the disk layer
+                                    // rides the write (light survives too).
+                                    darkVerdictDiskPut(darkCacheKey(host,
+                                            Fx.baseDomain(host)), false);
+                                } else {
+                                    // the resolved-light race guard (the
+                                    // brief's if-resolved-light-clear): the
+                                    // user pulled dark OFF inside the window
+                                    // — clear any residue the OFF leg's own
+                                    // passes missed on the late side.
+                                    w.evaluateJavascript(
+                                            MediaHook.darkClearJs(), null);
+                                }
                             }
+                            // v1.4.37-beta45 (FIX 2) — THE AUDIT READ-BACK
+                            // MOVES INSIDE THE PROBE'S OWN CALLBACK, AFTER
+                            // the strip above. THE CORPSE it kills (the
+                            // 12-17 field log's audit lines): the audit
+                            // used to be queued from the postDelayed BODY —
+                            // BEFORE the probe's callback fired — so the
+                            // renderer ran it BEFORE the strip (the strip
+                            // was queued from INSIDE the callback, after
+                            // the count/audit legs were already queued):
+                            // every "dark audit ... sheet=1" line right
+                            // after a late-flip was a PRE-strip snapshot,
+                            // the applied-state line could NEVER prove
+                            // sheet=0 — the exact acceptance the round is
+                            // asked to prove (audit sheet=0 walk=0). THE
+                            // LAW: the audit now rides AFTER the decision —
+                            // a native-dark flip logs sheet=0 walk=0 (the
+                            // strip proved), a light hold logs sheet=1
+                            // walk=1 (the inversion kept) — the audit
+                            // becomes the post-decision proof, and the
+                            // census read-back above stays where it is
+                            // (it reads the walk's OWN counts, pre-strip —
+                            // the walk's decision numbers, the census's
+                            // own meaning).
+                            w.evaluateJavascript(MediaHook.darkAuditJs(), res4 -> {
+                                try {
+                                    String a = res4 == null ? "" : res4.replace("\"", "");
+                                    if (!a.isEmpty()) {
+                                        com.bolt.browser.util.Diag.log(getApplicationContext(),
+                                                "dark audit " + host + " " + a);
+                                    }
+                                } catch (Throwable ignored) {}
+                            });
                         } catch (Throwable ignored) {}
                     });
                     // v1.4.23 — THE SMALL-ICON CENSUS (the round-4 evidence):
@@ -3042,8 +5008,228 @@ public class BrowserActivity extends AppCompatActivity {
                             }
                         } catch (Throwable ignored) {}
                     });
+                    // v1.4.37-beta50 — THE MONO AUTOPSY (the brain's
+                    // beta50 ask): the census line above decomposes the
+                    // mono verdicts by path (mg/md/mp/mi); THIS readback
+                    // names the actual elements — the first 8 rides and
+                    // the first 8 NEW-door preserves as tag|scheme|branch|
+                    // hex — so the next field log settles which door the
+                    // YouTube favicon actually took (inline-svg gray vs
+                    // svg-data blanket vs the named wrapper) and names
+                    // the fixed door this round owns (the gray-veto gv /
+                    // the paint-read pr).
+                    w.evaluateJavascript(MediaHook.darkAutopsyJs(), res5 -> {
+                        try {
+                            String a = res5 == null ? "" : res5.replace("\"", "");
+                            if (!a.isEmpty()) {
+                                com.bolt.browser.util.Diag.log(getApplicationContext(),
+                                        "dark autopsy " + host + " " + a);
+                            }
+                        } catch (Throwable ignored) {}
+                    });
+                    // v1.4.37-beta55 — THE COMPOSITED-PIXEL PROOF (the
+                    // lossless-render round's own diag): draw the WebView
+                    // into a bitmap and read the colour under each in-view
+                    // TRUE-COLOR clone against its declared hex. The counter
+                    // path measured #C04338 for #D93025 (the clamp loss); the
+                    // clone must read the declared hex. tcpix=none when no
+                    // clone is in the viewport (honest).
+                    logDarkTcpix(w, host);
+                    // v1.4.37-beta52 (FIX 3) — THE CRISP ROLLBACK: the
+                    // beta51 'dark svgcrisp' readback line RETIRES with
+                    // the whole __boltCR arm (the owner dropped the blur
+                    // ask after the beta51 A/B — no crisp gain by the
+                    // eye, and the forced composited layers cost memory
+                    // on the 3GB device at ~100 tabs). The autopsy line
+                    // above (now with the vividride segment) remains the
+                    // round's diag channel.
                 } catch (Throwable ignored) {}
             }, 2500);
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta48 (FIX 1c) — THE VIEWPORT-SAMPLE READ-BACK: every
+     *  isDarkNow decision line carries the probe's own sample weights
+     *  (vp=d<l<x> — the center/corner dark/light/neutral weights the
+     *  verdict actually read, set by darkIsNowJs's rendered-viewport
+     *  sample) so the field log can decompose every native-apply /
+     *  force-apply / force-hold / late-flip verdict into its exact
+     *  rendered-viewport numbers (the brain's own diag ask). The line
+     *  logs even if the read-back round-trip fails — the decision
+     *  never waits on its evidence. */
+    /** v1.4.37-beta55 — the composited-pixel reader behind the tcpix line:
+     *  the sample geometry (darkTcSampleJs: innerWidth + the original's
+     *  viewport rect + the declared hex) -> a software draw of the WebView
+     *  at view size -> a 5x5 grid of pixels per rect, each compared to the
+     *  declared hex (exact or within 2/255 per channel = ok). Logs
+     *  'dark tcpix <host> n=<clones> ok=<okPoints>/<points> decl=<hex>
+     *  got=<the closest sample hex>' — the fix proof when got==decl, the
+     *  loss proof (a dull #C04338-class reading) if a clone ever renders
+     *  through the filter again. */
+    protected void logDarkTcpix(final WebView w, final String host) {
+        try {
+            w.evaluateJavascript(MediaHook.darkTcSampleJs(), res -> {
+                try {
+                    String s = res == null ? "" : res.replace("\"", "");
+                    if (s == null || s.isEmpty()) {
+                        com.bolt.browser.util.Diag.log(getApplicationContext(),
+                                "dark tcpix " + host + " none");
+                        return;
+                    }
+                    int vw = w.getWidth(), vh = w.getHeight();
+                    if (vw <= 0 || vh <= 0) return;
+                    android.graphics.Bitmap bmp = android.graphics.Bitmap
+                            .createBitmap(vw, vh, android.graphics.Bitmap.Config.ARGB_8888);
+                    android.graphics.Canvas cv = new android.graphics.Canvas(bmp);
+                    w.draw(cv);
+                    String[] items = s.split(";");
+                    String[] f0 = items[0].split(",");
+                    float scale = vw / (float) Integer.parseInt(f0[0].trim());
+                    int ok = 0, tot = 0, bestDist = 999;
+                    String decl = "-", got = "-";
+                    for (String it : items) {
+                        String[] f = it.split(",");
+                        if (f.length < 6) continue;
+                        float rx = Float.parseFloat(f[1]) * scale;
+                        float ry = Float.parseFloat(f[2]) * scale;
+                        float rw = Float.parseFloat(f[3]) * scale;
+                        float rh = Float.parseFloat(f[4]) * scale;
+                        int dr = Integer.parseInt(f[5].substring(1, 3), 16);
+                        int dg = Integer.parseInt(f[5].substring(3, 5), 16);
+                        int db = Integer.parseInt(f[5].substring(5, 7), 16);
+                        for (int gx = 1; gx <= 5; gx++) {
+                            for (int gy = 1; gy <= 5; gy++) {
+                                int px = (int) (rx + rw * gx / 6f);
+                                int py = (int) (ry + rh * gy / 6f);
+                                if (px < 0 || py < 0 || px >= vw || py >= vh) continue;
+                                int c = bmp.getPixel(px, py);
+                                int r = android.graphics.Color.red(c);
+                                int g = android.graphics.Color.green(c);
+                                int bl = android.graphics.Color.blue(c);
+                                int dist = Math.abs(r - dr) + Math.abs(g - dg) + Math.abs(bl - db);
+                                tot++;
+                                if (Math.abs(r - dr) <= 2 && Math.abs(g - dg) <= 2 && Math.abs(bl - db) <= 2) ok++;
+                                if (dist < bestDist) {
+                                    bestDist = dist;
+                                    decl = f[5];
+                                    got = String.format(java.util.Locale.US, "#%02X%02X%02X", r, g, bl);
+                                }
+                            }
+                        }
+                    }
+                    bmp.recycle();
+                    com.bolt.browser.util.Diag.log(getApplicationContext(),
+                            "dark tcpix " + host + " n=" + items.length + " ok=" + ok + "/" + tot
+                                    + " decl=" + decl + " got=" + got);
+                } catch (Throwable ignored) {}
+            });
+        } catch (Throwable ignored) {}
+    }
+
+    protected void logDarkVp(final WebView w, final String line) {
+        try {
+            w.evaluateJavascript(MediaHook.darkVpReadJs(), r -> {
+                try {
+                    String vp = r == null ? "" : r.replace("\"", "");
+                    com.bolt.browser.util.Diag.log(getApplicationContext(),
+                            line + (vp.isEmpty() ? "" : " vp=" + vp));
+                } catch (Throwable ignored) {
+                    try {
+                        com.bolt.browser.util.Diag.log(
+                                getApplicationContext(), line);
+                    } catch (Throwable ignored2) {}
+                }
+            });
+        } catch (Throwable t) {
+            try {
+                com.bolt.browser.util.Diag.log(getApplicationContext(), line);
+            } catch (Throwable ignored) {}
+        }
+    }
+
+    /** v1.4.37-beta45 (FIX 2) — THE NATIVE-DARK-AWARE APPLY (the manual
+     *  doors' shared law: the per-site toggle's ON leg + the web-pref
+     *  sweep's dark-ON half). THE CORPSE (the 12-17 field log, the
+     *  cricinfo toggle storms at 13:15:05 and 13:16:19): both doors
+     *  called darkInvertNow UNCONDITIONALLY — the scheme assert they run
+     *  FIRST swaps the renderer to night, the site paints its OWN dark
+     *  through it, and the sheet+walk stacked Bolt's inversion ON TOP:
+     *  the double-inverted page reads LIGHT for the full 2.5 s window
+     *  until the late-flip strips it ("dark mode not staying" — dark,
+     *  then light, then dark again, on every toggle). THE LAW: probe
+     *  FIRST, then apply what the page actually is — a page that
+     *  already paints itself dark rides the strip-hold (sheet=0, no
+     *  walk, renderer untouched at 1, the verdict WRITTEN native-dark
+     *  so the next document inherits the hold) and the diag names the
+     *  door; an honestly-light page inverts (darkInvertNow, its own
+     *  late-flip as the standing safety net). The probe is the same
+     *  honest chain the commit pass trusts; the sheet's CSS filters
+     *  never change computed styles, so the probe reads the page's OWN
+     *  state even under a leftover inversion. Live-state guarded at
+     *  fire time (an OFF toggle inside the probe's round trip never
+     *  inverts).
+     *  v1.4.37-beta46 (P1) — THE PRESENCE-vs-PAINT LAW (the cricinfo
+     *  corpse's own completion, the brain's beta46 brief): beta45's door
+     *  probed with darkProbeJs, whose capability family (the computed
+     *  color-scheme first token, the meta theme-color, the html theme
+     *  attributes) reports that a site HAS a dark variant — not that it
+     *  is painting dark NOW. Cricinfo declares the capability but
+     *  defaults light, so the native-apply branch STRIPPED Bolt's paint
+     *  off a still-light page (the field log's own 14:59:22 native-apply
+     *  + the page staying light — proven live on the anonymous-github
+     *  class: a white-painted page whose dark meta theme-color fired the
+     *  old probe). THE LAW: the door now decides by darkIsNowJs — the
+     *  page's CURRENT effective paint (opaque html/body grounds + the
+     *  area-weighted sampling; a painted LIGHT canvas vetoes every
+     *  capability signal): paints-dark -> the strip-hold; paints-light
+     *  -> darkInvertNow (the FORCE: Bolt paints the dark the site would
+     *  not); resolved-light mid-flight (the race guard) -> the clear.
+     *  The isDarkNow= segment on both diag lines is the decision's own
+     *  read-back. */
+    protected void darkApplyOrHold(final WebView w, final String host, final String src) {
+        try {
+            w.evaluateJavascript(MediaHook.darkIsNowJs(), res -> {
+                try {
+                    boolean nowDark = "1".equals(
+                            res == null ? "0" : res.replace("\"", ""));
+                    if (nowDark) {
+                        // the strip-not-clear law (beta43): a resolved-dark
+                        // native site pulls Bolt's own paint, never the
+                        // page's scheme.
+                        w.evaluateJavascript(
+                                MediaHook.darkStripJs(), null);
+                        synchronized (darkVerdictCache) {
+                            darkVerdictCache.put(
+                                    darkCacheKey(host,
+                                            Fx.baseDomain(host)), true);
+                        }
+                        // v1.4.37-beta48 (FIX 1b) — the disk layer rides
+                        // the write (a native-dark host never seeds again).
+                        darkVerdictDiskPut(darkCacheKey(host,
+                                Fx.baseDomain(host)), true);
+                        logDarkVp(w, "dark native-apply " + host
+                                        + " src=" + (src == null ? "" : src)
+                                        + " isDarkNow=1");
+                    } else if (siteDarkNow(host)) {
+                        // v1.4.37-beta31 (P3) — the live-state guard (a leg
+                        // armed before the toggle must never outrun the
+                        // user's hand).
+                        darkInvertNow(w, host);
+                        logDarkVp(w, "dark force-apply " + host
+                                        + " src=" + (src == null ? "" : src)
+                                        + " isDarkNow=0");
+                    } else {
+                        // v1.4.37-beta46 — the resolved-light race guard
+                        // (the brief's if-resolved-light-clear): the leg was
+                        // armed for a dark-resolved page and the user pulled
+                        // dark OFF inside the probe round trip — the OFF
+                        // leg's own clear already ran; this is the
+                        // belt-and-braces half on the late side of the race.
+                        w.evaluateJavascript(
+                                MediaHook.darkClearJs(), null);
+                    }
+                } catch (Throwable ignored) {}
+            });
         } catch (Throwable ignored) {}
     }
 
@@ -3079,11 +5265,376 @@ public class BrowserActivity extends AppCompatActivity {
      * that rare async-dark class, accepted knowingly in exchange for
      * zero white hold on every merely-declaring site. The run-token
      * guard and the finish-time backstop are unchanged. */
+    /** v1.4.37 — THE DARK VERDICT CACHE (P7b): the probe verdict cached per
+     *  (host, dark-flags) for the SESSION — a repeat document of the same
+     *  host (every youtube nav hop, every SPA route that crosses a real
+     *  navigation) SKIPS the ~2.2 KB probe eval and applies the cached
+     *  verdict instead. The key carries the verdict-relevant context (the
+     *  global dark-web flag + the per-site override — the page's declared
+     *  color-scheme rides the verdict itself, so a host's cached answer
+     *  already folded it in; a settings change re-keys the cache and the
+     *  next document re-probes honestly). The 2.5 s late re-probe inside
+     *  darkInvertNow stays the safety net: an async-dark site that flips
+     *  after its cached "light" verdict still pulls the inversion back.
+     *  LRU-bounded (64 hosts). */
+    /** v1.4.37-beta28 (P4) — the dark-off dedupe (one line per host per
+     *  session — the off-clear law's evidence channel). */
+    private final java.util.HashSet<String> darkOffLogged =
+            new java.util.HashSet<String>();
+
+    /** v1.4.37-beta29 (P4) — the dark-seed dedupe (one line per host per
+     *  session — the document-start pre-seed's evidence channel; the arm
+     *  door runs at every load, the line must not). */
+    private final java.util.HashSet<String> darkSeedLogged =
+            new java.util.HashSet<String>();
+
+    /** v1.4.37-beta35 (P4/P8) — hosts whose RENDERER scheme answer was
+     *  probed this session (THE SCHEME PROBE's one-shot law — the
+     *  night-config construction's read-back). */
+    private final java.util.HashSet<String> schemeProbed =
+            new java.util.HashSet<String>();
+
+    /** v1.4.37-beta37 (P2) — hosts whose LATE residue probe already fired
+     *  this session (the +2.5 s full-document twin rides once per host —
+     *  the negative probe (n=0 late=1) is itself the evidence, but it
+     *  never needs to run twice for one host). */
+    private final java.util.HashSet<String> lateResidueProbed =
+            new java.util.HashSet<String>();
+
+    /** v1.4.37-beta37 (P2) — the LATE residue probe's body (full-document
+     *  walk + the renderer's prefers-color-scheme readback in the SAME
+     *  line — the residue moment is the only moment that readback decides
+     *  anything). [late] = 1 (the +2.5 s twin) or 2 (the first scroll
+     *  after finish — the paint settles under motion; the caller arms the
+     *  scroll leg per page, this body runs it once). The line:
+     *  lightresidue late=N n= first= color= bg= cause= renderer= cov=
+     *  — renderer=1 on a LIGHT site names the night-config leak class;
+     *  renderer=0 + n>0 names the page's own paint; n=0 + cause=clean at
+     *  BOTH moments honestly clears the residue. */
+    /** v1.4.37-beta39 (P5) — THE EARLY-SCROLL CANVAS GUARD: while the tab
+     *  is still loading, compare the WebView canvas's ACTUAL color with
+     *  the resolved page theme; a mismatch (the pooled spare's born
+     *  scheme, a cross-theme hop mid-load) repaints NOW and names the
+     *  flash class. One-shot by construction: the repaint makes the next
+     *  compare pass.
+     *  v1.4.37-beta40 (P5): the compare+repaint itself is now the SHARED
+     *  helper (repaintCanvasNow) — the SWITCH door calls it too (the
+     *  brief's repaint=1 leg: a live tab switched-to can carry a canvas
+     *  the old construction painted for the OTHER theme). */
+    protected void fixEarlyScrollCanvas(Tab t) {
+        try {
+            if (t == null || t.isHome || t.web == null || !t.loadingNow) return;
+            if (repaintCanvasNow(t)) {
+                boolean sd = Tab.resolvedSiteDark(this, t.url == null ? "" : t.url);
+                try {
+                    com.bolt.browser.util.Diag.log(this, "flash canvas="
+                            + (sd ? "light" : "dark")
+                            + " page=" + (sd ? "dark" : "light")
+                            + " door=early-scroll repaint=1");
+                } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta40 (P5) — THE CANVAS COMPARE+REPAINT (the shared
+     *  re-assert): returns true when the destination WebView's canvas
+     *  color disagreed with the tab's RESOLVED page theme and was
+     *  re-asserted NOW (applyWebDark re-paints the canvas + re-arms the
+     *  darkening opt-outs). The switch door, the early-scroll door and
+     *  any future flash door ride the one truth.
+     *  v1.4.37-beta42 — the EXPECTED pair is the page-resolved pair: the
+     *  light arm was [webBg] (theme-aware), so under a dark skin a light-
+     *  resolved page "expected" the skin's DARK canvas and this compare
+     *  could never flag it (the corpse agreed with itself). [webBgLight]
+     *  now carries the light arm — a stale dark canvas under a light page
+     *  IS a mismatch and gets repainted. */
+    protected boolean repaintCanvasNow(Tab t) {
+        try {
+            if (t == null || t.isHome || t.web == null) return false;
+            boolean sd = Tab.resolvedSiteDark(this, t.url == null ? "" : t.url);
+            int expect = sd ? Fx.webBgDark(this) : Fx.webBgLight(this);
+            android.graphics.drawable.Drawable d = t.web.getBackground();
+            if (d instanceof android.graphics.drawable.ColorDrawable
+                    && ((android.graphics.drawable.ColorDrawable) d).getColor()
+                            != expect) {
+                t.applyWebDark(this, t.web);
+                return true;
+            }
+            return false;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /** v1.4.37-beta47 (FIX 2) — THE CANVAS DOORS (the dark loading canvas
+     *  on ALL doors — the brain's brief): the resolved pair
+     *  (resolvedSiteDark ? webBgDark : webBgLight) painted the WebView at
+     *  CONSTRUCTION and at the SWITCH + early-scroll doors (beta40/42's
+     *  repaintCanvasNow callers, plus the snap overlay's letterbox + the
+     *  skeleton — both already paint the pair) — but the SITE-TOGGLE and
+     *  the GLOBAL-FLIP (sweep) doors never re-painted it: a tab toggled
+     *  dark kept its LIGHT canvas for the whole next load (the field's
+     *  white screen before the site loads — the canvas shows from the
+     *  navigation until the seed/commit paints over it), and a global
+     *  web-dark flip left every live tab's canvas stale until a switch
+     *  door happened to touch it. THE LAW: both doors re-assert the
+     *  canvas NOW through the same shared repaint, and the flash line
+     *  names the door — "flash canvas=<was> page=<resolved> door=site-
+     *  toggle|sweep repaint=1" (the standing shape the switch doors
+     *  already log). Idempotent: a canvas that already agrees repaints
+     *  nothing and logs nothing. */
+    protected void canvasDoorRepaint(Tab t, String door) {
+        try {
+            if (t == null || t.isHome || t.web == null) return;
+            boolean wasDark = canvasIsDark(t.web);
+            boolean sd = Tab.resolvedSiteDark(this, t.url == null ? "" : t.url);
+            boolean rep = repaintCanvasNow(t);
+            if (rep) {
+                com.bolt.browser.util.Diag.log(this, "flash canvas="
+                        + (wasDark ? "dark" : "light")
+                        + " page=" + (sd ? "dark" : "light")
+                        + " door=" + door + " repaint=1");
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta42 — the canvas's OWN arm (the flash line's honest
+     *  read): dark iff the view's background color IS the dark-canvas
+     *  value the pair paints (webBgDark); anything else — the light arm,
+     *  an unpainted default — reads light. The switch flash lines print
+     *  what the canvas ACTUALLY was (pre-repaint), not what the skin
+     *  would have painted: post-fix the line reads canvas=light page=
+     *  light on a light-resolved page under a dark UI (agreement), and
+     *  a canvas=dark page=light names a stale dark canvas that just got
+     *  repainted — the round's own regression detector. */
+    private boolean canvasIsDark(View w) {
+        try {
+            android.graphics.drawable.Drawable d = w == null ? null : w.getBackground();
+            if (d instanceof android.graphics.drawable.ColorDrawable) {
+                return ((android.graphics.drawable.ColorDrawable) d).getColor()
+                        == Fx.webBgDark(this);
+            }
+        } catch (Throwable ignored) {}
+        return false;
+    }
+
+    protected void runLateResidueProbe(final WebView w, final String host, final int late) {
+        try {
+            if (w == null || tabOf(w) == null) return;
+            w.evaluateJavascript(
+                    com.bolt.browser.media.MediaHook.lightAuditJs(true), res -> {
+                try {
+                    String v = res == null ? "" : res.replace("\"", "");
+                    // v = n:tag.cls:fgHex:bgHex:sheet:scheme:stub:cov/total
+                    String[] seg = v.split(":", -1);
+                    String n = seg.length > 0 ? seg[0] : "0";
+                    String first = seg.length > 1 ? seg[1] : "";
+                    String fg = seg.length > 2 ? seg[2] : "";
+                    String bg = seg.length > 3 ? seg[3] : "";
+                    String sheet = seg.length > 4 ? seg[4] : "0";
+                    String sch = seg.length > 5 ? seg[5] : "?";
+                    // v1.4.37-beta38 (P1) — the stub segment rides the
+                    // readback (renderer= is the RENDERER's own answer now,
+                    // read through the ORIGINAL matchMedia the stub saved;
+                    // stub=1 names the armed darkSchemeJs — renderer=0
+                    // stub=1 is the torn-page class: light CSS renderer, a
+                    // JS theme that answered dark because Bolt told it to).
+                    String stub = seg.length > 6 ? seg[6] : "?";
+                    String cov = seg.length > 7 ? seg[7] : "?";
+                    String cause = "1".equals(sheet) ? "forcedark" : "site";
+                    if ("0".equals(n)) cause = "clean";
+                    com.bolt.browser.util.Diag.log(getApplicationContext(),
+                            "lightresidue late=" + late
+                                    + " n=" + n
+                                    + (first.isEmpty() ? "" : " first=" + first)
+                                    + (fg.isEmpty() ? "" : " color=" + fg)
+                                    + (bg.isEmpty() ? "" : " bg=" + bg)
+                                    + " cause=" + cause
+                                    + " renderer=" + sch
+                                    + (("?".equals(stub)) ? "" : " stub=" + stub)
+                                    + " cov=" + cov
+                                    + " skin=1");
+                } catch (Throwable ignored) {}
+            });
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta37 (P2) — arm the SCROLL twin: the FIRST scroll event at
+     *  least 1.5 s after this page's finish re-fires the late probe once
+     *  (the residue settles differently under motion — the field sees it
+     *  while READING, i.e. scrolling). One shot per arm; re-armed per
+     *  finish. */
+    protected void armScrollResidueProbe(final WebView w, final String host) {
+        try {
+            scrollResidueArm.put(w, host);
+        } catch (Throwable ignored) {}
+    }
+
+    /** the armed scroll-twin targets (WeakHashMap — a WebView that died
+     *  takes its arm with it). */
+    private final java.util.WeakHashMap<WebView, String> scrollResidueArm =
+            new java.util.WeakHashMap<>();
+
+    /** v1.4.37-beta37 (P2) — the scroll-twin's fire moment (called from
+     *  onContentScrolled, once per arm; a guard flag prevents re-arming
+     *  loops — the probe is a read, never a scroll-effect producer). */
+    protected void fireScrollResidueProbeIfNeeded(final int scrollY) {
+        try {
+            if (scrollY <= 0) return;
+            Tab t = activeTab();
+            if (t == null || t.web == null) return;
+            String host = scrollResidueArm.remove(t.web);
+            if (host == null) return;
+            runLateResidueProbe(t.web, host, 2);
+        } catch (Throwable ignored) {}
+    }
+
+    private final java.util.LinkedHashMap<String, Boolean> darkVerdictCache =
+            new java.util.LinkedHashMap<String, Boolean>(64, 0.75f, true) {
+                protected boolean removeEldestEntry(
+                        java.util.Map.Entry<String, Boolean> e) {
+                    return size() > 64;
+                }
+            };
+
+    /** v1.4.37-beta48 (FIX 1b) — THE VERDICT DISK LAYER (the brain's
+     *  brief: "persist darkVerdictCache to disk so a known native-dark
+     *  host never seeds on a later visit"). The corpse: the LRU above
+     *  lived and died with the ACTIVITY (and every fresh sandbox session
+     *  started cold), so a native-dark host re-probed on every later
+     *  visit and the doc-start seed fired first — youtube seeded the
+     *  inversion, painted its own dark under it, and the commit pass
+     *  had to strip it back every single time (the white->invert->dark
+     *  flash chain on every session's first view). THE LAW: every put
+     *  rides SharedPreferences beside the memory map (keyed exactly
+     *  like the memory — the flags ride the key, so a settings flip
+     *  naturally re-keys) and every miss falls THROUGH to disk — a
+     *  native-dark verdict survives process death, activity recreates
+     *  and whole sessions; the seed gate then reads native-dark and
+     *  never arms. Bounded exactly like the LRU (64 entries, the eldest
+     *  evicted by the stored order list); the wipe mirrors to disk so
+     *  a site-storage wipe never resurrects a verdict. */
+    protected android.content.SharedPreferences darkVerdictDisk() {
+        try {
+            return getSharedPreferences("bolt_dark_verdicts", MODE_PRIVATE);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private Boolean darkVerdictDiskGet(String key) {
+        try {
+            android.content.SharedPreferences sp = darkVerdictDisk();
+            if (sp == null) return null;
+            String v = sp.getString("v:" + key, null);
+            if (v == null) return null;
+            return "1".equals(v);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    protected void darkVerdictDiskPut(String key, boolean val) {
+        try {
+            android.content.SharedPreferences sp = darkVerdictDisk();
+            if (sp == null) return;
+            String v = val ? "1" : "0";
+            java.util.ArrayList<String> order = new java.util.ArrayList<>();
+            String raw = sp.getString("order", "");
+            if (!raw.isEmpty()) {
+                for (String k : raw.split(",")) if (!k.isEmpty()) order.add(k);
+            }
+            order.remove(key);
+            order.add(key);
+            while (order.size() > 64) order.remove(0);
+            StringBuilder sb = new StringBuilder();
+            for (String k : order) {
+                if (sb.length() > 0) sb.append(',');
+                sb.append(k);
+            }
+            android.content.SharedPreferences.Editor ed = sp.edit()
+                    .putString("v:" + key, v)
+                    .putString("order", sb.toString());
+            if (order.size() < 64) { /* keep every live entry */ }
+            for (String k : sp.getAll().keySet()) {
+                if (k.startsWith("v:") && !order.contains(
+                        k.length() > 2 ? k.substring(2) : "")) {
+                    ed.remove(k);
+                }
+            }
+            ed.apply();
+        } catch (Throwable ignored) {}
+    }
+
+    private void darkVerdictDiskDrop(java.util.function.Predicate<String> match) {
+        try {
+            android.content.SharedPreferences sp = darkVerdictDisk();
+            if (sp == null) return;
+            android.content.SharedPreferences.Editor ed = sp.edit();
+            java.util.ArrayList<String> keep = new java.util.ArrayList<>();
+            String raw = sp.getString("order", "");
+            if (!raw.isEmpty()) {
+                for (String k : raw.split(",")) {
+                    if (k.isEmpty() || !match.test(k)) keep.add(k);
+                }
+            }
+            StringBuilder sb = new StringBuilder();
+            for (String k : keep) {
+                if (sb.length() > 0) sb.append(',');
+                sb.append(k);
+            }
+            ed.putString("order", sb.toString());
+            for (String k : sp.getAll().keySet()) {
+                if (k.startsWith("v:") && !keep.contains(
+                        k.length() > 2 ? k.substring(2) : "")) {
+                    ed.remove(k);
+                }
+            }
+            ed.apply();
+        } catch (Throwable ignored) {}
+    }
+
+    /** the cache key: host + the flags that change what the verdict means
+     *  (a settings flip must re-probe, not reuse).
+     *  v1.4.37-beta28 (P4) — the site resolution rides the EXACT host (the
+     *  siteDarkNow law above): a per-site dark toggle now re-keys the
+     *  cache, so the next document of that host re-decides honestly. */
+    private String darkCacheKey(String host, String base) {
+        return host + "|" + prefs.webDark() + "|" + siteDarkNow(host);
+    }
+
     protected void runWebDarkPass(final WebView view, final String url) {
         try {
             final String host = Fx.hostOf(url);
             String base = Fx.baseDomain(host);
-            if (!siteDarkNow(base)) return;
+            // v1.4.37-beta43 (P1) — THE COMMIT DOOR'S OWN SCHEME CHECK (the
+            // belt-and-braces leg of the live tracking): the doc-start door
+            // asserts pre-paint, but a LIGHT host's doc-start payload builds
+            // EMPTY (no rules, no stub — the arm door returns before any
+            // registration), so a night-born view loading a light host had
+            // NO door. The commit pass sees EVERY http document — the assert
+            // here is idempotent (a agreeing base is never re-swapped) and
+            // the post-paint half of the same law.
+            try { assertWebScheme(view, url, "commit"); }
+            catch (Throwable ignored) {}
+            // v1.4.37-beta28 (P4) — THE OFF-CLEAR LAW: dark is OFF for this
+            // host (the exact-host resolver above) — the page keeps Bolt's
+            // inversion from an earlier state ONLY if the clear never ran;
+            // the honest move (and the field report's exact ask — "switching
+            // off dark mode in site settings does not remove the forced
+            // dark mode") is to LIFT any inversion the document still
+            // carries, then say so in the diag. First refusal per host per
+            // session (the dedupe law).
+            if (!siteDarkNow(host)) {
+                try {
+                    if (darkOffLogged.add(host)) {
+                        com.bolt.browser.util.Diag.log(getApplicationContext(),
+                                "dark off " + host + " (site)");
+                    }
+                    view.evaluateJavascript(MediaHook.darkClearJs(), null);
+                } catch (Throwable ignored) {}
+                return;
+            }
             // v1.4.35 — THE PER-DOCUMENT TOKEN: the chain runs ONCE per
             // (WebView, document). The commit pass fired per SPA event on
             // the SAME document (the field diag: dark commit-pass on every
@@ -3091,48 +5642,332 @@ public class BrowserActivity extends AppCompatActivity {
             // page — the exact corpse the run-token law below could not
             // see (it compares URLS; SPA routes change the url, never the
             // document).
-            if (docAlready(darkCommitGen, view)) return;
+            if (docAlready(darkCommitGen, view)) {
+                // v1.4.37-beta26 (P2) — THE SPA ROUTE RE-DECIDE (the zai
+                // class: "the dark mode does not forcibly apply to a lot
+                // of sites like zai"). The per-document token froze the
+                // verdict for every later route of the same SPA document —
+                // a dark-shell first document (native-dark, never
+                // inverted) left every LIGHT route of the app un-darkened
+                // forever. On a real url change the verdict re-decides
+                // now, through the BOLT-AWARE probe (darkSpaProbeJs): a
+                // page carrying Bolt's OWN inversion answers 'skip' (the
+                // probe cannot tell site-dark from bolt-dark — the
+                // run-token law's own reason; no flash, no double-dark),
+                // an un-inverted page re-probes honestly and a route that
+                // turned light gets its inversion. The cache re-keys with
+                // the fresh verdict so the next document inherits truth.
+                try {
+                    final Tab st = tabOf(view);
+                    final String sHost = host, sBase = base;
+                    if (st != null && url != null && !url.equals(st.darkPassUrl)
+                            && url.startsWith("http")) {
+                        view.evaluateJavascript(
+                                MediaHook.darkSpaProbeJs(), res -> {
+                            try {
+                                String v = res == null
+                                        ? "skip" : res.replace("\"", "");
+                                if ("skip".equals(v)) { st.darkPassUrl = url; return; }
+                                boolean nativeDark = "1".equals(v);
+                                synchronized (darkVerdictCache) {
+                                    darkVerdictCache.put(
+                                            darkCacheKey(sHost, sBase), nativeDark);
+                                }
+                                // v1.4.37-beta48 (FIX 1b) — the disk layer
+                                // rides the write (the SPA verdict too).
+                                darkVerdictDiskPut(
+                                        darkCacheKey(sHost, sBase), nativeDark);
+                                st.darkPassUrl = url;
+                                if (nativeDark) {
+                                    // v1.4.37-beta43 (P3) — the strip-not-clear
+                                    // law (see the native-site branch above).
+                                    view.evaluateJavascript(
+                                            MediaHook.darkStripJs(), null);
+                                    com.bolt.browser.util.Diag.log(
+                                            getApplicationContext(),
+                                            "dark spa-native " + sHost);
+                                } else {
+                                    // v1.4.37-beta31 (P3) — the live-state
+                                    // guard rides the SPA re-decide too (a
+                                    // leg armed before the toggle must
+                                    // never re-invert an OFF host).
+                                    if (siteDarkNow(sHost)) {
+                                        darkInvertNow(view, sHost);
+                                        com.bolt.browser.util.Diag.log(
+                                                getApplicationContext(),
+                                                "dark spa-invert " + sHost);
+                                    }
+                                }
+                            } catch (Throwable ignored) {}
+                        });
+                    }
+                } catch (Throwable ignored) {}
+                return;
+            }
             markDoc(darkCommitGen, view);
+            // v1.4.37 — THE CACHE READ (P7b): a session-verdict for this
+            // host skips the probe eval entirely — the cached verdict is
+            // APPLIED (native-dark -> clear the stale inversion; light ->
+            // invert now). The breadcrumb names the cache hit so the field
+            // read-back can see both shapes.
+            String ck = darkCacheKey(host, base);
+            Boolean cached;
+            synchronized (darkVerdictCache) { cached = darkVerdictCache.get(ck); }
+            // v1.4.37-beta48 (FIX 1b) — THE DISK FALLTHROUGH at the commit
+            // door: a verdict that survived the process (the disk layer)
+            // decides exactly like the session's own memory did.
+            if (cached == null) cached = darkVerdictDiskGet(ck);
+            if (cached != null) {
+                com.bolt.browser.util.Diag.log(getApplicationContext(),
+                        "dark commit-pass " + host + " (cache "
+                                + (cached ? "native-dark" : "light") + ")");
+                Tab t0 = tabOf(view);
+                if (t0 != null) t0.darkPassUrl = url;
+                if (cached) {
+                    // v1.4.37-beta57 — THE SETTLE RE-PROBE (the brain's
+                    // beta57 brief, MAINTAINER 9015b0f; the owner's 12-20
+                    // 09:51 chess.com corpse: the site applies its dark theme
+                    // via JS AFTER the commit probe — at the commit instant
+                    // the grounds AND the viewport paint are still LIGHT (the
+                    // log's own g=lt), so beta56's grounds-veto never fires
+                    // and its IMMEDIATE cache-override force-applied on the
+                    // PRE-THEME light; when the theme lands the page sits
+                    // dark UNDER Bolt's sheet = DOUBLE-INVERT = BRIGHT
+                    // (chess.com; the Play Store oscillates the same race).
+                    // THE LAW: the commit door NEVER forces or strips on the
+                    // instant paint — the paint decision SETTLES: a ~500 ms
+                    // re-probe (darkIsNowJs — the grounds-aware veto +
+                    // capability family, the settle verdict function,
+                    // unchanged) decides THEN: paint dark -> strip
+                    // (native-dark) + the verdict written native-dark in
+                    // BOTH stores; paint light -> force-apply + the verdict
+                    // healed light in BOTH stores. A JS theme gets its
+                    // half-second to land (chess.com -> dark -> strip, never
+                    // bright) without the 2.5 s white wait (the Play Store
+                    // mobile still light at settle -> force). Later commits
+                    // of a settled-native-dark host STILL settle — the same
+                    // re-probe catches a theme-off. The 2.5 s cache-heal
+                    // stays as the backstop inside the paint-dark leg; the
+                    // reverse direction keeps its late-flip inside
+                    // darkInvertNow.
+                    final WebView rw = view;
+                    final String rhost = host, rbase = base, rck = ck;
+                    com.bolt.browser.util.Diag.log(getApplicationContext(),
+                            "dark settle-armed " + rhost + " (500ms)");
+                    ui.postDelayed(() -> {
+                        try {
+                            if (tabOf(rw) == null) return;
+                            Tab ta = activeTab();
+                            if (ta != null && rw == ta.web && customView != null) return;
+                            // v1.4.37-beta31 (P3) — THE LIVE-STATE GUARD: the
+                            // settle fires ~500 ms after it was armed; the
+                            // dark state is re-read AT FIRE TIME — an armed
+                            // leg never outruns the user's hand.
+                            if (!siteDarkNow(rhost)) return;
+                            rw.evaluateJavascript(MediaHook.darkIsNowJs(), rr -> {
+                        try {
+                            boolean paintDark = "1".equals(
+                                    rr == null ? "0" : rr.replace("\"", ""));
+                            if (paintDark) {
+                                // v1.4.37-beta43 (P3) — the strip-not-clear
+                                // law (see the native-site branch above): a
+                                // settled-AND-paint-dark verdict rides the
+                                // same scheme discipline.
+                                rw.evaluateJavascript(MediaHook.darkStripJs(), null);
+                                logDarkVp(rw, "dark settle-strip " + rhost
+                                                + " isDarkNow=1");
+                                // v1.4.37-beta57 — ONCE SETTLED NATIVE-DARK
+                                // the verdict is WRITTEN native-dark in BOTH
+                                // stores (the settle's own confirm; a later
+                                // commit still runs its settle to catch a
+                                // theme-off, but the seed gate never seeds a
+                                // settled-native-dark host).
+                                synchronized (darkVerdictCache) {
+                                    darkVerdictCache.put(rck, true);
+                                }
+                                darkVerdictDiskPut(rck, true);
+                                // v1.4.37-beta20 (P4) — THE CACHE HEAL (the
+                                // field report: "sometimes [dark mode] does
+                                // not activate/apply properly"). THE CORPSE:
+                                // a probe that once read native-dark (a dark
+                                // splash, a themed SPA that later served its
+                                // light page) cached TRUE forever — every
+                                // later light visit of that host sat
+                                // un-inverted in dark mode, with no path
+                                // back. THE LAW: the paint-dark leg keeps its
+                                // OWN 2.5 s re-probe — a page that reads
+                                // LIGHT under a verdict that said dark was a
+                                // WRONG verdict: invert now and heal the
+                                // cache entry so the next document is honest
+                                // again. The reverse direction (inversion ->
+                                // native dark) keeps its existing late-flip
+                                // inside darkInvertNow.
+                                final WebView fw = rw;
+                                final String fhost = rhost, fbase = rbase;
+                                ui.postDelayed(() -> {
+                        try {
+                            if (tabOf(fw) == null) return;
+                            Tab at = activeTab();
+                            if (at != null && fw == at.web && customView != null) return;
+                            // v1.4.37-beta31 (P3) — THE LIVE-STATE GUARD: the
+                            // heal leg fires up to 2.5 s after it was armed;
+                            // if the user pulled dark OFF inside that window
+                            // this leg would re-invert the page into the
+                            // OFF-state residue (the field's OFF PDFs: the
+                            // body inverted under a light header, nothing
+                            // ever clears it again). The dark state is re-read
+                            // AT FIRE TIME — an armed leg never outruns the
+                            // user's hand.
+                            if (!siteDarkNow(fhost)) return;
+                            // v1.4.37-beta46 (P1) — the heal re-probe is
+                            // darkIsNowJs (the presence-vs-paint law): a
+                            // stale TRUE verdict must be healable by the
+                            // page's CURRENT PAINT — under the old probe a
+                            // capability-but-light page (the cricinfo class)
+                            // kept answering dark and the wrong verdict was
+                            // UNHEALABLE at this leg.
+                            fw.evaluateJavascript(MediaHook.darkIsNowJs(), r -> {
+                                try {
+                                    boolean nowDark = "1".equals(
+                                            r == null ? "0" : r.replace("\"", ""));
+                                    if (!nowDark) {
+                                        synchronized (darkVerdictCache) {
+                                            darkVerdictCache.put(
+                                                    darkCacheKey(fhost, fbase), false);
+                                        }
+                                        // v1.4.37-beta48 (FIX 1b) — the disk
+                                        // layer rides the heal write.
+                                        darkVerdictDiskPut(
+                                                darkCacheKey(fhost, fbase), false);
+                                        darkInvertNow(fw, fhost);
+                                        logDarkVp(fw, "dark cache-heal " + fhost);
+                                    }
+                                } catch (Throwable ignored) {}
+                            });
+                        } catch (Throwable ignored) {}
+                    }, 2500);
+                            } else {
+                                // v1.4.37-beta57 — THE SETTLE-FORCE LEG (the
+                                // beta56 cache-override RETIRED from the
+                                // door — the immediate force raced the
+                                // theme): the paint still reads LIGHT at the
+                                // settle under the cached native-dark
+                                // verdict (the Play Store mobile class: the
+                                // desktop render poisoned the verdict, and
+                                // no theme lands) — force-apply the
+                                // inversion NOW and heal the verdict to
+                                // light in BOTH stores so the next
+                                // document's seed gate arms honestly; a
+                                // theme landing AFTER the settle keeps its
+                                // late-flip backstop inside darkInvertNow.
+                                synchronized (darkVerdictCache) {
+                                    darkVerdictCache.put(rck, false);
+                                }
+                                darkVerdictDiskPut(rck, false);
+                                darkInvertNow(rw, rhost);
+                                com.bolt.browser.util.Diag.log(getApplicationContext(),
+                                        "dark settle-force " + rhost
+                                                + " (paint light) isDarkNow=0");
+                                logDarkVp(rw, "dark settle-force " + rhost);
+                            }
+                        } catch (Throwable ignored) {}
+                    });
+                        } catch (Throwable ignored) {}
+                    }, 500);
+                } else {
+                    darkInvertNow(view, host);
+                }
+                return;
+            }
             // v1.4.18 — THE COMMIT BREADCRUMB: the field report needed
             // proof the commit hook fires on device at all (a static pin
             // proves the code exists, not that the door opens); every
             // diag report now carries the hook's firing per host.
             com.bolt.browser.util.Diag.log(getApplicationContext(),
                     "dark commit-pass " + host);
+            // v1.4.37-beta35 (P4/P8) — THE SCHEME PROBE (the
+            // SCHEME-TRUTH LAW's own read-back): the RENDERER'S own
+            // prefers-color-scheme answer rides the diag once per host
+            // per session — renderer=1 means the night-config
+            // construction worked (the site's CSS @media dark activates
+            // natively, the darkSchemeJs stub self-disarms, NO tear);
+            // renderer=0 means the device's WebView ignores the
+            // context's night bit and the stub stays the only half that
+            // answers (the JS-dark/CSS-light tear lives on — the next
+            // round's leg is the scheme-live flip door).
+            try {
+                if (siteDarkNow(host) && schemeProbed.add(base)) {
+                    view.evaluateJavascript(
+                            "(function(){try{return window.matchMedia"
+                            + "&&window.matchMedia('(prefers-color-scheme: dark)')"
+                            + ".matches?1:0;}catch(e){return '?'}})()", r -> {
+                        try {
+                            com.bolt.browser.util.Diag.log(getApplicationContext(),
+                                    "scheme host=" + host + " renderer="
+                                            + (r == null ? "?" : r.replace("\"", "")));
+                        } catch (Throwable ignored) {}
+                    });
+                }
+            } catch (Throwable ignored) {}
             Tab t = tabOf(view);
             if (t != null) t.darkPassUrl = url;
-            view.evaluateJavascript(MediaHook.darkProbeJs(), res -> {
+            // v1.4.37-beta46 (P1) — the commit probe is darkIsNowJs now
+            // (the presence-vs-paint law): the verdict the cache stores —
+            // and the strip-vs-invert decision it drives — reads the
+            // page's CURRENT effective paint, never its declared dark
+            // capability (the beta45 cricinfo corpse: the capability family
+            // answered native-dark for a light-painting site at this exact
+            // door — `dark native-site www.cricinfo.com` over a still-light
+            // page — and the verdict cached TRUE kept every later document
+            // on the strip-hold). A light-painting page inverts now and its
+            // verdict reads FALSE (the doc-start seed law then paints it
+            // dark at first frame on every later document).
+            view.evaluateJavascript(MediaHook.darkIsNowJs(), res -> {
                 try {
                     boolean nativeDark = "1".equals(
                             res == null ? "0" : res.replace("\"", ""));
+                    synchronized (darkVerdictCache) {
+                        darkVerdictCache.put(darkCacheKey(host, base), nativeDark);
+                    }
+                    // v1.4.37-beta48 (FIX 1b) — THE DISK WRITE at the commit
+                    // door itself: the verdict the cache stores is the one
+                    // the doc-start seed gate reads on every later visit —
+                    // native-dark on disk means the host NEVER arms the
+                    // seed again (the youtube class: its own dark, first
+                    // frame, no strip-back flash, whatever the process or
+                    // the session).
+                    darkVerdictDiskPut(darkCacheKey(host, base), nativeDark);
                     if (nativeDark) {
+                        // v1.4.37-beta43 (P3) — THE STRIP, NOT THE CLEAR (the
+                        // brief's law: darkClearJs — which restores the raw
+                        // matchMedia — runs ONLY when the site resolves
+                        // LIGHT; a resolved-dark native site keeps its
+                        // scheme): the cosmetic sheets/classes ride out, the
+                        // darkSchemeJs stub stays armed as the JS-side
+                        // fallback, and the renderer's own scheme (asserted
+                        // at this same door since P1) owns the page. THE
+                        // CORPSE this line killed: github/cricinfo went dark
+                        // at load, the clear restored a LIGHT matchMedia,
+                        // and the site reverted to light seconds later.
                         view.evaluateJavascript(
-                                MediaHook.darkClearJs(), null);
-                        com.bolt.browser.util.Diag.log(getApplicationContext(),
-                                "dark native-site " + host);
+                                MediaHook.darkStripJs(), null);
+                        logDarkVp(view, "dark native-site " + host
+                                        + " isDarkNow=1");
                     } else {
                         // v1.4.18 — LIGHT AT COMMIT = INVERT NOW (the
                         // ask-first hold died here; see the method doc)
                         darkInvertNow(view, host);
+                        logDarkVp(view, "dark force-apply " + host
+                                        + " src=commit isDarkNow=0");
                     }
                 } catch (Throwable ignored) {}
             });
         } catch (Throwable ignored) {}
     }
 
-    /** toggle this site's dark override + reload (page-menu chip). */
-    protected void toggleSiteDark() {
-        final String host = curHost();   // v1.4.36 — the exact-host key
-        boolean now = !siteDarkNow(host);
-        prefs.setSite(host, "dark", now);
-        dismissAllOverlays();
-        Fx.toast(this, "Dark site " + (now ? "ON" : "OFF") + " · " + host);
-        Tab t = activeTab();
-        if (t != null && t.web != null && !t.isHome) {
-            t.applyWebDark(this, t.web);
-            t.web.reload();
-        }
-    }
+    // v1.4.37-beta12 (P6) — toggleSiteDark() RETIRED with the tier-1
+    // toggle grid (its only caller): the site sheet's "Dark site" switch
+    // owns the per-host dark law (One Element = One Place).
 
     /** v1.3.40 — per-site tracker-cleaning resolution (override → global). */
     protected boolean siteCleanNow(String base) {
@@ -3184,24 +6019,44 @@ public class BrowserActivity extends AppCompatActivity {
         });
         wrap.addView(val);
         wrap.addView(sb);
-        new AlertDialog.Builder(this)
-                .setTitle("Text size for " + base)
-                .setView(wrap)
-                .setPositiveButton(R.string.ok, (d, w) -> {
-                    int z = sb.getProgress() + 60;
-                    prefs.setSite(base, "zoom", z);
-                    Tab t = activeTab();
-                    if (t != null && t.web != null) t.applyZoom(BrowserActivity.this, t.web);
-                    Fx.toast(BrowserActivity.this, "Zoom " + z + "% · " + base);
-                })
-                .setNeutralButton("Default", (d, w) -> {
-                    prefs.setSite(base, "zoom", -1);
-                    Tab t = activeTab();
-                    if (t != null && t.web != null) t.applyZoom(BrowserActivity.this, t.web);
-                    Fx.toast(BrowserActivity.this, "Zoom follows font size · " + base);
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+        // v1.4.37-beta8 (P6): the stock zoom dialog -> the ZEN sheet (the
+        // slider + OK + Default as a quiet second button)
+        final android.app.Dialog[] zsRef = new android.app.Dialog[1];
+        LinearLayout zsBody = com.bolt.browser.util.Ui.sheetBody(this);
+        TextView zsTitle = new TextView(this);
+        zsTitle.setText("Text size for " + base);
+        zsTitle.setTextSize(18);
+        zsTitle.setTypeface(com.bolt.browser.util.Ui.medium());
+        zsTitle.setTextColor(Fx.txt(this));
+        zsTitle.setPadding(Fx.dp(this, 4), Fx.dp(this, 12), Fx.dp(this, 4), Fx.dp(this, 8));
+        zsBody.addView(zsTitle, new LinearLayout.LayoutParams(-1, -2));
+        zsBody.addView(wrap, new LinearLayout.LayoutParams(-1, -2));
+        android.widget.Button zsOk = com.bolt.browser.util.Ui.filled(this, getString(R.string.ok));
+        zsOk.setOnClickListener(v -> {
+            com.bolt.browser.util.Ui.tap(v);
+            try { zsRef[0].dismiss(); } catch (Throwable ignored) {}
+            int z = sb.getProgress() + 60;
+            prefs.setSite(base, "zoom", z);
+            Tab t = activeTab();
+            if (t != null && t.web != null) t.applyZoom(BrowserActivity.this, t.web);
+            Fx.toast(BrowserActivity.this, "Zoom " + z + "% · " + base);
+        });
+        LinearLayout.LayoutParams zsLp = new LinearLayout.LayoutParams(-1, Fx.dp(this, 48));
+        zsLp.topMargin = Fx.dp(this, 14);
+        zsBody.addView(zsOk, zsLp);
+        android.widget.Button zsDef = com.bolt.browser.util.Ui.quiet(this, "Default");
+        zsDef.setOnClickListener(v -> {
+            com.bolt.browser.util.Ui.tap(v);
+            try { zsRef[0].dismiss(); } catch (Throwable ignored) {}
+            prefs.setSite(base, "zoom", -1);
+            Tab t = activeTab();
+            if (t != null && t.web != null) t.applyZoom(BrowserActivity.this, t.web);
+            Fx.toast(BrowserActivity.this, "Zoom follows font size · " + base);
+        });
+        LinearLayout.LayoutParams zdLp = new LinearLayout.LayoutParams(-1, Fx.dp(this, 48));
+        zdLp.topMargin = Fx.dp(this, 8);
+        zsBody.addView(zsDef, zdLp);
+        zsRef[0] = com.bolt.browser.util.Ui.showSheet(this, zsBody);
     }
 
     /** READER VIEW (menu-3 #1): extract the article in-page, open the
@@ -3230,6 +6085,118 @@ public class BrowserActivity extends AppCompatActivity {
                 startActivity(i);
             } catch (Throwable ignored2) {}
         });
+    }
+
+    // --------------------------------------- v1.4.37-beta6 WIP 7 P2: the Zen Quick Sheet
+
+    /**
+     * WIP 7 P2 — THE ZEN RELOAD (the de-dup law's one door): the v1.4.35
+     * RELOAD↔X law verbatim (stop while loading, refresh on home, the
+     * wake-guard for a sleeping tab) — the top-bar button retired; this
+     * rides the TOP of the overflow sheet + pull-to-refresh.
+     */
+    protected void zenReload() {
+        Tab t = activeTab();
+        if (t.isHome) { refreshHome(); return; }
+        if (t.loadingNow) {
+            cancelStallWatchdog("manual stop");
+            if (t.web != null) {
+                try { t.web.stopLoading(); } catch (Throwable ignored) {}
+            }
+            t.loadingNow = false;
+            updateBars();
+            return;
+        }
+        if (t.web == null) {
+            // THE WAKE GUARD (v1.4.35): a sleeping / renderer-less tab has
+            // no WebView to reload — showTab rebuilds it instead of a dead
+            // click.
+            shownTabIndex = -1;
+            shownTabRef = null;
+            try { showTab(tm.active); } catch (Throwable ignored) {}
+            return;
+        }
+        cancelStallWatchdog("reload");
+        try { t.web.stopLoading(); } catch (Throwable ignored) {}
+        try { t.web.reload(); } catch (Throwable ignored) {}
+    }
+
+    /** the overflow row's honest label: Stop while a load is in flight,
+     *  Reload otherwise (the RELOAD↔X law, spoken). */
+    protected String zenReloadLabel() {
+        Tab t = activeTab();
+        if (t != null && !t.isHome && t.loadingNow) return "Stop";
+        return "Reload";
+    }
+
+    /**
+     * v1.4.37-beta9 (T1) — THE HARD RELOAD (bypass cache): the top-bar
+     * button's long-press door + QuickActions.HARD_RELOAD's own law (the
+     * old handler re-navigated with loadUrl(t.url), which serves the cache
+     * like any load — never a true bypass). stopLoading first, one reload
+     * under WebSettings.LOAD_NO_CACHE, then the mode returns to
+     * LOAD_DEFAULT so everything AFTER this reload behaves normally.
+     * Never on the home pane (refreshHome owns it), never on a
+     * renderer-less tab (the wake-guard law, zenReload's own).
+     */
+    protected void hardReload() {
+        Tab t = activeTab();
+        if (t == null) return;
+        if (t.isHome) { refreshHome(); return; }
+        if (t.web == null) {
+            shownTabIndex = -1;
+            shownTabRef = null;
+            try { showTab(tm.active); } catch (Throwable ignored) {}
+            return;
+        }
+        cancelStallWatchdog("hard reload");
+        try { t.web.stopLoading(); } catch (Throwable ignored) {}
+        try {
+            android.webkit.WebSettings ws = t.web.getSettings();
+            if (ws != null) {
+                ws.setCacheMode(android.webkit.WebSettings.LOAD_NO_CACHE);
+                t.web.reload();
+                // restore the normal mode once the bypassed load commits —
+                // a post delayed to onPageFinished's own beat (~2 s backstop
+                // covers a missed finish on a dead connection)
+                t.web.postDelayed(() -> {
+                    try {
+                        if (t.web != null && t.web.getSettings() != null)
+                            t.web.getSettings().setCacheMode(
+                                    android.webkit.WebSettings.LOAD_DEFAULT);
+                    } catch (Throwable ignored) {}
+                }, 2000L);
+            } else {
+                t.web.reload();
+            }
+        } catch (Throwable ignored) {
+            try { t.web.reload(); } catch (Throwable ignored2) {}
+        }
+        Fx.toast(this, "Hard reload — bypassing cache");
+    }
+
+    /**
+     * v1.4.37-beta12 (P6) — THE TIER-1 TOGGLE GRID RETIRED (the
+     * one-menu dedup): the 3-dot sheet's quick-toggle grid was the site
+     * sheet's own switches twice over — the per-site Ad Shield / Desktop
+     * / Night (site dark) toggles duplicated the site sheet's "Ads and
+     * trackers" / "Always desktop" / "Dark site" switches, and Reader is
+     * a quick settings pool tile. The zenToggles data builder, the shield
+     * toggle and the site-dark toggle are deleted with it; zenToggleDesktop
+     * SURVIVES (the quick settings' Desktop site tile rides it); siteDarkNow
+     * survives (the dark-web signature + the smart-inversion laws read
+     * it). Every per-site switch owns the site sheet now (One Element =
+     * One Place).
+     */
+
+    /** the per-host desktop override — the main menu row's own law. */
+    protected void zenToggleDesktop() {
+        final String domain = curHost();
+        if (domain.isEmpty()) { Fx.toast(this, "Open a website first"); return; }
+        boolean on = prefs.siteBool(domain, "desktop", false);
+        prefs.setSite(domain, "desktop", !on);
+        Fx.toast(this, on ? "Desktop site off" : "Desktop site on");
+        reloadIfLive();
     }
 
     /** PAGE OUTLINE (menu-3 #12): headings h1–h3 → jump sheet. */
@@ -3721,9 +6688,52 @@ public class BrowserActivity extends AppCompatActivity {
         // response as pdf or image" — the feature lived only as a menu
         // card. This is where a user who wants to SAVE something looks.
         opts.add(getString(R.string.save_ai_response));
-        new AlertDialog.Builder(this)
-                .setTitle(getString(R.string.save_page))
-                .setItems(opts.toArray(new String[0]), (d, w) -> {
+        // v1.4.37-beta8 (P6): the stock options popup -> the ZEN choice sheet
+        // v1.4.37-beta11 (P3): the save-page sheet joins THE ZEN ACTION
+        // SHEET family (the glyph wells; the dispatch itself is now
+        // savePageOption — byte-identical, one row per format).
+        List<com.bolt.browser.util.Ui.ActionRow> rows = new ArrayList<>();
+        rows.add(new com.bolt.browser.util.Ui.ActionRow(R.drawable.ic_dl_pdf,
+                getString(R.string.save_pdf),
+                "A true vector file — the print preview renders it.", false,
+                () -> savePageOption(t, title, 0)));
+        rows.add(new com.bolt.browser.util.Ui.ActionRow(R.drawable.ic_print,
+                getString(R.string.print_pdf),
+                "The system print screen.", false,
+                () -> savePageOption(t, title, 1)));
+        rows.add(new com.bolt.browser.util.Ui.ActionRow(R.drawable.ic_code,
+                getString(R.string.save_html),
+                "The page as an HTML archive.", false,
+                () -> {
+                    // v1.4.37-beta30 (P7) — THE HTM DOOR (the field: add
+                    // the option to save page as htm — sometimes htm is
+                    // better than html): the HTML row now asks for the
+                    // extension — .html (the default) or .htm (the same
+                    // single-file archive, the shorter legacy door some
+                    // file managers and older Windows-side tools prefer).
+                    com.bolt.browser.util.Ui.choiceSheet(BrowserActivity.this,
+                            "Save page as",
+                            new String[]{".html archive", ".htm archive",
+                                    getString(R.string.cancel)}, -1, ix -> {
+                                if (ix == 0) savePageOption(t, title, 2);
+                                else if (ix == 1) savePageOption(t, title, 5);
+                            });
+                }));
+        rows.add(new com.bolt.browser.util.Ui.ActionRow(R.drawable.ic_offline,
+                getString(R.string.save_page_offline),
+                "A file copy that opens without network.", false,
+                () -> savePageOption(t, title, 3)));
+        rows.add(new com.bolt.browser.util.Ui.ActionRow(R.drawable.ic_fire,
+                getString(R.string.save_ai_response),
+                "The chat answer as PDF or image.", false,
+                () -> savePageOption(t, title, 4)));
+        com.bolt.browser.util.Ui.actionSheet(this, getString(R.string.save_page),
+                Fx.hostOf(t.url), null, rows);    }
+
+    /** v1.4.37-beta11 (P3) — THE SAVE-PAGE DISPATCH, extracted verbatim
+     *  from the choice sheet's lambda so the zen action sheet's rows can
+     *  call it per index (the renderer moved, the handlers did not). */
+    protected void savePageOption(final Tab t, final String title, int w) {
                     if (w == 0) {
                         // v1.3.92 — THE VECTOR PATH: the system print preview
                         // renders Chromium's own vector output; "Save as PDF"
@@ -3742,32 +6752,40 @@ public class BrowserActivity extends AppCompatActivity {
                             Fx.toast(BrowserActivity.this,
                                     "Choose Save as PDF in the preview — a true vector file");
                         } else {
-                            new AlertDialog.Builder(BrowserActivity.this)
-                                    .setTitle("Print screen unavailable")
-                                    .setMessage("The system print screen (which renders the " +
-                                            "true vector PDF) did not open on this device. " +
-                                            "Choose a fallback:\n\n\u2022 Text PDF — real selectable text, " +
-                                            "reader formatting\n\u2022 Image PDF — the page exactly " +
-                                            "as it looks (text not selectable)")
-                                    .setPositiveButton("Text PDF", (d2, x) ->
+                            // v1.4.37-beta8 (P6): the stock fallback popup -> the
+                            // ZEN choice sheet (the two paths' trade-offs in the rows)
+                            com.bolt.browser.util.Ui.choiceSheet(BrowserActivity.this,
+                                    "Print screen unavailable",
+                                    new String[]{"Text PDF — real selectable text, reader formatting",
+                                            "Image PDF — the page exactly as it looks",
+                                            getString(R.string.cancel)}, -1, x -> {
+                                        if (x == 0)
                                             com.bolt.browser.util.PageSave.saveTextPdf(
                                                     BrowserActivity.this, t.web, title, res -> {
                                                         Fx.toast(BrowserActivity.this, res.msg);
                                                         if (res.ok && res.uri != null)
                                                             shareSavedFile(res.uri, "application/pdf");
-                                                    }))
-                                    .setNeutralButton("Image PDF", (d2, x) ->
+                                                    });
+                                        else if (x == 1)
                                             com.bolt.browser.util.PageSave.savePdf(
                                                     BrowserActivity.this, t.web, title, res -> {
                                                         Fx.toast(BrowserActivity.this, res.msg);
                                                         if (res.ok && res.uri != null)
                                                             shareSavedFile(res.uri, "application/pdf");
-                                                    }))
-                                    .setNegativeButton(R.string.cancel, null)
-                                    .show();
+                                                    });
+                                    });
                         }
                     } else if (w == 1) {
                         com.bolt.browser.util.PageSave.print(BrowserActivity.this, t.web, title);
+                    } else if (w == 2 || w == 5) {
+                        // v1.4.37-beta30 (P7): w=5 is the .htm twin — the
+                        // same single-file archive with the .htm extension
+                        com.bolt.browser.util.PageSave.saveHtml(
+                                BrowserActivity.this, t.web, title, res -> {
+                            Fx.toast(BrowserActivity.this, res.msg);
+                            if (res.ok && res.uri != null)
+                                shareSavedFile(res.uri, "text/html");
+                        }, w == 5);
                     } else if (w == 2) {
                         Fx.toast(BrowserActivity.this, "Building the HTML archive…");
                         com.bolt.browser.util.PageSave.saveHtml(
@@ -3782,9 +6800,6 @@ public class BrowserActivity extends AppCompatActivity {
                     } else {
                         saveOffline();
                     }
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
     }
 
     /** the share sheet for a freshly saved file (Bolt's own file provider
@@ -3803,10 +6818,19 @@ public class BrowserActivity extends AppCompatActivity {
     public void openUrlNewTab(String url) {
         try {
             Tab t = new Tab();
-            t.isHome = false;
-            t.url = url;
+            if (url != null && url.startsWith("http")) {
+                t.isHome = false;
+                t.url = url;
+                // v1.4.37-beta2 (P9) — spawned DIRECTLY with a link (the
+                // background-open keeps the reader's place; Back on the
+                // child closes it back to this tab).
+                t.spawnedWithUrl = true;
+                Tab ot = activeTab();
+                t.openerTid = ot == null ? 0L : ot.tid;
+            }
             tm.addTab(t);
-            showTab(tm.tabs.size() - 1);
+            // a BACKGROUND open never switches the view — the reader stays
+            // put (the caller chose the background door on purpose)
         } catch (Throwable ignored) {}
     }
 
@@ -3854,11 +6878,39 @@ public class BrowserActivity extends AppCompatActivity {
 
     // ------------------------------------------------------------ v1.3.38 features
 
-    /** menu / quick-action entry: fire the system speech recognizer. From
-     *  the omnibox (1010) the transcript fills the field; from the home
-     *  pill (1011) it searches straight away. */
+    /** menu / quick-action entry: fire the VOICE ENGINE LADDER (v1.4.37-
+     *  beta22: Bolt's own overlay — the offline system engine first, the
+     *  on-demand whisper WASM engine behind it; no Google, no third-party
+     *  service, the transcript never leaves the phone). From the omnibox
+     *  (1010) the transcript fills the field; from the home pill (1011)
+     *  it searches straight away. */
     protected void startVoiceSearch(int req) {
-        com.bolt.browser.util.VoiceSearch.launch(this, req);
+        final boolean fillField = (req == 1010);
+        // v1.4.37-beta28 (P2) — THE SONG LEG (the field ask: "add the
+        // ability to search for songs using the voice"): the overlay's
+        // Song button delivers its transcript here — the music search
+        // (YouTube Music's own search) opens as a normal navigation.
+        java.util.function.Consumer<String> onSong = said -> {
+            try {
+                String q = java.net.URLEncoder.encode(said == null ? "" : said,
+                        "UTF-8");
+                loadInTab("https://music.youtube.com/search?q=" + q);
+            } catch (Throwable t) {
+                try { loadInTab(said); } catch (Throwable ignored) {}
+            }
+        };
+        com.bolt.browser.util.VoiceSearch.launch(this, fillField, said -> {
+            if (fillField && activeOmniField != null
+                    && activeOmniField.getParent() != null) {
+                try {
+                    activeOmniField.setText(said);
+                    activeOmniField.setSelection(said.length());
+                    activeOmniField.requestFocus();
+                } catch (Throwable ignored) {}
+            } else {
+                loadInTab(said);
+            }
+        }, onSong);
     }
 
     /** SHARE PAGE AS QR — the current URL rendered as a scannable QR with
@@ -4111,7 +7163,181 @@ public class BrowserActivity extends AppCompatActivity {
                     es = com.bolt.browser.util.PasswordVault.findAll(this, tabHost);
                 }
             }
-            if (es.isEmpty()) return;
+            if (es.isEmpty()) {
+                // v1.4.37-beta30 (P11): the vault holds nothing for this
+                // site — on API 34+ the Google-password door takes the
+                // chip's place (the field's saved logins live in the
+                // google account, not Bolt's vault; the system picker +
+                // Bolt's iframe-honest relay is the road that works).
+                // v1.4.37-beta33 (P6) — THE BELOW-34 LEG (the field: the
+                // user's phone runs Android 10 — the beta30 door's
+                // SDK_INT>=34 gate made the whole "Use Google-saved
+                // password" surface a NO-OP on their device, and the
+                // system autofill popup's commit into the WebView's
+                // fields was the only road left). THE LAW: the chip shows
+                // on API 26+ — on 34+ it rides the Credential-Manager
+                // door; on 26..33 the tap FORCES the system autofill
+                // (AutofillManager.requestAutofill on the focused
+                // WebView) — the framework's own picker surfaces the
+                // device provider's saved logins (Google Password
+                // Manager) and its own commit fills the fields; the diag
+                // names the leg so the next field read-back pins which
+                // door answered. Below 26 the surface stays hidden (no
+                // autofill framework exists to call).
+                boolean door34 = false;
+                try {
+                    door34 = android.os.Build.VERSION.SDK_INT >= 34;
+                } catch (Throwable ignored) {}
+                boolean autofillLeg = false;
+                try {
+                    autofillLeg = !door34 && android.os.Build.VERSION.SDK_INT >= 26;
+                } catch (Throwable ignored) {}
+                if (door34 || autofillLeg) {
+                    final String gh = host;
+                    final boolean legAutofill = autofillLeg;
+                    // v1.4.37-beta39 (P9) — THE SVC=0 DOOR (the field's
+                    // "svc=0, vault=0" device: NO autofill service is
+                    // enabled, so the Google-saved door CANNOT answer —
+                    // the chip steered users into a dead tap). The chip
+                    // reads the device's own truth: a live service keeps
+                    // the Google door; a svc=0 device gets the HONEST door
+                    // — Bolt's own vault (saves on the sign-in prompt,
+                    // fills on the chip) + the guidance to enable an
+                    // autofill service if they want Google's logins.
+                    boolean svc0 = false;
+                    try {
+                        android.view.autofill.AutofillManager afm0 =
+                                getSystemService(android.view.autofill.AutofillManager.class);
+                        svc0 = (afm0 == null) || !afm0.hasEnabledAutofillServices();
+                    } catch (Throwable ignored) {}
+                    if (svc0) {
+                        try {
+                            com.bolt.browser.util.Diag.log(getApplicationContext(),
+                                    "af chip svc=0 door=vault host=" + gh);
+                        } catch (Throwable ignored) {}
+                    }
+                    TextView gv = new TextView(this);
+                    android.graphics.drawable.GradientDrawable gbg =
+                            new android.graphics.drawable.GradientDrawable();
+                    gbg.setColor(Fx.accent(this));
+                    gbg.setCornerRadius(Fx.dp(this, 18));
+                    gv.setBackground(gbg);
+                    gv.setTextColor(0xFFFFFFFF);
+                    gv.setTypeface(com.bolt.browser.util.Ui.bold());
+                    gv.setTextSize(15);
+                    gv.setPadding(Fx.dp(this, 16), Fx.dp(this, 10),
+                            Fx.dp(this, 16), Fx.dp(this, 10));
+                    final boolean svc0f = svc0;
+                    gv.setText(svc0
+                            ? "Save logins in Bolt's vault"
+                            : "Use Google-saved password");
+                    gv.setOnClickListener(vv -> {
+                        try {
+                            com.bolt.browser.util.Diag.log(getApplicationContext(),
+                                    "pw google press host=" + gh
+                                            + (legAutofill ? " leg=autofill" : "")
+                                            + (svc0f ? " svc=0" : ""));
+                        } catch (Throwable ignored) {}
+                        if (svc0f) {
+                            // THE GUIDANCE (the brief's ask): no autofill
+                            // service answers on this device — the honest
+                            // roads: enable one in the system settings, or
+                            // ride Bolt's own vault (saves on the sign-in
+                            // prompt, fills on the chip that shows the
+                            // moment a login lands in the vault)
+                            try {
+                                Fx.toast(BrowserActivity.this,
+                                        "No autofill service is enabled on this"
+                                        + " device — enable one in Settings →"
+                                        + " Passwords & autofill, or just sign"
+                                        + " in: Bolt's own vault will offer to"
+                                        + " save, then fill with one tap");
+                            } catch (Throwable ignored2) {}
+                            return;
+                        }
+                        if (legAutofill) {
+                            // v1.4.37-beta33 (P6) — the system-autofill
+                            // door (API 26..33): force the framework's own
+                            // fill UI for the focused field — the picker
+                            // that surfaces the device's saved logins.
+                            try {
+                                android.view.autofill.AutofillManager afm =
+                                        getSystemService(android.view.autofill.AutofillManager.class);
+                                Tab at = activeTab();
+                                if (afm != null && at != null && at.web != null) {
+                                    afm.requestAutofill(at.web);
+                                    Fx.toast(BrowserActivity.this,
+                                            "Pick the login from the Google suggestion");
+                                    // v1.4.37-beta34 (P8) — THE COMMIT-VERIFY
+                                    // (the field: "still does nothing after
+                                    // SELECTING an account" — the picker shows,
+                                    // the user picks, nothing lands): ~2.5 s
+                                    // after the ask, the focused login field
+                                    // (Bolt's own frame hooks track it) is
+                                    // probed for a landed value — a still-empty
+                                    // field names the corpse honestly (the
+                                    // framework's commit never reached the
+                                    // page's field) and the toast offers the
+                                    // road that ALWAYS reaches the field:
+                                    // saving the login into Bolt's own vault.
+                                    final WebView fw = at.web;
+                                    final String fhost = gh;
+                                    ui.postDelayed(() -> {
+                                        try {
+                                            fw.evaluateJavascript(
+                                                    "(function(){try{var e=window.__boltPwFocused;"
+                                                    + "return (e&&String(e.value||'').length>0)"
+                                                    + "?'filled':'empty'}catch(x){'empty'}})()",
+                                                    v -> {
+                                                        try {
+                                                            String st = v == null ? ""
+                                                                    : v.replace("\"", "");
+                                                            if (!"filled".equals(st)) {
+                                                                com.bolt.browser.util.Diag.log(
+                                                                        getApplicationContext(),
+                                                                        "pw google nofill host=" + fhost);
+                                                                Fx.toast(BrowserActivity.this,
+                                                                        "Google autofill didn't reach this field — "
+                                                                        + "save it in Bolt's vault for one-tap fill");
+                                                            } else {
+                                                                com.bolt.browser.util.Diag.log(
+                                                                        getApplicationContext(),
+                                                                        "pw google filled host=" + fhost);
+                                                            }
+                                                        } catch (Throwable ignored) {}
+                                                    });
+                                        } catch (Throwable ignored) {}
+                                    }, 2500L);
+                                } else {
+                                    Fx.toast(BrowserActivity.this,
+                                            "No autofill provider on this device");
+                                }
+                            } catch (Throwable t2) {
+                                try {
+                                    com.bolt.browser.util.Diag.log(getApplicationContext(),
+                                            "pw google fail autofill="
+                                                    + t2.getClass().getSimpleName());
+                                } catch (Throwable ignored) {}
+                                Fx.toast(BrowserActivity.this,
+                                        "Autofill unavailable — try again");
+                            }
+                        } else {
+                            googlePwDoor(gh);
+                        }
+                        hidePwChip();
+                    });
+                    pwChip = gv;
+                    FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-2, -2,
+                            Gravity.CENTER_HORIZONTAL | Gravity.TOP);
+                    lp.topMargin = Fx.dp(this, 96);
+                    flRoot.addView(gv, lp);
+                    anchorChipToField(gv);
+                    chipSettle(gv);
+                    ui.removeCallbacks(pwChipRetire);
+                    ui.postDelayed(pwChipRetire, 30_000);
+                }
+                return;
+            }
             boolean anySecret = false;
             for (com.bolt.browser.util.PasswordVault.Entry e : es) {
                 if (e.pass != null && !e.pass.isEmpty()) { anySecret = true; break; }
@@ -4127,7 +7353,7 @@ public class BrowserActivity extends AppCompatActivity {
             chipBg.setCornerRadius(Fx.dp(this, 18));
             tv.setBackground(chipBg);
             tv.setTextColor(0xFFFFFFFF);
-            tv.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            tv.setTypeface(com.bolt.browser.util.Ui.bold());
             tv.setTextSize(15);
             int ph = Fx.dp(this, 16), pv = Fx.dp(this, 10);
             tv.setPadding(ph, pv, ph, pv);
@@ -4136,6 +7362,16 @@ public class BrowserActivity extends AppCompatActivity {
                     : getString(R.string.pw_fill_chip,
                             picks.get(0).user.isEmpty() ? picks.get(0).host : picks.get(0).user));
             tv.setOnClickListener(v -> {
+                // v1.4.37-beta28 (P3) — THE PRESS DIAG (the evidence law
+                // for the google-autofill report): the tap itself leaves
+                // its line BEFORE the gate — a report with no press line
+                // says the tap never reached the handler (the chip was
+                // covered or retired); a press line with no fill line
+                // after it names the gate as the eater.
+                try {
+                    com.bolt.browser.util.Diag.log(getApplicationContext(),
+                            "pw fill press host=" + chipHost);
+                } catch (Throwable ignored) {}
                 // v1.4.28 — THE AUTOFILL AUTH GATE (the security round's ask:
                 // "before fillPwFromChip AND the account picker, require
                 // device credential"): BOTH legs of the chip tap — the
@@ -4171,6 +7407,58 @@ public class BrowserActivity extends AppCompatActivity {
             ui.removeCallbacks(pwChipRetire);
             ui.postDelayed(pwChipRetire, 30_000);
         } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta29 (P5) — THE AUTO-FILL-UP LAW (the field report:
+     *  "Auto fill ups of account and passwords still don't happen when
+     *  logging in"). THE LAW: a login field's focus event tries the fill
+     *  itself when the answer is UNAMBIGUOUS and the gate is already warm:
+     *  (a) exactly ONE saved entry for the page's host (the page's own
+     *  host — the v1.3.91 law, SSO iframes included);
+     *  (b) the unlock gate either needs nothing (pref off / no secure
+     *  lock screen) or its ~60 s cache is WARM — a device-credential
+     *  prompt must NEVER fire uninvited, so a cold gate falls to the
+     *  chip and the user's tap owns the prompt;
+     *  (c) ONE auto-fill per (WebView, document) — the docGen guard;
+     *  later focuses of the same form keep the chip (a re-fill
+     *  affordance, never a loop).
+     *  The fill itself is the verified chip path (fillPwFromChip —
+     *  the s0 native-setter + full event sequence + the read-back
+     *  verify, the per-frame relay for SSO iframes, the visible
+     *  pwFillResult toast + diag). Returns true when IT filled (the
+     *  caller then skips the chip).
+     */
+    private final java.util.WeakHashMap<WebView, Long> pwAutoGen =
+            new java.util.WeakHashMap<WebView, Long>();
+
+    protected boolean maybeAutoFillPw(String host) {
+        try {
+            if (host == null || host.isEmpty()) return false;
+            Tab t = activeTab();
+            if (t == null || t.web == null) return false;
+            if (docAlready(pwAutoGen, t.web)) return false;
+            boolean gateWarm;
+            try {
+                gateWarm = !prefs.b("pwGate", true)
+                        || (android.os.SystemClock.elapsedRealtime() - pwGateOkAt
+                                < 60_000L);
+            } catch (Throwable x) { gateWarm = false; }
+            if (!gateWarm) return false;
+            java.util.List<com.bolt.browser.util.PasswordVault.Entry> es =
+                    com.bolt.browser.util.PasswordVault.findAll(this, host);
+            if (es.size() != 1) return false;
+            com.bolt.browser.util.PasswordVault.Entry e = es.get(0);
+            if (e.pass == null || e.pass.isEmpty()) return false;
+            markDoc(pwAutoGen, t.web);
+            try {
+                com.bolt.browser.util.Diag.log(getApplicationContext(),
+                        "pw autofill host=" + host);
+            } catch (Throwable ignored) {}
+            fillPwFromChip(e);
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 
     /** tap on the chip: push the saved login into the page's form.
@@ -4240,6 +7528,284 @@ public class BrowserActivity extends AppCompatActivity {
         pwChip = null;
     }
 
+    // ------------------------------------------------------------ v1.4.37-beta35 (P5)
+    // THE SECOND-LOGIN ISOLATION (the field: "I just tried to use 2
+    // different accounts simultaneously in z.ai in 2 tabs but switching
+    // accounts in one tab also switched the account in both tabs. I want
+    // to be able to do this without having to specifically open container
+    // tabs (keep it as a feature but I want to be simply be able to login
+    // to another account without having to re-login with passwords
+    // separately)"). THE SHAPE: the offer arrives at the moment it means
+    // something — the user focuses a LOGIN field on a site ANOTHER OPEN
+    // TAB shares while the cookie jar holds a session — one tap on the
+    // chip forks THIS tab into its own container jar BEFORE the second
+    // password is typed: the tab reloads its login page in the fresh jar,
+    // the user types the second account once, and every OTHER tab keeps
+    // the first session (the "re-login with passwords separately" the
+    // field explicitly does not want). The container tabs stay as the
+    // manual feature; this is the automatic door to the same isolation.
+
+    /** the live isolation chip's view (null when none). */
+    protected View isoChipView;
+    /** the chip's auto-retire (30 s, the pw chip's own law). */
+    protected final Runnable isoChipRetire = this::hideIsoChip;
+    /** base domains the user declined this session (the offer never nags). */
+    protected final java.util.HashSet<String> isoSuppressed =
+            new java.util.HashSet<>();
+
+    /** the offer's gate: a login field focused on a shared-session site. */
+    protected void maybeOfferIsolation(String pageHost) {
+        try {
+            if (incognito || customView != null) return;
+            if (!com.bolt.browser.core.Tab.containerProfilesSupported(this)) return;
+            Tab t = activeTab();
+            if (t == null || t.profileId > 0 || t.isHome || t.web == null) return;
+            String host = pageHost == null || pageHost.isEmpty()
+                    ? Fx.hostOf(t.url == null ? "" : t.url) : pageHost;
+            String base = Fx.baseDomain(host);
+            if (base == null || base.isEmpty()) return;
+            synchronized (isoSuppressed) { if (isoSuppressed.contains(base)) return; }
+            // (a) a SIBLING tab shares this base domain's jar (the exact
+            // two-tabs shape the field described — isolation only means
+            // something with another tab to protect)
+            boolean sibling = false;
+            synchronized (tm.tabs) {
+                for (int i = 0; i < tm.tabs.size(); i++) {
+                    Tab o = tm.tabs.get(i);
+                    if (o == null || o == t || o.isHome || o.url == null) continue;
+                    if (base.equals(Fx.baseDomain(Fx.hostOf(o.url)))) { sibling = true; break; }
+                }
+            }
+            if (!sibling) return;
+            // (b) the jar actually holds a SESSION-ish cookie for the family
+            // (the thing isolation would protect)
+            String ck = null;
+            try {
+                ck = android.webkit.CookieManager.getInstance().getCookie(
+                        "https://" + host);
+            } catch (Throwable ignored) {}
+            if (ck == null || ck.isEmpty()) return;
+            String low = ck.toLowerCase();
+            boolean sess = low.contains("session") || low.contains("sess")
+                    || low.contains("sid") || low.contains("auth")
+                    || low.contains("token") || low.contains("login")
+                    || low.contains("uid");
+            if (!sess) return;
+            showIsoChip(host);
+        } catch (Throwable ignored) {}
+    }
+
+    /** the offer chip: one pill, tap = isolate, the side ✕ = not now
+     *  (suppresses the base domain for the session). */
+    protected void showIsoChip(final String host) {
+        try {
+            if (pwChip != null && pwChip.getParent() != null) return;   // one chip family at a time — the vault chip owns the slot
+            if (isoChipView != null && isoChipView.getParent() != null) return;
+            final String base = Fx.baseDomain(host);
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            android.graphics.drawable.GradientDrawable bg =
+                    new android.graphics.drawable.GradientDrawable();
+            bg.setColor(Fx.accent(this));
+            bg.setCornerRadius(Fx.dp(this, 18));
+            row.setBackground(bg);
+            row.setPadding(Fx.dp(this, 14), Fx.dp(this, 8), Fx.dp(this, 8), Fx.dp(this, 8));
+            TextView tv = new TextView(this);
+            tv.setTextColor(0xFFFFFFFF);
+            tv.setTypeface(com.bolt.browser.util.Ui.bold());
+            tv.setTextSize(14);
+            tv.setText("Different account? Isolate this tab");
+            row.addView(tv, new LinearLayout.LayoutParams(0, -2, 1f));
+            TextView no = new TextView(this);
+            no.setTextColor(0xFFFFFFFF);
+            no.setTextSize(14);
+            no.setText("✕");
+            no.setPadding(Fx.dp(this, 10), 0, Fx.dp(this, 10), 0);
+            row.addView(no, new LinearLayout.LayoutParams(-2, -2));
+            row.setOnClickListener(v -> {
+                hideIsoChip();
+                isolateLoginNow(host);
+            });
+            no.setOnClickListener(v -> {
+                hideIsoChip();
+                try {
+                    synchronized (isoSuppressed) { isoSuppressed.add(base); }
+                } catch (Throwable ignored) {}
+            });
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-2, -2,
+                    Gravity.CENTER_HORIZONTAL | Gravity.TOP);
+            lp.topMargin = Fx.dp(this, 96);
+            flRoot.addView(row, lp);
+            placeChipView(row);
+            chipSettleView(row);
+            ui.removeCallbacks(isoChipRetire);
+            ui.postDelayed(isoChipRetire, 30_000);
+            isoChipView = row;
+            try {
+                com.bolt.browser.util.Diag.log(this, "iso offer host=" + base);
+            } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta35 (P5) — the row-shaped chip's anchor (the pw chip's
+     *  own keyboard-anchoring primitive generalized one type up). */
+    protected void placeChipView(View chip) {
+        try {
+            anchorChipAboveKeyboardView(chip);
+        } catch (Throwable ignored) {}
+    }
+    protected void chipSettleView(View chip) {
+        try {
+            final View c = chip;
+            ui.postDelayed(() -> { try { if (c.getParent() != null) anchorChipAboveKeyboardView(c); } catch (Throwable ignored) {} }, 350);
+        } catch (Throwable ignored) {}
+    }
+    protected void anchorChipAboveKeyboardView(View chip) {
+        try {
+            chip.measure(View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+                    View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+            int ch = Math.max(chip.getMeasuredHeight(), Fx.dp(this, 36));
+            android.graphics.Rect vf = new android.graphics.Rect();
+            flRoot.getWindowVisibleDisplayFrame(vf);
+            int kb = flRoot.getHeight() - vf.bottom;
+            int top = flRoot.getHeight() - Math.max(Fx.dp(this, 160), kb + Fx.dp(this, 78)) - ch;
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) chip.getLayoutParams();
+            lp.gravity = Gravity.CENTER_HORIZONTAL | Gravity.TOP;
+            lp.topMargin = Math.max(Fx.dp(this, 8), top);
+            chip.setLayoutParams(lp);
+        } catch (Throwable ignored) {}
+    }
+
+    protected void hideIsoChip() {
+        try {
+            ui.removeCallbacks(isoChipRetire);
+            if (isoChipView != null && isoChipView.getParent() == flRoot)
+                flRoot.removeView(isoChipView);
+        } catch (Throwable ignored) {}
+        isoChipView = null;
+    }
+
+    /** THE FORK: assign the tab the next free container (its own cookie
+     *  jar), rebuild its WebView through the ordinary showTab pass (the
+     *  container branch constructs it), reload the page it was on. The
+     *  user types the second login ONCE in the fresh jar; every other tab
+     *  keeps the shared session. */
+    protected void isolateLoginNow(String host) {
+        try {
+            final Tab t = activeTab();
+            if (t == null || t.profileId > 0 || incognito) return;
+            if (!com.bolt.browser.core.Tab.containerProfilesSupported(this)) {
+                Fx.toast(this, "This WebView build can't isolate tabs");
+                return;
+            }
+            // the next free container id (never collide with a live one)
+            boolean[] used = new boolean[6];
+            synchronized (tm.tabs) {
+                for (int i = 0; i < tm.tabs.size(); i++) {
+                    Tab o = tm.tabs.get(i);
+                    if (o != null && o.profileId >= 1 && o.profileId <= 5) used[o.profileId] = true;
+                }
+            }
+            int n = -1;
+            for (int i = 1; i <= 5; i++) if (!used[i]) { n = i; break; }
+            if (n < 0) n = 1;
+            int idx = tm.tabs.indexOf(t);
+            if (idx < 0) return;
+            // close the keyboard before the view swap (the InputConnection
+            // dies with the view — never let the IME restart on it)
+            try {
+                android.view.inputmethod.InputMethodManager imm =
+                        (android.view.inputmethod.InputMethodManager)
+                                getSystemService(INPUT_METHOD_SERVICE);
+                if (imm != null && t.web != null)
+                    imm.hideSoftInputFromWindow(t.web.getWindowToken(), 0);
+            } catch (Throwable ignored) {}
+            hidePwChip();
+            String keepUrl = t.url;
+            t.profileId = n;
+            if (t.web != null) {
+                try { ((ViewGroup) t.web.getParent()).removeView(t.web); } catch (Throwable ignored) {}
+                try { t.web.destroy(); } catch (Throwable ignored) {}
+                t.web = null;
+            }
+            // the fresh jar can't restore the shared jar's history blob
+            t.sleepState = null;
+            t.histBlob = null;
+            try { tm.scheduleSave(); } catch (Throwable ignored) {}
+            showTab(idx);
+            try {
+                if (t.web != null && keepUrl != null && keepUrl.startsWith("http")
+                        && (t.web.getUrl() == null)) {
+                    t.web.loadUrl(keepUrl);
+                }
+            } catch (Throwable ignored) {}
+            Fx.toast(this, "Container " + n + " — this tab keeps its own cookies now");
+            try {
+                com.bolt.browser.util.Diag.log(this, "iso isolate n=" + n
+                        + " host=" + Fx.baseDomain(host == null ? keepUrl : host));
+            } catch (Throwable ignored) {}
+        } catch (Throwable t) {
+            try { Fx.toast(this, "Couldn't isolate this tab"); } catch (Throwable ignored) {}
+        }
+    }
+
+    // ------------------------------------------------------------ v1.4.37-beta35 (P7)
+    // THE SYSTEM-AUTOFILL FOCUS REQUEST + THE STRUCTURE DIAG
+
+    /** v1.4.37-beta35 (P7) — ask the SYSTEM autofill framework for the
+     *  focused WebView's picker (Chrome's own login-field behavior; the
+     *  diag names each ask so the next field log tells whether the
+     *  framework even saw the WebView — the af structure lines from
+     *  BoltWeb's overrides prove the opt-in reached it).
+     *  v1.4.37-beta36 (P3) — THE NEGATIVE PROBE LAW (the field: "the
+     *  google password fill up does not even show up anymore" — the
+     *  beta35 log had ZERO af request lines): the ask used to log ONLY
+     *  inside its success branch (afm != null && t.web != null) — a null
+     *  AutofillManager or a missing tab died in SILENCE, the exact blind
+     *  spot. The ladder now names every rung: fired=1 svc=0|1, or
+     *  fired=0 + the reason (no-afm | no-tab | api<26) — absence is
+     *  diagnosable from the next field log. */
+    protected void requestSystemAutofill(String why) {
+        try {
+            if (android.os.Build.VERSION.SDK_INT < 26) {
+                try {
+                    com.bolt.browser.util.Diag.log(this,
+                            "af request fired=0 why=" + why + " reason=api<26");
+                } catch (Throwable ignored) {}
+                return;
+            }
+            android.view.autofill.AutofillManager afm =
+                    getSystemService(android.view.autofill.AutofillManager.class);
+            Tab t = activeTab();
+            if (afm == null) {
+                try {
+                    com.bolt.browser.util.Diag.log(this,
+                            "af request fired=0 why=" + why + " reason=no-afm");
+                } catch (Throwable ignored) {}
+                return;
+            }
+            if (t == null || t.web == null) {
+                try {
+                    com.bolt.browser.util.Diag.log(this,
+                            "af request fired=0 why=" + why + " reason=no-tab");
+                } catch (Throwable ignored) {}
+                return;
+            }
+            afm.requestAutofill(t.web);
+            try {
+                com.bolt.browser.util.Diag.log(this,
+                        "af request fired=1 why=" + why + " svc="
+                                + (afm.hasEnabledAutofillServices() ? 1 : 0));
+            } catch (Throwable ignored) {}
+        } catch (Throwable t) {
+            try {
+                com.bolt.browser.util.Diag.log(this,
+                        "af request fired=0 why=" + why + " reason=threw");
+            } catch (Throwable ignored) {}
+        }
+    }
+
     // ------------------------------------------------------------ v1.4.28 the autofill auth gate
 
     /** v1.4.28 — the last successful device unlock (elapsedRealtime ms —
@@ -4261,22 +7827,200 @@ public class BrowserActivity extends AppCompatActivity {
     protected void runPwGated(final Runnable r) {
         try {
             if (r == null) return;
-            if (!prefs.b("pwGate", true)) { r.run(); return; }              // the pref (default ON)
-            if (android.os.SystemClock.elapsedRealtime() - pwGateOkAt < 60_000L) {
-                r.run(); return;                                            // the ~60 s cache
+            String gwhy = null;
+            if (!prefs.b("pwGate", true)) { r.run(); gwhy = "pref-off"; }
+            else if (android.os.SystemClock.elapsedRealtime() - pwGateOkAt < 60_000L) {
+                r.run(); gwhy = "cache";
+            }
+            if (gwhy != null) {
+                try {
+                    com.bolt.browser.util.Diag.log(getApplicationContext(),
+                            "pw fill gate=" + gwhy);
+                } catch (Throwable ignored) {}
+                return;
             }
             android.app.KeyguardManager km = (android.app.KeyguardManager)
                     getSystemService(KEYGUARD_SERVICE);
             if (km == null || !km.isDeviceSecure()) { r.run(); return; }    // nothing to gate with
             android.content.Intent i = km.createConfirmDeviceCredentialIntent(
                     "Bolt is locked", "Unlock to autofill saved passwords");
-            if (i == null) { r.run(); return; }
+            if (i == null) {
+                try {
+                    com.bolt.browser.util.Diag.log(getApplicationContext(),
+                            "pw fill gate=no-intent");
+                } catch (Throwable ignored) {}
+                r.run();
+                return;
+            }
+            try {
+                com.bolt.browser.util.Diag.log(getApplicationContext(),
+                        "pw fill gate=prompt");
+            } catch (Throwable ignored) {}
             pwGatePending = r;
-            startActivityForResult(i, 1014);
+            // v1.4.37-beta33 (P6) — THE GATE'S OWN LAUNCH GUARD (the
+            // field: "I tap to fill the account and password but nothing
+            // happens, even after multiple tries"): startActivityForResult
+            // on the confirm-credential intent can THROW on OEM builds
+            // (ActivityNotFoundException / SecurityException — ColorOS-class
+            // devices ship no exported confirm-credential activity) — the
+            // outer catch swallowed the throw WHOLE: no prompt, no fill, no
+            // diag, nothing (the tap died in silence every try). THE LAW:
+            // the launch rides its own guard — a throw runs the waiting
+            // action DIRECTLY (fail-open: the user's explicit tap owns the
+            // intent; a swallowed tap is the worse crime) and names the
+            // leg in the diag.
+            try {
+                startActivityForResult(i, 1014);
+            } catch (Throwable lt) {
+                try {
+                    com.bolt.browser.util.Diag.log(getApplicationContext(),
+                            "pw fill gate=launch-fail why="
+                                    + lt.getClass().getSimpleName());
+                } catch (Throwable ignored) {}
+                pwGatePending = null;
+                try { r.run(); } catch (Throwable ignored) {}
+            }
         } catch (Throwable ignored) {}
     }
 
     // ------------------------------------------------------------ v1.3.39 profile fill chip
+
+    // ------------------------------------------------ v1.4.37-beta30 (P11)
+    // THE GOOGLE-PASSWORD DOOR (the field: the password saved in my
+    // google account still fails to auto fill the account and password
+    // in bolt after tapping the pop up given by the google password
+    // manager — the system autofill popup taps fine but the WebView's
+    // own autofill tree cannot reach the SSO login iframe, so NOTHING
+    // lands). THE LAW: Android's Credential Manager (API 34+, the
+    // framework classes — zero new APK bytes) is the honest door to the
+    // device's password providers (Google Password Manager among them):
+    // the user taps the chip, the SYSTEM picker sheet shows their Google
+    // saved logins, the consented pair comes home as a password
+    // credential, and the fill rides Bolt's OWN verified relay (the
+    // per-frame __boltFillPwAll — the same relay that already reaches
+    // the cross-origin SSO iframe Google's popup could not).
+    protected void googlePwDoor(final String host) {
+        googlePwDoor(host, true);
+    }
+
+    /** v1.4.37-beta32 (P10) — THE ORIGIN FALLBACK (the field: "the google
+     *  password fill up still does not work when I tap on the prompted
+     *  pop up"). The API-34 Credential-Manager contract can reject a
+     *  web origin an app does not own (the origin association law) —
+     *  the door then died with only the fail diag. THE LAW: an errored
+     *  ORIGIN-scoped ask retries ONCE WITHOUT the origin (the picker
+     *  still surfaces the device providers' saved logins for the app;
+     *  a match the user picks still fills through the verified relay).
+     *  The diag names which leg answered. */
+    protected void googlePwDoor(final String host, final boolean withOrigin) {
+        try {
+            if (android.os.Build.VERSION.SDK_INT < 34) return;
+            final String h = (host == null ? "" : host).trim();
+            Object svc = getSystemService(android.content.Context.CREDENTIAL_SERVICE);
+            if (!(svc instanceof android.credentials.CredentialManager)) return;
+            android.credentials.CredentialManager cm =
+                    (android.credentials.CredentialManager) svc;
+            android.credentials.CredentialOption opt =
+                    new android.credentials.CredentialOption.Builder(
+                            android.credentials.Credential.TYPE_PASSWORD_CREDENTIAL,
+                            new android.os.Bundle(), new android.os.Bundle()).build();
+            android.credentials.GetCredentialRequest.Builder rb =
+                    new android.credentials.GetCredentialRequest.Builder(new android.os.Bundle());
+            try {
+                if (withOrigin && !h.isEmpty()) rb.setOrigin("https://" + h);
+            } catch (Throwable ignored) {}
+            final android.credentials.GetCredentialRequest req = rb
+                    .addCredentialOption(opt).build();
+            try {
+                com.bolt.browser.util.Diag.log(getApplicationContext(),
+                        "pw google door host=" + h
+                                + (withOrigin ? "" : " leg=no-origin"));
+            } catch (Throwable ignored) {}
+            cm.getCredential(BrowserActivity.this, req, null,
+                    java.util.concurrent.Executors.newSingleThreadExecutor(),
+                    new android.os.OutcomeReceiver<
+                            android.credentials.GetCredentialResponse,
+                            android.credentials.GetCredentialException>() {
+                @Override public void onResult(
+                        android.credentials.GetCredentialResponse r) {
+                    try {
+                        android.credentials.Credential cred =
+                                r == null ? null : r.getCredential();
+                        if (cred == null || !android.credentials.Credential
+                                .TYPE_PASSWORD_CREDENTIAL.equals(cred.getType())) {
+                            Diag.log(getApplicationContext(), "pw google fail type=other");
+                            return;
+                        }
+                        // the contract keys are not public API surface —
+                        // hunt by name, fall back to the two strings, and
+                        // NAME the keys in the diag so a field read-back
+                        // can pin the exact contract.
+                        android.os.Bundle d = cred.getData();
+                        String u = null, p = null, keys = "";
+                        if (d != null) {
+                            for (String k : d.keySet()) {
+                                keys += k + ";";
+                                Object v = d.get(k);
+                                if (!(v instanceof String)) continue;
+                                String sv = (String) v;
+                                String lk = k.toLowerCase(java.util.Locale.US);
+                                if (u == null && (lk.contains("user")
+                                        || lk.contains("name") || lk.contains("id"))) {
+                                    u = sv;
+                                } else if (p == null && lk.contains("pass")) {
+                                    p = sv;
+                                } else if (u == null) u = sv;
+                                else if (p == null) p = sv;
+                            }
+                        }
+                        try {
+                            Diag.log(getApplicationContext(),
+                                    "pw google ok host=" + h + " keys=" + keys);
+                        } catch (Throwable ignored) {}
+                        if (u == null || p == null) return;
+                        final String fu = u, fp = p;
+                        ui.post(() -> fillPwFromChip(
+                                new com.bolt.browser.util.PasswordVault.Entry(
+                                        h.isEmpty() ? Fx.hostOf(
+                                                activeTab().url == null ? ""
+                                                        : activeTab().url) : h,
+                                        fu, fp, 0L)));
+                    } catch (Throwable t) {
+                        try {
+                            Diag.log(getApplicationContext(), "pw google fail parse");
+                        } catch (Throwable ignored) {}
+                    }
+                }
+                @Override public void onError(
+                        android.credentials.GetCredentialException e) {
+                    try {
+                        String why = e == null ? "?" : String.valueOf(e.getMessage());
+                        com.bolt.browser.util.Diag.log(getApplicationContext(),
+                                "pw google fail err=" + why
+                                        + (withOrigin ? " origin=1" : " origin=0"));
+                        // v1.4.37-beta32 (P10) — the origin-reject fallback:
+                        // an origin-scoped failure retries ONCE without the
+                        // origin (the association law's honest escape — the
+                        // picker still answers for the app's providers)
+                        if (withOrigin && (why == null || !why.contains("NoCredential"))
+                                && !h.isEmpty()) {
+                            ui.post(() -> googlePwDoor(h, false));
+                            return;
+                        }
+                    } catch (Throwable ignored) {}
+                    try {
+                        Fx.toast(BrowserActivity.this,
+                                "No Google-saved login here");
+                    } catch (Throwable ignored) {}
+                }
+            });
+        } catch (Throwable t) {
+            try {
+                com.bolt.browser.util.Diag.log(getApplicationContext(),
+                        "pw google fail open=" + t.getClass().getSimpleName());
+            } catch (Throwable ignored) {}
+        }
+    }
 
     protected TextView profileChip;
     protected final Runnable profileChipRetire = this::hideProfileChip;
@@ -4297,7 +8041,7 @@ public class BrowserActivity extends AppCompatActivity {
             chipBg.setCornerRadius(Fx.dp(this, 18));
             tv.setBackground(chipBg);
             tv.setTextColor(0xFFFFFFFF);
-            tv.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            tv.setTypeface(com.bolt.browser.util.Ui.bold());
             tv.setTextSize(15);
             tv.setPadding(Fx.dp(this, 16), Fx.dp(this, 10), Fx.dp(this, 16), Fx.dp(this, 10));
             tv.setText("Fill profile · " + (ps.get(0).getLabel().isEmpty() ? "default" : ps.get(0).getLabel()));
@@ -4450,18 +8194,28 @@ public class BrowserActivity extends AppCompatActivity {
      *  crop+blur+dim screen, the field report's "option to crop and apply
      *  blur as needed"). */
     protected void showWallpaperSheet() {
-        com.bolt.browser.util.Ui.choiceSheet(this, getString(R.string.wallpaper),
-                new String[]{ getString(R.string.wallpaper_default),
-                        "Built-in wallpapers",
-                        getString(R.string.wallpaper_choose),
-                        getString(R.string.wallpaper_adjust) },
-                com.bolt.browser.util.HomeWallpaper.active(this) ? 3 : 0, idx -> {
-                    if (idx == 0) removeWallpaper();
-                    else if (idx == 1) com.bolt.browser.util.DefaultWallpapers.showPicker(this);
-                    else if (idx == 3) startActivity(new Intent(this,
-                            com.bolt.browser.ui.WallpaperAdjustActivity.class));
-                    else pickWallpaper();
-                });
+        // v1.4.37-beta11 (P3): the wallpaper sheet joins THE ZEN ACTION
+        // SHEET family; handlers byte-identical (the old selected-index
+        // highlight died with the choice renderer — Adjust rides its own
+        // row now, the glyph carries the door).
+        List<com.bolt.browser.util.Ui.ActionRow> rows = new ArrayList<>();
+        rows.add(new com.bolt.browser.util.Ui.ActionRow(R.drawable.ic_home,
+                getString(R.string.wallpaper_default),
+                "The calm default start page.", false, this::removeWallpaper));
+        rows.add(new com.bolt.browser.util.Ui.ActionRow(R.drawable.ic_dl_image,
+                "Built-in wallpapers",
+                "The bundled photo set.", false, () ->
+                com.bolt.browser.util.DefaultWallpapers.showPicker(this)));
+        rows.add(new com.bolt.browser.util.Ui.ActionRow(R.drawable.ic_camera,
+                getString(R.string.wallpaper_choose),
+                "Pick any photo on the device.", false, this::pickWallpaper));
+        rows.add(new com.bolt.browser.util.Ui.ActionRow(R.drawable.ic_edit,
+                getString(R.string.wallpaper_adjust),
+                "Crop, dim and blur the photo.", false, () ->
+                startActivity(new Intent(this,
+                        com.bolt.browser.ui.WallpaperAdjustActivity.class))));
+        com.bolt.browser.util.Ui.actionSheet(this, getString(R.string.wallpaper),
+                "The start page's photo", null, rows);
     }
 
     protected void pickWallpaper() {
@@ -4513,10 +8267,33 @@ public class BrowserActivity extends AppCompatActivity {
      *  switch (switcher tap, link, restore…) still stamps — the sort stays
      *  truthful for deliberate navigation. */
     protected void showTab(int idx, boolean viaSwipe) {
+        // v1.4.37-beta34 (P4) — THE SPLIT-AWARE SWITCH: while the pair is
+        // mounted, a switch to one of the two halves is a FOCUS move (the
+        // pane already shows it — no re-attach churn, the web must NEVER be
+        // pulled out of its pane by the ordinary attach path below); any
+        // other switch exits split first and falls through to the ordinary
+        // single-pane path.
+        if (splitOn()) {
+            if (idx == splitTopIdx || idx == splitBotIdx) {
+                setSplitFocus(idx == splitBotIdx);
+                return;
+            }
+            exitSplitView(false);
+        }
+        // v1.4.37 wip5 (P2) — the edge exclusions re-apply at every tab
+        // switch (the ColorOS reclaim belt: a released/re-applied request
+        // may not re-honor until a fresh pass — showTab is the app's own
+        // steady-state moment)
+        try { applySystemGestureExclusion(); } catch (Throwable ignored) {}
         // v1.4.29 — a tab switch retires the related popup child first (the
         // OAuth flow is done or abandoned — the child never outlives the
         // tab context it opened from; cleanly detached + destroyed)
         try { closePopupChild(); } catch (Throwable ignored) {}
+        // v1.4.37 — a switch cancels the pending idle prefetch (the user
+        // moved before the settle window elapsed) and clears the prefetch
+        // pointer when the prefetched tab itself became the shown one
+        cancelPrefetchRestore();
+        if (idx == prefetchedTabIdx) prefetchedTabIdx = -1;
         if (idx < 0 || idx >= tm.tabs.size()) idx = 0;
         tm.active = idx;
         // v1.3.31: "sort by last visited" bookkeeping — stamped whenever a
@@ -4529,6 +8306,14 @@ public class BrowserActivity extends AppCompatActivity {
         // the switch (debounced) so a kill mid-session restores the right tab.
         tm.scheduleSave();
         Tab t = tm.tabs.get(idx);
+        // v1.4.37-beta24 (P1) — THE TUNNEL'S FOREGROUND CONTEXT follows the
+        // switch too (the shown tab's page host scopes the loopback tunnel's
+        // CONNECT verdicts; onPageStarted keeps it fresh within a tab).
+        try {
+            com.bolt.browser.util.TunnelBlock.setForegroundHost(
+                    com.bolt.browser.util.Fx.hostOf(
+                            t == null || t.url == null ? "" : t.url));
+        } catch (Throwable ignored) {}
         // v1.3.97 — PULL-TO-REFRESH IS A WEB-PAGE GESTURE. On the home/start
         // tab it has nothing to reload, yet the old listener ran a FULL
         // refreshHome() — and a drag begun on a shortcut tile (the finger
@@ -4542,9 +8327,11 @@ public class BrowserActivity extends AppCompatActivity {
             if (t != null && flContent instanceof MediaAwareContent) {
                 ((MediaAwareContent) flContent)
                         .setPullEnabled(prefs.pullToRefresh() && !t.isHome);
+                // v1.4.37-beta2 (P6) — the pane's home marker rides the same
+                // law (the PTR gate's isHome row)
+                ((MediaAwareContent) flContent).setHomeShown(t.isHome);
             }
         } catch (Throwable ignored) {}
-        hideQuickPanel();
         hidePwChip();                                 // v1.3.38: no dangling fill chip
         // v1.4.16 — THE FIND-BAR BLEED-OVER: openFind() runs against the page
         // it was opened ON, but a tab switch (switcher tap, tab notification,
@@ -4579,6 +8366,10 @@ public class BrowserActivity extends AppCompatActivity {
             try {
                 if (shownTabRef.web != null) shownTabRef.capture();
             } catch (Throwable ignored) {}
+            // v1.4.37-beta3 (P6) — the departing tab's look rides the
+            // retained store too (a trim between now and the next show
+            // can no longer blind the switch overlay)
+            try { retainSwitchSnap(shownTabRef); } catch (Throwable ignored) {}
         }
         // cross-tab switch: an opaque veil is placed ON TOP of the new content
         // and dropped with a quick fade once the new view has drawn — this
@@ -4586,6 +8377,14 @@ public class BrowserActivity extends AppCompatActivity {
         // last opened page") during the surface hand-off. v1.3.51: by OBJECT
         // (same-index switches across a workspace swap ARE cross-tab).
         boolean crossTab = shownTabRef != null && shownTabRef != t;
+        // v1.4.37-beta4 (P5) — THE SWITCH DOOR: the departing tab's media
+        // stops unless its site carries the bgPlay whitelist (the carry
+        // keeps a whitelisted playing tab attached — the detach sweep
+        // below covers the rest with the same law)
+        if (crossTab) {
+            stopTabMedia(shownTabRef, "switch");
+            statAdd("switches", 1);   // v1.4.37-beta4 (P10)
+        }
         // v1.3.19: cross-tab media carry-over. The old code detached EVERY
         // tab's WebView here (removeAllViews) — and a detached WebView's
         // renderer is hidden at the native level, which is exactly why music
@@ -4602,10 +8401,16 @@ public class BrowserActivity extends AppCompatActivity {
             // built (favicons, wallpaper style) — a REBUILD, never a
             // recreate; detachTabsForSwitch above already removed the old
             // home view from flContent, so this is a clean swap.
-            if (homeView == null || Fx.homeGen != homeShownGen) {
+            // v1.4.37-beta31 (P6) — THE SPEEDDIAL-GENERATION CHECK rides the
+            // same arrival gate (the shortcut-added-from-a-page corpse: the
+            // cached grid never saw the new tile — the field: "adding
+            // shortcuts to bolt home does not add it anywhere").
+            if (homeView == null || Fx.homeGen != homeShownGen
+                    || prefs.speeddialGen() != homeSdGen) {
                 buildHomeView();
             }
             if (homeView.getParent() != flContent) flContent.addView(homeView);
+            resetPageLayer(homeView);   // v1.4.37-beta3 (P1) — the singleton never carries a stale offset
             flContent.bringChildToFront(homeView);
             settleHomeGrid();   // v1.3.44: un-stick any interrupted entrance
             shown = homeView;
@@ -4632,6 +8437,16 @@ public class BrowserActivity extends AppCompatActivity {
             // re-add replaces the phoenix bridge on the NEXT page load; until
             // then the phoenix bridge keeps forwarding media events (it
             // routes through the static service entry, instance-safe).
+            // v1.4.37-beta40 (P6) — THE MANAGER RETRY AFTER CONSTRUCTION (the
+            // brief's leg 1, the ordering law): the per-profile
+            // CookieManager may materialize only AFTER a WebView attaches to
+            // the profile (setProfile) — the open-time probe ran on a HOME
+            // tab with no WebView. The first construction moment retries
+            // the manager probe; the verdict line names which leg won
+            // (container clone=manager|db|inject).
+            if (t.profileId > 0) {
+                try { retryContainerManagerClone(t.profileId); } catch (Throwable ignored) {}
+            }
             if (w.getContext() != this) {
                 try { w.setWebViewClient(new BoltClient()); } catch (Throwable ignored) {}
                 try { w.setWebChromeClient(new BoltChrome()); } catch (Throwable ignored) {}
@@ -4641,10 +8456,26 @@ public class BrowserActivity extends AppCompatActivity {
             if (w.getParent() != null && w.getParent() != flContent)
                 ((ViewGroup) w.getParent()).removeView(w);
             if (w.getParent() != flContent) flContent.addView(w);
+            // v1.4.37-beta3 (P1) — THE ATTACH RESET: Tab.buildWeb returns
+            // the SAME WebView instance while it lives; a re-attached view
+            // must never carry a stale slide/edge offset (the black-
+            // remainder corpse). The one owner resets idempotently.
+            resetPageLayer(w);
             w.setVisibility(View.VISIBLE);
             flContent.bringChildToFront(w);
             w.setDownloadListener(downloadListener);
             w.setOnLongClickListener(v -> handleLongPress(w));
+            // v1.4.37-beta3 (P4) — the touch-position recorder: the
+            // coordinates door resolves the anchor under the FINGER
+            // (elementFromPoint), so the long-press position must be
+            // captured on every DOWN (a non-consuming listener — the
+            // WebView keeps every gesture).
+            w.setOnTouchListener((v2, ev) -> {
+                if (ev.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) {
+                    lpDownX = ev.getX(); lpDownY = ev.getY(); lpHasTouch = true;
+                }
+                return false;
+            });
             // v1.3.38 — selection bubble actions: BoltWeb lets the browser
             // wrap the text-selection ActionMode and append Search /
             // Translate / Copy / Show QR to the system's floating menu.
@@ -4668,6 +8499,9 @@ public class BrowserActivity extends AppCompatActivity {
             // video (or PiP) is never touched.
             try { healRendererFullscreen(w, "showTab"); } catch (Throwable ignored) {}
             shown = w;
+            // v1.4.37-beta19 (P4) — THE DEVTOOLS LIVE TARGET: the shown
+            // tab's WebView is the eval prompt's target (the Console tab)
+            try { com.bolt.browser.util.DevLog.bind(w); } catch (Throwable ignored) {}
             // v1.4.19 — THE OVERLAY RIDES ITS TAB: switching back to a tab
             // whose last load failed re-shows the native error overlay (the
             // overlay is per-activity; the per-tab errUrl marker is its
@@ -4711,6 +8545,17 @@ public class BrowserActivity extends AppCompatActivity {
                     // v1.4.24 URL guard's mismatch) falls back to exactly
                     // the old loadUrl shape.
                     boolean warm = t.sleepState != null;   // v1.4.24: capture before the consume
+                    // v1.4.37 wip5 (P3) — THE RESTORE DOOR: the waking tab's
+                    // host family registers its cosmetic payload BEFORE the
+                    // load (the doc-start contract covers the document;
+                    // repeat registrations are refused by the signature
+                    // cache)
+                    try { armCosmeticDocStart(w, t.url); }
+                    catch (Throwable ignored) {}
+                    // v1.4.37-beta28 (P1b) — the userscript doc-start rides
+                    // the SAME door (the shorts-never-render law)
+                    try { armUserscriptsDocStart(w, t.url); }
+                    catch (Throwable ignored) {}
                     boolean restored = false;
                     try { restored = t.restoreHist(w); } catch (Throwable ignored) {}
                     if (!restored) {
@@ -4735,11 +8580,44 @@ public class BrowserActivity extends AppCompatActivity {
                 }
             }
         }
-        if (crossTab) addSwitchVeil(shown);
+        // v1.4.37-beta2 (P3) — THE SURFACE LAW: the attach-before-first-paint
+        // window is covered by a DESTINATION-CORRECT snapshot overlay the
+        // same frame — the destination tab's own last look (Tab.snap) on a
+        // cross-tab switch, the HOME snap on a leaving-home load — crossfade
+        // <=200 ms to the live view on its first draw. A null snap falls
+        // back to today's flat veil (the law's fallback leg). Diag:
+        // "tab switch snap=hit|miss fadeMs=200".
+        if (crossTab) {
+            Bitmap ds = null;
+            try { ds = t.snap; } catch (Throwable ignored) {}
+            String src = "full";
+            // v1.4.37-beta3 (P6) — THE RETAINED SWITCH-SNAP: the trim diet
+            // drops t.snap FIRST — exactly the pixels this overlay paints.
+            // The downscale store survives every trim (exempt from the
+            // diet) and covers the miss.
+            if (ds == null || ds.isRecycled()) {
+                try { ds = retainedSwitchSnap(t); } catch (Throwable ignored) {}
+                src = "mem";
+            }
+            // v1.4.37-beta4 (P9) — the DISK leg: a cold-restored tab (no
+            // memory store this process) switches to its spilled JPEG —
+            // pixels instead of the veil
+            if (ds == null || ds.isRecycled()) {
+                try { ds = diskSwitchSnap(t); } catch (Throwable ignored) {}
+                src = "disk";
+            }
+            addSnapOverlay(shown, ds, ds != null, src, t);
+        } else if (pendingFromHome) {
+            addSnapOverlay(shown, lastHomeSnap, lastHomeSnap != null, "home", null);
+            pendingFromHome = false;
+        }
         shownTabIndex = idx;
         shownTabRef = t;   // v1.3.51: object identity (see the field comment)
         updateBars();
         applyContentInsets();
+        // v1.4.37 — THE PREFETCH SCHEDULE (P7c): 8 s after the user settles
+        // on a tab, the likely-next one warms at idle (see
+        // prefetchRestoreLikelyNext)
         // v1.3.33: a fresh page starts at the top — bars slide back in
         // v1.3.40: ...except in fullscreen browsing, where the chrome stays
         // aggressively out of the way (field: "keep them hidden a bit more
@@ -4752,6 +8630,576 @@ public class BrowserActivity extends AppCompatActivity {
         // just became visible regains full protection; hidden tabs yield if
         // some tab is holding media (see applyRendererPolicies).
         applyRendererPolicies("switch");
+        // v1.4.37 — the idle prefetch arms AFTER the switch settles (the
+        // 8 s window; every switch re-arms, a pause/trim cancels)
+        schedulePrefetchRestore();
+    }
+
+    // ------------------------------------------------------------ v1.4.37-beta34 (P4)
+    // THE SPLIT VIEW (the field: "add an option to view 2 tabs in a screen
+    // like split screen" — the productivity ask beside per-tab accounts).
+    // THE DESIGN: the content pane swaps its single child for a vertical
+    // pair container — the CURRENT tab on top, a fresh HOME tab below (a
+    // real, ordinary tab: it browses, it lives in the tab list, it keeps
+    // its own renderer). The wiring for both halves rides the ORDINARY
+    // showTab passes (each tab is shown normally FIRST, so every client,
+    // bridge, listener and inset law applies verbatim) — then both webs
+    // move into the two panes and the container itself is the only child
+    // of flContent. The omnibox/bars/menu always follow the FOCUSED pane
+    // (tm.active follows the last-touched half; the pair container's
+    // touch wrappers do the routing), the divider drags to resize, and
+    // any non-pair switch exits split first (the ordinary single-pane
+    // path takes over from there). State is deliberately NOT persisted:
+    // a rotation or a process death returns to the single pane with both
+    // tabs alive.
+
+    /** the pair container while split is on (null = single pane). */
+    protected LinearLayout splitLL;
+    protected FrameLayout splitTopPane, splitBotPane;
+    protected int splitTopIdx = -1, splitBotIdx = -1;
+    protected float splitWeight = 0.5f;
+
+    /** true when the split pair is mounted (guards the sweep + showTab). */
+    protected boolean splitOn() { return splitLL != null; }
+
+    /** v1.4.37-beta34 (P4) — THE ENTER: current tab on top + a fresh home
+     *  tab below, both fully wired through the ordinary showTab passes
+     *  (the reuse law above), then both views move into the pair panes.
+     *  Never in incognito (the fresh-tab flow adds a normal-mode tab). */
+    protected void enterSplitView() {
+        try {
+            if (splitOn()) {
+                Fx.toast(this, "Already split — tap Exit split in the menu");
+                return;
+            }
+            Tab top = activeTab();
+            if (top == null) return;
+            int topIdx = tm.active;
+            // the bottom half: a FRESH home tab right after the current one
+            Tab bot = tm.newTabAt(topIdx + 1);
+            if (bot == null) return;
+            int botIdx = topIdx + 1;
+            // wire BOTH halves through the ordinary passes (clients, bridge,
+            // listeners, insets — every law applies verbatim)
+            showTab(botIdx);
+            showTab(topIdx);
+            // build the pair container
+            LinearLayout ll = new LinearLayout(this);
+            ll.setOrientation(LinearLayout.VERTICAL);
+            splitTopPane = new FrameLayout(this);
+            splitBotPane = new FrameLayout(this);
+            final View divider = new View(this);
+            divider.setBackgroundColor(Fx.dim(this));
+            LinearLayout.LayoutParams topLp = new LinearLayout.LayoutParams(-1, 0, 0.5f);
+            LinearLayout.LayoutParams divLp = new LinearLayout.LayoutParams(-1, Fx.dp(this, 6));
+            LinearLayout.LayoutParams botLp = new LinearLayout.LayoutParams(-1, 0, 0.5f);
+            ll.addView(splitTopPane, topLp);
+            ll.addView(divider, divLp);
+            ll.addView(splitBotPane, botLp);
+            // THE DIVIDER DRAG: the weight pair resizes live under the finger
+            // (clamped 0.2..0.8 — neither pane ever dies)
+            divider.setOnTouchListener((v2, ev) -> {
+                try {
+                    if (ev.getActionMasked() == android.view.MotionEvent.ACTION_MOVE
+                            || ev.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) {
+                        float fy = ev.getY() + divider.getTop() + ll.getTop();
+                        float h = ll.getHeight();
+                        if (h > 0) {
+                            float w = (fy / h);
+                            splitWeight = Math.max(0.2f, Math.min(0.8f, w));
+                            topLp.weight = splitWeight;
+                            botLp.weight = 1f - splitWeight;
+                            ll.requestLayout();
+                            return true;
+                        }
+                    }
+                } catch (Throwable ignored) {}
+                return false;
+            });
+            // mount both halves' views into their panes
+            Tab tTop = tm.tabs.get(topIdx), tBot = tm.tabs.get(botIdx);
+            View topView = tTop != null && tTop.web != null ? (View) tTop.web
+                    : (tTop != null && tTop.homeView != null ? tTop.homeView : null);
+            if (tBot != null && tBot.isHome && tBot.homeView == null) {
+                // the fresh bottom tab's home view may not exist yet
+                try { buildHomeView(); } catch (Throwable ignored) {}
+            }
+            View botView = tBot != null && tBot.isHome
+                    ? (tBot.homeView != null ? tBot.homeView : null)
+                    : (tBot != null && tBot.web != null ? (View) tBot.web : null);
+            if (topView == null || botView == null) {
+                Fx.toast(this, "Can't split this tab");
+                return;
+            }
+            detachSplitViews();
+            ViewGroup parTop = (ViewGroup) topView.getParent();
+            if (parTop != null) parTop.removeView(topView);
+            ViewGroup parBot = (ViewGroup) botView.getParent();
+            if (parBot != null) parBot.removeView(botView);
+            splitTopPane.addView(topView, new FrameLayout.LayoutParams(-1, -1));
+            splitBotPane.addView(botView, new FrameLayout.LayoutParams(-1, -1));
+            // the pair container becomes flContent's only child
+            for (int i = flContent.getChildCount() - 1; i >= 0; i--) flContent.removeViewAt(i);
+            flContent.addView(ll, new FrameLayout.LayoutParams(-1, -1));
+            splitLL = ll;
+            splitTopIdx = topIdx;
+            splitBotIdx = botIdx;
+            // THE FOCUS ROUTERS: a touch on either pane focuses that half
+            // (tm.active follows — the omnibox, menus and the back button
+            // all read activeTab()). The WebView keeps every gesture (the
+            // listener returns false).
+            View[] focusPair = { topView, botView };
+            for (int k = 0; k < 2; k++) {
+                final boolean isBot = k == 1;
+                try {
+                    focusPair[k].setOnTouchListener((v3, ev) -> {
+                        try {
+                            if (ev.getActionMasked() == android.view.MotionEvent.ACTION_DOWN)
+                                setSplitFocus(isBot);
+                        } catch (Throwable ignored) {}
+                        return false;
+                    });
+                } catch (Throwable ignored) {}
+            }
+            setSplitFocus(false);
+            showTab(topIdx);   // the bookkeeping pass (bars, insets, priorities)
+            try {
+                com.bolt.browser.util.Diag.log(this, "split enter top=" + topIdx
+                        + " bot=" + botIdx);
+            } catch (Throwable ignored) {}
+            Fx.toast(this, "Split view — drag the divider, tap a pane to focus it");
+        } catch (Throwable t) {
+            try { exitSplitView(false); } catch (Throwable ignored) {}
+        }
+    }
+
+    /** remove the focus wrapper from both panes' children (the webs keep
+     *  their ordinary listeners — the split wrapper was ADDITIVE). */
+    private void detachSplitViews() {
+        try {
+            if (splitTopPane != null) {
+                View c = splitTopPane.getChildAt(0);
+                if (c != null) try { c.setOnTouchListener(null); } catch (Throwable ignored) {}
+            }
+            if (splitBotPane != null) {
+                View c = splitBotPane.getChildAt(0);
+                if (c != null) try { c.setOnTouchListener(null); } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta34 (P4) — THE FOCUS ROUTER: tm.active follows the
+     *  last-touched pane (the omnibox, the back button, every menu read
+     *  activeTab() — they all naturally act on the focused half). */
+    protected void setSplitFocus(boolean bot) {
+        try {
+            if (!splitOn()) return;
+            int idx = bot ? splitBotIdx : splitTopIdx;
+            if (idx < 0 || idx >= tm.tabs.size()) return;
+            if (tm.active != idx) {
+                tm.active = idx;
+                updateBars();
+                try { tm.scheduleSave(); } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta34 (P6) — THE NEXT-CONTAINER OPENER: opens a fresh home
+     *  tab in the container AFTER the highest one currently live (rotating
+     *  1..5 — a tap with container 5 live re-opens container 1). The tab's
+     *  profile gives it its own cookie jar: log account A into a container-1
+     *  tab, account B into a container-2 tab, and both stay signed in side
+     *  by side (the field's exact productivity ask). A toast names the
+     *  container so the rotation is legible.
+     *  v1.4.37-beta36 (P9) — THE FRESH-OR-COPY ASK (the field: "make it
+     *  ask if I want a fresh container or a copy of the main browser. If I
+     *  choose a copy of the main browser, keep its cookies in the new
+     *  container so that I don't have to log in to any accounts again. But
+     *  still since they are in different containers, switching active
+     *  account in the container tab should not change the account in the
+     *  main tabs"): FRESH = the old behavior (an empty jar); COPY-MAIN
+     *  clones the DEFAULT profile's cookies for every host the user has
+     *  actually visited (the live tabs' own back-forward histories — the
+     *  honest visited set) into the container's OWN jar via the
+     *  androidx.webkit Profile.getCookieManager() (vendored 1.14 carries
+     *  it — VERIFIED against the live AAR's class descriptors this
+     *  session). The clone is session-scoped at worst (the public
+     *  getCookie() answer carries no expiry attributes) — the logins ride
+     *  within the process; a re-open of the same container re-clones. The
+     *  ISOLATION is the profile's own: whatever the user does in the
+     *  container NEVER writes the main jar (the isolation the field
+     *  asked for by name). */
+    protected void openNextContainerTab() {
+        try {
+            int maxLive = 0;
+            synchronized (tm.tabs) {
+                for (int i = 0; i < tm.tabs.size(); i++) {
+                    Tab t = tm.tabs.get(i);
+                    if (t != null && t.profileId > maxLive) maxLive = t.profileId;
+                }
+            }
+            final int next = maxLive >= 5 ? 1 : maxLive + 1;
+            // v1.4.37-beta38 (P3) — THE HONEST DOOR (the brain's
+            // feature-detect ask, verified against the field log's
+            // verdict=no-profile-cookie-manager): when this WebView build
+            // lacks MULTI_PROFILE, a "container" tab CANNOT isolate —
+            // buildWeb degrades it to the DEFAULT cookie jar silently and
+            // the old toast's "isolated from now on" was a lie on such a
+            // build. The sheet itself now names the limitation BEFORE the
+            // user chooses (the choice stays theirs), the open line logs
+            // the feature bit, and the honest escape hatch (incognito tabs
+            // — their own data dir — or updating the system WebView) rides
+            // the toast.
+            final boolean mp = Tab.containerProfilesSupported(this);
+            String title = "Container " + next
+                    + (mp ? "" : " — this WebView can't isolate (same cookies)");
+            com.bolt.browser.util.Ui.choiceSheet(this, title,
+                    new String[]{
+                            "Fresh — an empty cookie jar",
+                            "Copy of main — your logins carried over"
+                    }, -1, pick -> {
+                        if (pick < 0) return;
+                        openContainerTab(next, pick == 1);
+                    });
+        } catch (Throwable t) {
+            try { Fx.toast(this, "Couldn't open a container tab"); } catch (Throwable ignored) {}
+        }
+    }
+
+    /** v1.4.37-beta36 (P9) — the container's own opener (the ask's chosen
+     *  leg): [copyMain] clones the default jar's cookies for the visited
+     *  hosts into the container's own jar after the tab + profile exist. */
+    protected void openContainerTab(int n, boolean copyMain) {
+        try {
+            int at = Math.max(0, tm.active);
+            Tab t = tm.newTabAt(at + 1);
+            if (t == null) return;
+            t.profileId = n;
+            t.isHome = true;
+            tm.scheduleSave();
+            showTab(at + 1);
+            // v1.4.37-beta38 (P3) — THE FEATURE-BIT LINE (the brain's diag
+            // ask: container multiprofile=0|1 — the field log decides
+            // whether containers isolate AT ALL on this WebView) + the
+            // honest toasts: an isolating container says what it does; a
+            // non-isolating one names the limitation and the escape hatch
+            // instead of the old "isolated from now on" lie.
+            final boolean mp = Tab.containerProfilesSupported(this);
+            if (mp) {
+                Fx.toast(this, "Container " + n
+                        + (copyMain ? " — main logins copied, isolated from now on"
+                                    : " — its own cookies; log into a different account here"));
+            } else {
+                Fx.toast(this, "Container " + n
+                        + " can't isolate on this WebView — same cookies;"
+                        + " try an incognito tab or update WebView");
+            }
+            try {
+                com.bolt.browser.util.Diag.log(this, "container open n=" + n
+                        + " mode=" + (copyMain ? "copy" : "fresh")
+                        + " multiprofile=" + (mp ? 1 : 0));
+            } catch (Throwable ignored) {}
+            if (copyMain) cloneMainCookiesIntoContainer(n);
+        } catch (Throwable t) {
+            try { Fx.toast(this, "Couldn't open a container tab"); } catch (Throwable ignored) {}
+        }
+    }
+
+    /** v1.4.37-beta36 (P9) — THE COPY-MAIN COOKIE CLONE: reads the DEFAULT
+     *  jar's cookie lines for every host the user actually visited (the
+     *  live tabs + their back-forward histories — the honest set) and
+     *  writes them into the CONTAINER profile's own CookieManager. Privacy
+     *  law: host names never ride the diag (the count does). Degrades
+     *  honestly (a diag line names the reason) when the profile cookie
+     *  manager is unavailable on the device's WebView build. */
+    protected void cloneMainCookiesIntoContainer(int n) {
+        final String profileName = "bolt-container-" + n;
+        new Thread(() -> {
+            int copied = 0;
+            String verdict = "ok";
+            try {
+                // v1.4.37-beta40 (P6) — the visited-host walk lives in the
+                // SHARED copy loop (copyCookiesToJar) now: the open-time
+                // clone and the construction-time retry walk the same
+                // honest set — one loop, one truth.
+                // 1. the container's OWN cookie manager (the per-profile
+                //    API the vendored androidx.webkit 1.14 carries).
+                //    getOrCreate: a container tab opened on HOME has not
+                //    built its WebView yet (no setProfile run) — the
+                //    clone itself creates the named profile; the later
+                //    container WebView attaches to the SAME one by name.
+                //    v1.4.37-beta40 (P6): the construction-time RETRY
+                //    (retryContainerManagerClone) now exists for the
+                //    materialization hypothesis; this open-time probe
+                //    stays as the FIRST attempt.
+                android.webkit.CookieManager dst = null;
+                try {
+                    androidx.webkit.ProfileStore ps =
+                            androidx.webkit.ProfileStore.getInstance();
+                    androidx.webkit.Profile prof = ps == null
+                            ? null : ps.getOrCreateProfile(profileName);
+                    dst = prof == null ? null : prof.getCookieManager();
+                } catch (Throwable t) { dst = null; }
+                if (dst == null) {
+                    // v1.4.37-beta38 (P3) — THE MANAGER-NULL FALLBACK (the
+                    // field's own wall: verdict=no-profile-cookie-manager,
+                    // cookies=0 on the device's WebView — the per-profile
+                    // CookieManager API is ABSENT even where MULTI_PROFILE
+                    // itself is supported, so the jar IS separate but the
+                    // clone cannot WRITE it). The brain's fallback leg:
+                    // the DEFAULT jar's cookie lines get injected into the
+                    // container's own pages at page-finish through
+                    // document.cookie (injectContainerCookies at the
+                    // finish idle pass) — SESSION-ONLY and honest about its
+                    // own limit: HttpOnly cookies (most login session
+                    // cookies) cannot ride a document.cookie write, so the
+                    // logins that matter may still ask for a re-login; the
+                    // verdict line names the class so the field decides.
+                    verdict = "no-profile-cookie-manager";
+                    synchronized (containerCookieInject) {
+                        containerCookieInject.add(n);
+                    }
+                }
+                else {
+                    // 3. the clone: the shared copy loop (the visited-host
+                    //    set against the default jar, written into the
+                    //    container's own jar)
+                    copied = copyCookiesToJar(dst);
+                    verdict = "ok";
+                }
+            } catch (Throwable t) { verdict = "threw"; }
+            final int n2 = copied;
+            final String v2 = verdict;
+            ui.post(() -> {
+                try {
+                    com.bolt.browser.util.Diag.log(this, "container mode=copy"
+                            + " cookies=" + n2 + " isolated=1 verdict=" + v2);
+                    if ("ok".equals(v2) && n2 > 0) {
+                        Fx.toast(this, "Carried " + n2
+                                + " cookies into container " + n);
+                    }
+                    // v1.4.37-beta38 (P3) — the manager-null verdict's own
+                    // honest toast: the per-page injection fallback is armed
+                    // (session-only; HttpOnly logins can't ride it).
+                    if ("no-profile-cookie-manager".equals(v2)) {
+                        Fx.toast(this, "This WebView has no per-profile cookie"
+                                + " API — logins carry per-page (session-only);");
+                    }
+                } catch (Throwable ignored) {}
+            });
+        }, "bolt-cookie-clone").start();
+    }
+
+    /** v1.4.37-beta40 (P6) — THE SHARED COPY LOOP: the visited-host set
+     *  (every live tab's url + back-forward base domains) walked against
+     *  the default jar, each cookie line written into [dst]. Returns the
+     *  copied count. Used by the open-time clone AND the
+     *  construction-retry — one loop, one truth. */
+    protected int copyCookiesToJar(android.webkit.CookieManager dst) {
+        int copied = 0;
+        java.util.HashSet<String> hosts = new java.util.HashSet<>();
+        try {
+            synchronized (tm.tabs) {
+                for (int i = 0; i < tm.tabs.size(); i++) {
+                    Tab t = tm.tabs.get(i);
+                    if (t == null || t.url == null) continue;
+                    hosts.add(Fx.hostOf(t.url));
+                    if (t.web != null) {
+                        try {
+                            android.webkit.WebBackForwardList hl =
+                                    t.web.copyBackForwardList();
+                            for (int k = 0; k < hl.getSize(); k++) {
+                                android.webkit.WebHistoryItem it =
+                                        hl.getItemAtIndex(k);
+                                if (it != null) hosts.add(Fx.hostOf(it.getUrl()));
+                            }
+                        } catch (Throwable ignored) {}
+                    }
+                }
+            }
+        } catch (Throwable ignored) {}
+        hosts.remove(null); hosts.remove("");
+        android.webkit.CookieManager src = android.webkit.CookieManager.getInstance();
+        for (String h : hosts) {
+            try {
+                if (h == null || h.isEmpty()) continue;
+                String base = Fx.baseDomain(h);
+                for (String hh : new String[]{h, base}) {
+                    if (hh == null || hh.isEmpty()) continue;
+                    String cookies = src.getCookie("https://" + hh + "/");
+                    if (cookies == null || cookies.isEmpty()) continue;
+                    for (String c : cookies.split(";")) {
+                        String one = c.trim();
+                        if (one.isEmpty()) continue;
+                        dst.setCookie("https://" + hh + "/", one);
+                        copied++;
+                    }
+                }
+            } catch (Throwable ignored) {}
+        }
+        try { dst.flush(); } catch (Throwable ignored) {}
+        return copied;
+    }
+
+    // v1.4.37-beta38 (P3) — containers whose per-profile CookieManager was
+    // null (verdict=no-profile-cookie-manager): their pages get the default
+    // jar's cookies injected at page-finish (document.cookie, session-only).
+    protected final java.util.HashSet<Integer> containerCookieInject =
+            new java.util.HashSet<>();
+    /** the injected (container,host) pairs — once per pair per session. */
+    protected final java.util.HashSet<String> containerInjectedHosts =
+            new java.util.HashSet<>();
+
+    /** v1.4.37-beta38 (P3) — THE INJECTION LEG (the brain's fallback for a
+     *  MULTI_PROFILE WebView whose Profile.getCookieManager() answers
+     *  null — the device's exact wall): when a container tab's page
+     *  finishes, the DEFAULT jar's cookie lines for the page's host (and
+     *  its base domain) are written into the live document through
+     *  document.cookie, then READ BACK and the surviving count rides the
+     *  diag (HttpOnly cookies silently no-op a document.cookie write —
+     *  the count is the honest survivors, not the attempted). Once per
+     *  (container, host) per session; runs on the finish idle pass (off
+     *  the critical path). Privacy law: hosts never ride the line. */
+    protected void injectContainerCookies(final WebView w, final Tab t) {
+        try {
+            if (w == null || t == null || t.profileId <= 0) return;
+            if (!t.url.startsWith("http")) return;
+            boolean armed;
+            synchronized (containerCookieInject) {
+                armed = containerCookieInject.contains(t.profileId);
+            }
+            if (!armed) return;
+            String host = Fx.hostOf(t.url);
+            String base = Fx.baseDomain(host);
+            if (host == null || host.isEmpty()) return;
+            String key = t.profileId + "|" + host;
+            synchronized (containerInjectedHosts) {
+                if (!containerInjectedHosts.add(key)) return;
+            }
+            final android.webkit.CookieManager jar =
+                    android.webkit.CookieManager.getInstance();
+            StringBuilder lines = new StringBuilder();
+            for (String hh : new String[]{host, base}) {
+                try {
+                    if (hh == null || hh.isEmpty()) continue;
+                    String cookies = jar.getCookie("https://" + hh + "/");
+                    if (cookies == null || cookies.isEmpty()) continue;
+                    for (String c : cookies.split(";")) {
+                        String one = c.trim();
+                        if (one.isEmpty()) continue;
+                        if (lines.length() > 0) lines.append(";");
+                        lines.append(one);
+                    }
+                } catch (Throwable ignored) {}
+            }
+            if (lines.length() == 0) return;
+            String js = "(function(){try{"
+                    + "var cs='" + lines.toString().replace("\\", "\\\\")
+                            .replace("'", "\\'") + "'.split(';');"
+                    + "for(var i=0;i<cs.length;i++){"
+                    + "try{document.cookie=cs[i].trim()+';path=/';}catch(e){}}"
+                    + "var n=0;try{var got=document.cookie.split(';');"
+                    + "for(var j=0;j<got.length;j++){"
+                    + "var k=got[j].split('=')[0].trim();"
+                    + "for(var i2=0;i2<cs.length;i2++){"
+                    + "if(cs[i2].split('=')[0].trim()===k){n++;break;}}}}"
+                    + "catch(e){}"
+                    + "return String(n);"
+                    + "}catch(e){return '0'}})()";
+            final int container = t.profileId;
+            // v1.4.37-beta39 (P2) - THE HTTONLY DELTA: the jar's cookie
+            // lines attempted vs the SURVIVORS the read-back counted -
+            // the difference IS the HttpOnly class (a document.cookie
+            // write silently no-ops HttpOnly cookies; most login session
+            // cookies ride that class - the honest limit, now a NUMBER on
+            // the line instead of a silent absence). The line fires
+            // whenever ANY cookie was attempted (all-HttpOnly hosts -
+            // Google logins among them - were SILENT under the old
+            // landed>0 gate; they name their wall now).
+            final int attempted = lines.length() == 0 ? 0
+                    : lines.toString().split(";").length;
+            w.evaluateJavascript(js, v -> {
+                try {
+                    String r = v == null ? "0" : v.replace("\"", "");
+                    int landed = 0;
+                    try { landed = Integer.parseInt(r.trim()); } catch (Throwable ignored) {}
+                    if (attempted > 0) {
+                        com.bolt.browser.util.Diag.log(this,
+                                "container inject n=" + container
+                                        + " cookies=" + landed
+                                        + " httponly=" + Math.max(0, attempted - landed)
+                                        + " src=session");
+                    }
+                } catch (Throwable ignored) {}
+            });
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta40 (P6) — THE CONSTRUCTION-TIME MANAGER RETRY (the
+     *  brief's leg 1, the ordering law: construct the container WebView
+     *  FIRST (setProfile), THEN ProfileStore.getProfile(name)
+     *  .getCookieManager()): the open-time clone probed the manager on a
+     *  HOME tab with NO WebView attached; the profile's manager may
+     *  materialize only after a WebView instantiates the profile. This
+     *  retry runs at the FIRST construction moment; the verdict line
+     *  carries the brief's shape (container clone=manager cookies=N
+     *  httponly=-) — getCookie cannot count HttpOnly (that's the API's
+     *  own limit; the db-clone leg is the one that carries them, and the
+     *  inject leg's httponly= number is the survivor delta). A null
+     *  manager here confirms the WebView build's own wall and the
+     *  inject fallback stays armed. */
+    protected void retryContainerManagerClone(final int n) {
+        final String profileName = "bolt-container-" + n;
+        new Thread(() -> {
+            int copied = 0;
+            String verdict;
+            try {
+                androidx.webkit.ProfileStore ps =
+                        androidx.webkit.ProfileStore.getInstance();
+                androidx.webkit.Profile prof = ps == null
+                        ? null : ps.getProfile(profileName);
+                android.webkit.CookieManager dst =
+                        prof == null ? null : prof.getCookieManager();
+                if (dst == null) {
+                    verdict = "no-profile-cookie-manager";
+                } else {
+                    copied = copyCookiesToJar(dst);
+                    verdict = "manager";
+                }
+            } catch (Throwable t) { verdict = "threw"; }
+            final int n2 = copied;
+            final String v2 = verdict;
+            ui.post(() -> {
+                try {
+                    com.bolt.browser.util.Diag.log(this, "container clone=" + v2
+                            + " cookies=" + n2 + " httponly=- retry=1");
+                } catch (Throwable ignored) {}
+            });
+        }, "bolt-clone-retry").start();
+    }
+
+
+    /** v1.4.37-beta34 (P4) — THE EXIT: the pair container unmounts, both
+     *  panes' views detach (both TABS stay alive — the bottom half keeps
+     *  its web and its place in the tab list), and [topIdx] retakes the
+     *  full pane through the ordinary showTab pass. */
+    protected void exitSplitView(boolean toast) {
+        try {
+            if (!splitOn()) return;
+            int keepTop = splitTopIdx;
+            detachSplitViews();
+            LinearLayout ll = splitLL;
+            splitLL = null;
+            splitTopPane = null; splitBotPane = null;
+            splitTopIdx = -1; splitBotIdx = -1;
+            try { flContent.removeView(ll); } catch (Throwable ignored) {}
+            if (keepTop >= 0 && keepTop < tm.tabs.size()) showTab(keepTop);
+            else showTab(Math.max(0, tm.active));
+            if (toast) Fx.toast(this, "Split closed");
+            try {
+                com.bolt.browser.util.Diag.log(this, "split exit");
+            } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {}
     }
 
     /**
@@ -4855,9 +9303,26 @@ public class BrowserActivity extends AppCompatActivity {
         super.onTrimMemory(level);
         boolean critical = level >= android.content.ComponentCallbacks2.TRIM_MEMORY_BACKGROUND
                 || level == android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL;
-        if (!critical) return;
+        if (!critical) {
+            // v1.4.37 — the prefetched tab is the FIRST to yield under any
+            // real pressure (it was never shown; the switch that needs it
+            // pays the cold load it just saved — the honest trade)
+            if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_MODERATE) {
+                retirePrefetchedTab();
+            }
+            return;
+        }
         int dropped = 0;
         synchronized (tm.tabs) {   // v1.4.11: the thread law — size()+get() as one step
+            // v1.4.37-beta3 (P6) — THE RETAIN-BEFORE-DROP PASS: every
+            // non-active tab's look survives as a downscaled switch-snap
+            // BEFORE the diet recycles its full snap (the P3 overlay's
+            // pixels — the field's snap=miss epidemic)
+            for (int i = 0; i < tm.tabs.size(); i++) {
+                Tab t = tm.tabs.get(i);
+                if (t == null || i == tm.active) continue;
+                retainSwitchSnap(t);
+            }
             for (int i = 0; i < tm.tabs.size(); i++) {
                 Tab t = tm.tabs.get(i);
                 if (t == null || t.snap == null) continue;
@@ -5000,6 +9465,10 @@ public class BrowserActivity extends AppCompatActivity {
         try { t.web.stopLoading(); } catch (Throwable ignored) {}
         try { t.sleepScrollY = t.web.getScrollY(); } catch (Throwable ignored) {}
         try { t.saveHist(t.web); } catch (Throwable ignored) {}
+        // v1.4.37-beta4 (P9) — the sleep capture: the tab's look lands in
+        // the memory store AND on disk BEFORE the web parks (a sleeping
+        // tab carries its pixels through the process death)
+        try { t.capture(); retainSwitchSnap(t); } catch (Throwable ignored) {}
         try { t.web.loadUrl("about:blank"); } catch (Throwable ignored) {}
         try {
             if (t.web.getParent() instanceof ViewGroup)
@@ -5012,6 +9481,141 @@ public class BrowserActivity extends AppCompatActivity {
         t.holdsMedia = false;
     }
 
+    // ------------------------------------------------------------ v1.4.37
+    // P7c — THE PREFETCH-RESTORE (the cold-restore policy's second leg).
+    // The trim law already never sleeps a tab the user left <10 min ago
+    // (trimSleepDecision: idle > 10 min only, never the recent four) —
+    // that half is pinned by the trim gates. The field's remaining shape:
+    // ~68 tabs + process death + trim storms still leave the user's
+    // LIKELY-NEXT tab cold (the switcher's previous tab, tabs.json's
+    // lastVisitedAt leader), and the switch pays the full cold load.
+    // The fix: after the user settles on a tab (8 s idle, cancelled by
+    // any switch/navigation), rebuild the most-recently-visited SLEEPING
+    // tab left <10 min ago — ONE tab, attached INVISIBLE (the media-tab
+    // attach shape: windowed, renderer warm, never shown), history
+    // restored through the SAME restoreHist law showTab rides (showTab's
+    // own restore block is guarded by w.getUrl() == null, so a prefetched
+    // web never double-restores). Memory bounded: one tab, skipped under
+    // trim pressure (the pass sleeps it back on moderate+).
+
+    private Runnable prefetchPending = null;
+    private int prefetchedTabIdx = -1;
+
+    /** schedule the idle prefetch (the settle window: 8 s after the user
+     *  stopped switching). Cancelled by the next switch, pause, or trim. */
+    private void schedulePrefetchRestore() {
+        cancelPrefetchRestore();
+        prefetchPending = this::prefetchRestoreLikelyNext;
+        ui.postDelayed(prefetchPending, 8000L);
+    }
+
+    private void cancelPrefetchRestore() {
+        if (prefetchPending != null) {
+            try { ui.removeCallbacks(prefetchPending); } catch (Throwable ignored) {}
+            prefetchPending = null;
+        }
+    }
+
+    /** ONE idle rebuild of the likely-next tab (the most recently visited
+     *  sleeping tab left <10 min ago, never the shown one, never incognito,
+     *  never while the activity is backgrounded). */
+    private void prefetchRestoreLikelyNext() {
+        prefetchPending = null;
+        try {
+            if (incognito || activityBackground) return;
+            Tab cur = activeTab();
+            Tab best = null;
+            int bestIdx = -1;
+            long bestAt = 0;
+            long now = System.currentTimeMillis();
+            synchronized (tm.tabs) {
+                for (int i = 0; i < tm.tabs.size(); i++) {
+                    Tab t2 = tm.tabs.get(i);
+                    if (t2 == null || t2.isHome || t2.web != null
+                            || i == shownTabIndex || i == tm.active) continue;
+                    long at = t2.lastVisitedAt;
+                    if (at <= 0 || now - at > 10L * 60L * 1000L) continue;
+                    if (at > bestAt) { bestAt = at; best = t2; bestIdx = i; }
+                }
+            }
+            if (best == null || cur == null) return;
+            // the web-pool take rides buildWeb; a refusal (the incognito
+            // data-dir law) degrades to no prefetch
+            JsBridge bridge = new JsBridge();
+            WebView w = best.buildWeb(this, new BoltClient(), new BoltChrome(),
+                    bridge, incognito);
+            if (w == null) return;
+            prefetchedTabIdx = bestIdx;
+            best.sleeping = false;
+            best.renderCrashHold = false;
+            try { w.addJavascriptInterface(bridge, "Bolt"); } catch (Throwable ignored) {}
+            bridge.attach(w);
+            if (w.getParent() != null && w.getParent() != flContent)
+                ((ViewGroup) w.getParent()).removeView(w);
+            if (w.getParent() != flContent)
+                flContent.addView(w, new ViewGroup.LayoutParams(-1, -1));
+            w.setVisibility(View.INVISIBLE);   // warm, windowed, never shown
+            w.setDownloadListener(downloadListener);
+            w.setOnLongClickListener(v -> handleLongPress(w));
+            // v1.4.37-beta3 (P4) — the touch-position recorder: the
+            // coordinates door resolves the anchor under the FINGER
+            // (elementFromPoint), so the long-press position must be
+            // captured on every DOWN (a non-consuming listener — the
+            // WebView keeps every gesture).
+            w.setOnTouchListener((v2, ev) -> {
+                if (ev.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) {
+                    lpDownX = ev.getX(); lpDownY = ev.getY(); lpHasTouch = true;
+                }
+                return false;
+            });
+            try { w.setOnScrollChangeListener(webScrollListener); }
+            catch (Throwable ignored) {}
+            try { w.setNestedScrollingEnabled(true); } catch (Throwable ignored) {}
+            try { w.onResume(); } catch (Throwable ignored) {}
+            if (best.url != null && !best.url.isEmpty()) {
+                try { best.applyUa(this, w); } catch (Throwable ignored) {}
+                // v1.4.37 wip5 (P3) — THE PREFETCH-RESTORE DOOR: the same
+                // registration before the load
+                try { armCosmeticDocStart(w, best.url); }
+                catch (Throwable ignored) {}
+                // v1.4.37-beta28 (P1b) — the userscript doc-start rides
+                // the SAME door
+                try { armUserscriptsDocStart(w, best.url); }
+                catch (Throwable ignored) {}
+                boolean warm = best.sleepState != null;
+                boolean restored = false;
+                try { restored = best.restoreHist(w); } catch (Throwable ignored) {}
+                if (!restored) w.loadUrl(best.url);
+                else {
+                    if (best.sleepState != null) best.sleepState = null;
+                    try {
+                        com.bolt.browser.util.Diag.log(this,
+                                "tab hist restore idx=" + bestIdx
+                                        + (warm ? " warm" : " cold")
+                                        + " prefetch");
+                    } catch (Throwable ignored) {}
+                }
+            }
+            try {
+                com.bolt.browser.util.Diag.log(this,
+                        "tab prefetch idx=" + bestIdx);
+            } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {}
+    }
+
+    /** the prefetch's memory discipline: under real pressure the warmed
+     *  tab is the FIRST to yield (it was never shown). */
+    private void retirePrefetchedTab() {
+        cancelPrefetchRestore();
+        try {
+            if (prefetchedTabIdx < 0 || prefetchedTabIdx >= tm.tabs.size()) return;
+            if (prefetchedTabIdx == tm.active || prefetchedTabIdx == shownTabIndex) return;
+            Tab t = tm.tabs.get(prefetchedTabIdx);
+            if (t != null && t.web != null) sleepTab(t);
+        } catch (Throwable ignored) {}
+        prefetchedTabIdx = -1;
+    }
+
     /** v1.3.19: selective detach for showTab(). Media-holding tabs keep their
      *  WebView attached (INVISIBLE — still windowed, still receiving VISIBLE
      *  window visibility, media pipeline untouched); everything else in the
@@ -5019,30 +9623,115 @@ public class BrowserActivity extends AppCompatActivity {
      *  shown tab's OWN web is never swept either (no detach blip when
      *  re-showing / returning to it — showTab makes it VISIBLE + front), and
      *  going home on a playing tab keeps that tab's web attached too (music
-     *  survives the trip to the home screen). */
+     *  survives the trip to the home screen — v1.4.37-beta4 (P5): only for
+     *  a WHITELISTED site now; a non-whitelisted playing tab's media STOPS
+     *  through the switch door). */
+
+    /** v1.4.37-beta4 (P5) — the effective background-playback permission
+     *  for a tab: the per-site whitelist (siteBool exact-host "bgPlay",
+     *  default false). The global default is OFF (the maintainer's
+     *  decision); incognito never carries. */
+    protected boolean bgTabAllowed(Tab t) {
+        try {
+            if (t == null || incognito) return false;
+            String h = Fx.hostOf(t.url == null ? "" : t.url);
+            return prefs.siteBgAllowed(h);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /** v1.4.37-beta4 (P5) — is any tab currently playing (or holding)
+     *  media its SITE allows to carry? (the visibility-spoof engagement +
+     *  the survival offer's condition — the old global bgPlay read.) */
+    protected boolean anyBgAllowedPlaying() {
+        try {
+            synchronized (tm.tabs) {   // v1.4.11: the thread law
+                for (Tab t : tm.tabs) {
+                    if (t != null && t.web != null
+                            && (t.mediaPlaying || t.holdsMedia)
+                            && bgTabAllowed(t)) return true;
+                }
+            }
+        } catch (Throwable ignored) {}
+        return false;
+    }
+
+    /** v1.4.37-beta4 (P5) — THE DEPARTURE DOOR: the departing tab's media
+     *  stops through the MediaHook channel the notification's stop button
+     *  already rides (window.__boltCmd('stop')) unless its site carries
+     *  the whitelist. The diag fires only when the tab actually held
+     *  media (evidence-honest — a stop eval on a quiet tab is a no-op
+     *  and is NOT a stop): "media stop door=nav|switch site= allowed=false"
+     *  / "media carry allowed=true door= site=". */
+    protected void stopTabMedia(Tab t, String door) {
+        try {
+            if (t == null || t.web == null) return;
+            boolean had = t.mediaPlaying || t.holdsMedia;
+            boolean allow = bgTabAllowed(t);
+            // v1.4.37 wip5 (P7): an empty site names itself honestly — a
+            // blank/home-parked tab logged site= (the field's empty site
+            // twice)
+            String site = Fx.baseDomain(Fx.hostOf(t.url == null ? "" : t.url));
+            if (site == null || site.isEmpty()) site = "blank";
+            if (allow) {
+                if (had) {
+                    com.bolt.browser.util.Diag.log(this,
+                            "media carry allowed=true door=" + door
+                                    + " site=" + site);
+                    statAdd("mediaCarries", 1);   // v1.4.37-beta4 (P10)
+                }
+                return;
+            }
+            try {
+                t.web.evaluateJavascript(
+                        "window.__boltCmd&&window.__boltCmd('stop')", null);
+            } catch (Throwable ignored) {}
+            if (had) {
+                com.bolt.browser.util.Diag.log(this,
+                        "media stop door=" + door + " site=" + site
+                                + " allowed=false");
+                statAdd("mediaStops", 1);   // v1.4.37-beta4 (P10)
+            }
+        } catch (Throwable ignored) {}
+    }
+
     protected void detachTabsForSwitch(int showIdx) {
         try {
+            // v1.4.37-beta34 (P4) — THE SPLIT GUARD: while the pair is
+            // mounted, flContent's only child IS the pair container and
+            // both halves' webs live INSIDE it — the sweep must never
+            // strip them (both panes' tabs count as "shown" for the
+            // sweep's purpose). Pair members' media/visibility are
+            // handled by the panes themselves.
+            if (splitOn()) return;
             List<WebView> keepShown = null;   // target's own web — stays attached as-is
             List<WebView> keepHidden = null;  // other media tabs — attached, INVISIBLE
             Tab tgt = showIdx >= 0 && showIdx < tm.tabs.size() ? tm.tabs.get(showIdx) : null;
             if (tgt != null && tgt.web != null && !tgt.isHome) {
                 keepShown = new ArrayList<>();
                 keepShown.add(tgt.web);
-            } else if (tgt != null && tgt.web != null && prefs.bgPlay()
-                    && (tgt.mediaPlaying || tgt.holdsMedia) && !siteBlockBg(tgt)) {
+            } else if (tgt != null && tgt.web != null && bgTabAllowed(tgt)
+                    && (tgt.mediaPlaying || tgt.holdsMedia)) {
                 // target went home but holds media — keep its web alive hidden
                 keepHidden = new ArrayList<>();
                 keepHidden.add(tgt.web);
             }
-            if (prefs.bgPlay()) {
-                synchronized (tm.tabs) {   // v1.4.11: the thread law — size()+get() as one step
-                    for (int i = 0; i < tm.tabs.size(); i++) {
-                        if (i == showIdx) continue;
-                        Tab t = tm.tabs.get(i);
-                        if (t == null || t.web == null) continue;
-                        if ((t.mediaPlaying || t.holdsMedia) && !siteBlockBg(t)) {
+            synchronized (tm.tabs) {   // v1.4.11: the thread law — size()+get() as one step
+                for (int i = 0; i < tm.tabs.size(); i++) {
+                    if (i == showIdx) continue;
+                    Tab t = tm.tabs.get(i);
+                    if (t == null || t.web == null) continue;
+                    if ((t.mediaPlaying || t.holdsMedia)) {
+                        // v1.4.37-beta4 (P5) — the whitelist is the only ON:
+                        // a whitelisted playing tab stays attached INVISIBLE
+                        // (the carry); a non-whitelisted playing tab's media
+                        // STOPS (the departure law) and the tab detaches
+                        if (bgTabAllowed(t)) {
                             if (keepHidden == null) keepHidden = new ArrayList<>();
                             if (!keepHidden.contains(t.web)) keepHidden.add(t.web);
+                        } else {
+                            stopTabMedia(t, "switch");
                         }
                     }
                 }
@@ -5053,6 +9742,9 @@ public class BrowserActivity extends AppCompatActivity {
                     // stays attached; showTab makes it VISIBLE + brings it to front
                 } else if (keepHidden != null && keepHidden.contains(c)) {
                     c.setVisibility(View.INVISIBLE);   // attached, not drawn
+                    // v1.4.37-beta3 (P1) — an INVISIBLE media web must never
+                    // carry a stale slide offset into its next show
+                    resetPageLayer(c);
                     // belt & suspenders: assert media-pipeline liveness —
                     // web.onResume() is what thaws a frozen renderer (v1.3.16)
                     try { ((WebView) c).onResume(); } catch (Throwable ignored) {}
@@ -5066,6 +9758,141 @@ public class BrowserActivity extends AppCompatActivity {
     /** opaque cover masking the previous tab's last frame until the newly
      *  attached view completes its first draw (then fades out in ~100 ms;
      *  hard fallback removes it after 400 ms no matter what). */
+    /** v1.4.37 wip5 (P4) — THE THEMED SKELETON: the destination's stand-in
+     *  while a snap is missing — webBg (never flat black), the host's
+     *  favicon, the tab's title, two accent-tinted skeleton bars and a
+     *  slow alpha shimmer; the same pre-draw retire as the veil. The
+     *  skeleton is NOT counted as snapMiss (the session summary's
+     *  snapMiss=0 acceptance: the skeleton is the themed hit). */
+    protected void addSwitchSkeleton(final View content, Tab t) {
+        try {
+            final android.widget.FrameLayout fl = flContent;
+            final android.widget.LinearLayout sk = new android.widget.LinearLayout(this);
+            sk.setOrientation(android.widget.LinearLayout.VERTICAL);
+            sk.setGravity(android.view.Gravity.CENTER);
+            // v1.4.37-beta39 (P5) — THE SKELETON RIDES THE PAGE'S THEME, not
+            // the skin's: the missing-snap stand-in painted Fx.webBg (the
+            // UI skin's web canvas) — a dark site under a light skin
+            // flashed WHITE at the switch (and the reverse); the skeleton
+            // now resolves the DESTINATION tab's own site-dark truth (the
+            // same resolver the canvas pass reads) and the flash-class
+            // moment names itself in the diag (canvas= skin color it left,
+            // page= the resolved truth, door=switch).
+            // v1.4.37-beta42 — THE CANVAS'S OWN ARM: the light arm below was
+            // still [webBg] (theme-aware — a light page under a dark skin
+            // got the skin's DARK stand-in: the field's dark skeleton), and
+            // the diag's canvas= printed the SKIN's color, not the canvas's.
+            // The skeleton paints the page-resolved pair now
+            // (webBgDark/webBgLight), the flash line reads the canvas's
+            // ACTUAL arm pre-repaint, and the title takes the pair's own
+            // text arm (a dark skin's light text on the light canvas arm
+            // would be invisible — the flash's own readability leg).
+            boolean sd = false;
+            {
+                try { sd = Tab.resolvedSiteDark(this,
+                        t == null ? "" : (t.url == null ? "" : t.url)); }
+                catch (Throwable ignored) {}
+                boolean skinDark = false;
+                try { skinDark = prefs.isDark(); } catch (Throwable ignored) {}
+                try {
+                    if (sd != skinDark) {
+                        // v1.4.37-beta40 (P5) — the skeleton's own switch-door
+                        // repaint leg (the missing-snap stand-in leaves the
+                        // canvas exposed for the whole skeleton lifetime)
+                        boolean wasDark = canvasIsDark(t == null ? null : t.web);
+                        boolean rep = repaintCanvasNow(t);
+                        com.bolt.browser.util.Diag.log(this, "flash canvas="
+                                + (wasDark ? "dark" : "light")
+                                + " page=" + (sd ? "dark" : "light")
+                                + " door=switch skel=1"
+                                + (rep ? " repaint=1" : ""));
+                    }
+                } catch (Throwable ignored) {}
+                sk.setBackgroundColor(sd ? Fx.webBgDark(this) : Fx.webBgLight(this));
+            }
+            sk.setClickable(false);
+            sk.setFocusable(false);
+            int pad = Fx.dp(this, 40);
+            sk.setPadding(pad, pad, pad, pad);
+            ImageView fav = new ImageView(this);
+            Bitmap fb = null;
+            try {
+                fb = com.bolt.browser.util.FaviconStore.load(this,
+                        t == null ? null : Fx.hostOf(t.url == null ? "" : t.url));
+            } catch (Throwable ignored) {}
+            if (fb != null && !fb.isRecycled()) fav.setImageBitmap(fb);
+            else fav.setImageResource(R.mipmap.ic_launcher);
+            fav.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            sk.addView(fav, new android.widget.LinearLayout.LayoutParams(
+                    Fx.dp(this, 56), Fx.dp(this, 56)));
+            TextView tv = new TextView(this);
+            tv.setText(t == null ? "" : (t.title == null ? "" : t.title));
+            tv.setTextSize(15f);
+            tv.setTypeface(com.bolt.browser.util.Ui.medium());
+            // v1.4.37-beta42 — the title rides the canvas pair's own text
+            // arm (the skin's text on a page-resolved canvas inverts the
+            // contrast at exactly the cross-skin switch this covers)
+            try {
+                tv.setTextColor(sd ? Fx.webTxtDark(this) : Fx.webTxtLight(this));
+            } catch (Throwable ignored) {
+                tv.setTextColor(Fx.txt(this));
+            }
+            tv.setMaxLines(1);
+            tv.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+            tv.setPadding(0, Fx.dp(this, 14), 0, 0);
+            sk.addView(tv, new android.widget.LinearLayout.LayoutParams(-2, -2));
+            int accent = Fx.accent(this);
+            for (int i = 0; i < 2; i++) {
+                View bar = new View(this);
+                android.graphics.drawable.GradientDrawable g =
+                        new android.graphics.drawable.GradientDrawable();
+                g.setCornerRadius(Fx.dp(this, 6));
+                g.setColor((accent & 0x00FFFFFF) | 0x2E000000);
+                bar.setBackground(g);
+                android.widget.LinearLayout.LayoutParams lp =
+                        new android.widget.LinearLayout.LayoutParams(
+                                Fx.dp(this, 148), Fx.dp(this, 12));
+                lp.topMargin = Fx.dp(this, 12);
+                sk.addView(bar, lp);
+            }
+            fl.addView(sk, new android.widget.FrameLayout.LayoutParams(-1, -1));
+            fl.bringChildToFront(sk);
+            // the shimmer: a slow alpha pulse on the skeleton (the accent
+            // shimmer the task names — cancelled on the retire)
+            final android.animation.ValueAnimator shim =
+                    android.animation.ValueAnimator.ofFloat(0.55f, 1f);
+            shim.setDuration(700L);
+            shim.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+            shim.setRepeatMode(android.animation.ValueAnimator.REVERSE);
+            shim.addUpdateListener(a -> {
+                try { sk.setAlpha((Float) a.getAnimatedValue()); }
+                catch (Throwable ignored) {}
+            });
+            try { shim.start(); } catch (Throwable ignored) {}
+            final Runnable drop = () -> {
+                try {
+                    try { shim.cancel(); } catch (Throwable ignored) {}
+                    if (sk.getParent() == fl) {
+                        sk.animate().alpha(0f).setDuration(200L).withEndAction(() -> {
+                            try { fl.removeView(sk); } catch (Throwable ignored) {}
+                        }).start();
+                    }
+                } catch (Throwable ignored) {}
+            };
+            content.getViewTreeObserver().addOnPreDrawListener(
+                    new android.view.ViewTreeObserver.OnPreDrawListener() {
+                @Override public boolean onPreDraw() {
+                    try {
+                        content.getViewTreeObserver().removeOnPreDrawListener(this);
+                    } catch (Throwable ignored) {}
+                    content.post(drop);
+                    return true;
+                }
+            });
+            sk.postDelayed(drop, 1200);
+        } catch (Throwable ignored) {}
+    }
+
     protected void addSwitchVeil(final View content) {
         try {
             final android.widget.FrameLayout fl = flContent;
@@ -5075,7 +9902,16 @@ public class BrowserActivity extends AppCompatActivity {
             final Runnable drop = () -> {
                 try {
                     if (veil.getParent() == fl) {
-                        veil.animate().alpha(0f).setDuration(100L).withEndAction(() -> {
+                        // v1.4.37-beta8 (P3): the Motion tier owns the
+                        // switch crossfade (base 160ms — longer + clearly
+                        // visible); the Off tier drops the veil at once
+                        long veilMs = com.bolt.browser.util.Motion.ms(
+                                BrowserActivity.this, 160L);
+                        if (veilMs <= 0L) {
+                            fl.removeView(veil);
+                            return;
+                        }
+                        veil.animate().alpha(0f).setDuration(veilMs).withEndAction(() -> {
                             try { fl.removeView(veil); } catch (Throwable ignored) {}
                         }).start();
                     }
@@ -5095,27 +9931,499 @@ public class BrowserActivity extends AppCompatActivity {
         } catch (Throwable ignored) {}
     }
 
+    /**
+     * v1.4.37-beta2 (P3) — THE DESTINATION-CORRECT SNAPSHOT OVERLAY: paints
+     * [snap] (what the surface looked like the frame before the switch, or
+     * the destination tab's own last look) as a full-cover, NON-INPUT-
+     * INTERCEPTING overlay the same frame the new view attaches, and
+     * crossfades it out (<=200 ms) on the new view's first draw
+     * (OnPreDrawListener; the 500 ms hard fallback covers a cold restore
+     * whose first draw is late — onPageCommitVisible retires it earlier via
+     * clearSnapOverlay). A null snap falls back to today's flat veil. The
+     * overlay is a plain non-clickable ImageView: touches pass through to
+     * the live view beneath from the first frame.
+     */
+    protected void addSnapOverlay(final View content, Bitmap snap, boolean hit) {
+        addSnapOverlay(content, snap, hit, "full", null);
+    }
+
+    // ------------------------------------ v1.4.37-beta3 (P6) THE SWITCH-SNAP STORE
+    //
+    // The field corpse: 8x "tab switch snap=miss fadeMs=200", each after
+    // "trimMemory … thumbnailsDropped=N" — the trim law drops thumbnails
+    // FIRST (the v1.3.25 diet), which is exactly the bitmap the surface
+    // law's overlay paints. THE LAW: every tab also holds a DOWNSCALED
+    // switch-snap (<=1/4 scale, longest side <=360 px, RGB_565 —
+    // SwitchSnapStore's dims) captured BEFORE any drop, exempt from the
+    // thumbnail diet, LRU-capped (20 tabs) and pinned to a <= ~4 MB
+    // budget. The overlay prefers the full snap, falls to the retained
+    // one (src=mem), and only then to the flat veil.
+
+    /** the retained switch-snaps (LRU by access; keyed by tab tid). */
+    private final java.util.LinkedHashMap<Long, Bitmap> switchSnaps =
+            new java.util.LinkedHashMap<>(16, 0.75f, true);
+    private long switchSnapBytes = 0;
+
+    /** the retained snap's byte cost (RGB_565 = 2 B/px). */
+    private static long snapBytes(Bitmap b) {
+        return b == null ? 0L : (long) b.getRowBytes() * b.getHeight();
+    }
+
+    /** retain a downscaled switch-snap for a tab from its current full
+     *  snap (captured BEFORE any trim drop; a no-op when neither exists).
+     *  Always re-captures: every call site is a "the tab's look just
+     *  changed" moment (detach / home entry / pre-trim) — a stale
+     *  retained snap is worse than none. v1.4.37-beta4 (P9): the snap
+     *  ALSO SPILLS TO DISK (a small JPEG per tab, LRU ~40, <= ~8 MB) —
+     *  a cold-restored tab (no memory store this process) switches to
+     *  pixels instead of the veil. */
+    protected void retainSwitchSnap(Tab t) {
+        try {
+            if (t == null || t.tid <= 0) return;
+            Bitmap full = null;
+            try { full = t.snap; } catch (Throwable ignored) {}
+            if (full == null || full.isRecycled()) return;
+            Bitmap old = switchSnaps.remove(t.tid);
+            if (old != null) {
+                switchSnapBytes -= snapBytes(old);
+                try { old.recycle(); } catch (Throwable ignored) {}
+            }
+            int[] dims = com.bolt.browser.util.SwitchSnapStore.retainedPx(
+                    full.getWidth(), full.getHeight());
+            if (dims[0] <= 0 || dims[1] <= 0) return;
+            Bitmap small = Bitmap.createBitmap(dims[0], dims[1],
+                    Bitmap.Config.RGB_565);
+            android.graphics.Canvas sc = new android.graphics.Canvas(small);
+            sc.drawBitmap(full, null,
+                    new android.graphics.Rect(0, 0, dims[0], dims[1]),
+                    new android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG));
+            switchSnaps.put(t.tid, small);
+            switchSnapBytes += snapBytes(small);
+            evictSwitchSnaps();
+            spillSwitchSnap(t.tid, small);
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta4 (P9) — the DISK SPILL (off-main): the retained snap
+     *  compresses to switch_snaps/<tid>.jpg (JPEG q70 — SwitchSnapDisk's
+     *  law); the disk prune rides the same pass. No main-thread compress
+     *  (the 360 px JPEG is ~10-30 ms). */
+    private void spillSwitchSnap(final long tid, final Bitmap small) {
+        try {
+            final java.io.File dir = snapDir();
+            final Bitmap copy = small.copy(Bitmap.Config.ARGB_8888, false);
+            if (copy == null) return;
+            Thread th = new Thread(() -> {
+                try {
+                    if (!dir.exists()) dir.mkdirs();
+                    java.io.File f = new java.io.File(dir, tid + ".jpg");
+                    java.io.FileOutputStream fo = new java.io.FileOutputStream(f);
+                    copy.compress(Bitmap.CompressFormat.JPEG,
+                            com.bolt.browser.util.SwitchSnapDisk.JPEG_QUALITY, fo);
+                    fo.close();
+                    try { copy.recycle(); } catch (Throwable ignored) {}
+                    pruneDiskSnaps();
+                } catch (Throwable ignored) {
+                    try { copy.recycle(); } catch (Throwable ignored2) {}
+                }
+            }, "bolt-snap-spill");
+            th.setPriority(Thread.MIN_PRIORITY + 1);
+            th.start();
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta4 (P9) — the snap cache directory. */
+    private java.io.File snapDir() {
+        return new java.io.File(prefs.filesDir(), "switch_snaps");
+    }
+
+    /** v1.4.37-beta4 (P9) — the disk LRU prune (oldest first; the budget
+     *  pins ~40 files / ~8 MB). Off-main. */
+    private void pruneDiskSnaps() {
+        try {
+            java.io.File[] fs = snapDir().listFiles();
+            if (fs == null || fs.length == 0) return;
+            java.util.Arrays.sort(fs, (a, b) -> Long.compare(a.lastModified(),
+                    b.lastModified()));
+            long total = 0;
+            for (java.io.File f : fs) total += f.length();
+            int files = fs.length;
+            int i = 0;
+            while (i < files && !com.bolt.browser.util.SwitchSnapDisk
+                    .withinDiskBudget(total, files)) {
+                try { fs[i].delete(); } catch (Throwable ignored) {}
+                total -= fs[i].length();
+                files--;
+                i++;
+            }
+            final int diskN = files;
+            try {
+                com.bolt.browser.util.Diag.log(this, "snap retain disk=" + diskN);
+            } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta4 (P9) — the DISK FALLBACK leg (mem miss): decode the
+     *  tab's spilled JPEG. A <=360 px JPEG decodes in single-digit ms
+     *  (the measured ms rides the diag — the 8 ms decode law reads it). */
+    protected Bitmap diskSwitchSnap(Tab t) {
+        try {
+            if (t == null || t.tid <= 0) return null;
+            java.io.File f = new java.io.File(snapDir(), t.tid + ".jpg");
+            if (!f.exists() || f.length() <= 0) return null;
+            long t0 = android.os.SystemClock.uptimeMillis();
+            Bitmap b = android.graphics.BitmapFactory.decodeFile(f.getPath());
+            long ms = android.os.SystemClock.uptimeMillis() - t0;
+            if (b != null) {
+                try {
+                    com.bolt.browser.util.Diag.log(this,
+                            "snap disk hit decodeMs=" + ms + " bytes=" + f.length());
+                } catch (Throwable ignored) {}
+            }
+            return (b != null && !b.isRecycled()) ? b : null;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    /** the LRU + budget eviction (SwitchSnapStore.withinBudget). */
+    private void evictSwitchSnaps() {
+        try {
+            while (!switchSnaps.isEmpty()
+                    && !com.bolt.browser.util.SwitchSnapStore.withinBudget(
+                            switchSnapBytes, switchSnaps.size())) {
+                Long eldestKey = switchSnaps.keySet().iterator().next();
+                Bitmap eldest = switchSnaps.remove(eldestKey);
+                switchSnapBytes -= snapBytes(eldest);
+                try { eldest.recycle(); } catch (Throwable ignored) {}
+            }
+            try {
+                com.bolt.browser.util.Diag.log(this,
+                        "snap retain n=" + switchSnaps.size()
+                                + " bytes=" + switchSnapBytes);
+            } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {}
+    }
+
+    /** the tab's retained snap (the overlay's src=mem fallback). */
+    protected Bitmap retainedSwitchSnap(Tab t) {
+        try {
+            if (t == null || t.tid <= 0) return null;
+            Bitmap b = switchSnaps.get(t.tid);
+            return (b == null || b.isRecycled()) ? null : b;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    /** drop ONE tab's retained snap (the tab closed / its identity died). */
+    private void dropSwitchSnap(long tid) {
+        try {
+            Bitmap b = switchSnaps.remove(tid);
+            if (b != null) {
+                switchSnapBytes -= snapBytes(b);
+                try { b.recycle(); } catch (Throwable ignored) {}
+            }
+            // v1.4.37-beta4 (P9) — the disk half dies with the tab (the
+            // tid never reuses — a stale file can never resurface)
+            final long ftid = tid;
+            Thread th = new Thread(() -> {
+                try { new java.io.File(snapDir(), ftid + ".jpg").delete(); }
+                catch (Throwable ignored) {}
+            }, "bolt-snap-drop");
+            th.setPriority(Thread.MIN_PRIORITY + 1);
+            th.start();
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta4 (P1) — the overlay with an honest source: the full
+     *  snap (src=full) or the retained switch-snap (src=mem) — the field
+     *  reads WHICH memory served the pixels. THE LETTERBOX LAW: the
+     *  overlay is FIT_CENTER over the theme web background — the full
+     *  snap is the page's middle half (Fx.screenshot: w x h/2) and the
+     *  retained snap inherits the aspect, so the old FIT_XY stretched
+     *  the destination 2-8x on the screen (the field's ZOOMED-IN glitch
+     *  of the destination tab for a moment). FIT_CENTER never crops,
+     *  never zooms; the letterbox bars ride the theme. The crossfade
+     *  starts on the destination's FIRST DRAW (the OnPreDrawListener) —
+     *  never a fixed clock; a last-resort retire exists for a view that
+     *  never drew and names itself (fadeStart=clock). Diag:
+     *  "tab switch snap=hit|miss src= dims=WxH view=WxH fadeMs=200" +
+     *  "tab switch fadeStart=first-draw|clock". */
+    protected void addSnapOverlay(final View content, Bitmap snap, boolean hit,
+            String src, Tab snapTab) {
+        try {
+            if (snap == null || snap.isRecycled()) {
+                // v1.4.37 wip5 (P4) — THE SKELETON LAW: a missing snap
+                // shows a THEMED skeleton (favicon + title + accent
+                // shimmer on webBg) — never flat black, never counted as
+                // snapMiss (the field's cold/prefetch switches flashed
+                // black; the skeleton is the honest themed stand-in and
+                // the diag names it)
+                try {
+                    com.bolt.browser.util.Diag.log(this,
+                            "tab switch snap=skeleton src=none view="
+                                    + flContent.getWidth() + "x"
+                                    + flContent.getHeight() + " fadeMs=200");
+                } catch (Throwable ignored) {}
+                addSwitchSkeleton(content, snapTab);
+                return;
+            }
+            final android.widget.FrameLayout fl = flContent;
+            final ImageView ov = new ImageView(this);
+            ov.setImageBitmap(snap);
+            ov.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            // v1.4.37-beta39 (P5) — the SNAP overlay's letterbox edges ride
+            // the DESTINATION page's resolved theme (the same corpse class
+            // as the skeleton: skin-colored edges under a fading snapshot
+            // = the post-switch flash); the diag names the flash class.
+            // v1.4.37-beta42 — THE PAGE-RESOLVED PAIR: the light arm below
+            // was still [webBg] (theme-aware), so a light-resolved
+            // destination under a dark skin letterboxed on the skin's DARK
+            // bars around a LIGHT snapshot — the field's "dark
+            // letterbox/snap frame". The bars paint the pair's light arm
+            // now, and the flash line reads the canvas's ACTUAL arm
+            // (pre-repaint) instead of the skin's color.
+            {
+                boolean sd = false;
+                try { sd = Tab.resolvedSiteDark(this,
+                        snapTab == null ? "" : (snapTab.url == null ? "" : snapTab.url)); }
+                catch (Throwable ignored) {}
+                boolean skinDark = false;
+                try { skinDark = prefs.isDark(); } catch (Throwable ignored) {}
+                try {
+                    if (sd != skinDark) {
+                        // v1.4.37-beta40 (P5) — THE SWITCH-DOOR REPAINT LEG
+                        // (the brief's repaint=1): the flash class at the
+                        // switch is not just NAMED — the destination
+                        // WebView's own canvas is re-asserted NOW (a live
+                        // tab switched-to can carry a canvas the old
+                        // construction painted for the OTHER theme; the
+                        // overlay fades in 200 ms and the canvas must be
+                        // right underneath it).
+                        boolean wasDark = canvasIsDark(
+                                snapTab == null ? null : snapTab.web);
+                        boolean rep = repaintCanvasNow(snapTab);
+                        com.bolt.browser.util.Diag.log(this, "flash canvas="
+                                + (wasDark ? "dark" : "light")
+                                + " page=" + (sd ? "dark" : "light")
+                                + " door=switch snap=1"
+                                + (rep ? " repaint=1" : ""));
+                    }
+                } catch (Throwable ignored) {}
+                ov.setBackgroundColor(sd ? Fx.webBgDark(this) : Fx.webBgLight(this));
+            }
+            // v1.4.37-beta40 (P5) — THE LETTERBOX KILL (the brief's
+            // capture-ascent leg): the retained snap keeps its CAPTURE
+            // aspect; a view whose aspect drifted (a rotation between the
+            // capture and the switch, a cold-restore disk snap from the
+            // other orientation) letterboxes under FIT_CENTER — bars of
+            // the themed bg that are NOT the page's real color. The snap
+            // is CENTER-CROPPED to the VIEW's own aspect before display —
+            // the bars cannot exist by construction.
+            try {
+                int vw = fl.getWidth(), vh = fl.getHeight();
+                if (vw > 0 && vh > 0 && snap.getWidth() > 0 && snap.getHeight() > 0) {
+                    float var = vw / (float) vh;
+                    float bar = snap.getWidth() / (float) snap.getHeight();
+                    if (Math.abs(var - bar) > 0.02f) {
+                        android.graphics.Bitmap cropped;
+                        if (var > bar) {
+                            int ch = Math.max(1, (int) (snap.getWidth() / var));
+                            int top = Math.max(0, (snap.getHeight() - ch) / 2);
+                            cropped = android.graphics.Bitmap.createBitmap(
+                                    snap, 0, top, snap.getWidth(), ch);
+                        } else {
+                            int cw = Math.max(1, (int) (snap.getHeight() * var));
+                            int left = Math.max(0, (snap.getWidth() - cw) / 2);
+                            cropped = android.graphics.Bitmap.createBitmap(
+                                    snap, left, 0, cw, snap.getHeight());
+                        }
+                        snap = cropped;
+                    }
+                }
+            } catch (Throwable ignored) {}
+            ov.setClickable(false);
+            ov.setFocusable(false);
+            ov.setDuplicateParentStateEnabled(false);
+            fl.addView(ov, new android.widget.FrameLayout.LayoutParams(-1, -1));
+            fl.bringChildToFront(ov);
+            try {
+                com.bolt.browser.util.Diag.log(this, "tab switch snap=hit src="
+                        + src + " dims=" + snap.getWidth() + "x"
+                        + snap.getHeight() + " view=" + fl.getWidth() + "x"
+                        + fl.getHeight() + " fadeMs=200");
+            } catch (Throwable ignored) {}
+            statAdd("snapSrc" + src, 1);   // v1.4.37-beta4 (P10)
+            final boolean[] fired = {false};
+            final boolean[] byClock = {false};
+            final Runnable drop = () -> {
+                if (fired[0]) return;
+                fired[0] = true;
+                try {
+                    com.bolt.browser.util.Diag.log(this,
+                            "tab switch fadeStart="
+                                    + (byClock[0] ? "clock" : "first-draw")
+                                    + " src=" + src);
+                } catch (Throwable ignored) {}
+                try {
+                    if (ov.getParent() == fl) {
+                        ov.animate().alpha(0f).setDuration(200L).withEndAction(() -> {
+                            try { fl.removeView(ov); } catch (Throwable ignored) {}
+                        }).start();
+                    }
+                } catch (Throwable ignored) {}
+            };
+            activeSnapOverlay = ov;
+            content.getViewTreeObserver().addOnPreDrawListener(
+                    new android.view.ViewTreeObserver.OnPreDrawListener() {
+                @Override public boolean onPreDraw() {
+                    try {
+                        content.getViewTreeObserver().removeOnPreDrawListener(this);
+                    } catch (Throwable ignored) {}
+                    byClock[0] = false;
+                    content.post(drop);
+                    return true;
+                }
+            });
+            // the LAST-RESORT retire — the crossfade itself is never on a
+            // fixed clock; this fires only when the destination never drew
+            // (a dead/parked view) and the diag names the clock honestly.
+            ov.postDelayed(() -> {
+                if (!fired[0]) {
+                    byClock[0] = true;
+                    drop.run();
+                }
+            }, 1200);
+        } catch (Throwable ignored) {}
+    }
+
+    /** the live snapshot overlay (retired early by onPageCommitVisible on
+     *  a cold restore — the fresh content's own commit is the honest
+     *  crossfade end for a rebuilt WebView). */
+    protected ImageView activeSnapOverlay;
+
+    /** v1.4.37-beta2 (P3) — retire the snapshot overlay NOW (the cold
+     *  restore's onPageCommitVisible leg; the pre-draw fallback stays). */
+    protected void clearSnapOverlay() {
+        try {
+            if (activeSnapOverlay != null && activeSnapOverlay.getParent() == flContent) {
+                activeSnapOverlay.animate().alpha(0f).setDuration(200L)
+                        .withEndAction(() -> {
+                            try { flContent.removeView(activeSnapOverlay); }
+                            catch (Throwable ignored) {}
+                        }).start();
+                activeSnapOverlay = null;
+            }
+        } catch (Throwable ignored) {}
+    }
+
     protected void updateBars() {
         Tab t = activeTab();
         String u = t.isHome ? "" : t.url;
-        tvUrl.setText(t.isHome ? getString(R.string.app_name) : (u == null ? "" : u));
-        ivLock.setImageResource(incognito ? R.drawable.ic_incognito
-                : (u != null && u.startsWith("https") ? R.drawable.ic_lock : R.drawable.ic_lock));
+        // v1.4.37-beta6 (WIP 6 P2) — THE CAPSULE DOMAIN: the Volt skin's
+        // pill shows the clean DOMAIN with the "Search or enter URL"
+        // placeholder on home (the spec's BoltCapsule); every other skin
+        // keeps the full URL, start-ellipsized, exactly as before.
+        if (com.bolt.browser.util.Volt.isVolt(this)) {
+            tvUrl.setText(t.isHome ? "Search or enter URL"
+                    : (u == null || u.isEmpty() ? "" : Fx.hostOf(u)));
+        } else {
+            tvUrl.setText(t.isHome ? getString(R.string.app_name) : (u == null ? "" : u));
+        }
+        // v1.4.37-beta6 (WIP 7 P2) — THE PERSISTENT-INCOGNITO LAW: the
+        // shield NEVER swaps to the incognito hat glyph (the de-dup law —
+        // the private identity rides the count pill's muted violet + the
+        // switcher's Private segment instead). The shield reads the SITE
+        // state only: lock glyph, emerald on secure (Volt), amber on http.
+        ivLock.setImageResource(R.drawable.ic_lock);
         if (!u.isEmpty() && !u.startsWith("https") && !t.isHome) {
             ivLock.setColorFilter(0xFFF59E0B);
+        } else if (com.bolt.browser.util.Volt.isVolt(this) && !t.isHome
+                && u != null && u.startsWith("https")) {
+            ivLock.setColorFilter(com.bolt.browser.util.Volt.SHIELD_EMERALD);
         } else {
             ivLock.setColorFilter(Fx.tint(this));
         }
-        tvTabCount.setText(tm.tabs.size() > 99 ? "99+" : String.valueOf(tm.tabs.size()));
+        // v1.4.37-beta8 (P1): the odometer rides the bottom bar's numbered
+        // tabs badge now (the capsule count pill retired with the strip)
+        // v1.4.37-beta10 (P1): the numeral fits the 26dp home-footprint box
+        // (THE HOME-FOOTPRINT LAW) — 13sp up to two digits, 11.5sp the
+        // moment the badge reads "99+", so three characters never crowd
+        // the thick 2dp ring (the fontScale law holds: even at 1.3x the
+        // widest count stays inside the box)
+        if (tvTabCount != null)
+            tvTabCount.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP,
+                    tm.tabs.size() > 99 ? 11.5f : 13f);
+        if (tvTabCount != null)
+            tvTabCount.setText(tm.tabs.size() > 99 ? "99+" : String.valueOf(tm.tabs.size()));
+        if (tvTabCount != null) {
+            // v1.4.37-beta7 (P6) — THE TAB-COUNTER ODOMETER: the old count
+            // rolls up + out (90ms), the new count bounces in with overshoot
+            // (180ms) — the count change reads as motion, not a snap.
+            String next = tm.tabs.size() > 99 ? "99+" : String.valueOf(tm.tabs.size());
+            String cur = tvTabCount.getText().toString();
+            if (!cur.equals(next)) {
+                try {
+                    // v1.4.37-beta8 (P3): the Motion tier owns the odometer
+                    // (bases 110ms out / 200ms in); the Off tier swaps the
+                    // count text directly — the badge never waits on motion
+                    long outMs = com.bolt.browser.util.Motion.ms(this, 110L);
+                    long inMs = com.bolt.browser.util.Motion.ms(this, 200L);
+                    tvTabCount.animate().cancel();
+                    if (outMs <= 0L || inMs <= 0L) {
+                        tvTabCount.setTranslationY(0f);
+                        tvTabCount.setAlpha(1f);
+                        tvTabCount.setText(next);
+                    } else {
+                        tvTabCount.animate()
+                                .translationY(-Fx.dp(this, 10)).alpha(0f)
+                                .setDuration(outMs)
+                                .withEndAction(() -> {
+                                    try {
+                                        tvTabCount.setText(next);
+                                        tvTabCount.setTranslationY(Fx.dp(this, 12));
+                                        tvTabCount.animate().translationY(0f).alpha(1f)
+                                                .setDuration(inMs)
+                                                .setInterpolator(new android.view.animation
+                                                        .OvershootInterpolator(1.4f)).start();
+                                    } catch (Throwable ignored) {}
+                                }).start();
+                    }
+                } catch (Throwable ignored) {
+                    tvTabCount.setText(next);
+                }
+            }
+        }
         btnBack.setEnabled(true); // enabled visual state handled by alpha
         btnBack.setAlpha(t.web != null && t.web.canGoBack() ? 1f : 0.35f);
         btnForward.setAlpha(t.web != null && t.web.canGoForward() ? 1f : 0.35f);
         // v1.4.35 — THE LOADING ICON: while the tab loads the button is
-        // the X (stop); every other state shows the reload arrows. One
-        // source of truth — every updateBars() repaints it from
-        // t.loadingNow, so the icon can never drift from the state.
-        btnReload.setImageResource(!t.isHome && t.loadingNow
-                ? R.drawable.ic_close : R.drawable.ic_reload);
+        // the X (stop); every other state shows the reload arrows.
+        // v1.4.37-beta6 (WIP 7 P2): the top-bar button retired — the law
+        // rides zenReload()'s own label in the overflow sheet; null-safe.
+        // v1.4.37-beta9 (T1): THE BUTTON IS BACK (right of the capsule) —
+        // the RELOAD↔X icon law re-arms verbatim, plus the HOME-STATE law:
+        // the button hides on the home pane (a start page has nothing to
+        // reload; the capsule takes the whole row), shows everywhere
+        // else, and showTab's own updateBars beat re-syncs BOTH the icon
+        // and the visibility on every tab switch (the stuck-state class).
+        if (btnReload != null) {
+            btnReload.setImageResource(!t.isHome && t.loadingNow
+                    ? R.drawable.ic_close : R.drawable.ic_reload);
+            btnReload.setVisibility(t.isHome ? View.GONE : View.VISIBLE);
+            // v1.4.37-beta9 (T1): the spoken label rides the button itself
+            // (the overflow's Reload row retired — the label law lives on
+            // as the a11y description; "Stop" while a load is in flight)
+            try {
+                String spoken = zenReloadLabel();
+                btnReload.setContentDescription(spoken);
+                btnReload.setTooltipText(spoken);
+            } catch (Throwable ignored) {}
+        }
+        // v1.4.37-beta8 (P1): the bottom tab strip is RETIRED — no rebuild,
+        // no rail, no insets math; the numbered tabs button (right of Home)
+        // owns tab switching now.
     }
 
     // ------------------------------------------------------------ v1.3.33 skin chrome + scroll-hiding bars
@@ -5123,8 +10431,55 @@ public class BrowserActivity extends AppCompatActivity {
     /** paint the floating bars + system bars per skin. Opaque colorBg for
      *  classic skins (identical to the pre-v1.3.33 inline layout), smoked
      *  glass with a hairline rim for Aura — the page shows through. */
+    /** v1.4.37-beta7 (P6) — the last applied glass signature (the crossfade
+     *  guard: an unchanged verdict repaints NOTHING — only a real flip
+     *  crossfades, so scrolling a uniformly-dark page never churns). */
+    protected int lastGlassSig = -1;
+
+    /** v1.4.37-beta7 (P6) — THE GLASS CROSSFADE (the spec §6): a verdict
+     *  flip BLEND between the old and new bar glass (a TransitionDrawable,
+     *  220ms — the ARGB blend at view-property speed) instead of the hard
+     *  snap; the first paint (no background yet) lands directly, and a
+     *  transition never nests inside a transition (the last layer unwraps). */
+    protected void crossfadeBar(View bar, android.graphics.drawable.Drawable next) {
+        try {
+            android.graphics.drawable.Drawable cur = bar.getBackground();
+            if (cur == null) {
+                bar.setBackground(next);
+                return;
+            }
+            if (cur instanceof android.graphics.drawable.TransitionDrawable) {
+                android.graphics.drawable.TransitionDrawable tdc =
+                        (android.graphics.drawable.TransitionDrawable) cur;
+                cur = tdc.getDrawable(tdc.getNumberOfLayers() - 1);
+            }
+            android.graphics.drawable.TransitionDrawable td =
+                    new android.graphics.drawable.TransitionDrawable(
+                            new android.graphics.drawable.Drawable[]{cur, next});
+            bar.setBackground(td);
+            // v1.4.37-beta8 (P3): the Motion tier owns the crossfade (the
+            // Off tier swaps the layer directly — no blend, no animation)
+            long cfMs = com.bolt.browser.util.Motion.ms(this, 220L);
+            if (cfMs <= 0L) td.resetTransition();
+            else td.startTransition((int) cfMs);
+        } catch (Throwable t) {
+            try { bar.setBackground(next); } catch (Throwable ignored) {}
+        }
+    }
+
     protected void applySkinChrome() {
         try {
+            // v1.4.37-beta7 (P6): the paint signature — isGlass + the two
+            // edge verdicts + the dock side + the skin/dark/accent family
+            // (a skin change repaints even when the glass verdicts held).
+            // Unchanged → the three bar paints skip (no crossfade churn on
+            // every scroll frame).
+            int gsig = (Fx.isGlass(this) ? 4 : 0) + (topEdgeGlassWhite ? 2 : 0)
+                    + (botEdgeGlassWhite ? 1 : 0) + (urlBarAtBottom() ? 8 : 0)
+                    + prefs.skin() * 16 + (prefs.isDark() ? 512 : 0)
+                    + Fx.accent(this);
+            boolean paintBars = gsig != lastGlassSig;
+            lastGlassSig = gsig;
             View top = findViewById(R.id.topbar);
             View bottom = findViewById(R.id.bottombar);
             // v1.3.36: the rimmed edge follows the bar's ACTUAL screen side —
@@ -5142,23 +10497,25 @@ public class BrowserActivity extends AppCompatActivity {
             // strip's verdict, whoever the bar view is.
             if (top != null) {
                 boolean topAtTopEdge = !urlBarAtBottom();   // topbar docks bottom when flipped
-                top.setBackground(Fx.isGlass(this)
+                android.graphics.drawable.Drawable topNext = Fx.isGlass(this)
                         ? com.bolt.browser.util.GlassAdapt.barBg(this, topAtTopEdge,
                                 topAtTopEdge ? topEdgeGlassWhite : botEdgeGlassWhite)
-                        : Fx.barBg(this, !urlBarAtBottom()));
+                        : Fx.barBg(this, !urlBarAtBottom());
+                if (paintBars) crossfadeBar(top, topNext);
             }
             if (bottom != null) {
                 boolean botAtTopEdge = urlBarAtBottom();
-                bottom.setBackground(Fx.isGlass(this)
+                android.graphics.drawable.Drawable botNext = Fx.isGlass(this)
                         ? com.bolt.browser.util.GlassAdapt.barBg(this, botAtTopEdge,
                                 botAtTopEdge ? topEdgeGlassWhite : botEdgeGlassWhite)
-                        : Fx.barBg(this, urlBarAtBottom()));
+                        : Fx.barBg(this, urlBarAtBottom());
+                if (paintBars) crossfadeBar(bottom, botNext);
             }
             // system bars match the chrome (Aura: adaptive glass; else bg).
             // The TOP-of-screen bar decides the status-bar tint.
             boolean topEdgeWhite = topEdgeGlassWhite;
             int sb = Fx.isGlass(this)
-                    ? com.bolt.browser.util.GlassAdapt.sysBar(topEdgeWhite)
+                    ? com.bolt.browser.util.GlassAdapt.sysBar(this, topEdgeWhite)
                     : Fx.bg(this);
             android.view.Window w = getWindow();
             // v1.3.39: colors are set even in fullscreen browsing — while the
@@ -5188,7 +10545,121 @@ public class BrowserActivity extends AppCompatActivity {
             // removed the API-31 gate (StackBlur below 31); the SAMPLING no
             // longer depends on the blur views at all (PixelSnap)
             setupGlassBlur();
+            // v1.4.37-beta6 (WIP 6 P2) — the capsule paint rides the same
+            // skin pass (a skin flip re-paints it with everything else)
+            applyVoltCapsule();
         } catch (Throwable ignored) {}
+    }
+
+    // ------------------------------------------------------------ v1.4.37-beta6 WIP 6: the Bolt Capsule
+
+    /**
+     * WIP 6 P2 — THE CAPSULE PAINT (skin 5 only; every other skin renders
+     * the classic url bar exactly as before):
+     *  - the glass pill: translucent fill + the 12%->4% alpha-fade hairline
+     *    (Volt.glassPill) + elevation so it floats over the page;
+     *  - the bolt trigger: the electric cyan->indigo gradient circle (the
+     *    violet->indigo pair in the incognito face) with the canvas-dark
+     *    glyph — the BOLT ARC entry;
+     *  - the counter chip: 8% white fill + 14% border, 10dp corners (the
+     *    spec's spatial tab pill);
+     *  - the sparkline: the volt gradient strip along the pill's bottom
+     *    edge (driven by setCapsuleProgress; the classic strip hides).
+     */
+    protected void applyVoltCapsule() {
+        try {
+            boolean volt = com.bolt.browser.util.Volt.isVolt(this);
+            // v1.4.37-beta6 (WIP 7 P2) — THE UNIVERSAL CAPSULE: the 4 elements
+            // (shield / domain / count / overflow) render under EVERY skin —
+            // the chrome structure is global; the palette stays per-skin.
+            if (boltArc != null) boltArc.setVisibility(View.VISIBLE);
+            // the overflow trigger: a quiet transparent slot under every
+            // skin (no gradient circle — calm chrome; the glyph is ic_more)
+            if (boltArc != null) boltArc.setBackgroundResource(R.drawable.bg_item);
+            if (ivBolt != null) {
+                ivBolt.setImageResource(R.drawable.ic_more);
+                ivBolt.setColorFilter(Fx.tint(this));
+            }
+            if (!volt) {
+                if (urlPill != null) {
+                    urlPill.setBackground(getDrawable(R.drawable.bg_urlbar));
+                    urlPill.setElevation(0f);
+                }
+                if (vSpark != null) vSpark.setVisibility(View.GONE);
+                return;
+            }
+            if (urlPill != null) {
+                // the floating capsule: the warm glass fill + the 1px
+                // hairline; 0dp elevation by the Zen law (hairlines separate)
+                urlPill.setBackground(com.bolt.browser.util.Volt.glassPill(this));
+                urlPill.setElevation(0f);
+            }
+            // the sparkline paints the SOLID calm accent (no gradient)
+            if (vSpark != null)
+                vSpark.setBackground(com.bolt.browser.util.Volt.gradient(this, incognito));
+            // the collapsed state survives a skin pass; re-apply the morph
+            if (capsuleCollapsed) collapseCapsule(true);
+        } catch (Throwable ignored) {}
+    }
+
+    /**
+     * WIP 6 P2 — THE CAPSULE COLLAPSE (the spec's signature morph): 50dp
+     * pill -> 34dp mini-pill with the horizontal insets growing 0 -> 48dp
+     * (the spec's 16<->68dp screen insets adapt to the capsule's slot
+     * between the tune/X buttons — the app's own topbar law), on the smooth
+     * spring (0.78 / 400). The bars-hide laws are UNCHANGED: this is the
+     * intermediate morph, not a second hide channel. Mid-morph reversals
+     * resume from the live position (the animator is cancelled + restarted).
+     */
+    protected void collapseCapsule(boolean collapse) {
+        if (capsuleCollapsed == collapse) return;
+        capsuleCollapsed = collapse;
+        if (urlCapsule == null || !(urlCapsule.getLayoutParams()
+                instanceof android.widget.LinearLayout.LayoutParams)) return;
+        final View host = urlCapsule;
+        final float fromP = capsuleCollapseP;
+        final float toP = collapse ? 1f : 0f;
+        final int hMax = Fx.dp(this, 50), hMin = Fx.dp(this, 34);
+        final int insetMax = Fx.dp(this, 48);
+        if (capsuleAnim != null) {
+            try { capsuleAnim.cancel(); } catch (Throwable ignored) {}
+            capsuleAnim = null;
+        }
+        capsuleAnim = com.bolt.browser.util.VoltSprings.animate(fromP, toP,
+                com.bolt.browser.util.VoltSprings.DAMP_SMOOTH,
+                com.bolt.browser.util.VoltSprings.STIFF_SMOOTH,
+                p -> {
+                    try {
+                        capsuleCollapseP = p;
+                        android.widget.LinearLayout.LayoutParams lp =
+                                (android.widget.LinearLayout.LayoutParams) host.getLayoutParams();
+                        lp.height = (int) (hMax + (hMin - hMax) * p);
+                        int inset = (int) (insetMax * p);
+                        lp.leftMargin = inset;
+                        lp.rightMargin = inset;
+                        host.setLayoutParams(lp);
+                    } catch (Throwable ignored) {}
+                }, null);
+    }
+
+    /**
+     * WIP 6 P2 — THE SPARKLINE: the capsule's bottom-edge gradient progress
+     * (the Volt loading indicator). percent >= 100 retires it; the width
+     * rides the capsule's live width * percent/100 with a 6dp floor (the
+     * same shape as the classic strip's math, on the pill's own frame).
+     */
+    protected void setCapsuleProgress(int percent) {
+        if (vSpark == null || !com.bolt.browser.util.Volt.isVolt(this)) return;
+        if (percent >= 100) {
+            vSpark.setVisibility(View.GONE);
+            return;
+        }
+        vSpark.setVisibility(View.VISIBLE);
+        int base = urlCapsule != null && urlCapsule.getWidth() > 0
+                ? urlCapsule.getWidth() : flRoot.getWidth() - Fx.dp(this, 96);
+        int w = (int) (base * percent / 100f);
+        vSpark.getLayoutParams().width = Math.max(Fx.dp(this, 6), w);
+        vSpark.requestLayout();
     }
 
     /** v1.3.46 — glyph color for a glass bar by its adaptive verdict. Dark
@@ -5263,25 +10734,41 @@ public class BrowserActivity extends AppCompatActivity {
             boolean glass = Fx.isGlass(this);
             int topTint = glass ? glassGlyphColor(barGlassWhite(top)) : Fx.tint(this);
             int botTint = glass ? glassGlyphColor(barGlassWhite(bottom)) : Fx.tint(this);
-            int[] topIcons = {R.id.btn_site_settings, R.id.btn_reload, R.id.btn_more};
+            // v1.4.37-beta6 (WIP 7 P2): the retired bar buttons resolve to
+            // null and the instanceof guard skips them — the law survives
+            // untouched for every button that still exists.
+            int[] topIcons = {R.id.iv_lock, R.id.iv_bolt};
             for (int id : topIcons) {
                 View v = findViewById(id);
                 if (v instanceof ImageButton) ((ImageButton) v).setColorFilter(topTint);
             }
-            int[] botIcons = {R.id.btn_back, R.id.btn_forward, R.id.btn_home, R.id.btn_menu};
+            int[] botIcons = {R.id.btn_back, R.id.btn_forward, R.id.btn_home, R.id.btn_surface};
             for (int id : botIcons) {
                 View v = findViewById(id);
                 if (v instanceof ImageButton) ((ImageButton) v).setColorFilter(botTint);
             }
             // the count square: number + box stroke follow its bar's verdict
             // (the XML defaults remain correct for non-glass skins)
+            // v1.4.37-beta10 (P1) — THE HOME-FOOTPRINT LAW (the maintainer's
+            // field ask, reversing beta9's T5 soft ring): the stroke is THICK
+            // and FULL-BRIGHTNESS again (2dp, the pre-beta9 look — the 1dp
+            // ~50%-alpha whisper read as a broken border, "the border of the
+            // no. of tabs got thinner"), and the BOX shrinks to the home
+            // button's visible glyph footprint: the ring paints on a 26dp
+            // square inset 10dp inside the 46dp touch cell, matching the
+            // home/back/forward marks instead of framing the whole button.
+            // The NUMBER keeps the full-contrast verdict color
+            // (tabCountGlyphColor); pressFxTabCell never touches the stroke
+            // (its restore path is text-only), and every theme/glass repaint
+            // funnels through HERE — the one painter, the one box.
             if (tvTabCount != null) {
                 tvTabCount.setTextColor(tabCountGlyphColor());
+                int ringColor = glass ? botTint : Fx.tint(this);
                 GradientDrawable g = new GradientDrawable();
-                g.setCornerRadius(Fx.dp(this, 7));
-                g.setStroke(Math.max(1, Fx.dp(this, 2)),
-                        glass ? botTint : Fx.tint(this));
-                tvTabCount.setBackground(g);
+                g.setCornerRadius(Fx.dp(this, 5));
+                g.setStroke(Math.max(2, Fx.dp(this, 2)), ringColor);
+                tvTabCount.setBackground(new android.graphics.drawable.InsetDrawable(
+                        g, Fx.dp(this, 10), Fx.dp(this, 10), Fx.dp(this, 10), Fx.dp(this, 10)));
             }
         } catch (Throwable ignored) {}
     }
@@ -5313,6 +10800,23 @@ public class BrowserActivity extends AppCompatActivity {
      *  deltas entirely, and no two toggles may land closer than 350 ms. */
     protected long insetSettleUntil = 0L;
     protected long lastBarToggleAt = 0L;
+    /** v1.4.37-beta36 (P5) — the session's scroll-driven bar toggles (the
+     *  churn counter: the diag line + the session summary both read it —
+     *  "aggressive" becomes a number, comparable across betas). */
+    protected int barToggles = 0;
+    /** v1.4.37-beta37 (P6) — the last scroll-driven HIDE's stamp (the
+     *  wobble-pair guard's memory: a scroll-driven SHOW inside 450 ms of
+     *  it is the bounce echo — swallowed; genuine up-motion still shows). */
+    protected long lastScrollHideAt = 0L;
+    /** v1.4.37-beta35 (P5) — the last IME-churn diag stamp (the probe's
+     *  dedupe). v1.4.37-beta36 (P4): the dedupe is 150 ms now (a
+     *  per-keystroke burst must be visible; only pure duplicates
+     *  throttle). */
+    protected long lastImeInsetChgAt = 0L;
+    /** v1.4.37-beta36 (P4) — THE MID-IME HOLD: true while a padding change
+     *  waits for the IME to leave (applyContentInsets refused it mid-IME);
+     *  the first post-IME call releases it and lands the change. */
+    protected boolean imeInsetHold = false;
 
     /** v1.3.43: the content insets FOLLOW the bars. The v1.3.33-42 layout
      *  kept the bar-height padding when the bars scrolled away, leaving two
@@ -5344,10 +10848,14 @@ public class BrowserActivity extends AppCompatActivity {
                 bp = Fx.dp(this, 58);    // top_group (url bar) docks the bottom
             } else {
                 tp = Fx.dp(this, 58);
-                bp = Fx.dp(this, 54);
+                bp = Fx.dp(this, 54);   // v1.4.37-beta8 (P1): the strip's inset math left with the strip
             }
             // v1.3.43: bars hidden by scroll/keyboard -> the page takes the space
             if (!barsShown && barsAutoHidden) { tp = 0; bp = 0; }
+            // v1.4.37-beta24 (P3) — THE KEYBOARD-BAR LAW: while the IME
+            // holds the screen and the bar is hidden, the page owns the
+            // bottom edge (the GONE bar must not keep its inset)
+            if (kbBarHidden) bp = 0;
             // v1.3.89 — THE FULLSCREEN IME PAD rides on top of whatever the
             // bars computed: in fullscreen browsing the window NEVER resizes
             // for the keyboard (SYSTEM_UI_FLAG_FULLSCREEN defeats
@@ -5368,6 +10876,62 @@ public class BrowserActivity extends AppCompatActivity {
             }
             int curT = flContent.getPaddingTop(), curB = flContent.getPaddingBottom();
             if (curT == tp && curB == bp) return;
+            // v1.4.37-beta35 (P5) — THE IME-CHURN PROBE (the field: "when
+            // trying to log in to google in the container tab, the keyboard
+            // kept shutting down after every key stroke" — the classic IME
+            // restart is TWO competing resizes of the view holding the
+            // InputConnection). The ONE method that resizes the WebView now
+            // names every mid-IME change it makes: a single open/close
+            // transition is the law working; a BURST of these WHILE the IME
+            // holds the window is the corpse itself (the next field log's
+            // decisive evidence — which caller, which cadence).
+            // v1.4.37-beta36 (P4) — THE MID-IME HOLD: any padding change
+            // while the IME holds the window is DEFERRED now — the WebView
+            // NEVER resizes mid-IME (the kbBar hide, a scroll-driven toggle
+            // landing while typing, the field-jump page scrolls — the whole
+            // restart class dies at the ONE method that owns the resize).
+            // The probe now logs EVERY change (the 1.5 s dedupe retired —
+            // a per-keystroke burst must be VISIBLE), throttled only
+            // 150 ms against pure duplicates.
+            boolean imeHolds = false;
+            try { imeHolds = keyboardOpen() && customView == null; } catch (Throwable t) {}
+            if (imeHolds) {
+                // v1.3.89 exception: the fullscreen IME pad is the composer's
+                // own lifeline (blind typing) — it rides even mid-IME (the
+                // fullscreen window never resizes for the IME; this pad is
+                // not a resize competitor).
+                if (fsKbBottom <= 0) {
+                    imeInsetHold = true;
+                    statAdd("imeInsetChg", 1);
+                    long nowMs = android.os.SystemClock.uptimeMillis();
+                    if (nowMs - lastImeInsetChgAt > 150L) {
+                        lastImeInsetChgAt = nowMs;
+                        com.bolt.browser.util.Diag.log(this, "ime inset-hold "
+                                + curT + "/" + curB + "->" + tp + "/" + bp
+                                + " kbBar=" + kbBarHidden + " bars=" + barsShown);
+                    }
+                    return;   // the padding change lands when the IME leaves
+                }
+            } else {
+                // the IME is gone: a held change releases NOW (this same
+                // call carries it)
+                if (imeInsetHold) {
+                    imeInsetHold = false;
+                    statAdd("imeInsetChg", 1);
+                    try {
+                        com.bolt.browser.util.Diag.log(this, "ime inset-release "
+                                + curT + "/" + curB + "->" + tp + "/" + bp);
+                    } catch (Throwable ignored) {}
+                }
+                long nowMs = android.os.SystemClock.uptimeMillis();
+                if (nowMs - lastImeInsetChgAt > 150L) {
+                    lastImeInsetChgAt = nowMs;
+                    statAdd("imeInsetChg", 1);
+                    com.bolt.browser.util.Diag.log(this, "ime inset-chg "
+                            + curT + "/" + curB + "->" + tp + "/" + bp
+                            + " kbBar=" + kbBarHidden + " bars=" + barsShown);
+                }
+            }
             if (insetAnim != null) { insetAnim.cancel(); insetAnim = null; }
             // v1.3.76: the settle window — a resize echo still lands once and
             // bar logic must not hear it
@@ -5560,6 +11124,9 @@ public class BrowserActivity extends AppCompatActivity {
     /** v1.4.31 — the launch-time measure (the perf launch diag line). */
     private long createdUpMs = 0;
     private boolean perfLaunchLogged = false;
+    /** v1.4.37-beta4 (P7) — the first frame's offset (the launch
+     *  breakdown's firstPaint= leg; a pre-draw on the root records it). */
+    private volatile long firstPaintOffsetMs = -1;
 
     private void snapBlur(ImageView iv, boolean topEdge) {
         if (iv == null || flContent == null || flContent.getWidth() <= 0) return;
@@ -5680,6 +11247,11 @@ public class BrowserActivity extends AppCompatActivity {
      *  runs on the PixelSnap worker so it never jankies the UI thread and
      *  keeps working on skins/APIs where the blur views are absent. */
     private long lastGlassSample;
+    /** v1.4.37-beta8 (P6d): the adaptive-glass pref is LIVE (noteGlassLum
+     *  reads it at every sample) — this tracker lets onResume notice a
+     *  change made in Appearance and re-drive the verdict as a bar REPAINT
+     *  instead of the WebView-destroying recreate the old toggle armed. */
+    protected boolean glassAdaptiveSeen = true;
     protected void sampleGlass() {
         try {
             if (!Fx.isGlass(this)) return;
@@ -5720,8 +11292,23 @@ public class BrowserActivity extends AppCompatActivity {
      *  inside GlassAdapt.isWhite keeps scrolling pages from strobing. */
     protected boolean topEdgeGlassWhite = false, botEdgeGlassWhite = false;
 
-    /** repaint the bars when a strip's luminance crossed the glass band. */
+    /** repaint the bars when a strip's luminance crossed the glass band.
+     *  v1.4.37-beta8 (P4): the ADAPTIVE GLASS pref rides here — when OFF
+     *  ("adaptiveGlass", default ON) the edges never re-learn from the page
+     *  (each edge snaps to the app's own lightness once and holds it — the
+     *  glass fills stay calm instead of adapting to the content beneath). */
     protected void noteGlassLum(boolean topEdge, float lum) {
+        boolean adaptive = prefs == null
+                || prefs.b("adaptiveGlass", true);
+        if (!adaptive) {
+            // the static verdict: the app's own lightness (never the page's)
+            boolean staticWhite = !prefs.isDark();
+            boolean was = topEdge ? topEdgeGlassWhite : botEdgeGlassWhite;
+            if (topEdge) { topEdgeLum = 0.5f; topEdgeGlassWhite = staticWhite; }
+            else { botEdgeLum = 0.5f; botEdgeGlassWhite = staticWhite; }
+            if (was != staticWhite) applySkinChrome();
+            return;
+        }
         boolean was = topEdge ? topEdgeGlassWhite : botEdgeGlassWhite;
         boolean now = com.bolt.browser.util.GlassAdapt.isWhite(was ? 1f : 0f, lum);
         if (topEdge) { topEdgeLum = lum; topEdgeGlassWhite = now; }
@@ -5743,7 +11330,33 @@ public class BrowserActivity extends AppCompatActivity {
                     android.graphics.Rect r = new android.graphics.Rect();
                     flRoot.getWindowVisibleDisplayFrame(r);
                     int visible = r.height();
-                    boolean kb = flRoot.getHeight() - visible > Fx.dp(this, 180);
+                    int rootH = flRoot.getHeight();
+                    // v1.4.37-beta26 (P3) — THE STABLE IME SIGNAL (the
+                    // beta24/25 field corpse: "the bottom toolbar still
+                    // does not hide when typing"). The old signal compared
+                    // the ROOT height against the VISIBLE FRAME — but with
+                    // windowSoftInputMode=adjustResize the WINDOW ITSELF
+                    // resizes under the IME (the field logs read h=1544
+                    // -> h=1054 while typing), so the post-resize layout
+                    // pass measured height == visible == 1054, the diff
+                    // fell under the 180 dp floor, and kb flipped FALSE
+                    // mid-IME — the bar hid for a flash and popped right
+                    // back (or never hid: a fast OEM resize can swallow
+                    // the transitional pass entirely — the beta24 law
+                    // never actually worked in the field). THE LAW: the
+                    // RESIZE ITSELF is the signal — the window only
+                    // sits below its largest-seen height while the IME
+                    // holds it there (the width change resets the
+                    // high-water mark for rotation; the legacy
+                    // visible-frame diff stays as the OR leg for any
+                    // OEM that defies the resize).
+                    if (kbMaxRootW != flRoot.getWidth()) {
+                        kbMaxRootW = flRoot.getWidth();
+                        kbMaxRoot = rootH;
+                    }
+                    if (rootH > kbMaxRoot) kbMaxRoot = rootH;
+                    boolean kb = (kbMaxRoot - rootH) > Fx.dp(this, 180)
+                            || (rootH - visible) > Fx.dp(this, 180);
                     // v1.3.43: act only on real keyboard TRANSITIONS. The
                     // v1.3.33-42 listener re-evaluated (and re-SHOWED the
                     // bars) on EVERY layout pass — and in fullscreen browsing
@@ -5751,7 +11364,19 @@ public class BrowserActivity extends AppCompatActivity {
                     // every scroll-hide popped the bars straight back ("the
                     // bars don't hide at all when I scroll"). In fullscreen
                     // the hover button owns showing, per the v1.3.40 design.
-                    if (kb == kbWasOpen) return;
+                    if (kb == kbWasOpen) {
+                        // v1.4.37-beta35 (P9) — THE REASSERT: a missed
+                        // transition (an OEM resize swallow, a layout pass
+                        // mid-IME) used to leave the bottom bar stranded
+                        // ABOVE the keyboard for the whole IME session (the
+                        // field's ghosting: "the buttons of the bottom
+                        // toolbar float and appear above the keyboard and
+                        // are clickable"). Every non-transition pass now
+                        // re-asserts the KEYBOARD-BAR law's state while the
+                        // IME holds — idempotent, one findViewById.
+                        try { reassertKbBarState(kb); } catch (Throwable ignored) {}
+                        return;
+                    }
                     kbWasOpen = kb;
                     // v1.3.89 — THE FULLSCREEN IME PAD: in fullscreen
                     // browsing the window never resizes for the keyboard
@@ -5775,6 +11400,67 @@ public class BrowserActivity extends AppCompatActivity {
                             applyContentInsets(false);
                         }
                     }
+                    // v1.4.37-beta24 (P3) — THE KEYBOARD-BAR LAW (the
+                    // maintainer's ask: "when typing and the virtual
+                    // keyboard opens, currently the bottom toolbar fits
+                    // above the keyboard. I think it would be better default
+                    // to hide it when keyboard opens as it allows more
+                    // content on screen. Give an option in settings to
+                    // toggle it either way"). Default ON: the bar that
+                    // docks at the SCREEN-BOTTOM edge (the toolbar in the
+                    // classic layout, the URL bar in the flipped layout)
+                    // hides for the whole IME session and the page takes
+                    // its inset (bp=0). The v1.3.78 TRUCE survives by the
+                    // v1.3.89 precedent: ONE INSTANT inset change on the
+                    // transition (applyContentInsets(false), no animation
+                    // — the same shape the fullscreen IME pad proved in the
+                    // field); the old corpse was the ANIMATED second
+                    // resize, not the instant one.
+                    if (!com.bolt.browser.util.Fullscreen.on(this)
+                            && customView == null && prefs.kbHideBar()) {
+                        if (kb != kbBarHidden) {
+                            kbBarHidden = kb;
+                            View bottomEdgeBar = findViewById(
+                                    urlBarAtBottom() ? R.id.topbar : R.id.bottombar);
+                            if (bottomEdgeBar != null)
+                                bottomEdgeBar.setVisibility(kb ? View.GONE : View.VISIBLE);
+                            applyContentInsets(false);
+                        }
+                        // v1.4.37-beta35 (P9) — THE HIDDEN-BAR REBASE: while
+                        // the IME holds and the bars were scroll-hidden, the
+                        // hidden bars' out-translations were computed against
+                        // the FULL-height window — adjustResize's shrink moved
+                        // every view's layout position up, leaving a hidden
+                        // bar PARTIALLY visible above the keyboard (the
+                        // floating ghost). The translations are re-issued
+                        // against the shrunk window on every reassert — the
+                        // bar is fully offscreen again (and nothing of it is
+                        // clickable).
+                        if (kb && !barsShown && barsAutoHidden) {
+                            View tgx = findViewById(R.id.top_group);
+                            View bbx = findViewById(R.id.bottombar);
+                            boolean flipx = urlBarAtBottom();
+                            if (tgx != null) {
+                                float off = tgx.getHeight();
+                                if (off == 0f) off = Fx.dp(this, 62);
+                                tgx.setTranslationY(flipx ? off : -off);
+                            }
+                            if (bbx != null) {
+                                float off = bbx.getHeight();
+                                if (off == 0f) off = Fx.dp(this, 56);
+                                bbx.setTranslationY(flipx ? -off : off);
+                            }
+                        }
+                    } else if (kbBarHidden) {
+                        // the pref flipped mid-IME or fullscreen took over:
+                        // restore the bar, the inset pass recomputes
+                        kbBarHidden = false;
+                        View bottomEdgeBar = findViewById(
+                                urlBarAtBottom() ? R.id.topbar : R.id.bottombar);
+                        if (bottomEdgeBar != null)
+                            bottomEdgeBar.setVisibility(View.VISIBLE);
+                        applyContentInsets(false);
+                    }
                     // v1.3.78 — THE KEYBOARD TRUCE: the bars STAY while the
                     // keyboard is open. v1.3.33-77 hid them (and animated
                     // the content insets — a second, 15-frame resize of the
@@ -5792,8 +11478,60 @@ public class BrowserActivity extends AppCompatActivity {
         } catch (Throwable ignored) {}
     }
 
+    /** v1.4.37-beta35 (P9) — THE KEYBOARD-BAR REASSERT (idempotent; runs
+     *  on every non-transition layout pass while the IME state is known):
+     *  a missed open-transition used to strand the screen-bottom bar ABOVE
+     *  the keyboard for the whole IME session — the field's floating
+     *  ghost. While the IME holds and the law says hide, a still-visible
+     *  bar is hidden NOW; the pre-IME hidden translations are also re-based
+     *  (see THE HIDDEN-BAR REBASE at the call site). */
+    protected void reassertKbBarState(boolean kb) {
+        try {
+            if (kb && !kbBarHidden && prefs.kbHideBar()
+                    && !com.bolt.browser.util.Fullscreen.on(this)
+                    && customView == null) {
+                kbBarHidden = true;
+                View bottomEdgeBar = findViewById(
+                        urlBarAtBottom() ? R.id.topbar : R.id.bottombar);
+                if (bottomEdgeBar != null)
+                    bottomEdgeBar.setVisibility(View.GONE);
+                applyContentInsets(false);
+            }
+            // THE HIDDEN-BAR REBASE (the same law the transition site rides):
+            // re-issue the scroll-hidden bars' out-translations against the
+            // SHRUNK window — a partially visible hidden bar above the
+            // keyboard is the floating ghost.
+            if (kb && !barsShown && barsAutoHidden) {
+                View tgx = findViewById(R.id.top_group);
+                View bbx = findViewById(R.id.bottombar);
+                boolean flipx = urlBarAtBottom();
+                if (tgx != null) {
+                    float off = tgx.getHeight();
+                    if (off == 0f) off = Fx.dp(this, 62);
+                    tgx.setTranslationY(flipx ? off : -off);
+                }
+                if (bbx != null) {
+                    float off = bbx.getHeight();
+                    if (off == 0f) off = Fx.dp(this, 56);
+                    bbx.setTranslationY(flipx ? -off : off);
+                }
+            }
+        } catch (Throwable ignored) {}
+    }
+
     /** last keyboard state seen by the layout listener (v1.3.43). */
     protected boolean kbWasOpen = false;
+    /** v1.4.37-beta24 (P3) — true while the keyboard holds the screen and
+     *  the bottom-edge bar is hidden by the KEYBOARD-BAR LAW (its inset is
+     *  0 for the whole IME session). */
+    protected boolean kbBarHidden = false;
+
+    /** v1.4.37-beta26 (P3) — the resize high-water mark: the largest
+     *  height this window has laid out at (per width — rotation resets
+     *  it). The window only sits below it while the IME holds the
+     *  adjustResize shrink; see THE STABLE IME SIGNAL note above. */
+    protected int kbMaxRoot = 0;
+    protected int kbMaxRootW = 0;
 
     /** v1.3.89 — the live fullscreen IME pad (see applyContentInsets).
      *  Zero when no keyboard is open (or not fullscreen) — the normal
@@ -5814,10 +11552,72 @@ public class BrowserActivity extends AppCompatActivity {
     /** true when the bars were hidden by scroll/keyboard (not fullscreen) */
     protected boolean barsAutoHidden = false;
 
+    /** v1.4.37-beta32 (P9) — the pending deferred inset (a scroll-driven
+     *  SHOW armed it; scroll-idle applies it).
+     *  v1.4.37-beta35 (P6) — THE COVER LAW retired the HIDE-side deferral
+     *  (see hideBarsNow): the deferral now owns the SHOW side only. */
+    protected boolean insetDeferred = false;
+
+    /** v1.4.37-beta32 (P9) — the scroll-idle inset application: waits for
+     *  ~160 ms of scroll silence, then resizes the WebView once (the
+     *  deferred-inset law's engine). Re-posts itself while the fling
+     *  still lives; cancelled by the immediate-inset paths.
+     *  v1.4.37-beta33 (P5b) — THE SHOW-SIDE SYMMETRY (the field: "there
+     *  are some flashes of the white rectangle while scrolling"): the
+     *  deferral now owns BOTH directions — a scroll-driven SHOW shrinks
+     *  the WebView at scroll-idle too (the bars slide in over the content,
+     *  Chrome-like, and the one resize lands when the main thread is
+     *  idle — the scroll-up flash dies the same death as the scroll-down
+     *  one). The barsShown-cancel branch retired with it: a pending
+     *  deferral applies whatever the CURRENT inset state says (fresh
+     *  compute at fire time), whichever way the bars went.
+     *  v1.4.37-beta35 (P6) — the hide side rides THE COVER LAW instead
+     *  (an immediate covered resize — see hideBarsNow); this runner keeps
+     *  the show-side ownership. */
+    protected final Runnable insetDeferRun = new Runnable() {
+        @Override public void run() {
+            try {
+                if (!insetDeferred) return;
+                long since = android.os.SystemClock.uptimeMillis() - lastScrollAt;
+                if (since < 160L) {
+                    ui.removeCallbacks(this);
+                    ui.postDelayed(this, 170L);
+                    return;
+                }
+                insetDeferred = false;
+                applyContentInsets(false);
+                try {
+                    Diag.log(BrowserActivity.this, "inset defer applied idleMs=" + since
+                            + (barsShown ? " show=1" : ""));
+                } catch (Throwable ignored) {}
+            } catch (Throwable ignored) {}
+        }
+    };
+
     protected void showBarsNow(boolean animate) {
+        showBarsNow(animate, false);
+    }
+
+    /** v1.4.37-beta33 (P5b) — the scroll-driven SHOW: [scrollDriven]=true
+     *  keeps the bars' own arrival (slide-in) immediate but defers the
+     *  content-inset change to scroll-idle — the DEFERRED-INSET law's
+     *  show-side twin (a mid-fling WebView shrink was the remaining
+     *  resize flash while scrolling up). */
+    protected void showBarsNow(boolean animate, boolean scrollDriven) {
         barsShown = true;
         barsAutoHidden = false;
+        // v1.4.37-beta32 (P9) — the deferred inset dies with the show: the
+        // arriving bars own the immediate resize (today's ghost-kill law)
+        // — EXCEPT when the show itself is scroll-driven (the P5b twin:
+        // the deferral re-arms and the single resize lands at idle).
+        insetDeferred = false;
+        ui.removeCallbacks(insetDeferRun);
         lastBarToggleAt = android.os.SystemClock.uptimeMillis();   // v1.3.76: toggle cooldown
+        // v1.4.37-beta6 (WIP 6 P2): the bars return EXPANDED — the fresh-state
+        // law (a fresh bar state starts a fresh scroll accumulation) carries
+        // to the capsule; the mini-pill is only ever a mid-scroll state.
+        capsuleDelta = 0;
+        if (capsuleCollapsed) collapseCapsule(false);
         // v1.3.41: a fresh bar state starts a fresh scroll accumulation —
         // v1.3.33-40 let the counter survive show/hide, so scrolling UP
         // while bars were hidden (or a previous page's scroll) left a stale
@@ -5834,41 +11634,125 @@ public class BrowserActivity extends AppCompatActivity {
             View bb = findViewById(R.id.bottombar);
             // v1.3.47 field ("hide and appear even faster"): the slide is
             // 120ms -> 70ms — a flick, not an animation.
+            // v1.4.37-beta35 (P6) — THE SMOOTH SHOW (the field: "when I
+            // scroll up the bars appear suddenly, I want a smooth
+            // animation for this as well"): the SCROLL-driven show's slide
+            // rides a longer, eased curve (70ms -> 160ms with a decelerate
+            // interpolator — the arrival reads as a settle, not a snap);
+            // every other show keeps the 70ms flick.
+            long showMs = com.bolt.browser.util.Motion.ms(this,
+                    scrollDriven ? 160L : 70L);
             if (tg != null) {
-                if (animate) tg.animate().translationY(0f).setDuration(70L).start();
-                else tg.setTranslationY(0f);
+                if (animate && showMs > 0L) {
+                    tg.animate().translationY(0f).setDuration(showMs)
+                            .setInterpolator(
+                                    scrollDriven ? new android.view.animation
+                                            .DecelerateInterpolator(1.2f) : null)
+                            .start();
+                } else tg.setTranslationY(0f);
             }
             if (bb != null) {
-                if (animate) bb.animate().translationY(0f).setDuration(70L).start();
-                else bb.setTranslationY(0f);
+                // v1.4.37-beta8 (P3): the Motion tier owns the bar slides
+                if (animate && showMs > 0L) {
+                    bb.animate().translationY(0f).setDuration(showMs)
+                            .setInterpolator(
+                                    scrollDriven ? new android.view.animation
+                                            .DecelerateInterpolator(1.2f) : null)
+                            .start();
+                } else bb.setTranslationY(0f);
             }
             // v1.3.40: the download shelf rides with the bars
             View sh = findViewById(R.id.dl_shelf);
             if (sh != null) {
-                if (animate) sh.animate().translationY(0f).setDuration(70L).start();
+                long barMs = com.bolt.browser.util.Motion.ms(this, 70L);
+                if (animate && barMs > 0L)
+                    sh.animate().translationY(0f).setDuration(barMs).start();
                 else sh.setTranslationY(0f);
             }
             // v1.3.35: the blurred backdrops reappear with the bars
+            // (v1.4.37-beta8 P3: the Motion tier owns the fade)
+            // v1.4.37-beta38 (P5) — THE SHOW-SIDE ONE-BEAT LAW (the beta37
+            // round unified only the HIDE — on the show the glass still
+            // faded at its own 70 ms while the scroll-driven slide ran
+            // 160 ms eased: the background arrived a beat BEFORE the
+            // icons, the residual "bg precedes icons" the field still
+            // reads on some toggles). The glass now rides the SAME
+            // duration + interpolator as the slide (one beat, both
+            // directions; the non-scroll show was already 70/70).
             if (blurTop != null && blurBottom != null) {
-                if (animate) {
-                    blurTop.animate().alpha(1f).setDuration(70L).start();
-                    blurBottom.animate().alpha(1f).setDuration(70L).start();
+                if (animate && showMs > 0L) {
+                    blurTop.animate().alpha(1f).setDuration(showMs)
+                            .setInterpolator(scrollDriven
+                                    ? new android.view.animation.DecelerateInterpolator(1.2f)
+                                    : null)
+                            .start();
+                    blurBottom.animate().alpha(1f).setDuration(showMs)
+                            .setInterpolator(scrollDriven
+                                    ? new android.view.animation.DecelerateInterpolator(1.2f)
+                                    : null)
+                            .start();
                 } else {
                     blurTop.setAlpha(1f);
                     blurBottom.setAlpha(1f);
                 }
                 ui.postDelayed(this::updateBlurSnapshots, 120);
             }
-            // v1.3.43: the page gives the bars their space back — same beat
+            // v1.3.40: the page gives the bars their space back — same beat
             // as the slide-in (the "contents don't readjust" field fix).
             // v1.3.81: ONE instant set (ghost kill — no per-frame resize);
             // the vacated strips show flContent's colorBg, the same family
             // the arriving bars paint, so the swap reads seamless.
-            applyContentInsets(false);
+            // v1.4.37-beta33 (P5b) — a SCROLL-driven show defers this set:
+            // the bars arrive floating OVER the content (Chrome-like) and
+            // the single resize lands at scroll-idle (the white-rectangle
+            // law's show-side twin — no mid-fling shrink, no flash).
+            if (scrollDriven
+                    && !com.bolt.browser.util.Fullscreen.on(this)
+                    && fsKbBottom <= 0) {
+                insetDeferred = true;
+                ui.removeCallbacks(insetDeferRun);
+                ui.postDelayed(insetDeferRun, 200L);
+            } else {
+                applyContentInsets(false);
+            }
         } catch (Throwable ignored) {}
     }
 
     protected void hideBarsNow(boolean animate) {
+        hideBarsNow(animate, false);
+    }
+
+    /**
+     * v1.4.37-beta32 (P9) — THE DEFERRED-INSET LAW (the field: "the
+     * white rectangle issue while scrolling is still here greatly").
+     * THE CORPSE: a scroll-driven hide resized the WebView MID-FLING —
+     * the renderer had to re-layout AND re-raster the newly exposed
+     * strip while the fling held the main thread busy, and the
+     * strip's first painted frame read as a popping WHITE/BLACK
+     * RECTANGLE at the bottom edge (three rounds of overlay fixes —
+     * the dust, the host law, the particles-only wipe — never touched
+     * the resize itself; the rectangle was never the overlay, it was
+     * Chromium racing the resize).
+     * v1.4.37-beta35 (P6) — THE COVER LAW (the field: "the scrolling
+     * toolbar disappear a bit buggily like it leaves 2 black bars in
+     * the top and bottom toolbars until I leave my finger while
+     * scrolling"). THE DEFERRED INSET'S OWN COST: while the fling held,
+     * the bars had ALREADY left but the WebView still ended at the old
+     * boundary — the padding strips the bars vacated painted
+     * flContent's colorBg (near-black in the dark skins) for the WHOLE
+     * fling: two visible black bars until the finger lifts. THE NEW
+     * LAW: a scroll-driven hide resizes IMMEDIATELY (the ONE instant
+     * inset — the WebView grows under the bars at once, no strip ever
+     * exists), and the bars hold their covering positions for a
+     * LONGER, draw-gated beat (~220 ms + the renderer's first pre-draw
+     * at the new size) before sliding away — the raster that used to
+     * read as the white/black rectangle now completes UNDER THE
+     * COVERING BARS, off-screen. The mid-fling resize still happens,
+     * but nothing unpainted is ever exposed: the bar covers it, then
+     * the content is there. Non-scroll hides keep the ghost-kill
+     * sequence's 50 ms beat (never raced a fling).
+     */
+    protected void hideBarsNow(boolean animate, boolean scrollDriven) {
         if (customView != null) return;          // fullscreen video owns the screen
         if (findbar.getVisibility() == View.VISIBLE
                 || ttsbar.getVisibility() == View.VISIBLE) return;
@@ -5876,6 +11760,9 @@ public class BrowserActivity extends AppCompatActivity {
         barsAutoHidden = true;
         lastBarToggleAt = android.os.SystemClock.uptimeMillis();   // v1.3.76: toggle cooldown
         scrollDeltaSinceBar = 0;                 // v1.3.41: fresh state, fresh accumulator
+        // v1.4.37-beta37 (P6) — rearm the cap-restart kill's flag (the
+        // next toggle's slide body may run).
+        hideSlideRan = false;
         try {
             // v1.3.39: sliding the chrome away also drops the system bars in
             // fullscreen mode (true edge-to-edge, notch included when the
@@ -5911,14 +11798,25 @@ public class BrowserActivity extends AppCompatActivity {
                 }
             }
             // v1.3.35: fade the blurred backdrops out with the bars
+            // (v1.4.37-beta8 P3: the Motion tier owns the fade).
+            // v1.4.37-beta37 (P6) — THE ONE-BEAT LAW (the field: the
+            // background "vanishes BEFORE the icons" — read live in this
+            // round: the blur backdrops faded at T+0..70 ms while the
+            // cover-beat held the BAR (icons + solid bg) at its covering
+            // position until T+240 ms — TWO different exits in ONE hide,
+            // the glass leaving first and reading as the background
+            // disappearing ahead of the toolbar). THE FIX: the blur fade
+            // rides INSIDE the beat now — it starts when the slide starts
+            // (hideSlideRun), with the slide's own duration, so bg +
+            // icons + glass all leave in ONE beat. The non-animated path
+            // keeps the instant snap (both at once — already one beat).
             if (blurTop != null && blurBottom != null) {
-                if (animate) {
-                    blurTop.animate().alpha(0f).setDuration(70L).start();
-                    blurBottom.animate().alpha(0f).setDuration(70L).start();
-                } else {
+                if (!animate) {
                     blurTop.setAlpha(0f);
                     blurBottom.setAlpha(0f);
                 }
+                // (the animated fade moved into hideSlideRun — the beat's
+                // own body — so the glass never outruns the bar)
             }
             // v1.3.81 — GHOST-KILL SEQUENCE: the ONE instant inset change
             // (a single WebView resize) lands FIRST, while the bars still
@@ -5927,38 +11825,136 @@ public class BrowserActivity extends AppCompatActivity {
             // before the bar leaves its strip exposed. The old order
             // (animated insets racing the slide) is what painted the
             // "black rectangle ghost" strip.
+            // v1.4.37-beta35 (P6) — THE COVER LAW: the scroll-driven hide
+            // resizes IMMEDIATELY too (no deferred strip, no black bars),
+            // and its slide beat stretches to ~220 ms + the renderer's
+            // first pre-draw — the bars COVER the raster-in-progress.
             applyContentInsets(false);
             if (animate) {
-                ui.postDelayed(() -> {
-                    try {
-                        // state may have flipped back to shown inside the
-                        // 50 ms beat — never slide a bar away that the user
-                        // just got back (showBarsNow already zeroed it)
-                        if (barsShown) return;
-                        View tg2 = findViewById(R.id.top_group);
-                        View bb2 = findViewById(R.id.bottombar);
-                        boolean flip2 = urlBarAtBottom();
-                        if (tg2 != null) {
-                            float off = tg2.getHeight();
-                            if (off == 0f) off = Fx.dp(this, 62);
-                            tg2.animate().translationY(flip2 ? off : -off).setDuration(70L).start();
-                        }
-                        if (bb2 != null) {
-                            float off = bb2.getHeight();
-                            if (off == 0f) off = Fx.dp(this, 56);
-                            bb2.animate().translationY(flip2 ? -off : off).setDuration(70L).start();
-                        }
-                        View sh2 = findViewById(R.id.dl_shelf);
-                        if (sh2 != null && sh2.getVisibility() == View.VISIBLE) {
-                            float soff = sh2.getHeight();
-                            if (soff == 0f) soff = Fx.dp(this, 56);
-                            sh2.animate().translationY(soff).setDuration(70L).start();
-                        }
-                    } catch (Throwable ignored) {}
-                }, 50L);
+                boolean coverBeat = scrollDriven
+                        && !com.bolt.browser.util.Fullscreen.on(this)
+                        && fsKbBottom <= 0;
+                // v1.4.37-beta35 (P6) — THE COVER BEAT: the scroll-driven
+                // hide's slide waits ~240 ms (4-5 frames past the resize —
+                // the raster's cover window) with a ~480 ms hard cap so a
+                // pathologically slow raster never strands the bars; the
+                // non-scroll hide keeps the ghost-kill 50 ms beat (never
+                // raced a fling).
+                long beat = coverBeat ? 240L : 50L;
+                ui.postDelayed(hideSlideRun, beat);
+                if (coverBeat) ui.postDelayed(hideSlideRun, 480L);
             }
         } catch (Throwable ignored) {}
     }
+
+    /** v1.4.37-beta35 (P6) — THE SLIDE RUN (the ghost-kill sequence's
+     *  beat body, extracted so THE COVER LAW's draw-gated and capped
+     *  beats re-use the exact same slide; idempotent — a bar already
+     *  slid is re-sliding to the same translation).
+     *  v1.4.37-beta37 (P6) — THE CAP-RESTART KILL + THE ONE-BEAT BODY:
+     *  the 480 ms hard-cap re-fire used to RE-RUN this body mid-slide —
+     *  ViewPropertyAnimator.start() on a running animator RESTARTS it
+     *  from the current value, and a bar 60 ms into its 70 ms slide
+     *  restarted and visibly hitched (the "animate not always smooth"
+     *  corpse — the ONLY animator-restart in the whole toggle chain).
+     *  THE LAW: the body runs ONCE per toggle (hideSlideRan arms at the
+     *  first slide; the cap leg becomes a no-op unless the first beat
+     * never fired); the blur backdrops fade INSIDE the beat now (the
+     * one-beat law — bg, glass and icons leave together), and the run
+     * logs animate=ran|skipped so the Motion tier's part is countable. */
+    protected final Runnable hideSlideRun = new Runnable() {
+        @Override public void run() {
+            try {
+                // state may have flipped back to shown inside the beat —
+                // never slide a bar away that the user just got back
+                // (showBarsNow already zeroed it)
+                if (barsShown) return;
+                // the cap-restart kill: this toggle's slide already ran
+                if (hideSlideRan) return;
+                hideSlideRan = true;
+                View tg2 = findViewById(R.id.top_group);
+                View bb2 = findViewById(R.id.bottombar);
+                boolean flip2 = urlBarAtBottom();
+                // v1.4.37-beta36 (P5) — THE SCROLL-HIDE DUST RETIREMENT (the
+                //  field: "the toolbars vanishing seems to have some bug… I
+                //  feel it hiding and unhiding aggressively and not smoothly
+                //  with some artifacts staying longer than others so a
+                //  disturbance in immersion"): the dust WAS the lingering
+                //  artifact — the particle storm outlives the 70 ms slide by
+                //  350+ ms, and every scroll bounce re-armed it (the armed /
+                //  skip-cooldown churn the field log shows 10x per minute:
+                //  two bitmap captures + two particle storms per fling on the
+                //  GPU). THE LAW: a scroll-driven hide rides ONE animated
+                //  beat — the covered inset + the single eased slide, no
+                //  raster, no particles (the Snap pref still owns the
+                //  sheet/menu closes, where the wipe reads against a still
+                //  page — never mid-fling).
+                long barMs = com.bolt.browser.util.Motion.ms(
+                        BrowserActivity.this, 70L);
+                // v1.4.37-beta37 (P6) — THE ANIMATE VERDICT LINE (the
+                //  brief's own diag ask: animate=ran|skipped — the Motion
+                //  tier's part is countable now; skipped names the snap
+                //  path, ran names the one-beat slide).
+                try {
+                    com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                            "bars animate=" + (barMs > 0L ? "ran" : "skipped motion=off")
+                                    + " ms=" + barMs);
+                } catch (Throwable ignored) {}
+                // the Motion-Off tier: snap the bars away exactly
+                // like the non-animated path (no slide, no ghost)
+                if (barMs <= 0L) {
+                    if (tg2 != null) {
+                        float off = tg2.getHeight();
+                        if (off == 0f) off = Fx.dp(BrowserActivity.this, 62);
+                        tg2.setTranslationY(flip2 ? off : -off);
+                    }
+                    if (bb2 != null) {
+                        float off = bb2.getHeight();
+                        if (off == 0f) off = Fx.dp(BrowserActivity.this, 56);
+                        bb2.setTranslationY(flip2 ? -off : off);
+                    }
+                    View sh2 = findViewById(R.id.dl_shelf);
+                    if (sh2 != null && sh2.getVisibility() == View.VISIBLE) {
+                        float soff = sh2.getHeight();
+                        if (soff == 0f) soff = Fx.dp(BrowserActivity.this, 56);
+                        sh2.setTranslationY(soff);
+                    }
+                    if (blurTop != null) blurTop.setAlpha(0f);
+                    if (blurBottom != null) blurBottom.setAlpha(0f);
+                    return;
+                }
+                if (tg2 != null) {
+                    float off = tg2.getHeight();
+                    if (off == 0f) off = Fx.dp(BrowserActivity.this, 62);
+                    tg2.animate().translationY(flip2 ? off : -off).setDuration(barMs).start();
+                }
+                if (bb2 != null) {
+                    float off = bb2.getHeight();
+                    if (off == 0f) off = Fx.dp(BrowserActivity.this, 56);
+                    bb2.animate().translationY(flip2 ? -off : off).setDuration(barMs).start();
+                }
+                View sh2 = findViewById(R.id.dl_shelf);
+                if (sh2 != null && sh2.getVisibility() == View.VISIBLE) {
+                    float soff = sh2.getHeight();
+                    if (soff == 0f) soff = Fx.dp(BrowserActivity.this, 56);
+                    sh2.animate().translationY(soff).setDuration(barMs).start();
+                }
+                // v1.4.37-beta37 (P6) — THE ONE-BEAT BODY: the glass fades
+                // HERE, with the slide's own duration — bg, glass and
+                // icons leave in ONE beat (the old T+0 fade outran the
+                // T+240 cover beat and read as the background vanishing
+                // before the icons).
+                if (blurTop != null && blurBottom != null) {
+                    blurTop.animate().alpha(0f).setDuration(barMs).start();
+                    blurBottom.animate().alpha(0f).setDuration(barMs).start();
+                }
+            } catch (Throwable ignored) {}
+        }
+    };
+
+    /** v1.4.37-beta37 (P6) — true once THIS toggle's slide body ran (the
+     *  cap-restart kill's flag; rearmed at every hideBarsNow). */
+    protected boolean hideSlideRan = false;
 
     /** call whenever an overlay opens that anchors to the bars (omnibox,
      *  quick panel, find bar) so the bars are guaranteed visible */
@@ -5973,12 +11969,24 @@ public class BrowserActivity extends AppCompatActivity {
     /** v1.3.51 — the keyboard's LIVE state. The layout listener's kbWasOpen
      *  is an edge detector (it only updates on TRANSITIONS) — a restore path
      *  must ask the window itself, so a missed/dropped transition can never
-     *  strand the bars behind a stale flag. */
+     *  strand the bars behind a stale flag.
+     *  v1.4.37-beta26 (P3) — THE STABLE IME SIGNAL rides here too (the
+     *  same adjustResize corpse the layout listener documents): the
+     *  post-resize window measures height == visible, so the old
+     *  visible-frame diff alone answered FALSE mid-IME. The high-water
+     *  mark answers TRUE for as long as the IME holds the shrink. */
     protected boolean keyboardOpen() {
         try {
             android.graphics.Rect r = new android.graphics.Rect();
             flRoot.getWindowVisibleDisplayFrame(r);
-            return flRoot.getHeight() - r.height() > Fx.dp(this, 180);
+            int rootH = flRoot.getHeight();
+            if (kbMaxRootW != flRoot.getWidth()) {
+                kbMaxRootW = flRoot.getWidth();
+                kbMaxRoot = rootH;
+            }
+            if (rootH > kbMaxRoot) kbMaxRoot = rootH;
+            return (kbMaxRoot - rootH) > Fx.dp(this, 180)
+                    || (rootH - r.height()) > Fx.dp(this, 180);
         } catch (Throwable t) { return kbWasOpen; }
     }
 
@@ -5991,8 +11999,23 @@ public class BrowserActivity extends AppCompatActivity {
             // flag checks once painted.
             lastScrollAt = android.os.SystemClock.uptimeMillis();
             if (barsShown) markBackdropStale();
+            // v1.4.37-beta37 (P2) — the late residue probe's scroll twin:
+            // the FIRST scroll after finish (the reading moment the field
+            // actually sees the residue in) re-fires the full-document
+            // audit once; one shot per arm (re-armed per finish).
+            try { fireScrollResidueProbeIfNeeded(scrollY); } catch (Throwable ignored) {}
             Tab t = activeTab();
             if (t == null || t.isHome) { ensureBarsShown(); return; }
+            // v1.4.37-beta39 (P5) — THE EARLY-SCROLL CANVAS GUARD: a scroll
+            // BEFORE the page finishes (the field's exact flash trigger —
+            // "early scroll before load") hits the unpainted regions while
+            // the canvas may still carry a theme that no longer matches
+            // the resolved truth (a pooled spare's born scheme, a
+            // cross-theme hop); the guard re-asserts the canvas the moment
+            // the mismatch shows itself, and the flash class names itself
+            // (door=early-scroll). Cheap: one color compare while the
+            // loading flag holds; the repaint self-disarms the check.
+            try { fixEarlyScrollCanvas(t); } catch (Throwable ignored) {}
             if (customView != null) return;
             // v1.3.76 — THE SETTLE GUARD: while an inset animation is still
             // settling (or a bar toggle just landed <350ms ago), scroll deltas
@@ -6005,6 +12028,24 @@ public class BrowserActivity extends AppCompatActivity {
             if (nowMs < insetSettleUntil || nowMs - lastBarToggleAt < 350L) {
                 scrollDeltaSinceBar = 0;
                 return;
+            }
+            // v1.4.37-beta6 (WIP 6 P2) — THE CAPSULE COLLAPSE (spec §7.1,
+            // adapted): scroll-down > 24dp collapses the pill to the 34dp
+            // mini-pill, scroll-up > 12dp expands it; Volt only, and INDEPENDENT
+            // of the bars-hide laws below (its accumulator rides the same
+            // 200dp glide reset). The spec's full 16<->68dp screen-inset morph
+            // is documented at collapseCapsule.
+            if (com.bolt.browser.util.Volt.isVolt(this)) {
+                capsuleDelta += delta;
+                if (!capsuleCollapsed && capsuleDelta > Fx.dp(this, 24)) {
+                    capsuleDelta = 0;
+                    collapseCapsule(true);
+                } else if (capsuleCollapsed && capsuleDelta < -Fx.dp(this, 12)) {
+                    capsuleDelta = 0;
+                    collapseCapsule(false);
+                } else if (Math.abs(capsuleDelta) > Fx.dp(this, 200)) {
+                    capsuleDelta = 0;
+                }
             }
             // v1.3.48 — the scroll-hide KILL SWITCH (Appearance →
             // Interaction "Hide bars when scrolling", default ON; field:
@@ -6032,31 +12073,86 @@ public class BrowserActivity extends AppCompatActivity {
                 // — the bars leave at the FIRST flicker of intent.
                 if (barsShown && scrollDeltaSinceBar > Fx.dp(this, 3)) {
                     scrollDeltaSinceBar = 0;
-                    hideBarsNow(true);
+                    hideBarsNow(true, false);   // fullscreen hides keep the immediate inset (edge-to-edge zeros)
                 } else if (Math.abs(scrollDeltaSinceBar) > Fx.dp(this, 200)) {
                     scrollDeltaSinceBar = 0;
                 }
-            } else if (!barsShown && scrollDeltaSinceBar < -Fx.dp(this, 6)) {
+            } else if (!barsShown && scrollDeltaSinceBar < -Fx.dp(this, 10)) {
                 // v1.3.47: 12dp -> 6dp — the bars return at the first hint
                 // of an upward flick (field: "appear even faster").
-                // v1.3.51: the SHOW runs BEFORE the find/tts overlay gate —
-                // those overlays ANCHOR to the bars, so showing is always
-                // safe; the old shared early-return could strand the bars
-                // behind an overlay flag that outlived its UI (the
-                // "refuses to appear back" field report).
+                // v1.4.37-beta36 (P5) — 6dp -> 10dp (THE CALMER HYSTERESIS:
+                // the v1.3.47-era thresholds — 4dp hide / 6dp show — armed a
+                // toggle on every finger wobble and scroll-bounce echo,
+                // the "hiding and unhiding aggressively" the field reads;
+                // the toggles now need DECIDED intent, and the one-beat slide
+                // (no dust) makes each arrival legible).
+                // v1.4.37-beta37 (P6) — THE WOBBLE PAIR GUARD (the brief's
+                // debounce ask): a scroll-driven SHOW inside 450 ms of a
+                // scroll-driven HIDE is the classic bounce echo (the finger
+                // lifting reads as an up-flick) — swallow it whole; the
+                // bars return on the NEXT genuine upward motion. Only the
+                // hide->show direction is guarded (a show->hide pair is
+                // far rarer and the 350 ms settle window already owns it).
+                // v1.4.37-beta38 (P5) — THE DEPTH RELEASE (the brain's own
+                // ask: "the wobble guard must not swallow a legitimate
+                // show"): the swallow now owns only SMALL crossings — a
+                // bounce echo's up-motion is shallow (~10-20 dp); a genuine
+                // direction change crosses DEEP (>= 28 dp accumulated by
+                // the crossing event). The shallow echo swallows whole as
+                // before; the deep genuine show breaks through the window.
+                long nowS = android.os.SystemClock.uptimeMillis();
+                if (lastScrollHideAt > 0L && nowS - lastScrollHideAt < 450L
+                        && scrollDeltaSinceBar > -Fx.dp(this, 28)) {
+                    scrollDeltaSinceBar = 0;
+                    return;
+                }
                 scrollDeltaSinceBar = 0;
-                showBarsNow(true);
+                // v1.4.37-beta36 (P5) — THE TOGGLE DIAG: every scroll-driven
+                // toggle names its trigger + the beat + the running count
+                // (the churn is countable now, not a feel).
+                // v1.4.37-beta38 (P5) — beat=unified rides the line (the
+                // show's slide + glass fade share ONE duration + interpolator
+                // now — the one-beat law's show side).
+                barToggles++;
+                statAdd("barToggles", 1);
+                try {
+                    com.bolt.browser.util.Diag.log(this, "bars trigger=show"
+                            + " insetDelay=scroll-idle animate=1 beat=unified"
+                            + " toggles=" + barToggles);
+                } catch (Throwable ignored) {}
+                // v1.4.37-beta33 (P5b) — the scroll-up SHOW rides the same
+                // DEFERRED-INSET law as the hide (no mid-fling WebView
+                // shrink — the last "flash of the white rectangle while
+                // scrolling" home)
+                showBarsNow(true, true);
             } else if (findbar.getVisibility() == View.VISIBLE
                     || ttsbar.getVisibility() == View.VISIBLE) {
                 return;   // never HIDE while an anchored overlay is open
-            } else if (barsShown && scrollDeltaSinceBar > Fx.dp(this, 4)
-                    && scrollY > Fx.dp(this, 8)) {
+            } else if (barsShown && scrollDeltaSinceBar > Fx.dp(this, 10)
+                    && scrollY > Fx.dp(this, 24)) {
                 // v1.3.43: 12dp -> 8dp accumulate + 24dp -> 12dp depth.
                 // v1.3.47 field: 8dp -> 4dp accumulate, 12dp -> 8dp depth —
-                // hide the instant the finger means it; the depth gate now
-                // only excludes the top sliver (rubber-band overscroll).
+                // hide the instant the finger means it.
+                // v1.4.37-beta36 (P5) — 4dp -> 10dp + 8dp -> 24dp (THE CALMER
+                // HYSTERESIS — the field's "hiding and unhiding aggressively"
+                // was these two thresholds firing on every wobble; the depth
+                // gate reads as intent again, and the cover beat + the eased
+                // slide carry the ONE-beat exit).
                 scrollDeltaSinceBar = 0;
-                hideBarsNow(true);
+                barToggles++;
+                statAdd("barToggles", 1);
+                // v1.4.37-beta37 (P6) — the wobble-pair guard's own stamp
+                // (the show side reads it: a scroll SHOW < 450 ms after a
+                // scroll HIDE is the bounce echo, swallowed).
+                lastScrollHideAt = android.os.SystemClock.uptimeMillis();
+                try {
+                    com.bolt.browser.util.Diag.log(this, "bars trigger=hide"
+                            + " insetDelay=cover animate=1 beat=unified toggles=" + barToggles);
+                } catch (Throwable ignored) {}
+                // v1.4.37-beta32 (P9) — the scroll-driven hide rides the
+                // DEFERRED-INSET law (no WebView resize mid-fling — the
+                // white-rectangle corpse's true home)
+                hideBarsNow(true, true);
             } else if (Math.abs(scrollDeltaSinceBar) > Fx.dp(this, 200)) {
                 scrollDeltaSinceBar = 0;   // long glide without crossing a threshold
             }
@@ -6073,11 +12169,40 @@ public class BrowserActivity extends AppCompatActivity {
     protected void goBack() {
         Tab t = activeTab();
         if (t.web != null && t.web.canGoBack()) {
+            // v1.4.37-beta2 (P9) — THE SPAWNED-CHILD BACK LAW (the
+            // maintainer's scope: ONLY tabs spawned directly with a link
+            // or download). A download/child tab's history holds its own
+            // home/blank or the dead download entry; walking THERE is the
+            // field's "Back lands on that tab's HOME". The PURE gate
+            // (util/TabBackGate) decides: birth entries only behind the
+            // current page -> close-to-parent; a real page behind -> an
+            // ordinary audited step.
+            try {
+                java.util.List<String> back = new ArrayList<>();
+                android.webkit.WebBackForwardList hl = t.web.copyBackForwardList();
+                for (int i = 0; i < hl.getCurrentIndex(); i++) {
+                    android.webkit.WebHistoryItem it = hl.getItemAtIndex(i);
+                    back.add(it == null ? null : it.getUrl());
+                }
+                int d = com.bolt.browser.util.TabBackGate.decide(
+                        t.spawnedWithUrl,
+                        back.toArray(new String[0]),
+                        t.url == null ? "" : t.url,
+                        t.dlUrl == null ? "" : t.dlUrl);
+                if (d == com.bolt.browser.util.TabBackGate.CLOSE_TO_PARENT) {
+                    closeChildToParent(t);
+                    return;
+                }
+            } catch (Throwable ignored) {}
             // v1.3.84 — THE AUDITED HISTORY STEP (HistoryNav.kt): the
             // "back keeps me on the page but the URL bar moves" class of
             // silent no-ops gets audited ~1.1 s later and forced with a
             // plain loadUrl when the WebView never actually navigated
             com.bolt.browser.util.HistoryNav.step(this, t.web, -1);
+        } else if (t.spawnedWithUrl && tm.tabs.size() > 1) {
+            // v1.4.37-beta2 (P9) — canGoBack() false on a spawned child:
+            // the same law (the birth/dead entry is all there is)
+            closeChildToParent(t);
         } else if (tm.tabs.size() > 1) {
             // v1.3.36: closing the last page of a tab from the toolbar now
             // offers UNDO, same as the switcher's close paths
@@ -6088,14 +12213,70 @@ public class BrowserActivity extends AppCompatActivity {
                     tm.captureGroupRowAnchors(t.groupId);
                 tm.refreshAnchorsAround("t" + t.tid);
             } catch (Throwable ignored) {}
+            Tab closingTab = tm.tabs.get(tm.active);
+            long closingTid = closingTab == null ? -1L : closingTab.tid;
             tm.close(tm.active);
+            if (closingTid > 0) dropSwitchSnap(closingTid);   // v1.4.37-beta3 (P6)
             showTab(Math.max(0, tm.active));
             showUndoSnack(was);
-        } else if (mediaPlaying && prefs.bgPlay() && !siteBlockBg(t)) {
+        } else if (mediaPlaying && bgTabAllowed(t)) {
             moveTaskToBack(true);
         } else {
             confirmExit();
         }
+    }
+
+    /**
+     * v1.4.37-beta2 (P9) — close a spawned child and activate its opener
+     * (fallback: the most recent tab that is not itself a spawned child).
+     * The activation rides showTab — the P3 surface law's snapshot
+     * crossfade covers the switch. The close is the SAME tm.close path the
+     * switcher uses (tab trash + undo snackbar included).
+     */
+    protected void closeChildToParent(Tab child) {
+        try {
+            int idx = -1;
+            synchronized (tm.tabs) { idx = tm.tabs.indexOf(child); }
+            if (idx < 0) return;
+            Tab opener = null;
+            synchronized (tm.tabs) {
+                if (child.openerTid > 0) {
+                    for (Tab o : tm.tabs) {
+                        if (o != null && o.tid == child.openerTid) { opener = o; break; }
+                    }
+                }
+                if (opener == null) {
+                    // the fallback: the most recent non-child tab
+                    for (int i = tm.tabs.size() - 1; i >= 0; i--) {
+                        Tab o = tm.tabs.get(i);
+                        if (o != null && o != child && !o.spawnedWithUrl) { opener = o; break; }
+                    }
+                }
+                if (opener == null) {
+                    for (int i = tm.tabs.size() - 1; i >= 0; i--) {
+                        Tab o = tm.tabs.get(i);
+                        if (o != null && o != child) { opener = o; break; }
+                    }
+                }
+            }
+            try {
+                com.bolt.browser.util.Diag.log(this, "tab back door=close-to-parent idx="
+                        + idx + " opener=" + (opener == null ? -1 : opener.tid));
+            } catch (Throwable ignored) {}
+            int was = tm.active;
+            Tab closingTab = tm.tabs.get(idx);
+            long closingTid = closingTab == null ? -1L : closingTab.tid;
+            tm.close(idx);
+            if (closingTid > 0) dropSwitchSnap(closingTid);   // v1.4.37-beta3 (P6)
+            if (opener != null) {
+                int oi = tm.tabs.indexOf(opener);
+                if (oi >= 0) showTab(oi);
+                else showTab(Math.max(0, tm.active));
+            } else {
+                showTab(Math.max(0, tm.active));
+            }
+            showUndoSnack(was);
+        } catch (Throwable ignored) {}
     }
 
     /** v1.3.36 — the browser-side undo snackbar (toolbar-initiated closes).
@@ -6118,10 +12299,75 @@ public class BrowserActivity extends AppCompatActivity {
     protected void goHome() {
         Tab t = activeTab();
         t.capture();
+        // v1.4.37-beta2 (P3) — THE BLANK PARK (the home->new ghost law):
+        // the old page's raster must not survive home entry. The WebView
+        // parks BLANK (about:blank + detach + GONE) after the capture —
+        // the ONE exception is the media-carry (a tab holding live media
+        // with bgPlay on: blanking would kill the playback the bgPlay law
+        // protects; that raster can never re-surface — every same-tab door
+        // funnels through loadInTab's fromHome destroy, and the P3 snap
+        // overlay paints the destination-correct surface on every attach).
+        try {
+            String park = com.bolt.browser.util.ParkGate.decide(bgTabAllowed(t),
+                    t.holdsMedia, t.mediaPlaying, siteBlockBg(t));
+            // v1.4.37-beta4 (P5) — THE HOME DOOR's honest diag: the blank
+            // park IS the stop (about:blank kills the playback); the carry
+            // names itself. The stop eval is not needed here — the park
+            // already did it.
+            try {
+                if (com.bolt.browser.util.ParkGate.BLANK.equals(park)
+                        && (t.mediaPlaying || t.holdsMedia)) {
+                    com.bolt.browser.util.Diag.log(this, "media stop door=home site="
+                            + Fx.baseDomain(Fx.hostOf(t.url == null ? "" : t.url))
+                            + " allowed=" + bgTabAllowed(t));
+                } else if (t.mediaPlaying && bgTabAllowed(t)) {
+                    com.bolt.browser.util.Diag.log(this, "media carry allowed=true door=home site="
+                            + Fx.baseDomain(Fx.hostOf(t.url == null ? "" : t.url)));
+                }
+            } catch (Throwable ignored) {}
+            if (t.web != null && com.bolt.browser.util.ParkGate.BLANK.equals(park)) {
+                try { t.saveHist(t.web); } catch (Throwable ignored) {}
+                try { t.web.stopLoading(); } catch (Throwable ignored) {}
+                try { t.web.loadUrl("about:blank"); } catch (Throwable ignored) {}
+                try { t.web.setVisibility(View.GONE); } catch (Throwable ignored) {}
+                if (t.web.getParent() instanceof android.view.ViewGroup)
+                    ((android.view.ViewGroup) t.web.getParent()).removeView(t.web);
+                t.sleepState = null;   // the park consumed the live history
+            }
+            try {
+                com.bolt.browser.util.Diag.log(this, "tab home park=" + park);
+            } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {}
         t.isHome = true;
         t.url = "";
         showTab(tm.active);
+        // v1.4.37-beta2 (P3) — THE HOME SNAP: the surface the user is now
+        // looking at, captured once the home view has laid out — the
+        // leaving-home door paints it as the destination overlay (no blank
+        // flash, no stale page, the P3 crossfade's source).
+        ui.postDelayed(this::captureHomeSnap, 120);
     }
+
+    /** v1.4.37-beta2 (P3) — the home view's snapshot for the leaving-home
+     *  overlay (recycled/replaced on every capture; never persisted). */
+    protected void captureHomeSnap() {
+        try {
+            View hv = homeView != null && homeView.getParent() == flContent
+                    ? homeView : null;
+            if (hv == null || hv.getWidth() <= 0 || hv.getHeight() <= 0) return;
+            Bitmap b = Bitmap.createBitmap(hv.getWidth(), hv.getHeight(),
+                    Bitmap.Config.ARGB_8888);
+            hv.draw(new android.graphics.Canvas(b));
+            if (lastHomeSnap != null) try { lastHomeSnap.recycle(); } catch (Throwable ignored) {}
+            lastHomeSnap = b;
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta2 (P3) — the captured home surface (activity-lifetime). */
+    protected Bitmap lastHomeSnap;
+    /** v1.4.37-beta2 (P3) — set by the same-tab door funnel (loadInTab) so
+     *  showTab paints the leaving-home overlay instead of nothing. */
+    protected boolean pendingFromHome = false;
 
     /**
      * v1.4.14 — THE ONE URL-vs-QUERY RESOLVER, extracted from loadInTab so
@@ -6171,6 +12417,752 @@ public class BrowserActivity extends AppCompatActivity {
         return url;
     }
 
+    /** the adblock lists' on/off mirror (v1.4.36 — the callers hand the
+     *  EXACT host now; Prefs resolves exact-first with the base
+     *  fallback). v1.4.37 wip5 (P3): outer class — the doc-start
+     *  registration + the inner-class callers share it. */
+    protected boolean adblockListsOn(String base) {
+        int siteMode = prefs.siteAdblock(base);
+        return siteMode == 1
+                || (prefs.adblockEnabled()
+                    && !prefs.siteBool(base, "noAds", false)
+                    && siteMode != 0);
+    }
+
+    private final java.util.LinkedHashMap<String, String> cssCache =
+            new java.util.LinkedHashMap<String, String>(32, 0.75f, true) {
+        protected boolean removeEldestEntry(java.util.Map.Entry<String, String> e) {
+            return size() > 32;
+        }
+    };
+
+    // v1.4.37-beta18 (P5) — THE PER-PAGE BLOCK LOG (the mini logger):
+    // the newest blocked requests of the CURRENT page (host + type + the
+    // resource kind a $redirect= rule served — HOSTS ONLY, the
+    // no-secret-diag law), a 200-entry ring cleared at every
+    // onPageStarted. shouldInterceptRequest runs on the IO thread: every
+    // touch rides the monitor.
+    private final java.util.ArrayDeque<String> pageBlockLog =
+            new java.util.ArrayDeque<>();
+
+    /** record one blocked request (host + type + redirect kind). */
+    private void notePageBlock(String reqHost, FilterEngine.Type type, String rd) {
+        try {
+            synchronized (pageBlockLog) {
+                if (pageBlockLog.size() >= 200) pageBlockLog.removeFirst();
+                pageBlockLog.addLast((reqHost == null ? "" : reqHost)
+                        + "  ·  " + type.name().toLowerCase()
+                        + (rd != null && !rd.isEmpty() ? "  ·  " + rd : ""));
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /** the CURRENT page's blocked count (the site sheet's chip reads it). */
+    protected int pageBlockCount() {
+        synchronized (pageBlockLog) { return pageBlockLog.size(); }
+    }
+
+    /**
+     * v1.4.37-beta18 (P5) — THE BLOCK LOG SHEET (uBO's logger,
+     * miniaturized): the current page's blocked requests — host, type
+     * and the neutered resource a redirect rule answered with — newest
+     * last, capped at the ring's 200. Reachable from the site sheet's
+     * "Blocked on this page" row.
+     */
+    protected void showBlockLog() {
+        List<String> lines;
+        synchronized (pageBlockLog) {
+            lines = new ArrayList<>(pageBlockLog);
+        }
+        LinearLayout body = com.bolt.browser.util.Ui.sheetBody(this);
+        TextView t = new TextView(this);
+        t.setText("Blocked on this page");
+        t.setTextSize(18);
+        t.setTypeface(com.bolt.browser.util.Ui.medium());
+        t.setTextColor(Fx.txt(this));
+        t.setPadding(Fx.dp(this, 6), Fx.dp(this, 12), Fx.dp(this, 6), Fx.dp(this, 8));
+        body.addView(t, new LinearLayout.LayoutParams(-1, -2));
+        if (lines.isEmpty()) {
+            TextView none = new TextView(this);
+            none.setText("Nothing was blocked on this page yet.");
+            none.setTextSize(14);
+            none.setTextColor(Fx.dim(this));
+            none.setPadding(Fx.dp(this, 4), Fx.dp(this, 8), Fx.dp(this, 4), Fx.dp(this, 8));
+            body.addView(none, new LinearLayout.LayoutParams(-1, -2));
+        } else {
+            for (int i = lines.size() - 1; i >= 0; i--) {
+                TextView ln = new TextView(this);
+                ln.setText(lines.get(i));
+                ln.setTextSize(13.5f);
+                ln.setTextColor(Fx.dim(this));
+                ln.setPadding(Fx.dp(this, 4), Fx.dp(this, 5), Fx.dp(this, 4), Fx.dp(this, 5));
+                body.addView(ln, new LinearLayout.LayoutParams(-1, -2));
+            }
+        }
+        TextView foot = new TextView(this);
+        foot.setText("Hosts only — the newest entry first. The all-time counter lives on the start page's pill.");
+        foot.setTextSize(12);
+        foot.setTextColor(Fx.dim(this));
+        foot.setPadding(Fx.dp(this, 4), Fx.dp(this, 12), Fx.dp(this, 4), Fx.dp(this, 4));
+        body.addView(foot, new LinearLayout.LayoutParams(-1, -2));
+        com.bolt.browser.util.Ui.showSheet(this, body);
+    }
+
+    /** the cosmetic payload cache key. */
+    private String cssCacheKey(String host, String base, boolean listsOn) {
+        String f = "";
+        String z = "";
+        try {
+            f = String.valueOf(prefs.siteFilters(base));
+            z = String.valueOf(prefs.siteZaps(base));
+        } catch (Throwable ignored) {}
+        return host + "|" + com.bolt.browser.adblock.FilterEngine.get().generation()
+                + "|" + listsOn + "|" + f.hashCode() + "|" + z.hashCode();
+    }
+
+    /** the CSS payload for a host: list selectors (when the adblock is
+     *  on) + the user's own per-site rules + zaps. v1.4.31: cached.
+     *  v1.4.37-beta20 (P6): the SITE BOOST CSS appends (the no-code
+     *  per-site CSS editor) and its hash rides the cache key. */
+    protected String adblockCssFor(String host, String base) {
+        boolean on = adblockListsOn(base);
+        String boost = siteBoostCss(host, base);
+        String key = cssCacheKey(host, base, on) + "|b" + boost.hashCode();
+        synchronized (cssCache) {
+            String hit = cssCache.get(key);
+            if (hit != null) return hit;
+        }
+        String css = FilterEngine.get().cssFor(host,
+                prefs.siteFilters(base), prefs.siteZaps(base), on);
+        if (!boost.isEmpty()) css = css + boost + "\n";
+        synchronized (cssCache) { cssCache.put(key, css); }
+        return css;
+    }
+
+    /** v1.4.37-beta20 (P6) — THE SITE BOOST payload (the QoL pick: "site
+     *  boost — a no-code per-site CSS/JS editor"). The boost rides the
+     *  SAME document-start registration the cosmetic family rides: the
+     *  CSS joins the stylesheet (a second <style> the payload appends
+     *  when the boost alone exists), the JS runs inside the once-per-
+     *  document guard. The boost applies only when it exists — it can be
+     *  the ONLY cosmetic payload on an adblock-off site. */
+    protected String siteBoostCss(String host, String base) {
+        try {
+            String css = prefs.siteStr(host, "boostCss", "");
+            if (css.isEmpty() && base != null && !base.equals(host))
+                css = prefs.siteStr(base, "boostCss", "");
+            return css == null ? "" : css.trim();
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
+    /** the boost JS for the host family (siteBoostCss's sibling). */
+    protected String siteBoostJs(String host, String base) {
+        try {
+            String js = prefs.siteStr(host, "boostJs", "");
+            if (js.isEmpty() && base != null && !base.equals(host))
+                js = prefs.siteStr(base, "boostJs", "");
+            return js == null ? "" : js.trim();
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
+    /** the commit-pass marker. v1.4.37-beta3 (P5) — RETIRED FOR GOOD:
+     *  the per-document GENERATION token is the wrong KEY — onPageStarted
+     *  bumps the gen on EVERY same-document (pushState) hop, so each
+     *  m.youtube.com SPA hop re-armed the guard and re-sent the 32 KB
+     *  payload (the field's inj climb surviving beta2). The once-per-
+     *  DOCUMENT guard now lives IN THE PAGE (the marker the payload
+     *  itself sets), consulted FIRST through CosmeticGuard. */
+
+    /** the procedural :has-text() payload for a host (same rule). */
+    protected String adblockProcFor(String host, String base) {
+        return FilterEngine.get().proceduralJs(host,
+                prefs.siteFilters(base), adblockListsOn(base));
+    }
+
+    /** v1.4.37-beta18 (P5) — the uBO SCRIPTLET payload for a host (the
+     *  same cache-free rule as the procedural pass: list rules only when
+     *  the adblock is on, the user's own per-site rules always). */
+    protected String adblockScriptletFor(String host, String base) {
+        return FilterEngine.get().scriptletJs(host,
+                prefs.siteFilters(base), adblockListsOn(base));
+    }
+
+    /** v1.4.37 wip5 (P3) — THE COSMETIC DOCUMENT-START REGISTRATION
+     *  (the second-strike mechanism switch). The commit/finish doors
+     *  and the async consult are RETIRED: this helper registers the
+     *  host family's cosmetic payload (the CSS + the bounded
+     *  :has-text() procedural pass) as a DOCUMENT-START script via
+     *  CosmeticDocStart.arm — Chromium injects it ONCE per NEW
+     *  document by contract; same-document (pushState) hops inherit
+     *  the style and never re-run the script. Java never evaluates
+     *  the payload again. The per-host caches (adblockCssFor /
+     *  adblockProcFor) stay; the signature cache in CosmeticDocStart
+     *  refuses repeat registrations (a repeat addDocumentStart-
+     *  JavaScript flushes the back-forward cache). Diag: one row per
+     *  NEW registration ("cosmetic docstart host= bytes= rules=")
+     *  + one honest row when the feature is missing ("cosmetic
+     *  docstart skip reason=feature" — the cosmetic hiding degrades,
+     *  the ad-block NETWORK pass still ran). */
+    /** v1.4.37-beta32 (P8) — THE TESTER-PROBE TRUTH (the score's
+     *  device-side read-back): when an adblock-tester family page loads,
+     *  the ENGINE's verdicts for the tester's own probe inventory ride
+     *  the diag as one compact line — the next field report that reads
+     *  "the score is N" carries WHICH probes this device's current lists
+     *  let through (the JVM gate pins the engine over the seeded set;
+     *  this line names the DEVICE's set). Once per host per session.
+     *  Pure diagnostics — nothing is blocked, nothing is bypassed (the
+     *  bypassing-the-test law stands: the engine's own verdicts only). */
+    private final java.util.HashSet<String> testerTruthLogged =
+            new java.util.HashSet<String>();
+
+    private void logTesterProbeTruth(String host) {
+        try {
+            if (host == null) return;
+            String base = Fx.baseDomain(host);
+            boolean testerFamily = "adblock-tester.com".equals(base)
+                    || "turtlecute.org".equals(base);
+            if (!testerFamily) return;
+            if (!testerTruthLogged.add(base)) return;
+            FilterEngine eng = FilterEngine.get();
+            String[][] probes = {
+                    {"custom", "https://ymatuhin.ru/ads/ads.js"},
+                    {"adsense", "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"},
+                    {"yandex", "https://an.yandex.ru/system/context.js"},
+                    {"ga", "https://www.googletagmanager.com/gtag/js?id=G-EPK7X69JWC"},
+                    {"hotjar", "https://static.hotjar.com/c/hotjar-1639117.js?sv=6"},
+                    {"metrica", "https://mc.yandex.ru/metrika/tag.js"},
+                    {"sentry", "https://js.sentry-cdn.com/98eefed2636036c3bdb8377b11ff28fe.min.js"},
+                    {"bugsnag", "https://d2wy8f7a9ursnm.cloudfront.net/v4/bugsnag.min.js"},
+                    {"banner", "https://adblock-tester.com/banners/pr_advertising_ads_banner.png"},
+            };
+            StringBuilder sb = new StringBuilder("tester-probe ready="
+                    + (eng.ready ? 1 : 0));
+            for (String[] pr : probes) {
+                boolean blocked;
+                try {
+                    blocked = eng.blocked(pr[1], "adblock-tester.com",
+                            com.bolt.browser.adblock.FilterEngine.Type.SCRIPT, null);
+                } catch (Throwable t) { blocked = false; }
+                sb.append(' ').append(pr[0]).append('=').append(blocked ? 1 : 0);
+            }
+            com.bolt.browser.util.Diag.log(this, sb.toString());
+            // v1.4.37-beta40 (P8) — THE FILTERS-STATE LINE (the brief's
+            // capture trio's missing third: fail rows ride the page-side
+            // read-back below, the cosmetic docstart bytes ride the
+            // registration line — this names the STATE the score ran
+            // under: the enabled-list set + the rule count + the ready
+            // bit, so the next "the score reads N" log decides the legs
+            // with the whole picture in one place).
+            try {
+                com.bolt.browser.util.Diag.log(this, "filters state "
+                        + com.bolt.browser.adblock.FilterEngine.stateLine(this));
+            } catch (Throwable ignored) {}
+            // v1.4.37-beta33 (P4) — THE PAGE-SIDE SCORE READ-BACK (the
+            // vaguer-description law's last mile: the engine-side line says
+            // every probe blocks, the field still reads 78 — the gap lives
+            // in the PAGE's own measurement, and no evidence has ever named
+            // WHICH checks the page scored down). THE LAW: ~6 s after the
+            // tester family loads, the page's OWN score line and its
+            // failed/likely-failed rows ride the diag — the next "the score
+            // reads N" report names the exact lost points (a GA leg the
+            // page itself cannot pass, a visibility check, a timing window)
+            // instead of a single number. Pure diagnostics — nothing is
+            // blocked or bypassed.
+            try {
+                final WebView tw = activeTab() != null ? activeTab().web : null;
+                if (tw != null) {
+                    // v1.4.37-beta35 (P10) — THE PARSE FIX + THE LATE TWIN:
+                    // the read-back's evaluateJavascript returns a
+                    // QUOTED-STRING JSON value — the old `new JSONArray(v)`
+                    // THREW on it (swallowed by the catch: the line NEVER
+                    // LOGGED, the beta33 P10 read-back was dead code on the
+                    // device — the field's 81 had no row evidence at all).
+                    // The JSONTokener unquote fixes it; the probe also rides
+                    // TWICE (~6 s and ~21 s — the page's own script timeouts
+                    // resolve at 20 s, the late twin carries the settled
+                    // state the user actually reads).
+                    // v1.4.37-beta36 (P8) — THE LABEL LAW (the field: the
+                    // read-back captured '❌ test failed' but NOT the test
+                    // NAMES — the brief: "capture the failed-row LABELS"):
+                    // the live page's row shape (read from the live DOM,
+                    // 2026-12-15) is <span class="result"><span
+                    // class="name">File loading:&nbsp;</span><b class="status"
+                    // data-status="unblocked">❌ test failed</b></span> — the
+                    // LABEL is the .name SIBLING of the status mark, so the
+                    // innerText regex could never see it. The probe now
+                    // walks the b.status elements, pairs each with its .name
+                    // sibling, and the fail[...] rows carry the TEST NAMES
+                    // (the exact lost points — the row-driven filter work the
+                    // score round needs).
+final java.util.function.BiConsumer<WebView, Long> probe =
+                            (v2, delay) -> {
+                        try {
+                            if (tabOf(v2) == null) return;
+// v1.4.37-beta38 (P6) — THE FULL-ROW IDENTITY + THE PROBE URL + THE
+                            // ROBUST SCORE (all three read against the LIVE page
+                            // this session: adblock-tester.com, fetched
+                            // 2026-12-15 — the row shape is <li><span
+                            // class="result"><span class="name">File
+                            // loading:&nbsp;</span><b class="status"
+                            // data-status="unblocked">…</b></span><div
+                            // class="include"><img src="/banners/pr_
+                            // advertising_ads_banner.gif" …></div></li> inside
+                            // a .block.service whose h4.heading carries the
+                            // SERVICE name ("Flash banners", "Gif image",
+                            // "Static image"…) — the beta37 probe captured
+                            // only the .name prefix ("File loading" x3) and
+                            // the SPECIFIC test was empty; the row's real
+                            // identity is service::row, and the row's own
+                            // .include child carries the PROBE URL (the file
+                            // the test loads). The score read is regex-FIRST
+                            // (points-out-of-100 OR N/100) with a computed
+                            // fallback (the status census) so the flaky
+                            // 2nd-visit empty read never loses the line.
+                            String tjs = "(function(){try{"
+                                    + "var s=document.body.innerText||'';"
+                                    + "var m=s.match(/(\\d+)\\s*points?\\s+out\\s+of\\s*100/)"
+                                    + "||s.match(/(\\d+)\\s*\\/\\s*100/);"
+                                    + "var sc=m?m[1]:'';"
+                                    + "var f=[],l=[],tot=0,un=0;"
+                                    + "try{var bs=document.querySelectorAll('b.status,.status');"
+                                    + "for(var i=0;i<bs.length;i++){"
+                                    + "var b=bs[i];var t=(b.textContent||'');"
+                                    + "var st='';try{st=b.getAttribute('data-status')||'';}catch(e){}"
+                                    + "var nm='';try{var p=b.parentElement;"
+                                    + "var sp=p.querySelector('.name');"
+                                    + "nm=sp?sp.textContent.replace(/[:\\s]+$/,'').trim():'';}catch(e){}"
+                                    + "if(!nm)nm=t.trim().slice(0,24);"
+                                    + "var svc='';try{var blk=b.closest('.block');"
+                                    + "if(blk){var h=blk.querySelector('h4.heading');"
+                                    + "svc=h?h.textContent.trim():'';}}catch(e){}"
+                                    + "var pu='';try{var li=b.closest('li');"
+                                    + "if(li){var inc=li.querySelector('.include object,.include embed,.include img,.include');"
+                                    + "if(inc){pu=inc.getAttribute('data')||inc.getAttribute('src')||'';}}"
+                                    + "}catch(e){}"
+                                    + "var id=(svc?svc+'::':'')+nm+(pu?' url='+pu:'');"
+                                    + "tot++;"
+                                    + "if(st==='unblocked'||t.indexOf('❌')>=0){un++;if(f.length<12)f.push(id);}"
+                                    + "else if(st==='likelyUnblocked'||t.indexOf('⚠')>=0){if(l.length<12)l.push(id);}"
+                                    + "}}catch(e){}"
+                                    + "var calc='';try{if(tot>0)calc=String(Math.round(100*(tot-un)/tot));}catch(e){}"
+                                    + "return JSON.stringify({sc:sc,calc:calc,f:f,l:l});"
+                                    + "}catch(e){return ''}})()";
+                            v2.evaluateJavascript(tjs, v -> {
+                                try {
+                                    if (v == null || v.length() < 4) return;
+                                    Object o = new org.json.JSONTokener(v).nextValue();
+                                    String txt = o instanceof String ? (String) o : "";
+                                    if (txt.isEmpty()) return;
+                                    org.json.JSONObject jo = new org.json.JSONObject(txt);
+                                    String scq = jo.optString("sc", "");
+                                    StringBuilder rb = new StringBuilder("tester page score=");
+                                    if (scq == null || scq.isEmpty()) {
+                                        // v1.4.37-beta38 (P6) — the computed
+                                        // fallback names itself (calc= from the
+                                        // status census — the flaky 2nd-visit
+                                        // read never blanks the line again).
+                                        rb.append("? calc=").append(jo.optString("calc", "?"));
+                                    } else {
+                                        rb.append(scq);
+                                    }
+                                    rb.append(delay > 10000L ? " settled=1" : "");
+                                    org.json.JSONArray f = jo.optJSONArray("f");
+                                    if (f != null) for (int i = 0; i < f.length(); i++)
+                                        rb.append(" fail[").append(i).append("]=")
+                                                .append(f.optString(i, "").trim());
+                                    org.json.JSONArray l = jo.optJSONArray("l");
+                                    if (l != null) for (int i = 0; i < l.length(); i++)
+                                        rb.append(" likely[").append(i).append("]=")
+                                                .append(l.optString(i, "").trim());
+                                    com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                                            rb.toString());
+                                } catch (Throwable ignored) {}
+                            });
+                        } catch (Throwable ignored) {}
+                    };
+
+                    ui.postDelayed(() -> probe.accept(tw, 6000L), 6000L);
+                    ui.postDelayed(() -> probe.accept(tw, 21000L), 21000L);
+                }
+            } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta34 (P2) — the warm-up miss ledger: WebViews whose
+     *  cosmetic payload built EMPTY while the filter engine was still
+     *  parsing (the first load of a session racing the engine warm-up —
+     *  the signature cache then holds nothing for that family, and an
+     *  SPA session never re-arms: zero cosmetic + zero scriptlets rode
+     *  the whole session — the send-anywhere ad-wait corpse's delivery
+     *  half). The warm sweep (onFiltersWarmSweep) drains it: re-arm the
+     *  family AND evaluate the payload once into the LIVE document (the
+     *  in-page idempotence guard makes the late leg safe; a scriptlet
+     *  override applied after the page's boot still catches every later
+     *  setInterval — the TransferAd mounts on user action, long after). */
+    private final java.util.WeakHashMap<WebView, String> cosmeticWarmMiss =
+            new java.util.WeakHashMap<>();
+
+    /** v1.4.37-beta34 (P2) — build the family's full doc-start payload (the
+     *  cosmetic CSS + procedural pass + uBO scriptlets + the boost/scheme/
+     *  dark-preseed riders), EXACTLY as the arm path builds it. Empty string
+     *  when nothing applies. Also records the warm-up miss (see the ledger
+     *  above) when the engine is still cold — the sweep's evidence source. */
+    protected String buildCosmeticPayload(WebView view, String url, String host, String base) {
+        try {
+            String css = adblockCssFor(host, base);
+            String proc = adblockProcFor(host, base);
+            // v1.4.37-beta18 (P5) — the scriptlets ride the SAME
+            // document-start script (one registration, one payload:
+            // CSS + :has-text() + uBO's +js() runtime)
+            String sj = adblockScriptletFor(host, base);
+            // v1.4.37-beta20 (P6) — the SITE BOOST JS joins the same one
+            // registration (its own guard-bubble so a boost error can
+            // never kill the cosmetic pass after it)
+            String bj = siteBoostJs(host, base);
+            if (!bj.isEmpty())
+                bj = "try{" + bj + "}catch(e){}";
+            // v1.4.37-beta28 (P4) — THE SCHEME ASK rides the SAME one
+            // registration (the field: "not asking the website for it's
+            // built in dark mode availability before falling back to
+            // inversion"): when dark is ON for this host (the exact-host
+            // resolver), the doc-start patch answers the site's own
+            // prefers-color-scheme checks with dark — its built-in dark
+            // activates natively and the commit probe honors it; a
+            // dark-OFF host never asks (light stays light). The payload
+            // length changes with the dark state, so the signature cache
+            // re-registers honestly on a toggle.
+            if (siteDarkNow(host)) {
+                String dj = MediaHook.darkSchemeJs();
+                if (!dj.isEmpty()) dj = "try{" + dj + "}catch(e){}";
+                bj = dj + (bj.isEmpty() ? "" : bj);
+                // v1.4.37-beta29 (P4) — THE DARK DOCUMENT-START SEED (the
+                // field report: "I want it to happen faster"): a host whose
+                // SESSION verdict cache already reads LIGHT gets the full
+                // darkFallbackCss injected at DOCUMENT START (the same
+                // registration the cosmetic payload rides) — the inversion
+                // lands BEFORE the page's first paint, no white frame, no
+                // commit-time eval roundtrip. The commit-pass cache branch
+                // re-applies the identical style id (idempotent no-op) and
+                // the darkSmartJs walk still classes the DOM at commit;
+                // v1.4.37-beta47 (FIX 3) — THE SEED-FIRST LAW (the
+                // brain's brief: kill the white->invert flash — the
+                // 12-18 field log's own corpse: cricinfo's first visit of
+                // the session had NO seed (cache unknown), the page
+                // painted white at its first frame, and the commit-pass
+                // force landed ~430 ms later = the white flash the user
+                // described). THE LAW: the seed fires when resolved-dark
+                // AND (cache LIGHT — the beta29 law — OR cache UNKNOWN,
+                // the first visit — OR a per-site dark override brought
+                // the host here); cache NATIVE-DARK still NEVER seeds
+                // (github keeps its own dark, no double-invert). The
+                // native-dark protection for the UNKNOWN half rides
+                // INSIDE the payload: darkPreseedJs's own SEED GUARD reads
+                // the page's paint at doc-start and skips the injection
+                // on a page already painting dark — the honest probe
+                // chain, moved to the only moment it can still matter.
+                // The payload length changes with the seed, so the
+                // signature cache re-registers honestly on the verdict
+                // flip.
+                try {
+                    Boolean dkCached = null;
+                    synchronized (darkVerdictCache) {
+                        dkCached = darkVerdictCache.get(darkCacheKey(host, base));
+                    }
+                    // v1.4.37-beta48 (FIX 1b) — THE DISK FALLTHROUGH at the
+                    // seed gate (the brief's own law): a KNOWN native-dark
+                    // host never arms the doc-start seed on a later visit,
+                    // whatever the process or the session — the verdict
+                    // survived the disk layer.
+                    if (dkCached == null) {
+                        dkCached = darkVerdictDiskGet(darkCacheKey(host, base));
+                    }
+                    if (dkCached == null || !dkCached) {
+                        // v1.4.37-beta31 (P2) — the host's MANUAL DARK FIX
+                        // sheet rides the preseed too (both sheets land
+                        // before first paint on a known-light host).
+                        String fixCss = "";
+                        try {
+                            fixCss = MediaHook.darkFixCss(
+                                    prefs.siteStr(host, "darkfix", ""));
+                        } catch (Throwable ignored) {}
+                        String ps = MediaHook.darkPreseedJs(fixCss);
+                        if (!ps.isEmpty()) {
+                            ps = "try{" + ps + "}catch(e){}";
+                            bj = ps + bj;
+                            try {
+                                if (darkSeedLogged.add(host)) {
+                                    // v1.4.37-beta47 (FIX 3) — the reason
+                                    // names WHICH arm fired the seed (the
+                                    // brief's own diag shape):
+                                    // cache-light (the beta29 arm), override
+                                    // (an explicit per-site dark entry —
+                                    // siteBool answers the same value under
+                                    // both defaults), unknown (the first
+                                    // visit under the global default).
+                                    String seedReason = dkCached == null
+                                            ? (siteDarkOverride(host)
+                                            ? "override" : "unknown")
+                                            : "cache-light";
+                                    com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                                            "dark seed host=" + host
+                                            + " reason=" + seedReason);
+                                }
+                            } catch (Throwable ignored) {}
+                        }
+                    }
+                } catch (Throwable ignored) {}
+            }
+            if (css.isEmpty() && proc.isEmpty() && sj.isEmpty() && bj.isEmpty()) {
+                // v1.4.37-beta34 (P2) — THE WARM-UP MISS: an empty payload
+                // built while the ENGINE is still cold is a MISS, not the
+                // host's truth (a warm engine with no rules for the family
+                // builds empty honestly — no ledger entry, the sweep's
+                // re-build would be empty too).
+                try {
+                    if (!com.bolt.browser.adblock.FilterEngine.get().ready) {
+                        synchronized (cosmeticWarmMiss) {
+                            cosmeticWarmMiss.put(view, url);
+                        }
+                    }
+                } catch (Throwable ignored) {}
+                return "";
+            }
+            return com.bolt.browser.util.CosmeticDocStart
+                    .buildPayload(css, proc, sj + (bj.isEmpty() ? "" : bj));
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
+    /** v1.4.37-beta34 (P2) — THE WARM SWEEP: the filter engine finished a
+     *  load (FilterEngine.addOnWarm fires this on the UI thread): every
+     *  live tab re-arms its family registration (the now-warm payload's
+     *  length changes → the signature cache swaps the script; every NEW
+     *  document of the family carries the real payload), and every tab
+     *  still holding a warm-up MISS gets the payload evaluated ONCE into
+     *  the LIVE document (the CSS applies now; the scriptlet override
+     *  catches every later timer registration — the late leg). Bounded:
+     *  the miss ledger is drained per entry; the sweep itself is
+     *  idempotent (an empty re-build skips the eval). */
+    /** the current activity (weak — the static listener never pins a dead
+     *  one; onCreate refreshes it before any sweep can fire). */
+    private static volatile java.lang.ref.WeakReference<BrowserActivity> warmActivityRef;
+    private static volatile boolean warmListenerArmed = false;
+    private static final Runnable warmSweepListener = new Runnable() {
+        @Override public void run() {
+            try {
+                final BrowserActivity a = warmActivityRef == null
+                        ? null : warmActivityRef.get();
+                if (a == null) return;
+                a.ui.post(() -> {
+                    try {
+                        if (!a.isFinishing() && !a.isDestroyed()) a.onFiltersWarmSweep();
+                    } catch (Throwable ignored) {}
+                });
+            } catch (Throwable ignored) {}
+        }
+    };
+
+    protected void onFiltersWarmSweep() {
+        try {
+            java.util.List<Tab> live = new ArrayList<>();
+            synchronized (tm.tabs) {
+                for (int i = 0; i < tm.tabs.size(); i++) {
+                    Tab t = tm.tabs.get(i);
+                    if (t != null && !t.isHome && t.web != null
+                            && t.url != null && t.url.startsWith("http")) live.add(t);
+                }
+            }
+            for (Tab t : live) {
+                try { armCosmeticDocStart(t.web, t.url); } catch (Throwable ignored) {}
+                String missed = null;
+                synchronized (cosmeticWarmMiss) { missed = cosmeticWarmMiss.get(t.web); }
+                if (missed == null) continue;
+                synchronized (cosmeticWarmMiss) { cosmeticWarmMiss.remove(t.web); }
+                try {
+                    String host = Fx.hostOf(missed);
+                    if (host == null || host.isEmpty()) continue;
+                    String base = Fx.baseDomain(host);
+                    String payload = buildCosmeticPayload(t.web, missed, host, base);
+                    // v1.4.37-beta35 (P2) — the sweep's late leg carries the
+                    // TRANSFER-AD DEFUSER beside the engine payload (the cold
+                    // cold-armed document must get the defuser's hooks even
+                    // though the cosmetic half already ran).
+                    // v1.4.37-beta36 (P1) — the SHIELD GATE rides here too
+                    // (the arm door's own law — an un-gated late leg would
+                    // re-break shield-OFF the moment the sweep runs).
+                    if (com.bolt.browser.util.CosmeticDocStart.transferAdFamily(base)
+                            && adblockListsOn(base)) {
+                        payload = com.bolt.browser.util.CosmeticDocStart
+                                .transferAdDefuserJs() + payload;
+                    }
+                    if (payload.isEmpty()) continue;
+                    t.web.evaluateJavascript(payload, null);
+                    try {
+                        com.bolt.browser.util.Diag.log(this, "cosmetic late-arm host="
+                                + base + " bytes=" + payload.length());
+                    } catch (Throwable ignored) {}
+                } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    protected void armCosmeticDocStart(WebView view, String url) {
+        try {
+            if (view == null || url == null || !url.startsWith("http")) return;
+            String host = Fx.hostOf(url);
+            if (host == null || host.isEmpty()) return;
+            String base = Fx.baseDomain(host);
+            // v1.4.37-beta43 (P1) — THE DOC-START SCHEME DOOR (the pre-paint
+            // half of the live tracking): a WebView whose BORN scheme
+            // disagrees with this host's resolved scheme (a day-born pool
+            // view loading a dark host post-toggle, a night-born view after
+            // the user flipped the host light) re-asserts the base NOW —
+            // BEFORE the page's first paint, so the site's own dark CSS/JS
+            // activates from the first frame (no torn load, no white flash,
+            // no manual refresh). The commit door below repeats the check
+            // post-paint as the belt-and-braces (a light host's EMPTY
+            // doc-start payload would skip this door).
+            try { assertWebScheme(view, url, "docstart"); }
+            catch (Throwable ignored) {}
+            // v1.4.37-beta35 (P2) — THE TRANSFER-AD DEFUSER rides the same
+            // registration but is ENGINE-INDEPENDENT: on the send-anywhere
+            // family the defuser arms even when the filter engine is still
+            // cold (the whole warm-up race the scriptlet channel loses by
+            // construction). It rides BEFORE the cosmetic IIFE with its
+            // own __boltTa guard, so the cold-armed document still gets it
+            // and the warm sweep's full re-arm can never skip it.
+            // v1.4.37-beta36 (P1) — THE SHIELD GATE (the field: "the ad
+            // does not load at all. Even with shield off"): beta35 armed
+            // the defuser with NO adblockListsOn() gate — it killed the
+            // countdown and force-removed the ad even shield-OFF, and a
+            // KILLED countdown can never reach autoCloseTime, so the
+            // ad-GATED transfer stalled on BOTH shield states (the
+            // regression). THE LAW: the defuser is an adblock site-fix —
+            // it arms ONLY when the lists are ON for this base; shield-OFF
+            // arms nothing and the real ad loads and completes on its own.
+            // Its MECHANIC is now the COMPLETION SPOOF (see
+            // transferAdDefuserJs — no kill, no removal, the page's own
+            // onComplete invoked early), and the negative probe logs the
+            // skip so shield-OFF is provable from the next field log.
+            boolean fam = com.bolt.browser.util.CosmeticDocStart.transferAdFamily(base);
+            boolean shield = adblockListsOn(base);
+            String defuser = (fam && shield)
+                    ? com.bolt.browser.util.CosmeticDocStart.transferAdDefuserJs() : "";
+            // the negative probe: shield-OFF names the skip (so the next
+            // field log proves the gate works — absence must be diagnosable)
+            if (fam && !shield) {
+                try {
+                    com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                            "sj defuser skip shield=0 host=" + base);
+                } catch (Throwable ignored) {}
+            }
+            String payload = buildCosmeticPayload(view, url, host, base);
+            if (defuser != null && !defuser.isEmpty()) {
+                payload = defuser + payload;
+                try {
+                    com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                            "sj defuser armed host=" + base);
+                } catch (Throwable ignored) {}
+                probeScriptletPresence(view, base);
+            }
+            if (payload.isEmpty()) return;
+            // v1.4.37-beta32 (P8) — THE TESTER-PROBE TRUTH (the vaguer-
+            // description law, the score's device-side read-back): when
+            // the tester family loads, the ENGINE's verdict for the
+            // tester's own 8 service probes rides the diag — the next
+            // "the score reads N" report names exactly which probes slip
+            // on THIS device's current list state (a probe that reads
+            // allow with fresh lists is the tunnel/interceptor race; a
+            // probe that reads blocked on-device means the page-side
+            // check methodology). Pure diagnostics — nothing is blocked
+            // or bypassed here.
+            try { logTesterProbeTruth(host); } catch (Throwable ignored) {}
+            if (com.bolt.browser.util.CosmeticDocStart.arm(
+                    view, host, base, payload)) {
+                try {
+                    com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                            "cosmetic docstart host=" + base
+                                    + " bytes=" + payload.length());
+                } catch (Throwable ignored) {}
+            } else if (!com.bolt.browser.util.CosmeticDocStart
+                    .featureSupported()) {
+                try {
+                    com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                            "cosmetic docstart skip reason=feature host="
+                                    + base);
+                } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta28 (P1b) - THE USERSCRIPT DOC-START DOOR (the field:
+     *  "the script i use to hide youtube shorts sometimes load slower
+     *  and shorts render. The shorts go away after some reloads"): the
+     *  document-start scripts that need no bridge ride the SAME
+     *  document-start registration the cosmetic payload rides -
+     *  Chromium injects them BEFORE the page's first script runs, so
+     *  the hider beats the renderer to the DOM every load, no
+     *  UI-thread race. The registration runs on the load doors beside
+     *  armCosmeticDocStart (the userscript signature cache refuses
+     *  repeats); a new registration logs its evidence line. */
+    /** v1.4.37-beta35 (P2) — THE SCRIPTLET PRESENCE PROBE (the ledger's own
+     *  ask): ~3 s after a TransferAd-family page armed, the live document
+     *  is asked whether the defuser (__boltTa) and the engine's scriptlet
+     *  runtime (__boltSj) actually RAN, and whether a .TransferAd element
+     *  is live right now. The next field log names the delivery's truth on
+     *  the device: ta=0 means the defuser never ran (the registration's
+     *  origin rules missed); ta=1 ad=1 means the overlay is present anyway
+     *  (the timer drives something other than the killed arrow); ta=1
+     *  ad=0 means the uBlock state (the defuser owns the overlay). Once
+     *  per WebView per session. */
+    private final java.util.WeakHashMap<WebView, Boolean> sjProbed =
+            new java.util.WeakHashMap<>();
+
+    private void probeScriptletPresence(WebView view, String base) {
+        try {
+            synchronized (sjProbed) {
+                if (sjProbed.containsKey(view)) return;
+                sjProbed.put(view, true);
+            }
+            ui.postDelayed(() -> {
+                try {
+                    String js = "(function(){try{"
+                            + "return (window.__boltTa?1:0)+','+(window.__boltSj?1:0)"
+                            + "+','+(document.querySelectorAll('.TransferAd').length>0?1:0)"
+                            + ";}catch(e){return '?';}})()";
+                    view.evaluateJavascript(js, v -> {
+                        try {
+                            String st = v == null ? "?" : v.replace("\"", "");
+                            com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                                    "sj probe ta/sj/ad=" + st + " host=" + base);
+                        } catch (Throwable ignored) {}
+                    });
+                } catch (Throwable ignored) {}
+            }, 3000L);
+        } catch (Throwable ignored) {}
+    }
+
+    protected void armUserscriptsDocStart(WebView view, String url) {
+        try {
+            if (view == null || url == null || !url.startsWith("http")) return;
+            if (incognito) return;   // userscripts never run in incognito
+            boolean armed = com.bolt.browser.scripts.UserscriptEngine
+                    .armDocStart(view, this, url);
+            if (armed) {
+                try {
+                    com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                            "userscript docstart host="
+                                    + Fx.baseDomain(Fx.hostOf(url)));
+                } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {}
+    }
+
     protected void loadInTab(String input) {
         if (input == null || input.trim().isEmpty()) return;
         String url = resolveInput(input.trim());
@@ -6183,6 +13175,10 @@ public class BrowserActivity extends AppCompatActivity {
         // switches. Leaving home = leaving that page for good: drop the stale
         // WebView and build a fresh one (blank until the new page paints).
         boolean fromHome = t.isHome;
+        // v1.4.37-beta2 (P3) — the leaving-home door tells showTab to paint
+        // the HOME snap as the destination overlay (the ghost/blank-flash
+        // corpse's second leg).
+        pendingFromHome = fromHome;
         if (fromHome && t.web != null) {
             try {
                 if (t.web.getParent() instanceof android.view.ViewGroup)
@@ -6193,6 +13189,20 @@ public class BrowserActivity extends AppCompatActivity {
             t.snap = null;
         }
         t.isHome = false;
+        // v1.4.37-beta4 (P5) — THE NAV DOOR (the omnibox funnel): the
+        // departing page's media stops when the navigation leaves its
+        // base domain (media ownership handed over only when a NEW video
+        // played — the YouTube->Facebook corpse; the eval lands on the
+        // OLD document before the load tears it down)
+        try {
+            String oldHost = Fx.hostOf(t.url == null ? "" : t.url);
+            String newHost = Fx.hostOf(url);
+            if ((url.startsWith("http:") || url.startsWith("https:"))
+                    && !newHost.isEmpty()
+                    && !Fx.baseDomain(newHost).equals(Fx.baseDomain(oldHost))) {
+                stopTabMedia(t, "nav");
+            }
+        } catch (Throwable ignored) {}
         t.url = url;
         // v1.4.24 — THE STALE-SNAPSHOT KILL (the navigation corpse: "on
         // facebook.com -> home -> search youtube -> Facebook returns").
@@ -6218,6 +13228,13 @@ public class BrowserActivity extends AppCompatActivity {
         } else {
             boolean noJs = prefs.siteBool(host, "noJs", false);   // v1.4.36 exact-host
             t.web.getSettings().setJavaScriptEnabled(!noJs);
+            // v1.4.37 wip5 (P3) — THE OMNIBOX FUNNEL DOOR: the target host
+            // family's cosmetic payload registers BEFORE the load (the
+            // doc-start contract covers the document)
+            try { armCosmeticDocStart(t.web, url); } catch (Throwable ignored) {}
+            // v1.4.37-beta28 (P1b) — the userscript doc-start rides the
+            // SAME door
+            try { armUserscriptsDocStart(t.web, url); } catch (Throwable ignored) {}
             t.web.loadUrl(url);
             showTab(tm.active);
         }
@@ -6247,9 +13264,23 @@ public class BrowserActivity extends AppCompatActivity {
         if (url != null && url.startsWith("http")) {
             t.isHome = false;
             t.url = url;
+            // v1.4.37-beta2 (P9) — spawned DIRECTLY with a link: the
+            // Back-closes-to-parent law rides this tab (the opener is the
+            // tab the user was reading when the door fired).
+            t.spawnedWithUrl = true;
+            Tab ot = activeTab();
+            t.openerTid = ot == null ? 0L : ot.tid;
         }
         tm.addTab(t);
         showTab(tm.tabs.size() - 1);
+        // v1.4.37-beta7 (P6) — THE ARC WARP (the spec §7): the fast diagonal
+        // electric arc + micro-sparks ride every new tab's entrance (openNewTab
+        // is the user's own door — the cold restore path builds tabs in
+        // TabManager directly and never strikes).
+        try {
+            com.bolt.browser.util.LightningFx.play(this,
+                    com.bolt.browser.util.LightningFx.Mode.NEW_TAB, incognito);
+        } catch (Throwable ignored) {}
     }
 
     /**
@@ -6307,17 +13338,16 @@ public class BrowserActivity extends AppCompatActivity {
                         com.bolt.browser.util.Totp.parseOtpAuth(url);
                 if (o != null) {
                     final String name = com.bolt.browser.util.Totp.displayName(o.issuer, o.account);
-                    new AlertDialog.Builder(BrowserActivity.this)
-                            .setMessage(getString(R.string.auth_add_q, name))
-                            .setPositiveButton(R.string.yes, (d, w) -> {
+                    // v1.4.37-beta8 (P6): the stock ask -> the ZEN ask sheet
+                    com.bolt.browser.util.Ui.askSheet(BrowserActivity.this,
+                            getString(R.string.auth_add_q, name),
+                            getString(R.string.yes), getString(R.string.no), () -> {
                                 org.json.JSONObject saved = prefs.addAuth(o);
                                 if (saved.length() > 0) {
                                     Fx.toast(BrowserActivity.this,
                                             getString(R.string.auth_added));
                                 }
-                            })
-                            .setNegativeButton(R.string.no, null)
-                            .show();
+                            });
                 } else {
                     Fx.toast(BrowserActivity.this, getString(R.string.auth_bad_secret));
                 }
@@ -6332,6 +13362,16 @@ public class BrowserActivity extends AppCompatActivity {
             }
             String host = Fx.hostOf(url);
             String curHost = Fx.hostOf(activeTab().url != null ? activeTab().url : "");
+
+            // v1.4.37-beta4 (P5) — THE NAV DOOR (the in-page link tap): the
+            // departing page's media stops before the new document loads —
+            // a main-frame navigation to a different base domain (the
+            // YouTube->Facebook corpse)
+            if ((url.startsWith("http:") || url.startsWith("https:"))
+                    && !host.isEmpty()
+                    && !Fx.baseDomain(host).equals(Fx.baseDomain(curHost))) {
+                stopTabMedia(activeTab(), "nav");
+            }
 
             // adult block (main frame navigations)
             if (prefs.blockAdult() && FilterEngine.get().isAdultHost(host)) {
@@ -6438,6 +13478,15 @@ public class BrowserActivity extends AppCompatActivity {
                 // touch the identity string).
                 navTab.applyZoom(BrowserActivity.this, view);
             } catch (Throwable ignored) {}
+            // v1.4.37 wip5 (P3) — THE LINK-TAP DOOR: a self-navigating tap
+            // (the WebView proceeds on its own — no loadUrl here) registers
+            // the target host family's cosmetic payload BEFORE the new
+            // document starts (the doc-start contract covers it; a
+            // same-family tap is a no-op via the signature cache)
+            try { armCosmeticDocStart(view, url); } catch (Throwable ignored) {}
+            // v1.4.37-beta28 (P1b) — the userscript doc-start rides the
+            // SAME door
+            try { armUserscriptsDocStart(view, url); } catch (Throwable ignored) {}
             return false;
         }
 
@@ -6490,17 +13539,21 @@ public class BrowserActivity extends AppCompatActivity {
                 String reqHost = u.getHost();
                 if (reqHost == null) return null;
 
-                // adult block for subresources too
+                // adult block for subresources too — v1.4.37-beta19
+                // (P3): the FAILED-REQUEST LAW rides every block surface
                 if (prefs.blockAdult() && FilterEngine.get().isAdultHost(reqHost)) {
-                    return empty();
+                    return FilterEngine.blockedResponse();
                 }
 
                 // v1.4.36 — the exact-host key (Prefs resolves
-                // exact-first with the base fallback)
+                // exact-first with the base fallback). v1.4.37-beta19
+                // (P4): the early-exit paths log their ALLOW row too — the
+                // DevTools network panel shows the honest verdict
+                // (adblock off / this site allowlisted are real allows).
                 if (prefs.siteAdblock(pageHost) == 1) { /* site forces blocking */ }
-                else if (!prefs.adblockEnabled()) return null;
-                else if (prefs.siteBool(pageHost, "noAds", false)) return null; // allowlisted
-                else if (prefs.siteAdblock(pageHost) == 0) return null;         // site disabled
+                else if (!prefs.adblockEnabled()) { devAllow(request); return null; }
+                else if (prefs.siteBool(pageHost, "noAds", false)) { devAllow(request); return null; } // allowlisted
+                else if (prefs.siteAdblock(pageHost) == 0) { devAllow(request); return null; }         // site disabled
 
                 FilterEngine.Type type = inferType(request);
                 if (type == FilterEngine.Type.DOCUMENT) return null;
@@ -6508,16 +13561,126 @@ public class BrowserActivity extends AppCompatActivity {
                     // be conservative: only block media when rule targets media explicitly
                 }
                 List<String> siteRules = prefs.siteFilters(pageHost);   // v1.4.36 exact-host
-                if (FilterEngine.get().blocked(url, pageHost, type, siteRules)) {
-                    return empty();
+                // v1.4.37-beta18 (P5) — THE VERDICT RIDE (the uBO $redirect=
+                // round): the one call answers allow / plain block / block
+                // + a NEUTERED resource (a no-op script or a transparent
+                // pixel — the uBO trick that keeps a site from breaking
+                // when the blocked script is load-bearing). The old
+                // boolean ride is gone; blocked() stays for the media
+                // service's own pass.
+                String rd = FilterEngine.get().verdict(url, pageHost, type, siteRules);
+                // v1.4.37-beta19 (P4) — THE DEVTOOLS NETWORK FEED (the
+                // desktop Network panel's ask): every http(s) request rides
+                // the bounded DevLog ring with its filter verdict
+                // (allow / block / redirect:kind; the ring is capped at
+                // 600 — a busy page cannot grow it)
+                com.bolt.browser.util.DevLog.net(url, type.name(),
+                        rd == null ? "allow" : (rd.isEmpty() ? "block" : "redirect:" + rd));
+                if (rd != null) {
+                    // v1.4.37-beta24 (P1) — THE TUNNEL DEFER LAW (the
+                    // "as strong as uBlock" round): a PLAIN block whose
+                    // verdict is HOST-ROOT-STABLE (the engine still says
+                    // blocked for "https://host/" — a ||host^ rule, a
+                    // plain-host list hit) returns null and rides the
+                    // loopback tunnel, whose refused CONNECT fails the
+                    // request at the CONNECTION level — the page's own
+                    // fetch() promise rejects with a real net::ERR_*,
+                    // byte-for-byte the desktop-uBlock signal (the
+                    // four-beta 3-13 percent probe-score corpse: an
+                    // intercepted response always resolves a bare fetch
+                    // at headers on this WebView build, so the probe
+                    // sites read "accessible"). PATH-shaped blocks and
+                    // every $redirect= neutered resource stay HERE (the
+                    // tunnel cannot see paths through TLS; a neutered
+                    // resource must SUCCEED). The tunnel consults the
+                    // SAME engine question (TunnelBlock.wouldRefuse) —
+                    // the two layers can never disagree.
+                    if (rd.isEmpty() && reqHost != null
+                            && com.bolt.browser.util.TunnelBlock.wouldRefuse(
+                                    BrowserActivity.this, reqHost, pageHost)) {
+                        com.bolt.browser.util.DevLog.net(url, type.name(), "defer");
+                        return null;   // the tunnel's refusal is the block
+                    }
+                    // WIP 6 P5 — THE SHIELD TELEMETRY: the real blocked-request
+                    // counter (the start-page pill + the arc badge read it)
+                    com.bolt.browser.util.VoltStats.noteBlocked(BrowserActivity.this);
+                    notePageBlock(reqHost, type, rd);   // the per-page log (hosts only — the diag law)
+                    // v1.4.37-beta20 (P1) — THE DEAD-HOST LAW (RETIRED in
+                    // beta24: the poison's throwing stream stays for the
+                    // PATH-shaped blocks the tunnel cannot judge; see
+                    // FilterEngine.blockedResponse for the whole story).
+                    return rd.isEmpty() ? FilterEngine.blockedResponse(type)
+                            : redirectResponse(rd);
                 }
             } catch (Throwable ignored) {}
             return null;
         }
 
+        /** v1.4.37-beta19 (P4) — the DevTools network feed's ALLOW row for
+         *  the early-exit paths (the blocker never consulted). */
+        private void devAllow(WebResourceRequest request) {
+            try {
+                com.bolt.browser.util.DevLog.net(request.getUrl().toString(),
+                        inferType(request).name(), "allow");
+            } catch (Throwable ignored) {}
+        }
+
         private WebResourceResponse empty() {
+            // v1.4.37-beta19 (P3) — THE FAILED-REQUEST LAW: the empty stub
+            // is RETIRED from the block path (FilterEngine.blockedResponse
+            // fails the request instead); this shape survives only as the
+            // internal typing reference for redirectResponse's callers.
             return new WebResourceResponse("text/plain", "utf-8",
                     new ByteArrayInputStream(new byte[0]));
+        }
+
+        /**
+         * v1.4.37-beta18 (P5) — the NEUTERED REDIRECT RESOURCES (uBO's
+         * $redirect= family): a blocked request answers with a VALID
+         * tiny resource instead of an empty stub — the page's script sees
+         * a real (no-op) script, the img sees a real transparent pixel;
+         * load-bearing sites keep working, ads still get nothing. The
+         * eight kinds mirror FilterEngine.normalizeRedirect.
+         */
+        private WebResourceResponse redirectResponse(String kind) {
+            try {
+                switch (kind) {
+                    case "js":
+                        return new WebResourceResponse("application/javascript", "utf-8",
+                                new ByteArrayInputStream("\n".getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+                    case "css":
+                        return new WebResourceResponse("text/css", "utf-8",
+                                new ByteArrayInputStream(new byte[0]));
+                    case "html":
+                        return new WebResourceResponse("text/html", "utf-8",
+                                new ByteArrayInputStream("<!DOCTYPE html>".getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+                    case "txt":
+                        return new WebResourceResponse("text/plain", "utf-8",
+                                new ByteArrayInputStream(new byte[0]));
+                    case "gif":
+                        return new WebResourceResponse("image/gif", null,
+                                new ByteArrayInputStream(android.util.Base64.decode(
+                                        "R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7",
+                                        android.util.Base64.DEFAULT)));
+                    case "png":
+                        return new WebResourceResponse("image/png", null,
+                                new ByteArrayInputStream(android.util.Base64.decode(
+                                        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+                                        android.util.Base64.DEFAULT)));
+                    case "mp3":
+                        return new WebResourceResponse("audio/mpeg", null,
+                                new ByteArrayInputStream(new byte[0]));
+                    case "mp4":
+                        return new WebResourceResponse("video/mp4", null,
+                                new ByteArrayInputStream(new byte[0]));
+                    default:
+                        // v1.4.37-beta19 (P3): the failed-request law (an
+                        // unknown redirect kind is a plain block)
+                        return FilterEngine.blockedResponse();
+                }
+            } catch (Throwable t) {
+                return FilterEngine.blockedResponse();
+            }
         }
 
         /** v1.3.81 — THE BACK/FORWARD SILENT NO-OP KILL (the field report:
@@ -6540,6 +13703,9 @@ public class BrowserActivity extends AppCompatActivity {
         @Override
         public void onPageStarted(WebView view, String url, Bitmap favicon) {
             super.onPageStarted(view, url, favicon);
+            // v1.4.37-beta18 (P5) — the per-page block log belongs to the
+            // document that is starting; the ring clears for the new page
+            try { synchronized (pageBlockLog) { pageBlockLog.clear(); } } catch (Throwable ignored) {}
             // v1.4.32 — THE FINISH-PATH DIET: a new navigation cancels the
             // previous page's posted idle pass (favicon + page-text) — it
             // belongs to the document that is going away
@@ -6577,6 +13743,23 @@ public class BrowserActivity extends AppCompatActivity {
                         "window.__boltStorageEvent=undefined;", null);
             } catch (Throwable ignored) {}
             Tab t = tabOf(view);
+            // v1.4.37-beta24 (P1) — THE TUNNEL'S FOREGROUND CONTEXT: the
+            // loopback tunnel scopes CONNECT verdicts by the page host of
+            // the visible tab (a CONNECT carries no page context — the
+            // honest approximation TunnelBlock.wouldRefuse documents).
+            try {
+                if (t != null && t == activeTab())
+                    com.bolt.browser.util.TunnelBlock.setForegroundHost(
+                            com.bolt.browser.util.Fx.hostOf(url == null ? "" : url));
+            } catch (Throwable ignored) {}
+            // v1.4.37-beta24 (P1) — THE TUNNEL INSTALL RIDES THE FIRST
+            // DOCUMENT (idempotent + cheap): a WebView now certainly
+            // exists, so the PROXY_OVERRIDE feature check answers for the
+            // real provider (the earliest safe moment to route the app's
+            // WebViews through the loopback blocker).
+            try {
+                com.bolt.browser.util.TunnelBlock.install(BrowserActivity.this);
+            } catch (Throwable ignored) {}
             if (t != null) {
                 // v1.4.19 — THE data: GUARD (the offline-error corpse's
                 // mechanism): a data: URL is never a tab's address — it is a
@@ -6625,6 +13808,12 @@ public class BrowserActivity extends AppCompatActivity {
             vProgress.getLayoutParams().width = Fx.dp(BrowserActivity.this, 20);
             vProgress.requestLayout();
             vProgress.setVisibility(View.VISIBLE);
+            // WIP 6 P2: the load-start stub — Volt hides the classic strip
+            // and lights the sparkline at its 6dp floor instead
+            if (com.bolt.browser.util.Volt.isVolt(BrowserActivity.this)) {
+                vProgress.setVisibility(View.GONE);
+                setCapsuleProgress(8);
+            }
             // v1.4.35 — THE WATCHDOG ARMS (the flag itself was set with
             // the tab bookkeeping above, before updateBars could paint
             // the stale icon).
@@ -6634,11 +13823,19 @@ public class BrowserActivity extends AppCompatActivity {
             docCommitMs = -1;
             docInj = 0;
             docInjBytes = 0;
+            // v1.4.37-beta4 (P10) — the doc=new|spa classifier resets: the
+            // new document has NOT committed yet (a finish without a
+            // commit-visible is the same-document hop)
+            try { docCommitSeen.put(view, Boolean.FALSE); } catch (Throwable ignored) {}
             // v1.4.35 — THE PER-DOCUMENT GENERATION BUMP: a new document
             // invalidates every once-per-document gate for this view (the
             // SPA events below share the SAME generation until the next
             // onPageStarted).
             docGen.put(view, ++docGenCounter);
+            // v1.4.37 wip5 (P3) — the cosmetic consult reset is RETIRED
+            // with the doors: the doc-start registration is per WebView+
+            // host family (its signature cache re-registers on a payload
+            // change); no Java-side per-document state exists.
             docHookEval0 = hookEvalSnapshot();
             docHookBytes0 = hookBytesSnapshot();
             // core injection (bridge + media hook + userscripts).
@@ -6648,6 +13845,21 @@ public class BrowserActivity extends AppCompatActivity {
             // and ONE guarded fallback per document on WebViews without
             // the feature (the commit-time twin is gone).
             com.bolt.browser.media.MediaHook.injectCore(view, prefs);
+            // v1.4.37-beta34 (P2) — THE EVERY-DOCUMENT ARM DOOR: link taps,
+            // the omnibox funnel, restore and prefetch all re-arm the
+            // target family — but JS-initiated navigations (location
+            // changes, meta refreshes, redirect chains into a NEW family)
+            // fire no shouldOverrideUrlLoading and no loadInTab, so a
+            // family reached that way never registered its cosmetic
+            // payload at all. onPageStarted is the one door every
+            // navigation fires; a same-family re-arm is the signature
+            // cache's cheap no-op (an unchanged payload length refuses
+            // the re-registration — no back-forward-cache flush risk).
+            try { armCosmeticDocStart(view, url); } catch (Throwable ignored) {}
+            // v1.4.37-beta23 (P1) — the net-guard's document-start
+            // wrapper is RETIRED (the z.ai corpse + the honest-score
+            // ask); this site used to carry its fallback eval — nothing
+            // patches the page's web APIs anymore.
             // v1.3.58 — frame hooks (supersedes v1.3.57's ClipboardWrite):
             // the blob:null field log proved Gemini mints its download blobs
             // inside an OPAQUE-ORIGIN (sandboxed) iframe — no main-frame
@@ -6673,8 +13885,16 @@ public class BrowserActivity extends AppCompatActivity {
         @Override
         public void onPageCommitVisible(WebView view, String url) {
             super.onPageCommitVisible(view, url);
+            // v1.4.37-beta4 (P10) — the doc=new marker for the perf nav line
+            try { docCommitSeen.put(view, Boolean.TRUE); } catch (Throwable ignored) {}
             // v1.4.31 — the perf nav commit latency (onPageStarted→commit)
             try { docCommitMs = android.os.SystemClock.uptimeMillis() - docStartMs; } catch (Throwable ignored) {}
+            // v1.4.37-beta2 (P3) — the cold-restore leg of the surface law:
+            // the fresh document committed — the honest crossfade end for a
+            // rebuilt WebView (the pre-draw fallback stays for the warm path)
+            try {
+                if (tabOf(view) == activeTab()) clearSnapOverlay();
+            } catch (Throwable ignored) {}
             // v1.3.98 — THE UA HEAL, COMMIT HALF: onPageStarted carries the
             // INITIAL url of a redirect chain, so a redirect INTO a
             // desktop-flagged site still committed a mobile-UA document (the
@@ -6697,13 +13917,30 @@ public class BrowserActivity extends AppCompatActivity {
             // A second full-script parse at commit bought nothing the
             // script guards had not already made a no-op — it cost a parse
             // per hook per document on every navigation.
-            // v1.3.80 — ADBLOCK COSMETIC AT FIRST PAINT: the cosmetic pass
-            // used to run ONLY at onPageFinished, so ads painted fully and
-            // were hidden a beat later (the classic ad-flash). Commit-visible
-            // is the earliest moment the new document reliably exists;
-            // cssInjectOnce replaces the same style element at finish, and
-            // the procedural pass carries its own __boltProc guard.
-            injectAdblockCosmetic(view, url);
+            // v1.4.37 wip5 (P3) — THE COSMETIC COMMIT DOOR IS RETIRED: the
+            // payload rides the DOCUMENT-START registration
+            // (armCosmeticDocStart at the load doors — loadInTab, the
+            // link-tap door, the restore doors) and Chromium injects it
+            // once per NEW document by contract; same-document hops
+            // inherit the style. No commit-pass eval, no consult.
+            // v1.4.37 wip5 (P4) — THE RESTORE-COMMIT CAPTURE: a tab whose
+            // pixels never existed in this process (the cold restore, the
+            // prefetch restore, a fresh build) captures its look at the
+            // FIRST commit — the tab's NEXT switch carries real pixels
+            // instead of the skeleton (the field's snapMiss=5/12 on
+            // cold/prefetch tabs; one capture per tab lifetime, not per
+            // navigation — the snap persists once set).
+            try {
+                Tab ct = tabOf(view);
+                if (ct != null && (ct.snap == null || ct.snap.isRecycled())) {
+                    ct.capture();
+                    try {
+                        com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                                "snap restore-commit capture tid=" + ct.tid
+                                        + " src=commit");
+                    } catch (Throwable ignored) {}
+                }
+            } catch (Throwable ignored) {}
             // v1.4.35 — THE DESKTOP VIEWPORT, COMMIT BACKSTOP (the P5
             // corpse: the ONLY viewport hold lived in the LAZY full layer
             // — a desktop-flagged page never got width=1280 at start and
@@ -6791,94 +14028,11 @@ public class BrowserActivity extends AppCompatActivity {
          *  on (globally, forced per-site, not allowlisted). The old
          *  finish-only pass injected LIST selectors even with the adblock
          *  OFF — only the user's own rules should survive that. */
-        protected boolean adblockListsOn(String base) {
-            // v1.4.36 — the callers hand the EXACT host now; Prefs
-            // resolves exact-first with the base fallback
-            int siteMode = prefs.siteAdblock(base);
-            return siteMode == 1
-                    || (prefs.adblockEnabled()
-                        && !prefs.siteBool(base, "noAds", false)
-                        && siteMode != 0);
-        }
-
         /** v1.4.31 — THE COSMETIC CACHE: cssFor() walks the filter lists
          *  per host per call, and the commit + finish passes rebuilt the
          *  SAME string twice per document. Cached per
          *  (host | list-generation | listsOn | site-rules) with a small
          *  LRU; the generation counter bumps when the lists reload. */
-        private final java.util.LinkedHashMap<String, String> cssCache =
-                new java.util.LinkedHashMap<String, String>(32, 0.75f, true) {
-            protected boolean removeEldestEntry(java.util.Map.Entry<String, String> e) {
-                return size() > 32;
-            }
-        };
-
-        /** the cosmetic payload cache key. */
-        private String cssCacheKey(String host, String base, boolean listsOn) {
-            String f = "";
-            String z = "";
-            try {
-                f = String.valueOf(prefs.siteFilters(base));
-                z = String.valueOf(prefs.siteZaps(base));
-            } catch (Throwable ignored) {}
-            return host + "|" + com.bolt.browser.adblock.FilterEngine.get().generation()
-                    + "|" + listsOn + "|" + f.hashCode() + "|" + z.hashCode();
-        }
-
-        /** the CSS payload for a host: list selectors (when the adblock is
-         *  on) + the user's own per-site rules + zaps. v1.4.31: cached. */
-        protected String adblockCssFor(String host, String base) {
-            boolean on = adblockListsOn(base);
-            String key = cssCacheKey(host, base, on);
-            synchronized (cssCache) {
-                String hit = cssCache.get(key);
-                if (hit != null) return hit;
-            }
-            String css = FilterEngine.get().cssFor(host,
-                    prefs.siteFilters(base), prefs.siteZaps(base), on);
-            synchronized (cssCache) { cssCache.put(key, css); }
-            return css;
-        }
-
-        /** v1.4.31 — the commit-pass marker. v1.4.35 — RETIRED: the
-         *  per-document generation token (cosmeticCommitGen + docAlready)
-         *  replaced the url-mark map — the old marker was written on the
-         *  commit path but only ever READ by the finish backstop, so a
-         *  second commit event on the same document re-injected. */
-
-        /** the procedural :has-text() payload for a host (same rule). */
-        protected String adblockProcFor(String host, String base) {
-            return FilterEngine.get().proceduralJs(host,
-                    prefs.siteFilters(base), adblockListsOn(base));
-        }
-
-        /** v1.3.80 — the early cosmetic pass (see onPageCommitVisible).
-         *  v1.4.31 — COMMIT IS THE INJECTION MOMENT (the finish pass is a
-         *  backstop for documents that never commit); the payload is
-         *  cached per (host, list-generation) so the second build of the
-         *  same document's css costs a map hit, and the commit marker
-         *  tells the finish pass to skip. */
-        protected void injectAdblockCosmetic(WebView view, String url) {
-            try {
-                if (url == null || !url.startsWith("http")) return;
-                // v1.4.35 — THE PER-DOCUMENT TOKEN, CONSULTED (the
-                // put-without-get corpse: the commit marker was WRITTEN per
-                // commit event and never READ until the finish backstop —
-                // every SPA event re-injected the SAME payload). The gate
-                // reads FIRST: a second commit event on the same document
-                // returns before any eval.
-                if (docAlready(cosmeticCommitGen, view)) return;
-                String host = Fx.hostOf(url);
-                String base = Fx.baseDomain(host);
-                String css = adblockCssFor(host, base);
-                if (!css.isEmpty())
-                    evalInj(view, MediaHook.cssInjectOnce("bolt-adcss", css));
-                String proc = adblockProcFor(host, base);
-                if (!proc.isEmpty()) evalInj(view, proc);
-                markDoc(cosmeticCommitGen, view);
-            } catch (Throwable ignored) {}
-        }
-
         /** the commit marker for a document url (host + generation).
          *  v1.4.35 — RETIRED: the per-document generation token (see
          *  docAlready/cosmeticCommitGen) replaced the url-mark compare on
@@ -6894,12 +14048,18 @@ public class BrowserActivity extends AppCompatActivity {
         protected void injectUserscripts(final WebView view, final String url, final String phase) {
             if (url == null || !url.startsWith("http")) return;
             try {
+                // v1.4.37-beta17 (P4) — THE GM ORIGIN GATE: mint the grant on
+                // the UI thread (docGen is main-owned) before the executor
+                // rides — a token per (view, document); the shim carries it
+                // and every GM bridge call validates it (a page with no
+                // matching script has none)
+                final String gmToken = UserscriptEngine.mintGmGrant(view, docGenOf(view));
                 US_EXEC.execute(() -> {
                     try {
                         List<UserscriptEngine.Script> list =
                                 UserscriptEngine.forUrl(getApplicationContext(), url, phase);
                         for (UserscriptEngine.Script s : list) {
-                            final String js = UserscriptEngine.wrap(s);
+                            final String js = UserscriptEngine.wrap(s, gmToken);
                             docInj++;
                             docInjBytes += js.length();
                             ui.post(() -> {
@@ -6915,6 +14075,65 @@ public class BrowserActivity extends AppCompatActivity {
         public void onPageFinished(WebView view, String url) {
             super.onPageFinished(view, url);
             vProgress.setVisibility(View.GONE);
+            // v1.4.37-beta40 (P9) — THE PER-NAV REFUSAL COUNT (the brief's
+            //  diag ask): the page's own block ring's size rides at the
+            //  finish boundary — the per-nav telemetry (nav refused=N) that
+            //  pairs with the navfail lines and the tester's fail rows
+            //  (hosts never ride — the count does, the diag law).
+            try {
+                int refused = pageBlockCount();
+                if (refused > 0) {
+                    com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                            "nav refused=" + refused);
+                }
+            } catch (Throwable ignored) {}
+            // v1.4.37-beta41 (P1) — THE COMMIT READ (the brief's "renderer=
+            // at commit, read via window.__boltMM"): the beta40 build-time
+            // "theme commit" line carried renderer= as an ECHO of the armed
+            // scheme — it could never disagree with the construction line,
+            // so the leak's own detector was blind. The REAL renderer answer
+            // rides the page-finish boundary now: the same __boltMM
+            // expression the lightresidue probe reads (the stub saves the
+            // original matchMedia under __boltMM; the probe reads through
+            // it), one line naming the whole stack — host, the armed dark,
+            // the renderer's true scheme, the stub state. A construction
+            // line (webview= door=construct scheme= renderer=) that
+            // DISAGREES with this one names the leak in the next field log;
+            // renderer=1 + dark=0 is the dark-on-dark corpse itself.
+            try {
+                if (url != null && (url.startsWith("https://")
+                        || url.startsWith("http://"))) {
+                    final String thost = Fx.hostOf(url);
+                    final boolean tsd = com.bolt.browser.core.Tab
+                            .resolvedSiteDark(BrowserActivity.this, url);
+                    view.evaluateJavascript(
+                            "(function(){try{"
+                                    + "var stub=(typeof window.__boltMM==='function')?1:0;"
+                                    + "var mm=stub?window.__boltMM:window.matchMedia;"
+                                    + "if(typeof mm!=='function')return '?:?';"
+                                    + "var r='0';try{r=mm.call(window,"
+                                    + "'(prefers-color-scheme: dark)').matches?'1':'0'}catch(e){}"
+                                    + "return r+':'+stub;}catch(e){return '?:?'}})()",
+                            v -> {
+                                try {
+                                    String sv = v == null ? "?:?"
+                                            : v.replace("\"", "");
+                                    int sc = sv.indexOf(':');
+                                    String rr = sc > 0 ? sv.substring(0, sc) : "?";
+                                    String st = sc >= 0 && sc + 1 < sv.length()
+                                            ? sv.substring(sc + 1) : "?";
+                                    com.bolt.browser.util.Diag.log(
+                                            getApplicationContext(),
+                                            "theme commit host=" + thost
+                                                    + " dark=" + (tsd ? 1 : 0)
+                                                    + " renderer=" + rr
+                                                    + ("?".equals(st) ? "" : " stub=" + st));
+                                } catch (Throwable ignored) {}
+                            });
+                }
+            } catch (Throwable ignored) {}
+            // WIP 6 P2: the Volt sparkline retires with the same moment
+            setCapsuleProgress(100);
             // v1.4.35 — THE LOAD IS OVER: the X returns to being reload and
             // the watchdog disarms (a finished load can never stall).
             Tab lf = tabOf(view);
@@ -6973,6 +14192,14 @@ public class BrowserActivity extends AppCompatActivity {
                                 });
                     }
                 } catch (Throwable ignored) {}
+                try {
+                    // v1.4.37-beta38 (P3) — THE CONTAINER INJECTION LEG: a
+                    // container whose per-profile CookieManager was null
+                    // gets the default jar's cookies for THIS page's host
+                    // written through document.cookie (session-only, the
+                    // manager-null fallback; once per (container,host)).
+                    injectContainerCookies(fView, fTab);
+                } catch (Throwable ignored) {}
             };
             ui.postDelayed(finishIdlePass, 1200L);
             if (t != null) {
@@ -6996,29 +14223,16 @@ public class BrowserActivity extends AppCompatActivity {
                     hideBarsNow(false);
             }
             // cosmetic ad hiding + zaps + dark fallback
-            // v1.3.80: the shared injectAdblockCosmetic() pass (also run at
-            // commit-visible — see the ad-flash note there) + the per-site
-            // dark fallback appended into the SAME bolt-adcss style element
-            // (cssInjectOnce replaces, never stacks).
+            // v1.4.37 wip5 (P3) — THE FINISH BACKSTOP IS RETIRED WITH THE
+            // COMMIT DOOR: the payload rides the DOCUMENT-START
+            // registration (armCosmeticDocStart at the load doors) and
+            // Chromium injects it once per NEW document by contract —
+            // every document (the exotic never-committed WebView
+            // included) gets it at document start, same-document hops
+            // inherit the style, and Java never evaluates the payload
+            // again. The per-site dark fallback below keeps its own
+            // bolt-darkcss flow (its own law, untouched).
             try {
-                String host = Fx.hostOf(url);
-                String base = Fx.baseDomain(host);
-                // v1.4.31 — THE COSMETIC BACKSTOP: the commit pass already
-                // injected this document's payload (the commit marker); the
-                // finish pass injects ONLY when commit never ran for THIS
-                // document (an exotic WebView that skips commit-visible) —
-                // never as a second injection of the same payload. The
-                // payload itself rides the (host, list-generation) cache.
-                // v1.4.35 — THE COSMETIC BACKSTOP rides the per-document
-                // token: commit ran for THIS document (gen equality) = the
-                // payload is already in; a document that never committed
-                // still gets its finish injection. The old url-mark compare
-                // re-injected on every SPA re-finish whose route url
-                // differed from the commit's (Gmail's inj ladder again).
-                boolean committed = docAlready(cosmeticCommitGen, view);
-                String css = adblockCssFor(host, base);
-                if (!committed && !css.isEmpty())
-                    evalInj(view, MediaHook.cssInjectOnce("bolt-adcss", css));
                 // v1.3.39 PER-SITE DARK (menu-3 #5): the page-menu chip stores
                 // a per-site override on top of the global dark-web toggle.
                 // v1.3.40: algorithmic darkening (API 33+) is a NO-OP while
@@ -7092,8 +14306,95 @@ public class BrowserActivity extends AppCompatActivity {
                 if (dt == null || !url.equals(dt.darkPassUrl)) {
                     runWebDarkPass(view, url);
                 }
-                String proc = adblockProcFor(host, base);
-                if (!committed && !proc.isEmpty()) evalInj(view, proc);
+                // v1.4.37-beta34 (P4) — THE LIGHT-MODE RESIDUE AUDIT (the
+                // field: "the dark text on dark background issue is still
+                // here in lightmode. It is probably some rendering or
+                // visual issue as the htmls don't carry the same issue").
+                // The saved HTMLs are CLEAN — the residue class (beta31's
+                // evidence method: a renderer state that leaves no DOM
+                // evidence). THIS is the missing evidence channel: once per
+                // host per session, the FINISHED light page (this door) is
+                // probed for dark-text-on-dark-background painted elements
+                // in the viewport (the exact unreadable shape the field
+                // sees) and the count + the first offender's tag.class ride
+                // the diag — the next report either names the residue
+                // (count>0 on a clean DOM = a paint-state corpse — the
+                // overlay/layer family) or clears it (count=0 = the site's
+                // own CSS in that state, nothing Bolt-side to fix).
+                // v1.4.37-beta36 (P2) — THE CULPRIT LINE (the brief's own
+                // diag spec): while bolt-dark, the audit fires on EVERY
+                // light page (n=0 included — the negative probe: absence
+                // must be diagnosable) and the line discriminates the
+                // competing causes: cause=forcedark (Bolt's own dark
+                // sheet/pins live in the document — the inversion left the
+                // residue) vs cause=site (the site's own CSS paints
+                // dark-on-dark on a light page). The follow-the-skin
+                // coupling is dead (webDark decoupled this round); a
+                // forcedark hit on a light page under bolt-dark names the
+                // decouple's own residue class for the next round.
+                try {
+                    if (!incognito && !siteDarkNow(Fx.hostOf(url))) {
+                        final String fhost = Fx.hostOf(url);
+                        final boolean skinDark = prefs.isDark();
+                        view.evaluateJavascript(MediaHook.lightAuditJs(), res -> {
+                            try {
+                                String v = res == null ? "" : res.replace("\"", "");
+                                // v = n:tag.cls:fgHex:bgHex:sheet ('0' = clean)
+                                String[] seg = v.split(":", -1);
+                                if (seg.length >= 5) {
+                                    String cause = "1".equals(seg[4]) ? "forcedark" : "site";
+                                    com.bolt.browser.util.Diag.log(getApplicationContext(),
+                                            "light audit " + fhost + " darkOnDark=" + v);
+                                    com.bolt.browser.util.Diag.log(getApplicationContext(),
+                                            "lightresidue n=" + seg[0]
+                                                    + " first=" + seg[1]
+                                                    + " color=" + seg[2]
+                                                    + " bg=" + seg[3]
+                                                    + " cause=" + cause
+                                                    + " skin=" + (skinDark ? 1 : 0));
+                                } else if (skinDark) {
+                                    // the negative probe: bolt-dark + a clean
+                                    // light page — the residue died with the
+                                    // decouple (this line is its proof)
+                                    com.bolt.browser.util.Diag.log(getApplicationContext(),
+                                            "lightresidue n=0 cause=clean skin=1");
+                                }
+                            } catch (Throwable ignored) {}
+                        });
+                        // v1.4.37-beta37 (P2) — THE LATE + FULL-DOCUMENT
+                        // TWIN (the brief's ask, verified against the beta36
+                        // log: the finish-time probe answered n=0 cause=clean
+                        // while the USER still saw the residue — the probe is
+                        // TEMPORALLY BLIND: the residue class paints after
+                        // finish (late stylesheets, lazy fonts, paint-state
+                        // residue the beta31 evidence law names) and the
+                        // 500-element cap never reached the article body).
+                        // THE LAW: the same audit re-fires at finish+2.5 s
+                        // (late=1) AND once on the first scroll after finish
+                        // (late=scroll — the paint settles under motion) —
+                        // FULL-document (4000 elements / 60 ms) and carrying
+                        // the RENDERER'S prefers-color-scheme readback AT THE
+                        // RESIDUE MOMENT: a light site answering renderer=1
+                        // names the night-config leak in one line; renderer=0
+                        // + n>0 names the page's own paint; n=0 cause=clean
+                        // late=1 at BOTH moments clears the residue honestly.
+                        // Dedupe: once per host per session (the late family
+                        // rides its own set).
+                        if (skinDark && lateResidueProbed.add(Fx.baseDomain(url))) {
+                            final WebView lw = view;
+                            ui.postDelayed(() -> {
+                                try { runLateResidueProbe(lw, fhost, 1); }
+                                catch (Throwable ignored) {}
+                            }, 2500L);
+                        }
+                        if (skinDark) armScrollResidueProbe(view, fhost);
+                    }
+                } catch (Throwable ignored) {}
+                // v1.4.37 wip5 (P3) — the bounded proc pass rides the
+                // DOCUMENT-START payload (CosmeticDocStart.buildPayload
+                // appends it next to the CSS; the pass carries its own
+                // __boltProc guard + MutationObserver and is document-
+                // start safe — it sweeps as the DOM arrives).
             } catch (Throwable ignored) {}
             if (!incognito) {
                 String title = view.getTitle() == null ? "" : view.getTitle();
@@ -7106,7 +14407,8 @@ public class BrowserActivity extends AppCompatActivity {
             // (WebView, document) now; the next document re-applies.
             if (!docAlready(mediaEvalGen, view)) {
                 evalInj(view, "window.__boltSetMedia && window.__boltSetMedia('"
-                        + MediaHook.mediaSettingsJson(prefs).replace("'", "\\'") + "')");
+                        + com.bolt.browser.media.MediaHook.mediaSettingsJson(prefs,
+                                t != null && bgTabAllowed(t)).replace("'", "\\'") + "')");
                 markDoc(mediaEvalGen, view);
             }
             // v1.4.31 — THE PERF NAV LINE (one line per finished document):
@@ -7115,12 +14417,33 @@ public class BrowserActivity extends AppCompatActivity {
             // injected JS volume (count + chars, hook fallbacks included).
             // The single-injection law's evidence channel — the field reads
             // the AFTER numbers against the v1.4.30 BEFORE ones.
+            // v1.4.37-beta16 (P5) — THE ONCE LAW: ONE line per document
+            // generation (the field read the same load three times —
+            // finish=1764→2568→2684 with one commit; a re-finish of the
+            // SAME document is not a new load, so it no longer logs).
             try {
-                long fin = android.os.SystemClock.uptimeMillis() - docStartMs;
-                int inj = docInj + (hookEvalSnapshot() - docHookEval0);
-                long bytes = docInjBytes + (hookBytesSnapshot() - docHookBytes0);
-                Diag.log(BrowserActivity.this, "perf nav commit=" + Math.max(0L, docCommitMs)
-                        + " finish=" + fin + " inj=" + inj + " bytes=" + bytes);
+                WebView perfV = view;
+                Long perfGen = perfNavGen.get(perfV);
+                long nowGen = -1;
+                try { Long g = docGen.get(perfV); if (g != null) nowGen = g; } catch (Throwable ignored) {}
+                if (perfGen == null || perfGen != nowGen) {
+                    perfNavGen.put(perfV, nowGen);
+                    long fin = android.os.SystemClock.uptimeMillis() - docStartMs;
+                    int inj = docInj + (hookEvalSnapshot() - docHookEval0);
+                    long bytes = docInjBytes + (hookBytesSnapshot() - docHookBytes0);
+                    Diag.log(BrowserActivity.this, "perf nav commit=" + Math.max(0L, docCommitMs)
+                            + " finish=" + fin + " inj=" + inj + " bytes=" + bytes
+                            + " doc=" + (Boolean.TRUE.equals(docCommitSeen.get(view))
+                                    ? "new" : "spa"));
+                    // v1.4.37-beta36 (P7) — THE SESSION HEALTH EXTENSION
+                    // (the standing layer: a sluggish beta is caught by
+                    // NUMBERS — the summary's inj volume, the slowest nav
+                    // stages, comparable across betas).
+                    statAdd("inj", inj);
+                    statAdd("injBytes", bytes);
+                    statMax("slowCommitMs", Math.max(0L, docCommitMs));
+                    statMax("slowFinishMs", fin);
+                }
             } catch (Throwable ignored) {}
             // userscripts: document-end now, document-idle shortly after
             if (!incognito) {
@@ -7150,7 +14473,31 @@ public class BrowserActivity extends AppCompatActivity {
                         ? et.url : failingUrl;
                 try {
                     com.bolt.browser.util.Diag.log(BrowserActivity.this,
-                            "offline fail code=" + code + " orig=" + orig);
+                            "offline fail code=" + code + " orig="
+                                    + com.bolt.browser.util.Fx.diagHost(orig));
+                } catch (Throwable ignored) {}
+                // v1.4.37-beta37 (P4) — THE BLOCKED-ESSENTIAL-RESOURCE LINE
+                // (the brief's ask: on a failed nav, NAME what the shield
+                // refused in the load's window — the strong-default-set
+                // over-blocking hypothesis settles from the field log:
+                // blocked=N last=<the newest refused hosts>. Only when the
+                // tunnel is active (a dead tunnel never refused anything).
+                // v1.4.37-beta38 (P7) — THE SITE SEGMENT: the failing page's
+                // own base rides the line (site=) so the WHICH-SITES half
+                // of the field question pairs with the blocked hosts in
+                // ONE line (the offline/http fail lines above already name
+                // orig=; the navfail line now carries its own pairing —
+                // privacy law: base domains only).
+                try {
+                    if (com.bolt.browser.util.TunnelBlock.active()) {
+                        String rr = com.bolt.browser.util.TunnelBlock.refusalsIn(30_000L);
+                        if (!rr.isEmpty()) {
+                            com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                                    "navfail site="
+                                            + com.bolt.browser.util.Fx.diagHost(orig)
+                                            + " blocked=" + rr + " window=30s");
+                        }
+                    }
                 } catch (Throwable ignored) {}
                 // v1.4.35 — a surfaced error ends the navigation: the X
                 // retires and the watchdog disarms (the overlay is the
@@ -7207,7 +14554,24 @@ public class BrowserActivity extends AppCompatActivity {
                             ? ht.url : (url == null ? "" : url);
                     try {
                         com.bolt.browser.util.Diag.log(BrowserActivity.this,
-                                "http fail code=" + code + " orig=" + orig);
+                                "http fail code=" + code + " orig="
+                                        + com.bolt.browser.util.Fx.diagHost(orig));
+                    } catch (Throwable ignored) {}
+                    // v1.4.37-beta37 (P4) — the blocked-resource line rides
+                    // the HTTP-error door too (a 5xx/4xx main-frame answer
+                    // with refusals in the window names the same class).
+                    // v1.4.37-beta38 (P7) — the site= segment rides this door
+                    // too (the failing page's own base — the WHICH-SITES pair).
+                    try {
+                        if (com.bolt.browser.util.TunnelBlock.active()) {
+                            String rr = com.bolt.browser.util.TunnelBlock.refusalsIn(30_000L);
+                            if (!rr.isEmpty()) {
+                                com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                                        "navfail site="
+                                                + com.bolt.browser.util.Fx.diagHost(orig)
+                                                + " blocked=" + rr + " window=30s");
+                            }
+                        }
                     } catch (Throwable ignored) {}
                     if (ht != null) ht.loadingNow = false;
                     cancelStallWatchdog("http error");
@@ -7239,7 +14603,7 @@ public class BrowserActivity extends AppCompatActivity {
                     if (uploadAuthLogged.add(dedupKey)) {
                         com.bolt.browser.util.Diag.log(BrowserActivity.this,
                                 "upload auth " + code + " " + method + " "
-                                        + (url == null ? "?" : url.substring(0, Math.min(110, url.length()))));
+                                        + com.bolt.browser.util.Fx.diagHost(url));
                     }
                     // the honest hint, once per host per app session —
                     // never more (API probes 401 all day on some sites)
@@ -7282,7 +14646,7 @@ public class BrowserActivity extends AppCompatActivity {
                     try {
                         com.bolt.browser.util.Diag.log(BrowserActivity.this,
                                 "ssl fail code=" + error.getPrimaryError()
-                                        + " orig=" + orig);
+                                        + " orig=" + com.bolt.browser.util.Fx.diagHost(orig));
                     } catch (Throwable ignored) {}
                     st.loadingNow = false;
                     cancelStallWatchdog("ssl error");
@@ -7290,8 +14654,18 @@ public class BrowserActivity extends AppCompatActivity {
                     if (st == activeTab()) updateBars();
                 } else {
                     try {
+                        // v1.4.37-beta24 (P6) — the base domain rides the
+                        // subframe line too (the diag law's shape — the
+                        // 18:05-18:06 field log carried 30+ bare
+                        // "ssl fail sub code=" lines from the adblock
+                        // test's dead-host probes and nothing named WHO;
+                        // with the tunnel those hosts refuse before any
+                        // TLS, so a remaining line is a REAL certificate
+                        // problem worth reading back)
                         com.bolt.browser.util.Diag.log(BrowserActivity.this,
-                                "ssl fail sub code=" + error.getPrimaryError());
+                                "ssl fail sub code=" + error.getPrimaryError()
+                                        + " host=" + com.bolt.browser.util.Fx.diagHost(
+                                                failUrl == null ? "" : failUrl));
                     } catch (Throwable ignored) {}
                 }
             } catch (Throwable ignored) {}
@@ -7417,6 +14791,31 @@ public class BrowserActivity extends AppCompatActivity {
 
     protected class BoltChrome extends WebChromeClient {
 
+        /**
+         * v1.4.37-beta19 (P4) — THE DEVTOOLS CONSOLE FEED (the maintainer's
+         * ask: "the proper console, network etc. interface that is
+         * available in desktop chrome"). Every page console call (log /
+         * warn / error — uncaught exceptions arrive as level-error rows
+         * from Chromium itself) lands in the bounded DevLog ring the
+         * DevTools Console tab reads. This is the MAIN client only — the
+         * popup consent children keep their console-silent law.
+         */
+        @Override
+        public boolean onConsoleMessage(android.webkit.ConsoleMessage cm) {
+            try {
+                if (cm == null) return super.onConsoleMessage(cm);
+                android.webkit.ConsoleMessage.MessageLevel ml = cm.messageLevel();
+                int lv = DevLog.LOG;
+                if (ml == android.webkit.ConsoleMessage.MessageLevel.WARNING) lv = DevLog.WARNING;
+                else if (ml == android.webkit.ConsoleMessage.MessageLevel.ERROR) lv = DevLog.ERROR;
+                else if (ml == android.webkit.ConsoleMessage.MessageLevel.DEBUG) lv = DevLog.DEBUG;
+                DevLog.console(lv, cm.message(),
+                        cm.sourceId() == null ? "" : cm.sourceId(),
+                        cm.lineNumber());
+            } catch (Throwable ignored) {}
+            return super.onConsoleMessage(cm);
+        }
+
         @Override
         public void onProgressChanged(WebView view, int newProgress) {
             super.onProgressChanged(view, newProgress);
@@ -7431,9 +14830,25 @@ public class BrowserActivity extends AppCompatActivity {
                 if (pt != null && pt == activeTab()) updateBars();
             } else {
                 vProgress.setVisibility(View.VISIBLE);
+                // WIP 6 P2 — the Volt skin hides the classic strip; the
+                // sparkline carries the load (spec §7.2: 0..100 -> 0f..1f)
+                if (com.bolt.browser.util.Volt.isVolt(BrowserActivity.this)) {
+                    vProgress.setVisibility(View.GONE);
+                    setCapsuleProgress(newProgress);
+                }
+                // v1.4.37-beta15 (P8) — THE LOAD-PATH DIET (the responsiveness
+                // round: "the browser feels a bit sluggish when loading
+                // sites"): the strip used to requestLayout() on EVERY progress
+                // tick — a full measure+layout of the root hierarchy in the
+                // middle of the page's own first layout passes, several times
+                // per load. The width now only re-commits when it actually
+                // moves by a pixel (the sub-pixel ticks ride through untouched)
                 int w = (int) (flRoot.getWidth() * newProgress / 100f);
-                vProgress.getLayoutParams().width = Math.max(Fx.dp(BrowserActivity.this, 6), w);
-                vProgress.requestLayout();
+                int want = Math.max(Fx.dp(BrowserActivity.this, 6), w);
+                if (vProgress.getLayoutParams().width != want) {
+                    vProgress.getLayoutParams().width = want;
+                    vProgress.requestLayout();
+                }
             }
         }
 
@@ -7525,9 +14940,8 @@ public class BrowserActivity extends AppCompatActivity {
             // v1.3.60: the runtime-added floating surfaces are swept too —
             // they attach to flRoot AFTER the customView, so Android paints
             // them ABOVE the video (the XML chrome is below it by addView
-            // order, but the quick panel and the fill chips are added later
+            // order, but the fill chips are added later
             // and would ride over fullscreen video)
-            try { hideQuickPanel(); } catch (Throwable ignored) {}
             try { hideOtpChip(); } catch (Throwable ignored) {}
             try { hidePwChip(); } catch (Throwable ignored) {}
             try { hideProfileChip(); } catch (Throwable ignored) {}
@@ -7600,6 +15014,20 @@ public class BrowserActivity extends AppCompatActivity {
                         + com.bolt.browser.util.Fx.hostOf(
                                 activeTab() == null ? "" : activeTab().url));
             } catch (Throwable ignored) {}
+            // v1.4.37-beta48 (FIX 2) — THE FS DARK STRIP (the brain's
+            // brief: "strip the root sheet on fs enter, restore on fs
+            // hide"): the custom-view fullscreen surface rides the page's
+            // root render tree, and the standing media counter never
+            // reached the top layer (the 12-18 field log: youtube
+            // fullscreen video INVERTED). The strip takes EVERY Bolt
+            // paint off the page (the sheets, the __bolt* classes, the
+            // sticky inline writes — darkFsStripJs, the strip-not-clear
+            // discipline: the page's own scheme untouched) so the video
+            // surface carries no inversion at all; the hide door
+            // (fsDarkRestore) re-lands the pair. Idempotent on a clean
+            // page; deduped per webview; a pending older strip restores
+            // first.
+            try { fsDarkStrip(); } catch (Throwable ignored) {}
             // v1.3.41: PiP eligibility flips with the video — auto-enter is
             // armed by params, not computed at gesture time, so it must be
             // live BEFORE the user swipes home
@@ -7863,6 +15291,50 @@ public class BrowserActivity extends AppCompatActivity {
         }
     };
 
+    /** v1.4.37-beta27 (P4) — THE POPUP-AD GATE (the Daily-Star round:
+     *  "still it could not block pop up ads in the daily star website").
+     *  TWO honest layers, consulted BEFORE any OAuth/ordinary
+     *  classification — an AD popup dies SILENTLY (no window, no tab, no
+     *  prompt; the ad never renders, exactly uBO's popup-blocker
+     *  behavior):
+     *  LAYER A — the $popup rules: the engine's own popup bucket matches
+     *  the popup's target URL, scoped by the OPENER host (uBO semantics;
+     *  EasyList carries a thousand+ of them — the popup-network family
+     *  the old parser skipped wholesale).
+     *  LAYER B — the ad-host verdict: a popup whose TARGET HOST the
+     *  tunnel itself would refuse is an ad tab — letting it open serves
+     *  the user a dead-connection error page in a visible child; killing
+     *  the window outright is strictly better.
+     *  Both layers honor the opener site's adblock prefs (noAds / site
+     *  adblock off) — the same gates every other block consults. */
+    private boolean popupAdBlocked(String url) {
+        try {
+            if (url == null || !(url.startsWith("http://")
+                    || url.startsWith("https://"))) return false;
+            String opener = popupOpenerUrl;
+            String openerHost = opener == null ? null : Fx.hostOf(opener);
+            String openerBase = openerHost == null ? "" : Fx.baseDomain(openerHost);
+            boolean siteOff = false;
+            if (!openerBase.isEmpty()) {
+                if (prefs.siteBool(openerBase, "noAds", false)) siteOff = true;
+                else if (prefs.siteAdblock(openerBase) == 0) siteOff = true;
+            }
+            if (!siteOff && !prefs.adblockEnabled()) siteOff = true;
+            if (!siteOff) {
+                java.util.List<String> extra = openerBase.isEmpty()
+                        ? null : prefs.siteFilters(openerBase);
+                if (com.bolt.browser.adblock.FilterEngine.get()
+                        .popupBlocked(url, openerHost, extra)) return true;
+                String targetHost = Fx.hostOf(url);
+                if (com.bolt.browser.util.TunnelBlock.wouldRefuse(
+                        this, targetHost, openerHost)) return true;
+            }
+            return false;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     /** the recognized-OAuth popup allow-shape: authorization/redirect
      *  chains ride the related child EVEN under the blocker. Three laws:
      *  (a) the OAuth URL SHAPE (Tab.isAuthRequestUrl / isAuthResponseUrl —
@@ -7931,9 +15403,47 @@ public class BrowserActivity extends AppCompatActivity {
     }
 
     /** the child WebView: minimal settings, opener identity, its own
-     *  client pair (the classifier + the close door). NEVER addJavascriptInterface. */
+     *  client pair (the classifier + the close door). NEVER addJavascriptInterface.
+     *  v1.4.37-beta41 (P1) — THE CHILD JOINS THE CONTEXT LAW (the leak's
+     *  LAST construction site): the child was a RAW new WebView(this) on
+     *  the NIGHT-SKINNED activity — a dark Bolt UI forced the popup
+     *  renderer night and a light-resolved popup site painted
+     *  dark-on-dark (the same corpse the beta40 base-swap law killed on
+     *  the main path; the popup door was never covered). The child now
+     *  rides the identical law: born over nightCfgContext(opener's
+     *  resolved scheme), the base swapped to the same (a WebView 158/159
+     *  re-read lands on it), and the ALGORITHMIC_DARKENING opt-out the
+     *  main path arms. The popup TARGET is unknown at construction — the
+     *  child is born on the OPENER's scheme and PopupChildClient's
+     *  first-nav door re-resolves the TARGET before first paint. */
     private WebView buildPopupChild(WebView opener) {
-        WebView w = new WebView(this);
+        boolean popSchemeDark = false;
+        try {
+            popSchemeDark = com.bolt.browser.core.Tab.resolvedSiteDark(this,
+                    opener != null ? opener.getUrl() : null);
+        } catch (Throwable ignored) {}
+        android.content.MutableContextWrapper wctx =
+                new android.content.MutableContextWrapper(
+                        com.bolt.browser.core.Tab.nightCfgContext(this, popSchemeDark));
+        WebView w = new WebView(wctx);
+        try { wctx.setBaseContext(
+                com.bolt.browser.core.Tab.nightCfgContext(this, popSchemeDark)); }
+        catch (Throwable ignored) {}
+        try {
+            if (com.bolt.browser.core.Tab.algDarkeningSupported()) {
+                androidx.webkit.WebSettingsCompat
+                        .setAlgorithmicDarkeningAllowed(w.getSettings(), false);
+            } else if (android.os.Build.VERSION.SDK_INT >= 29) {
+                w.getSettings().setForceDark(WebSettings.FORCE_DARK_OFF);
+            }
+        } catch (Throwable ignored) {}
+        try {
+            Diag.log(this, "webview= door=popup scheme="
+                    + (popSchemeDark ? "night" : "day")
+                    + " renderer=" + (popSchemeDark ? 1 : 0)
+                    + " algdark_supported="
+                    + (com.bolt.browser.core.Tab.algDarkeningSupported() ? 1 : 0));
+        } catch (Throwable ignored) {}
         try {
             WebSettings s = w.getSettings();
             s.setJavaScriptEnabled(true);
@@ -7963,6 +15473,29 @@ public class BrowserActivity extends AppCompatActivity {
             android.webkit.CookieManager cm = android.webkit.CookieManager.getInstance();
             cm.setAcceptCookie(true);
             cm.setAcceptThirdPartyCookies(w, true);
+        } catch (Throwable ignored) {}
+        // v1.4.37-beta39 (P8) — THE DOWNLOAD POPUP (the field's "download
+        // popups blocked with ad popups" corpse, the child's own half): a
+        // popup whose target is a FILE fires the child's onDownloadStart —
+        // and the child had NO download listener, so the download died
+        // silently behind the classified/retired child (the "download
+        // popup" class NEVER reached the engine). THE LAW: the child routes
+        // its downloads into the browser's OWN download listener (the
+        // prewarm-consumed mark + the dl offer line + the ask router —
+        // the same door every download rides), the child retires (its job
+        // was the one hand-off), and the classification diag names
+        // kind=download — the download popup is ALLOWED by design,
+        // distinguished from an ad popup the moment the truth arrives.
+        try {
+            w.setDownloadListener((url, ua, cd, mime, len) -> {
+                try {
+                    Diag.log(BrowserActivity.this, "popup kind=download");
+                } catch (Throwable ignored) {}
+                try {
+                    downloadListener.onDownloadStart(url, ua, cd, mime, len);
+                } catch (Throwable ignored) {}
+                try { closePopupChild(); } catch (Throwable ignored) {}
+            });
         } catch (Throwable ignored) {}
         w.setWebViewClient(new PopupChildClient());
         w.setWebChromeClient(new PopupChildChrome());
@@ -8046,8 +15579,67 @@ public class BrowserActivity extends AppCompatActivity {
                 return true;
             }
             if (url.startsWith("about:")) return false;
+            // v1.4.37-beta41 (P1) — THE TARGET RE-RESOLVE (the popup's own
+            // applyWebDark door): the child was born on the OPENER's scheme
+            // (the popup target is unknown at construction); a cross-scheme
+            // popup (light opener -> dark site, or the reverse) swaps the
+            // wrapper base to the TARGET's resolved scheme BEFORE the load
+            // paints — the main path's construction law, applied at the
+            // only door that ever sees the target. Quiet by design: the swap
+            // and its webview= line fire only on a real scheme hop (the
+            // 158/159 re-read lands on the TARGET's scheme, never raw).
+            try {
+                boolean pcd = com.bolt.browser.core.Tab.resolvedSiteDark(
+                        BrowserActivity.this, url);
+                android.content.Context pcc = v.getContext();
+                if (pcc instanceof android.content.MutableContextWrapper) {
+                    android.content.Context pcb =
+                            ((android.content.MutableContextWrapper) pcc).getBaseContext();
+                    boolean curNight = (pcb.getResources().getConfiguration().uiMode
+                            & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                            == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+                    if (curNight != pcd) {
+                        ((android.content.MutableContextWrapper) pcc).setBaseContext(
+                                com.bolt.browser.core.Tab.nightCfgContext(
+                                        BrowserActivity.this, pcd));
+                        try {
+                            Diag.log(BrowserActivity.this,
+                                    "webview= door=popup-resolve scheme="
+                                            + (pcd ? "night" : "day")
+                                            + " renderer=" + (pcd ? 1 : 0));
+                        } catch (Throwable ignored) {}
+                    }
+                }
+            } catch (Throwable ignored) {}
+            // v1.4.37-beta27 (P4) — THE POPUP-AD GATE rides BEFORE every
+            // classification: an AD popup (a $popup-rule hit or a
+            // target host the tunnel would refuse) dies SILENTLY here —
+            // before the OAuth classifier can show it, before the
+            // ordinary-popup prompt can ask about it. The Daily-Star
+            // corpse: same-base and ad-network popups rode the visible
+            // child / newtab paths because the blocker only ever asked
+            // "is this OAuth?" — nobody ever asked "is this an AD?".
+            if (popupAdBlocked(url)) {
+                try {
+                    Diag.log(BrowserActivity.this, "popup kind=ad"
+                            + " gate=1 host=" + Fx.diagHost(url));
+                } catch (Throwable ignored) {}
+                try {
+                    com.bolt.browser.util.VoltStats.noteBlocked(
+                            BrowserActivity.this);
+                } catch (Throwable ignored) {}
+                closePopupChild();
+                return true;
+            }
             // the classification point (the popup's first real navigation)
             if (isPopupOAuthUrl(popupOpenerUrl, url)) {
+                // v1.4.37-beta39 (P8) — THE KIND LINE: the OAuth class
+                // names itself here (kind=ad names itself at the ad gate,
+                // kind=ask at the ordinary prompt, kind=download at the
+                // child's own download door — one read of which class a
+                // popup fell into)
+                try { Diag.log(BrowserActivity.this, "popup kind=oauth"); }
+                catch (Throwable ignored) {}
                 // v1.4.30 — THE SAME-SITE POPUP DESTINATION: a user who
                 // prefers TABS sends the classified popup into a new tab
                 // at the FIRST classified navigation (openNewTab — the
@@ -8085,6 +15677,8 @@ public class BrowserActivity extends AppCompatActivity {
                 // an ordinary popup under the blocker: the child was never
                 // visible — tear it down and keep the v1.4.28 prompt UX
                 String pu = url;
+                try { Diag.log(BrowserActivity.this, "popup kind=ask"); }
+                catch (Throwable ignored) {}
                 closePopupChild();
                 promptOrdinaryPopup(pu);
                 return true;
@@ -8102,6 +15696,21 @@ public class BrowserActivity extends AppCompatActivity {
             try {
                 if (popupChild != v) return;
                 if (url != null && !url.startsWith("about:")) {
+                    // v1.4.37-beta27 (P4) — the belt-and-braces popup-ad
+                    // leg: a navigation that skipped the override hook
+                    // still faces the ad gate before the child shows
+                    if (!popupChildVisible && popupAdBlocked(url)) {
+                        try {
+                            Diag.log(BrowserActivity.this, "popup ad blocked host="
+                                    + Fx.diagHost(url));
+                        } catch (Throwable ignored) {}
+                        try {
+                            com.bolt.browser.util.VoltStats.noteBlocked(
+                                    BrowserActivity.this);
+                        } catch (Throwable ignored) {}
+                        closePopupChild();
+                        return;
+                    }
                     popupNavigated = true;
                     ui.removeCallbacks(popupTimeoutR);
                 }
@@ -8175,13 +15784,31 @@ public class BrowserActivity extends AppCompatActivity {
                 else if (prefs.siteAdblock(pageHost) == 0) return null;
                 if (FilterEngine.get().blocked(url, pageHost,
                         FilterEngine.Type.OTHER, null)) {
-                    return emptyChildResponse();
+                    // v1.4.37-beta24 (P1) — THE TUNNEL DEFER LAW rides the
+                    // child's network pass too: a host-root-stable block
+                    // lets the tunnel's refused CONNECT fail the request
+                    // (the honest connection-level signal). The child's
+                    // own page host scopes it — the same approximation the
+                    // tunnel itself uses for the foreground tab.
+                    String reqHost;
+                    try { reqHost = u.getHost(); } catch (Throwable t) { reqHost = null; }
+                    if (reqHost != null && com.bolt.browser.util.TunnelBlock
+                            .wouldRefuse(BrowserActivity.this, reqHost, pageHost)) {
+                        return null;   // the tunnel's refusal is the block
+                    }
+                    // WIP 6 P5 — the child's network-pass vetoes count too
+                    com.bolt.browser.util.VoltStats.noteBlocked(BrowserActivity.this);
+                    // v1.4.37-beta19 (P3) — the failed-request law rides
+                    // the child's veto too (the empty stub is dead)
+                    return FilterEngine.blockedResponse();
                 }
             } catch (Throwable ignored) {}
             return null;
         }
 
         private WebResourceResponse emptyChildResponse() {
+            // v1.4.37-beta19 (P3): retired from the block path — kept only
+            // as the historical shape (the failed-request law owns vetoes)
             return new WebResourceResponse("text/plain", "utf-8",
                     new ByteArrayInputStream(new byte[0]));
         }
@@ -8277,16 +15904,20 @@ public class BrowserActivity extends AppCompatActivity {
         if (pu == null || pu.equals("about:blank")) return;
         try {
             final String base = Fx.hostOf(activeTab().url);   // v1.4.36 — the exact-host key (popupAllow is a per-host setting)
-            new AlertDialog.Builder(BrowserActivity.this)
-                    .setTitle(R.string.popup_title)
-                    .setMessage(getString(R.string.popup_msg, pu.length() > 80 ? pu.substring(0, 80) + "…" : pu))
-                    .setPositiveButton(R.string.allow, (d, w) -> openNewTab(pu))
-                    .setNeutralButton(R.string.always_allow, (d, w) -> {
-                        prefs.setSite(base, "popupAllow", true);
-                        openNewTab(pu);
-                    })
-                    .setNegativeButton(R.string.block, null)
-                    .show();
+            // v1.4.37-beta8 (P6): the stock popup ask -> the ZEN choice
+            // sheet (the URL rides the title; always-allow names the host)
+            com.bolt.browser.util.Ui.choiceSheet(BrowserActivity.this,
+                    getString(R.string.popup_title) + "\n"
+                            + (pu.length() > 80 ? pu.substring(0, 80) + "…" : pu),
+                    new String[]{getString(R.string.allow),
+                            getString(R.string.always_allow) + " · " + base,
+                            getString(R.string.block)}, -1, w -> {
+                        if (w == 0) openNewTab(pu);
+                        else if (w == 1) {
+                            prefs.setSite(base, "popupAllow", true);
+                            openNewTab(pu);
+                        }
+                    });
         } catch (Throwable ignored) {}
     }
 
@@ -8382,7 +16013,27 @@ public class BrowserActivity extends AppCompatActivity {
     /** v1.3.86 — bridge target for the FrameHooks a[download] click capture.
      *  Synthetic element.click() downloads (zai's export flow) dispatch
      *  through capture listeners, so the href→name pair lands here before
-     *  the WebView fires onDownloadStart for the same URL. */
+     *  the WebView fires onDownloadStart for the same URL.
+     *  v1.4.37-beta35 (P1) — THE CLICK-PREWARM LAW (the field: "send
+     *  anywhere still fails to download received files" — beta34's
+     *  onDownloadStart prewarm still lost the race on the device). THE
+     *  REASONED WINDOW: the one-time link's killer is the page's own
+     *  completeDownload timer (~100 ms after the CLICK) — but Bolt only
+     *  STARTED fetching at onDownloadStart, which fires AFTER the
+     *  response's headers arrive (a full network RTT past the click,
+     *  routinely 150-400 ms on mobile) — the retirement wins BEFORE the
+     *  WebView ever hands the URL over, the engine's own fetch then hits
+     *  the dead link, 404. THE LAW: the SAME click capture that names the
+     *  file also STARTS THE TRANSFER — a[download] http(s) offers on the
+     *  ask-route prewarm at the CLICK (0-15 ms later, before the page's
+     *  own timer can retire anything), and the onDownloadStart prewarm
+     *  DEDUPES onto the live item (the engine's same-URL law). A
+     *  no-listener fallback covers the other half: when the page's
+     *  retirement kills the WebView's own request before the download
+     *  listener ever fires (no dialog, nothing — the silent corpse), the
+     *  click's pending entry offers the dialog itself ~1.2 s later — the
+     *  prewarm transfer has been running the whole time, the confirm
+     *  adopts it. */
     @JavascriptInterface
     public void noteDownloadAnchor(final String href, final String name) {
         try {
@@ -8394,7 +16045,71 @@ public class BrowserActivity extends AppCompatActivity {
                 dlAnchorNames.put(href, n);
             }
             com.bolt.browser.util.Diag.log(getApplicationContext(), "dl anchor " + n);
+            // v1.4.37-beta35 (P1): the click itself arms the prewarm (the
+            // transfer starts inside the one-time window, not a network
+            // round-trip after it). Only http(s) offers on the ask-route.
+            if (href.startsWith("http")
+                    && DownloadEngine.dlDialogRoute(prefs.downloadAsk(), href)) {
+                ui.post(() -> clickPrewarm(href, n));
+            }
         } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta35 (P1) — the click-prewarm half (main thread): start the
+     *  engine's fetch NOW and arm the no-listener fallback door. */
+    protected void clickPrewarm(final String url, final String name) {
+        try {
+            Tab t = activeTab();
+            String wua = null;
+            try {
+                if (t != null && t.web != null)
+                    wua = t.web.getSettings().getUserAgentString();
+            } catch (Throwable ignored) {}
+            String pageUrl = t == null ? "" : t.url;
+            String pref = pageUrl != null && pageUrl.startsWith("http") ? pageUrl : "";
+            long id = DownloadEngine.get(BrowserActivity.this)
+                    .prewarm(url, name, null, wua, pref);
+            if (id <= 0) return;
+            final String fua = wua;
+            com.bolt.browser.util.Diag.log(this, "dl click-prewarm id=" + id
+                    + " " + com.bolt.browser.util.Fx.diagHost(url));
+            // THE NO-LISTENER FALLBACK: if onDownloadStart never names this
+            // URL within ~1.2 s (the page retired the link before the
+            // WebView's own request got headers — the old silent corpse),
+            // the click's own offer dialog takes the case; the transfer
+            // has been flowing the whole time and the confirm adopts it.
+            ui.postDelayed(() -> {
+                try {
+                    if (!downloadListenerConsumed(url)) {
+                        com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                                "dl click-offer " + com.bolt.browser.util.Fx.diagHost(url));
+                        showDownloadDialog(url, fua, null, null, -1L, name, id);
+                    }
+                } catch (Throwable ignored) {}
+            }, 1200L);
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta35 (P1) — URLs the downloadListener has already handled
+     *  this session (the click-prewarm's no-listener fallback consults it:
+     *  a URL the listener took over never needs the click's own offer).
+     *  Bounded LRU like dlAnchorNames. */
+    protected final java.util.LinkedHashMap<String, Boolean> dlListenerSeen =
+            new java.util.LinkedHashMap<String, Boolean>() {
+                @Override
+                protected boolean removeEldestEntry(
+                        java.util.Map.Entry<String, Boolean> eldest) {
+                    return size() > 12;
+                }
+            };
+
+    /** true when onDownloadStart has fired for this URL since the click
+     *  capture (the fallback door's guard). */
+    protected boolean downloadListenerConsumed(String url) {
+        if (url == null || url.isEmpty()) return true;
+        synchronized (dlListenerSeen) {
+            return dlListenerSeen.containsKey(url);
+        }
     }
 
     /** the remembered a[download] name for this download URL, or null.
@@ -8435,12 +16150,27 @@ public class BrowserActivity extends AppCompatActivity {
         @Override
         public void onDownloadStart(final String url, String userAgent, String contentDisposition,
                 String mimetype, long contentLength) {
+            // v1.4.37-beta35 (P1) — the click-prewarm's consumed mark: this
+            // listener owning the URL retires the click's fallback offer.
+            try {
+                if (url != null && url.startsWith("http")) {
+                    synchronized (dlListenerSeen) {
+                        dlListenerSeen.remove(url);
+                        dlListenerSeen.put(url, true);
+                    }
+                }
+            } catch (Throwable ignored) {}
             // v1.3.57 — field evidence: which URL/mime actually reached the
-            // listener (the next "download fails" report must show this line;
-            // truncated — data: URLs can be huge)
+            // listener (the next "download fails" report must show this line).
+            // v1.4.37-beta3 (P9) — THE NO-SECRET-DIAG SWEEP: the truncated
+            // raw URL rode a private LMS address verbatim into the diag log
+            // (the field leak); the safe form names the BASE DOMAIN + a
+            // short path hash — two paths of one host stay tellable-apart
+            // without naming either.
             try {
                 com.bolt.browser.util.Diag.log(BrowserActivity.this, "dl offer " +
-                        (url == null ? "" : url.substring(0, Math.min(100, url.length()))));
+                        com.bolt.browser.util.Fx.diagHost(url)
+                        + " mime=" + (mimetype == null ? "-" : mimetype));
             } catch (Throwable ignored) {}
             // data: downloads (some pages hand these to the listener directly)
             if (url != null && url.startsWith("data:")) {
@@ -8507,12 +16237,50 @@ public class BrowserActivity extends AppCompatActivity {
             // pair is armed synchronously, so a save racing the posted
             // goBack still persists the real page)
             repairDownloadPage(url);
+            // v1.4.37-beta34 (P1) — THE PREWARM LAW: root-caused against the
+            // live send-anywhere bundle — the page retires the one-time
+            // download link ~100 ms after the anchor click (its own
+            // completeDownload fires then), so a browser that only STARTS
+            // fetching after the user answers the ask-dialog (seconds)
+            // hits a dead link every time ("failed download arises every
+            // time I am receiving a file" — sending works because the
+            // page's own XHR uploads ride no dialog). THE FIX: on the ASK
+            // route the engine opens the connection NOW and streams into
+            // the .part while the dialog is open; the confirm adopts the
+            // running item, a cancel/outside-tap cancels it. The Direct
+            // route enqueues immediately as before.
+            long pwid = -1;
+            if (url != null && url.startsWith("http")
+                    && DownloadEngine.dlDialogRoute(prefs.downloadAsk(), url)) {
+                try {
+                    String pwName = downloadAnchorName(url);
+                    if (pwName == null) {
+                        pwName = DownloadEngine.humanName(url,
+                                android.webkit.URLUtil.guessFileName(url, contentDisposition, mimetype));
+                    }
+                    String wua = userAgent;
+                    try {
+                        if ((wua == null || wua.isEmpty()) && activeTab() != null
+                                && activeTab().web != null)
+                            wua = activeTab().web.getSettings().getUserAgentString();
+                    } catch (Throwable ignored) {}
+                    String pageUrl = activeTab() == null ? "" : activeTab().url;
+                    String pref = pageUrl != null && pageUrl.startsWith("http") ? pageUrl : "";
+                    pwid = DownloadEngine.get(BrowserActivity.this).prewarm(url, pwName, mimetype, wua, pref);
+                    try {
+                        com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                                "dl prewarm id=" + pwid + " " + Fx.diagHost(url));
+                    } catch (Throwable ignored) {}
+                } catch (Throwable ignored) {}
+            }
+            final long prewarmId = pwid;
             // v1.4.20 — the ask-every-time router: Direct skips the
             // confirm and enqueues with the honest guessed name (the
             // engine refines mime/extension on the response anyway);
             // Ask (the default) keeps the rename + destination dialog
             if (DownloadEngine.dlDialogRoute(prefs.downloadAsk(), url)) {
-                showDownloadDialog(url, userAgent, contentDisposition, mimetype, contentLength);
+                showDownloadDialog(url, userAgent, contentDisposition, mimetype, contentLength,
+                        null, prewarmId);
             } else {
                 enqueueDownload(url, userAgent,
                         DownloadEngine.humanName(url,
@@ -8623,9 +16391,23 @@ public class BrowserActivity extends AppCompatActivity {
     /** v1.4.20 — the full form: nameHint is the honest name a rescue
      *  already chose (the blob chain's anchor/download attribute — the
      *  data: URL it hands over would otherwise guess garbage); the info
-     *  line names the SAVED BYTES for data: offers instead of a host. */
+     *  line names the SAVED BYTES for data: offers instead of a host.
+     *  v1.4.37-beta34 (P1) — prewarmId: THE PREWARM LAW's dialog half —
+     *  the engine has ALREADY been fetching this URL into its .part since
+     *  onDownloadStart (the one-time-link window law); the confirm ADOPTS
+     *  the running item (adoptPrewarm renames it, the transfer never
+     *  restarts), and every dismissal (cancel, outside-tap) CANCELS it
+     *  (a prewarm left running after a refusal would keep a dead link's
+     *  bytes for no user — removeItem deletes the part). -1 = the plain
+     *  pre-beta34 path (no live prewarm — data:/blob: offers and the
+     *  prewarm-refused shapes). */
     protected void showDownloadDialog(final String url, final String ua, String cd,
             final String mime, long len, final String nameHint) {
+        showDownloadDialog(url, ua, cd, mime, len, nameHint, -1L);
+    }
+
+    protected void showDownloadDialog(final String url, final String ua, String cd,
+            final String mime, long len, final String nameHint, final long prewarmId) {
         int dim = Fx.dim(this);
         int txt = Fx.txt(this);
         // v1.3.86 — the REAL filename, in order of trust: (1) the anchor's
@@ -8684,7 +16466,7 @@ public class BrowserActivity extends AppCompatActivity {
         dlDestLabel = new TextView(this);
         dlDestLabel.setTextColor(Fx.accentText(this));
         dlDestLabel.setTextSize(14);
-        dlDestLabel.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        dlDestLabel.setTypeface(com.bolt.browser.util.Ui.bold());
         dlDestLabel.setSingleLine(true);
         dlDestLabel.setPadding(Fx.dp(this, 8), 0, Fx.dp(this, 8), 0);
         String cur = prefs.downloadDir();
@@ -8709,18 +16491,56 @@ public class BrowserActivity extends AppCompatActivity {
         });
         wrap.addView(dest, new LinearLayout.LayoutParams(-1, -2));
 
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.download_file)
-                .setView(wrap)
-                .setPositiveButton(R.string.download, (d, w) -> {
+        // v1.4.37-beta8 (P6): the stock download form -> the ZEN form sheet
+        // (every dismissal path — Download, outside-tap, cancel — clears the
+        // live destination label through the sheet's dismiss listener)
+        android.app.Dialog dlSheet = com.bolt.browser.util.Ui.showFormSheet(this,
+                getString(R.string.download_file),
+                java.util.Collections.singletonList(wrap), getString(R.string.download), () -> {
                     String name = etName.getText().toString().trim();
                     if (name.isEmpty()) name = guessed;
+                    // v1.4.37-beta34 (P1) — THE PREWARM ADOPT: the transfer
+                    // started at onDownloadStart and has been flowing while
+                    // this dialog was open; the confirm renames the RUNNING
+                    // item instead of enqueuing a second fetch against a
+                    // link the page already retired. An adoption miss (the
+                    // prewarm failed even inside the window, or none was
+                    // armed) falls back to the ordinary enqueue.
+                    if (prewarmId > 0) {
+                        try {
+                            boolean adopted = DownloadEngine.get(BrowserActivity.this)
+                                    .adoptPrewarm(prewarmId, name);
+                            com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                                    (adopted ? "dl prewarm-adopt id=" : "dl prewarm-miss id=")
+                                            + prewarmId);
+                            if (adopted) {
+                                ensureDlShelfListener();
+                                Fx.toast(BrowserActivity.this,
+                                        getString(R.string.download_started) + ": " + name);
+                                return true;
+                            }
+                        } catch (Throwable ignored) {}
+                    }
                     enqueueDownload(url, ua, name, mime);
-                    dlDestLabel = null;
-                })
-                .setNegativeButton(R.string.cancel, (d, w) -> dlDestLabel = null)
-                .setOnCancelListener(d -> dlDestLabel = null)
-                .show();
+                    return true;
+                });
+        dlSheet.setOnDismissListener(d -> {
+            dlDestLabel = null;
+            // v1.4.37-beta34 (P1) — THE PREWARM DROP: the sheet closed
+            // WITHOUT the confirm leg (outside-tap / back / cancel): the
+            // prewarm transfer dies here (a refusal must never keep a
+            // one-time link's bytes). The confirm leg itself clears the
+            // prewarming flag first, so an adopted item survives this.
+            if (prewarmId > 0) {
+                try {
+                    if (DownloadEngine.get(BrowserActivity.this).isPrewarm(prewarmId)) {
+                        DownloadEngine.get(BrowserActivity.this).cancel(prewarmId);
+                        com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                                "dl prewarm-drop id=" + prewarmId);
+                    }
+                } catch (Throwable ignored) {}
+            }
+        });
     }
 
     /** SAF folder picker for downloads */
@@ -8894,10 +16714,11 @@ public class BrowserActivity extends AppCompatActivity {
                 final String fcode = code;
                 final UserscriptEngine.Script s = UserscriptEngine.parse(code,
                         "script_" + System.currentTimeMillis() + ".user.js");
-                ui.post(() -> new AlertDialog.Builder(BrowserActivity.this)
-                        .setTitle(R.string.install_script)
-                        .setMessage(s.name + "\n\nRuns on: " + TextUtils.join(", ", s.matches))
-                        .setPositiveButton(R.string.add, (d, w) -> {
+                // v1.4.37-beta8 (P6): the stock install ask -> the notice sheet
+                ui.post(() -> com.bolt.browser.util.Ui.noticeSheet(BrowserActivity.this,
+                        getString(R.string.install_script),
+                        s.name + "\n\nRuns on: " + TextUtils.join(", ", s.matches),
+                        getString(R.string.add), () -> {
                             java.io.File f = new java.io.File(prefs.scriptsDir(), s.file);
                             Fx.writeText(f, fcode);
                             Fx.toast(BrowserActivity.this, getString(R.string.script_installed));
@@ -8906,9 +16727,7 @@ public class BrowserActivity extends AppCompatActivity {
                                     && UserscriptEngine.matches(s, t.url)) {
                                 t.web.reload(); // script applies to the page we came from
                             }
-                        })
-                        .setNegativeButton(R.string.cancel, null)
-                        .show());
+                        }));
             } catch (Throwable e) {
                 ui.post(() -> Fx.toast(BrowserActivity.this, "Install failed"));
             }
@@ -8917,43 +16736,277 @@ public class BrowserActivity extends AppCompatActivity {
 
     // ------------------------------------------------------------ long-press context menu
 
+    // v1.4.37-beta3 (P4) — the long-press's finger position (view px) —
+    // the coordinates door's input (the sync hit-test on this OEM WebView
+    // comes back UNKNOWN for wrapped/redirect anchors, so the page itself
+    // must name the element under the finger).
+    protected float lpDownX, lpDownY;
+    protected boolean lpHasTouch;
+
     protected boolean handleLongPress(WebView w) {
         try {
             android.webkit.WebView.HitTestResult hr = w.getHitTestResult();
-            if (hr == null) return false;
-            int type = hr.getType();
-            final String extra = hr.getExtra();
-            if (extra == null) return false;
-            boolean isHttp = extra.startsWith("http");
-            boolean isData = extra.startsWith("data:");
-            boolean isBlob = extra.startsWith("blob:");
-            boolean isImage = type == android.webkit.WebView.HitTestResult.IMAGE_TYPE
-                    || type == android.webkit.WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE;
-            if (isImage) {
-                if (!isHttp && !isData && !isBlob) return false;
-            } else if (type == android.webkit.WebView.HitTestResult.SRC_ANCHOR_TYPE) {
-                if (!isHttp) return false;
-            } else {
-                return false; // plain text / unknown -> default selection behaviour
+            int type = hr == null ? 0 : hr.getType();
+            final String extra = hr == null ? null : hr.getExtra();
+            // v1.4.37-beta2 (P8) — THE HIT-TEST GATE (PURE): the sheet row
+            // set rides the decision table, and the RESOLVED url (the async
+            // requestFocusNodeHref answer) overrides the synchronous extra
+            // for every action.
+            int hit = com.bolt.browser.util.HitTestGate.decide(type, extra);
+            // v1.4.37-beta3 (P4) — THE RESOLVER ORDERING FIX: BOTH resolvers
+            // are built for EVERY long-press, BEFORE any exit — the beta2
+            // corpse had the async requestFocusNodeHref leg unreachable
+            // behind the gate's NONE return (a wrapped/redirect anchor
+            // never reached it; the sheet opened NOTHING on Google results).
+            final java.util.concurrent.atomic.AtomicReference<String> link =
+                    new java.util.concurrent.atomic.AtomicReference<>(
+                            (hit == com.bolt.browser.util.HitTestGate.IMAGE
+                                    && extra != null && extra.startsWith("http"))
+                                    ? extra : extra);
+            // THE SECONDARY: the async href answer (url/title/src) — the
+            // WebView replies on this message's target as soon as the
+            // focused node's real anchor is known.
+            try {
+                android.os.Message msg = android.os.Message.obtain(new android.os.Handler(
+                        android.os.Looper.getMainLooper()) {
+                    @Override public void handleMessage(android.os.Message m) {
+                        try {
+                            String u = m.getData() == null ? null
+                                    : m.getData().getString("url");
+                            if (com.bolt.browser.util.HitTestGate.isResolvable(u)) {
+                                link.set(u);
+                            }
+                        } catch (Throwable ignored) {}
+                    }
+                });
+                w.requestFocusNodeHref(msg);
+            } catch (Throwable ignored) {}
+            // THE ANCHOR-FIRST ORDER (v1.4.37-beta4 P4): the sync LINK hit
+            // is already an anchor — the sheet opens outright. EVERY OTHER
+            // class (the IMAGE class included — the field's corpse: the
+            // OEM hit-test reports the thumbnail image beside/over the
+            // link while the LINK sits under the finger) goes through the
+            // coordinates probe FIRST; the image door fires only when no
+            // anchor exists at the point.
+            if (hit == com.bolt.browser.util.HitTestGate.LINK) {
+                try {
+                    com.bolt.browser.util.Diag.log(this, "longpress type=" + type
+                            + " resolved=1 door=sheet src=sync prio=anchor"
+                            + " hrefhost=" + com.bolt.browser.util.Fx
+                                    .diagHost(extra == null ? "" : extra));
+                } catch (Throwable ignored) {}
+                statAdd("lpSheet", 1);   // v1.4.37-beta4 (P10)
+                showLinkSheet(w, link, extra, null);
+                return true;
             }
+            // THE PRIMARY: resolve the anchor by TOUCH COORDINATES in the
+            // page itself — elementFromPoint(x,y) + the composed
+            // closest('a') walk (shadow-DOM aware), the scale computed
+            // in-page (visualViewport.scale). The probe answers for
+            // redirect-wrapped, js-click and OEM-hit-test-blind anchors —
+            // and it now outranks the sync image hit (the door=image
+            // return that used to sit here is the corpse).
+            final boolean imageHit = hit == com.bolt.browser.util.HitTestGate.IMAGE;
+            try {
+                if (lpHasTouch) {
+                    float scale = 1f;
+                    try { scale = w.getScale(); } catch (Throwable ignored) {}
+                    String js = com.bolt.browser.util.AnchorResolve.probeJs(
+                            lpDownX, lpDownY, scale);
+                    w.evaluateJavascript(js, value -> {
+                        try {
+                            String href = parseAnchorProbe(value, "h");
+                            String img = parseAnchorProbe(value, "i");
+                            boolean imgOk = img != null
+                                    && com.bolt.browser.util.HitTestGate
+                                            .isResolvable(img);
+                            if (com.bolt.browser.util.HitTestGate.isResolvable(href)) {
+                                final java.util.concurrent.atomic.AtomicReference<
+                                        String> link2 =
+                                        new java.util.concurrent.atomic.AtomicReference<>(href);
+                                try {
+                                    com.bolt.browser.util.Diag.log(this,
+                                            "longpress type=" + type
+                                                    + " resolved=1 door=sheet src=coords"
+                                                    + " prio=anchor hrefhost="
+                                                    + com.bolt.browser.util.Fx
+                                                            .diagHost(href));
+                                } catch (Throwable ignored) {}
+                                statAdd("lpSheet", 1);   // v1.4.37-beta4 (P10)
+                                // v1.4.37-beta32 (P6) — the probe's dark-fix
+                                // selector rides the sheet (the element dark
+                                // row's input; see showLinkSheet's darkSel)
+                                showLinkSheet(w, link2, href, null,
+                                        parseAnchorProbe(value, "s"));
+                            } else if (imageHit && extra != null
+                                    && !extra.trim().isEmpty()) {
+                                // the sync IMAGE hit survives ONLY when the
+                                // probe found no anchor at the point — a
+                                // pure image keeps its menu (the small
+                                // image radius)
+                                try {
+                                    com.bolt.browser.util.Diag.log(this,
+                                            "longpress type=" + type
+                                                    + " resolved=1 door=image src=sync"
+                                                    + " prio=image");
+                                } catch (Throwable ignored) {}
+                                statAdd("lpImage", 1);   // v1.4.37-beta4 (P10)
+                                showLinkSheet(w, link, null, extra);
+                            } else if (imgOk) {
+                                final java.util.concurrent.atomic.AtomicReference<
+                                        String> link3 =
+                                        new java.util.concurrent.atomic.AtomicReference<>(href);
+                                try {
+                                    com.bolt.browser.util.Diag.log(this,
+                                            "longpress type=" + type
+                                                    + " resolved=1 door=image src=coords"
+                                                    + " prio=image");
+                                } catch (Throwable ignored) {}
+                                statAdd("lpImage", 1);   // v1.4.37-beta4 (P10)
+                                showLinkSheet(w, link3, null, img);
+                            } else {
+                                // v1.4.37-beta32 (P6) — THE ELEMENT DARK
+                                // PICKER door (the field's ask: "when I
+                                // hold an element I don't see the option
+                                // to manually change its dark mode").
+                                // THE CORPSE: the door=selection class
+                                // (no anchor, no image) resolved NOTHING —
+                                // a logo, a card, a banner wrapper
+                                // long-pressed and the browser just sat
+                                // there. THE LAW: an element under the
+                                // finger whose OWN text is empty (< 4
+                                // chars — nothing for a text selection
+                                // to start on anyway) opens the DARK
+                                // PICKER sheet when dark is ON for the
+                                // host: Invert in dark / Keep original /
+                                // Hide in dark — the same +/x directives
+                                // the site sheet's Dark-fixes editor
+                                // takes, applied LIVE (no reload). A
+                                // text-bearing element keeps the native
+                                // selection path untouched.
+                                String psel = parseAnchorProbe(value, "s");
+                                String ptw = parseAnchorProbe(value, "t");
+                                int tw = 0;
+                                try { tw = ptw == null ? 0 : Integer.parseInt(ptw.trim()); }
+                                catch (Throwable ignored) {}
+                                String dHost = Fx.hostOf(activeTab().url == null ? "" : activeTab().url);
+                                if (psel != null && !psel.trim().isEmpty()
+                                        && tw < 4 && !dHost.isEmpty()
+                                        && siteDarkNow(dHost)) {
+                                    try {
+                                        com.bolt.browser.util.Diag.log(this,
+                                                "longpress type=" + type
+                                                        + " resolved=1 door=darkpick"
+                                                        + " sel=" + com.bolt.browser.util.Fx
+                                                                .diagHost(psel));
+                                    } catch (Throwable ignored) {}
+                                    statAdd("lpDarkPick", 1);
+                                    showElementDarkSheet(w, dHost, psel.trim());
+                                } else {
+                                    try {
+                                        com.bolt.browser.util.Diag.log(this,
+                                                "longpress type=" + type
+                                                        + " resolved=0 door=selection"
+                                                        + " reason=no-anchor");
+                                    } catch (Throwable ignored) {}
+                                    statAdd("lpSelection", 1);   // v1.4.37-beta4 (P10)
+                                }
+                            }
+                        } catch (Throwable ignored) {}
+                    });
+                    // an image-ish press is consumed (no text selection can
+                    // start on it); the UNKNOWN class stays false so the
+                    // plain text path lives — a probe-answered anchor opens
+                    // the sheet on top (the beta3 shape)
+                    return imageHit;
+                }
+            } catch (Throwable ignored) {}
+            if (imageHit) {
+                // no coords leg available (no touch position) — the sync
+                // image menu is the honest fallback
+                try {
+                    com.bolt.browser.util.Diag.log(this, "longpress type=" + type
+                            + " resolved=1 door=image src=sync prio=image");
+                } catch (Throwable ignored) {}
+                showLinkSheet(w, link, null, extra);
+                return true;
+            }
+            try {
+                com.bolt.browser.util.Diag.log(this, "longpress type=" + type
+                        + " resolved=0 door=selection pending=coords");
+            } catch (Throwable ignored) {}
+            return false;
+        } catch (Throwable e) {
+            return false;
+        }
+    }
+
+    /** v1.4.37-beta3 (P4) — the anchor probe's reply parser: the JS
+     *  returns a JSON.stringify'd {h,i} pair (evaluateJavascript wraps it
+     *  in outer quotes); a null/blank reply is the no-anchor answer. */
+    protected String parseAnchorProbe(String value, String key) {
+        try {
+            if (value == null) return null;
+            String s = value.trim();
+            if (s.equals("null") || s.isEmpty()) return null;
+            if (s.startsWith("\"") && s.endsWith("\"")) {
+                s = s.substring(1, s.length() - 1)
+                        .replace("\\\"", "\"").replace("\\\\", "\\");
+            }
+            if (s.isEmpty()) return null;
+            JSONObject o = new JSONObject(s);
+            String v = o.optString(key, null);
+            return v == null || v.trim().isEmpty() ? null : v;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /**
+     * v1.4.37-beta2 (P8) — THE LINK SHEET: the themed bottom sheet (the
+     * skin's sheet machinery — the same surface LinkPreview rides) with
+     * the full row set. A link hit: Open in new tab / Open in background
+     * tab / Copy link / Share link. An image hit adds Download image /
+     * Open image (and, when the image rides an anchor — SRC_IMAGE_ANCHOR —
+     * the link rows too, with the RESOLVED anchor url). Every new-tab row
+     * records openerTid + spawnedWithUrl (the P9 law). Never fires on text
+     * selection or plain text (the gate's NONE).
+     */
+    protected void showLinkSheet(WebView w,
+            final java.util.concurrent.atomic.AtomicReference<String> link,
+            final String anchorExtra, final String imageExtra) {
+        showLinkSheet(w, link, anchorExtra, imageExtra, null);
+    }
+
+    /**
+     * v1.4.37-beta32 (P6) — the darkSel overload: the anchor branch of
+     * the long-press probe carries the element's dark-fix selector; a
+     * dark-ON host gains the element dark rows at the sheet's bottom
+     * (Invert / Keep original / Hide — the same directives the element
+     * picker writes, one grammar). The legacy 4-arg callers keep
+     * today's sheet (no selector in hand — the honest shape).
+     */
+    protected void showLinkSheet(WebView w,
+            final java.util.concurrent.atomic.AtomicReference<String> link,
+            final String anchorExtra, final String imageExtra,
+            final String darkSel) {
+        try {
             final List<String> opts = new ArrayList<>();
             final List<Runnable> acts = new ArrayList<>();
+            boolean isImage = imageExtra != null;
             if (isImage) {
-                final String img = extra;
+                final String img = imageExtra;
                 opts.add(getString(R.string.download_image));
                 acts.add(() -> {
-                    if (img.startsWith("http")) {
-                        // v1.4.20 — the ask-every-time router on the long-press
-                        // http door: Direct skips the confirm (the in-page
-                        // fetch rescue saves straight through); Ask keeps the
-                        // rename + destination dialog
-                        if (DownloadEngine.dlDialogRoute(prefs.downloadAsk(), img))
-                            showDownloadDialog(img, null, null, mimeOf(img), 0);
+                    String img2 = img;
+                    if (img2.startsWith("http")) {
+                        if (DownloadEngine.dlDialogRoute(prefs.downloadAsk(), img2))
+                            showDownloadDialog(img2, null, null, mimeOf(img2), 0);
                         else
-                            downloadInPageImage(img, null);
+                            downloadInPageImage(img2, null);
+                    } else {
+                        downloadInPageImage(img2, null); // blob:/data: via in-page fetch
                     }
-                    else
-                        downloadInPageImage(img, null); // blob:/data: via in-page fetch
                 });
                 opts.add(getString(R.string.open_image_new_tab));
                 acts.add(() -> openNewTab(img));
@@ -8966,25 +17019,216 @@ public class BrowserActivity extends AppCompatActivity {
                     i.putExtra(Intent.EXTRA_TEXT, img);
                     startActivity(Intent.createChooser(i, getString(R.string.share)));
                 });
-            } else if (type == android.webkit.WebView.HitTestResult.SRC_ANCHOR_TYPE) {
-                // v1.3.39 — LINK PREVIEW CARD (menu-3 #4): "long-press a link
-                // → a peek card (title/host/description) with open-new-tab /
-                // watch-later / copy actions, instead of only the raw URL
-                // menu." Everything local: the favicon store supplies the
-                // site avatar; nothing is prefetched over the network.
-                final String link = extra;
-                com.bolt.browser.util.LinkPreview.show(this, link);
-                return true;
-            } else {
-                return false; // plain text / unknown -> default selection behaviour
             }
-            new AlertDialog.Builder(this)
-                    .setItems(opts.toArray(new String[0]), (d, wi) -> acts.get(wi).run())
-                    .setNegativeButton(R.string.cancel, null)
-                    .show();
-            return true;
-        } catch (Throwable e) {
-            return false;
+            // the LINK rows (a pure link hit, or an image riding an anchor)
+            String a0 = link.get();
+            if (com.bolt.browser.util.HitTestGate.isResolvable(a0)) {
+                opts.add(getString(R.string.open_in_new_tab));
+                acts.add(() -> openNewTab(safeUrl(link)));
+                opts.add(getString(R.string.open_in_background_tab));
+                acts.add(() -> openUrlNewTab(safeUrl(link)));
+                opts.add(getString(R.string.copy_link));
+                acts.add(() -> copyText(safeUrl(link)));
+                opts.add(getString(R.string.share_link));
+                acts.add(() -> {
+                    Intent i = new Intent(Intent.ACTION_SEND);
+                    i.setType("text/plain");
+                    i.putExtra(Intent.EXTRA_TEXT, safeUrl(link));
+                    startActivity(Intent.createChooser(i, getString(R.string.share)));
+                });
+            }
+            if (opts.isEmpty()) return;
+            // v1.4.37 wip5 (P5) — THE THEMED LINK SHEET: drag handle
+            // (Ui.sheetBody's own), the HOST CHIP (favicon + host in a
+            // rounded pill), ICON ROWS (accent press states via pressFx —
+            // the icon tint flips accent + the row scales on press), the
+            // 24 dp corner floor and the spring enter/exit
+            // (Ui.springAnimatedSheet / springDismissSheet — the spring
+            // feel without a new dependency: the size law). The action set
+            // and the laws (anchor-first, the resolved URL, the
+            // spawned-tab opener) are UNCHANGED.
+            LinearLayout list = com.bolt.browser.util.Ui.sheetBody(this);
+            int pad = Fx.dp(this, 16);
+            // the host chip + favicon
+            String chipHost = isImage ? Fx.hostOf(imageExtra)
+                    : Fx.hostOf(a0 == null ? "" : a0);
+            if (chipHost == null) chipHost = "";
+            android.widget.LinearLayout chip = new android.widget.LinearLayout(this);
+            chip.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+            chip.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            android.graphics.drawable.GradientDrawable chipBg =
+                    new android.graphics.drawable.GradientDrawable();
+            chipBg.setCornerRadius(Fx.dp(this, 20));
+            chipBg.setColor((Fx.accent(this) & 0x00FFFFFF) | 0x14000000);
+            chip.setBackground(chipBg);
+            chip.setPadding(Fx.dp(this, 10), Fx.dp(this, 6),
+                    Fx.dp(this, 12), Fx.dp(this, 6));
+            ImageView fav = new ImageView(this);
+            Bitmap fbm = null;
+            try { fbm = com.bolt.browser.util.FaviconStore.load(this, chipHost); }
+            catch (Throwable ignored) {}
+            if (fbm != null && !fbm.isRecycled()) fav.setImageBitmap(fbm);
+            else fav.setImageResource(R.mipmap.ic_launcher);
+            fav.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            chip.addView(fav, new android.widget.LinearLayout.LayoutParams(
+                    Fx.dp(this, 22), Fx.dp(this, 22)));
+            TextView chipTv = new TextView(this);
+            chipTv.setText(chipHost);
+            chipTv.setTextSize(13f);
+            chipTv.setTypeface(com.bolt.browser.util.Ui.medium());
+            chipTv.setTextColor(Fx.txt(this));
+            chipTv.setMaxLines(1);
+            chipTv.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+            android.widget.LinearLayout.LayoutParams clp =
+                    new android.widget.LinearLayout.LayoutParams(-2, -2);
+            clp.leftMargin = Fx.dp(this, 8);
+            chip.addView(chipTv, clp);
+            android.widget.LinearLayout.LayoutParams chipLp =
+                    new android.widget.LinearLayout.LayoutParams(-2, -2);
+            chipLp.topMargin = Fx.dp(this, 10);
+            list.addView(chip, chipLp);
+            // the icon rows (the SAME options/actions the sheet always had)
+            int[][] icons = new int[opts.size()][];
+            int k = 0;
+            for (String opt : opts) {
+                int ic;
+                String o = opt == null ? "" : opt;
+                if (o.equals(getString(R.string.download_image))
+                        || o.equals(getString(R.string.copy_image_url))
+                        || o.equals(getString(R.string.share_image_url))
+                        || o.equals(getString(R.string.open_image_new_tab))) {
+                    ic = o.equals(getString(R.string.download_image))
+                            ? R.drawable.ic_dl_image
+                            : o.equals(getString(R.string.copy_image_url))
+                                    ? R.drawable.ic_copy
+                                    : o.equals(getString(R.string.share_image_url))
+                                            ? R.drawable.ic_share
+                                            : R.drawable.ic_open_new;
+                } else if (o.equals(getString(R.string.open_in_new_tab))) {
+                    ic = R.drawable.ic_open_new;
+                } else if (o.equals(getString(R.string.open_in_background_tab))) {
+                    ic = R.drawable.ic_plus;
+                } else if (o.equals(getString(R.string.copy_link))) {
+                    ic = R.drawable.ic_copy;
+                } else if (o.equals(getString(R.string.share_link))) {
+                    ic = R.drawable.ic_share;
+                } else {
+                    ic = R.drawable.ic_globe;
+                }
+                icons[k++] = new int[]{ic};
+            }
+            final android.app.Dialog[] holder = new android.app.Dialog[1];
+            for (int i = 0; i < opts.size(); i++) {
+                final int fi = i;
+                LinearLayout row = new LinearLayout(this);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                row.setPadding(pad, Fx.dp(this, 14), pad, Fx.dp(this, 14));
+                ImageView riv = new ImageView(this);
+                riv.setImageResource(icons[i][0]);
+                int tint = Fx.txt(this);
+                riv.setColorFilter(tint);
+                riv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                row.addView(riv, new android.widget.LinearLayout.LayoutParams(
+                        Fx.dp(this, 22), Fx.dp(this, 22)));
+                TextView tv = new TextView(this);
+                tv.setText(opts.get(i));
+                tv.setTextSize(15.5f);
+                tv.setTextColor(Fx.txt(this));
+                android.widget.LinearLayout.LayoutParams tlp =
+                        new android.widget.LinearLayout.LayoutParams(-2, -2);
+                tlp.leftMargin = Fx.dp(this, 16);
+                row.addView(tv, tlp);
+                android.graphics.drawable.GradientDrawable rowBg =
+                        new android.graphics.drawable.GradientDrawable();
+                rowBg.setCornerRadius(Fx.dp(this, 14));
+                rowBg.setColor(0x00000000);
+                row.setBackground(rowBg);
+                row.setOnClickListener(v -> {
+                    try {
+                        com.bolt.browser.util.Ui.springDismissSheet(holder[0]);
+                    } catch (Throwable ignored) {}
+                    acts.get(fi).run();
+                });
+                // THE ACCENT PRESS STATE (the icon flips accent + the row
+                // scales — pressFx's law owns the tap haptic too; the row
+                // restores its own tint)
+                pressFx(row, riv, tint);
+                android.widget.LinearLayout.LayoutParams rlp =
+                        new android.widget.LinearLayout.LayoutParams(-1, -2);
+                rlp.topMargin = Fx.dp(this, 2);
+                list.addView(row, rlp);
+            }
+            // v1.4.37-beta32 (P6) — THE ELEMENT DARK ROWS: a dark-ON host
+            // with the probe's selector gains the manual dark verdict at the
+            // link sheet's own bottom (the field: "when I hold an element I
+            // don't see the option to manually change its dark mode" — an
+            // anchor-wrapped logo answers HERE, a bare element at the
+            // element picker). One row opens the picker sheet; the picker
+            // owns the +/x grammar and the live apply.
+            try {
+                if (darkSel != null && !darkSel.trim().isEmpty()) {
+                    String dHost = Fx.hostOf(activeTab().url == null ? "" : activeTab().url);
+                    if (!dHost.isEmpty() && siteDarkNow(dHost)) {
+                        LinearLayout drow = new LinearLayout(this);
+                        drow.setOrientation(LinearLayout.HORIZONTAL);
+                        drow.setGravity(Gravity.CENTER_VERTICAL);
+                        drow.setPadding(pad, Fx.dp(this, 14), pad, Fx.dp(this, 14));
+                        ImageView div = new ImageView(this);
+                        div.setImageResource(R.drawable.ic_moon);
+                        int dtint = Fx.txt(this);
+                        div.setColorFilter(dtint);
+                        div.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                        drow.addView(div, new android.widget.LinearLayout.LayoutParams(
+                                Fx.dp(this, 22), Fx.dp(this, 22)));
+                        TextView dtv = new TextView(this);
+                        dtv.setText("Dark: fix this element");
+                        dtv.setTextSize(15.5f);
+                        dtv.setTextColor(dtint);
+                        android.widget.LinearLayout.LayoutParams dtlp =
+                                new android.widget.LinearLayout.LayoutParams(-2, -2);
+                        dtlp.leftMargin = Fx.dp(this, 16);
+                        drow.addView(dtv, dtlp);
+                        android.graphics.drawable.GradientDrawable drowBg =
+                                new android.graphics.drawable.GradientDrawable();
+                        drowBg.setCornerRadius(Fx.dp(this, 14));
+                        drowBg.setColor(0x00000000);
+                        drow.setBackground(drowBg);
+                        drow.setOnClickListener(v -> {
+                            try {
+                                com.bolt.browser.util.Ui.springDismissSheet(holder[0]);
+                            } catch (Throwable ignored) {}
+                            showElementDarkSheet(w, dHost, darkSel.trim());
+                        });
+                        pressFx(drow, div, dtint);
+                        android.widget.LinearLayout.LayoutParams drlp =
+                                new android.widget.LinearLayout.LayoutParams(-1, -2);
+                        drlp.topMargin = Fx.dp(this, 2);
+                        list.addView(drow, drlp);
+                    }
+                }
+            } catch (Throwable ignored) {}
+            // the spring enter/exit + the 24 dp corners; the dialog rides
+            // the activity's sheetDialog (dismissAllOverlays' contract)
+            try {
+                sheetDialog = com.bolt.browser.util.Ui.springAnimatedSheet(this, list);
+                holder[0] = sheetDialog;
+            } catch (Throwable t2) {
+                try { com.bolt.browser.util.Ui.showSheet(this, list); }
+                catch (Throwable ignored) {}
+            }
+        } catch (Throwable t) {
+            try { Fx.toast(this, getString(R.string.qr_not_found)); } catch (Throwable ignored) {}
+        }
+    }
+
+    /** v1.4.37-beta2 (P8) — the resolved-url read for the sheet's actions. */
+    protected String safeUrl(java.util.concurrent.atomic.AtomicReference<String> ref) {
+        try {
+            String u = ref.get();
+            return com.bolt.browser.util.HitTestGate.isResolvable(u) ? u : "";
+        } catch (Throwable t) {
+            return "";
         }
     }
 
@@ -9090,6 +17334,21 @@ public class BrowserActivity extends AppCompatActivity {
             attached = w;
         }
 
+        /** v1.4.37-beta36 (P1) — THE SPOOF LEG'S EVIDENCE: the send-anywhere
+         *  completion spoof reports WHICH leg fired — 'initad' (the page's
+         *  own displayDawin chain reached the stub), 'script' (the blocked
+         *  ad-player script's load listener ran now), 'fiber' (the belt
+         *  called the component's own onComplete), 'gate=open' (a
+         *  .TransferAd lives but no leg could complete it — the next field
+         *  log's honest stall witness). Pure diagnostics, never blocks. */
+        @android.webkit.JavascriptInterface
+        public void sjSpoof(final String leg) {
+            try {
+                com.bolt.browser.util.Diag.log(getApplicationContext(),
+                        "sj spoof leg=" + (leg == null ? "?" : leg));
+            } catch (Throwable ignored) {}
+        }
+
         private void eval(String js) {
             WebView w = attached;
             if (w == null) {
@@ -9105,6 +17364,48 @@ public class BrowserActivity extends AppCompatActivity {
         @JavascriptInterface
         public String getMedia() {
             return MediaHook.mediaSettingsJson(prefs);
+        }
+
+        /**
+         * v1.4.37-beta21 (P1) — THE NET-GUARD VERDICT CHANNEL; v1.4.37-
+         * beta23 (P1): THE RETIREMENT EDITION — the page-side wrapper
+         * that called this from every fetch/sendBeacon/WebSocket is
+         * RETIRED (the z.ai tamper corpse + the honest-score ask), so
+         * this bridge now serves as the ENGINE's own verdict channel
+         * (diagnostics; any future feature needing the engine's judgment
+         * on demand). Same verdict basis as the network layer
+         * (BoltClient.shouldInterceptRequest), same exceptions, same
+         * per-site rules. Answers:
+         *   "0" = allow (pass through to the network untouched)
+         *   "1" = plain block
+         *   "2" = $redirect= verdict (ALLOW here — the network layer
+         *         must deliver its neutered resource, a redirect must
+         *         never become a reject)
+         * Never throws (the wrapper treats any failure as "0" — a
+         * broken bridge can never break a page).
+         */
+        @JavascriptInterface
+        public String netAsk(String url, String pageHost) {
+            try {
+                if (url == null) return "0";
+                String u = url.toLowerCase();
+                if (!u.startsWith("http:") && !u.startsWith("https:")) return "0";
+                String ph = pageHost == null ? "" : pageHost.trim().toLowerCase();
+                if (ph.isEmpty()) return "0";
+                // the early-exit doors mirror BoltClient one for one
+                if (prefs.siteAdblock(ph) == 1) { /* site forces blocking */ }
+                else if (!prefs.adblockEnabled()) return "0";
+                else if (prefs.siteBool(ph, "noAds", false)) return "0";
+                else if (prefs.siteAdblock(ph) == 0) return "0";
+                com.bolt.browser.adblock.FilterEngine.Type t =
+                        com.bolt.browser.adblock.FilterEngine.typeFromUrl(u);
+                if (t == com.bolt.browser.adblock.FilterEngine.Type.DOCUMENT) return "0";
+                String rd = com.bolt.browser.adblock.FilterEngine.get()
+                        .verdict(u, ph, t, prefs.siteFilters(ph));
+                return rd == null ? "0" : (rd.isEmpty() ? "1" : "2");
+            } catch (Throwable t) {
+                return "0";
+            }
         }
 
         /** v1.4.31 — THE PASSKEY LAZY DOOR: the <=3KB bootstrap (document
@@ -9353,7 +17654,6 @@ public class BrowserActivity extends AppCompatActivity {
                         } catch (Throwable ignored) {}
                         if (on && customView == null && !inPip) {
                             pseudoFullscreen = true;
-                            try { hideQuickPanel(); } catch (Throwable ignored) {}
                             try { hideOtpChip(); } catch (Throwable ignored) {}
                             try { hidePwChip(); } catch (Throwable ignored) {}
                             try { hideProfileChip(); } catch (Throwable ignored) {}
@@ -9473,6 +17773,15 @@ public class BrowserActivity extends AppCompatActivity {
             ui.post(() -> showInspectorDialog(json));
         }
 
+        /** v1.4.37-beta19 (P3c) — THE ELEMENT PICKER'S BLOCK BUTTON: the
+         *  picked selector + its live match count. Java owns the per-site
+         *  zaps (the selector rides the site's cosmetic payload from the
+         *  next load on) and removes the matched elements NOW. */
+        @JavascriptInterface
+        public void zapPick(final String sel, final String count) {
+            ui.post(() -> applyZapPick(sel, count));
+        }
+
         /** v1.3.31 — the page's OTP-input focus report from MediaHook's
          *  detector: focus on a 2FA input (true) offers the matching
          *  authenticator code as a fill chip; blur (false) retires it. */
@@ -9504,7 +17813,57 @@ public class BrowserActivity extends AppCompatActivity {
             if (incognito) return;
             ui.post(() -> {
                 try {
-                    if (focused) showPwChip(host); else hidePwChip();
+                    // v1.4.37-beta36 (P3) — THE ARRIVAL RUNG: the JS-side
+                    // focus detector's report lands here; a field log with
+                    // ZERO af pwfocus lines names the JS detector (the
+                    // registration/arming) as the corpse — the ladder's
+                    // first rung, finally visible (the beta35 log's zero
+                    // 'af request' lines were indistinguishable from a dead
+                    // detector).
+                    try {
+                        int vaultN = 0;
+                        try {
+                            vaultN = com.bolt.browser.util.PasswordVault
+                                    .findAll(BrowserActivity.this, host).size();
+                        } catch (Throwable ignored) {}
+                        com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                                "af pwfocus host=" + (host == null ? "" : host)
+                                        + " on=" + (focused ? 1 : 0)
+                                        + " vault=" + vaultN);
+                    } catch (Throwable ignored) {}
+                    // v1.4.37-beta29 (P5) — THE AUTO-FILL-UP LAW (the field
+                    // report: "Auto fill ups of account and passwords still
+                    // don't happen when logging in"): tapping INTO a login
+                    // field fills the single saved login INSTANTLY — no
+                    // chip hunt, no press — exactly what Chrome's autofill
+                    // does on a login form. Ambiguity (0 or 2+ entries) and
+                    // a cold unlock gate keep today's chip path (the
+                    // device-credential prompt must NEVER fire on its own).
+                    if (focused) {
+                        // v1.4.37-beta35 (P5) — THE SECOND-LOGIN ISOLATION
+                        // OFFER rides first (independent of the vault state):
+                        // focus a login field on a site another OPEN tab
+                        // shares + a session in the jar -> the isolation
+                        // chip (one tap forks THIS tab into its own container
+                        // jar BEFORE the user types — the second login lands
+                        // isolated, the sibling tabs keep the first session).
+                        try { maybeOfferIsolation(host); } catch (Throwable ignored) {}
+                        boolean filled = maybeAutoFillPw(host);
+                        // v1.4.37-beta36 (P3) — THE PICKER RIDES EVERY FOCUS
+                        // (Chrome's own shape): the system autofill is asked
+                        // the moment a login field gains focus, EVEN when
+                        // Bolt's own vault just filled (the filled field and
+                        // the picker coexist — the user can override; the
+                        // beta35 gate kept the ask OFF whenever the vault's
+                        // single login filled, and a vault-miss then left
+                        // NOTHING on screen — "the fill does not even show
+                        // up anymore").
+                        requestSystemAutofill("pwfocus");
+                        if (!filled) showPwChip(host);
+                    } else {
+                        hidePwChip();
+                        hideIsoChip();
+                    }
                 } catch (Throwable ignored) {}
             });
         }
@@ -9541,8 +17900,22 @@ public class BrowserActivity extends AppCompatActivity {
         public void favIcon(final String host, final String dataUrl) {
             if (incognito) return;
             try {
+                // v1.4.37-beta17 (P4) — THE FAVICON HOST LAW: the page
+                // supplies BOTH the host and the PNG — a phishing page
+                // could poison another domain's icon in the switcher and
+                // history (spoofing another site's identity). Java keys
+                // the store on the SENDING TAB's real host instead; the
+                // page-supplied string is ignored entirely.
+                String realHost = null;
+                try {
+                    Tab ft = tabOf(attached);
+                    if (ft == null) ft = activeTab();
+                    if (ft != null && ft.url != null && ft.url.startsWith("http"))
+                        realHost = com.bolt.browser.util.Fx.hostOf(ft.url);
+                } catch (Throwable ignored) {}
+                if (realHost == null || realHost.isEmpty()) return;   // refuse, never trust
                 com.bolt.browser.util.FaviconStore.storePngDataUrl(
-                        getApplicationContext(), host, dataUrl);
+                        getApplicationContext(), realHost, dataUrl);
             } catch (Throwable ignored) {}
         }
 
@@ -9552,7 +17925,18 @@ public class BrowserActivity extends AppCompatActivity {
         public void favMiss(final String host) {
             if (incognito) return;
             try {
-                com.bolt.browser.util.FaviconStore.markDomTried(host);
+                // v1.4.37-beta17 (P4): the same host law — the sending
+                // tab's real host (a page must not be able to mark
+                // ANOTHER host "tried" and silently block its icon pass)
+                String realHost = null;
+                try {
+                    Tab ft = tabOf(attached);
+                    if (ft == null) ft = activeTab();
+                    if (ft != null && ft.url != null && ft.url.startsWith("http"))
+                        realHost = com.bolt.browser.util.Fx.hostOf(ft.url);
+                } catch (Throwable ignored) {}
+                if (realHost == null || realHost.isEmpty()) return;
+                com.bolt.browser.util.FaviconStore.markDomTried(realHost);
             } catch (Throwable ignored) {}
         }
 
@@ -9626,44 +18010,74 @@ public class BrowserActivity extends AppCompatActivity {
         }
 
         // ---------------- userscript (GM_*) support ----------------
+        // v1.4.37-beta17 (P4) — THE GM ORIGIN GATE: every GM method takes
+        // the per-(view, document-generation) grant token minted at
+        // injection and validates it BEFORE anything runs (a page with no
+        // matching userscript has no token — the old surface was a
+        // universal SOP bypass that attached the cookie jar; see
+        // UserscriptEngine's gate block). Arity changes are deliberate:
+        // Android's JS bridge does not overload — the old un-gated
+        // signatures are gone, not shadowed.
+        private boolean gmOk(final String token) {
+            try {
+                WebView w = attached;
+                if (w == null) { Tab t = activeTab(); if (t != null) w = t.web; }
+                return UserscriptEngine.gmGrantValid(token, w, docGenOf(w));
+            } catch (Throwable t) {
+                return false;
+            }
+        }
 
         /** whole per-script storage map as JSON (sync return) */
         @JavascriptInterface
-        public String gmValues(String uuid) {
+        public String gmValues(String uuid, String gmToken) {
+            if (!gmOk(gmToken)) return "{}";
             return UserscriptEngine.gmValues(uuid);
         }
 
         @JavascriptInterface
-        public void gmSet(String uuid, String key, String valueJson) {
+        public void gmSet(String uuid, String key, String valueJson, String gmToken) {
+            if (!gmOk(gmToken)) return;
             UserscriptEngine.gmSet(getApplicationContext(), uuid, key, valueJson);
         }
 
         @JavascriptInterface
-        public void gmDelete(String uuid, String key) {
+        public void gmDelete(String uuid, String key, String gmToken) {
+            if (!gmOk(gmToken)) return;
             UserscriptEngine.gmDelete(uuid, key);
         }
 
         @JavascriptInterface
-        public String gmResource(String uuid, String name) {
+        public String gmResource(String uuid, String name, String gmToken) {
+            if (!gmOk(gmToken)) return null;
             return UserscriptEngine.resourceText(uuid, name);
         }
 
         /** GM_xmlhttpRequest: executed off-thread, events delivered via
          *  window.__boltXhrEvent(id, {...}) back into the calling page. */
         @JavascriptInterface
-        public void gmXhr(final String json) {
+        public void gmXhr(final String json, final String gmToken) {
+            // the gate ALSO reads the embedded __gm field (the shim's
+            // abort payload path carries the token there)
+            String tok = gmToken;
+            if ((tok == null || tok.isEmpty()) && json != null) {
+                try { tok = new JSONObject(json).optString("__gm", ""); } catch (Throwable ignored) {}
+            }
+            if (!gmOk(tok)) return;
             UserscriptEngine.performXhr(getApplicationContext(), json, this::eval);
         }
 
         /** GM_xmlhttpRequest abort (from the returned object's abort()). */
         @JavascriptInterface
-        public void gmXhrAbort(final String id) {
+        public void gmXhrAbort(final String id, final String gmToken) {
+            if (!gmOk(gmToken)) return;
             UserscriptEngine.gmXhrAbort(id);
         }
 
         /** GM_download */
         @JavascriptInterface
-        public void gmDownload(final String json) {
+        public void gmDownload(final String json, final String gmToken) {
+            if (!gmOk(gmToken)) return;
             try {
                 JSONObject o = new JSONObject(json);
                 final String url = o.optString("url");
@@ -9738,7 +18152,8 @@ public class BrowserActivity extends AppCompatActivity {
 
         /** GM_registerMenuCommand — surfaced in the browser's 3-dot menu */
         @JavascriptInterface
-        public void gmMenuCmd(final String name) {
+        public void gmMenuCmd(final String name, final String gmToken) {
+            if (!gmOk(gmToken)) return;
             ui.post(() -> {
                 if (name != null && !name.isEmpty() && !scriptMenuCmds.contains(name))
                     scriptMenuCmds.add(name);
@@ -9761,6 +18176,111 @@ public class BrowserActivity extends AppCompatActivity {
         }
     }
 
+    /** v1.4.37-beta37 (P1) — THE RE-REQUEST LEG (the brief's ask, read
+     *  against the LIVE bundle first): the page's download API is
+     *  MODULE-SCOPED (no callable global — verified in the live JS this
+     *  session: completeDownload/getDownloadUrl ride a closure, not
+     *  window), so the only honest re-entry is the PAGE'S OWN download
+     *  button: re-clicking it runs the page's full mint chain
+     *  (prepareDownload -> getDownloadUrl -> a FRESH one-time URL -> a
+     *  new anchor click -> a new onDownloadStart -> a new prewarm). THE
+     *  GATE: exactly ONE re-request per failed item, only when the
+     *  failure rides the garbage/4xx class (the link/session class), and
+     *  only when the failing item's referer still matches the ACTIVE
+     *  tab's base domain (the page the user is looking at — the flow can
+     *  still see it). The THEATER GUARD: the spoof's fiber leg was
+     *  REFUTED as the link-retirer (the live bundle's onComplete is
+     *  props-onComplete -> a redux 'shown' dispatch — it never touches
+     *  the download API); the 100 ms completeDownload PUT is the page's
+     *  own beat and the fresh mint rides the page's own flow. */
+    protected void onDownloadFailedItem(DownloadEngine.Item it) {
+        try {
+            if (it == null || it.status != DownloadEngine.ST_FAILED) return;
+            boolean garbage = it.ct != null && "text/html".equals(it.ct);
+            boolean linkClass = garbage
+                    || (it.httpStatus >= 400 && it.httpStatus < 600);
+            if (!linkClass) return;
+            if (dlReRequested.contains(it.id)) return;
+            String refBase = it.referer == null ? ""
+                    : com.bolt.browser.util.Fx.baseDomain(it.referer);
+            if (refBase.isEmpty()) return;
+            Tab at = activeTab();
+            String tabBase = at == null || at.url == null ? ""
+                    : com.bolt.browser.util.Fx.baseDomain(at.url);
+            if (!refBase.equals(tabBase)) return;
+            if (!com.bolt.browser.util.CosmeticDocStart.transferAdFamily(refBase)) return;
+            dlReRequested.add(it.id);
+            if (dlReRequested.size() > 24) {   // bounded LRU-style
+                dlReRequested.remove(dlReRequested.iterator().next());
+            }
+            try {
+                com.bolt.browser.util.Diag.log(this, "dl re-request leg=page"
+                        + " status=" + it.httpStatus
+                        + " base=" + com.bolt.browser.util.Fx.diagHost(it.referer));
+            } catch (Throwable ignored) {}
+            if (at.web != null) {
+                // v1.4.37-beta38 (P2) — THE REAL-BUTTON SELECTOR (the
+                // round's root-cause, read against the LIVE bundle this
+                // session: the beta37 leg clicked 'button.wide-btn' — a
+                // class that appears NOWHERE in the live receive code (the
+                // 1.1 MB FloatingMenu chunk + the 820 KB index chunk both
+                // re-fetched and grepped), so the verdict was always
+                // nobtn:0 and NO re-click ever happened. The REAL button
+                // is the link-landing Download control: Ze renders
+                // <button class="IconButton  with-text  small"> with a
+                // <span class="sa-icon sa-icon-icon_download_normal"> icon
+                // (SaIcon renders a CSS-icon span, read at fm.js 804189 +
+                // idx.js 170250 + the .link-download bar at idx.js 369960).
+                // The click handler re-MINTS fresh per click —
+                // prepareDownloadV2 -> getDownloadUrl -> a NEW anchor (read
+                // at fm.js 540570) — so clicking the REAL button IS the
+                // fresh-mint machine; the brain's "call getDownloadUrl
+                // directly" is unimplementable (the api object rides a
+                // module closure, no global), and the brain's "the re-click
+                // reuses the dead URL" is REFUTED by the same read. Ladder:
+                // (a) the .link-download bar's IconButton carrying the
+                // download icon; (b) any IconButton with that icon; (c) a
+                // label-text match (locale-limited last resort).
+                at.web.evaluateJavascript(
+                        "(function(){try{"
+                        + "function ic(b){try{return b.querySelector("
+                        + "'[class*=\\'sa-icon-icon_download\\']')!=null;}catch(e){return false;}}"
+                        + "var sel=['.link-download button.IconButton:not([disabled])',"
+                        + "'button.IconButton:not([disabled])'];"
+                        + "for(var s=0;s<sel.length;s++){"
+                        + "try{var bs=document.querySelectorAll(sel[s]);"
+                        + "for(var i=0;i<bs.length;i++){"
+                        + "if(ic(bs[i])){bs[i].click();return 'click:icon';}}}"
+                        + "catch(e){}}"
+                        + "try{var ls=document.querySelectorAll("
+                        + "'button.IconButton.with-text:not([disabled]) .label');"
+                        + "for(var j=0;j<ls.length;j++){"
+                        + "var t=(ls[j].textContent||'').trim();"
+                        + "if(/down.?load|받기|다운로드/i.test(t)){"
+                        + "var b2=ls[j].closest('button');"
+                        + "if(b2){b2.click();return 'click:label';}}}}"
+                        + "catch(e){}"
+                        + "var n=document.querySelectorAll('button.IconButton').length;"
+                        + "return 'nobtn:'+n;"
+                        + "}catch(e){return 'err'}})()", v -> {
+                            try {
+                                String r = v == null ? "?" : v.replace("\"", "");
+                                com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                                        "dl re-request verdict=" + r);
+                                if (!r.startsWith("click")) {
+                                    Fx.toast(BrowserActivity.this,
+                                            "Download failed — tap the page's download button again");
+                                }
+                            } catch (Throwable ignored) {}
+                        });
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta37 (P1) — failed items that already burned their one
+     *  page re-request (bounded). */
+    protected final java.util.HashSet<Long> dlReRequested = new java.util.HashSet<>();
+
     /** pop the next queued completion (onResume + dialog-dismiss chain). */
     protected void showQueuedDlPopups() {
         if (dlPopup != null && dlPopup.isShowing()) return;
@@ -9770,12 +18290,12 @@ public class BrowserActivity extends AppCompatActivity {
 
     protected void showDlPopup(final DownloadEngine.Item it) {
         try {
-            AlertDialog d = new AlertDialog.Builder(BrowserActivity.this)
-                    .setTitle(R.string.download_complete)
-                    .setMessage(it.name == null ? "" : it.name)
-                    .setPositiveButton(R.string.open_file, (dlg, w) -> openDownloadedFile(it))
-                    .setNegativeButton(R.string.cancel, null)
-                    .create();
+            // v1.4.37-beta8 (P6): the stock completion popup -> the ZEN
+            // notice sheet (the same dismiss chain rides it)
+            android.app.Dialog d = com.bolt.browser.util.Ui.noticeSheet(
+                    BrowserActivity.this, getString(R.string.download_complete),
+                    it.name == null ? "" : it.name,
+                    getString(R.string.open_file), () -> openDownloadedFile(it));
             d.setOnDismissListener(dl -> {
                 dlPopup = null;
                 // v1.3.59: the complete-dialog counts as HANDLED either way —
@@ -9787,7 +18307,6 @@ public class BrowserActivity extends AppCompatActivity {
                 } catch (Throwable ignored) {}
                 showQueuedDlPopups();   // chain through a backlog one by one
             });
-            d.show();
             dlPopup = d;
         } catch (Throwable ignored) {}
     }
@@ -9852,9 +18371,9 @@ public class BrowserActivity extends AppCompatActivity {
 
     protected void showMediaSheet() {
         android.view.View lay = getLayoutInflater().inflate(R.layout.sheet_media, null);
-        final AlertDialog d = new AlertDialog.Builder(this).setView(lay).create();
-        if (d.getWindow() != null) d.getWindow().setBackgroundDrawable(
-                new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+        // v1.4.37-beta8 (P6): the stock transparent dialog -> the shared ZEN
+        // sheet door (same glass bottom-sheet treatment as every other sheet)
+        final android.app.Dialog d = com.bolt.browser.util.Ui.showSheetView(this, lay);
         android.view.Window win = d.getWindow();
         SeekBarHelper sbSpeed = new SeekBarHelper();
         TextView tvSpeed = lay.findViewById(R.id.tv_speed_val);
@@ -9927,7 +18446,7 @@ public class BrowserActivity extends AppCompatActivity {
             @Override public void onStartTrackingTouch(android.widget.SeekBar s) {}
             @Override public void onStopTrackingTouch(android.widget.SeekBar s) {}
         });
-        d.show();
+        // (the shared sheet door already showed the dialog)
     }
 
     protected void evalMedia(String js) {
@@ -9947,12 +18466,13 @@ public class BrowserActivity extends AppCompatActivity {
      *  screens already used). */
     protected void pushMediaSettingsToTabs() {
         try {
-            String js = "window.__boltSetMedia && window.__boltSetMedia('"
-                    + com.bolt.browser.media.MediaHook.mediaSettingsJson(prefs)
-                            .replace("'", "\\'") + "')";
             synchronized (tm.tabs) {   // v1.4.11: the thread law — iteration under the monitor
                 for (Tab t : tm.tabs) {
                     if (t.web != null) {
+                        String js = "window.__boltSetMedia && window.__boltSetMedia('"
+                                + com.bolt.browser.media.MediaHook
+                                        .mediaSettingsJson(prefs, bgTabAllowed(t))
+                                        .replace("'", "\\'") + "')";
                         try { t.web.evaluateJavascript(js, null); } catch (Throwable ignored) {}
                     }
                 }
@@ -9978,9 +18498,11 @@ public class BrowserActivity extends AppCompatActivity {
         // exactly as picked) and dim/blur/zoom/pan live in Appearance →
         // Start page → Wallpaper → Adjust. The bars float OVER the content,
         // so the photo is genuinely full-bleed.
+        boolean voltHome = com.bolt.browser.util.Volt.isVolt(this);
+        boolean wpSet = false;
         if (!incognito && prefs.homeWallpaper()) {
             Drawable wp = homeWallpaperDrawable();
-            if (wp != null) root.setBackground(wp);
+            if (wp != null) { root.setBackground(wp); wpSet = true; }
         }
 
         // whole home content scrolls once the shortcut grid fills up
@@ -10032,6 +18554,22 @@ public class BrowserActivity extends AppCompatActivity {
             content.addView(sp, new LinearLayout.LayoutParams(1, Fx.dp(this, 24)));
         }
 
+        // v1.4.37-beta6 (WIP 6 P5) — THE AMBIENT GLOW (spec PART 6): a
+        // subtle radial cyan->indigo wash at the top of the start page. It
+        // rides ONLY over the plain canvas — a custom wallpaper is the
+        // user's own look and never gets tinted (the wallpaper law).
+        if (voltHome && !wpSet) {
+            try {
+                View glow = new View(this);
+                glow.setBackground(com.bolt.browser.util.Volt.glow(this));
+                android.widget.LinearLayout.LayoutParams glp =
+                        new android.widget.LinearLayout.LayoutParams(-1, Fx.dp(this, 190));
+                glp.topMargin = -Fx.dp(this, 40);   // bleeds off the top edge
+                glp.bottomMargin = -Fx.dp(this, 40);
+                content.addView(glow, 0, glp);
+            } catch (Throwable ignored) {}
+        }
+
         // logo + name — v1.3.79 THE CUSTOMIZABLE LOGO: 0 = the Bolt mark,
         // 1 = blank (no logo, no name — the clean wallpaper look), 2 = a
         // custom image (filesDir/home_logo.png, picked from the gallery,
@@ -10060,19 +18598,85 @@ public class BrowserActivity extends AppCompatActivity {
             pressFx(logo);
             logo.setOnLongClickListener(v -> { showHomeLogoPicker(); return true; });
             TextView name = new TextView(this);
-            name.setText("Bolt");
-            name.setTextColor(Fx.accentText(this));
-            name.setTextSize(24);
-            name.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            // v1.4.37-beta6 (WIP 6 P5) — THE BOLT WORDMARK (spec PART 6): the
+            // Volt home reads the gradient-swept spaced BOLT mark; every
+            // other skin keeps the accent "Bolt" word exactly as before.
+            if (voltHome) {
+                name.setText("BOLT");
+                name.setTextColor(com.bolt.browser.util.Volt.TEXT_PRIMARY);
+                name.setTextSize(26);
+                name.setLetterSpacing(0.18f);
+                name.post(() -> {
+                    try { com.bolt.browser.util.Volt.applyWordmark(name); }
+                    catch (Throwable ignored) {}
+                });
+            } else {
+                name.setText("Bolt");
+                name.setTextColor(Fx.accentText(this));
+                name.setTextSize(24);
+            }
+            name.setTypeface(com.bolt.browser.util.Ui.bold());
             name.setGravity(Gravity.CENTER);
             content.addView(name, new LinearLayout.LayoutParams(-1, -2));
+        }
+
+        // v1.4.37-beta6 (WIP 6 P5) — THE SHIELD TELEMETRY PILL (spec PART
+        // 6, item 2): "[shield] 1,420 Trackers Blocked • ~48 MB Saved" wired
+        // to the REAL stats (VoltStats: the true blocked-request count +
+        // the LABELED ~15 KB/request estimate). Shown only when there is
+        // something honest to show (a zero counter never fakes a number).
+        if (voltHome) {
+            try {
+                long blocked = com.bolt.browser.util.VoltStats.blockedAllTime(this);
+                if (blocked > 0) {
+                    LinearLayout tp = new LinearLayout(this);
+                    tp.setOrientation(LinearLayout.HORIZONTAL);
+                    tp.setGravity(Gravity.CENTER_VERTICAL);
+                    android.graphics.drawable.GradientDrawable tg =
+                            new android.graphics.drawable.GradientDrawable();
+                    tg.setCornerRadius(Fx.dp(this, 999));
+                    tg.setColor(com.bolt.browser.util.Prefs.get(this).isDark()
+                            ? 0x24FFFFFF : 0x24000000);
+                    tg.setStroke(Math.max(1, Fx.dp(this, 1)),
+                            com.bolt.browser.util.Volt.BORDER_TOP);
+                    tp.setBackground(tg);
+                    tp.setPadding(Fx.dp(this, 12), Fx.dp(this, 6),
+                            Fx.dp(this, 12), Fx.dp(this, 6));
+                    ImageView shield = new ImageView(this);
+                    shield.setImageResource(R.drawable.ic_filter);
+                    shield.setColorFilter(com.bolt.browser.util.Volt.SHIELD_EMERALD);
+                    LinearLayout.LayoutParams shLp = new LinearLayout.LayoutParams(
+                            Fx.dp(this, 14), Fx.dp(this, 14));
+                    shLp.rightMargin = Fx.dp(this, 6);
+                    tp.addView(shield, shLp);
+                    TextView tv = new TextView(this);
+                    tv.setText(com.bolt.browser.util.VoltStats.telemetryLine(this));
+                    tv.setTextColor(com.bolt.browser.util.Volt.TEXT_SECONDARY);
+                    tv.setTextSize(12);
+                    tp.addView(tv, new LinearLayout.LayoutParams(-2, -2));
+                    LinearLayout.LayoutParams tlp =
+                            new LinearLayout.LayoutParams(-2, -2);
+                    tlp.gravity = Gravity.CENTER_HORIZONTAL;
+                    tlp.topMargin = Fx.dp(this, 6);
+                    tlp.bottomMargin = Fx.dp(this, 2);
+                    content.addView(tp, tlp);
+                }
+            } catch (Throwable ignored) {}
         }
 
         // search pill
         LinearLayout pill = new LinearLayout(this);
         pill.setOrientation(LinearLayout.HORIZONTAL);
         pill.setGravity(Gravity.CENTER_VERTICAL);
-        pill.setBackground(getDrawable(R.drawable.bg_urlbar));
+        // v1.4.37-beta6 (WIP 6 P5): the Volt home pill wears the glass
+        // capsule treatment (the omnibox's twin); the other skins keep
+        // bg_urlbar.
+        if (voltHome) {
+            pill.setBackground(com.bolt.browser.util.Volt.glassPill(this));
+            pill.setElevation(Fx.dp(this, 6));
+        } else {
+            pill.setBackground(getDrawable(R.drawable.bg_urlbar));
+        }
         pill.setPadding(Fx.dp(this, 16), 0, Fx.dp(this, 16), 0);
         LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(-1, Fx.dp(this, 46));
         plp.topMargin = Fx.dp(this, 16);
@@ -10273,6 +18877,7 @@ public class BrowserActivity extends AppCompatActivity {
         }
         homeRestoreScroll = 0;
         homeShownGen = Fx.homeGen;   // v1.3.53: this build is current (see the field comment)
+        homeSdGen = prefs.speeddialGen();   // v1.4.37-beta31 (P6): the sd generation this build carries
     }
 
     /** v1.3.36 — the suggested-sites row: horizontal chips of the user's
@@ -10548,7 +19153,17 @@ public class BrowserActivity extends AppCompatActivity {
         android.graphics.drawable.GradientDrawable g =
                 new android.graphics.drawable.GradientDrawable();
         g.setCornerRadius(Fx.dp(this, Fx.iconRadius(this)));
-        if (Fx.isGlass(this)) {
+        if (com.bolt.browser.util.Volt.isVolt(this)) {
+            // v1.4.37-beta6 (WIP 6 P5) — THE GLASS QUICK-DIAL: the Volt
+            // tile shell rides the translucent glass + the hairline (the
+            // spec's glassmorphic 16dp-class tiles on the launcher matrix —
+            // the 6x7 grid geometry itself is the pinned field law and
+            // does NOT change).
+            boolean dark = prefs.isDark();
+            g.setColor(dark ? 0xB3121722 : 0xCCF7F8FC);
+            g.setStroke(Math.max(1, Fx.dp(this, 1)),
+                    dark ? com.bolt.browser.util.Volt.BORDER_TOP : 0x291B1B2E);
+        } else if (Fx.isGlass(this)) {
             boolean dark = prefs.isDark();
             g.setColor(dark ? 0xB3141420 : 0xCCF4F5FB);
             g.setStroke(Math.max(1, Fx.dp(this, 1)),
@@ -11636,30 +20251,23 @@ public class BrowserActivity extends AppCompatActivity {
         rows.add(row(R.drawable.ic_edit, getString(R.string.edit_shortcut),   // v1.3.79: name AND address
                 v -> {
             dismissAllOverlays();
-            LinearLayout box = new LinearLayout(this);
-            box.setOrientation(LinearLayout.VERTICAL);
+            // v1.4.37-beta8 (P6): the stock edit form -> the ZEN form sheet
             final EditText etName = new EditText(this);
             etName.setHint(R.string.title_label);
             etName.setText(title);
+            etName.setSingleLine(true);
             final EditText etUrl = new EditText(this);
             etUrl.setHint(R.string.url_label);
             etUrl.setText(url);
             etUrl.setSingleLine(true);
-            int pad = Fx.dp(this, 8);
-            box.setPadding(pad, pad, pad, 0);
-            box.addView(etName);
-            box.addView(etUrl);
-            new AlertDialog.Builder(this)
-                    .setTitle(R.string.edit_shortcut)
-                    .setView(box)
-                    .setPositiveButton(R.string.save, (d2, w2) -> {
+            com.bolt.browser.util.Ui.showFormSheet(this, getString(R.string.edit_shortcut),
+                    java.util.Arrays.asList(etName, etUrl), getString(R.string.save), () -> {
                         prefs.editSpeeddial(idx,
                                 etName.getText().toString().trim(),
                                 etUrl.getText().toString().trim());
                         refreshHome();
-                    })
-                    .setNegativeButton(R.string.cancel, null)
-                    .show();
+                        return true;
+                    });
         }));
         rows.add(row(R.drawable.ic_move, getString(R.string.move_shortcut),   // v1.3.79: re-enter drag from the menu
                 v -> {
@@ -11675,17 +20283,13 @@ public class BrowserActivity extends AppCompatActivity {
         rows.add(row(R.drawable.ic_folder_plus, getString(R.string.new_folder),  // v1.3.79: empty folder tile
                 v -> {
             dismissAllOverlays();
-            final EditText et = new EditText(this);
-            et.setHint(R.string.title_label);
-            new AlertDialog.Builder(this)
-                    .setTitle(R.string.new_folder)
-                    .setView(et)
-                    .setPositiveButton(R.string.save, (d2, w2) -> {
-                        prefs.addSpeeddialFolder(et.getText().toString().trim());
+            // v1.4.37-beta8 (P6): the stock new-folder input -> the input sheet
+            com.bolt.browser.util.Ui.inputSheet(this, getString(R.string.new_folder),
+                    getString(R.string.title_label), "", getString(R.string.save),
+                    name -> {
+                        prefs.addSpeeddialFolder(name.trim());
                         refreshHome();
-                    })
-                    .setNegativeButton(R.string.cancel, null)
-                    .show();
+                    });
         }));
         rows.add(row(R.drawable.ic_delete, getString(R.string.delete), v -> {
             // v1.3.91 — DELETE + UNDO (the Fenix/DuckDuckGo pattern: a
@@ -11729,9 +20333,9 @@ public class BrowserActivity extends AppCompatActivity {
             opts.add(getString(R.string.home_logo_default));
             opts.add(getString(R.string.home_logo_blank));
             opts.add(getString(R.string.home_logo_custom));
-            new AlertDialog.Builder(this)
-                    .setTitle(R.string.home_logo)
-                    .setItems(opts.toArray(new String[0]), (d, w) -> {
+            // v1.4.37-beta8 (P6): the stock logo picker -> the ZEN choice sheet
+            com.bolt.browser.util.Ui.choiceSheet(this, getString(R.string.home_logo),
+                    opts.toArray(new String[0]), prefs.homeLogo(), w -> {
                         if (w == 0) { prefs.setHomeLogo(0); refreshHome(); }
                         else if (w == 1) { prefs.setHomeLogo(1); refreshHome(); }
                         else {
@@ -11745,9 +20349,7 @@ public class BrowserActivity extends AppCompatActivity {
                                 Fx.toast(this, getString(R.string.wallpaper_pick_failed));
                             }
                         }
-                    })
-                    .setNegativeButton(R.string.cancel, null)
-                    .show();
+                });
         } catch (Throwable ignored) {}
     }
 
@@ -12309,23 +20911,17 @@ public class BrowserActivity extends AppCompatActivity {
             final int at = sdWinFolderIdx;
             final org.json.JSONObject item = shortcutItemAt(at, itemIdx);
             if (item == null) return;
-            LinearLayout box = new LinearLayout(this);
-            box.setOrientation(LinearLayout.VERTICAL);
+            // v1.4.37-beta8 (P6): the stock edit form -> the ZEN form sheet
             final EditText etName = new EditText(this);
             etName.setHint(R.string.title_label);
             etName.setText(item.optString("title"));
+            etName.setSingleLine(true);
             final EditText etUrl = new EditText(this);
             etUrl.setHint(R.string.url_label);
             etUrl.setText(item.optString("url"));
             etUrl.setSingleLine(true);
-            int pad = Fx.dp(this, 8);
-            box.setPadding(pad, pad, pad, 0);
-            box.addView(etName);
-            box.addView(etUrl);
-            new AlertDialog.Builder(this)
-                    .setTitle(R.string.edit_shortcut)
-                    .setView(box)
-                    .setPositiveButton(R.string.save, (d2, w2) -> {
+            com.bolt.browser.util.Ui.showFormSheet(this, getString(R.string.edit_shortcut),
+                    java.util.Arrays.asList(etName, etUrl), getString(R.string.save), () -> {
                         try {
                             prefs.editSpeeddialItemIn(at, itemIdx,
                                     etName.getText().toString().trim(),
@@ -12334,9 +20930,8 @@ public class BrowserActivity extends AppCompatActivity {
                         refreshHomeQuiet();
                         // the open window rebuilds in place with the new name/icon
                         try { rebuildSdFolderWindowInPlace(); } catch (Throwable ignored) {}
-                    })
-                    .setNegativeButton(R.string.cancel, null)
-                    .show();
+                        return true;
+                    });
         }));
         // v1.4.9 — DE-GROUP (the report's "de-group"): the shortcut moves
         // OUT to the home grid's top level and is KEPT (ejectSpeeddialItem)
@@ -12539,30 +21134,24 @@ public class BrowserActivity extends AppCompatActivity {
             Fx.toast(this, "Folder is gone");
             return;
         }
+        // v1.4.37-beta8 (P6): the stock add form -> the ZEN form sheet
+        // (a validation failure keeps the sheet + the typed input)
         int txt = Fx.txt(this);
-        LinearLayout wrap = new LinearLayout(this);
-        wrap.setOrientation(LinearLayout.VERTICAL);
-        int p = Fx.dp(this, 20);
-        wrap.setPadding(p, p / 2, p, 0);
         final EditText etTitle = new EditText(this);
         etTitle.setHint(R.string.name);
-        etTitle.setTextColor(txt);
-        wrap.addView(etTitle, new LinearLayout.LayoutParams(-1, -2));
+        etTitle.setSingleLine(true);
         final EditText etUrl = new EditText(this);
         etUrl.setHint(R.string.shortcut_url_hint);
-        etUrl.setTextColor(txt);
-        wrap.addView(etUrl, new LinearLayout.LayoutParams(-1, -2));
-        new AlertDialog.Builder(this)
-                .setTitle(getString(R.string.add_shortcut_to_folder,
-                        g.optString("name", "")))
-                .setView(wrap)
-                .setPositiveButton(R.string.add, (d, w) -> {
+        etUrl.setSingleLine(true);
+        com.bolt.browser.util.Ui.showFormSheet(this, getString(R.string.add_shortcut_to_folder,
+                        g.optString("name", "")),
+                java.util.Arrays.asList(etTitle, etUrl), getString(R.string.add), () -> {
                     String t2 = etTitle.getText().toString().trim();
                     String u2 = etUrl.getText().toString().trim();
                     if (t2.isEmpty()) t2 = Fx.hostOf(u2);
                     if (!u2.startsWith("http")) {
                         Fx.toast(this, "Enter a full https:// address");
-                        return;
+                        return false;
                     }
                     if (prefs.addSpeeddialItemTo(folderIdx, t2, u2)) {
                         Fx.toast(this, getString(R.string.added_to_folder,
@@ -12579,9 +21168,8 @@ public class BrowserActivity extends AppCompatActivity {
                     } else {
                         Fx.toast(this, "Could not add to folder");
                     }
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+                    return true;
+                });
     }
 
     /** v1.4.0 — the rename dialog shared by the window's Rename row and the
@@ -12589,17 +21177,13 @@ public class BrowserActivity extends AppCompatActivity {
     protected void sdRenameGroupDialog(final int idx) {
         org.json.JSONObject o = prefs.speeddialAt(idx);
         if (o == null || !o.optBoolean("group", false)) return;
-        final EditText et = new EditText(this);
-        et.setText(o.optString("name", "Group"));
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.rename_group)
-                .setView(et)
-                .setPositiveButton(R.string.save, (d2, w2) -> {
-                    prefs.renameSpeeddial(idx, et.getText().toString().trim());
+        // v1.4.37-beta8 (P6): the stock rename input -> the input sheet
+        com.bolt.browser.util.Ui.inputSheet(this, getString(R.string.rename_group),
+                getString(R.string.group_name), o.optString("name", "Group"),
+                getString(R.string.save), name -> {
+                    prefs.renameSpeeddial(idx, name.trim());
                     refreshHomeQuiet();
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+                });
     }
 
     /** v1.4.0 — THE FOLDER EDIT MENU (the report: "edit the group by holding
@@ -12633,14 +21217,12 @@ public class BrowserActivity extends AppCompatActivity {
             String[] names = new String[its.length()];
             for (int i = 0; i < its.length(); i++)
                 names[i] = its.optJSONObject(i) == null ? "?" : its.optJSONObject(i).optString("title");
-            new AlertDialog.Builder(this)
-                    .setTitle(R.string.remove_shortcut)
-                    .setItems(names, (d2, w2) -> {
+            // v1.4.37-beta8 (P6): the stock remove picker -> the choice sheet
+            com.bolt.browser.util.Ui.choiceSheet(this, getString(R.string.remove_shortcut),
+                    names, -1, w2 -> {
                         prefs.removeSpeeddialItem(idx, w2);
                         refreshHomeQuiet();
-                    })
-                    .setNegativeButton(R.string.cancel, null)
-                    .show();
+                    });
         }));
         rows.add(row(R.drawable.ic_close, getString(R.string.ungroup), v -> {
             dismissAllOverlays();
@@ -12672,35 +21254,27 @@ public class BrowserActivity extends AppCompatActivity {
     }
 
     protected void addSpeeddialDialog() {
-        int txt = Fx.txt(this);
-        LinearLayout wrap = new LinearLayout(this);
-        wrap.setOrientation(LinearLayout.VERTICAL);
-        int p = Fx.dp(this, 20);
-        wrap.setPadding(p, p / 2, p, 0);
+        // v1.4.37-beta8 (P6): the stock add form -> the ZEN form sheet
+        // (a validation failure keeps the sheet + the typed input)
         final EditText etTitle = new EditText(this);
         etTitle.setHint(R.string.name);
-        etTitle.setTextColor(txt);
-        wrap.addView(etTitle, new LinearLayout.LayoutParams(-1, -2));
+        etTitle.setSingleLine(true);
         final EditText etUrl = new EditText(this);
         etUrl.setHint("https://…");
-        etUrl.setTextColor(txt);
-        wrap.addView(etUrl, new LinearLayout.LayoutParams(-1, -2));
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.add_shortcut2)
-                .setView(wrap)
-                .setPositiveButton(R.string.add, (d, w) -> {
+        etUrl.setSingleLine(true);
+        com.bolt.browser.util.Ui.showFormSheet(this, getString(R.string.add_shortcut2),
+                java.util.Arrays.asList(etTitle, etUrl), getString(R.string.add), () -> {
                     String t = etTitle.getText().toString().trim();
                     String u = etUrl.getText().toString().trim();
                     if (t.isEmpty()) t = Fx.hostOf(u);
                     if (u.startsWith("http")) {
                         prefs.addSpeeddial(t, u);
                         refreshHome();
-                    } else {
-                        Fx.toast(this, "Enter a full https:// address");
+                        return true;
                     }
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+                    Fx.toast(this, "Enter a full https:// address");
+                    return false;
+                });
     }
 
     // ---------------- press feedback ----------------
@@ -12803,7 +21377,11 @@ public class BrowserActivity extends AppCompatActivity {
                 case android.view.MotionEvent.ACTION_CANCEL:
                     try {
                         if (icon != null) icon.setColorFilter(glyphTintOf(icon));
-                        target.animate().scaleX(1f).scaleY(1f).setDuration(110).start();
+                        // v1.4.37-beta7 (P6) — THE SPRING RELEASE (the spec
+                        // §6): the bar buttons bounce back with overshoot
+                        target.animate().scaleX(1f).scaleY(1f).setDuration(160)
+                                .setInterpolator(new android.view.animation
+                                        .OvershootInterpolator(1.35f)).start();
                     } catch (Throwable ignored) {}
                     break;
             }
@@ -12820,191 +21398,6 @@ public class BrowserActivity extends AppCompatActivity {
         return Fx.cardBg(this, 16);
     }
 
-    // ------------------------------------------------------------ quick settings panel
-
-    protected void toggleQuickPanel() {
-        if (quickPanel != null && quickPanel.getParent() != null) {
-            hideQuickPanel();
-        } else {
-            showQuickPanel();
-        }
-    }
-
-    protected void showQuickPanel() {
-        hideQuickPanel();
-        ensureBarsShown();   // v1.3.33: the panel anchors under the top bar
-        final Tab t = activeTab();
-        final String base = curHost();   // v1.4.36 — the exact-host key
-        final boolean onWeb = !t.isHome && !base.isEmpty();
-        int dim = Fx.tint(this);
-        int txt = Fx.txt(this);
-
-        // scrim: tap anywhere outside closes the panel
-        quickScrim = new View(this);
-        quickScrim.setBackgroundColor(0x22000000);
-        quickScrim.setOnClickListener(v -> hideQuickPanel());
-        flRoot.addView(quickScrim, new FrameLayout.LayoutParams(-1, -1));
-        flRoot.bringChildToFront(quickScrim);
-
-        // floating card
-        LinearLayout panel = new LinearLayout(this);
-        panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setBackground(getDrawable(R.drawable.bg_card));
-        panel.setElevation(Fx.dp(this, 8));
-        int pad = Fx.dp(this, 10);
-        panel.setPadding(pad, pad / 2, pad, pad);
-
-        TextView head = new TextView(this);
-        head.setText(onWeb ? base : getString(R.string.quick_settings));
-        head.setTextSize(11);
-        head.setTextColor(dim);
-        head.setPadding(Fx.dp(this, 4), 0, 0, Fx.dp(this, 3));
-        panel.addView(head, new LinearLayout.LayoutParams(-2, -2));
-
-        // the single, horizontally scrolling chip row
-        android.widget.HorizontalScrollView hsv = new android.widget.HorizontalScrollView(this);
-        hsv.setHorizontalScrollBarEnabled(false);
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        hsv.addView(row, new ViewGroup.LayoutParams(-2, -2));
-
-        // 1. ad block (global)
-        row.addView(quickChip(R.drawable.ic_filter, getString(R.string.ad_blocking),
-                prefs.adblockEnabled(), v -> {
-            boolean now = !prefs.adblockEnabled();
-            prefs.setAdblock(now);
-            Fx.toast(this, getString(R.string.ad_blocking) + ": " + (now ? "ON" : "OFF"));
-            dismissAllOverlays();
-            if (t.web != null && !t.isHome) t.web.reload();
-        }));
-        // 2. desktop site (per-site, reload)
-        row.addView(quickChip(R.drawable.ic_desktop, getString(R.string.desktop_site),
-                onWeb && prefs.siteBool(base, "desktop", false), v -> {
-            if (!onWeb) { Fx.toast(this, "Open a website first"); return; }
-            boolean now = !prefs.siteBool(base, "desktop", false);
-            prefs.setSite(base, "desktop", now);
-            Fx.toast(this, getString(R.string.desktop_site) + ": " + (now ? "ON" : "OFF"));
-            dismissAllOverlays();
-            if (t.web != null) {
-                t.applyUa(this, t.web);
-                t.web.reload();
-            }
-        }));
-        // 3. user agent (opens chooser)
-        row.addView(quickChip(R.drawable.ic_mobile, getString(R.string.user_agent),
-                prefs.siteInt(base, "ua", -1) >= 0, v -> {
-            if (!onWeb) { Fx.toast(this, "Open a website first"); return; }
-            hideQuickPanel();
-            chooseUa(base);
-        }));
-        // 4. javascript (per-site, reload)
-        row.addView(quickChip(R.drawable.ic_code, getString(R.string.block_javascript),
-                onWeb && prefs.siteBool(base, "noJs", false), v -> {
-            if (!onWeb) { Fx.toast(this, "Open a website first"); return; }
-            boolean now = !prefs.siteBool(base, "noJs", false);
-            prefs.setSite(base, "noJs", now);
-            Fx.toast(this, "JavaScript: " + (now ? "blocked" : "allowed"));
-            dismissAllOverlays();
-            if (t.web != null) t.web.reload();
-        }));
-        // 5. cookies (per-site, reload)
-        row.addView(quickChip(R.drawable.ic_lock, getString(R.string.block_cookies),
-                onWeb && prefs.siteBool(base, "noCookies", false), v -> {
-            if (!onWeb) { Fx.toast(this, "Open a website first"); return; }
-            boolean now = !prefs.siteBool(base, "noCookies", false);
-            prefs.setSite(base, "noCookies", now);
-            Fx.toast(this, "Cookies: " + (now ? "blocked" : "allowed"));
-            dismissAllOverlays();
-            if (t.web != null) t.web.reload();
-        }));
-        // 6. clear site data (per-site, reload)
-        row.addView(quickChip(R.drawable.ic_delete, getString(R.string.clear_site_data),
-                false, v -> {
-            if (!onWeb) { Fx.toast(this, "Open a website first"); return; }
-            dismissAllOverlays();
-            confirmWipeSite(base);
-        }));
-        // 7. theme (cycles light/dark/auto -> activity recreates). v1.3.33:
-        // with a non-Classic skin the cycle is meaningless — the chip jumps
-        // straight to the Appearance picker instead.
-        int themeNow = prefs.i("theme", 1);
-        row.addView(quickChip(R.drawable.ic_moon, getString(R.string.theme),
-                themeNow == 1 && prefs.skin() == 0, v -> {
-            if (prefs.skin() != 0) {
-                hideQuickPanel();
-                startActivity(new Intent(this, AppearanceActivity.class));
-                return;
-            }
-            int next = (themeNow + 1) % 3;
-            prefs.set("theme", next);
-            Fx.toast(this, next == 0 ? "Light theme" : (next == 1 ? "Dark theme" : "Auto theme"));
-            recreate();
-        }));
-        // 8. find in page
-        row.addView(quickChip(R.drawable.ic_search, getString(R.string.find_in_page),
-                false, v -> {
-            dismissAllOverlays();
-            openFind();
-        }));
-        // 9. full site settings sheet
-        row.addView(quickChip(R.drawable.ic_tune, getString(R.string.site_settings),
-                false, v -> {
-            hideQuickPanel();
-            showSiteSettings();
-        }));
-
-        panel.addView(hsv, new LinearLayout.LayoutParams(-2, -2));
-        quickPanel = panel;
-
-        View tb = findViewById(R.id.topbar);
-        int top = tb != null && tb.getHeight() > 0
-                ? tb.getHeight() + Fx.dp(this, 4) : Fx.dp(this, 66);
-        FrameLayout.LayoutParams plp = new FrameLayout.LayoutParams(-2, -2);
-        plp.gravity = Gravity.TOP | Gravity.START;
-        plp.leftMargin = Fx.dp(this, 8);
-        plp.topMargin = top;
-        flRoot.addView(panel, plp);
-        flRoot.bringChildToFront(panel);
-    }
-
-    protected void hideQuickPanel() {
-        try {
-            if (quickPanel != null && quickPanel.getParent() == flRoot) flRoot.removeView(quickPanel);
-        } catch (Throwable ignored) {}
-        try {
-            if (quickScrim != null && quickScrim.getParent() == flRoot) flRoot.removeView(quickScrim);
-        } catch (Throwable ignored) {}
-        quickPanel = null;
-        quickScrim = null;
-    }
-
-    /** small pressable toggle chip used by the quick settings panel */
-    protected View quickChip(int icon, String label, boolean on, View.OnClickListener click) {
-        int dim = Fx.tint(this);
-        int txt = Fx.txt(this);
-        LinearLayout c = new LinearLayout(this);
-        c.setOrientation(LinearLayout.HORIZONTAL);
-        c.setGravity(Gravity.CENTER_VERTICAL);
-        c.setPadding(Fx.dp(this, 10), Fx.dp(this, 5), Fx.dp(this, 10), Fx.dp(this, 5));
-        c.setBackground(getDrawable(on ? R.drawable.bg_quickchip_on : R.drawable.bg_quickchip));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, Fx.dp(this, 30));
-        lp.rightMargin = Fx.dp(this, 6);
-        c.setLayoutParams(lp);
-        ImageView ic = new ImageView(this);
-        ic.setImageResource(icon);
-        ic.setColorFilter(on ? Fx.accentText(this) : dim);
-        c.addView(ic, new LinearLayout.LayoutParams(Fx.dp(this, 14), Fx.dp(this, 14)));
-        TextView tv = new TextView(this);
-        tv.setText(label);
-        tv.setTextSize(12);
-        tv.setTextColor(on ? Fx.accentText(this) : txt);
-        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-2, -2);
-        tlp.leftMargin = Fx.dp(this, 5);
-        c.addView(tv, tlp);
-        c.setOnClickListener(click);
-        pressFx(c, ic, on ? Fx.accentText(this) : dim);
-        return c;
-    }
 
     /** programmatically leave fullscreen video (page navigation, tab switch, back) */
     protected void exitFullscreenVideo() {
@@ -13013,11 +21406,86 @@ public class BrowserActivity extends AppCompatActivity {
         hideCustomViewInternal(false);
     }
 
+    /** v1.4.37-beta48 (FIX 2) — THE FS DOOR's strip half: called at
+     *  onShowCustomView. Deduped per webview (the stale re-accept path);
+     *  a pending OLDER strip restores first so the outstanding state is
+     *  always exactly one webview. The strip itself is MediaHook.
+     *  darkFsStripJs (the standing darkStripJs + the had-sheet
+     *  readback): only a page that actually carried the sheet records a
+     *  restore — a native-dark or OFF page strips to a no-op and never
+     *  re-lands anything at fs hide. The diag ("fs dark strip <host>")
+     *  rides only the real strips (the acceptance pair: strip then
+     *  restore, the sheet lifecycle proven). */
+    protected void fsDarkStrip() {
+        try {
+            Tab t = activeTab();
+            if (t == null || t.web == null) return;
+            final WebView w = t.web;
+            if (fsDarkWeb != null) {
+                if (fsDarkWeb == w) return;   // deduped: the strip is idempotent
+                fsDarkRestore();               // the older outstanding strip
+            }
+            final String host = com.bolt.browser.util.Fx.hostOf(
+                    t.url == null ? "" : t.url);
+            w.evaluateJavascript(MediaHook.darkFsStripJs(), r -> {
+                try {
+                    String had = r == null ? "0" : r.replace("\"", "");
+                    if ("1".equals(had)) {
+                        fsDarkWeb = w;
+                        fsDarkHost = host;
+                        com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                                "fs dark strip " + host);
+                    }
+                } catch (Throwable ignored) {}
+            });
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta48 (FIX 2) — THE FS DOOR's restore half: called at
+     *  hideCustomViewInternal's head (both exit paths). Re-lands the
+     *  dark sheet pair (the engine sheet + the site's manual fixes) on
+     *  exactly the webview the strip lifted, re-runs the walk (the
+     *  commit pass's own classes), and logs the pair's closing line
+     *  ("fs dark restore <host>"). Live-state guarded at fire time (an
+     *  OFF toggle inside the fullscreen never gets the sheet back); a
+     *  dead tab simply drops the state (the new document's own commit
+     *  door re-decides). */
+    protected void fsDarkRestore() {
+        try {
+            final WebView w = fsDarkWeb;
+            final String host = fsDarkHost;
+            fsDarkWeb = null;
+            fsDarkHost = null;
+            if (w == null || host == null) return;
+            if (tabOf(w) == null) return;   // the tab died mid-fs: the next
+                                            // document's commit re-decides
+            if (!siteDarkNow(host)) return; // the live-state guard
+            String fixCss = "";
+            try {
+                fixCss = MediaHook.darkFixCss(
+                        prefs.siteStr(host, "darkfix", ""));
+            } catch (Throwable ignored) {}
+            w.evaluateJavascript(
+                    MediaHook.darkFsRestoreJs(fixCss), null);
+            w.evaluateJavascript(MediaHook.darkSmartJs(), null);
+            com.bolt.browser.util.Diag.log(this, "fs dark restore " + host);
+        } catch (Throwable ignored) {}
+    }
+
     protected void hideCustomViewInternal(boolean invokeCallback) {
         if (customView == null) return;
         fsAwaitAspect = false;   // v1.3.91: the pending aspect decision dies with the view
         try { flRoot.removeView(customView); } catch (Throwable ignored) {}
         customView = null;
+        // v1.4.37-beta48 (FIX 2) — THE FS DARK RESTORE, at the door's head
+        // so BOTH paths land it: the normal exit (the page becomes visible
+        // again — its dark comes back exactly as the site-toggle door
+        // paints it) AND the in-PiP death (the custom view died but the
+        // fsApplyCssRescue pin re-parents the video INTO the page — a page
+        // element under the sheet's own media counter keeps true colors).
+        // The live-state guard inside re-reads the host's dark state (a
+        // toggle OFF inside the fullscreen never gets the sheet back).
+        try { fsDarkRestore(); } catch (Throwable ignored) {}
         if (invokeCallback) {
             try { if (customCallback != null) customCallback.onCustomViewHidden(); } catch (Throwable ignored) {}
         }
@@ -13553,7 +22021,7 @@ public class BrowserActivity extends AppCompatActivity {
             // v1.3.40: edge semantics (see applySkinChrome).
             boolean topEdgeWhite = topEdgeGlassWhite;
             int bg = Fx.isGlass(this)
-                    ? com.bolt.browser.util.GlassAdapt.sysBar(topEdgeWhite)
+                    ? com.bolt.browser.util.GlassAdapt.sysBar(this, topEdgeWhite)
                     : Fx.bg(this);
             android.view.Window w = getWindow();
             if (w == null) return;
@@ -13660,15 +22128,32 @@ public class BrowserActivity extends AppCompatActivity {
         return r;
     }
 
+    /** v1.4.37-beta18 (P2) — THE SITE-SHEET FONT BOOST (the maintainer's
+     *  ask: "make an option in appearance to adjust fonts for site and
+     *  browser settings separately"): showSiteSettings sets this for the
+     *  duration of ITS render (title/sub/value rows + section labels +
+     *  the header line all carry it); every other sheet menu renders at
+     *  the canonical anatomy. Reset to 0 the moment the render returns
+     *  (all views are built synchronously inside showSheetMenu). */
+    protected float siteSheetFontBoost = 0f;
+
     protected void showSheetMenu(String title, List<MenuRow> rows) {
-        showSheetMenu(title, null, rows);
+        showSheetMenu(title, null, null, rows);
     }
 
-    /** v1.3.39 HYBRID MENU — a horizontally scrolling CARD tier on top of
-     *  the vertical list (field report: "long lists are pretty exhausting
-     *  to look at … a mixture of horizontally scrolling cards and vertically
-     *  scrolling lists in the same menu"). [cards] may be null. */
     protected void showSheetMenu(String title, List<com.bolt.browser.util.MenuCards.Card> cards,
+            List<MenuRow> rows) {
+        showSheetMenu(title, null, cards, rows);
+    }
+
+    /**
+     * v1.4.37-beta6 (WIP 7 P2) — THE ZEN SHEET RENDERER: [header] is an
+     * optional view that rides directly under the title (the quick sheet's
+     * toggle grid); [cards] is the legacy hybrid tier (null on the main
+     * menu now — the carousel retired). Rows render below as before.
+     */
+    protected void showSheetMenu(String title, View header,
+            List<com.bolt.browser.util.MenuCards.Card> cards,
             List<MenuRow> rows) {
         // v1.3.34: the modern sheet — Ui.sheetBody supplies the grab handle +
         // padding, Ui.sheetBg the skin-aware rounded-top background (glass
@@ -13688,8 +22173,15 @@ public class BrowserActivity extends AppCompatActivity {
         tv.setTextColor(Fx.txt(this));
         tv.setPadding(Fx.dp(this, 6), Fx.dp(this, 12), Fx.dp(this, 6), Fx.dp(this, 8));
         list.addView(tv);
-        // the horizontal quick-action tier (long-press any card for the
-        // explainer — MenuCards wires it)
+        // v1.4.37-beta6 (WIP 7 P2) — the zen header (the quick sheet's
+        // toggle grid) rides directly under the title
+        if (header != null) {
+            LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(-1, -2);
+            hlp.bottomMargin = Fx.dp(this, 10);
+            list.addView(header, hlp);
+        }
+        // the legacy horizontal quick-action tier (null on the main menu —
+        // the wip7 carousel retired; the deep settings still pass theirs)
         if (cards != null && !cards.isEmpty()) {
             View strip = com.bolt.browser.util.MenuCards.cardStrip(this, cards);
             LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-1, -2);
@@ -13698,12 +22190,35 @@ public class BrowserActivity extends AppCompatActivity {
         }
         for (MenuRow r : rows) {
             // v1.4.8 — a section label row: the small dim title between
-            // chunks (no icon, no switch, no press feedback)
+            // chunks (no icon, no switch, no press feedback).
+            // v1.4.37-beta17 (P2) — the label is a pure text component
+            // now; the sheet's own section air rides HERE (30 above —
+            // the label reads as a new list — 10 below, the sheet row
+            // padding does the rest)
             if (r.header) {
-                list.addView(com.bolt.browser.util.Ui.sectionLabel(this, r.title));
+                TextView lbl = com.bolt.browser.util.Ui.sectionLabel(this, r.title);
+                if (siteSheetFontBoost != 0f)
+                    try { lbl.setTextSize(14f + siteSheetFontBoost); } catch (Throwable ignored) {}
+                LinearLayout.LayoutParams llp2 =
+                        new LinearLayout.LayoutParams(-1, -2);
+                llp2.topMargin = Fx.dp(this, 30);
+                llp2.bottomMargin = Fx.dp(this, 10);
+                list.addView(lbl, llp2);
                 continue;
             }
             View row = getLayoutInflater().inflate(R.layout.item_menu_row, list, false);
+            // v1.4.37-beta18 (P2) — the site sheet's rows ride the user's
+            // SITE-settings font offset (Appearance → Fonts; default
+            // +0.5sp — the half-point law's second surface). Every other
+            // sheet menu keeps the canonical 15/12.5sp anatomy (boost 0).
+            if (siteSheetFontBoost != 0f) {
+                try {
+                    row.<TextView>findViewById(R.id.tv_menu_title)
+                            .setTextSize(15f + siteSheetFontBoost);
+                    row.<TextView>findViewById(R.id.tv_menu_sub)
+                            .setTextSize(12.5f + siteSheetFontBoost);
+                } catch (Throwable ignored) {}
+            }
             // icon container: the placeholder icon fills its 40dp frame and
             // gets the neutral box treatment (surface2 fill + tint icon)
             ImageView ic = row.findViewById(R.id.iv_menu_icon);
@@ -13723,7 +22238,8 @@ public class BrowserActivity extends AppCompatActivity {
                 TextView v = row.findViewById(R.id.tv_menu_value);
                 v.setText(r.value);
                 v.setTextColor(Fx.accentText(this));
-                v.setTextSize(13);
+                v.setTextSize(siteSheetFontBoost != 0f
+                        ? 13f + siteSheetFontBoost : 13f);
                 v.setTypeface(com.bolt.browser.util.Ui.medium());
                 v.setVisibility(View.VISIBLE);
             }
@@ -13747,8 +22263,18 @@ public class BrowserActivity extends AppCompatActivity {
             pressFx(row, ic, tint);
             list.addView(row);
         }
+        // v1.4.37-beta9 (T3) — THE SWIPE-DISMISS WRAP (Gemini's round §3):
+        // the menu sheets (the 3-dot quick sheet, the site sheet, every
+        // showSheetMenu door) ride the SAME swipeable container the shared
+        // Ui.showSheetView owns — a drag from the top dismisses, a scrolled
+        // sheet keeps its scroll (top-of-scroll only), the scrim rides the
+        // finger, the release law is 28%-or-fling.
+        com.bolt.browser.util.Ui.SwipeDismissLayout wrap =
+                new com.bolt.browser.util.Ui.SwipeDismissLayout(this);
+        wrap.addView(sc, new android.widget.FrameLayout.LayoutParams(-1, -2));
         final android.app.Dialog d = new android.app.Dialog(this);
-        d.setContentView(sc);
+        d.setContentView(wrap);
+        wrap.bind(d);
         android.view.Window w = d.getWindow();
         if (w != null) {
             w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
@@ -13759,17 +22285,26 @@ public class BrowserActivity extends AppCompatActivity {
             if (sheetDialog == dd) sheetDialog = null;
         });
         d.show();
+        // v1.4.37-beta7 (P6) — THE SHEET MORPH (the spec §6): the menu
+        // sheets ride the same slide-up + scrim the shared door owns
+        com.bolt.browser.util.Ui.morphSheet(d, sc);
         sheetDialog = d;
     }
 
-    /** close every open menu/overlay and give the page focus back */
+    /** close every open menu/overlay and give the page focus back.
+     *  v1.4.37-beta9 (T6): the SURFACE SHEET closes with every other
+     *  overlay — the auto-close law's one door (no menu may float over
+     *  the page it just changed). */
     protected void dismissAllOverlays() {
         try {
-            if (sheetDialog != null && sheetDialog.isShowing()) sheetDialog.dismiss();
+            // v1.4.37-beta19 (P1) — the main menu's close rides the
+            // transition family too (the snap disintegrate close)
+            if (sheetDialog != null && sheetDialog.isShowing())
+                com.bolt.browser.util.TransitionFx.dismissSheet(sheetDialog);
             sheetDialog = null;
         } catch (Throwable ignored) {}
+        closeQuickSettings();                        // v1.4.37-beta9 (T6)
         dismissSdFolderWindow();                        // v1.4.0: the folder window
-        hideQuickPanel();
         hideOtpChip();                                 // v1.3.31
         hidePwChip();                                  // v1.3.38
         hideProfileChip();                             // v1.3.39
@@ -13799,13 +22334,17 @@ public class BrowserActivity extends AppCompatActivity {
             otpChipShownAt = System.currentTimeMillis();
             TextView tv = new TextView(this);
             // v1.3.33: runtime accent (bg_pill would use the skin default)
+            // v1.4.37-beta17 (P6) — THE CHIP FAMILY: a 999dp capsule (was a
+            // stray 18dp), the medium weight (the family's — not BOLD), and
+            // Fx.onAccent for the label (a hardcoded white was ILLEGIBLE on
+            // Mono's paper-white accent)
             android.graphics.drawable.GradientDrawable chipBg =
                     new android.graphics.drawable.GradientDrawable();
             chipBg.setColor(Fx.accent(this));
-            chipBg.setCornerRadius(Fx.dp(this, 18));
+            chipBg.setCornerRadius(Fx.dp(this, 999));
             tv.setBackground(chipBg);
-            tv.setTextColor(0xFFFFFFFF);
-            tv.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            tv.setTextColor(Fx.onAccent(this));
+            tv.setTypeface(com.bolt.browser.util.Ui.medium());
             tv.setTextSize(15);
             int ph = Fx.dp(this, 16), pv = Fx.dp(this, 10);
             tv.setPadding(ph, pv, ph, pv);
@@ -13873,222 +22412,1148 @@ public class BrowserActivity extends AppCompatActivity {
 
     // ------------------------------------------------------------ main menu
 
+    // ------------------------------------------------------------ v1.4.37-beta11 (P1) quick settings
+
+    /**
+     * v1.4.37-beta11 (P1) — THE QUICK SETTINGS SHEET (the maintainer's
+     * round ask, built to Gemini's Zen spec): the 3-bar's ONE sheet,
+     * rebuilt as a horizontally-paged grid of BUTTON TILES. Every control
+     * is a TILE with its own logo (the icon-clarity audit: one concept,
+     * one glyph — no reused or generic marks), a 1–2 word label and a
+     * live state sub-label — NO vertical lists anywhere in the body.
+     *
+     * v1.4.37-beta12 (P3) — THE MATRIX ROUND (the maintainer's field
+     * asks, verbatim): "make the quick settings tiles a 4*4 (or adjust
+     * as needed keeping spacing consistent and uniform) horizontally
+     * scrollable matrix, scaled to fit the available area" + "make the
+     * quick settings slide from down to up instead of up to down" +
+     * "cover around 60-70% of the screen" + "instead of customize add
+     * something else as the 3rd fixed button" + "add the customize
+     * button as the very last tile" + "use the red power button icon
+     * for the close bolt":
+     *
+     * THE MATRIX LAW: 4 columns x 4 rows = SIXTEEN tiles per page, each
+     * row weighted so the tiles SCALE to the available area (the 76dp
+     * minimum is only the fontScale floor); PagerSnapHelper + the 32dp
+     * peek keep the paging; the page dots ride the top bar's right end
+     * (only when tiles overflow one page). The registry owns the tiles
+     * (QuickTiles — 22 ids); the CUSTOMIZE tile is PINNED as the very
+     * LAST tile of the matrix (QuickTiles.CUSTOMIZE, never in the user's
+     * reorderable set).
+     *
+     * THE 66% RISE WINDOW: the sheet covers ~two-thirds of the viewport
+     * (60-70%), the window PRE-SIZED before show (no wrap-then-cut),
+     * and it slides UP from the bottom edge (Ui.showSheetRise — the
+     * "slides down from the top" corpse is buried there).
+     *
+     * THE FIXED DOCK (never scrolls horizontally): the All-settings LIST
+     * row over the New tab | Close Bolt split — the red power glyph is
+     * the destructive family's own muted red, and Close Bolt keeps its
+     * confirm ask. The dismissal doors: the swipe-down (T3), the back
+     * key, and the scrim tap.
+     *
+     * The T6 auto-close law holds: every page-affecting flip closes the
+     * sheet so the page answers, not the menu over it.
+     */
+    /** the live quick settings sheet (a re-render dismisses the prior one). */
+    protected android.app.Dialog quickSheet;
+
+    /** v1.4.37-beta11 (P1) — close the quick settings sheet (the
+     *  auto-close law's quick-settings arm). v1.4.37-beta19 (P1): the close
+     *  rides THE TRANSITION FAMILY (Slide = today's dismiss; Fade/Snap per
+     *  Appearance → Transitions) — a rebuild's dismiss (showQuickSettings'
+     *  re-render guard) keeps the plain dismiss so the dust never fights
+     *  the freshly re-shown sheet. */
+    protected void closeQuickSettings() {
+        try {
+            if (quickSheet != null && quickSheet.isShowing())
+                com.bolt.browser.util.TransitionFx.dismissSheet(quickSheet);
+        } catch (Throwable ignored) {}
+    }
+
+    /** the LIVE binding side of the tile registry: is this TOGGLE on? */
+    protected boolean qsOn(QuickTiles.Tile t) {
+        switch (t.id) {
+            case "fullscreen": return com.bolt.browser.util.Fullscreen.on(this);
+            case "glass": return prefs.b("adaptiveGlass", true);
+            case "webdark": return prefs.webDark();
+            case "night": return com.bolt.browser.util.NightScreen.scheduled(this);
+            case "adshield": return prefs.adblockEnabled();
+            case "datasaver": return prefs.b("dataSaver", false);
+            case "desktop": {
+                String d = curHost();
+                return !d.isEmpty() && prefs.siteBool(d, "desktop", false);
+            }
+            default: return false;
+        }
+    }
+
+    /** the tile's live state line (the sub-label under the title).
+     *  v1.4.37-beta12 (P1): the library + AI + duplicate family joins
+     *  (the 3-dot's Library grid re-homed — each tile's one-word live
+     *  descriptor says what it opens without opening it). */
+    protected String qsState(QuickTiles.Tile t) {
+        switch (t.id) {
+            case "theme": {
+                String[] names = getResources().getStringArray(R.array.theme_names);
+                return names[Math.max(0, Math.min(names.length - 1, prefs.i("theme", 1)))];
+            }
+            case "anim": return com.bolt.browser.util.Motion.label(this);
+            case "barpos": return prefs.urlBarBottom() ? "Bottom" : "Top";
+            // v1.4.37-beta19 (P3b) — the shield tile is the shield CENTER's
+            // door now (the maintainer's ask): the state line still reads
+            // the master switch's live On/Off, the tap opens the sheet
+            case "adshield": return prefs.adblockEnabled() ? "On" : "Off";
+            case "reader": return "Clean text";
+            case "translate": return "In place";
+            case "incognito": return "Private window";
+            case "qr": return "Scan";
+            case "duplicate": return "This tab again";
+            case "ai": return "Chat & summarize";
+            case "bookmarks": return "Your saves";
+            case "history": return "Recent visits";
+            case "downloads": return "Files";
+            case "saved": return "Offline copies";
+            case "workspaces": return "Named spaces";
+            case "recent": return "7-day bin";
+            case "__customize__": return "Add · remove · reorder";
+            case "newtab": return "A fresh tab";
+            // ---- v1.4.37-beta14 (P1): the big catalog's live one-worders
+            case "find": return "On this page";
+            case "share": return "Send it";
+            case "save": return "Into a folder";
+            case "shot": return "Whole page";
+            case "print": return "Or as PDF";
+            case "outline": return "Jump a line";
+            case "watch": return "The queue";
+            case "voice": return "Speak it";
+            case "home": return "The start page";
+            case "reload": return "A fresh load";
+            case "sleep": return "Freeze the rest";
+            case "tabs": return "Switch or close";
+            case "vault": return "Your logins";
+            case "sessions": return "Tab sets";
+            case "scripts": return "Your rules";
+            case "appearance": return "The look";
+            case "backup": return "Export or restore";
+            case "allsettings": return "Every setting";
+            case "poweroff": return "Yes/No ask";
+            default: return qsOn(t) ? "On" : "Off";
+        }
+    }
+
+    /** the tap. Page-affecting flips CLOSE (the T6 law); pickers close
+     *  then re-render on pick; background-only flips re-render in place
+     *  so the sheet stays open for multi-toggle tuning. */
+    protected void qsTap(final QuickTiles.Tile t) {
+        switch (t.id) {
+            case "theme": {
+                closeQuickSettings();
+                String[] names = getResources().getStringArray(R.array.theme_names);
+                Ui.choiceSheet(this, getString(R.string.mode), names,
+                        prefs.i("theme", 1), w -> {
+                            prefs.set("theme", w);
+                            // v1.4.37-beta27 (P2) — the master-switch law
+                            // + the live sweep (webDark re-aligns)
+                            prefs.resetWebDarkOverride();
+                            Fx.webGen++;
+                            sSeenWebGen = Fx.webGen;
+                            sweepWebPrefsAll();
+                            Fx.skinGen++;
+                            showQuickSettings();
+                        });
+                break;
+            }
+            case "anim": {
+                closeQuickSettings();
+                Ui.choiceSheet(this, "Animation speed",
+                        com.bolt.browser.util.Motion.labels(),
+                        com.bolt.browser.util.Motion.speed(this), w -> {
+                            prefs.setAnimSpeed(w);
+                            showQuickSettings();
+                        });
+                break;
+            }
+            case "barpos":
+                closeQuickSettings();
+                prefs.set("urlBarBottom", !prefs.urlBarBottom());
+                applyChromeLayout();
+                break;
+            case "fullscreen":
+                closeQuickSettings();       // T6: the user must SEE the page
+                toggleFullscreenMode();      // the in-window door (the P6d law)
+                break;
+            case "glass": {
+                // the LIVE channel, never the recreate one (the P6d law)
+                prefs.set("adaptiveGlass", !prefs.b("adaptiveGlass", true));
+                glassAdaptiveSeen = prefs.b("adaptiveGlass", true);
+                lastGlassSample = 0;        // bypass the 400 ms debounce
+                sampleGlass();
+                showQuickSettings();        // background tint — stays open
+                break;
+            }
+            case "webdark": {
+                closeQuickSettings();
+                boolean on = prefs.webDark();
+                prefs.set("webDark", !on);
+                // v1.4.37-beta39 (P1) — the explicit-choice marker (this is
+                // one of the ONLY two webDark write sites; the skin toggles
+                // never write it — the never-write law)
+                prefs.pinWebDarkChoice();
+                // v1.4.37-beta27 (P2) — the live sweep (every live tab)
+                sweepWebPrefsAll();
+                break;
+            }
+            case "night": {
+                closeQuickSettings();
+                boolean on = com.bolt.browser.util.NightScreen.scheduled(this);
+                prefs.set("nightOn", !on);
+                if (!on) prefs.set("nightAuto", false);   // manual wins over schedule
+                com.bolt.browser.util.NightScreen.recheck(this);
+                break;
+            }
+            case "adshield": {
+                // v1.4.37-beta19 (P3b) — THE SHIELD CENTER DOOR (the
+                // maintainer's ask: "I want the shield button in quick
+                // settings to open the shield settings, there I can adjust
+                // stuff"). The tile no longer flips the master switch on a
+                // bare tap — it opens the shield sheet (master switch, this
+                // site, filter lists, the element blocker, the log).
+                closeQuickSettings();
+                showShieldSettings();
+                break;
+            }
+            case "datasaver":
+                prefs.set("dataSaver", !prefs.b("dataSaver", false));
+                showQuickSettings();        // background-only — stays open
+                break;
+            case "desktop":
+                closeQuickSettings();
+                zenToggleDesktop();         // the per-site door's own law
+                break;
+            case "reader":
+                closeQuickSettings();
+                openReader();
+                break;
+            case "translate":
+                closeQuickSettings();
+                translatePage();
+                break;
+            case "incognito":
+                closeQuickSettings();
+                try {
+                    Intent pi = new Intent(this, com.bolt.browser.ui.IncognitoActivity.class);
+                    pi.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(pi);
+                } catch (Throwable ignored) {}
+                break;
+            case "qr":
+                closeQuickSettings();
+                Ui.choiceSheet(this, "QR",
+                        new String[]{"Show as QR code", "Scan QR code"}, 0, (ix) -> {
+                            if (ix == 0) sharePageAsQr();
+                            else startQrScan();
+                        });
+                break;
+            // ---- v1.4.37-beta12 (P1): the library family + AI + duplicate
+            // (the 3-dot's Library grid re-homed — One Element = One
+            // Place; every satellite launch rides launchStamped, the
+            // v1.4.37-beta11 P7 stamp law: a bookmark opened from the
+            // private side must return to the private side)
+            case "duplicate":
+                closeQuickSettings();
+                duplicateActiveTab();
+                break;
+            case "ai": {
+                closeQuickSettings();
+                try {
+                    Tab at = activeTab();
+                    com.bolt.browser.util.BoltAi.open(this,
+                            at == null ? null : at.web,
+                            url -> openNewTab(url));
+                } catch (Throwable e) {
+                    Fx.toast(this, "Could not open Bolt AI");
+                }
+                break;
+            }
+            case "bookmarks":
+                closeQuickSettings();
+                launchStamped(new Intent(this, BookmarksActivity.class));
+                break;
+            case "history":
+                closeQuickSettings();
+                launchStamped(new Intent(this, HistoryActivity.class));
+                break;
+            case "downloads":
+                closeQuickSettings();
+                launchStamped(new Intent(this, DownloadsActivity.class));
+                break;
+            case "saved":
+                closeQuickSettings();
+                launchStamped(new Intent(this,
+                        com.bolt.browser.ui.OfflinePagesActivity.class));
+                break;
+            case "workspaces":
+                closeQuickSettings();
+                launchStamped(new Intent(this,
+                        com.bolt.browser.ui.WorkspacesActivity.class));
+                break;
+            case "recent":
+                closeQuickSettings();
+                launchStamped(new Intent(this,
+                        com.bolt.browser.ui.TabTrashActivity.class));
+                break;
+            case "__customize__":
+                // v1.4.37-beta13 (P3) — THE IN-SHEET EDITOR: the customi-
+                // zation happens where the tiles live (the grid editor
+                // replaces the matrix; Done rides the top bar; the sheet
+                // STAYS OPEN — this is the one tile that never closes it)
+                qsEditing = true;
+                showQuickSettings();
+                break;
+            case "newtab":
+                // v1.4.37-beta13 (P1) — the dock slot's default action: the
+                // same openNewTab door the beta12 dock button rode
+                closeQuickSettings();
+                openNewTab(null);
+                break;
+            // ---- v1.4.37-beta14 (P1): THE BIG CATALOG's live bindings (the
+            // THIS-PAGE family — every one-tap action the 3-dot strip and
+            // page grid own, now choosable as quick settings tiles; each
+            // closes the sheet first so the PAGE answers, the T6 law)
+            case "find":
+                closeQuickSettings();
+                openFind();
+                break;
+            case "share":
+                closeQuickSettings();
+                sharePage();
+                break;
+            case "save":
+                closeQuickSettings();
+                addBookmark();
+                break;
+            case "shot":
+                closeQuickSettings();
+                takeFullShot();
+                break;
+            case "print":
+                closeQuickSettings();
+                printPage();
+                break;
+            case "outline":
+                closeQuickSettings();
+                showOutline();
+                break;
+            case "watch":
+                closeQuickSettings();
+                launchStamped(new Intent(this,
+                        com.bolt.browser.ui.WatchLaterActivity.class));
+                break;
+            case "voice":
+                closeQuickSettings();
+                startVoiceSearch(1010);
+                break;
+            case "home":
+                closeQuickSettings();
+                goHome();
+                break;
+            case "reload": {
+                closeQuickSettings();
+                try {
+                    Tab tb = activeTab();
+                    if (tb != null && tb.web != null && !tb.isHome) tb.web.reload();
+                    else goHome();
+                } catch (Throwable ignored) {}
+                break;
+            }
+            case "sleep":
+                closeQuickSettings();
+                sleepOthersNow();
+                break;
+            case "tabs": {
+                closeQuickSettings();
+                try {
+                    Class<?> cls = incognito ? TabsIncognitoActivity.class
+                            : TabsActivity.class;
+                    launchStamped(new Intent(this, cls));
+                } catch (Throwable ignored) {}
+                break;
+            }
+            // ---- the SATELLITE family (the deep tree's screens, one tap)
+            case "vault":
+                closeQuickSettings();
+                launchStamped(new Intent(this,
+                        com.bolt.browser.ui.PasswordVaultActivity.class));
+                break;
+            case "sessions":
+                closeQuickSettings();
+                launchStamped(new Intent(this,
+                        com.bolt.browser.ui.SessionsActivity.class));
+                break;
+            case "scripts":
+                closeQuickSettings();
+                launchStamped(new Intent(this,
+                        com.bolt.browser.scripts.UserscriptsActivity.class));
+                break;
+            case "appearance":
+                closeQuickSettings();
+                launchStamped(new Intent(this,
+                        com.bolt.browser.ui.AppearanceActivity.class));
+                break;
+            case "backup":
+                closeQuickSettings();
+                launchStamped(new Intent(this,
+                        com.bolt.browser.ui.BackupActivity.class));
+                break;
+            // ---- the dock's stock tiles as registry members
+            case "allsettings":
+                closeQuickSettings();
+                Ui.launchSatellite(BrowserActivity.this, DeepSettingsActivity.class);
+                break;
+            case "poweroff":
+                closeQuickSettings();
+                confirmExit();
+                break;
+            default: break;
+        }
+    }
+
+    /**
+     * one tile cell — v1.4.37-beta12 (P2) THE UNIFIED TILE LAW: Ui.zenTile
+     * owns the recipe now (the ON/OFF paint — the 13% accent tint + the
+     * accent hairline vs the elevated neutral + the muted hairline — the
+     * 24dp glyph, the 11.5sp label, the 10sp live sub-label, the spring
+     * press, the hold-to-explain); only the LIVE BINDING (qsState / qsTap)
+     * stays here. The same builder renders the 3-dot grids' tiles and the
+     * quick-action strip — one style, size and colour everywhere.
+     */
+    private View qsTileCell(final QuickTiles.Tile t) {
+        boolean on = t.kind == QuickTiles.TOGGLE && qsOn(t);
+        // v1.4.37-beta14 (P1): the poweroff tile paints the destructive arm
+        // wherever it renders (the matrix or any dock slot)
+        return com.bolt.browser.util.Ui.zenTile(this, t.icon, t.label,
+                qsState(t), on, t.hint, () -> qsTap(t),
+                "poweroff".equals(t.id));
+    }
+
+    /**
+     * v1.4.37-beta12 (P5) — the quick settings' Duplicate tile: the ONE
+     * TabManager.duplicate law (the group-destiny toggle honored — the
+     * copy joins the source's folder when ON, default ON), then the live
+     * switch + the new-tab lightning (the openNewTab door's entrance).
+     */
+    protected void duplicateActiveTab() {
+        try {
+            Tab src = activeTab();
+            if (src == null) return;
+            Tab n = tm.duplicate(src, prefs.b("dupInGroup", true));
+            if (n == null) return;
+            showTab(tm.tabs.indexOf(n));
+            try {
+                com.bolt.browser.util.LightningFx.play(this,
+                        com.bolt.browser.util.LightningFx.Mode.NEW_TAB, incognito);
+            } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {}
+    }
+
+    /**
+     * v1.4.37-beta12 (P5) — THE SHORTCUT'S GROUP DESTINY (the maintainer's
+     * ask: "similar for new tabs using shortcut by holding the button
+     * showing number of tabs (default behaviour to be in tab group)"):
+     * the tab-count button's long-press opens the new tab INSIDE the
+     * folder the user is reading when the toggle is on (default ON),
+     * seeded + landed after the folder's last member + made ACTIVE (the
+     * TabManager.addTabInGroup law); off keeps the plain loose tab.
+     */
+    protected void newTabShortcut() {
+        try {
+            Tab cur = activeTab();
+            if (cur != null && cur.groupId != 0
+                    && prefs.b("newTabShortcutInGroup", true)) {
+                Tab n = tm.addTabInGroup(cur.groupId);
+                showTab(tm.tabs.indexOf(n));
+                try {
+                    com.bolt.browser.util.LightningFx.play(this,
+                            com.bolt.browser.util.LightningFx.Mode.NEW_TAB, incognito);
+                } catch (Throwable ignored) {}
+            } else {
+                openNewTab(null);
+            }
+        } catch (Throwable ignored) {
+            openNewTab(null);
+        }
+    }
+
+    /** the page dots (only when the tiles overflow one page). */
+    private void qsRenderDots(LinearLayout dots, int count, int active) {
+        try {
+            dots.removeAllViews();
+            for (int i = 0; i < count; i++) {
+                View d = new View(this);
+                GradientDrawable g = new GradientDrawable();
+                g.setShape(GradientDrawable.OVAL);
+                boolean on = i == active;
+                g.setColor(on ? Fx.accent(this)
+                        : (Fx.dim(this) & 0x00FFFFFF) | 0x44000000);
+                d.setBackground(g);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                        on ? Fx.dp(this, 6) : Fx.dp(this, 4), Fx.dp(this, 4));
+                lp.leftMargin = Fx.dp(this, 3);
+                dots.addView(d, lp);
+            }
+            dots.setVisibility(count > 1 ? View.VISIBLE : View.GONE);
+        } catch (Throwable ignored) {}
+    }
+
+    /**
+     * one horizontally-paged sheet: [pill] [top bar: header + dots | Done]
+     *  [the paged 4x4 tile MATRIX | the GRID EDITOR (edit mode)]
+     *  [hairline] [THE FIXED LAST LINE: three tiles].
+     *
+     * v1.4.37-beta13 — THE DOCK-TILE ROUND (the maintainer's asks):
+     *  - THE LAST LINE AS TILES (P1): "make the settings, new tab, close
+     *    bolt to be 3 buttons/tiles as well just that they occupy the
+     *    last line and don't scroll. Also make the 3rd button customisable
+     *    (the new tab one)" — the fixed line is THREE zenTiles now
+     *    (All settings / [THE CUSTOM SLOT] / CLOSE BOLT — the red power
+     *    glyph on the destructive tile arm), never scrolls, and the
+     *    middle slot rides its own preference (QuickTiles.DOCK_KEY,
+     *    default New tab) — swappable from the editor.
+     *  - THE SQUARE-ISH GEOMETRY (P2): "the 4*4 icons can be a bit wider
+     *    … there is a bit empty space on the right, so make the buttons a
+     *    bit wider and a bit shorter … try to make the tiles square-ish" —
+     *    the page eats MORE of the screen (a 24dp peek, 12dp page
+     *    padding), every tile derives its width from the leftover space,
+     *    the height targets THE SAME number (square-ish), and the sheet
+     *    height is DERIVED from the tile (clamped to the 60-70% window —
+     *    a taller screen grows the rows a hair, a shorter one trims
+     *    them; the tiles stay ~1:1 either way). Wide screens grow the
+     *    COLUMN COUNT (4 → 5 → 6 past the 100dp tile ceiling — "adjust
+     *    as needed keeping spacing consistent and uniform") — the
+     *    spacing law itself never moves.
+     *  - THE IN-SHEET EDITOR (P3): the Customize tile re-renders THIS
+     *    sheet into the GRID EDITOR (QsEditor) — the customization
+     *    happens where the tiles live, no satellite screen, no list
+     *    dragging. Done rides the top bar.
+     *
+     * The pinned-CUSTOMIZE law and the rise door hold from beta12: the
+     * tile is always the very last matrix tile, the window is PRE-SIZED
+     * before show, and the sheet slides UP from the bottom edge.
+     */
+    protected void showQuickSettings() {
+        try {
+            // the re-render guard: this dismiss belongs to the rebuild, not
+            // the user — the edit-mode flag must survive it (P3)
+            qsRebuilding = true;
+            try {
+                if (quickSheet != null && quickSheet.isShowing()) quickSheet.dismiss();
+            } catch (Throwable ignored) {}
+            qsRebuilding = false;
+            final List<QuickTiles.Tile> tiles = new ArrayList<>(QuickTiles.active(this));
+            // THE PINNED CUSTOMIZE TILE — always the very last matrix tile
+            tiles.add(QuickTiles.CUSTOMIZE);
+            // ---- v1.4.37-beta14 (P2) — THE RESOLUTION-FIRST EVEN SPREAD
+            // (the maintainer's ask: "there is still some space after the
+            // tiles ends, so increase the gaps between the tiles
+            // horzontaly to spread it evenly across the screen maintaining
+            // a clean cutoff border around. First check for the screen
+            // resolution, then calculate how to space the tiles to spread
+            // them evenly"). THE CORPSE: the beta13 24dp page peek left a
+            // DEAD BAND on the right of every page (the last tile column
+            // ended 24dp+12dp before the screen edge — exactly the space
+            // the maintainer saw "after the tiles ends"). THE LAW: read
+            // the REAL screen width, the page eats ALL of it, every tile
+            // renders at the CANONICAL side (Ui.gridSide — the dimension
+            // the maintainer called nice), and the leftover after
+            // cols x side is spent ENTIRELY on the gaps — (avail −
+            // cols×side)/(cols−1) via Ui.gridGap — so a row spreads edge
+            // to edge with NO dead band, the 12dp clean cutoff border
+            // framing it. The page padding PAYS FOR the half-gap cell
+            // margins (pagePad − gap/2), so the outer frame reads as
+            // exactly the border; the vertical pitch rides the SAME gap
+            // (one uniform spacing law, horizontal and vertical).
+            final int screenW = Math.max(Fx.dp(this, 240),
+                    getResources().getDisplayMetrics().widthPixels);
+            final int pagePad = com.bolt.browser.util.Ui.gridPad(this);
+            final int cols = com.bolt.browser.util.Ui.gridCols(this);
+            // v1.4.37-beta17 (P1) — THE SQUARE-ER TILE LAW: the matrix's
+            // gap rides the CAP (Ui.matrixGap <= 16dp) — the leftover the
+            // cap frees goes into the WEIGHTED tile width, so a tile
+            // fills its cell edge to edge and reads as a square (the
+            // beta16 36dp gutters on a 360dp field shrank the weighted
+            // tiles to ~54x67dp portrait rectangles in fat empty space;
+            // the capped spread lands ~72dp wide tiles — "make the tiles
+            // square-er, like make them wider, that will use a bit more
+            // of the empty spaces properly")
+            final int qsGap = com.bolt.browser.util.Ui.matrixGap(this);
+            // v1.4.37-beta17 (P1): the rows ride the capped gap's own
+            // quarter-tighter rhythm (the wide beta16 gapV fed the
+            // portrait-tile corpse's other half — the tile HEIGHT grew
+            // with the sheet window while the width stayed small)
+            final int qsGapV = com.bolt.browser.util.Ui.matrixGapV(this);
+            // v1.4.37-beta18 (P1) — THE 4×3 LAW (the maintainer's ask:
+            // "lets make the quick settings 4*3 matrix instead, adjust
+            // the dimensions accordingly"): THREE rows per page. THE
+            // SQUARE-SIDE DERIVATION rides with it: the tile HEIGHT now
+            // targets the WEIGHTED WIDTH (Ui.matrixTileW — the real side
+            // a tile renders at, ~72dp on a 360dp field), not the
+            // canonical 57dp side the 4-row sheet derived from — the row
+            // the 4th row vacated is spent on BIGGER square tiles
+            // (~72×72dp squares on the standard phone field, up from
+            // ~72×60 landscape-ish), the whole point of the 4×3 trade.
+            final int perPage = cols * 3;            // 3 rows, always
+            final int pageCount = (tiles.size() + perPage - 1) / perPage;
+            qsTileH = com.bolt.browser.util.Ui.matrixTileW(this);  // the square side
+            qsCellGap = qsGap;
+            qsCellGapV = qsGapV;
+            qsAvail = screenW - pagePad * 2;       // the even-spread field
+            // the anonymous pager reads cols/perPage — the loop-tuned ints
+            // need their final copies for the inner class
+            final int fCols = cols, fPerPage = perPage;
+
+            LinearLayout root = new LinearLayout(this);
+            root.setOrientation(LinearLayout.VERTICAL);
+
+            // ---- the drag pill (the shared sheet language)
+            // v1.4.37-beta17 (P6): the family handle — 36x4dp like every
+            // sheet's grab handle (was a stray 32)
+            View pill = new View(this);
+            GradientDrawable pd = new GradientDrawable();
+            pd.setCornerRadius(Fx.dp(this, 2));
+            pd.setColor((Fx.dim(this) & 0x00FFFFFF) | 0x55000000);
+            pill.setBackground(pd);
+            LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(
+                    Fx.dp(this, 36), Fx.dp(this, 4));
+            plp.gravity = android.view.Gravity.CENTER_HORIZONTAL;
+            plp.topMargin = Fx.dp(this, 8);
+            root.addView(pill, plp);
+
+            // ---- the top bar: the header left, the page dots right (the
+            // EDIT MODE swaps the dots for the Done pill — P3)
+            LinearLayout top = new LinearLayout(this);
+            top.setOrientation(LinearLayout.HORIZONTAL);
+            top.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            top.setPadding(Fx.dp(this, 20), Fx.dp(this, 8), Fx.dp(this, 14), Fx.dp(this, 2));
+            TextView head = new TextView(this);
+            head.setText(qsEditing ? "Customize tiles" : "Quick Settings");
+            // v1.4.37-beta17 (P6): the 18sp sheet-title family (was a
+            // stray 16 — the QS sheet's title read one rung under every
+            // other sheet's)
+            head.setTextSize(18f);
+            head.setTypeface(com.bolt.browser.util.Ui.medium());
+            head.setTextColor(Fx.txt(this));
+            top.addView(head, new LinearLayout.LayoutParams(0, -2, 1f));
+            final LinearLayout dots = new LinearLayout(this);
+            dots.setOrientation(LinearLayout.HORIZONTAL);
+            if (qsEditing) {
+                TextView done = new TextView(this);
+                done.setText("Done");
+                // v1.4.37-beta17 (P6): 15sp — the row family's action size
+                // (a 14.5 existed nowhere else)
+                done.setTextSize(15f);
+                done.setTypeface(com.bolt.browser.util.Ui.medium());
+                done.setTextColor(Fx.accent(this));
+                done.setPadding(Fx.dp(this, 14), Fx.dp(this, 6), Fx.dp(this, 8), Fx.dp(this, 6));
+                done.setOnClickListener(v -> {
+                    com.bolt.browser.util.Ui.tap(v);
+                    qsEditing = false;
+                    showQuickSettings();       // back to the matrix
+                });
+                top.addView(done, new LinearLayout.LayoutParams(-2, -2));
+            } else {
+                top.addView(dots, new LinearLayout.LayoutParams(-2, -2));
+            }
+            root.addView(top, new LinearLayout.LayoutParams(-1, -2));
+
+            // ---- THE BODY: the GRID EDITOR (edit mode — P3) or the paged
+            // 4x4 MATRIX (normal). Both own their own scrolling; the rows
+            // stay weighted so the matrix tiles scale to the available area
+            if (qsEditing) {
+                // THE GRID EDITOR — the customization happens where the
+                // tiles live (the maintainer's ask); the dock rebuild
+                // hook keeps the fixed line's middle label live
+                RecyclerView ed = com.bolt.browser.util.QsEditor.build(this,
+                        this::qsRebuildDock);
+                ed.setOverScrollMode(View.OVER_SCROLL_NEVER);
+                root.addView(ed, new LinearLayout.LayoutParams(-1, 0, 1f));
+            } else {
+            final RecyclerView pages = new RecyclerView(this);
+            pages.setOverScrollMode(View.OVER_SCROLL_NEVER);
+            final LinearLayoutManager lm = new LinearLayoutManager(this,
+                    LinearLayoutManager.HORIZONTAL, false);
+            pages.setLayoutManager(lm);
+            pages.setAdapter(new RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+                @NonNull @Override
+                public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int vt) {
+                    LinearLayout page = new LinearLayout(BrowserActivity.this);
+                    page.setOrientation(LinearLayout.VERTICAL);
+                    return new RecyclerView.ViewHolder(page) {};
+                }
+                @Override public void onBindViewHolder(@NonNull RecyclerView.ViewHolder h, int pos) {
+                    try {
+                        LinearLayout page = (LinearLayout) h.itemView;
+                        page.removeAllViews();
+                        // THE CLEAN CUTOFF BORDER: the page padding PAYS FOR
+                        // the half-gap cell margins (pagePad − qsGap/2), so
+                        // the outer frame lands on exactly the 12dp border
+                        // while the inner pitch is the matrix's capped gap.
+                        // v1.4.37-beta16 (P1): the clamp keeps the padding
+                        // legal (never negative) — uniform on every side,
+                        // no off-screen tile ever. v1.4.37-beta17 (P1):
+                        // with the gap capped at 16dp the pay-for math is
+                        // positive again on phones (12 − 8 = 4dp + the
+                        // 8dp half-gap margin = the 12dp border exactly);
+                        // the WEIGHTED cells widen to eat the cap's freed
+                        // leftover — the square-er law's whole point.
+                        page.setPadding(Math.max(0, pagePad - qsGap / 2),
+                                Fx.dp(BrowserActivity.this, 4),
+                                Math.max(0, pagePad - qsGap / 2),
+                                Fx.dp(BrowserActivity.this, 8));
+                        for (int r = 0; r < 3; r++) {   // v1.4.37-beta18 (P1): the 4×3 law — THREE rows
+                            // THE FILL LAW: every row carries weight 1 —
+                            // the rows divide the available height exactly;
+                            // the tiles (match-height cells) scale with them
+                            LinearLayout rowL = new LinearLayout(BrowserActivity.this);
+                            rowL.setOrientation(LinearLayout.HORIZONTAL);
+                            for (int c2 = 0; c2 < fCols; c2++) {
+                                int idx = pos * fPerPage + r * fCols + c2;
+                                // THE EVEN SPREAD: every cell carries the
+                                // half-gap margins — the tiles sit at the
+                                // canonical side, the gaps swallow every
+                                // leftover pixel, no dead band anywhere
+                                // (v1.4.37-beta15 P2: the VERTICAL margins
+                                // ride the tighter gapV, the horizontal
+                                // spread keeps the full even gap)
+                                LinearLayout.LayoutParams clp =
+                                        new LinearLayout.LayoutParams(0, -1, 1f);
+                                clp.setMargins(qsGap / 2,
+                                        qsGapV / 2,
+                                        qsGap / 2,
+                                        qsGapV / 2);
+                                if (idx < tiles.size())
+                                    rowL.addView(qsTileCell(tiles.get(idx)), clp);
+                                else
+                                    rowL.addView(new View(BrowserActivity.this), clp);
+                            }
+                            page.addView(rowL, new LinearLayout.LayoutParams(-1, 0, 1f));
+                        }
+                        h.itemView.setLayoutParams(new RecyclerView.LayoutParams(
+                                screenW, RecyclerView.LayoutParams.MATCH_PARENT));
+                    } catch (Throwable ignored) {}
+                }
+                @Override public int getItemCount() { return pageCount; }
+            });
+            new androidx.recyclerview.widget.PagerSnapHelper().attachToRecyclerView(pages);
+            if (pageCount > 1) {
+                pages.addOnScrollListener(new RecyclerView.OnScrollListener() {
+                    @Override public void onScrollStateChanged(RecyclerView rv, int state) {
+                        if (state != RecyclerView.SCROLL_STATE_IDLE) return;
+                        try {
+                            qsRenderDots(dots, pageCount,
+                                    lm.findFirstCompletelyVisibleItemPosition());
+                        } catch (Throwable ignored) {}
+                    }
+                });
+            }
+            root.addView(pages, new LinearLayout.LayoutParams(-1, 0, 1f));
+            qsRenderDots(dots, pageCount, 0);
+            }
+
+            // ---- the hairline between the pages and the fixed dock
+            View hr = new View(this);
+            hr.setBackground(com.bolt.browser.util.ZenTokens.divider(this));
+            LinearLayout.LayoutParams hrlp = new LinearLayout.LayoutParams(-1,
+                    Math.max(1, Fx.dp(this, 1)));
+            hrlp.leftMargin = Fx.dp(this, 16);
+            hrlp.rightMargin = Fx.dp(this, 16);
+            hrlp.topMargin = Fx.dp(this, 4);
+            root.addView(hr, hrlp);
+
+            // ---- THE FIXED LAST LINE — three TILES (v1.4.37-beta13 P1,
+            // the maintainer's ask: "make the settings, new tab, close
+            // bolt to be 3 buttons/tiles as well just that they occupy the
+            // last line and don't scroll. Also make the 3rd button
+            // customisable (the new tab one)"): All settings / [THE
+            // CUSTOM SLOT] / CLOSE BOLT — the SAME zenTile recipe the
+            // matrix renders (one style, size and colour — the tile-law
+            // round), the same height as a matrix tile, never scrolling.
+            // The middle slot rides QuickTiles.DOCK_KEY (default New
+            // tab); qsRebuildDock() re-renders the line in place on a
+            // swap (the editor's picker drives it).
+            qsDockHost = new LinearLayout(this);
+            qsDockHost.setOrientation(LinearLayout.HORIZONTAL);
+            qsDockHost.setPadding(pagePad, Fx.dp(this, 6), pagePad, Fx.dp(this, 12));
+            root.addView(qsDockHost, new LinearLayout.LayoutParams(-1, -2));
+            qsRebuildDock();
+
+            // ---- THE SQUARE-ISH RISE WINDOW (P2): the sheet height is
+            // DERIVED from the tile (the chrome + the matrix rows + the
+            // dock BAR) and clamped into a window. v1.4.37-beta18 (P1) —
+            // THE 4×3 RETUNE: the window that fit FOUR rows (60-70% of
+            // the screen) would FLOOR a THREE-row sheet up so far the
+            // weighted rows stretch to ~100dp and the tiles render as
+            // PORTRAIT rectangles (the square law's corpse reborn); the
+            // window rides the 3-row truth now — 48-62% of the screen
+            // height, a 360dp hard floor — so on a standard phone field
+            // the derived ~445dp sheet lands INSIDE it and every tile
+            // renders the square ~72×72dp the derivation asked for (a
+            // shorter screen clamps to the cap and the tiles take the
+            // same landscape-ish compromise the 4-row sheet always had).
+            // The window is still PRE-SIZED before show() (the
+            // wrap-then-cut corpse stays dead) and the sheet still rides
+            // SwipeDismissLayout inside the rise door (closable by
+            // scrolling down).
+            // v1.4.37-beta15 (P4): the dock is a 52dp BAR now — the height
+            // derives from the tile rows + the bar.
+            int sH = getResources().getDisplayMetrics().heightPixels;
+            int want = Fx.dp(this, 117) + 3 * (qsTileH + qsCellGapV)
+                    + Fx.dp(this, 12) + Fx.dp(this, 64);
+            int cap = Math.max(Math.min(want, (int) (sH * 0.62f)), (int) (sH * 0.48f));
+            cap = Math.max(cap, Fx.dp(this, 360));
+            quickSheet = com.bolt.browser.util.Ui.showSheetRise(this, root, cap);
+            try {
+                quickSheet.setOnDismissListener(d -> {
+                    // a USER dismissal ends the edit mode; a re-render's
+                    // own dismiss is guarded (qsRebuilding)
+                    if (!qsRebuilding) qsEditing = false;
+                });
+            } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {}
+    }
+
+    /** the live edit-mode flag (the Customize tile's own toggle). */
+    protected boolean qsEditing = false;
+
+    /** the re-render guard: showQuickSettings' OWN dismiss must not end
+     *  the edit mode it is about to re-render (P3). */
+    protected boolean qsRebuilding = false;
+
+    /** the fixed last line's host (rebuilt in place on a dock swap). */
+    protected LinearLayout qsDockHost;
+
+    /** the derived tile height + the cell gaps + the even-spread field
+     *  (the square law; v1.4.37-beta14 — the gap is COMPUTED from the
+     *  real screen resolution, never a fixed pitch; v1.4.37-beta15 —
+     *  qsCellGapV rides the quarter-tighter vertical rhythm). */
+    protected int qsTileH = 0, qsCellGap = 0, qsCellGapV = 0, qsAvail = 0;
+
+    /**
+     * v1.4.37-beta14 (P1) — THE THREE-SLOT DOCK, rebuilt in place: EVERY
+     * slot on the fixed last line is customizable but POSITION-LOCKED
+     * (the maintainer's ask: "make the settings and close bolt options be
+     * customisable too, just locked in position with defaults set to
+     * bolt ai on left, settings in middle and power off bolt on right").
+     * The defaults ride QuickTiles.DOCK_DEFAULTS (Bolt AI / All settings /
+     * Power off Bolt); a slot's tap opens ITS OWN picker in edit mode
+     * (QsEditor.pickDock(slot)) and runs the live action otherwise; the
+     * "poweroff" pick paints the destructive red arm wherever it sits.
+     *
+     * v1.4.37-beta15 (P4) — THE BAR FILL (the maintainer's field ask: "the
+     * bottom 3 buttons don't have to follow the general tiles — make
+     * them as needed to fill the bottom bar space"): the three slots are
+     * WIDE BAR BUTTONS (Ui.zenBarTile) at EQUAL WEIGHTED WIDTHS so the
+     * trio FILLS the bar edge to edge (no more three little squares with
+     * dead air around them); the small gap between them rides the same
+     * canonical vertical-gap rhythm, and the live state sub-label the
+     * square tiles carried reads through the hold-to-explain hint + the
+     * label itself (a bar button is one statement wide).
+     */
+    protected void qsRebuildDock() {
+        try {
+            if (qsDockHost == null) return;
+            qsDockHost.removeAllViews();
+            // THE BAR FILL: three equal weighted widths + the small
+            // rhythm gap — the last line spans the whole field as a bar.
+            // v1.4.37-beta16 (P1): the gap CAPS at 12dp — the 4×4 law's
+            // wider grid rhythm (gapV grows with the spread) belongs to
+            // the matrix, not the bar; the bar buttons sit as a tight
+            // trio filling the line edge to edge.
+            final int dockGap = Math.min(Fx.dp(this, 12),
+                    Math.max(Fx.dp(this, 6),
+                            com.bolt.browser.util.Ui.gridGapV(this)));
+            for (int slot = 0; slot < 3; slot++) {
+                final int s = slot;
+                final QuickTiles.Tile dt = QuickTiles.dockTile(this, slot);
+                LinearLayout b = com.bolt.browser.util.Ui.zenBarTile(this,
+                        dt.icon, dt.label,
+                        "poweroff".equals(dt.id), qsEditing, dt.hint,
+                        () -> {
+                            if (qsEditing) {
+                                com.bolt.browser.util.QsEditor.pickDock(
+                                        BrowserActivity.this, s,
+                                        BrowserActivity.this::qsRebuildDock);
+                            } else {
+                                qsTap(dt);   // the same live handler the matrix rides
+                            }
+                        });
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                        0, Fx.dp(this, 54), 1f);
+                lp.setMargins(dockGap / 2, Fx.dp(this, 4), dockGap / 2, Fx.dp(this, 4));
+                qsDockHost.addView(b, lp);
+            }
+        } catch (Throwable ignored) {}
+    }
+
+
+    /** v1.4.37-beta10 (P2) — launch a satellite screen carrying its own
+     *  intent (the Ui.launchSatellite stamp contract: the incognito side
+     *  routes its satellites back to the incognito process; the
+     *  startActivity choke point applies the Motion tier). */
+    protected void launchStamped(android.content.Intent i) {
+        try {
+            if (com.bolt.browser.core.TabManager.INCOGNITO || (getIntent() != null
+                    && getIntent().getBooleanExtra(
+                            com.bolt.browser.util.Ui.EXTRA_FROM_INCOGNITO, false)))
+                i.putExtra(com.bolt.browser.util.Ui.EXTRA_FROM_INCOGNITO, true);
+            startActivity(i);
+        } catch (Throwable ignored) {}
+    }
+
+
+    /**
+     * v1.4.37-beta9 (T6) — THE MENU-ACTION LAW (Gemini's round §6): every
+     * menu option that visibly changes the active page, triggers a
+     * reload/navigation, or opens another screen/sheet closes its menu
+     * FIRST — the user must see the page answer, not the sheet floating
+     * over it. The multi-step tuning surfaces (the surface sheet's
+     * background-only toggles, the choice sheets) keep their own doors.
+     */
+    protected void menuAction(Runnable action) {
+        dismissAllOverlays();
+        if (action != null) try { action.run(); } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta9 (T7) — COPY LINK: the quick strip's own action — the
+     *  page's URL to the clipboard with a toast (the spec's layer 2). */
+    protected void copyLink() {
+        Tab t = activeTab();
+        if (t == null || t.isHome || t.url == null || t.url.isEmpty()) {
+            Fx.toast(this, "Open a page first");
+            return;
+        }
+        try {
+            android.content.ClipboardManager cm =
+                    (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("link", t.url));
+            Fx.toast(this, "Link copied");
+        } catch (Throwable ignored) {}
+    }
+
+    /**
+     * v1.4.37-beta9 (T7) — THE QUICK-ACTION STRIP (the layer-2 law): one
+     * row of compact pill actions — Share, Copy Link, Bookmark, Find,
+     * Translate — Chrome/Opera style, each an icon over its one-word
+     * label with the hold-to-explain + the shared press.
+     *
+     * v1.4.37-beta14 (P3) — THE STRIP-AS-TILES LAW (the maintainer's ask:
+     * "make all the tiles, anywhere in the entire app, the same
+     * dimension"): the strip's pills are the SAME square tiles at the
+     * SAME canonical side every grid renders (Ui.gridSide — no more
+     * stretched weights), riding the SAME horizontal-scroller treatment
+     * the site sheet's card strips own — five canonical tiles that do
+     * not fit simply scroll (the overflow peeks, the strip reads as one
+     * family with every other tile surface).
+     *
+     * v1.4.37-beta16 (P2) — THE NO-CUTOFF STRIP LAW (the maintainer's field
+     * report: "the buttons in site settings get cut of screen now,
+     * adjust or keep a safeguard to avoid off screening icons"): the
+     * strip MEASURES first — the side becomes the largest square that
+     * FITS the sheet body's real content width (Ui.stripSide, capped at
+     * the canonical side), the gap rides the same fit, and the leftover
+     * centers the row. On a 360dp field the five daily tiles land at the
+     * full canonical 57dp side INSIDE the width — the half-off Translate
+     * tile is dead; a narrower screen shrinks the strip's own tiles
+     * (floored at 44dp) instead of pushing an icon off-screen.
+     */
+    private View quickActionStrip(List<com.bolt.browser.util.CompactMenuGrid.Action> acts) {
+        android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(this);
+        hs.setHorizontalScrollBarEnabled(false);
+        LinearLayout strip = new LinearLayout(this);
+        strip.setOrientation(LinearLayout.HORIZONTAL);
+        // THE NO-CUTOFF LAW: the largest square that fits the host's real
+        // content width (the sheet body's 18dp inset), never more
+        final int side = com.bolt.browser.util.Ui.stripSide(this, acts.size(), 18, 4);
+        final int gap = Math.min(com.bolt.browser.util.Ui.gridGap(this), Fx.dp(this, 8));
+        // the leftover after n tiles + (n−1) gaps centers the row — a
+        // fitting strip never reads as a cut-off scroller
+        int need = acts.size() * side + (acts.size() - 1) * gap;
+        int content = getResources().getDisplayMetrics().widthPixels - Fx.dp(this, 18) * 2;
+        int edge = Math.max(0, (content - need) / 2);
+        strip.setPadding(edge, Fx.dp(this, 2), edge, Fx.dp(this, 2));
+        for (com.bolt.browser.util.CompactMenuGrid.Action act : acts) {
+            LinearLayout pill = com.bolt.browser.util.Ui.zenTile(this,
+                    act.iconRes, act.label, null, false, act.description,
+                    act.onClick);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(side, side);
+            lp.setMarginStart(gap / 2);
+            lp.setMarginEnd(gap / 2);
+            strip.addView(pill, lp);
+        }
+        hs.addView(strip);
+        return hs;
+    }
+
     protected void showMainMenu() {
         final Tab t = activeTab();
         List<MenuRow> rows = new ArrayList<>();
-        // ---------------- v1.3.39 the CARD tier (hybrid menu) ----------------
-        // Field report: "the site settings and top right 3 dot settings … a
-        // mixture of horizontally scrolling cards and vertically scrolling
-        // lists in the same menu." The quick actions live up here; the long
-        // tail stays vertical below. Long-press any card = the explainer.
-        List<com.bolt.browser.util.MenuCards.Card> cards = new ArrayList<>();
-        cards.add(card(R.drawable.ic_plus, "New tab",
-                "Open a fresh empty tab in the background and switch to it.", () -> openNewTab(null)));
-        // v1.3.91 — MOVED TO THE FRONT (was 8th; the field report read the
-        // buried card as "the feature is still not present").
-        // v1.3.95 — RENAMED "AI export" -> "Save AI response": the THIRD
-        // field report in a row said "I don't see a way to save the zai or
-        // any ai response as pdf or image" — the feature was on the front
-        // row the whole time under a name that does not say what it does.
-        // The label now names the outcome; the row also lives inside the
-        // Save page sheet now, where a user who wants to SAVE something
-        // looks first.
-        cards.add(card(R.drawable.ic_download, "Save AI response",
-                "Pick chat answers on this page (Zai, ChatGPT, Gemini, Claude, Qwen… — or tap blocks to select on any site) and save them as a PDF (selectable text) or a PNG image — the site's own formatting intact.",
-                () -> startAiExport()));
-        cards.add(card(R.drawable.ic_share, "Share",
-                "Send the current page link through Android's share sheet (apps, copy, nearby).", () -> sharePage()));
-        cards.add(card(R.drawable.ic_qr, "Scan QR",
-                "Open the camera and read a QR code — the result can be opened or copied.", () -> startQrScan()));
-        cards.add(card(R.drawable.ic_bookmark, "Later",
-                "Save this page to the watch-later queue — unread until you come back to it.", () -> addWatchLater()));
-        cards.add(card(R.drawable.ic_reader, "Reader",
-                "Reader view: the article as clean text with font, width, serif and dark controls. Pinch inside it re-wraps the text.", () -> openReader()));
-        cards.add(card(R.drawable.ic_search, "Find",
-                "Search for words on this page; matches are highlighted and counted.", () -> openFind()));
-        cards.add(card(R.drawable.ic_print, "Shot",
-                "Full-page screenshot: capture the whole scrollable page as one PNG, saved to Downloads (share it from there).", () -> takeFullShot()));
-        cards.add(card(R.drawable.ic_mic, "Voice",
-                "Speak a search query — the transcript fills the address field.", () -> startVoiceSearch(1010)));
+        // ---------------- v1.4.37-beta9 (T7) — THE LAYER-2 QUICK SHEET ----------------
+        // Gemini's round §7 restructure (Chrome/Zen/Opera/Firefox): the
+        // sheet reads [THE QUICK-ACTION STRIP: Share / Copy Link /
+        // Bookmark / Find / Translate] over [THE PAGE GRID — "This page"
+        // tiles], then the grouped long tail (every remaining row rides
+        // under its family — reachability is law).
+        //
+        // v1.4.37-beta12 (P6) — THE ONE-MENU DEDUP (the maintainer's ask:
+        // "a lot of menus are redundant in the top left site settings and
+        // the top right 3 dot menu. I need you to keep either one in the
+        // menus where it is more convenient to group or organise it and
+        // remove from the other one"). THE DIVISION OF OWNERSHIP:
+        //   - THE QUICK SETTINGS (the 3-bar) owns every browser-wide
+        //     toggle + the LIBRARY destinations + Bolt AI + QR + Duplicate
+        //     + the power door (the tier-1 toggle grid, the Library grid,
+        //     the QR tile, the Bolt AI row and the Exit tile all retired
+        //     here — their tiles live on the quick settings sheet now);
+        //   - THE SITE SHEET (top-left) owns every PER-SITE setting (the
+        //     tier-1 grid's per-site Ad Shield / Desktop / Night toggles
+        //     were the site sheet's own switches twice over — the site
+        //     sheet keeps them; Site zoom moved home to it too);
+        //   - THIS SHEET keeps only THIS-PAGE actions (the strip, the page
+        //     grid, the long tail's per-page rows).
+        // T6: every site-affecting action rides menuAction() — the sheet
+        // closes the moment the page starts answering.
 
-        // ---------------- the ROW tier ----------------
-        // v1.4.9 — CHUNKED INTO GROUPS (the report: "group up the settings
-        // in top right 3 dots settings under sections based on similarity"
-        // — the same treatment the site settings got in v1.4.8): the long
-        // flat tail becomes labelled chunks — page actions, blocking,
-        // per-site overrides, saving, identity, tabs, display, AI &
-        // scripts — so a scroll finds its family fast. Every row keeps its
-        // exact behavior; only the order and the labels changed.
+        // ---------------- tier 2 — THE QUICK-ACTION STRIP (the daily five) ----------------
+        List<com.bolt.browser.util.CompactMenuGrid.Action> stripActs = new ArrayList<>();
+        stripActs.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_share,
+                "Share", "Share this page's link with any app on the device.",
+                () -> menuAction(this::sharePage)));
+        stripActs.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_copy,
+                "Copy link", "Copy this page's address to the clipboard.",
+                () -> menuAction(this::copyLink)));
+        stripActs.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_bookmark,
+                "Bookmark", "Bookmark this page (folders can be chosen in the bookmarks screen).",
+                () -> menuAction(this::addBookmark)));
+        stripActs.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_search,
+                "Find", "Search for words on this page; matches are highlighted and counted.",
+                () -> menuAction(this::openFind)));
+        stripActs.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_globe,
+                getString(R.string.translate_page),
+                "Translate the foreign-language parts of this page in place — same tab, "
+                        + "still logged in; a pill offers undo.",
+                () -> menuAction(this::translatePage)));
+
+        // ---------------- tier 3 — THE QUICK GRID ----------------
+        // v1.4.37-beta12 (P6): the QR tile RETIRED (the quick settings'
+        // default QR tile owns it — One Element = One Place).
+        // v1.4.37-beta16 (P4) — THE TAXONOMY ROUND: the header reads
+        // "Quick actions" now (the old "This page" lied — the grid mixes
+        // tab actions (New tab, Private, Sleep tabs), a library door
+        // (Watch later) and page actions (Screenshot, Outline, Add to
+        // home)), and VOICE SEARCH joins as the 8th tile — it fills the
+        // address field, a nav/entry action that was misfiled in the
+        // long tail's "On this page" (which keeps only content actions);
+        // eight tiles land on EXACTLY two full 4-column rows under the
+        // 4×4 law — the grid fills its page with no ragged third row.
+        List<com.bolt.browser.util.CompactMenuGrid.Action> pageTiles = new ArrayList<>();
+        pageTiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_plus,
+                "New tab", "Open a fresh empty tab in the background and switch to it.",
+                () -> menuAction(() -> openNewTab(null))));
+        pageTiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_incognito,
+                "Private", "Open a private browsing window — history, cookies and site "
+                        + "data stay in memory only and vanish on close.",
+                () -> menuAction(() -> {
+                    Intent i = new Intent(this, com.bolt.browser.ui.IncognitoActivity.class);
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(i);
+                })));
+        pageTiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_bookmark,
+                "Watch later", "The save-for-later queue: unread items first, tap to open and mark read.",
+                () -> menuAction(() -> launchStamped(new Intent(this,
+                        com.bolt.browser.ui.WatchLaterActivity.class)))));
+        pageTiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_print,
+                "Screenshot", "Capture the whole scrollable page as one PNG, saved to Downloads.",
+                () -> menuAction(this::takeFullShot)));
+        pageTiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_outline,
+                "Outline", "A table of contents built from the page's headings — tap a line to jump there.",
+                () -> menuAction(this::showOutline)));
+        pageTiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_home,
+                "Add to home", "Put a shortcut to this page on the home screen.",
+                () -> menuAction(this::addShortcut)));
+        pageTiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_moon,
+                "Sleep tabs", "Freeze every background tab — their renderers' RAM comes back; "
+                        + "each wakes exactly where you left it.",
+                () -> menuAction(this::sleepOthersNow)));
+        // v1.4.37-beta16 (P4) — VOICE SEARCH re-homed from the long tail's
+        // "On this page" (it fills the address field — a nav/entry
+        // action, not a page-content action) into the quick grid, where
+        // New tab + Private already live.
+        pageTiles.add(com.bolt.browser.util.CompactMenuGrid.action(R.drawable.ic_mic,
+                "Voice", "Speak a search query — the transcript fills the address field.",
+                () -> menuAction(() -> startVoiceSearch(1010))));
+
+        // v1.4.37-beta12 (P6) — THE LIBRARY GRID RETIRED (the whole grid:
+        // Bookmarks / History / Downloads / Saved pages / Workspaces /
+        // Recently closed — the quick settings' library tiles own every
+        // destination now, and the Exit tile became the dock's Close
+        // Bolt power button; One Element = One Place).
+
+        // the sheet's composite header: the strip over the page grid
+        // (the tier-1 toggle grid RETIRED — the quick settings owns
+        // every toggle; the per-site switches own the site sheet)
+        LinearLayout gridHeader = new LinearLayout(this);
+        gridHeader.setOrientation(LinearLayout.VERTICAL);
+        gridHeader.addView(quickActionStrip(stripActs));
+        LinearLayout.LayoutParams pglp = new LinearLayout.LayoutParams(-1, -2);
+        pglp.topMargin = Fx.dp(this, 26);
+        gridHeader.addView(com.bolt.browser.util.Ui.sectionLabel(this, "Quick actions"), pglp);
+        gridHeader.addView(com.bolt.browser.util.CompactMenuGrid.build(this, pageTiles));
+
+        // ---------------- the long tail (grouped sections) ----------------
+        // v1.4.9 — CHUNKED INTO GROUPS (v1.4.37-beta9 T7: the de-dup law's
+        // second pass — the rows that became tiles, strip pills or
+        // surface-sheet controls retired from the list: Dark site (the
+        // tier-1 toggle + the site sheet own it), Clean trackers (the
+        // site sheet owns the per-site override now), Add bookmark + Add
+        // shortcut (the strip/tiles own them), Workspaces (the Library
+        // tile owns it), Fullscreen + Night screen (the surface sheet's
+        // Display & comfort card owns both); every remaining row rides
+        // menuAction() — the T6 auto-close law).
 
         // --- On this page ---
         rows.add(headerRow("On this page"));
-        // v1.3.38 — SHARE PAGE AS QR: beam the URL to any nearby camera.
-        rows.add(row(R.drawable.ic_qr, "Share as QR code",
-                "Show this page's link as a scannable QR code — save it, share it, or copy the text.",
-                v -> sharePageAsQr()));
-        // v1.3.39 — PAGE OUTLINE (menu-3 #12): jump table for long articles.
-        rows.add(row(R.drawable.ic_outline, "Page outline",
-                "A table of contents built from the page's headings — tap a line to jump there.",
-                v -> showOutline()));
-        rows.add(row(R.drawable.ic_globe, getString(R.string.translate_page),
-                "Translate the foreign-language parts of this page in place — same tab, "
-                        + "still logged in; a pill offers undo.",
-                v -> translatePage()));
+        // v1.4.37-beta16 (P4) — THE TAXONOMY ROUND: this section owns
+        // PAGE-CONTENT actions only now — Voice search moved up into the
+        // quick grid (a nav/entry action, not a content action) and
+        // Picture-in-picture moved in from the retired one-orphan-row
+        // "Display & media" header (a section header for a single row is
+        // a division smell; PiP acts on this page's fullscreen video —
+        // the family is honest).
         rows.add(row(R.drawable.ic_dl_image, getString(R.string.translate_screen),
                 "Translate what is ON SCREEN right now — even text baked into images "
                         + "(manga, photos, canvas). Offline text recognition, then a "
                         + "translatable overlay; Save exports the picture.",
-                v -> translateScreen()));
-        rows.add(row(R.drawable.ic_code, getString(R.string.inspect_elements),
-                "Inspect the page's DOM and run JavaScript against it (dev tools).",
-                v -> startInspector()));
+                v -> menuAction(this::translateScreen)));
+        if (!incognito) {
+            // v1.4.37-beta19 (P4): THE DEVTOOLS (the console + network +
+            // elements surface) — MAIN process only (the rings are
+            // process-local; an incognito page never feeds them)
+            rows.add(row(R.drawable.ic_code, getString(R.string.dev_tools),
+                    "The console, network log, element picker and page facts — Bolt's DevTools.",
+                    v -> menuAction(() -> {
+                        try {
+                            startActivity(new Intent(this,
+                                    com.bolt.browser.ui.DevToolsActivity.class));
+                            com.bolt.browser.util.Motion.applyActivityOpen(this);
+                        } catch (Throwable ignored) {}
+                    })));
+        }
         rows.add(row(R.drawable.ic_speak, getString(R.string.text_to_speech),
                 "Read the page aloud with the system voice — controls ride a small bar.",
-                v -> startTts()));
-
-        // --- Content blocking ---
-        rows.add(headerRow("Content blocking"));
-        MenuRow ad = row(R.drawable.ic_filter, getString(R.string.ad_blocking),
-                "Master switch for the ad and tracker blocker; per-site control lives behind the tune button.",
-                v -> {
-                    boolean now = !prefs.adblockEnabled();
-                    prefs.setAdblock(now);
-                    Fx.toast(this, getString(R.string.ad_blocking) + ": " + (now ? "ON" : "OFF"));
-                    dismissAllOverlays();
-                    if (t.web != null) t.web.reload();
-                });
-        ad.value = prefs.adblockEnabled() ? "ON" : "OFF";
-        rows.add(ad);
-        // v1.3.40 — CLEAN TRACKERS per-site switch (round-4 #4): the global
-        // toggle lives in Privacy; this row is the per-site override.
-        MenuRow ct = row(R.drawable.ic_filter, "Clean trackers",
-                "Strip tracking parameters (utm_*, fbclid, gclid…) from links you open and share. This row is the per-site override.",
-                v -> toggleSiteClean());
-        ct.value = siteCleanNow(curDomain()) ? "ON" : "OFF";
-        rows.add(ct);
-
-        // --- This site ---
-        rows.add(headerRow("This site"));
-        // v1.3.39 — PER-SITE DARK (menu-3 #5): one-tap dark override for this site.
-        MenuRow sd = row(R.drawable.ic_moon, "Dark site",
-                "Force a dark version of THIS site only (stored as a site override; the global toggle stays in Appearance).",
-                v -> toggleSiteDark());
-        sd.value = siteDarkNow(curHost()) ? "ON" : "OFF";   // v1.4.36 exact-host
-        rows.add(sd);
-        // v1.3.40 — PER-SITE ZOOM (round-4 #5): a remembered textZoom
-        // override for this site, like desktop/dark.
-        MenuRow pz = row(R.drawable.ic_tune, "Site zoom",
-                "A text-size override remembered for this site — for sites with tiny or huge text. Default follows the global font size.",
-                v -> siteZoomDialog());
-        int zPct = prefs.siteInt(curHost(), "zoom", -1);   // v1.4.36 exact-host
-        pz.value = zPct >= 60 ? zPct + "%" : "Default";
-        rows.add(pz);
-        MenuRow desk = row(R.drawable.ic_desktop, getString(R.string.desktop_site),
-                "Load the desktop version of this site (per-site user agent override).",
-                v -> {
-                    String base = curHost();   // v1.4.36 — the exact-host key
-                    boolean now = !prefs.siteBool(base, "desktop", false);
-                    prefs.setSite(base, "desktop", now);
-                    dismissAllOverlays();
-                    if (t.web != null) {
-                        t.applyUa(this, t.web);
-                        t.web.reload();
-                    }
-                });
-        String base = curHost();   // v1.4.36 — the exact-host key
-        desk.value = prefs.siteBool(base, "desktop", false) ? "ON" : "OFF";
-        rows.add(desk);
-
-        // --- Save & capture ---
-        rows.add(headerRow("Save & capture"));
-        rows.add(row(R.drawable.ic_bookmark, getString(R.string.add_bookmark),
-                "Bookmark this page (folders can be chosen in the bookmarks screen).",
-                v -> addBookmark()));
-        rows.add(row(R.drawable.ic_home, getString(R.string.add_shortcut),
-                "Put a shortcut to this page on the home screen.", v -> addShortcut()));
-        // v1.3.91 — THE SAVE-PAGE PASS (the field report: "add options to
-        // save pages as pdf, print, html etc. By maintaining formatting"):
-        // one sheet, four outputs — PDF (the print adapter straight to
-        // Downloads), PRINT (the system preview), HTML (the single-file
-        // self-serializing archive) and the legacy offline MHT.
-        rows.add(row(R.drawable.ic_download, getString(R.string.save_page),
-                "Save or print this page: PDF file, system print, a single-file HTML archive, or the offline (.mht) reader copy — formatting kept.",
-                v -> showSavePageSheet()));
-        // v1.3.38 — WATCH LATER with the unread count riding the row.
-        MenuRow wl = row(R.drawable.ic_bookmark, "Watch later",
-                "The save-for-later queue: unread items first, tap to open and mark read.",
-                v -> startActivity(new Intent(this, com.bolt.browser.ui.WatchLaterActivity.class)));
-        try {
-            int unread = com.bolt.browser.util.WatchLater.unread(this);
-            if (unread > 0) wl.value = String.valueOf(unread);
-        } catch (Throwable ignored) {}
-        rows.add(wl);
-
-        // --- Privacy & identity --- (main process only; incognito has no
-        // identity data by design — the whole chunk hides there)
-        if (!incognito) {
-            rows.add(headerRow("Privacy & identity"));
-            // v1.3.31 — the built-in authenticator: 2FA codes while signing in
-            MenuRow auth = row(R.drawable.ic_lock, getString(R.string.authenticator),
-                    "Two-factor codes built into the browser — paste a setup key or import from Google Authenticator.",
-                    v -> startActivity(new Intent(this,
-                            com.bolt.browser.ui.AuthenticatorActivity.class)));
-            try {
-                auth.value = String.valueOf(prefs.authEntries().length());
-            } catch (Throwable ignored) {}
-            rows.add(auth);
-            // v1.3.38 — the password vault (credential-gated).
-            MenuRow pw = row(R.drawable.ic_lock, "Saved passwords",
-                    "The login vault: encrypted with the Android keystore, gated by the device credential; save offers appear on sign-in forms.",
-                    v -> startActivity(new Intent(this,
-                            com.bolt.browser.ui.PasswordVaultActivity.class)));
-            try { pw.value = String.valueOf(com.bolt.browser.util.PasswordVault.count(this)); }
-            catch (Throwable ignored) {}
-            rows.add(pw);
-            // v1.3.39 — PROFILES (menu-3 #13).
-            MenuRow pr = row(R.drawable.ic_person, "Profiles",
-                    "Address & card profiles (encrypted) — tap to manage; matching forms get a one-tap fill chip.",
-                    v -> startActivity(new Intent(this,
-                            com.bolt.browser.ui.ProfilesActivity.class)));
-            try { pr.value = String.valueOf(com.bolt.browser.util.Profiles.count(this)); }
-            catch (Throwable ignored) {}
-            rows.add(pr);
-        }
-
-        // --- Tabs & workspaces ---
-        rows.add(headerRow("Tabs & workspaces"));
-        // v1.3.40 — WORKSPACES (field task 15: Profiles + Sessions merged
-        // into Chrome-style spaces; sessions.json migrates automatically).
-        if (!incognito && com.bolt.browser.util.Workspaces.enabled(this)) {
-            MenuRow wsp = row(R.drawable.ic_person, "Workspaces",
-                    "Named spaces with their own tab sets — switch and the open tabs ride along. One live session; last-tabs recovery untouched.",
-                    v -> startActivity(new Intent(this,
-                            com.bolt.browser.ui.WorkspacesActivity.class)));
-            wsp.value = com.bolt.browser.util.Workspaces.active(this);
-            rows.add(wsp);
-        }
-        // v1.3.38 — TAB SLEEP / FOCUS MODE.
-        rows.add(row(R.drawable.ic_moon, "Sleep other tabs",
-                "Freeze every background tab — their renderers' RAM comes back; each wakes exactly where you left it.",
-                v -> { dismissAllOverlays(); sleepOthersNow(); }));
-
-        // --- Display & media ---
-        rows.add(headerRow("Display & media"));
-        // v1.3.39 — FULLSCREEN BROWSING + NIGHT SCREEN quick toggles.
-        MenuRow fs = row(R.drawable.ic_expand, getString(R.string.fullscreen_mode),
-                "Hide every bar and the Android status bar for true edge-to-edge browsing — a moveable floating button brings them back (toggle also in the surface Settings).",
-                v -> { dismissAllOverlays(); toggleFullscreenMode(); });
-        fs.value = fullscreenOn() ? "ON" : "OFF";
-        rows.add(fs);
-        MenuRow ns = row(R.drawable.ic_moon, "Night screen",
-                "A warm amber veil over the page for night reading — intensity and an on/off schedule live in deep settings.",
-                v -> { dismissAllOverlays(); com.bolt.browser.util.NightScreen.toggle(this); });
-        ns.value = com.bolt.browser.util.NightScreen.scheduled(this) ? "ON" : "OFF";
-        rows.add(ns);
-        // v1.3.38 — manual picture-in-picture.
-        // v1.3.41 — video-only: with no fullscreen video the row explains
-        // itself instead of doing nothing (the v1.3.40 behavior shrank the
-        // WHOLE SITE into the floating window)
+                v -> menuAction(this::startTts)));
+        // v1.4.37-beta16 (P4) — PICTURE-IN-PICTURE re-homed from the
+        // retired "Display & media" section (a header for its one orphan
+        // row); it acts on this page's fullscreen video.
         if (Build.VERSION.SDK_INT >= 26) {
             rows.add(row(R.drawable.ic_arrow_up, "Picture-in-picture",
                     "Float the video you are watching fullscreen. Play a video, tap its fullscreen button, then use this (or swipe home).",
@@ -14101,36 +23566,116 @@ public class BrowserActivity extends AppCompatActivity {
                         enterPipIfEligible();
                     }));
         }
+        // v1.4.37-beta34 (P4) — THE SPLIT VIEW row (the field: "add an
+        // option to view 2 tabs in a screen like split screen"). Enter:
+        // this tab on top + a fresh home tab below, draggable divider,
+        // tap a pane to focus it (the omnibox follows). Exit: both tabs
+        // stay alive; the top half retakes the full pane.
+        rows.add(row(R.drawable.ic_bars, splitOn() ? "Exit split view"
+                        : getString(R.string.split_view),
+                splitOn()
+                        ? "Close the split — both tabs stay open; the top half retakes the full screen."
+                        : "Show two tabs on one screen — this tab on top, a fresh tab below. "
+                        + "Drag the divider to resize; tap a pane to make it the active one.",
+                v -> menuAction(() -> {
+                    if (splitOn()) exitSplitView(true);
+                    else enterSplitView();
+                })));
+        // v1.4.37-beta34 (P6) — THE CONTAINER TAB row (the field: "I
+        // would like to be able to open different accounts in different
+        // tabs… account A in one and B in other for productivity"). Each
+        // container is its own WebView PROFILE: its own cookie jar, its
+        // own storage — two tabs of the same site carry two independent
+        // logins. The tap opens the NEXT container (rotating 1..5), so
+        // consecutive taps land in different jars; each tap of THIS row
+        // also cycles back to container 0's tabs. Hidden when the WebView
+        // lacks MULTI_PROFILE (Chromium 135+).
+        if (!incognito && Tab.containerProfilesSupported(this)) {
+            rows.add(row(R.drawable.ic_desktop, getString(R.string.new_container_tab),
+                    "Open a tab with its OWN cookie jar — log into account A here, "
+                    + "account B in another container tab; the two never mix. "
+                    + "Each tap rotates to the next container (1–5).",
+                    v -> menuAction(this::openNextContainerTab)));
+        }
 
-        // --- AI & scripts ---
-        rows.add(headerRow("AI & scripts"));
-        // v1.3.75 — BOLT AI: the browser-wide assistant. The user's ask:
-        // "a browser wide AI, accessible anywhere inside the browser… chat
-        // with it for help or ask to summarise the page I am on… translate
-        // what I see, including images… quick plug and play, completely
-        // free no hassle." One chat panel (this menu reaches it on any page
-        // and on home; Settings has its own row), powered by the same
-        // AiBridge config the Translate-screen AI row uses — editable any
-        // time from the panel's gear (the v1.3.74 "no option to change
-        // inputs" complaint).
-        rows.add(row(R.drawable.ic_fire, "Bolt AI",
-                "Your browser-wide AI assistant — chat for help, summarize the page "
-                        + "you're on, explain a selection, or translate what you see "
-                        + "(manga and images included). Free with a Gemini key or any "
-                        + "OpenAI-compatible endpoint; the key stays on this device.",
-                v -> {
-                    dismissAllOverlays();
-                    try {
-                        com.bolt.browser.util.BoltAi.open(this,
-                                t == null ? null : t.web,
-                                url -> openNewTab(url));
-                    } catch (Throwable e) {
-                        Fx.toast(this, "Could not open Bolt AI");
-                    }
-                }));
+        // --- Content blocking --- v1.4.37-beta12 (P6): THE WHOLE SECTION
+        // RETIRED — the AD-BLOCKING MASTER ROW was the quick settings'
+        // Ad shield tile twice over (the master switch owns QS; the
+        // per-site override owns the site sheet — One Element = One
+        // Place; the v1.4.37-beta9 CLEAN TRACKERS retirement note still
+        // holds: the site sheet owns the per-site override).
+
+        // --- This site --- v1.4.37-beta12 (P6): THE SECTION RETIRED —
+        // SITE ZOOM moved home to the SITE SHEET (the per-site settings'
+        // own family: Appearance, beside Dark site + Always desktop); the
+        // DARK SITE row's v1.4.37-beta9 retirement note still holds.
+
+        // --- Save & capture ---
+        rows.add(headerRow("Save & capture"));
+        // v1.4.37-beta9 (T7) — the ADD BOOKMARK + ADD SHORTCUT ROWS retired
+        // (the quick strip's Bookmark pill + the grid's Add-to-home tile
+        // own them — One Element = One Place).
+        // v1.3.91 — THE SAVE-PAGE PASS (the field report: "add options to
+        // save pages as pdf, print, html etc. By maintaining formatting"):
+        // one sheet, four outputs — PDF (the print adapter straight to
+        // Downloads), PRINT (the system preview), HTML (the single-file
+        // self-serializing archive) and the legacy offline MHT.
+        rows.add(row(R.drawable.ic_download, getString(R.string.save_page),
+                "Save or print this page: PDF file, system print, a single-file HTML archive, or the offline (.mht) reader copy — formatting kept.",
+                v -> menuAction(this::showSavePageSheet)));
+        rows.add(row(R.drawable.ic_download, "Save AI response",
+                "Pick chat answers on this page (Zai, ChatGPT, Gemini, Claude, Qwen… — or tap blocks to select on any site) and save them as a PDF (selectable text) or a PNG image — the site's own formatting intact.",
+                v -> menuAction(this::startAiExport)));
+
+        // --- Privacy & identity --- (main process only; incognito has no
+        // identity data by design — the whole chunk hides there)
+        if (!incognito) {
+            rows.add(headerRow("Privacy & identity"));
+            // v1.3.31 — the built-in authenticator: 2FA codes while signing in
+            MenuRow auth = row(R.drawable.ic_lock, getString(R.string.authenticator),
+                    "Two-factor codes built into the browser — paste a setup key or import from Google Authenticator.",
+                    v -> menuAction(() -> launchStamped(new Intent(this,
+                            com.bolt.browser.ui.AuthenticatorActivity.class))));
+            try {
+                auth.value = String.valueOf(prefs.authEntries().length());
+            } catch (Throwable ignored) {}
+            rows.add(auth);
+            // v1.3.38 — the password vault (credential-gated).
+            MenuRow pw = row(R.drawable.ic_lock, "Saved passwords",
+                    "The login vault: encrypted with the Android keystore, gated by the device credential; save offers appear on sign-in forms.",
+                    v -> menuAction(() -> launchStamped(new Intent(this,
+                            com.bolt.browser.ui.PasswordVaultActivity.class))));
+            try { pw.value = String.valueOf(com.bolt.browser.util.PasswordVault.count(this)); }
+            catch (Throwable ignored) {}
+            rows.add(pw);
+            // v1.4.37-beta6 (WIP 7 P4): the PROFILES row retired from the
+            // menu — the ONE-ROUTE LAW: profiles live UNDER Workspaces (the
+            // Tabs & workspaces section's Workspaces row is THE door).
+            // v1.3.39 — PROFILES (menu-3 #13).
+        }
+
+        // v1.4.37-beta9 (T7) — the TABS & WORKSPACES SECTION RETIRED from
+        // this sheet (Workspaces is the Library grid's own tile, Sleep
+        // other tabs is a "This page" tile).
+        // v1.4.37-beta16 (P4) — THE TAXONOMY ROUND: the DISPLAY & MEDIA
+        // section RETIRED TOO — its one orphan row (Picture-in-picture)
+        // moved up into "On this page"; a section header for a single
+        // row is a division smell.
+
+        // --- Scripts ---
+        // v1.4.37-beta16 (P4) — THE HONEST HEADER: "AI & scripts" renamed
+        // to "Scripts" — the Bolt AI row retired to the quick settings
+        // back in beta12, so the "AI" half of the label described
+        // nothing that lives here; the section owns userscripts only.
+        rows.add(headerRow("Scripts"));
+        // v1.4.37-beta12 (P6) — THE BOLT AI ROW RETIRED (the maintainer's
+        // ask: "remove the bolt ai from the 3 dot menu to quick
+        // settings"): the quick settings' Bolt AI tile owns the door now
+        // (same handler — chat, summarize, explain, translate; One
+        // Element = One Place).
         MenuRow scripts = row(R.drawable.ic_script, getString(R.string.active_scripts),
                 "The userscripts currently running on this page.",
-                v -> showActiveScripts());
+                v -> menuAction(this::showActiveScripts));
         try {
             List<UserscriptEngine.Script> act = UserscriptEngine.forUrl(this, t.url);
             scripts.value = String.valueOf(act.size());
@@ -14138,24 +23683,23 @@ public class BrowserActivity extends AppCompatActivity {
         rows.add(scripts);
         rows.add(row(R.drawable.ic_script, getString(R.string.manage_scripts),
                 "The userscript manager: install, edit, enable and disable Tampermonkey-style scripts.",
-                v -> startActivity(new Intent(this, com.bolt.browser.scripts.UserscriptsActivity.class))));
+                v -> menuAction(() -> launchStamped(new Intent(this,
+                        com.bolt.browser.scripts.UserscriptsActivity.class)))));
         // GM_registerMenuCommand entries of the current page
         if (!scriptMenuCmds.isEmpty() && !t.isHome) {
             for (int i = 0; i < scriptMenuCmds.size(); i++) {
                 final int idx = i;
                 rows.add(row(R.drawable.ic_script, scriptMenuCmds.get(i),
                         "A menu command registered by one of this page's userscripts.",
-                        v -> evalMedia("window.__boltRunMenuCmd&&window.__boltRunMenuCmd(" + idx + ")")));
+                        v -> menuAction(() -> evalMedia(
+                                "window.__boltRunMenuCmd&&window.__boltRunMenuCmd(" + idx + ")"))));
             }
         }
 
-        // the terminal action stays apart at the very bottom
-        rows.add(row(R.drawable.ic_power, getString(R.string.exit_browser),
-                "Close every tab and leave the browser.", v -> {
-                    dismissAllOverlays();
-                    confirmExit();
-                }));
-        showSheetMenu(getString(R.string.more_options), cards, rows);
+        // THE TOGGLE GRID + THE COMPACT GRID ride the sheet's header (the
+        // one-screen law: the daily 90% lands without a scroll)
+        showSheetMenu(getString(R.string.more_options),
+                gridHeader, null, rows);
     }
 
     protected MenuRow row(int icon, String title, View.OnClickListener click) {
@@ -14191,6 +23735,19 @@ public class BrowserActivity extends AppCompatActivity {
         return Fx.hostOf(activeTab().url);
     }
 
+    /** v1.4.37-beta4 (P2) — the SHOWN tab's exact host (the pull pref's
+     *  per-site opt-out consults the tab the finger is actually on; an
+     *  empty host = the home pane, the site row never vetoes). */
+    protected String shownSiteHost() {
+        try {
+            Tab t = shownTabRef != null ? shownTabRef : activeTab();
+            if (t == null || t.isHome) return "";
+            return Fx.hostOf(t.url);
+        } catch (Throwable ignored) {
+            return "";
+        }
+    }
+
     // ------------------------------------------------------------ site settings
 
     protected void showSiteSettings() {
@@ -14199,15 +23756,35 @@ public class BrowserActivity extends AppCompatActivity {
             Fx.toast(this, "Open a website first");
             return;
         }
+        // v1.4.37-beta18 (P2) — THE SITE-SHEET FONT: this sheet's rows
+        // render at the user's SITE-settings font offset (Appearance →
+        // Fonts; default +0.5sp — the maintainer's half-point ask), set
+        // for the duration of this render and reset the moment
+        // showSheetMenu returns (all views build synchronously inside).
+        siteSheetFontBoost = prefs.fontBoostSite() / 10f;
         // v1.3.39 HYBRID: the destructive/rare actions ride a horizontal
         // CARD tier (field report: the site settings sheet was the poster
         // child of "exhausting to look at"); per-site toggles stay vertical.
         List<com.bolt.browser.util.MenuCards.Card> cards = new ArrayList<>();
-        cards.add(card(R.drawable.ic_edit, "Filters",
-                "Hand-written adblock rules for this site only (hosts/selectors), one per line.",
+        cards.add(card(R.drawable.ic_edit, "Custom filters",
+                "Hand-written rules for this site only — hosts, ##selectors and ##+js(scriptlets), one per line.",
                 () -> editSiteFilters(domain)));
+        // v1.4.37-beta20 (P6) — SITE BOOST (the QoL pick: "site boost"):
+        // the no-code per-site CSS/JS editor — dark-mode fixes, layout
+        // nips, auto-expanders; whatever this site needs, it always gets
+        cards.add(card(R.drawable.ic_bolt, "Site boost",
+                "Custom CSS and JavaScript for " + domain
+                        + " — fix this site's look or behavior yourself; "
+                        + "rides every load, no userscript needed.",
+                () -> showSiteBoostEditor(domain)));
         cards.add(card(R.drawable.ic_delete, "Wipe",
-                "Clear this site's cookies, storage and cache — logins reset, trackers forget you.",
+                // v1.4.37 — THE SPLIT DOCUMENTED (neutral words, the P5 law):
+                // the toggles on this sheet key the EXACT address (a host
+                // override beats its domain's shared entry); a DATA wipe is
+                // intentionally the OPPOSITE scope — the site's whole
+                // domain, subdomains included, because cookies/storage
+                // intentionally span the family (the SSO-shape reads below).
+                "Clear this site's cookies, storage and cache — across the whole domain (subdomains share the data), so every address of the site is wiped. The toggles above stay per-address.",
                 () -> confirmWipeSite(domain)));
         cards.add(card(R.drawable.ic_history, "Reset",
                 "Drop every per-site override for " + domain + " back to the global defaults.",
@@ -14223,13 +23800,67 @@ public class BrowserActivity extends AppCompatActivity {
         // the chunks to make scrolling through them easier."): thirteen
         // flat rows became four labelled chunks — blocking, privacy,
         // appearance, media & device — so a scroll finds its family fast.
+        // v1.4.37-beta9 (T7) — THE LAYER-1 LAW: the security/HTTPS badge
+        // rides at the very top (the sheet speaks "this site only" before
+        // any toggle does) and CLEAN TRACKERS moved home here (the 3-dot
+        // row retired — One Element = One Place).
         List<MenuRow> rows = new ArrayList<>();
+        LinearLayout secHeader = new LinearLayout(this);
+        secHeader.setOrientation(LinearLayout.HORIZONTAL);
+        secHeader.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        secHeader.setPadding(Fx.dp(this, 8), Fx.dp(this, 2), Fx.dp(this, 8), Fx.dp(this, 4));
+        {
+            ImageView lockIv = new ImageView(this);
+            lockIv.setImageResource(R.drawable.ic_lock);
+            boolean https = activeTab() != null && activeTab().url != null
+                    && activeTab().url.startsWith("https");
+            lockIv.setColorFilter(https ? com.bolt.browser.util.Volt.SHIELD_EMERALD
+                    : 0xFFF59E0B);
+            secHeader.addView(lockIv, new LinearLayout.LayoutParams(
+                    Fx.dp(this, 18), Fx.dp(this, 18)));
+            TextView scheme = new TextView(this);
+            scheme.setText(https ? "https" : "http");
+            scheme.setTextSize(12.5f + siteSheetFontBoost);
+            scheme.setTypeface(com.bolt.browser.util.Ui.medium());
+            scheme.setTextColor(https ? com.bolt.browser.util.Volt.SHIELD_EMERALD
+                    : 0xFFF59E0B);
+            LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-2, -2);
+            slp.leftMargin = Fx.dp(this, 6);
+            secHeader.addView(scheme, slp);
+            TextView host = new TextView(this);
+            host.setText(domain);
+            host.setTextSize(12.5f + siteSheetFontBoost);
+            host.setTextColor(Fx.dim(this));
+            LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(0, -2, 1f);
+            hlp.leftMargin = Fx.dp(this, 6);
+            secHeader.addView(host, hlp);
+        }
         // --- Content blocking ---
         rows.add(headerRow("Content blocking"));
+        // v1.4.37-beta18 (P5) — THE BLOCK LOG ROW (uBO's logger,
+        // miniaturized): the live count of requests blocked on THIS page;
+        // the tap opens the per-page log sheet (hosts + types only)
+        {
+            MenuRow bl = row(R.drawable.ic_shieldoff, "Blocked on this page",
+                    "What the shield blocked on this page — hosts, request types and the neutered answers.",
+                    v -> menuAction(this::showBlockLog));
+            int blN = pageBlockCount();
+            bl.value = blN == 0 ? "None" : String.valueOf(blN);
+            rows.add(bl);
+        }
+        // v1.4.37-beta9 (T7) — CLEAN TRACKERS per-site switch MOVED HOME to
+        // the site sheet. No reload: the cleaner shapes FUTURE links.
+        rows.add(switchRow(R.drawable.ic_filter, "Clean trackers",
+                "Strip tracking parameters (utm_*, fbclid, gclid…) from links you "
+                        + "open and share on " + domain + ".",
+                siteCleanNow(domain), (b, on) ->
+                        prefs.setSite(domain, "clean", on)));
         MenuRow ad = new MenuRow();
         ad.icon = R.drawable.ic_filter;
         ad.title = getString(R.string.ads_and_trackers);
-        ad.hint = "Block ads and trackers on " + domain + " (the master switch is in the quick settings card on the settings home).";
+        ad.hint = "Block ads and trackers on " + domain
+                + " (the master switch lives in the Shield sheet — the quick "
+                + "settings' shield tile opens it).";
         ad.switchRow = true;
         int sState = prefs.siteAdblock(domain);
         ad.checked = sState == 1 || (sState == -1 && prefs.adblockEnabled() && !prefs.siteBool(domain, "noAds", false));
@@ -14276,14 +23907,62 @@ public class BrowserActivity extends AppCompatActivity {
                 "Force this site to render dark (per-site override of the global dark-web toggle).",
                 prefs.siteBool(domain, "dark", prefs.webDark()), (b, on) -> {
                     prefs.setSite(domain, "dark", on);
-                    reloadIfLive();
+                    // v1.4.37-beta30 (P9) — THE SEE-IT LAW (the field:
+                    // switching dark mode on and off does not close the
+                    // menu to bring me back and show me the website):
+                    // the toggle applies to the live page the moment it
+                    // flips — the sheet leaves the SAME instant so the
+                    // user SEES the site flip (the auto-close law's
+                    // door: no menu floats over the page it just
+                    // changed).
+                    try { dismissAllOverlays(); } catch (Throwable ignored) {}
+                    // v1.4.37-beta28 (P4) — THE LIVE DARK TOGGLE (the field:
+                    // "switching off dark mode in site settings does not
+                    // remove the forced dark mode" — and its flip side, the
+                    // university portals that never darkened): the toggle
+                    // applies to the LIVE document the moment it flips —
+                    // invert now / clear now, no reload, no cache staleness
+                    // (the verdict cache drops the host family so the next
+                    // commit re-decides). The reload was the old slow path
+                    // AND the corpse's shape: runWebDarkPass resolved by
+                    // base domain and never saw the exact-host entry at all.
+                    applySiteDarkNow(domain, on);
                 }));
+        // v1.4.37-beta31 (P2) — THE MANUAL DARK FIXES ROW (the field's ask:
+        // "give me the ability to manually change stuff like what needs
+        // to be inverted extra etc."). A line-driven editor of the
+        // engine's dark verdict for THIS host: + selector (invert extra),
+        // - selector (never invert), x selector (hide in dark). The row's
+        // value chip names the live directive count so the hand on the
+        // verdict is visible at a glance.
+        MenuRow df = row(R.drawable.ic_moon, "Dark fixes",
+                "Hand-edit what the dark engine inverts on this site: + sel (invert extra), - sel (never invert), x sel (hide in dark). One directive per line.",
+                v -> menuAction(() -> showDarkFixEditor(domain)));
+        try {
+            String fixDir = prefs.siteStr(domain, "darkfix", "");
+            int nFix = 0;
+            for (String ln : fixDir.split("\\n")) if (ln.trim().length() >= 3) nFix++;
+            df.value = nFix > 0 ? nFix + " on" : "None";
+        } catch (Throwable ignored) {}
+        rows.add(df);
         rows.add(switchRow(R.drawable.ic_desktop, getString(R.string.always_desktop),
                 "Always request the DESKTOP version of this site.",
                 prefs.siteBool(domain, "desktop", false), (b, on) -> {
                     prefs.setSite(domain, "desktop", on);
                     reloadIfLive();
                 }));
+        // v1.4.37-beta12 (P6) — SITE ZOOM MOVED HOME (the one-menu dedup):
+        // the row retired from the 3-dot sheet's "This site" section —
+        // the per-site family (Appearance, beside Dark site + Always
+        // desktop) is where it groups, per the maintainer's ask. The
+        // v1.3.40 law rides untouched: a remembered textZoom override,
+        // the live % as the value chip, Default when unset.
+        MenuRow pz = row(R.drawable.ic_tune, "Site zoom",
+                "A text-size override remembered for this site — for sites with tiny or huge text. Default follows the global font size.",
+                v -> menuAction(this::siteZoomDialog));
+        int zPct = prefs.siteInt(domain, "zoom", -1);   // v1.4.36 exact-host
+        pz.value = zPct >= 60 ? zPct + "%" : "Default";
+        rows.add(pz);
         MenuRow ua = row(R.drawable.ic_mobile, getString(R.string.user_agent),
                 "Which user agent this site sees: the live mobile UA, a desktop one, or the global default.",
                 v -> chooseUa(domain));
@@ -14291,11 +23970,27 @@ public class BrowserActivity extends AppCompatActivity {
         String[] names = getResources().getStringArray(R.array.ua_names);
         ua.value = uai >= 0 && uai < names.length ? names[uai] : getString(R.string.ua_default);
         rows.add(ua);
-        // --- Media & device access ---
-        rows.add(headerRow("Media & device access"));
-        rows.add(switchRow(R.drawable.ic_volume, getString(R.string.disable_bg_play),
-                "Stop audio/video playback from continuing when you leave this site.",
-                prefs.siteBool(domain, "noBg", false), (b, on) -> prefs.setSite(domain, "noBg", on)));
+        // --- Playback & gestures --- v1.4.37-beta16 (P4) — THE TAXONOMY
+        // ROUND: the old "Media & device access" grab-bag split into two
+        // honest families — the site's media/scroll BEHAVIOR here, and
+        // the hardware/app ACCESS denials under "Permissions" below
+        // (Pull to refresh was misfiled under a media/device header — it
+        // is a touch gesture, and camera/mic/external are permissions).
+        rows.add(headerRow("Playback & gestures"));
+        rows.add(switchRow(R.drawable.ic_volume, "Background playback",
+                "Allow audio/video from this site to keep playing when you leave it (the global default is off; this whitelist row is the switch).",
+                prefs.siteBgAllowed(domain), (b, on) ->
+                        prefs.setSite(domain, "bgPlay", on)));
+        // v1.4.37-beta4 (P2) — the per-site PULL-TO-REFRESH opt-out (the
+        // AI-chat corpse: sites that scroll an inner div fight the pull;
+        // the veto=pref row names this override in the diag).
+        rows.add(switchRow(R.drawable.ic_reload, "Pull to refresh",
+                "Allow the pull-down refresh gesture on this site (the global toggle is in Tabs & gestures).",
+                prefs.siteBool(domain, "ptr", true), (b, on) ->
+                        prefs.setSite(domain, "ptr", on)));
+        // --- Permissions --- v1.4.37-beta16 (P4): the access denials, a
+        // family of their own (the old "Media & device access" split).
+        rows.add(headerRow("Permissions"));
         rows.add(switchRow(R.drawable.ic_mic, getString(R.string.disable_camera),
                 "Deny camera access to this site.",
                 prefs.siteBool(domain, "noCam", false), (b, on) -> prefs.setSite(domain, "noCam", on)));
@@ -14305,7 +24000,10 @@ public class BrowserActivity extends AppCompatActivity {
         rows.add(switchRow(R.drawable.ic_power, getString(R.string.block_external),
                 "Block external app launches (intent:// links) from this site.",
                 prefs.siteBool(domain, "noExt", false), (b, on) -> prefs.setSite(domain, "noExt", on)));
-        showSheetMenu(domain, cards, rows);
+        // v1.4.37-beta9 (T7): the security header rides directly under the
+        // title (the layer-1 law — badge + host before any toggle)
+        showSheetMenu(domain, secHeader, cards, rows);
+        siteSheetFontBoost = 0f;   // the render's boost never leaks past this sheet
     }
 
     protected MenuRow switchRow(int icon, String title, boolean checked,
@@ -14340,12 +24038,12 @@ public class BrowserActivity extends AppCompatActivity {
         et.setText(sb.toString());
         et.setMinLines(6);
         et.setGravity(Gravity.TOP);
-        et.setTypeface(android.graphics.Typeface.MONOSPACE);
+        et.setTypeface(com.bolt.browser.util.Ui.mono());
         et.setTextSize(14);
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.custom_filters)
-                .setView(et)
-                .setPositiveButton(R.string.save, (d, w) -> {
+        // v1.4.37-beta8 (P6): the stock filters editor -> the ZEN form
+        // sheet (the monospace field IS the form)
+        com.bolt.browser.util.Ui.showFormSheet(this, getString(R.string.custom_filters),
+                java.util.Collections.singletonList(et), getString(R.string.save), () -> {
                     org.json.JSONArray a = new org.json.JSONArray();
                     for (String line : et.getText().toString().split("\n")) {
                         line = line.trim();
@@ -14354,9 +24052,346 @@ public class BrowserActivity extends AppCompatActivity {
                     prefs.setSite(domain, "filters", a);
                     Fx.toast(this, "Filters saved");
                     reloadIfLive();
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+                    return true;
+                });
+    }
+
+    /**
+     * v1.4.37-beta31 (P2) — THE DARK FIX EDITOR (the manual hand on the
+     * dark verdict — the field's ask, verbatim: "give me the ability to
+     * manually change stuff like what needs to be inverted extra etc.").
+     * One field, one directive per line:
+     *   + sel — invert extra (F rides the subtree — the engine's miss
+     *           paints dark with the page);
+     *   - sel — never invert (F^-1 — the wrong inversion paints at face
+     *           value);
+     *   x sel — hide in dark (display:none — the ad-shaped leftovers).
+     * Save persists under the EXACT host and applies LIVE to every
+     * family tab (dark on: both sheets re-inject idempotently; dark
+     * off: the fix sheet rides out with the clear). A toggle-off of a
+     * nonempty editor line "un-fixes" by deleting the line.
+     */
+    protected void showDarkFixEditor(final String domain) {
+        final android.widget.LinearLayout body =
+                com.bolt.browser.util.Ui.sheetBody(this);
+        final android.app.Dialog[] sheet = new android.app.Dialog[1];
+        TextView t = new TextView(this);
+        t.setText("Dark fixes — " + domain);
+        t.setTextSize(18);
+        t.setTypeface(com.bolt.browser.util.Ui.medium());
+        t.setTextColor(Fx.txt(this));
+        t.setPadding(Fx.dp(this, 6), Fx.dp(this, 12), Fx.dp(this, 6), Fx.dp(this, 8));
+        body.addView(t, new LinearLayout.LayoutParams(-1, -2));
+
+        TextView hint = new TextView(this);
+        hint.setText("+ selector — invert extra\u2026\n- selector — never invert\u2026\nx selector — hide in dark\u2026");
+        hint.setTextSize(12.5f);
+        hint.setTextColor(Fx.dim(this));
+        hint.setPadding(Fx.dp(this, 6), Fx.dp(this, 8), Fx.dp(this, 6), Fx.dp(this, 4));
+        body.addView(hint, new LinearLayout.LayoutParams(-1, -2));
+        final EditText edits = new EditText(this);
+        edits.setText(prefs.siteStr(domain, "darkfix", ""));
+        edits.setHint("+ .site-wordmark\n- .brand-photo-card\nx .promo-strip");
+        edits.setMinLines(6);
+        edits.setGravity(Gravity.TOP);
+        edits.setTypeface(com.bolt.browser.util.Ui.mono());
+        edits.setTextSize(13);
+        edits.setTextColor(Fx.txt(this));
+        edits.setHintTextColor(Fx.dim(this));
+        try { edits.setBackground(com.bolt.browser.util.ZenTokens.pillBg(this)); } catch (Throwable ignored) {}
+        edits.setPadding(Fx.dp(this, 16), Fx.dp(this, 12), Fx.dp(this, 16), Fx.dp(this, 12));
+        body.addView(edits, new LinearLayout.LayoutParams(-1, -2));
+
+        android.widget.Button save = com.bolt.browser.util.Ui.filled(this, getString(R.string.save));
+        save.setOnClickListener(vv -> {
+            com.bolt.browser.util.Ui.tap(vv);
+            prefs.setSite(domain, "darkfix", edits.getText().toString().trim());
+            try { if (sheet[0] != null) sheet[0].dismiss(); } catch (Throwable ignored) {}
+            Fx.toast(this, "Dark fixes saved");
+            // v1.4.37-beta31 (P3) — the LIVE APPLY: dark on for the host
+            // re-injects both sheets on every family tab (the fix sheet
+            // replaces its own id); dark off clears them. The verdict
+            // cache drops so the next document is honest to the new
+            // directives.
+            applySiteDarkNow(domain, siteDarkNow(domain));
+            try {
+                com.bolt.browser.util.Diag.log(this,
+                        "dark fix save host=" + domain);
+            } catch (Throwable ignored) {}
+        });
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-1, Fx.dp(this, 48));
+        slp.topMargin = Fx.dp(this, 14);
+        body.addView(save, slp);
+        sheet[0] = com.bolt.browser.util.Ui.showSheet(this, body);
+    }
+
+    /**
+     * v1.4.37-beta32 (P6) — THE ELEMENT DARK PICKER (the field's ask,
+     * verbatim: "when I hold an element I don't see the option to
+     * manually change its dark mode"). THE CORPSE: the long-press's
+     * door=selection class (no anchor, no image under the finger)
+     * resolved NOTHING — holding a logo, a card or a banner wrapper
+     * sat dead. THE LAW: a non-text element long-pressed on a dark-ON
+     * host opens THIS sheet — the manual dark verdict for the element
+     * the finger is on, written as the SAME +/x directives the Dark
+     * fixes editor takes (one place, one grammar), applied LIVE (the
+     * applySiteDarkNow path re-injects both sheets on the family tabs —
+     * no reload, no flash). The selector comes from the anchor probe
+     * (AnchorResolve's s field — id first, then the class chain, then
+     * the tag). A text-bearing element keeps the native selection path
+     * (the caller's law).
+     */
+    protected void showElementDarkSheet(final WebView w, final String host,
+            final String sel) {
+        try {
+            final android.widget.LinearLayout body =
+                    com.bolt.browser.util.Ui.sheetBody(this);
+            final android.app.Dialog[] sheet = new android.app.Dialog[1];
+            TextView t = new TextView(this);
+            t.setText("Dark fix — " + host);
+            t.setTextSize(18);
+            t.setTypeface(com.bolt.browser.util.Ui.medium());
+            t.setTextColor(Fx.txt(this));
+            t.setPadding(Fx.dp(this, 6), Fx.dp(this, 12), Fx.dp(this, 6), Fx.dp(this, 8));
+            body.addView(t, new LinearLayout.LayoutParams(-1, -2));
+            TextView selRow = new TextView(this);
+            selRow.setText(sel);
+            selRow.setTextSize(12.5f);
+            selRow.setTypeface(com.bolt.browser.util.Ui.mono());
+            selRow.setTextColor(Fx.dim(this));
+            selRow.setPadding(Fx.dp(this, 6), Fx.dp(this, 8), Fx.dp(this, 6), Fx.dp(this, 10));
+            body.addView(selRow, new LinearLayout.LayoutParams(-1, -2));
+
+            String[][] acts = {
+                    {"+ " + sel, "Invert this element in dark", "ic_moon"},
+                    {"- " + sel, "Keep its original colors", "ic_sun"},
+                    {"x " + sel, "Hide this element in dark", "ic_close"},
+            };
+            for (String[] a : acts) {
+                final String directive = a[0];
+                LinearLayout row = new LinearLayout(this);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                row.setPadding(Fx.dp(this, 6), Fx.dp(this, 13), Fx.dp(this, 6), Fx.dp(this, 13));
+                ImageView iv = new ImageView(this);
+                try {
+                    int rid = a[2].equals("ic_moon") ? R.drawable.ic_moon
+                            : a[2].equals("ic_sun") ? R.drawable.ic_sun
+                            : R.drawable.ic_close;
+                    iv.setImageResource(rid);
+                } catch (Throwable ignored) {}
+                int tint = Fx.txt(this);
+                try { iv.setColorFilter(tint, android.graphics.PorterDuff.Mode.SRC_IN); }
+                catch (Throwable ignored) {}
+                row.addView(iv, new LinearLayout.LayoutParams(Fx.dp(this, 22), Fx.dp(this, 22)));
+                LinearLayout col = new LinearLayout(this);
+                col.setOrientation(LinearLayout.VERTICAL);
+                LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, -2);
+                clp.weight = 1f;
+                clp.leftMargin = Fx.dp(this, 12);
+                TextView t1 = new TextView(this);
+                t1.setText(a[1]);
+                t1.setTextSize(15f);
+                t1.setTextColor(tint);
+                col.addView(t1, new LinearLayout.LayoutParams(-1, -2));
+                TextView t2 = new TextView(this);
+                t2.setText(directive);
+                t2.setTextSize(11.5f);
+                t2.setTypeface(com.bolt.browser.util.Ui.mono());
+                t2.setTextColor(Fx.dim(this));
+                col.addView(t2, new LinearLayout.LayoutParams(-1, -2));
+                row.addView(col, clp);
+                row.setOnClickListener(vv -> {
+                    com.bolt.browser.util.Ui.tap(vv);
+                    appendDarkFixDirective(host, directive);
+                    try { if (sheet[0] != null) sheet[0].dismiss(); } catch (Throwable ignored) {}
+                });
+                body.addView(row, new LinearLayout.LayoutParams(-1, -2));
+            }
+            // the editor door (the picker writes one line; the editor
+            // owns the whole grammar — one tap away)
+            LinearLayout ed = new LinearLayout(this);
+            ed.setOrientation(LinearLayout.HORIZONTAL);
+            ed.setGravity(Gravity.CENTER_VERTICAL);
+            ed.setPadding(Fx.dp(this, 6), Fx.dp(this, 13), Fx.dp(this, 6), Fx.dp(this, 13));
+            TextView et1 = new TextView(this);
+            et1.setText("Edit all dark fixes");
+            et1.setTextSize(15f);
+            et1.setTextColor(Fx.accent(this));
+            ed.addView(et1, new LinearLayout.LayoutParams(-2, -2));
+            ed.setOnClickListener(vv -> {
+                com.bolt.browser.util.Ui.tap(vv);
+                try { if (sheet[0] != null) sheet[0].dismiss(); } catch (Throwable ignored) {}
+                showDarkFixEditor(host);
+            });
+            body.addView(ed, new LinearLayout.LayoutParams(-1, -2));
+            sheet[0] = com.bolt.browser.util.Ui.showSheet(this, body);
+        } catch (Throwable ignored) {}
+    }
+
+    /**
+     * v1.4.37-beta32 (P6) — append ONE directive to the host's darkfix
+     * list: a same-selector line is REPLACED (the verdict changes, it
+     * never stacks); the new list persists and applies LIVE (the
+     * applySiteDarkNow path — both sheets re-inject idempotently, dark
+     * off rides the clear). Diag: dark fix pick names host + op + sel.
+     */
+    protected void appendDarkFixDirective(final String host, final String directive) {
+        try {
+            String cur = prefs.siteStr(host, "darkfix", "");
+            String sel = directive.substring(2).trim();
+            StringBuilder sb = new StringBuilder();
+            boolean replaced = false;
+            for (String ln : (cur == null ? "" : cur).split("\\n")) {
+                String tr = ln == null ? "" : ln.trim();
+                if (tr.isEmpty()) continue;
+                String trSel = tr.length() > 2 ? tr.substring(2).trim() : "";
+                if (trSel.equals(sel)) { replaced = true; continue; }   // the old verdict dies
+                sb.append(tr).append('\n');
+            }
+            sb.append(directive);
+            String next = sb.toString();
+            prefs.setSite(host, "darkfix", next);
+            try {
+                com.bolt.browser.util.Diag.log(this, "dark fix pick host="
+                        + com.bolt.browser.util.Fx.diagHost(host)
+                        + " op=" + directive.substring(0, 1)
+                        + (replaced ? " replace=1" : " replace=0"));
+            } catch (Throwable ignored) {}
+            // the LIVE apply (the save path's own body — dark ON
+            // re-injects both sheets on the family; dark OFF clears)
+            applySiteDarkNow(host, siteDarkNow(host));
+        } catch (Throwable ignored) {}
+    }
+
+    /**
+     * v1.4.37-beta20 (P6) — THE SITE BOOST EDITOR (the QoL pick: "site
+     * boost — a no-code per-site CSS/JS editor; the userscript engine
+     * already runs the code, this gives it a UI"). Two fields — CSS
+     * (applied as a stylesheet from document start, cached with the
+     * cosmetic payload) and JS (runs once per document inside the same
+     * registration) — Save persists both under the exact host and
+     * re-arms the live page; Apply now runs the CSS on the LIVE page
+     * without a reload (the JS always rides the next document — a script
+     * that already ran must never run twice).
+     */
+    protected void showSiteBoostEditor(final String domain) {
+        final android.widget.LinearLayout body =
+                com.bolt.browser.util.Ui.sheetBody(this);
+        final android.app.Dialog[] sheet = new android.app.Dialog[1];
+        TextView t = new TextView(this);
+        t.setText("Site boost — " + domain);
+        t.setTextSize(18);
+        t.setTypeface(com.bolt.browser.util.Ui.medium());
+        t.setTextColor(Fx.txt(this));
+        t.setPadding(Fx.dp(this, 6), Fx.dp(this, 12), Fx.dp(this, 6), Fx.dp(this, 8));
+        body.addView(t, new LinearLayout.LayoutParams(-1, -2));
+
+        TextView ch = new TextView(this);
+        ch.setText("CSS — applied on every load of this site");
+        ch.setTextSize(12.5f);
+        ch.setTextColor(Fx.dim(this));
+        ch.setPadding(Fx.dp(this, 6), Fx.dp(this, 8), Fx.dp(this, 6), Fx.dp(this, 4));
+        body.addView(ch, new LinearLayout.LayoutParams(-1, -2));
+        final EditText css = new EditText(this);
+        css.setText(prefs.siteStr(domain, "boostCss", ""));
+        css.setHint("body{font-size:16px}\n.side-ads{display:none}");
+        css.setMinLines(4);
+        css.setGravity(Gravity.TOP);
+        css.setTypeface(com.bolt.browser.util.Ui.mono());
+        css.setTextSize(13);
+        css.setTextColor(Fx.txt(this));
+        css.setHintTextColor(Fx.dim(this));
+        try { css.setBackground(com.bolt.browser.util.ZenTokens.pillBg(this)); } catch (Throwable ignored) {}
+        css.setPadding(Fx.dp(this, 16), Fx.dp(this, 12), Fx.dp(this, 16), Fx.dp(this, 12));
+        body.addView(css, new LinearLayout.LayoutParams(-1, -2));
+
+        TextView jh = new TextView(this);
+        jh.setText("JavaScript — runs once per page from document start");
+        jh.setTextSize(12.5f);
+        jh.setTextColor(Fx.dim(this));
+        LinearLayout.LayoutParams jhLp = new LinearLayout.LayoutParams(-1, -2);
+        jhLp.topMargin = Fx.dp(this, 14);
+        jhLp.leftMargin = Fx.dp(this, 6);
+        body.addView(jh, jhLp);
+        final EditText js = new EditText(this);
+        js.setText(prefs.siteStr(domain, "boostJs", ""));
+        js.setHint("document.title = document.title.replace(/\\s*\\|.*/, '')");
+        js.setMinLines(4);
+        js.setGravity(Gravity.TOP);
+        js.setTypeface(com.bolt.browser.util.Ui.mono());
+        js.setTextSize(13);
+        js.setTextColor(Fx.txt(this));
+        js.setHintTextColor(Fx.dim(this));
+        try { js.setBackground(com.bolt.browser.util.ZenTokens.pillBg(this)); } catch (Throwable ignored) {}
+        js.setPadding(Fx.dp(this, 16), Fx.dp(this, 12), Fx.dp(this, 16), Fx.dp(this, 12));
+        LinearLayout.LayoutParams jlp = new LinearLayout.LayoutParams(-1, -2);
+        jlp.topMargin = Fx.dp(this, 4);
+        body.addView(js, jlp);
+
+        android.widget.Button save = com.bolt.browser.util.Ui.filled(this, getString(R.string.save));
+        save.setOnClickListener(vv -> {
+            com.bolt.browser.util.Ui.tap(vv);
+            prefs.setSite(domain, "boostCss", css.getText().toString().trim());
+            prefs.setSite(domain, "boostJs", js.getText().toString().trim());
+            Fx.toast(this, "Boost saved — reloading");
+            try { if (sheet[0] != null) sheet[0].dismiss(); } catch (Throwable ignored) {}
+            reloadIfLive();
+        });
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-1, Fx.dp(this, 48));
+        slp.topMargin = Fx.dp(this, 14);
+        body.addView(save, slp);
+
+        LinearLayout row2 = new LinearLayout(this);
+        row2.setOrientation(LinearLayout.HORIZONTAL);
+        TextView applyCss = new TextView(this);
+        applyCss.setText("Apply CSS now");
+        applyCss.setTextSize(13.5f);
+        applyCss.setTypeface(com.bolt.browser.util.Ui.medium());
+        applyCss.setTextColor(Fx.accent(this));
+        applyCss.setPadding(Fx.dp(this, 6), Fx.dp(this, 14), Fx.dp(this, 6), Fx.dp(this, 10));
+        applyCss.setOnClickListener(vv -> {
+            com.bolt.browser.util.Ui.tap(vv);
+            Tab t2 = activeTab();
+            String c = css.getText().toString().trim();
+            if (t2 == null || t2.web == null || c.isEmpty()) {
+                Fx.toast(this, "Nothing to apply");
+                return;
+            }
+            try {
+                String safe = c.replace("\\", "\\\\")
+                        .replace("'", "\\'").replace("\n", "\\n");
+                t2.web.evaluateJavascript("(function(){try{var d=document,"
+                        + "s=d.getElementById('bolt-boost');"
+                        + "if(!s){s=d.createElement('style');s.id='bolt-boost';"
+                        + "(d.head||d.documentElement).appendChild(s);}"
+                        + "s.textContent='" + safe + "';}catch(e){}})()", null);
+                Fx.toast(this, "CSS applied");
+            } catch (Throwable ignored) {}
+        });
+        row2.addView(applyCss, new LinearLayout.LayoutParams(-2, -2));
+        TextView clear = new TextView(this);
+        clear.setText("Clear");
+        clear.setTextSize(13.5f);
+        clear.setTypeface(com.bolt.browser.util.Ui.medium());
+        clear.setTextColor(0xFFE5484D);
+        clear.setPadding(Fx.dp(this, 6), Fx.dp(this, 14), Fx.dp(this, 6), Fx.dp(this, 10));
+        clear.setOnClickListener(vv -> {
+            com.bolt.browser.util.Ui.tap(vv);
+            prefs.setSite(domain, "boostCss", "");
+            prefs.setSite(domain, "boostJs", "");
+            css.setText("");
+            js.setText("");
+            Fx.toast(this, "Boost cleared — reloading");
+            reloadIfLive();
+        });
+        LinearLayout.LayoutParams clp2 = new LinearLayout.LayoutParams(0, -2, 1f);
+        clp2.leftMargin = Fx.dp(this, 12);
+        clear.setGravity(Gravity.RIGHT);
+        row2.addView(clear, clp2);
+        body.addView(row2, new LinearLayout.LayoutParams(-1, -2));
+
+        sheet[0] = com.bolt.browser.util.Ui.showSheet(this, body);
     }
 
     protected void chooseUa(final String domain) {
@@ -14381,13 +24416,15 @@ public class BrowserActivity extends AppCompatActivity {
     // ------------------------------------------------------------ site data wipe
 
     protected void confirmWipeSite(final String domain) {
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.clear_site_data)
-                .setMessage("Remove all cookies, localStorage, IndexedDB, caches and service "
-                        + "workers for " + domain + "?")
-                .setPositiveButton(R.string.delete, (d, w) -> wipeSiteData(domain))
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+        // v1.4.37 — the scope is named honestly (P5): the wipe is
+        // BASE-domain scoped — every address that shares the
+        // domain's storage goes with it (Fx.baseDomain drives the
+        // blast radius; the exact-host SETTINGS are a separate law).
+        // v1.4.37-beta8 (P6): the stock confirm -> the ZEN notice sheet
+        com.bolt.browser.util.Ui.noticeSheet(this, getString(R.string.clear_site_data),
+                "Remove all cookies, localStorage, IndexedDB, caches and service "
+                        + "workers for " + domain + " and every other address of the same site?",
+                getString(R.string.delete), () -> wipeSiteData(domain));
     }
 
     /** Domains whose cookies back the login of the wiped site (SSO families). */
@@ -14564,79 +24601,121 @@ public class BrowserActivity extends AppCompatActivity {
             //    line naming it. NEVER global damage again.
             // 4. verify + second targeted cookie pass; survivors get a THIRD
             //    targeted pass, then honest reporting -- the jar is never nuked
+            //    v1.4.37-beta35 (P11) — THE SETTLE-AND-VERIFY LAW (the field:
+            //    "the wipe site data this beta is not successfully clearing all
+            //    cookies of that specific site... I got a toast for something
+            //    like 20 cookies survived"). THE CORPSE: the survivor READ ran
+            //    on the SAME call stack as the fire-and-forget delete writes —
+            //    CookieManager.setCookie hands the delete to Chromium's cookie
+            //    backend queue, and a busy queue (the CHIPS scan lore's own
+            //    lock-contention world) answers the immediate getCookie with
+            //    the PRE-delete jar: every cookie reads as a survivor (the
+            //    suspiciously round "20" of a whole site's test set). THE LAW:
+            //    the deletes + flush land first, the survivor READ rides ~350
+            //    ms out (the queue's drain window); a non-empty read gets one
+            //    more targeted delete pass + a second settled read before
+            //    anything is declared a survivor.
             ui.postDelayed(() -> {
-                java.util.List<String> survivors = expireAndVerify(targets);
-                if (!survivors.isEmpty()) survivors = expireAndVerify(targets);
-                if (!survivors.isEmpty()) {
-                    try {
-                        StringBuilder sb = new StringBuilder("siteWipe survivors");
-                        for (String s : survivors) sb.append(' ').append(s);
-                        com.bolt.browser.util.Diag.log(BrowserActivity.this, sb.toString());
-                    } catch (Throwable ignored) {}
-                    Fx.toast(BrowserActivity.this, getString(R.string.site_data_cleared)
-                            + " (" + survivors.size() + " cookies survived)");
-                } else {
-                    Fx.toast(BrowserActivity.this, getString(R.string.site_data_cleared));
-                }
-                // 5. v1.3.54 FIRST-VISIT PASS — physically delete the site's
-                //    per-origin storage DIRECTORIES from the WebView profiles:
-                //    IndexedDB (+ the legacy File System / WebSQL trees). Why
-                //    this had to exist: the in-page indexedDB.deleteDatabase()
-                //    can never complete while the page is alive (the page's OWN
-                //    open connections BLOCK the delete request — exactly
-                //    YouTube's case, a heavy IDB user), and
-                //    WebStorage.deleteOrigin's documented contract covers only
-                //    AppCache/WebSQL/localStorage — IndexedDB is NOT in it
-                //    (chromium issue 41199168: Won't Fix). So every previous
-                //    wipe PROMISED IndexedDB deletion in the dialog text but
-                //    structurally could not deliver it, and the surviving IDB
-                //    carried the site's device-local memory (YouTube's
-                //    signed-out history) straight through every wipe — "logins
-                //    clear, history remains". The sweep runs on its own thread
-                //    and touches ONLY directories named https_<target-host>_ /
-                //    http_<target-host>_ under the IndexedDB / File System /
-                //    databases subtrees of app_webview* — the per-site blast
-                //    radius stays BY CONSTRUCTION (the shared Local Storage
-                //    LevelDB is never touched here; it dies per-origin via
-                //    deleteOrigin + the in-page clear).
-                final boolean[] rebuilt = {false};
-                final Runnable rebuild = () -> {
-                    if (rebuilt[0]) return;
-                    rebuilt[0] = true;
-                    // 6. rebuild the affected tabs with fresh, cookieless,
-                    //    storage-less WebViews
-                    for (int i = 0; i < affected.size(); i++) {
-                        Tab t2 = affected.get(i);
-                        if (restoreUrls[i] != null && !restoreUrls[i].isEmpty()) {
-                            t2.url = restoreUrls[i];
-                            t2.isHome = false;
-                        } else {
-                            t2.isHome = true;
-                            t2.url = "";
+                final CookieManager fcm = CookieManager.getInstance();
+                // the report + the step-5 tail, extracted so both verify
+                // branches ride it
+                final Runnable step5 = () -> {
+                    // 5. v1.3.54 FIRST-VISIT PASS — physically delete the site's
+                    //    per-origin storage DIRECTORIES from the WebView profiles:
+                    //    IndexedDB (+ the legacy File System / WebSQL trees). Why
+                    //    this had to exist: the in-page indexedDB.deleteDatabase()
+                    //    can never complete while the page is alive (the page's OWN
+                    //    open connections BLOCK the delete request — exactly
+                    //    YouTube's case, a heavy IDB user), and
+                    //    WebStorage.deleteOrigin's documented contract covers only
+                    //    AppCache/WebSQL/localStorage — IndexedDB is NOT in it
+                    //    (chromium issue 41199168: Won't Fix). So every previous
+                    //    wipe PROMISED IndexedDB deletion in the dialog text but
+                    //    structurally could not deliver it, and the surviving IDB
+                    //    carried the site's device-local memory (YouTube's
+                    //    signed-out history) straight through every wipe — "logins
+                    //    clear, history remains". The sweep runs on its own thread
+                    //    and touches ONLY directories named https_<target-host>_ /
+                    //    http_<target-host>_ under the IndexedDB / File System /
+                    //    databases subtrees of app_webview* — the per-site blast
+                    //    radius stays BY CONSTRUCTION (the shared Local Storage
+                    //    LevelDB is never touched here; it dies per-origin via
+                    //    deleteOrigin + the in-page clear).
+                    final boolean[] rebuilt = {false};
+                    final Runnable rebuild = () -> {
+                        if (rebuilt[0]) return;
+                        rebuilt[0] = true;
+                        // 6. rebuild the affected tabs with fresh, cookieless,
+                        //    storage-less WebViews
+                        for (int i = 0; i < affected.size(); i++) {
+                            Tab t2 = affected.get(i);
+                            if (restoreUrls[i] != null && !restoreUrls[i].isEmpty()) {
+                                t2.url = restoreUrls[i];
+                                t2.isHome = false;
+                            } else {
+                                t2.isHome = true;
+                                t2.url = "";
+                            }
                         }
+                        if (activeAffected || shownTabIndex < 0) showTab(tm.active);
+                        else updateBars();
+                    };
+                    try {
+                        com.bolt.browser.util.SiteStorageWipe.wipeOriginStorage(
+                                BrowserActivity.this, targets,
+                                r -> ui.post(() -> {
+                                    try {
+                                        StringBuilder sb = new StringBuilder("siteWipe storage ")
+                                                .append(r.freedBytes).append("B");
+                                        for (int i = 0; i < r.origins.size() && i < 12; i++)
+                                            sb.append(' ').append(r.origins.get(i));
+                                        com.bolt.browser.util.Diag.log(BrowserActivity.this, sb.toString());
+                                    } catch (Throwable ignored) {}
+                                    rebuild.run();
+                                }));
+                    } catch (Throwable err) {
+                        rebuild.run();
                     }
-                    if (activeAffected || shownTabIndex < 0) showTab(tm.active);
-                    else updateBars();
+                    // safety: file IO must never be able to hang the UI — rebuild
+                    // regardless after 1500ms even if the sweep thread stalls
+                    ui.postDelayed(rebuild, 1500);
                 };
+                final java.util.function.Consumer<java.util.List<String>> report =
+                        survivors -> {
+                    try {
+                        if (!survivors.isEmpty()) {
+                            try {
+                                StringBuilder sb = new StringBuilder("siteWipe survivors");
+                                for (String s : survivors) sb.append(' ').append(s);
+                                com.bolt.browser.util.Diag.log(BrowserActivity.this, sb.toString());
+                            } catch (Throwable ignored) {}
+                            Fx.toast(BrowserActivity.this, getString(R.string.site_data_cleared)
+                                    + " (" + survivors.size() + " cookies survived)");
+                        } else {
+                            Fx.toast(BrowserActivity.this, getString(R.string.site_data_cleared));
+                        }
+                    } catch (Throwable ignored) {}
+                    step5.run();
+                };
+                // THE SETTLED VERIFY: deletes + flush now, reads ride +350 ms
                 try {
-                    com.bolt.browser.util.SiteStorageWipe.wipeOriginStorage(
-                            BrowserActivity.this, targets,
-                            r -> ui.post(() -> {
-                                try {
-                                    StringBuilder sb = new StringBuilder("siteWipe storage ")
-                                            .append(r.freedBytes).append("B");
-                                    for (int i = 0; i < r.origins.size() && i < 12; i++)
-                                        sb.append(' ').append(r.origins.get(i));
-                                    com.bolt.browser.util.Diag.log(BrowserActivity.this, sb.toString());
-                                } catch (Throwable ignored) {}
-                                rebuild.run();
-                            }));
-                } catch (Throwable err) {
-                    rebuild.run();
-                }
-                // safety: file IO must never be able to hang the UI — rebuild
-                // regardless after 1500ms even if the sweep thread stalls
-                ui.postDelayed(rebuild, 1500);
+                    for (String d : targets) expireCookies(fcm, d, Fx.baseDomain(d));
+                    fcm.flush();
+                } catch (Throwable ignored) {}
+                ui.postDelayed(() -> {
+                    java.util.List<String> survivors = readSurvivors(targets);
+                    if (survivors.isEmpty()) {
+                        report.accept(survivors);
+                        return;
+                    }
+                    // a settled non-empty read: ONE more targeted pass + a
+                    // second settle before any honest survivor is declared
+                    try {
+                        for (String d : targets) expireCookies(fcm, d, Fx.baseDomain(d));
+                        fcm.flush();
+                    } catch (Throwable ignored) {}
+                    ui.postDelayed(() -> report.accept(readSurvivors(targets)), 350);
+                }, 350);
             }, 300);
         }, 600);
     }
@@ -14644,15 +24723,25 @@ public class BrowserActivity extends AppCompatActivity {
     /** one full expiry pass over the wipe targets, then the names (host:cookie)
      *  of any cookie that still reads back with a value -- for honest
      *  per-site reporting. v1.3.52: the old remains-check was `contains("=")`
-     *  which counted our own empty-value expiry residue as survivors and then
-     *  nuked the whole jar; this pass skips empty-value pairs (residue, not
-     *  live cookies) and only reports what verifiably survived. */
+     *  which counted the expiry residue rows ("name=" with nothing after) as
+     *  live cookies. v1.4.37-beta35 (P11): the SURVIVOR READ moved to
+     *  readSurvivors (the settle law's separate read; this method keeps the
+     *  same-stack shape for any caller that wants delete+read in one beat). */
     private java.util.List<String> expireAndVerify(java.util.Set<String> targets) {
-        java.util.List<String> survivors = new ArrayList<>();
         try {
             CookieManager cm = CookieManager.getInstance();
             for (String d : targets) expireCookies(cm, d, Fx.baseDomain(d));
             cm.flush();
+        } catch (Throwable ignored) {}
+        return readSurvivors(targets);
+    }
+
+    /** v1.4.37-beta35 (P11) — THE SETTLED READ: the survivor read alone
+     *  (the deletes + flush ran earlier; this reads the drained jar). */
+    private java.util.List<String> readSurvivors(java.util.Set<String> targets) {
+        java.util.List<String> survivors = new ArrayList<>();
+        try {
+            CookieManager cm = CookieManager.getInstance();
             for (String d : targets) {
                 for (String scheme : new String[]{"https", "http"}) {
                     String c = cm.getCookie(scheme + "://" + d + "/");
@@ -14872,7 +24961,6 @@ public class BrowserActivity extends AppCompatActivity {
      * at the bottom (urlBarBottom pref) it anchors to the bottom instead,
      * mirroring the bar it belongs to. */
     protected void showOmnibox() {
-        hideQuickPanel();
         ensureBarsShown();   // v1.3.33: bars visible while typing a URL
         android.view.View lay = getLayoutInflater().inflate(R.layout.dialog_omnibox, null);
         final EditText et = lay.findViewById(R.id.et_omni);
@@ -14901,7 +24989,9 @@ public class BrowserActivity extends AppCompatActivity {
         applyTooltip(lay.findViewById(R.id.omni_engine), getString(R.string.search_engine));
         applyTooltip(lay.findViewById(R.id.btn_omni_clear), getString(R.string.clear));
         applyTooltip(lay.findViewById(R.id.btn_omni_copy), getString(R.string.copy));
-        applyTooltip(lay.findViewById(R.id.btn_omni_paste), getString(R.string.paste));
+        // v1.4.37-beta17 (P6): the tooltip teaches the paste-and-go hold
+        applyTooltip(lay.findViewById(R.id.btn_omni_paste),
+                getString(R.string.paste) + " (hold to paste and go)");
         applyTooltip(lay.findViewById(R.id.btn_omni_dup), getString(R.string.duplicate_tab));
         applyTooltip(lay.findViewById(R.id.btn_omni_cam), "Image search");
         applyTooltip(lay.findViewById(R.id.btn_omni_voice), "Voice search");
@@ -14935,7 +25025,11 @@ public class BrowserActivity extends AppCompatActivity {
         try {
             android.widget.ImageButton mic = lay.findViewById(R.id.btn_omni_voice);
             if (mic != null) {
-                if (!incognito && com.bolt.browser.util.VoiceSearch.available(this)) {
+                // v1.4.37-beta22 (P3): available() is always true now —
+                // the on-demand whisper tier puts voice on every device
+                // (the old system-recognizer gate hid the mic entirely on
+                // de-Googled phones); incognito keeps hiding it.
+                if (!incognito) {
                     mic.setColorFilter(dim);
                     mic.setOnClickListener(v -> {
                         Ui.tap(v);
@@ -15002,6 +25096,29 @@ public class BrowserActivity extends AppCompatActivity {
                     Fx.toast(this, "Clipboard is empty");
                 }
             } catch (Throwable ignored) {}
+        });
+        // v1.4.37-beta17 (P6) — PASTE & GO (the QoL round): a LONG-PRESS on
+        // Paste fills the field AND fires the navigation — the fastest
+        // "open the link I just copied" path (the tap stays fill-only, the
+        // one-gesture-less sibling; Chrome's own paste-and-go)
+        lay.findViewById(R.id.btn_omni_paste).setOnLongClickListener(v -> {
+            try {
+                ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                if (cm != null && cm.getPrimaryClip() != null
+                        && cm.getPrimaryClip().getItemCount() > 0) {
+                    CharSequence t = cm.getPrimaryClip().getItemAt(0).coerceToText(this);
+                    String s = t == null ? "" : t.toString().trim();
+                    if (s.isEmpty()) {
+                        Fx.toast(this, "Clipboard is empty");
+                        return true;
+                    }
+                    loadInTab(s);
+                    omniboxDismiss(lay);
+                } else {
+                    Fx.toast(this, "Clipboard is empty");
+                }
+            } catch (Throwable ignored) {}
+            return true;
         });
         // copy current field
         // v1.4.18 — EMPTY-FIELD COPY (the focus law's sibling): the strip
@@ -15161,26 +25278,31 @@ public class BrowserActivity extends AppCompatActivity {
      * Bing, Startpage via Google).
      */
     protected void showImageSearchPicker() {
-        Ui.choiceSheet(this, "Image search",
-                new String[]{"Take photo", "Choose image"}, -1, idx -> {
-                    if (idx == 0) {
-                        if (ContextCompat.checkSelfPermission(BrowserActivity.this,
-                                Manifest.permission.CAMERA)
-                                == PackageManager.PERMISSION_GRANTED) {
-                            launchVisualCamera();
-                        } else {
-                            ActivityCompat.requestPermissions(BrowserActivity.this,
-                                    new String[]{Manifest.permission.CAMERA}, 1023);
-                        }
+        // v1.4.37-beta11 (P3): the image-search picker joins THE ZEN ACTION
+        // SHEET family; handlers byte-identical.
+        List<Ui.ActionRow> rows = new ArrayList<>();
+        rows.add(new Ui.ActionRow(R.drawable.ic_camera, "Take photo",
+                "Snap one with the camera and search it.", false, () -> {
+                    if (ContextCompat.checkSelfPermission(BrowserActivity.this,
+                            Manifest.permission.CAMERA)
+                            == PackageManager.PERMISSION_GRANTED) {
+                        launchVisualCamera();
                     } else {
-                        try {
-                            Intent gi = new Intent(Intent.ACTION_GET_CONTENT);
-                            gi.addCategory(Intent.CATEGORY_OPENABLE);
-                            gi.setType("image/*");
-                            startActivityForResult(gi, 1022);
-                        } catch (Throwable t) { Fx.toast(this, "No gallery app"); }
+                        ActivityCompat.requestPermissions(BrowserActivity.this,
+                                new String[]{Manifest.permission.CAMERA}, 1023);
                     }
-                });
+                }));
+        rows.add(new Ui.ActionRow(R.drawable.ic_dl_image, "Choose image",
+                "Pick a picture from the gallery.", false, () -> {
+                    try {
+                        Intent gi = new Intent(Intent.ACTION_GET_CONTENT);
+                        gi.addCategory(Intent.CATEGORY_OPENABLE);
+                        gi.setType("image/*");
+                        startActivityForResult(gi, 1022);
+                    } catch (Throwable t) { Fx.toast(this, "No gallery app"); }
+                }));
+        Ui.actionSheet(this, "Image search",
+                "Search by picture at the current engine", null, rows);
     }
 
     /** full-res capture needs EXTRA_OUTPUT through the FileProvider (the
@@ -15401,12 +25523,42 @@ public class BrowserActivity extends AppCompatActivity {
             String ql = q.toLowerCase();
             // 0) v1.3.39 INSTANT ANSWER (menu-3 #2): math and unit queries
             // answer LOCALLY — "12*34", "100kg in lbs", "2h30m in minutes".
-            // Tap copies the result.
+            // Tap copies the result. v1.4.37-beta17 (P6): the corpse fix —
+            // this row built into [items] (the ADAPTER's list, mutated from
+            // THIS background thread while the main thread clears it in
+            // update()) instead of [out]; the row now rides the same
+            // returned snapshot as every other row.
             try {
                 String ans = com.bolt.browser.util.InstantAnswers.answer(q);
                 if (ans != null) {
-                    items.add(new Object[]{R.drawable.ic_calc, "= " + ans,
+                    out.add(new Object[]{R.drawable.ic_calc, "= " + ans,
                             "Instant answer — tap to copy", "copy:" + ans});
+                }
+            } catch (Throwable ignored) {}
+            // 0b) v1.4.37-beta17 (P6) — THE CLIPBOARD LINK (the QoL round):
+            // an EMPTY field + a URL in the clipboard -> the "Link you
+            // copied" row at the very top (Chrome's own omnibox QoL — the
+            // fastest "open the link I just copied here" path; a tap
+            // navigates through the standard URL action). The row only
+            // renders on the empty fresh-open state — a typed query means
+            // the user is already somewhere else.
+            try {
+                if (ql.isEmpty()) {
+                    android.content.ClipboardManager cm =
+                            (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                    if (cm != null && cm.getPrimaryClip() != null
+                            && cm.getPrimaryClip().getItemCount() > 0) {
+                        CharSequence cs = cm.getPrimaryClip()
+                                .getItemAt(0).coerceToText(BrowserActivity.this);
+                        String s = cs == null ? "" : cs.toString().trim();
+                        boolean urlish = s.startsWith("http://") || s.startsWith("https://")
+                                || s.startsWith("www.")
+                                || s.matches("(?i)[a-z0-9-]+(\\.[a-z0-9-]+)+(/.*)?");
+                        if (urlish && s.length() < 2000) {
+                            out.add(new Object[]{R.drawable.ic_copy, s,
+                                    "Link you copied — tap to open", s});
+                        }
+                    }
                 }
             } catch (Throwable ignored) {}
             // 1) open tabs — switching beats reloading
@@ -15716,7 +25868,7 @@ public class BrowserActivity extends AppCompatActivity {
         fname.setText(R.string.root_folder);
         fname.setTextColor(Fx.accentText(this));
         fname.setTextSize(14);
-        fname.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        fname.setTypeface(com.bolt.browser.util.Ui.bold());
         fname.setPadding(Fx.dp(this, 8), 0, Fx.dp(this, 8), 0);
         frow.addView(fname, new LinearLayout.LayoutParams(0, -2, 1f));
         frow.setOnClickListener(v -> {
@@ -15725,20 +25877,18 @@ public class BrowserActivity extends AppCompatActivity {
             opts.add(getString(R.string.root_folder));
             opts.addAll(folders);
             opts.add(getString(R.string.new_folder));
-            new AlertDialog.Builder(BrowserActivity.this)
-                    .setTitle(R.string.folder)
-                    .setItems(opts.toArray(new String[0]), (d2, w2) -> {
+            // v1.4.37-beta8 (P6): the stock folder picker + new-folder
+            // input -> the ZEN choice sheet + input sheet
+            com.bolt.browser.util.Ui.choiceSheet(BrowserActivity.this,
+                    getString(R.string.folder), opts.toArray(new String[0]), -1, w2 -> {
                         if (w2 == opts.size() - 1) {
-                            final EditText et = new EditText(BrowserActivity.this);
-                            new AlertDialog.Builder(BrowserActivity.this)
-                                    .setTitle(R.string.new_folder)
-                                    .setView(et)
-                                    .setPositiveButton(R.string.add, (d3, w3) -> {
-                                        chosen[0] = et.getText().toString().trim();
+                            com.bolt.browser.util.Ui.inputSheet(BrowserActivity.this,
+                                    getString(R.string.new_folder),
+                                    getString(R.string.title_label), "",
+                                    getString(R.string.add), name -> {
+                                        chosen[0] = name.trim();
                                         fname.setText(chosen[0]);
-                                    })
-                                    .setNegativeButton(R.string.cancel, null)
-                                    .show();
+                                    });
                         } else if (w2 == 0) {
                             chosen[0] = "";
                             fname.setText(R.string.root_folder);
@@ -15746,23 +25896,18 @@ public class BrowserActivity extends AppCompatActivity {
                             chosen[0] = folders.get(w2 - 1);
                             fname.setText(chosen[0]);
                         }
-                    })
-                    .setNegativeButton(R.string.cancel, null)
-                    .show();
+                    });
         });
         wrap.addView(frow, new LinearLayout.LayoutParams(-1, -2));
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.add_bookmark)
-                .setView(wrap)
-                .setPositiveButton(R.string.save, (d, w) -> {
+        com.bolt.browser.util.Ui.showFormSheet(this, getString(R.string.add_bookmark),
+                java.util.Arrays.asList(wrap), getString(R.string.save), () -> {
                     String title2 = etTitle.getText().toString().trim();
                     String url2 = etUrl.getText().toString().trim();
                     if (title2.isEmpty()) title2 = Fx.hostOf(url2);
                     prefs.addBookmark(title2, url2, chosen[0]);
                     Fx.toast(this, getString(R.string.bookmark_added));
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+                    return true;
+                });
     }
 
     protected void saveOffline() {
@@ -15802,7 +25947,7 @@ public class BrowserActivity extends AppCompatActivity {
         dlDestLabel = new TextView(this);
         dlDestLabel.setTextColor(Fx.accentText(this));
         dlDestLabel.setTextSize(14);
-        dlDestLabel.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        dlDestLabel.setTypeface(com.bolt.browser.util.Ui.bold());
         dlDestLabel.setSingleLine(true);
         dlDestLabel.setPadding(Fx.dp(this, 8), 0, Fx.dp(this, 8), 0);
         // v1.3.9: saved pages use their OWN folder (independent from downloads)
@@ -15828,10 +25973,11 @@ public class BrowserActivity extends AppCompatActivity {
         });
         wrap.addView(dest, new LinearLayout.LayoutParams(-1, -2));
 
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.save_page_offline)
-                .setView(wrap)
-                .setPositiveButton(R.string.save, (d, w) -> {
+        // v1.4.37-beta8 (P6): the stock save form -> the ZEN form sheet
+        // (every dismissal path clears the live destination label)
+        android.app.Dialog soSheet = com.bolt.browser.util.Ui.showFormSheet(this,
+                getString(R.string.save_page_offline),
+                java.util.Collections.singletonList(wrap), getString(R.string.save), () -> {
                     String nm = etName.getText().toString().trim();
                     if (nm.isEmpty()) nm = defName;
                     final String fn = nm;
@@ -15848,11 +25994,9 @@ public class BrowserActivity extends AppCompatActivity {
                     } catch (Throwable e) {
                         Fx.toast(this, "Save failed");
                     }
-                    dlDestLabel = null;
-                })
-                .setNegativeButton(R.string.cancel, (d, w) -> dlDestLabel = null)
-                .setOnCancelListener(d -> dlDestLabel = null)
-                .show();
+                    return true;
+                });
+        soSheet.setOnDismissListener(d -> dlDestLabel = null);
     }
 
     /** SAF folder picker for saved pages (independent from the downloads one) */
@@ -15977,31 +26121,60 @@ public class BrowserActivity extends AppCompatActivity {
             return;
         }
         int txt = Fx.txt(this);
-        LinearLayout wrap = new LinearLayout(this);
-        wrap.setOrientation(LinearLayout.VERTICAL);
-        int p = Fx.dp(this, 20);
-        wrap.setPadding(p, p / 2, p, 0);
+        // v1.4.37-beta25 — THE ORPHANED-WRAP REPAIR (the "adding website to
+        // home or bolt home does not work" corpse, alive since beta8's P6):
+        // the stock-dialog retirement deleted the AlertDialog that used to
+        // host `wrap`, but left `wrap.addView(etName, …)` behind — so etName
+        // already had a parent when the ZEN sheet's own addView ran, the
+        // second add threw IllegalStateException ("child already has a
+        // parent"), and menuAction's catch-all swallowed it — the tile
+        // died SILENTLY, no sheet ever appeared, and BOTH destinations
+        // (browser home + launcher) were unreachable. The dead wrap goes;
+        // etName's one parent is the ZEN sheet body now.
         final EditText etName = new EditText(this);
         etName.setText(t.title == null || t.title.isEmpty() ? Fx.hostOf(t.url) : t.title);
         etName.setTextColor(txt);
         etName.setSingleLine(true);
-        wrap.addView(etName, new LinearLayout.LayoutParams(-1, -2));
         final String url = t.url;
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.add_shortcut)
-                .setView(wrap)
-                .setPositiveButton(R.string.add_to_browser_home, (d, w) -> {
-                    String name = etName.getText().toString().trim();
-                    if (name.isEmpty()) name = Fx.hostOf(url);
-                    pickShortcutFolderThenAdd(name, url);
-                })
-                .setNeutralButton(R.string.add_to_launcher, (d, w) -> {
-                    String name = etName.getText().toString().trim();
-                    if (name.isEmpty()) name = Fx.hostOf(url);
-                    pinToLauncher(url, name);
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+        // v1.4.37-beta8 (P6): the stock two-target form -> the ZEN form
+        // sheet (browser home) + the launcher door as a quiet second button
+        final android.app.Dialog[] scRef = new android.app.Dialog[1];
+        LinearLayout scBody = com.bolt.browser.util.Ui.sheetBody(this);
+        TextView scTitle = new TextView(this);
+        scTitle.setText(R.string.add_shortcut);
+        scTitle.setTextSize(18);
+        scTitle.setTypeface(com.bolt.browser.util.Ui.medium());
+        scTitle.setTextColor(Fx.txt(this));
+        scTitle.setPadding(Fx.dp(this, 4), Fx.dp(this, 12), Fx.dp(this, 4), Fx.dp(this, 8));
+        scBody.addView(scTitle, new LinearLayout.LayoutParams(-1, -2));
+        etName.setBackground(com.bolt.browser.util.ZenTokens.pillBg(this));
+        etName.setPadding(Fx.dp(this, 16), Fx.dp(this, 12), Fx.dp(this, 16), Fx.dp(this, 12));
+        scBody.addView(etName, new LinearLayout.LayoutParams(-1, -2));
+        android.widget.Button scHome = com.bolt.browser.util.Ui.filled(this,
+                getString(R.string.add_to_browser_home));
+        scHome.setOnClickListener(v -> {
+            com.bolt.browser.util.Ui.tap(v);
+            try { scRef[0].dismiss(); } catch (Throwable ignored) {}
+            String name = etName.getText().toString().trim();
+            if (name.isEmpty()) name = Fx.hostOf(url);
+            pickShortcutFolderThenAdd(name, url);
+        });
+        LinearLayout.LayoutParams shLp = new LinearLayout.LayoutParams(-1, Fx.dp(this, 48));
+        shLp.topMargin = Fx.dp(this, 14);
+        scBody.addView(scHome, shLp);
+        android.widget.Button scLauncher = com.bolt.browser.util.Ui.quiet(this,
+                getString(R.string.add_to_launcher));
+        scLauncher.setOnClickListener(v -> {
+            com.bolt.browser.util.Ui.tap(v);
+            try { scRef[0].dismiss(); } catch (Throwable ignored) {}
+            String name = etName.getText().toString().trim();
+            if (name.isEmpty()) name = Fx.hostOf(url);
+            pinToLauncher(url, name);
+        });
+        LinearLayout.LayoutParams slLp = new LinearLayout.LayoutParams(-1, Fx.dp(this, 48));
+        slLp.topMargin = Fx.dp(this, 8);
+        scBody.addView(scLauncher, slLp);
+        scRef[0] = com.bolt.browser.util.Ui.showSheet(this, scBody);
     }
 
     /** v1.4.8 — STEP TWO of the add-shortcut flow: the folder chooser,
@@ -16030,18 +26203,13 @@ public class BrowserActivity extends AppCompatActivity {
                 opts.toArray(new String[0]), 0, w -> {
                     if (w == newRow) {
                         // New folder…: create inline, then add straight into it
-                        final EditText et = new EditText(this);
-                        et.setHint(R.string.title_label);
-                        new AlertDialog.Builder(this)
-                                .setTitle(R.string.new_folder)
-                                .setView(et)
-                                .setPositiveButton(R.string.save, (d2, w2) -> {
-                                    int made = prefs.addSpeeddialFolder(
-                                            et.getText().toString().trim());
+                        com.bolt.browser.util.Ui.inputSheet(this,
+                                getString(R.string.new_folder),
+                                getString(R.string.title_label), "",
+                                getString(R.string.save), fname -> {
+                                    int made = prefs.addSpeeddialFolder(fname.trim());
                                     addShortcutIntoFolder(made, name, url);
-                                })
-                                .setNegativeButton(R.string.cancel, null)
-                                .show();
+                                });
                     } else {
                         addShortcutIntoFolder(folderIdx.get(w), name, url);
                     }
@@ -16065,6 +26233,15 @@ public class BrowserActivity extends AppCompatActivity {
             prefs.addSpeeddial(name, url);
             Fx.toast(this, getString(R.string.shortcut_added));
         }
+        // v1.4.37-beta31 (P8) — THE SHORTCUT-ADD EVIDENCE (the vaguer-
+        // description law): the next "shortcuts do not land anywhere"
+        // report carries the write's truth — the tile count after the
+        // add + the folder it landed in — and the P6 generation bump
+        // answers the home-arrival rebuild.
+        try {
+            com.bolt.browser.util.Diag.log(this, "sd add n="
+                    + prefs.speeddial().length() + " at=" + idx);
+        } catch (Throwable ignored) {}
         Tab cur = activeTab();
         if (cur.isHome) refreshHome();
     }
@@ -16139,10 +26316,10 @@ public class BrowserActivity extends AppCompatActivity {
                 if (codes[i].equals(l)) { def = i; break; }
             }
         } catch (Throwable ignored) { }
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.translate_to)
-                .setSingleChoiceItems(langs, def, (d, w) -> {
-                    try { d.dismiss(); } catch (Throwable ignored) { }
+        // v1.4.37-beta8 (P6): the stock single-choice list -> the ZEN
+        // choice sheet (the selected row rides the radio dot)
+        com.bolt.browser.util.Ui.choiceSheet(this, getString(R.string.translate_to),
+                langs, def, w -> {
                     try {
                         com.bolt.browser.util.Diag.log(BrowserActivity.this,
                                 "tx pick tl=" + codes[w] + " host="
@@ -16152,9 +26329,7 @@ public class BrowserActivity extends AppCompatActivity {
                     } catch (Throwable e) {
                         Fx.toast(BrowserActivity.this, "Translation failed");
                     }
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+                });
     }
 
     /**
@@ -16187,6 +26362,108 @@ public class BrowserActivity extends AppCompatActivity {
         evalMedia("window.__boltInspect&&window.__boltInspect(true)");
     }
 
+    /**
+     * v1.4.37-beta19 (P3c) — THE uBO-STYLE ELEMENT PICKER ("a sort of
+     * content/element blocker by selecting stuff to block in the website
+     * ui"): arms the in-page picker (__boltZap in MediaHook's doc-start
+     * script — finger-move highlights, tap locks, the in-page bar carries
+     * Block / Wider / Preview / Cancel). The Zap element dialog is GONE
+     * from this flow — the bar owns it; Java only receives the final
+     * Block. The entry doors: the Shield sheet + the site sheet's card.
+     */
+    protected void startZapPicker() {
+        Tab t = activeTab();
+        if (t == null || t.isHome || t.web == null) {
+            Fx.toast(this, "Open a website first");
+            return;
+        }
+        Fx.toast(this, "Drag to highlight, then tap to pick");
+        try {
+            t.web.evaluateJavascript("window.__boltZap&&window.__boltZap(true)", null);
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta19 (P3c) — the picker's Block commit: the selector
+     *  joins the site's zaps (the cosmetic payload carries it from the
+     *  next load on — zaps ride the cssCacheKey already) and the matched
+     *  elements leave NOW (the same direct-removal the old inspector
+     *  flow rode). */
+    protected void applyZapPick(String sel, String count) {
+        try {
+            if (sel == null || sel.isEmpty()) return;
+            final String base = curDomain();
+            if (base.isEmpty()) return;
+            prefs.addZap(base, sel);
+            Tab t = activeTab();
+            if (t != null && t.web != null) {
+                String s = sel.replace("'", "\\'").replace("\"", "\\\"");
+                t.web.evaluateJavascript("(function(){try{var e=document.querySelectorAll('"
+                        + s + "');e.forEach(function(x){x.remove();});}catch(x){}})()", null);
+            }
+            int n = 0;
+            try { n = Integer.parseInt(count == null ? "1" : count); } catch (Throwable ignored) {}
+            Fx.toast(this, n <= 1 ? "Hidden on this site"
+                    : n + " elements hidden on this site");
+        } catch (Throwable ignored) {}
+    }
+
+    /**
+     * v1.4.37-beta19 (P3b) — THE SHIELD SETTINGS SHEET (the maintainer's
+     * ask: "I want the shield button in quick settings to open the shield
+     * settings, there I can adjust stuff"). The QS shield tile's tap opens
+     * HERE instead of flipping the master switch — the one surface for
+     * the whole blocker: the master switch, this site's own settings, the
+     * filter lists (incl. the new download-only catalog), the element
+     * blocker, the per-page log, the all-time counter.
+     */
+    protected void showShieldSettings() {
+        List<MenuRow> rows = new ArrayList<>();
+        long all = com.bolt.browser.util.VoltStats.blockedAllTime(this);
+        long kb = com.bolt.browser.util.VoltStats.kbSavedEstimate(this);
+        String saved = kb >= 1024
+                ? String.format(java.util.Locale.US, "~%.0f MB", kb / 1024f)
+                : kb + " KB";
+        rows.add(switchRow(R.drawable.ic_shieldoff,
+                "Block ads and trackers",
+                String.format(java.util.Locale.US,
+                        "%,d blocked all time, %s saved (estimate) — the master "
+                                + "switch for the shield engine (reload to apply).",
+                        all, saved),
+                prefs.adblockEnabled(), (b, on) -> {
+                    prefs.setAdblock(on);
+                    // v1.4.37-beta24 (P1) — the master switch also drives the
+                    // loopback tunnel: on routes the WebViews through it, off
+                    // clears the override (the interceptor keeps blocking
+                    // either way; the tunnel only owns the CONNECT refusals)
+                    com.bolt.browser.util.TunnelBlock.apply(BrowserActivity.this);
+                    reloadIfLive();
+                }));
+        {
+            MenuRow bl = row(R.drawable.ic_history, "Blocked on this page",
+                    "What the shield blocked on this page — hosts and request types.",
+                    v -> menuAction(this::showBlockLog));
+            int n = pageBlockCount();
+            bl.value = n == 0 ? "None" : String.valueOf(n);
+            rows.add(bl);
+        }
+        String host = curHost();
+        if (!host.isEmpty()) {
+            rows.add(row(R.drawable.ic_globe, "This site — " + host,
+                    "Per-site rules: ads, JavaScript, dark, zoom, the site's own filters.",
+                    v -> menuAction(this::showSiteSettings)));
+        }
+        rows.add(row(R.drawable.ic_filter, "Filter lists",
+                "EasyList, EasyPrivacy, Peter Lowe, the uBlock family, AdGuard Mobile — "
+                        + "enable, update, or add your own list by URL.",
+                v -> menuAction(() -> startActivity(new Intent(this,
+                        com.bolt.browser.ui.FilterListsActivity.class)))));
+        rows.add(row(R.drawable.ic_edit, "Block elements",
+                "Pick anything on this page and hide it forever on this site — "
+                        + "drag to highlight, tap to pick.",
+                v -> menuAction(this::startZapPicker)));
+        showSheetMenu("Shield", rows);
+    }
+
     protected void showInspectorDialog(String json) {
         try {
             JSONObject o = new JSONObject(json);
@@ -16197,21 +26474,29 @@ public class BrowserActivity extends AppCompatActivity {
                     + o.optInt("w") + " x " + o.optInt("h") + " px"
                     + (o.optString("text").isEmpty() ? "" : "\n\"" + o.optString("text") + "\"");
             final String fSel = sel;
-            new AlertDialog.Builder(this)
-                    .setTitle(R.string.dev_tools)
-                    .setMessage(msg)
-                    .setPositiveButton(R.string.zap_element, (d, w) -> {
+            // v1.4.37-beta19 (P4) — the pick feeds the DevTools Elements
+            // tab's history (selector, tag, class, w, h, text)
+            // v1.4.37-beta20 (P3) — THE LIVE HANDLE rides too: the
+            // data-bolt-pick id the page stamped on the element — the
+            // Elements editor re-finds THIS element on the page.
+            try {
+                com.bolt.browser.util.DevLog.pick(fSel, o.optString("tag"),
+                        o.optString("cls"), String.valueOf(o.optInt("w")),
+                        String.valueOf(o.optInt("h")),
+                        o.optString("text") == null ? "" : o.optString("text"),
+                        o.optString("pick"));
+            } catch (Throwable ignored) {}
+            // v1.4.37-beta19 (P3c) — the notice sheet rides the uBO picker
+            // language now: the primary action BLOCKS the element forever
+            // (the per-site zaps); Zap element was the same act under a
+            // fuzzier name
+            com.bolt.browser.util.Ui.noticeSheet(this, getString(R.string.dev_tools),
+                    msg, "Block element", () -> {
                         prefs.addZap(base, fSel);
                         evalMedia("(function(){try{document.querySelectorAll('"
                                 + fSel.replace("'", "\\'") + "').forEach(function(e){e.remove();});}catch(e){}})()");
                         Fx.toast(this, "Hidden. It will stay hidden on this site.");
-                    })
-                    .setNeutralButton(R.string.remove_once, (d, w) ->
-                            evalMedia("(function(){try{document.querySelectorAll('"
-                                    + fSel.replace("'", "\\'") + "').forEach(function(e){e.remove();});}catch(e){}})()"))
-                    .setNegativeButton(R.string.cancel, null)
-                    .setOnDismissListener(d -> {})
-                    .show();
+                    });
         } catch (Throwable ignored) {}
     }
 
@@ -16230,19 +26515,60 @@ public class BrowserActivity extends AppCompatActivity {
                 names[i] = list.get(i).name;
                 on[i] = list.get(i).enabled;
             }
-            new AlertDialog.Builder(this)
-                    .setTitle(R.string.active_scripts)
-                    .setMultiChoiceItems(names, on, (d, w, isChecked) -> {
-                        java.util.Map<String, Boolean> st = UserscriptEngine.loadState(this);
-                        st.put(list.get(w).file, isChecked);
-                        UserscriptEngine.saveState(this, st);
-                    })
-                    .setPositiveButton(R.string.done, (d, w) -> reloadIfLive())
-                    .setNeutralButton(R.string.manage_scripts, (d, w) ->
-                            startActivity(new Intent(this,
-                                    com.bolt.browser.scripts.UserscriptsActivity.class)))
-                    .setNegativeButton(R.string.cancel, null)
-                    .show();
+            // v1.4.37-beta8 (P6): the stock multi-choice popup -> a ZEN
+            // switch sheet (one modern switch row per script + Done +
+            // the Manage door)
+            final android.app.Dialog[] asRef = new android.app.Dialog[1];
+            LinearLayout asBody = com.bolt.browser.util.Ui.sheetBody(this);
+            TextView asTitle = new TextView(this);
+            asTitle.setText(R.string.active_scripts);
+            asTitle.setTextSize(18);
+            asTitle.setTypeface(com.bolt.browser.util.Ui.medium());
+            asTitle.setTextColor(Fx.txt(this));
+            asTitle.setPadding(Fx.dp(this, 4), Fx.dp(this, 12), Fx.dp(this, 4), Fx.dp(this, 8));
+            asBody.addView(asTitle, new LinearLayout.LayoutParams(-1, -2));
+            for (int i = 0; i < list.size(); i++) {
+                final UserscriptEngine.Script s = list.get(i);
+                LinearLayout sRow = new LinearLayout(this);
+                sRow.setOrientation(LinearLayout.HORIZONTAL);
+                sRow.setGravity(Gravity.CENTER_VERTICAL);
+                sRow.setPadding(Fx.dp(this, 4), Fx.dp(this, 6), Fx.dp(this, 4), Fx.dp(this, 6));
+                TextView sName = new TextView(this);
+                sName.setText(s.name);
+                sName.setTextSize(15);
+                sName.setTextColor(Fx.txt(this));
+                sName.setMaxLines(1);
+                sName.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                sRow.addView(sName, new LinearLayout.LayoutParams(0, -2, 1f));
+                sRow.addView(com.bolt.browser.util.Ui.modernSwitch(this, s.enabled, value -> {
+                    java.util.Map<String, Boolean> st = UserscriptEngine.loadState(this);
+                    st.put(s.file, value);
+                    UserscriptEngine.saveState(this, st);
+                }), new LinearLayout.LayoutParams(-2, -2));
+                asBody.addView(sRow, new LinearLayout.LayoutParams(-1, -2));
+            }
+            android.widget.Button asDone = com.bolt.browser.util.Ui.filled(this,
+                    getString(R.string.done));
+            asDone.setOnClickListener(v -> {
+                com.bolt.browser.util.Ui.tap(v);
+                try { asRef[0].dismiss(); } catch (Throwable ignored) {}
+                reloadIfLive();
+            });
+            LinearLayout.LayoutParams adLp = new LinearLayout.LayoutParams(-1, Fx.dp(this, 48));
+            adLp.topMargin = Fx.dp(this, 14);
+            asBody.addView(asDone, adLp);
+            android.widget.Button asManage = com.bolt.browser.util.Ui.quiet(this,
+                    getString(R.string.manage_scripts));
+            asManage.setOnClickListener(v -> {
+                com.bolt.browser.util.Ui.tap(v);
+                try { asRef[0].dismiss(); } catch (Throwable ignored) {}
+                startActivity(new Intent(this,
+                        com.bolt.browser.scripts.UserscriptsActivity.class));
+            });
+            LinearLayout.LayoutParams amLp = new LinearLayout.LayoutParams(-1, Fx.dp(this, 48));
+            amLp.topMargin = Fx.dp(this, 8);
+            asBody.addView(asManage, amLp);
+            asRef[0] = com.bolt.browser.util.Ui.showSheet(this, asBody);
         } catch (Throwable ignored) {}
     }
 
@@ -16340,11 +26666,11 @@ public class BrowserActivity extends AppCompatActivity {
     // ------------------------------------------------------------ exit
 
     protected void confirmExit() {
-        new AlertDialog.Builder(this)
-                .setMessage(R.string.exit_warning)
-                .setPositiveButton(R.string.yes, (d, w) -> exitNow())
-                .setNegativeButton(R.string.no, null)
-                .show();
+        // v1.4.37-beta7 (P6): the last stock AlertDialog on this surface
+        // retired — the zen choice sheet owns the exit ask (the popup law)
+        com.bolt.browser.util.Ui.choiceSheet(this, getString(R.string.exit_browser),
+                new String[]{getString(R.string.yes), getString(R.string.no)}, 0,
+                (ix) -> { if (ix == 0) exitNow(); });
     }
 
     protected void exitNow() {
@@ -16388,17 +26714,33 @@ public class BrowserActivity extends AppCompatActivity {
         // clear checklist on it wipes everything and hard-kills; with it off
         // it still pauses media, stops the service, retires the renderers and
         // finishes (fast relaunch, nothing playing behind a dead service)
-        com.bolt.browser.util.DataWipe.performExitClear(this, prefs);
+        // v1.4.37-beta7 (P6) — THE STATIC COLLAPSE (the spec §7): the
+        // viewport compresses into the electric horizon + the final spark
+        // BEFORE the ordered exit routine runs (the wipe law untouched — the
+        // collapse plays first, then the same synchronous wipe+finish; a
+        // disabled-FX or reduced-motion device exits instantly).
+        if (com.bolt.browser.util.LightningFx.enabled(this)) {
+            com.bolt.browser.util.LightningFx.play(this,
+                    com.bolt.browser.util.LightningFx.Mode.SHUTDOWN, incognito,
+                    () -> {
+                        try {
+                            com.bolt.browser.util.DataWipe.performExitClear(this, prefs);
+                        } catch (Throwable ignored) {}
+                    });
+        } else {
+            com.bolt.browser.util.DataWipe.performExitClear(this, prefs);
+        }
     }
 
     // ------------------------------------------------------------ system
 
     @Override
     public void onBackPressed() {
-        if (quickPanel != null && quickPanel.getParent() != null) {
-            hideQuickPanel();
-            return;
-        }
+        // v1.4.37-beta6 (WIP 7 P2): the Bolt Arc retired — its Back
+        // ownership went with it (the Zen Quick Sheet is a real Dialog;
+        // the system dismisses it on Back natively)
+        // v1.4.37-beta17 (P6): the legacy quick panel died with its
+        // no-caller corpse — Back starts at fullscreen video again
         if (customView != null) {
             exitFullscreenVideo();
             return;
@@ -16427,8 +26769,33 @@ public class BrowserActivity extends AppCompatActivity {
         }
         Tab t = activeTab();
         if (t.web != null && t.web.canGoBack()) {
+            // v1.4.37-beta2 (P9) — the Back KEY rides the same spawned-
+            // child law as the toolbar back (the field's report was the
+            // KEY's walk onto the child's own home/dead entry)
+            try {
+                java.util.List<String> back = new ArrayList<>();
+                android.webkit.WebBackForwardList hl = t.web.copyBackForwardList();
+                for (int i = 0; i < hl.getCurrentIndex(); i++) {
+                    android.webkit.WebHistoryItem it = hl.getItemAtIndex(i);
+                    back.add(it == null ? null : it.getUrl());
+                }
+                int d = com.bolt.browser.util.TabBackGate.decide(
+                        t.spawnedWithUrl,
+                        back.toArray(new String[0]),
+                        t.url == null ? "" : t.url,
+                        t.dlUrl == null ? "" : t.dlUrl);
+                if (d == com.bolt.browser.util.TabBackGate.CLOSE_TO_PARENT) {
+                    closeChildToParent(t);
+                    return;
+                }
+            } catch (Throwable ignored) {}
             // v1.3.84 — the audited history step, same as the toolbar back
             com.bolt.browser.util.HistoryNav.step(this, t.web, -1);
+            return;
+        }
+        if (t.spawnedWithUrl && tm.tabs.size() > 1) {
+            // v1.4.37-beta2 (P9) — the spawned child with no history left
+            closeChildToParent(t);
             return;
         }
         if (!t.isHome && !t.url.isEmpty()) {
@@ -16473,6 +26840,13 @@ public class BrowserActivity extends AppCompatActivity {
             } else {
                 Fx.toast(this, "Camera permission needed for photo search");
             }
+        } else if (requestCode == com.bolt.browser.util.VoiceSearch.PERM_REQ) {
+            // v1.4.37-beta22 (P3) — THE VOICE OVERLAY'S MIC GRANT: the
+            // ladder re-launches on grant (the pending launch rides inside
+            // VoiceSearch — the overlay then owns the mic for its life)
+            com.bolt.browser.util.VoiceSearch.onPermissionResult(
+                    grantResults.length > 0
+                            && grantResults[0] == PackageManager.PERMISSION_GRANTED);
         }
     }
 
@@ -16508,6 +26882,9 @@ public class BrowserActivity extends AppCompatActivity {
         // stamps the ~60 s unlock cache and runs the action that was waiting
         // (the fill, or the account picker); ANY other result (cancel / back)
         // drops the pending action — nothing is filled, no picker opens.
+        // v1.4.37-beta33 (P6) — THE VISIBLE MISS: a cancel now leaves its
+        // own line + toast (the field: a dropped gate read as "nothing
+        // happens" — the tap's fate is never silent again).
         if (requestCode == 1014) {
             Runnable r = pwGatePending;
             pwGatePending = null;
@@ -16516,6 +26893,13 @@ public class BrowserActivity extends AppCompatActivity {
                 if (r != null) {
                     try { r.run(); } catch (Throwable ignored) {}
                 }
+            } else {
+                try {
+                    com.bolt.browser.util.Diag.log(this, "pw fill gate=cancel");
+                } catch (Throwable ignored) {}
+                try {
+                    Fx.toast(this, "Autofill cancelled — nothing was filled");
+                } catch (Throwable ignored) {}
             }
             return;
         }
@@ -16536,27 +26920,10 @@ public class BrowserActivity extends AppCompatActivity {
             }
             return;
         }
-        // v1.3.38 — VOICE SEARCH. From the omnibox (1010): the transcript
-        // fills the still-open field (editable before GO). From the home
-        // pill (1011): instant search — the Chrome voice-search behavior.
-        if (requestCode == 1010 || requestCode == 1011) {
-            if (resultCode == RESULT_OK && data != null) {
-                String said = com.bolt.browser.util.VoiceSearch.result(data);
-                if (said != null && !said.isEmpty()) {
-                    if (requestCode == 1010 && activeOmniField != null
-                            && activeOmniField.getParent() != null) {
-                        try {
-                            activeOmniField.setText(said);
-                            activeOmniField.setSelection(said.length());
-                            activeOmniField.requestFocus();
-                        } catch (Throwable ignored) {}
-                    } else {
-                        loadInTab(said);
-                    }
-                }
-            }
-            return;
-        }
+        // v1.4.37-beta22 (P3): the 1010/1011 voice branch is RETIRED —
+        // the voice engine ladder (VoiceSearch.launch) delivers its
+        // transcript through the Consumer callback directly; the old
+        // startActivityForResult round-trip no longer exists.
         if (requestCode == 1001 && resultCode == RESULT_OK
                 && data != null && data.getData() != null) {
             final Uri target = data.getData();

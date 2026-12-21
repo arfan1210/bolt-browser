@@ -51,19 +51,27 @@ def main():
     fs, bw, dla, de, man = read(FS), read(BW), read(DLA), read(DE), read(MAN)
 
     # ---------- U4: THE TAB BUTTON CELL ----------
-    if 'android:id="@+id/btn_tabs"' not in lay:
-        print("FAIL: activity_browser.xml has no btn_tabs cell")
+    # v1.4.37-beta6 (wip7) DATED RE-POINT (2026-12-09): the bottom-bar
+    # tabs square RETIRED (the wip7 P2 de-dup law — the capsule's single
+    # TAB COUNT PILL is THE tabs entry; the v1.3.78 corpse was "a tap on
+    # the cell around the square fell through to the page").
+    # v1.4.37-beta8 SECOND DATED RE-POINT (2026-12-10): the capsule's
+    # count pill retired TOO (Gemini's de-clutter round §1 — the inline
+    # tab strip left, so the numbered TABS BUTTON rides the bottom bar
+    # directly right of Home; no duplicate count anywhere). The full-
+    # height-touch-target LAW rides the numbered button: tap opens the
+    # switcher, long-press rides the remappable "tabs" slot.
+    if 'android:id="@+id/tv_tab_count"' not in lay:
+        print("FAIL: activity_browser.xml has no numbered tabs button")
         return 1
-    if 'android:clickable="true"' not in lay.split('btn_tabs')[1][:400]:
-        print("FAIL: the btn_tabs cell is not clickable")
+    if "tvTabCount.setOnClickListener" not in act \
+            or "quickPress(\"tabs\", v)" not in act:
+        print("FAIL: the numbered tabs button is the full tabs entry (tap + long-press)")
         return 1
-    if 'android:clickable="false"' not in lay.split('tv_tab_count')[1][:700]:
-        print("FAIL: tv_tab_count must not be its own touch target anymore")
+    if "openTabsView();" not in act:
+        print("FAIL: the numbered tabs button opens the tab switcher")
         return 1
-    if "btnTabs = findViewById(R.id.btn_tabs);" not in act:
-        print("FAIL: BrowserActivity does not wire btnTabs to the cell")
-        return 1
-    print("OK: U4 the tab cell is the button (full-height touch target, ripple, square visual-only)")
+    print("OK: U4 the tabs entry is the ONE numbered tabs button (tap = switcher, long-press = the remappable slot; beta8 re-point of the cell law)")
 
     # ---------- U5: THE FAVICON TRUTH ----------
     for probe in ("fun pinViewHost(", "fun pinnedHost(", "var favGen"):

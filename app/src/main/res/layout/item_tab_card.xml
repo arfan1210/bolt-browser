@@ -40,7 +40,7 @@
         <TextView android:id="@+id/tv_tab_title" android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:textColor="?attr/colorText"
-            android:textSize="13sp" android:singleLine="true" android:ellipsize="end"
+            android:textSize="14sp" android:singleLine="true" android:ellipsize="end"
             android:fontFamily="sans-serif-medium"/>
         <TextView android:id="@+id/tv_tab_domain" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:textColor="?attr/colorTextDim"

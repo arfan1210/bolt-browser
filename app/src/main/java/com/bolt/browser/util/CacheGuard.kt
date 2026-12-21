@@ -240,11 +240,21 @@ object CacheGuard {
         val ctx = app.applicationContext
         // v1.4.31 — the exit sweep is UNBOUNDED (the ~20 MB promise is
         // measured at true close; the budget is a mid-session guard only)
-        visitLeft = Long.MAX_VALUE
+        // v1.4.37-beta21 (P4, serial audit) — THE BUDGET VOID: this used to
+        // reset visitLeft BEFORE the running check, so a busy exit path
+        // (an audit in flight) both VOIDED that audit's 60k-file budget
+        // AND silently dropped the exit sweep — now the reset happens
+        // only when the sweep actually runs, and a busy exit leaves the
+        // start marker so the NEXT session's completePendingExit finishes
+        // the diet (the deferred sweep, no new machinery).
         synchronized(this) {
-            if (running) return
+            if (running) {
+                try { markExit(ctx, started = true) } catch (_: Throwable) {}
+                return
+            }
             running = true
         }
+        visitLeft = Long.MAX_VALUE
         Thread({
             try {
                 markExit(ctx, started = true)
@@ -333,6 +343,14 @@ object CacheGuard {
      *  start-without-done finishes the diet (the process died mid-sweep). */
     private fun markExit(ctx: Context, started: Boolean) {
         try {
+            // v1.4.37-beta21 (P4, serial audit) — THE STALE-DONE CLEAR: the
+            // done marker from the FIRST completed sweep used to live
+            // forever, so every later session's `started` write left it
+            // beside the new start marker — an interrupted exit then read
+            // start-AND-done as "not pending" and the interrupted deep
+            // diet was silently skipped forever. A sweep's start clears
+            // the previous done.
+            if (started) File(ctx.filesDir, ".boltexit-done").delete()
             val f = File(ctx.filesDir, if (started) ".boltexit-start" else ".boltexit-done")
             f.writeText(if (started) "s" else "d")
             if (!started) File(ctx.filesDir, ".boltexit-start").delete()

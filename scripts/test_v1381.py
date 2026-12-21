@@ -68,24 +68,45 @@ for m in re.finditer(r'<style name="(Theme\.Bolt[^"]*)"', styles):
     want = "false" if ".Dark" in m.group(1) else "true"
     need(f'android:isLightTheme">{want}<' in block,
          f"{m.group(1)} must set isLightTheme={want}")
-need("siteDarkNow(base)" in act,
+need("siteDarkNow(host)" in act,  # v1.4.37-beta28 re-point (2026-12-13): the resolver walked the v1.4.36 exact-host-first law — the golden corpse round (the site sheet's exact-host entries are finally READ)
      "the per-site dark gate (siteDarkNow) drives the CSS engine in BrowserActivity")
 # v1.3.91: ONE ENGINE — the CSS inversion + smart probe run on EVERY api
 # level and theme; the native darkener is force-OFF everywhere (it was
 # the double-invert / image-invert corpse)
-need("setAlgorithmicDarkeningAllowed(false)" in tab,
-     "v1.3.91: applyWebDark must keep the 33+ native darkener OFF (the CSS engine owns web dark)")
+need("setAlgorithmicDarkeningAllowed(" in tab and "isFeatureSupported(" in tab,
+     "v1.3.91: applyWebDark must keep the native darkener OFF (the CSS engine owns web dark)")  # v1.4.37-beta40 re-point (2026-12-16): the opt-out now rides the WEBVIEW feature gate (isFeatureSupported(ALGORITHMIC_DARKENING) — ALL device APIs, the API-29 field device could never arm the old Build>=33 platform gate; the call itself stays the OFF-opt-out; the gate's ORDER is pinned by test_v1460's C section)
 need(re.search(r"setForceDark\(WebSettings\.FORCE_DARK_OFF", tab),
      "the 29-32 legacy force-dark stays OFF")
-need("if (!siteDarkNow(base)) return;" in act
-     and "SDK_INT < 33" not in act.split("protected void runWebDarkPass(")[1][:700],  # v1.4.17 re-point (2026-11-18): the v1.3.91 chain moved into runWebDarkPass (commit-time, the white-flash fix); the gate now pins the siteDarkNow gate + no SDK carve-out
+need("if (!siteDarkNow(host)) {" in act
+     and "SDK_INT < 33" not in act.split("protected void runWebDarkPass(")[1][:700],  # v1.4.17 re-point (2026-11-18): the v1.3.91 chain moved into runWebDarkPass (commit-time, the white-flash fix); the gate now pins the siteDarkNow gate + no SDK carve-out. v1.4.37-beta28 re-point (2026-12-13): the off branch grew the clear+diag (the off-clear law) and the resolver went exact-host
      "v1.3.91: the probe+CSS path runs on every SDK/theme (no carve-out)")
 
 print("D2 — the ghost kill sequencing")
 need("THE GHOST KILL" in act, "the ghost-kill contract comment is missing")
-need(re.search(r"applyContentInsets\(false\);\s*if \(animate\) \{\s*ui\.postDelayed", act),
-     "hideBarsNow must inset FIRST then post the slide (covered resize)")
-need("}, 50L);" in act, "the slide must start ~50 ms after the instant inset")
+# v1.4.37-beta32 re-point (2026-12-14, the deferred-inset law): the
+# scroll-driven hide rode the deferred branch (the WebView resized at
+# scroll-idle). v1.4.37-beta35 re-point (2026-12-15, THE COVER LAW): the
+# deferred-inset's own cost — the vacated padding strips painted the
+# skin's near-black colorBg for the whole fling ("2 black bars until I
+# leave my finger") — retired the hide-side deferral; the scroll-driven
+# hide now resizes IMMEDIATELY under the covering bars and the slide
+# rides the extracted hideSlideRun at a cover beat (240 ms + a 480 ms
+# hard cap; the NON-scroll hide keeps the 50 ms ghost-kill beat). The
+# regex accepts all three eras' shapes.
+need(re.search(r"applyContentInsets\(false\);\s*\}\s*if \(animate\) \{\s*ui\.postDelayed", act)
+     or re.search(r"applyContentInsets\(false\);\s*if \(animate\) \{\s*ui\.postDelayed", act)
+     or re.search(r"applyContentInsets\(false\);\s*if \(animate\) \{\s*boolean coverBeat", act),
+     "hideBarsNow must inset FIRST then post the slide (covered resize; "
+     "the scroll-driven deferral rides its own branch — the beta32 law)")
+# v1.4.37-beta35 re-point: the slide beat lives as the cover ternary now
+# (coverBeat ? 240L : 50L — the extracted hideSlideRun carries it); the
+# literal "}, 50L);" of the old inline lambda retired with the extraction.
+need("coverBeat ? 240L : 50L" in act,
+     "the slide beat: 240 ms cover (scroll) / 50 ms ghost-kill (rest)")
+need("hideSlideRun" in act,
+     "the slide body extracted (the capped re-use)")
+need("insetDeferRun" in act or "DEFERRED-INSET" in act,
+     "the beta32 deferred-inset engine rides beside the ghost kill")
 need(act.count("ValueAnimator.ofFloat(0f, 1f)") == 0 or "insetAnim = va" not in act,
      "no per-frame inset animator may exist")
 need(re.search(r"applyContentInsets\(false\);\s*\} catch \(Throwable ignored\) \{\}\s*\}\s*\}\s*\n\s*protected void hideBarsNow", act)

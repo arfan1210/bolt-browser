@@ -77,11 +77,21 @@ public class DownloadEngine {
         public String etag = "";
         public int status = ST_QUEUED;
         public long done = 0, total = 0;
+        /** v1.4.37-beta37 (P1) — the FINAL response's HTTP status (the
+         *  run-loop outcome's own evidence: `dl result status=NNN` names
+         *  the one-time-link corpse class — 403/404 the link died, 200+
+         *  text/html the server answered a page, 200 the honest file). */
+        public int httpStatus = 0;
         public long speed = 0;   // bytes/s while RUNNING (transient, not persisted)
         public String finalUri = "", error = "";
         public long time = System.currentTimeMillis();
         // transient control flags (not persisted)
         public volatile boolean cancelReq = false, pauseReq = false;
+        /** v1.4.37-beta34 (P1) — THE PREWARM LAW: this item started fetching
+         *  at onDownloadStart (before the ask-dialog confirm) to stay inside
+         *  one-time-link windows (see prewarm()); cleared on adoption; never
+         *  persisted (a restored item is an ordinary paused one). */
+        public volatile boolean prewarming = false;
 
         JSONObject toJson() {
             try {
@@ -135,6 +145,22 @@ public class DownloadEngine {
     }
 
     public static void removeCompletionListener(CompletionListener l) { completionListeners.remove(l); }
+
+    /** v1.4.37-beta37 (P1) — the FAILURE twin (the send-anywhere
+     *  receive corpse's own ask: the run loop logged offer/prewarm/adopt
+     *  but NO outcome for three betas — a FAILED item never reached any
+     *  listener, so no leg could react or even name the error). Fired on
+     *  the MAIN thread, once per FAILED item. */
+    public interface FailureListener { void onDownloadFailed(Item it); }
+    private static final CopyOnWriteArrayList<FailureListener> failureListeners =
+            new CopyOnWriteArrayList<>();
+
+    public static void addFailureListener(FailureListener l) {
+        if (l != null && !failureListeners.contains(l)) failureListeners.add(l);
+    }
+
+    public static void removeFailureListener(FailureListener l) { failureListeners.remove(l); }
+
     private static final CopyOnWriteArrayList<Listener> listeners = new CopyOnWriteArrayList<>();
 
     private static DownloadEngine instance;
@@ -170,9 +196,40 @@ public class DownloadEngine {
         // URL path (saveBytes), so EVERY http download died with
         // FileNotFoundException (ENOENT) -> "all downloads fail".
         try {
-            File parts = new File(ctx.getCacheDir(), "dlparts");
+            // v1.4.37-beta39 (P6) — THE PERSISTENT PARTS DIR: the .part
+            // files moved from cacheDir to filesDir — the cache is the
+            // OS's own wipe zone (an app-kill under storage pressure, any
+            // "clear cache", the system's own GC) and the RESUME STATE
+            // died with it every time; filesDir survives both. The legacy
+            // cache dir is MIGRATED below (in-flight parts upgrade, not
+            // lost), and the hygiene sweep covers both dirs.
+            File parts = new File(ctx.getFilesDir(), "dlparts");
             if (!parts.exists()) //noinspection ResultOfMethodCallIgnored
                 parts.mkdirs();
+            try {
+                File legacy = new File(ctx.getCacheDir(), "dlparts");
+                File[] olds = legacy.listFiles();
+                if (olds != null && olds.length > 0) {
+                    int moved = 0;
+                    for (File of : olds) {
+                        try {
+                            if (of.isFile() && of.getName().endsWith(".part")) {
+                                File to = new File(parts, of.getName());
+                                if (!to.exists() && of.renameTo(to)) moved++;
+                                else //noinspection ResultOfMethodCallIgnored
+                                    of.delete();
+                            } else {
+                                //noinspection ResultOfMethodCallIgnored
+                                of.delete();
+                            }
+                        } catch (Throwable ignored2) {}
+                    }
+                    if (moved > 0) {
+                        com.bolt.browser.util.Diag.log(ctx, "dl parts moved=" + moved
+                                + " cache->files (resume survives kills now)");
+                    }
+                }
+            } catch (Throwable ignored2) {}
         } catch (Throwable ignored) {}
         load();
         registerReceiver();
@@ -201,10 +258,13 @@ public class DownloadEngine {
      *  the cache staging dir that no longer belong to any tracked item —
      *  orphans from a killed process or from items aged out of the 200-entry
      *  history — plus any part older than 7 days. Failed-download residue must
-     *  never accumulate: everything transient already lives in the CACHE dir
-     *  (never app data), so "Clear cache" wipes it AND this purge keeps it
-     *  bounded between clears. Static on purpose: must not construct the
-     *  engine (that could start foreground services on cold start). */
+     *  never accumulate. v1.4.37-beta39 (P6): the parts dir is filesDir
+     *  (persistent - the resume state outlives the process by design; the
+     *  tracked-item rule keeps ONLY parts the queue still owns, the 7-day
+     *  cutoff bounds the rest); the legacy cacheDir location sweeps whole
+     *  (a survivor there is stale by definition). Static on purpose: must
+     *  not construct the engine (that could start foreground services on
+     *  cold start). */
     public static void purgeStaleParts(Context c) {
         try {
             Context app = c.getApplicationContext();
@@ -216,23 +276,34 @@ public class DownloadEngine {
                     if (o != null) known.add(o.optLong("id"));
                 }
             } catch (Throwable ignored) {}
-            File dir = new File(app.getCacheDir(), "dlparts");
-            File[] fs = dir.listFiles();
-            if (fs == null) return;
+            // v1.4.37-beta39 (P6) — BOTH part dirs sweep now: the
+            // persistent filesDir/dlparts (the live location — same rules:
+            // an untracked id or older than 7 days leaves; a TRACKED
+            // item's part is the resume state and SURVIVES by design) and
+            // the legacy cacheDir/dlparts (any survivor of the migration
+            // window is stale by definition — the cache dir itself is the
+            // wipe zone).
             long cutoff = System.currentTimeMillis() - 7L * 24 * 60 * 60 * 1000;
-            for (File f : fs) {
-                try {
-                    if (!f.isFile()) continue;
-                    String n = f.getName();
-                    int dot = n.lastIndexOf('.');
-                    if (dot <= 0 || !"part".equals(n.substring(dot + 1))) continue;
-                    long id = -1;
-                    try { id = Long.parseLong(n.substring(0, dot)); } catch (Throwable ignored) {}
-                    if (!known.contains(id) || f.lastModified() < cutoff) {
-                        //noinspection ResultOfMethodCallIgnored
-                        f.delete();
-                    }
-                } catch (Throwable ignored) {}
+            for (File dir : new File[]{new File(app.getFilesDir(), "dlparts"),
+                    new File(app.getCacheDir(), "dlparts")}) {
+                File[] fs = dir.listFiles();
+                if (fs == null) continue;
+                boolean legacy = dir.getParentFile() != null
+                        && "cache".equals(dir.getParentFile().getName());
+                for (File f : fs) {
+                    try {
+                        if (!f.isFile()) continue;
+                        String n = f.getName();
+                        int dot = n.lastIndexOf('.');
+                        if (dot <= 0 || !"part".equals(n.substring(dot + 1))) continue;
+                        long id = -1;
+                        try { id = Long.parseLong(n.substring(0, dot)); } catch (Throwable ignored) {}
+                        if (legacy || !known.contains(id) || f.lastModified() < cutoff) {
+                            //noinspection ResultOfMethodCallIgnored
+                            f.delete();
+                        }
+                    } catch (Throwable ignored) {}
+                }
             }
         } catch (Throwable ignored) {}
     }
@@ -244,7 +315,12 @@ public class DownloadEngine {
 
     private File queueFile() { return new File(ctx.getFilesDir(), "downloads.json"); }
     private File partFile(Item it) {
-        File dir = new File(ctx.getCacheDir(), "dlparts");
+        // v1.4.37-beta39 (P6) — the persistent parts dir (filesDir, the
+        // app's own data zone: survives the OS's cache wipes + app-kills
+        // under storage pressure; the resume contract finally outlives the
+        // process). The legacy cacheDir location is migrated at engine
+        // construction.
+        File dir = new File(ctx.getFilesDir(), "dlparts");
         if (!dir.exists()) { try { //noinspection ResultOfMethodCallIgnored
             dir.mkdirs(); } catch (Throwable ignored) {} }
         return new File(dir, it.id + ".part");
@@ -280,13 +356,19 @@ public class DownloadEngine {
 
     private void persist() {
         try {
-            JSONArray a = new JSONArray();
+            // v1.4.37-beta21 (P4, serial audit) — THE ONE-WRITER LAW: the
+            // array build sat under the lock but the FILE WRITE ran outside
+            // it — up to 3 pool workers plus the main thread called persist()
+            // concurrently and raced Fx.writeText on downloads.json. The
+            // whole build+write now holds the lock: writers serialize, and
+            // (with Fx.writeText's unique temp) a loser rename can never
+            // leave a torn file behind.
             synchronized (lock) {
-                // keep history bounded: done/failed items older than the newest 150
+                JSONArray a = new JSONArray();
                 for (Item it : items) a.put(it.toJson());
+                while (a.length() > 200) a.remove(a.length() - 1);
+                Fx.writeJsonArray(queueFile(), a);
             }
-            while (a.length() > 200) a.remove(a.length() - 1);
-            Fx.writeJsonArray(queueFile(), a);
         } catch (Throwable ignored) {}
     }
 
@@ -322,11 +404,29 @@ public class DownloadEngine {
         return url.startsWith("http") || url.startsWith("blob:") || url.startsWith("data:");
     }
 
+    /** v1.4.37-beta21 (P4, serial audit) — THE COLLISION-PROOF ITEM ID: the
+     *  old "currentTimeMillis() * 10 + random(0..8)" collided whenever two
+     *  enqueues landed in the same millisecond with the same digit (~1/9
+     *  per same-ms pair — a page starting several downloads at once):
+     *  both items shared one id AND one .part file, two workers interleaved
+     *  their bytes into it, and the merged corrupt file shipped as
+     *  "complete". A process-wide AtomicLong riding a fresh-time base
+     *  can never repeat inside one process life. */
+    private static final java.util.concurrent.atomic.AtomicLong ID_SEQ =
+            new java.util.concurrent.atomic.AtomicLong(0);
+
+    private static long nextId() {
+        long t = System.currentTimeMillis() * 10;
+        long s;
+        do { s = ID_SEQ.incrementAndGet() % 10; } while (s == 0);
+        return t + s;
+    }
+
     /** Enqueue an http/https download. Returns the item id. */
     public long enqueue(String url, String name, String mime, String ua, String referer) {
         if (url == null) return -1;
         Item it = new Item();
-        it.id = System.currentTimeMillis() * 10 + (long) (Math.random() * 9);
+        it.id = nextId();
         it.url = url;
         it.name = safeName(name == null || name.isEmpty() ? guessName(url, mime) : name);
         it.mime = mime == null || mime.isEmpty() || mime.contains("*") ? "application/octet-stream" : mime;
@@ -347,11 +447,102 @@ public class DownloadEngine {
         return it.id;
     }
 
+    // ------------------------------------------------------------ v1.4.37-beta34 (P1)
+    // THE PREWARM LAW (the field: "the issue of failed download arises every
+    // time I am receiving a file on bolt. Sending works fine"). THE CORPSE,
+    // root-caused against the LIVE send-anywhere bundle this session (the
+    // downloadKey saga, verbatim): the page's single-file receive flow is
+    //   getDownloadUrl(key, uuids, secret)  -> a ONE-TIME presigned URL
+    //   createDownload({url, name}).trigger()  -> an anchor click -> the
+    //   WebView fires onDownloadStart
+    //   setTimeout(()=>{ completeDownload(key, secret) }, 100)  -> the page
+    //   tells the server the download is COMPLETE 100 ms after the click.
+    // The server retires one-time links at complete — every browser that
+    // STARTS fetching inside that ~100-300 ms window gets the bytes (desktop
+    // Chrome downloads immediately and asks "keep?" AFTER the fact), but Bolt
+    // showed the ask-every-time dialog FIRST and only fetched after the user
+    // answered — SECONDS later, against a retired link: 404/403, "failed
+    // download arises every time I am receiving a file". THE LAW: the ask
+    // route PREWARMS the transfer the instant onDownloadStart fires — the
+    // engine opens the connection and streams into the item's .part file
+    // while the dialog is open; the dialog's confirm just adopts the already
+    // running item (a rename is a field on the item — the part file is keyed
+    // by id, the name only matters at completion); a cancel cancels it
+    // (removeItem deletes the part); an outside-tap dismissal is a cancel.
+    // The Direct route and every pre-ask path are untouched — they already
+    // start immediately.
+
+    /** Start fetching [url] NOW (before any dialog confirm) into its .part
+     *  file. Returns the item id (an ordinary RUNNING item the shelf can
+     *  already show), or -1 when the URL is not fetchable. The caller keeps
+     *  the id and later calls adoptPrewarm() on confirm or cancel() on
+     *  dismissal. Idempotent per URL: a second prewarm for the same URL
+     *  while one runs returns the live item's id (redirect double-fires and
+     *  anchor+iframe duplicates dedupe here). */
+    public long prewarm(String url, String name, String mime, String ua, String referer) {
+        try {
+            if (url == null || !url.startsWith("http")) return -1;
+            synchronized (lock) {
+                for (Item it : items) {
+                    if (it.prewarming && url.equals(it.url)
+                            && (it.status == ST_RUNNING || it.status == ST_QUEUED)) {
+                        return it.id;   // the dedupe law above
+                    }
+                }
+            }
+            long id = enqueue(url, name, mime, ua, referer);
+            Item it = byId(id);
+            if (it != null) it.prewarming = true;
+            return id;
+        } catch (Throwable t) {
+            return -1;
+        }
+    }
+
+    /** Adopt a prewarmed item: the user confirmed the dialog — rename the
+     *  running item (and re-run the mime extension heuristic so a user-typed
+     *  name keeps its extension), keep the already-flowing transfer. Returns
+     *  true when the adoption landed on a live prewarm; false when the
+     *  prewarm is gone (already failed — a completed one-time link that
+     *  died even inside the window; the caller falls back to the ordinary
+     *  enqueue, which may still work for a patient server) and the caller
+     *  should enqueue fresh. */
+    public boolean adoptPrewarm(long id, String name) {
+        try {
+            Item it = byId(id);
+            if (it == null || !it.prewarming) return false;
+            it.prewarming = false;
+            if (it.status != ST_RUNNING && it.status != ST_QUEUED
+                    && it.status != ST_PAUSED) return false;
+            if (name != null && !name.trim().isEmpty()) {
+                String n = safeName(name.trim());
+                if (!n.isEmpty()) it.name = ensureExt(n, it.mime);
+            }
+            persist();
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** true when the id names a live prewarm item (the dialog's dismissal
+     *  guard: only a prewarm may be cancelled on dismissal — an ordinary
+     *  item the shelf shows was enqueued by an EARLIER confirm and must
+     *  survive this sheet closing). */
+    public boolean isPrewarm(long id) {
+        try {
+            Item it = byId(id);
+            return it != null && it.prewarming;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     /** Save a data: URL (or a blob fetched JS-side into a data URL). */
     public long saveDataUrl(String dataUrl, String name, String mimeHint) {
         if (dataUrl == null || !dataUrl.startsWith("data:")) return -1;
         Item it = new Item();
-        it.id = System.currentTimeMillis() * 10 + (long) (Math.random() * 9);
+        it.id = nextId();
         it.url = dataUrl;
         String[] meta = dataUrl.substring(5).split(",", 2);
         if (meta.length < 2) return -1;
@@ -413,11 +604,19 @@ public class DownloadEngine {
         persist(); notifyUi(true);
     }
 
+    /** v1.4.37-beta21 (P4, serial audit) — THE SNAPSHOT ITERATION: the old
+     *  loop iterated the LIVE ArrayList while cancel() on a QUEUED item
+     *  re-entered removeItem() -> items.remove(it) under the same
+     *  (reentrant) lock — a structural modification mid-iteration, a
+     *  guaranteed ConcurrentModificationException on the notification's
+     *  Cancel-all path (the receiver has no catch). Iterate a snapshot. */
     public void cancelAllActive() {
+        java.util.List<Item> snapshot;
         synchronized (lock) {
-            for (Item it : items) {
-                if (it.status == ST_RUNNING || it.status == ST_QUEUED) cancel(it.id);
-            }
+            snapshot = new java.util.ArrayList<>(items);
+        }
+        for (Item it : snapshot) {
+            if (it.status == ST_RUNNING || it.status == ST_QUEUED) cancel(it.id);
         }
     }
 
@@ -506,8 +705,32 @@ public class DownloadEngine {
                 it.done = 0;
                 refineBytes(it, bytes);
                 Uri u = saveBytes(it, bytes);
-                it.finalUri = u == null ? "" : u.toString();
-                it.status = ST_DONE;
+                // v1.4.37-beta40 (P4) — THE BLOB-DONE TRUTH (the
+                // send-anywhere corpse: "receive fails" while the log says
+                // done bytes=0/N): the old path marked ST_DONE even when
+                // saveBytes returned NULL — the save FAILED (no destination
+                // Uri ever resolved) — and left done=0 while the row said
+                // DONE. THE LAW: a real save -> it.done = it.total (the
+                // whole payload landed at the destination); a null save ->
+                // ST_FAILED + the named error. The blobdl result line
+                // proves where the file landed: ok=0|1 bytes=N uri= (the
+                // uri's scheme+authority only — the DIAG privacy law keeps
+                // paths out of the DevLog).
+                if (u != null) {
+                    it.done = it.total;
+                    it.finalUri = u.toString();
+                    it.status = ST_DONE;
+                } else {
+                    it.finalUri = "";
+                    it.status = ST_FAILED;
+                    it.error = "save returned no destination (SAF/MediaStore write failed)";
+                }
+                try {
+                    com.bolt.browser.util.Diag.log(ctx, "blobdl result id=" + it.id
+                            + " ok=" + (u == null ? 0 : 1)
+                            + " bytes=" + it.done + "/" + it.total
+                            + " uri=" + uriAuthority(u));
+                } catch (Throwable ignored) {}
                 // v1.4.20 — THE PAYLOAD DROP (the 12 MB downloads.json
                 // report): the base64 body has been CONSUMED (the file is
                 // written); keep it out of the persisted item — persistUrl
@@ -535,6 +758,21 @@ public class DownloadEngine {
                         // honestly instead. Only when the server NOW says
                         // text/html while the download was NEVER meant to be
                         // a page (enqueue mime a known non-HTML type).
+                        // v1.4.37-beta37 (P1) — THE ANCHOR-PROMISE ARM: the
+                        // generic mimes (octet-stream and friends) were
+                        // EXEMPT from the guard — a page that names its file
+                        // "report.pdf" in the download attribute (the
+                        // send-anywhere shape: the presigned URL carries no
+                        // mime, the listener hands the engine
+                        // application/octet-stream) received 200 text/html
+                        // and the engine SAVED THE ERROR PAGE AS THE FILE —
+                        // a "successful" corrupt download, the field's
+                        // "the file fails" with a green shelf row. The
+                        // NAME is the promise now: a real non-HTML extension
+                        // on the item's name arms the same guard (the
+                        // anchor said .pdf; the server said text/html —
+                        // garbage). Names with NO real extension keep the
+                        // old exemption (nothing promised).
                         if ("text/html".equals(it.ct)
                                 && it.mime != null && !it.mime.isEmpty()
                                 && !it.mime.contains("*")
@@ -544,6 +782,9 @@ public class DownloadEngine {
                                 && !"text/html".equals(it.mime)
                                 && !"application/xhtml+xml".equals(it.mime)
                                 && !it.mime.startsWith("text/")) {
+                            throw new GarbageException();
+                        }
+                        if ("text/html".equals(it.ct) && namePromisesNonHtml(it.name)) {
                             throw new GarbageException();
                         }
                         // real Content-Type + magic-byte sniffing + extension fix
@@ -592,7 +833,39 @@ public class DownloadEngine {
         notifyUi(true);
         it.speed = 0; // stale speeds must never leak into paused/done/failed rows
         if (it.status == ST_DONE) { notifyDone(it); fireComplete(it); }
-        else if (it.status == ST_FAILED) notifyDone(it);
+        else if (it.status == ST_FAILED) { notifyDone(it); fireFailed(it); }
+        // v1.4.37-beta37 (P1) — THE OUTCOME LINE (the brief's own first ask:
+        // "add dl result at the run-loop outcome — 3 betas blind without
+        // it"). EVERY terminal state logs once, with the final HTTP code,
+        // the REAL content-type the engine saw, the byte count and the
+        // error — the next "receive fails" report names the exact corpse
+        // class instead of a silent shelf row:
+        //   done status=200 ct=audio/mpeg bytes=N            the honest file
+        //   failed status=403 ct=text/html err=HTTP 403    the dead one-time link
+        //   failed status=200 ct=text/html err=site returned a web page…
+        //        (the anchor-promise garbage guard: the name promised a
+        //        non-HTML file; the server answered a page)
+        //   failed status=0 ct= err=<exception>            transport died
+        // pw=1 marks a prewarm-adopted item (the dialog flow participated).
+        try {
+            String outcome = it.status == ST_DONE ? "done"
+                    : it.status == ST_FAILED ? "failed"
+                    : it.status == ST_PAUSED ? "paused" : "end";
+            String err = "";
+            if (it.error != null && !it.error.isEmpty()) {
+                err = it.error.replaceAll("\\s+", " ").trim()
+                        .replaceAll("[\\u0000-\\u001f]", "");
+                if (err.length() > 90) err = err.substring(0, 90);
+            }
+            com.bolt.browser.util.Diag.log(ctx,
+                    "dl result id=" + it.id
+                            + " " + outcome
+                            + " status=" + it.httpStatus
+                            + " ct=" + (it.ct == null ? "" : it.ct)
+                            + " bytes=" + it.done + "/" + it.total
+                            + " pw=" + (it.prewarming ? 1 : 0)
+                            + (err.isEmpty() ? "" : " err=" + err));
+        } catch (Throwable ignored) {}
     }
 
     private static class PauseException extends RuntimeException {}
@@ -635,6 +908,20 @@ public class DownloadEngine {
                     conn.setRequestProperty("If-Range", it.etag);
             }
             int code = conn.getResponseCode();
+            // v1.4.37-beta39 (P6) — THE RESUME DIAG (the brief's exact
+            // ask): a resumed leg names the part bytes it carried + the
+            // status the server answered (206 append / 200 changed-file
+            // restart / 416 whole-already) — the resume contract's own
+            // evidence line, so the next "download resumes from scratch"
+            // report reads the deciding class off one line.
+            if (resume) {
+                try {
+                    com.bolt.browser.util.Diag.log(ctx, "dl resume id=" + it.id
+                            + " part=" + part.length()
+                            + " range=" + part.length() + "-"
+                            + " status=" + code);
+                } catch (Throwable ignored) {}
+            }
             if (code >= 300 && code < 400) {
                 String loc = conn.getHeaderField("Location");
                 conn.disconnect();   // v1.3.90: 3xx hops leaked a connection each
@@ -701,8 +988,53 @@ public class DownloadEngine {
                 if (et != null && !et.trim().isEmpty()) it.etag = et.trim();
             } catch (Throwable ignored) {}
             it.lastUrl = url;   // v1.3.90: the post-redirect URL feeds the path-extension rescue
-            it.total = resume ? part.length() + Math.max(0, contentLen) : Math.max(0, contentLen);
-            if (it.total <= 0) it.total = 0;
+            it.httpStatus = code;   // v1.4.37-beta37 (P1): the outcome line's own evidence
+            // v1.4.37-beta40 (P3) — THE CONTENT-RANGE TOTAL (the wrong-%
+            // corpse): a 206's response often carries NO Content-Length
+            // (a chunked remainder), so the old arithmetic
+            // (part.length() + max(0, contentLen)) made total = the RESUME
+            // POINT — and done grew PAST it (a >100% bar, the field's
+            // "download progress shows wrong percentage" class). The ONLY
+            // honest total on a 206 is the Content-Range's own
+            // "bytes a-b/TOTAL" — it.total=TOTAL. The part+contentLen
+            // fallback rides ONLY when Content-Range is absent AND the
+            // response carried a real Content-Length; else total=0 — the
+            // indeterminate state, never a wrong %.
+            String cr = null;
+            try { cr = conn.getHeaderField("Content-Range"); } catch (Throwable ignored) {}
+            long crTotal = -1L;
+            if (cr != null && !cr.isEmpty()) {
+                try {
+                    int sl = cr.lastIndexOf('/');
+                    if (sl >= 0 && sl + 1 < cr.length()) {
+                        String t = cr.substring(sl + 1).trim();
+                        if (!t.equals("*") && !t.isEmpty()) {
+                            crTotal = Long.parseLong(t);
+                        }
+                    }
+                } catch (Throwable ignored) {}
+            }
+            if (code == 206 && crTotal > 0) {
+                it.total = crTotal;
+            } else if (code == 206) {
+                // no Content-Range (or a total-less */total): the old
+                // arithmetic ONLY under a real Content-Length, else the
+                // honest indeterminate
+                it.total = contentLen > 0 ? part.length() + contentLen : 0;
+            } else {
+                it.total = Math.max(0, contentLen);
+            }
+            if (it.total < 0) it.total = 0;
+            // v1.4.37-beta40 (P3) — the total line (the brief's
+            // dl resume total= cr=): the resume contract's own total truth
+            // with the Content-Range that decided it
+            if (resume) {
+                try {
+                    com.bolt.browser.util.Diag.log(ctx, "dl resume id=" + it.id
+                            + " total=" + it.total
+                            + " cr=" + (cr == null || cr.isEmpty() ? "-" : cr));
+                } catch (Throwable ignored) {}
+            }
             it.done = resume ? part.length() : 0;
             notifyUi(false);
             InputStream in = code >= 400 ? conn.getErrorStream() : conn.getInputStream();
@@ -744,6 +1076,23 @@ public class DownloadEngine {
             return meta[1].getBytes(java.nio.charset.StandardCharsets.UTF_8);
         } catch (Throwable e) {
             throw new IOException("bad data url payload");
+        }
+    }
+
+    /** v1.4.37-beta40 (P4) — the diag-safe uri stamp: the destination's
+     *  scheme+authority ONLY (e.g. content://media — the DIAG privacy law
+     *  keeps raw paths out of the DevLog; the authority names WHICH
+     *  destination resolved, which is the whole evidence need). */
+    private static String uriAuthority(Uri u) {
+        if (u == null) return "-";
+        try {
+            String s = u.toString();
+            int ss = s.indexOf("://");
+            if (ss < 0) return "file";
+            int ae = s.indexOf('/', ss + 3);
+            return s.substring(0, ae < 0 ? s.length() : ae);
+        } catch (Throwable t) {
+            return "uri";
         }
     }
 
@@ -1098,6 +1447,29 @@ public class DownloadEngine {
         }
     }
 
+    /** v1.4.37-beta37 (P1) — THE ANCHOR-PROMISE READ (the garbage guard's
+     *  octet-stream arm): true when the item's NAME carries a REAL
+     *  non-HTML extension — a page that named the file "report.pdf" in
+     *  its download attribute PROMISED a PDF; a text/html response for
+     *  that promise is an error wall, not the file. A name with no real
+     *  extension (or an html/htm one) promises nothing — the old
+     *  exemption keeps those. Pure, static, gate-testable. */
+    static boolean namePromisesNonHtml(String name) {
+        try {
+            if (name == null || name.isEmpty()) return false;
+            int dot = name.lastIndexOf('.');
+            if (dot <= 0 || dot == name.length() - 1) return false;
+            String ext = name.substring(dot + 1).toLowerCase();
+            if (ext.length() < 2 || ext.length() > 5) return false;
+            if ("html".equals(ext) || "htm".equals(ext)
+                    || "bin".equals(ext) || "part".equals(ext)) return false;
+            if (ext.charAt(0) >= '0' && ext.charAt(0) <= '9') return false;
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     /** magic-byte sniffing — the source of truth when even the server sends a
      *  generic Content-Type. Covers the formats people actually download. */
     private static String sniffMime(byte[] b) {
@@ -1161,6 +1533,12 @@ public class DownloadEngine {
         if (b[0] == 'f' && b[1] == 'L' && b[2] == 'a' && b[3] == 'v') return "video/x-flv";
         if (b[0] == 0x00 && b[1] == 0x00 && b[2] == 0x01 && b[3] == 0x00) return "image/vnd.microsoft.icon";
         if (b[0] == 'G' && b[1] == 'B' && b[2] == 'P' && b[3] == 'S') return "application/gzip";
+        // v1.4.37-beta21 (P4, serial audit) — THE REAL GZIP MAGIC: gzip is
+        // 0x1F 0x8B (RFC 1952) — the ASCII "GBPS" literal above was a typo
+        // with no known format behind it, so real .gz downloads fell through
+        // to "" and hit the generic .bin-extension path this sniffer exists
+        // to prevent.
+        if ((b[0] & 0xFF) == 0x1F && (b[1] & 0xFF) == 0x8B) return "application/gzip";
         return "";
     }
 
@@ -1480,6 +1858,16 @@ public class DownloadEngine {
         ui.post(() -> {
             for (CompletionListener l : completionListeners) {
                 try { l.onDownloadComplete(it); } catch (Throwable ignored) {}
+            }
+        });
+    }
+
+    /** v1.4.37-beta37 (P1) — the failure twin's dispatch (main thread,
+     *  once per FAILED item — see FailureListener). */
+    private void fireFailed(Item it) {
+        ui.post(() -> {
+            for (FailureListener l : failureListeners) {
+                try { l.onDownloadFailed(it); } catch (Throwable ignored) {}
             }
         });
     }

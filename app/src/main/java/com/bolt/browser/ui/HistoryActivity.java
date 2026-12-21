@@ -90,15 +90,17 @@ public class HistoryActivity extends BaseListActivity {
         setRowsAnimated(rows);   // v1.3.91: the sort flip glides
         actionBtn.setVisibility(android.view.View.VISIBLE);
         actionBtn.setImageResource(R.drawable.ic_delete);
+        // v1.4.37-beta6 (WIP 7 P5): the stock AlertDialog → the ZEN choice
+        // sheet (the §5 law: no stock popups anywhere)
         actionBtn.setOnClickListener(v ->
-                new androidx.appcompat.app.AlertDialog.Builder(this)
-                        .setMessage("Clear all history?")
-                        .setPositiveButton(R.string.delete, (d, w) -> {
-                            prefs.clearHistory();
-                            refresh();
-                        })
-                        .setNegativeButton(R.string.cancel, null)
-                        .show());
+                com.bolt.browser.util.Ui.choiceSheet(this, "Clear all history?",
+                        new String[]{getString(R.string.delete),
+                                getString(android.R.string.cancel)}, -1, (w) -> {
+                            if (w == 0) {
+                                prefs.clearHistory();
+                                refresh();
+                            }
+                        }));
     }
 
     private String titleOf(JSONObject o) {

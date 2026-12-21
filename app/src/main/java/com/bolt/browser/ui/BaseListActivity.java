@@ -61,6 +61,10 @@ public abstract class BaseListActivity extends AppCompatActivity {
         public boolean checked;
         public android.widget.CompoundButton.OnCheckedChangeListener switchChange;
         public boolean chevron = true;
+        /** v1.4.37-beta11 (P4) — THE DESTRUCTIVE FAMILY: a danger row
+         *  paints its icon + title the muted red (isolated by the caller
+         *  in its own bottom card — Gemini's deep settings spec). */
+        public boolean danger;
     }
 
     protected Prefs prefs;
@@ -96,19 +100,17 @@ public abstract class BaseListActivity extends AppCompatActivity {
             sortIdx = prefs.i(key, 0);
             sortBtn.setOnClickListener(v -> {
                 com.bolt.browser.util.Ui.tap(v);
-                androidx.appcompat.app.AlertDialog.Builder b =
-                        new androidx.appcompat.app.AlertDialog.Builder(this);
-                b.setTitle(R.string.sort_by_list);
-                b.setSingleChoiceItems(labels, Math.max(0, sortIdx), (d, w) -> {
-                    if (w != sortIdx) {
-                        sortIdx = w;
-                        prefs.set(key, w);
-                        onSort.run();
-                    }
-                    d.dismiss();
-                });
-                b.setNegativeButton(R.string.cancel, null);
-                b.show();
+                // v1.4.37-beta6 (WIP 7 P5): the stock single-choice
+                // AlertDialog → the ZEN choice sheet (the §5 law)
+                com.bolt.browser.util.Ui.choiceSheet(BaseListActivity.this,
+                        getString(R.string.sort_by_list), labels,
+                        Math.max(0, sortIdx), (w) -> {
+                            if (w != sortIdx) {
+                                sortIdx = w;
+                                prefs.set(key, w);
+                                onSort.run();
+                            }
+                        });
             });
             // keep the sort button right of the existing action/view buttons
             header.addView(sortBtn, Math.max(0, header.indexOfChild(actionBtn)));
@@ -277,6 +279,18 @@ public abstract class BaseListActivity extends AppCompatActivity {
     protected int emptySubRes = 0;
     private FrameLayout emptySlot;
 
+    /** v1.4.37-beta8 (P3) — THE MOTION CHOKE POINT: every internal open
+     *  from this screen carries the global Animation-speed tier (Off snaps
+     *  0/0, Fast/Slow override the pair, Normal rides the theme's 380ms
+     *  XMLs — util/Motion). Covers every BaseListActivity screen (history,
+     *  bookmarks, deep settings items, filter lists, downloads, offline
+     *  pages, the authenticator). */
+    @Override
+    public void startActivity(android.content.Intent intent) {
+        super.startActivity(intent);
+        com.bolt.browser.util.Motion.applyActivityOpen(this);
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         Fx.theme(this);
@@ -286,23 +300,91 @@ public abstract class BaseListActivity extends AppCompatActivity {
         rv = findViewById(R.id.rv_g);
         emptyView = findViewById(R.id.tv_g_empty);
         actionBtn = findViewById(R.id.btn_g_action);
-        rv.setLayoutManager(new LinearLayoutManager(this));
+        if (rowsAsCards()) {
+            androidx.recyclerview.widget.GridLayoutManager gm =
+                    new androidx.recyclerview.widget.GridLayoutManager(this, 2);
+            gm.setSpanSizeLookup(new androidx.recyclerview.widget
+                    .GridLayoutManager.SpanSizeLookup() {
+                @Override public int getSpanSize(int position) {
+                    try {
+                        Object o = items.get(position);
+                        return (o instanceof String) ? 2 : 1;   // headers span both
+                    } catch (Throwable t) {
+                        return 1;
+                    }
+                }
+            });
+            rv.setLayoutManager(gm);
+        } else {
+            rv.setLayoutManager(new LinearLayoutManager(this));
+        }
         rv.setAdapter(adapter);
-        // v1.3.34: the gap between card rows (cards are separate surfaces —
-        // LibreTube/Google settings grouping, no dividers)
+        // v1.4.37-beta6 (WIP 7 P4) — THE GROUPED-INSET GEOMETRY: rows in
+        // the SAME section touch (the stroke pair overlaps by 1px = ONE
+        // internal hairline); a GROUP-FIRST row opens a fresh card with
+        // the item gap above it (the section label carries the 20dp
+        // section gap). The 2-column tile grid retired.
+        // v1.4.37-beta17 (P2) — THE ONE-RHYTHM LIST LAW (the maintainer's
+        // ask: "make the line spaces between the lists a bit more
+        // consistent in the deep settings"). THE CORPSE: a section label
+        // fell through the decoration's else-branch and received the
+        // IN-GROUP -1px offset — the label's only separation from the
+        // previous list was its own 18dp XML padding, while the row
+        // below it opened at 16dp: the inter-list air (~17dp) read
+        // nearly HALF the zen screens' 68dp for the same visual event,
+        // and inconsistent WITHIN one screen (17 above a label vs 16
+        // to its first row vs 0 between touching rows). THE LAW — one
+        // rhythm everywhere, the air owned by the decoration:
+        //   - a LABEL carries GAP_SECTION (38dp) above it — the inter-list
+        //     air, the same number the zen screens ride;
+        //   - the first row under a label opens at GAP_ITEM (16dp) — the
+        //     same air as between separate cards;
+        //   - rows inside one list keep touching (the internal hairline).
         rv.addItemDecoration(new RecyclerView.ItemDecoration() {
             @Override
             public void getItemOffsets(@NonNull android.graphics.Rect outRect,
                     @NonNull View view, @NonNull RecyclerView parent,
                     @NonNull RecyclerView.State state) {
-                // v1.3.40: gap 4→6dp — the density pass overshot into the
-                // "everything feels cramped" field report; one notch back.
-                int gap = Fx.dp(BaseListActivity.this, 6);
                 int pos = parent.getChildAdapterPosition(view);
-                outRect.top = pos == 0 ? 0 : gap;
+                outRect.top = 0;
+                outRect.left = 0;
+                outRect.right = 0;
+                if (pos < 0) return;
+                if (pos == 0) {
+                    // a screen-top cushion for a leading label (the pure-text
+                    // label no longer carries its own padding)
+                    try {
+                        if (items.get(0) instanceof String) outRect.top =
+                                Fx.dp(BaseListActivity.this, 12);
+                    } catch (Throwable t) { }
+                    return;
+                }
+                try {
+                    Object cur = items.get(pos);
+                    if (cur instanceof String) {
+                        // the label opens a new list: the full inter-list
+                        // air above it (was the -1px in-group corpse)
+                        outRect.top = Fx.dp(BaseListActivity.this,
+                                com.bolt.browser.util.ZenTokens.GAP_SECTION_DP);
+                        return;
+                    }
+                    Object prev = items.get(pos - 1);
+                    if (prev instanceof String) {
+                        // the row opens a group: the item-gap law
+                        outRect.top = Fx.dp(BaseListActivity.this,
+                                com.bolt.browser.util.ZenTokens.GAP_ITEM_DP);
+                    } else {
+                        // inside a group: rows touch, strokes overlap by 1px
+                        outRect.top = -Math.max(1, Fx.dp(BaseListActivity.this, 1));
+                    }
+                } catch (Throwable t) { }
             }
         });
-        findViewById(R.id.btn_g_back).setOnClickListener(v -> finish());
+        // v1.4.37-beta8 (P3): the Motion tier owns the close transition
+        findViewById(R.id.btn_g_back).setOnClickListener(v -> {
+            com.bolt.browser.util.Motion.applyActivityClose(this);
+            finish();
+        });
         // v1.3.35 — the modern empty state (icon medallion + title + sub)
         // replaces the lone gray "empty" line; the old TextView stays hidden.
         // emptySlot is a stable container so rebuilds on refresh are trivial.
@@ -326,6 +408,22 @@ public abstract class BaseListActivity extends AppCompatActivity {
 
     protected abstract String title();
     protected abstract void build();
+
+    /** v1.4.37-beta18 (P2) — THE SETTINGS-FONT LAW's scope switch: true on
+     *  a SETTINGS screen (its rows ride the user's browser-settings font
+     *  boost — the deep tree, its sub-screens, the filter lists, the
+     *  scripts and the vault's list screens); false on a CONTENT list
+     *  (bookmarks, history, downloads, saved pages — their rows keep the
+     *  canonical 15/13sp anatomy whatever the settings font says). */
+    protected boolean settingsFontTree() { return false; }
+
+    /** v1.4.37-beta4 (P6) — THE CARD GRID MODE. v1.4.37-beta6 (WIP 7 P4):
+     *  RETIRED — the Zen round renders ONE column of GROUPED INSET CARDS
+     *  (16dp rounded containers, internal 1px hairlines, full clear
+     *  titles — the "cramped Opera-style tiles" the spec eliminates).
+     *  The method stays (subclass overrides now return false) so the
+     *  render path keeps its single shape. */
+    protected boolean rowsAsCards() { return false; }
 
     protected void setRows(List<Row> list) {
         fullRows = new ArrayList<>(list);   // v1.4.14: the unfiltered model; the RENDER is the search-filtered view
@@ -403,7 +501,10 @@ public abstract class BaseListActivity extends AppCompatActivity {
         public H onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
             int lay = viewType == TYPE_SECTION
                     ? R.layout.item_section_label : R.layout.item_list_row;
-            View v = LayoutInflater.from(parent.getContext())
+            View v;
+            // v1.4.37-beta6 (WIP 7 P4): item_card_row (the Opera-style tile)
+            // RETIRED — every row is the shared zen row (item_list_row)
+            v = LayoutInflater.from(parent.getContext())
                     .inflate(lay, parent, false);
             if (viewType == TYPE_ROW) {
                 // v1.3.35: per-skin corner radius (Mono sharp, Origins round)
@@ -416,6 +517,22 @@ public abstract class BaseListActivity extends AppCompatActivity {
         @Override
         public void onBindViewHolder(@NonNull H h, int pos) {
             Object o = items.get(pos);
+            // v1.4.37-beta18 (P2) — THE HALF-POINT LAW: a settings screen's
+            // rows + section labels ride the user's browser-settings font
+            // offset (default +0.5sp over the old 15/13/14sp XML anatomy —
+            // the maintainer's half-point ask; Appearance → Fonts tunes it
+            // separately from the site-settings sheet's own offset)
+            float boost = 0f;
+            if (settingsFontTree()) {
+                try { boost = prefs.fontBoostBrowser() / 10f; } catch (Throwable ignored) {}
+            }
+            if (boost != 0f) {
+                try {
+                    h.title.setTextSize(15f + boost);
+                    h.sub.setTextSize(13f + boost);
+                    h.section.setTextSize(14f + boost);
+                } catch (Throwable ignored) {}
+            }
             if (o instanceof String) {
                 h.section.setText((String) o);
                 return;
@@ -432,12 +549,49 @@ public abstract class BaseListActivity extends AppCompatActivity {
             } else {
                 h.icon.setVisibility(View.INVISIBLE);
             }
+            // v1.4.37-beta6 (WIP 7 P4) — THE ZEN GROUPED-INSET CARD: every
+            // row paints the group's card — the 16dp surface fill + the 1px
+            // hairline, corners rounded only at the group's outer edges
+            // (first: top; last: bottom); touching rows inside a group
+            // overlap their strokes by 1px = ONE internal hairline.
+            boolean first = pos == 0 || items.get(pos - 1) instanceof String;
+            boolean last = pos == items.size() - 1 || items.get(pos + 1) instanceof String;
+            try {
+                float zr = Fx.dp(BaseListActivity.this,
+                        com.bolt.browser.util.ZenTokens.RADIUS_CARD_DP);
+                android.graphics.drawable.GradientDrawable zg =
+                        new android.graphics.drawable.GradientDrawable();
+                zg.setColor(Fx.surface(BaseListActivity.this));
+                zg.setCornerRadii(new float[]{first ? zr : 0, first ? zr : 0,
+                        first ? zr : 0, first ? zr : 0,
+                        last ? zr : 0, last ? zr : 0,
+                        last ? zr : 0, last ? zr : 0});
+                zg.setStroke(Math.max(1, Fx.dp(BaseListActivity.this, 1)),
+                        Fx.outline(BaseListActivity.this));
+                h.itemView.setBackground(zg);
+                h.itemView.setElevation(0f);   // the 0dp law — hairlines only
+            } catch (Throwable ignored) { }
+            // v1.4.37-beta6 (WIP 7 P4) — THE FULL-TITLE LAW: TileTitles'
+            // abbreviations retired; a setting's name is its full clear
+            // self (the concise 1-line description rides r.sub).
             h.title.setText(r.title == null ? "" : r.title);
-            // v1.3.39: long-press → the explainer popup
-            if (r.hint != null) {
-                com.bolt.browser.util.MenuCards.explainRow(h.itemView,
-                        BaseListActivity.this, r.title, r.hint);
+            // v1.4.37-beta11 (P4) — THE DESTRUCTIVE FAMILY: the danger row
+            // paints its icon + title the muted red (0xFFEF4444 — the zen
+            // action sheet's own destructive colour); a recycled row never
+            // keeps the red (the color is set per bind).
+            h.title.setTextColor(r.danger ? 0xFFEF4444
+                    : Fx.txt(BaseListActivity.this));
+            if (r.danger && r.icon != 0) {
+                try { h.icon.setColorFilter(0xFFEF4444); } catch (Throwable ignored) {}
             }
+            // v1.3.39: long-press → the explainer popup
+            // v1.4.37-beta21 (P4, serial audit) — THE HINT SURVIVES: the old
+            // shape installed explainRow's listener here and the generic
+            // long-click fallback below immediately OVERWROTE it — the
+            // "every button explains itself" hint could never fire (a
+            // long-press just opened the row). The one listener below owns
+            // all three tiers now: longClick, the hint toast, the click
+            // fallback.
             if (r.sub != null) {
                 h.sub.setText(r.sub);
                 h.sub.setVisibility(View.VISIBLE);
@@ -465,12 +619,20 @@ public abstract class BaseListActivity extends AppCompatActivity {
             }
             h.itemView.setOnLongClickListener(v -> {
                 if (r.longClick != null) return r.longClick.onLongClick(v);
+                if (r.hint != null) {
+                    // the explainer toast, inline (explainRow would re-set
+                    // this very listener)
+                    try { com.bolt.browser.util.Ui.tap(v); } catch (Throwable ignored) {}
+                    try { com.bolt.browser.util.Fx.toast(BaseListActivity.this,
+                            r.title + " — " + r.hint); } catch (Throwable ignored) {}
+                    return true;
+                }
                 if (r.click != null) { r.click.onClick(v); return true; }
                 return false;
             });
-            // light skins get a whisper of elevation on the row cards
-            h.itemView.setElevation(Ui.wantShadows(BaseListActivity.this)
-                    ? Fx.dp(BaseListActivity.this, 1) : 0);
+            // v1.4.37-beta6 (WIP 7 P4): the 1dp elevation whisper retired —
+            // hairlines separate surfaces, never shadows (the 0dp law)
+            h.itemView.setElevation(0f);
         }
 
         private void addChevron(H h) {

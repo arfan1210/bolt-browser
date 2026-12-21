@@ -1,9 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- v1.3.36 — modern activity transitions (the LibreTube slide): a new
      screen slides in from the right edge while the one behind eases a
-     little way left. Going back mirrors it exactly. -->
+     little way left. Going back mirrors it exactly.
+     v1.4.37-beta8 (P3) — THE LONGER BASELINE: 260ms -> 380ms (the old
+     flick was too brief to perceive — Gemini's round §3). This is the
+     NORMAL tier; util/Motion routes Fast/Slow through the *_fast /
+     *_slow pairs and Off through the 0/0 snap. -->
 <set xmlns:android="http://schemas.android.com/apk/res/android"
     android:interpolator="@android:interpolator/decelerate_quint">
     <translate android:fromXDelta="100%" android:toXDelta="0"
-        android:duration="260"/>
+        android:duration="380"/>
 </set>

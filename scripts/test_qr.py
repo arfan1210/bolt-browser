@@ -137,6 +137,10 @@ with open(os.path.join(WORK, "QrRunner.java"), "w") as f:
 
 r = subprocess.run(["javac", "-cp", JAR, "-d", WORK,
                     os.path.join(SRC, "QrCore.java"),
+                    # v1.4.37-beta4 (2026-12-02, dated re-point): QrCore's
+                    # live miss-plan grew the PURE MissPlanBudget (P8) —
+                    # the gate-compiled set rides it too.
+                    os.path.join(SRC, "MissPlanBudget.java"),
                     os.path.join(WORK, "QrRunner.java")],
                    capture_output=True, text=True)
 if r.returncode != 0:

@@ -176,7 +176,7 @@ object BoltAi {
         val title = TextView(a)
         title.text = "\u26A1 Bolt AI"
         title.textSize = 17f
-        title.typeface = Typeface.DEFAULT_BOLD
+        title.typeface = com.bolt.browser.util.Ui.bold()
         title.setTextColor(Fx.txt(a))
         head.addView(title, LinearLayout.LayoutParams(0,
             ViewGroup.LayoutParams.WRAP_CONTENT, 1f))

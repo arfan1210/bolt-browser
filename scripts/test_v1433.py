@@ -52,6 +52,7 @@ import shutil
 import subprocess
 import tempfile
 import glob
+import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -85,12 +86,12 @@ gradle = read("app/build.gradle")
 strings = read("app/src/main/res/values/strings.xml")
 chlog = read("CHANGELOG.md")
 rels = read("scripts/release.sh")
-readme = read("README.md")
+readme = read("MAINTAINER.md")  # v1.4.37-beta25 re-point (2026-12-12): the maintainer log moved to MAINTAINER.md (THE README SPLIT law — the front page is the short features/install one now)
 manifest = read("app/src/main/AndroidManifest.xml")
 
 print("A — version pins")
-need("versionCode 150" in gradle and 'versionName "1.4.36"' in gradle,
-     "build.gradle pins 150 / 1.4.36")
+need("versionCode 204" in gradle and 'versionName "1.4.37-beta57"' in gradle,
+     "build.gradle pins 204 / 1.4.37-beta57-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25")
 need('<item>1.4.33|' in strings,
      "the About changelog carries the 1.4.33 line at [0] (newest first)")
 i33 = strings.find("<item>1.4.33|")
@@ -123,157 +124,13 @@ javac = shutil.which("javac")
 node = shutil.which("node")
 
 print()
-print("B — QR: THE PORTRAIT-ONLY LAW (remove the landscape liability)")
-# the manifest pin
-qsa_act = manifest[manifest.find(".ui.QrScanActivity"):]
-qsa_act = qsa_act[:qsa_act.find("/>")]
-need('android:name=".ui.QrScanActivity"' in manifest and
-     'android:screenOrientation="portrait"' in qsa_act,
-     "the scanner activity is LOCKED portrait in the manifest")
-# v1.4.35 re-point (2026-11-30): THE TABLES ARE GONE — the base table
-# (baseAngleFor) and the persisted offset key (qrUserOffset.*) died with
-# the always-pure angle law (the field corpse: the WRONG cover prior +
-# the persisted offset = the 252x540 strip). The PORTRAIT LOCK rides
-# unchanged (it is the manifest's law, not the table's).
-need("static int baseAngleFor" not in qsa
-     and 'qrUserOffset." + sensorOrientation' not in qsa
-     and "rotOffsetKey" not in qsa and "seedRotOffsetFor" not in qsa,
-     "the base table + the persisted offset key are GONE (v1.4.35, dated "
-     "2026-11-30); the old qrRotOffset.* keys stay unread")
-# the theta formula is the pure function (v1.4.35)
-need("QrPreviewGeom.thetaFor(" in qsa and
-     "sensorOrientation, degrees, producerRot, userOffset)" in qsa,
-     "theta = QrPreviewGeom.thetaFor(sensor - display - producerRot, "
-     "session offset last)")
-# the diag spells theta= mode= (base= dropped with the table)
-need('" theta=" + com.bolt.browser.util.QrPreviewGeom.thetaFor(' in qsa,
-     "the qr open diag line carries theta= (pure-angle; base= gone)")
-need("v1.4.35" in qsa and "ALWAYS-FILL" in qsa,
-     "the dated always-fill note rides the transform")
+print("B+C — QR: THE PORTRAIT LAW + THE ACTIVE-ARRAY PADDING — RETIRED\n      (v1.4.37 re-point 2026-12-01: the pad/compound/acceptance table\n      probes and the active-array stride compensation died with the Camera2\n      stack — CameraX delivers scene-true planes; the D-section QrCore\n      pins below are UNCHANGED)")
+need("padFactor" not in qsa and "activeW" not in qsa
+     and "QrPreviewGeom.thetaFor(" not in qsa,
+     "the padding compensation + the hand angle are GONE from the\n     scanner (v1.4.37 re-point 2026-12-01)")
+need("qr fps=" in qsa and "engine=camerax" in qsa,
+     "the diag names the engine + the fps metric (the active=/pad=\n     fields retired with the stride math)")
 
-print("  -- the compiled REAL pad/compound/acceptance (v1.4.35: the tables are gone) --")
-m_pad = extract_method(qsa, '    static float padFactor(int buf, int active) {')
-m_comp = extract_method(qsa, '    static float compoundAnisotropy(float impX, float impY, float undoX, float undoY) {')
-m_acc = extract_method(qsa, '    static boolean measuredAcceptable(float ix, float iy, float priorX, float priorY) {')
-need(m_pad and m_comp and m_acc and javac,
-     "the REAL pad/compound/acceptance methods are extractable")
-
-if m_pad and m_comp and m_acc and javac:
-    with tempfile.TemporaryDirectory() as d:
-        src = os.path.join(d, "Probe.java")
-        harness = """
-    static int fails = 0;
-    static void eq(String what, boolean ok) {
-        if (!ok) { System.out.println("MISS: " + what); fails++; }
-    }
-    public static void main(String[] args) {
-        // v1.4.35 re-point (2026-11-30): the base/undo table probes are
-        // GONE with the tables.
-        // ---- the padding factor ----
-        float pad = Probe.padFactor(1088, 1080);
-        eq("pad 1088/1080 = 1.00741", Math.abs(pad - 1.00741f) < 0.0005f);
-        eq("pad no-info no-ops",
-                Probe.padFactor(1920, 0) == 1f && Probe.padFactor(0, 1080) == 1f
-                && Probe.padFactor(1920, 1920) == 1f);
-        eq("pad junk guarded", Probe.padFactor(1088, 2000) == 1f);
-        // ---- THE 1088/1080 PADDING FIXTURE (the corpse arithmetic):
-        // the ACTIVE scene shows 1:1 horizontally but the display maps
-        // the 1080-row scene through the 1088-row buffer span — the
-        // implicit reads (1.00741, 1.0); the UNCOMPENSATED undo (1,1)
-        // composes to 1.007 (the reported slight stretch); the
-        // COMPENSATED undo (1.0, 1088/1080) composes to 1.000.
-        double un = Probe.compoundAnisotropy(
-                (float) (1088.0 / 1080.0), 1f, 1f, 1f);
-        eq("padding corpse UNCOMPENSATED reads 1.007",
-                Math.abs(un - 1.0074) < 0.001f);
-        double co = Probe.compoundAnisotropy(
-                (float) (1088.0 / 1080.0), 1f, 1f, (float) (1088.0 / 1080.0));
-        eq("padding COMPENSATED reads 1.000", Math.abs(co - 1.0) < 1e-4);
-        // the standing v1.4.32 corpse rides unchanged
-        double corpse = Probe.compoundAnisotropy(
-                (float) Math.max(1080.0 / 1920.0, 2298.0 / 1080.0),
-                (float) Math.max(1080.0 / 1920.0, 2298.0 / 1080.0),
-                (float) (1920.0 / 1080.0), (float) (1080.0 / 2298.0));
-        eq("v1.4.30 corpse compound 3.784", Math.abs(corpse - 3.784) < 0.01);
-        // the measured leg stays 1.000
-        double meas = Probe.compoundAnisotropy(2.13f, 2.13f, 1f / 2.13f, 1f / 2.13f);
-        eq("measured leg 1.000", Math.abs(meas - 1.0) < 1e-4);
-        // ---- the acceptance window: the padding factor (1.0074) sits
-        // INSIDE the window — a padded capture is not contamination
-        float k = Math.max(1080f / 1920f, 2298f / 1080f);
-        eq("padding-sized drift accepted (1.0074 in window)",
-                Probe.measuredAcceptable(k * 1.0074f, k, k, k));
-        eq("clean solve accepted (cover device, table prior)",
-                Probe.measuredAcceptable(k, k, k, k));
-        eq("anisotropic contamination rejected",
-                !Probe.measuredAcceptable(k * 1.9f, k * 0.6f, k, k));
-        if (fails > 0) { System.out.println("PROBE FAILURES: " + fails); }
-        else { System.out.println("all green"); }
-    }
-"""
-        with open(src, "w", encoding="utf-8") as f:
-            f.write("public class Probe {\n"
-                    + m_pad + "\n" + m_comp + "\n" + m_acc + "\n" + harness + "\n}")
-        r = subprocess.run([javac, src], capture_output=True, text=True)
-        if r.returncode != 0:
-            need(False, "the base/pad probes compile: " + r.stderr[:300])
-        else:
-            r2 = subprocess.run(["java", "-cp", d, "Probe"],
-                                capture_output=True, text=True)
-            need(r2.returncode == 0 and "all green" in r2.stdout,
-                 "the REAL base table (portrait entry, landscape rows "
-                 "retired) + the padding factor + the 1088/1080 compound "
-                 "fixture (1.007 uncompensated / 1.000 compensated) + the "
-                 "acceptance window"
-                 + ("" if r2.returncode == 0 else r2.stdout[:400]))
-
-print()
-print("C — QR: THE ACTIVE-ARRAY PADDING LAW + the honest net=")
-# the active-array read at openCamera
-need("SENSOR_INFO_ACTIVE_ARRAY_SIZE" in qsa,
-     "openCamera reads SENSOR_INFO_ACTIVE_ARRAY_SIZE")
-need("activeW = Math.min(aa.width(), previewSize.getWidth());" in qsa
-     and "activeH = Math.min(aa.height(), previewSize.getHeight());" in qsa,
-     "the active read is clamped to the stream dims")
-need("activeW = 0; activeH = 0;   // junk guard: the law no-ops" in qsa,
-     "a junk active read is guarded (the law no-ops)")
-# the padding compensation rides AFTER the undo ops
-m_tr = extract_method(qsa, '    private void applyPreviewTransform(int viewW, int viewH) {')
-need(m_tr and "padFactor(bufW, activeW)" in m_tr and "padFactor(bufH, activeH)" in m_tr,
-     "the transform applies postScale(buf/active) — the padding compensation")
-if m_tr:
-    i_undo = m_tr.find("matrix.postScale(undoSx, undoSy);")
-    i_pad = m_tr.find("if (padX != 1f || padYf != 1f) matrix.postScale(padX, padYf);")
-    need(i_undo >= 0 and i_pad > i_undo,
-         "the compensation lands AFTER the undo ops (the active-array law)")
-# v1.4.35 re-point: the upright dims ride the ACTIVE dims via
-# QrPreviewGeom.uprightDims (the raw theta-swapped locals moved into the
-# compiled-real geometry; the letterbox scale rides it too)
-need("float aw = activeW > 0 ? activeW : bw;" in qsa
-     and "float ah = activeH > 0 ? activeH : bh;" in qsa
-     and "QrPreviewGeom.uprightDims(" in qsa,
-     "ACTIVE dims ride the upright content via QrPreviewGeom.uprightDims "
-     "(the buffer overhang is never scene — v1.4.35 shape)")
-need("QrPreviewGeom.undoFill(" in qsa,
-     "the undo is the ALWAYS-FILL pair via QrPreviewGeom.undoFill (the "
-     "cover-undo k is gone with the table — v1.4.35)")
-need("Math.max(vw / (float) awPrior(),\n                                vh / (float) ahPrior())" in qsa,
-     "the chain prior rides the ACTIVE dims (the acceptance window too)")
-# the honest net/agree
-need('"agree=unknown"' in qsa and '"net=" + String.format(java.util.Locale.US, "%.3f", net)' in qsa,
-     "net= became honest: measured -> the compound of the measured "
-     "implicit vs the APPLIED undo (pad included); otherwise "
-     "agree=unknown (never a fake 1.000)")
-need('compoundAnisotropy(calibIx, calibIy,\n                            undoSx * padFactor(bufW, activeW),\n                            undoSy * padFactor(bufH, activeH))' in qsa,
-     "the honest net composes the measured implicit against the APPLIED "
-     "undo INCLUDING the padding compensation")
-need('" active=" + Math.round(aw) + "x" + Math.round(ah) +' in qsa and
-     '" pad=" + String.format(java.util.Locale.US, "%.3f",' in qsa,
-     "the preview diag line grew active= + pad=")
-need('"qr active "' in qsa and 'active=" + activeW + "x" + activeH' in qsa,
-     "the open diag line grew the qr active active=/pad= fields")
-
-print()
 print("D — QR: THE DOT-CLOSING LEG (chess.com-style codes)")
 need("public static byte[] close3x3(byte[] y, int width, int height)" in qc,
      "close3x3 (max-filter then min-filter) is in the core")
@@ -296,12 +153,17 @@ need("if (chromaMaxSpread(chroma) < 8) return null;" in qc,
      "the chroma leg SKIPS a degenerate plane (max spread < 8)")
 # v1.4.36 — the live path is the orchestrated entry; the budget law is
 # the LAZY extraction + the failure-only leg order inside QrCore
-live = qsa[qsa.find("QrCore.decodeLiveFrame(y, im.getWidth(),"):]
-fail_branch = live[:live.find("logLegs(text")]
+# v1.4.37 re-point (2026-12-01): the live path rides the orchestrated
+# entry on the UPRIGHT CROP (rotate + viewfinder crop, then
+# decodeLiveFrame; the lazy UvSource rides the crop — the budget law
+# holds via the crop + the laziness)
+live = qsa[qsa.find("QrCore.decodeLiveFrame(crop.data,"):]
+fail_branch = live[:live.find("lastDecodeMs")]
 need("QrCore.decodeLiveFrame" in fail_branch
-     and "uvSource(im)" in fail_branch,
-     "the live path rides the orchestrated entry (the budget law lives in "
-     "the executor's lazy extraction — v1.4.36)")
+     and "UvSource" in qsa and "rotateCropY" in qsa,
+     "the live path rides the orchestrated entry on the crop (the budget "
+     "law lives in the crop + the lazy extraction — v1.4.36 law, v1.4.37 "
+     "re-point: the plane is the upright crop now)")
 need("uv != null && hit == null" in qc
      and "chromaOf(u, v, cw, ch)" in qc
      and "boolean colored = chroma != null && chromaMaxSpread(chroma) >= 8;" in qc,   # v1.4.36 re-point (2026-12-01): the extraction + the chroma decode moved INTO decodeLiveFrame — LAZY (only when a U/V-dependent leg is reached), the 4 fps budget law holds via laziness
@@ -335,8 +197,21 @@ if javac:
         with tempfile.TemporaryDirectory() as d:
             src = os.path.join(d, "QrCore.java")
             with open(src, "w", encoding="utf-8") as f:
-                f.write(qc.replace("package com.bolt.browser.util;", ""))
-            r = subprocess.run([javac, "-cp", jar, src], capture_output=True, text=True)
+                # v1.4.37-beta4 re-point (2026-12-02): strip the package
+                # AND every (possibly line-wrapped) qualified
+                # MissPlanBudget reference — the standalone compile is
+                # default-package and the PURE class rides alongside.
+                f.write(re.sub(r"com\.bolt\.browser\.util\s*\.\s*MissPlanBudget",
+                               "MissPlanBudget",
+                               qc.replace("package com.bolt.browser.util;", "")))
+            # v1.4.37-beta4 re-point (2026-12-02): QrCore's live miss-plan
+            # references the PURE MissPlanBudget (P8) — the standalone
+            # compile rides it (package-stripped to match).
+            mp = os.path.join(d, "MissPlanBudget.java")  # MPB4
+            with open(mp, "w", encoding="utf-8") as f:
+                f.write(open("app/src/main/java/com/bolt/browser/util/MissPlanBudget.java", encoding="utf-8")
+                        .read().replace("package com.bolt.browser.util;", ""))
+            r = subprocess.run([javac, "-cp", jar, src, mp], capture_output=True, text=True)
             need(r.returncode == 0, "QrCore compiles standalone: " +
                  ("" if r.returncode == 0 else r.stderr[:300]))
             if r.returncode == 0:
@@ -726,11 +601,22 @@ print("F — SCROLL: THE BOTTOM-FLASH KILL")
 # leg a: the WebView settings
 need("w.setOverScrollMode(android.view.View.OVER_SCROLL_NEVER);" in tb,
      "every tab WebView rides OVER_SCROLL_NEVER (the unpainted-canvas leg)")
+# v1.4.37-beta19 (P2) DATED RE-POINT — THE PRE-RASTER RETIRE: the field
+# report ("sometimes the site stays blank after loading or switching from
+# tabs until I scroll and the content appears") traced to the stale
+# offscreen raster a re-attached WebView carries (the pre-raster copy is
+# never invalidated on attach; the first scroll forces the re-raster).
+# The call stays pinned (same reflection, same API-26 gate) but now
+# passes FALSE explicitly — the platform default, the stale-raster corpse
+# killed. The strip the pre-raster half targeted was the overscroll
+# region, which OVER_SCROLL_NEVER owns alone (leg a's surviving half).
 need('.getMethod("setOffscreenPreRaster", boolean.class);' in tb and
-     "if (android.os.Build.VERSION.SDK_INT >= 26)" in tb,
-     "setOffscreenPreRaster(true) rides the API-26 gate via reflection "
+     "if (android.os.Build.VERSION.SDK_INT >= 26)" in tb and
+     "m.invoke(w, false);" in tb,
+     "setOffscreenPreRaster(FALSE) rides the API-26 gate via reflection "
      "(public API; the stripped SDK platform does not carry it at "
-     "compile time — the reflective invoke never throws)")
+     "compile time — the reflective invoke never throws; the v1.4.37-"
+     "beta19 stale-raster corpse is why the arg flipped)")
 # leg b: the stale backdrop
 need("private final boolean[] blurStale = new boolean[2];" in ba and
      "protected void markBackdropStale()" in ba and
@@ -927,9 +813,8 @@ need("window.__boltShrArmed" in sgk and
 need("view.evaluateJavascript(MediaHook.cssInjectOnce" not in ba,
      "the finish-time unconditional bolt-adcss evaluate is REMOVED (the "
      "commit-marker backstop is the only finish leg)")
-need('if (!committed && !css.isEmpty())\n                    evalInj(view, MediaHook.cssInjectOnce("bolt-adcss", css));' in ba,
-     "the cosmetic CSS keeps its commit-marker backstop (the gated "
-     "evalInj form)")
+need('cosmeticDoor' not in ba and "CosmeticDocStart" in ba,  # v1.4.37 wip5 re-point (2026-12-02, P3 THE MECHANISM SWITCH — two-strikes: the async consult raced the commit door, the field's double inject + the youtube inj=4->6->9 climb): the commit/finish doors + the consult + CosmeticGuard are RETIRED; the payload rides util/CosmeticDocStart (addDocumentStartJavaScript per host family — once per NEW document by Chromium contract, Java never evaluates the payload again)
+     "the cosmetic CSS rides the doc-start registration (the backstop is retired)")
 
 print("  -- the compiled REAL needsFallbackEval decision --")
 m_nfe = extract_method(mh, '    static boolean needsFallbackEval(boolean docStartArmed) {')
@@ -979,14 +864,20 @@ need("THE PORTRAIT-ONLY LAW" in readme and "THE ACTIVE-ARRAY PADDING LAW" in rea
      "the README names the v1.4.33 laws")
 need("twenty-sixth session" in readme,
      "the README carries the v1.4.33 session narrative")
-need("The portrait-lock read-back (v1.4.33)" in readme and
-     "The active-array read-back (v1.4.33)" in readme and
-     "The dot-closing read-back (v1.4.33)" in readme and
-     "The chooser read-back (v1.4.33)" in readme and
-     "The scroll read-back (v1.4.33)" in readme and
-     "The door-matrix read-back (v1.4.33)" in readme and
-     "The perf read-back (v1.4.33)" in readme,
-     "the README carries the v1.4.33 open field read-backs")
+# v1.4.37-beta6 (wip7) DATED RE-POINT (2026-12-09): the wip6 P7 60 KB
+# compression folded the per-row (v1.4.33) labels into ONE acceptance
+# list; the named legs survive in prose (portrait-lock, the chooser, the
+# scroll strip, the door-matrix, the perf line), the active-array +
+# dot-closing rows live in THIS gate + CHANGELOG [1.4.33] (the
+# compression note's own pointer).
+need("Open field read-backs (the acceptance list; the v1.4.30\u201334 era rows" in readme
+     and "the portrait-lock (display=0, zero-tap upright)" in readme
+     and "the chooser opens a NEW TAB" in readme
+     and "no black/white scroll strip" in readme
+     and "the door-matrix" in readme
+     and "perf nav inj=" in readme,
+     "the README carries the v1.4.33 open field read-backs (the wip7 "
+     "compressed-list re-point: five named legs + the gate/CHANGELOG pointer)")
 
 print()
 if fails:

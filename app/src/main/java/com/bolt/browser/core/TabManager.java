@@ -17,6 +17,21 @@ import java.util.List;
 public class TabManager {
     public static boolean INCOGNITO = false; // set per process
 
+    /**
+     * v1.4.37-beta15 (P7) — THE TABS-BOARD ENTRANCE FLAG (the maintainer's
+     * field report: "the new tab animation only shows when opening new tab
+     * using shortcut, not with the new tab button in tabs"): the tab
+     * board's own new-tab doors (the dock's + pill, the card menu's New
+     * tab row, the group sheet's New tab in group) create the tab and
+     * finish() straight back to the browser — the tab exists, but no door
+     * ever fired the entrance. The doors set this flag on the SHARED
+     * per-process instance; BrowserActivity.onResume consumes it and plays
+     * the same NEW_TAB bolt the shortcut owns. Volatile: set on the board's
+     * UI thread, read+cleared on the browser's (same thread in practice —
+     * the guard is belt only).
+     */
+    public volatile boolean pendingNewTabFx = false;
+
     private static TabManager instance;
     // v1.4.9 — THE THREAD LAW: this list is MUTATED on the UI thread
     // (open/close/drag) and READ from service threads (MediaControlService:
@@ -56,11 +71,14 @@ public class TabManager {
 
     /** Immediate save — cancels any pending debounce and writes now. Call from
      *  activity onStop(): the process may be killed at any moment after the app
-     *  leaves the foreground, and this is the last guaranteed hook. */
+     *  leaves the foreground, and this is the last guaranteed hook.
+     *  v1.4.37-beta17 (P5): the SYNC path — the write happens on the calling
+     *  thread before this returns (the backgrounding process cannot die
+     *  between the post and the write). */
     public void flushSave() {
         if (INCOGNITO) return;
         saveH.removeCallbacks(saveRun);
-        save();
+        save(true);
     }
 
     private TabManager(Context c) {
@@ -68,57 +86,270 @@ public class TabManager {
         prefs = Prefs.get(c);
         long maxTid = 0L;   // v1.4.8: lift the tid sequence past every
         if (!INCOGNITO && prefs.restoreTabs()) {
-            JSONArray a = Fx.readJsonArray(File_(c, "tabs.json"));
-            for (int i = 0; i < a.length(); i++) {   // restored id (Tab.bumpTidSeq)
-                JSONObject o = a.optJSONObject(i);
-                if (o == null) continue;
-                Tab t = new Tab();
-                // v1.4.8: keep the persisted tab id (the anchor keys
-                // reference it); legacy saves without one keep the
-                // constructor's fresh assignment
-                long rtid = o.optLong("tid", 0L);
-                if (rtid > 0) t.tid = rtid;
-                if (t.tid > maxTid) maxTid = t.tid;
-                t.isHome = o.optBoolean("home", true);
-                t.url = o.optString("url", "");
-                t.title = o.optString("title", "");
-                t.groupId = o.optLong("group", 0);
-                // v1.3.31: sort keys ("ca" = created, "lv" = last visited);
-                // legacy saves carry neither and keep 0 (list order breaks ties)
-                t.createdAt = o.optLong("ca", 0L);
-                t.lastVisitedAt = o.optLong("lv", 0L);
-                // v1.3.88 — DOWNLOAD-STRAND HEAL: a tab persisted while
-                // stranded on a download URL (pair serialized by Tab.toJson
-                // exactly then) restores onto the real page it came from —
-                // the rebuilt WebView would otherwise sit on the dead entry
-                // with a single-item history and back would fall out of the
-                // tab to the browser home (the round-2 field report).
-                String dlu = o.optString("dlu", "");
-                String dlf = o.optString("dlf", "");
-                if (!dlu.isEmpty() && !dlf.isEmpty() && dlu.equals(t.url)) {
-                    t.url = dlf;
-                }
-                // v1.4.21 — the cold-start half of BACK-HISTORY SURVIVAL:
-                // the capped saveState blob ("hist") becomes the tab's
-                // restore source when showTab rebuilds its WebView. Absent
-                // (every legacy save) or oversize/fat = null and the tab
-                // keeps today's loadUrl(t.url) behavior.
-                String hb = o.optString("hist", null);
-                if (hb != null && hb.length() <= 131072) t.histBlob = hb;
-                tabs.add(t);
-            }
+            // v1.4.37-beta4 (P7) — THE LAUNCH-LAW RESTORE. THE CORPSE: the
+            // whole tabs.json (73 tabs x up-to-128 KB hist blobs) read +
+            // JSON-parsed + every blob STRING MATERIALIZED on the MAIN
+            // thread at onCreate (perf launch ms=1930). THE SPLIT: the
+            // staged text reads OFF-main from BoltApp.onCreate; the main
+            // pass STREAMS metadata (org.json JsonReader, skipValue per
+            // hist — the ACTIVE tab keeps its synchronous blob so the
+            // first restore never degrades) and the blobs fill LAZILY
+            // off-main (each blob stays a string until restoreHist needs
+            // it — the decode timing is unchanged). The legacy
+            // Fx.readJsonArray path is the fallback for anything the
+            // streaming pass cannot parse.
+            long t0 = android.os.SystemClock.uptimeMillis();
+            int aIdx = -1;
+            String staged = null;
+            boolean fromStaged = false;
             try {
-                String ai = Fx.readText(File_(c, "tabs_active.json"));
-                int aIdx = ai == null ? -1 : Integer.parseInt(ai.trim());
+                try {
+                    warmLatch.await(2000, java.util.concurrent.TimeUnit.MILLISECONDS);
+                } catch (Throwable ignored) {}
+                aIdx = parseActiveIdx(stagedActive);
+                staged = stagedTabs;
+                if (staged != null && staged.length() > 0) {
+                    try {
+                        java.util.List<Tab> parsed =
+                                parseTabsMetadata(new java.io.StringReader(staged), aIdx);
+                        if (!parsed.isEmpty()) {
+                            tabs.addAll(parsed);
+                            fromStaged = true;
+                        }
+                    } catch (Throwable pe) {
+                        tabs.clear();   // the streaming pass failed — the legacy path owns it
+                    }
+                }
+                if (!fromStaged) {
+                    JSONArray a = Fx.readJsonArray(File_(c, "tabs.json"));
+                    for (int i = 0; i < a.length(); i++) {   // restored id (Tab.bumpTidSeq)
+                        JSONObject o = a.optJSONObject(i);
+                        if (o == null) continue;
+                        Tab t = tabFromJson(o, aIdx == i);
+                        if (t.tid > maxTid) maxTid = t.tid;
+                        tabs.add(t);
+                    }
+                } else {
+                    for (Tab t : tabs) if (t.tid > maxTid) maxTid = t.tid;
+                }
                 if (aIdx >= 0 && aIdx < tabs.size()) active = aIdx;
             } catch (Throwable ignored) {}
+            if (!fromStaged) {
+                try {
+                    String ai = Fx.readText(File_(c, "tabs_active.json"));
+                    int aIdx2 = ai == null ? -1 : Integer.parseInt(ai.trim());
+                    if (aIdx2 >= 0 && aIdx2 < tabs.size()) active = aIdx2;
+                } catch (Throwable ignored) {}
+            }
+            restoreMs = android.os.SystemClock.uptimeMillis() - t0;
+            if (fromStaged && staged != null) {
+                // v1.4.37-beta4 (P7) — THE LAZY BLOB FILL (off-main): every
+                // non-active tab's hist string lands in its Tab as the
+                // background pass reaches it; the blob stays a string
+                // until Tab.restoreHist decodes it (the timing unchanged).
+                final String st = staged;
+                final int skipIdx = aIdx;
+                final java.util.List<Tab> tabRefs = new ArrayList<>(tabs);
+                Thread blobThread = new Thread(() -> {
+                    long b0 = android.os.SystemClock.uptimeMillis();
+                    int n = 0;
+                    try {
+                        android.util.JsonReader jr = new android.util.JsonReader(
+                                new java.io.StringReader(st));
+                        jr.beginArray();
+                        int i = 0;
+                        while (jr.hasNext()) {
+                            String hist = null;
+                            jr.beginObject();
+                            while (jr.hasNext()) {
+                                String name = jr.nextName();
+                                if ("hist".equals(name) && i != skipIdx) {
+                                    hist = jr.nextString();
+                                } else {
+                                    jr.skipValue();
+                                }
+                            }
+                            jr.endObject();
+                            if (hist != null && hist.length() <= 131072
+                                    && i < tabRefs.size()) {
+                                Tab t = tabRefs.get(i);
+                                if (t != null && t.histBlob == null) {
+                                    t.histBlob = hist;
+                                    n++;
+                                }
+                            }
+                            i++;
+                        }
+                        jr.endArray();
+                        jr.close();
+                    } catch (Throwable ignored) {}
+                    blobFillMs = android.os.SystemClock.uptimeMillis() - b0;
+                    blobFillN = n;
+                }, "bolt-hist-fill");
+                blobThread.setPriority(Thread.NORM_PRIORITY - 1);
+                blobThread.start();
+            }
         }
         if (tabs.isEmpty()) tabs.add(new Tab());
         if (active < 0) active = tabs.size() - 1;
         if (maxTid > 0) Tab.bumpTidSeq(maxTid);   // v1.4.8: identity continuity
     }
 
-    private java.io.File File_(Context c, String n) {
+    /** v1.4.37-beta4 (P7) — the restore's launch-law numbers (the perf
+     *  launch breakdown diag). */
+    public static volatile long restoreMs = -1;
+    public static volatile long blobFillMs = -1;
+    public static volatile int blobFillN = 0;
+
+    /** one Tab from its legacy JSONObject form (the fallback path's
+     *  row — the streaming parser shares the field semantics). */
+    private static Tab tabFromJson(JSONObject o, boolean isActive) {
+        Tab t = new Tab();
+        // v1.4.8: keep the persisted tab id (the anchor keys reference it);
+        // legacy saves without one keep the constructor's fresh assignment
+        long rtid = o.optLong("tid", 0L);
+        if (rtid > 0) t.tid = rtid;
+        t.isHome = o.optBoolean("home", true);
+        t.url = o.optString("url", "");
+        t.title = o.optString("title", "");
+        t.groupId = o.optLong("group", 0);
+        // v1.3.31: sort keys ("ca" = created, "lv" = last visited);
+        // legacy saves carry neither and keep 0 (list order breaks ties)
+        t.createdAt = o.optLong("ca", 0L);
+        t.lastVisitedAt = o.optLong("lv", 0L);
+        // v1.3.88 — DOWNLOAD-STRAND HEAL (see the streaming parser)
+        String dlu = o.optString("dlu", "");
+        String dlf = o.optString("dlf", "");
+        if (!dlu.isEmpty() && !dlf.isEmpty() && dlu.equals(t.url)) {
+            t.url = dlf;
+        }
+        // v1.4.21 — the cold-start half of BACK-HISTORY SURVIVAL (the
+        // active tab keeps its synchronous blob — the P7 law)
+        String hb = o.optString("hist", null);
+        if (hb != null && hb.length() <= 131072 && isActive) t.histBlob = hb;
+        // v1.4.37-beta2 (P9) — the spawned-child relationship rides
+        // tabs.json (a restored child still knows its opener + spawn)
+        long op = o.optLong("op", 0L);
+        if (op > 0) t.openerTid = op;
+        t.spawnedWithUrl = o.optBoolean("sw", false);
+        // v1.4.37-beta34 (P6) — the container id rides tabs.json (the
+        // profile itself persists in the WebView's data dir)
+        int pid = o.optInt("pid", 0);
+        if (pid > 0) t.profileId = pid;
+        return t;
+    }
+
+    /** v1.4.37-beta4 (P7) — THE STREAMING METADATA PASS: the whole file
+     *  tokenized on the fly; every "hist" value SKIPPED (skipValue scans
+     *  the string without materializing it) except the ACTIVE tab's —
+     *  73 blobs never copy on main. The dl-strand heal + the tid/child
+     *  laws ride unchanged. Throws on any structural surprise (the
+     *  legacy path owns the file then). */
+    private static java.util.List<Tab> parseTabsMetadata(java.io.Reader r,
+            int activeIdx) throws Exception {
+        java.util.List<Tab> out = new ArrayList<>();
+        android.util.JsonReader jr = new android.util.JsonReader(r);
+        jr.setLenient(true);
+        jr.beginArray();
+        int i = 0;
+        while (jr.hasNext()) {
+            Tab t = new Tab();
+            String dlu = "", dlf = "";
+            jr.beginObject();
+            while (jr.hasNext()) {
+                String name = jr.nextName();
+                switch (name) {
+                    case "tid": {
+                        long rtid = jr.nextLong();
+                        if (rtid > 0) t.tid = rtid;
+                        break;
+                    }
+                    case "home": t.isHome = jr.nextBoolean(); break;
+                    case "url": t.url = jr.nextString(); break;
+                    case "title": t.title = jr.nextString(); break;
+                    case "group": t.groupId = jr.nextLong(); break;
+                    case "ca": t.createdAt = jr.nextLong(); break;
+                    case "lv": t.lastVisitedAt = jr.nextLong(); break;
+                    case "dlu": dlu = jr.nextString(); break;
+                    case "dlf": dlf = jr.nextString(); break;
+                    case "hist":
+                        if (i == activeIdx) {
+                            String hb = jr.nextString();
+                            if (hb.length() <= 131072) t.histBlob = hb;
+                        } else {
+                            jr.skipValue();   // the launch law: no blob copies on main
+                        }
+                        break;
+                    case "op": {
+                        long op = jr.nextLong();
+                        if (op > 0) t.openerTid = op;
+                        break;
+                    }
+                    case "sw": t.spawnedWithUrl = jr.nextBoolean(); break;
+                    case "pid": {
+                        // v1.4.37-beta34 (P6) — the container id rides the
+                        // streaming pass too
+                        int p = jr.nextInt();
+                        if (p > 0) t.profileId = p;
+                        break;
+                    }
+                    default: jr.skipValue();
+                }
+            }
+            jr.endObject();
+            if (!dlu.isEmpty() && !dlf.isEmpty() && dlu.equals(t.url)) {
+                t.url = dlf;   // v1.3.88 — the download-strand heal
+            }
+            out.add(t);
+            i++;
+        }
+        jr.endArray();
+        jr.close();
+        return out;
+    }
+
+    private static int parseActiveIdx(String s) {
+        try {
+            if (s == null) return -1;
+            int v = Integer.parseInt(s.trim());
+            return v >= 0 ? v : -1;
+        } catch (Throwable t) {
+            return -1;
+        }
+    }
+
+    // ------------------------------------------------------ v1.4.37-beta4 (P7) the warm staging
+    //
+    // BoltApp.onCreate posts tabs.json's READ on a worker BEFORE the
+    // browser activity exists; by the time the activity's onCreate
+    // reaches TabManager.get() the text is staged and the main thread
+    // only STREAMS metadata. The synchronous fallback (a staging miss)
+    // reads on main but still skips every non-active blob.
+
+    private static volatile String stagedTabs = null;
+    private static volatile String stagedActive = null;
+    private static final java.util.concurrent.CountDownLatch warmLatch =
+            new java.util.concurrent.CountDownLatch(1);
+
+    /** stage tabs.json's TEXT off-main (called from BoltApp.onCreate;
+     *  the constructor awaits the latch briefly). */
+    public static void warmAsync(Context c) {
+        if (INCOGNITO) {
+            warmLatch.countDown();
+            return;
+        }
+        Thread tw = new Thread(() -> {
+            try {
+                stagedActive = Fx.readText(File_(c, "tabs_active.json"));
+                stagedTabs = Fx.readText(File_(c, "tabs.json"));
+            } catch (Throwable ignored) {}
+            warmLatch.countDown();
+        }, "bolt-tabs-warm");
+        tw.setPriority(Thread.NORM_PRIORITY);
+        tw.start();
+    }
+
+    private static java.io.File File_(Context c, String n) {
         return new java.io.File(c.getFilesDir(), n);
     }
 
@@ -156,15 +387,92 @@ public class TabManager {
         return t;
     }
 
+    /**
+     * v1.4.37-beta12 (P5) — THE GROUP-SEEDED HOME TAB (one memory, every
+     * door): a fresh home tab seeded INTO the folder (the id set BEFORE
+     * the save — the one-memory law) and landed right AFTER the folder's
+     * LAST member, made ACTIVE (the v1.4.37-beta10 P4 newTabInGroup law;
+     * the browser-side long-press shortcut rides this now, default ON).
+     */
+    public Tab addTabInGroup(long gid) {
+        Tab n = new Tab();
+        synchronized (tabs) {
+            n.groupId = gid;
+            int insertAt = tabs.size();
+            for (int i = tabs.size() - 1; i >= 0; i--) {
+                if (tabs.get(i).groupId == gid) { insertAt = i + 1; break; }
+            }
+            tabs.add(insertAt, n);
+            active = tabs.indexOf(n);
+        }
+        save();
+        return n;
+    }
+
+    /**
+     * v1.4.37-beta12 (P5) — THE DUPLICATE LAW (one memory, every door):
+     * the quick settings' Duplicate tile AND the switcher's per-card
+     * duplicate BOTH ride this handler. When [joinGroup] is on AND the
+     * source is a folder member, the copy is seeded with the folder id
+     * BEFORE the save and lands right AFTER the folder's LAST member
+     * (the reading-order law); otherwise it lands right beside its
+     * source as a loose tab (the historical behavior). The copy becomes
+     * the ACTIVE tab; the save commits once.
+     */
+    public Tab duplicate(Tab src, boolean joinGroup) {
+        if (src == null) return null;
+        Tab n = new Tab();
+        n.isHome = src.isHome;
+        n.url = src.url;
+        n.title = src.title;
+        synchronized (tabs) {
+            if (joinGroup && src.groupId != 0) {
+                n.groupId = src.groupId;
+                int insertAt = tabs.size();
+                for (int i = tabs.size() - 1; i >= 0; i--) {
+                    if (tabs.get(i).groupId == src.groupId) { insertAt = i + 1; break; }
+                }
+                tabs.add(insertAt, n);
+            } else {
+                int idx = tabs.indexOf(src);
+                tabs.add(idx >= 0 ? idx + 1 : tabs.size(), n);
+            }
+            active = tabs.indexOf(n);
+        }
+        save();
+        return n;
+    }
+
     public void close(int idx) {
         Tab t;
+        // v1.4.37-beta21 (P4, serial audit) — THE ACTIVE-SAME-OBJECT LAW
+        // (close edition): closing a tab BEFORE the active one shifts
+        // every later tab left, but the old clamp only bounded `active` —
+        // it never re-resolved it, so the user's current tab silently
+        // became the one AFTER it (swipe away tab 2 while on tab 5 -> the
+        // old tab 6 opened on return). The file's own reResolveActive —
+        // honored by every move path since v1.4.5 — now rides close too.
+        Tab wasActive = null;
         synchronized (tabs) {
             if (idx < 0 || idx >= tabs.size()) return;
+            if (active >= 0 && active < tabs.size()) wasActive = tabs.get(active);
             t = tabs.remove(idx);
         }
         // v1.3.39 TAB TRASH (menu-3 #7, default on): the closed tab drops
         // into the 7-day bin before its WebView dies.
+        // v1.4.37-beta17 (P5): the write rides the trash's own IO thread —
+        // one read+prune+write per entry, OFF the UI thread.
         try { com.bolt.browser.util.TabTrash.onClose(appCtx, t); } catch (Throwable ignored) {}
+        // v1.4.37-beta18 (P3) — THE GROUP-RESIDUE SWEEP (the maintainer's
+        // report: "close tabs does not delete the tab groups"): the
+        // closed tab was its folder's LAST member -> the folder is deleted
+        // with it (a deliberately-CREATED empty folder survives — it never
+        // carried the closed tab's id)
+        if (t.groupId != 0) {
+            java.util.List<Tab> one = new java.util.ArrayList<>(1);
+            one.add(t);
+            pruneGroupsOf(one);
+        }
         // v1.3.36 — remember the closed tab for UNDO (the snackbar's
         // action): the WebView is destroyed below, so reopening re-builds it
         // from the tab's url (exactly like a process-death restore).
@@ -188,6 +496,7 @@ public class TabManager {
         synchronized (tabs) {
             if (active >= tabs.size()) active = tabs.size() - 1;
             if (active < 0) active = 0;
+            reResolveActive(wasActive);
         }
         save();
     }
@@ -241,44 +550,87 @@ public class TabManager {
     }
 
     public void save() {
+        // v1.4.37-beta17 (P5) — THE OFF-MAIN SAVE LAW: the corpse was the
+        // whole save riding the UI thread — a 77-tab session serialized
+        // ~1MB of JSON and took a full write+fd.sync() per debounced
+        // navigation save, per drag-commit and per tab close ON MAIN (the
+        // "sites feel sluggish while loading" field read). THE SPLIT: the
+        // ONE WebView-owned step (the awake tabs' saveState capture — the
+        // UI thread owns WebView methods, the v1.4.21 law) stays on main;
+        // the serialize + atomic write + fsync rides the single-thread
+        // tabs-io executor (last-submitted snapshot lands last — one
+        // writer, ordered, no torn tabs.json). flushSave() (onStop — the
+        // process may die right after) keeps the SYNCHRONOUS path.
+        save(false);
+    }
+
+    /** [sync] writes inline on the CALLING thread (onStop's flushSave —
+     *  the one caller that must not return before the bytes are on disk). */
+    private void save(boolean sync) {
         if (INCOGNITO) return; // never persist incognito tabs
+        try {
+            boolean onMain = android.os.Looper.myLooper() == android.os.Looper.getMainLooper();
+            if (onMain) {
+                synchronized (tabs) {
+                    for (Tab t : tabs) {
+                        // v1.4.21 — BACK-HISTORY SURVIVAL: an AWAKE tab
+                        // refreshes its saveState capture NOW (a sleeping
+                        // tab's was captured at its sleep) so tabs.json
+                        // always carries a FRESH history blob.
+                        if (t.web != null && !t.isHome) {
+                            try { t.saveHist(t.web); } catch (Throwable ignored) {}
+                        }
+                    }
+                }
+            }
+            if (sync || !onMain) {
+                saveIo();
+            } else {
+                IO_EXEC.execute(this::saveIo);
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /** the serialize + write itself — pure Java + file IO, safe on any
+     *  thread (the tabs monitor owns the list read; the WebView was
+     *  never touched here). */
+    private void saveIo() {
         try {
             JSONArray a = new JSONArray();
             synchronized (tabs) {
-                // v1.4.21 — the main-thread guard for the hist refresh below:
-                // save() normally rides the main-looper handler (saveH), but
-                // flushSave() calls it inline from its caller — WebView
-                // methods demand the UI thread, so a background flush keeps
-                // each tab's last captured blob instead of touching webs.
-                boolean onMain = android.os.Looper.myLooper() == android.os.Looper.getMainLooper();
+                // v1.3.18: persist EVERY tab — including pure home/new-tab
+                // pages (the "open 2 new tabs, close via recents, reopen →
+                // tabs gone" corpse; a freshly opened tab IS a home tab).
                 for (Tab t : tabs) {
-                // v1.3.18: persist EVERY tab — including pure home/new-tab pages.
-                // The old filter (skip isHome tabs with empty url) is exactly how
-                // "open 2 new tabs, close via recents, reopen → tabs gone" lost
-                // them: a freshly opened tab IS a home tab, and one that hasn't
-                // navigated yet never becomes anything else on disk. Restore
-                // always handled home tabs; the placeholder auto-created at
-                // launch only appears when the list is empty, so removing the
-                // filter cannot accumulate stray tabs either.
-                // v1.4.21 — BACK-HISTORY SURVIVAL: an AWAKE tab refreshes its
-                // saveState capture HERE (a sleeping tab's was captured at
-                // its sleep) so tabs.json always carries a FRESH history —
-                // a cold start then restores the back/forward list (the
-                // "hist" blob), not just the current url.
-                if (onMain && t.web != null && !t.isHome) {
-                    try { t.saveHist(t.web); } catch (Throwable ignored) {}
-                }
-                JSONObject o = t.toJson();
-                // v1.3.27: playing-media tabs persist a YouTube resume point
-                try { o.put("url", resumeUrl(t)); } catch (Throwable ignored) {}
-                a.put(o);
+                    JSONObject o = t.toJson();
+                    // v1.3.27: playing-media tabs persist a YouTube resume point
+                    try { o.put("url", resumeUrl(t)); } catch (Throwable ignored) {}
+                    a.put(o);
                 }
             }
             Fx.writeJsonArray(new java.io.File(prefs.filesDir(), "tabs.json"), a);
+            // v1.4.37-beta21 (P4, serial audit) — the active index rides
+            // the tabs monitor now: it is written under the same lock the
+            // UI thread writes it with (the old unlocked read on the
+            // tabs-io thread could persist a stale index and restore the
+            // wrong current tab on relaunch).
+            int activeSnapshot;
+            synchronized (tabs) {
+                activeSnapshot = active;
+            }
             Fx.writeText(new java.io.File(prefs.filesDir(), "tabs_active.json"),
-                    String.valueOf(active));
+                    String.valueOf(activeSnapshot));
         } catch (Throwable ignored) {}
     }
+
+    /** the single tabs-io writer (ordered writes, one fsync at a time —
+     *  never on the UI thread since v1.4.37-beta17). */
+    private static final java.util.concurrent.ExecutorService IO_EXEC =
+            java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+                Thread t = new Thread(r, "tabs-io");
+                t.setDaemon(true);
+                return t;
+            });
 
     /** v1.3.31 — the tabs the SWITCHER shows, in the user's chosen sort.
      *  tm.tabs order stays the real (manual/drag) order — the sort is purely
@@ -357,9 +709,12 @@ public class TabManager {
             n = tabs.size();
         }
         // v1.3.39: everything the sweep closes lands in the trash bin too.
-        for (Tab t : snapshot) {
-            try { com.bolt.browser.util.TabTrash.onClose(appCtx, t); } catch (Throwable ignored) {}
-        }
+        // v1.4.37-beta17 (P5) — THE BATCH LAW: the old per-tab loop did a
+        // full read+prune+fsync'd write PER closed tab on the UI thread (N
+        // full IO cycles while the user watches) — the sweep now hands the
+        // whole snapshot to ONE batch write (still off-main, TabTrash's
+        // own single writer).
+        try { com.bolt.browser.util.TabTrash.onCloseBatch(appCtx, snapshot); } catch (Throwable ignored) {}
         for (int i = n - 1; i >= 0; i--) {
             try { com.bolt.browser.media.MediaControlService.onTabGone(null, i); }
             catch (Throwable ignored) {}
@@ -377,7 +732,41 @@ public class TabManager {
             tabs.clear();
             active = -1;
         }
+        // v1.4.37-beta18 (P3) — THE GROUP-RESIDUE SWEEP (the maintainer's
+        // report: "close tabs does not delete the tab groups"): every
+        // folder that HAD members in the closed snapshot is deleted with
+        // them (a deliberately-created empty folder — the drag target —
+        // survives; it carried no member). Without this the board kept
+        // listing orphaned folder rows over an empty board.
+        pruneGroupsOf(snapshot);
         save();
+    }
+
+    /**
+     * v1.4.37-beta18 (P3) — THE GROUP-RESIDUE SWEEP: after a close pass,
+     * delete every folder whose members ALL died in the pass. THE LAW:
+     * a folder's id enters the candidate set only via a CLOSED tab's
+     * groupId — a deliberately-created EMPTY folder (the drag target the
+     * user made from New group) never carries a member, so it never
+     * enters the set and always survives; a folder with ANY live member
+     * is spared by the live-membership check. The user's report ("close
+     * tabs does not delete the tab groups") named the residue: folders
+     * floating over an empty board after close-all / close-others.
+     */
+    public void pruneGroupsOf(List<Tab> closed) {
+        try {
+            if (closed == null || closed.isEmpty()) return;
+            java.util.HashSet<Long> gids = new java.util.HashSet<>();
+            synchronized (tabs) {
+                for (Tab t : closed) if (t != null && t.groupId != 0) gids.add(t.groupId);
+                if (gids.isEmpty()) return;
+                // any live member keeps its folder
+                for (Tab t : tabs) gids.remove(t.groupId);
+            }
+            for (long gid : gids) {
+                try { prefs.deleteGroup(gid); } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {}
     }
 
     // ---- groups ----

@@ -186,7 +186,14 @@ public class UserscriptEngine {
             String up = (u.getPath() == null || u.getPath().isEmpty()) ? "/" : u.getPath();
             if (u.getQuery() != null) up += "?" + u.getQuery();
             // scheme
-            if (!pScheme.equals("*") && !pScheme.equalsIgnoreCase(us)) {
+            // v1.4.37-beta21 (P4, serial audit) — THE LENIENT FORMS: "@match
+            // //example.com/*" and "@match example.com/*" parse to an EMPTY
+            // pScheme (the branch above strips the "//"), and the old gate
+            // rejected them ALWAYS ("" == neither "*" nor the URL's scheme
+            // and not httpish) — those perfectly common Tampermonkey spellings
+            // silently never ran anywhere. An empty scheme now means ANY
+            // scheme (the browser only feeds http(s) here anyway).
+            if (!pScheme.isEmpty() && !pScheme.equals("*") && !pScheme.equalsIgnoreCase(us)) {
                 // http/https cross-allow like TM
                 boolean httpish = (pScheme.equalsIgnoreCase("http") || pScheme.equalsIgnoreCase("https"))
                         && (us.equalsIgnoreCase("http") || us.equalsIgnoreCase("https"));
@@ -390,6 +397,91 @@ public class UserscriptEngine {
      *  writes scripts through paths that keep mtime granularity coarse). */
     public static void invalidateCache() { allSig = "\u0000"; }
 
+    // ------------------------------------------------ the document-start arm
+
+    /** v1.4.37-beta28 (P1b) — per-WebView registration signatures: host
+     *  family -> payload length (a repeat registration only when the
+     *  payload changed; addDocumentStartJavaScript flushes the
+     *  back-forward cache, so the signature cache refuses repeats). */
+    private static final java.util.WeakHashMap<android.webkit.WebView,
+            java.util.HashMap<String, Integer>> DS_ARMED = new java.util.WeakHashMap<>();
+
+    /**
+     * v1.4.37-beta28 (P1b) — THE USERSCRIPT DOCUMENT-START REGISTRATION
+     * (the field report: "the script i use to hide youtube shorts
+     * sometimes load slower and shorts render. The shorts go away after
+     * some reloads"). THE CORPSE: the "start" phase rode the Java
+     * onPageStarted door — an evaluateJavascript the renderer can only
+     * run once the document's script context exists, posted through the
+     * UI-thread queue: a busy launch beat lands the injection seconds
+     * into the page, AFTER the page's own scripts already rendered the
+     * shorts. On a warm reload the eval lands earlier — the "goes away
+     * after some reloads" shape, exactly.
+     * THE LAW: the SAME registration the hooks already ride
+     * (FrameHooks/MediaHook's addDocumentStartJavaScript): Chromium
+     * injects the payload BEFORE the page's first script runs — the
+     * hider beats the renderer to the DOM, no race, every load.
+     * SCOPE (the honest split): only the scripts that need NO bridge —
+     * @grant none / no @grant entries (their GM surface never speaks;
+     * a bridge-needing script keeps the onPageStarted eval path, whose
+     * per-document token the registration cannot mint — the eval's own
+     * __BOLT_US uuid guard dedupes whichever ran first). The whole
+     * payload is gated to the top frame (the eval path's exact main-
+     * frame semantics, unchanged) and each script rides its own
+     * try/catch so one broken body never kills the rest.
+     */
+    @android.annotation.SuppressLint("WrongThread")
+    public static boolean armDocStart(android.webkit.WebView w, Context c, String url) {
+        try {
+            if (w == null || url == null || !url.startsWith("http")) return false;
+            try {
+                if (!androidx.webkit.WebViewFeature.isFeatureSupported(
+                        androidx.webkit.WebViewFeature.DOCUMENT_START_SCRIPT)) return false;
+            } catch (Throwable t) { return false; }
+            String host = Fx.hostOf(url);
+            if (host == null || host.isEmpty()) return false;
+            String base = Fx.baseDomain(host);
+            List<Script> list = forUrl(c, url, "start");
+            // the no-bridge set only (the GM split above)
+            List<Script> riders = new ArrayList<>();
+            for (Script s : list) {
+                if (s.grants.isEmpty()
+                        || (s.grants.size() == 1 && "none".equals(s.grants.get(0)))) {
+                    riders.add(s);
+                }
+            }
+            if (riders.isEmpty()) return false;
+            StringBuilder sb = new StringBuilder("(function(){try{");
+            sb.append("if(window.top!==window.self)return;");
+            for (Script s : riders) {
+                sb.append("try{").append(wrap(s, "")).append("}catch(e){}");
+            }
+            sb.append("}catch(e){}})();");
+            String payload = sb.toString();
+            String sig = base;
+            synchronized (DS_ARMED) {
+                java.util.HashMap<String, Integer> sigs = DS_ARMED.get(w);
+                if (sigs == null) { sigs = new java.util.HashMap<>(); DS_ARMED.put(w, sigs); }
+                Integer prev = sigs.get(sig);
+                if (prev != null && prev == payload.length()) return false;
+            }
+            java.util.Set<String> rules =
+                    com.bolt.browser.util.CosmeticDocStart.rulesFor(host, base);
+            if (rules == null || rules.isEmpty()) return false;
+            try {
+                androidx.webkit.WebViewCompat.addDocumentStartJavaScript(
+                        w, payload, rules);
+            } catch (Throwable t) { return false; }
+            synchronized (DS_ARMED) {
+                java.util.HashMap<String, Integer> sigs = DS_ARMED.get(w);
+                if (sigs != null) sigs.put(sig, payload.length());
+            }
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     // ---------------------------------------------------------------- GM storage
 
     private static File gmStoreFile(Context c) {
@@ -428,9 +520,24 @@ public class UserscriptEngine {
                 JSONObject vals = myValuesOrNew(mine);
                 if ("__map__".equals(key)) {
                     // whole-map write from __gmPersist(): replace the value map
+                    // v1.4.37-beta21 (P4, serial audit) — THE MERGE, NOT THE
+                    // REPLACE: every page persists its WHOLE in-memory copy
+                    // of the storage; two tabs running the same script each
+                    // hold a stale snapshot of the other's keys, and a
+                    // wholesale replace silently ERASED the other tab's
+                    // writes (A sets y=2, B sets z=3 -> y vanished). Per-key
+                    // merge under the class lock: a key PRESENT in the
+                    // incoming map wins (that tab's truth), keys only in
+                    // the store survive (the other tab's writes).
                     JSONObject newVals = new JSONObject(valueJson);
+                    JSONObject merged = myValuesOrNew(mine);
+                    java.util.Iterator<String> kit = newVals.keys();
+                    while (kit.hasNext()) {
+                        String mk = kit.next();
+                        merged.put(mk, newVals.get(mk));
+                    }
                     JSONObject wrap = new JSONObject();
-                    wrap.put("v", newVals);
+                    wrap.put("v", merged);
                     store.put(uuid, wrap);
                 } else {
                     Object v;
@@ -540,8 +647,13 @@ public class UserscriptEngine {
 
     // ---------------------------------------------------------------- wrapping
 
-    /** Build the injected wrapper: full GM_* shim + requires + user code. */
-    public static String wrap(Script s) {
+    /** Build the injected wrapper: full GM_* shim + requires + user code.
+     *  v1.4.37-beta17 (P4): [gmToken] is the per-(view, generation) GM
+     *  origin grant — every GM bridge call carries it (the bridge rejects
+     *  calls without a valid one; a page with no matching script has
+     *  none). */
+    public static String wrap(Script s, String gmToken) {
+        final String gmT = gmToken == null ? "" : gmToken;
         Context c = appCtx;
         StringBuilder req = new StringBuilder();
         if (c != null) {
@@ -603,11 +715,19 @@ public class UserscriptEngine {
         sb.append("if(window.__BOLT_US&&window.__BOLT_US[__BOLT_GUARD])return;\n");
         sb.append("(window.__BOLT_US=window.__BOLT_US||{})[__BOLT_GUARD]=1;}catch(e){}\n");
         sb.append("var __BOLT_UUID=").append(JSONObject.quote(s.uuid)).append(";\n");
+        sb.append("var __BOLT_GM=").append(JSONObject.quote(gmT)).append(";\n");
         sb.append("var __GM_STORAGE=").append(storageInit).append(";\n");
         sb.append("var __GM_RES=").append(res.toString()).append(";\n");
         sb.append("var __MENU_CMDS=[];\n");
         // ---- xhr plumbing ----
         sb.append("var __cbSeq=1,__cbs={};\n");
+        // v1.4.37-beta21 (P4, serial audit) — THE GLOBALLY-UNIQUE XHR ID: the
+        // old id was a bare per-page counter ("1","2",… in EVERY page),
+        // but gmXhrAbort registers ids in a process-global set — tab A's
+        // abort of id "3" silently killed tab B's in-flight xhr "3"
+        // (no callback ever fired; the page hung). A per-page random
+        // prefix makes every id unique across pages, sessions and tabs.
+        sb.append("window.__boltGen=window.__boltGen||String(Math.floor(Math.random()*1e9));\n");
         sb.append("window.__boltXhrCallback=function(id,json){try{var f=__cbs[id];if(f){delete __cbs[id];"
                 + "var r=(typeof json==='string')?JSON.parse(json):json;"
                 + "if(r&&r.responseB64!==undefined){try{"
@@ -616,8 +736,10 @@ public class UserscriptEngine {
                 + "r.response=(r.responseType==='blob')?new Blob([u8]):u8.buffer;}catch(x){}}"
                 + "if(r&&r.error&&r.status===0){f('error',r);}else{f('load',r);}}}"
                 + "catch(e){try{console.log('[GM xhr] '+e);}catch(x){}}};\n");
-        // ---- storage write-behind ----
-        sb.append("function __gmPersist(){try{Bolt.gmSet(__BOLT_UUID,'__map__',JSON.stringify(__GM_STORAGE));}catch(e){}}\n");
+        // ---- storage write-behind (v1.4.37-beta17 P4: the GM origin grant
+        // rides every bridge call — the gate is the law) ----
+        sb.append("function __gmPersist(){try{Bolt.gmSet(__BOLT_UUID,'__map__',"
+                + "JSON.stringify(__GM_STORAGE),__BOLT_GM);}catch(e){}}\n");
         // ---- GM4 namespace ----
         sb.append("var GM={\n");
         sb.append("info:").append(meta.toString()).append(",\n");
@@ -636,9 +758,9 @@ public class UserscriptEngine {
         sb.append("setClipboard:function(t){try{Bolt.copy(String(t));}catch(e){}},\n");
         sb.append("openInTab:function(u){try{Bolt.openTab(String(u));}catch(e){}},\n");
         sb.append("download:function(o){try{var j=(typeof o==='string')?{url:o}:o;"
-                + "Bolt.gmDownload(JSON.stringify(j));}catch(e){}},\n");
+                + "Bolt.gmDownload(JSON.stringify(j),__BOLT_GM);}catch(e){}},\n");
         sb.append("registerMenuCommand:function(n,f){try{__MENU_CMDS.push(f);"
-                + "Bolt.gmMenuCmd(String(n));}catch(e){}},\n");
+                + "Bolt.gmMenuCmd(String(n),__BOLT_GM);}catch(e){}},\n");
         sb.append("xmlHttpRequest:function(o){return __gmXhr(o);}\n");
         sb.append("};\n");
         // ---- legacy global aliases ----
@@ -662,7 +784,7 @@ public class UserscriptEngine {
         // ---- GM_xmlhttpRequest implementation ----
         sb.append("function __gmXhr(o){try{\n");
         sb.append("if(!o||!o.url)throw new Error('no url');\n");
-        sb.append("var id=String(__cbSeq++);\n");
+        sb.append("var id=window.__boltGen+'.'+(__cbSeq++);\n");
         sb.append("var ev=function(type,extra){try{var r={responseText:'',response:'',status:0,"
                 + "statusText:'',readyState:4,responseHeaders:'',finalUrl:o.url};"
                 + "for(var k in extra)r[k]=extra[k];"
@@ -672,9 +794,9 @@ public class UserscriptEngine {
         sb.append("__cbs[id]=ev;\n");
         sb.append("var j={id:id,url:o.url,method:o.method||'GET',headers:o.headers||{},"
                 + "data:(o.data==null?null:String(o.data)),timeout:o.timeout||0,"
-                + "responseType:o.responseType||'',user:o.user||null,password:o.password||null};\n");
-        sb.append("Bolt.gmXhr(JSON.stringify(j));\n");
-        sb.append("return {abort:function(){try{Bolt.gmXhrAbort(id);}catch(e){}}};\n");
+                + "responseType:o.responseType||'',user:o.user||null,password:o.password||null,__gm:__BOLT_GM};\n");
+        sb.append("Bolt.gmXhr(JSON.stringify(j),__BOLT_GM);\n");
+        sb.append("return {abort:function(){try{Bolt.gmXhrAbort(id,__BOLT_GM);}catch(e){}}};\n");
         sb.append("}catch(e){try{if(o.onerror)o.onerror({error:String(e)});}catch(x){}return {abort:function(){}};}}\n");
         // ---- menu command runner ----
         sb.append("window.__boltRunMenuCmd=function(i){try{var f=__MENU_CMDS[i];if(f)f();}catch(e){"
@@ -704,6 +826,82 @@ public class UserscriptEngine {
         if (b < 0) return code;
         int nl = code.indexOf('\n', b);
         return nl > 0 ? code.substring(nl + 1) : "";
+    }
+
+    // ---------------------------------------------------------------- v1.4.37-beta17 (P4) THE GM ORIGIN GATE
+
+    /**
+     * THE CORPSE this gate kills: the Bolt bridge rode EVERY tab WebView,
+     * so a page with NO matching userscript could still call Bolt.gmXhr /
+     * gmValues / gmSet / gmResource — a universal SOP bypass that attached
+     * the WebView cookie jar (authenticated cross-site reads from any
+     * page, no script needed) and let any page dump any known public
+     * userscript's GM storage (the uuid is deterministic, so API keys a
+     * script stored were readable by every site on earth).
+     *
+     * THE LAW: a page earns GM access ONLY when a userscript actually
+     * MATCHED it. The injection pass (BrowserActivity.injectUserscripts,
+     * UI thread) mints a per-(WebView, document-generation) grant token
+     * and prepends it to the shim; every GM bridge call carries the token
+     * and the bridge validates it against the view + generation it was
+     * minted for. A page with no injected script has no token — every GM
+     * door returns empty / no-ops. A full navigation bumps the document
+     * generation and the old token dies with the document (SPA hops keep
+     * theirs — the script keeps its grant for the life of ITS document,
+     * Tampermonkey semantics).
+     */
+    private static final java.util.Map<String, Object[]> gmGrants =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** mint (or reuse) the GM grant for a (view, document-generation). */
+    public static String mintGmGrant(android.webkit.WebView v, long gen) {
+        if (v == null || gen < 0) return "";
+        try {
+            for (java.util.Map.Entry<String, Object[]> e : gmGrants.entrySet()) {
+                Object[] g = e.getValue();
+                android.webkit.WebView gv =
+                        ((java.lang.ref.WeakReference<android.webkit.WebView>) g[0]).get();
+                if (gv == null) { gmGrants.remove(e.getKey()); continue; }
+                if (gv == v && ((Long) g[1]) == gen) return e.getKey();
+            }
+            // v1.4.37-beta21 (P4, serial audit) — THE TARGETED EVICTION: the
+            // old `gmGrants.clear()` above 128 also killed every OTHER
+            // tab's LIVE tokens (minting only happens at injection time,
+            // so already-loaded pages lost their GM surface until the next
+            // navigation). Evict only the stale entries — dead views and
+            // old generations — never the map wholesale.
+            if (gmGrants.size() > 128) {
+                java.util.Iterator<java.util.Map.Entry<String, Object[]>> eit =
+                        gmGrants.entrySet().iterator();
+                while (eit.hasNext()) {
+                    Object[] g = eit.next().getValue();
+                    android.webkit.WebView gv = ((java.lang.ref.WeakReference<android.webkit.WebView>) g[0]).get();
+                    long gg = (Long) g[1];
+                    if (gv == null || (v != null && gv == v && gg < gen)) eit.remove();
+                }
+            }
+            String token = Long.toHexString(System.nanoTime())
+                    + Long.toHexString(System.identityHashCode(v))
+                    + Long.toHexString(Double.doubleToLongBits(Math.random()));
+            gmGrants.put(token, new Object[]{
+                    new java.lang.ref.WeakReference<>(v), gen});
+            return token;
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
+    /** the bridge's validation: the token must name THIS view at THIS
+     *  document generation (a stolen token from another tab or an older
+     *  document of this tab is rejected). */
+    public static boolean gmGrantValid(String token, android.webkit.WebView v, long gen) {
+        if (token == null || token.isEmpty() || v == null || gen < 0) return false;
+        Object[] g = gmGrants.get(token);
+        if (g == null) return false;
+        android.webkit.WebView gv =
+                ((java.lang.ref.WeakReference<android.webkit.WebView>) g[0]).get();
+        if (gv == null) { gmGrants.remove(token); return false; }
+        return gv == v && ((Long) g[1]) == gen;
     }
 
     // ---------------------------------------------------------------- GM_xmlhttpRequest (Java side)

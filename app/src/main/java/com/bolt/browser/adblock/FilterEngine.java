@@ -2,6 +2,7 @@ package com.bolt.browser.adblock;
 
 import android.content.Context;
 
+import com.bolt.browser.util.Diag;
 import com.bolt.browser.util.Fx;
 import com.bolt.browser.util.Prefs;
 
@@ -58,8 +59,24 @@ public class FilterEngine {
         byte plainKind;          // PLAIN_* constant; PLAIN_NONE when regex != null
         boolean allow;           // @@ exceptions ride the shared automaton
         EnumSet<Type> types;     // empty = all types
+        // v1.4.37-beta27 (P4) — THE NEGATED TYPES ($~script and kin):
+        // the rule opts OUT of a type instead of in; a request of a
+        // negated type never matches. Null = none.
+        EnumSet<Type> negTypes;
         Boolean thirdParty;      // null = any
         String[] domAllow, domDeny; // domain= option
+        // v1.4.37-beta27 (P4) — $important (uBO law): an important BLOCK
+        // beats @@ exceptions. Only BLOCK rules carry it (an @@ $important
+        // is meaningless).
+        boolean important;
+        // v1.4.37-beta27 (P4) — true when the rule lives ONLY in the popup
+        // bucket ($popup without $all): the shared automaton must SKIP it
+        // on normal request scans (it names a window, not a request).
+        boolean popupOnly;
+        // v1.4.37-beta18 (P5) — the $redirect= resource name (normalized:
+        // "js"/"txt"/"css"/"html"/"gif"/"png"/"mp3"/"mp4"; null = a
+        // plain block). A redirect rule IMPLIES blocking (uBO semantics).
+        String redirect;
     }
 
     private static final byte PLAIN_NONE = 0, PLAIN_CONTAINS = 1, PLAIN_STARTS = 2,
@@ -76,40 +93,118 @@ public class FilterEngine {
     }
 
     private static volatile FilterEngine instance;
-    private final Buckets block = new Buckets();
-    private final Buckets allow = new Buckets();
+    // v1.4.37-beta28 (P1) — THE SIDE-BUILD LAW: the rule containers below
+    // are the LIVE state (the match path reads them); every load() builds
+    // into a fresh Build (the `bb` holder) and publishes the finished
+    // containers HERE, at the end, under the monitor — the fields stay
+    // `final`-free so publish() can re-point them at the finished build.
+    // The v1.4.9 comment family below is preserved verbatim in the Build.
+    // NOTE the fields are no longer `final`: the volatile `ready` write
+    // that follows publish() is the release that makes the new containers
+    // visible to the lock-free match path (the JMM release law).
+    private Buckets block = new Buckets();
+    private Buckets allow = new Buckets();
+    // v1.4.37-beta27 (P4) — THE POPUP BUCKET (the Daily-Star popup-ads
+    // round): $popup rules never block normal network traffic (a popup
+    // rule names a WINDOW shape, not a request shape) — they live in
+    // their OWN bucket, consulted ONLY by the popup gate
+    // (popupBlocked): a popup whose target URL matches (scoped by the
+    // OPENER host through domain=) dies before it ever opens — silently,
+    // no prompt, the ad never renders. uBO's own popup-blocker law.
+    private Buckets popups = new Buckets();
+    // v1.4.37-beta27 (P4) — THE IMPORTANT LIST: $important blocks beat
+    // @@ exceptions (uBO precedence); kept as its own small flat list so
+    // blocked() can consult it BEFORE the allow bucket without touching
+    // the hot path's shape. Important rules are rare in the wild lists.
+    private List<NetRule> importantBlocks = new ArrayList<>();
     // v1.4.9 — the shared literal automaton (block + allow generic rules
     // alike). Built off to the side inside synchronized load() and swapped
     // in as ONE volatile reference, so a list refresh can never expose a
     // half-built index to a matching thread.
     private volatile AhoCorasick ac = new AhoCorasick();
     private AhoCorasick acBuild;   // transient, only non-null inside load()
-    private final Set<String> globalSelectors = new HashSet<>();
-    private final Map<String, List<String>> hostSelectors = new HashMap<>();
-    private final Map<String, List<String>> negSelectors = new HashMap<>();
+    private Set<String> globalSelectors = new java.util.LinkedHashSet<>();
+    private Map<String, List<String>> hostSelectors = new HashMap<>();
+    private Map<String, List<String>> negSelectors = new HashMap<>();
+    // v1.4.37-beta18 (P5) — uBO SCRIPTLETS ("domain##+js(name, arg, …)"):
+    // uBlock Origin's most powerful anti-adblock weapon, finally in the
+    // built-in engine (the Brave model — no extension, no toggle maze).
+    // Lists + the user's own rules (global custom rules + per-site
+    // filters) can carry them; the runtime is a bounded document-start
+    // pass riding the SAME cosmetic doc-start registration the CSS
+    // already rides (one script, one law).
+    private List<String[]> scriptGlobal = new ArrayList<>();
+    private Map<String, List<String[]>> scriptHost = new HashMap<>();
+    // v1.4.37-beta18 (P5) — the redirect resources ($redirect=noop.js…):
+    // block rules that answer with a NEUTERED resource instead of an
+    // empty stub — the uBO trick that keeps pages from breaking when the
+    // blocked script is load-bearing (the site sees a valid no-op).
+    private List<NetRule> redirects = new ArrayList<>();
     // v1.3.80 — cosmetic EXCEPTIONS ("#@#"): a selector the lists un-hide for a
     // host ("domain#@#.ad" = never hide .ad on domain). 338 live rules in
     // EasyList today; before v1.3.80 these lines fell into parseNetwork() as
     // garbage token rules and the exceptions never fired (over-hiding).
-    private final Set<String> cosmeticExcGlobal = new HashSet<>();
-    private final Map<String, List<String>> cosmeticExcHost = new HashMap<>();
+    private Set<String> cosmeticExcGlobal = new HashSet<>();
+    private Map<String, List<String>> cosmeticExcHost = new HashMap<>();
     // v1.3.80 — $elemhide / $generichide / $specifichide exception hosts
     // ("@@||site^$generichide" = the site asked for NO generic cosmetic).
     // Before v1.3.80 these options were skipRule'd wholesale, so generic
     // selectors applied on sites that explicitly opted out (breakage).
-    private final Set<String> elemhideHosts = new HashSet<>();
-    private final Set<String> generichideHosts = new HashSet<>();
-    private final Set<String> specifichideHosts = new HashSet<>();
+    private Set<String> elemhideHosts = new HashSet<>();
+    private Set<String> generichideHosts = new HashSet<>();
+    private Set<String> specifichideHosts = new HashSet<>();
     // v1.3.80 — PROCEDURAL :has-text() filters ("##.x:has-text(Sponsored)").
     // 288 live rules in EasyList; before v1.3.80 they were injected as plain
     // CSS where :has-text() is invalid — and one invalid selector in a GROUP
     // kills the whole rule in CSS. Now: base selector + literal needle, run
     // by proceduralJs() (a bounded JS pass), never in the stylesheet.
-    private final List<String[]> procGlobal = new ArrayList<>();
-    private final Map<String, List<String[]>> procHost = new HashMap<>();
+    private List<String[]> procGlobal = new ArrayList<>();
+    private Map<String, List<String[]>> procHost = new HashMap<>();
     private final Set<String> adultDomains = new HashSet<>();
     public volatile boolean ready = false;
     private int ruleCount = 0;
+
+    /** v1.4.37-beta28 (P1) — THE BUILD HOLDER: every container the parse
+     * fills, built FRESH at the top of loadInner and published (field
+     * re-pointing) ONLY when the whole parse finished. The live fields
+     * keep serving the PREVIOUS complete build while the new one parses
+     * — the ready=false allow-window of v1.4.20 ("a brief allow-window
+     * beats a dead engine") is retired: the engine never stops matching
+     * during a reload (a list toggle, an Update-all, the auto-update, the
+     * first-run progressive re-warms) and a mid-parse crash keeps the OLD
+     * rules live instead of flooring to Peter-Lowe. The floor law stays
+     // for the one case it was minted for: the FIRST load dying (nothing
+     * live to keep). */
+    private static final class Build {
+        final Buckets block = new Buckets();
+        final Buckets allow = new Buckets();
+        final Buckets popups = new Buckets();
+        final List<NetRule> importantBlocks = new ArrayList<>();
+        final Set<String> globalSelectors = new java.util.LinkedHashSet<>();
+        final Map<String, List<String>> hostSelectors = new HashMap<>();
+        final Map<String, List<String>> negSelectors = new HashMap<>();
+        final List<String[]> scriptGlobal = new ArrayList<>();
+        final Map<String, List<String[]>> scriptHost = new HashMap<>();
+        final List<NetRule> redirects = new ArrayList<>();
+        final Set<String> cosmeticExcGlobal = new HashSet<>();
+        final Map<String, List<String>> cosmeticExcHost = new HashMap<>();
+        final Set<String> elemhideHosts = new HashSet<>();
+        final Set<String> generichideHosts = new HashSet<>();
+        final Set<String> specifichideHosts = new HashSet<>();
+        final List<String[]> procGlobal = new ArrayList<>();
+        final Map<String, List<String[]>> procHost = new HashMap<>();
+    }
+
+    /** the build-in-progress (null outside load()). */
+    private Build bb;
+
+    // v1.4.37-beta33 (P7) — THE PARALLEL LIST LADDER's keyword channel:
+    // every automaton registration now records (keyword, rule) here (the
+    // scratch-engine merge drains it — see loadInner's ladder). On the
+    // main thread the load() drain feeds the same acBuild the direct
+    // adds used to feed — same order, same automaton, zero behavior
+    // change; a scratch engine's pairs ride home through the merge.
+    private final List<Object[]> acKeywords = new ArrayList<>();
 
     // v1.4.31 — THE LIST GENERATION: bumped at the end of every load() —
     // the cosmetic CSS cache keys on it, so a reloaded list invalidates
@@ -120,6 +215,138 @@ public class FilterEngine {
     public long generation() {
         return generation;
     }
+
+    // v1.4.37-beta37 (P8) — THE RELOAD COALESCE GATE (the field log's
+    // corpse: `filters ready gen=1..4 ms=10375..28537` — FOUR full
+    // 664K-rule re-parses in ONE session, 10-28 s each on a Helio G70,
+    // while the user browsed: the first-run fetch re-warmed after EVERY
+    // landing, every list toggle re-warmed the WHOLE engine instantly, and
+    // "Update all" re-warmed again — the parses are the CPU/mem contention
+    // the scroll-lockup reports rode, not lock-blocking). THE LAW: every
+    // non-start reload request routes through requestReload — a DEBOUNCED
+    // gate that waits for QUIET (8 s after the LAST request — downloads
+    // settling, a run of toggles finishing) and then parses ONCE. The
+    // process-start warm keeps its immediate parse (the first navigation
+    // must never block on a debounce); the first-run fetch keeps ONE
+    // immediate parse on its FIRST landing (the beta22 progressive law's
+    // own floor — a fresh install still blocks the classic hosts seconds
+    // into the download) and coalesces the rest. THE UNCHANGED-SKIP: the
+    // parse itself first fingerprints the list state (enabled keys + file
+    // lengths); a fingerprint equal to the last PARSED one skips the whole
+    // rebuild (a reload that changed nothing — the toggle-on-toggle-off
+    // pair, a double warm) logs `filters coalesce skip=unchanged` and the
+    // running build keeps serving.
+    private static final Object RELOAD_LOCK = new Object();
+    private static final android.os.Handler reloadH = new android.os.Handler(
+            android.os.Looper.getMainLooper());
+    private static volatile boolean reloadPending = false;
+    private static volatile String reloadReason = "";
+    private static volatile int reloadRequests = 0;
+    private static volatile Context reloadCtx = null;
+    /** the quiet window: 8 s after the LAST request (the settle window —
+     *  a list download run and a toggle run each finish inside it). */
+    private static final long RELOAD_QUIET_MS = 8000L;
+    private static final Runnable reloadRun = new Runnable() {
+        @Override public void run() {
+            final Context c = reloadCtx;
+            final String why = reloadReason;
+            final int n = reloadRequests;
+            synchronized (RELOAD_LOCK) {
+                reloadPending = false;
+                reloadReason = "";
+                reloadRequests = 0;
+            }
+            if (c == null) return;
+            try {
+                Diag.log(c, "filters reload debounced reason=" + why
+                        + " coalesced=" + n);
+            } catch (Throwable ignored) {}
+            try {
+                new Thread(() -> get().load(c), "filters").start();
+            } catch (Throwable ignored) {}
+        }
+    };
+
+    /** v1.4.37-beta37 (P8) — request one engine reload AFTER the quiet
+     *  window (repeat requests inside the window COALESCE — the count
+     *  rides the diag). The start-warm path (warmAsync) never routes here. */
+    public static void requestReload(Context c, String reason) {
+        try {
+            final Context app = c.getApplicationContext();
+            synchronized (RELOAD_LOCK) {
+                reloadCtx = app;
+                reloadReason = reason;
+                reloadRequests++;
+                reloadPending = true;
+            }
+            reloadH.removeCallbacks(reloadRun);
+            reloadH.postDelayed(reloadRun, RELOAD_QUIET_MS);
+            try {
+                Diag.log(app, "filters coalesce reason=" + reason
+                        + " pending=" + (reloadPending ? 1 : 0));
+            } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta40 (P8) — THE TESTER'S FILTERS-STATE LINE (the brief's
+     *  capture ask: fail rows + filters state + cosmetic docstart bytes
+     *  together on the tester family load — the NEXT field log carries
+     *  the exact state the score ran under, one line): the enabled-list
+     *  set, the engine's rule count, the ready bit. Pure diagnostics. */
+    public static String stateLine(Context c) {
+        try {
+            Prefs p = Prefs.get(c);
+            StringBuilder sb = new StringBuilder("ready=" + (get().ready ? 1 : 0));
+            try { sb.append(" rules=").append(instance != null ? instance.ruleCount : 0); }
+            catch (Throwable ignored) {}
+            String[] ks = {"easylist", "easyprivacy", "peterlowe",
+                    "agmobile", "agurltrack", "agcookie", "hzpro", "antiafk"};
+            for (String k : ks) {
+                sb.append(' ').append(k).append('=').append(p.listEnabled(k) ? 1 : 0);
+            }
+            return sb.toString();
+        } catch (Throwable t) {
+            return "state=?";
+        }
+    }
+
+    /** v1.4.37-beta37 (P8) — the list-state fingerprint the unchanged-skip
+     *  reads (the enabled set + every list file's length: a state change
+     *  the engine would serve differently). */
+    private static String listsFingerprint(Context c) {
+        try {
+            Prefs p = Prefs.get(c);
+            StringBuilder sb = new StringBuilder(128);
+            String[] ks = {"easylist", "easyprivacy", "peterlowe",
+                    "agmobile", "agurltrack", "agcookie", "hzpro",
+                    "antiafk"};
+            for (String k : ks) {
+                sb.append(p.listEnabled(k) ? 1 : 0);
+                java.io.File f = builtinUpdateFile(p, k);
+                sb.append(f.exists() ? f.length() : -1).append(';');
+            }
+            for (String[] cat : DOWNLOAD_CATALOG) {
+                sb.append(p.listEnabled(cat[0], false) ? 1 : 0);
+                java.io.File f = builtinUpdateFile(p, cat[0]);
+                sb.append(f.exists() ? f.length() : -1).append(';');
+            }
+            sb.append(p.customLists().length());
+            for (int i = 0; i < p.customLists().length(); i++) {
+                org.json.JSONObject o = p.customLists().optJSONObject(i);
+                if (o == null) continue;
+                sb.append(o.optBoolean("enabled", true) ? 1 : 0);
+                java.io.File f = new java.io.File(p.filtersDir(), o.optString("file"));
+                sb.append(f.exists() ? f.length() : -1).append(';');
+            }
+            return sb.toString();
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
+    /** the last fingerprint a load() PARSED (the unchanged-skip's memory;
+     *  process-local — a fresh process always parses its first load). */
+    private static volatile String lastParsedFp = "";
 
     private FilterEngine() {
         seedAdult();
@@ -132,20 +359,523 @@ public class FilterEngine {
         return instance;
     }
 
-    /** Build lists on a background thread. */
+    /** Build lists on a background thread. v1.4.37-beta22 (P1) — also
+     *  kicks THE FIRST-RUN FETCH (the on-demand built-ins): the six big
+     *  lists left the APK (the size round — the APK is back under 3 MB),
+     *  so the first warm of a fresh install downloads the missing
+     *  default-on lists in the background, then re-warms.
+     *  v1.4.37-beta28 (P1) — called from BoltApp.onCreate too (the
+     *  process-start warm): the parse thread starts the moment the app
+     *  object exists, seconds before the first navigation exists to race
+     *  it. */
     public static void warmAsync(Context c) {
         final Context app = c.getApplicationContext();
+        try { fetchMissingAsync(app); } catch (Throwable ignored) {}
         new Thread(() -> get().load(app), "filters").start();
     }
 
+    /** v1.4.37-beta28 (P1) — THE AUTO-UPDATE (the list-drift law; the
+     *  window itself is the beta32 P8 law below).
+     *  One attempt per day at most (the pref-carried cooldown), only the
+     *  built-ins whose file is older than the window, guard-checked + atomic
+     *  like Update all, UNMETERED networks only (a metered link skips — the
+     *  voice-metered law's shape), each landing re-warms the engine
+     *  through the side-build (no allow-window — the reload never pipes).
+     *  The update itself is a re-download of the same guard-checked
+     *  builtinUpdateUrl path "Update all" uses; a failed pass costs
+     *  nothing and retries no sooner than the next day.
+     *  v1.4.37-beta32 (P8) — THE 24 H WINDOW (the field: "the
+     *  adblocker-test.com scores 81 now but can go higher" — the beta31
+     *  device-side read-back named the stale-list gap as the score's
+     *  missing points). 72h -> 24h: the ad hosts churn daily and the
+     *  daily session rides a fresh set; the metered veto and the one
+     *  attempt/day cooldown still own the cost side. */
+    public static void autoUpdateAsync(Context c) {
+        final Context app = c.getApplicationContext();
+        final Prefs p;
+        try { p = Prefs.get(app); } catch (Throwable t) { return; }
+        try {
+            if (System.currentTimeMillis() - p.l("listAutoAt", 0L)
+                    < 24L * 3600L * 1000L) return;   // one attempt/day
+            p.set("listAutoAt", System.currentTimeMillis());
+            if (!p.adblockEnabled()) return;
+            try {
+                android.net.ConnectivityManager cm =
+                        (android.net.ConnectivityManager) app.getSystemService(
+                                android.content.Context.CONNECTIVITY_SERVICE);
+                if (cm != null && cm.isActiveNetworkMetered()) return;
+            } catch (Throwable ignored) {}
+            final String[] keys = {"easylist", "easyprivacy", "peterlowe",
+                    "agmobile", "agurltrack", "agcookie", "hzpro", "antiafk"};
+            new Thread(() -> {
+                boolean anyLanded = false;
+                try {
+                    for (String key : keys) {
+                        try {
+                            if (!p.listEnabled(key)) continue;
+                            File f = builtinUpdateFile(p, key);
+                            if (!f.exists()) continue;   // the first-run fetch owns absent files
+                            long ts = p.l("listTs_" + key, 0L);
+                            long age = ts > 0 ? System.currentTimeMillis() - ts
+                                    : System.currentTimeMillis() - f.lastModified();
+                            if (age < 24L * 3600L * 1000L) continue;   // beta32 P8: the 24h window
+                            String txt = downloadListText(builtinUpdateUrl(key));
+                            if (txt != null && txt.length() > builtinGuard(key)) {
+                                Fx.writeText(f, txt);
+                                p.set("listTs_" + key, System.currentTimeMillis());
+                                anyLanded = true;
+                            }
+                        } catch (Throwable ignored) {}
+                    }
+                } finally {
+                    if (anyLanded) {
+                        // v1.4.37-beta37 (P8) — the auto-update rides the
+                        // COALESCE gate (a settle window, ONE parse; the
+                        // per-attempt instant re-warm was a contention
+                        // leg of the gen=1..4 corpse).
+                        try { requestReload(app, "auto-update"); }
+                        catch (Throwable ignored) {}
+                    }
+                }
+            }, "filters-auto-update").start();
+        } catch (Throwable ignored) {}
+    }
+
+    /**
+     * v1.4.37-beta22 (P1) — THE DOWNLOADED DEFAULT-ON BUILT-INS (the size
+     * round's flip side of the beta21 DNS-grade bundle): the six lists
+     * that rode the APK in beta21 now download on first use into
+     * filtersDir/builtin_<key>.txt (the exact path "Update all" has
+     * always written, and the exact path builtinList() prefers over the
+     * asset) — nothing changes for a user upgrading from beta20/beta21
+     * (their files, if any, are already in place; the prefs keys are
+     * untouched). The engine loads whatever has arrived — each list that
+     * lands re-warms the engine, so blocking improves progressively
+     * (easylist first, the HaGeZi giant last). Peter Lowe stays BUNDLED
+     * (23,675 B compressed — the offline floor: a fresh install in
+     * airplane mode still blocks the classic ad-server hosts out of the
+     * box).
+     */
+    /** v1.4.37-beta23 (P2) — THE ESSENTIAL-DEFAULTS LAW: only the two
+     *  easylist.to giants ride the FIRST-RUN fetch (peterlowe ships
+     *  bundled — the offline floor; the four DNS-grade legs are
+     *  DEFAULT-OFF opt-ins now: a tap in Filter Lists downloads them
+     *  on demand through the enable-switch fetch path). The beta21/22
+     *  set fetched all six — ~13 MB of disk and an aggressive tier that
+     *  broke hypersensitive sites (the z.ai corpse).
+     *  v1.4.37-beta24 (P1) — THE STRONG-DEFAULTS LAW RETIRES THE
+     *  ESSENTIAL-DEFAULTS SHAPE: every list rides the first-run fetch
+     *  again (all six downloads, peterlowe stays bundled), because the
+     *  seven-list default-on set IS the strong tier the maintainer
+     *  re-prioritized ("primary focus making the adblock as strong as
+     *  ublock") and a fresh install must land strong without a settings
+     *  trip. The per-site noAds switch stays the escape hatch. */
+    public static final String[] DOWNLOADED_DEFAULTS = {
+            "easylist", "easyprivacy", "agmobile", "agurltrack", "agcookie",
+            "hzpro", "antiafk" };
+
+    /** v1.4.37-beta31 (P5) — THE ANTI-ADBLOCK LEG (the field's ask:
+     *  "make the adblock engine more hidden from websites so it cannot
+     *  block me for using ad-block"): the EasyList authors' own
+     *  antiadblockfilters.txt (the AAK list — ~3,028 rules, ~72 KB of
+     *  classic-syntax network rules + 430 ## selectors, verified live
+     *  2026-12-13) neutralizes the DETECTION side: the nag overlays
+     *  ("please disable your adblocker" walls), the blocker-detection
+     *  scripts, the bait checks. Our engine already speaks every
+     *  construct it carries (no scriptlets, no redirects — pure network
+     *  + cosmetic), so it rides the DEFAULT set like the other legs:
+     *  fetched on first run, guard-checked, updated with "Update all"
+     *  and the 72 h auto-update. */
+
+    /**
+     * v1.4.37-beta32 (P7) — THE ENGINE'S OWN SITE-FIX SET. Bolt's own
+     * field-verified site-scoped element hiding, parsed at EVERY load —
+     * never shadowed by a list download or update (the dailystar banner
+     * corpse: the beta30 rules rode only the bundled peterlowe asset,
+     * which the downloaded Peter Lowe file shadows on every updated
+     * device). The beta30 dailystar family, verbatim. Dated entries
+     * only — a fix rides after the field verifies it.
+     */
+    private static final String BOLT_SITE_FIXES =
+            // beta30 (P8) — the thedailystar.net DFP/sticky/popup family
+            "thedailystar.net##[id^=\"block-swallow-dfp\"]\n"
+            + "thedailystar.net##.block-dfp\n"
+            + "thedailystar.net##.block-dfp-block\n"
+            + "thedailystar.net##.block-sticky-footer-ad-block\n"
+            + "thedailystar.net###dsspHS\n"
+            + "thedailystar.net##[id^=\"js-dfp-tag-\"]\n"
+            + "thedailystar.net##.region-header-ads\n"
+            + "thedailystar.net##.top-leaderboard\n"
+            + "thedailystar.net##iframe[id^=\"google_ads_iframe\"]\n"
+            // v1.4.37-beta33 (P4) — THE SEND-ANYWHERE AD-WAIT KILL (the
+            // field: "ublock on my laptop automatically hid the ad in
+            // send anywhere and skipped the 5 second ad wait completely.
+            // In bolt it only hides the ad but I still need to wait the 5
+            // seconds and hit skip manually. Make more like ublock").
+            // THE MECHANISM (read from the live send-anywhere bundle,
+            // 2026-12-14): the TransferAd component rides a 1 s
+            // setInterval whose tick arrow carries autoCloseTime
+            // (setInterval(()=>{const n=this.state.time+1;...n>=this.
+            // props.skipOptions.autoCloseTime&&this.onComplete()},1e3))
+            // — the SKIP row only renders once state.time > 0, so killing
+            // that ONE interval reproduces uBlock's state EXACTLY: the
+            // timer never ticks, the skip row never renders, the ad box
+            // stays empty and the transfer proceeds unimpeded (uBlock's
+            // gpt.js block did the same through the googletag.cmd queue
+            // never draining). The TransferAd container hides too (the
+            // cosmetic half).
+            // v1.4.37-beta36 (P1) — THE SCRIPTLET RETIRES (the field:
+            // "Send anywhere now fails to send or receive files as the
+            // ad to allow me to move on does not load at all"): a KILLED
+            // countdown can never reach autoCloseTime -> onComplete NEVER
+            // fires -> the ad-GATED transfer STALLS when the belt spoofs
+            // miss (the beta35 corpse's own shape). THE COMPLETION SPOOF
+            // (the gated transferAdDefuserJs — initAd answers
+            // onAdVideoComplete instantly, the fiber belt calls the
+            // component's own onComplete) is the deterministic unlock;
+            // the countdown may live to run its course as the fallback.
+            // The .TransferAd hide stays (the empty box stays invisible).
+            + "send-anywhere.com##.TransferAd\n"
+            // v1.4.37-beta33 (P1) — the same family on the mirror hosts
+            // (realtimesender and kin ship the same TransferAd widget)
+            + "realtimesender.com##.TransferAd\n"
+            // v1.4.37-beta34 (P2) — THE AD-NETWORK HALF of the ad-wait kill
+            // (the field: "the ads in sendanywhere still does not auto skip.
+            // Learn from ublock"). The live bundle names THREE ad stacks on
+            // the transfer page: googletag (doubleclick — EasyList carries
+            // it), Criteo (EasyList carries it) and DAWIN — vplayer.dawin.tv,
+            // the VIDEO ad player of the transfer page's video ad (the
+            // 5-second wait the field actually watches). NO default list
+            // carries dawin.tv (verified against the live EasyList this
+            // session: 0 hits) — the video ad loaded on every transfer
+            // while uBlock's laptop (extra lists / different ad routing)
+            // showed none. THE LAW: the engine's own set carries the
+            // network block — the video never loads, and with the
+            // interval dead (the scriptlet half) the skip row never
+            // renders: the uBlock state exactly (no ad, no countdown, no
+            // skip tap — the transfer proceeds). buysellads rides beside
+            // it (the bundle's fourth stack; EasyList carries it, the
+            // belt keeps it alive on a stale list).
+            + "||dawin.tv^\n"
+            + "||servedby-buysellads.com^\n"
+            + "||m.servedby-buysellads.com^\n";
+
+    /** v1.4.37-beta23 (P2) — the four DNS-grade legs (kept as a key set
+     *  for the gates' opt-in seeding; beta24's strong-defaults law has
+     *  them default-ON like the rest — the prune that targeted their
+     *  files is retired). */
+    public static final String[] OPTIN_LEGACY_KEYS = {
+            "agmobile", "agurltrack", "agcookie", "hzpro" };
+
+    /** the in-flight latch + the fail cooldown (one retry per minute at
+     *  most — a dead network never spins a download loop). */
+    private static volatile boolean fetchInFlight = false;
+    private static volatile long lastFetchFailAt = 0L;
+
+    /**
+     * v1.4.37-beta22 (P1) — THE FIRST-RUN FETCH: for every default-on
+     * built-in whose file is missing (and which no longer rides the
+     * APK), download it once — sequentially, in coverage-priority order
+     * (easylist -> easyprivacy -> the AdGuard legs -> the HaGeZi giant
+     * last, so the wire cost lands progressively and the engine re-warms
+     * after EVERY landing). Gzip is requested and honored (the ~10.7 MB
+     * of raw list text rides ~3.4 MB on the wire). Guard-checked and
+     * atomic exactly like "Update all" (a CDN error page never blanks the
+     * adblock). Runs at most one fetcher per process; a failed pass waits
+     * a minute before retrying. The fetch is idempotent — existing files
+     * are never re-downloaded by this path ("Update all" owns refresh).
+     * v1.4.37-beta24 (P1) — THE ONE-TIME PRUNE IS RETIRED: the beta23
+     *  prune deleted never-toggled opt-in legs in the name of disk size,
+     * and the strong-defaults law that replaces it WANTS those legs on
+     * disk (the tunnel's host-root refusals are the score layer; a
+     * missing leg is a coverage hole). fetchMissingAsync now only ADDS:
+     * a beta23-to-beta24 upgrade re-fetches whatever the prune removed,
+     * nothing is ever deleted by this path.
+     */
+    public static void fetchMissingAsync(final Context c) {
+        final Context app = c.getApplicationContext();
+        final Prefs p;
+        try { p = Prefs.get(app); } catch (Throwable t) { return; }
+        boolean missing = false;
+        try {
+            for (String key : DOWNLOADED_DEFAULTS) {
+                if (p.listEnabled(key)
+                        && !builtinUpdateFile(p, key).exists()) { missing = true; break; }
+            }
+        } catch (Throwable ignored) {}
+        if (!missing) return;
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (fetchInFlight || now - lastFetchFailAt < 60_000L) return;
+        fetchInFlight = true;
+        new Thread(() -> {
+            boolean anyLanded = false, anyFailed = false;
+            boolean firstLanding = true;
+            try {
+                for (String key : DOWNLOADED_DEFAULTS) {
+                    try {
+                        if (!p.listEnabled(key)) continue;
+                        File f = builtinUpdateFile(p, key);
+                        if (f.exists()) continue;
+                        String txt = downloadListText(builtinUpdateUrl(key));
+                        if (txt != null && txt.length() > builtinGuard(key)) {
+                            Fx.writeText(f, txt);
+                            p.set("listTs_" + key, System.currentTimeMillis());
+                            anyLanded = true;
+                            // v1.4.37-beta37 (P8) — THE COALESCE LAW: the
+                            // FIRST landing keeps its immediate re-warm (the
+                            // beta22 progressive law's floor — a fresh
+                            // install blocks the classic hosts seconds into
+                            // the download); every later landing rides the
+                            // DEBOUNCED gate (ONE parse after the download
+                            // run settles — the per-landing re-warm was the
+                            // gen=1..4 corpse's main leg: a 7-list fetch
+                            // re-parsed the whole 664K-rule engine up to 7
+                            // times, 10-28 s each on the field device).
+                            if (firstLanding) {
+                                firstLanding = false;
+                                new Thread(() -> get().load(app), "filters").start();
+                            } else {
+                                requestReload(app, "first-run");
+                            }
+                        } else {
+                            anyFailed = true;
+                        }
+                    } catch (Throwable ignored) {}
+                }
+            } finally {
+                fetchInFlight = false;
+                if (anyFailed) lastFetchFailAt = android.os.SystemClock.elapsedRealtime();
+                // a landing re-warms even on mixed results (a partial
+                // fresh-install fetch still beats an empty engine) — v1.4.37-
+                // beta37 (P8): through the COALESCE gate now (the run's
+                // settle-reload; the first landing already warmed above).
+                if (anyLanded) {
+                    try { requestReload(app, "first-run-settle"); } catch (Throwable ignored) {}
+                }
+            }
+        }, "filters-first-run").start();
+    }
+
+    /**
+     * v1.4.37-beta22 (P1) — the gzip-aware list GET: Accept-Encoding:
+     * gzip is requested (easylist.to, raw.githubusercontent and
+     * filters.adtidy.org all honor it — ~3.4x off the wire cost) and a
+     * gzip Content-Encoding is transparently inflated. Same timeouts
+     * and same no-redirect-blindness discipline as every Bolt download.
+     */
+    public static String downloadListText(String url) {
+        java.net.HttpURLConnection c = null;
+        try {
+            c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+            c.setConnectTimeout(15000);
+            c.setReadTimeout(30000);
+            c.setRequestProperty("Accept-Encoding", "gzip");
+            java.io.InputStream in = c.getInputStream();
+            if ("gzip".equalsIgnoreCase(
+                    c.getContentEncoding() != null ? c.getContentEncoding() : "")) {
+                in = new java.util.zip.GZIPInputStream(in);
+            }
+            java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+            byte[] b = new byte[16384];
+            int n;
+            while ((n = in.read(b)) > 0) bo.write(b, 0, n);
+            try { in.close(); } catch (Throwable ignored) {}
+            return new String(bo.toByteArray(), java.nio.charset.StandardCharsets.UTF_8);
+        } catch (Throwable t) {
+            return null;
+        } finally {
+            try { if (c != null) c.disconnect(); } catch (Throwable ignored) {}
+        }
+    }
+
     public synchronized void load(Context c) {
-        block.byHost.clear(); block.catchAll.clear(); block.count = 0;
-        allow.byHost.clear(); allow.catchAll.clear(); allow.count = 0;
+        // v1.4.37-beta20 (P1) — THE CRASH-PROOF RELOAD LAW (the field
+        // corpse: "with all the filters on, it only blocks 12%" while the
+        // engine, loaded with the same lists on a JVM, blocks 99% of the
+        // probe hosts). THE CORPSE: load() CLEARED the live singleton's
+        // buckets FIRST and parsed afterwards — a reload that died midway
+        // (an OOM on the big-list combination, a torn read) left the
+        // singleton with EMPTY indexes while `ready` stayed TRUE from the
+        // previous successful load — an engine that matches NOTHING, on
+        // every request, forever (only cosmetic CSS survived, hence the
+        // ~12% cosmetic-only score).
+        // v1.4.37-beta28 (P1) — THE SIDE-BUILD LAW retires the allow-window
+        // ("ready flips FALSE at the top of every load"): the parse now
+        // builds into a FRESH Build holder (bb) and the LIVE fields keep
+        // serving the previous complete build through the whole reload —
+        // an in-flight reload never pipes everything. A Throwable in ANY
+        // list's parse keeps the OLD rules serving (an upgrade over the
+        // v1.4.20 floor); only a FIRST-load crash (nothing live) falls to
+        // the bundled Peter-Lowe floor. The publish order stays the
+        // v1.4.20 law: ac.build() -> ac swap -> the field re-pointing ->
+        // counters -> ready=true (the volatile write is the release that
+        // publishes the new containers to the lock-free match path).
+        long t0 = System.currentTimeMillis();
+        boolean hadRules = ruleCount > 0;
+        // v1.4.37-beta37 (P8) — THE UNCHANGED-SKIP: a reload whose list
+        // state fingerprints identically to the last PARSED state serves
+        // the running build (the parse would reproduce it byte for byte —
+        // the toggle pair that returned to the same set, the double warm).
+        // The first load of a process always parses (no memory yet), and
+        // a CRASHED parse never records its fingerprint (the floor keeps
+        // serving, the next request re-parses).
+        String fp = listsFingerprint(c);
+        if (!lastParsedFp.isEmpty() && lastParsedFp.equals(fp)) {
+            try {
+                Diag.log(c, "filters coalesce skip=unchanged gen=" + generation);
+            } catch (Throwable ignored) {}
+            return;
+        }
+        Build done = null;
+        boolean fullParse = false;
+        try {
+            loadInner(c);
+            done = bb;
+            fullParse = done != null;
+        } catch (Throwable t) {
+            try {
+                if (!hadRules) {
+                    // the guaranteed floor: bundled-only, never throws.
+                    // (An engine that already carries rules keeps them —
+                    // the v1.4.20 floor only ever mattered for the empty.)
+                    bb = new Build();
+                    acBuild = new AhoCorasick();
+                    // v1.4.37-beta33 (P7) — the floor's keyword hygiene: a
+                    // mid-load crash can leave the main-thread channel with
+                    // partial pairs whose rules never joined the floor's
+                    // buckets — an automaton orphan would block by itself.
+                    // The floor parse starts from a clean channel.
+                    acKeywords.clear();
+                    Prefs pf = Prefs.get(c);
+                    if (pf.listEnabled("peterlowe"))
+                        parse(builtinList(c, pf, "peterlowe"), "Peter Lowe");
+                    done = bb;
+                }
+            } catch (Throwable ignored) {}
+        }
+        bb = null;
+        if (done != null) {
+            try {
+                if (acBuild == null) acBuild = new AhoCorasick();
+                // v1.4.37-beta33 (P7) — THE KEYWORD DRAIN: the parse path
+                // records (keyword, rule) pairs instead of registering the
+                // automaton mid-parse — the scratch-engine ladder needs the
+                // pairs (the merge feeds the ONE automaton), and the main-
+                // thread parses ride the same channel (same order, same
+                // automaton — the registered set is identical).
+                try {
+                    for (Object[] pr : acKeywords) {
+                        acBuild.add((String) pr[0], pr[1]);
+                    }
+                } catch (Throwable ignored) {}
+                acKeywords.clear();
+                acBuild.build();
+                ac = acBuild;
+            } catch (Throwable ignored) {}
+            acBuild = null;
+            publish(done);
+            ready = ruleCount > 0;
+            // v1.4.37-beta37 (P8) — the unchanged-skip's memory records
+            // only SUCCESSFUL FULL parses (the crash-floor publish never
+            // records — the next request re-tries the full list set).
+            if (fullParse) lastParsedFp = fp;
+            // v1.4.31 — every rebuild invalidates the cosmetic CSS cache keys
+            generation++;
+            // v1.4.37-beta28 (P1) — THE READY DIAG (the warm-up corpse's
+            // evidence line): the field's "the adblocks take a while to
+            // load / the first test read below 10%" report can now name the
+            // exact moment the engine became ready, the rule count and the
+            // parse cost in ms — one line per load, the next report reads
+            // itself.
+            try {
+                Diag.log(c, "filters ready rules=" + ruleCount
+                        + " ms=" + (System.currentTimeMillis() - t0)
+                        + " gen=" + generation);
+            } catch (Throwable ignored) {}
+            // v1.4.37-beta31 (P5/P8) — THE LIST-STATE LINE (the vaguer-
+            // description law: the field reports "score 78" with no way
+            // to see WHY — a stale or missing list is invisible from the
+            // score alone). One line per load names every default list's
+            // on-disk bytes and age: the next report reads the state
+            // directly (el=2.1MB/3d names an easylist three days fresh;
+            // el=missing names a first-run fetch that never landed).
+            try {
+                StringBuilder st = new StringBuilder("filters state");
+                Prefs p = Prefs.get(c);
+                String[] ks = {"easylist", "easyprivacy", "peterlowe",
+                        "agmobile", "agurltrack", "agcookie", "hzpro",
+                        "antiafk"};
+                String[] ab = {"el", "ep", "pl", "am", "au", "ac", "hz", "ak"};
+                for (int i = 0; i < ks.length; i++) {
+                    File f = builtinUpdateFile(p, ks[i]);
+                    if (!f.exists()) { // the bundled asset may still carry it
+                        st.append(' ').append(ab[i]).append("=asset");
+                        continue;
+                    }
+                    long age = System.currentTimeMillis()
+                            - (p.l("listTs_" + ks[i], 0L) > 0
+                            ? p.l("listTs_" + ks[i], 0L) : f.lastModified());
+                    st.append(' ').append(ab[i]).append('=')
+                            .append(f.length() / 1024).append("KB/")
+                            .append(age / 86400000L).append('d');
+                }
+                Diag.log(c, st.toString());
+            } catch (Throwable ignored) {}
+        } else {
+            acBuild = null;
+        }
+        // v1.4.37-beta34 (P2) — THE WARM-UP RE-ARM FIRE (the delivery half of
+        // the ad-wait kill): the UI layer re-arms every live tab's cosmetic
+        // document-start registration when the engine finishes a load — the
+        // field corpse this retires: a page whose family registered while the
+        // engine was still parsing (css/proc/scriptlet all empty — the
+        // signature cache then held an EMPTY payload for that family) rode
+        // ZERO cosmetic + ZERO scriptlets for the whole SPA session, because
+        // no later load door ever re-fired for a same-document session. The
+        // listeners run on the LOADING thread; they must hop to the UI looper
+        // themselves. Pure JVM-safe (the gates can fire it with no listener).
+        try {
+            java.util.List<Runnable> ls;
+            synchronized (warmListeners) { ls = new java.util.ArrayList<>(warmListeners); }
+            for (Runnable r : ls) {
+                try { r.run(); } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta34 (P2) — the on-warm listener list (fired at the tail of
+     *  every successful load(); see the fire site above). */
+    private static final java.util.List<Runnable> warmListeners =
+            new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    /** register an on-warm listener (idempotent per object; never throws). */
+    public static void addOnWarm(Runnable r) {
+        try { if (r != null && !warmListeners.contains(r)) warmListeners.add(r); }
+        catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta28 (P1) — point the LIVE fields at the finished build
+     * (inside the monitor; the ready/generation volatile writes after it
+     * are the release). The reader path never changes — it reads these
+     * same fields. */
+    private void publish(Build b) {
+        block = b.block; allow = b.allow; popups = b.popups;
+        importantBlocks = b.importantBlocks; redirects = b.redirects;
+        globalSelectors = b.globalSelectors; hostSelectors = b.hostSelectors;
+        negSelectors = b.negSelectors;
+        scriptGlobal = b.scriptGlobal; scriptHost = b.scriptHost;
+        cosmeticExcGlobal = b.cosmeticExcGlobal; cosmeticExcHost = b.cosmeticExcHost;
+        elemhideHosts = b.elemhideHosts; generichideHosts = b.generichideHosts;
+        specifichideHosts = b.specifichideHosts;
+        procGlobal = b.procGlobal; procHost = b.procHost;
+        ruleCount = b.block.count + b.allow.count;
+    }
+    private void loadInner(Context c) {
+        // v1.4.37-beta28 (P1) — THE SIDE BUILD: fresh containers for this
+        // load; the live fields keep serving the previous build until
+        // publish() swaps them (see load()).
+        bb = new Build();
         acBuild = new AhoCorasick();
-        globalSelectors.clear(); hostSelectors.clear(); negSelectors.clear();
-        cosmeticExcGlobal.clear(); cosmeticExcHost.clear();
-        elemhideHosts.clear(); generichideHosts.clear(); specifichideHosts.clear();
-        procGlobal.clear(); procHost.clear();
         Prefs p = Prefs.get(c);
 
         // v1.3.80 — the user's own global custom rules (the "Custom rules"
@@ -153,11 +883,69 @@ public class FilterEngine {
         // nothing. They now ride the same parser (network + cosmetic).
         parse(p.s("customRules", ""), "Custom");
 
+        // v1.4.37-beta32 (P7) — THE ENGINE'S OWN SITE-FIX SET (the banner
+        // corpse: "the pdf should have shown you how the banner ads still
+        // show through the adblock"). THE CORPSE: the thedailystar.net
+        // site-scoped element-hiding rules rode ONLY the BUNDLED
+        // peterlowe.txt asset — but builtinList() prefers the DOWNLOADED
+        // filtersDir/builtin_peterlowe.txt ("Update all" + the 72h
+        // auto-update write the PRISTINE Peter Lowe mirror there), so a
+        // device with a downloaded list NEVER SAW the appended section —
+        // the dailystar DFP blocks, the sticky footer and the popup
+        // banners all rendered through. THE LAW: Bolt's own site fixes
+        // parse at EVERY load from THIS constant — a list download can
+        // never shadow them. The rules are the same beta30 set, verbatim
+        // (they also stay in the bundled asset — a fresh install's
+        // offline floor; duplicate parses dedupe in the hostSelectors
+        // set). Future field-verified site fixes ride here, dated.
+        parse(BOLT_SITE_FIXES, "Bolt site fixes");
+
         {
+            // v1.4.37-beta31 (P5) — THE PARSE-ORDER LAW: antiafk parses
+            // FIRST so the AAK's 149 generic nag-wall selectors always sit
+            // at the head of the budgeted generic sheet (a stealth leg cut
+            // by a size budget would be a dead list).
+            // v1.4.37-beta33 (P7) — THE PARALLEL LIST LADDER (the field's
+            // warm-up evidence: "filters ready rules=663097 ms=8880"…
+            // 39776 — 9-40 s of sequential parse on the low-end device
+            // while the first-run fetch already proved the lists arrive in
+            // parallel). THE LAW: the list jobs parse on a small worker
+            // pool (<= 3), each into its OWN throwaway scratch
+            // FilterEngine — the parse methods are instance-methods writing
+            // per-instance containers, so a scratch engine IS a private
+            // fragment with ZERO signature changes (the pinned parse
+            // shapes stay verbatim); the workers are work-stealing over the
+            // job list, and the SEQUENTIAL MERGE folds the fragments in
+            // the EXACT list order (the parse-order law survives: the
+            // generic sheet's LinkedHashSet order, the host-bucket rule
+            // order, the catchAll order — byte-for-byte the sequential
+            // parse's containers). A job list under 3 lists (or a single-CPU
+            // device) keeps the sequential path — the ladder only ever
+            // speeds up the many-list loads.
+            java.util.List<Object[]> jobs = new ArrayList<>();   // {text, source} in parse order
+            if (p.listEnabled("antiafk"))
+                jobs.add(new Object[]{builtinList(c, p, "antiafk"), "Anti-adblock killer"});
             if (p.listEnabled("easylist"))
-                parse(builtinList(c, p, "easylist"), "EasyList");
+                jobs.add(new Object[]{builtinList(c, p, "easylist"), "EasyList"});
             if (p.listEnabled("easyprivacy"))
-                parse(builtinList(c, p, "easyprivacy"), "EasyPrivacy");
+                jobs.add(new Object[]{builtinList(c, p, "easyprivacy"), "EasyPrivacy"});
+            // (the DNS-GRADE BUNDLE + catalog + custom-list notes stay —
+            // the ladder carries the same lists the sequential walk did)
+            if (p.listEnabled("peterlowe"))
+                jobs.add(new Object[]{builtinList(c, p, "peterlowe"), "Peter Lowe"});
+            if (p.listEnabled("agmobile"))
+                jobs.add(new Object[]{builtinList(c, p, "agmobile"), "AdGuard Mobile ads"});
+            if (p.listEnabled("agurltrack"))
+                jobs.add(new Object[]{builtinList(c, p, "agurltrack"), "AdGuard URL tracking"});
+            if (p.listEnabled("hzpro"))
+                jobs.add(new Object[]{builtinList(c, p, "hzpro"), "HaGeZi Multi PRO"});
+            if (p.listEnabled("agcookie"))
+                jobs.add(new Object[]{builtinList(c, p, "agcookie"), "AdGuard Cookie notices"});
+            for (String[] cat : DOWNLOAD_CATALOG) {
+                if (p.listEnabled(cat[0], false))
+                    jobs.add(new Object[]{
+                            builtinDownload(c, p, cat[0], Long.parseLong(cat[3])), cat[1]});
+            }
             // custom downloaded lists
             try {
                 org.json.JSONArray custom = p.customLists();
@@ -165,36 +953,168 @@ public class FilterEngine {
                     org.json.JSONObject o = custom.optJSONObject(i);
                     if (o == null || !o.optBoolean("enabled", true)) continue;
                     java.io.File f = new File(p.filtersDir(), o.optString("file"));
-                    if (f.exists()) parse(Fx.readText(f), o.optString("name"));
+                    if (f.exists()) jobs.add(new Object[]{Fx.readText(f), o.optString("name")});
                 }
             } catch (Throwable ignored) {}
+            int lanes = Math.max(1, Math.min(3,
+                    Runtime.getRuntime().availableProcessors() / 2));
+            // v1.4.37-beta33 (P7) — THE LOW-RAM LANE GUARD: the ladder's
+            // peak holds the live build + the merging build + the scratch
+            // fragments; a small-memory device (the field's 2 GB / 91-tab
+            // phone already trims at level 80) gets 2 lanes instead of 3 —
+            // the parse still rides parallel, the transient halved.
+            try {
+                android.app.ActivityManager am = (android.app.ActivityManager)
+                        c.getSystemService(Context.ACTIVITY_SERVICE);
+                if (am != null && am.getMemoryClass() < 128) lanes = Math.min(lanes, 2);
+            } catch (Throwable ignored) {}
+            if (jobs.size() >= 3 && lanes > 1) {
+                final FilterEngine[] frags = new FilterEngine[jobs.size()];
+                final java.util.concurrent.atomic.AtomicInteger cursor =
+                        new java.util.concurrent.atomic.AtomicInteger(0);
+                final java.util.List<Object[]> theJobs = jobs;
+                Thread[] pool = new Thread[lanes];
+                for (int t = 0; t < lanes; t++) {
+                    pool[t] = new Thread(() -> {
+                        while (true) {
+                            int jx = cursor.getAndIncrement();
+                            if (jx >= theJobs.size()) return;
+                            try {
+                                FilterEngine sc = new FilterEngine();
+                                sc.bb = new Build();
+                                sc.acBuild = new AhoCorasick();
+                                sc.parse((String) theJobs.get(jx)[0],
+                                        (String) theJobs.get(jx)[1]);
+                                frags[jx] = sc;
+                            } catch (Throwable ignored) {}
+                        }
+                    }, "bolt-filters-" + t);
+                    pool[t].setDaemon(true);
+                    pool[t].start();
+                }
+                for (Thread w : pool) {
+                    try { w.join(); } catch (Throwable ignored) {}
+                }
+                // the sequential merge — the exact list order, the exact
+                // containers a sequential parse would have built
+                for (int jx = 0; jx < frags.length; jx++) {
+                    FilterEngine sc = frags[jx];
+                    if (sc != null) mergeFragment(sc);
+                }
+            } else {
+                for (Object[] job : jobs) {
+                    parse((String) job[0], (String) job[1]);
+                }
+            }
         }
-        acBuild.build();
-        ac = acBuild;
-        acBuild = null;
-        ruleCount = block.count + allow.count;
-        ready = true;
-        // v1.4.31 — every rebuild invalidates the cosmetic CSS cache keys
-        generation++;
     }
 
-    /** v1.3.80 — the text for a built-in list: the DOWNLOADED update (a
-     *  previous "Update all" in Filter Lists) if it passes the size guard,
-     *  else the APK's bundled copy. Guard: a real list is megabytes; a CDN
-     *  error page is kilobytes — anything under 100 KB is rejected and the
-     *  bundled asset wins (an error page must never blank the adblock). */
+    /** v1.4.37-beta33 (P7) — THE FRAGMENT MERGE: fold a scratch engine's
+     *  containers into THIS build (the parallel list ladder's second
+     *  half). Every container of the sequential parse has an exact merge
+     *  here; the order-sensitive ones (the generic sheet's LinkedHashSet,
+     *  the per-host rule lists, the catchAll lists, the proc/script
+     *  globals) merge in the fragment's own insertion order, and the
+     *  fragments themselves arrive in list order — the merged containers
+     *  are byte-for-byte the sequential parse's. */
+    private void mergeFragment(FilterEngine sc) {
+        try {
+            if (sc == null) return;
+            Build o = sc.bb;
+            if (o == null) {
+                try { sc.acKeywords.clear(); } catch (Throwable ignored) {}
+                return;
+            }
+            mergeBuckets(bb.block, o.block);
+            mergeBuckets(bb.allow, o.allow);
+            mergeBuckets(bb.popups, o.popups);
+            bb.importantBlocks.addAll(o.importantBlocks);
+            bb.redirects.addAll(o.redirects);
+            bb.globalSelectors.addAll(o.globalSelectors);
+            mergeStrLists(bb.hostSelectors, o.hostSelectors);
+            mergeStrLists(bb.negSelectors, o.negSelectors);
+            bb.scriptGlobal.addAll(o.scriptGlobal);
+            mergeArrLists(bb.scriptHost, o.scriptHost);
+            bb.cosmeticExcGlobal.addAll(o.cosmeticExcGlobal);
+            mergeStrLists(bb.cosmeticExcHost, o.cosmeticExcHost);
+            bb.elemhideHosts.addAll(o.elemhideHosts);
+            bb.generichideHosts.addAll(o.generichideHosts);
+            bb.specifichideHosts.addAll(o.specifichideHosts);
+            bb.procGlobal.addAll(o.procGlobal);
+            mergeArrLists(bb.procHost, o.procHost);
+            try {
+                for (Object[] pr : sc.acKeywords) {
+                    acKeywords.add(pr);
+                }
+            } catch (Throwable ignored) {}
+            // the scratch is garbage after the merge — drop its references
+            sc.bb = null;
+            sc.acKeywords.clear();
+        } catch (Throwable ignored) {}
+    }
+
+    /** merge one rule bucket: the per-host lists concat (later-list rules
+     *  append after earlier-list rules, exactly the sequential order) and
+     *  the catchAll list appends; the count sums. */
+    private static void mergeBuckets(Buckets into, Buckets from) {
+        into.count += from.count;
+        for (Map.Entry<String, List<NetRule>> e : from.byHost.entrySet()) {
+            into.byHost.computeIfAbsent(e.getKey(), k -> new ArrayList<>()).addAll(e.getValue());
+        }
+        into.catchAll.addAll(from.catchAll);
+    }
+
+    /** merge Map<String, List<String>> containers (the host selectors,
+     *  negSelectors, cosmetic exception hosts). */
+    private static void mergeStrLists(Map<String, List<String>> into,
+            Map<String, List<String>> from) {
+        for (Map.Entry<String, List<String>> e : from.entrySet()) {
+            into.computeIfAbsent(e.getKey(), k -> new ArrayList<>()).addAll(e.getValue());
+        }
+    }
+
+    /** merge Map<String, List<String[]>> containers (the scriptlet and
+     *  procedural per-host maps). */
+    private static void mergeArrLists(Map<String, List<String[]>> into,
+            Map<String, List<String[]>> from) {
+        for (Map.Entry<String, List<String[]>> e : from.entrySet()) {
+            into.computeIfAbsent(e.getKey(), k -> new ArrayList<>()).addAll(e.getValue());
+        }
+    }
+
+    /** v1.4.37-beta21 (P2) — THE PER-KEY UPDATE GUARD for the bundled
+     *  lists (the beta18 Peter-Lowe lesson, now on the bundled path too:
+     *  Peter Lowe's live list is ~71 KB — the old blanket 100 KB guard
+     *  would have rejected every update of it forever, the bundled asset
+     *  winning while silently aging). A list whose live size is naturally
+     *  under its guard keeps it there; the two EasyList giants keep the
+     *  historic 100 KB floor. */
+    public static long builtinGuard(String key) {
+        switch (key) {
+            case "peterlowe": return 40_000L;
+            case "agmobile": return 300_000L;
+            case "agurltrack": return 60_000L;
+            case "hzpro": return 1_000_000L;
+            case "agcookie": return 400_000L;
+            // v1.4.37-beta31 (P5) — the AAK list's live size is ~72 KB —
+            // the guard sits at 40 KB, UNDER it (the beta18 Peter-Lowe
+            // lesson's exact shape: a blanket 100 KB guard would have
+            // rejected this live list as an "error page" forever).
+            case "antiafk": return 40_000L;
+            default: return 100_000L;
+        }
+    }
+
+    /** v1.4.31 — the text for a built-in list: the DOWNLOADED update (a
+     *  previous "Update all" in Filter Lists) if it passes the per-key
+     *  size guard, else the APK's bundled copy. A CDN error page must
+     *  never blank the adblock. */
     private static String builtinList(Context c, Prefs p, String key) {
         try {
             java.io.File upd = new File(p.filtersDir(), "builtin_" + key + ".txt");
-            if (upd.exists() && upd.length() > 100_000L) return Fx.readText(upd);
+            if (upd.exists() && upd.length() > builtinGuard(key)) return Fx.readText(upd);
         } catch (Throwable ignored) {}
         return Fx.readAsset(c, "filters/" + key + ".txt");
-    }
-
-    /** the URL a built-in list updates from (easylist.to is the canonical
-     *  home of both lists; served from a CDN, ~0.1 s for 2 MB here). */
-    public static String builtinUpdateUrl(String key) {
-        return "https://easylist.to/easylist/" + key + ".txt";
     }
 
     /** where a built-in list update lands (filtersDir/builtin_<key>.txt). */
@@ -202,13 +1122,212 @@ public class FilterEngine {
         return new File(p.filtersDir(), "builtin_" + key + ".txt");
     }
 
+    /**
+     * v1.4.37-beta18 (P5) — THE DOWNLOAD-ONLY CATALOG: {key, display
+     * name, update URL, min-size guard (bytes)}. The Filter Lists screen
+     * offers them default OFF; enabling one downloads it through the
+     * built-in update path ("Update all" keeps them fresh). No bundled
+     * asset — the APK size law stays untouched.
+     */
+    /**
+     * v1.4.37-beta19 (P3) — THE CATALOG GROWS (the "still needs a lot more
+     * work" round; every URL verified live 2026-12-11). The superadblocktest
+     * coverage gap was mostly PATH-SHAPE rules (EasyList blocks
+     * googlesyndication.com/pagead/ but the probe fetches the HOST ROOT —
+     * only whole-host ||host^ lists cover every path) — these four add
+     * exactly that: the full uBO filters family (the main list + the
+     * mobile leg + the privacy leg) and AdGuard's mobile-optimized list
+     * (the host-block-heavy style). Still DOWNLOAD-ONLY, still default
+     * OFF (the beta18 law), still per-key guards — but the Shield sheet
+     * (beta19 P3b) surfaces them one tap away.
+     */
+    /**
+     * v1.4.37-beta20 (P1) — THE CATALOG VERDICT (the round's measured
+     * coverage work). Live sizes + probe coverage measured 2026-12-11
+     * against superadblocktest's actual probe script (482 hosts):
+     *   Peter Lowe: 70,939 B live — the beta18 guard (100,000) REJECTED
+     *     it as an "error page" on EVERY enable, flipping the switch back
+     *     off (the maintainer's report: "Peter Lowe's doesn't turn on with
+     *     the others being on"). Guard now 40,000. Alone: +53% of the
+     *     probe hosts (the classic host-root list — exactly the shape
+     *     the path-oriented EasyList rules cannot give).
+     *   AdGuard Base (2_optimized): 2.9 MB live, +31.5% alone — the
+     *     host-heavy engine backstop; guard 1,500,000.
+     *   AdGuard Mobile Tracking (16_optimized): 237 KB live — the mobile
+     *     tracker/OEM leg the big tracking list cannot ship on Android;
+     *     guard 100,000.
+     *   (uBO main/mobile/privacy/quick-fixes and AdGuard Mobile 11 keep
+     *     their beta19 guards — all verified live today.)
+     * Still DOWNLOAD-ONLY, still default OFF, still per-key guards.
+     */
+    public static final String[][] DOWNLOAD_CATALOG = {
+            // v1.4.37-beta21 (P2) — peterlowe and adguardmobile LEFT the
+            // catalog: both are BUNDLED now (default ON, asset-backed,
+            // per-key update guards — see the DNS-GRADE BUNDLE note in
+            // loadInner); their stored prefs keep the same keys so a
+            // beta20-era enable/disable carries over untouched.
+            { "ublockqf", "uBlock filters — Quick fixes",
+                    "https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/quick-fixes.txt",
+                    "10000" },
+            { "ublockmain", "uBlock filters — main",
+                    "https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/filters.txt",
+                    "100000" },
+            { "ublockmobile", "uBlock filters — Mobile",
+                    "https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/filters-mobile.txt",
+                    "8000" },
+            { "ublockprivacy", "uBlock filters — Privacy",
+                    "https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/privacy.txt",
+                    "50000" },
+            { "adguardbase", "AdGuard Base (optimized)",
+                    "https://filters.adtidy.org/android/filters/2_optimized.txt",
+                    "1500000" },
+            // v1.4.37-beta21 (P2) — the catalog swap: "adguardmtrack"
+            // pointed at filters.adtidy.org/android/filters/16 — that ID
+            // is the AdGuard FRENCH filter, not "Mobile tracking" (the
+            // beta19-era mislabel; it added exactly +1 probe host while
+            // pretending to be the tracking leg). Its honest successors
+            // are the BUNDLED agurltrack/hzpro (the URL-tracking and
+            // DNS-grade families). The catalog's power tier becomes
+            // HaGeZi Ultimate — measured 440/482 alone; the user who
+            // wants the last mile enables it.
+            { "hageziult", "HaGeZi Multi Ultimate (aggressive)",
+                    "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/ultimate.txt",
+                    "3000000" },
+    };
+
+    /** the catalog entry for a key (or null). */
+    public static String[] catalogEntry(String key) {
+        for (String[] e : DOWNLOAD_CATALOG) if (e[0].equals(key)) return e;
+        return null;
+    }
+
+    /** the update URL of a catalog key (or the bundled lists' own homes
+     *  — the v1.4.37-beta21 four carry theirs here; everything else keeps
+     *  the easylist.to default for the legacy callers' shape). */
+    public static String builtinUpdateUrl(String key) {
+        String[] e = catalogEntry(key);
+        if (e != null) return e[2];
+        switch (key) {
+            case "peterlowe":
+                return "https://pgl.yoyo.org/adservers/serverlist.php?hostformat=adblockplus&showintro=0&mimetype=plaintext";
+            case "agmobile":
+                return "https://filters.adtidy.org/android/filters/11_optimized.txt";
+            case "agurltrack":
+                return "https://filters.adtidy.org/android/filters/17_optimized.txt";
+            case "agcookie":
+                return "https://filters.adtidy.org/android/filters/18_optimized.txt";
+            case "hzpro":
+                return "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/pro.txt";
+            // v1.4.37-beta31 (P5) — the anti-adblock killer's own home
+            // (the EasyList authors' AAK list).
+            case "antiafk":
+                return "https://easylist-downloads.adblockplus.org/antiadblockfilters.txt";
+            default:
+                return "https://easylist.to/easylist/" + key + ".txt";
+        }
+    }
+
+    /** a DOWNLOAD-ONLY slot's text: the downloaded file when it passes
+     *  the per-key size guard, else nothing (no bundled fallback — an
+     *  absent download is an OFF list, not a blanked engine). */
+    private static String builtinDownload(Context c, Prefs p, String key, long minBytes) {
+        try {
+            java.io.File f = new File(p.filtersDir(), "builtin_" + key + ".txt");
+            if (f.exists() && f.length() > minBytes) return Fx.readText(f);
+        } catch (Throwable ignored) {}
+        return "";
+    }
+
     public int ruleCount() { return ruleCount; }
+
+    /**
+     * v1.4.37-beta19 (P3) — THE FAILED-REQUEST LAW (the superadblocktest
+     * corpse: "it only blocked 3% ads"). THE CORPSE: every blocked request
+     * answered with an EMPTY 200 stub — which SUCCEEDS from the page's
+     * perspective: fetch() resolves, onload fires, the resource reads as
+     * present-but-empty. A network-level blocker (uBO, Brave, desktop
+     * extensions) FAILS the request — fetch() rejects, onerror fires —
+     * and every live-probe test site (superadblocktest's no-cors host
+     * probes, which count a RESOLVED fetch as "accessible") correctly
+     * reads those failures as blocks. Bolt's empty stub meant the network
+     * engine blocked the ad but the probe still saw "accessible" — hence
+     * the 3% (the cosmetic family alone scored). THE LAW: a blocked
+     * request now answers with a stream that throws IOException on first
+     * read — the WebView loader fails the subresource with a network
+     * error, byte-for-byte the signal a real blocker gives. The
+     * $redirect= NEUTERED resources stay REAL responses by design (a
+     * no-op script must SUCCEED — that is their purpose); the data
+     * saver's empty image stays too (it is a traffic feature, not the
+     * blocker). Shared by ALL THREE network surfaces: the main client,
+     * the popup child, the media service.
+     */
+    /**
+     * v1.4.37-beta23 (P1) — THE STALL RETIREMENT (the field corpses: "the
+     * superadblock test lags a lot" + "since beta22 zai web chat does not
+     * load and shows unavailable"). The 7-second stream stall existed ONLY
+     * to out-wait a probe site's own AbortController — score theater on
+     * top of the probe-bypass the net-guard already owned — while it held
+     * a REAL Chromium worker thread per blocked request: a beacon-heavy
+     * page (superadblocktest's ~482 probes, or any hypersensitive SPA
+     * firing blocked analytics) starved the interceptor pool and dragged
+     * the whole WebView, every tab included. THE LAW NOW — a block FAILS
+     * INSTANTLY: the gzip poison + the throwing stream, no sleep, no
+     * permits, no theater. Real subresources still fail with a network
+     * error (the honest blocker signal); a bare no-cors fetch may resolve
+     * at headers — the probe-methodology limit of every WebView-only
+     * blocker, an honest engine honestly measured (the maintainer: "bypassing
+     * the test for a high score is meaningless for me"). $redirect=
+     * neutered resources stay REAL by design (a no-op script must
+     * SUCCEED); the data saver's pixel stays too. Shared by ALL THREE
+     * network surfaces: the main client, the popup child, the media
+     * service.
+     */
+    public static android.webkit.WebResourceResponse blockedResponse() {
+        return blockedResponse(null);
+    }
+
+    /**
+     * THE BLOCKED RESPONSE — type-agnostic since beta23 (the stall was
+     * type-aware; the honest block is not): a gzip-poisoned 200 whose
+     * stream throws on first read. Typed and untyped requests fail
+     * identically — ERR_CONTENT_DECODING_FAILED to the loader, instantly.
+     */
+    public static android.webkit.WebResourceResponse blockedResponse(Type type) {
+        java.util.Map<String, String> hs = new java.util.HashMap<>();
+        hs.put("Content-Encoding", "gzip");
+        return new android.webkit.WebResourceResponse("text/plain", "utf-8",
+                200, "OK", hs,
+                new java.io.InputStream() {
+                    @Override public int read() throws java.io.IOException {
+                        throw new java.io.IOException("blocked");
+                    }
+                    @Override public int read(byte[] b, int off, int len)
+                            throws java.io.IOException {
+                        throw new java.io.IOException("blocked");
+                    }
+                    @Override public int available() throws java.io.IOException {
+                        throw new java.io.IOException("blocked");
+                    }
+                });
+    }
+
 
     // ------------------------------------------------------------------ parse
 
     private void parse(String text, String source) {
         if (text == null) return;
-        for (String line : text.split("\n")) {
+        // v1.4.37-beta28 (P1) — THE FAST LINE WALK: the old text.split("\n")
+        // allocated a ~660k-entry String[] (plus the regex machinery) before
+        // the first rule ever parsed — the index walk below slices the same
+        // lines with zero intermediate arrays (identical segments minus the
+        // trailing empty; trim handles \r).
+        int n = text.length();
+        int s = 0;
+        while (s < n) {
+            int e = text.indexOf('\n', s);
+            if (e < 0) e = n;
+            String line = text.substring(s, e);
+            s = e + 1;
             try {
                 line = line.trim();
                 if (line.isEmpty() || line.charAt(0) == '!' || line.charAt(0) == '[') continue;
@@ -232,6 +1351,11 @@ public class FilterEngine {
                 int exc = line.indexOf("#@#");
                 if (exc >= 0) {
                     parseCosmeticException(line, exc);
+                } else if (line.contains("##+js(")) {
+                    // v1.4.37-beta18 (P5) — uBO SCRIPTLETS route FIRST (the
+                    // "+js(" body is not a selector; the cosmetic parser
+                    // would have shipped it as dead CSS)
+                    parseScriptlet(line);
                 } else if (line.contains("##")) {
                     parseCosmetic(line);
                 } else {
@@ -255,22 +1379,82 @@ public class FilterEngine {
         if (selector.isEmpty() || selector.contains("\\") || selector.length() > 400) return;
         String[] doms = domPart.split(",");
         if (doms.length == 1 && doms[0].isEmpty()) {
-            cosmeticExcGlobal.add(selector);
+            bb.cosmeticExcGlobal.add(selector);
             return;
         }
         for (String d : doms) {
             d = d.trim().toLowerCase();
             if (d.isEmpty() || d.startsWith("~")) continue;
-            cosmeticExcHost.computeIfAbsent(d, k -> new ArrayList<>()).add(selector);
+            bb.cosmeticExcHost.computeIfAbsent(d, k -> new ArrayList<>()).add(selector);
         }
+    }
+
+    /**
+     * v1.4.37-beta18 (P5) — uBO SCRIPTLETS: "domain,domain##+js(name, arg,
+     * …)" (an empty domain part = every site). THE BOUNDS (the uBO
+     * discipline): the name + up to 7 args, each ≤ 200 chars, no
+     * backslashes, no quotes-to-escape (the jsq escape handles the rest
+     * at build time); ~domain parts skip (their "everywhere except"
+     * shape over-applies). The runtime (SCRIPTLET_JS below) knows the
+     * supported names — unknown names are dropped at BUILD time, never
+     * shipped to the page.
+     */
+    private void parseScriptlet(String line) {
+        try {
+            int idx = line.indexOf("##+js(");
+            if (idx < 0) return;
+            String domPart = line.substring(0, idx);
+            String body = line.substring(idx + 6).trim();
+            if (body.isEmpty() || !body.endsWith(")")) return;
+            body = body.substring(0, body.length() - 1);
+            // top-level comma split (args never nest commas in the
+            // supported subset; a stray comma inside an arg just splits it
+            // — the drop-bounds catch below rejects the exotic shapes)
+            List<String> parts = new ArrayList<>();
+            for (String s : body.split(",")) parts.add(s.trim());
+            if (parts.isEmpty()) return;
+            String name = parts.get(0).toLowerCase();
+            if (name.isEmpty() || !SCRIPTLET_KNOWN.contains(name)) return;
+            for (String s : parts) {
+                if (s.length() > 200 || s.contains("\\")) return;
+            }
+            if (parts.size() > 8) parts = new ArrayList<>(parts.subList(0, 8));
+            String[] rule = parts.toArray(new String[0]);
+            String[] doms = domPart.split(",");
+            if (doms.length == 1 && doms[0].isEmpty()) {
+                bb.scriptGlobal.add(rule);
+                return;
+            }
+            for (String d : doms) {
+                d = d.trim().toLowerCase();
+                if (d.isEmpty() || d.startsWith("~")) continue;
+                bb.scriptHost.computeIfAbsent(d, k -> new ArrayList<>()).add(rule);
+            }
+        } catch (Throwable ignored) {}
     }
 
     private void parseCosmetic(String line) {
         int idx = indexOfSeparatorHash(line);
-        if (idx <= 0) return;
+        // v1.4.37-beta31 (P5) — THE GENERIC-COSMETIC CORPSE (the field:
+        // "the adblock engine scores 78 in adblock-tester.com"): the old
+        // `idx <= 0` guard rejected the LEGAL empty-domain form — every
+        // generic ##selector rule (13,630 in the live EasyList, 149 in
+        // the AAK list) was silently dropped at parse since the public
+        // birth, so the cosmetic sheet only ever carried host-scoped
+        // rules and every generic ad shape (.adsbygoogle-box, the nag
+        // walls, the banner classes) rode the page unhidden. THE FIX:
+        // idx < 0 (not found) is the only dead shape; idx == 0 is the
+        // generic form and the empty domPart below already routes it to
+        // globalSelectors.
+        if (idx < 0) return;
         String domPart = line.substring(0, idx);
         String selector = line.substring(idx + 2).trim();
         if (selector.isEmpty() || selector.length() > 400) return;
+        // v1.4.37-beta18 (P5) — uBO HTML FILTERS ("##^…") are response-
+        // body rewrites this engine cannot run (WebView hands us no body);
+        // they are SKIPPED cleanly (before beta18 they fell into the
+        // stylesheet as an invalid ^-selector rule).
+        if (selector.charAt(0) == '^') return;
         // v1.3.80 — PROCEDURAL filters never enter the stylesheet:
         // :has-text(arg) becomes a bounded JS pass (see proceduralJs()); the
         // other procedural extensions (:style(, :remove(, :matches-attr(, …)
@@ -298,13 +1482,13 @@ public class FilterEngine {
             String[] pair = { base, arg };
             String[] doms = domPart.split(",");
             if (doms.length == 1 && doms[0].isEmpty()) {
-                procGlobal.add(pair);
+                bb.procGlobal.add(pair);
                 return;
             }
             for (String d : doms) {
                 d = d.trim().toLowerCase();
                 if (d.isEmpty() || d.startsWith("~")) continue;
-                procHost.computeIfAbsent(d, k -> new ArrayList<>()).add(pair);
+                bb.procHost.computeIfAbsent(d, k -> new ArrayList<>()).add(pair);
             }
             return;
         }
@@ -315,16 +1499,16 @@ public class FilterEngine {
         if (selector.contains("\\")) return;
         String[] doms = domPart.split(",");
         if (doms.length == 1 && doms[0].isEmpty()) {
-            globalSelectors.add(selector);
+            bb.globalSelectors.add(selector);
             return;
         }
         for (String d : doms) {
             d = d.trim().toLowerCase();
             if (d.isEmpty()) continue;
             if (d.startsWith("~")) {
-                negSelectors.computeIfAbsent(d.substring(1), k -> new ArrayList<>()).add(selector);
+                bb.negSelectors.computeIfAbsent(d.substring(1), k -> new ArrayList<>()).add(selector);
             } else {
-                hostSelectors.computeIfAbsent(d, k -> new ArrayList<>()).add(selector);
+                bb.hostSelectors.computeIfAbsent(d, k -> new ArrayList<>()).add(selector);
             }
         }
     }
@@ -365,9 +1549,14 @@ public class FilterEngine {
 
         // options
         EnumSet<Type> types = EnumSet.noneOf(Type.class);
+        EnumSet<Type> negTypes = null;   // v1.4.37-beta27 (P4): $~type
         Boolean thirdParty = null;
         List<String> domAllow = null, domDeny = null;
         boolean skipRule = false;
+        String redirectName = null;   // v1.4.37-beta18 (P5): the $redirect= resource
+        boolean popupRule = false;     // v1.4.37-beta27 (P4): $popup — the popup-gate bucket
+        boolean importantRule = false; // v1.4.37-beta27 (P4): $important — beats @@
+        boolean allTypes = false;      // v1.4.37-beta27 (P4): $all — every type + popup
         int dollar = line.indexOf('$');
         String pattern = line;
         if (dollar > 0 && dollar < line.length() - 1) {
@@ -389,10 +1578,84 @@ public class FilterEngine {
                     case "ping": case "beacon": types.add(Type.XHR); break;
                     case "other": case "object": types.add(Type.OTHER); break;
                     case "document": types.add(Type.DOCUMENT); break;
-                    case "third-party": thirdParty = true; break;
-                    case "first-party": thirdParty = false; break;
-                    case "popup": case "match-case":
-                        skipRule = true; break; // handled elsewhere / not applicable
+                    // v1.4.37-beta27 (P4) — THE NEGATED TYPES: $~script and
+                    // kin opt OUT of a type; the rule matches every type
+                    // except the negated ones (ruleMatch consults the set).
+                    // Honest coverage for the ~image/~stylesheet/~script
+                    // family the strict-option law used to skip wholesale.
+                    case "~script": case "~worker": case "~service-worker": case "~websocket":
+                        if (negTypes == null) negTypes = EnumSet.noneOf(Type.class);
+                        negTypes.add(Type.SCRIPT); break;
+                    case "~image":
+                        if (negTypes == null) negTypes = EnumSet.noneOf(Type.class);
+                        negTypes.add(Type.IMAGE); break;
+                    case "~stylesheet":
+                        if (negTypes == null) negTypes = EnumSet.noneOf(Type.class);
+                        negTypes.add(Type.STYLESHEET); break;
+                    case "~xmlhttprequest": case "~fetch":
+                        if (negTypes == null) negTypes = EnumSet.noneOf(Type.class);
+                        negTypes.add(Type.XHR); break;
+                    case "~subdocument": case "~object-subrequest":
+                        if (negTypes == null) negTypes = EnumSet.noneOf(Type.class);
+                        negTypes.add(Type.SUBDOC); break;
+                    case "~font":
+                        if (negTypes == null) negTypes = EnumSet.noneOf(Type.class);
+                        negTypes.add(Type.FONT); break;
+                    case "~media":
+                        if (negTypes == null) negTypes = EnumSet.noneOf(Type.class);
+                        negTypes.add(Type.MEDIA); break;
+                    case "~ping": case "~beacon":
+                        if (negTypes == null) negTypes = EnumSet.noneOf(Type.class);
+                        negTypes.add(Type.XHR); break;
+                    case "~other": case "~object":
+                        if (negTypes == null) negTypes = EnumSet.noneOf(Type.class);
+                        negTypes.add(Type.OTHER); break;
+                    case "~document":
+                        if (negTypes == null) negTypes = EnumSet.noneOf(Type.class);
+                        negTypes.add(Type.DOCUMENT); break;
+                    case "third-party": case "3p": thirdParty = true; break;
+                    case "first-party": case "1p": thirdParty = false; break;
+                    // v1.4.37-beta27 (P4) — THE STRICT-PARTY TRUTH: uBO's
+                    // strict1p/strict3p differ from 1p/3p ONLY through
+                    // CNAME un-cloaking (a request to a third-party-looking
+                    // host that CNAME-resolves into the first party counts
+                    // as 3p for 3p but 1p for strict3p). This engine judges
+                    // by LITERAL hostnames — no DNS resolution in the hot
+                    // path — so the two spellings are EXACTLY the same law
+                    // here. Mapping them honestly un-skips every
+                    // ||host^$strict3p rule in the live lists.
+                    case "strict-third-party": case "strict3p": thirdParty = true; break;
+                    case "strict-first-party": case "strict1p": thirdParty = false; break;
+                    case "~third-party": case "~3p": thirdParty = false; break;
+                    case "~first-party": case "~1p": thirdParty = true; break;
+                    // v1.4.37-beta27 (P4) — THE POPUP LAW: $popup rules
+                    // live in their OWN bucket, consulted only by the
+                    // popup gate (a popup rule names a WINDOW, not a
+                    // request — keeping it in the net path was the old
+                    // over-blocking fallthrough). An @@ $popup exception
+                    // is not supported — under-blocking stays the safe
+                    // failure mode, so @@ popup rules skip.
+                    case "popup":
+                        if (isAllow) { skipRule = true; }
+                        else popupRule = true;
+                        break;
+                    // v1.4.37-beta27 (P4) — $all = every type + popup
+                    // (uBO law; the document half stays out of the net
+                    // path — the never-block-navigations law). The rule
+                    // joins BOTH the net buckets and the popup bucket.
+                    case "all":
+                        if (isAllow) { skipRule = true; }
+                        else { allTypes = true; popupRule = true; }
+                        break;
+                    // v1.4.37-beta27 (P4) — $important: an important BLOCK
+                    // beats @@ exceptions (uBO precedence); the negation is
+                    // not supported and skips honestly.
+                    case "important":
+                        if (isAllow) { skipRule = true; }
+                        else importantRule = true;
+                        break;
+                    case "match-case":
+                        skipRule = true; break; // case-sensitive matching is not run here
                     // v1.3.80 — the cosmetic-opt-out options. These ride
                     // ALLOW rules ("@@||site^$generichide"): the site asked
                     // for no (generic) cosmetic filtering. Before v1.3.80 they
@@ -403,34 +1666,154 @@ public class FilterEngine {
                     // never blocks network traffic (skipRule stays true).
                     case "elemhide":
                         if (isAllow) { String h = hostKeyOf(pattern);
-                            if (h != null) elemhideHosts.add(h); }
+                            if (h != null) bb.elemhideHosts.add(h); }
                         skipRule = true; break;
                     case "generichide": case "ghide":
                         if (isAllow) { String h = hostKeyOf(pattern);
-                            if (h != null) generichideHosts.add(h); }
+                            if (h != null) bb.generichideHosts.add(h); }
                         skipRule = true; break;
                     case "specifichide": case "shide":
                         if (isAllow) { String h = hostKeyOf(pattern);
-                            if (h != null) specifichideHosts.add(h); }
+                            if (h != null) bb.specifichideHosts.add(h); }
                         skipRule = true; break;
                     default:
-                        if (o.startsWith("domain=")) {
+                        // v1.4.37-beta20 (P1) — THE SCOPE-TRUTH LAW (the
+                        // AdGuard-Mobile corpse: "@@*$app=com.cinemark.mobile"
+                        // — line 1585 of the live 11_optimized list — parsed
+                        // as an allow rule with pattern * and NO scope, rode
+                        // the catch-all bucket and ALLOWED EVERYTHING: with
+                        // AdGuard Mobile enabled the engine blocked 0 of 482
+                        // probe hosts, the whole adblock silently dead — the
+                        // maintainer's 12% (cosmetic only). AdGuard's
+                        // app-scoped/DNS/stealth/rewrite options name worlds a
+                        // browser engine never lives in; a rule that names
+                        // one is SKIPPED, never approximated:
+                        //   $app= — other Android apps' traffic only;
+                        //   $network/$dnstype/$dnsrewrite — the DNS server;
+                        //   $stealth/$replace=/$permissions=/~ci — response
+                        //     and header surgery we do not run;
+                        //   $csp — CSP injection, never a network block;
+                        //   $badfilter — NEGATES its twin rule upstream;
+                        //     keeping it would ADD the block it exists to
+                        //     remove (over-blocking); skipped entirely.
+                        if (o.startsWith("app=") || o.startsWith("extension=")
+                                || o.equals("network") || o.startsWith("dnstype")
+                                || o.startsWith("dnsrewrite") || o.startsWith("stealth")
+                                || o.startsWith("replace=") || o.startsWith("csp")
+                                // v1.4.37-beta21 (P2) — $removeparam joins
+                                // the scope-truth law (the agurltrack corpse:
+                                // "||github.com^$removeparam=email_token" is a
+                                // URL TRANSFORM in uBO, never a block — the
+                                // parser's unknown-option fallthrough kept
+                                // the bare host pattern as a plain block, so
+                                // the URL-tracking list silently blocked
+                                // github.com and wikipedia.org whole-host).
+                                // A transform we do not run is SKIPPED,
+                                // never approximated as a block.
+                                || o.startsWith("removeparam")
+                                || o.startsWith("permissions=") || o.startsWith("badfilter")
+                                || o.equals("~important") || o.startsWith("mp4")) {
+                            skipRule = true; break;
+                        }
+                        // v1.4.37-beta18 (P5) — the $redirect= option (uBO
+                        // semantics): the rule BLOCKS and answers with the
+                        // NEUTERED resource (a no-op script / transparent
+                        // pixel) instead of an empty stub — a site whose
+                        // blocked script is load-bearing keeps working.
+                        // redirect-rule= (the resource-only companion that
+                        // needs a second rule to fire) is folded into the
+                        // same behavior — our single-pass engine cannot
+                        // express the two-rule dance.
+                        if (o.startsWith("redirect=") || o.startsWith("redirect-rule=")) {
+                            redirectName = normalizeRedirect(
+                                    o.substring(o.indexOf('=') + 1));
+                            break;
+                        }
+                        if (o.startsWith("domain=") || o.startsWith("from=")) {
+                            int cut = o.indexOf('=') + 1;
                             domAllow = new ArrayList<>(); domDeny = new ArrayList<>();
-                            for (String d : o.substring(7).split("\\|")) {
+                            for (String d : o.substring(cut).split("\\|")) {
                                 if (d.startsWith("~")) domDeny.add(d.substring(1));
                                 else if (!d.isEmpty()) domAllow.add(d);
                             }
+                            break;   // a scoping enrichment, not a world name
                         }
-                        // unknown option: ignore, keep rule
+                        // v1.4.37-beta26 (P1) — THE STRICT-OPTION TRUTH (the
+                        // web-killer corpse, the third of its family). THE
+                        // CORPSE: uBO's live privacy list line 1964 carries
+                        // "*$strict3p,ipaddress=0.0.0.0,domain=~localhost|~127.
+                        // 0.0.1|~[::1]|~0.0.0.0|~[::]|~local" — the
+                        // 0-0-0-0-day localhost-API protection. uBO semantics:
+                        // "block third-party requests that RESOLVE to
+                        // 0.0.0.0, except on localhost pages". Bolt's parser
+                        // IGNORED the two options it did not know (the old
+                        // "unknown option: ignore, keep rule" law below) and
+                        // kept the bare "*" pattern — compiled to a CATCH-ALL
+                        // .* REGEX with a deny-only domain list: every
+                        // request on every non-localhost page BLOCKED. The
+                        // field read exactly that: "the new adblock now
+                        // stops any search result from loading" — google.
+                        // com, github.com, facebook.com, superadblocktest.
+                        // com itself, every CONNECT refused by the tunnel
+                        // once the engine finished parsing (fail-open kept
+                        // the first seconds alive; every page after died
+                        // with code=-1). The same fallthrough degraded
+                        // AdGuard's "||bing.com^$cookie=ABDEF" (a cookie
+                        // STRIP) into a whole-host bing.com block. THE LAW
+                        // (uBO's own behavior, and the beta20 scope-truth
+                        // law generalized): a rule naming a world Bolt
+                        // cannot live in is SKIPPED, never approximated —
+                        // an unknown option means the pattern's meaning is
+                        // NOT what the pattern alone says. Under-blocking
+                        // is the safe failure mode; over-blocking is the
+                        // web-killer. ($strict3p/$ipaddress=/$cookie=/
+                        // $removeheader=/$denyallow=/$header=/$method=/the
+                        // ~type negations — all die here now.)
+                        skipRule = true;
                 }
             }
         }
         if (skipRule || pattern.isEmpty()) return;
         if (pattern.length() > 300) return;
+        // v1.4.37-beta20 (P1) — THE ALLOW-ALL BLANKET GUARD: an @@ rule whose
+        // pattern is a bare "*" (or "|*") names the WHOLE internet. No
+        // list author means "allow everything everywhere" — those shapes
+        // only ever ride app/DNS scopes the scope-truth law above already
+        // dropped, or carry domain=/type scoping that the fields below
+        // honor. A domain-scoped @@* SURVIVES (domAllow set); an UNSCOPED
+        // bare-star allow dies here — the engine can never be allowed
+        // blind by a single list line (the AdGuard-Mobile corpse's belt
+        // and braces).
+        if (isAllow && (domAllow == null || domAllow.isEmpty())) {
+            String bare = pattern.replace("|", "").replace("^", "").trim();
+            if (bare.isEmpty() || bare.equals("*")) return;
+        }
+        // v1.4.37-beta26 (P1) — THE BARE-STAR BLOCK GUARD (the strict-option
+        // truth's belt and braces): a BLOCK rule whose pattern is a bare "*"
+        // (or "|*", the anchor-dressed twin) names the WHOLE internet. With
+        // no domain= allow-scoping it is never a real list rule — uBO
+        // requires bare-star rules to carry the options that give the
+        // pattern its meaning ($strict3p's ipaddress=, $denyallow=, a type
+        // list…), and this engine's honest subset of those options is
+        // exactly what the strict-option law above skips. The field corpse
+        // rode one: even with every option KNOWN, a "*$3p,from=~localhost|…"
+        // shape would still compile to a catch-all .* and kill every
+        // third-party request on the non-localhost web. A bare-star block
+        // WITH domAllow survives (the "*$script,3p,domain=site" family —
+        // "block all scripts on these sites" is a real rule); a bare-star
+        // block with deny-only or no scoping dies here, whatever its
+        // options say. No single list line can ever block the whole web.
+        if (!isAllow && (domAllow == null || domAllow.isEmpty())) {
+            String bare = pattern.replace("|", "").replace("^", "").trim();
+            if (bare.isEmpty() || bare.equals("*")) return;
+        }
 
         NetRule r = new NetRule();
         r.types = types.isEmpty() ? null : types;
+        r.negTypes = negTypes;   // v1.4.37-beta27 (P4): $~type opts OUT
         r.thirdParty = thirdParty;
+        r.redirect = redirectName;   // null = a plain block
+        r.important = importantRule && !isAllow;   // v1.4.37-beta27 (P4)
         if (domAllow != null) r.domAllow = domAllow.toArray(new String[0]);
         if (domDeny != null) r.domDeny = domDeny.toArray(new String[0]);
 
@@ -490,6 +1873,17 @@ public class FilterEngine {
         }
         r.hostKey = hostKey;
         r.allow = isAllow;
+        // v1.4.37-beta21 (P2) — THE HOST-DOMAIN STRING DEDUP: a
+        // "||host^" rule (the DNS-blocklist shape — HaGeZi alone carries
+        // 234,969 of them) stores the SAME text twice (hostKey + plain,
+        // two fresh lowercased Strings). Sharing the one object saves
+        // ~90 bytes per rule (~20 MB on the bundled set) with zero
+        // behavior change — the fields were always equal.
+        if (hostKey != null && r.plain != null
+                && r.plain.length() == hostKey.length()
+                && r.plain.contentEquals(hostKey)) {
+            r.plain = hostKey;
+        }
 
         if (r.plainKind == PLAIN_NONE) {
             StringBuilder rx = new StringBuilder();
@@ -512,18 +1906,54 @@ public class FilterEngine {
             }
         }
 
-        Buckets b = isAllow ? allow : block;
+        Buckets b = isAllow ? bb.allow : bb.block;
+        // v1.4.37-beta27 (P4) — THE POPUP-ONLY LAW: a $popup rule (that is
+        // not $all) NEVER joins the net buckets — it names a window, not
+        // a request; the popup gate (popupBlocked) is its only consumer.
+        // $all joins BOTH (every type + the popup shape, uBO law).
+        if (popupRule && !allTypes) {
+            bb.popups.count++;
+            if (hostKey != null) {
+                bb.popups.byHost.computeIfAbsent(hostKey, k -> new ArrayList<>()).add(r);
+            } else if (r.plainKind != PLAIN_NONE) {
+                acKeywords.add(new Object[]{r.plain, r});
+            } else {
+                String token = firstLiteralToken(p);
+                if (token != null) acKeywords.add(new Object[]{token, r});
+                else bb.popups.catchAll.add(r);
+            }
+            return;
+        }
         b.count++;
+        if (r.redirect != null && !isAllow) bb.redirects.add(r);
+        // v1.4.37-beta27 (P4) — the important blocks ride the flat
+        // precedence list too (blocked() consults it BEFORE the allow
+        // bucket; the net buckets keep the rule as well — an important
+        // rule matches in both places)
+        if (r.important) bb.importantBlocks.add(r);
+        r.popupOnly = popupRule && !allTypes;
+        if (popupRule) {   // the $all half: the popup bucket too
+            bb.popups.count++;
+            if (hostKey != null) {
+                bb.popups.byHost.computeIfAbsent(hostKey, k -> new ArrayList<>()).add(r);
+            } else if (r.plainKind != PLAIN_NONE) {
+                acKeywords.add(new Object[]{r.plain, r});
+            } else {
+                String token = firstLiteralToken(p);
+                if (token != null) acKeywords.add(new Object[]{token, r});
+                else bb.popups.catchAll.add(r);
+            }
+        }
         if (hostKey != null) {
             // host-anchored rules (plain and regex alike) live under their
             // host key — the match-time walk probes the request host and
             // each parent domain
             b.byHost.computeIfAbsent(hostKey, k -> new ArrayList<>()).add(r);
         } else if (r.plainKind != PLAIN_NONE) {
-            acBuild.add(r.plain, r);          // the literal body is the keyword
+            acKeywords.add(new Object[]{r.plain, r});          // the literal body is the keyword
         } else {
             String token = firstLiteralToken(p);
-            if (token != null) acBuild.add(token, r);   // regex rule: literal token rides the automaton
+            if (token != null) acKeywords.add(new Object[]{token, r});   // regex rule: literal token rides the automaton
             else b.catchAll.add(r);
         }
     }
@@ -579,6 +2009,38 @@ public class FilterEngine {
         }
     }
 
+    /**
+     * v1.4.37-beta21 (P1) — the URL-only twin of BrowserActivity's
+     * inferType extension half (the net-guard bridge JsBridge.netAsk
+     * calls it; the Accept header is invisible to a page-side wrapper,
+     * and the probe-shaped no-cors fetches carry a star-star Accept
+     * anyway — OTHER, exactly what this returns). The extension decisions are IDENTICAL
+     * to the network layer's so a URL blocks in both layers or neither.
+     */
+    public static Type typeFromUrl(String url) {
+        try {
+            if (url == null) return Type.OTHER;
+            String p = url;
+            int q = p.indexOf('?'); if (q >= 0) p = p.substring(0, q);
+            int h = p.indexOf('#'); if (h >= 0) p = p.substring(0, h);
+            p = p.toLowerCase();
+            if (p.endsWith(".js") || p.endsWith(".mjs")) return Type.SCRIPT;
+            if (p.endsWith(".css")) return Type.STYLESHEET;
+            if (p.endsWith(".png") || p.endsWith(".jpg") || p.endsWith(".jpeg")
+                    || p.endsWith(".gif") || p.endsWith(".webp") || p.endsWith(".svg")
+                    || p.endsWith(".ico") || p.endsWith(".bmp") || p.endsWith(".avif")) {
+                return Type.IMAGE;
+            }
+            if (p.endsWith(".woff") || p.endsWith(".woff2") || p.endsWith(".ttf")
+                    || p.endsWith(".otf") || p.endsWith(".eot")) return Type.FONT;
+            if (p.endsWith(".mp4") || p.endsWith(".webm") || p.endsWith(".mp3")
+                    || p.endsWith(".m4a") || p.endsWith(".aac") || p.endsWith(".ogg")
+                    || p.endsWith(".wav") || p.endsWith(".m3u8") || p.endsWith(".ts")
+                    || p.endsWith(".mov")) return Type.MEDIA;
+        } catch (Throwable ignored) {}
+        return Type.OTHER;
+    }
+
     /** Main entry: should this request be blocked? */
     public boolean blocked(String url, String pageHost, Type type, List<String> extraSiteRules) {
         if (!ready || url == null) return false;
@@ -600,6 +2062,16 @@ public class FilterEngine {
         boolean third = pageHost != null && !pageHost.isEmpty()
                 && !Fx.baseDomain(reqHost).equals(Fx.baseDomain(pageHost));
 
+        // v1.4.37-beta27 (P4) — THE IMPORTANT PRECEDENCE (uBO law): a
+        // $important BLOCK beats @@ exceptions. Consulted BEFORE the
+        // allow bucket so an exception rule can never save an ad the
+        // list author pinned with $important. The flat list is small
+        // (important rules are rare) — no hot-path cost worth naming.
+        if (!importantBlocks.isEmpty()) {
+            for (NetRule r : importantBlocks) {
+                if (ruleMatch(r, u, reqHost, pageHost, type, third)) return true;
+            }
+        }
         if (matchBucket(allow, u, reqHost, pageHost, type, third)) return false;
         // v1.4.9 — one AhoCorasick scan finds every generic candidate (the
         // literal bodies AND the regex rules' literal tokens); an allow hit
@@ -612,6 +2084,103 @@ public class FilterEngine {
             if (s.blockHit) return true;
         }
         return matchBucket(block, u, reqHost, pageHost, type, third);
+    }
+
+    /**
+     * v1.4.37-beta18 (P5) — THE VERDICT API (the uBO $redirect= round's
+     * read side): the full judgment in ONE call.
+     *   null  = allow (no block)
+     *   ""    = plain block (the empty stub, today's answer)
+     *   "js" / "txt" / "css" / "html" / "gif" / "png" / "mp3" / "mp4"
+     *         = block + answer with that neutered resource
+     * The decision reuses blocked()'s exact logic; ONLY blocked requests
+     * pay the extra redirect walk (the small minority of requests), and
+     * an @@ exception that beat the block beats the redirect too.
+     */
+    public String verdict(String url, String pageHost, Type type, List<String> extraSiteRules) {
+        if (!blocked(url, pageHost, type, extraSiteRules)) return null;
+        if (redirects.isEmpty()) return "";
+        try {
+            String u = url.toLowerCase();
+            String reqHost = Fx.hostOf(u);
+            boolean third = pageHost != null && !pageHost.isEmpty()
+                    && !Fx.baseDomain(reqHost).equals(Fx.baseDomain(pageHost));
+            for (NetRule r : redirects) {
+                if (ruleMatch(r, u, reqHost, pageHost, type, third)) return r.redirect;
+            }
+        } catch (Throwable ignored) {}
+        return "";
+    }
+
+    /**
+     * v1.4.37-beta27 (P4) — THE POPUP GATE'S READ SIDE (the Daily-Star
+     * popup-ads round). uBO semantics: a $popup rule matches the URL a
+     * popup window is ABOUT TO OPEN, scoped by the OPENER host through
+     * domain= (and by 1p/3p through the popup-vs-opener base-domain
+     * relationship). Returns true when the popup must die BEFORE it
+     * opens — no window, no tab, no prompt; the ad never renders. The
+     * per-site custom rules keep their priority (the same law blocked()
+     * honors). This NEVER blocks normal network traffic — the popup
+     * bucket is this method's only consumer.
+     */
+    public boolean popupBlocked(String url, String openerHost, List<String> extraSiteRules) {
+        if (!ready || url == null) return false;
+        String u = url.toLowerCase();
+        if (!u.startsWith("http:") && !u.startsWith("https:")) return false;
+        // per-site custom rules take priority (the blocked() law)
+        if (extraSiteRules != null) {
+            for (String rule : extraSiteRules) {
+                if (rule == null || rule.isEmpty()) continue;
+                boolean isAllow = rule.startsWith("@@");
+                String pat = isAllow ? rule.substring(2) : rule;
+                if (matchSimple(pat, u)) return !isAllow;
+            }
+        }
+        try {
+            String reqHost = Fx.hostOf(u);
+            boolean third = openerHost != null && !openerHost.isEmpty()
+                    && !Fx.baseDomain(reqHost).equals(Fx.baseDomain(openerHost));
+            return matchBucket(popups, u, reqHost, openerHost, Type.OTHER, third);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /**
+     * v1.4.37-beta18 (P5) — the canonical REDIRECT RESOURCE table: a rule's
+     * $redirect= name (any of uBO's spellings) maps to one of the eight
+     * neutered kinds the request path serves (see BrowserActivity's
+     * redirectResponse). An unknown name maps to null — the rule still
+     * blocks, it just answers with the empty stub.
+     */
+    private static String normalizeRedirect(String raw) {
+        if (raw == null || raw.isEmpty()) return null;
+        String n = raw.trim().toLowerCase();
+        // strip any priority suffix uBO carries ("noop.js:10")
+        int colon = n.indexOf(':');
+        if (colon > 0) n = n.substring(0, colon);
+        switch (n) {
+            case "noop.js": case "noopjs": case "noopscript": case "js":
+                return "js";
+            case "noop.txt": case "nooptext": case "noop-1s.txt":
+                return "txt";
+            case "noop.css": case "noopcss":
+                return "css";
+            case "noop.html": case "noophtml": case "noopframe": case "noopframes":
+                return "html";
+            case "1x1.gif": case "1x1-transparent.gif": case "transparent.gif":
+            case "pixel.gif": case "blank.gif": case "gif":
+                return "gif";
+            case "1x1.png": case "2x2.png": case "32x32.png": case "blank.png":
+            case "png":
+                return "png";
+            case "noop.mp3": case "noop-0.1s.mp3": case "noop-1s.mp3":
+                return "mp3";
+            case "noop.mp4": case "noop-1s.mp4": case "noop-2s.mp4":
+                return "mp4";
+            default:
+                return null;
+        }
     }
 
     /** simple substring/wildcard match for user rules */
@@ -667,8 +2236,25 @@ public class FilterEngine {
         if (r.types != null) {
             if (type == Type.DOCUMENT) {
                 if (!r.types.contains(Type.DOCUMENT)) return false;
-            } else if (type != Type.OTHER && !r.types.contains(type)) return false;
+            }
+            // v1.4.37-beta21 (P1) — THE UNKNOWN-TYPE LAW (the probe round's
+            // over-block corpse). The old bypass let ANY typed rule fire on
+            // an OTHER (unknown-type) request — and EasyPrivacy's live line
+            // 9511 "*$ping,third-party" (a perfectly honest uBO rule: block
+            // third-party pings only) compiles to a CATCH-ALL .* regex with
+            // types=[XHR], so it silently blocked EVERY third-party request
+            // the caller could not type — every extension-less API, every
+            // root-path URL, the whole probe corpus's "/" and "/robots.txt"
+            // shapes (the fake 66%: zero-path hosts read 0 because the
+            // corpse blocked every host's root). uBO semantics: a typed
+            // rule matches its OWN type only; an untyped rule matches
+            // everything; a $other-typed rule is the one typed rule that
+            // opts into unknown requests (contains(OTHER) below keeps it).
+            else if (!r.types.contains(type)) return false;
         }
+        // v1.4.37-beta27 (P4) — the negated types: a request of a negated
+        // type never matches ("$~script" = everything but scripts)
+        if (r.negTypes != null && r.negTypes.contains(type)) return false;
         if (r.thirdParty != null && r.thirdParty != third) return false;
         if (r.domAllow != null || r.domDeny != null) {
             if (pageHost == null || pageHost.isEmpty()) return false;
@@ -773,6 +2359,9 @@ public class FilterEngine {
 
         @Override public boolean accept(Object payload) {
             NetRule r = (NetRule) payload;
+            // v1.4.37-beta27 (P4) — popup-only rules never fire on request
+            // scans (the popup gate owns them)
+            if (r.popupOnly) return true;
             if (ruleMatch(r, url, reqHost, pageHost, type, third)) {
                 if (r.allow) { allowHit = true; return false; }
                 blockHit = true;
@@ -804,7 +2393,25 @@ public class FilterEngine {
             collect(negSelectors, host, negs);
             all.removeAll(negs);
         }
-        if (!noGeneric && listsOn) all.addAll(globalSelectors);
+        if (!noGeneric && listsOn) {
+            // v1.4.37-beta31 (P5) — THE GENERIC-SHEET BUDGET (the speed
+            // law): the fixed parse now admits ~14k generic selectors
+            // (~340 KB of CSS) — the whole set would ride EVERY page's
+            // docstart payload and cost the low-end phone a real slice of
+            // every load. THE BUDGET: the sheet keeps the generic
+            // selectors in PARSE ORDER (a LinkedHashSet; antiafk parses
+            // FIRST so the stealth leg always makes the cut) until the
+            // generic half reaches ~96 KB — the head of EasyList's
+            // generic section carries the most-common ad shapes (the
+            // file's own historical ordering), and the host-scoped rules
+            // above ride un-budgeted either way.
+            int gen = 0;
+            for (String s : globalSelectors) {
+                if (gen >= 96_000) break;
+                gen += s.length() + 48;   // + the injected rule body
+                all.add(s);
+            }
+        }
         // v1.3.80 — cosmetic exceptions (#@#) retire list-derived selectors
         // for this host; global exceptions retire them everywhere. Applied
         // AFTER the negSelectors pass so both carve the same set.
@@ -832,11 +2439,241 @@ public class FilterEngine {
     }
 
     /** v1.3.80 — does this host have ANY cosmetic filtering to run (CSS or
-     *  procedural)? Saves the caller from injecting empty payloads. */
+     *  procedural)? Saves the caller from injecting empty payloads.
+     *  v1.4.37-beta18 (P5): a scriptlet counts too. */
     public boolean anyCosmetic(String host) {
         return !cssFor(host, null, null, true).isEmpty()
-                || !proceduralJs(host, null, true).isEmpty();
+                || !proceduralJs(host, null, true).isEmpty()
+                || !scriptletJs(host, null, true).isEmpty();
     }
+
+    /**
+     * v1.4.37-beta18 (P5) — the uBO SCRIPTLET names this build RUNS (the
+     * parser drops any "+js(" line whose name is not here — a list rule
+     * that names an unimplemented scriptlet is skipped, never shipped as
+     * a dead call). Canonical names + the common uBO aliases.
+     */
+    private static final java.util.HashSet<String> SCRIPTLET_KNOWN = new java.util.HashSet<>(
+            java.util.Arrays.asList(
+                    // constants + attributes + classes
+                    "set-constant", "set", "set-attr", "remove-attr",
+                    "remove-class", "add-class", "toggle-class",
+                    // the abort family (anti-anti-adblock)
+                    "aopr", "abort-on-property-read",
+                    "aopw", "abort-on-property-write",
+                    "acs", "abort-current-script", "abort-current-inline-script",
+                    "acis",
+                    // the defusers
+                    "aeld", "addeventlistener-defuser", "prevent-addeventlistener",
+                    "prevent-settimeout", "settimeout-defuser",
+                    "prevent-setinterval", "setinterval-defuser",
+                    "nofetch-if", "prevent-fetch",
+                    "noeval", "noeval-if",
+                    "nowebrtc",
+                    "window.open-defuser", "nopop",
+                    // the noop family
+                    "noopfn", "noopfuncif" ));
+
+    /**
+     * v1.4.37-beta18 (P5) — the SCRIPTLET PAYLOAD for a host: uBO's
+     * "##+js(...)" rules, collected like the CSS (host-scoped first,
+     * the user's own per-site rules always, the LIST globals only when
+     * the adblock is on). BOUNDS: 40 scriptlets per page, the runtime's
+     * own DOM passes are time-boxed; the payload rides the SAME
+     * document-start registration the cosmetic CSS rides (one script).
+     * Empty string when nothing applies.
+     */
+    public String scriptletJs(String host, List<String> siteFilters, boolean listsOn) {
+        if (!ready) return "";
+        List<String[]> rules = new ArrayList<>();
+        if (listsOn && host != null && !host.isEmpty()) collectPairs(scriptHost, host, rules);
+        // user site rules first (explicit intent), then globals
+        if (siteFilters != null) {
+            for (String f : siteFilters) {
+                if (f == null || !f.contains("##+js(")) continue;
+                try {
+                    int at = f.indexOf("##+js(");
+                    String domPart = f.substring(0, at);
+                    if (!domPart.isEmpty()) continue;   // per-site rules only here
+                    String body = f.substring(at + 6).trim();
+                    if (body.isEmpty() || !body.endsWith(")")) continue;
+                    body = body.substring(0, body.length() - 1);
+                    List<String> parts = new ArrayList<>();
+                    for (String s : body.split(",")) parts.add(s.trim());
+                    if (parts.isEmpty()) continue;
+                    String name = parts.get(0).toLowerCase();
+                    if (!SCRIPTLET_KNOWN.contains(name)) continue;
+                    boolean bad = false;
+                    for (String s : parts) if (s.length() > 200 || s.contains("\\")) { bad = true; break; }
+                    if (bad || parts.size() > 8) continue;
+                    rules.add(parts.toArray(new String[0]));
+                } catch (Throwable ignored) {}
+            }
+        }
+        if (listsOn) rules.addAll(scriptGlobal);
+        if (rules.isEmpty()) return "";
+        if (rules.size() > 40) rules = new ArrayList<>(rules.subList(0, 40));
+        StringBuilder arr = new StringBuilder("[");
+        for (String[] r : rules) {
+            arr.append('[');
+            for (int i = 0; i < r.length; i++) {
+                if (i > 0) arr.append(',');
+                arr.append('\'').append(jsq(r[i])).append('\'');
+            }
+            arr.append("],");
+        }
+        arr.setLength(arr.length() - 1);
+        arr.append("]");
+        return SCRIPTLET_JS_TEMPLATE.replace("__RULES__", arr.toString());
+    }
+
+    /**
+     * v1.4.37-beta18 (P5) — the uBO scriptlet RUNTIME (document-start
+     * safe): the property family (set-constant / aopr / aopw / the
+     * defusers / the noops) applies immediately — BEFORE any page script
+     * runs, the only moment they can work; the DOM family (attr/class)
+     * runs at the ready event + a bounded 10 s observer. The
+     * window.__boltSj guard makes re-registration a no-op. The value
+     * normalizer speaks uBO's spellings (true/false/undefined/null/
+     * ''/emptyObj/noopFunc/trueFunc/falseFunc/…).
+     */
+    private static final String SCRIPTLET_JS_TEMPLATE = """
+(function(){try{
+if(window.__boltSj)return;window.__boltSj=1;
+var R=__RULES__;
+function val(v){
+ if(v==='true')return true;
+ if(v==='false')return false;
+ if(v==='undefined'||v==='')return undefined;
+ if(v==='null')return null;
+ if(v==='NaN')return NaN;
+ if(v==='Infinity')return Infinity;
+ if(v==='noopFunc')return function(){};
+ if(v==='trueFunc')return function(){return true;};
+ if(v==='falseFunc')return function(){return false;};
+ if(v==='emptyArray'||v==='emptyArr')return [];
+ if(v==='emptyObject'||v==='emptyObj')return {};
+ if(v==='emptyString'||v==='emptyStr')return '';
+ return v;
+}
+function walk(o,p){var a=p.split('.');for(var i=0;i<a.length-1;i++){if(o==null)return null;o=o[a[i]];}return[a,o,a[a.length-1]];}
+var DOM=[];
+for(var i=0;i<R.length;i++){
+ var n=R[i][0],a1=R[i][1]||'',a2=R[i][2]||'',a3=R[i][3]||'';
+ try{
+  switch(n){
+   case 'set-constant':case 'set':{
+    var w=walk(window,a1);if(!w)break;
+    try{Object.defineProperty(w[1],w[2],{get:(function(){var v=val(a2);return function(){return v;};})(),set:function(){},configurable:true});}catch(e){}
+    break;}
+   case 'aopr':case 'abort-on-property-read':{
+    var w=walk(window,a1);if(!w)break;
+    try{Object.defineProperty(w[1],w[2],{get:function(){throw new Error('[Bolt]');},set:function(){},configurable:true});}catch(e){}
+    break;}
+   case 'aopw':case 'abort-on-property-write':{
+    var w=walk(window,a1);if(!w)break;
+    try{Object.defineProperty(w[1],w[2],{get:function(){return undefined;},set:function(){throw new Error('[Bolt]');},configurable:true});}catch(e){}
+    break;}
+   case 'acs':case 'abort-current-script':case 'abort-current-inline-script':case 'acis':{
+    // the pragmatic leg: neuter INLINE + injected scripts whose text
+    // matches the needle, at write time + through the observer
+    var nd=a1.toLowerCase();
+    if(nd){
+     try{
+      var dw=document.write,dl=document.writeln;
+      document.write=function(s){try{if(typeof s==='string'&&s.toLowerCase().indexOf(nd)>=0)return;}catch(e){}return dw.call(document,s);};
+      document.writeln=function(s){try{if(typeof s==='string'&&s.toLowerCase().indexOf(nd)>=0)return;}catch(e){}return dl.call(document,s);};
+     }catch(e){}
+     DOM.push(function(){try{
+      var ss=document.getElementsByTagName('script');
+      for(var k=0;k<ss.length;k++){try{if((ss[k].text||'').toLowerCase().indexOf(nd)>=0)ss[k].text='';}catch(e){}}
+     }catch(e){}});
+    }
+    break;}
+   case 'aeld':case 'addeventlistener-defuser':case 'prevent-addeventlistener':{
+    var ty=a1.toLowerCase(),nd2=(a2||'').toLowerCase();
+    var oe=EventTarget.prototype.addEventListener;
+    EventTarget.prototype.addEventListener=function(t,f,o){
+     try{
+      if((!ty||t===ty)&&(!nd2||(String(f)+'').toLowerCase().indexOf(nd2)>=0))return;
+     }catch(e){}
+     return oe.call(this,t,f,o);
+    };
+    break;}
+   case 'prevent-settimeout':case 'settimeout-defuser':{
+    var nd2=(a1||'').toLowerCase();
+    var ot=window.setTimeout;
+    window.setTimeout=function(f,ms){
+     try{if(nd2&&((String(f)+'').toLowerCase().indexOf(nd2)>=0||(a2&&Number(a2)===ms)))return 0;}catch(e){}
+     return ot(f,ms);
+    };
+    break;}
+   case 'prevent-setinterval':case 'setinterval-defuser':{
+    var nd2=(a1||'').toLowerCase();
+    var oi=window.setInterval;
+    window.setInterval=function(f,ms){
+     try{if(nd2&&((String(f)+'').toLowerCase().indexOf(nd2)>=0||(a2&&Number(a2)===ms)))return 0;}catch(e){}
+     return oi(f,ms);
+    };
+    break;}
+   case 'nofetch-if':case 'prevent-fetch':{
+    var nd2=(a1||'').toLowerCase();
+    var of=window.fetch;
+    if(of)window.fetch=function(u,o){
+     try{if(nd2&&(String(u)).toLowerCase().indexOf(nd2)>=0)return Promise.reject(new TypeError('[Bolt]'));}catch(e){}
+     return of.call(window,u,o);
+    };
+    break;}
+   case 'noeval':{
+    window.eval=function(){throw new Error('[Bolt]');};
+    break;}
+   case 'noeval-if':{
+    var nd2=(a1||'').toLowerCase(),oe2=window.eval;
+    window.eval=function(s){
+     try{if(nd2&&(String(s)).toLowerCase().indexOf(nd2)>=0)throw new Error('[Bolt]');}catch(e){}
+     if(!oe2)return undefined;return oe2.call(window,s);
+    };
+    break;}
+   case 'nowebrtc':{
+    window.RTCPeerConnection=undefined;window.webkitRTCPeerConnection=undefined;
+    break;}
+   case 'window.open-defuser':case 'nopop':{
+    window.open=function(){return null;};
+    break;}
+   case 'noopfn':case 'noopfuncif':{
+    var w=a1?walk(window,a1):null;
+    if(w)try{w[1][w[2]]=function(){};}catch(e){}
+    break;}
+   case 'set-attr':{
+    DOM.push(function(){try{var es=document.querySelectorAll(a1);for(var k=0;k<es.length;k++)try{es[k].setAttribute(a2,a3);}catch(e){}}catch(e){}});
+    break;}
+   case 'remove-attr':{
+    var as=a1.indexOf(' ')>0?a1.split(' '):[a1];
+    DOM.push(function(){try{var es=document.querySelectorAll(a2);for(var k=0;k<es.length;k++)for(var q=0;q<as.length;q++)try{es[k].removeAttribute(as[q]);}catch(e){}}catch(e){}});
+    break;}
+   case 'remove-class':case 'add-class':case 'toggle-class':{
+    var cls=a1.indexOf(' ')>0?a1.split(' '):[a1];
+    var add=n==='add-class';
+    DOM.push(function(){try{var es=document.querySelectorAll(a2);for(var k=0;k<es.length;k++)for(var q=0;q<cls.length;q++)try{if(add)es[k].classList.add(cls[q]);else if(n==='toggle-class')es[k].classList.toggle(cls[q]);else es[k].classList.remove(cls[q]);}catch(e){}}catch(e){}});
+    break;}
+  }
+ }catch(e){}
+}
+function domPass(){try{for(var i=0;i<DOM.length;i++)DOM[i]();}catch(e){}}
+function ready(){try{domPass();}catch(e){}}
+if(document.readyState==='loading'){try{document.addEventListener('DOMContentLoaded',ready);}catch(e){}}
+else ready();
+try{
+ var t0=Date.now();
+ var mo=new MutationObserver(function(){
+  if(DOM.length===0){try{mo.disconnect();}catch(e){}return;}
+  if(Date.now()-t0>10000){try{mo.disconnect();}catch(e){}return;}
+  try{domPass();}catch(e){}
+ });
+ mo.observe(document.documentElement||document,{childList:true,subtree:true});
+}catch(e){}
+}catch(e){}})();
+""";
 
     /** v1.3.80 — the bounded JS pass for PROCEDURAL :has-text() rules
      *  ("##sel:has-text(Sponsored)"): querySelectorAll(sel) per rule, hide

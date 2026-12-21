@@ -1,0 +1,40 @@
+probe_v1437b --expect green: 18 probes
+
+  [ 1] ok GREEN p1-gallery-full-res-first
+       the ~2 MP first pass + the true full-res LATER rung ride
+  [ 2] ok GREEN p1-gallery-no-color-probe
+       the gallery rides the orchestrator shape (probe-first half-res chroma -> green-half -> green-full)
+  [ 3] ok GREEN p1-gallery-no-diag
+       the gallery diag line rides
+  [ 4] ok GREEN p1-gallery-no-exif
+       EXIF orientation pre-rotates before the pixel pass
+  [ 5] ok GREEN p1-gallery-walk-timing
+       decodeGalleryFrame 263.3 ms vs walk 1235.2 ms; screenshot hit=True whatsapp hit=True text-match=True [walk=1235.2 probe=356.4 wa=40.9 wa_hit=True]
+  [ 6] ok GREEN p2-webpool-no-refill
+       refillSoon re-arms ~1.5 s after every take
+  [ 7] ok GREEN p3-gohome-no-blank-park
+       goHome parks the web BLANK (about:blank + detach) after the hist capture
+  [ 8] ok GREEN p3-showtab-no-snap-overlay
+       the snapshot overlay (snap=hit|miss fadeMs=) + the home park diag ride
+  [ 9] ok GREEN p4-swipe-no-page-slide
+       SwipeNav (the PURE decision class) rides + the page layer slides with the drag
+  [10] ok GREEN p5-edge-no-peek
+       the edge swipe peeks the destination snapshot (the PURE EdgeNav decision class rides)
+  [11] ok GREEN p6-ptr-no-actionmode-gate
+       PTR carries the ActionMode-active gate
+  [12] ok GREEN p7-manifest-view-on-aliases
+       the always-enabled real activity carries the VIEW filter; aliases carry LAUNCHER only
+  [13] ok GREEN p7-view-no-spawn-diag
+       the VIEW door logs intent view face= tab=new host= and records the spawned child
+  [14] ok GREEN p8-longpress-no-resolved-url
+       the long-press sheet resolves the URL through requestFocusNodeHref
+  [15] ok GREEN p9-tab-no-opener
+       openerTid + spawnedWithUrl persist in tabs.json
+  [16] ok GREEN p9-back-no-child-close
+       goBack closes a spawned child (dead-entry/blank remaining) to its opener
+  [17] ok GREEN p10-intent-no-consume
+       the consumed-once intent law rides (marker + setIntent(ACTION_MAIN))
+  [18] ok GREEN beta2-rung-absent
+       the test_v1437b rung rides the release gates
+
+SUITE OK: every probe matched --expect green

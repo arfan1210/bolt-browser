@@ -1,0 +1,40 @@
+probe_v1437b --expect red: 18 probes
+
+  [ 1] ok RED p1-gallery-full-res-first
+       decodeUri still opens the ladder at the screenshot's FULL pixel count (the ~2 MP first pass + the full-res LATER rung are absent)
+  [ 2] ok RED p1-gallery-no-color-probe
+       the colored-jump exists only in decodeLiveFrame — the gallery path pays the luma ladder + rotations + 10 crops before its winning greenness plane
+  [ 3] ok RED p1-gallery-no-diag
+       no qr gallery plan=/winner=/ms=/scale= diag — the gallery decode is invisible to the field
+  [ 4] ok RED p1-gallery-no-exif
+       no EXIF pre-rotation — a rotated JPEG wastes its decode legs on sideways pixels
+  [ 5] ok RED p1-gallery-walk-timing
+       screenshot-scale walk 1406.3 ms vs the probe-first shape 331.9 ms (hit walk=True probe=False) — the pixel-count corpse [walk=1406.3 probe=331.9 wa=40.
+  [ 6] ok RED p2-webpool-no-refill
+       the pool pre-warms ONCE per process (BoltApp.onCreate) — tab #2+ pays the ~300 ms construction stutter
+  [ 7] ok RED p3-gohome-no-blank-park
+       goHome leaves the tab's web alive holding the old page's last raster (detached, or attached-invisible under the media-carry law)
+  [ 8] ok RED p3-showtab-no-snap-overlay
+       no destination-correct snapshot overlay and no park diag — the attach-before-first-paint window shows today's flat veil at best
+  [ 9] ok RED p4-swipe-no-page-slide
+       the toolbar swipe flips tabs with a floating pill only — the page layer never moves, no haptic, no velocity settle
+  [10] ok RED p5-edge-no-peek
+       the edge swipe commits back/forward with an arrow indicator only — no destination peek, no hit-test guard
+  [11] ok RED p6-ptr-no-actionmode-gate
+       the pull-to-refresh has no ActionMode-active gate — a text selection can turn into a refresh
+  [12] ok RED p7-manifest-view-on-aliases
+       the VIEW filter lives on the icon aliases (exactly one enabled at a time) — the resolver's answer depends on the runtime icon state
+  [13] ok RED p7-view-no-spawn-diag
+       the VIEW door logs no face=/tab=/host= diag and records no spawned child
+  [14] ok RED p8-longpress-no-resolved-url
+       the long-press menu rides the synchronous getHitTestResult only — an OEM WebView that never pre-computed the anchor shows NO menu, and a stale extra c
+  [15] ok RED p9-tab-no-opener
+       no openerTid/spawnedWithUrl anywhere — a spawned child's Back walks its own home/dead entry
+  [16] ok RED p9-back-no-child-close
+       goBack closes a tab only when canGoBack() is false — a download/child tab's Back walks to its own home
+  [17] ok RED p10-intent-no-consume
+       handleIntent runs on every onCreate with no consumed-once guard and no setIntent — the singleTask relaunch re-delivers the original VIEW intent and th
+  [18] ok RED beta2-rung-absent
+       release.sh has no test_v1437b rung — the beta2 gate is unwired
+
+SUITE OK: every probe matched --expect red

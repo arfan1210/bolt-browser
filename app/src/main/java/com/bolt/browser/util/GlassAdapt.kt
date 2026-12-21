@@ -5,24 +5,24 @@ import android.graphics.Bitmap
 import android.graphics.drawable.GradientDrawable
 
 /**
- * v1.3.39 — ADAPTIVE GLASS (new code → Kotlin).
+ * v1.3.39 — ADAPTIVE GLASS (new code → Kotlin); v1.4.37-beta6 wip7 —
+ * RE-TUNED TO ZEN.
  *
- * Field request: "For the glass theme, make it detect if the page is white
- * or black near the bars and apply glass effect accordingly (white
- * transparent glass when stuff below bar is white and black transparent
- * glass when stuff is dark under glass, also increase the transparency a
- * bit more)."
+ * Field request (v1.3.39): "For the glass theme, make it detect if the
+ * page is white or black near the bars and apply glass effect
+ * accordingly (white transparent glass when stuff below bar is white and
+ * black transparent glass when stuff is dark under glass, also increase
+ * the transparency a bit more)."
  *
- * The blur-snapshot machinery (v1.3.35) already draws the content directly
- * behind each bar into a bitmap — we now read its average luminance and
- * tint the glass to MATCH the page instead of the app lightness: frosted
- * white over white pages, smoked black over dark pages. And the fill
- * alpha drops from 90% to 62% — noticeably more see-through.
+ * The wip7 Zen law: the glass fills are WARM NEUTRALS — the icy blue-blacks
+ * (#0E0E1A / #FAFAFF) are GONE, replaced by the ZenTokens warm obsidian /
+ * paper (#131315-family), and the fill rides 78-80% opacity (the calm
+ * frosted-capsule band: "warm 78-80% translucent paper/obsidian").
  */
 object GlassAdapt {
 
-    /** fill alpha — "increase the transparency a bit more" (was 0xE6/90%). */
-    private const val ALPHA = 0x9E          // 62%
+    /** fill alpha — the Zen band (was 62%; calm frosted = 78%). */
+    private const val ALPHA = 0xC7          // 78%
 
     /** luminance band where either glass reads well (no flip-flop churn). */
     private const val WHITE_ABOVE = 0.55f
@@ -62,24 +62,34 @@ object GlassAdapt {
             else if (prev < DARK_BELOW) lum > WHITE_ABOVE
             else lum > 0.5f
 
-    /** the adaptive glass bar background. [white] = white glass. */
+    /** the adaptive glass bar background. [white] = white glass.
+     * v1.4.37-beta13 (P6) — THE SKIN-ACCORDANCE LAW: this path only runs
+     * on the GLASS skins (Aura), so the fills read the LIVE SKIN'S OWN
+     * family through ZenTokens (canvasOf by the page's verdict) — smoked
+     * VIOLET over dark pages, frosted LILAC over light ones — never the
+     * Zen warm pair against them (the "wide variety of shades" corpse:
+     * warm-neutral bars over the violet browser). */
     @JvmStatic
     fun barBg(c: Context, topEdge: Boolean, white: Boolean): GradientDrawable {
         val g = GradientDrawable()
         g.setOrientation(if (topEdge) GradientDrawable.Orientation.TOP_BOTTOM
                 else GradientDrawable.Orientation.BOTTOM_TOP)
         if (white) {
-            g.setColors(intArrayOf(0x30FFFFFF, ALPHA shl 24 or 0xFAFAFF))
-            g.setStroke(Math.max(1, Fx.dp(c, 1)), 0x241B1B2E)
+            g.setColors(intArrayOf(0x30FFFFFF,
+                    ALPHA shl 24 or (ZenTokens.canvasOf(c, false) and 0x00FFFFFF)))
+            g.setStroke(Math.max(1, Fx.dp(c, 1)), ZenTokens.hairlineOf(c, false))
         } else {
-            g.setColors(intArrayOf(0x14FFFFFF, ALPHA shl 24 or 0x0E0E1A))
-            g.setStroke(Math.max(1, Fx.dp(c, 1)), 0x2EFFFFFF)
+            g.setColors(intArrayOf(0x14FFFFFF,
+                    ALPHA shl 24 or (ZenTokens.canvasOf(c, true) and 0x00FFFFFF)))
+            g.setStroke(Math.max(1, Fx.dp(c, 1)), ZenTokens.hairlineOf(c, true))
         }
         return g
     }
 
-    /** system-bar color that matches the glass over the given lightness. */
+    /** system-bar color that matches the glass over the given lightness
+     *  (the live skin's own family — see barBg). */
     @JvmStatic
-    fun sysBar(white: Boolean): Int =
-            if (white) (ALPHA shl 24) or 0xF4F4FA else (ALPHA shl 24) or 0x0E0E1A
+    fun sysBar(c: Context, white: Boolean): Int =
+            if (white) (ALPHA shl 24) or (ZenTokens.canvasOf(c, false) and 0x00FFFFFF)
+            else (ALPHA shl 24) or (ZenTokens.canvasOf(c, true) and 0x00FFFFFF)
 }

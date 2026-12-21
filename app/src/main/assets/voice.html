@@ -1,0 +1,280 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>bolt voice</title>
+</head>
+<body>
+<!-- Bolt on-device voice recognition host (v1.4.37-beta22, the size round;
+     v1.4.37-beta23, the lighter-model round).
+
+  WHY THIS PAGE EXISTS: the maintainer's ask — "non-google or 3rd party
+  dependent voice search… downloads on demand… a complete super light
+  weight voice recognition basically". The ask mirrors the OCR law
+  (v1.3.73, scr_ocr.html): the heavy part lives OUTSIDE the APK. This
+  page runs transformers.js (the browser WASM engine, ~0.9 MB from the
+  pinned jsDelivr immutable cache — the same CDN family tesseract.js
+  rides) and the CURRENT moonshine tier in q8 ONNX (beta31+:
+  moonshine-base, ~67 MB — the quality tier; the model's own name
+  arrives from VoiceWasm.MODEL through the %%BOLTVOICEMODEL%% token at
+  host-load time, the beta32 model-name law) — downloaded ONCE by
+  Kotlin into filesDir and served from local storage through
+  shouldInterceptRequest at https://bolt.voice/<model>/… —
+  the host never resolves anywhere, every model byte stays on the
+  device. The APK carries only this ~4 KB page. No Google, no third-
+  party service, no API keys, no network recognition: the ONLY
+  real-network fetches are the pinned cdn.jsdelivr.net library itself
+  (immutable-cached by the WebView) and its ORT-WASM runtime files from
+  the same pinned dist/ folder.
+
+  THE MODULE LAW (beta23): transformers 3.x ships as an ES MODULE
+  (v2.17.2's UMD window.transformers is gone) — a <script type=module>
+  imports { pipeline, env } from the pinned URL and installs the REAL
+  window.__voice; the classic script below it holds the STATE and a
+  'no-lib' fallback for the pre-module window (a module's network fetch
+  is asynchronous by nature; Kotlin's evaluateJavascript calls only land
+  after the document is live, and the 150 s watchdog covers a CDN that
+  never answers).
+
+  Data flow (never the network):
+    Kotlin captures 16 kHz mono PCM16 through AudioRecord (the model's
+    own sample rate — no resample, no MediaRecorder codec roulette),
+    wraps it in a WAV header, and pushes base64 in ~200 KB chunks via
+    window.__push; then calls window.__voice(). The page decodes the
+    PCM to Float32 (÷32768 — the format the feature extractor wants),
+    runs the moonshine pipeline fully in WASM, and hands the transcript
+    back through the BoltVoice JavascriptInterface bridge.
+-->
+<script>
+// THE STATE HALF (classic script — runs before the module's async
+// fetch resolves): the chunk buffer, the busy flag, the WAV decoder,
+// and the pre-module fallbacks (the module REPLACES __voice/__reset
+// with the real pipeline once it lands; until then a call reports
+// no-lib — Kotlin's watchdog owns the never-landing case).
+window.__boltChunks = [];
+window.__boltPending = false;
+
+window.__push = function (s) { window.__boltChunks.push(s); };
+
+window.__reset = function () {
+  window.__boltChunks.length = 0;
+  window.__boltPending = false;
+  window.__boltLiveChunks.length = 0;
+  window.__boltLiveBusy = false;
+};
+
+// v1.4.37-beta36 (P6) — THE PIPE WARMUP (pre-module stub): Kotlin's
+// prewarmHost may call this BEFORE the ES module lands; the real warmup
+// (the module half below) replaces it when the module resolves. Calling
+// the stub is a harmless no-op.
+window.__warmup = function () {};
+
+// v1.4.37-beta30 (P6) — THE LIVE-CAPTION HALF: Kotlin pushes a snapshot's
+// chunks through __livePush then fires __live; the page decodes the
+// audio-so-far on the SAME pipe and hands the partial transcript back
+// through BoltVoice.live (a second bridge channel that never disturbs the
+// pending FINAL decode). A busy pipe SKIPS the beat (the next beat
+// catches up) — a live caption may lag one beat, never block the decode.
+window.__boltLiveChunks = [];
+window.__boltLiveBusy = false;
+window.__livePush = function (s) { window.__boltLiveChunks.push(s); };
+window.__live = function () {
+  // pre-module: a live beat is silently dropped (the module has not
+  // landed; the caption is optional by law — never a fail that could
+  // retire a pending final decode)
+  window.__boltLiveChunks.length = 0;
+};
+
+// b64 -> bytes -> Int16 PCM -> Float32/32768 (the WAV data Kotlin
+// wrote; the header is 44 bytes and is skipped by the caller)
+window.__boltPcmToFloat = function (b64, dataLen) {
+  var bin = atob(b64);
+  var n = dataLen >> 1;
+  var out = new Float32Array(n);
+  for (var i = 0; i < n; i++) {
+    var lo = bin.charCodeAt(44 + i * 2) & 0xff;
+    var hi = bin.charCodeAt(45 + i * 2) & 0xff;
+    var v = (lo | (hi << 8));
+    if (v >= 32768) v -= 65536;
+    out[i] = v / 32768.0;
+  }
+  return out;
+};
+
+window.__voice = function (dataLen) {
+  window.__boltChunks.length = 0;
+  try { window.BoltVoice.fail('no-lib'); } catch (e) {}
+};
+</script>
+<script type="module">
+import { pipeline, env } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.6/dist/transformers.min.js';
+
+// v1.4.37-beta35 (P3) — THE STAGE LAW (the field: "the voice engine
+// still fails to produce any texts") — the failure ladder now names its
+// rungs in the diag: 'lib' (this module LANDED — the CDN fetch of the
+// transformers.js library succeeded; its absence was the no-lib corpse),
+// 'pipe' (the model pipeline BUILT — the wasm session lives; its
+// absence names a model/session corpse), and the Kotlin decode/fail
+// lines name the rest. The next field log pins the exact rung the
+// device dies on.
+try { window.BoltVoice.stage('lib'); } catch (e) {}
+
+// v1.4.37-beta32 (P1) — THE MODEL-NAME LAW (the golden corpse of
+// the round: "the voice models download but does not convert anything
+// I say to text"): this page hardcoded 'moonshine-tiny-ONNX' while
+// Kotlin's MODEL constant moved to 'moonshine-base-ONNX' in beta31 —
+// every model-file fetch hit the interceptor's 404 (the downloaded
+// files live under the NEW name's directory), the pipeline build
+// rejected, and NO decode ever ran. THE LAW: the page never names the
+// model again — the %%BOLTVOICEMODEL%% token below is replaced by
+// VoiceWasm with the LIVE MODEL constant at host-load time (one source
+// of truth; a future model bump can never split the two halves again).
+// The model bytes arrive from Kotlin's interceptor at
+// https://bolt.voice/<model>/<file> (local cache — never DNS).
+// v1.4.37-beta23: transformers 3.7.6 — remotePathTemplate takes
+// {model}/{revision}/{subfolder} keys only (the v2 {file} key is gone;
+// the file is appended after the template — '{model}' yields exactly
+// https://bolt.voice/<MODEL>/<file>); the ONNX runtime's own .wasm
+// files load from the SAME pinned dist/ folder the library rides (no
+// unpinned fetch).
+env.allowLocalModels = false;
+env.remoteHost = 'https://bolt.voice/';
+env.remotePathTemplate = '{model}';
+try {
+  if (env.backends && env.backends.onnx && env.backends.onnx.wasm) {
+    env.backends.onnx.wasm.wasmPaths =
+      'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.6/dist/';
+  }
+} catch (e) {}
+// v1.4.37-beta39 (P4) — THE THREADS TRUTH: the page names its own WASM
+// thread lane through the stage channel: what ort's wasm env is set to
+// (or the honest fallback — multi-thread needs SharedArrayBuffer, and a
+// loadDataWithBaseURL page cannot carry the COOP/COEP pair that enables
+// it, so the lane is 1 on the WebView host by construction; the line
+// says so instead of guessing) + the device's own core count for context.
+// v1.4.37-beta40 (P7) — THE MULTI-THREAD ARM: the host page now rides
+// the INTERCEPTED https://bolt.voice origin (Kotlin serves it with the
+// COOP/COEP pair — see VoiceWasm), so crossOriginIsolated CAN be true
+// and SharedArrayBuffer CAN exist: when it does, the ORT wasm env arms
+// numThreads = min(cores, 4) (the threaded wasm loads from the same
+// pinned dist/ folder) and the stage line reports the REAL lane; when
+// it does not (the old host shape, or a WebView that refuses the pair),
+// the lane stays 1 and the line says so — the honest fallback either way.
+try {
+  var __bt = 1;
+  try {
+    var __iso = (typeof crossOriginIsolated !== 'undefined')
+        && !!crossOriginIsolated;
+    var __sab = (typeof SharedArrayBuffer !== 'undefined') ? 1 : 0;
+    var __hc = (navigator.hardwareConcurrency || 1);
+    try {
+      if (env.backends && env.backends.onnx && env.backends.onnx.wasm) {
+        env.backends.onnx.wasm.numThreads = (__iso && __sab)
+            ? Math.max(1, Math.min(__hc, 4)) : 1;
+      }
+    } catch (e1) {}
+    var __ot = (env.backends && env.backends.onnx
+        && env.backends.onnx.wasm && env.backends.onnx.wasm.numThreads)
+        ? env.backends.onnx.wasm.numThreads : 0;
+    __bt = __ot > 0 ? __ot : (__sab ? __hc : 1);
+    window.BoltVoice.stage('threads=' + __bt + ' cores=' + __hc
+        + ' sab=' + __sab + ' iso=' + (__iso ? 1 : 0));
+  } catch (e2) {
+    window.BoltVoice.stage('threads=1 cores=?');
+  }
+} catch (e3) {}
+
+var pipe = null;
+
+window.__reset = function () {
+  window.__boltChunks.length = 0;
+  // v1.4.37-beta36 (P6) — THE PIPE SURVIVES THE RESET (the per-utterance
+  // re-init corpse: a fresh job that found a pending one used to null the
+  // PIPE here — the next decode REBUILT the whole wasm session + model
+  // load, seconds on a slow device, the "extremely slow" field read; the
+  // pipe is the expensive object and it is NEVER the thing to reset — the
+  // pending flag is).)
+  window.__boltPending = false;
+};
+
+// v1.4.37-beta36 (P6) — THE REAL PIPE WARMUP (module scope: pipeline and
+// pipe live here): Kotlin's prewarmHost calls this the moment the sheet
+// opens — the pipeline (the wasm session + the model) builds while the
+// user is STILL SPEAKING, so the first Done tap pays neither the library
+// cold path nor the session build. Idempotent; race-safe with __voice
+// (the pipe variable IS the promise while building).
+window.__warmup = function () {
+  try {
+    if (window.__boltWarm) return;
+    window.__boltWarm = 1;
+    if (!pipe && !window.__boltPending) {
+      pipe = pipeline('automatic-speech-recognition',
+          '%%BOLTVOICEMODEL%%', { dtype: 'q8', device: 'wasm' })
+        .then(function (t) {
+          pipe = t;
+          try { window.BoltVoice.stage('pipe-warm'); } catch (e) {}
+          return t;
+        });
+    }
+  } catch (e) {}
+};
+
+// v1.4.37-beta30 (P6) — THE LIVE DECODE (module half): decode the
+// audio-so-far snapshot on the same pipe; skip the beat when the pipe
+// is mid-decode or still building (the caption may lag a beat, it must
+// never delay the word). Delivers through BoltVoice.live.
+window.__live = function (dataLen) {
+  var b64 = window.__boltLiveChunks.join('');
+  window.__boltLiveChunks.length = 0;
+  if (!pipe || window.__boltPending || window.__boltLiveBusy) return;
+  window.__boltLiveBusy = true;
+  var audio = null;
+  try { audio = window.__boltPcmToFloat(b64, dataLen); } catch (e) {}
+  if (!audio) { window.__boltLiveBusy = false; return; }
+  Promise.resolve(pipe).then(function (t) {
+    return t(audio, { return_timestamps: false });
+  }).then(function (r) {
+    window.__boltLiveBusy = false;
+    var txt = (r && r.text) ? String(r.text).trim() : '';
+    if (txt) { try { window.BoltVoice.live(txt); } catch (e) {} }
+  }).catch(function () {
+    window.__boltLiveBusy = false;
+  });
+};
+
+window.__voice = function (dataLen) {
+  var b64 = window.__boltChunks.join(''); window.__boltChunks.length = 0;
+  if (window.__boltPending) { try { window.BoltVoice.fail('busy'); } catch (e) {} return; }
+  window.__boltPending = true;
+  var p = pipe
+    ? Promise.resolve(pipe)
+    : pipeline('automatic-speech-recognition',
+          '%%BOLTVOICEMODEL%%', { dtype: 'q8', device: 'wasm' })
+        .then(function (t) {
+          pipe = t;
+          // v1.4.37-beta35 (P3) — the pipe-built stage (the model files +
+          // the wasm session all landed and the pipeline object is live).
+          try { window.BoltVoice.stage('pipe'); } catch (e) {}
+          return t;
+        });
+  p.then(function (t) {
+    var audio = window.__boltPcmToFloat(b64, dataLen);
+    return t(audio, { return_timestamps: false });
+  }).then(function (r) {
+    window.__boltPending = false;
+    var txt = (r && r.text) ? String(r.text).trim() : '';
+    try { window.BoltVoice.result(txt); } catch (e) {}
+  }).catch(function (e) {
+    window.__boltPending = false;
+    try { window.BoltVoice.fail('' + (e && e.message ? e.message : e)); } catch (er) {}
+  });
+};
+
+// v1.4.37-beta36 (P6) — THE AUTO-WARM: the module landing IS the warmup
+// door (Kotlin's prewarmHost builds this page while the user still speaks;
+// the classic-half stub could not warm — pipeline lives only in THIS
+// scope). The pipe builds NOW; the first Done tap decodes on a warm pipe.
+try { window.__warmup(); } catch (e) {}
+</script>
+</body>
+</html>

@@ -263,6 +263,11 @@ object SelectionActions {
 
         override fun onDestroyActionMode(mode: ActionMode) {
             selection = null
+            // v1.4.37-beta2 (P6) — the selection is over: the pull-to-refresh
+            // gate's ActionMode leg clears (BoltWeb.actionModeActive)
+            try { if (web is com.bolt.browser.ui.BoltWeb)
+                (web as com.bolt.browser.ui.BoltWeb).actionModeActive = false
+            } catch (ignored: Throwable) {}
             try { orig.onDestroyActionMode(mode) } catch (ignored: Throwable) {}
         }
 

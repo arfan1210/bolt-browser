@@ -5,8 +5,6 @@ import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.app.AppCompatActivity
 import com.bolt.browser.R
 import com.bolt.browser.util.Fx
 import com.bolt.browser.util.Prefs
@@ -21,43 +19,32 @@ import com.bolt.browser.util.WatchLater
  * current tab + mark read; long-press = options (mark read/unread, remove).
  * "Clear read" sweeps the finished tail. Entries: page menu "Watch later",
  * the watch_later quick action, and the settings search index.
+ *
+ * v1.4.37-beta6 (WIP 7 P4): migrated onto [ZenSubActivity] (the shared
+ * chrome: 0dp-elevation top bar + 1px hairline + 18sp title + the warm
+ * canvas; the activity_generic_list injection pattern retired).
  */
-class WatchLaterActivity : AppCompatActivity() {
+class WatchLaterActivity : ZenSubActivity() {
+
+    override val zenTitle = "Watch later"
 
     private lateinit var prefs: Prefs
     private var list: LinearLayout? = null
     private var emptyState: LinearLayout? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        Fx.theme(this)
-        super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_generic_list)
         prefs = Prefs.get(this)
-        findViewById<TextView>(R.id.tv_g_title).text = "Watch later"
-        findViewById<View>(R.id.rv_g).visibility = View.GONE
-        findViewById<View>(R.id.btn_g_back).post {
-            findViewById<android.widget.ImageButton>(R.id.btn_g_back).setColorFilter(Fx.dim(this))
-        }
-        findViewById<View>(R.id.btn_g_back).setOnClickListener { finish() }
+        super.onCreate(savedInstanceState)
+    }
 
-        val root = LinearLayout(this)
-        root.orientation = LinearLayout.VERTICAL
-        val pad = Fx.dp(this, 18)
-        root.setPadding(pad, pad, pad, pad + Fx.dp(this, 12))
-        val scroller = android.widget.ScrollView(this)
-        scroller.setFillViewport(true)
-        scroller.overScrollMode = View.OVER_SCROLL_NEVER
-        scroller.addView(root, LinearLayout.LayoutParams(-1, -2))
-        (findViewById<View>(R.id.btn_g_back).parent.parent as android.view.ViewGroup)
-                .addView(scroller, LinearLayout.LayoutParams(-1, 0, 1f))
-
+    override fun buildContent(host: LinearLayout) {
         list = LinearLayout(this)
-        (list as LinearLayout).orientation = LinearLayout.VERTICAL
-        root.addView(list, LinearLayout.LayoutParams(-1, -2))
+        list!!.orientation = LinearLayout.VERTICAL
+        host.addView(list, LinearLayout.LayoutParams(-1, -2))
 
         emptyState = Ui.emptyState(this, R.drawable.ic_bookmark,
                 "Nothing saved for later", "Use the page menu → \"Watch later\"")
-        root.addView(emptyState, LinearLayout.LayoutParams(-1, -2))
+        host.addView(emptyState, LinearLayout.LayoutParams(-1, -2))
 
         val clear = Ui.quiet(this, "Clear read items")
         clear.setOnClickListener {
@@ -68,7 +55,7 @@ class WatchLaterActivity : AppCompatActivity() {
         }
         val clp = LinearLayout.LayoutParams(-1, Fx.dp(this, 48))
         clp.topMargin = Fx.dp(this, 14)
-        root.addView(clear, clp)
+        host.addView(clear, clp)
 
         // deep link: WatchLaterActivity can be asked to open a URL straight away
         intent?.dataString?.let { open(it) }
@@ -90,7 +77,7 @@ class WatchLaterActivity : AppCompatActivity() {
         row.background = Fx.cardBg(this, 0)
         row.setPadding(Fx.dp(this, 16), Fx.dp(this, 14), Fx.dp(this, 16), Fx.dp(this, 14))
         val lp = LinearLayout.LayoutParams(-1, -2)
-        lp.topMargin = Fx.dp(this, 4)
+        lp.topMargin = Fx.dp(this, 8)   // the item-gap law
         row.layoutParams = lp
 
         // unread dot
@@ -140,25 +127,28 @@ class WatchLaterActivity : AppCompatActivity() {
     }
 
     private fun options(m: WatchLater.Item) {
-        val opts = arrayOf(if (m.read) "Mark as unread" else "Mark as read", "Remove")
-        Ui.choiceSheet(this, m.title.ifBlank { m.url }, opts, -1) { which ->
-            when (which) {
-                0 -> WatchLater.markRead(this, m.url, !m.read)
-                1 -> {
-                    // v1.4.6 — REMOVE + UNDO (the "an undo for deleting
-                    // anything" family): the item is captured with its
-                    // fields; Undo re-inserts it exactly (addedAt/read
-                    // survive, the sorted view lands it back home).
-                    WatchLater.remove(this, m.url)
-                    Ui.snackbar(this, getString(R.string.watchlater_removed),
-                            getString(R.string.undo), {
-                        WatchLater.restore(this, m.url, m.title, m.addedAt, m.read)
-                        rebuild()
-                    }, Ui.UNDO_MS, null)
-                }
-            }
-            rebuild()
-        }
+        // v1.4.37-beta11 (P3): the queue's row menu joins THE ZEN ACTION
+        // SHEET family (was a bare text list); handlers byte-identical.
+        val rows = listOf(
+                Ui.ActionRow(R.drawable.ic_check,
+                        if (m.read) "Mark as unread" else "Mark as read",
+                        "Flip the read state.", false,
+                        Runnable {
+                            WatchLater.markRead(this, m.url, !m.read)
+                            rebuild()
+                        }),
+                Ui.ActionRow(R.drawable.ic_trash, "Remove",
+                        "Take it out of the queue (undo puts it back).", true,
+                        Runnable {
+                            WatchLater.remove(this, m.url)
+                            Ui.snackbar(this, getString(R.string.watchlater_removed),
+                                    getString(R.string.undo), {
+                                WatchLater.restore(this, m.url, m.title, m.addedAt, m.read)
+                                rebuild()
+                            }, Ui.UNDO_MS, null)
+                            rebuild()
+                        }))
+        Ui.actionSheet(this, m.title.ifBlank { m.url }, "The save-for-later queue", null, rows)
     }
 
     /** open in the browser and mark read (result contract: data = url). */

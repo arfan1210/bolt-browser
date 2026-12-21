@@ -1,0 +1,24 @@
+  [ 1] ok   p1-ptr-pending-veto              the still-pending chain answer vetoes — the field probe NEVER answers (chain=-1) inside the 150 ms window and a natural pull crosses the 20 px slop inside it: EVERY drag dies
+  [ 2] ok   p1-unknown-conservative-reply    a null/blank/unparseable probe reply answers TRUE (an inner scroller) — the conservative veto kills a silent probe
+  [ 3] ok   p1-no-nested-authority           the nested-scroll contract is not the arm authority — the pane arms the pull from the touch door's veto stack alone (the field: no commits anywhere)
+  [ 4] ok   p1-chain-diag-shape              the ptr diag cannot say whether the probe answered or timed out (the field's chain=-1 is unreadable)
+  [ 5] ok   p2-edge-excl-fullheight          the exclusion rects are full-height — the OS honors only the bottom 200 dp per edge (counted from the bottom), so every swipe above it is system-owned and the overlay never sees the DOWN (the field: zero left DOWNs)
+  [ 6] ok   p2-edge-no-down-diag             no DOWN-level diag — the field cannot tell a system-owned edge from a band-math miss
+  [ 7] ok   p2-edge-no-focus-reapply         the exclusions re-apply only on layout — a ColorOS reclaim after the OFF/ON flip test (or a focus loss) leaves the edges system-owned
+  [ 8] ok   p3-cosmetic-doors-present        the Java commit/finish cosmetic doors + the async consult stand — the consult races the commit door (the field's double inject + the inj climb)
+  [ 9] ok   p3-cosmetic-no-docstart          no document-start registration for the cosmetic payload — the payload cannot ride the Chromium per-document contract
+  [10] ok   p3-cosmetic-payload-eval         the payload still rides an evaluateJavascript call (the ~32 KB eval the task forbids)
+  [11] ok   p4-snap-half-viewport            the snap capture is the page's MIDDLE HALF (w x h/2, translated -h/4) — FIT_CENTER letterboxes it (the field's dims=1080x961 vs view=1080x2208)
+  [12] ok   p4-snap-no-commit-capture        no capture at the restore/prefetch commit — a restored tab's first switch misses (the field's snapMiss=5/12)
+  [13] ok   p4-snap-no-skeleton              a missing snap falls to a flat veil and counts snapMiss — the field's cold/prefetch switches flash black
+  [14] ok   p5-sheet-no-icons                the long-press sheet is text rows only — no favicon chip, no icon rows, no spring (the field: looks generic)
+  [15] ok   p5-sheet-no-spring               no spring enter/exit anywhere in the sheet path
+  [16] ok   p6-tiles-small-horizontal        the settings cards are 42dp horizontal rows with 12sp titles — text too long/small, hides under the controls (the field ask: bigger button-like tiles)
+  [17] ok   p6-tiles-no-alternatives         no pinned shorter-alternatives table — long titles render on the tile (the field: text too long)
+  [18] ok   p6-tiles-no-measure              no title-width measure against the tile width minus the controls — long titles underlap the switch/icon (the field: hides under controls)
+  [19] ok   p7-summary-no-clear              the session counters never clear — every later onStop re-emits the same totals (the field: the summary fires repeatedly while idle)
+  [20] ok   p7-fps-zero-not-na               fpsMin/fpsAvg print 0 when the scanner never opened (the field row) — the summary lies
+  [21] ok   p7-media-stop-empty-site         a blank/home-parked tab logs an EMPTY site= (the field: 'media stop door=switch site=' twice)
+  [22] ok   p22-compiled-decision-classes    ABSENT=1 FAIL=1 on beta4 — the decision rows are unguarded
+
+probe_v1437e red: 22/22 probes matched (0 skipped)

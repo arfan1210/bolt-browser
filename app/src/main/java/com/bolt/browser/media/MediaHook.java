@@ -464,7 +464,15 @@ public class MediaHook {
                 + "var now=Date.now();var live=0;"
                 + "skEls.forEach(function(v){try{"
                 + "var c=chains.get(v);if(!c)return;"
-                + "if(!v.isConnected)return;"
+                // v1.4.37-beta21 (P4, serial audit) — THE REAL PRUNE: the
+                // old body only `return`ed on !v.isConnected, but skEls is
+                // a strong Set — a detached <video> (an SPA swapping
+                // players per track) kept its whole AudioContext chain
+                // (context+source+filter graph+analyser) reachable for the
+                // page's life; the contexts pile up until Chromium's
+                // per-document budget refuses new ones and boost/skip
+                // dies for the rest of the page. DELETE, never skip.
+                + "if(!v.isConnected){skEls['delete'](v);try{skQuiet['delete'](v);}catch(x){}try{skSince['delete'](v);}catch(x){}return;}"
                 + "if(v.paused||v.seeking){skSet(v,false);skQuiet['delete'](v);return;}"
                 + "live++;"
                 + "var an=c.an;if(!an)return;"
@@ -677,17 +685,25 @@ public class MediaHook {
                 + "if(handler&&typeof handler.handleEvent==='function')return handler.handleEvent(ev);};}\n"
                 + "function capFlag(o){if(o===true)return true;return !!(o&&o.capture);}\n"
                 + "var wrapMap=new Map();var rawDocAdd=null,rawWinAdd=null;\n"
+                // v1.4.37-beta21 (P4, serial audit) — THE IDENTITY KEY: the old
+                // key was type+'|'+capture+'|'+String(handler) — two DISTINCT
+                // handlers with the same toString (every bound function reads
+                // "function () { [native code] }") collided, so removing the
+                // first removed the SECOND page handler's wrapper instead and
+                // the first kept firing forever. Keying by the handler OBJECT
+                // (a WeakMap per type+capture) can never collide.
+                + "function wKey(t,opts){var k=t+'|'+capFlag(opts);var m=wrapMap.get(k);"
+                + "if(!m){m=new WeakMap();wrapMap.set(k,m);}return m;}\n"
                 + "function hookEvents(){[document,window].forEach(function(t){try{"
                 + "var origAdd=t.addEventListener.bind(t);var origRemove=t.removeEventListener.bind(t);"
                 + "if(t===document)rawDocAdd=origAdd;else rawWinAdd=origAdd;"
                 + "t.addEventListener=function(type,handler,opts){try{"
                 + "if(handler&&(PIPSET[type]||(spoofOn&&SWALLOWED[type]))){"
-                + "var key=type+'|'+capFlag(opts)+'|'+handler;"
-                + "var wrapped=wrapHandler(handler);wrapMap.set(key,wrapped);return origAdd(type,wrapped,opts);}}catch(x){}"
+                + "var wrapped=wrapHandler(handler);wKey(type,opts).set(handler,wrapped);return origAdd(type,wrapped,opts);}}catch(x){}"
                 + "return origAdd(type,handler,opts);};"
                 + "t.removeEventListener=function(type,handler,opts){try{"
-                + "var key=type+'|'+capFlag(opts)+'|'+handler;var wrapped=wrapMap.get(key);"
-                + "if(wrapped){wrapMap.delete(key);origRemove(type,wrapped,opts);return;}}catch(x){}"
+                + "var m=wrapMap.get(type+'|'+capFlag(opts));var wrapped=m?m.get(handler):null;"
+                + "if(wrapped){m['delete'](handler);origRemove(type,wrapped,opts);return;}}catch(x){}"
                 + "return origRemove(type,handler,opts);};}catch(e){}});}\n"
                 // capture stoppers: registered through the PRISTINE addEventListener
                 // so the wrapper above can never swallow the stoppers themselves
@@ -999,19 +1015,119 @@ public class MediaHook {
                 + "if(SET.noCookies){try{document.__defineGetter__('cookie',function(){return '';});"
                 + "document.__defineSetter__('cookie',function(){});}catch(e){}}\n"
                 // ---- element inspector ----
+                // v1.4.37-beta20 (P3) — THE LIVE HANDLE: the pick stamps the
+                // element with a data-bolt-pick id, exposes it as window.$0
+                // (Chrome's DevTools convention — the Console's eval prompt
+                // and the Elements editor both address the last pick), and
+                // the id rides the pick report so the Elements tab can
+                // act on THIS element across the activity boundary.
                 + "window.__boltInspect=function(on){try{if(on){window.__insp=1;document.addEventListener('click',function(e){"
                 + "if(!window.__insp)return;e.preventDefault();e.stopPropagation();"
                 + "var el=e.target;if(!el||!el.tagName)return;"
                 + "var sel=el.tagName.toLowerCase();if(el.id)sel+='#'+el.id;"
                 + "if(el.className&&typeof el.className==='string'){var cs=el.className.trim().split(/\\s+/).slice(0,3).join('.');if(cs)sel+='.'+cs;}"
+                + "var pid=String(Date.now()%100000)+'-'+Math.floor(Math.random()*1000);"
+                + "try{el.setAttribute('data-bolt-pick',pid);window.__boltPid=pid;window.$0=el;}catch(x){}"
                 + "var info={tag:el.tagName.toLowerCase(),id:el.id||'',cls:(typeof el.className==='string'?el.className:'').slice(0,120),"
-                + "w:el.offsetWidth,h:el.offsetHeight,sel:sel,text:(el.textContent||'').trim().slice(0,80)};"
+                + "w:el.offsetWidth,h:el.offsetHeight,sel:sel,pick:pid,"
+                + "text:(el.textContent||'').trim().slice(0,80)};"
                 + "var old=document.getElementById('__boltOutline');if(old)old.remove();"
                 + "var o=document.createElement('div');o.id='__boltOutline';o.style.cssText='position:fixed;pointer-events:none;z-index:2147483647;border:2px solid #7C4DFF;background:rgba(124,77,255,0.15)';"
                 + "var r=el.getBoundingClientRect();o.style.left=r.left+'px';o.style.top=r.top+'px';o.style.width=r.width+'px';o.style.height=r.height+'px';"
                 + "document.documentElement.appendChild(o);"
                 + "Bolt.inspectorPick(JSON.stringify(info));},true);}else{window.__insp=0;"
                 + "var o=document.getElementById('__boltOutline');if(o)o.remove();}}catch(e){}};\n"
+                // ---- v1.4.37-beta19 (P3c) — THE uBO-STYLE ELEMENT PICKER
+                // ("a sort of content/element blocker by selecting stuff
+                // to block in the website ui"): finger-move highlights the
+                // element under the touch (the page cannot scroll while
+                // picking — the finger owns the selection, uBO's law), a
+                // tap LOCKS it, a floating bar offers Block (the selector
+                // rides Bolt.zapPick → the per-site zaps + the elements
+                // leave NOW), Wider (climb to the parent — the uBO ladder),
+                // Preview (gray the matched set), Cancel. All chrome the
+                // picker paints lives under __boltZ* ids and is never
+                // selectable itself.
+                + "window.__boltZap=function(on){try{"
+                + "if(on){window.__zapOn=1;window.__zapEl=null;"
+                + "document.addEventListener('touchstart',__zt,true);"
+                + "document.addEventListener('touchmove',__zm,true);"
+                + "document.addEventListener('touchend',__ze,true);"
+                + "}else{window.__zapOn=0;window.__zapEl=null;"
+                + "document.removeEventListener('touchstart',__zt,true);"
+                + "document.removeEventListener('touchmove',__zm,true);"
+                + "document.removeEventListener('touchend',__ze,true);"
+                + "__zclean();}}catch(e){}};\n"
+                + "function __zui(t){return t&&t.id&&t.id.indexOf('__boltZ')===0;}\n"
+                + "function __zsel(el){var s=el.tagName.toLowerCase();"
+                + "if(el.id)return s+'#'+el.id;"
+                + "if(typeof el.className==='string'&&el.className.trim()){"
+                + "var cs=el.className.trim().split(/\\s+/).slice(0,3).join('.');if(cs)return s+'.'+cs;}"
+                + "return s;}\n"
+                + "function __zclean(){try{"
+                + "var h=document.getElementById('__boltZhi');if(h)h.remove();"
+                + "var b=document.getElementById('__boltZbar');if(b)b.remove();"
+                + "if(window.__zapPrev){window.__zapPrev.forEach(function(e){"
+                + "e.style.filter=(window.__zapPrevF.get(e))||'';});window.__zapPrev=null;}"
+                + "}catch(e){}}\n"
+                + "function __zhi(el,lock){var o=document.getElementById('__boltZhi');"
+                + "if(!o){o=document.createElement('div');o.id='__boltZhi';"
+                + "o.style.cssText='position:fixed;pointer-events:none;z-index:2147483646;"
+                + "border:2px solid #FF6D00;background:rgba(255,109,0,.15)';"
+                + "document.documentElement.appendChild(o);}"
+                + "var r=el.getBoundingClientRect();"
+                + "o.style.left=r.left+'px';o.style.top=r.top+'px';"
+                + "o.style.width=r.width+'px';o.style.height=r.height+'px';"
+                + "o.style.borderColor=lock?'#00C853':'#FF6D00';"
+                + "o.style.background=lock?'rgba(0,200,83,.12)':'rgba(255,109,0,.15)';}\n"
+                + "function __zcount(el){try{return document.querySelectorAll(__zsel(el)).length;}catch(e){return 0;}}\n"
+                + "function __zbar(el){var b=document.getElementById('__boltZbar');"
+                + "if(b)b.remove();b=document.createElement('div');b.id='__boltZbar';"
+                + "b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:18px;"
+                + "z-index:2147483647;display:flex;gap:6px;padding:6px;border-radius:14px;"
+                + "background:rgba(16,18,20,.94);font:13px sans-serif;color:#fff;"
+                + "box-shadow:0 4px 18px rgba(0,0,0,.4)';"
+                + "var mk=function(t,fn,acc){var btn=document.createElement('div');btn.textContent=t;"
+                + "btn.style.cssText='padding:9px 14px;border-radius:9px;'+(acc"
+                + "?'background:#FF6D00;color:#fff;':'background:#3a3d40;color:#ddd;');"
+                + "btn.addEventListener('click',function(ev){ev.stopPropagation();fn();});b.appendChild(btn);};"
+                + "var upd=function(){try{var n=__zcount(window.__zapEl);"
+                + "__zhi(window.__zapEl,true);__zbarLabel(b,n);}catch(e){}};"
+                + "mk('Block',function(){try{var s=__zsel(window.__zapEl);var n=__zcount(window.__zapEl);"
+                + "__zclean();Bolt.zapPick(s,String(n));}catch(e){}},true);"
+                + "mk('Wider',function(){try{if(window.__zapEl&&window.__zapEl.parentElement"
+                + "&&window.__zapEl.parentElement!==document.body){window.__zapEl=window.__zapEl.parentElement;upd();}}catch(e){}});"
+                + "mk('Preview',function(){try{if(window.__zapPrev){__zprevOff();return;}"
+                + "var s=__zsel(window.__zapEl);var es=document.querySelectorAll(s);"
+                + "window.__zapPrevF=new Map();window.__zapPrev=es;"
+                + "for(var i=0;i<es.length;i++){window.__zapPrevF.set(es[i],es[i].style.filter||'');"
+                + "es[i].style.filter='grayscale(1) opacity(.35)';}}catch(e){}});"
+                + "mk('Cancel',function(){__zclean();});"
+                + "document.documentElement.appendChild(b);__zbarLabel(b,__zcount(window.__zapEl));return b;}\n"
+                + "function __zbarLabel(b,n){try{var l=document.getElementById('__boltZcnt');"
+                + "if(!l){l=document.createElement('div');l.id='__boltZcnt';"
+                + "l.style.cssText='padding:9px 8px;color:#bbb';b.insertBefore(l,b.firstChild);}"
+                + "l.textContent=n+' match'+(n===1?'':'es');}catch(e){}}\n"
+                + "function __zprevOff(){try{if(window.__zapPrev){window.__zapPrev.forEach(function(e){"
+                + "e.style.filter=(window.__zapPrevF.get(e))||'';});window.__zapPrev=null;}}catch(e){}}\n"
+                + "function __zt(e){try{window.__zt0=Date.now();window.__zmove=0;"
+                + "if(__zui(e.target))return;e.preventDefault();}catch(x){}}\n"
+                + "function __zm(e){try{window.__zmove=1;if(__zui(e.target))return;"
+                + "e.preventDefault();if(window.__zapEl)return;"
+                + "var t=e.touches[0];if(!t)return;"
+                + "var el=document.elementFromPoint(t.clientX,t.clientY);"
+                + "if(!el||__zui(el)||el===document.documentElement||el===document.body)return;"
+                + "__zhi(el,false);}catch(x){}}\n"
+                + "function __ze(e){try{if(__zui(e.target))return;e.preventDefault();"
+                + "if(window.__zapEl){var t2=e.changedTouches[0];"
+                + "var el2=t2?document.elementFromPoint(t2.clientX,t2.clientY):null;"
+                + "if(el2&&!__zui(el2)&&el2!==document.documentElement&&el2!==document.body){"
+                + "window.__zapEl=el2;__zprevOff();__zbar(el2);}return;}"
+                + "if(window.__zmove)return;"
+                + "var t=e.changedTouches[0];if(!t)return;"
+                + "var el=document.elementFromPoint(t.clientX,t.clientY);"
+                + "if(!el||__zui(el)||el===document.documentElement||el===document.body)return;"
+                + "window.__zapEl=el;__zbar(el);}catch(x){}}\n"
                 // ---- text extraction for TTS ----
                 + "window.__boltText=function(){try{return (document.body?document.body.innerText:'').slice(0,30000);}catch(e){return '';}};\n"
                 // ---- v1.3.31 OTP field detection (built-in authenticator) ----
@@ -1386,13 +1502,21 @@ public class MediaHook {
     }
 
     public static String mediaSettingsJson(Prefs p) {
+        return mediaSettingsJson(p, p.bgPlay());
+    }
+
+    /** v1.4.37-beta4 (P5) — the PER-TAB shape: bgPlay rides the tab's
+     *  own site whitelist (the global default is OFF; the whitelist is
+     *  the only ON). The page's visibility spoof (SET.bgPlay) arms only
+     *  for a whitelisted site. */
+    public static String mediaSettingsJson(Prefs p, boolean bgAllowed) {
         // v1.3.79: + skip (THE SILENCE SKIPPER — the video-control FAB's
         // second independent toggle)
         // v1.3.87: + kf/ska/skb/skm — the four hysteresis knobs (skip
         // factor 1-8x relative, start-after ms, stop-before rewind ms,
         // ignore-silences-under ms; Prefs clamps each to its legal range)
         return "{\"vol\":" + p.lastVolume() + ",\"vocal\":" + p.vocalOn()
-                + ",\"speed\":" + p.lastSpeed() + ",\"bgPlay\":" + p.bgPlay()
+                + ",\"speed\":" + p.lastSpeed() + ",\"bgPlay\":" + bgAllowed
                 + ",\"booster\":" + p.mediaBooster()
                 + ",\"skip\":" + p.mediaSkip()
                 + ",\"kf\":" + p.skipFactor()
@@ -1423,6 +1547,12 @@ public class MediaHook {
                 + "';(d.head||d.documentElement).appendChild(s);}"
                 + "s.textContent='" + safe + "';}catch(e){}})();";
     }
+
+    // v1.4.37 wip5 (P3) — cosmeticInjectOnce is RETIRED with the doors:
+    // the payload rides the DOCUMENT-START registration
+    // (util/CosmeticDocStart.buildPayload — the same in-page idempotent
+    // guard: the window marker + the style-id replace), and Java never
+    // evaluates the payload again.
 
     /** fallback dark CSS when webDark enabled.
      *  v1.3.87 — THE MEDIA EXCLUSIONS widened (the field report: "it
@@ -1464,14 +1594,49 @@ public class MediaHook {
         // text-shadow still wins). The DK compensation is the exact
         // inverse: 1/1.05 = 0.9524 (the two compose to identity — contrast
         // is affine around the 0.5 pivot and the applications multiply).
+        // v1.4.37-beta28 (P4) - THE EXACT-COUNTER LAW (the field report:
+        // "the profile picture in google search still has weird colour in
+        // dark mode"). THE CORPSE: the root filter is F = invert(1)
+        // hue-rotate(180deg) contrast(1.05) (applied in that order), and
+        // the media counter was C = invert(1) hue-rotate(180deg) - the
+        // composition F(C(p)) is NOT identity: invert and hue-rotate do
+        // not commute (a residue hue shift on saturated colors) and the
+        // 1.05 contrast rides unprotected photos. A colorful avatar
+        // under that pair reads exactly as weird colour. THE LAW: every
+        // counter carries the EXACT inverse of F as a CSS list -
+        // F^-1 = contrast(0.9524) hue-rotate(-180deg) invert(1)
+        // (contrast first, negative hue, plain invert last: the list
+        // applies in order and the composition F.F^-1 = identity EXACTLY
+        // - contrast is affine around the 0.5 pivot so 1.05 x 0.9524 = 1,
+        // the hue rotations cancel as matrices, invert squared is the
+        // identity). The media-under-two-counters restore (__boltMC)
+        // becomes F itself (root F x counter F^-1 x counter F^-1 x
+        // MC-F = identity), and the input island's un-invert is F^-1
+        // too - the field's own paints finally land at their face value.
+        // v1.4.37-beta29 (P3) — THE URL-SHAPE SELECTOR LAW (the field
+        //  report: "occasional problem in inversion of font colours — the
+        //  black texts stay black on the dark inverted background").
+        //  THE CORPSE, first half: the attribute selector matched ANY
+        //  inline style carrying the SUBSTRING background-image — including
+        //  background-image:none — so an element merely RESETTING a
+        //  background still got the counter filter F^-1: its whole subtree
+        //  (text included) painted at FACE VALUE, black text on the inverted
+        //  dark page. THE LAW: the selector now matches the url() shapes
+        //  only (background-image:url( and the spaced variant) — a real
+        //  inline image gets the first-paint counter, a none/gradient
+        //  reset rides the page inversion like content. The NI pin (the
+        //  computed-background walk below) is the steady-state owner and
+        //  already speaks url() only — this closes the first-paint gap the
+        //  same way.
         return "html{filter:invert(1) hue-rotate(180deg) contrast(1.05)!important;}"
                 + "img,video,picture,canvas,svg,iframe,embed,object,[role=\"img\"],"
-                + "[style*=\"background-image\"],.__boltNI"
-                + "{filter:invert(1) hue-rotate(180deg)!important;}"
-                + ".__boltDK{filter:invert(1) hue-rotate(180deg) contrast(0.9524)!important;}"
+                + "[style*=\"background-image:url(\"],[style*=\"background-image: url(\"],.__boltNI"
+                + "{filter:contrast(0.9524) hue-rotate(-180deg) invert(1)!important;}"
+                + ".__boltDK{filter:contrast(0.9524) hue-rotate(-180deg) invert(1)!important;}"
                 + ".__boltDK img,.__boltDK video,.__boltDK picture,.__boltDK canvas,"
                 + ".__boltDK svg,.__boltDK iframe,.__boltDK embed,.__boltDK object,"
-                + ".__boltDK [role=\"img\"],.__boltDK [style*=\"background-image\"],"
+                + ".__boltDK [role=\"img\"],.__boltDK [style*=\"background-image:url(\"],"
+                + ".__boltDK [style*=\"background-image: url(\"],"
                 + ".__boltDK .__boltNI{filter:none!important;}"
                 // v1.4.20 — THE UI-ICON RULE: the walk classes small svgs
                 // (<= 64 px — hamburger menus, chevrons, tool glyphs) with
@@ -1488,6 +1653,14 @@ public class MediaHook {
                 // pinEl/both). One class, one meaning: filter:none = this
                 // element rides the page inversion.
                 + ".__boltIC{filter:none!important;}"
+                // v1.4.37-beta52 (FIX 3) — THE CRISP ROLLBACK: the
+                //  beta51 crisp CSS rule RETIRES (the whole __boltCR arm —
+                //  image-rendering + will-change:filter + translateZ(0)).
+                //  The owner DROPPED the blur ask after the beta51 A/B:
+                //  no crisp gain by the eye, and the forced composited
+                //  layers cost memory on the 3GB RMX2020 at ~100 tabs.
+                //  The counter-filter F^-1 stays (architectural); the
+                //  preserved-SVG softness is accepted as-is.
                 // v1.4.27 — THE NESTED-MEDIA EXEMPTION (the TBS picture
                 // corpse): the counter-invert above applies to img, video,
                 // picture, canvas and svg TOGETHER, so media INSIDE an
@@ -1507,9 +1680,177 @@ public class MediaHook {
                 // changes on this round.
                 + "picture img,picture video,picture canvas,picture svg"
                 + "{filter:none!important;}"
+                // v1.4.37-beta26 (P2) — THE COUNTER-RESTORE RULE (the
+                // fourth odd-count shape, the media-under-two-counters
+                // corpse): the exemptions above (.__boltNI img / .__boltDK
+                // img / picture img) all assume EXACTLY ONE counter above
+                // the media — html x one counter = even, media exempt =
+                // original pixels. But a LIGHT element inside a counter
+                // subtree gets DK from the parity walk (the white tile on
+                // a photo card: the walk re-inverts it so it reads dark),
+                // and media under THAT chain (html x NI x DK) counted
+                // THREE — the exemption zeroed the media's own counter
+                // and the photo read as an x-ray negative. THE WALK now
+                // pins .__boltMC on a media leaf whose ancestor chain
+                // carries TWO counters (its incoming parity is odd):
+                // the class RESTORES the media counter (html x NI x DK x
+                // MC = 4 = even = original pixels). The selector ladder
+                // here out-specifies every exemption above (the
+                // under-counter pair is 0-2-0, the tagged element pair
+                // 0-1-1 later in the sheet — both !important).
+                // v1.4.37-beta28 (P4) - the exact-counter algebra: under
+                // TWO counters (root F x NI F^-1 x DK F^-1) the media
+                // needs F itself to come back to identity (the old list
+                // left the same non-commutative residue the base pair did)
+                + ".__boltNI .__boltMC,.__boltDK .__boltMC,"
+                // v1.4.37-beta44 (FIX B) — the INLINE flavors join the
+                // under-counter MC rule (the dhakatribune thumbnail
+                // corpse's CSS half): the MC the walk pins on a media
+                // leaf under an inline-style counter must out-specify the
+                // odd-count exemptions below (a tie at 0,1,1 loses to the
+                // LATER rule — the exemption — and the restore never
+                // lands). The attribute variants ride the same 0,2,0
+                // rung as the class ones.
+                + "[style*=\"background-image:url(\"] .__boltMC,"
+                + "[style*=\"background-image: url(\"] .__boltMC"
+                + "{filter:invert(1) hue-rotate(180deg) contrast(1.05)!important;}"
+                + "img.__boltMC,video.__boltMC,picture.__boltMC,canvas.__boltMC,"
+                + "svg.__boltMC,iframe.__boltMC,embed.__boltMC,object.__boltMC"
+                + "{filter:invert(1) hue-rotate(180deg) contrast(1.05)!important;}"
+                // v1.4.37-beta24 (P2) — THE ODD-COUNT IMAGE LAW (the field
+                // report: "does not invert any kind of images like content,
+                // logo or profile pictures in websites like fb, yt or
+                // thumbnails like in the daily star"): an img/video/svg
+                // inside a COUNTER-INVERTED container (a .__boltNI
+                // background-image card, an inline [style*=background-image]
+                // wrapper) stacked THREE inversions (html global + the
+                // container counter + the media's own counter) = an ODD
+                // count — the photo came out as an x-ray negative. The
+                // v1.4.27 picture>img law, GENERALIZED: media inside a
+                // counter-inverted container contributes NO second
+                // counter (html x container = 2 = the original pixels;
+                // inside .__boltDK the existing rules agree on
+                // filter:none either way).
+                + ".__boltNI img,.__boltNI video,.__boltNI picture,.__boltNI canvas,"
+                + ".__boltNI svg,[style*=\"background-image:url(\"] img,"
+                + "[style*=\"background-image: url(\"] img,"
+                + "[style*=\"background-image:url(\"] video,"
+                + "[style*=\"background-image: url(\"] video,"
+                + "[style*=\"background-image:url(\"] picture,"
+                + "[style*=\"background-image: url(\"] picture,"
+                + "[style*=\"background-image:url(\"] canvas,"
+                + "[style*=\"background-image: url(\"] canvas,"
+                + "[style*=\"background-image:url(\"] svg,"
+                + "[style*=\"background-image: url(\"] svg"
+                + "{filter:none!important;}"
+                // v1.4.37-beta20 (P4) — THE INPUT ISLAND LAW (the field
+                // report: "sometimes [dark mode] does not apply properly,
+                // makes black text on black background while typing the
+                // texts in prompt boxes"). THE CORPSE: the html-level
+                // inversion inverts painted pixels, but the TYPING layers —
+                // the caret, IME composition spans, the autofill overlay —
+                // ride the element's COMPUTED colors and can paint
+                // UNFILTERED on the visually-dark field: dark computed
+                // color = black on black while typing, invisible text.
+                // v1.4.37-beta23 (P1) — the dark-island repair forced the
+                // STANDARD DARK PAIR (#202124 ground + white text).
+                // v1.4.37-beta24 (P2) — THE SMART ISLAND (the maintainer's
+                // verdict on the forced pair: "I don't want any extra
+                // artificial background at all. I want the dark mode to
+                // smartly adjust everything like when background is
+                // white, shift to black text and white text for blackish
+                // background"). THE LAW NOW — NO FORCED GROUND EVER: the
+                // counter-invert stays (it cancels the html inversion so
+                // the field's own paints land at their FACE VALUE — the
+                // site's own light field shows light, a dark-themed field
+                // shows dark) and the typing-layer pair is chosen BY THE
+                // FIELD'S OWN EFFECTIVE GROUND LUMINANCE: a LIGHT ground
+                // gets dark text (#202124, placeholder #5f6368); a DARK
+                // ground gets white text (placeholder #9aa0a6). The island
+                // walker (inputFix, [darkSmartJs]) measures the field's
+                // computed background (walking up through transparent
+                // ancestors — a transparent field rides the INVERTED
+                // ancestor ground) and pins the pair class: __boltL on a
+                // light ground, __boltD on a dark one. The
+                // original invisible-typing corpse stays dead (the computed
+                // color always contrasts its own effective ground) AND no
+                // artificial rectangle ever paints.
+                + ".__boltIF{filter:contrast(0.9524) hue-rotate(-180deg) invert(1)!important;}"
+                + ".__boltIF.__boltL{color:#202124!important;caret-color:#202124!important;"
+                + "-webkit-text-fill-color:#202124!important;}"
+                + ".__boltIF.__boltL::placeholder{color:#5f6368!important;"
+                + "-webkit-text-fill-color:#5f6368!important;}"
+                + ".__boltIF.__boltL:-webkit-autofill{-webkit-box-shadow:0 0 0 1000px #ffffff"
+                + " inset!important;-webkit-text-fill-color:#202124!important;"
+                + "transition:background-color 9999s ease-out!important;}"
+                + ".__boltIF.__boltD{color:#ffffff!important;caret-color:#ffffff!important;"
+                + "-webkit-text-fill-color:#ffffff!important;}"
+                + ".__boltIF.__boltD::placeholder{color:#9aa0a6!important;"
+                + "-webkit-text-fill-color:#9aa0a6!important;}"
+                + ".__boltIF.__boltD:-webkit-autofill{-webkit-box-shadow:0 0 0 1000px #303134"
+                + " inset!important;-webkit-text-fill-color:#ffffff!important;"
+                + "transition:background-color 9999s ease-out!important;}"
                 + "html body *:not(img):not(video):not(picture):not(canvas)"
                 + ":not(svg):not(iframe):not(embed):not(object)"
-                + "{text-shadow:0 0 0.35px currentColor;}";
+                + "{text-shadow:0 0 0.35px currentColor;}"
+                // v1.4.37-beta48 (FIX 2) — THE FULLSCREEN-VIDEO TRUE-COLOR
+                // LAW (the brain's brief; the 12-18 field log's corpse:
+                // the fs show -> fs enter -> fs fsel=1 chain on
+                // m.youtube.com while the page carried Bolt's root
+                // inversion — the fullscreen video played INVERTED, the
+                // exact-counter the media family pins on inline video
+                // never reaching the fullscreen top layer). THE LAW: the
+                // sheet pins the EXACT counter on the fullscreen family
+                // itself — video:fullscreen and :fullscreen and
+                // ::backdrop each carry F^-1 so any video riding the
+                // root inversion through the top layer shows TRUE
+                // COLORS (a re-parented/new player element covered — the
+                // pseudo-classes match whatever the engine lifted into
+                // the top layer, never a class the walk had to pin), and
+                // the MEDIA INSIDE :Fullscreen goes filter:none — the
+                // fullscreen element already carries its own F^-1, so a
+                // nested media's own counter would stack to the odd
+                // count (html F x fs F^-1 x media F^-1 = INVERTED — the
+                // double-counter corpse the MC family already knows). The
+                // fs DOOR (BrowserActivity.onShowCustomView) strips the
+                // whole sheet for the custom-view path (the fs dark
+                // strip/restore pair); these counters are the belt for
+                // every fs path the strip cannot reach — an in-page
+                // fullscreen where the sheet is still present.
+                + "video:fullscreen{filter:contrast(0.9524) hue-rotate(-180deg)"
+                + " invert(1)!important;}"
+                + ":fullscreen{filter:contrast(0.9524) hue-rotate(-180deg)"
+                + " invert(1)!important;}"
+                + "::backdrop{filter:contrast(0.9524) hue-rotate(-180deg)"
+                + " invert(1)!important;}"
+                + ":fullscreen video,:fullscreen img,:fullscreen picture,"
+                + ":fullscreen canvas,:fullscreen svg,:fullscreen iframe"
+                + "{filter:none!important;}"
+                // v1.4.37-beta55 — THE TRUE-COLOR ARM (the brain's beta55
+                // brief, MAINTAINER 6caa422): the lossless-render fix law.
+                // .__boltTC = an UNFILTERED clone of a preserved colourful
+                // IMG/inline SVG, lifted into the TOP LAYER as a popover=manual
+                // element (the one mechanism that escapes the root filter — the
+                // lab measured the DECLARED hex under this exact sheet). Every
+                // UA popover style is overridden !important; the geometry rides
+                // inline-important writes (the inset:auto here beats a plain
+                // inline left/top — the lab's own corpse). The clone subtree is
+                // filter:none (the type-selector counters below never reach it;
+                // class specificity beats them). .__boltTCH = the ORIGINAL under
+                // the clone: opacity:0 keeps it hit-testable (clicks/hovers land
+                // on the real element — the lab's elementFromPoint read). The
+                // mute: a site dialog[open] (its own top-layer element, shown
+                // before or after the clones) hides every clone — a logo clone
+                // must never float over a site modal; the darkSmartJs tcSync
+                // toggles html.__boltTCMute.
+                + ".__boltTC{position:fixed!important;inset:auto!important;margin:0"
+                + "!important;padding:0!important;border:0!important;background:"
+                + "transparent!important;overflow:visible!important;pointer-events:"
+                + "none!important;}"
+                + ".__boltTC *{filter:none!important;}"
+                + ".__boltTC svg,.__boltTC img{display:block!important;}"
+                + ".__boltTCH{opacity:0!important;}"
+                + "html.__boltTCMute .__boltTC{visibility:hidden!important;}";
     }
 
     /** v1.3.94 — THE ASK STEP (the field spec, verbatim: "If browser is in
@@ -1558,6 +1899,244 @@ public class MediaHook {
                 + "for(var k=0;k<at.length;k++){if(h.getAttribute(at[k]))return '1';}"
                 + "if(/(^|\\s)(dark|theme-dark|dark-mode|night|nightmode)(\\s|$)/i.test(h.className||''))return '1';}catch(e){}"
                 + "return '0';}catch(e){return '0'}})()";
+    }
+
+    /**
+     * v1.4.37-beta26 (P2) — THE SPA ROUTE RE-PROBE (the zai class: "the
+     * dark mode does not forcibly apply to a lot of sites like zai").
+     * THE CORPSE: the dark decision chain runs ONCE per (WebView,
+     * document) — the per-document token (the v1.4.35 gate, a CORRECT law
+     * for its own corpse) also froze the verdict for every LATER ROUTE of
+     * the same SPA document: z.ai's first document read native-dark (its
+     * dark shell), the inversion never landed, and the LIGHT chat route
+     * that replaced it a beat later kept the stale verdict forever —
+     * "does not force" in the field. THE LAW: on a SAME-DOCUMENT route
+     * change (a real url change with the token already spoken for), the
+     * verdict re-decides — but ONLY when the page carries NO Bolt
+     * inversion (the bolt-darkcss style element is absent): a probe on
+     * Bolt's own inverted page cannot tell site-dark from bolt-dark (the
+     * run-token law's own reason), so an inverted page keeps its state
+     * (no flash, no double-dark — SPAs keep one theme across routes in
+     * practice) while an UN-inverted page re-probes honestly and a route
+     * that turned LIGHT finally gets its inversion. Answers: "skip"
+     * (Bolt's inversion is live — keep it), else the probe's own
+     * "1"/"0".
+     */
+    /**
+     * v1.4.37-beta28 (P4) - THE SCHEME ASK (the field report verbatim:
+     * "the dark mode detection is not accurate as it is not asking the
+     * website for it's built in dark mode availability before falling
+     * back to inversion"). THE LAW: a doc-start patch that ANSWERS the
+     * website's own question before it can even ask it - when Bolt's
+     * dark is ON for this host and the WebView's real color scheme
+     * still reads light, matchMedia('(prefers-color-scheme: dark)')
+     * reports dark for every JS-side theme check (a stubbed
+     * MediaQueryList; the listener arms are silent no-ops - a theme
+     * that flips at runtime keeps its own listeners on the REAL object
+     * through the untouched om reference). The site's own dark mode
+     * then ACTIVATES itself - its real colors, its own avatars and
+     * logos untouched - and the commit probe's native-site branch
+     * honors it (no inversion for a site that just darkened itself).
+     * The CSS-level @media scheme rides the renderer's real scheme
+     * (unchanged by any JS patch - the honest half); the patch arms the
+     * JS-side theme machinery. Idempotent (the window marker); a real
+     * dark scheme or an absent matchMedia leaves everything untouched.
+     */
+    public static String darkSchemeJs() {
+        return "(function(){try{"
+                + "if(window.__boltScheme)return;"
+                + "window.__boltScheme=1;"
+                + "var om=window.matchMedia;"
+                + "if(typeof om!=='function')return;"
+                // v1.4.37-beta33 (P3) — THE STUB'S OWN UNDO (the
+                // light-mode residue's third home): the clear must be able
+                // to RESTORE the real matchMedia — the original function is
+                // saved under window.__boltMM the moment the stub arms
+                // (darkClearJs swaps it back and deletes both markers, so
+                // an OFF-state page re-reads its theme honestly).
+                // v1.4.37-beta43 (P1) — THE HONEST MARKER (moved below the
+                // real check): __boltMM now exists ONLY when matchMedia is
+                // actually WRAPPED — the readbacks' stub= field finally
+                // means "the compensating stub is armed" instead of "the
+                // stub script ran". A renderer that truly reads dark (the
+                // beta43 theme-flag leg) self-disarms HERE: __boltMM
+                // absent, stub=0, and theme commit reads renderer=1
+                // stub=0 — the stable GREEN line for a resolved-dark site;
+                // renderer=0 stub=1 stays the torn-page class it always
+                // named.
+                + "var real=null;try{real=om.call(window,'(prefers-color-scheme: dark)');}catch(e){}"
+                + "if(real&&real.matches)return;"
+                + "try{window.__boltMM=om;}catch(e){}"
+                + "window.matchMedia=function(q){try{"
+                + "q=String(q);"
+                + "if(q.indexOf('prefers-color-scheme')>=0&&q.indexOf('dark')>=0"
+                + "&&q.indexOf('light')<0){"
+                + "return{matches:true,media:q,onchange:null,"
+                + "addListener:function(){},removeListener:function(){},"
+                + "addEventListener:function(){},removeEventListener:function(){},"
+                + "dispatchEvent:function(){return false;}};}"
+                + "}catch(e){}"
+                + "return om.call(window,q);};"
+                + "}catch(e){}})()";
+    }
+
+    public static String darkSpaProbeJs() {
+        // v1.4.37-beta46 (P1) — the inner probe is darkIsNowJs now (the
+        // presence-vs-paint law): a SPA route re-decides by the page's
+        // CURRENT paint, not its declared capability — the cricinfo class
+        // (capability dark, paint light) must re-force on a light route,
+        // never ride the native hold.
+        return "(function(){try{"
+                + "if(document.getElementById('bolt-darkcss'))return 'skip';"
+                + "return " + darkIsNowJs() + ";"
+                + "}catch(e){return 'skip'}})()";
+    }
+
+    /**
+     * v1.4.37-beta29 (P4) — THE DOCUMENT-START DARK SEED (the field
+     * report: "I want it to happen faster"). THE CORPSE: the inversion
+     * only ever landed at the COMMIT pass — an async evaluateJavascript
+     * roundtrip AFTER the first visible paint — so every repeat visit of
+     * a dark host painted LIGHT for a frame (or two, on a loaded UI
+     * thread) before the root filter arrived. THE LAW: for a host whose
+     * SESSION verdict already reads LIGHT (the cache branch at commit
+     * would invert it anyway, without probing), the armCosmeticDocStart
+     * door rides THIS payload in the same document-start script the
+     * cosmetic pass rides: the full darkFallbackCss lands under the SAME
+     * 'bolt-darkcss' id BEFORE the page's first paint — zero white flash,
+     * zero eval roundtrip, dark at first frame. The darkSmartJs walk
+     * stays at commit (it needs the DOM); the commit-pass cache branch
+     * re-applies the identical id (idempotent no-op).
+     * v1.4.37-beta47 (FIX 3) — THE SEED-FIRST LAW (the brain's brief:
+     * kill the white->invert flash): the seed fires when resolved-dark
+     * AND the verdict is anything but native-dark (cache LIGHT — the
+     * beta29 law — OR cache UNKNOWN, the FIRST visit, OR a per-site
+     * dark override), so the root inversion paints at doc-start and the
+     * exclusion walk refines at commit. The v1.4.17 unknown-host law is
+     * SUPERSEDED on its own terms: the native-dark protection moved
+     * INTO the payload as THE SEED GUARD (see darkPreseedJs) — the
+     * injected script reads the page's own paint at doc-start and SKIPS
+     * the injection on a page that already paints dark (github
+     * logged-in serves html[data-color-scheme=dark]: no seed, no
+     * double-invert flash, whatever the cache says); a page that paints
+     * dark later (the async-dark class) is healed by the standing
+     * late-flip/commit chain exactly as before. Unknown hosts keep — a native-dark site must never be
+     * pre-seeded into a white flash (the v1.4.17 law stands).
+     */
+    public static String darkPreseedJs() {
+        return darkPreseedJs("");
+    }
+
+    /** v1.4.37-beta31 (P2) — THE MANUAL DARK FIXES (the field's ask:
+     *  "give me the ability to manually change stuff like what needs
+     *  to be inverted extra etc."): a per-site directive text the user
+     *  edits in the site sheet; every line is one lever on the dark
+     *  engine's verdict for THIS host:
+     *    + sel  — invert EXTRA: the subtree rides one more inversion (F)
+     *             — the thing the engine missed paints dark with the page;
+     *    - sel  — never invert: the subtree keeps its FACE VALUE (F^-1)
+     *             — the wrongly-inverted block paints as the site drew it;
+     *    x sel  — hide in dark: display:none (the ad-shaped leftovers).
+     *  The sheet rides beside bolt-darkcss as bolt-darkfix (idempotent
+     *  same-id replace), and darkClearJs takes it out with the rest. The
+     *  CSS is ALWAYS !important — a manual fix must beat the walk's
+     *  classes and the site's own styles alike. The directive parser is
+     *  strict- defensive: a malformed line is dropped, never breaks the
+     *  sheet. (single-quoted JS only — the extractor law) */
+    public static String darkFixCss(String directives) {
+        if (directives == null || directives.isEmpty()) return "";
+        StringBuilder sb = new StringBuilder();
+        String[] lines = directives.split("\n");
+        for (String raw : lines) {
+            String line = raw == null ? "" : raw.trim();
+            if (line.isEmpty() || line.length() < 3 || line.length() > 400) continue;
+            char op = line.charAt(0);
+            String sel;
+            if (op == '+' || op == '-' || op == 'x') {
+                sel = line.substring(1).trim();
+            } else {
+                continue;   // a directive always names its lever first
+            }
+            if (sel.isEmpty() || sel.indexOf('<') >= 0) continue;   // selectors only, never markup
+            // cssEscape the selector into a JS string literal (the sheet
+            // injects through cssInjectOnce's single-quoted textContent)
+            String safe = sel.replace("\\", "\\\\").replace("'", "\\'");
+            if (op == '+') {
+                sb.append(safe).append("{filter:invert(1) hue-rotate(180deg)"
+                        + " contrast(1.05)!important;}");
+            } else if (op == '-') {
+                sb.append(safe).append("{filter:contrast(0.9524) hue-rotate(-180deg)"
+                        + " invert(1)!important;}");
+            } else {
+                sb.append(safe).append("{display:none!important;}");
+            }
+        }
+        return sb.toString();
+    }
+
+    /** v1.4.37-beta31 (P2) — the preseed with the site's manual fix sheet
+     *  riding beside the dark sheet (a known-light host with user fixes
+     *  gets BOTH sheets before first paint). */
+    public static String darkPreseedJs(String fixCss) {
+        // v1.4.37-beta47 (FIX 3) — THE SEED GUARD (the doc-start isDarkNow
+        // law, the same paint-first ladder darkIsNowJs rides, trimmed to the
+        // signals an empty document can answer): the paint lead reads
+        // html/body grounds (document.body may be null at document start —
+        // the html leg alone still speaks), the light-text test rides when
+        // a body exists, THE VETO (a painted LIGHT canvas silences the
+        // capability family — presence never overrides paint, the beta46
+        // law) stands before the transparent-ground family, and the family
+        // (color-scheme first token, the meta theme-color when the head
+        // has parsed it, the html theme attributes) speaks only on
+        // transparent grounds. DARK -> the sheet is NOT injected (a page
+        // already painting dark owns its colors; __boltDkPre=0 names the
+        // skip in the audit) — everything else seeds (the white-flash
+        // kill). (single-quoted JS only — the extractor law)
+        return "(function(){try{"
+                + "function lumOf(c){try{if(!c||c==='transparent')return null;"
+                + "if(c.charAt(0)==='#'){var h=c.slice(1);"
+                + "if(h.length===3)h=h.charAt(0)+h.charAt(0)+h.charAt(1)+h.charAt(1)+h.charAt(2)+h.charAt(2);"
+                + "if(h.length===6&&!/[^0-9a-f]/i.test(h))"
+                + "return (0.2126*parseInt(h.slice(0,2),16)+0.7152*parseInt(h.slice(2,4),16)"
+                + "+0.0722*parseInt(h.slice(4,6),16))/255;return null;}"
+                + "var m=c.match(/rgba?\\(([\\d.]+)[,\\s]+([\\d.]+)[,\\s]+([\\d.]+)(?:[,/\\s]+([\\d.]+))?\\)/);"
+                + "if(!m)return null;var a=m.length>4?parseFloat(m[4]):1;if(a<0.35)return null;"
+                + "return (0.2126*parseFloat(m[1])+0.7152*parseFloat(m[2])+0.0722*parseFloat(m[3]))/255;}catch(e){return null}}"
+                // the paint lead: html then body grounds (the veto evidence)
+                + "var dark=false,painted=false,bg=null;"
+                + "try{var e0=document.documentElement;"
+                + "var l0=lumOf(getComputedStyle(e0).backgroundColor);"
+                + "if(l0!==null){if(l0<0.16)dark=true;else{bg=l0;painted=true;}}}catch(x){}"
+                + "if(!dark&&document.body){try{"
+                + "var l1=lumOf(getComputedStyle(document.body).backgroundColor);"
+                + "if(l1!==null){if(l1<0.16)dark=true;else if(bg===null){bg=l1;painted=true;}}}catch(x){}}"
+                // (5) the text test: light text over a dark-ish ground
+                + "if(!dark&&document.body&&bg!==null&&bg<=0.35){try{"
+                + "var t0=lumOf(getComputedStyle(document.body).color);"
+                + "if(t0!==null&&t0>=0.55)dark=true;}catch(x){}}"
+                // THE VETO: a painted LIGHT canvas silences the family
+                + "if(!dark&&!(painted&&bg!==null&&bg>=0.16)){"
+                // (2) color-scheme: dark, first token (transparent grounds)
+                + "try{var sch=getComputedStyle(document.documentElement).colorScheme||'';"
+                + "if(/^\\s*dark\\b/i.test(sch))dark=true;}catch(x){}"
+                // (3) meta theme-color (when the head has parsed it)
+                + "try{var mt=document.querySelector('meta[name=\"theme-color\"]');"
+                + "if(mt){var l2=lumOf(mt.getAttribute('content'));"
+                + "if(l2!==null&&l2<0.16)dark=true;}}catch(x){}"
+                // (4) the html theme attributes (the github family)
+                + "try{var h=document.documentElement;"
+                + "var ats=['data-theme','data-mode','data-color-mode','data-theme-mode','data-color-scheme','color-scheme'];"
+                + "for(var a2=0;a2<ats.length;a2++){var v=h.getAttribute(ats[a2])||'';"
+                + "if(/(^|[^a-z])dark([^a-z]|$)/i.test(v))dark=true;}"
+                + "if(h.hasAttribute('dark'))dark=true;"
+                + "var hc=(h.className||'')+' '+(h.getAttribute('data-color-mode')||'');"
+                + "if(/(^|\\s)(dark|theme-dark|dark-mode|night|nightmode)(\\s|$)/i.test(hc))dark=true;}catch(x){}}"
+                + "if(dark){try{window.__boltDkPre=0;}catch(x){}return;}"
+                + cssInjectOnce("bolt-darkcss", darkFallbackCss())
+                + (fixCss == null || fixCss.isEmpty() ? "" :
+                        cssInjectOnce("bolt-darkfix", fixCss))
+                + "window.__boltDkPre=1;"
+                + "}catch(e){}})()";
     }
 
     /** v1.3.87 — THE ALREADY-DARK PROBE (the field report: "the dark site
@@ -1621,16 +2200,187 @@ public class MediaHook {
                 + "try{if(document.body){"
                 + "var t=lumOf(getComputedStyle(document.body).color);"
                 + "if(t!==null&&t>=0.55&&(bodyBg!==null&&bodyBg<=0.35))return '1';}}catch(x){}"
-                // (6) element sampling: >=60% of OPAQUE visible bgs are dark
+                // (6) element sampling: >=60% of OPAQUE visible bgs are
+                // dark. v1.4.37-beta24 (P2) — THE AREA-WEIGHT LAW (the
+                // field report: 'the dark mode does not forcibly apply
+                // to a lot of sites like zai' — a mixed SPA whose dark
+                // sidebar/drawer dominates the ELEMENT count while its
+                // big content pane is LIGHT read native-dark on the
+                // count and never got the inversion). The verdict is now
+                // weighted by VISIBLE AREA: a big light content pane
+                // outweighs a column of small dark drawers. The dark
+                // fraction rides r.width*r.height sums. (no double
+                // quotes in body comments — the JS extractor's law)
                 + "try{if(document.body){var all=document.body.querySelectorAll('*');"
-                + "var dark=0,opaque=0,n2=0;"
+                + "var dark=0,area=0,n2=0,darkA=0;"
                 + "for(var j=0;j<all.length&&n2<80;j++){var e2=all[j];"
                 + "try{var r2=e2.getBoundingClientRect();"
                 + "if(r2.width<50||r2.height<20)continue;"
                 + "var bl=lumOf(getComputedStyle(e2).backgroundColor);"
-                + "if(bl===null)continue;opaque++;n2++;"
-                + "if(bl<0.16)dark++;}catch(x){}}"
-                + "if(opaque>=4&&dark/opaque>=0.6)return '1';}}catch(x){}"
+                + "if(bl===null)continue;"
+                + "var a2=Math.round(r2.width*r2.height);"
+                + "if(a2<1)a2=1;area+=a2;n2++;"
+                + "if(bl<0.16){dark++;darkA+=a2;}}catch(x){}}"
+                + "if(area>0&&n2>=4&&darkA*2>=area)return '1';}}catch(x){}"
+                + "return '0';}catch(e){return '0'}})()";
+    }
+
+    /** v1.4.37-beta46 (P1) — THE IS-DARK-NOW PROBE (the cricinfo
+     *  per-site-dark corpse; the brief's presence-vs-paint diagnosis,
+     *  CONFIRMED LIVE with an instrumented run on the anonymous-github
+     *  class: a page that PAINTS WHITE while carrying dark CAPABILITY
+     *  signals read native-dark under darkProbeJs — html bg
+     *  rgb(255,255,255), meta theme-color #1e2327 (lum 0.134, under
+     *  the 0.16 dark bar) — so signal (3) fired on a white page and
+     *  Bolt stripped its own paint, leaving the resolved-dark site
+     *  LIGHT. THE LAW: the PAINT signals lead and a painted LIGHT
+     *  canvas VETOES every capability signal — an opaque html/body
+     *  background at >= 0.16 luminance is the page saying it paints
+     *  light, and no declaration may override that. The capability
+     *  family (the computed color-scheme first token, the meta
+     *  theme-color, the html theme attributes) still speaks ONLY on
+     *  transparent grounds — the color-scheme canvas law: a
+     *  color-scheme: dark page with transparent backgrounds really
+     *  does paint a dark canvas (the v1.3.87 white-flash class must
+     *  not return; the live probe matrix holds it at 1). Signals, in
+     *  order: (1) html/body opaque dark bg; (5) the light-text-over-
+     *  dark-ground test; (6) the area-weighted element sampling; then
+     *  THE VETO; then (2)(3)(4) on transparent grounds only. The
+     *  inversion sheet is a root CSS filter and the walk never writes
+     *  backgroundColor, so computed backgrounds stay the page's OWN
+     *  paint even under Bolt's force — the late-flip re-check stays
+     *  honest (verified live: a light page under the exact bolt-darkcss
+     *  sheet still reads 0, a dark page under it still reads 1).
+     *  v1.4.37-beta48 (FIX 1) THE RENDERED-VIEWPORT LAW (the brain's
+     *  brief; the 12-18 field log's own corpse: m.youtube.com read
+     *  isDarkNow=0 at every door - dark force-apply src=commit, then
+     *  dark force-hold twice - because the beta46 paint lead read
+     *  html/body COMPUTED grounds and YouTube paints its dark APP
+     *  through a container over a white/transparent body: the
+     *  light-canvas veto fired on the body's own white and the force
+     *  inverted the site's own dark into light). THE LAW: the verdict
+     *  reads the RENDERED VIEWPORT - elementFromPoint at the CENTER
+     *  (weight 4 - the content region owns the visual field) plus the
+     *  four 8%-inset CORNERS (weight 1 each), walking each hit's
+     *  ancestors to the FIRST OPAQUE background: dark visible paint
+     *  => 1 (dw>=4 and dw>lw - the youtube/freebuff/anikoto class
+     *  reads DARK: native-apply, its own dark, never force-inverted-
+     *  to-light), a LIGHT visible majority (lw>=4 and lw>dw) is THE
+     *  VETO (the only veto left - visible light paint silences the
+     *  capability family; presence never overrides paint, the beta46
+     *  law carried to the pixels the user actually sees), and a
+     *  NEUTRAL canvas (transparent grounds) falls to the capability
+     *  family exactly as before (the color-scheme canvas law, the
+     *  github attrs). The sample's own weights ride window.__boltDkVp
+     *  (d<l<x>) for the decision diag read-back (the native-apply /
+     *  force-apply / force-hold / late-flip lines carry vp= now). The
+     *  html/body fast-path return and the DOM-wide element census are
+     *  retired WITH the law: the walk reads the same html/body grounds
+     *  as ancestors of whatever the viewport actually shows, and a dark
+     *  html under a full-viewport LIGHT container must read LIGHT -
+     *  the rendered viewport is the truth, not the root element's own
+     *  paint. The sheet stays a root CSS filter and the walk never
+     *  writes backgroundColor - the probe stays honest under Bolt's
+     *  own force. */
+    public static String darkIsNowJs() {
+        return "(function(){try{"
+                + "function lumOf(c){try{if(!c||c==='transparent')return null;"
+                + "if(c.charAt(0)==='#'){var h=c.slice(1);"
+                + "if(h.length===3)h=h.charAt(0)+h.charAt(0)+h.charAt(1)+h.charAt(1)+h.charAt(2)+h.charAt(2);"
+                + "if(h.length===6&&!/[^0-9a-f]/i.test(h))"
+                + "return (0.2126*parseInt(h.slice(0,2),16)+0.7152*parseInt(h.slice(2,4),16)"
+                + "+0.0722*parseInt(h.slice(4,6),16))/255;return null;}"
+                + "var m=c.match(/rgba?\\(([\\d.]+)[,\\s]+([\\d.]+)[,\\s]+([\\d.]+)(?:[,/\\s]+([\\d.]+))?\\)/);"
+                + "if(!m)return null;var a=m.length>4?parseFloat(m[4]):1;if(a<0.35)return null;"
+                + "return (0.2126*parseFloat(m[1])+0.7152*parseFloat(m[2])+0.0722*parseFloat(m[3]))/255;}catch(e){return null}}"
+                // (1) html/body grounds — the TEXT TEST's own ground read
+                // (the fast-path return is RETIRED: the viewport sample
+                // below walks the same grounds as ANCESTORS of whatever
+                // the viewport actually shows, and a dark html under a
+                // full-viewport LIGHT container must read LIGHT)
+                + "var els=[document.documentElement,document.body];"
+                + "var bodyBg=null;"
+                + "for(var i=0;i<els.length;i++){try{if(!els[i])continue;"
+                + "var l=lumOf(getComputedStyle(els[i]).backgroundColor);"
+                + "if(l!==null&&bodyBg===null)bodyBg=l;}catch(x){}}"
+                // (5) the text test: light text over a dark-ish ground
+                + "try{if(document.body){"
+                + "var t=lumOf(getComputedStyle(document.body).color);"
+                + "if(t!==null&&t>=0.55&&(bodyBg!==null&&bodyBg<=0.35))return '1';}}catch(x){}"
+                // (6) THE VIEWPORT SAMPLE (beta48 — THE RENDERED-VIEWPORT
+                // LAW): elementFromPoint at the CENTER (weight 4 — the
+                // content region owns the visual field) + the four 8%-
+                // inset CORNERS (weight 1 each); each point walks its
+                // hit's ancestors to the FIRST OPAQUE background. The
+                // dark side dominating (dw>=4 and dw>lw) = dark visible
+                // paint => 1; a LIGHT visible majority (lw>=4 and lw>dw)
+                // = THE VETO; neutral/transparent grounds fall to the
+                // capability family below. The weights ride
+                // window.__boltDkVp for the decision diag read-back.
+                // (no double quotes in body comments — the extractor law)
+                + "var dw=0,lw=0,xw=0;"
+                + "try{var W2=window.innerWidth||document.documentElement.clientWidth||360;"
+                + "var H2=window.innerHeight||document.documentElement.clientHeight||640;"
+                + "var pts=[[W2/2,H2/2,4],[W2*0.08,H2*0.08,1],[W2*0.92,H2*0.08,1],"
+                + "[W2*0.08,H2*0.92,1],[W2*0.92,H2*0.92,1]];"
+                + "for(var p2=0;p2<pts.length;p2++){"
+                + "var wt2=pts[p2][2];"
+                + "try{var n2=document.elementFromPoint(pts[p2][0],pts[p2][1]);"
+                + "var seen=null;"
+                + "while(n2&&seen===null){"
+                + "var bl2=lumOf(getComputedStyle(n2).backgroundColor);"
+                + "if(bl2!==null){seen=bl2<0.16?'d':'l';}"
+                + "n2=n2.parentElement;}"
+                + "if(seen==='d')dw+=wt2;else if(seen==='l')lw+=wt2;else xw+=wt2;"
+                + "}catch(x){xw+=wt2;}}"
+                + "}catch(x){}"
+                // v1.4.37-beta56 — THE GROUNDS SEGMENT (the brain's beta56
+                // brief): the vp diag carries g=dk|lt|tr — the PAGE GROUNDS
+                // the bodyBg read above already computes (html-FIRST: the
+                // CSS canvas law — an opaque html background IS the page
+                // ground; a transparent html falls to the body's; the brief
+                // said body-first, the canvas order is the one that cannot
+                // false-dark a white-html/dark-body-panel page — the
+                // disagreement rides HANDBACK §6) — so the light-veto
+                // below can consult it: a LIGHT viewport over DARK grounds
+                // is a light CONTENT island, not a light page.
+                + "var gd='tr';"
+                + "if(bodyBg!==null)gd=(bodyBg<0.16?'dk':'lt');"
+                + "try{window.__boltDkVp='d'+dw+'l'+lw+'x'+xw+'g'+gd;}catch(e){}"
+                + "if(dw>=4&&dw>lw)return '1';"
+                // v1.4.37-beta56 — THE GROUNDS-AWARE VETO: a LIGHT visible
+                // majority over DARK grounds is a light CONTENT ISLAND (the
+                // chess.com corpse: the bright board is legitimate content
+                // on a native-dark page — the beta48 veto force-inverted the
+                // native-dark UI to BRIGHT). Dark grounds -> '1' (the page
+                // is native-dark; Bolt never force-inverts it). Light or
+                // transparent grounds keep the veto — presence never
+                // overrides paint (the beta46/cricinfo law).
+                + "if(lw>=4&&lw>dw){"
+                + "if(gd==='dk')return '1';"
+                + "return '0';}"
+                // (2) color-scheme: dark, first token — transparent
+                // grounds only now (the canvas law)
+                + "try{var sch=getComputedStyle(document.documentElement).colorScheme||'';"
+                + "if(/^\\s*dark\\b/i.test(sch))return '1';}catch(x){}"
+                // (3) meta theme-color — the anonymous-github misfire
+                // class; the veto above is what keeps it honest
+                + "try{var mt=document.querySelector('meta[name=\"theme-color\"]');"
+                + "if(mt){var c=mt.getAttribute('content');var l2=lumOf(c);"
+                + "if(l2!==null&&l2<0.16)return '1';}}catch(x){}"
+                // (4) theme attributes on html (the YouTube/Reddit/X
+                // family; v1.4.37-beta48 — data-color-scheme joins the
+                // list: the preseed guard already reads it (the beta47
+                // github law) and the two doors must speak the SAME
+                // family — a transparent data-color-scheme=dark page
+                // reads dark here exactly as the seed guard reads it)
+                + "try{var h=document.documentElement;"
+                + "var attrs=['data-theme','data-mode','data-color-mode','data-theme-mode','data-color-scheme','color-scheme'];"
+                + "for(var a2=0;a2<attrs.length;a2++){var v=h.getAttribute(attrs[a2])||'';"
+                + "if(/(^|[^a-z])dark([^a-z]|$)/i.test(v))return '1';}"
+                + "if(h.hasAttribute('dark'))return '1';"
+                + "var hc=(h.className||'')+' '+(h.getAttribute('data-color-mode')||'');"
+                + "if(/(^|\\s)(dark|theme-dark|dark-mode|night|nightmode)(\\s|$)/i.test(hc))return '1';}catch(x){}"
                 + "return '0';}catch(e){return '0'}})()";
     }
 
@@ -1687,10 +2437,55 @@ public class MediaHook {
      *  observer processes late subtrees through BOTH passes for 12 s. */
     public static String darkSmartJs() {
         return "(function(){try{if(window.__boltDKrun)return;window.__boltDKrun=1;"
-                + "var DK='__boltDK',NI='__boltNI',SV='__boltSV',IC='__boltIC';var n=0;"
+                // v1.4.37-beta52 (FIX 3) — THE CRISP ROLLBACK (the
+                //  owner DROPPED the blur ask; the beta51 A/B measured):
+                //  the whole __boltCR arm RETIRES — the composited layers
+                //  (translateZ(0) + will-change:filter) cost memory on the
+                //  3GB RMX2020 at ~100 tabs and the owner's eye saw NO
+                //  crisp gain; the CR class var, the svgMedia scope test,
+                //  the walk pin, the cr census, the __boltCRE sample, the
+                //  darkSvgCrispJs reader and the 'dark svgcrisp' line all
+                //  go in this round. The color law rides untouched.
+                + "var DK='__boltDK',NI='__boltNI',SV='__boltSV',IC='__boltIC',IF='__boltIF',MC='__boltMC';var n=0;"
                 // the census object (v1.4.23): per-page decision counts the
                 // BrowserActivity diag reads back 2.5 s after the commit
-                + "var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0};"
+                // v1.4.37-beta47 (FIX 1) — the flags-preserve census: flg
+                //  (a small img PRESERVED through the marker ladder) + unk
+                //  (a small img PRESERVED through the unknown fallback) —
+                //  the device readback the acceptance rides.
+                // v1.4.37-beta52 (FIX 2) — vr replaces cr in the
+                //  census: the vivid-ride count (rides whose SVG carries
+                //  a vivid child paint — the favicon corpse signature;
+                //  the next log must read vr=0) beside the cr retirement
+                //  (the crisp arm rolled back — the owner dropped blur).
+                + "var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,pix:0,svt:0,cvx:0,clip:0,lg:0,mc:0,mcload:0,flg:0,unk:0,dur:0,mg:0,md:0,mp:0,mi:0,vr:0,tcb:0,tcr:0,tca:0,tcf:0,tccap:0,tcs:0};"
+                // v1.4.37-beta55 — THE TRUE-COLOR ARMING at the walk START (the
+                // queue must exist before the first markP -> tcQ; the end-of-
+                // walk arm DROPPED every first-walk mark — caught in review).
+                // Listeners + the 400 ms tick (build/sync/retire; 15 s wide,
+                // then only while clones or a queue exist; dead-handed by
+                // __boltDKrun; a re-walk kills the previous arm first).
+                + "try{tcArm();}catch(x){}"
+                // v1.4.37-beta50 — THE AUTOPSY ARRAYS (the first 8 mono
+                //  rides + the first 8 NEW-door preserves — the bounded
+                //  sample the darkAutopsyJs reader returns beside the census)
+                // v1.4.37-beta52 (FIX 2) — __boltVR replaces __boltCRE: the
+                //  first 8 VIVID rides (the watchdog sample — the favicon's
+                //  door surfaces even under 825 gray-glyph rides) beside the
+                //  crisp sample's retirement (the rollback).
+                + "try{window.__boltAU=[];window.__boltAP=[];window.__boltVR=[];}catch(x){}"
+                // v1.4.37-beta33 (P3) — THE OWN-COUNTER SIGNATURE: the
+                // tag-level media counter the sheet pins on every
+                // img/svg/… — the walk's filter guard must NOT mistake
+                // Bolt's OWN counter (set by the sheet, exactly this
+                // string after Chromium serializes it) for a site's own
+                // filter and bail before the ride decision ever runs (the
+                // hamburger corpse's second half: every svg carried this
+                // exact computed filter and the walk returned at the
+                // guard before the IC class could land). A computed filter
+                // that equals the signature is BOLT'S; anything else is
+                // the site's (the guard keeps skipping those).
+                + "var CFLIP='contrast(0.9524) hue-rotate(-180deg) invert(1)';"
                 // luminance of a css color (mirrors darkProbeJs); null =
                 // transparent / too-transparent / unparseable
                 + "function lumOf(c){try{if(!c||c==='transparent')return null;"
@@ -1828,24 +2623,843 @@ public class MediaHook {
                 + "function gray(c){try{if(!c||c==='transparent')return false;"
                 + "var sp=spreadOf(c);if(sp===null)return false;"
                 + "if(sp<=32)return true;var l=lumOf(c);"
-                + "return (l!==null)&&(l<=0.25||l>=0.75);}catch(e){return false}}"
-                + "function monoOf(el,cs){try{var t=el.tagName;"
+                // v1.4.37-beta50 (FIX 1) — THE SATURATION BOUND (the brain's
+                // beta50 brief; the YouTube red residue: FB/IG fixed by the
+                // beta49 raster split, the YouTube circle STILL pink — the
+                // extreme-lum shortcut inside gray() is the residue door: F
+                // is hue-APPROXIMATE and #FF0000's luminance 0.213<=0.25
+                // read the VIVIDEST red as mono ink, so the inline-svg
+                // paint law mono'd the brand glyph and rode it -> #FF9393
+                // PINK (verified numerically this round against the live
+                // formulas: #FF0000 spread 255 lum 0.213 gray TRUE; the
+                // #FFFF00 lum 0.928 leg is the latent twin). THE LAW: the
+                // extreme-lum shortcut now requires a SATURATION bound
+                // (spread<=64) — near-black ink STILL rides (the TDS navy
+                // #040D33 spread 47 lum 0.054, the beta32 hamburger class;
+                // #001F3F spread 63), the white knockout (spread 0) and the
+                // dark ink (#202124 spread 4) ride through the spread<=32
+                // branch untouched, but VIVID saturated colors (#FF0000,
+                // #FFFF00, the #CC0000/#002FA7 dark brand class) PRESERVE
+                // at face value — the beta47 colorful-never-rides law
+                // extended to the paint law. gray()'s only callers are
+                // monoOf's SVG paint legs (grep-verified) — the blast
+                // radius is the inline-svg mono verdict alone.
+                + "return (l!==null)&&sp<=64&&(l<=0.25||l>=0.75);}catch(e){return false}}"
+                // v1.4.37-beta27 (P3) — THE PIXEL TRUTH (the Google
+                // profile-logo corpse: 'the google profile logo gets
+                // inverted… review the inversion for logos png and svg and
+                // do it smartly'). monoOf's IMG half guessed by SHAPE and
+                // SIZE (a remote avatar at 96x96 intrinsic read 'icon
+                // asset'); the truth is the PIXELS: a 24x24 canvas sample
+                // measures saturation directly — a COLORFUL image (>= 8%
+                // saturated pixels — the Google logo, an avatar photo, an
+                // emoji, a brand mark) is NEVER a mono glyph; a
+                // grayscale-dominant sample IS. Budgeted (48 samples per
+                // walk) and cached per src (window.__boltPixCache) so
+                // re-passes and the deferred queue never resample.
+                // Tainted canvases (cross-origin without CORS) throw at
+                // getImageData — the sampler returns null (UNKNOWN) and
+                // the marker fallback decides. (single-quoted JS only —
+                // the extractor law)
+                + "var PIX_MAX=48;"
+                + "function pixMono(el){try{"
+                + "var su='';try{su=(el.currentSrc||el.src||'');}catch(x){}"
+                + "if(!su)return null;"
+                // v1.4.37-beta51 (FIX 1) — THE VECTOR-FIRST SVG LAW (the
+                // brain's beta51 brief; the owner's 12-18 19:46-19:50 log:
+                // the YouTube favicon intermittently PURPLE again — the
+                // 19:49:02 sweep reads mp=231 pixel-mono verdicts on
+                // google and the preserved list LOST IMG|dsvg|pr|#EA4335).
+                // THE CORPSE: monoOf's IMG ladder runs pixMono BEFORE the
+                // svg-data paint-read, and pixMono never skipped SVG — it
+                // drawImage-rasterized the SVG-data IMG to a 24x24 canvas
+                // (>= 8 percent saturated = colorful else MONO) and CACHED
+                // the verdict per-src (__boltPixCache): a flaky raster
+                // sample (transparent padding / currentColor / anti-alias
+                // at 24 px) returned MONO and OVERRIDED the deterministic
+                // paint-read -> the red SVG rode F -> PURPLE; when the
+                // sample read colorful — or null at the budget — the
+                // paint-read preserved it -> RED — the oscillation, one
+                // root: SVG handled as RASTER. THE LAW: the pixel sampler
+                // NEVER touches a VECTOR source — pixMono returns null
+                // BEFORE the cache read (an svg-data src is never sampled,
+                // never cached, never re-decided by pixels); the svg-data
+                // paint-read (svgDataMono — the declared paints) plus the
+                // inline gray() paint law ARE the SVG authority, determin-
+                // istic across walks and states. pixLogo (the remote-.svg
+                // 65..384 wordmark band, the beta30/31 dailystar law) is
+                // a DIFFERENT sampler for a different class — untouched.
+                // (no double quotes in body comments — check_dark_js)
+                + "if(su.indexOf('data:image/svg')===0)return null;"
+                + "try{if(!window.__boltPixCache)window.__boltPixCache={};"
+                + "var pc=window.__boltPixCache;"
+                + "if(su in pc){if(pc[su])mark(el,'px','-');return pc[su];}}catch(x){}"
+                + "if(cnt.pix>=PIX_MAX)return null;"
+                + "try{if(!el.complete||!el.naturalWidth)return null;}catch(x){return null}"
+                + "var cv=null;try{cv=document.createElement('canvas');}catch(x){return null}"
+                + "var S=24;try{cv.width=S;cv.height=S;}catch(x){return null}"
+                + "var cx=null;try{cx=cv.getContext?cv.getContext('2d'):null;}catch(x){return null}"
+                + "if(!cx||!cx.getImageData)return null;"
+                + "try{cx.drawImage(el,0,0,S,S);}catch(x){return null}"
+                + "var d=null;try{d=cx.getImageData(0,0,S,S).data;}catch(x){return null}"
+                + "if(!d)return null;"
+                + "var sat=0,tot=0;"
+                + "for(var i=0;i<d.length;i+=4){"
+                + "if(d[i+3]<40)continue;"
+                + "tot++;"
+                + "var mx=Math.max(d[i],d[i+1],d[i+2]),mn=Math.min(d[i],d[i+1],d[i+2]);"
+                + "if(mx-mn>50)sat++;}"
+                // a ZERO-VISIBLE-PIXEL sample (an empty/tainted read) is
+                // UNKNOWN, never mono — the marker fallback decides
+                + "if(tot===0)return null;"
+                + "cnt.pix++;"
+                + "var v=true;"
+                + "if(tot>0&&((sat*100)/tot)>=8)v=false;"
+                + "try{window.__boltPixCache[su]=v;}catch(x){}"
+                + "if(v)mark(el,'px','-');"
+                + "return v;}catch(e){return null}}"
+                // v1.4.37-beta52 (FIX 3) — THE CRISP ROLLBACK: svgMedia
+                //  (the beta51 crisp scope test) RETIRES with the whole
+                //  __boltCR arm — the composited-layer cost bought no crisp
+                //  gain (the owner's eye; the 12-19 drop). No behavior rides
+                //  this function after the rollback — the pin is gone.
+                // v1.4.37-beta29 (P3) — THE CANVAS PIXEL TRUTH (the
+                // black-text-stays-black corpse, the canvas half: a
+                // canvas-rendered wordmark, a chart with black axis
+                // labels, a canvas-drawn heading — every one of them sat
+                // under the media counter F^-1 at FACE VALUE, its black
+                // ink staying black on the inverted dark page, and the
+                // walk had NO canvas leg at all). THE LAW: the same 24x24
+                // saturation sample the IMG pixel-truth uses, drawn FROM
+                // the live canvas: >= 8 percent saturated pixels = a
+                // colorful painted body = content, keep the pixels; a
+                // monochrome sample = text-or-glyph class = RIDE the page
+                // inversion (the counter never applies). Tainted and
+                // blank samples (a webgl surface without a preserved
+                // buffer) read UNKNOWN — conservative keep. (no double
+                // quotes in body comments — check_dark_js reads them)
+                + "function pixCanvas(el){try{"
+                + "if(cnt.pix>=PIX_MAX)return null;"
+                + "var cv=document.createElement('canvas');var S=24;cv.width=S;cv.height=S;"
+                + "var cx=cv.getContext('2d');if(!cx||!cx.getImageData)return null;"
+                + "try{cx.drawImage(el,0,0,S,S);}catch(x){return null}"
+                + "var d=null;try{d=cx.getImageData(0,0,S,S).data;}catch(x){return null}"
+                + "if(!d)return null;"
+                + "var sat=0,tot=0;"
+                + "for(var i=0;i<d.length;i+=4){"
+                + "if(d[i+3]<40)continue;"
+                + "tot++;"
+                + "var mx=Math.max(d[i],d[i+1],d[i+2]),mn=Math.min(d[i],d[i+1],d[i+2]);"
+                + "if(mx-mn>50)sat++;}"
+                + "if(tot===0)return null;"
+                + "cnt.pix++;"
+                + "return ((sat*100)/tot)<8;"
+                + "}catch(e){return null}}"
+                // v1.4.37-beta30 (P2) — THE LOGO RIDE (the field: in dark mode
+                // the black The Daily Star logo hides on the black
+                // background — the site's wordmark is a 330x64 black-ink
+                // PNG on TRANSPARENT, far beyond the 64 px small-image
+                // budget, so the pixel-truth ladder never sampled it and
+                // the media counter kept its black ink at face value).
+                // THE LAW: a MEDIUM image (longest edge <= 320 px — a
+                // wordmark, never a hero photo) whose 24x24 sample is BOTH
+                // significantly transparent (>= 25 percent alpha<40 pixels
+                // — a B/W PHOTO is fully opaque, a logo is ink on air) AND
+                // monochrome among the opaque pixels (< 8 percent
+                // saturated — the same bar pixMono rides) is a GLYPH-CLASS
+                // wordmark: it RIDES the page inversion like text (the
+                // black ink flips to white on the dark page). The
+                // transparency discriminator is the honest line between a
+                // grayscale wordmark and a black-and-white PHOTO — the
+                // photo keeps its pixels, the wordmark rides. Census: lg.
+                // (no double quotes in body comments — check_dark_js)
+                // v1.4.37-beta31 (P1) — THE LOGO RIDE v2 (the field: the
+                // dailystar wordmark STILL hides — logo.svg rendered at
+                // 330x64 with a REMOTE src, not data:). THREE gates killed
+                // the beta30 law on the real logo: the 320 px budget
+                // missed the 330 px wordmark by 10 px, the data:-only
+                // sample gate skipped every remote src, and photoish marks
+                // a src carrying 'logo' as the photo family. THE v2 LAW:
+                // the budget rises to 384 px (a wordmark's world — hero
+                // photos start at four digits) and drops the data: gate
+                // (a same-origin drawImage samples fine; a cross-origin
+                // src taints the canvas, getImageData throws, null rides
+                // out honestly); a .svg-src img samples in the 65..512
+                // band (vector content is mark-or-illustration — the
+                // saturation sample separates them). The sample gates stay
+                // the same: transparency + monochrome = the wordmark
+                // rides, everything else keeps its pixels.
+                + "function pixLogo(el){try{"
+                + "var m=rectMax(el);"
+                + "var su='';try{su=(el.currentSrc||el.src||'');}catch(x){}"
+                + "var svgSrc=false;try{var up=su.split('?')[0].toLowerCase();"
+                + "svgSrc=up.length>4&&up.indexOf('.svg')===up.length-4;}catch(x){}"
+                + "if(m<=64)return null;"
+                + "if(m>512||(m>384&&!svgSrc))return null;"
+                + "if(cnt.pix>=PIX_MAX)return null;"
+                + "try{if(!el.complete||!el.naturalWidth)return null;}catch(x){return null}"
+                + "var cv=document.createElement('canvas');var S=24;"
+                + "cv.width=S;cv.height=S;"
+                + "var cx=cv.getContext('2d');"
+                + "if(!cx||!cx.getImageData)return null;"
+                + "try{cx.drawImage(el,0,0,S,S);}catch(x){return null}"
+                + "var d=null;try{d=cx.getImageData(0,0,S,S).data;}catch(x){return null}"
+                + "if(!d)return null;"
+                + "var tot=0,tr=0,sat=0;"
+                + "for(var i=0;i<d.length;i+=4){"
+                + "if(d[i+3]<40){tr++;continue;}"
+                + "tot++;"
+                + "var mx=Math.max(d[i],d[i+1],d[i+2]),mn=Math.min(d[i],d[i+1],d[i+2]);"
+                + "if(mx-mn>50)sat++;}"
+                + "if(tot===0)return null;"
+                + "cnt.pix++;cnt.lg++;"
+                + "var v=((tr*100)/(tot+tr))>=25&&((sat*100)/tot)<8;"
+                + "try{window.__boltPixCache[su+'_logo']=v;}catch(x){}"
+                + "return v;}catch(e){return null}}"
+                // v1.4.37-beta27 (P3) — THE MARKER FALLBACK: pixels
+                // unknowable (tainted canvas, not-yet-decoded beyond the
+                // budget) — the src/alt/aria markers name the photo/logo
+                // family (googleusercontent avatars, .jpg/.webp bodies,
+                // avatar/profile/photo/logo names). A marked image is
+                // NEVER a glyph; an unmarked unknown keeps the intrinsic
+                // size proxy below (a 24px remote .png arrow still rides).
+                // (single-quoted JS only — the extractor law)
+                + "function photoish(el){try{"
+                + "var su='';try{su=(el.currentSrc||el.src||'');}catch(x){}"
+                + "var s=(su||'').toLowerCase();"
+                + "if(!s||s.indexOf('data:')===0)return false;"
+                + "if(s.indexOf('googleusercontent')>=0)return true;"
+                + "if(/\\.(jpe?g|webp)(\\?|$)/.test(s))return true;"
+                // v1.4.37-beta47 (FIX 1) — THE COLORFUL-CONTENT MARKERS:
+                //  the cricinfo country flags join the photo family — a
+                //  flag/country/emoji/sprite URL is CONTENT (a sprite is
+                //  the photo-sprite class, flags are its crop), whatever a
+                //  tainted canvas cannot prove. The markers ride the SAME
+                //  photoish fallback so a marked small img is preserved at
+                //  face value even before its decode.
+                + "if(s.indexOf('avatar')>=0||s.indexOf('profile')>=0"
+                + "||s.indexOf('/photo')>=0||s.indexOf('logo')>=0"
+                + "||s.indexOf('flag')>=0||s.indexOf('country')>=0"
+                + "||s.indexOf('emoji')>=0||s.indexOf('sprite')>=0)return true;"
+                + "try{var a=((el.alt||'')+((el.getAttribute&&el.getAttribute('aria-label'))||'')).toLowerCase();"
+                + "if(a.indexOf('logo')>=0||a.indexOf('avatar')>=0||a.indexOf('photo')>=0)return true;}catch(x){}"
+                + "return false;}catch(e){return false}}"
+                // v1.4.37-beta32 (P5) — THE CHILD-STROKE TRUTH (the
+                //  stroke-truth law's sampler: a stroke-drawn svg's ink
+                //  lives on the child shapes' STROKES (the dailystar
+                //  hamburger's three stroked paths).
+                // v1.4.37-beta52 (FIX 1) — THE CHILD-PAINT LAW (the
+                //  brain's beta52 brief; the owner's 12-19 log: the
+                //  favicon STILL intermittently purple on beta51 — mp=0
+                //  md=0 mi=0, every ride svg|inline|sg, so the pixel door
+                //  is CLOSED and this is a DIFFERENT door). THE CORPSE:
+                //  the child read answered STROKES ONLY — a root-none svg
+                //  whose colored paint lives on a child FILL (the
+                //  play-button, stroke=none) read childStrokeDark null and
+                //  fell to gray(cs.color) = the INHERITED text gray ->
+                //  gray TRUE -> rode F -> PURPLE. THE LAW: the child read
+                //  is FILLS+STROKES with the beta50 saturation bound — a
+                //  VIVID child paint (spread > 64, the beta47 colorful-
+                //  never-rides law) answers FALSE (the SVG is CONTENT,
+                //  PRESERVED); a DARK child paint (lum < 0.35, spread
+                //  <= 64) still answers TRUE (the beta32 dark-ink glyph
+                //  rides); a light-inked set answers FALSE (the knockout
+                //  class); no painted child at all answers NULL (the
+                //  caller falls to gray(cs.color)). The vivid verdict
+                //  sets window.__boltVC (the actual vivid paint) so the
+                //  caller marks the preserve with the REAL child hex, not
+                //  the inherited gray. Bounded (8 painted shapes,
+                //  getComputedStyle each). (single-quoted JS only — the
+                //  extractor law)
+                // v1.4.37-beta53 — THE VERDICT-CAP WIDENING (the brain's
+                //  beta53 brief; the owner's 12-19 14:18 log on beta52: the
+                //  favicon STILL rode — vr=1, vividride=svg|inline|sg|#D93025
+                //  — the beta52 vivid-ride watchdog NAMED the exact door
+                //  the verdict's own cap missed; the beta52 handback §6/§8
+                //  + probe case 6a predicted the gap). THE CORPSE: the
+                //  verdict loop stopped at 8 painted children — the red
+                //  play-button is the 9th+ painted child (the mono
+                //  circle/rect shapes first), so the loop never reached it
+                //  -> dark=true -> rode via sg (the 16-cap watchdog found
+                //  it — vr=1). THE LAW: the verdict scan widens 8 -> 32 (>=
+                //  the watchdog's 16, margin for deeper icons; bounded 32
+                //  getComputedStyle reads, root-none SVGs only —
+                //  negligible). The vivid veto already wins after the loop
+                //  (if(viv)return false precedes if(dark)return true), so
+                //  the widened cap alone closes the door: the vivid 9th
+                //  child is now SEEN -> preserved through the cp door with
+                //  the REAL vivid hex. The dark verdict stays sticky (a
+                //  dark child anywhere in the widened window still rides —
+                //  the beta32 hamburger guard); a vivid child beyond the
+                //  32nd painted shape still rides (the honest bound — real
+                //  favicons do not carry 32 painted shapes before the vivid
+                //  part). (single-quoted JS only — the extractor law)
+                + "function childPaintDark(el){try{"
+                + "try{window.__boltVC=null;}catch(x){}"
+                + "var sh=null;try{sh=el.querySelectorAll('path,line,rect,circle,ellipse,polyline,polygon,text');}catch(x){}"
+                + "if(!sh||!sh.length)return null;"
+                + "var seen=0,viv=null,dark=false;"
+                + "for(var i=0;i<sh.length&&seen<32;i++){var c=sh[i];"
+                + "var fp=null,sp=null;"
+                + "try{var c2=getComputedStyle(c);"
+                + "if(c2.fill&&c2.fill!=='none')fp=c2.fill;"
+                + "if(c2.stroke&&c2.stroke!=='none')sp=c2.stroke;}catch(x){}"
+                + "if(!fp&&!sp)continue;seen++;"
+                + "var ps=[];if(fp)ps.push(fp);if(sp)ps.push(sp);"
+                + "for(var j=0;j<ps.length;j++){var p1=ps[j];"
+                + "var s1=spreadOf(p1);"
+                + "if(s1!==null&&s1>64){if(!viv)viv=p1;continue;}"
+                + "var l1=lumOf(p1);"
+                + "if(l1!==null&&l1<0.35)dark=true;}}"
+                + "if(viv){try{window.__boltVC=viv;}catch(x){}return false;}"
+                + "if(dark)return true;"
+                + "return seen>0?false:null;}catch(e){return null}}"
+                // v1.4.37-beta52 (FIX 2) — THE VIVID-RIDE WATCHDOG (the
+                //  diag-as-truth half of the child-paint law; the brain's
+                //  blind-autopsy fix): the ride marks record the inherited
+                //  gray under 825 gray-glyph rides and the first-8 autopsy
+                //  cap was BLIND — the favicon's door never surfaced. The
+                //  watchdog re-scans the child paints (to 16 — beyond the
+                //  verdict's 8 cap) at the element's FIRST ride mark: a
+                //  vivid child paint under a RIDING svg is the corpse
+                //  signature — cnt.vr counts it, the first 8 ride into
+                //  window.__boltVR for the darkAutopsyJs vividride
+                //  segment, and the mark records the ACTUAL vivid hex (the
+                //  sg ride names the vivid paint, never the inherited
+                //  gray). (single-quoted JS only — the extractor law)
+                // v1.4.37-beta53 — THE WATCHDOG ALIGNMENT (the beta53
+                //  brief's optional half, TAKEN): the watchdog scan
+                //  widens 16 -> 32, aligned with the verdict's new cap —
+                //  the watchdog's coverage may never fall BELOW the
+                //  verdict's (the verdict now preserves any svg with a
+                //  vivid child among its first 32 painted children, so the
+                //  rides that remain are doors the verdict never consults
+                //  — the root-paint legs — and there the watchdog is the
+                //  only diag voice; a vivid child beyond its old 16 cap
+                //  under such a riding svg would have gone unnamed).
+                + "function childVividHex(el){try{"
+                + "var sh=null;try{sh=el.querySelectorAll('path,line,rect,circle,ellipse,polyline,polygon,text');}catch(x){}"
+                + "if(!sh||!sh.length)return null;"
+                + "var seen=0;"
+                + "for(var i=0;i<sh.length&&seen<32;i++){var c=sh[i];"
+                + "var fp=null,sp=null;"
+                + "try{var c2=getComputedStyle(c);"
+                + "if(c2.fill&&c2.fill!=='none')fp=c2.fill;"
+                + "if(c2.stroke&&c2.stroke!=='none')sp=c2.stroke;}catch(x){}"
+                + "if(!fp&&!sp)continue;seen++;"
+                + "var ps=[];if(fp)ps.push(fp);if(sp)ps.push(sp);"
+                + "for(var j=0;j<ps.length;j++){var p1=ps[j];"
+                + "var s1=spreadOf(p1);"
+                + "if(s1!==null&&s1>64)return p1;}}"
+                + "return null;}catch(e){return null}}"
+                // v1.4.37-beta33 (P3) — THE CASE-TRUTH LAW (the
+                // golden corpse of the tds hamburger: el.tagName for an
+                // SVG-namespace element in an HTML document is the CASE IT
+                // WAS WRITTEN IN — lowercase for every real-world page —
+                // while every comparison here read ==='SVG' (uppercase), so
+                // the ENTIRE svg law family (monoOf's SVG branch, the
+                // svgTextDark ride, the child-hairline bump, the walk's
+                // media census, the rescue, reEval) was DEAD CODE for
+                // lowercase svgs: every svg fell to 'return false' monoOf,
+                // never classed IC, kept the media counter-filter at face
+                // value — dark-inked icons (the dailystar 3-bar menu)
+                // invisible on the inverted dark page. THE LAW: the tag
+                // reads through toUpperCase() at every decision point —
+                // HTML elements are uppercase already (no change), the
+                // svg family finally speaks. (single-quoted JS only)
+                // v1.4.37-beta50 (FIX 2) — THE SVG-DATA PAINT-READ + THE
+                // AUTOPSY INSTRUMENT (the brain's beta50 brief; the YouTube
+                // residue the beta49 raster split left: FB/IG hold their
+                // colors now, the YouTube circle STILL pink — it rides the
+                // SVG mono path, NOT the raster path). THE BLANKET CORPSE:
+                // monoOf's data:image/svg branch returned true
+                // unconditionally — a COLORFUL svg-data brand logo rode the
+                // hue-APPROXIMATE F through a claim that never looked at
+                // the payload. THE LAW: a data: svg payload is ALREADY IN
+                // the src string — decode it (base64 via atob, utf8 via
+                // decodeURIComponent) and read the DECLARED paints
+                // (fill=/stroke=/stop-color= attributes and the fill:/stroke:
+                // style form, the first 40 declarations): a declared paint
+                // that fails the FIXED gray() law is a VIVID paint — the
+                // svg is CONTENT and PRESERVES at face value; every
+                // declared paint mono-class (or none declared —
+                // currentColor renders black in the img context) is a GLYPH
+                // and rides. An unreadable payload returns NULL (UNKNOWN,
+                // the __boltDV marker) — ridesFlip preserves and the defer
+                // queue re-decides once decoded (the beta49 raster law
+                // carried to the svg-data class; mono svg-data glyphs still
+                // ride). THE AUTOPSY (the diag-as-truth law): every monoOf
+                // true site carries its BRANCH tag (sg = the inline-svg
+                // paint law, sd = the svg-data paint-read, px = the pixel
+                // truth) into window.__boltMB (the census decomposition
+                // mg/md/mp + mi = the named-wrapper rides) and records the
+                // first 8 rides / the first 8 NEW-door preserves
+                // (window.__boltAU / __boltAP — tag|scheme|branch|hex,
+                // privacy-safe: a scheme CLASS and a hex, never a URL) so
+                // the next field log names the door the YouTube favicon
+                // actually took. The keyword map KC names the hand-written
+                // payloads that declare fill=red / fill=navy instead of
+                // hex. (single-quoted JS only — the extractor law; the
+                // paint regexes hex-escape the quote chars — no literal
+                // double quotes anywhere)
+                + "var KC={red:[255,0,0],blue:[0,0,255],green:[0,128,0],yellow:[255,255,0],orange:[255,165,0],purple:[128,0,128],magenta:[255,0,255],fuchsia:[255,0,255],cyan:[0,255,255],aqua:[0,255,255],lime:[0,255,0],pink:[255,192,203],navy:[0,0,128],teal:[0,128,128],maroon:[128,0,0],olive:[128,128,0],brown:[165,42,42],gold:[255,215,0],crimson:[220,20,60],tomato:[255,99,71],salmon:[250,128,114],coral:[255,127,80],violet:[238,130,238],indigo:[75,0,130],turquoise:[64,224,208],sienna:[160,82,45],tan:[210,180,140],steelblue:[70,130,180],royalblue:[65,105,225],dodgerblue:[30,144,255],orangered:[255,69,0],deeppink:[255,20,147],hotpink:[255,105,180],firebrick:[178,34,34],darkred:[139,0,0],darkblue:[0,0,139],darkgreen:[0,100,0],chartreuse:[127,255,0],springgreen:[0,255,127],skyblue:[135,206,235],lightblue:[173,216,230],lightgreen:[144,238,144],gray:[128,128,128],grey:[128,128,128],silver:[192,192,192],white:[255,255,255],black:[0,0,0],whitesmoke:[245,245,245],gainsboro:[220,220,220],dimgray:[105,105,105],darkgray:[169,169,169],lightgray:[211,211,211],ivory:[255,255,240],beige:[245,245,220]};"
+                + "function cssOf(s){try{"
+                + "var m=s.match(/^#([0-9a-f]{3,8})$/i);"
+                + "if(m){var h=m[1];"
+                + "if(h.length===3)h=h.charAt(0)+h.charAt(0)+h.charAt(1)+h.charAt(1)+h.charAt(2)+h.charAt(2);"
+                + "if(h.length===8)h=h.slice(0,6);"
+                + "if(h.length!==6)return null;"
+                + "return 'rgb('+parseInt(h.slice(0,2),16)+','+parseInt(h.slice(2,4),16)+','+parseInt(h.slice(4,6),16)+')';}"
+                + "m=s.match(/^rgba?\\(\\s*([\\d.]+)\\s*(%)?\\s*[, ]\\s*([\\d.]+)\\s*(%)?\\s*[, ]\\s*([\\d.]+)\\s*(%)?/);"
+                + "if(m){var q=function(x,p){var w=parseFloat(x);if(p)w=w*2.55;return Math.round(w);};"
+                + "return 'rgb('+q(m[1],m[2])+','+q(m[3],m[4])+','+q(m[5],m[6])+')';}"
+                + "var k=KC[s];"
+                + "if(k)return 'rgb('+k[0]+','+k[1]+','+k[2]+')';"
+                + "return null;}catch(e){return null}}"
+                + "function hexOf(c){try{"
+                + "var m=(''+c).match(/rgba?\\(\\s*([\\d.]+)[\\s,]+([\\d.]+)[\\s,]+([\\d.]+)/);"
+                + "if(!m)return '-';"
+                + "var f=function(x){var v=Math.round(parseFloat(x));if(v<0)v=0;if(v>255)v=255;"
+                + "var s=v.toString(16);if(s.length<2)s='0'+s;return s.toUpperCase();};"
+                + "return '#'+f(m[1])+f(m[2])+f(m[3]);}catch(e){return '-'}}"
+                + "function schOf(el){try{"
+                + "var t=(el.tagName||'').toUpperCase();"
+                + "if(t!=='IMG')return 'inline';"
+                + "var su='';try{su=(el.currentSrc||el.src||'');}catch(x){}"
+                + "if(su.indexOf('data:image/svg')===0)return 'dsvg';"
+                + "if(su.indexOf('data:')===0)return 'data';"
+                + "return 'http';}catch(e){return '?'}}"
+                + "function mark(el,br,hx){try{"
+                + "window.__boltMB=br;"
+                + "if(!el.__boltAR){el.__boltAR=1;"
+                // v1.4.37-beta52 (FIX 2) — THE VIVID-RIDE WATCHDOG: at the
+                // element's FIRST ride mark an SVG ride re-scans its child
+                // paints (to 16 — the verdict's 8 cap is the gap class):
+                // a vivid child paint under a riding svg is the corpse
+                // signature — cnt.vr counts it, the first 8 ride into
+                // __boltVR for the darkAutopsyJs vividride segment, and
+                // the ride mark records the ACTUAL vivid hex (never the
+                // inherited gray). IMG rides skip the scan (no children).
+                + "if((el.tagName||'').toUpperCase()==='SVG'){"
+                + "var vh=childVividHex(el);"
+                + "if(vh!==null){hx=hexOf(vh);cnt.vr++;"
+                + "if(window.__boltVR&&window.__boltVR.length<8)"
+                + "window.__boltVR.push((el.tagName||'?')+'|'+schOf(el)+'|'+br+'|'+hx);}}"
+                + "if(window.__boltAU&&window.__boltAU.length<8)"
+                + "window.__boltAU.push((el.tagName||'?')+'|'+schOf(el)+'|'+br+'|'+(hx||'-'));}}"
+                + "catch(x){}}"
+                + "function markP(el,br,hx){try{"
+                // v1.4.37-beta55 — THE TRUE-COLOR QUEUE (the lossless-render
+                // law): the declared vivid hex rides the element for the
+                // composited-pixel diag (darkTcSampleJs); the queue door itself
+                // is the small-element verdict consumer (one door, mn===false).
+                + "try{if(hx&&hx!=='-'){el.__boltTChx=hx;}}catch(x){}"
+                + "if(!el.__boltAPm){el.__boltAPm=1;"
+                + "if(window.__boltAP&&window.__boltAP.length<8)"
+                + "window.__boltAP.push((el.tagName||'?')+'|'+schOf(el)+'|'+br+'|'+(hx||'-'));}}"
+                + "catch(x){}}"
+                // v1.4.37-beta55 - THE TRUE-COLOR ARM (TC) - the lossless-render fix law.
+                // THE CORPSE (the owner's 12-19 21:55 beta54 log: still off-colour,
+                // translucent, now the Play Store icons too): a preserved colourful
+                // element renders through F(F^-1(x)) - the media counter F^-1 under the
+                // root F - and the round trip is LOSSY for saturated colours: the
+                // intermediate hue-rotate pushes a channel out of [0,255], the 8-bit
+                // element raster CLAMPS it, and F cannot recover what the clamp
+                // destroyed (YouTube #D93025 -> #C04338, IMDb #F5C518 -> #E5B671, Adobe
+                // #FA0F00 -> #B84032, Truecaller #0087FF -> #028AEE; mono ink and white
+                // are exact). No linear CSS counter avoids the clamp (a merged single
+                // matrix clamps the same way). THE LAW: a preserved colourful element
+                // renders OUTSIDE the root filter - an UNFILTERED clone in the TOP
+                // LAYER (a popover=manual element; the one mechanism that escapes an
+                // ancestor filter - measured in the lab: the declared hex exactly, under
+                // the full production sheet; a dialog needs showModal, which makes the
+                // page inert, so it is unusable). The clone is position:fixed at the
+                // original's VIEWPORT rect (the root filter does NOT create a
+                // containing block - the lab measured the viewport CB), glued by a
+                // capture-phase scroll/resize listener (rAF-coalesced; inner scrollers
+                // too) + a 400 ms poll that also retires self-moving (animated)
+                // originals back to the counter path and rebuilds on an IMG src swap.
+                // The original stays hit-testable under opacity:0 (interaction intact).
+                // Bounded: IMG + inline SVG only (no foreignObject), 2..640 px a side,
+                // at most 24 live clones, 48 queued; video/canvas/iframe keep the
+                // counter (a clone cannot carry their frames). Mono media + riders keep
+                // the frozen path. Census (the dark icons line): tcb built, tcr
+                // retired, tca animated-retired, tcf failed (no popover support /
+                // exception), tccap over-cap, tcs syncs. The teardown handle
+                // window.__boltTCKill rides darkClearJs / darkStripJs.
+                + "function tcQ(el){try{"
+                + "if(!el||!el.getBoundingClientRect)return;"
+                + "var t=(el.tagName||'').toUpperCase();"
+                + "if(t!=='IMG'&&t!=='SVG')return;"
+                + "if(el.__boltTCc||el.__boltTCq||el.__boltTCx)return;"
+                + "if(el.closest&&el.closest('.__boltTC'))return;"
+                + "var Q=window.__boltTCQ;if(!Q)return;"
+                + "if(Q.length>=48){cnt.tccap++;return;}"
+                + "el.__boltTCq=1;Q.push(el);"
+                + "}catch(x){}}"
+                + "function tcPos(rec){try{"
+                + "var r=rec.el.getBoundingClientRect();"
+                + "var s=rec.c.style;"
+                + "s.setProperty('left',r.left+'px','important');"
+                + "s.setProperty('top',r.top+'px','important');"
+                + "s.setProperty('width',r.width+'px','important');"
+                + "s.setProperty('height',r.height+'px','important');"
+                + "}catch(x){}}"
+                + "function tcMk(el){try{"
+                + "var cs=getComputedStyle(el);"
+                + "if(cs.display==='none'||cs.visibility==='hidden')return false;"
+                + "var r=el.getBoundingClientRect();"
+                + "if(r.width<2||r.height<2||r.width>640||r.height>640)return false;"
+                + "var t=(el.tagName||'').toUpperCase();"
+                + "var c=document.createElement('div');"
+                + "c.className='__boltTC';"
+                + "c.setAttribute('popover','manual');"
+                + "if(typeof c.showPopover!=='function'){cnt.tcf++;return false;}"
+                + "var inner=null;var src='';"
+                + "if(t==='IMG'){"
+                + "if(!el.complete||!el.naturalWidth)return null;"
+                + "src=el.currentSrc||el.src||'';"
+                + "if(!src)return false;"
+                + "inner=document.createElement('img');"
+                + "inner.src=src;"
+                + "inner.decoding='async';"
+                + "inner.style.width='100%';"
+                + "inner.style.height='100%';"
+                + "inner.style.objectFit=cs.objectFit||'fill';"
+                + "}else{"
+                + "if(el.querySelector('foreignObject'))return false;"
+                + "inner=el.cloneNode(true);"
+                + "var ids=inner.querySelectorAll('[id]');"
+                + "for(var i=0;i<ids.length;i++)ids[i].removeAttribute('id');"
+                + "if(inner.hasAttribute('id'))inner.removeAttribute('id');"
+                + "inner.setAttribute('width',r.width);"
+                + "inner.setAttribute('height',r.height);"
+                + "inner.removeAttribute('style');"
+                + "}"
+                + "c.appendChild(inner);"
+                + "document.body.appendChild(c);"
+                + "c.showPopover();"
+                + "el.classList.add('__boltTCH');"
+                + "el.__boltTCc=c;"
+                + "var rec={el:el,c:c,inner:inner,src:src,anim:0,se:0,lx:r.left,ly:r.top};"
+                + "window.__boltTCs.push(rec);"
+                + "cnt.tcb++;"
+                + "tcPos(rec);"
+                + "return true;"
+                + "}catch(x){cnt.tcf++;return false;}}"
+                + "function tcRm(i){try{"
+                + "var L=window.__boltTCs;var rec=L[i];"
+                + "try{if(typeof rec.c.hidePopover==='function')rec.c.hidePopover();}catch(x){}"
+                + "try{rec.c.remove();}catch(x){}"
+                + "try{rec.el.classList.remove('__boltTCH');}catch(x){}"
+                + "rec.el.__boltTCc=null;"
+                + "L.splice(i,1);"
+                + "cnt.tcr++;"
+                + "}catch(x){}}"
+                + "function tcSync(){try{"
+                + "if(!window.__boltDKrun){tcKill();return;}"
+                + "var L=window.__boltTCs;if(!L.length)return;"
+                + "cnt.tcs++;"
+                + "var se=window.__boltTCse||0;"
+                + "var mute=!!document.querySelector('dialog[open]');"
+                + "if(mute!==window.__boltTCm){window.__boltTCm=mute;"
+                + "try{if(mute)document.documentElement.classList.add('__boltTCMute');"
+                + "else document.documentElement.classList.remove('__boltTCMute');}catch(x){}}"
+                + "for(var i=L.length-1;i>=0;i--){var rec=L[i];var el=rec.el;"
+                + "if(!document.documentElement.contains(el)||!document.body.contains(rec.c)){tcRm(i);continue;}"
+                + "var cs=getComputedStyle(el);"
+                + "if(cs.display==='none'||cs.visibility==='hidden'){tcRm(i);continue;}"
+                + "if((el.tagName||'').toUpperCase()==='IMG'&&(el.currentSrc||el.src||'')!==rec.src){tcRm(i);el.__boltTCq=0;tcQ(el);continue;}"
+                + "var r=el.getBoundingClientRect();"
+                + "if(r.width<1||r.height<1){tcRm(i);continue;}"
+                + "if(se===rec.se&&(r.left!==rec.lx||r.top!==rec.ly)){rec.anim++;}else{rec.anim=0;}"
+                + "rec.se=se;rec.lx=r.left;rec.ly=r.top;"
+                + "if(rec.anim>=3){cnt.tca++;tcRm(i);el.__boltTCx=1;continue;}"
+                + "tcPos(rec);"
+                + "}"
+                + "}catch(x){}}"
+                + "function tcBuild(){try{"
+                + "if(!window.__boltDKrun)return;"
+                + "var Q=window.__boltTCQ;if(!Q)return;"
+                + "for(var i=Q.length-1;i>=0;i--){var el=Q[i];"
+                + "if(!document.documentElement.contains(el)){el.__boltTCq=0;Q.splice(i,1);continue;}"
+                + "if(window.__boltTCs.length>=24){cnt.tccap++;el.__boltTCx=1;el.__boltTCq=0;Q.splice(i,1);continue;}"
+                + "var v=tcMk(el);"
+                + "if(v===true||v===false){el.__boltTCq=0;Q.splice(i,1);}"
+                + "else{el.__boltTCn=(el.__boltTCn||0)+1;"
+                + "if(el.__boltTCn>6){el.__boltTCx=1;el.__boltTCq=0;Q.splice(i,1);}}"
+                + "}"
+                + "}catch(x){}}"
+                + "function tcKill(){try{"
+                + "var L=window.__boltTCs;"
+                + "for(var i=L.length-1;i>=0;i--)tcRm(i);"
+                + "var Q=window.__boltTCQ;Q.length=0;"
+                + "if(window.__boltTCiv){clearInterval(window.__boltTCiv);window.__boltTCiv=0;}"
+                + "try{document.documentElement.classList.remove('__boltTCMute');}catch(x){}"
+                + "window.__boltTCm=false;"
+                + "}catch(x){}}"
+                + "function tcTick(){try{"
+                + "if(!window.__boltDKrun){tcKill();return;}"
+                + "if(document.hidden)return;"
+                + "tcBuild();"
+                + "tcSync();"
+                + "if(!window.__boltTCs.length&&!window.__boltTCQ.length&&Date.now()>window.__boltTCend){clearInterval(window.__boltTCiv);window.__boltTCiv=0;}"
+                + "}catch(x){}}"
+                + "function tcArm(){try{"
+                + "window.__boltTCs=[];window.__boltTCQ=[];window.__boltTCse=0;window.__boltTCm=false;"
+                + "window.__boltTCend=Date.now()+15000;"
+                + "window.__boltTCKill=tcKill;"
+                + "var sl=function(){if(window.__boltTCr)return;"
+                + "window.__boltTCr=requestAnimationFrame(function(){window.__boltTCr=0;"
+                + "window.__boltTCse=(window.__boltTCse||0)+1;tcSync();});};"
+                + "window.addEventListener('scroll',sl,true);"
+                + "window.addEventListener('resize',sl,true);"
+                + "window.__boltTCiv=setInterval(tcTick,400);"
+                + "}catch(x){}}"
+                + "function svgPaintMono(v){try{"
+                + "if(!v)return null;"
+                + "var s=(''+v).replace(/(^\\s+)|(\\s+$)/g,'').toLowerCase();"
+                + "if(!s||s==='none'||s==='inherit'||s==='transparent'||s==='currentcolor'||s==='initial'||s==='unset')return null;"
+                + "if(s.indexOf('url(')>=0)return null;"
+                + "var cc=cssOf(s);"
+                + "if(!cc)return null;"
+                + "var g=gray(cc);"
+                + "window.__boltVH=hexOf(cc);"
+                + "return g;}catch(e){return null}}"
+                + "function svgDataMono(su){try{"
+                + "var c=su.indexOf(',');"
+                + "if(c<14)return null;"
+                + "var hdr=su.slice(0,c).toLowerCase();"
+                + "var pay=null;"
+                // v1.4.37-beta51 (P1b) — THE LENIENT DECODE (the beta51
+                // completion the round's own probe caught): the pixel
+                // authority for SVG is retired (pixMono skips svg-data
+                // — the vector-first law), so the paint-read is the ONLY
+                // voice, and beta50's strict atob was STRICTER THAN THE
+                // BROWSER: a payload the BROWSER decodes leniently (the
+                // url-safe alphabet -/_ , embedded whitespace, missing
+                // padding) left the paint-read mute -> the glyph strand-
+                // ed preserved (black-on-black, the faint-glyph class).
+                // THE LAW: clean the base64 BEFORE atob — translate the
+                // url-safe pair, strip every foreign char, drop the
+                // impossible %4===1 tail, pad to the length — the paint-
+                // read now succeeds exactly where the browser does; what
+                // STILL fails is undecodable for the browser too (no
+                // pixels either) and preserves honestly at face value.
+                + "if(hdr.indexOf('base64')>=0){"
+                + "var raw=(''+su.slice(c+1)).replace(/-/g,'+').replace(/_/g,'/');"
+                + "raw=raw.replace(/[^A-Za-z0-9+\\/=]/g,'');"
+                + "var m4=raw.length%4;"
+                + "if(m4===1)raw=raw.slice(0,raw.length-1);"
+                + "m4=raw.length%4;"
+                + "if(m4===2)raw=raw+'==';else if(m4===3)raw=raw+'=';"
+                + "try{pay=atob(raw);}catch(x){return null}}"
+                + "else{try{pay=decodeURIComponent(su.slice(c+1));}catch(x){pay=su.slice(c+1);}}"
+                + "if(!pay)return null;"
+                + "try{window.__boltVH='-';}catch(x){}"
+                + "var re1=/(?:fill|stroke|stop-color|color)\\s*=\\s*[\\x22\\x27]([^\\x22\\x27]+)[\\x22\\x27]/g;"
+                + "var re2=/(?:fill|stroke|stop-color|color)\\s*:\\s*([^;\\}\\x22\\x27>]+)/g;"
+                + "var m=null,dec=0;"
+                + "while((m=re1.exec(pay))!==null){if(dec>=40)break;dec++;"
+                + "var r1=svgPaintMono(m[1]);"
+                + "if(r1===false)return false;}"
+                + "while((m=re2.exec(pay))!==null){if(dec>=40)break;dec++;"
+                + "var r2=svgPaintMono(m[1]);"
+                + "if(r2===false)return false;}"
+                + "return true;}catch(e){return null}}"
+                + "function monoOf(el,cs){try{var t=(el.tagName||'').toUpperCase();"
+                // v1.4.37-beta32 (P5) — THE STROKE-TRUTH LAW (the field:
+                // the 3 bar menu in tds on the top right is not visible
+                // at all or very thin in dark mode). THE CORPSE: a
+                // stroke-drawn icon (the dailystar hamburger: a 20x14 svg,
+                // root fill=none stroke=none, THREE paths each carrying
+                // stroke #040D33) hides its ink in the CHILD STROKES —
+                // the root's computed paint reads none/none and the
+                // verdict fell to gray(cs.color), the INHERITED text
+                // color, which has nothing to do with the ink the icon
+                // actually paints. When that inherited color missed the
+                // mono test the icon rode as CONTENT (the media counter
+                // F^-1 held its dark strokes at face value) — dark navy
+                // strokes on the inverted dark page, invisible. THE LAW:
+                // when the ROOT paints nothing, the CHILD strokes speak:
+                // up to 8 path/line/rect/circle descendants' computed
+                // stroke luminance — ANY dark ink (lum < 0.35) says
+                // GLYPH (mono true, rides the page inversion like text).
+                // (no double quotes in body comments — check_dark_js)
+                // (single-quoted JS only — the extractor law)
                 + "if(t==='SVG'){var f=(cs.fill&&cs.fill!=='none')?cs.fill:null;"
                 + "var s=(cs.stroke&&cs.stroke!=='none')?cs.stroke:null;"
-                + "if(!f&&!s)return gray(cs.color);"
-                + "if(f&&!s)return gray(f);"
-                + "if(!f&&s)return gray(s);"
-                + "return gray(f)&&gray(s);}"
+                + "if(!f&&!s){"
+                // v1.4.37-beta52 (FIX 1) — the root-none fallback consults
+                // the child FILLS+STROKES BEFORE gray(cs.color) (the
+                // beta52 law): a vivid child fill PRESERVES through the cp
+                // door (the autopsy names the REAL vivid hex), a dark
+                // child fill/stroke rides, and only the no-painted-child
+                // class falls to the inherited gray.
+                + "var cdk=childPaintDark(el);"
+                + "if(cdk!==null){if(cdk){mark(el,'sg','-');}"
+                + "else{var vch=null;try{vch=window.__boltVC;}catch(x){}"
+                + "if(vch){markP(el,'cp',hexOf(vch));}}"
+                + "return cdk;}"
+                + "var gc=gray(cs.color);"
+                + "if(gc){mark(el,'sg',hexOf(cs.color));}"
+                + "else{markP(el,'gv',hexOf(cs.color));}"
+                + "return gc;}"
+                // v1.4.37-beta54 — THE UNIVERSAL VIVID-CHILD VETO (the
+                //  brain's beta54 brief, MAINTAINER 8e7df56; the owner's
+                //  12-19 17:22 beta53 log: the YouTube inline favicon STILL
+                //  rode — vr=1 + vividride=svg|inline|sg|#D93025 — while the
+                //  IMG-data-svg half now preserved (IMG|dsvg|pr|#EA4335),
+                //  and IMDb yellow went off too. THE CORPSE: the ROOT-PAINT
+                //  legs decide to ride on gray(root fill/stroke) WITHOUT
+                //  consulting child paints — only the root-none leg calls
+                //  childPaintDark — so a gray/dark ROOT fill with a vivid
+                //  red child rode via the root-fill leg (the beta53
+                //  handback's own probe case 6a pinned exactly this
+                //  other-door rider; the 32-cap widening widened only the
+                //  root-none door). THE LAW: when a root-paint leg would
+                //  ride (gray true), consult childVividHex first — a vivid
+                //  child paint ANYWHERE makes the SVG CONTENT (the beta47
+                //  colorful-never-rides law, now universal): PRESERVE
+                //  through the cp door with the REAL vivid hex; a
+                //  no-vivid-child svg proceeds unchanged (the navy
+                //  hamburger, the white knockout, the dark ink still ride).
+                //  Bounded: childVividHex only at the ride decision (32
+                //  getComputedStyle reads; root-none SVGs are never
+                //  double-scanned — they return before these legs).
+                //  (single-quoted JS only — the extractor law)
+                + "if(f&&!s){var g1=gray(f);"
+                + "if(g1){var vc1=childVividHex(el);"
+                + "if(vc1){markP(el,'cp',hexOf(vc1));return false;}"
+                + "mark(el,'sg',hexOf(f));}"
+                + "else{markP(el,'gv',hexOf(f));}"
+                + "return g1;}"
+                // v1.4.37-beta54 (leg 2) — the same universal veto on
+                //  the root-STROKE leg: a gray root stroke under a vivid
+                //  child preserves through cp with the vivid hex; the
+                //  no-vivid class rides unchanged (the beta32 navy
+                //  hamburger class rides through this leg today).
+                + "if(!f&&s){var g2=gray(s);"
+                + "if(g2){var vc2=childVividHex(el);"
+                + "if(vc2){markP(el,'cp',hexOf(vc2));return false;}"
+                + "mark(el,'sg',hexOf(s));}"
+                + "else{markP(el,'gv',hexOf(s));}"
+                + "return g2;}"
+                // v1.4.37-beta54 (leg 3) — the same universal veto on
+                //  the BOTH-paints leg (fill + stroke both gray): the
+                //  vivid child still preserves; the no-vivid class rides
+                //  unchanged.
+                + "var g3a=gray(f);var g3b=gray(s);"
+                + "if(g3a&&g3b){var vc3=childVividHex(el);"
+                + "if(vc3){markP(el,'cp',hexOf(vc3));return false;}"
+                + "mark(el,'sg',hexOf(f));}"
+                + "else{markP(el,'gv',hexOf(g3a?s:f));}"
+                + "return g3a&&g3b;}"
                 + "try{if(t==='IMG'){"
-                // v1.4.26 — data:URI images are icon ASSETS (the portal-fixture
-                // hamburger + the 48x48 sidebar glyphs are inline base64
-                // PNGs); a tiny INTRINSIC size once naturalWidth is KNOWN is
-                // the same verdict — the decode-unknown case is handled by
-                // the deferred re-evaluation, never by a frozen guess
+                // v1.4.37-beta27 (P3) — THE PIXEL-FIRST LADDER, TRI-STATE:
+                // true = KNOWN mono (rides), false = KNOWN colorful/photo
+                // (content, never rides), null = UNKNOWN (undecoded —
+                // pixMono had nothing to sample and the intrinsic proxy
+                // cannot speak yet); ridesFlip falls back to the v1.4.24
+                // default-flip for the UNKNOWN half (the deferred
+                // re-evaluation + the rescue pass own the truth once the
+                // pixels land — a dark glyph never waits uncovered).
                 + "var su='';try{su=(el.currentSrc||el.src||'');}catch(x){}"
-                + "if(su.indexOf('data:')===0)return true;"
-                + "if(el.complete&&el.naturalWidth>0"
-                + "&&el.naturalWidth<=128&&el.naturalHeight<=128)return true;}}catch(x){}"
+                + "var pm=pixMono(el);"
+                + "if(pm!==null)return pm;"
+                // v1.4.37-beta49 — THE RASTER-DATA SPLIT (the brain's
+                // brief; the 12-18 field log's brand-logo corpse: google
+                // search favicons are raster data:URI PNGs — a YouTube
+                // red circle read PINK, the FB white-f read BLACK-on-blue,
+                // the IG gradient off. THE CORPSE: this branch treated
+                // EVERY data: URI as a CLEAR glyph — a raster data: that
+                // pixMono could not sample (undecoded at walk time, or the
+                // PIX_MAX=48 budget) got a STRONG mono verdict, rode the
+                // root inversion F, and the defer gate's !rides leg never
+                // re-decided it — permanently inverted (the log's own
+                // signature: small=3064 mono=2073 pix=0 unk=1). F is
+                // hue-APPROXIMATE (invert(1) hue-rotate(180deg)
+                // contrast(1.05) sends #FF0000->#FF9393 PINK,
+                // #FFFFFF->#000000, #1877F2->#3DA0FF — verified
+                // numerically this round): colorful content must NEVER
+                // ride it (the beta47 tainted-preserve law) — the raster
+                // data: class is the hole beta47 left. THE LAW: only
+                // data:image/svg KEEPS the mono claim (a vector glyph is
+                // mono-class; the SVG paint law also speaks); a raster
+                // data: the pixels could not answer returns NULL
+                // (UNKNOWN) + the __boltDR marker — ridesFlip's unknown
+                // leg PRESERVES at face value and the defer queue re-
+                // decides once the sampler can speak (pixMono samples the
+                // clean same-origin raster: colorful->false stays
+                // preserved; mono->true rides then). (no double quotes
+                // in body comments — the extractor law)
+                + "if(su.indexOf('data:image/svg')===0){"
+                + "var gm=svgDataMono(su);"
+                + "if(gm===true){mark(el,'sd',window.__boltVH||'-');return true;}"
+                + "if(gm===false){markP(el,'pr',window.__boltVH||'-');return false;}"
+                + "try{el.__boltDV=1;}catch(x){}"
+                + "return null;}"
+                + "if(su.indexOf('data:')===0){try{el.__boltDR=1;}catch(x){}return null;}"
+                // v1.4.37-beta47 (FIX 1) — THE TAINTED-PRESERVE LAW (the
+                //  cricinfo country-flags corpse: colorful content must
+                //  NEVER ride the inversion): the v1.4.24 intrinsic-size
+                //  proxy is RETIRED from the mono claim — a country flag
+                //  is intrinsically tiny (24x16 class) and the proxy read
+                //  every tainted flag as an icon asset, so the ride
+                //  inverted its colors. THE NEW LADDER: pixels decide when
+                //  they can (pixMono); the CLEAR signals survive the
+                //  unknown (a data: URI inline asset rides as a glyph; the
+                //  photoish markers name content the other way); everything
+                //  else unknowable (tainted cross-origin, undecoded, the
+                //  sampler budget) PRESERVES at face value — the deferred
+                //  queue re-decides honestly once the pixels land (a mono
+                //  glyph rides then; a colorful photo stays) and the
+                //  rescue pass still lifts DARK same-origin glyphs. Census:
+                //  flg (marker preserves) + unk (unknown preserves), both
+                //  deduped per element through the __boltSc census marker.
+                // v1.4.37-beta55 — the flags preserve joins the TC queue (the
+                // brief's cp/gv/pr/flg list: the flags preserve reaches the ONE
+                // queue door through its false verdict — the >640 px photo class
+                // stays on the counter).
+                + "if(photoish(el)){try{if(el.__boltSc&&!el.__boltFG){el.__boltFG=1;cnt.flg++;}}catch(x){}return false;}"
+                // the UNKNOWN stays tri-state (null): ridesFlip's unknown
+                // leg owns the preserve decision (the named-wrapper ride +
+                // the unk census) — a STRONG false here would kill the
+                // clear-glyph survivors (the beta47 probe caught exactly
+                // that: the named wrapper rides through mn===null).
+                + "return null;}}catch(x){}"
+                + "return false;}catch(e){return false}}"
+                // v1.4.37-beta29 (P3) — THE SVG-TEXT RIDE (the
+                // black-text-stays-black corpse, the svg half: a wordmark
+                // or heading drawn as SVG <text>/<tspan> glyphs sat under
+                // the media counter F^-1 at FACE VALUE — its black ink
+                // stayed black on the inverted dark page, whatever its
+                // size, because the >64px content veto fired before any
+                // glyph test ever ran). THE LAW: an SVG whose text nodes
+                // PAINT DARK (computed fill luminance < 0.45 — the ink
+                // color, read from the node own fill then the svg root
+                // when the node inherits) is GLYPH CLASS, not photo class:
+                // it rides the page inversion like text, at any size —
+                // the black ink flips to white exactly the way the page
+                // own text does. Light-filled svg text keeps the counter
+                // (already readable on the dark ground); budgeted (<= 8
+                // text nodes per svg, <= 64 svgs per walk).
+                + "var SVT_MAX=64;var svtN=0;"
+                + "function svgTextDark(el){try{"
+                + "if(svtN>=SVT_MAX)return false;"
+                + "var ts=el.querySelectorAll?el.querySelectorAll('text,tspan,textPath'):null;"
+                + "if(!ts||!ts.length)return false;"
+                + "var seen=0;"
+                + "for(var i=0;i<ts.length;i++){var t=ts[i];"
+                + "var tx='';try{tx=(t.textContent||'');}catch(x){}"
+                + "if(!tx||!tx.trim())continue;"
+                + "seen++;if(seen>=8)break;"
+                + "var f=null;"
+                + "try{var c2=getComputedStyle(t);f=(c2.fill&&c2.fill!=='none')?c2.fill:c2.color;}catch(x){}"
+                + "if(!f){try{var c3=getComputedStyle(el);f=(c3.fill&&c3.fill!=='none')?c3.fill:c3.color;}catch(x){}}"
+                + "var l=lumOf(f);"
+                + "if(l!==null&&l<0.45){svtN++;return true;}"
+                + "svtN++;}"
                 + "return false;}catch(e){return false}}"
                 // ridesFlip — v1.4.24: the content veto (bannerish or
                 // photoCtx) only holds for COLORFUL media; a monochrome
@@ -1859,9 +3473,44 @@ public class MediaHook {
                 // timing; a 0-rect element (undecoded / not yet laid out /
                 // d-none at this width) lets the ANCESTOR signal alone
                 // decide — photoCtx (pure DOM ancestry) still guards
-                // article/figure contexts (no double quotes in body
-                // comments — check_dark_js reads them)
+                // article/figure contexts.
+                // v1.4.37-beta27 (P3) — THE COLORFUL-NEVER-RIDES LAW (the
+                // logo round: 'review the inversion for logos png and svg
+                // and to do it smartly'): a laid-out small IMG/SVG that is
+                // NOT monochrome (per the pixel truth or the SVG paint
+                // law) is CONTENT — a brand logo, an avatar, an emoji
+                // keeps its pixels on the dark ground, whatever its shape
+                // or wrapper. The old law let a COLORFUL un-vetoed glyph
+                // ride (the square googleusercontent avatar had no
+                // bannerish and no photoCtx — it inverted). Mono stays the
+                // ride's one and only ticket (the v1.4.24 law).
+                // v1.4.37-beta27 (P3) — THE TRI-STATE LADDER, revised
+                // (the v1427 probe's named-wrapper law): the STRONG
+                // verdicts — a sampled pixel truth, a photo/logo marker —
+                // decide content outright (false = never rides); mono
+                // rides. The WEAK unknowns (a big-intrinsic undecoded
+                // image, an unsampleable remote) ride the v1.4.24
+                // default-flip with the ANCESTOR ICON SIGNAL intact —
+                // the v1.4.26 law (the named wrapper beats the weak
+                // intrinsic proxy; a 200px-intrinsic 56px glyph is a
+                // 2x-density icon asset, not a photo).
                 + "function ridesFlip(el){try{"
+                // v1.4.37-beta33 (P3) — THE CASE-TRUTH LAW: t0 rides
+                // toUpperCase() (the svg family is lowercase in HTML
+                // documents — see monoOf's comment; the svgTextDark leg
+                // finally runs for real pages)
+                + "var t0=(el.tagName||'').toUpperCase();"
+                // v1.4.37-beta29 (P3) — THE TEXT-TRUTH LADDER, ahead of the
+                // size veto: (a) THE SVG-TEXT RIDE — a dark-inked svg
+                // wordmark is glyph class, whatever its size;
+                // (b) THE CANVAS PIXEL TRUTH — a monochrome canvas
+                // (sampled) is glyph class, whatever its size. Both legs
+                // answer BEFORE the >64px content veto, which used to be
+                // an unconditional death sentence for every text-bearing
+                // svg and every canvas in the media counter.
+                + "var t0=el.tagName;"
+                + "if(t0==='SVG'&&svgTextDark(el)){cnt.svt++;return true;}"
+                + "if(t0==='CANVAS'){var cm=pixCanvas(el);if(cm===true)cnt.cvx++;return cm===true;}"
                 + "var m=rectMax(el);"
                 + "if(m>64)return false;"
                 + "var named=iconNamed(el);"
@@ -1871,9 +3520,40 @@ public class MediaHook {
                 // not a glyph (the data:URI/icon-named icons never match)
                 + "if(m>48&&el.tagName==='IMG'&&!named&&remoteUrl(el))return false;"
                 + "if(m>0){"
-                + "if(named)return true;"
-                + "return !((bannerish(el)||photoCtx(el))"
-                + "&&!monoOf(el,getComputedStyle(el)));}"
+                + "var mn=null;"
+                + "try{mn=monoOf(el,getComputedStyle(el));}catch(x){mn=null;}"
+                // v1.4.37-beta55 — THE TRUE-COLOR QUEUE DOOR (one door for the
+                // whole preserve family): a SMALL (<=64 px) media the paint /
+                // pixel ladder calls NOT-mono is CONTENT preserved at face
+                // value — cp / gv / pr / the pixel-colorful / flg / dur all
+                // land here — and the lossy counter is its only render path;
+                // tcQ queues it for the unfiltered top-layer clone (the
+                // clone arm bounds itself: size, cap, popover support).
+                + "if(mn===false){tcQ(el);return false;}"
+                + "if(mn===true)return true;"
+                // v1.4.37-beta47 (FIX 1) — THE UNKNOWN-PRESERVE (the flags
+                //  law's decision half): an UNKNOWN pixel verdict (tainted
+                //  cross-origin, undecoded, the sampler budget) PRESERVES at
+                //  face value — the v1.4.24 default-flip for unknowns is
+                //  RETIRED (the bannerish/photoCtx ride-defaults it served
+                //  are subsumed: EVERY unknown now preserves). The NAMED
+                //  icon wrapper stays the one clear-glyph signal that rides
+                //  — a wrapper that NAMES itself an icon owns the verdict,
+                //  deterministically, independent of decode timing.
+                + "if(named){try{if(el.__boltSc&&!el.__boltMI){el.__boltMI=1;cnt.mi++;}}catch(x){}return true;}"
+                + "try{if(el.__boltSc&&!el.__boltUK){el.__boltUK=1;cnt.unk++;}}catch(x){}tcQ(el);"
+                // v1.4.37-beta49 — THE RASTER-DATA UNKNOWN BUCKET (dur):
+                // a preserved raster data: unknown counts its own census
+                // class (latched per element through __boltDU, beside
+                // unk/flg) so the next field log decomposes the google
+                // favicon decisions — dur names the brand-logo class the
+                // beta49 law preserved, and pix rises beside it as the
+                // deferred re-decide samples them.
+                // v1.4.37-beta55 — the raster-data unknown (dur: a data: PNG
+                // brand logo the sampler cannot read yet) reaches the ONE queue
+                // door through the unknown-preserve leg — the Play Store icon class.
+                + "try{if(el.__boltDR&&!el.__boltDU){el.__boltDU=1;cnt.dur++;}}catch(x){}"
+                + "return false;}"
                 + "return named&&!photoCtx(el);"
                 + "}catch(e){return false}}"
                 // v1.4.20 — the icon-font detector: glyphs drawn by an icon
@@ -1913,8 +3593,13 @@ public class MediaHook {
                 + "var bl=lumOf(cs.borderTopColor);"
                 + "if(bl!==null&&bl>0.8){var nb=clampCss(cs.borderTopColor,gl);"
                 + "if(nb){svSave(el);el.style.borderColor=nb;"
-                + "var bw=bumpW(cs.borderTopWidth);"
-                + "if(bw){try{el.style.borderWidth=bw;}catch(x){}}}}}"
+                // v1.4.37-beta30 (P3) — THE BORDER TRUTH: the width bump RETIRES
+                // (the field: thedailystar shows a weird dark border — every pinned
+                // border doubled to 2 px read as a heavy frame). The COLOR clamp
+                // already carries the contrast after inversion; the site's own
+                // geometry (1 px hairlines and all) is never rewritten again. The
+                // svSave restore field W stays (old pins still restore honestly).
+                + "}}}"
                 + "}catch(e){}}"
                 // v1.4.23 — THE ICON CLAMP (the media half of the stroke
                 // floor, freshly named): a RIDING icon (IC-classed small
@@ -1935,6 +3620,26 @@ public class MediaHook {
                 + "var sw=parseFloat(cs.strokeWidth)||0;"
                 + "if(sw>0&&sw<1.5&&(sl!==null||fll!==null)){"
                 + "svSave(el);try{el.style.strokeWidth='2';}catch(x){}}"
+                // v1.4.37-beta32 (P5) — THE CHILD-HAIRLINE BUMP (the
+                // very-thin half of the hamburger report): the width
+                // bump above reads the ROOT's stroke width — a
+                // stroke-drawn icon carries its widths on the CHILD
+                // shapes (attribute-set), so a hairline 0.5-1px child
+                // stroke NEVER got the 2px clarity bump. The walk bumps
+                // hairline CHILD strokes on a stroke-drawn svg the same
+                // way (bounded: 8 shapes, svSave per shape so the clear
+                // restores the attribute-erased property honestly).
+                + "if(sl===null&&fll===null&&(el.tagName||'').toUpperCase()==='SVG'){"
+                + "try{var chs=el.querySelectorAll('path,line,polyline,polygon,rect,circle');"
+                + "var nb=0;"
+                + "for(var ci=0;ci<chs.length&&nb<8;ci++){var cc=chs[ci];"
+                + "var ccs=null;try{ccs=getComputedStyle(cc);}catch(x){}"
+                + "if(!ccs)continue;"
+                + "var cst=null;try{cst=(ccs.stroke&&ccs.stroke!=='none')?ccs.stroke:null;}catch(x){}"
+                + "if(!cst)continue;"
+                + "var cw=parseFloat(ccs.strokeWidth)||0;"
+                + "if(cw>0&&cw<1.5){svSave(cc);try{cc.style.strokeWidth='2';}catch(x){}nb++;}"
+                + "}}catch(x){}}"
                 + "}catch(e){}}"
                 // v1.4.20 — THE PSEUDO FLOOR (bounded): ::before/::after
                 // glyph icons that set their OWN light color invert into
@@ -2012,8 +3717,8 @@ public class MediaHook {
                 // photo-classed AND colorful — v1.4.24: a monochrome small
                 // glyph inverts even in photo context) keeps the
                 // un-inverted media family.
-                + "function isMedia(el){var t=el.tagName;"
-                + "if((t==='IMG'||t==='SVG')&&ridesFlip(el))return false;"
+                + "function isMedia(el){var t=(el.tagName||'').toUpperCase();"
+                + "if((t==='IMG'||t==='SVG'||t==='CANVAS')&&ridesFlip(el))return false;"
                 + "return t==='IMG'||t==='VIDEO'||t==='PICTURE'||t==='CANVAS'||t==='SVG'"
                 + "||t==='IFRAME'||t==='EMBED'||t==='OBJECT'||el.getAttribute('role')==='img';}"
                 // the per-element decision; inv = current filter parity of
@@ -2024,14 +3729,35 @@ public class MediaHook {
                 // null = unknown (the clamp's default near-black canvas).
                 // parityEl(el, inv, gl)
                 + "function parityEl(el,inv,gl){"
-                + "var t=el.tagName;var rides=false;"
+                + "var t=(el.tagName||'').toUpperCase();var rides=false;"
                 // v1.4.23 — the census small count: every IMG/SVG whose
                 // longest edge lands in (0, 64] is counted, then the
                 // default-flip decides its class; v1.4.24 adds the mono
                 // count (the over-keep census field)
-                + "if(t==='IMG'||t==='SVG'){try{if(smallOf(el)){cnt.small++;el.__boltSc=1;"
-                + "try{if(monoOf(el,getComputedStyle(el)))cnt.mono++;}catch(x){}"
-                + "rides=ridesFlip(el);}}catch(x){}}"
+                + "if(t==='IMG'||t==='SVG'||t==='CANVAS'){try{"
+                + "if(t!=='CANVAS'&&smallOf(el)){cnt.small++;el.__boltSc=1;"
+                // v1.4.37-beta50 — THE MONO CENSUS DECOMPOSITION: the
+                // census reads monoOf's own branch tag (window.__boltMB —
+                // set at every true site: sg = the inline-svg paint law,
+                // sd = the svg-data paint-read, px = the pixel truth) so
+                // mg+md+mp decomposes the mono bucket exactly and the
+                // next field log names the door the verdicts actually take.
+                + "try{window.__boltMB=null;"
+                + "var mv=monoOf(el,getComputedStyle(el));"
+                + "var mb=null;try{mb=window.__boltMB;}catch(x){}"
+                + "if(mv){cnt.mono++;"
+                + "if(mb==='sg')cnt.mg++;"
+                + "else if(mb==='sd')cnt.md++;"
+                + "else if(mb==='px')cnt.mp++;}}catch(x){}"
+                + "rides=ridesFlip(el);}"
+                + "else if(t==='CANVAS'){rides=ridesFlip(el);}"
+                // v1.4.37-beta30 (P2) — THE LOGO RIDE: a medium wordmark that samples
+                // transparent+mono rides the inversion (IC class) like the small
+                // glyphs do — the black-on-transparent logo no longer vanishes.
+                + "else if(t==='IMG'){try{"
+                + "var lg=pixLogo(el);"
+                + "if(lg===true){rides=true;el.classList.add(IC);cnt.ic++;}}"
+                + "catch(x){}}}catch(x){}}"
                 // v1.4.26 — THE DEFERRED RE-EVALUATION QUEUE (the one-shot
                 // race killer): an IMG/SVG that stayed non-riding while it
                 // had NO rect / was !complete / had no naturalWidth yet is
@@ -2046,16 +3772,78 @@ public class MediaHook {
                 // on __boltDKrun so a pulled inversion never re-classes
                 + "try{if((t==='IMG'||t==='SVG')&&!rides"
                 + "&&!(el.classList&&el.classList.contains(IC))"
-                + "&&(rectMax(el)===0||(t==='IMG'&&(!el.complete||el.naturalWidth===0)))){"
+                // v1.4.37-beta49 — THE RASTER-DATA DEFER LEG: a raster
+                // data: UNKNOWN (the __boltDR class — pixMono could not
+                // answer: undecoded OR the sampler budget) is queued
+                // REGARDLESS of decode state, so the ~1s/~3s re-passes
+                // re-sample it once the budget resets (a mono data: glyph
+                // must never strand preserved; a colorful one keeps its
+                // pixels — the pixCache holds the answered verdicts, so
+                // the queue never churns).
+                // v1.4.37-beta50 — THE SVG-DATA DEFER LEG: an svg-data
+                // UNKNOWN (the __boltDV class — the payload was unreadable;
+                // atob/uri failed) is queued beside the raster-data class
+                // so the ~1s/~3s re-passes re-decide it once decoded (a
+                // mono svg-data glyph must never strand preserved either).
+                + "&&((t==='IMG'&&(el.__boltDR||el.__boltDV))||rectMax(el)===0||(t==='IMG'&&(!el.complete||el.naturalWidth===0)))){"
                 + "defer.push(el);"
                 + "if(t==='IMG'){el.addEventListener('load',function(){reEval(el);});}}}catch(x){}"
-                + "if(!rides&&isMedia(el))return inv;"
+                + "if(!rides&&isMedia(el)){"
+                // v1.4.37-beta52 (FIX 3) — THE CRISP ROLLBACK: the
+                //  beta51 __boltCR walk pin RETIRES (the whole measured
+                //  experiment — the owner dropped the blur ask; the
+                //  composited-layer memory cost on the 3GB device bought
+                //  no crisp gain). This block is now empty by design.
+                // v1.4.37-beta26 (P2) — THE COUNTER-RESTORE PIN: a media
+                // leaf whose ancestor chain carries TWO counters (its
+                // incoming parity is ODD — html x NI x DK, the light-tile-
+                // inside-a-photo-card shape) must KEEP its own media
+                // counter: every CSS exemption above (. __boltNI img, .
+                // __boltDK img, picture img) assumes ONE counter and
+                // zeroes it, leaving THREE total — the x-ray thumbnail.
+                // The MC class restores it (4 = even = original pixels).
+                // A media leaf under ONE counter (parity even) keeps the
+                // exemptions (2 = original); under none, the base rule
+                // (html x img = 2 = original). Photos never invert,
+                // whatever the chain above.
+                + "try{if(inv===1&&inCounter(el)){el.classList.add(MC);cnt.mc++;}}catch(x){}"
+                + "return inv;}"
                 // an IC-pinned element is a LEAF like media: the walk never
                 // adds DK on top of the IC filter (one class, one meaning)
                 + "try{if(el.classList&&el.classList.contains(IC))return inv;}catch(x){}"
+                // v1.4.37-beta26 (P2) — THE COUNTER-TRUTH PARITY (the
+                // news-thumbnail corpse's parity-walk half): the NI pin
+                // pass ran BEFORE this walk, and an element carrying
+                // .__boltNI already owns a counter — its whole subtree
+                // paints at FACE VALUE (html x NI = even). No DK may
+                // stack on top (html x NI x DK = ODD — a dark chip on a
+                // photo card read x-ray), the inverted-side floors do not
+                // apply (the subtree is not inverted), and the children
+                // recurse at parity 0: the old walk never knew a counter
+                // sat above and pinned DK on every designed-dark child
+                // of every photo card.
+                + "try{if(el.classList&&el.classList.contains(NI)){"
+                + "var chN=el.children;"
+                + "for(var iN=0;iN<chN.length;iN++){if(n>=3500)break;"
+                + "parityEl(chN[iN],0,gl);}return 0;}}catch(x){}"
+                // v1.4.37-beta44 (FIX B) — THE INLINE-COUNTER TOGGLE (the
+                // recursion half of the inline-counter vision): an
+                // UNCLASSED inline-bg element contributes its counter to
+                // its subtree — the children recurse at the TOGGLED
+                // parity (html x inline = even above them, so a media leaf
+                // under it alone rides face-value via the exemption, and a
+                // second counter above pins the MC restore exactly as the
+                // class flavors do). A classed element (NI or DK) counts
+                // once through its class — the clause stays out of the
+                // way so no double toggle ever lands.
+                + "try{if(inlineBg(el)&&!(el.classList&&el.classList.contains(NI))"
+                + "&&!(el.classList&&el.classList.contains(DK))){"
+                + "var chB=el.children;var pb=1-inv;"
+                + "for(var iB=0;iB<chB.length;iB++){if(n>=3500)break;"
+                + "parityEl(chB[iB],pb,gl);}return pb;}}catch(x){}"
                 + "var cs;try{cs=getComputedStyle(el);}catch(x){return inv;}"
                 + "try{if(iconFont(cs))cnt.fi++;}catch(x){}"
-                + "try{if(cs.filter&&cs.filter!=='none')return inv;}catch(x){}"   // never clobber a site's own filter
+                + "try{if(cs.filter&&cs.filter!=='none'&&cs.filter!==CFLIP)return inv;}catch(x){}"   // never clobber a site's own filter (Bolt's own tag counter — CFLIP — passes: the ride owns it)
                 + "var want=inv;"
                 + "try{var bi=cs.backgroundImage;"
                 + "if(bi&&bi.indexOf('url(')>=0){want=0;"        // photo ground keeps its overlays
@@ -2114,8 +3902,16 @@ public class MediaHook {
                 + "return inv;}"
                 // one element through BOTH passes (the observer path);
                 // v1.3.93 — the starting parity is the ANCESTOR parity
+                // v1.4.37-beta26 (P2) — THE COUNTER-TRUTH PARITY: a
+                // .__boltNI ancestor counter-inverts its subtree exactly
+                // like a .__boltDK one — the late/observer path must
+                // toggle on BOTH or every late element under a photo
+                // card computes the wrong starting parity
                 + "function ancInv(e){var inv=1;try{var p=e.parentElement;"
-                + "while(p&&p!==document.body){if(p.classList&&p.classList.contains(DK))inv=1-inv;"
+                + "while(p&&p!==document.body){var tb=0;"
+                + "if(p.classList&&(p.classList.contains(DK)||p.classList.contains(NI)))tb=1;"
+                + "else if(inlineBg(p))tb=1;"
+                + "if(tb)inv=1-inv;"
                 + "p=p.parentElement;}}catch(x){}return inv;}"
                 // v1.4.23 — the background-icon half stays: a SMALL element
                 // whose OWN tag is interactive (button/a/label/summary/
@@ -2152,15 +3948,169 @@ public class MediaHook {
                 + "if(t==='BUTTON'||t==='A'||t==='LABEL'||t==='SUMMARY'||t==='HEADER'||t==='NAV')return true;"
                 + "if(el.getAttribute&&el.getAttribute('role')==='button')return true;"
                 + "return false;}catch(e){return false}}"
-                + "function both(e){try{var cs=getComputedStyle(e);"
-                + "var b=cs.backgroundImage;if(b&&b.indexOf('url(')>=0){e.classList.add(NI);n++;cnt.ni++;"
-                + "if(bgUiIcon(e)){e.classList.add(IC);cnt.ic++;}}}catch(x){}"
+                // v1.4.37-beta24 (P2) — THE PSEUDO-BG LAW: a photo set
+                // as a ::before/::after background (the daily-star
+                // thumbnail shape) never matched the element-level scan —
+                // the pseudo's pixels inverted while the element's own
+                // background read none. The class on the ELEMENT covers
+                // its pseudos (filters inherit down).
+                // v1.4.37-beta26 (P2) — THE COUNTER-TRUTH PARITY (the
+                // news-thumbnail corpse, the THIRD odd-count round): the
+                // pin used to stack .__boltNI on EVERY bg-url element,
+                // INCLUDING ones already inside a counter-inverted
+                // container — a photo tile inside a photo card (the news
+                // masonry shape) got TWO counter filters under the html
+                // inversion and its pixels read as x-ray negatives
+                // (html x NI x NI = ODD), and the beta24 media exemptions
+                // (.__boltNI img {filter:none}) only ever assumed ONE
+                // counter above. THE LAW: a counter never stacks on a
+                // counter — an element already inside a .__boltNI or
+                // .__boltDK subtree paints at FACE VALUE (html x one
+                // counter = even); its own bg photo and its text keep
+                // their designed pixels, so NO pin is needed. This is the
+                // v1.4.27 picture>img law, generalized to the CHAIN: the
+                // count that matters is the whole ancestor counter total,
+                // not any single link.
+                // v1.4.37-beta44 (FIX B) — THE INLINE-COUNTER VISION (the
+                // dhakatribune homepage-thumbnail corpse: SOME thumbnails
+                // read as x-ray negatives while the article page's images
+                // stay clean). THE ROOT: the sheet pins a counter on the
+                // inline-style bg-url family through its ATTRIBUTE
+                // selectors — CSS-level, UNCONDITIONAL — but the walk's
+                // counter vision only ever saw the NI/DK CLASSES.
+                // An inline-style tile nested inside a class-countered
+                // card (where the counter-truth law rightly blocks the
+                // NI pin) therefore carried a counter NO parity code could
+                // see: the chain computed even while the sheet stacked it
+                // odd (html x NI x inline = 3), the MC pin never fired
+                // (inCounter said no counter), and the lazy img froze
+                // whatever wrong parity it had (reEval re-ran the rides
+                // only). THE LAW: inlineBg mirrors the sheet's two exact
+                // attribute substrings — an element whose RAW style text
+                // carries the inline bg-url IS a counter source for the
+                // walk: inCounter sees it, ancInv toggles it, the parityEl
+                // recursion toggles its children, and each element counts
+                // ONCE (class OR inline — a NI-pinned inline element is
+                // one counter, not two). (no double quotes in body
+                // comments — check_dark_js reads them)
+                + "function inlineBg(el){try{var s=null;"
+                + "if(el.getAttribute)s=el.getAttribute('style');"
+                + "if(!s)return false;s=String(s);"
+                + "return s.indexOf('background-image:url(')>=0"
+                + "||s.indexOf('background-image: url(')>=0;"
+                + "}catch(x){return false}}"
+                + "function inCounter(e){try{var p=e.parentElement,lvl=0;"
+                + "while(p&&p.nodeType===1&&lvl<64){"
+                + "if(p.classList&&(p.classList.contains(NI)||p.classList.contains(DK)))return true;"
+                + "if(inlineBg(p))return true;"
+                + "p=p.parentElement;lvl++;}return false;}catch(x){return false}}"
+                + "function bgUrlEl(e){try{var cs=getComputedStyle(e);"
+                + "if(cs.backgroundImage&&cs.backgroundImage.indexOf('url(')>=0)return true;"
+                + "var pb=getComputedStyle(e,'::before').backgroundImage;"
+                + "if(pb&&pb.indexOf('url(')>=0)return true;"
+                + "var pa=getComputedStyle(e,'::after').backgroundImage;"
+                + "return !!(pa&&pa.indexOf('url(')>=0);}catch(x){return false}}"
+                + "function both(e){try{"
+                // v1.4.37-beta55 — the TRUE-COLOR subtree is the engine's own: the
+                // walk never classes it (the first probe run cloned the clones
+                // — 24 deep until the cap — and could floor a clone's glyphs).
+                + "if(e&&e.closest){try{if(e.closest('.__boltTC'))return;}catch(x){}}"
+                // v1.4.37-beta29 (P3) — THE CLIP-TEXT RIDE (the observer
+                // path shares the law): a background-image element whose
+                // background is CLIPPED TO TEXT paints its gradient AS THE
+                // GLYPHS — the NI counter would render them at face value
+                // (dark wordmark glyphs stuck dark on the dark page); the
+                // IC ride flips them with the page like every text.
+                + "if(bgUrlEl(e)&&!inCounter(e)){"
+                + "if(clipTextEl(e)){e.classList.add(IC);n++;cnt.ic++;cnt.clip++;}"
+                + "else{e.classList.add(NI);n++;cnt.ni++;"
+                + "if(bgUiIcon(e)){e.classList.add(IC);cnt.ic++;}}}}catch(x){}"
+                // v1.4.37-beta20 (P4): late-added form fields get their
+                // island in the observer sweep too (SPA login dialogs)
+                + "try{if(e.tagName)inputFix(e);}catch(x){}"
                 + "parityEl(e,ancInv(e),null);}"
                 + "var all=document.body?document.body.querySelectorAll('*'):[];"
                 + "var i=0;"
-                + "function pinEl(e){try{var cs=getComputedStyle(e);var b=cs.backgroundImage;"
-                + "if(b&&b.indexOf('url(')>=0){e.classList.add(NI);n++;cnt.ni++;"
-                + "if(bgUiIcon(e)){e.classList.add(IC);cnt.ic++;}}}catch(x){}}"
+                + "function pinEl(e){try{"
+                // v1.4.37-beta26 (P2) — THE COUNTER-TRUTH PARITY: the
+                // inCounter guard (a counter never stacks on a counter —
+                // see the note at both()); a bg-url element inside an
+                // already-counter-inverted subtree paints at face value
+                // already, its photo needs NO second counter
+                // v1.4.37-beta29 (P3) — THE CLIP-TEXT RIDE: the same law on
+                // the chunked walk's pin — a background-image element whose
+                // background is CLIPPED TO TEXT paints its gradient AS THE
+                // GLYPHS; the NI counter would park them at face value
+                // (dark wordmark glyphs staying dark on the dark page);
+                // the IC ride flips them with the page like every text.
+                + "if(bgUrlEl(e)&&!inCounter(e)){"
+                + "if(clipTextEl(e)){e.classList.add(IC);n++;cnt.ic++;cnt.clip++;}"
+                + "else{e.classList.add(NI);n++;cnt.ni++;"
+                + "if(bgUiIcon(e)){e.classList.add(IC);cnt.ic++;}}}}catch(x){}}"
+                // v1.4.37-beta29 (P3) — THE CLIP-TEXT DETECTOR (pure):
+                // computed -webkit-background-clip / backgroundclip = text
+                + "function clipTextEl(e){try{"
+                + "var cs=getComputedStyle(e);"
+                + "var c1=(cs.webkitBackgroundClip||''),c2=(cs.backgroundClip||'');"
+                + "return c1==='text'||c2==='text';}catch(x){return false}}"
+                // ================= v1.4.37-beta20 (P4) THE INPUT ISLAND PASS =================
+                // (bounded, runs once after the walk + in the observer
+                // sweep for late fields): every TEXT-bearing form field gets
+                // the island (the typing layers read computed colors, not
+                // filtered pixels — see the INPUT ISLAND LAW in
+                // darkFallbackCss). v1.4.37-beta24 (P2) — THE SMART PAIR:
+                // the field's own EFFECTIVE GROUND LUMINANCE picks the
+                // typing pair — a LIGHT ground pins __boltL (dark text), a
+                // DARK ground pins __boltD (white text); NO ground is ever
+                // forced. An opaque field reads its own computed
+                // backgroundColor (the counter-invert lands it at face
+                // value); a transparent field walks up to the nearest
+                // opaque ancestor and rides its INVERTED luminance (the
+                // html inversion darkens a light page — the field shows
+                // dark, so the text goes white).
+                + "var ifDone=0;"
+                + "function isTextField(el){try{var t=el.tagName;"
+                + "if(t==='TEXTAREA'||t==='SELECT')return true;"
+                + "if(t!=='INPUT')return false;"
+                + "var ty=(el.getAttribute('type')||'text').toLowerCase();"
+                + "return ty==='text'||ty==='search'||ty==='email'||ty==='password'"
+                + "||ty==='tel'||ty==='url'||ty==='number'||ty==='date'"
+                + "||ty==='datetime-local'||ty==='month'||ty==='time'||ty==='week';"
+                + "}catch(x){return false}}"
+                // THE GROUND WALK: returns the field's effective ground
+                // luminance. own=true -> the element's own opaque bg;
+                // own=false -> the nearest opaque ancestor's bg INVERTED
+                // (the html-level inversion it shows through).
+                + "function groundLum(el){try{"
+                + "var e=el, hops=0;"
+                + "while(e&&e.nodeType===1&&hops<12){hops++;"
+                + "var cs=getComputedStyle(e);"
+                + "var l=lumOf(cs.backgroundColor);"
+                + "if(l!==null){return {lum:l,own:(e===el)};}"
+                + "e=e.parentElement;}"
+                + "return null;}catch(x){return null}}"
+                + "function inputFix(el){try{"
+                + "if(!isTextField(el))return;"
+                + "var first=!el.classList.contains(IF);"
+                + "if(first){el.classList.add(IF);ifDone++;"
+                + "cnt.ifield=(cnt.ifield||0)+1;}"
+                + "var g=groundLum(el);"
+                + "if(g){var lum=g.own?g.lum:(1-g.lum);"
+                + "var dark=(lum<0.5);"
+                + "if(dark){el.classList.add('__boltD');"
+                + "el.classList.remove('__boltL');}"
+                + "else{el.classList.add('__boltL');"
+                + "el.classList.remove('__boltD');}"
+                // the census counts FIRST decisions only (the pair
+                // re-evaluates on every pass; the counters do not)
+                + "if(first){if(dark)cnt.idark=(cnt.idark||0)+1;"
+                + "else cnt.ilight=(cnt.ilight||0)+1;}}"
+                + "}catch(x){}}"
+                + "function inputPass(){try{"
+                + "if(!document.body)return;"
+                + "var fs=document.body.querySelectorAll('input,textarea,select');"
+                + "for(var j=0;j<fs.length&&j<400;j++)inputFix(fs[j]);"
+                + "}catch(x){}}"
                 // ================= v1.4.23 THE CONTRAST RESCUE =================
                 // (bounded, runs ONCE after the walk): small media that
                 // stayed UN-INVERTED (content-marked, or background-image
@@ -2170,10 +4120,42 @@ public class MediaHook {
                 // alpha-gated mean — cross-origin throws and keeps its
                 // pixels). Candidate cap 240, rescue cap 80, canvas cap 40.
                 + "var rCand=0,rSave=0,rCanvas=0;"
+                // v1.4.37-beta32 (P5) — darkSvgEl rides the stroke-truth
+                // law too: a root that paints nothing but whose CHILD
+                // strokes are dark IS a dark-drawn icon (the old verdict
+                // read none/none -> not dark -> the rescue NEVER fired
+                // for stroke-drawn icons — the dailystar hamburger had
+                // no second chance when the walk's mono leg missed it).
                 + "function darkSvgEl(el){try{var cs=getComputedStyle(el);"
                 + "var f=(cs.fill&&cs.fill!=='none')?lumOf(cs.fill):null;"
                 + "var s=(cs.stroke&&cs.stroke!=='none')?lumOf(cs.stroke):null;"
-                + "return (f!==null&&f<0.2)||(s!==null&&s<0.2);}catch(e){return false}}"
+                // v1.4.37-beta52 (FIX 1) — the child read is now FILLS+
+                // STROKES (childPaintDark): a DARK child fill also answers
+                // dark (a dark-filled icon the walk missed gets rescued
+                // too) and a VIVID child fill answers NOT-dark (a colorful
+                // svg is never rescue-inverted — the beta47 law).
+                // v1.4.37-beta54 — THE RESCUE-DOOR VETO (the hands'
+                //  addition to the brief's wiring list, with evidence:
+                //  darkSvgEl's ROOT-PAINT half answered dark on the root
+                //  fill/stroke alone — no child consult — so a svg the
+                //  walk now preserves through the universal veto would be
+                //  RE-ridden by rescuePass at its sweep; the beta54 probe
+                //  case 1e measured the class RED on the beta53 tree — a
+                //  saturated-dark root (spread>64: the walk gv-preserves)
+                //  with a vivid child got rescue-inverted over it,
+                //  cnt.rescue=1). THE LAW: the rescue's dark verdict
+                //  consults childVividHex too — a vivid child NEVER
+                //  rescue-inverts (the beta47 law at the rescue door); a
+                //  no-vivid-child dark svg still rescues (the beta29
+                //  stroke-drawn icon's second chance unchanged). Bounded:
+                //  the veto only when the root-paint half says dark (32
+                //  getComputedStyle reads).
+                + "if(f===null&&s===null){"
+                + "var cdk=childPaintDark(el);"
+                + "if(cdk!==null)return cdk;}"
+                + "var rdt=(f!==null&&f<0.2)||(s!==null&&s<0.2);"
+                + "if(rdt){var vcr=childVividHex(el);if(vcr)return false;}"
+                + "return rdt;}catch(e){return false}}"
                 + "function darkImgEl(el){"
                 + "if(rCanvas>=40)return false;rCanvas++;"
                 + "try{var cv=document.createElement('canvas');cv.width=8;cv.height=8;"
@@ -2190,7 +4172,7 @@ public class MediaHook {
                 + "var el=cand[j];rCand++;"
                 + "try{"
                 + "if(el.classList&&el.classList.contains(IC))continue;"
-                + "var t=el.tagName;"
+                + "var t=(el.tagName||'').toUpperCase();"
                 + "if(t!=='IMG'&&t!=='SVG')continue;"
                 + "if(!smallOf(el))continue;"
                 + "var dark=(t==='SVG')?darkSvgEl(el):darkImgEl(el);"
@@ -2208,17 +4190,49 @@ public class MediaHook {
                 + "if(!window.__boltDKrun)return;"
                 + "if(!el||!el.classList)return;"
                 + "if(el.classList.contains(IC))return;"
-                + "var t=el.tagName;"
+                + "var t=(el.tagName||'').toUpperCase();"
                 + "if(t!=='IMG'&&t!=='SVG')return;"
                 // v1.4.26: the recount is guarded by the walk's own counted
                 // marker — an element the census already saw at the walk
                 // never counts twice (the double-count corpse the v1.4.23
                 // gate's own mock caught)
                 + "try{if(smallOf(el)&&!el.__boltSc){cnt.small++;el.__boltSc=1;"
-                + "try{if(monoOf(el,getComputedStyle(el)))cnt.mono++;}catch(x){}}}catch(x){}"
+                + "try{window.__boltMB=null;"
+                + "var mv=monoOf(el,getComputedStyle(el));"
+                + "var mb=null;try{mb=window.__boltMB;}catch(x){}"
+                + "if(mv){cnt.mono++;"
+                + "if(mb==='sg')cnt.mg++;"
+                + "else if(mb==='sd')cnt.md++;"
+                + "else if(mb==='px')cnt.mp++;}}catch(x){}}}catch(x){}"
                 + "try{if(ridesFlip(el)){el.classList.add(IC);cnt.ic++;cnt.late++;}}catch(x){}"
+                // v1.4.37-beta44 (FIX B) — THE LOAD-PATH PARITY RECOMPUTE
+                // (the brief's own law: every raster media re-checks its
+                // ancestor counter parity at pin time AND on img load AND
+                // in the late observer AND after lazy-load — the SPA
+                // re-render timing can flip an ancestor counter AFTER the
+                // walk spoke, and the old reEval only re-ran the rides).
+                // The effective parity = ancInv (every counter flavor,
+                // classes AND inline styles) + the own-filter state: an
+                // ODD total under a real counter pins __boltMC (the
+                // restore makes it even — face value); an EVEN total with
+                // a stale MC lifts it. mcload counts the late landings
+                // for the field read-back.
+                + "try{var pv=ancInv(el);"
+                + "if(pv===1&&inCounter(el)&&!el.classList.contains(MC)){"
+                + "el.classList.add(MC);cnt.mc++;cnt.mcload++;}"
+                + "else if(pv!==1&&el.classList.contains(MC)){"
+                + "el.classList.remove(MC);}}catch(x){}"
                 + "}catch(x){}}"
                 + "function rePass(){try{"
+                // v1.4.37-beta49 — THE RE-PASS BUDGET RESET: the walk's
+                // cnt.pix closure never reset before — a walk that
+                // exhausted PIX_MAX left the 1s/3s re-passes sampling
+                // NOTHING (pixMono returned null at the dead budget and
+                // every deferred raster-data unknown stayed preserved
+                // forever — the stranding corpse the brief named). Each
+                // sweep re-arms the sampler (bounded by PIX_MAX itself,
+                // and the pixCache never re-samples an answered src).
+                + "cnt.pix=0;"
                 + "for(var q=0;q<defer.length;q++){reEval(defer[q]);}"
                 + "}catch(x){}}"
                 + "function armDeferred(){try{"
@@ -2232,12 +4246,19 @@ public class MediaHook {
                 + "window.removeEventListener('orientationchange',rz);}catch(x){}},30000);"
                 + "}catch(x){}}"
                 + "function chunk(){try{var t0=Date.now();"
+                // v1.4.37-beta30 (P1) — the dead-hand law chunk half: a
+                // toggle-off mid-walk (16 ms slices with 40 ms breathers)
+                // must stop pinning too — the flag is the walk-s only
+                // authority once the clear runs.
+                + "if(!window.__boltDKrun)return;"
                 + "for(;i<all.length&&n<3500;i++){pinEl(all[i]);"
                 + "if((i&63)===0&&Date.now()-t0>16)break;}}catch(x){}"
                 + "if(i<all.length&&n<3500)setTimeout(chunk,40);"
                 + "else{try{if(document.body)parityEl(document.body,1,null);}catch(x){}"
                 // v1.4.23 — the bounded rescue, then the census publish
                 + "try{rescuePass();}catch(x){}"
+                // v1.4.37-beta20 (P4) — the input island rides right after
+                + "try{inputPass();}catch(x){}"
                 // v1.4.26 — the deferred queue's delayed + resize sweeps
                 + "try{armDeferred();}catch(x){}"
                 + "try{window.__boltDarkCount=cnt;}catch(x){}"
@@ -2245,12 +4266,27 @@ public class MediaHook {
                 // the late-nodes observer (12 s, then rest) — added subtrees
                 // go through BOTH passes
                 + "var mo=new MutationObserver(function(muts){"
+                // v1.4.37-beta30 (P1) — THE DEAD-HAND LAW: the late
+                // observer must never write a pin after the inversion is
+                // PULLED (the field: thedailystar stays partially black
+                // with dark off — added nodes kept collecting inverted
+                // inline pins for up to 12 s after darkClearJs ran, with
+                // no page filter left to cancel them). Every async
+                // continuation of the walk now dies with the flag: the
+                // observer callback AND the chunk loop both check
+                // window.__boltDKrun, and darkClearJs disconnects the
+                // observer outright through the window.__boltDKmo handle.
+                + "if(!window.__boltDKrun)return;"
                 + "for(var m=0;m<muts.length;m++){var ad=muts[m].addedNodes;"
                 + "for(var k=0;k<ad.length;k++){var nd=ad[k];"
                 + "if(!nd||nd.nodeType!==1)continue;"
                 + "try{if(nd.querySelectorAll){var sub=nd.querySelectorAll('*');"
-                + "for(var s2=0;s2<sub.length&&n<4500;s2++)both(sub[s2]);}both(nd);}catch(x){}}}});"
+                + "for(var s2=0;s2<sub.length&&n<4500;s2++)both(sub[s2]);}both(nd);}catch(x){}}"
+                // v1.4.37-beta55 — the late batch feeds the TC builder at once
+                // (a late favicon clone lands with its walk, not 400 ms later).
+                + "try{tcBuild();}catch(x){}}});"
                 + "mo.observe(document.body,{childList:true,subtree:true});"
+                + "window.__boltDKmo=mo;"
                 + "setTimeout(function(){try{mo.disconnect();}catch(x){}},12000);"
                 + "}catch(x){}}"
                 + "}chunk();}catch(e){}})()";
@@ -2276,8 +4312,236 @@ public class MediaHook {
                 + "if(!o)return '';"
                 + "return 'small='+o.small+' ic='+o.ic+' ni='+o.ni"
                 + "+' rescue='+o.rescue+' mono='+(o.mono||0)+' fi='+(o.fi||0)"
-                + "+' late='+(o.late||0)+' keep='+(o.keep||0);"
+                + "+' late='+(o.late||0)+' keep='+(o.keep||0)"
+                + "+' il='+(o.ilight||0)+' id='+(o.idark||0)+' pix='+(o.pix||0)+' svt='+(o.svt||0)+' cvx='+(o.cvx||0)+' clip='+(o.clip||0)+' lg='+(o.lg||0)"
+                // v1.4.37-beta44 (FIX B) — the MC decisions ride the
+                // read-back (mc = the walk's parity pins, mcl = the
+                // load-path recomputes) so the next field log names the
+                // counter restore's own numbers beside the audit's live
+                // DOM count
+                // v1.4.37-beta47 (FIX 1) — the flags-preserve census rides
+                // the readback (flg= the marker preserves, unk= the
+                // unknown preserves) so the next field log decomposes the
+                // small-img preserve decisions the cricinfo round armed.
+                + "+' mc='+(o.mc||0)+' mcl='+(o.mcload||0)"
+                + "+' flg='+(o.flg||0)+' unk='+(o.unk||0)+' dur='+(o.dur||0)"
+                // v1.4.37-beta50 — THE MONO DECOMPOSITION TAILS (the
+                //  autopsy's census half: mg= the inline-svg paint-law mono
+                //  verdicts, md= the svg-data paint-read mono, mp= the
+                //  pixel-truth mono, mi= the named-wrapper rides) so the
+                //  next log decomposes the mono bucket by the door it took.
+                // v1.4.37-beta52 — vr replaces cr (the vivid-ride count —
+                //  rides whose SVG carries a vivid child paint, the
+                //  favicon corpse signature; the next log must read vr=0;
+                //  the cr census retired with the crisp rollback).
+                // v1.4.37-beta55 — THE TRUE-COLOR CENSUS rides the readback:
+                // tcb = clones built (the lossless renders), tcr = retired
+                // (removed/hidden/src-swap), tca = animated-retired (an
+                // original that moved with no scroll between polls — back to
+                // the counter), tcf = failed (no popover support / exception —
+                // the old-WebView class), tccap = over the 24/48 cap, tcs =
+                // syncs. The acceptance: on google tcb>=1 tcf=0 and the
+                // tcpix line (BrowserActivity.logDarkTcpix) reads the declared hex.
+                + "+' mg='+(o.mg||0)+' md='+(o.md||0)+' mp='+(o.mp||0)+' mi='+(o.mi||0)+' vr='+(o.vr||0)"
+                + "+' tcb='+(o.tcb||0)+' tcr='+(o.tcr||0)+' tca='+(o.tca||0)"
+                + "+' tcf='+(o.tcf||0)+' tccap='+(o.tccap||0)+' tcs='+(o.tcs||0);"
                 + "}catch(e){return ''}})()";
+    }
+
+    /** v1.4.37-beta50 — THE MONO AUTOPSY READER: darkSmartJs records the
+     *  first 8 mono rides (window.__boltAU) and the first 8 NEW-door
+     *  preserves (window.__boltAP — the gray-veto gv, the svg-data
+     *  paint-read pr and the beta52 child-paint veto cp) as compact
+     *  tag|scheme|branch|hex entries; this reader returns them beside
+     *  the census line so the next field log names the exact door the
+     *  YouTube favicon took (tag, src-scheme, the monoOf branch, the
+     *  paint hex — the brain's own autopsy ask, the diag-as-truth law).
+     *  v1.4.37-beta52 — THE VIVIDRIDE SEGMENT (the blind-autopsy fix):
+     *  the first 8 VIVID rides ride window.__boltVR (a ride whose SVG
+     *  carries a vivid child paint — the corpse signature the first-8
+     *  ride cap hid under 825 gray glyphs; the ride entry itself now
+     *  records the ACTUAL vivid hex, never the inherited gray) and this
+     *  reader appends them as vividride= so the favicon's door surfaces
+     *  in the next log whatever the gray-ride volume; vr=0 in the census
+     *  plus an EMPTY vividride segment is the round's own acceptance.
+     *  Privacy-safe: scheme CLASSES and hex colors, never raw URLs.
+     *  Empty string when nothing recorded. */
+    /** v1.4.37-beta55 — THE COMPOSITED-PIXEL SAMPLE GEOMETRY (the brain's
+     *  instrument clause: 'a device diag reading the composited color of a
+     *  preserved colorful element vs its declared hex — the loss proof and
+     *  the fix proof'). Returns up to 3 TRUE-COLOR clones whose ORIGINAL is
+     *  fully inside the viewport as 'innerWidth x,y,w,h,declaredHex;...' in
+     *  CSS px (the clone sits exactly over the original's viewport rect; the
+     *  declared hex is the markP vivid hex stashed on the element). The
+     *  BrowserActivity half draws the WebView into a bitmap and reads a 5x5
+     *  grid inside each rect — the composited colour the user actually sees.
+     *  Empty string when no clone is in the viewport (the line then reads
+     *  tcpix=none — honest, never a guess). Privacy-safe: numbers + hex. */
+    public static String darkTcSampleJs() {
+        return "(function(){try{"
+                + "var L=window.__boltTCs||[];var o=[];"
+                + "for(var i=0;i<L.length&&o.length<3;i++){var el=L[i].el;"
+                + "var r=el.getBoundingClientRect();"
+                + "if(r.width<8||r.height<8||r.left<0||r.top<0||r.right>window.innerWidth||r.bottom>window.innerHeight)continue;"
+                + "var hx=el.__boltTChx||'-';"
+                + "o.push(window.innerWidth+','+Math.round(r.left)+','+Math.round(r.top)+','+Math.round(r.width)+','+Math.round(r.height)+','+hx);}"
+                + "return o.join(';');}catch(e){return ''}})()";
+    }
+
+    public static String darkAutopsyJs() {
+        return "(function(){try{"
+                + "var R=window.__boltAU||[],P=window.__boltAP||[],V=window.__boltVR||[];"
+                + "var f=function(a){var o=[];"
+                + "for(var i=0;i<a.length&&i<8;i++)o.push(a[i]);"
+                + "return o.join(' ');};"
+                + "var r=f(R),p=f(P),v=f(V);"
+                + "return (r||p||v)?('ride='+(r||'-')+' preserved='+(p||'-')"
+                + "+((v)?(' vividride='+v):'')):'';"
+                + "}catch(e){return ''}})()";
+    }
+
+    // v1.4.37-beta52 (FIX 3) — THE CRISP ROLLBACK: the beta51
+    //  darkSvgCrispJs reader RETIRES with the whole __boltCR arm (the
+    //  owner dropped the blur ask; the composited-layer memory cost
+    //  bought no crisp gain). No evaluateJavascript rides this method
+    //  after the rollback; check_dark_js drops it from the standing
+    //  syntax-gate list the same round.
+
+
+    /** v1.4.37-beta31 (P8) — THE DARK AUDIT LINE (the vaguer-description
+     *  law: the field reports "dark mode looks wrong on site X" and the
+     *  next session needs the exact applied state, not guesses). One read
+     *  answers the three layers: the SHEET (bolt-darkcss present? the
+     *  fix sheet bolt-darkfix?), the WALK (the __boltDKrun flag + the
+     *  live class census on the DOM), and the doc-start seed marker. A
+     *  "still black with dark off" report now names which layer survived
+     *  (sheet=1 under an OFF state is the residue; sheet=0 walk=1 names
+     *  the class-only leftover shape). (single-quoted JS only — the
+     *  extractor law) */
+    public static String darkAuditJs() {
+        // v1.4.37-beta45 (FIX 2) — the audit grows the RENDERER segment
+        // (r=/stub=): the same stub-aware readback the theme-commit line
+        // carries — the ORIGINAL matchMedia the stub saved
+        // (window.__boltMM) when armed, the live matchMedia otherwise —
+        // so the ONE audit line after a native-dark strip reads
+        // sheet=0 walk=0 r=1 stub=0, the round's whole acceptance proof
+        // (the renderer held its night scheme AND Bolt's paint is gone).
+        return "(function(){try{"
+                + "var q=function(c){try{return document.querySelectorAll('.'+c).length;}catch(e){return 0}};"
+                + "var stub=(typeof window.__boltMM==='function')?1:0;"
+                + "var mm=stub?window.__boltMM:window.matchMedia;"
+                + "var r='?';try{r=(typeof mm==='function')"
+                + "&&mm.call(window,'(prefers-color-scheme: dark)').matches?'1':'0';"
+                + "}catch(e){r='?'}"
+                + "return 'sheet='+(document.getElementById('bolt-darkcss')?1:0)"
+                + "+' fix='+(document.getElementById('bolt-darkfix')?1:0)"
+                + "+' walk='+(window.__boltDKrun?1:0)"
+                + "+' seed='+(window.__boltDkPre?1:0)"
+                + "+' dk='+q('__boltDK')+' ni='+q('__boltNI')+' ic='+q('__boltIC')"
+                + "+' mc='+q('__boltMC')+' sv='+q('__boltSV')"
+                + "+' r='+r+' stub='+stub;"
+                + "}catch(e){return 'err'}})()";
+    }
+
+    /**
+     * v1.4.37-beta34 (P4) — THE LIGHT-MODE RESIDUE AUDIT (the field: "the
+     * dark text on dark background issue is still here in lightmode. It is
+     * probably some rendering or visual issue as the htmls don't carry the
+     * same issue" — the saved HTML is clean, so the residue class is a
+     * PAINT-state corpse). THE PROBE: sweep the first ~500 rendered
+     * elements of the finished LIGHT page and count the ones whose own
+     * text color AND effective background are BOTH dark (luma < 0.35
+     * each) — the unreadable shape the field actually sees. Bounded by
+     * count and by ~20 ms of wall clock; the answer names the count and
+     * the first offender's tag+class so the next field report carries
+     * WHERE the residue paints. '0' = nothing dark-on-dark (the site's
+     * own CSS, nothing Bolt-side).
+     * v1.4.37-beta36 (P2) — THE CAUSE TWIN: the answer now carries the
+     * offender's computed COLOR and the dark BACKGROUND hex too, and the
+     * residue CAUSE discriminator — whether Bolt's own dark machinery is
+     * LIVE in this document (the bolt-darkcss sheet / the __boltDK|NI|IC
+     * pins) — so the caller can tag cause=forcedark (Bolt's inversion
+     * left it) vs cause=site (the site's own CSS paints it). Shape:
+     * n:tag.cls:fgHex:bgHex:sheet (sheet=1 while any dark pin lives).
+     */
+    public static String lightAuditJs() { return lightAuditJs(false); }
+
+    /** v1.4.37-beta37 (P2) — THE LATE/FULL-DOCUMENT TWIN (the brief's ask,
+     * verified against the beta36 live probe): the finish-time probe is
+     * TEMPORALLY BLIND (the residue class paints AFTER the finish — the
+     * beta31 evidence method's own law: a renderer state that leaves no
+     * DOM evidence at commit time) and CAPS at the first 500 DOM elements
+     * in document order (deep page sections after a 500-element header
+     * stack were never audited — thedailystar's article body lives past
+     * the cap). [full]=true walks the WHOLE document (bounded 4000
+     * elements / 60 ms — the cost of honesty on a Helio G70) and appends
+     * the RENDERER'S OWN prefers-color-scheme answer to the same line —
+     * the residue moment is the ONLY moment that readback matters (a
+     * light site answering renderer=1 at the residue names the
+     * night-config leak class in one line). The answer shape grows a
+     * sixth segment: n:tag.cls:fgHex:bgHex:sheet:scheme ('?' when
+     * matchMedia is absent). The coverage rides the tail:
+     * …:scheme:covered/total so a capped walk names itself. */
+    public static String lightAuditJs(boolean full) {
+        int cap = full ? 4000 : 500;
+        long budget = full ? 60L : 20L;
+        return "(function(){try{"
+                + "function lum(r,g,b){return (0.2126*r+0.7152*g+0.0722*b)/255;}"
+                + "function hex(s){try{var m=s&&s.match(/rgba?\\(([^)]+)\\)/);"
+                + "if(!m)return '';var p=m[1].split(',');"
+                + "return '#'+p.slice(0,3).map(function(v){var n=parseInt(v).toString(16);"
+                + "return n.length<2?'0'+n:n;}).join('');}catch(e){return '';}}"
+                + "function darkCol(s){try{var m=s&&s.match(/rgba?\\(([^)]+)\\)/);"
+                + "if(!m)return null;var p=m[1].split(',');"
+                + "var a=p.length>3?parseFloat(p[3]):1;if(a<0.4)return null;"
+                + "return lum(+p[0],+p[1],+p[2])<0.35;}catch(e){return null;}}"
+                + "var es=document.body?document.body.querySelectorAll('*'):[];"
+                + "var n=0,first='',fg='',bgc='',t0=Date.now();"
+                + "var cov=0;"
+                + "for(var i=0;i<es.length&&i<" + cap + "&&Date.now()-t0<" + budget + ";i++){"
+                + "cov++;"
+                + "try{var e=es[i];if(!e.textContent||!e.textContent.trim())continue;"
+                + "var r=e.getBoundingClientRect();if(r.width<2||r.height<2)continue;"
+                + "var cs=getComputedStyle(e);"
+                + "var td=darkCol(cs.color);if(td!==true)continue;"
+                + "var bg=null,el=e;var hops=0;"
+                + "while(el&&el!==document.documentElement&&hops<8){"
+                + "var c2=getComputedStyle(el).backgroundColor;var d2=darkCol(c2);"
+                + "if(d2===true){bg=true;if(!bgc)bgc=hex(c2);break;}"
+                + "if(c2&&c2.indexOf('(0, 0, 0, 0)')<0"
+                + "&&c2.indexOf('rgba(0, 0, 0, 0)')<0&&c2!=='transparent'){break;}"
+                + "el=el.parentElement;hops++;}"
+                + "if(bg){n++;if(!first){first=e.tagName.toLowerCase()"
+                + "+(e.className&&typeof e.className==='string'"
+                + "?'.'+e.className.trim().split(/\\s+/).slice(0,2).join('.'):'');"
+                + "fg=hex(cs.color);}}"
+                + "}catch(x){}}"
+                + "var q=function(c){try{return document.querySelectorAll('.'+c).length;}catch(e){return 0}};"
+                + "var sheet=((document.getElementById('bolt-darkcss')?1:0)"
+                + "+q('__boltDK')+q('__boltNI')+q('__boltIC')+q('__boltMC')+q('__boltSV'))>0?1:0;"
+                // v1.4.37-beta38 (P1) — THE STUB-POISONED READBACK (the
+                // brain's renderer= ask, root-caused against the live
+                // code this round): the old readback called
+                // window.matchMedia — WHICH IS THE STUB whenever
+                // darkSchemeJs armed (the stub answers matches:true for
+                // every prefers-color-scheme query), so renderer=1 could
+                // be the STUB'S OWN FINGERPRINT, not the renderer's
+                // truth. The readback now prefers the ORIGINAL function
+                // the stub saved under window.__boltMM (darkClearJs
+                // restores it; its presence names the armed state) and
+                // the answer carries stub=1|0: renderer=0 stub=1 = the
+                // CSS renderer is LIGHT and the page's JS theme read dark
+                // because BOLT told it to — the torn-page class, named in
+                // one segment instead of masquerading as a night config.
+                + "var stub=(typeof window.__boltMM==='function')?1:0;"
+                + "var mm=stub?window.__boltMM:window.matchMedia;"
+                + "var sch='?';try{sch=(typeof mm==='function')"
+                + "&&mm.call(window,'(prefers-color-scheme: dark)').matches?'1':'0';"
+                + "}catch(e){sch='?'}"
+                + "var tot=es.length;"
+                + "return n>0?n+':'+first.slice(0,40)+':'+fg+':'+bgc+':'+sheet+':'+sch+':'+stub+':'+cov+'/'+tot"
+                + ":'0::::'+sheet+':'+sch+':'+stub+':'+cov+'/'+tot;"
+                + "}catch(e){return '0'}})()";
     }
 
     /** v1.3.92 — THE FULL CLEAR: pulling the inversion (already-dark page,
@@ -2289,12 +4553,32 @@ public class MediaHook {
     public static String darkClearJs() {
         return "(function(){try{"
                 + "var s=document.getElementById('bolt-darkcss');if(s)s.remove();"
+                // v1.4.37-beta31 (P2) — the manual dark-fix sheet rides out
+                // with the dark sheet (a leftover fix filter would paint
+                // inverted patches on the now-light page).
+                + "var fx=document.getElementById('bolt-darkfix');if(fx)fx.remove();"
                 // v1.4.20 — the pseudo-floor sheet rides out with the rest
                 + "var ps=document.getElementById('bolt-psfl');if(ps)ps.remove();"
-                + "var cl=document.querySelectorAll('.__boltNI,.__boltDK,.__boltIC');"
+                // v1.4.37-beta30 (P1) — THE DEAD-HAND KILL: the late-
+                // nodes observer (window.__boltDKmo, set by the walk)
+                // is DISCONNECTED here — a live observer kept writing
+                // fresh inverted pins on every lazily-added node for up
+                // to 12 s AFTER the clear, painting dark borders and
+                // dark text over the now-light page (the thedailystar
+                // partially-black-with-dark-off corpse).
+                + "try{if(window.__boltDKmo){window.__boltDKmo.disconnect();"
+                + "window.__boltDKmo=null;}}catch(e){}"
+                // v1.4.37-beta26 (P2) — .__boltMC rides out with the rest
+                // (the counter-restore class carries an ACTIVE filter; a
+                // leftover paints an inverted photo on the pulled page)
+                + "var cl=document.querySelectorAll('.__boltNI,.__boltDK,.__boltIC,.__boltIF,.__boltMC,.__boltL,.__boltD,.__boltTCH');"
                 + "for(var i=0;i<cl.length;i++){cl[i].classList.remove('__boltNI');"
                 + "cl[i].classList.remove('__boltDK');"
-                + "cl[i].classList.remove('__boltIC');}"
+                + "cl[i].classList.remove('__boltIC');"
+                + "cl[i].classList.remove('__boltIF');"
+                + "cl[i].classList.remove('__boltMC');"
+                + "cl[i].classList.remove('__boltL');"
+                + "cl[i].classList.remove('__boltD');cl[i].classList.remove('__boltTCH');}"
                 // v1.4.19 — THE STROKE-FLOOR RESTORE: the walk's inline
                 // color/border-color writes are sticky, so pulling the
                 // inversion must put the ORIGINAL inline values back (the
@@ -2319,9 +4603,130 @@ public class MediaHook {
                 + "try{el.removeAttribute('data-boltpa');}catch(e){}"
                 + "el.classList.remove('__boltSV');}"
                                 // v1.4.23 — the census object rides out with the run flag
+                + "try{if(window.__boltTCKill){window.__boltTCKill();window.__boltTCKill=null;}}catch(e){}"
+                + "var tch=document.querySelectorAll('.__boltTCH');"
+                + "for(var ti=0;ti<tch.length;ti++){tch[ti].classList.remove('__boltTCH');}"
                 + "try{delete window.__boltDKrun;}catch(e){}"
                 + "try{delete window.__boltDarkCount;}catch(e){}"
+                // v1.4.37-beta47 (FIX 3) — the seed marker rides out with the
+                // run flag (a pulled inversion must never read seed=1)
+                + "try{delete window.__boltDkPre;}catch(e){}"
+                // v1.4.37-beta33 (P3) — THE SCHEME-STUB RESTORE (the
+                // light-mode residue's third home): darkSchemeJs stubbed
+                // window.matchMedia to answer dark; the stub outlived every
+                // OFF toggle (a live document keeps answering dark forever,
+                // and a site with a JS-driven theme re-reading it after the
+                // toggle darkens itself under a light page state). The
+                // clear now swaps the REAL matchMedia back and drops both
+                // markers — the OFF-state page reads its own theme again.
+                + "try{if(window.__boltMM){window.matchMedia=window.__boltMM;"
+                + "try{delete window.__boltMM;}catch(e){}}}catch(e){}"
+                + "try{delete window.__boltScheme;}catch(e){}"
                 + "}catch(e){}})();";
+    }
+
+    /** v1.4.37-beta43 (P3) — THE COSMETIC STRIP (the resolved-dark site's
+     *  half of the clear): everything darkClearJs strips — the sheets
+     *  (darkcss/darkfix/psfl), the dead-hand observer, every __bolt*
+     *  class, the sticky inline restores, the run flag — WITHOUT the
+     *  matchMedia restore and WITHOUT the __boltScheme deletion: the
+     *  page's JS-side scheme answer stays whatever it currently is (the
+     *  renderer's own scheme since beta43's P1; the armed stub as the
+     *  fallback where the theme-flag leg did not land). THE LAW (the
+     *  brief's): the FULL clear — which restores the raw matchMedia —
+     *  runs ONLY when the site resolves LIGHT (the off-clear, the
+     *  toggles' OFF leg); a resolved-dark native site pulls Bolt's own
+     *  paint, never the page's scheme. THE CORPSE the split kills: the
+     *  native-site/late-flip branches ran the full clear on
+     *  github/cricinfo, restored a LIGHT matchMedia under a LIGHT
+     *  renderer, and the site reverted to light seconds after going
+     *  dark. (Identical idempotence: a clean page strips to a no-op.) */
+    public static String darkStripJs() {
+        return "(function(){try{"
+                + "var s=document.getElementById('bolt-darkcss');if(s)s.remove();"
+                + "var fx=document.getElementById('bolt-darkfix');if(fx)fx.remove();"
+                + "var ps=document.getElementById('bolt-psfl');if(ps)ps.remove();"
+                + "try{if(window.__boltDKmo){window.__boltDKmo.disconnect();"
+                + "window.__boltDKmo=null;}}catch(e){}"
+                + "var cl=document.querySelectorAll('.__boltNI,.__boltDK,.__boltIC,.__boltIF,.__boltMC,.__boltL,.__boltD,.__boltTCH');"
+                + "for(var i=0;i<cl.length;i++){cl[i].classList.remove('__boltNI');"
+                + "cl[i].classList.remove('__boltDK');"
+                + "cl[i].classList.remove('__boltIC');"
+                + "cl[i].classList.remove('__boltIF');"
+                + "cl[i].classList.remove('__boltMC');"
+                + "cl[i].classList.remove('__boltL');"
+                + "cl[i].classList.remove('__boltD');cl[i].classList.remove('__boltTCH');}"
+                + "var sv=document.querySelectorAll('.__boltSV');"
+                + "for(var k=0;k<sv.length;k++){var el=sv[k];var o=null;"
+                + "try{o=JSON.parse(el.getAttribute('data-boltsv')||'{}');}catch(e){}"
+                + "try{if(o&&o.c)el.style.color=o.c;else el.style.removeProperty('color');}catch(e){}"
+                + "try{if(o&&o.b)el.style.borderColor=o.b;else el.style.removeProperty('border-color');}catch(e){}"
+                + "try{if(o&&o.s)el.style.stroke=o.s;else el.style.removeProperty('stroke');}catch(e){}"
+                + "try{if(o&&o.f)el.style.fill=o.f;else el.style.removeProperty('fill');}catch(e){}"
+                + "try{if(o&&o.w)el.style.strokeWidth=o.w;else el.style.removeProperty('stroke-width');}catch(e){}"
+                + "try{if(o&&o.W)el.style.borderWidth=o.W;else el.style.removeProperty('border-width');}catch(e){}"
+                + "try{if(o&&o.t)el.style.webkitTextStroke=o.t;else el.style.removeProperty('-webkit-text-stroke');}catch(e){}"
+                + "try{el.removeAttribute('data-boltsv');}catch(e){}"
+                + "try{el.removeAttribute('data-boltpb');}catch(e){}"
+                + "try{el.removeAttribute('data-boltpa');}catch(e){}"
+                + "el.classList.remove('__boltSV');}"
+                + "try{if(window.__boltTCKill){window.__boltTCKill();window.__boltTCKill=null;}}catch(e){}"
+                + "var tch=document.querySelectorAll('.__boltTCH');"
+                + "for(var ti=0;ti<tch.length;ti++){tch[ti].classList.remove('__boltTCH');}"
+                + "try{delete window.__boltDKrun;}catch(e){}"
+                + "try{delete window.__boltDarkCount;}catch(e){}"
+                // v1.4.37-beta47 (FIX 3) — the seed marker rides out with the
+                // run flag (a pulled inversion must never read seed=1)
+                + "try{delete window.__boltDkPre;}catch(e){}"
+                + "}catch(e){}})();";
+    }
+
+    /** v1.4.37-beta48 (FIX 2) — THE FULLSCREEN DOOR's strip half (the
+     *  brain's brief: "strip the root sheet on fs enter, restore on fs
+     *  hide"). The custom-view fullscreen path hands the video surface
+     * to the app (onShowCustomView) and the root html filter rides it —
+     * the standing media counter never reached the top layer (the
+     * 12-18 field log: youtube fullscreen video INVERTED). THE LAW: on
+     * fs enter the page strips EVERY Bolt paint — the sheets AND every
+     * __bolt* class AND the sticky inline writes (the exact
+     * darkStripJs, the native-site discipline: the page's own scheme
+     * untouched) — so whatever surface composites the fullscreen video
+     * carries no inversion at all; the return names whether a dark
+     * sheet was actually present ('1'/'0') so the door only records a
+     * restore for a page it actually stripped. The fs hide restore
+     * ([darkFsRestoreJs]) re-lands the sheet pair. Idempotent on a
+     * clean page (the strip's own law). */
+    public static String darkFsStripJs() {
+        return "(function(){try{var had=document.getElementById('bolt-darkcss')?1:0;"
+                + darkStripJs()
+                + "try{window.__boltFsDk=had;}catch(e){}"
+                + "return ''+had;}catch(e){return '0'}})()";
+    }
+
+    /** v1.4.37-beta48 (FIX 2) — THE FULLSCREEN DOOR's restore half: the
+     *  fs exit re-lands the dark sheet pair (the engine sheet + the
+     *  site's manual fixes) through the SAME idempotent cssInjectOnce
+     *  the commit pass trusts — the walk (darkSmartJs, evaluated by the
+     *  door right after this) re-classes the live DOM the way the
+     *  commit pass would. The live-state guard lives at the DOOR (the
+     *  user who pulled dark OFF inside the fullscreen never gets the
+     *  sheet back). */
+    public static String darkFsRestoreJs(String fixCss) {
+        return "(function(){try{"
+                + cssInjectOnce("bolt-darkcss", darkFallbackCss())
+                + (fixCss == null || fixCss.isEmpty() ? "" :
+                        cssInjectOnce("bolt-darkfix", fixCss))
+                + "return '1';}catch(e){return '0'}})()";
+    }
+
+    /** v1.4.37-beta48 (FIX 1) — THE VIEWPORT-SAMPLE READ-BACK: the
+     *  decision doors append vp=<d..l..x..> to their isDarkNow lines —
+     *  the probe's own sample weights (window.__boltDkVp, set by
+     *  darkIsNowJs at every run) so the field log reads the exact
+     *  numbers behind every native-apply/force-apply/force-hold/
+     *  late-flip verdict. */
+    public static String darkVpReadJs() {
+        return "(function(){try{return window.__boltDkVp||''}catch(e){return ''}})()";
     }
 
     /** v1.3.87 — remove an id'd style element (the already-dark gate must

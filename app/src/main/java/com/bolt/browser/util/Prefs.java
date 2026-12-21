@@ -79,9 +79,44 @@ public class Prefs {
     /** true when the key was ever written (v1.3.35: mode migration check). */
     public boolean has(String k) { return global.has(k); }
 
+    // ---- v1.4.37-beta4 (P3) THE SAME-PROCESS CHANGE LISTENERS ----
+    //
+    // The gesture toggles must APPLY LIVE (the field: "toggling swipe /
+    // PTR / edge requires an APP RESTART to take effect") — the arm
+    // decisions consult the LIVE pref per event, but the STRUCTURAL legs
+    // (the edge overlay's view + its exclusion rects, the pane's pull
+    // distance) need a push the moment a key flips. This registry is
+    // same-process only (the settings screens and the browser share the
+    // Prefs singleton); it is NEVER an activity-recreate channel.
+
+    /** one pref change (the key's NEW value). */
+    public interface OnPrefChange {
+        void onPrefChange(String key, Object value);
+    }
+
+    private final java.util.concurrent.CopyOnWriteArrayList<OnPrefChange>
+            listeners = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    public void addListener(OnPrefChange l) {
+        if (l != null) listeners.add(l);
+    }
+
+    public void removeListener(OnPrefChange l) {
+        if (l != null) listeners.remove(l);
+    }
+
+    private void notifyListeners(String k, Object v) {
+        try {
+            for (OnPrefChange l : listeners) {
+                try { l.onPrefChange(k, v); } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {}
+    }
+
     public void set(String k, Object v) {
         try {
             synchronized (WRITE_LOCK) { global.put(k, v); }
+            notifyListeners(k, v);
             scheduleWrite();
         } catch (Throwable ignored) {}
     }
@@ -122,6 +157,38 @@ public class Prefs {
                             || k.startsWith("qrRotOffset."))) {
                         dead.add(k);
                     }
+                }
+                for (String k : dead) global.remove(k);
+            }
+            if (!dead.isEmpty()) scheduleWrite();
+        } catch (Throwable ignored) {}
+    }
+
+    /**
+     * v1.4.37 — THE DATED QR-MEASURED-ROTATION MIGRATION (2026-12-01, run
+     * once per QrScanActivity open): the persisted MEASURED rotation
+     * corrections are DEAD. The qrMeasRot.&lt;model&gt;.&lt;sensor&gt; keys (the
+     * v1.4.36 marker leg's per-device quarter-turn, written once per
+     * (model, sensor)) rode a measurement leg that NEVER MEASURED on the
+     * field device — the stripe-pattern capture dies on this HAL's
+     * compositor (the "qr calib arm ... attempt=1" then "qr calib timeout"
+     * diag, never an attempt=2) — and a correction that exists only
+     * sometimes cannot steer the scene. The v1.4.37 scanner rides CameraX
+     * (Preview owns the transform; ImageAnalysis supplies truthful
+     * rotationDegrees per frame) and carries NO persisted correction at
+     * all: held vertical is upright with zero taps by construction. Every
+     * matching key is DELETED here; no code path reads or writes them
+     * after this date. (A scan open re-runs the migration — keys absent
+     * after the first pass make it a no-op.)
+     */
+    public void migrateQrRotV1437() {
+        try {
+            java.util.List<String> dead = new java.util.ArrayList<>();
+            synchronized (WRITE_LOCK) {
+                java.util.Iterator<String> it = global.keys();
+                while (it.hasNext()) {
+                    String k = it.next();
+                    if (k != null && k.startsWith("qrMeasRot.")) dead.add(k);
                 }
                 for (String k : dead) global.remove(k);
             }
@@ -205,8 +272,16 @@ public class Prefs {
      * v1.3.35: every skin has BOTH lightness variants — the "theme" pref is
      * now the GLOBAL mode (0 light / 1 dark / 2 follow-system) for all skins,
      * not just Classic. Migration: Origins was light-only before v1.3.35, so
-     * an Origins user without an explicit mode pin keeps LIGHT. */
-    public int skin() { return i("skin", 0); }
+     * an Origins user without an explicit mode pin keeps LIGHT.
+     * v1.4.37-beta6 (WIP 6 P1) — THE MAKEOVER DEFAULT: 5 = Voltage
+     * ("Obsidian Voltage" / "Daylight Paper", the Neon overhaul). The
+     * DEFAULT flips 0 -> 5 so every user who never explicitly chose a skin
+     * gets the redesigned UI; an explicit choice (the Appearance row, or a
+     * restored backup that carried "skin") is untouched and keeps its look.
+     * Users who prefer the old default can pick Classic — one tap, no
+     * migration, fully reversible (the skin is a pure pref, never a layout
+     * channel: skinGen recreates once on the switch, homeGen never fires). */
+    public int skin() { return i("skin", 5); }
     public boolean isDark() {
         // one-time migration: pre-v1.3.35 Origins (light-only) users
         if (skin() == 3 && !has("theme")) set("theme", 0);
@@ -218,7 +293,24 @@ public class Prefs {
         return t == 1;
     }
     private int cResNight = -1;
-    public void setUiMode(int ui) { cResNight = ui; }
+    /** v1.4.37-beta45 (FIX 1) — THE NIGHT-BIT LAW (the follow-system
+     *  corpse's root, confirmed on the live tree): setUiMode used to
+     *  store the RAW masked value (uiMode & UI_MODE_NIGHT_MASK = 0x20
+     *  night / 0x10 day), so isDark()'s follow-system read (nm == 1)
+     *  could NEVER be true — "Follow system" resolved LIGHT for every
+     *  system state on every device (the field report: the appearance
+     *  setting does not follow the system theme). THE FIX: the setter
+     *  NORMALIZES at the boundary — the raw night mask (0x20), the raw
+     *  day mask (0x10) and an already-normalized 1/0 all land as 0/1 —
+     *  so the isDark() comparison finally reads what the caller meant.
+     *  The refresh legs (the live flip) ride BrowserActivity: the bit
+     *  re-reads at onResume AND onConfigurationChanged, so a system
+     *  dark/light flip applies without a restart. */
+    public void setUiMode(int ui) {
+        cResNight = (ui == 1
+                || ui == android.content.res.Configuration.UI_MODE_NIGHT_YES)
+                ? 1 : 0;
+    }
     private int cResNight() { return cResNight; }
 
     /** v1.3.35 accent modes: -1 = Auto (each skin's signature accent), -2 =
@@ -231,6 +323,7 @@ public class Prefs {
     // ---- interaction prefs ----
     /** pull-to-refresh on the page (nested-scroll overscroll at top). */
     public boolean pullToRefresh() { return b("pullToRefresh", true); }
+
     /** v1.3.36 — the address bar docked at the BOTTOM (Opera-style). Off by
      *  default (the v1.3.35 look). Toggling bumps Fx.skinGen so the browser
      *  recreates with the re-laid-out chrome. */
@@ -248,6 +341,12 @@ public class Prefs {
      * BrowserActivity.QA_* for the codes. */
     public String lpAction(String key, String def) { return s("lp_" + key, def); }
 
+    /** v1.4.37-beta8 (P3) — THE GLOBAL ANIMATION-SPEED TIER: 0 Off (all
+     *  motion snaps), 1 Fast (0.65x), 2 Normal (1.0x — the longer, more
+     *  perceivable baseline), 3 Slow (1.5x). util/Motion owns the scaling. */
+    public int animSpeed() { return i("animSpeed", 2); }
+    public void setAnimSpeed(int v) { set("animSpeed", v); }
+
     /** v1.3.37 — custom photo background on the start page. The image lives
      *  at filesDir/wallpaper.jpg (written by the picker); normal profile
      *  only — incognito keeps its neutral look by design. */
@@ -262,13 +361,124 @@ public class Prefs {
     public void setAdblock(boolean v) { set("adblock", v); }
     public boolean popupBlock() { return b("popupBlock", true); }
     public boolean blockAdult() { return b("blockAdult", false); }
-    public boolean bgPlay() { return b("bgPlay", true); }
+    /** v1.4.37-beta4 (P5) — THE GLOBAL DEFAULT IS OFF (the maintainer's
+     *  decision: background playback is OFF for ALL sites; the per-site
+     *  whitelist is the only ON — siteBgAllowed). The old global true
+     *  retires through the dated bgPlayMigration (one neutral toast). */
+    public boolean bgPlay() { return b("bgPlay", false); }
+
+    /** v1.4.37-beta4 (P5) — the per-site background-playback whitelist
+     *  (the ONLY on-switch; exact-host-first since v1.4.36). The
+     *  maintainer manages it in Site settings + the media settings row. */
+    public boolean siteBgAllowed(String host) {
+        return host != null && !host.isEmpty()
+                && siteBool(host, "bgPlay", false);
+    }
+
+    /** v1.4.37-beta4 (P5) — THE DATED BG-PLAY MIGRATION (2026-12-02):
+     *  the old global bgPlay=true shape retires — the per-site whitelist
+     *  starts EMPTY (background playback off everywhere until the
+     *  maintainer whitelists sites himself). One neutral toast, once per
+     *  install, existing installs only (a fresh install never had the
+     *  global ON). */
+    public void bgPlayMigrationV1437b4(android.content.Context c) {
+        try {
+            if (b("bgPlayMigrationV1437b4", false)) return;
+            set("bgPlayMigrationV1437b4", true);
+            // the global key retires (the whitelist governs now)
+            if (has("bgPlay")) remove("bgPlay");
+            // an EXISTING install hears about the change once; a fresh
+            // install never knew the old default
+            boolean existing = has("boNagAt")
+                    || new java.io.File(c.getFilesDir(), "tabs.json").length() > 1024;
+            if (existing) {
+                android.widget.Toast.makeText(c,
+                        "Background playback now defaults to off — turn it on per site in Site settings.",
+                        android.widget.Toast.LENGTH_LONG).show();
+            }
+        } catch (Throwable ignored) {}
+    }
     public boolean mediaNotif() { return b("mediaNotif", true); }
-    /** v1.3.94 — FOLLOW-THE-SKIN DEFAULT (the field spec: "if the browser
-     * is in dark mode, all sites will open by default in dark mode").
-     * Unset = the skin's own mode; an explicit toggle (Settings or the
-     * per-site chip) still wins over the default. */
-    public boolean webDark() { return has("webDark") ? b("webDark", isDark()) : isDark(); }
+    /** v1.3.94 — the per-site dark override key (an explicit per-host
+     *  choice; the global default lives in webDark()).
+     *  v1.4.37-beta36 (P2) — THE WEB-THEME DECOUPLE (the field: "bolt in
+     *  light mode has fine dark and light mode in webpage. But bolt in
+     *  dark mode has the dark text on dark background issue in webpage
+     *  light mode" — the browser's OWN skin decides the web content's
+     *  theme). THE CORPSE: webDark() followed the skin (unset ==
+     *  isDark()) — bolt-dark forced the night-config + the dark engine
+     *  onto EVERY natively-light page (the TDS dark-on-dark residue:
+     *  scheme renderer=1 on a light page). THE LAW: the web content's
+     *  theme is INDEPENDENT of the UI skin — unset reads LIGHT for every
+     *  site; dark web content comes from the EXPLICIT global web-dark
+     *  toggle (Appearance) or the per-site "dark" override, never from
+     *  the skin. The master-switch reset (resetWebDarkOverride) keeps
+     *  its own law: a mode flip clears a forgotten explicit pin so the
+     *  decoupled default owns the content again. */
+    public boolean webDark() { return has("webDark") ? b("webDark", false) : false; }
+
+    /** v1.4.37-beta39 (P1) — THE EXPLICIT-CHOICE MARKER: every EXPLICIT
+     *  web-dark toggle (the Appearance "Darken websites" switch, the quick
+     *  panel's webdark tile) stamps webDarkPinned from now on, so a
+     *  future migration can tell a user's OWN pin from the pre-marker
+     *  era's residue. The UI-skin toggle NEVER writes webDark (verified
+     *  live this round: the mode chips + the quick theme picker only
+     *  REMOVE the key through resetWebDarkOverride — the never-write law
+     *  pins in the gate). */
+    public void pinWebDarkChoice() {
+        try { set("webDarkPinned", true); } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta39 (P1) — THE STALE-PIN MIGRATION (the field's device
+     *  evidence: want=night + renderer=1 stub=0 on light sites = a
+     *  webDark=true the user says they never chose — a pin from the
+     *  pre-beta27/pre-marker era riding forever because the
+     *  master-switch reset only fires on a mode flip, and the user never
+     *  flips). THE LAW (dated, one-time per device): a webDark=true with
+     *  NO webDarkPinned marker predates the marker law — the pre-marker
+     *  era's toggles wrote the key without a stamp, and the honest read
+     *  of the field's own report is that the pin is STALE; it clears
+     *  (logged: theme migrate webDark cleared), the marker-of-migration
+     *  webDarkMigrated prevents any re-run, and every FUTURE explicit
+     *  toggle writes webDarkPinned so it is never touched again. A user
+     *  who genuinely wanted dark-web re-toggles it once (the
+     *  master-switch precedent's own price class). Returns true when it
+     *  cleared something (the caller sweeps the live tabs). */
+    public boolean migrateStaleWebDark() {
+        try {
+            if (has("webDarkMigrated")) return false;
+            set("webDarkMigrated", true);
+            if (has("webDark") && b("webDark", false) && !has("webDarkPinned")) {
+                remove("webDark");
+                writeNow();
+                return true;
+            }
+            return false;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+    /** v1.4.37-beta27 (P2) — THE MASTER-SWITCH RESET (the field corpse:
+     *  "the dark mode to light mode switch don't properly take place
+     *  even after I restart bolt"). THE CORPSE: webDark() honors an
+     *  EXPLICIT webDark key over the skin forever (the v1.3.94 law),
+     *  and every quick tile / Appearance toggle WRITES that explicit key
+     *  — so a user who ever touched the web-dark toggle could flip the
+     *  global mode light and the web stayed dark across restarts with
+     *  no path back short of re-toggling webDark itself. THE LAW: the
+     *  global mode switch is the MASTER — flipping it (Appearance
+     *  light/dark/system chips, the quick theme picker) REMOVES the
+     *  explicit override so webDark() follows the skin again; a user
+     *  who wants dark-web-under-light-skin re-toggles it after the
+     *  flip (their choice, re-pinned, surviving until the next mode
+     *  flip). Per-site "dark" overrides keep their own manager and
+     *  survive (they are named per-host choices with a UI, not a
+     *  forgotten global pin). */
+    public void resetWebDarkOverride() {
+        try {
+            if (has("webDark")) { remove("webDark"); writeNow(); }
+        } catch (Throwable ignored) {}
+    }
     public boolean dnt() { return b("dnt", false); }
     public boolean restoreTabs() { return b("restoreTabs", true); }
 
@@ -418,10 +628,87 @@ public class Prefs {
     public boolean clearExit(String what) { return b("exit_" + what, false); }
 
     // filter lists
-    public boolean listEnabled(String key) { return b("list_" + key, true); }
+    /** v1.4.37-beta23 (P2) — THE ESSENTIAL-DEFAULTS LAW: the 1-arg
+     *  default (a pref NEVER explicitly toggled) is ON for the WHOLE
+     *  seven-list set — easylist, easyprivacy, peterlowe (the essential
+     *  trio) plus the four DNS-grade legs agmobile, agurltrack, agcookie,
+     *  hzpro. v1.4.37-beta24 (P1) — THE STRONG-DEFAULTS LAW: beta23's
+     *  essential-defaults round (the trio only) left the on-page
+     *  protection at the honest-but-weak floor, and the maintainer's
+     *  round verdict re-prioritized: "primary focus making the adblock
+     *  as strong as ublock" — with the TUNNEL BLOCK turning host-root
+     *  refusals into real connection failures, the DNS-grade legs are
+     *  the layer that carries the score (JVM-measured pure-host
+     *  coverage of the superadblocktest 482-host probe set: the trio
+     *  73 percent, all seven 94 percent). A user who EXPLICITLY toggled
+     *  a list keeps their stored choice — setListEnabled writes the
+     *  pref and the stored value always beats the default. The per-site
+     *  noAds switch and the Filter Lists screen stay the escape hatches
+     *  for any site the strong set over-blocks. */
+    public boolean listEnabled(String key) {
+        return b("list_" + key, true);
+    }
     public void setListEnabled(String key, boolean v) { set("list_" + key, v); }
+    /** v1.4.37-beta23 (P2) — true when the user EXPLICITLY wrote this
+     *  list's toggle — the one-time prune pass only reclaims lists whose
+     *  pref is UNSET (never a user choice; the beta22 first-run fetch
+     *  never wrote a list_ pref, only listTs_). */
+    public boolean listExplicitly(String key) { return has("list_" + key); }
+    /** v1.4.37-beta18 (P5) — the DOWNLOAD-ONLY built-in slots (Peter
+     *  Lowe's + the uBO quick fixes) read DEFAULT OFF (the two bundled
+     *  lists keep their default-on; the new two are opt-in downloads
+     *  — the Brave model: a catalog, not a payload). */
+    public boolean listEnabled(String key, boolean def) { return b("list_" + key, def); }
+    /** v1.4.37-beta24 (P3) — THE KEYBOARD-BAR LAW (the maintainer's ask:
+     *  "when typing and the virtual keyboard opens, currently the bottom
+     *  toolbar fits above the keyboard. I think it would be better default
+     *  to hide it when keyboard opens as it allows more content on screen.
+     *  Give an option in settings to toggle it either way"). Default ON =
+     *  the bar hides (more content); a user who wants the old docked
+     *  toolbar flips the Appearance row. */
+    public boolean kbHideBar() { return b("kbHideBar", true); }
+    public void setKbHideBar(boolean v) { set("kbHideBar", v); }
+
+    /**
+     * v1.4.37-beta26 (P4) — THE VOICE-ENGINE CHOOSER (the maintainer's
+     * ask: "allow to change/choose audio input type, like the bolt's
+     * built-in one or google or their phone's built in one"). The
+     * values:
+     *   "" / "auto"   — THE LADDER (default): the phone's offline
+     *                   engine first, Bolt's on-device moonshine behind
+     *                   it (the beta22 law, unchanged);
+     *   "bolt"        — Bolt's own on-device moonshine engine ONLY;
+     *   "google"      — Google's recognition service inside Bolt's own
+     *                   listening card (the quicksearchbox component,
+     *                   falling to the plain service where the Google
+     *                   app is absent);
+     *   "phone"       — the phone's own SpeechRecognizer service,
+     *                   online or offline as the OEM shipped it.
+     */
+    public String voiceEngine() { return s("voiceEngine", "auto"); }
+    public void setVoiceEngine(String v) { set("voiceEngine", v); }
     public JSONArray customLists() { return customLists; }
     public void saveCustomLists() { set("customLists", customLists); }
+
+    // ---- v1.4.37-beta18 (P2) THE SETTINGS-FONT FAMILY ----
+    // THE HALF-POINT LAW (the maintainer's ask: "maybe the font in deep
+    // settings could benefit from half point font size increase" + "make
+    // an option in appearance to adjust fonts for site and browser
+    // settings separately"): BOTH settings surfaces render +0.5sp over
+    // the old 15/13sp row anatomy BY DEFAULT and each gets its OWN
+    // offset the user can tune from Appearance — one for the BROWSER
+    // settings (the deep tree + its sub-screens' rows), one for the SITE
+    // settings (the per-site sheet's rows). Stored in TENTHS of an sp
+    // offset from the OLD 15sp base (5 = the +0.5 default; the picker
+    // offers -10 / 0 / 5 / 15 / 25 = 14 / 15 / 15.5 / 16.5 / 17.5sp).
+    /** the browser-settings row font offset from the old 15sp base, in
+     *  tenths of an sp (default 5 = the half-point bump). */
+    public int fontBoostBrowser() { return i("fontBoostBrowser", 5); }
+    public void setFontBoostBrowser(int v) { set("fontBoostBrowser", v); }
+    /** the site-settings sheet row font offset from the old 15sp base,
+     *  in tenths of an sp (default 5 = the half-point bump). */
+    public int fontBoostSite() { return i("fontBoostSite", 5); }
+    public void setFontBoostSite(int v) { set("fontBoostSite", v); }
 
     // ---- per-site prefs ----
     private JSONObject site(String domain, boolean create) {
@@ -466,6 +753,26 @@ public class Prefs {
             if (base != null && !base.isEmpty() && !base.equals(domain)) {
                 o = site(base, false);
                 if (o.has(key)) return o.optInt(key, def);
+            }
+        }
+        return def;
+    }
+
+    /**
+     * v1.4.37-beta20 (P6) — SITE BOOST'S string read (the QoL pick: "site
+     * boost"): a per-site string under the exact-host-first law (a boost
+     * stored on the exact host wins; a base entry covers the family). The
+     * CSS/JS payloads a boost edits are strings, and their length feeds
+     * the payload cache keys.
+     */
+    public String siteStr(String domain, String key, String def) {
+        if (domain != null && !domain.isEmpty()) {
+            JSONObject o = site(domain, false);
+            if (o.has(key)) return o.optString(key, def);
+            String base = Fx.baseDomain(domain);
+            if (base != null && !base.isEmpty() && !base.equals(domain)) {
+                o = site(base, false);
+                if (o.has(key)) return o.optString(key, def);
             }
         }
         return def;
@@ -780,6 +1087,20 @@ public class Prefs {
             }
         }
         scheduleWrite(); // v1.3.79 groups
+    }
+
+    /** v1.4.37-beta18 (P3) — THE GROUP-RESIDUE SWEEP's write half: delete
+     *  a folder outright (the tab-close paths call this when a sweep
+     *  empties a group that HAD members — a deliberately-created empty
+     *  folder is never touched by the callers). */
+    public void deleteGroup(long id) {
+        for (int i = groups.length() - 1; i >= 0; i--) {
+            if (groups.optJSONObject(i) != null
+                    && groups.optJSONObject(i).optLong("id") == id) {
+                groups.remove(i);
+            }
+        }
+        scheduleWrite();
     }
 
     public void setGroupColor(long id, int c) {
@@ -1267,7 +1588,24 @@ public class Prefs {
         saveSpeeddial();
     }
 
-    public void saveSpeeddial() { scheduleWrite(); } // v1.3.79
+    public void saveSpeeddial() {
+        // v1.4.37-beta31 (P6) — THE SPEEDDIAL GENERATION: every speeddial
+        // write bumps a counter the home arrival reads — the cached
+        // homeView only ever rebuilt on Fx.homeGen (favicons, wallpaper,
+        // skin), so a shortcut added from a PAGE (the normal case: menu →
+        // Add shortcut) landed in the JSON while the LIVE grid kept the
+        // old tiles (the field: "adding shortcuts to bolt home does not
+        // add it anywhere"). The home rebuilds on arrival when the
+        // generation moved; the counter is in-memory only (the rebuild is
+        // a view concern, the JSON ride the coalesced writer as before).
+        try { sdGen++; } catch (Throwable ignored) {}
+        scheduleWrite();
+    } // v1.3.79
+
+    /** v1.4.37-beta31 (P6) — the generation counter (bumped by every
+     *  speeddial write; the home arrival compares it). */
+    private int sdGen = 0;
+    public int speeddialGen() { return sdGen; }
 
     /** v1.3.91 — UNDO INSERT: put a captured entry back at a given index
      *  (the delete-undo snackbar's restore path; clamped to the list). */

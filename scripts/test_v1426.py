@@ -98,8 +98,8 @@ need("var ICON_RE=/(^|[^a-z])(icon|menu|hamburger|burger|nav|toggle|chevron|arro
 # the ridesFlip rect laws
 need("if(m>64)return false;" in mh_raw,
      "ridesFlip: a laid-out BIG (>64 px) element is content, period")
-need("if(named)return true;" in mh_raw
-     and "return named&&!photoCtx(el);" in mh_raw,
+need("if(mn===true)return true;" in mh_raw
+     and "return named&&!photoCtx(el);" in mh_raw,  # v1.4.37-beta27 re-point (2026-12-13): the tri-state law — KNOWN mono rides (the named-wraper law folded into it: a mono named element rides), the 0-rect tail unchanged
      "ridesFlip: the named-wraper signal decides (0-rect rides too — decode-timing independent)")
 # the deferred re-evaluation queue
 need("defer.push(el);" in mh_raw
@@ -118,9 +118,9 @@ need("cnt.ic++;cnt.late++;" in mh_raw,
 # monoOf: data:URI = icon asset; intrinsic once naturalWidth known
 need("su.indexOf('data:')===0" in mh_raw,
      "monoOf: a data:URI img is an icon asset (the portal-fixture hamburger is inline base64)")
-need("if(el.complete&&el.naturalWidth>0" in mh_raw
-     and "&&el.naturalWidth<=128&&el.naturalHeight<=128)return true;" in mh_raw,
-     "monoOf: tiny intrinsic size once naturalWidth is KNOWN")
+need("if(pm!==null)return pm;" in mh_raw  # v1.4.37-beta47 re-point (2026-12-18): the intrinsic-size mono proxy is RETIRED (the cricinfo flags corpse — a tainted flag is intrinsically tiny and the proxy inverted it); the pixel truth decides first, the tainted unknown PRESERVES (the tri-state survives — ridesFlip owns the named-wrapper ride and the preserve)
+     and "return null;}}catch(x){}" in mh_raw,
+     "monoOf: the pixel truth decides, the unknown stays tri-state (null)")
 
 print()
 print("B — fix 1c: THE CONTRAST-AWARE PRESERVE + TARGET (the 153 corpse)")
@@ -143,8 +143,19 @@ need("!iconFont(cs)&&targetOf(myGl)===null" in mh_raw
 need("function parityEl(el,inv,gl){" in mh_raw
      and "if(bl2!==null)myGl=(inv===1)?(1-bl2):bl2;" in mh_raw,
      "the walk threads the rendered ground luminance (gl) for the clamp")
-need("var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0};" in mh_raw
-     and "' late='+(o.late||0)+' keep='+(o.keep||0);" in mh_raw,
+  # v1.4.37-beta30 re-point (2026-12-13): the census grew the lg field (the LOGO RIDE round's read-back)
+need("var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,pix:0,svt:0,cvx:0,clip:0,lg:0,mc:0,mcload:0,flg:0,unk:0,dur:0,mg:0,md:0,mp:0,mi:0,vr:0,tcb:0,tcr:0,tca:0,tcf:0,tccap:0,tcs:0};" in mh_raw # v1.4.37-beta44 re-point (2026-12-16): +mc/mcload (the inline-counter parity round's census — the walk's MC pins and the load-path recomputes)  # v1.4.37-beta47 re-point (2026-12-18): +flg/unk (the flags-preserve round's census — the marker preserves and the unknown preserves) # v1.4.37-beta50 re-point (2026-12-18): +mg/md/mp/mi (the mono census decomposition — the autopsy's census half)  # v1.4.37-beta52 re-point (2026-12-19): cr:0 retired (the crisp arm rolled back — the owner dropped blur) +vr:0 (the vivid-ride census — the beta52 child-paint round)
+     and "' keep='+(o.keep||0)" in mh_raw
+     # v1.4.37-beta30 re-point (2026-12-13): the reader grew the lg tail (the LOGO RIDE round's read-back)
+     and "+' il='+(o.ilight||0)+' id='+(o.idark||0)+' pix='+(o.pix||0)+' svt='+(o.svt||0)+' cvx='+(o.cvx||0)+' clip='+(o.clip||0)+' lg='+(o.lg||0)"
+     and "+' mc='+(o.mc||0)+' mcl='+(o.mcload||0)" in mh_raw  # v1.4.37-beta47 re-point (2026-12-18): the mcl tail no longer ends the reader (the flg/unk tails follow — the flags-preserve round's read-back)
+     and "+' flg='+(o.flg||0)+' unk='+(o.unk||0)+' dur='+(o.dur||0)" in mh_raw
+     and "+' mg='+(o.mg||0)+' md='+(o.md||0)+' mp='+(o.mp||0)+' mi='+(o.mi||0)+' vr='+(o.vr||0)" in mh_raw, # v1.4.37-beta44 re-point (2026-12-16): +mc/mcl tails (the inline-counter parity round's census read-back)  # v1.4.37-beta29 re-point (2026-12-13): the reader grew the text-truth tails (svt/cvx/clip — the svg-text/canvas/clip rides' read-backs) # v1.4.37-beta50 re-point (2026-12-18): +mg/md/mp/mi tails (the mono census decomposition rides the readback) # v1.4.37-beta50 re-point fix (2026-12-18): the pin text never sits contiguous in RAW source when it spans Java string literals — re-cut to single-line substrings  # v1.4.37-beta52 re-point (2026-12-19): the cr tail retired with the crisp rollback; vr (the vivid-ride census) rides instead
+     # v1.4.37-beta24 re-point (2026-12-12): the census reader grew the
+     # smart-island pair counts (il= light-ground fields, id= dark-ground
+     # fields) after 'keep='; the late/keep read-back fields stay.
+     # v1.4.37-beta27 re-point (2026-12-13): +pix tail (the pixel-sampled
+     # count — the logo/avatar round's read-back).
      "the census carries the late + keep read-back fields")
 
 # the PURE arithmetic tables (transcribed)
@@ -315,16 +326,20 @@ need('s.contains("~") || s.contains("^")' in ar_raw,
 
 print()
 print("E — fix 4: THE QR CAMERA (buffer pin + transform) + the stylized passes")
-need("private int bufW = 640, bufH = 480;" in qr_raw
-     and "bufW = previewSize != null ? previewSize.getWidth() : 640;" in qr_raw
-     and "st.setDefaultBufferSize(bufW, bufH);" in qr_raw,
-     "the buffer pin tracks the ACTUAL dims (placeholder 640x480 until the camera opens)")
-need("reapplyTransform();" in qr_raw
-     and "runOnUiThread(() -> {" in qr_raw,
-     "the transform is RE-APPLIED after the re-pin (buffer-size changes never fire the size callback)")
-need("float bw = bufW;" in qr_raw and "if (viewW == 0 || viewH == 0) return;" in qr_raw
-     and "if (previewSize == null || viewW == 0" not in qr_raw,
-     "the transform computes against the ACTUAL buffer dims (the null-guard corpse is gone)")
+# v1.4.37 re-point (2026-12-01): THE PROVEN ENGINE — the scanner rides
+# androidx.camera (CameraX) now; the hand-rolled Camera2 transform stack
+# this gate pinned is RETIRED from the live path (the dated notes ride the
+# source: QrScanActivity + QrPreviewGeom). The pins below assert the
+# retirement + the CameraX wiring — same honesty, new reality.
+need("pinBuffer" not in qr_raw and "setDefaultBufferSize" not in qr_raw,
+     "the buffer pin is RETIRED — CameraX owns the buffer (no\n     setDefaultBufferSize/pinBuffer anywhere; PreviewView binds the\n     SurfaceProvider; v1.4.37 re-point 2026-12-01)")
+
+need("applyPreviewTransform" not in qr_raw and "reapplyTransform" not in qr_raw,
+     "the re-apply ladder is RETIRED — the transform is CameraX's job\n     (re-derived on every configuration change by the engine; v1.4.37\n     re-point 2026-12-01)")
+
+need("bufW = previewSize" not in qr_raw and "previewSize" not in qr_raw,
+     "the buffer-dims bookkeeping is RETIRED (bufW/bufH/previewSize gone\n     with the hand transform; v1.4.37 re-point 2026-12-01)")
+
 need("static byte[] stretchLuma(byte[] y, int width, int height)" in qc_raw
      and "static byte[] halfLuma(byte[] y, int width, int height)" in qc_raw,
      "QrCore: the stretch + half-scale stylized passes (pure, probe-pinned)")
@@ -420,6 +435,17 @@ os.makedirs(WORK, exist_ok=True)
 JAVAC = shutil.which("javac")
 JAVA = shutil.which("java")
 
+if not (JAVAC and JAVA and cm_core and cm_tables and cm_strike and cm_ins
+        and cm_task and cm_foot):
+    # v1.4.37-beta55 (2026-12-20): the JDK lives at the grafted jdk21 (the
+    # setup_toolchain home) — the lookup falls back to it when PATH lacks
+    # javac (the recycled-sandbox class; the jars resolve at the first
+    # compile — the compile leg always precedes this gate in release.sh's
+    # smoke phase order only when a build ran; the honest SKIPPED (fail)
+    # stays for a truly missing jar).
+    JDK_BIN = "/home/z/jdk21/usr/lib/jvm/java-21-openjdk-amd64/bin/"
+    if os.path.exists(JDK_BIN + "javac"):
+        JAVAC = JDK_BIN + "javac"; JAVA = JDK_BIN + "java"
 if not (JAVAC and JAVA and cm_core and cm_tables and cm_strike and cm_ins
         and cm_task and cm_foot):
     print("  ... jars/javac missing — compile probe SKIPPED (fail)")
@@ -585,6 +611,10 @@ if not (JAVAC and JAVA and zxing):
     need(False, "the zxing jar is reachable from the build cache")
 else:
     shutil.copy(QC, os.path.join(WORK, "QrCore.java"))
+    # v1.4.37-beta4 re-point (2026-12-02): QrCore's live miss-plan
+    # references the PURE MissPlanBudget (P8) — it rides the compile.
+    shutil.copy(os.path.join(ROOT, "app/src/main/java/com/bolt/browser/util/MissPlanBudget.java"),
+                os.path.join(WORK, "MissPlanBudget.java"))  # MPQC
     probe2 = r'''
 import com.bolt.browser.util.QrCore;
 
@@ -641,6 +671,7 @@ public class ProbeQr1426 {
         f.write(probe2)
     r = subprocess.run([JAVAC, "-cp", zxing, "-d", WORK,
                         os.path.join(WORK, "QrCore.java"),
+                        os.path.join(WORK, "MissPlanBudget.java"),
                         os.path.join(WORK, "ProbeQr1426.java")],
                        capture_output=True, text=True)
     if r.returncode != 0:
@@ -693,8 +724,17 @@ function gcs(e) {
     borderLeftWidth: '0px', borderRightWidth: '0px', borderTopColor: 'rgb(0, 0, 0)' };
   return Object.assign(base, e._cs || {});
 }
+// v1.4.37-beta49 re-point (2026-12-18): THE CANVAS MOCK (the
+// parity_probe_beta44 pattern) — the raster-data split samples decoded
+// data: images through pixMono; the fixture's raster data: icons carry
+// their pixel truth now (a MONO sample rides — the beta48 shortcut's
+// ride flows through the PIXELS, the beta47 precedent applied again).
+const mkCanvas = () => { const cv = { width: 0, height: 0, _lastEl: null,
+  getContext: (kind) => ({ drawImage: (elx) => { cv._lastEl = elx; },
+    getImageData: () => (cv._lastEl && cv._lastEl.__imgData) || { data: new Uint8ClampedArray(0) } }) };
+  return cv; };
 const document = { body: null, documentElement: el('html', 100, 100), head: el('head', 0, 0),
-  createElement: (t) => el(t, 0, 0), getElementById: () => null, querySelectorAll: () => [] };
+  createElement: (t) => t === 'canvas' ? mkCanvas() : el(t, 0, 0), getElementById: () => null, querySelectorAll: () => [] };
 let MutationObserver = function (cb) { this.observe = () => {}; this.disconnect = () => {}; };
 let window = { addEventListener: () => {}, removeEventListener: () => {} };
 global.setTimeout = (fn, ms) => { fn(); return 0; };   // the re-passes fire immediately
@@ -741,6 +781,7 @@ for (let i = 0; i < 8; i++) {
   const ic = link(sidebar, el('img', 48, 48));
   ic.src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmH';
   ic.complete = true; ic.naturalWidth = 48; ic.naturalHeight = 48;
+  ic.__imgData = { data: new Uint8ClampedArray([30,30,30,255, 60,60,60,255, 120,120,120,255, 30,30,30,255]) };  // v1.4.37-beta49: the mono pixel truth
   sidebarIcons.push(ic);
 }
 
@@ -783,6 +824,7 @@ hintSpan._cs = { color: 'rgb(255, 255, 255)' };
 // race killer: this one rides only after its decode)
 const plainIcon = link(card, el('img', 0, 0));
 plainIcon.src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAU';
+plainIcon.__imgData = { data: new Uint8ClampedArray([30,30,30,255, 60,60,60,255, 120,120,120,255, 30,30,30,255]) };  // v1.4.37-beta49: the load-time sample the deferred leg reads
 
 const f = new Function('window', 'document', 'MutationObserver', 'getComputedStyle', js);
 f(window, document, MutationObserver, gcs);
@@ -874,8 +916,8 @@ need(sweep == 0, "the standing sweep repinned every gate to 140/1.4.26 "
      f"({sweep} stragglers)")
 need(os.path.isfile(os.path.join(ROOT, "scripts/repin_gates_1426.py")),
      "the v1.4.26 sweep script is checked in (provenance)")
-need('versionName "1.4.36"' in open(BG, encoding="utf8").read()
-     and "versionCode 150" in open(BG, encoding="utf8").read(),
+need('versionName "1.4.37-beta57"' in open(BG, encoding="utf8").read()
+     and "versionCode 204" in open(BG, encoding="utf8").read(),
      "the build carries versionName 1.4.28 / versionCode 142")
      # v1.4.27 re-point (2026-11-22): the build pin + its label moved to
      # 141/1.4.27 (the picture-stack + merged-pipeline round)

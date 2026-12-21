@@ -1,14 +1,18 @@
 # Bolt Browser — the detailed reference (maintainer log)
 
 This file is the project's full engineering history and standing laws —
-the detailed-reference edition split from the front page (the front
-`README.md` stays short: features, install, links). Read top to bottom;
-the newest learnings are last. The per-version gates
+the future-reference edition split from the front page in v1.4.37-beta25
+(the front `README.md` stays short: features, install, links). Read top
+to bottom; the newest learnings are last. The per-version gates
 (`scripts/test_v*.py`, run in order by `scripts/release.sh`) and
-`CHANGELOG.md` carry the per-release mechanics. NOTE: this branch (main)
-carries the log through the v1.4.36 release; the newest beta-session
-narratives live on the `wip/v1437` release branch until the next stable
-release merges them down.
+`CHANGELOG.md` carry the per-release mechanics.
+
+**SIZE POLICY (updated 2026-12-15 — SUPERSEDES the old 60 KB cap):**
+MAINTAINER.md is the AI-only deep reference (casual users read the short
+front README.md). It MAY exceed 60 KB: KEEP the full history — old
+published-states, plans and era narratives — so any older version's info
+stays referable if suddenly needed. Do NOT compress away historical detail
+to hit a size target. The front README.md stays short for users.
 
 ## Project layout
 
@@ -26,6 +30,104 @@ building). They are plain Python + static analysis — no device required
 except where a gate spawns the emulator probes. Several gates compile and
 RUN transcribed Java probes (the B sections) — they need `javac` on PATH
 (see `scripts/setup_toolchain.sh`).
+
+## Anti-recycle / sandbox-wipe protection
+
+**A standing law, not a suggestion.** The workspace (checkout, toolchain,
+keystore) can vanish between sessions; every recipe below has paid for
+itself at least once (the v1.4.22 corpse was reconstructed from the shipped
+APK's bytecode; v1.4.35/36 re-ran the FULL verification after two recycles).
+Every future session — human or AI — follows this WITHOUT being told:
+
+1. **Per-problem WIP pushes (wip/vNNNN).** The release branch is
+   `wip/vNNNN` (vNNNN = the version without dots, e.g. `wip/v1437`),
+   created from `main` before any work. The branch is PUSHED to the source
+   repo immediately after every problem is completed (not at the end of
+   the session — after EACH problem). Never work on `main`; `main` moves
+   only at release (merge at release, per the ANTI-RECYCLE law).
+2. **Bundle + patch backups into `download/`.** After every push, a
+   `git bundle` of the branch lands in the persistent `download/` directory
+   (`bolt-wip-vNNNN-pN.bundle`, one per problem), and before any risky
+   operation (rewrites, repins, release pipeline) a `.patch` backup rides
+   beside it. `download/BACKUP-INDEX.md` is the index: it names every
+   bundle/patch, the commit it carries, and the restore recipe below.
+   Restore: `git fetch /path/to/bundle wip/vNNNN:wip/vNNNN` then
+   `git checkout wip/vNNNN` (or `git merge --ff-only` from the fetched
+   head). A fresh sandbox is lossless if the bundles are intact.
+3. **Keystore re-verification from backup BEFORE any signing.** The
+   keystore (`bolt.keystore`) lives outside the repo; after any restore,
+   verify it BEFORE the first signed build:
+   `keytool -list -v -keystore bolt.keystore -storepass <pass> -alias bolt`
+   must print SHA-256 `BC:D5:7E:B4:2C:A7:70:A3:40:F7:8A:D6:4B:56:99:9D:
+   62:38:F8:8A:B1:94:CC:8C:78:7E:E4:60:82:93:8A:E4` — the app identity is
+   pinned to that fingerprint; a different key is an uninstall-event for
+   every user. Never commit the keystore or its passwords; signing creds
+   ride the gitignored `local.properties`.
+4. **Toolchain rebuild via `scripts/setup_toolchain.sh`.** The grafted
+   toolchain (JDK 21 at `../jdk21`, Gradle 8.9 at `../gradle-8.9`, SDK 34
+   at `sdk/`) is rebuilt with that one script; builds run with
+   `JAVA_HOME` set and `GRADLE_USER_HOME=/home/z/my-project/.gradle-home`
+   (the workspace-shared cache). The platform android-34 `android.jar`
+   re-fetches on the first compile if the recycle ate it.
+   **THE SELF-CLONE TRAP (wip5, dated 2026-12-02):**
+   `setup_toolchain.sh` CLONES THE REPO ITSELF — when
+   `$BASE/bolt-browser` is absent it runs
+   `git clone https://github.com/arfan1210/bolt-browser.git` there
+   (HEAD = origin/main) and scaffolds the gitignored
+   `local.properties` with placeholder passwords. A restore that runs
+   setup BEFORE fetching the work branch therefore lands on MAIN with
+   the toolchain believing it restored — the wip5 session paid this
+   exact corpse (the bundle's `wip/v1437` checkout was nested INSIDE
+   the fresh clone and one `rm -rf` nearly ate the restored branch;
+   lossless only because the bundle survived). THE ORDER IS THE LAW:
+   clone/fetch the branch FIRST (or checkout `wip/vNNNN` right after
+   the self-clone), then run setup, and never `rm -rf` inside
+   `$BASE/bolt-browser` without checking for a nested checkout.
+5. **Robolectric android-all jar refetch (the Aliyun mirror).** The
+   ~150 MB `org.robolectric:android-all-instrumented` jar lives in the
+   machine-local maven layout `/home/z/my-project/robolectric-deps`
+   (`build.gradle` points `maven.repo.local` / `robolectric.dependency.
+   repo.dir` there). If the recycle ate it, the FIRST `gradle
+   testDebugUnitTest` run re-fetches it through the aliyun mirrors
+   `settings.gradle` orders above mavenCentral (mavenCentral 429s this
+   sandbox). No manual step needed — just budget the first run's download
+   time.
+6. **Gradle workerMain stale-lock cleanup.** A recycled sandbox can leave
+   gradle's worker cache locked: a build hangs with
+   `Timeout waiting to lock ... workerMain`. The fix is exact:
+   `rm -rf $GRADLE_USER_HOME/caches/8.9/workerMain` (the bootstrap jar
+   re-seeds on the next build). Also clear sibling stale locks
+   (`caches/journal-1/*.lock`, `caches/8.9/*.lock`) only when the same
+   timeout names them.
+
+## THE BRAINS + HANDS WORKFLOW (standing law, 2026-12-15)
+
+Two agents, one pipeline. The maintainer routes each prompt by naming its
+owner ("for Qwen" / "for zai"); these roles are the default when unnamed.
+
+- **Qwen = BRAIN** (diagnosis + planning): full repo read via the PAT,
+  static + live-web analysis; writes the fix plan, gate intent, diag specs.
+  Does NOT build/sign/publish.
+- **zai = HANDS** (build + sign + publish): owns toolchain + keystore +
+  device runs; executes the brief, signs with the pinned key, dual-publishes.
+- **CRITICAL REVIEW, NOT BLIND FOLLOW:** zai verifies EVERY brain claim
+  against live code + a real run (ground truth). Where the brain is wrong or
+  a hypothesis dies on device, zai says so WITH EVIDENCE, does it the better
+  way, and reports the disagreement back.
+- **DIAGNOSTICS-FIRST:** every fix ships with the diag that PROVES it or
+  NAMES the next corpse (privacy-safe: base domains/hashes/counts/timings,
+  never raw URLs/keys/passwords/cookies/keystrokes; the SAME DevLog the user
+  exports). A fix without its proving diag is INCOMPLETE.
+- **ONE beta per round:** finish -> publish -> handback; never stack
+  unverified rounds.
+- **HANDBACK = COMMIT, DON'T CHAT:** zai pushes to wip/vNNNN the CHANGELOG
+  field-reconciliation (each issue -> PROVEN FIXED / STILL OPEN / REFUTED +
+  deciding diag) + MAINTAINER learnings/disagreements/next plan. Qwen reads
+  it via the PAT (no copy-paste). The DEVICE LOG is the user's to export and
+  send Qwen directly (the app never uploads logs — privacy law).
+- All other laws (wip-only, anti-recycle, gates, pinned key, dual-publish,
+  TOKEN LAW) bind both agents. MAINTAINER.md size is UNCAPPED (AI-only deep
+  reference, keep full history); the front README.md stays short for users.
 
 ## Development notes (maintainer log)
 
@@ -104,7 +206,7 @@ files. The adblock engine's shape (Aho-Corasick literal scan + the
 small regex remainder) was proven here with a 1,013,884-case
 equivalence run and a 244 MB → 49 MB heap measurement. The v1.4.9
 hardening four-pack (pattern diet, userscript leak delete, the
-TabManager thread law, the keystore rotation) closed the era.
+TabManager thread law, the keystore rotation) closed it.
 
 *v1.4.0–14 — the feature era.* Screen translate pipelines, the AI
 bridge (Gemini + OpenAI-compatible), media controls/PIP, the download
@@ -304,584 +406,4561 @@ laws; the list below is the CURRENT law set (name → the one line):
   TableScrollTest documents the honest detached leg).
 - APK size levers, in the order they were pulled: font subsetting, PNG
   → vector engine logos, the math-font core/split (the optional pack
-  downloads on demand, ~289 KB). The EasyList/EasyPrivacy snapshot
-  refresh remains the next lever.
-- The 30-minute rule for AI sessions: split the work, save, stop, let
-  the maintainer say continue — a timed-out session saves nothing.
+  downloads on demand, ~289 KB). The snapshot refresh remains the next
+  lever. The 30-minute rule for AI sessions: split the work, save, stop,
+  let the maintainer say continue — a timed-out session saves nothing.
 
 **The wipe story (one paragraph).** The v1.4.22 release was rebuilt
 from the shipped APK: the workspace died mid-session and the round was
-reconstructed by decompiling R8-obfuscated bytecode back to source; it
-looked fine in every static gate and crashed on launch on the user's
-device. That corpse produced the launch law, the backup law (bundles +
+reconstructed by decompiling R8 bytecode back to source; it passed every
+static gate and crashed on launch on the user's device. That corpse produced the launch law, the backup law (bundles +
 patches in `download/` BEFORE risky ops), and the keystore discipline
 (re-verify the file hash + cert fingerprint after any restore, before
 any use). The v1.4.29 session then proved the recovery path end to
-end: a fresh sandbox restored losslessly from the bundle + keystore
-backup, rebuilt the toolchain with one script, and re-ran the FULL
-verification (gates + suite + signed build + cert check + size law)
-before publishing.
+end in a fresh sandbox.
+
+**v1.4.37-beta24 (era row, compressed 2026-12-13)** — THE TUNNEL-BLOCK
+ROUND (the fifty-fourth session, 2026-12-12; full mechanics:
+test_v1444.py the 116th rung + CHANGELOG [1.4.37-beta24]; versionCode
+171, folded into the beta25 release): the loopback proxy
+(127.0.0.1 + androidx.webkit ProxyController — an intercepted
+response's headers reach the renderer before the first body read, so a
+bare no-cors fetch resolves at headers and the probe sites count it
+accessible; a refused CONNECT is the honest net::ERR_* a desktop uBlock
+gives) with THE HONEST-LAYER SPLIT (host-root-stable blocks defer to
+the tunnel, path rules stay with the interceptor's poison), THE
+STRONG-DEFAULTS LAW (all seven lists default-on), THE SMART ISLAND
+(the typing pair follows the field's own effective ground — no forced
+ground ever), THE ODD-COUNT IMAGE LAW (media inside counter-inverted
+containers; the picture>img law generalized) + THE PSEUDO-BG LAW + THE
+AREA-WEIGHT probe, THE KEYBOARD-BAR LAW (the screen-bottom bar hides
+for the IME session, the Appearance row toggles it), the voice MIRROR
+LADDER + THE LIGHTNING SPECTRUM (104dp), and the beta23 @match mention
+repair (releases-API patch). The beta26 lesson: this round's unknown-option
+fallthrough bred the web-killer — the strict-option truth is its heir.
+
+**v1.4.37-beta23 (era row, compressed 2026-12-13)** — THE
+HONEST-ENGINE ROUND (the fifty-third session, 2026-12-12; test_v1444
+pins; versionCode 170): the score theater retired (the 7s stream
+stall held a Chromium worker per blocked request and starved the
+whole WebView — a block now fails instantly; the honest poison read
+13% on superadblocktest while the JVM engine held 74-92 — the
+probe-methodology limit that birthed beta24's tunnel), THE
+ESSENTIAL-DEFAULTS trio (easylist+easyprivacy+peterlowe; the
+aggressive legs one tap away), z.ai loads again (the JS-layer fetch
+tampering its verification read as a bot is retired), the dark-mode
+input islands flip white-on-dark, the voice model diet (moonshine-tiny
+~32 MB replaces whisper-tiny), the live wave spectrum.
+
+**v1.4.37-beta22 — THE SIZE ROUND + HOST LAW + VOICE LADDER** (era row,
+compressed 2026-12-13; mechanics: test_v1442.py). The APK back under
+2.5 MB (the six big lists left the APK — first-run download + the
+offline floor), the scroll-away-bar trio fixed, the on-device voice
+ladder (system offline recognizer first, a compact local model
+downloaded only on ask).
+
+**v1.4.37-beta21 — THE NET-GUARD + PROBE-TRUTH + SERIAL-AUDIT ROUND**
+(era row, compressed 2026-12-13; mechanics: test_v1441.py). The
+net-guard family: the JS-side fetch/XHR wrapper aligning with the
+network verdict, the URL-typing extension of the block verdict, the
+serial audit of every remaining net path.
+
+**v1.4.37-beta20 — THE AD-BLOCK VERDICT + SNAP-PANEL + DARK-INPUT
+ROUND** (era row, compressed 2026-12-13; mechanics: test_v1440.py).
+The ad-block verdict surface (the per-site exception net), the snap
+panel, the dark-input law.
+
+**v1.4.37-beta19/18 — era rows** (mechanics: test_v1439.py +
+test_v1438.py): the dev-tools feed, the shield center, the
+site-filters UI.
+
+**v1.4.37-beta17 — era row** (the forty-seventh session, compressed
+2026-12-13). The era's responsiveness family; the beta17 edition's
+plans folded into beta18.
+
+**v1.4.37-beta13..16 — THE DECONGESTION/RESPONSIVENESS/MATRIX ERA** (the
+105th..108th rungs; versionCodes 160-163, FIELD-FIRST): beta16 the 20%
+smaller tile + the Motion tiers; beta15 the SMALLER-TILE QS pass + the
+dock bar; beta14 the VISUAL-AUDIT (one tile dimension); beta13 the
+DOCK-TILE three-tile dock + the incognito fix.
+
+**v1.4.37-beta12 — THE MATRIX ROUND** (era row, compressed 2026-12-13;
+mechanics: test_v1437m.py the 104th rung). The concurrent fix of the
+two-tap corpse (the intent-door pre-arm) and the era's UX matrix.
+
+**v1.4.37-beta11 — THE GEMINI ROUND: QUICK SETTINGS + DEEP SETTINGS**
+(era row, compressed 2026-12-13; mechanics: test_v1437l.py). The
+Gemini-spec round: the quick-settings sheet, the deep-settings hub,
+the one-menu dedup.
+
+**v1.4.37-beta10 — era row** (test_v1437k.py the 102nd rung): the merged
+ONE-SURFACE settings menu, the HOME-FOOTPRINT badge fix, the
+theme-accordance law, the zen action sheet. ENVIRONMENT: the sixth
+recycle — the toolchain rebuilt lossless.
+
+**v1.4.37-beta9 — era row** (compressed 2026-12-13; mechanics:
+test_v1437j.py; the fifth recycle). The reload/stop family + the era's
+UI round; the 100-rung ladder ALL GREEN at its head.
+
+**v1.4.37-beta8 — era row** (compressed 2026-12-13; mechanics:
+test_v1437i.py): the bottom-sheet redesign era — the add-to-home
+container corpse rode here (its fix landed in beta25). The sheet
+family + the v1.4.27-style dark-input laws.
+
+**v1.4.37-beta7 — ELECTRIC ZEN** (era-compressed 2026-12-13; full
+mechanics: test_v1437h.py + CHANGELOG). Gemini's full-codebase audit
+round: the thumb-zone bottom tab strip, the compact menu grid, the
+arc-pulse halo (THE BATTERY LAW — paused screens animate nothing), the
+title-only surface + hold-to-explain, the lightning FX (silent, zero
+APK bytes), the spring press. VERIFIED: ladder 99/99; suite 57/57; APK
+3,556,325 B.
+
+**v1.4.37-beta6 (wip6+wip7) — THE UI-OVERHAUL ERA** (era-compressed
+2026-12-13; full mechanics: test_v1437f/g.py + the CHANGELOG's beta6
+sections). The Voltage skin (id 5, the new default) re-tuned into THE
+ZEN REFACTOR (ZenTokens.kt, the de-duplicated capsule, the ZEN QUICK
+SHEET, the seven migrated list screens, the sheet-dismiss law). Era
+lessons: THE LIBCURL EXTRAHEADER CORPSE (never set git
+http.<url>.extraheader), THE RECYCLED TRANSFORMS CACHE (delete
+.gradle-home/caches/8.9/transforms when its metadata.bin dies). VERIFIED
+(wip7): ladder 98/98; suite 57/57; APK 3,555,113 B.
+
+**v1.4.37-beta5 — THE RELEASE-PREP ROUND** (era-compressed 2026-12-13;
+full mechanics: test_v1437e.py + scripts/v1437e/VERIFICATION.md). Ten
+fixes off the beta4 read-back (the youtube row was the SECOND STRIKE —
+a new mechanism, never constants): the nested-scroll authority, the
+bottom-anchored exclusion + reclaim belt, the cosmetic doc-start
+mechanism switch, the full-viewport snap + themed skeleton, the themed
+link sheet, the opera-style tiles, the diag hygiene. VERIFIED: ladder
+96/96; suite 57/55+2.
+
+**v1.4.37-beta4 — THE FIELD ROUND IV** (era-compressed 2026-12-13;
+mechanics: scripts/v1437d/VERIFICATION.md + probe_v1437d.py 29/29 RED
+on beta3, GREEN here). Ten fixes off the beta3 read-back; the
+two-strikes rule FIRED (new mechanisms, never constants): the
+letterbox switch overlay, the scroll-chain veto + per-site PTR
+opt-out, the gesture prefs apply live (listener registry, never
+recreate), anchor-first, background playback default off + the
+per-site whitelist.
+
+**v1.4.37-beta3 — THE FIELD ROUND III** (era-compressed 2026-12-13;
+full mechanics: test_v1437c.py + scripts/v1437c/VERIFICATION.md). Ten
+fixes off the beta2 read-back: the ONE OWNER of the page-layer
+transform, the PTR touch-arm, the system-gesture exclusion law, the
+anchor-coordinates door, the page-marker cosmetic guard, the retained
+switch-snap store (LRU 20, ~4MB), THE INTENT DOOR, the cold external
+prewarm, the diag privacy sweep (Fx.diagHost). VERIFIED: ladder 94/94;
+probe 24/24 RED + 24/24 GREEN.
+
+**v1.4.37-beta2 — THE FIELD ROUND II** (era-compressed 2026-12-13;
+full mechanics: test_v1437b.py + scripts/v1437b/VERIFICATION.md). Ten
+fixes off the wip1 read-back: the gallery orchestrator, the webpool
+refill law, the surface law, the gesture upgrades (page slide + peek +
+the PTR selection veto), THE CHOOSER LAW (exactly ONE exported VIEW
+face), the reliable long-press sheet, the spawned-child back law, the
+consumed-once intent law. VERIFIED: ladder 93rd rung; suite 29 -> 55;
+18/18 RED on wip1 + 18/18 GREEN.
+
+**v1.4.37 — THE PROVEN-ENGINE ROUND** (era-compressed 2026-12-13; full
+mechanics: test_v1437.py + scripts/v1437/). The wip1 read-back's
+corpses (the on-disk-host cache-miss loop, the double-cold relaunch,
+the lossless QR hand-off, the cold Z-surface spawn) and the engine
+laws (the no-fingerprint fetch, the typed-rule law, the honest
+steady-state). VERIFIED: ladder 103/103; suite 55/55; APK 3,4xx,xxx B
+era; the beta-parallel cadence began.
 
 **v1.4.36 — THE STOCK-CAMERA PREVIEW ROUND** (the twenty-ninth session,
-2026-12-01). Four fixes off the v1.4.35 field reports, no feature work;
-wip/v1436 pushed after every problem + a bundle per problem in download/
-(the ANTI-RECYCLE law). Evidence: the ~253 px rotated strip screenshot
-(the +270 badge), the +90-deg-CW read-back, the chess.com slow-decode,
-the desktop-mode hop corpse, the sibling-contamination settings.
+2026-12-01 — era-compressed 2026-12-10; the full
+mechanics live in test_v1436.py + scripts/v1436/probe_v1436.py). Four
+fixes off the v1.4.35 field reports: THE NET ROTATION LAW (the
+preview's upright dims ride netDisplayed(producer, theta) —
+producer-independent), THE POSTURE LAW (the gravity-rounded
+OrientationEventListener as the display input), THE MEASURED ROTATION
+CORRECTION (rotCorrection persisted once per (model, sensor) under
+qrMeasRot.*; always-fill undo + the JPEG formula the fallback), the
+LIVE LEG PLAN (decodeLiveFrame's memory-first leg kit — 523.9 ->
+170.9 ms/frame), the UA write off the click path, THE
+EXACT-HOST-FIRST LAW (site prefs resolve + write the exact host;
+block3rd + the site-data wipe stay base-scoped on purpose). Era lesson: the measured-rotation era's guesses retired with the v1.4.37 engine.
 
-- THE NET ROTATION LAW (P1a): the preview's upright dims/letterbox ride
-  the NET displayed rotation netDisplayed(producer, theta) — theta alone
-  drops the producer's baked turn and the dims mis-swap on half the
-  quarter-turns (the 720x540 box / the ~540x720 strip). net is producer-
-  INDEPENDENT: content=720x960 at EVERY producer turn, identical across a
-  gallery round-trip.
-- THE POSTURE LAW (P1b): a gravity-rounded OrientationEventListener is
-  the display input — the portrait-locked activity's getRotation() is
-  pinned at 0 and the classic formula lost the hold. Held vertical ->
-  upright; turned sideways -> the video turns WITH the phone; the UI
-  stays portrait-locked.
-- THE MEASURED ROTATION CORRECTION (P1c): the stripe pattern grew an
-  ASYMMETRY MARKER (a blue rect — the old grid was centrosymmetric, 90
-  vs 270 was unmeasurable); markerArrival names the producer's TRUE
-  effect, rotCorrection=(read-arrival)%360 is the per-device quarter-
-  turn, PERSISTED ONCE per (model, sensor) under qrMeasRot.* and applied
-  (the field corpse read 270 / effect 0 -> thetaApplied 180 -> 90, the
-  scene upright). Always-fill undo + the JPEG formula remain the
-  fallback; the session-only rotate button stays. The producer probe
-  now runs BEFORE the calibration solve (the pattern frame is often the
-  first frame).
-- THE LIVE LEG PLAN (P2): decodeLiveFrame orchestrates the leg kit — the
-  session memory first, plain+invert, then ONE lazy U/V extraction and
-  the SPREAD BRANCH: spread >= 8 = COLORED CODE -> JUMP STRAIGHT to
-  greenness, close-full/quarter SKIPPED on coloured frames. Per-leg ms
-  diag ("qr legs plan=/winner=/ms=/total="). Measured: shipped order
-  523.9 ms/frame -> the plan's jump 170.9 ms (3.1x lower, same machine);
-  both real-photo fixtures stay GREEN through both ladders.
-- THE UA WRITE LEFT THE CLICK PATH (P3): shouldOverrideUrlLoading no
-  longer calls applyUa — a desktop->mobile hop flipped the UA mid-click
-  and Chromium reloads the CURRENT page (the target never opened). noJs
-  + zoom stay; the heal owns UA changes from
-  onPageStarted/onPageCommitVisible.
-- THE EXACT-HOST-FIRST LAW (P4): site prefs resolve the EXACT host first
-  with the base fallback, and the toggles WRITE the exact host — one
-  subdomain's toggle no longer hits its siblings; shared-base groups
-  keep the shared behavior unless a per-host entry exists; no migration.
-  block3rd's compare + the site-data wipe stay base-scoped on purpose.
-- The Robolectric suite grew UaHopTest + PrefsSiteHostTest (the V4
-  behavioral probes, example-host fixtures). The release gate rung is
-  scripts/test_v1436.py; the RED/GREEN suite is scripts/v1436/
-  probe_v1436.py — 20/20 RED on the v1.4.35 tag, 20/20 GREEN here.
+**v1.4.35 — THE SCANNER-TRUST ROUND** (era-compressed 2026-12-13; the
+laws live in the dated gate re-points). Six fixes off the v1.4.34 field
+reports: the always-fill law, the greenness plane, the reload-to-X law
+(the stall watchdog + the honest error overlays), the desktop viewport
+from document start, the per-(WebView, document) injection token.
+VERIFIED: ladder 90/90; the 18-probe suite 18/18 RED on v1.4.34, 18/18
+GREEN here.
 
-**v1.4.35 — THE SCANNER-TRUST ROUND** (the twenty-eighth session,
-2026-11-30). Six fixes off the v1.4.34 field reports: THE ALWAYS-FILL LAW
-(the preview geometry is the pure (sensor - display - producerRot) angle +
-the ALWAYS (bufW/viewW, bufH/viewH) undo — the guesswork tables and the
-persisted offsets deleted with the dated migration), THE GREENNESS PLANE
-(the decode cracks green-dot-on-black codes on both ladders), the
-RELOAD-TO-X LAW (the loading button stops the load; the ~25 s stall
-watchdog retries once then surfaces the honest error overlay, and
-TLS/HTTP failures surface it too), the desktop viewport holding width=1280
-from document start, and a per-(WebView, document) token gating every
-once-per-page injection. The gate rungs are scripts/test_v1435.py +
-test_v1435b.py; the 18-probe RED/GREEN suite is scripts/v1435/
-probe_v1435.py (18/18 RED on the v1.4.34 tag, 18/18 GREEN here).
+**v1.4.34 — THE SCANNER FIELD-OF-VIEW ROUND** (era-compressed
+2026-12-13; the laws live in the dated gate re-points). Six scanner
+fixes: the 4:3 STREAM law, the LETTERBOX law (retired from the live
+path in v1.4.37), the DUAL-PRIOR camera-pitch law, the
+CONVERGENCE RETRY leg, THE SWAP LEG + QUARTER-SCALE, the reader-mode
+default. VERIFIED: ladder green; APK 3,187,393 B era.
 
-**v1.4.34 — THE SCANNER FIELD-OF-VIEW ROUND** (the twenty-seventh
-session, 2026-11-27). Six scanner fixes off the session summary's
-field concepts (the detailed field reports rode the recycled sandbox;
-the laws below are the recovered root causes, each re-derived against
-the v1.4.33 source), no feature work:
-
-1. *QR — THE 4:3 STREAM LAW.* The corpse: the stream pick was the
-   largest size under the 1920 cap with no aspect preference — the
-   16:9 1920x1080 pair on real devices; a code held at chest height
-   fell OUT of the decode plane entirely. pickStream prefers the
-   aspect-4:3 candidates under the same cap for BOTH streams (the YUV
-   analysis plane AND the preview buffer — the letterbox law then
-   frames the preview exactly like the decode plane); isFourThree is
-   the 0.02-tight landscape test; the active-array stride fallback
-   grew the 4:3 leg (1440x1088 carries 1440x1080) with the 16:9 leg
-   first. pickLargest is retired from the live path (kept for
-   reference/tests, like pickSize).
-2. *QR — THE LETTERBOX LAW.* The corpse: the recipe cover-scaled —
-   the preview showed a CROP of the scene the decode plane fully
-   carries (a code at the preview's edge could decode while
-   invisible). The scale is min() + centered now: every pixel the
-   sensor delivers, aspect-true, uniform bars on the overflow axis;
-   the v1.4.27 fills assertion inverted to the fits assertion (the
-   one-shot re-pin ladder + the MISMATCH mark ride); the undo chain
-   (measured → table → fill) is untouched. On a buffer/view aspect
-   match it degenerates to the exact cover numbers.
-3. *QR — THE DUAL-PRIOR ACCEPTANCE.* The corpse: the v1.4.32 gate
-   compared the measured solve against the CHAIN PRIOR's model only —
-   an honest cover-implicit solve on a device outside the one-device
-   table read off-window against the fill prior, was rejected as
-   contaminated, and the stretch shipped via the fill undo (the 3.784x
-   corpse class, still live). The gate is the DUAL-PRIOR VERDICT now:
-   accept when the solve sits in-window against EITHER model (the fill
-   scales or the uniform-cover k, both on the ACTIVE dims); a
-   contaminated capture still reads off-window against EVERY model.
-   Diag: calib ok … verdict=fill|cover; the fail line names the nearer
-   prior (near=) — the table-growth evidence.
-4. *QR — THE CALIBRATION CONVERGENCE RETRY.* The corpse: the stripe
-   calibration was ONE shot — a single blurred/missed pattern frame
-   killed the measured leg for the whole session. One bounded re-arm
-   rides the failure path now (stripeWidthFor: span/128 → span/48, the
-   2.7x wider pattern survives blur); the 900ms timeout still caps the
-   round; the retry never loops (calibAttempts, reset per open).
-5. *QR — THE SWAP LEG.* The corpse: on a HAL that bakes a rotation
-   into the producer transform the pattern arrives TURNED — the
-   standard row/column scans look on the wrong axis and the
-   calibration can never converge, silently. One swapped-axis scan
-   rides the failure path; a swapped solve is never APPLIED (the
-   per-axis undo cannot express a cross-axis map) but it is LOGGED
-   (`qr calib swap red=cols green=rows ix=… iy=…`) — the device
-   nominates itself for the table with a rotation note.
-6. *QR — THE QUARTER-SCALE CLOSING LEG.* The corpse (measured with a
-   tuner grid this session): on a dot-module code under a whole-frame
-   glare gradient + sensor noise, HybridBinarizer's 16px adaptive
-   blocks split MODULE INTERIORS on the full and half planes (a 16px
-   block sees one gradient slice of a big module) and the full-res
-   closing cannot fix a gradient — every pre-1.4.34 leg misses. The
-   final failure leg is the quarter-scale closed plane (halfLuma twice
-   + close3x3 + the dual-binarizer core) in BOTH the live ladder
-   (decodeLuma leg d) and the gallery ladder (decodeMulti's final
-   block): the quarter plane aligns the blocks with the module scale
-   (2 modules per block), averages the noise 4x, and the closing's 3x3
-   reach spans 12 full-res pixels. Failure path only — plain QRs still
-   exit on leg one; the v1.4.33 dot corpse still rides its closing
-   family (the regression pin is the same || form the v1.4.33 gate
-   pinned).
-
-Gates: test_v1434.py pins all of the above (the compiled REAL
-isFourThree + the transcribed pickStream probe + the fallback-leg
-fixtures; the letterbox hull fixtures + the fits ladder; the compiled
-REAL measuredVerdict decision table — the corpse configuration ACCEPTS
-via the cover prior, the contaminated fixtures still reject; the
-compiled REAL stripeWidthFor + calibRetryEligible + the rotated-raster
-swap fixture (standard null, swapped solves); the compiled REAL
-dense-dot fixture — the pre-1.4.34 ladder misses, the quarter leg
-decodes — plus the v1.4.33 dot-corpse regression pin); the dated
-re-points by hand: v1388's cover-scale pin (the letterbox law),
-v1426's preview hull fixtures (the letterbox bars), v1427's fills pin
-+ the D3 cover/ladder transcription (the fits law), v1429's residual
-format pin (MISMATCH rides fits), v1430's diag pin + the ORDER pin
-(undo → pad → center → rotate → letterbox → center), v1432's
-acceptance-gate pins (the dual-prior verdict). DOCS: CHANGELOG
-[1.4.34], About entries slide (1.4.34 at [0]), this narrative + the
-open read-backs.
-
-**v1.4.33 — THE FIELD ROUND** (the twenty-sixth session, 2026-11-27).
-Seven fixes off the v1.4.32 field diagnostics, no feature work:
-
-1. *QR — THE PORTRAIT-ONLY LAW.* The field: the v1.4.32 orientation
-   round landed (portrait opens upright zero-tap) and the landscape
-   path was exposed as pure liability — a second base-angle branch, a
-   second offset key, a second failure surface, for a decode that is
-   orientation-independent by construction. The scanner activity is
-   LOCKED portrait in the manifest; baseAngleFor keeps ONLY the
-   portrait entry (RMX2020 sensor=90 display=0 → 270); the landscape
-   rows are deleted; diag display= is always 0.
-2. *QR — THE ACTIVE-ARRAY PADDING LAW + the honest net=.* The field:
-   a SLIGHT vertical stretch remained, with mode=table net=1.000 and
-   buf=1920x1088 — the log said square pixels while the preview said
-   otherwise. Two corpses: the buffer is stride-aligned (the ACTIVE
-   image is 1920x1080 — cover/undo math on 1088 carries the 0.74%
-   aspect error), and net= composed each mode with its OWN undo (a
-   tautology). The fix reads SENSOR_INFO_ACTIVE_ARRAY_SIZE at
-   openCamera, applies postScale(buf/active) after the undo ops, rides
-   ACTIVE dims for uw/uh/cover/the chain prior, and net= became the
-   honest measured-vs-applied agreement (agree=unknown otherwise).
-   Diag: `qr active … active=… pad=…` + active=/pad= on the preview
-   line.
-3. *QR — THE DOT-CLOSING LEG.* The field: a chess.com QR (green DOT
-   modules on black, solid finders, centre logo, screen glare) failed
-   live AND gallery. Dot modules at ~50% duty mis-bin under BOTH
-   binarizers; the ladder had no morphology leg. close3x3 (max then
-   min) + dilate3x3 (max only) joined QrCore; decodeLuma gained the
-   final closing leg, decodeMulti a final closing leg after the chroma
-   leg (half-scale closed plane), decodeRobust rides both, the live
-   failure leg rides dilate-only at half res, and a hue-flat chroma
-   plane (max spread < 8) is skipped. Plain QRs exit on leg one —
-   unchanged.
-4. *POPUPS — THE CHOOSER-IS-NOT-CONSENT LAW.* The field: the Google
-   account chooser opened as the overlay child with an X chip; the
-   user wants the switched account in a NEW TAB. popupDestination
-   (PURE): OAuth-shape or IdP-consent-path → overlay (the pref can
-   still send it to a tab); everything else classified → NEW TAB.
-   Migration: stored popupNewTab == old default (false) is removed
-   (dated note); explicit overrides survive.
-5. *SCROLL — THE BOTTOM-FLASH KILL.* The field: a temporary black/
-   white strip at the bottom while scrolling. Leg (a):
-   OVER_SCROLL_NEVER + setOffscreenPreRaster(true) (API 26+) on every
-   tab WebView. Leg (b): the glass backdrop (perf blur w=180 h=17)
-   showed STALE colour mid-scroll — on onScrollChanged the backdrops
-   mark stale and paint the SOLID theme bar colour until the next
-   snapshot; no snapshot mid-scroll; ~120 ms after idle the glass
-   returns; the hidden-chrome skip is unchanged.
-6. *CACHE DOORS + TRIM POLICY.* The field: "cache guard exit
-   door=delayed … deep=1" fired after MERELY BACKGROUNDED to recents
-   (1-2 minutes), wiping logins-adjacent stores. The door/deep matrix:
-   the delayed door = cache-subtree sweep ONLY (deep=0, printed) after
-   10 minutes; the deep diet rides destroy(isFinishing)/user/update
-   alone. Trim: recency exemption 2 → 4 tabs, idle threshold 3 → 10 min
-   (policy=idle10m-recent4) — the diag still showed cold restores on
-   ordinary switches.
-7. *PERF — THE REPEATED-INJECTION GUARD.* The field: `perf nav …
-   inj=17 bytes=250441` on m.youtube.com — +2 injections (~32 KB) per
-   SPA event, and nothing named the culprit. Every hook fallback now
-   logs `hook fallback name=<core|fh|shr> armed= feature=`; the
-   once-per-document guards inside each script carry the law names
-   (__boltCoreArmed / __boltFhArmed / __boltShrArmed); the finish-time
-   unconditional bolt-adcss evaluate (uncounted, invisible to the perf
-   line) is REMOVED — the cosmetic CSS keeps its commit-marker backstop
-   only.
-8. *THE GATES.* test_v1433.py pins all of the above (the compiled REAL
-   base table over the portrait entry + the landscape rows GONE; the
-   compiled REAL padFactor + the 1088/1080 compound fixture — 1.007
-   uncompensated, 1.000 compensated; the compiled REAL dot-closing
-   probe — a 50%-duty dot fixture MISSES the pre-1.4.33 ladder and HITS
-   the closing leg, the degenerate-chroma skip, plain QRs unchanged;
-   the compiled REAL popupDestination decision table — the chooser rows
-   newtab, the consent rows overlay; the compiled REAL backdropState +
-   trimSleepDecision + padFactor probes; the per-hook diag format
-   pins); repin_gates_1433.py sweeps the ladder to 147/1.4.33; the
-   semantic re-points by hand with dated notes (the v1.4.32 base-table
-   four-display pins, the v1.4.32 net= pin, the v1.4.31 trim pins).
+**v1.4.33 — THE FIELD ROUND** (the twenty-sixth session, 2026-11-27 —
+compressed to the era-history law 2026-12-01). The field fixes: the
+dot-closing leg family (close3x3/dilate3x3/dilate5x5 + the chroma-spread
+plane + the greenness isolation for coloured dot codes), the popup
+chooser-is-not-consent law (account switch -> new tab), the bottom-flash
+kill (OVER_SCROLL_NEVER + offscreen pre-raster), the trim-storm policy
+(v1.4.31's trimSleepDecision: level>=60, never the recent four, idle
+> 10 min — the cold-restore corpse class), the backdrop cadence, and the
+cache doors. Era lesson: the dot-code decode class is the chroma class —
+luma binarizers cannot see it.
 
 **v1.4.32 — THE ORIENTATION ROUND** (the twenty-fifth session,
-2026-11-26). Three QR fixes off the v1.4.31 field read-backs plus a
-bounded quiet/perf pack, no feature work:
+2026-11-26 — compressed to the era-history law 2026-12-01). The base-
+angle table + the persisted qrUserOffset.* stack (THE CORPSE of this
+era: guesses on guesses — the wrong cover prior rode the field device
+and the preview painted a 252x540 strip) landed here and died in
+v1.4.35's always-pure angle law; the quiet/perf pack (the projector
+exit-sweep cadence, the boOffer churn gate) and the chroma ladder
+machinery also landed. Era lesson: persisted per-device corrections
+only exist to be deleted.
 
-1. *QR — THE BASE-ANGLE LAW.* The field: the scanner opened wrong-side-up
-   and needed a manual +90° tap EVERY session, portrait and landscape.
-   Root cause: the v1.4.31 seed persisted its +270 into the SAME prefs key
-   the rotate button writes — a tap-cycle wrap (270 → 0) or a reset
-   destroyed the device default, and landscape was never seeded; the
-   "default" was just the last tap. The fix splits the two angles: the
-   DEVICE BASE is a pure immutable table (baseAngleFor: RMX2020 sensor=90
-   → (270 + display) % 360 — display 0 → 270, 90 → 0, 180 → 90,
-   270 → 180; unknown models → 0) and the USER OFFSET rides a new
-   qrUserOffset.<sensor>.<display> key, default 0, additive on top. The
-   button cycles ONLY the offset; long-press resets ONLY the offset;
-   old qrRotOffset.* keys are never read again. Diag: `qr open model=…
-   sensor=… display=… base=… offset=… mode=…` at open + `base=` on the
-   preview line.
-2. *QR — THE COMPOUND-ANISOTROPY LAW + the calibration identity.* The
-   field: the preview rode a vertical stretch. Two corpses: the old net=
-   measured only the undo's own x/y ratio (the log could not see the
-   compound stretch), and the calibration arm posted the stripe pattern
-   WITHOUT resetting the view transform — the solve measured
-   implicit∘A_current, and the contaminated "measured" undo
-   re-introduced the stretch it exists to undo. The fix: identity before
-   the pattern post AND before getBitmap, restore after the solve AND on
-   the 900 ms timeout path; net= became the COMPOUND linear anisotropy
-   (assumed implicit ∘ undo — 1.000 = square pixels); the solve is
-   accepted only when the bijection passes AND the compound ratio vs the
-   chain prior sits in [0.98, 1.02] — else it falls down the chain
-   (measured → table → fill), never applied.
-3. *QR — THE CHROMA + DUAL-BINARIZER LADDER.* The field: stylized codes
-   (chess.com-style dot/rounded modules, wavy lines, colour-on-colour)
-   did not scan — the live path decoded ONLY the Y plane, so equal-luma
-   colour modules were literally invisible, and every pass rode
-   HybridBinarizer alone. Zero new deps: chromaOf builds the
-   chroma-spread plane (|U−128|+|V−128|) at half resolution; the ladder
-   gained a FINAL chroma leg (plain + invert) reached only after the
-   whole luma ladder fails (the U/V extraction rides that failure leg —
-   the 4 fps budget holds); every leg tries Hybrid THEN Global
-   (GlobalHistogramBinarizer — dot/rounded modules binarize better
-   globally); the gallery path gained the same legs at full res.
-4. *THE QUIET/PERF PACK.* The media core early-returns when
-   window !== window.top (the v1.4.31 "*" registration widened coverage
-   by accident — ad iframes must not own the notification/wake-lock);
-   webauthn_bootstrap's req() retry loop is bounded (≤10 tries, then
-   parked ceremonies reject — incognito and bridge-free popup children
-   stopped spinning every 300 ms forever; the asset stays ≤3,070 B);
-   CacheGuard's exit door=destroy is gated on isFinishing() (a skin/
-   locale recreate must not nuke the caches); the favicon extraction and
-   the page-text capture moved to a postDelayed(~1200 ms) idle pass
-   cancelled by the next navigation; the trim-driven CacheGuard check
-   re-measures at most once per 5 minutes. The perf nav line is
-   unchanged.
-5. *THE GATES.* test_v1432.py pins all of the above (the compiled REAL
-   baseAngleFor over the four displays; the compiled REAL
-   compoundAnisotropy — the v1.4.30 corpse configuration reads 3.784,
-   every self-consistent leg 1.000; the compiled REAL measuredAcceptable
-   with the contamination fixtures — a non-identity start transform is
-   rejected or corrected; the equal-luma colour QR decodes ONLY via
-   chroma — every luma leg misses, both the ARGB and the live-YUV chroma
-   forms hit; the dot/wavy fixtures decode through the ladder; the
-   bootstrap retry bound under node); repin_gates_1432.py swept the
-   ladder to 146/1.4.32; the v1.4.31 seed/net/theta pins re-pointed by
-   hand with dated notes.
+**v1.4.31 — THE PERFORMANCE-AND-QUIET ROUND** (the twenty-fourth
+session, 2026-11-25 — compressed to the era-history law 2026-12-01).
+The single-injection law (the core/fh/shr hooks ride document-start
+once per WebView; the perf nav diag line carries commit/finish/inj/
+bytes), the trim-storm table, the glass diet, the cacheguard cadence,
+the web-context law. Era lesson: the injection budget is measured, not
+assumed — the perf nav line is the evidence channel.
 
-**v1.4.31 — THE PERFORMANCE-AND-QUIET ROUND** (the twenty-fourth session,
-2026-11-25). Seven fixes, every one traced to a v1.4.30 field diag line:
+**v1.4.30 — THE FIELD ROUND** (era-compressed 2026-12-13; mechanics:
+test_v1419.py). The round's field corpses (the masonry read-back, the
+per-site dark exceptions manager, the reader defaults) and the era's
+honesty laws. VERIFIED: ladder green at its head.
 
-1. *QR — THE MEASURED-IMPLICIT LAW.* The v1.4.30 diag proved producer=0
-   constant and cover GOOD at offset=270 — yet the preview stretched
-   ~3.8×. The net anisotropy of the v1.4.29-30 undo,
-   (bw/vw)/(bh/vh) = 3.784, WAS the stretch: the undo assumed an
-   anisotropic-FILL implicit mapping while the device renders uniform
-   COVER. The fix measures instead of assuming: one stripe-pattern
-   calibration per scan session (posted through the session's own
-   Surface after it configures, before the repeating request — no camera
-   frame can overwrite the pattern), the view bitmap's stripe runs
-   solved per axis with a whole-pattern bijection check, the undo is
-   the exact inverse affine. Fallback chain: measured → device table
-   (RMX2020 cover-undo) → fill. The +270 offset seeds for the RMX2020
-   (sensor=90, display=0) pair; the user's rotate button still wins and
-   long-press resets to the device default. Diag grew mode= and net=.
-2. *THE EXIT-SWEEP CADENCE LAW.* The immediate-onStop sweep (v1.3.79)
-   ran the full close-out + deep diet on every backgrounding — the
-   "cache guard exit … deep=1" storm. Doors now: destroy / user /
-   delayed (5 min, cancelled by onResume); the door rides the diag.
-3. *THE TRIM-STORM POLICY + boOffer CHURN.* The level-80 storm slept
-   every background tab (the "tab hist restore … cold" lag); the sleep
-   decision is now a PURE table (idle >3 min, never active/shown/media,
-   never the two most recent). boOffer shows once per process, once per
-   version between dismissals.
-4. *THE SINGLE-INJECTION LAW + THE PASSKEY LAZY LAW.* One feature-detect
-   per WebView; the media core joined the document-start registrations;
-   the commit-time evaluate twins are gone; cosmetic CSS cached per
-   (host, generation), commit-only with a finish backstop; one reused
-   userscript executor. webauthn_compat.js (55 KB per frame) became a
-   ≤3 KB bootstrap + a once-per-WebView lazy full load through
-   Bolt.passkeyLoad (the adoption block drains the parked ceremonies).
-   The perf nav / perf launch / perf blur diag lines carry the evidence.
-5. *THE GLASS SNAPSHOT DIET + THE CACHEGUARD CADENCE.* Downscale ≤1/4 →
-   luminance + content-hash → off-main StackBlur on the small bitmap;
-   the 6-minute foreground walk became trim-driven checks + a 30-minute
-   idle-only audit with a file-visit budget.
-6. *THE WEB-CONTEXT LAW.* The keyless web leg appends (never replaces)
-   a bounded context block (4-turn transcript + SOURCES) to the last
-   user turn; the search query now covers the conversation (banana
-   rides "add apple and orange to the table").
-7. *THE GATES + PIPELINE.* test_v1431.py pins all of the above with
-   compiled REAL probes (the stripe solver over fill/cover/fit
-   synthetic bitmaps; implicit∘undo = identity at 1e-6 in all three
-   undo modes; the trim decision table; the injection decision);
-   repin_gates_1431.py swept the ladder to 145/1.4.31 with dated notes.
+**v1.4.36 post-release (re-compressed 2026-12-14):** APK 3,196,494 B; the 91-rung ladder + 29-test suite + the cert-verified build re-ran in this environment after a recycle; dual-published (464296160/464296257), sha256 2973b6f3…4ade; /latest served 150/1.4.36 on both. Full narrative: CHANGELOG [1.4.36] + test_v1436.py.
 
-**v1.4.30 — THE FIELD ROUND** (the twenty-third session, 2026-11-24).
-Six fixes from the maintainer's Realme read-backs on v1.4.29:
+**v1.4.35 post-release (compressed):** APK 3,192,162 B; the 90-rung
+ladder + the 22-test suite + the cert-verified signed build;
+dual-published (SOURCE 464171579, RELEASES 464171670); both /latest
+served 149/1.4.35. The narrative lives in CHANGELOG [1.4.35] +
+test_v1435.py.
 
-1. *QR — THE PRODUCER-TRANSFORM COMPENSATION + THE USER'S ROTATION.*
-   The v1.4.29 field state was "cover GOOD, no black bars, rotation
-   still ~90 deg off": the geometry was right, so the ANGLE input had
-   to be lying. Ranked suspects: (a) the HAL encodes a display rotation
-   into the SurfaceTexture PRODUCER transform — TextureView ALREADY
-   applies it internally when it draws, so our theta added a rotation
-   the picture already had; (b) the producer overrode the pinned
-   buffer size; (c) SENSOR_ORIENTATION mis-report. The fix is three
-   legs: L1 — the first delivered frame and every frame after a re-pin
-   read `getTransformMatrix` and `extractProducerRotation` (PURE:
-   atan2(m[1], m[0]) snapped to quarter-turns; the y-flip sign
-   deliberately ignored — a flip is not a rotation; NaN/junk → 0) and
-   the angle is SUBTRACTED: `theta_eff = (sensor - display - producer
-   + 720) % 360`; L2 — the scanner's top bar grew a rotate button
-   (tap = +90, PERSISTED per sensor/display pair under
-   `qrRotOffset.<sensor>.<degrees>`, long-press = reset, a live badge
-   pill); L3 — the diag line grew `producer=` and `offset=` (MISMATCH
-   still marks ONLY a real cover failure). The compiled REAL probe
-   runs four quarter-turns x both flip signs + identity + junk +
-   mirror. Probe: `scripts/test_v1430.py` section B.
-2. *OAUTH — THE RETURN LEG (the Imgur come-home).* The field state:
-   Google consent SUCCEEDED in the popup child, then the browser fell
-   back on google.com instead of imgur — nothing watched for the
-   callback. Now: a main-frame commit satisfying
-   `Tab.isAuthResponseUrl` on the OPENER's base domain flags
-   flowCompleting and arms a ~6s return watchdog; a commit that leaves
-   the RP base (a fresh IdP leg) or the watchdog firing closes the
-   child and refreshes the opener (reload when the tab still IS the
-   RP, else loadUrl the RP base); ANY close of a completing child (its
-   own window.close, the chip, Back, the watchdog) refreshes too —
-   the one teardown carries it. The unclassified-child timeout went
-   navigation-aware (a real navigation cancels it — only a truly idle
-   about:blank child retires). Diag: `popup return door=… rp=…` —
-   base domains only, NEVER a URL/code/state. The PURE decision tables
-   (`returnDecision`, `secondPopupPolicy`) compile from the REAL Java
-   and run in the gate.
-3. *BOLT AI — THE WEB LEGS.* The standing read-back: "Bolt AI has no
-   network — it only knows its training data." Zero new dependencies:
-   the panel grew a Web chip (default OFF; pref `bolt_ai`/`web`), and
-   a typed question grounds two ways. L1 (Gemini keys): the CHAT body
-   carries `tools=[{"google_search":{}}]` — never the vision/translate
-   bodies — and `groundingMetadata.groundingChunks` ride the reply as
-   a numbered "Sources:" tail the markdown machinery renders as
-   tappable links; a 400/404/429 whose body blames
-   grounding/tools/quota retries bare, falls to L2, and only then
-   says the honest "web search unavailable on this key/model". L2
-   (everything else incl. OpenAI-compatible): the keyless ladder
-   html.duckduckgo.com → lite.duckduckgo.com → bing.com (mobile UA),
-   PURE `parseResults` (redirect-unwrapping, entity-decoding, top 5),
-   the top 2 pages fetched (15 s / 200 KB caps) through PURE
-   `htmlToText` (script/style/nav chrome dropped whole, 6k chars),
-   a numbered SOURCES block prepended with a cite-[n] instruction.
-   Privacy: one confirm per process names exactly what leaves (the
-   question + public page text, metered included); NEVER in incognito
-   (`BrowserActivity.aiWebAllowed`); the API key and the query text
-   never ride a diag line or toast.
-4. *POPUP LIFECYCLE HARDENING.* A flowCompleting child is never
-   retired by a second window.open (refused + toasted — the return is
-   the flow's most fragile moment). New Settings row "Same-site
-   popups open in a new tab" (default OFF — the overlay child, which
-   postMessage/window.opener flows NEED; the new-tab path fires at
-   the FIRST classified navigation only). The child may now ride the
-   adblock engine's NETWORK pass only (a minimal
-   `shouldInterceptRequest` against the child's own host: main frames
-   and body carriers never touched — the posture is pinned in the
-   gate and stated here).
-5. *CHAT TABLES — SCROLL + COPY.* `fillMarkdown` is an idempotent
-   re-fill (stale children no longer stack below the fresh render)
-   and each table scroller's scrollX is captured BY TABLE INDEX
-   before the clear and restored after (attached: the view's post, so
-   the clamp runs after the layout pass; detached probe: an explicit
-   measure-at-bubble-width → layout → scroll leg). The grid and its
-   wrapper are pinned non-clickable / non-long-clickable — a
-   long-press that lands ON a cell copies the bubble's raw source.
-   TableScrollTest grew the two probes.
-6. *THE README COMPRESSION.* This file: ~159 KB → ≤60 KB, era
-   summaries instead of per-version narratives; the laws, numbers,
-   lessons, wipe story and open read-backs kept; the mechanics live
-   in the gates.
+**Open field read-backs (the acceptance list; the v1.4.30–34 era rows compressed 2026-12-09 under the 60 KB law; the diag lines live in the dated gates):** the QR/app-era rows — the 4:3 stream + letterbox preview, the dual-prior measured solve, the convergence retry, the swap nomination, the quarter-leg dense-dot codes, the portrait-lock (display=0, zero-tap upright), the chooser opens a NEW TAB, no black/white scroll strip, the door-matrix, `perf nav inj=`, the passkey ceremony — ride their gates; the beta24+ acceptance lists own the live rows.
+**v1.4.37-beta25 (era-compressed; mechanics: test_v1445.py)** — the orphaned-wrap repair, the README split, the add-to-home corpse. versionCode 172.
 
-**v1.4.36 post-release: the known-good numbers.** APK 3,196,494 B
-(+4,332 B over v1.4.35's 3,192,162 B — the net-rotation + posture +
-measured-correction geometry (netDisplayed + the OrientationEventListener
-leg + the qrMeasRot.* persistence), the live leg plan (the spread branch +
-the session leg memory + the per-leg ms diag), the UA write removed from
-the click path, the exact-host-first site resolution, the gate rung
-test_v1436); the FULL verification re-ran in THIS environment after the
-sandbox recycle: the gates ladder 91/91 green via run_gates.py (the
-recycle ate the zxing/commonmark gate jars and the android-34
-android.jar — re-seeded via the release build + the platform re-fetch;
-the workerMain stale-lock corpse from v1.4.33 cleared again for the
-suite; the android-all i6 jar re-fetched from the aliyun mirror), the
-FULL Robolectric suite 29/29 (22 prior + UaHopTest 2 — the click-path UA
-identity — and PrefsSiteHostTest 5 — host-beats-base, base-fallback,
-sibling independence, the int/adblock fallbacks, unrelated untouched);
-the 20-probe RED suite recorded 20/20 RED on the shipped v1.4.35 tree
-(scripts/v1436/red_v1436_evidence.txt) and GREEN via test_v1436 + the
-behavioral legs; the signed build cert-verified against the pinned
-fingerprint (`bcd57eb4…8AE4`), the 6,000,000 B size law held,
-dual-published in the mandated order (SOURCE first release id 464296160,
-RELEASES last release id 464296257), anonymous download-backs
-byte-identical on BOTH repos, sha256
-`2973b6f3ccc30a7ef9de24196c88c74443410f966b41790cc8ebddc4f22f4ade`,
-both checkers' /releases/latest endpoints serve 150/1.4.36. The field
-read-backs stay open and claimed nowhere: the posture law on a
-held-sideways hold (the video turns WITH the phone), the measured
-rotation correction on the field device (`qr rot arrival=/saved` — the
-stripe marker names the producer's true effect; corr applies once), the
-leg memory + the spread jump on chess.com-style codes (`qr legs
-plan=/winner=/ms=` — time-to-decode ~3x lower on the coloured corpse),
-the desktop-mode Google→YouTube hop (the tapped page opens the first
-time), and the sibling independence (one subdomain's toggle no longer
-flips the family).
+**v1.4.37-beta26 (era row, compressed 2026-12-13 under the 60 KB
+law; full mechanics: test_v1446.py the 118th rung + CHANGELOG
+[1.4.37-beta26])** — THE WEB-KILLER ROUND. P1: the strict-option
+truth + the bare-star guard (uBO privacy line 1964's
+*$strict3p,ipaddress=0.0.0.0 degraded, under the unknown-option
+fallthrough, into a catch-all .* regex that refused EVERY CONNECT
+once the engine parsed — the method that caught it lives forever:
+drive the REAL compiled engine over the LIVE downloaded lists on the
+JVM and ask the tunnel's own refuseFor; unknown options now SKIP the
+rule, and a bare-star unscoped BLOCK dies at parse — no list line can
+ever block the whole web). The negative-space gates were made
+forever-law: the everyday web never dies at the tunnel over the
+all-thirteen set (TestFilterSeed.seedCatalog + the refreshed
+fixtures). P2: the counter-truth parity (a media leaf under TWO
+counter-inverted containers gets the __boltMC counter-restore class
+— a photo's pixels ALWAYS keep their true colors, whatever the
+chain; the parity probe pins 14/14) + the SPA route re-decide (a
+same-document url change re-decides through the bolt-aware
+darkSpaProbeJs). P3: the stable IME signal (the resize itself is the
+keyboard signal — the high-water mark). P4: the voice engine chooser
+(auto/bolt/google/phone + the picker) + the resume law (2 MB RANGE
+chunks, the manual redirect walk). P5: the README pointer.
+versionCode 173.
 
-**v1.4.35 post-release (compressed 2026-12-01):** APK 3,192,162 B; the
-90-rung ladder + the 22-test Robolectric suite + the cert-verified
-signed build; dual-published (SOURCE id 464171579, RELEASES id
-464171670), sha256
-`ad428597eaf9d162d63e8020d7e36c54a38c43129130533e29c23ade25a0dcd0`;
-both /releases/latest endpoints served 149/1.4.35. The full narrative
-lives in the CHANGELOG [1.4.35] section and the gate test_v1435.py (the
-dated re-point notes ARE the history).
+**THE PUBLISHED STATE (beta26, era-compressed):** LIVE on BOTH repos (ids 480223229+480223252; APK 2,522,412 B md5-matched; badge 173).
 
-**v1.4.34 post-release (compressed 2026-11-30):** APK 3,187,393 B;
-the 88-rung ladder + the 13-test Robolectric suite + the cert-verified
-signed build; dual-published (SOURCE id 460190062, RELEASES id
-460190162), sha256 `a29f865df789d34fdcb32090d1a9ec396e5227aa8a6e678be3e
-83e933f407427`; both /releases/latest endpoints served 148/1.4.34. The
-full narrative lives in the CHANGELOG [1.4.34] section and the gate
-test_v1434.py (the dated re-point notes ARE the history).
+**v1.4.37-beta27 (era-compressed; mechanics: test_v1447.py)** — THE
+POPUP-AD ROUND: the popup-ad gate ($popup family + opener scope), the
+honest options (strict1p/3p, $important, $all), the dark
+master-switch, the live sweep, the pixel-truth logo law, the voice
+416-completion law. versionCode 174.
 
-**Open field read-backs (the acceptance list).**
-- The 4:3 stream read-back (v1.4.34): `qr active 1600x1200 …` at open
-  (the 4:3 pick; pad=1.000 when the 4:3 dims are stride-clean), the
-  preview line's buf= riding the same aspect, and a code held at chest
-  height decoding without re-aiming (the 16:9 corpse).
-- The letterbox read-back (v1.4.34): the scanner shows the WHOLE
-  camera scene, aspect-true, centered — bars top/bottom on a tall
-  view, nothing cropped; the preview line's content= never exceeds the
-  view and MISMATCH stays absent on a healthy open.
-- The dual-prior read-back (v1.4.34): on a cover-style device outside
-  the table, `qr calib ok mode=measured … verdict=cover` (the honest
-  solve accepted); on the Realme the portrait entry rides
-  (verdict=fill|cover per the measured shape); a contaminated capture
-  still reads `qr calib fail … near=fill|cover|none`.
-- The convergence read-back (v1.4.34): a first-fail session logs
-  `qr calib retry attempt=2 width=…` and either lands
-  `qr calib ok mode=measured` on the wider pattern or falls down the
-  chain after the bounded timeout — never a silent one-shot death.
-- The swap read-back (v1.4.34): a rotated-implicit device (if one
-  exists) logs `qr calib swap red=cols green=rows …` once — the
-  nomination line; send it in and the table grows.
-- The quarter-leg read-back (v1.4.34): the densest dot-module codes
-  (chess.com-style at arm's length) decode where the half-scale
-  closing still speckled; plain QR latency unchanged.
-- The portrait-lock read-back (v1.4.33): rotating the phone while the
-  scanner is open NEVER changes the preview; portrait opens upright
-  zero-tap (the v1.4.32 base-angle law rides); diag display= reads 0.
-- The active-array read-back (v1.4.33): `qr active … active=1920x1080
-  pad=1.007` at open, the preview line's active=/pad= fields, and the
-  honest net/agree leg (net=1.000 on a measured solve, agree=unknown on
-  table/fill); square pixels verified against a known square target.
-- The dot-closing read-back (v1.4.33): the attached chess.com photo (green
-  dot modules on black, solid finders, centre logo, glare) scans from the
-  GALLERY and LIVE; plain QR latency unchanged.
-- The chooser read-back (v1.4.33): switching Gmail accounts opens the
-  chosen account in a NEW TAB (never the overlay X chip); the Imgur
-  Google sign-in still ends ON imgur via the overlay return leg.
-- The scroll read-back (v1.4.33): no black/white bottom strip while
-  scrolling on light AND dark sites, glass and non-glass skins.
-- The door-matrix read-back (v1.4.33): switch to recents and back after
-  1-2 min — no exit line, warm back/forward; a real close still lands
-  ~20 MB (door=destroy deep=1), and a delayed line (if the app really
-  sat 10+ minutes) reads deep=0.
-- The perf read-back (v1.4.33): `perf nav inj=` stays <= 2 and bytes
-  <= ~2 KB on a YouTube watch session; a stray fallback names itself
-  (`hook fallback name=… armed=… feature=…`).
-- (carried, v1.4.32) The tap-then-long-press return home; the v1.4.31
-  mode= legs ride (the compound net= line now reads the honest agree
-  leg); the `qr calib ok/fail/timeout` line names the leg.
-- (carried, v1.4.31) A session of tab switches produces NO `cache guard
-  exit … deep=1` lines while the browser stays in use; the line appears
-  once per true close (door=destroy) — and the trim storm no longer
-  sleeps the four most-recent tabs (the `tabSleep … policy=idle10m-
-  recent4` line names the policy).
-- (carried, v1.4.31) The real passkey ceremony: a live passkey login
-  still works end to end through the ≤3 KB bootstrap; a bridge-free
-  context (incognito / a popup child) settles fast instead of spinning.
-- (carried, v1.4.31) The Web context: with the Web chip ON, "add apple
-  and orange to the table" AFTER a banana question answers with a
-  banana+apple+orange table and cited [n] sources.
-- (carried) The Web citations: with the Web chip ON, a current-events
-  question returns a cited answer, and the confirm appears exactly once
-  per run; incognito never asks.
-- (carried) The wide-table read-back on a phone; the popup prompt and
-  always-allow pref exercises.
+**Plans / candidates for future versions (the beta27 edition, 2026-12-13 — COMPRESSED 2026-12-13 under the 60 KB law; every carried item lives on in the beta28/beta29 editions below):** the launch law, the beta27 field re-test (the popups/score/switch/logo/voice acceptance list), the score long tail, the dark long tail, the voice legs, the QoL candidates, the uBO follow-ups, the audit low items.
 
-**Plans / candidates for future versions (v1.4.30 edition):**
+**v1.4.37-beta28 (era-compressed; mechanics: test_v1448.py)** — THE
+WARM-LAW ROUND: the process-start warm + the side-build reload, the
+userscript doc-start registration, THE EXACT-HOST DARK LAW, the
+exact-counter CSS, the scheme ask, the voice backoff + song leg, the
+autofill verify, the 120-rung gate. versionCode 175.
+
+**THE PUBLISHED STATE (the beta28 addendum, era-compressed):** LIVE on BOTH repos (ids 480297035+480297104, prerelease=true; APK 2,529,075 B md5-matched; /latest kept 150/1.4.36; badge 174/1.4.37-beta28; the five dated re-points).
+
+**v1.4.37-beta29 (era row, compressed 2026-12-13)** — THE
+WRITE-PATH + TEXT-TRUTH ROUND (the fifty-sixth session, 2026-12-13;
+mechanics: test_v1449.py the 121st rung + CHANGELOG
+[1.4.37-beta29]; versionCode 176): the voice write corpse (the .part
+dot-prefix landed the onnx bodies in a HIDDEN .onnx/ dir while the
+rename targeted a dir that never existed — a fully downloaded body
+died at the last move; the same-directory part law + the final-parent
+belt + the dot-name sweep), the tidy voice card (the song chip
+inside the wave row, the two-pill action row), the dark text-truth
+laws (the url-shape selector; the svg-text ride; the canvas pixel
+truth; the clip-text ride; census svt/cvx/clip), the document-start
+dark seed, the autofill auto-fill-up, the relay law (64 KB tunnel
+buffers + the refuse-before-drain). The download fix finally let the
+decode RUN — and woke the dormant Host-thread corpse (P5).
+
+**The beta30 round (2026-12-13) — THE DEAD-HAND session (era-compressed;
+mechanics: CHANGELOG [1.4.37-beta30])** — the async-continuation kill,
+the first logo ride, the border truth, the voice host-thread law + the
+live caption, the Google-password door, the first rectangle kill. versionCode 177.
+
+**Plans / candidates for future versions (the beta30 edition, 2026-12-13 —
+SUPERSEDED 2026-12-14 by the beta31 edition below; every carried item
+lives on there):** the launch law, the beta30 field re-test acceptance
+list, the dark/autofill/voice/score long tails, the uBO follow-ups,
+the QoL candidates.
+
+**v1.4.37-beta30 (era row, compressed 2026-12-14 under the 60 KB law;
+full mechanics: test_v1450.py the 122nd rung + CHANGELOG
+[1.4.37-beta30])** — THE DEAD-HAND ROUND: the async-continuation kill
+(observer + chunk loop die with __boltDKrun), the first logo ride
+(320 px), the border truth, the active-tab error law, the voice
+host-thread law + the live caption, the htm door, the dailystar ad
+family, the Google-password door, the see-it law, the flush-hop law,
+the first rectangle kill. versionCode 177.
+
+**The beta31 round (2026-12-14) — THE EVIDENCE session (the field's
+report + the mht/pdf handoff; verbatim quote: CHANGELOG
+[1.4.37-beta31]).**
+
+THE EVIDENCE METHOD (this round's own lesson, worth naming forever):
+the field's PDF (what the user TRULY SEES) and the field's MHT (the
+DOM at save time) are DIFFERENT witnesses of the same bug — the PDF
+showed the OFF-state page inverted under a light header (pixel-identical
+to the ON state below the header) while the MHT DOM was CLEAN (no
+sheets, no classes, no pins). A renderer state that leaves no DOM
+evidence is the residue class: the delayed legs. Forensics beats
+hypothesis: the OFF/ON PDF diff by image bands, the MHT cid:css parts
+(the injected CSSOM DOES serialize there — check them, not just the
+HTML part), the headless re-render of the saved DOMs, the live capture
+of the tester's own probe URLs from its own src JS.
+
+P1..P8 (era-compressed; full mechanics: CHANGELOG [1.4.37-beta31]): the
+logo ride v2, the manual +/x dark-fix editor, the off-residue kill, the
+voice base tier, THE GENERIC-COSMETIC CORPSE (13,630 empty-domain
+##selectors dropped at parse since birth) + the AAK default-on leg, the
+shortcut corpse, the bar-dust law, the diag expansion.
+
+**Plans / candidates for future versions (the beta31 edition,
+2026-12-14 — era-compressed 2026-12-14 under the 60 KB law; every
+carried item lives on in the beta32 edition below):** the launch
+law; the beta31 field re-test acceptance list (the logo / the
+fixes / the off-state / the voice / the score / the stealth / the
+shortcut / the scroll); the score, dark, autofill, voice long
+tails; the uBO follow-ups; the QoL candidates.
+
+**THE PUBLISHED STATE (beta29, era-compressed 2026-12-15):** ids
+480443395+480443440, prerelease=true, APK 2,551,904 B, badge 176.
+
+**THE PUBLISHED STATE (beta30, era-compressed 2026-12-15):** ids
+480553730+480553863, prerelease=true, APK 2,554,760 B, badge 177.
+
+**THE PUBLISHED STATE (the beta31 addendum, era-compressed):** LIVE on
+BOTH repos (ids 480774366+480774416, prerelease=true; APK 2,573,028 B
+md5-matched incl. the anonymous re-downloads; /latest kept 150/1.4.36;
+badge 178/1.4.37-beta31; the 123-rung ladder + the Robolectric 80/80
+incl. the new AdblockTesterGateTest; the repin sweep's NOTE-replacement
+miss caught in-session).
+
+**The beta32 round (2026-12-14) — THE RESIDUE ROUND (era-compressed;
+mechanics: CHANGELOG [1.4.37-beta32]):** the model-name law (the
+%%BOLTVOICEMODEL%% token), the stale-script kill (ScriptHandler.remove
+on payload change), the sweep's own verify, the stroke-truth law (dead
+code until beta33's case-truth), the element dark picker, BOLT_SITE_FIXES
+(at every load), the 24h list window, the deferred-inset law, the origin
+fallback.
+
+VERIFIED (era-compressed): the FULL 123-command ladder ALL GREEN (the
+124th rung test_v1452.py), the Robolectric suite 80/80, versionCode 179
+/ 1.4.37-beta32, APK 2,575,144 B, cert bcd57eb4…8ae4.
+
+**The beta33 round (2026-12-14) — THE CASE-TRUTH ROUND (the field's
+verbatim report is quoted at the CHANGELOG [1.4.37-beta33] head; the
+full per-problem mechanics live there — this log carries the laws and
+the lessons).**
+
+P1 — THE CASE-TRUTH LAW (the round's GOLDEN CORPSE — the tds
+hamburger, pinned against the LIVE thedailystar.net DOM in a headless
+browser this session): el.tagName for an SVG-namespace element in an
+HTML document is THE CASE IT WAS WRITTEN IN — lowercase on every
+real-world page — while every comparison in the dark engine read
+==='SVG' (UPPERCASE). THE ENTIRE svg law family since beta27 (monoOf's
+SVG branch, the svgTextDark ride, the beta32 child-stroke truth, the
+child-hairline bump, the walk census, the rescue, the deferred
+re-eval) was DEAD CODE for lowercase svgs — every svg classed CONTENT,
+kept the media counter at face value, the hamburger's #040D33 strokes
+invisible on the inverted dark page (the live harness read classes:
+open-state, the counter filter, census mono=0). THE LAW: every tag
+comparison reads (el.tagName||'').toUpperCase(); the live verification
+read the hamburger svg classed __boltIC, filter none, census mono=11.
+THE LESSON (named forever): a node-harness probe that builds its DOM
+with uppercase tags can NEVER see a case corpse — dark-mode corpses
+get hunted against the LIVE page from now on.
+
+P2..P10 (compressed; full mechanics in CHANGELOG [1.4.37-beta33]):
+P2 THE OWN-COUNTER SIGNATURE (the walk's filter guard mistook Bolt's
+own tag counter for a site filter and bailed before the IC ride — the
+counter's exact string is the CFLIP constant, the guard exempts it);
+P3 THE LIGHT-MODE RESIDUE's two new homes (the scheme stub now saves +
+restores the REAL matchMedia on toggle-off; the per-site toggle AND
+the global sweep re-arm the doc-start registration ON THE SPOT — the
+stale ON-era script dies at the toggle, not at the next load door);
+P4 THE NOISE-GATE LAW (the voice wave draws RMS-above an adaptive
+floor — silence reads flat; a silence-only capture answers null with
+no decode burn; the live-caption beat fires only around speech; the
+decode trims to the speech region + 240 ms pads); P5 THE AD-WAIT KILL
+(the send-anywhere TransferAd countdown rides a 1 s setInterval whose
+tick arrow carries autoCloseTime — killing it by name reproduces
+uBlock's exact state: no timer, no skip row, transfer proceeds; the
+##.TransferAd hide + the mirror host ride BOLT_SITE_FIXES); P6 THE
+FULL-HOST EVIDENCE (the tunnel refuse line names the FULL host — the
+refused d5nxst8fruw4z.cloudfront.net turned out to be the page's AD,
+correctly blocked; the few-KB transfer death stays OPEN with the new
+line riding the next report); P7 THE PARALLEL LIST LADDER (the list
+jobs parse on <= 3 scratch-ENGINE lanes — instance-confined parse
+methods make a scratch engine a private fragment with zero signature
+changes; the sequential merge folds the fragments in the exact list
+order so the parse-order law survives; the automaton keywords ride
+the acKeywords channel through the load() drain; MEASURED 1.6 s /
+358,695 rules with all 16 tester probe URLs blocking); P8 THE
+SHOW-SIDE DEFER (the deferral owns BOTH directions — the scroll-up
+show keeps the bars' arrival immediate and defers the WebView shrink
+to scroll-idle); P9 THE GATE'S OWN LAUNCH GUARD (a thrown
+confirm-credential launch fails OPEN with its own diag leg — the
+field's log ended at gate=prompt with nothing after, the classic
+swallowed-launch corpse; a cancel is named; the Google chip shows on
+API 26+ and forces the SYSTEM autofill below 34); P10 THE PAGE-SIDE
+SCORE READ-BACK (the tester page's OWN score + failed rows land in
+the diag ~6 s in — the next "score reads N" report names the exact
+lost points).
+
+THE RECYCLE LESSONS (this session's own): (a) the self-clone trap
+AGAIN — the sandbox recycled with the repo ABSENT and the working
+clone landed at bolt-light-browser while EVERY script (release.sh,
+reload/sitewipe/fs/notifsync gates) hardcodes the canonical
+/home/z/my-project/bolt-browser path — the gates read the STALE
+setup-toolchain self-clone (main-era code) and failed mysteriously
+until the working tree MOVED to the canonical path; THE LAW: after
+any restore, the work tree lives at the canonical path BEFORE any
+gate run; (b) the android.jar corpse twice — platforms/android-34
+loses android.jar on recycle and sdkmanager REFUSES to re-install it
+while package.xml survives (rm the platform dir first, then install);
+(c) the robolectric android-all i6 jar pre-seeded by hand AGAIN (curl
+the aliyun mirror into robolectric-deps/org/robolectric/…); (d) the
+live-DOM harness (agent-browser + the extracted darkSmartJs) is the
+new evidence standard for dark-mode corpses — the node-harness
+probes can never see case corpses.
+
+VERIFIED: the FULL 124-command ladder ALL GREEN (the 125th rung
+test_v1453.py + the dated re-points of v1390's versionCode band and
+v1451's three drifted pins), the Robolectric suite 80/80,
+versionCode 180 / 1.4.37-beta33, APK 2,577,136 B, cert
+bcd57eb4…8ae4 (the pinned key).
+
+**THE PUBLISHED STATE (the beta33 addendum):** LIVE on BOTH repos (ids
+481498839 + 481498933, prerelease=true; APK 2,577,136 B, md5-matched on
+the download-backs AND the anonymous live downloads; badge 180 /
+1.4.37-beta33, cert-verified; tag at the head). Known-good: the FULL
+124-command ladder ALL GREEN (test_v1453 + the dated re-points), the
+Robolectric suite 80/80, the 60 KB law held (59,636 B). Field
+read-backs stay open.
+
+**THE PUBLISHED STATE (beta32, era-compressed 2026-12-15):** ids
+480859490/480859537, prerelease=true, APK 2,575,144 B md5-matched, badge
+179, ladder 123 GREEN (test_v1452), suite 80/80 (full detail: that gate +
+CHANGELOG).
+
+
+**The beta34 round (2026-12-15) — THE PREWARM + uBLOCK-TRUTH ROUND (the
+field's verbatim report is quoted at the CHANGELOG [1.4.37-beta34]
+head; the per-problem mechanics live there — this log carries the laws,
+the lessons and the standing ledger).**
+
+P1 — THE PREWARM LAW (the golden corpse of the round: "the issue of
+failed download arises every time I am receiving a file on bolt.
+Sending works fine"): root-caused against the LIVE send-anywhere
+bundle — the receive flow's own JS retires the one-time presigned link
+~100 ms after the anchor click (its completeDownload fires then).
+Desktop Chrome fetches immediately and asks "keep?" AFTER; Bolt's
+ask-dialog answered FIRST — a dead link every time. THE FIX: the engine
+prewarms at onDownloadStart; the confirm adopts; the dismissal cancels.
+THE LESSON: a save-dialog is a FETCH DELAY — one-time-link sites make
+that delay fatal; bytes must start flowing at the OFFER, not the
+confirm.
+
+P2 — THE WARM-UP RE-ARM + THE DAWIN BLOCK (the ad-skip's delivery
+corpse): the scriptlet runtime was verified LIVE this session (the
+exact extracted runtime kills the exact live-bundle countdown in a
+real browser — "time=0, css=yes, adHidden=none"); what failed on the
+device was DELIVERY — an empty payload registered during the engine
+warm-up rides the whole SPA session. THE LAW: on-warm listeners + the
+per-tab sweep + the one-shot late in-page leg + the every-document
+onPageStarted arm door. Plus ||dawin.tv^ (the video-ad stack NO
+default list carries — 0 hits in the live EasyList). THE LESSON:
+cosmetic/scriptlet delivery is a RACE against the engine warm-up, and
+an SPA never re-fires a load door — the warm-up completion itself must
+be a delivery door.
+
+P3 — THE VOICE INTEGRITY LAW (the no-text corpse): the exact pipeline
+was reproduced LIVE (a real browser decoded a 4.5 s TTS-generated clip
+perfectly through the same transformers.js + moonshine-base q8 path) —
+the pipeline is sound; the device corpse is the model-file integrity
+(a floor-passing TRUNCATED body). THE LAW: the sizes.json manifest
+ledger + the legacy verify sweep (probe remote totals, wipe
+mismatches) + the decode self-heal. THE LESSON: a download whose only
+gate is a MINIMUM size can never be trusted — pin the EXACT total.
+
+P4/P5 — THE SPLIT VIEW + THE CONTAINER TABS (the field's two
+productivity asks): the split rides the ordinary showTab passes for
+both halves' wiring (never custom-wire a second pane); containers ride
+WebViewCompat.setProfile AT CONSTRUCTION (the API's timing law: before
+anything else touches the view — no evaluateJavascript, no navigation,
+no getProfile) with the profile named "bolt-container-N" (persistent by
+name in the WebView data dir).
+
+P6..P8 — the build-time dark canvas (buildWeb painted LIGHT
+unconditionally), the autofill opt-in + the below-34 commit-verify
+(IMPORTANT_FOR_AUTOFILL YES — the AUTO default reads NO on OEM builds),
+and the light-mode residue audit (`light audit <host> darkOnDark=N:tag.
+cls` — the residue class finally has its evidence channel).
+
+THE RECURRING-ISSUE LEDGER (what has been TRIED and what REMAINS):
+- SEND-ANYWHERE RECEIVE: tried (failed before beta34): the p2f
+  cloudfront refusal (wrong host), the full-host evidence line (named
+  the AD). DONE: the prewarm law (the 100ms completeDownload window,
+  root-caused in the live bundle). REMAINS: the field re-test (the
+  acceptance lines are `dl prewarm id=` + `dl prewarm-adopt id=`); a
+  prewarm-miss means the link dies even inside the window — re-request
+  via the page's own API would be the next round.
+- SEND-ANYWHERE AD-SKIP: tried: ##.TransferAd hide + the
+  prevent-setinterval scriptlet (beta33 — the runtime works live;
+  delivery failed). DONE: the warm-up re-arm + the every-document door
+  + ||dawin.tv^. REMAINS: the field re-test; if the countdown still
+  ticks, add a `__boltSj` presence probe to the diag.
+- VOICE NO-TEXT: tried: the model-name law (beta32), the noise gate
+  (beta33 — field-confirmed). DONE: the integrity law (manifest +
+  verify sweep + self-heal). REMAINS: the field re-test (`voice verify
+  ... wiped` or `voice decode ... len>0`); if NEITHER shows, the ORT
+  error text already rides the voice wasm console lines.
+- TDS LIGHT MODE: tried: the scheme-stub restore + the toggle's own
+  re-arm (beta33 — the hamburger fixed, light mode still broken). THIS
+  ROUND: the residue audit (evidence only — the darkOnDark count line
+  is the next report's decisive evidence). REMAINS: (a) offender
+  under the top bar = the overlay/inset family; (b) whole body + light
+  header = the beta31 corpse shape (hunt the paint/layer state — add a
+  Java-side overlay census to the audit); (c) count=0 = the site's
+  own CSS (nothing Bolt-side).
+- GOOGLE PW FILL: tried: the origin fallback (beta32), the launch
+  guard + the below-34 autofill leg (beta33). DONE: the autofill opt-in
+  + the commit-verify. REMAINS: the field re-test — `pw google nofill
+  host=` = the framework commit still fails (the Chromium-WebView
+  iframe ceiling; the honest road: Bolt's vault save-on-submit); `pw
+  google filled host=` = the opt-in fixed it.
+- SCORE (81/100): the page-side read-back rides beta33+ — the next
+  report names the lost rows; engine-side all 16 probes block. REMAINS:
+  the failed-row-driven work (a GA leg the page cannot fail is a
+  page-side ceiling — name it honestly).
+- WHITE RECTANGLE: tried: the deferred-inset law (beta32), the
+  show-side defer (beta33). DONE: the build-time dark canvas. REMAINS:
+  the field re-test; any remaining early-load rect points at the
+  SNAPSHOT OVERLAY family (the veil/crossfade).
+- WEBRTC QUESTION (the 6-digit-key REAL-TIME mode, open from beta33):
+  whether WebRTC data channels survive the ProxyController override is
+  UNMEASURED; the field's few-KB death on the real-time mode may be it.
+  REMAINS: needs a live 6-digit transfer test on the device.
+
+VERIFIED (this session, in-environment): the live-bundle forensic reads
+(send-anywhere index + FloatingMenu chunks + the HF model file set),
+the scriptlet runtime live test (a real browser, the countdown dies),
+the voice pipeline live test (a real browser, the transcript returns),
+the toolchain rebuild + the compile gate. The FULL gate ladder +
+Robolectric + the signed build + the dual-publish ride the release
+pipeline below (the standing law).
+
+**Plans / candidates for future versions (the beta34 edition,
+2026-12-15):**
 - THE LAUNCH LAW stays forever.
-- The producer-transform law wants more device read-backs: does the
-  producer rotation actually explain the Realme's 90° (the diag's
-  `producer=` value tells us instantly), or was it the sensor
-  mis-report (the user offset then carries it — and the read-back
-  tells us which)?
-- The grounding quota behavior wants one deliberate read-back: a free
-  Gemini key driven past its grounding quota — confirm the bare-retry
-  → keyless → honest-error ladder fires exactly as gated.
-- The popup return watchdog wants its timing read-back on a slow
-  network (6 s is a guess that must meet real consent pages; the door
-  lines will say whether the watchdog fires before the RP's own
-  window.close).
-- (carried) The jlatexmath optional pack lands at ~289 KB one-time;
-  the EasyList/EasyPrivacy snapshots remain the next APK-size lever.
-- (carried) The engine-chip logo could still mirror on the toolbar
-  URL-bar glyph and the home search widget.
-- (carried) ACTION_VIEW links from other apps still resolve into
-  whichever face the OS picked.
-- (carried) The bundled EasyList/EasyPrivacy snapshot refresh stays a
-  candidate.
+- THE BETA34 FIELD RE-TEST (the acceptance list): THE RECEIVE (a
+  send-anywhere link-mode download completes; the diag rides dl
+  prewarm/adopt), THE AD-SKIP (no countdown, no skip tap; the dawin
+  block rides), THE VOICE (speech decodes to text OR the verify line
+  names a wiped truncated set), THE SPLIT (two panes, divider drags,
+  pane tap focuses), THE CONTAINERS (two containers keep two logins
+  side by side), THE WHITE RECTANGLE (early-load scroll in dark mode),
+  THE PW DOOR (pw google filled/nofill names the leg), THE LIGHT AUDIT
+  (the tds count line lands in the diag).
+- THE uBO FOLLOW-UPS (carried): trusted scriptlets, json-prune, the
+  SWITCHES pane, $csp.
+- THE PERF LONG TAIL (carried): the sheet-snap particle diet, the
+  91-tab trimMemory pressure, the second list mirror.
+- THE QoL CANDIDATES (carried): the command palette, ask-this-page,
+  session rewind, the follow reader, prefetch-on-intent.
+- (carried) DownloadEngine's per-attempt cleanup on thrown paths; the
+  2s warm-latch.
+
+**THE PUBLISHED STATE (the beta34 addendum, 2026-12-15):** LIVE on BOTH
+repos (ids 482606167 SOURCE + 482130215 RELEASES, prerelease=true; APK
+2,580,188 B, md5 db1b41cd…d35e81d, matched on the download-backs AND
+the anonymous live downloads on BOTH; badge 181 / 1.4.37-beta34,
+cert-verified; /latest keeps 150/1.4.36 on BOTH). Known-good: the FULL
+125-command ladder 125/125 GREEN (test_v1454 the 125th rung), the
+Robolectric suite 80/80. NEW LAWS (this round's own): THE 256-CHAR
+NAME LAW — the release-name ceiling enforces on POST AND PATCH now
+(beta33's 915-char name is grandfathered; future names ride <=256
+chars, the narrative lives in the body — release-prep part 3); THE
+RECYCLE LESSONS — the eighth recycle ate the /home/z toolchain but LEFT
+the /tmp PolarFS mirror intact (the canonical gradle-home lost the jar
+BODIES, the mirror kept them — rsync it back BEFORE any gate run), the
+Robolectric executor OOM-died exit 137 under the 4 GB cgroup until the
+build JVM rode -Xmx512m beside the executor's 1536m, and the gate-results
+marker keeps stale FAILs (reset before a single-stamp claim). Field
+read-backs stay open.
+
+
+**The beta35 round (2026-12-15) — THE SCHEME-TRUTH ROUND (the field's
+verbatim report is quoted at the CHANGELOG [1.4.37-beta35] head; the
+per-problem mechanics live there — this log carries the laws, the
+lessons and the standing ledger).**
+
+P1 — THE CLICK-PREWARM LAW (the send-anywhere receive, the THIRD window
+hypothesis in a row): onDownloadStart fires a full network RTT after
+the CLICK, so the page's ~100 ms completeDownload retirement beat the
+beta34 onDownloadStart prewarm EVERY TIME on the device. The FrameHooks
+a[download] click capture (the same one that names the file) now starts
+the transfer AT THE CLICK; the no-listener fallback covers the other
+half (the retirement that kills the WebView's own request before the
+listener ever fires — the silent no-dialog corpse — the click's own
+offer dialog takes the case 1.2 s later). THE LESSON: when a race keeps
+losing by a fixed margin, measure WHERE the losing gun actually fires —
+the beta34 fix armed the same weapon at a LATER door.
+
+P2 — THE TRANSFER-AD DEFUSER (the ad-skip): the beta33/beta34 legs rode
+the ENGINE's scriptlet channel — a channel that depends on the engine
+being warm when the family arms. The defuser is a DEDICATED
+engine-independent payload (armed on a stone-cold engine): the timer
+kill by the autoCloseTime needle + a bounded 60 s overlay sweep that
+force-removes .TransferAd whatever drives the wait. THE LESSON: a
+delivery channel that can race should not carry a fix that must not.
+
+P3 — THE AMPLITUDE-AGNOSTIC GATE + THE STAGE LAW (the voice no-text):
+the speech gate demanded an ABSOLUTE amplitude bar a low-gain OEM mic
+never clears — the wave moved (it draws rms-floor normalized), the gate
+never opened, no decode, no diag. The gate now ORs three legs (the old
+absolute, a relative bar, a dynamic-range bar) and a null answer logs
+its numbers; the page names its rungs (lib/pipe) through the new
+BoltVoice.stage bridge. THE LESSON: a gate calibrated on one mic's
+numbers is a gate that only one mic passes.
+
+P4/P8 — THE SCHEME-TRUTH LAW (THE GOLDEN CORPSE of the round, the
+field's own added information: "the dark text on dark background issue
+in light mode shows only when bolt is in dark mode — the browser
+itself, not the website"): webDark() follows the browser skin, the
+darkSchemeJs stub told the site's JS that prefers-color-scheme: dark
+while the RENDERER'S CSS @media half still read LIGHT — a torn page
+(JS-dark + CSS-light), the exact TDS residue. THE LAW: the WebView is
+BORN with the tab's resolved site-dark state in its context
+configuration (night-config over a MutableContextWrapper, the base
+swapped to the real caller after construction — the v1.4.13 context
+law's own shape); the stub stays as the SELF-ARMING fallback (its own
+real.matches guard disarms it when the renderer truly reads dark); the
+scheme probe diag (scheme host= renderer=1|0) names whether the
+construction flip actually worked on the device — the next field log
+decides whether a LIVE per-navigation scheme flip door (the config
+event is the only re-read) joins the next round. THE LESSON: when two
+systems answer the same question, one of them is lying — and the
+symptom lives exactly at the seam.
+
+P5 — THE SECOND-LOGIN ISOLATION (the field: "simply be able to login to
+another account without having to re-login with passwords separately"):
+the offer fires at the moment it means something — a login field
+focused on a site ANOTHER OPEN TAB shares while the jar holds a session
+— one tap forks the tab into its own container jar BEFORE the second
+password is typed. The container WebView also now constructs over the
+MutableContextWrapper law (beta34's bare new WebView(c) corpse) and
+carries the scheme; THE IME-CHURN PROBE names every mid-IME padding
+change (the container keyboard corpse's evidence channel — the classic
+two-competing-resizes IME restart has no other honest witness).
+
+P6 — THE COVER LAW + THE SMOOTH SHOW: the beta32 deferred-inset's own
+cost — the vacated padding strips painted the skin's near-black colorBg
+for the whole fling ("2 black bars until I leave my finger") — retired
+the hide-side deferral: the scroll-driven hide resizes IMMEDIATELY under
+the covering bars (no strip can exist) and the bars hold ~240 ms (480
+hard cap) before sliding; the scroll-up show rides a 160 ms
+decelerate-eased slide. THE LESSON: every fix that defers a visual
+problem to idle should ask what the user watches DURING the wait.
+
+P7 — THE FOCUS REQUEST LAW: the system autofill is requested the
+moment a login field gains focus (Chrome's own behavior; Bolt
+previously only ever asked on the chip tap) + BoltWeb's
+onProvideAutofillStructure overrides log the structure asks — the
+pw-fill ladder finally names every rung (the ask, the structure, the
+commit-verify).
+
+P9 — THE GHOST-BAR KILL: the missed-transition REASSERT (an OEM resize
+swallow used to strand the screen-bottom bar above the IME for the
+whole session) + THE HIDDEN-BAR REBASE (pre-IME out-translations
+re-issued against the shrunk window — a partially visible hidden bar
+above the keyboard was the floating ghost).
+
+P10 — THE READ-BACK PARSE FIX: the beta33 page-side score read-back
+NEVER LOGGED on the device — evaluateJavascript returns a QUOTED-STRING
+value and the old new JSONArray(v) THREW silently. The JSONTokener
+unquote + the twice-probe (6 s/21 s). The tester's scoring model is
+FULLY DECODED this round (statusWeights blocked=1/likelyBlocked=.75/
+likelyUnblocked=.25/unknown excluded; typeWeights script=eval=
+localLoading=.75, size=1; section priorities critical=1/high=.8/
+medium=.6/low=.4) — the next "tester page score=" line names the exact
+lost points; the engine-side probes all block, so the lost 19 live in
+the page's own methodology and the rows will name them.
+
+P11 — THE SETTLE-AND-VERIFY LAW: the wipe survivor READ rode the same
+call stack as the fire-and-forget deletes — a busy cookie-backend queue
+answered the immediate getCookie with the PRE-delete jar (the round
+"20 survivors" of the whole site's test set). The reads ride ~350 ms
+out; a settled non-empty read earns one more targeted pass + a second
+settle. THE LESSON: same-stack read-after-write on a queue-backed store
+is a race wearing a lab coat.
+
+THE RECURRING-ISSUE LEDGER (beta35 edition — what has been TRIED and
+what REMAINS):
+- SEND-ANYWHERE RECEIVE: tried: the p2f cloudfront refusal (wrong
+  host), the full-host evidence (named the AD), the onDownloadStart
+  prewarm (beta34 — the RTT-after-click corpse), the click-prewarm +
+  the no-listener fallback (beta35). REMAINS: the field re-test (the
+  acceptance lines: dl click-prewarm / dl click-offer / the adopted
+  prewarm-adopt); if the click-prewarm STILL 404s, the link is not
+  one-time-by-CLICK but one-time-by-REQUEST — the page's own API
+  re-request leg (getDownloadUrl again) is the next round.
+- SEND-ANYWHERE AD-SKIP: tried: the TransferAd hide + the interval
+  scriptlet (beta33), the warm-up re-arm + every-document door +
+  ||dawin.tv^ (beta34), the engine-independent defuser + the overlay
+  sweep (beta35). REMAINS: the field re-test (sj probe ta/sj/ad= —
+  ta=1 ad=0 is the uBlock state).
+- VOICE NO-TEXT: tried: the model-name law, the noise gate, the
+  integrity law, the amplitude-agnostic gate + the stage law (beta35).
+  REMAINS: the field re-test — the stage lines name the exact rung
+  ('lib' missing = the CDN fetch failed; 'pipe' missing = the model/
+  session corpse; gate-null lines = the mic; decode ms huge = the
+  speed tier question — moonshine-tiny on low-RAM devices is the
+  standing candidate).
+- TDS LIGHT MODE: tried: the svg case law, the scheme-stub restore,
+  the residue audit, the SCHEME-TRUTH LAW (beta35 — the torn-page
+  root). REMAINS: the field re-test (the scheme host= renderer= line
+  decides: renderer=1 and the residue dies with the tear; renderer=0
+  means the device's WebView ignores the context night bit and the LIVE
+  scheme-flip door is the next round).
+- GOOGLE PW FILL: tried: the origin fallback, the launch guard, the
+  below-34 leg, the opt-in + commit-verify, the focus request + the
+  structure diag (beta35). REMAINS: the field re-test — af request
+  svc=0 means no autofill service is enabled on the device (a settings
+  ask, not a bug); af structure missing = the framework never asked;
+  pw google nofill with the structure present = the Chromium-WebView
+  commit ceiling (the vault save-on-submit is the honest road).
+- SCORE (81/100): the read-back is live now (the parse corpse is
+  dead). REMAINS: the next report's "tester page score= fail[..]"
+  rows name the exact lost points — then the row-driven work (a GA leg
+  the page cannot fail is a page-side ceiling to name honestly).
+- WHITE RECTANGLE / BARS: tried: the deferred inset (beta32), the
+  show-side defer (beta33), the build-time canvas (beta34), the cover
+  law + the smooth show (beta35). REMAINS: the field re-test; any
+  remaining early-load rect points at the SNAPSHOT OVERLAY family (the
+  veil/crossfade) — the last open home.
+- MULTI-ACCOUNT: DONE: the second-login isolation offer (the
+  automatic door to the container jars). REMAINS: the field re-test
+  (the iso offer/isolate lines); the container-tab keyboard corpse
+  rides the ime inset-chg evidence next log.
+- WIPE SURVIVORS: the settle law. REMAINS: the field re-test — if a
+  SETTLED read still names survivors, they are real undeletable
+  shapes (path-scoped cookies the public CookieManager API cannot
+  enumerate — the honest ceiling, named in the toast).
+
+VERIFIED (this session, in-environment): the live adblock-tester
+forensics (the raw HTML + the JS bundle decoded to the exact scoring
+weights), the superadblocktest landing probe (no first-party cookies in
+the landing HTML — the cookie test rides a sub-page), the FULL 126-
+command ladder ALL GREEN (test_v1455 the 126th rung + the six dated
+re-points: v1381's cover-beat slide, v1413's scheme take, v1437's
+settled read + the widened wipe window, v1449's focus-request chip
+gate, v1453's OR'ed gate legs, sitewipe's settled reader), the
+Robolectric suite 80/80. The maintainer's own ci-probe commits
+(61c1cdc + a74befe) rode the branch mid-round — rebased, harmless.
+
+**Plans / candidates for future versions (the beta35 edition,
+2026-12-15):**
+- THE LAUNCH LAW stays forever.
+- THE BETA35 FIELD RE-TEST (the acceptance list): THE RECEIVE (a
+  send-anywhere download completes; dl click-prewarm/click-offer), THE
+  AD-SKIP (no countdown, no skip tap; sj probe ta=1 ad=0), THE VOICE
+  (speech decodes to text OR the stage/gate-null lines name the rung),
+  THE SCHEME (scheme host= renderer= — the TDS residue dies with the
+  tear when renderer=1), THE MULTI-ACCOUNT (two z.ai accounts in two
+  ordinary tabs via the isolation chip; the container keyboard's ime
+  inset-chg evidence), THE BARS (no black strips, no white rect, the
+  smooth show, no ghost above the IME), THE PW LADDER (af request/af
+  structure/pw google filled|nofill), THE SCORE (tester page score=
+  rows name the lost points), THE WIPE (the settled survivor toast).
+- THE uBO FOLLOW-UPS (carried): trusted scriptlets, json-prune, the
+  SWITCHES pane, $csp.
+- THE PERF LONG TAIL (carried): the sheet-snap particle diet (parts=
+  1510 this round again), the 91-tab trimMemory pressure, the second
+  list mirror.
+- THE QoL CANDIDATES (carried): the command palette, ask-this-page,
+  session rewind, the follow reader, prefetch-on-intent.
+- (carried) DownloadEngine's per-attempt cleanup on thrown paths; the
+  2s warm-latch.
+
+**The beta36 round (2026-12-15) — THE COMPLETION-SPOOF + DECOUPLE ROUND
+(the brain's brief is quoted at the CHANGELOG [1.4.37-beta36] head; the
+per-problem mechanics live there — this log carries the laws, the
+disagreements, the diag coverage map and the next plan).**
+
+P1 — THE SHIELD GATE + THE AD-COMPLETION SPOOF (the field: "Send anywhere
+now fails to send or receive files as the ad to allow me to move on does
+not load at all. Even with shield off"). THE CORPSE was beta35's OWN
+defuser: it armed with NO adblockListsOn() gate and its mechanic was
+timer-kill + force-remove — a KILLED countdown can never reach
+autoCloseTime, so the page's onComplete NEVER fired and the ad-GATED
+transfer STALLED on both shield states. THE FIX (read from the LIVE
+send-anywhere index JS this session): the unlock chain is
+window.dawin3.initAd({callback:{onAdVideoComplete: this.onComplete, …}})
+— the page's own ad-completion callback — and the CRITICAL nuance the
+live read added: the page's displayDawin runs ONLY from the blocked
+player script's 'load' event (which the tunnel's refusal never fires),
+so a dawin3 stub ALONE would never be called. THE SPOOF, three legs:
+(a) the pre-page dawin3 stub whose initAd answers onAdVideoComplete
+instantly; (b) the script-load spoof — the blocked script's 'load'
+listener runs NOW (the page's own chain reaches the stub); (c) THE
+INSTANCE BELT — a bounded React-fiber walk calls the component's own
+onComplete() while a .TransferAd lives (no removal, no timer kill). The
+defuser arms ONLY when the lists are ON for the base (the skip logs
+itself — the negative probe); the +js(prevent-setinterval) scriptlet
+RETIRES from the engine's own set (the stall's own shape). THE
+VERIFICATION: a live node harness rode the exact payload — the fiber
+leg, the script leg and the initAd leg all fired onComplete in the
+harness (the transcript rode the session's scripts/payloads).
+THE DISAGREEMENT (named with evidence): the brief's "||dawin.tv^ stops
+the ad loading [with shield off]" was REFUTED in live code —
+TunnelBlock.refuseFor() reads p.adblockEnabled() at its FIRST gate and
+the per-site noAds/siteAdblock shields right after; with the shield off
+the tunnel pipes everything. The ONLY un-gated site-fix was the defuser
+itself (the code-proven claim, confirmed). The fix landed at the one
+ungated piece.
+
+P2 — THE WEB-THEME DECOUPLE (the field: "bolt in dark mode has the dark
+text on dark background issue in webpage light mode"): webDark() followed
+the UI skin (unset == isDark()), so bolt-dark forced the night-config +
+the dark engine onto every natively-light page — the TDS dark-on-dark
+residue's true root (the beta35 scheme-truth round fixed the TEAR; the
+beta36 round kills the COUPLING). THE LAW: the web content's theme is
+INDEPENDENT of the UI skin — unset reads LIGHT for every site; dark web
+content comes only from the explicit global web-dark toggle (Appearance)
+or the per-site override, never from the skin. The master-switch reset
+law survives. The v1.3.94 follow-the-skin field spec is SUPERSEDED by
+the same user's newer report (the gate's dated re-point rides
+test_v1394.py). The lightresidue culprit line (n/first tag.cls/color/bg/
+cause=forcedark|site|clean) fires on every light page under bolt-dark —
+cause=clean is the decouple's own negative probe.
+
+P3 — THE PW-FILL LADDER'S NEGATIVE PROBES (the field: "the google
+password fill up does not even show up anymore"): the beta35 log had ZERO
+af request lines because the ask logged ONLY inside its success branch —
+a null AutofillManager or a missing tab died in silence. THE LAW: every
+rung names itself — af pwfocus (the JS detector's arrival + the vault
+count), af request fired=1 svc= or fired=0 + the reason (no-afm |
+no-tab | api<26 | threw), and the ask rides EVERY login-field focus
+(Chrome's own shape — the picker shows even after the vault filled; the
+beta35 gate kept the ask OFF after a vault fill, so a vault-miss left
+NOTHING on screen — the regression's own shape).
+
+P4 — THE MID-IME INSET HOLD (the field: the container-tab keyboard
+dying per keystroke): the ONE method that resizes the WebView
+(flContent.setPadding in applyContentInsets) now REFUSES any change
+while the IME holds the window — the change holds (ime inset-hold) and
+lands when the keyboard leaves (ime inset-release). The kbBar hide, a
+scroll-driven toggle landing while typing, the field-jump page scrolls
+— the whole two-competing-resizes restart class dies at the one method
+that owns the resize. THE EVIDENCE the live layout added: the chrome is
+a PURE OVERLAY over the window-filling flContent (activity_browser.xml),
+so the bar's setVisibility(GONE) never resizes the WebView — the
+padding change is the only resizer there ever was. The probe's 1.5 s
+dedupe retired (150 ms throttle only — a per-keystroke burst is
+VISIBLE), and the count rides the session summary.
+
+P5 — THE CALMER BARS + THE DUST RETIREMENT (the field: "hiding and
+unhiding aggressively and not smoothly with some artifacts staying
+longer than others"): the v1.3.47-era thresholds (4dp hide / 6dp show /
+8dp depth) armed a toggle on every finger wobble — now 10dp + a 24dp
+depth gate (decided intent). The scroll-hide bar DUST retired (the
+lingering particles WERE the artifacts — 350+ ms of GPU storm
+outliving the 70 ms slide, and the armed/skip-cooldown churn the field
+log showed 10x a minute); a scroll-driven hide is ONE animated beat
+(the covered inset + the eased slide). Every toggle logs
+bars trigger=hide|show insetDelay= animate= toggles=N (the churn is
+countable now, not a feel). The Snap pref keeps the sheet/menu
+closes. The beta19 maintainer ask (the scroll-dust) is superseded by
+the same user's beta36 report — the dated re-points ride test_v1439
+and test_v1442.
+
+P6 — THE VOICE PIPE (the field: "extremely slow and the live text
+preview is even slower. Sometimes pressing done too quick breaks it"):
+three corpses killed — (a) the pipe REBUILT per utterance (a fresh job
+that found a pending one nulled the PIPE in the page's __reset; the
+next decode rebuilt the whole wasm session — seconds on a slow device);
+(b) the pipe never warmed before the first Done (the module landing
+now auto-warms — the sheet-open prewarm pays nothing); (c) the live
+caption decoded the WHOLE capture-so-far (the cost grew with every
+spoken second, and a Done landing mid-live queued behind a
+full-length decode — the Done-too-fast break). THE LAW: the pipe
+SURVIVES resets, WARMS at sheet-open, and the live window is the last
+~4 s (the final decode keeps the full trimmed capture). The
+capture/done/decode lines carry the stage numbers (sr, frames,
+peak/floor, verdict=short|gate|speech, tokens, done=decode|no-burn).
+
+P7 — THE PARTICLE DIET + THE SESSION HEALTH (the field: "this beta
+feels a lot more sluggish and slower in switching menus"): the field
+log read `snap sheet parts=1510` — 1510 drawCircle calls per animator
+frame for 700 ms on a low-end GPU (twice per fling for the bars).
+THE LAW: sheets 480 particles, bars 200, the sheet storm 500 ms (the
+eye cannot track >400 moving grains). The session summary now carries
+inj / injBytes / slowCommitMs / slowFinishMs / barToggles /
+imeInsetChg — sluggish becomes numbers, comparable across betas —
+and every session's app-start line stamps its versionCode (logs are
+attributable).
+
+P8 — THE TESTER FAIL-ROW LABELS (the field: "the adblock scores are
+not improving"): the read-back captured '❌ test failed' but never the
+test NAMES. THE LIVE READ: the row shape is <span class="result"><span
+class="name">File loading:&nbsp;</span><b class="status"
+data-status="unblocked">❌ test failed</b></span> — the label is the
+.name SIBLING of the mark, invisible to the innerText regex. The probe
+walks the status elements and pairs each with its label — the next
+score report names the exact lost tests.
+
+P9 — THE FRESH-OR-COPY CONTAINERS (the field's own product spec): the
+ASK (fresh vs copy-of-main) + THE COOKIE CLONE — the copy reads the
+default jar's cookie lines for every host the user actually visited
+(the live tabs' URLs + their back-forward histories) and writes them
+into the container's OWN jar via androidx.webkit's
+Profile.getCookieManager(). THE VERIFICATION (the brief's own ask):
+the vendored androidx.webkit 1.14.0's Profile interface DOES carry
+getCookieManager() — read from the live AAR's class descriptors this
+session ('()Landroid/webkit/CookieManager;'); ProfileStore.getInstance()
+takes NO context (the descriptor read the same way — the compile caught
+the wrong call shape). THE HONEST CEILINGS: the public getCookie() line
+carries no expiry attributes (the clones are session-scoped; a re-open
+re-clones) and domain-scoped cookies clone host-scoped. The container
+tab wears the CONTAINER TEAL rim + the title marker + the strip. Diag:
+container open n= mode=fresh|copy; container mode=copy cookies=N
+isolated=1 verdict=ok|no-profile-cookie-manager|threw.
+
+THE DIAG COVERAGE MAP (the standing layer's maintained table — issue ->
+diag line -> what it discriminates -> status; updated EVERY round):
+| issue | diag line | discriminates | status |
+| --- | --- | --- | --- |
+| send-anywhere receive | dl click-prewarm / click-offer / prewarm-adopt; sj defuser armed/skip shield=; sj spoof leg=initad\|script\|fiber; sj probe ta/sj/ad | the click window, the offer fallback, the shield gate, WHICH spoof leg fired, the delivery truth | beta36: fixed-in-code, harness-verified; field re-test rides |
+| send-anywhere ad-wait | (same spoof lines) + tester fail rows | the unlock's leg vs a live stall (gate=open) | beta36: fixed-in-code |
+| voice no-text / slow | voice stage lib/pipe/pipe-warm; voice capture sr= frames= peak= floor= verdict=; voice decode ms= tokens=; voice done verdict= | which stage died; the mic's own scale; decode cost; Done's verdict | beta36: fixed-in-code; field re-test rides |
+| TDS light residue | scheme host= renderer=; light audit darkOnDark=; lightresidue n= first= color= bg= cause= skin= | torn vs coupled vs site CSS; Bolt's machinery live vs the site's own | beta36: root fixed (the decouple); cause=clean is the proof line |
+| google pw fill | af pwfocus host= vault=; af request fired= reason=; af structure kind=; pw google filled/nofill; pw autofill host= | the detector's arrival, the framework ask, the structure, the commit | beta36: ladder complete; field re-test decides the leg |
+| container keyboard | ime inset-hold / inset-release / inset-chg (150 ms throttle) + session imeInsetChg | WHO changed insets mid-IME and when; a burst = the corpse | beta36: class killed; zero inset-chg during typing is the proof |
+| bars churn | bars trigger= hide/show insetDelay= animate= toggles= + session barToggles + snap sheet parts= | which trigger, which beat, the churn count | beta36: calmed; the numbers ride the summary |
+| sluggishness | session summary inj injBytes slowCommitMs slowFinishMs + snap sheet parts= + app start vc= | the injection volume, the slowest nav stages, the sheet cost, the version attribution | beta36: standing (cumulative) |
+| score | tester-probe ready=…; tester page score= settled=1 fail[NAME] likely[NAME] | engine-side verdicts vs the page's own lost rows (now by NAME) | open: the row-driven work follows the next log |
+| wipe survivors | siteWipe storage / the settled survivor read + toast | real undeletable shapes vs the queue race | beta35: settled; carried |
+| multi-account | iso offer/isolate; container open n= mode=; container mode=copy cookies=N isolated=1 verdict= | the offer door, the fork, the clone's count + verdict | beta36: landed; field re-test rides |
+
+VERIFIED (this session, in-environment): the live send-anywhere bundle
+forensics (the dawin3 unlock chain + the script-load gate + the
+TransferAd React shape), the live adblock-tester row-DOM read (the
+.name sibling), the live androidx.webkit 1.14.0 AAR descriptor reads
+(Profile.getCookieManager / ProfileStore.getInstance), the node-harness
+spoof verification (all three legs fired), the FULL 127-command ladder
+ALL GREEN (test_v1456 the 127th rung + the dated re-points: v1394's
+skin pin, v1439/v1442's dust pins, v1440's caps pin, v1445/v1437k..r/
+v1430's 60 KB pins, v1449's chip gate, v1450's WAV wrap, v1453's
+scriptlet pins), the Robolectric suite 80/80 (THE BETA34 MEMORY LAW
+RELIVED: the recycle ate robolectric-deps AND the heap block's dir gate
+died silently — the android-all i6 jar re-curled into the maven layout
+and the suite needs the no-daemon build JVM at 512m beside the
+executor's 1536m or the executor OOM-kills at exit 137), the workers
+corpses (the GradleWorkerMain stale-cache kill — MAINTAINER law 6 paid
+again), the apostrophe corpse (a raw ' in the About entry killed aapt2's
+values compile with an NPE — escape ALL raw apostrophes), and the
+signed build 2,601,604 B, cert bcd57eb4…8ae4 (the pinned key).
+
+**THE PUBLISHED STATE (beta36, 2026-12-15):** LIVE on BOTH repos (ids
+482939105 SOURCE + 482939266 RELEASES, prerelease=true; APK 2,601,604 B,
+md5 4e12edf0756eb2e38f618b76d00fada7, matched on the download-backs AND
+the anonymous live downloads on BOTH; badge 183 / 1.4.37-beta36,
+cert-verified; /latest keeps 150/1.4.36 on BOTH). The full PATCH name was
+REFUSED on both (the 256-char law now enforces on POST AND PATCH — the
+beta35 lesson held; the short names + the body narratives stand).
+
+**Plans / candidates for future versions (the beta36 edition,
+2026-12-15):**
+- THE LAUNCH LAW stays forever.
+- THE BETA36 FIELD RE-TEST (the acceptance list): THE RECEIVE (a
+  send-anywhere link-mode download completes; sj spoof leg= names the
+  leg; shield-OFF shows sj defuser skip shield=0 and the real ad's own
+  completion), THE VOICE (speech decodes on a warm pipe; the stage/
+  verdict lines name any corpse), THE SCHEME (scheme host= renderer=0 on
+  light pages under bolt-dark; lightresidue n=0 cause=clean), THE PW
+  LADDER (af pwfocus -> af request fired= -> af structure kind= — the
+  zero-line names the leg), THE CONTAINERS (the fresh-or-copy ask; the
+  copy's cookies=N verdict=; two z.ai accounts side by side; the teal
+  marker), THE KEYBOARD (zero inset-chg during typing in the container),
+  THE BARS (calmer toggles, no dust, no lingering artifacts; barToggles
+  counts the churn), THE SCORE (tester page score= fail[NAME] — the
+  row-driven work), THE SLUGGISHNESS (the session-health numbers).
+- THE uBO FOLLOW-UPS (carried): trusted scriptlets, json-prune, the
+  SWITCHES pane, $csp.
+- THE PERF LONG TAIL (carried): the 91-tab trimMemory pressure, the
+  second list mirror, the sheet-snapshot walk cost.
+- THE QoL CANDIDATES (carried): the command palette, ask-this-page,
+  session rewind, the follow reader, prefetch-on-intent.
+- THE NEXT CONTAINER LEG (if the copy-mode verdict= names the device's
+  WebView lacking the per-profile cookie manager): the androidx.webkit
+  bump (1.16+ carries richer per-profile cookie APIs) rides as its own
+  risk round.
+
+
+**The beta36 published-state addendum (2026-12-15, later in the session):
+THE BACKUP INDEX + THE HANDBACK.** The bundles this round:
+download/bolt-wip-v1437-beta36-p1p9.bundle (the P1..P9 commit af01b6a),
+bolt-wip-v1437-beta36-gates.bundle (the gates commit 08cbbb7), and the
+final handback commit (the CHANGELOG reconciliation + this narrative)
+lands below; BACKUP-INDEX.md updated. THE HANDBACK LAW HELD: every
+disagreement with the brain rides this log with its evidence (the dawin.tv
+shield-off REFUTATION, the dawin3-stub-alone incompleteness the live read
+added, the pure-overlay layout that made the padding the only resizer,
+the ProfileStore.getInstance() signature correction, the Profile
+cookie-manager verification).
+
+**The beta37 plan (2026-12-15 — THE BRAIN'S beta36 FIELD RECONCILIATION,
+multi-reviewed against the live code + the 18:44-18:57 log; full brief rides
+the prompt).** PROVEN FIXED in beta36: the ad-skip spoof (sj spoof gate=open
+fires, ads skip), the container keyboard (mid-IME inset hold; keyboard fine),
+perf somewhat better. STILL OPEN, with narrowed causes:
+(1) SEND-ANYWHERE DOWNLOAD (ad-skip works, file fails): the run loop logs
+offer/prewarm/adopt but NO outcome — add `dl result status= ct= bytes= err=`.
+The GarbageException path (text/html for a non-HTML mime = retired link) is
+the likely failure. PRIME SUSPECT: the spoof's React-fiber onComplete() may
+be the TRANSFER's completeDownload (retires the one-time link at spoof time,
+18:57:04) so the download click 5s later (18:57:09) hits a dead link. Verify
+live: spoof ONLY onAdVideoComplete, never completeDownload; re-request a fresh
+getDownloadUrl at click if the link died.
+(2) TDS dark-on-dark under bolt-dark: decouple claimed, but log reads
+`dark off (site)` + `lightresidue n=0 cause=clean skin=1` while the user SEES
+it. Force-dark REJECTED (Tab sets AlgorithmicDarkening false + FORCE_DARK_OFF).
+So the probe is TEMPORALLY BLIND (runs once at commit; residue paints later)
+and/or `web pool take=hit` handed a NIGHT_YES spare to a light site. Fix: a
+LATE + full-document residue probe (after load+2s+on scroll) + a renderer
+prefers-color-scheme readback at the residue moment + verify the pool spare
+scheme matches the resolved site scheme (a light site never takes a dark spare).
+(3) GOOGLE PICKER gone (only vault shows): no accounts.google visit in this
+log -> no af ladder. Capture it; Google blocks system autofill in embedded
+WebViews, so lean on the vault JS fill (make it one-tap) if svc=0/blocked.
+(4) SCORE 81 + SITES FAIL shield-on: no tester visit here. The strong-default
+664K-rule set (hagezi ult 5.3MB) over-blocks essential resources -> name the
+blocked essential resource on a failed nav; offer per-site shield-off; consider
+hagezi-ult opt-in. Capture tester fail-row LABELS.
+(5) CONTAINER logins not carried: verify the copy-main path actually copies the
+default profile cookies into the container jar (cross-profile cookie API); add
+`container mode=fresh|copy cookies=N isolated=1`.
+(6) BARS: `insetDelay=cover` vanishes the background BEFORE the icons slide;
+animate not always smooth. Synchronize bg+icons in ONE beat; debounce erratic-
+scroll toggles (toggles=34/35).
+(7) VOICE: log proves NO auto-stop (capture secs=9.0/19.3) + slow decode
+(ms=22099 for audio=0.8s, tokens=1) + cold lib/pipe-warm. Add VAD auto-stop
+(~1.2s silence post-speech); system offline recognizer as the fast primary tier
+on low-end (RMX2020/Helio G70), WASM fallback; pre-warm on voice-UI open; commit
+the BEST result, never overwrite with a worse re-decode (the 'changes to wrong').
+(8) SCROLL LOCKUP / MEMORY: `filters ready gen=1..4 ms=10375..28537` = FOUR full
+664K-rule re-parses in one session (per-list re-warm + autoUpdate). blocked() is
+lock-free (confirmed) so it is CPU/mem contention, not lock-blocking. COALESCE
+reloads (one debounced reload after downloads settle; skip if unchanged); trim
+snapshot/thumbnail retention; debounce bar resizes during erratic scroll.
+DIAGNOSTICS to add: dl result; late/full lightresidue + renderer scheme readback;
+container cookie count; af fired=0 reason on Google; tester labels; voice VAD +
+per-stage ms + result-commit; filters coalesce reason; blocked-essential-resource
+on failed nav. Laws unchanged (wip/v1437, gates, pinned key, dual-publish, TOKEN
+LAW; MAINTAINER uncapped). Handback = commit, don't chat.
+
+
+**The beta37 round (2026-12-15) — THE OUTCOME + COALESCE ROUND (the brain's
+beta37 brief, verified LIVE before coding per the standing review law; the
+full per-problem mechanics + the field-reconciliation table live in
+CHANGELOG [1.4.37-beta37]; this log carries the laws, the disagreements,
+the diag coverage map and the next plan).**
+
+P1 — THE OUTCOME LINE + THE ANCHOR-PROMISE GARBAGE GUARD + THE PAGE
+RE-REQUEST LEG (the field: "ad-skip works, the file fails"; the beta36
+log logged offer/prewarm/adopt but NO outcome). THREE corpses found where
+the brief suspected one:
+(a) THE BLINDNESS: DownloadEngine carried ZERO diag of its own — the run
+loop's terminal state never reached any line for THREE BETAS. THE LAW:
+every terminal state logs once — `dl result id= done|failed|paused
+status=NNN ct= bytes= pw= err=` (the item stashes the FINAL response's
+httpStatus in downloadHttp; a FailureListener twin hands FAILED items to
+the UI layer at all).
+(b) THE OCTET-STREAM EXEMPTION (the round's own find, missed by both the
+brain and every earlier round): the HTML-garbage guard exempted the
+generic mimes, so a page that PROMISED "report.pdf" through the anchor's
+download attribute (the send-anywhere shape — presigned URLs carry no
+mime) received a 200 text/html answer and the engine SAVED THE ERROR PAGE
+AS THE FILE — a "successful" corrupt download (the green-shelf corpse:
+"the file fails" could read as DONE). THE NAME IS THE PROMISE NOW: a real
+non-HTML extension arms the same GarbageException (html/htm/bin/part and
+no-extension names promise nothing and keep the exemption).
+(c) THE PAGE RE-REQUEST LEG: the link-class failure (garbage/4xx) on the
+send-anywhere family re-clicks the PAGE'S OWN download button once — the
+live bundle's mint chain (prepareDownload -> getDownloadUrl -> a fresh
+one-time URL -> a new anchor click) is MODULE-SCOPED, so the button is
+the only honest re-entry. Bounded: one per failed item, the referer must
+match the ACTIVE tab's base, `dl re-request leg=page` + `verdict=click`.
+
+THE DISAGREEMENT (the round's own REFUTATION, named with evidence): the
+brief's PRIME SUSPECT — "the spoof's React-fiber onComplete() retires the
+one-time link (completeDownload) at spoof time" — was REFUTED against the
+live bundle (the 1.1 MB FloatingMenu chunk at
+/static/assets/FloatingMenu-3lPASyQh.js, re-read this session): the
+TransferAd class components' onComplete is `this.props.onComplete &&
+this.props.onComplete()`, and the RECEIVE page passes
+`onCompleteRewardAd: () => a("shown")` — a REDUX STATE DISPATCH that
+dismisses the ad gate; `completeDownload` (the PUT
+/key/download/complete/{key} API) fires ONLY from the page's own download
+flow ~100ms after the anchor click and is MODULE-SCOPED — no spoof leg
+can reach it (the ad-skip and the link-death are independent machines).
+The theater-guard comment rides the re-request leg; the outcome line
+decides the REAL corpse class from the next field log.
+
+P2 — THE LATE + FULL-DOCUMENT RESIDUE TWIN (the field: the probe reads
+clean, the user sees it): the finish-time probe was TEMPORALLY BLIND
+(residue paints after commit — the beta31 evidence method's own law) and
+capped at 500 DOM elements (the article body never audited). THE LAW:
+the audit re-fires at finish+2.5s AND on the FIRST scroll after finish —
+full-document (4000 elements / 60ms, cov=N/total names a capped walk) —
+and the RENDERER's prefers-color-scheme answer rides the residue line
+itself (`lightresidue late= n= cause= renderer= cov= skin=1`): renderer=1
+on a LIGHT site names the night-config leak; renderer=0 + n>0 names the
+page's own paint; n=0 cause=clean at BOTH moments clears it honestly.
+The pool take line gained want=/spare= (the brief's verify ask: the take
+gate was VERIFIED already-correct in live code — the spare is born with
+the GLOBAL webDark and a take wanting the other scheme DECLINES; the
+field log can now prove it).
+
+P3 (the google picker) — CODE-COMPLETE, NO NEW CODE (the honest
+verdict): the af ladder is fully armed since beta36 (af pwfocus -> af
+request fired= svc= on EVERY login-field focus, the single-login
+auto-fill, the google door on 34+/the autofill leg on 26..33). The
+brief's "capture the af ladder on a real accounts.google.com login"
+needs the FIELD device — the ladder rides the next log's acceptance. The
+brief's "if svc=0, make the vault fill one-tap" — the single-login
+auto-fill already fills with ZERO taps (beta29's auto-fill-up law).
+
+P4 — THE NAVFAIL BLOCKED-RESOURCE LINE + THE SHIELD-OFF OFFER: the
+tunnel now keeps a bounded ring (64) of recent refusals; a failed nav
+(both error doors) names what the shield refused in its window
+(`navfail blocked=N last=<hosts> window=30s`), and the error overlay
+carries a one-tap "Shield off for this site & retry" row when the shield
+is on with refusals in the window (it flips the site's own noAds — the
+existing escape hatch — `navfail shield-off base=`).
+THE DISAGREEMENT (half-refuted): the brief's "the strong-default 664K set
+(hagezi ult 5.3MB)" — live code: `hageziult` (HaGeZi ULTIMATE) is a
+DOWNLOAD_CATALOG entry, OPT-IN; the default set carries hzpro (HaGeZi
+PRO). The brief's own "consider hagezi-ult opt-in" IS the live shape. The
+over-blocking hypothesis stays OPEN with the instrumentation above + the
+tester fail-row labels (beta36) riding.
+
+P5 (the container copy) — CODE-COMPLETE, verified live again this
+session: cloneMainCookiesIntoContainer reads the default jar per host
+(host + base) and writes through Profile.getCookieManager() — exactly the
+per-host getCookie->setCookie shape the brief asked to verify. The field
+re-test decides (verdict=ok + cookies=N>0 + the login carried; a
+no-profile-cookie-manager verdict names the androidx-bump round).
+
+P6 — THE BARS ONE-BEAT LAW + THE CAP-RESTART KILL + THE WOBBLE GUARD
+(the field: "insetDelay=cover vanishes the background BEFORE the icons;
+animate not always smooth"). THREE finds read live in the code:
+(a) the blur backdrops faded at T+0..70ms while the cover beat held the
+BAR at its covering position until T+240ms — TWO different exits in one
+hide; the glass now fades INSIDE the slide body, same duration, ONE beat
+(bg, glass, icons leave together).
+(b) THE CAP-RESTART KILL (the round's own find): the 480ms hard-cap leg
+re-fired the slide body MID-ANIMATION — ViewPropertyAnimator.start() on a
+RUNNING animator RESTARTS it from the current value, so a bar 60ms into
+its 70ms slide visibly hitched. The body runs ONCE per toggle now
+(hideSlideRan arms/rearms) + `bars animate=ran|skipped motion=off`.
+(c) the wobble-pair guard: a scroll-driven SHOW inside 450ms of a
+scroll-driven HIDE is the bounce echo (the finger lifting reads as an
+up-flick) — swallowed whole. NOTE (the honest read): the field's
+"toggles=34/35" is NORMAL scroll-hide behavior (Chrome's own), not churn
+— the smoothness was the complaint, and the count stays countable.
+
+P7 — THE VAD AUTO-STOP + THE BEST-RESULT COMMIT (the beta36 log's own
+proof: capture secs=9.0/19.3 with NO auto-stop). THE LAW: the capture's
+own noise-gate state (speechSeen + lastSpeechAt — the beta33 machinery,
+reused) fires the EXACT Done path after ~1.3s of post-speech silence
+(`voice vad=stop reason=silence`); a pause that outruns the window
+re-arms the mic through the no-burn leg (Chrome's own shape). THE
+BEST-RESULT COMMIT: a blank final decode never overwrites a live caption
+that read the words — the live transcript delivers instead
+(`voice result=committed src=live|final`).
+THE DISAGREEMENT (verified already-live): the brief's "system offline
+SpeechRecognizer (EXTRA_PREFER_OFFLINE) as fast primary on low-end, WASM
+fallback; pre-warm on voice-UI open" IS the beta22 default ladder
+(auto -> sysAvailable -> createSpeechRecognizer + EXTRA_PREFER_OFFLINE
+on <31, createOnDeviceSpeechRecognizer on 31+; the WASM tier behind;
+prewarmHost at sheet-open since beta36) — no code change; the log's
+`voice tier start engine=auto` + the tier-A error line name why the field
+fell to the WASM (the offline engine unavailable on the device, most
+likely — RMX2020/Android 10 has no offline recognizer service).
+
+P8 — THE RELOAD COALESCE (the field log's corpse: `filters ready gen=1..4
+ms=10375..28537` — FOUR full 664K-rule parses in one session, 10-28s
+each on the Helio G70). THE SOURCES (all verified live): every list
+toggle re-warmed the WHOLE engine instantly (warmAsync per switch), the
+first-run fetch re-warmed after EVERY landing, update-all + the master
+switch + custom-add each re-warmed again. THE LAW: every non-start
+reload routes through requestReload — a DEBOUNCED gate (8s after the
+LAST request; repeat requests COALESCE, the count rides the diag). The
+process-start warm keeps its immediate parse; the first-run keeps ONE
+immediate first-landing warm (the beta22 progressive floor) and
+coalesces the rest. THE UNCHANGED-SKIP: the parse fingerprints the list
+state (enabled keys + file lengths); an unchanged fingerprint logs
+`filters coalesce skip=unchanged` and the running build keeps serving
+(only a SUCCESSFUL FULL parse records the fingerprint — the crash floor
+re-tries). The snapshot/thumbnail retention was left as-is (the memory
+store is already LRU-bounded 20/~4MB + disk ~40/8MB — the field's
+contention was the parses, now dead).
+
+THE DIAG COVERAGE MAP (the standing layer's maintained table — issue ->
+diag line -> what it discriminates -> status; updated EVERY round):
+| issue | diag line | discriminates | status |
+| --- | --- | --- | --- |
+| send-anywhere receive | dl result id= status= ct= bytes= pw= err=; dl re-request leg=page verdict=; dl click-prewarm / click-offer / prewarm-adopt | the corpse CLASS (403/404 dead link vs 200 text/html error wall vs 200 honest file); the re-request's take | beta37: the blindness is dead — the next log names the class |
+| send-anywhere ad-skip | sj spoof leg=initad\|script\|fiber; sj defuser armed/skip shield= | which unlock leg fired; the shield gate | beta36: fixed-in-code; field re-test rides |
+| voice no-text / slow / no auto-stop | voice vad=stop reason=silence; voice result=committed src=live\|final; voice stage lib/pipe/pipe-warm; voice capture sr= frames= peak/floor verdict=; voice decode ms= tokens= | the auto-stop; the best-result road; which stage died; the decode cost | beta37: VAD + best-commit landed; field re-test rides |
+| TDS light residue | lightresidue late=1\|scroll n= cause= renderer= cov= (the full-document twin) + the finish-time original; web pool take= want= spare= | the residue AT the residue moment (late + full-doc); the renderer's own scheme at that moment; the pool's scheme pairing | beta37: the temporal blindness + the cap are dead; renderer=1 on light names the leak |
+| google pw fill | af pwfocus host= vault=; af request fired= reason= svc=; af structure kind=; pw google filled/nofill; pw autofill host= | the detector's arrival; the framework ask; the structure; the commit | beta36 ladder complete; the next accounts.google.com log decides |
+| container keyboard | ime inset-hold / inset-release / inset-chg + session imeInsetChg | WHO changed insets mid-IME and when | beta36: class killed; zero inset-chg during typing is the proof |
+| bars churn / smoothness | bars trigger= hide/show insetDelay= animate=1 toggles=; bars animate=ran\|skipped motion=off; session barToggles | which trigger; the slide's own run verdict; the churn count | beta37: one-beat + cap-restart kill + wobble guard; the count stays the honest metric |
+| sluggishness / contention | session summary inj injBytes slowCommitMs slowFinishMs barToggles imeInsetChg; filters coalesce reason= + reload debounced coalesced= + skip=unchanged; filters ready gen= ms= | the injection volume; the parse storm (coalesced now) vs the single settle-parse | beta37: the gen=1..4 corpse is dead by construction |
+| score / sites fail shield-on | tester page score= fail[NAME]; navfail blocked=N last= window=30s; navfail shield-off base=; filters state | the page's own lost rows (by NAME); the refused resources in the failed nav's window; the escape-hatch takes | the row-driven work follows the next log |
+| wipe survivors | siteWipe storage / the settled survivor read + toast | real undeletable shapes vs the queue race | beta35: settled; carried |
+| multi-account | iso offer/isolate; container open n= mode=; container mode=copy cookies=N isolated=1 verdict= | the offer door; the fork; the clone's count + verdict | beta36: landed; field re-test rides |
+
+VERIFIED (this session, in-environment): the LIVE send-anywhere bundle
+forensics (the FloatingMenu chunk's TransferAd onComplete chain +
+completeDownload's module scope + the redux 'shown' dispatch — the
+prime suspect's REFUTATION), the live hageziult catalog/opt-in read, the
+live offline-first ladder read, the live cloneMainCookiesIntoContainer
+read, the FULL 128-command ladder ALL GREEN (test_v1457 the 128th rung +
+the v1385 onReceivedHttpError window re-point 4000->5500), the
+Robolectric suite 80/80 (the beta34 memory law held — the workspace
+gradle.properties at 1536m survived this session's smoke leg; the direct
+suite run rode the -Dorg.gradle.jvmargs=-Xmx512m wrapper per the law),
+the recycle lessons paid again (the poisoned transforms cache wiped per
+the standing recipe), the signed build 2,603,688 B under the 3,000,000 B
+law, cert bcd57eb4…8ae4 (the pinned key; the upload-folder keystore copy
+opens with the OLD password value — the cert fingerprint is the invariant
+and it matches), the dual publish SOURCE 483329957 first / RELEASES
+483330341 last, the prerelease=true PATCH on both (the 256-char name law
+held — the short name + the 13,240-char body narrative), the md5
+988cbeee49e80efb4c1d117b4d1aa617 matched on the download-backs AND the
+anonymous live downloads on BOTH repos, and /latest keeps 150/1.4.36 on
+BOTH.
+
+**THE PUBLISHED STATE (beta37, 2026-12-15):** LIVE on BOTH repos (ids
+483329957 SOURCE + 483330341 RELEASES, prerelease=true on both after the
+beta-publisher PATCH leg; APK 2,603,688 B, md5
+988cbeee49e80efb4c1d117b4d1aa617, matched on the download-backs AND the
+anonymous live downloads on BOTH; badge 184 / 1.4.37-beta37,
+cert-verified; /latest keeps 150/1.4.36 on BOTH). The bundles this
+round: download/bolt-wip-v1437-beta37-p1p8.bundle (the P1..P8 commit)
++ the final handback bundle lands below; BACKUP-INDEX.md updated.
+
+**Plans / candidates for future versions (the beta37 edition,
+2026-12-15):**
+- THE LAUNCH LAW stays forever.
+- THE BETA37 FIELD RE-TEST (the acceptance list): THE RECEIVE (a
+  send-anywhere link-mode download completes OR `dl result` names the
+  corpse class; `dl re-request leg=page verdict=click` fires on the
+  link-death class), THE AD-SKIP (unchanged from beta36 — no regression),
+  THE VOICE (speech auto-stops at ~1.3s silence: `voice vad=stop
+  reason=silence`; the transcript commits: `voice result=committed
+  src=`), THE RESIDUE (lightresidue late= lines with renderer= + cov= on
+  TDS under bolt-dark; a renderer=1 on a light site names the leak), THE
+  KEYBOARD (zero inset-chg during typing — beta36's law must not
+  regress), THE BARS (the one-beat hide; bars animate=ran; the toggles
+  count), THE SLUGGISHNESS (`filters coalesce` + `reload debounced`
+  instead of gen= stacking; the session-health numbers), THE SCORE
+  (tester page score= fail[NAME] rows + `navfail blocked=` on a failing
+  site), THE CONTAINERS (copy cookies=N verdict=; two accounts side by
+  side), THE PW LADDER (the accounts.google.com af lines).
+- THE uBO FOLLOW-UPS (carried): trusted scriptlets, json-prune, the
+  SWITCHES pane, $csp.
+- THE PERF LONG TAIL (carried): the 91-tab trimMemory pressure, the
+  second list mirror, the sheet-snapshot walk cost.
+- THE QoL CANDIDATES (carried): the command palette, ask-this-page,
+  session rewind, the follow reader, prefetch-on-intent.
+- THE NEXT CONTAINER LEG (carried): the androidx.webkit bump (1.16+
+  carries richer per-profile cookie APIs) rides as its own risk round if
+  the copy verdict names the device's WebView lacking the per-profile
+  cookie manager.
+- THE VOICE SPEED QUESTION (carried, now with better evidence): if the
+  next log's `voice decode ms=` still reads ~22s for sub-second audio on
+  the WASM tier, the moonshine-tiny-vs-base tier choice (or the
+  beam-size trim) is the next round's own question — the offline-first
+  ladder already routes around it when the device has an engine.
+
+**The beta38 plan (2026-12-15 — THE BRAIN'S beta37 RECONCILIATION,
+multi-reviewed vs the live code + the 20:51-20:58 log).** FIRST: the
+diagnostics layer DID land and now NAMES the culprits (dl result err=HTTP 404;
+container verdict=no-profile-cookie-manager cookies=0; tester fail labels
+File loading x3 + Block visibility x2; lightresidue late n=13 first=
+a.stickybox-inner bg=#121212; bars animate=ran ms=105; filters coalesce
+skip=unchanged gen=1). The FUNCTIONAL fixes mostly did not work — now with
+exact causes:
+(1) THEME (PROVEN divergence): Prefs.webDark() IS decoupled (returns false
+when unset) and feeds the CANVAS background — but the RENDERER scheme uses
+`resolvedSiteDark(c,url)` (Tab:374 -> newSchemeWeb:419), a SEPARATE path that
+still follows the skin. So a light site gets a NIGHT renderer -> its own
+prefers-color-scheme:dark CSS activates -> dark-on-dark (github/qwen/TDS
+bg #121212/#222222). FIX: resolvedSiteDark() must use the SAME decoupled truth
+as webDark() (light when unset, NEVER isDark()/skin). ALSO the renderer=
+readback is MISLEADING: MediaHook:1819 returns '1' for the PRESENCE of a
+prefers-color-scheme stylesheet rule, NOT whether it MATCHES dark — change it
+to window.matchMedia('(prefers-color-scheme: dark)').matches so the diag names
+the ACTUAL renderer state. (The brain's earlier 'renderer=1=night' reading was
+wrong; corrected here.)
+(2) DOWNLOAD (PROVEN 404): dl result err=HTTP 404 = the one-time link is DEAD
+at fetch. zai REFUTED the fiber->completeDownload theory (onComplete is a redux
+'shown' dispatch). The page-re-request leg re-CLICKS the button, which reuses
+the cached dead URL -> 404 again. FIX: at click, mint a FRESH presigned URL via
+the page's own getDownloadUrl(key,uuids,secret) API (module-scoped in the live
+bundle), not a re-click; start the fetch inside the one-time window.
+(3) CONTAINER (PROVEN API wall): ProfileStore.getOrCreateProfile().getCookieManager()
+returns null -> verdict=no-profile-cookie-manager, cookies=0. On RMX2020/webview158
+either MULTI_PROFILE is unsupported (containers then DON'T isolate — same jar)
+or the per-profile cookie API is absent. FIX: feature-detect MULTI_PROFILE; if
+unsupported, honestly tell the user containers can't isolate on this WebView
+(offer incognito / WebView update) — two-account isolation NEEDS it; if supported
+but getCookieManager null, copy via default CookieManager.getCookie per host +
+inject into the container view (document.cookie / setCookie with profile active).
+(4) VOICE (code-complete but ineffective): VAD auto-stop code exists
+(VoiceSearch:488) but NO vad=stop fired (secs=8.3) — the silence detector never
+trips (floor=1 always). decode ms=16006 audio=0.7s tokens=0 len=0 (WASM produced
+NOTHING). System offline recognizer NOT used (sysAvailable false on this device
+-> WASM only). FIX: make the VAD floor adaptive so speech-end is detected; debug
+the 0-token decode (model load / audio trim cutting speech / sample format);
+pre-warm on voice-UI open; if no offline system recognizer, a faster quantized
+model is the only fast road on Helio G70.
+(5) BARS: one-beat law + cap-restart kill landed (animate=ran ms=105) but the
+user still sees bg-before-icons + occasional hitch; verify the glass fade is
+INSIDE the slide on EVERY toggle (toggles=16-26 churn) and the wobble guard
+doesn't swallow a legitimate show.
+(6) SCORE 81: labels now captured (File loading x3, Block visibility x2) but the
+specific test names after the colon are EMPTY — capture the full row text + the
+probe URLs; block those files + hide those elements. The 2nd tester visit read
+score= EMPTY (flaky read-back) — make it robust.
+(7) SITES FAIL shield-on: navfail blocked= line + shield-off offer landed; hagezi
+ULT is already opt-in (default carries hzpro). Capture WHICH sites fail + the
+blocked essential host.
+PROVEN FIXED: filter coalesce (gen=1 vs 4), the diagnostics layer. Laws unchanged
+(wip/v1437, gates, pinned key, dual-publish, TOKEN LAW; MAINTAINER uncapped).
+Handback = commit, don't chat.
+
+**The beta38 round (2026-12-15) — THE REAL-SELECTOR + HONEST-TRUTH ROUND
+(the brain's brief, verified LIVE before coding per the standing review
+law; the full per-problem mechanics + the field-reconciliation table live
+in CHANGELOG [1.4.37-beta38]; this log carries the laws, the
+disagreements with the brain — all evidence-verified — the diag coverage
+map update, and the next plan).**
+
+THE ROUND'S HEADLINE (the honest-truth law): every claim of the brain's
+beta38 brief was re-verified against the live code + live web BEFORE any
+code was written, and the round's biggest finds were the places the
+brief itself was wrong:
+(a) P1 REFUTED: "resolvedSiteDark still follows the skin" — live code:
+resolvedSiteDark reads siteBool(host,"dark",webDark()) — the SAME
+decoupled expression the canvas pass reads; Prefs.webDark is
+light-when-unset since beta36. The claim's true source was a STALE
+COMMENT in Tab.java (the pre-beta36 law's own text, never updated) —
+corrected this round (THE COMMENT-TRUTH LAW: a comment that contradicts
+the live law is a corpse in the next brain round's evidence). The REAL
+corpse in the theme stack, found by reading the readback's own
+plumbing: the residue line's renderer= read window.matchMedia — WHICH
+IS THE darkSchemeJs STUB whenever it armed (the stub answers dark for
+every prefers-color-scheme query), so renderer=1 could be the STUB's
+fingerprint, not the renderer's truth. THE FIX: the readback reads
+through the ORIGINAL matchMedia the stub saved (window.__boltMM —
+darkClearJs restores the same reference) and the line carries stub=1|0:
+renderer=0 stub=1 names the TORN-PAGE class (light CSS renderer, a JS
+theme that answered dark because Bolt told it to) — one segment, no
+masquerade. (The brain's "MediaHook:1819 returns '1' for PRESENCE" was
+HALF-refuted: 1819 is askDarkJs's signal (c) — the does-this-page-HAVE-
+dark-mode probe, where presence-of-rule is the correct contract; the
+residue readback at 3341 already used .matches.)
+(b) P2 DOUBLE-REFUTED: "the re-request leg re-clicks the button which
+reuses the dead URL" — the live bundle (re-fetched this session: the
+1.1MB FloatingMenu chunk + the 820KB index chunk) shows (i) the beta37
+leg's button.wide-btn selector matches NOTHING anywhere in the live
+receive code — the verdict was ALWAYS nobtn:0 and NO re-click EVER
+happened; (ii) the REAL button (the .link-download bar's
+button.IconButton.with-text carrying the sa-icon-icon_download_normal
+icon span) has a click handler that RE-MINTS fresh per click
+(prepareDownloadV2 -> getDownloadUrl -> a NEW anchor — read at the
+bundle's downloadKey). The brain's fix ask ("call getDownloadUrl
+directly") is UNIMPLEMENTABLE (the api object rides a module closure,
+no global) — the button click IS the fresh-mint machine. THE FIX: the
+three-rung real-button ladder (.link-download's icon button -> any
+IconButton with the download icon -> a label-text last resort), the
+verdict names the rung (click:icon|click:label|nobtn:N).
+(c) P4 ROOT-CAUSED from the field's own numbers (floor=1, secs=8.3, NO
+vad=stop, audio=0.7s tokens=0): on a quiet mic the DYN bar
+(peak>min*3.5 && rms>min*2.2) degenerates to NEAR-ZERO thresholds
+(min≈1-3) — every noise chunk re-marked speech, lastSpeechAt never went
+stale, the 1.3s silence window never elapsed (THE VAD STARVATION); the
+trim's own gate (p10*2.5+120 — an absolute bar in a percentile hat) cut
+the spoken region to the 0.7s sliver the decoder got. THE LAW: a
+12-chunk ring keeps a running MEDIAN — the noise band's own center; the
+low-gain criterion is rms>med*1.35+20 (replacing the floor-relative
+bar whose additive term collapsed with the floor) and the dyn bar is
+median-gated; the trim gate is p10*1.9+25 (the beta35
+amplitude-agnostic law now owns the trim too). med= rides the capture
+line; a starving trim logs voice trim kept=Xs of=Ys.
+(d) P3 CONFIRMED (the device's wall): MULTI_PROFILE can hold while
+Profile.getCookieManager() answers null — the jar IS separate but the
+clone cannot WRITE it. THE LAW: the feature bit rides the open line
+(multiprofile=0|1); a non-isolating WebView names it in the sheet +
+toast BEFORE the user picks (the old "isolated from now on" was a lie
+on such builds — the honest escape hatch: an incognito tab or a
+WebView update); the manager-null fallback injects the DEFAULT jar's
+cookies per host through document.cookie at page-finish (once per
+(container,host) per session; container inject n= cookies=N
+src=session) — SESSION-ONLY with the HttpOnly limit NAMED, not hidden
+(most login session cookies cannot ride a document.cookie write; the
+per-profile manager remains the real fix — the androidx bump round).
+(e) P5 CONFIRMED on the SHOW side only: beta37 unified the hide; the
+show's glass still faded at its own 70ms while the scroll-driven slide
+ran 160ms eased — the background arrived a beat before the icons (the
+residual "bg precedes icons on some toggles"). The glass now rides the
+slide's own duration + interpolator (ONE beat both directions) + the
+wobble guard gained THE DEPTH RELEASE (a genuine >=28dp up-crossing
+breaks through the 450ms echo window — the brain's own "don't swallow a
+legitimate show" ask) + beat=unified on the trigger lines.
+(f) P6 CONFIRMED (live page read): the .name span carries only the
+PREFIX ("File loading:"); the specific test lives in the SECTION HEADER
+(h4.heading — "Flash banners"/"Gif image"/"Static image") and the probe
+URL in the row's own .include child. The probe captures service::row +
+url= now; the score read is regex-first (points?-out-of-100 OR N/100)
+with the computed census fallback (score=? calc=N — the flaky 2nd-visit
+empty read never blanks the line). EASYLIST'S OWN TESTER RULES verified
+live this session: ||adblock-tester.com/banners/$~third-party + the
+object[width="240"] cosmetics are IN the live list — a failing device
+with the default set on is a LIST-STATE or engine-match corpse, not a
+missing rule; the field log's new fail[...] rows decide which.
+(g) P7 LANDED IN BETA37 (verified live): both error doors already name
+orig= and the refused hosts; this round folds the failing site's base
+INTO the navfail line (navfail site= blocked=N last=... window=30s) so
+the WHICH-SITES pair rides one line.
+
+THE ROUND'S OWN DISCOVERY (the honest ladder note): test_v1441's
+per-key parse needles + its seven-key Arrays.asList assertion were
+ALREADY stale at the beta37 handback HEAD (proven via git-stash this
+session: the rung fails identically at f1dac12) — the per-key DIRECT
+parse lines became the warm-jobs structure and the warm list grew
+"antiafk" in later rounds, so the beta37 session's "full ladder green"
+claim did not reproduce at its own HEAD for that rung. The dated
+re-point law applied (the drift named with dated notes inside the
+rung); the ladder is 99/99 GREEN again this round.
+
+THE GATES: test_v1458.py (the 129th rung) + the standing sweep
+repin_gates_1458.py (184/beta37 -> 185/beta38, the About one-slot
+slide, 124 gate files re-pointed) + the dated re-points (test_v1457's
+wide-btn/matchMedia/navfail pins, test_v1453's score regex,
+test_v1455's rel bar, test_v1441's pre-existing stale needles) + THE
+FULL LADDER 99/99 GREEN (with the JDK on PATH — the recycled sandbox's
+24 initial failures were the eaten gradle cache + the missing javac
+env, repopulated by the build itself) + the Robolectric suite 80/80
+(the android-all jar re-seeded at the exact 150,646,262 B + the 512m
+no-daemon build JVM + the workerMain wipe — the recycle lessons paid
+again).
+
+THE DIAG COVERAGE MAP (the standing layer's maintained table — issue
+-> diag line -> what it discriminates -> status; updated EVERY round):
+| issue | diag line | discriminates | status |
+| --- | --- | --- | --- |
+| send-anywhere receive | dl result id= status= ct= bytes= pw= err=; dl re-request leg=page verdict=click:icon\|click:label\|nobtn:N; dl click-prewarm / click-offer / prewarm-adopt | the corpse CLASS (403/404 dead link vs 200 text/html error wall vs 200 honest file); WHICH selector rung matched the real button | beta38: the wide-btn no-op is dead — the next log's verdict names the rung that clicked |
+| send-anywhere ad-skip | sj spoof leg=initad\|script\|fiber; sj defuser armed/skip shield= | which unlock leg fired; the shield gate | beta36: fixed-in-code; field re-test rides |
+| voice no-text / slow / no auto-stop | voice vad=stop reason=silence; voice result=committed src=live\|final; voice capture sr= frames= peak= floor= med= verdict=; voice trim kept=Xs of=Ys; voice decode ms= tokens= | the auto-stop; the noise band's own center (med=); the trim's own verdict; the decode cost | beta38: the median band + the relative trim ride; the field re-test decides the quiet-mic class |
+| TDS light residue | lightresidue late=1\|scroll n= cause= renderer= stub= cov= (the full-document twin) + the finish-time original; web pool take= want= spare= | the residue AT the residue moment; the RENDERER's true scheme (read through __boltMM) vs the STUB's armed state — renderer=0 stub=1 names the torn page; the pool's scheme pairing | beta38: the stub-poisoned readback is dead; the next log separates renderer-truth from stub-state |
+| google pw fill | af pwfocus host= vault=; af request fired= reason= svc=; af structure kind=; pw google filled/nofill; pw autofill host= | the detector's arrival; the framework ask; the structure; the commit | beta36 ladder complete; the next accounts.google.com log decides |
+| container keyboard / containers | ime inset-hold / inset-release / inset-chg; container open n= mode= multiprofile=; container mode=copy cookies=N isolated=1 verdict=; container inject n= cookies=N src=session | WHO changed insets mid-IME; whether containers isolate AT ALL (multiprofile=0); the clone's count + verdict; the fallback injection's survivors | beta38: the feature bit + the fallback ride; the field decides the device's exact wall |
+| bars churn / smoothness | bars trigger= hide/show insetDelay= animate=1 beat=unified toggles=; bars animate=ran\|skipped motion=off; session barToggles | which trigger; ONE beat both directions now (the show-side split is dead); the wobble depth release; the count | beta38: show-side one-beat + depth release ride |
+| sluggishness / contention | session summary inj injBytes slowCommitMs slowFinishMs barToggles imeInsetChg; filters coalesce reason= + reload debounced coalesced= + skip=unchanged; filters ready gen= ms= | the injection volume; the parse storm (coalesced) vs the single settle-parse | beta37 settled; carried |
+| score / sites fail shield-on | tester page score= fail[service::row url=] likely[...] (+ calc= fallback); navfail site= blocked=N last= window=30s; navfail shield-off base=; filters state | the page's own lost rows WITH the service + the file it loaded; the failing site's own base paired with the refused hosts in the window; the escape-hatch takes | beta38: the full-row identity + the site= segment ride; the next log names the failing service + URL |
+| wipe survivors | siteWipe storage / the settled survivor read + toast | real undeletable shapes vs the queue race | beta35: settled; carried |
+| multi-account | iso offer/isolate; container open n= mode= multiprofile=; container mode=copy cookies=N isolated=1 verdict=; container inject n= cookies=N src=session | the offer door; the fork + the feature bit; the clone's count + verdict; the fallback's survivors | beta38: the honesty + the fallback ride; two-account isolation still needs MULTI_PROFILE + the per-profile manager |
+
+VERIFIED (this session, in-environment): the LIVE send-anywhere bundle
+re-fetched and re-read (the wide-btn absence + the real button's class
+chain + the fresh-mint-per-click handler + the module-scoped api
+closure — the double refutation's own evidence), the LIVE
+adblock-tester.com DOM read (the row/service/include shapes + the
+banner probe URLs + the score text), the LIVE EasyList grep
+(||adblock-tester.com/banners/$~third-party + the object/embed
+cosmetics present at the live easylist-downloads copy), the LIVE
+d3ward/kiwihub 404 probe (the tester is adblock-tester.com — the row
+labels matched its DOM), the keytool keystore verification (the OLD
+the old backup value (in the local Bolt-Keystore-Password.txt) opens
+the store, the rotated value FAILS —
+the BACKUP-INDEX law confirmed; the cert fingerprint is the invariant
+and matches the pin bcd57eb4…8ae4), the FULL 99-rung ladder ALL GREEN
+(with the JDK env), the Robolectric suite 80/80 (the jar re-seeded at
+exactly 150,646,262 B), the signed build 2,605,576 B under the
+3,000,000 B law, cert-verified, the dual publish SOURCE 483566049
+first / RELEASES 483566174 last (both prerelease=true after the
+create-short/widen-PATCH shape — the 256-char name law held via the
+short-name fallback this round; the full narrative rides the BODY),
+the md5 2bcaf053e7d06d5d8db7e78ff3861b38 matched on the
+download-backs AND the anonymous live downloads on BOTH repos, and
+/latest keeps 150/1.4.36 / False on BOTH.
+
+**THE PUBLISHED STATE (beta38, 2026-12-15):** LIVE on BOTH repos (ids
+483566049 SOURCE + 483566174 RELEASES, prerelease=true on both; APK
+2,605,576 B, md5 2bcaf053e7d06d5d8db7e78ff3861b38, matched on the
+download-backs AND the anonymous live downloads on BOTH; badge 185 /
+1.4.37-beta38, cert-verified; /latest keeps 150/1.4.36 on BOTH). The
+bundles this round: download/bolt-wip-v1437-beta38-p1p7.bundle (the
+P1..P7 commit 186a2a3) + the final handback bundle lands below;
+BACKUP-INDEX.md updated.
+
+**Plans / candidates for future versions (the beta38 edition,
+2026-12-15):**
+- THE LAUNCH LAW stays forever.
+- THE BETA38 FIELD RE-TEST (the acceptance list): THE RECEIVE (a
+  send-anywhere link-mode download completes OR `dl result` names the
+  corpse class; `dl re-request verdict=click:icon` fires on the
+  link-death class — the REAL button click's fresh mint decides the
+  404 class once and for all), THE THEME (lightresidue lines with
+  renderer= + stub= on a light site under bolt-dark — renderer=0
+  stub=1 names the torn page, renderer=1 names a true night leak),
+  THE CONTAINER (container open multiprofile= + mode=copy verdict= +
+  inject cookies= — the two-account re-test), THE VOICE (speech
+  auto-stops at ~1.3s silence on the QUIET mic: voice vad=stop
+  reason=silence + capture med= + trim kept=; the transcript
+  commits), THE BARS (the show-side one beat: beat=unified on both
+  trigger lines; a deliberate deep up-flick right after a hide SHOWS),
+  THE SCORE (tester page score= fail[Flash banners::File loading
+  url=/banners/pr_advertising_ads_banner.gif]-shaped rows — the service
+  + URL decide list-state vs engine-match), THE SITES-FAIL (navfail
+  site= blocked= pairs on a failing site; the shield-off offer).
+- THE uBO FOLLOW-UPS (carried): trusted scriptlets, json-prune, the
+  SWITCHES pane, $csp.
+- THE PERF LONG TAIL (carried): the 91-tab trimMemory pressure, the
+  second list mirror, the sheet-snapshot walk cost.
+- THE QoL CANDIDATES (carried): the command palette, ask-this-page,
+  session rewind, the follow reader, prefetch-on-intent.
+- THE NEXT CONTAINER LEG (carried, now with better evidence): the
+  androidx.webkit bump (1.16+ carries richer per-profile cookie APIs)
+  rides as its own risk round if the field's multiprofile=1 +
+  no-profile-cookie-manager verdict repeats.
+- THE VOICE SPEED QUESTION (carried): if the next log's voice decode
+  ms= still reads ~16-22s for sub-second audio on the WASM tier, the
+  moonshine-tiny-vs-base tier choice (or the beam-size trim) is the
+  next round's own question.
+- THE D3WARD TESTER SECOND HOME (new, the round's own find): the
+  d3ward toolz/adblock.html links 404 at the source (moved to
+  kiwihub) — if the user's tester page was d3ward's, the probe's
+  service::row shape still rides (the row anatomy is the same family);
+  adblock-tester.com is the verified live one.
+
+**The beta39 round (2026-12-16) — THE LOG-SURVIVAL + VOICE-TIER ROUND
+(the brain's brief, verified LIVE before coding per the standing review
+law; the full per-problem mechanics + the field-reconciliation table
+live in CHANGELOG [1.4.37-beta39]; this log carries the laws, the
+disagreements with the brain — all evidence-verified — the diag
+coverage map update, and the next plan).**
+
+THE ROUND'S HEADLINE: the maintainer's #1 (P0) was CONFIRMED at live
+code and fixed FIRST — Diag.java:159 did f.delete() when the 64KB CAP
+crossed: the WHOLE log wiped mid-test (the field's "logs refresh on
+reload" — the beta38 chatty diag layer crossed 64KB in one session and
+every export answered itself half-empty). THE LAW (a) ROTATE-KEEP-TAIL:
+crossing the (now 512KB) cap rotates diag.log to diag.log.1 — never
+delete-all; tail()/lastSessionSummary read BOTH files as one continuous
+log; the rotate names itself (diag rotate kept=N bytes=N). (b) THE
+FLUSH DOOR: public Diag.flush() rides BrowserActivity
+onPause/onStop + BoltApp's full-stop onActivityStopped — the buffer
+persists before an OS kill at an app switch. (c) THE TRIM/STOP SLEEP
+LEGS: onTrimMemory >= TRIM_MEMORY_BACKGROUND (40 — the LRU kill-list
+signal; the every-backgrounding UI_HIDDEN=20 noise deliberately
+EXCLUDED) sleeps every sleepable background tab (media protected by
+canSleep's own law) with tabs slept=N on trim level=; the full stop
+(when NO activity of ours is visible — in-app screens never trigger
+it) sleeps idle-per-policy tabs via the new TabSleep.sleepIdleForStop
+(tabs slept=N on stop idle) — the user's OWN sleepAfter window governs
+(a user who set "never" keeps every renderer; their choice), and the
+92-tab process-kill class finally has its survival move.
+
+THE DISAGREEMENTS WITH THE BRAIN (all evidence-verified, reported per
+the standing law):
+(1) P1's root-cause READ DIFFERS (the fix rides anyway): the brief
+framed the device's want=night + renderer=1 stub=0 as "webDark=true on
+device" — true — but the honest wiring read shows the ONLY two webDark
+write sites in the whole tree are the EXPLICIT toggles (Appearance row
++ quick tile; verified by grep count) and the skin/mode chips only
+REMOVE the key (resetWebDarkOverride). So the pin is STALE (pre-marker
+era), not a live skin coupling — and the FIX is the one-time migration
+(webDark=true + no webDarkPinned marker -> cleared, logged as theme
+migrate webDark cleared stale=1), the marker stamped by every future
+explicit toggle, and THE NEVER-WRITE LAW pinned in the gate (exactly
+two write sites, asserted).
+(2) P1's "complete the dark engine's inversion (the TDS headline class
+stays dark-on-dark)" — REFUSED WITHOUT THE DOM: no TDS DOM capture
+exists anywhere in the tree/history; a blind inversion rework would be
+the anti-field-first law. The engine's per-site +/-/x directives
+(beta31) are the in-app lever; the new theme line (webDark= isDark=
+siteDark= renderer= stub=) names the exact combination on the next
+field log and decides the round after.
+(3) P4's three asks SPLIT: (a) "offer moonshine-tiny as a fast tier" —
+LANDED (the tier system: ModelSet data shape, the voiceModel pref, the
+tier chips on the card, both dirs survive the sweep, the host rebuilds
+on a flip through the model-name guard, the per-tier floors from the
+beta23 tree). (b) "make the system offline recognizer the primary" —
+REFUTED AS A FIX: already the default (VoiceSearch's sysAvailable ->
+startSys ladder; the beta37 round verified the same ask already-live).
+(c) "enable multi-thread WASM" — REFUTED-IN-PRACTICE: the host page
+rides loadDataWithBaseURL where COOP/COEP response headers never ride,
+so SharedArrayBuffer never arms and the onnxruntime-web lane is 1 BY
+CONSTRUCTION on this host shape. THE HONEST MOVE: the page now REPORTS
+its own lane through the stage bridge (voice stage threads=N cores=M
+sab=0/1) and the decode line reads the cache (voice decode ms=
+model= threads= ...).
+(4) P5's canvas framing was HALF-WRONG (the fix found the real
+corpses): the WebView canvas itself is ALREADY site-dark-resolved (the
+beta34 P7 build-time law + the onPageStarted door — verified live); the
+REAL flash surfaces were the switch-side covers — the missing-snap
+SKELETON and the SNAP overlay's letterbox edges painted the SKIN's
+webBg regardless of the destination page's theme (and addSwitchVeil
+is DEAD CODE — zero callers, verified). Both covers resolve the
+destination tab's own site-dark truth now + THE EARLY-SCROLL CANVAS
+GUARD (one color-compare per scroll while the loading flag holds —
+a pooled-spare born scheme or a cross-theme hop names itself: flash
+canvas= page= door=early-scroll repaint=1).
+(5) P7's "compat exceptions for first-party essentials" — REFUSED
+with the reasoning on the record: a blanket first-party exemption
+would let self-hosted-ad sites (ads.example.com under example.com)
+ride the shield — one corpse class traded for a worse one. The navfail
+site= blocked= pairing (beta38) + the per-site shield-off (beta37)
+decide the real over-block cases WITH the failing hosts in hand; the
+P8 anti-adblock-wall half rides the same shield-off offer — no blind
+engine change without the wall's own DOM.
+(6) P0's own diag names the trim leg honestly: the brief asked
+"on trim>=MODERATE/onStop run TabSleep.sleepOthers" — the landed shape
+is trim>=BACKGROUND(40) for the sleep (the LRU signal — MODERATE=60
+arrives when the UI is already hidden deep) and the STOP leg rides the
+user's own idle policy (NOT a blanket sleepOthers at every app-switch:
+that would reload every tab on a brief settings-screen visit — the
+in-app screens never trigger the startedActivities==0 door, but a
+split-second app hop would; the user's own sleepAfter window is the
+honest criterion at that door).
+
+THE KEESTONE environment note (the round's own discovery): the
+recycled sandbox's setup_toolchain.sh left a STALE MAIN CLONE at
+/home/z/my-project/bolt-browser (the gates' hardcoded BASE) —
+test_reloadgate/test_sitewipe read OLD main code and went RED against
+a tree that was itself green. THE FIX: the live wip tree moved INTO
+the canonical path (mv src -> bolt-browser; symlinks are blocked in
+this sandbox) and both gates went green on the SAME code. Lesson:
+after a sandbox recycle, verify the gates' BASE path points at the
+LIVE tree before trusting any RED.
+
+THE GATES: test_v1459.py (the 130th rung — the log-survival + tier +
+theme-migration + flash + parts + popup-kind + svc0 pins, GREEN) + the
+standing sweep repin_gates_1459.py (185/beta38 -> 186/beta39 + the
+About one-slot slide; THE SELF-EXCLUSION LAW added — the beta39 sweep
+itself mangled its own docstring on the first run before the exclusion)
++ the dated re-points (test_v1451's ModelSet shapes, test_v1442/1443's
+approx pins, test_v1452's builtModel token law, test_v1437e's shimmer
+window) + THE FULL LADDER 129/129 ALL GREEN (run_gates.py) + the
+Robolectric suite 80/80 (the android-all i6 jar survived the recycle
+in /home/z/my-project/robolectric-deps).
+
+THE DIAG COVERAGE MAP (the standing layer's maintained table — issue
+-> diag line -> what it discriminates -> status; updated EVERY round):
+| issue | diag line | discriminates | status |
+| --- | --- | --- | --- |
+| LOG SURVIVAL (the maintainer's #1) | diag rotate kept=N bytes=N; the .1 pair reads as one log in every export | whether the rotation kept the tail (kept>0 = the wipe is dead); the byte shape | beta39: rotate-keep-tail + 512KB cap + the flush door ride; the next export proves the pair |
+| process kill under tab load | tabs slept=N on trim level=; tabs slept=N on stop idle | WHICH door slept them (the OS trim vs the full stop) + the count; the user's own policy governs the stop leg | beta39: the trim + stop sleep legs ride; the 92-tab class gets its survival move |
+| TDS light residue / theme | theme webDark= isDark= siteDark= renderer= stub= (the sweep) + lightresidue renderer= stub= (the residue moment) + theme migrate webDark cleared stale=1 (the one-time migration) | the whole stack in ONE line: the global pin, the skin, the page's own resolution, the RENDERER's true scheme, the stub's armed state; the migration's own evidence | beta39: the stale-pin migration + the theme line ride; want=night with webDark=0 names a NEW corpse class next log |
+| container keyboard / containers | ime inset lines; container open n= mode= multiprofile=; container mode=copy cookies=N isolated= verdict=; container inject n= cookies=N httponly=M src=session | WHO changed insets; whether containers isolate AT ALL; the clone's count; the HttpOnly DELTA (attempted minus survivors) — all-HttpOnly hosts name their wall now instead of silence | beta39: the httponly delta rides |
+| voice no-text / slow / no auto-stop | voice vad=stop reason=silence; voice result=committed src=; voice capture sr= frames= peak= floor= med= verdict=; voice trim kept= of=; voice decode ms= model= threads=; voice stage threads=N cores=M sab=; voice tier flip model= | the auto-stop; the noise band's center; the trim verdict; WHICH TIER served the decode + the WASM lane the page actually ran on (the multi-thread question answered from the page's own mouth) | beta39: the tier system + the threads truth ride; the fast-tier decode cost reads off ONE line |
+| flash on switch / early load | flash canvas= page= door=switch skel=1|snap=1; flash canvas= page= door=early-scroll repaint=1 | WHICH cover flashed (the skeleton vs the snap edges), the skin-vs-page disagreement (fires ONLY on the flash class), and the early-scroll canvas repaint | beta39: the switch-side covers + the guard ride |
+| download resume | dl resume id= part=N range=N- status=206|200|416; dl parts moved=N cache->files; dl result id= status= | the resume contract's own classes (append / changed-file restart / whole-already); the migration; the terminal outcome | beta39: the persistent parts + the resume diag ride; the app-kill re-test decides |
+| popup / adblock-detect | popup kind=download|ad gate=1 host=|oauth|ask; navfail site= blocked= last= window=30s; navfail shield-off base= | which class a popup fell into (a download popup HANDS OFF, an ad dies silently, consent rides, ordinary asks); the failing site paired with the refused hosts | beta39: the kind lines + the download door ride |
+| google pw fill | af chip svc=0 door=vault host=; af request fired= why= svc=; pw google press ... svc=0; af pwfocus host= vault= | whether the device HAS a service (svc=0 = the dead-tap class, now the honest vault door); the ask's own ladder | beta39: the svc=0 door rides |
+| send-anywhere receive | dl result id= status= ct= bytes= pw= err=; dl re-request verdict=click:icon|click:label|nobtn:N | the corpse class + WHICH rung clicked | beta38 shipped, verified live this round; the field decides |
+| score / sites fail shield-on | tester page score= fail[service::row url=] (+ calc=); navfail site= blocked= | the page's own lost rows; the failing site paired with refused hosts | beta38 shipped, carried |
+| wipe survivors | siteWipe storage / the settled survivor read | real undeletable shapes vs the queue race | beta35: settled; carried |
+| sluggishness / contention | session summary; filters coalesce reason= + reload debounced coalesced= skip=unchanged; filters ready gen= ms= | the injection volume; the parse storm vs the single settle-parse | beta37 settled; carried |
+
+VERIFIED (this session, in-environment): every P0..P9 claim read
+against the LIVE code before coding (the two-write-sites count, the
+veil's zero callers, the canvas's existing resolution, the cacheDir
+parts, the child's missing DownloadListener, the sysAvailable ladder);
+the signed build 2,607,868 B under the 3,000,000 B law, cert-verified
+against the pinned fingerprint bcd57eb4…8ae4 (the OLD password
+the old backup value (in the local Bolt-Keystore-Password.txt) opens the
+store — the rotated value in the
+txt file is STALE, the BACKUP-INDEX law confirmed again), the FULL
+ladder 129/129 ALL GREEN, the Robolectric suite 80/80, the dual
+publish SOURCE 483766742 first / RELEASES 483766856 last (both
+prerelease=true; the 256-char name law held via the short-name
+fallback — the full narrative rides the BODY), the md5
+aadce18af7f017c9c40ee6704f21defe matched on the download-backs AND
+the anonymous live downloads on BOTH repos, and /latest keeps
+150/1.4.36 / False on BOTH.
+
+**THE PUBLISHED STATE (beta39, 2026-12-16):** LIVE on BOTH repos (ids
+483766742 SOURCE + 483766856 RELEASES, prerelease=true on both; APK
+2,607,868 B, md5 aadce18af7f017c9c40ee6704f21defe, matched on the
+download-backs AND the anonymous live downloads on BOTH; badge 186 /
+1.4.37-beta39, cert-verified; /latest keeps 150/1.4.36 on BOTH). The
+bundle this round: download/bolt-wip-v1437-beta39-final.bundle (the
+tag v1.4.37-beta39 sits at the publisher commit afbb140);
+BACKUP-INDEX.md updated below.
+
+**Plans / candidates for future versions (the beta39 edition,
+2026-12-16):**
+- THE LAUNCH LAW stays forever.
+- THE BETA39 FIELD RE-TEST (the acceptance list): THE LOG (an export
+  after a long chatty session shows the ROTATE pair — diag rotate
+  kept=N + the .1 continuity — instead of the wipe; a mid-test export
+  keeps the earlier lines), THE TRIM (a 90+ tab backgrounded session
+  logs tabs slept=N on trim level= or on stop idle and the process
+  SURVIVES), THE THEME (a light site under bolt-dark reads want=light
+  after the migration line theme migrate webDark cleared stale=1; the
+  theme line names webDark=0 isDark= siteDark= renderer=0), THE VOICE
+  (the Fast tier's decode line: voice decode ms= model=moonshine-tiny
+  threads= + voice stage threads=1 cores=N sab=0 — the "2 minutes for
+  hello" class should drop ~2x on tiny; a tier flip mid-session
+  rebuilds the host), THE FLASH (a tab-switch on a dark site under a
+  light skin logs NO door=switch line now — the line fires only on the
+  flash class, which is itself gone; an early scroll mid-load on a
+  cross-theme hop may log door=early-scroll repaint=1), THE DOWNLOAD
+  (kill the app mid-download, relaunch: dl resume id= part=N
+  status=206 and the download continues; a beta38-era part migrates:
+  dl parts moved=N cache->files), THE POPUP (a download-popup site
+  logs kind=download + the download offers; ad popups keep dying with
+  kind=ad gate=1 host=), THE FILL (a svc=0 device shows the vault
+  chip + af chip svc=0 door=vault), THE CONTAINER (the inject line
+  carries httponly=N — the Google-login class finally names its wall).
+- THE VOICE TIER NEXT QUESTIONS (carried from beta38 + the tier round):
+  the tiny-tier accuracy on the field's own accent (the beta31 swap
+  happened for a reason — the tier chips let the user decide per
+  session now); the beam-size trim; a true multi-thread host would
+  need the interceptor-served page shape (COOP/COEP on an intercepted
+  https://bolt.voice page + CORP on every subresource — a big
+  architecture question, NOT a quick round).
+- THE THEME NEXT ROUND (the TDS headline class): the next field log's
+  theme line + lightresidue renderer= stub= decides the exact stack;
+  if webDark=0 renderer=0 and the headline still reads dark-on-dark,
+  the corpse is the PAGE's own CSS and the +/- directives are the
+  lever (surface them in the site sheet when dark is on — a candidate).
+- THE uBO FOLLOW-UPS (carried): trusted scriptlets, json-prune, the
+  SWITCHES pane, $csp.
+- THE PERF LONG TAIL (carried): the 91-tab trimMemory pressure, the
+  second list mirror, the sheet-snapshot walk cost.
+- THE QoL CANDIDATES (carried): the command palette, ask-this-page.
+
+
+
+### hands — v1.4.37-beta55 THE TRUE-COLOR ARM (2026-12-20) — the lossless-render round (the brain's beta55 brief 6caa422 executed + measured)
+
+THE ROUND: the owner's 12-19 21:55 beta54 log read vr=0 + preserved=svg|inline|cp|#D93025 yet still off-colour/translucent (+ the Play Store icons) — the classification right, the RENDER path wrong: the counter round trip F(F^-1(x)) clamps a channel at the 8-bit element raster. MEASURED FIRST (playwright chromium-1200, the REAL sheet extracted from darkFallbackCss): #D93025 -> #C04338, #F5C518 -> #E5B671, #0087FF -> #028AEE (the brain's table within the 1-LSB coin); mono + white exact. THE FIX: an unfiltered clone (IMG re-sourced / SVG cloneNode, ids stripped) in a popover=manual TOP-LAYER element over the original's viewport rect (the root filter creates NO containing block — lab 5), glued by a capture-phase scroll/resize rAF listener + a 400 ms tick (build / sync / the animated retire / the IMG src-swap rebuild / the dialog mute / the dead hand). ONE QUEUE DOOR (the small-element verdict consumer mn===false + the unknown leg); bounds IMG+inline SVG 2..640 px, 24 live / 48 queued, no foreignObject, the popover feature check (tcf); the original opacity:0 (hit-testable). REFUTED: the dialog option (showModal makes the page inert). THE DIAG: the census tail tcb/tcr/tca/tcf/tccap/tcs + darkTcSampleJs + BrowserActivity.logDarkTcpix (a WebView software draw, a 5x5 grid vs the declared hex -> 'dark tcpix <host> n=N ok=k/tot decl=#D93025 got=#D93025'). PROOF: dark_tc_probe_beta55 (the REAL extracted darkSmartJs in Chromium) RED on the pristine beta54 worktree (10 failures, the loss class) / GREEN here; dark_fidelity_probe_beta55 (the math) GREEN; test_v1475 = rung #116; the full ladder 0 failures; Robolectric 97/0/3; release.sh exit 0. PUBLISHED: SOURCE 489625808 + RELEASES 489625907, prerelease=true BOTH, /latest v1.4.36 on BOTH re-verified anonymously, main UNMOVED f60b4f0, APK 2,645,960 B md5 14f5360f1d03cd89f35ad5779358a657, cert bcd57eb4...8ae4, vc202 read back from inside the APK; the tag v1.4.37-beta55 at 846e96a (P2e). THE CHAIN: P1 81c4d0c (the arm) + P2 3dcdaa2 + the P2b tail (the gate/repin/probes/rung/version/CHANGELOG first) + P2c (the census literal pin x15) + P2d (the vr reader tail x9 + the verdict door + the v1426 javac fallback) + P2e (THE HANG: the node mock harnesses stub setInterval — a real interval kept the loop alive, the flags probe sat 19 min at 0% CPU) + this handback. THE HANDS' DISAGREEMENTS (HANDBACK §6, with evidence): the dialog refuted; the "no sync needed" lab artefact corrected (lab 5); the lost session's lab 3 contaminated (inset:auto beats a plain inline left/top — the geometry rides inline-important); ONE door + the dur/pixel/unk widening; the brain's table LSB coin; the clones-of-clones first run (both() guard); the arm at the walk START not END; the device sync cost is the next field read (tcs); the MAINTAINER 302 KB debt named (the compression rides a diagnostics round); the residue: >640 px photos / video / canvas / iframe keep the counter. ENV (the recycle class): the tree restored from the remote + the beta54 bundles (ancestry verified); the JDK graft re-ran; the commonmark/zxing jars resolved by the first compile; the Robolectric android-all jar re-fetched through the Aliyun mirror into robolectric-deps (mavenCentral 429s); the rotated password file value is STALE — the LEGACY password opens the store (the cert is the invariant, keytool-verified first). NEXT FIELD READ: 'dark icons ... tcb>=1 tcf=0' + 'dark tcpix ... got==decl' on google (the YouTube red, the IMDb yellow) + play.google.com (the Truecaller/Adobe icons) + the scroll feel (tcs). ROADMAP: beta56 = inversion speed; beta57 = element-picker; the version-stamp fix + the MAINTAINER compression ride a diagnostics round; the photo/video true-color residue is the owner's call after the device read.
+
+
+### hands — v1.4.37-beta56 THE VERDICT-MARGINS ROUND (2026-12-20) — the current paint authoritative in BOTH directions (the brain's beta56 brief b0f050c executed + measured)
+
+THE ROUND: the owner's 12-20 08:17 beta55 log — chess.com inverts its default dark to BRIGHT; the Play Store mobile site stays WHITE in dark mode; google colour FIXED (tcb=5/9 tcf=0 — the TC arm held). THE ROOT (confirmed live both directions): (a) darkIsNowJs's rendered-viewport light-veto counted chess.com's bright BOARD as page paint (false-light -> force-invert a native-dark UI); (b) the commit door applied the cached native-dark verdict (the desktop-UA render's) to the LIGHT mobile render without re-probing (strip -> white, then the 2.5 s heal oscillation). THE FIX: (a) the GROUNDS-AWARE VETO — when the viewport reads light-majority, consult the PAGE GROUNDS (the bodyBg read the text test already computes, html-first per the CSS canvas law — the brief said body-first; the disagreement rides HANDBACK §6): dark grounds (lum<0.16) = a light CONTENT island -> '1'; light/transparent grounds keep the veto; the vp diag gains g=dk|lt|tr; (b) THE COMMIT RE-PROBE — the cached-native-dark branch re-probes darkIsNowJs at the door: paint dark -> the strip-not-clear law + the 2.5 s heal (both inside the paint-dark leg); paint light -> FORCE-APPLY + the verdict healed in BOTH stores (memory+disk) + the 'dark cache-override <host> (paint light) isDarkNow=0' breadcrumb. PROOF: dark_verdict_probe_beta56 (node mock-DOM, the REAL extracted darkIsNowJs + the static commit-door pins): RED on the pristine beta55 worktree (16 failures) / GREEN here (7 behavioural + 8 static); test_v1476 = rung #117; the full 117-rung ladder 0 failures; Robolectric 97/0/3; release.sh exit 0 through three stage-stamp resumes. PUBLISHED: SOURCE 489669124 + RELEASES 489669195, prerelease=true BOTH, /latest v1.4.36 on BOTH re-verified authenticated, main UNMOVED f60b4f0, APK 2,646,372 B md5 30c24a78128fffd129c045c3112482bb, cert bcd57eb4...8ae4, vc203 read back from inside the APK; the tag v1.4.37-beta56 at b2a2836 (force-moved off the GitHub-auto-created main-tip tag — the tag-before-release lesson, HANDBACK §6 item 5). THE CHAIN: a10ab3f (CHANGELOG FIRST) + cc93e69 (P2 infra) + 48345b0 (P1 the fix) + 0ebf98b (P1b the compile catches: the About apostrophe aapt2 NPE — the brief's own law; the nowDark scope collision; the stale 8.9 gradle cache — GradleWorkerMain) + b2a2836 (P2b the sweep tail) + the handback. NEXT FIELD READ: chess.com native-apply with vp g=dk and NO force-apply; play.google.com mobile 'dark cache-override (paint light)' + force-apply (no white); google tcb>=1 tcf=0 + tcpix got==decl (frozen); the frozen set's guards. ROADMAP: beta57 = the TC icon scroll/lay-out sync (the beta55 regression); beta58 = inversion speed; beta59 = element-picker; version-stamp + MAINTAINER compression ride a diagnostics round.
+
+## THE beta40 HANDBACK (2026-12-16 — THE SECRET-GATE + MEMORY-KILL +
+RENDERER-SCHEME ROUND; versionCode 187 / "1.4.37-beta40"; the 131-rung
+ladder + the Robolectric suite 80/80 green; published LIVE as
+prerelease=true on BOTH repos, ids 484389300 SOURCE + 484389437
+RELEASES; APK 2,627,008 B, md5 09d1b83c17b8cc8fbe4f35fad07150fb,
+matched on the download-backs AND the anonymous live downloads on
+BOTH; badge 187 / 1.4.37-beta40, cert bcd57eb4…8ae4 verified before
+signing; /latest keeps 150/1.4.36 on BOTH after the prerelease PATCH
+leg). The bundles: download/bolt-wip-v1437-beta40-*.bundle (one per
+problem, the anti-recycle law) + the final below.
+
+THE ROUND'S HEADLINE (G0): THE SECRET LAW got its enforcement arm —
+scripts/secret_scan.py scans EVERY tracked file + the staged diff +
+the in-flight commit messages + the release body for the literal store
+passwords (loaded at RUN TIME from out-of-band homes only — env, the
+gitignored local.properties, the offline password file; the tracked
+scanner itself carries no secret), token shapes with real bodies,
+credential assignments with values, MII base64 blobs, hex key blobs,
+PRIVATE KEY blocks — ZERO hits or the push DIES, wired into release.sh
+step 0a + the release-body upload door + EVERY git push (the
+setup-installed pre-push hook). THE GATE PROVED ITSELF TWICE THIS
+ROUND: it caught its own gate fixtures (synthetic tokens riding the
+tracked test file — now concatenated at RUNTIME only) and it caught
+the push itself the first time. test_v1460 pins it FUNCTIONALLY.
+
+THE DISAGREEMENTS WITH THE BRAIN (all evidence-verified, per the
+standing law):
+(1) P2's TUNNEL CORPSE WAS WORSE THAN THE BRIEF'S READ: the brief
+said "forwards the request line VERBATIM to the origin" — the live
+code wrote the request line to the CLIENT's stream (the response
+direction); the origin NEVER saw any request line (the first HEADER
+played the request line's role -> 400 Bad Request, the exact BAETE
+corpse) and the client got its own request line echoed into its
+response stream. The fix rewrites EVERY request head on the proxy
+connection (Chromium reuses proxy connections — request #2 needed
+the same rewrite); scripts/SimTunnelForm proves it byte-level
+(compiled + RUN in the gate).
+(2) P0's PRESSURE PASS COMPOSES, never collides: the full-stop door
+runs the beta39 idle-per-policy leg FIRST, then the pressure pass
+recomputes its keep band over the AWAKE survivors — no gate
+amendment was needed (the beta39 pins stayed green untouched; only
+the 80+ door restructured). The brief's "keep recent 2-4" and the
+beta39 "the user's own window" compose instead of contradicting.
+(3) P6's LEG 3 (separate-process container) REFUSED with reasoning:
+the per-profile jars DO isolate on the field device — the wall is the
+CLONE, not the isolation; a process-per-container is an architecture
+change the field has not proven necessary. Legs 1 (the
+construction-time manager retry), 2 (the file-level cookie-DB clone
+before first load) and 4 (androidx.webkit 1.14.0 -> 1.15.0) landed.
+(4) P7's STREAMING TIER DEFERRED (the honest split): a sherpa/vosk
+WASM runtime + an on-demand model pipeline is a full round of its
+own; the measurable legs landed first — the Fast live (online)
+opt-in chip (the ~200ms-partials lane that exists TODAY) + the
+COOP/COEP intercepted-origin host (the beta39 multi-thread
+refutation's own workaround — a loadUrl main frame CAN carry the
+pair; the page arms numThreads=min(cores,4) when crossOriginIsolated)
++ the voice tier= live ms= line that measures exactly whether those
+legs killed the latency corpse.
+(5) P1's fix (b) reached FURTHER than the brief named: the raw base
+swap lived in THREE sites (newSchemeWeb, createContainerWeb AND
+WebPool.take — the take's scheme-match gate was being ERASED by the
+swap below it); all three now ride nightCfgContext(real, schemeDark).
+
+THE ROUND'S OWN DISCOVERIES (the sandbox/tooling corpses, for the
+next recycle):
+- THE v1428 CRYPTOGRAPHY CORPSE: release.sh's PATH resolves python3
+  to /bin/python3 (a bare /bin lands between the JDK prepend and the
+  venv) — the SYSTEM python lacked the cryptography package while the
+  venv had it; the gate failed only under release.sh. FIX: installed
+  the package for /bin/python3 too. Any future gate needing a python
+  package must install it for BOTH interpreters.
+- THE MISSING LOCAL MAIN: a fresh `git clone --branch wip/v1437`
+  leaves NO local main ref — release.sh's `git push $PUSHURL main`
+  dies with "src refspec main does not match any". FIX: `git branch
+  main origin/main` before the pipeline. THE STAGE-STAMP RESUME GAP:
+  a run that stamps `build` then dies at the tag push resumes with
+  APK unset (the size-law stat died on an empty path) — release.sh
+  now re-derives the APK path on resume (the dated fix).
+- THE ROBOLECTRIC JAR RE-SEED still needs the manual curl (the
+  in-JVM fetch fails on this sandbox): 150,646,262 B exactly into
+  /home/z/my-project/robolectric-deps/org/robolectric/android-all-
+  instrumented/14-robolectric-10818077-i6/.
+- THE LADDER RE-POINTS (the standard beta-round work, all with dated
+  notes): v1.3.47 (onPause window widened — the sess-mark lines),
+  v1.3.81/v1.3.91/v1.4.17 (the darkening pins — the WEBVIEW feature
+  gate's presence form), v1.4.13 (the take() context law — the
+  nightCfgContext re-point), v1.4.31 (onResume window), v1.4.46 (the
+  engine rows — the Fast live family labels), the standing
+  repin_gates_1460.py sweep (126 files).
+
+THE DIAG COVERAGE MAP (beta40 additions to the standing table):
+| the corpse class | the line that decides it | the state |
+| --- | --- | --- |
+| the OS memory-kill under tab load | tabs slept=N pressure=0|1; mem pss=KB total=MB awake=N | the pressure pass fires at trim>=80 + full-stop; awake= should sit <=12 unless media-heavy |
+| the renderer-scheme leak (dark-on-dark on light-resolved sites) | webview= door= scheme= renderer= at construction + theme commit host= dark= renderer= at commit | a construction line that DISAGREES with the commit line names the leak |
+| the tunnel request form | tunnel form=origin|absolute host= line= | origin-form every request; absolute = the degenerate fallback |
+| the download total | dl resume total= cr= | Content-Range decides; 0 = honest indeterminate |
+| the blob save | blobdl result ok=0|1 bytes=N/total uri=<authority> | a null save names itself ST_FAILED now |
+| the switch flash | flash canvas= page= door=switch snap=1|skel=1 repaint=1 | repaint=1 = the canvas was re-asserted at the switch |
+| the container clone | container clone=manager|db|inject cookies=N httponly= + retry=1 | the ladder's own verdicts; the OSCrypt question rides the db leg |
+| the voice lane | voice tier=sys|wasm live ms= (+ threads= cores= sab= iso=) | the fast-live lane + the multi-thread arm's own truth |
+| the tester score | tester page score= fail[service::row url=] + filters state ready= rules= | the capture trio complete; the leg work picks from the rows |
+| the session audit | sess mark=resume|pause bg= + nav refused=N | the survival brackets + the per-nav counts |
+
+THE beta40 FIELD RE-TEST (the acceptance list): THE MEMORY (a
+90+ tab session backgrounded under pressure logs tabs slept=N
+pressure=1 + mem pss= awake=<=12 and the process SURVIVES the
+switch-away), THE THEME (a light site under a dark skin: the
+construction + commit lines agree on scheme=day renderer=0 and
+lightresidue sch=0 — the leak class gone), THE TUNNEL (a plain-http
+strict site (the BAETE class) loads where it 400'd before; tunnel
+form=origin rides), THE DOWNLOAD (a resumed 206 shows an honest
+progress — never >100%; dl resume total= cr= names the deciding
+header), THE VOICE (the Fast live chip's voice tier=sys live ms= —
+the first partial's latency; the wasm lane's threads= sab= iso= —
+the multi-thread arm), THE CONTAINER (container clone=db files= +
+clone=manager|no-profile-cookie-manager retry=1 — the clone
+ladder's verdicts, then whether the logins actually carry), THE
+SCORE (the tester's filters state + fail rows in one log — the legs
+picked from the rows, never guessed), THE SECRET GATE (every push
+prints SECRET GATE: CLEAN — the law's own heartbeat).
+
+PLANS / CANDIDATES FOR THE NEXT ROUND (the beta40 edition):
+- THE P7 STREAMING TIER (if the field says the fast-live lane did
+  not kill the latency): sherpa-onnx WASM or vosk-browser, small
+  model on demand, the moonshine final pass kept — the deferred leg
+  with its evidence bar now measurable (voice tier= live ms=).
+- THE P6 LADDER's next rungs (if the clone verdicts say the wall
+  stands): the separate-process container (the refused leg — now
+  with the field's clone verdicts to justify it) or the 1.16-alpha
+  androidx line.
+- THE P8 LEGS (from the fail rows the capture now writes): the
+  uBO trusted scriptlets + $redirect legs the tester's script
+  probes ask for — picked from the NEXT log's fail[service::row
+  url=] rows per the brief's own law.
+- CARRIED: the TDS headline class (the theme line now names the
+  whole stack), the uBO follow-ups (json-prune, SWITCHES, $csp), the
+  perf long tail (the beam-size trim, the sheet-snapshot walk), the
+  QoL candidates (the command palette, ask-this-page).
+
+
+## THE SECRET LAW (hardened 2026-12-16 — the maintainer's explicit order
+after the beta38/39 password slip; supersedes/extends the TOKEN LAW)
+
+The password is KEPT (no rotation) per the maintainer; the keystore FILE
+never left the repo, so exposure stayed bounded to a password without its
+keystore. The gate below prevents a recurrence. The cert fingerprint is
+the invariant; a store-password rotation keeps it.
+
+SECRET CLASSES: GitHub PAT/token; keystore store+key passwords; keystore
+file bytes/base64; private-key blocks; any credential.
+
+ONLY HOMES: gitignored local.properties; BOLT_*/GHTOKEN env at RUN TIME;
+the OFFLINE Bolt-Keystore-Password.txt + Bolt Signing Backup. NEVER: any
+tracked file (MAINTAINER/CHANGELOG/gates/release bodies/commit messages),
+any Diag/toast/log/export, any remote URL, any bundle/patch.
+
+THE PRE-PUSH SECRET GATE (hard, automated, EVERY push incl docs-only):
+scripts/secret_scan.py (NEW) scans ALL tracked files + the staged diff +
+the commit message + the release body for: the literal current AND old
+store passwords; github_pat_/ghp_/gho_ shapes; storePassword/keyPassword
+assignments carrying a value; PKCS12/base64 keystore magic (long MII…
+base64 / 0x3082); -----BEGIN … PRIVATE KEY-----. ZERO hits or the push
+DIES. Wired into release.sh step 0 AND every git push (pre-push hook or
+the push wrapper). Pinned by test_v1460.
+
+THE NARRATIVE LAW: reference secrets ONLY by POINTER (the offline file's
+name, the pinned cert fingerprint), NEVER by value. A keytool-verification
+note names the fingerprint + WHICH offline file opens the store — never
+the password string. (The beta38/39 corpse: a keytool note pasted the
+working password into MAINTAINER twice.)
+
+THE HISTORY LAW: a secret that lands in a public repo compromises HISTORY,
+not just HEAD: scrub HEAD AND rotate AND purge history; a HEAD-scrub alone
+is insufficient. (This round the maintainer chose to KEEP the password
+because the keystore FILE never left the repo; the gate prevents
+recurrence.)
+
+THE DIAG SECRET LAW: extends NO-SECRET-DIAG — the exported DevLog must
+never carry passwords, keys, cookies, raw URLs or query text.
+
+## The beta40 plan (2026-12-16 — the brain's beta39 field reconciliation;
+root causes proven from the live code + the 09:42-10:26 log + crash log)
+
+LOG SURVIVAL: CONFIRMED FIXED. The log ran continuously 09:42->10:26
+across app switches, a renderer death (rendererGone didCrash=false
+prioAtExit=2) and a full cold restart (app start vc=186 tabs cold=91) with
+no wipe; tabs slept=N on stop idle / on trim level=80 fire. The "crash"
+after switching to another browser for YouTube is an OS MEMORY-KILL
+(91 tabs + a second browser + video on a 3GB RMX2020), not a code crash;
+no UNCAUGHT line. WebView auto-updated 158.0.8127.94 -> 159.0.8154.58
+mid-day (a new renderer build can change scheme/config behavior).
+
+P0 MEMORY-KILL: sleepIdleForStop only sleeps tabs idle>sleepAfter(30m) so
+~85/91 WebViews stay resident -> OS kill. FIX: on trim>=COMPLETE(80) OR
+full-stop, sleep ALL sleepable background tabs REGARDLESS of idle age
+(pressure overrides idle policy), keep recent 2-4 + media + active; cap
+live WebViews ~8-12. DIAG tabs slept=N pressure=1; mem pss=KB awake=N.
+
+P1 THEME renderer-scheme leak (PROVEN: want=light + webDark=0 + sheet=0
+BUT lightresidue sch=1 stub=0 on TDS/baete/examplefile): the RENDERER is
+night on light-resolved sites -> the sites' OWN prefers-color-scheme:dark
+CSS paints dark-on-dark (Bolt engine innocent, sheet=0). TWO code corpses:
+(a) Tab.applyWebDark gates setAlgorithmicDarkeningAllowed on
+Build.VERSION>=33 (never called on API-29) while setForceDark is a NO-OP
+for targetSdk34 -> NEITHER opt-out applies; (b) newSchemeWeb/WebPool.take/
+createContainerWeb swap the MutableContextWrapper base to the RAW night
+caller (setBaseContext(real)) which re-flips the renderer config on
+WebView 158/159 (the "base swap fires no config event" comment is false on
+this build). FIX: (1) androidx WebSettingsCompat.setAlgorithmicDarkening-
+Allowed(false) gated on WebViewFeature.ALGORITHMIC_DARKENING (a WEBVIEW
+gate, ALL device APIs); (2) swap base to Tab.nightCfgContext(real,
+schemeDark) NOT raw real so uiMode stays the resolved site scheme.
+DIAG theme renderer= at construction AND commit; webview= on scheme lines.
+
+P2 BAETE 400 (PROVEN): TunnelBlock.serve absolute-form forwards
+"GET http://host/path HTTP/1.1" VERBATIM to the ORIGIN (port 80); strict
+origins/WAFs reject absolute-form -> 400. FIX: rewrite to origin-form
+"GET /path?query HTTP/1.1", strip Proxy-Connection, keep Host.
+DIAG tunnel form=origin|absolute.
+
+P3 DOWNLOAD PROGRESS (PROVEN): it.total = resume ? part.length()+max(0,
+contentLen) : contentLen; on a 206 WITHOUT Content-Length contentLen=0 ->
+total=resume point (wrong; done grows past it). FIX: parse Content-Range
+bytes a-b/TOTAL on 206 -> it.total=TOTAL; fallback part+contentLen only if
+Content-Range absent AND contentLen>0; else total=0 (indeterminate).
+DIAG dl resume/result total= cr=.
+
+P4 SEND-ANYWHERE RECEIVE (PROVEN): the blob path (gmSaveBlob) sets
+it.done=0 and marks ST_DONE even when saveBytes/savePart returns NULL
+(save failed) -> "receive fails" while log says done bytes=0/N. FIX: on
+success it.done=it.total; if save returns null -> ST_FAILED + error; add
+blobdl result ok=0|1 bytes=N uri=. Verify the file lands (SAF dest).
+
+P5 FLASH snap letterbox (PROVEN: flash canvas=dark page=light door=switch
+snap=1 fires every switch): the snap overlay/skeleton letterbox still
+paints the SKIN bg while the destination page is light. FIX: paint the
+snap overlay + skeleton background with the DESTINATION page's resolved
+bg; add repaint=1 to the switch door; consider capture aspect == view
+aspect to kill letterbox bars.
+
+P6 CONTAINER clone (HttpOnly wall; DEEP WORKAROUNDS, in order): (1)
+ORDERING: construct the container WebView FIRST (setProfile) THEN
+ProfileStore.getProfile(name).getCookieManager() (manager may materialize
+only after a WebView instantiates the profile); (2) FILE-LEVEL cookie-DB
+clone: copy the default profile's Cookies SQLite DB into the container
+profile dir BEFORE the container provider/WebView loads, incl HttpOnly;
+verify OSCrypt decryption on-device; honest fallback if per-profile key
+fails; (3) separate-process container (:containerN + setDataDirectory-
+Suffix, reuse the incognito suffix machinery) + the same DB clone; (4)
+androidx.webkit bump (1.15/1.16-alpha) where getCookieManager works on
+WebView 159 — test. DIAG container clone=manager|db|inject cookies=N
+httponly=N.
+
+P7 VOICE instant-live (DEEP WORKAROUNDS): single-lane WASM moonshine is
+batch, not live. (1) add a STREAMING tier: sherpa-onnx WASM (streaming
+zipformer) OR vosk-browser (Kaldi online) — true ~200ms partials on
+low-end, small model on demand (tesseract law); keep moonshine for the
+final accuracy pass (hybrid live+final); (2) surface the EXISTING online
+system recognizer (voiceEngine kinds 1/2) as an opt-in "Fast live
+(online)" choice, clearly labeled, default stays on-device; (3) the
+multi-thread "refuted-in-practice" claim has a workaround: serve the host
+page from an intercepted https://bolt.voice origin WITH COOP/COEP response
+headers (shouldInterceptRequest) so crossOriginIsolated/SharedArrayBuffer
+CAN arm -> multi-thread ORT (loadDataWithBaseURL cannot). Try it.
+DIAG voice tier=sherpa|vosk|sys|wasm live ms= threads= sab=.
+
+P8 SCORE 68 (needs the fail rows): capture fail[service::row url=] +
+filters state + cosmetic docstart bytes on adblock-tester. First-party
+https path blocks (||adblock-tester.com/banners/$~third-party) are
+invisible to the CONNECT tunnel (TLS hides path) -> they ride the
+interceptor; ensure object/embed/img throwing-stream + the generic
+cosmetic sheet + antiafk arm BEFORE first paint (doc-start seed); add uBO
+trusted scriptlets + $redirect for the tester's script probes. Pick the
+exact legs from the fail rows; do not guess.
+
+P9 MORE DIAG (the maintainer's ask): per-nav refusal counts; PSS/totalMem
+stamps on trim; theme line on EVERY dark decision; renderer sch at
+construction+commit; container clone verdicts; voice per-stage ms; dl
+Content-Range total; tunnel request-line form; onResume/onPause session
+markers so survival is auditable.
+
+LAWS: wip/v1437 only; push per problem; gates+repin+Robolectric; pinned
+cert BCD57EB4…8AE4; dual-publish SOURCE then RELEASES; /latest stays
+150/1.4.36; MAINTAINER uncapped; TOKEN+SECRET LAW. Handback = commit
+CHANGELOG reconciliation + MAINTAINER, don't chat.
+
+## THE beta41 HANDBACK (2026-12-16 — THE RENDERER-SCHEME LEAK'S COMPLETION
+ROUND; versionCode 188 / "1.4.37-beta41"; commits 1dc84c2 + 2923af8, the
+tag v1.4.37-beta41 at 2923af8; HANDBACK.md at the repo root is the
+brain's own review channel — the brief's protocol change: ONE file with
+the fixed sections, verbatim code, the RED->GREEN probe, the acceptance
+diag lines)
+
+THE ROUND'S HEADLINE: the brief arrived naming ONE bug and TWO changes;
+BOTH were verified against the live tree BEFORE any edit and were
+ALREADY beta40's own (the brain had no repo access — its brief was
+written against the beta39-era memory; the handback file exists exactly
+so the next brief can be written from the code). The disagreement is on
+the record with evidence: FIX 1 (the WebViewFeature.ALGORITHMIC_DARKENING
+gate in applyWebDark) and FIX 2 (the nightCfgContext base swaps at
+newSchemeWeb / createContainerWeb / WebPool.take) were present at HEAD
+d607597 — pinned frozen as regression legs (test_v1461 section F), NOT
+re-shipped.
+
+WHAT WAS ACTUALLY MISSING (the round's diff — the same ONE bug, four
+legs):
+- LEG A, THE BLIND DETECTOR: beta40's "theme commit host= dark=
+  renderer=" line carried renderer= as an ECHO of the armed schemeDark
+  (the same expression as dark=) — it could NEVER disagree with the
+  construction line, so the leak's own acceptance instrument was blind.
+  The REAL renderer answer now rides the page-finish door — the
+  __boltMM probe (the ORIGINAL matchMedia the darkSchemeJs stub saves,
+  the exact expression the lightresidue line reads) with the stub state
+  on the line; the build-time decision record renamed "theme arm".
+- LEG B, algdark_supported= on every webview= scheme line (construct /
+  spare / refill / container / popup) — read off ONE resolver
+  (Tab.algDarkeningSupported) that the applyWebDark gate itself now
+  consults: the log's answer IS the gate's answer (one question, one
+  truth).
+- LEG C, THE POPUP DOOR (found by the live audit; not in the brief):
+  buildPopupChild was a RAW new WebView(this) on the night-skinned
+  activity — a dark Bolt UI forced the popup renderer night regardless
+  of the popup site's resolved scheme. The child now rides the identical
+  context law (born over nightCfgContext(opener's resolved scheme), the
+  base swap, the darkening opt-out) and PopupChildClient's first-nav
+  door re-resolves the TARGET's scheme before first paint
+  (webview= door=popup + door=popup-resolve on a cross-scheme hop).
+- LEG D, THE PROOF INSTRUMENT: no emulator exists in the sandbox (no
+  /dev/kvm) and no device rides it — the in-sandbox RED->GREEN is the
+  Robolectric SchemeContextTest (night caller + light-resolved scheme =>
+  wrapper base NIGHT_NO; the beta39 raw-swap shape FAILS it with
+  expected:<16> NIGHT_NO but was:<32> NIGHT_YES — the exact context
+  state the renderer reads; GREEN on this tree, suite 84/84). The DEVICE
+  instrument is the new lines themselves: theme commit renderer= on TDS
+  under a dark skin must read 0; a dark-resolved site must read 1 (the
+  no-regression leg is pinned by nightCaller_nightScheme_bornNight).
+- The brief's QoL ask LANDED: Settings "Save diagnostics (.txt)" — the
+  whole log to files/shared (the QR share's FileProvider path) and out
+  through the share sheet as text/plain (upload the file instead of
+  pasting it).
+
+THE ROUND'S OWN CORPSE (found + fixed live): the release pipeline
+published prerelease=FALSE on BOTH repos and /latest flipped onto the
+beta within minutes of publish (checked minutes after: both repos'
+/latest answered v1.4.37-beta41 — two laws broken at once). Patched to
+prerelease=true by hand immediately; /latest fell back to v1.4.36 on
+both. THE DATED FIX: the prerelease PATCH leg now rides publish_release
+itself (case "$VER" in *-beta*) — release.sh, so no future round can
+repeat it. The beta40 narrative's "the prerelease PATCH leg" was a
+hand-patch wearing a pipeline's name; the leg genuinely rides the
+pipeline only from beta41.
+
+THE ROUND'S OWN SANDBOX DISCOVERIES (for the next recycle):
+- THE MULTIEDIT SEQUENTIAL-APPLICATION TRAP: the MultiEdit tool is NOT
+  atomic in this environment (its own doc claims atomicity) — edits 1-3
+  applied while edit 4 failed, leaving the file HALF-EDITED. The
+  defense: verify with grep after EVERY multi-edit, or use single
+  Edits for load-bearing changes.
+- THE CURLY-APOSTROPHE TRAP: the Edit tool's old_str must match the
+  file's own apostrophe style exactly (the codebase uses ASCII
+  apostrophes; a typographic one in old_str silently no-matches).
+  Anchor old_str on code, not comments, whenever possible.
+- THE RED-WORKTREE RECIPE (the instrument's proof channel): git
+  worktree add <dir> v<old-tag> + the probe file + the one-line
+  visibility patch the probe needs (WebPool.spare -> package-visible)
+  + the shared GRADLE_USER_HOME — the beta39 tree answered RED in one
+  gradle run; git worktree remove --force afterwards.
+- The toolchain rebuild recipe rode exactly as documented (the JDK
+  graft, Gradle 8.9, the SDK, the pre-push secret-gate hook installer,
+  the robolectric jar still in place from the last recycle); the
+  fresh-sandbox cache wipe (transforms + workerMain) before the first
+  build remains required; the first gradle run must go ONLINE (the
+  fresh GRADLE_USER_HOME has no dependency cache — --offline fails at
+  "Searched in the following repositories").
+- The keystore truth, re-verified this round with keytool BEFORE
+  signing: the working store password is the OLD value (the rotated
+  offline value FAILS keytool); the cert fingerprint is the invariant
+  and matched the pin. (The narrative law: the passwords live ONLY in
+  the gitignored local.properties + the offline note — never here.)
+
+THE DIAG COVERAGE MAP (the beta41 rows — the renderer-scheme leak row
+REPLACED by the real-read pair):
+| the corpse class | the line that decides it | the state |
+| --- | --- | --- |
+| the renderer-scheme leak (dark-on-dark on light-resolved sites) | webview= door= scheme= renderer= algdark_supported= at construction + theme arm host= dark= renderer= at arm + theme commit host= dark= renderer= stub= at page-commit (the REAL __boltMM read) | the CONSTRUCTION-vs-COMMIT pair can finally disagree; renderer=1 + dark=0 is the corpse itself; algdark_supported=0 on API-29 names the gate hole |
+| the popup door (the leak's last site) | webview= door=popup scheme= renderer= algdark_supported= + door=popup-resolve on a scheme hop | the popup child mirrors the target's resolved scheme |
+| (the standing beta40 rows ride unchanged: the memory-kill, the tunnel form, the download total, the blob save, the switch flash, the container clone, the voice lane, the tester score, the session audit) | | |
+
+THE beta41 FIELD RE-TEST (the acceptance list — the ONE bug's own
+lines): THE THEME (a dark Bolt skin + thedailystar.net: construction
+says scheme=day renderer=0 algdark_supported=1; the arm line says
+dark=0 renderer=0; THE COMMIT LINE says renderer=0 stub=0; the residue
+line says renderer=0 with cause=clean — the leak class's whole stack
+agrees light), THE NO-REGRESSION LEG (a per-site-dark or native-dark
+site: scheme=night renderer=1, commit renderer=1 — still dark, no
+tear), THE POPUP LEG (open a site popup (a sign-in/consent window) on
+a light-resolved site under the dark skin: webview= door=popup
+scheme=day renderer=0; a cross-scheme popup adds door=popup-resolve),
+THE EXPORT (Settings -> Save diagnostics (.txt) — the share sheet
+offers the file; upload it as-is).
+
+PLANS / CANDIDATES FOR THE NEXT ROUND (carried, unchanged): the P7
+streaming tier (sherpa-onnx WASM / vosk-browser) if the field says the
+fast-live lane did not kill the latency; the P6 ladder's next rungs
+(the separate-process container or the 1.16-alpha androidx line) if
+the clone verdicts still say the wall stands; the P8 legs picked from
+the NEXT log's fail[service::row url=] rows; the TDS headline class
+now has its proving pair — the next field log's theme commit lines
+decide FIXED vs STILL OPEN honestly; CARRIED: the uBO follow-ups
+(json-prune, SWITCHES, $csp), the perf long tail (the beam-size trim,
+the sheet-snapshot walk), the QoL candidates (the command palette,
+ask-this-page).
+
+## THE beta42 HANDBACK (2026-12-16 — THE DARK-CANVAS ROUND; versionCode
+189 / "1.4.37-beta42"; commits 2430dbd + bb36e22, the tag
+v1.4.37-beta42 at bb36e22; HANDBACK.md rewritten at the repo root with
+the round's four fixed sections + the verbatim final code)
+
+THE ROUND'S HEADLINE: the beta41 renderer fix is PROVEN LANDED by the
+field log itself (TDS reads theme commit dark=0 renderer=0 stub=0 and
+lightresidue n=0 cause=site skin=1 — the leak row's whole stack agrees
+light); what remained was the VISIBLE half the user named: "the
+WebView background still follows the SKIN, so a light page sits on a
+dark canvas" — flash canvas=dark page=light door=switch snap=1 (TDS
+and chat.qwen.ai in the log), the black rectangle mid-scroll, the dark
+letterbox/skeleton at the switch. THE LAW this round leaves behind: THE
+CANVAS IS THE PAGE'S STAND-IN, NOT THE UI'S — every surface that stands
+in for a page paints the PAGE-RESOLVED pair (resolvedSiteDark ?
+webBgDark : webBgLight), never the skin's theme-aware webBg.
+
+THE REVIEW VERDICT ON THE BRAIN'S BRIEF (no disagreements this round —
+the first brief in the chain written against the code itself, exactly
+as the HANDBACK protocol intended): all five paint sites existed
+exactly as the brief read them (Fx.webBg's skin-follow, Tab.buildWeb's
+light arm on webBg, the skeleton/snap-overlay sites, the flash
+repaint's expect). The brief's item 2 named buildWeb; the same
+expression ALSO rode applyWebDark (the re-assert pass at every
+navigation door — leaving it would have re-darkened the canvas at each
+door) and repaintCanvasNow's expect (the compare "expected" the skin's
+dark value under a light page, so it could never flag the corpse) —
+the brief's own "applied everywhere the canvas is painted" principle
+carried to the five sites. Two judgment calls beyond the brief's
+letter, each one line inside a named item, recorded in CHANGELOG +
+HANDBACK: (a) the applyWebDark leg; (b) the skeleton's TITLE arm —
+the stand-in's title took the skin's text color, invisible on the new
+light arm at exactly the cross-skin flash; Fx.webTxtDark/webTxtLight
+(the per-skin text pair from colors.xml) now ride the canvas arm.
+
+THE DIAG HONESTY LEG (the round's own): the flash lines' canvas=
+field printed the SKIN's color — which is exactly why the beta41-era
+line reported canvas=dark page=light while the fix was still missing.
+canvas= now reads the canvas's ACTUAL arm (canvasIsDark, the
+background ColorDrawable compared against webBgDark, read
+PRE-repaint) — the GREEN line on TDS under dark UI is "flash
+canvas=light page=light door=switch snap=1" (or the line not firing);
+a "canvas=dark page=light ... repaint=1" names a stale dark canvas
+that was JUST repainted — the round's own regression detector.
+
+THE ROUND'S OWN CORPSE (found + fixed live, the instrument's): this
+sandbox's Robolectric NEVER materializes WebView backgrounds — a plain
+new WebView + setBackgroundColor returns getBackground()==null (both
+trees, sdk 34 and 29; a plain View DOES materialize — the quirk is
+WebView-specific, in the local android-all). No test in the suite ever
+read a View background before, so it never surfaced. Consequences
+handled: (1) CanvasPairTest's readback legs (buildWeb's returned
+canvas IS the light arm) ride Assume.assumeTrue(backgroundsMaterialize)
+— they SKIP here, run where backgrounds exist, and the DEVICE flash
+lines are the readback's ground truth; the always-on legs (the pair
+table, the text pair, the resolver) run green in-sandbox. (2) THE
+NARRATIVE CORRECTION, on the record: the beta41 round's RED-worktree
+"behavioral RED" claim must be read carefully — its probe failure at
+line 47 was the instanceof (the SAME null-background quirk), NOT a
+dark-arm readback; beta41's actual proof leg was the CONTEXT probe
+(expected:<16> NIGHT_NO but was:<32> NIGHT_YES — unaffected by this
+quirk) + the static gate legs. The beta42 RED is honestly layered:
+15 static-gate legs + the probe's compile-miss (webBgLight/webTxt
+absent — the method-level RED).
+
+THE GATE-FIX LED (the standing pattern, dated notes in-file): four
+gates needed advancing — v1417/v1454/v1460 pinned the OLD canvas
+literals (siteDark ? webBgDark : webBg) and were advanced to the pair
+expression (the LAW unchanged: the construction/stand-ins still
+resolve the site-dark truth; only the light arm's VALUE changed);
+v1459/v1460 had 2000-char split windows that the beta42 comment blocks
+pushed the pinned calls past — widened to 2800. The repin sweep
+(repin_gates_1462.py, the 1460/1461/self exclusion window) re-pointed
+127 files 188/beta41 -> 189/beta42 and slid the About-changelog pins
+one slot (beta42 at [0]).
+
+PUBLISHED: ids 484627067 (SOURCE) + 484627299 (RELEASES),
+prerelease=true on BOTH — the pipeline's own PATCH leg rode CLEAN this
+time (the beta41 fix's first full ride: no hand-patch, no /latest
+flip), APK 2,629,752 B md5 e1ed2493cf39d10b0ae5473bf9b63b36,
+download-back + anonymous live verified on BOTH, /latest v1.4.36 on
+BOTH (checked after publish), cert bcd57eb4…8ae4 (keytool-verified
+BEFORE signing — the working store password remains the OLD value;
+the rotated one still fails keytool).
+
+THE DIAG COVERAGE MAP (the beta42 row):
+| the corpse class | the line that decides it | the state |
+| --- | --- | --- |
+| the dark canvas / letterbox / skeleton on light-resolved pages under a dark skin | flash canvas=<the canvas's ACTUAL arm> page=<resolved> door=switch snap=1|skel=1 (canvas=light page=light = GREEN; canvas=dark page=light + repaint=1 = a stale canvas just flushed) + the always-agreeing beta41 stack (theme arm/commit renderer=0, lightresidue n=0) | the canvas now rides the page-resolved pair at ALL five paint sites; the compare (repaintCanvasNow) demands it |
+| (the standing rows ride unchanged: the renderer-scheme leak pair, the popup door, the memory-kill, the tunnel form, the download total, the blob save, the switch flash, the container clone, the voice lane, the tester score, the session audit) | | |
+
+THE beta42 FIELD RE-TEST (the acceptance list): TDS under dark UI
+(article LIGHT + the flash line canvas=light page=light or absent; no
+black rectangle mid-scroll), one per-site-dark site (still dark —
+scheme=night renderer=1), one native-dark site (still dark), a cold
+restore into a light page (the skeleton leg — title READABLE on the
+light stand-in), a mid-load scroll (door=early-scroll repaint=1 may
+appear ONCE as beta41-era canvases flush out of the pool; must not
+recur on the second pass), Settings -> Save diagnostics (.txt)
+(unchanged).
+
+PLANS / CANDIDATES FOR THE NEXT ROUND (carried): the P7 streaming
+tier if the field still says latency; the P6 ladder's next rungs; the
+P8 legs from the NEXT log's fail[service::row url=] rows; the TDS
+headline class now rides the canvas= pair — the next field log's
+flash lines decide FIXED vs STILL OPEN honestly; CARRIED: the uBO
+follow-ups (json-prune, SWITCHES, $csp), the perf long tail (the
+beam-size trim, the sheet-snapshot walk), the QoL candidates (the
+command palette, ask-this-page).
+
+## THE beta43 HANDBACK (2026-12-16 — THE DARK-MODE-STICKS ROUND;
+versionCode 190 / "1.4.37-beta43"; commits 5b92d98 + e76fa5a, the tag
+v1.4.37-beta43 at e76fa5a; HANDBACK.md rewritten at the repo root with
+the four fixed sections + the verbatim final code)
+
+THE ROUND'S HEADLINE: the user's beta42 re-test read "this one was a
+good update" (the canvas round landed — flash canvas=light page=light
+in the log) but named the next corpse in their own words: github and
+cricinfo "become dark properly but then change back after few seconds
+to light mode", and "the effect changes need website refresh to
+activate properly. I would prefer not having to refresh." THE ROOT,
+verified against the live tree + the field log + the Android docs
+before any edit: the renderer's prefers-color-scheme NEVER followed
+the night uiMode the beta35-42 construction armed — it follows the
+THEME's android:isLightTheme attribute (the platform docs' own law:
+unspecified => light, and every createConfigurationContext context
+resolves the APP theme), so the renderer read LIGHT on every WebView
+the app ever built — the smoking gun being the beta42 log's own
+NIGHT-BORN google construct (theme arm renderer=1 + webview=
+door=construct scheme=night renderer=1) committing renderer=0 0.6 s
+later. With the renderer always light, the darkSchemeJs stub was the
+only dark half a page ever saw, and every dark-side clear branch
+(native-site, spa-native, cache-native, late-flip) killed it — the
+revert. THE LAW this round leaves behind: THE RENDERER'S SCHEME FOLLOWS
+THE THEME FLAG, AND THE THEME FLAG FOLLOWS THE PAGE —
+Theme.Bolt.WebScheme.Dark (isLightTheme=false) on every resolved-dark
+WebView context, .Light on every resolved-light one, re-asserted LIVE
+at the four doors where drift surfaces (the site toggle, the global
+sweep, the doc-start arm pre-paint, the commit pass) — no manual
+refresh, no torn loads.
+
+THE REVIEW VERDICT ON THE BRAIN'S BRIEF (one disagreement, evidence on
+the record): the brief's diagnosis ("the WebView renderer's
+prefers-color-scheme does not stably equal resolvedSiteDark"; "the
+compensating darkSchemeJs stub is cleared for resolved-dark native
+sites"; "uiMode is only set at construction so toggling need a manual
+refresh") was DIRECTIONALLY right and the fix list (live tracking at
+the toggle + flip doors; renderer=1 for resolved-dark with no stub
+reliance; darkClearJs only for resolved-light; the commit-line diag
+stability) landed essentially as written. The one disagreement: the
+brief's mechanism framing ("make the renderer uiMode track") was
+wronger than it knew — the uiMode NEVER reached the renderer at all
+(the beta35-42 construction was a no-op for prefers-color-scheme), and
+the beta41 SchemeContextTest had pinned the CONTEXT CONFIGURATION's
+night bit, which is real but irrelevant to the renderer's scheme. The
+fix therefore rides a pair of isLightTheme-flagged theme overlays on
+every WebView context (parented on the manifest base so the WebView's
+own dialogs are unchanged — the flag is the only delta), with the
+uiMode kept as the honest read-back the assert door trusts. THE
+NARRATIVE CORRECTION, on the record: the beta40 "raw-swap re-flip"
+was the SAME mechanism misread — the raw dark-SKINNED activity theme
+carries isLightTheme=false (Bolt's own v1.3.81 law; every skin sets it),
+and THAT is what flipped the renderer on 158/159; the beta40 "fix"
+(wrapping the base swap in nightCfgContext) silenced the flip by
+hiding the theme, not by carrying the right bit. The beta41/42 eras
+were therefore "correct by accident" in the light direction (the
+derived context's app theme reads light for light-resolved sites) and
+"blind in the dark direction" (nothing could ever make a dark site's
+renderer read dark).
+
+THE ROUND'S LEGS (one bug, five sites): the overlays + the theme leg
+inside nightCfgContext (every construction/take/popup/container
+context carries the flag); Tab.assertScheme + the four assert doors
+(applySiteDarkNow / sweepWebPrefsAll / armCosmeticDocStart pre-paint /
+runWebDarkPass) with dropDarkVerdicts extracted (verdicts measured
+under the other scheme die with it); THE STRIP-CLEAR SPLIT (the
+brief's own law — darkStripJs = the cosmetic clear WITHOUT the
+matchMedia restore, riding the four dark-side branches; the full
+darkClearJs only on the light-resolved legs — this is the exact line
+that killed github/cricinfo); THE HONEST STUB MARKER (darkSchemeJs
+saves __boltMM only after the real check — stub= names the WRAPPED
+state; the GREEN commit line for a dark site is dark=1 renderer=1
+stub=0); the Robolectric SchemeThemeTest instrument (the scheme
+context's THEME resolves the flag, the born WebView's base carries it,
+the live assert flips it idempotently — RED on the beta42 tree in both
+senses: the two flag legs fail AND the full probe cannot compile
+assertScheme; on this tree 93/0/3 with zero skips on the new legs).
+
+THE GATE-FIX LED (the standing pattern, dated notes in-file): v1390's
+versionCode band regex joined the 190s (the 140-189 band ended at
+189 — beta43 = 190 needed the new band); v1394's
+darkProbeJs->darkInvertNow window widened 900->2000 (the beta43 dated
+comment block in the native-site branch pushed the pinned call past
+the old edge — the law unchanged). The repin sweep (repin_gates_1463,
+the 1461/1462/self exclusion window) re-pointed 128 files
+189/beta42 -> 190/beta43 and slid the About-changelog pins one slot
+(beta43 at [0]). THE ROUND'S OWN SANDBOX CORPSE: the recycled sandbox
+left .gradle-home's transform metadata corrupted ("Could not read
+workspace metadata from .../transforms/.../metadata.bin") — the fix
+was deleting caches/8.9/transforms + workerMain (they re-seed); and
+BACKUP-INDEX.md itself was truncated by a tangled inline edit mid-round
+and rebuilt fresh (the bundles were all intact; the note rides at the
+top of the rebuilt file).
+
+PUBLISHED: ids 485051038 (SOURCE) + 485051363 (RELEASES),
+prerelease=true on BOTH (the PATCH leg's clean ride), APK 2,633,332 B
+md5 57df6199450989e782fd76677cd165d4, download-back + anonymous live
+verified on BOTH, /latest v1.4.36 on BOTH (checked after publish), cert
+bcd57eb4…8ae4 (keytool-verified BEFORE signing; the working store
+password remains the OLD value — the rotated one still fails keytool).
+
+THE DIAG COVERAGE MAP (the beta43 row):
+| the corpse class | the line that decides it | the state |
+| --- | --- | --- |
+| the dark-site revert (github/cricinfo: dark at load, light seconds later) + the toggle/flip that needs a refresh | `theme commit host= dark= renderer= stub=` (the stable form: dark=1 renderer=1 stub=0 for a dark site, dark=0 renderer=0 stub=0 for light — no 1->0 flip over the session) + `theme assert host= dark= src=site-toggle|sweep|docstart|commit live=1` (the correction record — a toggle ALWAYS fires; a healthy load never does) | the renderer's scheme now rides the theme flag the renderer actually reads, re-asserted live at the four drift doors; the dark-side clears strip Bolt's own paint and never touch the page's scheme |
+| (the standing rows ride unchanged: the dark-canvas pair, the renderer-scheme leak's light direction, the popup door, the memory-kill, the tunnel form, the download total, the blob save, the switch flash, the container clone, the voice lane, the tester score, the session audit) | | |
+
+THE beta43 FIELD RE-TEST (the acceptance list): github + cricinfo
+under dark (the dark=1 renderer=1 stub=0 stable lines + no revert), one
+per-site dark toggle watched live (the src=site-toggle live=1 line +
+the site darkening WITHOUT refresh), the global dark-web flip
+(src=sweep + every live tab applying), TDS under dark UI (the frozen
+light stack unchanged — beta41/42's crown jewels), Settings -> Save
+diagnostics (.txt) (unchanged).
+
+PLANS / CANDIDATES FOR THE NEXT ROUND (carried): the MQL change-event
+dispatch leg if some stubborn SPA still needs a nudge to re-read its
+theme after a live flip (the registry of stub-issued MQLs + a flip
+function that fires change events — the standard dark-mode-extension
+technique; only if the field still shows a lazy flip); the P7
+streaming tier if the field still says latency; the P6 ladder's next
+rungs; the P8 legs from the NEXT log's fail[service::row url=] rows;
+the uBO follow-ups (json-prune, SWITCHES, $csp), the perf long tail
+(the beam-size trim, the sheet-snapshot walk), the QoL candidates (the
+command palette, ask-this-page).
+
+## THE beta44 HANDBACK (2026-12-16 — THE DARK-ENGINE POLISH ROUND;
+versionCode 191 / "1.4.37-beta44"; commits e9ddd35 + 74cd5a7 + 533fb09
++ the dated fixes a03c6f8/a0f3ba3/09b8f2d + the beta-/latest release.sh
+fix 42e2d3e, the tag v1.4.37-beta44 at 09b8f2dd; HANDBACK.md rewritten
+at the repo root with the four fixed sections + the verbatim final code)
+
+THE ROUND'S HEADLINE: the user's beta43 re-test read "the darkmode is
+mostly good now except a few issues" and named the two corpses in
+their own words: "The cricinfo.com issue of dark mode going away after
+refresh or scrolling still happens" and "I was visiting another
+newspaper site dhakatribune.com and in it some news thumbnails colour
+were getting inverted. The image when that article is open is not
+inverted anymore but while browsing the homepage as a thumbnail it is
+inverted. Note that not all images are inverted though on the site."
+THE ROOTS, verified against the live tree + the field log BEFORE any
+edit (the standing review law):
+
+FIX A's root — the verdict cache held FALSE for cricinfo because the
+probe that wrote it ran at COMMIT, BEFORE the site's own dark theme
+applied (the async-dark class), and the late-flip that later stripped
+Bolt's stale inversion NEVER WROTE the healed verdict back. The field
+log's own corpse chain: `dark commit-pass www.cricinfo.com (cache
+light)` -> invert -> `dark late-flip` (the strip, NO cache write) ->
+the next document AGAIN `(cache light)` (the seed + the re-invert) ->
+only the SPA re-decides healed it (the spa-native storm writing TRUE),
+so the 22:37:58 refresh finally read `(cache native-dark)` — the heal
+existed but only on the SPA path. THE LAW: the late flip WRITES
+native-dark into the verdict cache (live-state guarded — an OFF
+toggle inside the 2.5 s window never touches the OFF key) and names
+the heal in its diag line — `dark late-flip <host> (verdict native-
+dark)` — so the next document reads (cache native-dark) and rides the
+strip-hold: no doc-start seed, no commit re-invert, dark at first
+paint.
+
+FIX A's disagreements (evidence on the record): the brief asked for
+THREE legs; TWO were already beta43's own law — the renderer=1 hold
+(every theme-commit line of the session reads dark=1 renderer=1 stub=0,
+across the refresh and the whole spa-native storm; the strip never
+touches matchMedia; under renderer=1 the docstart stub self-disarms so
+the REAL matchMedia answers dark — that IS the persistent hint) and the
+spa-native/late-flip no-op hold (the spa-native storm carried ZERO
+spa-invert lines). The only missing piece was the verdict WRITE — the
+fix landed as that one surgical change rather than re-implementing the
+landed legs (re-implementing would have risked the beta43 win itself).
+
+FIX B's root — the Dhaka Tribune homepage thumbnails: the sheet pins a
+counter on inline-style background-image elements through its ATTRIBUTE
+selectors (`[style*="background-image:url("]` — CSS-level,
+UNCONDITIONAL), but the walk's counter vision only ever saw the NI/DK
+CLASSES. An inline tile nested inside a class-countered card (where the
+counter-truth law rightly blocks the NI pin — no stacking) therefore
+carried a counter NO parity code could see: the chain computed even
+while the sheet stacked it odd (html x NI x inline = 3 — the x-ray
+negative), the MC restore never fired (inCounter said no counter), and
+the lazy img froze whatever wrong parity it had (reEval re-ran the
+rides only). That IS the not-all-images shape: only the cards using the
+inline background-image style were wrong; the plain picture>img cards
+(the article pages' shape) rode even — exactly the user's report. THE
+LAW (the inline-counter vision): inlineBg mirrors the sheet's two
+exact attribute substrings and feeds every parity decision — inCounter
+(the NI-pin guard + the MC-pin condition), ancInv (ONCE per element:
+class OR inline, never both — a NI-pinned inline element is ONE
+counter, not two), the parityEl recursion (an UNCLASSED inline
+element's children toggle), reEval's LOAD-PATH PARITY RECOMPUTE (pin
+the missing MC on odd, lift a stale one on even — the brief's
+pin-time/load/observer/lazy-load law), the sheet's under-counter MC
+rule gaining the inline variants (the restore must out-specify the
+odd-count exemptions at 0,2,0 — at a 0,1,1 tie the LATER exemption
+rule wins and the restore would never land), and the census/read-back
+gaining mc=/mcl= beside the audit's live DOM mc= (the two lines
+cross-check now).
+
+FIX B's disagreement: the brief framed the corpse as "the MC
+counter-restore catches only some" (partial coverage). The live-code
+read + the RED probe say BLINDNESS, not partial coverage — the RED
+dump shows NOTHING pinned on the inline tile's chain (`s2Tile= s2Img=`
+— no class, no MC). The fix grew the walk's counter vision instead of
+widening MC conditions.
+
+THE ROUND'S INSTRUMENT: scripts/parity_probe_beta44.py — the REAL
+extracted darkSmartJs over a dhakatribune-corpus fixture (22 legs: the
+frozen beta26/27 shapes + the three new corpse shapes S2 inline-under-
+NI / S3 picture-under-NI+inline / S4 lazy-img). RED on the beta43 tree
+(19 ok, 3 bad — the three shapes read ODD), GREEN on this tree (22/0),
+and the standing beta26 counter-truth probe re-run green on both
+trees (no regression). The gate test_v1464 runs both probes for real
+in its section C — the first gate to run the walk's behavior, not just
+pin its shape.
+
+THE ROUND'S OWN CORPSES (the standing pattern, dated fixes
+in-file): (a) the census pins — v1423/v1424/v1425/v1426/v1449 pinned
+the exact census literal + the exact reader tail; the mc/mcload growth
+re-pointed all five exactly as the beta24/25/26/27/29/30 census
+growths did before it (the note chains on the pinned lines carry the
+history); (b) v1446's counter-truth pins (ancInv's shape + the MC
+pin's census form) — re-pointed, the LAW unchanged; (c) THE BETA
+/latest LAW in release.sh itself: the final live-verification leg was
+beta-blind — it demanded /releases/latest == the beta, which GitHub
+never returns for a prerelease=true release and which CONTRADICTS the
+beta law it was meant to enforce (/latest keeps the stable); every
+beta since the beta41 PATCH leg has died at that leg AFTER the publish
+had fully succeeded (the beta42/43 runs included — their "checked
+after publish" notes were the manual legs). The leg is now
+beta-aware: for a -beta tag the TAG's release must be live on the
+RELEASES repo AND /releases/latest must NOT be this tag — the beta
+law verified positively by the pipeline, exit 0 end-to-end this round;
+(d) the round's own sandbox corpse — a fresh recycle left the
+.gradle-home transforms metadata corrupted again (the beta43 round's
+own documented fix re-applied: delete caches/8.9/transforms +
+workerMain; they re-seed), and javac must ride PATH through the
+grafted JDK when release.sh runs (the gate ladder's compile probes
+need it — the toolchain script's own final message names the env).
+
+PUBLISHED: ids 485216705 (SOURCE) + 485216893 (RELEASES),
+prerelease=true on BOTH (the PATCH leg), APK 2,635,128 B md5
+9fa5955cf4ca11e637c9c6f5d3920d7b, download-back + anonymous live
+verified on BOTH, /latest v1.4.36 on BOTH (verified AND enforced by
+the pipeline now), cert bcd57eb4…8ae4 (apksigner-verified on the
+shipped APK; the working store password remains the OLD value — the
+rotated one still fails keytool). The Robolectric suite reads 93
+tests / 0 failures / 3 honest Assume-skips (the beta43 baseline
+exactly).
+
+THE beta44 FIELD RE-TEST (the acceptance list): cricinfo refresh +
+scroll (the `dark late-flip www.cricinfo.com (verdict native-dark)`
+heal line, then `dark commit-pass … (cache native-dark)` on every
+refresh, NO `dark docstart seed` for the host, zero `dark spa-invert`;
+the stable `theme commit … dark=1 renderer=1 stub=0` throughout),
+github under dark (the stable line), TDS under dark UI (the frozen
+light stack), the per-site toggle + global flip live (beta43's theme
+assert lines), dhakatribune homepage (NO inverted thumbnails; the
+`dark icons … mc=N mcl=M` + `dark audit … mc=N` cross-check), Settings
+-> Save diagnostics (.txt) unchanged.
+
+THE CARRIED PLANS (unchanged from the beta43 handback, one beta per
+round — this round took none of them): the MQL change-dispatch
+candidate first, then the DL recv-path discriminator legs, the voice
+tier if latency still reads, the P6 ladder's next rungs, the P8 legs
+from the NEXT log's fail[service::row url=] rows, the uBO follow-ups
+(json-prune, SWITCHES, $csp), the perf long tail, the QoL candidates.
+
+## THE beta45 HANDBACK (2026-12-17 — THE THEME-STATE ROUND; versionCode
+192 / "1.4.37-beta45"; commits dabe1d3 (P1) + 950dadd (the dated gate
+re-points) + 88a747b (infra) + 51ce79f (reconciliation) + 8f0a05f (the
+strings aapt2 corpse fix, the tag commit), HANDBACK.md rewritten at the
+repo root with the four fixed sections + the verbatim final code)
+
+THE ROUND'S HEADLINE: the user's beta44 re-test read "Dhakatribune now
+loads images properly. Only issues in dark mode related are cricinfo
+dark mode not staying and the follow system theme does not follow the
+system theme properly for dark/light mode in the appearance settings.
+Also in light mode the 'normal' in normal tab tab view does not invert
+properly." THREE precise fixes, each verified against the live tree +
+the 12-17 field log BEFORE any edit (the standing review law).
+
+FIX 1's root — CONFIRMED exactly as the brief said (the rare round
+where the brain's diagnosis was byte-perfect): Prefs.isDark()'s
+follow-system arm reads `nm == 1` while BrowserActivity.onCreate fed
+setUiMode the RAW masked value (uiMode & UI_MODE_NIGHT_MASK = 0x20
+night / 0x10 day) — never 1 — so "Follow system" resolved LIGHT for
+every system state on every device, forever. THE LAW (the night-bit
+law): the setter NORMALIZES at the boundary (0x20/0x10/1/0 all land
+0/1, isDark() byte-identical); the bit re-reads at onResume BEFORE the
+themeHash comparison (a backgrounded flip rides the existing recreate
+channel); and the manifest HANDLES uiMode (no auto-recreate) with the
+door never read — a NEW onConfigurationChanged override refreshes the
+bit and rides the SAME posted recreate (the live foreground flip, no
+restart). The instrument: PrefsFollowSystemTest (Robolectric, 4 tests)
+— the raw-mask leg FAILS on the beta44 tree (RED proven on a pristine
+worktree at 58cb335 + the test file), GREEN here; the suite reads
+97/0/3 (the 93/0/3 baseline + the four legs). The corpse had NO diag
+line (a prefs bug is invisible to the dark-engine's own readbacks) —
+which is exactly why it survived six beta rounds of dark-engine work.
+
+FIX 2's root — the round's main DISAGREEMENT, evidence on the record:
+the brief's mechanism ("the bolt-darkcss ROOT invert sheet is left
+active on verdict native-dark — audit sheet=1 — and sometimes the
+walk/seed runs, dk=58") is REFUTED by the queue-ordering read of the
+live code: the strip is queued from INSIDE the probe callback while
+the count/audit read-backs were already queued from the postDelayed
+body, so the renderer runs count -> audit -> strip — every
+post-late-flip audit line (13:15:08.229 sheet=1 dk=58; 13:16:22.066
+sheet=1 walk=1 dk=0) is a PRE-strip snapshot, never the settled state.
+The user-visible corpse (the 2.5 s double-inverted LIGHT window —
+"dark mode not staying") is real, but its doors are the two
+UNCONDITIONAL invert calls the field log's own toggle storms hit
+(13:15:01 OFF -> 13:15:05 ON -> 13:15:08 the late-flip heals; repeated
+13:16:16 -> 13:16:19 -> 13:16:22): applySiteDarkNow's ON leg and
+sweepWebPrefsAll's dark-ON half — neither consulted the probe or the
+verdict (the commit/caches paths were already honest). THE LAW (the
+native-dark-aware apply): darkApplyOrHold PROBES first — a page
+already painting itself dark rides the strip-hold (sheet=0, no walk,
+the verdict WRITTEN native-dark so the next document inherits the
+hold) with the new diag `dark native-apply <host> src=`; an
+honestly-light page still inverts (the live-state guard at fire
+time). The brief's darkClearJs ask was REFUSED — beta43's
+strip-not-clear law stands (the full clear restores the RAW matchMedia;
+under renderer=0 that hands a LIGHT answer back and the site reverts —
+the beta43 github/cricinfo corpse; under renderer=1 the stub
+self-disarms so the clear adds nothing — the log's own stub=0 lines).
+The brief's "SKIP the docstart seed" was ALREADY the law (the seed's
+guard fires only for cached-LIGHT verdicts; zero `dark docstart seed`
+lines in the log, every audit reads seed=0). The audit REORDER landed
+as the diag's own fix: the audit read-back now queues INSIDE the
+probe callback AFTER the strip, and darkAuditJs grew the stub-aware
+renderer segment (`r=`/`stub=`) — the ONE audit line after a
+native-dark flip now reads `sheet=0 walk=0 r=1 stub=0` (the brief's
+exact acceptance shape, finally provable on device).
+
+FIX 3's root — the Normal chip: TabsActivity's Volt chip branch
+hardcoded the DARK half of the pair (the active pill 0x24FFFFFF =
+14% WHITE + the VOLT object's dark-mode text constants, which
+delegate to the dark text tokens unconditionally) — in light mode the
+"Normal"/"Workspaces" chips painted white-on-white (invisible label,
+the user's "does not invert properly"). THE LAW: the live tokens —
+the pill wash flips polarity with the mode (14% white on the dark
+glass / 14% black on the light paper, the hairline law's own
+polarity) + ZenTokens.textPrimary/textSecondary (the live per-skin
+family — dark UI byte-identical, the private face's dark resolution
+keeps its values). The deck was verified ALREADY LIVE (applyVoltDeck's
+live ternary, ZenTokens.card/hairline, the theme attrs) — no change
+needed there; the chip branch was the only hardcoded-dark half.
+
+THE ROUND'S OWN PIPELINE CORPSES (the standing pattern, dated fixes
+in-file/commit notes): (a) THE STRINGS AAPT2 CORPSE — the
+About-changelog entry's apostrophes were written as numeric character
+references (`&#39;`); the resource compiler's StAX path dies on that
+shape inside a string-array item with a bare NPE (no position, no
+line — the mergeDebugResources "getAttributeByName is null" crash);
+the standing entries' own style is the backslash escape, and the
+escape form compiles green (commit 8f0a05f, no wording change; the
+NPE survived a full app/build wipe — it was real, not stale state);
+(b) THE PATH LESSON re-learned: release.sh's gate ladder needs BOTH
+the grafted JDK on PATH (the javac compile probes) AND the venv
+python (the cryptography-leg gates) — overriding PATH wholesale
+dropped the venv and killed v1428's cryptography leg; PREPEND, never
+replace; (c) one full app/build wipe for the stale incremental merge
+state (the documented transforms class — it re-seeds).
+
+PUBLISHED: ids 486044774 (SOURCE) + 486044975 (RELEASES),
+prerelease=true on BOTH (the PATCH leg), APK 2,636,560 B md5
+78506f7422a40ac0cbeda96246979e7d, download-back + anonymous live
+verified on BOTH, /latest v1.4.36 on BOTH (verified + enforced),
+cert bcd57eb4…8ae4 (apksigner-verified). The FULL 106-rung ladder
+green (test_v1465 is rung #106 — the round's gate: FIX 1's night-bit
+law + both refresh legs, FIX 2's native-apply door + the audit
+reorder + the renderer segment, FIX 3's live tokens, the frozen
+beta41-44 laws with the strip count re-pointed 4->5, the version
+pins), the Robolectric suite 97/0/3, release.sh exit 0 end-to-end.
+
+THE beta45 FIELD RE-TEST (the acceptance list): Appearance = Follow
+system under a system flip (dark AND light — the setting resolves
+the system's theme, live, no restart); cricinfo: the site-toggle ON
+(`dark native-apply www.cricinfo.com src=site-toggle`, NO 2.5 s light
+window, the post-decision audit `sheet=0 walk=0 … r=1 stub=0`),
+refresh (`dark commit-pass … (cache native-dark)`, no docstart seed),
+scroll/SPA (zero spa-invert); the tabs switcher in LIGHT mode (the
+Normal + Workspaces chips visible — dark text on the light wash);
+dark mode unchanged everywhere (the chip byte-identical, github dark,
+TDS light-under-dark-UI, the dhakatribune thumbnails' mc=/mcl=
+cross-check); Settings -> Save diagnostics (.txt) unchanged.
+
+THE CARRIED PLANS (unchanged from the beta44 handback, one beta per
+round — this round took none of them): the MQL change-dispatch
+candidate first, then the DL recv-path discriminator legs, the voice
+tier if latency still reads, the P6 ladder's next rungs, the P8 legs
+from the NEXT log's fail[service::row url=] rows, the uBO follow-ups
+(json-prune, SWITCHES, $csp), the perf long tail, the QoL candidates.
+
+## THE beta46 HANDBACK (2026-12-17 — THE PRESENCE-vs-PAINT ROUND; versionCode
+193 / "1.4.37-beta46"; commits bff17cb (P1) + ae8a9fe (P2 the infra:
+test_v1466, repin_gates_1466 (132 files), the release.sh rung #107, the
+dated re-points v1387/v1394/v1465) + 9c4a000 (the CHANGELOG, the tag
+commit) + this handback commit with HANDBACK.md rewritten at the repo
+root — the four fixed sections with the verbatim final code)
+
+THE ROUND'S HEADLINE: the user's beta45 re-test read "everything worked
+this round except the cricinfo.com dark mode" — the one-line residue of
+beta45's own native-dark-aware apply: the probe family it trusted at
+the new doors. THE ROOT (the brain's brief, CONFIRMED LIVE with the
+mechanism NAMED): darkProbeJs's capability family — signal (2) the
+computed color-scheme first token, (3) the meta theme-color, (4) the
+html theme attributes — answers for a site's dark VARIANT, not its
+CURRENT paint; cricinfo declares the capability but defaults light, so
+the native-apply branch stripped Bolt's paint off a still-light page
+(the field log's own 14:59:22 `dark native-apply www.cricinfo.com` +
+the page staying light; the 14:58:52 `dark native-site` — the COMMIT
+door was the FIRST poisoner, before any toggle, and the `(cache
+native-dark)` commit-passes it seeded). THE LIVE INSTRUMENTED RUN (a
+real browser, the dark scheme emulated = the device's renderer=1
+state, on the anonymous-github class — a page painting WHITE under a
+dark scheme): `htmlbg=rgb(255,255,255) | metatheme=#1e2327 (lum 0.134,
+under the 0.16 dark bar) | computedCS=light | dcm=light | matchMedia=
+true | sample dark=1/80` — the ONLY old signal that can fire is (3),
+the dark meta theme-color: PRESENCE, not paint; old probe=1, new
+probe=0. THE LAW (darkIsNowJs, the paint-first probe): the paint
+signals lead ((1) html/body opaque grounds, (5) the light-text test,
+(6) the area-weighted sampling — the beta24 law), a painted LIGHT
+canvas (an opaque html/body ground >= 0.16 luminance) VETOES the whole
+capability family, and (2)(3)(4) still speak ONLY on transparent
+grounds — the color-scheme canvas law (a color-scheme: dark page with
+transparent grounds really paints a dark canvas; the live matrix holds
+that class at 1, so the v1.3.87 white-flash class cannot return — the
+disagreement: the capability family is DETHRONED, not deleted). The
+decision landed at EVERY door (the brief named two — the doors +
+the late-flip — but the log itself proves the commit door was the
+first poisoner, so the law was carried to the commit door, the
+cache-heal and the SPA re-probe too): the toggle/sweep doors
+(`dark native-apply/force-apply <host> src= isDarkNow=1|0`), the
+late-flip (the re-check reads the page's OWN paint under Bolt's
+force — the sheet is a root CSS filter, the walk never writes
+backgroundColor — a light page KEEPS the force with the new
+`dark force-hold <host> isDarkNow=0` proving line + the FALSE-verdict
+write so the next document seeds at doc-start; a dark page strips +
+heals as the beta44 law'd), the commit door (native-site isDarkNow=1 /
+force-apply src=commit isDarkNow=0, the verdict cache stores the
+PAINT verdict), the cache-heal (a stale TRUE verdict is now healable
+by current paint), the SPA re-probe (darkIsNowJs inside
+darkSpaProbeJs). LIVE-VERIFIED matrix: dark-painted 1; light+capability
+0 (the fix, on the REAL anonymous-github page); transparent
+color-scheme 1 (the canvas law); TDS 0/0 (unchanged); dhakatribune 1/1
+(same verdict — the walk untouched); light+the-exact-bolt-darkcss-sheet
+0 (the force holds — no self-triggering strip); dark+sheet 1 (the
+misfire heals). cricinfo itself is Akamai-blocked from this sandbox
+(named honestly — both curl and the real browser eat "Access Denied" at
+the edge); the fix is signal-agnostic (the veto covers whichever
+capability member fired) and the device diag lines are the arbiter.
+
+THE CRASH GUARD (the field's "several crashes" rider): the beta45
+onConfigurationChanged recreate door can never loop — the themeHash is
+set BEFORE the recreate inside the posted lambda (a re-delivered
+config compares EQUAL and never re-posts), the NEW themeRecreatePending
+flag makes the door deaf to further config callbacks while one
+recreate stands (one recreate per config storm; the lambda re-computes
+the hash at RUN time so the freshest flip lands), and the door names
+itself in the diag — `theme recreate door=config` — so a recreation
+storm reads as REPEATED lines, the loop's own detector. The trim/stop
+pressure-sleep cap was CONFIRMED UNCHANGED (sleepForPressure: cap=12,
+the recent-keep band 2-4, never-sleep for media+active, the
+`mem pss= ... awake=` stamp on every pressure door); BoltApp's default
+UNCAUGHT handler and the `rendererGone tab=` line are wired — the next
+field log's crash class carries its own name. All pinned in test_v1466
+section C.
+
+THE ROUND'S INSTRUMENT: the LIVE PROBE MATRIX (the real probe this
+round — both probe strings, old vs new, on the same live pages) +
+test_v1466.py (RED on the pristine beta45 tree at 7d8eb99: 30
+failures; ALL GREEN here). The Robolectric suite reads 97/0/3 exactly
+(the beta45 baseline, zero new skips).
+
+THE ROUND'S OWN PIPELINE CORPSES (the standing pattern, dated in the
+handback): (a) THE STALE WORKERMAIN CACHE — the recycled sandbox kept
+.gradle-home/caches/8.9/workerMain's LOCK but not its generated
+gradle-worker.jar, so every testDebugUnitTest executor died with
+ClassNotFoundException GradleWorkerMain until the stale dir was
+removed (gradle regenerates the jar); (b) THE ROBOLECTRIC DEPS DIR
+(robolectric-deps, inside the workspace, was recycled EMPTY anyway) —
+recreated; the aliyun mirror re-fetched the android-all-instrumented
+jar; (c) THE STRINGS AAPT2 LAW re-learned the hard way: the About
+entry's apostrophes must ride the BACKSLASH escape IN THE FILE — a
+python layer ate the backslashes and the raw apostrophes died in the
+StAX path (the same NPE class beta45 hit with the numeric-entity
+shape); (d) one CHANGELOG write truncated the file head (a tool-layer
+accident) — restored from git and re-prepended before the ladder's
+CHANGELOG-order gate re-ran; (e) the standing PATH lesson held (the
+grafted JDK prepended for the javac legs; the system python carries
+cryptography for the crypto legs this round).
+
+PUBLISHED: ids 486156847 (SOURCE) + 486157015 (RELEASES),
+prerelease=true on BOTH (the PATCH leg), APK 2,637,336 B md5
+fba00e1cc8aac9315d3a53a689364493, download-back + anonymous live
+verified on BOTH, /latest v1.4.36 on BOTH (re-verified with the token
+after the publish), cert bcd57eb4…8ae4 (apksigner-verified). THE
+KEYSTORE NOTE (the password caveat, paid live): the store opened with
+the LEGACY password (the pre-2026-11-17 backup value, NOT the rotated value the
+password file carries — keytool verified BEFORE signing; the CERT
+fingerprint is the invariant and it matched the pin exactly. The FULL
+107-rung ladder green (test_v1466 is rung #107), the Robolectric suite
+97/0/3, release.sh exit 0 end-to-end.
+
+THE beta46 FIELD RE-TEST (the acceptance list): cricinfo per-site-dark
+ON renders DARK (the toggle door logs `dark force-apply
+www.cricinfo.com src=site-toggle isDarkNow=0`, no native-apply over a
+light page) and STAYS dark through refresh (the docstart seed at first
+frame + `(cache light)` commit-passes + `dark force-apply ... 
+src=commit isDarkNow=0`), scroll/SPA (the spa probe 'skip's under the
+standing sheet) and the 2.5 s re-check (`dark force-hold
+www.cricinfo.com isDarkNow=0` — the stays-dark proof line); github
+dark holds (the native strip under isDarkNow=1, no double-invert, the
+`sheet=0 walk=0 r=1 stub=0` audit after any native decision); TDS
+light-under-dark-UI unchanged; the dhakatribune thumbnails unchanged
+(the mc=/mcl= cross-check); the system theme flip live (Follow system:
+one `theme recreate door=config` line per real flip — a recreation
+storm would read as repeated lines); Settings -> Save diagnostics
+(.txt) unchanged (the door untouched this round).
+
+THE CARRIED PLANS (unchanged from the beta44/45 handbacks, one beta
+per round — this round took none of them): the MQL change-dispatch
+candidate first, then the DL recv-path discriminator legs, the voice
+tier if latency still reads, the P6 ladder's next rungs, the P8 legs
+from the NEXT log's fail[service::row url=] rows, the uBO follow-ups
+(json-prune, SWITCHES, $csp), the perf long tail, the QoL candidates.
+
+
+---
+
+## v1.4.37-beta47 (2026-12-18) — THE DARK-FIRST PAINT + CONTENT-PRESERVE
+ROUND (the maintainer's log entry; the brain's brief: cricinfo flags
+inverted + the white pre-load screen + the white->invert flash — one
+coherent bug, dark-first paint + content preserve; versionCode 194)
+
+THE FIELD (the user's own words): "the flags of countries get inverted
+in dark mode. Also before websites load, I am shown a white screen till
+the site loads then the white site until the inversion processes and
+then finally the inverted dark site. I want the white screen to change
+to dark screen when the bolt is in dark mode. And I want the initial
+white screen flash to not happen. Instead it should be better to
+directly load an exact invert site (when the incoming site is detected
+to be mainly white), then process the fully inverted one to make the
+exclusions." THE 12-18 FIELD LOG (beta46, v192) carried the exact
+evidence: cricinfo's icons census `small=295 ic=47 mono=24 keep=117` —
+the flags class visible in the mono/ic buckets (the v1.4.24 intrinsic
+proxy read every tainted tiny-intrinsic flag as an icon asset, the ride
+flipped its colors); cricinfo's FIRST visit of the session (04:11:57)
+had NO `dark docstart seed` line (cache unknown — the beta29 seed
+required cache==light), so the page painted white at first frame and
+the commit-pass force landed ~430 ms later — the white flash the user
+described, measured; the TDS toggle-ON seed only fired (04:15:23.967)
+AFTER the beta46 force-hold wrote cache=FALSE — the seed's own arming
+chain proving the unknown half was the gap; and every
+`flash canvas=light page=light door=switch snap=1` line proved the
+switch door already painted the pair — the missing canvas doors were
+the TOGGLE and the SWEEP (a tab toggled dark kept its LIGHT canvas
+until a switch door touched it).
+
+THE THREE LAWS THAT LANDED (the verbatim code rides HANDBACK.md; the
+per-release mechanics ride CHANGELOG.md):
+
+1. THE TAINTED-PRESERVE LAW (FIX 1 — colorful content NEVER rides the
+   inversion): photoish gains the flag/country/emoji/sprite markers;
+   monoOf's IMG ladder keeps pixMono as the first voice, the data:URI
+   as the CLEAR glyph, the markers as content — and the v1.4.24
+   intrinsic-size mono claim is RETIRED (a flag is intrinsically
+   tiny — the exact misfire). The tainted/unknown class returns
+   TRI-STATE null (ridesFlip owns the decision: the icon-named
+   wrapper still rides; everything else unknown PRESERVES at face
+   value; the deferred queue re-decides once pixels land; the rescue
+   still lifts DARK same-origin glyphs). The census grows flg/unk
+   (marker preserves / unknown preserves) so the next field log
+   decomposes the decisions. THE HONEST TRADE on the record: a
+   tainted dark glyph with no wrapper and no marker now preserves
+   (invisible-on-dark risk) instead of inverting (wrong-colors
+   always) — the brain chose the trade ("colorful content must NEVER
+   ride the inversion"), the unk bucket reads it back if it bites,
+   and the legacy gates v1423/v1424/v1427 carry dated re-points
+   naming the supersession (their blank-src mock imgs preserved
+   now; their fixtures carry decodable srcs so the pixel truth
+   classifies their mono glyphs).
+
+2. THE CANVAS DOORS (FIX 2 — the dark loading canvas on ALL doors):
+   canvasDoorRepaint (the shared compare+repaint + the door-tagged
+   flash line) rides the SITE-TOGGLE door (both legs) and the sweep
+   (the global flip, every live tab). The construction, the switch
+   door, the snap overlay and the skeleton already painted the
+   page-resolved pair (beta34/40/42) — the log's own switch lines
+   proved it, and the brief's "not only construction" split
+   honestly into what was live vs the two genuinely-missing doors.
+   The addSwitchVeil "veil" is DEAD CODE (no callers since the
+   skeleton replaced it) — named, untouched.
+
+3. THE SEED-FIRST LAW (FIX 3 — kill the white->invert flash): the
+   doc-start seed fires when resolved-dark AND (cache LIGHT — the
+   beta29 law — OR cache UNKNOWN, the first visit — OR a per-site
+   dark override), NEVER when cache==native-dark (github), with the
+   reason-tagged diag (`dark seed host= reason=cache-light|override|
+   unknown`). THE SEED GUARD — the round's own extension, the
+   disagreement-with-the-brief's-acceptance that the acceptance
+   itself demanded: the brief's pair (cricinfo's first visit seeds /
+   github's first visit does NOT) is unsatisfiable on a cold cache
+   (both are cache-unknown at doc-start), so the native-dark
+   protection moved INTO darkPreseedJs — the injected script reads
+   the page's own paint at doc-start (html/body grounds + the
+   light-text test + THE VETO + the transparent-ground family incl.
+   data-color-scheme) and SKIPS the injection on a page already
+   painting dark: logged-in github serves html[data-color-scheme=
+   dark], the guard reads it, no double-invert whatever the cache
+   says; cricinfo's white html seeds at first frame; the audit's
+   seed=0-after-a-seed-line pair names the runtime skip. The clear
+   AND the strip reset __boltDkPre with the run flag (a pulled
+   inversion never reads seed=1).
+
+THE CRASH RIDER: the user's pasted fragment (two lines — a bars
+trigger + a ptr veto) carries NO crash signature; the attached log
+carries zero UNCAUGHT/rendererGone lines and the pressure doors read
+awake=5-6 under trim level=80 with no storm — beta46's crash guard
+stays armed and the next crash class will name itself. Named honestly
+in the CHANGELOG table: a fragment without a stack is a context line,
+not a corpse.
+
+THE ROUND'S OWN PIPELINE CORPSES (fixed live, the standing pattern):
+(a) the sandbox recycled the repo checkout again (the clone + working
+tree rebuilt from the github remote + the beta46 bundles; the
+BACKUP-INDEX restore recipe paid for itself); (b) the Edit-tool
+anchors kept failing on the em-dash/space shapes — every source edit
+this round rode exact-anchor PYTHON scripts instead (the lesson from
+beta46's strings law, generalized: hand the edit layer bytes it can
+not misread); (c) the probe extractor's two lessons: the greedy
+`(.*\n    })` regex swallowed the whole file (non-greedy `.*?` is
+the law) and the Java method calls (cssInjectOnce) are NOT string
+literals — the extractor drops them, so the harness replaces them
+with quoted JS before extraction; (d) the first monoOf cut collapsed
+the tri-state (false instead of null) and killed the named-wrapper
+survivor — the behavioral probe caught it BEFORE any build (the
+gate-paid-for-itself pattern again: the instrument shaped the law).
+
+THE PUBLISHED STATE (the ids + the sha + the md5 ride HANDBACK.md —
+the live record): versionCode 194 / 1.4.37-beta47, prerelease=true on
+BOTH repos, /latest keeps v1.4.36, cert bcd57eb4…8ae4 (apksigner-
+verified before publish), the FULL 108-rung ladder green, Robolectric
+97/0/3 (the beta46 baseline exactly), release.sh exit 0 end-to-end.
+
+THE FIELD RE-TEST LIST (the acceptance): cricinfo per-site-dark ->
+dark from the FIRST frame (`dark seed www.cricinfo.com 
+reason=cache-light|override|unknown` + the audit seed=1) with the
+country flags at FACE VALUE (the census `flg=`/`unk=` tails naming
+the preserves; `mono=` dropping where flags were) and the article
+images normal; the mono glyphs still lift (cricinfo's icon row stays
+visible — the data:URI/named/pixel-truth classes); the dark-resolved
+tab's pre-load canvas DARK with no white window (`flash canvas=
+page=dark door=site-toggle|sweep repaint=1` after the toggles; the
+light-resolved stays light); github dark holds with NO seed line (the
+guard's skip — audit seed=0 on a page with no sheet) and no
+double-invert flash on its first visit; TDS light-under-dark-UI
+unchanged; the dhakatribune thumbnails unchanged; Save-diagnostics
+(.txt) untouched.
+
+THE CARRIED PLANS (unchanged from the beta44/45/46 handbacks, one
+beta per round — this round took none of them): the MQL
+change-dispatch candidate first, then the DL recv-path discriminator
+legs, the voice tier if latency still reads, the P6 ladder's next
+rungs, the P8 legs from the NEXT log's fail[service::row url=] rows,
+the uBO follow-ups (json-prune, SWITCHES, $csp), the perf long tail,
+the QoL candidates.
+
+## v1.4.37-beta48 (2026-12-18) — THE NATIVE-DARK DETECTION + FULLSCREEN
+VIDEO TRUE-COLOR ROUND (the brace-broken probe the field log proved
+dead, the rendered viewport, the verdict disk, the fs door)
+
+THE ROUND'S HEADLINE — THE SHIPPED-TWICE CORPSE: the beta46-born
+darkIsNowJs shipped BRACE-BROKEN through BOTH beta46 and beta47 (one
+extra closing brace; the extracted JS fails node --check on both
+worktrees, measured live this round). Every evaluateJavascript threw
+a SyntaxError, every res came back null, every dark door read "light"
+and force-inverted EVERY page — the 12-18 field log's own smoking
+gun: every isDarkNow reads 0 and ZERO native-site lines appear in
+the whole day (beta45's log still had them — the native verdict died
+the round the probe was born). The youtube/freebuff/anikoto report
+was the visible half; github's own dark was silently force-inverting
+too. WHY IT SHIPPED TWICE: the per-round node probes exercised their
+own round's shapes (the flags walk, the preseed) and never the
+probe; check_dark_js's list never carried darkIsNowJs. THE STANDING
+LAW (this round): check_dark_js syntax-checks EVERY dark JS method
+that rides evaluateJavascript — darkIsNowJs, the preseed, the fs
+pair, the vp read-back, the scheme stub — with comment-line stripping
+(a full-line comment containing a quoted phrase fed the literal
+extractor garbage; strip comment-only lines first). A dead probe can
+never ship twice again.
+
+FIX 1 — THE RENDERED-VIEWPORT LAW: the rewritten darkIsNowJs reads
+what the viewport actually SHOWS — elementFromPoint at the CENTER
+(weight 4, the content region owns the visual field) + the four
+8%-inset CORNERS (weight 1 each), each hit walking its ancestors to
+the FIRST OPAQUE background; dw>=4 && dw>lw => 1 (the
+dark-container-over-white-body class reads DARK: native-apply, its
+own dark); lw>=4 && lw>dw is THE VETO (the only one left); neutral
+grounds fall to the capability family (color-scheme / meta
+theme-color / the html attrs — data-color-scheme JOINED so isDarkNow
+and the preseed guard speak the same github family). The sample's
+weights ride window.__boltDkVp and the seven decision lines carry
+vp= through logDarkVp (the line logs even if the read-back
+roundtrip fails). The html/body fast-path return and the DOM-wide
+element census retired WITH the law.
+
+FIX 1b — THE VERDICT DISK LAYER: bolt_dark_verdicts
+(getSharedPreferences) — darkVerdictDiskPut rides all six verdict
+writes beside the memory LRU, the seed gate + the commit door fall
+through with darkVerdictDiskGet, the wipe mirrors with
+darkVerdictDiskDrop, 64-capped like the LRU with the flag bits in
+the key (a settings flip re-keys naturally). A known native-dark
+host NEVER arms the doc-start seed on a later visit — whatever the
+process or the session.
+
+FIX 2 — THE FULLSCREEN TRUE-COLOR LAW: (a) the sheet pins the exact
+counter on the fullscreen family — video:fullscreen, :fullscreen and
+::backdrop carry F^-1, and the media INSIDE :Fullscreen goes
+filter:none (the double-counter algebra's own law: a nested media's
+own counter would stack to the odd count = inverted — applied
+before it bit, unlike the brief's literal blanket which would have
+re-inverted exactly the video it was written for); (b) THE FS DOOR
+(the primary leg): onShowCustomView runs darkFsStripJs (the standing
+strip + the had-sheet readback, the strip-not-clear discipline) and
+records fsDarkWeb/fsDarkHost only when a sheet was actually
+present; hideCustomViewInternal restores at its HEAD so BOTH exit
+paths land it (the in-PiP death included — the rescue pin re-parents
+the video INTO the page under the sheet's own media counter);
+"fs dark strip/restore <host>" diag pair, deduped per webview,
+live-state guarded, tabOf-guarded; the mid-fs guard in darkInvertNow
+defers a commit/SPA invert inside the fullscreen tab to the door
+(never re-inverts the video surface mid-play).
+
+THE RED->GREEN INSTRUMENT (scripts/dark_fs_probe_beta48.py, the node
+mock-DOM harness): RED on the beta47 worktree (youtube read light —
+the legacy probe cannot even construct under the harness, its own
+brace signature; no fs family, no disk layer) / GREEN here. The
+gate (test_v1468, rung #109) pins the whole law: the walk, the
+weights, the veto, the retired shapes, the disk layer, the vp
+read-back, the fs family, the frozen beta41-47 set. The dated
+re-points: v1464/v1465's late-flip windows widen for the disk
+write; v1466's probe pins re-point to the rendered-viewport shapes.
+
+THE ENV LESSONS this round: the .gradle-home/caches/8.9/transforms
+metadata goes unreadable after a recycle (a NEW stale-cache shape —
+rm the dir, gradle regenerates; the workerMain lesson's sibling);
+the fresh-cache jar legs of the ladder need the compile pre-fetch
+first (the jars ride the gradle cache, empty until a build); the
+v1437f rung requires the round's CHANGELOG section to exist BEFORE
+the full ladder can pass (the CHANGELOG commit lands before the
+release run — the beta47 chain's order, made explicit); the node
+harness's new Function silently DISCARDS an IIFE body's value
+(`got undefined` — the beta47 harness read side effects only;
+composed bodies wrap in 'return (...)' now, and the probe writes
+EMPTY stubs for missing extractions so a legacy tree fails honestly
+instead of re-reading the last green run's leftover files).
+
+THE PUBLISHED STATE (the ids + the sha + the md5 ride HANDBACK.md —
+the live record): versionCode 195 / 1.4.37-beta48, prerelease=true on
+BOTH repos, /latest keeps v1.4.36 on BOTH, cert bcd57eb4…8ae4
+(apksigner-verified before publish), the FULL 109-rung ladder green,
+Robolectric 97/0/3 (the baseline exactly — through the recreated
+robolectric-deps dir, the aliyun mirror re-fetch), release.sh exit 0
+end-to-end.
+
+THE FIELD RE-TEST LIST (the acceptance): youtube under Bolt dark
+shows ITS OWN dark — first visit `dark native-site m.youtube.com
+isDarkNow=1 vp=d8l0x0` (the viewport sample's own numbers), later
+visits `dark commit-pass m.youtube.com (cache native-dark)` with NO
+seed line ever again (the disk layer); freebuff/anikoto the same
+class; github native hold with the neutral-grounds family
+(vp=d0l0x8); cricinfo/TBS still force-dark (`force-apply/force-hold
+... isDarkNow=0 vp=d0l8x0` — the light majority's own veto); the
+flags preserve + the thumbs unchanged; FULLSCREEN video true colors
+(`fs dark strip m.youtube.com` on enter when a sheet was present /
+`fs dark restore` on exit — and a native-dark page entering
+fullscreen needs no strip at all); the vp= tail on every decision
+line — the field log can finally SEE which pixels drove every
+verdict.
+
+THE CARRIED PLANS (unchanged from the beta44-47 handbacks, one beta
+per round — this round took none of them): the MQL
+change-dispatch candidate first, then the DL recv-path discriminator
+legs, the voice tier if latency still reads, the P6 ladder's next
+rungs, the P8 legs from the NEXT log's fail[service::row url=]
+rows, the uBO follow-ups (json-prune, SWITCHES, $csp), the perf
+long tail, the QoL candidates.
+## BRAIN REVIEW — 2026-12-18 (post-beta48): the stale-brief correction, the beta48 review, the beta49 gate
+
+(A Qwen/BRAIN entry — docs-only: no code, no version bump, no publish.
+Written after an independent API review of BOTH repos + the beta48
+HANDBACK + the newest field log on record (the 12-18 08:54–08:59 device
+window, a BETA47 build — its own tunnel banner names v1.4.37-beta47).
+The owner's recycled brief still read "beta46 live / next beta47"; this
+entry reconciles the brief with the live state so the next round starts
+from truth, per diag-as-truth applied to the brief itself.)
+
+1. THE STALE-BRIEF CORRECTION: beta47 (vc194) SHIPPED 2026-12-18T00:24Z
+   (SOURCE id 487213946, RELEASES id 487214078, SOURCE tag 86cc30e) and
+   beta48 (vc195) SHIPPED 2026-12-18T04:12Z (SOURCE id 487381698,
+   RELEASES id 487381807, SOURCE tag 34a547d; the RELEASES mirror tags
+   both ride its own c87a9d2). prerelease=true on BOTH for both;
+   /latest = v1.4.36 on BOTH (re-verified via API this review).
+   versionCodes 194/195 are BURNED — a beta47 re-run would double-ship.
+   NEXT AVAILABLE: v1.4.37-beta49 / versionCode 196, armed only per the
+   gate in point 5 below. The beta47 brief's content (dark-first paint +
+   flags preserve) is ALREADY DELIVERED — its field acceptance rides
+   the union list below, not a new round.
+
+2. THE FIELD STATE: the newest device log on record is from BETA47:
+   cricinfo healthy end-to-end (`dark seed host=www.cricinfo.com
+   reason=override` -> `dark force-apply ... src=commit isDarkNow=0` ->
+   `dark force-hold ... isDarkNow=0` -> audit `sheet=1 fix=0 walk=1
+   seed=1 ... r=1 stub=0`), TBS the same class, the flg/unk census
+   riding. The owner's verdict "cricinfo problem seems solved" plus the
+   NEW report (youtube/freebuff/anikoto force-inverted to light;
+   fullscreen video inverted) WAS the beta48 brief — already shipped.
+   NO beta48 field log exists yet: beta48 acceptance is PENDING, and the
+   next uploaded diag decides beta49.
+
+3. THE BETA48 HANDBACK REVIEW (brain verdict: ACCEPT, evidence checked):
+   - The shipped-twice corpse (brace-broken darkIsNowJs through beta46
+     AND beta47) is CONFIRMED by the field log's own signature: every
+     isDarkNow reads 0 and ZERO native-site lines all day, while the
+     12-17 beta45 log still had them. cricinfo "worked" through the
+     force fallback — the handback's diagnosis correction is right, and
+     the owner's "cricinfo/youtube fine in beta47" reads consistently:
+     cricinfo fine via force; the youtube-class corpse is exactly what
+     beta48 fixes. The next log MUST show native-site lines RETURNING.
+   - The five recorded disagreements are all ACCEPTED (the
+     rendered-viewport rewrite; the double-counter filter:none guard;
+     the fs door as PRIMARY; the ::backdrop counter with the
+     white-letterbox risk named; seed-after delivered by the disk layer
+     rather than a new probe door).
+   - Identity re-verified from OUTSIDE the hands sandbox: release ids,
+     prerelease flags, /latest pins and tag shas match the handback;
+     asset size 2,639,844 B matches; GitHub's server-side asset digest
+     sha256 b8b7f78b90bab3b83ba46c9cd51e5527f10f63c3820fb752cc8b7039e6dcfd38
+     recorded for the record (handback md5 34cdd0270c948af5c126b809ffb82590);
+     the signer cert pin bcd57eb4…8ae4 rides zai's apksigner leg.
+   - The standing check_dark_js law (node-check EVERY dark JS method,
+     comment-lines stripped) is the round's most valuable pipeline fix:
+     it closes the CLASS, not just the instance.
+
+4. WATCH ITEMS (next-log reading aids, NOT bugs — no code touched):
+   (a) logDarkVp queues a SECOND evaluateJavascript after the decision;
+       a navigation landing between them can read vp from the newer
+       document — the vp tail is evidence, never a gate.
+   (b) the mid-fs defer records fsDarkWeb/fsDarkHost for a deferred
+       FORCE decision; if the page flips native-dark mid-fullscreen,
+       the exit restore re-lands a sheet the late-flip must heal — a
+       `fs dark restore` -> `dark late-flip ... (verdict native-dark)`
+       PAIR is the safety net working, not a regression.
+   (c) darkFsStripJs's had-flag reads bolt-darkcss only; a page carrying
+       a lone bolt-darkfix sheet strips without arming restore — if a
+       per-site fix ever vanishes after fullscreen with NO strip line,
+       that asymmetry is the door.
+   (d) disk verdicts key host+base+flag-bits; a site that REDESIGNS its
+       theme keeps the stale verdict until the late-flip heal — expect
+       ONE heal line per redesigned host, not a storm. A storm is a bug.
+
+5. THE beta49 GATE (one-bug discipline): beta49 (vc196) arms ONLY after
+   the beta48 field re-test. The acceptance is the UNION of the beta47
+   and beta48 lists (beta48 rewrote the probe beta47's seed-first rides
+   on — test them together): flags at face value (the flg/unk census);
+   the dark pre-load canvas + no white->invert flash (the seed reasons);
+   cricinfo + TBS force-hold (vp=d0l8x0); youtube/freebuff/anikoto
+   native-site (vp=d8l0x0) with NO seed line ever again (the disk
+   layer); github native hold (vp=d0l0x8); fullscreen true colors (the
+   fs dark strip/restore pair); the dhakatribune thumbs + TDS
+   light-under-dark-UI unchanged; Save-diagnostics untouched. GREEN ->
+   the carried plan #1 (the MQL change-dispatch candidate) is beta49's
+   one bug. RESIDUE -> the residue is beta49's one bug. Backlog order
+   otherwise unchanged (DL recv-path, voice tier, P6/P8, uBO
+   follow-ups, perf tail, QoL).
+
+6. SIGNING (re-verified caveat, pointer-only): the store opens with the
+   LEGACY value from the offline Bolt Signing Backup file; the rotated
+   Bolt-Keystore-Password.txt value still fails keytool — the CERT
+   fingerprint is the invariant. Values never ride this file (the
+   SECRET LAW; this entry passed secret_scan before push). This commit
+   is docs-only; the next hands session restores from the remote per
+   the anti-recycle law and cuts its p-bundle after its first push.
+## BRAIN REVIEW + beta49 BRIEF — 2026-12-18 (post-beta48 field test): the brand-logo data:URI hole, the one-bug round, the roadmap
+
+(A Qwen/BRAIN entry — docs-only: no code, no version bump, no publish.
+Written after reading the LIVE MediaHook.java (278,287 B, full bytes via
+the raw API) + the owner's 12-18 11:05-11:13 beta48 field log + the
+beta48 HANDBACK. The owner's beta48 verdict: "dark mode issues mostly
+fixed" — ACCEPT, with one new residue. This entry names the beta49 bug
+with evidence and queues the perf + picker work as their own rounds.)
+
+1. beta48 FIELD VERDICT — ACCEPT (mostly green). The 12-18 log proves
+   the beta48 laws live: `dark native-apply freebuff.com src=site-toggle
+   isDarkNow=1`; `dark commit-pass anikototv.bz/freebuff.com (cache
+   native-dark)` (the DISK layer surviving the process); force-hold
+   cricinfo/TDS/google/dhakatribune/thedailycampus `vp=d0l8x0`; seed
+   reasons override/unknown; the vp tail on every decision; zero
+   UNCAUGHT/rendererGone. The native-site verdict RETURNED (the
+   brace-broken probe is dead). RESIDUE = a NEW bug, not a beta41-48
+   regression: brand-logo colors on google search results.
+
+2. THE beta49 BUG (ONE user-visible bug): colorful raster data:URI
+   favicons ride the inversion on google — YouTube circle PINK not red,
+   Facebook white-f BLACK-on-blue not white-on-blue, Instagram gradient
+   off.
+   ROOT (live MediaHook.java, monoOf's IMG ladder): `var pm=pixMono(el);
+   if(pm!==null)return pm; if(su.indexOf('data:')===0)return true;` — a
+   data:URI IMG that pixMono could not sample (undecoded at walk time,
+   or the PIX_MAX=48 budget) gets a STRONG mono verdict and rides F.
+   photoish EXCLUDES data: (`if(s.indexOf('data:')===0)return false`), so
+   no marker rescues it. The deferred-queue gate requires `!rides` — a
+   strong-true element is IC'd and NEVER deferred, so it stays inverted
+   permanently (the load-listener reEval never arms for it).
+   LOG PROOF: google `dark icons small=3064 ... mono=2073 ... pix=0 ...
+   unk=1`, then `mono=2984 pix=2`. ~2000-3000 imgs classed MONO with
+   ZERO/2 pixel samples = the data: shortcut claiming mono without
+   pixels. (A cross-origin gstatic favicon would be tainted -> unknown ->
+   the unk bucket, NOT mono; the mono bucket is the data: path itself.)
+   MATH PROOF: F = invert(1) hue-rotate(180deg) contrast(1.05) (the
+   beta48 counter's inverse): #FF0000->#FF9393 (PINK), #FFFFFF->#000000
+   (BLACK), #1877F2->#3DA0FF (blue stays). EXACTLY the report. F is
+   hue-APPROXIMATE; colorful content must NEVER ride it (the beta47
+   tainted-preserve law) — the raster data: class is the hole beta47
+   left (it treated ALL data: as a clear glyph).
+
+3. THE FIX LAW (beta49): a raster data:URI is NOT a clear glyph.
+   - monoOf IMG: split the data: branch — `data:image/svg` KEEPS the mono
+     claim (a vector glyph is mono-class; the SVG paint law also speaks);
+     a raster data: (png/jpeg/webp/gif) with pixMono===null returns NULL
+     (UNKNOWN), not true. ridesFlip's unknown leg then PRESERVES at face
+     value + the deferred queue re-decides once decoded (pixMono samples
+     the clean same-origin raster: colorful->false stays preserved;
+     mono->true rides then).
+   - REGRESSION GUARDS (do not break beta41-48): (a) an icon-NAMED raster
+     data: glyph still rides (ridesFlip `if(named)return true` before the
+     unk census); (b) a decoded-but-budget-exhausted raster data: unknown
+     must STILL get re-decided — extend the defer gate to queue raster
+     data: unknowns regardless of decode state so the ~1s/~3s re-passes
+     re-sample when the budget resets (a mono data: glyph never strands
+     preserved); (c) the rescue pass still lifts DARK same-origin glyphs
+     (data: is same-origin clean); (d) the svg data: mono claim untouched;
+     (e) cricinfo flags (flg), dhakatribune thumbs (mc/mcl), TDS
+     light-under-dark-UI, github native hold, the fs pair, the disk layer,
+     the seed reasons — all FROZEN.
+   - CENSUS/DIAG: add `dur=` (raster data: unknowns preserved) beside
+     flg/unk; pix must RISE on google as the deferred re-decide samples
+     the favicons; the three brand logos read preserve (face value). The
+     next log decomposes the decision (diagnostics-first law).
+
+4. THE INSTRUMENT: scripts/dark_logo_probe_beta49.py (node mock-DOM, the
+   v1426/beta48 pattern). RED on the beta48 worktree: a colorful raster
+   data:URI undecoded RIDES (the bug). GREEN here: it preserves; mono svg
+   data: rides; mono raster data: named-wrapper rides; decoded colorful
+   raster data: preserves; decoded mono raster data: rides via deferred.
+   check_dark_js node-checks the edited monoOf (the standing law — a dead
+   probe never ships twice). Gate test_v1469 (rung #110) pins the law +
+   the frozen beta41-48 set.
+
+5. ACCEPTANCE (device, beta49): google search results — YouTube circle
+   RED, FB white-f-on-blue, IG true gradient (the three logos face
+   value); `dark icons www.google.com ... mono=<drops> dur=<rises>
+   pix=<rises>`; cricinfo flags face value (flg), dhakatribune thumbs
+   unchanged (mc/mcl), TDS light-under-dark-UI, github native hold, fs
+   true colors, no white flash — all unchanged. Save-diagnostics
+   untouched.
+
+6. PUBLISHED TARGET: v1.4.37-beta49 / versionCode 196; dual-publish
+   SOURCE then RELEASES, prerelease=true on BOTH, /latest keeps v1.4.36
+   (150); cert bcd57eb4…8ae4 (the LEGACY password pointer — the value
+   never rides this file); the full ladder + the Robolectric baseline;
+   release.sh exit 0 end-to-end.
+
+7. THE ROADMAP (one bug per beta, QUEUED — not ignored):
+   - beta50 (vc197) = INVERSION SPEED. Evidence: tbsnews force-apply
+     11:05:12.060 -> icons 14.475 (~2.4s); google small=3064 mono=2073
+     walked synchronously. Levers (confirm against the live walk code
+     when armed): viewport-first classification (visible imgs first,
+     offscreen to idle); a per-src ridesFlip verdict cache (the pix cache
+     exists, the classification re-runs per element per pass); a
+     time-sliced walk budget (ms/frame chunks vs one big synchronous
+     walk); skip getComputedStyle offscreen. The 2.5s late-flip STAYS
+     (the stays-dark proof). Polish/animation never sacrificed (the
+     product vision: light, fast, smooth, pretty).
+   - beta51 (vc198) = ELEMENT-PICKER DARKFIX (feature). Replace the
+     code-based per-site darkfix with tap-to-pick: pick mode -> tap
+     highlights the element -> keep-original-colors / force-dark -> a
+     stable selector -> saved into the EXISTING darkfix store
+     (prefs.siteStr(host,"darkfix") -> MediaHook.darkFixCss), so it rides
+     the current pipeline with NO engine change. List/undo/remove picks.
+     Its own round.
+
+8. REPO ACCESS (the owner's question): FULL file bytes via the GitHub
+   raw API — MediaHook.java 278,287 B read complete this round,
+   MAINTAINER.md and HANDBACK.md full, no truncation. The sandbox
+   recycles between calls (re-fetch per call); large binaries (the APK)
+   time out from the release CDN, but every source file is complete. The
+   web_extractor summarizer truncates; the raw API path does not.
+
+## v1.4.37-beta49 (2026-12-18) — THE BRAND-LOGO RASTER-DATA ROUND (the
+google favicon hole; the raster-data split + the defer leg + the budget
+reset; the dur census)
+
+THE ROUND'S LAW: ONE bug (perf and the picker queued as their own
+rounds — beta50 = inversion speed, beta51 = the element-picker
+darkfix, per the BRAIN's roadmap entry). The bug: colorful raster
+data:URI favicons rode the root inversion on google search results —
+the YouTube circle PINK not red, the FB white-f BLACK-on-blue, the IG
+gradient off (the owner's beta48 field verdict: "dark mode issues
+mostly fixed" + this residue).
+
+THE DIAGNOSIS — VERIFIED VERBATIM, NO CORRECTION (the first round
+since the beta48 precedent where the brain's root analysis held on
+every point; recorded because the check is the law, not because a
+correction was found): monoOf's IMG ladder treated EVERY data: URI as
+a CLEAR glyph — a raster data: that pixMono could not sample
+(undecoded at walk time, or the PIX_MAX=48 budget) got a STRONG mono
+verdict and rode the hue-APPROXIMATE F; the defer gate's !rides leg
+never re-decided it; photoish excludes data: so no marker rescued it.
+THE LOG'S OWN SIGNATURE: google `small=3064 mono=2073 pix=0 unk=1`
+(then `mono=2984 pix=2`) — thousands of mono claims with ~zero pixel
+samples (a tainted gstatic favicon would read unk, NOT mono — the
+mono bucket IS the data: path). THE MATH verified numerically with
+the spec filter matrices: F sends #FF0000->#FF9393 (PINK),
+#FFFFFF->#000000, #1877F2->#3DA0FF — exactly the report.
+
+THE FIX (MediaHook.darkSmartJs): (1) THE RASTER-DATA SPLIT —
+data:image/svg KEEPS the mono claim (a vector glyph; the SVG paint
+law also speaks); a raster data: with pixMono===null returns NULL
+(UNKNOWN) + the __boltDR marker — ridesFlip's unknown leg PRESERVES at
+face value (the named leg still rides before the census; the beta47
+tainted-preserve law carried to the raster data: class beta47 left);
+(2) THE DEFER LEG — the gate queues raster-data unknowns REGARDLESS of
+decode state (the budget-exhausted case); (3) THE RE-PASS BUDGET
+RESET — rePass opens with cnt.pix=0 (VERIFIED the walk's closure never
+reset: the 1s/3s re-passes sampled NOTHING after a budget-exhausted
+walk — the stranding corpse; the pixCache holds answered verdicts so
+the queue never churns); (4) THE dur CENSUS — dur (raster-data
+unknowns preserved, latched through __boltDU beside unk/flg) rides
+the census init + the darkCountJs readback.
+
+THE CENSUS pix SEMANTICS (read the next log correctly): after the
+reset, cnt.pix reads the LAST sweep's sample count — the 2.5s
+readback lands BETWEEN the 1s and 3s sweeps, so it reads the 1s
+sweep's count (pix rises 0->~48 on google as the favicons decode;
+mono drops; dur rises). A mono data: glyph rides LATE (the deferred
+re-decide, late>=1) — never stranded.
+
+THE REGRESSION GUARDS held: the named raster data: wrapper rides
+(the named leg before the census); the rescue still lifts DARK
+same-origin glyphs (data: is same-origin clean); the svg mono claim;
+F ITSELF, darkIsNowJs, the fs pair, the disk layer, the seed reasons —
+byte-untouched; the standing parity probes green untouched.
+
+THE RED->GREEN INSTRUMENT (scripts/dark_logo_probe_beta49.py, the
+node mock-DOM harness + the per-element pixel-truth canvas mock + the
+controllable timer queue): RED on the pristine beta48 worktree (the
+colorful raster data: RODE — cases 1/5/6 failing; the deferred leg
+was VACUOUS on beta48: the shortcut IC'd data: elements at the walk,
+so the "re-decide" path never ran) / GREEN here (all six cases: the
+fix, the svg survivor, the named survivor, the pixel-truth preserve,
+the deferred re-decide, the budget-exhausted re-queue+re-decide).
+Case 6's ride assertion is VACUOUS on RED (IC at the walk) — the
+"preserved at the walk" sub-assertion is the real tell; every RED
+case carries at least one non-vacuous failing assertion.
+
+THE VACUOUS-FIXTURE DISCOVERY (the round's own, the brain did not name
+it): the standing v1426/v1427 probes' "plain undecoded icon becomes
+IC after its load" cases were ALSO vacuous on beta48 — the shortcut
+IC'd their plainIcon fixtures AT THE WALK, the load-listener path
+never ran. The re-point (the parity_probe_beta44 canvas-mock pattern
++ mono pixel truths on their data: fixtures) makes them REAL
+preserved-at-walk -> re-decided-at-load tests — the beta47 precedent
+applied again (the LAW is held by the PIXELS now). The dated
+re-points: v1423/1424/1425/1426/1449 census+reader (+dur), v1424/
+v1467 data: pins (the SPLIT shape), v1467 ordering (rfind) + rides
+window, the beta47 probe's dataGlyph (the svg half is the clear-glyph
+survivor).
+
+THE GATES: test_v1469 = rung #110 (the split, the defer leg, the
+budget reset, the census+readback, the behavioral probe, the frozen
+beta41-48 set + the version pins 196/1.4.37-beta49); repin_gates_1469
+re-pointed 138 files 195->196; the compile pre-fetch before the
+fresh-cache jar legs (the standing recipe).
+
+THE ENV LESSONS this round: the recycled sandbox again (remote
+restore + toolchain re-graft + keystore from the offline backup, the
+LEGACY password); the stale .gradle-home/caches/8.9/transforms
+metadata (rm + regen, the beta48 lesson's sibling — now a recurring
+shape); the repin generator's self-exclude rides the NAME replace
+(the explicit exclude edit is redundant — the assert on its anchor
+dies; the standing pattern works, verified the sweep excludes itself);
+the frozen-sweep docstring drift (1465-1468's docstrings take the
+sweep's 1-line cosmetic replace — branches verified intact, the
+standing behavior).
+
+THE PUBLISHED STATE (the ids + the sha + the md5 ride HANDBACK.md —
+the live record): versionCode 196 / 1.4.37-beta49, prerelease=true on
+BOTH repos, /latest keeps v1.4.36 on BOTH (re-verified after the
+publish), cert bcd57eb4…8ae4 (apksigner-verified before publish), the
+FULL 110-rung ladder green, Robolectric 97/0/3, release.sh exit 0
+end-to-end.
+
+THE FIELD RE-TEST LIST (the acceptance): google search results — the
+YouTube circle RED, the FB white-f white-on-blue, the IG gradient its
+own (face value); `dark icons www.google.com ... mono=<drops>
+dur=<rises> pix=<rises>`; the mono data: glyphs ride late (late>=1,
+never stranded); everything beta48 proved stays (cricinfo force-hold
++ flags face value, TBS light, the dhakatribune thumbs, github native
+hold vp=d0l0x8, youtube/freebuff/anikoto native-site + no seed line,
+fullscreen true colors, no white flash, Save-diagnostics).
+
+THE ROADMAP (the BRAIN's queued entries, one bug per beta): beta50
+(vc197) = INVERSION SPEED (viewport-first classification, per-src
+ridesFlip verdict cache, time-sliced walk budget; the 2.5s late-flip
+stays; polish/animation never sacrificed — evidence: tbsnews
+force-apply -> icons ~2.4s, google small=3064 walked
+synchronously). beta51 (vc198) = ELEMENT-PICKER DARKFIX (tap-to-pick
+-> stable selector -> the EXISTING darkfix store via
+MediaHook.darkFixCss; no engine change).
+## BRAIN REVIEW + beta50 BRIEF — 2026-12-18 (post-beta49 field test): the YouTube red-SVG residue + the version-stamp defect
+
+(A Qwen/BRAIN entry — docs-only. Written after reading the LIVE beta49
+MediaHook.java (282,047 B) + Diag.java + TunnelBlock.java + the owner's
+12-18 17:01-17:06 beta49 field log + the beta49 HANDBACK. beta49 is LIVE
+(vc196, SOURCE 487528529 / RELEASES 487528687, /latest v1.4.36 on BOTH —
+re-verified). The owner: FB + IG favicons fixed, YouTube STILL pink.)
+
+1. beta49 FIELD VERDICT — PARTIAL ACCEPT. The raster-data split worked
+   for FB/IG: the log carries the new dur bucket (dur=1-6, unk=2-7) and
+   mono dropped (2073->1964 etc.). But YouTube still rides. mono stays
+   ~1964-3011 (the SVG-icon class, which the IMG-data: fix never touched),
+   pix stays ~1-3 (FB/IG were preserved via the raster-data NULL path,
+   not via pixels), late 0-1. The residue is a DIFFERENT door.
+
+2. THE RESIDUE ROOT (confirmed numerically against the live gray()):
+   gray(c) = (spread<=32) OR (lum<=0.25) OR (lum>=0.75).
+   - #FF0000 (YouTube red): spread 255>32 BUT lum 0.213<=0.25 -> gray
+     TRUE -> mono -> RIDES F -> #FF9393 PINK. THE BUG.
+   - #1877F2 (FB blue): lum 0.422 -> gray FALSE -> preserved (fixed).
+   - #833AB4 (IG purple): lum 0.323 -> gray FALSE -> preserved (fixed).
+   - #FFFF00 (yellow): lum 0.928>=0.75 -> gray TRUE (a latent twin bug).
+   The luminance-extreme shortcut misclassifies VIVID SATURATED colors
+   whose luminance happens to be <=0.25 (red) or >=0.75 (yellow) as mono
+   ink. The YouTube favicon rides via the SVG mono path — inline svg
+   gray(fill) / gray(cs.color), OR the data:image/svg blanket `return
+   true` — NOT the raster-data path beta49 fixed. The color-specific
+   symptom (red wrong, blue/purple right) is the gray() signature.
+
+3. THE FIX LAW (beta50, ONE bug — colorful SVG-class content riding):
+   (a) gray()'s extreme-lum shortcut must EXCLUDE vividly saturated
+       colors: guard it with a saturation bound (e.g. spread<=64) so
+       near-black ink (TDS navy #040D33 spread 47 lum 0.054), near-white
+       knockout (spread 0) and dark ink (#202124 spread 4) STILL ride,
+       but vivid red/yellow (spread 255) PRESERVE. zai tunes the bound
+       and proves the navy regression with the probe.
+   (b) the data:image/svg blanket mono claim: a colorful svg-data: brand
+       logo must be paint-read / pixel-sampled (clean same-origin), not
+       blanket-claimed mono. Mono svg-data: glyphs still ride.
+   (c) AUTOPSY DIAG (diag-as-truth): name the YouTube ride path (tag,
+       src-scheme, the monoOf branch that returned true, the fill/color
+       hex) + decompose the mono census by path (svg-gray / svg-data /
+       named / pix) so the next log CONFIRMS the door — the brain infers
+       SVG-gray vs svg-data vs named-wrapper; the autopsy settles it.
+   REGRESSION GUARDS: beta32 navy hamburger rides; white knockout + dark
+   ink ride; mono svg glyphs ride; FB/IG stay fixed; cricinfo flags +
+   thumbs / TDS / github / fs / disk / seed FROZEN.
+
+4. INSTRUMENT: scripts/dark_logo_probe_beta50.py (node mock-DOM, the
+   beta49 pattern): RED on beta49 (a red svg rides), GREEN here (red svg
+   inline + data: preserve; navy stroke svg rides; white knockout rides;
+   mono svg glyph rides). check_dark_js node-checks the edited gray /
+   monoOf. Gate test_v1470 = rung #111 + the frozen beta41-49 set.
+
+5. VERSION: v1.4.37-beta50 / versionCode 197; dual-publish SOURCE then
+   RELEASES, prerelease=true BOTH, /latest keeps v1.4.36 (150); cert
+   bcd57eb4…8ae4 (LEGACY password pointer); full ladder + Robolectric
+   97/0/3; release.sh exit 0.
+
+6. THE VERSION-STAMP DEFECT (the owner's question — CONFIRMED REAL):
+   Diag.java has ZERO BuildConfig/VERSION_NAME/versionCode references;
+   the export/copy path is Diag.tail(this, 20000) with NO version header.
+   The ONLY app-version line in the whole log is TunnelBlock's one-shot
+   `tunnel on port=<p> v<BuildConfig.VERSION_NAME>` banner — the VALUE is
+   correct (the compiled version), but it fires ONCE at tunnel start and
+   scrolls out of the 20K export window (the pasted beta48/beta49 logs
+   carry NO tunnel-on line at all) and can go STALE across the 512K
+   rotate-keep-tail (a prior process's banner misattributing the current
+   log). So the exported .txt has no reliable version stamp. FIX (queued,
+   NOT beta50's one bug): stamp VERSION_NAME + versionCode + build-time
+   at the top of EVERY exported diag and at each session start, so the
+   evidence is always attributable to the exact build.
+
+7. HANDBACK QUALITY NOTE: the beta49 HANDBACK sections 3b/3c/3d carry
+   garbled verbatim code (duplicated/misaligned fragments — 3b re-shows
+   monoOf, 3c/3d re-show the dur leg). The LIVE shipped code is CORRECT
+   (monoOf split / ridesFlip dur / rePass reset all verified this round).
+   zai must re-cut clean verbatim sections — the review channel must
+   carry readable code (the HANDBACK law).
+
+8. ROADMAP (one bug per beta): beta50 = the YouTube residue (this brief);
+   beta51 = inversion speed (was queued beta50); beta52 = element-picker
+   darkfix (was queued beta51); the version-stamp fix rides a diagnostics
+   round. Nothing dropped.
+
+## beta50 — 2026-12-18: THE YOUTUBE RED-SVG RESIDUE ROUND (vc197) — the
+gray() saturation bound + the svg-data paint-read + the mono autopsy
+
+(A zai/HANDS entry. The brain's brief rode MAINTAINER at 6539f36; the
+diagnosis was verified against the live tree BEFORE any edit — no
+correction needed, the first round since beta48 where the brain's
+numerics reproduced exactly: the live gray/spreadOf/lumOf give
+#FF0000 spread 255 lum 0.213 gray TRUE, #FFFF00 lum 0.928 TRUE, #1877F2
+0.422 / #833AB4 0.323 FALSE, #040D33 spread 47 lum 0.054 TRUE; F's
+spec matrices send #FF0000->#FF9393 PINK. The beta49 log's mono=1964-
+3011 with pix=1-3 named the SVG-icon residue exactly as the brief
+read it.)
+
+THE ROUND (one bug, two doors, one instrument): FIX 1 — gray()'s
+extreme-lum shortcut now requires a SATURATION bound (spread<=64):
+vivid red/yellow preserve, near-black ink rides (the beta32 navy
+#040D33 spread 47 — the probe proves the regression); gray()'s only
+callers are monoOf's SVG paint legs (grep-verified — the text floors
+use lumOf). FIX 2 — THE SVG-DATA PAINT-READ: the blanket
+data:image/svg mono claim is DEAD — the payload (already in the src
+string) is decoded (atob/decodeURIComponent) and read for the declared
+paints (fill=/stroke=/stop-color= attrs + the style form + the KC
+keyword map): a declared paint failing the FIXED gray() law = vivid =
+CONTENT preserves; all-mono (or none declared) = glyph rides; an
+unreadable payload returns NULL + the __boltDV marker and the defer
+gate queues it (the beta49 raster law carried to the svg-data class —
+mono svg-data glyphs never strand). FIX 3 — THE AUTOPSY DIAG: every
+monoOf true site carries its branch tag (sg/sd/px) into
+window.__boltMB — the census decomposes mono into mg/md/mp (+ mi the
+named-wrapper rides) and the dark icons line reads mg=/md=/mp=/mi=;
+the first 8 rides + the first 8 NEW-door preserves record into
+__boltAU/__boltAP and the new darkAutopsyJs reader + the BrowserActivity
+`dark autopsy <host> ride=... preserved=...` line NAME the exact door
+each favicon took (tag|scheme|branch|hex — privacy-safe) — the next
+log settles on sight whether the YouTube favicon was an inline-svg
+gray corpse or an svg-data blanket corpse, and any residue names its
+own address.
+
+RED->GREEN: scripts/dark_logo_probe_beta50.py (the node mock-DOM
+harness, 25 assertions incl. the LIVE gray() law unit — gray/spreadOf/
+lumOf spliced out of darkSmartJs and run on the seven named colors):
+RED on the pristine beta49 worktree (the red svgs RODE at the walk;
+the decomposition + autopsy absent; gray(#FF0000)=true) / ALL GREEN
+here; the beta49 probe stayed GREEN throughout (the raster laws hold —
+FB/IG untouched). check_dark_js node-checks the new darkAutopsyJs
+(the standing beta48 law).
+
+GATES: test_v1470 = rung #111 (the saturation bound + the paint-read +
+the autopsy + the probe + the frozen beta41-49 set + the 197/
+1.4.37-beta50 pins) + repin_gates_1470 (140 files swept 196->
+197, the About INDEX slid one slot, beta50 at [0]). DATED re-points:
+v1423/1424/1425/1426/1449/1469 census+reader (+mg/md/mp/mi),
+v1424/v1467/v1469 the paint-read pin + the named-leg mi pin + the
+defer-gate __boltDV join; v1467/v1469 rides seg windows 1400->2000
+(the dur leg sits at 1344+). CHANGELOG section landed BEFORE the full
+ladder (the v1437f rung). Robolectric 97/0/3 — the baseline exact.
+
+PUBLISH: v1.4.37-beta50 / vc197, tag at 8bdfb27, chain f986a67 (P1)
+-> 8bdfb27 (P2) -> the handback commit; SOURCE id 487858206, RELEASES
+id 487858467, prerelease=true BOTH, APK 2,641,816 B md5
+484096eec38b066258989e79c0a8ea03, cert bcd57eb4...8ae4 (LEGACY
+password, keytool-verified first), download-back + anonymous verified
+on BOTH, /latest keeps v1.4.36 on BOTH, release.sh exit 0 end-to-end.
+
+ENV LESSONS (the round's corpses): (a) THE ASK_THE_OWNER SECRET-GATE
+save — after the recycle the setup script wrote the PLACEHOLDER into
+local.properties and R1 hunted it into the placeholder-educating files
+(6 hits, the push DIED) — after a recycle write the REAL password into
+local.properties BEFORE the first push (the gate law paid for itself
+on its own maintainer a third time); (b) the stale transforms again
+(rm + regen) + the fresh-cache jar legs need the compile pre-fetch with
+the JDK on PATH; (c) THE MULTI-LINE JAVA-STRING RE-PIN corpse — a pin
+text that spans Java string literals NEVER sits contiguous in raw
+source — re-cut re-points to single-line substrings (the v2 pass);
+(d) a write-artifact backslash landed in BrowserActivity and was
+caught by the compile pre-fetch — run the compile leg BEFORE the first
+push, not just before the release; (e) the beta49 HANDBACK garble
+class killed at the root — every verbatim section in THIS round's
+handback is EXTRACTED from the live file by anchor slicing
+(scripts/build_handback_beta50.py), hand-typed code sections retired.
+
+THE VERSION-STAMP DEFECT (the owner's question, confirmed by the brain
+and by zai on the live tree): Diag.java has zero version references;
+the only banner is TunnelBlock's one-shot tunnel-on line that scrolls
+out of the 20K export. QUEUED (one-bug law): stamp VERSION_NAME +
+versionCode + build-time at every diag export + session start — rides
+a diagnostics round.
+
+ROADMAP (carried, one bug per beta): beta51 = inversion speed
+(viewport-first classification, per-src ridesFlip verdict cache,
+time-sliced walk budget); beta52 = element-picker darkfix (tap-to-pick
+-> stable selector -> the EXISTING darkfix store via
+MediaHook.darkFixCss; no engine change); the version-stamp fix rides a
+diagnostics round. Nothing dropped.
+## BRAIN REVIEW — 2026-12-18 (post-beta50 field test): colors ACCEPT; the SVG-crispness trade-off named
+
+(A Qwen/BRAIN entry — docs-only. Read the LIVE beta50 MediaHook.java
+(295,809 B) + darkFallbackCss + the owner's 12-18 19:18-19:27 beta50
+field log + the beta50 HANDBACK. beta50 LIVE: vc197, SOURCE 487858206 /
+RELEASES 487858467, /latest v1.4.36 on BOTH — re-verified.)
+
+1. beta50 FIELD VERDICT — ACCEPT (colors). Owner: "icons all colour
+   accurate." The AUTOPSY proves the fix door: `dark autopsy
+   www.google.com ... preserved=... IMG|dsvg|pr|#EA4335 ...` — the
+   YouTube favicon is a data:image/svg whose red payload (#EA4335,
+   Google red) the paint-read (pr) vetoed -> preserved at face value;
+   the gray-veto (gv) preserves the inline blue links (#0B57D0). mono
+   decomposes mg=2742 md=0 mp=0 mi=0 (the google UI glyphs still invert
+   correctly via the inline-svg paint law). The beta50 law holds on
+   device — the residue is closed.
+
+2. THE NEW CONCERN (polish, minor): the YouTube logo looks
+   blurry/pixelated. ROOT (the darkFallbackCss architecture, verified):
+   preservation = the element KEEPS the type-selector counter F^-1
+   (contrast(0.9524) hue-rotate(-180deg) invert(1)); a mono glyph gets
+   .__boltIC{filter:none} and rides the html F. BEFORE beta50 the
+   YouTube SVG was mono -> .__boltIC -> filter:none -> rendered CRISP
+   inside the single html-filter raster (wrong color, sharp). beta50
+   correctly PRESERVED it -> it now carries its OWN per-element
+   counter-filter -> Chromium rasterizes the SVG into a filtered layer,
+   then the html filter rasterizes the page again = a DOUBLE resample of
+   a tiny vector icon -> softening. Photos hide it (already raster); a
+   crisp vector favicon shows it. A TRADE-OFF inherent to the
+   root-filter dark-mode architecture, NOT a classification bug.
+
+3. CAN IT BE FIXED? Honest: partially, maybe, not guaranteed.
+   Face-value-under-root-filter REQUIRES a per-element counter (a
+   subtree cannot be exempted from an ancestor filter otherwise), and
+   that forces rasterization. Candidate mitigations to A/B on device (a
+   polish EXPERIMENT, not a guaranteed win): (a) image-rendering:
+   -webkit-optimize-contrast on preserved media (high-quality resample);
+   (b) will-change:filter / translateZ(0) to promote a crisp composited
+   backing; (c) an SVG-specific higher-DPI rasterization hint. FIRST add
+   a diag capturing the preserved element's computed filter + rendered
+   CSS size vs the SVG intrinsic size + device DPR, to confirm the
+   rasterization-scale mechanism before any fix (diag-as-truth). Do NOT
+   regress the color fix or the frozen set for a minor crispness gain
+   (the product vision: polish matters, but never break what works).
+
+4. ROADMAP (one bug per beta): beta51 = inversion speed (queued,
+   unchanged); beta52 = element-picker darkfix (queued, unchanged);
+   beta53 = OPTIONAL SVG-crispness polish experiment (this concern, low
+   priority — owner: "not the end of the world"); the version-stamp fix
+   rides a diagnostics round. The owner decides if the blur jumps queue.
+
+5. VERSION-STAMP: the beta50 log now carries a clear `app start
+   v1.4.37-beta50 vc=197 ...` banner AND `tunnel on port=44957
+   v1.4.37-beta50` — the version is reliably present in this export, so
+   the earlier missing-stamp worry is mitigated in practice (the
+   permanent per-export header is still the queued diagnostics fix).
+## BRAIN REVIEW + beta51 BRIEF — 2026-12-18 (post-beta50 re-test): the SVG-as-raster root — intermittent purple + blur, ONE coherent fix
+
+(A Qwen/BRAIN entry — docs-only. Read the LIVE beta50 MediaHook.java
+pixMono + monoOf IMG ladder + darkFallbackCss + the owner's 12-18
+19:46-19:50 log. Owner: the YouTube logo is blurry AND intermittently
+purple again — fix BOTH as one solution, next beta.)
+
+1. THE UNIFIED ROOT (confirmed live): SVG media is treated as RASTER.
+   - COLOR INTERMITTENCY: monoOf's IMG ladder runs pixMono(el) BEFORE
+     the svg-data paint-read (`var pm=pixMono(el); if(pm!==null)return
+     pm;` then the data:image/svg branch). pixMono does NOT skip SVG —
+     it drawImage-rasterizes the SVG-data IMG to a 24x24 canvas, counts
+     saturated pixels (>=8% -> colorful, else MONO), and CACHES the
+     verdict per-src (__boltPixCache). When that raster sample reads
+     <8% saturated (transparent padding / currentColor / anti-aliasing
+     at 24px), it returns MONO, OVERRIDING the deterministic paint-read
+     -> the red YouTube SVG rides F -> PURPLE. The new log PROVES it:
+     the preserved list LOST the `IMG|dsvg|pr|#EA4335` entry (the 19:24
+     beta50 log had it); mp=231 pixel-mono verdicts fire on google; the
+     logo took the pixel path. When pixMono is null (undecoded/budget)
+     the paint-read preserves it (red, blurry) — hence the oscillation
+     purple<->red across walks/states.
+   - BLUR: a preserved SVG keeps the type-selector counter F^-1
+     (darkFallbackCss) -> Chromium rasterizes the vector into a filtered
+     layer, then html F rasterizes the page again = a DOUBLE resample of
+     a tiny vector icon -> softening. (Before beta50 it was mono ->
+     .__boltIC filter:none -> crisp but wrong color.)
+   - BOTH symptoms = ONE root: SVG handled as raster (pixel sampling +
+     filter rasterization) instead of vector (declared paint + crisp
+     render).
+
+2. THE FIX LAW (beta51, ONE coherent bug — VECTOR-FIRST SVG handling):
+   (a) DETERMINISTIC COLOR: pixMono must SKIP SVG sources
+       (data:image/svg) — return null, never sample/cache an SVG. The
+       svg-data paint-read (svgDataMono) + the inline gray() paint law
+       are the SVG authority (declared paint, vector-aware,
+       deterministic). The YouTube red SVG then ALWAYS preserves via
+       paint-read -> always RED, never purple. (Inline SVG already never
+       uses pixMono — the SVG branch; the hole is the SVG-data IMG.)
+   (b) CRISP PRESERVATION (measured experiment, same vector domain):
+       mitigate the preserved-SVG counter-filter blur — A/B
+       image-rendering:-webkit-optimize-contrast and/or will-change:
+       filter / translateZ(0) on preserved SVG media; FIRST add a diag
+       (rendered CSS size vs SVG intrinsic size vs device DPR + computed
+       filter) to confirm the raster-scale mechanism. HONEST: the
+       counter-filter is architectural (face-value under root F requires
+       a per-element counter); the crisp gain is NOT guaranteed —
+       measure, never regress the color fix.
+   REGRESSION GUARDS: mono svg-data glyphs still ride (svgDataMono
+   true); colorful svg preserves; FB/IG hold; navy hamburger + white
+   knockout + dark ink ride; cricinfo flags/thumbs/TDS/github/fs/disk/
+   seed FROZEN; the beta49/50 probes stay GREEN.
+
+3. INSTRUMENT: scripts/dark_svg_probe_beta51.py (node mock-DOM): RED on
+   beta50 (an SVG-data IMG with a flaky/mono pixel context rides via the
+   pixMono override), GREEN here (the paint-read always decides SVG;
+   pixMono skips SVG; the crisp diag present). check_dark_js node-checks
+   the edited pixMono/monoOf. Gate test_v1471 = rung #112 + the frozen
+   beta41-50 set.
+
+4. VERSION v1.4.37-beta51 / versionCode 198; dual-publish SOURCE then
+   RELEASES, prerelease=true BOTH, /latest keeps v1.4.36 (150); cert
+   bcd57eb4…8ae4 (LEGACY password pointer); full ladder + Robolectric
+   97/0/3; release.sh exit 0.
+
+5. ROADMAP (one bug per beta): beta51 = SVG vector-first (this brief,
+   the owner's combined ask); beta52 = inversion speed (was beta51);
+   beta53 = element-picker darkfix (was beta52); the version-stamp fix
+   rides a diagnostics round.
+
+6. NOTE: one coherent root (SVG-as-raster) satisfies the one-bug law
+   even though two symptoms — the owner explicitly asked to combine,
+   and they share the root.
+
+## beta51 — 2026-12-18: THE VECTOR-FIRST SVG ROUND (vc198) — the
+pixMono svg-data skip + the lenient decode + the crisp experiment
+
+(A zai/HANDS entry. The brain's brief rode MAINTAINER at 0eec253; the
+diagnosis was verified against the live tree BEFORE any edit and HELD
+on every point: the ladder order `var pm=pixMono(el);
+if(pm!==null)return pm;` above the svg-data paint-read, the no-skip
+sampler with its per-src cache, the counter F^-1 type selector under
+the root F, the pixLogo boundary. The owner's 12-18 19:46-19:50 log
+sealed it: the 19:49:02.704 sweep reads mp=231 pixel-mono verdicts on
+google while the preserved list lost IMG|dsvg|pr|#EA4335 — the
+favicon rode the PIXEL door; the honest nuance is recorded in the
+handback: the first 19:46:52 sweep reads mp=0 with no pr entry either,
+so its door is not directly evidenced.)
+
+THE ROUND (the owner's explicit ask — fix BOTH the intermittent purple
+AND the blur as ONE solution; one root: SVG handled as RASTER): FIX 1
+— THE VECTOR-FIRST LAW: pixMono returns null for data:image/svg BEFORE
+the cache read — an svg-data src is never sampled, never cached, never
+re-decided by pixels; svgDataMono + the inline gray() paint law are the
+SVG authority, deterministic across walks/states/toggles (the red
+YouTube SVG always preserves via paint-read -> always RED). pixLogo's
+remote-.svg wordmark band (the beta30/31 dailystar law) untouched.
+FIX 1b — THE LENIENT DECODE (the round's own completion, caught by the
+beta50 probe's case 8 BEFORE any push): retiring the pixel authority
+left the __boltDV unreadable class riding on the re-decide's pixel
+sample — the exact corpse this round killed; the paint-read now cleans
+the base64 before atob (url-safe pair, foreign chars, the %4===1 tail,
+padding) so it reads everything the BROWSER reads, and what still
+fails is undecodable for the browser too and preserves honestly. FIX 2
+— THE CRISP EXPERIMENT (the blur half, measured): the walk pins
+__boltCR on every PRESERVED svg medium (svgMedia: svg-data IMG + remote
+.svg IMG + inline SVG; riders and raster media stay out) + the crisp
+CSS (image-rendering:-webkit-optimize-contrast/crisp-edges +
+will-change:filter + translateZ(0) — RENDER HINTS ONLY, the color law
+cannot regress through it) + the cr census + the __boltCRE sample +
+the darkSvgCrispJs reader + the BrowserActivity `dark svgcrisp` line
+(tag|css-size|intrinsic-size|dpr|filter-class) — the counter-filter is
+architectural, the crisp gain is NOT guaranteed, and the next log +
+the owner's eye decide KEEP vs ROLLBACK.
+
+RED->GREEN: scripts/dark_svg_probe_beta51.py (the node mock-DOM
+harness, 32 assertions: the determinism pair, the lenient-decode pair,
+the pixLogo boundary, the frozen inline guards, the beta49 raster
+laws, the crisp arm, the reader unit, the census decomposition): RED
+on the pristine beta50 worktree (19 non-vacuous failures — the decoded
+red svg-data with the MONO raster context RODE; the cache held the svg
+src; the CR arm + the reader + the svgcrisp line absent; the lenient
+red payload rode through the pixel re-decide) / ALL GREEN here; the
+beta49 + beta50 probes stayed GREEN throughout (beta50 case 8 carries
+the dated re-point: the unreadable no-authority class preserves — the
+pixel re-decide path it pinned was this round's corpse).
+check_dark_js node-checks darkSvgCrispJs (the standing beta48 law).
+
+GATES: test_v1471 = rung #112 (the vector-first law + the lenient
+decode + the crisp experiment + the probe + the frozen beta41-50 set +
+the 198/1.4.37-beta51 pins) + repin_gates_1471 (142 files swept 197->
+198, the About INDEX slid one slot, beta51 at [0]). DATED re-points:
+v1423/1424/1425/1426/1449/1469/1470 census (+cr:0), v1470 arrays
+(+__boltCRE), v1424/1425/1426/1470 readback (+cr=), v1468's
+darkFallbackCss seg window 17600->21000 (the crisp-CSS insertion
+pushed the fullscreen rules past the old end — the beta50 seg-window
+class, caught by the ladder's own run: the release DIED at the beta48
+rung and the gate re-ran GREEN after the re-point). CHANGELOG section
+landed BEFORE the full ladder. Robolectric 97/0/3 — the baseline
+exact, re-run standalone after the release.
+
+PUBLISH: v1.4.37-beta51 / vc198, tag at dc37b6c, chain 98a97d9 (P1
+the code) -> b43d09f (P2 the infra) -> dc37b6c (P2b the v1468 window
+re-point) -> the handback commit; SOURCE id 488178636, RELEASES id
+488178833, prerelease=true BOTH, APK 2,642,780 B md5
+f211f2187cb2b59a952a8775c34a84d9, cert bcd57eb4...8ae4 (LEGACY
+password, keytool-verified first — the rotated file value stays STALE),
+download-back + anonymous verified on BOTH (byte-identical md5),
+/latest keeps v1.4.36 on BOTH (SOURCE 464296160 / RELEASES
+464296257), release.sh exit 0 end-to-end (all stages marked).
+
+ENV LESSONS (the round's corpses): (a) the \\/ write-artifact caught
+by the compile-before-push leg AGAIN (the lenient-decode line landed
+with a single backslash — javac rejected it; the beta50 class, the
+law held); (b) the seg-window corpse caught by the ladder's own run
+(the v1468 fix above); (c) the ASK_THE_OWNER corpse pre-empted — the
+REAL legacy password rode local.properties BEFORE the first push, the
+gate stayed CLEAN; (d) the stale transforms cleared proactively (no
+mid-build failure); (e) the count-precision note — the pushed P1/P2
+commit messages read 18/34, the measured truth is 19 failures / 32
+assertions (the correction rides HANDBACK section 7f). THE NEXT FIELD
+READ: google sweeps should read mp COLLAPSED (svg-data srcs can no
+longer answer through pixels), md carrying the mono svg-data glyphs,
+the `IMG|dsvg|pr|#EA4335` preserve STABLE across sweeps, the `dark
+svgcrisp` lines + cr=N naming the mechanism numbers for the crisp
+KEEP-vs-ROLLBACK call. ROADMAP (unchanged): beta52 = inversion speed;
+beta53 = element-picker darkfix; the version-stamp fix rides a
+diagnostics round.
+## BRAIN REVIEW + beta52 BRIEF — 2026-12-19 (post-beta51): the inline-SVG child-FILL gap — the color door beta50/51 missed; the diag was blind
+
+(A Qwen/BRAIN entry — docs-only. Read the LIVE beta51 MediaHook.java
+(305,306 B): childStrokeDark + monoOf's SVG branch + the autopsy mark.
+beta51 LIVE vc198, /latest v1.4.36 on BOTH — re-verified. Owner: blur NOT
+fixed (DROPPED), color STILL intermittently purple — fix the color.)
+
+1. beta51 VERDICT + AN HONEST CORRECTION: the pixMono SVG-skip LANDED
+   (the 12-19 log reads mp=0, was mp=231) — necessary but NOT sufficient.
+   The brain's beta51 root was INCOMPLETE: the pixMono override was A
+   door, not THE door. The favicon rides a DIFFERENT door this round.
+   Owned honestly (the critical-review culture cuts both ways).
+
+2. THE REMAINING ROOT (confirmed live): the inline-SVG child-FILL gap.
+   monoOf's SVG branch: root fill=none + stroke=none -> childStrokeDark
+   (el) -> reads child STROKES ONLY (c2.stroke), NEVER fills. The YouTube
+   favicon is an inline SVG whose red play-button is a child FILL
+   (stroke=none) -> childStrokeDark sees no strokes -> null -> falls to
+   gray(cs.color) = the INHERITED gray text color (#656773 class) ->
+   gray TRUE -> RIDES F -> PURPLE. beta50 fixed root-fill-red (the gray
+   bound); beta51 fixed IMG-data-svg pixels; NEITHER touched the
+   root-none + child-FILL-red case. The 12-19 log corroborates: NO
+   IMG|dsvg entries anywhere (the favicon is inline SVG this page state),
+   every ride svg|inline|sg, md=0 mp=0 mi=0 — the favicon is an sg ride
+   via the inherited-gray fallback. Google serves the favicon both ways
+   (IMG-data-svg in beta50's page state, inline SVG here) — which is why
+   fixing only the IMG path never fully closed it.
+
+3. THE DIAG WAS BLIND (why we kept guessing): (a) the autopsy ride
+   sample is capped at the FIRST 8 — google has 825 mono rides, all gray
+   UI glyphs ahead of the favicon, so its door never surfaces; (b) the
+   sg-fallback ride mark records hexOf(cs.color) = the inherited GRAY
+   hex, NOT the child's actual red fill — so even sampled, the favicon's
+   ride is indistinguishable from a real gray glyph. TWO blind spots.
+
+4. THE FIX LAW (beta52, ONE coherent bug — the inline-SVG child-fill gap):
+   (a) COLOR: extend the child paint read from STROKES-only to
+       FILLS+STROKES with the saturation bound — a VIVID child fill (red
+       #EA4335 spread>64) makes the SVG COLORFUL -> PRESERVE (veto the
+       ride); a dark mono child fill/stroke still rides (the beta32
+       hamburger guard). The root-none fallback must consult child FILLS
+       before gray(cs.color). (childStrokeDark -> childPaintDark.)
+   (b) DIAG (diag-as-truth prerequisite): the ride mark records the
+       ACTUAL vivid child paint hex; add a VIVID-RIDE sample/census (vr=)
+       capturing rides whose SVG contains a vivid child paint — the
+       corpse signature — so the favicon's door surfaces even under 825
+       gray rides. The next log CONFIRMS: vr collapses to 0, the favicon
+       preserves with its red hex.
+   (c) CRISP ROLLBACK (owner dropped blur): retire the failed __boltCR
+       arm — image-rendering / will-change:filter / translateZ(0) force
+       composited layers (memory/perf cost on the 3GB RMX2020, ~100 tabs)
+       with NO crisp gain (the owner's eye). Remove the CR pin + the CSS
+       rule + the cr census / svgcrisp reader (dead weight). Housekeeping
+       riding the color round.
+   REGRESSION GUARDS: beta32 navy hamburger (#040D33) rides; dark mono
+   child fill/stroke rides; white knockout + dark ink ride; vivid child
+   fill preserves; FB/IG hold; mono svg-data glyphs ride; cricinfo
+   flags/thumbs/TDS/github/fs/disk/seed FROZEN; beta49/50/51 probes GREEN
+   (the pixMono skip + the paint-read stay).
+
+5. INSTRUMENT: scripts/dark_svg_probe_beta52.py (node mock-DOM): RED on
+   beta51 (an inline SVG root-none + red child FILL rides via
+   gray(cs.color)), GREEN here (the child-fill read preserves it; the
+   vivid-ride diag names it; the crisp arm gone). check_dark_js node-
+   checks the edited monoOf/childPaintDark. Gate test_v1472 = rung #113
+   + the frozen beta41-51 set.
+
+6. VERSION v1.4.37-beta52 / versionCode 199; dual-publish SOURCE then
+   RELEASES, prerelease=true BOTH, /latest keeps v1.4.36 (150); cert
+   bcd57eb4…8ae4 (LEGACY password pointer); full ladder + Robolectric
+   97/0/3; release.sh exit 0.
+
+7. ROADMAP: beta52 = the color child-fill fix (this brief); beta53 =
+   inversion speed; beta54 = element-picker darkfix; the version-stamp
+   fix rides a diagnostics round. Blur DROPPED (owner).
+
+8. HONESTY: the brain owns the beta51 incomplete root + the blind
+   autopsy design. The fix is confirmed in code; the vivid-ride diag
+   will confirm on device before any claim of closure.
+
+## THE beta52 HANDBACK (2026-12-19 — THE INLINE-SVG CHILD-FILL ROUND: the
+favicon still purple after beta51; the blur DROPPED)
+
+THE OWNER'S FIELD (beta51 live, the 12-19 12:28-12:31 log attached): "I
+am on beta 51. As you can see neither the blurriness or the colour
+issue was fixed. I am dropping the blurriness issue. Fix the colour."
+The log's own signature: every ride svg|inline|sg (zero IMG|dsvg),
+md=0 mp=0 mi=0 — the pixel door CLOSED, a DIFFERENT door riding. THE
+VERDICT ON beta51 (the brain's own honest correction, accepted by the
+hands after live verification): the pixMono SVG-skip was necessary but
+NOT sufficient — the remaining root was monoOf's SVG branch itself:
+root fill=none + stroke=none -> childStrokeDark read child STROKES
+ONLY; the red play-button is a child FILL (no stroke) -> null ->
+gray(cs.color) = the INHERITED gray -> TRUE -> rode F -> PURPLE.
+
+THE ROUND (zai/hands, wip/v1437 chain b1d1f23 P1 + 965b550 P2, tag
+v1.4.37-beta52 at 965b550, released 2026-12-19):
+
+1. FIX 1 — THE CHILD-PAINT LAW: childStrokeDark -> childPaintDark —
+   the child read is FILLS+STROKES with the beta50 saturation bound
+   (a VIVID child paint, spread > 64 -> CONTENT -> PRESERVED through
+   the new cp door with the REAL vivid hex via window.__boltVC; a DARK
+   child paint still rides — the beta32 hamburger guard; a light set
+   preserves — the beta32 stroke-law semantics extended to fills; no
+   painted child -> null -> gray(cs.color)); the shape net widens
+   (ellipse + text); darkSvgEl rides the same read (the rescue parity:
+   dark child fills rescue, vivid children never rescue-invert).
+2. FIX 2 — THE VIVID-RIDE DIAG (the blind-autopsy fix): the sg ride
+   mark records the ACTUAL vivid child paint hex (never the inherited
+   gray) + the VIVID-RIDE watchdog (childVividHex, 16 painted children
+   — beyond the verdict's own 8 cap, the gap class) counts cnt.vr +
+   samples window.__boltVR + the darkAutopsyJs vividride segment — the
+   favicon's door surfaces even under 825 gray-glyph rides (the
+   first-8 cap was blind on beta51). The census/readback tail carries
+   vr= beside mg/md/mp/mi.
+3. FIX 3 — THE CRISP ROLLBACK (the owner DROPPED blur after the
+   beta51 A/B: no crisp gain by the eye, the forced composited layers
+   cost memory on the 3GB RMX2020 at ~100 tabs): the whole __boltCR
+   arm RETIRED across nine sites (the CSS rule, the CR class var,
+   svgMedia, the __boltCRm walk pin, the cr census, the __boltCRE
+   array, the darkSvgCrispJs reader, the BrowserActivity 'dark
+   svgcrisp' line, the check_dark_js entry), each with its dated
+   rollback note; the census cr -> vr across the standing gates.
+4. THE INSTRUMENT: scripts/dark_svg_probe_beta52.py (the node
+   mock-DOM harness with the child-shape mock + the watchdog gap case
+   + the reader unit): RED on the pristine beta51 worktree (21
+   non-vacuous failures — the favicon rode via gray(cs.color), the
+   diag absent, the crisp arm present) / GREEN here (26 behavioral +
+   13 static). The beta49+beta50+beta51 probes GREEN on this tree (the
+   beta51 crisp cases dated re-pointed to the rollback law — the
+   beta50 case-8 precedent). check_dark_js still node-checks the
+   edited monoOf/childPaintDark through darkSmartJs.
+5. GATES: test_v1472 = the ladder rung #113 (A the child-paint law;
+   B the vivid-ride diag; C the crisp rollback's nine absences; D the
+   probes; E the frozen beta41-51 set + the 199/1.4.37-beta52 pins);
+   repin_gates_1472 swept 144 files; the dated re-points: v1452
+   (childPaintDark name + selector + both call sites), v1423/1424/
+   1425/1426/1449/1469/1470 (census cr->vr + readback + v1470 arrays),
+   v1471 section B (the crisp pins -> the rollback law). Robolectric
+   97/0/3 re-verified standalone after the release.
+6. PUBLISHED: SOURCE id 488877376 + RELEASES id 488877487, prerelease
+   true BOTH, /latest stays v1.4.36 on BOTH (re-verified), main
+   UNMOVED (f60b4f0), APK 2,643,892 B md5 1ceb0954..., cert
+   bcd57eb4...8ae4 apksigner-verified BEFORE publish, the LEGACY
+   store password verified FIRST by keytool (the rotated file value
+   STALE — the brief was right), versionCode 199/1.4.37-beta52 read
+   back from INSIDE the APK, anonymous download-back verified BOTH.
+7. THE ROUND'S OWN CORPSES + LESSONS (the honest log): (a) the
+   BrowserActivity crisp rollback over-cut its region by two lines
+   (the inner catch + the postDelayed closer) — the COMPILE LEG caught
+   it BEFORE the push (the beta50 corpse class, standing law; the
+   Kotlin resolver failing on BrowserActivity members was the tell);
+   the region-slice lesson: cut on structural closers, count them;
+   (b) the sandbox recycle ate the toolchain AND the keystore password
+   file — the keytool FIRST law decided the password question in one
+   command (LEGACY the-pre-rotation-value (REDACTED — the literal rides the offline backup only) opens; the rotated value fails);
+   (c) mavenCentral 429s this environment at robolectric-fetch time —
+   the jar re-fetched from the aliyun mirror into /home/z/my-project/
+   robolectric-deps (the build.gradle's own persisted-cache law, the
+   v1.4.26 design paying off); (d) the single-branch clone lacks local
+   main — the release's main-push no-op sync needs `git fetch origin
+   main:main` first (main never moves at a beta).
+8. THE DISAGREEMENTS WITH THE BRIEF (on the record, HANDBACK §6): none
+   material — two extensions in the brief's spirit recorded: the cp
+   door code (the acceptance demanded the red hex in the autopsy; a
+   distinct door is richer diagnostics) and the watchdog's 16-shape
+   scan (the verdict's own 8-cap is the gap the census exists to
+   name). The light-child-fill preserve (vs beta51's inherited-gray
+   ride) is a behavior change on an unguarded class, argued from the
+   beta32 stroke law's own semantics — flagged for the field eye.
+9. THE ACCEPTANCE (the next field log): the YouTube circle RED and
+   STABLE; `dark autopsy ... preserved=svg|inline|cp|#EA4335` present;
+   `dark icons ... vr=0` (any vr>0 names the exact vivid ride the
+   verdict missed — a named corpse, not a silent one); the frozen set
+   unchanged; Save-diagnostics untouched. If purple recurs with vr=0
+   and no cp entry, the door is NEW — the autopsy's ride list + the
+   vividride segment name it on sight.
+10. ROADMAP: beta53 = inversion speed; beta54 = element-picker
+    darkfix; the version-stamp fix rides a diagnostics round. Blur
+    DROPPED (owner) — the crisp arm stays retired.
+
+
+## beta53 BRIEF — 2026-12-19 (the brain's, carried by the HANDS round
+prompt — the brain's tool budget ran out before the MAINTAINER push;
+quoted from the prompt)
+
+(A Qwen/BRAIN brief, carried in the zai round prompt. STATE: beta52
+(vc199) live on BOTH; /latest v1.4.36 (150). NOTE: this brief is not
+in MAINTAINER.md from the brain — the hands appended it at landing.)
+
+1. ONE COHERENT BUG (beta53): the YouTube favicon STILL rides (purple).
+   The beta52 vivid-ride watchdog NAMED it: the 12-19 14:18 log reads
+   vr=1 and vividride=svg|inline|sg|#D93025 (Google red, vivid). ROOT:
+   childPaintDark's verdict loop caps at seen<8 painted children; the
+   red play-button is the 9th+ painted child (mono circle/rect shapes
+   first), so the loop never reaches it -> dark=true -> rides via sg.
+   The watchdog childVividHex scans seen<16 and finds it. The beta52
+   handback §6/§8 + probe case 6a predicted exactly this 8-cap gap.
+
+2. FIX: widen childPaintDark's verdict scan from seen<8 to seen<32 (>=
+   the watchdog's 16; margin for deeper icons). The vivid veto already
+   wins after the loop (if(viv)return false; if(dark)return true;), so
+   widening the cap is sufficient — the vivid 9th child is now seen ->
+   preserve via cp. Optionally align childVividHex to the same bound.
+   Perf: bounded 32 getComputedStyle reads, only on root-none SVGs —
+   negligible.
+
+3. REGRESSION GUARDS (frozen beta41-52): navy hamburger #040D33 (within
+   the first 8) still rides; dark mono child fill/stroke rides; white
+   knockout + dark ink ride; vivid child fill preserves; FB/IG hold;
+   mono svg-data glyphs ride; pixMono SVG-skip + paint-read + gray
+   bound stay; cricinfo flags/thumbs, TDS, github, fs pair, disk
+   layer, seed reasons, vp tail untouched; beta49/50/51/52 probes
+   GREEN.
+
+4. INSTRUMENT: scripts/dark_svg_probe_beta53.py (node mock-DOM): RED on
+   beta52 (the 8-dark + vivid-9th inline SVG rides, vr=1), GREEN here
+   (the widened verdict preserves it, vr=0, cp names #D93025).
+   check_dark_js node-checks edited childPaintDark. Gate test_v1473 =
+   rung #114 + frozen set. Robolectric 97/0/3.
+
+5. VERSION 1.4.37-beta53 / versionCode 200. CHANGELOG commit FIRST,
+   then release.sh full ladder exit 0. SIGN/publish laws verbatim
+   (LEGACY password; cert pin bcd57eb4…8ae4; DUAL publish SOURCE then
+   RELEASES, prerelease=true BOTH; /latest keeps 150).
+
+6. ACCEPTANCE (device): YouTube circle RED and STABLE across refresh/
+   SPA/toggle; dark icons vr=0; autopsy preserved=svg|inline|cp|
+   #D93025 (or #EA4335) present and stable; navy/mono glyphs/FB/IG/
+   frozen set unchanged; Save-diagnostics untouched.
+
+7. QUEUED — DO NOT TAKE: beta54 = inversion speed; beta55 = element-
+   picker; version-stamp fix rides a diagnostics round. Blur DROPPED
+   (owner).
+
+## THE beta53 HANDBACK (2026-12-19 — THE VERDICT-CAP WIDENING ROUND:
+the favicon still purple — the verdict stopped at eight painted
+children; vc200)
+
+The hands' narrative (HANDBACK.md at the repo root carries the full
+seven-section handback; the field-reconciliation table rides
+CHANGELOG.md):
+
+- THE CHAIN: P1 bc200a1 (the verdict scan seen<8 -> seen<32 + the
+  watchdog alignment 16 -> 32, each with its dated note + the beta53
+  probe + the dated re-points: test_v1472's watchdog pin + the beta52
+  probe's case-6 gap block -> the new law with the OTHER-door rider +
+  case-0c + the docstring note) -> P2 f1f3f40 (test_v1473 the rung
+  #114 + repin_gates_1473 (144 files, idempotence verified) + the
+  release.sh rung #114 + the version pins 200/1.4.37-beta53 + the
+  About entry at [0] + the CHANGELOG section) -> P2b cb5bd30 (the
+  v1390 band join). The tag v1.4.37-beta53 at cb5bd30.
+- THE DIAGNOSIS: verified live before the edit — the verdict loop
+  seen<8 (single-hit grep) + the watchdog seen<16; the owner's 12-19
+  14:18 log (vr=1 + vividride=svg|inline|sg|#D93025 + all rides
+  svg|inline|sg + mg=1981 md=0 mp=0 mi=0); NO correction to the brief.
+- THE FIX + THE OPTIONAL HALF TAKEN WITH EVIDENCE: the widening landed
+  verbatim; childVividHex ALIGNED to the same 32 bound (probe case 6e
+  is the argument: a vivid 17th painted child under a root-paint-door
+  ride was BLIND at the old 16-cap — the watchdog's coverage may never
+  fall below the verdict's). THE HONEST BOUND: a vivid child beyond the
+  32nd painted shape still rides (probe case 1e pins the class; real
+  favicons do not carry 32 painted shapes before the vivid part).
+- THE ROUND'S OWN CORPSE (the ladder's own catch, BEFORE any build/
+  tag/publish — the beta51 P2b precedent dc37b6c's class): test_v1390
+  pins the versionCode band as a REGEX and the 200s decade crossed for
+  the first time (no alternative matched 200; the beta43/beta33/beta23
+  comment chain joins the 200s at beta53). LESSON: the standing repin
+  sweep re-points LITERAL pins; a versionCode DECADE crossing needs the
+  one band join — check it every ten versionCodes.
+- THE PUBLISH: SOURCE id 488930914 + RELEASES id 488931034,
+  prerelease=true BOTH, APK 2,644,696 B md5 b1e485bad556438975c811bd
+  dbc49fa1, anonymous download-back verified on BOTH, /latest keeps
+  v1.4.36 on BOTH (re-verified), main UNMOVED (f60b4f0), cert
+  bcd57eb4…8ae4 apksigner-verified BEFORE publish, the LEGACY password
+  (keytool-verified FIRST), versionCode 200 read back from INSIDE the
+  published APK; the FULL 114-rung ladder green + Robolectric 97/0/3;
+  release.sh exit 0 end-to-end.
+- THE NEXT FIELD READ (the acceptance list): the YouTube circle RED and
+  STABLE; the autopsy preserved=svg|inline|cp|#D93025 (or #EA4335)
+  present and stable; dark icons vr=0 on the google sweeps (a nonzero
+  vr now names an OTHER-door corpse — a root-paint-door ride carrying a
+  vivid child); the vividride segment empty; the frozen set unchanged.
+- ROADMAP: beta54 = inversion speed; beta55 = element-picker; the
+  version-stamp fix rides a diagnostics round. Blur DROPPED (owner) —
+  the crisp arm stays retired.
+## BRAIN REVIEW + beta54 BRIEF — 2026-12-19 (post-beta53): the ROOT-PAINT door — the vivid-child veto must be UNIVERSAL (YouTube red + IMDb yellow)
+
+(A Qwen/BRAIN entry — docs-only. Read the LIVE beta53 MediaHook.java
+(311,128 B) monoOf SVG branch + the owner's 12-19 17:22 beta53 log + the
+beta53 HANDBACK + web research on the invert-filter logo problem. beta53
+LIVE vc200, /latest v1.4.36 on BOTH. Owner: YouTube STILL purple, IMDb
+yellow now off too — lock in, research, fix.)
+
+1. beta53 VERDICT: the cap-widening landed (childPaintDark + childVividHex
+   both seen<32) and preserved the IMG-data-svg YouTube representation
+   (the log's preserved list now carries IMG|dsvg|pr|#EA4335). BUT the
+   INLINE SVG still rides: vr=1, vividride=svg|inline|sg|#D93025. The
+   widening fixed the root-NONE child door; the favicon rides a DIFFERENT
+   door.
+
+2. THE CONFIRMED ROOT (live beta53 monoOf SVG branch, read this round):
+   the ROOT-PAINT legs decide to ride on gray(root fill/stroke) WITHOUT
+   consulting child paints:
+     if(f&&!s){var g1=gray(f); if(g1){mark(el,'sg',hexOf(f));} ... return g1;}
+     if(!f&&s){var g2=gray(s); if(g2){mark(el,'sg',hexOf(s));} ... return g2;}
+     both: if(g3a&&g3b){mark(el,'sg',hexOf(f));} ...
+   ONLY the root-NONE leg (!f&&!s) calls childPaintDark. The YouTube
+   inline SVG has a gray/dark ROOT fill (passes gray) + a vivid red CHILD
+   (#D93025 play-button) -> rides via the root-fill leg, childPaintDark
+   NEVER called. The watchdog childVividHex finds the vivid child -> vr=1,
+   vividride=sg|#D93025 (the mark hex is the watchdog's vivid override, not
+   the root gray). The beta53 handback's OWN probe case 6a predicted this
+   ("root-dark-fill svg with a vivid child RIDES — the root-paint door, the
+   verdict never consulted"). IMDb yellow = the SAME door (black root +
+   yellow child #F5C518, spread 221 vivid).
+
+3. THE FIX LAW (beta54, ONE coherent bug — the vivid-child veto made
+   UNIVERSAL): a vivid child paint ANYWHERE makes the SVG colorful ->
+   PRESERVE, regardless of root paint. Consult childVividHex at the TOP of
+   the SVG branch (or in each root-paint leg before it rides); if a vivid
+   child exists, markP(el,'cp',hexOf(vc)) and return false. The beta47
+   colorful-never-rides law applied at EVERY SVG door, not just root-none.
+   Research consensus: the invert+hue-rotate hack hue-shifts colorful
+   content (hue-rotate is a matrix approximation); colorful images/logos
+   must be EXCLUDED from inversion — for SVG that means ANY vivid paint
+   (root OR child) preserves.
+   REGRESSION GUARDS: no-vivid-child SVGs proceed unchanged — navy
+   hamburger (#040D33 root stroke), white knockout, dark ink (#202124),
+   mono gray glyphs all ride; FB/IG raster IMG unaffected; the root-none
+   child door (beta52/53) stays; cricinfo flags/thumbs/TDS/github/fs/disk/
+   seed FROZEN; beta49-53 probes GREEN.
+   PERF: childVividHex bounded 32 getComputedStyle reads; call it only when
+   a root-paint leg would ride (gray true) to avoid double-scanning
+   root-none SVGs (already scanned via childPaintDark). Small SVGs only.
+
+4. INSTRUMENT: scripts/dark_svg_probe_beta54.py (node mock-DOM): RED on
+   beta53 (a gray-root-fill inline SVG + vivid red child rides via the
+   root-paint door, vr=1), GREEN here (the universal vivid veto preserves
+   it, vr=0, cp names the vivid hex); the IMDb yellow-child case too.
+   check_dark_js node-checks the edited monoOf. Gate test_v1474 = rung
+   #115 + the frozen beta41-53 set.
+
+5. VERSION v1.4.37-beta54 / versionCode 201; dual-publish SOURCE then
+   RELEASES, prerelease=true BOTH, /latest keeps v1.4.36 (150); cert
+   bcd57eb4…8ae4 (LEGACY password pointer); full ladder + Robolectric
+   97/0/3; release.sh exit 0.
+
+6. ROADMAP: beta54 = the root-paint vivid veto (this brief, residue
+   priority); beta55 = inversion speed; beta56 = element-picker darkfix;
+   the version-stamp fix rides a diagnostics round. Blur DROPPED.
+
+7. ACCEPTANCE: YouTube RED + IMDb YELLOW stable across refresh/SPA/toggle;
+   vr=0; autopsy preserved=svg|inline|cp|#D93025 (YouTube) and
+   cp|#F5C518 (IMDb); the frozen set unchanged; Save-diagnostics untouched.
+
+8. HONESTY: beta52/53 fixed the root-none child door but missed the
+   root-paint door (the handback's case 6a named it as a known ride). The
+   universal vivid-child veto closes ALL SVG doors at once — the complete
+   colorful-never-rides law. This is the last door; the diag (vr) confirms.
+
+
+## beta54 — 2026-12-19: THE UNIVERSAL VIVID-CHILD VETO ROUND (vc201) — the root-paint legs never looked inside
+
+The hands' narrative (HANDBACK.md at the repo root carries the full
+seven-section handback; the field-reconciliation table rides
+CHANGELOG.md):
+
+- THE CHAIN: P1 5b8f4fc (the universal vivid-child veto: monoOf's
+  three root-paint legs consult childVividHex inside their ride
+  branches + THE RESCUE-DOOR VETO in darkSvgEl — the hands' addition
+  with the case-1e RED evidence + the beta54 probe + the dated
+  re-points: the beta52 + beta53 probes' case-6 other-door riders +
+  their darkSvgEl window statics + their docstring notes) -> P2 6fef507
+  (test_v1474 the rung #115 + repin_gates_1474 (145 files, idempotence
+  verified — the second run repins 0) + the release.sh rung #115 + the
+  version pins 201/1.4.37-beta54 + the About entry at [0] + the
+  CHANGELOG section) -> P2b 1cfc6aa (the ladder's own catch: four
+  standing gates' darkSvgEl window pins (v1452/v1471/v1472/v1473)
+  stopped seeing the cdk parity line under the new rescue note —
+  re-pointed to 2400 with dated notes, zero semantic change; the beta51
+  P2b precedent) -> P3 (this entry + HANDBACK.md).
+- THE DIAGNOSIS: verified live before the edit — the three root-paint
+  legs read live (only the root-none leg called childPaintDark; the
+  beta53 handback §5's own prediction: a nonzero vr names a
+  root-paint-door ride) + THE HANDS' ADDITION with evidence: darkSvgEl
+  (the rescue pass) carries the SAME hole on its root-paint half — the
+  beta54 probe case 1e measured the class RED on the pristine beta53
+  tree FIRST (the walk gv-preserved a saturated-dark root with a vivid
+  child; the rescue inverted it over the child, cnt.rescue=1) — without
+  the rescue veto the fix would have failed on device (the walk
+  preserve undone at the rescue sweep).
+- THE FIX: the vivid-child veto made UNIVERSAL — a vivid child paint
+  ANYWHERE preserves the SVG through the cp door with the REAL vivid
+  hex (#D93025 YouTube / #F5C518 IMDb); the no-vivid class rides
+  unchanged (navy hamburger, white knockout, dark ink); the rescue's
+  dark verdict consults the same veto (a vivid child NEVER
+  rescue-inverts; a no-vivid-child dark svg still rescues — the beta29
+  stroke-drawn icon's second chance unchanged). vr becomes the PURE
+  TRIPWIRE. THE HONEST BOUNDS named: (1) a vivid child beyond the 32nd
+  painted shape still rides (both scans cap at 32); (2) the svgTextDark
+  door (the beta29 text ride: no mark, no watchdog — no dark text in
+  the field classes, left frozen, the next round's brief decides).
+- THE RED->GREEN: dark_svg_probe_beta54 (the node mock-DOM harness,
+  the beta50-53 pattern): RED on the pristine beta53 worktree (the
+  honest 14-failure read: 8 behavioral + 6 static — the bug, the IMDb
+  pair, legs 2/3, THE RESCUE DOOR in isolation, the static law) /
+  GREEN here; the beta49+beta50+beta51+beta52+beta53 probes GREEN (the
+  beta52 + beta53 probes' case-6 riders dated re-pointed to the new
+  law). A PROSE MISCOUNT on the record: the P1/P2 prose said
+  13-failure — the true count is 14; the assertions were exact.
+- THE PUBLISH: SOURCE id 489078292 + RELEASES id 489078410,
+  prerelease=true BOTH, /latest keeps v1.4.36 (150) on BOTH
+  (re-verified live post-publish), main UNMOVED f60b4f0, APK 2,645,584
+  B md5 fff4d26a75ba1f24184c34a6defc487e, cert bcd57eb4...8ae4
+  apksigner-verified (the LEGACY store password, keytool-verified
+  first — the beta52/53 verdict unchanged), vc201/1.4.37-beta54 read
+  back from inside the APK (aapt2 badging), the tag v1.4.37-beta54 at
+  1cfc6aa, release.sh exit 0 end-to-end through one stage-stamp resume,
+  Robolectric 97/0/3 (CanvasPairTest's three Assume-skips, read from
+  the run's own result XMLs).
+- THE NEXT FIELD READ (the acceptance list): the YouTube circle RED +
+  the IMDb wordmark YELLOW, stable across refresh/SPA/toggle; `dark
+  autopsy ... preserved=svg|inline|cp|#D93025` / `cp|#F5C518`; `dark
+  icons ... vr=0` (the pure tripwire — a nonzero vr names a door the
+  veto missed; the svgTextDark door is the one known no-mark
+  exception); `vividride=` empty; cnt.rescue stays 0 for the favicon.
+- ENV LESSONS this round: the recycle ate the WHOLE bolt-browser tree —
+  the anti-recycle system held (restored from the remote + the final
+  bundles, bit-exact: the beta53 probe measured GREEN on the restored
+  tree before any edit); the JDK graft re-ran (~/jdk21 lives outside
+  the kept zone by design); the modules-2 cache had lost the
+  commonmark/zxing groups (the compile pre-fetch restored them — the
+  beta49 lesson); the cryptography python package re-installed (the
+  v1428 jar leg needs it); the workerMain corpse hit AGAIN (rm + regen,
+  the beta46 lesson); NEW: `export A=/path B=$A/...` expands B BEFORE A
+  lands — export JAVA_HOME in a SEPARATE statement before PATH uses
+  it, or javac never reaches PATH and nine jar/extraction gates fail
+  env-shaped; the release needs the local main ref fetched at the
+  stable lineage (the beta47 no-op-push law) and a CLEAN tree (P2b
+  committed and pushed first).
+- THE DEBT (named for a diagnostics round): MAINTAINER.md at 293KB —
+  the <60KB law is 5x over; the compression belongs to a docs round
+  (with the version-stamp fix), not a bugfix round whose diff should
+  stay one law.
+- ROADMAP: beta55 = inversion speed; beta56 = element-picker darkfix;
+  the version-stamp fix + the MAINTAINER compression ride a
+  diagnostics round. Blur DROPPED (the owner).
+## BRAIN REVIEW + beta55 BRIEF — 2026-12-19 (post-beta54): classification FIXED; the residual is the COUNTER-FILTER ROUND-TRIP COLOR LOSS (a rendering bug, not classification)
+
+(A Qwen/BRAIN entry — docs-only. Computed the F(F^-1) round-trip with
+8-bit clamping this round + read the live beta54 darkFallbackCss + the
+owner's 12-19 21:55 beta54 log. beta54 LIVE vc201, /latest v1.4.36. Owner:
+still off-color, "translucent," now Play Store icons too — Truecaller,
+Adobe.)
+
+1. beta54 VERDICT: the universal vivid-child veto LANDED. The 21:55 log
+   reads vr=0 and preserved=svg|inline|cp|#D93025 (YouTube) — the favicon
+   is PRESERVED, the purple F-ride is GONE. The 5-round classification
+   chase is OVER. The residual is a DIFFERENT bug.
+
+2. THE TRUE ROOT (computed proof): preserved colorful media renders
+   through F(F^-1(x)) — the media counter F^-1 under the root F. This
+   round-trip is LOSSY for saturated colors: the intermediate hue-rotate
+   pushes a channel out of [0,1] which the 8-bit element raster CLAMPS,
+   losing information F cannot restore. Computed (8-bit clamp each step):
+     YouTube   #D93025 -> #C04338  (dull/dark red = the "translucent" look)
+     IMDb      #F5C518 -> #E5B670  (yellow -> dull gold = "off")
+     Adobe     #FA0F00 -> #B74031 ; Truecaller #0087FF -> #0289EE
+     FB        #1877F2 -> #1B7AE1 ; mono ink #202124 -> #202024 (negligible)
+     white     #FFFFFF -> #FFFFFF  (exact)
+   Saturated brand colors dull/desaturate; mono/white are fine. Explains
+   YouTube + IMDb + the Play Store icons (all saturated preserved media)
+   AND why mono glyphs look fine. A RENDERING loss, NOT classification
+   (vr=0 proves the classification correct).
+
+3. WHY no counter fix works: the loss is the element raster clamping the
+   out-of-gamut F^-1 result. A single-matrix counter still clamps
+   (computed: the same #C04338). No linear CSS counter avoids it. The ONLY
+   lossless path is to render preserved colorful media WITHOUT the root
+   filter (no F, no counter — true face value).
+
+4. THE FIX LAW (beta55, ONE coherent bug — lossless colorful-media
+   rendering): exempt preserved COLORFUL media (cp/gv/pr/flg) from the
+   root invert so it renders at true face value. CSS cannot exempt a
+   descendant from an ancestor filter; the one mechanism that escapes
+   ancestor filters is the TOP LAYER (popover/dialog/:fullscreen).
+   Prototype: render preserved colorful media via an unfiltered top-layer
+   clone positioned over the original (sync scroll/resize), OR a native
+   unfiltered overlay. MEASURE the actual composited pixel color vs the
+   declared hex (diag-as-truth). Mono media + riders keep the current path
+   (frozen). HONEST: architectural, riskier than the classification fixes;
+   prototype + measure + the owner's eye before commit. Fallback if the
+   top-layer sync is too costly on the 3GB device: a per-site true-color
+   mode (disable force-invert where the site has its own dark theme, e.g.
+   Google) or accept the minor dulling.
+   REGRESSION GUARDS: mono glyphs/riders/FB/IG/flags/thumbs/TDS/github/fs/
+   disk/seed FROZEN; the classification (vr=0, cp) stays; beta49-54 probes
+   GREEN.
+
+5. INSTRUMENT: a render-fidelity probe + a device diag reading the
+   composited color of a preserved colorful element vs its declared hex
+   (the loss proof + the fix proof). Gate test_v1475 rung #116 + frozen
+   set.
+
+6. VERSION v1.4.37-beta55 / versionCode 202; dual-publish SOURCE then
+   RELEASES, prerelease=true BOTH, /latest keeps v1.4.36 (150); cert
+   bcd57eb4…8ae4 (LEGACY password pointer); full ladder + Robolectric
+   97/0/3; release.sh exit 0.
+
+7. ROADMAP: beta55 = lossless colorful-media rendering (this brief,
+   residue priority); beta56 = inversion speed; beta57 = element-picker;
+   version-stamp + MAINTAINER compression ride a diagnostics round.
+
+8. HONESTY: beta49-54 correctly fixed the classification (the purple
+   ride). The residual dulling is a DIFFERENT, fundamental bug (the
+   counter round-trip loss) the classification fixes could never address.
+   The computed proof + the Play Store extension confirm it. This is the
+   real root; the fix is rendering, not classification.
+## BRAIN REVIEW + beta56 BRIEF — 2026-12-20 (post-beta55): the VERDICT must match the CURRENT PAINT in BOTH directions (chess.com false-light + Play Store false-dark)
+
+(A Qwen/BRAIN entry — docs-only. Read the LIVE beta55 commit door + the
+beta48 darkIsNowJs light-veto + the owner's 12-20 08:17 beta55 log.
+beta55 LIVE vc202, /latest v1.4.36. Owner: google color FIXED (tcb>=1,
+tcf=0); NEW: chess.com inverts dark->bright; Play Store mobile stays
+white; TC icons lag scroll (queued beta57). Owner: fix chess+playstore
+next beta.)
+
+1. beta55 VERDICT: the true-color arm WORKS (the log: tcb=5 tcr=0 tca=0
+   tcf=0 tccap=0; preserved cp|#D93025; vr=0). The google color bug is
+   CLOSED. The TC icon scroll/lay-out lag is a beta55 regression —
+   QUEUED beta57 (separate subsystem: clone geometry sync).
+
+2. THE TWO NEW CORPSES = ONE COHERENT ROOT (the verdict system mis-reads
+   the current paint, in OPPOSITE directions):
+   (a) chess.com FALSE-LIGHT: darkIsNowJs's rendered-viewport light-veto
+       (`if(lw>=4&&lw>dw)return '0'`) counts the BRIGHT BOARD (light
+       squares / canvas — legitimate CONTENT) as page paint -> light
+       verdict -> force-apply -> the native-dark UI inverts to BRIGHT.
+       The board is a light content island on DARK grounds; the veto
+       over-reaches.
+   (b) Play Store FALSE-DARK: the commit door's cache short-circuit
+       (`if(cached!=null){ ...commit-pass (cache native-dark)...; return; }`
+       — "skips the probe eval entirely") APPLIES a cached native-dark
+       verdict (from the desktop-UA render) to the LIGHT mobile render
+       without re-probing -> strip -> WHITE. The log: commit-pass (cache
+       native-dark) then cache-heal vp=d0l8x0 (light) then late-flip
+       native-dark vp=d6l2x0 — the SPA/UA theme race oscillates; the
+       mobile site (light-only) gets stripped white by the poisoned cache.
+
+3. THE FIX LAW (beta56, ONE coherent bug — the current paint is
+   authoritative over BOTH the light-veto and the cached verdict):
+   (a) isDarkNowJs light-veto: when the viewport reads light-majority,
+       consult the PAGE GROUNDS (body opaque backgroundColor, else html);
+       if the grounds are DARK (lum<0.16) the light is a bounded content
+       island -> return '1' (native-dark). Light-ground pages keep the
+       veto. Add a grounds segment to the vp diag (g=dk|lt|tr).
+   (b) commit door: when cached native-dark, RE-PROBE isDarkNow; if it
+       reads light (0) force-apply + heal the verdict to light (a
+       `dark cache-override <host> (paint light) isDarkNow=0` line); if
+       dark (1) strip. The cache stays the seed-gate hint; the commit
+       PAINT decision re-probes.
+   REGRESSION GUARDS: cricinfo/TDS/anonymous-github (light grounds) keep
+   the light-veto -> force-dark; the youtube dark-container-over-white-
+   html case (viewport DARK) never reaches the light-veto -> unchanged;
+   github native-dark commit probe reads dark -> strip unchanged; FB/IG/
+   flags/thumbs/fs/disk/seed/vp FROZEN; beta49-55 probes GREEN; the TC arm
+   (color) untouched.
+
+4. INSTRUMENT: dark_verdict_probe_beta56.py (node mock-DOM): RED on
+   beta55 (a dark-grounds + light-board viewport reads '0' -> force; a
+   cached-native-dark + light-paint commit strips), GREEN here (grounds-
+   aware veto reads '1'; commit re-probe force-applies). check_dark_js on
+   edited darkIsNowJs. Gate test_v1476 rung #117 + frozen set.
+
+5. VERSION v1.4.37-beta56 / versionCode 203; dual-publish SOURCE then
+   RELEASES, prerelease=true BOTH, /latest keeps v1.4.36 (150); cert
+   bcd57eb4…8ae4 (LEGACY password pointer); full ladder + Robolectric
+   97/0/3; release.sh exit 0.
+
+6. ROADMAP: beta56 = verdict-margins (this brief, owner's explicit next);
+   beta57 = TC icon scroll/lay-out sync (the beta55 regression); beta58 =
+   inversion speed; beta59 = element-picker; version-stamp + MAINTAINER
+   compression ride a diagnostics round.
+
+7. ACCEPTANCE: chess.com stays DARK under Bolt dark (native-site, no
+   force-apply; vp g=dk); Play Store mobile renders DARK (cache-override
+   force-apply when the mobile paint is light, no white); google color
+   stays fixed (tcb>=1 tcf=0); frozen set unchanged.
+## BRAIN REVIEW + beta57 BRIEF — 2026-12-20 (post-beta56): the PRE-THEME RACE — decide force/strip AFTER a short settle, not at commit instant
+
+(A Qwen/BRAIN entry — docs-only. Read the LIVE beta56 darkIsNowJs + the
+owner's 12-20 09:49 beta56 log. beta56 LIVE vc203, /latest v1.4.36. Owner:
+play.google.com + chess.com still not reliably dark; chess.com inverts
+its default dark to BRIGHT.)
+
+1. WHY beta56 DIDN'T FIX IT (the log proof): chess.com + play.google.com
+   vp tails read g=lt (LIGHT grounds), NOT g=dk — so the beta56
+   grounds-aware veto (gd==='dk'->'1') NEVER fires for them. The
+   assumption "chess.com has dark html/body grounds" was WRONG: their
+   dark theme lives on a WRAPPER / loads via JS, so at commit instant
+   the html/body grounds AND the viewport paint are still LIGHT
+   (pre-theme). The probe reads light -> force-invert.
+
+2. THE BRIGHT CORPSE (chess.com): the site applies its dark theme via JS
+   AFTER the commit probe. beta56's IMMEDIATE cache-override (paint light
+   -> force-apply NOW) forces on the PRE-THEME light paint; when the
+   theme lands the page is dark UNDER Bolt's sheet = DOUBLE-INVERT =
+   BRIGHT. The log: force-hold isDarkNow=0 (pre-theme) -> late-flip
+   isDarkNow=1 (theme landed, strip) -> next commit cache-override
+   isDarkNow=0 (pre-theme again) -> force -> bright. The oscillation is
+   the commit re-probe racing the theme.
+
+3. THE FIX LAW (beta57, ONE coherent bug — settle before deciding): at
+   the commit door, do NOT force or strip on the instant paint. Schedule
+   a SHORT settle re-probe (~500ms) and decide THEN: paint dark -> strip
+   (native-dark); paint light -> force-apply. This gives a JS theme time
+   to apply (chess.com -> dark -> strip, never bright) without the 2.5s
+   white wait (Play Store mobile still light at 500ms -> force). Keep the
+   2.5s heal as backstop. Once settled native-dark, cache native-dark;
+   later commits may strip immediately but still run the settle re-probe
+   to catch a theme-off. The grounds-aware veto + capability family stay
+   as the settle re-probe's verdict function (unchanged).
+   REGRESSION GUARDS: cricinfo/TDS/anonymous-github (genuinely light, no
+   late theme) still light at 500ms -> force; github native-dark dark at
+   500ms -> strip; google color/TC arm untouched; beta49-56 probes GREEN.
+
+4. INSTRUMENT: dark_verdict_probe_beta57.py (node mock-DOM with a fake
+   clock): RED on beta56 (a pre-theme-light then dark-at-400ms site gets
+   force-applied at commit -> double-invert), GREEN here (settle re-probe
+   at 500ms reads dark -> strip; a still-light site forces). check_dark_js
+   on the edited door. Gate test_v1477 rung #118 + frozen set.
+
+5. VERSION v1.4.37-beta57 / versionCode 204; dual-publish; /latest keeps
+   v1.4.36 (150); cert bcd57eb4…8ae4 (LEGACY password pointer); full
+   ladder + Robolectric 97/0/3; release.sh exit 0.
+
+6. ROADMAP: beta57 = settle-before-decide (this brief); beta58 = TC icon
+   scroll/lay-out sync (+ the chess.com tccap=338 over-cap churn); beta59
+   = inversion speed; beta60 = element-picker; version-stamp +
+   MAINTAINER compression ride a diagnostics round.
+
+7. ACCEPTANCE: chess.com stays DARK (never bright; settle reads dark ->
+   strip); Play Store mobile dark within ~0.5s (settle reads light ->
+   force); no force/strip oscillation; google color fixed; frozen set
+   unchanged.
+
+## v1.4.37-beta57 (2026-12-20) — THE PRE-THEME-RACE ROUND: settle before deciding (the hands' entry)
+
+THE FIELD (the owner's 12-20 09:49 beta56 log, carried by the brain's
+beta57 brief, MAINTAINER 9015b0f): chess.com still inverts its default
+dark to BRIGHT and the Play Store still mis-applies dark — while google
+colour stays FIXED (tcb=16 tcf=0) and the beta56 grounds-veto reads
+its own g=lt segments. THE ROOT (the brain's read, CONFIRMED against
+the live tree + the log's own chain: 09:51:40.527 commit-pass (cache
+native-dark) -> .548 cache-override (paint light) -> .609
+vp=d0l8x0glt): THE PRE-THEME RACE — the site's dark theme lands via
+JS AFTER the commit probe; at the commit instant the grounds AND the
+paint are still LIGHT, so the grounds-veto never fires and the
+IMMEDIATE beta56 cache-override force-applied on the pre-theme light;
+the theme lands under the sheet -> DOUBLE-INVERT -> BRIGHT (chess.com)
+or oscillates (the Play Store). THE FIX (ONE edit, BrowserActivity's
+cached-native-dark commit branch): the door decides NOTHING on the
+instant paint — 'dark settle-armed <host> (500ms)' +
+ui.postDelayed(~500 ms) + the live-state guards at fire time (tabOf +
+customView + siteDarkNow re-read AT FIRE TIME), then darkIsNowJs
+decides: paint dark -> 'dark settle-strip <host> isDarkNow=1' + the
+verdict WRITTEN native-dark in BOTH stores + the 2.5 s heal backstop
+(kept); paint light -> 'dark settle-force <host> (paint light)
+isDarkNow=0' + force-apply + the light verdict healed in BOTH stores.
+The immediate cache-override Diag literal is RETIRED. MediaHook
+darkIsNowJs is BYTE-UNTOUCHED (the settle verdict function — the
+grounds-aware veto + capability family, the frozen beta56 set). The
+hands' readings on the record (HANDBACK §6): the "later commits may
+strip immediately" clause implemented as NO door-time strip at all (a
+cache-native-dark document is never seeded — nothing to strip at the
+door; every commit settles uniformly, catching theme-off); the scope
+kept to the cached-native-dark branch ONLY (the light-cached branch's
+immediate invert + its own late-flip/force-hold machinery unchanged).
+PROOF: scripts/dark_verdict_probe_beta57.py (node mock-DOM + FAKE
+CLOCK; the door POLICY detected from the live Java — immediate vs
+settle): RED on the pristine beta56 worktree (12 failures; the sim's
+force@0 -> DOUBLE-INVERT@400ms corpse shown) / GREEN here (the themed
+site strips at settle, never bright; the still-light site forces; the
+native-dark site strips; the seven frozen verdict cases unchanged);
+scripts/beta57_edits.py = the round's exact-anchor edit script (the
+anti-recycle evidence). GATES: test_v1477 = rung #118 (GREEN) + the
+dated re-points (test_v1476 section B + dark_verdict_probe_beta56 Part
+B follow the settle shape — window 9000->16000, the re-probe rides
+INSIDE the settle, the override leg renamed settle-force) +
+repin_gates_1477 (the standing sweep: 150 files 203/beta56 ->
+204/beta57, idempotence verified). THE RUN: compile leg GREEN before
+the first push (the catch: the settle lambda's Tab at shadowed the
+heal lambda's Tab at across the nested lambda scopes — renamed ta);
+Robolectric 97/0/3 (the android-all jar re-seeded through the Aliyun
+mirror — the exact 150,646,262 B i6 jar); release.sh exit 0 in ONE
+natural pass (no stage-stamp resumes); the full 118-rung ladder 0
+failures. PUBLISHED: SOURCE 489787689 + RELEASES 489787777,
+prerelease=true BOTH (re-verified authenticated), /latest v1.4.36 on
+BOTH re-verified, main UNMOVED f60b4f0, APK 2,646,728 B md5
+9a12c387c92d46b91b0efb0d00ef54c6, cert bcd57eb4...8ae4 (the LEGACY
+password opened the store — the rotated file value STALE the third
+round running), vc204/1.4.37-beta57 read back from INSIDE the APK
+(aapt); the tag v1.4.37-beta57 at e92bca1 — THE TAG PHASE RAN
+NATURALLY BEFORE THE RELEASE CREATION (the beta56 tag-at-main lesson
+CLOSED: no pre-stamped 'tag' stage; the tag pushed at the wip head,
+ls-remote verified after the publish). THE CHAIN: f22420f (CHANGELOG
+FIRST) + fb3e647 (P1 the fix) + f720b20 (P2 the infra) + e92bca1 (P2b
+the sweep tail) + the handback commit. ENV: the recycle ate the whole
+tree again (restored from the remote; the toolchain re-grafted; the
+keystore re-staged from upload/); the .gradle-home SURVIVED the
+recycle with STALE 8.9 transforms (the beta56 P1b corpse repeated —
+purged the whole caches/8.9, then a clean re-resolve). THE DEBT NAMED
+(the diagnostics round's own): MAINTAINER 317 KB (vs the 60 KB law) +
+the sweep-docstring version-chain mangle ("1.4.37-beta57-beta57-
+beta56-...") in prose-only labels (the assertions untouched — the
+ladder's 0 failures is the proof). NEXT FIELD READ: chess.com 'dark
+settle-armed www.chess.com (500ms)' -> ~0.5 s later 'dark
+settle-strip www.chess.com isDarkNow=1 vp=...gdk' (never bright; a
+settle-force + g=dk pair names a corpse the late-flip should catch);
+play.google.com 'dark settle-force (paint light) isDarkNow=0' within
+~0.5 s (no white, no oscillation); google tcb>=1 tcf=0 + tcpix
+got==decl unchanged. ROADMAP: beta58 = TC icon scroll/lay-out sync (+
+the chess.com tccap=338 over-cap churn); beta59 = inversion speed;
+beta60 = element-picker.

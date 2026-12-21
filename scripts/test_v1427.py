@@ -421,31 +421,46 @@ print()
 print("D — QR: THE ROBUST GALLERY LADDER + THE PREVIEW TRANSFORM")
 
 # ---- D1. the ladder + the transform (source pins) ----
-need("8_000_000L" in qr_raw and "QrCore.decodeRobust(px, bw, bh)" in qr_raw
-     and "int[] rungs = {Math.max(600, maxDim), 1200, 800}" in qr_raw,
-     "the gallery ladder: FULL resolution first (the 8 MP memory law) "
-     "through decodeRobust, then maxDim/1200/800 downscales")
+# v1.4.37-beta2 re-point (2026-12-01): THE GALLERY ORCHESTRATOR — the
+# ladder opens at the ~2.6 MP first pass (a screenshot rides its own
+# pixels) through QrCore.decodeGalleryFrame (the live plan's shape: the
+# half-res chroma probe + the evidence-timed leg order + the session
+# memory), falls down the downscale rungs, and keeps the TRUE full-res
+# pass as a LATER rung + the classic decodeRobust safety net (the
+# corpse fixtures still decode). The full-res-first order inverted is
+# the FIX (the 2 MB-chess.com-screenshot corpse: the cost rides
+# PIXELS, not JPEG bytes).
+need("2_600_000L" in qr_raw and "QrCore.decodeGalleryFrame(px, bw, bh)" in qr_raw
+     and "decodeRobustAtSample" in qr_raw,
+     "the gallery ladder: the ~2.6 MP first pass through "
+     "decodeGalleryFrame, the downscale rungs, the full-res LATER rung "
+     "+ the decodeRobust safety net (v1.4.37-beta2 re-point 2026-12-01)")
 need("public static String decodeMulti(int[] pixels, int width, int height)" in qc_raw
      and "public static String decodeRobust(int[] pixels, int width, int height)" in qc_raw,
      "QrCore: the ARGB multi-pass + the robust photo ladder exist")
 need("rotate90Luma" in qc_raw and "cropArgb" in qc_raw and "lumaOf" in qc_raw,
      "the pure helpers: lumaOf + rotate90Luma + cropArgb (probe-pinned below)")
-need("firstFrameSeen" in qsa_raw
-     and "onSurfaceTextureUpdated" in qsa_raw
-     and "applyPreviewTransform(tvPreview.getWidth(), tvPreview.getHeight())" in qsa_raw,
-     "the transform re-derives on the FIRST delivered frame")
+# v1.4.37 re-point (2026-12-01): THE PROVEN ENGINE — the scanner rides
+# androidx.camera (CameraX) now; the hand-rolled Camera2 transform stack
+# this gate pinned is RETIRED from the live path (the dated notes ride the
+# source: QrScanActivity + QrPreviewGeom). The pins below assert the
+# retirement + the CameraX wiring — same honesty, new reality.
+need("onSurfaceTextureUpdated" not in qsa_raw and "pvPreview" in qsa_raw,
+     "the first-delivered-frame re-derive is RETIRED — PreviewView\n     re-derives its own transform (the surface hand-off is the engine's;\n     v1.4.37 re-point 2026-12-01)")
+
 # v1.4.34 re-point (2026-11-27): THE LETTERBOX LAW — the assertion
 # inverted: the scaled content FITS WITHIN both axes (cover's
 # fills-both-axes inverted); the one-shot re-pin ladder is unchanged.
-need("fits = uw * s <= viewW + 1f && uh * s <= viewH + 1f" in qsa_raw
-     and "pinRetried = true" in qsa_raw
-     and "try { pinBuffer(); } catch (Throwable ignored) {}" in qsa_raw,
-     "the fits-within-axes assertion with the one-shot re-pin ladder")
-need('"qr preview view="' in qsa_raw and " theta=" in qsa_raw
-     and " scale=" in qsa_raw,
-     "the readable Diag line: view dims, buffer dims, theta, letterbox scale")
-need("root.addView(tvPreview, new FrameLayout.LayoutParams(-1, -1))" in qsa_raw,
-     "the TextureView stays full-screen (MATCH_PARENT both axes)")
+need("fits" not in qsa_raw and "pinRetried" not in qsa_raw,
+     "the fits assertion + the one-shot re-pin ladder are RETIRED (the\n     letterbox is FIT_CENTER by construction — nothing to assert, nothing\n     to re-pin; v1.4.37 re-point 2026-12-01)")
+
+need("engine=camerax" in qsa_raw,
+     "the open diag names the engine (qr open engine=camerax — the view/\n     buf/theta/scale fields retired with the hand transform; v1.4.37\n     re-point 2026-12-01)")
+
+need(("pvPreview" in qsa_raw
+        and "LayoutParams(-1, -1)" in qsa_raw),
+     "the preview view stays full-screen (MATCH_PARENT both axes —\n     PreviewView rides the same layout law; v1.4.37 re-point 2026-12-01)")
+
 
 # ---- D2. the zxing probe: a stylized QR in a large photo ----
 def find_jar(group, artifact, ver):
@@ -469,6 +484,10 @@ else:
     shutil.rmtree(WORK, ignore_errors=True)
     os.makedirs(WORK, exist_ok=True)
     shutil.copy(QC, os.path.join(WORK, "QrCore.java"))
+    # v1.4.37-beta4 re-point (2026-12-02): QrCore's live miss-plan
+    # references the PURE MissPlanBudget (P8) — it rides the compile.
+    shutil.copy(os.path.join(ROOT, "app/src/main/java/com/bolt/browser/util/MissPlanBudget.java"),
+                os.path.join(WORK, "MissPlanBudget.java"))  # MPQC
     probe_d = r'''
 import com.bolt.browser.util.QrCore;
 
@@ -541,6 +560,7 @@ public class ProbeQr1427 {
         f.write(probe_d)
     r = subprocess.run([JAVAC, "-cp", zxing, "-d", WORK,
                         os.path.join(WORK, "QrCore.java"),
+                        os.path.join(WORK, "MissPlanBudget.java"),
                         os.path.join(WORK, "ProbeQr1427.java")],
                        capture_output=True, text=True)
     if r.returncode != 0:
@@ -662,8 +682,17 @@ function gcs(e) {
     borderLeftWidth: '0px', borderRightWidth: '0px', borderTopColor: 'rgb(0, 0, 0)' };
   return Object.assign(base, e._cs || {});
 }
+// v1.4.37-beta49 re-point (2026-12-18): THE CANVAS MOCK (the
+// parity_probe_beta44 pattern) — the raster-data split samples decoded
+// data: images through pixMono; the fixture's raster data: icons carry
+// their pixel truth now (a MONO sample rides — the beta48 shortcut's
+// ride flows through the PIXELS, the beta47 precedent applied again).
+const mkCanvas = () => { const cv = { width: 0, height: 0, _lastEl: null,
+  getContext: (kind) => ({ drawImage: (elx) => { cv._lastEl = elx; },
+    getImageData: () => (cv._lastEl && cv._lastEl.__imgData) || { data: new Uint8ClampedArray(0) } }) };
+  return cv; };
 const document = { body: null, documentElement: el('html', 100, 100), head: el('head', 0, 0),
-  createElement: (t) => el(t, 0, 0), getElementById: () => null, querySelectorAll: () => [] };
+  createElement: (t) => t === 'canvas' ? mkCanvas() : el(t, 0, 0), getElementById: () => null, querySelectorAll: () => [] };
 let MutationObserver = function (cb) { this.observe = () => {}; this.disconnect = () => {}; };
 let window = { addEventListener: () => {}, removeEventListener: () => {} };
 global.setTimeout = (fn, ms) => { fn(); return 0; };
@@ -729,6 +758,7 @@ glyphSq.complete = true; glyphSq.naturalWidth = 88; glyphSq.naturalHeight = 80;
 // a data:URI square icon: the v1.4.24 mono law still rides it
 const dataIcon = link(col, el('img', 40, 40));
 dataIcon.src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAg';
+dataIcon.__imgData = { data: new Uint8ClampedArray([30,30,30,255, 60,60,60,255, 120,120,120,255, 30,30,30,255]) };  // v1.4.37-beta49: the mono pixel truth the ride reads
 dataIcon.complete = true; dataIcon.naturalWidth = 32; dataIcon.naturalHeight = 32;
 
 // ---------------- the portal-fixture regression carrier (v1.4.26's evidence, compact) ----------------
@@ -750,6 +780,7 @@ const hintSpan = link(card, el('span', 300, 16));
 hintSpan._cs = { color: 'rgb(255, 255, 255)' };
 const plainIcon = link(card, el('img', 0, 0));
 plainIcon.src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAU';
+plainIcon.__imgData = { data: new Uint8ClampedArray([30,30,30,255, 60,60,60,255, 120,120,120,255, 30,30,30,255]) };  // v1.4.37-beta49: the load-time sample the deferred leg reads
 
 const f = new Function('window', 'document', 'MutationObserver', 'getComputedStyle', js);
 f(window, document, MutationObserver, gcs);
@@ -779,8 +810,14 @@ t('the square remote img over 48 px with no icon-named ancestor is CONTENT',
 t('the same square remote img inside div.menu_icon RIDES (the ancestor ' +
   'icon signal beats the content law)',
   menuImg.classList.contains('__boltIC'));
-t('the 44x40 remote square (under the floor) still RIDES as a glyph',
-  glyphSq.classList.contains('__boltIC'));
+// v1.4.37-beta47 re-point (2026-12-18): the tainted-preserve law — this
+// remote square is UNSAMPLEABLE in this harness (no canvas), carries no
+// icon-named wrapper and no photoish marker: the beta46 tree rode it (the
+// v1.4.24 default-flip), the beta47 tree PRESERVES it at face value. The
+// LAW the probe guards (small square glyphs ride when their pixels or
+// their wrapper say glyph) is carried by the menuImg + dataIcon cases.
+t('the 44x40 remote square (under the floor) PRESERVES (the tainted-preserve law)',
+  !glyphSq.classList.contains('__boltIC'));
 t('the data:URI icon still rides (the v1.4.24 mono law untouched)',
   dataIcon.classList.contains('__boltIC'));
 
@@ -835,8 +872,8 @@ need(sweep == 0, "the standing sweep repinned every gate to 141/1.4.27 "
      f"({sweep} stragglers)")
 need(os.path.isfile(os.path.join(ROOT, "scripts/repin_gates_1427.py")),
      "the v1.4.27 sweep script is checked in (provenance)")
-need('versionName "1.4.36"' in open(BG, encoding="utf8").read()
-     and "versionCode 150" in open(BG, encoding="utf8").read(),
+need('versionName "1.4.37-beta57"' in open(BG, encoding="utf8").read()
+     and "versionCode 204" in open(BG, encoding="utf8").read(),
      "the build carries versionName 1.4.28 / versionCode 142")
 
 print()

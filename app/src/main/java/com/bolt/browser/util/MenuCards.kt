@@ -35,26 +35,56 @@ object MenuCards {
             @JvmField val onClick: Runnable)
 
     /**
-     * The horizontal card tier. Cards: ~80dp wide with a REAL 6dp gap
-     * between them (v1.3.40 de-congestion: cards used to touch edge to
-     * edge, which read as one crowded band), icon container + a 12sp
-     * single-line label (uniform — the field report's "keep all the
-     * shortcuts uniform" instinct, applied to menus), card background per
-     * skin, ripple, haptics. Long-press = the explainer popup.
+     * The horizontal card tier. v1.4.37-beta13 (P6) — THE TILE-LAW
+     * REWORK (the maintainer's ask: "the tiles inside the top left site
+     * settings are completely different. Make sizes, feel, colours,
+     * look same for the same type of item"): every card renders through
+     * THE ONE TILE RECIPE (Ui.zenTile — the same surface, glyph, label,
+     * press and hold-to-explain the quick settings matrix and the 3-dot
+     * grids paint) at the canonical Ui.tileSide, so a card in the site
+     * sheet reads as the same item as a quick settings tile.
+     *
+     * v1.4.37-beta14 (P3) — THE ONE-RHYTHM LAW (the visual-audit round:
+     * "use a common style, size, shape and shade for all"): the strip's
+     * gaps now ride the canonical grid gap too (Ui.gridGap — the same
+     * computed pitch the quick settings matrix spreads at), so a strip
+     * reads as the same geometry as a grid row.
+     *
+     * v1.4.37-beta16 (P2) — THE NO-CUTOFF STRIP LAW (the maintainer's
+     * field report: "the buttons in site settings get cut of screen
+     * now, adjust or keep a safeguard to avoid off screening icons"):
+     * the strip MEASURES its host's real content width first and the
+     * card side becomes the LARGEST square that fits (Ui.stripSide,
+     * capped at the canonical side, floored at 44dp); the leftover
+     * centers the row. A five-card strip on a 360dp field renders five
+     * 57dp cards INSIDE the width — the half-off last card is dead on
+     * every width; a strip that still cannot fit at the floor keeps
+     * scrolling (the deep home's five destinations fit everywhere now).
      */
     @JvmStatic
-    fun cardStrip(c: Context, cards: List<Card>): View {
+    @JvmOverloads
+    fun cardStrip(c: Context, cards: List<Card>, hostPadDp: Int = 18): View {
         val hs = HorizontalScrollView(c)
         hs.setHorizontalScrollBarEnabled(false)
         val strip = LinearLayout(c)
         strip.orientation = LinearLayout.HORIZONTAL
+        // THE NO-CUTOFF LAW: the largest square that fits the host's
+        // content width (default the sheet body's 18dp inset)
+        val side = Ui.stripSide(c, cards.size, hostPadDp, 4)
+        val gap = Math.min(Ui.gridGap(c), Fx.dp(c, 8))
         val pad = Fx.dp(c, 6)
-        strip.setPadding(pad, Fx.dp(c, 2), pad, Fx.dp(c, 2))
+        // the leftover after n cards + (n−1) gaps centers the row — a
+        // fitting strip never reads as a cut-off scroller
+        val need = cards.size * side + (cards.size - 1) * gap + pad * 2
+        val avail = c.resources.displayMetrics.widthPixels - Fx.dp(c, hostPadDp) * 2
+        val edge = Math.max(pad, (avail - need) / 2 + pad)
+        strip.setPadding(edge, Fx.dp(c, 2), edge, Fx.dp(c, 2))
         for (card in cards) {
-            val cv = cardView(c, card)
-            val lp = cv.layoutParams as? LinearLayout.LayoutParams ?: LinearLayout.LayoutParams(-2, -2)
-            lp.marginStart = Fx.dp(c, 3)
-            lp.marginEnd = Fx.dp(c, 3)
+            val cv = cardView(c, card, side)
+            val lp = cv.layoutParams as? LinearLayout.LayoutParams
+                    ?: LinearLayout.LayoutParams(-2, -2)
+            lp.marginStart = gap / 2
+            lp.marginEnd = gap / 2
             cv.layoutParams = lp
             strip.addView(cv)
         }
@@ -62,50 +92,23 @@ object MenuCards {
         return hs
     }
 
-    private fun cardView(c: Context, card: Card): View {
-        val v = LinearLayout(c)
-        v.orientation = LinearLayout.VERTICAL
-        v.gravity = Gravity.CENTER_HORIZONTAL
-        val padH = Fx.dp(c, 10)
-        val padV = Fx.dp(c, 12)
-        v.setPadding(padH, padV, padH, Fx.dp(c, 10))
-        v.setBackgroundResource(com.bolt.browser.R.drawable.bg_card)
-
-        val icon = ImageView(c)
-        icon.setImageResource(card.icon)
-        icon.layoutParams = android.widget.FrameLayout.LayoutParams(-1, -1)
-        Ui.iconify(icon, true)
-        val fl = android.widget.FrameLayout(c)
-        val side = Fx.dp(c, 40)
-        fl.layoutParams = LinearLayout.LayoutParams(side, side)
-        fl.addView(icon)
-        v.addView(fl)
-
-        val label = TextView(c)
-        label.text = card.label
-        label.setTextSize(12f)
-        label.typeface = Ui.medium()
-        label.setTextColor(Fx.txt(c))
-        label.maxLines = 1
-        label.ellipsize = android.text.TextUtils.TruncateAt.END
-        label.gravity = Gravity.CENTER
-        // v1.3.40: 64→76dp label width — the bump to 12sp labels made the
-        // old width clip; wider labels also chip away at the "cards cannot
-        // hold the full title" complaint.
-        val llp = LinearLayout.LayoutParams(Fx.dp(c, 76), -2)
-        llp.topMargin = Fx.dp(c, 7)
-        v.addView(label, llp)
-
-        v.setOnClickListener {
-            Ui.tap(it)
-            card.onClick.run()
-        }
-        explain(v, c, card.label, card.hint ?: card.label)
-        // press feedback
-        pressScale(v)
+    private fun cardView(c: Context, card: Card, side: Int): View {
+        // ONE recipe with every other tile in the app (the beta13
+        // tile-law round); the hold-to-explain rides zenTile's own hint
+        // (the BoltHintPopup — the calm explainer), the press rides the
+        // shared spring
+        val v = Ui.zenTile(c, card.icon, card.label, null, false,
+                card.hint ?: card.label, Runnable { card.onClick.run() })
+        // the caller's fitted side (the no-cutoff law — the canonical
+        // side the quick settings matrix and the 3-dot grids size by,
+        // shrunk only when the host width demands it)
+        v.layoutParams = LinearLayout.LayoutParams(side, side)
         return v
     }
 
+    /** v1.4.37-beta8 (P3): the press scales read Motion (base 110ms down /
+     *  160ms up — the longer, clearly-felt baseline); the Off tier skips
+     *  the scale animation entirely (the press lands as a plain tap). */
     private fun pressScale(v: View) {
         try {
             v.setOnTouchListener(object : View.OnTouchListener {
@@ -114,12 +117,16 @@ object MenuCards {
                     when (e.actionMasked) {
                         android.view.MotionEvent.ACTION_DOWN -> {
                             down = true
-                            x.animate().scaleX(0.93f).scaleY(0.93f).setDuration(90L).start()
+                            val m = Motion.ms(x.context, 110L)
+                            if (m <= 0L) return false
+                            x.animate().scaleX(0.93f).scaleY(0.93f).setDuration(m).start()
                         }
                         android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
                             if (down) {
                                 down = false
-                                x.animate().scaleX(1f).scaleY(1f).setDuration(130L).start()
+                                val m = Motion.ms(x.context, 160L)
+                                if (m <= 0L) { x.animate().cancel(); return false }
+                                x.animate().scaleX(1f).scaleY(1f).setDuration(m).start()
                             }
                         }
                     }
@@ -130,20 +137,142 @@ object MenuCards {
     }
 
     /**
-     * The explainer: long-press [v] → a small dialog carrying the button's
-     * title + what it does. Applied everywhere a control has no long-press
-     * of its own (toolbar buttons keep their quick actions).
+     * v1.4.37-beta6 (WIP 7 P2) — THE ZEN QUICK-TOGGLE GRID (the quick
+     * sheet's top row): a 4-column equal-width grid of calm quick toggles
+     * for the overflow sheet — Ad Shield / Reader / Desktop / Night — each
+     * a 14dp ELEVATED pill (ZenTokens.elevated + the 1px hairline) with a
+     * 0.95f press scale; long-press = the NON-MODAL toast hint (the old
+     * AlertDialog explainer retired — calm surfaces never spawn popups).
+     * [active] paints the calm accent glyph; inactive paints the dim one.
+     *
+     * v1.4.37-beta7 (P1) — THE FONTSCALE LAW (the field audit): the label
+     * is MATCH-WIDTH inside its weighted pill (never wrap-width — a wrap
+     * label at fontScale > 1.0 grows past the pill and collides with the
+     * neighbours), the pill carries a 62dp minimumHeight so a scaled
+     * label can never clip the icon above it, and every label sets
+     * includeFontPadding=false (the tall font-band padding was the other
+     * half of the vertical collision).
+     */
+    class Toggle(
+            @JvmField val icon: Int,
+            @JvmField val label: String,
+            @JvmField val hint: String,
+            @JvmField val active: Boolean,
+            @JvmField val onClick: Runnable)
+
+    @JvmStatic
+    fun zenToggleGrid(c: Context, toggles: List<Toggle>): View {
+        val grid = LinearLayout(c)
+        grid.orientation = LinearLayout.HORIZONTAL
+        val gap = Fx.dp(c, 6)
+        for (t in toggles) {
+            val pill = LinearLayout(c)
+            pill.orientation = LinearLayout.VERTICAL
+            pill.gravity = Gravity.CENTER_HORIZONTAL
+            pill.setPadding(Fx.dp(c, 4), Fx.dp(c, 10), Fx.dp(c, 4), Fx.dp(c, 9))
+            pill.minimumHeight = Fx.dp(c, 62)   // the fontScale law
+            pill.background = ZenTokens.pillBg(c)   // elevated + hairline (14dp corners)
+            (pill.background as? android.graphics.drawable.GradientDrawable)
+                    ?.setCornerRadius(Fx.dp(c, 14).toFloat())
+
+            val ic = ImageView(c)
+            ic.setImageResource(t.icon)
+            ic.setColorFilter(if (t.active) Fx.accent(c) else Fx.dim(c))
+            pill.addView(ic, LinearLayout.LayoutParams(
+                    Fx.dp(c, 22), Fx.dp(c, 22)))
+
+            val label = TextView(c)
+            label.text = t.label
+            label.setTextSize(11f)
+            label.typeface = Ui.medium()
+            label.includeFontPadding = false
+            label.setTextColor(if (t.active) Fx.accentText(c) else Fx.dim(c))
+            label.maxLines = 1
+            label.ellipsize = android.text.TextUtils.TruncateAt.END
+            label.gravity = Gravity.CENTER
+            // MATCH-WIDTH: the pill is the width law (a wrap label grows
+            // past its weighted column at fontScale 1.3 and overlaps the
+            // neighbouring pill — the ellipsize owns the tail instead)
+            val llp = LinearLayout.LayoutParams(-1, -2)
+            llp.topMargin = Fx.dp(c, 6)
+            pill.addView(label, llp)
+
+            pill.setOnClickListener {
+                Ui.tap(it)
+                t.onClick.run()
+            }
+            // the NON-MODAL hint (the calm law: a toast, never a popup)
+            pill.setOnLongClickListener {
+                Ui.tap(it)
+                Fx.toast(c, t.hint)
+                true
+            }
+            zenPressScale(pill)
+            val lp = LinearLayout.LayoutParams(0, -2, 1f)
+            lp.marginStart = gap / 2
+            lp.marginEnd = gap / 2
+            grid.addView(pill, lp)
+        }
+        return grid
+    }
+
+    /** THE SPRING PRESS (the spec §6, v1.4.37-beta7 P6 — the physics
+     *  upgrade of the wip7 zen press): 0.92f scale on ACTION_DOWN, a
+     *  spring-overshoot release back to 1.0f
+     *  (OvershootInterpolator 1.35f) — the snappy tactile feel on every
+     *  menu surface: toggle pills, card strips, the compact grid tiles.
+     *  v1.4.37-beta8 (P3): the Motion tier scales it (110ms down / 160ms
+     *  up base; the Off tier skips the scale entirely). */
+    @JvmStatic
+    fun press(v: View) {
+        try {
+            v.setOnTouchListener(object : View.OnTouchListener {
+                var down = false
+                override fun onTouch(x: View, e: android.view.MotionEvent): Boolean {
+                    when (e.actionMasked) {
+                        android.view.MotionEvent.ACTION_DOWN -> {
+                            down = true
+                            // v1.4.37-beta8 (P3): the Motion tier owns the
+                            // spring press (base 110ms down / 160ms up —
+                            // longer + perceivable; Off skips the scale)
+                            val mDown = Motion.ms(x.context, 110L)
+                            if (mDown <= 0L) return false
+                            x.animate().cancel()
+                            x.animate().scaleX(0.92f).scaleY(0.92f).setDuration(mDown).start()
+                        }
+                        android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
+                            if (down) {
+                                down = false
+                                val mUp = Motion.ms(x.context, 160L)
+                                if (mUp <= 0L) { x.animate().cancel(); return false }
+                                x.animate().cancel()
+                                x.animate().scaleX(1f).scaleY(1f).setDuration(mUp)
+                                        .setInterpolator(android.view.animation
+                                                .OvershootInterpolator(1.35f)).start()
+                            }
+                        }
+                    }
+                    return false
+                }
+            })
+        } catch (t: Throwable) { }
+    }
+
+    /** the zen press — internal alias (the wip7 name stays). */
+    private fun zenPressScale(v: View) = press(v)
+
+    /**
+     * The explainer: long-press [v] → a NON-MODAL TOAST carrying the
+     * button's title + what it does. v1.4.37-beta6 wip7: the old
+     * androidx AlertDialog popup retired (the calm law — explainers never
+     * spawn modal dialogs anymore; a quiet toast respects the page).
      */
     @JvmStatic
     fun explain(v: View, c: Context, title: String, text: String) {
         try {
             v.setOnLongClickListener {
                 Ui.tap(it)
-                androidx.appcompat.app.AlertDialog.Builder(c)
-                        .setTitle(title)
-                        .setMessage(text)
-                        .setPositiveButton(android.R.string.ok, null)
-                        .show()
+                Fx.toast(c, title + " — " + text)
                 true
             }
         } catch (t: Throwable) { }

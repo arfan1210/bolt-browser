@@ -164,11 +164,14 @@ need("if (PasswordVault.unreadable) {" in vact
      "D7 the reset banner shows even with an EMPTY index")
 
 print("E — AI-RESPONSE DISCOVERABILITY")
-need('card(R.drawable.ic_download, "Save AI response"' in act,
-     "E1 the menu card is named for its OUTCOME (was 'AI export')")
-need(re.search(r'"New tab".{0,4000}"Save AI response".{0,4000}"Scan QR"',
-               act, re.S) is not None,
-     "E2 the card still sits at the FRONT of the menu")
+# v1.4.37-beta6 (wip7) DATED RE-POINT (2026-12-09): the wip6 card
+# carousel retired (the Zen Quick Sheet); the v1.3.95 lesson (an outcome
+# NAME + easy reach) is carried by the Save & capture ROW. The card-shape
+# pins re-point to the row; E3 (the Save page sheet leg) is unchanged.
+need('"Save AI response"' in act,
+     "E1 the menu entry is named for its OUTCOME (was 'AI export') — the wip7 row form")
+need(re.search(r'"Save & capture".{0,3000}"Save AI response"', act, re.S) is not None,
+     "E2 the entry stays one scroll away, under its Save family (wip7 re-point: the card became a row)")
 need("opts.add(getString(R.string.save_ai_response));" in act
      and "} else if (w == 4) {" in act and "startAiExport();" in act,
      "E3 the picker rides INSIDE the Save page sheet (the 5th option)")
@@ -180,7 +183,14 @@ need('a.packageManager.getPackageInfo("com.android.printspooler", 0)' in psave,
      "F1 the print spooler is PROBED before promising the print screen")
 need('"print open failed: "' in psave and '"print spooler absent' in psave,
      "F2 the print failure is NAMED in diagnostics")
-need('"Text PDF"' in act and '"Image PDF"' in act
+# v1.4.37-beta8 DATED RE-POINT (2026-12-10, P6): the fallback choice moved
+# from the stock options popup to the ZEN choice sheet, and the rows now
+# carry their trade-offs ("Text PDF — real selectable text, reader
+# formatting" / "Image PDF — the page exactly as it looks") — the quoted
+# PREFIX matches both the old exact literals and the new fuller labels;
+# the CHOICE (text-vector vs image, never a silent raster downgrade) is
+# the law and it rides the sheet now
+need('"Text PDF' in act and '"Image PDF' in act
      and "Print screen unavailable" in act,
      "F3 the fallback is a CHOICE (text-vector vs image), never a silent "
      "raster downgrade")
@@ -275,8 +285,8 @@ else:
     print("  SKIP node not found — H probe skipped")
 
 print("V — version pin")
-need("versionCode 150" in gradle and 'versionName "1.4.36"' in gradle,  # v1.4.11 re-point (2026-11-18): 124/1.4.10 -> 125/1.4.11 (the stability four-pack)  # v1.4.12 re-point (2026-11-18): 125/1.4.11 -> 126/1.4.12 (the usability five-pack)  # v1.4.13 re-point (2026-11-18): 126/1.4.12 -> 127/1.4.13 (the performance five-pack)  # v1.4.14 re-point (2026-11-18): 127/1.4.13 -> 128/1.4.14 (the interaction six-pack)  # v1.4.15 re-point (2026-11-18): 128/1.4.14 -> 129/1.4.15 (the responsiveness four-pack)  # v1.4.16 re-point (2026-11-18): 129/1.4.15 -> 130/1.4.16 (the reliability nine-pack)  # v1.4.17 re-point (2026-11-18): 130/1.4.16 -> 131/1.4.17 (the polish seven-pack)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
-     "build.gradle pins 150 / 1.4.36")  # v1.4.11 re-point (2026-11-18): 124/1.4.10 -> 125/1.4.11 (the stability four-pack)  # v1.4.12 re-point (2026-11-18): 125/1.4.11 -> 126/1.4.12 (the usability five-pack)  # v1.4.13 re-point (2026-11-18): 126/1.4.12 -> 127/1.4.13 (the performance five-pack)  # v1.4.14 re-point (2026-11-18): 127/1.4.13 -> 128/1.4.14 (the interaction six-pack)  # v1.4.15 re-point (2026-11-18): 128/1.4.14 -> 129/1.4.15 (the responsiveness four-pack)  # v1.4.16 re-point (2026-11-18): 129/1.4.15 -> 130/1.4.16 (the reliability nine-pack)  # v1.4.17 re-point (2026-11-18): 130/1.4.16 -> 131/1.4.17 (the polish seven-pack)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
+need("versionCode 204" in gradle and 'versionName "1.4.37-beta57"' in gradle,  # v1.4.11 re-point (2026-11-18): 124/1.4.10 -> 125/1.4.11 (the stability four-pack)  # v1.4.12 re-point (2026-11-18): 125/1.4.11 -> 126/1.4.12 (the usability five-pack)  # v1.4.13 re-point (2026-11-18): 126/1.4.12 -> 127/1.4.13 (the performance five-pack)  # v1.4.14 re-point (2026-11-18): 127/1.4.13 -> 128/1.4.14 (the interaction six-pack)  # v1.4.15 re-point (2026-11-18): 128/1.4.14 -> 129/1.4.15 (the responsiveness four-pack)  # v1.4.16 re-point (2026-11-18): 129/1.4.15 -> 130/1.4.16 (the reliability nine-pack)  # v1.4.17 re-point (2026-11-18): 130/1.4.16 -> 131/1.4.17 (the polish seven-pack)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
+     "build.gradle pins 204 / 1.4.37-beta57-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25")  # v1.4.11 re-point (2026-11-18): 124/1.4.10 -> 125/1.4.11 (the stability four-pack)  # v1.4.12 re-point (2026-11-18): 125/1.4.11 -> 126/1.4.12 (the usability five-pack)  # v1.4.13 re-point (2026-11-18): 126/1.4.12 -> 127/1.4.13 (the performance five-pack)  # v1.4.14 re-point (2026-11-18): 127/1.4.13 -> 128/1.4.14 (the interaction six-pack)  # v1.4.15 re-point (2026-11-18): 128/1.4.14 -> 129/1.4.15 (the responsiveness four-pack)  # v1.4.16 re-point (2026-11-18): 129/1.4.15 -> 130/1.4.16 (the reliability nine-pack)  # v1.4.17 re-point (2026-11-18): 130/1.4.16 -> 131/1.4.17 (the polish seven-pack)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
 
 print()
 if fails:

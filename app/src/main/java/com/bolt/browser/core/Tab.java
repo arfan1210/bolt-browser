@@ -1,6 +1,8 @@
 package com.bolt.browser.core;
 
 import android.content.Context;
+import android.content.MutableContextWrapper;
+import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.os.Bundle;
 import android.view.View;
@@ -18,6 +20,8 @@ import com.bolt.browser.util.WebAuthnHelper;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
+
+import java.io.File;
 
 /** One browser tab: WebView wrapper + meta. */
 public class Tab {
@@ -68,6 +72,32 @@ public class Tab {
      *  via the TabManager constructor's swap. */
     public String dlUrl;
     public String dlFromUrl;
+    /** v1.4.37-beta2 (P9) — THE SPAWNED-CHILD LAW: this tab was spawned
+     *  DIRECTLY with a link or download (the external VIEW door, the
+     *  long-press "open in new tab" sheet, the popup new-tab child, a
+     *  download-spawned tab). spawnedWithUrl carries the url the tab was
+     *  born with; openerTid the tid of the tab that spawned it (0 =
+     *  none/opener unknown). ONLY such children ride the Back-closes-to-
+     * parent law (goBack: when the only remaining back entry is the
+     * child's own home/blank or the dead download entry, Back CLOSES the
+     * child and activates the opener) — tabs the user created blank
+     * themselves keep today's semantics, per the maintainer's scope.
+     * Both persist in tabs.json (a process death must not orphan the
+     * relationship). */
+    public long openerTid = 0L;
+    public boolean spawnedWithUrl = false;
+    /** v1.4.37-beta34 (P6) — THE CONTAINER LAW (the field: "I would like
+     *  to be able to open different accounts in different tabs… account A
+     *  in one and B in other"): 0 = the default profile (the ordinary
+     *  cookie jar every tab shares); N > 0 = this tab lives in CONTAINER
+     *  N — its own WebView PROFILE with its own cookie jar, storage and
+     *  cache, so two tabs on the same site carry two INDEPENDENT logins.
+     *  Persisted ("pid") — the profile itself is persistent in the
+     *  WebView's data dir, so a container tab keeps its logins across
+     *  restarts. Only meaningful when the WebView supports MULTI_PROFILE
+     *  (Chromium 135+; a 0 on an unsupported build degrades to the
+     *  default jar honestly — buildWeb ignores it then). */
+    public int profileId = 0;
     /** v1.3.31 — epoch ms when the tab was created ("sort by newest opened").
      *  Persisted; sessions restored from old saves carry 0 and fall back to
      *  list-position order as the final tiebreaker. */
@@ -133,7 +163,11 @@ public class Tab {
      *  older WebView provider makes restoreState return null and the tab
      *  falls back to t.url exactly as before. Runtime-only in incognito
      *  (TabManager.save never persists incognito tabs). */
-    public String histBlob = null;
+    /** v1.4.37-beta21 (P4, serial audit) — volatile: the launch-staging
+     *  bolt-hist-fill thread writes this while the main thread may read
+     *  it (TabManager's restore); without the publish the fill could
+     *  stay invisible and a restored tab silently lost its back-history. */
+    public volatile String histBlob = null;
     /** v1.4.21 — the persistence cap for one tab's history blob. 128 KB
      *  of Base64 covers deep histories (dozens of entries ≈ a few KB
      *  compressed); beyond it the tab keeps today's behavior. */
@@ -315,6 +349,72 @@ public class Tab {
     public WebView buildWeb(Context c, WebViewClient vc, WebChromeClient cc,
                             Object jsBridge, boolean incognito) {
         if (web != null) return web;
+        // v1.4.37-beta35 (P4/P8) — THE SCHEME-TRUTH LAW (the field: "the
+        // dark text on dark background issue in light mode shows only when
+        // bolt is in dark mode (the browser itself, not the website)" +
+        // "there is a mismatch or clash between site dark/light mode and
+        // browser dark/light mode and they are not communicating
+        // effectively"). THE ROOT (the beta35-era corpse, RETIRED by the
+        // beta36 decouple): the browser skin's dark state used to drive
+        // webDark() — and
+        // v1.4.37-beta38 (P1) — THE COMMENT TRUTH (this comment block's own
+        // stale line said "webDark() == isDark() when no explicit toggle"
+        // and fed the beta38 brain's "resolvedSiteDark still follows the
+        // skin" read): webDark() is DECOUPLED since beta36 (unset reads
+        // LIGHT, never the skin) and resolvedSiteDark() reads the SAME
+        // decoupled expression the canvas pass reads (per-site override
+        // else webDark — Tab:451 and the resolver below are ONE truth).
+        // Verified live this round, no behavior change; the real corpse
+        // was the READBACK's stub poisoning (MediaHook lightAuditJs now
+        // reads through the __boltMM original). The beta35-era chain:
+        // the darkSchemeJs stub then told the site's JS that
+        // prefers-color-scheme: dark — but the RENDERER'S CSS @media half
+        // still read LIGHT (the context config never carried the night
+        // bit): a TORN page — JS-dark + CSS-light — the exact dark-text-on-
+        // dark-background residue on TDS. THE LAW: the WebView is BORN with
+        // the tab's RESOLVED site-dark state in its context configuration
+        // (uiMode NIGHT when dark-for-this-host), so the site's CSS @media,
+        // its JS matchMedia AND Bolt's engine all read ONE truth: a
+        // native-dark site darkens itself coherently (its own colors, the
+        // engine's probe honors it, no inversion, no residue); a
+        // site-light override stays fully light. The scheme is read at
+        // CONSTRUCTION (the config-change door is the only live re-read and
+        // it needs an OS event) — the resolution lands on every buildWeb
+        // (new tab, restore, container) and the darkSchemeJs stub stays as
+        // the SELF-ARMING FALLBACK: its own guard disarms it the moment the
+        // renderer truly reads dark (the stub only ever answers when the
+        // construction scheme could not be armed).
+        boolean schemeDark = resolvedSiteDark(c, url);
+        // v1.4.37-beta41 (P1) — THE ARM LINE (was beta40's "theme
+        // commit" echo: its renderer= was the same expression as dark=,
+        // so it could never disagree with the construction line — the
+        // leak's own detector was blind). The build-time decision keeps
+        // its record as "theme arm" (what THIS build armed, the born bit);
+        // the REAL renderer read at commit rides BrowserActivity's
+        // page-finish door as "theme commit host= dark= renderer= stub=" —
+        // the __boltMM probe, the same expression the lightresidue line
+        // reads — so a construction line (webview= door=construct scheme=
+        // renderer=) that DISAGREES with the commit line finally names the
+        // leak (a pooled spare or a base-swap flip between the decision
+        // and the landing).
+        try {
+            com.bolt.browser.util.Diag.log(c, "theme arm host="
+                    + com.bolt.browser.util.Fx.hostOf(url == null ? "" : url)
+                    + " dark=" + (schemeDark ? 1 : 0)
+                    + " renderer=" + (schemeDark ? 1 : 0));
+        } catch (Throwable ignored) {}
+        // v1.4.37-beta34 (P6) — THE CONTAINER BRANCH: a container tab's
+        // WebView is BORN into its own profile (its own cookie jar — the
+        // account-isolation ask). It can never ride the prewarm pool (the
+        // spare is a default-profile view); ProfileStore is feature-gated
+        // and an unsupported WebView (or a failed creation) degrades
+        // honestly to the default-jar path — the tab still browses.
+        // v1.4.37-beta35 (P4/P8): the container carries the scheme too.
+        WebView w = null;
+        if (profileId > 0 && !incognito && containerProfilesSupported(c)) {
+            w = createContainerWeb(c, profileId, schemeDark);
+        }
+        if (w == null) {
         // v1.4.13 — THE PRE-WARM TAKE: pull BoltApp's spare WebView when the
         // pool still holds one (its MutableContextWrapper swaps to THIS
         // caller's context inside take — see core/WebPool.java) and fall
@@ -322,7 +422,10 @@ public class Tab {
         // either instance identically: the settings block is idempotent and
         // the once-per-WebView guards (PasskeyCompat, FrameHooks, ShadowGate)
         // see a fresh view either way.
-        WebView w = com.bolt.browser.core.WebPool.take(c);
+        // v1.4.37-beta35 (P4/P8): the take carries the wanted SCHEME — a
+        // spare built with the other scheme is honestly declined (the plain
+        // construction below carries the night/day config itself).
+        w = com.bolt.browser.core.WebPool.take(c, schemeDark);
         if (w == null) {
             // v1.4.19 — THE CONSTRUCTION GUARD (the incognito crash loop's
             // hardening leg): this fallback was NOT try/catch-wrapped, so a
@@ -344,7 +447,7 @@ public class Tab {
                 return null;
             }
             try {
-                w = new com.bolt.browser.ui.BoltWeb(c);
+                w = newSchemeWeb(c, schemeDark);
             } catch (Throwable t) {
                 try {
                     com.bolt.browser.util.Diag.log(c, "web construct failed cls="
@@ -353,32 +456,83 @@ public class Tab {
                 return null;
             }
         }
+        }   // v1.4.37-beta34 (P6): the container branch's fallback close
         // opaque background: transparent WebView surfaces can flash the previous
         // tab's last frame when they are re-attached ("ghosting of previous tabs")
         // v1.3.33: skin-aware (Fx.webBg resolves from the skin pref directly —
         // this also runs in the service process where no activity theme exists)
+        // v1.4.37-beta34 (P7) — THE BUILD-TIME DARK CANVAS (the field: "the
+        // white rectangle issue is a bit here during the early loading stage
+        // scrolling"). THE CORPSE: this line painted the WebView LIGHT
+        // unconditionally at construction while the dark canvas pass
+        // (applyWebDark, the v1.4.17 law) only re-painted it later at the
+        // navigation doors — the window between them is EXACTLY the early
+        // load, and an unpainted surface mid-scroll (the renderer's
+        // uncommitted regions) painted WHITE RECTANGLES in dark mode until
+        // the pass caught up. THE LAW: the construction itself resolves the
+        // same site-dark truth applyWebDark reads — a WebView born under a
+        // dark-for-this-host navigation is born dark-canvas; a pooled spare
+        // with no URL yet keeps the theme's own webBg (the take path
+        // re-resolves on the first navigation as always).
+        // v1.4.37-beta42 — THE CANVAS RIDES THE PAGE, NOT THE SKIN: the
+        // light arm was [webBg] (the skin's own theme-aware value), so a
+        // LIGHT-resolved site under a DARK Bolt UI was born on the skin's
+        // DARK canvas — the field's "flash canvas=dark page=light" + the
+        // black rectangle mid-scroll. The light arm is now [webBgLight]
+        // (the skin's LIGHT value, theme-blind) — the pair this line and
+        // every canvas pass paint is the PAGE-RESOLVED pair, never the
+        // skin's own light/dark state.
         try {
-            w.setBackgroundColor(Fx.webBg(c));
+            boolean siteDark;
+            try {
+                Prefs p = Prefs.get(c);
+                siteDark = p.siteBool(Fx.hostOf(url == null ? "" : url),
+                        "dark", p.webDark());
+            } catch (Throwable t) {
+                siteDark = Prefs.get(c).webDark();
+            }
+            w.setBackgroundColor(siteDark ? Fx.webBgDark(c) : Fx.webBgLight(c));
         } catch (Throwable ignored) {}
         // v1.4.33 — THE BOTTOM-FLASH KILL (leg a): fast scrolling showed an
         // UNPAINTED canvas strip at the bottom — the WebView's overscroll
         // region rendering the background before the renderer paints it.
         // OVER_SCROLL_NEVER stops the glow/stretch from ever asking for
-        // pixels past the content, and setOffscreenPreRaster (API 26+,
-        // where supported) keeps one screenful pre-rastered off-viewport
-        // so a fast fling never outruns the raster. The pre-raster call
-        // rides REFLECTION: it is public API since 26, but stripped SDK
-        // platforms do not carry it at compile time (this one provably
-        // does not) — a reflective invoke is unrestricted for public APIs
-        // and every Throwable degrades to the default behavior. Never
-        // throws.
+        // pixels past the content.
+        // v1.4.37-beta19 (P2) — THE PRE-RASTER RETIRE (the field report:
+        // "sometimes the site stays blank after loading or switching from
+        // tabs until I scroll and the content appears"). THE CORPSE:
+        // setOffscreenPreRaster(true) (the leg's second half, added in
+        // v1.4.33) keeps a rasterized copy for offscreen rendering — and a
+        // RE-ATTACHED WebView (every tab switch; a load whose first paint
+        // lands offscreen) can sit on a STALE raster: the surface shows
+        // the blank/background copy and nothing repaints it until a scroll
+        // (or any geometry change) forces re-raster. That is exactly the
+        // "blank until I scroll" read. The bottom flash it fixed is fully
+        // owned by OVER_SCROLL_NEVER (leg a's surviving half — the strip
+        // it targeted was the overscroll region, not the pre-raster
+        // window). Pre-raster goes EXPLICITLY OFF (the platform default)
+        // — the dated re-point of the v1.4.33 gate leg carries this.
         try { w.setOverScrollMode(android.view.View.OVER_SCROLL_NEVER); }
         catch (Throwable ignored) {}
+        // v1.4.37-beta34 (P8) — THE AUTOFILL OPT-IN (the field: "the google
+        // password fill up still does nothing after selecting an account to
+        // auto fill" on the Android 10 device — the framework's commit into
+        // the WebView is the below-34 Google door's whole road). The WebView
+        // default (IMPORTANT_FOR_AUTOFILL_AUTO) reads as NO on several OEM
+        // builds (ColorOS-class) when the activity never opted in — the
+        // framework then never asks the WebView for its autofill structure
+        // and every selection commit dies in silence. The explicit YES (API
+        // 26+) is the platform's own recipe for hosts that WANT autofill —
+        // the system picker keeps its per-user control either way.
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 26)
+                w.setImportantForAutofill(android.view.View.IMPORTANT_FOR_AUTOFILL_YES);
+        } catch (Throwable ignored) {}
         try {
             if (android.os.Build.VERSION.SDK_INT >= 26) {
                 java.lang.reflect.Method m = android.webkit.WebView.class
                         .getMethod("setOffscreenPreRaster", boolean.class);
-                m.invoke(w, true);
+                m.invoke(w, false);
             }
         } catch (Throwable ignored) {}
         WebSettings s = w.getSettings();
@@ -464,6 +618,20 @@ public class Tab {
         // WebViews without the feature the onPageStarted fallback keeps
         // one guarded evaluate per document.
         com.bolt.browser.media.MediaHook.arm(w, com.bolt.browser.util.Prefs.get(c));
+        // v1.4.37-beta21 (P1) — THE JS NET-GUARD (the fifth document-start
+        // registration): wraps fetch/sendBeacon/WebSocket at document
+        // start so a blocked host REJECTS the bare fetch the probe sites
+        // (and fire-and-forget trackers) send — the one shape the
+        // shouldInterceptRequest network layer can never fail (an answer
+        // is a response; `await fetch()` resolves at headers). Same laws
+        // v1.4.37-beta23 (P1) — THE NET-GUARD RETIREMENT: the JS wrapper
+        // that patched window.fetch/sendBeacon/WebSocket here is GONE
+        // (the z.ai corpse: a hypersensitive SPA's anti-bot stack and
+        // session-refresh gate read the patched APIs as tampering —
+        // "unavailable"; and the probe score the wrapper produced was
+        // the bypass the maintainer called meaningless). The engine
+        // blocks at the NETWORK layer only; no web API is patched. The
+        // bridge stays (netAsk — the engine's own verdict channel).
         // v1.3.24: bolt's own on-device authenticator — the CEREMONY backend.
         // Exposed as window.BoltWebAuthn (probed by webauthn_compat.js, bound
         // ahead of the native engine). Available at document start in every
@@ -789,15 +957,29 @@ public class Tab {
         // MutationObserver keep photos positive).
         // Both setters are now always OFF so no WebView ever carries a
         // second darkener under ours.
-        if (android.os.Build.VERSION.SDK_INT >= 33) {
-            try {
-                w.getSettings().setAlgorithmicDarkeningAllowed(false);
-            } catch (Throwable ignored) {}
-        } else if (android.os.Build.VERSION.SDK_INT >= 29) {
-            try {
+        // v1.4.37-beta40 (P1) — THE WEBVIEW FEATURE GATE (the renderer-
+        // scheme leak's half (a)): the old ladder gated the androidx
+        // opt-out on Build.VERSION>=33 — a PLATFORM gate — so on the
+        // field's API-29 device it NEVER fired, and the else-branch's
+        // setForceDark(FORCE_DARK_OFF) is a no-op for this targetSdk-34
+        // app: NEITHER opt-out applied and the algorithmic darkener rode
+        // under the CSS engine. The honest gate is the WEBVIEW's own
+        // feature flag (androidx WebViewFeature.ALGORITHMIC_DARKENING —
+        // supported by the INSTALLED WebView, ALL device APIs; an API-29
+        // device with WebView 158/159 carries it); the plain setForceDark
+        // else-branch stays for WebViews old enough to only know it.
+        // v1.4.37-beta41 (P1) — one resolver, one truth: the gate question
+        // itself moved into algDarkeningSupported() (the same probe every
+        // webview= diag line names as algdark_supported= — the answer the
+        // log carries is the answer the gate armed).
+        try {
+            if (algDarkeningSupported()) {
+                androidx.webkit.WebSettingsCompat
+                        .setAlgorithmicDarkeningAllowed(w.getSettings(), false);
+            } else if (android.os.Build.VERSION.SDK_INT >= 29) {
                 w.getSettings().setForceDark(WebSettings.FORCE_DARK_OFF);
-            } catch (Throwable ignored) {}
-        }
+            }
+        } catch (Throwable ignored) {}
         // v1.4.17 — THE DARK CANVAS (the white-flash report's native leg).
         // The report's proposed cure — setForceDark(FORCE_DARK_ON) plus
         // setAlgorithmicDarkeningAllowed(true) — is the exact pair this
@@ -817,6 +999,13 @@ public class Tab {
         // (the v1.3.33 ghosting fix, unchanged). The blank canvas is the
         // ONLY thing this colors — once the page paints, its own colors
         // own the surface.
+        // v1.4.37-beta42 — the light arm above is RETIRED: theme-aware
+        // [webBg] handed a LIGHT-resolved site under a DARK skin the
+        // skin's dark canvas (the field corpse — this very pass
+        // "corrected" a light page back onto a dark canvas every time it
+        // ran). The light arm is [webBgLight] now: this re-assert paints
+        // the SAME page-resolved pair the construction paints, so a
+        // repaintCanvasNow compare can never disagree with itself.
         try {
             boolean siteDark;
             try {
@@ -827,7 +1016,7 @@ public class Tab {
             } catch (Throwable t) {
                 siteDark = Prefs.get(c).webDark();
             }
-            w.setBackgroundColor(siteDark ? Fx.webBgDark(c) : Fx.webBg(c));
+            w.setBackgroundColor(siteDark ? Fx.webBgDark(c) : Fx.webBgLight(c));
         } catch (Throwable ignored) {}
     }
 
@@ -836,6 +1025,310 @@ public class Tab {
             snap = Fx.screenshot(web);
         } else if (homeView != null) {
             snap = Fx.screenshot(homeView);
+        }
+    }
+
+    // ------------------------------------------------------------ v1.4.37-beta34 (P6)
+    // THE CONTAINER TABS (the per-tab account isolation). androidx.webkit
+    // 1.13+'s ProfileStore gives every named profile its OWN cookie jar,
+    // DOM storage and cache — exactly the Firefox-container shape: tab A
+    // logs into account A, tab B into account B, and the two never see
+    // each other. Feature-gated on WebView 135+ (MULTI_PROFILE); the
+    // user's 158-class build carries it.
+
+    /** true when this WebView build supports named profiles (MULTI_PROFILE,
+     *  Chromium 135+). Never throws; false everywhere else. */
+    public static boolean containerProfilesSupported(Context c) {
+        try {
+            return androidx.webkit.WebViewFeature.isFeatureSupported(
+                    androidx.webkit.WebViewFeature.MULTI_PROFILE);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** v1.4.37-beta35 (P4/P8) — THE SCHEME-TRUTH RESOLVER: the tab's
+     *  resolved site-dark state (the per-site override else the global
+     *  webDark — the SAME expression applyWebDark's canvas law reads, one
+     *  resolver, one truth). */
+    public static boolean resolvedSiteDark(Context c, String url) {
+        try {
+            Prefs p = Prefs.get(c);
+            return p.siteBool(Fx.hostOf(url == null ? "" : url),
+                    "dark", p.webDark());
+        } catch (Throwable t) {
+            try { return Prefs.get(c).webDark(); } catch (Throwable ignored) {}
+            return false;
+        }
+    }
+
+    /** v1.4.37-beta35 (P4/P8) — a context whose configuration carries the
+     *  resolved scheme's night bit (uiMode NIGHT_YES/NO); the WebView
+     *  reads it at construction and the RENDERER'S prefers-color-scheme
+     *  (both the CSS @media half and the JS matchMedia half) follows —
+     *  the site's own dark mode activates coherently, and the
+     *  darkSchemeJs stub's self-disarm guard turns it into a no-op.
+     *  v1.4.37-beta43 (P1) — THE THEME-FLAG LEG (the round's own root
+     *  correction): the beta42 field log proved the uiMode half of that
+     *  claim NEVER reached the renderer — every theme commit read
+     *  renderer=0, even for a NIGHT-BORN construct. The RENDERER'S
+     *  prefers-color-scheme follows the THEME'S android:isLightTheme
+     *  attribute (the Android docs' own law: unspecified => light), and
+     *  a createConfigurationContext context resolves the APP theme, so
+     *  the night bit rode a config nobody read. The context now ALSO
+     *  carries the matching scheme-flag overlay (Theme.Bolt.WebScheme.Dark
+     *  / .Light — parented on the manifest base so the WebView's dialogs
+     *  are unchanged): dark-flagged for a resolved-dark host (the site's
+     *  OWN dark CSS/JS activates and persists — no stub reliance, the
+     *  algorithmic darkener stays opted out), light-flagged for a
+     *  resolved-light host. The uiMode half stays (belt-and-braces + the
+     *  honest read-back the assert door reads). */
+    public static Context nightCfgContext(Context base, boolean night) {
+        try {
+            Configuration cfg = new Configuration(
+                    base.getResources().getConfiguration());
+            cfg.uiMode = (cfg.uiMode & ~Configuration.UI_MODE_NIGHT_MASK)
+                    | (night ? Configuration.UI_MODE_NIGHT_YES
+                             : Configuration.UI_MODE_NIGHT_NO);
+            Context c = base.createConfigurationContext(cfg);
+            try {
+                c.setTheme(night
+                        ? com.bolt.browser.R.style.Theme_Bolt_WebScheme_Dark
+                        : com.bolt.browser.R.style.Theme_Bolt_WebScheme_Light);
+            } catch (Throwable ignored) {}
+            return c;
+        } catch (Throwable t) {
+            return base;
+        }
+    }
+
+    /** v1.4.37-beta43 (P1) — THE SCHEME-ASSERT DOOR'S CORE (the renderer
+     *  TRACKS resolvedSiteDark live). A WebView's born scheme is read off
+     *  its wrapper base's uiMode night bit (the same read the beta41
+     *  popup-resolve door trusts); when it disagrees with the freshly
+     *  resolved scheme (a per-site toggle, a global flip, a day-born view
+     *  loading a dark host post-toggle), the base re-swaps to
+     *  nightCfgContext(real, resolved) — the beta40-proven live re-read:
+     *  on WebView 158/159 the base swap re-flips the renderer's config,
+     *  and the theme-flag leg carries the isLightTheme the renderer
+     *  actually reads. Returns true when a drift was corrected (the
+     *  caller drops the host's verdict-cache entries — verdicts measured
+     *  under the other scheme die with it). The diag line
+     *  "theme assert host= dark= src=" fires ONLY on a real correction —
+     *  the stable state stays silent (the theme commit line owns
+     *  stability). */
+    public static boolean assertScheme(Context real, WebView w,
+            boolean siteDark, String host, String src) {
+        try {
+            if (w == null) return false;
+            android.content.Context cur = w.getContext();
+            if (!(cur instanceof MutableContextWrapper)) return false;
+            android.content.Context base =
+                    ((MutableContextWrapper) cur).getBaseContext();
+            boolean curNight = (base.getResources().getConfiguration().uiMode
+                    & Configuration.UI_MODE_NIGHT_MASK)
+                    == Configuration.UI_MODE_NIGHT_YES;
+            if (curNight == siteDark) return false;
+            ((MutableContextWrapper) cur).setBaseContext(
+                    nightCfgContext(real, siteDark));
+            try {
+                com.bolt.browser.util.Diag.log(real, "theme assert host="
+                        + host + " dark=" + (siteDark ? 1 : 0)
+                        + (src == null || src.isEmpty() ? "" : " src=" + src)
+                        + " live=1");
+            } catch (Throwable ignored) {}
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** v1.4.37-beta41 (P1) — THE WEBVIEW-BUILD FEATURE PROBE (never
+     *  throws; false everywhere unsupported): true = the
+     *  ALGORITHMIC_DARKENING opt-out this WebView build can arm — the
+     *  applyWebDark gate's own question, named as algdark_supported= on
+     *  every webview= diag line (the brief's scheme-line ask). One
+     *  resolver, one truth: the log's answer IS the gate's answer. */
+    public static boolean algDarkeningSupported() {
+        try {
+            return androidx.webkit.WebViewFeature.isFeatureSupported(
+                    androidx.webkit.WebViewFeature.ALGORITHMIC_DARKENING);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** v1.4.37-beta35 (P4/P8) — construct a WebView BORN with the wanted
+     *  scheme while its LIVE context stays the caller's (the v1.4.13
+     *  CONTEXT LAW's own shape, generalized: the AwContents reads uiMode
+     *  at construction through the MutableContextWrapper whose base rides
+     *  the night configuration; the base then swaps to the REAL caller
+     *  context — a base swap fires no configuration event, so the scheme
+     *  stays — and every dialog/token/theme the WebView later needs reads
+     *  the honest caller).
+     *  v1.4.37-beta40 (P1) — THE RAW-SWAP REFUTED ON 158/159: the field
+     *  proved the base swap DOES re-flip the renderer config on WebView
+     *  158/159 (the "no config event" comment was false on those builds —
+     *  lightresidue sch=1 stub=0 on LIGHT-resolved sites: a NIGHT-skinned
+     *  caller swapped in raw, the renderer flipped night, and the sites'
+     *  OWN prefers-color-scheme:dark CSS painted dark-on-dark). THE LAW:
+     *  the base swaps to nightCfgContext(real, schemeDark) — a context
+     *  carrying the RESOLVED site scheme's night bit — so a 158/159
+     *  re-read lands on the same scheme the construction armed; the
+     *  dialogs still read the caller's own theme (nightCfgContext copies
+     *  the caller's configuration and flips ONLY the night bit). DIAG:
+     *  webview= door=construct scheme=night|day renderer= +
+     *  algdark_supported= (the beta41 scheme-line ask: the installed
+     *  build's own answer to the darkening-opt-out question, read off
+     *  the same probe the gate arms). */
+    public static WebView newSchemeWeb(Context c, boolean night) {
+        MutableContextWrapper wctx =
+                new MutableContextWrapper(nightCfgContext(c, night));
+        WebView w = new com.bolt.browser.ui.BoltWeb(wctx);
+        try { wctx.setBaseContext(nightCfgContext(c, night)); } catch (Throwable ignored) {}
+        try {
+            com.bolt.browser.util.Diag.log(c, "webview= door=construct scheme="
+                    + (night ? "night" : "day")
+                    + " renderer=" + (night ? 1 : 0)
+                    + " algdark_supported=" + (algDarkeningSupported() ? 1 : 0));
+        } catch (Throwable ignored) {}
+        return w;
+    }
+
+    /** v1.4.37-beta34 (P6) — create a WebView for container [n] and set its
+     *  named profile IMMEDIATELY after construction (the API law: setProfile
+     *  must be called before anything else touches the WebView — no
+     *  navigation, no evaluateJavascript, no getProfile; the method CREATES
+     *  the profile when it doesn't exist). The profile is persistent by name
+     *  in the WebView's data dir, so container logins survive restarts.
+     *  v1.4.37-beta35 (P4/P8): the container WebView is born with the
+     *  resolved scheme too (the night-config construction law) and over a
+     *  BoltWeb-grade wrapper (its live context swaps to the real caller
+     *  right after construction — the plain-WebView corpse of the beta34
+     *  container: a bare android.webkit.WebView built on the raw context
+     *  with no wrapper law at all).
+     *  v1.4.37-beta40 (P1): the base swap now rides the nightCfgContext
+     *  law too (the raw-swap re-flip refuted on WebView 158/159 — see
+     *  newSchemeWeb's own note) and the container's construction line
+     *  joins the webview= scheme-line shape with its renderer bit.
+     *  v1.4.37-beta40 (P6) — THE FILE-LEVEL COOKIE-DB CLONE (the HttpOnly
+     *  wall's leg 2, the brief's ordered ladder): BEFORE this WebView
+     *  constructs, the default profile's Cookies SQLite DB is copied into
+     *  the named profile's data dir — a FILE copy carries HttpOnly cookies
+     *  that no CookieManager API can clone (the inject fallback's wall).
+     *  First-time gate: only when the destination never had a Cookies DB
+     *  (a live Chromium's DB is never overwritten). The layouts are probed
+     *  (the named-profile dir layout is WebView-build-dependent — the
+     *  clone verdict names what it found); the OSCrypt key question
+     *  (whether the container profile decrypts the copied values) is the
+     *  DEVICE's to answer — the field log decides via this line + the
+     *  re-login behavior.
+     *  Returns null on ANY failure (the caller degrades to the default
+     *  jar — the tab still browses, it just shares cookies). */
+    public static WebView createContainerWeb(Context c, int n, boolean night) {
+        try {
+            String name = "bolt-container-" + n;
+            try {
+                int files = cloneDefaultCookieDb(c, name);
+                if (files > 0) {
+                    com.bolt.browser.util.Diag.log(c, "container clone=db files=" + files);
+                }
+            } catch (Throwable ignored) {}
+            MutableContextWrapper wctx =
+                    new MutableContextWrapper(nightCfgContext(c, night));
+            WebView w = new WebView(wctx);
+            androidx.webkit.WebViewCompat.setProfile(w, name);
+            try { wctx.setBaseContext(nightCfgContext(c, night)); } catch (Throwable ignored) {}
+            try {
+                com.bolt.browser.util.Diag.log(c, "webview= door=container name="
+                        + name + " scheme=" + (night ? "night" : "day")
+                        + " renderer=" + (night ? 1 : 0)
+                        + " algdark_supported=" + (algDarkeningSupported() ? 1 : 0));
+            } catch (Throwable ignored) {}
+            return w;
+        } catch (Throwable t) {
+            try {
+                com.bolt.browser.util.Diag.log(c, "web container create failed cls="
+                        + t.getClass().getSimpleName());
+            } catch (Throwable ignored) {}
+            return null;
+        }
+    }
+
+    /** v1.4.37-beta40 (P6) — THE FILE-LEVEL COOKIE-DB CLONE (the brief's
+     *  leg 2): copy the default profile's Cookies SQLite DB (+ its
+     *  journal/wal/shm siblings) into the named profile's data dir BEFORE
+     *  the container WebView constructs. A file copy carries HttpOnly
+     *  cookies that no CookieManager API can clone. THE GATES: (a) the
+     *  destination never had a Cookies DB (a live Chromium's DB is never
+     *  overwritten); (b) the source must exist (the default profile's own
+     *  Cookies). THE LAYOUTS are probed — the named-profile dir layout is
+     *  WebView-build-dependent, so both the Profiles/<name> shape and the
+     *  <name> shape get the copy (each gated on its own first-time rule;
+     *  whichever this build actually reads gets the DB, the other is
+     *  inert). THE HONEST LIMIT: whether the container profile's OSCrypt
+     *  decrypts the copied values is the DEVICE's question — the diag
+     *  line (container clone=db files=N) + the field's re-login behavior
+     *  decide it; a wrong-key copy is silently dropped by Chromium (never
+     *  a crash). Returns the file count copied (0 = nothing to clone). */
+    public static int cloneDefaultCookieDb(Context c, String profileName) {
+        try {
+            File dataRoot = c.getFilesDir().getParentFile();
+            if (dataRoot == null) return 0;
+            File wv = new File(dataRoot, "app_webview");
+            if (!wv.isDirectory()) return 0;
+            // the SOURCE: the default profile's Cookies (the single-profile
+            // layout app_webview/Cookies and the Default/ layout both ride)
+            File src = null;
+            for (File cand : new File[]{new File(wv, "Cookies"),
+                    new File(wv, "Default/Cookies")}) {
+                if (cand.isFile() && cand.length() > 0) { src = cand; break; }
+            }
+            if (src == null) return 0;
+            String[] tails = {"", "-journal", "-wal", "-shm"};
+            // the DESTINATIONS: the named-profile dir shapes this WebView
+            // build might use; each gated on its own first-time rule
+            java.util.ArrayList<File> dests = new java.util.ArrayList<>();
+            File profiles = new File(wv, "Profiles");
+            if (profiles.isDirectory()) dests.add(new File(profiles, profileName));
+            dests.add(new File(wv, profileName));   // the flat shape
+            int copied = 0;
+            for (File destRoot : dests) {
+                File dest = new File(destRoot, "Cookies");
+                if (dest.exists()) continue;         // never overwrite a live DB
+                if (!destRoot.exists()) {
+                    try { destRoot.mkdirs(); } catch (Throwable ignored) {}
+                }
+                if (!destRoot.isDirectory()) continue;
+                for (String t : tails) {
+                    File s = new File(src.getParent(), "Cookies" + t);
+                    if (!s.isFile()) continue;
+                    File d = new File(destRoot, "Cookies" + t);
+                    try {
+                        java.nio.file.Files.copy(s.toPath(), d.toPath(),
+                                java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                        copied++;
+                    } catch (Throwable ignored) {}
+                }
+                // the Default/ sub-layout the profile may also read
+                File dflt = new File(destRoot, "Default");
+                File dest2 = new File(dflt, "Cookies");
+                if (!dest2.exists() && dflt.isDirectory()) {
+                    for (String t : tails) {
+                        File s = new File(src.getParent(), "Cookies" + t);
+                        if (!s.isFile()) continue;
+                        try {
+                            java.nio.file.Files.copy(s.toPath(),
+                                    new File(dflt, "Cookies" + t).toPath(),
+                                    java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                            copied++;
+                        } catch (Throwable ignored) {}
+                    }
+                }
+            }
+            return copied;
+        } catch (Throwable t) {
+            return 0;
         }
     }
 
@@ -853,6 +1346,13 @@ public class Tab {
             // v1.3.31: sort keys ("sort by newest opened / last visited")
             if (createdAt > 0) o.put("ca", createdAt);
             if (lastVisitedAt > 0) o.put("lv", lastVisitedAt);
+            // v1.4.37-beta2 (P9) — the spawned-child relationship persists
+            if (openerTid > 0) o.put("op", openerTid);
+            if (spawnedWithUrl) o.put("sw", true);
+            // v1.4.37-beta34 (P6) — the container id persists (the profile
+            // itself is persistent in the WebView's data dir; the tab must
+            // re-find it after a process death)
+            if (profileId > 0) o.put("pid", profileId);
             // v1.3.88: the download-repair pair persists ONLY while the tab
             // is genuinely stranded (url == dlUrl) — a kill mid-download
             // then restores the real page (TabManager's constructor swap)

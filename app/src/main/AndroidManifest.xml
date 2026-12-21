@@ -62,7 +62,63 @@
             android:windowSoftInputMode="adjustResize"
             android:launchMode="singleTask"
             android:supportsPictureInPicture="true"
-            android:exported="true" />
+            android:exported="true">
+            <!-- v1.4.37-beta2 (P7, dated 2026-12-01) — THE CHOOSER LAW:
+                 exactly ONE exported VIEW-capable component — the MAIN
+                 face, always enabled, never icon-switched — carries the
+                 complete filter set. The corpse: every VIEW face was an
+                 icon ALIAS (exactly one enabled at a time by AppIconSwitch),
+                 so the "Open link with" resolver's answer depended on the
+                 runtime icon state and on OEM handling of alias-carried
+                 filters — links from other apps OFTEN missed Bolt while
+                 other browsers appeared (the RMX2020 read-back). The VIEW
+                 door ALWAYS opens the URL in a NEW tab of the main face
+                 (the maintainer decision), recorded as a spawned-with-URL
+                 child; diag "intent view face= tab=new host=". -->
+<intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.WEB_SEARCH" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <!-- v1.4.37-beta30 (P7b) — THE SAVED-PAGE DOOR (the field: html files
+                 opened from the file manager do not give Bolt as an option
+                 to open the html with): the VIEW face gains the file:// and
+                 content:// schemes for text/html (file managers map BOTH
+                 .html and .htm to that mime); the existing file/content
+                 door (BrowserActivity's saved-archive path: file:// loads
+                 directly, content:// stages into the cache dir) already
+                 knows how to open what arrives here. BROWSABLE is not
+                 needed for a file-manager hand-off; DEFAULT is. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="file" />
+                <data android:scheme="content" />
+                <data android:mimeType="text/html" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+            <!-- v1.4.13 — the filter's OWN label: the text-selection toolbar
+                 shows the RESOLVED filter's label, not the app name, so this
+                 is what turns a bare "Bolt" row into "Search in Bolt" (the
+                 documented PROCESS_TEXT shape: action + DEFAULT category +
+                 the text/plain MIME, without which the framework's
+                 setTypeAndNormalize("text/plain") query never resolves). -->
+            <intent-filter android:label="@string/search_in_bolt">
+                <action android:name="android.intent.action.PROCESS_TEXT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
 
         <!-- v1.3.83 — THE DEFAULT FACE, IMMORTAL. THE RESURRECTION ALIAS:
              the launcher contract moved OFF the real activity (whose
@@ -89,51 +145,15 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher"
             android:label="@string/app_name">
+            <!-- v1.4.37-beta2 (P7, dated 2026-12-01) — THE LAUNCHER-ONLY LAW:
+                 this alias carries LAUNCHER ONLY. The VIEW / WEB_SEARCH / SEND /
+                 PROCESS_TEXT filters moved to the MAIN face (.ui.BrowserActivity,
+                 always enabled) so the "Open link with" resolver no longer depends
+                 on which icon face happens to be enabled. The v1.3.83 immortal-default
+                 law is untouched: this alias stays the launcher contract. -->
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="http" />
-                <data android:scheme="https" />
-            </intent-filter>
-            <!-- v1.4.12 — THE SYSTEM SEARCH ENTRIES. Bolt was missing from
-                 the text-selection floating toolbar and the "Web search"
-                 surfaces because nothing declared the three system search
-                 actions. Every launcher alias carries them (exactly one
-                 face is enabled at a time, so the app answers regardless
-                 of which icon is active):
-                   - WEB_SEARCH: the system search dialog / quick search box
-                     (query rides SearchManager.QUERY)
-                   - SEND text/plain: the share sheet's "search with" path
-                     (query rides EXTRA_TEXT)
-                   - PROCESS_TEXT: the text-selection floating toolbar
-                     (query rides EXTRA_PROCESS_TEXT)
-                 All three land in BrowserActivity.handleIntent() and route
-                 through loadInTab() — URL-vs-query resolution, engine
-                 choice, tracker stripping, the works. -->
-            <intent-filter>
-                <action android:name="android.intent.action.WEB_SEARCH" />
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.SEND" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="text/plain" />
-            </intent-filter>
-            <!-- v1.4.13 — the filter's OWN label: the text-selection toolbar
-                 shows the RESOLVED filter's label, not the app name, so this
-                 is what turns a bare "Bolt" row into "Search in Bolt" (the
-                 documented PROCESS_TEXT shape: action + DEFAULT category +
-                 the text/plain MIME, without which the framework's
-                 setTypeAndNormalize("text/plain") query never resolves). -->
-            <intent-filter android:label="@string/search_in_bolt">
-                <action android:name="android.intent.action.PROCESS_TEXT" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="text/plain" />
             </intent-filter>
         </activity-alias>
 
@@ -155,51 +175,15 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_pika"
             android:label="@string/app_name">
+            <!-- v1.4.37-beta2 (P7, dated 2026-12-01) — THE LAUNCHER-ONLY LAW:
+                 this alias carries LAUNCHER ONLY. The VIEW / WEB_SEARCH / SEND /
+                 PROCESS_TEXT filters moved to the MAIN face (.ui.BrowserActivity,
+                 always enabled) so the "Open link with" resolver no longer depends
+                 on which icon face happens to be enabled. The v1.3.83 immortal-default
+                 law is untouched: this alias stays the launcher contract. -->
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="http" />
-                <data android:scheme="https" />
-            </intent-filter>
-            <!-- v1.4.12 — THE SYSTEM SEARCH ENTRIES. Bolt was missing from
-                 the text-selection floating toolbar and the "Web search"
-                 surfaces because nothing declared the three system search
-                 actions. Every launcher alias carries them (exactly one
-                 face is enabled at a time, so the app answers regardless
-                 of which icon is active):
-                   - WEB_SEARCH: the system search dialog / quick search box
-                     (query rides SearchManager.QUERY)
-                   - SEND text/plain: the share sheet's "search with" path
-                     (query rides EXTRA_TEXT)
-                   - PROCESS_TEXT: the text-selection floating toolbar
-                     (query rides EXTRA_PROCESS_TEXT)
-                 All three land in BrowserActivity.handleIntent() and route
-                 through loadInTab() — URL-vs-query resolution, engine
-                 choice, tracker stripping, the works. -->
-            <intent-filter>
-                <action android:name="android.intent.action.WEB_SEARCH" />
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.SEND" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="text/plain" />
-            </intent-filter>
-            <!-- v1.4.13 — the filter's OWN label: the text-selection toolbar
-                 shows the RESOLVED filter's label, not the app name, so this
-                 is what turns a bare "Bolt" row into "Search in Bolt" (the
-                 documented PROCESS_TEXT shape: action + DEFAULT category +
-                 the text/plain MIME, without which the framework's
-                 setTypeAndNormalize("text/plain") query never resolves). -->
-            <intent-filter android:label="@string/search_in_bolt">
-                <action android:name="android.intent.action.PROCESS_TEXT" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="text/plain" />
             </intent-filter>
         </activity-alias>
         <activity-alias
@@ -209,51 +193,15 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_wizard"
             android:label="@string/app_name">
+            <!-- v1.4.37-beta2 (P7, dated 2026-12-01) — THE LAUNCHER-ONLY LAW:
+                 this alias carries LAUNCHER ONLY. The VIEW / WEB_SEARCH / SEND /
+                 PROCESS_TEXT filters moved to the MAIN face (.ui.BrowserActivity,
+                 always enabled) so the "Open link with" resolver no longer depends
+                 on which icon face happens to be enabled. The v1.3.83 immortal-default
+                 law is untouched: this alias stays the launcher contract. -->
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="http" />
-                <data android:scheme="https" />
-            </intent-filter>
-            <!-- v1.4.12 — THE SYSTEM SEARCH ENTRIES. Bolt was missing from
-                 the text-selection floating toolbar and the "Web search"
-                 surfaces because nothing declared the three system search
-                 actions. Every launcher alias carries them (exactly one
-                 face is enabled at a time, so the app answers regardless
-                 of which icon is active):
-                   - WEB_SEARCH: the system search dialog / quick search box
-                     (query rides SearchManager.QUERY)
-                   - SEND text/plain: the share sheet's "search with" path
-                     (query rides EXTRA_TEXT)
-                   - PROCESS_TEXT: the text-selection floating toolbar
-                     (query rides EXTRA_PROCESS_TEXT)
-                 All three land in BrowserActivity.handleIntent() and route
-                 through loadInTab() — URL-vs-query resolution, engine
-                 choice, tracker stripping, the works. -->
-            <intent-filter>
-                <action android:name="android.intent.action.WEB_SEARCH" />
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.SEND" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="text/plain" />
-            </intent-filter>
-            <!-- v1.4.13 — the filter's OWN label: the text-selection toolbar
-                 shows the RESOLVED filter's label, not the app name, so this
-                 is what turns a bare "Bolt" row into "Search in Bolt" (the
-                 documented PROCESS_TEXT shape: action + DEFAULT category +
-                 the text/plain MIME, without which the framework's
-                 setTypeAndNormalize("text/plain") query never resolves). -->
-            <intent-filter android:label="@string/search_in_bolt">
-                <action android:name="android.intent.action.PROCESS_TEXT" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="text/plain" />
             </intent-filter>
         </activity-alias>
         <activity-alias
@@ -263,51 +211,15 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_volt"
             android:label="@string/app_name">
+            <!-- v1.4.37-beta2 (P7, dated 2026-12-01) — THE LAUNCHER-ONLY LAW:
+                 this alias carries LAUNCHER ONLY. The VIEW / WEB_SEARCH / SEND /
+                 PROCESS_TEXT filters moved to the MAIN face (.ui.BrowserActivity,
+                 always enabled) so the "Open link with" resolver no longer depends
+                 on which icon face happens to be enabled. The v1.3.83 immortal-default
+                 law is untouched: this alias stays the launcher contract. -->
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="http" />
-                <data android:scheme="https" />
-            </intent-filter>
-            <!-- v1.4.12 — THE SYSTEM SEARCH ENTRIES. Bolt was missing from
-                 the text-selection floating toolbar and the "Web search"
-                 surfaces because nothing declared the three system search
-                 actions. Every launcher alias carries them (exactly one
-                 face is enabled at a time, so the app answers regardless
-                 of which icon is active):
-                   - WEB_SEARCH: the system search dialog / quick search box
-                     (query rides SearchManager.QUERY)
-                   - SEND text/plain: the share sheet's "search with" path
-                     (query rides EXTRA_TEXT)
-                   - PROCESS_TEXT: the text-selection floating toolbar
-                     (query rides EXTRA_PROCESS_TEXT)
-                 All three land in BrowserActivity.handleIntent() and route
-                 through loadInTab() — URL-vs-query resolution, engine
-                 choice, tracker stripping, the works. -->
-            <intent-filter>
-                <action android:name="android.intent.action.WEB_SEARCH" />
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.SEND" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="text/plain" />
-            </intent-filter>
-            <!-- v1.4.13 — the filter's OWN label: the text-selection toolbar
-                 shows the RESOLVED filter's label, not the app name, so this
-                 is what turns a bare "Bolt" row into "Search in Bolt" (the
-                 documented PROCESS_TEXT shape: action + DEFAULT category +
-                 the text/plain MIME, without which the framework's
-                 setTypeAndNormalize("text/plain") query never resolves). -->
-            <intent-filter android:label="@string/search_in_bolt">
-                <action android:name="android.intent.action.PROCESS_TEXT" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="text/plain" />
             </intent-filter>
         </activity-alias>
         <activity-alias
@@ -317,51 +229,15 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_neon"
             android:label="@string/app_name">
+            <!-- v1.4.37-beta2 (P7, dated 2026-12-01) — THE LAUNCHER-ONLY LAW:
+                 this alias carries LAUNCHER ONLY. The VIEW / WEB_SEARCH / SEND /
+                 PROCESS_TEXT filters moved to the MAIN face (.ui.BrowserActivity,
+                 always enabled) so the "Open link with" resolver no longer depends
+                 on which icon face happens to be enabled. The v1.3.83 immortal-default
+                 law is untouched: this alias stays the launcher contract. -->
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="http" />
-                <data android:scheme="https" />
-            </intent-filter>
-            <!-- v1.4.12 — THE SYSTEM SEARCH ENTRIES. Bolt was missing from
-                 the text-selection floating toolbar and the "Web search"
-                 surfaces because nothing declared the three system search
-                 actions. Every launcher alias carries them (exactly one
-                 face is enabled at a time, so the app answers regardless
-                 of which icon is active):
-                   - WEB_SEARCH: the system search dialog / quick search box
-                     (query rides SearchManager.QUERY)
-                   - SEND text/plain: the share sheet's "search with" path
-                     (query rides EXTRA_TEXT)
-                   - PROCESS_TEXT: the text-selection floating toolbar
-                     (query rides EXTRA_PROCESS_TEXT)
-                 All three land in BrowserActivity.handleIntent() and route
-                 through loadInTab() — URL-vs-query resolution, engine
-                 choice, tracker stripping, the works. -->
-            <intent-filter>
-                <action android:name="android.intent.action.WEB_SEARCH" />
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.SEND" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="text/plain" />
-            </intent-filter>
-            <!-- v1.4.13 — the filter's OWN label: the text-selection toolbar
-                 shows the RESOLVED filter's label, not the app name, so this
-                 is what turns a bare "Bolt" row into "Search in Bolt" (the
-                 documented PROCESS_TEXT shape: action + DEFAULT category +
-                 the text/plain MIME, without which the framework's
-                 setTypeAndNormalize("text/plain") query never resolves). -->
-            <intent-filter android:label="@string/search_in_bolt">
-                <action android:name="android.intent.action.PROCESS_TEXT" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="text/plain" />
             </intent-filter>
         </activity-alias>
 
@@ -441,10 +317,13 @@
         <activity android:name=".ui.AboutActivity" android:exported="false" />
         <!-- v1.4.1 — the About easter egg: Bolt Dash, the 7-tap offline game -->
         <activity android:name=".ui.BoltEggActivity" android:exported="false" />
-        <activity android:name=".ui.SettingsHomeActivity" android:exported="false" />
+        <!-- v1.4.37-beta11 (P2): the settings hub RETIRED with the quick
+             settings redesign — the deep tree owns search + every
+             destination (One Element = One Place). -->
         <activity android:name=".ui.DeepSettingsActivity" android:exported="false" />
         <activity android:name=".ui.SettingsItemsActivity" android:exported="false" />
         <activity android:name=".ui.FilterListsActivity" android:exported="false" />
+        <activity android:name=".ui.DevToolsActivity" android:exported="false" />
         <activity android:name=".ui.DownloadsActivity" android:exported="false" />
         <activity android:name=".ui.HistoryActivity" android:exported="false" />
         <activity android:name=".ui.BookmarksActivity" android:exported="false" />
@@ -472,6 +351,9 @@
         <activity android:name=".ui.WallpaperAdjustActivity" android:exported="false"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize" />
         <activity android:name=".ui.QuickActionsActivity" android:exported="false" />
+        <!-- v1.4.37-beta11 (P1) — the quick settings tile customizer (the
+             sheet's Customize dock button + the deep tree's own row). -->
+        <activity android:name=".ui.QuickTilesActivity" android:exported="false" />
         <activity android:name=".ui.PasswordVaultActivity" android:exported="false" />
         <activity android:name=".ui.WatchLaterActivity" android:exported="false" />
         <activity android:name=".ui.LockActivity" android:exported="false"

@@ -136,8 +136,269 @@ android {
         // the stall watchdog + the ssl/http error overlays), the desktop
         // viewport holds width=1280 from document start, and every
         // once-per-page injection carries a per-document token.
-        versionCode 150
-        versionName "1.4.36"
+        // v1.4.37-beta6 (WIP 7, 2026-12-09): THE ZEN CALM ROUND — the warm
+        // neutral re-tune (ZenTokens.kt, the single source of truth), the
+        // de-duplicated capsule chrome (shield/domain/count/overflow) +
+        // the Zen Quick Sheet (the Bolt Arc retired), the zen tab deck +
+        // the two-button trash fix, ZenSubActivity + the grouped inset
+        // settings (the Opera tiles + TileTitles abbreviations retired),
+        // the Workspaces consolidation, the stock-AlertDialog elimination.
+        // Full mechanics: scripts/test_v1437g.py (the 98th rung).
+        // v1.4.37-beta7 (Electric Zen, 2026-12-10): the thumb-zone round —
+        // the bottom tab strip + the surface trigger, the compact grid, the
+        // Arc-Pulse halo, BoltHintPopup, LightningFx + the sound law.
+        // Full mechanics: scripts/test_v1437h.py (the 99th rung).
+        // v1.4.37-beta10 (the maintainer's four-task round, 2026-12-10):
+        // THE HOME-FOOTPRINT LAW (the tab-count badge: the thick ring back
+        // + the 26dp home-glyph box), THE ONE SURFACE MENU (the two
+        // redundant settings menus merged onto the 3-bar's sheet; the hub
+        // becomes the searchable index), THE THEME-ACCORDANCE LAW (the
+        // Arc-Pulse halo + the Lightning FX follow the live theme accent),
+        // THE ZEN ACTION SHEET + THE NEW-TAB-IN-GROUP DOOR (the redesigned
+        // tab/group menus + opening new tabs inside any folder).
+        // Full mechanics: scripts/test_v1437k.py (the 102nd rung).
+        // v1.4.37-beta12 (the matrix round, 2026-12-10): THE QUICK
+        // SETTINGS 4x4 MATRIX (16 tiles per page, weighted rows, the 66%
+        // pre-sized RISE window, the pinned-last Customize tile, the
+        // New-tab | Close-Bolt dock), THE REGISTRY GROWS the library
+        // family + Bolt AI + Duplicate (+ the dated beta11 migration),
+        // THE UNIFIED TILE LAW (Ui.zenTile), THE FLICKER FIX (the raw-
+        // coordinates law), THE GROUP-DESTINY TOGGLES (duplicate + the
+        // shortcut), THE ONE-MENU DEDUP (the tier-1 grid + the Library
+        // grid retired; Site zoom moved home) + THE RADIAL EMBER FAMILY
+        // (the lightning animations bloom from the center).
+        // Full mechanics: scripts/test_v1437m.py (the 104th rung).
+        // v1.4.37-beta13 (the dock-tile round, 2026-12-11): THE THREE-TILE
+        // LAST LINE (All settings / THE CUSTOM SLOT — the customizable
+        // middle button, New tab by default / the red-power CLOSE BOLT),
+        // THE SQUARE-ISH GEOMETRY (wider + shorter tiles derived from the
+        // screen's space, adaptive columns, the sheet height derived from
+        // the tile), THE IN-SHEET GRID EDITOR (the Customize tile opens
+        // QsEditor in the sheet itself — the awkward list drag retired),
+        // THE FAST-SCROLL FIX (the live-content law: a scroll that starts
+        // mid-list still closes on the flick), THE COLOUR-ROW WIDTH FIX
+        // (the self-sized trailing swatch), SWIPE-TO-DELETE in the group
+        // sheet, THE BOLT-ZOOM FAMILY (the lightning animations are the
+        // bolt logo zooming in/out from the screen's center) + THE
+        // SKIN-ACCORDANCE LAW (every zen surface + the glass follow the
+        // live skin's own hue family — the Aura immersion fix).
+        // Full mechanics: scripts/test_v1437n.py (the 105th rung).
+        // v1.4.37-beta15 (2026-12-11) — THE SMALLER-TILE + DOCK-BAR
+        // RESPONSIVENESS ROUND: the 20%-smaller tiles with the compact
+        // anatomy + the dense-pack columns, the tighter vertical rhythm,
+        // the deep settings' list-group breathing, the dock's three
+        // weighted BAR buttons filling the bottom line, the one-time
+        // dock-defaults migration (the ai/ai corpse), the tabs-board
+        // new-tab entrance (the pending-fx flag), and the
+        // responsiveness round (the Motion tiers back to the beta8-13
+        // pace, NEW_TAB 520ms, the load-path diet).
+        // v1.4.37-beta16 (the 108th rung) — THE DECONGESTION + DIET ROUND:
+        // the 4x4 square-grid law (the beta15 5-column dense pack read as
+        // congestion — FOUR columns on every phone width, the honest 20%
+        // tile at a 56dp floor, the even gaps spread edge to edge), the
+        // no-cutoff strip safeguard (the site sheet's off-screen buttons
+        // — every strip MEASURES its host first), the deep-list breathing
+        // round 2 (the group gap doubled, taller rows), the menu taxonomy
+        // round (the honest headers + the re-homed rows), and the diag
+        // diet (the once-per-document perf-nav line, the ptr probe pref
+        // gate, the edgeNav idempotence guard).
+        // v1.4.37-beta17 (the 109th rung) — THE SQUARE-ER + SECURITY +
+        // LAG-DIET ROUND: the QS matrix's gap CAPS at 16dp so the weighted
+        // 4x4 tiles WIDEN into their cells (the beta16 36dp gutters read
+        // as portrait tiles in empty space), the one-rhythm deep-list
+        // spacing (38 above a label, 16 to its rows, both list families),
+        // the recovery affordance (the tabs dock's bin glyph -> the
+        // restore clock), the GM origin gate (a page without a matching
+        // userscript can never touch the GM bridge — the SOP bypass is
+        // dead), the incognito cold-start wipe, the off-main session save
+        // + the trash batch (the fsync left the UI thread), and the
+        // visual audit round 3 + the QoL round (paste-and-go, close
+        // others, the clipboard-link row).
+        // Full mechanics: scripts/test_v1437r.py (the 109th rung).
+        // v1.4.37-beta18 (the 110th rung) — THE 4×3 + FONTS + TAB-SAFETY +
+        // EASIER-CLOSE + uBO ROUNDS: the quick settings matrix goes 4×3
+        // (THREE rows, the sheet window retuned 48-62% so the tiles land
+        // ~72×72dp SQUARES — the square-er promise, kept), the default
+        // set trims to ELEVEN + Customize = exactly one page (Glass /
+        // Animations / Data saver / Duplicate move to the pool; the
+        // dated migration), the settings-font family (the half-point
+        // bump + Appearance → Settings fonts: the BROWSER tree and the
+        // SITE sheet each get their own size), the close-others confirm
+        // + the group-residue sweep (closing tabs deletes the emptied
+        // folders), the swipe-to-close verdict at 10%-or-1200px/s, and
+        // THE uBO ROUND: scriptlets (##+js(...) — 30 names), $redirect=
+        // neutered resources (the 8 kinds), the ##^ HTML-filter skip,
+        // the download-only list catalog (Peter Lowe + the uBO quick
+        // fixes) and the per-page BLOCK LOG (the site sheet's row).
+        // Full mechanics: scripts/test_v1438.py (the 110th rung).
+        // v1.4.37-beta22 (2026-12-12): THE SIZE ROUND + THE HOST LAW + THE
+        // VOICE LADDER — the six big filter lists left the APK (on-demand
+        // first-run fetch; the APK is back to ~2.5 MB, under the user's
+        // "around 3 MB" law), the snap transition's dust never re-flows the
+        // chrome column again (the white-rectangle + floating-buttons
+        // corpse), and the mic runs the voice engine ladder (the offline
+        // system engine first, the on-demand whisper WASM engine behind it
+        // — no Google, no third-party service).
+        // v1.4.37-beta23 (2026-12-12): THE HONEST-ENGINE ROUND — the
+        // net-guard retirement (no web API is patched; the engine blocks
+        // at the network layer only), the stall retirement (a block fails
+        // instantly), the essential-defaults law + the one-time prune,
+        // the dark-island repair, the lighter moonshine-tiny voice model
+        // + the wave spectrum, THE MENTION LAW. Full mechanics:
+        // scripts/test_v1443.py (the 115th rung).
+        // v1.4.37-beta24 (2026-12-12): THE TUNNEL-BLOCK ROUND — the
+        // loopback proxy turns blocked hosts into refused CONNECTs (the
+        // honest net::ERR_* a desktop uBlock gives — the four-beta
+        // 3-13-percent probe-score corpse dies), the STRONG-DEFAULTS law
+        // (all seven filter lists default-on; the prune retired), the
+        // smart island (no forced backgrounds; the typing pair follows
+        // the field's own ground luminance), the odd-count image law +
+        // the pseudo-bg law (photos inside counter-inverted containers
+        // and pseudo-element backgrounds keep their pixels), the
+        // area-weighted dark probe (the z.ai mixed-SPA corpse), the
+        // keyboard-bar law (+ its Appearance row), the voice mirror
+        // ladder + per-file diag + THE LIGHTNING SPECTRUM, and the
+        // beta23 release-body mention repair (both repos, backticked).
+        // Full mechanics: scripts/test_v1444.py (the 116th rung).
+        // v1.4.37-beta25 — the orphaned-wrap repair (the add-to-home
+        // corpse: the beta8 stock-dialog retirement left the name field
+        // with TWO parents, addShortcut() died silently, BOTH add-to-home
+        // doors unreachable since beta8) + THE README SPLIT (the short
+        // front page vs MAINTAINER.md, the detailed reference) + the
+        // beta24 fold (the tunnel-block round rides this release —
+        // beta24 never shipped separately).
+        // Full mechanics: scripts/test_v1445.py (the 117th rung).
+        // v1.4.37-beta27 (the 119th rung: test_v1447.py): THE POPUP-AD
+        // ROUND — uBlock's $popup family parsed (a dedicated popup bucket,
+        // consulted by the popup gate BEFORE any OAuth/ordinary
+        // classification: an ad popup dies silently, no window, no tab,
+        // no prompt — the Daily-Star corpse) + THE HONEST OPTIONS
+        // (strict1p/strict3p, $important precedence, $all, the negated
+        // $~type family — 420 rules the strict-option law used to skip
+        // now live; the bars hold 92/95 with clean hosts 0) + THE
+        // DARK MASTER-SWITCH (a mode flip re-aligns the web; the live
+        // sweep applies dark/font changes to every open tab without a
+        // refresh) + THE PIXEL-TRUTH LOGO LAW (a 24x24 canvas sample:
+        // colorful = content, never inverted — the Google profile
+        // avatar corpse; the parity probe carries the avatar/logo
+        // fixtures) + THE VOICE 416-COMPLETION LAW (the encoder's own
+        // size 7,937,661 B was complete on disk while the ladder burned
+        // 24 attempts at 416s reading "short at=7937661/0" — the
+        // complete signal, the one-byte total probe, the moving bar).
+        // v1.4.37-beta28 (2026-12-13): THE WARM LAW round — the process-
+        // start warm + the side-build reload (no allow-window, the engine
+        // never stops matching), the userscript document-start
+        // registration (the shorts-never-render law), the exact-host dark
+        // resolution (the DIU-portals + google-switch corpses), the
+        // exact-counter CSS (the avatar's weird colour dies — the filter
+        // pairs compose to identity EXACTLY), the scheme ask (the
+        // prefers-color-scheme answer before inversion), the voice
+        // backoff + the ask-first choice + the song search, the pw fill
+        // verify + press/gate evidence, the undo-toast thickness law,
+        // the 72h list auto-update, the snap evidence lines.
+        // v1.4.37-beta36 (THE COMPLETION-SPOOF + DECOUPLE ROUND): the
+        // gated TransferAd completion spoof (shield-off truly arms
+        // nothing; the dawin3 initAd stub + the script-load spoof + the
+        // React-fiber belt unlock the transfer through the page's own
+        // onComplete), the webDark skin-decouple (a light site stays
+        // light under bolt-dark), the mid-IME inset hold (the WebView
+        // never resizes while typing), the pw-fill ladder's negative
+        // probes + the focus picker, the calmer bar hysteresis + the
+        // scroll-hide dust retirement, the voice pipe warmup + the
+        // bounded live window, the particle diet, the tester fail-row
+        // labels, the fresh-or-copy containers with the Profile cookie
+        // clone, the session-health summary + the diag coverage map.
+        // v1.4.37-beta37 (THE OUTCOME + COALESCE ROUND): the dl result
+        // outcome line (3 betas blind — the run loop never logged done/
+        // failed, its HTTP status or its content-type), the anchor-
+        // promise garbage guard (a text/html answer for a file the page
+        // PROMISED as .pdf fails honestly instead of saving the error
+        // page as the file), the page re-request leg (the failed link
+        // class re-clicks the page's own download button — a fresh
+        // one-time URL), the late + full-document lightresidue probe
+        // with the renderer scheme readback at the residue moment, the
+        // pool take want/spare scheme line, the navfail blocked-resource
+        // line + the error-overlay shield-off offer, the bars one-beat
+        // law (bg + glass + icons leave together; the cap re-fire never
+        // restarts a live slide animator) + the wobble-pair guard, the
+        // voice VAD auto-stop (speech then ~1.3 s silence = Done) +
+        // the best-result commit, and THE RELOAD COALESCE (the
+        // gen=1..4 corpse: one debounced parse after the toggles/
+        // downloads settle; the unchanged-skip serves the running build).
+        // v1.4.37-beta38 (THE REAL-SELECTOR + HONEST-TRUTH ROUND): the
+        // renderer readback reads through the ORIGINAL matchMedia the
+        // darkSchemeJs stub saved (renderer= names the renderer's truth;
+        // stub=1|0 names the armed state — the torn-page class is one
+        // line now), the re-request leg clicks the REAL download button
+        // (the wide-btn selector matched NOTHING in the live bundle —
+        // the verdict was always nobtn:0; the real button's own handler
+        // re-mints fresh per click), the container honesty (the
+        // multiprofile feature bit on the open line + the
+        // no-isolation sheet/toast + the manager-null document.cookie
+        // fallback — session-only, HttpOnly named), the voice MEDIAN
+        // band (the quiet-mic dyn bar re-marked every noise chunk and
+        // starved the VAD silence window) + the relative trim gate
+        // (p10*1.9+25 — the 0.7s-of-8.3s sliver corpse), the show-side
+        // one-beat law (the glass fades in on the slide's own duration
+        // + interpolator) + the wobble depth release (>= 28dp breaks
+        // through), the tester full-row identity (service::row + the
+        // probe URL + the computed-score fallback), and the navfail
+        // site= segment.
+        // v1.4.37-beta40 — THE SECRET-GATE + MEMORY-KILL + RENDERER-
+        // SCHEME ROUND (the brain's brief, verified LIVE + REAL-COMPILED
+        // before coding; every disagreement named with its evidence): G0
+        // the SECRET GATE (scripts/secret_scan.py — every tracked file +
+        // staged diff + commit messages + release body; ZERO secret hits
+        // or the push DIES; wired into release.sh step 0a + the upload
+        // door + every git push via the setup-installed pre-push hook;
+        // pinned FUNCTIONALLY by test_v1460); P0 the MEMORY-KILL pass
+        // (trim>=COMPLETE(80) OR full-stop sleeps ALL sleepable tabs
+        // REGARDLESS of idle age, keep recent 2-4 + media + active, cap
+        // live WebViews ~12; the 91-tab OS-kill class; tabs slept=N
+        // pressure= + mem pss=KB total=MB awake=); P1 the renderer-scheme
+        // leak (the algorithmic-darkening opt-out rides the WEBVIEW
+        // feature gate — the old Build>=33 platform gate never fired on
+        // API-29; the wrapper base swaps go to nightCfgContext(real,
+        // schemeDark) NOT the raw caller — the raw-night swap re-flips
+        // the renderer on WebView 158/159; webview= scheme lines + the
+        // theme commit line); P2 the tunnel origin-form rewrite (the
+        // corpse was WORSE than the brief's read: the request line went
+        // to the CLIENT, the origin never saw one — every request head
+        // now rewritten to origin-form, Proxy-Connection stripped, Host
+        // kept, bodies relayed); P3 the Content-Range total (a 206's
+        // bytes a-b/TOTAL is the only honest total; fallback part+CL
+        // only when absent-and-CL>0, else indeterminate); P4 the blob
+        // ST_DONE truth (a null save -> ST_FAILED + the named error; a
+        // real save -> done=total; blobdl result ok= bytes= uri=); P5
+        // the switch-door canvas repaint + the letterbox kill (the snap
+        // center-cropped to the view's aspect); P6 the container clone
+        // ladder (the construction-time manager retry + the file-level
+        // cookie-DB clone before first load + the androidx.webkit bump
+        // 1.15.0); P7 the voice lanes (the Fast live (online) opt-in
+        // chip + the COOP/COEP bolt.voice origin so crossOriginIsolated
+        // arms + numThreads=min(cores,4); voice tier= live ms=); P8 the
+        // tester capture trio's filters-state line; P9 the session
+        // markers + the per-nav refusal count + the PSS/totalMem stamps.
+        // v1.4.37-beta39 — THE LOG-SURVIVAL + VOICE-TIER ROUND (the
+        // brain's brief, verified LIVE before coding): the Diag CAP wipe
+        // (64KB -> f.delete() erased the WHOLE log mid-test) dies —
+        // rotate-keep-tail to diag.log.1 (CAP 512KB, tail reads both
+        // files) + the lifecycle flush door (onStop/onPause/onActivity-
+        // Stopped) + the trim/stop sleep legs (the 92-tab process-kill
+        // class); the theme round (the stale webDark pin migration + the
+        // theme webDark=/isDark=/siteDark=/renderer=/stub= line; the
+        // never-write law verified — the skin toggles only REMOVE); the
+        // container httponly= delta; the voice TIER system (moonshine-
+        // tiny fast tier beside base — the Helio-class device's ~2x
+        // decode; the multi-thread WASM ask refuted-in-practice on this
+        // host shape; the system-recognizer-primary ask already the
+        // default); the flash round (the switch skeleton/snap edges ride
+        // the page's own theme + the early-scroll canvas guard); the
+        // persistent download parts (filesDir + the resume diag); the
+        // popup kind= lines + the download-popup door; the svc=0 vault
+        // door on the Google-fill chip.
+        versionCode 204
+        versionName "1.4.37-beta57"
         // v1.3.73 — THE SIZE LAW (user-set): the base APK must stay super
         // light (≤ 5-6 MB). v1.3.72 shipped ML Kit's bundled OCR models and
         // hit 23.4 MB — that is out of budget. OCR is now on-demand
@@ -243,8 +504,20 @@ android {
         def roboDir = new File('/home/z/my-project/robolectric-deps')
         if (roboDir.isDirectory()) {
             unitTests.all {
+                // v1.4.37-beta33 (P7): the parallel list ladder's peak (live
+                // build + the merging build + the scratch fragments) needs
+                // more than the default test-heap — the suite OOM-killed at
+                // the default 512m (exit 137) with the ladder live.
+                maxHeapSize = '1536m'
                 systemProperty 'maven.repo.local', roboDir.getAbsolutePath()
                 systemProperty 'robolectric.dependency.repo.dir', roboDir.getAbsolutePath()
+                // v1.4.37 wip5: the FETCH falls through to mavenCentral
+                // when the cache misses (mavenCentral 429s this sandbox) —
+                // the fetch URL pins the aliyun central mirror (the
+                // settings.gradle order covers gradle's own deps; THIS
+                // covers Robolectric's internal MavenArtifactFetcher)
+                systemProperty 'robolectric.dependency.repo.url', 'https://maven.aliyun.com/repository/central'
+                systemProperty 'robolectric.dependency.repo.id', 'aliyun-central'
             }
         }
     }
@@ -263,7 +536,7 @@ dependencies {
     // v1.3.20: WebAuthn/passkeys in WebView — setWebAuthenticationSupport(
     // WEB_AUTHENTICATION_SUPPORT_FOR_BROWSER). 1.12.0 is the API floor; every
     // newer stable works.
-    implementation 'androidx.webkit:webkit:1.14.0'
+    implementation 'androidx.webkit:webkit:1.15.0'
     // v1.3.32: QR decode/encode for the authenticator's Google-transfer
     // flow (screenshot import + per-account export QR). Pure-Java core
     // module only — no camera, no Activity, ~500 KB.
@@ -323,6 +596,21 @@ dependencies {
     // tessdata_fast models download ONCE on demand (pinned jsDelivr
     // URLs, cached in filesDir) and the APK carries only a ~4 KB page.
     // No Google Play Services, works on any WebAssembly-capable WebView.
+    // v1.4.37 — THE SCANNER'S PROVEN ENGINE (P1): CameraX replaces the
+    // hand-rolled Camera2 transform stack in QrScanActivity. Preview owns
+    // the display transform (every HAL/producer quirk, re-transformed on
+    // configuration change — the corpse class the producer probe, the
+    // stripe calibration, the marker leg and the qrMeasRot.* persistence
+    // spent four releases guessing at); ImageAnalysis supplies YUV frames
+    // with a truthful rotationDegrees per frame (the orientation input the
+    // JPEG formula could never see on this HAL). Pure-Java QrCore legs
+    // unchanged — they decode the cropped upright plane. 1.3.4 is the
+    // stable line for compileSdk 34; the four artifacts ride R8 down to
+    // the used classes (the size law re-verified at the release gate).
+    implementation 'androidx.camera:camera-core:1.3.4'
+    implementation 'androidx.camera:camera-camera2:1.3.4'
+    implementation 'androidx.camera:camera-lifecycle:1.3.4'
+    implementation 'androidx.camera:camera-view:1.3.4'
     // force kotlin-stdlib jdk7/jdk8 variants to match -> avoids duplicate-class errors
     constraints {
         implementation('org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.9.24') { because('align kotlin versions') }

@@ -749,6 +749,179 @@ public final class QrCore {
         return out;
     }
 
+    // ------------------------------------------------- v1.4.37
+    // THE UPRIGHT CROP + THE LIVE PLANE (P1/P2): CameraX's ImageAnalysis
+    // supplies truthful rotationDegrees per frame; the live path rotates
+    // upright AND crops to the viewfinder in ONE pass — the decoder never
+    // touches the full 1.9 MP frame again. PURE (gate-compiled): no
+    // Android imports, the real numbers the app runs.
+
+    /** a tight byte plane + its dims (the rotate/crop output). */
+    public static final class Plane {
+        public final byte[] data;
+        public final int w, h;
+        public Plane(byte[] d, int w, int h) {
+            this.data = d; this.w = w; this.h = h;
+        }
+    }
+
+    /** v1.4.37 — PURE (gate-compiled): rotate a byte plane by rotDeg
+     *  CLOCKWISE (the CameraX rotationDegrees convention — the angle that
+     *  makes the frame upright) and crop the upright window (l,t,r,b —
+     *  right/bottom EXCLUSIVE, upright coords, clamped) in ONE pass: for
+     *  each output pixel the source index derives directly, so the full
+     *  frame is never materialized. rotDeg 0/90/180/270; any other value
+     *  reads as 0. Returns null on degenerate input. The mapping law:
+     *   0   : upright = sensor (crop only)
+     *   90  : upright(x', y') = sensor(y, W-1-x)   (upright W'=h, H'=w)
+     *   180 : upright(x', y') = sensor(W-1-x, H-1-y)
+     *   270 : upright(x', y') = sensor(H... see code) — the CCW twin.
+     *  Gate-pinned by scripts/test_v1437.py section C (every quarter-turn
+     *  x the crop-window math against hand-built planes). */
+    public static Plane rotateCropY(byte[] y, int w, int h, int rotDeg,
+            int l, int t, int r, int b) {
+        try {
+            if (y == null || w <= 0 || h <= 0 || y.length < w * h) return null;
+            int rot = ((rotDeg % 360) + 360) % 360;
+            int upW = (rot == 90 || rot == 270) ? h : w;
+            int upH = (rot == 90 || rot == 270) ? w : h;
+            if (l < 0) l = 0;
+            if (t < 0) t = 0;
+            if (r > upW) r = upW;
+            if (b > upH) b = upH;
+            if (r - l < 1 || b - t < 1) return null;
+            int cw = r - l, chh = b - t;
+            byte[] out = new byte[cw * chh];
+            switch (rot) {
+                case 90:
+                    // THE CW QUARTER-TURN (the CameraX rotationDegrees
+                    // convention): the old top row -> the new right
+                    // column; the old left column -> the new top row.
+                    //   new(x', y') = old(srcX = y', srcY = h-1-x')
+                    for (int oy = 0; oy < chh; oy++) {
+                        int upY = t + oy;          // y'
+                        int srcX = upY;            // srcX = y'
+                        int orow = oy * cw;
+                        for (int ox = 0; ox < cw; ox++) {
+                            int upX = l + ox;      // x'
+                            int srcY = h - 1 - upX;
+                            out[orow + ox] = y[srcY * w + srcX];
+                        }
+                    }
+                    break;
+                case 180:
+                    for (int oy = 0; oy < chh; oy++) {
+                        int upY = t + oy;
+                        int srcY = h - 1 - upY;
+                        int orow = oy * cw;
+                        for (int ox = 0; ox < cw; ox++) {
+                            int upX = l + ox;
+                            out[orow + ox] = y[srcY * w + (w - 1 - upX)];
+                        }
+                    }
+                    break;
+                case 270:
+                    // THE CCW TWIN (270 CW):
+                    //   new(x', y') = old(srcX = w-1-y', srcY = x')
+                    for (int oy = 0; oy < chh; oy++) {
+                        int upY = t + oy;          // y'
+                        int srcX = w - 1 - upY;
+                        int orow = oy * cw;
+                        for (int ox = 0; ox < cw; ox++) {
+                            int upX = l + ox;      // x'
+                            int srcY = upX;
+                            out[orow + ox] = y[srcY * w + srcX];
+                        }
+                    }
+                    break;
+                default:
+                    for (int oy = 0; oy < chh; oy++) {
+                        int srcY = t + oy;
+                        int orow = oy * cw;
+                        System.arraycopy(y, srcY * w + l, out, orow, cw);
+                    }
+                    break;
+            }
+            return new Plane(out, cw, chh);
+        } catch (Throwable th) {
+            return null;
+        }
+    }
+
+    /** v1.4.37 — PURE (gate-compiled): the 2x2 MEAN downsample of a chroma
+     *  plane (the greenness half-res attempt's input — the live crop's
+     *  U/V planes halve before the greenness morphology runs). Averaging
+     *  (not sampling) keeps the soft dot chroma: a sampled half plane can
+     *  land on a dot's quiet zone and lose the module. Returns dims
+     *  ceil(w/2) x ceil(h/2). Null on degenerate input. */
+    public static byte[] halfChroma(byte[] c, int w, int h) {
+        try {
+            if (c == null || w <= 0 || h <= 0 || c.length < w * h) return null;
+            int hw = (w + 1) / 2, hh = (h + 1) / 2;
+            byte[] out = new byte[hw * hh];
+            for (int r = 0; r < hh; r++) {
+                int r0 = 2 * r, r1 = Math.min(r0 + 1, h - 1);
+                for (int c2 = 0; c2 < hw; c2++) {
+                    int c0 = 2 * c2, c1 = Math.min(c0 + 1, w - 1);
+                    int s = (c[r0 * w + c0] & 0xFF) + (c[r0 * w + c1] & 0xFF)
+                            + (c[r1 * w + c0] & 0xFF) + (c[r1 * w + c1] & 0xFF);
+                    out[r * hw + c2] = (byte) (s / 4);
+                }
+            }
+            return out;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /** v1.4.37 — PURE (gate-compiled): THE GREENNESS STATS (the P2d diag —
+     *  the field's floor-tuning evidence, no more guessing): over a
+     *  greenness plane,
+     *   max    — the plane's peak (the code's ceiling);
+     *   p99out — the 99th percentile of the pixels OUTSIDE the dot band
+     *            (the glare/exposure ceiling the floor must clear);
+     *   band   — the dot-band pixel count at the current floor
+     *            (floor <= v < floor*2 — the modules' home);
+     *   floor  — THE FLOOR LAW: max(8, 5/12 of the plane max) — the
+     *            5/12 window the live leg's dot band reads against,
+     *            scaled to the plane max (an exposure shift moves the
+     *            band with the scene instead of a fixed constant).
+     *  Returns {max, p99out, band, floor}; null on degenerate input. */
+    public static long[] greenStats(byte[] g, int w, int h) {
+        try {
+            if (g == null || w <= 0 || h <= 0 || g.length < w * h) return null;
+            int n = w * h;
+            int max = 0;
+            for (int i = 0; i < n; i++) {
+                int v = g[i] & 0xFF;
+                if (v > max) max = v;
+            }
+            int floor = Math.max(8, max * 5 / 12);
+            int band = 0;
+            int[] hist = new int[256];
+            for (int i = 0; i < n; i++) {
+                int v = g[i] & 0xFF;
+                hist[v]++;
+                if (v >= floor && v < floor * 2) band++;
+            }
+            long outside = n - band;
+            int p99out = 0;
+            if (outside > 0) {
+                long target = (outside * 99 + 99) / 100;
+                long acc = 0;
+                for (int v = 255; v >= 0; v--) {
+                    if (v >= floor && v < floor * 2) continue;
+                    acc += hist[v];
+                    if (acc >= target) { p99out = v; break; }
+                }
+            }
+            return new long[]{max, p99out, band, floor};
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+
     /**
      * v1.4.27 — PURE (probe-pinned): a sub-rectangle crop of an ARGB buffer
      * (l, t, r, b — right/bottom EXCLUSIVE, clamped to the source). Null
@@ -859,7 +1032,15 @@ public final class QrCore {
     public static final int LEG_CHROMA = 5;         // the chroma-spread plane
     public static final int LEG_HALF_DILATE = 6;    // half + dilate3x3
     public static final int LEG_GREEN = 7;          // the greenness plane
-    public static final int LEG_COUNT = 8;
+    // v1.4.37 (P2b) — THE HALF-RES GREENNESS ATTEMPT: the same greenness
+    // leg on the HALF-scale planes — the morphology (floor skip + the
+    // dilate/close kit) runs on 1/4 the pixels first; the full-res green
+    // leg rides only as the second attempt. The dot modules' chroma
+    // survives the 2x2 mean (halfChroma), and the floor skip reads the
+    // half plane's OWN max — the law scales to the plane it measures
+    // (the exposure shift moves the band with the scene).
+    public static final int LEG_GREEN_HALF = 8;     // the half-scale greenness plane
+    public static final int LEG_COUNT = 9;
 
     public static String legName(int leg) {
         switch (leg) {
@@ -871,6 +1052,7 @@ public final class QrCore {
             case LEG_CHROMA: return "chroma";
             case LEG_HALF_DILATE: return "half-dilate";
             case LEG_GREEN: return "green";
+            case LEG_GREEN_HALF: return "green-half";
             default: return "?";
         }
     }
@@ -926,6 +1108,10 @@ public final class QrCore {
         int n = 0;
         String hit = null;
         int winner = -1;
+        // v1.4.37-beta4 (P8) — the per-frame budget state
+        long usedMs = 0;
+        int skipped = 0;
+        String skipReason = "";
         try {
             // 1. the SESSION MEMORY leg rides FIRST (the user law: the last
             //    winning leg opens the next frame's plan). A U/V-dependent
@@ -949,16 +1135,19 @@ public final class QrCore {
                 long t1 = System.nanoTime();
                 plan[n] = lastWinner;
                 ms[n] = (t1 - t0) / 1000000;
+                usedMs += ms[n];
                 n++;
                 if (hit != null) winner = lastWinner;
             }
-            // 2. plain + invert
+            // 2. plain + invert (cheap)
             if (hit == null) {
                 long t0 = System.nanoTime();
                 hit = decodeClosed(y, w, h);
                 long t1 = System.nanoTime();
                 plan[n] = LEG_PLAIN;
                 ms[n] = (t1 - t0) / 1000000;
+                usedMs += ms[n];
+                lastLegCost[LEG_PLAIN] = ms[n];
                 n++;
                 if (hit != null) winner = LEG_PLAIN;
             }
@@ -985,44 +1174,71 @@ public final class QrCore {
                     ? chromaOf(u, v, cw, ch) : null;
             boolean colored = chroma != null && chromaMaxSpread(chroma) >= 8;
             if (hit == null) {
-                if (colored) {
-                    // JUMP STRAIGHT to the greenness leg (the chess.com
-                    // corpse); the full-res closing/quarter legs are SKIPPED
-                    // on colored frames — a code the luma cannot separate
-                    // gains nothing from luma morphology
+                // v1.4.37-beta4 (P8) — THE CHEAP PLAN (every frame): the
+                // legs the budget law runs on every miss — half-res
+                // morphology, the stretch, the half plane, the half-res
+                // greenness. The full-res closing/quarter legs and the
+                // full greenness ride the CADENCED walk below.
+                int[] cheap = colored
+                        ? new int[]{LEG_GREEN_HALF, LEG_STRETCH, LEG_HALF}
+                        : new int[]{LEG_STRETCH, LEG_HALF, LEG_GREEN_HALF};
+                for (int leg : cheap) {
+                    if (hit != null) break;
                     long t0 = System.nanoTime();
-                    hit = runLiveLeg(LEG_GREEN, y, w, h, uv, new byte[][]{u, v});
+                    hit = runLiveLeg(leg, y, w, h, uv, new byte[][]{u, v});
                     long t1 = System.nanoTime();
-                    plan[n] = LEG_GREEN;
+                    plan[n] = leg;
                     ms[n] = (t1 - t0) / 1000000;
+                    usedMs += ms[n];
+                    if (n < lastLegCost.length) lastLegCost[leg] = ms[n];
                     n++;
-                    if (hit != null) winner = LEG_GREEN;
-                    int[] rest = {LEG_STRETCH, LEG_HALF, LEG_CHROMA,
-                            LEG_HALF_DILATE};
-                    for (int leg : rest) {
-                        if (hit != null) break;
-                        long ta = System.nanoTime();
-                        hit = runLiveLeg(leg, y, w, h, uv, new byte[][]{u, v});
-                        long tb = System.nanoTime();
-                        plan[n] = leg;
-                        ms[n] = (tb - ta) / 1000000;
-                        n++;
-                        if (hit != null) winner = leg;
-                    }
-                } else {
-                    // the gray-scene order: the classic ladder, greenness
-                    // last (its degenerate skip keeps it cheap there)
-                    int[] rest = {LEG_STRETCH, LEG_HALF, LEG_CLOSE_FULL,
-                            LEG_QUARTER, LEG_CHROMA, LEG_HALF_DILATE, LEG_GREEN};
-                    for (int leg : rest) {
-                        if (hit != null) break;
-                        long ta = System.nanoTime();
-                        hit = runLiveLeg(leg, y, w, h, uv, new byte[][]{u, v});
-                        long tb = System.nanoTime();
-                        plan[n] = leg;
-                        ms[n] = (tb - ta) / 1000000;
-                        n++;
-                        if (hit != null) winner = leg;
+                    if (hit != null) winner = leg;
+                }
+                // 4. THE EXPENSIVE WALK (the cadence + the scene signature
+                //    + the budget — the fps two-strikes mechanism): the
+                //    walk frames are the 4th miss (or a scene change); a
+                //    frame whose cheap plan already spent the budget
+                //    defers to the next cadence frame.
+                if (hit == null) {
+                    missStreak++;
+                    int sig = sceneSignature(y, w, h);
+                    boolean sceneChanged = lastWalkSig != Integer.MIN_VALUE
+                            && sig != lastWalkSig;
+                    boolean due = com.bolt.browser.util.MissPlanBudget.walkDue(
+                            usedMs, com.bolt.browser.util.MissPlanBudget.WALK_CADENCE,
+                            missStreak, sceneChanged);
+                    if (!due) {
+                        skipped++;
+                        skipReason = usedMs >= com.bolt.browser.util
+                                .MissPlanBudget.BUDGET_MS ? "budget" : "walk-cadence";
+                    } else {
+                        missStreak = 0;
+                        lastWalkSig = sig;
+                        int[] walk = colored
+                                ? new int[]{LEG_CHROMA, LEG_HALF_DILATE, LEG_GREEN}
+                                : new int[]{LEG_CLOSE_FULL, LEG_QUARTER,
+                                        LEG_CHROMA, LEG_HALF_DILATE, LEG_GREEN};
+                        for (int leg : walk) {
+                            if (hit != null) break;
+                            if (usedMs > com.bolt.browser.util
+                                    .MissPlanBudget.WALK_CAP_MS) {
+                                skipped++;
+                                skipReason = "walk-cap";
+                                break;
+                            }
+                            long t0 = System.nanoTime();
+                            hit = runLiveLeg(leg, y, w, h, uv, new byte[][]{u, v});
+                            long t1 = System.nanoTime();
+                            plan[n] = leg;
+                            ms[n] = (t1 - t0) / 1000000;
+                            usedMs += ms[n];
+                            if (n < lastLegCost.length) lastLegCost[leg] = ms[n];
+                            n++;
+                            if (hit != null) {
+                                winner = leg;
+                                lastWalkWinner = leg;   // the miss-memory
+                            }
+                        }
                     }
                 }
             }
@@ -1031,11 +1247,64 @@ public final class QrCore {
         }
         lastPlan = java.util.Arrays.copyOf(plan, n);
         lastLegMs = java.util.Arrays.copyOf(ms, n);
+        lastBudgetUsedMs = usedMs;
+        lastSkipCount = skipped;
+        lastSkipReason = skipReason;
+        lastFrameHit = hit != null && !hit.trim().isEmpty();
+        if (!lastFrameHit) missStreakOut = missStreak;
         if (hit != null && !hit.trim().isEmpty() && winner >= 0) {
             lastWinningLeg = winner;
             return hit;
         }
         return (hit != null && !hit.trim().isEmpty()) ? hit : null;
+    }
+
+    // -------------- v1.4.37-beta4 (P8) the budget state (the diag reads) --------------
+    /** misses since the last walked frame (the cadence counter). */
+    static int missStreak = 0;
+    /** the last walked frame's cheap scene signature (Integer.MIN_VALUE
+     *  = no walk yet — the first miss always walks). */
+    static int lastWalkSig = Integer.MIN_VALUE;
+    /** the last walk's winning leg (the miss-memory — it rides the next
+     *  frame's session memory through lastWinningLeg too). */
+    static int lastWalkWinner = -1;
+    /** the adaptive per-leg cost memory (the budget's estimate leg). */
+    static final long[] lastLegCost = new long[16];
+    /** the last frame's budget rows (the qr legs diag reads them). */
+    public static volatile long lastBudgetUsedMs = 0;
+    public static volatile int lastSkipCount = 0;
+    public static volatile String lastSkipReason = "";
+    public static volatile boolean lastFrameHit = false;
+    public static volatile int missStreakOut = 0;
+
+    /** the cheap scene signature: a stride-sampled mean per QUARTER,
+     *  quantized to 16 luma buckets each (~4k samples, sub-ms). A
+     *  changed signature forces the expensive walk immediately (a new
+     *  scene can hold the code the cheap plan cannot see). */
+    static int sceneSignature(byte[] y, int w, int h) {
+        try {
+            int q0 = 0, q1 = 0, q2 = 0, q3 = 0, n0 = 0, n1 = 0, n2 = 0, n3 = 0;
+            int halfW = w >> 1, halfH = h >> 1;
+            for (int py = 0; py < h; py += 61) {
+                int row = py * w;
+                boolean top = py < halfH;
+                for (int px = (py % 2) * 31; px < w; px += 62) {
+                    int lum = (y[row + px] & 0xFF) >> 4;   // 16 buckets
+                    if (top) {
+                        if (px < halfW) { q0 += lum; n0++; }
+                        else { q1 += lum; n1++; }
+                    } else {
+                        if (px < halfW) { q2 += lum; n2++; }
+                        else { q3 += lum; n3++; }
+                    }
+                }
+            }
+            int m0 = n0 > 0 ? q0 / n0 : 0, m1 = n1 > 0 ? q1 / n1 : 0;
+            int m2 = n2 > 0 ? q2 / n2 : 0, m3 = n3 > 0 ? q3 / n3 : 0;
+            return (m0 << 12) | (m1 << 8) | (m2 << 4) | m3;
+        } catch (Throwable t) {
+            return Integer.MIN_VALUE;
+        }
     }
 
     /** one leg of the live plan. extra carries the already-built U/V planes
@@ -1100,12 +1369,305 @@ public final class QrCore {
                             w, h, cw, ch);
                     return green != null ? decodeGreenness(green, cw, ch) : null;
                 }
+                case LEG_GREEN_HALF: {
+                    // v1.4.37 (P2b) — THE HALF-RES ATTEMPT: the SAME green
+                    // leg on the half-scale planes — the U/V planes pass
+                    // halfChroma (the 2x2 mean keeps the soft dot chroma),
+                    // the Y gate reads the halfLuma plane, the whole
+                    // morphology kit runs on 1/4 the pixels. The floor
+                    // skip reads the half plane's own max — the law scales
+                    // to the plane it measures. The full-res green leg
+                    // (LEG_GREEN) stays the second attempt.
+                    if (extra == null || extra[0] == null || extra[1] == null)
+                        return null;
+                    int cw = uv != null ? uv.cw() : 0;
+                    int ch = uv != null ? uv.ch() : 0;
+                    if (cw <= 0 || ch <= 0) return null;
+                    byte[] hu = halfChroma(extra[0], cw, ch);
+                    byte[] hv = halfChroma(extra[1], cw, ch);
+                    if (hu == null || hv == null) return null;
+                    int hcw = (cw + 1) / 2, hch = (ch + 1) / 2;
+                    if (hcw < 32 || hch < 32) return null;
+                    byte[] hy = halfLuma(y, w, h);
+                    byte[] green = greennessOfUv(hu, hv, hy,
+                            w / 2, h / 2, hcw, hch);
+                    return green != null ? decodeGreenness(green, hcw, hch) : null;
+                }
                 default:
                     return null;
             }
         } catch (Throwable t) {
             return null;
         }
+    }
+
+    // ------------------------------------------------- v1.4.37-beta2 (P1)
+    // THE GALLERY ORCHESTRATOR (the 2 MB-chess.com-screenshot corpse): the
+    // gallery path rode decodeRobust at EVERY scale — plain + the luma
+    // ladder + the chroma leg + the closing legs + GREENNESS LAST (640-713),
+    // then three full-frame rotations, then TEN crop windows each through
+    // decodeMulti AGAIN (959-1019). A colored dot code paid every losing
+    // leg at the screenshot's full pixel count before its winning geometry
+    // ran — the field's "2 MB chess.com shot slow, WhatsApp shot fast" is
+    // exactly the pixel-count law (cost rides PIXELS, not JPEG bytes).
+    //
+    // The live path solved the same corpse in v1.4.36/37 with the leg plan
+    // (decodeLiveFrame). The gallery now rides the SAME shape — with the
+    // leg order evidence-timed on the committed real photo at the
+    // screenshot scale (scripts/v1437b/VERIFICATION.md, 2026-12-01):
+    //   plain 91 ms miss / green-full 589 ms MISS (the full-frame plane
+    //   loses the geometry at this scale) / center-80% crop 298 ms HIT —
+    // so on the colored branch the cheap half-res green attempt rides
+    // first, the CENTER crop second (the measured winner), and the
+    // expensive full-res green leg stays available later in the plan
+    // (nothing is removed — the ladder reorders, it never drops).
+
+    public static final int GLEG_PLAIN = 0;        // plain + invert, dual binarizer
+    public static final int GLEG_GREEN_HALF = 1;   // the half-scale greenness plane
+    public static final int GLEG_CENTER = 2;       // the center 80% window through decodeMulti
+    public static final int GLEG_LUMA = 3;         // stretch + half + close-full + quarter
+    public static final int GLEG_CHROMA = 4;       // the chroma-spread plane (half-res)
+    public static final int GLEG_HALF_DILATE = 5;  // half + dilate3x3
+    public static final int GLEG_GREEN_FULL = 6;   // the full-res greenness plane
+    public static final int GLEG_ROT = 7;          // the 90/180/270 luma rotations
+    public static final int GLEG_CROPS = 8;        // the remaining 9 windows through decodeMulti
+    public static final int GLEG_COUNT = 9;
+
+    public static String glegName(int leg) {
+        switch (leg) {
+            case GLEG_PLAIN: return "plain";
+            case GLEG_GREEN_HALF: return "green-half";
+            case GLEG_CENTER: return "center";
+            case GLEG_LUMA: return "luma";
+            case GLEG_CHROMA: return "chroma";
+            case GLEG_HALF_DILATE: return "half-dilate";
+            case GLEG_GREEN_FULL: return "green";
+            case GLEG_ROT: return "rot";
+            case GLEG_CROPS: return "crops";
+            default: return "?";
+        }
+    }
+
+    /** the gallery's session leg memory — the last winning leg rides first
+     *  on the NEXT scale rung (and the next pick of the same scanner
+     *  session). Reset when the scanner opens (QrScanActivity.pickFromGallery),
+     *  exactly like the live path's resetLiveLegMemory per openCamera. */
+    public static volatile int lastGalleryWinningLeg = -1;
+
+    public static void resetGalleryLegMemory() { lastGalleryWinningLeg = -1; }
+
+    /** per-decode diag: the executed plan (in order) + the per-leg ms —
+     *  read by QrScanActivity's "qr gallery plan=" line. */
+    public static volatile int[] lastGalleryPlan = new int[0];
+    public static volatile long[] lastGalleryLegMs = new long[0];
+
+    /** v1.4.37-beta2 — PURE (probe-pinned): the 2x2-mean half-scale of an
+     *  ARGB buffer (the half-res greenness attempt's input). Both output
+     *  dims >= 1 guaranteed; null on degenerate input. */
+    public static int[] halfArgb(int[] px, int w, int h) {
+        if (px == null || w <= 0 || h <= 0 || px.length < w * h) return null;
+        int hw = w / 2, hh = h / 2;
+        if (hw < 1 || hh < 1) return null;
+        int[] out = new int[hw * hh];
+        for (int y = 0; y < hh; y++) {
+            int r0 = (y * 2) * w, r1 = (y * 2 + 1) * w;
+            int orow = y * hw;
+            for (int x = 0; x < hw; x++) {
+                int x0 = x * 2, x1 = x * 2 + 1;
+                int a = px[r0 + x0], b = px[r0 + x1], c = px[r1 + x0], d = px[r1 + x1];
+                int al = (((a >>> 24) & 255) + ((b >>> 24) & 255)
+                        + ((c >>> 24) & 255) + ((d >>> 24) & 255)) >> 2;
+                int rr = (((a >> 16) & 255) + ((b >> 16) & 255)
+                        + ((c >> 16) & 255) + ((d >> 16) & 255)) >> 2;
+                int gg = (((a >> 8) & 255) + ((b >> 8) & 255)
+                        + ((c >> 8) & 255) + ((d >> 8) & 255)) >> 2;
+                int bb = ((a & 255) + (b & 255) + (c & 255) + (d & 255)) >> 2;
+                out[orow + x] = (al << 24) | (rr << 16) | (gg << 8) | bb;
+            }
+        }
+        return out;
+    }
+
+    /** one gallery leg (the plane-reuse law: y0/luma is built once and
+     *  handed to every leg that wants it). */
+    private static String runGalleryLeg(int leg, int[] px, int w, int h,
+            byte[] y0, boolean colored) {
+        try {
+            switch (leg) {
+                case GLEG_PLAIN:
+                    return decode(px, w, h);
+                case GLEG_GREEN_HALF: {
+                    int[] half = halfArgb(px, w, h);
+                    if (half == null) return null;
+                    int hw = w / 2, hh = h / 2;
+                    byte[] g = greennessOfArgb(half, hw, hh);
+                    return g != null ? decodeGreenness(g, hw, hh) : null;
+                }
+                case GLEG_CENTER: {
+                    int m10 = w / 10, v10 = h / 10;
+                    int[] crop = cropArgb(px, w, h, m10, v10, w - m10, h - v10);
+                    return crop != null
+                            ? decodeMulti(crop, w - 2 * m10, h - 2 * v10) : null;
+                }
+                case GLEG_LUMA: {
+                    if (y0 == null) y0 = lumaOf(px, w, h);
+                    if (y0 == null) return null;
+                    String r = decodeClosed(stretchLuma(y0, w, h), w, h);
+                    if (r != null) return r;
+                    int hw = w / 2, hh = h / 2;
+                    if (hw < 64 || hh < 64) return null;
+                    byte[] hs = halfLuma(y0, w, h);
+                    r = hs != null ? decodeClosed(hs, hw, hh) : null;
+                    if (r != null) return r;
+                    byte[] cl = hs != null ? close3x3(hs, hw, hh) : null;
+                    r = cl != null ? decodeClosed(cl, hw, hh) : null;
+                    if (r != null) return r;
+                    int qw = hw / 2, qh = hh / 2;
+                    if (hs == null || qw < 64 || qh < 64) return null;
+                    byte[] qs = halfLuma(hs, hw, hh);
+                    if (qs == null) return null;
+                    byte[] cl2 = close3x3(qs, qw, qh);
+                    return cl2 != null ? decodeClosed(cl2, qw, qh) : null;
+                }
+                case GLEG_CHROMA: {
+                    byte[] chroma = chromaOfArgb(px, w, h);
+                    return chroma != null
+                            ? decodeChroma(chroma, (w + 1) / 2, (h + 1) / 2)
+                            : null;
+                }
+                case GLEG_HALF_DILATE: {
+                    if (y0 == null) y0 = lumaOf(px, w, h);
+                    int hw = w / 2, hh = h / 2;
+                    if (y0 == null || hw < 64 || hh < 64) return null;
+                    byte[] hs = halfLuma(y0, w, h);
+                    if (hs == null) return null;
+                    byte[] dl = dilate3x3(hs, hw, hh);
+                    return dl != null ? decodeClosed(dl, hw, hh) : null;
+                }
+                case GLEG_GREEN_FULL: {
+                    byte[] g = greennessOfArgb(px, w, h);
+                    return g != null ? decodeGreenness(g, w, h) : null;
+                }
+                case GLEG_ROT: {
+                    if (y0 == null) y0 = lumaOf(px, w, h);
+                    if (y0 == null) return null;
+                    byte[] y90 = rotate90Luma(y0, w, h);
+                    if (y90 == null) return null;
+                    int w90 = h, h90 = w;
+                    String r = decodeClosed(y90, w90, h90);
+                    if (r != null) return r;
+                    byte[] y180 = rotate90Luma(y90, w90, h90);
+                    if (y180 == null) return null;
+                    r = decodeClosed(y180, w, h);
+                    if (r != null) return r;
+                    byte[] y270 = rotate90Luma(y180, w, h);
+                    return y270 != null ? decodeClosed(y270, w90, h90) : null;
+                }
+                case GLEG_CROPS: {
+                    // the remaining 9 windows (the center 80% rode GLEG_CENTER)
+                    int m10 = w / 10, v10 = h / 10;
+                    int w3 = w / 3, h3 = h / 3;
+                    int[][] wins = {
+                            {0, 0, w / 2 + m10, h / 2 + v10},          // top-left
+                            {w / 2 - m10, 0, w, h / 2 + v10},          // top-right
+                            {0, h / 2 - v10, w / 2 + m10, h},          // bottom-left
+                            {w / 2 - m10, h / 2 - v10, w, h},          // bottom-right
+                            {0, 0, w3, h3},                            // the tight thirds
+                            {2 * w3, 0, w, h3},
+                            {0, 2 * h3, w3, h},
+                            {2 * w3, 2 * h3, w, h},
+                            {w3, h3, 2 * w3, 2 * h3}
+                    };
+                    for (int[] win : wins) {
+                        int[] crop = cropArgb(px, w, h, win[0], win[1], win[2], win[3]);
+                        if (crop == null) continue;
+                        String r = decodeMulti(crop, win[2] - win[0], win[3] - win[1]);
+                        if (r != null) return r;
+                    }
+                    return null;
+                }
+                default:
+                    return null;
+            }
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /** THE GALLERY FRAME DECODE (the v1.4.37-beta2 gallery entry): the
+     *  decodeRobust leg kit, orchestrated with the live plan's shape —
+     *  session memory first, plain, ONE chroma probe (the spread branch),
+     *  the evidence-timed order above, every leg timed for the
+     *  "qr gallery plan=" diag. Same geometry per leg as decodeRobust's
+     *  kit — the committed fixtures decode identically. */
+    public static String decodeGalleryFrame(int[] px, int w, int h) {
+        if (px == null || w <= 0 || h <= 0 || px.length < w * h) return null;
+        int[] plan = new int[GLEG_COUNT + 1];
+        long[] ms = new long[GLEG_COUNT + 1];
+        int n = 0;
+        String hit = null;
+        int winner = -1;
+        try {
+            // ONE chroma probe (the spread branch) — chromaOfArgb is the
+            // half-res plane by construction, so the probe is cheap; its
+            // plane is REUSED by the chroma leg (the plane-reuse law).
+            byte[] chroma = null;
+            boolean colored = false;
+            try {
+                chroma = chromaOfArgb(px, w, h);
+                colored = chroma != null && chromaMaxSpread(chroma) >= 8;
+            } catch (Throwable ignored) {}
+            byte[] y0 = null;
+            // 1. the session memory rides first (the winner of the previous
+            //    scale rung / pick — the live plan's law)
+            int memory = lastGalleryWinningLeg;
+            if (memory > GLEG_PLAIN && memory < GLEG_COUNT) {
+                long t0 = System.nanoTime();
+                hit = runGalleryLeg(memory, px, w, h, y0, colored);
+                long t1 = System.nanoTime();
+                plan[n] = memory;
+                ms[n] = (t1 - t0) / 1000000;
+                n++;
+                if (hit != null) winner = memory;
+            }
+            // 2. plain (most clean screenshots exit here)
+            if (hit == null) {
+                long t0 = System.nanoTime();
+                hit = runGalleryLeg(GLEG_PLAIN, px, w, h, y0, colored);
+                long t1 = System.nanoTime();
+                plan[n] = GLEG_PLAIN;
+                ms[n] = (t1 - t0) / 1000000;
+                n++;
+                if (hit != null) winner = GLEG_PLAIN;
+            }
+            // 3. the evidence-timed order per branch
+            int[] rest = colored
+                    ? new int[]{GLEG_GREEN_HALF, GLEG_CENTER, GLEG_LUMA,
+                                GLEG_CHROMA, GLEG_HALF_DILATE, GLEG_GREEN_FULL,
+                                GLEG_ROT, GLEG_CROPS}
+                    : new int[]{GLEG_LUMA, GLEG_CHROMA, GLEG_HALF_DILATE,
+                                GLEG_CENTER, GLEG_GREEN_HALF, GLEG_GREEN_FULL,
+                                GLEG_ROT, GLEG_CROPS};
+            for (int leg : rest) {
+                if (hit != null) break;
+                long ta = System.nanoTime();
+                hit = runGalleryLeg(leg, px, w, h, y0, colored);
+                long tb = System.nanoTime();
+                plan[n] = leg;
+                ms[n] = (tb - ta) / 1000000;
+                n++;
+                if (hit != null) winner = leg;
+            }
+        } catch (Throwable t) {
+            hit = null;
+        }
+        lastGalleryPlan = java.util.Arrays.copyOf(plan, n);
+        lastGalleryLegMs = java.util.Arrays.copyOf(ms, n);
+        if (hit != null && !hit.trim().isEmpty() && winner >= 0) {
+            lastGalleryWinningLeg = winner;
+            return hit;
+        }
+        return (hit != null && !hit.trim().isEmpty()) ? hit : null;
     }
 
     /**

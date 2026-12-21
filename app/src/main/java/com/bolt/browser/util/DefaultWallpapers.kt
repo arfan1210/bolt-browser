@@ -59,8 +59,13 @@ object DefaultWallpapers {
         p.shader = null
 
         val aa = if (dark) 0x4C else 0x5E
+        // v1.4.37-beta7 (P6) — THE WARM HARMONIZATION (the field audit: the
+        // old violet/teal accents clashed with the Zen warm obsidian/paper
+        // + terracotta): the pattern inks ride the SAME warm family the
+        // tokens own — the muted violet stays (the private accent's
+        // cousin), the teal becomes the warm amber companion.
         val secondary = if (dark) 0xFF9A7BFF.toInt() else 0xFF7B5CFF.toInt()
-        val tertiary = if (dark) 0xFF00E5C0.toInt() else 0xFF00A878.toInt()
+        val tertiary = if (dark) ZenTokens.ACCENT_DARK else ZenTokens.ACCENT_LIGHT
         when (i) {
             0 -> dawn(cv, w, h, secondary, tertiary, aa)
             1 -> tide(cv, w, h, secondary, tertiary, aa, dark)

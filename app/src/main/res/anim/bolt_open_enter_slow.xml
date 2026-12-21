@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v1.4.37-beta8 (P3) — the SLOW tier of the activity-transition
+     pair ("bolt_open_enter"): identical choreography, 560ms — util/Motion
+     applies it when the global Animation speed is Slow (Off
+     never animates; Normal rides the theme's own 380ms pair). -->
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:interpolator="@android:interpolator/decelerate_quint">
+    <translate android:fromXDelta="100%" android:toXDelta="0"
+        android:duration="560"/>
+</set>

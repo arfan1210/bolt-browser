@@ -120,6 +120,25 @@ grep -q "sdk.dir=" local.properties 2>/dev/null || echo "sdk.dir=$BASE/sdk" >> l
 grep -q "bolt.storePassword=" local.properties 2>/dev/null || \
   printf 'bolt.storeFile=%s\nbolt.storePassword=ASK_THE_OWNER\nbolt.keyAlias=bolt\nbolt.keyPassword=ASK_THE_OWNER\n' "$BASE/bolt.keystore" >> local.properties
 
+# v1.4.37-beta40 (G0) — THE SECRET LAW's pre-push gate: every setup
+# (re)installs .git/hooks/pre-push — the hook itself is machine-local and
+# UNTRACKED by design (git never tracks hooks), but it always fires the
+# TRACKED scanner scripts/secret_scan.py (zero secret hits or the push
+# DIES; the literals load from out-of-band homes at RUN TIME only).
+HOOK=$BASE/bolt-browser/.git/hooks/pre-push
+cat > "$HOOK" <<'HOOKEOF'
+#!/bin/sh
+# THE SECRET LAW (MAINTAINER.md): the pre-push secret gate — zero hits or
+# the push DIES. stdin is the pre-push ref-lines; secret_scan.py consumes
+# them and scans every tracked file + the staged diff + the in-flight
+# commit messages.
+ROOT="$(git rev-parse --show-toplevel 2>/dev/null)"
+[ -n "$ROOT" ] && exec python3 "$ROOT/scripts/secret_scan.py" --pre-push
+exit 1   # no repo root -> fail CLOSED
+HOOKEOF
+chmod +x "$HOOK"
+echo "[G0] pre-push secret gate installed (scripts/secret_scan.py)"
+
 # gradle daemon JVM = the grafted JDK (AGP needs its jlink)
 mkdir -p /home/z/.gradle
 grep -q "org.gradle.java.home" /home/z/.gradle/gradle.properties 2>/dev/null || \

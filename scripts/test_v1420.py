@@ -148,8 +148,8 @@ ar_code = strip_comments_strings(ar)
 bd_code = strip_comments_strings(bd)
 
 print("V — the version pin")
-need("versionCode 150" in gradle, "versionCode 135 (Android only installs RISING codes; v1.4.21 re-point 2026-11-20)")
-need('versionName "1.4.36"' in gradle, 'versionName "1.4.36"')
+need("versionCode 204" in gradle, "versionCode 135 (Android only installs RISING codes; v1.4.21 re-point 2026-11-20)")
+need('versionName "1.4.37-beta57"' in gradle, 'versionName "1.4.37-beta57"')
 
 print("A — fix 1: the API<=29 artwork cap (the async notification kill)")
 need("static int api29ArtCap(int fatalMax) {" in mcs_code,
@@ -171,7 +171,7 @@ need("function smallOf(el)" in mh and "m>0&&m<=64" in mh
      and "function ridesFlip(el)" in mh,  # v1.4.23 re-point (2026-11-20): the DEFAULT-FLIP classifier (ridesFlip/smallOf/bannerish/photoCtx) replaced the uiIcon family — see test_v1423 section A
      "the small-media classifier exists: longest edge <= 64 px is SMALL "
      "(the size cut); ridesFlip is the default-flip verdict (RAW)")
-need("if((t==='IMG'||t==='SVG')&&ridesFlip(el))return false;" in mh,
+need("(t==='IMG'||t==='SVG'||t==='CANVAS')&&ridesFlip(el)" in mh,   # v1.4.37-beta29 re-point (2026-12-13): CANVAS joined the ride ladder (the text-truth round — monochrome canvases ride the page flip)
      "isMedia lets UI icons through to the walk (they were skipped AND "
      "left un-inverted — the dark-hamburger vanish) "
      "(v1.4.21 re-point 2026-11-20: IMG joined SVG — menu images were "
@@ -186,8 +186,13 @@ need(".__boltIC{filter:none!important;}" in mh,
 need("function bumpW(px)" in mh and "return '2px';" in mh,
      "the THICKNESS resolver is PURE: a low-contrast stroke < 1.5 px bumps "
      "to 2 px (the user's explicit ask)")
-need("el.style.strokeWidth='2'" in mh and "el.style.borderWidth=bw;" in mh,
-     "thin svg strokes AND clamped hairline borders get the bump (RAW source)")
+# v1.4.37-beta30 re-point (2026-12-13): the border-width bump RETIRED
+# (the thedailystar weird-dark-border field round — the COLOR clamp carries
+# the contrast; the site's own hairline geometry is never rewritten). The
+# svg icon-stroke bump stays (the hairline-icon guarantee).
+need("el.style.strokeWidth='2'" in mh
+     and "el.style.borderWidth=bw;" not in mh,
+     "thin svg strokes keep the bump; borders keep their own width (RAW source)")
 need("el.style.webkitTextStroke='0.45px currentColor';" in mh,
      "icon-font glyphs thicken too (body text never matches iconFont)")
 need("function pseudoFloor(el,cs,inv,gl){" in mh and "psLook>=600||psN>=150" in mh,  # v1.4.26 re-point (2026-11-21): +gl (the contrast-aware target)
@@ -350,7 +355,7 @@ need("(v.tag as? String) ?:" in bai,
      # v1.4.28 re-point: the tag copy reads the CONTAINER's tag (v.tag)
 
 print("I — the standing sweep count")
-need(gradle.count("versionCode 150") == 1,
+need(gradle.count("versionCode 204") == 1,
      "exactly one versionCode pin in build.gradle")
 
 # the compiled probe: every extractable pure body, transcribed and RUN

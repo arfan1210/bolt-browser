@@ -361,10 +361,27 @@ object FrameHooks {
             // reporting frames ----
             "try{" +
             "function __boltSetVal(el,v){try{" +
+            // v1.4.37-beta28 (P3) — THE SET-VERIFY LAW (the field report:
+            // the google autofill did not fill the password even after
+            // pressing the chip): a set that the page-s own framework
+            // reverts (a controlled input that resets on the synthetic
+            // input event) gets ONE full-event retry — a key sequence the
+            // page-s own handlers read as typing — and the read-back gates
+            // the verdict honestly. (No double quotes in Kotlin comments
+            // around the JS chunks — the gate-s chunk extractor reads
+            // every quote pair as a string.)
+            "function s0(e2,v2){try{" +
             "var d=null;try{d=Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value');}catch(x){}" +
-            "try{if(d&&d.set){d.set.call(el,v);}else{el.value=v;}}catch(x){try{el.value=v;}catch(y){}}" +
-            "try{el.dispatchEvent(new Event('input',{bubbles:true}));}catch(x){}" +
-            "try{el.dispatchEvent(new Event('change',{bubbles:true}));}catch(x){}" +
+            "try{if(d&&d.set){d.set.call(e2,v2);}else{e2.value=v2;}}catch(x){try{e2.value=v2;}catch(y){}}" +
+            "try{e2.dispatchEvent(new Event('input',{bubbles:true}));}catch(x){}" +
+            "try{e2.dispatchEvent(new Event('change',{bubbles:true}));}catch(x){}" +
+            "}catch(e){}}" +
+            "s0(el,v);" +
+            "try{if(String(el.value)!==String(v)){try{el.focus();}catch(x){}" +
+            "try{el.dispatchEvent(new KeyboardEvent('keydown',{bubbles:true}));}catch(x){}" +
+            "s0(el,v);" +
+            "try{el.dispatchEvent(new KeyboardEvent('keyup',{bubbles:true}));}catch(x){}" +
+            "}}catch(x){}" +
             "}catch(e){}}" +
             "function __boltUserFor(pw){try{" +
             "var f=null;try{f=pw.form?pw.form:(pw.closest?pw.closest('form'):null);}catch(x){}" +
@@ -403,8 +420,17 @@ object FrameHooks {
             "}catch(x){}}" +
             "document.addEventListener('focusin',function(ev){try{" +
             "var el=ev.target;var is=__boltLoginField(el);" +
-            "if(is&&!__boltPWArmed){__boltPWArmed=true;window.__boltPwFocused=el;" +
-            "if(el.type!=='password'){window.__boltLastUserEl=el;}" +
+            // v1.4.37-beta28 (P3) — THE ALWAYS-FRESH FOCUS LAW: the armed
+            // state toggles once per field GROUP, but __boltPwFocused must
+            // name the CURRENT field — the old code only wrote it at the
+            // disarmed->armed transition, so a password step that followed
+            // an email step in the SAME armed group filled the USERNAME
+            // into the email field while the password sat empty (the
+            // google-sign-in shape: email -> Next -> password, the field
+            // focus moves inside one form without a non-login blur).
+            "if(is){window.__boltPwFocused=el;" +
+            "if(el.type!=='password'){window.__boltLastUserEl=el;}}" +
+            "if(is&&!__boltPWArmed){__boltPWArmed=true;" +
             "__boltPwArm(true);}" +
             "else if(!is&&__boltPWArmed){__boltPWArmed=false;window.__boltPwFocused=null;" +
             "__boltPwArm(false);}}catch(e){}},true);" +

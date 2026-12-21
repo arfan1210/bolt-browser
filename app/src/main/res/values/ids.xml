@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v1.4.37-beta20 (P2) — TransitionFx's dust-overlay identity tag: one
+     dust overlay per parent (the one-dust-per-parent law); the key is a
+     resource id so it can never collide with a view's own single-arg tag. -->
+<resources>
+    <item name="transition_dust" type="id" />
+</resources>

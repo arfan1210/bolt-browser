@@ -262,7 +262,12 @@ try:
     except Exception:
         need(True, "a wrong passphrase fails the GCM tag (importEncrypted's "
                    "-1 law)")
-except ImportError:
+except ImportError as _ie:
+    import sys as _sys
+    import os as _os2
+    print("CRYPTO-IMPORT-DEBUG:", repr(_ie), "python:", _sys.executable,
+          "PATH:", _os2.environ.get("PATH", "")[:260],
+          "cwd-args:", _sys.argv[:1], file=_sys.stderr)
     need(False, "the cryptography primitive probe needs the python "
                 "cryptography package")
 
@@ -458,20 +463,32 @@ else:
     need(False, "the host page script is extractable")
 
 print()
-print("F — QR: THE FULL-RESOLUTION-FIRST GALLERY LADDER")
+print("F — QR: THE GALLERY LADDER (the beta2 rung law)")
 
-# ---- F1. the ladder order (source pins) ----
+# ---- F1. the ladder order (source pins) — v1.4.37-beta2 re-point
+# (2026-12-01): the full-res-first order is INVERTED BY DESIGN — the
+# field's 2 MB chess.com screenshot proved the cost rides PIXELS, not
+# JPEG bytes, so the ladder opens at the ~2.6 MP first pass through
+# QrCore.decodeGalleryFrame (the orchestrator) and keeps the TRUE
+# full-res pass as a LATER rung, then the decodeRobust classic safety
+# net. F2's compiled corpse fixture below still decodes (decodeRobust
+# is unchanged as the safety net's kit).
 need("FULL_RES_MAX = 24_000_000L" in qr_raw,
      "the full-resolution ceiling (24 MP — the OOM panorama floor)")
-need(qr_raw.find("decodeAtSample(ctx, uri, 1)") <
-     qr_raw.find("base = decodeBitmapAtSample(ctx, uri, sample)"),
-     "FULL resolution (sample 1) runs BEFORE the 8 MP memory-law pass")
+need(qr_raw.find("2_600_000L") >= 0
+     and qr_raw.find("sFirst") < qr_raw.find("fullRung")
+     and qr_raw.find("decodeRung") < qr_raw.find("decodeRobustAtSample"),
+     "the ~2.6 MP first pass opens the ladder; the true full-res rung "
+     "is a LATER rung (v1.4.37-beta2 re-point 2026-12-01 — the dated "
+     "inversion of the v1.4.28 full-res-first law)")
 need("8_000_000L" in qr_raw
-     and "int[] rungs = {Math.max(600, maxDim), 1200, 800}" in qr_raw,
-     "the memory-law pass + the progressive rungs stay")
-need("decodeRobust(px, bw, bh)" in qr_raw
-     and "QrCore.decodeRobust(spx, sw, sh)" in qr_raw,
-     "EVERY scale rides the full robust kit (rotations + center-crops)")
+     and "int[] targets = {Math.max(600, maxDim), 1200, 800}" in qr_raw,
+     "the memory-law rung + the progressive rungs stay")
+need("QrCore.decodeGalleryFrame(px, bw, bh)" in qr_raw
+     and "QrCore.decodeRobust(px, bw, bh)" in qr_raw,
+     "every orchestrator rung rides decodeGalleryFrame; the classic "
+     "decodeRobust kit is the safety net (the corpse fixtures keep "
+     "their path)")
 need("public static String decodeRobust(int[] pixels, int width, int height)"
      in open(os.path.join(ROOT, "app/src/main/java/com/bolt/browser/util/QrCore.java"),
              encoding="utf8").read(),
@@ -500,6 +517,10 @@ else:
     os.makedirs(WORK, exist_ok=True)
     shutil.copy(os.path.join(ROOT, "app/src/main/java/com/bolt/browser/util/QrCore.java"),
                 os.path.join(WORK, "QrCore.java"))
+    # v1.4.37-beta4 re-point (2026-12-02): QrCore's live miss-plan
+    # references the PURE MissPlanBudget (P8) — it rides the compile.
+    shutil.copy(os.path.join(ROOT, "app/src/main/java/com/bolt/browser/util/MissPlanBudget.java"),
+                os.path.join(WORK, "MissPlanBudget.java"))  # MPQC
     probe_f = r'''
 import com.bolt.browser.util.QrCore;
 
@@ -574,6 +595,7 @@ public class ProbeQr1428 {
         f.write(probe_f)
     r = subprocess.run([JAVAC, "-cp", zxing, "-d", WORK,
                         os.path.join(WORK, "QrCore.java"),
+                        os.path.join(WORK, "MissPlanBudget.java"),
                         os.path.join(WORK, "ProbeQr1428.java")],
                        capture_output=True, text=True)
     if r.returncode != 0:
@@ -617,8 +639,8 @@ need(sweep == 0, "the standing sweep repinned every gate to 142/1.4.28 "
      f"({sweep} stragglers)")
 need(os.path.isfile(os.path.join(ROOT, "scripts/repin_gates_1428.py")),
      "the v1.4.28 sweep script is checked in (provenance)")
-need('versionName "1.4.36"' in open(BG, encoding="utf8").read()
-     and "versionCode 150" in open(BG, encoding="utf8").read(),
+need('versionName "1.4.37-beta57"' in open(BG, encoding="utf8").read()
+     and "versionCode 204" in open(BG, encoding="utf8").read(),
      "the build carries versionName 1.4.28 / versionCode 142")
 
 print()

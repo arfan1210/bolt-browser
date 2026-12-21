@@ -27,6 +27,12 @@ public class SettingsItemsActivity extends BaseListActivity {
 
     private String cat;
 
+    /** v1.4.37-beta4 (P6) — the section screens render the CARD GRID
+     *  (2 columns, ~2x the rows per screen — the maintainer's QoL ask). */
+    @Override
+    // v1.4.37-beta6 (WIP 7 P4): the tile grid retired — one column of grouped inset cards
+    protected boolean rowsAsCards() { return false; }
+
     @Override
     protected String title() {
         String c = cat == null ? "" : cat;
@@ -39,6 +45,11 @@ public class SettingsItemsActivity extends BaseListActivity {
             default: return getString(R.string.cat_advanced);
         }
     }
+
+    /** v1.4.37-beta18 (P2) — a SETTINGS screen: its rows ride the
+     *  user's browser-settings font offset (Appearance → Fonts). */
+    @Override
+    protected boolean settingsFontTree() { return true; }
 
     @Override
     protected void build() {
@@ -105,6 +116,19 @@ public class SettingsItemsActivity extends BaseListActivity {
                     prefs.set("sleepAfter", vals[w]);
                     refresh();
                 })));
+        // v1.4.37-beta12 (P5) — THE GROUP-DESTINY TOGGLES (the maintainer's
+        // ask): duplicated tabs open in the SAME group (default) or out of
+        // it; the tab-count button's hold-to-new-tab shortcut follows the
+        // same law (default: the new tab joins the folder you are reading)
+        Row dup = toggle(R.drawable.ic_copy, "Duplicate tabs join the group",
+                prefs.b("dupInGroup", true), (b, on) -> prefs.set("dupInGroup", on));
+        dup.sub = "A duplicated tab opens inside the same folder as the original; off opens it loose on the grid";
+        rows.add(dup);
+        Row sc = toggle(R.drawable.ic_plus, "Hold-tabs new tab joins the group",
+                prefs.b("newTabShortcutInGroup", true),
+                (b, on) -> prefs.set("newTabShortcutInGroup", on));
+        sc.sub = "Holding the tabs-count button opens the new tab inside the folder you are reading; off opens it loose";
+        rows.add(sc);
         // v1.3.39 — TAB TRASH BIN (menu-3 #7, "default on, turn off-able in
         // deep settings"): closed tabs rest 7 days in the bin.
         Row trash = toggle(R.drawable.ic_trash, "Recently closed tabs",
@@ -142,17 +166,14 @@ public class SettingsItemsActivity extends BaseListActivity {
         rows.add(se);
         rows.add(action(R.drawable.ic_home, getString(R.string.homepage),
                 prefs.homepage().equals("bolt:home") ? "Default (Bolt home)" : prefs.homepage(), () -> {
-                    final EditText et = new EditText(this);
-                    et.setText(prefs.homepage());
-                    new AlertDialog.Builder(this)
-                            .setTitle(R.string.homepage)
-                            .setView(et)
-                            .setPositiveButton(R.string.save, (d, w) -> {
-                                prefs.set("homepage", et.getText().toString().trim().isEmpty()
-                                        ? "bolt:home" : et.getText().toString().trim());
+                    // v1.4.37-beta8 (P6): the stock input -> the input sheet
+                    com.bolt.browser.util.Ui.inputSheet(this, getString(R.string.homepage),
+                            "bolt:home or https://…", prefs.homepage(),
+                            getString(R.string.save), val -> {
+                                prefs.set("homepage", val.trim().isEmpty()
+                                        ? "bolt:home" : val.trim());
                                 refresh();
-                            })
-                            .setNegativeButton(R.string.cancel, null).show();
+                            });
                 }));
         Row rt = toggle(R.drawable.ic_tabcount, getString(R.string.restore_tabs),
                 prefs.restoreTabs(), (b, on) -> prefs.set("restoreTabs", on));
@@ -186,6 +207,21 @@ public class SettingsItemsActivity extends BaseListActivity {
                 prefs.suggestNetwork(), (b, on) -> prefs.set("suggestNetwork", on));
         ns.sub = "The address bar asks your search engine for completions after a 300 ms pause — never in incognito";
         rows.add(ns);
+        // v1.4.37-beta22 (P3) — VOICE INPUT (the engine ladder's model
+        // manager): the mic runs the offline system engine first and the
+        // on-device moonshine model behind it (no Google, no third-party
+        // service — the transcript never leaves the phone). The row shows
+        // the model state; the sheet owns download/delete.
+        long vmBytes = com.bolt.browser.util.VoiceWasm.downloadedBytes(this);
+        Row vm = choice(R.drawable.ic_mic, "Voice input",
+                com.bolt.browser.util.VoiceWasm.ready(this)
+                        ? ("On-device model ready (" + vmBytes / 1048576 + " MB)")
+                        : (vmBytes > 0
+                            ? "Model incomplete — tap to finish the download"
+                            : "Model downloads on first use (~32 MB)"),
+                () -> voiceModelSheet());
+        vm.sub = "Fully on-device speech to text — fills the address bar, searches from the home pill";
+        rows.add(vm);
         // v1.3.40 — WORKSPACES (field task 15): the session manager + the
         // backup "profile" merged into ONE Chrome-style concept — named
         // spaces with their own tab sets. Old sessions.json migrates on
@@ -217,7 +253,14 @@ public class SettingsItemsActivity extends BaseListActivity {
         Row master = toggle(R.drawable.ic_filter, getString(R.string.adblock_master),
                 prefs.adblockEnabled(), (b, on) -> {
                     prefs.setAdblock(on);
-                    FilterEngine.warmAsync(this);
+                    // v1.4.37-beta37 (P8) — the master-switch reload rides
+                    // the coalesce gate (an instant full re-parse per flip
+                    // was a contention leg; the debounce parses once).
+                    FilterEngine.requestReload(this, "master");
+                    // v1.4.37-beta24 (P1) — the master switch also drives the
+                    // loopback tunnel (on routes the WebViews through it, off
+                    // clears the override; the interceptor keeps blocking)
+                    com.bolt.browser.util.TunnelBlock.apply(this);
                 });
         master.section = getString(R.string.cat_privacy);
         rows.add(master);
@@ -247,9 +290,15 @@ public class SettingsItemsActivity extends BaseListActivity {
         Row cd = action(R.drawable.ic_delete, getString(R.string.clear_browsing_data),
                 null, this::clearDataDialog);
         cd.section = getString(R.string.clear_browsing_data);
+        // v1.4.37-beta11 (P4) — the destructive family: the wipe rows ride
+        // their own bottom card and paint the muted red (the section
+        // header isolates them at the page's tail — Gemini's spec).
+        cd.danger = true;
         rows.add(cd);
-        rows.add(action(R.drawable.ic_power, getString(R.string.clear_on_exit),
-                null, this::exitChecklist));
+        Row ce = action(R.drawable.ic_power, getString(R.string.clear_on_exit),
+                null, this::exitChecklist);
+        ce.danger = true;
+        rows.add(ce);
         // v1.3.79 — THE STORAGE LAW'S NEW LEVER: "Deep clean on close"
         // (DEFAULT ON): every close path (swipe-away included — not just the
         // power-menu exit) clears Local Storage + IndexedDB + service
@@ -299,11 +348,13 @@ public class SettingsItemsActivity extends BaseListActivity {
                         startActivity(new Intent(this, com.bolt.browser.ui.PasswordVaultActivity.class)));
         vault.sub = "The login vault behind the device credential";
         rows.add(vault);
-        // v1.3.39 — PROFILES (menu-3 #13).
-        Row prof = choice(R.drawable.ic_person, "Address & card profiles",
+        // v1.3.39 — PROFILES (menu-3 #13). v1.4.37-beta6 (WIP 7 P4): the
+        // ONE-ROUTE LAW — profiles live UNDER Workspaces now (this row opens
+        // the consolidated home; no duplicate profile route).
+        Row prof = choice(R.drawable.ic_person, "Workspaces",
                 com.bolt.browser.util.Profiles.count(this) + " profiles · encrypted", () ->
-                        startActivity(new Intent(this, com.bolt.browser.ui.ProfilesActivity.class)));
-        prof.sub = "Encrypted autofill profiles offered on matching forms";
+                        startActivity(new Intent(this, com.bolt.browser.ui.WorkspacesActivity.class)));
+        prof.sub = "Named spaces — each carries its own tabs, profile and sessions";
         rows.add(prof);
     }
 
@@ -312,19 +363,40 @@ public class SettingsItemsActivity extends BaseListActivity {
      *  and "Clean now" runs the close-out sweep (CacheGuard.exit — cache
      *  subtrees always, the site-data diet behind its toggle). */
     private void showStorageReport() {
-        final AlertDialog d = new AlertDialog.Builder(this)
-                .setTitle("Storage")
-                .setMessage("Measuring…")
-                .setPositiveButton("Clean now", null)
-                .setNegativeButton(R.string.cancel, null)
-                .show();
-        d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+        // v1.4.37-beta8 (P6): the stock report popup -> the ZEN notice
+        // sheet (the measuring message becomes the body; the thread below
+        // rewrites the same TextView when the real numbers land)
+        final android.widget.TextView[] msgRef = new android.widget.TextView[1];
+        final android.app.Dialog[] dRef = new android.app.Dialog[1];
+        LinearLayout body = com.bolt.browser.util.Ui.sheetBody(this);
+        TextView ttl = new TextView(this);
+        ttl.setText("Storage");
+        ttl.setTextSize(18);
+        ttl.setTypeface(com.bolt.browser.util.Ui.medium());
+        ttl.setTextColor(Fx.txt(this));
+        ttl.setPadding(Fx.dp(this, 4), Fx.dp(this, 12), Fx.dp(this, 4), Fx.dp(this, 8));
+        body.addView(ttl, new LinearLayout.LayoutParams(-1, -2));
+        TextView m = new TextView(this);
+        m.setText("Measuring…");
+        m.setTextSize(14);
+        m.setTextColor(Fx.dim(this));
+        m.setLineSpacing(Fx.dp(this, 2), 1f);
+        body.addView(m, new LinearLayout.LayoutParams(-1, -2));
+        msgRef[0] = m;
+        android.widget.Button clean = com.bolt.browser.util.Ui.filled(this, "Clean now");
+        clean.setOnClickListener(v -> {
+            com.bolt.browser.util.Ui.tap(v);
             // v1.4.31 — door=user: the exit-sweep cadence law names this
             // user-initiated sweep in the diag (cache exit door=user)
             com.bolt.browser.util.CacheGuard.exit(this, "user");
             Fx.toast(this, "Cleaning temporary data…");
-            d.dismiss();
+            try { dRef[0].dismiss(); } catch (Throwable ignored) {}
         });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Fx.dp(this, 48));
+        lp.topMargin = Fx.dp(this, 12);
+        body.addView(clean, lp);
+        dRef[0] = com.bolt.browser.util.Ui.showSheet(this, body);
+        final android.app.Dialog d = dRef[0];
         new Thread(() -> {
             final String rep;
             try {
@@ -334,21 +406,20 @@ public class SettingsItemsActivity extends BaseListActivity {
             }
             runOnUiThread(() -> {
                 try {
-                    if (d.isShowing()) d.setMessage(rep);
+                    if (d.isShowing()) msgRef[0].setText(rep);
                 } catch (Throwable ignored) {}
             });
         }, "bolt-storage-report").start();
     }
 
     private void clearDataDialog() {
+        // v1.4.37-beta8 (P6): the stock multi-choice popup -> the ZEN
+        // switch sheet (browsing data + on-exit data share the builder)
         final boolean[] checks = {false, false, false, false, false};
         String[] names = {getString(R.string.clear_cache), getString(R.string.clear_history),
                 getString(R.string.clear_cookies), getString(R.string.clear_storage),
                 getString(R.string.clear_passwords)};
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.clear_browsing_data)
-                .setMultiChoiceItems(names, checks, (d, w, on) -> checks[w] = on)
-                .setPositiveButton(R.string.delete, (d, w) -> {
+        Runnable wipe = () -> {
                     // real wipe (same process as the browser activity: the live
                     // WebViews are reachable through the shared TabManager).
                     // v1.3.13: the physical cache delete now reports how many
@@ -369,49 +440,106 @@ public class SettingsItemsActivity extends BaseListActivity {
                         new android.os.Handler(getMainLooper()).postDelayed(
                                 () -> com.bolt.browser.util.DataWipe.reloadAllTabs(this), 450);
                     }
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+        };
+        switchChecklistSheet(getString(R.string.clear_browsing_data),
+                getString(R.string.delete), names, checks, wipe);
     }
 
     private void exitChecklist() {
+        // v1.4.37-beta8 (P6): the stock multi-choice popup -> the ZEN
+        // switch sheet (the shared builder)
         final boolean[] checks = {prefs.clearExit("cache"), prefs.clearExit("history"),
                 prefs.clearExit("cookies"), prefs.clearExit("storage"), prefs.clearExit("passwords")};
         String[] names = {getString(R.string.clear_cache), getString(R.string.clear_history),
                 getString(R.string.clear_cookies), getString(R.string.clear_storage),
                 getString(R.string.clear_passwords)};
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.clear_on_exit)
-                .setMultiChoiceItems(names, checks, (d, w, on) -> checks[w] = on)
-                .setPositiveButton(R.string.save, (d, w) -> {
+        Runnable save = () -> {
                     prefs.set("exit_cache", checks[0]);
                     prefs.set("exit_history", checks[1]);
                     prefs.set("exit_cookies", checks[2]);
                     prefs.set("exit_storage", checks[3]);
                     prefs.set("exit_passwords", checks[4]);
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+        };
+        switchChecklistSheet(getString(R.string.clear_on_exit),
+                getString(R.string.save), names, checks, save);
+    }
+
+    /** v1.4.37-beta8 (P6) — the shared multi-toggle ZEN sheet (the stock
+     *  setMultiChoiceItems retirement): a title, one modern-switch row per
+     *  item, and the filled action button. */
+    private void switchChecklistSheet(String title, String action, String[] names,
+            final boolean[] checks, final Runnable onAction) {
+        LinearLayout body = com.bolt.browser.util.Ui.sheetBody(this);
+        TextView t = new TextView(this);
+        t.setText(title);
+        t.setTextSize(18);
+        t.setTypeface(com.bolt.browser.util.Ui.medium());
+        t.setTextColor(Fx.txt(this));
+        t.setPadding(Fx.dp(this, 4), Fx.dp(this, 12), Fx.dp(this, 4), Fx.dp(this, 8));
+        body.addView(t, new LinearLayout.LayoutParams(-1, -2));
+        for (int i = 0; i < names.length; i++) {
+            final int idx = i;
+            LinearLayout r = new LinearLayout(this);
+            r.setOrientation(LinearLayout.HORIZONTAL);
+            r.setGravity(Gravity.CENTER_VERTICAL);
+            r.setPadding(Fx.dp(this, 4), Fx.dp(this, 6), Fx.dp(this, 4), Fx.dp(this, 6));
+            TextView n = new TextView(this);
+            n.setText(names[i]);
+            n.setTextSize(15);
+            n.setTextColor(Fx.txt(this));
+            n.setMaxLines(1);
+            n.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            r.addView(n, new LinearLayout.LayoutParams(0, -2, 1f));
+            r.addView(com.bolt.browser.util.Ui.modernSwitch(this, checks[i],
+                    on -> checks[idx] = on), new LinearLayout.LayoutParams(-2, -2));
+            body.addView(r, new LinearLayout.LayoutParams(-1, -2));
+        }
+        final android.app.Dialog[] dRef = new android.app.Dialog[1];
+        android.widget.Button ok = com.bolt.browser.util.Ui.filled(this, action);
+        ok.setOnClickListener(v -> {
+            com.bolt.browser.util.Ui.tap(v);
+            try { dRef[0].dismiss(); } catch (Throwable ignored) {}
+            if (onAction != null) {
+                try { onAction.run(); } catch (Throwable ignored) {}
+            }
+        });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Fx.dp(this, 48));
+        lp.topMargin = Fx.dp(this, 14);
+        body.addView(ok, lp);
+        dRef[0] = com.bolt.browser.util.Ui.showSheet(this, body);
     }
 
     private void buildMedia(List<Row> rows) {
-        rows.add(toggle(R.drawable.ic_volume, getString(R.string.background_play),
-                prefs.bgPlay(), (b, on) -> {
-                    prefs.set("bgPlay", on);
-                    // v1.3.11: push into live tabs IMMEDIATELY. __boltSetMedia now
-                    // installs (or fully removes) the background spoof on
-                    // already-open pages — previously the toggle only wrote the
-                    // preference, so a YouTube tab opened before enabling the
-                    // setting had NO spoof protection until a manual reload.
-                    String js = "window.__boltSetMedia && window.__boltSetMedia('"
-                            + com.bolt.browser.media.MediaHook.mediaSettingsJson(prefs)
-                                    .replace("'", "\\'") + "')";
+        // v1.4.37-beta4 (P5) — BACKGROUND PLAYBACK IS PER-SITE now (the
+        // maintainer's decision: OFF for ALL sites by default; his
+        // whitelist rides the exact-host siteBool "bgPlay"). The row
+        // toggles the LIVE site when the browser shares one; with no
+        // live site it says so honestly.
+        String live = com.bolt.browser.ui.BrowserActivity.liveSiteHost;
+        boolean liveOk = live != null && !live.isEmpty();
+        rows.add(toggle(R.drawable.ic_volume, liveOk
+                        ? getString(R.string.background_play) + " (" + live + ")"
+                        : getString(R.string.background_play),
+                liveOk && com.bolt.browser.util.Prefs.get(this).siteBgAllowed(live),
+                (b, on) -> {
+                    if (!liveOk) {
+                        Fx.toast(this, "Open a website first — the whitelist is per site");
+                        return;
+                    }
+                    com.bolt.browser.util.Prefs.get(this).setSite(live, "bgPlay", on);
+                    // the whitelist flip reaches the live tab's spoof
+                    // immediately (the __boltSetMedia per-tab path)
                     com.bolt.browser.core.TabManager tmx =
                             com.bolt.browser.core.TabManager.get(this);
                     for (com.bolt.browser.core.Tab t : tmx.tabs) {
-                        if (t.web != null) {
-                            try { t.web.evaluateJavascript(js, null); } catch (Throwable ignored) {}
-                        }
+                        if (t.web == null) continue;
+                        String js = "window.__boltSetMedia && window.__boltSetMedia('"
+                                + com.bolt.browser.media.MediaHook.mediaSettingsJson(
+                                        prefs, com.bolt.browser.util.Prefs.get(this)
+                                                .siteBgAllowed(com.bolt.browser.util.Fx
+                                                        .hostOf(t.url == null ? "" : t.url)))
+                                        .replace("'", "\\'") + "')";
+                        try { t.web.evaluateJavascript(js, null); } catch (Throwable ignored) {}
                     }
                 }));
         // v1.3.13: the "media notification" toggle is gone — the media
@@ -537,6 +665,17 @@ public class SettingsItemsActivity extends BaseListActivity {
     }
 
     private void buildAdvanced(List<Row> rows) {
+        // v1.4.37-beta9 (T7) — THE SCRIPTS FOLD: the standalone Userscripts
+        // category retired; its two rows (the master switch + the manager
+        // door) ride the top of "Backup & advanced" so every deep link and
+        // the search index keep resolving (the "scripts" cat key still
+        // routes here through the same builders).
+        buildScripts(rows);
+        // v1.4.37-beta9 (T7) — the BACKUP DOOR rides its named category now
+        // ("Backup & advanced"): export/import + weekly auto-backup
+        rows.add(action(R.drawable.ic_backup, getString(R.string.backup_export),
+                "Export or import everything as a zip — pick exactly what rides along.",
+                () -> startActivity(new Intent(this, BackupActivity.class))));
         String[] names = getResources().getStringArray(R.array.ua_names);
         Row ua = choice(R.drawable.ic_mobile, getString(R.string.global_ua),
                 names[Math.max(0, Math.min(names.length - 1, prefs.uaIndex()))], () ->
@@ -554,11 +693,9 @@ public class SettingsItemsActivity extends BaseListActivity {
         // diagnostics export, and the web-engine cache repair.
         rows.add(choice(R.drawable.ic_lock, "Passkey status",
                 com.bolt.browser.util.WebAuthnHelper.shortStatus(this), () ->
-                new AlertDialog.Builder(this)
-                        .setTitle("Passkey status")
-                        .setMessage(com.bolt.browser.util.WebAuthnHelper.statusReport(this))
-                        .setPositiveButton(R.string.ok, null)
-                        .show()));
+                // v1.4.37-beta8 (P6): the stock report -> the notice sheet
+                com.bolt.browser.util.Ui.noticeSheet(this, "Passkey status",
+                        com.bolt.browser.util.WebAuthnHelper.statusReport(this), null, null)));
         // v1.3.24: stored passkeys (BoltAuthenticator) — visibility + local wipe.
         // Sites manage their own side; this removes the DEVICE copy (and its
         // AndroidKeyStore keys) when a passkey was created by mistake or a
@@ -571,14 +708,14 @@ public class SettingsItemsActivity extends BaseListActivity {
                         Fx.toast(this, "No stored passkeys");
                         return;
                     }
-                    new AlertDialog.Builder(this)
-                            .setTitle("Remove stored passkeys?")
-                            .setMessage("Removes all " + pkCount + " passkey"
+                    // v1.4.37-beta8 (P6): the stock confirm -> the notice sheet
+                    com.bolt.browser.util.Ui.noticeSheet(this, "Remove stored passkeys?",
+                            "Removes all " + pkCount + " passkey"
                                     + (pkCount == 1 ? "" : "s")
                                     + " stored on this device (site accounts are not"
                                     + " affected — sign in with password/2FA and remove"
-                                    + " the passkey there too if needed).")
-                            .setPositiveButton(R.string.ok, (d, w) -> {
+                                    + " the passkey there too if needed).",
+                            getString(R.string.ok), () -> {
                                 new Thread(() -> {
                                     int n = com.bolt.browser.util.BoltAuthenticator.clearAll(this);
                                     runOnUiThread(() -> {
@@ -587,9 +724,7 @@ public class SettingsItemsActivity extends BaseListActivity {
                                         refresh();
                                     });
                                 }, "bolt-pkwipe").start();
-                            })
-                            .setNegativeButton(R.string.cancel, null)
-                            .show();
+                            });
                 }));
         rows.add(action(R.drawable.ic_info, "Copy diagnostics",
                 "Renderer restarts, errors and web view version — paste it in chat with crash reports", () -> {
@@ -604,6 +739,47 @@ public class SettingsItemsActivity extends BaseListActivity {
                         try { Fx.toast(this, "Copy failed"); } catch (Throwable ignored) {}
                     }
                 }));
+        // v1.4.37-beta41 (the beta41 brief) — SAVE DIAG AS .TXT (the
+        // maintainer's one-tap file export): the whole log writes to a
+        // timestamped .txt under files/shared (the FileProvider path the
+        // QR share already owns) and leaves through the share sheet as
+        // text/plain — upload the file as-is instead of
+        // clipboard-copying it into chat.
+        rows.add(action(R.drawable.ic_info, "Save diagnostics (.txt)",
+                "Writes the log to a file and opens the share sheet — upload it as-is",
+                () -> {
+                    try {
+                        String log = com.bolt.browser.util.Diag.tail(this, 20000);
+                        java.io.File dir = new java.io.File(getFilesDir(), "shared");
+                        //noinspection ResultOfMethodCallIgnored
+                        dir.mkdirs();
+                        String stamp = new java.text.SimpleDateFormat(
+                                "yyyyMMdd-HHmmss", java.util.Locale.US)
+                                .format(new java.util.Date());
+                        java.io.File f = new java.io.File(dir,
+                                "bolt-diag-" + stamp + ".txt");
+                        try (java.io.FileOutputStream out =
+                                     new java.io.FileOutputStream(f)) {
+                            out.write((log.isEmpty()
+                                    ? "(no diagnostics recorded)" : log)
+                                    .getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                        }
+                        android.net.Uri uri =
+                                androidx.core.content.FileProvider.getUriForFile(
+                                        this, "com.bolt.browser.fileprovider", f);
+                        android.content.Intent it = new android.content.Intent(
+                                android.content.Intent.ACTION_SEND);
+                        it.setType("text/plain");
+                        it.putExtra(android.content.Intent.EXTRA_STREAM, uri);
+                        it.putExtra(android.content.Intent.EXTRA_TITLE, f.getName());
+                        it.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        startActivity(android.content.Intent.createChooser(
+                                it, "Share diagnostics"));
+                        Fx.toast(this, f.getName() + " ready to share");
+                    } catch (Throwable t) {
+                        try { Fx.toast(this, "Save failed"); } catch (Throwable ignored) {}
+                    }
+                }));
         rows.add(action(R.drawable.ic_fire, "Repair web engine",
                 "Clears cached page code — fixes pages that keep crashing", () ->
                 new Thread(() -> {
@@ -616,16 +792,13 @@ public class SettingsItemsActivity extends BaseListActivity {
                                     + (f / 1024 / 1024) + " MB)"
                                     : "Web engine caches cleared"));
                 }, "bolt-repair").start()));
-        // v1.3.39 — FULLSCREEN NOTCH toggle (the fullscreen card itself is on
-        // the surface settings home).
-        Row notch = toggle(R.drawable.ic_expand, "Fullscreen uses notch area",
-                com.bolt.browser.util.Fullscreen.notch(this), (b, on) -> {
-                    prefs.set("fullscreenNotch", on);
-                    Fx.skinGen++;     // the browser re-applies on next resume
-                });
-        notch.sub = "Draw the page into the camera cutout for true edge-to-edge";
-        notch.section = "Display";
-        rows.add(notch);
+        // v1.4.37-beta8 (P6d): the FULLSCREEN NOTCH toggle RETIRED here —
+        // v1.4.37-beta8's P4 moved the row into Appearance's Surface &
+        // chrome group ("Use the notch area") and the move left this copy
+        // behind: two live toggles for one pref, two labels, two doors
+        // (One Element = One Place). The skinGen bump left with it — the
+        // reload-gate budget: SettingsItems holds ZERO recreate-channel
+        // bumps now; the notch's layout-level bump lives in Appearance.
         // v1.3.39 — NIGHT SCREEN FILTER (menu-3 #9): intensity + auto
         // schedule ("configure automatic on and off with set up times").
         Row nOn = toggle(R.drawable.ic_moon, "Night screen",
@@ -688,13 +861,12 @@ public class SettingsItemsActivity extends BaseListActivity {
                     lay.addView(sb, new LinearLayout.LayoutParams(-1, -2));
                     // v1.3.48 — the dialog tints itself (uniform night screen)
                     // and reverts the preview when it closes.
-                    AlertDialog ad = new AlertDialog.Builder(this).setTitle("Night intensity")
-                            .setView(lay)
-                            .setPositiveButton(R.string.ok, null)
-                            .setOnDismissListener(d ->
-                                    com.bolt.browser.util.NightScreen.endPreview())
-                            .show();
-                    com.bolt.browser.util.NightScreen.attachDialog(ad);
+                    // v1.4.37-beta8 (P6): the stock slider dialog -> the
+                    // shared ZEN sheet door (the veil attaches itself; the
+                    // preview reverts on dismiss)
+                    android.app.Dialog ad = com.bolt.browser.util.Ui.showSheetView(this, lay);
+                    ad.setOnDismissListener(d ->
+                            com.bolt.browser.util.NightScreen.endPreview());
                 }));
         // v1.3.49 → v1.3.50 — IN-APP BRIGHTNESS (field: "allow lowering overall
         // in app brightness throughout the app using a slider under the night
@@ -733,13 +905,11 @@ public class SettingsItemsActivity extends BaseListActivity {
                         public void onStopTrackingTouch(SeekBar s) {}
                     });
                     lay.addView(sb, new LinearLayout.LayoutParams(-1, -2));
-                    AlertDialog ad = new AlertDialog.Builder(this).setTitle("Brightness")
-                            .setView(lay)
-                            .setPositiveButton(R.string.ok, null)
-                            .setOnDismissListener(d ->
-                                    com.bolt.browser.util.NightScreen.endBrightnessPreview())
-                            .show();
-                    com.bolt.browser.util.NightScreen.attachDialog(ad);
+                    // v1.4.37-beta8 (P6): the stock slider dialog -> the
+                    // shared ZEN sheet door (same laws)
+                    android.app.Dialog ad = com.bolt.browser.util.Ui.showSheetView(this, lay);
+                    ad.setOnDismissListener(d ->
+                            com.bolt.browser.util.NightScreen.endBrightnessPreview());
                 });
         bright.sub = "Dims the whole app — only while Night screen is on";
         rows.add(bright);
@@ -787,10 +957,11 @@ public class SettingsItemsActivity extends BaseListActivity {
         row.addView(h, new LinearLayout.LayoutParams(-2, -2));
         row.addView(m, new LinearLayout.LayoutParams(-2, -2));
         lay.addView(row, new LinearLayout.LayoutParams(-1, -2));
-        new AlertDialog.Builder(this)
-                .setTitle(isFrom ? "Night screen turns ON at" : "Night screen turns OFF at")
-                .setView(lay)
-                .setPositiveButton(R.string.save, (d, w) -> {
+        // v1.4.37-beta8 (P6): the stock time-picker dialog -> the ZEN form
+        // sheet (the pickers row IS the form)
+        com.bolt.browser.util.Ui.showFormSheet(this,
+                isFrom ? "Night screen turns ON at" : "Night screen turns OFF at",
+                java.util.Collections.singletonList(lay), getString(R.string.save), () -> {
                     int min = h.getValue() * 60 + m.getValue();
                     prefs.set(isFrom ? "nightFromM" : "nightToM", min);
                     prefs.set("nightFrom", com.bolt.browser.util.NightScreen.fmt(min));
@@ -801,9 +972,8 @@ public class SettingsItemsActivity extends BaseListActivity {
                     try { com.bolt.browser.util.NightScreen.recheck(this); }
                     catch (Throwable ignored) {}
                     refresh();
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+                    return true;
+                });
     }
 
     // helpers
@@ -834,5 +1004,139 @@ public class SettingsItemsActivity extends BaseListActivity {
         r.sub = sub;
         r.click = v -> run.run();
         return r;
+    }
+
+    /** v1.4.37-beta22 (P3) — the voice-model sheet: download (with a
+     *  live progress line) / delete. Metered connections ask first (the
+     *  math-fonts law, one confirmation per app life).
+     *  v1.4.37-beta26 (P4) — THE ENGINE CHOOSER joins (the maintainer's
+     *  ask: "allow to change/choose audio input type, like the bolt's
+     *  built-in one or google or their phone's built in one"): the sheet
+     *  opens with the four engine rows (Auto — the offline-first ladder
+     *  — Bolt's own moonshine, Google's voice service, the phone's own
+     *  engine), then the model section below. */
+    private void voiceModelSheet() {
+        final android.widget.LinearLayout body =
+                com.bolt.browser.util.Ui.sheetBody(this);
+        final android.app.Dialog[] sheet = new android.app.Dialog[1];
+        final android.widget.TextView t = new android.widget.TextView(this);
+        t.setText("Voice input");
+        t.setTextSize(18);
+        t.setTypeface(com.bolt.browser.util.Ui.medium());
+        t.setTextColor(com.bolt.browser.util.Fx.txt(this));
+        t.setPadding(Fx.dp(this, 6), Fx.dp(this, 12), Fx.dp(this, 6), Fx.dp(this, 8));
+        body.addView(t, new android.widget.LinearLayout.LayoutParams(-1, -2));
+        final android.widget.TextView st = new android.widget.TextView(this);
+
+        // ---- v1.4.37-beta26 (P4) THE ENGINE CHOOSER ROWS ----
+        // v1.4.37-beta40 (P7) — the online engines get the FAST-LIVE
+        // framing (the brief's leg 2): the latency-sensitive choice is
+        // labeled at its own point of use (live partials, speech goes to
+        // the service) instead of the neutral engine names; the DEFAULT
+        // stays the on-device ladder (auto).
+        final String[][] ENGINES = {
+                {"auto", "Automatic (recommended)",
+                        "The phone's offline engine first, Bolt's on-device model behind it"},
+                {"bolt", "Bolt's built-in engine",
+                        "The on-device moonshine model — no Google, no service, fully offline"},
+                {"google", "Fast live (online) — Google voice",
+                        "Live partials as you speak; speech goes to Google's recognition service"},
+                {"phone", "Fast live (online) — phone engine",
+                        "The phone's own speech service, online or offline as it ships"},
+        };
+        String cur = "";
+        try { cur = prefs.voiceEngine(); } catch (Throwable ignored) {}
+        if (cur == null || cur.isEmpty()) cur = "auto";
+        for (final String[] e : ENGINES) {
+            android.widget.LinearLayout row = new android.widget.LinearLayout(this);
+            row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+            row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            android.widget.RadioButton rb = new android.widget.RadioButton(this);
+            rb.setChecked(e[0].equals(cur));
+            rb.setPadding(Fx.dp(this, 4), Fx.dp(this, 10), Fx.dp(this, 8), Fx.dp(this, 10));
+            android.widget.LinearLayout txt = new android.widget.LinearLayout(this);
+            txt.setOrientation(android.widget.LinearLayout.VERTICAL);
+            txt.setPadding(0, Fx.dp(this, 4), 0, Fx.dp(this, 4));
+            android.widget.TextView l1 = new android.widget.TextView(this);
+            l1.setText(e[1]);
+            l1.setTextSize(16);
+            l1.setTextColor(com.bolt.browser.util.Fx.txt(this));
+            l1.setTypeface(com.bolt.browser.util.Ui.medium());
+            android.widget.TextView l2 = new android.widget.TextView(this);
+            l2.setText(e[2]);
+            l2.setTextSize(13);
+            l2.setTextColor(com.bolt.browser.util.Fx.dim(this));
+            txt.addView(l1); txt.addView(l2);
+            android.widget.LinearLayout.LayoutParams tlp =
+                    new android.widget.LinearLayout.LayoutParams(0, -2, 1f);
+            row.addView(rb, new android.widget.LinearLayout.LayoutParams(-2, -2));
+            row.addView(txt, tlp);
+            row.setOnClickListener(vv -> {
+                try { prefs.setVoiceEngine(e[0]); } catch (Throwable ignored) {}
+                if (sheet[0] != null) sheet[0].dismiss();
+                Fx.toast(this, "Voice engine: " + e[1]);
+                refresh();
+            });
+            android.widget.LinearLayout.LayoutParams rlp =
+                    new android.widget.LinearLayout.LayoutParams(-1, -2);
+            rlp.topMargin = Fx.dp(this, 4);
+            body.addView(row, rlp);
+        }
+
+        boolean ready = com.bolt.browser.util.VoiceWasm.ready(this);
+        long mb = com.bolt.browser.util.VoiceWasm.downloadedBytes(this) / 1048576;
+        st.setText(ready
+                ? "The on-device model is downloaded (" + mb + " MB). The Bolt "
+                        + "engine and the automatic ladder's offline fallback "
+                        + "run with no network at all."
+                : "Bolt's own engine needs the moonshine model (~32 MB, "
+                        + "downloaded once — the download now RESUMES where it "
+                        + "left off, in 2 MB chunks, so a weak connection can "
+                        + "finish it across retries).");
+        st.setTextSize(14);
+        st.setTextColor(com.bolt.browser.util.Fx.dim(this));
+        st.setPadding(Fx.dp(this, 6), Fx.dp(this, 16), Fx.dp(this, 6), Fx.dp(this, 12));
+        body.addView(st, new android.widget.LinearLayout.LayoutParams(-1, -2));
+        final android.widget.Button[] act = new android.widget.Button[1];
+        if (ready) {
+            act[0] = com.bolt.browser.util.Ui.quiet(this, "Delete model");
+            act[0].setOnClickListener(vv -> {
+                try {
+                    java.io.File d = com.bolt.browser.util.VoiceWasm.modelDir(this);
+                    java.io.File[] fs = d.listFiles();
+                    if (fs != null) for (java.io.File f : fs) f.delete();
+                    d.delete();
+                } catch (Throwable ignored) {}
+                if (sheet[0] != null) sheet[0].dismiss();
+                Fx.toast(this, "Voice model deleted");
+                refresh();
+            });
+        } else {
+            act[0] = com.bolt.browser.util.Ui.filled(this,
+                    com.bolt.browser.util.VoiceWasm.downloadedBytes(this) > 0
+                            ? "Continue download (~32 MB)" : "Download (~32 MB)");
+            act[0].setOnClickListener(vv -> {
+                act[0].setEnabled(false);
+                st.setText("Downloading… 0 %");
+                new Thread(() -> {
+                    final boolean ok = com.bolt.browser.util.VoiceWasm
+                            .downloadBlocking(this, p -> runOnUiThread(
+                                    () -> st.setText(p >= 0
+                                            ? "Downloading… " + p + " %"
+                                            : "Retrying… (resumes where it stopped)")));
+                    runOnUiThread(() -> {
+                        Fx.toast(this, ok ? "Voice model ready"
+                                : "Download stalled — tap again to resume");
+                        if (sheet[0] != null) sheet[0].dismiss();
+                        refresh();
+                    });
+                }, "voicemodel-dl").start();
+            });
+        }
+        android.widget.LinearLayout.LayoutParams alp =
+                new android.widget.LinearLayout.LayoutParams(-1, Fx.dp(this, 48));
+        alp.topMargin = Fx.dp(this, 10);
+        body.addView(act[0], alp);
+        sheet[0] = com.bolt.browser.util.Ui.showSheet(this, body);
     }
 }

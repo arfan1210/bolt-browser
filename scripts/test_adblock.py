@@ -71,8 +71,11 @@ ok("hostKeyOf(pattern)" in FE and "pattern.startsWith(\"||\")" in FE,
    "hostKeyOf extracts ||domain^ hosts for the opt-out sets")
 ok("hostInSet(elemhideHosts, host)" in FE and "noGeneric" in FE and "noSpecific" in FE,
    "cssFor computes the hide flags from the opt-out sets")
-ok("all.addAll(globalSelectors)" in FE and "noGeneric && listsOn" in FE,
-   "generic selectors skipped on $generichide hosts")
+ok("globalSelectors" in FE and "noGeneric && listsOn" in FE
+   and "THE GENERIC-SHEET BUDGET" in FE,
+   "generic selectors skipped on $generichide hosts "
+   "(v1.4.37-beta31 re-point 2026-12-14: the addAll became the budgeted "
+   "loop — same noGeneric gate, the 96 KB parse-order budget rides)")
 
 print("A4 procedural :has-text() (was invalid CSS)")
 ok('selector.indexOf(":has-text(")' in FE and "procGlobal.add(pair)" in FE
@@ -104,10 +107,12 @@ ok('!sel.isEmpty() && !sel.contains("\\\\")' in FE,
 print("A6 the ad-flash kill + the adblock-OFF cosmetic leak")
 commit = BA[BA.index("onPageCommitVisible(WebView view, String url)"):
            BA.index("SPA navigation tracking")]
-ok("injectAdblockCosmetic(view, url);" in commit,
-   "cosmetic pass runs at onPageCommitVisible (earliest reliable new document)")
-ok('cssInjectOnce("bolt-adcss", css)' in BA,
-   "the shared bolt-adcss style element (replaced, never stacked)")
+ok("injectAdblockCosmetic" not in BA and "cosmeticDoor" not in BA,
+   # v1.4.37 wip5 re-point (2026-12-02, P3 THE MECHANISM SWITCH): the async consult raced the commit door (the field's double inject + the youtube inj=4->6->9 climb) — the commit/finish doors + the consult + CosmeticGuard are RETIRED; the payload rides util/CosmeticDocStart (WebViewCompat.addDocumentStartJavaScript per host family at the load doors — once per NEW document by Chromium contract, same-document hops inherit the style, Java never evaluates the payload again)
+   "the commit-pass cosmetic door is RETIRED (the payload rides the doc-start registration — armCosmeticDocStart at the load doors)")
+_cds = open(os.path.join(os.path.dirname(SRC), "util/CosmeticDocStart.java"), encoding="utf8").read() if os.path.exists(os.path.join(os.path.dirname(SRC), "util/CosmeticDocStart.java")) else open(os.path.join(SRC, "util/CosmeticDocStart.java"), encoding="utf8").read()
+ok("buildPayload" in _cds and "getElementById('bolt-adcss')" in _cds,  # v1.4.37 wip5 re-point (2026-12-02, P3 THE MECHANISM SWITCH): the async consult raced the commit door (the field's double inject + the youtube inj=4->6->9 climb) — the commit/finish doors + the consult + CosmeticGuard are RETIRED; the payload rides util/CosmeticDocStart (WebViewCompat.addDocumentStartJavaScript per host family at the load doors — once per NEW document by Chromium contract, same-document hops inherit the style, Java never evaluates the payload again)
+   "the shared bolt-adcss style element (replaced, never stacked) rides CosmeticDocStart.buildPayload")
 ok("adblockListsOn(String base)" in BA and "prefs.adblockEnabled()" in BA
    and 'prefs.siteBool(base, "noAds", false)' in BA,
    "adblockListsOn mirrors the network interceptor's on/off decision")
@@ -131,11 +136,16 @@ ok('parse(p.s("customRules", ""), "Custom")' in FE,
 print("A9 built-in list updates (frozen-at-build fix)")
 ok("builtinList(Context c, Prefs p, String key)" in FE and "100_000L" in FE,
    "downloaded builtin preferred over the bundled asset, with the 100 KB guard")
-ok('return "https://easylist.to/easylist/" + key + ".txt";' in FE,
-   "update URL is the canonical easylist.to home")
+ok('return "https://easylist.to/easylist/" + key + ".txt";' in FE
+   and "if (e != null) return e[2];" in FE,
+   "update URL is the canonical easylist.to home for the bundled two; "
+   "beta18 re-point: the download catalog keys carry their own URLs")
 ok('FilterEngine.builtinUpdateFile(prefs, key)' in FLA
-   and 'txt.length() > 100_000' in FLA and 'prefs.set("listTs_" + key' in FLA,
-   "Update-all refreshes built-ins with the same size guard + a timestamp")
+   and 'txt.length() > guard' in FLA
+   and 'prefs.set("listTs_" + key' in FLA,
+   "Update-all refreshes built-ins with the per-key size guards + a "
+   "timestamp (beta18 re-point: the uBO quick-fixes list is ~30 KB by "
+   "nature — the blanket 100 KB guard would have rejected it)")
 ok('prefs.l("listTs_" + key, 0)' in FLA and "updated " in FLA,
    "the list row shows the last update date")
 
@@ -143,8 +153,12 @@ print("A10 gate wiring")
 ok("test_adblock.py" in REL, "this gate runs in release.sh")
 ok("test_adblock_proc.js" in REL, "the procedural mock test runs in release.sh")
 
-print("A11 live-list sanity (real lines from the bundled asset)")
-ASSET = open(os.path.join(ROOT, "app/src/main/assets/filters/easylist.txt"),
+print("A11 live-list sanity (real lines from the real EasyList snapshot)")
+# v1.4.37-beta22 re-point (2026-12-12, the size round): the six big lists
+# left the APK (assets -> app/src/test/resources/filters, the on-demand
+# first-run fetch delivers them on device); the line-shape sanity reads the
+# same snapshot from its new home — the list content is unchanged.
+ASSET = open(os.path.join(ROOT, "app/src/test/resources/filters/easylist.txt"),
              encoding="utf8", errors="replace").read()
 exc_lines = [l for l in ASSET.split("\n") if "#@#" in l and not l.startswith("!")]
 ok(len(exc_lines) > 50, f"the bundled asset carries #@# exception lines ({len(exc_lines)})")

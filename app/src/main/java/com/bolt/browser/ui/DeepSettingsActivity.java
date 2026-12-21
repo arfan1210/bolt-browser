@@ -49,28 +49,77 @@ public class DeepSettingsActivity extends BaseListActivity {
 
     @Override
     protected String title() { return getString(R.string.settings); }
+    /** v1.4.37-beta18 (P2) — a SETTINGS screen: its rows ride the
+     *  user's browser-settings font offset (Appearance → Fonts). */
+    @Override
+    protected boolean settingsFontTree() { return true; }
+
+    /** v1.4.37-beta4 (P6) — the section screens render the CARD GRID
+     *  (2 columns, ~2x the rows per screen — the maintainer's QoL ask). */
+    @Override
+    // v1.4.37-beta6 (WIP 7 P4): the tile grid retired — one column of grouped inset cards
+    protected boolean rowsAsCards() { return false; }
 
     @Override
     protected void build() {
         List<Row> rows = new ArrayList<>();
-        // v1.3.39: Appearance lives in the DEEP tree again (moved off the
-        // settings home per the field report).
-        rows.add(cat(R.drawable.ic_droplet, getString(R.string.appearance),
+        // v1.4.37-beta11 (P2) — THE LIVE-SUBTITLE LAW (Gemini's deep
+        // settings spec): every category row's sub line reads LIVE values
+        // (the current engine, the mode + motion tier, the shield state)
+        // instead of a static description; the descriptive text survives
+        // as the row's hold-to-explain hint. THE QUICK SETTINGS ROW rides
+        // the top of the tree (the customizer's second door).
+        String[] themeNames = getResources().getStringArray(R.array.theme_names);
+        int ti = Math.max(0, Math.min(themeNames.length - 1, prefs.i("theme", 1)));
+        String[] engines = getResources().getStringArray(R.array.search_engine_names);
+        int sei = Math.max(0, Math.min(engines.length - 1, prefs.searchEngine()));
+        rows.add(catLive(R.drawable.ic_tune, "Quick Settings",
+                com.bolt.browser.util.QuickTiles.active(this).size()
+                        + " tiles · tap to customize",
+                "Add, remove and reorder the quick settings tiles — the "
+                        + "half-screen sheet the 3-bar opens.",
+                "quicktiles"));
+        rows.add(catLive(R.drawable.ic_droplet, getString(R.string.appearance),
+                themeNames[ti] + " · " + com.bolt.browser.util.Motion.label(this),
                 getString(R.string.appearance_desc), "appearance"));
-        rows.add(cat(R.drawable.ic_gear, getString(R.string.cat_general),
+        rows.add(catLive(R.drawable.ic_gear, getString(R.string.cat_general),
+                engines[sei] + (prefs.restoreTabs() ? " · Restore session" : ""),
                 getString(R.string.cat_general_desc), "general"));
         // v1.3.31 — tabs switcher preferences (sort, groups, cards/list);
         // mirrors the 3-dot menu on the tabs screen itself
-        rows.add(cat(R.drawable.ic_tabcount, getString(R.string.cat_tabs),
+        rows.add(catLive(R.drawable.ic_tabcount, getString(R.string.cat_tabs),
+                (prefs.groupsOnTop() ? "Groups on top" : "Groups in order")
+                        + " · " + (prefs.tabsAsCards() ? "Cards" : "List") + " view",
                 getString(R.string.cat_tabs_desc), "tabs"));
-        rows.add(cat(R.drawable.ic_lock, getString(R.string.cat_privacy),
+        rows.add(catLive(R.drawable.ic_lock, getString(R.string.cat_privacy),
+                (prefs.adblockEnabled() ? "Shield on" : "Shield off")
+                        + (com.bolt.browser.util.AppLock.INSTANCE.enabled(this)
+                        ? " · App lock on" : ""),
                 getString(R.string.cat_privacy_desc), "privacy"));
-        rows.add(cat(R.drawable.ic_volume, getString(R.string.cat_media),
+        rows.add(catLive(R.drawable.ic_volume, getString(R.string.cat_media),
+                "Vol " + prefs.i("maxVolume", 400) + "% · bg play per-site",
                 getString(R.string.cat_media_desc), "media"));
-        rows.add(cat(R.drawable.ic_script, getString(R.string.cat_scripts),
-                getString(R.string.cat_scripts_desc), "scripts"));
-        rows.add(cat(R.drawable.ic_code, getString(R.string.cat_advanced),
-                getString(R.string.cat_advanced_desc), "advanced"));
+        // v1.4.37-beta9 (T7) — the PASSWORDS, PROFILES & PASSKEYS door
+        // (the layer-4 law): the encrypted vault + the address/card
+        // profiles under Workspaces + the passkey rows in advanced
+        Row pw = new Row();
+        pw.icon = R.drawable.ic_lock;
+        pw.title = "Passwords, profiles & passkeys";
+        int vault = com.bolt.browser.util.PasswordVault.count(this);
+        pw.sub = vault + (vault == 1 ? " saved login" : " saved logins")
+                + " · profiles & passkeys";
+        pw.hint = "The login vault, the address & card profiles, passkey status";
+        pw.click = v ->
+                startActivity(new Intent(this, PasswordVaultActivity.class));
+        rows.add(pw);
+        String[] uas = getResources().getStringArray(R.array.ua_names);
+        int ui = Math.max(0, Math.min(uas.length - 1, prefs.uaIndex()));
+        rows.add(catLive(R.drawable.ic_code, getString(R.string.cat_advanced),
+                "UA " + uas[ui], getString(R.string.cat_advanced_desc), "advanced"));
+        // v1.4.37-beta9 (T7) — the standalone SCRIPTS category retired
+        // (folded into "Backup & advanced" — SettingsItemsActivity's
+        // buildAdvanced renders its rows at the top; deep links keep
+        // working).
         // v1.4.2 — ABOUT BOLT LIVES IN THE DEEP TREE (the field report:
         // "move the about bolt to deep settings" — it sat on the settings
         // home since v1.4.0). Last row of the category list, carrying the
@@ -102,6 +151,11 @@ public class DeepSettingsActivity extends BaseListActivity {
         r.sub = sub;
         r.hint = sub;
         r.click = v -> {
+            if ("quicktiles".equals(cat)) {
+                // v1.4.37-beta11 (P2) — the customizer's second door
+                startActivity(new Intent(this, QuickTilesActivity.class));
+                return;
+            }
             if ("appearance".equals(cat)) {
                 startActivity(new Intent(this, AppearanceActivity.class));
                 return;
@@ -113,10 +167,25 @@ public class DeepSettingsActivity extends BaseListActivity {
         return r;
     }
 
+    /** v1.4.37-beta11 (P2) — the LIVE-subtitle variant of [cat]: [live]
+     *  rides the row's sub line, [hint] the hold-to-explain. */
+    private Row catLive(int icon, String title, String live, String hint, final String cat) {
+        Row r = cat(icon, title, live, cat);
+        r.hint = hint;
+        return r;
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         insertSearch();
+        // v1.4.37-beta11 (P2) — THE BACKUP PILL (Gemini's deep settings
+        // chrome): the header's action slot wears the backup door.
+        actionBtn.setVisibility(View.VISIBLE);
+        actionBtn.setImageResource(R.drawable.ic_backup);
+        actionBtn.setContentDescription(getString(R.string.backup_export));
+        actionBtn.setOnClickListener(v ->
+                startActivity(new Intent(this, BackupActivity.class)));
     }
 
     /** v1.3.39 — the deep-settings search: filters the full deep index
@@ -204,8 +273,13 @@ public class DeepSettingsActivity extends BaseListActivity {
                     () -> startActivity(new Intent(this, FilterListsActivity.class))));
             com.bolt.browser.util.MenuCards.Card[] cardArr =
                     cards.toArray(new com.bolt.browser.util.MenuCards.Card[0]);
+            // v1.4.37-beta16 (P2) — THE NO-CUTOFF STRIP LAW: the deep
+            // home's five destinations measure first — the cards shrink to
+            // the largest square that fits the real content width (the
+            // root's 6dp screen pad + the strip's 14dp margins) instead
+            // of rendering the last card half off-screen
             View strip = com.bolt.browser.util.MenuCards.cardStrip(this,
-                    java.util.Arrays.asList(cardArr));
+                    java.util.Arrays.asList(cardArr), 20);
             LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-1, -2);
             slp.setMargins(Fx.dp(this, 14), 0, Fx.dp(this, 14), Fx.dp(this, 10));
             root.addView(strip, 3, slp);
@@ -224,11 +298,15 @@ public class DeepSettingsActivity extends BaseListActivity {
         } catch (Throwable ignored) {}
     }
 
-    /** one searchable entry. */
+    /** one searchable entry. v1.4.37-beta11 (P2 fixup) — [syn] carries the
+     *  search SYNONYMS the hub's index owned (desktop/pc/computer,
+     *  scripts/userscript/tampermonkey/greasyfork/gm, gesture/swipe/pull):
+     *  THE HUB RETIREMENT took them; the deep tree owns search now. */
     private static class Entry {
         final int icon;
         final String title, cat;
         final Runnable open;
+        String syn = "";
         Entry(int icon, String title, String cat, Runnable open) {
             this.icon = icon; this.title = title; this.cat = cat; this.open = open;
         }
@@ -236,6 +314,24 @@ public class DeepSettingsActivity extends BaseListActivity {
 
     private List<Entry> deepIndex() {
         List<Entry> out = new ArrayList<>();
+        // v1.4.37-beta11 (P2) — the quick settings customizer is
+        // searchable (both its names)
+        out.add(new Entry(R.drawable.ic_tune, "Quick settings",
+                getString(R.string.settings), () ->
+                        startActivity(new Intent(this, QuickTilesActivity.class))));
+        out.add(new Entry(R.drawable.ic_tune, "Customize quick settings",
+                getString(R.string.settings), () ->
+                        startActivity(new Intent(this, QuickTilesActivity.class))));
+        // v1.4.37-beta11 (P2 fixup) — THE SYNONYM LAW: the hub's named
+        // search words ride the deep index now (the hub's index died with
+        // it): desktop/pc/computer find the Desktop site tile's customizer
+        // door; tampermonkey/greasyfork find the userscript manager; the
+        // gesture/swipe/pull words find the interaction toggles.
+        Entry desktop = new Entry(R.drawable.ic_desktop, "Desktop site",
+                "Quick settings", () ->
+                        startActivity(new Intent(this, QuickTilesActivity.class)));
+        desktop.syn = "desktop pc computer desktop site ua request tile";
+        out.add(desktop);
         Runnable appearance = () -> startActivity(new Intent(this, AppearanceActivity.class));
         out.add(new Entry(R.drawable.ic_droplet, getString(R.string.appearance),
                 getString(R.string.cat_appearance), appearance));
@@ -264,15 +360,28 @@ public class DeepSettingsActivity extends BaseListActivity {
                 getString(R.string.interaction), appearance));
         out.add(new Entry(R.drawable.ic_back, getString(R.string.edge_swipe),
                 getString(R.string.interaction), appearance));
+        // the gesture/swipe/pull synonyms ride the interaction rows
+        // (the hub's named search words, re-homed)
+        Entry edgeSyn = out.get(out.size() - 1);
+        edgeSyn.syn = "gesture swipe edge navigation back forward";
+        out.add(new Entry(R.drawable.ic_reload, getString(R.string.pull_to_refresh),
+                getString(R.string.interaction), appearance));
+        Entry ptrSyn = out.get(out.size() - 1);
+        ptrSyn.syn = "gesture swipe pull ptr refresh";
         out.add(new Entry(R.drawable.ic_arrow_down, getString(R.string.hide_bars_scroll),
                 getString(R.string.interaction), appearance));
         out.add(new Entry(R.drawable.ic_check, getString(R.string.haptics),
                 getString(R.string.interaction), appearance));
-        out.add(new Entry(R.drawable.ic_reload, getString(R.string.pull_to_refresh),
-                getString(R.string.interaction), appearance));
         out.add(new Entry(R.drawable.ic_edit, getString(R.string.long_press_actions),
                 getString(R.string.interaction), () ->
                         startActivity(new Intent(this, QuickActionsActivity.class))));
+        // v1.4.37-beta11 (P2 fixup) — the Animation-speed entry rides the
+        // deep index (the hub's search entry died with the hub; Appearance's
+        // Motion & feedback owns the row)
+        Entry anim = new Entry(R.drawable.ic_motion, "Animation speed",
+                getString(R.string.interaction), appearance);
+        anim.syn = "animation speed motion duration transitions";
+        out.add(anim);
 
         Runnable g = deep("general");
         out.add(new Entry(R.drawable.ic_search, getString(R.string.search_engine),
@@ -309,6 +418,12 @@ public class DeepSettingsActivity extends BaseListActivity {
         out.add(new Entry(R.drawable.ic_backup, "Weekly auto-backup",
                 getString(R.string.backup_export), () ->
                         startActivity(new Intent(this, BackupActivity.class))));
+        // v1.4.37-beta11 (P2 fixup) — the saved-pages list is searchable
+        // again (the hub's index was its only search door; THE HUB
+        // RETIREMENT took it — the Library tile re-homed the list itself)
+        out.add(new Entry(R.drawable.ic_offline, getString(R.string.offline_pages),
+                getString(R.string.cat_general), () ->
+                        startActivity(new Intent(this, OfflinePagesActivity.class))));
 
         Runnable t = deep("tabs");
         out.add(new Entry(R.drawable.ic_folder, getString(R.string.groups_position),
@@ -351,7 +466,7 @@ public class DeepSettingsActivity extends BaseListActivity {
                         startActivity(new Intent(this, PasswordVaultActivity.class))));
         out.add(new Entry(R.drawable.ic_person, "Address & card profiles",
                 getString(R.string.cat_privacy), () ->
-                        startActivity(new Intent(this, ProfilesActivity.class))));
+                        startActivity(new Intent(this, WorkspacesActivity.class))));
 
         Runnable m = deep("media");
         out.add(new Entry(R.drawable.ic_volume, getString(R.string.background_play),
@@ -370,10 +485,12 @@ public class DeepSettingsActivity extends BaseListActivity {
         Runnable s = deep("scripts");
         out.add(new Entry(R.drawable.ic_script, getString(R.string.scripts_enabled),
                 getString(R.string.cat_scripts), s));
-        out.add(new Entry(R.drawable.ic_code, getString(R.string.userscripts),
+        Entry usrSyn = new Entry(R.drawable.ic_code, getString(R.string.userscripts),
                 getString(R.string.cat_scripts), () ->
                         startActivity(new Intent(this,
-                                com.bolt.browser.scripts.UserscriptsActivity.class))));
+                                com.bolt.browser.scripts.UserscriptsActivity.class)));
+        usrSyn.syn = "scripts userscript tampermonkey greasyfork gm monkey";
+        out.add(usrSyn);
 
         Runnable a = deep("advanced");
         out.add(new Entry(R.drawable.ic_mobile, getString(R.string.global_ua),
@@ -412,6 +529,10 @@ public class DeepSettingsActivity extends BaseListActivity {
     }
 
     private void render(String q) {
+        // v1.4.37-beta18 (P2) — the half-point law: the search rows ride
+        // the same browser-settings font offset the tree rows carry
+        // (the pref's default is +0.5sp over the old 15/12sp anatomy)
+        final float fBoost = prefs.fontBoostBrowser() / 10f;
         try {
             if (results == null) return;
             results.removeAllViews();
@@ -424,7 +545,8 @@ public class DeepSettingsActivity extends BaseListActivity {
             if (empty) return;
             for (Entry e : deepIndex()) {
                 if (!e.title.toLowerCase().contains(qq)
-                        && !e.cat.toLowerCase().contains(qq)) continue;
+                        && !e.cat.toLowerCase().contains(qq)
+                        && !e.syn.toLowerCase().contains(qq)) continue;
                 LinearLayout row = new LinearLayout(this);
                 row.setOrientation(LinearLayout.HORIZONTAL);
                 row.setGravity(Gravity.CENTER_VERTICAL);
@@ -441,13 +563,13 @@ public class DeepSettingsActivity extends BaseListActivity {
                 col.setOrientation(LinearLayout.VERTICAL);
                 TextView t = new TextView(this);
                 t.setText(e.title);
-                t.setTextSize(15f);
+                t.setTextSize(15f + fBoost);
                 t.setTextColor(Fx.txt(this));
                 t.setTypeface(Ui.medium());
                 col.addView(t, new LinearLayout.LayoutParams(-1, -2));
                 TextView c = new TextView(this);
                 c.setText(e.cat);
-                c.setTextSize(12f);
+                c.setTextSize(12f + fBoost);
                 c.setTextColor(Fx.dim(this));
                 col.addView(c, new LinearLayout.LayoutParams(-1, -2));
                 LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, -2, 1f);

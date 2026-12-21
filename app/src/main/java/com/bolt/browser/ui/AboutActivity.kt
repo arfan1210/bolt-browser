@@ -102,6 +102,10 @@ class AboutActivity : BaseListActivity() {
 
     override fun title(): String = getString(R.string.about_bolt)
 
+    /** v1.4.37-beta18 (P2) — a SETTINGS screen: its rows ride the
+     *  user's browser-settings font offset (Appearance → Fonts). */
+    override fun settingsFontTree(): Boolean = true
+
     override fun build() {
         val rows = ArrayList<Row>()
 
@@ -205,6 +209,7 @@ class AboutActivity : BaseListActivity() {
     private fun openInBolt(url: String) {
         try {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+            com.bolt.browser.util.Motion.applyActivityOpen(this)
         } catch (t: Throwable) {
             Fx.toast(this, getString(R.string.update_check_failed))
         }
@@ -226,6 +231,7 @@ class AboutActivity : BaseListActivity() {
                 eggToast = null
                 Fx.toast(this, getString(R.string.egg_found))
                 startActivity(Intent(this, BoltEggActivity::class.java))
+            com.bolt.browser.util.Motion.applyActivityOpen(this)
             } catch (t: Throwable) {
                 Fx.toast(this, getString(R.string.update_check_failed))
             }

@@ -16,6 +16,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.view.animation.OvershootInterpolator;
+import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
@@ -56,6 +57,17 @@ public class TabsActivity extends AppCompatActivity {
     protected TabsAdapter adapter;
     protected GridLayoutManager glm;
     protected boolean incognitoProcess;
+    // v1.4.37-beta8 (P2) — THE MULTI-INSTANCE ARC-PULSE HALO SET: the halo
+    // now rides EVERY active surface at once — the active LOOSE card, the
+    // GROUP card holding the active tab (collapsed or not), and the active
+    // member row inside an open group sheet — so one drawable per attached
+    // view is tracked here (view -> drawable). The battery law: every
+    // drawable stops + clears on recycle / detach-from-window / pause, and
+    // ONLY the still-attached ones restart on resume (zero background CPU).
+    protected final java.util.HashMap<android.view.View,
+            com.bolt.browser.util.BoltTabHighlightDrawable> deckHalos =
+            new java.util.HashMap<>();
+    protected boolean deckLifecycleHalted = false;
 
     /** v1.3.46 — the RENDERED-ARRANGEMENT snapshot: the loose tab tiles in
      *  EXACTLY the order the switcher last laid them out (top-left ->
@@ -322,6 +334,8 @@ public class TabsActivity extends AppCompatActivity {
 
         findViewById(R.id.btn_t_back).setOnClickListener(v -> {
             if (selMode) { exitSelMode(); return; }
+            // v1.4.37-beta8 (P3): the Motion tier owns the close transition
+            com.bolt.browser.util.Motion.applyActivityClose(this);
             finish();
         });
         // v1.3.40 — "select" and "close all" left the header (six 44dp
@@ -331,6 +345,31 @@ public class TabsActivity extends AppCompatActivity {
         // mode keeping its own contextual entries there.
         TextView chipNormal = findViewById(R.id.chip_normal);
         TextView chipIncognito = findViewById(R.id.chip_incognito);
+        // v1.4.37-beta6 (WIP 7 P3) — THE WORKSPACES SEGMENT: the switcher's
+        // segmented control reads [ Tabs / Workspaces ] | [ Private ] (the
+        // spec's grouping). Workspaces is a DOOR (opens the workspaces
+        // screen), not a browsing mode: main process only, hidden entirely
+        // in the incognito face + when workspaces are disabled (an empty
+        // segment is worse than a gone one).
+        TextView chipWorkspaces = findViewById(R.id.chip_workspaces);
+        if (chipWorkspaces != null) {
+            boolean wspOn = !incognitoProcess
+                    && com.bolt.browser.util.Workspaces.enabled(this);
+            chipWorkspaces.setVisibility(wspOn ? View.VISIBLE : View.GONE);
+            chipWorkspaces.setOnClickListener(v -> {
+                com.bolt.browser.util.Ui.tap(v);
+                try {
+                    startActivity(new Intent(this,
+                            com.bolt.browser.ui.WorkspacesActivity.class));
+                    com.bolt.browser.util.Motion.applyActivityOpen(this);
+                } catch (Throwable t) {
+                    Fx.toast(this, "Workspaces unavailable");
+                }
+            });
+            // a DOOR, not a mode: the calm neutral chip (never the active
+            // pill — active belongs to the mode you are IN)
+            styleSegment(chipWorkspaces, false);
+        }
         chipNormal.setOnClickListener(v -> {
             if (incognitoProcess) {
                 // v1.3.86 — THE HOP THAT STICKS. The v1.3.85 field report:
@@ -356,6 +395,7 @@ public class TabsActivity extends AppCompatActivity {
                         | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
                         | Intent.FLAG_ACTIVITY_CLEAR_TOP);
                 startActivity(i);
+                com.bolt.browser.util.Motion.applyActivityOpen(this);
                 new android.os.Handler(android.os.Looper.getMainLooper())
                         .postDelayed(this::finish, 350);
             } else {
@@ -367,40 +407,40 @@ public class TabsActivity extends AppCompatActivity {
                 Intent i = new Intent(this, IncognitoActivity.class);
                 i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 startActivity(i);
+                com.bolt.browser.util.Motion.applyActivityOpen(this);
             }
             refreshChips(chipNormal, chipIncognito);
         });
-        // v1.3.34 — the new-tab FAB: white icon on the accent circle + a
+        // v1.3.38 — the new-tab FAB: white icon on the accent circle + a
         // whisper of elevation on light skins (the icon's ?attr/colorTint
         // would be a dark gray on the accent fill in Light mode)
         // v1.3.35 — moved into onCreate with a CONTRAST-AWARE icon color
         // (a paper-white Mono accent needs a dark icon, not white).
-        findViewById(R.id.btn_new_tab).setOnClickListener(v -> {
+        // v1.4.37-beta6 (WIP 7 P3): the dock's + New Tab pill (a TextView
+        // now); the icon color pass is for the legacy square only.
+        View btnNewTab = findViewById(R.id.btn_new_tab);
+        btnNewTab.setOnClickListener(v -> {
             Ui.tap(v);
             tm.addTab(new Tab());
+            // v1.4.37-beta15 (P7): the board's new-tab door fires the
+            // browser's entrance bolt on the resume back (the pending
+            // flag — the shortcut's animation now plays here too)
+            tm.pendingNewTabFx = true;
             finish();
         });
-        findViewById(R.id.btn_new_incognito).setOnClickListener(v -> {
-            if (incognitoProcess) {
-                tm.addTab(new Tab());
-                finish();
-            } else {
-                Intent i = new Intent(this, IncognitoActivity.class);
-                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                startActivity(i);
-                // v1.3.86 — same-frame finish raced the cross-task start the
-                // same way as the chip hop (see chipNormal); post it
-                new android.os.Handler(android.os.Looper.getMainLooper())
-                        .postDelayed(this::finish, 350);
-            }
-        });
-        findViewById(R.id.btn_new_group).setOnClickListener(v -> {
-            if (selMode) { groupSelected(); return; }
-            createGroup();
-        });
-        // v1.3.31 — the tabs 3-dot menu: sorting, group placement and card/list
-        // view live HERE (and mirrored in Settings > Tabs) so the toolbar
-        // stays clean while every switcher preference stays one tap away.
+        if (btnNewTab instanceof ImageButton) {
+            ((ImageButton) btnNewTab).setColorFilter(Fx.onAccent(this));
+        } else if (btnNewTab instanceof TextView) {
+            ((TextView) btnNewTab).setTextColor(Fx.onAccent(this));
+        }
+        // v1.4.37-beta6 (WIP 7 P3): the new-group / new-incognito chips
+        // RETIRED from the dock (the de-dup law — the Private segment is THE
+        // incognito door; New group rides the More sheet). Their ids left
+        // the layout; nothing to wire.
+        // v1.3.31 — the tabs 3-dot menu (now the dock's More): sorting, group
+        // placement and card/list view live HERE (and mirrored in Settings
+        // > Tabs) so the toolbar stays clean while every switcher
+        // preference stays one tap away.
         findViewById(R.id.btn_t_menu).setOnClickListener(v -> showTabsOptionsMenu());
         // v1.3.39 — the trash bin entry (deep-settings toggle gates it)
         try {
@@ -410,6 +450,7 @@ public class TabsActivity extends AppCompatActivity {
             trash.setOnClickListener(v -> {
                 Ui.tap(v);
                 startActivity(new Intent(this, com.bolt.browser.ui.TabTrashActivity.class));
+                com.bolt.browser.util.Motion.applyActivityOpen(this);
             });
         } catch (Throwable ignored) {}
 
@@ -434,14 +475,60 @@ public class TabsActivity extends AppCompatActivity {
         updateSelUi();
         // v1.3.35: contrast-aware FAB icon (Mono's paper accent = dark icon;
         // every other accent keeps white)
+        // v1.4.37-beta6 (WIP 7 P3): the TextView pill needs no filter
+        // v1.4.37-beta6 (WIP 7 P3) — THE ZEN DECK: the canvas + the calm
+        // dock pill + the segments (spec PART 5, the warm pass)
         fab = findViewById(R.id.btn_new_tab);
-        fab.setColorFilter(Fx.onAccent(this));
+        if (fab instanceof ImageButton) {
+            ((ImageButton) fab).setColorFilter(Fx.onAccent(this));
+        }
         if (com.bolt.browser.util.Ui.wantShadows(this)) fab.setElevation(Fx.dp(this, 4));
+        applyVoltDeck();
+    }
+
+    /**
+     * WIP 7 P3 — THE ZEN DECK PASS (the calm rework of the wip6 Volt deck):
+     * the warm canvas (#131315 / #F6F5F2 near-opaque — ZenTokens), the
+     * segmented chips in the calm elevated pill style, and the dock's
+     * + New Tab painted the SOLID calm accent with the on-accent label
+     * (no gradient — the palette law). One paint, called once at onCreate —
+     * the deck never re-skins mid-flight (a flip recreates the activity,
+     * the skinGen law).
+     */
+    protected void applyVoltDeck() {
+        try {
+            if (!com.bolt.browser.util.Volt.isVolt(this)) return;
+            LinearLayout root = switcherRoot();
+            if (root != null) {
+                boolean dark = com.bolt.browser.util.Prefs.get(this).isDark();
+                root.setBackgroundColor(dark ? 0xF5131315 : 0xF5F6F5F2);
+            }
+            // the dock's + New Tab pill: the SOLID calm accent (muted violet
+            // on the private face) + the on-accent label (the SAME add-tab
+            // handler; the XML keeps it)
+            View pill = findViewById(R.id.btn_new_tab);
+            if (pill instanceof TextView) {
+                android.graphics.drawable.GradientDrawable g =
+                        new android.graphics.drawable.GradientDrawable();
+                g.setColor(incognitoProcess
+                        ? com.bolt.browser.util.ZenTokens.incognitoAccent(this)
+                        : com.bolt.browser.util.ZenTokens.accent(this));
+                g.setCornerRadius(Fx.dp(this, 999));
+                pill.setBackground(g);
+                ((TextView) pill).setTextColor(Fx.onAccent(this));
+                pill.setElevation(0f);   // the 0dp law
+            }
+        } catch (Throwable ignored) {}
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        // v1.4.37-beta8 (P2) — the battery law's other half: ONLY the
+        // halos still attached to a living window resume (a detached
+        // drawable died with its view and never restarts)
+        deckLifecycleHalted = false;
+        resumeDeckHalos();
         // v1.3.78: an icon may have landed while another activity was in
         // front — rebind once, then keep the poller armed
         if (adapter != null) adapter.rebindIcons();
@@ -462,8 +549,96 @@ public class TabsActivity extends AppCompatActivity {
 
     @Override
     protected void onPause() {
+        // v1.4.37-beta8 (P2) — THE BATTERY LAW: NO halo ever animates a
+        // backgrounded switcher — every instance stops, whichever surfaces
+        // were wearing them (zero background CPU wakeups)
+        deckLifecycleHalted = true;
+        stopAllDeckHalos();
         favPoll.removeCallbacks(favPollTick);
         super.onPause();
+    }
+
+    // ------------------------------------------------ v1.4.37-beta8 (P2) the halo set
+
+    /** attach one Arc-Pulse halo as [v]'s FOREGROUND (replacing any prior
+     *  halo on that view): tracked in the set, started unless the screen is
+     *  paused, and self-removing when [v] leaves the window (recycled rows,
+     *  dismissed group sheets — the detach listener stops + clears it, so a
+     *  dead view NEVER keeps an animator). */
+    protected void attachDeckHalo(View v, float cornerDp) {
+        try {
+            if (v == null) return;
+            // v1.4.37-beta21 (P4, serial audit) — THE ONE-LISTENER LAW: every
+            // rebind (the 700ms favicon poller's notifyDataSetChanged among
+            // them) used to APPEND another attach listener — an unbounded
+            // list on a live row. The previous listener is removed first;
+            // the map keys weakly so a dead view can never hold one.
+            View.OnAttachStateChangeListener prev = haloDetach.get(v);
+            if (prev != null) {
+                try { v.removeOnAttachStateChangeListener(prev); } catch (Throwable ignored) {}
+            }
+            detachDeckHalo(v);
+            com.bolt.browser.util.BoltTabHighlightDrawable halo =
+                    new com.bolt.browser.util.BoltTabHighlightDrawable(
+                            this, cornerDp,
+                            Math.max(2, Fx.dp(this, 2)) * 1f,
+                            incognitoProcess, false);
+            deckHalos.put(v, halo);
+            v.setForeground(new android.graphics.drawable.InsetDrawable(
+                    halo, Fx.dp(this, 2)));
+            if (deckLifecycleHalted) halo.stop(); else halo.start();
+            View.OnAttachStateChangeListener l = new View.OnAttachStateChangeListener() {
+                @Override public void onViewAttachedToWindow(View vv) { }
+                @Override public void onViewDetachedFromWindow(View vv) {
+                    vv.removeOnAttachStateChangeListener(this);
+                    detachDeckHalo(vv);
+                }
+            };
+            haloDetach.put(v, l);
+            v.addOnAttachStateChangeListener(l);
+        } catch (Throwable ignored) {}
+    }
+
+    /** stop + untrack [v]'s halo (the caller owns re-painting the
+     *  foreground — selection rims, neutral cards). */
+    protected void detachDeckHalo(View v) {
+        try {
+            com.bolt.browser.util.BoltTabHighlightDrawable h = v == null
+                    ? null : deckHalos.remove(v);
+            if (h != null) h.stop();
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta21 (P4, serial audit) — the per-view halo detach listener
+     *  (the one-listener law above): weak keys, so recycled views never
+     *  leak their old listeners. */
+    private final java.util.WeakHashMap<View, View.OnAttachStateChangeListener>
+            haloDetach = new java.util.WeakHashMap<>();
+
+    /** the battery law's pause half: EVERY instance stops (whichever
+     *  surfaces were wearing them — cards, group rows, sheet rows). */
+    protected void stopAllDeckHalos() {
+        try {
+            for (com.bolt.browser.util.BoltTabHighlightDrawable h
+                    : new java.util.ArrayList<>(deckHalos.values())) {
+                try { h.stop(); } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /** the battery law's resume half: ONLY the halos still attached to a
+     *  living window restart; a detached leftover dies here instead. */
+    protected void resumeDeckHalos() {
+        try {
+            for (java.util.Map.Entry<android.view.View,
+                    com.bolt.browser.util.BoltTabHighlightDrawable> e
+                    : new java.util.HashMap<>(deckHalos).entrySet()) {
+                try {
+                    if (e.getKey().isAttachedToWindow()) e.getValue().start();
+                    else detachDeckHalo(e.getKey());
+                } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {}
     }
 
     /** v1.3.35 — the modern empty state for an all-closed switcher.
@@ -515,7 +690,10 @@ public class TabsActivity extends AppCompatActivity {
     }
 
     protected android.widget.FrameLayout emptySlot;
-    protected ImageButton fab;
+    /** v1.4.37-beta6 (WIP 7 P3): the dock's + New Tab pill is a TextView
+     *  now (was the square ImageButton FAB) — the View type keeps every
+     *  caller compiling. */
+    protected View fab;
 
     @Override
     public void onBackPressed() {
@@ -677,8 +855,10 @@ public class TabsActivity extends AppCompatActivity {
     protected void updateSelUi() {
         TextView title = findViewById(R.id.tv_t_title);
         TextView hint = findViewById(R.id.tv_drag_hint);
-        TextView groupBtn = findViewById(R.id.btn_new_group);
-        if (title == null || hint == null || groupBtn == null) return;
+        // v1.4.37-beta6 (WIP 7 P3): the group button left the dock (New
+        // group rides the More sheet; the selected-count law stays on the
+        // title + hint)
+        if (title == null || hint == null) return;
         if (selMode) {
             title.setText(getString(R.string.selected_count, selected.size()));
             boolean all = !tm.tabs.isEmpty() && selected.size() == tm.tabs.size();
@@ -690,14 +870,12 @@ public class TabsActivity extends AppCompatActivity {
                 adapter.reload();
                 updateSelUi();
             });
-            groupBtn.setText(getString(R.string.group_selected, selected.size()));
         } else {
             title.setText(getString(R.string.tabs) + " (" + tm.tabs.size() + ")");
             // v1.3.41 (field bug 3): the hint stops promising manual reorder
             // in the sorted modes — where a plain drop is a no-op now.
             hint.setText(R.string.drag_hint);   // v1.3.47: manual-only — always draggable
             hint.setOnClickListener(null);
-            groupBtn.setText(R.string.new_group);
         }
     }
 
@@ -733,9 +911,9 @@ public class TabsActivity extends AppCompatActivity {
             }
             opts.add(g.optString("name") + "  ·  " + n);
         }
-        new AlertDialog.Builder(this)
-                .setTitle(getString(R.string.group_selected, picks.size()))
-                .setItems(opts.toArray(new String[0]), (d, which) -> {
+        // v1.4.37-beta8 (P6): the stock chooser -> the ZEN choice sheet
+        Ui.choiceSheet(this, getString(R.string.group_selected, picks.size()),
+                opts.toArray(new String[0]), 0, which -> {
                     if (which == 0) {
                         promptGroupName(name -> {
                             String gname = name;
@@ -767,43 +945,167 @@ public class TabsActivity extends AppCompatActivity {
                             Fx.toast(this, picks.size() + " → " + gname);
                         }
                     }
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+                });
     }
 
     /** name prompt used by group creation (groupSelected) */
     private interface NameCb { void run(String name); }
 
+    /**
+     * v1.4.37-beta20 (P6) — SMART TAB GROUPS (the maintainer's QoL pick:
+     * "from qol, smart tab groups and site boost seems nice"). One tap
+     * clusters the UNGROUPED, real-web tabs into folders, entirely
+     * on-device, PREVIEWED before anything moves (decline = nothing
+     * happened; the sheet names every proposed folder with its member
+     * count):
+     *  - THE SITE FAMILY: every base domain with >= 2 open tabs becomes a
+     *    folder named for the domain (news reading, social, docs — the
+     *    highest-signal cluster there is);
+     *  - THE TOPIC KEYWORDS: the remaining singletons cluster by title
+     *    words (>= 4 letters, stopword-free, shared by >= 3 tabs) —
+     *    "Android", "Recipe", "Review" folders from whatever the session
+     *    was actually about;
+     *  - leftovers stay ungrouped (a folder of one is noise, not order).
+     * Already-grouped tabs are never touched — smart grouping only
+     * organizes the unfiled tail.
+     */
+    protected void smartGroupTabs() {
+        final List<Tab> ungrouped = new ArrayList<>();
+        synchronized (tm.tabs) {
+            for (Tab t : tm.tabs) {
+                if (t.groupId == 0 && t.url != null && t.url.startsWith("http"))
+                    ungrouped.add(t);
+            }
+        }
+        if (ungrouped.size() < 2) {
+            Fx.toast(this, "Nothing to group — open a few sites first");
+            return;
+        }
+        // ---- the site families (base domain with >= 2 tabs)
+        java.util.LinkedHashMap<String, List<Tab>> clusters = new java.util.LinkedHashMap<>();
+        List<Tab> rest = new ArrayList<>();
+        java.util.HashMap<String, List<Tab>> byDomain = new java.util.HashMap<>();
+        for (Tab t : ungrouped) {
+            String d = Fx.baseDomain(Fx.hostOf(t.url == null ? "" : t.url));
+            if (d == null || d.isEmpty()) { rest.add(t); continue; }
+            java.util.List<Tab> l = byDomain.get(d);
+            if (l == null) byDomain.put(d, l = new ArrayList<>());
+            l.add(t);
+        }
+        for (java.util.Map.Entry<String, List<Tab>> e : byDomain.entrySet()) {
+            if (e.getValue().size() >= 2) clusters.put(e.getKey(), e.getValue());
+            else rest.addAll(e.getValue());
+        }
+        // ---- the topic keywords over what is left (title words >= 4
+        // letters, stopword-free, >= 3 tabs), greedy largest-first
+        java.util.HashMap<String, List<Tab>> byWord = new java.util.HashMap<>();
+        for (Tab t : rest) {
+            String title = t.title == null ? "" : t.title.toLowerCase();
+            java.util.HashSet<String> seen = new java.util.HashSet<>();
+            for (String w : title.split("[^a-z]+")) {
+                if (w.length() < 4 || STOPWORDS.contains(w) || !seen.add(w)) continue;
+                java.util.List<Tab> l = byWord.get(w);
+                if (l == null) byWord.put(w, l = new ArrayList<>());
+                l.add(t);
+            }
+        }
+        List<java.util.Map.Entry<String, List<Tab>>> words = new ArrayList<>(byWord.entrySet());
+        words.sort((a, b) -> Integer.compare(b.getValue().size(), a.getValue().size()));
+        List<Tab> left = new ArrayList<>(rest);
+        for (java.util.Map.Entry<String, List<Tab>> e : words) {
+            if (e.getValue().size() < 3) break;
+            List<Tab> members = new ArrayList<>();
+            for (Tab t : e.getValue()) if (left.contains(t)) members.add(t);
+            if (members.size() < 3) continue;
+            // a folder named for the keyword as it appears in the first
+            // member's own title (the capitalization the user saw)
+            String name = e.getKey();
+            for (Tab t : members) {
+                if (t.title != null) {
+                    for (String w : t.title.split("[^A-Za-z]+")) {
+                        if (w.equalsIgnoreCase(e.getKey())) { name = w; break; }
+                    }
+                    break;
+                }
+            }
+            clusters.put(name, members);
+            left.removeAll(members);
+        }
+        if (clusters.isEmpty()) {
+            Fx.toast(this, "No shared sites or topics found in "
+                    + ungrouped.size() + " tabs");
+            return;
+        }
+        // ---- the preview (decline = nothing moves)
+        StringBuilder plan = new StringBuilder();
+        int total = 0;
+        for (java.util.Map.Entry<String, List<Tab>> e : clusters.entrySet()) {
+            total += e.getValue().size();
+            if (plan.length() > 0) plan.append("\n");
+            plan.append("• ").append(e.getKey()).append(" — ")
+                    .append(e.getValue().size());
+        }
+        if (left.size() > 0) plan.append("\n\n").append(left.size())
+                .append(" tab(s) stay ungrouped.");
+        final java.util.Map<String, List<Tab>> fClusters = clusters;
+        Ui.askSheet(this, "Create " + clusters.size() + " smart group"
+                + (clusters.size() == 1 ? "" : "s") + " for " + total + " tabs?\n\n"
+                + plan + "\n\nAlready-filed tabs are untouched.",
+                "Create", "Cancel", () -> {
+                    int made = 0;
+                    for (java.util.Map.Entry<String, List<Tab>> e : fClusters.entrySet()) {
+                        JSONObject g = prefs.addGroup(e.getKey(),
+                                (int) (System.currentTimeMillis() % Fx.GROUP_COLORS.length));
+                        long gid = g.optLong("id");
+                        if (gid != 0) {
+                            for (Tab t : e.getValue()) t.groupId = gid;
+                            made++;
+                        }
+                    }
+                    tm.save();
+                    adapter.reload();
+                    Fx.toast(TabsActivity.this, made + " smart group"
+                            + (made == 1 ? "" : "s") + " created");
+                });
+    }
+
+    /** v1.4.37-beta20 (P6) — the smart-group stopword floor (English +
+     * the generic web's filler; short words never reach the test). */
+    private static final java.util.HashSet<String> STOPWORDS = new java.util.HashSet<>(
+            java.util.Arrays.asList("about", "after", "again", "their", "there",
+                    "these", "those", "which", "while", "would", "your", "from",
+                    "have", "here", "into", "just", "like", "made", "more",
+                    "most", "much", "must", "next", "only", "over", "same",
+                    "some", "such", "than", "them", "then", "they", "this",
+                    "what", "when", "where", "will", "with", "want", "gets",
+                    "how", "why", "new", "all", "and", "are", "but", "can",
+                    "did", "does", "for", "get", "got", "has", "her", "him",
+                    "his", "its", "let", "not", "off", "our", "out", "own",
+                    "see", "she", "too", "use", "via", "was", "web", "who",
+                    "you", "the", "one", "two", "any", "may", "now", "old",
+                    "top", "big", "best", "guide", "review", "everything",
+                    "video", "watch", "google", "youtube", "http", "https",
+                    "www", "com"));
+
     protected void promptGroupName(final NameCb cb) {
-        final EditText et = new EditText(this);
-        et.setHint(R.string.group_name);
-        LinearLayout wrap = new LinearLayout(this);
-        wrap.setOrientation(LinearLayout.VERTICAL);
-        int p = Fx.dp(this, 20);
-        wrap.setPadding(p, p / 2, p, 0);
-        wrap.addView(et, new LinearLayout.LayoutParams(-1, -2));
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.new_group)
-                .setView(wrap)
-                .setPositiveButton(R.string.ok, (d, w) -> cb.run(et.getText().toString()))
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+        // v1.4.37-beta8 (P6): the stock input dialog -> the ZEN input sheet
+        Ui.inputSheet(this, getString(R.string.new_group),
+                getString(R.string.group_name), "", getString(R.string.ok),
+                name -> cb.run(name));
     }
 
     protected void closeSelected() {
         if (selected.isEmpty()) return;
         final List<Tab> picks = new ArrayList<>(selected);
-        new AlertDialog.Builder(this)
-                .setMessage(getString(R.string.close_selected, picks.size()) + "?")
-                .setPositiveButton(R.string.yes, (d, w) -> {
+        // v1.4.37-beta8 (P6): the stock confirm -> the ZEN ask sheet
+        Ui.askSheet(this, getString(R.string.close_selected, picks.size()) + "?",
+                getString(R.string.yes), getString(R.string.no), () -> {
                     for (Tab t : picks) {
                         int idx = tm.tabs.indexOf(t);
                         if (idx >= 0) tm.close(idx);
                     }
                     exitSelMode();
-                })
-                .setNegativeButton(R.string.no, null).show();
+                });
     }
 
     // ------------------------------------------- v1.3.41 (field bug 3) drag overlays
@@ -825,9 +1127,11 @@ public class TabsActivity extends AppCompatActivity {
         dragBadge = new TextView(this);
         dragBadge.setMaxLines(1);
         dragBadge.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
-        dragBadge.setTextColor(0xFFFFFFFF);
-        dragBadge.setTypeface(android.graphics.Typeface.create(
-                android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD));
+        // v1.4.37-beta17 (P6): onAccent over the accent fill (the family's
+        // contrast law) + the medium weight (BOLD existed nowhere else in
+        // the chrome)
+        dragBadge.setTextColor(Fx.onAccent(this));
+        dragBadge.setTypeface(com.bolt.browser.util.Ui.medium());
         dragBadge.setPadding(Fx.dp(this, 12), Fx.dp(this, 5), Fx.dp(this, 12), Fx.dp(this, 5));
         // v1.3.43: armed pill + progress pill (dim track, accent fill that
         // clips left-to-right as the dwell accumulates)
@@ -1665,6 +1969,21 @@ public class TabsActivity extends AppCompatActivity {
             if (actionState == ItemTouchHelper.ACTION_STATE_SWIPE && vh.itemView != null) {
                 super.onChildDraw(c, r, vh, dX, dY, actionState, isCurrentlyActive);
                 try {
+                    // v1.4.37-beta6 (WIP 6 P4) — THE VOLT SWIPE LAW (spec
+                    // PART 5): the card ROTATES with the drag (dX/28, coerced
+                    // to ±12°) and fades linearly with raw travel
+                    // (1 - |dX|/500, floored at 0.25) — the velocity-dismiss
+                    // reads as the card peeling away.
+                    if (com.bolt.browser.util.Volt.isVolt(TabsActivity.this)) {
+                        float rot = dX / 28f;
+                        if (rot > 12f) rot = 12f;
+                        if (rot < -12f) rot = -12f;
+                        float alpha = 1f - Math.abs(dX) / 500f;
+                        if (alpha < 0.25f) alpha = 0.25f;
+                        vh.itemView.setRotation(rot);
+                        vh.itemView.setAlpha(alpha);
+                        return;
+                    }
                     float f = Math.min(1f, Math.abs(dX)
                             / Math.max(1f, vh.itemView.getWidth()));
                     vh.itemView.setAlpha(1f - 0.6f * f);
@@ -2592,40 +2911,73 @@ public class TabsActivity extends AppCompatActivity {
      *  (Prefs.tabsSort() is pinned to 0, so legacy saved sorts 1/2 also
      *  collapse to manual on upgrade). */
     protected void showTabsOptionsMenu() {
-        java.util.List<String> optList = new java.util.ArrayList<>();
-        optList.add(getString(R.string.groups_position) + ": "
-                + (prefs.groupsOnTop() ? getString(R.string.groups_on_top)
-                : getString(R.string.groups_in_order)));
-        optList.add(getString(R.string.tab_view) + ": "
-                + (prefs.tabsAsCards() ? getString(R.string.view_cards)
-                : getString(R.string.view_list)));
-        final int selectIdx;
+        // v1.4.37-beta11 (P3): the tabs 3-dot joins THE ZEN ACTION SHEET
+        // family (the maintainer's field ask: "the 3 dot in the bottom
+        // right in tabs does not use the newer style of menu"). New group
+        // rides the filled PRIMARY (the star action); the two state rows
+        // wear trailing value chips (the live value legible without
+        // opening the picker); Close-all is the red destructive tail.
+        // Handlers byte-identical to the beta8 dispatch.
+        int n;
+        synchronized (tm.tabs) { n = tm.tabs.size(); }
+        List<Ui.ActionRow> rows = new ArrayList<>();
+        Ui.ActionRow groupsPos = new Ui.ActionRow(R.drawable.ic_folder,
+                getString(R.string.groups_position),
+                "Where the group rows sit on the switcher grid.",
+                false, this::pickGroups);
+        groupsPos.trailing = Ui.valueChip(this,
+                prefs.groupsOnTop() ? getString(R.string.groups_on_top)
+                        : getString(R.string.groups_in_order));
+        rows.add(groupsPos);
+        Ui.ActionRow tabView = new Ui.ActionRow(R.drawable.ic_tabcount,
+                getString(R.string.tab_view),
+                "Cards or the compact list — the switcher's own look.",
+                false, this::pickView);
+        tabView.trailing = Ui.valueChip(this,
+                prefs.tabsAsCards() ? getString(R.string.view_cards)
+                        : getString(R.string.view_list));
+        rows.add(tabView);
         if (selMode) {
-            selectIdx = -1;
-            if (!selected.isEmpty()) optList.add(getString(R.string.close_selected, selected.size()));
-            optList.add(getString(R.string.exit_selection));
+            if (!selected.isEmpty())
+                rows.add(new Ui.ActionRow(R.drawable.ic_trash,
+                        getString(R.string.close_selected, selected.size()),
+                        "Close only the picked tabs.", true, this::closeSelected));
+            rows.add(new Ui.ActionRow(R.drawable.ic_close,
+                    getString(R.string.exit_selection),
+                    "Leave select mode.", false, this::exitSelMode));
         } else {
-            selectIdx = optList.size();
-            optList.add(getString(R.string.select_tabs));
-            optList.add(getString(R.string.close_all_tabs));
+            rows.add(new Ui.ActionRow(R.drawable.ic_check,
+                    getString(R.string.select_tabs),
+                    "Pick several tabs at once — close or move them in bulk.",
+                    false, this::enterSelMode));
+            // v1.4.37-beta20 (P6) — SMART TAB GROUPS (the QoL pick: "from
+            // qol, smart tab groups … seems nice"): one tap clusters the
+            // open tabs by topic — same-site families first, then title
+            // keywords — all on-device, previewed before anything moves
+            rows.add(new Ui.ActionRow(R.drawable.ic_folder,
+                    "Smart group tabs",
+                    "Cluster the open tabs into folders by site and topic — "
+                            + "previewed first, nothing moves without your OK.",
+                    false, this::smartGroupTabs));
+            // v1.4.37-beta17 (P6) — CLOSE OTHERS (the QoL round): the
+            // keep-this-tab sweep Chrome's own switcher carries — everything
+            // except the tab you're on closes in one tap (the trash keeps
+            // them 7 days, so it stays undoable through the bin)
+            rows.add(new Ui.ActionRow(R.drawable.ic_close, getString(R.string.close_others),
+                    "Close everything except this tab (the trash keeps them 7 days).",
+                    true, this::closeOthers));
+            rows.add(new Ui.ActionRow(R.drawable.ic_trash,
+                    getString(R.string.close_all_tabs),
+                    "Close every open tab at once (the trash keeps them 7 days).",
+                    true, this::confirmCloseAll));
         }
-        final String[] opts = optList.toArray(new String[0]);
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.tabs_options)
-                .setItems(opts, (d, w) -> {
-                    if (w == 0) pickGroups();
-                    else if (w == 1) pickView();
-                    else if (w == selectIdx) enterSelMode();
-                    else if (w == selectIdx + 1) confirmCloseAll();
-                    else if (selMode && !selected.isEmpty()
-                            && getString(R.string.close_selected, selected.size()).equals(opts[w])) {
-                        closeSelected();
-                    } else if (selMode && opts[w].equals(getString(R.string.exit_selection))) {
-                        exitSelMode();
-                    }
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+        Ui.ActionRow primary = new Ui.ActionRow(R.drawable.ic_folder_plus,
+                getString(R.string.new_group),
+                "Create an empty folder for the tabs you file into it.",
+                false, this::createGroup);
+        Ui.actionSheet(this, getString(R.string.tabs_options),
+                n + (n == 1 ? " tab — the switcher's menu" : " tabs — the switcher's menu"),
+                primary, rows);
     }
 
     /** v1.4.8 — write an EMPTY folder's drop as an anchor pair: the empty
@@ -2794,14 +3146,71 @@ public class TabsActivity extends AppCompatActivity {
      *  bin-icon twin of the trash button). Same confirm flow as before. */
     private void confirmCloseAll() {
         if (tm.tabs.isEmpty()) return;
-        new AlertDialog.Builder(this)
-                .setMessage(getString(R.string.close_all) + "?")
-                .setPositiveButton(R.string.yes, (d, w) -> {
+        // v1.4.37-beta8 (P6): the stock confirm -> the ZEN ask sheet
+        Ui.askSheet(this, getString(R.string.close_all) + "?",
+                getString(R.string.yes), getString(R.string.no), () -> {
                     tm.closeAll();
                     adapter.reload();
                     finish();
-                })
-                .setNegativeButton(R.string.no, null).show();
+                });
+    }
+
+    /**
+     * v1.4.37-beta17 (P6) — CLOSE OTHERS (the QoL round): keep THIS tab,
+     * close everything else. The sweep keeps every closed tab in the
+     * 7-day bin (recoverable from the dock's restore door), the kept
+     * tab lands ACTIVE, and the board stays open on the survivor (the user
+     * can see what remains). Descending close order: the kept tab's index
+     * never shifts mid-sweep, and the final indexOf re-land pins it.
+     *
+     * v1.4.37-beta18 (P3) — THE CONFIRM ASK (the maintainer's report:
+     * "close all tabs asks for confirmation which is good but close other
+     * tabs does not, which is bad"): the sweep is guarded by the same
+     * Yes/No ask sheet the close-all door rides — it closes EVERY other
+     * tab (potentially dozens), the same class of destructive act.
+     */
+    private void closeOthers() {
+        Ui.askSheet(this, "Close every other tab?",
+                getString(R.string.yes), getString(R.string.no), () -> {
+                    closeOthersNow();
+                });
+    }
+
+    /** the confirm-armed sweep (the ask above calls this). */
+    private void closeOthersNow() {
+        int n = 0;
+        try {
+            // v1.4.11's thread law (test_v1411 owns it): every tm.tabs read
+            // rides the monitor — snapshot under it, close outside (the
+            // per-close index re-derivation rides the monitor too)
+            Tab keep;
+            List<Tab> toClose = new ArrayList<>();
+            synchronized (tm.tabs) {
+                if (tm.tabs.isEmpty()) return;
+                int ai = Math.max(0, Math.min(tm.tabs.size() - 1, tm.active));
+                keep = tm.tabs.get(ai);
+                for (Tab t : tm.tabs) if (t != keep) toClose.add(t);
+            }
+            for (Tab t : toClose) {
+                int idx;
+                synchronized (tm.tabs) { idx = tm.tabs.indexOf(t); }
+                if (idx >= 0) tm.close(idx);
+            }
+            synchronized (tm.tabs) {
+                int ki = tm.tabs.indexOf(keep);
+                if (ki >= 0) tm.active = ki;
+                else if (!tm.tabs.isEmpty()) tm.active = 0;
+                n = tm.tabs.size();
+            }
+            // v1.4.37-beta18 (P3) — THE GROUP-RESIDUE SWEEP (the
+            // maintainer's report: "close tabs does not delete the tab
+            // groups"): every folder whose members ALL died in this
+            // sweep is deleted with them (an intentionally-empty folder
+            // — created empty as a drag target — is never touched)
+            tm.pruneGroupsOf(toClose);
+            adapter.reload();
+            Fx.toast(this, n == 1 ? "Closed every other tab" : "Only this tab remained");
+        } catch (Throwable ignored) {}
     }
 
     private void pickGroups() {
@@ -2927,6 +3336,37 @@ public class TabsActivity extends AppCompatActivity {
     }
 
     private void styleSegment(TextView seg, boolean active) {
+        // v1.4.37-beta6 (WIP 6 P4) — the Volt SpaceChip law (spec PART 5):
+        // the active workspace pill is 14% white on the glass, primary text;
+        // inactive rides transparent with the secondary text color.
+        // v1.4.37-beta45 (FIX 3) — THE LIVE TOKENS (the "in light mode the
+        // Normal chip does not invert" corpse): this branch hardcoded the
+        // DARK half of the pair — the active pill 0x24FFFFFF (14% WHITE)
+        // plus the VOLT object's dark-mode text constants (they delegate
+        // to the dark text tokens unconditionally) — so in LIGHT mode
+        // the Normal/Workspaces chips painted white-on-white (an invisible
+        // pill, invisible label). THE LAW: the branch reads the LIVE
+        // light/dark tokens — the pill wash flips polarity with the mode
+        // (14% white on the dark glass / 14% black on the light paper,
+        // the hairline law's own polarity), and the labels ride
+        // ZenTokens.textPrimary/textSecondary (the live per-skin family:
+        // dark UI unchanged byte-identical, the private face's dark
+        // resolution keeps its values).
+        if (com.bolt.browser.util.Volt.isVolt(this)) {
+            if (active) {
+                android.graphics.drawable.GradientDrawable g =
+                        new android.graphics.drawable.GradientDrawable();
+                g.setColor(com.bolt.browser.util.Prefs.get(this).isDark()
+                        ? 0x24FFFFFF : 0x24000000);
+                g.setCornerRadius(Fx.dp(this, 999));
+                seg.setBackground(g);
+                seg.setTextColor(com.bolt.browser.util.ZenTokens.textPrimary(this));
+            } else {
+                seg.setBackground(null);
+                seg.setTextColor(com.bolt.browser.util.ZenTokens.textSecondary(this));
+            }
+            return;
+        }
         if (active) {
             android.graphics.drawable.GradientDrawable g =
                     new android.graphics.drawable.GradientDrawable();
@@ -2942,49 +3382,62 @@ public class TabsActivity extends AppCompatActivity {
     }
 
     protected void createGroup() {
+        // v1.4.37-beta8 (P6): the stock name+color dialog -> a ZEN sheet
+        // (a pill EditText + the color dots + the filled Create button)
+        final LinearLayout body = Ui.sheetBody(this);
+        TextView t = new TextView(this);
+        t.setText(R.string.new_group);
+        t.setTextSize(18);
+        t.setTypeface(Ui.medium());
+        t.setTextColor(Fx.txt(this));
+        t.setPadding(Fx.dp(this, 4), Fx.dp(this, 12), Fx.dp(this, 4), Fx.dp(this, 8));
+        body.addView(t, new LinearLayout.LayoutParams(-1, -2));
         final EditText et = new EditText(this);
         et.setHint(R.string.group_name);
-        LinearLayout wrap = new LinearLayout(this);
-        wrap.setOrientation(LinearLayout.VERTICAL);
-        int p = Fx.dp(this, 20);
-        wrap.setPadding(p, p / 2, p, 0);
-        wrap.addView(et, new LinearLayout.LayoutParams(-1, -2));
-        // color picker row
+        et.setSingleLine(true);
+        et.setBackground(com.bolt.browser.util.ZenTokens.pillBg(this));
+        et.setPadding(Fx.dp(this, 16), Fx.dp(this, 12), Fx.dp(this, 16), Fx.dp(this, 12));
+        body.addView(et, new LinearLayout.LayoutParams(-1, -2));
+        // v1.4.37-beta11 (P3) — the color dots ride the shared colorDot
+        // recipe (24dp + 10dp gaps, the white-ring + inner-gap active, the
+        // 45%-alpha inactive): the old 34dp/alpha-40 strip read as a thick
+        // bar and the ACTIVE state was an alpha guess — one recipe, every
+        // colour surface now.
         final int[] picked = {0};
         LinearLayout colors = new LinearLayout(this);
         final int n = Fx.GROUP_COLORS.length;
-        final ImageView[] dots = new ImageView[n];
-        for (int i = 0; i < n; i++) {
-            final int idx = i;
-            ImageView iv = new ImageView(this);
-            GradientDrawable g = new GradientDrawable();
-            g.setShape(GradientDrawable.OVAL);
-            g.setColor(Fx.GROUP_COLORS[i]);
-            iv.setBackground(g);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Fx.dp(this, 34), Fx.dp(this, 34));
-            lp.rightMargin = Fx.dp(this, 10);
-            iv.setLayoutParams(lp);
-            iv.setOnClickListener(v -> {
-                picked[0] = idx;
-                for (ImageView d : dots) d.setAlpha(0.4f);
-                iv.setAlpha(1f);
-            });
-            iv.setAlpha(i == 0 ? 1f : 0.4f);
-            dots[i] = iv;
-            colors.addView(iv);
-        }
-        wrap.addView(colors, new LinearLayout.LayoutParams(-1, -2));
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.new_group)
-                .setView(wrap)
-                .setPositiveButton(R.string.ok, (d, w) -> {
-                    String name = et.getText().toString().trim();
-                    if (name.isEmpty()) name = "Group";
-                    prefs.addGroup(name, picked[0]);
-                    adapter.reload();
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+        final Runnable[] render = new Runnable[1];
+        render[0] = () -> {
+            colors.removeAllViews();
+            for (int i = 0; i < n; i++) {
+                final int idx = i;
+                android.widget.FrameLayout dot = Ui.colorDot(this, Fx.GROUP_COLORS[i], i == picked[0]);
+                dot.setOnClickListener(v -> {
+                    Ui.tap(v);
+                    picked[0] = idx;
+                    render[0].run();
+                });
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Fx.dp(this, 24), Fx.dp(this, 24));
+                if (i > 0) lp.leftMargin = Fx.dp(this, 10);
+                colors.addView(dot, lp);
+            }
+        };
+        render[0].run();
+        body.addView(colors, new LinearLayout.LayoutParams(-1, -2));
+        final android.app.Dialog[] sheet = new android.app.Dialog[1];
+        android.widget.Button ok = Ui.filled(this, getString(R.string.ok));
+        ok.setOnClickListener(v -> {
+            Ui.tap(v);
+            try { sheet[0].dismiss(); } catch (Throwable ignored) {}
+            String name = et.getText().toString().trim();
+            if (name.isEmpty()) name = "Group";
+            prefs.addGroup(name, picked[0]);
+            adapter.reload();
+        });
+        LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(-1, Fx.dp(this, 48));
+        olp.topMargin = Fx.dp(this, 14);
+        body.addView(ok, olp);
+        sheet[0] = Ui.showSheet(this, body);
     }
 
     // ------------------------------------------------------------------ adapter
@@ -2998,6 +3451,18 @@ public class TabsActivity extends AppCompatActivity {
         // two types, always.
         static final int TYPE_GROUP_CARD = 3, TYPE_TAB_LIST = 4;
         private final List<Object> items = new ArrayList<>();
+
+        // v1.4.37-beta7 (P5) / beta8 (P2) — the Arc-Pulse halo bookkeeping:
+        // a recycled card must never keep an animator running on a dead
+        // view (the multi-instance sweep owns every attached drawable)
+        @Override
+        public void onViewRecycled(RecyclerView.ViewHolder holder) {
+            try {
+                detachDeckHalo(holder.itemView);
+                holder.itemView.setForeground(null);
+            } catch (Throwable ignored) {}
+            super.onViewRecycled(holder);
+        }
 
         boolean isGroup(int pos) {
             return pos >= 0 && pos < items.size() && items.get(pos) instanceof JSONObject;
@@ -3257,6 +3722,24 @@ public class TabsActivity extends AppCompatActivity {
                         ? Fx.dp(TabsActivity.this, 2) : 0);
                 // v1.3.35: per-skin corner radius
                 try { v.setBackground(Fx.cardBg(TabsActivity.this, 0)); } catch (Throwable ignored) {}
+                // v1.4.37-beta17 (P6) — THE ONE-BOARD-GEOMETRY LAW: on the
+                // redesigned skin the TAB cards paint the opaque 16dp zen
+                // card at bind time (applySelVisuals) while the GROUP cards
+                // kept the translucent 20dp legacy paint — two card
+                // geometries in one grid. The folder cards now paint the
+                // same 16dp opaque zen card + hairline (0dp elevation by
+                // law), so the whole board reads one family.
+                if (com.bolt.browser.util.Volt.isVolt(TabsActivity.this)) {
+                    try {
+                        android.graphics.drawable.GradientDrawable gc =
+                                new android.graphics.drawable.GradientDrawable();
+                        gc.setCornerRadius(Fx.dp(TabsActivity.this, 16));
+                        gc.setColor(com.bolt.browser.util.ZenTokens.card(TabsActivity.this));
+                        gc.setStroke(Math.max(1, Fx.dp(TabsActivity.this, 1)),
+                                com.bolt.browser.util.ZenTokens.hairline(TabsActivity.this));
+                        v.setBackground(gc);
+                    } catch (Throwable ignored) {}
+                }
                 return new GroupHolder(v);
             }
             // v1.3.31 — cards (thumbnail grid) or compact list rows
@@ -3311,15 +3794,15 @@ public class TabsActivity extends AppCompatActivity {
                     });
                 }
                 gh.menu.setOnClickListener(v -> groupOptions(g));
-                // v1.4.16 — THE GROUPED-ACTIVE HIGHLIGHT: applySelVisuals
-                // only ever ran for LOOSE tab cards (tm.tabs.indexOf(t) ==
-                // tm.active), so the tab you are reading inside a folder was
-                // invisible in the switcher — no rim, no strip, nothing to
-                // tell it apart from its sleeping siblings. The group row
-                // now carries the same accent law when tm.active belongs to
-                // ANY of its members: the accent rim (same stroke the
-                // multi-select uses) on the row and an accent strip along
-                // its bottom edge, exactly like the loose card's strip.
+                // v1.4.16 / v1.4.37-beta8 (P2) — THE GROUPED-ACTIVE
+                // HIGHLIGHT: applySelVisuals only ever ran for LOOSE tab
+                // cards, so the tab you are reading inside a folder was
+                // invisible in the switcher. The group row now carries the
+                // SAME Arc-Pulse halo as the loose active card when
+                // tm.active belongs to ANY of its members (collapsed or
+                // expanded — the folder that holds your active tab reads at
+                // a glance); the old static rim + the bottom accent strip
+                // are RETIRED (the halo is the one active indicator).
                 // scrollToActive() already resolves a member's group row
                 // (the v1.4.12 walk), so the highlight and the scroll
                 // finally agree.
@@ -3329,24 +3812,18 @@ public class TabsActivity extends AppCompatActivity {
                             ? tm.tabs.get(tm.active) : null;
                     if (at != null && at.groupId == gid) activeInGroup = true;
                 }
-                try {
-                    if (activeInGroup) {
-                        GradientDrawable rim = new GradientDrawable();
-                        rim.setCornerRadius(Fx.dp(TabsActivity.this, 14));
-                        rim.setStroke(Math.max(2, Fx.dp(TabsActivity.this, 2)),
-                                Fx.accent(TabsActivity.this));
-                        // v1.4.17 — same rim inset law as applySelVisuals:
-                        // the group row's rim draws 2dp inside its bounds so
-                        // the stroke never covers the row content.
-                        gh.itemView.setForeground(new android.graphics.drawable.InsetDrawable(
-                                rim, Fx.dp(TabsActivity.this, 2)));
-                    } else {
-                        gh.itemView.setForeground(null);
-                    }
-                } catch (Throwable ignored) {}
+                if (activeInGroup) {
+                    attachDeckHalo(gh.itemView, Fx.dp(TabsActivity.this, 14) * 1f);
+                } else {
+                    detachDeckHalo(gh.itemView);
+                    gh.itemView.setForeground(null);
+                }
+                // v1.4.37-beta8 (P2): the group row's bottom accent strip
+                // retired with the rim — BoltTabHighlightDrawable is the
+                // ONLY active indicator now (always transparent, so a
+                // recycled row can never carry a stale accent).
                 if (gh.strip != null) {
-                    gh.strip.setBackgroundColor(activeInGroup
-                            ? Fx.accent(TabsActivity.this) : 0x00000000);
+                    gh.strip.setBackgroundColor(0x00000000);
                 }
             } else {
                 final Tab t = (Tab) items.get(pos);
@@ -3372,6 +3849,19 @@ public class TabsActivity extends AppCompatActivity {
                 ch.title.setText((t.isHome ? getString(R.string.home)
                         : (t.title == null || t.title.isEmpty() ? t.url : t.title))
                         + (t.sleeping ? "  ·  asleep" : ""));
+                // v1.4.37-beta36 (P9) — THE CONTAINER MARKER (the field:
+                // "give a different border colour or something to show it
+                // is a container tab and not a normal one"): a container
+                // tab's card carries the CONTAINER TEAL rim (the rim inset
+                // law's own shape — distinct from the active halo, the
+                // selMode accent and every GROUP color) + the "· container"
+                // title suffix + the teal strip; a normal tab keeps its
+                // plain look. The rim lives in applySelVisuals (it owns the
+                // foreground).
+                if (t.profileId > 0) {
+                    ch.title.setText((ch.title.getText() == null ? "" : ch.title.getText().toString())
+                            + "  ·  container " + t.profileId);
+                }
                 ch.domain.setText(t.isHome ? "" : Fx.hostOf(t.url));
                 // v1.3.38 TAB SLEEP: a slept tab shows its kept thumbnail at
                 // reduced presence — tap wakes it (the normal switch path
@@ -3396,18 +3886,49 @@ public class TabsActivity extends AppCompatActivity {
                 if (selMode) ch.itemView.setAlpha(1f);
                 View strip = ch.itemView.findViewById(R.id.v_strip);
                 if (strip != null) {
-                    // v1.3.38: the CURRENT tab's strip is accent too — the
-                    // bottom edge of the card you are reading lights up.
-                    boolean activeTab = !selMode && tm.tabs.indexOf(t) == tm.active;
-                    strip.setBackgroundColor(selMode && selected.contains(t)
-                            ? Fx.accent(TabsActivity.this)
-                            : (activeTab ? Fx.accent(TabsActivity.this)
-                            : (t.groupId != 0 ? Fx.GROUP_COLORS[0] : 0x00000000)));
+                    // v1.4.37-beta8 (P2) — THE STRAY ACTIVE UNDERLINE
+                    // RETIRED: the active tab's bottom accent/gradient line
+                    // is GONE — the Arc-Pulse halo (applySelVisuals) is the
+                    // ONLY active indicator now. The strip still paints the
+                    // MULTI-SELECT accent and a grouped tab's group color
+                    // (both are membership states, not the active state).
+                    // v1.4.37-beta36 (P9): the CONTAINER teal outranks the
+                    // group color — isolation is the stronger membership.
+                    if (selMode && selected.contains(t)) {
+                        strip.setBackgroundColor(Fx.accent(TabsActivity.this));
+                    } else if (t.profileId > 0) {
+                        strip.setBackgroundColor(0xFF00897B);
+                    } else if (t.groupId != 0) {
+                        // v1.4.37-beta17 (P6) — THE GROUP COLOR BUG: this
+                        // painted GROUP_COLORS[0] for EVERY grouped tab — a
+                        // renamed/recolored folder's members kept the first
+                        // swatch forever. The strip now reads the FOLDER's
+                        // own color (the same clamped read the folder cards
+                        // and the color picker ride).
+                        strip.setBackgroundColor(Fx.GROUP_COLORS[groupColorIdx(t.groupId)]);
+                    } else {
+                        strip.setBackgroundColor(0x00000000);
+                    }
                 }
             }
         }
 
-        private void applySelVisuals(View v, Tab t) {
+        /** v1.4.37-beta17 (P6) — the folder's clamped color index (the strip
+     *  and the folder cards/picker read the same number). */
+    private int groupColorIdx(long gid) {
+        try {
+            org.json.JSONArray gs = prefs.groups();
+            for (int i = 0; i < gs.length(); i++) {
+                org.json.JSONObject g = gs.optJSONObject(i);
+                if (g != null && g.optLong("id") == gid)
+                    return Math.max(0, Math.min(Fx.GROUP_COLORS.length - 1,
+                            g.optInt("color", 0)));
+            }
+        } catch (Throwable ignored) {}
+        return 0;
+    }
+
+    private void applySelVisuals(View v, Tab t) {
             try {
                 boolean sel = selMode && selected.contains(t);
                 // v1.3.38 FIELD FIX ("Highlight the current open tab"): the
@@ -3417,25 +3938,61 @@ public class TabsActivity extends AppCompatActivity {
                 // that is not selected), plus the strip below turns accent.
                 boolean active = !selMode && tm.tabs.indexOf(t) == tm.active;
                 v.setAlpha(selMode ? (sel ? 1f : 0.45f) : 1f);
-                if (sel || active) {
-                    // v1.4.17 — THE RIM INSET LAW: the rim used to ride
-                    // setForeground() at the view bounds, so the 2dp stroke
-                    // straddled the card edge and ate into the corner
-                    // geometry (the "rim overlaps the card content" report).
-                    // An InsetDrawable pulls the stroke 2dp INSIDE the
-                    // bounds — with the rim radius at 14dp the inset outline
-                    // is concentric with bg_card's 16dp corners, the ⋯/close
-                    // buttons (4dp margins) stay clear of it, and the bottom
-                    // strip keeps its own 3dp band. Same accent, same
-                    // stroke width, drawn where it cannot cover content.
+                // v1.4.37-beta6 (WIP 7 P3) — THE ZEN TAB CARD: the redesigned
+                // skin paints every card as the BORDERLESS 16dp-radius
+                // preview card — the card surface + the 1px hairline (0dp
+                // elevation by law); the active/selected tab wears the
+                // 1.5dp ACCENT OUTLINE (the rim inset law below).
+                if (com.bolt.browser.util.Volt.isVolt(TabsActivity.this)) {
+                    android.graphics.drawable.GradientDrawable glass =
+                            new android.graphics.drawable.GradientDrawable();
+                    glass.setCornerRadius(Fx.dp(TabsActivity.this, 16));
+                    glass.setColor(com.bolt.browser.util.ZenTokens.card(TabsActivity.this));
+                    glass.setStroke(Math.max(1, Fx.dp(TabsActivity.this, 1)),
+                            com.bolt.browser.util.ZenTokens.hairline(TabsActivity.this));
+                    v.setBackground(glass);
+                }
+                if (sel) {
+                    // v1.4.17 — THE RIM INSET LAW (an InsetDrawable pulls the
+                    // stroke INSIDE the bounds, clear of the corner geometry
+                    // and the ⋯/close buttons). The multi-select rim stays
+                    // the static accent stroke.
                     GradientDrawable g = new GradientDrawable();
                     g.setCornerRadius(Fx.dp(TabsActivity.this, 14));
-                    g.setStroke(Math.max(2, Fx.dp(TabsActivity.this, 2)),
-                            Fx.accent(TabsActivity.this));
+                    int rimPx = Math.max(2, Math.round(
+                            getResources().getDisplayMetrics().density * 1.5f));
+                    g.setStroke(rimPx, Fx.accent(TabsActivity.this));
                     v.setForeground(new android.graphics.drawable.InsetDrawable(
                             g, Fx.dp(TabsActivity.this, 2)));
+                    detachDeckHalo(v);
+                } else if (active) {
+                    // v1.4.37-beta7 (P5) / beta8 (P2) — THE ARC-PULSE HALO:
+                    // the active tab wears the signature electric-arc orbit
+                    // + the ambient glow (the FOREGROUND mode — a transparent
+                    // center, the card's own surface + hairline paint
+                    // underneath; the 2dp inset law keeps the arc clear of
+                    // the corner geometry). The multi-instance set owns the
+                    // drawable; its detach listener + the battery law own
+                    // its lifetime.
+                    attachDeckHalo(v, Fx.dp(TabsActivity.this, 14) * 1f);
+                } else if (t.profileId > 0) {
+                    // v1.4.37-beta36 (P9) — THE CONTAINER RIM: the isolated
+                    // tab's own mark — the CONTAINER TEAL stroke (the rim
+                    // inset law's shape, the CONTAINER color — never the
+                    // active accent, never a GROUP color). A plain (not
+                    // active, not selected) container card wears it; the
+                    // active/sel states keep their own marks above.
+                    GradientDrawable g = new GradientDrawable();
+                    g.setCornerRadius(Fx.dp(TabsActivity.this, 14));
+                    int rimPx = Math.max(2, Math.round(
+                            getResources().getDisplayMetrics().density * 1.5f));
+                    g.setStroke(rimPx, 0xFF00897B);
+                    v.setForeground(new android.graphics.drawable.InsetDrawable(
+                            g, Fx.dp(TabsActivity.this, 2)));
+                    detachDeckHalo(v);
                 } else {
                     v.setForeground(null);
+                    detachDeckHalo(v);
                 }
             } catch (Throwable ignored) {}
         }
@@ -3459,7 +4016,11 @@ public class TabsActivity extends AppCompatActivity {
                         int idx = tm.tabs.indexOf(t);
                         if (idx >= 0) tm.close(idx);
                         int pos = rv.getChildAdapterPosition(card);
-                        adapter.reloadRemoved(pos >= 0 ? pos : 0);
+                        // v1.4.37-beta21 (P4, serial audit) — a recycled
+                        // holder mid-animation reports -1; the old fall-to-0
+                        // animated the FIRST row away. Full reload instead.
+                        if (pos >= 0) adapter.reloadRemoved(pos);
+                        else adapter.reload();
                         showUndoSnack();     // v1.3.36
                     }).start();
         } catch (Throwable ignored) {
@@ -3567,162 +4128,201 @@ public class TabsActivity extends AppCompatActivity {
         } catch (Throwable ignored) {}
     }
 
-    /** per-card 3-dot menu: duplicate tab, move to group, ungroup, close */
+    /** per-card 3-dot menu: duplicate tab, move to group, ungroup, close
+     *  v1.4.37-beta10 (P4): rides THE ZEN ACTION SHEET with NEW TAB as
+     *  the filled PRIMARY row (the star action) and Close tab in the red
+     *  destructive tail; every handler byte-identical. */
     protected void cardOptions(final Tab t) {
-        List<String> opts = new ArrayList<>();
-        opts.add(getString(R.string.duplicate_tab));
-        opts.add(getString(R.string.new_tab));
-        opts.add(getString(R.string.move_to_group));
-        if (t.groupId != 0) opts.add(getString(R.string.remove_from_group));
         // v1.3.38 — sleep THIS tab (focus-mode sibling; the card options is
         // the natural per-tab home for it)
         final boolean canSleepHere = com.bolt.browser.util.TabSleep.canSleep(t)
                 && tm.tabs.indexOf(t) != tm.active;
-        if (canSleepHere) opts.add("Sleep tab");
-        opts.add(getString(R.string.close_tab));
-        new AlertDialog.Builder(this)
-                .setTitle(t.title == null || t.title.isEmpty() ? t.url : t.title)
-                .setItems(opts.toArray(new String[0]), (d, w) -> {
-                    if (w == 0) {
-                        // duplicate: same URL in a fresh tab
-                        Tab n = new Tab();
-                        n.isHome = t.isHome;
-                        n.url = t.url;
-                        n.title = t.title;
-                        int idx = tm.tabs.indexOf(t);
-                        tm.tabs.add(idx >= 0 ? idx + 1 : tm.tabs.size(), n);
-                        tm.save();
-                        adapter.reloadInsertedTab(n);   // v1.3.35: pop-in animation
-                    } else if (w == 1) {
-                        tm.addTab(new Tab());
-                        adapter.reload();
-                        finish();
-                    } else {
-                        String picked = opts.get(w);
-                        if (picked.equals("Sleep tab") && canSleepHere) {
-                            if (com.bolt.browser.util.TabSleep.sleep(t)) {
-                                tm.scheduleSave();
-                                adapter.reload();
-                                Fx.toast(this, "Tab asleep — tap it to wake");
-                            }
-                        } else if (picked.equals(getString(R.string.remove_from_group))) {
-                            t.groupId = 0;
-                            tm.save();
-                            reloadGridNoVoid();   // v1.4.18: ungroup dissolves a span-2 group row into span-1 cards — the same span-change class (the README plan, swept)
-                        } else if (picked.equals(getString(R.string.close_tab))) {
-                            int pos = adapter.posOf(t);
-                            int idx = tm.tabs.indexOf(t);
-                            if (idx >= 0) {
-                                tm.close(idx);
-                                adapter.reloadRemoved(Math.max(0, pos));
-                                showUndoSnack();
-                            }
-                        } else if (picked.equals(getString(R.string.move_to_group))) {
-                            List<JSONObject> groups = tm.groups();
-                            if (groups.isEmpty()) {
-                                Fx.toast(this, "No groups yet");
-                                return;
-                            }
-                            String[] names = new String[groups.size()];
-                            for (int i = 0; i < groups.size(); i++)
-                                names[i] = groups.get(i).optString("name");
-                            new AlertDialog.Builder(this)
-                                    .setTitle(R.string.move_to_group)
-                                    .setItems(names, (d2, w2) -> {
-                                        t.groupId = groups.get(w2).optLong("id");
-                                        tm.save();
-                                        reloadGridNoVoid();   // v1.4.17 span-void law
-                                    })
-                                    .show();
-                        }
+        List<Ui.ActionRow> rows = new ArrayList<>();
+        rows.add(new Ui.ActionRow(R.drawable.ic_copy, getString(R.string.duplicate_tab),
+                "The same page again in a fresh tab, right beside this one.",
+                false, () -> {
+                    // v1.4.37-beta12 (P5) — THE DUPLICATE LAW: one memory,
+                    // every door (TabManager.duplicate honors the group
+                    // toggle — the copy joins this tab's folder when ON,
+                    // default ON; the insertion + the active switch own
+                    // one backend now)
+                    Tab n = tm.duplicate(t, prefs.b("dupInGroup", true));
+                    if (n != null) adapter.reloadInsertedTab(n);   // v1.3.35: pop-in animation
+                }));
+        rows.add(new Ui.ActionRow(R.drawable.ic_folder, getString(R.string.move_to_group),
+                "File this tab into any folder you have made.",
+                false, () -> {
+                    List<JSONObject> groups = tm.groups();
+                    if (groups.isEmpty()) {
+                        Fx.toast(this, "No groups yet");
+                        return;
                     }
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+                    String[] names = new String[groups.size()];
+                    for (int i = 0; i < groups.size(); i++)
+                        names[i] = groups.get(i).optString("name");
+                    Ui.choiceSheet(this, getString(R.string.move_to_group),
+                            names, -1, w2 -> {
+                                t.groupId = groups.get(w2).optLong("id");
+                                tm.save();
+                                reloadGridNoVoid();   // v1.4.17 span-void law
+                            });
+                }));
+        if (t.groupId != 0) rows.add(new Ui.ActionRow(R.drawable.ic_move,
+                getString(R.string.remove_from_group),
+                "Lift this tab out of its folder — it goes loose on the grid, nothing closes.",
+                false, () -> {
+                    t.groupId = 0;
+                    tm.save();
+                    reloadGridNoVoid();   // v1.4.18: ungroup dissolves a span-2 group row into span-1 cards — the same span-change class (the README plan, swept)
+                }));
+        if (canSleepHere) rows.add(new Ui.ActionRow(R.drawable.ic_moon, "Sleep tab",
+                "Park this tab's page and free its memory — tap it to wake it back exactly "
+                        + "where it was.",
+                false, () -> {
+                    if (com.bolt.browser.util.TabSleep.sleep(t)) {
+                        tm.scheduleSave();
+                        adapter.reload();
+                        Fx.toast(this, "Tab asleep — tap it to wake");
+                    }
+                }));
+        rows.add(new Ui.ActionRow(R.drawable.ic_close, getString(R.string.close_tab),
+                "Close this tab — it rests in Recently closed for 7 days, restorable.",
+                true, () -> {
+                    int pos = adapter.posOf(t);
+                    int idx = tm.tabs.indexOf(t);
+                    if (idx >= 0) {
+                        tm.close(idx);
+                        adapter.reloadRemoved(Math.max(0, pos));
+                        showUndoSnack();
+                    }
+                }));
+        Ui.ActionRow primary = new Ui.ActionRow(R.drawable.ic_plus,
+                getString(R.string.new_tab),
+                "Open a fresh home tab and jump straight to it.",
+                false, () -> {
+                    tm.addTab(new Tab());
+                    // v1.4.37-beta15 (P7): the card menu's New tab door
+                    // fires the entrance bolt too (the pending flag)
+                    tm.pendingNewTabFx = true;
+                    adapter.reload();
+                    finish();
+                });
+        Ui.actionSheet(this, t.title == null || t.title.isEmpty() ? t.url : t.title,
+                Fx.hostOf(t.url == null ? "" : t.url), primary, rows);
     }
 
     /** the tab-group member menu — v1.4.9: gains EDIT TAB (name + link —
      *  the report: "edit name, link, de-group, delete etc. to all") and a
      *  ⋯ button on every mini as the visible door (the hold-still gesture
      *  stays). Edit link navigates the tab (a live web loads the new URL;
-     *  a sleeping tab restores into it). */
+     *  a sleeping tab restores into it).
+     *  v1.4.37-beta10 (P4): the menu rides THE ZEN ACTION SHEET (glyph
+     *  wells + the grouped inset card + the destructive tail); every
+     *  handler is byte-identical to the choice-sheet era. */
     protected void tabOptions(final Tab t, long curGroup) {
         List<JSONObject> groups = tm.groups();
-        List<String> opts = new ArrayList<>();
-        opts.add(getString(R.string.edit_tab));
-        opts.add(getString(R.string.remove_from_group));
-        opts.add(getString(R.string.move_to_group));
-        opts.add(getString(R.string.close_tab));
-        new AlertDialog.Builder(this)
-                .setTitle(t.title == null || t.title.isEmpty() ? t.url : t.title)
-                .setItems(opts.toArray(new String[0]), (d, w) -> {
-                    if (w == 0) {
-                        // v1.4.9 — EDIT TAB: the name and the link, the same
-                        // two-field dialog the shortcut editors use. The
-                        // name is a best-effort override (the site can re-take
-                        // it on its next title event); the link NAVIGATES.
-                        LinearLayout box = new LinearLayout(TabsActivity.this);
-                        box.setOrientation(LinearLayout.VERTICAL);
-                        final EditText etName = new EditText(TabsActivity.this);
-                        etName.setHint(R.string.title_label);
-                        etName.setText(t.title == null ? "" : t.title);
-                        final EditText etUrl = new EditText(TabsActivity.this);
-                        etUrl.setHint(R.string.url_label);
-                        etUrl.setText(t.url == null ? "" : t.url);
-                        etUrl.setSingleLine(true);
-                        int pad = Fx.dp(TabsActivity.this, 8);
-                        box.setPadding(pad, pad, pad, 0);
-                        box.addView(etName);
-                        box.addView(etUrl);
-                        new AlertDialog.Builder(TabsActivity.this)
-                                .setTitle(R.string.edit_tab)
-                                .setView(box)
-                                .setPositiveButton(R.string.save, (d2, w2) -> {
-                                    String name = etName.getText().toString().trim();
-                                    String url = etUrl.getText().toString().trim();
-                                    if (!name.isEmpty()) t.title = name;
-                                    if (url.startsWith("http") && !url.equals(t.url)) {
-                                        t.url = url;
-                                        if (t.web != null) {
-                                            try { t.web.loadUrl(url); } catch (Throwable ignored) {}
-                                        }
-                                    }
-                                    tm.save();
-                                    adapter.reload();
-                                })
-                                .setNegativeButton(R.string.cancel, null)
-                                .show();
-                    } else if (w == 1) {
-                        t.groupId = 0;
+        // v1.4.37-beta10 (P4): the redesigned action rows (the same four
+        // actions, the same R.string labels, the same handlers)
+        List<Ui.ActionRow> rows = new ArrayList<>();
+        rows.add(new Ui.ActionRow(R.drawable.ic_edit, getString(R.string.edit_tab),
+                "Rename this tab or point it at a new link — a live page navigates, "
+                        + "a sleeping one restores into it.",
+                false, () -> {
+                    final LinearLayout body = Ui.sheetBody(TabsActivity.this);
+                    TextView et = new TextView(TabsActivity.this);
+                    et.setText(R.string.edit_tab);
+                    et.setTextSize(18);
+                    et.setTypeface(Ui.medium());
+                    et.setTextColor(Fx.txt(TabsActivity.this));
+                    et.setPadding(Fx.dp(TabsActivity.this, 4), Fx.dp(TabsActivity.this, 12),
+                            Fx.dp(TabsActivity.this, 4), Fx.dp(TabsActivity.this, 8));
+                    body.addView(et, new LinearLayout.LayoutParams(-1, -2));
+                    final EditText etName = new EditText(TabsActivity.this);
+                    etName.setHint(R.string.title_label);
+                    etName.setText(t.title == null ? "" : t.title);
+                    etName.setSingleLine(true);
+                    etName.setBackground(com.bolt.browser.util.ZenTokens.pillBg(TabsActivity.this));
+                    etName.setPadding(Fx.dp(TabsActivity.this, 16), Fx.dp(TabsActivity.this, 12),
+                            Fx.dp(TabsActivity.this, 16), Fx.dp(TabsActivity.this, 12));
+                    body.addView(etName, new LinearLayout.LayoutParams(-1, -2));
+                    final EditText etUrl = new EditText(TabsActivity.this);
+                    etUrl.setHint(R.string.url_label);
+                    etUrl.setText(t.url == null ? "" : t.url);
+                    etUrl.setSingleLine(true);
+                    etUrl.setBackground(com.bolt.browser.util.ZenTokens.pillBg(TabsActivity.this));
+                    etUrl.setPadding(Fx.dp(TabsActivity.this, 16), Fx.dp(TabsActivity.this, 12),
+                            Fx.dp(TabsActivity.this, 16), Fx.dp(TabsActivity.this, 12));
+                    body.addView(etUrl, new LinearLayout.LayoutParams(-1, -2));
+                    final android.app.Dialog[] sheet = new android.app.Dialog[1];
+                    android.widget.Button save = Ui.filled(TabsActivity.this,
+                            getString(R.string.save));
+                    save.setOnClickListener(v -> {
+                        Ui.tap(v);
+                        try { sheet[0].dismiss(); } catch (Throwable ignored) {}
+                        String name = etName.getText().toString().trim();
+                        String url = etUrl.getText().toString().trim();
+                        if (!name.isEmpty()) t.title = name;
+                        if (url.startsWith("http") && !url.equals(t.url)) {
+                            t.url = url;
+                            if (t.web != null) {
+                                try { t.web.loadUrl(url); } catch (Throwable ignored) {}
+                            }
+                        }
                         tm.save();
-                        reloadGridNoVoid();   // v1.4.18: ungroup rides the no-void law here too (cardOptions + tabOptions, both doors)
-                    } else if (w == 2) {
-                        if (groups.isEmpty()) {
-                            Fx.toast(this, "No groups yet");
-                            return;
-                        }
-                        String[] names = new String[groups.size()];
-                        for (int i = 0; i < groups.size(); i++)
-                            names[i] = groups.get(i).optString("name");
-                        new AlertDialog.Builder(this)
-                                .setTitle(R.string.move_to_group)
-                                .setItems(names, (d2, w2) -> {
-                                    t.groupId = groups.get(w2).optLong("id");
-                                    tm.save();
-                                    reloadGridNoVoid();   // v1.4.17 span-void law
-                                })
-                                .show();
-                    } else if (w == 3) {
-                        int pos = adapter.posOf(t);
-                        int idx = tm.tabs.indexOf(t);
-                        if (idx >= 0) {
-                            tm.close(idx);
-                            adapter.reloadRemoved(Math.max(0, pos));
-                            showUndoSnack();
-                        }
+                        adapter.reload();
+                    });
+                    LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-1,
+                            Fx.dp(TabsActivity.this, 48));
+                    slp.topMargin = Fx.dp(TabsActivity.this, 14);
+                    body.addView(save, slp);
+                    sheet[0] = Ui.showSheet(TabsActivity.this, body);
+                }));
+        rows.add(new Ui.ActionRow(R.drawable.ic_move, getString(R.string.remove_from_group),
+                "Lift this tab out of the folder — it goes loose on the grid, nothing closes.",
+                false, () -> {
+                    t.groupId = 0;
+                    tm.save();
+                    reloadGridNoVoid();   // v1.4.18: ungroup rides the no-void law here too (cardOptions + tabOptions, both doors)
+                }));
+        rows.add(new Ui.ActionRow(R.drawable.ic_folder, getString(R.string.move_to_group),
+                "File this tab into any folder you have made.",
+                false, () -> {
+                    if (groups.isEmpty()) {
+                        Fx.toast(this, "No groups yet");
+                        return;
                     }
-                })
-                .show();
+                    String[] names = new String[groups.size()];
+                    for (int i = 0; i < groups.size(); i++)
+                        names[i] = groups.get(i).optString("name");
+                    Ui.choiceSheet(this, getString(R.string.move_to_group),
+                            names, -1, w2 -> {
+                                t.groupId = groups.get(w2).optLong("id");
+                                tm.save();
+                                reloadGridNoVoid();   // v1.4.17 span-void law
+                            });
+                }));
+        rows.add(new Ui.ActionRow(R.drawable.ic_close, getString(R.string.close_tab),
+                "Close this tab — it rests in Recently closed for 7 days, restorable.",
+                true, () -> {
+                    int pos = adapter.posOf(t);
+                    int idx = tm.tabs.indexOf(t);
+                    if (idx >= 0) {
+                        tm.close(idx);
+                        // v1.4.37-beta21 (P4, serial audit) — a GROUP
+                        // MEMBER never rode the main grid's items, so
+                        // posOf returns -1 here and the old Math.max(0,pos)
+                        // animated row 0 away (a blank hole + a stale
+                        // notify that could surface as Inconsistency
+                        // crashes on scroll). No row of its own -> full
+                        // reload, never a wrong-row animation.
+                        if (pos >= 0) adapter.reloadRemoved(pos);
+                        else adapter.reload();
+                        showUndoSnack();
+                    }
+                }));
+        Ui.actionSheet(this,
+                t.title == null || t.title.isEmpty() ? t.url : t.title,
+                getString(R.string.in_group, groupName(curGroup)), null, rows);
     }
 
     // ------------------------------------------------- v1.4.4 the in-group mini drag
@@ -4088,26 +4688,22 @@ public class TabsActivity extends AppCompatActivity {
             h.title.setText(tab.isHome ? getString(R.string.home)
                     : (tab.title == null || tab.title.isEmpty() ? tab.url : tab.title));
             h.dom.setText(tab.isHome ? "" : Fx.hostOf(tab.url));
-            // v1.4.17 — THE SHEET-ACTIVE HIGHLIGHT: the group sheet listed
-            // every member identically, so the tab you are actually reading
-            // (tm.active) was indistinguishable from its sleeping siblings —
-            // the switcher's LOOSE cards have carried the accent law since
-            // v1.3.38, but the sheet never learned it. The active member now
-            // wears the same accent rim (2dp inset law, see applySelVisuals)
-            // and its title paints in the accent color, so a folder open on
-            // the screen you came from reads at a glance. selMode keeps the
+            // v1.4.17 / v1.4.37-beta8 (P2) — THE SHEET-ACTIVE HIGHLIGHT: the
+            // group sheet listed every member identically, so the tab you
+            // are actually reading (tm.active) was indistinguishable from
+            // its sleeping siblings. The active member now wears the SAME
+            // Arc-Pulse halo the loose cards and group rows carry (the
+            // multi-instance set owns its lifetime — the row's detach
+            // listener + the battery law stop it when the sheet dismisses)
+            // and its title paints in the accent color. selMode keeps the
             // row neutral — the multi-select dimming owns the sheet then.
             try {
                 boolean activeMember = !selMode && tm.tabs.indexOf(tab) == tm.active;
                 if (activeMember) {
-                    GradientDrawable rim = new GradientDrawable();
-                    rim.setCornerRadius(Fx.dp(TabsActivity.this, 12));
-                    rim.setStroke(Math.max(2, Fx.dp(TabsActivity.this, 2)),
-                            Fx.accent(TabsActivity.this));
-                    h.itemView.setForeground(new android.graphics.drawable.InsetDrawable(
-                            rim, Fx.dp(TabsActivity.this, 2)));
+                    attachDeckHalo(h.itemView, Fx.dp(TabsActivity.this, 12) * 1f);
                     h.title.setTextColor(Fx.accent(TabsActivity.this));
                 } else {
+                    detachDeckHalo(h.itemView);
                     h.itemView.setForeground(null);
                     h.title.setTextColor(Fx.txt(TabsActivity.this));
                 }
@@ -4152,13 +4748,13 @@ public class TabsActivity extends AppCompatActivity {
         List<Tab> groupTabs = new ArrayList<>(tm.tabsOfGroup(gid));
         if (groupTabs.isEmpty()) { Fx.toast(this, getString(R.string.group_name)); return; }
         LinearLayout body = Ui.sheetBody(this);
-        TextView t = new TextView(this);
-        t.setText(name + "  ·  " + groupTabs.size());
-        t.setTextSize(18);
-        t.setTypeface(Ui.medium());
-        t.setTextColor(Fx.txt(this));
-        t.setPadding(Fx.dp(this, 4), Fx.dp(this, 12), Fx.dp(this, 4), Fx.dp(this, 6));
-        body.addView(t, new LinearLayout.LayoutParams(-1, -2));
+        final TextView t2 = new TextView(this);
+        t2.setText(name + "  ·  " + groupTabs.size());
+        t2.setTextSize(18);
+        t2.setTypeface(Ui.medium());
+        t2.setTextColor(Fx.txt(this));
+        t2.setPadding(Fx.dp(this, 4), Fx.dp(this, 12), Fx.dp(this, 4), Fx.dp(this, 6));
+        body.addView(t2, new LinearLayout.LayoutParams(-1, -2));
         // v1.4.14 — the member list is a RecyclerView now (the drag door).
         // Height is bounded so a big folder cannot grow the sheet past the
         // screen: rows are ~64dp; anything taller than 62% of the screen
@@ -4171,17 +4767,62 @@ public class TabsActivity extends AppCompatActivity {
         int cap = (int) (getResources().getDisplayMetrics().heightPixels * 0.62f);
         int want = Fx.dp(this, 64) * groupTabs.size() + Fx.dp(this, 24);
         body.addView(list, new LinearLayout.LayoutParams(-1, Math.min(want, cap)));
+        // v1.4.37-beta10 (P4) — THE IN-SHEET NEW-TAB DOOR: the same
+        // newTabInGroup handler the folder's 3-dot primary owns, one tap
+        // from the member list itself (you are looking at the folder —
+        // adding to it belongs here too; ONE handler, two doors).
+        Button addInGroup = Ui.filled(this, getString(R.string.new_tab_in_group));
+        addInGroup.setOnClickListener(v -> {
+            Ui.tap(v);
+            try { if (groupSheet != null) groupSheet.dismiss(); }
+            catch (Throwable ignored) {}
+            newTabInGroup(gid);
+        });
+        LinearLayout.LayoutParams nglp = new LinearLayout.LayoutParams(-1, Fx.dp(this, 48));
+        nglp.topMargin = Fx.dp(this, 12);
+        body.addView(addInGroup, nglp);
         // THE DRAG (v1.4.14): SimpleCallback with drag-only movement flags —
         // makeMovementFlags(UP | DOWN, 0), no swipe. Every crossed neighbour
         // commits immediately through tm.reorderGroupMember (member-indexed,
         // exactly the backend the Move up/down buttons drove) and
         // notifyItemMoved glides the row; committing per swap (not at drop)
         // means even an interrupted drag leaves a consistent order behind.
+        //
+        // v1.4.37-beta13 (P5b) — SWIPE-TO-DELETE JOINS (the maintainer's
+        // ask: "add the ability to delete tabs in groups by swiping as
+        // well"): LEFT|RIGHT joins the movement flags, and onSwiped closes
+        // the tab through the SAME backend the member menu's Close tab
+        // rides (tm.close + the trash rest + the undo snackbar) — a swipe
+        // never bypasses the 7-day restorability. The sheet's own title
+        // count re-renders; the last member's swipe dismisses the sheet.
         ItemTouchHelper.SimpleCallback drag = new ItemTouchHelper.SimpleCallback(
-                ItemTouchHelper.UP | ItemTouchHelper.DOWN, 0) {
+                ItemTouchHelper.UP | ItemTouchHelper.DOWN,
+                ItemTouchHelper.LEFT | ItemTouchHelper.RIGHT) {
             @Override
             public int getMovementFlags(RecyclerView rv, RecyclerView.ViewHolder vh) {
-                return makeMovementFlags(ItemTouchHelper.UP | ItemTouchHelper.DOWN, 0);
+                return makeMovementFlags(ItemTouchHelper.UP | ItemTouchHelper.DOWN,
+                        ItemTouchHelper.LEFT | ItemTouchHelper.RIGHT);
+            }
+            @Override
+            public void onChildDraw(@NonNull Canvas c2, @NonNull RecyclerView r,
+                    @NonNull RecyclerView.ViewHolder vh, float dX, float dY,
+                    int actionState, boolean isCurrentlyActive) {
+                // the grid's own modern swipe feel: the row SHRINKS + fades
+                // + peels (never a rigid slide)
+                if (actionState == ItemTouchHelper.ACTION_STATE_SWIPE
+                        && vh.itemView != null) {
+                    super.onChildDraw(c2, r, vh, dX, dY, actionState, isCurrentlyActive);
+                    try {
+                        float f = Math.min(1f, Math.abs(dX)
+                                / Math.max(1f, vh.itemView.getWidth()));
+                        vh.itemView.setAlpha(1f - 0.6f * f);
+                        vh.itemView.setScaleX(1f - 0.3f * f);
+                        vh.itemView.setScaleY(1f - 0.3f * f);
+                        vh.itemView.setRotation(f * 3f * (dX < 0 ? -1f : 1f));
+                    } catch (Throwable ignored) {}
+                    return;
+                }
+                super.onChildDraw(c2, r, vh, dX, dY, actionState, isCurrentlyActive);
             }
             @Override
             public boolean onMove(RecyclerView rv, RecyclerView.ViewHolder a,
@@ -4195,7 +4836,34 @@ public class TabsActivity extends AppCompatActivity {
                 return true;
             }
             @Override
-            public void onSwiped(RecyclerView.ViewHolder vh, int dir) { /* no swipe */ }
+            public void onSwiped(RecyclerView.ViewHolder vh, int dir) {
+                int pos = vh.getBindingAdapterPosition();
+                if (pos < 0 || pos >= groupTabs.size()) return;
+                Tab t = groupTabs.get(pos);
+                // the SAME close backend the member menu's Close tab rides
+                // (the 7-day trash rest + the undo snackbar stay intact);
+                // the grid position is captured BEFORE the close (the
+                // tabOptions law)
+                int gpos = adapter.posOf(t);
+                int idx = tm.tabs.indexOf(t);
+                if (idx >= 0) {
+                    tm.close(idx);
+                    // v1.4.37-beta21 (P4, serial audit) — the member-close
+                    // law: -1 means the tab never had a grid row; a full
+                    // reload, never a wrong-row animation (see tabOptions).
+                    if (gpos >= 0) adapter.reloadRemoved(gpos);
+                    else adapter.reload();
+                    showUndoSnack();
+                }
+                groupTabs.remove(pos);
+                ga.notifyItemRemoved(pos);
+                if (groupTabs.isEmpty()) {
+                    try { if (groupSheet != null) groupSheet.dismiss(); } catch (Throwable ignored) {}
+                    Fx.toast(TabsActivity.this, "Group emptied");
+                } else {
+                    t2.setText(name + "  ·  " + groupTabs.size());
+                }
+            }
             @Override
             public void onSelectedChanged(RecyclerView.ViewHolder vh, int actionState) {
                 super.onSelectedChanged(vh, actionState);
@@ -4210,6 +4878,11 @@ public class TabsActivity extends AppCompatActivity {
                 super.clearView(rv, vh);
                 vh.itemView.setElevation(0f);
                 vh.itemView.setAlpha(1f);
+                // the swipe shrink/peel resets too (beta13 P5b — the drag
+                // lift and the swipe shrink share this door)
+                vh.itemView.setScaleX(1f);
+                vh.itemView.setScaleY(1f);
+                vh.itemView.setRotation(0f);
                 // the switcher grid behind re-renders the folder's member
                 // order (the v1.3.47 law: adapter mutations defer when the
                 // RV is busy — adapter.reload() is already that shape)
@@ -4218,6 +4891,35 @@ public class TabsActivity extends AppCompatActivity {
         };
         new ItemTouchHelper(drag).attachToRecyclerView(list);
         groupSheet = Ui.showSheetView(this, body);
+    }
+
+    /** v1.4.37-beta10 (P4) — THE NEW-TAB-IN-GROUP DOOR (the maintainer's
+     *  field ask: "add the option to open new tabs in any existing group
+     *  by clicking on the groups 3 dot"): a fresh home tab seeded INTO the
+     *  folder — the groupId is set BEFORE the save (the one-memory law),
+     *  the tab is inserted right AFTER the folder's last member (the
+     *  folder's reading order stays true), made ACTIVE, and opened (the
+     *  dock's own new-tab flow: reload + finish back to the browser). */
+    protected void newTabInGroup(long gid) {
+        try {
+            Tab n = new Tab();
+            n.groupId = gid;
+            int insertAt;
+            synchronized (tm.tabs) {
+                insertAt = tm.tabs.size();
+                for (int i = tm.tabs.size() - 1; i >= 0; i--) {
+                    if (tm.tabs.get(i).groupId == gid) { insertAt = i + 1; break; }
+                }
+                tm.tabs.add(insertAt, n);
+                tm.active = tm.tabs.indexOf(n);
+            }
+            tm.save();
+            adapter.reloadInsertedTab(n);   // the pop-in law
+            // v1.4.37-beta15 (P7): the group's New tab door fires the
+            // entrance bolt too (the pending flag)
+            tm.pendingNewTabFx = true;
+            finish();
+        } catch (Throwable ignored) {}
     }
 
     protected void groupOptions(final JSONObject g) {
@@ -4229,68 +4931,102 @@ public class TabsActivity extends AppCompatActivity {
         // v1.4.3 one-memory law made both placements derive from tm.tabs.
         final Tab upAnchor = groupMoveAnchor(gid, true);
         final Tab downAnchor = groupMoveAnchor(gid, false);
-        List<String> opts = new ArrayList<>();
-        final List<Runnable> acts = new ArrayList<>();
-        opts.add(getString(R.string.rename_group));
-        acts.add(() -> { });
-        opts.add(getString(R.string.group_color));
-        acts.add(() -> { });
-        opts.add(getString(R.string.delete_group));
-        acts.add(() -> { });
+        // v1.4.37-beta10 (P4): the group's 3-dot menu rides THE ZEN ACTION
+        // SHEET (the redesigned family — glyph wells + the grouped inset
+        // card + the destructive tail) with NEW TAB IN THIS GROUP as the
+        // filled PRIMARY row (the star action), the live color SWATCH on
+        // the Color row, and Rename / Move up / Move down / Delete as the
+        // card rows; every action keeps its exact handler (the beta8
+        // choice-sheet re-point only changed the renderer, and so does
+        // this one).
+        View swatch = new View(this);
+        GradientDrawable sg = new GradientDrawable();
+        sg.setShape(GradientDrawable.OVAL);
+        sg.setColor(Fx.GROUP_COLORS[
+                Math.max(0, Math.min(Fx.GROUP_COLORS.length - 1, g.optInt("color", 0)))]);
+        sg.setStroke(Math.max(1, Fx.dp(this, 1)),
+                com.bolt.browser.util.ZenTokens.hairline(this));
+        swatch.setBackground(sg);
+        swatch.setMinimumWidth(Fx.dp(this, 16));
+        swatch.setMinimumHeight(Fx.dp(this, 16));
+        List<Ui.ActionRow> rows = new ArrayList<>();
+        rows.add(new Ui.ActionRow(R.drawable.ic_edit, getString(R.string.rename_group),
+                "Give the folder a new name — every member stays exactly where it is.",
+                false, () -> {
+                    Ui.inputSheet(TabsActivity.this, getString(R.string.rename_group),
+                            getString(R.string.group_name), g.optString("name"),
+                            getString(R.string.ok), name -> {
+                                prefs.renameGroup(gid, name.trim());
+                                adapter.reload();
+                            });
+                }));
+        Ui.ActionRow colorRow = new Ui.ActionRow(R.drawable.ic_palette,
+                getString(R.string.group_color),
+                "The folder's dot color on the grid — the tabs themselves never change.",
+                false, () -> {
+                    // v1.4.37-beta11 (P3): the thick 8-row text list -> the
+                    // compact ONE-LINE dot sheet (the white-ring + inner-gap
+                    // active, 45%-alpha inactive) — the palette glyph owns
+                    // Color now (the droplet stays Glass-only)
+                    String[] names = getResources().getStringArray(R.array.group_color_names);
+                    int cur = Math.max(0, Math.min(Fx.GROUP_COLORS.length - 1,
+                            g.optInt("color", 0)));
+                    Ui.choiceSheetColors(TabsActivity.this, getString(R.string.group_color),
+                            Fx.GROUP_COLORS, names, cur, w2 -> {
+                                prefs.setGroupColor(gid, w2);
+                                adapter.reload();
+                            });
+                });
+        colorRow.trailing = swatch;
+        rows.add(colorRow);
         if (upAnchor != null) {
-            opts.add("Move up");
-            acts.add(() -> {
-                try { tm.refreshAnchorsAround("g" + gid); } catch (Throwable ignored) {}   // v1.4.8: the row moves — empties never follow
-                if (tm.moveGroupRelative(gid, upAnchor, false)) adapter.reload();
-            });
+            rows.add(new Ui.ActionRow(R.drawable.ic_arrow_up, "Move up",
+                    "Swap the folder with the entry rendered above it.",
+                    false, () -> {
+                        try { tm.refreshAnchorsAround("g" + gid); } catch (Throwable ignored) {}   // v1.4.8: the row moves — empties never follow
+                        if (tm.moveGroupRelative(gid, upAnchor, false)) adapter.reload();
+                    }));
         }
         if (downAnchor != null) {
-            opts.add("Move down");
-            acts.add(() -> {
-                try { tm.refreshAnchorsAround("g" + gid); } catch (Throwable ignored) {}   // v1.4.8
-                if (tm.moveGroupRelative(gid, downAnchor, true)) adapter.reload();
-            });
+            rows.add(new Ui.ActionRow(R.drawable.ic_arrow_down, "Move down",
+                    "Swap the folder with the entry rendered below it.",
+                    false, () -> {
+                        try { tm.refreshAnchorsAround("g" + gid); } catch (Throwable ignored) {}   // v1.4.8
+                        if (tm.moveGroupRelative(gid, downAnchor, true)) adapter.reload();
+                    }));
         }
-        new AlertDialog.Builder(this)
-                .setTitle(g.optString("name"))
-                .setItems(opts.toArray(new String[0]), (d, w) -> {
-                    if (w == 0) {
-                        final EditText et = new EditText(TabsActivity.this);
-                        et.setText(g.optString("name"));
-                        new AlertDialog.Builder(TabsActivity.this)
-                                .setTitle(R.string.rename_group)
-                                .setView(et)
-                                .setPositiveButton(R.string.ok, (d2, w2) -> {
-                                    prefs.renameGroup(gid, et.getText().toString().trim());
-                                    adapter.reload();
-                                })
-                                .setNegativeButton(R.string.cancel, null)
-                                .show();
-                    } else if (w == 1) {
-                        String[] names = getResources().getStringArray(R.array.group_color_names);
-                        new AlertDialog.Builder(TabsActivity.this)
-                                .setTitle(R.string.group_color)
-                                .setItems(names, (d2, w2) -> {
-                                    prefs.setGroupColor(gid, w2);
-                                    adapter.reload();
-                                })
-                                .show();
-                    } else if (w == 2) {
-                        // v1.4.8 — the folder's ROW departs (members go
-                        // loose, the folder entry is removed): empties
-                        // anchored to it re-anchor to its old neighbours
-                        try { tm.refreshAnchorsAround("g" + gid); } catch (Throwable ignored) {}
-                        synchronized (tm.tabs) {   // v1.4.11: the thread law — iteration under the monitor
-                            for (Tab t : tm.tabs) if (t.groupId == gid) t.groupId = 0;
-                        }
-                        prefs.removeGroup(gid);
-                        tm.save();
-                        adapter.reload();
-                    } else {
-                        acts.get(w).run();
+        // v1.4.37-beta17 (P3) — the label is honest now: "Remove folder"
+        // (the bin glyph + "Delete group" read as a destructive sweep at
+        // a glance — this action UNFILES, nothing closes)
+        rows.add(new Ui.ActionRow(R.drawable.ic_folder,
+                getString(R.string.delete_group),
+                "Unfile the folder — every member goes loose on the grid, nothing closes.",
+                true, () -> {
+                    // v1.4.8 — the folder's ROW departs (members go
+                    // loose, the folder entry is removed): empties
+                    // anchored to it re-anchor to its old neighbours
+                    try { tm.refreshAnchorsAround("g" + gid); } catch (Throwable ignored) {}
+                    synchronized (tm.tabs) {   // v1.4.11: the thread law — iteration under the monitor
+                        for (Tab t : tm.tabs) if (t.groupId == gid) t.groupId = 0;
                     }
-                })
-                .show();
+                    prefs.removeGroup(gid);
+                    tm.save();
+                    adapter.reload();
+                }));
+        Ui.ActionRow primary = new Ui.ActionRow(R.drawable.ic_folder_plus,
+                getString(R.string.new_tab_in_group),
+                "Open a fresh home tab inside this folder — it lands after the folder's "
+                        + "last tab and opens right away.",
+                false, () -> newTabInGroup(gid));
+        int count;
+        synchronized (tm.tabs) {
+            long c = 0;
+            for (Tab t : tm.tabs) if (t.groupId == gid) c++;
+            count = (int) c;
+        }
+        Ui.actionSheet(this, g.optString("name"),
+                count + (count == 1 ? " tab — the folder menu" : " tabs — the folder menu"),
+                primary, rows);
     }
 
     protected String groupName(long gid) {

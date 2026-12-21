@@ -8,7 +8,6 @@ import android.widget.EditText;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AlertDialog;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bolt.browser.R;
@@ -30,6 +29,10 @@ public class FilterListsActivity extends BaseListActivity {
 
     @Override
     protected String title() { return getString(R.string.filter_lists); }
+    /** v1.4.37-beta18 (P2) — a SETTINGS screen: its rows ride the
+     *  user's browser-settings font offset (Appearance → Fonts). */
+    @Override
+    protected boolean settingsFontTree() { return true; }
 
     @Override
     protected void build() {
@@ -40,6 +43,35 @@ public class FilterListsActivity extends BaseListActivity {
         List<Row> rows = new ArrayList<>();
         rows.add(builtIn("easylist", "EasyList", "Ads — easylist.to"));
         rows.add(builtIn("easyprivacy", "EasyPrivacy", "Trackers — easylist.to"));
+        // v1.4.37-beta24 (P1) — THE STRONG-DEFAULTS LAW: all seven ride
+        // DEFAULT ON (the maintainer's round verdict — "primary focus
+        // making the adblock as strong as ublock"; beta23's trio-only
+        // era is retired, and the DNS-grade legs are the layer the
+        // tunnel's host-root refusals read). The beta23 "Extra (off)"
+        // copy is gone — every row is an honest on-by-default list; the
+        // per-site noAds switch stays the escape hatch for any site the
+        // strong set over-blocks.
+        rows.add(builtIn("peterlowe", "Peter Lowe's ad servers", "Ad servers — pgl.yoyo.org"));
+        rows.add(builtIn("agmobile", "AdGuard Mobile ads", "Mobile ad networks"));
+        rows.add(builtIn("agurltrack", "AdGuard URL tracking", "Redirect & tracking params"));
+        rows.add(builtIn("agcookie", "AdGuard Cookie notices", "Consent banners"));
+        rows.add(builtIn("hzpro", "HaGeZi Multi PRO", "Aggressive DNS-grade tier"));
+        // v1.4.37-beta31 (P5) — THE ANTI-ADBLOCK LEG'S OWN ROW (the field's
+        // ask: "make the adblock engine more hidden from websites so it
+        // cannot block me for using ad-block"): the AAK list rides
+        // default ON with the rest of the strong set — the blocker-DETECT
+        // side (nag walls, detection scripts) meets the wall itself
+        // blocked. Update all + the 72 h auto-update keep it fresh.
+        rows.add(builtIn("antiafk", "Anti-adblock killer", "Hide the blocker from sites"));
+        // v1.4.37-beta18 (P5) — THE DOWNLOAD-ONLY CATALOG (the Brave
+        // model: a catalog, not a payload): two more well-known lists ride
+        // DEFAULT OFF — tapping one ON downloads it through the built-in
+        // update path (no bundled asset; "Update all" keeps it fresh).
+        // Peter Lowe's classic host list + the uBO quick fixes (the
+        // anti-adblock + breakage list).
+        for (String[] cat : FilterEngine.DOWNLOAD_CATALOG) {
+            rows.add(catalogBuiltIn(cat[0], cat[1]));
+        }
         try {
             for (int i = 0; i < prefs.customLists().length(); i++) {
                 JSONObject o = prefs.customLists().optJSONObject(i);
@@ -57,7 +89,7 @@ public class FilterListsActivity extends BaseListActivity {
         Row upd = new Row();
         upd.icon = R.drawable.ic_reload;
         upd.title = getString(R.string.update_all);
-        upd.sub = "Update built-ins (easylist.to) + custom lists";
+        upd.sub = "Update built-ins + extra lists";
         upd.click = v -> updateAll();
         rows.add(upd);
 
@@ -77,18 +109,131 @@ public class FilterListsActivity extends BaseListActivity {
         // v1.3.80 — built-ins are no longer frozen at build time: "Update
         // all" (below) fetches the live list from easylist.to into
         // filtersDir/builtin_<key>.txt and load() prefers it over the bundled
-        // asset (with a 100 KB size guard — an error page must never blank
-        // the adblock). Show the update date when one is present.
+        // asset (with a 100 KB size guard — an error page must never blank the
+        // adblock). Show the update date when one is present.
+        // v1.4.37-beta22 (P1) — THE ON-DEMAND BUILT-INS: the six big lists
+        // left the APK (the size round); the row shows the honest state —
+        // "downloading…" while the file is not on disk yet, "off — downloads
+        // on enable" when a re-enabled list still has to land. Peter Lowe
+        // keeps its bundled asset (the offline floor).
         long ts = prefs.l("listTs_" + key, 0);
         String upd = ts > 0 ? " — updated " + java.text.DateFormat.getDateInstance(
                 java.text.DateFormat.SHORT).format(new java.util.Date(ts)) : "";
+        // v1.4.37-beta23 (P2) — the on-demand law widened: EVERY built-in
+        // whose asset left the APK (easylist/easyprivacy + the four
+        // opt-in legs) fetches on enable when its file is missing — the
+        // beta22 gate checked only DOWNLOADED_DEFAULTS, which no longer
+        // carries the opt-ins.
+        boolean isDl = !"peterlowe".equals(key);
+        final boolean onDemand = isDl;
+        final File df = FilterEngine.builtinUpdateFile(prefs, key);
+        String state;
+        if (prefs.listEnabled(key)) {
+            state = (onDemand && !df.exists()) ? "downloading…" : "enabled";
+        } else {
+            state = (onDemand && !df.exists())
+                    ? "off — downloads on enable" : "disabled";
+        }
         r.title = name;
-        r.sub = sub + " — " + (prefs.listEnabled(key) ? "enabled" : "disabled") + upd;
+        r.sub = sub + " — " + state + upd;
         r.switchRow = true;
         r.checked = prefs.listEnabled(key);
         r.switchChange = (b, on) -> {
             prefs.setListEnabled(key, on);
-            FilterEngine.warmAsync(this);
+            // the on-demand built-ins fetch on enable when missing (the
+            // switch can never claim an enabled list that is not on disk)
+            if (on && onDemand && !df.exists()) {
+                Fx.toast(this, "Downloading " + name + "…");
+                new Thread(() -> {
+                    String why = "";
+                    try {
+                        String txt = FilterEngine.downloadListText(
+                                FilterEngine.builtinUpdateUrl(key));
+                        if (txt == null) {
+                            why = "download failed — check connection";
+                        } else if (txt.length() > FilterEngine.builtinGuard(key)) {
+                            Fx.writeText(df, txt);
+                            prefs.set("listTs_" + key, System.currentTimeMillis());
+                        } else {
+                            why = "download too small (" + txt.length() / 1000 + " KB)";
+                        }
+                    } catch (Throwable t) {
+                        why = "download failed";
+                    }
+                    final String fail = why;
+                    runOnUiThread(() -> {
+                        if (!fail.isEmpty()) Fx.toast(this, name + ": " + fail);
+                        // v1.4.37-beta37 (P8) — THE TOGGLE COALESCE: a list
+                        // switch routes through the debounced gate (three
+                        // toggles in a settings trip = ONE parse after the
+                        // run settles — each old instant warmAsync was a
+                        // FULL 10-28 s re-parse on the field device).
+                        FilterEngine.requestReload(this, "toggles");
+                        refresh();
+                    });
+                }, "bdl-" + key).start();
+            } else {
+                // v1.4.37-beta37 (P8) — same coalesce for the on-disk toggle.
+                FilterEngine.requestReload(this, "toggles");
+            }
+            refresh();
+        };
+        return r;
+    }
+
+    private Row catalogBuiltIn(final String key, String name) {
+        Row r = new Row();
+        r.icon = R.drawable.ic_filter;
+        boolean on = prefs.listEnabled(key, false);
+        File f = FilterEngine.builtinUpdateFile(prefs, key);
+        String state = on
+                ? (f.exists() ? "enabled" : "downloading…")
+                : (f.exists() ? "ready — off" : "off — downloads on enable");
+        r.title = name;
+        r.sub = "Extra list (downloads on enable) — " + state;
+        r.switchRow = true;
+        r.checked = on;
+        r.switchChange = (b, enable) -> {
+            prefs.setListEnabled(key, enable);
+            if (enable && !f.exists()) {
+                Fx.toast(this, "Downloading " + name + "…");
+                new Thread(() -> {
+                    String why = "";
+                    try {
+                        String txt = downloadText(FilterEngine.builtinUpdateUrl(key));
+                        String[] cat = FilterEngine.catalogEntry(key);
+                        long guard = cat != null ? Long.parseLong(cat[3]) : 100_000L;
+                        if (txt == null) {
+                            why = "download failed — check connection";
+                            prefs.setListEnabled(key, false);
+                        } else if (txt.length() > guard) {
+                            Fx.writeText(f, txt);
+                            prefs.set("listTs_" + key, System.currentTimeMillis());
+                        } else {
+                            // the download failed the guard — the switch
+                            // goes back off rather than claiming a list
+                            // that is not there
+                            why = "download too small (" + txt.length() / 1000
+                                    + " KB) — update the app";
+                            prefs.setListEnabled(key, false);
+                        }
+                    } catch (Throwable t) {
+                        why = "download failed";
+                        prefs.setListEnabled(key, false);
+                    }
+                    final String fail = why;
+                    runOnUiThread(() -> {
+                        if (!fail.isEmpty()) Fx.toast(this, name + ": " + fail);
+                        // v1.4.37-beta37 (P8) — the catalog toggle rides the
+                        // coalesce gate too (ONE parse after the settings trip).
+                        FilterEngine.requestReload(this, "toggles");
+                        refresh();
+                    });
+                }, "catdl-" + key).start();
+            } else {
+                // v1.4.37-beta37 (P8) — the coalesce gate (see above).
+                FilterEngine.requestReload(this, "toggles");
+            }
             refresh();
         };
         return r;
@@ -104,25 +249,45 @@ public class FilterListsActivity extends BaseListActivity {
         r.checked = o.optBoolean("enabled", true);
         r.switchChange = (b, on) -> {
             try { o.put("enabled", on); prefs.saveCustomLists(); } catch (Throwable ignored) {}
-            FilterEngine.warmAsync(this);
+            // v1.4.37-beta37 (P8) — the custom-list toggle rides the
+            // coalesce gate.
+            FilterEngine.requestReload(this, "toggles");
             refresh();
         };
         return r;
     }
 
     private void addListDialog() {
+        // v1.4.37-beta6 (WIP 7 P5): the stock input dialog → the ZEN sheet
+        final android.widget.LinearLayout body =
+                com.bolt.browser.util.Ui.sheetBody(this);
+        final android.app.Dialog[] sheet = new android.app.Dialog[1];
+        final TextView t = new TextView(this);
+        t.setText(R.string.add);
+        t.setTextSize(18);
+        t.setTypeface(com.bolt.browser.util.Ui.medium());
+        t.setTextColor(com.bolt.browser.util.Fx.txt(this));
+        t.setPadding(Fx.dp(this, 6), Fx.dp(this, 12), Fx.dp(this, 6), Fx.dp(this, 8));
+        body.addView(t, new android.widget.LinearLayout.LayoutParams(-1, -2));
         final EditText et = new EditText(this);
         et.setHint("https://example.com/list.txt");
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.add)
-                .setView(et)
-                .setPositiveButton(R.string.add, (d, w) -> {
-                    String u = et.getText().toString().trim();
-                    if (u.startsWith("http")) downloadList(u);
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+        et.setSingleLine();
+        et.setBackground(com.bolt.browser.util.ZenTokens.pillBg(this));
+        et.setPadding(Fx.dp(this, 16), Fx.dp(this, 12), Fx.dp(this, 16), Fx.dp(this, 12));
+        body.addView(et, new android.widget.LinearLayout.LayoutParams(-1, -2));
+        android.widget.Button add = com.bolt.browser.util.Ui.filled(this, getString(R.string.add));
+        add.setOnClickListener(vv -> {
+            String u = et.getText().toString().trim();
+            if (u.startsWith("http")) downloadList(u);
+            if (sheet[0] != null) sheet[0].dismiss();
+        });
+        android.widget.LinearLayout.LayoutParams alp =
+                new android.widget.LinearLayout.LayoutParams(-1, Fx.dp(this, 48));
+        alp.topMargin = Fx.dp(this, 14);
+        body.addView(add, alp);
+        sheet[0] = com.bolt.browser.util.Ui.showSheet(this, body);
     }
+
 
     private void downloadList(final String url) {
         Fx.toast(this, "Downloading list…");
@@ -152,7 +317,9 @@ public class FilterListsActivity extends BaseListActivity {
                 prefs.saveCustomLists();
                 runOnUiThread(() -> {
                     Fx.toast(this, "List added (" + txt.split("\n").length + " lines)");
-                    FilterEngine.warmAsync(this);
+                    // v1.4.37-beta37 (P8) — the custom-add rides the
+                    // coalesce gate (the fresh list parses once).
+                    FilterEngine.requestReload(this, "custom-add");
                     refresh();
                 });
             } catch (Throwable e) {
@@ -170,11 +337,31 @@ public class FilterListsActivity extends BaseListActivity {
                 // Same discipline as the OCR model downloads: https, no
                 // redirects followed blindly, and a size guard on the result
                 // (a real list is megabytes; an error page is kilobytes).
-                for (String key : new String[]{ "easylist", "easyprivacy" }) {
+                // v1.4.37-beta18 (P5): the DOWNLOAD-ONLY catalog rides the
+                // same path with its own per-key guard (the uBO quick
+                // fixes list is naturally ~30 KB — the old blanket 100 KB
+                // guard would have rejected it as an "error page").
+                // v1.4.37-beta21 (P2): the seven bundled lists all update
+                // through this path with their per-key guards (FilterEngine.
+                // builtinGuard); the catalog rides the same loop below.
+                java.util.List<String> keys = new java.util.ArrayList<>(
+                        java.util.Arrays.asList("easylist", "easyprivacy",
+                                "peterlowe", "agmobile", "agurltrack",
+                                "agcookie", "hzpro", "antiafk"));
+                for (String[] cat : FilterEngine.DOWNLOAD_CATALOG) {
+                    if (prefs.listEnabled(cat[0], false) || FilterEngine
+                            .builtinUpdateFile(prefs, cat[0]).exists()) {
+                        keys.add(cat[0]);
+                    }
+                }
+                for (String key : keys) {
                     try {
                         File f = FilterEngine.builtinUpdateFile(prefs, key);
                         String txt = downloadText(FilterEngine.builtinUpdateUrl(key));
-                        if (txt != null && txt.length() > 100_000) {
+                        String[] cat = FilterEngine.catalogEntry(key);
+                        long guard = cat != null ? Long.parseLong(cat[3])
+                                : FilterEngine.builtinGuard(key);
+                        if (txt != null && txt.length() > guard) {
                             Fx.writeText(f, txt);
                             prefs.set("listTs_" + key, System.currentTimeMillis());
                         }
@@ -191,7 +378,11 @@ public class FilterListsActivity extends BaseListActivity {
                     } catch (Throwable ignored) {}
                 }
                 runOnUiThread(() -> {
-                    FilterEngine.warmAsync(this);
+                    // v1.4.37-beta37 (P8) — THE UPDATE-ALL COALESCE: the
+                    // fresh lists ride the debounced gate (ONE parse after
+                    // the downloads settle — the old warmAsync raced its own
+                    // per-list siblings into the gen=1..4 contention).
+                    FilterEngine.requestReload(this, "update-all");
                     Fx.toast(this, "Lists updated");
                     refresh();
                 });
@@ -217,22 +408,35 @@ public class FilterListsActivity extends BaseListActivity {
     }
 
     private void editCustomRules() {
+        // v1.4.37-beta6 (WIP 7 P5): the stock editor dialog → the ZEN sheet
+        final android.widget.LinearLayout body =
+                com.bolt.browser.util.Ui.sheetBody(this);
+        final android.app.Dialog[] sheet = new android.app.Dialog[1];
+        final TextView t = new TextView(this);
+        t.setText("Custom rules");
+        t.setTextSize(18);
+        t.setTypeface(com.bolt.browser.util.Ui.medium());
+        t.setTextColor(com.bolt.browser.util.Fx.txt(this));
+        t.setPadding(Fx.dp(this, 6), Fx.dp(this, 12), Fx.dp(this, 6), Fx.dp(this, 8));
+        body.addView(t, new android.widget.LinearLayout.LayoutParams(-1, -2));
         final EditText et = new EditText(this);
-        StringBuilder sb = new StringBuilder();
-        org.json.JSONArray a = prefs.customLists(); // stored under prefs key customRules
-        String cur = prefs.s("customRules", "");
-        et.setText(cur);
+        et.setText(prefs.s("customRules", ""));
         et.setMinLines(8);
-        et.setTypeface(android.graphics.Typeface.MONOSPACE);
+        et.setTypeface(com.bolt.browser.util.Ui.mono());
         et.setTextSize(14);
-        new AlertDialog.Builder(this)
-                .setTitle("Custom rules")
-                .setView(et)
-                .setPositiveButton(R.string.save, (d, w) -> {
-                    prefs.set("customRules", et.getText().toString());
-                    Fx.toast(this, "Saved");
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+        et.setBackground(com.bolt.browser.util.ZenTokens.pillBg(this));
+        et.setPadding(Fx.dp(this, 16), Fx.dp(this, 12), Fx.dp(this, 16), Fx.dp(this, 12));
+        body.addView(et, new android.widget.LinearLayout.LayoutParams(-1, -2));
+        android.widget.Button save = com.bolt.browser.util.Ui.filled(this, getString(R.string.save));
+        save.setOnClickListener(vv -> {
+            prefs.set("customRules", et.getText().toString());
+            Fx.toast(this, "Saved");
+            if (sheet[0] != null) sheet[0].dismiss();
+        });
+        android.widget.LinearLayout.LayoutParams slp =
+                new android.widget.LinearLayout.LayoutParams(-1, Fx.dp(this, 48));
+        slp.topMargin = Fx.dp(this, 14);
+        body.addView(save, slp);
+        sheet[0] = com.bolt.browser.util.Ui.showSheet(this, body);
     }
 }

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v1.4.37-beta8 (P3) — the SLOW tier of the activity-transition
+     pair ("bolt_close_exit"): identical choreography, 560ms — util/Motion
+     applies it when the global Animation speed is Slow (Off
+     never animates; Normal rides the theme's own 380ms pair). -->
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:interpolator="@android:interpolator/accelerate_decelerate">
+    <translate android:fromXDelta="0" android:toXDelta="100%"
+        android:duration="560"/>
+</set>

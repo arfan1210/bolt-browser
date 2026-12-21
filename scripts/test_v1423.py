@@ -81,9 +81,9 @@ st_code = strip(st)
 ar_code = strip(ar)
 
 print("V0 — version + changelog")
-need(re.search(r"versionCode\s+150\b", gradle) is not None, "versionCode 150")
-need(re.search(r'versionName\s+"1\.4\.36"', gradle) is not None,
-     'versionName "1.4.36"')
+need(re.search(r"versionCode\s+204\b", gradle) is not None, "versionCode 204")
+need(re.search(r'versionName\s+"1\.4\.37-beta57"', gradle) is not None,
+     'versionName "1.4.37-beta57"')
 need("<item>1.4.23|" in strings, "the 1.4.23 About-changelog entry landed")
 need("the release now verifies the app OPENS" in strings,
      "the changelog tells the user the launch-verification law honestly")
@@ -122,7 +122,8 @@ need("function rescuePass(){" in mh and "function darkImgEl(el)" in mh
 need("rCand<240&&rSave<80" in mh and "rCanvas>=40" in mh,
      "the rescue is bounded (240 candidates / 80 rescues / 40 canvas samples)")
 need("window.__boltDarkCount=cnt" in mh
-     and "var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0};" in mh,  # v1.4.24 re-point (2026-11-21): the census grew the mono field (the monochrome-glyph law)  # v1.4.25 re-point (2026-11-21): +fi (the font-icon glyph count — the FA-hamburger read-back)  # v1.4.26 re-point (2026-11-21): +late/keep (the deferred-IC + contrast-preserve read-backs)
+       # v1.4.37-beta30 re-point (2026-12-13): the census grew the lg field (the LOGO RIDE round's read-back)
+and "var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,pix:0,svt:0,cvx:0,clip:0,lg:0,mc:0,mcload:0,flg:0,unk:0,dur:0,mg:0,md:0,mp:0,mi:0,vr:0,tcb:0,tcr:0,tca:0,tcf:0,tccap:0,tcs:0};" in mh, # v1.4.37-beta55 re-point (2026-12-20): the census grew the TRUE-COLOR tail (tcb/tcr/tca/tcf/tccap/tcs) # v1.4.37-beta44 re-point (2026-12-16): +mc/mcload (the inline-counter parity round's census — the walk's MC pins and the load-path recomputes)  # v1.4.24 re-point (2026-11-21): the census grew the mono field (the monochrome-glyph law)  # v1.4.25 re-point (2026-11-21): +fi (the font-icon glyph count — the FA-hamburger read-back)  # v1.4.26 re-point (2026-11-21): +late/keep (the deferred-IC + contrast-preserve read-backs)  # v1.4.37-beta27 re-point (2026-12-13): +pix (the pixel-sampled count — the logo/avatar round's read-back) # v1.4.37-beta29 re-point (2026-12-13): +svt/cvx/clip (the text-truth census) # v1.4.37-beta50 re-point (2026-12-18): +mg/md/mp/mi (the mono census decomposition — the autopsy's census half)  # v1.4.37-beta52 re-point (2026-12-19): cr:0 retired (the crisp arm rolled back — the owner dropped blur) +vr:0 (the vivid-ride census — the beta52 child-paint round)
      "the census publishes window.__boltDarkCount")
 need("function clampCss(c,gl){" in mh   # v1.4.26 re-point (2026-11-21): the 153 corpse replaced by the contrast-aware target
      and "if(y<=153)return null;" in mh
@@ -191,7 +192,13 @@ function qsa(root, sel) {
 body.querySelectorAll = (sel) => qsa(body, sel);
 const divA = el('div', 300, 40); divA._cs = { backgroundColor: 'rgb(255, 255, 255)' };
 link(body, divA);
-const imgMenu = el('img', 24, 24); link(divA, imgMenu);          // A: bare small menu IMG
+const imgMenu = el('img', 24, 24); link(divA, imgMenu);          // A: small menu IMG
+// v1.4.37-beta47 re-point (2026-12-18): the tainted-preserve law — a BLANK-src
+// small img (pixels unknowable, no wrapper, no marker) PRESERVES now; the
+// default-flip's menu glyph must carry its pixels (a decoded src) so the
+// pixel truth can class it mono — the LAW (a mono glyph rides) is unchanged
+imgMenu.src = 'https://cdn.authmeta.com/menu.png';
+imgMenu.complete = true; imgMenu.naturalWidth = 24; imgMenu.naturalHeight = 24;
 const imgBig = el('img', 400, 300); link(body, imgBig);          // B: big content photo
 const imgBanner = el('img', 60, 14); imgBanner._dark = false; link(body, imgBanner); // C: light banner
 const mainD = el('main', 800, 600); link(body, mainD);

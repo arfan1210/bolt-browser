@@ -149,23 +149,86 @@ rbe = ta.split("private void retargetBoundaryEmpty")[1][:1700] if "private void 
 need("tm.renderNeighbourKeyOfEmpty(egid, !after, newKey);" in rbe,
      "the boundary retarget's kept side is render-derived too (never a stale stored key)")
 
-print("A5 — the chunked main menu (eight labelled chunks)")
+print("A5 — the chunked main menu (seven labelled chunks; the beta9 layer-2 re-point)")
 mm = ba.split("protected void showMainMenu()")[1].split("protected MenuRow row(int icon")[0] if "protected void showMainMenu()" in ba else ""
-for h in ("On this page", "Content blocking", "This site", "Save & capture",
-          "Privacy & identity", "Tabs & workspaces", "Display & media", "AI & scripts"):
+# v1.4.37-beta9 DATED RE-POINT (2026-12-10, Gemini's T7 layer-2): the
+# "Tabs & workspaces" chunk RETIRED (Workspaces is a Library-grid tile;
+# Sleep is a "This page" tile) and the de-dup second pass retired the
+# rows that own exactly one door elsewhere: toggleSiteClean (the site
+# sheet's own switch), toggleSiteDark (the tier-1 Night toggle + the
+# site sheet), toggleFullscreenMode + NightScreen (the surface sheet's
+# Display & comfort card). Every action stays reachable — the
+# reachability law holds at its new homes.
+# v1.4.37-beta12 DATED RE-POINT (2026-12-10, the one-menu dedup): the
+# "Content blocking" + "This site" chunks RETIRED from the 3-dot sheet —
+# the Ad-blocking master row is the quick settings' Ad shield tile twice
+# over (QS owns every browser-wide toggle), and Site zoom moved HOME to
+# the site sheet's Appearance family (the per-site settings' own group).
+# The surviving chunks: On this page / Save & capture / Privacy &
+# identity / Display & media / AI & scripts — every retired row is
+# reachable at its new home (the reachability law): QR + Ad blocking +
+# Bolt AI + Workspaces + confirmExit (Close Bolt) live on the QUICK
+# SETTINGS sheet, Site zoom on the SITE sheet.
+# v1.4.37-beta16 DATED RE-POINT (P4, the taxonomy round): the
+# one-orphan-row "Display & media" chunk RETIRED (its PiP row joined
+# "On this page") and "AI & scripts" became "Scripts" (the AI half
+# described nothing since beta12 retired the Bolt AI row to the QS)
+for h in ("On this page", "Save & capture",
+          "Privacy & identity", "Scripts"):
     need(f'headerRow("{h}")' in mm, f'the "{h}" chunk label')
-for probe in ("sharePageAsQr", "showOutline", "translatePage", "translateScreen",
-              "startInspector", "startTts", "adblockEnabled", "toggleSiteClean",
-              "toggleSiteDark", "siteZoomDialog", "addBookmark", "addShortcut",
+# v1.4.37-beta6 (wip7) DATED RE-POINT (2026-12-09): the wip7 restructure
+# moved sharePageAsQr INTO the ONE "Share / QR" row (the primary list's
+# choice sheet) and retired the menu's ProfilesActivity row (the
+# ONE-ROUTE law: Profiles lives UNDER Workspaces — the Workspaces row
+# carries the door). Every other row survives in its chunk.
+# v1.4.37-beta12 DATED RE-POINT (2026-12-10, the one-menu dedup): the
+# retired rows re-homed — sharePageAsQr (the QS QR tile's choice sheet),
+# adblockEnabled (the QS Ad shield tile), siteZoomDialog (the site
+# sheet's Appearance family), WorkspacesActivity (the QS Workspaces
+# tile), BoltAi.open (the QS Bolt AI tile), confirmExit (the QS dock's
+# Close Bolt power button). All checked in the QUICK SETTINGS segment
+# (qs) below; the surviving page rows stay pinned here.
+# v1.4.37-beta19 DATED RE-POINT (2026-12-11, the DevTools round): the
+# page menu's "Inspect elements" row became "Developer tools" (the
+# DevToolsActivity door — the console + network + elements surface);
+# startInspector itself survives (the DevTools Elements tab's pick door
+# arms it via onResume) but no longer rides the 3-dot rows.
+for probe in ("showOutline", "translatePage", "translateScreen",
+              "startTts",
+              "addBookmark", "addShortcut",
               "showSavePageSheet", "WatchLaterActivity", "AuthenticatorActivity",
-              "PasswordVaultActivity", "ProfilesActivity", "WorkspacesActivity",
-              "sleepOthersNow", "toggleFullscreenMode", "NightScreen.toggle",
-              "enterPipIfEligible", "BoltAi.open", "showActiveScripts",
-              "UserscriptsActivity", "confirmExit"):
+              "PasswordVaultActivity",
+              "sleepOthersNow",
+              "enterPipIfEligible",
+              "showActiveScripts",
+              "UserscriptsActivity"):
     need(probe in mm, f"the {probe} row survives the reorganisation")
-need(mm.find('headerRow("On this page")') < mm.find("sharePageAsQr")
-     and mm.find('headerRow("AI & scripts")') < mm.find("BoltAi.open"),
-     "the rows sit under their chunk labels, not before them")
+# the retired 3-dot rows' NEW HOMES (the one-menu dedup's reachability)
+qs = ba.split("protected boolean qsOn(")[1].split("protected void launchStamped")[0] if "protected boolean qsOn(" in ba else ""
+ssheet = ba.split("protected void showSiteSettings()")[1].split("protected MenuRow switchRow")[0] if "protected void showSiteSettings()" in ba else ""
+for probe, seg, home in (("sharePageAsQr", qs, "the QS QR tile"),
+                         ("adblockEnabled", qs, "the QS Ad shield tile"),
+                         ("BoltAi.open", qs, "the QS Bolt AI tile"),
+                         ("WorkspacesActivity", qs, "the QS Workspaces tile"),
+                         ("confirmExit", qs, "the QS Close Bolt dock button"),
+                         ("siteZoomDialog", ssheet, "the site sheet's zoom row")):
+    need(probe in seg, f"the {probe} row re-homed ({home})")
+need("WorkspacesActivity" in qs and "ProfilesActivity" not in mm,
+     "the Profiles row retired under Workspaces (the ONE-ROUTE law; wip7 re-point)")
+# v1.4.37-beta7 DATED RE-POINT (2026-12-10, the Electric Zen P4): the
+# 16 daily actions (showOutline among them) became the COMPACT GRID
+# TILES — the grid tier rides ABOVE the chunked tail by design (the
+# one-screen law: the daily 90% lands without a scroll). The ordering
+# law that still holds: every CHUNKED row sits under its own chunk
+# label (the AI probe), and the grid itself precedes the chunks.
+# v1.4.37-beta12: BoltAi.open re-homed to the QS tile — the ordering
+# probe rides showActiveScripts (the chunk's own first row).
+# v1.4.37-beta16 DATED RE-POINT (P4): the chunk reads "Scripts" now.
+need(mm.find('headerRow("Scripts")') < mm.find("showActiveScripts"),
+     "the chunked rows sit under their chunk labels (wip7 re-point, beta16 re-point)")
+need("CompactMenuGrid.build" in mm
+     and mm.find("CompactMenuGrid.build") < mm.find('headerRow("On this page")'),
+     "the compact grid tier rides above the chunks (v1.4.37-beta7 re-point)")
 
 print("A6 — the visible in-group item menus")
 need('android:id="@+id/btn_mini_menu"' in mini and "@drawable/ic_more" in mini,
@@ -175,7 +238,12 @@ need('android:id="@+id/btn_mini_close"' not in mini,
 need(("tabOptions(t, gid);" in ta or "tabOptions(tab, gid);" in ta)
      and ("R.id.btn_mini_menu" in ta or "R.drawable.ic_more" in ta),
      "the member tab's ⋯ opens the member menu")  # v1.4.12 re-point (2026-11-18): the inline mini-strip became the group folder SHEET (TabsActivity.openGroupSheet) — the visible ⋯ member-menu door survives as the sheet row's ic_more button -> tabOptions(tab, gid)
-to = ta.split("protected void tabOptions")[1][:3000] if "protected void tabOptions" in ta else ""
+# v1.4.37-beta8 re-point (2026-12-10): the window widens 3000 -> 8000 —
+# beta8's P6 retired the stock edit dialog into the ZEN edit-form sheet
+# (two pill fields + a filled Save), growing tabOptions' body past the
+# old slice before the save handler; the CHECK is unchanged: Edit tab
+# writes the name AND navigates the link
+to = ta.split("protected void tabOptions")[1][:8000] if "protected void tabOptions" in ta else ""
 need("R.string.edit_tab" in to and "R.string.remove_from_group" in to
      and "R.string.move_to_group" in to and "R.string.close_tab" in to,
      "the member menu: Edit tab / Remove from group / Move to group / Close tab")
@@ -663,10 +731,10 @@ public class Probe {
         need(rr.returncode == 0, "the probe runs green (the render-neighbour law end to end)")
 
 print("V — the version pin")
-need(re.search(r'versionCode 150\b', gradle) is not None, "versionCode 150")  # v1.4.11 re-point (2026-11-18): 124/1.4.10 -> 125/1.4.11 (the stability four-pack)  # v1.4.12 re-point (2026-11-18): 125/1.4.11 -> 126/1.4.12 (the usability five-pack)  # v1.4.13 re-point (2026-11-18): 126/1.4.12 -> 127/1.4.13 (the performance five-pack)  # v1.4.14 re-point (2026-11-18): 127/1.4.13 -> 128/1.4.14 (the interaction six-pack)  # v1.4.15 re-point (2026-11-18): 128/1.4.14 -> 129/1.4.15 (the responsiveness four-pack)  # v1.4.16 re-point (2026-11-18): 129/1.4.15 -> 130/1.4.16 (the reliability nine-pack)  # v1.4.17 re-point (2026-11-18): 130/1.4.16 -> 131/1.4.17 (the polish seven-pack)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
-need(re.search(r'versionName "1\.4\.36"', gradle) is not None, 'versionName "1.4.36"')  # v1.4.11 re-point (2026-11-18): 124/1.4.10 -> 125/1.4.11 (the stability four-pack)  # v1.4.12 re-point (2026-11-18): 125/1.4.11 -> 126/1.4.12 (the usability five-pack)  # v1.4.13 re-point (2026-11-18): 126/1.4.12 -> 127/1.4.13 (the performance five-pack)  # v1.4.14 re-point (2026-11-18): 127/1.4.13 -> 128/1.4.14 (the interaction six-pack)  # v1.4.15 re-point (2026-11-18): 128/1.4.14 -> 129/1.4.15 (the responsiveness four-pack)  # v1.4.16 re-point (2026-11-18): 129/1.4.15 -> 130/1.4.16 (the reliability nine-pack)  # v1.4.17 re-point (2026-11-18): 130/1.4.16 -> 131/1.4.17 (the polish seven-pack)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
+need(re.search(r'versionCode 204\b', gradle) is not None, "versionCode 204")  # v1.4.11 re-point (2026-11-18): 124/1.4.10 -> 125/1.4.11 (the stability four-pack)  # v1.4.12 re-point (2026-11-18): 125/1.4.11 -> 126/1.4.12 (the usability five-pack)  # v1.4.13 re-point (2026-11-18): 126/1.4.12 -> 127/1.4.13 (the performance five-pack)  # v1.4.14 re-point (2026-11-18): 127/1.4.13 -> 128/1.4.14 (the interaction six-pack)  # v1.4.15 re-point (2026-11-18): 128/1.4.14 -> 129/1.4.15 (the responsiveness four-pack)  # v1.4.16 re-point (2026-11-18): 129/1.4.15 -> 130/1.4.16 (the reliability nine-pack)  # v1.4.17 re-point (2026-11-18): 130/1.4.16 -> 131/1.4.17 (the polish seven-pack)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
+need(re.search(r'versionName "1\.4\.37-beta57"', gradle) is not None, 'versionName "1.4.37-beta57"')  # v1.4.11 re-point (2026-11-18): 124/1.4.10 -> 125/1.4.11 (the stability four-pack)  # v1.4.12 re-point (2026-11-18): 125/1.4.11 -> 126/1.4.12 (the usability five-pack)  # v1.4.13 re-point (2026-11-18): 126/1.4.12 -> 127/1.4.13 (the performance five-pack)  # v1.4.14 re-point (2026-11-18): 127/1.4.13 -> 128/1.4.14 (the interaction six-pack)  # v1.4.15 re-point (2026-11-18): 128/1.4.14 -> 129/1.4.15 (the responsiveness four-pack)  # v1.4.16 re-point (2026-11-18): 129/1.4.15 -> 130/1.4.16 (the reliability nine-pack)  # v1.4.17 re-point (2026-11-18): 130/1.4.16 -> 131/1.4.17 (the polish seven-pack)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
 entries = re.findall(r'<item>([^<]+)</item>', strs.split('name="about_changelog"')[1]) if 'name="about_changelog"' in strs else []
-need(entries and entries[17].startswith("1.4.18|"), "the About changelog's newest entry is 1.4.13 (the label law; v1.4.11 re-point 2026-11-18)")  # v1.4.11 re-point (2026-11-18): 124/1.4.10 -> 125/1.4.11 (the stability four-pack)  # v1.4.12 re-point (2026-11-18): 125/1.4.11 -> 126/1.4.12 (the usability five-pack)  # v1.4.13 re-point (2026-11-18): 126/1.4.12 -> 127/1.4.13 (the performance five-pack)  # v1.4.14 re-point (2026-11-18): 127/1.4.13 -> 128/1.4.14 (the interaction six-pack)  # v1.4.15 re-point (2026-11-18): 128/1.4.14 -> 129/1.4.15 (the responsiveness four-pack)  # v1.4.16 re-point (2026-11-18): 129/1.4.15 -> 130/1.4.16 (the reliability nine-pack)  # v1.4.17 re-point (2026-11-18): 130/1.4.16 -> 131/1.4.17 (the polish seven-pack)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): every About-changelog pin slid one slot down (1.4.19 landed at [0])  # v1.4.20 re-point (2026-11-20): every About-changelog pin slid one slot down (1.4.20 landed at [0])  # v1.4.21 re-point (2026-11-20): every About-changelog pin slid one slot down (1.4.21 landed at [0])  # v1.4.23 re-point (2026-11-20): every About-changelog pin slid one slot down (1.4.23 landed at [0])  # v1.4.24 re-point (2026-11-21): every About-changelog pin slid one slot down (1.4.24 landed at [0])  # v1.4.25 re-point (2026-11-21): every About-changelog pin slid one slot down (1.4.25 landed at [0])  # v1.4.26 re-point (2026-11-21): every About-changelog pin slid one slot down (1.4.26 landed at [0])  # v1.4.27 re-point (2026-11-22): every About-changelog pin slid one slot down (1.4.27 landed at [0])  # v1.4.28 re-point (2026-11-22): every About-changelog pin slid one slot down (1.4.28 landed at [0])  # v1.4.29 re-point (2026-11-24): every About-changelog pin slid one slot down (1.4.29 landed at [0])  # v1.4.30 re-point (2026-11-24): every About-changelog pin slid one slot down (1.4.30 landed at [0])  # v1.4.31 re-point (2026-11-25): every About-changelog pin slid one slot down (1.4.31 landed at [0])  # v1.4.32 re-point (2026-11-26): every About-changelog pin slid one slot down (1.4.32 landed at [0])  # v1.4.33 re-point (2026-11-27): every About-changelog pin slid one slot down (1.4.33 landed at [0])  # v1.4.34 re-point (2026-11-27): every About-changelog pin slid one slot down (1.4.34 landed at [0])  # v1.4.35 re-point (2026-11-30): every About-changelog pin slid one slot down (1.4.35 landed at [0])  # v1.4.36 re-point ((2026-12-01)): every About-changelog pin slid one slot down (1.4.36 landed at [0])
+need(entries and entries[55].startswith("1.4.18|"), "the About changelog's newest entry is 1.4.13 (the label law; v1.4.11 re-point 2026-11-18)")  # v1.4.11 re-point (2026-11-18): 124/1.4.10 -> 125/1.4.11 (the stability four-pack)  # v1.4.12 re-point (2026-11-18): 125/1.4.11 -> 126/1.4.12 (the usability five-pack)  # v1.4.13 re-point (2026-11-18): 126/1.4.12 -> 127/1.4.13 (the performance five-pack)  # v1.4.14 re-point (2026-11-18): 127/1.4.13 -> 128/1.4.14 (the interaction six-pack)  # v1.4.15 re-point (2026-11-18): 128/1.4.14 -> 129/1.4.15 (the responsiveness four-pack)  # v1.4.16 re-point (2026-11-18): 129/1.4.15 -> 130/1.4.16 (the reliability nine-pack)  # v1.4.17 re-point (2026-11-18): 130/1.4.16 -> 131/1.4.17 (the polish seven-pack)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): every About-changelog pin slid one slot down (1.4.19 landed at [0])  # v1.4.20 re-point (2026-11-20): every About-changelog pin slid one slot down (1.4.20 landed at [0])  # v1.4.21 re-point (2026-11-20): every About-changelog pin slid one slot down (1.4.21 landed at [0])  # v1.4.23 re-point (2026-11-20): every About-changelog pin slid one slot down (1.4.23 landed at [0])  # v1.4.24 re-point (2026-11-21): every About-changelog pin slid one slot down (1.4.24 landed at [0])  # v1.4.25 re-point (2026-11-21): every About-changelog pin slid one slot down (1.4.25 landed at [0])  # v1.4.26 re-point (2026-11-21): every About-changelog pin slid one slot down (1.4.26 landed at [0])  # v1.4.27 re-point (2026-11-22): every About-changelog pin slid one slot down (1.4.27 landed at [0])  # v1.4.28 re-point (2026-11-22): every About-changelog pin slid one slot down (1.4.28 landed at [0])  # v1.4.29 re-point (2026-11-24): every About-changelog pin slid one slot down (1.4.29 landed at [0])  # v1.4.30 re-point (2026-11-24): every About-changelog pin slid one slot down (1.4.30 landed at [0])  # v1.4.31 re-point (2026-11-25): every About-changelog pin slid one slot down (1.4.31 landed at [0])  # v1.4.32 re-point (2026-11-26): every About-changelog pin slid one slot down (1.4.32 landed at [0])  # v1.4.33 re-point (2026-11-27): every About-changelog pin slid one slot down (1.4.33 landed at [0])  # v1.4.34 re-point (2026-11-27): every About-changelog pin slid one slot down (1.4.34 landed at [0])  # v1.4.35 re-point (2026-11-30): every About-changelog pin slid one slot down (1.4.35 landed at [0])  # v1.4.36 re-point ((2026-12-01)): every About-changelog pin slid one slot down (1.4.36 landed at [0]) # v1.4.37-beta23 re-point (2026-12-12): every About-changelog pin slid one slot down (beta23 landed at [0]) # v1.4.37-beta24 re-point (2026-12-12): every About-changelog pin slid one slot down (beta24 landed at [0]) # v1.4.37-beta25 re-point (2026-12-12): every About-changelog pin slid one slot down (beta25 landed at [0]) # v1.4.37-beta26 re-point (2026-12-13): every About-changelog pin slid one slot down (beta26 landed at [0]) # v1.4.37-beta27 re-point (2026-12-13): every About-changelog pin slid one slot down (beta27 landed at [0]) # v1.4.37-beta28 re-point (2026-12-13): every About-changelog pin slid one slot down (beta28 landed at [0]) # v1.4.37-beta29 re-point (2026-12-13): every About-changelog pin slid one slot down (beta29 landed at [0]) # v1.4.37-beta30 re-point (2026-12-13): every About-changelog pin slid one slot down (beta30 landed at [0]) # v1.4.37-beta31 re-point (2026-12-14): every About-changelog pin slid one slot down (beta31 landed at [0]) # v1.4.37-beta32 re-point (2026-12-14): every About-changelog pin slid one slot down (beta32 landed at [0]) # v1.4.37-beta33 re-point (2026-12-14): every About-changelog pin slid one slot down (beta33 landed at [0]) # v1.4.37-beta34 re-point (2026-12-15): every About-changelog pin slid one slot down (beta34 landed at [0]) # v1.4.37-beta35 re-point (2026-12-15): every About-changelog pin slid one slot down (beta35 landed at [0]) # v1.4.37-beta36 re-point (2026-12-15): every About-changelog pin slid one slot down (beta36 landed at [0]) # v1.4.37-beta37 re-point (2026-12-15): every About-changelog pin slid one slot down (beta37 landed at [0]) # v1.4.37-beta38 re-point (2026-12-15): every About-changelog pin slid one slot down (beta38 landed at [0]) # v1.4.37-beta39 re-point (2026-12-15): every About-changelog pin slid one slot down (beta39 landed at [0]) # v1.4.37-beta40 re-point (2026-12-16): every About-changelog pin slid one slot down (beta40 landed at [0]) # v1.4.37-beta41 re-point (2026-12-16): every About-changelog pin slid one slot down (beta41 landed at [0]) # v1.4.37-beta42 re-point (2026-12-16): every About-changelog pin slid one slot down (beta42 landed at [0]) # v1.4.37-beta43 re-point (2026-12-16): every About-changelog pin slid one slot down (beta43 landed at [0]) # v1.4.37-beta44 re-point (2026-12-16): every About-changelog pin slid one slot down (beta44 landed at [0]) # v1.4.37-beta45 re-point (2026-12-17): every About-changelog pin slid one slot down (beta45 landed at [0]) # v1.4.37-beta46 re-point (2026-12-17): every About-changelog pin slid one slot down (beta46 landed at [0]) # v1.4.37-beta47 re-point (2026-12-18): every About-changelog pin slid one slot down (beta47 landed at [0]) # v1.4.37-beta48 re-point (2026-12-18): every About-changelog pin slid one slot down (beta48 landed at [0]) # v1.4.37-beta49 re-point (2026-12-18): every About-changelog pin slid one slot down (beta49 landed at [0]) # v1.4.37-beta50 re-point (2026-12-18): every About-changelog pin slid one slot down (beta50 landed at [0]) # v1.4.37-beta51 re-point (2026-12-18): every About-changelog pin slid one slot down (beta51 landed at [0]) # v1.4.37-beta52 re-point (2026-12-19): every About-changelog pin slid one slot down (beta52 landed at [0]) # v1.4.37-beta53 re-point (2026-12-19): every About-changelog pin slid one slot down (beta53 landed at [0]) # v1.4.37-beta54 re-point (2026-12-19): every About-changelog pin slid one slot down (beta54 landed at [0]) # v1.4.37-beta55 re-point (2026-12-20): every About-changelog pin slid one slot down (beta55 landed at [0]) # v1.4.37-beta56 re-point (2026-12-20): every About-changelog pin slid one slot down (beta56 landed at [0]) # v1.4.37-beta57 re-point (2026-12-20): every About-changelog pin slid one slot down (beta57 landed at [0])
 
 print()
 print("V149 GATE:", "OK" if fails == 0 else f"BAD ({fails} fail)")
