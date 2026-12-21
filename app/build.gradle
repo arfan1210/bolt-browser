@@ -407,6 +407,17 @@ android {
         // universal APK, no abiFilters, release.sh hard-fails > 6,000,000 B.
     }
 
+    // Arena beta is a separate Android application so it can be installed
+    // beside the stable package (com.bolt.browser) for side-by-side testing.
+    flavorDimensions += "distribution"
+    productFlavors {
+        arena {
+            dimension "distribution"
+            applicationIdSuffix ".arena"
+            versionNameSuffix "-arena"
+        }
+    }
+
     // v1.3.30: VERSION_CODE gates the persisted concealment latch
     // (one concealment re-test per app version — a WebView update can flip
     // the behavior either way). AGP 8 defaults buildConfig OFF.
