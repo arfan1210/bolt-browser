@@ -333,7 +333,7 @@ THE PROVING LINES (DevLog -> export -> the brain):
 
 1. THE SECRET-GATE KILL (the round's own corpse): the CHANGELOG-first
    commit carried the LEGACY store-password LITERAL in its
-   keytool-verification note (the phrase 'LEGACY boltbrowser123') — the
+   keytool-verification note (the password LITERAL itself, in the
    secret gate killed the release BEFORE any tag/publish (the gate
    working as designed, this time on the hands' own hand). Response:
    the beta39 bd1d86d hygiene-sweep precedent — scrubbed to the pointer
