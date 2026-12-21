@@ -2348,6 +2348,42 @@ public class MediaHook {
                 + "if(bodyBg!==null)gd=(bodyBg<0.16?'dk':'lt');"
                 + "try{window.__boltDkVp='d'+dw+'l'+lw+'x'+xw+'g'+gd;}catch(e){}"
                 + "if(dw>=4&&dw>lw)return '1';"
+                // v1.4.37-beta58 — THE APPLIED-DARK-THEME CONSULT (the
+                // brain's beta58 brief, MAINTAINER 966a39f; the owner's
+                // 12-21 13:40 beta57 log: chess.com reads cache-light, so
+                // the settle never armed and the force-hold re-probe kept
+                // reading the veto below — the bright board covered the
+                // viewport, the wrapper theme left the html/body grounds
+                // light (g=lt), and the light-veto returned '0' BEFORE
+                // the applied-theme family ever ran: the site's own dark
+                // was INVISIBLE to the verdict and Bolt's sheet sat over
+                // it = DOUBLE-INVERT = BRIGHT. THE LAW: the applied-theme
+                // family (the computed color-scheme:dark token, the html
+                // theme attrs, the bare dark attr, the html dark class)
+                // rides BEFORE the viewport light-veto — an APPLIED dark
+                // theme outranks a light CONTENT island (the board) ->
+                // native-dark, in BOTH cache paths (the verdict function
+                // is what every door reads). The dw branch above still
+                // wins first (a dark viewport never needs the family —
+                // the youtube guard); the veto below still guards the
+                // NO-applied-theme light page (cricinfo's color-scheme
+                // reads light, no dark attrs); the meta stays AFTER the
+                // veto (the meta-only anonymous-github class). The blocks
+                // moved WHOLE — one attrs list, the old post-veto copies
+                // retired, no family drift.
+                + "try{var sch=getComputedStyle(document.documentElement).colorScheme||'';"
+                + "if(/^\\s*dark\\b/i.test(sch))return '1';}catch(x){}"
+                // the html theme-attr consult (moved with the family —
+                // the same six attrs the seed guard and the SPA probe
+                // read: the doors speak the SAME family, now also in the
+                // same order relative to their own vetoes)
+                + "try{var h=document.documentElement;"
+                + "var attrs=['data-theme','data-mode','data-color-mode','data-theme-mode','data-color-scheme','color-scheme'];"
+                + "for(var a2=0;a2<attrs.length;a2++){var v=h.getAttribute(attrs[a2])||'';"
+                + "if(/(^|[^a-z])dark([^a-z]|$)/i.test(v))return '1';}"
+                + "if(h.hasAttribute('dark'))return '1';"
+                + "var hc=(h.className||'')+' '+(h.getAttribute('data-color-mode')||'');"
+                + "if(/(^|\\s)(dark|theme-dark|dark-mode|night|nightmode)(\\s|$)/i.test(hc))return '1';}catch(x){}"
                 // v1.4.37-beta56 — THE GROUNDS-AWARE VETO: a LIGHT visible
                 // majority over DARK grounds is a light CONTENT ISLAND (the
                 // chess.com corpse: the bright board is legitimate content
@@ -2359,28 +2395,32 @@ public class MediaHook {
                 + "if(lw>=4&&lw>dw){"
                 + "if(gd==='dk')return '1';"
                 + "return '0';}"
-                // (2) color-scheme: dark, first token — transparent
-                // grounds only now (the canvas law)
-                + "try{var sch=getComputedStyle(document.documentElement).colorScheme||'';"
-                + "if(/^\\s*dark\\b/i.test(sch))return '1';}catch(x){}"
                 // (3) meta theme-color — the anonymous-github misfire
                 // class; the veto above is what keeps it honest
                 + "try{var mt=document.querySelector('meta[name=\"theme-color\"]');"
                 + "if(mt){var c=mt.getAttribute('content');var l2=lumOf(c);"
                 + "if(l2!==null&&l2<0.16)return '1';}}catch(x){}"
-                // (4) theme attributes on html (the YouTube/Reddit/X
-                // family; v1.4.37-beta48 — data-color-scheme joins the
-                // list: the preseed guard already reads it (the beta47
-                // github law) and the two doors must speak the SAME
-                // family — a transparent data-color-scheme=dark page
-                // reads dark here exactly as the seed guard reads it)
-                + "try{var h=document.documentElement;"
-                + "var attrs=['data-theme','data-mode','data-color-mode','data-theme-mode','data-color-scheme','color-scheme'];"
-                + "for(var a2=0;a2<attrs.length;a2++){var v=h.getAttribute(attrs[a2])||'';"
-                + "if(/(^|[^a-z])dark([^a-z]|$)/i.test(v))return '1';}"
-                + "if(h.hasAttribute('dark'))return '1';"
-                + "var hc=(h.className||'')+' '+(h.getAttribute('data-color-mode')||'');"
-                + "if(/(^|\\s)(dark|theme-dark|dark-mode|night|nightmode)(\\s|$)/i.test(hc))return '1';}catch(x){}"
+                // v1.4.37-beta56 — THE GROUNDS-AWARE VETO: a LIGHT visible
+                // majority over DARK grounds is a light CONTENT ISLAND (the
+                // chess.com corpse: the bright board is legitimate content
+                // on a native-dark page — the beta48 veto force-inverted the
+                // native-dark UI to BRIGHT). Dark grounds -> '1' (the page
+                // is native-dark; Bolt never force-inverts it). Light or
+                // transparent grounds keep the veto — presence never
+                // overrides paint (the beta46/cricinfo law).
+                + "if(lw>=4&&lw>dw){"
+                + "if(gd==='dk')return '1';"
+                + "return '0';}"
+                // (3) meta theme-color — the anonymous-github misfire
+                // class; the veto above is what keeps it honest
+                + "try{var mt=document.querySelector('meta[name=\"theme-color\"]');"
+                + "if(mt){var c=mt.getAttribute('content');var l2=lumOf(c);"
+                + "if(l2!==null&&l2<0.16)return '1';}}catch(x){}"
+                // (3) meta theme-color — the anonymous-github misfire
+                // class; the veto above is what keeps it honest
+                + "try{var mt=document.querySelector('meta[name=\"theme-color\"]');"
+                + "if(mt){var c=mt.getAttribute('content');var l2=lumOf(c);"
+                + "if(l2!==null&&l2<0.16)return '1';}}catch(x){}"
                 + "return '0';}catch(e){return '0'}})()";
     }
 

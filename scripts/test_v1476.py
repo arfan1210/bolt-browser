@@ -58,7 +58,7 @@ REL = rd("scripts/release.sh")
 CHK = rd("scripts/check_dark_js.py")
 
 print("A. THE GROUNDS-AWARE VETO (darkIsNowJs)")
-probe = seg(MH, "public static String darkIsNowJs()", 8000)
+probe = seg(MH, "public static String darkIsNowJs()", 16000)  # v1.4.37-beta58 re-point (2026-12-21): the family move grew the method past the 8000 B edge (the beta57 widen precedent)
 need("var gd='tr';" in probe
      and "if(bodyBg!==null)gd=(bodyBg<0.16?'dk':'lt');" in probe,
      "the grounds verdict: the page grounds (bodyBg — html-first, the CSS canvas law) read dk/lt/tr")
@@ -67,9 +67,11 @@ need("window.__boltDkVp='d'+dw+'l'+lw+'x'+xw+'g'+gd;" in probe,
 need("if(lw>=4&&lw>dw){" in probe and "if(gd==='dk')return '1';" in probe
      and "return '0';}" in probe,
      "THE GROUNDS-AWARE VETO: light majority + DARK grounds -> '1' (the chess.com content island); light/transparent grounds keep the veto")
-need(probe.find("if(lw>=4&&lw>dw){") < probe.find("colorScheme||''")
-     < probe.find("meta[name="),
-     "the veto still fires BEFORE the capability family (presence never overrides paint — the beta46 law)")
+need(probe.find("if(lw>=4&&lw>dw){")  # v1.4.37-beta58 re-point (2026-12-21): the applied-theme family rides BEFORE the light-veto (the beta58 law, MAINTAINER 966a39f); the meta stays after the veto
+        > probe.find("colorScheme||''") < probe.find("meta[name="),
+     "THE APPLIED-THEME FAMILY rides BEFORE the light-veto and BEFORE the meta (an applied dark theme "
+     "outranks a light content island — the chess.com cache-light corpse; the meta-only guards keep "
+     "the veto through the meta-after order)")
 need("if(dw>=4&&dw>lw)return '1';" in probe,
      "the dw branch is unchanged (a dark viewport reads dark — the youtube class)")
 need("t>=0.55&&(bodyBg!==null&&bodyBg<=0.35)" in probe,

@@ -116,13 +116,17 @@ CASES = [
          opts=dict(htmlCs=dict(backgroundColor='rgb(255, 255, 255)'),
                    bodyCs=dict(backgroundColor='rgb(249, 249, 249)')),
          hitBg='rgb(255, 255, 255)', want='0', wantVp='d0l8x0glt'),
-    # the TDS/anonymous-github guard: light grounds + light viewport with
-    # DARK ATTRS — the veto still fires BEFORE the capability family
-    dict(name='veto-before-family guard: light grounds + light viewport + dark attrs stays LIGHT',
+    # v1.4.37-beta58 re-point (2026-12-21, MAINTAINER 966a39f): the
+    # applied-theme family now rides BEFORE the light-veto — an applied
+    # dark theme outranks a light content island (the chess.com cache-
+    # light corpse this round fixes) — so this shape FLIPS '0'->'1' by
+    # law. The TDS/anonymous-github guard itself is meta-only and keeps
+    # its own shape in the beta58 probe (the meta stays AFTER the veto).
+    dict(name='applied-theme guard (beta58 re-point): light grounds + light viewport + dark attrs reads NATIVE-DARK',
          opts=dict(htmlCs=dict(backgroundColor='rgb(255, 255, 255)'),
                    bodyCs=dict(backgroundColor='rgb(255, 255, 255)'),
                    attrs=dict(**{'data-color-scheme': 'dark', 'theme': 'dark'})),
-         hitBg='rgb(255, 255, 255)', want='0', wantVp='d0l8x0glt'),
+         hitBg='rgb(255, 255, 255)', want='1', wantVp='d0l8x0glt'),
     # the youtube guard: a dark container over a white html reads DARK via
     # dw (the grounds never reach the veto) — unchanged
     dict(name='youtube guard: dark viewport over white html reads DARK (dw branch, never the veto)',

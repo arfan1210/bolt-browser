@@ -70,7 +70,7 @@ print("A. THE IS-DARK-NOW PROBE (the presence-vs-paint law)")
 # the beta48 RENDERED-VIEWPORT law (elementFromPoint center+corners, the
 # ancestor walk) grew the probe body between the old paint lead and the
 # capability family at the tail.
-probe = seg(MH, "public static String darkIsNowJs()", 8000)  # v1.4.37-beta56 re-point: +900 (the grounds segment)
+probe = seg(MH, "public static String darkIsNowJs()", 16000)  # v1.4.37-beta58 re-point (2026-12-21): +8000 (the family move grew the method to 8397 B; the meta read sits at 8166 — the beta57 widen precedent)
 need("public static String darkIsNowJs()" in MH,
     "the probe exists (darkIsNowJs — the current-paint decider)")
 need("var bodyBg=null;" in probe
@@ -81,11 +81,12 @@ need("var bodyBg=null;" in probe
 need("seen=bl2<0.16?'d':'l';" in probe,
     "an opaque DARK ground reads dark through the ancestor walk (the "
     "0.16 house bar, carried into the viewport sample's own test)")
-need(probe.find("if(lw>=4&&lw>dw){")  # v1.4.37-beta56 re-point (2026-12-20): the veto is the grounds-aware branch now
-        < probe.find("colorScheme||''"),
-    "THE VETO: a LIGHT visible majority silences the capability family "
-    "BEFORE the color-scheme read (presence never overrides paint — the "
-    "cricinfo/anonymous-github class; the beta48 lw veto)")
+need(probe.find("if(lw>=4&&lw>dw){")  # v1.4.37-beta58 re-point (2026-12-21, MAINTAINER 966a39f): the applied-theme family now rides BEFORE the light-veto (an applied dark theme outranks a light content island — the chess.com cache-light corpse); the meta read stays after the veto below
+        > probe.find("colorScheme||''"),
+    "THE APPLIED-THEME FAMILY: the capability family speaks BEFORE the "
+    "light-veto now (the beta58 law — the chess.com wrapper theme is "
+    "native-dark over a light board; the meta-only cricinfo/anonymous-"
+    "github class keeps its veto through the meta-after order below)")
 need(probe.find("if(lw>=4&&lw>dw){")  # v1.4.37-beta56 re-point (2026-12-20): the veto is the grounds-aware branch; dark grounds -> native-dark, light/transparent keep the veto
         < probe.find("if(gd==='dk')return '1';")
         < probe.find("meta[name="),

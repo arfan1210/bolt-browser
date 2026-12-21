@@ -57,7 +57,7 @@ STRINGS = rd("app/src/main/res/values/strings.xml")
 REL = rd("scripts/release.sh")
 CHK = rd("scripts/check_dark_js.py")
 
-print("A. THE SETTLE VERDICT FUNCTION (darkIsNowJs — byte-untouched, the frozen beta56 set)")
+print("A. THE SETTLE VERDICT FUNCTION (darkIsNowJs — the beta58 family re-order; the frozen set)")  # v1.4.37-beta58 (2026-12-21): the applied-theme family moved before the light-veto; the door itself is untouched this round
 probe = seg(MH, "public static String darkIsNowJs()", 8000)
 need("var gd='tr';" in probe
      and "if(bodyBg!==null)gd=(bodyBg<0.16?'dk':'lt');" in probe,

@@ -121,9 +121,10 @@ for (const c of CASES) {
 '''.strip()
 
 CASES = [
-    # the frozen beta56 verdict set — the settle verdict function is
-    # UNCHANGED (the chess.com island, the light-grounds guards, the
-    # youtube dw branch, the transparent-grounds veto).
+    # the frozen beta56 verdict set — UNCHANGED through beta57; the
+    # v1.4.37-beta58 re-point (2026-12-21, MAINTAINER 966a39f): the
+    # applied-theme family moved BEFORE the light-veto, so the attrs
+    # guard case below FLIPS '0'->'1' by law (the chess.com shape).
     dict(name='chess.com: dark grounds + light board viewport reads NATIVE-DARK (the grounds-aware veto)',
          opts=dict(htmlCs=dict(backgroundColor='rgb(38, 36, 25)'),
                    bodyCs=dict(backgroundColor='rgb(43, 40, 33)')),
@@ -132,11 +133,11 @@ CASES = [
          opts=dict(htmlCs=dict(backgroundColor='rgb(255, 255, 255)'),
                    bodyCs=dict(backgroundColor='rgb(249, 249, 249)')),
          hitBg='rgb(255, 255, 255)', want='0', wantVp='d0l8x0glt'),
-    dict(name='veto-before-family guard: light grounds + light viewport + dark attrs stays LIGHT',
+    dict(name='applied-theme guard (beta58 re-point): light grounds + light viewport + dark attrs reads NATIVE-DARK',
          opts=dict(htmlCs=dict(backgroundColor='rgb(255, 255, 255)'),
                    bodyCs=dict(backgroundColor='rgb(255, 255, 255)'),
                    attrs=dict(**{'data-color-scheme': 'dark', 'theme': 'dark'})),
-         hitBg='rgb(255, 255, 255)', want='0', wantVp='d0l8x0glt'),
+         hitBg='rgb(255, 255, 255)', want='1', wantVp='d0l8x0glt'),
     dict(name='youtube guard: dark viewport over white html reads DARK (dw branch, never the veto)',
          opts=dict(htmlCs=dict(backgroundColor='rgb(255, 255, 255)'),
                    bodyCs=dict(backgroundColor='rgba(0, 0, 0, 0)')),
