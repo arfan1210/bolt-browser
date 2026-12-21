@@ -5533,3 +5533,142 @@ round = version-stamp + MAINTAINER compression + sweep-docstring cleanup
 python-deps set for BOTH pythons. The eye-tuning list (k 0.75, the
 counter clamp, the pin's double-dark window) stays the owner's call —
 NOT bundled here (one bug/beta).
+
+## BRAIN beta61 ADDENDUM — 2026-12-21 (the owner's 19:45–19:54 beta60 field log): THE SPEED + SMOOTH-SCROLL BUNDLE (owner-directed; beta61 = TC doc-anchor + the scroll critical path + its measurement)
+
+(A Qwen/BRAIN entry — docs-only, supersedes-extends the beta61 brief above.
+The owner: "Beta 60 functions as in it did deliver what was asked. But it
+felt pretty laggy at times. For beta 61 also add the speed optimisations
+and smoothening scrolling experience." The law allows the owner to bundle;
+beta61 stays ONE beta (v1.4.37-beta61 / vc208), one coherent subsystem:
+the scroll/touch critical path AND the instrument that proves it.)
+
+FIELD VERDICT (beta60 DELIVERED, read from the log — diag-as-truth):
+white borders GONE (no complaint); grey depth READS (no complaint);
+chess.com native GOOD ('dark commit-pass www.chess.com (cache
+native-dark)' -> 'dark settle-strip isDarkNow=1'; the site-toggle off/on
+-> 'dark native-apply src=site-toggle' both legs); google color GOOD
+('dark icons www.google.com ... tcb=22 tcr=0 tca=0 tcf=0 tccap=0 tcs=1',
+preserved cp|#D93025 / #0B57D0, vr=0); m.youtube native + fs GOOD. The
+Play Store force-pin was NOT exercised this session (no play.google.com
+line) — its field verdict stays OPEN. NEW symptom: intermittent lag.
+
+THE LAG ROOTS, ranked by the log's own evidence (every claim anchored;
+two of the brain's first-pass hypotheses REFUTED by the code — the
+critical-review law applies to the brain too):
+
+1. THE HEADLINE — TC PER-SCROLL-FRAME FORCED LAYOUT. The google census
+   reads tcb=22 (22 live top-layer clones). The beta55 sync model
+   (MediaHook tcSync L3266-3287) runs per capture-scroll -> rAF: for EACH
+   of 22 records a getComputedStyle + getBoundingClientRect AFTER the
+   previous record's 4 inline style writes (tcPos L3207-3214) = a forced
+   synchronous layout per record, ~44 layout-forcing reads + 88 style
+   writes PER SCROLL FRAME on a 3 GB Helio G85. That is the fling jank.
+   THE FIX is the doc-anchor law already briefed above (position:absolute
+   + document coords; the scroll listener narrows to inner-only; ZERO JS
+   during document scroll). The log gives the field magnitude the brief
+   lacked: 22 clones, not a handful. This is BOTH the icon-sync fix AND
+   the #1 scroll-speed fix — one mechanism, two symptoms.
+
+2. THE MEASUREMENT GAP — THE SAMPLER NEVER WATCHES SCROLL, AND fps IS
+   ALWAYS n/a. BrowserActivity's Choreographer sampler arms ONLY at
+   edge-nav (L3270), toolbar-swipe (L3625) and the PTR touch-arm (L2742 ->
+   MediaAwareContent.setPullSampler); the live guard (L4169-4171) is
+   edgeNavTracking || tswipeArmed || isPtrTracking — a plain page
+   scroll/fling NEVER arms it. And fpsMin/fpsAvg (L4221-4226) read ONLY
+   QrScanActivity's counters, so EVERY browsing session prints fpsMin=n/a
+   fpsAvg=n/a (the log: 14 summaries, all n/a; ftP50/ftP95=17 are the
+   gesture frames, not the scroll the owner feels). We cannot prove a
+   smoothness win we never measure. THE FIX: (a) arm the sampler on the
+   shown BoltWeb's scroll (onScrollChanged -> a scrollLive flag +
+   frameSamplerArm; a ~150 ms idle postDelayed clears scrollLive so the
+   callback self-stops after the fling — the beta4 storm-free law
+   preserved; add || scrollLive to the live guard); (b) derive fps from
+   the SAME frameSamples series when the QR scanner never ran: fpsAvg =
+   round(1000/mean(delta)), fpsMin = round(1000/max(delta)), plus ftJank
+   (count of deltas > 32 ms) and ftN (sample count) — a PURE
+   DiagSummary.fpsFromSamples(int[]) helper, gate-compiled. The next
+   field log carries REAL scroll fps; that is the RED->GREEN proof
+   channel for root 1.
+
+3. THE PTR TOUCH-DOOR STAND-DOWN (minor) + THE chain=timeout DIAG LIE.
+   REFUTED first: the brain's initial "wasted JS probe per touch" claim
+   is DEAD — beta16 already gated the probe (MediaAwareContent L333:
+   'if (!homeShown && livePullPref()) probeChainAt(...)'); a ptr-off
+   surface fires NO evaluateJavascript. What REMAINS: the per-MOVE
+   VelocityTracker.addMovement + computeCurrentVelocity (L340-346, guard
+   only !ptrTracking) and the per-MOVE veto consult (L361) run even when
+   the pref has already decided VETO_PREF — pure UI-thread work during
+   the scroll. And chainDiagWord() (L280-282) returns "timeout" whenever
+   ptrChainAnswered=false — including when the probe was NEVER FIRED —
+   so the log's 26x 'ptr veto=pref ... chain=timeout' is a lie (it is a
+   skip, not a timeout; the beta16 gate removed the IPC but not the
+   word). THE FIX: at DOWN, when !livePullPref() || homeShown, stand the
+   touch door down (ptrTouchActive=false) and guard the MOVE velocity
+   block with ptrTouchActive (zero per-move PTR work on ptr-off
+   surfaces); track a ptrChainArmed flag and let chainDiagWord return
+   "skip" when the probe never armed. The nested-scroll arm already
+   gates on the pref (L518/539) — untouched.
+
+REFUTED / FROZEN (do NOT "fix" these — the code's own history forbids it):
+- THE SLEEP POLICY IS CORRECT, NOT IGNORED. The log's 'trimMemory
+  level=15 thumbnailsDropped=N' + 'tabs slept=0 pressure=0' is BY DESIGN:
+  onTrimMemory (L9727-9859) drops thumbnails at RUNNING_CRITICAL(15) but
+  keeps every renderer; the sleep pass fires only at level>=60 and
+  exempts active/shown/media + the recent-4 + idle<=10 min (the
+  v1.4.21/31/33 cold-restore-on-every-switch corpses). Re-tightening the
+  trigger resurrects those corpses. The 5029/7699 ms cold restore
+  ('tab hist restore idx=90 cold') is a long-idle 100th tab waking — the
+  intended trade, network-bound, NOT a policy bug. UNTOUCHED.
+- THE SWITCH-SNAP BLUR/SKELETON IS A MEMORY DESIGN, NOT A LAG BUG. The
+  78x169 disk / 315x676 mem snaps upscaled to 720x1544 (FIT_CENTER) and
+  the src=none skeletons ride SwitchSnapStore's deliberate budget
+  (MAX_SCALE 0.25, MAX_SIDE 360, RGB_565, 20 tabs / 4 MB; disk JPEG q70
+  LRU 40 / 8 MB). The blur is transient (crossfade on first draw).
+  Raising resolution fights the 3 GB design and the beta2/3/39/42
+  letterbox/flash laws. DEFERRED to a polish round with its own
+  memory-budget probe — NOT beta61.
+- THE BAR-INSET COVER LAW (one reflow per gesture, not per frame) and
+  the cosmetic-docstart volume: named, deferred; each needs its own
+  probe before any change. beta62+ candidates, the owner's call.
+
+PROOF (the behavioral RED->GREEN, not static pins):
+scroll_perf_probe_beta61.py — RED on the pristine beta60 worktree (tag
+v1.4.37-beta60): a 22-clone google-like page driven through programmatic
+scroll steps counts ~44 layout-forcing reads + 88 style writes per step
+(instrument getComputedStyle/getBoundingClientRect/setProperty on the
+REAL extracted darkSmartJs in chromium-1200); the fps math reads n/a for
+a browsing session; the PTR node-mock shows per-move velocity work on a
+ptr-off gesture + chain=timeout. GREEN here: ZERO TC reads/writes during
+document scroll (the doc-anchor scroll-free proof), fpsAvg/fpsMin/ftJank
+populated from the frame series, the ptr-off gesture does zero per-move
+PTR work + chain=skip. dark_tcsync_probe_beta61 (above) stays the
+icon-sync leg. GATES: test_v1481 = rung #152 (TC doc-anchor, above) +
+test_v1482 = rung #153 (the sampler scroll-arm + the live-guard addition
++ DiagSummary.fpsFromSamples + the PTR DOWN stand-down + the
+ptrChainArmed/chain=skip word + the frozen-sleep/frozen-snap guards),
+both wired BEFORE the single 'mark gates' close; count from the
+run_gates extraction (151 verified live today -> 153 expected).
+
+GUARDS additions (frozen): the sleep decision table + the recent-4 /
+idle-10m exemptions + the level-15 thumbnail-only leg; SwitchSnapStore's
+scale/side/budget constants + the FIT_CENTER letterbox law; the beta16
+probe pref gate; the nested-scroll authority; the beta4 storm-free
+sampler law (the scroll arm must self-stop). The TC frozen set above
+stands. MediaHook (TC) + BrowserActivity (sampler/fps) + MediaAwareContent
+(PTR stand-down) + DiagSummary (fps helper) — four files, one subsystem.
+
+OWNER ACCEPTANCE (RMX2020, the eye + the log): fast fling on google
+(22 clones) — icons stay glued AND the scroll is smooth; the session
+summary now reads fpsAvg/fpsMin (not n/a) + ftJank, and ftP95 during
+scroll sits at the display cadence (~17 ms) not 34+; ptr-off surfaces
+log 'chain=skip' (no timeout noise); Play Store scroll-down/back-up
+still tcev>0 tccap~0 tca=0 tcm=1; chess native + google color unchanged.
+Any regression outranks beta62.
+
+VERSION v1.4.37-beta61 / vc208 (ONE bundled beta). ROADMAP: beta62 = the
+deferred perf/polish set (bar-inset probe, switch-snap budget probe,
+cosmetic diet) — the owner's call after the beta61 field read; beta63 =
+picker; the diagnostics round unchanged. Publish checklist, secret hard
+gate, LEGACY-password/cert pin, dual-publish prerelease=true /latest
+v1.4.36(150), ONE HANDBACK — all as the brief above.
