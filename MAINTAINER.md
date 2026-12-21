@@ -4964,3 +4964,55 @@ play.google.com 'dark settle-force (paint light) isDarkNow=0' within
 got==decl unchanged. ROADMAP: beta58 = TC icon scroll/lay-out sync (+
 the chess.com tccap=338 over-cap churn); beta59 = inversion speed;
 beta60 = element-picker.
+## BRAIN REVIEW + beta58 BRIEF — 2026-12-21 (post-beta57): chess.com is CACHE-LIGHT, so the settle never runs; the light-veto short-circuits BEFORE the applied-theme family
+
+(A Qwen/BRAIN entry — docs-only. Read the owner's 12-21 13:40 beta57 log.
+beta57 LIVE vc204, /latest v1.4.36. Owner: chess.com STILL inverts dark->
+bright; Play Store shows white shadows/masks; wants Via-like grey depth.)
+
+1. WHY beta57 DIDN'T FIX chess.com (log proof): chess.com reads
+   'dark commit-pass www.chess.com (cache LIGHT)' — NOT cache native-
+   dark. beta57's settle lives ONLY in the cached-NATIVE-DARK branch;
+   the cached-LIGHT branch keeps its IMMEDIATE darkInvertNow. So
+   chess.com never settles; it force-applies at once on vp=d0l8x0glt
+   (viewport all-light = the BOARD; grounds light = wrapper theme).
+
+2. THE VERDICT ROOT: darkIsNowJs's light-veto (lw>=4&&lw>dw, gd=lt ->
+   '0') returns BEFORE the capability family (color-scheme/attrs/class).
+   chess.com HAS an applied dark theme (wrapper + color-scheme/data-theme
+   dark) but the light board + light html/body grounds trip the veto
+   first, so the applied-dark signals are NEVER consulted. The grounds-
+   aware veto (gd=dk) can't help because the theme is on a wrapper, not
+   html/body (g=lt).
+
+3. THE FIX LAW (beta58, ONE coherent bug): consult the APPLIED-DARK-
+   THEME signals (computed color-scheme:dark, data-theme/data-color-mode/
+   data-theme-mode/color-scheme attrs, html dark class) BEFORE the
+   viewport light-veto. An applied dark theme => native-dark regardless
+   of a light content island (the board). Meta theme-color stays AFTER
+   the veto (cricinfo/anonymous-github are meta-only, keep the veto).
+   This fixes chess.com in BOTH cache paths (the verdict function itself
+   now reads it dark). Guards: cricinfo (color-scheme light) unaffected;
+   youtube dark-container (dw wins first) unchanged; light-grounds
+   no-applied-theme pages keep the veto.
+
+4. INSTRUMENT: dark_verdict_probe_beta58.py: RED on beta57 (applied-dark
+   + light-board + light-grounds reads '0'), GREEN here ('1'). Gate
+   test_v1478 rung #119 + frozen set. check_dark_js on darkIsNowJs.
+
+5. VERSION v1.4.37-beta58 / vc205; dual-publish; /latest v1.4.36 (150);
+   LEGACY password pointer; cert pin; full ladder + Robolectric 97/0/3.
+
+6. DESIGN (beta59, the Via-like depth the owner asked): the pure-black
+   flatness + Play Store white shadows come from contrast(1.05) EXPAND
+   (white->pure black) and invert turning dark box-shadows into white
+   glows. FIX: root contrast <1 (~0.9) so white->dark-GREY (#131313) and
+   black->light-grey, preserving elevation; media counter = exact inverse
+   (contrast 1/0.9). Plus a dark-mode box-shadow damping rule (reduce
+   alpha/spread, recolor shadows dark) to kill the white masks. This is
+   the 'best of both worlds' depth; needs the owner's eye.
+
+7. ROADMAP: beta58 = chess verdict ordering; beta59 = grey-depth + shadow
+   damping; beta60 = TC icon sync; beta61 = speed; beta62 = picker;
+   version-stamp + MAINTAINER compression + sweep-docstring cleanup ride
+   a diagnostics round.
