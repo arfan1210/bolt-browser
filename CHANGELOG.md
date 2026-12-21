@@ -1,5 +1,60 @@
 # Changelog
 
+## [1.4.37-beta60] — 2026-12-21 (THE GREY-FLOOR + FORCE-PIN ROUND: the
+white borders die; the grey floor becomes visible; the Play Store pinned
+to a consistent forced dark)
+
+versionCode 207 / "1.4.37-beta60". THE FIELD that armed it (the owner's
+12-21 16:43 beta59 log, carried by the brain's brief, MAINTAINER
+5cff0f8): "many sites have an aggressive white border issue around many
+elements in dark mode now" (a NEW beta59 regression — the blanket white
+box-shadow); "the websites with forced dark still don't show any signs of
+grey to separate places or give a depth perception" (the k=0.9 floor
+#0D still reads black to the eye); "the playstore dark mode does not
+stick many times" (the store's own unstable theme beats the hysteresis);
+chess.com GOOD (kept native — the beta59 settle+watch law holds). THE
+ROOTS: (a) the beta59 shadow-damping blanket painted
+rgba(255,255,255,.24) on EVERY element — on dark-pre-invert surfaces
+(buttons/badges/dark headers on light sites) the white blend lightens the
+edge strip pre-invert and post-invert that strip is a LIGHT ring on the
+dark ground = the white border; (b) k=0.9 maps white -> #0D — the floor
+reads as black, the elevation steps too subtle to see; (c) the Play
+Store's own theme alternates during the SPA load and ends light — a
+binary force/strip verdict cannot track an unreliable native theme
+(strip on the dark flicker -> the sheet off when it settles light = the
+"not sticking" corpse).
+
+### THE FIELD-RECONCILIATION TABLE (the beta60 brief -> the beta60 tree)
+
+| the brief's item | verdict | the deciding evidence / this round's leg |
+| --- | --- | --- |
+| WHITE-BORDER — "REPLACE the blanket box-shadow with box-shadow:none!important on the same :not(...) family (keep the TC exemption). Depth from the grey ladder, not shadows." | LANDED: the damping rule's own family now carries `box-shadow:none!important` — the site shadow is REMOVED, not re-tinted (the beta59 white 0.24-alpha shadow was the corpse: it lightened dark-bg edges pre-invert -> the post-invert light ring); the TC clone exemption stays (a blanket never rides an unfiltered clone); the autofill -webkit-box-shadow inset fills keep their higher-specificity rules (a different property lane); the depth SYSTEM is the grey ladder below | the probe's ring model: the beta59 blended edge strip post-invert is a light ring over the #0D ground (the aggressive border) vs NO strip at all under none; the emitted-sheet pins (no rgba(255,255,255,0.24) anywhere in the emitted CSS) |
+| GREY FLOOR — "root contrast 0.9 -> 0.8 (white->#1A, #F5->#21); EVERY F site and EVERY F^-1 counter flip together: counter 1.1111 -> 1.25 (0.8 x 1.25 = 1, exact-counter law)." | LANDED: F = invert(1) hue-rotate(180deg) contrast(0.8), F^-1 = contrast(1.25) hue-rotate(-180deg) invert(1) — the composition is EXACT this time (1.25 = 1/0.8 with no rounding class); every F site (the root, the MC restores, the manual +/x fix directives) and every F^-1 counter (the media family, the DK parity, the input island, the fullscreen family, darkFixCss, the CFLIP walk-guard signature) flipped together; white -> #1A (a floor the eye reads as GREY), #F5 -> #22, #E8 -> #2C (the elevation ladder), black -> #E6 | the probe's grey model: the ladder numbers + the exact composition 0.8 x 1.25 = 1.0000; the emitted-sheet pins (no 0.9/1.1111 site left in the EMITTED strings); the fidelity loss table re-pointed (the k<1 white round-trip now clips to #E6E6E6 — the named trade rides HANDBACK) |
+| PLAY STORE PIN — "pin play.google.com to FORCE-dark (built-in per-site policy like cricinfo): always invert, never strip/seed-native -> consistent dark despite its unstable own theme. chess.com stays native." | LANDED as the built-in FORCE-DARK pin (BrowserActivity.darkPinnedForce — exact-host, play.google.com only, never the google.com base): the seed gate seeds EVERY document (reason=force-pin — a stale native-dark disk verdict from beta59 no longer stops it); the commit door reads its verdict as LIGHT whatever the memory/disk layers say (the beta59 settle-strip/heal legs unreachable); the light branch skips the observer + the 300/800/1500 watch probes for it (a watch strips on a dark read — the pin never strips); the settle force-forces UNCONDITIONALLY (a dark read at the settle is the store's own flicker UNDER the seeded sheet — the named trade, the 'dark settle-force play.google.com (pinned) isDarkNow=<0|1>' line); every strip leg is guarded (the late-flip in darkInvertNow holds with 'dark force-pin-hold', the SPA re-decide forces, the toggle/sweep doors force-apply, the watch probe has a belt-and-braces return); chess.com and every other host ride the beta59 laws byte-identically | the probe's door sim: the pinned store site ends SHEET-ON whatever its paint does (the strip-then-light corpse dead) vs the beta59 policy ending sheet-off + light; the diag set (seed reason=force-pin + the pinned settle-force line + the force-pin-hold line + the no-watch arm) |
+| GUARDS — "TC clones unfiltered; preserved counter=1/k; frozen beta41-59 except the two constants + shadow rule + play policy; cricinfo/TDS/anonymous-github/chess verdicts unchanged; google color stays." | HELD: the TC arm byte-untouched (the exemption rule only keeps the blanket off the clones); every preserved counter IS 1/k (1.25 — exact this round); darkIsNowJs/darkWatchJs/darkPreseedJs byte-untouched; the non-pin paths of every touched door byte-identical (the pin guards are additive `if (darkPinnedForce(...))` branches; the native-dark settle + the light settle's strip/force legs unchanged for every other host); the user's site dark toggle still outranks the pin (the OFF clear runs before any pin leg — a pinned host's toggle-off still clears); google.com untouched (exact-host pin, never the base) | the frozen ladder green (the full 121-rung pre-pass after the re-points); the probe's regression sites (chess theme@400/@700 + the still-light guard) unchanged |
+| RE-POINT — "gates pinning contrast values / the shadow literal / the fidelity table; FULL local ladder pre-pass BEFORE release." | TAKEN: the full local ladder pre-pass ran BEFORE the release on the fixed tree; every live-value pin re-pointed with a dated 2026-12-21 note (the beta59 gate/probe contrast pins 0.9->0.8 + 1.1111->1.25, the shadow literal -> the none rule, the fidelity loss table + its white/mono pins, the fs-family counter pin, the TC control value, the beta59 stability probe's own D/E pins, the version pins) | the ladder output (0 failures after the re-points) |
+| INSTRUMENT — "dark_depth_probe_beta60.py RED on beta59 (white ring on dark-bg element; white->#0D; playstore strip-then-light), GREEN here (none; white->#1A; playstore force). check_dark_js. Gate test_v1480 rung #121 + frozen. Robolectric 97/0/3." | LANDED: the probe (A the pin policy detected from the live Java — the helper + every guarded door; B the fake-clock door sim — the pinned playstore site vs the beta59 policy, the chess + still-light regressions; C the white-ring numeric model — the beta59 blended edge strip post-invert vs the none rule; D the grey-floor model — the ladder + the exact composition; E the emitted-sheet + door static pins) — RED on the pristine beta59 tree / GREEN here; check_dark_js rides the edited JS lanes (the JS strings untouched this round — the CFLIP literal flips inside darkSmartJs and node-checks clean); rung #121 (test_v1480) wired into release.sh after the beta59 gate | the probe output; the gate's sections |
+| VERSION/SIGN/DUAL — "1.4.37-beta60/vc207; CHANGELOG first; release.sh exit 0; tag at wip head BEFORE release creation; LEGACY password (rotated file stale); keytool first; cert BCD57EB4...8AE4; apksigner before publish; secret_scan zero hits (no password literal in commits); dual publish prerelease=true BOTH; /latest v1.4.36." | LANDED: this entry is the CHANGELOG-first commit; the rest rides the release chain (keytool verified the pinned cert with the LEGACY store password BEFORE signing — the rotated file value stale the SIXTH round running; the password literal rides NOTHING in the repo; the tag at the wip head BEFORE the release creation; prerelease=true on BOTH repos; /latest untouched at v1.4.36/150) | the publish trail (HANDBACK) |
+
+### THE CODE (the verbatim shapes ride HANDBACK.md; here the law summary)
+
+- **MediaHook.darkFallbackCss — THE SHADOW RETIREMENT + THE GREY FLOOR**:
+  the blanket family `html body *:not(#__):not(#__):not(img)...`
+  now carries `box-shadow:none!important` (the beta59 white 0.24-alpha
+  damped shadow RETIRED — it was the white-border corpse); the TC clone
+  exemption stays; every F site flips to contrast(0.8) and every F^-1
+  counter to contrast(1.25) (the media family, the DK parity, the input
+  island, the fullscreen family, darkFixCss, the CFLIP walk-guard
+  signature — the exact-counter law, 0.8 x 1.25 = 1.0000).
+- **BrowserActivity — THE BUILT-IN FORCE-DARK PIN**: darkPinnedForce
+  (exact-host play.google.com) guards every strip door — the seed gate
+  seeds every document (reason=force-pin), the commit-door cached read
+  is pinned LIGHT, the light branch skips the observer + the watch
+  probes, the settle force-forces unconditionally (the '(pinned)'
+  line), the late-flip holds ('dark force-pin-hold'), the SPA re-decide
+  + the toggle/sweep doors force; chess.com stays native (the beta59
+  settle+watch laws byte-identical for every non-pinned host).
+
 ## [1.4.37-beta59] — 2026-12-21 (THE DARK-STABILITY + GREY-DEPTH ROUND:
 near-zero bright window on chess-dot-com; the Play Store juggle dies;
 Via-like grey depth + the white masks die)
