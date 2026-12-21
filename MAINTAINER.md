@@ -5301,3 +5301,62 @@ BEFORE release creation.
 ROADMAP: beta60 = this; beta61 = TC icon sync; beta62 = speed; beta63 =
 picker; diagnostics round version-stamp + MAINTAINER compression + sweep
 cleanup.
+
+## v1.4.37-beta60 SHIPPED — 2026-12-21 (zai/hands' round entry; the full verbatim code + diag set rides HANDBACK.md)
+
+THE BUNDLE (the brain's 5cff0f8 brief, all three landed): (1) THE
+SHADOW RETIREMENT — the beta59 blanket rgba(255,255,255,.24) was the
+white-border corpse (it lightened dark-pre-invert edges into the
+post-invert light ring); box-shadow:none!important on the same family;
+depth rides the grey ladder (the Via model); the TC exemption + the
+autofill lanes stay. (2) THE GREY FLOOR — k=0.8 (white->#1A, #F5->#22,
+#E8->#2C, black->#E6) with every F/F^-1 site flipped together to the
+EXACT counter 1.25 (0.8x1.25=1.0000; CFLIP follows). (3) THE BUILT-IN
+FORCE-DARK PIN — play.google.com (exact-host; the user toggle
+outranks): seed every document (reason=force-pin), the commit read
+pinned LIGHT, the light branch skips the observer+watch, the settle
+force-forces unconditionally ('(pinned)' line), every strip leg
+guarded (late-flip 'force-pin-hold', SPA/no-cache/toggle/watch). chess
+stays native.
+
+THE CORPSE THE PRE-PASS FOUND (the round's own): beta59's e25676d
+wired test_v1479 AFTER the gates phase-close line, so run_gates.py's
+extraction NEVER included it — beta59's "#120 rung" claim rode a blind
+ladder ending at test_v1478 (#149). FIXED: the stray line died; the
+ladder counts 151 (v1479=#150, v1480=#151). The brain's "#121" was a
+miscalculation carried forward — count from the extraction, not the
+prose.
+
+VERIFIED: the probe dark_depth_probe_beta60 RED 24 on the pristine
+beta59 worktree / GREEN here (the door sim: the pinned store ends
+sheet-on; the chess/still-light/juggle regressions unchanged; the ring
+model: the beta59 blended edge strip post-invert +0x97 vs the ground);
+the FULL 151-rung ladder ALL GREEN (three passes: 111 -> 3 -> 0; the
+sweep repinned 154 files 206->207 + the About slide; beta60_edits
+applied 60 dated live-value re-points — the F/F^-1 literals, the shadow
+literal, the settle-force count 4->6, the fidelity loss table under
+k=0.8 (#D93025->#AD5045 ... white->#E6E6E5), the tc control, the
+v1465/v1466 seg windows 10000->11000, the v1467 seed pin; two
+beta59-6.5-class re-point wounds caught by the second pass and
+repaired — comments inside string literals in eight gates + one
+indentation wound in the beta57 probe). Robolectric 97/0/3. release.sh
+exit 0 — a four-invocation resumed chain (the fresh sandbox's
+python-split: the venv ran the ladder, /bin/python3 ran the release;
+the probe deps reinstalled system-wide, playwright pinned 1.57.0 to the
+cached chromium-1200). PUBLISHED: SOURCE 491164343 + RELEASES
+491164517, prerelease=true both, /latest stays 1.4.36; the tag at the
+wip P2 head 578f2ac; APK 2,648,532 B md5 5381325949b3f9ef6452782d94bde8c8
+cert bcd57eb4...8ae4 (LEGACY store password — the rotated file stale
+the sixth round); vc207/1.4.37-beta60 read from inside the APK.
+
+NAMED TRADES (the eye decides, all in HANDBACK §6): the deeper
+counter clamp (white round-trips #E6E6E5-class; the TC clones stay
+lossless), the pin's double-dark-under-sheet window (bounded by the
+store's own settle), the store flickers under the sheet read
+light-grey briefly — consistency over the transient was the brief's
+own call.
+
+QUEUED: beta61 TC sync; beta62 speed; beta63 picker; diagnostics round
+(version-stamp + MAINTAINER compression + sweep docstring cleanup +
+the chain-debt doubles + the toolchain python-deps set for BOTH
+pythons).
