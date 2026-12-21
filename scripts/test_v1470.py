@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1470.py — the v1.4.37-beta50 gate (THE YOUTUBE RED-SVG RESIDUE
-ROUND; versionCode 204 / versionName "1.4.37-beta57"). ONE COHERENT BUG:
+ROUND; versionCode 205 / versionName "1.4.37-beta58"). ONE COHERENT BUG:
 the YouTube red favicon STILL rides the inversion on google (pink-purple)
 — FB/IG were fixed by the beta49 raster split, but the YouTube rides the
 SVG mono path, which beta49 never touched. ROOT (verified against the
@@ -187,9 +187,9 @@ need("html{filter:invert(1) hue-rotate(180deg) contrast(1.05)!important;}"
      "F ITSELF unchanged (the root sheet the paint law rides)")
 need(MH.count("try{delete window.__boltDkPre;}catch(e){}") >= 2,
      "the clear AND the strip reset the seed marker (beta47)")
-need("versionCode 204" in GRADLE
-     and 'versionName "1.4.37-beta57"' in GRADLE,
-     "the version pins (204 / 1.4.37-beta57-beta57-beta56-beta55-beta54-beta53-beta52-beta51)")
+need("versionCode 205" in GRADLE
+     and 'versionName "1.4.37-beta58"' in GRADLE,
+     "the version pins (205 / 1.4.37-beta58-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51)")
 need("1.4.37-beta50|" in STRINGS
      and STRINGS.find("1.4.37-beta50|") < STRINGS.find("1.4.37-beta49|"),
      "the About changelog carries the beta50 entry at [0]")

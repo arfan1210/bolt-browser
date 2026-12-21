@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1451.py — the v1.4.37-beta31 gate (THE EVIDENCE ROUND; versionCode
-178 / versionName "1.4.37-beta57"). The field's round — the mht/pdf
+178 / versionName "1.4.37-beta58"). The field's round — the mht/pdf
 handoff read as the round's own EVIDENCE (the OFF-state PDFs show the
 page inverted under a light header while the saved MHT DOM is clean):
 
@@ -231,8 +231,8 @@ need("filters state" in FE,
 
 print("I. THE VERSION PINS")
 print("-" * 72)
-need("versionCode 204" in GRADLE, "versionCode 204 pinned")
-need('versionName "1.4.37-beta57"' in GRADLE, "versionName beta31 pinned")
+need("versionCode 205" in GRADLE, "versionCode 205 pinned")
+need('versionName "1.4.37-beta58"' in GRADLE, "versionName beta31 pinned")
 need("1.4.37-beta31 re-point" in STR and "<item>1.4.37-beta31|" in STR,
      "the About changelog carries the beta31 entry at [0]")
 need("## [1.4.37-beta31]" in read("CHANGELOG.md"),

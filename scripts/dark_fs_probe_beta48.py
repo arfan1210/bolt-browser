@@ -210,13 +210,18 @@ if (mode === 'vp') {
       hits: {} },
     '1', 'd0l0x8gtr');  // v1.4.37-beta56 re-point: +g grounds (transparent -> tr)
 
-  // A4 — THE VETO: light page with dark attrs stays LIGHT
-  run('veto: light page with dark attrs stays LIGHT (presence never overrides paint)',
+  // A4 — v1.4.37-beta58 re-point (2026-12-21, MAINTAINER 966a39f): the
+  // applied-theme family now rides BEFORE the light-veto (an applied dark
+  // theme outranks a light content island — the chess.com shape this
+  // round fixes), so this case FLIPS '0'->'1' BY LAW. The beta48 VETO
+  // itself lives on in the meta-only class (the dark meta over light
+  // grounds stays vetoed — the beta58 probe's guard).
+  run('applied-theme (beta58 re-point): light page with dark attrs reads NATIVE-DARK',
     { htmlCs: { backgroundColor: 'rgb(255, 255, 255)' },
       bodyCs: { backgroundColor: 'rgb(255, 255, 255)' },
       attrs: { 'data-color-scheme': 'dark' },
       hits: {} },
-    '0');
+    '1');
 
   // A5 — a plain dark-ground page reads dark through the walk
   run('plain dark ground reads DARK (the ancestor walk reaches html)',

@@ -1760,6 +1760,27 @@ python3 scripts/test_v1476.py || { echo "ERROR: beta56 gate failed"; exit 1; }
 # darkIsNowJs verdict set byte-untouched + the version pins 204/
 # 1.4.37-beta57.
 python3 scripts/test_v1477.py || { echo "ERROR: beta57 gate failed"; exit 1; }
+# scripts/test_v1478.py (THE APPLIED-THEME CONSULT ROUND — rung #119): the
+# verdict function itself reads the site's own dark theme — the
+# capability family (computed color-scheme:dark + the six html theme
+# attrs + the bare dark attr + the html dark class) now rides BETWEEN
+# the dw-win and the viewport light-veto, so an APPLIED dark theme
+# outranks a light CONTENT island (the chess.com board) -> native-dark
+# in BOTH cache paths (chess.com is cache-LIGHT so beta57's settle —
+# the native-dark branch only — never ran for it; the force-hold's
+# vetoed '0' kept the sheet over the site's own dark wrapper =
+# DOUBLE-INVERT = BRIGHT). The meta theme-color stays AFTER the veto
+# (the meta-only anonymous-github class); the family moved WHOLE (one
+# attrs list, the old post-veto copies retired); the door/preseed/TC
+# arm byte-untouched; darkSpaProbeJs embeds the function by reference
+# so the SPA re-decide inherits the fix. The node mock-DOM probe
+# (dark_verdict_probe_beta58: the attrs/computed-colorScheme/html-
+# class/META mocks — RED on the pristine beta57 tree / GREEN here) +
+# the beta56/57 verdict probes' attrs guard case re-pointed '0'->'1'
+# BY LAW (it IS the chess.com shape) + test_v1466/test_v1476's
+# family-order pins re-pointed + their windows widened 8000->16000
+# (the beta57 widen precedent) + the version pins 205/1.4.37-beta58.
+python3 scripts/test_v1478.py || { echo "ERROR: beta58 gate failed"; exit 1; }
 mark gates
 fi
 

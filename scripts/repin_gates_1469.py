@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """repin_gates_1469.py — THE STANDING SWEEP for the v1.4.37-beta49 build:
 re-points every gate file's version pins from 195/1.4.37-beta48 to
-204/1.4.37-beta57-beta55-beta54-beta51-beta50 in every shape they were ever written (the plain pins,
+205/1.4.37-beta58-beta57-beta55-beta54-beta51-beta50 in every shape they were ever written (the plain pins,
 the regex-escaped names, the group-compare forms and the paired message
 labels), then slides every About-changelog INDEX pin one slot down (the
 beta48 entry landed at [0] — the standing one-slot law). Follows the

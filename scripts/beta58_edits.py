@@ -267,6 +267,35 @@ t76 = replace_exact(t76, OLD76W, NEW76W, G76,
                     "test_v1476: the darkIsNowJs seg window widened 8000->16000 (dated)")
 open(G76, "w", encoding="utf8").write(t76)
 
+# 2g. dark_fs_probe_beta48.py — the A4 veto case (the third and last
+# flip the law carries: light grounds + light viewport + a dark attr is
+# EXACTLY the chess.com shape beta58 fixes — the pre-veto family now
+# answers native-dark). Dated re-point, same treatment as 2a/2b.
+P48 = "scripts/dark_fs_probe_beta48.py"
+t48 = open(P48, encoding="utf8").read()
+OLD48 = """  // A4 — THE VETO: light page with dark attrs stays LIGHT
+  run('veto: light page with dark attrs stays LIGHT (presence never overrides paint)',
+    { htmlCs: { backgroundColor: 'rgb(255, 255, 255)' },
+      bodyCs: { backgroundColor: 'rgb(255, 255, 255)' },
+      attrs: { 'data-color-scheme': 'dark' },
+      hits: {} },
+    '0');"""
+NEW48 = """  // A4 — v1.4.37-beta58 re-point (2026-12-21, MAINTAINER 966a39f): the
+  // applied-theme family now rides BEFORE the light-veto (an applied dark
+  // theme outranks a light content island — the chess.com shape this
+  // round fixes), so this case FLIPS '0'->'1' BY LAW. The beta48 VETO
+  // itself lives on in the meta-only class (the dark meta over light
+  // grounds stays vetoed — the beta58 probe's guard).
+  run('applied-theme (beta58 re-point): light page with dark attrs reads NATIVE-DARK',
+    { htmlCs: { backgroundColor: 'rgb(255, 255, 255)' },
+      bodyCs: { backgroundColor: 'rgb(255, 255, 255)' },
+      attrs: { 'data-color-scheme': 'dark' },
+      hits: {} },
+    '1');"""
+t48 = replace_exact(t48, OLD48, NEW48, P48,
+                    "beta48 fs probe: the A4 attrs case re-pointed '0'->'1' (dated)")
+open(P48, "w", encoding="utf8").write(t48)
+
 print()
 if failures:
     print("EDIT FAILURES (%d):" % len(failures))
