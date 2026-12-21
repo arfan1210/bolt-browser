@@ -5675,3 +5675,153 @@ v1.4.36(150), ONE HANDBACK — all as the brief above.
  (the beta61 record ends; the next entry rides below)
 
 ## HANDS ROUND RECORD — v1.4.37-beta61 (2026-12-21, zai): THE TC DOC-ANCHOR + SMOOTH-SCROLL ROUND DELIVERED (vc208, ids 491403783/491404048, prerelease=true both, /latest v1.4.36, main UNMOVED f60b4f0, tag at the wip head 1833d3c pushed BEFORE the release creation, APK 2,649,204 B md5 edb047b7...ab78c, cert bcd57eb4...8ae4 keytool+apksigner verified — the LEGACY store password opened the store the SEVENTH round running; vc208/1.4.37-beta61 read back from inside the APK; ladder 153 rungs ALL GREEN (#152 test_v1481 / #153 test_v1482, counted from the run_gates extraction); Robolectric 97/0/3; release.sh exit 0 — one invocation over the pre-stamped gates+smoke, both already green this session on this tree). THE CHAIN: bd58737 (CHANGELOG-first + the P0 lab) + 24fc7bd (P1 the fix, compile leg green before the push) + 547aa28 (P2 the infra) + 1833d3c (P2c the re-arm kill) + the handback. THE ROUND: the P0 lab (scripts/v1437g — all five legs green: the filter escape under position:absolute, the scroll-free proof with the sync machinery frozen, the CB identity = the ICB at document origin whatever body carries (the brain's per-pass subtraction REFUTED with numbers: relbody wrote 18,508 landed 18,508; the model predicted 26,516), the IO clip, the page-scale; plan B not needed) → P1: .__boltTC fixed->absolute + tcPos on document coords with the 4-property dirty-check + the inner-only scroll door (document scroll fires ZERO JS) + the resize/load/MO/fonts.ready layout doors + the shared IO (256px: the visibility cull — a NORMAL inline write so the dialog-mute sheet rule outranks it (the beta55 probe caught the !important-write corpse pre-push), the 24-cap eviction tcev with the scroll-back re-queue channel, tccap narrows to queue-full) + the doc-coord anim heuristic (the false-anim corpse dies) + the teardown truth (listeners/rAF/IO/MO; the re-arm kill — one pair after a CLEAR->SMART re-walk) + the census tail tcm/tcev/tcl/tci + the BrowserActivity scrollLive latch (the sampler's fourth arm; the storm-free law) + DiagSummary.fpsFromSamples + the summary derive (fps n/a dies) + the MediaAwareContent DOWN stand-down + chain=skip (the 26x timeout lie dies) → P2: the two probes RED on the pristine beta60 worktree (the ~44 reads + 88 writes per scroll step on a 22-clone page; the false-anim permanent strip; the 6-icon permanent exclusion; the 2x listener stack; the fps n/a; the ptr-off per-move work + the timeout word) / GREEN here (0/0 during document scroll; tcm=1; tcev>0; the fps formula verified in node; zero per-move PTR work) + the standing sweep 154 files + the dated re-points (the census tail across the 12 census-pinning gates AND the three svg probes; the v1475 TC family) + the version pins. THE ROUND'S OWN CORPSES (HANDBACK §6 for the full record): the sweep's prefix-guard false-positive, the test_v1480 own-file exclusion wrongly copied (a predecessor's gate re-points this round), the probes-only census pins the gates-only sweep missed, the leg-E re-walk chain (the walk's own if(__boltDKrun) re-entry guard makes a bare second SMART a no-op — the real chain is CLEAR->SMART), the leg-B class fix (the childList MO never fires on style shifts — the pure-CSS residual waits for the tick on BOTH trees, the honest trade), the sandbox recycle set (the workerMain wipe (the beta43 law), the transforms wipe, the robolectric-deps restore from the aliyun mirror + the sha1 re-format, both pythons' playwright pin, the local.properties placeholder false-flag on R1). NEXT FIELD READ: google tcb>=1 tcf=0 tcm=1 + the session summary's REAL fpsAvg/fpsMin/ftJank/ftN (never n/a); Play Store scroll-down/back-up tcev>0 tccap~0 tca=0; ptr-off 'chain=skip'; chess native; the scroll feel itself — any regression outranks beta62. ROADMAP: beta62 = the deferred perf/polish set (the bar-inset probe, the switch-snap budget probe, the cosmetic diet — each needs its own probe first); beta63 = the picker; the diagnostics round unchanged.
+
+## BRAIN beta62 BRIEF — 2026-12-21 (the owner's 21:53 beta61 field log): THE DARK-ENGINE POLISH ROUND — a lab bake-off, not a blind port (the owner asks for Dark Reader / Via polish)
+
+(A Qwen/BRAIN entry — docs-only. The owner: "The performance seemed better
+in beta 61, but it feels like the dark mode is a hot or miss and feels much
+unpolished compare to via. You know of the dark reader extension? Maybe
+port it's working engine in the dark mode for bolt." The critical-review
+law applies to the OWNER's suggestion AND to the code's own priors:
+evaluate with evidence, then decide. beta62 = ONE coherent round: measure
+the engine candidates on the owner's real sites, ship the measured winner
+behind the existing verdict/toggle machinery, keep the filter engine as
+the frozen fallback. VERSION v1.4.37-beta62 / vc209.)
+
+FIELD VERDICT (beta61 DELIVERED the speed, read from the log):
+fpsAvg=60/59/61, fpsMin=59, ftJank=0, ftP50=ftP95=17 on the scroll
+sessions (chess, dhakatribune, chat.z.ai, chat.qwen) — the doc-anchor +
+sampler round WON. The TC census reads tcm=1, tca=0, tcf=0, tccap=0,
+tcl tracks the layout re-syncs (google tcl=3->8->10 across SPA re-decides,
+tcb=3->8->10) — the clones are doc-anchored and honest. The ONE soft
+session (21:54:48-21:56:17 google: fpsMin=12 ftJank=6 ftN=512) is the
+site-toggle OFF -> 'web pool take=scheme-miss want=light' -> 'door=
+construct scheme=day' COLD light-WebView build + 7 bar toggles, NOT a
+scroll regression — a separate scheme-miss class, named, deferred. The
+NEW complaint is DARK POLISH: "hit or miss", "unpolished vs Via".
+
+THE POLISH GAP IS STRUCTURAL, NOT A TUNING BUG. The live root filter is
+'html{filter:invert(1) hue-rotate(180deg) contrast(0.8)}' (MediaHook
+darkFallbackCss). That is EXACTLY Dark Reader's FILTER mode class —
+"inverts the whole page and reverts some parts back... fast... but has
+several drawbacks" (darkreader.org/help). The polish the owner sees in
+Via / Dark Reader is PER-ELEMENT COLOR ANALYSIS, not inversion:
+contrast(0.8) washes saturation, hue-rotate(180) shifts saturated hues
+imperfectly, the #1A grey floor muddies, photos >640px ride the lossy
+counter, gradients/iframes invert wrong, and the settle windows flash
+light->dark ("hit or miss"). No constant tweak reaches Via polish; the
+ENGINE is the question. The log's own evidence: google walk small=3821
+mono=2477 (a 3821-element JS classification pass), dhakatribune ni=182
+mc=40 (182 images riding the counter = washed).
+
+THE CANDIDATES, web-verified 12-21 (the critical review):
+
+E1 — THE CURRENT FILTER ENGINE (baseline). Fast (beta61 proved it), but
+the polish ceiling is the inversion class. The frozen fallback.
+
+E2 — CHROMIUM ALGORITHMIC DARKENING, GATED (the "safe Via" hybrid). Via's
+polish IS the WebView native darkener. Modern Blink auto-dark "changes
+the background and text... WITHOUT inverting image colors" (Chrome 2019
+forced-dark announcement) and "applies when the content doesn't have its
+own dark theme" (Android WebView dark-theme guide) — native C++, ZERO JS
+cost, images intact. THE DOCUMENTED REJECTION (Tab.applyWebDark v1.3.91/
+v1.4.17/beta40/41): setForceDark is a NO-OP for targetSdk 33+ (Bolt
+targets 34); setAlgorithmicDarkeningAllowed(true) was rejected because
+the v1.3.90/91 field reports said it "inverts images and defining
+designs" + "double-inverts sites with good dark modes" + "cannot be
+gated per-page-state". BUT: those reports are OLD-WebView-era; the
+beta41 renderer-scheme-leak fix + the beta48-61 native-dark VERDICT
+machinery change the context — the double-dark objection is answerable
+by enabling algdark ONLY on verdict-LIGHT sites (native-dark sites keep
+it false), and the per-site toggle + force-pin already gate per-site.
+The image-inversion claim MUST be re-measured on WebView 159, not assumed
+either way. THIS IS A RE-TEST, not a blind re-enable: the lab + the
+device decide whether the old corpses persist.
+
+E3 — DARK READER DYNAMIC (the owner's ask). MIT-licensed (npm darkreader)
+— legal to port with THIRDPARTY.md attribution. Dynamic "deeply analyzes
+website style sheets, background images, and vector graphics" — the
+polished mode. THE COSTS, measured facts: the bundle is darkreader.js
+353.74 KB / darkreader.mjs 310.69 KB (jsDelivr) against the 3,000,000 B
+APK law (current APK ~2.65 MB — compresses ~3-4x so ~+90-120 KB, under
+3 MB but tight); Dynamic "can make loading and scrolling sluggish...
+switch that site to Filter mode" (darkreader.org comparison), "low
+performance... heavy stylesheets full of unused code" (Dark Reader blog),
+10-15 s analyze on slow loads — a DIRECT threat to the beta61 speed win
+on the 3 GB Helio G85. Cross-origin stylesheets are CORS-blind to CSSOM;
+Dark Reader fetches them via extension privilege (Bolt would proxy via
+shouldInterceptRequest / the tunnel) — and CVE-2025-68467 is exactly a
+Dark Reader cross-origin-stylesheet disclosure: a privacy-first browser
+must weigh that. E3 is the highest-polish, highest-risk candidate.
+
+THE PLAN — THE BAKE-OFF (lab-first, the beta55 law; measure, never
+assume): on the owner's REAL problem sites (www.google.com,
+www.dhakatribune.com, www.cricinfo.com, play.google.com, www.chess.com,
+m.youtube.com, chat.z.ai), run E1 / E2 / E3 and record per site:
+  (a) POLISH: screenshots + pixel reads — background/text color fidelity,
+      images INTACT vs inverted, native-dark sites NOT double-darkened,
+      gradients/iframes sane, no light->dark flash window.
+  (b) PERFORMANCE: scroll frame times (the beta61 sampler), the
+      walk/apply ms, the memory delta — against the beta61 envelope
+      (fpsAvg>=55, ftJank~0). E3's analyze cost is the headline risk.
+  (c) SIZE: the APK delta (E3's ~354 KB bundle).
+LAB NOTE: E1 + E3 run in playwright chromium-1200 directly; E2's Blink
+auto-dark is exercised via chromium --force-dark-mode / prefers-color-
+scheme as the proxy, but the WebView-159-on-API-29 TRUTH (the v1.3.90
+corpses were device reads) is confirmed on the owner's RMX2020 with a
+test build — the device read WEIGHTS E2's double-dark/image verdict.
+
+THE DECISION RULE (the law, not a vibe): ship the winner ONLY if it beats
+E1 on BOTH polish AND performance on the problem sites. If E2 is clean on
+WebView 159 (images intact, no double-dark under the verdict gate) it is
+the cheapest, fastest, most polished win (native, zero JS) — prefer it.
+If E2 resurrects the corpses and E3 is too heavy for the envelope, KEEP
+E1 as default and ship the measurement + the decision record (the round
+still delivers the evidence + any safe filter polish); the engine
+implementation rides beta63. AMBIGUITY NEVER SHIPS A HALF-BAKED ENGINE.
+The winner ships behind the existing per-site toggle + verdict gating;
+E1 stays the frozen fallback (algdark-unsupported WebViews / a per-site
+"classic" choice). If E2/E3 wins, the TC clone machinery may retire — a
+CONSEQUENCE to measure, not assume.
+
+GUARDS (frozen): the beta41 renderer-scheme-leak fix (the construction-
+vs-commit pair must still agree; E2 must NOT resurrect dark-on-dark on
+light-resolved sites); the native-dark verdicts (chess/youtube/chat.z.ai
+never double-darken); the per-site toggle outranks; the play.google.com
+force-pin behavior preserved; the beta61 speed envelope; the 3,000,000 B
+APK law; the secret hard gate; the LEGACY-password/cert pin. The
+applyWebDark gate (algDarkeningSupported resolver) is the E2 switch
+point — any change keeps the one-resolver-one-truth diag.
+
+INSTRUMENT (privacy-safe counts): a bake-off line per engine per site —
+'dark engine=filter|algdark|dr site=<base> fidelity=<n> images=ok|inv
+doubleDark=0|1 scrollFps=<n> applyMs=<n> memKb=<n> flash=0|1' — plus the
+decision record (the winner + the numbers) in MAINTAINER + HANDBACK.
+
+GATE test_v1483 = rung #154 (count from the run_gates extraction — 153
+verified live today; the engine gate + the fallback + the frozen scheme-
+leak guard + the decision-rule pins), wired BEFORE the single 'mark
+gates' close. PROBE dark_engine_probe_beta62 (the bake-off harness, RED
+= the E1 polish ceiling on the problem sites, GREEN = the winner's
+measured advantage). VERSION v1.4.37-beta62 / vc209; CHANGELOG FIRST;
+compile leg before push; full ladder (154 expected) + Robolectric
+97/0/3; release.sh exit 0; tag at the wip P2 head BEFORE release
+creation; dual-publish SOURCE then RELEASES prerelease=true BOTH,
+/latest stays v1.4.36 (150); main UNMOVED; anonymous md5 download-backs;
+vc209 read from inside the APK; bundles+patches per problem; ONE
+HANDBACK (seven sections, anchor-sliced verbatim, disagreements with
+evidence — the bake-off numbers ARE the disagreement channel).
+
+OWNER ACCEPTANCE (RMX2020, the eye): the problem sites read POLISHED
+(Via-class: clean backgrounds, intact images, no double-dark, no flash),
+AND the scroll stays smooth (fpsAvg>=55, ftJank~0 — the beta61 win must
+survive). The per-site toggle + native-dark sites unchanged. If the
+winner trades speed for polish, the eye decides — but the default never
+regresses the beta61 envelope without the owner's explicit call.
+
+ROADMAP: beta63 = the element picker (or the engine implementation if
+beta62 was measurement-only); the diagnostics round (version-stamp +
+MAINTAINER compression + sweep cleanup + secret hard-gate + chain-debt +
+dual-python deps) unchanged. The scheme-miss cold-construct jank + the
+bar-inset cover law + the switch-snap budget stay the deferred perf/
+polish set — the owner's call after the beta62 field read.
