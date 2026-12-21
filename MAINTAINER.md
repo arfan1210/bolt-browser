@@ -5197,3 +5197,59 @@ store-password literal remains in public git history (beta38 narrative);
 the offline 'rotated' value is stale 4 rounds. A real keytool -storepasswd
 rotation (KEEP the cert so updates still install) + update offline file +
 local.properties would close the class. NOT a hands unilateral move.
+
+## HANDS — v1.4.37-beta59 SHIPPED (2026-12-21): dark stability + grey depth — the light-settle+watch, the flip hysteresis, k=0.9 + the shadow damping
+
+THE ROUND: the owner's 12-21 15:11 beta58 log — chess.com starts
+bright ~2 s before healing (the initial hiccup); the Play Store
+juggles dark/light before stabilizing; the Via-like grey depth + the
+white masks asked. The brain's brief (MAINTAINER 33a7754) — all three
+laws landed: (1) THE LIGHT-SETTLE + THEME-WATCH (the cached-light
+branch's immediate force RETIRED; the same ~500 ms settle the
+native-dark branch takes + MediaHook.darkWatchJs — the html
+attribute/class/color-scheme MutationObserver that re-runs the
+embedded darkIsNowJs verdict on a 60 ms debounce and strips INSTANTLY
+on the first dark read + the Java 300/800/1500 ms probes that catch a
+wrapper-div theme; each dark read strips + writes native-dark in BOTH
+stores + the 'dark theme-watch <host> isDarkNow=1 js=<0|1>' line —
+js=1 names the observer's instant strip); (2) THE FLIP HYSTERESIS
+(the session ledger darkLastRead + darkReadHyst at every decision
+door; the strip->force flips — the settle-force leg + the cache-heal
+backstop, both cache paths — need TWO consecutive agreeing reads; a
+lone transient records + DEFERS, the 'dark flip-hold <host>
+isDarkNow=<0|1> (single)' line; the DARK direction stays single-read
+BY DESIGN — the named asymmetry, HANDBACK §6.1: the v1.3.91
+async-dark net is the frozen law); (3) THE GREY DEPTH + SHADOW
+DAMPING (root contrast 1.05->0.9: white -> #0D, the #F5->#16 /
+#E8->#21 elevation ladder, black -> #F2; every F^-1 counter ->
+1.1111 the exact inverse + the CFLIP signature; the blanket damped
+shadow rule that kills the Play Store white masks + the TC clone
+exemption). PROOF: dark_stability_probe_beta59 (the fake-clock door
+sim with the REAL verdict — RED 22 failures on the pristine beta58
+worktree / GREEN here; the observer behavioural run; the grey
+model) + rung #120 (test_v1479) + the FULL 120-rung local pre-pass
+(the beta58 lesson: BEFORE the release — 21 live-value failures
+surfaced, ALL re-pointed dated through beta59_edits; the final ladder
+0 failures) + Robolectric 97/0/3 + the syntax-gate widening that
+CAUGHT the orphaned-brace corpse in the watch JS pre-push (a dead
+observer would have shipped). PUBLISHED: SOURCE 491026429 +
+RELEASES 491026594, prerelease=true BOTH, /latest v1.4.36, main
+UNMOVED f60b4f0, APK 2,647,884 B md5 6d34040b0da71c5ac7b2336e28a03d26,
+vc206 read back from INSIDE the APK, cert bcd57eb4...8ae4 keytool-
+verified with the LEGACY password (the rotated offline value stale
+the FIFTH round — the owner-side rotation ask stands), release.sh
+exit 0 in ONE natural pass (the first single-pass release since the
+pipeline hardened). THE CHAIN: 75d49b4 (CHANGELOG FIRST) + 9022909
+(P1) + e25676d (P2) + the handback commit. THE NAMED TRADES for the
+eye's list: the k<1 white round-trip clamp (#FFFFFF -> #F2F2F2
+through the counter path — the fidelity table re-pointed dated; the
+TC clones stay lossless), the ~500 ms walk delay on genuinely-light
+cache-light pages, the blanket shadow flattening bespoke colored
+shadows. NEXT FIELD READ: chess.com 'dark watch-arm' + 'dark
+settle-strip isDarkNow=1' / 'dark theme-watch ... js=1' (no bright
+window); the Play Store 'dark flip-hold ... (single)' (the juggle
+killed); surfaces #0D-class with the ladder; google colour unchanged
+(tcb>=1 tcf=0). ROADMAP: beta60 = TC icon sync; beta61 = speed;
+beta62 = picker; the diagnostics round = version-stamp + MAINTAINER
+compression (now ~350KB vs the 60KB law) + sweep-docstring cleanup +
+the pre-push secret hard-gate + the re-point idempotence lesson.
