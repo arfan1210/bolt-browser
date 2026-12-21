@@ -1782,6 +1782,34 @@ python3 scripts/test_v1477.py || { echo "ERROR: beta57 gate failed"; exit 1; }
 # (the beta57 widen precedent) + the version pins 205/1.4.37-beta58.
 python3 scripts/test_v1478.py || { echo "ERROR: beta58 gate failed"; exit 1; }
 mark gates
+
+# scripts/test_v1479.py (THE DARK-STABILITY + GREY-DEPTH ROUND — rung
+# #120): one coherent "dark stability + depth" bundle (the brain's
+# beta59 brief, MAINTAINER 33a7754; the owner's 12-21 15:11 beta58
+# log: chess.com starts bright ~2 s; the Play Store juggles; the Via
+# grey depth + the white masks): (1) the cached-LIGHT branch takes the
+# SAME settle the native-dark branch takes — no immediate force at the
+# commit instant — PLUS the early THEME-WATCH (a MutationObserver on
+# <html>'s attribute/class/color-scheme family, MediaHook.darkWatchJs,
+# strips the INSTANT an applied dark theme lands + the Java re-probes
+# at ~300/800/1500 ms catch a wrapper-div theme; near-zero bright
+# window); (2) THE FLIP HYSTERESIS — every decision read records into
+# the session ledger (darkLastRead) and the strip->force flips (the
+# settle-force leg, the cache-heal backstop) need TWO consecutive
+# agreeing reads (a lone transient records + defers — the flip-hold
+# line; the Play Store juggle dies); the DARK direction stays
+# single-read (the async-dark v1.3.91 safety net — the frozen law, a
+# named asymmetry in the handback); (3) THE GREY DEPTH — root
+# contrast(1.05)->0.9 (white->#0D dark-GREY, the #F5->#16/#E8->#21
+# elevation ladder), every F^-1 counter 0.9524->1.1111 (the exact
+# inverse; the CFLIP signature follows) + THE SHADOW DAMPING rule
+# (the pre-invert white low-alpha shadow that replaces the site
+# shadows — the Play Store white masks die) + the TC clone exemption.
+# The node fake-clock probe (dark_stability_probe_beta59: the door
+# sim + the observer run + the grey model — RED on the pristine
+# beta58 tree / GREEN here) + the version pins 206/1.4.37-beta59.
+python3 scripts/test_v1479.py || { echo "ERROR: beta59 gate failed"; exit 1; }
+mark gates
 fi
 
 # ---- 1z. v1.4.23 — THE LAUNCH LAW (the v1.4.22 decompile-port corpse) ----

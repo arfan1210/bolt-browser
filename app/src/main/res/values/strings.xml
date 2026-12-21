@@ -405,7 +405,9 @@
     <!-- one line per recent version (newest first), "version|summary";
          the About screen parses the pipe — keep entries single-line -->
     <string-array name="about_changelog">
-        <!-- v1.4.37-beta58 lands at [0]; the real 1.4.37 keeps its slide -->
+        <!-- v1.4.37-beta59 lands at [0]; the real 1.4.37 keeps its slide -->
+        <item>1.4.37-beta59|Dark stability and grey depth: pages that load their own dark theme a beat after the page loads (chess-dot-com) no longer show the bright flash while waiting - the dark decision settles and a live theme watch strips the instant the site dark lands; the Play Store no longer juggles dark and light during load (a lone flicker read can no longer flip the applied dark); the dark filter now renders surfaces as dark grey with visible elevation instead of pure black, and the white shadow masks under the inverted dark are replaced with a soft dark shadow.</item>
+        <!-- v1.4.37-beta58 lands at [1]; the real 1.4.37 keeps its slide -->
         <item>1.4.37-beta58|Dark-verdict accuracy, part three: chess-dot-com carries its own dark theme on a page wrapper, but its bright playing board fills the screen, so the dark check kept misreading the page as light and double-inverted it into a bright flash. A page that declares a dark theme in its page code (a color-scheme or theme attribute) is now treated as a dark page even when bright content fills the screen - the declaration outranks the bright content island. Light pages without such a declaration still get the forced dark exactly as before.</item>
         <!-- v1.4.37-beta57 lands at [0]; the real 1.4.37 keeps its slide -->
         <item>1.4.37-beta57|Dark-verdict accuracy, part two: sites that switch on their own dark theme just after the page loads (chess-dot-com, the Play Store) no longer double-invert into a bright page - the dark decision now waits about half a second for the site theme to settle, then either keeps the site dark as-is or applies the dark filter.</item>

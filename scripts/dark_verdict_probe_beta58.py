@@ -258,7 +258,8 @@ need('dark settle-armed "' in door_seg and '}, 500);' in door_seg,
      'the commit door keeps the beta57 settle shape (armed + ~500 ms — the door is untouched this round)')
 need('rw.evaluateJavascript(MediaHook.darkIsNowJs(), rr -> {' in door_seg,
      'the settle re-probe still rides darkIsNowJs (the fix rides the verdict function BOTH doors share)')
-need(BA_TEXT.count('"dark settle-force "') == 2,
+# v1.4.37-beta59 re-point (2026-12-21): the count grew 2->4 (the light branch's settle adds the second force leg — the Diag + logDarkVp pair per leg; the LAW unchanged)
+need(BA_TEXT.count('"dark settle-force "') == 4,
      'the settle-force leg count is unchanged (the door untouched)')
 # the preseed keeps its own trimmed ladder (byte-untouched)
 pre = seg(MH_TEXT, "public static String darkPreseedJs(String fixCss)", 4000)

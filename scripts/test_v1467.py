@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1467.py — the v1.4.37-beta47 gate (THE DARK-FIRST PAINT +
-CONTENT-PRESERVE ROUND; versionCode 205 / versionName "1.4.37-beta58").
+CONTENT-PRESERVE ROUND; versionCode 206 / versionName "1.4.37-beta59").
 ONE COHERENT BUG: dark-first paint + content preserve. FIX 1 — the cricinfo
 country flags inverted in dark mode because a tainted (cross-origin) small
 image was guessed into the inversion by the v1.4.24 INTRINSIC-SIZE proxy
@@ -180,8 +180,9 @@ if os.path.exists(probe_path):
          "seed decisions)")
 
 print("E. THE FROZEN LAWS (no regression to beta41-46)")
-need(BA.count("MediaHook.darkStripJs()") == 5,
-     "the FIVE dark-side branches keep the strip (native-site, spa-native, "
+# v1.4.37-beta59 re-point (2026-12-21): the count grew 5->7 (the cached-light branch's settle-strip + the theme-watch probe — the light-settle+watch halves; the LAW unchanged: every dark-resolved branch pulls Bolt's own paint only)
+need(BA.count("MediaHook.darkStripJs()") == 7,
+     "the SEVEN dark-side branches keep the strip (native-site, spa-native, "
      "cache-native, late-flip + the native-apply hold)")
 need(BA.count("MediaHook.darkClearJs()") >= 6,
      "the full clear keeps its doors (the OFF legs + the race guards)")
@@ -194,9 +195,9 @@ need("function inlineBg(el){try{var s=null;" in MH
      "the beta44 inline-counter vision survives (the dhakatribune thumbs)")
 need("window.__boltMM" not in seg(MH, "public static String darkStripJs()", 4200),
      "the strip still never touches the stub (beta43's strip-not-clear)")
-need("versionCode 205" in GRADLE
-     and 'versionName "1.4.37-beta58"' in GRADLE,
-     "the version pins (205 / 1.4.37-beta58-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48)")
+need("versionCode 206" in GRADLE
+     and 'versionName "1.4.37-beta59"' in GRADLE,
+     "the version pins (206 / 1.4.37-beta59-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48)")
 need("1.4.37-beta47|" in STRINGS
      and STRINGS.find("1.4.37-beta47|") < STRINGS.find("1.4.37-beta46|"),
      "the About changelog carries the beta47 entry at [0]")

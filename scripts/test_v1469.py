@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1469.py — the v1.4.37-beta49 gate (THE BRAND-LOGO RASTER-DATA
-ROUND; versionCode 205 / versionName "1.4.37-beta58"). ONE COHERENT BUG:
+ROUND; versionCode 206 / versionName "1.4.37-beta59"). ONE COHERENT BUG:
 colorful raster data:URI favicons rode the root inversion on google
 search results — the YouTube circle PINK not red, the FB white-f
 BLACK-on-blue not white-on-blue, the IG gradient off. ROOT: monoOf's IMG
@@ -125,8 +125,9 @@ need("if(pm!==null)return pm;" in MH,
 need("||s.indexOf('flag')>=0" in MH and "cnt.flg" in MH
      and "cnt.unk" in MH,
      "the flags-preserve census survives (beta47)")
-need(BA.count("MediaHook.darkStripJs()") == 5,
-     "the FIVE dark-side branches keep the strip (beta48 count)")
+# v1.4.37-beta59 re-point (2026-12-21): the count grew 5->7 (the cached-light branch's settle-strip + the theme-watch probe — the light-settle+watch halves; the LAW unchanged: every dark-resolved branch pulls Bolt's own paint only)
+need(BA.count("MediaHook.darkStripJs()") == 7,
+     "the SEVEN dark-side branches keep the strip (beta48 count)")
 need(BA.count("MediaHook.darkClearJs()") >= 6,
      "the full clear keeps its doors (beta48 law)")
 need('getSharedPreferences("bolt_dark_verdicts"' in BA
@@ -138,10 +139,11 @@ need("dkCached == null || !dkCached" in BA
 need("document.elementFromPoint(" in MH
      and "window.__boltDkVp='d'+dw+'l'+lw+'x'+xw+'g'+gd;" in MH,
      "the rendered-viewport probe survives verbatim (beta48)")
-need("video:fullscreen{filter:contrast(0.9524)" in MH
-     and "::backdrop{filter:contrast(0.9524)" in MH,
+need("video:fullscreen{filter:contrast(1.1111)" in MH
+     and "::backdrop{filter:contrast(1.1111)" in MH,
      "the fullscreen true-color family survives (beta48)")
-need("html{filter:invert(1) hue-rotate(180deg) contrast(1.05)!important;}"
+# v1.4.37-beta59 re-point (2026-12-21): the grey-depth round — F compresses (k=0.9; white->#0D, the #F5->#16/#E8->#21 ladder)
+need("html{filter:invert(1) hue-rotate(180deg) contrast(0.9)!important;}"
      in MH,
      "F ITSELF unchanged (the root sheet the split rides)")
 need(MH.count("try{delete window.__boltDkPre;}catch(e){}") >= 2,
@@ -150,9 +152,9 @@ need("darkIsNowJs" in rd("scripts/check_dark_js.py")
      and "darkSmartJs" in rd("scripts/check_dark_js.py"),
      "the standing syntax gate checks the edited walk (a dead probe "
      "never ships twice — the beta48 law)")
-need("versionCode 205" in GRADLE
-     and 'versionName "1.4.37-beta58"' in GRADLE,
-     "the version pins (205 / 1.4.37-beta58-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50)")
+need("versionCode 206" in GRADLE
+     and 'versionName "1.4.37-beta59"' in GRADLE,
+     "the version pins (206 / 1.4.37-beta59-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50)")
 need("1.4.37-beta49|" in STRINGS
      and STRINGS.find("1.4.37-beta49|") < STRINGS.find("1.4.37-beta48|"),
      "the About changelog carries the beta49 entry at [0]")

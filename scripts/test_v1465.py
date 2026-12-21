@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1465.py — the v1.4.37-beta45 gate (THE THEME-STATE ROUND;
-versionCode 205 / versionName "1.4.37-beta58").
+versionCode 206 / versionName "1.4.37-beta59").
 ONE COHERENT BUG: theme-state correctness, three precise fixes (none may
 regress beta43/44 — renderer tracks the site; dhakatribune thumbs stay
 correct).
@@ -166,8 +166,9 @@ for door in ("site-toggle", "sweep", "docstart", "commit"):
     need('assertWebScheme(t.web, t.url, "%s")' % door in BA
          or 'assertWebScheme(view, url, "%s")' % door in BA,
          "the four assert doors keep the %s leg" % door)
-need(BA.count("MediaHook.darkStripJs()") == 5,
-     "the FIVE dark-side branches keep the strip (native-site, spa-native, "
+# v1.4.37-beta59 re-point (2026-12-21): the count grew 5->7 (the cached-light branch's settle-strip + the theme-watch probe — the light-settle+watch halves; the LAW unchanged: every dark-resolved branch pulls Bolt's own paint only)
+need(BA.count("MediaHook.darkStripJs()") == 7,
+     "the SEVEN dark-side branches keep the strip (native-site, spa-native, "
      "cache-native, late-flip + the beta45 native-apply hold)")
 need(BA.count("MediaHook.darkClearJs()") >= 5,
      "the full clear stays on the light-resolved legs")
@@ -205,8 +206,8 @@ need("window.__boltMM" not in seg(MH, "public static String darkStripJs()", 4200
     "restore NEVER rides the dark-side hold)")
 
 print("E. THE VERSION PINS")
-need("versionCode 205" in GRADLE, "versionCode 205")
-need('versionName "1.4.37-beta58"' in GRADLE, 'versionName "1.4.37-beta58"')
+need("versionCode 206" in GRADLE, "versionCode 206")
+need('versionName "1.4.37-beta59"' in GRADLE, 'versionName "1.4.37-beta59"')
 need("<item>1.4.37-beta45|" in STRINGS
      and STRINGS.index("1.4.37-beta45|") < STRINGS.index("1.4.37-beta44|"),
      "the About changelog carries the beta45 entry at [0]")

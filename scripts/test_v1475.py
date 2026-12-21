@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1475.py — the v1.4.37-beta55 gate (THE TRUE-COLOR ARM — the
-lossless-render round; versionCode 205 / versionName "1.4.37-beta58").
+lossless-render round; versionCode 206 / versionName "1.4.37-beta59").
 ONE COHERENT BUG (the brain's beta55 brief, MAINTAINER 6caa422): a
 preserved colourful element renders through F(F^-1(x)) — the media
 counter under the root filter — and the round trip is LOSSY for
@@ -78,7 +78,7 @@ for lit, what in [
     ('.__boltTC svg,.__boltTC img{display:block!important;}', "the clone media is display:block (no inline baseline gap)"),
     ('.__boltTCH{opacity:0!important;}', "the original under the clone is opacity:0 (hit-testable — not visibility:hidden)"),
     ('html.__boltTCMute .__boltTC{visibility:hidden!important;}', "the mute rule (a site dialog[open] hides every clone)"),
-    ('html{filter:invert(1) hue-rotate(180deg) contrast(1.05)!important;}', "F ITSELF unchanged (the root sheet the arm escapes)"),
+    ('html{filter:invert(1) hue-rotate(180deg) contrast(0.9)!important;}', "F ITSELF unchanged (the root sheet the arm escapes)"),
 ]:
     need(lit in sheet, what)
 need(sheet.count("html{filter:") == 1, "one root filter rule only")
@@ -146,9 +146,9 @@ need("\"darkTcSampleJs\"" in CHK,
      "the syntax gate covers darkTcSampleJs (the beta48 widening law: every evaluateJavascript method is node-checked)")
 
 print("D. THE VERSION PINS + THE LADDER")
-need("versionCode 205" in GRADLE
-     and 'versionName "1.4.37-beta58"' in GRADLE,
-     "the version pins (205 / 1.4.37-beta58-beta58-beta57-beta56)")
+need("versionCode 206" in GRADLE
+     and 'versionName "1.4.37-beta59"' in GRADLE,
+     "the version pins (206 / 1.4.37-beta59-beta59-beta58-beta57-beta56)")
 need("1.4.37-beta55|" in STRINGS
      and STRINGS.find("1.4.37-beta55|") < STRINGS.find("1.4.37-beta54|"),
      "the About changelog carries the beta55 entry at [0]")
@@ -163,7 +163,7 @@ need(os.path.exists(fid), "the render-fidelity probe rides the repo")
 if os.path.exists(fid):
     r = subprocess.run([sys.executable, fid], capture_output=True, text=True, cwd=ROOT)
     print("      " + (r.stdout or "").strip().replace("\n", "\n      ")[:900])
-    need(r.returncode == 0, "the render-fidelity probe is GREEN (the F(F^-1) loss table: #C04338/#E5B671/#B84032/#028AEE; mono + white exact)")
+    need(r.returncode == 0, "the render-fidelity probe is GREEN (the F(F^-1) loss table under the beta59 k (the fidelity probe's dated re-point))")
 probe = os.path.join(ROOT, "scripts", "dark_tc_probe_beta55.py")
 need(os.path.exists(probe), "the true-color probe rides the repo")
 if os.path.exists(probe):

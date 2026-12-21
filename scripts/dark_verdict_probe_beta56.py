@@ -208,9 +208,10 @@ if cached_i > 0:
                              BA_TEXT, re.S)
     need(not beta55_shape,
          'the blind strip (beta55 shape: darkStripJs before any re-probe) is GONE')
-need(BA_TEXT.count('"dark settle-force "') == 2
+# v1.4.37-beta59 re-point (2026-12-21): the count grew 2->4 (the light branch's settle adds the second force leg — the Diag + logDarkVp pair per leg; the LAW unchanged)
+need(BA_TEXT.count('"dark settle-force "') == 4
      and BA_TEXT.count('logDarkVp(rw, "dark settle-force " + rhost)') == 1,
-     'exactly one settle-force leg: the Diag breadcrumb + its logDarkVp vp tail')
+     'the settle-force legs (the native-dark settle + the beta59 light settle): each the Diag breadcrumb + its logDarkVp tail')
 need("vp g" not in MH_TEXT and "'g'+gd" in MH_TEXT
      and "var gd='tr';" in MH_TEXT,
      "the grounds segment rides the vp diag (g=dk|lt|tr)")

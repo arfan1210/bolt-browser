@@ -15,7 +15,7 @@ the v1426 mock-DOM pattern):
      decision lines' vp= read-back.
   B. THE FS CSS (darkFallbackCss) — the fullscreen family: video:fullscreen
      and :fullscreen and ::backdrop each carry the EXACT counter
-     (contrast(0.9524) hue-rotate(-180deg) invert(1) !important) and the
+     (contrast(1.1111) hue-rotate(-180deg) invert(1) !important) and the
      media INSIDE :fullscreen goes filter:none (the fullscreen element
      already carries its own counter — a nested media's own would stack
      to the odd count). RED on beta47: none of the family exists.
@@ -238,11 +238,11 @@ if (mode === 'fs') {
     else console.log('  ok: ' + name);
   };
   t2('video:fullscreen carries the EXACT counter',
-    /video:fullscreen\{filter:contrast\(0\.9524\) hue-rotate\(-180deg\) invert\(1\)!important;\}/.test(CSS));
+    /video:fullscreen\{filter:contrast\(1\.1111\) hue-rotate\(-180deg\) invert\(1\)!important;\}/.test(CSS));
   t2(':fullscreen carries the EXACT counter (any fullscreen element)',
-    /:fullscreen\{filter:contrast\(0\.9524\) hue-rotate\(-180deg\) invert\(1\)!important;\}/.test(CSS));
+    /:fullscreen\{filter:contrast\(1\.1111\) hue-rotate\(-180deg\) invert\(1\)!important;\}/.test(CSS));
   t2('::backdrop carries the EXACT counter',
-    /::backdrop\{filter:contrast\(0\.9524\) hue-rotate\(-180deg\) invert\(1\)!important;\}/.test(CSS));
+    /::backdrop\{filter:contrast\(1\.1111\) hue-rotate\(-180deg\) invert\(1\)!important;\}/.test(CSS));
   t2('media inside :Fullscreen goes filter:none (no odd-count stack)',
     /:fullscreen video[^{]*\{filter:none!important;\}/.test(CSS));
 

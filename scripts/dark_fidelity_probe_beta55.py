@@ -3,11 +3,24 @@
 # (the brain's beta55 brief, instrument clause 5: 'a render-fidelity probe
 # (the F(F^-1) round-trip math)'. PURE MATH — no DOM, runs anywhere.)
 #
+# v1.4.37-beta59 re-point (2026-12-21, the grey-depth round): the brain's
+# beta59 brief moved k 1.05 -> 0.9 (white -> #0D dark-GREY, the elevation
+# ladder) and the counter to the exact inverse 1/k = 1.1111. The constants
+# + the table + the mono/white pins below ride the NEW pair; the expected
+# values are MODEL-computed under k=0.9 (the lab measured the old-k table
+# on a real Chromium — the model matched the lab to 1 LSB then; the LSB
+# coin class stands, the device eye decides). THE NEW NAMED TRADE: the
+# k<1 counter EXPANDS (contrast 1.1111 > 1), so the element-raster clamp
+# now also clips the EXTREMES — white round-trips #FFFFFF -> #F2F2F2 (was
+# exact under k=1.05) and pure black -> #0D0D0D-class; the saturated-color
+# loss class (the beta55 root) persists unchanged. The top-layer TC
+# clones remain the lossless path.
+#
 # THE ENGINE'S EXACT CHAIN (verified live against MediaHook.darkFallbackCss,
-# beta54 tree):
-#   root  F    = invert(1) hue-rotate(180deg) contrast(1.05)
+# re-verified on the beta59 tree):
+#   root  F    = invert(1) hue-rotate(180deg) contrast(0.9)
 #                (applied in list order: invert, then hue, then contrast)
-#   media F^-1 = contrast(0.9524) hue-rotate(-180deg) invert(1)
+#   media F^-1 = contrast(1.1111) hue-rotate(-180deg) invert(1)
 #                (contrast, then hue(-180), then invert)
 # A preserved colorful element renders through F(F^-1(x)): the element
 # raster is the 8-bit CLAMPED output of F^-1, and the root filter F
@@ -78,18 +91,18 @@ def hue_rotate(deg, c):
             m[2][0] * r + m[2][1] * g + m[2][2] * b)
 
 def F_inv_list(c):
-    # contrast(0.9524) -> hue-rotate(-180) -> invert — then the ELEMENT
+    # contrast(1.1111) -> hue-rotate(-180) -> invert — then the ELEMENT
     # RASTER boundary (round+clamp to 8-bit)
-    y = contrast(0.9524, c)
+    y = contrast(1.1111, c)
     y = hue_rotate(-180, y)
     y = invert(y)
     return tuple(clamp8(v) for v in y)
 
 def F_list(y):
-    # invert -> hue-rotate(180) -> contrast(1.05) -> the screen raster
+    # invert -> hue-rotate(180) -> contrast(0.9) -> the screen raster
     z = invert(y)
     z = hue_rotate(180, z)
-    z = contrast(1.05, z)
+    z = contrast(0.9, z)
     return tuple(clamp8(v) for v in z)
 
 def round_trip(hexcolor):
@@ -112,14 +125,16 @@ def f_inv_only(hexcolor):
     return '#%02X%02X%02X' % tuple(F_inv_list(c))
 
 TABLE = {
-    '#D93025': '#C04338',  # YouTube red — the lab measured EXACTLY this
-    '#F5C518': '#E5B671',  # IMDb yellow (lab; the brain's #E5B670 is the
-                            # same value under floor-rounding — the LSB coin)
-    '#FA0F00': '#B84032',  # Adobe (lab; brain #B74031 — LSB coin)
-    '#0087FF': '#028AEE',  # Truecaller (lab; brain #0289EE — LSB coin)
-    '#1877F2': '#1B7AE1',  # FB
-    '#202124': '#212124',  # mono ink — negligible (brain: #202024)
-    '#FFFFFF': '#FFFFFF',  # white — exact
+    # v1.4.37-beta59 re-point (2026-12-21): model-computed under k=0.9 /
+    # 1.1111 (the values above were lab-measured under the old k — the
+    # residue class stands, the LSB coin stands, the eye decides).
+    '#D93025': '#B44B3F',  # YouTube red (old-k lab: #C04338)
+    '#F5C518': '#E4B382',  # IMDb yellow (old-k lab: #E5B671)
+    '#FA0F00': '#AC4839',  # Adobe (old-k lab: #B84032)
+    '#0087FF': '#058CDE',  # Truecaller (old-k lab: #028AEE)
+    '#1877F2': '#1E7DD0',  # FB (old-k lab: #1B7AE1)
+    '#202124': '#202125',  # mono ink — negligible (old-k: #212124)
+    '#FFFFFF': '#F2F2F2',  # white — the k<1 clamp trade (old-k: exact)
 }
 
 if __name__ == '__main__':
@@ -146,7 +161,7 @@ if __name__ == '__main__':
           'hex under the full production sheet — the beta55 TC arm)')
     mono = round_trip('#202124')
     white = round_trip('#FFFFFF')
-    if mono != '#212124' or white != '#FFFFFF':
+    if mono != '#202125' or white != '#F2F2F2':
         fails += 1
     verdict = ('GREEN (the round-trip loss model holds; the brain'
                ' computed table confirmed)') if fails == 0 \

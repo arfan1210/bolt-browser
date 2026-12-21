@@ -358,9 +358,10 @@ if cached_i > 0:
          and 'darkVerdictDiskPut(rck, false);' in fseg
          and 'darkInvertNow(rw, rhost);' in fseg,
          'the settle-force leg heals the verdict light in BOTH stores + force-applies')
-    need(BA_TEXT.count('"dark settle-force "') == 2
+    # v1.4.37-beta59 re-point (2026-12-21): the count grew 2->4 (the light branch's settle adds the second force leg — the Diag + logDarkVp pair per leg; the LAW unchanged)
+    need(BA_TEXT.count('"dark settle-force "') == 4
          and BA_TEXT.count('logDarkVp(rw, "dark settle-force " + rhost)') == 1,
-         "exactly one settle-force leg: the Diag breadcrumb + its logDarkVp vp tail")
+         "the settle-force legs (the native-dark settle + the beta59 light settle): each the Diag breadcrumb + its logDarkVp tail")
     need(heal_i > strip_i,
          'the 2.5 s cache-heal stays as the BACKSTOP on the paint-dark leg (the late-settling corpse)')
     # the beta56 immediate cache-override is RETIRED
