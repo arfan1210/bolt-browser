@@ -41,6 +41,20 @@ public class FilterListsActivity extends BaseListActivity {
         emptyTitleRes = R.string.empty_filters_title;
         emptySubRes = R.string.empty_filters_sub;
         List<Row> rows = new ArrayList<>();
+        // v1.4.37-beta62 — THE PERFORMANCE PROFILE (the weight round's
+        // owner-owned switch, the brain's own law: the privacy-vs-speed
+        // tradeoff is the OWNER's explicit call, NEVER a silent default
+        // cut). DEFAULT OFF — every row below stays exactly as shipped for
+        // a user who never touches it. ON: skips the HaGeZi giant (5.3 MB
+        // of the ~11 MB resident engine — the single biggest parse + memory
+        // lever) and trims the generic cosmetic sheet budget 96 KB -> 32 KB
+        // (the antiafk stealth leg still first — the parse-order law). The
+        // rows stay individually switchable either way; the profile state
+        // rides the filters-state/weight lines (profile=1) so the next
+        // field log names the trade it ran under. The switch routes through
+        // the SAME debounced coalesce gate as every list toggle (ONE
+        // re-parse after the trip).
+        rows.add(profileRow());
         rows.add(builtIn("easylist", "EasyList", "Ads — easylist.to"));
         rows.add(builtIn("easyprivacy", "EasyPrivacy", "Trackers — easylist.to"));
         // v1.4.37-beta24 (P1) — THE STRONG-DEFAULTS LAW: all seven ride
@@ -103,6 +117,28 @@ public class FilterListsActivity extends BaseListActivity {
         setRows(rows);
     }
 
+    /** v1.4.37-beta62 — THE PERFORMANCE PROFILE ROW (the owner's switch —
+     *  see build(); the sub line states its own trade so the cut is named
+     *  AT the switch, never silent). */
+    private Row profileRow() {
+        Row r = new Row();
+        r.icon = R.drawable.ic_reload;
+        r.title = "Performance profile";
+        r.sub = "Skips HaGeZi PRO (5.3MB) + trims the generic cosmetic sheet (96→32KB) — Via-class speed. Lists stay individually switchable; turn off anytime.";
+        r.switchRow = true;
+        r.checked = prefs.b("filterPerfProfile", false);
+        r.switchChange = (b, on) -> {
+            prefs.set("filterPerfProfile", on);
+            Fx.toast(this, on ? "Performance profile ON — skips HaGeZi PRO + trims the cosmetic sheet"
+                    : "Performance profile OFF — full protection set");
+            // the same debounced coalesce as every list toggle (beta37 P8):
+            // the fresh engine state parses ONCE after the trip settles.
+            FilterEngine.requestReload(this, "profile");
+            refresh();
+        };
+        return r;
+    }
+
     private Row builtIn(final String key, String name, String sub) {
         Row r = new Row();
         r.icon = R.drawable.ic_filter;
@@ -135,7 +171,13 @@ public class FilterListsActivity extends BaseListActivity {
                     ? "off — downloads on enable" : "disabled";
         }
         r.title = name;
-        r.sub = sub + " — " + state + upd;
+        // v1.4.37-beta62 — THE WEIGHT ROW (the owner's decision data: the
+        //  last parse's measured rules + bytes for THIS list, straight from
+        //  the engine's weight table — the row names its own cost exactly
+        //  where the switch lives; empty until the first load of the
+        //  process completes, absent for a list disabled since boot).
+        String wt = FilterEngine.listWeightText(key);
+        r.sub = sub + " — " + state + (wt.isEmpty() ? "" : " · " + wt) + upd;
         r.switchRow = true;
         r.checked = prefs.listEnabled(key);
         r.switchChange = (b, on) -> {

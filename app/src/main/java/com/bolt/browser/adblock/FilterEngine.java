@@ -206,6 +206,245 @@ public class FilterEngine {
     // change; a scratch engine's pairs ride home through the merge.
     private final List<Object[]> acKeywords = new ArrayList<>();
 
+    // ===============================================================
+    // v1.4.37-beta62 — THE WEIGHT ROUND's engine legs: the per-list
+    // weight table, the performance profile, the two-wave warm's idle
+    // gate, and the ready line's pss. THE HONEST FRAME: Via is faster
+    // largely because it carries no 666K-rule engine — the path to
+    // Via-class speed is making the engine LEAN and LAZY without
+    // silently cutting protection; every cut below is either a pure
+    // compression (the same rules, fewer bytes) or the OWNER's explicit
+    // switch (the profile, OFF by default).
+    // ===============================================================
+
+    /** v1.4.37-beta62 — THE PER-LIST WEIGHT TABLE (the owner's decision
+     *  data: which heavy lists earn their keep). Keyed by source name,
+     *  value = {landed network rules, list bytes, parse ms}; filled by
+     *  parse() (the scratch engines parse one list each, so a key is
+     *  written exactly once per load); cleared at the top of every load
+     *  (under the monitor, before any parse can write). */
+    private static final java.util.Map<String, long[]> LIST_WEIGHTS =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** the list keys in loadInner's parse order, the diag abbreviation,
+     *  the source name — one row per built-in for the weight line + the
+     *  Filter Lists screen. */
+    private static final String[][] WEIGHT_SOURCES = {
+            {"antiafk", "ak", "Anti-adblock killer"},
+            {"easylist", "el", "EasyList"},
+            {"easyprivacy", "ep", "EasyPrivacy"},
+            {"peterlowe", "pl", "Peter Lowe"},
+            {"agmobile", "am", "AdGuard Mobile ads"},
+            {"agurltrack", "au", "AdGuard URL tracking"},
+            {"hzpro", "hz", "HaGeZi Multi PRO"},
+            {"agcookie", "ac", "AdGuard Cookie notices"},
+    };
+
+    /** v1.4.37-beta62 — THE PERFORMANCE PROFILE (the owner's explicit
+     *  call, NEVER a silent cut): filterPerfProfile, default false =
+     *  zero behavior change. When ON (a) the 5.3 MB HaGeZi giant is
+     *  skipped in every load and (b) the generic cosmetic sheet budget
+     *  drops 96 KB -> 32 KB (the beta31 budget law's own head order
+     *  keeps the antiafk stealth leg inside any budget). The profile
+     *  state rides the filters-state + weight lines so the next field
+     *  log names the trade it ran under. */
+    private static volatile boolean sPerfProfile = false;
+
+    /** the profile pref read (never throws; false on any failure). */
+    public static boolean perfProfile(Context c) {
+        try { return Prefs.get(c).b("filterPerfProfile", false); }
+        catch (Throwable t) { return false; }
+    }
+
+    /** the weight table's running total (bytes) — the session summary's
+     *  fMB reads it; set at every load's weight-line emission. */
+    private static volatile long sWeightBytes = 0;
+
+    /** v1.4.37-beta62 — THE LIGHT-WAVE SIZE SPLIT: a built-in whose list
+     *  text exceeds this rides WAVE 2 (the idle-gated full parse) — the
+     *  light wave carries the small lists (peterlowe's bundled hosts
+     *  block, antiafk, agurltrack, the small AdGuard legs) and the
+     *  engine goes ready ~seconds into the process; the giants (easylist
+     *  2.1 MB / easyprivacy 1.5 MB / hzpro 5.3 MB) never block the
+     *  first navigation. */
+    private static final long LIGHT_WAVE_MAX = 400_000L;
+
+    /** record one list's parse weight (never throws; one write per key). */
+    private static void recordWeight(String src, long rules, long bytes, long ms) {
+        try {
+            if (src != null) LIST_WEIGHTS.put(src, new long[]{rules, bytes, ms});
+        } catch (Throwable ignored) {}
+    }
+
+    /** the owner-facing weight text for a list key ("" when the table
+     *  does not know it — a list disabled since boot parses nothing). */
+    public static String listWeightText(String key) {
+        try {
+            for (String[] ws : WEIGHT_SOURCES) {
+                if (ws[0].equals(key)) {
+                    long[] v = LIST_WEIGHTS.get(ws[2]);
+                    if (v == null) return "";
+                    String rules = v[0] >= 1000 ? (v[0] / 1000) + "K" : String.valueOf(v[0]);
+                    String bytes = v[1] >= 1_048_576
+                            ? ((v[1] * 10 / 1_048_576) / 10) + "MB"
+                            : (v[1] / 1024) + "KB";
+                    return "rules=" + rules + " " + bytes;
+                }
+            }
+            return "";
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
+    /** the pss text for the ready line ("" when the platform refuses). */
+    private static String pssMb() {
+        try {
+            android.os.Debug.MemoryInfo mi = new android.os.Debug.MemoryInfo();
+            android.os.Debug.getMemoryInfo(mi);
+            long kb = mi.getTotalPss();
+            if (kb <= 0) return "";
+            long dm = kb * 10L / 1024L;   // MB, one decimal
+            return " pss=" + (dm / 10L) + "." + (dm % 10L) + "MB";
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
+    /** the weight line's MB with one decimal ("" for 0). */
+    private static String mb1(long bytes) {
+        if (bytes <= 0) return "0";
+        long dm = bytes * 10L / 1_048_576L;
+        return (dm / 10L) + "." + (dm % 10L);
+    }
+
+    /** v1.4.37-beta62 — THE WEIGHT LINE (one line per load, privacy-safe
+     *  counts): per-list rules/KB + the totals + the profile word — the
+     *  owner's keep-or-cut decision data (the hzpro giant named with its
+     *  own numbers). Also records the running total for the summary. */
+    private String weightLine() {
+        try {
+            StringBuilder w = new StringBuilder("filters weight");
+            long totR = 0, totB = 0;
+            for (String[] ws : WEIGHT_SOURCES) {
+                long[] v = LIST_WEIGHTS.get(ws[2]);
+                if (v == null) continue;
+                w.append(' ').append(ws[1]).append('=').append(v[0])
+                        .append('/').append(v[1] / 1024).append("KB");
+                totR += v[0];
+                totB += v[1];
+            }
+            long[] cu = LIST_WEIGHTS.get("Custom");
+            if (cu != null) {
+                w.append(" cs=").append(cu[0]).append('/').append(cu[1] / 1024).append("KB");
+                totR += cu[0];
+                totB += cu[1];
+            }
+            long[] sx = LIST_WEIGHTS.get("Bolt site fixes");
+            if (sx != null) {
+                w.append(" sx=").append(sx[0]).append('/').append(sx[1] / 1024).append("KB");
+                totR += sx[0];
+                totB += sx[1];
+            }
+            w.append(" total=").append(totR).append('/').append(mb1(totB)).append("MB");
+            if (sPerfProfile) w.append(" profile=1");
+            sWeightBytes = totB;
+            return w.toString();
+        } catch (Throwable t) {
+            return "filters weight?";
+        }
+    }
+
+    /** v1.4.37-beta62 — the resident filter weight for the session
+     *  summary's fMB (the whole-table byte total, 0 before the first
+     *  load of the process). */
+    public static long weightBytes() {
+        return sWeightBytes;
+    }
+
+    // v1.4.37-beta62 — THE IDLE GATE (wave 2's scheduler). FROZEN-LAW
+    // NOTE: this gate schedules the FILTER PARSE THREAD only — it never
+    // touches a tab, a WebView, or the sleep decision table (TabManager's
+    // recent-4/idle-10m/level-15 laws are byte-untouched; the waive belt
+    // is a renderer PRIORITY policy, this is a parse-thread alarm clock).
+    // Wave 2 fires when the user has been idle WAVE2_IDLE_MS (no touch —
+    // BrowserActivity.dispatchTouchEvent stamps noteUserActivity) OR the
+    // WAVE2_CAP_MS hard cap lands (full protection ALWAYS arrives, even
+    // for a user who browses non-stop); the parse thread runs at
+    // THREAD_PRIORITY_BACKGROUND so the renderer keeps the CPU.
+    private static final android.os.Handler heavyH = new android.os.Handler(
+            android.os.Looper.getMainLooper());
+    private static volatile boolean heavyWarmPending = false;
+    private static volatile Context heavyWarmCtx = null;
+    private static volatile long lastUserActivityMs = 0L;
+    private static volatile long heavyWarmScheduledAt = 0L;
+    private static final long WAVE2_IDLE_MS = 10_000L;
+    private static final long WAVE2_CAP_MS = 45_000L;
+
+    /** the user-activity stamp (one volatile write per touch; Browser-
+     *  Activity.dispatchTouchEvent) — the idle gate reads it. */
+    public static void noteUserActivity() {
+        try {
+            lastUserActivityMs = android.os.SystemClock.uptimeMillis();
+        } catch (Throwable ignored) {}
+    }
+
+    private static final Runnable heavyWarmTick = new Runnable() {
+        @Override public void run() {
+            try {
+                if (!heavyWarmPending) return;
+                long now = android.os.SystemClock.uptimeMillis();
+                boolean idle = now - lastUserActivityMs >= WAVE2_IDLE_MS;
+                boolean capped = now - heavyWarmScheduledAt >= WAVE2_CAP_MS;
+                if (!idle && !capped) {
+                    heavyH.postDelayed(heavyWarmTick, 5_000L);
+                    return;
+                }
+                synchronized (FilterEngine.class) {
+                    if (!heavyWarmPending) return;
+                    heavyWarmPending = false;
+                }
+                final Context c = heavyWarmCtx;
+                heavyWarmCtx = null;
+                if (c == null) return;
+                try {
+                    Diag.log(c, "filters heavy warm fire idle=" + (idle ? 1 : 0)
+                            + " cap=" + (capped ? 1 : 0));
+                } catch (Throwable ignored) {}
+                final Runnable fullWarm = () -> {
+                    try {
+                        android.os.Process.setThreadPriority(
+                                android.os.Process.THREAD_PRIORITY_BACKGROUND);
+                    } catch (Throwable ignored) {}
+                    try { get().load(c); } catch (Throwable ignored) {}
+                };
+                new Thread(fullWarm, "filters-heavy").start();
+            } catch (Throwable ignored) {}
+        }
+    };
+
+    /** schedule wave 2 (the idle-gated full parse) — called at the tail
+     *  of every LIGHT load; idempotent (a pending schedule is never
+     *  doubled, a full load clears the pending bit). */
+    private static void scheduleHeavyWarm(Context c) {
+        try {
+            final Context app = c.getApplicationContext();
+            synchronized (FilterEngine.class) {
+                if (heavyWarmPending) return;
+                heavyWarmPending = true;
+                heavyWarmCtx = app;
+                heavyWarmScheduledAt = android.os.SystemClock.uptimeMillis();
+                lastUserActivityMs = heavyWarmScheduledAt;   // idle counts FROM the schedule
+            }
+            heavyH.removeCallbacks(heavyWarmTick);
+            heavyH.postDelayed(heavyWarmTick, WAVE2_IDLE_MS);
+            try {
+                Diag.log(app, "filters heavy warm scheduled idle=" + WAVE2_IDLE_MS
+                        + "ms cap=" + WAVE2_CAP_MS + "ms");
+            } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {}
+    }
+
     // v1.4.31 — THE LIST GENERATION: bumped at the end of every load() —
     // the cosmetic CSS cache keys on it, so a reloaded list invalidates
     // every cached payload without touching the cache itself.
@@ -304,6 +543,10 @@ public class FilterEngine {
             for (String k : ks) {
                 sb.append(' ').append(k).append('=').append(p.listEnabled(k) ? 1 : 0);
             }
+            // v1.4.37-beta62 — the performance profile's state word (absent
+            // = the default OFF — the line never lies about the trade it
+            // ran under).
+            if (sPerfProfile) sb.append(" profile=1");
             return sb.toString();
         } catch (Throwable t) {
             return "state=?";
@@ -367,12 +610,44 @@ public class FilterEngine {
      *  v1.4.37-beta28 (P1) — called from BoltApp.onCreate too (the
      *  process-start warm): the parse thread starts the moment the app
      *  object exists, seconds before the first navigation exists to race
-     *  it. */
+     *  it.
+     *  v1.4.37-beta62 — THE TWO-WAVE WARM (the weight round's progressive
+     *  law): the FIRST warm of a process runs the LIGHT wave (the small
+     *  lists + custom + site fixes parse + publish — the engine is READY
+     * in ~1-2 s and the tunnel blocks the classic hosts seconds into the
+     *  process; the old single load spent ~10 s on the 666K-rule monolith
+     * before ready ever flipped) and schedules the HEAVY wave (the full
+     * parse: every list, the containers byte-identical to the monolithic
+     * build) on the IDLE GATE (fires when the user has been quiet 10 s,
+     * hard cap 45 s, the parse thread at background priority). Repeat
+     *  warm calls (BrowserActivity.onCreate fires after BoltApp's) are
+     *  STAGED-AWARE: while wave 2 is still pending they are a no-op (the
+     *  heavy warm is already coming — the old second-warm full parse on
+     *  the critical path was exactly the contention this round kills);
+     *  after any full load completes they take the old fp-guarded path
+     *  (unchanged-skip dedupes the no-op parse). */
     public static void warmAsync(Context c) {
         final Context app = c.getApplicationContext();
         try { fetchMissingAsync(app); } catch (Throwable ignored) {}
-        new Thread(() -> get().load(app), "filters").start();
+        boolean stage = false;
+        synchronized (FilterEngine.class) {
+            FilterEngine eng = get();   // the singleton + its fingerprint (reentrant lock)
+            if (!lightWarmStarted && !heavyWarmPending && eng.lastParsedFp.isEmpty()) {
+                lightWarmStarted = true;
+                stage = true;
+            } else if (heavyWarmPending) {
+                return;   // wave 2 is already scheduled — the full parse is coming
+            }
+        }
+        if (stage) {
+            new Thread(() -> get().loadLight(app), "filters").start();
+        } else {
+            new Thread(() -> get().load(app), "filters").start();
+        }
     }
+
+    /** the once-per-process light-wave latch (see warmAsync). */
+    private static volatile boolean lightWarmStarted = false;
 
     /** v1.4.37-beta28 (P1) — THE AUTO-UPDATE (the list-drift law; the
      *  window itself is the beta32 P8 law below).
@@ -688,7 +963,16 @@ public class FilterEngine {
         }
     }
 
-    public synchronized void load(Context c) {
+    public synchronized void load(Context c) { load(c, false); }
+
+    /** v1.4.37-beta62 — WAVE 1 (the light stage): the same load() law —
+     *  the side build, the crash floor, the publish order, the warm-arm
+     *  fire — over the LIGHT job set only, and NEVER recording the
+     *  unchanged-skip fingerprint (the full parse must always remain
+     *  the next step); schedules wave 2 at the tail. */
+    public synchronized void loadLight(Context c) { load(c, true); }
+
+    private synchronized void load(Context c, boolean lightStage) {
         // v1.4.37-beta20 (P1) — THE CRASH-PROOF RELOAD LAW (the field
         // corpse: "with all the filters on, it only blocks 12%" while the
         // engine, loaded with the same lists on a JVM, blocks 99% of the
@@ -710,6 +994,22 @@ public class FilterEngine {
         // v1.4.20 law: ac.build() -> ac swap -> the field re-pointing ->
         // counters -> ready=true (the volatile write is the release that
         // publishes the new containers to the lock-free match path).
+        // v1.4.37-beta62 — THE TWO-WAVE WARM's bookkeeping: the weight
+        // table resets for THIS load's parse (under the monitor, before
+        // any worker can write); a FULL load clears the pending heavy warm
+        // (it supersedes wave 2 — its own parse IS the full build); the
+        // performance profile re-reads its pref at every load (a profile
+        // toggle routes through requestReload, which lands here).
+        try { LIST_WEIGHTS.clear(); } catch (Throwable ignored) {}
+        sPerfProfile = perfProfile(c);
+        if (!lightStage) {
+            synchronized (FilterEngine.class) {
+                if (heavyWarmPending) {
+                    heavyWarmPending = false;
+                    heavyWarmCtx = null;
+                }
+            }
+        }
         long t0 = System.currentTimeMillis();
         boolean hadRules = ruleCount > 0;
         // v1.4.37-beta37 (P8) — THE UNCHANGED-SKIP: a reload whose list
@@ -726,10 +1026,13 @@ public class FilterEngine {
             } catch (Throwable ignored) {}
             return;
         }
+        // v1.4.37-beta62 — the LIGHT stage never serves as the fp record:
+        // its fingerprint would let a later full load skip (the engine
+        // would keep serving the light subset). Only a full parse records.
         Build done = null;
         boolean fullParse = false;
         try {
-            loadInner(c);
+            loadInner(c, lightStage);
             done = bb;
             fullParse = done != null;
         } catch (Throwable t) {
@@ -778,7 +1081,8 @@ public class FilterEngine {
             // v1.4.37-beta37 (P8) — the unchanged-skip's memory records
             // only SUCCESSFUL FULL parses (the crash-floor publish never
             // records — the next request re-tries the full list set).
-            if (fullParse) lastParsedFp = fp;
+            // v1.4.37-beta62: and never a LIGHT parse (wave 2 must run).
+            if (fullParse && !lightStage) lastParsedFp = fp;
             // v1.4.31 — every rebuild invalidates the cosmetic CSS cache keys
             generation++;
             // v1.4.37-beta28 (P1) — THE READY DIAG (the warm-up corpse's
@@ -787,10 +1091,20 @@ public class FilterEngine {
             // exact moment the engine became ready, the rule count and the
             // parse cost in ms — one line per load, the next report reads
             // itself.
+            // v1.4.37-beta62 — the weight round's additions: pss (the
+            // resident weight the brief asked to MEASURE) + the stage word
+            // (a light ready line names the subset it publishes; the full
+            // parse's line keeps its historic shape).
             try {
                 Diag.log(c, "filters ready rules=" + ruleCount
                         + " ms=" + (System.currentTimeMillis() - t0)
-                        + " gen=" + generation);
+                        + " gen=" + generation + pssMb()
+                        + (lightStage ? " stage=light" : ""));
+            } catch (Throwable ignored) {}
+            // v1.4.37-beta62 — THE WEIGHT LINE (the per-list weight table —
+            // the owner's keep-or-cut decision data; one line per load).
+            try {
+                Diag.log(c, weightLine());
             } catch (Throwable ignored) {}
             // v1.4.37-beta31 (P5/P8) — THE LIST-STATE LINE (the vaguer-
             // description law: the field reports "score 78" with no way
@@ -819,6 +1133,9 @@ public class FilterEngine {
                             .append(f.length() / 1024).append("KB/")
                             .append(age / 86400000L).append('d');
                 }
+                // v1.4.37-beta62 — the performance profile's state word (the
+                // next field log names the trade it ran under; absent = off).
+                if (sPerfProfile) st.append(" profile=1");
                 Diag.log(c, st.toString());
             } catch (Throwable ignored) {}
         } else {
@@ -841,6 +1158,13 @@ public class FilterEngine {
                 try { r.run(); } catch (Throwable ignored) {}
             }
         } catch (Throwable ignored) {}
+        // v1.4.37-beta62 — schedule wave 2 (the idle-gated full parse) at
+        // the tail of a successful LIGHT load — the two-wave warm's second
+        // half. Only a light load schedules (a full load IS wave 2's
+        // payload; the idempotence lives in scheduleHeavyWarm).
+        if (lightStage) {
+            try { scheduleHeavyWarm(c); } catch (Throwable ignored) {}
+        }
     }
 
     /** v1.4.37-beta34 (P2) — the on-warm listener list (fired at the tail of
@@ -871,6 +1195,21 @@ public class FilterEngine {
         ruleCount = b.block.count + b.allow.count;
     }
     private void loadInner(Context c) {
+        loadInner(c, false);
+    }
+
+    /** v1.4.37-beta62 — the lightStage flag: WAVE 1 parses only the LIGHT
+     *  jobs (every built-in whose list text is <= LIGHT_WAVE_MAX — the
+     *  small hosts blocks parse + publish in ~1-2 s, the engine goes
+     *  ready, the tunnel blocks the classic hosts seconds into the
+     *  process) and defers the giants to WAVE 2 (the idle-gated full
+     *  load — see warmAsync + scheduleHeavyWarm). The customRules +
+     *  site-fix parses ride BOTH waves (tiny, always wanted). WAVE 2's
+     *  own full parse re-walks the light lists too — the final merged
+     *  containers are byte-identical to the old monolithic parse's (the
+     *  parse-order law + the merge order survive; the light re-parse at
+     *  idle is the price, paid off the critical path). */
+    private void loadInner(Context c, boolean lightStage) {
         // v1.4.37-beta28 (P1) — THE SIDE BUILD: fresh containers for this
         // load; the live fields keep serving the previous build until
         // publish() swaps them (see load()).
@@ -923,24 +1262,30 @@ public class FilterEngine {
             // device) keeps the sequential path — the ladder only ever
             // speeds up the many-list loads.
             java.util.List<Object[]> jobs = new ArrayList<>();   // {text, source} in parse order
+            // v1.4.37-beta62 — the light-wave guard: addBuiltinJob drops a
+            // heavy list (> LIGHT_WAVE_MAX) from WAVE 1 (it rides wave 2's
+            // full parse); the hzpro giant additionally drops under the
+            // performance profile (the owner's explicit cut, OFF by default
+            // — sPerfProfile was re-read at the top of this load).
             if (p.listEnabled("antiafk"))
-                jobs.add(new Object[]{builtinList(c, p, "antiafk"), "Anti-adblock killer"});
+                addBuiltinJob(jobs, lightStage, builtinList(c, p, "antiafk"), "Anti-adblock killer");
             if (p.listEnabled("easylist"))
-                jobs.add(new Object[]{builtinList(c, p, "easylist"), "EasyList"});
+                addBuiltinJob(jobs, lightStage, builtinList(c, p, "easylist"), "EasyList");
             if (p.listEnabled("easyprivacy"))
-                jobs.add(new Object[]{builtinList(c, p, "easyprivacy"), "EasyPrivacy"});
+                addBuiltinJob(jobs, lightStage, builtinList(c, p, "easyprivacy"), "EasyPrivacy");
             // (the DNS-GRADE BUNDLE + catalog + custom-list notes stay —
             // the ladder carries the same lists the sequential walk did)
             if (p.listEnabled("peterlowe"))
-                jobs.add(new Object[]{builtinList(c, p, "peterlowe"), "Peter Lowe"});
+                addBuiltinJob(jobs, lightStage, builtinList(c, p, "peterlowe"), "Peter Lowe");
             if (p.listEnabled("agmobile"))
-                jobs.add(new Object[]{builtinList(c, p, "agmobile"), "AdGuard Mobile ads"});
+                addBuiltinJob(jobs, lightStage, builtinList(c, p, "agmobile"), "AdGuard Mobile ads");
             if (p.listEnabled("agurltrack"))
-                jobs.add(new Object[]{builtinList(c, p, "agurltrack"), "AdGuard URL tracking"});
-            if (p.listEnabled("hzpro"))
-                jobs.add(new Object[]{builtinList(c, p, "hzpro"), "HaGeZi Multi PRO"});
+                addBuiltinJob(jobs, lightStage, builtinList(c, p, "agurltrack"), "AdGuard URL tracking");
+            if (p.listEnabled("hzpro") && !sPerfProfile)   // the profile's named cut
+                addBuiltinJob(jobs, lightStage, builtinList(c, p, "hzpro"), "HaGeZi Multi PRO");
             if (p.listEnabled("agcookie"))
-                jobs.add(new Object[]{builtinList(c, p, "agcookie"), "AdGuard Cookie notices"});
+                addBuiltinJob(jobs, lightStage, builtinList(c, p, "agcookie"), "AdGuard Cookie notices");
+            if (!lightStage) {
             for (String[] cat : DOWNLOAD_CATALOG) {
                 if (p.listEnabled(cat[0], false))
                     jobs.add(new Object[]{
@@ -956,6 +1301,9 @@ public class FilterEngine {
                     if (f.exists()) jobs.add(new Object[]{Fx.readText(f), o.optString("name")});
                 }
             } catch (Throwable ignored) {}
+            }   // v1.4.37-beta62: the !lightStage brace (the catalog + the custom
+                // downloaded lists ride the FULL wave only — a fresh custom
+                // list can be any size, and the catalog legs are DEFAULT-OFF)
             int lanes = Math.max(1, Math.min(3,
                     Runtime.getRuntime().availableProcessors() / 2));
             // v1.4.37-beta33 (P7) — THE LOW-RAM LANE GUARD: the ladder's
@@ -974,8 +1322,20 @@ public class FilterEngine {
                         new java.util.concurrent.atomic.AtomicInteger(0);
                 final java.util.List<Object[]> theJobs = jobs;
                 Thread[] pool = new Thread[lanes];
+                final boolean bgPrio = !lightStage;   // v1.4.37-beta62: the full wave's workers yield the CPU
                 for (int t = 0; t < lanes; t++) {
                     pool[t] = new Thread(() -> {
+                        // v1.4.37-beta62 — THE BACKGROUND PRIORITY: a FULL
+                        // wave's parse workers run at THREAD_PRIORITY_BACKGROUND
+                        // (the weight round's contention fix — the renderer keeps
+                        // the CPU; the light wave stays foreground: it IS the
+                        // startup critical path).
+                        if (bgPrio) {
+                            try {
+                                android.os.Process.setThreadPriority(
+                                        android.os.Process.THREAD_PRIORITY_BACKGROUND);
+                            } catch (Throwable ignored) {}
+                        }
                         while (true) {
                             int jx = cursor.getAndIncrement();
                             if (jx >= theJobs.size()) return;
@@ -1007,6 +1367,22 @@ public class FilterEngine {
                 }
             }
         }
+    }
+
+    /** v1.4.37-beta62 — THE LIGHT-WAVE JOB FILTER: a built-in joins the
+     *  job list unless (a) this is WAVE 1 and its list text is a giant
+     *  (> LIGHT_WAVE_MAX — wave 2's own full parse carries it) or (b) the
+     *  text is null (nothing to parse — the old shape kept the null job
+     *  and parse() no-oped it; dropping it saves the disk read on wave 1
+     *  and changes nothing). The caller's own listEnabled gate stays the
+     *  outer if (the pinned per-key builtinList(...) shapes ride the
+     *  caller verbatim). */
+    private static void addBuiltinJob(java.util.List<Object[]> jobs,
+            boolean lightStage, String text, String source) {
+        try {
+            if (lightStage && (text == null || text.length() > LIGHT_WAVE_MAX)) return;
+            jobs.add(new Object[]{text, source});
+        } catch (Throwable ignored) {}
     }
 
     /** v1.4.37-beta33 (P7) — THE FRAGMENT MERGE: fold a scratch engine's
@@ -1316,6 +1692,14 @@ public class FilterEngine {
 
     private void parse(String text, String source) {
         if (text == null) return;
+        // v1.4.37-beta62 — THE WEIGHT RECORD: the per-list network-rule
+        // count (the bucket delta across THIS parse — a scratch engine
+        // starts empty, the main-thread sequential path starts from
+        // whatever earlier lists parsed, so a delta is the honest number
+        // on both paths), the list bytes, the parse ms — the weight table
+        // + the weight line + the Filter Lists rows read it.
+        final long wRules0 = bb != null ? bb.block.count + bb.allow.count : 0L;
+        final long wT0 = System.currentTimeMillis();
         // v1.4.37-beta28 (P1) — THE FAST LINE WALK: the old text.split("\n")
         // allocated a ~660k-entry String[] (plus the regex machinery) before
         // the first rule ever parsed — the index walk below slices the same
@@ -1363,6 +1747,14 @@ public class FilterEngine {
                 }
             } catch (Throwable ignored) {}
         }
+        // v1.4.37-beta62 — the weight record lands AFTER the walk (the
+        // bucket delta = this list's landed network rules).
+        try {
+            if (bb != null) {
+                recordWeight(source, bb.block.count + bb.allow.count - wRules0,
+                        text.length(), System.currentTimeMillis() - wT0);
+            }
+        } catch (Throwable ignored) {}
     }
 
     /** v1.3.80 — "domain,domain#@#selector": never hide selector on those
@@ -2405,9 +2797,17 @@ public class FilterEngine {
             // generic section carries the most-common ad shapes (the
             // file's own historical ordering), and the host-scoped rules
             // above ride un-budgeted either way.
+            // v1.4.37-beta62 — THE PERFORMANCE PROFILE'S BUDGET LEG (the
+            // owner's explicit switch, OFF by default): the profile drops
+            // the walk to ~32 KB (the antiafk head still makes the cut —
+            // the parse-order law; a stealth leg cut by a budget would be
+            // a dead list). The ADMITTED SELECTOR SET is the only thing the
+            // profile moves — the walk itself (the order, the +48
+            // accounting, the break law) is byte-identical in both modes.
+            final int budget = sPerfProfile ? 32_000 : 96_000;
             int gen = 0;
             for (String s : globalSelectors) {
-                if (gen >= 96_000) break;
+                if (gen >= budget) break;
                 gen += s.length() + 48;   // + the injected rule body
                 all.add(s);
             }
@@ -2432,10 +2832,97 @@ public class FilterEngine {
             }
         }
         if (zaps != null) for (String z : zaps) if (z != null && !z.isEmpty()) all.add(z);
+        // v1.4.37-beta62 — THE SHEET GROUPING (the cosmetic diet's big
+        // lever): the SAME admitted selector set (the budget walk above is
+        // byte-identical — no selector added, none dropped) now emits as
+        // comma-GROUPED rules — chunks of GROUP_CHUNK selectors share ONE
+        // `{display:none!important;visibility:hidden!important;}` body
+        // instead of carrying their own 49-byte copy each. ~1.7k selectors
+        // x 48 saved bytes ≈ 81 KB: the ~96 KB sheet text drops to ~38 KB
+        // (the SAME selectors, ~40% of the bytes — the docstart payload's
+        // dominant half, parsed+executed per NEW document on the renderer
+        // main thread). A selector that fails the cheap selectorSane() walk
+        // rides ALONE in its own single rule — the v1.3.80 group-kill law
+        // (one invalid selector kills its whole rule in CSS) is honored:
+        // a suspect selector can only kill itself, never a chunk; a valid
+        // selector is valid alone AND inside a comma group (CSS grammar:
+        // the selector-list splits outside quotes/brackets, which the
+        // sanity walk guarantees balanced).
+        java.util.List<String> chunk = new ArrayList<>();
         for (String s : all) {
-            sb.append(s).append("{display:none!important;visibility:hidden!important;}\n");
+            if (!selectorSane(s)) {
+                sb.append(s).append(RULE_BODY);
+                continue;
+            }
+            chunk.add(s);
+            if (chunk.size() >= GROUP_CHUNK) {
+                emitGroup(sb, chunk);
+                chunk.clear();
+            }
         }
+        if (!chunk.isEmpty()) emitGroup(sb, chunk);
         return sb.toString();
+    }
+
+    /** the injected rule body (byte-identical to the pre-beta62 emitter —
+     *  the grouping shares it, the lone selectors keep it). */
+    private static final String RULE_BODY =
+            "{display:none!important;visibility:hidden!important;}\n";
+
+    /** the comma-group chunk size (one body per 32 selectors — the
+     *  group-kill blast radius cap when a pathological selector sneaks
+     *  past the sanity walk). */
+    private static final int GROUP_CHUNK = 32;
+
+    /** v1.4.37-beta62 — emit one comma-grouped rule: `sel1,...,sel32` +
+     *  the shared body (never throws). */
+    private static void emitGroup(StringBuilder sb, java.util.List<String> chunk) {
+        try {
+            for (int i = 0; i < chunk.size(); i++) {
+                if (i > 0) sb.append(',');
+                sb.append(chunk.get(i));
+            }
+            sb.append(RULE_BODY);
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta62 — THE CHEAP SELECTOR SANITY WALK (the group-kill
+     *  law's guard): balanced quotes/parens/brackets/braces, no stray
+     *  backslash, nothing that starts or ends with a combinator or a
+     *  comma, non-empty. A selector that fails rides ALONE (its own rule
+     *  — the exact pre-beta62 failure mode, an invalid selector only ever
+     *  kills itself); a selector that passes is safe inside a chunk.
+     * Deliberately CHEAP (no allocation, one pass) — it runs per emitted
+     *  selector. */
+    private static boolean selectorSane(String s) {
+        try {
+            if (s == null) return false;
+            int n = s.length();
+            if (n == 0 || n > 400) return false;
+            int par = 0, brk = 0, brc = 0, dq = 0, sq = 0;
+            for (int i = 0; i < n; i++) {
+                char ch = s.charAt(i);
+                if (ch == '\\') return false;
+                if (ch == '(') par++;
+                else if (ch == ')') par--;
+                else if (ch == '[') brk++;
+                else if (ch == ']') brk--;
+                else if (ch == '{') brc++;
+                else if (ch == '}') brc--;
+                else if (ch == '"') dq++;
+                else if (ch == '\'') sq++;
+                if (par < 0 || brk < 0 || brc < 0) return false;
+            }
+            if (par != 0 || brk != 0 || brc != 0 || (dq & 1) != 0 || (sq & 1) != 0)
+                return false;
+            char first = s.charAt(0), last = s.charAt(n - 1);
+            if (first == ',' || first == '>' || first == '+' || first == '~'
+                    || last == ',' || last == '>' || last == '+' || last == '~')
+                return false;
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
     }
 
     /** v1.3.80 — does this host have ANY cosmetic filtering to run (CSS or
@@ -2771,7 +3258,16 @@ function run(){
   }
  }catch(e){}
 }
-run();
+// v1.4.37-beta62 — THE LAZY FIRST PASS (the cosmetic diet's per-page CPU
+// leg): the first run rides DOMContentLoaded (the scriptlet runtime's own
+// shape) instead of document-start — at document-start the DOM is near-
+// EMPTY (the walk matches nothing; pure waste on the first-paint critical
+// path), and the MutationObserver sweep below re-runs the pass as the DOM
+// arrives anyway. A document already past loading runs IMMEDIATELY (the
+// readyState check — same as the scriptlet family).
+function first(){try{run();}catch(e){}}
+if(document.readyState==='loading'){try{document.addEventListener('DOMContentLoaded',first);}catch(e){}}
+else first();
 var tm=null;
 try{
  var mo=new MutationObserver(function(){if(tm)clearTimeout(tm);tm=setTimeout(run,400);});

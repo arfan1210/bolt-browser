@@ -3603,6 +3603,16 @@ public class BrowserActivity extends AppCompatActivity {
     public boolean dispatchTouchEvent(android.view.MotionEvent e) {
         try {
             int act = e.getActionMasked();
+            // v1.4.37-beta62 — THE IDLE STAMP (one volatile write per touch):
+            // the filter engine's wave-2 idle gate reads this — no touch for
+            // 10 s means the user is reading, not loading, and the heavy
+            // full parse (background priority) may land without contending
+            // the renderer. The 45 s hard cap keeps full protection arriving
+            // for a non-stop session; the stamp NEVER gates a tab, a
+            // renderer, or the sleep table (the frozen laws stand).
+            if (act == android.view.MotionEvent.ACTION_DOWN) {
+                com.bolt.browser.adblock.FilterEngine.noteUserActivity();
+            }
             if (act == android.view.MotionEvent.ACTION_DOWN) {
                 tswipeHorizontal = false;
                 scrollShowDownY = e.getY();
@@ -4261,6 +4271,23 @@ public class BrowserActivity extends AppCompatActivity {
                 kv.put("ftP50", String.valueOf(pp[0]));
                 kv.put("ftP95", String.valueOf(pp[1]));
             }
+            // v1.4.37-beta62 — THE WEIGHT BUDGET KEYS (the brief's one-line
+            // resource census — the weight round's own before/after
+            // channel): fMB = the filter lists' resident weight (the weight
+            // table's byte total — the owner's keep-or-cut number), cKB =
+            // the last armed cosmetic docstart payload (the diet's proof),
+            // awake = the never-waived renderers (media + visible tabs — the
+            // rest ride the waive belt). Privacy-safe counts only.
+            try {
+                long fB = com.bolt.browser.adblock.FilterEngine.weightBytes();
+                if (fB > 0) kv.put("fMB", String.valueOf(
+                        com.bolt.browser.adblock.FilterEngine.weightBytes() * 10L
+                                / 1_048_576L / 10L));
+                if (lastCosmeticBytes > 0)
+                    kv.put("cKB", String.valueOf(lastCosmeticBytes / 1024L));
+                int[] pc = lastPolicyCounts;
+                kv.put("awake", String.valueOf(pc[1] + pc[2]));
+            } catch (Throwable ignored) {}
             // v1.4.37-beta36 (P7) — THE SESSION HEALTH EXTENSION (the
             // standing layer's ask: the summary carries the inj volume, the
             // slowest nav stages, the bar/IME churn — "sluggish" becomes
@@ -9670,14 +9697,29 @@ public class BrowserActivity extends AppCompatActivity {
      * of the media renderer itself: you cannot protect the media tab more than
      * the default already does.
      *
-     * What CAN be done is the mirror image: while any tab holds media, every
-     * OTHER hidden tab gets (IMPORTANT, waived-when-hidden) — the platform's
-     * documented sacrifice mode. Under memory pressure lmkd then reclaims the
-     * hidden tabs' renderers FIRST, freeing exactly the RAM the media
-     * renderer needs to keep playing; the media tab (and the visible tab)
-     * stay at the never-waived maximum. When nothing holds media, every tab
-     * is restored to the default max policy — zero behavior change vs
-     * v1.3.24 in the no-media case.
+     * v1.4.37-beta62 — THE WAIVE BELT (the weight round's crash root,
+     * the owner's 22:00 log: trimMemory 15 -> rendererGone didCrash=true
+     * prioAtExit=2 x4 -> app restart). THE CORPSE: the old gate was
+     * `waive = anyMedia && !media && !visible` — the NO-MEDIA case
+     * (anyMedia=false, the overwhelmingly common one) NEVER waived ANY
+     * tab, so every hidden renderer sat at (IMPORTANT, false) = the
+     * platform MAX; under real pressure (level 15) lmkd killed those
+     * max-priority renderers and the deaths read didCrash=TRUE — the
+     * crash-guard's escalation ladder (3rd death -> cache wipe, >4 ->
+     * crash-notice) then treated a MEMORY RECLAIM as a crash loop.
+     * THE LAW: waive = !media && !visible — every HIDDEN NON-MEDIA
+     * renderer rides (IMPORTANT, waived-when-hidden) ALWAYS, the
+     * platform's documented sacrifice mode; under pressure lmkd then
+     * reclaims the hidden renderers GRACEFULLY (didCrash=false -> the
+     * v1.4.21 phoenix rebuild on next show, no escalation, no app
+     * death). The visible tab and every media-holding tab keep (IMPORTANT,
+     * false) = never waived = the maximum protection.
+     * CRITICAL DISTINCTION (the frozen sleep laws stand): waive != sleep
+     * — it only lowers the priority so the OS MAY reclaim under REAL
+     * pressure; it never proactively kills a tab and never touches the
+     * sleep decision table (TabManager's recent-4/idle-10m/level-15
+     * thumbnail-only laws are byte-untouched). While media plays, the
+     * media case keeps its exact v1.3.25 shape.
      *
      * Renderer deaths from the waiver are fully handled: onRenderProcessGone
      * rebuilds the tab when it is next shown (v1.3.19+), so a sacrificed tab
@@ -9712,33 +9754,57 @@ public class BrowserActivity extends AppCompatActivity {
                     if (t == null || t.web == null) continue;
                     boolean media = (t.mediaPlaying || t.holdsMedia);
                     boolean visible = (i == tm.active && shownTabIndex == i && !t.isHome);
-                    // visible or media-holding tabs: (IMPORTANT, false) = never
-                    // waived = platform max. Hidden non-media tabs while media is
-                    // live somewhere: (IMPORTANT, true) = full protection in front,
-                    // WAIVED while hidden = first to be reclaimed under pressure.
-                    boolean waive = anyMedia && !media && !visible;
+                    // v1.4.37-beta62 — THE WAIVE BELT: visible or media-
+                    // holding tabs keep (IMPORTANT, false) = never waived =
+                    // platform max. Every OTHER hidden tab rides (IMPORTANT,
+                    // waived-when-hidden) — ALWAYS now, not just while media
+                    // plays somewhere: under real pressure lmkd reclaims the
+                    // hidden renderers FIRST (didCrash=false, the phoenix
+                    // rebuild on next show) instead of hard-killing
+                    // max-priority renderers that read as a crash loop (the
+                    // anyMedia gate was the 22:00 log's crash root).
+                    boolean waive = !media && !visible;
                     sig.append(i).append(waive ? 'w' : media ? 'm' : visible ? 'v' : '-');
                 }
             }
             String sigStr = sig.toString();
             if (sigStr.equals(lastPolicySig)) return;
             lastPolicySig = sigStr;
+            // v1.4.37-beta62 — the waive-vector counts (tabs/med/vis/waive),
+            // filled by the apply walk below, read by the diag line after.
+            final int[] diagCounts = new int[4];
             synchronized (tm.tabs) {   // v1.4.11: the thread law — size()+get() as one step
+                int med = 0, vis = 0, waived = 0, tabs = 0;
                 for (int i = 0; i < tm.tabs.size(); i++) {
                     Tab t = tm.tabs.get(i);
                     if (t == null || t.web == null) continue;
+                    tabs++;
                     boolean media = (t.mediaPlaying || t.holdsMedia);
                     boolean visible = (i == tm.active && shownTabIndex == i && !t.isHome);
-                    boolean waive = anyMedia && !media && !visible;
+                    boolean waive = !media && !visible;
+                    if (media) med++;
+                    if (visible) vis++;
+                    if (waive) waived++;
                     try {
                         t.web.setRendererPriorityPolicy(
                                 android.webkit.WebView.RENDERER_PRIORITY_IMPORTANT, waive);
                     } catch (Throwable ignored) {}
                 }
+                // v1.4.37-beta62 — THE WAIVE VECTOR (the weight round's diag:
+                // the next field log proves didCrash=false reclaims replaced
+                // the true-crash storms — the line names the vector that was
+                // the crash root: a trim-15 storm must read didCrash=false
+                // against waive>0; any didCrash=true line is a TRUE crash,
+                // a different corpse class). Privacy-safe counts only.
+                diagCounts[0] = tabs; diagCounts[1] = med;
+                diagCounts[2] = vis; diagCounts[3] = waived;
+                lastPolicyCounts = diagCounts;   // the summary's awake reads it
             }
             try {
                 com.bolt.browser.util.Diag.log(this, "rendererPolicies " + why
-                        + " anyMedia=" + anyMedia);
+                        + " anyMedia=" + anyMedia
+                        + " tabs=" + diagCounts[0] + " med=" + diagCounts[1]
+                        + " vis=" + diagCounts[2] + " waive=" + diagCounts[3]);
             } catch (Throwable ignored) {}
         } catch (Throwable ignored) {}
     }
@@ -13272,6 +13338,23 @@ final java.util.function.BiConsumer<WebView, Long> probe =
     private final java.util.WeakHashMap<WebView, String> cosmeticWarmMiss =
             new java.util.WeakHashMap<>();
 
+    /** v1.4.37-beta62 — THE COMPOSITION MEASURE (the cosmetic diet's proof
+     *  instrument): the LAST buildCosmeticPayload's parts, {css, proc, sj,
+     *  riders} — set on the UI thread inside the build, read by the arm
+     *  site's diag line one call later (the composition names which half
+     *  weighs: the css sheet is the budgeted dominant, the proc/sj are the
+     *  runtimes, the riders are the dark-preseed/boost/defuser legs). */
+    private volatile int[] lastCosmeticParts = new int[4];
+
+    /** v1.4.37-beta62 — the last armed cosmetic payload's total bytes (the
+     *  session summary's cKB reads it — the one-line resource census). */
+    private volatile long lastCosmeticBytes = 0L;
+
+    /** v1.4.37-beta62 — the last applied renderer-policy vector (tabs/med/
+     *  vis/waive) — the session summary's awake = med+vis (the never-waived
+     *  renderer count; the weight-budget line's third key). */
+    private volatile int[] lastPolicyCounts = new int[4];
+
     /** v1.4.37-beta34 (P2) — build the family's full doc-start payload (the
      *  cosmetic CSS + procedural pass + uBO scriptlets + the boost/scheme/
      *  dark-preseed riders), EXACTLY as the arm path builds it. Empty string
@@ -13404,6 +13487,10 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 } catch (Throwable ignored) {}
                 return "";
             }
+            // v1.4.37-beta62 — the composition record (the diet's measure):
+            // {css, proc, sj, riders} lengths at build time.
+            lastCosmeticParts = new int[]{css.length(), proc.length(),
+                    sj.length(), bj.length()};
             return com.bolt.browser.util.CosmeticDocStart
                     .buildPayload(css, proc, sj + (bj.isEmpty() ? "" : bj));
         } catch (Throwable t) {
@@ -13558,9 +13645,18 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             if (com.bolt.browser.util.CosmeticDocStart.arm(
                     view, host, base, payload)) {
                 try {
+                    // v1.4.37-beta62 — THE COMPOSITION LINE (the diet's
+                    // per-family proof): bytes= stays the total the payload
+                    // carries; css=/proc=/sj=/riders= name the halves (the
+                    // sheet's grouping should drop css= ~60% while the
+                    // others hold — the next field log reads the diet).
+                    int[] cp = lastCosmeticParts;
+                    lastCosmeticBytes = payload.length();
                     com.bolt.browser.util.Diag.log(BrowserActivity.this,
                             "cosmetic docstart host=" + base
-                                    + " bytes=" + payload.length());
+                                    + " bytes=" + payload.length()
+                                    + " css=" + cp[0] + " proc=" + cp[1]
+                                    + " sj=" + cp[2] + " riders=" + cp[3]);
                 } catch (Throwable ignored) {}
             } else if (!com.bolt.browser.util.CosmeticDocStart
                     .featureSupported()) {
