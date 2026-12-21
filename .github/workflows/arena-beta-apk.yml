@@ -4,6 +4,9 @@ on:
   push:
     branches:
       - arena/92905aa3-bolt-browser
+    paths-ignore:
+      - '.github/workflows/**'
+      - 'BETA_BUILDS.md'
   workflow_dispatch:
 
 permissions:
@@ -109,7 +112,7 @@ jobs:
           - APK: \`${{ steps.apk.outputs.name }}\`
           - Signing certificate SHA-256: \`${{ steps.signing.outputs.SHA256_FINGERPRINT }}\`
 
-          **Install note:** this APK uses application ID `com.bolt.browser.arena`, so it installs alongside the stable `com.bolt.browser` app. Each CI run has a fresh, temporary signing key, so uninstall the previous Bolt Browser Arena beta before replacing it; that removes the Arena beta's local data but leaves the stable app untouched.
+          **Install note:** this APK uses application ID com.bolt.browser.arena, so it installs alongside the stable com.bolt.browser app. Each CI run has a fresh, temporary signing key, so uninstall the previous Bolt Browser Arena beta before replacing it; that removes the Arena beta's local data but leaves the stable app untouched.
           EOF
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$tag" "${{ steps.apk.outputs.path }}" --repo "$GITHUB_REPOSITORY" --clobber
