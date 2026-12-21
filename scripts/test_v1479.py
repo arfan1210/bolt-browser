@@ -2,7 +2,7 @@
 """test_v1479.py — the v1.4.37-beta59 gate (THE DARK-STABILITY +
 GREY-DEPTH ROUND: near-zero bright window on the cache-light path; the
 flip hysteresis kills the Play Store juggle; Via-like grey depth + the
-shadow damping; versionCode 206 / versionName "1.4.37-beta59"). ONE
+shadow damping; versionCode 207 / versionName "1.4.37-beta60"). ONE
 COHERENT BUNDLE (the brain's beta59 brief, MAINTAINER 33a7754; the
 owner's 12-21 15:11 beta58 log: chess.com starts bright ~2 s before
 healing — the cached-LIGHT branch still immediate-forced at commit and
@@ -102,13 +102,16 @@ print("B. THE THEME-WATCH JS + THE GREY DEPTH + THE SHADOW DAMPING (the live she
 need("public static String darkWatchJs()" in MH
      and "new MutationObserver" in MH,
      "MediaHook.darkWatchJs exists (the observer)")
-need("html{filter:invert(1) hue-rotate(180deg) contrast(0.9)!important;}" in MH,
-     "the ROOT filter compresses: contrast(0.9)")
-need("var CFLIP='contrast(1.1111) hue-rotate(-180deg) invert(1)';" in MH,
+# v1.4.37-beta60 re-point (2026-12-21): the grey-floor round — k=0.8, the exact counter 1.25
+need("html{filter:invert(1) hue-rotate(180deg) contrast(0.8)!important;}" in MH,
+     "the ROOT filter pins the grey floor: contrast(0.8)")
+need("var CFLIP='contrast(1.25) hue-rotate(-180deg) invert(1)';" in MH,
      "the CFLIP own-counter signature follows the new F^-1")
-need("box-shadow:0 1px 3px rgba(255,255,255,0.24)" in MH
+# v1.4.37-beta60 re-point (2026-12-21): the shadow retirement — the blanket white shadow was the
+# white-border corpse; the same family carries none now
+need("{box-shadow:none!important;}" in MH
      and ".__boltTC *:not(#__):not(#__){box-shadow:none!important;}" in MH,
-     "the shadow damping rule + the TC exemption")
+     "the shadow RETIREMENT rule + the TC exemption")
 need("-webkit-box-shadow:0 0 0 1000px #ffffff" in MH
      and "-webkit-box-shadow:0 0 0 1000px #303134" in MH,
      "the autofill inset fills keep their higher-specificity rules")
@@ -117,8 +120,8 @@ need("public static String darkPreseedJs(String fixCss)" in MH
      "the preseed + the TC reader methods untouched")
 
 print("C. THE VERSION PINS + THE LADDER")
-need("versionCode 206" in GRADLE and 'versionName "1.4.37-beta59"' in GRADLE,
-     "the version pins (206 / 1.4.37-beta59)")
+need("versionCode 207" in GRADLE and 'versionName "1.4.37-beta60"' in GRADLE,
+     "the version pins (207 / 1.4.37-beta60-beta60)")
 need("1.4.37-beta59|" in STRINGS
      and STRINGS.find("1.4.37-beta59|") < STRINGS.find("1.4.37-beta58|"),
      "the About changelog carries the beta59 entry at [0]")
@@ -128,8 +131,8 @@ need('python3 scripts/test_v1479.py || { echo "ERROR: beta59 gate failed"; exit 
 need('check("darkWatchJs"' in CHK,
      "the syntax gate node-checks darkWatchJs (the beta48 brace-corpse law — "
      "it CAUGHT the orphaned-brace corpse in this round's watch pre-push)")
-need("contrast(1.1111, c)" in FID and "contrast(0.9, z)" in FID
-     and "'#FFFFFF': '#F2F2F2'" in FID,
+need("contrast(1.25, c)" in FID and "contrast(0.8, z)" in FID
+     and "'#FFFFFF': '#E6E6E5'" in FID,
      "the fidelity probe re-pointed (dated; the k<1 white clamp trade named)")
 
 print("D. THE PROBE (the node fake-clock + observer + grey-model run)")

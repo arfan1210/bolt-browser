@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1470.py — the v1.4.37-beta50 gate (THE YOUTUBE RED-SVG RESIDUE
-ROUND; versionCode 206 / versionName "1.4.37-beta59"). ONE COHERENT BUG:
+ROUND; versionCode 207 / versionName "1.4.37-beta60"). ONE COHERENT BUG:
 the YouTube red favicon STILL rides the inversion on google (pink-purple)
 — FB/IG were fixed by the beta49 raster split, but the YouTube rides the
 SVG mono path, which beta49 never touched. ROOT (verified against the
@@ -180,18 +180,18 @@ need("dkCached == null || !dkCached" in BA
 need("document.elementFromPoint(" in MH
      and "window.__boltDkVp='d'+dw+'l'+lw+'x'+xw+'g'+gd;" in MH,
      "the rendered-viewport probe survives verbatim (beta48)")
-need("video:fullscreen{filter:contrast(1.1111)" in MH
-     and "::backdrop{filter:contrast(1.1111)" in MH,
+need("video:fullscreen{filter:contrast(1.25)" in MH
+     and "::backdrop{filter:contrast(1.25)" in MH,
      "the fullscreen true-color family survives (beta48)")
 # v1.4.37-beta59 re-point (2026-12-21): the grey-depth round — F compresses (k=0.9; white->#0D, the #F5->#16/#E8->#21 ladder)
-need("html{filter:invert(1) hue-rotate(180deg) contrast(0.9)!important;}"
+need("html{filter:invert(1) hue-rotate(180deg) contrast(0.8)!important;}"
      in MH,
      "F ITSELF unchanged (the root sheet the paint law rides)")
 need(MH.count("try{delete window.__boltDkPre;}catch(e){}") >= 2,
      "the clear AND the strip reset the seed marker (beta47)")
-need("versionCode 206" in GRADLE
-     and 'versionName "1.4.37-beta59"' in GRADLE,
-     "the version pins (206 / 1.4.37-beta59-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51)")
+need("versionCode 207" in GRADLE
+     and 'versionName "1.4.37-beta60"' in GRADLE,
+     "the version pins (207 / 1.4.37-beta60-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51)")
 need("1.4.37-beta50|" in STRINGS
      and STRINGS.find("1.4.37-beta50|") < STRINGS.find("1.4.37-beta49|"),
      "the About changelog carries the beta50 entry at [0]")

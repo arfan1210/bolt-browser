@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1465.py — the v1.4.37-beta45 gate (THE THEME-STATE ROUND;
-versionCode 206 / versionName "1.4.37-beta59").
+versionCode 207 / versionName "1.4.37-beta60").
 ONE COHERENT BUG: theme-state correctness, three precise fixes (none may
 regress beta43/44 — renderer tracks the site; dhakatribune thumbs stay
 correct).
@@ -126,7 +126,7 @@ need('darkApplyOrHold(t.web, th, "site-toggle")' in tog,
 sweep = seg(BA, "protected void sweepWebPrefsAll()", 5200)
 need('darkApplyOrHold(t.web, host, "sweep")' in sweep,
     "the web-pref sweep's dark-ON half rides the same law")
-flip = seg(BA, "w.evaluateJavascript(MediaHook.darkIsNowJs(), res2 -> {", 10000)  # v1.4.37-beta46 re-point: the force-hold else-branch grew the window past 7400 — the ordering LAW is unchanged  # v1.4.37-beta46 re-point (2026-12-17): the late-flip re-check calls darkIsNowJs now (the presence-vs-paint law) — the ordering law it pins is unchanged
+flip = seg(BA, "w.evaluateJavascript(MediaHook.darkIsNowJs(), res2 -> {", 11000)  # v1.4.37-beta60 re-point (2026-12-21): the force-pin late-leg guard (beta60) pushed the audit/count lines past the old 10000 seg end — the standing seg-window class; the ordering LAW unchanged  # v1.4.37-beta46 re-point: the force-hold else-branch grew the window past 7400 — the ordering LAW is unchanged  # v1.4.37-beta46 re-point (2026-12-17): the late-flip re-check calls darkIsNowJs now (the presence-vs-paint law) — the ordering law it pins is unchanged
 need(flip.find("MediaHook.darkStripJs()") < flip.find("darkAuditJs()")
      and flip.find("darkAuditJs()") < flip.find("darkCountJs()"),
     "the audit read-back rides INSIDE the probe callback AFTER the strip "
@@ -206,8 +206,8 @@ need("window.__boltMM" not in seg(MH, "public static String darkStripJs()", 4200
     "restore NEVER rides the dark-side hold)")
 
 print("E. THE VERSION PINS")
-need("versionCode 206" in GRADLE, "versionCode 206")
-need('versionName "1.4.37-beta59"' in GRADLE, 'versionName "1.4.37-beta59"')
+need("versionCode 207" in GRADLE, "versionCode 207")
+need('versionName "1.4.37-beta60"' in GRADLE, 'versionName "1.4.37-beta60"')
 need("<item>1.4.37-beta45|" in STRINGS
      and STRINGS.index("1.4.37-beta45|") < STRINGS.index("1.4.37-beta44|"),
      "the About changelog carries the beta45 entry at [0]")

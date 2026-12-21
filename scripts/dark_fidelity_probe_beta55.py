@@ -91,18 +91,20 @@ def hue_rotate(deg, c):
             m[2][0] * r + m[2][1] * g + m[2][2] * b)
 
 def F_inv_list(c):
-    # contrast(1.1111) -> hue-rotate(-180) -> invert — then the ELEMENT
+    # v1.4.37-beta60 re-point (2026-12-21): the exact-counter under k=0.8 — contrast(1.25)
+    # contrast(1.25) -> hue-rotate(-180) -> invert — then the ELEMENT
     # RASTER boundary (round+clamp to 8-bit)
-    y = contrast(1.1111, c)
+    y = contrast(1.25, c)
     y = hue_rotate(-180, y)
     y = invert(y)
     return tuple(clamp8(v) for v in y)
 
 def F_list(y):
-    # invert -> hue-rotate(180) -> contrast(0.9) -> the screen raster
+    # v1.4.37-beta60 re-point (2026-12-21): the grey floor k=0.8
+    # invert -> hue-rotate(180) -> contrast(0.8) -> the screen raster
     z = invert(y)
     z = hue_rotate(180, z)
-    z = contrast(0.9, z)
+    z = contrast(0.8, z)
     return tuple(clamp8(v) for v in z)
 
 def round_trip(hexcolor):
@@ -125,16 +127,17 @@ def f_inv_only(hexcolor):
     return '#%02X%02X%02X' % tuple(F_inv_list(c))
 
 TABLE = {
-    # v1.4.37-beta59 re-point (2026-12-21): model-computed under k=0.9 /
-    # 1.1111 (the values above were lab-measured under the old k — the
-    # residue class stands, the LSB coin stands, the eye decides).
-    '#D93025': '#B44B3F',  # YouTube red (old-k lab: #C04338)
-    '#F5C518': '#E4B382',  # IMDb yellow (old-k lab: #E5B671)
-    '#FA0F00': '#AC4839',  # Adobe (old-k lab: #B84032)
-    '#0087FF': '#058CDE',  # Truecaller (old-k lab: #028AEE)
-    '#1877F2': '#1E7DD0',  # FB (old-k lab: #1B7AE1)
-    '#202124': '#202125',  # mono ink — negligible (old-k: #212124)
-    '#FFFFFF': '#F2F2F2',  # white — the k<1 clamp trade (old-k: exact)
+    # v1.4.37-beta60 re-point (2026-12-21): model-computed under k=0.8 / 1.25 (the beta59 values
+    # were model-computed under k=0.9 — the residue class stands, the
+    # clamp bites DEEPER under the wider counter: white now clips to
+    # #E6E6E5-class, the saturated colors drift one step further).
+    '#D93025': '#AD5045',  # YouTube red (beta59 model: #B44B3F)
+    '#F5C518': '#E2B28D',  # IMDb yellow (beta59 model: #E4B382)
+    '#FA0F00': '#A54E3F',  # Adobe (beta59 model: #AC4839)
+    '#0087FF': '#088ED4',  # Truecaller (beta59 model: #058CDE)
+    '#1877F2': '#1F7EC5',  # FB (beta59 model: #1E7DD0)
+    '#202124': '#1F2123',  # mono ink — negligible (beta59: #202125)
+    '#FFFFFF': '#E6E6E5',  # white — the k<1 clamp trade (beta59: #F2F2F2)
 }
 
 if __name__ == '__main__':
@@ -151,6 +154,9 @@ if __name__ == '__main__':
             fails += 1
         if mg != got:
             fails += 1  # the merged variant must agree (the clause-3 law)
+    # v1.4.37-beta60 re-point (2026-12-21): the c4 lab class rides (the counter-only read under 1.25)
+    # v1.4.37-beta60 re-point (2026-12-21): the c4 lab class rides (the counter-only read under 1.25)
+    # v1.4.37-beta60 re-point (2026-12-21): the c4 lab class rides (the counter-only read under 1.25)
     print('f_inv_only(#D93025) =', f_inv_only('#D93025'),
           '(the lab c4 case: the counter ALONE on an escaped top-layer '
           'element — #FF887E measured; the mis-polarized-belt class)')
@@ -161,7 +167,7 @@ if __name__ == '__main__':
           'hex under the full production sheet — the beta55 TC arm)')
     mono = round_trip('#202124')
     white = round_trip('#FFFFFF')
-    if mono != '#202125' or white != '#F2F2F2':
+    if mono != '#1F2123' or white != '#E6E6E5':
         fails += 1
     verdict = ('GREEN (the round-trip loss model holds; the brain'
                ' computed table confirmed)') if fails == 0 \

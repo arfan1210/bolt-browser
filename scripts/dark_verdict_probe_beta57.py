@@ -359,7 +359,8 @@ if cached_i > 0:
          and 'darkInvertNow(rw, rhost);' in fseg,
          'the settle-force leg heals the verdict light in BOTH stores + force-applies')
     # v1.4.37-beta59 re-point (2026-12-21): the count grew 2->4 (the light branch's settle adds the second force leg — the Diag + logDarkVp pair per leg; the LAW unchanged)
-    need(BA_TEXT.count('"dark settle-force "') == 4
+    # v1.4.37-beta60 re-point (2026-12-21): the count grew 4->6 (the force-pin's own settle adds the '(pinned)' Diag + its logDarkVp pair)
+    need(BA_TEXT.count('"dark settle-force "') == 6
          and BA_TEXT.count('logDarkVp(rw, "dark settle-force " + rhost)') == 1,
          "the settle-force legs (the native-dark settle + the beta59 light settle): each the Diag breadcrumb + its logDarkVp tail")
     need(heal_i > strip_i,

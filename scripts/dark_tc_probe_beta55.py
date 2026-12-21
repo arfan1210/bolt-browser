@@ -121,8 +121,8 @@ with sync_playwright() as pw:
 
 import json as _j
 c = _j.loads(R['census']) if R['census'].startswith('{') else {}
-# v1.4.37-beta59 re-point (2026-12-21): the control re-pointed under the new k (0.9/1.1111 — the counter-path loss value; the clones stay lossless)
-need(R['counter_before_walk_cp'] == '#B44B3F', 'control: counter path before the walk is the loss class (read %s)' % R['counter_before_walk_cp'])
+# v1.4.37-beta60 re-point (2026-12-21): the control re-pointed under the grey-floor k (0.8/1.25 — the counter-path loss value; the clones stay lossless)
+need(R['counter_before_walk_cp'] == '#AD5045', 'control: counter path before the walk is the loss class (read %s)' % R['counter_before_walk_cp'])
 need(R['clones'] == 4, 'exactly 4 clones (cp/pr/dur/pr2; the animated one retires; no clones of clones) (got %s)' % R['clones'])
 need(R['cp_red'] == '#D93025', 'cp clone renders the declared #D93025 (got %s)' % R['cp_red'])
 need(R['pr'] == '#F5C518', 'pr clone renders the declared #F5C518 (got %s)' % R['pr'])

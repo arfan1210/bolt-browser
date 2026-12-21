@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1475.py — the v1.4.37-beta55 gate (THE TRUE-COLOR ARM — the
-lossless-render round; versionCode 206 / versionName "1.4.37-beta59").
+lossless-render round; versionCode 207 / versionName "1.4.37-beta60").
 ONE COHERENT BUG (the brain's beta55 brief, MAINTAINER 6caa422): a
 preserved colourful element renders through F(F^-1(x)) — the media
 counter under the root filter — and the round trip is LOSSY for
@@ -78,7 +78,7 @@ for lit, what in [
     ('.__boltTC svg,.__boltTC img{display:block!important;}', "the clone media is display:block (no inline baseline gap)"),
     ('.__boltTCH{opacity:0!important;}', "the original under the clone is opacity:0 (hit-testable — not visibility:hidden)"),
     ('html.__boltTCMute .__boltTC{visibility:hidden!important;}', "the mute rule (a site dialog[open] hides every clone)"),
-    ('html{filter:invert(1) hue-rotate(180deg) contrast(0.9)!important;}', "F ITSELF unchanged (the root sheet the arm escapes)"),
+    ('html{filter:invert(1) hue-rotate(180deg) contrast(0.8)!important;}', "F ITSELF unchanged (the root sheet the arm escapes)  # v1.4.37-beta60 re-point (2026-12-21): the grey-floor round — k=0.8 (white->#1A)"),
 ]:
     need(lit in sheet, what)
 need(sheet.count("html{filter:") == 1, "one root filter rule only")
@@ -146,9 +146,9 @@ need("\"darkTcSampleJs\"" in CHK,
      "the syntax gate covers darkTcSampleJs (the beta48 widening law: every evaluateJavascript method is node-checked)")
 
 print("D. THE VERSION PINS + THE LADDER")
-need("versionCode 206" in GRADLE
-     and 'versionName "1.4.37-beta59"' in GRADLE,
-     "the version pins (206 / 1.4.37-beta59-beta59-beta58-beta57-beta56)")
+need("versionCode 207" in GRADLE
+     and 'versionName "1.4.37-beta60"' in GRADLE,
+     "the version pins (207 / 1.4.37-beta60-beta60-beta59-beta58-beta57-beta56)")
 need("1.4.37-beta55|" in STRINGS
      and STRINGS.find("1.4.37-beta55|") < STRINGS.find("1.4.37-beta54|"),
      "the About changelog carries the beta55 entry at [0]")

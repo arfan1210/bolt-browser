@@ -82,6 +82,9 @@ def watch_js():
 
 
 WATCH = watch_js()
+# v1.4.37-beta60 re-point (2026-12-21): the emitted-sheet readers moved ABOVE part D (the F^-1 contiguous count reads the EMITTED sheet — the fs/darkFix sites split across Java concats)
+EMIT_CSS = js_of('darkFallbackCss') or ''
+EMIT_SMART = js_of('darkSmartJs') or ''
 
 # ---- A. THE DOOR POLICY detected from the live Java ----
 print('A. THE DOOR POLICY (detected from the live Java)')
@@ -476,16 +479,22 @@ else:
 
 # ---- D. THE GREY-DEPTH + SHADOW-DAMPING PINS (static, the live sheet) ----
 print('D. THE GREY DEPTH + THE SHADOW DAMPING (the live darkFallbackCss)')
-need('html{filter:invert(1) hue-rotate(180deg) contrast(0.9)!important;}'
-     in MH_TEXT, 'the ROOT filter compresses: contrast(0.9) (white->#0D grey)')
-need(MH_TEXT.count('contrast(1.1111) hue-rotate(-180deg) invert(1)') >= 5,
-     'the F^-1 counters ride contrast(1.1111) (the exact inverse 1/k)')
-need(MH_TEXT.count('invert(1) hue-rotate(180deg) contrast(0.9)!important;') >= 3,
+# v1.4.37-beta60 re-point (2026-12-21): the grey-floor round — k=0.8/1.25 (white->#1A)
+need('html{filter:invert(1) hue-rotate(180deg) contrast(0.8)!important;}'
+     in MH_TEXT, 'the ROOT filter pins the grey floor: contrast(0.8) (white->#1A grey)')
+# v1.4.37-beta60 re-point (2026-12-21): the contiguous literal count moved to
+# the EMITTED sheet (the fs-trio + darkFix split across Java string concats;
+# MH_TEXT contiguous = media+DK+IF+CFLIP = 4 — the emitted sheet carries all 6)
+need(EMIT_CSS.count('contrast(1.25) hue-rotate(-180deg) invert(1)') >= 5,
+     'the F^-1 counters ride contrast(1.25) (the EXACT inverse 1/0.8)')
+need(MH_TEXT.count('invert(1) hue-rotate(180deg) contrast(0.8)!important;') >= 3,
      'the F restores (the MC family + the fix directives) ride the new F')
-need("var CFLIP='contrast(1.1111) hue-rotate(-180deg) invert(1)';" in MH_TEXT,
+need("var CFLIP='contrast(1.25) hue-rotate(-180deg) invert(1)';" in MH_TEXT,
      'the CFLIP own-counter signature matches the new F^-1 (the walk guard)')
-need('box-shadow:0 1px 3px rgba(255,255,255,0.24)' in MH_TEXT,
-     'THE SHADOW DAMPING rule (the pre-invert white low-alpha shadow)')
+# v1.4.37-beta60 re-point (2026-12-21): the shadow retirement — the blanket white shadow was
+# the white-border corpse; none on the family now
+need('{box-shadow:none!important;}' in MH_TEXT,
+     'THE SHADOW RETIREMENT rule (the blanket retired — no white ring)')
 need('.__boltTC *:not(#__):not(#__){box-shadow:none!important;}' in MH_TEXT,
      'the TC clone exemption (a white shadow never rides an unfiltered clone)')
 need('-webkit-box-shadow:0 0 0 1000px #ffffff' in MH_TEXT
@@ -496,8 +505,6 @@ need('public static String darkPreseedJs(String fixCss)' in MH_TEXT
      'the preseed + the TC reader methods untouched (the guards)')
 # the EMITTED sheets carry no old-pair site (the live code, not the prose:
 # the comments may narrate the history — the shipped CSS may not)
-EMIT_CSS = js_of('darkFallbackCss') or ''
-EMIT_SMART = js_of('darkSmartJs') or ''
 need('contrast(1.05)' not in EMIT_CSS + EMIT_SMART
      and 'contrast(0.9524)' not in EMIT_CSS + EMIT_SMART,
      'the old 1.05/0.9524 pair is fully retired from the EMITTED sheets')
@@ -512,7 +519,7 @@ def clamp8(v):
     return 0 if v < 0 else (255 if v > 255 else v)
 
 
-def f_list(c, k=0.9):
+def f_list(c, k=0.8):
     z = [255.0 - x for x in c]
     t = math.radians(180)
     ct, st = math.cos(t), math.sin(t)
@@ -531,14 +538,14 @@ def ladder_of(h):
     return '#%02X%02X%02X' % f_list(tuple(int(h[i:i + 2], 16) for i in (1, 3, 5)))
 
 
-need(ladder_of('#FFFFFF') == '#0D0D0D',
-     'white -> #0D dark-GREY (not pure black - the Via ask, the k=0.9 end)')
-need(ladder_of('#F5F5F5') == '#161616' and ladder_of('#E8E8E8') == '#212121',
-     'the elevation ladder survives: #F5->#16, #E8->#21 (depth preserved)')
-need(ladder_of('#000000') == '#F2F2F2',
-     'black -> #F2 light-grey (the text side of the compression)')
-need(abs(0.9 * 1.1111 - 1.0) < 0.0002,
-     'the composition 0.9 x 1.1111 = 0.99999 (the exact-counter class)')
+need(ladder_of('#FFFFFF') == '#1A1A1A',
+     'white -> #1A dark-GREY (the floor the eye READS as grey - the k=0.8 end)')
+need(ladder_of('#F5F5F5') == '#222222' and ladder_of('#E8E8E8') == '#2C2C2C',
+     'the elevation ladder reads: #F5->#22, #E8->#2C (the visible steps)')
+need(ladder_of('#000000') in ('#E6E6E6', '#E6E6E5'),
+     'black -> #E6 light-grey (the text side; the +/-1 float hair)')
+need(abs(0.8 * 1.25 - 1.0) < 1e-12,
+     'the composition 0.8 x 1.25 = 1.0000 EXACT (no rounding class this round)')
 
 # ---- F. THE DOOR STATIC PINS (the light branch + the frozen guards) ----
 print('F. THE COMMIT-DOOR PINS (the light branch + the frozen guards)')

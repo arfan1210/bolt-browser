@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1467.py — the v1.4.37-beta47 gate (THE DARK-FIRST PAINT +
-CONTENT-PRESERVE ROUND; versionCode 206 / versionName "1.4.37-beta59").
+CONTENT-PRESERVE ROUND; versionCode 207 / versionName "1.4.37-beta60").
 ONE COHERENT BUG: dark-first paint + content preserve. FIX 1 — the cricinfo
 country flags inverted in dark mode because a tainted (cross-origin) small
 image was guessed into the inversion by the v1.4.24 INTRINSIC-SIZE proxy
@@ -137,7 +137,10 @@ need("dkCached == null || !dkCached" in seed,
 need('"dark seed host=" + host' in seed and '" reason=" + seedReason' in seed,
      "the seed's diag carries the reason (dark seed host= "
      "reason=cache-light|override|unknown — the brief's shape)")
-need('seedReason = dkCached == null' in seed
+# v1.4.37-beta60 re-point (2026-12-21): the force-pin arm owns the first ternary slot (the beta60
+# built-in pin seeds EVERY play.google.com document — reason=force-pin)
+need('seedReason = darkPinnedForce(host)' in seed
+     and '? "force-pin"' in seed
      and '? (siteDarkOverride(host)' in seed,
      "the unknown arm splits override (an explicit per-site entry) from "
      "unknown (the global default)")
@@ -195,9 +198,9 @@ need("function inlineBg(el){try{var s=null;" in MH
      "the beta44 inline-counter vision survives (the dhakatribune thumbs)")
 need("window.__boltMM" not in seg(MH, "public static String darkStripJs()", 4200),
      "the strip still never touches the stub (beta43's strip-not-clear)")
-need("versionCode 206" in GRADLE
-     and 'versionName "1.4.37-beta59"' in GRADLE,
-     "the version pins (206 / 1.4.37-beta59-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48)")
+need("versionCode 207" in GRADLE
+     and 'versionName "1.4.37-beta60"' in GRADLE,
+     "the version pins (207 / 1.4.37-beta60-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48)")
 need("1.4.37-beta47|" in STRINGS
      and STRINGS.find("1.4.37-beta47|") < STRINGS.find("1.4.37-beta46|"),
      "the About changelog carries the beta47 entry at [0]")

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_v1468.py — the v1.4.37-beta48 gate (THE NATIVE-DARK DETECTION +
-FULLSCREEN VIDEO TRUE-COLOR ROUND; versionCode 206 / versionName
-"1.4.37-beta59"). ONE COHERENT BUG: native-dark detection + fullscreen
+FULLSCREEN VIDEO TRUE-COLOR ROUND; versionCode 207 / versionName
+"1.4.37-beta60"). ONE COHERENT BUG: native-dark detection + fullscreen
 video true-color. FIX 1 — the rendered-viewport law: darkIsNowJs reads
 what the viewport actually SHOWS (elementFromPoint at the center, weight
 4, + the four 8%-inset corners, weight 1 each, walking each hit's
@@ -141,9 +141,9 @@ need('"dark force-hold " + host' in BA and '" isDarkNow=0"' in BA,
 
 print("D. THE FULLSCREEN TRUE-COLOR LAW (FIX 2)")
 css = seg(MH, "public static String darkFallbackCss()", 26000)  # v1.4.37-beta59 re-point (2026-12-21): window 21000->26000 (the grey-depth comments + the shadow-damping rule pushed the fullscreen family past the old seg end — the beta50/51 seg-window class); the beta51 note: window 17600->21000 (the crisp-CSS insertion)
-need("video:fullscreen{filter:contrast(1.1111) hue-rotate(-180deg)"
-     in css and ":fullscreen{filter:contrast(1.1111) hue-rotate(-180deg)"
-     in css and "::backdrop{filter:contrast(1.1111) hue-rotate(-180deg)"
+need("video:fullscreen{filter:contrast(1.25) hue-rotate(-180deg)"
+     in css and ":fullscreen{filter:contrast(1.25) hue-rotate(-180deg)"
+     in css and "::backdrop{filter:contrast(1.25) hue-rotate(-180deg)"
      in css,
      "the fullscreen family carries the EXACT counter (video:fullscreen / "
      ":fullscreen / ::backdrop)")
@@ -223,9 +223,9 @@ need("function photoish(el){try{" in MH
 need("protected void canvasDoorRepaint(Tab t, String door)" in BA
      and 'canvasDoorRepaint(t, "site-toggle");' in BA,
      "the canvas doors survive (beta47)")
-need("versionCode 206" in GRADLE
-     and 'versionName "1.4.37-beta59"' in GRADLE,
-     "the version pins (206 / 1.4.37-beta59-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49)")
+need("versionCode 207" in GRADLE
+     and 'versionName "1.4.37-beta60"' in GRADLE,
+     "the version pins (207 / 1.4.37-beta60-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49)")
 need("1.4.37-beta48|" in STRINGS
      and STRINGS.find("1.4.37-beta48|") < STRINGS.find("1.4.37-beta47|"),
      "the About changelog carries the beta48 entry at [0]")

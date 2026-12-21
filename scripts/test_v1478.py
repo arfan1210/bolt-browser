@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_v1478.py — the v1.4.37-beta58 gate (THE APPLIED-THEME CONSULT
 ROUND: the verdict function reads the site's own dark theme BEFORE the
-light-veto; versionCode 206 / versionName "1.4.37-beta59"). ONE
+light-veto; versionCode 207 / versionName "1.4.37-beta60"). ONE
 COHERENT BUG (the brain's beta58 brief, MAINTAINER 966a39f; the owner's
 12-21 13:40 beta57 log): chess.com is CACHE-LIGHT so beta57's settle
 (native-dark branch only) never runs for it — the cached-light branch's
@@ -110,7 +110,8 @@ need("darkInvertNow(view, host);" not in cseg
      and "THE LIGHT-SETTLE + THE THEME-WATCH" in cseg,
      "the cached-LIGHT branch arms the settle+watch (the immediate force retired — the beta59 door)")
 # v1.4.37-beta59 re-point (2026-12-21): the count grew 2->4 (the light branch's settle adds the second force leg — the Diag + logDarkVp pair per leg; the LAW unchanged)
-need(BA.count('"dark settle-force "') == 4,
+# v1.4.37-beta60 re-point (2026-12-21): the count grew 4->6 (the force-pin's own settle adds the '(pinned)' Diag + its logDarkVp pair)
+need(BA.count('"dark settle-force "') == 6,
      "the settle-force leg count is unchanged")
 pre = seg(MH, "public static String darkPreseedJs(String fixCss)", 4000)
 need(pre.find("var ats=") > pre.find("colorScheme||''") > 0,
@@ -122,8 +123,8 @@ need("public static String darkTcSampleJs()" in MH
      "the TC arm methods live untouched (the true-color family — no TC edit this round)")
 
 print("C. THE VERSION PINS + THE LADDER")
-need("versionCode 206" in GRADLE and 'versionName "1.4.37-beta59"' in GRADLE,
-     "the version pins (206 / 1.4.37-beta59-beta59)")
+need("versionCode 207" in GRADLE and 'versionName "1.4.37-beta60"' in GRADLE,
+     "the version pins (207 / 1.4.37-beta60-beta60-beta59)")
 need("1.4.37-beta58|" in STRINGS
      and STRINGS.find("1.4.37-beta58|") < STRINGS.find("1.4.37-beta57|"),
      "the About changelog carries the beta58 entry at [0]")

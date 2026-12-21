@@ -1781,8 +1781,16 @@ python3 scripts/test_v1477.py || { echo "ERROR: beta57 gate failed"; exit 1; }
 # family-order pins re-pointed + their windows widened 8000->16000
 # (the beta57 widen precedent) + the version pins 205/1.4.37-beta58.
 python3 scripts/test_v1478.py || { echo "ERROR: beta58 gate failed"; exit 1; }
-mark gates
-
+# v1.4.37-beta60 (P2, the pre-pass's own find) — THE STRAY STAMP
+# CORPSE (beta59's e25676d): the v1479 wiring landed AFTER the phase
+# close line, so the ladder runner (run_gates.py splits the gates
+# segment at the first phase-stamp line) NEVER extracted test_v1479
+# — the beta59 "#120 rung" claim rode a ladder that ended at
+# test_v1478 (#149). release.sh itself ran the gate (the else-branch
+# executes past the stray call) — the corpse is the LADDER's
+# blindness + the bookkeeping. THE FIX: the stray line dies; ONE
+# phase close ends the gates block after v1480; the ladder now
+# counts 151 rungs (v1479=#150, v1480=#151).
 # scripts/test_v1479.py (THE DARK-STABILITY + GREY-DEPTH ROUND — rung
 # #120): one coherent "dark stability + depth" bundle (the brain's
 # beta59 brief, MAINTAINER 33a7754; the owner's 12-21 15:11 beta58
@@ -1809,6 +1817,36 @@ mark gates
 # sim + the observer run + the grey model — RED on the pristine
 # beta58 tree / GREEN here) + the version pins 206/1.4.37-beta59.
 python3 scripts/test_v1479.py || { echo "ERROR: beta59 gate failed"; exit 1; }
+# scripts/test_v1480.py (THE GREY-FLOOR + FORCE-PIN ROUND — rung #121):
+# one coherent "depth + stability + regression" bundle (the brain's
+# beta60 brief, MAINTAINER 5cff0f8; the owner's 12-21 16:43 beta59
+# log: the NEW aggressive white border around many elements — the
+# beta59 blanket white box-shadow; the grey floor still invisible at
+# k=0.9 (#0D reads black); the Play Store "does not stick many
+# times"): (1) THE SHADOW RETIREMENT — the blanket family carries
+# box-shadow:none!important now (the site shadow REMOVED, not
+# re-tinted; the white 0.24-alpha shadow lightened dark-pre-invert
+# edges into the post-invert LIGHT ring = the white border; depth
+# rides the grey ladder, never added shadows; the TC exemption +
+# the autofill lanes stay); (2) THE GREY FLOOR — k=0.8 (white ->
+# #1A, #F5 -> #22, #E8 -> #2C, black -> #E6) with EVERY F site and
+# EVERY F^-1 counter flipped together to the EXACT counter 1.25
+# (0.8 x 1.25 = 1.0000, no rounding class; the CFLIP walk-guard
+# signature follows); (3) THE BUILT-IN FORCE-DARK PIN —
+# play.google.com (exact-host, never the google.com base; the user
+# toggle outranks): the seed rides every document (reason=
+# force-pin), the commit-door cached read pinned LIGHT, the light
+# branch skips the observer + the watch probes, the settle
+# force-forces unconditionally, every strip leg guarded (the
+# late-flip force-pin-hold, the SPA re-decide, the toggle/sweep
+# doors, the watch probe). chess.com stays native — every non-
+# pinned path byte-identical (the frozen beta41-59 set). The
+# dark_depth_probe_beta60 run (the pin-policy detection + the
+# fake-clock door sim incl. the pinned store + the white-ring
+# model + the grey-floor model): RED 24 failures on the pristine
+# beta59 worktree / GREEN here + the version pins 207/
+# 1.4.37-beta60.
+python3 scripts/test_v1480.py || { echo "ERROR: beta60 gate failed"; exit 1; }
 mark gates
 fi
 
