@@ -5825,3 +5825,137 @@ MAINTAINER compression + sweep cleanup + secret hard-gate + chain-debt +
 dual-python deps) unchanged. The scheme-miss cold-construct jank + the
 bar-inset cover law + the switch-snap budget stay the deferred perf/
 polish set — the owner's call after the beta62 field read.
+
+## BRAIN beta62 BRIEF (REVISED) — 2026-12-21 (the owner's 22:00 crash log): THE WEIGHT ROUND — crashes + speed outrank dark polish (the owner: "faster and smoother than Via, otherwise this project is a failure")
+
+(A Qwen/BRAIN entry — docs-only. THIS SUPERSEDES the beta62 dark-engine
+bake-off priority above: the dark bake-off slides to beta63. The owner's
+crisis mandate — "Bolt has some unexpected stutters and crashes very
+often... via is still about 2 times faster 80% of the time... I need bolt
+to be faster and smoother than via otherwise this project is a failure" —
+outranks the polish ask. beta62 = ONE coherent subsystem: the RESOURCE
+FOOTPRINT (memory + per-page CPU), which is the shared root of BOTH the
+crashes and the load-speed gap. VERSION v1.4.37-beta62 / vc209.)
+
+FIRST, THE HONEST FRAME (diag-as-truth, no panic, no over-promise):
+beta61 WON the scroll-smoothness battle — this very log reads fpsAvg=60
+fpsMin=59 ftJank=0 ftP50=ftP95=17 on the scroll sessions. The crisis is
+NOT the scroll path; it is (a) renderer CRASHES under memory pressure and
+(b) STARTUP/LOAD speed. Via is faster largely because it DOES LESS: it
+carries no 666K-rule adblock engine, no ~107 KB cosmetic injection, no
+heavy dark walk. Bolt's gap is the PRICE of its privacy/feature
+subsystems. The path to Via-class speed is to make those subsystems
+LEAN and LAZY without silently cutting protection — and the privacy-vs-
+speed tradeoff is the OWNER's explicit call, never a silent default cut.
+
+THE CRASH ROOT (code-anchored, definitive — BrowserActivity
+applyRendererPolicies L9719/L9732): 'boolean waive = anyMedia && !media
+&& !visible;'. The no-media case (THIS ENTIRE LOG: 'rendererPolicies
+media anyMedia=false') therefore NEVER waives ANY tab — every one of the
+113 tabs' renderers sits at (IMPORTANT, waived=false) = platform MAX,
+never sacrificed (the L9678 comment: "When nothing holds media, every
+tab is restored to the default max policy"). Under trimMemory level=15
+(RUNNING_CRITICAL) lmkd kills those IMPORTANT renderers, and because they
+were never waived the deaths read didCrash=TRUE prioAtExit=2 — the log's
+22:13:59 sequence: trimMemory 15 -> rendererGone tab=1/0/5/4 ALL
+didCrash=true prioAtExit=2 -> app restart 22:14:06. Worse, the
+rendererGone guard (L15211 'if (detail.didCrash())') ESCALATES true
+crashes (3rd death -> cache wipe, >4 -> crash-notice page), so memory
+kills masquerade as a crash loop. THIS is "crashes very often".
+THE FIX: waive every HIDDEN NON-MEDIA renderer ALWAYS — 'waive = !media
+&& !visible' (drop the anyMedia gate); the visible tab + every media tab
+stay (IMPORTANT, false) = max. Under pressure lmkd then reclaims the
+hidden renderers GRACEFULLY (didCrash=FALSE -> the v1.4.21 phoenix
+rebuild on next show, NO crash escalation, NO app death). CRITICAL
+DISTINCTION: waive != sleep — it lowers priority so the OS MAY reclaim
+under REAL pressure; it never proactively kills, so it does NOT resurrect
+the v1.4.21/31/33 cold-restore-on-every-switch corpse (that was the
+SLEEP TRIGGER firing on noise; this is the priority belt for the
+foreground-pressure case the sleep policy deliberately leaves alone).
+The media case keeps its exact behavior; only the no-media case changes,
+from "hard-crash under pressure" to "graceful reclaim under pressure".
+
+THE SPEED ROOTS (code-anchored):
+1. THE FILTER ENGINE — 'filters ready rules=666208 ms=10220' + 'filters
+   state el=2134KB ep=1496KB ... hz=5343KB ac=1022KB ...' (~11 MB, 8
+   lists incl. the 5.3 MB hzpro hosts). FilterEngine's OWN beta37 comment
+   names it: "FOUR full 664K-rule re-parses... 10-28 s each on a Helio
+   G70... the parses are the CPU/mem contention the scroll-lockup reports
+   rode". beta37 coalesced the RE-parses; the FIRST parse is still ~10 s
+   of CPU contending with the renderer, and ~11 MB stays resident feeding
+   the crashes. Via carries none of this by default. THE LEVER: extend
+   the beta22 progressive law — serve the lightweight hosts block
+   IMMEDIATELY, parse the heavy AC/cosmetic/scriptlet layers OFF the
+   critical path (background, idle-gated), and shrink the resident set;
+   present the per-list weight table so the OWNER decides which heavy
+   lists (hzpro 5.3 MB) earn their keep. No silent protection cut.
+2. THE COSMETIC DOCSTART — ~107 KB per host family (chat.qwen 107474,
+   arena 108056, z.ai 108056, google 110115, githubusercontent 113841;
+   github.com only 1168 — the payload is the generic cosmetic CSS + the
+   :has-text procedural pass + the uBO scriptlet runtime,
+   CosmeticDocStart.buildPayload). 107 KB of JS parsed+executed per NEW
+   document on the renderer main thread. Via injects nothing like it.
+   THE LEVER: measure the payload composition, trim the generic cosmetic
+   rules + scriptlets to what fires, make the heavy procedural pass lazy
+   (it already sweeps as the DOM arrives — gate it behind actual matches).
+3. THE PER-REQUEST TUNNEL LOOKUP — every blocked request pays the 666K-
+   rule Aho-Corasick + hosts decision (the dozens of 'tunnel refuse' lines
+   per page). Lighter rules = cheaper decisions.
+
+THE PLAN (the weight round, lab-first):
+P1a THE WAIVE FIX (crash frequency — pure win, no tradeoff): the
+    applyRendererPolicies gate above + a diag that names the waive vector
+    so the next log proves didCrash=false reclaims replace the true-crash
+    storms. The crash-guard no-escalation for didCrash=false stays (already
+    correct, L15205-15210).
+P1b THE FILTER PROGRESSIVE/LAZY LAW (startup + memory): hosts-block
+    immediate, heavy layers background/idle-gated, resident-set shrink;
+    the per-list weight table + a "performance profile" option (the
+    owner's call) that trims the heavy layers for Via-class speed.
+P1c THE COSMETIC DIET (per-page CPU): payload composition measure + safe
+    trim + lazy procedural pass.
+MEASURE: filters ready ms + rules + pss before/after; cosmetic bytes per
+host; nav commit/finish; rendererGone didCrash mix; scroll fps (must stay
+>=55). The Via stopwatch is the owner's acceptance, not a vibe.
+
+GUARDS (frozen): NO protection loss without the owner's explicit call;
+the sleep decision table + recent-4/idle-10m + level-15 thumbnail-only
+(do NOT re-tighten the sleep trigger — the waive is the belt, not a new
+sleep); the crash-guard didCrash=false no-escalation; the beta41
+renderer-scheme-leak pair; the beta37 reload-coalesce gate; the beta61
+speed envelope; the 3,000,000 B APK law; the secret hard gate; the
+LEGACY-password/cert pin.
+
+INSTRUMENT (privacy-safe counts): 'rendererPolicies ... waive=<n>' (the
+waive vector), 'filters ready rules= ms= pss=' (the weight), 'cosmetic
+docstart bytes=' (already present — the diet proof), 'rendererGone
+didCrash=' (the crash mix), a 'weight budget' line (filter MB + cosmetic
+KB + awake renderers). The decision record rides MAINTAINER + HANDBACK.
+
+GATE test_v1483 = rung #154 (count from the run_gates extraction — 153
+verified live today; the waive decision table + the filter progressive
+gate + the cosmetic byte budget + the crash-guard no-escalation pins),
+wired BEFORE the single 'mark gates' close. PROBE weight_probe_beta62
+(the waive policy RED = the no-media never-waive corpse, GREEN = hidden
+non-media waived; the filter progressive timing; the cosmetic budget).
+VERSION v1.4.37-beta62 / vc209; CHANGELOG FIRST; compile leg before push;
+full ladder (154 expected) + Robolectric 97/0/3; release.sh exit 0; tag
+at the wip P2 head BEFORE release creation; dual-publish SOURCE then
+RELEASES prerelease=true BOTH, /latest stays v1.4.36 (150); main UNMOVED;
+anonymous md5 download-backs; vc209 read from inside the APK;
+bundles+patches per problem; ONE HANDBACK (seven sections, anchor-sliced
+verbatim, disagreements with evidence).
+
+OWNER ACCEPTANCE (RMX2020): under memory pressure the hidden tabs reclaim
+GRACEFULLY (didCrash=false, no app restart, no crash-notice) — the crash
+storm ends; filters ready ms + pss drop; nav finish drops; the scroll
+stays fpsAvg>=55 ftJank~0. The Via stopwatch + the owner's eye decide.
+THE DECISION THE OWNER OWNS: which heavy filter lists stay (privacy vs
+speed) and whether a performance profile ships. The brain never silently
+cuts protection to win a benchmark.
+
+ROADMAP: beta63 = the dark-engine bake-off (the brief above, deferred);
+beta64 = the element picker; the diagnostics round unchanged. The
+scheme-miss cold-construct jank + the bar-inset cover law + the
+switch-snap budget stay deferred — the weight round is the crisis
+priority.
