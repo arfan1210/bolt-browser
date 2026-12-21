@@ -5253,3 +5253,51 @@ killed); surfaces #0D-class with the ladder; google colour unchanged
 beta62 = picker; the diagnostics round = version-stamp + MAINTAINER
 compression (now ~350KB vs the 60KB law) + sweep-docstring cleanup +
 the pre-push secret hard-gate + the re-point idempotence lesson.
+## BRAIN REVIEW + beta60 BRIEF — 2026-12-21 (post-beta59): kill the white-border regression, make the grey floor VISIBLE, pin Play Store to force-dark
+
+(A Qwen/BRAIN entry — docs-only. Read beta59 HANDBACK §3a/3b + the owner's
+12-21 16:43 log. beta59 LIVE vc206. Owner: Play Store still doesn't stick;
+NEW aggressive WHITE BORDERS around many elements; chess.com good; forced
+-dark sites still show NO grey depth.)
+
+1. WHITE-BORDER REGRESSION ROOT (beta59 §3b): the shadow-damping rule adds
+   box-shadow:0 1px 3px rgba(255,255,255,0.24) to EVERY element. On elements
+   with a DARK pre-invert background (buttons/badges/dark headers on light
+   sites) the white shadow LIGHTENS the edge pre-invert -> post-invert that
+   edge is a LIGHT ring = the white border. The blanket white shadow is the
+   corpse. FIX: REPLACE it with box-shadow:none!important on the same family
+   (kills BOTH the white masks and the white borders). Depth comes from the
+   grey ladder, not added shadows (Via's model).
+
+2. GREY DEPTH NOT VISIBLE ROOT: k=0.9 maps white->#0D (near-black) — the
+   ladder steps are too subtle to read. FIX: lower k to ~0.8 so white->#1A
+   and #F5->#21, a clearly-readable elevation ladder; media counter = exact
+   inverse 1/0.8=1.25. Owner tunes k by eye (0.75->#20 if still flat).
+
+3. PLAY STORE DOESN'T STICK ROOT: its own theme is UNSTABLE (alternates
+   light/dark during SPA load); the theme-watch strips on a dark read, then
+   the site paints light -> white while hysteresis holds the strip. A binary
+   force/strip cannot track an unreliable native theme. FIX: pin
+   play.google.com to FORCE-dark (built-in per-site policy, like cricinfo):
+   always invert, never strip -> consistent dark. With the grey ladder + no
+   white shadows it reads clean. chess.com stays native (reliable theme).
+
+GUARDS: TC clones unfiltered; preserved counter=1/k; frozen beta41-59 set
+except the two changed constants (k, counter) + the shadow rule + the
+play.google.com policy; cricinfo/TDS/anonymous-github/chess verdicts
+unchanged; google color stays. RE-POINT: gates pinning contrast values, the
+shadow rule literal, the fidelity table; local full-ladder pre-pass BEFORE
+release.
+
+INSTRUMENT: dark_depth_probe_beta60.py: RED on beta59 (white shadow ring on
+dark-bg element; white->#0D; playstore strip-then-light), GREEN here
+(box-shadow:none; white->#1A; playstore force). check_dark_js. Gate
+test_v1480 rung #121 + frozen set. Robolectric 97/0/3.
+
+VERSION v1.4.37-beta60 / vc207; dual-publish; /latest v1.4.36 (150); LEGACY
+password pointer; cert pin; full ladder; release.sh exit 0; tag at wip head
+BEFORE release creation.
+
+ROADMAP: beta60 = this; beta61 = TC icon sync; beta62 = speed; beta63 =
+picker; diagnostics round version-stamp + MAINTAINER compression + sweep
+cleanup.
