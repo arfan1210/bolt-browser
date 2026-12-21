@@ -1,434 +1,479 @@
-# HANDBACK.md — v1.4.37-beta61 (the brain's review channel)
+# HANDBACK.md — v1.4.37-beta62 (the brain's review channel)
 
-ONE OWNER-BUNDLED BETA (the brain's beta61 brief 09f863e + addendum
-0279777; the owner's 19:45 beta60 field log: "Beta 60 functions as in
-it did deliver what was asked. But it felt pretty laggy at times. For
-beta 61 also add the speed optimisations and smoothening scrolling
-experience." — the owner bundled the TC doc-anchor + the scroll
-critical path + its measurement into ONE beta, vc208). THE ROOTS, all
-confirmed live against the beta60 tree before a line was written: (a)
-THE HEADLINE — .__boltTC is position:fixed at the ORIGINAL's VIEWPORT
-rect with a capture scroll listener repositioning per event: the google
-census reads tcb=22 → ~44 layout-forcing reads + 88 style writes PER
-SCROLL FRAME on a 3 GB Helio G85 (the fling jank — the addendum's own
-magnitude); (b) the sampler NEVER watched scroll (edge-nav/tswipe/PTR
-only) and fps read ONLY QrScanActivity's counters → every browsing
-session printed fpsMin=n/a (a smoothness win we cannot prove is a win
-we cannot see); (c) the PTR per-MOVE velocity work ran on ptr-off
-surfaces and chainDiagWord said "timeout" for never-fired probes (the
-26x 'ptr veto=pref chain=timeout' lie).
+ONE OWNER-BUNDLED BETA (the brain's REVISED beta62 brief e91cabc — the
+crisis redirect: crashes + speed outrank dark polish, the bake-off slides
+to beta63; the owner's 22:00 beta61 field log: "Bolt has some unexpected
+stutters and crashes very often... via is still about 2 times faster 80%
+of the time... I need bolt to be faster and smoother than via otherwise
+this project is a failure." — vc209). THE ROOTS, all confirmed live
+against the beta61 tree before a line was written: (a) THE CRASH ROOT
+(code-anchored, definitive — BrowserActivity applyRendererPolicies):
+`boolean waive = anyMedia && !media && !visible;` — the NO-MEDIA case
+(the log's own vector, `rendererPolicies media anyMedia=false`) NEVER
+waived ANY tab: all 113 tabs' renderers sat at (IMPORTANT, waived=false)
+= platform MAX, and under trimMemory level=15 lmkd killed them with the
+deaths reading didCrash=TRUE prioAtExit=2 (the log's 22:13:59 sequence:
+trim 15 -> rendererGone tab=1/0/5/4 ALL didCrash=true -> app restart
+22:14:06) while the rendererGone guard ESCALATES true crashes (3rd
+death -> cache wipe, >4 -> crash-notice) — a memory kill masquerading
+as a crash loop; (b) THE FILTER WEIGHT: `filters ready rules=666208
+ms=10220` + ~11 MB resident across 8 lists (hzpro alone 5.3 MB) — the
+FIRST parse was ~10 s of CPU contending the renderer and the resident
+set fed the pressure; (c) THE COSMETIC DOCSTART: ~107 KB parsed+executed
+per NEW document on the renderer main thread (chat.qwen 107474, google
+110115). THE HONEST FRAME (the brain's own, kept): beta61 WON the
+scroll battle (fpsAvg=60 fpsMin=59 ftJank=0); Via is faster largely
+because it DOES LESS; the privacy-vs-speed tradeoff is the OWNER's
+explicit call, never a silent default cut.
 
 ## (1) VERSION / IDs
 
-PUBLISHED (v1.4.37-beta61, 2026-12-21): SOURCE release id 491403783 +
-RELEASES release id 491404048, prerelease=true BOTH (verified live via
-the API after the publish); /latest stays v1.4.36 on BOTH (464296160 /
-464296257, the live verify lines + the independent API read-back);
-main UNMOVED f60b4f0 (ls-remote verified after the publish). APK
-2,649,204 B (the 3,000,000 B law), md5 edb047b795e140e2a2c7743811eab78c,
-cert bcd57eb4...8ae4 — keytool-verified FIRST with the LEGACY store
-password (the rotated offline value stale the SEVENTH round running;
-the cert fingerprint is the invariant and it matched; owner
-CN=Bolt Browser), apksigner-verified on the staged artifact, BOTH
-download-backs anonymous + md5-matched, and vc208/1.4.37-beta61 read
-back from INSIDE the APK (aapt). release.sh exit 0 end-to-end — the
-chain completed in ONE invocation over the PRE-STAMPED gates+smoke
-phases (the full 153-rung ladder had already run green THIS SESSION on
-THIS EXACT TREE via run_gates.py slices — scripts/.gate-results.txt,
-all 153 PASS — plus Robolectric 97/0/3; the release then ran build ->
-tag -> stage -> pubsrc -> pubrel, every phase exactly once). THE TAG
-v1.4.37-beta61 pushed at the wip head 1833d3c BEFORE the release
-creation (ls-remote verified: the tag = the P2c head, not main, not the
-handback commit-to-be). THE LADDER: 153 rungs, ALL GREEN (v1481=#152,
-v1482=#153 — counted from the run_gates extraction per the beta60 §6.1
-law; the brain's own count matched this time: 151 live -> 153).
+PUBLISHED (v1.4.37-beta62, 2026-12-22): SOURCE release id 491547032 +
+RELEASES release id 491547241, prerelease=true BOTH (verified live via
+the API after the publish); /latest stays v1.4.36 (the live verify
+line + the independent API read-back — the checker endpoint keeps the
+stable); main UNMOVED f60b4f0 (ls-remote verified after the publish —
+local main == origin/main, the release's `git push main` moved nothing).
+APK 2,666,972 B (the 3,000,000 B law), md5 0939f651cbfc019965cda31cee
+29ee48, cert bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee4608
+2938ae4 — keytool-verified FIRST with the LEGACY store password (the
+rotated offline value stale the EIGHTH round running; the cert
+fingerprint is the invariant and it matched), apksigner-verified on the
+staged artifact, BOTH download-backs anonymous + md5-matched, and
+vc209/1.4.37-beta62 read back from INSIDE the APK (aapt: package:
+name='com.bolt.browser' versionCode='209'
+versionName='1.4.37-beta62'). release.sh exit 0 end-to-end — the chain
+completed in ONE invocation over the PRE-STAMPED gates+smoke phases
+(the full 154-rung ladder had already run green THIS SESSION on THIS
+EXACT TREE via run_gates.py slices — scripts/.gate-results.txt, all 154
+PASS — plus Robolectric 97/0/3 read from the results XML; the release
+then ran build -> tag -> stage -> pubsrc -> pubrel, every phase exactly
+once; the secret gate ran its FOUR passes along the way, all CLEAN).
+THE TAG v1.4.37-beta62 pushed at the wip P2 head 162ea59 BEFORE the
+release creation (ls-remote verified: the tag = the P2 head, not
+main, not the handback commit-to-be). THE LADDER: 154 rungs, ALL GREEN
+(v1483=#154, counted from the run_gates extraction; 153 live -> 154).
 
-THE CHAIN: bd58737 (THE CHANGELOG FIRST + the P0 lab evidence — the
-standing law) + 24fc7bd (P1 the fix: MediaHook's doc-anchor + the
-narrowed doors + the IO cull/eviction + the doc-coord anim + the
-teardown truth + the re-arm kill; BrowserActivity's scrollLive latch +
-the fps derive; DiagSummary.fpsFromSamples; MediaAwareContent's
-stand-down + chain=skip; the compile leg green BEFORE the push) +
-547aa28 (P2 the infra: rungs #152/#153 + the two probes + the standing
-sweep 154 files + the dated re-points + the version pins + the About
-entry) + 1833d3c (P2c the re-arm kill rides the code — the missed
-add-scope) + this handback commit.
+THE CHAIN: 3f681c2 (THE CHANGELOG FIRST — the standing law, the
+field-reconciliation table rides CHANGELOG.md) + 7639abc (P1 the three
+fixes: the waive belt + the two-wave warm + the weight table + the
+profile + the cosmetic diet + the composition line + the weight-budget
+keys; the compile leg green BEFORE the push — gradle
+compileReleaseJavaWithJavac over the grafted JDK) + 162ea59 (P2 the
+infra: rung #154 + THE PROBE + the standing sweep 157 files + the two
+dated re-points + the version pins + the About entry) + this handback
+commit.
 
 ## (2) THE DIAGNOSIS VERIFIED AGAINST THE LIVE TREE
 
-Every root-claim was checked against the live beta60 worktree (the tag
-v1.4.37-beta60, /tmp/beta60wt) BEFORE the code landed:
+Every root-claim was read against the live beta61 source BEFORE the fix
+was written (the brief's own anchors re-checked, then measured where a
+number existed to measure):
 
-- THE FIXED-POSITION CHASE: confirmed live (MediaHook L1913
-  `position:fixed`, tcPos L3207 writes `r.left/r.top` viewport coords);
-  the scroll_perf probe measured the magnitude on the pristine tree:
-  reads 176 + writes 352 across 4 scroll steps (≈44 reads + 88 writes
-  per step — the addendum's own prediction, ±the measurement window).
-- THE FALSE ANIM: confirmed live — the coalesced-fling sim (rAF
-  stubbed, 3 interval ticks) permanently stripped a STATIC icon on
-  beta60 (tcx=1, the clone removed).
-- THE OVER-CAP PERMANENT EXCLUSION: confirmed live — 30 icons: 24
-  live, 6 tcx-banned FOREVER, zero recovery after the scroll
-  round-trip (tcev=0 tccap=6).
-- THE LISTENER PILE-UP: confirmed live — the CLEAR→SMART re-walk chain
-  stacks a SECOND listener pair (2 rAF posts per event vs 1).
-- THE FPS n/a: confirmed live — no fpsFromSamples, no derive branch,
-  the unconditional n/a leg.
-- THE PTR WORK + THE chain LIE: confirmed live — the MOVE velocity
-  block unguarded (`if (ptrVelocity != null && !ptrTracking)`), no
-  stand-down, chainDiagWord = answer|timeout only.
-- THE REFUTATIONS held as refuted: the sleep policy + SwitchSnapStore
-  budget + the bar-inset class are frozen (the addendum's own list);
-  test_v1482 pins them as guards, nothing was "fixed".
+- THE WAIVE GATE: BrowserActivity L9719/L9732 both read
+  `boolean waive = anyMedia && !media && !visible;` — the no-media case
+  provably waives ZERO tabs (the decision-table sim over the owner's
+  own 113-tab vector: RED leg 1, 0 waived). The crash-guard's
+  escalation ladder (L15205-15220) confirmed byte-frozen — only
+  didCrash=true deaths count toward the cache wipe / crash-notice, so
+  the fix needs NO change there (the belt makes the trim-15 kills read
+  didCrash=false, which the guard already treats as a non-event).
+- THE MONOLITHIC WARM: warmAsync -> one `load()` over ALL enabled
+  lists; the real fixture sizes measured from the repo itself:
+  easylist 2132KB + easyprivacy 1493KB + hzpro 5272KB + agcookie 1010KB
+  + agmobile 576KB = ~10.5 MB of giant text between process start and
+  ready, vs the light trio (antiafk 71KB + peterlowe 70KB bundled +
+  agurltrack 107KB) = 249 KB — the light wave carries 2.4% of the
+  monolith's bytes (RED leg 2's own number).
+- THE SHEET WEIGHT: the REAL budgeted generic selector set walked from
+  the actual bundled/fixed lists in parse order (antiafk first): 1586
+  selectors admitted by the 96_000/+48 budget walk; the beta61
+  per-selector emitter emits 102,984 B (100.6KB) of sheet text — the
+  dominant ~96% of the ~107KB docstart payload (RED leg 3's own
+  number).
+- THE PROC FIRST PASS: PROC_JS_TEMPLATE called run() synchronously at
+  document-start (an essentially empty DOM — waste on the first-paint
+  path), while the scriptlet runtime's own DOM family already rode
+  DOMContentLoaded (the shape to copy).
 
 ## (3) THE VERBATIM FINAL CODE (extracted from the live file by anchor slicing)
 
-### 3a. MediaHook — the doc-anchor rule (the one-literal flip)
+3a. THE WAIVE BELT (BrowserActivity.applyRendererPolicies — the doc
+comment + both compute sites + the waive-vector diag; the apply walk
+also counts tabs/med/vis and hands the vector to the summary via
+`lastPolicyCounts = diagCounts;`):
 
-```
-+ ".__boltTC{position:absolute!important;inset:auto!important;margin:0"
-+ "!important;padding:0!important;border:0!important;background:"
-+ "transparent!important;overflow:visible!important;pointer-events:"
-+ "none!important;}"
-```
-
-(the inset:auto+margin:0 UA-popover overrides stay load-bearing — the
-P0 lab's collateral law: a shown popover without them lands with the
-UA auto-margins shifted +178/+123 px.)
-
-### 3b. MediaHook — tcPos on document coordinates + the dirty-check
-
-```
-+ "function tcPos(rec){try{"
-+ "var r=rec.el.getBoundingClientRect();"
-+ "var x=Math.round((r.left+window.scrollX)*10)/10;"
-+ "var y=Math.round((r.top+window.scrollY)*10)/10;"
-+ "var w=Math.round(r.width*10)/10;"
-+ "var h=Math.round(r.height*10)/10;"
-+ "var s=rec.c.style;var ch=0;"
-+ "if(rec.px!==x){s.setProperty('left',x+'px','important');rec.px=x;ch=1;}"
-+ "if(rec.py!==y){s.setProperty('top',y+'px','important');rec.py=y;ch=1;}"
-+ "if(rec.pw!==w){s.setProperty('width',w+'px','important');rec.pw=w;ch=1;}"
-+ "if(rec.ph!==h){s.setProperty('height',h+'px','important');rec.ph=h;ch=1;}"
-+ "if(ch)cnt.tcl++;"
-+ "}catch(x){}}"
-```
-
-### 3c. MediaHook — the inner-only scroll door + the layout doors
-
-```
-+ "var rq=function(){if(window.__boltTCr)return;"
-+ "window.__boltTCr=requestAnimationFrame(function(){window.__boltTCr=0;"
-+ "window.__boltTCse=(window.__boltTCse||0)+1;tcSync();});};"
-+ "var sl=function(e){try{"
-+ "var t=e&&e.target;"
-+ "if(!t||t.nodeType!==1||t===document.documentElement||t===document)return;"
-+ "rq();}catch(x){}};"
-+ "var rl=function(){rq();};"
-+ "var ll=function(){rq();};"
-+ "window.addEventListener('scroll',sl,true);"
-+ "window.addEventListener('resize',rl,true);"
-+ "window.addEventListener('load',ll,true);"
-+ "try{var mo=new MutationObserver(function(muts){rq();});"
-+ "mo.observe(document.body,{childList:true,subtree:true});"
-+ "window.__boltTCmo=mo;}catch(x){}"
-+ "try{if(document.fonts&&document.fonts.ready)"
-+ "document.fonts.ready.then(function(){rq();});}catch(x){}"
-+ "window.__boltTCsl=[['scroll',sl,true],['resize',rl,true],['load',ll,true]];"
-+ "try{window.__boltTCio=new IntersectionObserver(tcIOcb,"
-+ "{root:null,rootMargin:'256px'});}catch(x){window.__boltTCio=null;}"
-```
-
-(document scroll fires NO JS AT ALL — the listener returns early on
-document/documentElement targets; only inner-scroller events coalesce.)
-
-### 3d. MediaHook — the IO cull/eviction/re-queue + the cascade law
-
-```
-+ "function tcIOcb(es){try{"
-+ "for(var j=0;j<es.length;j++){var e=es[j];var el=e.target;"
-+ "var vis=e.isIntersecting?1:0;el.__boltTCv=vis;"
-+ "var c=el.__boltTCc;"
-+ "if(!c){if(vis&&!el.__boltTCq&&!el.__boltTCx)tcQ(el);continue;}"
-+ "try{c.style.setProperty('visibility',vis?'visible':'hidden');}catch(x){}}"
-+ "}catch(x){}}"
-```
-
-(THE CASCADE LAW: a NORMAL inline write — the sheet's
-`html.__boltTCMute .__boltTC{visibility:hidden!important}` OUTRANKS it;
-the beta55 probe caught the !important-write corpse PRE-PUSH and it
-was fixed before the P1 commit landed.)
-
-```
-+ "function tcEvict(){try{"
-+ "var L=window.__boltTCs;if(!L.length)return false;"
-+ "var best=-1,bd=-1;var vy=window.scrollY+window.innerHeight/2;"
-+ "for(var j=0;j<L.length;j++){var rc=L[j];"
-+ "if(rc.el.__boltTCv!==0)continue;"
-+ "var ry=rc.el.getBoundingClientRect().top+window.scrollY;"
-+ "var d=Math.abs(ry-vy);if(d>bd){bd=d;best=j;}}"
-+ "if(best<0)return false;"
-+ "tcRm(best);"
-+ "return true;"
-+ "}catch(x){return false;}}"
-```
-
-```
-+ "if(window.__boltTCs.length>=24){"
-+ "if(!tcEvict()){continue;}"
-+ "cnt.tcev++;}"
-```
-
-### 3e. MediaHook — the doc-coord anim heuristic + the teardown truth
-
-```
-+ "var x=Math.round((r.left+window.scrollX)*10)/10;"
-+ "var y=Math.round((r.top+window.scrollY)*10)/10;"
-+ "if(se===rec.se&&(x!==rec.lx||y!==rec.ly)){rec.anim++;}else{rec.anim=0;}"
-+ "rec.se=se;rec.lx=x;rec.ly=y;"
-```
-
-```
-+ "try{if(window.__boltTCr)cancelAnimationFrame(window.__boltTCr);window.__boltTCr=0;}catch(x){}"
-+ "try{var sls=window.__boltTCsl||[];"
-+ "for(var j=0;j<sls.length;j++){window.removeEventListener(sls[j][0],sls[j][1],sls[j][2]);}"
-+ "window.__boltTCsl=null;}catch(x){}"
-+ "try{if(window.__boltTCio){window.__boltTCio.disconnect();}window.__boltTCio=null;}catch(x){}"
-+ "try{if(window.__boltTCmo){window.__boltTCmo.disconnect();}window.__boltTCmo=null;}catch(x){}"
-```
-
-```
-+ "function tcArm(){try{"
-+ "if(window.__boltTCsl){try{tcKill();}catch(x){}}"
-```
-
-(the re-arm kill — a previous arm's listeners die FIRST; the
-CLEAR→SMART SPA chain leaves ONE pair, never a stack.)
-
-### 3f. BrowserActivity — the scrollLive latch + the live guard
-
-```
-private volatile boolean scrollLive = false;
-private final Runnable scrollLiveIdle = () -> scrollLive = false;
-```
-
-```
-            // v1.4.37-beta61 — THE SAMPLER SCROLL ARM (the addendum's root
-            // 2a): latch scrollLive + arm the Choreographer sampler + re-post
-            // the 150 ms idle clear (the latch outlives the fling by design —
-            // the self-stop keeps the storm-free law)
-            scrollLive = true;
-            frameSamplerArm();
+```java
+     * v1.4.37-beta62 — THE WAIVE BELT (the weight round's crash root,
+     * the owner's 22:00 log: trimMemory 15 -> rendererGone didCrash=true
+     * prioAtExit=2 x4 -> app restart). THE CORPSE: the old gate was
+     * `waive = anyMedia && !media && !visible` — the NO-MEDIA case
+     * (anyMedia=false, the overwhelmingly common one) NEVER waived ANY
+     * tab, so every hidden renderer sat at (IMPORTANT, false) = the
+     * platform MAX; under real pressure (level 15) lmkd killed those
+     * max-priority renderers and the deaths read didCrash=TRUE — the
+     * crash-guard's escalation ladder (3rd death -> cache wipe, >4 ->
+     * crash-notice) then treated a MEMORY RECLAIM as a crash loop.
+     * THE LAW: waive = !media && !visible — every HIDDEN NON-MEDIA
+     * renderer rides (IMPORTANT, waived-when-hidden) ALWAYS, the
+     * platform's documented sacrifice mode; under pressure lmkd then
+     * reclaims the hidden renderers GRACEFULLY (didCrash=false -> the
+     * v1.4.21 phoenix rebuild on next show, no escalation, no app
+     * death). The visible tab and every media-holding tab keep (IMPORTANT,
+     * false) = never waived = the maximum protection.
+     * CRITICAL DISTINCTION (the frozen sleep laws stand): waive != sleep
+     * — it only lowers the priority so the OS MAY reclaim under REAL
+     * pressure; it never proactively kills a tab and never touches the
+     * sleep decision table (TabManager's recent-4/idle-10m/level-15
+     * thumbnail-only laws are byte-untouched). While media plays, the
+     * media case keeps its exact v1.3.25 shape.
+     ...
+                    boolean waive = !media && !visible;   // (x2: the sig walk + the apply walk)
+     ...
             try {
-                ui.removeCallbacks(scrollLiveIdle);
-                ui.postDelayed(scrollLiveIdle, 150L);
+                com.bolt.browser.util.Diag.log(this, "rendererPolicies " + why
+                        + " anyMedia=" + anyMedia
+                        + " tabs=" + diagCounts[0] + " med=" + diagCounts[1]
+                        + " vis=" + diagCounts[2] + " waive=" + diagCounts[3]);
             } catch (Throwable ignored) {}
 ```
 
-```
-                boolean live = edgeNavTracking || tswipeArmed || scrollLive
-                        || (flContent instanceof MediaAwareContent
-                                && ((MediaAwareContent) flContent).isPtrTracking());
-```
+The rendererGone guard stays byte-untouched (repair only inside
+`if (detail.didCrash()) {` — a didCrash=false reclaim never counts).
 
-### 3g. DiagSummary — fpsFromSamples + the summary derive
+3b. THE STAGED WARM (FilterEngine.warmAsync — the once-latch + the
+heavy-pending no-op + the two thread arms; `load(c, false)` keeps the
+old fp-guarded path for every later warm):
 
-```
-    public static int[] fpsFromSamples(int[] samples) {
-        try {
-            if (samples == null || samples.length == 0) return null;
-            long sum = 0;
-            int max = 0, jank = 0, n = samples.length;
-            for (int s : samples) {
-                if (s <= 0) continue;
-                sum += s;
-                if (s > max) max = s;
-                if (s > 32) jank++;
+```java
+    public static void warmAsync(Context c) {
+        final Context app = c.getApplicationContext();
+        try { fetchMissingAsync(app); } catch (Throwable ignored) {}
+        boolean stage = false;
+        synchronized (FilterEngine.class) {
+            FilterEngine eng = get();   // the singleton + its fingerprint (reentrant lock)
+            if (!lightWarmStarted && !heavyWarmPending && eng.lastParsedFp.isEmpty()) {
+                lightWarmStarted = true;
+                stage = true;
+            } else if (heavyWarmPending) {
+                return;   // wave 2 is already scheduled — the full parse is coming
             }
-            if (sum <= 0 || max <= 0) return null;
-            int fpsAvg = (int) Math.round(1000.0 * n / sum);
-            int fpsMin = (int) Math.round(1000.0 / max);
-            return new int[]{fpsAvg, fpsMin, jank, n};
-        } catch (Throwable t) {
-            return null;
+        }
+        if (stage) {
+            new Thread(() -> get().loadLight(app), "filters").start();
+        } else {
+            new Thread(() -> get().load(app), "filters").start();
         }
     }
 ```
 
-(emitSessionSummary: cFpsN==0 + samples present → fpsAvg/fpsMin/ftJank/
-ftN from the series; the empty-series leg keeps the honest n/a shape.)
+3c. THE LOAD BOOKKEEPING (load(c, lightStage) head — the weight-table
+reset, the profile re-read, the full-load-supersedes law; and the tail
+— the never-fp law + the stage/pss ready words + the weight line +
+the wave-2 schedule):
 
-### 3h. MediaAwareContent — the stand-down + the skip word
+```java
+        try { LIST_WEIGHTS.clear(); } catch (Throwable ignored) {}
+        sPerfProfile = perfProfile(c);
+        if (!lightStage) {
+            synchronized (FilterEngine.class) {
+                if (heavyWarmPending) { heavyWarmPending = false; heavyWarmCtx = null; }
+            }
+        }
+     ...
+            if (fullParse && !lightStage) lastParsedFp = fp;
+     ...
+                Diag.log(c, "filters ready rules=" + ruleCount
+                        + " ms=" + (System.currentTimeMillis() - t0)
+                        + " gen=" + generation + pssMb()
+                        + (lightStage ? " stage=light" : ""));
+     ...
+                Diag.log(c, weightLine());
+     ...
+        if (lightStage) {
+            try { scheduleHeavyWarm(c); } catch (Throwable ignored) {}
+        }
+```
 
-```
-                // v1.4.37-beta61 — THE TOUCH-DOOR STAND-DOWN (the addendum's
-                // root 3): when the pref is already a decisive veto (or the
-                // home surface owns the gesture), the touch door stands down
-                // AT DOWN — the per-MOVE VelocityTracker work + the veto
-                // consults below never run (zero per-move PTR work on
-                // ptr-off surfaces during the scroll; the pref decides
-                // VETO_PREF before any of it could matter). The nested
-                // authority keeps its own pref-gated arm — untouched.
-                if (!livePullPref() || homeShown) {
-                    ptrTouchActive = false;
-                }
-```
+3d. THE LIGHT-WAVE JOB FILTER (loadInner's jobs — the pinned per-key
+builtinList shapes survive verbatim inside the addBuiltinJob calls; the
+hzpro line carries the profile's named cut; the catalog + the custom
+lists ride `if (!lightStage) { ... }`; the ladder workers get
+THREAD_PRIORITY_BACKGROUND when !lightStage):
 
-```
-                if (ptrTouchActive && ptrVelocity != null && !ptrTracking) {
-```
-
-```
-    private String chainDiagWord() {
-        if (ptrChainAnswered) return "answer";
-        return ptrChainArmed ? "timeout" : "skip";
+```java
+            if (p.listEnabled("antiafk"))
+                addBuiltinJob(jobs, lightStage, builtinList(c, p, "antiafk"), "Anti-adblock killer");
+            ...
+            if (p.listEnabled("hzpro") && !sPerfProfile)   // the profile's named cut
+                addBuiltinJob(jobs, lightStage, builtinList(c, p, "hzpro"), "HaGeZi Multi PRO");
+     ...
+    private static void addBuiltinJob(java.util.List<Object[]> jobs,
+            boolean lightStage, String text, String source) {
+        try {
+            if (lightStage && (text == null || text.length() > LIGHT_WAVE_MAX)) return;
+            jobs.add(new Object[]{text, source});
+        } catch (Throwable ignored) {}
     }
+```
+
+3e. THE IDLE GATE (FilterEngine statics — the frozen-law note rides the
+code; the tick fires on 10 s idle OR the 45 s cap, the full parse at
+background priority; BrowserActivity.dispatchTouchEvent stamps the
+clock at every ACTION_DOWN):
+
+```java
+    private static final long WAVE2_IDLE_MS = 10_000L;
+    private static final long WAVE2_CAP_MS = 45_000L;
+     ...
+    public static void noteUserActivity() {
+        try { lastUserActivityMs = android.os.SystemClock.uptimeMillis(); }
+        catch (Throwable ignored) {}
+    }
+     // heavyWarmTick: idle/cap -> "filters heavy warm fire idle=<0|1> cap=<0|1>"
+     // -> new Thread("filters-heavy") at THREAD_PRIORITY_BACKGROUND -> get().load(c)
+```
+
+3f. THE WEIGHT TABLE (parse()'s record — the bucket delta across THIS
+parse; the weight line: per-list rules/KB + the totals + profile=1):
+
+```java
+        final long wRules0 = bb != null ? bb.block.count + bb.allow.count : 0L;
+        final long wT0 = System.currentTimeMillis();
+     ... the line walk ...
+        try {
+            if (bb != null) {
+                recordWeight(source, bb.block.count + bb.allow.count - wRules0,
+                        text.length(), System.currentTimeMillis() - wT0);
+            }
+        } catch (Throwable ignored) {}
+```
+
+3g. THE GROUPED SHEET (cssFor's emit + the budget ternary — the walk
+byte-identical, only the bar moved into the profile's ternary; the
+sanity walk isolates suspects):
+
+```java
+            final int budget = sPerfProfile ? 32_000 : 96_000;
+            int gen = 0;
+            for (String s : globalSelectors) {
+                if (gen >= budget) break;
+                gen += s.length() + 48;   // + the injected rule body
+                all.add(s);
+            }
+     ...
+        java.util.List<String> chunk = new ArrayList<>();
+        for (String s : all) {
+            if (!selectorSane(s)) {
+                sb.append(s).append(RULE_BODY);
+                continue;
+            }
+            chunk.add(s);
+            if (chunk.size() >= GROUP_CHUNK) {
+                emitGroup(sb, chunk);
+                chunk.clear();
+            }
+        }
+        if (!chunk.isEmpty()) emitGroup(sb, chunk);
+     ...
+    private static final String RULE_BODY =
+            "{display:none!important;visibility:hidden!important;}\n";
+    private static final int GROUP_CHUNK = 32;
+```
+
+3h. THE LAZY PROC FIRST PASS (PROC_JS_TEMPLATE — the scriptlet family's
+own shape; the MO sweep + the 60 s window unchanged):
+
+```js
+// v1.4.37-beta62 — THE LAZY FIRST PASS (the cosmetic diet's per-page CPU
+// leg): the first run rides DOMContentLoaded ... A document already past
+// loading runs IMMEDIATELY (the readyState check — same as the scriptlet
+// family).
+function first(){try{run();}catch(e){}}
+if(document.readyState==='loading'){try{document.addEventListener('DOMContentLoaded',first);}catch(e){}}
+else first();
+var tm=null;
+```
+
+3i. THE COMPOSITION LINE + THE WEIGHT-BUDGET KEYS + THE PROFILE ROW
+(BrowserActivity's arm-site diag; the summary's fMB/cKB/awake;
+FilterListsActivity's profileRow — the switch that names its own trade
++ the weight rows):
+
+```java
+                    int[] cp = lastCosmeticParts;
+                    lastCosmeticBytes = payload.length();
+                    com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                            "cosmetic docstart host=" + base
+                                    + " bytes=" + payload.length()
+                                    + " css=" + cp[0] + " proc=" + cp[1]
+                                    + " sj=" + cp[2] + " riders=" + cp[3]);
+     ...
+                long fB = com.bolt.browser.adblock.FilterEngine.weightBytes();
+                if (fB > 0) kv.put("fMB", ...);
+                if (lastCosmeticBytes > 0) kv.put("cKB", ...);
+                int[] pc = lastPolicyCounts;
+                kv.put("awake", String.valueOf(pc[1] + pc[2]));
+     ...
+        r.title = "Performance profile";
+        r.sub = "Skips HaGeZi PRO (5.3MB) + trims the generic cosmetic sheet (96→32KB)
+                 — Via-class speed. Lists stay individually switchable; turn off anytime.";
+        r.checked = prefs.b("filterPerfProfile", false);
 ```
 
 ## (4) THE RED->GREEN PROBE OUTPUT
 
-### 4a. On the pristine beta60 worktree (the tag v1.4.37-beta60) — RED (the honest read)
+scripts/weight_probe_beta62.py — RED on the pristine beta61 worktree
+(git worktree at tag v1.4.37-beta61) / GREEN on this tree. The weight
+numbers ARE the evidence:
 
-dark_tcsync_probe_beta61: ALL SEVEN legs RED-confirmed (A the scroll-step
-offset −300 before sync; B the layout-shift stale 50 px until the tick;
-C the false anim — the static icon permanently stripped tcx=1; D the
-over-cap — 6 icons banned forever, tcev=0 tccap=6; E the listener
-stack — 2 rAF posts after the re-walk; F the unconditional writes — 16
-spy hits on a no-change resize; the color path itself intact).
+RED (beta61):
+```
+  ok:   1 RED (beta61): the no-media vector waives ZERO of 113 — every renderer at platform MAX (the crash root)
+  ok:   2 RED (beta61): one monolithic load — every list on the critical path, ready only after the full parse
+  ok:   2 RED (beta61): the same split exists on disk — 10.2MB of lists sat between the process start and ready
+  ok:   3 RED (beta61): the per-selector emitter — the 49-byte body rides EVERY selector
+  ok:   3 RED (beta61): the budgeted sheet weighs 103KB (~103KB of the ~107KB docstart payload)
+  ok:   4 RED (beta61): the proc pass runs at document-start (the empty-DOM waste)
+  ok:   4 RED (beta61): no composition line (the payload's halves were invisible)
+  ok:   4 RED (beta61): no performance profile — no owner switch, no named trade
+  ok:   4 RED (beta61): no weight table — the lists' costs were unreadable
+  weight_probe_beta62 (RED confirmed on beta61): ALL GREEN
+```
 
-scroll_perf_probe_beta61: leg 1 — reads 176 + writes 352 across 4
-scroll steps (≈44+88 per step — the addendum's field magnitude, on a
-22-clone page); leg 3 — no fpsFromSamples, the unconditional n/a; leg 4
-— the unguarded velocity block + no stand-down + no skip word + the
-guard-chain model 5/5 moves of tracker+veto work.
+GREEN (beta62):
+```
+  ok:   1 GREEN: the no-media vector (113 tabs, 1 visible) waives 112 — the hidden-tab belt
+  ok:   1 GREEN: the media case keeps its exact v1.3.25 shape (111 of 113 hidden tabs waived)
+  ok:   1 GREEN: the crash-guard escalation ladder stays inside the didCrash branch (no-escalation for reclaims)
+  ok:   2 GREEN: the idle gate (10 s no-touch + the 45 s hard cap + the fire/schedule diags)
+  ok:   2 GREEN: the heavy wave parses at background priority (the renderer keeps the CPU)
+  ok:   2 GREEN: the real split — the light wave 249KB vs the giants 10MB (>10x off the critical path)
+  ok:   3 GREEN: the budgeted generic set is real (1586 selectors, antiafk first)
+  ok:   3 GREEN: the grouped sheet emits 23KB vs the per-selector 103KB — 4.37x fewer bytes at the SAME selectors
+  ok:   3 GREEN: the grouping rides the live emitter (the chunk cap + the sanity walk + the shared body)
+  ok:   4 GREEN: the composition line (cosmetic docstart bytes css= proc= sj= riders=)
+  ok:   4 GREEN: the performance profile — the owner's switch, default OFF
+  ok:   4 GREEN: the profile's hzpro skip is keyed to the pref (never a silent cut)
+  weight_probe_beta62 (beta62): ALL GREEN
+```
 
-### 4b. On the beta61 tree — GREEN
-
-dark_tcsync_probe_beta61 (beta61): ALL GREEN — A delta 0 in the scroll
-tick; B the childList shift caught within a frame; C tca=0, the clone
-alive (no permanent strip); D tcx_after=0 with tcev>0 (the eviction +
-re-queue); E ONE post after the re-walk; F ZERO writes on a no-change
-resize; G the IO hide + restore + tcm=1 + the census tail + the
-declared #D93025 + the teardown truth (0 clones, no interval, the
-listeners/IO/MO/rAF all dead).
-
-scroll_perf_probe_beta61 (beta61): ALL GREEN — leg 1: reads 0 + writes
-0 during document scroll (the 400 ms heartbeat paused for the window,
-the IO visibility flips excluded as the designed lightweight cull);
-leg 2 the scroll-free deltas [0,0,0,0]; leg 3 the fps derive +
-[17,17,17,34,51,17] → [39,20,2,6]; leg 4 zero per-move PTR work on a
-ptr-off gesture + the skip word.
+The gate (scripts/test_v1483.py, rung #154) ran inside the full
+154-rung ladder: ALL GREEN. Robolectric 97/0/3 (read from the results
+XML). The sweep (repin_gates_1483.py): 157 files re-pointed, the
+idempotence check re-ran 0.
 
 ## (5) THE ACCEPTANCE + THE PROVING DIAG LINES (the owner's device read)
 
-FAST FLING ON GOOGLE (22 clones): icons stay glued AND the scroll is
-smooth — the proving lines the next field log should carry:
-`dark icons www.google.com ... tcb>=1 tcf=0 tcm=1 ... tcl>=1` (tcm=1 =
-the doc-anchor arm; tcl counts layout re-syncs) + the session summary
-reads `fpsAvg=<num> fpsMin=<num> ftJank=<num> ftN=<num>` — NO MORE
-n/a (the first REAL scroll fps in the log's history; ftP95 during
-scroll at the display cadence ~17 ms). The Play Store scroll-down/
-back-up reads `tcev>0 tccap~0 tca=0 tcm=1` (the eviction/re-queue;
-the force-pin verdicts unchanged). ptr-off surfaces log
-`ptr veto=pref ... chain=skip` (the timeout lie dead). chess.com native
-+ the google logo unchanged (the frozen color path — the tcsync probe's
-declared-hex legs). Any regression outranks beta62.
+NEXT FIELD LOG MUST CARRY (the round's own diag set — each fix ships
+with the line that PROVES it):
+- `rendererPolicies <why> anyMedia=0 tabs=113 med=0 vis=1 waive=112` —
+  the waive vector (the crash fix's own proof: the no-media case now
+  waives; a trim-15 storm under this vector must print
+  `rendererGone ... didCrash=false` lines — the graceful reclaims
+  replacing the didCrash=true storms; any didCrash=true line left is a
+  TRUE crash, a different corpse class, name it and it gets its own
+  round).
+- `filters ready rules=<small> ms=<hundreds> gen=1 pss=<MB> stage=light`
+  seconds into the session, then `filters heavy warm scheduled
+  idle=10000ms cap=45000ms`, then at idle (or the cap)
+  `filters heavy warm fire idle=1|0 cap=0|1` followed by the full
+  `filters ready rules=666208 ms=<n> gen=2 pss=<MB>` — the two-wave
+  warm's own trail (pss drops against beta61's ~11MB-class reads when
+  the profile is ON; the light line's ms must read HUNDREDS vs the
+  beta61 ~10220).
+- `filters weight el=63612/2134KB ep=... hz=... total=666208/10.9MB` —
+  the per-list weight table (the owner's keep-or-cut data; hzpro named
+  with its own numbers).
+- `cosmetic docstart host=<base> bytes=<n> css=<n> proc=<n> sj=<n>
+  riders=<n>` — the diet's proof (css must read ~25KB-class vs beta61's
+  ~103KB; the payload's bytes= correspondingly lower per family).
+- `perf nav commit=<ms> finish=<ms> inj=... bytes=...` — the per-page
+  load timings (the existing line; the diet + the lighter first wave
+  should show in finish= against beta61's reads).
+- The session summary's tail: `fMB=10 cKB=25 awake=2` beside
+  fpsAvg/fpsMin/ftJank (fps must stay >=55 — the beta61 envelope
+  rides; any regression outranks this round's wins, per the brief).
+ACCEPTANCE (RMX2020): the crash storm ends under memory pressure
+(hidden tabs reclaim gracefully, no app restart, no crash-notice);
+startup feels materially faster (the hosts block blocks early, the
+first pages load against the light wave); the scroll stays at the
+beta61 feel. The Via stopwatch + the owner's eye decide; the DECISION
+THE OWNER OWNS: which heavy lists stay (the weight table + the
+per-list rows) and whether the Performance profile ships ON (it rides
+OFF by default).
 
 ## (6) THE DISAGREEMENTS + THE UNFORESEEN (on the record)
 
-1. THE CB-ORIGIN SUBTRACTION (the round's #1 disagreement, with lab
-   numbers): the brief's plan A said tcPos "subtracts a per-pass CB
-   origin measured from body's rect + clientLeft/Top when body is
-   positioned/transformed/filtered". THE TRUTH (the P0 lab,
-   scripts/v1437g): a top-layer POPOVER's containing block is the ICB
-   AT DOCUMENT ORIGIN regardless of body{position:relative;margin:8px}
-   (the clone wrote 18,508 and landed at 18,508; the body-padding-box
-   model predicts 26,516) and body{transform:translateZ(0)} (10,500 →
-   10,500). The subtraction is UNNECESSARY for popover clones — tcPos
-   writes raw doc coords, the code is simpler than briefed. (The
-   brain's body-CB model is TRUE for plain absolute body-children — the
-   mechanism here is the popover, not the child.)
-2. THE FIRST LAB'S OWN CORPSE (the unforeseen, honest): the first P0
-   run reported leg1 "no paint anywhere" — a LAB-PAGE bug (my appended
-   TC rules fought the extracted sheet + the wrong sample point), NOT a
-   mechanism failure; the bisect (beta61_dbg_leg1e) found the UA
-   auto-margin trap and the working shape (inset:auto+margin:0), and
-   the decisive clean lab went ALL GREEN. The lab scripts that carry
-   the false-fail ride scripts/ (kept for the record: the p0lab, the
-   decisive_clean, the scale_leg).
-3. THE IO VISIBILITY CASCADE (the pre-push catch): the IO callback's
-   first draft wrote `visibility` with `!important` — beating the
-   sheet's dialog-mute rule (a clone would float over a site modal).
-   The beta55 probe caught it BEFORE the P1 commit; the write is a
-   NORMAL inline now (the mute rule outranks it). The probe suite
-   earning its keep on the round's own code.
-4. THE PROBE-BUILDING CORPSES (the honest list): the tcsync probe's
-   leg E first used a bare second SMART as "the re-walk" — DEAD: the
-   walk's own `if(window.__boltDKrun)return;` re-entry guard makes it a
-   no-op (the REAL chain is CLEAR→SMART, as darkClearJs deletes the
-   flag); leg E also needed the stubbed-rAF instrument (the coalescer
-   guard hides stacked listeners behind ONE rAF post); leg B first used
-   a style-top shift — the WRONG CLASS (childList-only MO never fires
-   on attributes; the pure-CSS shift is the honest tick residual on
-   BOTH trees — the fixed leg uses an in-flow spacer insertion); leg F
-   first counted the IO's own visibility flips as "writes" (they are
-   the designed lightweight cull, excluded) and the 400 ms heartbeat
-   (paused for the measurement window per the brief's own P0 protocol).
-   Each fix is dated in the probe file.
-5. THE SWEEP'S OWN BUG (the pair-review's catch): repin_gates_1482's
-   dated_repoints guard `new not in s` false-positived when the NEW
-   literal is a prefix of the OLD (the 24-cap pair) — the shape went
-   to a direct dated re-point on test_v1475 instead. AND the sweep
-   initially excluded test_v1480 from re-pointing (the beta60 model's
-   own-file exclusion copied verbatim — but test_v1480 is a
-   PREDECESSOR's gate THIS round; the first ladder pass caught it and
-   the exclusion died). The census re-points also had to reach the
-   PROBES (dark_svg_probe_beta52/53/54 pin the cnt literal — the
-   ladder's first pass caught them; the gates-only sweep was too
-   narrow).
-6. THE SANDBOX RECYCLE SET (the round's environment, for the recipe):
-   the fresh sandbox lost the repo + toolchain (restored via
-   setup_toolchain.sh), the .gradle-home transforms metadata
-   (wiped, re-seeds), the workerMain cache (the GradleWorkerMain kill
-   — wiped, re-seeds; the beta43 law), the robolectric-deps cache (the
-   android-all i6 jar re-fetched from the aliyun mirror — maven
-   central 429s the sandbox; the v1.4.26 persistent-cache law; the
-   mirror's .sha1 files come with a trailing space — re-written in the
-   checksum format), and BOTH pythons needed playwright pinned 1.57.0
-   (the venv + system, the deps-law from the beta60 handback). The
-   local.properties placeholder (ASK_THE_OWNER) from setup_toolchain
-   also false-flagged the secret gate's R1 loader — the real (LEGACY)
-   password rides local.properties at runtime only, per the TOKEN
-   LAW.
-7. THE ONE-INVOCATION RELEASE (the unforeseen shape): the release
-   completed in a single call over the PRE-STAMPED gates+smoke phases
-   (both had already run green THIS session on THIS tree — the 153-rung
-   run_gates ladder + Robolectric 97/0/3, markers on record); the
-   build/tag/stage/publish phases then ran exactly once each. The
-   honest note: release.sh's OWN gates phase did not re-run inside
-   release.sh this time — the identical command set (extracted live
-   from release.sh by run_gates.py, so it never drifts) ran green
-   minutes before on the same tree; the stage stamp carried the truth.
+- BRAIN'S ESTIMATE vs THE MEASURED DIET: the brief sized the cosmetic
+  payload at ~107KB and the grouping win at an implicit ~half; the
+  MEASURED budgeted sheet at the beta61 tree is 102,984 B over 1586
+  real selectors, and the grouped emitter emits 23KB — 4.37x fewer
+  bytes, not ~2x (the real selector set's average length is longer
+  than the 30-char model, so the shared body amortizes more). The
+  estimate was conservative; the shipped win is bigger, and the probe
+  + the composition line carry the measured numbers (the evidence, not
+  the estimate).
+- THE BRAIN'S WAVE-1 CHOICE, REFINED: the brief named "the hosts block
+  immediate"; the shipped light wave is SIZE-DECIDED (every enabled
+  built-in <= 400 KB), which puts antiafk + Peter Lowe + agurltrack on
+  the critical path (249KB) and leaves every giant to wave 2 — the
+  parse-order law (antiafk first) survives wave 1 because the jobs
+  keep the exact list order, and wave 2's full parse reproduces the
+  byte-identical monolithic containers (the light re-parse at idle is
+  the price, paid off the critical path). This is the honest reading
+  of the brief's own "hosts-block immediate" — no protection state
+  ships that the full parse does not reproduce exactly.
+- THE IDLE GATE is a PARSE-THREAD clock, not a sleep: the brief's
+  frozen-law note demanded the sleep table untouched; the idle gate
+  schedules ONLY the filter parse thread (the code comment says so in
+  the code's own words); the touch stamp is one volatile write in
+  dispatchTouchEvent. No tab, no renderer, no sleep decision was
+  touched.
+- THE FIRST-LANDING PIN DRIFT (this round's own corpse, caught by the
+  gate before the push): test_v1483's first draft pinned
+  `boolean firstLanding` inside `FE.split("fetchMissingAsync")[1]
+  [:1200]` — the first "fetchMissingAsync" occurrence is the warmAsync
+  CALL, and the staged warmAsync grew ~20 lines of doc this round, so
+  the 1200-char window no longer reached the method body. Fixed by
+  anchoring the split on `public static void fetchMissingAsync` (the
+  method definition). The gate failed once, was fixed in the gate
+  (not by moving code) — the beta22 progressive law's own leg is
+  byte-untouched in the code.
+- THE WARMASYNC SINGLETON NULL (caught in-round, before any run): the
+  first draft read `instance != null && instance.lastParsedFp...` —
+  at the process-start warm the singleton does not exist yet (get()
+  never ran), so every first warm would have taken the OLD monolithic
+  path and the staging would never have fired. Fixed by calling
+  get() inside the synchronized block (reentrant) first. The probe
+  pins the staged arm, the gate pins the loadLight line.
+- THE STALE TRANSFORMS CACHE + THE LEGACY PASSWORD (the sandbox
+  recycle set, paid again): the fresh sandbox's first gradle run died
+  on "Could not read workspace metadata" (the recycled transforms
+  cache — wiped per the beta61 law: transforms + workerMain + the
+  journal); the keystore opened with the LEGACY password the EIGHTH
+  round running (the rotated file value stale — the CERT fingerprint
+  is the invariant, keytool-verified FIRST, matched exactly).
+- THE GATE'S OWN SYNTAX WART: the sweep's dated re-point appends its
+  note after the `need(...,` line — inside an open call, a legal
+  Python comment slot (the v1.4.37-beta33 precedent's own shape);
+  the two re-pointed gates (v1451's budget ternary + v1457's
+  light-stage fingerprint law) re-ran green immediately after.
 
 ## (7) THE ROADMAP (queued — DO NOT TAKE in the next round)
 
-- beta62 = THE DEFERRED PERF/POLISH SET (the addendum's own deferral,
-  the owner's call after the beta61 field read): the bar-inset
-  cover-law probe (one reflow per gesture — needs its own probe
-  first), the switch-snap memory-budget probe (SwitchSnapStore's blur
-  is a memory design — raising resolution fights the 3 GB device), the
-  cosmetic-docstart volume diet. EACH needs its own probe BEFORE any
-  change (the measure-never-assume law).
-- beta63 = the element picker. The diagnostics round unchanged
-  (version-stamp + MAINTAINER compression + sweep-docstring cleanup +
-  the pre-push secret hard-gate + the chain-debt doubles + the
-  python-deps set for BOTH pythons).
-- The eye-tuning list (k 0.75, the counter clamp, the pin's
-  double-dark window) stays the owner's call — NOT bundled (one
-  bug/beta).
-- THE NEXT FIELD READ asks: the google census line (tcm=1 + tcl + the
-  tcb count), the Play Store scroll-down/back-up (tcev>0 tccap~0
-  tca=0), the session summary's REAL fpsAvg/fpsMin/ftJank/ftN (never
-  n/a again), ptr-off 'chain=skip', chess native, and the scroll feel
-  itself (fling on google + Play Store — the eye is the final gate;
-  any regression outranks beta62).
+- beta63 = THE DARK-ENGINE BAKE-OFF (the deferred brief, MAINTAINER
+  5679): E1 filter (baseline) vs E2 gated Chromium algorithmic
+  darkening (the safe Via hybrid, re-test the v1.3.90 corpses on
+  WebView 159) vs E3 Dark Reader Dynamic (MIT, 354KB, heavy) —
+  lab-first + device truth, ship the measured winner behind the
+  verdict/toggle gate, E1 frozen fallback.
+- beta64 = the element picker; the diagnostics round after.
+- Deferred with this round's numbers now in hand: the bar-inset probe,
+  the switch-snap budget probe, the per-request tunnel-lookup cost
+  (the weight table gives the owner the list levers; a lighter
+  automaton is a future round if the field log still names it).
+- The device log is the owner's to export and send the brain directly
+  (the app never uploads logs — the privacy law); if it arrives,
+  commit a privacy-safe copy as scripts/v1437/field_log_beta62_
+  evidence.txt.
