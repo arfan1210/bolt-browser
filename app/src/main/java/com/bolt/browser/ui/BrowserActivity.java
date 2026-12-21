@@ -4141,6 +4141,14 @@ public class BrowserActivity extends AppCompatActivity {
             frameSamples = new java.util.concurrent.ConcurrentLinkedQueue<>();
     private volatile boolean frameSamplingOn = false;
     private long lastFrameAtMs = 0;
+    /** v1.4.37-beta61 — THE SCROLL-LIVE LATCH: the sampler's fourth arm.
+     *  onContentScrolled (every WebView scroll delta — the v1.3.33
+     *  scroll-to-hide listener's own door) sets it + arms the sampler;
+     *  a ~150 ms idle postDelayed clears it so the callback self-stops
+     *  after the fling ends (the beta4 storm-free law: nothing is posted
+     *  between gestures; the clear rides the ui Handler). */
+    private volatile boolean scrollLive = false;
+    private final Runnable scrollLiveIdle = () -> scrollLive = false;
 
     /** arm the sampler at a gesture start (idempotent — Choreographer
      *  runs a callback once per post; the flag guards double-arms). */
@@ -4166,7 +4174,11 @@ public class BrowserActivity extends AppCompatActivity {
         @Override public void doFrame(long frameTimeNanos) {
             try {
                 long now = frameTimeNanos / 1000000L;
-                boolean live = edgeNavTracking || tswipeArmed
+                // v1.4.37-beta61 — || scrollLive: a plain page scroll/fling
+                // arms the sampler for the first time (the addendum's
+                // measurement gap: the sampler never watched scroll, so
+                // every browsing session read fpsMin=n/a)
+                boolean live = edgeNavTracking || tswipeArmed || scrollLive
                         || (flContent instanceof MediaAwareContent
                                 && ((MediaAwareContent) flContent).isPtrTracking());
                 if (lastFrameAtMs > 0) {
@@ -4219,8 +4231,27 @@ public class BrowserActivity extends AppCompatActivity {
             // v1.4.37 wip5 (P7): the scanner never opened reads n/a — the
             // beta4 corpse printed fpsMin=0/fpsAvg=0 and the summary lied
             if (com.bolt.browser.ui.QrScanActivity.cFpsN == 0) {
-                kv.put("fpsMin", "n/a");
-                kv.put("fpsAvg", "n/a");
+                // v1.4.37-beta61 — THE FPS DERIVE (the addendum's root 2b):
+                // the scanner never ran -> derive REAL browsing fps from the
+                // SAME frameSamples series (scroll/swipe/PTR frames) instead
+                // of the n/a placeholder; ftJank (deltas > 32 ms) + ftN ride
+                // beside; the empty-series leg keeps the honest n/a shape.
+                int[] fs = null;
+                try {
+                    Integer[] boxed = frameSamples.toArray(new Integer[0]);
+                    int[] s = new int[boxed.length];
+                    for (int i = 0; i < boxed.length; i++) s[i] = boxed[i];
+                    fs = com.bolt.browser.util.DiagSummary.fpsFromSamples(s);
+                } catch (Throwable ignored) {}
+                if (fs != null) {
+                    kv.put("fpsAvg", String.valueOf(fs[0]));
+                    kv.put("fpsMin", String.valueOf(fs[1]));
+                    kv.put("ftJank", String.valueOf(fs[2]));
+                    kv.put("ftN", String.valueOf(fs[3]));
+                } else {
+                    kv.put("fpsMin", "n/a");
+                    kv.put("fpsAvg", "n/a");
+                }
             } else {
                 kv.put("fpsMin", String.valueOf(com.bolt.browser.ui.QrScanActivity.cFpsMin));
                 kv.put("fpsAvg", com.bolt.browser.ui.QrScanActivity.cFpsAvg());
@@ -12417,6 +12448,16 @@ public class BrowserActivity extends AppCompatActivity {
 
     protected void onContentScrolled(int delta, int scrollY) {
         try {
+            // v1.4.37-beta61 — THE SAMPLER SCROLL ARM (the addendum's root
+            // 2a): latch scrollLive + arm the Choreographer sampler + re-post
+            // the 150 ms idle clear (the latch outlives the fling by design —
+            // the self-stop keeps the storm-free law)
+            scrollLive = true;
+            frameSamplerArm();
+            try {
+                ui.removeCallbacks(scrollLiveIdle);
+                ui.postDelayed(scrollLiveIdle, 150L);
+            } catch (Throwable ignored) {}
             // v1.4.33 — THE STALE-BACKDROP MARK: every scroll event marks
             // the glass backdrops stale FIRST (the snapshot of the OLD
             // content is the bottom-flash corpse) — the solid bar colour

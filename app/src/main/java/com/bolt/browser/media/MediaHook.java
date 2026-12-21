@@ -1910,7 +1910,15 @@ public class MediaHook {
                 // before or after the clones) hides every clone — a logo clone
                 // must never float over a site modal; the darkSmartJs tcSync
                 // toggles html.__boltTCMute.
-                + ".__boltTC{position:fixed!important;inset:auto!important;margin:0"
+                // v1.4.37-beta61 — THE DOC-ANCHOR: position:absolute (not
+                // fixed) at DOCUMENT coordinates — the clone scrolls WITH
+                // the content on the compositor (zero JS during document
+                // scroll, pixel-locked by construction; the P0 lab:
+                // scripts/v1437g — the top-layer popover's containing block
+                // is the ICB at document origin, whatever body carries; the
+                // inset:auto+margin:0 overrides stay load-bearing — the UA
+                // popover auto-margins otherwise shift the box).
+                + ".__boltTC{position:absolute!important;inset:auto!important;margin:0"
                 + "!important;padding:0!important;border:0!important;background:"
                 + "transparent!important;overflow:visible!important;pointer-events:"
                 + "none!important;}"
@@ -2565,11 +2573,19 @@ public class MediaHook {
                 //  a vivid child paint — the favicon corpse signature;
                 //  the next log must read vr=0) beside the cr retirement
                 //  (the crisp arm rolled back — the owner dropped blur).
-                + "var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,pix:0,svt:0,cvx:0,clip:0,lg:0,mc:0,mcload:0,flg:0,unk:0,dur:0,mg:0,md:0,mp:0,mi:0,vr:0,tcb:0,tcr:0,tca:0,tcf:0,tccap:0,tcs:0};"
+                // v1.4.37-beta61 — the TC doc-anchor census tail: tcm
+                //  (1=doc-anchor), tcev (IO evictions at the 24-cap),
+                //  tcl (layout re-syncs where the doc rect changed), tci
+                //  (inner-scroller records — the gauge); tcs counts the
+                //  inner/layout syncs now (the DROP is the scroll-free
+                //  proof: document scroll fires none).
+                + "var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,pix:0,svt:0,cvx:0,clip:0,lg:0,mc:0,mcload:0,flg:0,unk:0,dur:0,mg:0,md:0,mp:0,mi:0,vr:0,tcb:0,tcr:0,tca:0,tcf:0,tccap:0,tcs:0,tcm:0,tcev:0,tcl:0,tci:0};"
                 // v1.4.37-beta55 — THE TRUE-COLOR ARMING at the walk START (the
                 // queue must exist before the first markP -> tcQ; the end-of-
                 // walk arm DROPPED every first-walk mark — caught in review).
-                // Listeners + the 400 ms tick (build/sync/retire; 15 s wide,
+                // Listeners + the 400 ms tick (build/sync/retire) + the
+                // beta61 layout doors (load/MO/fonts.ready) + the shared
+                // IntersectionObserver; 15 s wide,
                 // then only while clones or a queue exist; dead-handed by
                 // __boltDKrun; a re-walk kills the previous arm first).
                 + "try{tcArm();}catch(x){}"
@@ -3180,20 +3196,32 @@ public class MediaHook {
                 // LAYER (a popover=manual element; the one mechanism that escapes an
                 // ancestor filter - measured in the lab: the declared hex exactly, under
                 // the full production sheet; a dialog needs showModal, which makes the
-                // page inert, so it is unusable). The clone is position:fixed at the
-                // original's VIEWPORT rect (the root filter does NOT create a
-                // containing block - the lab measured the viewport CB), glued by a
-                // capture-phase scroll/resize listener (rAF-coalesced; inner scrollers
-                // too) + a 400 ms poll that also retires self-moving (animated)
-                // originals back to the counter path and rebuilds on an IMG src swap.
+                // the page inert, so it is unusable). The clone is position:absolute
+                // at the original's DOCUMENT rect (r.left+scrollX/r.top+scrollY —
+                // v1.4.37-beta61 THE DOC-ANCHOR: it scrolls WITH the content on the
+                // compositor, glued by construction; the fixed-position corpse
+                // chased compositor scroll with main-thread JS — the fling jank);
+                // the sync doors narrow to INNER scrollers (an 8-level ancestor
+                // scan marks rec.inner) + the layout doors (resize, capture 'load',
+                // a body childList-only MutationObserver, document.fonts.ready —
+                // all rAF-coalesced) + a 400 ms poll that also retires self-moving
+                // (animated) originals back to the counter path and rebuilds on an
+                // IMG src swap (the pure-CSS residual rides the poll — honest).
                 // The original stays hit-testable under opacity:0 (interaction intact).
                 // Bounded: IMG + inline SVG only (no foreignObject), 2..640 px a side,
                 // at most 24 live clones, 48 queued; video/canvas/iframe keep the
                 // counter (a clone cannot carry their frames). Mono media + riders keep
                 // the frozen path. Census (the dark icons line): tcb built, tcr
                 // retired, tca animated-retired, tcf failed (no popover support /
-                // exception), tccap over-cap, tcs syncs. The teardown handle
-                // window.__boltTCKill rides darkClearJs / darkStripJs.
+                // exception), tccap over-cap, tcs syncs; beta61 adds tcm (1=
+                // doc-anchor), tcev (IO evictions at the cap), tcl (layout
+                // re-syncs where the doc rect moved), tci (inner-scroller
+                // records). One shared IntersectionObserver (256 px band)
+                // hides non-intersecting clones (no rebuild) and at the 24-cap
+                // EVICTS the farthest non-intersecting live clone (re-queue
+                // eligible — the over-cap permanent exclusion dies). The
+                // teardown handle window.__boltTCKill rides darkClearJs /
+                // darkStripJs (the full teardown: listeners + rAF + IO + MO).
                 + "function tcQ(el){try{"
                 + "if(!el||!el.getBoundingClientRect)return;"
                 + "var t=(el.tagName||'').toUpperCase();"
@@ -3206,11 +3234,20 @@ public class MediaHook {
                 + "}catch(x){}}"
                 + "function tcPos(rec){try{"
                 + "var r=rec.el.getBoundingClientRect();"
-                + "var s=rec.c.style;"
-                + "s.setProperty('left',r.left+'px','important');"
-                + "s.setProperty('top',r.top+'px','important');"
-                + "s.setProperty('width',r.width+'px','important');"
-                + "s.setProperty('height',r.height+'px','important');"
+                // v1.4.37-beta61 — DOCUMENT coordinates (the doc-anchor), a
+                // 0.1 px quantize kills float-jitter rewrites, the dirty
+                // check writes ONLY on change (the no-op write churn corpse:
+                // 4 writes x 24 clones per scroll frame)
+                + "var x=Math.round((r.left+window.scrollX)*10)/10;"
+                + "var y=Math.round((r.top+window.scrollY)*10)/10;"
+                + "var w=Math.round(r.width*10)/10;"
+                + "var h=Math.round(r.height*10)/10;"
+                + "var s=rec.c.style;var ch=0;"
+                + "if(rec.px!==x){s.setProperty('left',x+'px','important');rec.px=x;ch=1;}"
+                + "if(rec.py!==y){s.setProperty('top',y+'px','important');rec.py=y;ch=1;}"
+                + "if(rec.pw!==w){s.setProperty('width',w+'px','important');rec.pw=w;ch=1;}"
+                + "if(rec.ph!==h){s.setProperty('height',h+'px','important');rec.ph=h;ch=1;}"
+                + "if(ch)cnt.tcl++;"
                 + "}catch(x){}}"
                 + "function tcMk(el){try{"
                 + "var cs=getComputedStyle(el);"
@@ -3248,14 +3285,29 @@ public class MediaHook {
                 + "c.showPopover();"
                 + "el.classList.add('__boltTCH');"
                 + "el.__boltTCc=c;"
-                + "var rec={el:el,c:c,inner:inner,src:src,anim:0,se:0,lx:r.left,ly:r.top};"
+                // v1.4.37-beta61 — the inner-scan (<=8 ancestor levels,
+                // computed overflow auto/scroll + scrollHeight>clientHeight
+                // -> rec.inner: the listener path stays for inner-scroller
+                // icons — the named trade) + the shared IO observe
+                + "var inn=0,anc=0,a=el.parentElement;"
+                + "while(a&&anc<8){try{var acs=getComputedStyle(a);"
+                + "var ov=acs.overflowY||acs.overflow;"
+                + "if((ov==='auto'||ov==='scroll'||ov==='overlay')&&a.scrollHeight>a.clientHeight){inn=1;break;}"
+                + "}catch(x){break;}a=a.parentElement;anc++;}"
+                + "if(inn)cnt.tci++;"
+                + "var rec={el:el,c:c,inner:inn,src:src,anim:0,se:0,lx:0,ly:0,px:null,py:null,pw:null,ph:null};"
                 + "window.__boltTCs.push(rec);"
+                + "try{if(window.__boltTCio)window.__boltTCio.observe(el);}catch(x){}"
                 + "cnt.tcb++;"
                 + "tcPos(rec);"
+                + "rec.lx=rec.px;rec.ly=rec.py;"
                 + "return true;"
                 + "}catch(x){cnt.tcf++;return false;}}"
                 + "function tcRm(i){try{"
                 + "var L=window.__boltTCs;var rec=L[i];"
+                // v1.4.37-beta61 — the IO observe stays (the scroll-back
+                // re-queue channel; the shared IO disconnects at tcKill)
+                + "try{if(window.__boltTCio&&rec.el)window.__boltTCio.observe(rec.el);}catch(x){}"
                 + "try{if(typeof rec.c.hidePopover==='function')rec.c.hidePopover();}catch(x){}"
                 + "try{rec.c.remove();}catch(x){}"
                 + "try{rec.el.classList.remove('__boltTCH');}catch(x){}"
@@ -3263,7 +3315,11 @@ public class MediaHook {
                 + "L.splice(i,1);"
                 + "cnt.tcr++;"
                 + "}catch(x){}}"
-                + "function tcSync(){try{"
+                + "function tcSync(inn){try{"
+                // v1.4.37-beta61 — inn=1: the inner-only door (the capture
+                // scroll listener calls it for INNER targets only — a
+                // document scroll never calls it at all); every other door
+                // (resize/load/MO/fonts/tick) syncs ALL
                 + "if(!window.__boltDKrun){tcKill();return;}"
                 + "var L=window.__boltTCs;if(!L.length)return;"
                 + "cnt.tcs++;"
@@ -3273,14 +3329,22 @@ public class MediaHook {
                 + "try{if(mute)document.documentElement.classList.add('__boltTCMute');"
                 + "else document.documentElement.classList.remove('__boltTCMute');}catch(x){}}"
                 + "for(var i=L.length-1;i>=0;i--){var rec=L[i];var el=rec.el;"
+                + "if(inn&&!rec.inner)continue;"
                 + "if(!document.documentElement.contains(el)||!document.body.contains(rec.c)){tcRm(i);continue;}"
                 + "var cs=getComputedStyle(el);"
                 + "if(cs.display==='none'||cs.visibility==='hidden'){tcRm(i);continue;}"
                 + "if((el.tagName||'').toUpperCase()==='IMG'&&(el.currentSrc||el.src||'')!==rec.src){tcRm(i);el.__boltTCq=0;tcQ(el);continue;}"
                 + "var r=el.getBoundingClientRect();"
                 + "if(r.width<1||r.height<1){tcRm(i);continue;}"
-                + "if(se===rec.se&&(r.left!==rec.lx||r.top!==rec.ly)){rec.anim++;}else{rec.anim=0;}"
-                + "rec.se=se;rec.lx=r.left;rec.ly=r.top;"
+                // v1.4.37-beta61 — the anim heuristic on DOCUMENT coords
+                // (root 2's corpse: a document fling moves the VIEWPORT
+                // rect of a static icon -> false anim++ -> the permanent
+                // tca retire; the doc coords only move under GENUINE
+                // self-motion)
+                + "var x=Math.round((r.left+window.scrollX)*10)/10;"
+                + "var y=Math.round((r.top+window.scrollY)*10)/10;"
+                + "if(se===rec.se&&(x!==rec.lx||y!==rec.ly)){rec.anim++;}else{rec.anim=0;}"
+                + "rec.se=se;rec.lx=x;rec.ly=y;"
                 + "if(rec.anim>=3){cnt.tca++;tcRm(i);el.__boltTCx=1;continue;}"
                 + "tcPos(rec);"
                 + "}"
@@ -3290,18 +3354,62 @@ public class MediaHook {
                 + "var Q=window.__boltTCQ;if(!Q)return;"
                 + "for(var i=Q.length-1;i>=0;i--){var el=Q[i];"
                 + "if(!document.documentElement.contains(el)){el.__boltTCq=0;Q.splice(i,1);continue;}"
-                + "if(window.__boltTCs.length>=24){cnt.tccap++;el.__boltTCx=1;el.__boltTCq=0;Q.splice(i,1);continue;}"
+                // v1.4.37-beta61 — THE IO EVICTION (the over-cap permanent
+                // exclusion corpse: icon-dense pages banned everything past
+                // 24 FOREVER — the Play Store grid class): at the cap evict
+                // the FARTHEST non-intersecting live clone (tcRm, re-queue
+                // eligible via the shared IO — NO tcx); all-24-visible ->
+                // defer (the queue holds the newcomer); tccap narrows to
+                // queue-full only (tcQ's 48 leg)
+                + "if(window.__boltTCs.length>=24){"
+                + "if(!tcEvict()){continue;}"
+                + "cnt.tcev++;}"
                 + "var v=tcMk(el);"
                 + "if(v===true||v===false){el.__boltTCq=0;Q.splice(i,1);}"
                 + "else{el.__boltTCn=(el.__boltTCn||0)+1;"
                 + "if(el.__boltTCn>6){el.__boltTCx=1;el.__boltTCq=0;Q.splice(i,1);}}"
                 + "}"
                 + "}catch(x){}}"
+                + "function tcEvict(){try{"
+                + "var L=window.__boltTCs;if(!L.length)return false;"
+                + "var best=-1,bd=-1;var vy=window.scrollY+window.innerHeight/2;"
+                + "for(var j=0;j<L.length;j++){var rc=L[j];"
+                + "if(rc.el.__boltTCv!==0)continue;"
+                + "var ry=rc.el.getBoundingClientRect().top+window.scrollY;"
+                + "var d=Math.abs(ry-vy);if(d>bd){bd=d;best=j;}}"
+                + "if(best<0)return false;"
+                + "tcRm(best);"
+                + "return true;"
+                + "}catch(x){return false;}}"
+                + "function tcIOcb(es){try{"
+                // v1.4.37-beta61 — the shared IntersectionObserver: hide/show
+                // the clone by visibility (NO rebuild, NO retirement); the
+                // evicted original that scrolls back in view RE-QUEUES here.
+                // CASCADE LAW: the write is a NORMAL inline (never
+                // !important) so the sheet's dialog-mute rule
+                // html.__boltTCMute .__boltTC{visibility:hidden!important}
+                // OUTRANKS it — a clone never floats over a site modal (the
+                // beta55 probe caught the important-write corpse pre-push).
+                + "for(var j=0;j<es.length;j++){var e=es[j];var el=e.target;"
+                + "var vis=e.isIntersecting?1:0;el.__boltTCv=vis;"
+                + "var c=el.__boltTCc;"
+                + "if(!c){if(vis&&!el.__boltTCq&&!el.__boltTCx)tcQ(el);continue;}"
+                + "try{c.style.setProperty('visibility',vis?'visible':'hidden');}catch(x){}}"
+                + "}catch(x){}}"
                 + "function tcKill(){try{"
                 + "var L=window.__boltTCs;"
                 + "for(var i=L.length-1;i>=0;i--)tcRm(i);"
                 + "var Q=window.__boltTCQ;Q.length=0;"
                 + "if(window.__boltTCiv){clearInterval(window.__boltTCiv);window.__boltTCiv=0;}"
+                // v1.4.37-beta61 — THE TEARDOWN TRUTH (the listener
+                // pile-up corpse: every re-walk stacked another pair on
+                // window; the pending rAF leaked; the IO/MO hung)
+                + "try{if(window.__boltTCr)cancelAnimationFrame(window.__boltTCr);window.__boltTCr=0;}catch(x){}"
+                + "try{var sls=window.__boltTCsl||[];"
+                + "for(var j=0;j<sls.length;j++){window.removeEventListener(sls[j][0],sls[j][1],sls[j][2]);}"
+                + "window.__boltTCsl=null;}catch(x){}"
+                + "try{if(window.__boltTCio){window.__boltTCio.disconnect();}window.__boltTCio=null;}catch(x){}"
+                + "try{if(window.__boltTCmo){window.__boltTCmo.disconnect();}window.__boltTCmo=null;}catch(x){}"
                 + "try{document.documentElement.classList.remove('__boltTCMute');}catch(x){}"
                 + "window.__boltTCm=false;"
                 + "}catch(x){}}"
@@ -3316,11 +3424,38 @@ public class MediaHook {
                 + "window.__boltTCs=[];window.__boltTCQ=[];window.__boltTCse=0;window.__boltTCm=false;"
                 + "window.__boltTCend=Date.now()+15000;"
                 + "window.__boltTCKill=tcKill;"
-                + "var sl=function(){if(window.__boltTCr)return;"
+                + "cnt.tcm=1;"
+                // v1.4.37-beta61 — the rAF coalescer (the se epoch bumps
+                // ONLY through a door — the self-motion detector still
+                // rides the 400 ms tick, which never bumps it)
+                + "var rq=function(){if(window.__boltTCr)return;"
                 + "window.__boltTCr=requestAnimationFrame(function(){window.__boltTCr=0;"
                 + "window.__boltTCse=(window.__boltTCse||0)+1;tcSync();});};"
+                // THE INNER-ONLY SCROLL DOOR: a document scroll needs NO
+                // sync (the clone rides document coordinates — glued by
+                // construction); ONLY inner-scroller targets coalesce here
+                + "var sl=function(e){try{"
+                + "var t=e&&e.target;"
+                + "if(!t||t.nodeType!==1||t===document.documentElement||t===document)return;"
+                + "rq();}catch(x){}};"
+                + "var rl=function(){rq();};"
+                // THE LAYOUT DOORS: capture 'load' (late images/ads — the
+                // biggest real shifter) + the bounded body MutationObserver
+                // (childList+subtree ONLY) + document.fonts.ready (one)
+                + "var ll=function(){rq();};"
                 + "window.addEventListener('scroll',sl,true);"
-                + "window.addEventListener('resize',sl,true);"
+                + "window.addEventListener('resize',rl,true);"
+                + "window.addEventListener('load',ll,true);"
+                + "try{var mo=new MutationObserver(function(muts){rq();});"
+                + "mo.observe(document.body,{childList:true,subtree:true});"
+                + "window.__boltTCmo=mo;}catch(x){}"
+                + "try{if(document.fonts&&document.fonts.ready)"
+                + "document.fonts.ready.then(function(){rq();});}catch(x){}"
+                + "window.__boltTCsl=[['scroll',sl,true],['resize',rl,true],['load',ll,true]];"
+                // THE SHARED IO (256 px prefetch band): the visibility cull
+                // + the re-queue channel + the eviction's candidate marks
+                + "try{window.__boltTCio=new IntersectionObserver(tcIOcb,"
+                + "{root:null,rootMargin:'256px'});}catch(x){window.__boltTCio=null;}"
                 + "window.__boltTCiv=setInterval(tcTick,400);"
                 + "}catch(x){}}"
                 + "function svgPaintMono(v){try{"
@@ -4449,9 +4584,17 @@ public class MediaHook {
                 // the old-WebView class), tccap = over the 24/48 cap, tcs =
                 // syncs. The acceptance: on google tcb>=1 tcf=0 and the
                 // tcpix line (BrowserActivity.logDarkTcpix) reads the declared hex.
+                // v1.4.37-beta61 — THE DOC-ANCHOR TAIL: tcm (1=doc-anchor —
+                // the acceptance line reads tcm=1), tcev (IO evictions at
+                // the cap — the Play Store scroll-down/back-up reads
+                // tcev>0 tccap~0 tca=0), tcl (layout re-syncs where the doc
+                // rect moved), tci (inner-scroller records — the gauge);
+                // tcs counts the inner/layout syncs now (the drop IS the
+                // scroll-free proof: a document scroll fires none).
                 + "+' mg='+(o.mg||0)+' md='+(o.md||0)+' mp='+(o.mp||0)+' mi='+(o.mi||0)+' vr='+(o.vr||0)"
                 + "+' tcb='+(o.tcb||0)+' tcr='+(o.tcr||0)+' tca='+(o.tca||0)"
-                + "+' tcf='+(o.tcf||0)+' tccap='+(o.tccap||0)+' tcs='+(o.tcs||0);"
+                + "+' tcf='+(o.tcf||0)+' tccap='+(o.tccap||0)+' tcs='+(o.tcs||0)"
+                + "+' tcm='+(o.tcm||0)+' tcev='+(o.tcev||0)+' tcl='+(o.tcl||0)+' tci='+(o.tci||0);"
                 + "}catch(e){return ''}})()";
     }
 
