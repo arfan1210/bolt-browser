@@ -1,0 +1,126 @@
+name: Arena beta APK
+
+on:
+  push:
+    branches:
+      - arena/92905aa3-bolt-browser
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: arena-beta-apk-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-release:
+    # Keep these APKs isolated to the Arena feature branch; never build or
+    # publish them from main or from another branch.
+    if: github.ref == 'refs/heads/arena/92905aa3-bolt-browser'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out this branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK 34
+        uses: android-actions/setup-android@v3
+        with:
+          packages: |
+            platforms;android-34
+            build-tools;34.0.0
+            platform-tools
+          accept-android-sdk-licenses: true
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Run the pinned beta57 regression gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(awk -F'\"' '/versionName / { print $2; exit }' app/build.gradle)"
+          if [[ "$version" == "1.4.37-beta57" ]]; then
+            python3 scripts/test_v1477.py
+          else
+            echo "Skipping the historical beta57 version-pin gate for $version; Android unit tests still run below."
+          fi
+
+      - name: Create an ephemeral beta signing key
+        shell: bash
+        run: |
+          set -euo pipefail
+          key_store="$RUNNER_TEMP/bolt-arena-${GITHUB_RUN_ID}.jks"
+          key_alias="bolt-arena-${GITHUB_RUN_ID}"
+          key_password="$(openssl rand -hex 32)"
+          keytool -genkeypair -noprompt \
+            -keystore "$key_store" \
+            -storetype JKS \
+            -storepass "$key_password" \
+            -keypass "$key_password" \
+            -alias "$key_alias" \
+            -keyalg RSA -keysize 2048 -validity 36500 \
+            -dname "CN=Bolt Arena Beta, OU=CI, O=Bolt Browser, C=BD"
+          echo "::add-mask::$key_password"
+          {
+            echo "BOLT_STORE_FILE=$key_store"
+            echo "BOLT_STORE_PASSWORD=$key_password"
+            echo "BOLT_KEY_ALIAS=$key_alias"
+            echo "BOLT_KEY_PASSWORD=$key_password"
+          } >> "$GITHUB_ENV"
+          fingerprint="$(keytool -list -v -keystore "$key_store" -storepass "$key_password" -alias "$key_alias" | sed -n 's/^[[:space:]]*SHA256: //p' | head -n 1)"
+          echo "SHA256_FINGERPRINT=$fingerprint" >> "$GITHUB_OUTPUT"
+        id: signing
+
+      - name: Build and test the signed release APK
+        run: gradle --no-daemon :app:testDebugUnitTest :app:assembleRelease
+
+      - name: Name the APK
+        id: apk
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(awk -F'\"' '/versionName / { print $2; exit }' app/build.gradle)"
+          name="Bolt-${version}-arena-${GITHUB_RUN_NUMBER}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/$name"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "path=$RUNNER_TEMP/$name" >> "$GITHUB_OUTPUT"
+
+      - name: Publish a branch-scoped prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="arena-beta-${GITHUB_RUN_NUMBER}"
+          title="Bolt Browser ${GITHUB_RUN_NUMBER} — Arena beta"
+          notes="$RUNNER_TEMP/release-notes.md"
+          cat > "$notes" <<EOF
+          Automated beta APK from branch \`arena/92905aa3-bolt-browser\`.
+
+          - Commit: \`${GITHUB_SHA}\`
+          - APK: \`${{ steps.apk.outputs.name }}\`
+          - Signing certificate SHA-256: \`${{ steps.signing.outputs.SHA256_FINGERPRINT }}\`
+
+          **Install note:** this build uses a fresh, temporary signing key. It cannot update the stable app or a prior CI beta. Uninstall the existing Bolt package before installing this APK; app data will be removed with it.
+          EOF
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$tag" "${{ steps.apk.outputs.path }}" --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$tag" "${{ steps.apk.outputs.path }}" \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "$title" \
+              --notes-file "$notes" \
+              --prerelease \
+              --target "$GITHUB_SHA"
+          fi
