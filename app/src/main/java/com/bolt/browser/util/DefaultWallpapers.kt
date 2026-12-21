@@ -213,10 +213,10 @@ object DefaultWallpapers {
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
         p.color = alphaOf(ice, 0x42)
         polygon(cv, p, floatArrayOf(0f,h*.75f,w*.14f,h*.64f,w*.26f,h*.70f,
-                w*.42f,h*.55f,w*.58f,h*.69f,w*.72f,h*.57f,w,h*.70f,w,h,0f,h))
+                w*.42f,h*.55f,w*.58f,h*.69f,w*.72f,h*.57f,w.toFloat(),h*.70f,w.toFloat(),h.toFloat(),0f,h.toFloat()))
         p.color = alphaOf(0xFF07182C.toInt(), 0x88)
         polygon(cv, p, floatArrayOf(0f,h*.82f,w*.12f,h*.71f,w*.25f,h*.78f,
-                w*.42f,h*.62f,w*.56f,h*.75f,w*.70f,h*.64f,w*.83f,h*.73f,w,h*.65f,w,h,0f,h))
+                w*.42f,h*.62f,w*.56f,h*.75f,w*.70f,h*.64f,w*.83f,h*.73f,w.toFloat(),h*.65f,w.toFloat(),h.toFloat(),0f,h.toFloat()))
         p.color = alphaOf(snow, 0xB0)
         polygon(cv, p, floatArrayOf(w*.42f,h*.62f,w*.48f,h*.72f,w*.43f,h*.69f,
                 w*.39f,h*.72f,w*.35f,h*.67f))
