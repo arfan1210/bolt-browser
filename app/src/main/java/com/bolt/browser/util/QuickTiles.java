@@ -227,7 +227,7 @@ public class QuickTiles {
             // defaults; they render like any tile ("poweroff" paints
             // zenTile's destructive arm) and can ride the matrix too.
             new Tile("allsettings", R.drawable.ic_gear, "All settings",
-                    "Search, open Workspaces, or use the gear for the complete settings tree.",
+                    "The full settings tree — every deep setting, one hop away.",
                     ACTION),
             new Tile("poweroff", R.drawable.ic_power, "Close Bolt",
                     "Power Bolt off — a Yes/No ask guards an accidental tap.",
