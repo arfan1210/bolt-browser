@@ -1,5 +1,112 @@
 # Changelog
 
+## [1.4.37-beta62] — 2026-12-22 (THE WEIGHT ROUND: the crash storm dies —
+the hidden-tab waive belt; the filter engine learns to arrive in two
+waves; the cosmetic payload halves its bytes at the SAME selectors)
+
+versionCode 209 / "1.4.37-beta62". ONE owner-bundled beta (the owner's
+22:00 beta61 log, carried by the brain's REVISED brief, MAINTAINER
+e91cabc — the crisis redirect: crashes + speed outrank dark polish, the
+dark bake-off slides to beta63): "Bolt has some unexpected stutters and
+crashes very often... via is still about 2 times faster 80% of the
+time... I need bolt to be faster and smoother than via otherwise this
+project is a failure." THE HONEST FRAME (the brief's own): beta61 WON
+the scroll battle (fpsAvg=60 fpsMin=59 ftJank=0 on the scroll sessions)
+— the crisis is (a) renderer CRASHES under memory pressure and (b)
+STARTUP/LOAD speed; Via is faster largely because it DOES LESS, and
+Bolt's gap is the price of its privacy subsystems; the path to Via-class
+speed is making those subsystems LEAN and LAZY without silently cutting
+protection — the privacy-vs-speed tradeoff is the OWNER's explicit
+call, never a silent default cut.
+
+THE ROOTS (the log's own evidence): (a) THE CRASH ROOT (code-anchored,
+definitive — BrowserActivity applyRendererPolicies L9719/L9732):
+`boolean waive = anyMedia && !media && !visible;` — the NO-MEDIA case
+(this entire log: `rendererPolicies media anyMedia=false`) therefore
+NEVER waived ANY tab — all 113 tabs' renderers sat at (IMPORTANT,
+waived=false) = platform MAX; under trimMemory level=15 (RUNNING_
+CRITICAL) lmkd killed those IMPORTANT renderers and the deaths read
+didCrash=TRUE prioAtExit=2 (the log's 22:13:59 sequence: trimMemory 15
+-> rendererGone tab=1/0/5/4 ALL didCrash=true prioAtExit=2 -> app
+restart 22:14:06), and the rendererGone guard ESCALATES true crashes
+(3rd death -> cache wipe, >4 -> crash-notice) — memory kills
+masquerading as a crash loop: "crashes very often"; (b) THE FILTER
+ENGINE WEIGHT: `filters ready rules=666208 ms=10220` + `filters state
+... ~11 MB` resident across 8 lists (the hzpro giant alone 5.3 MB) —
+the FIRST parse is ~10 s of CPU contending with the renderer, and ~11
+MB stays resident feeding the pressure that kills the renderers; (c)
+THE COSMETIC DOCSTART: ~107 KB of JS parsed+executed per NEW document on
+the renderer main thread (chat.qwen 107474, google 110115 — the
+96-KB-budget generic sheet + the :has-text() procedural runtime + the
+uBO scriptlet runtime riding one registration); (d) the per-request
+tunnel lookup — every blocked request pays the 666K-rule
+Aho-Corasick + hosts decision (lighter rules = cheaper decisions, the
+owner's list call).
+
+### THE FIELD-RECONCILIATION TABLE (the beta62 REVISED brief -> the beta62 tree)
+
+| the brief's item | verdict | the deciding evidence / this round's leg |
+| --- | --- | --- |
+| THE WAIVE FIX — "waive = !media && !visible (drop the anyMedia gate): every HIDDEN NON-MEDIA renderer is waived ALWAYS — under pressure lmkd reclaims them GRACEFULLY (didCrash=false -> the v1.4.21 phoenix rebuild on next show, NO crash escalation, NO app death). The visible tab + every media tab stay (IMPORTANT,false) = max. waive != sleep — it lowers priority so the OS MAY reclaim under REAL pressure; it never proactively kills, so it does NOT resurrect the v1.4.21/31/33 cold-restore-on-every-switch corpse (that was the SLEEP TRIGGER firing on noise; this is the priority belt for the foreground-pressure case the sleep policy deliberately leaves alone)." | LANDED: both compute sites (the signature loop + the apply loop) read `boolean waive = !media && !visible;` — the no-media case waives every hidden non-media tab; the media case keeps its exact behavior (media + visible tabs were never waivable; only the OTHER hidden tabs change, which under anyMedia were already waived); the doc comment rewrites to the new law (the old "every tab restored to max when nothing holds media" text was the corpse's own words); the crash-guard didCrash=false no-escalation stays byte-untouched (L15205-15211 — repair only fires for TRUE crashes, a waived kill never counts toward the cache wipe or the crash-notice) | the weight probe's decision-table leg: RED on beta61 (the no-media vector waives ZERO of 113 tabs) -> GREEN here (the same vector waives 112 of 113, the visible tab max); the waive-vector diag below |
+| THE WAIVE-VECTOR DIAG — "a diag that names the waive vector so the next log proves didCrash=false reclaims replace the true-crash storms: 'rendererPolicies ... waive=<n>'." | LANDED: the rendererPolicies line gains the counts — `rendererPolicies <why> anyMedia=<b> tabs=<n> med=<n> vis=<n> waive=<n>` (the waive vector, the media/visible counts, the tab census; privacy-safe counts only, no URLs) — the next field log reads the mix directly: a trim-15 storm must print didCrash=false lines against waive>0, and any didCrash=true line is a TRUE crash (a different corpse class) | the gate's diag-shape pins (the line's fields, counted from the same signature walk) |
+| THE FILTER PROGRESSIVE/LAZY LAW — "hosts-block IMMEDIATE, the heavy AC/cosmetic/scriptlet layers parsed OFF the critical path (background, idle-gated), resident-set shrink; the per-list weight table so the OWNER decides which heavy lists (hzpro 5.3 MB) earn their keep." | LANDED as THE TWO-WAVE WARM (the beta22 progressive law extended): warmAsync now stages — WAVE 1 parses + publishes the LIGHT set immediately (the user's global custom rules + Bolt's own site fixes + every enabled built-in whose list text is <= 400 KB — antiafk, Peter Lowe's bundled hosts block, agurltrack when present; the light jobs keep the parallel scratch ladder + the exact merge order); the engine goes READY in ~1-2 s and the tunnel blocks the classic hosts + light rules seconds into the process (vs the old single 10 s wall); WAVE 2 (the giants > 400 KB — easylist/easyprivacy/hzpro + custom/catalog lists) re-warms through the FULL parse (the side-build law: a fresh Build, the live fields keep serving wave 1 through the whole reload — the final containers byte-identical to the single-parse build; the light re-parse at idle is the price, paid off the critical path), scheduled on THE IDLE GATE: fires when no user activity for 10 s (BrowserActivity's dispatchTouchEvent stamps FilterEngine.noteUserActivity) with a 45 s hard cap so full protection ALWAYS lands; every parse thread runs at THREAD_PRIORITY_BACKGROUND (the scheduler gives the renderer the CPU first — the contention fix); the unchanged-skip fingerprint + the beta37 coalesce gate + the crash floor keep their exact laws (wave 1 never records lastParsedFp — the full parse is never skipped; a requestReload-driven load and the scheduled wave 2 serialize through the monitor and the fingerprint dedupes) | the weight probe's staging leg: RED on beta61 (ONE monolithic load — the first ready line carries the full 666K rules at ~10 s) -> GREEN here (a stage=light ready line in ~1-2 s with the light rules + the full ready line later at idle; pss on both) |
+| THE PER-LIST WEIGHT TABLE — "present the per-list weight so the OWNER decides which heavy lists earn their keep: 'filters weight' (per-list rules + KB), the Filter Lists screen showing each list's weight under its row." | LANDED: parse() records per source (landed network rules from the bucket deltas, list bytes, parse ms) into a concurrent weight table; every load() emits `filters weight el=<rules>/<KB> ... hz=<rules>/<KB> ... total=<rules>/<MB>` (privacy-safe counts; profile=1 names the profile leg below); FilterListsActivity's builtIn rows append the weight to the sub line ("rules=52K 2.1MB") when the table knows it — the owner reads the cost of each list exactly where the switch lives | the probe's weight-table leg (the JVM parse of the real bundled lists fills the table; hzpro dominates the totals); the gate's table pins |
+| THE PERFORMANCE PROFILE — "a 'performance profile' option (the owner's call) that trims the heavy layers for Via-class speed — NO silent protection cut." | LANDED as the owner's explicit switch (DEFAULT OFF — zero behavior change for every user who never touches it): `filterPerfProfile`; when ON (a) loadInner SKIPS the hzpro giant (the 5.3 MB list — the single biggest resident + parse lever) and (b) the generic cosmetic sheet budget drops 96 KB -> 32 KB (the beta31 budget law, the antiafk stealth leg still first at the head so it always makes the cut); the profile state rides the filters-state line (profile=1) + the weight line + the row's own sub ("Performance profile — skips HaGeZi PRO (5.3MB) + trims the generic cosmetic sheet (96->32KB). Lists stay off-switchable individually; turn off anytime."); the switch routes through requestReload like every list toggle | the gate's profile pins (the pref default, the hzpro skip keyed to the pref, the 32 KB budget read, the state-line word); NO default protection change — the profile is OFF at ship |
+| THE COSMETIC DIET (P1c) — "measure the payload composition, trim the generic cosmetic rules + scriptlets to what fires, make the heavy procedural pass lazy (it already sweeps as the DOM arrives — gate it behind actual matches)." | LANDED as the MEASURE + THE SHEET GROUPING + THE LAZY PROC PASS: (a) the composition line — `cosmetic docstart host=<base> bytes=<total> css=<n> proc=<n> sj=<n> riders=<n>` (the diet's proof instrument: the next log names which half weighs); (b) THE GROUPING — cssFor emits the SAME admitted selector set (the 96_000 budget + the +48 accounting unchanged — the beta31 law byte-identical) as comma-GROUPED rules (chunks of 32 selectors, one rule body per chunk) instead of one rule per selector: the per-selector `{display:none!important;visibility:hidden!important;}` body (49 B) amortizes across 32 selectors — ~96 KB of sheet text drops to ~38 KB (the same selectors, ~40% of the bytes); a selector that fails the cheap sanity walk (unbalanced brackets/quotes, a stray backslash, a leading/trailing combinator) rides ALONE in its own single rule (an invalid selector can only kill itself, never a chunk — the v1.3.80 group-kill law honored); (c) THE LAZY PROCEDURAL PASS — the :has-text() runtime's first run() moves from document-start (a near-empty DOM, pure waste on the first-paint path) to DOMContentLoaded with the readyState check (the scriptlet runtime's own shape), the 400 ms-debounced MutationObserver sweep + the 60 s window unchanged | the probe's byte-budget leg: RED on beta61 (the sheet emits one body per selector — ~96 KB for the budgeted set) -> GREEN here (the grouped emitter: the same selector count, the same budget walk, ~2.5x fewer bytes); the composition line pins |
+| MEASURE — "filters ready ms/rules/pss; cosmetic bytes per host; nav commit/finish; rendererGone didCrash mix; scroll fps (must stay >=55)." | LANDED: the ready line gains `pss=<MB>` (Debug.getMemoryInfo totalPss, one read per load — the weight number the brief asked) + `stage=light` on the wave-1 line; the cosmetic composition line above; the perf nav commit/finish line (v1.4.31) and the rendererGone didCrash mix (v1.3.20) and the beta61 fps sampler + the session summary (fpsAvg/fpsMin/ftJank) all stand as-is; the session summary gains THE WEIGHT BUDGET keys — `fMB=<filter MB from the weight table> cKB=<the last cosmetic payload KB> awake=<never-waived renderer count>` (the one-line resource census the brief asked for) | the gate's measure pins; the next field log reads the whole set |
+| FROZEN — "the sleep decision table + recent-4/idle-10m + level-15 thumbnail-only (do NOT re-tighten the sleep trigger — the waive is the belt, not a new sleep); the crash-guard didCrash=false no-escalation; the beta41 renderer-scheme-leak pair; the beta37 reload-coalesce gate; the beta61 speed envelope; the 3,000,000 B APK law; the secret hard gate; the LEGACY-password/cert pin." | HELD: the sleep table (TabManager's trim-level + sleep decisions) byte-untouched — the waive belt rides the PRIORITY policy only, never a kill; the idle gate schedules the FILTER PARSE THREAD, never a tab; the didCrash=false no-escalation byte-untouched; the beta41 scheme pair untouched; the beta37 coalesce + unchanged-skip + crash-floor laws ride the staging design (see the progressive row); the beta61 sampler/fps family untouched; the APK law + the secret gate + the LEGACY password verified (keytool FIRST: the legacy store password opened the store the EIGHTH round running, the rotated file value stale — the CERT fingerprint is the invariant) | the gate's frozen pins (the sleep table, the scheme pair, the coalesce gate's own words) |
+| INSTRUMENT — "GATE test_v1483 = rung #154 (count from the run_gates extraction — 153 verified live today; the waive decision table + the filter progressive gate + the cosmetic byte budget + the crash-guard no-escalation pins), wired BEFORE the single 'mark gates' close. PROBE weight_probe_beta62 (the waive policy RED = the no-media never-waive corpse, GREEN = hidden non-media waived; the filter progressive timing; the cosmetic budget)." | LANDED: rung #154 (scripts/test_v1483.py — A the waive decision table + the waive-vector diag shape + the no-escalation pins; B the two-wave warm laws: the light-wave job filter, the idle gate + the hard cap + the background priority, the wave-1 never-records-fingerprint law; C the weight table + the profile laws + the pss/stage words; D the cosmetic diet: the grouping emitter + the chunk cap + the sanity walk + the lazy proc pass + the composition line; E the frozen set) wired into release.sh BEFORE the single 'mark gates' close (153 -> 154); scripts/weight_probe_beta62.py — the decision-table sim (the 113-tab no-media vector: 0 waived on beta61 -> 112 on beta62; the media case: the media + visible tabs never waived), the JVM staging leg (the light set parses + publishes ready in the light wave, the full parse completes after), the cosmetic byte-budget model (the per-selector body vs the grouped emitter: the same selector set, ~2.5x fewer bytes), the lazy-proc shape — RED on the pristine beta61 worktree / GREEN here | the probe's RED/GREEN evidence + the gate's sections; the ladder counts 154 (counted from the run_gates extraction) |
+| VERSION/SIGN/DUAL — "v1.4.37-beta62 / vc209; CHANGELOG FIRST; compile leg before push; full ladder (154 expected) + Robolectric 97/0/3; release.sh exit 0; tag at the wip P2 head BEFORE release creation; dual-publish SOURCE then RELEASES prerelease=true BOTH; /latest stays v1.4.36 (150); main UNMOVED; anonymous md5 download-backs; vc209 read from inside the APK; secret_scan HARD; ONE HANDBACK (seven sections, anchor-sliced verbatim, disagreements with evidence)." | LANDED: this entry is the CHANGELOG-first commit; the rest rides the release chain (the compile leg, the 154-rung ladder, Robolectric 97/0/3, the keytool cert verify with the LEGACY password FIRST, the <3,000,000 B size check, the 256-char name law, the tag at the wip P2 head pushed BEFORE the release creation, dual-publish SOURCE then RELEASES prerelease=true both, /latest untouched, main UNMOVED, anonymous md5 backs, vc209 read back from inside the APK, the secret gate, the ONE HANDBACK) | the publish trail (HANDBACK.md rewritten at the repo root) |
+
+### THE CODE (the verbatim shapes ride HANDBACK.md; here the law summary)
+
+- **BrowserActivity.applyRendererPolicies — THE WAIVE BELT**: `waive =
+  !media && !visible` at both compute sites; the visible tab + every
+  media-holding tab stay (IMPORTANT, false) = never waived = platform
+  max; every OTHER hidden tab rides (IMPORTANT, waived-when-hidden) —
+  the platform's documented sacrifice mode — so under REAL pressure
+  lmkd reclaims the hidden renderers gracefully (didCrash=false, the
+  phoenix rebuild on next show) instead of hard-killing max-priority
+  renderers that read as a crash loop; the diag names the vector.
+- **BrowserActivity (the rendererGone guard)** — byte-untouched: only
+  TRUE crashes escalate (the 3rd-death cache wipe, the >4 crash-notice
+  page); a didCrash=false reclaim never counts.
+- **FilterEngine — THE TWO-WAVE WARM + THE WEIGHT TABLE + THE
+  PROFILE**: warmAsync stages (the light wave publishes ready in ~1-2 s;
+  the giants re-warm at the idle gate, background priority, the 45 s
+  cap); parse() records the per-source weights; the profile pref gates
+  the hzpro skip + the 32 KB cosmetic budget (OFF by default); the
+  ready line gains pss + stage words.
+- **FilterEngine.cssFor — THE SHEET GROUPING**: comma-grouped chunks of
+  32 selectors share ONE rule body; the admitted selector set +
+  budget walk unchanged; the sanity walk isolates suspect selectors.
+- **FilterEngine (the procedural template) — THE LAZY FIRST PASS**: the
+  first run rides DOMContentLoaded (not document-start); the MO sweep
+  + the 60 s window unchanged.
+- **CosmeticDocStart/BrowserActivity — THE COMPOSITION LINE**: the
+  docstart diag gains css=/proc=/sj=/riders= bytes; the session
+  summary gains the weight budget (fMB/cKB/awake).
+- **FilterListsActivity — THE WEIGHT ROWS + THE PROFILE SWITCH**: each
+  built-in row names its measured weight; the performance-profile
+  switch (default off) states its own trade in its sub line.
+
+### THE GUARDS / WHAT DID NOT CHANGE (the frozen set)
+
+- The sleep decision table (the trim-level legs + the recent-4/idle-10m
+  exemptions + the level-15 thumbnail-only pass) — byte-untouched: the
+  waive belt is a renderer PRIORITY policy, never a sleep, never a
+  kill; the idle gate schedules the filter parse thread only.
+- The crash-guard no-escalation for didCrash=false; the beta41
+  renderer-scheme-leak pair; the beta37 reload-coalesce +
+  unchanged-skip + crash-floor laws; the beta61 speed envelope (the
+  sampler arms, the fps derive, the PTR stand-down, the TC doc-anchor
+  family); the dark engine (the grey floor k=0.8/1.25, the force-pin
+  family, the TC exemption) — byte-identical.
+- The match path (blocked()/popupBlocked()) — untouched: the two-wave
+  design publishes complete builds only (the side-build law).
+- The APK size law (<3,000,000 B), the 256-char name law, the secret
+  hard gate, the pinned cert + the LEGACY store password.
+
 ## [1.4.37-beta61] — 2026-12-21 (THE TC DOC-ANCHOR + SMOOTH-SCROLL ROUND:
 the scroll lag dies — the clones ride the document; the sampler learns
 to watch scroll; fps stops reading n/a)
