@@ -5127,3 +5127,15 @@ media counter = the exact inverse, the box-shadow damping to kill the
 white masks); beta60 = TC icon sync; beta61 = speed; beta62 = picker;
 the version-stamp + the MAINTAINER compression (325 KB vs the 60 KB
 law) + the sweep-docstring mangle cleanup ride a diagnostics round.
+
+THE SECOND SCRUB (same round, same class, on the record): the
+handback's own secret-kill narrative quoted the offending LITERAL —
+and the hands' scrub flow RAN the pre-push scan but did not GATE on
+its exit (the semicolon, not the ampersand; the handback commit rode
+through). Caught by re-running the scan after the push, scrubbed in
+1f2dbbe (the push this time hard-gated on scan exit 0). The
+diagnostics-round law named from it: the hands' pre-push secret check
+must be a hard gate in the flow, never an advisory print — the same
+class twice in one round is the evidence. (Exposure bounded both
+times; the literal has ridden the public history since beta38 — the
+rotation note above stands.)
