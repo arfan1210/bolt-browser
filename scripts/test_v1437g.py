@@ -3,7 +3,7 @@
 
 Pins the complete warm-neutral re-tune of the wip6 neon overhaul (the
 spec's six sections, faithfully replicated in the app's zero-dependency
-view system — versionCode 207 / versionName "1.4.37-beta60", the SECOND
+view system — versionCode 208 / versionName "1.4.37-beta61", the SECOND
 beta6 refresh; the pre-release asset is REPLACED, /latest keeps serving
 150/1.4.36):
 
@@ -61,7 +61,7 @@ beta6 refresh; the pre-release asset is REPLACED, /latest keeps serving
   G  THE POPUP ELIMINATION + THE VERSION PINS: no AlertDialog.Builder in
      the named files (SiteDark / Profiles / Engines / Sessions / History
      / FilterLists / Userscripts / MenuCards) — everything rides
-     Ui.showSheet / Ui.choiceSheet; 207 / 1.4.37-beta60-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25.
+     Ui.showSheet / Ui.choiceSheet; 208 / 1.4.37-beta61-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25.
 """
 import os
 import re
@@ -377,9 +377,9 @@ need("Ui.choiceSheet" in read("app/src/main/java/com/bolt/browser/ui/SiteDarkAct
      "SiteDark's reset-all rides the choice sheet")
 need("Ui.showSheet" in read("app/src/main/java/com/bolt/browser/scripts/UserscriptsActivity.java"),
      "Userscripts' editors ride the zen sheets")
-need("versionCode 207" in GRADLE, "versionCode 207")
-need('versionName "1.4.37-beta60"' in GRADLE, 'versionName "1.4.37-beta60"')
-need(re.search(r"## \[1\.4\.37-beta60\]", read("CHANGELOG.md")) is not None,
+need("versionCode 208" in GRADLE, "versionCode 208")
+need('versionName "1.4.37-beta61"' in GRADLE, 'versionName "1.4.37-beta61"')
+need(re.search(r"## \[1\.4\.37-beta61\]", read("CHANGELOG.md")) is not None,
      "the CHANGELOG carries the beta6 section")
 
 print()

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1471.py — the v1.4.37-beta51 gate (THE VECTOR-FIRST SVG ROUND;
-versionCode 207 / versionName "1.4.37-beta60"). ONE COHERENT BUG (the
+versionCode 208 / versionName "1.4.37-beta61"). ONE COHERENT BUG (the
 owner's ask: fix BOTH the intermittent purple AND the blur as ONE
 solution — ONE root: SVG media is handled as RASTER). ROOT (verified
 against the live tree + the owner's 12-18 19:46-19:50 log): monoOf's IMG
@@ -119,7 +119,7 @@ need("function svgMedia(el){try{" not in MH,
      "the svgMedia scope test is GONE (no crisp arm left to scope)")
 need("el.__boltCRm=1" not in MH and "window.__boltCRE" not in MH,
      "the CR walk pin + the __boltCRE sample are GONE")
-need("mi:0,vr:0,tcb:0,tcr:0,tca:0,tcf:0,tccap:0,tcs:0};" in MH,
+need("mi:0,vr:0,tcb:0,tcr:0,tca:0,tcf:0,tccap:0,tcs:0,tcm:0,tcev:0,tcl:0,tci:0};" in MH,
      "the census carries vr:0 (the vivid-ride count — the beta52 diag half)")
 need("window.__boltVR=[]" in MH,
      "the __boltVR watchdog sample inits beside the autopsy arrays")
@@ -203,9 +203,9 @@ need("html{filter:invert(1) hue-rotate(180deg) contrast(0.8)!important;}"
      "F ITSELF unchanged (the root sheet the paint law rides)")
 need(MH.count("try{delete window.__boltDkPre;}catch(e){}") >= 2,
      "the clear AND the strip reset the seed marker (beta47)")
-need("versionCode 207" in GRADLE
-     and 'versionName "1.4.37-beta60"' in GRADLE,
-     "the version pins (207 / 1.4.37-beta60-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52)")
+need("versionCode 208" in GRADLE
+     and 'versionName "1.4.37-beta61"' in GRADLE,
+     "the version pins (208 / 1.4.37-beta61-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52)")
 need("1.4.37-beta51|" in STRINGS
      and STRINGS.find("1.4.37-beta51|") < STRINGS.find("1.4.37-beta50|"),
      "the About changelog carries the beta51 entry at [0]")

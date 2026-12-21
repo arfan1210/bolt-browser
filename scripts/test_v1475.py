@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1475.py — the v1.4.37-beta55 gate (THE TRUE-COLOR ARM — the
-lossless-render round; versionCode 207 / versionName "1.4.37-beta60").
+lossless-render round; versionCode 208 / versionName "1.4.37-beta61").
 ONE COHERENT BUG (the brain's beta55 brief, MAINTAINER 6caa422): a
 preserved colourful element renders through F(F^-1(x)) — the media
 counter under the root filter — and the round trip is LOSSY for
@@ -71,7 +71,7 @@ def seg(text, anchor, n):
 print("A. THE SHEET (the true-color rules ride the production sheet verbatim)")
 sheet = MH  # the literals are unique in the file; the method spans ~20 KB with comments
 for lit, what in [
-    ('.__boltTC{position:fixed!important;inset:auto!important;margin:0', ".__boltTC: fixed + the UA popover geometry overridden !important (inset:auto/margin)"),
+    ('.__boltTC{position:absolute!important;inset:auto!important;margin:0', ".__boltTC: fixed + the UA popover geometry overridden !important (inset:auto/margin)"),
     ('!important;padding:0!important;border:0!important;background:', "padding/border overridden !important"),
     ('transparent!important;overflow:visible!important;pointer-events:', "background/overflow/pointer-events overridden !important"),
     ('.__boltTC *{filter:none!important;}', "the clone subtree is filter:none (the type-selector counters never reach it)"),
@@ -90,8 +90,8 @@ need("if(mn===false){tcQ(el);return false;}" in MH
      "the ONE queue door: the small-element verdict consumer queues every NOT-mono preserve (mn===false)")
 need("cnt.unk++;}}catch(x){}tcQ(el);" in MH,
      "the unknown-preserve leg queues too (tainted cross-origin / undecoded images — the clone needs no pixel read)")
-need(MH.count("tcQ(el);") == 3 and MH.count("function tcQ(el)") == 1,
-     "the tcQ call census (the verdict door + the unknown leg + the src-swap re-queue = 3 callers, one definition)")
+need(MH.count("tcQ(el);") == 4 and MH.count("function tcQ(el)") == 1,  # v1.4.37-beta61 re-point (2026-12-21): the IO re-queue channel adds the 4th caller (the scroll-back rebuild)
+     "the tcQ call census (the verdict door + the unknown leg + the src-swap re-queue + the IO scroll-back re-queue = 4 callers, one definition)")
 need("el.__boltTChx=hx;" in MH and "tcQ(el);" not in seg(MH, "function markP(el,br,hx)", 400),
      "markP stashes the declared hex for the pixel diag and does NOT queue (one door)")
 need("if(el.closest&&el.closest('.__boltTC'))return;" in MH,
@@ -99,7 +99,7 @@ need("if(el.closest&&el.closest('.__boltTC'))return;" in MH,
 need("if(e&&e.closest){try{if(e.closest('.__boltTC'))return;}catch(x){}}" in MH,
      "the walk (both) never classes the clone subtree")
 for fn in ("function tcQ(el)", "function tcPos(rec)", "function tcMk(el)", "function tcRm(i)",
-           "function tcSync()", "function tcBuild()", "function tcKill()", "function tcTick()",
+           "function tcSync(inn)", "function tcBuild()", "function tcKill()", "function tcTick()",
            "function tcArm()"):
     need(fn in MH, fn + " rides darkSmartJs")
 mk = seg(MH, "function tcMk(el)", 3000)
@@ -111,10 +111,10 @@ need("if(el.querySelector('foreignObject'))return false;" in mk,
      "an SVG with a foreignObject is never cloned")
 need("c.showPopover();" in mk and "el.classList.add('__boltTCH');" in mk and "el.__boltTCc=c;" in mk and mk.find("c.showPopover();") < mk.find("el.classList.add('__boltTCH');") < mk.find("el.__boltTCc=c;"),
      "the original is hidden ONLY after showPopover succeeded")
-need("s.setProperty('left',r.left+'px','important');" in MH,
+need("if(rec.px!==x){s.setProperty('left',x+'px','important');rec.px=x;ch=1;}" in MH,
      "the clone geometry rides inline-important writes (the inset:auto sheet rule beats a plain inline left/top — the lab's corpse)")
-sync = seg(MH, "function tcSync()", 1600)
-need("if(se===rec.se&&(r.left!==rec.lx||r.top!==rec.ly)){rec.anim++;}else{rec.anim=0;}" in sync
+sync = seg(MH, "function tcSync(inn)", 2400)  # v1.4.37-beta61 re-point (2026-12-21): the doc-anchor round — the sync filters to inner records on the scroll door
+need("if(se===rec.se&&(x!==rec.lx||y!==rec.ly)){rec.anim++;}else{rec.anim=0;}" in sync
      and "if(rec.anim>=3){cnt.tca++;tcRm(i);el.__boltTCx=1;continue;}" in sync,
      "the animated retire: 3 polls of self-motion with NO scroll epoch between them -> back to the counter")
 need("window.__boltTCse=(window.__boltTCse||0)+1;tcSync();" in MH
@@ -128,11 +128,11 @@ need("if(!window.__boltDKrun){tcKill();return;}" in MH,
 need("window.__boltTCKill=tcKill;" in MH
      and MH.count("try{if(window.__boltTCKill){window.__boltTCKill();window.__boltTCKill=null;}}catch(e){}") == 2,
      "the teardown handle + BOTH clear and strip call it")
-need("vr:0,tcb:0,tcr:0,tca:0,tcf:0,tccap:0,tcs:0};" in MH
+need("vr:0,tcb:0,tcr:0,tca:0,tcf:0,tccap:0,tcs:0,tcm:0,tcev:0,tcl:0,tci:0};" in MH
      and "+' tcb='+(o.tcb||0)+' tcr='+(o.tcr||0)+' tca='+(o.tca||0)" in MH,
      "the census object + the dark icons readback tail (tcb/tcr/tca/tcf/tccap/tcs)")
-need("if(window.__boltTCs.length>=24){cnt.tccap++;" in MH and "if(Q.length>=48){cnt.tccap++;return;}" in MH,
-     "the caps: 24 live clones / 48 queued")
+need("if(window.__boltTCs.length>=24){" in MH and "if(!tcEvict()){continue;}" in MH and "if(Q.length>=48){cnt.tccap++;return;}" in MH,  # v1.4.37-beta61 re-point (2026-12-21): the doc-anchor round — the 24-cap EVICTS the farthest non-intersecting live clone (tcev) instead of the permanent tcx ban; tccap narrows to queue-full
+     "the caps: 24 live clones (evict-and-rebuild at the cap) / 48 queued")
 
 print("C. THE DIAG (the composited-pixel proof)")
 need("public static String darkTcSampleJs()" in MH
@@ -146,9 +146,9 @@ need("\"darkTcSampleJs\"" in CHK,
      "the syntax gate covers darkTcSampleJs (the beta48 widening law: every evaluateJavascript method is node-checked)")
 
 print("D. THE VERSION PINS + THE LADDER")
-need("versionCode 207" in GRADLE
-     and 'versionName "1.4.37-beta60"' in GRADLE,
-     "the version pins (207 / 1.4.37-beta60-beta60-beta59-beta58-beta57-beta56)")
+need("versionCode 208" in GRADLE
+     and 'versionName "1.4.37-beta61"' in GRADLE,
+     "the version pins (208 / 1.4.37-beta61-beta61-beta60-beta59-beta58-beta57-beta56)")
 need("1.4.37-beta55|" in STRINGS
      and STRINGS.find("1.4.37-beta55|") < STRINGS.find("1.4.37-beta54|"),
      "the About changelog carries the beta55 entry at [0]")

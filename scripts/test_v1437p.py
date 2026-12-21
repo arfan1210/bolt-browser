@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1437p.py — the v1.4.37-beta15 gate (THE SMALLER-TILE + DOCK-BAR
-RESPONSIVENESS ROUND; versionCode 207 / versionName "1.4.37-beta60"; the
+RESPONSIVENESS ROUND; versionCode 208 / versionName "1.4.37-beta61"; the
 beta15 PRE-RELEASE on BOTH repos, /latest keeps serving 150/1.4.36). The
 maintainer's field round, five asks + the bug hunt:
 
@@ -33,7 +33,7 @@ maintainer's field round, five asks + the bug hunt:
      when loading sites and registering clicks" — the Motion tiers
      return to the beta8-13 pace, NEW_TAB trims to 520ms, the progress
      strip stops relayouting the root per tick.
-  H  VERSION PINS + THE DOCS: 207 / 1.4.37-beta60-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25 in build.gradle, the
+  H  VERSION PINS + THE DOCS: 208 / 1.4.37-beta61-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25 in build.gradle, the
      CHANGELOG section, the gate wired into release.sh, the sweep, the
      README session narrative under the 60 KB law.
 
@@ -258,10 +258,10 @@ need("THE LOAD-PATH DIET" in BA
 print()
 print("H. VERSION PINS + THE DOCS")
 print("-" * 64)
-need("versionCode 207" in GRADLE, "build.gradle versionCode 207")
-need('versionName "1.4.37-beta60"' in GRADLE,
-     'build.gradle versionName "1.4.37-beta60"')
-m = re.search(r"^## \[1\.4\.37-beta60\]", CHANGELOG, re.M)
+need("versionCode 208" in GRADLE, "build.gradle versionCode 208")
+need('versionName "1.4.37-beta61"' in GRADLE,
+     'build.gradle versionName "1.4.37-beta61"')
+m = re.search(r"^## \[1\.4\.37-beta61\]", CHANGELOG, re.M)
 need(m is not None, "the CHANGELOG carries the [1.4.37-beta15] section")
 need("test_v1437p.py" in REL, "the 107th rung wired into release.sh")
 need(REL.find("test_v1437p.py") > REL.find("test_v1437o.py"),
@@ -283,4 +283,4 @@ if FAILS:
         print("  - " + f)
     sys.exit(1)
 print("test_v1437p: ALL GREEN — the smaller-tile + dock-bar round pinned "
-      "(207 / 1.4.37-beta60-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25)")
+      "(208 / 1.4.37-beta61-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25)")

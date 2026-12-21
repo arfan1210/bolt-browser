@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1449.py — the v1.4.37-beta29 gate (THE WRITE-PATH + TEXT-TRUTH
-ROUND; versionCode 207 / versionName "1.4.37-beta60"). The field's round:
+ROUND; versionCode 208 / versionName "1.4.37-beta61"). The field's round:
 
   A  P1 — THE VOICE WRITE CORPSE (the field: "for the voice engine, it
      still fails to download", diag `voice dl onnx/... write=
@@ -124,7 +124,7 @@ need("if(t0==='SVG'&&svgTextDark(el)){cnt.svt++;return true;}" in MH,
 need("if(t0==='CANVAS'){var cm=pixCanvas(el)" in MH,
      "the canvas ladder answers BEFORE the size veto")
 # v1.4.37-beta30 re-point (2026-12-13): the census grew the lg tail (the LOGO RIDE round)
-need("var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,pix:0,svt:0,cvx:0,clip:0,lg:0,mc:0,mcload:0,flg:0,unk:0,dur:0,mg:0,md:0,mp:0,mi:0,vr:0,tcb:0,tcr:0,tca:0,tcf:0,tccap:0,tcs:0};" in MH, # v1.4.37-beta44 re-point (2026-12-16): +mc/mcload (the inline-counter parity round's census — the walk's MC pins and the load-path recomputes)  # v1.4.37-beta47 re-point (2026-12-18): +flg/unk (the flags-preserve round's census — the marker preserves and the unknown preserves) # v1.4.37-beta50 re-point (2026-12-18): +mg/md/mp/mi (the mono census decomposition — the autopsy's census half)  # v1.4.37-beta52 re-point (2026-12-19): cr:0 retired (the crisp arm rolled back — the owner dropped blur) +vr:0 (the vivid-ride census — the beta52 child-paint round)
+need("var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,pix:0,svt:0,cvx:0,clip:0,lg:0,mc:0,mcload:0,flg:0,unk:0,dur:0,mg:0,md:0,mp:0,mi:0,vr:0,tcb:0,tcr:0,tca:0,tcf:0,tccap:0,tcs:0,tcm:0,tcev:0,tcl:0,tci:0};" in MH, # v1.4.37-beta44 re-point (2026-12-16): +mc/mcload (the inline-counter parity round's census — the walk's MC pins and the load-path recomputes)  # v1.4.37-beta47 re-point (2026-12-18): +flg/unk (the flags-preserve round's census — the marker preserves and the unknown preserves) # v1.4.37-beta50 re-point (2026-12-18): +mg/md/mp/mi (the mono census decomposition — the autopsy's census half)  # v1.4.37-beta52 re-point (2026-12-19): cr:0 retired (the crisp arm rolled back — the owner dropped blur) +vr:0 (the vivid-ride census — the beta52 child-paint round) # v1.4.37-beta61 re-point (2026-12-21): the census grew the doc-anchor tail (tcm/tcev/tcl/tci — the TC doc-anchor round)
      "the census carries svt/cvx/clip (+ the beta30 lg)")
 # v1.4.37-beta30 re-point (2026-12-13): the read-back grew the lg tail
 # v1.4.37-beta44 re-point (2026-12-16): +mc/mcl tails (the inline-counter parity round's census read-back)
@@ -186,8 +186,8 @@ need(TB.find("if (refuseHttps(host)) {") < TB.find("drainHeaders(in);"),
 
 print("G. THE VERSION PINS + THE RUNG WIRING")
 print("-" * 72)
-need("versionCode 207" in GRADLE, "versionCode 207 pinned")
-need('versionName "1.4.37-beta60"' in GRADLE, "versionName beta29 pinned")
+need("versionCode 208" in GRADLE, "versionCode 208 pinned")
+need('versionName "1.4.37-beta61"' in GRADLE, "versionName beta29 pinned")
 need("1.4.37-beta29 re-point" in STR and "<item>1.4.37-beta29|" in STR,
      "the About changelog carries the beta29 entry at [0]")
 need("## [1.4.37-beta29]" in CHG, "the CHANGELOG section exists")

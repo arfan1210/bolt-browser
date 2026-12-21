@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1473.py — the v1.4.37-beta53 gate (THE VERDICT-CAP WIDENING
-ROUND; versionCode 207 / versionName "1.4.37-beta60"). ONE COHERENT BUG
+ROUND; versionCode 208 / versionName "1.4.37-beta61"). ONE COHERENT BUG
 (the brain's beta53 brief): the YouTube favicon STILL rode on beta52 —
 the beta52 vivid-ride watchdog NAMED it (the owner's 12-19 14:18 log:
 vr=1 + vividride=svg|inline|sg|#D93025, Google red, vivid) while the
@@ -104,7 +104,7 @@ need("if((el.tagName||'').toUpperCase()==='SVG'){" in mk
      and "hx=hexOf(vh);cnt.vr++;" in mk
      and "window.__boltVR.push(" in mk,
      "the vivid-ride watchdog rides the mark at the element's first ride (the ride hex + cnt.vr + __boltVR — the OTHER-door corpses still named)")
-need("mi:0,vr:0,tcb:0,tcr:0,tca:0,tcf:0,tccap:0,tcs:0};" in MH
+need("mi:0,vr:0,tcb:0,tcr:0,tca:0,tcf:0,tccap:0,tcs:0,tcm:0,tcev:0,tcl:0,tci:0};" in MH
      and "try{window.__boltAU=[];window.__boltAP=[];window.__boltVR=[];}catch(x){}" in MH
      and "' mi='+(o.mi||0)+' vr='+(o.vr||0)" in MH,
      "the census vr + the __boltVR arrays + the readback tail survive the round verbatim")
@@ -184,9 +184,9 @@ need(".__boltCR{" not in MH and "function svgMedia(el){try{" not in MH
      and "String darkSvgCrispJs" not in MH
      and "MediaHook.darkSvgCrispJs()" not in BA,
      "the crisp arm stays retired (the beta52 rollback law — the owner dropped blur)")
-need("versionCode 207" in GRADLE
-     and 'versionName "1.4.37-beta60"' in GRADLE,
-     "the version pins (207 / 1.4.37-beta60-beta60-beta59-beta58-beta57-beta56-beta55-beta54)")
+need("versionCode 208" in GRADLE
+     and 'versionName "1.4.37-beta61"' in GRADLE,
+     "the version pins (208 / 1.4.37-beta61-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54)")
 need("1.4.37-beta53|" in STRINGS
      and STRINGS.find("1.4.37-beta53|") < STRINGS.find("1.4.37-beta52|"),
      "the About changelog carries the beta53 entry at [0]")

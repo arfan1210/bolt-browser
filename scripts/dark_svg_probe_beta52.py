@@ -398,7 +398,7 @@ STATIC = [
      and "hx=hexOf(vh);cnt.vr++;" in MH
      and "window.__boltVR.push(" in MH),
     ("case 0f: the census carries vr:0 (the vivid-ride count)",
-     "mi:0,vr:0,tcb:0,tcr:0,tca:0,tcf:0,tccap:0,tcs:0};" in MH),
+     "mi:0,vr:0,tcb:0,tcr:0,tca:0,tcf:0,tccap:0,tcs:0,tcm:0,tcev:0,tcl:0,tci:0};" in MH), # v1.4.37-beta61 re-point (2026-12-21): the census grew the doc-anchor tail (tcm/tcev/tcl/tci — the TC doc-anchor round)
     ("case 0g: the readback tail carries the vr census beside mg/md/mp/mi",
      "' mi='+(o.mi||0)+' vr='+(o.vr||0)" in MH),
     ("case 0h: the autopsy reader carries the vividride segment",

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1472.py — the v1.4.37-beta52 gate (THE INLINE-SVG CHILD-FILL
-ROUND; versionCode 207 / versionName "1.4.37-beta60"). ONE COHERENT BUG
+ROUND; versionCode 208 / versionName "1.4.37-beta61"). ONE COHERENT BUG
 (the brain's beta52 brief; the owner's 12-19 log on beta51: the favicon
 STILL intermittently purple — the pixMono SVG-skip landed (mp=0) but
 was NOT the whole root): monoOf's SVG branch, root fill=none +
@@ -107,7 +107,7 @@ need("if((el.tagName||'').toUpperCase()==='SVG'){" in mk
 need("hx=hexOf(vh);cnt.vr++;" in mk
      and "window.__boltVR.push(" in mk,
      "the ride mark records the ACTUAL vivid hex + counts vr + samples __boltVR")
-need("mi:0,vr:0,tcb:0,tcr:0,tca:0,tcf:0,tccap:0,tcs:0};" in MH,
+need("mi:0,vr:0,tcb:0,tcr:0,tca:0,tcf:0,tccap:0,tcs:0,tcm:0,tcev:0,tcl:0,tci:0};" in MH,
      "the census carries vr:0 (the vivid-ride count — the corpse signature)")
 need("try{window.__boltAU=[];window.__boltAP=[];window.__boltVR=[];}catch(x){}" in MH,
      "the __boltVR sample array inits beside the autopsy arrays")
@@ -197,9 +197,9 @@ need("html{filter:invert(1) hue-rotate(180deg) contrast(0.8)!important;}"
      "F ITSELF unchanged (the root sheet the paint law rides)")
 need(MH.count("try{delete window.__boltDkPre;}catch(e){}") >= 2,
      "the clear AND the strip reset the seed marker (beta47)")
-need("versionCode 207" in GRADLE
-     and 'versionName "1.4.37-beta60"' in GRADLE,
-     "the version pins (207 / 1.4.37-beta60-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53)")
+need("versionCode 208" in GRADLE
+     and 'versionName "1.4.37-beta61"' in GRADLE,
+     "the version pins (208 / 1.4.37-beta61-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53)")
 need("1.4.37-beta52|" in STRINGS
      and STRINGS.find("1.4.37-beta52|") < STRINGS.find("1.4.37-beta51|"),
      "the About changelog carries the beta52 entry at [0]")

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1469.py — the v1.4.37-beta49 gate (THE BRAND-LOGO RASTER-DATA
-ROUND; versionCode 207 / versionName "1.4.37-beta60"). ONE COHERENT BUG:
+ROUND; versionCode 208 / versionName "1.4.37-beta61"). ONE COHERENT BUG:
 colorful raster data:URI favicons rode the root inversion on google
 search results — the YouTube circle PINK not red, the FB white-f
 BLACK-on-blue not white-on-blue, the IG gradient off. ROOT: monoOf's IMG
@@ -96,7 +96,7 @@ need("cnt.pix=0;" in repass,
 
 print("C. THE CENSUS + THE READBACK (the diag the acceptance rides)")
 need("var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,"
-     "pix:0,svt:0,cvx:0,clip:0,lg:0,mc:0,mcload:0,flg:0,unk:0,dur:0,mg:0,md:0,mp:0,mi:0,vr:0,tcb:0,tcr:0,tca:0,tcf:0,tccap:0,tcs:0};" # v1.4.37-beta50 re-point (2026-12-18): +mg/md/mp/mi (the mono census decomposition — the autopsy's census half) # v1.4.37-beta51 re-point (2026-12-18): +cr:0 (the preserved-svg crisp marks — the beta51 vector-first round)  # v1.4.37-beta52 re-point (2026-12-19): cr:0 retired (the crisp arm rolled back — the owner dropped blur) +vr:0 (the vivid-ride census — the beta52 child-paint round)
+     "pix:0,svt:0,cvx:0,clip:0,lg:0,mc:0,mcload:0,flg:0,unk:0,dur:0,mg:0,md:0,mp:0,mi:0,vr:0,tcb:0,tcr:0,tca:0,tcf:0,tccap:0,tcs:0,tcm:0,tcev:0,tcl:0,tci:0};" # v1.4.37-beta50 re-point (2026-12-18): +mg/md/mp/mi (the mono census decomposition — the autopsy's census half) # v1.4.37-beta51 re-point (2026-12-18): +cr:0 (the preserved-svg crisp marks — the beta51 vector-first round)  # v1.4.37-beta52 re-point (2026-12-19): cr:0 retired (the crisp arm rolled back — the owner dropped blur) +vr:0 (the vivid-ride census — the beta52 child-paint round) # v1.4.37-beta61 re-point (2026-12-21): the census grew the doc-anchor tail (tcm/tcev/tcl/tci — the TC doc-anchor round)
      in MH,
      "the census carries dur:0 (the raster-data-unknown bucket)")
 count = seg(MH, "public static String darkCountJs()", 1400)
@@ -152,9 +152,9 @@ need("darkIsNowJs" in rd("scripts/check_dark_js.py")
      and "darkSmartJs" in rd("scripts/check_dark_js.py"),
      "the standing syntax gate checks the edited walk (a dead probe "
      "never ships twice — the beta48 law)")
-need("versionCode 207" in GRADLE
-     and 'versionName "1.4.37-beta60"' in GRADLE,
-     "the version pins (207 / 1.4.37-beta60-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50)")
+need("versionCode 208" in GRADLE
+     and 'versionName "1.4.37-beta61"' in GRADLE,
+     "the version pins (208 / 1.4.37-beta61-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50)")
 need("1.4.37-beta49|" in STRINGS
      and STRINGS.find("1.4.37-beta49|") < STRINGS.find("1.4.37-beta48|"),
      "the About changelog carries the beta49 entry at [0]")

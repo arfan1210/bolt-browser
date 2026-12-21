@@ -1847,6 +1847,31 @@ python3 scripts/test_v1479.py || { echo "ERROR: beta59 gate failed"; exit 1; }
 # beta59 worktree / GREEN here + the version pins 207/
 # 1.4.37-beta60.
 python3 scripts/test_v1480.py || { echo "ERROR: beta60 gate failed"; exit 1; }
+
+# ---- 1y. v1.4.37-beta61 — THE TC DOC-ANCHOR + SMOOTH-SCROLL ROUND ----
+# one owner-bundled beta (the brain's brief 09f863e + addendum 0279777;
+# the owner's 19:45 beta60 field log: "it felt pretty laggy at times").
+# TWO rungs, wired BEFORE the single phase close (the beta60 §6.2 law):
+# scripts/test_v1481.py (THE TC DOC-ANCHOR — rung #152): the clones ride
+# DOCUMENT coordinates (position:absolute; the P0 lab: the top-layer
+# popover's CB is the ICB at document origin — no per-pass body-rect
+# subtraction); tcPos dirty-checks; the scroll door narrows to inner
+# scrollers (document scroll fires ZERO JS); the layout doors (load/MO/
+# fonts.ready); the shared IO cull + the cap eviction (the over-cap
+# permanent exclusion dies); the anim heuristic on doc coords (the
+# false-anim corpse dies); the teardown truth (listeners/rAF/IO/MO).
+# scripts/test_v1482.py (THE SAMPLER SCROLL ARM + THE FPS DERIVE + THE
+# PTR STAND-DOWN — rung #153): the scrollLive latch arms the frame
+# sampler on plain scroll; DiagSummary.fpsFromSamples (fpsAvg/fpsMin/
+# ftJank/ftN) fills the every-session n/a; the PTR DOWN stand-down +
+# the chain=skip word; the frozen refutations (the sleep table, the
+# SwitchSnapStore budget, the beta16 gate, the nested authority, the
+# beta4 storm-free law). RED->GREEN: scripts/dark_tcsync_probe_beta61.py
+# + scripts/scroll_perf_probe_beta61.py — RED confirmed on the pristine
+# beta60 worktree / GREEN here (the ~44 reads + 88 writes per scroll
+# step on a 22-clone page -> ZERO).
+python3 scripts/test_v1481.py || { echo "ERROR: beta61 gate failed"; exit 1; }
+python3 scripts/test_v1482.py || { echo "ERROR: beta61 gate II failed"; exit 1; }
 mark gates
 fi
 
