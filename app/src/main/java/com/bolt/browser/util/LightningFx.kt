@@ -173,27 +173,27 @@ object LightningFx {
         private val sparks = Array(14) { floatArrayOf(0f, 0f, 0f, 0f) }
 
         /**
-         * v1.4.37-beta13 (P7) — THE BOLT GLYPH: the launcher's own mark
-         * (the Material Symbols "bolt", the same path ic_bolt.xml carries)
-         * hand-built as a Path in its 24x24 viewport — the shape spans
-         * x [6.9..17.1], y [3..21], so its own height is 18 units and its
-         * center sits at (12, 12). ZERO assets (the size law holds).
+         * The transition uses the same flat-cap Bolt silhouette as the
+         * refreshed launcher marks, mapped into a 24x24 viewport. It spans
+         * x [6.5..18], y [3.5..20.5] and stays centered at (12, 12).
          */
         private val boltShape = Path().apply {
-            moveTo(11f, 21f)
-            lineTo(10f, 21f)
-            lineTo(11f, 14f)
-            lineTo(7.5f, 14f)
-            cubicTo(6.92f, 14f, 6.93f, 13.68f, 7.12f, 13.34f)
-            cubicTo(7.31f, 13.00f, 7.17f, 13.26f, 7.19f, 13.22f)
-            cubicTo(8.48f, 10.94f, 10.42f, 7.54f, 13f, 3f)
-            lineTo(14f, 3f)
-            lineTo(13f, 10f)
-            lineTo(16.5f, 10f)
-            cubicTo(16.99f, 10f, 17.06f, 10.33f, 16.97f, 10.51f)
-            lineTo(16.90f, 10.66f)
-            cubicTo(12.96f, 17.55f, 11f, 21f, 11f, 21f)
+            moveTo(9.75f, 3.5f)
+            lineTo(15.375f, 3.5f)
+            lineTo(12.5f, 10f)
+            lineTo(18f, 10f)
+            lineTo(9.5f, 20.5f)
+            lineTo(11f, 13f)
+            lineTo(6.5f, 13f)
             close()
+        }
+
+        /** Angular discharge filaments add a restrained electric edge to the glyph. */
+        private val dischargeShape = Path().apply {
+            moveTo(16.6f, 6.1f); lineTo(18.3f, 4.8f); lineTo(17.4f, 7.0f)
+            moveTo(18.1f, 12.2f); lineTo(19.5f, 11.1f); lineTo(18.9f, 13.2f)
+            moveTo(6.8f, 16.0f); lineTo(5.2f, 17.4f); lineTo(6.0f, 15.2f)
+            moveTo(10.4f, 21.3f); lineTo(9.2f, 22.5f); lineTo(10.8f, 21.9f)
         }
 
         private val glyphMatrix = Matrix()
@@ -206,6 +206,18 @@ object LightningFx {
             style = Paint.Style.FILL
         } }
         private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+        private val dischargeAccentPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeCap = Paint.Cap.ROUND
+            strokeJoin = Paint.Join.ROUND
+            strokeWidth = 0.95f
+        }
+        private val dischargeCorePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeCap = Paint.Cap.ROUND
+            strokeJoin = Paint.Join.ROUND
+            strokeWidth = 0.38f
+        }
 
         init {
             fills[0].color = accent
@@ -304,6 +316,28 @@ object LightningFx {
             drawLayer(c, cx, cy, s * 1.22f, deg, alpha * 0.18f, fills[0])
             drawLayer(c, cx, cy, s * 1.08f, deg, alpha * 0.62f, fills[1])
             drawLayer(c, cx, cy, s, deg, alpha.toFloat(), fills[2])
+            drawDischarges(c, cx, cy, s, deg, alpha)
+        }
+
+        /** Crisp accent-and-core filaments branch from the silhouette edges. */
+        private fun drawDischarges(c: Canvas, cx: Float, cy: Float,
+                s: Float, deg: Float, alpha: Int) {
+            if (alpha <= 0) return
+            glyphMatrix.reset()
+            if (deg != 0f) glyphMatrix.setRotate(deg, 12f, 12f)
+            glyphMatrix.postScale(s, s)
+            glyphMatrix.postTranslate(cx - 12f * s, cy - 12f * s)
+            val accentAlpha = (alpha * 0.72f).toInt().coerceIn(0, 255)
+            val coreAlpha = (alpha * 0.82f).toInt().coerceIn(0, 255)
+            dischargeAccentPaint.color = accent
+            dischargeAccentPaint.alpha = accentAlpha
+            dischargeCorePaint.color = coreColor
+            dischargeCorePaint.alpha = coreAlpha
+            val sc = c.save()
+            c.concat(glyphMatrix)
+            c.drawPath(dischargeShape, dischargeAccentPaint)
+            c.drawPath(dischargeShape, dischargeCorePaint)
+            c.restoreToCount(sc)
         }
 
         /** one filled pass of the glyph (the matrix centers + scales +
