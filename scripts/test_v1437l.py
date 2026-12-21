@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1437l.py — the v1.4.37-beta11 gate (THE QUICK SETTINGS + DEEP
-SETTINGS + ONE-MENU ROUND; versionCode 208 / versionName "1.4.37-beta61";
+SETTINGS + ONE-MENU ROUND; versionCode 209 / versionName "1.4.37-beta62";
 the beta11 PRE-RELEASE on BOTH repos, /latest keeps serving 150/1.4.36).
 The maintainer's Gemini-spec round, four asks:
 
@@ -31,7 +31,7 @@ The maintainer's Gemini-spec round, four asks:
   D  P4 — THE DESTRUCTIVE FAMILY (Gemini's Tier-2 tail): the
      destructive/reset rows isolate in their own bottom card and paint
      the muted red (BaseListActivity.Row.danger, per-bind colour)
-  E  VERSION PINS + THE DOCS: 208 / 1.4.37-beta61-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25 in build.gradle, the
+  E  VERSION PINS + THE DOCS: 209 / 1.4.37-beta62-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25 in build.gradle, the
      CHANGELOG section, the gate wired into release.sh, the sweep, the
      README session narrative under the 60 KB law
 
@@ -394,9 +394,9 @@ need("cd.section = getString(R.string.clear_browsing_data);" in SI,
 print()
 print("E. VERSION PINS + THE DOCS")
 print("-" * 64)
-need("versionCode 208" in GRADLE, "build.gradle versionCode 208")
-need('versionName "1.4.37-beta61"' in GRADLE, 'build.gradle versionName "1.4.37-beta61"')
-m = re.search(r"^## \[1\.4\.37-beta61\]", CHANGELOG, re.M)
+need("versionCode 209" in GRADLE, "build.gradle versionCode 209")
+need('versionName "1.4.37-beta62"' in GRADLE, 'build.gradle versionName "1.4.37-beta62"')
+m = re.search(r"^## \[1\.4\.37-beta62\]", CHANGELOG, re.M)
 need(m is not None, "the CHANGELOG carries the [1.4.37-beta11] section")
 need("test_v1437l.py" in REL, "the 103rd rung wired into release.sh")
 need(REL.find("test_v1437l.py") > REL.find("test_v1437k.py"),
@@ -417,4 +417,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("test_v1437l: ALL GREEN — the quick settings + deep settings + one-menu round pinned (208 / 1.4.37-beta61-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25)")
+print("test_v1437l: ALL GREEN — the quick settings + deep settings + one-menu round pinned (209 / 1.4.37-beta62-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25)")

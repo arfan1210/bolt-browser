@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1451.py — the v1.4.37-beta31 gate (THE EVIDENCE ROUND; versionCode
-178 / versionName "1.4.37-beta61"). The field's round — the mht/pdf
+178 / versionName "1.4.37-beta62"). The field's round — the mht/pdf
 handoff read as the round's own EVIDENCE (the OFF-state PDFs show the
 page inverted under a light header while the saved MHT DOM is clean):
 
@@ -170,7 +170,7 @@ need('if (p.listEnabled("antiafk"))' in FE.split("THE PARSE-ORDER LAW")[1][:2600
      "antiafk parses FIRST (the stealth leg survives the budget)")
 need("THE GENERIC-SHEET BUDGET" in FE,
      "the generic sheet is budgeted (the speed law)")
-need("gen >= 96_000" in FE,
+need("sPerfProfile ? 32_000 : 96_000" in FE, # v1.4.37-beta62 re-point (2026-12-22): the budget walk is byte-identical — the walk target moved into the profile's ternary (96_000 default, 32_000 only under the owner's switch)
      "the budget byte bar rides (96 KB of generics)")
 need("LinkedHashSet" in FE,
      "the generic set keeps parse order (the head rides first)")
@@ -231,8 +231,8 @@ need("filters state" in FE,
 
 print("I. THE VERSION PINS")
 print("-" * 72)
-need("versionCode 208" in GRADLE, "versionCode 208 pinned")
-need('versionName "1.4.37-beta61"' in GRADLE, "versionName beta31 pinned")
+need("versionCode 209" in GRADLE, "versionCode 209 pinned")
+need('versionName "1.4.37-beta62"' in GRADLE, "versionName beta31 pinned")
 need("1.4.37-beta31 re-point" in STR and "<item>1.4.37-beta31|" in STR,
      "the About changelog carries the beta31 entry at [0]")
 need("## [1.4.37-beta31]" in read("CHANGELOG.md"),

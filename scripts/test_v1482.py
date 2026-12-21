@@ -131,8 +131,8 @@ need("if (!homeShown && livePullPref()) probeChainAt(ptrDownX, ptrDownY);" in MA
      "the beta16 probe pref gate rides unchanged (frozen — REFUTED, not a fix)")
 
 print("E. THE VERSION PINS + THE PROBE")
-need("versionCode 208" in GRADLE and 'versionName "1.4.37-beta61"' in GRADLE,
-     "the version pins (208 / 1.4.37-beta61)")
+need("versionCode 209" in GRADLE and 'versionName "1.4.37-beta62"' in GRADLE,
+     "the version pins (209 / 1.4.37-beta62-beta62)")
 need('python3 scripts/test_v1482.py || { echo "ERROR: beta61 gate II failed"; exit 1; }' in REL
      and REL.find("python3 scripts/test_v1482.py") > REL.find("python3 scripts/test_v1481.py"),
      "release.sh runs this gate AFTER the beta61 TC gate (rung #153 — "

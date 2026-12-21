@@ -2,7 +2,7 @@
 """test_v1479.py — the v1.4.37-beta59 gate (THE DARK-STABILITY +
 GREY-DEPTH ROUND: near-zero bright window on the cache-light path; the
 flip hysteresis kills the Play Store juggle; Via-like grey depth + the
-shadow damping; versionCode 208 / versionName "1.4.37-beta61"). ONE
+shadow damping; versionCode 209 / versionName "1.4.37-beta62"). ONE
 COHERENT BUNDLE (the brain's beta59 brief, MAINTAINER 33a7754; the
 owner's 12-21 15:11 beta58 log: chess.com starts bright ~2 s before
 healing — the cached-LIGHT branch still immediate-forced at commit and
@@ -120,8 +120,8 @@ need("public static String darkPreseedJs(String fixCss)" in MH
      "the preseed + the TC reader methods untouched")
 
 print("C. THE VERSION PINS + THE LADDER")
-need("versionCode 208" in GRADLE and 'versionName "1.4.37-beta61"' in GRADLE,
-     "the version pins (208 / 1.4.37-beta61-beta61-beta60)")
+need("versionCode 209" in GRADLE and 'versionName "1.4.37-beta62"' in GRADLE,
+     "the version pins (209 / 1.4.37-beta62-beta62-beta61-beta60)")
 need("1.4.37-beta59|" in STRINGS
      and STRINGS.find("1.4.37-beta59|") < STRINGS.find("1.4.37-beta58|"),
      "the About changelog carries the beta59 entry at [0]")

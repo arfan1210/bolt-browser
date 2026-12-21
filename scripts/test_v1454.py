@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1454.py — the v1.4.37-beta34 gate (THE PREWARM + UBLOCK-TRUTH
-ROUND; versionCode 208 / versionName "1.4.37-beta61"). The round's
+ROUND; versionCode 209 / versionName "1.4.37-beta62"). The round's
 corpses, all found in the field's own evidence and the live-bundle
 forensics this session:
 
@@ -67,7 +67,7 @@ forensics this session:
      dark-on-dark painted elements and the count + first offender ride
      the diag.
 
-  I   THE VERSION PINS (208 / 1.4.37-beta61-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35).
+  I   THE VERSION PINS (209 / 1.4.37-beta62-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35).
 """
 import os, sys
 
@@ -195,8 +195,8 @@ need("darkOnDark=" in BA,
      "the audit line rides the finish door in light mode")
 
 print("I. THE VERSION PINS")
-need("versionCode 208" in GRADLE, "versionCode 208")
-need('versionName "1.4.37-beta61"' in GRADLE, 'versionName "1.4.37-beta61"')
+need("versionCode 209" in GRADLE, "versionCode 209")
+need('versionName "1.4.37-beta62"' in GRADLE, 'versionName "1.4.37-beta62"')
 
 print()
 if FAILS:

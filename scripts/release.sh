@@ -1870,8 +1870,23 @@ python3 scripts/test_v1480.py || { echo "ERROR: beta60 gate failed"; exit 1; }
 # + scripts/scroll_perf_probe_beta61.py — RED confirmed on the pristine
 # beta60 worktree / GREEN here (the ~44 reads + 88 writes per scroll
 # step on a 22-clone page -> ZERO).
+# scripts/test_v1483.py (THE WEIGHT ROUND — rung #154): the waive belt
+# (applyRendererPolicies waive=!media&&!visible at both sites — the
+# no-media never-waive crash root dies; the didCrash=false no-escalation
+# stays; the waive-vector diag rendererPolicies tabs med vis waive), the
+# two-wave warm (the light-wave job filter + the idle gate + the 45 s
+# cap + the background priority + the light-stage-never-records-fp law),
+# the weight table + the performance profile (the owner's switch,
+# default OFF — never a silent cut), the cosmetic diet (the comma-grouped
+# sheet at the SAME admitted selectors + the lazy proc first pass + the
+# composition line), the weight-budget summary keys. RED->GREEN:
+# scripts/weight_probe_beta62.py — RED on the pristine beta61 worktree
+# (the no-media vector waives 0 of 113; the 103 KB per-selector sheet;
+# the monolithic warm) / GREEN here (112 of 113; 23 KB at the same
+# selectors; the staged warm).
 python3 scripts/test_v1481.py || { echo "ERROR: beta61 gate failed"; exit 1; }
 python3 scripts/test_v1482.py || { echo "ERROR: beta61 gate II failed"; exit 1; }
+python3 scripts/test_v1483.py || { echo "ERROR: beta62 gate failed"; exit 1; }
 mark gates
 fi
 
