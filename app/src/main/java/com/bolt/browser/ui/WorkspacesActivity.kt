@@ -221,7 +221,7 @@ class WorkspacesActivity : ZenSubActivity() {
         actions.addView(share, LinearLayout.LayoutParams(Fx.dp(this, 34), Fx.dp(this, 34)))
         if (!isActive && !incognito) {
             val delete = workspaceIconButton(R.drawable.ic_trash, "Delete workspace")
-            delete.setColorFilter(ZenTokens.danger(this))
+            delete.setColorFilter(com.bolt.browser.util.Volt.DANGER_CORAL)
             delete.setOnClickListener { Ui.tap(it); confirmDelete(s) }
             val dlp = LinearLayout.LayoutParams(Fx.dp(this, 34), Fx.dp(this, 34))
             dlp.marginStart = Fx.dp(this, 4)
