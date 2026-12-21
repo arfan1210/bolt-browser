@@ -5360,3 +5360,176 @@ QUEUED: beta61 TC sync; beta62 speed; beta63 picker; diagnostics round
 (version-stamp + MAINTAINER compression + sweep docstring cleanup +
 the chain-debt doubles + the toolchain python-deps set for BOTH
 pythons).
+
+## BRAIN REVIEW + beta61 BRIEF — 2026-12-21 (post-beta60): THE TC DOC-ANCHOR ROUND — kill the scroll lag, the false anim-retire, the layout drift, the cap churn, the teardown leak
+
+(A Qwen/BRAIN entry — docs-only. Read beta60 HANDBACK 172fb2e §3/§6/§7 +
+the live MediaHook.java at 172fb2e. STATE RECONCILIATION: the owner's
+prompt said "beta59 vc206 live / beta60 current" — STALE. beta60 vc207 is
+LIVE on BOTH repos, re-verified via the API this session: SOURCE 491164343
++ RELEASES 491164517, prerelease=true BOTH, /latest v1.4.36 on BOTH, main
+UNMOVED f60b4f0, tag v1.4.37-beta60 = 578f2ac (the P2 head), gradle
+207/1.4.37-beta60, the run_gates extraction counts 151 rungs. The three
+beta60 fixes are verbatim-confirmed in the tree (HANDBACK §3a-h). Per the
+standing queue the NEXT round is beta61 = the TC icon scroll/lay-out sync,
+versionCode 208.)
+
+ROOTS (all read from the live MediaHook.java at 172fb2e — the line anchors
+are the review surface; diag-as-truth, no hypothesis rides unanchored):
+
+1. THE SCROLL LAG IS STRUCTURAL, NOT A TIMING BUG: .__boltTC is
+   position:fixed (L1913) and tcPos writes the VIEWPORT rect (L3207-3214);
+   the page scrolls on the COMPOSITOR, the clone moves only when
+   main-thread JS repositions it (capture scroll -> rAF, L3319-3324).
+   WebView dispatches scroll events post-composite, coalesced under fling;
+   at fling speed every missed frame is tens of px of visible detachment
+   (the owner's beta55 field read: "TC icons lag scroll"). No listener
+   tuning fixes a fixed-position clone chasing compositor scroll — the
+   beta55 "glued by listener" model is the corpse.
+2. THE FALSE ANIMATED-RETIRE UNDER FLING: tcSync's anim heuristic
+   (L3282-3284) reads "se unchanged but viewport rect moved" as self-motion;
+   compositor scroll advances between event dispatches (the 400 ms tick
+   lands mid-fling with se stale) -> anim++ false positives -> anim>=3
+   retires the clone AND sets __boltTCx=1 PERMANENT — a fling can
+   permanently strip true-color from STATIC icons (tca rises, the icon
+   falls back to the lossy counter path mid-scroll).
+3. THE LAYOUT DRIFT <=400 ms: pure reflow (late banner/image load, SPA
+   insertion, font swap) fires no scroll/resize; the clone catches up only
+   on the 400 ms tick (L3324) — up to 400 ms of visible detachment.
+4. THE OVER-CAP PERMANENT EXCLUSION: tcBuild at 24 live sets tcx=1 on the
+   newcomer (L3293) — icon-dense forced-dark pages (the Play Store grid)
+   permanently exclude everything past 24, and scrolled-away clones keep
+   their slots (no viewport culling), so scrolling never recovers them.
+   (The beta57-era "chess tccap=338" item is MOOT under the beta59
+   native-dark verdict — chess carries no sheet; the cap class lives on
+   icon-dense forced-dark pages.)
+5. THE TEARDOWN LEAK: tcKill (L3300-3307) clears the interval + the clones
+   but NEVER removes the capture scroll/resize listeners nor cancels the
+   pending rAF — every re-walk stacks another listener pair on window
+   (cheap no-ops via __boltDKrun, but a leak + redundant rAF doors).
+6. THE NO-OP WRITE CHURN: tcPos writes 4 inline-important properties per
+   clone per sync UNCONDITIONALLY (L3210-3213) — 24 clones x every scroll
+   frame x 4 writes = pointless style invalidation on the 3 GB device.
+
+THE FIX — THE DOC-ANCHOR LAW (one coherent sync round, MediaHook-only):
+
+A. position:fixed -> position:absolute on .__boltTC (the same !important
+   override block; the inset:auto + inline-important geometry law stays —
+   the beta55 lab-3 corpse). tcPos writes DOCUMENT coordinates
+   (r.left+scrollX, r.top+scrollY) with a DIRTY-CHECK (write only on
+   change). The clone then scrolls WITH the content on the compositor —
+   ZERO JS during document scroll, pixel-locked by construction;
+   pinch-zoom/page-scale aligns too (fixed clones never scaled — a latent
+   beta55 bug dies here). THE CB TRUTH: filter's containing-block rule
+   exempts the document root (the same law lab 5 measured for fixed) —
+   absolute children of body ride the ICB at document origin; a
+   body{position:relative} shifts the CB to body's padding box (the 8 px
+   default-margin class) — tcPos subtracts a per-pass CB origin measured
+   from body's rect + clientLeft/Top when body is positioned/transformed/
+   filtered (ONE rect read per pass, not per clone).
+B. THE SCROLL LISTENER NARROWS TO INNER SCROLLERS: at tcMk a bounded
+   ancestor scan (<=8 levels, computed overflow auto/scroll +
+   scrollHeight>clientHeight) marks rec.inner; the capture scroll door
+   syncs ONLY inner records (document scroll needs no sync); resize syncs
+   all. Inner-scroller icons keep the beta55 listener path — their lag
+   class remains, the NAMED TRADE (the owner's cases — google/Play Store —
+   are document-scroll).
+C. THE LAYOUT SYNC DOORS: a bounded MutationObserver (body,
+   childList+subtree ONLY — no attributes/characterData) + a capture-phase
+   'load' listener (late images/ads — the biggest real shifter) ride the
+   EXISTING rAF coalescer; document.fonts.ready fires one sync. Pure-CSS
+   shifts with no DOM mutation/load still ride the 400 ms tick — the
+   honest residual, named.
+D. IO CULLING + EVICTION (the cap-churn kill): ONE shared
+   IntersectionObserver (root=null, rootMargin ~256 px prefetch band; IO
+   clips by ancestor scroll containers — the inner-clip float bug dies
+   too): a non-intersecting original hides its clone (visibility, no
+   rebuild); tcBuild at cap EVICTS the farthest non-intersecting live
+   clone (tcRm, re-queue eligible — NO tcx) instead of permanently
+   excluding the newcomer; all-24-visible -> defer (the queue stays, no
+   tcx). tccap narrows to queue-full only. tcx stays for the
+   animated/6-strike/tcf classes (frozen semantics).
+E. THE ANIM HEURISTIC ON DOC COORDS: rec.lx/ly track DOCUMENT position —
+   document scroll no longer false-positives (root 2 dies); genuine
+   self-motion still retires at 3 (frozen behavior, now honest). se stays
+   for the inner path.
+F. THE TEARDOWN TRUTH: tcKill removes BOTH listeners (store sl on
+   window.__boltTCsl), cancels the pending rAF, disconnects IO+MO; tcArm
+   re-arms clean (no stacking across SPA re-walks).
+
+THE LAB (P0 — BEFORE any code lands; playwright chromium-1200, the REAL
+extracted sheet + darkSmartJs; the beta55 law: measure, never assume):
+(1) the absolute top-layer clone still escapes the root filter (the
+declared hex exact — the TC reason to exist); (2) THE SCROLL-FREE PROOF:
+with the interval cleared + the listeners removed, the clone-vs-original
+offset stays 0 across programmatic scroll steps; (3) the CB identity under
+body{position:relative;margin:8px} and body{transform:translateZ(0)} (the
+offset math); (4) IO reports isIntersecting=false for an
+inner-scroller-clipped original; (5) page-scale alignment. If (1) or (2)
+FAILS: plan B = ONE absolute top-layer HOST popover (top:0,left:0)
+carrying every clone as an absolute child (one showPopover, 24->1
+top-layer boxes — the memory win); report the disagreement with the lab
+numbers (the critical-review law).
+
+INSTRUMENT (privacy-safe counts only): the census tail gains tcm
+(1=doc-anchor), tcev (evictions), tcl (layout re-syncs where the doc-rect
+changed), tci (inner records, a gauge); the existing tcb/tcr/tca/tcf/
+tccap/tcs keys + meanings stay (tcs now counts inner/layout syncs — the
+drop IS the proof). darkTcSampleJs + logDarkTcpix FROZEN (the clone still
+sits over the original's viewport rect — the reader geometry is
+unchanged). Acceptance: 'dark icons ... tcb>=1 tcf=0 tcm=1' + tcpix
+got==decl on google; the Play Store scroll-down/back-up reads tcev>0
+tccap~0 tca=0.
+
+PROBE dark_tcsync_probe_beta61.py — RED on the pristine beta60 worktree
+(tag v1.4.37-beta60): the scroll-step offset == scrollDelta before sync;
+the layout-shift stale until the tick; the false-anim under coalesced
+scroll (a node mock leg); the over-cap permanent exclusion; the listener
+pile-up across two arms; the unconditional tcPos writes (a setProperty
+spy). GREEN here: the scroll-free zero-delta proof (sync disabled), the
+IO clip hide + eviction/rebuild (no tcx), the honest anim (tca=0 under
+scroll, retire under real animation), the clean teardown (listener/IO/MO/
+rAF counts), the dirty-check write counts, the color preserved + the
+frozen guards. GATE test_v1481 = rung #152 (count from the run_gates
+extraction — 151 verified live today; the beta60 §6.1 law), wired BEFORE
+the single 'mark gates' close (the beta60 §6.2 corpse).
+
+GUARDS (the frozen beta41-60 set): k=0.8 + counter 1.25 + CFLIP, the
+box-shadow:none family + the TC exemption rule, the play.google.com
+force-pin doors, the chess native verdict, the google color path, the
+queue door (mn===false + unknown), the bounds 2..640 px / 24 / 48, the
+dialog mute, the __boltTCH opacity:0 hit-test law, the autofill lanes,
+darkTcSampleJs/logDarkTcpix. MediaHook-only (the census tail rides the
+existing readback — BrowserActivity untouched except the sweep's version
+pins/About). RE-POINT: the gates pinning the fixed-position literal + the
+tcPos/tcSync/tcArm/tcKill literals + the census tail (the v1475 family,
+the census-literal x15 + vr-tail x9 pins) ride DATED re-points;
+pair-review the re-point script BEFORE the second ladder pass (the beta60
+§6.6 wound class); the seg-window class fires if any insertion lands near
+a pinned window.
+
+VERSION v1.4.37-beta61 / vc208. CHANGELOG FIRST; the compile leg before
+push; the full ladder (152 expected) + Robolectric 97/0/3; release.sh
+exit 0; the size law 3,000,000 B; the 256-char name law; the tag at the
+wip P2 head BEFORE release creation; dual-publish SOURCE then RELEASES,
+prerelease=true BOTH, /latest stays v1.4.36 (150); main UNMOVED; the
+LEGACY store password (the rotated file stale six rounds — the cert
+BCD57EB4...8AE4 is the invariant, keytool FIRST); the anonymous
+download-backs md5-matched; vc208 read from inside the APK; secret_scan
+pre-push as a HARD GATE (no password/token literals in any commit);
+bundles+patches to download/ per problem; ONE HANDBACK (the seven
+sections, anchor-sliced verbatim, disagreements with evidence).
+
+OWNER ACCEPTANCE (RMX2020, the eye): fast fling on google/Play Store —
+icons stay glued (no trailing ghosts, no color pop mid-scroll); scroll
+down 5+ screens and back — true-color both directions; late-loading
+banners — no >1-frame detachment after the DOM settles; chess.com native
++ the google logo unchanged; the scroll feel unchanged or better (no
+per-frame JS on document scroll). Any regression outranks beta62 speed.
+
+ROADMAP (unchanged): beta62 = speed; beta63 = picker; the diagnostics
+round = version-stamp + MAINTAINER compression + sweep-docstring cleanup
++ the pre-push secret hard-gate + the chain-debt doubles + the
+python-deps set for BOTH pythons. The eye-tuning list (k 0.75, the
+counter clamp, the pin's double-dark window) stays the owner's call —
+NOT bundled here (one bug/beta).
