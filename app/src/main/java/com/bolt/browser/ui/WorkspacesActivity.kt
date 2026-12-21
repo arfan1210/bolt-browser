@@ -99,8 +99,18 @@ class WorkspacesActivity : ZenSubActivity() {
         host.removeAllViews()
         val spaces = Workspaces.list(this)
         val act = Workspaces.active(this)
+        // Match AI Studio's responsive workspace grid: a single roomy card
+        // per row on phones, two columns only when the window has tablet width.
+        val twoColumns = resources.configuration.screenWidthDp >= 600
         var i = 0
         while (i < spaces.size) {
+            if (!twoColumns) {
+                val lp = LinearLayout.LayoutParams(-1, -2)
+                lp.topMargin = Fx.dp(this, 8)
+                host.addView(spaceCard(spaces[i], spaces[i].name == act), lp)
+                i++
+                continue
+            }
             val row = LinearLayout(this)
             row.orientation = LinearLayout.HORIZONTAL
             val first = spaces[i]
@@ -113,8 +123,7 @@ class WorkspacesActivity : ZenSubActivity() {
                 right.marginStart = Fx.dp(this, 5)
                 row.addView(spaceCard(second, second.name == act), right)
             } else {
-                val spacer = View(this)
-                row.addView(spacer, LinearLayout.LayoutParams(0, 1, 1f))
+                row.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
             }
             val lp = LinearLayout.LayoutParams(-1, -2)
             lp.topMargin = Fx.dp(this, 8)
@@ -123,19 +132,10 @@ class WorkspacesActivity : ZenSubActivity() {
         }
     }
 
-    /** deterministic avatar color per space name (Chrome-profile feel). */
-    private fun avatarColor(name: String): Int {
-        val palette = intArrayOf(
-                0xFF3B82F6.toInt(), 0xFF8B5CF6.toInt(), 0xFF10B981.toInt(),
-                0xFFF59E0B.toInt(), 0xFFEF4444.toInt(), 0xFF06B6D4.toInt(),
-                0xFFEC4899.toInt(), 0xFF84CC16.toInt())
-        return palette[Math.floorMod(name.hashCode(), palette.size)]
-    }
-
     /** ONE clean single-tap row (tap = the primary action) + a trailing
      *  overflow icon — no nested card strips (the nested-box law). */
-    /** Compact workspace tiles echo the AI Studio card layout: initials, active
-     * state, profile and tab count are visible without opening an overflow menu. */
+    /** Responsive cards mirror AI Studio's active marker, profile, tab count,
+     * and primary action without hiding useful state in the overflow menu. */
     private fun spaceCard(s: Workspaces.Space, isActive: Boolean): View {
         val card = LinearLayout(this)
         card.orientation = LinearLayout.VERTICAL
@@ -152,15 +152,16 @@ class WorkspacesActivity : ZenSubActivity() {
         val header = LinearLayout(this)
         header.orientation = LinearLayout.HORIZONTAL
         header.gravity = Gravity.CENTER_VERTICAL
-        val avatar = TextView(this)
-        avatar.text = s.name.trim().take(1).uppercase()
-        avatar.textSize = 18f
-        avatar.typeface = Ui.medium()
-        avatar.setTextColor(0xFFFFFFFF.toInt())
-        avatar.gravity = Gravity.CENTER
+        val avatar = android.widget.ImageView(this)
+        val avatarAccent = Fx.accent(this)
+        avatar.setImageResource(if (isActive) R.drawable.ic_check else R.drawable.ic_folder)
+        avatar.setColorFilter(if (isActive) ZenTokens.onAccent(this) else avatarAccent)
+        avatar.scaleType = android.widget.ImageView.ScaleType.CENTER
+        avatar.setPadding(Fx.dp(this, 9), Fx.dp(this, 9), Fx.dp(this, 9), Fx.dp(this, 9))
         avatar.background = GradientDrawable().apply {
-            shape = GradientDrawable.OVAL
-            setColor(avatarColor(s.name))
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = Fx.dp(this@WorkspacesActivity, 12).toFloat()
+            setColor(if (isActive) avatarAccent else Fx.accentSoft(this@WorkspacesActivity))
         }
         header.addView(avatar, LinearLayout.LayoutParams(Fx.dp(this, 38), Fx.dp(this, 38)))
 

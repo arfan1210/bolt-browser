@@ -127,6 +127,7 @@ jobs:
 
           - Commit: \`${GITHUB_SHA}\`
           - APK: \`${{ steps.apk.outputs.name }}\`
+          - Launcher label: `Bolt Browser Arena`
           - Signing certificate SHA-256: \`${{ steps.signing.outputs.SHA256_FINGERPRINT }}\`
 
           **Install note:** this APK uses application ID com.bolt.browser.arena, so it installs alongside the stable com.bolt.browser app. Each CI run has a fresh, temporary signing key, so uninstall the previous Bolt Browser Arena beta before replacing it; that removes the Arena beta's local data but leaves the stable app untouched.
