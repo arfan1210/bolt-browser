@@ -48,6 +48,7 @@ public class SettingsHomeActivity extends AppCompatActivity {
 
         TextView prof = findViewById(R.id.tv_sh_profile);
         prof.setText(prefs.profileName().isEmpty() ? "Not set" : prefs.profileName());
+        refreshBrandIcon();
 
         int dim = Fx.dim(this);
         ImageButton gear = findViewById(R.id.btn_sh_gear);
@@ -275,6 +276,18 @@ public class SettingsHomeActivity extends AppCompatActivity {
         return sw;
     }
 
+    /** Show the launcher identity currently selected in Appearance settings. */
+    private void refreshBrandIcon() {
+        ImageView brand = findViewById(R.id.iv_sh_logo);
+        if (brand == null) return;
+        int[] brandIcons = {R.mipmap.ic_launcher, R.mipmap.ic_launcher_pika,
+                R.mipmap.ic_launcher_wizard, R.mipmap.ic_launcher_volt,
+                R.mipmap.ic_launcher_neon};
+        int selectedIcon = prefs.appIcon();
+        brand.setImageResource(selectedIcon >= 0 && selectedIcon < brandIcons.length
+                ? brandIcons[selectedIcon] : brandIcons[0]);
+    }
+
     /** the Workspaces card subtitle: live space + its live tab count. */
     private void refreshWorkspaceState() {
         try {
@@ -289,6 +302,7 @@ public class SettingsHomeActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        refreshBrandIcon();
         // returning from Workspaces (switch/edit) refreshes both surfaces
         refreshWorkspaceState();
         TextView prof = findViewById(R.id.tv_sh_profile);
