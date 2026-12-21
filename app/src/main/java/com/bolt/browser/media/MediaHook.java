@@ -1597,14 +1597,14 @@ public class MediaHook {
         // v1.4.37-beta28 (P4) - THE EXACT-COUNTER LAW (the field report:
         // "the profile picture in google search still has weird colour in
         // dark mode"). THE CORPSE: the root filter is F = invert(1)
-        // hue-rotate(180deg) contrast(1.05) (applied in that order), and
+        // hue-rotate(180deg) contrast(0.9) (applied in that order), and
         // the media counter was C = invert(1) hue-rotate(180deg) - the
         // composition F(C(p)) is NOT identity: invert and hue-rotate do
         // not commute (a residue hue shift on saturated colors) and the
         // 1.05 contrast rides unprotected photos. A colorful avatar
         // under that pair reads exactly as weird colour. THE LAW: every
         // counter carries the EXACT inverse of F as a CSS list -
-        // F^-1 = contrast(0.9524) hue-rotate(-180deg) invert(1)
+        // F^-1 = contrast(1.1111) hue-rotate(-180deg) invert(1)
         // (contrast first, negative hue, plain invert last: the list
         // applies in order and the composition F.F^-1 = identity EXACTLY
         // - contrast is affine around the 0.5 pivot so 1.05 x 0.9524 = 1,
@@ -1628,11 +1628,35 @@ public class MediaHook {
         //  computed-background walk below) is the steady-state owner and
         //  already speaks url() only — this closes the first-paint gap the
         //  same way.
-        return "html{filter:invert(1) hue-rotate(180deg) contrast(1.05)!important;}"
+        // v1.4.37-beta59 — THE GREY-DEPTH ROUND (the brain's beta59 brief,
+        // MAINTAINER 33a7754; the owner's 12-21 15:11 beta58 log: "see if
+        // you can fix ... the via like dark mode and the light shadow" —
+        // the Via ask: surfaces dark-GREY with DEPTH, not pure black).
+        // THE OLD: contrast(1.05) EXPANDED the post-invert range — white
+        // -> #000 pure black (flat, the elevation steps crushed together)
+        // and every dark site box-shadow (near-black alpha) inverted into
+        // a WHITE glow (the Play Store masks). THE LAW: k=0.9 COMPRESSES
+        // the range around the 0.5 pivot: white surfaces -> #0D
+        // dark-GREY, the near-white steps survive as an elevation LADDER
+        // (#F5 -> #16, #E8 -> #21 — the depth the eye reads), black text
+        // -> #F2 light-grey. EVERY F site (the root, the MC restores, the
+        // manual + directives) and every F^-1 counter (the media/DK/IF/
+        // fullscreen family, darkFixCss, the CFLIP signature the walk's
+        // filter guard compares against) flips TOGETHER: F = invert(1)
+        // hue-rotate(180deg) contrast(0.9), F^-1 = contrast(1.1111)
+        // hue-rotate(-180deg) invert(1) — the composition 0.9 x 1.1111
+        // = 1 (the exact-counter law holds; the 4-dp rounding class is
+        // the standing 0.9524 precedent). The older comments in this file
+        // that narrate 1.05/0.9524 are their rounds' HISTORY (the laws
+        // they name stand; the values moved); the beta49 pink-class
+        // numbers further below were verified under the old k — the
+        // residue class stands (k != 1 either way). The owner's eye tunes
+        // k from here (0.85 pushes white -> #13).
+        return "html{filter:invert(1) hue-rotate(180deg) contrast(0.9)!important;}"
                 + "img,video,picture,canvas,svg,iframe,embed,object,[role=\"img\"],"
                 + "[style*=\"background-image:url(\"],[style*=\"background-image: url(\"],.__boltNI"
-                + "{filter:contrast(0.9524) hue-rotate(-180deg) invert(1)!important;}"
-                + ".__boltDK{filter:contrast(0.9524) hue-rotate(-180deg) invert(1)!important;}"
+                + "{filter:contrast(1.1111) hue-rotate(-180deg) invert(1)!important;}"
+                + ".__boltDK{filter:contrast(1.1111) hue-rotate(-180deg) invert(1)!important;}"
                 + ".__boltDK img,.__boltDK video,.__boltDK picture,.__boltDK canvas,"
                 + ".__boltDK svg,.__boltDK iframe,.__boltDK embed,.__boltDK object,"
                 + ".__boltDK [role=\"img\"],.__boltDK [style*=\"background-image:url(\"],"
@@ -1713,10 +1737,10 @@ public class MediaHook {
                 // rung as the class ones.
                 + "[style*=\"background-image:url(\"] .__boltMC,"
                 + "[style*=\"background-image: url(\"] .__boltMC"
-                + "{filter:invert(1) hue-rotate(180deg) contrast(1.05)!important;}"
+                + "{filter:invert(1) hue-rotate(180deg) contrast(0.9)!important;}"
                 + "img.__boltMC,video.__boltMC,picture.__boltMC,canvas.__boltMC,"
                 + "svg.__boltMC,iframe.__boltMC,embed.__boltMC,object.__boltMC"
-                + "{filter:invert(1) hue-rotate(180deg) contrast(1.05)!important;}"
+                + "{filter:invert(1) hue-rotate(180deg) contrast(0.9)!important;}"
                 // v1.4.37-beta24 (P2) — THE ODD-COUNT IMAGE LAW (the field
                 // report: "does not invert any kind of images like content,
                 // logo or profile pictures in websites like fb, yt or
@@ -1775,7 +1799,7 @@ public class MediaHook {
                 // original invisible-typing corpse stays dead (the computed
                 // color always contrasts its own effective ground) AND no
                 // artificial rectangle ever paints.
-                + ".__boltIF{filter:contrast(0.9524) hue-rotate(-180deg) invert(1)!important;}"
+                + ".__boltIF{filter:contrast(1.1111) hue-rotate(-180deg) invert(1)!important;}"
                 + ".__boltIF.__boltL{color:#202124!important;caret-color:#202124!important;"
                 + "-webkit-text-fill-color:#202124!important;}"
                 + ".__boltIF.__boltL::placeholder{color:#5f6368!important;"
@@ -1793,6 +1817,35 @@ public class MediaHook {
                 + "html body *:not(img):not(video):not(picture):not(canvas)"
                 + ":not(svg):not(iframe):not(embed):not(object)"
                 + "{text-shadow:0 0 0.35px currentColor;}"
+                // v1.4.37-beta59 — THE SHADOW DAMPING (the brain's beta59
+                // brief; the owner's 12-21 15:11 log: the Play Store shows
+                // WHITE shadows/masks under the forced inversion). THE
+                // CORPSE: a site elevation shadow is near-black alpha
+                // (rgba(60,64,67,.3) — Google's cards); the root inversion
+                // turns it into a WHITE glow that reads as a mask. THE
+                // LAW: in dark mode every site shadow is REPLACED by one
+                // DAMPED shadow — pre-invert WHITE at low alpha (channel
+                // 1.0 -> invert 0 -> contrast k: 0.5+k*(0-0.5)=0.05 ->
+                // the #0D-class ground colour, alpha untouched, spread
+                // 1px/blur 3px) — on the #0D-class page grounds it
+                // self-matches (no white mask, no text smudge), over the
+                // lighter ladder steps it reads as the soft dark depth
+                // cue; the elevation SYSTEM rides the grey-depth ladder
+                // above, the shadow is the accent. The element list
+                // mirrors the halo rule's family (media excluded — the
+                // counters own those). !important beats the site's own
+                // shadows (the point) — the two :not(#__) bumpers lift
+                // this to (0,2,0,11) so it also beats a single-class
+                // !important shadow; the autofill inset fills keep their
+                // higher class rules. The true-color clones escape the
+                // root filter, so the TC subtree's exemption rule below
+                // keeps a white shadow off an unfiltered clone.
+                + "html body *:not(#__):not(#__):not(img):not(video)"
+                + ":not(picture):not(canvas):not(svg):not(iframe)"
+                + ":not(embed):not(object)"
+                + "{box-shadow:0 1px 3px rgba(255,255,255,0.24)"
+                + "!important;}"
+                + ".__boltTC *:not(#__):not(#__){box-shadow:none!important;}"
                 // v1.4.37-beta48 (FIX 2) — THE FULLSCREEN-VIDEO TRUE-COLOR
                 // LAW (the brain's brief; the 12-18 field log's corpse:
                 // the fs show -> fs enter -> fs fsel=1 chain on
@@ -1817,11 +1870,11 @@ public class MediaHook {
                 // strip/restore pair); these counters are the belt for
                 // every fs path the strip cannot reach — an in-page
                 // fullscreen where the sheet is still present.
-                + "video:fullscreen{filter:contrast(0.9524) hue-rotate(-180deg)"
+                + "video:fullscreen{filter:contrast(1.1111) hue-rotate(-180deg)"
                 + " invert(1)!important;}"
-                + ":fullscreen{filter:contrast(0.9524) hue-rotate(-180deg)"
+                + ":fullscreen{filter:contrast(1.1111) hue-rotate(-180deg)"
                 + " invert(1)!important;}"
-                + "::backdrop{filter:contrast(0.9524) hue-rotate(-180deg)"
+                + "::backdrop{filter:contrast(1.1111) hue-rotate(-180deg)"
                 + " invert(1)!important;}"
                 + ":fullscreen video,:fullscreen img,:fullscreen picture,"
                 + ":fullscreen canvas,:fullscreen svg,:fullscreen iframe"
@@ -2063,9 +2116,9 @@ public class MediaHook {
             String safe = sel.replace("\\", "\\\\").replace("'", "\\'");
             if (op == '+') {
                 sb.append(safe).append("{filter:invert(1) hue-rotate(180deg)"
-                        + " contrast(1.05)!important;}");
+                        + " contrast(0.9)!important;}");
             } else if (op == '-') {
-                sb.append(safe).append("{filter:contrast(0.9524) hue-rotate(-180deg)"
+                sb.append(safe).append("{filter:contrast(1.1111) hue-rotate(-180deg)"
                         + " invert(1)!important;}");
             } else {
                 sb.append(safe).append("{display:none!important;}");
@@ -2525,7 +2578,7 @@ public class MediaHook {
                 // guard before the IC class could land). A computed filter
                 // that equals the signature is BOLT'S; anything else is
                 // the site's (the guard keeps skipping those).
-                + "var CFLIP='contrast(0.9524) hue-rotate(-180deg) invert(1)';"
+                + "var CFLIP='contrast(1.1111) hue-rotate(-180deg) invert(1)';"
                 // luminance of a css color (mirrors darkProbeJs); null =
                 // transparent / too-transparent / unparseable
                 + "function lumOf(c){try{if(!c||c==='transparent')return null;"
@@ -3419,7 +3472,7 @@ public class MediaHook {
                 // re-decided it — permanently inverted (the log's own
                 // signature: small=3064 mono=2073 pix=0 unk=1). F is
                 // hue-APPROXIMATE (invert(1) hue-rotate(180deg)
-                // contrast(1.05) sends #FF0000->#FF9393 PINK,
+                // contrast(0.9) sends #FF0000->#FF9393 PINK,
                 // #FFFFFF->#000000, #1877F2->#3DA0FF — verified
                 // numerically this round): colorful content must NEVER
                 // ride it (the beta47 tainted-preserve law) — the raster
@@ -4757,6 +4810,48 @@ public class MediaHook {
                 + (fixCss == null || fixCss.isEmpty() ? "" :
                         cssInjectOnce("bolt-darkfix", fixCss))
                 + "return '1';}catch(e){return '0'}})()";
+    }
+
+    /** v1.4.37-beta59 — THE THEME-WATCH JS (the brain's beta59 brief,
+     *  MAINTAINER 33a7754; the owner's 12-21 15:11 beta58 log: chess.com
+     *  starts BRIGHT — its verdict reads cache-light so the commit door
+     *  immediate-forced, the site's own dark theme lands seconds later
+     *  UNDER the sheet, and only the 2.5 s backstop healed it = a ~2 s
+     *  bright window every first load). THE LAW: a MutationObserver on
+     *  <html>'s attribute/class/color-scheme family re-runs THE VERDICT
+     *  (darkIsNowJs, embedded by reference — the same verdict every door
+     *  reads) after a 60 ms debounce (theme frameworks write in bursts);
+     *  the FIRST dark read STRIPS instantly (the exact darkStripJs — the
+     *  sheet, the walk classes, the sticky inline writes all lift) and
+     *  raises window.__boltTW=1 — the Java half of the watch (the
+     *  ~300/800/1500 ms re-probes + the 500 ms settle, BrowserActivity)
+     *  reads the flag for the log and writes the verdicts into BOTH
+     *  stores on its own confirming read. Self-disarming: the observer
+     *  disconnects on the strip; a 6 s timeout retires a watch that
+     *  never fired (a theme that never lands); a theme that lives on a
+     *  wrapper div (no html-level signal — the beta58 honest gap) is
+     *  caught by the Java re-probes reading the painted viewport.
+     *  (single-quoted JS only — the extractor law; no double quotes in
+     *  body comments) */
+    public static String darkWatchJs() {
+        return "(function(){try{"
+                + "var V=function(){return " + darkIsNowJs() + ";};"
+                + "var S=function(){" + darkStripJs() + "};"
+                + "var tm=null;"
+                + "var mo=new MutationObserver(function(){try{"
+                + "if(tm)clearTimeout(tm);"
+                + "tm=setTimeout(function(){try{"
+                + "if(V()==='1'){S();try{window.__boltTW=1;}catch(x){}"
+                + "try{mo.disconnect();}catch(x){}}"
+                + "}catch(x){}},60);}catch(x){}});"
+                + "try{mo.observe(document.documentElement,"
+                + "{attributes:true,attributeFilter:['class','dark',"
+                + "'color-scheme','data-theme','data-mode',"
+                + "'data-color-mode','data-theme-mode',"
+                + "'data-color-scheme']});}catch(x){}"
+                + "setTimeout(function(){try{mo.disconnect();}catch(x){}}"
+                + ",6000);"
+                + "}catch(e){}})();";
     }
 
     /** v1.4.37-beta48 (FIX 1) — THE VIEWPORT-SAMPLE READ-BACK: the

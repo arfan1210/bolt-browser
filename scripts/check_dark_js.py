@@ -103,6 +103,21 @@ fsrestore = fsrestore.replace("fixCss == null || fixCss.isEmpty() ?",
                               "false ?")
 check("darkFsRestoreJs", extract_body(fsrestore))
 
+# v1.4.37-beta59 — the theme-watch joins the standing syntax gate (the
+# beta48 widening law: every dark JS method that rides evaluateJavascript
+# is node-checked — a dead probe never ships twice). darkWatchJs embeds
+# darkIsNowJs + darkStripJs by Java reference — substitute both with
+# their extracted literals and node-check the WRAPPER (the observer,
+# the debounce, the strip-on-dark, the flag).
+watch = method_body(r"public static String darkWatchJs\(\)")
+watch = re.sub(r"\+\s*darkIsNowJs\(\)",
+              lambda m: "+ " + quote_js_as_java_literal(extract("darkIsNowJs")),
+              watch)
+watch = re.sub(r"\+\s*darkStripJs\(\)",
+              lambda m: "+ " + quote_js_as_java_literal(extract("darkStripJs")),
+              watch)
+check("darkWatchJs", extract_body(watch))
+
 # behavioral smoke: the probe against light and dark fake styles
 probe = extract("darkProbeJs")
 node_simple = f"""
