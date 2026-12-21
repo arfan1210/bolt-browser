@@ -215,7 +215,7 @@ public class SettingsHomeActivity extends AppCompatActivity {
             com.bolt.browser.util.MenuCards.explain(tile, this, card.label,
                     card.hint == null ? card.label : card.hint);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(width, Fx.dp(this, 126));
-            lp.marginEnd = gap;
+            lp.setMarginEnd(gap);
             row.addView(tile, lp);
         }
         scroller.addView(row, new android.widget.HorizontalScrollView.LayoutParams(-2, -2));
