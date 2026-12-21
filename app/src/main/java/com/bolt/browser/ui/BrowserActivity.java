@@ -22809,7 +22809,7 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             // ---- the dock's stock tiles as registry members
             case "allsettings":
                 closeQuickSettings();
-                Ui.launchSatellite(BrowserActivity.this, DeepSettingsActivity.class);
+                Ui.launchSatellite(BrowserActivity.this, SettingsHomeActivity.class);
                 break;
             case "poweroff":
                 closeQuickSettings();

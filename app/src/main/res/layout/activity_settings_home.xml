@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- v1.3.40 — THE HYBRID SETTINGS SURFACE: destination CARDS as a
-     horizontally scrolling strip (ll_sh_strip), toggle+backup as LIST rows
-     (ll_sh_rows + card_backup), identity = the Workspaces card (Profiles +
-     Sessions merged). Search renders results via ll_sh_results. -->
+<!-- AI Studio-inspired settings surface: prominent search, Bolt identity,
+     Workspaces, and a larger horizontally scrolling shortcut-card strip.
+     The lower legacy list tier is kept GONE; search still exposes those destinations. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:orientation="vertical" android:layout_width="match_parent"
     android:layout_height="match_parent" android:background="?attr/colorBg">
@@ -36,6 +35,8 @@
         <LinearLayout android:id="@+id/ll_sh_results" android:orientation="vertical"
             android:layout_width="match_parent" android:layout_height="wrap_content"
             android:visibility="gone"/>
+        <LinearLayout android:id="@+id/ll_sh_main" android:orientation="vertical"
+            android:layout_width="match_parent" android:layout_height="wrap_content">
         <LinearLayout android:orientation="horizontal" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:gravity="center_vertical"
             android:layout_marginTop="8dp" android:layout_marginBottom="18dp">
@@ -53,15 +54,10 @@
                 android:src="@drawable/ic_gear" android:background="@drawable/bg_item_round"
                 android:contentDescription="Settings" android:tooltipText="Settings"/>
             <ImageButton android:id="@+id/btn_sh_exit" android:layout_width="44dp" android:layout_height="44dp"
-                android:src="@drawable/ic_power" android:background="@drawable/bg_item_round"
-                android:contentDescription="@string/exit_browser" android:tooltipText="@string/exit_browser"/>
+                android:src="@drawable/ic_back" android:background="@drawable/bg_item_round"
+                android:contentDescription="@string/back" android:tooltipText="@string/back"/>
         </LinearLayout>
-        <!-- v1.3.40 — THE HYBRID SURFACE (field task 11: card tier + list
-             tier in the SAME surface): the four destination cards became a
-             horizontal card strip (ll_sh_strip, built at runtime), the
-             fullscreen/adblock toggle cards became list rows (ll_sh_rows,
-             runtime switch rows), and the identity card opens Workspaces
-             (Profiles + Sessions merged — field task 15). -->
+        <!-- Workspace entry: the active space and tab count sit below the Bolt identity. -->
         <LinearLayout android:id="@+id/card_profile" android:orientation="horizontal"
             android:layout_width="match_parent" android:layout_height="wrap_content"
             android:background="@drawable/bg_card" android:padding="16dp" android:layout_marginBottom="12dp"
@@ -83,11 +79,12 @@
         <LinearLayout android:id="@+id/ll_sh_strip" android:orientation="vertical"
             android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginBottom="14dp"/>
-        <!-- the LIST TIER: fullscreen + adblock switch rows (runtime) -->
+        <!-- Search-only legacy toggles are attached here but kept out of the landing surface. -->
         <LinearLayout android:id="@+id/ll_sh_rows" android:orientation="vertical"
-            android:layout_width="match_parent" android:layout_height="wrap_content"/>
-        <LinearLayout android:id="@+id/card_backup" android:orientation="horizontal"
             android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:visibility="gone"/>
+        <LinearLayout android:id="@+id/card_backup" android:orientation="horizontal"
+            android:visibility="gone" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:background="@drawable/bg_card" android:padding="16dp" android:layout_marginBottom="12dp"
             android:gravity="center_vertical">
             <ImageView android:id="@+id/iv_sh_backup" android:layout_width="42dp" android:layout_height="42dp"
@@ -101,6 +98,7 @@
                     android:text="@string/backup_desc" android:textColor="?attr/colorTextDim" android:textSize="13sp"/>
             </LinearLayout>
             <ImageView android:layout_width="18dp" android:layout_height="18dp" android:src="@drawable/ic_chevron"/>
+        </LinearLayout>
         </LinearLayout>
     </LinearLayout>
 </ScrollView>
