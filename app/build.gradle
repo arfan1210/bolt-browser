@@ -413,6 +413,7 @@ android {
     productFlavors {
         arena {
             dimension "distribution"
+            resValue "string", "app_name", "Bolt Browser Arena"
             applicationIdSuffix ".arena"
             versionNameSuffix "-arena"
         }
