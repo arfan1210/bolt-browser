@@ -83,7 +83,24 @@ jobs:
         id: signing
 
       - name: Build and test the signed Arena APK
-        run: gradle --no-daemon :app:testArenaDebugUnitTest :app:assembleArenaRelease
+        shell: bash
+        run: |
+          set +e
+          gradle --no-daemon --console=plain :app:testArenaDebugUnitTest :app:assembleArenaRelease 2>&1 | tee "$RUNNER_TEMP/arena-gradle.log"
+          result=${PIPESTATUS[0]}
+          set -e
+          if [[ "$result" -ne 0 ]]; then
+            {
+              echo '### Arena Gradle failure summary'
+              echo '```text'
+              grep -E '(^e: | error: |FAILURE:|What went wrong:|Execution failed for task|Could not find|Unresolved reference|Compilation error|failed)' "$RUNNER_TEMP/arena-gradle.log" | tail -60
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            while IFS= read -r line; do echo "::error::$line"; done < <(
+              grep -E '(^e: | error: |FAILURE:|What went wrong:|Execution failed for task|Could not find|Unresolved reference|Compilation error|failed)' "$RUNNER_TEMP/arena-gradle.log" | tail -30
+            )
+            exit "$result"
+          fi
 
       - name: Name the APK
         id: apk
