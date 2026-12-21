@@ -1,5 +1,82 @@
 # Changelog
 
+## [1.4.37-beta59] — 2026-12-21 (THE DARK-STABILITY + GREY-DEPTH ROUND:
+near-zero bright window on chess-dot-com; the Play Store juggle dies;
+Via-like grey depth + the white masks die)
+
+versionCode 206 / "1.4.37-beta59". THE FIELD that armed it (the owner's
+12-21 15:11 beta58 log, carried by the brain's brief, MAINTAINER
+33a7754): chess.com "starts as light inverted but after loading up it
+shifts back to the default dark — the initial hiccup feels bad"; the
+Play Store "really struggles and juggles between the dark and light (it
+did end up stabilizing at the dark mode later)"; + the Via-like grey
+depth + the white/light-shadow ask. THE ROOTS: (a) the cached-LIGHT
+branch still IMMEDIATE-forces at commit (beta58 fixed the verdict
+function, not the light door) — the site's theme lands ~1-2 s later
+UNDER the sheet and only the 2.5 s late-flip heals it = a ~2 s BRIGHT
+window on every first load; (b) the Play Store's SPA paint alternates
+light/dark during load and every LONE probe read flipped the applied
+state (settle reads dark -> strip; the 2.5 s heal reads light ->
+force; the next doc reads dark -> strip — the juggle); (c) root
+contrast(1.05) EXPANDS white -> #000 pure black (flat, the elevation
+steps crushed) and the inversion turns the sites' near-black box-shadow
+alphas into WHITE glows (the Play Store masks).
+
+### THE FIELD-RECONCILIATION TABLE (the beta59 brief -> the beta59 tree)
+
+| the brief's item | verdict | the deciding evidence / this round's leg |
+| --- | --- | --- |
+| CHESS FLASH — "cached-LIGHT branch immediate-force -> replace with the SAME settle as native-dark + an early THEME-WATCH (MutationObserver on <html> attribute/class/color-scheme + re-probes ~300/800/1500ms) that strips the instant the applied dark theme appears; genuinely-light sites force at the ~500ms settle. Near-zero bright window." | LANDED: the light branch arms the SAME settle the native-dark branch arms (the seeded sheet stays; the commit instant never decides) + MediaHook.darkWatchJs — a MutationObserver on documentElement's attribute/class/color-scheme family that re-runs THE VERDICT (darkIsNowJs embedded by reference) after a 60 ms debounce and strips INSTANTLY on the first dark read (the exact darkStripJs + the window.__boltTW flag the Java probes read for the log) + the Java re-probes at ~300/800/1500 ms (a wrapper-div theme with no html-level signal paints dark — a probe catches it; each dark read strips + writes native-dark in BOTH stores); a genuinely-light site forces at the settle exactly as before (the initial apply agrees with the cached LIGHT verdict — ungated) | the probe's door sim: theme@400 strips at the settle (window <=150 ms in the sim, the observer halves it on device); theme@700 -> force@500 + the 800 ms watch probe strips (window <=300 ms) — RED on beta58 (force@0 + the 2.5 s late-flip = 2050/1750 ms windows) / GREEN here |
+| PLAY STORE JUGGLE — "add HYSTERESIS — require TWO consecutive agreeing darkIsNowJs reads before flipping force<->strip; a lone transient probe must not switch the applied state." | LANDED with one NAMED asymmetry (the hands' reading, HANDBACK §6): every decision read at the settle/watch/heal doors records into a session ledger (darkLastRead + darkReadHyst); the strip->force flips — the settle-force leg + the cache-heal backstop — require the PREVIOUS read to AGREE (two consecutive; a lone transient records + DEFERS: the 'dark flip-hold <host> isDarkNow=<0|1> (single)' line); the DARK direction (the theme-watch, the settle-strip, the late-flip) stays single-read BY DESIGN — a landed theme must never wait for a second opinion (the frozen v1.3.91 async-dark safety net; gating the dark direction would resurrect the every-page-view white flash on youtube/github, the frozen beta41-58 set) | the probe's sim: the heal flip-HOLDS (beta58 cache-heal@3000 re-forced = the juggle); the lone-light settle-force flip-HOLDS; two consecutive lights still force (the genuine theme-off guard — one probe later, self-heals) |
+| GREY DEPTH — "root contrast(1.05)->~0.85-0.9 (white->dark-GREY #0D-#13, elevation preserved); media counter -> the EXACT inverse (1/k)." | LANDED at k=0.9 (the high end — the least visual shock from beta58; 0.85 pushes white to #13, the eye tunes from here): F = invert(1) hue-rotate(180deg) contrast(0.9) — white surfaces -> #0D dark-GREY, the near-white steps survive as the elevation ladder (#F5 -> #16, #E8 -> #21), black text -> #F2; every F^-1 counter = contrast(1.1111) hue-rotate(-180deg) invert(1) (0.9 x 1.1111 = 0.99999 — the exact-counter class holds, the 4-dp rounding precedent); the CFLIP own-counter signature follows (the walk's filter guard); the MC restores + the manual fix directives ride the new F | the probe's grey model: the ladder numbers + the composition; the emitted-sheet pins (no 1.05/0.9524 site left in the EMITTED strings); the dark_fidelity_probe_beta55 loss table re-pointed (dated — the k<1 counter clips the raster extremes: white now round-trips #FFFFFF->#F2F2F2, the named trade in HANDBACK §4) |
+| WHITE SHADOWS — "ADD dark-mode box-shadow damping (reduce alpha/spread, recolor shadows dark) to kill white masks." | LANDED: the damping rule in darkFallbackCss — `html body *:not(#__):not(#__):not(img)...{box-shadow:0 1px 3px rgba(255,255,255,0.24)!important}` — the site shadow is REPLACED by one damped shadow: pre-invert WHITE at low alpha (post-invert the #0D-class ground colour, alpha untouched, spread 1px/blur 3px); on the #0D-class page grounds it self-matches (no white mask, no text smudge) and over the lighter ladder steps it reads as the soft dark depth cue; the elevation SYSTEM rides the grey ladder, the shadow is the accent; the two :not(#__) bumpers lift it over a single-class !important shadow; the autofill inset fills keep their higher-specificity rules; the TC clones get their exemption (a white shadow never rides an unfiltered top-layer clone) | the probe's static pins: the rule + the TC exemption + the autofill pair + the emitted-sheet checks |
+| GUARDS — "TC clones unfiltered (unaffected); preserved counter=1/k; frozen beta41-58; cricinfo/TDS/anonymous-github keep verdicts; google color stays." | HELD: the TC arm byte-untouched (darkTcSampleJs + the true-color family — the exemption rule only keeps the BLANKET off the clones); every preserved counter IS 1/k (1.1111 — the exact-inverse law); darkIsNowJs byte-untouched this round (the verdict function is not the instrument of the door changes); the preseed byte-untouched; the native-dark settle (the beta57 shape) + darkInvertNow (the async-dark net, NO darkReadHyst inside it) + the no-cache commit path byte-untouched; the still-light guard (cricinfo/TDS class) forces at the settle in the sim exactly as before; google colour untouched (the TC census/autopsy lines unchanged) | the probe's Part F pins + the frozen ladder green (the full 120-rung pre-pass) |
+| RE-POINT AWARENESS — "gates pinning contrast(1.05)/contrast(0.9524), the cache-light door shape, and the fidelity-probe loss table need dated re-points; run the FULL local ladder pre-pass BEFORE release (the beta58 lesson)." | TAKEN: the full 120-rung local pre-pass ran BEFORE the release (the failures named below in the handback); the live-value gates re-pointed with dated comments (the contrast pins, the beta58 door-shape pin on test_v1478, the settle-force count on test_v1476, the fidelity loss table + its white/mono pins, the CFLIP pins) | the ladder output (0 failures after the re-points) |
+| INSTRUMENT — "dark_stability_probe_beta59.py (fake-clock + theme-watch + hysteresis mocks): RED on beta58, GREEN here. check_dark_js on edited JS. Gate test_v1479 rung #120 + frozen set. Robolectric 97/0/3." | LANDED: the probe (A the door policy detected live; B the fake-clock door sim — the REAL darkIsNowJs verdict against breakpoint paints, six sites: the two chess windows, the still-light guard, the two juggle halves, the genuine theme-off guard; C the observer behavioural run — the dark mutation strips + the flag + the disconnect, the light mutation never strips and stays armed; D the emitted-sheet pins; E the grey model numbers; F the door pins incl. the darkInvertNow-untouched pin) — RED 22 failures on the pristine beta58 worktree / GREEN here; check_dark_js node-checks the new darkWatchJs (the beta48 brace-corpse law CAUGHT a real corpse pre-push: the 6 s self-retire block carried an orphaned brace — a dead observer would have shipped); rung #120 (test_v1479) rides release.sh after the beta58 gate | the probe output; the gate's sections |
+| VERSION/SIGN/DUAL — "1.4.37-beta59/vc206; CHANGELOG first; release.sh exit 0; tag at wip head BEFORE release creation; LEGACY password pointer (rotated file stale); keytool first; cert BCD57EB4...8AE4; apksigner before publish; secret_scan zero hits (NO password literal in any commit/CHANGELOG — the beta58 kill); dual publish prerelease=true BOTH; /latest v1.4.36 (150)." | LANDED: this entry is the CHANGELOG-first commit; the rest rides the release chain (keytool verifies the pinned cert with the LEGACY store password BEFORE signing — the rotated file value stale the FIFTH round running; the password literal rides NOTHING in the repo — the beta58 secret-gate kill's own law; the tag at the wip head BEFORE the release creation) | the publish trail (HANDBACK) |
+
+### THE CODE (the verbatim shapes ride HANDBACK.md; here the law summary)
+
+- **MediaHook.darkWatchJs (NEW)** — the theme-watch JS: the observer on
+  documentElement (attributeFilter: class/dark/color-scheme/data-theme/
+  data-mode/data-color-mode/data-theme-mode/data-color-scheme), a 60 ms
+  debounce, the embedded darkIsNowJs verdict, the instant darkStripJs on
+  the first dark read + the __boltTW flag + the self-disarm + a 6 s
+  self-retire.
+- **BrowserActivity — the cached-LIGHT branch**: the immediate force is
+  REPLACED by the light-settle (the same 500 ms settle shape: strip ->
+  native-dark BOTH stores + the 2.5 s heal; light -> darkInvertNow +
+  the walk + the standing 2.5 s backstop) + the watch (the observer +
+  the 300/800/1500 probes: a dark read strips + writes native-dark +
+  the 'dark theme-watch <host> isDarkNow=1 js=<0|1>' line).
+- **BrowserActivity — THE FLIP HYSTERESIS**: darkLastRead (the session
+  ledger) + darkReadHyst (record + agree-check); the settle-force leg +
+  the cache-heal backstop gate on TWO consecutive agreeing reads; the
+  'dark flip-hold' line names every deferral; the native-dark settle
+  records its read.
+- **MediaHook.darkFallbackCss — THE GREY DEPTH + THE SHADOW DAMPING**:
+  contrast(0.9)/contrast(1.1111) across every F/F^-1 site + the damping
+  rule + the TC exemption; darkFixCss + the CFLIP signature follow.
+
+### THE GUARDS / WHAT DID NOT CHANGE (the frozen set)
+
+- darkIsNowJs is byte-untouched this round (beta58's verdict stands —
+  the door changes are the instrument, not the verdict).
+- darkInvertNow carries NO hysteresis (the late-flip stays single-read —
+  the async-dark safety net is the frozen v1.3.91 law) and the no-cache
+  commit path is untouched.
+- darkPreseedJs, the SPA probe, the TC arm, the fs door pair, the seed
+  gate — all untouched.
+- The named trade (the eye decides, HANDBACK §4/§6): the walk (the icon
+  classification) on a genuinely-light cached-light page now lands at
+  the settle-force (commit + ~500 ms) instead of the commit instant;
+  the k<1 counter clips the raster extremes (white round-trips
+  #FFFFFF -> #F2F2F2 through the counter path — the top-layer TC clones
+  remain the lossless path for the headline logos); a blanket
+  !important shadow flattens sites' bespoke colored shadows (neon
+  buttons) and inline inset-fill shadow tricks (rare) — named for the
+  eye round.
+
 ## [1.4.37-beta58] — 2026-12-21 (THE APPLIED-THEME CONSULT ROUND: the
 verdict function reads the site's own dark theme BEFORE the light-veto)
 
