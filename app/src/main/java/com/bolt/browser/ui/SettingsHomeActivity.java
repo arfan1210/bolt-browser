@@ -53,7 +53,10 @@ public class SettingsHomeActivity extends AppCompatActivity {
         int dim = Fx.dim(this);
         ImageButton gear = findViewById(R.id.btn_sh_gear);
         ImageButton exit = findViewById(R.id.btn_sh_exit);
+        gear.setImageResource(R.drawable.ic_backup);
         gear.setColorFilter(dim);
+        gear.setContentDescription(getString(R.string.backup_export));
+        gear.setTooltipText(getString(R.string.backup_export));
         exit.setImageResource(R.drawable.ic_back);
         exit.setColorFilter(dim);
         exit.setContentDescription("Back to browser");
@@ -75,7 +78,7 @@ public class SettingsHomeActivity extends AppCompatActivity {
             }
         }
 
-        gear.setOnClickListener(v -> startActivity(new Intent(this, DeepSettingsActivity.class)));
+        gear.setOnClickListener(v -> startActivity(new Intent(this, BackupActivity.class)));
         exit.setOnClickListener(v -> finish());
 
         // AI Studio-inspired landing: a Workspaces identity card and a
@@ -92,19 +95,6 @@ public class SettingsHomeActivity extends AppCompatActivity {
 
         android.view.ViewGroup stripHost = findViewById(R.id.ll_sh_strip);
         List<com.bolt.browser.util.MenuCards.Card> cards = new ArrayList<>();
-        // v1.3.75 — BOLT AI reaches Settings too (the user's ask: "accessible
-        // anywhere inside the browser, like in settings, tabs, websites").
-        // No page context here — the panel chats; its page chips explain
-        // themselves; the key link copies to the clipboard.
-        cards.add(com.bolt.browser.util.MenuCards.card(R.drawable.ic_fire,
-                "Bolt AI", "The browser-wide AI assistant — chat, summarize pages, translate what you see.",
-                () -> {
-                    try {
-                        com.bolt.browser.util.BoltAi.open(this, null, null);
-                    } catch (Throwable t) {
-                        Fx.toast(this, "Could not open Bolt AI");
-                    }
-                }));
         cards.add(com.bolt.browser.util.MenuCards.card(R.drawable.ic_bookmark,
                 getString(R.string.bookmarks), "Saved pages with folders — tap a bookmark to open it.",
                 () -> Ui.launchSatellite(this, BookmarksActivity.class)));
@@ -130,6 +120,7 @@ public class SettingsHomeActivity extends AppCompatActivity {
                 "Userscripts", "Manage scripts that customize pages you visit.",
                 () -> Ui.launchSatellite(this, com.bolt.browser.scripts.UserscriptsActivity.class)));
         stripHost.addView(settingsCardStrip(cards));
+        settingsCategorySection(findViewById(R.id.ll_sh_deep));
 
         // the LIST TIER: the two toggles as compact rows (was two big cards)
         android.view.ViewGroup rowsHost = findViewById(R.id.ll_sh_rows);
@@ -162,65 +153,157 @@ public class SettingsHomeActivity extends AppCompatActivity {
         setupSearch();
     }
 
-    /** Larger, touch-friendly destination cards; intentionally scrollable
-     *  rather than shrinking every shortcut to fit a single screen. */
+    /** Compact colored 2×4 shortcut matrix, horizontally scrollable on narrow screens. */
     private android.view.View settingsCardStrip(List<com.bolt.browser.util.MenuCards.Card> cards) {
         android.widget.HorizontalScrollView scroller = new android.widget.HorizontalScrollView(this);
         scroller.setHorizontalScrollBarEnabled(false);
         scroller.setClipToPadding(false);
+        LinearLayout matrix = new LinearLayout(this);
+        matrix.setOrientation(LinearLayout.VERTICAL);
+        matrix.setPadding(Fx.dp(this, 1), Fx.dp(this, 2), Fx.dp(this, 8), Fx.dp(this, 5));
+        int width = Fx.dp(this, 72);
+        int gap = Fx.dp(this, 6);
+        int rows = (cards.size() + 3) / 4;
+        for (int r = 0; r < rows; r++) {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            for (int c = 0; c < 4; c++) {
+                int index = r * 4 + c;
+                if (index >= cards.size()) break;
+                com.bolt.browser.util.MenuCards.Card card = cards.get(index);
+                LinearLayout tile = new LinearLayout(this);
+                tile.setOrientation(LinearLayout.VERTICAL);
+                tile.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+                tile.setPadding(Fx.dp(this, 5), Fx.dp(this, 7), Fx.dp(this, 5), Fx.dp(this, 5));
+                tile.setBackground(Fx.cardBg(this, 14));
+                ImageView icon = new ImageView(this);
+                icon.setImageResource(card.icon);
+                Ui.iconify(icon, true);
+                GradientDrawable iconBg = new GradientDrawable();
+                iconBg.setColor(Fx.accentSoft(this));
+                iconBg.setCornerRadius(Fx.dp(this, 10));
+                icon.setBackground(iconBg);
+                icon.setPadding(Fx.dp(this, 7), Fx.dp(this, 7), Fx.dp(this, 7), Fx.dp(this, 7));
+                tile.addView(icon, new LinearLayout.LayoutParams(Fx.dp(this, 32), Fx.dp(this, 32)));
+                TextView title = new TextView(this);
+                title.setText(card.label);
+                title.setTextSize(10.5f);
+                title.setTypeface(Ui.medium());
+                title.setTextColor(Fx.txt(this));
+                title.setSingleLine(true);
+                title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                title.setGravity(android.view.Gravity.CENTER);
+                LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-1, -2);
+                tlp.topMargin = Fx.dp(this, 4);
+                tile.addView(title, tlp);
+                TextView count = new TextView(this);
+                count.setText(shortcutCount(card.label));
+                count.setTextSize(9.5f);
+                count.setTextColor(Fx.dim(this));
+                count.setSingleLine(true);
+                count.setGravity(android.view.Gravity.CENTER);
+                tile.addView(count, new LinearLayout.LayoutParams(-1, -2));
+                tile.setOnClickListener(v -> { Ui.tap(v); card.onClick.run(); });
+                com.bolt.browser.util.MenuCards.explain(tile, this, card.label,
+                        card.hint == null ? card.label : card.hint);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(width, Fx.dp(this, 78));
+                lp.setMargins(0, 0, gap, Fx.dp(this, 6));
+                row.addView(tile, lp);
+            }
+            matrix.addView(row, new LinearLayout.LayoutParams(-2, -2));
+        }
+        scroller.addView(matrix, new android.widget.HorizontalScrollView.LayoutParams(-2, -2));
+        return scroller;
+    }
+
+    /** Deep category destinations share this page; category detail screens remain intact. */
+    private void settingsCategorySection(android.view.ViewGroup host) {
+        host.removeAllViews();
+        TextView heading = new TextView(this);
+        heading.setText(getString(R.string.settings));
+        heading.setTextSize(18);
+        heading.setTypeface(Ui.medium());
+        heading.setTextColor(Fx.txt(this));
+        LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1, -2);
+        hp.setMargins(Fx.dp(this, 2), Fx.dp(this, 6), 0, Fx.dp(this, 8));
+        host.addView(heading, hp);
+
+        String[] themes = getResources().getStringArray(R.array.theme_names);
+        int ti = Math.max(0, Math.min(themes.length - 1, prefs.i("theme", 1)));
+        String[] engines = getResources().getStringArray(R.array.search_engine_names);
+        int ei = Math.max(0, Math.min(engines.length - 1, prefs.searchEngine()));
+        addSettingsCategory(host, R.drawable.ic_tune, "Quick Settings",
+                com.bolt.browser.util.QuickTiles.active(this).size() + " tiles · tap to customize", "quicktiles");
+        addSettingsCategory(host, R.drawable.ic_droplet, getString(R.string.appearance),
+                themes[ti] + " · " + com.bolt.browser.util.Motion.label(this), "appearance");
+        addSettingsCategory(host, R.drawable.ic_gear, getString(R.string.cat_general),
+                engines[ei] + (prefs.restoreTabs() ? " · Restore session" : ""), "general");
+        addSettingsCategory(host, R.drawable.ic_tabcount, getString(R.string.cat_tabs),
+                (prefs.groupsOnTop() ? "Groups on top" : "Groups in order")
+                        + " · " + (prefs.tabsAsCards() ? "Cards" : "List"), "tabs");
+        addSettingsCategory(host, R.drawable.ic_lock, getString(R.string.cat_privacy),
+                (prefs.adblockEnabled() ? "Shield on" : "Shield off"), "privacy");
+        addSettingsCategory(host, R.drawable.ic_volume, getString(R.string.cat_media),
+                "Vol " + prefs.i("maxVolume", 400) + "% · background audio", "media");
+        addSettingsCategory(host, R.drawable.ic_lock, "Passwords, profiles & passkeys",
+                com.bolt.browser.util.PasswordVault.count(this) + " saved logins · profiles & passkeys", "passwords");
+        String[] uas = getResources().getStringArray(R.array.ua_names);
+        int ui = Math.max(0, Math.min(uas.length - 1, prefs.uaIndex()));
+        addSettingsCategory(host, R.drawable.ic_code, getString(R.string.cat_advanced), "UA " + uas[ui], "advanced");
+        String version = "?";
+        try { version = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; }
+        catch (Throwable ignored) { }
+        addSettingsCategory(host, R.drawable.ic_info, getString(R.string.about_bolt), "v" + version, "about");
+    }
+
+    private void addSettingsCategory(android.view.ViewGroup host, int icon, String title,
+            String subtitle, String destination) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setPadding(Fx.dp(this, 2), Fx.dp(this, 4), Fx.dp(this, 18), Fx.dp(this, 8));
-        int width = Fx.dp(this, 142);
-        int gap = Fx.dp(this, 10);
-        for (com.bolt.browser.util.MenuCards.Card card : cards) {
-            LinearLayout tile = new LinearLayout(this);
-            tile.setOrientation(LinearLayout.VERTICAL);
-            tile.setGravity(android.view.Gravity.CENTER_VERTICAL);
-            tile.setPadding(Fx.dp(this, 14), Fx.dp(this, 14), Fx.dp(this, 12), Fx.dp(this, 12));
-            tile.setBackground(Fx.cardBg(this, 18));
-
-            ImageView icon = new ImageView(this);
-            icon.setImageResource(card.icon);
-            Ui.iconify(icon, true);
-            GradientDrawable iconBg = new GradientDrawable();
-            iconBg.setColor(Fx.accentSoft(this));
-            iconBg.setCornerRadius(Fx.dp(this, 14));
-            icon.setBackground(iconBg);
-            icon.setPadding(Fx.dp(this, 10), Fx.dp(this, 10), Fx.dp(this, 10), Fx.dp(this, 10));
-            tile.addView(icon, new LinearLayout.LayoutParams(Fx.dp(this, 46), Fx.dp(this, 46)));
-
-            TextView title = new TextView(this);
-            title.setText(card.label);
-            title.setTextSize(14);
-            title.setTypeface(Ui.medium());
-            title.setTextColor(Fx.txt(this));
-            title.setMaxLines(1);
-            title.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-1, -2);
-            tlp.topMargin = Fx.dp(this, 12);
-            tile.addView(title, tlp);
-
-            TextView count = new TextView(this);
-            count.setText(shortcutCount(card.label));
-            count.setTextSize(12);
-            count.setTextColor(Fx.dim(this));
-            count.setMaxLines(1);
-            count.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            tile.addView(count, new LinearLayout.LayoutParams(-1, -2));
-
-            tile.setOnClickListener(v -> {
-                Ui.tap(v);
-                card.onClick.run();
-            });
-            com.bolt.browser.util.MenuCards.explain(tile, this, card.label,
-                    card.hint == null ? card.label : card.hint);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(width, Fx.dp(this, 126));
-            lp.setMarginEnd(gap);
-            row.addView(tile, lp);
-        }
-        scroller.addView(row, new android.widget.HorizontalScrollView.LayoutParams(-2, -2));
-        return scroller;
+        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        row.setPadding(Fx.dp(this, 12), Fx.dp(this, 9), Fx.dp(this, 12), Fx.dp(this, 9));
+        row.setBackground(Fx.cardBg(this, 14));
+        ImageView glyph = new ImageView(this);
+        glyph.setImageResource(icon);
+        Ui.iconify(glyph, true);
+        row.addView(glyph, new LinearLayout.LayoutParams(Fx.dp(this, 36), Fx.dp(this, 36)));
+        LinearLayout labels = new LinearLayout(this);
+        labels.setOrientation(LinearLayout.VERTICAL);
+        TextView name = new TextView(this);
+        name.setText(title);
+        name.setTextSize(14);
+        name.setTypeface(Ui.medium());
+        name.setTextColor(Fx.txt(this));
+        labels.addView(name, new LinearLayout.LayoutParams(-1, -2));
+        TextView detail = new TextView(this);
+        detail.setText(subtitle);
+        detail.setTextSize(11.5f);
+        detail.setTextColor(Fx.dim(this));
+        labels.addView(detail, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(0, -2, 1f);
+        llp.setMargins(Fx.dp(this, 12), 0, Fx.dp(this, 8), 0);
+        row.addView(labels, llp);
+        ImageView chevron = new ImageView(this);
+        chevron.setImageResource(R.drawable.ic_chevron);
+        chevron.setColorFilter(Fx.dim(this));
+        row.addView(chevron, new LinearLayout.LayoutParams(Fx.dp(this, 16), Fx.dp(this, 16)));
+        row.setOnClickListener(v -> {
+            Ui.tap(v);
+            if ("quicktiles".equals(destination)) {
+                startActivity(new Intent(this, QuickTilesActivity.class));
+            } else if ("appearance".equals(destination)) {
+                startActivity(new Intent(this, AppearanceActivity.class));
+            } else if ("passwords".equals(destination)) {
+                startActivity(new Intent(this, PasswordVaultActivity.class));
+            } else if ("about".equals(destination)) {
+                startActivity(new Intent(this, AboutActivity.class));
+            } else {
+                deepLink(destination);
+            }
+        });
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, -2);
+        rlp.bottomMargin = Fx.dp(this, 6);
+        host.addView(row, rlp);
     }
 
     private String shortcutCount(String label) {
@@ -240,7 +323,6 @@ public class SettingsHomeActivity extends AppCompatActivity {
                 return com.bolt.browser.util.PasswordVault.count(this) + " logins";
             if ("Userscripts".equals(label)) return "Scripts";
             if (getString(R.string.offline_pages).equals(label)) return "Offline";
-            if ("Bolt AI".equals(label)) return "Ask anything";
         } catch (Throwable ignored) { }
         return "Open";
     }
@@ -280,12 +362,8 @@ public class SettingsHomeActivity extends AppCompatActivity {
     private void refreshBrandIcon() {
         ImageView brand = findViewById(R.id.iv_sh_logo);
         if (brand == null) return;
-        int[] brandIcons = {R.mipmap.ic_launcher, R.mipmap.ic_launcher_pika,
-                R.mipmap.ic_launcher_wizard, R.mipmap.ic_launcher_volt,
-                R.mipmap.ic_launcher_neon};
-        int selectedIcon = prefs.appIcon();
-        brand.setImageResource(selectedIcon >= 0 && selectedIcon < brandIcons.length
-                ? brandIcons[selectedIcon] : brandIcons[0]);
+        brand.setImageResource(com.bolt.browser.util.AppIconSwitch
+                .selectedIconResource(this));
     }
 
     /** the Workspaces card subtitle: live space + its live tab count. */
@@ -305,6 +383,7 @@ public class SettingsHomeActivity extends AppCompatActivity {
         refreshBrandIcon();
         // returning from Workspaces (switch/edit) refreshes both surfaces
         refreshWorkspaceState();
+        settingsCategorySection(findViewById(R.id.ll_sh_deep));
         TextView prof = findViewById(R.id.tv_sh_profile);
         if (prof != null) {
             String n = prefs.profileName();

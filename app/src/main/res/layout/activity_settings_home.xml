@@ -41,7 +41,7 @@
             android:layout_height="wrap_content" android:gravity="center_vertical"
             android:layout_marginTop="8dp" android:layout_marginBottom="18dp">
             <ImageView android:id="@+id/iv_sh_logo" android:layout_width="44dp"
-                android:layout_height="44dp" android:src="@mipmap/ic_launcher"/>
+                android:layout_height="44dp" android:src="@drawable/ic_brand_bolt"/>
             <LinearLayout android:orientation="vertical" android:layout_width="0dp"
                 android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="14dp">
                 <TextView android:id="@+id/tv_sh_name" android:layout_width="wrap_content"
@@ -52,8 +52,8 @@
                     android:layout_height="wrap_content" android:textColor="?attr/colorTextDim" android:textSize="14sp"/>
             </LinearLayout>
             <ImageButton android:id="@+id/btn_sh_gear" android:layout_width="44dp" android:layout_height="44dp"
-                android:src="@drawable/ic_gear" android:background="@drawable/bg_item_round"
-                android:contentDescription="Settings" android:tooltipText="Settings"/>
+                android:src="@drawable/ic_backup" android:background="@drawable/bg_item_round"
+                android:contentDescription="@string/backup_export" android:tooltipText="@string/backup_export"/>
             <ImageButton android:id="@+id/btn_sh_exit" android:layout_width="44dp" android:layout_height="44dp"
                 android:src="@drawable/ic_back" android:background="@drawable/bg_item_round"
                 android:contentDescription="@string/back" android:tooltipText="@string/back"/>
@@ -78,6 +78,10 @@
         </LinearLayout>
         <!-- the CARD TIER: horizontally scrolling destination cards -->
         <LinearLayout android:id="@+id/ll_sh_strip" android:orientation="vertical"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginBottom="14dp"/>
+        <!-- Deep-settings categories now live on the unified Settings home. -->
+        <LinearLayout android:id="@+id/ll_sh_deep" android:orientation="vertical"
             android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginBottom="14dp"/>
         <!-- Search-only legacy toggles are attached here but kept out of the landing surface. -->

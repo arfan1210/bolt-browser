@@ -3,6 +3,15 @@
 Bolt's own code is original work. The following third-party components are
 bundled or used:
 
+## Lightning FX reference renderer
+
+`app/src/main/assets/lightning-fx.bundle.js` and `lightning-fx.css` bundle
+React, React DOM, Scheduler and Tailwind CSS to render the local AI Studio
+Lightning FX artwork and keyframes. React/React DOM/Scheduler are Copyright
+Meta Platforms, Inc. and affiliates; Tailwind CSS is Copyright Tailwind Labs,
+Inc. All are MIT-licensed; the notice is in
+`app/src/main/assets/LICENSE-lightning-fx.txt`.
+
 ## Bundled filter list (the offline floor)
 
 v1.4.37-beta22 (2026-12-12, the size round): of the seven lists that rode

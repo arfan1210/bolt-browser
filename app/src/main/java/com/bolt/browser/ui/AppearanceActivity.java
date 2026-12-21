@@ -835,6 +835,7 @@ public class AppearanceActivity extends AppCompatActivity {
                     if (idx == prefs.appIcon()) return;
                     AppIconSwitch.apply(this, idx);
                     prefs.setAppIcon(idx);
+                    Fx.homeGen++; // refresh the in-browser brand mark on return/home navigation
                     Fx.toast(this, "Icon changed — if the launcher is slow to refresh, restart it");
                 });
     }

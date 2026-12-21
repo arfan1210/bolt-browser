@@ -9821,7 +9821,7 @@ public class BrowserActivity extends AppCompatActivity {
                         t == null ? null : Fx.hostOf(t.url == null ? "" : t.url));
             } catch (Throwable ignored) {}
             if (fb != null && !fb.isRecycled()) fav.setImageBitmap(fb);
-            else fav.setImageResource(R.mipmap.ic_launcher);
+            else fav.setImageResource(com.bolt.browser.util.AppIconSwitch.selectedIconResource(this));
             fav.setScaleType(ImageView.ScaleType.FIT_CENTER);
             sk.addView(fav, new android.widget.LinearLayout.LayoutParams(
                     Fx.dp(this, 56), Fx.dp(this, 56)));
@@ -17068,7 +17068,7 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             try { fbm = com.bolt.browser.util.FaviconStore.load(this, chipHost); }
             catch (Throwable ignored) {}
             if (fbm != null && !fbm.isRecycled()) fav.setImageBitmap(fbm);
-            else fav.setImageResource(R.mipmap.ic_launcher);
+            else fav.setImageResource(com.bolt.browser.util.AppIconSwitch.selectedIconResource(this));
             fav.setScaleType(ImageView.ScaleType.FIT_CENTER);
             chip.addView(fav, new android.widget.LinearLayout.LayoutParams(
                     Fx.dp(this, 22), Fx.dp(this, 22)));
@@ -18589,7 +18589,7 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 logo.setImageBitmap(custom);
                 logo.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
             } else {
-                logo.setImageResource(R.mipmap.ic_launcher);
+                logo.setImageResource(com.bolt.browser.util.AppIconSwitch.selectedIconResource(this));
             }
             LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(Fx.dp(this, 52), Fx.dp(this, 52));
             llp.gravity = Gravity.CENTER_HORIZONTAL;
