@@ -5139,3 +5139,61 @@ must be a hard gate in the flow, never an advisory print — the same
 class twice in one round is the evidence. (Exposure bounded both
 times; the literal has ridden the public history since beta38 — the
 rotation note above stands.)
+## BRAIN REVIEW + beta59 BRIEF — 2026-12-21 (post-beta58): dark STABILITY (kill the chess flash + Play Store juggle) + Via-like GREY DEPTH + shadow damping
+
+(A Qwen/BRAIN entry — docs-only. Owner's 12-21 15:11 beta58 log: chess.com
+starts bright then heals to the site's dark (~2-5s hiccup); Play Store
+juggles light/dark before stabilizing; wants Via-like grey depth + the
+white-shadow fix. Owner explicitly bundles these into the next beta.)
+
+1. CHESS FLASH ROOT: the cached-LIGHT branch still IMMEDIATE-forces at
+   commit (beta58 fixed the verdict fn, not the light door). chess.com
+   themes via JS a few s later; the 2.5s late-flip then strips -> a
+   bounded BRIGHT window on first load. FIX: give the cached-LIGHT branch
+   the SAME settle as the native-dark branch (no immediate force), PLUS
+   an early THEME-WATCH: a MutationObserver on <html> attribute/class
+   (and color-scheme) + early re-probes (~300/800/1500ms) that STRIP the
+   instant the applied dark theme appears. chess.com goes dark as soon
+   as its theme lands (near-zero flash); a genuinely-light site forces
+   at the settle (~500ms).
+
+2. PLAY STORE JUGGLE ROOT: its SPA paint genuinely alternates light/dark
+   during load; each single probe flips force<->strip. FIX: HYSTERESIS —
+   require TWO consecutive agreeing verdict reads before switching the
+   applied state (force<->strip); a lone transient probe no longer
+   flips. Damps the oscillation; steady state reached faster.
+
+3. GREY DEPTH + WHITE SHADOWS (the Via ask): root contrast(1.05) EXPANDS
+   (white->pure black, flat) and invert turns dark box-shadows into WHITE
+   glows/masks. FIX: root contrast -> ~0.85-0.9 (COMPRESS) so white->
+   dark-GREY (#0D-#13) and black->light-grey, preserving elevation; the
+   media counter contrast -> the EXACT inverse (1/k). ADD a dark-mode
+   box-shadow damping rule (reduce alpha/spread, recolor shadows dark)
+   to kill the Play Store white masks. Visual change -> owner's eye.
+
+GUARDS: TC true-color clones render unfiltered (unaffected); preserved
+counter updated to 1/k; frozen beta41-58 set; cricinfo/TDS/anonymous-
+github guards keep their verdicts; google color stays. RE-POINT AWARENESS:
+gates pinning contrast(1.05)/contrast(0.9524) + the cache-light door shape
++ the fidelity-probe loss table need dated re-points (local full-ladder
+pre-pass BEFORE release, the beta58 lesson).
+
+INSTRUMENT: dark_stability_probe_beta59.py (fake-clock + theme-watch mock):
+RED on beta58 (cache-light immediate force -> bright window; single-probe
+flip), GREEN here (settle+theme-watch strips on theme land; hysteresis
+needs 2 agreeing; grey-depth filter values). check_dark_js on edited JS.
+Gate test_v1479 rung #120 + frozen set. Robolectric 97/0/3.
+
+VERSION v1.4.37-beta59 / vc206; dual-publish; /latest v1.4.36 (150);
+LEGACY password pointer; cert pin; full ladder; release.sh exit 0; tag at
+wip head BEFORE release creation.
+
+ROADMAP: beta59 = stability+depth (this brief); beta60 = TC icon sync;
+beta61 = speed; beta62 = picker; diagnostics round = version-stamp +
+MAINTAINER compression + sweep-docstring cleanup.
+
+SECURITY (owner decision, surfaced from beta58 handback): the LEGACY
+store-password literal remains in public git history (beta38 narrative);
+the offline 'rotated' value is stale 4 rounds. A real keytool -storepasswd
+rotation (KEEP the cert so updates still install) + update offline file +
+local.properties would close the class. NOT a hands unilateral move.
