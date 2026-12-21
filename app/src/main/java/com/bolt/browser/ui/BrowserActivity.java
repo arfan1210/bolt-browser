@@ -4810,6 +4810,11 @@ public class BrowserActivity extends AppCompatActivity {
                                      final String rck, final long ms) {
         ui.postDelayed(() -> {
             try {
+                // v1.4.37-beta60 — the belt-and-braces pin guard: a
+                // pinned host's watch probe never strips (the light
+                // branch already skips arming the watch for it; this
+                // guard keeps any future re-arm honest).
+                if (darkPinnedForce(rhost)) return;
                 if (tabOf(rw) == null) return;
                 Tab ta = activeTab();
                 if (ta != null && rw == ta.web && customView != null) return;
@@ -4922,6 +4927,17 @@ public class BrowserActivity extends AppCompatActivity {
                         try {
                             if ("1".equals(
                                     res2 == null ? "0" : res2.replace("\"", ""))) {
+                                // v1.4.37-beta60 — THE PIN'S LATE LEG: a
+                                // pinned host's own dark landing mid-load
+                                // must NEVER strip the sheet (the unstable
+                                // theme is exactly what the pin ignores —
+                                // the store's dark flicker UNDER the sheet
+                                // is the named trade; the read rides the
+                                // diag line below, the sheet HOLDS).
+                                if (darkPinnedForce(host)) {
+                                    logDarkVp(w, "dark force-pin-hold " + host
+                                            + " isDarkNow=1");
+                                } else {
                                 // v1.4.37-beta43 (P3) — the strip-not-clear
                                 // law (the brief's own corpse: the late pull
                                 // cleared the STUB too — the page that looked
@@ -4971,6 +4987,7 @@ public class BrowserActivity extends AppCompatActivity {
                                                 ? " (verdict native-dark)"
                                                 : "")
                                                 + " isDarkNow=1");
+                                }
                             } else {
                                 // v1.4.37-beta46 (P1) — THE FORCE-HOLD + the
                                 // FALSE-VERDICT WRITE (the acceptance's own
@@ -5245,6 +5262,14 @@ public class BrowserActivity extends AppCompatActivity {
                 try {
                     boolean nowDark = "1".equals(
                             res == null ? "0" : res.replace("\"", ""));
+                    // v1.4.37-beta60 — the manual doors honor the pin: a
+                    // pinned host's probe read never rides the
+                    // native-apply strip-hold (the toggle-ON leg + the
+                    // sweep's dark-ON half force-apply it — the sheet is
+                    // the pinned host's only state).
+                    if (nowDark && darkPinnedForce(host)) {
+                        nowDark = false;
+                    }
                     if (nowDark) {
                         // the strip-not-clear law (beta43): a resolved-dark
                         // native site pulls Bolt's own paint, never the
@@ -5591,6 +5616,45 @@ public class BrowserActivity extends AppCompatActivity {
         return prev != null && prev.booleanValue() == now;
     }
 
+    // v1.4.37-beta60 — THE BUILT-IN FORCE-DARK PIN (the brain's beta60
+    // brief, MAINTAINER 5cff0f8; the owner's 12-21 16:43 beta59 log:
+    // "the playstore dark mode does not stick many times" — the store's
+    // own theme is UNSTABLE: it alternates light/dark during the SPA
+    // load and settles LIGHT, so every binary force/strip verdict
+    // juggles or strands the sheet off a light page — the beta59
+    // hysteresis held the strip while the store painted light = the
+    // not-sticking corpse). THE LAW: play.google.com is PINNED to
+    // FORCE-dark — ALWAYS invert, NEVER strip, never seed-native: the
+    // seed gate seeds it EVERY document (reason=force-pin — a stale
+    // native-dark verdict from an earlier round never stops the seed);
+    // the commit door reads its verdict as LIGHT whatever the
+    // memory/disk layers say; the light branch skips the observer +
+    // the 300/800/1500 watch probes (a watch strips on a dark read —
+    // the pin never strips); the settle force-forces UNCONDITIONALLY
+    // (a dark read at the settle is the store's own flicker UNDER the
+    // seeded sheet — the named trade, the '(pinned)' diag line); every
+    // strip leg is guarded (the darkInvertNow late-flip holds with
+    // the 'dark force-pin-hold' line, the SPA re-decide forces, the
+    // toggle/sweep doors force-apply, the watch probe carries a
+    // belt-and-braces return). chess.com and every other host ride the
+    // beta59 laws byte-identically (the brief's own carve-out: chess
+    // stays native). EXACT-HOST: play.google.com only, never the
+    // google.com base (the google color guard); the user's site dark
+    // toggle still OUTRANKS the pin (the OFF clear at the commit door
+    // runs before any pin leg — the pin is a verdict policy, not a
+    // toggle override).
+    private final java.util.HashSet<String> darkPinLogged =
+            new java.util.HashSet<>();
+
+    private boolean darkPinnedForce(String host) {
+        try {
+            return "play.google.com".equals(host == null ? ""
+                    : host.trim().toLowerCase(java.util.Locale.ROOT));
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     /** v1.4.37-beta48 (FIX 1b) — THE VERDICT DISK LAYER (the brain's
      *  brief: "persist darkVerdictCache to disk so a known native-dark
      *  host never seeds on a later visit"). The corpse: the LRU above
@@ -5763,6 +5827,13 @@ public class BrowserActivity extends AppCompatActivity {
                                         ? "skip" : res.replace("\"", "");
                                 if ("skip".equals(v)) { st.darkPassUrl = url; return; }
                                 boolean nativeDark = "1".equals(v);
+                                // v1.4.37-beta60 — the SPA re-decide honors
+                                // the pin: a pinned host never rides the
+                                // spa-native strip (its verdict writes
+                                // LIGHT; the invert leg below forces).
+                                if (nativeDark && darkPinnedForce(sHost)) {
+                                    nativeDark = false;
+                                }
                                 synchronized (darkVerdictCache) {
                                     darkVerdictCache.put(
                                             darkCacheKey(sHost, sBase), nativeDark);
@@ -5812,6 +5883,14 @@ public class BrowserActivity extends AppCompatActivity {
             // decides exactly like the session's own memory did.
             if (cached == null) cached = darkVerdictDiskGet(ck);
             if (cached != null) {
+                // v1.4.37-beta60 — THE PIN READ: a pinned host's verdict
+                // reads LIGHT whatever the memory/disk layers say (a
+                // stale native-dark write from an earlier round must
+                // never reach the settle-strip/heal legs — the light
+                // branch below is the pin's only path).
+                if (cached.booleanValue() && darkPinnedForce(host)) {
+                    cached = Boolean.FALSE;
+                }
                 com.bolt.browser.util.Diag.log(getApplicationContext(),
                         "dark commit-pass " + host + " (cache "
                                 + (cached ? "native-dark" : "light") + ")");
@@ -6058,14 +6137,33 @@ public class BrowserActivity extends AppCompatActivity {
                     // (observer) or the next probe (~<=300 ms later).
                     final WebView lw = view;
                     final String lhost = host, lck = ck;
-                    try {
-                        view.evaluateJavascript(MediaHook.darkWatchJs(), null);
-                    } catch (Throwable ignored) {}
-                    com.bolt.browser.util.Diag.log(getApplicationContext(),
-                            "dark watch-arm " + lhost + " (300/800/1500)");
-                    darkThemeWatchProbe(lw, lhost, lck, 300);
-                    darkThemeWatchProbe(lw, lhost, lck, 800);
-                    darkThemeWatchProbe(lw, lhost, lck, 1500);
+                    final boolean lpin = darkPinnedForce(lhost);
+                    if (lpin) {
+                        // v1.4.37-beta60 — THE PIN'S WATCH SKIP: the
+                        // observer + the 300/800/1500 probes STRIP on a
+                        // dark read — a pinned host never strips, so the
+                        // watch never arms for it (the store's own dark
+                        // flickers UNDER the seeded sheet are the named
+                        // trade; the settle below re-asserts the sheet
+                        // unconditionally).
+                        try {
+                            if (darkPinLogged.add(lhost)) {
+                                com.bolt.browser.util.Diag.log(
+                                        getApplicationContext(),
+                                        "dark force-pin " + lhost
+                                                + " (built-in — no watch)");
+                            }
+                        } catch (Throwable ignored) {}
+                    } else {
+                        try {
+                            view.evaluateJavascript(MediaHook.darkWatchJs(), null);
+                        } catch (Throwable ignored) {}
+                        com.bolt.browser.util.Diag.log(getApplicationContext(),
+                                "dark watch-arm " + lhost + " (300/800/1500)");
+                        darkThemeWatchProbe(lw, lhost, lck, 300);
+                        darkThemeWatchProbe(lw, lhost, lck, 800);
+                        darkThemeWatchProbe(lw, lhost, lck, 1500);
+                    }
                     com.bolt.browser.util.Diag.log(getApplicationContext(),
                             "dark settle-armed " + lhost + " (500ms)");
                     ui.postDelayed(() -> {
@@ -6081,7 +6179,33 @@ public class BrowserActivity extends AppCompatActivity {
                                 try {
                                     boolean paintDark = "1".equals(
                                             rr == null ? "0" : rr.replace("\"", ""));
-                                    if (paintDark) {
+                                    if (lpin) {
+                                        // v1.4.37-beta60 — THE PIN'S SETTLE:
+                                        // ALWAYS invert, NEVER strip — the
+                                        // paint read (dark = the store's own
+                                        // theme flicker UNDER the seeded
+                                        // sheet; light = the steady state)
+                                        // rides the DIAG line, the DECISION
+                                        // is the policy: darkInvertNow
+                                        // re-asserts the sheet + the walk
+                                        // (idempotent — the same-id sheet
+                                        // replace; the seed-guard's rare
+                                        // dark-doc-start skip heals HERE).
+                                        // The 2.5 s heal backstop is retired
+                                        // for the pin (no strip exists to
+                                        // heal back from); the late-flip's
+                                        // own pin guard inside darkInvertNow
+                                        // holds a later dark landing.
+                                        darkReadHyst(lck, paintDark);
+                                        darkInvertNow(lw, lhost);
+                                        com.bolt.browser.util.Diag.log(
+                                                getApplicationContext(),
+                                                "dark settle-force " + lhost
+                                                        + " (pinned) isDarkNow="
+                                                        + (paintDark ? 1 : 0));
+                                        logDarkVp(lw, "dark settle-force " + lhost
+                                                + " (pinned)");
+                                    } else if (paintDark) {
                                         // the theme landed before the settle:
                                         // strip (the seeded sheet lifts) +
                                         // write native-dark in BOTH stores
@@ -6218,6 +6342,15 @@ public class BrowserActivity extends AppCompatActivity {
                 try {
                     boolean nativeDark = "1".equals(
                             res == null ? "0" : res.replace("\"", ""));
+                    // v1.4.37-beta60 — THE PIN at the no-cache commit
+                    // probe: a pinned host forces whatever the page
+                    // paints (the doc-start seed already rode on a
+                    // known-light session; the verdict writes LIGHT so
+                    // every later document rides the pinned light
+                    // branch — the settle, never the native strip).
+                    if (nativeDark && darkPinnedForce(host)) {
+                        nativeDark = false;
+                    }
                     synchronized (darkVerdictCache) {
                         darkVerdictCache.put(darkCacheKey(host, base), nativeDark);
                     }
@@ -13172,7 +13305,12 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                     if (dkCached == null) {
                         dkCached = darkVerdictDiskGet(darkCacheKey(host, base));
                     }
-                    if (dkCached == null || !dkCached) {
+                    // v1.4.37-beta60 — THE PIN'S SEED ARM: a pinned host
+                    // seeds EVERY document (its verdict is LIGHT by
+                    // policy — a stale native-dark write from an earlier
+                    // round must never stop the seed; the reason names
+                    // the policy in the diag).
+                    if (dkCached == null || !dkCached || darkPinnedForce(host)) {
                         // v1.4.37-beta31 (P2) — the host's MANUAL DARK FIX
                         // sheet rides the preseed too (both sheets land
                         // before first paint on a known-light host).
@@ -13195,10 +13333,12 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                                     // siteBool answers the same value under
                                     // both defaults), unknown (the first
                                     // visit under the global default).
-                                    String seedReason = dkCached == null
+                                    String seedReason = darkPinnedForce(host)
+                                            ? "force-pin"
+                                            : (dkCached == null
                                             ? (siteDarkOverride(host)
                                             ? "override" : "unknown")
-                                            : "cache-light";
+                                            : "cache-light");
                                     com.bolt.browser.util.Diag.log(BrowserActivity.this,
                                             "dark seed host=" + host
                                             + " reason=" + seedReason);

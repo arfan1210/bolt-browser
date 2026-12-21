@@ -1652,11 +1652,24 @@ public class MediaHook {
         // numbers further below were verified under the old k — the
         // residue class stands (k != 1 either way). The owner's eye tunes
         // k from here (0.85 pushes white -> #13).
-        return "html{filter:invert(1) hue-rotate(180deg) contrast(0.9)!important;}"
+        // v1.4.37-beta60 — THE GREY FLOOR (the brain's beta60 brief,
+        // MAINTAINER 5cff0f8; the owner's 12-21 16:43 beta59 log: the
+        // forced-dark sites "still don't show any signs of grey to
+        // separate places or give a depth perception" — the k=0.9 floor
+        // (#0D) reads BLACK to the eye, the ladder steps too subtle).
+        // THE LAW: k=0.8 — white -> #1A (a floor the eye READS as grey),
+        // #F5 -> #22, #E8 -> #2C (the elevation ladder), black -> #E6;
+        // the counter flips WITH it: 1.25 — and this time the
+        // composition is EXACT (0.8 x 1.25 = 1.0000; 1.25 = 1/0.8 with
+        // no rounding class). Every F site and every F^-1 counter below
+        // (root/MC/manual+directives vs media/DK/IF/fullscreen/darkFix/
+        // CFLIP) flipped TOGETHER per the exact-counter law. The owner's
+        // eye tunes k from here (0.75 pushes white -> #20).
+        return "html{filter:invert(1) hue-rotate(180deg) contrast(0.8)!important;}"
                 + "img,video,picture,canvas,svg,iframe,embed,object,[role=\"img\"],"
                 + "[style*=\"background-image:url(\"],[style*=\"background-image: url(\"],.__boltNI"
-                + "{filter:contrast(1.1111) hue-rotate(-180deg) invert(1)!important;}"
-                + ".__boltDK{filter:contrast(1.1111) hue-rotate(-180deg) invert(1)!important;}"
+                + "{filter:contrast(1.25) hue-rotate(-180deg) invert(1)!important;}"
+                + ".__boltDK{filter:contrast(1.25) hue-rotate(-180deg) invert(1)!important;}"
                 + ".__boltDK img,.__boltDK video,.__boltDK picture,.__boltDK canvas,"
                 + ".__boltDK svg,.__boltDK iframe,.__boltDK embed,.__boltDK object,"
                 + ".__boltDK [role=\"img\"],.__boltDK [style*=\"background-image:url(\"],"
@@ -1737,10 +1750,10 @@ public class MediaHook {
                 // rung as the class ones.
                 + "[style*=\"background-image:url(\"] .__boltMC,"
                 + "[style*=\"background-image: url(\"] .__boltMC"
-                + "{filter:invert(1) hue-rotate(180deg) contrast(0.9)!important;}"
+                + "{filter:invert(1) hue-rotate(180deg) contrast(0.8)!important;}"
                 + "img.__boltMC,video.__boltMC,picture.__boltMC,canvas.__boltMC,"
                 + "svg.__boltMC,iframe.__boltMC,embed.__boltMC,object.__boltMC"
-                + "{filter:invert(1) hue-rotate(180deg) contrast(0.9)!important;}"
+                + "{filter:invert(1) hue-rotate(180deg) contrast(0.8)!important;}"
                 // v1.4.37-beta24 (P2) — THE ODD-COUNT IMAGE LAW (the field
                 // report: "does not invert any kind of images like content,
                 // logo or profile pictures in websites like fb, yt or
@@ -1799,7 +1812,7 @@ public class MediaHook {
                 // original invisible-typing corpse stays dead (the computed
                 // color always contrasts its own effective ground) AND no
                 // artificial rectangle ever paints.
-                + ".__boltIF{filter:contrast(1.1111) hue-rotate(-180deg) invert(1)!important;}"
+                + ".__boltIF{filter:contrast(1.25) hue-rotate(-180deg) invert(1)!important;}"
                 + ".__boltIF.__boltL{color:#202124!important;caret-color:#202124!important;"
                 + "-webkit-text-fill-color:#202124!important;}"
                 + ".__boltIF.__boltL::placeholder{color:#5f6368!important;"
@@ -1817,34 +1830,35 @@ public class MediaHook {
                 + "html body *:not(img):not(video):not(picture):not(canvas)"
                 + ":not(svg):not(iframe):not(embed):not(object)"
                 + "{text-shadow:0 0 0.35px currentColor;}"
-                // v1.4.37-beta59 — THE SHADOW DAMPING (the brain's beta59
-                // brief; the owner's 12-21 15:11 log: the Play Store shows
-                // WHITE shadows/masks under the forced inversion). THE
-                // CORPSE: a site elevation shadow is near-black alpha
-                // (rgba(60,64,67,.3) — Google's cards); the root inversion
-                // turns it into a WHITE glow that reads as a mask. THE
-                // LAW: in dark mode every site shadow is REPLACED by one
-                // DAMPED shadow — pre-invert WHITE at low alpha (channel
-                // 1.0 -> invert 0 -> contrast k: 0.5+k*(0-0.5)=0.05 ->
-                // the #0D-class ground colour, alpha untouched, spread
-                // 1px/blur 3px) — on the #0D-class page grounds it
-                // self-matches (no white mask, no text smudge), over the
-                // lighter ladder steps it reads as the soft dark depth
-                // cue; the elevation SYSTEM rides the grey-depth ladder
-                // above, the shadow is the accent. The element list
-                // mirrors the halo rule's family (media excluded — the
-                // counters own those). !important beats the site's own
-                // shadows (the point) — the two :not(#__) bumpers lift
-                // this to (0,2,0,11) so it also beats a single-class
-                // !important shadow; the autofill inset fills keep their
-                // higher class rules. The true-color clones escape the
+                // v1.4.37-beta60 — THE SHADOW RETIREMENT (the brain's
+                // beta60 brief; the owner's 12-21 16:43 beta59 log: "many
+                // sites have an aggressive white border issue around many
+                // elements in dark mode now" — the NEW beta59
+                // regression). THE CORPSE: the beta59 damping blanket
+                // painted a WHITE 0.24-alpha shadow on EVERY element — on
+                // dark-pre-invert surfaces (buttons/badges/dark headers
+                // on light sites) the white blend LIGHTENS the edge strip
+                // pre-invert, and post-invert that strip is a LIGHT RING
+                // on the dark ground = the aggressive white border. THE
+                // LAW: box-shadow:NONE on the SAME family — the site
+                // shadow is REMOVED, not re-tinted: the depth SYSTEM is
+                // the grey ladder above (k=0.8: the #1A floor + the
+                // #22/#2C steps), a bolt-added shadow adds NOTHING the
+                // ladder does not already carry (the Via model: depth
+                // from the ladder, never from added shadows). The element
+                // list mirrors the old damping family (media excluded —
+                // the counters own those). !important beats the site's
+                // own shadows; the two :not(#__) bumpers keep the (0,2,
+                // 0,11) class so it also beats a single-class !important
+                // shadow; the autofill -webkit-box-shadow inset fills are
+                // a DIFFERENT property lane and keep their own
+                // higher-class rules; the true-color clones escape the
                 // root filter, so the TC subtree's exemption rule below
-                // keeps a white shadow off an unfiltered clone.
+                // keeps any blanket off an unfiltered clone.
                 + "html body *:not(#__):not(#__):not(img):not(video)"
                 + ":not(picture):not(canvas):not(svg):not(iframe)"
                 + ":not(embed):not(object)"
-                + "{box-shadow:0 1px 3px rgba(255,255,255,0.24)"
-                + "!important;}"
+                + "{box-shadow:none!important;}"
                 + ".__boltTC *:not(#__):not(#__){box-shadow:none!important;}"
                 // v1.4.37-beta48 (FIX 2) — THE FULLSCREEN-VIDEO TRUE-COLOR
                 // LAW (the brain's brief; the 12-18 field log's corpse:
@@ -1870,11 +1884,11 @@ public class MediaHook {
                 // strip/restore pair); these counters are the belt for
                 // every fs path the strip cannot reach — an in-page
                 // fullscreen where the sheet is still present.
-                + "video:fullscreen{filter:contrast(1.1111) hue-rotate(-180deg)"
+                + "video:fullscreen{filter:contrast(1.25) hue-rotate(-180deg)"
                 + " invert(1)!important;}"
-                + ":fullscreen{filter:contrast(1.1111) hue-rotate(-180deg)"
+                + ":fullscreen{filter:contrast(1.25) hue-rotate(-180deg)"
                 + " invert(1)!important;}"
-                + "::backdrop{filter:contrast(1.1111) hue-rotate(-180deg)"
+                + "::backdrop{filter:contrast(1.25) hue-rotate(-180deg)"
                 + " invert(1)!important;}"
                 + ":fullscreen video,:fullscreen img,:fullscreen picture,"
                 + ":fullscreen canvas,:fullscreen svg,:fullscreen iframe"
@@ -2116,9 +2130,9 @@ public class MediaHook {
             String safe = sel.replace("\\", "\\\\").replace("'", "\\'");
             if (op == '+') {
                 sb.append(safe).append("{filter:invert(1) hue-rotate(180deg)"
-                        + " contrast(0.9)!important;}");
+                        + " contrast(0.8)!important;}");
             } else if (op == '-') {
-                sb.append(safe).append("{filter:contrast(1.1111) hue-rotate(-180deg)"
+                sb.append(safe).append("{filter:contrast(1.25) hue-rotate(-180deg)"
                         + " invert(1)!important;}");
             } else {
                 sb.append(safe).append("{display:none!important;}");
@@ -2578,7 +2592,7 @@ public class MediaHook {
                 // guard before the IC class could land). A computed filter
                 // that equals the signature is BOLT'S; anything else is
                 // the site's (the guard keeps skipping those).
-                + "var CFLIP='contrast(1.1111) hue-rotate(-180deg) invert(1)';"
+                + "var CFLIP='contrast(1.25) hue-rotate(-180deg) invert(1)';"
                 // luminance of a css color (mirrors darkProbeJs); null =
                 // transparent / too-transparent / unparseable
                 + "function lumOf(c){try{if(!c||c==='transparent')return null;"
