@@ -1,5 +1,72 @@
 # Changelog
 
+## [1.4.37-beta58] — 2026-12-21 (THE APPLIED-THEME CONSULT ROUND: the
+verdict function reads the site's own dark theme BEFORE the light-veto)
+
+versionCode 205 / "1.4.37-beta58". THE FIELD that armed it (the owner's
+12-21 13:40 beta57 log, carried by the brain's brief, MAINTAINER
+966a39f): chess.com STILL inverts its default dark to BRIGHT; the Play
+Store shows white shadows/masks under the forced inversion (the grey
+depth + shadow damping is QUEUED beta59 — the brain's design law, this
+round stays scoped to the one verdict bug); the beta57 settle machinery
+ran clean where it was armed (the settle legs visible in the log) — but
+chess.com never reached it. THE ROOT — THE CACHE-LIGHT SETTLE-BYPASS +
+THE PRE-VETO FAMILY BLIND SPOT: chess.com's verdict reads CACHE LIGHT
+(its earlier documents were probed pre-theme light), so beta57's settle
+— which lives only in the cached-native-dark branch — NEVER RUNS for
+it; the cached-light branch's immediate force + the 2.5 s force-hold
+re-probe read darkIsNowJs, whose LIGHT-VETO (lw>=4&&lw>dw over the
+bright board, g=lt — the theme lives on a wrapper, not html/body
+grounds) returns '0' BEFORE the applied-theme family ever runs: the
+site's own dark theme is INVISIBLE to the verdict, Bolt's sheet sits
+over the site's dark = DOUBLE-INVERT = BRIGHT, and the force-hold holds
+(isDarkNow=0 vp=d0l8x0glt — the owner's log, 13:40:50.916).
+
+### THE FIELD-RECONCILIATION TABLE (the beta58 brief -> the beta58 tree)
+
+| the brief's item | verdict | the deciding evidence / this round's leg |
+| --- | --- | --- |
+| THE ROOT — "chess.com is cache-LIGHT so beta57's settle (native-dark branch only) never runs; it force-applies on a light read. darkIsNowJs's light-veto returns '0' BEFORE the applied-theme family, so chess.com's applied dark theme (wrapper; light board + light html/body grounds) is never consulted." | CONFIRMED live (the log's chain: 13:40:43.644 'dark seed host=www.chess.com reason=cache-light' -> 13:40:44.962 'dark commit-pass www.chess.com (cache light)' -> 13:40:50.916 'dark force-hold www.chess.com isDarkNow=0 vp=d0l8x0glt' — the door force-held on the vetoed read; the brain's live-web read of the chess.com wrapper theme is the sandbox-unverifiable half — Cloudflare-blocked here — and the device proving line decides) | the probe's Part A case 1 (RED on the pristine beta57 tree: applied-dark + light-board + light-grounds reads '0') |
+| THE FIX LAW — "in darkIsNowJs, consult APPLIED-DARK-THEME signals (computed color-scheme:dark; data-theme/data-mode/data-color-mode/data-theme-mode/data-color-scheme/color-scheme attrs; html dark class) BEFORE the viewport light-veto -> native-dark regardless of a light content island. Meta theme-color stays AFTER the veto." | LANDED: the capability family (the computed colorScheme first-token + the six html theme attributes + the bare dark attr + the html dark class family) now rides BETWEEN the dw-win and the light-veto — an applied dark theme outranks a light CONTENT island; the family blocks were MOVED whole, not duplicated (ONE attrs list in the verdict function; the old post-veto copies retired), so every previously-'1' case keeps its verdict and the ONLY behavioral delta is exactly the light-island-with-applied-theme class; the light-veto + its grounds-aware gd='dk' branch ride unchanged BELOW the family; the meta theme-color block stays AFTER the veto, byte-identical | the probe's Part A (chess.com '1' with vp=d0l8x0glt — the g=lt vp diag rides the log either way) + Part B (the ladder order pins) |
+| THE GUARDS — "cricinfo (color-scheme light) unaffected; youtube dw-wins-first unchanged; light no-applied-theme pages keep veto; beta49-57 probes GREEN; TC arm untouched." | HELD: cricinfo's guard (light grounds + light viewport + color-scheme light + no dark attrs) reads '0' exactly as before; the dw branch still wins before the family (youtube d8l0x0glt '1' — the family never preempts a dark viewport); light no-applied-theme pages keep the veto (light-grounds + transparent-grounds '0'); the NEW meta-after-veto guard (the anonymous-github class: a dark meta theme-color over light grounds + light viewport + no attrs) stays '0' — the meta never rides the pre-veto consult; the beta49-57 probes GREEN with the standing dated re-points (the beta56 + beta57 verdict probes' 'veto-before-family' guard case flips '0'->'1' BY LAW — it is exactly the chess.com shape this round fixes; test_v1466 + test_v1476's order pins re-pointed to the beta58 ladder, dated); MediaHook's TC arm byte-untouched (the edit is scoped to darkIsNowJs; darkSmartJs/darkTcSampleJs/darkAutopsyJs untouched) | the probe's guard cases + the frozen gates in the ladder |
+| INSTRUMENT — "dark_verdict_probe_beta58.py RED on beta57 (applied-dark + light-board + light-grounds reads '0'), GREEN ('1'). check_dark_js on darkIsNowJs. Gate test_v1478 rung #119 + frozen set. Robolectric 97/0/3." | LANDED: the probe (Part A the behavioral verdict cases — the attrs mock, the computed-colorScheme mock, the html-class mock, the META mock — chess.com '1' RED->GREEN + the guards; Part B the ladder-order static pins on the live darkIsNowJs + the door-unchanged pins + the preseed-untouched + the SPA-embed pins); RED on the pristine beta57 tree / GREEN here; check_dark_js node-checks darkIsNowJs after the move (the beta48 brace-corpse law: a broken probe never ships twice); rung #119 (test_v1478) rides release.sh after the beta57 gate | the probe output; the gate's sections |
+| VERSION/SIGN/DUAL — "1.4.37-beta58/vc205; CHANGELOG first; release.sh exit 0; tag at wip head BEFORE release creation; LEGACY boltbrowser123 (rotated file stale); keytool first; cert BCD57EB4...8AE4; apksigner before publish; secret_scan zero hits; real password in local.properties before first push; dual publish prerelease=true BOTH; /latest v1.4.36 (150)." | LANDED: this entry is the CHANGELOG-first commit; the rest rides the release chain (the LEGACY password keytool-verified FIRST — the rotated file value stale the FOURTH round running; local.properties carries the real pins out-of-band before the first push) | the publish trail (HANDBACK) |
+
+### THE CODE (the verbatim shapes ride HANDBACK.md; here the law summary)
+
+- **MediaHook.darkIsNowJs — THE APPLIED-DARK-THEME CONSULT (the only
+  code edit)**: the capability family MOVES from after the light-veto to
+  before it — between the dw-win (a dark viewport never needs the
+  family — the youtube guard keeps dw-wins-first) and the light-veto.
+  An applied dark theme (computed color-scheme:dark first token; the
+  six html theme attributes data-theme/data-mode/data-color-mode/
+  data-theme-mode/data-color-scheme/color-scheme; the bare html dark
+  attr; the html dark class family dark/theme-dark/dark-mode/night/
+  nightmode) => native-dark REGARDLESS of a light content island (the
+  chess.com board). The blocks move WHOLE (one attrs list, the old
+  post-veto copies retired) — no duplication, no family drift.
+
+### THE GUARDS / WHAT DID NOT CHANGE (the frozen set)
+
+- The commit door (BrowserActivity) is byte-untouched this round: the
+  beta57 settle rides unchanged in the cached-native-dark branch; the
+  cached-light branch keeps its immediate force + the 2.5 s late
+  re-probe. It is the VERDICT FUNCTION that now reads the applied
+  theme: for a cache-light chess.com the 2.5 s force-hold flips into
+  the late-flip (strip + the verdict healed native-dark in BOTH
+  stores), and from the NEXT document on the settle owns the host
+  (settle-armed -> settle-strip). The transitional flash is named
+  honestly: the FIRST document of a cache-light host still forces at
+  commit and heals at the 2.5 s late re-probe — one bounded bright
+  window on the first load, then native-dark steady state.
+- darkPreseedJs (the doc-start seed guard, its own trimmed ladder) is
+  byte-untouched: at doc-start the theme has not landed yet — the
+  pre-theme race lives in the commit/post-commit world, not the
+  empty-document world. darkSpaProbeJs embeds darkIsNowJs by reference,
+  so the SPA route re-decide inherits the fix for free (the two doors
+  keep speaking the same family). The TC arm (the true-color family)
+  is untouched; google colour untouched.
+
 ## [1.4.37-beta57] — 2026-12-20 (THE PRE-THEME-RACE ROUND: settle
 before deciding — the commit door never force-or-strips on the instant
 paint)
