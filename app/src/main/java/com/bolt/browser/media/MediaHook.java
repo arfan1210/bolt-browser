@@ -3421,6 +3421,11 @@ public class MediaHook {
                 + "if(!window.__boltTCs.length&&!window.__boltTCQ.length&&Date.now()>window.__boltTCend){clearInterval(window.__boltTCiv);window.__boltTCiv=0;}"
                 + "}catch(x){}}"
                 + "function tcArm(){try{"
+                // v1.4.37-beta61 — THE RE-ARM KILL: a previous arm's
+                // listeners/IO/MO/rAF die FIRST (tcKill's full teardown —
+                // the beta60 corpse stacked another listener pair on every
+                // re-walk; the walk re-arms everything anyway)
+                + "if(window.__boltTCsl){try{tcKill();}catch(x){}}"
                 + "window.__boltTCs=[];window.__boltTCQ=[];window.__boltTCse=0;window.__boltTCm=false;"
                 + "window.__boltTCend=Date.now()+15000;"
                 + "window.__boltTCKill=tcKill;"
