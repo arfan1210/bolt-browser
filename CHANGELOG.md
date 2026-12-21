@@ -1,5 +1,84 @@
 # Changelog
 
+## [1.4.37-beta61] — 2026-12-21 (THE TC DOC-ANCHOR + SMOOTH-SCROLL ROUND:
+the scroll lag dies — the clones ride the document; the sampler learns
+to watch scroll; fps stops reading n/a)
+
+versionCode 208 / "1.4.37-beta61". ONE owner-bundled beta (the owner's
+19:45 beta60 field log: "Beta 60 functions as in it did deliver what was
+asked. But it felt pretty laggy at times. For beta 61 also add the speed
+optimisations and smoothening scrolling experience." — carried by the
+brain's brief + addendum, MAINTAINER 09f863e/0279777). THE FIELD: beta60
+DELIVERED (white borders gone; grey depth reads; chess.com native good;
+google color good tcb=22 tcf=0) — the NEW symptom is intermittent lag.
+THE ROOTS (the log's own evidence): (a) THE HEADLINE — TC PER-SCROLL-
+FRAME FORCED LAYOUT: .__boltTC is position:fixed and tcPos writes the
+VIEWPORT rect unconditionally — 22 clones x (getComputedStyle +
+getBoundingClientRect AFTER the previous record's 4 style writes) per
+capture-scroll frame = ~44 layout-forcing reads + 88 style writes PER
+SCROLL FRAME on a 3 GB Helio G85 — the fling jank; (b) the measurement
+gap — the Choreographer sampler arms ONLY at edge-nav/toolbar-swipe/PTR
+(a plain scroll NEVER arms it) and fps reads ONLY QrScanActivity's
+counters, so every browsing session prints fpsMin=n/a fpsAvg=n/a — a
+smoothness win we cannot prove is a win we cannot see; (c) minor — the
+PTR touch-door runs per-MOVE VelocityTracker work + veto consults even
+on ptr-off surfaces (the probe itself is already beta16-gated), and
+chainDiagWord says "timeout" when the probe never fired (a skip reads
+as a timeout — the log's 26x 'ptr veto=pref chain=timeout' is a lie).
+
+### THE FIELD-RECONCILIATION TABLE (the beta61 brief + addendum -> the beta61 tree)
+
+| the brief's item | verdict | the deciding evidence / this round's leg |
+| --- | --- | --- |
+| TC DOC-ANCHOR — "position:fixed -> position:absolute on .__boltTC; tcPos writes DOCUMENT coords (r.left+scrollX) with a DIRTY-CHECK; the clone then scrolls WITH the content on the compositor — ZERO JS during document scroll; the CB origin subtracted per-pass when body is positioned/transformed." | LANDED with the CB leg SIMPLER than briefed (the P0 lab's disagreement, evidence scripts/v1437g): the single `.__boltTC` rule flips fixed->absolute (the inset:auto+margin:0 UA-popover overrides stay — the lab's collateral law: without them the UA auto-margins shift the box 178/123 px); tcPos writes document coords with a 4-property dirty-check (quantized 0.1 px — no float-jitter rewrites); NO CB-origin subtraction: the P0 lab measured the top-layer popover's containing block IS the ICB at document origin regardless of body{position:relative;margin:8px} (clone wrote 18,508 -> landed 18,508; the body-padding-box model predicts 26,516) and body{transform:translateZ(0)} (10,500 -> 10,500) | the P0 lab: scroll-free proof [0,0] deltas at every step with the sync machinery fully frozen, all three body styles, zero page errors; the declared #D93025 renders exact under the absolute clone in all three |
+| SCROLL LISTENER NARROWS — "at tcMk a bounded ancestor scan (<=8 levels, computed overflow auto/scroll + scrollHeight>clientHeight) marks rec.inner; the capture scroll door syncs ONLY inner records; resize syncs all." | LANDED: tcMk runs the 8-level ancestor scan (cnt.tci = the gauge); the capture scroll listener returns EARLY for document-scroll targets (document/documentElement) and coalesces ONLY inner-target events through the rAF door (se bump + tcSync filtered to inner records); resize rides its own listener and syncs ALL; document scroll fires NO JS AT ALL (the doc-anchor's whole point) | the scroll_perf probe's GREEN leg: ZERO tcPos reads/writes during document scroll on a 22-clone page (vs ~44 reads + 88 writes per step on beta60) |
+| LAYOUT SYNC DOORS — "a bounded MutationObserver (body, childList+subtree ONLY) + a capture-phase 'load' listener ride the EXISTING rAF coalescer; document.fonts.ready fires one sync; pure-CSS shifts ride the 400 ms tick (the honest residual)." | LANDED: window.__boltTCmo (the body observer, childList+subtree, no attributes/characterData) + the capture 'load' listener (late images/ads — the biggest real shifter) + document.fonts.ready -> one sync; all coalesced through the same rAF door (se bump — the epoch semantics unchanged: self-motion detection still rides the 400 ms tick, which never bumps se); the 400 ms tick stands as the pure-CSS residual + the retire/rebuild engine | the tcsync probe's layout-shift leg: the stale-until-tick corpse (up to 400 ms of detachment) now syncs on the mutation; the census tcl counts the doc-rect-changing re-syncs |
+| IO CULLING + EVICTION — "ONE shared IntersectionObserver (root=null, rootMargin ~256 px): a non-intersecting original hides its clone (visibility, no rebuild); tcBuild at cap EVICTS the farthest non-intersecting live clone (re-queue eligible — NO tcx) instead of permanently excluding the newcomer; all-24-visible -> defer; tccap narrows to queue-full only; tcx stays for the animated/6-strike/tcf classes." | LANDED: window.__boltTCio observes every cloned original; the callback sets clone visibility (hide/show, NO rebuild, NO retirement — the cap never fires for scrolled-away icons anymore); tcBuild at 24 live: evicts a non-intersecting live record (cnt.tcev — the farthest by doc distance), re-queues it (no tcx), builds the newcomer; ALL visible -> defer (the queue holds; cnt.tccap = queue-full 48 only, the narrowed meaning); tcx keeps only the animated/6-strike/tcf classes | the tcsync probe: the over-cap permanent-exclusion corpse (the Play Store grid class — everything past 24 banned forever) now evicts-and-rebuilds (tcev>0 tccap~0 on the scroll-down/back-up); the IO clip leg (an inner-scroller-clipped original reports isIntersecting=false — the inner-clip float bug dies with the same observer) |
+| THE ANIM HEURISTIC ON DOC COORDS — "rec.lx/ly track DOCUMENT position — document scroll no longer false-positives; genuine self-motion still retires at 3." | LANDED: the anim compare reads the doc coords (lx/ly = r.left+scrollX/r.top+scrollY) — a document fling never moves them (root 2's false anim++ dead — the beta60-era tca rises mid-scroll gone); a genuinely animated original still moves doc coords every 400 ms tick -> anim>=3 -> tca retire (frozen behavior, honest now) | the tcsync probe's anim legs: tca=0 under coalesced document scroll (node mock), retire>=1 under a real transform animation |
+| THE TEARDOWN TRUTH — "tcKill removes BOTH listeners (store on window.__boltTCsl), cancels the pending rAF, disconnects IO+MO; tcArm re-arms clean (no stacking across SPA re-walks)." | LANDED: window.__boltTCsl stores the [type,fn,capture] triples (scroll/resize/load); tcKill removes each, cancels the pending rAF (cancelAnimationFrame), disconnects __boltTCio + __boltTCmo, clears the interval — the per-re-walk listener pile-up (every walk stacked another pair) dies | the tcsync probe: the two-arm listener-count corpse (2x pairs stacked on beta60) -> 1x after the re-arm on beta61 |
+| THE SAMPLER SCROLL ARM — "arm the Choreographer sampler on the shown BoltWeb's scroll (onScrollChanged -> a scrollLive flag + frameSamplerArm; a ~150 ms idle postDelayed clears scrollLive so the callback self-stops after the fling — the beta4 storm-free law; add \|\| scrollLive to the live guard)." | LANDED: BoltWeb gains an onScrollChanged hook -> the activity's scroll-live latch (scrollLive=true + frameSamplerArm + the 150 ms idle re-post); the live guard reads edgeNavTracking \|\| tswipeArmed \|\| scrollLive \|\| isPtrTracking — a plain page scroll/fling arms the sampler for the first time; the idle clear + the existing self-stop keep the storm-free law (nothing posted between gestures) | the sampler's own counters (the first field log will carry REAL scroll fps — the RED->GREEN channel for root a); the frozen beta4 storm-free guard rides test_v1482 |
+| THE FPS DERIVE — "DiagSummary.fpsFromSamples(int[]): fpsAvg=round(1000/mean(delta)), fpsMin=round(1000/max(delta)), ftJank (count of deltas>32 ms), ftN (sample count) — a PURE helper, gate-compiled; the summary reads it when the QR scanner never ran." | LANDED: the pure static helper in DiagSummary (the same family as percentiles); emitSessionSummary: cFpsN==0 + samples present -> fpsAvg/fpsMin from the series + ftJank/ftN keys; cFpsN==0 + no samples -> n/a as before (the beta4 corpse-shape keeps its honest leg); the scanner's own counters keep their lane untouched | the perf probe: fpsAvg/fpsMin n/a on beta60 -> populated from the frame series here (ftJank/ftN riding) |
+| THE PTR TOUCH-DOOR STAND-DOWN + chain=skip — "at DOWN, when !livePullPref() \|\| homeShown, stand the touch door down (ptrTouchActive=false) and guard the MOVE velocity block with ptrTouchActive (zero per-move PTR work on ptr-off surfaces); track ptrChainArmed and let chainDiagWord return 'skip' when the probe never armed." | LANDED: the DOWN stand-down (ptrTouchActive=false before any velocity work on ptr-off/home surfaces); the MOVE velocity block + the veto consult ride the ptrTouchActive guard (zero VelocityTracker + veto work per move on a ptr-off gesture); the nested-scroll authority keeps its own pref-gated arm (byte-untouched); chainDiagWord: answer \| timeout \| skip (skip = never armed — the beta16 probe gate's honest word) | the perf probe's PTR node-mock leg: per-move velocity work on beta60 -> zero on beta61; 'chain=timeout' on a never-fired probe -> 'chain=skip' |
+| REFUTED / FROZEN — "the sleep policy is BY DESIGN (level-15 thumbnail-only; sleep at >=60 with the recent-4/idle-10m exemptions — the cold-restore corpses); the switch-snap blur/skeleton is a memory budget (SwitchSnapStore's MAX_SCALE/SIDE/RGB_565/20-tab/4MB + FIT_CENTER); the bar-inset + cosmetic volume deferred; one bug/beta." | HELD (the addendum's own refutations ride the guards): the trimMemory/sleep decision table + the recent-4/idle-10m/level-15 legs frozen; SwitchSnapStore's scale/side/budget constants + the FIT_CENTER letterbox law frozen; the beta16 probe pref-gate + the nested authority + the beta4 storm-free sampler law frozen; beta62 = the deferred perf/polish set (the owner's call after the beta61 field read) | test_v1482's frozen-sleep + frozen-snap guard sections |
+| INSTRUMENT — "dark_tcsync_probe_beta61 + scroll_perf_probe_beta61 RED on the pristine beta60 worktree (tag v1.4.37-beta60) / GREEN here; census tail gains tcm/tcev/tcl/tci (tcs now counts inner/layout syncs — the drop IS the proof); darkTcSampleJs/logDarkTcpix FROZEN; gates test_v1481 rung #152 + test_v1482 rung #153 wired BEFORE the single 'mark gates' close; count from the extraction (151 live -> 153)." | LANDED: both probes ride scripts/ (the tcsync: the scroll-step offset, the layout-shift stale, the false-anim node mock, the over-cap exclusion, the listener pile-up, the unconditional writes — RED legs on beta60; GREEN legs here: the scroll-free zero-delta, the IO hide/evict/rebuild, the honest anim, the clean teardown, the dirty-check write counts, the color preserved + the frozen guards); the perf probe: the 22-clone page's per-step read/write counts (~44/+88 on beta60 / 0 here), the fps n/a -> populated, the ptr-off per-move work + chain word; the census tail + the tcm=1 acceptance ('dark icons ... tcb>=1 tcf=0 tcm=1'); the P0 lab evidence rides scripts/v1437g (the five legs + the CB disagreement) | the probes' RED/GREEN evidence files + the gates' sections |
+| VERSION/SIGN/DUAL — "1.4.37-beta61/vc208; CHANGELOG first; the compile leg before push; the full ladder (153 expected) + Robolectric 97/0/3; release.sh exit 0; the size law 3,000,000 B; the 256-char name law; the tag at the wip P2 head BEFORE release creation; LEGACY store password (the rotated file stale — the cert BCD57EB4...8AE4 is the invariant, keytool FIRST); dual-publish SOURCE then RELEASES prerelease=true BOTH; /latest stays v1.4.36 (150); main UNMOVED; anonymous download-backs md5-matched; vc208 read from inside the APK; secret_scan pre-push HARD." | LANDED: this entry is the CHANGELOG-first commit; the rest rides the release chain (as every round since beta39) | the publish trail (HANDBACK) |
+
+### THE CODE (the verbatim shapes ride HANDBACK.md; here the law summary)
+
+- **MediaHook.darkFallbackCss** — the one-literal flip: `.__boltTC{
+  position:absolute!important;...}` (the inset:auto+margin:0 UA-popover
+  overrides stay load-bearing; the rest of the family — filter:none,
+  display:block, opacity:0 hit-test, dialog mute — byte-identical).
+- **MediaHook.darkSmartJs (the TC arm)** — tcPos on document coords with
+  the 4-property dirty-check; the ancestor-scan rec.inner; the narrowed
+  scroll door (inner-only targets) + the resize/load/MO/fonts.ready
+  layout doors on the rAF coalescer; the shared IO (256 px band, the
+  visibility cull + the cap eviction — no tcx); the anim heuristic on
+  doc coords; the full teardown (listeners stored on __boltTCsl, rAF
+  cancel, IO/MO disconnect) + the census tail (tcm/tcev/tcl/tci).
+- **BrowserActivity** — the scrollLive latch + frameSamplerArm on
+  BoltWeb.onScrollChanged (150 ms idle clear, storm-free); the live
+  guard gains \|\| scrollLive; emitSessionSummary derives fps from the
+  frame series when the scanner never ran.
+- **DiagSummary** — fpsFromSamples(int[]) (fpsAvg/fpsMin/ftJank/ftN,
+  pure, gate-compiled).
+- **MediaAwareContent** — the DOWN stand-down + the MOVE guards + the
+  ptrChainArmed/chain=skip word.
+
+### THE GUARDS / WHAT DID NOT CHANGE (the frozen set)
+
+- The grey floor (k=0.8/1.25), the shadow retirement, the force-pin
+  family, the chess native verdict, the google color path, the queue
+  door, the bounds 2..640/24/48, the dialog mute, the __boltTCH
+  opacity:0 hit-test law, the autofill lanes — byte-identical
+  (darkTcSampleJs + logDarkTcpix FROZEN: the clone still sits over the
+  original's viewport rect — the reader geometry unchanged).
+- The sleep policy + the trimMemory table + the recent-4/idle-10m
+  exemptions; SwitchSnapStore's budget + FIT_CENTER; the nested-scroll
+  authority; the beta4 storm-free sampler law; the beta16 probe pref
+  gate — all frozen (the addendum's REFUTED list, with the code's own
+  history as the law).
+
 ## [1.4.37-beta60] — 2026-12-21 (THE GREY-FLOOR + FORCE-PIN ROUND: the
 white borders die; the grey floor becomes visible; the Play Store pinned
 to a consistent forced dark)
