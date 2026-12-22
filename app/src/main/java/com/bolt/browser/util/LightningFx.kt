@@ -105,15 +105,19 @@ object LightningFx {
         private val main = Handler(Looper.getMainLooper())
         private var completed: (() -> Unit)? = null
         private var animationStarted = false
+        private var pageLoaded = false
+        private var startAttempts = 0
         private val finishAnimation = Runnable { finish() }
         private val loadWatchdog = Runnable { finish() }
+        private val durations = longArrayOf(1700L, 2300L, 2000L, 2400L, 2100L)
 
         init {
             setBackgroundColor(android.graphics.Color.TRANSPARENT)
-            // Default software layer: a transparent HARDWARE-layer WebView
-            // composites blank on several OEM skins (the lightning never
-            // reaches the screen even though startLightningFx returns true).
-            setLayerType(View.LAYER_TYPE_NONE, null)
+            // SOFTWARE layer: a transparent overlay WebView must alpha-composite
+            // over the browser chrome. LAYER_TYPE_NONE/HARDWARE composite blank
+            // on several OEM skins — startLightningFx returns true but the
+            // strike never reaches the screen.
+            setLayerType(View.LAYER_TYPE_SOFTWARE, null)
             overScrollMode = View.OVER_SCROLL_NEVER
             isVerticalScrollBarEnabled = false
             isHorizontalScrollBarEnabled = false
@@ -126,26 +130,18 @@ object LightningFx {
             webViewClient = object : android.webkit.WebViewClient() {
                 override fun onPageFinished(view: android.webkit.WebView?, url: String?) {
                     super.onPageFinished(view, url)
+                    // Do NOT set animationStarted here — pollAndStart/tryStartFx
+                    // gate on it and would bail immediately. It flips only when
+                    // startLightningFx actually returns true.
                     if (animationStarted || completed == null) return
                     main.removeCallbacks(loadWatchdog)
-                    animationStarted = true
-                    // React mounts and subscribes in an effect; the bundle
-                    // starts the exact reference animation after two RAFs.
-                    postDelayed({
-                        if (completed == null) return@postDelayed
-                        try {
-                            evaluateJavascript("window.startLightningFx($iconId)") { result ->
-                                if (completed != null) {
-                                    if (result != "true") finish()
-                                    else {
-                                        val durations = longArrayOf(1700L, 2300L, 2000L, 2400L, 2100L)
-                                        // Keep the per-icon timing identical to the reference CSS.
-                                        main.postDelayed(finishAnimation, durations[iconId] + 60L)
-                                    }
-                                }
-                            }
-                        } catch (_: Throwable) { finish(); return@postDelayed }
-                    }, 160L)
+                    pageLoaded = true
+                    // React mounts and subscribes in an effect (sets
+                    // __boltFxReady). Poll until the bridge is live, then
+                    // start — a single fixed delay raced slow devices and
+                    // aborted when startLightningFx was not yet defined.
+                    startAttempts = 0
+                    pollAndStart()
                 }
 
                 override fun onReceivedError(
@@ -153,20 +149,88 @@ object LightningFx {
                         request: android.webkit.WebResourceRequest?,
                         error: android.webkit.WebResourceError?) {
                     super.onReceivedError(view, request, error)
-                    if (request == null || request.isForMainFrame) finish()
+                    // Subresource noise must not kill a strike; only a dead
+                    // main frame before the page loaded is fatal.
+                    if (animationStarted || pageLoaded) return
+                    if (request == null || request.isForMainFrame) {
+                        // Give the deferred bundle one beat before giving up.
+                        if (startAttempts == 0) {
+                            startAttempts = 1
+                            main.postDelayed({ if (!animationStarted && completed != null) pollAndStart() }, 200L)
+                        } else {
+                            finish()
+                        }
+                    }
                 }
+            }
+        }
+
+        /** Wait for window.startLightningFx + React's __boltFxReady, then fire. */
+        private fun pollAndStart() {
+            if (completed == null || animationStarted) return
+            if (startAttempts > 60) { finish(); return }
+            startAttempts++
+            try {
+                evaluateJavascript(
+                    "(typeof window.startLightningFx==='function'&&window.__boltFxReady===true)?'ready':'wait'"
+                ) { result ->
+                    if (completed == null || animationStarted) return@evaluateJavascript
+                    if (result == "\"ready\"") {
+                        tryStartFx()
+                    } else {
+                        main.postDelayed({ pollAndStart() }, 50L)
+                    }
+                }
+            } catch (_: Throwable) {
+                main.postDelayed({ pollAndStart() }, 50L)
+            }
+        }
+
+        private fun tryStartFx() {
+            if (completed == null || animationStarted) return
+            try {
+                evaluateJavascript("window.startLightningFx($iconId)") { result ->
+                    if (completed != null) {
+                        when (result) {
+                            // boolean true/false JSON-encode without extra quotes
+                            "true" -> {
+                                animationStarted = true
+                                main.postDelayed(finishAnimation, durations[iconId.coerceIn(0, 4)] + 60L)
+                            }
+                            "false" -> finish() // reduced-motion / explicit skip
+                            else -> {
+                                // Bridge flaked — retry a few times instead of
+                                // tearing down a strike the user should see.
+                                if (startAttempts < 80) {
+                                    main.postDelayed({ tryStartFx() }, 80L)
+                                } else finish()
+                            }
+                        }
+                    }
+                }
+            } catch (_: Throwable) {
+                if (startAttempts < 80) main.postDelayed({ tryStartFx() }, 80L)
+                else finish()
             }
         }
 
         fun start(onDone: () -> Unit) {
             completed = onDone
             main.postDelayed(loadWatchdog, 10_000L)
-            loadUrl("file:///android_asset/lightning-fx.html?icon=$iconId")
+            // Attach + layout first: loadUrl before the WebView has a surface
+            // can skip onPageFinished entirely on some WebView versions.
+            post {
+                if (completed == null) return@post
+                try {
+                    loadUrl("file:///android_asset/lightning-fx.html?icon=$iconId")
+                } catch (_: Throwable) { finish() }
+            }
         }
 
         private fun finish() {
             val callback = completed ?: return
             completed = null
+            pageLoaded = false
             main.removeCallbacks(finishAnimation)
             main.removeCallbacks(loadWatchdog)
             try { stopLoading() } catch (_: Throwable) { }
