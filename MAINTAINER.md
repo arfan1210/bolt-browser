@@ -4964,3 +4964,54 @@ play.google.com 'dark settle-force (paint light) isDarkNow=0' within
 got==decl unchanged. ROADMAP: beta58 = TC icon scroll/lay-out sync (+
 the chess.com tccap=338 over-cap churn); beta59 = inversion speed;
 beta60 = element-picker.
+
+
+## Arena Beta 27 — 2026-12-22 — AI Studio motion integration + launcher artwork scale
+
+THE FIELD: Beta 26 still appeared to show only a logo flash, and the themed
+URL-loading companion was absent. The live branch inspection found that the
+five AI Studio full-screen implementations were already present in
+`lightning-fx.bundle.js` + `lightning-fx.css` (Pika roll, Wizard cast,
+Frost storm/Himalayan peaks, Neon prism refraction, and the Bolt strike).
+The gap was not a missing React/SVG port: the icon-picker selection path did
+not dispatch the selected theme animation, and the Android progress rail had
+no icon-matched runner. Do not re-copy the existing 244 KB bundle.
+
+P1 — THEME SELECTION TRIGGER: after the Appearance sheet closes, selecting a
+different launcher face now calls `LightningFx.play(..., Mode.NEW_TAB)`. The
+selected `appIcon` pref is written before the call, so the existing overlay
+dispatches the correct full-screen component. The icon picker preview grows
+from 42dp to 48dp inside a slightly wider horizontal card.
+
+P2 — THEMED URL PROGRESS: five native VectorDrawable companions are adapted
+from AI Studio's BoltRunner/PikaRunner/WizardRunner/FrostRunner/NeonRunner
+artwork. `AppIconSwitch.progressRunnerResource` is the single icon-id mapping.
+The runner follows the progress head on both the ordinary top strip and the
+Volt capsule sparkline. It uses bounded per-step scale/rotation beats rather
+than an infinite animator, preserving the paused-screen motion law.
+
+P3 — LAUNCHER ARTWORK: all five adaptive foreground wrappers had 21dp
+insets around source PNGs that already occupied their square. This second
+shrink produced the small artwork and thick exposed margin. The wrappers now
+use 0dp insets; the original adaptive masks and legacy mipmap fallbacks remain
+unchanged. The visual gate pins this exact contract.
+
+INSTRUMENT: `scripts/test_arena_visuals.py` now checks the icon-selection
+trigger, five runner mappings/resources, both progress rails, all five
+zero-inset launcher wrappers, and the existing original animation classes.
+The Arena workflow retains the beta57 historical gate and Android unit-test
+/build leg. Beta 27's final commit has a one-shot guarded push trigger using
+`[arena-beta-27-release]`; ordinary pushes remain non-publishing and later
+releases return to manual dispatch.
+
+VERSION/RELEASE: Arena sequence advances from `arena-beta-26` to
+`arena-beta-27`. The app's underlying `1.4.37-beta57` / versionCode 204
+identity is unchanged; the Arena release counter is the branch's beta number.
+The CI-generated Arena key remains ephemeral, so the prior Arena beta must
+still be uninstalled before installing this APK. The stable app is unaffected.
+
+NEXT: verify the Actions run is green (visual gate, beta57 regression gate,
+`:app:testArenaDebugUnitTest`, and `:app:assembleArenaRelease`), inspect the
+Beta 27 APK on a device for all five selection animations and progress runners,
+and capture a launcher screenshot confirming the black margin is gone. Do
+not claim device-level acceptance from a static gate or CI build alone.
