@@ -58,11 +58,18 @@ import re
 
 for slug, filename in launchers.items():
     wrapper = read("app/src/main/res/drawable/ic_brand_" + slug + "_launcher.xml")
-    # v1.4.37-beta59 — LIGHT inset (10dp): full-bleed clipped top-edge brand
-    # details under launcher masks; >=18dp shrank logos onto a solid ring.
-    # Sweet spot: uniform 6–14dp so the icon still fills the cell.
-    need('android:drawable="@drawable/ic_brand_' + slug + '"' in wrapper,
-         slug + " launcher must draw the complete brand artwork")
+    # Strip comments so the word "layer-list" in a comment does not trip us.
+    wrapper_code = re.sub(r"<!--.*?-->", "", wrapper, flags=re.S)
+    # v1.4.37-beta60 — the foreground MUST be a single valid <inset> root.
+    # A <layer-list> with a bare <inset> child is schema-invalid and made
+    # the launcher icon inflater throw (blank icon + launcher crash).
+    need("<layer-list" not in wrapper_code,
+         slug + " launcher must not use layer-list (bare <inset> child is invalid and crashes launchers)")
+    need("<inset" in wrapper_code and 'android:drawable="@drawable/ic_brand_' + slug + '"' in wrapper_code,
+         slug + " launcher must be an inset of the complete brand artwork")
+    # root element must be <inset> (not nested inside another tag)
+    need(re.search(r"<inset\b", wrapper_code) is not None,
+         slug + " launcher root must be inset")
     insets = {}
     for edge in ("Left", "Top", "Right", "Bottom"):
         m = re.search(r'android:inset' + edge + r'="(\d+)dp"', wrapper)
@@ -72,13 +79,14 @@ for slug, filename in launchers.items():
          slug + " launcher must use a light uniform inset (6–14dp), got " + str(insets))
     need(len(set(insets.values())) == 1,
          slug + " launcher insets must be uniform on all edges, got " + str(insets))
-    need("@color/launcher_" in wrapper or "launcher_" in wrapper,
-         slug + " launcher wrapper must paint a solid themed background")
     xml = read("app/src/main/res/mipmap-anydpi-v26/" + filename)
     need("@drawable/ic_brand_" + slug + "_launcher" in xml,
          filename + " must use its brand foreground")
     need("transparent" not in xml,
          filename + " must use a themed background, not transparent")
+    # solid bg color must exist (adaptive-icon <background>, not the fg wrapper)
+    need(re.search(r'<background\s+android:drawable="@color/launcher_[a-z_]+"\s*/>', xml) is not None,
+         filename + " must declare a solid themed adaptive background")
 
 for runner in ("bolt", "pika", "wizard", "frost", "neon"):
     need((ROOT / ("app/src/main/res/drawable/ic_runner_" + runner + ".xml")).is_file(),

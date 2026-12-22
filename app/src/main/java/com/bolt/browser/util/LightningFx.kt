@@ -50,6 +50,9 @@ object LightningFx {
     fun play(activity: Activity, mode: Mode, incognito: Boolean = false, onEnd: Runnable? = null) {
         try {
             if (!enabled(activity)) {
+                try {
+                    com.bolt.browser.util.Diag.log(activity, "fx skip mode=$mode (disabled)")
+                } catch (_: Throwable) {}
                 onEnd?.run()
                 return
             }
@@ -61,13 +64,21 @@ object LightningFx {
                 if (playedStartup) { onEnd?.run(); return }
             }
             val iconId = try { Prefs.get(activity).appIcon().coerceIn(0, 4) } catch (_: Throwable) { 0 }
+            try {
+                com.bolt.browser.util.Diag.log(activity,
+                    "fx play mode=$mode icon=$iconId")
+            } catch (_: Throwable) {}
             val overlay = ReferenceLightningOverlay(activity, iconId)
             overlay.isClickable = false
             overlay.isFocusable = false
+            overlay.isFocusableInTouchMode = false
             overlay.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             overlay.isHorizontalScrollBarEnabled = false
             overlay.isVerticalScrollBarEnabled = false
             overlay.overScrollMode = View.OVER_SCROLL_NEVER
+            // NEVER consume touches: a stuck full-screen WebView would freeze
+            // recents/gestures (the beta60 field report). Pass-through only.
+            overlay.setOnTouchListener { _, _ -> false }
             decor.addView(overlay, ViewGroup.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.MATCH_PARENT))
@@ -118,6 +129,11 @@ object LightningFx {
             // on several OEM skins — startLightningFx returns true but the
             // strike never reaches the screen.
             setLayerType(View.LAYER_TYPE_SOFTWARE, null)
+            // Click-through: never eat MotionEvent or the system recents
+            // gesture can wedge while this view is attached.
+            isClickable = false
+            isFocusable = false
+            setOnTouchListener { _, _ -> false }
             overScrollMode = View.OVER_SCROLL_NEVER
             isVerticalScrollBarEnabled = false
             isHorizontalScrollBarEnabled = false
@@ -125,7 +141,10 @@ object LightningFx {
             settings.domStorageEnabled = false
             settings.allowFileAccess = true
             settings.allowContentAccess = false
-            settings.blockNetworkLoads = true
+            // Do NOT blockNetworkLoads: some WebView builds treat file://
+            // subresource loads (css/js) as "network" and the strike page
+            // never finishes — no animation, watchdog-only teardown.
+            settings.blockNetworkLoads = false
             settings.loadsImagesAutomatically = true
             webViewClient = object : android.webkit.WebViewClient() {
                 override fun onPageFinished(view: android.webkit.WebView?, url: String?) {
@@ -135,6 +154,9 @@ object LightningFx {
                     // startLightningFx actually returns true.
                     if (animationStarted || completed == null) return
                     main.removeCallbacks(loadWatchdog)
+                    // Hard ceiling: even if evaluateJavascript callbacks never
+                    // fire, this overlay MUST detach (never wedge recents).
+                    main.postDelayed(loadWatchdog, 8_000L)
                     pageLoaded = true
                     // React mounts and subscribes in an effect (sets
                     // __boltFxReady). Poll until the bridge is live, then
@@ -171,8 +193,11 @@ object LightningFx {
             if (startAttempts > 60) { finish(); return }
             startAttempts++
             try {
+                // Only the function must exist — __boltFxPending buffers the
+                // event across React's late mount (do NOT require __boltFxReady;
+                // that flag is set inside an effect and delayed/aborted strikes).
                 evaluateJavascript(
-                    "(typeof window.startLightningFx==='function'&&window.__boltFxReady===true)?'ready':'wait'"
+                    "(typeof window.startLightningFx==='function')?'ready':'wait'"
                 ) { result ->
                     if (completed == null || animationStarted) return@evaluateJavascript
                     if (result == "\"ready\"") {
@@ -195,6 +220,10 @@ object LightningFx {
                             // boolean true/false JSON-encode without extra quotes
                             "true" -> {
                                 animationStarted = true
+                                try {
+                                    com.bolt.browser.util.Diag.log(context,
+                                        "fx start ok icon=$iconId ms=" + durations[iconId.coerceIn(0, 4)])
+                                } catch (_: Throwable) {}
                                 main.postDelayed(finishAnimation, durations[iconId.coerceIn(0, 4)] + 60L)
                             }
                             "false" -> finish() // reduced-motion / explicit skip
@@ -227,6 +256,10 @@ object LightningFx {
             }
         }
 
+        override fun onTouchEvent(event: android.view.MotionEvent): Boolean = false
+
+        override fun onInterceptTouchEvent(ev: android.view.MotionEvent): Boolean = false
+
         private fun finish() {
             val callback = completed ?: return
             completed = null
@@ -234,6 +267,10 @@ object LightningFx {
             main.removeCallbacks(finishAnimation)
             main.removeCallbacks(loadWatchdog)
             try { stopLoading() } catch (_: Throwable) { }
+            try {
+                com.bolt.browser.util.Diag.log(context,
+                    "fx finish started=$animationStarted attempts=$startAttempts")
+            } catch (_: Throwable) {}
             callback()
         }
 
