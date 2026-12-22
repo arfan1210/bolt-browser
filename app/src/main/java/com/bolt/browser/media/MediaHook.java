@@ -4562,10 +4562,10 @@ public class MediaHook {
                 // the late-nodes observer (12 s, then rest) — added subtrees
                 // go through BOTH passes.
                 // v1.4.37-beta64 — THE STREAMING THROTTLE (the ChatGPT
-                // leg; the brain's brief: "for a FORCED-dark site whose
+                // leg; the brain's brief: 'for a FORCED-dark site whose
                 // DOM mutates faster than N mutations/sec, COALESCE the
                 // dark re-decide... to at most one pass per ~500 ms (a
-                // trailing-edge debounce), never per-mutation"): the old
+                // trailing-edge debounce), never per-mutation': the old
                 // shape walked EVERY added subtree through both() inside
                 // the observer callback itself — on a token-streaming SPA
                 // (chatgpt: many mutation bursts per second, each carrying
