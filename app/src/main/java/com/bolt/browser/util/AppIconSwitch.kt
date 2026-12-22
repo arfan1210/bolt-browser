@@ -121,6 +121,18 @@ object AppIconSwitch {
     @JvmStatic
     fun iconResource(idx: Int): Int = BRAND_DRAWABLES.getOrElse(idx) { BRAND_DRAWABLES[0] }
 
+    /** AI Studio's matching progress companions, keyed by the selected launcher icon. */
+    private val RUNNER_DRAWABLES = intArrayOf(
+            com.bolt.browser.R.drawable.ic_runner_bolt,
+            com.bolt.browser.R.drawable.ic_runner_pika,
+            com.bolt.browser.R.drawable.ic_runner_wizard,
+            com.bolt.browser.R.drawable.ic_runner_frost,
+            com.bolt.browser.R.drawable.ic_runner_neon)
+
+    @JvmStatic
+    fun progressRunnerResource(idx: Int): Int =
+            RUNNER_DRAWABLES.getOrElse(idx) { RUNNER_DRAWABLES[0] }
+
     @JvmStatic
     fun selectedIconResource(ctx: Context): Int = iconResource(Prefs.get(ctx).appIcon())
 
