@@ -6091,3 +6091,60 @@ late-flip juggle (force->strip->force in 20s) and the tcpix failure
 not painting at the sample point; tcb grew to 25 on google, tcev=1).
 ROADMAP: beta64 = instant dark + the juggle/tcpix fixes; beta65 = the
 element picker; the diagnostics round unchanged.
+
+## HANDS ROUND RECORD — v1.4.37-beta63 (THE PRESET ROUND, executed 2026-12-22)
+
+The brain's beta63 brief (above) executed as written, on wip/v1437,
+from ea8112a. ONE beta, vc210, PUBLISHED (SOURCE 492271336 + RELEASES
+492271459, prerelease=true both; /latest keeps 1.4.36; main unmoved —
+f60b4f0 at round start, the owner's own 087a647 landed mid-flight and
+rides untouched at the remote tip; the tag at the wip P2 head e2e5b0a
+pushed before the release creation; APK 2,667,892 B; cert
+bcd57eb4...8ae4 via the LEGACY password, the ninth straight round;
+vc210 read from inside the anonymously-downloaded APK, md5
+aacd4bc4...). THE LEGS: the 4-tier picker (Fast/Balanced/Strong/Ultra
+radio rows + the Custom row) replaced profileRow at the TOP of
+FilterListsActivity; ONE pref filterPreset (Prefs, self-migrating:
+profile ON->balanced, OFF->strong, files-on-disk->strong — the
+upgrading default-untouched majority keeps the full set, fresh->
+balanced) derives the effective built-in set (FilterEngine's preset
+table — presetListOn/presetSheetBudget/presetScriptlets/presetProc/
+presetHeavyWave; every engine gate reads filterListOn: the parse jobs,
+the crash floor, the state line, the fingerprint, the first-run fetch,
+the 24h auto-update; sPerfProfile retired), the cssFor budget
+(fast=0/balanced=32K/strong-custom=96K/ultra=uncapped, the walk
+byte-identical), the sj/proc LIST-half gates (the user's own rules
+always ride), and the wave law (warmAsync never stages under fast —
+no wave 2 exists to schedule; the load IS complete). The fingerprint
+AND the cssCacheKey carry the preset (a tier switch always re-derives
+and never serves a stale sheet). Custom snapshot: a manual toggle
+writes the derived set then moves to Custom — the visible change is
+exactly the one list touched. INSTRUMENTS: preset= tags on the
+ready/weight/state/summary lines; the composition line (css=/proc=/
+sj=) is the per-preset gates' proof; the picker's live weight rides
+presetWeightText. INFRA: rung #155 (test_v1484) + preset_probe_beta63
+(RED on the pristine beta62 worktree: the monolithic all-on default /
+no sj-proc gates / no preset tag; GREEN: fast 0.81MB vs balanced
+5.33MB vs strong 10.48MB measured over the real fixtures) +
+repin_gates_1484 (158 files 209/beta62 -> 210/beta63, the About slide,
+the dated re-points: v1451's budget + parse-order pins, v1483's
+budget/hzpro/switch/state-word pins, weight_probe_beta62's four
+profile legs, v1442's crash floor, v1390's 210s band — idempotent).
+VERIFIED: the FULL 155-rung ladder ALL GREEN + the Robolectric suite
+97/0/3. THE DISAGREEMENTS (with evidence, all in HANDBACK §6): the
+spare-pool lever DECLINED (WebPool's own law: ONE never-loaded spare,
+~2-4MB, no renderer — the brief's 30-50MB/x premise misread the pool;
+the trim buys <5MB and costs the stutter damper); the hosts-block fast
+path DECLINED (request-path surgery, the brief's own named-secondary);
+the inherited sitewipe/reloadgate wound HEALED by relocating the stale
+f60b4f0 clone at the standing path (the beta62 session's own
+.gate-results.txt shows those rungs failing — "all 154 green" was
+overstated); TestFilterSeed pins the suite's era (preset=custom) so
+the runtime gates measure the all-on set they always measured (the
+migration had decided the parse BY TEST ORDER — ProbeHostsGateTest
+read balanced=80% against its 88% bar); the maven android-all jar
+recycled out of ~/.m2 — restored from the GCS mirror, sha512-verified
+(repo1 rate-limits per-IP). NEXT: beta64 owns the dark bake-off (E2
+gated native darkening + the google late-flip juggle + the tcpix
+TC-clone corpse) — the presets do not fix the flash; the owner's
+per-tier stopwatch (Fast first) is the acceptance.
