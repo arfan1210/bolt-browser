@@ -102,14 +102,13 @@ need("wRules0 = bb != null ? bb.block.count + bb.allow.count : 0L" in FE
      "the weight record rides parse()'s bucket delta (the honest per-list landed rules)")
 need("listWeightText" in FLA and "wt.isEmpty() ? \"\" : \" · \" + wt" in FLA,
      "the Filter Lists rows carry the measured weight")
-need("sPerfProfile ? 32_000 : 96_000" in FE,
+need("presetSheetBudget(sPreset)" in FE,
      "the profile's budget leg (96KB default; 32KB only when the owner's switch is ON)")
-need('p.listEnabled("hzpro") && !sPerfProfile' in FE,
+need('if (p.filterListOn("hzpro"))' in FE,
      "the profile's hzpro skip is keyed to the pref (never a silent cut)")
-need('b("filterPerfProfile", false)' in FLA and "profileRow()" in FLA
-     and "Performance profile" in FLA,
-     "the profile switch: default OFF, the trade named at the switch")
-need("profile=1" in FE and FE.count("profile=1") >= 2,
+need('presetRow(preset, "fast", "Fast"' in FLA and '"balanced", "Balanced"' in FLA,
+     "the preset picker replaces the profile switch (the owner's 4 tiers — the switch retired into the preset)")
+need("preset=" in FE and FE.count("preset=") >= 3,
      "the profile state word rides the weight + state lines")
 need("weightBytes()" in FE and "fMB" in BA and "cKB" in BA and '"awake"' in BA,
      "the session summary's weight-budget keys (fMB/cKB/awake)")
@@ -146,8 +145,8 @@ need("darkPinnedForce" in BA,
      "the beta60 force-pin family untouched (the dark engine is not this round)")
 
 print("F. THE VERSION PINS + THE PROBE")
-need("versionCode 209" in GRADLE and 'versionName "1.4.37-beta62"' in GRADLE,
-     "the version pins (209 / 1.4.37-beta62)")
+need("versionCode 210" in GRADLE and 'versionName "1.4.37-beta63"' in GRADLE,
+     "the version pins (210 / 1.4.37-beta63-beta63)")
 need('python3 scripts/test_v1483.py || { echo "ERROR: beta62 gate failed"; exit 1; }' in REL
      and REL.find("python3 scripts/test_v1483.py") > REL.find("python3 scripts/test_v1482.py"),
      "release.sh runs this gate AFTER the beta61 gate II (rung #154 — "

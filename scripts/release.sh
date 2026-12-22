@@ -1887,6 +1887,27 @@ python3 scripts/test_v1480.py || { echo "ERROR: beta60 gate failed"; exit 1; }
 python3 scripts/test_v1481.py || { echo "ERROR: beta61 gate failed"; exit 1; }
 python3 scripts/test_v1482.py || { echo "ERROR: beta61 gate II failed"; exit 1; }
 python3 scripts/test_v1483.py || { echo "ERROR: beta62 gate failed"; exit 1; }
+
+# ---- 1y2. v1.4.37-beta63 — THE PRESET ROUND (rung #155) ----
+# the owner's directive ("make 4 filter presets in the surface setting
+# shield. Make it Fast, Balanced, Strong, Ultra"): ONE pref filterPreset
+# derives the effective built-in set + the cosmetic budget + the
+# scriptlet/procedural gates + the wave composition (the beta62
+# performance profile retires INTO the preset: ON -> balanced, OFF ->
+# strong, files-on-disk -> strong, fresh -> balanced — protection
+# preserved for every existing state, the default's move to Balanced is
+# the deliberate, NAMED change); the picker (Fast/Balanced/Strong/Ultra
+# radio rows + the live weight from the weight table) replaces beta62's
+# profileRow at the TOP of Filter Lists, <=2 taps from the Shield; a
+# manual list toggle snapshots + moves to Custom (shown); Fast runs NO
+# heavy wave (the load IS complete); the fingerprint + the cssCacheKey
+# carry the preset (no stale build, no stale sheet on a tier switch);
+# the preset tag rides the ready/weight/state/summary lines. RED->
+# GREEN: scripts/preset_probe_beta63.py — RED on the pristine beta62
+# worktree (one monolithic all-on set for every user; no sj/proc gates;
+# no preset tag anywhere) / GREEN here (fast 0.81MB / balanced 5.33MB /
+# strong 10.48MB — materially different engines).
+python3 scripts/test_v1484.py || { echo "ERROR: beta63 gate failed"; exit 1; }
 mark gates
 fi
 

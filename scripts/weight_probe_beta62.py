@@ -230,7 +230,7 @@ if is62:
     need('GROUP_CHUNK = 32' in FE and 'selectorSane' in FE and 'emitGroup' in FE
          and 'RULE_BODY' in FE,
          '3 GREEN: the grouping rides the live emitter (the chunk cap + the sanity walk + the shared body)')
-    need('sPerfProfile ? 32_000 : 96_000' in FE,
+    need('presetSheetBudget(sPreset)' in FE,
          '3 GREEN: the profile\'s budget leg (32KB when the owner\'s switch is ON)')
     need(gen == sum(len(s) + 48 for s in admitted),
          '3 GREEN: the budget walk\'s +48 accounting unchanged (the admitted set is the beta31 law\'s own)')
@@ -252,11 +252,11 @@ if is62:
          '4 GREEN: the composition line (cosmetic docstart bytes css= proc= sj= riders=)')
     need('fMB' in BA and 'cKB' in BA and '"awake"' in BA,
          '4 GREEN: the session summary\'s weight-budget keys (fMB/cKB/awake)')
-    need('b("filterPerfProfile", false)' in FLA and 'filterPerfProfile' in FE,
+    need('filterPreset' in FLA and 'filterListOn' in FE,
          '4 GREEN: the performance profile — the owner\'s switch, default OFF')
-    need('p.listEnabled("hzpro") && !sPerfProfile' in FE,
+    need('if (p.filterListOn("hzpro"))' in FE,
          '4 GREEN: the profile\'s hzpro skip is keyed to the pref (never a silent cut)')
-    need('profileRow()' in FLA and 'Performance profile' in FLA,
+    need('presetRow(preset, "fast", "Fast"' in FLA and '"balanced", "Balanced"' in FLA,
          '4 GREEN: the profile row names its own trade at the switch')
     need('listWeightText' in FE and 'filters weight' in FE and 'LIST_WEIGHTS' in FE,
          '4 GREEN: the per-list weight table + its line (the owner\'s decision data)')

@@ -26,7 +26,7 @@ Sections:
   G  P9 the spawned-child Back law (the persistence + the decision
      table)
   H  P10 the consumed-once intent law (the gate + the erasure)
-  I  the version pins (209 / 1.4.37-beta62-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25) + the dated re-points
+  I  the version pins (210 / 1.4.37-beta63-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25) + the dated re-points
 """
 import os
 import re
@@ -278,9 +278,9 @@ def main():
          "intent first (the docs' own requirement)")
 
     print("I — THE VERSION PINS + THE DATED RE-POINTS")
-    need('versionCode 209' in gradle, "versionCode stays 151 (the "
+    need('versionCode 210' in gradle, "versionCode stays 151 (the "
          "maintainer's instruction: a pre-release asset)")
-    need('versionName "1.4.37-beta62"' in gradle, 'versionName '
+    need('versionName "1.4.37-beta63"' in gradle, 'versionName '
          '"1.4.37-beta6" (the beta2 pre-release shape; repin_gates_'
          '1437b.py --restore puts 1.4.37 back at the real release)')
     need("test_v1437b" in rd("scripts/release.sh"), "the rung is wired "

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1451.py — the v1.4.37-beta31 gate (THE EVIDENCE ROUND; versionCode
-178 / versionName "1.4.37-beta62"). The field's round — the mht/pdf
+178 / versionName "1.4.37-beta63"). The field's round — the mht/pdf
 handoff read as the round's own EVIDENCE (the OFF-state PDFs show the
 page inverted under a light header while the saved MHT DOM is clean):
 
@@ -166,11 +166,11 @@ need("antiadblockfilters.txt" in FE,
      "the AAK list's own home is pinned")
 need('builtinList(c, p, "antiafk"), "Anti-adblock killer"' in FE,  # v1.4.37-beta33 re-point (2026-12-14): the parallel list ladder carries the list as a job ({text, source}) — the antiafk text still parses with the strong set
      "the AAK list parses with the strong set")
-need('if (p.listEnabled("antiafk"))' in FE.split("THE PARSE-ORDER LAW")[1][:2600],  # v1.4.37-beta33 re-point (2026-12-14): the parallel-ladder note rides between the law and the call — antiafk still collects as the FIRST job
+need('if (p.filterListOn("antiafk"))' in FE.split("THE PARSE-ORDER LAW")[1][:2600],  # v1.4.37-beta33 re-point (2026-12-14): the parallel-ladder note rides between the law and the call — antiafk still collects as the FIRST job
      "antiafk parses FIRST (the stealth leg survives the budget)")
 need("THE GENERIC-SHEET BUDGET" in FE,
      "the generic sheet is budgeted (the speed law)")
-need("sPerfProfile ? 32_000 : 96_000" in FE, # v1.4.37-beta62 re-point (2026-12-22): the budget walk is byte-identical — the walk target moved into the profile's ternary (96_000 default, 32_000 only under the owner's switch)
+need("presetSheetBudget(sPreset)" in FE, # v1.4.37-beta62 re-point (2026-12-22): the budget walk is byte-identical — the walk target moved into the profile's ternary (96_000 default, 32_000 only under the owner's switch)
      "the budget byte bar rides (96 KB of generics)")
 need("LinkedHashSet" in FE,
      "the generic set keeps parse order (the head rides first)")
@@ -231,8 +231,8 @@ need("filters state" in FE,
 
 print("I. THE VERSION PINS")
 print("-" * 72)
-need("versionCode 209" in GRADLE, "versionCode 209 pinned")
-need('versionName "1.4.37-beta62"' in GRADLE, "versionName beta31 pinned")
+need("versionCode 210" in GRADLE, "versionCode 210 pinned")
+need('versionName "1.4.37-beta63"' in GRADLE, "versionName beta31 pinned")
 need("1.4.37-beta31 re-point" in STR and "<item>1.4.37-beta31|" in STR,
      "the About changelog carries the beta31 entry at [0]")
 need("## [1.4.37-beta31]" in read("CHANGELOG.md"),

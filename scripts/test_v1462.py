@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1462.py — the v1.4.37-beta42 gate (THE DARK-CANVAS ROUND;
-versionCode 209 / versionName "1.4.37-beta62").
+versionCode 210 / versionName "1.4.37-beta63").
 ONE BUG ONLY (the brain's brief): the dark CANVAS / snap-letterbox on
 light pages under a dark UI. The beta41 renderer fix LANDED (the field
 log proves it: TDS reads theme commit dark=0 renderer=0 stub=0 and
@@ -157,8 +157,8 @@ need('"Save diagnostics (.txt)"' in BA
      "the one-tap Save-diagnostics door survives the round")
 
 print("G. THE VERSION PINS")
-need("versionCode 209" in GRADLE, "versionCode 209")
-need('versionName "1.4.37-beta62"' in GRADLE, 'versionName "1.4.37-beta62"')
+need("versionCode 210" in GRADLE, "versionCode 210")
+need('versionName "1.4.37-beta63"' in GRADLE, 'versionName "1.4.37-beta63"')
 
 print()
 if FAILS:

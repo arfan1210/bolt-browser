@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1472.py — the v1.4.37-beta52 gate (THE INLINE-SVG CHILD-FILL
-ROUND; versionCode 209 / versionName "1.4.37-beta62"). ONE COHERENT BUG
+ROUND; versionCode 210 / versionName "1.4.37-beta63"). ONE COHERENT BUG
 (the brain's beta52 brief; the owner's 12-19 log on beta51: the favicon
 STILL intermittently purple — the pixMono SVG-skip landed (mp=0) but
 was NOT the whole root): monoOf's SVG branch, root fill=none +
@@ -197,9 +197,9 @@ need("html{filter:invert(1) hue-rotate(180deg) contrast(0.8)!important;}"
      "F ITSELF unchanged (the root sheet the paint law rides)")
 need(MH.count("try{delete window.__boltDkPre;}catch(e){}") >= 2,
      "the clear AND the strip reset the seed marker (beta47)")
-need("versionCode 209" in GRADLE
-     and 'versionName "1.4.37-beta62"' in GRADLE,
-     "the version pins (209 / 1.4.37-beta62-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53)")
+need("versionCode 210" in GRADLE
+     and 'versionName "1.4.37-beta63"' in GRADLE,
+     "the version pins (210 / 1.4.37-beta63-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53)")
 need("1.4.37-beta52|" in STRINGS
      and STRINGS.find("1.4.37-beta52|") < STRINGS.find("1.4.37-beta51|"),
      "the About changelog carries the beta52 entry at [0]")
