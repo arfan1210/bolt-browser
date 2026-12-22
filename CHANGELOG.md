@@ -1,5 +1,22 @@
 # Changelog
 
+## Arena visual fidelity follow-up — 2026-12-22
+
+- The five adaptive launcher icons now use Android-safe foreground insets
+  so their artwork is not oversized or clipped by launcher masks.
+- Appearance → App icon now displays Bolt, Pika, Wizard, Frost and Neon
+  together in a horizontal gallery, with the active icon highlighted.
+- The overflow menu's eight Quick actions now use an evenly distributed
+  two-row/four-column layout; additional items flow into horizontally
+  scrollable columns.
+- The locally bundled AI Studio animation bundle retains all five
+  icon-specific effects. The Android event hand-off now buffers the first
+  trigger across WebView/React startup, and typed searches trigger the
+  themed effect as in the reference UI.
+- Arena CI gains a visual-fidelity regression gate. Build, unit-test and
+  device-level verification remain required before publishing a beta.
+
+
 ## [1.4.37-beta57] — 2026-12-20 (THE PRE-THEME-RACE ROUND: settle
 before deciding — the commit door never force-or-strips on the instant
 paint)

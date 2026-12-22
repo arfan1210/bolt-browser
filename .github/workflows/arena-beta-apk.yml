@@ -48,6 +48,10 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Run Arena AI Studio visual regression gate
+        shell: bash
+        run: python3 scripts/test_arena_visuals.py
+
       - name: Run the pinned beta57 regression gate
         shell: bash
         run: |
