@@ -56,17 +56,24 @@ object LightningFx {
                 onEnd?.run()
                 return
             }
+            // Prefer the activity's content FrameLayout (fl_root): it is
+            // already measured/laid out above the browser chrome. DecorView
+            // children can end up 0-sized or behind system insets on some
+            // OEMs — the strike "starts" in JS but paints nothing.
             val decor = activity.window?.decorView as? ViewGroup ?: run {
                 onEnd?.run()
                 return
             }
+            val parent: ViewGroup = try {
+                activity.findViewById<ViewGroup>(com.bolt.browser.R.id.fl_root) ?: decor
+            } catch (_: Throwable) { decor }
             if (mode == Mode.STARTUP) {
                 if (playedStartup) { onEnd?.run(); return }
             }
             val iconId = try { Prefs.get(activity).appIcon().coerceIn(0, 4) } catch (_: Throwable) { 0 }
             try {
                 com.bolt.browser.util.Diag.log(activity,
-                    "fx play mode=$mode icon=$iconId")
+                    "fx play mode=$mode icon=$iconId parent=${if (parent === decor) "decor" else "fl_root"}")
             } catch (_: Throwable) {}
             val overlay = ReferenceLightningOverlay(activity, iconId)
             overlay.isClickable = false
@@ -79,23 +86,20 @@ object LightningFx {
             // NEVER consume touches: a stuck full-screen WebView would freeze
             // recents/gestures (the beta60 field report). Pass-through only.
             overlay.setOnTouchListener { _, _ -> false }
-            decor.addView(overlay, ViewGroup.LayoutParams(
+            parent.addView(overlay, ViewGroup.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.MATCH_PARENT))
-            // Sit above the browser chrome so the transparent WebView's
-            // lightning is visible over content (hardware-layer transparent
-            // WebViews composite blank on some devices).
-            try { decor.bringChildToFront(overlay) } catch (_: Throwable) {}
+            try { parent.bringChildToFront(overlay) } catch (_: Throwable) {}
             try { overlay.bringToFront() } catch (_: Throwable) {}
             Sfx.play(activity, mode)
             try {
                 overlay.start {
-                    try { decor.removeView(overlay) } catch (_: Throwable) {}
+                    try { parent.removeView(overlay) } catch (_: Throwable) {}
                     if (mode == Mode.STARTUP) playedStartup = true
                     onEnd?.run()
                 }
             } catch (t: Throwable) {
-                try { decor.removeView(overlay) } catch (_: Throwable) { }
+                try { parent.removeView(overlay) } catch (_: Throwable) { }
                 try { overlay.destroy() } catch (_: Throwable) { }
                 throw t
             }
@@ -124,11 +128,9 @@ object LightningFx {
 
         init {
             setBackgroundColor(android.graphics.Color.TRANSPARENT)
-            // SOFTWARE layer: a transparent overlay WebView must alpha-composite
-            // over the browser chrome. LAYER_TYPE_NONE/HARDWARE composite blank
-            // on several OEM skins — startLightningFx returns true but the
-            // strike never reaches the screen.
-            setLayerType(View.LAYER_TYPE_SOFTWARE, null)
+            // Leave the layer type at default (NONE): WebView owns its surface.
+            // Forced SOFTWARE/HARDWARE layers composite blank on several OEM
+            // skins — JS runs but nothing reaches the screen.
             // Click-through: never eat MotionEvent or the system recents
             // gesture can wedge while this view is attached.
             isClickable = false
@@ -224,6 +226,20 @@ object LightningFx {
                                     com.bolt.browser.util.Diag.log(context,
                                         "fx start ok icon=$iconId ms=" + durations[iconId.coerceIn(0, 4)])
                                 } catch (_: Throwable) {}
+                                // Event → setState → paint takes 2 RAFs + React
+                                // render; probe after a beat, not synchronously.
+                                main.postDelayed({
+                                    try {
+                                        evaluateJavascript(
+                                            "(function(){var e=document.querySelector('[class*=bolt-]');if(!e)return'none';var r=e.getBoundingClientRect();return (e.className||'')+' '+Math.round(r.width)+'x'+Math.round(r.height)+'@'+Math.round(r.left)+','+Math.round(r.top);})()"
+                                        ) { probe ->
+                                            try {
+                                                com.bolt.browser.util.Diag.log(context,
+                                                    "fx paint " + (probe ?: "null"))
+                                            } catch (_: Throwable) {}
+                                        }
+                                    } catch (_: Throwable) {}
+                                }, 180L)
                                 main.postDelayed(finishAnimation, durations[iconId.coerceIn(0, 4)] + 60L)
                             }
                             "false" -> finish() // reduced-motion / explicit skip
@@ -243,17 +259,30 @@ object LightningFx {
             }
         }
 
+        private var loadIssued = false
+
         fun start(onDone: () -> Unit) {
             completed = onDone
             main.postDelayed(loadWatchdog, 10_000L)
-            // Attach + layout first: loadUrl before the WebView has a surface
-            // can skip onPageFinished entirely on some WebView versions.
-            post {
-                if (completed == null) return@post
-                try {
-                    loadUrl("file:///android_asset/lightning-fx.html?icon=$iconId")
-                } catch (_: Throwable) { finish() }
+            // Load only after a non-zero layout: a 0×0 WebView still runs JS
+            // (fx start ok) but paints nothing visible.
+            main.post { issueLoad(0) }
+            // Fallback if layout never reports non-zero (still try once at 400ms)
+            main.postDelayed({ issueLoad(1) }, 400L)
+        }
+
+        private fun issueLoad(fallback: Int) {
+            if (completed == null || loadIssued) return
+            if (fallback == 0 && (width <= 0 || height <= 0)) {
+                main.postDelayed({ issueLoad(0) }, 32L)
+                return
             }
+            loadIssued = true
+            try {
+                com.bolt.browser.util.Diag.log(context,
+                    "fx load ${width}x${height} fb=$fallback")
+                loadUrl("file:///android_asset/lightning-fx.html?icon=$iconId")
+            } catch (_: Throwable) { finish() }
         }
 
         override fun onTouchEvent(event: android.view.MotionEvent): Boolean = false
