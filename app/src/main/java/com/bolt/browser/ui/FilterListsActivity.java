@@ -41,20 +41,47 @@ public class FilterListsActivity extends BaseListActivity {
         emptyTitleRes = R.string.empty_filters_title;
         emptySubRes = R.string.empty_filters_sub;
         List<Row> rows = new ArrayList<>();
-        // v1.4.37-beta62 — THE PERFORMANCE PROFILE (the weight round's
-        // owner-owned switch, the brain's own law: the privacy-vs-speed
-        // tradeoff is the OWNER's explicit call, NEVER a silent default
-        // cut). DEFAULT OFF — every row below stays exactly as shipped for
-        // a user who never touches it. ON: skips the HaGeZi giant (5.3 MB
-        // of the ~11 MB resident engine — the single biggest parse + memory
-        // lever) and trims the generic cosmetic sheet budget 96 KB -> 32 KB
-        // (the antiafk stealth leg still first — the parse-order law). The
-        // rows stay individually switchable either way; the profile state
-        // rides the filters-state/weight lines (profile=1) so the next
-        // field log names the trade it ran under. The switch routes through
-        // the SAME debounced coalesce gate as every list toggle (ONE
-        // re-parse after the trip).
-        rows.add(profileRow());
+        // v1.4.37-beta63 — THE PRESET PICKER (the owner's directive: "make
+        // 4 filter presets in the surface setting shield. Make it Fast,
+        // Balanced, Strong, Ultra" — the owner's own names). Four
+        // single-choice rows at the TOP of the screen (Shield -> Filter
+        // lists, <=2 taps — the most-hunted-settings law), REPLACING
+        // beta62's two-state profileRow: the perf-profile switch retires
+        // INTO the preset (ON -> balanced, OFF -> strong — the migration
+        // preserves protection exactly for both states; fresh ->
+        // balanced, the deliberate, named default). Each row names its
+        // tier's TRADE and its LIVE rules/MB from the weight table (the
+        // cut is named AT the switch, never silent). The single pref
+        // filterPreset derives the effective list set below, the
+        // cosmetic budget, the scriptlet/procedural gates and the wave
+        // law (Fast has NO heavy wave — the load IS complete). A manual
+        // list toggle moves the state to "Custom" (the row below shows
+        // it); re-selecting a preset re-derives.
+        String preset = prefs.filterPreset();
+        rows.add(presetRow(preset, "fast", "Fast",
+                "Via-class speed: the 4 light lists (~0.8MB), site-only cosmetic, "
+                        + "no scriptlets, no heavy wave"));
+        rows.add(presetRow(preset, "balanced", "Balanced",
+                "The default: Fast + EasyList + EasyPrivacy + cookie list (~5.5MB), "
+                        + "32KB sheet, scriptlets on"));
+        rows.add(presetRow(preset, "strong", "Strong",
+                "Balanced + HaGeZi PRO (~10.5MB) — today's full set: full sheet, "
+                        + "scriptlets + text-matchers"));
+        rows.add(presetRow(preset, "ultra", "Ultra",
+                "Strong + everything uncapped — no budgets (the everything tier)"));
+        if ("custom".equals(preset)) {
+            Row c = new Row();
+            c.icon = R.drawable.ic_edit;
+            c.title = "Custom";
+            String wt = FilterEngine.presetWeightText("custom");
+            c.sub = "Your own list picks — the preset re-derives when you "
+                    + "re-select above" + (wt.isEmpty() ? "" : " · " + wt);
+            c.radioRow = true;
+            c.checked = true;
+            c.click = v -> Fx.toast(this,
+                    "Custom: your own list set — pick a preset above to re-derive");
+            rows.add(c);
+        }
         rows.add(builtIn("easylist", "EasyList", "Ads — easylist.to"));
         rows.add(builtIn("easyprivacy", "EasyPrivacy", "Trackers — easylist.to"));
         // v1.4.37-beta24 (P1) — THE STRONG-DEFAULTS LAW: all seven ride
@@ -117,23 +144,38 @@ public class FilterListsActivity extends BaseListActivity {
         setRows(rows);
     }
 
-    /** v1.4.37-beta62 — THE PERFORMANCE PROFILE ROW (the owner's switch —
-     *  see build(); the sub line states its own trade so the cut is named
-     *  AT the switch, never silent). */
-    private Row profileRow() {
+    /** v1.4.37-beta63 — THE PRESET ROW (the picker's single-choice row:
+     *  the radio check marks the active tier; the click writes the one
+     *  pref, re-fires the first-run fetch for lists the tier needs but
+     *  does not have on disk — the on-demand download law: a preset
+     *  never claims a list that is not there — and routes through the
+     *  SAME debounced coalesce as every list toggle (ONE re-parse after
+     *  the trip; beta37 P8). The live weight rides the ACTIVE tier's
+     *  row only — the weight table speaks for the tier that ran under
+     *  it (every row's trade line already names its expected MB). */
+    private Row presetRow(String preset, String id, String name, String trade) {
         Row r = new Row();
-        r.icon = R.drawable.ic_reload;
-        r.title = "Performance profile";
-        r.sub = "Skips HaGeZi PRO (5.3MB) + trims the generic cosmetic sheet (96→32KB) — Via-class speed. Lists stay individually switchable; turn off anytime.";
-        r.switchRow = true;
-        r.checked = prefs.b("filterPerfProfile", false);
-        r.switchChange = (b, on) -> {
-            prefs.set("filterPerfProfile", on);
-            Fx.toast(this, on ? "Performance profile ON — skips HaGeZi PRO + trims the cosmetic sheet"
-                    : "Performance profile OFF — full protection set");
+        r.icon = R.drawable.ic_filter;
+        r.section = "fast".equals(id) ? "Filter preset" : null;
+        r.title = name;
+        String wt = id.equals(preset) ? FilterEngine.presetWeightText(id) : "";
+        r.sub = trade + (wt.isEmpty() ? "" : " · " + wt)
+                + ("balanced".equals(id) ? " — the out-of-the-box default" : "");
+        r.radioRow = true;
+        r.checked = id.equals(preset);
+        r.hint = "One pref derives the list set, the cosmetic budget, the "
+                + "scriptlet/text-matcher gates and the wave law. Manual "
+                + "list toggles below move to Custom; re-selecting re-derives.";
+        r.click = v -> {
+            if (id.equals(preset)) return;   // already the running tier
+            prefs.setFilterPreset(id);
+            Fx.toast(this, name + " — " + trade);
+            // the on-demand law: fetch lists the new tier needs but does
+            // not have on disk (idempotent — nothing missing, no fetch).
+            try { FilterEngine.fetchMissingAsync(this); } catch (Throwable ignored) {}
             // the same debounced coalesce as every list toggle (beta37 P8):
-            // the fresh engine state parses ONCE after the trip settles.
-            FilterEngine.requestReload(this, "profile");
+            // ONE re-parse after the trip settles.
+            FilterEngine.requestReload(this, "preset");
             refresh();
         };
         return r;
@@ -163,8 +205,12 @@ public class FilterListsActivity extends BaseListActivity {
         boolean isDl = !"peterlowe".equals(key);
         final boolean onDemand = isDl;
         final File df = FilterEngine.builtinUpdateFile(prefs, key);
+        // v1.4.37-beta63 — THE EFFECTIVE READ: under a named preset the
+        // row shows the DERIVED state (the preset owns the set); the raw
+        // list_ prefs speak only under "custom".
+        boolean on = prefs.filterListOn(key);
         String state;
-        if (prefs.listEnabled(key)) {
+        if (on) {
             state = (onDemand && !df.exists()) ? "downloading…" : "enabled";
         } else {
             state = (onDemand && !df.exists())
@@ -179,12 +225,20 @@ public class FilterListsActivity extends BaseListActivity {
         String wt = FilterEngine.listWeightText(key);
         r.sub = sub + " — " + state + (wt.isEmpty() ? "" : " · " + wt) + upd;
         r.switchRow = true;
-        r.checked = prefs.listEnabled(key);
-        r.switchChange = (b, on) -> {
-            prefs.setListEnabled(key, on);
+        r.checked = on;
+        r.switchChange = (b, on2) -> {
+            // v1.4.37-beta63 — THE CUSTOM SNAPSHOT: a manual toggle under
+            // a named preset first writes all eight list prefs to the
+            // current DERIVED values (the visible change stays exactly the
+            // one list the user touched), then applies this toggle and
+            // moves the state to "custom" (shown — the preset re-derives
+            // on re-select).
+            prefs.snapshotFilterLists();
+            prefs.setListEnabled(key, on2);
+            prefs.setFilterPreset("custom");
             // the on-demand built-ins fetch on enable when missing (the
             // switch can never claim an enabled list that is not on disk)
-            if (on && onDemand && !df.exists()) {
+            if (on2 && onDemand && !df.exists()) {
                 Fx.toast(this, "Downloading " + name + "…");
                 new Thread(() -> {
                     String why = "";
@@ -398,6 +452,11 @@ public class FilterListsActivity extends BaseListActivity {
                 }
                 for (String key : keys) {
                     try {
+                        // v1.4.37-beta63 — the preset's wire cost: an OFF
+                        // tier list stays as-is on disk (no re-download of
+                        // 5.3MB the engine is not parsing — the refresh
+                        // rides the 24h auto-update once the list turns on).
+                        if (!prefs.filterListOn(key)) continue;
                         File f = FilterEngine.builtinUpdateFile(prefs, key);
                         String txt = downloadText(FilterEngine.builtinUpdateUrl(key));
                         String[] cat = FilterEngine.catalogEntry(key);

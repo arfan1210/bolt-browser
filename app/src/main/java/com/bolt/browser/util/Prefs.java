@@ -659,6 +659,97 @@ public class Prefs {
      *  lists keep their default-on; the new two are opt-in downloads
      *  — the Brave model: a catalog, not a payload). */
     public boolean listEnabled(String key, boolean def) { return b("list_" + key, def); }
+
+    // ===============================================================
+    // v1.4.37-beta63 — THE PRESET ROUND (the owner's directive: "make 4
+    // filter presets in the surface setting shield. Make it Fast,
+    // Balanced, Strong, Ultra"). ONE pref (filterPreset) derives the
+    // effective built-in list set, the cosmetic budget, the scriptlet/
+    // procedural gates and the wave composition; the trade is NAMED at
+    // the picker, never silent. The beta62 performance profile retires
+    // INTO the preset (the migration below preserves protection exactly
+    // for every existing state).
+    // ===============================================================
+
+    /** v1.4.37-beta63 — THE PRESET READ (self-migrating, one-time): the
+     *  pref's value when set; otherwise the one-time migration derives
+     *  and WRITES it so the derivation never runs twice:
+     *  filterPerfProfile explicitly ON -> balanced (the profile era's
+     *  hzpro-skip + 32KB sheet IS the balanced tier), explicitly OFF ->
+     *  strong (beta62's full default set — protection preserved);
+     *  UNSET + filter files already on disk (an upgrading beta62-era
+     *  user whose effective state was the full default set) -> strong;
+     *  unset + a clean filters dir (a fresh install) -> balanced (the
+     *  new default — the deliberate, named change that drops the 5.3 MB
+     *  hzpro giant out of the box; the owner flips tiers in the picker).
+     *  Never throws; "balanced" on any failure. */
+    public String filterPreset() {
+        try {
+            String v = s("filterPreset", "");
+            if (!v.isEmpty()) return v;
+            if (has("filterPerfProfile")) {
+                v = b("filterPerfProfile", false) ? "balanced" : "strong";
+            } else if (anyFilterFiles()) {
+                v = "strong";
+            } else {
+                v = "balanced";
+            }
+            set("filterPreset", v);
+            return v;
+        } catch (Throwable t) {
+            return "balanced";
+        }
+    }
+
+    /** the preset write (the picker's single write; "custom" only via
+     *  the manual-toggle snapshot below). */
+    public void setFilterPreset(String v) { set("filterPreset", v); }
+
+    /** v1.4.37-beta63 — THE EFFECTIVE built-in list read: the preset
+     *  derives the set for fast/balanced/strong/ultra (the raw list_
+     *  prefs are ignored — a preset IS the derivation); "custom" reads
+     *  the user's own toggles. Catalog + custom-list keys are NOT
+     *  preset-derived (they ride beside in every tier — the user's
+     *  explicit opt-ins are sacred) and keep their own 2-arg read. */
+    public boolean filterListOn(String key) {
+        try {
+            String preset = filterPreset();
+            if ("custom".equals(preset)) return listEnabled(key);
+            return com.bolt.browser.adblock.FilterEngine.presetListOn(preset, key);
+        } catch (Throwable t) {
+            return listEnabled(key);
+        }
+    }
+
+    /** v1.4.37-beta63 — THE CUSTOM SNAPSHOT: a manual built-in toggle
+     *  under a named preset first writes all eight list_ prefs to the
+     *  CURRENT derived values, so the subsequent one-list toggle (and
+     *  the move to "custom") changes exactly the list the user touched
+     *  — no hidden set-rewrite. No-op when already custom. */
+    public void snapshotFilterLists() {
+        try {
+            String preset = filterPreset();
+            if ("custom".equals(preset)) return;
+            for (String k : com.bolt.browser.adblock.FilterEngine.BUILTIN_KEYS) {
+                set("list_" + k, filterListOn(k));
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /** any real file in the filters dir — the "not a fresh install"
+     *  marker the migration reads (a beta62-era user has the downloaded
+     *  builtin_<key>.txt files / custom lists on disk; a fresh install
+     *  has none at its first load). */
+    private boolean anyFilterFiles() {
+        try {
+            java.io.File d = filtersDir();
+            if (d == null || !d.isDirectory()) return false;
+            java.io.File[] fs = d.listFiles();
+            if (fs == null) return false;
+            for (java.io.File f : fs) if (f.isFile() && f.length() > 0) return true;
+        } catch (Throwable ignored) {}
+        return false;
+    }
     /** v1.4.37-beta24 (P3) — THE KEYBOARD-BAR LAW (the maintainer's ask:
      *  "when typing and the virtual keyboard opens, currently the bottom
      *  toolbar fits above the keyboard. I think it would be better default

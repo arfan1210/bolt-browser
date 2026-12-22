@@ -240,20 +240,97 @@ public class FilterEngine {
             {"agcookie", "ac", "AdGuard Cookie notices"},
     };
 
-    /** v1.4.37-beta62 — THE PERFORMANCE PROFILE (the owner's explicit
-     *  call, NEVER a silent cut): filterPerfProfile, default false =
-     *  zero behavior change. When ON (a) the 5.3 MB HaGeZi giant is
-     *  skipped in every load and (b) the generic cosmetic sheet budget
-     *  drops 96 KB -> 32 KB (the beta31 budget law's own head order
-     *  keeps the antiafk stealth leg inside any budget). The profile
-     *  state rides the filters-state + weight lines so the next field
-     *  log names the trade it ran under. */
-    private static volatile boolean sPerfProfile = false;
+    /** v1.4.37-beta63 — THE PRESET TABLE (the owner's directive, the
+     *  preset round's single source): ONE pref filterPreset derives the
+     *  effective built-in set, the cosmetic budget, the scriptlet/
+     *  procedural gates and the wave composition. fast = the four light
+     *  legs (~8K rules / ~0.8MB, Via-class weight, NO heavy wave);
+     *  balanced (THE DEFAULT — a deliberate, named change) = fast +
+     *  el/ep/ac (~125K rules / ~5.5MB, the 32KB grouped sheet, sj ON,
+     *  proc OFF, the two-wave law); strong = balanced + hzpro (~361K
+     *  rules / 10.5MB — today's full beta62 set, the 96KB sheet, sj+proc
+     *  ON); ultra = strong + the custom lists ALWAYS + UNCAPPED cosmetic
+     *  (the everything-no-budgets tier); custom = the user's own list
+     *  toggles (beta62 parity: the 96KB sheet, sj+proc ON). The user's
+     *  own rules (customRules + site fixes + catalog/custom lists) ride
+     *  in EVERY tier — sacred. This table replaces beta62's two-state
+     *  performance profile (sPerfProfile retired into the preset; the
+     *  migration lives in Prefs.filterPreset: profile ON -> balanced,
+     *  OFF -> strong, fresh -> balanced — protection preserved for
+     *  every existing state, never silent). */
+    public static boolean presetListOn(String preset, String key) {
+        switch (preset) {
+            case "fast":
+                return "antiafk".equals(key) || "peterlowe".equals(key)
+                        || "agurltrack".equals(key) || "agmobile".equals(key);
+            case "balanced":
+                return presetListOn("fast", key) || "easylist".equals(key)
+                        || "easyprivacy".equals(key) || "agcookie".equals(key);
+            case "strong": case "ultra":
+                return true;   // every built-in (today's full beta62 set)
+            default:
+                return true;   // custom: the caller reads the user's own prefs
+        }
+    }
 
-    /** the profile pref read (never throws; false on any failure). */
-    public static boolean perfProfile(Context c) {
-        try { return Prefs.get(c).b("filterPerfProfile", false); }
-        catch (Throwable t) { return false; }
+    /** the preset's generic-sheet budget (the beta31 budget law's walk,
+     *  the same +48 accounting — only the bar moves): fast = 0 (the
+     *  generic sheet is OFF — site-specific selectors only, the walk
+     *  breaks at once); balanced = 32 KB; strong/custom = 96 KB; ultra
+     *  = uncapped (the whole generic set — the everything tier). */
+    public static int presetSheetBudget(String preset) {
+        switch (preset) {
+            case "fast": return 0;
+            case "balanced": return 32_000;
+            case "ultra": return Integer.MAX_VALUE;
+            default: return 96_000;   // strong + custom (beta62 parity)
+        }
+    }
+
+    /** the preset's scriptlet gate (the LIST half of scriptletJs — the
+     *  user's own site rules always ride): OFF only under fast. */
+    public static boolean presetScriptlets(String preset) {
+        return !"fast".equals(preset);
+    }
+
+    /** the preset's procedural :has-text() gate (same split): ON under
+     *  strong/ultra/custom, OFF under fast/balanced. */
+    public static boolean presetProc(String preset) {
+        return "strong".equals(preset) || "ultra".equals(preset)
+                || "custom".equals(preset);
+    }
+
+    /** the preset's wave law: fast runs NO heavy wave (its four lists
+     *  all ride the single load — nothing is deferred, nothing to
+     *  schedule); every other tier keeps the beta62 two-wave law. */
+    public static boolean presetHeavyWave(String preset) {
+        return !"fast".equals(preset);
+    }
+
+    /** the eight preset-derived built-in keys (the snapshot + the
+     *  effective reads' key set — catalog + custom lists ride beside,
+     *  never preset-derived). */
+    public static final String[] BUILTIN_KEYS = {
+            "easylist", "easyprivacy", "peterlowe", "agmobile",
+            "agurltrack", "agcookie", "hzpro", "antiafk" };
+
+    /** the load-time preset snapshot (the runtime gates — the budget,
+     *  the sj/proc gates — read this volatile; re-read at the top of
+     *  every load, BEFORE the unchanged-skip, so a tier switch always
+     *  updates the runtime gates even when the parse set is identical). */
+    private static volatile String sPreset = "balanced";
+
+    /** v1.4.37-beta63 — the preset read for a context (never throws;
+     *  Prefs.filterPreset owns the migration + the write). */
+    public static String preset(Context c) {
+        try { return Prefs.get(c).filterPreset(); }
+        catch (Throwable t) { return "balanced"; }
+    }
+
+    /** the last load's preset (the summary's preset tag; "balanced"
+     *  before the first load of the process). */
+    public static String currentPreset() {
+        return sPreset;
     }
 
     /** the weight table's running total (bytes) — the session summary's
@@ -297,6 +374,36 @@ public class FilterEngine {
         }
     }
 
+    /** v1.4.37-beta63 — THE PRESET'S LIVE WEIGHT (the picker's decision
+     *  data): the weight table's rules + bytes summed over the preset's
+     *  derived set (+ the Custom + site-fix sources, which ride every
+     *  tier) — "rules=8.1K 0.8MB"-shaped text, empty until the process's
+     *  first load records a parse (the row then names its live cost
+     *  exactly where the switch lives). */
+    public static String presetWeightText(String preset) {
+        try {
+            long totR = 0, totB = 0, known = 0;
+            for (String[] ws : WEIGHT_SOURCES) {
+                long[] v = LIST_WEIGHTS.get(ws[2]);
+                if (v == null) continue;
+                known++;
+                boolean on = "custom".equals(preset)
+                        ? true    // the caller's own rows carry their own state
+                        : presetListOn(preset, ws[0]);
+                if (on) { totR += v[0]; totB += v[1]; }
+            }
+            if (known == 0) return "";
+            long[] cu = LIST_WEIGHTS.get("Custom");
+            if (cu != null) { totR += cu[0]; totB += cu[1]; }
+            long[] sx = LIST_WEIGHTS.get("Bolt site fixes");
+            if (sx != null) { totR += sx[0]; totB += sx[1]; }
+            String rules = totR >= 1000 ? (totR / 1000) + "K" : String.valueOf(totR);
+            return "rules=" + rules + " " + mb1(totB) + "MB";
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
     /** the pss text for the ready line ("" when the platform refuses). */
     private static String pssMb() {
         try {
@@ -310,7 +417,6 @@ public class FilterEngine {
             return "";
         }
     }
-
     /** the weight line's MB with one decimal ("" for 0). */
     private static String mb1(long bytes) {
         if (bytes <= 0) return "0";
@@ -347,7 +453,7 @@ public class FilterEngine {
                 totB += sx[1];
             }
             w.append(" total=").append(totR).append('/').append(mb1(totB)).append("MB");
-            if (sPerfProfile) w.append(" profile=1");
+            w.append(" preset=").append(sPreset);
             sWeightBytes = totB;
             return w.toString();
         } catch (Throwable t) {
@@ -541,12 +647,11 @@ public class FilterEngine {
             String[] ks = {"easylist", "easyprivacy", "peterlowe",
                     "agmobile", "agurltrack", "agcookie", "hzpro", "antiafk"};
             for (String k : ks) {
-                sb.append(' ').append(k).append('=').append(p.listEnabled(k) ? 1 : 0);
+                sb.append(' ').append(k).append('=').append(p.filterListOn(k) ? 1 : 0);
             }
-            // v1.4.37-beta62 — the performance profile's state word (absent
-            // = the default OFF — the line never lies about the trade it
-            // ran under).
-            if (sPerfProfile) sb.append(" profile=1");
+            // v1.4.37-beta63 — the preset tag (every state line names the
+            // tier it ran under; the profile word is retired).
+            sb.append(" preset=").append(p.filterPreset());
             return sb.toString();
         } catch (Throwable t) {
             return "state=?";
@@ -560,11 +665,16 @@ public class FilterEngine {
         try {
             Prefs p = Prefs.get(c);
             StringBuilder sb = new StringBuilder(128);
+            // v1.4.37-beta63 — THE PRESET RIDES THE FINGERPRINT: a tier
+            // switch changes the derived parse set without touching a
+            // single list_ pref — without the preset in the fp, the
+            // unchanged-skip would serve the OLD tier's build forever.
+            sb.append("preset=").append(p.filterPreset()).append(';');
             String[] ks = {"easylist", "easyprivacy", "peterlowe",
                     "agmobile", "agurltrack", "agcookie", "hzpro",
                     "antiafk"};
             for (String k : ks) {
-                sb.append(p.listEnabled(k) ? 1 : 0);
+                sb.append(p.filterListOn(k) ? 1 : 0);
                 java.io.File f = builtinUpdateFile(p, k);
                 sb.append(f.exists() ? f.length() : -1).append(';');
             }
@@ -629,10 +739,18 @@ public class FilterEngine {
     public static void warmAsync(Context c) {
         final Context app = c.getApplicationContext();
         try { fetchMissingAsync(app); } catch (Throwable ignored) {}
+        // v1.4.37-beta63 — THE FAST LAW: fast runs NO light stage (its
+        // four lists all ride the single full load — the 572 KB agmobile
+        // leg included, since there is no wave 2 to defer it to; the
+        // load IS complete the moment it finishes, ~0.8 MB parsed, and
+        // scheduleHeavyWarm is never reached — the preset's "no heavy
+        // wave" is structural, not a tuned timer).
+        boolean fast = "fast".equals(preset(app));
         boolean stage = false;
         synchronized (FilterEngine.class) {
             FilterEngine eng = get();   // the singleton + its fingerprint (reentrant lock)
-            if (!lightWarmStarted && !heavyWarmPending && eng.lastParsedFp.isEmpty()) {
+            if (!fast && !lightWarmStarted && !heavyWarmPending
+                    && eng.lastParsedFp.isEmpty()) {
                 lightWarmStarted = true;
                 stage = true;
             } else if (heavyWarmPending) {
@@ -687,7 +805,7 @@ public class FilterEngine {
                 try {
                     for (String key : keys) {
                         try {
-                            if (!p.listEnabled(key)) continue;
+                            if (!p.filterListOn(key)) continue;
                             File f = builtinUpdateFile(p, key);
                             if (!f.exists()) continue;   // the first-run fetch owns absent files
                             long ts = p.l("listTs_" + key, 0L);
@@ -874,7 +992,7 @@ public class FilterEngine {
         boolean missing = false;
         try {
             for (String key : DOWNLOADED_DEFAULTS) {
-                if (p.listEnabled(key)
+                if (p.filterListOn(key)
                         && !builtinUpdateFile(p, key).exists()) { missing = true; break; }
             }
         } catch (Throwable ignored) {}
@@ -888,7 +1006,7 @@ public class FilterEngine {
             try {
                 for (String key : DOWNLOADED_DEFAULTS) {
                     try {
-                        if (!p.listEnabled(key)) continue;
+                        if (!p.filterListOn(key)) continue;
                         File f = builtinUpdateFile(p, key);
                         if (f.exists()) continue;
                         String txt = downloadListText(builtinUpdateUrl(key));
@@ -998,10 +1116,12 @@ public class FilterEngine {
         // table resets for THIS load's parse (under the monitor, before
         // any worker can write); a FULL load clears the pending heavy warm
         // (it supersedes wave 2 — its own parse IS the full build); the
-        // performance profile re-reads its pref at every load (a profile
-        // toggle routes through requestReload, which lands here).
+        // preset re-reads its pref at every load (a tier switch routes
+        // through requestReload, which lands here — and the read sits
+        // BEFORE the unchanged-skip so the runtime gates follow a tier
+        // switch even when the parse set is identical).
         try { LIST_WEIGHTS.clear(); } catch (Throwable ignored) {}
-        sPerfProfile = perfProfile(c);
+        sPreset = preset(c);
         if (!lightStage) {
             synchronized (FilterEngine.class) {
                 if (heavyWarmPending) {
@@ -1050,7 +1170,7 @@ public class FilterEngine {
                     // The floor parse starts from a clean channel.
                     acKeywords.clear();
                     Prefs pf = Prefs.get(c);
-                    if (pf.listEnabled("peterlowe"))
+                    if (pf.filterListOn("peterlowe"))
                         parse(builtinList(c, pf, "peterlowe"), "Peter Lowe");
                     done = bb;
                 }
@@ -1099,6 +1219,7 @@ public class FilterEngine {
                 Diag.log(c, "filters ready rules=" + ruleCount
                         + " ms=" + (System.currentTimeMillis() - t0)
                         + " gen=" + generation + pssMb()
+                        + " preset=" + sPreset
                         + (lightStage ? " stage=light" : ""));
             } catch (Throwable ignored) {}
             // v1.4.37-beta62 — THE WEIGHT LINE (the per-list weight table —
@@ -1133,9 +1254,10 @@ public class FilterEngine {
                             .append(f.length() / 1024).append("KB/")
                             .append(age / 86400000L).append('d');
                 }
-                // v1.4.37-beta62 — the performance profile's state word (the
-                // next field log names the trade it ran under; absent = off).
-                if (sPerfProfile) st.append(" profile=1");
+                // v1.4.37-beta63 — the preset's state word (every load's
+                // state line names the tier it ran under; the profile
+                // word is retired).
+                st.append(" preset=").append(sPreset);
                 Diag.log(c, st.toString());
             } catch (Throwable ignored) {}
         } else {
@@ -1264,26 +1386,28 @@ public class FilterEngine {
             java.util.List<Object[]> jobs = new ArrayList<>();   // {text, source} in parse order
             // v1.4.37-beta62 — the light-wave guard: addBuiltinJob drops a
             // heavy list (> LIGHT_WAVE_MAX) from WAVE 1 (it rides wave 2's
-            // full parse); the hzpro giant additionally drops under the
-            // performance profile (the owner's explicit cut, OFF by default
-            // — sPerfProfile was re-read at the top of this load).
-            if (p.listEnabled("antiafk"))
+            // full parse); v1.4.37-beta63 — the effective reads ride the
+            // PRESET (filterListOn: the derived set for fast/balanced/
+            // strong/ultra, the user's own toggles under custom; the old
+            // !sPerfProfile hzpro term is retired — balanced excludes
+            // hzpro by derivation, never by a silent side gate).
+            if (p.filterListOn("antiafk"))
                 addBuiltinJob(jobs, lightStage, builtinList(c, p, "antiafk"), "Anti-adblock killer");
-            if (p.listEnabled("easylist"))
+            if (p.filterListOn("easylist"))
                 addBuiltinJob(jobs, lightStage, builtinList(c, p, "easylist"), "EasyList");
-            if (p.listEnabled("easyprivacy"))
+            if (p.filterListOn("easyprivacy"))
                 addBuiltinJob(jobs, lightStage, builtinList(c, p, "easyprivacy"), "EasyPrivacy");
             // (the DNS-GRADE BUNDLE + catalog + custom-list notes stay —
             // the ladder carries the same lists the sequential walk did)
-            if (p.listEnabled("peterlowe"))
+            if (p.filterListOn("peterlowe"))
                 addBuiltinJob(jobs, lightStage, builtinList(c, p, "peterlowe"), "Peter Lowe");
-            if (p.listEnabled("agmobile"))
+            if (p.filterListOn("agmobile"))
                 addBuiltinJob(jobs, lightStage, builtinList(c, p, "agmobile"), "AdGuard Mobile ads");
-            if (p.listEnabled("agurltrack"))
+            if (p.filterListOn("agurltrack"))
                 addBuiltinJob(jobs, lightStage, builtinList(c, p, "agurltrack"), "AdGuard URL tracking");
-            if (p.listEnabled("hzpro") && !sPerfProfile)   // the profile's named cut
+            if (p.filterListOn("hzpro"))   // strong/ultra only — the derivation owns the cut
                 addBuiltinJob(jobs, lightStage, builtinList(c, p, "hzpro"), "HaGeZi Multi PRO");
-            if (p.listEnabled("agcookie"))
+            if (p.filterListOn("agcookie"))
                 addBuiltinJob(jobs, lightStage, builtinList(c, p, "agcookie"), "AdGuard Cookie notices");
             if (!lightStage) {
             for (String[] cat : DOWNLOAD_CATALOG) {
@@ -2804,7 +2928,13 @@ public class FilterEngine {
             // a dead list). The ADMITTED SELECTOR SET is the only thing the
             // profile moves — the walk itself (the order, the +48
             // accounting, the break law) is byte-identical in both modes.
-            final int budget = sPerfProfile ? 32_000 : 96_000;
+            // v1.4.37-beta63 — THE PRESET'S BUDGET (the profile retired
+            // INTO the preset; the walk byte-identical, only the bar
+            // moves): fast = 0 (the generic sheet is OFF — site-specific
+            // selectors only, the walk breaks at once); balanced = 32 KB;
+            // strong/custom = 96 KB; ultra = uncapped (the whole generic
+            // set — the everything tier).
+            final int budget = presetSheetBudget(sPreset);
             int gen = 0;
             for (String s : globalSelectors) {
                 if (gen >= budget) break;
@@ -2972,8 +3102,15 @@ public class FilterEngine {
      */
     public String scriptletJs(String host, List<String> siteFilters, boolean listsOn) {
         if (!ready) return "";
+        // v1.4.37-beta63 — THE PRESET'S SCRIPTLET GATE (the preset
+        // round's own law): the LIST half of the payload is OFF under
+        // fast (Via-class weight — the four light legs carry no +js()
+        // families anyway, the gate is the belt); the USER's own
+        // per-site rules always ride (sacred — the same split the
+        // adblock on/off decision always made).
+        final boolean sjOn = presetScriptlets(sPreset);
         List<String[]> rules = new ArrayList<>();
-        if (listsOn && host != null && !host.isEmpty()) collectPairs(scriptHost, host, rules);
+        if (listsOn && sjOn && host != null && !host.isEmpty()) collectPairs(scriptHost, host, rules);
         // user site rules first (explicit intent), then globals
         if (siteFilters != null) {
             for (String f : siteFilters) {
@@ -2997,7 +3134,7 @@ public class FilterEngine {
                 } catch (Throwable ignored) {}
             }
         }
-        if (listsOn) rules.addAll(scriptGlobal);
+        if (listsOn && sjOn) rules.addAll(scriptGlobal);
         if (rules.isEmpty()) return "";
         if (rules.size() > 40) rules = new ArrayList<>(rules.subList(0, 40));
         StringBuilder arr = new StringBuilder("[");
@@ -3171,8 +3308,14 @@ try{
      *  own site rules always run. */
     public String proceduralJs(String host, List<String> siteFilters, boolean listsOn) {
         if (!ready) return "";
+        // v1.4.37-beta63 — THE PRESET'S PROCEDURAL GATE (same split as
+        // the scriptlet gate): the LIST half of the :has-text() runtime
+        // is ON only under strong/ultra/custom (the balanced default
+        // drops it — the deliberate, named trade; the fast tier keeps
+        // it off); the USER's own per-site rules always ride.
+        final boolean procOn = presetProc(sPreset);
         List<String[]> rules = new ArrayList<>();
-        if (listsOn && host != null && !host.isEmpty()) collectPairs(procHost, host, rules);
+        if (listsOn && procOn && host != null && !host.isEmpty()) collectPairs(procHost, host, rules);
         // user site rules first (explicit intent), then globals
         if (siteFilters != null) {
             for (String f : siteFilters) {
@@ -3194,7 +3337,7 @@ try{
                 rules.add(new String[]{ base, arg });
             }
         }
-        if (listsOn) rules.addAll(procGlobal);
+        if (listsOn && procOn) rules.addAll(procGlobal);
         if (rules.isEmpty()) return "";
         if (rules.size() > 80) rules = new ArrayList<>(rules.subList(0, 80));
         StringBuilder arr = new StringBuilder("[");

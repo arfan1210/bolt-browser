@@ -1,5 +1,90 @@
 # Changelog
 
+## [1.4.37-beta63] — 2026-12-22 (THE PRESET ROUND — the owner's directive:
+Fast / Balanced / Strong / Ultra filter presets in the shield surface; one
+pref derives the list set + the cosmetic budget + the scriptlet/procedural
+gates + the wave composition; the default moves to Balanced — a deliberate,
+named change, never silent)
+
+versionCode 210 / "1.4.37-beta63". ONE owner-bundled beta (the brain's
+brief, MAINTAINER ea8112a — the owner's 09:31 beta62 field log: "it is not
+close... Bolt took around 53 seconds, Via took around 39 seconds... bolt is
+sitting at 153mb in my phone. Yeah make 4 filter presets in the surface
+setting shield. Make it Fast, Balanced, Strong, Ultra"). beta62's legs
+landed in that log (light wave 467 ms, cosmetic 25 KB, the waive belt
+holding, fpsAvg=60) — but the HEAVY WAVE still parses 10 s of CPU in the
+first minute and the engine still reads ~11 MB resident / the browser
+process 83.6 MB at light. THE PRESETS are the owner's RAM/speed answer: a
+4-level picker where the TRADE IS NAMED AT THE SWITCH, the list set is
+DERIVED from one pref, and the owner flips tiers with one tap instead of
+hand-toggling eight lists. The dark flash is explicitly NOT this round
+(beta64 owns it — the E2 gated-native-dark bake-off, driven by the owner's
+"via's dark mode was also instant without any white flashes").
+
+### THE FOUR PRESETS (the owner's names; the engine's own weight numbers)
+
+| preset | the derived built-in set | the cosmetic | scriptlets | procedural | the wave |
+| --- | --- | --- | --- | --- | --- |
+| **Fast** | antiafk + peterlowe + agurltrack + agmobile (~8K rules / ~0.8 MB) — NO easylist/easyprivacy/agcookie/hzpro | generic sheet OFF (site-specific only) | OFF | OFF | NO heavy wave — the load IS complete (a single parse) |
+| **Balanced** (THE DEFAULT) | Fast + easylist + easyprivacy + agcookie (~125K rules / ~5.5 MB) — NO hzpro | grouped 32 KB budget | ON | OFF | the beta62 two-wave law (the giants at background priority, idle-gated) |
+| **Strong** | Balanced + hzpro (~361K rules / 10.5 MB) — today's full beta62 set | full 96 KB budget | ON | ON | the two-wave law |
+| **Ultra** | Strong + the custom lists ALWAYS + every future heavy leg | UNCAPPED | ON | ON | the two-wave law |
+| Custom | whatever the user's own list toggles say (the manual state) | 96 KB (beta62 parity) | ON | ON | the two-wave law |
+
+Custom rules (the global "Custom rules" editor + Bolt's own site fixes)
+ride in EVERY preset — the user's own rules are sacred; the catalog +
+custom downloaded lists ride beside in every tier (the on-demand download
+law untouched). THE DEFAULT MOVES TO BALANCED — a DELIBERATE, NAMED change
+(the fresh install drops the 5.3 MB hzpro giant out of the box); the owner
+flips to Strong/Ultra to keep the full set, or Fast for Via-class weight.
+Never silent: the picker names each tier's trade, the diag lines tag every
+load with preset=<name>.
+
+### THE SURFACE + THE MIGRATION (the owner's "<=2 taps" law)
+
+The Shield sheet's "Filter lists" row opens FilterListsActivity, whose TOP
+is now THE PRESET PICKER: four single-choice rows (Fast/Balanced/Strong/
+Ultra, the active one check-marked, each naming its trade + the LIVE
+rules/MB from the weight table), REPLACING beta62's two-state profileRow
+(the perf-profile switch retires INTO the preset: filterPerfProfile ON ->
+balanced, OFF -> strong — the migration preserves protection exactly for
+both states; a fresh install -> balanced). A manual list toggle below
+SNAPSHOTS the current derived set into the list prefs and moves the state
+to "Custom" (shown as its own row with its live weight); re-selecting a
+preset re-derives. The single pref `filterPreset` (fast|balanced|strong|
+ultra|custom) DERIVES the effective list set at every engine read (load
+jobs, the first-run fetch, the 24 h auto-update, the state line, the
+fingerprint), the cosmetic budget, the scriptlet/procedural gates and the
+wave composition — sPerfProfile is retired. A preset switch routes through
+the SAME debounced coalesce gate (ONE parse after the trip) and re-fires
+the first-run fetch for lists the new tier needs but does not have on
+disk (the on-demand download law: a preset never claims a list that is
+not there).
+
+### THE FIELD-RECONCILIATION TABLE (the brief -> the beta63 tree)
+
+| the brief's item | verdict | the deciding evidence / this round's leg |
+| --- | --- | --- |
+| THE PICKER — "REPLACE the beta62 profileRow() at the TOP of FilterListsActivity.build() with a 4-option PRESET PICKER (segmented radio rows): each shows name + one-line trade + the LIVE rule/MB count from the weight table." | LANDED: the picker's four radio rows ride the TOP of build() (the new radioRow row type — the active tier carries the accent check, every row names its trade and its live weight from the weight table via FilterEngine.presetWeightText); a fifth "Custom" row appears only when the state IS custom (the manual set's own live weight); the picker rides the Shield surface <=2 taps (Shield sheet -> Filter lists — the existing entry, untouched) | the gate's surface pins (the picker rows, the radio render, the live-weight line) |
+| THE DERIVATION — "the single pref filterPreset DERIVES the list-enabled set + the cosmetic budget + scriptlet/proc gates + wave composition; the engine reads it (sPerfProfile retired into the preset)." | LANDED: Prefs.filterPreset (one pref, self-migrating) + FilterEngine's preset table (presetListOn / presetSheetBudget / presetScriptlets / presetProc / presetHeavyWave — the single source every reader consults); the effective list read (filterListOn) replaces every raw listEnabled at the parse jobs, the crash floor, the state line, the fingerprint, the first-run fetch and the 24 h auto-update; the cssFor budget reads the preset (fast=0 — the generic walk breaks at once; balanced=32 KB; strong/custom=96 KB; ultra=Integer.MAX_VALUE); scriptletJs/proceduralJs gate the LIST half on the preset (the user's own site rules always ride); warmAsync never stages under Fast (the load IS complete — no wave 2 exists to schedule); sPerfProfile and the profileRow are gone | the gate's derivation pins (the table, the budget reads, the sj/proc gates, the fast no-stage law) |
+| THE MIGRATION — "filterPerfProfile ON -> balanced, OFF -> strong (protection preserved for OFF users); fresh install -> balanced." | LANDED: the one-time self-migrating read — filterPerfProfile explicitly ON -> balanced, explicitly OFF -> strong; UNSET + filter files already on disk (an upgrading beta62-era user whose effective state was the full default set) -> strong; unset + a clean filters dir (fresh) -> balanced. The write happens once (the pref is never re-derived) | the gate's migration pins (the three cases + the once law) |
+| THE CUSTOM STATE — "a manual list toggle below moves the state to 'Custom' (shown), the preset re-derives on re-select." | LANDED: a built-in toggle under a named preset first SNAPSHOTS all eight list prefs to the current derived values, then applies the one toggle, then writes preset=custom (the visible change is exactly the one list the user touched — no hidden set-rewrite); re-selecting a preset overwrites nothing (the derivation is live) | the snapshot pins in the gate |
+| MEASURE — "browser PSS (Fast target ~40-60MB), filters ready ms (Fast <500, no heavy wave), nav finish, summary preset= tag." | LANDED: the ready line carries preset=<name> on every stage; the weight line + the state line + the session summary carry the preset tag; the composition line (css= proc= sj=) IS the per-preset gates' proof (fast reads sj=0 proc=0); the PSS read rides the ready line as beta62 shipped it; the Fast target is the OWNER's stopwatch (RMX2020) — the device decides | the instrument pins; the next field log reads preset=fast rules=… ms=… pss=… directly |
+| THE FROZEN SET — "the beta62 two-wave warm (non-Fast); the waive belt + the crash-guard; the beta37 coalesce; the on-demand download law; the per-site noAds escape hatch; the beta41 scheme-leak pair; the beta61 fps>=55 envelope; the 3,000,000 B APK law; the secret hard gate; the LEGACY-password/cert pin." | HELD: the two-wave laws byte-untouched for non-Fast (the light-wave job filter, the idle gate, the 45 s cap, the background priority); the waive belt + didCrash=false no-escalation untouched; the RELOAD_QUIET_MS coalesce + unchanged-skip untouched (the fingerprint now carries the preset so a tier switch always re-parses — the honest extension of the fp law); the first-run fetch + guards untouched; noAds + the beta41 pair + the sampler untouched; the APK gains NO payload (the lists stay on-demand) | the gate's frozen pins |
+| INSTRUMENT — "GATE test_v1484 = rung #155 (count from the run_gates extraction — 154 verified live today; the preset derivation table + the surface picker + the migration + the per-preset cosmetic/sj/proc/wave gates + the frozen waive/wave guards), wired BEFORE the single 'mark gates' close. PROBE preset_probe_beta63 (the 4-preset list/cosmetic/sj/proc derivation RED = the monolithic all-on default, GREEN = the four tiers + the RAM/weight targets)." | LANDED: rung #155 (scripts/test_v1484.py — A the derivation table; B the surface picker + the migration + the custom snapshot; C the per-preset budget/sj/proc/wave gates; D the frozen set; E the version pins) wired into release.sh AFTER test_v1483 BEFORE the single 'mark gates' close (154 -> 155); scripts/preset_probe_beta63.py — the four-tier derivation sim over the REAL bundled lists (fast ~0.8 MB vs strong ~10.5 MB — the tiers are materially different engines), the budget/gate table per tier, the wave law, the migration matrix — RED on the pristine beta62 worktree / GREEN here | the probe's RED/GREEN evidence; the ladder counts 155 |
+| VERSION/SIGN/DUAL — "v1.4.37-beta63 / vc210; CHANGELOG FIRST; compile leg before push; full ladder (155 expected) + Robolectric 97/0/3; release.sh exit 0; tag at the wip P2 head BEFORE release creation; dual-publish SOURCE then RELEASES prerelease=true BOTH; /latest stays v1.4.36 (150); main UNMOVED; anonymous md5 download-backs; vc210 read from inside the APK; secret_scan HARD; ONE HANDBACK (seven sections, anchor-sliced verbatim, disagreements with evidence)." | LANDED: this entry is the CHANGELOG-first commit; the rest rides the release chain (the compile leg, the 155-rung ladder, Robolectric 97/0/3, the keytool cert verify with the LEGACY password FIRST, the <3,000,000 B size check, the 256-char name law, the tag at the wip P2 head pushed BEFORE the release creation, dual-publish SOURCE then RELEASES prerelease=true both, /latest untouched, main UNMOVED, anonymous md5 backs, vc210 read back from inside the APK, the secret gate, the ONE HANDBACK) | the publish trail (HANDBACK.md rewritten at the repo root) |
+
+THE SECONDARY LEVERS, MEASURED AND DECLINED (the brief's own "ships only
+if clean"): the spare-pool trim — Bolt's "pool" is ONE never-loaded spare
+WebView (WebPool.java's own law: "an idle, never-loaded WebView holds no
+renderer; its cost is the ~2-4 MB Java-side objects"), not a renderer
+pool; the trim buys <5 MB against the 40-60 MB target and costs the
+tab-switch stutter damper. The direct hosts-block fast path — request-path
+surgery on the tunnel (the brief's own caveat: must NOT break
+userscripts); the tunnel hop is the brief's own named-secondary, and it
+needs its own round with device proof. Both named here so the next brief
+knows they were weighed, not forgotten.
+
 ## [1.4.37-beta62] — 2026-12-22 (THE WEIGHT ROUND: the crash storm dies —
 the hidden-tab waive belt; the filter engine learns to arrive in two
 waves; the cosmetic payload halves its bytes at the SAME selectors)

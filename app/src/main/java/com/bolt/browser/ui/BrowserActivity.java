@@ -4278,7 +4278,11 @@ public class BrowserActivity extends AppCompatActivity {
             // the last armed cosmetic docstart payload (the diet's proof),
             // awake = the never-waived renderers (media + visible tabs — the
             // rest ride the waive belt). Privacy-safe counts only.
+            // v1.4.37-beta63 — THE PRESET TAG (the preset round's own key:
+            // the tier the session ran under — the before/after reads
+            // compare Fast vs Balanced sessions by name, not by inference).
             try {
+                kv.put("preset", com.bolt.browser.adblock.FilterEngine.currentPreset());
                 long fB = com.bolt.browser.adblock.FilterEngine.weightBytes();
                 if (fB > 0) kv.put("fMB", String.valueOf(
                         com.bolt.browser.adblock.FilterEngine.weightBytes() * 10L
@@ -13048,8 +13052,14 @@ public class BrowserActivity extends AppCompatActivity {
             f = String.valueOf(prefs.siteFilters(base));
             z = String.valueOf(prefs.siteZaps(base));
         } catch (Throwable ignored) {}
+        // v1.4.37-beta63 — THE PRESET RIDES THE CACHE KEY: a tier switch
+        // can leave the parse set (and the generation) IDENTICAL while
+        // the budget moves (balanced/custom at the same lists) — without
+        // the preset in the key the cssCache would serve the OLD tier's
+        // sheet for the rest of the process.
         return host + "|" + com.bolt.browser.adblock.FilterEngine.get().generation()
-                + "|" + listsOn + "|" + f.hashCode() + "|" + z.hashCode();
+                + "|" + listsOn + "|" + f.hashCode() + "|" + z.hashCode()
+                + "|" + com.bolt.browser.adblock.FilterEngine.currentPreset();
     }
 
     /** the CSS payload for a host: list selectors (when the adblock is
