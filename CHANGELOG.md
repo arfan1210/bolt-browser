@@ -1,5 +1,142 @@
 # Changelog
 
+## [1.4.37-beta64] — 2026-12-22 (MAKE FAST ACTUALLY FAST + SMOOTH
+CHATGPT — the fast-truth round: the 305K-rule catalog leak dies, the
+streaming-SPA dark throttle lands, the tunnel learns the fast path)
+
+versionCode 211 / "1.4.37-beta64". ONE owner-bundled beta (the brain's
+brief, MAINTAINER a2c1850 — the owner's 13:16 beta63 field log: "Via 32s,
+Bolt 42s on dhakatribune/yt/cricinfo [lighter sites, Fast preset]... via
+still remaining a 10s lead is huge... chatgpt in bolt lags a lot... See
+if you can improve the performance more"). beta63 shipped the preset
+picker — but the owner's Fast run STILL read `filters ready rules=313047
+ms=4229 gen=1 pss=333.4MB preset=fast` while the weight table said
+`total=8178/0.8MB preset=fast` (the four Fast lists, honestly parsed and
+honestly counted). THE CONTRADICTION WAS THE BUG, and this round pins it
+with arithmetic, not guesses.
+
+### THE HEADLINE — THE 305K-RULE CATALOG LEAK (measured, then fixed)
+
+THE DIAGNOSIS (the fixtures' own arithmetic): the four Fast lists carry
+~12K network rules; fast + AdGuard Base + HaGeZi Ultimate reads ~318K on
+the repo's own frozen fixtures — and the owner's 313,047 sits exactly in
+that band (the live downloads differ a few K from the frozen copies).
+THE LEAK: beta63's law "the catalog legs are the user's own opt-ins and
+ride beside every tier" — the DOWNLOAD_CATALOG loop in loadInner rides
+under EVERY tier including Fast, so the owner's opted-in catalog lists
+(adguardbase ~34K + hageziult ~272K network rules on the fixtures)
+parsed into the Fast load: the 4.2 s parse and most of the 333.4 MB PSS.
+And the WEIGHT LINE was BLIND to it: weightLine() iterates the eight
+built-in WEIGHT_SOURCES keys only, so the catalog + custom-downloaded
+sources record into the weight table but never print and never count —
+the "rules=313047 vs total=8178" contradiction was an ACCOUNTING blind
+spot over a REAL parse cost. THE FIX, BOTH HALVES:
+
+1. **THE FAST-TRUTH GATE**: the catalog + custom downloaded lists ride
+   every tier EXCEPT Fast (loadInner's full-wave block gates on
+   presetHeavyWave — under fast no catalog/custom leg parses; under
+   balanced/strong/ultra/custom they keep riding exactly as beta63
+   shipped — the user's opt-in protection is preserved everywhere it is
+   parsed). Under Fast the ready build = the four built-ins + customRules
+   + site fixes (~12K rules / ~0.8 MB — the Via-class weight the picker
+   always promised). The tier switch re-parses through the same
+   preset-aware fingerprint (a catalog leg returning at the switch is a
+   parse-set change the fp names). The Filter Lists catalog rows NAME
+   the ride state under Fast ("rides in Balanced+ tiers" — the switch
+   keeps the user's own opt-in state, the parse gate is never silent),
+   and Update-all skips catalog refreshes under Fast (no multi-MB
+   re-downloads of lists the tier is not parsing; a tier switch back
+   resumes them through the same fetchMissing/updateAll paths).
+2. **THE HONEST WEIGHT LINE**: weightLine now sums EVERY source in the
+   weight table — the eight built-ins with their short tags + the
+   catalog legs (`cat=` rules/KB) + the custom downloaded lists (`cd=`)
+   + Custom + site fixes — so the total can never again diverge from the
+   ready line's rules= (both count the same block+allow containers; the
+   fast invariant the probe pins: under fast, rules= == the weight
+   total). presetWeightText (the picker's live weight) rides the same
+   sources per tier — an owner on balanced with the catalog opt-ins
+   reads their real ~9 MB weight at the switch.
+
+### THE CHATGPT LEGS — the dark JS cost on a streaming DOM, bounded
+
+ChatGPT streams tokens (the DOM mutates many times a second); Bolt's
+dark engine paid per mutation burst. TWO LEGS, as briefed:
+
+1. **THE NATIVE-DARK STRIP (the verdict fix)**: the commit door's light
+   path now reads the page's dark CAPABILITY before it forces — a page
+   whose computed color-scheme declares it renders dark (chatgpt.com,
+   claude.ai — the `color-scheme: dark [light]` family) under Bolt's
+   dark-renderer scheme arms the SAME ~500 ms SETTLE the cached-light
+   branch takes (the theme-watch observer + the settle re-probe) instead
+   of inverting instantly: a page that self-darkens (the chatgpt class
+   — its theme rides its own prefers-color-scheme under the asserted
+   renderer) STRIPS at the settle (verdict native-dark, BOTH stores —
+   no walk, no MO re-decide, no TC clone ever arms; the lag dies at the
+   root); a page still light at the settle forces exactly as the
+   cricinfo class always did (the named trade: a capability page holds
+   its force ~500 ms — chatgpt-class pages never run the engine). The
+   applied-theme consult in darkIsNowJs (beta58's family-before-veto
+   order) rides unchanged; the beta56 grounds-aware veto rides
+   unchanged; a light-only color-scheme page NEVER arms the settle
+   (presence never overrides paint — the beta46 law held).
+2. **THE STREAMING THROTTLE (~500 ms trailing, the trailing pass always
+   lands)**: the walk's late-nodes observer (12 s, childList+subtree)
+   now COALESCES — added nodes buffer into a capped pending set and ONE
+   trailing pass walks them every ~500 ms (never per-mutation; a settled
+   DOM always gets its last pass); the TC arm's body MutationObserver
+   feeds the same ~400 ms trailing gate (the rAF-per-frame sync on a
+   streaming DOM becomes one sync per window; resize/inner-scroll keep
+   their rAF door — the clone glue stays); the scriptlet runtime's
+   domPass observer takes the same ~500 ms trailing debounce. The census
+   carries moc=/mop= (mutation batches seen / passes actually run) and
+   the diag line `dark mo-coalesce <host> n=<batches> passes=<n>` reads
+   the coalescing's own numbers — the next ChatGPT field log reads the
+   per-token tax dying.
+
+### THE TUNNEL FAST-PATH (the per-request latency under Fast)
+
+Under Fast the block decision is a pure hosts/rules lookup and no
+injection layer rides (no scriptlets, no procedural, generic cosmetic
+off — site-specific + the user's own rules still ride their doc-start
+arms, userscripts untouched — they never rode the tunnel): the proxy
+override now gates on the tier — install() under non-Fast (byte-
+identical beta63 law), CLEARED under Fast (no loopback hop for ANY
+request: the blocked request answers the interceptor's poison directly
+— the honest failed-request signal; the connection-level tunnel signal
+and its probe-score shape are the non-Fast tiers' law, named here so
+the fast tier's superadblocktest-class probe scores read lower BY
+DESIGN — the stopwatch is the fast tier's acceptance). The preset
+switch syncs the tunnel (fast -> clear, back -> install) at the same
+coalesced reload the tier rides. The diag line `tunnel fastpath=1
+host=<base> preset=fast` names the direct-block leg (deduped per host
+per session); the tunnel's own `tunnel on port=` line still names the
+non-Fast installs.
+
+### THE FIELD-RECONCILIATION TABLE (the brief -> the beta64 tree)
+
+| the brief's item | verdict | the deciding evidence / this round's leg |
+| --- | --- | --- |
+| THE HEADLINE BUG — "Fast ready reads rules=313047 ms=4229 pss=333.4MB but weight total=8178/0.8MB... ~305K rules leak past the per-list weight recording OR the count/publish is inflated... assert under fast ruleCount==weight total (~8K), ms<500, no heavy wave, PSS~50MB" | LANDED: the leak was NEITHER the count/publish NOR the weight recording — the catalog opt-ins rode the Fast parse and the weight line never printed them (the arithmetic over the repo's own fixtures: fast4 ~12K, fast4+adguardbase+hageziult ~318K, the owner's 313,047 sits in the band — the owner's adguardbase+hageziult opt-ins named). The catalog gate lands (fast parses ONLY the four + customRules + site fixes); the weight line sums every parsed source (the contradiction class dies); the ready line's rules= == the weight total under fast (the probe's invariant); ms<500 + PSS~50MB are the device reads the ready line instruments (12K rules at the beta62-measured parse rate ≈ 160 ms) | the probe's leg 1 (the fixture arithmetic + the gate pins + the invariant) |
+| "Trace publish(L1317)/mergeFragment(L1520)/recordWeight in the parallel ladder; rule out customRules/site-fixes; verify the first load parsed only the four." | TRACED AND RULED: publish reads block+allow of the finished build (the same containers the deltas record — mergeFragment's merges count into the same buckets — the merged total matched the four lists' weight on the owner's log: 8178 was HONEST); customRules + site-fixes parse at every load and recorded tiny (~20 rules, ruled out); the first load parsed the four PLUS the catalog legs (the jobs loop's `listEnabled(key,false)` read — the leak, now gated); the coalesce-skip after the ready line was the correct second-request skip (the preset-aware fingerprint — verified innocent) | the probe's leg-1 trace pins |
+| THE CHATGPT NATIVE-DARK STRIP — "verify the chatgpt verdict — if Bolt is force-inverting an already-dark ChatGPT, that is the lag root — fix the verdict (the beta56 grounds-aware veto / the settle read)" | LANDED: the verdict function's family-before-veto order verified unchanged (the applied-theme consult already rides before the light-veto — a painted-dark chatgpt reads '1' and strips today); the GAP the owner's lag names is the commit-instant light paint on a streaming SPA whose theme lands after commit — the capability-settle (the cached-light branch's own ~500 ms machinery, extended to the no-cache light path gated on the color-scheme capability + the dark renderer) strips the self-darkening class WITHOUT ever arming the walk/MO/TC; a Node-DOM sim in the probe runs the verdict law over the chatgpt-shaped shells (light pre-theme shell + the dark shell) proving the strip path | the probe's leg 2 (the verdict law sim + the settle pins) |
+| THE STREAMING THROTTLE — "COALESCE the dark re-decide + the cosmetic proc sweep to at most one pass per ~500ms (a trailing-edge debounce), never per-mutation... the trailing pass always lands." | LANDED: the walk's late-nodes observer buffers + one trailing ~500 ms pass (capped pending set, the settled DOM's last pass always fires — the 12 s window + the trailing timer law); the TC arm's body-MO feeds a ~400 ms trailing gate (scroll/resize keep the rAF door); the scriptlet domPass observer takes the same trailing debounce; the procedural MO was ALREADY 400 ms-debounced (verified, untouched). The mo-coalesce census + diag line measure the coalescing's own ratio | the probe's leg 3 (the trailing-debounce source pins + the trailing-pass law) |
+| THE TUNNEL FAST-PATH — "under Fast... route it DIRECTLY in shouldInterceptRequest WITHOUT the local proxy hop... MUST NOT break userscripts or the cosmetic injection... Measure the per-request delta." | LANDED: the override gates on the tier (cleared under fast — no request pays the loopback hop; the block answers the interceptor's poison directly — ERR_CONTENT_DECODING_FAILED, the beta23 failed-request law); install() byte-identical under non-Fast; the preset switch syncs at the coalesced reload; userscripts + cosmetic ride their doc-start arms (verified: they never touched the tunnel); the per-request delta rides the fastpath diag + the next field log's per-nav finish lines (the honest measurement — this sandbox has no device; the block class's probe-score trade under fast is the NAMED design trade) | the probe's leg 4 (the install-gate + the interceptor pins) + the tunnel fastpath line |
+| THE FROZEN SET — "preset table+picker, waive belt+crash-guard, two-wave (non-Fast), beta37 coalesce+preset fingerprint, on-demand download, per-site noAds, beta41 scheme-leak, beta61 fps>=55, 3MB APK law; native-strip must not double-dark (beta56), throttle's trailing pass always lands." | HELD: the derivation table + the picker rows byte-untouched (the catalog gate lives in loadInner, the rows only NAME the ride state); the waive belt + didCrash laws untouched; the two-wave laws untouched for non-Fast (the light filter, the idle gate, the 45 s cap, the background priority); the coalesce + the preset-aware fingerprint untouched; the on-demand law untouched (the first-run fetch gates on the derived set as beta63 shipped); noAds + the beta41 pair + the beta61 envelope untouched; the APK gains no payload (the lists stay on-demand; the APK stays under 3,000,000 B); the strip law unchanged (darkStripJs — the beta43 strip-not-clear discipline; no double-dark: the settle strips only on a dark PAINT read); the trailing pass always lands (the throttle's own law) | the gate's frozen pins |
+| INSTRUMENT — "the Fast ready line MUST read rules~8K ms<500 pss~50MB (the truth proof); 'dark native-strip <host> reason=native-dark'; 'dark mo-coalesce <host> n= passes='; 'tunnel fastpath=1 host='; the summary preset/fMB/cKB/awake + fps." | LANDED: the ready line's rules/ms/pss/preset reads the fast truth directly (the four + custom + fixes ≈ 12K on the fixtures); the weight line's cat=/cd= + the total-over-every-source; the settle-strip line `dark native-strip <host> (settle)` names the capability path; `dark mo-coalesce <host> n= passes=` rides the census reader site; `tunnel fastpath=1 host=<base> preset=fast` names the direct block; the summary's preset tag rides as beta63 shipped it | the diag pins in the gate |
+| GATE/PROBE — "test_v1485 rung #156 (count from the run_gates extraction — 155 verified live; the Fast ruleCount==weight invariant + the ms/PSS budget + the native-dark strip + the streaming debounce + the tunnel fast-path gate + the frozen guards), wired BEFORE the single 'mark gates' close. PROBE fast_truth_probe_beta64 (RED = the beta63 Fast 313K/4.2s/333MB contradiction, GREEN = ~8K/<500ms/~50MB + the ChatGPT native-strip + the throttle + the fast-path)." | LANDED: rung #156 (scripts/test_v1485.py) wired into release.sh AFTER test_v1484 BEFORE the single 'mark gates' close (155 -> 156); scripts/fast_truth_probe_beta64.py — the fixture arithmetic that names the leak (fast4 vs fast4+catalog), the gate pins, the verdict-law sim (Node DOM), the throttle pins, the fast-path pins — RED on the pristine beta63 tree (the ungated catalog loop + the blind weight line) / GREEN here | the probe's RED/GREEN evidence; the ladder counts 156 |
+| VERSION/SIGN/DUAL — "v1.4.37-beta64 / vc211; CHANGELOG FIRST; compile leg before push; full ladder (156 expected) + Robolectric 97/0/3; release.sh exit 0; tag at the wip P2 head BEFORE release creation; dual-publish SOURCE then RELEASES prerelease=true BOTH; /latest stays v1.4.36 (150); main UNMOVED; anonymous md5 download-backs; vc211 read from inside the APK; secret_scan HARD; ONE HANDBACK." | LANDED: this entry is the CHANGELOG-first commit; the rest rides the release chain (the compile leg, the 156-rung ladder, Robolectric 97/0/3, the keytool cert verify with the LEGACY password FIRST, the <3,000,000 B size check, the 256-char name law, the tag at the wip P2 head pushed BEFORE the release creation, dual-publish SOURCE then RELEASES prerelease=true both, /latest untouched, main UNMOVED, anonymous md5 backs, vc211 read back from inside the APK, the secret gate, the ONE HANDBACK) | the publish trail (HANDBACK.md rewritten at the repo root) |
+
+THE HONEST EDGE (named for the next brief): the fast tier's
+connection-level block signal (the tunnel's refused CONNECT — the
+probe-score law beta24 shipped) is traded for the direct poison block
+under Fast — superadblocktest-class no-cors probes may read the fast
+tier lower (the WebView's resolve-at-headers limitation the beta23
+family documented); the fast tier's acceptance is the owner's stopwatch
+(RMX2020), exactly as the brief's owner-acceptance names it. The
+white-flash/instant-dark E2 bake-off stays beta65 (the owner's flash
+report + the google late-flip juggle + the tcpix 0/75 corpse — the
+drivers already in MAINTAINER); the element picker stays beta66.
+
 ## [1.4.37-beta63] — 2026-12-22 (THE PRESET ROUND — the owner's directive:
 Fast / Balanced / Strong / Ultra filter presets in the shield surface; one
 pref derives the list set + the cosmetic budget + the scriptlet/procedural
