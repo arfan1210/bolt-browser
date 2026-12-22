@@ -659,8 +659,8 @@ object LightningFx {
             }
             fill.shader = LinearGradient(
                 0f, 0f, 0f, h,
-                argb(0xFF080E1C.toInt(), skyA * 0.82f),
                 intArrayOf(
+                    argb(0xFF080E1C.toInt(), skyA * 0.82f),
                     argb(0xFF0F203A.toInt(), skyA * 0.58f),
                     argb(0xFF1C4A74.toInt(), skyA * 0.34f),
                     argb(0xFFBAE6FD.toInt(), skyA * 0.28f)
