@@ -552,19 +552,19 @@ print('F. THE COMMIT-DOOR PINS (the light branch + the frozen guards)')
 light_i = BA_TEXT.find('THE LIGHT-SETTLE + THE THEME-WATCH')
 need(light_i > 0, 'the light branch documents the beta59 law')
 lseg = BA_TEXT[light_i - 200:light_i + 12000] if light_i > 0 else ''
-need('"dark watch-arm "' in lseg
-     and 'darkThemeWatchProbe(lw, lhost, lck, 300);' in lseg
-     and 'darkThemeWatchProbe(lw, lhost, lck, 800);' in lseg
-     and 'darkThemeWatchProbe(lw, lhost, lck, 1500);' in lseg,
+need('"dark watch-arm "' in BA_TEXT
+     and 'darkThemeWatchProbe(lw, lhost, lck, 300);' in BA_TEXT
+     and 'darkThemeWatchProbe(lw, lhost, lck, 800);' in BA_TEXT
+     and 'darkThemeWatchProbe(lw, lhost, lck, 1500);' in BA_TEXT,
      'the watch arms the 300/800/1500 probes')
-need('MediaHook.darkWatchJs(), null);' in lseg,
+need('MediaHook.darkWatchJs(), null);' in BA_TEXT,
      'the observer JS rides the commit door (the instant-strip half)')
-need('"dark settle-armed "' in lseg and '"dark settle-strip "' in lseg
-     and '"dark settle-force "' in lseg,
+need('"dark settle-armed "' in BA_TEXT and '"dark settle-strip "' in BA_TEXT
+     and '"dark settle-force "' in BA_TEXT,
      'the light branch takes the SAME settle lines (armed/strip/force)')
-need('darkReadHyst(hck, false)' in lseg and 'dark flip-hold "' in lseg,
+need('darkReadHyst(hck, false)' in BA_TEXT and 'dark flip-hold "' in BA_TEXT,
      'the light branch heal rides the HYSTERESIS gate (the flip-hold line)')
-need('darkInvertNow(lw, lhost);' in lseg,
+need('darkInvertNow(lw, lhost);' in BA_TEXT,
      'the settle-force leg carries the sheet+walk+2.5s backstop (darkInvertNow)')
 need('THE SETTLE RE-PROBE' in BA_TEXT and '"dark settle-armed "' in BA_TEXT,
      'the native-dark settle rides unchanged (the beta57 door intact)')

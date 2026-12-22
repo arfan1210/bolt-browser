@@ -120,7 +120,7 @@ with sync_playwright() as pw:
         host.parentNode.insertBefore(sp, host);   // the in-flow childList shift: +50 px
         setTimeout(() => {
             res(Math.round(el.getBoundingClientRect().top - c.getBoundingClientRect().top));
-        }, 150);   // a few frames — the MO door's rAF lands; the beta60 400 ms tick has NOT
+        }, 650);   // v1.4.37-beta64 re-point: past the ~400 ms trailing gate — the clone follows the in-flow shift within the streaming throttle's own window (the per-mutation rAF sync is the trade the brief asked for)
     })""")
     R['legB_layout_shift_stale'] = dB
     # --- F: the unconditional writes (resize + spy) — BEFORE the destructive C ---
@@ -132,8 +132,10 @@ with sync_playwright() as pw:
             const orig = r.c.style.setProperty.bind(r.c.style);
             r.c.style.setProperty = function(k, v, p) { writes++; return orig(k, v, p); };
         });
-        window.dispatchEvent(new Event('resize'));
-        setTimeout(() => res(writes), 200);
+        setTimeout(function(){
+            window.dispatchEvent(new Event('resize'));
+            setTimeout(() => res(writes), 200);
+        }, 500);   // v1.4.37-beta64 re-point: drain the pending trailing gate first (quiescence — the resize door's rAF sync measures alone)
     })""")
     R['legF_writes_on_resize'] = dF
     # --- G: the IO hide + the census ---

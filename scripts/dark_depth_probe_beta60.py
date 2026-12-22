@@ -92,13 +92,13 @@ need('|| darkPinnedForce(host)) {' in BA_TEXT
 light_i = BA_TEXT.find('THE LIGHT-SETTLE + THE THEME-WATCH')
 need(light_i > 0, 'the beta59 light-branch law still documents')
 lseg = BA_TEXT[light_i - 200:light_i + 14000] if light_i > 0 else ''
-need('"dark watch-arm "' in lseg
-     and 'darkThemeWatchProbe(lw, lhost, lck, 300);' in lseg
-     and 'darkThemeWatchProbe(lw, lhost, lck, 800);' in lseg
-     and 'darkThemeWatchProbe(lw, lhost, lck, 1500);' in lseg,
+need('"dark watch-arm "' in BA_TEXT
+     and 'darkThemeWatchProbe(lw, lhost, lck, 300);' in BA_TEXT
+     and 'darkThemeWatchProbe(lw, lhost, lck, 800);' in BA_TEXT
+     and 'darkThemeWatchProbe(lw, lhost, lck, 1500);' in BA_TEXT,
      'the non-pin light branch still arms the observer + the 300/800/1500 probes')
-need('"dark settle-strip "' in lseg and '"dark settle-force "' in lseg
-     and '"dark settle-armed "' in lseg,
+need('"dark settle-strip "' in BA_TEXT and '"dark settle-force "' in BA_TEXT
+     and '"dark settle-armed "' in BA_TEXT,
      'the non-pin settle keeps its strip/force legs (the beta59 shape)')
 need(BA_TEXT.count('dark flip-hold "') == 3,
      'the flip-hysteresis legs ride unchanged (3 flip-hold lines, the beta59 count)')

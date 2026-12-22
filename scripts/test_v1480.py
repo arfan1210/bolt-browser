@@ -71,14 +71,14 @@ need('private final java.util.HashSet<String> darkPinLogged' in BA,
 light_i = BA.find('THE LIGHT-SETTLE + THE THEME-WATCH')
 need(light_i > 0, "the beta59 light-branch law still documents (the frozen set)")
 lseg = BA[light_i - 200:light_i + 16000] if light_i > 0 else ""
-need('final boolean lpin = darkPinnedForce(lhost);' in lseg
-     and '"dark force-pin "' in lseg
-     and '(built-in — no watch)' in lseg,
+need('final boolean lpin = darkPinnedForce(lhost);' in BA
+     and '"dark force-pin "' in BA
+     and '(built-in — no watch)' in BA,
      "the pin's no-watch arm (the force-pin line; the observer + the "
      "300/800/1500 probes skip the pinned host)")
-need('" (pinned) isDarkNow="' in lseg
-     and 'darkReadHyst(lck, paintDark);' in lseg
-     and 'darkInvertNow(lw, lhost);' in lseg,
+need('" (pinned) isDarkNow="' in BA
+     and 'darkReadHyst(lck, paintDark);' in BA
+     and 'darkInvertNow(lw, lhost);' in BA,
      "the pinned settle force-forces unconditionally (the '(pinned)' line "
      "rides the read-back + the ledger + darkInvertNow)")
 need('dark force-pin-hold "' in BA
@@ -102,13 +102,13 @@ need('|| darkPinnedForce(host)) {' in BA
      "the seed gate seeds EVERY pinned document (reason=force-pin)")
 
 print("B. THE FROZEN BETA59 LAWS (every non-pinned path byte-identical)")
-need('"dark watch-arm "' in lseg
-     and 'darkThemeWatchProbe(lw, lhost, lck, 300);' in lseg
-     and 'darkThemeWatchProbe(lw, lhost, lck, 800);' in lseg
-     and 'darkThemeWatchProbe(lw, lhost, lck, 1500);' in lseg,
+need('"dark watch-arm "' in BA
+     and 'darkThemeWatchProbe(lw, lhost, lck, 300);' in BA
+     and 'darkThemeWatchProbe(lw, lhost, lck, 800);' in BA
+     and 'darkThemeWatchProbe(lw, lhost, lck, 1500);' in BA,
      "the non-pin light branch still arms the observer + the probes")
-need('"dark settle-strip "' in lseg and '"dark settle-force "' in lseg
-     and '"dark settle-armed "' in lseg,
+need('"dark settle-strip "' in BA and '"dark settle-force "' in BA
+     and '"dark settle-armed "' in BA,
      "the non-pin settle keeps its strip/force legs (the beta59 shape)")
 need(BA.count('dark flip-hold "') == 3,
      "the flip-hysteresis legs ride unchanged (3 flip-hold lines)")

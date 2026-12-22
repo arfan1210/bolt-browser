@@ -107,7 +107,7 @@ need("if((el.tagName||'').toUpperCase()==='SVG'){" in mk
 need("hx=hexOf(vh);cnt.vr++;" in mk
      and "window.__boltVR.push(" in mk,
      "the ride mark records the ACTUAL vivid hex + counts vr + samples __boltVR")
-need("mi:0,vr:0,tcb:0,tcr:0,tca:0,tcf:0,tccap:0,tcs:0,tcm:0,tcev:0,tcl:0,tci:0};" in MH,
+need("mi:0,vr:0,tcb:0,tcr:0,tca:0,tcf:0,tccap:0,tcs:0,tcm:0,tcev:0,tcl:0,tci:0,moc:0,mop:0};" in MH,
      "the census carries vr:0 (the vivid-ride count — the corpse signature)")
 need("try{window.__boltAU=[];window.__boltAP=[];window.__boltVR=[];}catch(x){}" in MH,
      "the __boltVR sample array inits beside the autopsy arrays")

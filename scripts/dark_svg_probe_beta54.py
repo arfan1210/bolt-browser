@@ -487,7 +487,7 @@ STATIC = [
      and "seen<8" not in MH and "seen<16" not in MH
      and "if(viv){try{window.__boltVC=viv;}catch(x){}return false;}" in MH
      and "markP(el,'cp',hexOf(vch));" in MH
-     and "mi:0,vr:0,tcb:0,tcr:0,tca:0,tcf:0,tccap:0,tcs:0,tcm:0,tcev:0,tcl:0,tci:0};" in MH # v1.4.37-beta61 re-point (2026-12-21): the census grew the doc-anchor tail (tcm/tcev/tcl/tci — the TC doc-anchor round)
+     and "mi:0,vr:0,tcb:0,tcr:0,tca:0,tcf:0,tccap:0,tcs:0,tcm:0,tcev:0,tcl:0,tci:0,moc:0,mop:0};" in MH # v1.4.37-beta61 re-point (2026-12-21): the census grew the doc-anchor tail (tcm/tcev/tcl/tci — the TC doc-anchor round)
      and "window.__boltVR.push(" in MH
      and "' vividride='+v" in MH),
     ("case 0h: the crisp rollback stays retired (the beta52 law)",

@@ -79,6 +79,43 @@ def bump_bare_entry_pins(src):
     return "\n".join(out)
 
 
+def dated_repoints(s):
+    """THE DATED RE-POINTS (the beta64 fast-truth shapes). Each edit
+    asserts itself against the pristine beta63-era pin forms only (a
+    second run finds the new forms already in place and skips)."""
+    pairs = [
+        # 1. the walk's census grew the moc/mop tail (the streaming
+        #    throttle's read-back: the mo-coalesce census) — test_v1423/
+        #    v1424/v1425/v1426 pin the census literal exactly
+        ("var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,"
+         "pix:0,svt:0,cvx:0,clip:0,lg:0,mc:0,mcload:0,flg:0,unk:0,dur:0,"
+         "mg:0,md:0,mp:0,mi:0,vr:0,tcb:0,tcr:0,tca:0,tcf:0,tccap:0,tcs:0,"
+         "tcm:0,tcev:0,tcl:0,tci:0};",
+         "var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,"
+         "pix:0,svt:0,cvx:0,clip:0,lg:0,mc:0,mcload:0,flg:0,unk:0,dur:0,"
+         "mg:0,md:0,mp:0,mi:0,vr:0,tcb:0,tcr:0,tca:0,tcf:0,tccap:0,tcs:0,"
+         "tcm:0,tcev:0,tcl:0,tci:0,moc:0,mop:0};"),
+        # 2. the census-tail pins (the multi-line concat forms + the
+        #    partial-tail forms — v1469/v1470/v1471/v1472/v1473/v1474/
+        #    v1475/v1481 pin the tail exactly; the frozen sweeps and the
+        #    non-gate probes stay untouched)
+        ('tcl:0,tci:0};"', 'tcl:0,tci:0,moc:0,mop:0};"'),
+        # 3. the settle machinery moved into darkLightSettleArm — the
+        #    beta59/60 probes' lseg windows re-point to the whole file
+        (' in lseg', ' in BA_TEXT'),
+        # 4. v1481's layout door rides the trailing gate + the reader tail
+        ('and "document.fonts.ready.then(function(){rq();});" in MH,',
+         'and "document.fonts.ready.then(function(){rqT();});" in MH,'),
+        # 5. the darkCountJs reader tail (v1481's pin)
+        ("+(o.tci||0);\" in MH,",
+         "+(o.tci||0)\" in MH\n     and \"+' moc='+(o.moc||0)+' mop='+(o.mop||0)\" in MH,"),
+    ]
+    for old, new in pairs:
+        if old in s and new not in s:
+            s = s.replace(old, new)
+    return s
+
+
 def main():
     restore = "--restore" in sys.argv
     if restore:
@@ -90,7 +127,13 @@ def main():
     changed = []
     paths = [p for p in sorted(glob.glob("scripts/test_v*.py"))
              + sorted(glob.glob("scripts/repin_gates_*.py"))
-             + ["scripts/preset_probe_beta63.py"]
+             + ["scripts/preset_probe_beta63.py",
+                "scripts/dark_stability_probe_beta59.py",
+                "scripts/dark_depth_probe_beta60.py",
+                "scripts/dark_tcsync_probe_beta61.py",
+                "scripts/dark_svg_probe_beta52.py",
+                "scripts/dark_svg_probe_beta53.py",
+                "scripts/dark_svg_probe_beta54.py"]
              if not (p == "scripts/repin_gates_1461.py"
                      or p == "scripts/repin_gates_1462.py"
                      or p == "scripts/repin_gates_1463.py"
@@ -176,10 +219,8 @@ def main():
         s = s.replace(old_code + " / " + old_name,
                       new_code + " / " + new_name)
         # ---- THE DATED RE-POINTS (the beta64 shapes; skip in restore)
-        # (none beyond the version sweep this round — the beta63-era gates'
-        # own pins still read true on the beta64 tree; the fast-truth
-        # round's NEW laws ride test_v1485 + the probe, which this sweep
-        # never touches.)
+        if not restore:
+            s = dated_repoints(s)
         # ---- THE ONE-SLOT SLIDE (the About-changelog index pins)
         if restore:
             s = unslide_about_pins(s)

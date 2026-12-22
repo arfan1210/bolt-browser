@@ -128,7 +128,7 @@ need("if(!window.__boltDKrun){tcKill();return;}" in MH,
 need("window.__boltTCKill=tcKill;" in MH
      and MH.count("try{if(window.__boltTCKill){window.__boltTCKill();window.__boltTCKill=null;}}catch(e){}") == 2,
      "the teardown handle + BOTH clear and strip call it")
-need("vr:0,tcb:0,tcr:0,tca:0,tcf:0,tccap:0,tcs:0,tcm:0,tcev:0,tcl:0,tci:0};" in MH
+need("vr:0,tcb:0,tcr:0,tca:0,tcf:0,tccap:0,tcs:0,tcm:0,tcev:0,tcl:0,tci:0,moc:0,mop:0};" in MH
      and "+' tcb='+(o.tcb||0)+' tcr='+(o.tcr||0)+' tca='+(o.tca||0)" in MH,
      "the census object + the dark icons readback tail (tcb/tcr/tca/tcf/tccap/tcs)")
 need("if(window.__boltTCs.length>=24){" in MH and "if(!tcEvict()){continue;}" in MH and "if(Q.length>=48){cnt.tccap++;return;}" in MH,  # v1.4.37-beta61 re-point (2026-12-21): the doc-anchor round — the 24-cap EVICTS the farthest non-intersecting live clone (tcev) instead of the permanent tcx ban; tccap narrows to queue-full

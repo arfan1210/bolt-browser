@@ -98,7 +98,7 @@ need("function tcSync(inn){try{" in MH and "if(inn&&!rec.inner)continue;" in MH,
      "tcSync filters to inner records on the scroll door")
 need("window.addEventListener('load',ll,true);" in MH
      and "mo.observe(document.body,{childList:true,subtree:true});" in MH
-     and "document.fonts.ready.then(function(){rq();});" in MH,
+     and "document.fonts.ready.then(function(){rqT();});" in MH,   # v1.4.37-beta64 re-point: fonts.ready rides the ~400ms trailing gate
      "the layout doors: capture 'load' + the body childList-only MO + fonts.ready")
 need("window.__boltTCsl=[['scroll',sl,true],['resize',rl,true],['load',ll,true]];" in MH,
      "the listener triples store on window.__boltTCsl (the teardown ledger)")
@@ -132,11 +132,12 @@ need("if(window.__boltTCsl){try{tcKill();}catch(x){}}" in MH,
      "the re-arm kills the previous arm first (no stacking across re-walks)")
 
 print("D. THE CENSUS TAIL (the instrument)")
-need("tcm:0,tcev:0,tcl:0,tci:0};" in MH,
+need("tcm:0,tcev:0,tcl:0,tci:0,moc:0,mop:0};" in MH,
      "the cnt literal gains the four doc-anchor keys")
 need("cnt.tcm=1;" in MH,
      "tcArm stamps tcm=1 (the doc-anchor acceptance marker)")
-need("+' tcm='+(o.tcm||0)+' tcev='+(o.tcev||0)+' tcl='+(o.tcl||0)+' tci='+(o.tci||0);" in MH,
+need("+' tcm='+(o.tcm||0)+' tcev='+(o.tcev||0)+' tcl='+(o.tcl||0)+' tci='+(o.tci||0)" in MH
+     and "+' moc='+(o.moc||0)+' mop='+(o.mop||0)" in MH,   # v1.4.37-beta64 re-point: the reader tail gained the mo-coalesce keys
      "the darkCountJs reader tail carries the new keys")
 need("if(inn)cnt.tci++;" in MH,
      "the inner gauge counts at build")

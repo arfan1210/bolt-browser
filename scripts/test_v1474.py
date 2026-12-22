@@ -161,7 +161,7 @@ need("if((el.tagName||'').toUpperCase()==='SVG'){" in mk
      and "hx=hexOf(vh);cnt.vr++;" in mk
      and "window.__boltVR.push(" in mk,
      "the vivid-ride watchdog rides the mark (cnt.vr + __boltVR — the pure tripwire now: a nonzero vr in a field log names a door the veto missed)")
-need("mi:0,vr:0,tcb:0,tcr:0,tca:0,tcf:0,tccap:0,tcs:0,tcm:0,tcev:0,tcl:0,tci:0};" in MH
+need("mi:0,vr:0,tcb:0,tcr:0,tca:0,tcf:0,tccap:0,tcs:0,tcm:0,tcev:0,tcl:0,tci:0,moc:0,mop:0};" in MH
      and "try{window.__boltAU=[];window.__boltAP=[];window.__boltVR=[];}catch(x){}" in MH
      and "' mi='+(o.mi||0)+' vr='+(o.vr||0)" in MH,
      "the census vr + the sample arrays + the readback tail survive the round verbatim")

@@ -114,7 +114,7 @@ need("cnt.pix=0;" in repass,
 print("C. THE AUTOPSY DIAG (FIX 3 — the diag-as-truth law)")
 need("var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,"
      "pix:0,svt:0,cvx:0,clip:0,lg:0,mc:0,mcload:0,flg:0,unk:0,dur:0,"
-     "mg:0,md:0,mp:0,mi:0,vr:0,tcb:0,tcr:0,tca:0,tcf:0,tccap:0,tcs:0,tcm:0,tcev:0,tcl:0,tci:0};" in MH,  # v1.4.37-beta51 re-point (2026-12-18): +cr:0 (the preserved-svg crisp marks)  # v1.4.37-beta52 re-point (2026-12-19): cr:0 retired (the crisp arm rolled back — the owner dropped blur) +vr:0 (the vivid-ride census — the beta52 child-paint round) # v1.4.37-beta61 re-point (2026-12-21): the census grew the doc-anchor tail (tcm/tcev/tcl/tci — the TC doc-anchor round)
+     "mg:0,md:0,mp:0,mi:0,vr:0,tcb:0,tcr:0,tca:0,tcf:0,tccap:0,tcs:0,tcm:0,tcev:0,tcl:0,tci:0,moc:0,mop:0};" in MH,  # v1.4.37-beta51 re-point (2026-12-18): +cr:0 (the preserved-svg crisp marks)  # v1.4.37-beta52 re-point (2026-12-19): cr:0 retired (the crisp arm rolled back — the owner dropped blur) +vr:0 (the vivid-ride census — the beta52 child-paint round) # v1.4.37-beta61 re-point (2026-12-21): the census grew the doc-anchor tail (tcm/tcev/tcl/tci — the TC doc-anchor round)
      "the census carries mg/md/mp/mi (the mono decomposition buckets)")
 need("try{window.__boltAU=[];window.__boltAP=[];window.__boltVR=[];}catch(x){}" in MH,  # v1.4.37-beta52 re-point (2026-12-19): __boltCRE retired (the crisp rollback) +__boltVR (the vivid-ride watchdog sample — the favicon's door surfaces under 825 gray rides)
      "the autopsy arrays init (the bounded ride/preserve samples)")
