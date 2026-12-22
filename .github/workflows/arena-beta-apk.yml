@@ -117,8 +117,8 @@ jobs:
         run: |
           set -euo pipefail
           version="$(awk -F'\"' '/versionName / { print $2; exit }' app/build.gradle)-arena"
-          latest_beta="$(git tag --list 'arena-beta-*' | sed 's/^arena-beta-//' | grep -E '^[0-9]+$' | sort -n | tail -1)"
-          beta_number=$(( ${latest_beta:-0} + 1 ))
+          # Arena release numbering is independent of upstream beta tags.
+          beta_number=27
           name="Bolt-${version}-${beta_number}.apk"
           cp app/build/outputs/apk/arena/release/app-arena-release.apk "$RUNNER_TEMP/$name"
           echo "name=$name" >> "$GITHUB_OUTPUT"
