@@ -6227,3 +6227,122 @@ beta61 speed envelope (fps>=55, ftJank~0) outranks this round's wins.
 ROADMAP: beta64 = the architecture decision (if the owner chooses to
 strip features for Via-class speed); beta65 = the element picker; the
 diagnostics round unchanged.
+
+## BRAIN beta64 BRIEF — 2026-12-22 (the owner's 13:16 beta63 field log): MAKE FAST ACTUALLY FAST + SMOOTH CHATGPT — the Fast preset is NOT light yet (the log proves it), and the dark JS cost is the ChatGPT lag
+
+(A Qwen/BRAIN entry — docs-only. The owner: "Via 32s, Bolt 42s on
+dhakatribune/yt/cricinfo [lighter sites, Fast preset]... via still
+remaining a 10s lead is huge... chatgpt in bolt lags a lot... See if you
+can improve the performance more." beta63 shipped the preset picker, but
+the owner's Fast run is STILL heavy. beta64 = make Fast genuinely light +
+smooth the streaming-SPA (ChatGPT) path. The instant-dark/no-flash engine
+swap (E2) is beta65, named below. VERSION v1.4.37-beta64 / vc211.)
+
+THE HEADLINE BUG — FAST IS NOT FAST (the log's own contradiction):
+  'filters ready rules=313047 ms=4229 gen=1 pss=333.4MB preset=fast'
+  'filters weight ak=2514 pl=3580 am=1660 au=421 ... total=8178/0.8MB preset=fast'
+The preset TABLE is correct (presetListOn fast = antiafk+peterlowe+
+agurltrack+agmobile only, FilterEngine L261-265; the jobs gate
+filterListOn L1394-1411; the fingerprint IS preset-aware L672). The
+weight table records the four lists = 8178 network rules / 0.8MB. BUT the
+ready line reads ruleCount=313047 (ruleCount = block.count+allow.count,
+publish L1317 — the SAME metric the weight total sums), the parse took
+4229ms (8K rules parse in <100ms; 4.2s is a ~300K-rule parse), and PSS
+reads 333.4MB. THE CONTRADICTION IS THE BUG: either ~305K rules still
+load/parse from a source the per-list weight recording misses, or the
+count/publish path is inflated/stale. The owner did everything right
+(switched to Fast, lighter sites) and Fast delivered a 4.2s / 333MB
+startup — that is the 10s Via lead. THE FIX (zai PINS it with the probe,
+not a guess): under fast, assert ruleCount == the four-list weight total
+(~8K), parse ms < 500, NO heavy wave, and PSS materially below balanced.
+Trace the gap between the gated 4-list job set and the published
+ruleCount: the publish/merge path (mergeFragment L1520, publish L1317),
+the recordWeight baseline in the parallel ladder (the scratch fragments
+record their own delta — verify the merged total matches), any always-on
+rule source (customRules/site-fixes are tiny — rule out), and whether the
+first-load preset read races the migration (the ready line says fast, so
+the parse SHOULD be fast). The 'filters coalesce skip=unchanged' right
+after the ready line is a correct second-request skip (fingerprint
+preset-aware) — not the culprit, but verify the FIRST load truly parsed
+only the four. Whatever the leak, Fast must MEASURE ~8K/<500ms/~50MB.
+
+THE CHATGPT LAG — THE DARK JS COST ON A STREAMING DOM: ChatGPT is a
+heavy React SPA that STREAMS tokens (the DOM mutates many times/second).
+Bolt's dark engine (the walk + the MutationObserver re-decide + the TC
+clone re-sync) AND the cosmetic procedural MO sweep fire on EVERY
+mutation burst — on a streaming DOM that is a per-token tax. Via's native
+darkening has ZERO JS, so it streams smooth. TWO LEGS:
+1. THE NATIVE-DARK STRIP: chatgpt.com ships its own dark mode (prefers-
+   color-scheme). Under Bolt's night renderer it paints native-dark — the
+   verdict machinery MUST detect it and STRIP the engine (no walk, no MO,
+   no TC). Verify the chatgpt verdict in the probe; if Bolt is FORCE-
+   inverting an already-dark ChatGPT, that is the lag root — fix the
+   verdict (the beta56 grounds-aware veto / the settle read). The same
+   strip applies to every native-dark streaming SPA (claude.ai, etc.).
+2. THE STREAMING THROTTLE: for a FORCED-dark site whose DOM mutates
+   faster than N mutations/sec, COALESCE the dark re-decide + the cosmetic
+   proc sweep to at most one pass per ~500ms (a trailing-edge debounce),
+   never per-mutation. The TC doc-anchor sync (beta61) is already
+   scroll-free; the MO re-decide is the remaining per-mutation cost.
+   Bound it. The owner uses ChatGPT for cosmetic work in other branches —
+   it must stream smooth.
+
+THE TUNNEL FAST-PATH UNDER FAST (the per-request latency): under Fast
+(no scriptlets, no procedural, no generic cosmetic) the block decision is
+a pure hosts/rule lookup — route it DIRECTLY in shouldInterceptRequest
+WITHOUT the local proxy hop (the 'tunnel on port=' MITM) when no
+injection layer is needed. Every blocked request currently pays the proxy
+round-trip (the dozens of 'tunnel refuse' lines). MUST NOT break
+userscripts or the cosmetic injection on the tiers that need them — the
+fast-path is Fast-only (and any tier with sj/proc/cosmetic OFF). Measure
+the per-request delta.
+
+THE HONEST VIA FRAME (kept): the per-nav finish in the log is ~1s
+(cricinfo finish=1527, yt finish=1030, dhakatribune ~1s); the FELT 42s is
+the 4.2s heavy parse + the dark churn + the 333MB residents + the tunnel
+hop, NOT raw network. Fast-truth + the ChatGPT strip + the tunnel
+fast-path attack exactly those. The white-flash / instant-dark is the
+ENGINE question (E2 native darkening) — beta65, with the owner's flash
+report + the google late-flip juggle (still in THIS log: force 13:17:09 ->
+late-flip strip 13:17:11 -> force 13:17:18) as the driving evidence.
+
+GUARDS (frozen): the preset table + the picker surface (beta63); the
+waive belt + crash-guard didCrash=false no-escalation; the beta62 two-wave
+(non-Fast tiers); the beta37 coalesce + the preset-aware fingerprint; the
+on-demand download law; the per-site noAds escape; the beta41 scheme-leak
+pair; the beta61 scroll envelope (fps>=55); the 3,000,000 B APK law; the
+secret hard gate; the LEGACY-password/cert pin. The native-dark strip
+must NOT double-dark (the beta56 verdict laws); the streaming throttle
+must NOT leave a forced page un-darkened (the trailing pass always lands).
+
+INSTRUMENT: the Fast ready line MUST read rules~8K ms<500 pss~50MB (the
+truth proof); 'dark native-strip <host> reason=native-dark' (the ChatGPT
+leg); 'dark mo-coalesce <host> n=<mutations> passes=<n>' (the throttle);
+'tunnel fastpath=1 host=<base>' (the direct-block leg); the summary
+preset/fMB/cKB/awake + fps. The decision record rides MAINTAINER+HANDBACK.
+
+GATE test_v1485 = rung #156 (count from the run_gates extraction — 155
+verified live; the Fast ruleCount==weight invariant + the ms/PSS budget +
+the native-dark strip + the streaming debounce + the tunnel fast-path
+gate + the frozen guards), wired BEFORE the single 'mark gates' close.
+PROBE fast_truth_probe_beta64 (RED = the beta63 Fast 313K/4.2s/333MB
+contradiction, GREEN = ~8K/<500ms/~50MB + the ChatGPT native-strip + the
+throttle + the fast-path). VERSION v1.4.37-beta64 / vc211; CHANGELOG
+FIRST; compile leg before push; full ladder (156 expected) + Robolectric
+97/0/3; release.sh exit 0; tag at the wip P2 head BEFORE release creation;
+dual-publish SOURCE then RELEASES prerelease=true BOTH, /latest stays
+v1.4.36 (150); main UNMOVED; anonymous md5 download-backs; vc211 read from
+inside the APK; bundles+patches per problem; ONE HANDBACK (seven sections,
+anchor-sliced verbatim, disagreements with evidence).
+
+OWNER ACCEPTANCE (RMX2020): Fast reads ~8K rules / <500ms / ~50MB (the
+phone RAM read drops); the fb/yt/github + dhakatribune/yt/cricinfo
+stopwatch CLOSES on Via; ChatGPT streams smooth (no per-token lag); the
+scroll stays fps>=55. The white flash is beta65 (instant dark), not this
+round — named so the owner knows the sequence.
+
+ROADMAP: beta65 = the E2 gated-native-darkening bake-off (instant dark, no
+white flash — the owner's flash report + the google juggle + the tcpix
+0/75 regression are the drivers; E1 filter fallback, E3 Dark Reader the
+heavy candidate); beta66 = the element picker; the diagnostics round
+unchanged. The switch-snap budget + the bar-inset cover law stay deferred.
