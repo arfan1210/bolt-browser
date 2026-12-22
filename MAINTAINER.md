@@ -6577,3 +6577,87 @@ mechanism; instant dark + no flash + the google juggle + the tcpix 0/75
 corpse; E1 filter fallback, E3 Dark Reader heavy candidate; lab-first +
 device proof); beta67 = the element picker; the diagnostics round
 unchanged. The switch-snap budget + bar-inset cover law stay deferred.
+
+## THE beta65 HANDS' ROUND RECORD (2026-12-23, zai — THE CLEVER-WORKAROUND SPEED ROUND executed; v1.4.37-beta65 vc212)
+
+THE HONEST CORRECTION FIRST (measured, the round's own headline): the
+brain's brief premise — "the seed is 186 BYTES (a marker, NOT the
+inversion sheet)... the page paints LIGHT until the sheet arrives" —
+is REFUTED by the live tree: darkPreseedJs has carried the FULL
+darkFallbackCss sheet (extracted + measured 3,556 B) at DOCUMENT-START
+since beta47 FIX 3. The instant-CSS color is ALREADY live for
+cache-light/unknown/pinned hosts; a cached-native-dark host already
+seeds nothing. The real flash/juggle windows are the verdict flips (the
+google cycle 23:16:34->48->56), the scheme-miss construct, and the
+116-tab launch restore — the legs fixed this round. THE FIVE LEGS:
+(A) THE INSTANT-SEED LINE (`dark instant-seed <host> verdict=force|
+strip css=<bytes>` — the docstart leg's evidence channel; css=3556 on
+the force arms, css=0 on the cached-native-dark arms) + THE
+CACHED-FORCE LATE-FLIP HYSTERESIS (the juggle fix: a stored-LIGHT
+verdict's 2.5 s late-flip strip needs TWO consecutive dark reads — a
+single transient read records + holds + re-arms ONE +2.5 s confirm;
+the transient pass holds the forced state; the interleaved class
+never strips; the real landing strips once + heals native-dark;
+unknown-verdict hosts + the watch probes + the settles stay
+byte-identical — the chatgpt capability-settle law holds). (B)
+THE startUpWebView API (androidx.webkit 1.15.0 -> 1.18.0 — measured
+against the 1.18.0 aar (minCompileSdk 33, dl.google.com); the call at
+BoltApp.onCreate AFTER the incognito suffix, BEFORE the
+provider-loading app-start diag block; api=1 ms=/api=0 cls= lines; the
+WebPool prewarm stays the fallback). (C) THE TWO-SCHEME WEBPOOL (the
+spareAlt slot born the opposite scheme; arms through the guarded
+refill — one ~300 ms construction per idle window; onTrim>=60 drops
+the alt (the shrink-back law); take=hit want=light is the two-scheme
+proof; the scheme-truth law byte-identical per spare; the
+Robolectric-visible primary slot + every pinned prewarm shape kept).
+(D) THE DEFERRED ONCREATE RESTORE (the main pass parses ONLY the
+active entry ~1-5 ms — the phoenix law keeps its blob synchronous;
+the background tabs' metadata + blobs fill off-main and merge behind
+first paint; THE PARTIAL-LIST SAVE GATE — scheduleSave holds while
+bgRestorePending, the onStop flush completes the fill synchronously
+first, the terminal failure holds the save forever rather than write
+a one-tab session; the tid sequence lifted from the staged text's own
+ids so window-created tabs cannot collide). (E) THE
+SPECULATIVE-LOADING EVALUATION (PRECONNECT adopted — the engine
+origin warms at the omnibox open, WebViewFeature.PRECONNECT-gated on
+the default profile, deduped per session, zero page bytes; PREFETCH
+and PRERENDER REFUSED with reasons: their page bytes ride Chromium's
+own loader where the brief's own noAds/tunnel-tier guards cannot see
+them, the resource weight fights the low-RAM law, and Bolt's own 8 s
+idle tab-prefetch already warms the likely-next tab). INFRA: rung
+#157 (test_v1486 — the eight sections) + instant_speed_probe_beta65
+(RED confirmed on the pristine beta64 tree a5a15b0: the sheet
+measured 3,556 B on BOTH trees + no hysteresis/one-scheme-pool/no
+startup API/the synchronous full restore/no preconnect; GREEN here:
+the ledger sim over the google transient/landing/alternating
+sequences + the five legs) + repin_gates_1486 (211->212 sweep, 163
+files, idempotent, the About slide, the DATED RE-POINTS: the strip
+count 7->8 across 12 gates, webkit 1.15.0->1.18.0, the v1465 res2-seg
+11000->22000 + the v1464/v1465 flip tails 400->6200, the v1467
+seed-first 5200->6200, and the v1479/v1480/stability-probe
+"darkInvertNow untouched by the hysteresis" pins re-pointed to the
+law's exact new shape — the ONLY darkReadHyst inside darkInvertNow is
+the cached-force hysteresis pair, the UNKNOWN-verdict net stays
+single-read). VERIFIED: the FULL 157-rung ladder ALL GREEN + the
+Robolectric suite 97/0/3 + release.sh exit 0 (one invocation). THE
+PUBLISH TRAIL: SOURCE 493398210 + RELEASES 493398438 prerelease=true
+BOTH, /latest stays v1.4.36 (verified live), main UNMOVED (the
+owner's 3db4439 at the tip), the tag at the wip P2 head 255b336
+pushed BEFORE the release creation, APK 2,670,196 B md5
+a812ccde8efc46de7920cf7c2802d324, cert bcd57eb4...8ae4 (the LEGACY
+password opens the store — keytool-verified first), vc212 read from
+inside the anonymously-downloaded APK. THE ROUND'S OWN CORPSES
+(HANDBACK §6): the hysteresis block broke three beta59-era pins (the
+law re-pinned, not weakened); the seg windows grew (the standing
+class); the sweep's first draft re-pointed only one of the two
+darkReadHyst occurrences (the revert+re-apply). NEXT FIELD READ:
+`dark instant-seed <host> verdict= css=3556`; google `dark
+late-flip-hold ... (cached-force hysteresis)` + NO strip/re-force
+cycle; `startup webview api=1 ms=`; `perf launch ms= restore=<~1-5ms>
+n=` + `launch deferred restore=<n> blobs=<n> ms=`; `webview=
+door=spare2 scheme=day` + `web pool take=hit want=light`; `spec
+preconnect host=<engine> api=1`; the beta64 frozen envelope (the Fast
+truth, the mo-coalesce, the tunnel fastpath, fps>=55, ChatGPT smooth)
+unchanged. ROADMAP: beta66 = the E2 gated-native-darkening bake-off
+(the Via mechanism — the instant-seed line is the bake-off's control
+group); beta67 = the element picker; the diagnostics round unchanged.
