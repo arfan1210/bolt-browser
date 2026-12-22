@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1475.py — the v1.4.37-beta55 gate (THE TRUE-COLOR ARM — the
-lossless-render round; versionCode 211 / versionName "1.4.37-beta64").
+lossless-render round; versionCode 212 / versionName "1.4.37-beta65").
 ONE COHERENT BUG (the brain's beta55 brief, MAINTAINER 6caa422): a
 preserved colourful element renders through F(F^-1(x)) — the media
 counter under the root filter — and the round trip is LOSSY for
@@ -146,9 +146,9 @@ need("\"darkTcSampleJs\"" in CHK,
      "the syntax gate covers darkTcSampleJs (the beta48 widening law: every evaluateJavascript method is node-checked)")
 
 print("D. THE VERSION PINS + THE LADDER")
-need("versionCode 211" in GRADLE
-     and 'versionName "1.4.37-beta64"' in GRADLE,
-     "the version pins (211 / 1.4.37-beta64-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56)")
+need("versionCode 212" in GRADLE
+     and 'versionName "1.4.37-beta65"' in GRADLE,
+     "the version pins (212 / 1.4.37-beta65-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56)")
 need("1.4.37-beta55|" in STRINGS
      and STRINGS.find("1.4.37-beta55|") < STRINGS.find("1.4.37-beta54|"),
      "the About changelog carries the beta55 entry at [0]")

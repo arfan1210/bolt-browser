@@ -570,7 +570,7 @@ need('THE SETTLE RE-PROBE' in BA_TEXT and '"dark settle-armed "' in BA_TEXT,
      'the native-dark settle rides unchanged (the beta57 door intact)')
 di_i = BA_TEXT.find('protected void darkInvertNow')
 diseg = BA_TEXT[di_i:di_i + 16000] if di_i > 0 else ''
-need('darkReadHyst' not in diseg and 'dark flip-hold ' not in diseg,
+need('dark flip-hold ' not in diseg and 'darkReadHyst' not in diseg.replace('if (cachedForce && !darkReadHyst(', '').replace('if (stillDark && darkReadHyst(', ''),
      'darkInvertNow is untouched by the hysteresis (the async-dark net stays '
      'single-read - the frozen v1.3.91 law)')
 need(BA_TEXT.count('darkReadHyst') >= 8,

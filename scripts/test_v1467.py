@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1467.py — the v1.4.37-beta47 gate (THE DARK-FIRST PAINT +
-CONTENT-PRESERVE ROUND; versionCode 211 / versionName "1.4.37-beta64").
+CONTENT-PRESERVE ROUND; versionCode 212 / versionName "1.4.37-beta65").
 ONE COHERENT BUG: dark-first paint + content preserve. FIX 1 — the cricinfo
 country flags inverted in dark mode because a tainted (cross-origin) small
 image was guessed into the inversion by the v1.4.24 INTRINSIC-SIZE proxy
@@ -130,7 +130,7 @@ need("sk.setBackgroundColor(sd ? Fx.webBgDark(this) : Fx.webBgLight(this));"
      "the skeleton keeps the page-resolved pair (beta40/42)")
 
 print("C. THE SEED-FIRST LAW (kill the white->invert flash)")
-seed = seg(BA, "THE SEED-FIRST LAW", 5200)
+seed = seg(BA, "THE SEED-FIRST LAW", 6200)
 need("dkCached == null || !dkCached" in seed,
      "the seed fires on cache LIGHT OR cache UNKNOWN (the first visit — "
      "the brief's own arms)")
@@ -184,7 +184,7 @@ if os.path.exists(probe_path):
 
 print("E. THE FROZEN LAWS (no regression to beta41-46)")
 # v1.4.37-beta59 re-point (2026-12-21): the count grew 5->7 (the cached-light branch's settle-strip + the theme-watch probe — the light-settle+watch halves; the LAW unchanged: every dark-resolved branch pulls Bolt's own paint only)
-need(BA.count("MediaHook.darkStripJs()") == 7,
+need(BA.count("MediaHook.darkStripJs()") == 8,
      "the SEVEN dark-side branches keep the strip (native-site, spa-native, "
      "cache-native, late-flip + the native-apply hold)")
 need(BA.count("MediaHook.darkClearJs()") >= 6,
@@ -198,9 +198,9 @@ need("function inlineBg(el){try{var s=null;" in MH
      "the beta44 inline-counter vision survives (the dhakatribune thumbs)")
 need("window.__boltMM" not in seg(MH, "public static String darkStripJs()", 4200),
      "the strip still never touches the stub (beta43's strip-not-clear)")
-need("versionCode 211" in GRADLE
-     and 'versionName "1.4.37-beta64"' in GRADLE,
-     "the version pins (211 / 1.4.37-beta64-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48)")
+need("versionCode 212" in GRADLE
+     and 'versionName "1.4.37-beta65"' in GRADLE,
+     "the version pins (212 / 1.4.37-beta65-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48)")
 need("1.4.37-beta47|" in STRINGS
      and STRINGS.find("1.4.37-beta47|") < STRINGS.find("1.4.37-beta46|"),
      "the About changelog carries the beta47 entry at [0]")

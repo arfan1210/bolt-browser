@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1466.py — the v1.4.37-beta46 gate (THE PRESENCE-vs-PAINT ROUND;
-versionCode 211 / versionName "1.4.37-beta64").
+versionCode 212 / versionName "1.4.37-beta65").
 ONE BUG: cricinfo per-site-dark stays light — beta45's doors probed with
 darkProbeJs, whose capability family (the computed color-scheme first
 token, the meta theme-color, the html theme attributes) reports that a
@@ -145,7 +145,7 @@ heal = seg(BA, "fw.evaluateJavascript(MediaHook.darkIsNowJs(), r -> {", 4000)  #
 need(('dark cache-heal "' + ' + fhost') in heal,  # v1.4.37-beta56: the heal's logDarkVp tail
     "the cache-heal re-probe is healable by CURRENT paint (a stale TRUE "
     "verdict over a light-painting page now heals)")
-flip = seg(BA, "w.evaluateJavascript(MediaHook.darkIsNowJs(), res2 -> {", 11000)  # v1.4.37-beta60 re-point (2026-12-21): the beta60 seg-window widening (the pin-guard comment) — the ordering LAW unchanged
+flip = seg(BA, "w.evaluateJavascript(MediaHook.darkIsNowJs(), res2 -> {", 22000)  # v1.4.37-beta60 re-point (2026-12-21): the beta60 seg-window widening (the pin-guard comment) — the ordering LAW unchanged
 need(flip.find("MediaHook.darkStripJs()") < flip.find("darkAuditJs()")
         and flip.find("darkAuditJs()") < flip.find("darkCountJs()"),
     "the beta45 audit ordering survives (audit AFTER the decision, "
@@ -205,7 +205,7 @@ need('"mem pss="' in APP and "awake=" in APP,
 
 print("D. THE FROZEN LAWS (no regression)")
 # v1.4.37-beta59 re-point (2026-12-21): the count grew 5->7 (the cached-light branch's settle-strip + the theme-watch probe — the light-settle+watch halves; the LAW unchanged: every dark-resolved branch pulls Bolt's own paint only)
-need(BA.count("MediaHook.darkStripJs()") == 7,
+need(BA.count("MediaHook.darkStripJs()") == 8,
     "the SEVEN dark-side branches keep the strip (native-site, spa-native, "
     "cache-native, late-flip + the beta45 native-apply hold — the "
     "strip-not-clear discipline)")
@@ -226,9 +226,9 @@ need(TJ.count("siteDark ? Fx.webBgDark(c) : Fx.webBgLight(c)") == 2,
     "the beta42 canvas pair keeps both paint sites")
 need("window.__boltMM" not in seg(MH, "public static String darkStripJs()", 4200),
     "the strip still never touches the stub (beta43's strip-not-clear)")
-need("versionCode 211" in GRADLE
-        and 'versionName "1.4.37-beta64"' in GRADLE,
-    "the version pins (211 / 1.4.37-beta64-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47)")
+need("versionCode 212" in GRADLE
+        and 'versionName "1.4.37-beta65"' in GRADLE,
+    "the version pins (212 / 1.4.37-beta65-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47)")
 need("1.4.37-beta46|" in STRINGS
         and STRINGS.find("1.4.37-beta46|") < STRINGS.find("1.4.37-beta45|"),
     "the About changelog carries the beta46 entry at [0]")

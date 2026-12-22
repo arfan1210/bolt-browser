@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1463.py — the v1.4.37-beta43 gate (THE DARK-MODE-STICKS ROUND;
-versionCode 211 / versionName "1.4.37-beta64").
+versionCode 212 / versionName "1.4.37-beta65").
 ONE BUG ONLY (the brain's brief): dark-mode state doesn't stick / doesn't
 apply live — github/cricinfo revert to light seconds after going dark, and
 a per-site/global dark toggle needs a manual refresh. THE ROOT this round
@@ -132,7 +132,7 @@ need("public static String darkStripJs()" in MH
      "MediaHook.darkStripJs exists WITHOUT the matchMedia restore (the "
      "cosmetic half only)")
 # v1.4.37-beta59 re-point (2026-12-21): the count grew 5->7 (the cached-light branch's settle-strip + the theme-watch probe — the light-settle+watch halves; the LAW unchanged: every dark-resolved branch pulls Bolt's own paint only)
-need("MediaHook.darkStripJs()" in BA and BA.count("MediaHook.darkStripJs()") == 7,
+need("MediaHook.darkStripJs()" in BA and BA.count("MediaHook.darkStripJs()") == 8,
      "the SEVEN dark-side branches ride the strip (native-site, spa-native, "
      "cache-native, late-flip + the beta45 native-apply hold)")  # v1.4.37-beta45 re-point (2026-12-17): the count grew 4->5 (the FIX 2 native-dark-aware apply door — darkApplyOrHold — added the fifth strip; the LAW is unchanged, every dark-resolved branch pulls Bolt's own paint only)
 need("MediaHook.darkClearJs()" in BA and BA.count("MediaHook.darkClearJs()") >= 5,
@@ -174,8 +174,8 @@ need('"Save diagnostics (.txt)"' in BA
      "the one-tap Save-diagnostics door survives the round")
 
 print("H. THE VERSION PINS")
-need("versionCode 211" in GRADLE, "versionCode 211")
-need('versionName "1.4.37-beta64"' in GRADLE, 'versionName "1.4.37-beta64"')
+need("versionCode 212" in GRADLE, "versionCode 212")
+need('versionName "1.4.37-beta65"' in GRADLE, 'versionName "1.4.37-beta65"')
 
 print()
 if FAILS:

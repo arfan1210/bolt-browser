@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1460.py — the v1.4.37-beta40 gate (THE SECRET-GATE + MEMORY-KILL
-+ RENDERER-SCHEME ROUND; versionCode 211 / versionName "1.4.37-beta64").
++ RENDERER-SCHEME ROUND; versionCode 212 / versionName "1.4.37-beta65").
 The brain's beta40 brief was verified against the LIVE code + a real
 compile before coding (the standing review law); the disagreements are
 named with their evidence and ride the handback:
@@ -511,7 +511,7 @@ need("copyCookiesToJar(android.webkit.CookieManager dst)" in BA
 need('"container clone=" + v2' in BA and '" httponly=- retry=1"' in BA,
      "the retry verdict line: container clone=manager cookies=N "
      "httponly=- retry=1")
-need("implementation 'androidx.webkit:webkit:1.15.0'" in GRADLE,
+need("implementation 'androidx.webkit:webkit:1.18.0'" in GRADLE,
      "the androidx.webkit bump (leg 4: 1.14.0 -> 1.15.0 — the "
      "per-profile manager bridge rides the newer androidx line; the "
      "device WebView decides the null)")
@@ -567,8 +567,8 @@ need('"theme arm host="' in TJ,
      "the arm record keeps the name, the real read owns theme commit)")
 
 print("K. THE VERSION PINS")
-need("versionCode 211" in GRADLE, "versionCode 211")
-need('versionName "1.4.37-beta64"' in GRADLE, 'versionName "1.4.37-beta64"')
+need("versionCode 212" in GRADLE, "versionCode 212")
+need('versionName "1.4.37-beta65"' in GRADLE, 'versionName "1.4.37-beta65"')
 need("THE SECRET-GATE + MEMORY-KILL + RENDERER-" in GRADLE,
      "the round's narrative rides the version block")
 

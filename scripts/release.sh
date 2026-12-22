@@ -1935,6 +1935,38 @@ python3 scripts/test_v1484.py || { echo "ERROR: beta63 gate failed"; exit 1; }
 # consult + the per-mutation observers + the unconditional tunnel) /
 # GREEN here.
 python3 scripts/test_v1485.py || { echo "ERROR: beta64 gate failed"; exit 1; }
+
+# ---- 1z4. v1.4.37-beta65 — THE CLEVER-WORKAROUND SPEED ROUND (rung
+# #157): the owner's 23:14 beta64 field log (Via 29s, Bolt 38s —
+# "optimise more, find clever workarounds without breaking existing
+# stuff, use online sources"). THE LAWS THIS ROUND: the instant-seed
+# premise honestly corrected (the docstart preseed has carried the FULL
+# darkFallbackCss sheet — measured 3.5KB — since beta47; the brief's
+# '186B marker' claim refuted against live code; the new instant-seed
+# diag line names the verdict + the sheet bytes); the cached-force
+# late-flip hysteresis (the google force->strip->force juggle dies: a
+# stored-LIGHT verdict's strip needs TWO consecutive dark reads — a
+# single transient read holds + one +2.5s confirm; unknown-verdict
+# hosts, the watch probes and the settles stay byte-identical so the
+# chatgpt capability-settle law holds); the startUpWebView API
+# (androidx.webkit 1.15.0->1.18.0; the official cold-start recipe at
+# BoltApp.onCreate, executor-carried, api=1/api=0 lines, the prewarm
+# fallback); the two-scheme WebPool (a second opposite-scheme spare arms
+# through the guarded refill — one construction per idle window; the
+# MODERATE+ trim shrinks the pool back to one; take=hit want=light is
+# the two-scheme proof; the scheme-truth law byte-identical per spare);
+# the deferred onCreate restore (the main pass parses ONLY the active
+# entry — the phoenix law; the background tabs fill off-main behind the
+# first paint; the partial-list save gate holds and the onStop flush
+# completes the fill synchronously first — a partial session NEVER
+# writes); the speculative-loading eval (PRECONNECT adopted at the
+# omnibox open — the engine origin warms, zero page bytes; PREFETCH +
+# PRERENDER refused: Chromium-internal bytes the per-site
+# noAds/tunnel-tier guards cannot see). RED->GREEN:
+# scripts/instant_speed_probe_beta65.py — RED on the pristine beta64
+# tree (no hysteresis, one-scheme pool, no startup API, the synchronous
+# full restore, no preconnect) / GREEN here.
+python3 scripts/test_v1486.py || { echo "ERROR: beta65 gate failed"; exit 1; }
 mark gates
 fi
 
