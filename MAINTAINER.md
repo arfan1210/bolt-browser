@@ -6433,3 +6433,147 @@ stays >=55. ROADMAP: beta65 = the E2 gated-native-darkening bake-off
 (the instant-dark/no-flash question + the google late-flip juggle +
 the tcpix 0/75 corpse); beta66 = the element picker; the diagnostics
 round unchanged.
+
+## BRAIN beta65 BRIEF — 2026-12-22 (the owner's 23:14 beta64 field log): THE CLEVER-WORKAROUND SPEED ROUND — instant dark + cold-start + the scheme pool (safe, no-break; the owner: "optimise more, find clever workarounds without breaking existing stuff, use online sources")
+
+(A Qwen/BRAIN entry — docs-only. The owner: Via 29s, Bolt 38s, still ~10s.
+beta64 FIXED the filter weight — the log proves it: 'filters ready
+rules=8178 ms=482 pss=77.2MB preset=fast' (was 313047/4229/333MB; the leak
+was the owner's catalog opt-ins adguardbase+hageziult riding every tier,
+now gated), the tunnel fast-path cleared the loopback hop under Fast, the
+mo-coalesce throttle landed (moc=20 mop=0). zai's OWN beta64 handback §7
+names the remaining gap: "the dark-engine + tab-count cost." beta65 =
+the SAFE clever workarounds for exactly that — no engine swap, no broken
+law. The E2 native-darkening bake-off (the bigger swing) is beta66.
+VERSION v1.4.37-beta65 / vc212.)
+
+THE REMAINING GAP, anchored in the log (per-nav finish is ~1s — cricinfo
+finish=2124, yt finish=761, qwen finish=2212; the FELT 38s is the dark
+settle windows + the cold constructs + the app init, NOT raw network):
+1. THE DARK SETTLE / WHITE FLASH: every forced page runs seed(186B) ->
+   commit -> watch(300/800/1500) -> settle(500ms) -> settle-force ->
+   late-flip(2.5s). The seed is 186 BYTES (a marker, NOT the inversion
+   sheet) — the full 25KB darkSmartJs lands at commit/walk, so the page
+   paints LIGHT until the sheet arrives = the white flash + the ~500ms-
+   2.5s "unfinished" feel per page. google STILL juggles: force 23:16:34
+   -> late-flip strip 23:16:48 -> force 23:16:56 (the cached-light verdict
+   re-decided on a transient native-dark read).
+2. THE SCHEME-MISS COLD CONSTRUCT: WebPool is ONE spare born with the
+   app's webDark scheme (night). A light site (chat.qwen.ai per-site
+   light) -> 'web pool take=scheme-miss want=light spare=night' ->
+   'webview= door=construct scheme=day' (a cold ~300ms main-thread build).
+3. THE APP INIT: 116 tabs restored + 113 blobs at launch; the spare
+   constructs 250ms post-onCreate on the MAIN thread (WebPool comment).
+
+THE CLEVER WORKAROUNDS (web-verified 12-22; official APIs + the Via
+mechanism; each SAFE, each behind a guard, none breaks a frozen law):
+
+A. THE DOCSTART INSTANT-DARK (the headline felt win — kills the white
+   flash WITHOUT the E2 swap): for a site with a CACHED force verdict
+   (cache-light), inject the ROOT INVERSION CSS (~1KB:
+   'html{filter:invert(1) hue-rotate(180deg) contrast(0.8)}' + the media
+   counters) AT DOCUMENT-START via the existing seed arm — the page
+   paints DARK from frame 1, no white window, no 500ms settle feel. The
+   heavy darkSmartJs (walk/TC/census) still lands at commit for the
+   fidelity work, but the COLOR is instant. For a CACHED native-dark
+   verdict, seed NOTHING (strip from frame 1). For an UNKNOWN site, the
+   current settle dance stays (the detection is still needed). THE GUARD:
+   the cached verdict is a HINT, not a law — the settle/late-flip still
+   corrects a wrong cache (the google transient), but the correction is
+   now RARE, not the primary path. THE JUGGLE FIX: raise the late-flip
+   hysteresis for a cached-force site (a single transient native-dark
+   read must NOT strip+re-force; require the beta59 flip-hold dwell).
+   This is the "dark mode done properly, not just inverted... a CSS
+   filter that inverts every colour produces a genuinely unpleasant
+   result" caveat [[21]] acknowledged — the instant CSS is the SAME
+   filter engine, just applied at frame 1; the polish (E2) is beta66.
+
+B. THE startUpWebView API (the OFFICIAL cold-start fix): androidx.webkit
+   'Optimize WebView startup... using the startUpWebView API. Take
+   control of WebView startup' [[11]][[37]]. Evaluate + adopt it to move
+   the WebView provider init OFF the critical path (it can run before
+   the first activity, off the main-thread spare construction). GUARD:
+   feature-gate on WebViewFeature (WebView 159 supports it); fall back to
+   the current WebPool prewarm where unsupported. Measure perf launch ms
+   before/after.
+
+C. THE TWO-SCHEME POOL (kill the scheme-miss construct): grow WebPool to
+   TWO idle spares — one night, one day — so a light-site take HITS the
+   day spare instead of a cold construct. The pool comment's own cost
+   model: 'an idle, never-loaded WebView holds no renderer; its cost is
+   the one-time provider warm' — two spares = two provider warms, modest.
+   GUARD: the second spare arms ONLY when not low-RAM and no trim >=
+   MODERATE live (the existing refill guard); under pressure the pool
+   shrinks back to one. The scheme-truth law (beta35/40) stays byte-
+   identical per spare.
+
+D. THE DEFERRED onCREATE (do less at launch [[46]][[42]]): the 116-tab
+   metadata restore + the non-critical init (the blob warm, the secondary
+   services) move OFF the launch critical path — the first tab paints,
+   THEN the rest restores lazily. The tab list is already cold/lazy; the
+   restore=94ms + blobs=113 warm can defer behind firstPaint. GUARD: the
+   active tab + its history restore stay synchronous (the phoenix law);
+   only the BACKGROUND tab metadata/blobs defer.
+
+E. THE SPECULATIVE-LOAD EVAL (the official navigation-latency API):
+   'Reduce navigation latency... using speculative loading and connection
+   optimization APIs' [[35]]. Bolt's tab prefetch already prerenders;
+   evaluate the official speculative-loading API (WebView 159) for the
+   prefetch leg + preconnect to the next likely host. GUARD: speculative
+   loads respect the per-site noAds + the tunnel tier; never prefetch a
+   media/heavy tab under pressure. This is an EVALUATE-and-adopt-if-clean
+   leg, not a mandate.
+
+THE VIA FRAME (honest, kept): Via's dark is Chromium's NATIVE algorithmic
+darkening [[6]] — zero JS, instant, no flash. The workarounds above close
+the FELT gap safely (instant CSS dark + cold-start + scheme pool); the
+E2 native-darkening swap (Via's exact mechanism) is the beta66 bake-off
+(lab-first, the v1.3.90 corpses re-tested on WebView 159, E1 fallback).
+The owner's "without breaking existing stuff" favors the safe workarounds
+NOW; the engine swap gets its own guarded round.
+
+GUARDS (frozen): the preset table + picker + the Fast truth (beta63/64);
+the waive belt + crash-guard; the two-wave (non-Fast); the beta37
+coalesce + preset fingerprint; the tunnel fast-path (Fast) + the non-Fast
+tunnel law; the beta41 scheme-leak pair + the beta35/40 scheme-truth; the
+beta56 verdict laws (the instant-CSS hint must NOT double-dark a native
+site — the cached-native-dark seed-nothing leg); the beta61 scroll
+envelope (fps>=55); the 3,000,000 B APK law; the secret hard gate; the
+LEGACY-password/cert pin. The instant-CSS is the SAME filter constants
+(k=0.8, counter 1.25) — no color change, just timing.
+
+INSTRUMENT: 'dark instant-seed <host> verdict=force|strip css=<bytes>'
+(the docstart leg); 'dark late-flip-hold <host> (cached-force hysteresis)'
+(the juggle fix); 'web pool take=hit want=light spare=day' (the two-scheme
+proof); 'startup webview api=1 ms=<n>' (the startUpWebView leg); 'launch
+deferred restore=<n> blobs=<n>' (the onCreate leg); perf launch ms +
+per-nav finish + the summary fps/preset/fMB/cKB. The decision record rides
+MAINTAINER + HANDBACK.
+
+GATE test_v1486 = rung #157 (count from the run_gates extraction — 156
+verified live; the docstart instant-seed gate + the cached-verdict
+hysteresis + the two-scheme pool + the startUpWebView feature gate + the
+deferred-restore guard + the frozen set), wired BEFORE the single 'mark
+gates' close. PROBE instant_speed_probe_beta65 (RED = the beta64 186B
+seed + the white window + the scheme-miss construct, GREEN = the instant
+CSS seed + the two-scheme hit + the deferred restore + the launch ms
+drop). VERSION v1.4.37-beta65 / vc212; CHANGELOG FIRST; compile leg before
+push; full ladder (157 expected) + Robolectric 97/0/3; release.sh exit 0;
+tag at the wip P2 head BEFORE release creation; dual-publish SOURCE then
+RELEASES prerelease=true BOTH, /latest stays v1.4.36 (150); main UNMOVED
+by the release; anonymous md5 download-backs; vc212 read from inside the
+APK; bundles+patches per problem; ONE HANDBACK (seven sections,
+anchor-sliced verbatim, disagreements with evidence).
+
+OWNER ACCEPTANCE (RMX2020): NO white flash on the cached sites (google,
+dhakatribune, cricinfo, yt — dark from frame 1); the light-site switch
+hits the day spare (no cold construct); the launch is snappier; the
+fb/yt/github + dhakatribune/yt/cricinfo stopwatch CLOSES further on Via;
+the scroll stays fps>=55; ChatGPT still streams smooth (the beta64
+throttle). The E2 instant-dark ENGINE (the last polish mile) is beta66.
+
+ROADMAP: beta66 = the E2 gated-native-darkening bake-off (Via's exact
+mechanism; instant dark + no flash + the google juggle + the tcpix 0/75
+corpse; E1 filter fallback, E3 Dark Reader heavy candidate; lab-first +
+device proof); beta67 = the element picker; the diagnostics round
+unchanged. The switch-snap budget + bar-inset cover law stay deferred.
