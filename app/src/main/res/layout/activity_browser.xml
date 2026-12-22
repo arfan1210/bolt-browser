@@ -23,7 +23,8 @@
         android:layout_width="match_parent" android:layout_height="match_parent">
 
         <LinearLayout android:id="@+id/top_group" android:orientation="vertical"
-            android:layout_width="match_parent" android:layout_height="wrap_content">
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:clipChildren="false" android:clipToPadding="false">
 
         <LinearLayout android:id="@+id/topbar" android:orientation="horizontal"
             android:layout_width="match_parent" android:layout_height="58dp"
@@ -39,7 +40,8 @@
                  it counts, in the thumb zone). -->
             <FrameLayout android:id="@+id/url_capsule"
                 android:layout_width="0dp" android:layout_height="50dp"
-                android:layout_weight="1" android:layout_marginStart="0dp" android:layout_marginEnd="0dp">
+                android:layout_weight="1" android:layout_marginStart="0dp" android:layout_marginEnd="0dp"
+                android:clipChildren="false" android:clipToPadding="false">
                 <LinearLayout android:id="@+id/url_pill" android:orientation="horizontal"
                     android:background="@drawable/bg_urlbar"
                     android:layout_width="match_parent" android:layout_height="match_parent"
@@ -74,6 +76,11 @@
                 <View android:id="@+id/v_spark" android:layout_width="0dp"
                     android:layout_height="2.5dp" android:layout_gravity="bottom"
                     android:visibility="gone"/>
+                <ImageView android:id="@+id/iv_capsule_runner"
+                    android:layout_width="20dp" android:layout_height="20dp"
+                    android:layout_gravity="bottom|left" android:scaleType="fitCenter"
+                    android:visibility="gone" android:elevation="3dp"
+                    android:importantForAccessibility="no"/>
             </FrameLayout>
             <!-- v1.4.37-beta9 (T1) — THE TOP-BAR RELOAD/STOP RETURNS (Gemini's
                  round §1): the button the beta6 de-dup pass retired rides the
@@ -95,10 +102,16 @@
                 android:tooltipText="@string/reload"/>
         </LinearLayout>
 
-        <FrameLayout android:layout_width="match_parent" android:layout_height="2.5dp"
-            android:layout_marginTop="-2.5dp">
+        <FrameLayout android:id="@+id/progress_track" android:layout_width="match_parent"
+            android:layout_height="2.5dp" android:layout_marginTop="-2.5dp"
+            android:clipChildren="false" android:clipToPadding="false">
             <View android:id="@+id/v_progress" android:layout_width="0dp"
                 android:layout_height="match_parent" android:background="@drawable/bg_progress"/>
+            <ImageView android:id="@+id/iv_progress_runner"
+                android:layout_width="22dp" android:layout_height="22dp"
+                android:layout_gravity="center_vertical|left" android:scaleType="fitCenter"
+                android:visibility="gone" android:elevation="4dp"
+                android:importantForAccessibility="no"/>
         </FrameLayout>
 
         <LinearLayout android:id="@+id/findbar" android:orientation="horizontal"
