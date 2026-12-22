@@ -1,5 +1,128 @@
 # Changelog
 
+## [1.4.37-beta65] — 2026-12-23 (THE CLEVER-WORKAROUND SPEED ROUND —
+instant dark + the two-scheme pool + the official cold-start APIs; safe,
+no-break)
+
+versionCode 212 / "1.4.37-beta65". ONE owner-bundled beta (the brain's
+brief, MAINTAINER a5a15b0 — the owner's 23:14 beta64 field log: Via 29s,
+Bolt 38s; "optimise more, find clever workarounds without breaking
+existing stuff, use online sources"). beta64 WON the filter weight (8178
+rules / 482 ms / 77.2 MB under Fast) + the tunnel fast-path + the
+streaming throttle; the REMAINING felt gap is the dark settle/juggle +
+the scheme-miss cold construct + the app init. This round is the SAFE
+workaround set for exactly that — no engine swap, no broken law (the E2
+native-darkening bake-off is beta66).
+
+### THE HONEST CORRECTION FIRST (measured against the live tree)
+
+the brief's own premise — "the seed is 186 BYTES (a marker, NOT the
+inversion sheet), so the page paints LIGHT until the sheet arrives" —
+is REFUTED by the live code: `MediaHook.darkPreseedJs` has carried the
+FULL `darkFallbackCss` sheet (measured 3,556 bytes, the root
+`html{filter:invert(1) hue-rotate(180deg) contrast(0.8)}` + the media
+counters) at DOCUMENT-START since beta47 FIX 3, riding the same
+document-start registration the cosmetic payload rides. The instant-CSS
+color is ALREADY live for cache-light/unknown/pinned hosts (dark from
+frame 1) and a cached-native-dark host already seeds NOTHING. The REAL
+flash/juggle windows are the verdict FLIPS (the google
+force→strip→force cycle), the scheme-miss construct, and the launch
+restore — exactly the legs this round fixes. The instant-seed diag line
+now names the sheet bytes so the field log proves the docstart leg
+directly.
+
+### A. THE JUGGLE FIX — THE CACHED-FORCE LATE-FLIP HYSTERESIS
+
+the owner's log: google STILL juggles (force 23:16:34 → late-flip strip
+23:16:48 → force 23:16:56 — a single TRANSIENT native-dark read
+re-decided a cached-light verdict). THE LAW: for a host whose stored
+verdict is LIGHT (a cached-force site), the 2.5 s late-flip strip now
+requires the beta59 flip-hold dwell — TWO consecutive dark reads. A
+single dark read records into the ledger, logs `dark late-flip-hold
+<host> isDarkNow=1 (single)`, and re-arms ONE confirm probe at +2.5 s;
+a second agreeing dark read strips + writes native-dark (the wrong
+verdict stays correctable — the correction is now RARE, not the primary
+path). Unknown-verdict hosts and the watch probes keep their
+single-read strips byte-identical (the chatgpt capability-settle's
+500 ms strip is untouched — the beta64 law). THE NAMED TRADE: a
+genuinely-native-dark site carrying a WRONG light verdict now strips at
+~5 s instead of ~2.5 s, once (the verdict then stays native-dark; the
+watch probes below 1500 ms still catch the early landers themselves).
+
+### B. THE startUpWebView API (the official cold-start leg)
+
+androidx.webkit bumped 1.15.0 → 1.18.0 (dl.google.com-resolved;
+minCompileSdk 33, compatible). `WebViewCompat.startUpWebView` now runs
+at BoltApp.onCreate — BEFORE the first WebView exists and BEFORE the
+"app start" diag block loads the provider on main — with a background
+executor (the androidx "Optimize WebView startup" recipe). The provider
+init moves off the critical path; an unsupported/already-loaded call is
+caught (api=0 line) and the WebPool prewarm stays the cold-start
+damper either way. The diag: `startup webview api=1 ms=<n>` (or api=0
+with the refusal class). The incognito suffix-first law holds (the
+call sits after the suffix block, before any other WebView API).
+
+### C. THE TWO-SCHEME WEBVIEW POOL (the scheme-miss construct dies)
+
+WebPool grows from ONE idle spare (born the app's webDark scheme) to
+TWO — one night, one day — so a light-site take (chat.qwen.ai class)
+HITS the day spare instead of paying the ~300 ms main-thread cold
+construct. The second arm arms only when not low-RAM and no trim ≥
+MODERATE is live (the existing refill guards); under pressure the pool
+shrinks back to one (a MODERATE+ trim drops the second spare and
+cancels the pending arm). The scheme-truth law stays byte-identical per
+spare (a take wanting light NEVER takes the night spare — a
+scheme-mismatched take still declines honestly); the take line keeps
+its shape and now reads `take=hit want=light` where it used to read
+`scheme-miss` — the two-scheme proof. The construction lines join the
+`webview= door=spare scheme=` family (door=spare2 for the second arm).
+
+### D. THE DEFERRED ONCREATE RESTORE (the 116-tab launch diet)
+
+the launch critical path now restores ONLY the active tab synchronously
+(its metadata + its history blob — the phoenix law) and defers the
+background tabs' metadata + blob restore behind the first paint: the
+main pass parses the active entry in ~1-5 ms (the old full stream
+measured restore=94 ms for 116 tabs), the rest parses off-main and
+merges once the fill lands. The save gate holds: a debounced save armed
+during the fill window re-arms after the merge (a partial list can
+never reach tabs.json), and the onStop flush runs the remaining fill
+synchronously first if it is still pending (a backgrounding mid-fill
+can never write a partial session). The diag: `launch deferred
+restore=<n> blobs=<n> ms=<n>` when the fill lands.
+
+### E. THE SPECULATIVE-LOADING EVALUATION (adopt only the clean leg)
+
+the official speculative-loading APIs (WebView 159 family: preconnect /
+prefetch / prerender) were evaluated against the brief's own guards.
+PRECONNECT is the one CLEAN leg and is now adopted: at the omnibox
+open, the engine host's connection warms (DNS+TCP/TLS, zero page
+bytes), feature-gated `WebViewFeature.PRECONNECT` on the default
+profile, deduped per host per session, diag `spec preconnect
+host=<base>`. PREFETCH and PRERENDER are REFUSED this round: their
+page bytes ride Chromium's own loader (not controllable by the
+per-site noAds / tunnel-tier guards the brief demands), their resource
+weight (CPU/mem/network) fights the low-RAM law, and Bolt's own
+8 s idle tab-prefetch already warms the likely-next tab without
+spending bytes — the evaluation record rides MAINTAINER.
+
+### THE FROZEN SET (unmoved)
+
+the preset table + picker + the Fast truth (beta63/64); the waive belt
++ crash-guard; the two-wave (non-Fast); the beta37 coalesce + preset
+fingerprint; the tunnel fast-path (Fast) + the non-Fast tunnel law; the
+beta41 scheme-leak pair + the beta35/40 scheme-truth; the beta56
+verdict laws (the instant-CSS hint never double-darks a native site —
+the cached-native-dark seed-nothing leg rides unchanged); the beta61
+fps≥55 scroll envelope; the 3,000,000 B APK law; the secret hard gate;
+the LEGACY-password/cert pin. The instant-CSS is the SAME filter
+constants (k=0.8, counter 1.25) — no color change, just timing.
+
+MEASURE: perf launch ms (with the new restore legs), per-nav finish,
+the juggle lines gone on google, `web pool take=hit want=light`, fps≥55
+held. GATE test_v1486 = rung #157 + the instant_speed probe
+(instant_speed_probe_beta65). vc212.
+
 ## [1.4.37-beta64] — 2026-12-22 (MAKE FAST ACTUALLY FAST + SMOOTH
 CHATGPT — the fast-truth round: the 305K-rule catalog leak dies, the
 streaming-SPA dark throttle lands, the tunnel learns the fast path)

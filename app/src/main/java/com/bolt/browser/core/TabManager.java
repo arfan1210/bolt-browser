@@ -62,9 +62,16 @@ public class TabManager {
     private final Runnable saveRun = this::save;
 
     /** Debounced save — call on every tab-list/tab-content mutation. Multiple
-     *  calls within 600 ms collapse into one disk write. */
+     *  calls within 600 ms collapse into one disk write.
+     *  v1.4.37-beta65 (leg D) — THE PARTIAL-LIST LAW: a save armed while
+     *  the deferred background restore is still filling NEVER writes —
+     *  the list momentarily holds only the active tab, and a flush of
+     *  that snapshot would overwrite tabs.json with ONE tab (the whole
+     *  background session gone). The flag holds the save; the fill's
+     *  merge re-arms it once the list is whole. */
     public void scheduleSave() {
         if (INCOGNITO) return;
+        if (bgRestorePending) { bgSaveHeld = true; return; }
         saveH.removeCallbacks(saveRun);
         saveH.postDelayed(saveRun, 600);
     }
@@ -74,11 +81,215 @@ public class TabManager {
      *  leaves the foreground, and this is the last guaranteed hook.
      *  v1.4.37-beta17 (P5): the SYNC path — the write happens on the calling
      *  thread before this returns (the backgrounding process cannot die
-     *  between the post and the write). */
+     *  between the post and the write).
+     *  v1.4.37-beta65 (leg D): a backgrounding mid-fill FIRST completes the
+     *  deferred restore synchronously on this (main) thread — the ~200 ms
+     *  parse once, against the certainty of writing a one-tab session. */
     public void flushSave() {
         if (INCOGNITO) return;
+        try { completeBgRestoreNow(); } catch (Throwable ignored) {}
         saveH.removeCallbacks(saveRun);
         save(true);
+    }
+
+    // ------------------------------------------------------------ v1.4.37-beta65 (leg D)
+    // THE DEFERRED ONCREATE RESTORE (the owner's 116-tab launch diet: the
+    // beta4-era split still paid the FULL metadata stream on main —
+    // restore=94 ms for 116 tabs at onCreate). THE LAW: the launch critical
+    // path restores ONLY the active tab synchronously (its metadata + its
+    // hist blob — the phoenix law holds, the first restoreHist decodes
+    // exactly as before); the BACKGROUND tabs' metadata + blobs parse
+    // OFF-MAIN and merge once the fill lands (behind the first paint — the
+    // main thread never waits for them). THE SAVE GATE: no write can ever
+    // reach tabs.json while the list is partial (scheduleSave holds the
+    // debounce; flushSave completes the fill synchronously first). THE
+    // NAMED TRADES: (a) the tab drawer/count read the partial list if
+    // opened inside the <300 ms fill window (they pop complete when the
+    // merge lands); (b) a tab created inside the window rides after the
+    // merged list (order shift, nothing lost — the save gate held the
+    // disk whole throughout). THE DIAG: 'launch deferred restore=<n>
+    // blobs=<n> ms=<n>' names the fill when it lands.
+    /** true while the deferred background restore is still filling. */
+    private volatile boolean bgRestorePending = false;
+    /** a save armed inside the fill window (the merge re-arms it). */
+    private volatile boolean bgSaveHeld = false;
+    private final Object bgRestoreLock = new Object();
+    private String bgStaged;
+    private int bgAIdx = -1;
+
+    /** arm the deferred fill (constructor's staged path, aIdx >= 0 only —
+     *  a missing active index keeps the old full synchronous stream). */
+    private void armDeferredRestore(String staged, int aIdx) {
+        bgStaged = staged;
+        bgAIdx = aIdx;
+        bgRestorePending = true;
+        Thread fill = new Thread(() -> {
+            long f0 = android.os.SystemClock.uptimeMillis();
+            java.util.List<Tab> parsed = null;
+            int nBlobs = 0;
+            try {
+                // metadata pass (ALL entries, no blobs — the live active
+                // tab already carries its blob from the main pass)
+                parsed = parseTabsMetadata(
+                        new java.io.StringReader(staged), -1);
+                // the blob pass (the beta4 lazy-fill body, now INSIDE the
+                // deferred fill — one off-main thread owns both passes)
+                if (parsed != null && !parsed.isEmpty()) {
+                    android.util.JsonReader jr = new android.util.JsonReader(
+                            new java.io.StringReader(staged));
+                    jr.beginArray();
+                    int i = 0;
+                    while (jr.hasNext()) {
+                        String hist = null;
+                        jr.beginObject();
+                        while (jr.hasNext()) {
+                            String name = jr.nextName();
+                            if ("hist".equals(name) && i != aIdx) {
+                                hist = jr.nextString();
+                            } else {
+                                jr.skipValue();
+                            }
+                        }
+                        jr.endObject();
+                        if (hist != null && hist.length() <= 131072
+                                && i < parsed.size() && parsed.get(i) != null
+                                && parsed.get(i).histBlob == null) {
+                            parsed.get(i).histBlob = hist;
+                            nBlobs++;
+                        }
+                        i++;
+                    }
+                    jr.endArray();
+                    jr.close();
+                }
+            } catch (Throwable ignored) {}
+            final java.util.List<Tab> fp = parsed;
+            final int fb = nBlobs;
+            final long ms = android.os.SystemClock.uptimeMillis() - f0;
+            // the perf line's blobs=/blobN= legs read these when they land
+            // after the fill (an honest -1 reads earlier — the deferred
+            // line carries the real numbers itself)
+            try {
+                blobFillMs = ms;
+                blobFillN = fb;
+            } catch (Throwable ignored) {}
+            try {
+                new Handler(Looper.getMainLooper()).post(() ->
+                        applyBgRestore(fp, fb, ms));
+            } catch (Throwable ignored) {}
+        }, "bolt-restore-fill");
+        fill.setPriority(Thread.NORM_PRIORITY - 1);
+        fill.start();
+    }
+
+    /** the merge (MAIN thread only — the posted fill and the synchronous
+     *  flush completion both land here; the bgRestorePending guard makes
+     *  the second arrival a no-op). Splices the parsed entries around the
+     *  LIVE active tab (the activity already holds its object — a fresh
+     *  active object would drop its in-flight state), keeps any tab
+     *  created inside the window, lifts the tid sequence past every
+     *  restored id, and logs the fill's own diag line. A failed fill parse
+     *  (parsed=null) falls back to the synchronous main-thread parse; if
+     *  THAT fails too, the save stays HELD (the disk keeps the whole last
+     *  session — the partial list never reaches tabs.json). */
+    private void applyBgRestore(java.util.List<Tab> parsed, int blobs, long ms) {
+        synchronized (bgRestoreLock) {
+            if (!bgRestorePending) return;
+            java.util.List<Tab> use = parsed;
+            if (use == null || use.isEmpty()) {
+                // the fill's parse failed — the synchronous re-parse on main
+                try {
+                    use = parseTabsMetadata(
+                            new java.io.StringReader(bgStaged), bgAIdx);
+                } catch (Throwable ignored) { use = null; }
+            }
+            if (use == null || use.isEmpty()) {
+                // terminal: no parse of the staged text works — the list
+                // stays [active] and the save stays HELD (the disk keeps
+                // the whole last session; nothing partial ever writes)
+                bgRestorePending = false;
+                bgSaveHeld = true;
+                try {
+                    com.bolt.browser.util.Diag.log(appCtx,
+                            "launch deferred restore FAILED parse save=held");
+                } catch (Throwable ignored) {}
+                return;
+            }
+            try {
+                Tab live = null;
+                synchronized (tabs) {
+                    if (active >= 0 && active < tabs.size()) live = tabs.get(active);
+                }
+                long liveTid = live == null ? -1L : live.tid;
+                java.util.List<Tab> merged = new ArrayList<>();
+                long maxTid = 0L;
+                int slot = -1;
+                for (Tab t : use) {
+                    if (t == null) continue;
+                    if (t.tid > maxTid) maxTid = t.tid;
+                    if (live != null && liveTid > 0 && t.tid == liveTid) {
+                        merged.add(live);   // the LIVE object keeps its slot
+                        slot = merged.size() - 1;
+                    } else {
+                        merged.add(t);
+                    }
+                }
+                if (live != null && slot < 0) { merged.add(live); slot = merged.size() - 1; }
+                // tabs created inside the fill window (new tids) ride after
+                synchronized (tabs) {
+                    for (int i = 0; i < tabs.size(); i++) {
+                        Tab t = tabs.get(i);
+                        if (t == null || t == live) continue;
+                        boolean known = false;
+                        for (Tab p : merged) {
+                            if (p != null && p.tid == t.tid) { known = true; break; }
+                        }
+                        if (!known) merged.add(t);
+                    }
+                }
+                synchronized (tabs) {
+                    tabs.clear();
+                    tabs.addAll(merged);
+                }
+                if (slot >= 0) active = slot;
+                if (maxTid > 0) Tab.bumpTidSeq(maxTid);
+                bgRestorePending = false;
+                try {
+                    com.bolt.browser.util.Diag.log(appCtx, "launch deferred restore="
+                            + merged.size() + " blobs=" + blobs + " ms=" + ms);
+                } catch (Throwable ignored) {}
+            } catch (Throwable t) {
+                // the splice itself failed (an OOM-class event): the same
+                // terminal as the parse failure — the save stays held
+                bgRestorePending = false;
+                bgSaveHeld = true;
+                try {
+                    com.bolt.browser.util.Diag.log(appCtx,
+                            "launch deferred restore FAILED merge save=held");
+                } catch (Throwable ignored) {}
+                return;
+            }
+            if (bgSaveHeld) {
+                bgSaveHeld = false;
+                scheduleSave();
+            }
+        }
+    }
+
+    /** the flushSave completion leg: the remaining fill runs SYNCHRONOUSLY
+     *  on the calling (main) thread — a backgrounding mid-fill must never
+     *  write a partial session, and it must not DEADLINE either (the
+     *  backgrounding process may die the moment onStop returns). */
+    private void completeBgRestoreNow() {
+        if (!bgRestorePending || bgStaged == null) return;
+        long t0 = android.os.SystemClock.uptimeMillis();
+        java.util.List<Tab> parsed = null;
+        try {
+            parsed = parseTabsMetadata(
+                    new java.io.StringReader(bgStaged), bgAIdx);
+        } catch (Throwable ignored) {}
+        applyBgRestore(parsed, 0,
+                android.os.SystemClock.uptimeMillis() - t0);
     }
 
     private TabManager(Context c) {
@@ -98,6 +309,16 @@ public class TabManager {
             // it — the decode timing is unchanged). The legacy
             // Fx.readJsonArray path is the fallback for anything the
             // streaming pass cannot parse.
+            // v1.4.37-beta65 (leg D) — THE DEFERRED MAIN PASS: when the
+            // active index is KNOWN (the normal staged restore), the main
+            // pass parses ONLY the active entry (its metadata + its blob —
+            // the phoenix law; ~1-5 ms against the 94 ms the full stream
+            // cost the owner's 116-tab launch) and armDeferredRestore owns
+            // the background tabs' metadata + blobs off-main, merging
+            // behind the first paint (see the leg-D block above). The
+            // tid sequence is lifted from the staged text's own "tid":
+            // numbers (a cheap scan — a tab created inside the fill
+            // window must never collide with a background id).
             long t0 = android.os.SystemClock.uptimeMillis();
             int aIdx = -1;
             String staged = null;
@@ -108,7 +329,31 @@ public class TabManager {
                 } catch (Throwable ignored) {}
                 aIdx = parseActiveIdx(stagedActive);
                 staged = stagedTabs;
-                if (staged != null && staged.length() > 0) {
+                java.util.List<Tab> activeOnly = null;
+                if (staged != null && staged.length() > 0 && aIdx >= 0) {
+                    // the active-only pass (the leg-D fast path)
+                    try {
+                        activeOnly = parseTabsMetadata(
+                                new java.io.StringReader(staged), aIdx, true);
+                    } catch (Throwable ignored) { activeOnly = null; }
+                }
+                if (activeOnly != null && !activeOnly.isEmpty()) {
+                    tabs.addAll(activeOnly);
+                    fromStaged = true;
+                    // lift the tid sequence from the staged text's own ids
+                    // (the fill's merge bumps again — idempotent, monotonic)
+                    try {
+                        java.util.regex.Matcher tm = java.util.regex.Pattern
+                                .compile("\"tid\":(\\d+)").matcher(staged);
+                        while (tm.find()) {
+                            try {
+                                long v = Long.parseLong(tm.group(1));
+                                if (v > maxTid) maxTid = v;
+                            } catch (Throwable ignored) {}
+                        }
+                    } catch (Throwable ignored) {}
+                    try { armDeferredRestore(staged, aIdx); } catch (Throwable ignored) {}
+                } else if (staged != null && staged.length() > 0) {
                     try {
                         java.util.List<Tab> parsed =
                                 parseTabsMetadata(new java.io.StringReader(staged), aIdx);
@@ -142,7 +387,7 @@ public class TabManager {
                 } catch (Throwable ignored) {}
             }
             restoreMs = android.os.SystemClock.uptimeMillis() - t0;
-            if (fromStaged && staged != null) {
+            if (fromStaged && staged != null && !bgRestorePending) {
                 // v1.4.37-beta4 (P7) — THE LAZY BLOB FILL (off-main): every
                 // non-active tab's hist string lands in its Tab as the
                 // background pass reaches it; the blob stays a string
@@ -247,12 +492,28 @@ public class TabManager {
      *  legacy path owns the file then). */
     private static java.util.List<Tab> parseTabsMetadata(java.io.Reader r,
             int activeIdx) throws Exception {
+        return parseTabsMetadata(r, activeIdx, false);
+    }
+
+    /** v1.4.37-beta65 (leg D) — the 3-arg form: activeOnly=true parses
+     *  ONLY the activeIdx entry (the whole-object skipValue for every
+     *  other entry — the ~1-5 ms main pass of the deferred restore); the
+     *  2-arg form (the full stream) is byte-identical to the beta4 body. */
+    private static java.util.List<Tab> parseTabsMetadata(java.io.Reader r,
+            int activeIdx, boolean activeOnly) throws Exception {
         java.util.List<Tab> out = new ArrayList<>();
         android.util.JsonReader jr = new android.util.JsonReader(r);
         jr.setLenient(true);
         jr.beginArray();
         int i = 0;
         while (jr.hasNext()) {
+            if (activeOnly && i != activeIdx) {
+                // the deferred main pass: everything but the active entry
+                // skips at the object level (no field reads, no copies)
+                jr.skipValue();
+                i++;
+                continue;
+            }
             Tab t = new Tab();
             String dlu = "", dlf = "";
             jr.beginObject();

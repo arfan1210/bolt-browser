@@ -397,8 +397,8 @@ android {
         // persistent download parts (filesDir + the resume diag); the
         // popup kind= lines + the download-popup door; the svc=0 vault
         // door on the Google-fill chip.
-        versionCode 211
-        versionName "1.4.37-beta64"
+        versionCode 212
+        versionName "1.4.37-beta65"
         // v1.3.73 — THE SIZE LAW (user-set): the base APK must stay super
         // light (≤ 5-6 MB). v1.3.72 shipped ML Kit's bundled OCR models and
         // hit 23.4 MB — that is out of budget. OCR is now on-demand
@@ -536,7 +536,16 @@ dependencies {
     // v1.3.20: WebAuthn/passkeys in WebView — setWebAuthenticationSupport(
     // WEB_AUTHENTICATION_SUPPORT_FOR_BROWSER). 1.12.0 is the API floor; every
     // newer stable works.
-    implementation 'androidx.webkit:webkit:1.15.0'
+    // v1.4.37-beta65 — bumped 1.15.0 -> 1.18.0 (THE CLEVER-WORKAROUND SPEED
+    // ROUND, leg B): the androidx startUpWebView API (the official
+    // cold-start recipe — the provider init moves off the critical path)
+    // needs 1.16+, and 1.18.0 (2026-12-16 stable) also carries the
+    // speculative-loading surface the round's leg E evaluates (PRECONNECT
+    // adopted; prefetch/prerender refused with reasons — see MAINTAINER).
+    // minCompileSdk 33 < the project's 34; AGP 8.5.2 > the required 7.2;
+    // dl.google.com-resolved. DOCUMENT_START_SCRIPT + ProfileStore keep
+    // their 1.12-era guards — nothing else moves.
+    implementation 'androidx.webkit:webkit:1.18.0'
     // v1.3.32: QR decode/encode for the authenticator's Google-transfer
     // flow (screenshot import + per-account export QR). Pure-Java core
     // module only — no camera, no Activity, ~500 KB.
