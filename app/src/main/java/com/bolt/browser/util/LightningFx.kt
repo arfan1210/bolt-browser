@@ -581,8 +581,10 @@ object LightningFx {
                 val enter = (1f - wand)
                 val ox = -dx * 0.45f * enter - short * 0.05f * enter
                 val oy = dy * 0.35f * enter + short * 0.08f * enter
-                val bX = baseX + ox; bY = baseY + oy
-                val tX = tipX + ox; tY = tipY + oy
+                val bX = baseX + ox
+                val bY = baseY + oy
+                val tX = tipX + ox
+                val tY = tipY + oy
 
                 val wandAlpha = wand
                 // shadow stick
