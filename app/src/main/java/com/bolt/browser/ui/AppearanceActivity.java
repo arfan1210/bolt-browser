@@ -8,6 +8,7 @@ import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.ImageView;
+import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
@@ -827,17 +828,81 @@ public class AppearanceActivity extends AppCompatActivity {
             }, "bolt-logo").start();
         }}
 
-    /** v1.3.79 — app icon colorways (activity-alias swap; see
-     *  util/AppIconSwitch.kt for the mechanism and its limits). */
+    /** Side-by-side gallery for all five selectable launcher identities. */
     private void showAppIconOptions() {
-        Ui.choiceSheet(this, getString(R.string.app_icon), AppIconSwitch.NAMES,
-                prefs.appIcon(), idx -> {
-                    if (idx == prefs.appIcon()) return;
+        final int selected = Math.max(0, Math.min(AppIconSwitch.COUNT - 1, prefs.appIcon()));
+        final String[] labels = {"Bolt", "Pika", "Wizard", "Frost", "Neon"};
+        final android.app.Dialog[] sheet = new android.app.Dialog[1];
+        LinearLayout body = Ui.sheetBody(this);
+        TextView title = new TextView(this);
+        title.setText(getString(R.string.app_icon));
+        title.setTextSize(18);
+        title.setTypeface(Ui.medium());
+        title.setTextColor(Fx.txt(this));
+        title.setPadding(Fx.dp(this, 4), Fx.dp(this, 12), Fx.dp(this, 4), Fx.dp(this, 4));
+        body.addView(title, new LinearLayout.LayoutParams(-1, -2));
+        TextView hint = new TextView(this);
+        hint.setText("Compare all five designs side by side — swipe to see the full row.");
+        hint.setTextSize(12);
+        hint.setTextColor(Fx.dim(this));
+        hint.setPadding(Fx.dp(this, 4), 0, Fx.dp(this, 4), Fx.dp(this, 12));
+        body.addView(hint, new LinearLayout.LayoutParams(-1, -2));
+        HorizontalScrollView scroller = new HorizontalScrollView(this);
+        scroller.setHorizontalScrollBarEnabled(false);
+        scroller.setFillViewport(true);
+        scroller.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        LinearLayout gallery = new LinearLayout(this);
+        gallery.setOrientation(LinearLayout.HORIZONTAL);
+        gallery.setGravity(Gravity.CENTER);
+        for (int i = 0; i < AppIconSwitch.COUNT; i++) {
+            final int idx = i;
+            final boolean active = idx == selected;
+            LinearLayout card = new LinearLayout(this);
+            card.setOrientation(LinearLayout.VERTICAL);
+            card.setGravity(Gravity.CENTER);
+            card.setPadding(Fx.dp(this, 3), Fx.dp(this, 6), Fx.dp(this, 3), Fx.dp(this, 5));
+            GradientDrawable bg = new GradientDrawable();
+            bg.setCornerRadius(Fx.dp(this, 14));
+            bg.setColor(Fx.surface2(this));
+            bg.setStroke(Math.max(1, Fx.dp(this, 1)), active ? Fx.accent(this) : Fx.outline(this));
+            card.setBackground(bg);
+            ImageView icon = new ImageView(this);
+            icon.setImageResource(AppIconSwitch.iconResource(idx));
+            icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            card.addView(icon, new LinearLayout.LayoutParams(Fx.dp(this, 42), Fx.dp(this, 42)));
+            TextView name = new TextView(this);
+            name.setText(labels[idx]);
+            name.setTextSize(10);
+            name.setTypeface(Ui.medium());
+            name.setTextColor(active ? Fx.accent(this) : Fx.txt(this));
+            name.setGravity(Gravity.CENTER);
+            name.setSingleLine(true);
+            card.addView(name, new LinearLayout.LayoutParams(-1, -2));
+            TextView state = new TextView(this);
+            state.setText(active ? "Selected" : " ");
+            state.setTextSize(8);
+            state.setTypeface(Ui.medium());
+            state.setTextColor(Fx.accent(this));
+            state.setGravity(Gravity.CENTER);
+            card.addView(state, new LinearLayout.LayoutParams(-1, -2));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Fx.dp(this, 56), Fx.dp(this, 94));
+            lp.setMargins(Fx.dp(this, 3), 0, Fx.dp(this, 3), 0);
+            gallery.addView(card, lp);
+            card.setContentDescription(labels[idx] + (active ? ", selected" : ""));
+            card.setOnClickListener(v -> {
+                Ui.tap(v);
+                if (idx != prefs.appIcon()) {
                     AppIconSwitch.apply(this, idx);
                     prefs.setAppIcon(idx);
-                    Fx.homeGen++; // refresh the in-browser brand mark on return/home navigation
+                    Fx.homeGen++;
                     Fx.toast(this, "Icon changed — if the launcher is slow to refresh, restart it");
-                });
+                }
+                try { com.bolt.browser.util.TransitionFx.dismissSheet(sheet[0]); } catch (Throwable ignored) {}
+            });
+        }
+        scroller.addView(gallery, new HorizontalScrollView.LayoutParams(-2, -2));
+        body.addView(scroller, new LinearLayout.LayoutParams(-1, -2));
+        sheet[0] = Ui.showSheet(this, body);
     }
 
     private TextView section(String t) {

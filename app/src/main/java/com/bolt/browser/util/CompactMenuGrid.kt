@@ -7,6 +7,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.animation.DecelerateInterpolator
 import android.widget.ImageView
+import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
 
@@ -58,61 +59,48 @@ object CompactMenuGrid {
 
     @JvmStatic
     @JvmOverloads
-    fun build(c: Context, actions: List<Action>, columns: Int = 6,
+    fun build(c: Context, actions: List<Action>, columns: Int = 4,
             hostPadDp: Int = 18): LinearLayout {
         val root = LinearLayout(c)
         root.orientation = LinearLayout.VERTICAL
-        // v1.4.37-beta16 (P2) — THE CENTERED FIELD: the canonical side
-        // (the same square the quick settings matrix renders) MEASURED
-        // against the host's real content width first — the side shrinks
-        // (never the fit) when cols x side would overflow — the gap
-        // CAPPED at 20dp (the 4×4 law's wider spread belongs to the
-        // matrix; a fixed-cell grid reads calmer centered), every row
-        // centered, and plain non-negative insets: no negative padding,
-        // no negative margins, no off-screen tiles ever (the no-cutoff
-        // safeguard).
-        val cols = Ui.gridCols(c).coerceAtMost(columns)
-        val hostContent = c.resources.displayMetrics.widthPixels - 2 * Fx.dp(c, hostPadDp)
-        // the measure-first law: the largest square n columns fit inside
-        // the host (never more than the canonical side)
-        val fitSide = Math.min(Ui.gridSide(c), hostContent / cols - Fx.dp(c, 4))
-        val side = Math.max(Fx.dp(c, 40), fitSide)
-        // the gap budget: the leftover after cols x side, one gap per
-        // cell — capped at 20dp, floored at 0 (a floor-hit host keeps the
-        // tiles touching rather than pushing anything off-screen)
-        val gap = Math.max(0, Math.min(Ui.gridGap(c), Math.min(Fx.dp(c, 20),
-                (hostContent - cols * side) / cols)))
-        // v1.4.37-beta15 (P2) — the tighter vertical rhythm: the row
-        // pitch rides the quarter-tighter gapV (the horizontal even
-        // spread keeps the full computed gap)
-        val gapV = Ui.gridGapV(c)
-        val pad = Ui.gridPad(c) - gap / 2
-        root.setPadding(Math.max(0, pad), Fx.dp(c, 6), Math.max(0, pad), Fx.dp(c, 6))
-        val rows = actions.chunked(cols)
+        if (actions.isEmpty()) return root
+        // Two rows and four evenly distributed visible columns; overflow
+        // columns remain uniform and are reached with horizontal swipe.
+        val visibleColumns = 4
+        val columnCount = maxOf(visibleColumns, (actions.size + 1) / 2)
+        val hostContent = maxOf(Fx.dp(c, visibleColumns * 44),
+                c.resources.displayMetrics.widthPixels - 2 * Fx.dp(c, hostPadDp))
+        val columnWidth = hostContent / visibleColumns
+        val horizontalGap = Fx.dp(c, 8)
+        val verticalGap = Fx.dp(c, 6)
+        val cellHeight = Fx.dp(c, 76)
+        root.setPadding(Fx.dp(c, hostPadDp), Fx.dp(c, 6),
+                Fx.dp(c, hostPadDp), Fx.dp(c, 6))
+        val scroller = HorizontalScrollView(c)
+        scroller.isHorizontalScrollBarEnabled = false
+        scroller.isFillViewport = true
+        scroller.overScrollMode = View.OVER_SCROLL_NEVER
+        scroller.clipToPadding = false
+        val matrix = LinearLayout(c)
+        matrix.orientation = LinearLayout.HORIZONTAL
+        matrix.gravity = Gravity.CENTER_VERTICAL
         var itemIndex = 0
-        for (rowItems in rows) {
-            val row = LinearLayout(c)
-            row.orientation = LinearLayout.HORIZONTAL
-            row.gravity = Gravity.CENTER_HORIZONTAL
-            for (act in rowItems) {
-                val cell = buildCell(c, act, itemIndex++)
-                // THE CANONICAL TILE: the exact side x side square, the
-                // half-gap margins — one dimension everywhere (the beta13
-                // wrap-content corpse stays dead)
-                row.addView(cell, LinearLayout.LayoutParams(side, side).apply {
-                    setMargins(gap / 2, gapV / 2, gap / 2, gapV / 2)
+        for (columnIndex in 0 until columnCount) {
+            val column = LinearLayout(c)
+            column.orientation = LinearLayout.VERTICAL
+            column.gravity = Gravity.CENTER_HORIZONTAL
+            for (rowIndex in 0 until 2) {
+                val actionIndex = columnIndex + rowIndex * columnCount
+                val cell = if (actionIndex < actions.size) buildCell(c, actions[actionIndex], itemIndex++) else View(c)
+                val cellWidth = (columnWidth - horizontalGap).coerceAtLeast(Fx.dp(c, 40))
+                column.addView(cell, LinearLayout.LayoutParams(cellWidth, cellHeight).apply {
+                    setMargins(horizontalGap / 2, verticalGap / 2, horizontalGap / 2, verticalGap / 2)
                 })
             }
-            // pad the incomplete last row so every tile stays uniform width
-            repeat(cols - rowItems.size) {
-                row.addView(View(c), LinearLayout.LayoutParams(side, 1).apply {
-                    setMargins(gap / 2, gapV / 2, gap / 2, gapV / 2)
-                })
-            }
-            root.addView(row, LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT))
+            matrix.addView(column, LinearLayout.LayoutParams(columnWidth, LinearLayout.LayoutParams.WRAP_CONTENT))
         }
+        scroller.addView(matrix, HorizontalScrollView.LayoutParams(columnWidth * columnCount, LinearLayout.LayoutParams.WRAP_CONTENT))
+        root.addView(scroller, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         return root
     }
 
