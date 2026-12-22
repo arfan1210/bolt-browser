@@ -54,17 +54,36 @@ launchers = {
     "frost": "ic_launcher_volt.xml",
     "neon": "ic_launcher_neon.xml",
 }
+import re
+
 for slug, filename in launchers.items():
     wrapper = read("app/src/main/res/drawable/ic_brand_" + slug + "_launcher.xml")
+    # Full-bleed brand art overflows the adaptive mask. Each foreground must
+    # inset into the 72dp safe zone (>=18dp padding on the 108dp canvas) so
+    # circular/squircle launchers can show the whole icon.
+    insets = {}
     for edge in ("Left", "Top", "Right", "Bottom"):
-        need('android:inset' + edge + '="0dp"' in wrapper,
-             slug + " launcher artwork must not be double-inset inside its adaptive foreground")
+        m = re.search(r'android:inset' + edge + r'="(\d+)dp"', wrapper)
+        need(m is not None, slug + " launcher missing inset" + edge)
+        insets[edge] = int(m.group(1))
+    need(all(v >= 18 for v in insets.values()),
+         slug + " launcher artwork must be inset into the adaptive safe zone (>=18dp), got " + str(insets))
+    need(len(set(insets.values())) == 1,
+         slug + " launcher insets must be uniform on all edges, got " + str(insets))
     xml = read("app/src/main/res/mipmap-anydpi-v26/" + filename)
     need("@drawable/ic_brand_" + slug + "_launcher" in xml,
          filename + " must use its inset foreground")
+    need("transparent" not in xml,
+         filename + " must use a themed background, not transparent")
 
 for runner in ("bolt", "pika", "wizard", "frost", "neon"):
     need((ROOT / ("app/src/main/res/drawable/ic_runner_" + runner + ".xml")).is_file(),
          runner + " progress companion vector is missing")
+
+settings = read("app/src/main/java/com/bolt/browser/ui/SettingsHomeActivity.java")
+need("sizeShortcutMatrix" in settings and "setFillViewport(true)" in settings,
+     "settings shortcut matrix must fill the viewport evenly and stay horizontally scrollable")
+need("new LinearLayout.LayoutParams(0, -2, 1f)" in settings,
+     "settings shortcut matrix columns must share width evenly (weight 1)")
 
 print("Arena visual fidelity gate: PASS")
