@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Full brand artwork inset into the adaptive-icon safe zone so every
-     launcher mask (circle / squircle / rounded square) shows the whole icon. -->
-<inset xmlns:android="http://schemas.android.com/apk/res/android"
-    android:drawable="@drawable/ic_brand_neon"
-    android:insetLeft="25dp"
-    android:insetTop="25dp"
-    android:insetRight="25dp"
-    android:insetBottom="25dp" />
+<!-- v1.4.37-beta58 — full-bleed brand artwork (the brand PNGs ARE complete
+     launcher icons). A solid themed background matching each brand edge
+     color fills any mask corners so the icon reads full-size like Calculator. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/launcher_neon" />
+        </shape>
+    </item>
+    <item android:drawable="@drawable/ic_brand_neon" />
+</layer-list>

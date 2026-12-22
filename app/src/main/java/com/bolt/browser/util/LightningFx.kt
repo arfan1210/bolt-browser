@@ -50,31 +50,37 @@ object LightningFx {
     fun play(activity: Activity, mode: Mode, incognito: Boolean = false, onEnd: Runnable? = null) {
         try {
             if (!enabled(activity)) {
-                if (mode == Mode.STARTUP) playedStartup = true
                 onEnd?.run()
                 return
             }
             val decor = activity.window?.decorView as? ViewGroup ?: run {
-                if (mode == Mode.STARTUP) playedStartup = true
                 onEnd?.run()
                 return
             }
             if (mode == Mode.STARTUP) {
                 if (playedStartup) { onEnd?.run(); return }
-                playedStartup = true
             }
             val iconId = try { Prefs.get(activity).appIcon().coerceIn(0, 4) } catch (_: Throwable) { 0 }
             val overlay = ReferenceLightningOverlay(activity, iconId)
             overlay.isClickable = false
             overlay.isFocusable = false
             overlay.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            overlay.isHorizontalScrollBarEnabled = false
+            overlay.isVerticalScrollBarEnabled = false
+            overlay.overScrollMode = View.OVER_SCROLL_NEVER
             decor.addView(overlay, ViewGroup.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.MATCH_PARENT))
+            // Sit above the browser chrome so the transparent WebView's
+            // lightning is visible over content (hardware-layer transparent
+            // WebViews composite blank on some devices).
+            try { decor.bringChildToFront(overlay) } catch (_: Throwable) {}
+            try { overlay.bringToFront() } catch (_: Throwable) {}
             Sfx.play(activity, mode)
             try {
                 overlay.start {
                     try { decor.removeView(overlay) } catch (_: Throwable) {}
+                    if (mode == Mode.STARTUP) playedStartup = true
                     onEnd?.run()
                 }
             } catch (t: Throwable) {
@@ -104,7 +110,10 @@ object LightningFx {
 
         init {
             setBackgroundColor(android.graphics.Color.TRANSPARENT)
-            setLayerType(View.LAYER_TYPE_HARDWARE, null)
+            // Default software layer: a transparent HARDWARE-layer WebView
+            // composites blank on several OEM skins (the lightning never
+            // reaches the screen even though startLightningFx returns true).
+            setLayerType(View.LAYER_TYPE_NONE, null)
             overScrollMode = View.OVER_SCROLL_NEVER
             isVerticalScrollBarEnabled = false
             isHorizontalScrollBarEnabled = false

@@ -58,21 +58,19 @@ import re
 
 for slug, filename in launchers.items():
     wrapper = read("app/src/main/res/drawable/ic_brand_" + slug + "_launcher.xml")
-    # Full-bleed brand art overflows the adaptive mask. Each foreground must
-    # inset into the 72dp safe zone (>=18dp padding on the 108dp canvas) so
-    # circular/squircle launchers can show the whole icon.
-    insets = {}
-    for edge in ("Left", "Top", "Right", "Bottom"):
-        m = re.search(r'android:inset' + edge + r'="(\d+)dp"', wrapper)
-        need(m is not None, slug + " launcher missing inset" + edge)
-        insets[edge] = int(m.group(1))
-    need(all(v >= 18 for v in insets.values()),
-         slug + " launcher artwork must be inset into the adaptive safe zone (>=18dp), got " + str(insets))
-    need(len(set(insets.values())) == 1,
-         slug + " launcher insets must be uniform on all edges, got " + str(insets))
+    # v1.4.37-beta58 — full-bleed complete brand artwork (the brand PNGs are
+    # full launcher icons). An inset foreground over a solid ring shrinks the
+    # logo and reads as "tiny logo on a border" on device. The wrapper must
+    # draw the brand art at full canvas size over a matching solid bg.
+    need('android:drawable="@drawable/ic_brand_' + slug + '"' in wrapper,
+         slug + " launcher must draw the complete brand artwork full-bleed")
+    need('inset' not in wrapper.lower() or 'insetLeft' not in wrapper,
+         slug + " launcher must not inset-shrink the brand artwork")
+    need("@color/launcher_" in wrapper or "launcher_" in wrapper,
+         slug + " launcher wrapper must paint a solid themed background")
     xml = read("app/src/main/res/mipmap-anydpi-v26/" + filename)
     need("@drawable/ic_brand_" + slug + "_launcher" in xml,
-         filename + " must use its inset foreground")
+         filename + " must use its full-bleed brand foreground")
     need("transparent" not in xml,
          filename + " must use a themed background, not transparent")
 

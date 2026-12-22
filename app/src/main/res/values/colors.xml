@@ -191,10 +191,10 @@
     <color name="translucent_scrim">#B3000000</color>
     <!-- v1.3.81 themed launcher aliases (see AppIconSwitch; the solid
          backgrounds — Volt/Neon gradients live in their bg drawables) -->
-    <color name="launcher_pika">#FFCB05</color>
-    <color name="launcher_wiz">#101A38</color>
-    <color name="launcher_default">#0F1B33</color>
-    <color name="launcher_neon">#0B0F1C</color>
-    <color name="launcher_frost">#0C1B2C</color>
+    <color name="launcher_pika">#FCDF53</color>
+    <color name="launcher_wiz">#2B1935</color>
+    <color name="launcher_default">#4598F2</color>
+    <color name="launcher_neon">#5A282E</color>
+    <color name="launcher_frost">#1B2637</color>
     <color name="launcher_volt">#D4644A</color>
 </resources>
