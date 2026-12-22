@@ -179,6 +179,19 @@ public final class TunnelBlock {
      * THE INSTALL: start the loopback server (once) and set the WebView
      * proxy override (once). Idempotent; the ProxyController call posts
      * to WebView's own threads (the direct executor rides them).
+     * v1.4.37-beta64 — THE FAST GATE: under the fast preset the override
+     * is NOT installed (and any earlier override is cleared): fast pays
+     * no request the loopback hop — the interceptor's block verdict
+     * answers the poison response directly (the beta23 failed-request
+     * law, ERR_CONTENT_DECODING_FAILED — still a failed subresource, the
+     * honest blocker signal; the connection-level net::ERR the tunnel
+     * gives is the non-Fast tiers' law). The fast tier trades the
+     * connection-level probe signal for the stopwatch (the named design
+     * trade — the owner's acceptance is the per-nav finish, and a
+     * no-cors probe fetch resolving at headers is the WebView's own
+     * methodology limit, documented since beta23). Userscripts and the
+     * cosmetic injection ride their own doc-start arms (they never
+     * touched the tunnel — verified in the beta64 round's trace).
      */
     public static void install(Context c) {
         try {
@@ -187,6 +200,12 @@ public final class TunnelBlock {
             if (sDeaths.get() > 2) {
                 // the restart budget is spent: fail to direct (the
                 // interceptor's poison path resumes owning every block)
+                try { clear(c); } catch (Throwable ignored) {}
+                return;
+            }
+            // v1.4.37-beta64 — the tier gate: fast clears (never installs);
+            // every other tier installs the beta63 law byte-identical.
+            if (presetFast(c)) {
                 try { clear(c); } catch (Throwable ignored) {}
                 return;
             }
@@ -209,6 +228,35 @@ public final class TunnelBlock {
                         () -> { /* the override's apply ack — nothing rides it */ });
             }
         } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta64 — THE PRESET-SYNC ENTRY (the fast-path round's own
+     *  door): fast CLEARS the override (no request pays the hop), every
+     *  other tier installs (the beta63 law). Idempotent, never throws;
+     *  called at the preset switch (FilterListsActivity's picker click)
+     *  and at every engine load completion (BrowserActivity's on-warm
+     *  listener) so the override always matches the tier that is
+     *  actually parsing. */
+    public static void syncPreset(Context c) {
+        try {
+            if (presetFast(c)) {
+                if (sOverrideSet.get()) clear(c);
+                return;
+            }
+            install(c);
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta64 — true when the running filter preset is fast (the
+     *  tunnel's own tier read; never throws; any failure reads NOT-fast —
+     *  protection keeps the tunnel). */
+    private static boolean presetFast(Context c) {
+        try {
+            return "fast".equals(com.bolt.browser.adblock.FilterEngine
+                    .currentPreset());
+        } catch (Throwable t) {
+            return false;
+        }
     }
 
     /** THE UNINSTALL: clear the override (the adblock master switch off,

@@ -170,6 +170,15 @@ public class FilterListsActivity extends BaseListActivity {
             if (id.equals(preset)) return;   // already the running tier
             prefs.setFilterPreset(id);
             Fx.toast(this, name + " — " + trade);
+            // v1.4.37-beta64 — THE TUNNEL SYNCS WITH THE TIER (the
+            // fast-path round's own law): fast CLEARS the loopback proxy
+            // override (no request pays the hop; blocks answer the
+            // interceptor directly), every other tier re-installs it (the
+            // beta63 connection-level law byte-identical). The same sync
+            // rides the engine's on-warm listener in BrowserActivity, so
+            // every load completion re-asserts the tier's own state.
+            try { com.bolt.browser.util.TunnelBlock.syncPreset(this); }
+            catch (Throwable ignored) {}
             // the on-demand law: fetch lists the new tier needs but does
             // not have on disk (idempotent — nothing missing, no fetch).
             try { FilterEngine.fetchMissingAsync(this); } catch (Throwable ignored) {}
@@ -282,9 +291,18 @@ public class FilterListsActivity extends BaseListActivity {
         r.icon = R.drawable.ic_filter;
         boolean on = prefs.listEnabled(key, false);
         File f = FilterEngine.builtinUpdateFile(prefs, key);
+        // v1.4.37-beta64 — THE FAST-TRUTH RIDE WORD (the fast-truth round's
+        // honest surface): under the fast preset the catalog legs do NOT
+        // parse (the 305K-rule catalog leak this round killed — the tier's
+        // ~12K-rule ready build is the weight the picker's Fast row
+        // names); the row NAMES the ride state so the gate is never
+        // silent — the user's own opt-in switch keeps its state and the
+        // legs parse again the moment the tier moves off fast.
+        boolean fastTier = "fast".equals(prefs.filterPreset());
         String state = on
                 ? (f.exists() ? "enabled" : "downloading…")
                 : (f.exists() ? "ready — off" : "off — downloads on enable");
+        if (on && fastTier) state = state + " — rides in Balanced+ tiers";
         r.title = name;
         r.sub = "Extra list (downloads on enable) — " + state;
         r.switchRow = true;
@@ -340,7 +358,13 @@ public class FilterListsActivity extends BaseListActivity {
         Row r = new Row();
         r.icon = R.drawable.ic_filter;
         r.title = o.optString("name", file);
-        r.sub = o.optString("url") + " — " + (o.optBoolean("enabled", true) ? "enabled" : "disabled");
+        // v1.4.37-beta64 — the custom downloaded lists ride the same
+        // fast-truth law as the catalog legs (named at the row, never a
+        // silent cut): they parse in every tier EXCEPT fast.
+        String cdState = o.optBoolean("enabled", true) ? "enabled" : "disabled";
+        if (o.optBoolean("enabled", true) && "fast".equals(prefs.filterPreset()))
+            cdState = cdState + " — rides in Balanced+ tiers";
+        r.sub = o.optString("url") + " — " + cdState;
         r.switchRow = true;
         r.checked = o.optBoolean("enabled", true);
         r.switchChange = (b, on) -> {
@@ -450,6 +474,21 @@ public class FilterListsActivity extends BaseListActivity {
                         keys.add(cat[0]);
                     }
                 }
+                // v1.4.37-beta64 — THE CATALOG REFRESH RIDES THE SAME LAW
+                // as the parse (the fast-truth gate): under the fast
+                // preset the catalog + custom downloaded lists do not
+                // parse (loadInner's own gate) — refreshing them would
+                // re-download megabytes the tier never reads (the owner's
+                // adguardbase 2.9MB + hageziult 6.2MB on a mobile link).
+                // A tier switch off fast resumes the refreshes through
+                // the same paths (the built-ins' own 24h auto-update law
+                // is untouched — it never carried the catalog keys).
+                boolean fastTier = "fast".equals(prefs.filterPreset());
+                if (fastTier) {
+                    for (String[] cat : FilterEngine.DOWNLOAD_CATALOG) {
+                        keys.remove(cat[0]);
+                    }
+                }
                 for (String key : keys) {
                     try {
                         // v1.4.37-beta63 — the preset's wire cost: an OFF
@@ -477,6 +516,7 @@ public class FilterListsActivity extends BaseListActivity {
                 for (int i = 0; i < prefs.customLists().length(); i++) {
                     org.json.JSONObject o = prefs.customLists().optJSONObject(i);
                     if (o == null || !o.optBoolean("enabled", true)) continue;
+                    if (fastTier) continue;   // v1.4.37-beta64: the custom downloaded lists ride the same fast gate
                     try {
                         String txt = downloadText(o.optString("url"));
                         if (txt != null && !txt.isEmpty()) {

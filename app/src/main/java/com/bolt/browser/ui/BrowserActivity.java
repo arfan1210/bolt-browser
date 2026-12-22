@@ -4920,6 +4920,183 @@ public class BrowserActivity extends AppCompatActivity {
      *  gets its own colors back — re-inverting mid-read would flash).
      *  v1.4.18: with the ask-first hold retired, THIS is the only commit-
      *  time outcome for a probed-light page (see runWebDarkPass). */
+    /** v1.4.37-beta59/beta64 — THE LIGHT-SETTLE ARM (the commit door's
+     *  shared machinery, extracted verbatim by the fast-truth round): the
+     *  theme-watch observer (the html attribute/class/color-scheme family,
+     *  pinned hosts skip it) + the ~300/800/1500 ms watch probes + the
+     *  ~500 ms settle re-probe — paint dark at the settle: STRIP + the
+     *  verdict written native-dark in BOTH stores + the 2.5 s heal
+     *  backstop; paint light: darkInvertNow (the walk + the manual fixes
+     *  + the standing 2.5 s late-flip). Called by the cached-LIGHT branch
+     *  (beta59's own law) AND by the beta64 CAPABILITY-SETTLE path (a
+     *  dark-capable page under the dark renderer whose FIRST commit read
+     *  is light — the chatgpt.com class: its own theme rides the
+     *  prefers-color-scheme Bolt asserts; the settle strips the
+     *  self-darkening class WITHOUT ever arming the walk/MO/TC — the
+     *  streaming-SPA lag dies at the root). */
+    private void darkLightSettleArm(final WebView view, final String host,
+            final String ck) {
+        try {
+            final WebView lw = view;
+            final String lhost = host, lck = ck;
+                final boolean lpin = darkPinnedForce(lhost);
+                if (lpin) {
+                    // v1.4.37-beta60 — THE PIN'S WATCH SKIP: the
+                    // observer + the 300/800/1500 probes STRIP on a
+                    // dark read — a pinned host never strips, so the
+                    // watch never arms for it (the store's own dark
+                    // flickers UNDER the seeded sheet are the named
+                    // trade; the settle below re-asserts the sheet
+                    // unconditionally).
+                    try {
+                        if (darkPinLogged.add(lhost)) {
+                            com.bolt.browser.util.Diag.log(
+                                    getApplicationContext(),
+                                    "dark force-pin " + lhost
+                                            + " (built-in — no watch)");
+                        }
+                    } catch (Throwable ignored) {}
+                } else {
+                    try {
+                        view.evaluateJavascript(MediaHook.darkWatchJs(), null);
+                    } catch (Throwable ignored) {}
+                    com.bolt.browser.util.Diag.log(getApplicationContext(),
+                            "dark watch-arm " + lhost + " (300/800/1500)");
+                    darkThemeWatchProbe(lw, lhost, lck, 300);
+                    darkThemeWatchProbe(lw, lhost, lck, 800);
+                    darkThemeWatchProbe(lw, lhost, lck, 1500);
+                }
+                com.bolt.browser.util.Diag.log(getApplicationContext(),
+                        "dark settle-armed " + lhost + " (500ms)");
+                ui.postDelayed(() -> {
+                    try {
+                        if (tabOf(lw) == null) return;
+                        Tab la = activeTab();
+                        if (la != null && lw == la.web && customView != null) return;
+                        // the live-state guard (the beta31 law): the
+                        // settle fires ~500 ms after it armed; the dark
+                        // state is re-read AT FIRE TIME.
+                        if (!siteDarkNow(lhost)) return;
+                        lw.evaluateJavascript(MediaHook.darkIsNowJs(), rr -> {
+                            try {
+                                boolean paintDark = "1".equals(
+                                        rr == null ? "0" : rr.replace("\"", ""));
+                                if (lpin) {
+                                    // v1.4.37-beta60 — THE PIN'S SETTLE:
+                                    // ALWAYS invert, NEVER strip — the
+                                    // paint read (dark = the store's own
+                                    // theme flicker UNDER the seeded
+                                    // sheet; light = the steady state)
+                                    // rides the DIAG line, the DECISION
+                                    // is the policy: darkInvertNow
+                                    // re-asserts the sheet + the walk
+                                    // (idempotent — the same-id sheet
+                                    // replace; the seed-guard's rare
+                                    // dark-doc-start skip heals HERE).
+                                    // The 2.5 s heal backstop is retired
+                                    // for the pin (no strip exists to
+                                    // heal back from); the late-flip's
+                                    // own pin guard inside darkInvertNow
+                                    // holds a later dark landing.
+                                    darkReadHyst(lck, paintDark);
+                                    darkInvertNow(lw, lhost);
+                                    com.bolt.browser.util.Diag.log(
+                                            getApplicationContext(),
+                                            "dark settle-force " + lhost
+                                                    + " (pinned) isDarkNow="
+                                                    + (paintDark ? 1 : 0));
+                                    logDarkVp(lw, "dark settle-force " + lhost
+                                            + " (pinned)");
+                                } else if (paintDark) {
+                                    // the theme landed before the settle:
+                                    // strip (the seeded sheet lifts) +
+                                    // write native-dark in BOTH stores
+                                    // (the same writes the native-dark
+                                    // settle makes — the next document
+                                    // rides the native-dark branch).
+                                    lw.evaluateJavascript(
+                                            MediaHook.darkStripJs(), null);
+                                    logDarkVp(lw, "dark settle-strip "
+                                            + lhost + " isDarkNow=1");
+                                    synchronized (darkVerdictCache) {
+                                        darkVerdictCache.put(lck, true);
+                                    }
+                                    darkVerdictDiskPut(lck, true);
+                                    darkReadHyst(lck, true);
+                                    // the 2.5 s heal backstop (the same
+                                    // shape the native-dark settle arms:
+                                    // a transient dark read must not
+                                    // strand a genuinely-light page
+                                    // stripped — the heal is the
+                                    // HYSTERESIS-GATED flip below)
+                                    final WebView hw = lw;
+                                    final String hhost = lhost, hck = lck;
+                                    ui.postDelayed(() -> {
+                                        try {
+                                            if (tabOf(hw) == null) return;
+                                            Tab ha = activeTab();
+                                            if (ha != null && hw == ha.web
+                                                    && customView != null) return;
+                                            if (!siteDarkNow(hhost)) return;
+                                            hw.evaluateJavascript(
+                                                    MediaHook.darkIsNowJs(), hr -> {
+                                                try {
+                                                    boolean stillDark = "1".equals(
+                                                            hr == null ? "0"
+                                                                    : hr.replace("\"", ""));
+                                                    if (!stillDark) {
+                                                        // v1.4.37-beta59 — the
+                                                        // heal is a FLIP
+                                                        // (strip -> force):
+                                                        // the HYSTERESIS
+                                                        // gate (the ledger —
+                                                        // a LONE light read
+                                                        // must not flip)
+                                                        if (darkReadHyst(hck, false)) {
+                                                            synchronized (darkVerdictCache) {
+                                                                darkVerdictCache.put(hck, false);
+                                                            }
+                                                            darkVerdictDiskPut(hck, false);
+                                                            darkInvertNow(hw, hhost);
+                                                            logDarkVp(hw, "dark cache-heal " + hhost);
+                                                        } else {
+                                                            logDarkVp(hw, "dark flip-hold "
+                                                                    + hhost
+                                                                    + " isDarkNow=0 (single)");
+                                                        }
+                                                    } else {
+                                                        darkReadHyst(hck, true);
+                                                    }
+                                                } catch (Throwable ignored) {}
+                                            });
+                                        } catch (Throwable ignored) {}
+                                    }, 2500);
+                                } else {
+                                    // genuinely light at the settle: the
+                                    // INITIAL apply — the read AGREES
+                                    // with the cached LIGHT verdict, so
+                                    // the flip-hysteresis never gates
+                                    // it (the brief's own law: "genuinely-
+                                    // light sites force at the ~500 ms
+                                    // settle"); the walk + the manual
+                                    // fixes + the 2.5 s backstop all
+                                    // ride darkInvertNow exactly as the
+                                    // beta58 shape did)
+                                    darkReadHyst(lck, false);
+                                    darkInvertNow(lw, lhost);
+                                    com.bolt.browser.util.Diag.log(
+                                            getApplicationContext(),
+                                            "dark settle-force " + lhost
+                                                    + " (paint light) isDarkNow=0");
+                                    logDarkVp(lw, "dark settle-force " + lhost);
+                                }
+                            } catch (Throwable ignored) {}
+                        });
+                    } catch (Throwable ignored) {}
+                }, 500);
+        } catch (Throwable ignored) {}
+    }
+
     protected void darkInvertNow(final WebView w, final String host) {
         try {
             // v1.4.37-beta48 (FIX 2) — THE MID-FS GUARD: a commit-pass or
@@ -5137,6 +5314,28 @@ public class BrowserActivity extends AppCompatActivity {
                             if (!cnt.isEmpty()) {
                                 com.bolt.browser.util.Diag.log(getApplicationContext(),
                                         "dark icons " + host + " " + cnt);
+                            }
+                            // v1.4.37-beta64 — THE MO-COALESCE LINE (the
+                            // streaming throttle's own proof, read from the
+                            // same census): n = the mutation batches the
+                            // late-nodes observer SAW, passes = the
+                            // ~500 ms trailing passes that actually RAN.
+                            // A token-streaming SPA (the chatgpt class)
+                            // reads n in the hundreds against a handful of
+                            // passes — the per-token tax dying; a settled
+                            // page reads n ~= passes (nothing to coalesce).
+                            int mo1 = cnt.indexOf("moc=");
+                            if (mo1 >= 0) {
+                                String moc = cnt.substring(mo1);
+                                int p1 = 4;
+                                int p2 = moc.indexOf(" mop=");
+                                int p3 = moc.indexOf("mop=") + 4;
+                                String n = p2 > p1 ? moc.substring(p1, p2) : "";
+                                String passes = p3 > 4 && p3 <= moc.length()
+                                        ? moc.substring(p3).trim() : "";
+                                com.bolt.browser.util.Diag.log(getApplicationContext(),
+                                        "dark mo-coalesce " + host
+                                                + " n=" + n + " passes=" + passes);
                             }
                         } catch (Throwable ignored) {}
                     });
@@ -5678,6 +5877,12 @@ public class BrowserActivity extends AppCompatActivity {
         return prev != null && prev.booleanValue() == now;
     }
 
+    // v1.4.37-beta64 — the fast-path diag's dedupe set (one line per host
+    // per session — the interceptor's direct-block leg under fast; the
+    // same shape every tunnel line already rides).
+    private final java.util.HashSet<String> tunnelFastLogged =
+            new java.util.HashSet<>();
+
     // v1.4.37-beta60 — THE BUILT-IN FORCE-DARK PIN (the brain's beta60
     // brief, MAINTAINER 5cff0f8; the owner's 12-21 16:43 beta59 log:
     // "the playstore dark mode does not stick many times" — the store's
@@ -6197,163 +6402,10 @@ public class BrowserActivity extends AppCompatActivity {
                     // late-flip inside darkInvertNow — the bright window
                     // collapses from ~2 s to the theme-landing instant
                     // (observer) or the next probe (~<=300 ms later).
-                    final WebView lw = view;
-                    final String lhost = host, lck = ck;
-                    final boolean lpin = darkPinnedForce(lhost);
-                    if (lpin) {
-                        // v1.4.37-beta60 — THE PIN'S WATCH SKIP: the
-                        // observer + the 300/800/1500 probes STRIP on a
-                        // dark read — a pinned host never strips, so the
-                        // watch never arms for it (the store's own dark
-                        // flickers UNDER the seeded sheet are the named
-                        // trade; the settle below re-asserts the sheet
-                        // unconditionally).
-                        try {
-                            if (darkPinLogged.add(lhost)) {
-                                com.bolt.browser.util.Diag.log(
-                                        getApplicationContext(),
-                                        "dark force-pin " + lhost
-                                                + " (built-in — no watch)");
-                            }
-                        } catch (Throwable ignored) {}
-                    } else {
-                        try {
-                            view.evaluateJavascript(MediaHook.darkWatchJs(), null);
-                        } catch (Throwable ignored) {}
-                        com.bolt.browser.util.Diag.log(getApplicationContext(),
-                                "dark watch-arm " + lhost + " (300/800/1500)");
-                        darkThemeWatchProbe(lw, lhost, lck, 300);
-                        darkThemeWatchProbe(lw, lhost, lck, 800);
-                        darkThemeWatchProbe(lw, lhost, lck, 1500);
-                    }
-                    com.bolt.browser.util.Diag.log(getApplicationContext(),
-                            "dark settle-armed " + lhost + " (500ms)");
-                    ui.postDelayed(() -> {
-                        try {
-                            if (tabOf(lw) == null) return;
-                            Tab la = activeTab();
-                            if (la != null && lw == la.web && customView != null) return;
-                            // the live-state guard (the beta31 law): the
-                            // settle fires ~500 ms after it armed; the dark
-                            // state is re-read AT FIRE TIME.
-                            if (!siteDarkNow(lhost)) return;
-                            lw.evaluateJavascript(MediaHook.darkIsNowJs(), rr -> {
-                                try {
-                                    boolean paintDark = "1".equals(
-                                            rr == null ? "0" : rr.replace("\"", ""));
-                                    if (lpin) {
-                                        // v1.4.37-beta60 — THE PIN'S SETTLE:
-                                        // ALWAYS invert, NEVER strip — the
-                                        // paint read (dark = the store's own
-                                        // theme flicker UNDER the seeded
-                                        // sheet; light = the steady state)
-                                        // rides the DIAG line, the DECISION
-                                        // is the policy: darkInvertNow
-                                        // re-asserts the sheet + the walk
-                                        // (idempotent — the same-id sheet
-                                        // replace; the seed-guard's rare
-                                        // dark-doc-start skip heals HERE).
-                                        // The 2.5 s heal backstop is retired
-                                        // for the pin (no strip exists to
-                                        // heal back from); the late-flip's
-                                        // own pin guard inside darkInvertNow
-                                        // holds a later dark landing.
-                                        darkReadHyst(lck, paintDark);
-                                        darkInvertNow(lw, lhost);
-                                        com.bolt.browser.util.Diag.log(
-                                                getApplicationContext(),
-                                                "dark settle-force " + lhost
-                                                        + " (pinned) isDarkNow="
-                                                        + (paintDark ? 1 : 0));
-                                        logDarkVp(lw, "dark settle-force " + lhost
-                                                + " (pinned)");
-                                    } else if (paintDark) {
-                                        // the theme landed before the settle:
-                                        // strip (the seeded sheet lifts) +
-                                        // write native-dark in BOTH stores
-                                        // (the same writes the native-dark
-                                        // settle makes — the next document
-                                        // rides the native-dark branch).
-                                        lw.evaluateJavascript(
-                                                MediaHook.darkStripJs(), null);
-                                        logDarkVp(lw, "dark settle-strip "
-                                                + lhost + " isDarkNow=1");
-                                        synchronized (darkVerdictCache) {
-                                            darkVerdictCache.put(lck, true);
-                                        }
-                                        darkVerdictDiskPut(lck, true);
-                                        darkReadHyst(lck, true);
-                                        // the 2.5 s heal backstop (the same
-                                        // shape the native-dark settle arms:
-                                        // a transient dark read must not
-                                        // strand a genuinely-light page
-                                        // stripped — the heal is the
-                                        // HYSTERESIS-GATED flip below)
-                                        final WebView hw = lw;
-                                        final String hhost = lhost, hck = lck;
-                                        ui.postDelayed(() -> {
-                                            try {
-                                                if (tabOf(hw) == null) return;
-                                                Tab ha = activeTab();
-                                                if (ha != null && hw == ha.web
-                                                        && customView != null) return;
-                                                if (!siteDarkNow(hhost)) return;
-                                                hw.evaluateJavascript(
-                                                        MediaHook.darkIsNowJs(), hr -> {
-                                                    try {
-                                                        boolean stillDark = "1".equals(
-                                                                hr == null ? "0"
-                                                                        : hr.replace("\"", ""));
-                                                        if (!stillDark) {
-                                                            // v1.4.37-beta59 — the
-                                                            // heal is a FLIP
-                                                            // (strip -> force):
-                                                            // the HYSTERESIS
-                                                            // gate (the ledger —
-                                                            // a LONE light read
-                                                            // must not flip)
-                                                            if (darkReadHyst(hck, false)) {
-                                                                synchronized (darkVerdictCache) {
-                                                                    darkVerdictCache.put(hck, false);
-                                                                }
-                                                                darkVerdictDiskPut(hck, false);
-                                                                darkInvertNow(hw, hhost);
-                                                                logDarkVp(hw, "dark cache-heal " + hhost);
-                                                            } else {
-                                                                logDarkVp(hw, "dark flip-hold "
-                                                                        + hhost
-                                                                        + " isDarkNow=0 (single)");
-                                                            }
-                                                        } else {
-                                                            darkReadHyst(hck, true);
-                                                        }
-                                                    } catch (Throwable ignored) {}
-                                                });
-                                            } catch (Throwable ignored) {}
-                                        }, 2500);
-                                    } else {
-                                        // genuinely light at the settle: the
-                                        // INITIAL apply — the read AGREES
-                                        // with the cached LIGHT verdict, so
-                                        // the flip-hysteresis never gates
-                                        // it (the brief's own law: "genuinely-
-                                        // light sites force at the ~500 ms
-                                        // settle"); the walk + the manual
-                                        // fixes + the 2.5 s backstop all
-                                        // ride darkInvertNow exactly as the
-                                        // beta58 shape did)
-                                        darkReadHyst(lck, false);
-                                        darkInvertNow(lw, lhost);
-                                        com.bolt.browser.util.Diag.log(
-                                                getApplicationContext(),
-                                                "dark settle-force " + lhost
-                                                        + " (paint light) isDarkNow=0");
-                                        logDarkVp(lw, "dark settle-force " + lhost);
-                                    }
-                                } catch (Throwable ignored) {}
-                            });
-                        } catch (Throwable ignored) {}
-                    }, 500);
+                    // v1.4.37-beta64 — the settle arm extracted verbatim
+                    // into darkLightSettleArm (the capability path below
+                    // rides the same machinery — one law, one body).
+                    darkLightSettleArm(view, host, ck);
                 }
                 return;
             }
@@ -6441,11 +6493,63 @@ public class BrowserActivity extends AppCompatActivity {
                         logDarkVp(view, "dark native-site " + host
                                         + " isDarkNow=1");
                     } else {
-                        // v1.4.18 — LIGHT AT COMMIT = INVERT NOW (the
-                        // ask-first hold died here; see the method doc)
-                        darkInvertNow(view, host);
-                        logDarkVp(view, "dark force-apply " + host
-                                        + " src=commit isDarkNow=0");
+                        // v1.4.37-beta64 — THE CAPABILITY-SETTLE (the
+                        // ChatGPT leg; the brain's brief: "verify the
+                        // chatgpt verdict — if Bolt is force-inverting
+                        // an already-dark ChatGPT, that is the lag root —
+                        // fix the verdict... the settle read"). A page
+                        // that reads LIGHT at the commit instant (the
+                        // no-cache probe's own honest paint read — the
+                        // beta46 presence-vs-paint law rides FIRST, the
+                        // verdict below is already the painted truth) but
+                        // whose computed color-scheme DECLARES it renders
+                        // dark (the color-scheme: dark [light] family —
+                        // chatgpt.com, claude.ai, every streaming SPA
+                        // that follows the OS scheme) under Bolt's DARK
+                        // renderer (matchMedia prefers-color-scheme:
+                        // dark — the night renderer's own assert) takes
+                        // the ~500 ms SETTLE the cached-light branch
+                        // takes, INSTEAD of inverting at the instant:
+                        // a page that self-darkens (its theme rides the
+                        // scheme Bolt asserts) STRIPS at the settle —
+                        // verdict native-dark in BOTH stores, NO walk,
+                        // NO late-nodes MO, NO TC clone ever arms — the
+                        // per-token dark cost on a streaming DOM dies at
+                        // the root; a page still light at the settle
+                        // forces exactly as the cricinfo class always
+                        // did (the beta18 law preserved — the ONLY named
+                        // trade is the capability page's ~500 ms hold
+                        // before its force; a LIGHT-only color-scheme
+                        // page never arms the settle: presence never
+                        // overrides paint, the beta46 law held).
+                        // (The darkIsNowJs applied-theme consult rides
+                        // BEFORE this branch for a page whose dark
+                        // already APPLIED at commit — a painted-dark
+                        // chatgpt strips on the spot today; THIS leg
+                        // catches the theme that lands a beat LATER.)
+                        view.evaluateJavascript(MediaHook.darkCapableJs(), cap -> {
+                            try {
+                                boolean capable = "1".equals(
+                                        cap == null ? "0" : cap.replace("\"", ""));
+                                if (capable && siteDarkNow(host)) {
+                                    com.bolt.browser.util.Diag.log(
+                                            getApplicationContext(),
+                                            "dark native-strip " + host
+                                                    + " reason=capable-settle"
+                                                    + " (streams self-dark)"
+                                                    + " isDarkNow=0");
+                                    darkLightSettleArm(view, host,
+                                            darkCacheKey(host, base));
+                                } else {
+                                    // v1.4.18 — LIGHT AT COMMIT = INVERT
+                                    // NOW (the ask-first hold died here;
+                                    // see the method doc)
+                                    darkInvertNow(view, host);
+                                    logDarkVp(view, "dark force-apply " + host
+                                                    + " src=commit isDarkNow=0");
+                                }
+                            } catch (Throwable ignored) {}
+                        });
                     }
                 } catch (Throwable ignored) {}
             });
@@ -13539,6 +13643,19 @@ final java.util.function.BiConsumer<WebView, Long> probe =
 
     protected void onFiltersWarmSweep() {
         try {
+            // v1.4.37-beta64 — THE TUNNEL SYNCS WITH THE WARM (the
+            // fast-path round's own door): every load completion
+            // re-asserts the tier's tunnel state — fast clears the
+            // loopback override (the startup window's install heals
+            // here), every other tier re-installs it (idempotent, the
+            // beta63 law byte-identical). The preset switch in
+            // FilterListsActivity calls the same sync at the tap; THIS
+            // sweep is the belt that catches the process-start ordering
+            // (install() may have read the "balanced" default before the
+            // first load's preset snapshot landed).
+            try {
+                com.bolt.browser.util.TunnelBlock.syncPreset(BrowserActivity.this);
+            } catch (Throwable ignored) {}
             java.util.List<Tab> live = new ArrayList<>();
             synchronized (tm.tabs) {
                 for (int i = 0; i < tm.tabs.size(); i++) {
@@ -14179,6 +14296,33 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                                     BrowserActivity.this, reqHost, pageHost)) {
                         com.bolt.browser.util.DevLog.net(url, type.name(), "defer");
                         return null;   // the tunnel's refusal is the block
+                    }
+                    // v1.4.37-beta64 — THE TUNNEL FAST-PATH (the
+                    // fast-truth round's per-request leg): under the fast
+                    // preset the tunnel override is CLEARED (no request
+                    // pays the loopback hop — the override gate in
+                    // TunnelBlock.install) and the plain host-root block
+                    // answers HERE directly: the poison response
+                    // (blockedResponse — the beta23 failed-request law,
+                    // ERR_CONTENT_DECODING_FAILED: the subresource FAILS,
+                    // the honest blocker signal; the connection-level
+                    // net::ERR the tunnel gives is the non-Fast tiers'
+                    // law — the named fast-tier trade). Userscripts and
+                    // the cosmetic injection ride their own doc-start arms
+                    // (they never touched the tunnel). The line below
+                    // names the leg once per host per session (the
+                    // per-request delta reads in the next field log's
+                    // per-nav finish lines).
+                    if (rd.isEmpty() && reqHost != null
+                            && "fast".equals(com.bolt.browser.adblock
+                                    .FilterEngine.currentPreset())) {
+                        try {
+                            if (tunnelFastLogged.add(Fx.baseDomain(reqHost))) {
+                                com.bolt.browser.util.Diag.log(
+                                        getApplicationContext(), "tunnel fastpath=1 host="
+                                                + Fx.baseDomain(reqHost) + " preset=fast");
+                            }
+                        } catch (Throwable ignored) {}
                     }
                     // WIP 6 P5 — THE SHIELD TELEMETRY: the real blocked-request
                     // counter (the start-page pill + the arc badge read it)

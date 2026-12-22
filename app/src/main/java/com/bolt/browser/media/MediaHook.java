@@ -2499,6 +2499,39 @@ public class MediaHook {
                 + "return '0';}catch(e){return '0'}})()";
     }
 
+    /** v1.4.37-beta64 — THE CAPABILITY CONSULT (the ChatGPT leg's own
+     *  gate, read at the commit door's light path BEFORE the force):
+     *  '1' only when BOTH hold —
+     *    (a) the page's computed color-scheme DECLARES it renders dark
+     *        (the color-scheme: dark / dark light family — chatgpt.com,
+     *        claude.ai, every streaming SPA that follows the OS scheme),
+     *        and
+     *    (b) the RENDERER's own scheme IS dark (matchMedia prefers-
+     *        color-scheme: dark — the night renderer's assert; without
+     *        it a capability page would never self-darken and the settle
+     *        would hold a light page half a second for nothing).
+     *  A LIGHT-only color-scheme page (cricinfo's class) answers '0' —
+     *  presence never overrides paint, the beta46 law; the applied-theme
+     *  consult inside darkIsNowJs already answers '1' for a page whose
+     *  dark APPLIED at commit — THIS consult names the page that WILL
+     *  self-darken a beat later (the streaming-SPA gap the settle now
+     *  owns). Never throws; '0' on any failure (the force stays the
+     *  fallback). (single-quoted JS only — the extractor law) */
+    public static String darkCapableJs() {
+        return "(function(){try{"
+                + "try{var mm=window.matchMedia&&window.matchMedia("
+                + "'(prefers-color-scheme: dark)');"
+                + "if(!mm||!mm.matches)return '0';}catch(e){return '0';}"
+                + "try{var sch=getComputedStyle(document.documentElement)"
+                + ".colorScheme||'';"
+                + "if(/(^|\\s)dark(\\s|$)/i.test(sch))return '1';}catch(e){}"
+                + "try{var mt=document.querySelector("
+                + "'meta[name=\\\"color-scheme\\\"]');"
+                + "if(mt){var c=(mt.getAttribute('content')||'');"
+                + "if(/(^|\\s)dark(\\s|$)/i.test(c))return '1';}}catch(e){}"
+                + "return '0';}catch(e){return '0'}})()";
+    }
+
     /** v1.4.23 — THE DEFAULT-FLIP ROUND (fresh hand-written code on the
      *  v1.4.21 walk; the v1.4.21 uiCtx ancestor-guessing family is retired).
      *  THE FIELD LAW (the round-4 lesson): small menu/hamburger glyphs kept
@@ -2550,6 +2583,7 @@ public class MediaHook {
      *      un-invert and the parity walk itself.
      *  Chunked (16 ms slices, 40 ms gaps, 3500-element cap) as before; the
      *  observer processes late subtrees through BOTH passes for 12 s. */
+
     public static String darkSmartJs() {
         return "(function(){try{if(window.__boltDKrun)return;window.__boltDKrun=1;"
                 // v1.4.37-beta52 (FIX 3) — THE CRISP ROLLBACK (the
@@ -2579,7 +2613,7 @@ public class MediaHook {
                 //  (inner-scroller records — the gauge); tcs counts the
                 //  inner/layout syncs now (the DROP is the scroll-free
                 //  proof: document scroll fires none).
-                + "var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,pix:0,svt:0,cvx:0,clip:0,lg:0,mc:0,mcload:0,flg:0,unk:0,dur:0,mg:0,md:0,mp:0,mi:0,vr:0,tcb:0,tcr:0,tca:0,tcf:0,tccap:0,tcs:0,tcm:0,tcev:0,tcl:0,tci:0};"
+                + "var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,pix:0,svt:0,cvx:0,clip:0,lg:0,mc:0,mcload:0,flg:0,unk:0,dur:0,mg:0,md:0,mp:0,mi:0,vr:0,tcb:0,tcr:0,tca:0,tcf:0,tccap:0,tcs:0,tcm:0,tcev:0,tcl:0,tci:0,moc:0,mop:0};"
                 // v1.4.37-beta55 — THE TRUE-COLOR ARMING at the walk START (the
                 // queue must exist before the first markP -> tcQ; the end-of-
                 // walk arm DROPPED every first-walk mark — caught in review).
@@ -3405,6 +3439,9 @@ public class MediaHook {
                 // pile-up corpse: every re-walk stacked another pair on
                 // window; the pending rAF leaked; the IO/MO hung)
                 + "try{if(window.__boltTCr)cancelAnimationFrame(window.__boltTCr);window.__boltTCr=0;}catch(x){}"
+                // v1.4.37-beta64 — the trailing gate's timer dies with the
+                // arm too (the teardown truth's own beta64 tail).
+                + "try{if(window.__boltTCt){clearTimeout(window.__boltTCt);window.__boltTCt=0;}}catch(x){}"
                 + "try{var sls=window.__boltTCsl||[];"
                 + "for(var j=0;j<sls.length;j++){window.removeEventListener(sls[j][0],sls[j][1],sls[j][2]);}"
                 + "window.__boltTCsl=null;}catch(x){}"
@@ -3436,6 +3473,18 @@ public class MediaHook {
                 + "var rq=function(){if(window.__boltTCr)return;"
                 + "window.__boltTCr=requestAnimationFrame(function(){window.__boltTCr=0;"
                 + "window.__boltTCse=(window.__boltTCse||0)+1;tcSync();});};"
+                // v1.4.37-beta64 — THE TRAILING GATE (the streaming
+                // throttle's TC half): the body MutationObserver + the
+                // fonts/load doors coalesce to ONE sync per ~400 ms
+                // window (a token-streaming DOM fired the rAF sync at
+                // EVERY frame — 24 clones x getBoundingClientRect per
+                // frame); scroll/resize keep the rAF door (the clone
+                // glue must stay instant under motion) and the 400 ms
+                // tick remains the floor. THE TRAILING PASS ALWAYS
+                // LANDS: the timer re-arms on every mutation batch and
+                // fires 400 ms after the last one.
+                + "var rqT=function(){if(window.__boltTCt)return;"
+                + "window.__boltTCt=setTimeout(function(){window.__boltTCt=0;rq();},400);};"
                 // THE INNER-ONLY SCROLL DOOR: a document scroll needs NO
                 // sync (the clone rides document coordinates — glued by
                 // construction); ONLY inner-scroller targets coalesce here
@@ -3447,15 +3496,15 @@ public class MediaHook {
                 // THE LAYOUT DOORS: capture 'load' (late images/ads — the
                 // biggest real shifter) + the bounded body MutationObserver
                 // (childList+subtree ONLY) + document.fonts.ready (one)
-                + "var ll=function(){rq();};"
+                                + "var ll=function(){rqT();};"   // v1.4.37-beta64: load rides the trailing gate (a late image on a streaming page)
                 + "window.addEventListener('scroll',sl,true);"
                 + "window.addEventListener('resize',rl,true);"
                 + "window.addEventListener('load',ll,true);"
-                + "try{var mo=new MutationObserver(function(muts){rq();});"
+                + "try{var mo=new MutationObserver(function(muts){rqT();});"   // v1.4.37-beta64: the body MO rides the trailing gate
                 + "mo.observe(document.body,{childList:true,subtree:true});"
                 + "window.__boltTCmo=mo;}catch(x){}"
                 + "try{if(document.fonts&&document.fonts.ready)"
-                + "document.fonts.ready.then(function(){rq();});}catch(x){}"
+                + "document.fonts.ready.then(function(){rqT();});}catch(x){}"   // v1.4.37-beta64: fonts too
                 + "window.__boltTCsl=[['scroll',sl,true],['resize',rl,true],['load',ll,true]];"
                 // THE SHARED IO (256 px prefetch band): the visibility cull
                 // + the re-queue channel + the eviction's candidate marks
@@ -4511,30 +4560,71 @@ public class MediaHook {
                 + "try{window.__boltDarkCount=cnt;}catch(x){}"
                 + "try{"
                 // the late-nodes observer (12 s, then rest) — added subtrees
-                // go through BOTH passes
+                // go through BOTH passes.
+                // v1.4.37-beta64 — THE STREAMING THROTTLE (the ChatGPT
+                // leg; the brain's brief: "for a FORCED-dark site whose
+                // DOM mutates faster than N mutations/sec, COALESCE the
+                // dark re-decide... to at most one pass per ~500 ms (a
+                // trailing-edge debounce), never per-mutation"): the old
+                // shape walked EVERY added subtree through both() inside
+                // the observer callback itself — on a token-streaming SPA
+                // (chatgpt: many mutation bursts per second, each carrying
+                // a whole subtree) that is a per-TOKEN walk with a
+                // getComputedStyle per element. THE LAW NOW: the observer
+                // BUFFERS added nodes into a capped pending set (400
+                // elements — the overflow drops honestly: the first 400
+                // of a burst carry the page) and ONE trailing pass runs
+                // ~500 ms after the last batch (moc counts the mutation
+                // batches seen, mop the passes actually run — the
+                // mo-coalesce diag's own ratio). THE TRAILING PASS ALWAYS
+                // LANDS (the frozen law): a settled DOM's last buffer
+                // gets its walk — the timer re-arms on every batch and
+                // fires 500 ms after the last one, and the 12 s window's
+                // own close (the flush below) walks whatever is still
+                // pending.
+                // v1.4.37-beta30 (P1) — THE DEAD-HAND LAW (kept verbatim):
+                // the late observer must never write a pin after the
+                // inversion is PULLED (darkClearJs disconnects it through
+                // the window.__boltDKmo handle); the flag gates the
+                // trailing pass too, and a cleared page drops its buffer.
+                + "var pend=[];"
                 + "var mo=new MutationObserver(function(muts){"
-                // v1.4.37-beta30 (P1) — THE DEAD-HAND LAW: the late
-                // observer must never write a pin after the inversion is
-                // PULLED (the field: thedailystar stays partially black
-                // with dark off — added nodes kept collecting inverted
-                // inline pins for up to 12 s after darkClearJs ran, with
-                // no page filter left to cancel them). Every async
-                // continuation of the walk now dies with the flag: the
-                // observer callback AND the chunk loop both check
-                // window.__boltDKrun, and darkClearJs disconnects the
-                // observer outright through the window.__boltDKmo handle.
                 + "if(!window.__boltDKrun)return;"
+                + "try{cnt.moc++;}catch(x){}"
                 + "for(var m=0;m<muts.length;m++){var ad=muts[m].addedNodes;"
                 + "for(var k=0;k<ad.length;k++){var nd=ad[k];"
                 + "if(!nd||nd.nodeType!==1)continue;"
-                + "try{if(nd.querySelectorAll){var sub=nd.querySelectorAll('*');"
-                + "for(var s2=0;s2<sub.length&&n<4500;s2++)both(sub[s2]);}both(nd);}catch(x){}}"
+                + "if(pend.length<400)pend.push(nd);}}"
+                + "if(window.__boltDKtm)return;"
+                + "window.__boltDKtm=setTimeout(function(){"
+                + "try{window.__boltDKtm=0;"
+                + "if(!window.__boltDKrun){pend.length=0;return;}"
+                + "try{cnt.mop++;}catch(x){}"
+                + "var q=pend;pend=[];"
+                + "for(var k2=0;k2<q.length;k2++){var nd2=q[k2];"
+                + "try{if(nd2.querySelectorAll){var sub=nd2.querySelectorAll('*');"
+                + "for(var s2=0;s2<sub.length&&n<4500;s2++)both(sub[s2]);}both(nd2);}catch(x){}}"
                 // v1.4.37-beta55 — the late batch feeds the TC builder at once
                 // (a late favicon clone lands with its walk, not 400 ms later).
-                + "try{tcBuild();}catch(x){}}});"
+                + "try{tcBuild();}catch(x){}"
+                + "}catch(x){}"
+                + "},500);});"
                 + "mo.observe(document.body,{childList:true,subtree:true});"
                 + "window.__boltDKmo=mo;"
-                + "setTimeout(function(){try{mo.disconnect();}catch(x){}},12000);"
+                + "setTimeout(function(){try{mo.disconnect();"
+                + "if(window.__boltDKtm){clearTimeout(window.__boltDKtm);window.__boltDKtm=0;}"
+                // v1.4.37-beta64 — THE 12 s FLUSH (the trailing-pass-lands
+                // law's own belt): the window's close walks the buffer the
+                // 500 ms timer never got to (the stream ended inside the
+                // last window) — the settled DOM always gets its last pass.
+                + "try{if(pend.length&&window.__boltDKrun){"
+                + "var q2=pend;pend=[];"
+                + "for(var k3=0;k3<q2.length;k3++){var nd3=q2[k3];"
+                + "try{if(nd3.querySelectorAll){var sub3=nd3.querySelectorAll('*');"
+                + "for(var s3=0;s3<sub3.length&&n<4500;s3++)both(sub3[s3]);}both(nd3);}catch(x){}}"
+                + "try{cnt.mop++;}catch(x){}"
+                + "try{tcBuild();}catch(x){}}}catch(x){}"
+                + "}catch(x){}},12000);"
                 + "}catch(x){}}"
                 + "}chunk();}catch(e){}})()";
     }
@@ -4599,7 +4689,14 @@ public class MediaHook {
                 + "+' mg='+(o.mg||0)+' md='+(o.md||0)+' mp='+(o.mp||0)+' mi='+(o.mi||0)+' vr='+(o.vr||0)"
                 + "+' tcb='+(o.tcb||0)+' tcr='+(o.tcr||0)+' tca='+(o.tca||0)"
                 + "+' tcf='+(o.tcf||0)+' tccap='+(o.tccap||0)+' tcs='+(o.tcs||0)"
-                + "+' tcm='+(o.tcm||0)+' tcev='+(o.tcev||0)+' tcl='+(o.tcl||0)+' tci='+(o.tci||0);"
+                + "+' tcm='+(o.tcm||0)+' tcev='+(o.tcev||0)+' tcl='+(o.tcl||0)+' tci='+(o.tci||0)"
+                // v1.4.37-beta64 — THE STREAMING THROTTLE TAIL (the
+                // mo-coalesce census): moc = the mutation batches the
+                // late-nodes observer SAW, mop = the trailing passes that
+                // actually RAN (the coalescing ratio the diag line reads —
+                // a token-streaming SPA pays ~1 pass per 500 ms window,
+                // never per batch).
+                + "+' moc='+(o.moc||0)+' mop='+(o.mop||0)"
                 + "}catch(e){return ''}})()";
     }
 

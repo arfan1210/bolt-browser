@@ -397,6 +397,29 @@ public class FilterEngine {
             if (cu != null) { totR += cu[0]; totB += cu[1]; }
             long[] sx = LIST_WEIGHTS.get("Bolt site fixes");
             if (sx != null) { totR += sx[0]; totB += sx[1]; }
+            // v1.4.37-beta64 — THE BESIDE SOURCES (the fast-truth round's
+            // honest picker): the catalog + custom downloaded lists print
+            // in the non-fast tiers' live weight exactly as they parse
+            // there; under fast they are OUT of the parse set (the
+            // fast-truth gate) and out of the tier's weight — the picker's
+            // number names what the tier ACTUALLY parses.
+            if (!"fast".equals(preset)) {
+                try {
+                    for (java.util.Map.Entry<String, long[]> e
+                            : LIST_WEIGHTS.entrySet()) {
+                        String k = e.getKey();
+                        long[] v = e.getValue();
+                        if (k == null || v == null) continue;
+                        boolean knownB = false;
+                        for (String[] ws : WEIGHT_SOURCES)
+                            if (ws[2].equals(k)) { knownB = true; break; }
+                        if (knownB || "Custom".equals(k)
+                                || "Bolt site fixes".equals(k)) continue;
+                        totR += v[0];
+                        totB += v[1];
+                    }
+                } catch (Throwable ignored) {}
+            }
             String rules = totR >= 1000 ? (totR / 1000) + "K" : String.valueOf(totR);
             return "rules=" + rules + " " + mb1(totB) + "MB";
         } catch (Throwable t) {
@@ -452,6 +475,44 @@ public class FilterEngine {
                 totR += sx[0];
                 totB += sx[1];
             }
+            // v1.4.37-beta64 — THE HONEST TOTAL (the blind-spot death):
+            // every source the parse recorded sums into the line. The
+            // catalog legs print as cat=<rules>/<KB> and the custom
+            // downloaded lists as cd=<rules>/<KB> — the beta63 field
+            // corpse was EXACTLY this blindness: the owner's Fast log
+            // read rules=313047 over a total=8178 that iterated the
+            // built-in keys only while the catalog opt-ins (adguardbase +
+            // hageziult) parsed invisibly into the ready build. The total
+            // now names what actually parsed — it can never again diverge
+            // from the ready line's rules= (both count the same
+            // block+allow containers; the probe pins the invariant).
+            try {
+                long catR = 0, catB = 0, cdR = 0, cdB = 0;
+                for (java.util.Map.Entry<String, long[]> e
+                        : LIST_WEIGHTS.entrySet()) {
+                    String k = e.getKey();
+                    long[] v = e.getValue();
+                    if (k == null || v == null) continue;
+                    boolean known = false;
+                    for (String[] ws : WEIGHT_SOURCES)
+                        if (ws[2].equals(k)) { known = true; break; }
+                    if (known || "Custom".equals(k)
+                            || "Bolt site fixes".equals(k)) continue;
+                    boolean isCat = false;
+                    for (String[] ct : DOWNLOAD_CATALOG)
+                        if (ct[1].equals(k)) { isCat = true; break; }
+                    if (isCat) { catR += v[0]; catB += v[1]; }
+                    else { cdR += v[0]; cdB += v[1]; }
+                }
+                if (catR > 0 || catB > 0)
+                    w.append(" cat=").append(catR).append('/')
+                            .append(catB / 1024).append("KB");
+                if (cdR > 0 || cdB > 0)
+                    w.append(" cd=").append(cdR).append('/')
+                            .append(cdB / 1024).append("KB");
+                totR += catR + cdR;
+                totB += catB + cdB;
+            } catch (Throwable ignored) {}
             w.append(" total=").append(totR).append('/').append(mb1(totB)).append("MB");
             w.append(" preset=").append(sPreset);
             sWeightBytes = totB;
@@ -1409,7 +1470,28 @@ public class FilterEngine {
                 addBuiltinJob(jobs, lightStage, builtinList(c, p, "hzpro"), "HaGeZi Multi PRO");
             if (p.filterListOn("agcookie"))
                 addBuiltinJob(jobs, lightStage, builtinList(c, p, "agcookie"), "AdGuard Cookie notices");
-            if (!lightStage) {
+            // v1.4.37-beta64 — THE FAST-TRUTH GATE (the 305K-rule catalog
+            // leak, measured): the owner's Fast log read rules=313047
+            // ms=4229 pss=333.4MB while the weight table said 8178/0.8MB —
+            // the four Fast lists' own honest numbers. THE LEAK: the
+            // catalog + custom downloaded lists ride the FULL-wave block
+            // under EVERY tier INCLUDING fast (the beta63 fixup's own "ride
+            // beside every tier" law), so the owner's opted-in catalog legs
+            // (adguardbase ~34K + hageziult ~272K network rules on the
+            // repo fixtures — fast4 ~12K, fast4+those two ~318K, the
+            // owner's 313047 sits in that band) parsed into the Fast load.
+            // THE LAW NOW: the catalog + custom downloaded lists ride every
+            // tier EXCEPT fast — under fast NO catalog/custom leg parses
+            // (the ~12K-rule ready build is the weight the picker's Fast
+            // row names); under balanced/strong/ultra/custom they ride
+            // exactly as beta63 shipped (the full wave's parse — the
+            // user's opt-in protection is preserved everywhere it is
+            // parsed, and the weight line below prints its own cat=/cd=
+            // numbers so the tier's real weight is named at the switch).
+            // The fingerprint is preset-aware, so a tier switch re-parses
+            // and the catalog legs return exactly when the tier parses
+            // them again.
+            if (!lightStage && presetHeavyWave(sPreset)) {
             for (String[] cat : DOWNLOAD_CATALOG) {
                 if (p.listEnabled(cat[0], false))
                     jobs.add(new Object[]{
@@ -1427,7 +1509,9 @@ public class FilterEngine {
             } catch (Throwable ignored) {}
             }   // v1.4.37-beta62: the !lightStage brace (the catalog + the custom
                 // downloaded lists ride the FULL wave only — a fresh custom
-                // list can be any size, and the catalog legs are DEFAULT-OFF)
+                // list can be any size, and the catalog legs are DEFAULT-OFF);
+                // v1.4.37-beta64: + the fast gate (no catalog/custom leg
+                // parses under fast — the fast-truth round's own law)
             int lanes = Math.max(1, Math.min(3,
                     Runtime.getRuntime().availableProcessors() / 2));
             // v1.4.37-beta33 (P7) — THE LOW-RAM LANE GUARD: the ladder's
@@ -3289,10 +3373,20 @@ if(document.readyState==='loading'){try{document.addEventListener('DOMContentLoa
 else ready();
 try{
  var t0=Date.now();
+ // v1.4.37-beta64 — THE STREAMING THROTTLE (the scriptlet family's domPass
+ // sweep): the old observer ran domPass on EVERY mutation batch — a
+ // per-token scriptlet re-pass on a streaming SPA. THE LAW NOW: one
+ // trailing pass per ~500 ms window (the timer re-arms on every batch;
+ // the pass always lands 500 ms after the last one); the empty-list and
+ // the 10 s retirement laws ride INSIDE the pass, unchanged.
+ var tm=null;
  var mo=new MutationObserver(function(){
-  if(DOM.length===0){try{mo.disconnect();}catch(e){}return;}
-  if(Date.now()-t0>10000){try{mo.disconnect();}catch(e){}return;}
-  try{domPass();}catch(e){}
+  if(tm)clearTimeout(tm);
+  tm=setTimeout(function(){
+   if(DOM.length===0){try{mo.disconnect();}catch(e){}return;}
+   if(Date.now()-t0>10000){try{mo.disconnect();}catch(e){}return;}
+   try{domPass();}catch(e){}
+  },500);
  });
  mo.observe(document.documentElement||document,{childList:true,subtree:true});
 }catch(e){}
