@@ -6,8 +6,9 @@ import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
 import android.view.animation.DecelerateInterpolator
-import android.widget.ImageView
+import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 
@@ -99,7 +100,7 @@ object CompactMenuGrid {
             }
             matrix.addView(column, LinearLayout.LayoutParams(columnWidth, LinearLayout.LayoutParams.WRAP_CONTENT))
         }
-        scroller.addView(matrix, HorizontalScrollView.LayoutParams(columnWidth * columnCount, LinearLayout.LayoutParams.WRAP_CONTENT))
+        scroller.addView(matrix, FrameLayout.LayoutParams(columnWidth * columnCount, LinearLayout.LayoutParams.WRAP_CONTENT))
         root.addView(scroller, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         return root
     }
