@@ -113,6 +113,12 @@ def dated_repoints(s):
          "need('if (p.filterListOn(\"hzpro\"))' in FE,"),
         ("need('profileRow()' in FLA and 'Performance profile' in FLA,",
          "need('presetRow(preset, \"fast\", \"Fast\"' in FLA and '\"balanced\", \"Balanced\"' in FLA,"),
+        # 7. test_v1442's crash floor reads the effective set (the preset era)
+        ("need('pf.listEnabled(\"peterlowe\")' in FE",
+         "need('pf.filterListOn(\"peterlowe\")' in FE"),
+        # 8. test_v1390's versionCode band: the 210s join (beta63 = 210)
+        ("versionCode 19[0-9]\\b|versionCode 20[0-9]\\b\"",
+         "versionCode 19[0-9]\\b|versionCode 20[0-9]\\b|versionCode 21[0-9]\\b\""),
     ]
     for old, new in pairs:
         if old in s and new not in s:

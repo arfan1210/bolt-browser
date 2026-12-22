@@ -145,7 +145,7 @@ for guard in ('case "peterlowe": return 40_000L;',
               'case "agmobile": return 300_000L;',
               'case "hzpro": return 1_000_000L;'):
     need(guard in FE, "the per-key guards survive (" + guard.strip()[:22] + ")")
-need('pf.listEnabled("peterlowe")' in FE
+need('pf.filterListOn("peterlowe")' in FE
      and 'parse(builtinList(c, pf, "peterlowe"), "Peter Lowe");' in FE,
      "the crash-proof floor is Peter Lowe (the one bundled asset)")
 need('"downloading…"' in FLA and "downloads on enable" in FLA,
