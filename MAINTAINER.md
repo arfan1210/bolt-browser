@@ -6346,3 +6346,90 @@ white flash — the owner's flash report + the google juggle + the tcpix
 0/75 regression are the drivers; E1 filter fallback, E3 Dark Reader the
 heavy candidate); beta66 = the element picker; the diagnostics round
 unchanged. The switch-snap budget + the bar-inset cover law stay deferred.
+
+## HANDS ROUND RECORD — v1.4.37-beta64 (MAKE FAST ACTUALLY FAST + SMOOTH CHATGPT, executed 2026-12-22)
+
+The brain's beta64 brief (above) executed as written, on wip/v1437, from
+a2c1850. ONE beta, vc211, PUBLISHED (SOURCE 492497720 + RELEASES
+492497904, prerelease=true both, dual-publish SOURCE then RELEASES held;
+/latest stays v1.4.36; main UNMOVED — the owner's own 3db4439 "Sync Arena
+beta workflow dispatch" rides untouched at the remote tip, the local
+main fast-forward-aligned so the designed no-op push stayed a no-op; the
+tag at the wip P2 head 7fb662c pushed BEFORE the release creation; APK
+2,668,900 B; cert bcd57eb4...8ae4 keytool+apksigner verified — the
+LEGACY store password opened the store the TENTH straight round (the
+rotated file value stayed stale again; the CERT fingerprint is the
+invariant); vc211/1.4.37-beta64 read back from inside the anonymously-
+downloaded published APK, md5 398d2cc2...). THE HEADLINE — the leak
+PINNED WITH ARITHMETIC, not a guess: the repo's own frozen fixtures
+count fast4 = 12,003 network rules while fast4+adguardbase+hageziult =
+318,415 — the owner's 313,047 sits in that band (the live downloads
+differ a few K): the leak was the CATALOG OPT-INS parsing under Fast
+(beta63's own "catalog legs ride beside every tier" fixup law — the
+owner's opted-in adguardbase+hageziult), and the weight line was BLIND
+to it (WEIGHT_SOURCES-only totals — the "rules=313047 vs total=8178"
+contradiction was an accounting blind spot over a REAL 4.2s/333MB parse
+cost; publish/mergeFragment/recordWeight were traced and ruled INNOCENT
+— the merged total honestly matched the four lists). THE LEGS: (1) the
+fast-truth gate — the catalog + custom downloaded lists parse only in
+NON-fast tiers (presetHeavyWave in loadInner); under fast the ready
+build IS the four built-ins + customRules + site fixes (~12K rules /
+~0.8MB, the weight the picker always named); the fingerprint is
+preset-aware so the tier switch re-parses both ways; the catalog rows +
+updateAll NAME the ride state under fast (never silent). (2) THE HONEST
+WEIGHT LINE — cat=/cd= print every parsed catalog/custom source and the
+total sums EVERYTHING (the contradiction class dies; presetWeightText
+rides the same beside-sources per tier). (3) THE CAPABILITY-SETTLE —
+darkCapableJs (the color-scheme: dark [light] family + the renderer's
+own matchMedia dark — the settle's own gate) at the commit door's
+no-cache light path: a self-darkening streaming SPA (chatgpt.com,
+claude.ai) takes the cached-light branch's own ~500ms settle (extracted
+verbatim into darkLightSettleArm — one law, one body) and strips WITHOUT
+ever arming the walk/MO/TC; a light-only color-scheme page (cricinfo's
+class) never arms the settle (the beta46 presence-vs-paint law held);
+the Node-DOM sim in the probe runs the verdict law over the
+chatgpt-shaped shells (light-shell capable, dark-shell '1' strip,
+cricinfo '0', renderer-light '0'). (4) THE STREAMING THROTTLE — the
+walk's late-nodes observer buffers into a 400-cap pending set + ONE
+trailing ~500ms pass (the 12s window's own close flushes the buffer —
+the trailing pass ALWAYS lands); the TC arm's body-MO/fonts/load ride a
+~400ms trailing gate (scroll/resize keep the rAF glue); the scriptlet
+domPass observer takes the same ~500ms trailing debounce; moc/mop census
++ the 'dark mo-coalesce <host> n= passes=' diag read the coalescing's
+own ratio. (5) THE TUNNEL FAST-PATH — install() gates on the tier (fast
+CLEARS the loopback override: no request pays the hop; the block
+answers the interceptor's poison directly — the beta23 failed-request
+law; the connection-level net::ERR signal is the non-Fast tiers' law —
+the NAMED fast-tier trade), syncPreset at the picker tap + the on-warm
+sweep, 'tunnel fastpath=1 host=<base> preset=fast' deduped per host per
+session; userscripts + cosmetic verified NEVER on the tunnel (their
+doc-start arms). INFRA: rung #156 (test_v1485) + fast_truth_probe_beta64
+(RED confirmed on the pristine beta63 worktree: the ungated catalog
+loop + the blind weight line + no capability consult + per-mutation
+observers + the unconditional tunnel install) + repin_gates_1485
+(210->211, the census moc/mop tail across 14 census-pinning gates + the
+svg probes, the extracted-settle anchors, the trailing-gate doors)
++ check_dark_js widened with darkCapableJs (the standing every-method
+law). VERIFIED: the FULL 156-rung ladder ALL GREEN + the Robolectric
+suite 97/0/3 + release.sh exit 0 (one invocation: gates, smoke, build,
+tag, stage, pubsrc, pubrel). THE ROUND'S OWN CORPSES (HANDBACK §6):
+the extractor law violated by my own first draft (double quotes in the
+darkSmartJs streaming-throttle comment paired into the naive
+extractors' JS — caught by test_v1423's behavioral probe, fixed to
+single quotes); the v1427 zxing jar + the workerMain stale lock +
+the corrupted transforms (the recycle set, restored: the jar re-seeded
+into the gradle layout from the aliyun mirror, sha1-named); the
+repin pairs growing beyond the single-line census form (the multi-line
+concat forms in v1469/1470 + the tail forms in v1471-1481 + the live
+probes' lseg anchors — all recorded in the sweep's dated_repoints).
+NEXT FIELD READ: the fast ready line (rules=~12K-class ms<500 pss
+~50MB-class — the truth proof); the weight line's cat= under
+balanced/strong (the owner's own catalog weight named at last); 'dark
+native-strip chatgpt.com reason=capable-settle'; 'dark mo-coalesce
+chatgpt.com n= hundreds passes= handful'; 'tunnel fastpath=1
+host=<base> preset=fast'; the stopwatch (fb/yt/github +
+dhakatribune/yt/cricinfo CLOSES on Via) + ChatGPT streaming smooth; fps
+stays >=55. ROADMAP: beta65 = the E2 gated-native-darkening bake-off
+(the instant-dark/no-flash question + the google late-flip juggle +
+the tcpix 0/75 corpse); beta66 = the element picker; the diagnostics
+round unchanged.
