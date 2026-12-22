@@ -1,3 +1,13 @@
+## Arena Beta 27 — 2026-12-22 — AI Studio motion + launcher sizing
+
+- Kept the five original AI Studio full-screen theme animations and added the missing icon-selection trigger so choosing Pika, Wizard, Frost, or Neon plays its matching animation after the picker closes.
+- Ported the five AI Studio progress companions into native Android vector drawables. The runner follows the URL load progress on both the standard strip and the Volt capsule rail, with short theme-specific motion beats.
+- Removed the redundant 21dp adaptive-icon foreground insets. The source artwork already fills its square; the extra inset was shrinking it a second time and exposing a thick black margin. Enlarged the icon-picker previews slightly.
+- Expanded `scripts/test_arena_visuals.py` to pin the icon trigger, all five progress runners, both progress rails, and the zero-inset launcher wrappers.
+- Release: `arena-beta-27`, built by the guarded final-commit workflow on `arena/92905aa3-bolt-browser`. CI verification is the acceptance gate.
+
+---
+
 # Changelog
 
 ## Arena visual fidelity follow-up — 2026-12-22
