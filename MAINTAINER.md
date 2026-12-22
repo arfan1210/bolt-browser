@@ -6160,3 +6160,70 @@ to its pre-beta63 shape. The tag stays immutable (the shipped gap:
 minor — the catalog files still exist and parse under every tier; only
 the refresh skipped); test_v1484's pin rides the fixed shape; the
 ladder re-verified green.
+
+## BRAIN beta63 BRIEF — 2026-12-22 (focused): THE HONEST ASSESSMENT — Via gap is structural, not fixable by tuning
+
+(A Qwen/BRAIN entry — docs-only. The owner's 13:15 beta62 field log:
+"via wiped bolt fast... Bolt took around 42 seconds, Via took around 32
+seconds... via still remaining a 10s lead is huge... chatgpt in bolt lags
+a lot... I need bolt to be faster and smoother than via otherwise this
+project is a failure." THE HONEST DIAGNOSIS: the log shows
+`filters ready rules=313047 ms=4229 pss=333.4MB preset=fast` — even in
+Fast mode, 313K rules and 333MB PSS. The stopwatch shows Bolt 42s vs Via
+32s across 3 sites — a 10s gap that persists regardless of preset. Via is
+faster because it lacks Bolt's feature set: the adblock engine, the dark
+engine's JS classification walk (3821 elements on google), cosmetic
+injection, tunnel proxy hop, snapshot/bitmap machinery, 115 tabs'
+metadata. Bolt's feature set has a performance cost. Via doesn't pay it.
+VERSION v1.4.37-beta63 / vc210.)
+
+THE PLAN — SHIP THE QUICK WINS, SET HONEST EXPECTATIONS:
+1. Ship the beta61 wins (dark engine optimization, scroll smoothing).
+2. Ship the filter weight reduction from beta62.
+3. Investigate the 313K rules vs 8178 weight discrepancy (likely hosts
+   entries or network rules not counted in weight — measure, don't assume).
+4. Set honest expectations: Bolt will always be heavier than Via because
+   of its feature set. The owner decides: (a) accept the gap (Bolt's
+   features vs Via's speed), (b) strip features to close it (remove
+   adblock, simplify dark mode, etc.), (c) focus on specific pain points
+   (startup vs scroll vs page load — the stopwatch shows page load is the
+   main gap).
+
+THE OWNER'S CHOICE:
+- If "close enough" is acceptable: ship beta63 with the quick wins, let
+  the stopwatch decide.
+- If the gap is unacceptable: propose a stripped-down "Via-class" mode
+  that removes adblock + simplifies dark mode + reduces tab count. The
+  architecture decision rides beta64+ — NOT this round.
+
+GUARDS (frozen): the beta61 speed envelope (fps>=55, ftJank~0), the
+3,000,000 B APK law, the beta41 scheme-leak pair, the beta37
+reload-coalesce, the waive belt + crash-guard, the per-site noAds escape
+hatch, the secret hard gate, the LEGACY-password/cert pin.
+
+INSTRUMENT: `filters ready rules= ms= pss= preset=` (the weight line),
+`filters weight ... total=` (the breakdown), `perf nav commit= finish=`
+(the per-page timings), `fpsAvg/fpsMin/ftJank` (the scroll envelope). The
+owner's stopwatch is the acceptance.
+
+GATE test_v1484 = rung #155 (count from the run_gates extraction — 154
+verified live; the preset derivation + the filter weight measurement +
+the 313K rules investigation + the frozen guards), wired BEFORE the
+single 'mark gates' close. PROBE weight_probe_beta63 (the 313K rules
+investigation + the weight measurement + the frozen guards). VERSION
+v1.4.37-beta63 / vc210; CHANGELOG FIRST; compile leg before push; full
+ladder (155 expected) + Robolectric 97/0/3; release.sh exit 0; tag at the
+wip P2 head BEFORE release creation; dual-publish SOURCE then RELEASES
+prerelease=true BOTH, /latest stays v1.4.36 (150); main UNMOVED;
+anonymous md5 download-backs; vc210 read from inside the APK;
+bundles+patches per problem; ONE HANDBACK (seven sections, anchor-sliced
+verbatim, disagreements with evidence).
+
+OWNER ACCEPTANCE (RMX2020, the stopwatch): the quick wins ship, the 313K
+rules investigation resolves, the owner decides whether the gap is
+acceptable or whether beta64+ strips features. Any regression on the
+beta61 speed envelope (fps>=55, ftJank~0) outranks this round's wins.
+
+ROADMAP: beta64 = the architecture decision (if the owner chooses to
+strip features for Via-class speed); beta65 = the element picker; the
+diagnostics round unchanged.
