@@ -5961,3 +5961,133 @@ switch-snap budget stay deferred — the weight round is the crisis
 priority.
 
 ## HANDS ROUND RECORD — v1.4.37-beta62 (2026-12-22, zai): THE WEIGHT ROUND DELIVERED (vc209, ids 491547032/491547241, prerelease=true both, /latest stays 1.4.36, main UNMOVED f60b4f0, tag at the wip P2 head 162ea59 pushed BEFORE the release creation, APK 2,666,972 B md5 0939f651...9ee48, cert bcd57eb4...8ae4 keytool+apksigner verified — the LEGACY store password opened the store the EIGHTH round running; vc209/1.4.37-beta62 read back from inside the APK; ladder 154 rungs ALL GREEN (#154 test_v1483, counted from the run_gates extraction); Robolectric 97/0/3; release.sh exit 0 — one invocation over the pre-stamped gates+smoke, both already green this session on this tree). THE CHAIN: 3f681c2 (CHANGELOG-first) + 7639abc (P1 the three fixes, compile leg green before the push) + 162ea59 (P2 the infra) + the handback. THE ROUND: P1a the waive belt (waive=!media&&!visible at both sites — the no-media never-waive crash root dies; the visible + media tabs stay max; the sleep table + the didCrash=false no-escalation byte-untouched; the waive-vector diag rendererPolicies tabs med vis waive + the summary's awake key) -> P1b the two-wave warm (the light wave: custom + site-fixes + every builtin <=400KB — antiafk/peterlowe/agurltrack, ready in ~1-2s; the giants idle-gated: no-touch 10s via dispatchTouchEvent's noteUserActivity stamp + the 45s hard cap + THREAD_PRIORITY_BACKGROUND workers; the light stage never records lastParsedFp so wave 2 always runs; a full load supersedes the pending schedule through the monitor; the first-run fetch's first-landing immediate warm keeps the beta22 law) + the per-list weight table (the bucket delta per parse -> the 'filters weight' line + the Filter Lists rows) + the performance profile (filterPerfProfile, DEFAULT OFF: skips hzpro + the 32K cosmetic budget — the owner's explicit switch, never silent) + the ready line's pss + stage=light -> P1c the cosmetic diet (the comma-grouped sheet: the SAME admitted selector set — the 96_000/+48 walk byte-identical — in chunks of 32 sharing one rule body; the cheap selectorSane walk isolates suspects so the v1.3.80 group-kill law holds; MEASURED on the real lists: 103KB -> 23KB, 4.37x fewer bytes at the same 1586 selectors) + the lazy proc first pass (DOMContentLoaded, the scriptlet family's own shape) + the composition line (cosmetic docstart bytes css= proc= sj= riders=) + the weight-budget summary keys (fMB/cKB/awake). P2: the gate (test_v1483 rung #154: the waive decision table + the two-wave laws + the weight/profile laws + the diet + the frozen set) + THE PROBE (weight_probe_beta62: the decision-table sim on the owner's 113-tab no-media vector — RED 0 waived on beta61 / GREEN 112 on beta62, media+visible never waived both eras; the staging pins + the real fixture split 249KB vs 10.5MB; the REAL byte-budget walk — 103KB vs 23KB at the same selectors; the lazy-proc/composition/profile laws — RED confirmed on the pristine beta61 worktree) + the standing sweep (157 files 208->209 + the About slide + the dated re-points: v1451's budget pin -> the profile ternary, v1457's fingerprint pin -> the light-stage law; idempotent) + the version pins + the About entry. THE ROUND'S OWN CORPSES (HANDBACK §6 for the full record): the warmAsync singleton-null draft (instance is null at the process-start warm — get() must run first or the staging never fires; caught in-round), the gate's firstLanding window drift (the split anchored on the CALL no longer reached the method after warmAsync grew — re-anchored on the method definition; the gate was fixed, not the code), the stale transforms cache + the legacy keystore password (the recycle set, paid again), the brain-estimate vs the measured diet (the grouping won 4.37x, not the implicit ~2x — the real selector set amortizes the shared body more). NEXT FIELD READ: rendererPolicies waive>0 in the no-media case + the trim-15 storm reading didCrash=false reclaims (the crash fix's own proof); the two ready lines (stage=light + the full at idle/cap) + the weight table + pss; cosmetic docstart css=~25K-class (vs beta61's ~103K); perf nav commit/finish; fps stays >=55 (any regression outranks the round). OWNER DECISIONS ON THE TABLE: which heavy lists stay (the weight table + the rows) + whether the Performance profile ships ON (rides OFF). ROADMAP: beta63 = the dark-engine bake-off (MAINTAINER 5679, deferred by the crisis redirect); beta64 = the picker; the diagnostics round unchanged.
+
+## BRAIN beta63 BRIEF — 2026-12-22 (the owner's 09:31 beta62 field log): THE PRESET ROUND — Fast / Balanced / Strong / Ultra in the shield (the owner's explicit directive) + the RAM/speed answer
+
+(A Qwen/BRAIN entry — docs-only. The owner: "it is not close... Bolt took
+around 53 seconds, Via took around 39 seconds [fb+yt+github from
+force-stop]... Each time, via's dark mode was also instant without any
+white flashes... playstore in bolt took around 10-20 seconds... Yeah make
+4 filter presets in the surface setting shield. Make it Fast, Balanced,
+Strong, Ultra... bolt is sitting at 153mb in my phone." THE DIRECTIVE: a
+4-level filter preset picker in the shield surface. beta63 = that picker
++ the RAM/speed it buys. VERSION v1.4.37-beta63 / vc210.)
+
+FIELD VERDICT (beta62's legs LANDED, read from the log): the light wave
+'filters ready rules=6518 ms=467 stage=light' (was 10220); the cosmetic
+diet 'cosmetic docstart google bytes=32167 css=25403' (was ~110KB); the
+waive belt 'rendererPolicies anyMedia=false tabs=4 med=0 vis=1 waive=3'
+with NO rendererGone crash this session; scroll fpsAvg=60 ftJank=0. The
+weight keys ride ('fMB=10 cKB=24 awake=1'). beta62 did its job.
+
+WHY IT STILL FEELS SLOW (the honest read — the per-nav finish is ~1s in
+the log: github finish=965, fb finish=1045, yt finish=957; the FELT 53s
+is NOT raw network):
+1. THE HEAVY WAVE STILL PARSES 10s OF CPU in the first minute
+   ('filters ready rules=666208 ms=10042 gen=2' at +10s) — background
+   priority, but on the Helio G85 it contends the renderer during the
+   exact test window. The 666K-rule engine is the weight.
+2. THE DARK CHURN = the white flashes + the "unfinished" feel. google in
+   THIS log: settle-force (paint light) 09:32:07 -> force-apply 09:32:15
+   -> LATE-FLIP verdict native-dark + sheet STRIP 09:32:18 (audit sheet=0)
+   -> commit-pass cache native-dark 09:32:25 -> settle-force AGAIN
+   09:32:27. The page juggles light/dark for ~20s. Via's native darkening
+   applies at FIRST PAINT, zero JS, no flash. THIS is the bake-off's E2
+   case — beta64, driven by the owner's own flash report (below).
+3. THE RAM: 'mem pss=371710KB awake=4' total; the browser process
+   'pss=83.6MB' even at the LIGHT wave; the owner's phone reads 153MB.
+   The 666K-rule automaton + hosts trie + 115-tab metadata + the spare
+   renderer pool are the residents. Via carries none of it.
+4. THE TUNNEL per-request proxy hop (every blocked request) + the 115-tab
+   cold restore. Secondary, named.
+THE PRESETS ATTACK 1 + 3 (and partly 4). THE DARK INSTANT/NO-FLASH (2) IS
+beta64 — the E2 gated-native-darkening bake-off, pulled forward with the
+owner's flash evidence as the headline. PRESETS WILL NOT FIX THE FLASH;
+that is the next round, explicitly.
+
+THE FOUR PRESETS (the owner's names; the list keys + weights are the
+engine's own beta62 weight table):
+- FAST — ak(antiafk 71KB) + pl(peterlowe 69KB) + au(agurltrack 108KB) +
+  am(agmobile 572KB) ≈ 8K rules / 0.8MB. NO easylist/easyprivacy/agcookie/
+  hzpro. Generic cosmetic sheet OFF (site-specific only), scriptlets OFF,
+  procedural OFF. NO heavy wave (all four are light). Via-class weight.
+- BALANCED (the DEFAULT) — Fast + el(easylist 2133KB) + ep(easyprivacy
+  1496KB) + ac(agcookie 1022KB) ≈ 125K rules / ~5.5MB. NO hzpro. Generic
+  sheet grouped 32KB budget, scriptlets ON, procedural OFF. Heavy wave =
+  el/ep/ac at background priority (the beta62 two-wave law).
+- STRONG — Balanced + hz(HaGeZi PRO 5343KB) ≈ 361K rules / 10.5MB. Full
+  grouped sheet (96K budget), scriptlets ON, procedural ON. (= today's
+  full beta62 set.)
+- ULTRA — Strong + the custom lists/rules ALWAYS + uncapped cosmetic +
+  every future heavy leg. The "everything, no budgets" tier.
+Custom rules (cs/sx) ride in EVERY preset (the user's own rules are
+sacred). THE DEFAULT MOVES TO BALANCED — a DELIBERATE, NAMED change (drops
+the 5.3MB hzpro out of the box); the owner flips to Strong/Ultra to keep
+the full set, or Fast for Via-class speed. Never silent: the picker names
+each tier's trade at the switch.
+
+THE SURFACE (the owner's "surface setting shield", <=2 taps — the
+most-hunted-settings law): the Shield sheet (BrowserActivity
+showSheetMenu("Shield") L27033) -> "Filter lists" (L27024 ->
+FilterListsActivity). REPLACE the beta62 profileRow() at the TOP of
+FilterListsActivity.build() with a 4-option PRESET PICKER (segmented
+radio rows): each shows name + one-line trade + the LIVE rule/MB count
+from the weight table. A manual list toggle below moves the state to
+"Custom" (shown), the preset re-derives on re-select. The single pref
+filterPreset (fast|balanced|strong|ultra|custom) DERIVES the list-enabled
+set + the cosmetic budget + the sj/proc gates + the wave composition;
+the engine reads it (sPerfProfile retired into the preset). MIGRATION:
+the old filterPerfProfile ON -> balanced, OFF -> strong (protection
+preserved for OFF users); fresh install -> balanced.
+
+THE RAM/SPEED TARGETS (measured per preset, the acceptance): Fast browser
+PSS ~40-60MB (vs 83.6 light / 153+ full), filters ready ms <500 with NO
+heavy wave, nav finish <= the beta62 reads, the 10s parse GONE. The
+summary carries preset=<name> beside fMB/cKB/awake. SECONDARY LEVERS
+(zai measures, ships only if clean): the spare WebView pool trimmed under
+Fast (each idle renderer ~30-50MB); a direct hosts-block fast path under
+Fast (skip the tunnel proxy hop when no sj/proc/cosmetic — must NOT break
+userscripts). The Via stopwatch per preset is the owner's acceptance.
+
+GUARDS (frozen): the beta62 two-wave warm (Balanced/Strong/Ultra; Fast has
+no heavy wave); the waive belt + the crash-guard didCrash=false
+no-escalation; the beta37 reload-coalesce; the on-demand download law
+(lists fetch on enable); the per-site noAds escape hatch; the beta41
+scheme-leak pair; the beta61 speed envelope (fps>=55); the 3,000,000 B
+APK law (presets add NO payload — the lists are already on-demand); the
+secret hard gate; the LEGACY-password/cert pin.
+
+INSTRUMENT: 'filters preset=<name> rules= … mb= …' at load; the weight
+table + the summary preset tag; 'cosmetic docstart … css= proc= sj='
+(the per-preset gates' proof); the PSS read per preset. The decision
+record rides MAINTAINER + HANDBACK.
+
+GATE test_v1484 = rung #155 (count from the run_gates extraction — 154
+verified live; the preset derivation table + the surface picker + the
+migration + the per-preset cosmetic/sj/proc/wave gates + the frozen
+waive/wave guards), wired BEFORE the single 'mark gates' close. PROBE
+preset_probe_beta63 (the 4-preset list/cosmetic/sj/proc derivation RED =
+the monolithic all-on default, GREEN = the four tiers + the RAM/weight
+targets). VERSION v1.4.37-beta63 / vc210; CHANGELOG FIRST; compile leg
+before push; full ladder (155 expected) + Robolectric 97/0/3; release.sh
+exit 0; tag at the wip P2 head BEFORE release creation; dual-publish
+SOURCE then RELEASES prerelease=true BOTH, /latest stays v1.4.36 (150);
+main UNMOVED; anonymous md5 download-backs; vc210 read from inside the
+APK; bundles+patches per problem; ONE HANDBACK (seven sections,
+anchor-sliced verbatim, disagreements with evidence).
+
+OWNER ACCEPTANCE (RMX2020): the shield shows Fast/Balanced/Strong/Ultra;
+Fast reads ~40-60MB + no 10s parse + the Via stopwatch closes; Balanced
+(default) is materially lighter than today; Strong/Ultra keep the full
+protection. The scroll stays fps>=55. The dark flash is NOT this round —
+beta64 owns it.
+
+DEFERRED TO beta64 (the dark-engine bake-off, pulled forward — the
+owner's "Via dark instant, no white flashes" is the driver): E2 gated
+native darkening (the instant-dark answer) vs E1 filter vs E3 Dark
+Reader; PLUS the two dark regressions THIS log names: the google
+late-flip juggle (force->strip->force in 20s) and the tcpix failure
+('dark tcpix google n=3 ok=0/75 decl=#545D7E got=#191919' — the TC clone
+not painting at the sample point; tcb grew to 25 on google, tcev=1).
+ROADMAP: beta64 = instant dark + the juggle/tcpix fixes; beta65 = the
+element picker; the diagnostics round unchanged.
