@@ -18,7 +18,7 @@ import kotlin.random.Random
  * Lifecycle host for the five AI Studio LightningFxOverlay variants.
  * The visual implementation (React-rendered SVG, keyframes and timings) is
  * bundled locally under assets/ and mounted in a transparent WebView; no
- * network request or remote code is involved. STARTUP, NEW_TAB and SHUTDOWN
+ * network request or remote code is involved. STARTUP, NEW_TAB, TYPED_SEARCH and SHUTDOWN
  * continue to share the browser's existing lifecycle hooks and sound policy.
  *
  * Animation playback respects the in-app motion toggle, Android animator
@@ -28,7 +28,7 @@ import kotlin.random.Random
  */
 object LightningFx {
 
-    enum class Mode { STARTUP, NEW_TAB, SHUTDOWN }
+    enum class Mode { STARTUP, NEW_TAB, TYPED_SEARCH, SHUTDOWN }
 
     /** once per process — the startup strike never repeats on warm resumes. */
     private var playedStartup = false
@@ -136,7 +136,7 @@ object LightningFx {
                                 }
                             }
                         } catch (_: Throwable) { finish(); return@postDelayed }
-                    }, 48L)
+                    }, 160L)
                 }
 
                 override fun onReceivedError(
@@ -234,6 +234,7 @@ object LightningFx {
                 val seedHz = when (mode) {
                     Mode.STARTUP -> 440.0
                     Mode.NEW_TAB -> 660.0
+                    Mode.TYPED_SEARCH -> 880.0
                     Mode.SHUTDOWN -> 220.0
                 }
                 val data = ShortArray(n)

@@ -25181,7 +25181,20 @@ final java.util.function.BiConsumer<WebView, Long> probe =
         syncOmniIcons.run();
         et.setOnEditorActionListener((v, actionId, ev) -> {
             if (actionId == EditorInfo.IME_ACTION_GO) {
-                loadInTab(et.getText().toString());
+                String target = et.getText().toString().trim();
+                // AI Studio's typed_search trigger: animate queries, not URLs
+                // or internal Bolt destinations.
+                boolean looksLikeUrl = target.startsWith("bolt:")
+                        || target.matches("(?i)^https?://.*")
+                        || (!target.contains(" ")
+                        && target.matches("(?i)^[a-z0-9.-]+\\.[a-z]{2,}([/:?#].*)?$"));
+                if (!looksLikeUrl) {
+                    try {
+                        com.bolt.browser.util.LightningFx.play(this,
+                                com.bolt.browser.util.LightningFx.Mode.TYPED_SEARCH, incognito);
+                    } catch (Throwable ignored) {}
+                }
+                loadInTab(target);
                 omniboxDismiss(lay);
                 return true;
             }
