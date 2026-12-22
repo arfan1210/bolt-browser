@@ -226,8 +226,9 @@ object LightningFx {
                                     com.bolt.browser.util.Diag.log(context,
                                         "fx start ok icon=$iconId ms=" + durations[iconId.coerceIn(0, 4)])
                                 } catch (_: Throwable) {}
-                                // Event → setState → paint takes 2 RAFs + React
-                                // render; probe after a beat, not synchronously.
+                                // startLightningFx dispatches immediately +
+                                // timer retries (no RAF — overlay WebViews
+                                // never paint frames). Probe after a beat.
                                 main.postDelayed({
                                     try {
                                         evaluateJavascript(
