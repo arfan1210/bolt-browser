@@ -15,6 +15,8 @@ compact = read("app/src/main/java/com/bolt/browser/util/CompactMenuGrid.kt")
 appearance = read("app/src/main/java/com/bolt/browser/ui/AppearanceActivity.java")
 lightning = read("app/src/main/java/com/bolt/browser/util/LightningFx.kt")
 browser = read("app/src/main/java/com/bolt/browser/ui/BrowserActivity.java")
+icons = read("app/src/main/java/com/bolt/browser/util/AppIconSwitch.kt")
+layout = read("app/src/main/res/layout/activity_browser.xml")
 bundle = read("app/src/main/assets/lightning-fx.bundle.js")
 css = read("app/src/main/assets/lightning-fx.css")
 
@@ -24,6 +26,12 @@ need("val columnCount = maxOf(visibleColumns, (actions.size + 1) / 2)" in compac
      "Quick actions must retain two rows as extra columns overflow")
 need("AppIconSwitch.iconResource(idx)" in appearance and "HorizontalScrollView" in appearance,
      "the app icon picker must show actual artwork in a horizontal gallery")
+need("LightningFx.play" in appearance and "Mode.NEW_TAB" in appearance,
+     "selecting an icon theme must play its matching full-screen animation")
+need("progressRunnerResource" in icons and all("ic_runner_" + slug in icons for slug in ("bolt", "pika", "wizard", "frost", "neon")),
+     "each icon theme must map to its matching progress companion")
+need("iv_progress_runner" in layout and "iv_capsule_runner" in layout and "updateThemedProgressRunner" in browser,
+     "both URL progress rails must carry the selected theme's animated companion")
 
 need("Mode.TYPED_SEARCH" in lightning and "Mode.TYPED_SEARCH" in browser,
      "typed search must trigger the themed animation")
@@ -49,10 +57,14 @@ launchers = {
 for slug, filename in launchers.items():
     wrapper = read("app/src/main/res/drawable/ic_brand_" + slug + "_launcher.xml")
     for edge in ("Left", "Top", "Right", "Bottom"):
-        need('android:inset' + edge + '="21dp"' in wrapper,
-             slug + " launcher foreground must respect the adaptive safe zone")
+        need('android:inset' + edge + '="0dp"' in wrapper,
+             slug + " launcher artwork must not be double-inset inside its adaptive foreground")
     xml = read("app/src/main/res/mipmap-anydpi-v26/" + filename)
     need("@drawable/ic_brand_" + slug + "_launcher" in xml,
          filename + " must use its inset foreground")
+
+for runner in ("bolt", "pika", "wizard", "frost", "neon"):
+    need((ROOT / ("app/src/main/res/drawable/ic_runner_" + runner + ".xml")).is_file(),
+         runner + " progress companion vector is missing")
 
 print("Arena visual fidelity gate: PASS")
