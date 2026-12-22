@@ -114,6 +114,9 @@ public class BrowserActivity extends AppCompatActivity {
     protected TextView tvUrl, tvTabCount, tvFindCount, tvTtsStatus;
     protected ImageView ivLock;
     protected View vProgress;
+    protected android.widget.ImageView ivProgressRunner, ivCapsuleRunner;
+    private int lastProgressRunnerIcon = -1;
+    private int lastProgressRunnerStep = -1;
     /** v1.4.37-beta6 (WIP 6 P2) — THE BOLT CAPSULE (the Volt skin's
      *  floating omnibox): the glass pill row, its host frame (the height +
      *  inset morph target), the arc trigger + its glyph, and the 2.5dp
@@ -2662,6 +2665,7 @@ public class BrowserActivity extends AppCompatActivity {
         });
         ivLock = findViewById(R.id.iv_lock);
         vProgress = findViewById(R.id.v_progress);
+        ivProgressRunner = findViewById(R.id.iv_progress_runner);
         // v1.4.37-beta6 (WIP 7 P2) / beta8 (P1) — THE DE-DUPLICATED CAPSULE:
         // the omnibox pill IS the chrome — shield, domain, overflow. The
         // old tune/reload/more top-bar buttons retired; the tab count moved
@@ -2672,6 +2676,7 @@ public class BrowserActivity extends AppCompatActivity {
         boltArc = findViewById(R.id.bolt_arc);
         ivBolt = findViewById(R.id.iv_bolt);
         vSpark = findViewById(R.id.v_spark);
+        ivCapsuleRunner = findViewById(R.id.iv_capsule_runner);
         if (boltArc != null) {
             // element 3 — THE single overflow trigger: the merged menu/more
             // slot, opening the Zen Quick Sheet (the calm bottom sheet that
@@ -10652,6 +10657,7 @@ public class BrowserActivity extends AppCompatActivity {
         if (vSpark == null || !com.bolt.browser.util.Volt.isVolt(this)) return;
         if (percent >= 100) {
             vSpark.setVisibility(View.GONE);
+            if (ivCapsuleRunner != null) ivCapsuleRunner.setVisibility(View.GONE);
             return;
         }
         vSpark.setVisibility(View.VISIBLE);
@@ -10660,6 +10666,64 @@ public class BrowserActivity extends AppCompatActivity {
         int w = (int) (base * percent / 100f);
         vSpark.getLayoutParams().width = Math.max(Fx.dp(this, 6), w);
         vSpark.requestLayout();
+        updateThemedProgressRunner(ivCapsuleRunner, vSpark, percent);
+    }
+
+    /**
+     * AI Studio's icon-matched progress companion. It follows the moving
+     * progress head and uses short bounded theme-specific motion beats.
+     */
+    protected void updateThemedProgressRunner(android.widget.ImageView runner, View track, int percent) {
+        if (runner == null || track == null || percent >= 100) {
+            if (runner != null) runner.setVisibility(View.GONE);
+            return;
+        }
+        try {
+            int icon = Math.max(0, Math.min(4, prefs.appIcon()));
+            runner.setImageResource(com.bolt.browser.util.AppIconSwitch.progressRunnerResource(icon));
+            int width = track.getLayoutParams() != null && track.getLayoutParams().width >= 0
+                    ? track.getLayoutParams().width : track.getWidth();
+            int size = Fx.dp(this, 20);
+            runner.setTranslationX(Math.max(0f, width - size / 2f));
+            runner.setVisibility(View.VISIBLE);
+            int step = percent / 5;
+            if (icon == lastProgressRunnerIcon && step == lastProgressRunnerStep) return;
+            lastProgressRunnerIcon = icon;
+            lastProgressRunnerStep = step;
+            runner.animate().cancel();
+            runner.setRotation(0f);
+            runner.setScaleX(1f);
+            runner.setScaleY(1f);
+            runner.setTranslationY(0f);
+            switch (icon) {
+                case 1: // Pika: squash-stretch hop
+                    runner.setScaleX(1.08f);
+                    runner.setScaleY(0.92f);
+                    runner.animate().scaleX(0.96f).scaleY(1.06f).setDuration(110L)
+                            .withEndAction(() -> runner.animate().scaleX(1f).scaleY(1f)
+                                    .setDuration(110L).start()).start();
+                    break;
+                case 2: // Wizard: wand-star spin
+                    runner.animate().rotationBy(90f).setDuration(180L).start();
+                    break;
+                case 3: // Frost: snowflake turn
+                    runner.animate().rotationBy(60f).setDuration(220L).start();
+                    break;
+                case 4: // Neon: prism pulse
+                    runner.setScaleX(0.88f);
+                    runner.setScaleY(0.88f);
+                    runner.animate().scaleX(1.12f).scaleY(1.12f).setDuration(150L)
+                            .withEndAction(() -> runner.animate().scaleX(1f).scaleY(1f)
+                                    .setDuration(110L).start()).start();
+                    break;
+                default: // Bolt: electric lift
+                    runner.setTranslationY(-Fx.dp(this, 2));
+                    runner.animate().translationY(0f).setDuration(150L).start();
+                    break;
+            }
+        } catch (Throwable ignored) {
+            runner.setVisibility(View.GONE);
+        }
     }
 
     /** v1.3.46 — glyph color for a glass bar by its adaptive verdict. Dark
@@ -14821,6 +14885,8 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             super.onProgressChanged(view, newProgress);
             if (newProgress >= 100) {
                 vProgress.setVisibility(View.GONE);
+                if (ivProgressRunner != null) ivProgressRunner.setVisibility(View.GONE);
+                if (ivCapsuleRunner != null) ivCapsuleRunner.setVisibility(View.GONE);
                 // v1.4.35 — progress 100 means the load is done even when
                 // onPageFinished races late: the X retires, the watchdog
                 // disarms (same law as onPageFinished).
@@ -14829,26 +14895,22 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 cancelStallWatchdog("progress");
                 if (pt != null && pt == activeTab()) updateBars();
             } else {
-                vProgress.setVisibility(View.VISIBLE);
-                // WIP 6 P2 — the Volt skin hides the classic strip; the
-                // sparkline carries the load (spec §7.2: 0..100 -> 0f..1f)
-                if (com.bolt.browser.util.Volt.isVolt(BrowserActivity.this)) {
-                    vProgress.setVisibility(View.GONE);
+                boolean capsuleProgress = com.bolt.browser.util.Volt.isVolt(BrowserActivity.this);
+                vProgress.setVisibility(capsuleProgress ? View.GONE : View.VISIBLE);
+                if (capsuleProgress) {
                     setCapsuleProgress(newProgress);
+                    if (ivProgressRunner != null) ivProgressRunner.setVisibility(View.GONE);
+                } else {
+                    if (ivCapsuleRunner != null) ivCapsuleRunner.setVisibility(View.GONE);
                 }
-                // v1.4.37-beta15 (P8) — THE LOAD-PATH DIET (the responsiveness
-                // round: "the browser feels a bit sluggish when loading
-                // sites"): the strip used to requestLayout() on EVERY progress
-                // tick — a full measure+layout of the root hierarchy in the
-                // middle of the page's own first layout passes, several times
-                // per load. The width now only re-commits when it actually
-                // moves by a pixel (the sub-pixel ticks ride through untouched)
+                // Keep the existing pixel-throttled width commit on the main strip.
                 int w = (int) (flRoot.getWidth() * newProgress / 100f);
                 int want = Math.max(Fx.dp(BrowserActivity.this, 6), w);
                 if (vProgress.getLayoutParams().width != want) {
                     vProgress.getLayoutParams().width = want;
                     vProgress.requestLayout();
                 }
+                if (!capsuleProgress) updateThemedProgressRunner(ivProgressRunner, vProgress, newProgress);
             }
         }
 
