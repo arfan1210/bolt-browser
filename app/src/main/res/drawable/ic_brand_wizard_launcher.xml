@@ -1,2 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<inset xmlns:android="http://schemas.android.com/apk/res/android" android:drawable="@drawable/ic_brand_wizard" android:insetLeft="0dp" android:insetTop="0dp" android:insetRight="0dp" android:insetBottom="0dp" />
+<!-- Full brand artwork inset into the adaptive-icon safe zone so every
+     launcher mask (circle / squircle / rounded square) shows the whole icon. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/ic_brand_wizard"
+    android:insetLeft="25dp"
+    android:insetTop="25dp"
+    android:insetRight="25dp"
+    android:insetBottom="25dp" />

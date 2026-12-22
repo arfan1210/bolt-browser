@@ -2,7 +2,7 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <!-- The exact default BoltAppIcon.svg path, uniformly scaled from its 64×64 viewBox. -->
+    <!-- BoltAppIcon path centered on (54,54), scaled into the 72dp safe zone. -->
     <path android:fillColor="#FFFFFFFF"
-        android:pathData="M37.125,11.8125 H79.3125 L61.59375,44.15625 H84.375 L36.28125,96.1875 L46.40625,55.6875 H24.46875 Z"/>
+        android:pathData="M41.9939,24.7168 L71.2771,24.7168 L58.9781,47.1673 L74.791,47.1673 L41.4082,83.2832 L48.4362,55.1713 L33.209,55.1713 Z"/>
 </vector>

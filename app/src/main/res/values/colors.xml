@@ -193,4 +193,8 @@
          backgrounds — Volt/Neon gradients live in their bg drawables) -->
     <color name="launcher_pika">#FFCB05</color>
     <color name="launcher_wiz">#101A38</color>
+    <color name="launcher_default">#0F1B33</color>
+    <color name="launcher_neon">#0B0F1C</color>
+    <color name="launcher_frost">#0C1B2C</color>
+    <color name="launcher_volt">#D4644A</color>
 </resources>

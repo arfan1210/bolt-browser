@@ -153,16 +153,11 @@ public class SettingsHomeActivity extends AppCompatActivity {
         setupSearch();
     }
 
-    /** Compact colored 2×4 shortcut matrix, horizontally scrollable on narrow screens. */
+    /** Full-width centered 2×4 shortcut matrix; narrow screens can pan horizontally. */
     private android.view.View settingsCardStrip(List<com.bolt.browser.util.MenuCards.Card> cards) {
-        android.widget.HorizontalScrollView scroller = new android.widget.HorizontalScrollView(this);
-        scroller.setHorizontalScrollBarEnabled(false);
-        scroller.setClipToPadding(false);
         LinearLayout matrix = new LinearLayout(this);
         matrix.setOrientation(LinearLayout.VERTICAL);
-        matrix.setPadding(Fx.dp(this, 1), Fx.dp(this, 2), Fx.dp(this, 8), Fx.dp(this, 5));
-        int width = Fx.dp(this, 72);
-        int gap = Fx.dp(this, 6);
+        matrix.setPadding(0, Fx.dp(this, 2), 0, Fx.dp(this, 5));
         int rows = (cards.size() + 3) / 4;
         for (int r = 0; r < rows; r++) {
             LinearLayout row = new LinearLayout(this);
@@ -171,6 +166,11 @@ public class SettingsHomeActivity extends AppCompatActivity {
                 int index = r * 4 + c;
                 if (index >= cards.size()) break;
                 com.bolt.browser.util.MenuCards.Card card = cards.get(index);
+                LinearLayout slot = new LinearLayout(this);
+                slot.setOrientation(LinearLayout.VERTICAL);
+                slot.setGravity(android.view.Gravity.CENTER);
+                slot.setPadding(Fx.dp(this, 3), 0, Fx.dp(this, 3), Fx.dp(this, 6));
+
                 LinearLayout tile = new LinearLayout(this);
                 tile.setOrientation(LinearLayout.VERTICAL);
                 tile.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
@@ -206,14 +206,43 @@ public class SettingsHomeActivity extends AppCompatActivity {
                 tile.setOnClickListener(v -> { Ui.tap(v); card.onClick.run(); });
                 com.bolt.browser.util.MenuCards.explain(tile, this, card.label,
                         card.hint == null ? card.label : card.hint);
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(width, Fx.dp(this, 78));
-                lp.setMargins(0, 0, gap, Fx.dp(this, 6));
-                row.addView(tile, lp);
+                slot.addView(tile, new LinearLayout.LayoutParams(-1, Fx.dp(this, 78)));
+                row.addView(slot, new LinearLayout.LayoutParams(0, -2, 1f));
             }
-            matrix.addView(row, new LinearLayout.LayoutParams(-2, -2));
+            matrix.addView(row, new LinearLayout.LayoutParams(-1, -2));
         }
-        scroller.addView(matrix, new android.widget.HorizontalScrollView.LayoutParams(-2, -2));
+
+        android.widget.HorizontalScrollView scroller = new android.widget.HorizontalScrollView(this) {
+            @Override protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+                super.onSizeChanged(w, h, oldw, oldh);
+                sizeShortcutMatrix(this, matrix);
+            }
+        };
+        scroller.setHorizontalScrollBarEnabled(false);
+        scroller.setClipToPadding(false);
+        scroller.setFillViewport(true);
+        scroller.addView(matrix, new android.widget.HorizontalScrollView.LayoutParams(-1, -2));
+        scroller.post(() -> sizeShortcutMatrix(scroller, matrix));
         return scroller;
+    }
+
+    /** Equal-width columns fill the viewport; below the 72dp minimum the matrix scrolls. */
+    private void sizeShortcutMatrix(android.widget.HorizontalScrollView scroller, LinearLayout matrix) {
+        int viewport = scroller.getWidth() - scroller.getPaddingLeft() - scroller.getPaddingRight();
+        if (viewport <= 0) return;
+        int contentWidth = Math.max(viewport, Fx.dp(this, 72) * 4);
+        android.widget.HorizontalScrollView.LayoutParams mlp =
+                (android.widget.HorizontalScrollView.LayoutParams) matrix.getLayoutParams();
+        if (mlp == null) mlp = new android.widget.HorizontalScrollView.LayoutParams(contentWidth, -2);
+        mlp.width = contentWidth;
+        matrix.setLayoutParams(mlp);
+        for (int i = 0; i < matrix.getChildCount(); i++) {
+            android.view.View child = matrix.getChildAt(i);
+            android.widget.LinearLayout.LayoutParams rowLp =
+                    (android.widget.LinearLayout.LayoutParams) child.getLayoutParams();
+            rowLp.width = contentWidth;
+            child.setLayoutParams(rowLp);
+        }
     }
 
     /** Deep category destinations share this page; category detail screens remain intact. */

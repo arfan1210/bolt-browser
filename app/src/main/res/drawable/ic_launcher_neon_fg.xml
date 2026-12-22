@@ -1,18 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Neon cyan-to-magenta treatment retained with the shared Bolt silhouette. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
     <path
         android:fillColor="#3322D3EE"
-        android:strokeColor="#2622D3EE" android:strokeWidth="7"
-        android:pathData="M29.25,15.75 L69.19,15.75 L56.25,45 L81,45 L42.75,92.25 L49.5,58.5 L29.25,58.5 Z"/>
-    <path android:pathData="M29.25,15.75 L69.19,15.75 L56.25,45 L81,45 L42.75,92.25 L49.5,58.5 L29.25,58.5 Z">
+        android:strokeColor="#2622D3EE" android:strokeWidth="5.2"
+        android:pathData="M34.9495,25.8384 L64.3554,25.8384 L54.8283,47.3737 L73.0505,47.3737 L44.8889,82.1616 L49.8586,57.3131 L34.9495,57.3131 Z"/>
+    <path android:pathData="M34.9495,25.8384 L64.3554,25.8384 L54.8283,47.3737 L73.0505,47.3737 L44.8889,82.1616 L49.8586,57.3131 L34.9495,57.3131 Z">
         <aapt:attr name="android:fillColor">
             <gradient android:type="linear"
-                android:startX="34" android:startY="92"
-                android:endX="81" android:endY="16"
+                android:startX="40" android:startY="78"
+                android:endX="68" android:endY="30"
                 android:startColor="#FF22D3EE" android:endColor="#FFE879F9"/>
         </aapt:attr>
     </path>
