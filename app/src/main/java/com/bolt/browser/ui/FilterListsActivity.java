@@ -456,7 +456,13 @@ public class FilterListsActivity extends BaseListActivity {
                         // tier list stays as-is on disk (no re-download of
                         // 5.3MB the engine is not parsing — the refresh
                         // rides the 24h auto-update once the list turns on).
-                        if (!prefs.filterListOn(key)) continue;
+                        // The gate owns the PRESET-DERIVED built-ins only:
+                        // the catalog legs are the user's own opt-ins and
+                        // ride beside every tier (they refresh always).
+                        boolean presetDerived = false;
+                        for (String bk : FilterEngine.BUILTIN_KEYS)
+                            if (bk.equals(key)) { presetDerived = true; break; }
+                        if (presetDerived && !prefs.filterListOn(key)) continue;
                         File f = FilterEngine.builtinUpdateFile(prefs, key);
                         String txt = downloadText(FilterEngine.builtinUpdateUrl(key));
                         String[] cat = FilterEngine.catalogEntry(key);

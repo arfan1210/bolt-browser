@@ -6148,3 +6148,15 @@ recycled out of ~/.m2 — restored from the GCS mirror, sha512-verified
 gated native darkening + the google late-flip juggle + the tcpix
 TC-clone corpse) — the presets do not fix the flash; the owner's
 per-tier stopwatch (Fast first) is the acceptance.
+
+THE BETA63 FIXUP (post-tag, rides the branch for beta64 — found by the
+round's own re-read, named honestly): updateAll's preset wire-gate
+shipped in the tag applying to EVERY key in its loop — a named-preset
+(Fast/Balanced) "Update all" therefore skipped CATALOG-list refreshes
+(the catalog legs are the user's own opt-ins and ride beside every
+tier, never preset-derived). The gate now owns the preset-derived
+BUILT-INS only (BUILTIN_KEYS membership); the catalog refresh restored
+to its pre-beta63 shape. The tag stays immutable (the shipped gap:
+minor — the catalog files still exist and parse under every tier; only
+the refresh skipped); test_v1484's pin rides the fixed shape; the
+ladder re-verified green.

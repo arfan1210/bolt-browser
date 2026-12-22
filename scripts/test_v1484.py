@@ -126,8 +126,10 @@ need("currentPreset()" in BA.split("cssCacheKey")[1][:900],
      "the cssCacheKey carries the preset (no stale sheet on an identical-parse switch)")
 need("presetWeightText" in FE and "presetWeightText(id)" in FLA,
      "the picker's live weight from the weight table (the running tier's own numbers)")
-need('if (!prefs.filterListOn(key)) continue;' in FLA,
-     "Update-all never re-downloads an OFF tier's list (the preset's wire cost)")
+need('if (presetDerived && !prefs.filterListOn(key)) continue;' in FLA
+     and 'for (String bk : FilterEngine.BUILTIN_KEYS)' in FLA,
+     "Update-all never re-downloads an OFF tier's list — the gate owns the "
+     "preset-derived built-ins only (the catalog opt-ins refresh always)")
 
 print("D. THE FROZEN SET (the brief's own guards)")
 need("LIGHT_WAVE_MAX = 400_000L" in FE
