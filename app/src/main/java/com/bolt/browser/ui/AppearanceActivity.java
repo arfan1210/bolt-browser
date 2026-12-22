@@ -869,7 +869,7 @@ public class AppearanceActivity extends AppCompatActivity {
             ImageView icon = new ImageView(this);
             icon.setImageResource(AppIconSwitch.iconResource(idx));
             icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            card.addView(icon, new LinearLayout.LayoutParams(Fx.dp(this, 42), Fx.dp(this, 42)));
+            card.addView(icon, new LinearLayout.LayoutParams(Fx.dp(this, 48), Fx.dp(this, 48)));
             TextView name = new TextView(this);
             name.setText(labels[idx]);
             name.setTextSize(10);
@@ -885,19 +885,26 @@ public class AppearanceActivity extends AppCompatActivity {
             state.setTextColor(Fx.accent(this));
             state.setGravity(Gravity.CENTER);
             card.addView(state, new LinearLayout.LayoutParams(-1, -2));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Fx.dp(this, 56), Fx.dp(this, 94));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Fx.dp(this, 62), Fx.dp(this, 100));
             lp.setMargins(Fx.dp(this, 3), 0, Fx.dp(this, 3), 0);
             gallery.addView(card, lp);
             card.setContentDescription(labels[idx] + (active ? ", selected" : ""));
             card.setOnClickListener(v -> {
                 Ui.tap(v);
-                if (idx != prefs.appIcon()) {
+                boolean changed = idx != prefs.appIcon();
+                if (changed) {
                     AppIconSwitch.apply(this, idx);
                     prefs.setAppIcon(idx);
                     Fx.homeGen++;
                     Fx.toast(this, "Icon changed — if the launcher is slow to refresh, restart it");
                 }
                 try { com.bolt.browser.util.TransitionFx.dismissSheet(sheet[0]); } catch (Throwable ignored) {}
+                if (changed) {
+                    // The selected theme's original AI Studio full-screen effect follows the sheet exit.
+                    getWindow().getDecorView().postDelayed(() ->
+                            com.bolt.browser.util.LightningFx.play(AppearanceActivity.this,
+                                    com.bolt.browser.util.LightningFx.Mode.NEW_TAB), 220L);
+                }
             });
         }
         scroller.addView(gallery, new HorizontalScrollView.LayoutParams(-2, -2));
