@@ -1908,6 +1908,33 @@ python3 scripts/test_v1483.py || { echo "ERROR: beta62 gate failed"; exit 1; }
 # no preset tag anywhere) / GREEN here (fast 0.81MB / balanced 5.33MB /
 # strong 10.48MB — materially different engines).
 python3 scripts/test_v1484.py || { echo "ERROR: beta63 gate failed"; exit 1; }
+
+# ---- 1y3. v1.4.37-beta64 — MAKE FAST ACTUALLY FAST + SMOOTH CHATGPT
+# (rung #156): the owner's 13:16 beta63 field log read rules=313047
+# ms=4229 pss=333.4MB preset=fast while the weight table said 8178/0.8MB
+# — the catalog opt-ins (adguardbase+hageziult, measured on the frozen
+# fixtures: fast4 ~12K vs fast4+those two ~318K, the owner's 313047 in
+# the band) rode the Fast parse under beta63's "catalog rides beside
+# every tier" law, and the weight line iterated the built-in keys only.
+# THE LAWS THIS ROUND: the fast-truth gate (the catalog + custom lists
+# parse only in NON-fast tiers — under fast the ready build IS the four
+# built-ins + customRules + site fixes, ~12K rules / ~0.8MB, the
+# weight the picker always named); the honest weight line (cat=/cd= +
+# the total sums EVERY parsed source — the rules= vs total=
+# contradiction class dies); the capability-settle (a dark-capable
+# streaming SPA — chatgpt.com — under the dark renderer arms the
+# cached-light branch's own ~500ms settle and strips WITHOUT ever
+# arming the walk/MO/TC: the ChatGPT lag root); the ~500ms streaming
+# throttle (the walk/TC/scriptlet observers coalesce to one trailing
+# pass per window — the trailing pass ALWAYS lands; moc/mop census +
+# the mo-coalesce diag); the tunnel fast-path (under fast the override
+# clears — no request pays the loopback hop; the block answers the
+# interceptor's poison directly, the named fast-tier trade). RED->
+# GREEN: scripts/fast_truth_probe_beta64.py — RED on the pristine beta63
+# tree (the ungated catalog loop + the blind weight line + no capability
+# consult + the per-mutation observers + the unconditional tunnel) /
+# GREEN here.
+python3 scripts/test_v1485.py || { echo "ERROR: beta64 gate failed"; exit 1; }
 mark gates
 fi
 
