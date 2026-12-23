@@ -6962,3 +6962,62 @@ ROADMAP: beta68 = the element picker; the diagnostics round unchanged. The
 switch-snap budget + bar-inset cover law stay deferred. THE NEXT FIELD
 READ: the per-tab net tally (blocked>0), the stopwatch vs Via, the main-
 spike absence, the launch ms, the dark engine= line, fps>=55.
+
+## HANDS beta67 RECORD — 2026-12-23 (THE EFFICIENCY ROUND delivered; v1.4.37-beta67 vc214 LIVE)
+
+**PUBLISHED**: SOURCE 494542113 + RELEASES 494542336 (prerelease=true
+BOTH, /latest stays v1.4.36, main UNMOVED — the owner's 3db4439; the tag
+at the wip P2 head 3f33832 pushed BEFORE the release creation; APK
+2,672,312 B; cert bcd57eb4...8ae4 via the LEGACY store password — the
+13th straight round; vc214 read from inside the anonymously-downloaded
+APK, md5 0feaaa1e...; secret_scan CLEAN; the ladder 159 ALL GREEN
+(scripts/v1437b26/ladder_159.txt) + Robolectric 97/0/3). The full round
+record: HANDBACK.md (seven sections). THE LOOP'S CATCHES (the paper
+trail): the strings apostrophe (compile), the firstPaint/schedule race
+(both halves closed), the sheet+walk re-assert gap, the RED-exit
+semantics (caught BEFORE the ladder this time), the sweep's self-touch
++ the pair-7 backslash-eating + the three missing probe paths (the
+pair-review), the v1487 TAB NameError, the v1398 window widenings, the
+18-rung cascade re-point family, the robolectric-deps symlink (the
+recycle's real root — /tmp/my-project/robolectric-deps restored).
+
+**T1 (the headline) — THE E2 DECISION RECORD (the lab said NO,
+structurally)**: the gated-native-darkening swap needed the lab leg
+clean; the lab (efficiency_lab_beta67.py, playwright chromium-1200 =
+Chromium 143.0.7499.4) could NOT ENGAGE the engine family AT ALL —
+every WebContentsForceDark flag shape over http and data origins,
+headless AND headed, read the untouched paint; the desktop binary
+carries the strings but the wiring is Android-WebView-only in the
+modern tree. The desktop lab cannot prove image-intactness /
+no-double-dark for the WebView-159 class; the v1.3.90/91 corpses stand
+unrebutted on device. THE SWAP DID NOT SHIP (the brief's own law);
+setAlgorithmicDarkeningAllowed stays the beta40 opt-OUT. THE E2 DEVICE
+LEG PROTOCOL (for whenever the brain wants it): a debug-build toggle +
+a 10-minute owner read (images intact, no double-dark, no flash, 2-3
+known sites under the verdict gate) — NOT a blind swap. SHIPPED
+instead: THE SPA REPETITION-DEDUP — a stable cached verdict applies
+directly + ONE ~500 ms confirm (the skip list retired for stable
+hosts; the observer + the pin settle + the first-visit chain + the SPA
+re-decide whole; the flip gates keep their hysteresis at document
+rate). 'dark dedup host= verdict= engine=filter' is the path's evidence
+line — the engine= leg names the bake-off's decision on every read.
+
+**T2** — the refill's real-idle window (lastTouchAtMs on both edges +
+~1200 ms of true quiet; the re-arm lands at the remaining window;
+'deferred=idle window=' once per burst). **T3** — the per-tab net tally
+(on Tab, keyed by tabOf(view); the rapid-switch 0/0 race dies by
+construction; the adult leg counts now; the ad-probe: the light core
+blocks doubleclick alone — the parse-gap GUARD). **T4** — the fast
+light core at launch (the Fast-4, agmobile included, ~480 ms; ONLY
+easylist defers) + the heavy wave on FIRST-PAINT (the 10 s idle timer
+retired for EVERY tier; the 45 s cap the no-page backstop; the
+paint-before-schedule race closed on both halves).
+
+**NEXT FIELD READ**: the dedup line + the cascade lines' ABSENCE on
+repeat hosts + 'net tally blocked=' >0 from the first ad page +
+'filters ready rules=12003 ms=~480 stage=light preset=fast' at launch +
+'heavy warm fire trigger=firstPaint' + the stopwatch vs Via + fps>=55.
+IF a single-tab page still reads 0/0: the consult-path question (the
+probe's fixtures say the rules are there). ROADMAP: beta68 = the
+element picker; the diagnostics round; the E2 device-leg protocol
+above (needs its own brief).
