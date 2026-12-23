@@ -1,533 +1,373 @@
-# HANDBACK.md — v1.4.37-beta67 (the brain's review channel)
+# HANDBACK.md — v1.4.37-beta68 (the brain's review channel)
 
-ONE OWNER-BUNDLED BETA (the brain's beta67 brief, MAINTAINER c45588c —
-THE EFFICIENCY ROUND; the owner's 16:35 beta66 field log: Via 32 s, Bolt
-51 s — the per-page overhead is the gap, not the filter weight; the
-owner: hunt the inefficiencies + the repetitions; vc214). THE LOOP LAW
-(the owner's standing directive, MAINTAINER 9b5b3a4) governed the whole
-round: plan first (the four targets, produced from the live tree +
-MAINTAINER + the field log + the prompt), then produce, then review
-cycles — the round's review cycles caught and fixed: the strings.xml
-apostrophe (the compile leg caught it — the resource compiler's NPE),
-the firstPaint/schedule RACE (a paint landing before the light load's
-tail schedules wave 2 would have waited for the 45 s cap — closed on
-BOTH halves: the latch always sets + scheduleHeavyWarm fires at once),
-the sheet+walk re-assert gap (the light-confirm's walk-only re-assert
-missed the sheet — the seed-guard's rare dark-doc-start skip had no
-heal; the helper now carries sheet+fixes+walk), the probe's RED-tree
-exit semantics (exited 0 on the pristine beta66 tree — the beta66
-round's own corpse class, repeated and caught here BEFORE the ladder),
-the sweep's SELF-TOUCH (repin_gates_1488 swept its own docstring — the
-1444 law's never-touch-itself clause now rides the file), the pair-7
-backslash-eating class (a triple-quoted pair literal parsed the \"
-escapes away — the per-key builtinList re-point never fired until the
-backslashes were doubled), the missing sweep paths (weight_probe_beta62
-+ recovery_probe_beta66 + preset_probe_beta63 joined the extra list
-after the ladder named them), the v1487 TAB NameError (a re-pointed pin
-referenced a variable the old rung never defined), the v1398
-seg-window class (the per-tab reset + the firstPaint hook rode the two
-doors' heads — the UA-heal windows widen 6800->7600 + 1800->2600, the
-UA heal itself unchanged), and the 18-rung cascade re-point family
-(v1463-1474 + v1486's strip count 8->9; v1476-1480 + their
-verdict/stability/depth probes re-pointed to the dedup markers with
-dated notes). THE LAB was run FIRST on T1 and its negative decided the
-headline's shape (below).
+ONE OWNER-BUNDLED BETA (the brain's beta68 brief, MAINTAINER de3bbc7 —
+THE REAL-IMPACT MEASUREMENT ROUND; the owner's 18:43 beta67 field log:
+Via ~30 s, Bolt 55 s — "There is a chance you can only detect when I
+tap for link to open but not how long it took the resulting link to
+open and load up fully including the ads filter, dark mode
+applied-removed-applied flashes etc. Update the log too to be able to
+record these data to actually be able to measure the real user
+impact."; vc215). THE LOOP LAW (the owner's standing directive,
+MAINTAINER 9b5b3a4) governed the whole round: plan first (T1+T2,
+produced from the live tree + MAINTAINER + the field log + the prompt),
+then produce, then review cycles — the round's review cycles caught and
+fixed (the paper trail, §6): the darkInvertNow/darkSheetWalkReassert
+IDENTICAL-ANCHOR double-stamp (the two methods carry byte-identical
+injection code; the first edit stamped the WRONG one — double-counting
+the dedup confirm and leaving the force machine unstamped), the missing
+uxSrc FIELD (the reset block read a field the Tab never declared — the
+compile leg caught it), the Tab DEDUP (the edit script's first run
+died at DiagSummary AFTER writing Tab.java; the re-run re-applied the
+Tab block — a duplicate-fields compile corpse), the FLASH COUNTER'S
+FALSE POSITIVE (the first cut counted every family re-entry as a flash
+— the seed->force-apply re-assert of the SAME sheet would have read 1
+flash on EVERY forced page; the reversal law now requires the family to
+CHANGE), the confirm-only TAIL (the native-dark dedup's ~500 ms
+agreeing probe mutates nothing but the ready window must still cover it
+— the uxDarkTouch), the DiagSummary DANGLING-COMMENT fragment (the
+partial anchor left a stray comment tail — javac), and the seg-window
+class (v1394/v1398 — the ux reset + the commit stamp rode the doors'
+heads; the windows widen with dated notes, the laws unchanged).
 
 ## (1) VERSION / IDs
 
-PUBLISHED (v1.4.37-beta67, 2026-12-23): SOURCE release id 494542113 +
-RELEASES release id 494542336, prerelease=true BOTH (PATCHED + verified
-in-pipeline), dual-publish order SOURCE then RELEASES held; /latest
-STAYS v1.4.36 (verified live in-pipeline: "LIVE OK [RELEASES /latest]:
-stays on v1.4.36"); main UNMOVED — the owner's own 3db4439 rides
-untouched at the remote tip (the release's main push was the verified
-no-op: local main == remote main before the flow); the tag
-v1.4.37-beta67 sits at the wip P2 head 3f33832 (pushed BEFORE the
-release creation — the pipeline order), APK 2,672,312 B (< the
-3,000,000 B law), cert bcd57eb4...8ae4 (keytool-verified with the
-LEGACY store password FIRST — the THIRTEENTH straight round the legacy
-value opens the store, the rotated file value stays stale; the CERT
-fingerprint is the invariant), vc214 read from inside the
-ANONYMOUSLY-downloaded published APK ("package: name='com.bolt.browser'
-versionCode='214' versionName='1.4.37-beta67'", md5 0feaaa1e07dd... —
-identical to the built artifact, byte-for-byte); secret_scan CLEAN
-(tracked files + the release body — the HARD gate, in-pipeline);
-downloads/ backups: Bolt-v1.4.37-beta67.apk/.zip +
-bolt-wip-v1437-beta67-p1.bundle + beta67-p1-uncommitted.patch +
-bolt-wip-v1437-beta67-final.bundle + beta67-full.patch. THE CHAIN:
-CHANGELOG-FIRST (the beta67 entry, committed with P1) + e383402 (P1
-the four targets' code + the version pins, compile leg green BEFORE the
-push, APK 2,672,312 B, cert verified, vc214 read from inside the built
-APK) + 3f33832 (P2 the gate/probe/sweep/rung, the TAG head) + the
-MAINTAINER record + this handback. Ladder 159 rungs ALL GREEN (#159
-test_v1488, counted from the run_gates extraction — 158 verified live
-at round start; the one-pass transcript rides scripts/v1437b26/
-ladder_159.txt: 159 PASS / 0 FAIL); the Robolectric suite 97/0/3 (the
-transcript rides scripts/v1437b26/robolectric.txt; the suite initially
-read 97-FAILED after the sandbox recycle — the robolectric-deps
-symlink was missing with the /tmp tree, restored from
-/tmp/my-project/robolectric-deps; the workerMain wipe (MAINTAINER law
-6) applied as belt-and-braces; the real root was the missing local
-maven repo, not the stale worker).
+- PUBLISHED: **SOURCE 494665044 + RELEASES 494665239, prerelease=true
+  BOTH** (the PATCH leg rode clean; verified authenticated via the API
+  after the publish).
+- /latest **stays v1.4.36 (150)** on BOTH (RELEASES 464296257 / SOURCE
+  464296160 — re-verified authenticated; the beta law held).
+- main **UNMOVED** — the owner's 3db4439 at the remote tip (the
+  designed no-op push stayed a no-op; the local main fetched+aligned
+  before the release).
+- The tag **v1.4.37-beta68 at the wip P2 head d23cada**, pushed BEFORE
+  the release creation (ls-remote verified: the tag and the wip branch
+  both at d23cada).
+- APK **2,673,304 B** (< 3,000,000 B — the size law; +988 B over
+  beta67's 2,672,312 — the measurement layer's own weight). md5
+  **d0d98cf701e197e6b928e24dd1689ec5**, matched on the download-back
+  AND the anonymous live download.
+- cert **bcd57eb4...8ae4** — keytool-verified BEFORE signing (the
+  LEGACY store password opened the store — the FOURTEENTH straight
+  round; the rotated file value still stale; the CERT fingerprint is
+  the invariant).
+- **versionCode 215 / versionName 1.4.37-beta68 read from INSIDE the
+  APK** (aapt2 badging on the staged asset — byte-identical to the
+  anonymous download by md5).
+- The chain: f97e191 (CHANGELOG FIRST + the .ghtoken gitignore home) →
+  9a0e4ad (P1 the code, the compile leg green before the push, an
+  ADDITIVE-ONLY diff — zero removed lines) → d23cada (P2 the infra +
+  the sweep + the transcripts) → this handback commit. The bundles:
+  download/bolt-wip-v1437-beta68-p0/p1/p2.bundle + the final below;
+  BACKUP-INDEX.md updated.
 
 ## (2) THE DIAGNOSIS VERIFIED AGAINST THE LIVE TREE
 
-THE FOUR TARGETS, each root read from the live tree before any code:
+The brief's two roots were verified against the live beta67 tree BEFORE
+any edit (the standing review law):
 
-T1 — THE DARK-ENGINE OVERHEAD (the headline): the per-nav cascade for a
-CACHED verdict reads straight out of runWebDarkPass (BrowserActivity
-~6336-6607 pre-round): the native-dark arm armed "dark settle-armed
-(500ms)" + the settle re-probe + the 2.5 s heal; the light arm called
-darkLightSettleArm — the observer + THREE Java re-probes (300/800/1500)
-+ the settle + darkInvertNow's own 2.5 s late-flip — per doc, per SPA
-nav (the owner's log: 'theme commit host=www.google.com' 8x + the
-re-arm lines). THE E2 BAKE-OFF (the brief's own ask) went LAB-FIRST:
-the lab could not engage the engine family AT ALL (see (6) — the
-round's headline finding), so per the brief's own law ("SWAP ONLY IF
-lab+device prove clean") THE SWAP DID NOT SHIP: setAlgorithmicDarkening
-Allowed stays the beta40 opt-OUT (the ONLY setter call — the v1.3.91
-ONE-ENGINE law holds; the v1.3.90/91 corpses stand unrebutted on
-device). THE SHIPPED FALLBACK (the brief's named fallback): the SPA
-repetition-dedup — a repeat visit with a STABLE cached verdict applies
-the verdict directly + ONE confirm probe; the skip list (the
-300/800/1500 probes, the 500 ms settle re-arm, the 2.5 s
-late-flip/heal re-arms) retired for stable hosts; the theme-watch
-observer KEPT (the brief's skip list names the timers, not the
-observer); the pin's settle + the first-visit probe chain + the SPA
-re-decide all whole.
+- **T1's premise CONFIRMED**: the standing `perf nav commit/finish`
+  line measures WebView CALLBACKS ONLY (BrowserActivity's
+  onPageCommitVisible/onPageFinished accumulators — read at the sites);
+  the tap that STARTED the nav, the dark-settle tail AFTER finish, the
+  apply->strip->apply flashes and the adblock phase at ready are all
+  UNMEASURED — six rounds of perf work aimed at numbers that never
+  captured the felt gap. The instrumentation list the brief specified
+  (tap/start/commit/finish/dark/ready + flashes + blocked/allowed) was
+  implemented exactly.
+- **T2's premise CONFIRMED**: `net tally host= blocked=0 allowed=0`
+  on every page of the beta66/67 logs while `ssl fail sub code=4
+  host=colossusssp.com` proves an AD HOST reached the network
+  unblocked — the raw shouldInterceptRequest invocation counter the
+  brief named DOES NOT EXIST on the tree (verified by grep); the
+  per-tab tally wiring itself is correct (beta67's noteNetTally at
+  every verdict site — re-verified live). The colossusssp witness
+  could not be decided on the beta67 tree — intercepts was unmeasurable.
+- **The attribution doors exist and were read live**: the DOWN stamp
+  (dispatchTouchEvent's beta67 block), the link fall-through
+  (shouldOverrideUrlLoading's tail — the armCosmeticDocStart site), the
+  omnibox funnel (loadInTab), the restore door (the hist-rebuild site
+  at showTab). Every stamp rides the door the live tree already owns.
 
-T2 — THE CONSTRUCTION JANK: the beta66 touch gate read as `if
-(touchLive)` in WebPool.refillNow — a gate on the INSTANT of the arm,
-not a real idle window (the owner's log: 'take=hit' then 'webview=
-door=spare' pairs — the 1.5 s arm landed between taps; NO
-'deferred=touch' lines = the gate rarely engaged in the burst). THE
-FIX: lastTouchAtMs stamped on BOTH edges (DOWN + UP/CANCEL — the lift
-moment counts) + the refill requires ~1200 ms of true quiet (re-arm at
-exactly the remaining window).
+## (3) THE VERBATIM FINAL CODE (anchor-sliced from the live file)
 
-T3 — THE 0/0 TALLY: the counters were ACTIVITY-GLOBAL ints
-(netTallyBlocked/netTallyAllowed on BrowserActivity) reset by EVERY
-tab's onPageStarted (BrowserActivity ~14682 pre-round) — the
-rapid-switch pattern (the owner's own test) read 0/0 on every page:
-each finish was preceded by the NEXT start, zeroing the shared
-counters between the counts and the read. The interceptor wiring
-itself READ CORRECT (the early-exit allows + the verdict sites + the
-tunnel-defer all carried noteNetTally; the adult-host leg was the one
-missed count — fixed). THE FIX: the counters live on Tab (keyed by
-tabOf(view)), reset at the tab's OWN start, read at the tab's OWN
-finish — the race dies by construction.
+**3a — the flash-reversal law + the mutation stamp** (the loop's own
+catch — the FIRST cut counted re-entries and would have read a false
+flash on every forced page):
 
-T4 — THE 1.2 s LAUNCH PARSE: warmAsync's beta63 law (`!fast &&
-!lightWarmStarted`) routed FAST to the single FULL load (~3 MB — the
-owner's 'filters ready rules=64331 ms=1179' rode the launch critical
-path, up from the beta64-era ~483 ms). THE FIX: fast runs the LIGHT
-stage too (the Fast-4 legs INCLUDING agmobile — the named ~480 ms
-core; ONLY easylist defers via addBuiltinJob's key-aware rule) and the
-heavy wave fires on FIRST-PAINT (onFirstPaint from the commit door;
-the 10 s idle timer RETIRED for every tier; the 45 s cap survives as
-the no-page backstop only). The firstPaint/schedule race closed on
-both halves (the loop's catch — see the header). The non-Fast
-LIGHT_WAVE_MAX split byte-identical (frozen beta62). The fast-truth
-catalog gate untouched (catalog + custom OFF fast — the parse SET
-unchanged, only the TIMING moved).
-
-## (3) THE VERBATIM FINAL CODE (extracted from the live file by anchor slicing)
-
-3a — the dedup branch head + the arms (BrowserActivity.runWebDarkPass's
-cached branch):
-
-=== 3a THE DEDUP (BrowserActivity, the cached branch) ===
-                // v1.4.37-beta67 (T1) — THE SPA REPETITION-DEDUP (the E2
-                // bake-off's shipped fallback; MAINTAINER c45588c): the E2
-                // gated-native-darkening swap went to the LAB FIRST and the
-                // lab said NO WITH EVIDENCE (scripts/efficiency_lab_beta67
-                // .py, playwright chromium-1200 = Chromium 143.0.7499.4:
-                // the WebContentsForceDark engine family could NOT be
-                // engaged AT ALL — every flag shape over http and data
-                // origins, headless AND headed, read the untouched paint;
-                // the engine is an ANDROID-WEBVIEW-ONLY code path in the
-                // modern tree, so the desktop lab cannot prove image-
-                // intactness or no-double-dark for the WebView-159 class,
-                // and the v1.3.90/91 corpses stand unrebutted on device —
-                // the brief's own swap law: no lab+device proof, no swap;
-                // the E1 filter engine stays THE engine, the decision
-                // record rides MAINTAINER + HANDBACK). WHAT SHIPS INSTEAD:
-                // on a repeat visit (the STABLE cached verdict — session or
-                // disk, the google class) the verdict is APPLIED DIRECTLY
-                // and ONE confirm probe (~500 ms) reads it back — the full
-                // 300/800/1500 watch probes + the 500 ms settle re-arm +
-                // the 2.5 s late-flip/heal re-arms are RETIRED for stable
-                // hosts (the repetition the owner's log read on every
-                // google SPA nav). THE KEPT LEGS: the theme-watch JS
-                // observer (the instant strip when a site's own theme
-                // lands — the chess.com corpse's killer, NOT on the skip
-                // list), the pin's settle re-assert (byte-identical), the
-                // first-visit probe chain + settle + heal (the verdict is
-                // born under the full frozen beta56/59/65 machinery), the
-                // SPA re-decide (the same-doc route change, the beta26
-                // zai law). THE FLIP GUARDS keep their hysteresis at
-                // DOCUMENT rate: a confirm that DISAGREES with the stored
-                // verdict is a LONE read (the ledger holds it; the NEXT
-                // document's confirm decides the flip) — the google
-                // juggle's own medicine. The named trade: a
-                // genuinely-wrong verdict heals one document later than
-                // the cascade's sub-second probes did; the repetition-
-                // kill buys the per-page overhead back (the stopwatch's
-                // lever).
-
-3a-native (the native-dark arm):
-
-=== 3a-native-ARM ===
-                    // THE NATIVE-DARK DEDUP: apply the verdict DIRECTLY —
-                    // the strip lands NOW (idempotent on a clean page; the
-                    // anti-BRIGHT: the site's own dark from frame 1, any
-                    // stale inversion lifted at the earliest instant
-                    // instead of behind a 500 ms settle). ONE confirm probe
-                    // at ~500 ms: dark -> the ledger records, silent (the
-                    // page agrees with its verdict — nothing more runs);
-                    // light -> the beta57/59 FLIP gate (two consecutive
-                    // lights needed: a lone light holds this document, the
-                    // NEXT document's confirm decides the force + the
-                    // heal — the settle-force leg's own law, at document
-                    // rate now).
-                    final WebView dw = view;
-                    final String dhost = host, dck = ck;
-                    try {
-                        view.evaluateJavascript(MediaHook.darkStripJs(), null);
-                    } catch (Throwable ignored) {}
-                    ui.postDelayed(() -> {
-                        try {
-                            if (tabOf(dw) == null) return;
-                            Tab da = activeTab();
-                            if (da != null && dw == da.web && customView != null) return;
-                            if (!siteDarkNow(dhost)) return;   // the live-state guard (the beta31 law)
-                            dw.evaluateJavascript(MediaHook.darkIsNowJs(), rr -> {
-                                try {
-                                    boolean paintDark = "1".equals(
-                                            rr == null ? "0" : rr.replace("\"", ""));
-                                    if (p
-
-3a-light (the light arm):
-
-=== 3a-light-ARM ===
-                    // THE LIGHT DEDUP: the sheet ALREADY rides the doc-start
-                    // seed (the instant-seed law — dark from frame 1, the
-                    // cache-light reason; nothing to apply here). The
-                    // theme-watch observer STAYS armed (the early strip
-                    // when the site's own theme lands — the beta58/59
-                    // chess.com corpse's killer; the observer is NOT on the
-                    // brief's skip list). ONE confirm probe at ~500 ms:
-                    // light -> the smart WALK re-asserts (darkSmartJs alone
-                    // — the sheet is live from the seed, the walk pins the
-                    // class-set photos + the parity pass; the 2.5 s
-                    // late-flip re-arm inside darkInvertNow is retired for
-                    // the stable host); dark -> the beta65 cached-force
-                    // HYSTERESIS (two consecutive darks strip + write
-                    // native-dark; a lone dark holds — the google juggle's
-                    // own law, at document rate).
-                    final WebView lw2 = view;
-                    final String lhost2 = host, lck2 = ck;
-                    try {
-                        view.evaluateJavascript(MediaHook.darkWatchJs(), null);
-                    } catch (Throwable ignored) {}
-                    ui.postDelayed(() -> {
-                        try {
-                            if (tabOf(lw2) == null) return;
-                            Tab la2 = activeTab();
-                            if (la2 != null && lw2 == la2.web && customView != null) return;
-                            if (!siteDarkNow(lhost2)) return;   // the live-state guard (the beta31 law)
-                            lw2.evaluateJavascript(MediaHook.darkIsNowJs(), rr -> {
-                                try {
-                                    boolean paintDark = "1".equals(
-                                            rr == null ? "0" : rr.replace("\"", ""));
-                                    if (paintDark) {
-                                        if (darkReadHyst(lck2, true)) {
-                                            // the SECOND dark: stri
-
-3b — the real-idle refill window (WebPool):
-
-=== 3b THE IDLE WINDOW (WebPool) ===
-    private static volatile long lastTouchAtMs = 0L;
-    /** the real-idle window's width (no construction within this of a
-     *  touch — the brief's ~1200 ms; the take's own construction is the
-     *  honest navigation cost and is never deferred). */
-    private static final long IDLE_WINDOW_MS = 1200L;
-    /** the deferral line's once-per-burst latch (reset when a pass runs). */
-    private static boolean refillDeferredLogged = false;
-
-    /** the pane's touch-active state (the idle window's own input; a
-     *  starved pool is harmless — the take's plain construction is the
-     *  honest fallback — a dropped touch is not). */
-    public static void noteTouchActive(boolean active) {
+```java
+    private void noteUxDark(WebView w, boolean applyFamily) {
         try {
-            touchLive = active;
-            // v1.4.37-beta67 (T2) — the last-touch stamp rides both edges
-            // (DOWN arms it, UP/CANCEL re-arms it at the lift instant).
-        
-        long sinceTouch = android.os.SystemClock.uptimeMillis() - lastTouchAtMs;
-        if (lastTouchAtMs > 0L && sinceTouch < IDLE_WINDOW_MS) {
-            try {
-                long rearm = IDLE_WINDOW_MS - sinceTouch + 50L;   // the boundary + a beat
-                refillH.removeCallbacks(refillRun);
-                refillH.postDelayed(refillRun, rearm);
-                if (!refillDeferredLogged) {
-                    refillDeferredLogged = true;
-                    com.bolt.browser.util.Diag.log(appCtx,
-                            "web pool refill deferred=idle window="
-                            + (IDLE_WINDOW_MS - sinceTouch) + "ms");
-                }
-            } catch (Throwable
-
-3c — the per-tab tally (Tab fields + the note + the reset):
-
-=== 3c THE PER-TAB TALLY (Tab) ===
-    public int netBlocked = 0;
-    public int netAllowed = 0;
-    public final Object netTallyMon = new Object();
-
-=== 3c note ===
-    private void noteNetTally(WebView view, boolean blocked) {
-        try {
-            Tab t = tabOf(view);
-            if (t == null) return;   // a view with no tab is dead (or a popup child) — nothing counts
+            if (w == null) return;
+            Tab t = tabOf(w);
+            if (t == null) return;
             synchronized (t.netTallyMon) {
-                if (blocked) t.netBlocked++;
-                else t.netAllowed++;
+                // THE REVERSAL LAW: a flash is a FAMILY CHANGE that
+                // returns to a state already seen (apply->strip->apply).
+                // A same-family re-assert (the doc-start seed then the
+                // commit force-apply of the SAME sheet; the dedup's
+                // confirm re-assert) is idempotent — the applied state
+                // never changed — and is NOT a flash.
+                if (applyFamily) {
+                    if (t.uxDarkFam == 2 && t.uxSeenA) t.uxFlashes++;
+                    t.uxSeenA = true;
+                    t.uxDarkFam = 1;
+                } else {
+                    if (t.uxDarkFam == 1 && t.uxSeenS) t.uxFlashes++;
+                    t.uxSeenS = true;
+                    t.uxDarkFam = 2;
+                }
+                t.uxDarkAt = android.os.SystemClock.uptimeMillis();
+            }
+            if (t.uxFinishAt > 0L && t.uxEmitted == 0) uxPollReady(t, w);
+        } catch (Throwable ignored) {}
+    }
+```
+
+**3b — the ready poll** (max(finish, last-dark) + ~400 ms; the
+finish+2 s timeout; the self-reposting poll):
+
+```java
+    private void uxPollReady(final Tab t, final WebView w) {
+        try {
+            if (t == null || w == null) return;
+            if (t.uxEmitted != 0) return;          // already emitted for this doc
+            if (t.uxFinishAt <= 0L) return;          // nothing to be ready FOR yet
+            final long now = android.os.SystemClock.uptimeMillis();
+            final long base = Math.max(t.uxFinishAt, t.uxDarkAt);
+            final long deadline = t.uxFinishAt + 2000L;
+            if (now >= base + 400L) {
+                emitUxNav(t, w, false);
+            } else if (now >= deadline) {
+                emitUxNav(t, w, true);
+            } else {
+                final long wait = Math.min(base + 400L, deadline) - now;
+                ui.postDelayed(() -> uxPollReady(t, w), Math.max(20L, wait));
             }
         } catch (Throwable ignored) {}
     }
+```
 
+**3c — the timeline line** (the brief's exact channel; every ms a
+delta from the tap; ready=timeout the fallback's own mark):
 
-=== 3c reset ===
-                Tab rst = tabOf(view);
-                if (rst != null) {
+```java
+            Diag.log(BrowserActivity.this, "ux nav host="
+                    + com.bolt.browser.util.Fx.baseDomain(
+                            com.bolt.browser.util.Fx.hostOf(
+                                    t.url == null ? "" : t.url))
+                    + " src=" + srcWord
+                    + " tap=0"
+                    + " start=" + Math.max(0L, uxStartAt - ref)
+                    + " commit=" + (uxCommitAt > 0L ? Math.max(0L, uxCommitAt - ref) : -1)
+                    + " finish=" + (uxFinishAt > 0L ? Math.max(0L, uxFinishAt - ref) : -1)
+                    + " dark=" + (uxDarkAt > 0L ? Math.max(0L, uxDarkAt - ref) : 0)
+                    + " ready=" + (timeout ? "timeout"
+                            : String.valueOf(Math.max(0L, now - ref)))
+                    + " flashes=" + uxFlashes
+                    + " blocked=" + nb + " allowed=" + na);
+```
+
+**3d — the reset + the attribution ladder** (the onPageStarted block;
+the pre-reset snapshot feeds the supersede line):
+
+```java
+                    long oTap = 0L, oStart = 0L, oCommit = 0L, oFinish = 0L, oDark = 0L;
+                    int oSrc = 0, oFlashes = 0, oEmitted = 0, oNb = 0, oNa = 0;
                     synchronized (rst.netTallyMon) {
-                        rst.netBlocked = 0;
-                        rst.netAllowed = 0;
+                        oTap = rst.uxTapAt; oStart = rst.uxStartAt;
+                        /* ... the snapshot of the previous document ... */
+                        rst.netIntercepts = 0;
+                        rst.netMain = 0;
+                        rst.netSub = 0;
+                        /* the new document's timeline starts here */
+                        rst.uxEmitted = 0;
+                        rst.uxStartAt = android.os.SystemClock.uptimeMillis();
+                        /* ... the phase-field resets ... */
+                        long now2 = android.os.SystemClock.uptimeMillis();
+                        if (uxTrigAt > 0L && now2 - uxTrigAt <= 2500L
+                                && (uxTrigView == null || uxTrigView == view)) {
+                            rst.uxSrc = uxTrigSrc;
+                            rst.uxTapAt = uxTrigAt;
+                        } else if (uxLastDownAt > 0L
+                                && now2 - uxLastDownAt <= 1200L) {
+                            Tab at2 = activeTab();
+                            if (at2 != null && at2.web == view) {
+                                rst.uxSrc = 1;
+                                rst.uxTapAt = uxLastDownAt;
+                            }
+                        }
+                        if (rst.uxSrc == 0) rst.uxTapAt = 0L;   // none: start is the reference
                     }
-                }
-
-=== 3c note ===
-    private void noteNetTally(WebView view, boolean blocked) {
-        try {
-            Tab t = tabOf(view);
-            if (t == null) return;   // a view with no tab is dead (or a popup child) — nothing counts
-            synchronized (t.netTallyMon) {
-                if (blocked) t.netBlocked++;
-                else t.netAllowed++;
-            }
-        } catch (Throwable ignored) {}
-    }
-
-=== 3c reset ===
-                Tab rst = tabOf(view);
-                if (rst != null) {
-                    synchronized (rst.netTallyMon) {
-                        rst.netBlocked = 0;
-                        rst.netAllowed = 0;
+                    if (oFinish > 0L && oEmitted == 0) {
+                        emitUxNavVals(rst, oTap, oStart, oCommit, oFinish, oDark,
+                                oSrc, oFlashes, oNb, oNa, true);
                     }
-                }
+```
 
-3d — the fast light core + the firstPaint wave (FilterEngine):
+**3e — the raw consult counter** (the ENTRY, before every early
+return; the IO-thread-safe tab lookup the tally already owns):
 
-=== 3d THE FAST LIGHT CORE (FilterEngine addBuiltinJob) ===
-    private static void addBuiltinJob(java.util.List<Object[]> jobs,
-            boolean lightStage, String key, String text, String source) {
-        try {
-            if (lightStage) {
-                if (text == null) return;
-                // v1.4.37-beta67 (T4) — THE FAST LIGHT CORE: under the fast
-                // preset the light stage carries the FOUR light legs (agmobile
-                // included — the named ~480 ms core) and defers ONLY easylist
-                // (the firstPaint wave); every other tier keeps the beta62
-                // LIGHT_WAVE_MAX split byte-identical (frozen).
-                if ("fast".equals(sPreset)) {
-                    if ("easylist".equals(key)) return;
-                } else if (text.length() > LIGHT_WAVE_MAX) {
-                    return;
-                }
-            }
-            jobs.add(new Object[]{text, source});
-        } catch (Throwable ignored) {}
-    }
+```java
+                try {
+                    Tab ct = tabOf(view);
+                    if (ct != null) synchronized (ct.netTallyMon) {
+                        ct.netIntercepts++;
+                        if (request.isForMainFrame()) ct.netMain++;
+                        else ct.netSub++;
+                    }
+                } catch (Throwable ignored) {}
+```
 
-=== 3d firstPaint ===
-    public static void onFirstPaint(Context c) {
-        try {
-            // the latch ALWAYS sets (the per-process truth — the first real
-            // paint happened, whatever the wave-2 schedule state): a paint
-            // that lands BEFORE the light load's tail schedules wave 2
-            // would otherwise never fire it (onFirstPaint no-ops, the
-            // schedule arms at the 45 s cap alone — THE RACE the loop's
-            // second review caught); scheduleHeavyWarm reads the latch at
-            // its own arm and fires immediately when the paint already came.
-            firstPaintSeen = true;
-            if (!heavyWarmPending) return;
-            heavyWarmTick.run();   // the same fire body the cap tick runs
-        } catch (Throwable ignored) {}
-    }
+**3f — the consult line** (at finish, beside the tally; the 3-way
+discriminator's own channel):
 
-=== 3d schedule-at-once ===
-            // v1.4.37-beta67 (T4) — the arm rides at the CAP (the no-page
-            // backstop); the FIRST-PAINT door (onFirstPaint) fires the wave
-            // the moment the first real document commits — whichever comes
-            // first, and a browsing session always paints first.
-            heavyH.removeCallbacks(heavyWarmTick);
-            heavyH.postDelayed(heavyWarmTick, WAVE2_CAP_MS);
-            // v1.4.37-beta67 (T4) — the paint-before-schedule race's second
-            // half: if the first paint ALREADY came (the latch set while the
-            // light parse was still running), the wave fires NOW — the
-            // trigger is satisfied; the cap arm above stays the no
+```java
+                            Diag.log(BrowserActivity.this, "net consult host="
+                                    + com.bolt.browser.util.Fx.baseDomain(
+                                            com.bolt.browser.util.Fx.hostOf(url == null ? "" : url))
+                                    + " intercepts=" + ni
+                                    + " mainframe=" + nm
+                                    + " sub=" + nsub
+                                    + " blocked=" + nb2 + " allowed=" + na2);
+```
+
+(The per-tab fields on Tab.java and the DiagSummary.median helper ride
+the diff — anchor-sliced in the P1 commit; the fifteen noteUxDark call
+sites + the uxDarkTouch ride the sites named in the gate's section B.)
 
 ## (4) THE RED->GREEN PROBE OUTPUT
 
-efficiency_probe_beta67 (scripts/efficiency_probe_beta67.py; the
-transcripts ride scripts/v1437b26/probe_red.txt + probe_green.txt):
+`scripts/realimpact_probe_beta68.py` — **RED exit-1-by-design on the
+pristine beta67 tree** (the worktree at tag v1.4.37-beta67; the wiring
+legs name the unmeasured path leg by leg: no ux-nav line, no timeline
+machinery, no consult counter, no consult line; the transcript
+`/tmp/red68.txt` — captured in this session):
 
-RED on the pristine beta66 tree (the tag v1.4.37-beta66; exit 1 by
-design — the beta66 round's own exit-semantics corpse class, caught
-BEFORE the ladder this time):
+```
+  ok:   1 RED (beta67): no ux-nav line exists — the tap->usable path
+        is UNMEASURED (the optimizing-blind corpse the round kills)
+  ok:   1 RED (beta67): no timeline machinery at all (no stamps, no
+        ready poll, no flash counter)
+  ok:   1 RED (beta67): no raw consult counter — the 0/0-vs-bypass
+        question is unanswerable on this tree
+  ok:   1 RED (beta67): no consult line (the adblock truth rides the
+        tally alone — the SW-bypass class invisible)
+realimpact_probe_beta68: RED confirmed — tree=beta67 ... exit 1
+```
 
-    efficiency_probe_beta67: RED confirmed — tree=/tmp/b66t (the full
-    cascade per cached verdict + the global tally + the touchLive-only
-    gate + the 1179 ms launch parse — the beta66 inefficiencies named
-    leg by leg above)
-
-GREEN on the beta67 tree (exit 0) — the five legs: the E2 lab record
-(the verdict.json negative + NO algorithmic-darkening ON arm shipped),
-the dedup pins (the markers + the skip list), the per-tab tally (the
-two-tab rapid-switch sim: the OLD global shape reads 0/0 after the
-concurrent start — the owner's every-page 0/0; the PER-TAB shape reads
-tab A's own 2/3 — the race dies by construction), the AD-PROBE (the
-real fixtures: the light core ALONE blocks doubleclick.net —
-peterlowe's host-root rule, the brief's own GUARD for the parse gap;
-the FULL Fast set blocks googlesyndication.com — EasyList's
-display-ad core), the idle-window sim (700 ms closes the gate, 1300 ms
-runs, a finger down keeps +500), the parse-timing pins (the fast light
-core + the firstPaint trigger + the cap backstop + the
-paint-before-schedule latch).
-
-The E2 LAB record (scripts/efficiency_lab_beta67.py; the transcript +
-verdict.json ride scripts/v1437b26/): playwright chromium-1200 =
-Chromium 143.0.7499.4; the arms BASE / E1 (the REAL extracted
-darkFallbackCss sheet) / E2 (the WebContentsForceDark flag family):
-E1 darkened the light page (lum 248.9 -> 30.8) as designed; E2 read
-rgb(255,255,255) — UNTOUCHED — under EVERY flag shape
-(--enable-features=WebContentsForceDark, + --force-dark-mode,
-WebContentsForceDark:simple, over real http AND data origins, headless
-AND headed under a real Xvfb display). The binary carries the strings
-(WebContentsForceDark, webkit.webprefs.force_dark_mode_enabled) but the
-wiring is an ANDROID-WEBVIEW-ONLY code path in the modern tree.
+**GREEN here** (exit 0): the wiring legs + the fake-clock timeline sim
+(3a the happy link nav — the 2400 ready read with the exact deltas;
+3b the juggle A->S->A = 1 flash; 3c the idempotent A->A->A = 0
+flashes; 3d the past-window mutation reads ready=timeout; 3e the
+supersede force-emit; 3f the attribution precedence incl the
+stale-trigger and the background-view guards; 3g the median
+arithmetic; 3h the 3-way consult table). The gate (test_v1489) runs it
+as its section G.
 
 ## (5) THE ACCEPTANCE + THE PROVING DIAG LINES (the owner's device read)
 
-The next field log should read:
-- THE DEDUP AT WORK: 'dark dedup host=<h> verdict=light|native-dark
-  engine=filter' once per host per session — and the CASCADE lines
-  GONE for repeat hosts (no 'settle-armed', no 'watch-arm', no
-  'settle-force', no 'late-flip' on a stable host's repeat docs; the
-  first-visit keeps them — the verdict is born under the full frozen
-  machinery). Per repeat doc: the seed (doc-start) + the observer +
-  ONE confirm eval (the ~500 ms class) — the per-page overhead the
-  stopwatch needed.
-- THE IDLE WINDOW: 'web pool refill deferred=idle window=<ms>' once
-  per burst; 'main spike=' ABSENT (its absence is the fix's own
-  proof); 'touch latency=' absent on healthy pages.
-- THE TALLY: 'net tally host=<base> blocked=<n> allowed=<n>
-  bytesBlocked=<n>KB(est)' with REAL numbers on ad-heavy pages from
-  the first ad page on (the light core covers doubleclick; the full
-  set lands at firstPaint). If a page still reads blocked=0 allowed=0
-  in a SINGLE-TAB session, that is the consult-path question the brief
-  named — bring the log line (the probe's fixture says the rules ARE
-  there; a live zero would name the runtime consult, not the set).
-- THE PARSE: 'filters ready rules=12003 ms=~480 stage=light
-  preset=fast' AT LAUNCH (the light core — the launch is back to the
-  ~480 ms class) + 'filters heavy warm fire trigger=firstPaint' at the
-  first navigation + the FULL 'filters ready rules=64331 ... el=56153'
-  line at the parse's end (the beta66 shape, off the launch path).
-- THE STOPWATCH: the per-nav finish line (finish= ~1-2 s was already
-  Via-class; the cumulative gap was the cascade — its removal is the
-  lever this round shipped); the summary fps>=55 (the beta61 envelope).
-- THE KEPT LEGS: 'startup webview api=removed', 'take=hit want=light',
-  the instant-seed line, the deferred restore, the preconnect.
+THE NEXT FIELD LOG READS (the brief's own acceptance):
 
-ACCEPTANCE (the owner's RMX2020): the stopwatch closes on Via; the
-dropped taps stop; the launch reads ~480 ms; the per-tab tally proves
-the ads blocked in numbers; the scroll stays fps>=55; the dedup's
-named trade (a wrong verdict heals one document late, never the
-cascade's juggle) is the honesty line — the field log names it if it
-ever bites.
+- **the ux-nav line per navigation**:
+  `ux nav host=<base> src=tap|link|typed|restore|none tap=0 start=<ms>
+  commit=<ms> finish=<ms> dark=<ms> ready=<ms|timeout> flashes=<n>
+  blocked=<n> allowed=<n>` — the owner reads tap->start (the tap
+  latency), start->commit->finish (the load phases), finish->ready
+  (the dark tail + the adblock phase) and the flash count per page.
+  **WHERE THE 25s LIVES becomes a number, per phase, per site.**
+- **the consult line per page**: `net consult host=<base> intercepts=
+  mainframe= sub= blocked= allowed=` — the colossusssp witness
+  decides: intercepts=0 on a subresource page = the consult NEVER
+  FIRES (the SW-bypass class — the honest hooks named in the CHANGELOG:
+  a Service Worker owning the scope answers fetches from its own
+  Cache Storage — the fix family that survives a SW is the
+  CONNECTION-level one, the tunnel's refused CONNECT; per-site SW
+  denial is a heavy round of its own); intercepts>0 blocked=0 = the
+  verdict path; intercepts>0 blocked>0 = all three work.
+- **the session summary keys**: `uxReadyMed` (the median ready — the
+  number the stopwatch actually feels), `uxFlashMax` (the worst nav),
+  `uxBlockedTot` — three numbers comparable across betas.
+- The known bounds (honest, on the record): the SUPERSEDE line's host
+  reads the tab's CURRENT url (the new page's base) while its numbers
+  are the old doc's snapshot — a rare interrupted-nav edge, named;
+  the doc-start SEED's own stamp rides the registration door that
+  builds the payload after the reset (a signature-cache hit at the
+  link door wipes the pre-reset stamp — the seed is pre-start so
+  ready/dark are unaffected, only the dark= value may read the first
+  post-start mutation instead); a doc whose finish never fires (an
+  aborted load) drops silently at the next start (by design — no
+  honest finish, no honest line).
+- FROZEN everything (the round changed ZERO decisions — the additive
+  law is pinned by the gate's section E: the strip evals unchanged in
+  count, the counter block returns nothing, the body-carrier/noAds/
+  userscript arms byte-identical).
 
 ## (6) THE DISAGREEMENTS + THE UNFORESEEN (on the record)
 
-THE HEADLINE DISAGREEMENT WITH THE BRIEF'S EXPECTATION (evidence in
-hand): the brief asked for the E2 gated-native-darkening bake-off
-"lab-first, swap only if lab+device prove clean" — the LAB LEG FAILED
-STRUCTURALLY, not the engine: Chromium's WebContentsForceDark family
-is unreachable on the desktop playwright build (the full flag matrix +
-the binary-string evidence above). The desktop lab CANNOT prove
-image-intactness or no-double-dark for the WebView-159 class — so the
-swap's lab precondition is UNSATISFIABLE from this sandbox, and the
-v1.3.90/91 field corpses (image inversion, double-dark) stand
-unrebutted. Per the brief's own law the swap did not ship and the NAMED
-fallback (the SPA repetition-dedup) did. IF THE BRAIN WANTS E2 BACK:
-the honest protocol is a DEVICE-side leg — a debug-build toggle the
-owner flips for a ten-minute read (images intact, no double-dark, no
-flash on 2-3 known sites under the verdict gate), or an
-Android-WebView-class CI environment. The decision record rides
-MAINTAINER + this file + the lab transcript.
-
-THE SECOND DISAGREEMENT (a reading, named): the brief's T1 fallback
-said "apply directly + ONE confirm probe, skip the
-300/800/1500+500+2.5s" — I kept the theme-watch JS OBSERVER (not on
-the skip list, and it is the chess.com corpse's killer) and the PIN's
-settle leg (byte-identical). The skip list is otherwise exact. The
-flip gates keep their hysteresis at DOCUMENT rate (a lone disagreeing
-confirm holds; the next document's confirm decides) — the google
-juggle's own medicine, healing one document late at worst.
-
-THE UNFORESEEN (each caught by the loop, fixed before the push):
-(1) the firstPaint/schedule race (the 45 s-delay corpse class — closed
-on both halves); (2) the sheet+walk re-assert gap (the seed-guard's
-rare dark-doc-start skip had no heal under a walk-only confirm — the
-helper now re-asserts sheet+fixes+walk, no late-flip); (3) the
-Robolectric suite's 97-fail recycle state (the robolectric-deps
-SYMLINK was the real root — restored from /tmp/my-project; the
-workerMain wipe applied as belt-and-braces per the law); (4) the
-sweep's self-touch + the backslash-eating pair class + the three
-missing probe paths (the pair-review-before-pass-2 caught all three);
-(5) the v1487 TAB NameError (the re-pointed pin referenced a variable
-the old rung never defines); (6) the v1398 window class (the doors'
-heads grew — the UA-heal windows widened with dated notes, the heal
-itself unchanged); (7) the 18-rung cascade re-point family — the
-biggest ladder surgery of the round (the beta56-60 rungs + their three
-probes pin the retired cached-branch internals; each re-pointed to the
-SURVIVING law shapes — the settle arm keeps the first-visit/capability
-legs; the dedup owns the stable door — every dated note says so).
-
-THE STANDING HONESTY NOTES: the tally's bytesBlocked= stays the 48
-KB/request conservative ESTIMATE (the true bytes are unknowable without
-fetching); the lab's E1 control arm inverts the image region WITHOUT
-the JS walk (the CSS alone is not the engine — the walk pins the
-photos; the app's full E1 carries it at the confirm leg).
+1. **The brief's tap= field**: "All ms = delta from tap" — the tap
+   field itself is the reference instant; its own delta is 0 by
+   definition, so the line reads `tap=0` (the ATTRIBUTION is carried
+   by src=, which the brief itself asked for). No disagreement, just
+   the reading named.
+2. **src=none — the fifth value**: the brief named four sources
+   (tap|link|typed|restore); JS/redirect/meta-refresh navs carry NO
+   user trigger and mislabeling them as tap would poison the
+   tap-latency numbers — the honest `src=none` (deltas from the nav's
+   own start, tap=0 start=0) was added and documented. The redirect
+   chain also re-stamps src=link at each hop (the last hop attributes
+   the doc) — the doc's own trigger, named.
+3. **The identical-anchor double-stamp** (the round's biggest loop
+   catch): darkInvertNow and darkSheetWalkReassert carry BYTE-IDENTICAL
+   sheet-injection code; the anchor for the force-machine stamp
+   matched the WALK-REASSERT's copy (an earlier-in-file occurrence) —
+   double-stamping the dedup confirm while the force machine went
+   unstamped. Fixed: one internal stamp per method (the walk-reassert
+   covers its callers; the force machine stamps its own body).
+4. **The flash counter's first cut was wrong** (the loop's second
+   catch): counting family RE-ENTRIES would have read 1 flash on EVERY
+   forced page (the doc-start seed's APPLY followed by the commit
+   force-apply's APPLY — the same sheet, re-asserted). THE REVERSAL
+   LAW: a flash requires the family to CHANGE and return.
+5. **efficiency_probe_beta67's versionCode pin** (the ladder's catch):
+   the prior round's probe pinned `versionCode 214` LITERALLY — it
+   breaks on every later tree (beta68's ladder named it). The dated
+   re-point retired the version literal into the feature marker (the
+   recovery_probe_beta66 precedent: `is66 = feature in tree`, not a
+   version). Also its lab-verdict path read /tmp (the recycle class —
+   the repo-committed transcript is now the fallback).
+6. **test_v1488 un-excluded from the beta68 sweep**: the beta67 sweep
+   excluded its own new files; the beta68 sweep initially inherited
+   that exclusion — but test_v1488 is a PRIOR gate now (the standing
+   law re-points every prior gate to the current version). The sweep's
+   path list gained efficiency_probe_beta67 (the probes ride the
+   sweep's explicit list, not a glob).
+7. **THE .ghtoken HOME**: the release reads `$BASE/.ghtoken` — the
+   recycled sandbox had it only in the repo dir; the first release
+   invocation died at the cat. Copied to BASE (gitignored homes both
+   — the file itself rides the repo's .gitignore from the P0 commit).
+8. **The seg-window class, third round running** (v1394/v1398): the
+   ux reset + the commit stamp rode the two doors' heads — the windows
+   widen (7600->10600, 2600->3600, 2000->4000) with dated notes, the
+   laws unchanged. The standing class; the ladder catches it every
+   time an insertion rides a pinned door's head.
 
 ## (7) THE ROADMAP (queued — DO NOT TAKE in the next round)
 
-- beta68 (the brain's own list): THE ELEMENT PICKER (the manual-dark
-  fixes' UI sibling — the site sheet's Dark fixes editor + a pick
-  element flow).
-- THE E2 DEVICE LEG (the bake-off's honest continuation): a
-  debug-build toggle for the owner's ten-minute device read — images
-  intact, no double-dark, no flash on 2-3 known sites under the verdict
-  gate — BEFORE any swap talk resumes. NOT in beta68 without the
-  brain's own brief.
-- The diagnostics round (the standing queue) + the element picker ride
-  the brain's roadmap; the switch-snap budget + the bar-inset cover
-  law stay deferred (the brain's own note).
-- IF the field log reads a SINGLE-TAB 0/0 tally page: pin the consult
-  path live (the probe's fixture says the rules are there — a live
-  zero names the runtime consult, not the set).
-- IF the first ad page's subresources beat the firstPaint parse (the
-  GUARD's race): the light core's host-root coverage is the named
-  cover; a slow first page + a fast user is the edge — the field log
-  will name it if it ever bites.
+- **beta69 = the fix the ux-nav names** (the brain's own roadmap):
+  the dark tail / the adblock consult / the tap latency — whichever
+  the measurement exposes. THE E2 DEVICE-LEG TOGGLE also waits (the
+  beta67 protocol: a debug-build toggle + a 10-minute owner read —
+  images intact, no double-dark, no flash).
+- **THE CONSULT FIX follows the diagnosis**: if intercepts=0 on the
+  SW-heavy pages (google/youtube/cricinfo), the honest options are
+  named in the CHANGELOG (the SW's own cache answering fetches; the
+  connection-level tunnel refusal as the SW-immune leg; per-site SW
+  denial as its own round). Any consult fix KEEPS the
+  body-carrier/noAds/userscript arms byte-identical (the frozen set).
+- beta70 = the element picker (the standing queue); the diagnostics
+  round (version-stamp + the MAINTAINER compression + the sweep
+  docstring cleanup) unchanged.
+- THE NEXT FIELD READ: the ux-nav phase breakdown per site + the
+  consult line + the summary's uxReadyMed/uxFlashMax/uxBlockedTot +
+  the stopwatch. The measurement IS the round's deliverable — the
+  fix rides the number it names.

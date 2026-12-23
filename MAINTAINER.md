@@ -7154,3 +7154,81 @@ dark, no flash — since the desktop lab cannot prove it). beta70 = the
 element picker. The diagnostics round + switch-snap/bar-inset stay
 deferred. THE NEXT FIELD READ: the ux-nav phase breakdown + the net
 consult intercepts + the stopwatch.
+
+## HANDS beta68 RECORD — 2026-12-23 (THE REAL-IMPACT MEASUREMENT ROUND delivered; v1.4.37-beta68 vc215 LIVE)
+
+**PUBLISHED**: SOURCE 494665044 + RELEASES 494665239 (prerelease=true
+BOTH, verified authenticated post-publish; /latest stays v1.4.36 (150)
+on BOTH — RELEASES 464296257 / SOURCE 464296160; main UNMOVED — the
+owner's 3db4439 at the tip; the tag v1.4.37-beta68 at the wip P2 head
+d23cada pushed BEFORE the release creation; APK 2,673,304 B under the
+3 MB law, +988 B over beta67 — the measurement layer's own weight; md5
+d0d98cf701e197e6b928e24dd1689ec5 matched on the download-backs AND the
+anonymous live downloads on BOTH; cert bcd57eb4...8ae4 keytool-verified
+with the LEGACY password FIRST — the FOURTEENTH straight round; vc215 /
+1.4.37-beta68 read back from inside the APK via aapt2 badging;
+secret_scan CLEAN; the FULL 160-rung ladder ALL GREEN (rung #160 =
+test_v1489, counted from the run_gates extraction — 159 live before;
+one clean transcript: scripts/v1437b27/ladder_160.txt) + Robolectric
+97/0/3 (the android-all i6 jar re-fetched through the aliyun mirror at
+the exact 150,646,262 B after the recycle; the transcript
+scripts/v1437b27/robolectric.txt); release.sh exit 0 — one natural pass
+after the .ghtoken BASE staging). The full round record: HANDBACK.md
+(seven sections). THE CHAIN: f97e191 (CHANGELOG FIRST) + 9a0e4ad (P1,
+the compile leg green before the push, an ADDITIVE-ONLY diff — zero
+removed lines) + d23cada (P2 the infra) + the handback commit.
+
+**THE ROUND** (the owner's 18:43 beta67 field log: "you can only
+detect when I tap for link to open but not how long it took the
+resulting link to open and load up fully including the ads filter,
+dark mode applied-removed-applied flashes etc. Update the log too to be
+able to record these data" — the owner is RIGHT and the round measures
+EXACTLY that; ADDITIVE diag only, zero behavior change, the frozen set
+untouched by construction — the gate pins the additive law itself):
+
+- **T1 (headline) — THE 'ux nav' PER-NAV TIMELINE**: `ux nav host=
+  <base> src=tap|link|typed|restore|none tap=0 start= commit= finish=
+  dark= ready=<ms|timeout> flashes= blocked= allowed=` — every ms a
+  delta from the tap; the attribution ladder (the link/typed/restore
+  funnel stamps + the fresh-DOWN tap leg on the ACTIVE tab's own view +
+  the honest src=none for JS/redirect navs); the phase stamps at
+  start/commit/finish; the FIFTEEN dark-mutation stamps at the
+  state-changing sites (THE REVERSAL LAW: a flash is a FAMILY CHANGE
+  returning to a seen family — the idempotent re-assert is NOT a
+  flash; the confirm touch covers the probe-only tail); the ready poll
+  (max(finish, last-dark) + ~400 ms; the finish+2 s ready=timeout
+  fallback; the supersede force-emit at the next start — the pre-reset
+  snapshot); the summary keys uxReadyMed/uxFlashMax/uxBlockedTot +
+  DiagSummary.median (PURE).
+- **T2 — THE RAW ADBLOCK-CONSULT TRUTH**: `net consult host=
+  intercepts= mainframe= sub= blocked= allowed=` — counted at the
+  MAIN client's shouldInterceptRequest ENTRY (before every early
+  return), reset at the tab's own start, emitted at finish beside the
+  tally. The 3-way discriminator: intercepts=0 on a subresource page
+  = the consult NEVER fires (the SW-bypass class — the honest hooks
+  NAMED in the CHANGELOG: a Service Worker owning the scope answers
+  fetches from its own Cache Storage; the SW-immune fix family is the
+  connection-level tunnel refusal; per-site SW denial is its own
+  round); intercepts>0 blocked=0 = the verdict path; intercepts>0
+  blocked>0 = all three work. The colossusssp SSL-fail witness is the
+  named evidence — the next field log decides the class.
+
+**THE LOOP'S CATCHES** (the paper trail, HANDBACK §6): the
+darkInvertNow/darkSheetWalkReassert identical-anchor DOUBLE-STAMP; the
+missing uxSrc field (the compile leg); the Tab dedup (the edit
+script's first-run partial); the flash counter's FALSE POSITIVE on the
+idempotent re-assert (the reversal law); the confirm-only tail's
+touch; the DiagSummary dangling-comment fragment; the seg-window
+class at v1394/v1398 (the third round running — windows widened with
+dated notes, laws unchanged); the efficiency_probe_beta67
+version-literal pin retired into the feature marker (a version-literal
+probe breaks on every later tree — the recovery_probe_beta66
+precedent); test_v1488 un-excluded from the sweep (a prior gate now);
+the /tmp lab-verdict recycle fallback; the .ghtoken BASE staging.
+
+**NEXT FIELD READ**: the ux-nav phase breakdown per site (where the
+25 s lives — tap->start vs commit->finish vs finish->ready), the
+consult line (the SW-bypass verdict on google/youtube/cricinfo), the
+summary's uxReadyMed/uxFlashMax/uxBlockedTot, the stopwatch. **ROADMAP
+(the brain's)**: beta69 = the fix the ux-nav names + the E2 device-leg
+toggle; beta70 = the element picker; the diagnostics round unchanged.
