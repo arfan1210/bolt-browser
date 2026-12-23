@@ -102,6 +102,21 @@ public final class WebPool {
      *  the reader on the main looper too, but the flag is written from
      *  any dispatch path, so plain visibility is all that is asked. */
     private static volatile boolean touchLive = false;
+    /** v1.4.37-beta67 (T2) — THE LAST-TOUCH INSTANT (the real-idle window's
+     *  own clock): stamped on DOWN and UP/CANCEL alike — the lift moment
+     *  counts, a tap's end is the next tap's beginning. The refill reads
+     *  it: a ~300 ms construction never STARTS within ~1200 ms of the last
+     *  touch, so a rapid-switch burst (tap-tap-tap) never gets a refill
+     *  landing inside its interactive gaps — the beta66 gate deferred only
+     *  WHILE a finger was down (touchLive), and the field log's `take=hit`
+     *  then `webview= door=spare` pairs with no `deferred=touch` lines
+     *  named the gap: the 1.5 s arm landed inside the burst, between
+     *  taps. */
+    private static volatile long lastTouchAtMs = 0L;
+    /** the real-idle window's width (no construction within this of a
+     *  touch — the brief's ~1200 ms; the take's own construction is the
+     *  honest navigation cost and is never deferred). */
+    private static final long IDLE_WINDOW_MS = 1200L;
     /** the deferral line's once-per-burst latch (reset when a pass runs). */
     private static boolean refillDeferredLogged = false;
 
@@ -109,7 +124,12 @@ public final class WebPool {
      *  starved pool is harmless — the take's plain construction is the
      *  honest fallback — a dropped touch is not). */
     public static void noteTouchActive(boolean active) {
-        try { touchLive = active; } catch (Throwable ignored) {}
+        try {
+            touchLive = active;
+            // v1.4.37-beta67 (T2) — the last-touch stamp rides both edges
+            // (DOWN arms it, UP/CANCEL re-arms it at the lift instant).
+            lastTouchAtMs = android.os.SystemClock.uptimeMillis();
+        } catch (Throwable ignored) {}
     }
 
     /** the latch's read (the restore's posted merge gates on the same
@@ -299,6 +319,12 @@ public final class WebPool {
         // (the take's plain construction is the honest fallback); the
         // deferral is logged once per burst so the next field log reads
         // the gate working (or names its absence).
+        // v1.4.37-beta67 (T2) — THE REAL-IDLE WINDOW: touchLive=false at
+        // the instant is NOT idle — a tap that ended 300 ms ago is still
+        // an interactive gap (the next tap is coming). The construction
+        // additionally requires ~1200 ms since the LAST touch; the gate
+        // re-arms at EXACTLY the remaining window so the damper fills the
+        // instant true idle arrives (never inside a burst, never late).
         if (touchLive) {
             try {
                 refillH.removeCallbacks(refillRun);
@@ -307,6 +333,21 @@ public final class WebPool {
                     refillDeferredLogged = true;
                     com.bolt.browser.util.Diag.log(appCtx,
                             "web pool refill deferred=touch rearm=500ms");
+                }
+            } catch (Throwable ignored) {}
+            return;
+        }
+        long sinceTouch = android.os.SystemClock.uptimeMillis() - lastTouchAtMs;
+        if (lastTouchAtMs > 0L && sinceTouch < IDLE_WINDOW_MS) {
+            try {
+                long rearm = IDLE_WINDOW_MS - sinceTouch + 50L;   // the boundary + a beat
+                refillH.removeCallbacks(refillRun);
+                refillH.postDelayed(refillRun, rearm);
+                if (!refillDeferredLogged) {
+                    refillDeferredLogged = true;
+                    com.bolt.browser.util.Diag.log(appCtx,
+                            "web pool refill deferred=idle window="
+                            + (IDLE_WINDOW_MS - sinceTouch) + "ms");
                 }
             } catch (Throwable ignored) {}
             return;

@@ -34,6 +34,24 @@ public class Tab {
     public boolean isHome = true;
     public boolean loading;
     public boolean boostable;  // media chain routable
+    /** v1.4.37-beta67 (T3) — THE PER-TAB NET TALLY (the 0/0 corpse's fix):
+     *  the beta66 counters were ACTIVITY-GLOBAL — any concurrent tab's
+     *  onPageStarted reset them, so a rapid-switch session (the owner's own
+     *  test pattern) read blocked=0 allowed=0 on every page: each page's
+     *  finish was preceded by the NEXT page's start, zeroing the shared
+     *  counters between the subresource counts and the read. THE FIX: the
+     *  counters live HERE, on the tab the requests belong to (keyed by the
+     *  view's own tab, reset at the tab's own onPageStarted, counted at
+     *  the tab's own verdict sites, read at the tab's own finish) —
+     *  concurrent tabs can never stomp each other, by construction
+     *  rather than by locking. IO thread mutates under the monitor, UI
+     *  thread reads at finish — the dedicated final Object is the one
+     *  lock (never the Tab itself: the activity's tabs list monitor owns
+     *  that). The counters die WITH the tab (no leak — the per-tab tally
+     *  no-leak guard rides the probe). */
+    public int netBlocked = 0;
+    public int netAllowed = 0;
+    public final Object netTallyMon = new Object();
     /** runtime-only: this tab's page last reported media PLAYING. Per-tab truth —
      *  the activity aggregates across tabs; the old single global flag took the
      *  LAST report from ANY tab, so with 2+ tabs it flickered false every second

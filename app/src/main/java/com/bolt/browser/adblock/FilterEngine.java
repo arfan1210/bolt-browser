@@ -546,19 +546,50 @@ public class FilterEngine {
     // touches a tab, a WebView, or the sleep decision table (TabManager's
     // recent-4/idle-10m/level-15 laws are byte-untouched; the waive belt
     // is a renderer PRIORITY policy, this is a parse-thread alarm clock).
-    // Wave 2 fires when the user has been idle WAVE2_IDLE_MS (no touch —
-    // BrowserActivity.dispatchTouchEvent stamps noteUserActivity) OR the
-    // WAVE2_CAP_MS hard cap lands (full protection ALWAYS arrives, even
-    // for a user who browses non-stop); the parse thread runs at
-    // THREAD_PRIORITY_BACKGROUND so the renderer keeps the CPU.
+    // v1.4.37-beta67 (T4) — THE FIRST-PAINT TRIGGER: wave 2 fires when the
+    // first real navigation's content COMMITS (onFirstPaint, called from
+    // BrowserActivity.onPageCommitVisible — the first moment a page is on
+    // the screen) OR at the 45 s hard cap (the no-page backstop: a session
+    // that never paints still completes the full build; the cap NEVER
+    // delays a browsing session — firstPaint always beats it). The beta62
+    // 10 s idle leg is RETIRED (dated: the brief killed it — the heavy
+    // parse now rides the first navigation's read time, not a 10 s idle
+    // timer, so the first ad-heavy page is blocked by the FULL set as it
+    // loads its subresources, and the light core covers the gap meanwhile).
+    // The parse thread runs at THREAD_PRIORITY_BACKGROUND so the renderer
+    // keeps the CPU through the first paint's settle.
     private static final android.os.Handler heavyH = new android.os.Handler(
             android.os.Looper.getMainLooper());
     private static volatile boolean heavyWarmPending = false;
     private static volatile Context heavyWarmCtx = null;
     private static volatile long lastUserActivityMs = 0L;
     private static volatile long heavyWarmScheduledAt = 0L;
+    /** v1.4.37-beta67 (T4) — the first-paint latch (set once per process
+     *  at the first document commit's fire; the fire condition reads it). */
+    private static volatile boolean firstPaintSeen = false;
     private static final long WAVE2_IDLE_MS = 10_000L;
     private static final long WAVE2_CAP_MS = 45_000L;
+
+    /** v1.4.37-beta67 (T4) — THE FIRST-PAINT FIRE (the heavy wave's own
+     *  door): BrowserActivity.onPageCommitVisible calls this at EVERY
+     *  document commit; the CAS inside heavyWarmTick makes it a no-op
+     *  unless wave 2 is pending (and exactly-once when it is). The parse
+     *  itself starts on its own background-priority thread — the UI
+     *  thread only flips the latch and starts the thread. */
+    public static void onFirstPaint(Context c) {
+        try {
+            // the latch ALWAYS sets (the per-process truth — the first real
+            // paint happened, whatever the wave-2 schedule state): a paint
+            // that lands BEFORE the light load's tail schedules wave 2
+            // would otherwise never fire it (onFirstPaint no-ops, the
+            // schedule arms at the 45 s cap alone — THE RACE the loop's
+            // second review caught); scheduleHeavyWarm reads the latch at
+            // its own arm and fires immediately when the paint already came.
+            firstPaintSeen = true;
+            if (!heavyWarmPending) return;
+            heavyWarmTick.run();   // the same fire body the cap tick runs
+        } catch (Throwable ignored) {}
+    }
 
     /** the user-activity stamp (one volatile write per touch; Browser-
      *  Activity.dispatchTouchEvent) — the idle gate reads it. */
@@ -572,10 +603,15 @@ public class FilterEngine {
         @Override public void run() {
             try {
                 if (!heavyWarmPending) return;
-                long now = android.os.SystemClock.uptimeMillis();
-                boolean idle = now - lastUserActivityMs >= WAVE2_IDLE_MS;
-                boolean capped = now - heavyWarmScheduledAt >= WAVE2_CAP_MS;
-                if (!idle && !capped) {
+                // v1.4.37-beta67 (T4) — the fire condition: FIRST-PAINT (the
+                // primary trigger — onFirstPaint latched it) or the hard CAP
+                // (the no-page backstop; a browsing session always paints
+                // first, so the cap only serves sessions that never
+                // navigate — the engine is complete before the user needs
+                // it). The 10 s idle leg is retired with the beta62 gate.
+                boolean capped = android.os.SystemClock.uptimeMillis()
+                        - heavyWarmScheduledAt >= WAVE2_CAP_MS;
+                if (!firstPaintSeen && !capped) {
                     heavyH.postDelayed(heavyWarmTick, 5_000L);
                     return;
                 }
@@ -587,8 +623,8 @@ public class FilterEngine {
                 heavyWarmCtx = null;
                 if (c == null) return;
                 try {
-                    Diag.log(c, "filters heavy warm fire idle=" + (idle ? 1 : 0)
-                            + " cap=" + (capped ? 1 : 0));
+                    Diag.log(c, "filters heavy warm fire trigger="
+                            + (firstPaintSeen ? "firstPaint" : "cap"));
                 } catch (Throwable ignored) {}
                 final Runnable fullWarm = () -> {
                     try {
@@ -602,8 +638,8 @@ public class FilterEngine {
         }
     };
 
-    /** schedule wave 2 (the idle-gated full parse) — called at the tail
-     *  of every LIGHT load; idempotent (a pending schedule is never
+    /** schedule wave 2 (the firstPaint-gated full parse) — called at the
+     *  tail of every LIGHT load; idempotent (a pending schedule is never
      *  doubled, a full load clears the pending bit). */
     private static void scheduleHeavyWarm(Context c) {
         try {
@@ -615,11 +651,24 @@ public class FilterEngine {
                 heavyWarmScheduledAt = android.os.SystemClock.uptimeMillis();
                 lastUserActivityMs = heavyWarmScheduledAt;   // idle counts FROM the schedule
             }
+            // v1.4.37-beta67 (T4) — the arm rides at the CAP (the no-page
+            // backstop); the FIRST-PAINT door (onFirstPaint) fires the wave
+            // the moment the first real document commits — whichever comes
+            // first, and a browsing session always paints first.
             heavyH.removeCallbacks(heavyWarmTick);
-            heavyH.postDelayed(heavyWarmTick, WAVE2_IDLE_MS);
+            heavyH.postDelayed(heavyWarmTick, WAVE2_CAP_MS);
+            // v1.4.37-beta67 (T4) — the paint-before-schedule race's second
+            // half: if the first paint ALREADY came (the latch set while the
+            // light parse was still running), the wave fires NOW — the
+            // trigger is satisfied; the cap arm above stays the no-page
+            // backstop either way.
+            if (firstPaintSeen) {
+                heavyWarmTick.run();
+                return;
+            }
             try {
-                Diag.log(app, "filters heavy warm scheduled idle=" + WAVE2_IDLE_MS
-                        + "ms cap=" + WAVE2_CAP_MS + "ms");
+                Diag.log(app, "filters heavy warm scheduled trigger=firstPaint"
+                        + " cap=" + WAVE2_CAP_MS + "ms");
             } catch (Throwable ignored) {}
         } catch (Throwable ignored) {}
     }
@@ -808,22 +857,29 @@ public class FilterEngine {
      *  heavy warm is already coming — the old second-warm full parse on
      *  the critical path was exactly the contention this round kills);
      *  after any full load completes they take the old fp-guarded path
-     *  (unchanged-skip dedupes the no-op parse). */
+     *  (unchanged-skip dedupes the no-op parse).
+     *  v1.4.37-beta67 (T4) — THE FAST LIGHT CORE + FIRST-PAINT WAVE: the
+     *  beta63 "fast runs no light stage" law is REPLACED (dated): fast
+     *  now runs the LIGHT stage too — the four light legs (agmobile
+     *  included, the named ~480 ms / 12,003-rule core) publish at LAUNCH
+     *  and ONLY EasyList defers, riding the heavy wave that fires on
+     *  FIRST-PAINT (the first real navigation's commit — see
+     *  onFirstPaint + heavyWarmTick: the 10 s idle trigger the beta67
+     *  brief killed is gone for EVERY tier; the 45 s cap survives as the
+     *  no-page backstop only). The launch critical path returns to the
+     *  light core's ~480 ms; the ad-blocking is full before the first
+     *  ad-heavy page's subresources land, and the light core's host-root
+     *  blocks (peterlowe's doubleclick class) cover the first page's gap
+     *  meanwhile — the brief's own GUARD, asserted on the fixtures by
+     *  efficiency_probe_beta67. The full Fast parse set is UNCHANGED
+     *  (the fast-truth + EasyList-in-Fast laws: only the TIMING moved). */
     public static void warmAsync(Context c) {
         final Context app = c.getApplicationContext();
         try { fetchMissingAsync(app); } catch (Throwable ignored) {}
-        // v1.4.37-beta63 — THE FAST LAW: fast runs NO light stage (its
-        // lists all ride the single full load — the 572 KB agmobile leg
-        // and, since beta66's rebalance, the ~2.2 MB EasyList text
-        // included, since there is no wave 2 to defer it to; the load IS
-        // complete the moment it finishes, ~3 MB parsed, and
-        // scheduleHeavyWarm is never reached — the preset's "no heavy
-        // wave" is structural, not a tuned timer).
-        boolean fast = "fast".equals(preset(app));
         boolean stage = false;
         synchronized (FilterEngine.class) {
             FilterEngine eng = get();   // the singleton + its fingerprint (reentrant lock)
-            if (!fast && !lightWarmStarted && !heavyWarmPending
+            if (!lightWarmStarted && !heavyWarmPending
                     && eng.lastParsedFp.isEmpty()) {
                 lightWarmStarted = true;
                 stage = true;
@@ -1398,13 +1454,21 @@ public class FilterEngine {
      *  jobs (every built-in whose list text is <= LIGHT_WAVE_MAX — the
      *  small hosts blocks parse + publish in ~1-2 s, the engine goes
      *  ready, the tunnel blocks the classic hosts seconds into the
-     *  process) and defers the giants to WAVE 2 (the idle-gated full
-     *  load — see warmAsync + scheduleHeavyWarm). The customRules +
-     *  site-fix parses ride BOTH waves (tiny, always wanted). WAVE 2's
-     *  own full parse re-walks the light lists too — the final merged
-     *  containers are byte-identical to the old monolithic parse's (the
-     *  parse-order law + the merge order survive; the light re-parse at
-     *  idle is the price, paid off the critical path). */
+     *  process) and defers the giants to WAVE 2 (the full load — see
+     *  warmAsync + scheduleHeavyWarm). The customRules + site-fix parses
+     *  ride BOTH waves (tiny, always wanted). WAVE 2's own full parse
+     *  re-walks the light lists too — the final merged containers are
+     *  byte-identical to the old monolithic parse's (the parse-order law
+     *  + the merge order survive; the light re-parse at firstPaint is the
+     *  price, paid off the critical path).
+     *  v1.4.37-beta67 (T4) — THE FAST LIGHT CORE: under the fast preset the
+     *  light stage's job set is the FOUR LIGHT LEGS (antiafk + peterlowe +
+     *  agurltrack + agmobile — agmobile is OVER LIGHT_WAVE_MAX by the
+     *  generic split but it is the named ~480 ms core's own leg; the
+     *  beta64-era Fast truth measured the four at 8,178 live rules /
+     *  ~482 ms) and ONLY easylist defers (the firstPaint wave carries it).
+     *  Every other tier keeps the beta62 LIGHT_WAVE_MAX split
+     *  byte-identical (frozen). */
     private void loadInner(Context c, boolean lightStage) {
         // v1.4.37-beta28 (P1) — THE SIDE BUILD: fresh containers for this
         // load; the live fields keep serving the previous build until
@@ -1466,23 +1530,23 @@ public class FilterEngine {
             // !sPerfProfile hzpro term is retired — balanced excludes
             // hzpro by derivation, never by a silent side gate).
             if (p.filterListOn("antiafk"))
-                addBuiltinJob(jobs, lightStage, builtinList(c, p, "antiafk"), "Anti-adblock killer");
+                addBuiltinJob(jobs, lightStage, "antiafk", builtinList(c, p, "antiafk"), "Anti-adblock killer");
             if (p.filterListOn("easylist"))
-                addBuiltinJob(jobs, lightStage, builtinList(c, p, "easylist"), "EasyList");
+                addBuiltinJob(jobs, lightStage, "easylist", builtinList(c, p, "easylist"), "EasyList");
             if (p.filterListOn("easyprivacy"))
-                addBuiltinJob(jobs, lightStage, builtinList(c, p, "easyprivacy"), "EasyPrivacy");
+                addBuiltinJob(jobs, lightStage, "easyprivacy", builtinList(c, p, "easyprivacy"), "EasyPrivacy");
             // (the DNS-GRADE BUNDLE + catalog + custom-list notes stay —
             // the ladder carries the same lists the sequential walk did)
             if (p.filterListOn("peterlowe"))
-                addBuiltinJob(jobs, lightStage, builtinList(c, p, "peterlowe"), "Peter Lowe");
+                addBuiltinJob(jobs, lightStage, "peterlowe", builtinList(c, p, "peterlowe"), "Peter Lowe");
             if (p.filterListOn("agmobile"))
-                addBuiltinJob(jobs, lightStage, builtinList(c, p, "agmobile"), "AdGuard Mobile ads");
+                addBuiltinJob(jobs, lightStage, "agmobile", builtinList(c, p, "agmobile"), "AdGuard Mobile ads");
             if (p.filterListOn("agurltrack"))
-                addBuiltinJob(jobs, lightStage, builtinList(c, p, "agurltrack"), "AdGuard URL tracking");
+                addBuiltinJob(jobs, lightStage, "agurltrack", builtinList(c, p, "agurltrack"), "AdGuard URL tracking");
             if (p.filterListOn("hzpro"))   // strong/ultra only — the derivation owns the cut
-                addBuiltinJob(jobs, lightStage, builtinList(c, p, "hzpro"), "HaGeZi Multi PRO");
+                addBuiltinJob(jobs, lightStage, "hzpro", builtinList(c, p, "hzpro"), "HaGeZi Multi PRO");
             if (p.filterListOn("agcookie"))
-                addBuiltinJob(jobs, lightStage, builtinList(c, p, "agcookie"), "AdGuard Cookie notices");
+                addBuiltinJob(jobs, lightStage, "agcookie", builtinList(c, p, "agcookie"), "AdGuard Cookie notices");
             // v1.4.37-beta64 — THE FAST-TRUTH GATE (the 305K-rule catalog
             // leak, measured): the owner's Fast log read rules=313047
             // ms=4229 pss=333.4MB while the weight table said 8178/0.8MB —
@@ -1599,9 +1663,21 @@ public class FilterEngine {
      *  outer if (the pinned per-key builtinList(...) shapes ride the
      *  caller verbatim). */
     private static void addBuiltinJob(java.util.List<Object[]> jobs,
-            boolean lightStage, String text, String source) {
+            boolean lightStage, String key, String text, String source) {
         try {
-            if (lightStage && (text == null || text.length() > LIGHT_WAVE_MAX)) return;
+            if (lightStage) {
+                if (text == null) return;
+                // v1.4.37-beta67 (T4) — THE FAST LIGHT CORE: under the fast
+                // preset the light stage carries the FOUR light legs (agmobile
+                // included — the named ~480 ms core) and defers ONLY easylist
+                // (the firstPaint wave); every other tier keeps the beta62
+                // LIGHT_WAVE_MAX split byte-identical (frozen).
+                if ("fast".equals(sPreset)) {
+                    if ("easylist".equals(key)) return;
+                } else if (text.length() > LIGHT_WAVE_MAX) {
+                    return;
+                }
+            }
             jobs.add(new Object[]{text, source});
         } catch (Throwable ignored) {}
     }

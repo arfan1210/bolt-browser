@@ -1,5 +1,169 @@
 # Changelog
 
+## [1.4.37-beta67] — 2026-12-23 (THE EFFICIENCY ROUND — hunt the
+inefficiencies + the repetitions: the per-page dark cascade dedup, the
+real-idle refill, the per-tab net tally, the heavy parse off launch)
+
+versionCode 214 / "1.4.37-beta67". ONE owner-bundled beta (the brain's
+brief, MAINTAINER c45588c — the owner's 16:35 beta66 field log: **Via
+32 s, Bolt 51 s** — better than beta65's 71 s but still ~19 s behind;
+taps sometimes drop; "sometimes sites take unnaturally longer to load").
+beta66's revert + EasyList-Fast landed (`startup webview api=removed`,
+`filters ready rules=64331 ... el=56153 preset=fast`) but the stopwatch
+barely moved — the PER-PAGE OVERHEAD stacked across the day's sites, not
+the filter weight, is now the gap. The owner: find the inefficiencies +
+the repetitions. THE LOOP LAW (MAINTAINER 9b5b3a4) governed every step.
+FOUR targets, the lab-first E2 bake-off the headline.
+
+### TARGET 1 (HEADLINE) — THE DARK-ENGINE OVERHEAD: the E2 gated-
+native-darkening bake-off went to the LAB FIRST and the lab said NO
+WITH EVIDENCE. Chromium's algorithmic darkening (the
+`setAlgorithmicDarkeningAllowed` engine family, a.k.a.
+WebContentsForceDark) is the mechanism that would remove the whole
+settle/watch/late-flip/walk/TC cascade with zero JS — but the swap law
+is "lab+device prove clean or it does not ship". THE LAB
+(scripts/efficiency_lab_beta67.py, playwright chromium-1200 = Chromium
+143.0.7499.4): the E2 engine family could NOT be engaged AT ALL —
+`--enable-features=WebContentsForceDark` (with and without
+`--force-dark-mode`), `WebContentsForceDark:simple`, over real http and
+data origins, headless AND headed under a real X display: every shape
+read `rgb(255,255,255)` — the web-contents force-dark path is an
+ANDROID-WEBVIEW-ONLY code path in the modern tree (the strings
+`WebContentsForceDark` / `webkit.webprefs.force_dark_mode_enabled` ride
+the desktop binary, the wiring does not). The desktop lab cannot prove
+image-intactness or no-double-dark for the WebView-159 engine — and the
+v1.3.90/91 field corpses (image inversion, double-dark on
+native-dark sites) stand unrebutted on the device. Per the brief's own
+law the swap does NOT ship; the E1 filter engine stays THE engine
+(frozen fallback, untouched); the bake-off stays OPEN with the recorded
+protocol (the decision record rides MAINTAINER + HANDBACK — the E2 lab
+needs the owner's device leg or an Android-WebView-class lab).
+WHAT SHIPS INSTEAD (the brief's named fallback): THE SPA REPETITION-
+DEDUP — on a repeat visit (a STABLE cached verdict, session or disk)
+the verdict is APPLIED DIRECTLY and ONE confirm probe (~500 ms) reads
+it back: native-dark -> the strip applies instantly (idempotent); light
+-> the doc-start sheet already carries the dark (the instant-seed law,
+unchanged) and the confirm re-asserts the smart walk only. THE SKIP
+LIST (the google-class repetition, dead): the 300/800/1500 ms watch
+probes, the 500 ms settle re-arm, the 2.5 s late-flip/heal re-arms —
+all retired for STABLE-cached hosts. THE KEPT LEGS: the theme-watch JS
+observer (the instant strip when a site's own theme lands — the
+chess.com corpse's killer, not on the skip list), the pin's settle
+re-assert (rare hosts, byte-identical), the first-visit probe chain +
+settle + heal (the verdict is born under the full frozen machinery —
+beta56/beta59/beta65 laws untouched), the SPA re-decide (the same-doc
+route change — the beta26 zai law, already a one-probe mechanism).
+PER STABLE-CACHED DOC: the seed (doc-start) + the observer + ONE
+confirm eval — down from the seed + observer + 3 probes + settle +
+force + a 2.5 s re-probe (the ~5-7 evals + the timers that re-armed on
+EVERY google SPA nav). The flip guards keep their hysteresis: a
+confirm that disagrees with the stored verdict is a LONE read (the
+ledger holds; the NEXT document's confirm decides the flip) — the
+google juggle's own medicine, at document rate. The named trade: a
+genuinely-wrong verdict heals one document later than the cascade's
+sub-second probes did — the repetition-kill buys the per-page overhead
+back. `dark dedup host=<h> verdict=light|native-dark engine=filter`
+once per host per session is the path's own evidence line (the engine=
+leg names the bake-off's decision — E1 filter is carrying).
+
+### TARGET 2 — THE WEBVIEW-CONSTRUCTION JANK (the dropped taps): the
+beta66 touch gate deferred the ~300 ms spare construction only while a
+finger was DOWN (touchLive) — a tap landing inside a refill that
+started in an interactive GAP still ate it (the field: `web pool
+take=hit` then `webview= door=spare/spare2` after nearly every take —
+the refill's 1.5 s arm lands right inside a rapid-switch burst; no
+`refill deferred=touch` lines = the gate rarely engages mid-burst).
+THE FIX: the refill now requires a REAL idle window — no WebView
+construction within ~1200 ms of the last touch (the latch now stamps
+the LAST-touch instant on DOWN and UP/CANCEL alike — the lift moment
+counts, a tap's end is the next tap's beginning). The gate re-arms to
+exactly the remaining window (the burst never constructs; the moment
+true idle arrives the damper fills). A starved refill stays harmless —
+the take's plain construction is the honest navigation cost (the take
+never waits, unchanged). DIAG: `web pool refill deferred=idle
+window=<ms>` once per burst (the new leg; `deferred=touch` keeps its
+shape) + `main spike=<ms> src=pool` (>32 ms only — its absence is the
+fix's own proof).
+
+### TARGET 3 — THE PER-TAB NET TALLY + THE ADBLOCK VERIFICATION (the
+0/0 corpse): the beta66 tally counters were ACTIVITY-GLOBAL — any
+concurrent tab's onPageStarted reset them, so the rapid-switch pattern
+(the owner's own test) read `blocked=0 allowed=0` on every page: each
+page's finish was preceded by the NEXT page's start, zeroing the shared
+counters between the subresource counts and the read. THE FIX: the
+counters are PER-TAB (fields on Tab, keyed by the view's own tab, IO-
+thread-safe under the tab's own monitor): reset at THE TAB's
+onPageStarted, counted at the tab's own verdict sites, read at the
+tab's own finish — concurrent tabs can never stomp each other (the
+race dies by construction, not by locking). The adult-host block leg
+(now counted too — it returned a block the tally never saw), the
+early-exit allows, the verdict passes, the tunnel-defers and the
+blocked answers all count per tab now. THE PROBE
+(efficiency_probe_beta67.py): the ad-probe proves the consult path +
+the Fast coverage with the frozen fixtures — doubleclick.net and
+googlesyndication.com READ BLOCKED under the Fast rule set (EasyList
+in) and the light core alone (peterlowe carries the doubleclick class)
+— and the two-tab sim proves the old global shape read 0/0 under the
+owner's rapid-switch pattern while the per-tab shape reads each tab's
+own true counts.
+
+### TARGET 4 — THE HEAVY PARSE OFF THE LAUNCH CRITICAL PATH (the 1.2 s
+EasyList ride): beta66's Fast put the whole ~3 MB set (the Fast-4 +
+EasyList) into the SINGLE launch parse — `filters ready rules=64331
+ms=1179` rode the launch (up from the beta64-era ~483 ms). THE FIX (the
+two-wave law, now for Fast too): the launch runs the LIGHT core (the
+four light legs INCLUDING agmobile — the named ~480 ms core, 12,003
+fixture rules) and EasyList parses on FIRST-PAINT — the first real
+navigation's commit fires the heavy wave (background-priority thread,
+the parse overlaps the user's reading, NOT the launch's critical path).
+The 45 s hard cap stays as the no-page backstop (a session that never
+paints still completes the full build; the 10 s idle gate — the delay
+the brief killed — is GONE for every tier: the firstPaint trigger owns
+wave 2). THE GUARD: the first ad-heavy page rides the light core's
+host-root blocks meanwhile (peterlowe's doubleclick class — the probe
+asserts it on the fixtures); the full Fast set (70,737 fixture rules)
+lands while that first page is still loading its subresources. DIAG:
+`filters ready rules=12003 ms=~480 stage=light preset=fast` at launch +
+`filters heavy warm fire trigger=firstPaint` + the full ready line at
+the parse's end (the beta66 shape, now off the launch path). The
+non-Fast tiers keep the beta62 two-wave warm's light-wave split
+byte-identical (LIGHT_WAVE_MAX untouched); only the trigger moved
+(idle-10s -> firstPaint) and Fast gained its own light core.
+
+### FROZEN (the round's own list, verified untouched): Fast-truth +
+EasyList-in-Fast (the parse SET is unchanged — only its TIMING moved);
+the preset picker surface; the waive belt + crash-guard; the beta37
+coalesce + preset fingerprint; the tunnel fast-path/non-Fast law; the
+beta41 scheme-leak + beta35/40 scheme-truth; the beta56 verdict + beta65
+hysteresis + the verdict heal (first-visit paths byte-identical); the
+beta61 scroll envelope (fps>=55); the 3,000,000 B APK law; the LEGACY-
+password/cert pin. E2's no-double-dark/no-image-invert guard is OBE
+(the swap did not ship — the E1 engine owns the pages); the per-tab
+tally leaks nowhere (the counters die with the tab); the heavy-parse
+deferral leaves the first ad page covered by the light core's host
+blocks (the probe's own assertion).
+
+### THE ROUND'S EVIDENCE CHAIN (the loop law's paper trail)
+
+CHANGELOG FIRST (this entry); P1 = the compile leg (the APK, the
+version pins read from inside the APK, the cert); P2 = test_v1488 rung
+#159 (the four targets' pins + the frozen set) + efficiency_probe_
+beta67 (the lab's E2 record + the dedup + the per-tab tally race + the
+idle window + the parse timing + the ad-probe) + the 213->214 sweep +
+the DATED RE-POINTS (test_v1487's wave-law + tally pins re-pointed at
+the beta67 laws, pair-reviewed before pass 2); the full ladder (159
+expected) + the Robolectric suite 97/0/3; release.sh exit 0 (the
+256-char name, the tag at the wip P2 head BEFORE release creation, the
+dual-publish SOURCE then RELEASES prerelease=true BOTH, /latest stays
+v1.4.36 (150), main unmoved, the anonymous md5 download-backs, vc214
+read from inside the APK, the secret gate HARD); ONE HANDBACK (seven
+sections, the loop's catches named, the disagreements with evidence:
+the E2 lab's structural negative — the engine family unreachable on
+the desktop chromium, the swap law honored, the bake-off's protocol
+recorded for the device leg).
+
+# Changelog
+
 ## [1.4.37-beta66] — 2026-12-23 (THE REGRESSION-RECOVERY ROUND — the
 beta65 backstep dies: the provider race reverts, Fast blocks the display
 ads, the touches stop dropping)
