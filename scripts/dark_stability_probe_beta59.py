@@ -549,8 +549,10 @@ need(abs(0.8 * 1.25 - 1.0) < 1e-12,
 
 # ---- F. THE DOOR STATIC PINS (the light branch + the frozen guards) ----
 print('F. THE COMMIT-DOOR PINS (the light branch + the frozen guards)')
-light_i = BA_TEXT.find('THE LIGHT-SETTLE + THE THEME-WATCH')
-need(light_i > 0, 'the light branch documents the beta59 law')
+# v1.4.37-beta67 re-point (2026-12-23): the stable-host light arm rides
+# the DEDUP (the observer kept; the settle survives in the capability arm)
+light_i = BA_TEXT.find('THE LIGHT DEDUP')
+need(light_i > 0, 'the light branch documents the beta67 dedup law')
 lseg = BA_TEXT[light_i - 200:light_i + 12000] if light_i > 0 else ''
 need('"dark watch-arm "' in BA_TEXT
      and 'darkThemeWatchProbe(lw, lhost, lck, 300);' in BA_TEXT
@@ -566,8 +568,8 @@ need('darkReadHyst(hck, false)' in BA_TEXT and 'dark flip-hold "' in BA_TEXT,
      'the light branch heal rides the HYSTERESIS gate (the flip-hold line)')
 need('darkInvertNow(lw, lhost);' in BA_TEXT,
      'the settle-force leg carries the sheet+walk+2.5s backstop (darkInvertNow)')
-need('THE SETTLE RE-PROBE' in BA_TEXT and '"dark settle-armed "' in BA_TEXT,
-     'the native-dark settle rides unchanged (the beta57 door intact)')
+need('THE NATIVE-DARK DEDUP' in BA_TEXT and '"dark dedup "' in BA_TEXT,
+     'the native-dark door documents the dedup (the beta67 law; the settle arm survives for the first-visit/capability legs)')
 di_i = BA_TEXT.find('protected void darkInvertNow')
 diseg = BA_TEXT[di_i:di_i + 16000] if di_i > 0 else ''
 need('dark flip-hold ' not in diseg and 'darkReadHyst' not in diseg.replace('if (cachedForce && !darkReadHyst(', '').replace('if (stillDark && darkReadHyst(', ''),

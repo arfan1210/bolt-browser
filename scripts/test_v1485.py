@@ -62,8 +62,10 @@ need('p.filterListOn("antiafk")' in FE and 'p.filterListOn("hzpro")' in FE,
      "the built-in jobs keep reading the EFFECTIVE set (the beta63 derivation — untouched)")
 need('if (p.filterListOn("hzpro"))' in FE,
      "the hzpro job keys to the derivation alone (no side gate — untouched)")
-need('"fast".equals(preset(app))' in FE and '!fast && !lightWarmStarted' in FE,
-     "fast runs NO light stage and NO heavy wave (the beta63 law — untouched)")
+need('!lightWarmStarted && !heavyWarmPending' in FE
+     and '"easylist".equals(key)) return;' in FE,
+     "the beta67 fast light core (dated re-point): the light stage "
+     "runs under fast too, ONLY easylist defers to firstPaint")
 
 print("B. THE HONEST WEIGHT LINE (the contradiction class dies)")
 need('w.append(" cat=")' in FE and 'w.append(" cd=")' in FE,
@@ -140,8 +142,8 @@ need("fpsFromSamples" in rd("app/src/main/java/com/bolt/browser/util/DiagSummary
      "the beta61 speed envelope (the fps derive) untouched")
 
 print("F. THE VERSION PINS + THE PROBE")
-need("versionCode 213" in GRADLE and 'versionName "1.4.37-beta66"' in GRADLE,
-     "the version pins (213 / 1.4.37-beta66-beta65)")
+need("versionCode 214" in GRADLE and 'versionName "1.4.37-beta67"' in GRADLE,
+     "the version pins (214 / 1.4.37-beta67-beta65)")
 need('python3 scripts/test_v1485.py || { echo "ERROR: beta64 gate failed"; exit 1; }' in REL
      and REL.find("python3 scripts/test_v1485.py") > REL.find("python3 scripts/test_v1484.py"),
      "release.sh runs this gate AFTER the beta63 gate (rung #156 — "

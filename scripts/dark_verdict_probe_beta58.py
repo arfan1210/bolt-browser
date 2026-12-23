@@ -254,14 +254,18 @@ need('t>=0.55&&(bodyBg!==null&&bodyBg<=0.35)' in probe,
 # the door stays the settle shape, byte-untouched this round
 cached_i = BA_TEXT.find('if (cached != null) {')
 door_seg = BA_TEXT[cached_i:cached_i + 16000] if cached_i > 0 else ''
-need('dark settle-armed "' in door_seg and '}, 500);' in door_seg,
-     'the commit door keeps the beta57 settle shape (armed + ~500 ms — the door is untouched this round)')
-need('rw.evaluateJavascript(MediaHook.darkIsNowJs(), rr -> {' in door_seg,
-     'the settle re-probe still rides darkIsNowJs (the fix rides the verdict function BOTH doors share)')
+# v1.4.37-beta67 re-point (2026-12-23): the stable-cached hosts ride the
+# DEDUP (the verdict applies directly + ONE ~500 ms confirm; the settle
+# survives in the capability/pin legs)
+need('dark dedup "' in door_seg and '}, 500);' in door_seg,
+     'the commit door keeps the ~500 ms confirm shape (the dedup applies directly — the door beta67 law)')
+need('dw.evaluateJavascript(MediaHook.darkIsNowJs(), rr -> {' in door_seg,
+     'the confirm re-probe still rides darkIsNowJs (the fix rides the verdict function BOTH doors share)')
 # v1.4.37-beta59 re-point (2026-12-21): the count grew 2->4 (the light branch's settle adds the second force leg — the Diag + logDarkVp pair per leg; the LAW unchanged)
 # v1.4.37-beta60 re-point (2026-12-21): the count grew 4->6 (the force-pin's own settle adds the '(pinned)' Diag + its logDarkVp pair)
-need(BA_TEXT.count('"dark settle-force "') == 6,
-     'the settle-force leg count is unchanged (the door untouched)')
+# v1.4.37-beta67 re-point (2026-12-23): the count shrank 6->4 (the stable-host settle retired with the dedup)
+need(BA_TEXT.count('"dark settle-force "') == 4,
+     'the settle-force leg count (the capability + pin legs keep theirs; the stable hosts ride the dedup-force)')
 # the preseed keeps its own trimmed ladder (byte-untouched)
 pre = seg(MH_TEXT, "public static String darkPreseedJs(String fixCss)", 4000)
 need(pre.find("colorScheme||''") > 0 and pre.find("var ats=") > pre.find("colorScheme||''"),

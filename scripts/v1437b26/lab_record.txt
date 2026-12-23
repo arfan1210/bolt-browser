@@ -1,0 +1,22 @@
+== E1 sheet extracted: 3556 bytes ==
+
+{'BASE': 248.9, 'E1': 30.8, 'E2': 248.9}: BASE lum=248.9 E1 lum=30.8 E2 lum=248.9
+   computed-bg BASE=rgb(248, 249, 250) E1=rgb(248, 249, 250) E2=rgb(248, 249, 250)
+   img-region bytes: E1==BASE False | E2==BASE True
+{'BASE': 16.6, 'E1': 216.4, 'E2': 16.6}: BASE lum=16.6 E1 lum=216.4 E2 lum=16.6
+   computed-bg BASE=rgb(13, 17, 23) E1=rgb(13, 17, 23) E2=rgb(13, 17, 23)
+   img-region bytes: E1==BASE False | E2==BASE True
+{'BASE': 255.0, 'E1': 25.0, 'E2': 255.0}: BASE lum=255.0 E1 lum=25.0 E2 lum=255.0
+   computed-bg BASE=rgb(255, 255, 255) E1=rgb(255, 255, 255) E2=rgb(255, 255, 255)
+   img-region bytes: E1==BASE False | E2==BASE True
+
+== VERDICT ==
+  p1_darkened_e2           FAIL
+  images_intact_e2         PASS
+  p2_not_doubled_e2        PASS
+  p3_not_doubled_e2        PASS
+  p1_darkened_e1           PASS
+  images_intact_e1         FAIL
+  p2_not_doubled_e1        PASS
+
+E2 LAB VERDICT: FAILED — ship the SPA repetition-dedup fallback

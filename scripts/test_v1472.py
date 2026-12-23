@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1472.py — the v1.4.37-beta52 gate (THE INLINE-SVG CHILD-FILL
-ROUND; versionCode 213 / versionName "1.4.37-beta66"). ONE COHERENT BUG
+ROUND; versionCode 214 / versionName "1.4.37-beta67"). ONE COHERENT BUG
 (the brain's beta52 brief; the owner's 12-19 log on beta51: the favicon
 STILL intermittently purple — the pixMono SVG-skip landed (mp=0) but
 was NOT the whole root): monoOf's SVG branch, root fill=none +
@@ -175,7 +175,7 @@ need("||s.indexOf('flag')>=0" in MH and "cnt.flg" in MH
      and "cnt.unk" in MH and "cnt.dur" in MH,
      "the flags/raster preserve census survives (beta47+49)")
 # v1.4.37-beta59 re-point (2026-12-21): the count grew 5->7 (the cached-light branch's settle-strip + the theme-watch probe — the light-settle+watch halves; the LAW unchanged: every dark-resolved branch pulls Bolt's own paint only)
-need(BA.count("MediaHook.darkStripJs()") == 8,
+need(BA.count("MediaHook.darkStripJs()") == 9,  # v1.4.37-beta67 re-point (2026-12-23): the count grew 8->9 (the dedup's direct strip + its dedup-strip confirm; the retired settle legs took theirs — the LAW rides)
      "the SEVEN dark-side branches keep the strip (beta48 count)")
 need(BA.count("MediaHook.darkClearJs()") >= 6,
      "the full clear keeps its doors (beta48 law)")
@@ -197,9 +197,9 @@ need("html{filter:invert(1) hue-rotate(180deg) contrast(0.8)!important;}"
      "F ITSELF unchanged (the root sheet the paint law rides)")
 need(MH.count("try{delete window.__boltDkPre;}catch(e){}") >= 2,
      "the clear AND the strip reset the seed marker (beta47)")
-need("versionCode 213" in GRADLE
-     and 'versionName "1.4.37-beta66"' in GRADLE,
-     "the version pins (213 / 1.4.37-beta66-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53)")
+need("versionCode 214" in GRADLE
+     and 'versionName "1.4.37-beta67"' in GRADLE,
+     "the version pins (214 / 1.4.37-beta67-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53)")
 need("1.4.37-beta52|" in STRINGS
      and STRINGS.find("1.4.37-beta52|") < STRINGS.find("1.4.37-beta51|"),
      "the About changelog carries the beta52 entry at [0]")

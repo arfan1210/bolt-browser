@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1474.py — the v1.4.37-beta54 gate (THE UNIVERSAL VIVID-CHILD
-VETO ROUND; versionCode 213 / versionName "1.4.37-beta66"). ONE
+VETO ROUND; versionCode 214 / versionName "1.4.37-beta67"). ONE
 COHERENT BUG (the brain's beta54 brief, MAINTAINER 8e7df56): the
 YouTube inline favicon STILL rode on beta53 — vr=1 +
 vividride=svg|inline|sg|#D93025 — while the IMG-data-svg half now
@@ -173,7 +173,7 @@ need("||s.indexOf('flag')>=0" in MH and "cnt.flg" in MH
      and "cnt.unk" in MH and "cnt.dur" in MH,
      "the flags/raster preserve census survives (beta47+49)")
 # v1.4.37-beta59 re-point (2026-12-21): the count grew 5->7 (the cached-light branch's settle-strip + the theme-watch probe — the light-settle+watch halves; the LAW unchanged: every dark-resolved branch pulls Bolt's own paint only)
-need(BA.count("MediaHook.darkStripJs()") == 8,
+need(BA.count("MediaHook.darkStripJs()") == 9,  # v1.4.37-beta67 re-point (2026-12-23): the count grew 8->9 (the dedup's direct strip + its dedup-strip confirm; the retired settle legs took theirs — the LAW rides)
      "the SEVEN dark-side branches keep the strip (beta48 count)")
 need(BA.count("MediaHook.darkClearJs()") >= 6,
      "the full clear keeps its doors (beta48 law)")
@@ -199,9 +199,9 @@ need(".__boltCR{" not in MH and "function svgMedia(el){try{" not in MH
      and "String darkSvgCrispJs" not in MH
      and "MediaHook.darkSvgCrispJs()" not in BA,
      "the crisp arm stays retired (the beta52 rollback law — the owner dropped blur)")
-need("versionCode 213" in GRADLE
-     and 'versionName "1.4.37-beta66"' in GRADLE,
-     "the version pins (213 / 1.4.37-beta66-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55)")
+need("versionCode 214" in GRADLE
+     and 'versionName "1.4.37-beta67"' in GRADLE,
+     "the version pins (214 / 1.4.37-beta67-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55)")
 need("1.4.37-beta54|" in STRINGS
      and STRINGS.find("1.4.37-beta54|") < STRINGS.find("1.4.37-beta53|"),
      "the About changelog carries the beta54 entry at [0]")

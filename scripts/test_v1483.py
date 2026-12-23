@@ -70,10 +70,15 @@ need("lastPolicyCounts = diagCounts;" in BA,
 
 print("B. THE TWO-WAVE WARM (FilterEngine)")
 need("LIGHT_WAVE_MAX = 400_000L" in FE
-     and "lightStage && (text == null || text.length() > LIGHT_WAVE_MAX)" in FE,
-     "the light-wave job filter: a giant never rides wave 1")
-need("addBuiltinJob(jobs, lightStage, builtinList(c, p, \"antiafk\"), \"Anti-adblock killer\");" in FE,
-     "the pinned per-key builtinList shapes survive (the beta33 ladder's law)")
+     and "text.length() > LIGHT_WAVE_MAX" in FE
+     and '"fast".equals(sPreset)' in FE,
+     "the light-wave job filter (beta67 dated re-point): the non-Fast "
+     "LIGHT_WAVE_MAX split preserved; the fast branch defers ONLY "
+     "easylist to the firstPaint wave")
+need("addBuiltinJob(jobs, lightStage, \"antiafk\", builtinList(c, p, \"antiafk\"), \"Anti-adblock killer\");" in FE,
+     "the pinned per-key builtinList shapes survive (the beta33 "
+     "ladder's law; beta67 dated re-point: the call gained the key "
+     "param for the fast-light-core rule)")
 need("public synchronized void loadLight(Context c) { load(c, true); }" in FE
      and "private synchronized void load(Context c, boolean lightStage) {" in FE,
      "the light stage rides the SAME side-build law (loadLight -> load(c, true))")
@@ -145,8 +150,8 @@ need("darkPinnedForce" in BA,
      "the beta60 force-pin family untouched (the dark engine is not this round)")
 
 print("F. THE VERSION PINS + THE PROBE")
-need("versionCode 213" in GRADLE and 'versionName "1.4.37-beta66"' in GRADLE,
-     "the version pins (213 / 1.4.37-beta66-beta65-beta64-beta63)")
+need("versionCode 214" in GRADLE and 'versionName "1.4.37-beta67"' in GRADLE,
+     "the version pins (214 / 1.4.37-beta67-beta65-beta64-beta63)")
 need('python3 scripts/test_v1483.py || { echo "ERROR: beta62 gate failed"; exit 1; }' in REL
      and REL.find("python3 scripts/test_v1483.py") > REL.find("python3 scripts/test_v1482.py"),
      "release.sh runs this gate AFTER the beta61 gate II (rung #154 — "

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_v1478.py — the v1.4.37-beta58 gate (THE APPLIED-THEME CONSULT
 ROUND: the verdict function reads the site's own dark theme BEFORE the
-light-veto; versionCode 213 / versionName "1.4.37-beta66"). ONE
+light-veto; versionCode 214 / versionName "1.4.37-beta67"). ONE
 COHERENT BUG (the brain's beta58 brief, MAINTAINER 966a39f; the owner's
 12-21 13:40 beta57 log): chess.com is CACHE-LIGHT so beta57's settle
 (native-dark branch only) never runs for it — the cached-light branch's
@@ -99,20 +99,22 @@ print("B. THE DOOR/PRESEED/SPA/TC — byte-untouched this round")
 cached_i = BA.find("if (cached != null) {")
 need(cached_i > 0, "the commit door cache branch exists")
 cseg = BA[cached_i:cached_i + 16000]
-need("THE SETTLE RE-PROBE" in cseg and '"dark settle-armed "' in cseg,
-     "the beta57 settle rides unchanged in the cached-native-dark branch (the door untouched)")
+# v1.4.37-beta67 re-point (2026-12-23): the stable hosts ride the DEDUP
+need("THE NATIVE-DARK DEDUP" in cseg and '"dark dedup "' in cseg,
+     "the beta67 dedup rides the cached-native-dark branch (the verdict applies + ONE confirm)")
 need("view.evaluateJavascript(MediaHook.darkIsNowJs(), rr -> {" not in cseg
      and "}, 500);" in cseg,
-     "no door-time re-probe (the commit instant never decides — beta57's law holds)")
+     "no door-time re-probe (the commit instant never decides a FLIP — the confirm does; beta57's law holds under the dedup)")
 # v1.4.37-beta59 re-point (2026-12-21): the immediate force RETIRED by the beta59 light-settle+watch (the brain's brief:
 # the cached-light branch takes the SAME settle the native-dark branch takes — the pin flips meaning)
 need("darkInvertNow(view, host);" not in cseg
-     and "THE LIGHT-SETTLE + THE THEME-WATCH" in cseg,
-     "the cached-LIGHT branch arms the settle+watch (the immediate force retired — the beta59 door)")
+     and "THE LIGHT DEDUP" in cseg
+     and "MediaHook.darkWatchJs(), null" in cseg,
+     "the cached-LIGHT branch arms the dedup+watch (the observer kept — the beta59 door's watch; the sheet rides the doc-start seed)")
 # v1.4.37-beta59 re-point (2026-12-21): the count grew 2->4 (the light branch's settle adds the second force leg — the Diag + logDarkVp pair per leg; the LAW unchanged)
 # v1.4.37-beta60 re-point (2026-12-21): the count grew 4->6 (the force-pin's own settle adds the '(pinned)' Diag + its logDarkVp pair)
-need(BA.count('"dark settle-force "') == 6,
-     "the settle-force leg count is unchanged")
+need(BA.count('"dark settle-force "') == 4,
+     "the settle-force leg count (the capability + pin legs; beta67: the stable hosts ride the dedup-force)")
 pre = seg(MH, "public static String darkPreseedJs(String fixCss)", 4000)
 need(pre.find("var ats=") > pre.find("colorScheme||''") > 0,
      "the preseed keeps its own trimmed family AFTER its own order (byte-untouched — the theme has not landed at doc-start)")
@@ -123,8 +125,8 @@ need("public static String darkTcSampleJs()" in MH
      "the TC arm methods live untouched (the true-color family — no TC edit this round)")
 
 print("C. THE VERSION PINS + THE LADDER")
-need("versionCode 213" in GRADLE and 'versionName "1.4.37-beta66"' in GRADLE,
-     "the version pins (213 / 1.4.37-beta66-beta65-beta64-beta63-beta62-beta61-beta60-beta59)")
+need("versionCode 214" in GRADLE and 'versionName "1.4.37-beta67"' in GRADLE,
+     "the version pins (214 / 1.4.37-beta67-beta65-beta64-beta63-beta62-beta61-beta60-beta59)")
 need("1.4.37-beta58|" in STRINGS
      and STRINGS.find("1.4.37-beta58|") < STRINGS.find("1.4.37-beta57|"),
      "the About changelog carries the beta58 entry at [0]")

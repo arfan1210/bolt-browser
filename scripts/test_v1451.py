@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1451.py — the v1.4.37-beta31 gate (THE EVIDENCE ROUND; versionCode
-178 / versionName "1.4.37-beta66"). The field's round — the mht/pdf
+178 / versionName "1.4.37-beta67"). The field's round — the mht/pdf
 handoff read as the round's own EVIDENCE (the OFF-state PDFs show the
 page inverted under a light header while the saved MHT DOM is clean):
 
@@ -119,10 +119,13 @@ print("C. THE OFF-RESIDUE KILL (the inverted page under a light header)")
 print("-" * 72)
 need("THE POST-CLEAR VERIFY" in BA,
      "the post-clear verify carries its dated note")
-need("THE LIVE-STATE GUARD" in BA,
-     "the 2.5 s cache-heal leg re-checks the dark state at fire time")
-need("if (!siteDarkNow(fhost)) return;" in BA,
-     "the heal leg never re-inverts an OFF host")
+need("the live-state guard (the beta31 law)" in BA,
+     "the fire-time guards re-check the dark state (beta67 dated "
+     "re-point: the dedup confirm legs carry the beta31 law)")
+need("if (!siteDarkNow(dhost)) return;" in BA
+     and "if (!siteDarkNow(lhost2)) return;" in BA,
+     "the heal/confirm legs never re-invert an OFF host (beta67 dated "
+     "re-point: both dedup arms carry the guard)")
 need("if (siteDarkNow(sHost)) {" in BA and "dark spa-invert" in BA,
      "the SPA re-decide leg carries the same live-state guard")
 need(", 350L);" in BA and "fw.evaluateJavascript(" in BA,
@@ -231,8 +234,8 @@ need("filters state" in FE,
 
 print("I. THE VERSION PINS")
 print("-" * 72)
-need("versionCode 213" in GRADLE, "versionCode 213 pinned")
-need('versionName "1.4.37-beta66"' in GRADLE, "versionName beta31 pinned")
+need("versionCode 214" in GRADLE, "versionCode 214 pinned")
+need('versionName "1.4.37-beta67"' in GRADLE, "versionName beta31 pinned")
 need("1.4.37-beta31 re-point" in STR and "<item>1.4.37-beta31|" in STR,
      "the About changelog carries the beta31 entry at [0]")
 need("## [1.4.37-beta31]" in read("CHANGELOG.md"),

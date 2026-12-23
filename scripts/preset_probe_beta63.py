@@ -116,8 +116,10 @@ if is63:
          '2 GREEN: the scriptlet gate rides the preset (the LIST half only — the user\'s own rules always ride)')
     need('presetProc(sPreset)' in FE and 'if (listsOn && procOn)' in FE,
          '2 GREEN: the procedural gate rides the preset (strong/ultra/custom only)')
-    need('"fast".equals(preset(app))' in FE and '!fast && !lightWarmStarted' in FE,
-         '2 GREEN: fast runs NO heavy wave (warmAsync never stages — the load IS complete)')
+    need('!lightWarmStarted && !heavyWarmPending' in FE
+         and '"easylist".equals(key)) return;' in FE,
+         '2 GREEN (beta67 dated re-point): fast stages the LIGHT core '
+         '(easylist alone defers — the firstPaint wave carries it)')
     need('p.filterListOn("hzpro")' in FE
          and 'private static volatile boolean sPerfProfile' not in FE,
          '2 GREEN: the hzpro job keys to the derivation (balanced excludes it by derivation, never a silent side gate)')
@@ -170,8 +172,8 @@ if is63:
          '3 GREEN: the cssCacheKey carries the preset (no stale sheet on an identical-parse switch)')
     need('" preset=" + sPreset' in FE or 'preset=" + sPreset' in FE,
          '3 GREEN: the ready line tags every load with its tier')
-    need('versionCode 213' in GRADLE and 'versionName "1.4.37-beta66"' in GRADLE,
-         '3 GREEN: the version pins (213 / 1.4.37-beta66-beta65-beta64)')
+    need('versionCode 214' in GRADLE and 'versionName "1.4.37-beta67"' in GRADLE,
+         '3 GREEN: the version pins (214 / 1.4.37-beta67-beta65-beta64)')
 else:
     need('filterPreset' not in PR and 'filterListOn' not in PR,
          '3 RED (beta62): no preset pref — the migration could not exist')

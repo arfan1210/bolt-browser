@@ -1996,6 +1996,11 @@ python3 scripts/test_v1486.py || { echo "ERROR: beta65 gate failed"; exit 1; }
 # (the raced startup call + webkit 1.18.0 + the EasyList-less Fast +
 # no touch gates + no tally) / GREEN here.
 python3 scripts/test_v1487.py || { echo "ERROR: beta66 gate failed"; exit 1; }
+# v1.4.37-beta67 — rung #159 (THE EFFICIENCY ROUND: the E2 bake-off's
+# lab-negative record + the SPA repetition-dedup, the real-idle refill
+# window, the per-tab net tally, the heavy parse off the launch path
+# onto firstPaint; 158 live before this round)
+python3 scripts/test_v1488.py || { echo "ERROR: beta67 gate failed"; exit 1; }
 mark gates
 fi
 

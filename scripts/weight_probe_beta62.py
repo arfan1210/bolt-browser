@@ -121,8 +121,10 @@ heavy = sum(v for v in sizes.values() if v > 400_000)
 
 if is62:
     need('LIGHT_WAVE_MAX = 400_000L' in FE and 'addBuiltinJob' in FE
-         and 'lightStage && (text == null || text.length() > LIGHT_WAVE_MAX)' in FE,
-         '2 GREEN: the light-wave job filter (a giant never rides wave 1)')
+         and 'text.length() > LIGHT_WAVE_MAX' in FE
+         and '"fast".equals(sPreset)' in FE,
+         '2 GREEN (beta67 dated re-point): the light-wave job filter '
+         '(the non-Fast split preserved; fast defers only easylist)')
     need('public synchronized void loadLight(Context c)' in FE
          and 'loadInner(c, lightStage)' in FE,
          '2 GREEN: the loadLight stage rides the same side-build law')

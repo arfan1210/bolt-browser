@@ -2,7 +2,7 @@
 """test_v1479.py — the v1.4.37-beta59 gate (THE DARK-STABILITY +
 GREY-DEPTH ROUND: near-zero bright window on the cache-light path; the
 flip hysteresis kills the Play Store juggle; Via-like grey depth + the
-shadow damping; versionCode 213 / versionName "1.4.37-beta66"). ONE
+shadow damping; versionCode 214 / versionName "1.4.37-beta67"). ONE
 COHERENT BUNDLE (the brain's beta59 brief, MAINTAINER 33a7754; the
 owner's 12-21 15:11 beta58 log: chess.com starts bright ~2 s before
 healing — the cached-LIGHT branch still immediate-forced at commit and
@@ -65,8 +65,10 @@ CHK = rd("scripts/check_dark_js.py")
 FID = rd("scripts/dark_fidelity_probe_beta55.py")
 
 print("A. THE LIGHT-SETTLE + THEME-WATCH + HYSTERESIS (the live door)")
-light_i = BA.find("THE LIGHT-SETTLE + THE THEME-WATCH")
-need(light_i > 0, "the light branch documents the beta59 law")
+# v1.4.37-beta67 re-point (2026-12-23): the stable-host light arm rides
+# the DEDUP (the observer kept; the settle survives in the capability arm)
+light_i = BA.find("THE LIGHT DEDUP")
+need(light_i > 0, "the light branch documents the beta67 dedup law (the observer + the confirm)")
 lseg = BA[light_i - 200:light_i + 12000] if light_i > 0 else ""
 need('"dark watch-arm "' in BA
      and "darkThemeWatchProbe(lw, lhost, lck, 300);" in BA
@@ -84,8 +86,10 @@ need("darkInvertNow(lw, lhost);" in BA,
      "the settle-force leg carries darkInvertNow (the walk + the 2.5 s backstop)")
 need("darkInvertNow(view, host);\n                }\n                return;" not in BA,
      "the beta58 immediate force is RETIRED from the cached-light branch")
-need("THE SETTLE RE-PROBE" in BA,
-     "the native-dark settle rides unchanged (the beta57 door intact)")
+# v1.4.37-beta67 re-point (2026-12-23): the settle arm survives (the
+# first-visit/capability/pin legs); the stable door rides the dedup
+need("THE NATIVE-DARK DEDUP" in BA and "THE LIGHT-SETTLE ARM" in BA,
+     "the native-dark door + the settle arm both document (beta67: the dedup owns the stable hosts)")
 di_i = BA.find("protected void darkInvertNow")
 diseg = BA[di_i:di_i + 16000] if di_i > 0 else ""
 need("dark flip-hold " not in diseg and "darkReadHyst" not in diseg.replace("if (cachedForce && !darkReadHyst(", "").replace("if (stillDark && darkReadHyst(", ""),
@@ -94,9 +98,10 @@ need("dark flip-hold " not in diseg and "darkReadHyst" not in diseg.replace("if 
 need("private final java.util.HashMap<String, Boolean> darkLastRead" in BA
      and "private boolean darkReadHyst(String ck, boolean now)" in BA,
      "the session ledger + the record/agree door live")
-need(BA.count('dark flip-hold "') == 3,
-     "the flip-hold proving line rides all three gated legs (the native "
-     "settle-force, the native heal, the light heal)")
+need(BA.count('dark flip-hold "') == 1
+     and BA.count('dark dedup-hold "') == 2,
+     "the flip-hold proving line rides the surviving legs (the capability "
+     "heal; beta67: the dedup-hold pair carries the stable hosts' lone reads)")
 
 print("B. THE THEME-WATCH JS + THE GREY DEPTH + THE SHADOW DAMPING (the live sheet)")
 need("public static String darkWatchJs()" in MH
@@ -120,8 +125,8 @@ need("public static String darkPreseedJs(String fixCss)" in MH
      "the preseed + the TC reader methods untouched")
 
 print("C. THE VERSION PINS + THE LADDER")
-need("versionCode 213" in GRADLE and 'versionName "1.4.37-beta66"' in GRADLE,
-     "the version pins (213 / 1.4.37-beta66-beta65-beta64-beta63-beta62-beta61-beta60)")
+need("versionCode 214" in GRADLE and 'versionName "1.4.37-beta67"' in GRADLE,
+     "the version pins (214 / 1.4.37-beta67-beta65-beta64-beta63-beta62-beta61-beta60)")
 need("1.4.37-beta59|" in STRINGS
      and STRINGS.find("1.4.37-beta59|") < STRINGS.find("1.4.37-beta58|"),
      "the About changelog carries the beta59 entry at [0]")

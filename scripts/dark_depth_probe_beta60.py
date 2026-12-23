@@ -89,8 +89,10 @@ need('|| darkPinnedForce(host)) {' in BA_TEXT
      'the seed gate seeds EVERY pinned document (reason=force-pin)')
 
 # the frozen beta59 laws still live for every NON-pinned host
-light_i = BA_TEXT.find('THE LIGHT-SETTLE + THE THEME-WATCH')
-need(light_i > 0, 'the beta59 light-branch law still documents')
+# v1.4.37-beta67 re-point (2026-12-23): the stable-host light arm rides
+# the DEDUP (the observer kept; the settle survives in the capability arm)
+light_i = BA_TEXT.find('THE LIGHT DEDUP')
+need(light_i > 0, 'the beta67 light-branch law documents (the dedup)')
 lseg = BA_TEXT[light_i - 200:light_i + 14000] if light_i > 0 else ''
 need('"dark watch-arm "' in BA_TEXT
      and 'darkThemeWatchProbe(lw, lhost, lck, 300);' in BA_TEXT
@@ -100,8 +102,9 @@ need('"dark watch-arm "' in BA_TEXT
 need('"dark settle-strip "' in BA_TEXT and '"dark settle-force "' in BA_TEXT
      and '"dark settle-armed "' in BA_TEXT,
      'the non-pin settle keeps its strip/force legs (the beta59 shape)')
-need(BA_TEXT.count('dark flip-hold "') == 3,
-     'the flip-hysteresis legs ride unchanged (3 flip-hold lines, the beta59 count)')
+need(BA_TEXT.count('dark flip-hold "') == 1
+     and BA_TEXT.count('dark dedup-hold "') == 2,
+     'the flip-hysteresis legs (beta67 re-point: the capability heal + the dedup-hold pair for the stable hosts)')
 need('private final java.util.HashMap<String, Boolean> darkLastRead' in BA_TEXT
      and 'private boolean darkReadHyst(String ck, boolean now)' in BA_TEXT,
      'the hysteresis ledger + the record/agree door live')

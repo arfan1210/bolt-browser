@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """test_v1480.py — the v1.4.37-beta60 gate (THE GREY-FLOOR + FORCE-PIN
 ROUND: the white-border regression dies; the grey floor becomes visible;
-the Play Store pinned to a consistent forced dark; versionCode 213 /
-versionName "1.4.37-beta66"). ONE COHERENT BUNDLE (the brain's beta60
+the Play Store pinned to a consistent forced dark; versionCode 214 /
+versionName "1.4.37-beta67"). ONE COHERENT BUNDLE (the brain's beta60
 brief, MAINTAINER 5cff0f8; the owner's 12-21 16:43 beta59 log: many
 sites show an aggressive WHITE BORDER around many elements — the beta59
 blanket white box-shadow lightened dark-pre-invert edges into the
@@ -68,8 +68,10 @@ need('private boolean darkPinnedForce(String host)' in BA
      "the policy helper lives (exact-host play.google.com, never the base)")
 need('private final java.util.HashSet<String> darkPinLogged' in BA,
      "the pin's dedupe ledger rides beside the verdict cache")
-light_i = BA.find('THE LIGHT-SETTLE + THE THEME-WATCH')
-need(light_i > 0, "the beta59 light-branch law still documents (the frozen set)")
+# v1.4.37-beta67 re-point (2026-12-23): the stable-host light arm rides
+# the DEDUP (the observer kept; the settle survives in the capability arm)
+light_i = BA.find('THE LIGHT DEDUP')
+need(light_i > 0, "the beta67 light-branch law documents (the dedup; the frozen set's observer + confirm)")
 lseg = BA[light_i - 200:light_i + 16000] if light_i > 0 else ""
 need('final boolean lpin = darkPinnedForce(lhost);' in BA
      and '"dark force-pin "' in BA
@@ -107,11 +109,14 @@ need('"dark watch-arm "' in BA
      and 'darkThemeWatchProbe(lw, lhost, lck, 800);' in BA
      and 'darkThemeWatchProbe(lw, lhost, lck, 1500);' in BA,
      "the non-pin light branch still arms the observer + the probes")
+# v1.4.37-beta67 re-point (2026-12-23): the capability arm keeps the settle
+# legs; the stable door rides the dedup's strip/force/hold
 need('"dark settle-strip "' in BA and '"dark settle-force "' in BA
-     and '"dark settle-armed "' in BA,
-     "the non-pin settle keeps its strip/force legs (the beta59 shape)")
-need(BA.count('dark flip-hold "') == 3,
-     "the flip-hysteresis legs ride unchanged (3 flip-hold lines)")
+     and '"dark dedup-strip "' in BA and '"dark dedup-force "' in BA,
+     "the settle legs ride the capability arm + the dedup legs the stable door (the beta67 shape)")
+need(BA.count('dark flip-hold "') == 1
+     and BA.count('dark dedup-hold "') == 2,
+     "the flip-hysteresis legs (beta67 re-point: the capability heal + the dedup-hold pair for the stable hosts)")
 need('private final java.util.HashMap<String, Boolean> darkLastRead' in BA
      and 'private boolean darkReadHyst(String ck, boolean now)' in BA,
      "the hysteresis ledger + the record/agree door live")
@@ -121,8 +126,8 @@ need('dark flip-hold ' not in diseg and 'darkReadHyst' not in diseg.replace('if 
      "darkInvertNow untouched by the hysteresis (the async-dark net stays "
      "single-read — the frozen v1.3.91 law; the only new line inside it is "
      "the pin guard's force-pin-hold)")
-need('THE SETTLE RE-PROBE' in BA,
-     "the native-dark settle rides unchanged (the beta57 door intact)")
+need('THE NATIVE-DARK DEDUP' in BA,
+     "the native-dark door documents the dedup (beta67; the settle arm survives for the first-visit/capability legs)")
 
 print("C. THE SHADOW RETIREMENT + THE GREY FLOOR (the live sheet)")
 need('html{filter:invert(1) hue-rotate(180deg) contrast(0.8)!important;}' in MH,
@@ -149,8 +154,8 @@ need('public static String darkPreseedJs(String fixCss)' in MH
      "the preseed + the TC reader methods untouched")
 
 print("D. THE VERSION PINS + THE LADDER")
-need("versionCode 213" in GRADLE and 'versionName "1.4.37-beta66"' in GRADLE,
-     "the version pins (213 / 1.4.37-beta66-beta65-beta64-beta63-beta62-beta61)")
+need("versionCode 214" in GRADLE and 'versionName "1.4.37-beta67"' in GRADLE,
+     "the version pins (214 / 1.4.37-beta67-beta65-beta64-beta63-beta62-beta61)")
 need("1.4.37-beta60|" in STRINGS
      and STRINGS.find("1.4.37-beta60|") < STRINGS.find("1.4.37-beta59|"),
      "the About changelog carries the beta60 entry at [0]")

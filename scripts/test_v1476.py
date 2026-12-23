@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_v1476.py — the v1.4.37-beta56 gate (THE VERDICT-MARGINS ROUND:
 the dark verdict must read the CURRENT PAINT in BOTH directions;
-versionCode 213 / versionName "1.4.37-beta66"). ONE COHERENT BUG (the
+versionCode 214 / versionName "1.4.37-beta67"). ONE COHERENT BUG (the
 brain's beta56 brief, MAINTAINER b0f050c; the owner's 12-20 08:17
 beta55 log): (a) chess.com FALSE-LIGHT — darkIsNowJs's rendered-viewport
 light-veto counted the BRIGHT BOARD (light content) as page paint ->
@@ -80,20 +80,23 @@ print("B. THE SETTLE RE-PROBE (the Play Store corpse; v1.4.37-beta57 re-point 20
 cached_i = BA.find("if (cached != null) {")
 need(cached_i > 0, "the commit door cache branch exists")
 cseg = BA[cached_i:cached_i + 16000]
-need("THE SETTLE RE-PROBE" in cseg
+# v1.4.37-beta67 re-point (2026-12-23): the STABLE-CACHED hosts ride the
+# dedup (the verdict applies directly + ONE confirm re-probe; the first-
+# visit/capability legs keep the settle — the LAW: the instant paint never
+# decides a FLIP, the ~500 ms re-probe does, at document rate now)
+need("THE NATIVE-DARK DEDUP" in cseg
      and cseg.find("ui.postDelayed(() -> {")
-     < cseg.find("rw.evaluateJavascript(MediaHook.darkIsNowJs(), rr -> {")
-     < cseg.find("rw.evaluateJavascript(MediaHook.darkStripJs(), null);"),
-     "the cached-native-dark branch SETTLES: the ~500 ms re-probe precedes any strip (the seed-gate hint, never the commit decision)")
-# v1.4.37-beta59 re-point (2026-12-21): a SECOND settle-force leg rides the beta59 light branch (BEYOND this 16000-char cseg window — the whole-file count is 4; the in-window native-leg count stays 2)
-need('"dark settle-force "' in cseg and cseg.count('"dark settle-force "') == 2,
-     "the paint-light leg's breadcrumb: 'dark settle-force <host> (paint light) isDarkNow=0' + its logDarkVp tail")
-need("darkVerdictCache.put(rck, false)" in cseg
-     and "darkVerdictDiskPut(rck, false)" in cseg
-     and "darkInvertNow(rw, rhost);" in cseg,
-     "the settle-force heals the verdict in BOTH stores (memory + disk) and force-applies")
-need("}, 2500);" in cseg and cseg.find("}, 2500);") > cseg.find("MediaHook.darkStripJs()"),
-     "the 2.5 s cache-heal still rides the PAINT-DARK leg (the late-settling corpse's law)")
+     < cseg.find("dw.evaluateJavascript(MediaHook.darkIsNowJs(), rr -> {")
+     < cseg.find("darkInvertNow(dw, dhost);"),
+     "the cached-native-dark branch DEDUPS: the ~500 ms confirm re-probe precedes any FLIP (the strip is the known-verdict apply, the flip is the confirm's)")
+need('"dark dedup-force "' in cseg and '"dark dedup-hold "' in cseg,
+     "the flip legs' breadcrumbs: 'dark dedup-force <host> (2 lights) isDarkNow=0' + the lone-read hold tail")
+need("darkVerdictCache.put(dck, false)" in cseg
+     and "darkVerdictDiskPut(dck, false)" in cseg
+     and "darkInvertNow(dw, dhost);" in cseg,
+     "the dedup-force heals the verdict in BOTH stores (memory + disk) and force-applies (at document rate)")
+need("}, 500);" in cseg and cseg.count("}, 500);") >= 2,
+     "the ONE confirm probe per arm (the 2.5 s cascade retired for stable hosts — the repetition the round kills)")
 need("dark cache-heal " not in cseg or 'logDarkVp(fw, "dark cache-heal "' in BA,
      "the heal's own re-probe + logDarkVp tail survive")
 blind = re.search(r'if \(cached\) \{\s*// v1\.4\.37-beta43[^"]{0,400}?'
@@ -102,8 +105,8 @@ blind = re.search(r'if \(cached\) \{\s*// v1\.4\.37-beta43[^"]{0,400}?'
 need(not blind, "the blind strip (the beta55 shape) is GONE")
 
 print("C. THE VERSION PINS + THE LADDER")
-need("versionCode 213" in GRADLE and 'versionName "1.4.37-beta66"' in GRADLE,
-     "the version pins (213 / 1.4.37-beta66-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57)")
+need("versionCode 214" in GRADLE and 'versionName "1.4.37-beta67"' in GRADLE,
+     "the version pins (214 / 1.4.37-beta67-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57)")
 need("1.4.37-beta56|" in STRINGS
      and STRINGS.find("1.4.37-beta56|") < STRINGS.find("1.4.37-beta55|"),
      "the About changelog carries the beta56 entry at [0]")

@@ -118,10 +118,12 @@ need('case "strong": case "ultra":' in FE
 need('case "fast": return 0;' in FE,
      "the sheet budget law unchanged (fast = 0 — site-specific cosmetic "
      "only; EasyList's network rules are the lever)")
-need('return !"fast".equals(preset);' in FE
-     and '!fast && !lightWarmStarted' in FE,
-     "the wave law unchanged (fast runs no light stage, no heavy wave — "
-     "the single full load IS the first wave, EasyList included)")
+need('!lightWarmStarted && !heavyWarmPending' in FE
+     and '"easylist".equals(key)) return;' in FE,
+     "the beta67 wave law (dated re-point): fast stages the LIGHT core "
+     "at launch (the Fast-4, agmobile included — ONLY easylist defers) "
+     "and the heavy wave fires on FIRST-PAINT (the 10 s idle timer "
+     "retired; the 45 s cap the no-page backstop)")
 need('if (!lightStage && presetHeavyWave(sPreset)) {' in FE,
      "the fast-truth gate unchanged (the catalog + custom lists parse "
      "only in NON-fast tiers)")
@@ -205,18 +207,21 @@ need('armTouchLatencyProbe()' in BA and '"touch latency=" + latency' in BA,
      "dropped-touch class logs)")
 
 print("D. THE NET TALLY (the ad-blocking proof, per page)")
-need('private int netTallyBlocked = 0;' in BA
-     and 'private void noteNetTally(boolean blocked)' in BA,
-     "the per-page counters + the IO-safe note")
-need('netTallyBlocked = 0;' in BA and 'netTallyAllowed = 0;' in BA,
-     "the reset rides onPageStarted beside the block log")
-need('noteNetTally(false); return null; }' in BA or
-     ('devAllow(request); noteNetTally(false)' in BA),
-     "the early-exit allows count (adblock off / noAds / site disabled)")
-need('if (rd == null) noteNetTally(false);' in BA
-     and 'noteNetTally(true);' in BA,
-     "the engine verdict counts both ways (the pass and the refused — "
-     "the tunnel-defer too)")
+need('private void noteNetTally(WebView view, boolean blocked)' in BA
+     and 'netTallyBlocked' not in BA,
+     "the PER-TAB counters + the IO-safe note (beta67 dated re-point: "
+     "the counters live on Tab, keyed by the view — the activity "
+     "globals RETIRED)")
+need('rst.netBlocked = 0;' in BA and 'rst.netAllowed = 0;' in BA,
+     "the reset rides the TAB's own onPageStarted (beta67: keyed by "
+     "the starting view's own tab)")
+need('devAllow(request); noteNetTally(view, false)' in BA,
+     "the early-exit allows count per tab (adblock off / noAds / site "
+     "disabled — beta67: the view-keyed note)")
+need('if (rd == null) noteNetTally(view, false);' in BA
+     and 'noteNetTally(view, true);' in BA,
+     "the engine verdict counts both ways per tab (the pass and the "
+     "refused — the tunnel-defer too)")
 need('"net tally host="' in BA and '" bytesBlocked=" + (nb * 48L)' in BA,
      "the tally line at the perf-nav beat (bytesBlocked the 48 KB/"
      "request conservative estimate — the DataSaver convention, named)")
@@ -244,9 +249,9 @@ need('presetScriptlets(String preset)' in FE,
      "the scriptlet/proc gates untouched")
 
 print("F. THE VERSION PINS + THE PROBE")
-need('versionCode 213' in GRADLE
-     and 'versionName "1.4.37-beta66"' in GRADLE,
-     "versionCode 213 / versionName 1.4.37-beta66")
+need('versionCode 214' in GRADLE
+     and 'versionName "1.4.37-beta67"' in GRADLE,
+     "versionCode 214 / versionName 1.4.37-beta67")
 need('1.4.37-beta66|' in STRS
      and STRS.find("1.4.37-beta66|") < STRS.find("1.4.37-beta65|"),
      "the About changelog order (beta66 at [0], beta65 slid to [1])")

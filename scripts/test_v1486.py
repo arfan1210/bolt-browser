@@ -206,15 +206,18 @@ need('boolean waive = !media && !visible;' in BA,
      "the waive belt + crash-guard untouched")
 need('fpsFromSamples' in rd("app/src/main/java/com/bolt/browser/util/DiagSummary.java"),
      "the beta61 fps envelope untouched")
-need(BA.count("MediaHook.darkStripJs()") == 8,
-     "the EIGHT strip branches (the seven + this round's hysteresis "
-     "confirm leg — the dated re-point)")
+# v1.4.37-beta67 re-point (2026-12-23): the count grew 8->9 (the dedup's
+# direct strip for the stable native-dark verdict + its dedup-strip confirm;
+# the retired settle legs took their calls with them — the LAW rides)
+need(BA.count("MediaHook.darkStripJs()") == 9,
+     "the NINE strip branches (the dedup's direct + confirm strips; the "
+     "capability legs keep theirs — the dated re-point)")
 need('1.4.37-beta65|' in STRS,
      "the About changelog entry landed at [0]")
 
 print("H. THE VERSION PINS + THE PROBE")
-need("versionCode 213" in GRADLE and 'versionName "1.4.37-beta66"' in GRADLE,
-     "the version pins (213 / 1.4.37-beta66-beta66)")
+need("versionCode 214" in GRADLE and 'versionName "1.4.37-beta67"' in GRADLE,
+     "the version pins (214 / 1.4.37-beta67-beta66)")
 need('python3 scripts/test_v1486.py || { echo "ERROR: beta65 gate failed"; exit 1; }' in REL
      and REL.find("python3 scripts/test_v1486.py") > REL.find("python3 scripts/test_v1485.py"),
      "release.sh runs this gate AFTER the beta64 gate (rung #157 — "

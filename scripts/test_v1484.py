@@ -115,8 +115,10 @@ need("presetScriptlets(sPreset)" in FE and "if (listsOn && sjOn)" in FE
 need("presetProc(sPreset)" in FE and "if (listsOn && procOn)" in FE
      and "if (listsOn && procOn) rules.addAll(procGlobal);" in FE,
      "the procedural gate: strong/ultra/custom only (balanced drops it — the named trade)")
-need('"fast".equals(preset(app))' in FE and "!fast && !lightWarmStarted" in FE,
-     "fast runs NO heavy wave (warmAsync never stages — the load IS complete)")
+need('!lightWarmStarted && !heavyWarmPending' in FE
+     and '"easylist".equals(key)) return;' in FE,
+     "the beta67 fast light core (dated re-point): fast stages the "
+     "light legs at launch, easylist rides the firstPaint wave")
 need('sb.append("preset=").append(p.filterPreset()).append(\';\');' in FE,
      "the fingerprint carries the preset (a tier switch always re-parses)")
 need('" preset=" + sPreset' in FE and 'w.append(" preset=")' in FE
@@ -135,8 +137,11 @@ need('if (presetDerived && !prefs.filterListOn(key)) continue;' in FLA
 
 print("D. THE FROZEN SET (the brief's own guards)")
 need("LIGHT_WAVE_MAX = 400_000L" in FE
-     and "lightStage && (text == null || text.length() > LIGHT_WAVE_MAX)" in FE,
-     "the two-wave warm's light-wave job filter untouched (non-Fast)")
+     and "text.length() > LIGHT_WAVE_MAX" in FE
+     and '"fast".equals(sPreset)' in FE,
+     "the two-wave warm's light-wave job filter (beta67 dated "
+     "re-point): the non-Fast split preserved; fast's own rule "
+     "defers only easylist")
 need("WAVE2_IDLE_MS = 10_000L" in FE and "WAVE2_CAP_MS = 45_000L" in FE,
      "the idle gate + the 45s cap untouched (full protection always lands)")
 need("THREAD_PRIORITY_BACKGROUND" in FE,
@@ -155,8 +160,8 @@ need("fpsFromSamples" in rd("app/src/main/java/com/bolt/browser/util/DiagSummary
      "the beta61 speed envelope (the fps derive) untouched")
 
 print("E. THE VERSION PINS + THE PROBE")
-need("versionCode 213" in GRADLE and 'versionName "1.4.37-beta66"' in GRADLE,
-     "the version pins (213 / 1.4.37-beta66-beta65-beta64)")
+need("versionCode 214" in GRADLE and 'versionName "1.4.37-beta67"' in GRADLE,
+     "the version pins (214 / 1.4.37-beta67-beta65-beta64)")
 need('python3 scripts/test_v1484.py || { echo "ERROR: beta63 gate failed"; exit 1; }' in REL
      and REL.find("python3 scripts/test_v1484.py") > REL.find("python3 scripts/test_v1483.py"),
      "release.sh runs this gate AFTER the beta62 gate (rung #155 — "

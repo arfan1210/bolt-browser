@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_v1468.py — the v1.4.37-beta48 gate (THE NATIVE-DARK DETECTION +
-FULLSCREEN VIDEO TRUE-COLOR ROUND; versionCode 213 / versionName
-"1.4.37-beta66"). ONE COHERENT BUG: native-dark detection + fullscreen
+FULLSCREEN VIDEO TRUE-COLOR ROUND; versionCode 214 / versionName
+"1.4.37-beta67"). ONE COHERENT BUG: native-dark detection + fullscreen
 video true-color. FIX 1 — the rendered-viewport law: darkIsNowJs reads
 what the viewport actually SHOWS (elementFromPoint at the center, weight
 4, + the four 8%-inset corners, weight 1 each, walking each hit's
@@ -206,7 +206,7 @@ if os.path.exists(probe_path):
 
 print("G. THE FROZEN LAWS (no regression to beta41-47)")
 # v1.4.37-beta59 re-point (2026-12-21): the count grew 5->7 (the cached-light branch's settle-strip + the theme-watch probe — the light-settle+watch halves; the LAW unchanged: every dark-resolved branch pulls Bolt's own paint only)
-need(BA.count("MediaHook.darkStripJs()") == 8,
+need(BA.count("MediaHook.darkStripJs()") == 9,  # v1.4.37-beta67 re-point (2026-12-23): the count grew 8->9 (the dedup's direct strip + its dedup-strip confirm; the retired settle legs took theirs — the LAW rides)
      "the SEVEN dark-side branches keep the strip (the beta47 count)")
 need(BA.count("MediaHook.darkClearJs()") >= 6,
      "the full clear keeps its doors (the beta47 law)")
@@ -223,9 +223,9 @@ need("function photoish(el){try{" in MH
 need("protected void canvasDoorRepaint(Tab t, String door)" in BA
      and 'canvasDoorRepaint(t, "site-toggle");' in BA,
      "the canvas doors survive (beta47)")
-need("versionCode 213" in GRADLE
-     and 'versionName "1.4.37-beta66"' in GRADLE,
-     "the version pins (213 / 1.4.37-beta66-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49)")
+need("versionCode 214" in GRADLE
+     and 'versionName "1.4.37-beta67"' in GRADLE,
+     "the version pins (214 / 1.4.37-beta67-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49)")
 need("1.4.37-beta48|" in STRINGS
      and STRINGS.find("1.4.37-beta48|") < STRINGS.find("1.4.37-beta47|"),
      "the About changelog carries the beta48 entry at [0]")

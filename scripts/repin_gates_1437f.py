@@ -4,7 +4,7 @@
 
 THE VERIFICATION LAW: old gates may be re-pointed WITH DATED NOTES, never
 silently weakened. The beta6 pre-release (THE NEON UI-OVERHAUL ROUND)
-carries versionName "1.4.37-beta66" and BUMPS versionCode 151 -> 152 (the
+carries versionName "1.4.37-beta67" and BUMPS versionCode 151 -> 152 (the
 FIELD-FIRST GATE still governs: the beta6 APK is a pre-release asset
 only, /latest keeps serving 150/1.4.36; the real 1.4.37 release re-pins
 from beta6 to "1.4.37" explicitly before it tags main).
@@ -58,7 +58,7 @@ def main():
         s = s.replace('versionName "' + old_v + '"', 'versionName "' + new_v + '"')
         s = s.replace('versionName \\"' + old_v + '\\"',
                       'versionName \\"' + new_v + '\\"')
-        # the pin MESSAGE strings ("build.gradle pins 213 / 1.4.37-beta66-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25-betaN")
+        # the pin MESSAGE strings ("build.gradle pins 214 / 1.4.37-beta67-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25-betaN")
         s = s.replace(old_code + " / " + old_v + '"', new_code + " / " + new_v + '"')
         s = s.replace(old_code + " / " + old_v + ")", new_code + " / " + new_v + ")")
         s = s.replace(old_code + "/" + old_v, new_code + "/" + new_v)

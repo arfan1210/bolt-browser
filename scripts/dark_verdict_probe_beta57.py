@@ -327,44 +327,46 @@ need(r.returncode == 0,
      "the still-light site forces; the native-dark site strips")
 
 # ---- Part C: static pins on the live commit door ----
-print('C. THE COMMIT-DOOR PINS (the settle shape)')
+print('C. THE COMMIT-DOOR PINS (the dedup shape; v1.4.37-beta67 re-point 2026-12-23: the stable-cached hosts apply directly + ONE ~500 ms confirm; the settle survives in the capability/pin legs)')
 need(cached_i > 0, 'the commit door cache branch exists')
 if cached_i > 0:
     seg = door_seg
-    settle_i = seg.find('THE SETTLE RE-PROBE')
-    isnow_i = seg.find('rw.evaluateJavascript(MediaHook.darkIsNowJs(), rr -> {')
-    strip_i = seg.find('rw.evaluateJavascript(MediaHook.darkStripJs(), null);')
-    heal_i = seg.find('}, 2500);')
-    need(settle_i > 0 and settle_i < seg.find('ui.postDelayed(() -> {') < isnow_i,
-         'the cached-native-dark branch documents + schedules THE SETTLE RE-PROBE (~500 ms)')
-    need('}, 500);' in seg and seg.find('}, 500);') > isnow_i,
-         'the settle re-probe closes at ~500 ms (the postDelayed delay pin)')
-    need('dark settle-armed "' in seg,
-         "the door logs the arm breadcrumb: 'dark settle-armed <host> (500ms)'")
-    need('if (tabOf(rw) == null) return;' in seg
-         and 'if (ta != null && rw == ta.web && customView != null) return;' in seg
-         and 'if (!siteDarkNow(rhost)) return;' in seg,
-         'the settle rides the live-state guards at fire time (tabOf + customView + siteDarkNow)')
-    # the settle-strip leg: strip + the native-dark verdict in BOTH stores
-    sseg = seg[strip_i:strip_i + 3000] if strip_i > 0 else ''
-    need('darkVerdictCache.put(rck, true);' in sseg
-         and 'darkVerdictDiskPut(rck, true);' in sseg,
-         'the settle-strip leg writes the native-dark verdict in BOTH stores (once settled, cached native-dark)')
-    need('dark settle-strip "' in seg and '" isDarkNow=1"' in seg,
-         "the settle-strip breadcrumb: 'dark settle-strip <host> isDarkNow=1' (+ its logDarkVp vp tail)")
-    # the settle-force leg: force + the light verdict in BOTH stores
-    fseg = seg[seg.find('"dark settle-force "') - 900:seg.find('"dark settle-force "') + 400] if '"dark settle-force "' in seg else ''
-    need('darkVerdictCache.put(rck, false);' in fseg
-         and 'darkVerdictDiskPut(rck, false);' in fseg
-         and 'darkInvertNow(rw, rhost);' in fseg,
-         'the settle-force leg heals the verdict light in BOTH stores + force-applies')
+    dedup_i = seg.find('THE NATIVE-DARK DEDUP')
+    isnow_i = seg.find('dw.evaluateJavascript(MediaHook.darkIsNowJs(), rr -> {')
+    strip_i = seg.find('view.evaluateJavascript(MediaHook.darkStripJs(), null);')
+    confirm_i = seg.find('}, 500);')
+    need(dedup_i > 0 and dedup_i < isnow_i,
+         'the cached-native-dark branch documents the DEDUP (the ~500 ms confirm law rides the re-probe)')
+    need('}, 500);' in seg and confirm_i > isnow_i,
+         'the confirm re-probe closes at ~500 ms (the postDelayed delay pin)')
+    need('dark dedup "' in seg and 'engine=filter' in seg,
+         "the door logs the dedup breadcrumb: 'dark dedup <host> verdict= engine=filter'")
+    need('if (tabOf(dw) == null) return;' in seg
+         and 'if (da != null && dw == da.web && customView != null) return;' in seg
+         and 'if (!siteDarkNow(dhost)) return;' in seg
+         and 'if (!siteDarkNow(lhost2)) return;' in seg,
+         'the confirms ride the live-state guards at fire time (tabOf + customView + siteDarkNow — both arms)')
+    # the dedup-strip leg: strip + the native-dark verdict in BOTH stores
+    # (the LIGHT arm's strip — the branch's second stripJs site)
+    strip2_i = seg.find('MediaHook.darkStripJs()', strip_i + 40) if strip_i > 0 else -1
+    sseg = seg[strip2_i - 200:strip2_i + 1400] if strip2_i > 0 else ''
+    need('darkVerdictCache.put(lck2, true);' in sseg
+         and 'darkVerdictDiskPut(lck2, true);' in sseg,
+         'the dedup-strip leg writes the native-dark verdict in BOTH stores (the second dark — at document rate)')
+    need('dark dedup-strip "' in seg and '(2 darks) isDarkNow=1' in seg,
+         "the dedup-strip breadcrumb: 'dark dedup-strip <host> (2 darks) isDarkNow=1'")
+    # the dedup-force leg: force + the light verdict in BOTH stores
+    fseg = seg[seg.find('"dark dedup-force "') - 1200:seg.find('"dark dedup-force "') + 400] if '"dark dedup-force "' in seg else ''
+    need('darkVerdictCache.put(dck, false);' in fseg
+         and 'darkVerdictDiskPut(dck, false);' in fseg
+         and 'darkInvertNow(dw, dhost);' in fseg,
+         'the dedup-force leg heals the verdict light in BOTH stores + force-applies (the second light — at document rate)')
     # v1.4.37-beta59 re-point (2026-12-21): the count grew 2->4 (the light branch's settle adds the second force leg — the Diag + logDarkVp pair per leg; the LAW unchanged)
     # v1.4.37-beta60 re-point (2026-12-21): the count grew 4->6 (the force-pin's own settle adds the '(pinned)' Diag + its logDarkVp pair)
-    need(BA_TEXT.count('"dark settle-force "') == 6
-         and BA_TEXT.count('logDarkVp(rw, "dark settle-force " + rhost)') == 1,
-         "the settle-force legs (the native-dark settle + the beta59 light settle): each the Diag breadcrumb + its logDarkVp tail")
-    need(heal_i > strip_i,
-         'the 2.5 s cache-heal stays as the BACKSTOP on the paint-dark leg (the late-settling corpse)')
+    # v1.4.37-beta67 re-point (2026-12-23): the count shrank 6->4 (the stable-host settle retired with the dedup; the capability/pin legs keep theirs)
+    need(BA_TEXT.count('"dark settle-force "') == 4
+         and BA_TEXT.count('logDarkVp(rw, "dark settle-force " + rhost)') == 0,
+         "the settle-force legs (the capability + the pin settles — the stable hosts ride the dedup-force)")
     # the beta56 immediate cache-override is RETIRED
     need('"dark cache-override "' not in BA_TEXT,
          'the beta56 immediate cache-override Diag literal is GONE (retired by the settle)')
