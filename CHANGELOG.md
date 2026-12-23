@@ -1,5 +1,147 @@
 # Changelog
 
+## [1.4.37-beta68] — 2026-12-23 (THE REAL-IMPACT MEASUREMENT ROUND —
+we were optimizing BLIND: the tap->fully-usable timeline incl the adblock
+phase + the dark apply-remove-apply flashes, and the raw adblock-consult
+counter; ADDITIVE diagnostics only, no behavior change)
+
+versionCode 215 / "1.4.37-beta68". ONE owner-bundled beta (the brain's
+brief, MAINTAINER de3bbc7 — the owner's 18:43 beta67 field log: Via ~30 s,
+Bolt 55 s. "There is a chance you can only detect when I tap for link to
+open but not how long it took the resulting link to open and load up fully
+including the ads filter, dark mode applied-removed-applied flashes etc.
+Update the log too to be able to record these data to actually be able to
+measure the real user impact." THE OWNER IS RIGHT: the standing `perf nav
+commit/finish` line measures WebView CALLBACKS, not the user's
+tap->usable experience — the dark settle tail, the flashes and the adblock
+phase are UNMEASURED, so six rounds of perf work aimed at numbers that
+never captured the felt gap. beta68 measures the REAL impact FIRST; the
+fix rides the next round against the phase it names. THE LOOP LAW
+(MAINTAINER 9b5b3a4) governed every step. TWO targets, both ADDITIVE
+diag (zero behavior change — the frozen set untouched by construction).
+
+### TARGET 1 (HEADLINE) — THE 'ux nav' PER-NAV TIMELINE (the owner's
+explicit ask). ONE line per navigation measuring the FULL tap->usable
+path, every millisecond a DELTA FROM THE TAP (the user's perceived clock):
+
+`ux nav host=<base> src=<tap|link|typed|restore|none> tap=0 start=<ms>
+commit=<ms> finish=<ms> dark=<ms> ready=<ms|timeout> flashes=<n>
+blocked=<n> allowed=<n>`
+
+- **src** — the attribution ladder at onPageStarted: an explicit funnel
+  stamp fresh within ~2.5 s wins (`link` = the shouldOverrideUrlLoading
+  fall-through; `typed` = the omnibox loadInTab funnel; `restore` = the
+  tab-history rebuild door), else a fresh ACTION_DOWN (<=1.2 s) on the
+  ACTIVE tab's own view reads `tap`, else `none` (a JS/redirect/meta
+  nav with no user trigger — the honest fifth value; its deltas read
+  from the navigation's own start, tap=0 start=0, named so the tap
+  latency numbers are never poisoned by an unattributed nav).
+- **start/commit/finish** — onPageStarted / onPageCommitVisible /
+  onPageFinished, each minus the tap instant. start= IS the tap->nav
+  latency (the key metric the old line never had); commit/finish carry
+  the construction/network/resource phases.
+- **dark** — the LAST dark mutation instant for the document (the whole
+  decision pipeline: seed / apply / strip / late-flip / confirm /
+  dedup — every state-changing site stamps the tab; the arming legs
+  (settle-armed, watch-arm, flip-hold) deliberately do NOT: they are
+  scheduled probes, not mutations). dark=0 = no mutation ran.
+- **flashes** — the count of apply->strip->apply REVERSALS for the
+  document: every dark mutation belongs to the APPLY family (sheet on:
+  the doc-start seed, darkInvertNow's force, the dedup light re-assert,
+  the fs restore) or the STRIP family (sheet off: native-site, the
+  settle-strip, the late-flip, the theme-watch, the spa-native, the
+  dedup native-dark direct strip); a mutation that re-enters a family
+  ALREADY seen this document is one flash (A->S->A reads 1, A->S->A->S
+  reads 2; the first application is not a flash). The
+  "applied-removed-applied" the owner named, counted per nav.
+- **ready** — the VISUALLY-USABLE point: max(finish, last-dark) + ~400 ms
+  with NO further dark mutation (the stability window restarts at every
+  mutation). The fallback emits at finish+2 s marked `ready=timeout`
+  (an oscillating page reads its own name); a newer navigation
+  superseding an un-emitted one force-emits the timeout line at its own
+  start (no nav's truth dies silently).
+- **blocked/allowed** — the per-tab net tally read AT ready (the
+  adblock phase's own numbers on the same line).
+- The line rides the tab's own fields (the beta67 per-tab law —
+  concurrent tabs can never stomp each other's timelines) and is EMITTED
+  once per document (an emit guard; SPA re-finishes never double-log).
+- THE SESSION SUMMARY gains `uxReadyMed` (the median of the session's
+  emitted ready deltas — the number the stopwatch actually feels),
+  `uxFlashMax` (the worst nav's flash count) and `uxBlockedTot` (the
+  session's total blocked) — the next field log reads the felt gap in
+  three numbers, per phase, comparable across betas. Privacy-safe by
+  construction: host base domains + counts + milliseconds only.
+
+### TARGET 2 — THE ADBLOCK CONSULT TRUTH (the one hard perf bug: `net
+tally` reading 0/0 on EVERY page while `ssl fail sub code=4 host=
+colossusssp.com` proves an AD HOST reached the network unblocked). A RAW
+shouldInterceptRequest invocation counter per page, independent of every
+verdict/tally path:
+
+`net consult host=<base> intercepts=<n> mainframe=<n> sub=<n>
+blocked=<n> allowed=<n>`
+
+Counted at the MAIN client's method ENTRY (every invocation, before any
+early return — the raw truth of whether the renderer consults the app at
+all), mainframe=/sub= split by isForMainFrame(), reset at the tab's own
+onPageStarted beside the tally reset, emitted at finish beside the `net
+tally` line. The 3-way discriminator the brief named:
+- `intercepts=0` on a subresource page -> shouldInterceptRequest is NOT
+  consulted -> the runtime bypass. The honest hooks, named for the
+  brain (NOT guessed at): (a) a Service Worker owning the page's scope
+  answers fetches from its OWN Cache Storage — the SW's handler runs
+  in its own context and the renderer never builds the request the
+  interceptor would see (the subresources never leave the worker); (b)
+  the fix family that survives a SW is the CONNECTION-level one — the
+  tunnel's refused CONNECT (a SW cannot bypass the network for a
+  non-cached body) and the tunnel-defer verdicts the engine already
+  holds; (c) per-site SW denial is a heavy round of its own. google/
+  youtube/cricinfo are the SW-heavy suspects the field log will read.
+- `intercepts>0 blocked=0` -> the consult fires and the verdict path
+  answers allow (a live list/match question, not a wiring corpse).
+- `intercepts>0 blocked>0` -> the consult + verdict + tally all work
+  (the beta67 per-tab read is healthy and the 0/0 was the concurrent-tab
+  race the per-tab law already killed).
+
+The colossusssp SSL-fail witness is the round's named evidence: an ad
+host that MUST be refused BEFORE the network — the consult line decides
+(on the next field log) whether the corpse is the consult (intercepts=0),
+the match (intercepts>0 blocked=0), or nothing at all. THE FIX FOLLOWS
+THE DIAGNOSIS (the round's own law) — any consult fix keeps the
+body-carrier / noAds / userscript arms byte-identical (the frozen set).
+
+### FROZEN (verified untouched — additive diag only): the Fast-truth +
+EasyList-in-Fast; the preset picker; the waive belt + crash-guard; the
+coalesce + preset fingerprint; the tunnel fast-path / non-Fast tunnel
+law; the beta41 scheme-leak + beta35/40 scheme-truth; the beta56 verdict
++ beta65 hysteresis + verdict heal + beta67 dedup; the beta61 fps>=55
+scroll envelope; the 3,000,000 B APK law; the secret hard gate; the
+LEGACY-password/cert pin. The ux-nav timeline and the consult counter
+change ZERO decisions: the new statements are field stamps, counter
+increments and Diag.log calls — the decision logic at every touched site
+is byte-identical (the gate pins it).
+
+### THE ROUND'S EVIDENCE CHAIN (the loop law's paper trail)
+
+CHANGELOG FIRST (this entry); P1 = the compile leg (the APK, the version
+pins 215/1.4.37-beta68 read from inside the APK, the cert); P2 =
+test_v1489 rung #160 (counted from the run_gates extraction — 159 live;
+the timeline's attribution ladder + phase arithmetic + flash law + ready/
+timeout emission + the consult counter + the frozen-additive pins + the
+version pins) + realimpact_probe_beta68 (the fake-clock timeline sim with
+the phase arithmetic transcribed from the live Java + the flash-family
+decision table + the attribution precedence + the 3-way consult
+discriminator + the static source pins — RED exit-1-by-design on the
+pristine beta67 tree, GREEN here) + the 214->215 sweep + the DATED
+RE-POINTS; the full ladder (160 expected) + the Robolectric suite
+97/0/3; release.sh exit 0 (the 256-char name law, the tag at the wip P2
+head BEFORE the release creation, the dual-publish SOURCE then RELEASES
+prerelease=true BOTH, /latest stays v1.4.36 (150), main UNMOVED, the
+anonymous md5 download-backs, vc215 read from inside the APK, the
+secret gate HARD); ONE HANDBACK (seven sections, anchor-sliced verbatim,
+disagreements with evidence, the loop's catches named).
+
+
 ## [1.4.37-beta67] — 2026-12-23 (THE EFFICIENCY ROUND — hunt the
 inefficiencies + the repetitions: the per-page dark cascade dedup, the
 real-idle refill, the per-tab net tally, the heavy parse off launch)
