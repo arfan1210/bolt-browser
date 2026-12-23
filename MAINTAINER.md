@@ -6661,3 +6661,125 @@ truth, the mo-coalesce, the tunnel fastpath, fps>=55, ChatGPT smooth)
 unchanged. ROADMAP: beta66 = the E2 gated-native-darkening bake-off
 (the Via mechanism — the instant-seed line is the bake-off's control
 group); beta67 = the element picker; the diagnostics round unchanged.
+
+## BRAIN beta66 BRIEF — 2026-12-23 (the owner's 12:09 beta65 field log): THE REGRESSION-RECOVERY ROUND — beta65 made it WORSE (Via 32s, Bolt 71s); isolate the webkit/startUpWebView change, rebalance Fast to actually block ads, fix the dropped touches
+
+(A Qwen/BRAIN entry — docs-only, written after the loop-review of the log
++ the beta65 handback + the live code. The owner: "Via 32s, Bolt 1m11s.
+Performance got worse somehow... I wait for each website to load fully...
+many times bolt fails to detect touches... I had a bunch of adblock
+filters turned on in Via too... adblock should speed up loading by
+avoiding garbage, why should it slow down. I am speechless." HONEST
+VERDICT: beta65 REGRESSED. No sugarcoating. beta66 = recover + the real
+adblock-speed lever. VERSION v1.4.37-beta66 / vc213.)
+
+WHAT THE LOG PROVES (the regression, anchored):
+- dhakatribune 'perf nav commit=2172 finish=18506' — 18.5s to finish
+  (beta64-era ~1-4s). The census 'mc=2040' (beta64 read mc=29) — the page
+  carried a vastly larger media/ad load. github 'commit=2159' (beta64
+  ~600), cricinfo 'commit=2099 finish=4978' (beta64 953/2124). The timed
+  run's total ballooned to 71s.
+- 'startup webview api=1 ms=1200' — the startUpWebView leg cost 1.2s.
+- The Fast truth HELD ('rules=8178 ms=483 pss=84.7MB preset=fast') — the
+  filter weight is NOT the regression.
+
+THE TWO ROOTS (reviewed against the code + the handback, not guessed):
+
+ROOT 1 — THE startUpWebView ORDERING FLAW + THE WEBKIT BUMP (the broad
+change). BoltApp.onCreate calls startUpWebView on a background executor,
+then IMMEDIATELY the "app start" diag block calls
+WebViewCompat.getCurrentWebViewPackage + WebAuthnHelper.
+isPasskeySupportAvailable (WebViewFeature.isFeatureSupported) — BOTH LOAD
+THE PROVIDER ON THE MAIN THREAD. The official API initializes a profile
+off the UI thread, but the default profile still initializes on the UI
+thread when first used (WebViewChromiumAwInit) — so the diag block's
+provider load DEFEATS the off-thread init and races it (the ms=1200 +
+the launch contention). The androidx.webkit 1.15.0->1.18.0 bump (needed
+only for this API) is a dependency change in a "no-break" round — the
+prime suspect for the broad per-site commit regression. THE FIX: REVERT
+webkit to 1.15.0 and DROP startUpWebView (the WebPool prewarm is the
+cold-start damper, exactly as beta64). The spec preconnect is feature-
+gated already (skips gracefully on 1.15). This ISOLATES the broad change;
+re-measure dhakatribune/github/cricinfo. If the commit regression clears,
+it was the webkit/startUpWebView pair; if not, bisect the remaining legs
+(the two-scheme pool's main-thread construction, the deferred restore's
+applyBgRestore) one at a time. THE METHOD: one variable at a time, the
+stopwatch the judge — not another pile of changes.
+
+ROOT 2 — FAST BLOCKS TOO FEW ADS (the owner's adblock intuition is RIGHT).
+The Fast preset = antiafk + peterlowe + agurltrack + agmobile (8178
+rules). It has NO EasyList — the list that blocks the DISPLAY ads
+(doubleclick/googlesyndication/ad networks) which are >15% of page-load
+workload, ~88% of it JavaScript (the adPerf study). EasyList's own
+description: "substantially decreasing web page loading times." So Fast
+on an ad-heavy news site (dhakatribune) lets the ad workload through ->
+the 18.5s + mc=2040. Via, with its adblock filters ON, blocks that
+workload -> 32s. THE FIX: REBALANCE Fast to include EasyList (the
+display-ad core): Fast = the 4 light + EasyList (~63K rules / ~3MB, parse
+~1-2s in the FIRST wave — the ad-blocking must be active from the first
+page, no heavy-wave deferral). Fast now genuinely earns its name by
+BLOCKING the garbage, not by skipping protection. Balanced = Fast +
+EasyPrivacy + agcookie; Strong = + hzpro; Ultra = everything (the ladder
+unchanged above Fast). This is a NAMED protection increase for speed —
+the owner's explicit goal, never silent. (The beta64 "Fast" felt faster
+partly because the catalog leak accidentally carried strong blocking;
+the honest Fast must block ads on purpose.)
+
+THE DROPPED TOUCHES (the new usability regression): the beta65 main-
+thread work spikes are the suspects — the deferred restore's
+applyBgRestore splices 117 entries on main, the two-scheme pool's
+refillNow constructs a WebView on main (~300ms), and the startUpWebView
+provider race. A touch landing in one of those spikes is dropped. THE
+FIX: (a) dropping startUpWebView removes the provider race; (b) gate the
+pool's spare construction + the restore's applyBgRestore to an IDLE main-
+thread window (postDelayed / choreographer idle, never mid-gesture —
+check the pane's touch-active state); (c) chunk the applyBgRestore splice
+if it exceeds a frame budget. DIAGNOSE with a touch-to-response latency
+line + a main-thread-spike line so the next log names the dropper.
+
+GUARDS (frozen): the Fast truth invariant (ruleCount==weight, the catalog
+gated); the preset picker surface; the waive belt + crash-guard; the
+beta37 coalesce + preset fingerprint; the tunnel fast-path (Fast) + non-
+Fast tunnel law; the beta41 scheme-leak + beta35/40 scheme-truth; the
+beta56 verdict + the beta65 hysteresis (the juggle fix — KEEP, the log
+shows 'dark late-flip-hold ... cached-force hysteresis' working); the
+beta61 scroll envelope (fps>=55); the 3,000,000 B APK law; the secret
+hard gate; the LEGACY-password/cert pin. The two-scheme pool + deferred
+restore + preconnect STAY (they are good legs) but gated off the touch
+path. The instant-seed evidence line stays (the bake-off's control).
+
+INSTRUMENT: per-page 'net tally host=<base> blocked=<n> allowed=<n>
+bytesBlocked=<n>' (the ad-blocking PROOF — the owner's question answered
+in numbers); 'startup webview api=removed' (the revert evidence); 'touch
+latency=<ms>' + 'main spike=<ms> src=<restore|pool|...>' (the dropped-
+touch diagnosis); the Fast ready line now ~63K rules with EasyList named
+in the weight table; perf nav commit/finish + the summary fps/preset.
+
+GATE test_v1487 = rung #158 (count from the run_gates extraction — 157
+verified live; the webkit-1.15 revert pin + the startUpWebView-removed
+pin + the Fast-includes-EasyList derivation + the idle-gated pool/restore
++ the net-tally diag + the frozen set), wired BEFORE the single 'mark
+gates' close. PROBE recovery_probe_beta66 (RED = the beta65 18.5s
+dhakatribune / the provider race / the touch spike, GREEN = the reverted
+startup + the EasyList-blocking Fast + the idle-gated main work). VERSION
+v1.4.37-beta66 / vc213; CHANGELOG FIRST; compile leg before push; full
+ladder (158 expected) + Robolectric 97/0/3; release.sh exit 0; tag at the
+wip P2 head BEFORE release creation; dual-publish SOURCE then RELEASES
+prerelease=true BOTH, /latest stays v1.4.36 (150); main UNMOVED by the
+release; anonymous md5 download-backs; vc213 read from inside the APK;
+bundles+patches per problem; ONE HANDBACK (seven sections, anchor-sliced
+verbatim, disagreements with evidence).
+
+OWNER ACCEPTANCE (RMX2020): the dhakatribune/yt/cricinfo + fb/yt/github
+stopwatch returns to AT LEAST the beta64 level and closes on Via (the
+EasyList-blocking Fast is the lever); the dropped touches stop; the
+launch is snappy (no 1.2s provider race); the scroll stays fps>=55; the
+net-tally proves the ads blocked. If the regression persists after the
+webkit/startUpWebView revert, the bisect names the next culprit — the
+stopwatch decides, one variable at a time.
+
+ROADMAP: beta67 = the E2 gated-native-darkening bake-off (the Via
+mechanism, the last structural mile — instant dark, zero JS, no flash;
+the filter engine's workarounds have hit their ceiling, this is the real
+answer); beta68 = the element picker; the diagnostics round unchanged.
+The switch-snap budget + bar-inset cover law stay deferred.
