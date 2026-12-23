@@ -64,6 +64,10 @@ def need(c, what):
 if is67:
     lab = os.path.join(TREE, 'scripts/efficiency_lab_beta67.py')
     verdict = '/tmp/beta67lab/verdict.json'
+    # v1.4.37-beta68 re-point: the /tmp copy dies with every recycle —
+    # fall back to the repo-committed transcript (the same bytes).
+    if not os.path.exists(verdict):
+        verdict = os.path.join(ROOT, 'scripts/v1437b26/lab_verdict.json')
     need(os.path.exists(lab), "1 GREEN: the lab script rides the tree (the "
          "bake-off's decision evidence)")
     v = {}
@@ -292,8 +296,8 @@ else:
 
 # ---------------- the version pins ----------------
 if is67:
-    need('versionCode 214' in GRADLE and 'versionName "1.4.37-beta67"' in GRADLE,
-         "V GREEN: versionCode 214 / versionName 1.4.37-beta67")
+    need('versionCode 215' in GRADLE and 'versionName "1.4.37-beta68"' in GRADLE,
+         "V GREEN: versionCode 215 / versionName 1.4.37-beta68")
     need('1.4.37-beta67|' in STRS,
          "V GREEN: the About changelog's beta67 entry present")
 else:

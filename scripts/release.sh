@@ -2001,6 +2001,7 @@ python3 scripts/test_v1487.py || { echo "ERROR: beta66 gate failed"; exit 1; }
 # window, the per-tab net tally, the heavy parse off the launch path
 # onto firstPaint; 158 live before this round)
 python3 scripts/test_v1488.py || { echo "ERROR: beta67 gate failed"; exit 1; }
+python3 scripts/test_v1489.py || { echo "ERROR: beta68 gate failed"; exit 1; }
 mark gates
 fi
 
