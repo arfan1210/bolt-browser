@@ -64,9 +64,26 @@ public final class DiagSummary {
         }
     }
 
+    /** v1.4.37-beta68 (T1) — the MEDIAN of the session's ux-nav ready
+     *  deltas (the number the owner's stopwatch actually feels — the
+     *  summary's uxReadyMed key). PURE math on a sorted copy; null when
+     *  there are no samples. The even-length middle averages the two
+     *  center values (rounded), the odd length reads the center itself. */
+    public static Integer median(int[] samples) {
+        try {
+            if (samples == null || samples.length == 0) return null;
+            java.util.Arrays.sort(samples);
+            int n = samples.length;
+            if (n % 2 == 1) return samples[n / 2];
+            return (int) Math.round((samples[n / 2 - 1] + samples[n / 2]) / 2.0);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
     /** the percentile of a sample array (sorted copy; linear scan —
-     *  512 samples max, trivial). Returns int[2] = {p50, p95}; null
-     *  when there are no samples. */
+     * 512 samples max, trivial). Returns int[2] = {p50, p95}; null
+     * when there are no samples. */
     public static int[] percentiles(int[] samples) {
         try {
             if (samples == null || samples.length == 0) return null;

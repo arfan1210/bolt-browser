@@ -3616,6 +3616,10 @@ public class BrowserActivity extends AppCompatActivity {
             if (act == android.view.MotionEvent.ACTION_DOWN) {
                 com.bolt.browser.core.WebPool.noteTouchActive(true);
                 armTouchLatencyProbe();
+                // v1.4.37-beta68 (T1) — the ux-nav attribution's DOWN
+                // stamp (the user's clock; a fresh stamp on the ACTIVE
+                // tab's own view reads src=tap at onPageStarted).
+                uxLastDownAt = android.os.SystemClock.uptimeMillis();
             }
             if (act == android.view.MotionEvent.ACTION_UP
                     || act == android.view.MotionEvent.ACTION_CANCEL) {
@@ -4350,10 +4354,29 @@ public class BrowserActivity extends AppCompatActivity {
             // numbers, comparable across betas; barToggles/imeInsetChg are
             // statAdd-bumped at the source sites, inj/injBytes/
             // slowCommit/slowFinish at the perf nav line).
+            // v1.4.37-beta68 (T1) — THE REAL-IMPACT KEYS (the brief's
+            // summary ask): the MEDIAN ready of the session's emitted
+            // ux-nav lines (the number the owner's stopwatch actually
+            // feels), the worst nav's flash count, and the session's
+            // total blocked (uxFlashMax/uxBlockedTot ride sessionStats
+            // at the emission; the median needs the samples).
+            try {
+                synchronized (uxReadyVals) {
+                    if (!uxReadyVals.isEmpty()) {
+                        int[] rv = new int[uxReadyVals.size()];
+                        for (int i = 0; i < rv.length; i++)
+                            rv[i] = uxReadyVals.get(i);
+                        Integer med = com.bolt.browser.util.DiagSummary.median(rv);
+                        if (med != null) kv.put("uxReadyMed", String.valueOf(med));
+                    }
+                }
+            } catch (Throwable ignored) {}
             com.bolt.browser.util.Diag.log(this,
                     com.bolt.browser.util.DiagSummary.sessionLine(kv));
             sessionStats.clear();   // the next summary covers the NEXT session
             frameSamples.clear();
+            try { synchronized (uxReadyVals) { uxReadyVals.clear(); } }
+            catch (Throwable ignored) {}
         } catch (Throwable ignored) {}
     }
 
@@ -4939,6 +4962,7 @@ public class BrowserActivity extends AppCompatActivity {
                                 rr == null ? "0" : rr.replace("\"", ""));
                         if (themeDark) {
                             rw.evaluateJavascript(MediaHook.darkStripJs(), null);
+                            noteUxDark(rw, false);   // v1.4.37-beta68 (T1): the theme-watch STRIP
                             synchronized (darkVerdictCache) {
                                 darkVerdictCache.put(rck, true);
                             }
@@ -4996,6 +5020,7 @@ public class BrowserActivity extends AppCompatActivity {
      *  heal it). Called from the light-dedup's confirm only. */
     private void darkSheetWalkReassert(final WebView w, final String host) {
         try {
+            noteUxDark(w, true);   // v1.4.37-beta68 (T1): the walk-reassert APPLY (covers every caller)
             w.evaluateJavascript(MediaHook.cssInjectOnce(
                     "bolt-darkcss", MediaHook.darkFallbackCss()), null);
             try {
@@ -5092,6 +5117,7 @@ public class BrowserActivity extends AppCompatActivity {
                                     // rides the native-dark branch).
                                     lw.evaluateJavascript(
                                             MediaHook.darkStripJs(), null);
+                                    noteUxDark(lw, false);   // v1.4.37-beta68 (T1): the settle STRIP
                                     logDarkVp(lw, "dark settle-strip "
                                             + lhost + " isDarkNow=1");
                                     synchronized (darkVerdictCache) {
@@ -5192,6 +5218,7 @@ public class BrowserActivity extends AppCompatActivity {
                     return;
                 }
             } catch (Throwable ignored) {}
+            noteUxDark(w, true);   // v1.4.37-beta68 (T1): the FORCE APPLY (darkInvertNow's own)
             w.evaluateJavascript(MediaHook.cssInjectOnce(
                     "bolt-darkcss", MediaHook.darkFallbackCss()), null);
             // v1.4.37-beta31 (P2) — the site's MANUAL DARK FIXES ride
@@ -5337,6 +5364,7 @@ public class BrowserActivity extends AppCompatActivity {
                                                         cw.evaluateJavascript(
                                                                 MediaHook.darkStripJs(),
                                                                 null);
+                                                        noteUxDark(cw, false);   // v1.4.37-beta68 (T1): the heal's late-flip STRIP
                                                         boolean liveDark =
                                                                 siteDarkNow(chost);
                                                         if (liveDark) {
@@ -5397,6 +5425,7 @@ public class BrowserActivity extends AppCompatActivity {
                                 // pull now lifts only Bolt's own paint).
                                 w.evaluateJavascript(
                                         MediaHook.darkStripJs(), null);
+                                noteUxDark(w, false);   // v1.4.37-beta68 (T1): the late-flip STRIP
                                 // v1.4.37-beta44 (FIX A) — THE LATE-FLIP
                                 // VERDICT HEAL (the cricinfo
                                 // dark-goes-away-after-refresh/scroll
@@ -5750,6 +5779,7 @@ public class BrowserActivity extends AppCompatActivity {
                         // page's scheme.
                         w.evaluateJavascript(
                                 MediaHook.darkStripJs(), null);
+                        noteUxDark(w, false);   // v1.4.37-beta68 (T1): the native-apply STRIP
                         synchronized (darkVerdictCache) {
                             darkVerdictCache.put(
                                     darkCacheKey(host,
@@ -6283,6 +6313,7 @@ public class BrowserActivity extends AppCompatActivity {
                                 "dark off " + host + " (site)");
                     }
                     view.evaluateJavascript(MediaHook.darkClearJs(), null);
+                    noteUxDark(view, false);   // v1.4.37-beta68 (T1): the site dark-OFF clear (a STRIP)
                 } catch (Throwable ignored) {}
                 return;
             }
@@ -6341,6 +6372,7 @@ public class BrowserActivity extends AppCompatActivity {
                                     // law (see the native-site branch above).
                                     view.evaluateJavascript(
                                             MediaHook.darkStripJs(), null);
+                                    noteUxDark(view, false);   // v1.4.37-beta68 (T1): the spa-native STRIP
                                     com.bolt.browser.util.Diag.log(
                                             getApplicationContext(),
                                             "dark spa-native " + sHost);
@@ -6456,6 +6488,7 @@ public class BrowserActivity extends AppCompatActivity {
                     try {
                         view.evaluateJavascript(MediaHook.darkStripJs(), null);
                     } catch (Throwable ignored) {}
+                    noteUxDark(view, false);   // v1.4.37-beta68 (T1): the dedup native-dark STRIP
                     ui.postDelayed(() -> {
                         try {
                             if (tabOf(dw) == null) return;
@@ -6470,6 +6503,7 @@ public class BrowserActivity extends AppCompatActivity {
                                         // the agreeing read records (the
                                         // ledger's sequence stays current)
                                         darkReadHyst(dck, true);
+                                        uxDarkTouch(dw);   // v1.4.37-beta68 (T1): the confirm's own clock
                                     } else if (darkReadHyst(dck, false)) {
                                         // the SECOND light: force + heal
                                         // both stores (the beta59 law)
@@ -6527,6 +6561,7 @@ public class BrowserActivity extends AppCompatActivity {
                                             // rate — the verdict heals)
                                             lw2.evaluateJavascript(
                                                     MediaHook.darkStripJs(), null);
+                                            noteUxDark(lw2, false);   // v1.4.37-beta68 (T1): the dedup-strip
                                             synchronized (darkVerdictCache) {
                                                 darkVerdictCache.put(lck2, true);
                                             }
@@ -6639,6 +6674,7 @@ public class BrowserActivity extends AppCompatActivity {
                         // and the site reverted to light seconds later.
                         view.evaluateJavascript(
                                 MediaHook.darkStripJs(), null);
+                        noteUxDark(view, false);   // v1.4.37-beta68 (T1): the native-site STRIP
                         logDarkVp(view, "dark native-site " + host
                                         + " isDarkNow=1");
                     } else {
@@ -9296,6 +9332,15 @@ public class BrowserActivity extends AppCompatActivity {
                     // the SAME door (the shorts-never-render law)
                     try { armUserscriptsDocStart(w, t.url); }
                     catch (Throwable ignored) {}
+                    // v1.4.37-beta68 (T1) — the ux-nav RESTORE trigger
+                    // stamp (the tab-history rebuild door — warm and
+                    // cold restores both stamp; the rebuilt page's own
+                    // trigger instant).
+                    try {
+                        uxTrigAt = android.os.SystemClock.uptimeMillis();
+                        uxTrigSrc = 4;
+                        uxTrigView = w;
+                    } catch (Throwable ignored) {}
                     boolean restored = false;
                     try { restored = t.restoreHist(w); } catch (Throwable ignored) {}
                     if (!restored) {
@@ -13273,6 +13318,162 @@ public class BrowserActivity extends AppCompatActivity {
         } catch (Throwable ignored) {}
     }
 
+    // ================= v1.4.37-beta68 (T1) — THE UX-NAV TIMELINE =================
+    // ADDITIVE diagnostics only: every method below stamps fields, reads
+    // counters and logs — NOT ONE decision anywhere changes. The
+    // brief's own law: "ADDITIVE diag, no behavior change."
+
+    /** ONE dark mutation for THIS VIEW's tab: family A (the sheet goes
+     *  on — the seed, the force, the dedup light re-assert, the fs
+     *  restore) or family S (the sheet goes off — native-site, the
+     *  settle-strip, the late-flip, the theme-watch, the spa-native,
+     *  the dedup native-dark strip, the clear). A mutation that
+     *  RE-ENTERS a family already seen this document is one FLASH (the
+     *  apply->strip->apply the owner named; A->S->A reads 1,
+     *  A->S->A->S reads 2, the first application is not a flash).
+     *  uxDarkAt is the document's LAST-mutation clock the ready
+     *  window restarts from. If the document already FINISHED, the
+     *  ready poll re-arms (a mutation after finish extends the
+     *  stability window). UI thread only (the dark decisions and the
+     *  JS callbacks all land here). */
+    private void noteUxDark(WebView w, boolean applyFamily) {
+        try {
+            if (w == null) return;
+            Tab t = tabOf(w);
+            if (t == null) return;
+            synchronized (t.netTallyMon) {
+                // THE REVERSAL LAW: a flash is a FAMILY CHANGE that
+                // returns to a state already seen (apply->strip->apply).
+                // A same-family re-assert (the doc-start seed then the
+                // commit force-apply of the SAME sheet; the dedup's
+                // confirm re-assert) is idempotent — the applied state
+                // never changed — and is NOT a flash.
+                if (applyFamily) {
+                    if (t.uxDarkFam == 2 && t.uxSeenA) t.uxFlashes++;
+                    t.uxSeenA = true;
+                    t.uxDarkFam = 1;
+                } else {
+                    if (t.uxDarkFam == 1 && t.uxSeenS) t.uxFlashes++;
+                    t.uxSeenS = true;
+                    t.uxDarkFam = 2;
+                }
+                t.uxDarkAt = android.os.SystemClock.uptimeMillis();
+            }
+            if (t.uxFinishAt > 0L && t.uxEmitted == 0) uxPollReady(t, w);
+        } catch (Throwable ignored) {}
+    }
+
+    /** the CONFIRM touch (the dark tail's probe-only legs): the brief's
+     *  dark= family includes the CONFIRM probes — the native-dark dedup's
+     *  ~500 ms agreeing read mutates nothing but the timeline's ready
+     *  window must still cover it. Updates uxDarkAt only (no family, no
+     *  flash — a probe is not a mutation) and re-arms the poll. */
+    private void uxDarkTouch(WebView w) {
+        try {
+            if (w == null) return;
+            Tab t = tabOf(w);
+            if (t == null) return;
+            synchronized (t.netTallyMon) {
+                t.uxDarkAt = android.os.SystemClock.uptimeMillis();
+            }
+            if (t.uxFinishAt > 0L && t.uxEmitted == 0) uxPollReady(t, w);
+        } catch (Throwable ignored) {}
+    }
+
+    /** the ready poll: the visually-usable point is max(finish,
+     *  last-dark) + ~400 ms with NO further dark mutation (every
+     *  mutation re-arms from its own instant). The 2 s fallback is
+     *  anchored at the FINISH (an oscillating page reads its own name —
+     *  ready=timeout — and the poll always terminates; a newer
+     *  navigation superseding an un-emitted one force-emits the timeout
+     *  line at its own start). Self-reposting on the ui handler, one
+     *  pending poll per emission at most (guarded by the emit state). */
+    private void uxPollReady(final Tab t, final WebView w) {
+        try {
+            if (t == null || w == null) return;
+            if (t.uxEmitted != 0) return;          // already emitted for this doc
+            if (t.uxFinishAt <= 0L) return;          // nothing to be ready FOR yet
+            final long now = android.os.SystemClock.uptimeMillis();
+            final long base = Math.max(t.uxFinishAt, t.uxDarkAt);
+            final long deadline = t.uxFinishAt + 2000L;
+            if (now >= base + 400L) {
+                emitUxNav(t, w, false);
+            } else if (now >= deadline) {
+                emitUxNav(t, w, true);
+            } else {
+                final long wait = Math.min(base + 400L, deadline) - now;
+                ui.postDelayed(() -> uxPollReady(t, w), Math.max(20L, wait));
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /** the ONE timeline line (the round's headline): every ms a delta
+     *  from the tap; ready=timeout marks the finish+2 s fallback;
+     *  blocked/allowed read the tab's own tally AT ready. Also feeds
+     *  the summary aggregates (uxReadyMed/uxFlashMax/uxBlockedTot). */
+    private void emitUxNav(Tab t, WebView w, boolean timeout) {
+        try {
+            if (t == null) return;
+            long sTap = 0L, sStart = 0L, sCommit = 0L, sFinish = 0L, sDark = 0L;
+            int sSrc = 0, sFlashes = 0, nb = 0, na = 0;
+            synchronized (t.netTallyMon) {
+                if (t.uxEmitted != 0) return;   // once per document
+                t.uxEmitted = 1;
+                sTap = t.uxTapAt; sStart = t.uxStartAt; sCommit = t.uxCommitAt;
+                sFinish = t.uxFinishAt; sDark = t.uxDarkAt;
+                sSrc = t.uxSrc; sFlashes = t.uxFlashes;
+                nb = t.netBlocked; na = t.netAllowed;
+            }
+            emitUxNavVals(t, sTap, sStart, sCommit, sFinish, sDark,
+                    sSrc, sFlashes, nb, na, timeout);
+        } catch (Throwable ignored) {}
+    }
+
+    /** the timeline line's own builder — parameterized so BOTH callers
+     *  read honestly: the normal path passes the tab's live fields; the
+     *  SUPERSEDED path (a newer nav interrupted an un-emitted doc)
+     *  passes the snapshot taken before the reset. The timeout arm
+     *  emits ready=timeout (the finish+2 s fallback / the supersede). */
+    private void emitUxNavVals(Tab t, long uxTapAt, long uxStartAt, long uxCommitAt,
+            long uxFinishAt, long uxDarkAt, int uxSrc, int uxFlashes,
+            int nb, int na, boolean timeout) {
+        try {
+            if (t == null) return;
+            long now = android.os.SystemClock.uptimeMillis();
+            long ref = uxTapAt > 0L ? uxTapAt : uxStartAt;
+            String srcWord = "none";
+            if (uxSrc == 1) srcWord = "tap";
+            else if (uxSrc == 2) srcWord = "link";
+            else if (uxSrc == 3) srcWord = "typed";
+            else if (uxSrc == 4) srcWord = "restore";
+            Diag.log(BrowserActivity.this, "ux nav host="
+                    + com.bolt.browser.util.Fx.baseDomain(
+                            com.bolt.browser.util.Fx.hostOf(
+                                    t.url == null ? "" : t.url))
+                    + " src=" + srcWord
+                    + " tap=0"
+                    + " start=" + Math.max(0L, uxStartAt - ref)
+                    + " commit=" + (uxCommitAt > 0L ? Math.max(0L, uxCommitAt - ref) : -1)
+                    + " finish=" + (uxFinishAt > 0L ? Math.max(0L, uxFinishAt - ref) : -1)
+                    + " dark=" + (uxDarkAt > 0L ? Math.max(0L, uxDarkAt - ref) : 0)
+                    + " ready=" + (timeout ? "timeout"
+                            : String.valueOf(Math.max(0L, now - ref)))
+                    + " flashes=" + uxFlashes
+                    + " blocked=" + nb + " allowed=" + na);
+            // the summary aggregates (the standing stats)
+            try {
+                statMax("uxFlashMax", uxFlashes);
+                statAdd("uxBlockedTot", nb);
+                if (!timeout) {
+                    synchronized (uxReadyVals) {
+                        uxReadyVals.add((int) Math.max(0L, Math.min(now - ref, 60_000L)));
+                        if (uxReadyVals.size() > 256) uxReadyVals.remove(0);
+                    }
+                }
+            } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {}
+    }
+
     /** record one blocked request (host + type + redirect kind). */
     private void notePageBlock(String reqHost, FilterEngine.Type type, String rd) {
         try {
@@ -13656,6 +13857,23 @@ final java.util.function.BiConsumer<WebView, Long> probe =
      *  vis/waive) — the session summary's awake = med+vis (the never-waived
      *  renderer count; the weight-budget line's third key). */
     private volatile int[] lastPolicyCounts = new int[4];
+    // v1.4.37-beta68 (T1) — THE UX-NAV ATTRIBUTION STATE (additive diag
+    // only). uxLastDownAt stamps every ACTION_DOWN (the user's clock);
+    // uxTrigAt/Src/View stamp the explicit nav funnels (link = the
+    // shouldOverrideUrlLoading fall-through, typed = the omnibox
+    // loadInTab funnel, restore = the tab-history rebuild door) — the
+    // LATEST explicit stamp fresh within ~2.5 s of onPageStarted wins
+    // the attribution, else a fresh DOWN (<=1.2 s) on the ACTIVE tab's
+    // own view reads src=tap, else src=none (a JS/redirect/meta nav with
+    // no user trigger — the honest fifth value; its deltas read from the
+    // nav's own start so the tap-latency numbers are never poisoned).
+    // uxReadyVals carries the session's emitted ready deltas for the
+    // summary's uxReadyMed (capped 256, oldest dropped).
+    private volatile long uxLastDownAt = 0L;
+    private volatile long uxTrigAt = 0L;
+    private volatile int uxTrigSrc = 0;      // 0 none, 1 tap, 2 link, 3 typed, 4 restore
+    private volatile WebView uxTrigView = null;
+    private final java.util.ArrayList<Integer> uxReadyVals = new java.util.ArrayList<>();
 
     /** v1.4.37-beta34 (P2) — build the family's full doc-start payload (the
      *  cosmetic CSS + procedural pass + uBO scriptlets + the boost/scheme/
@@ -13757,6 +13975,7 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                         }
                     } catch (Throwable ignored) {}
                     if (dkCached == null || !dkCached || darkPinnedForce(host)) {
+                        noteUxDark(view, true);   // v1.4.37-beta68 (T1): the doc-start SEED (an APPLY)
                         // v1.4.37-beta31 (P2) — the host's MANUAL DARK FIX
                         // sheet rides the preseed too (both sheets land
                         // before first paint on a known-light host).
@@ -14071,6 +14290,14 @@ final java.util.function.BiConsumer<WebView, Long> probe =
         if (input == null || input.trim().isEmpty()) return;
         String url = resolveInput(input.trim());
         Tab t = activeTab();
+        // v1.4.37-beta68 (T1) — the ux-nav TYPED trigger stamp (the
+        // omnibox GO funnel; view-agnostic — the fromHome rebuild swaps
+        // the view under the load).
+        try {
+            uxTrigAt = android.os.SystemClock.uptimeMillis();
+            uxTrigSrc = 3;
+            uxTrigView = null;
+        } catch (Throwable ignored) {}
         // GHOSTING FIX (same-tab path): a tab sitting on the home screen KEEPS
         // its WebView — with the last painted frame of the page the user left
         // ("opened youtube, went home, opened facebook -> youtube visible while
@@ -14387,6 +14614,17 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             // the target host family's cosmetic payload BEFORE the new
             // document starts (the doc-start contract covers it; a
             // same-family tap is a no-op via the signature cache)
+            // v1.4.37-beta68 (T1) — the ux-nav LINK trigger stamp (the
+            // explicit funnel beat a bare DOWN for attribution — this
+            // door fires for link taps, form submits and JS redirects
+            // alike; the stamp is the nav's own trigger instant).
+            try {
+                if (url.startsWith("http") ) {
+                    uxTrigAt = android.os.SystemClock.uptimeMillis();
+                    uxTrigSrc = 2;
+                    uxTrigView = view;
+                }
+            } catch (Throwable ignored) {}
             try { armCosmeticDocStart(view, url); } catch (Throwable ignored) {}
             // v1.4.37-beta28 (P1b) — the userscript doc-start rides the
             // SAME door
@@ -14397,6 +14635,24 @@ final java.util.function.BiConsumer<WebView, Long> probe =
         @Override
         public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
             try {
+                // v1.4.37-beta68 (T2) — THE RAW CONSULT COUNTER (the
+                // adblock-consult truth; additive only — counted at the
+                // ENTRY, before every early return, on the IO thread
+                // under the tab's own tally monitor; reset at the tab's
+                // own start, emitted at its finish). intercepts=0 on a
+                // subresource page names the runtime bypass (a Service
+                // Worker answering fetches from its own cache — the
+                // renderer never builds the request the interceptor
+                // would see); intercepts>0 names the consult live and
+                // the verdict/tally question the field log settles.
+                try {
+                    Tab ct = tabOf(view);
+                    if (ct != null) synchronized (ct.netTallyMon) {
+                        ct.netIntercepts++;
+                        if (request.isForMainFrame()) ct.netMain++;
+                        else ct.netSub++;
+                    }
+                } catch (Throwable ignored) {}
                 Uri u = request.getUrl();
                 String url = u.toString();
                 if (!url.startsWith("http")) return null;
@@ -14653,9 +14909,68 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 // of; the finish line prints this document's own totals)
                 Tab rst = tabOf(view);
                 if (rst != null) {
+                    // v1.4.37-beta68 (T1) — snapshot the previous
+                    // document's ux state BEFORE the reset (an
+                    // un-emitted doc with a finish force-emits its
+                    // timeout line at THIS start — no nav's truth dies
+                    // silently; the snapshot keeps the old numbers
+                    // honest while the fields roll to the new doc).
+                    long oTap = 0L, oStart = 0L, oCommit = 0L, oFinish = 0L, oDark = 0L;
+                    int oSrc = 0, oFlashes = 0, oEmitted = 0, oNb = 0, oNa = 0;
                     synchronized (rst.netTallyMon) {
+                        oTap = rst.uxTapAt; oStart = rst.uxStartAt;
+                        oCommit = rst.uxCommitAt; oFinish = rst.uxFinishAt;
+                        oDark = rst.uxDarkAt; oSrc = rst.uxSrc;
+                        oFlashes = rst.uxFlashes; oEmitted = rst.uxEmitted;
+                        oNb = rst.netBlocked; oNa = rst.netAllowed;
                         rst.netBlocked = 0;
                         rst.netAllowed = 0;
+                        // v1.4.37-beta68 (T2) — the RAW consult counters
+                        // reset with the tally (per page; counted at the
+                        // interceptor's ENTRY — the 0/0-vs-bypass
+                        // discriminator's own truth).
+                        rst.netIntercepts = 0;
+                        rst.netMain = 0;
+                        rst.netSub = 0;
+                        // the new document's timeline starts here
+                        rst.uxEmitted = 0;
+                        rst.uxTapAt = 0L;
+                        rst.uxStartAt = android.os.SystemClock.uptimeMillis();
+                        rst.uxCommitAt = 0L;
+                        rst.uxFinishAt = 0L;
+                        rst.uxDarkAt = 0L;
+                        rst.uxDarkFam = 0;
+                        rst.uxSeenA = false;
+                        rst.uxSeenS = false;
+                        rst.uxFlashes = 0;
+                        rst.uxSrc = 0;
+                        // THE ATTRIBUTION LADDER (the freshest wins): an
+                        // EXPLICIT funnel stamp within ~2.5 s whose view
+                        // matches (or is view-agnostic) -> that src; else
+                        // a fresh DOWN (<=1.2 s) when the starting view IS
+                        // the active tab's own -> src=tap; else src=none
+                        // (a JS/redirect/meta nav — the honest fifth
+                        // value; the deltas read from the nav's own
+                        // start, tap=0 start=0, so the tap-latency
+                        // numbers are never poisoned).
+                        long now2 = android.os.SystemClock.uptimeMillis();
+                        if (uxTrigAt > 0L && now2 - uxTrigAt <= 2500L
+                                && (uxTrigView == null || uxTrigView == view)) {
+                            rst.uxSrc = uxTrigSrc;
+                            rst.uxTapAt = uxTrigAt;
+                        } else if (uxLastDownAt > 0L
+                                && now2 - uxLastDownAt <= 1200L) {
+                            Tab at2 = activeTab();
+                            if (at2 != null && at2.web == view) {
+                                rst.uxSrc = 1;
+                                rst.uxTapAt = uxLastDownAt;
+                            }
+                        }
+                        if (rst.uxSrc == 0) rst.uxTapAt = 0L;   // none: start is the reference
+                    }
+                    if (oFinish > 0L && oEmitted == 0) {
+                        emitUxNavVals(rst, oTap, oStart, oCommit, oFinish, oDark,
+                                oSrc, oFlashes, oNb, oNa, true);
                     }
                 }
             } } catch (Throwable ignored) {}
@@ -14852,6 +15167,14 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             try { docCommitSeen.put(view, Boolean.TRUE); } catch (Throwable ignored) {}
             // v1.4.31 — the perf nav commit latency (onPageStarted→commit)
             try { docCommitMs = android.os.SystemClock.uptimeMillis() - docStartMs; } catch (Throwable ignored) {}
+            // v1.4.37-beta68 (T1) — the ux-nav commit stamp (the tab's
+            // own field; a missing commit reads -1 in the timeline line).
+            try {
+                Tab uxc = tabOf(view);
+                if (uxc != null) synchronized (uxc.netTallyMon) {
+                    uxc.uxCommitAt = android.os.SystemClock.uptimeMillis();
+                }
+            } catch (Throwable ignored) {}
             // v1.4.37-beta2 (P3) — the cold-restore leg of the surface law:
             // the fresh document committed — the honest crossfade end for a
             // rebuilt WebView (the pre-draw fallback stays for the warm path)
@@ -15424,6 +15747,47 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                                 + " blocked=" + nb
                                 + " allowed=" + na
                                 + " bytesBlocked=" + (nb * 48L) + "KB(est)");
+                        // v1.4.37-beta68 (T2) — THE RAW CONSULT LINE (the
+                        // 0/0-vs-bypass discriminator's own truth, beside
+                        // the tally): intercepts = the RAW invocation
+                        // count at the MAIN client's method ENTRY (every
+                        // call, before any early return — the renderer
+                        // consulted the app at all?), mainframe/sub split
+                        // by isForMainFrame(); blocked/allowed ride the
+                        // same tab tally above (the pairing the brief's
+                        // 3-way read needs: intercepts=0 on a
+                        // subresource page = the consult never fires —
+                        // the SW-bypass class; intercepts>0 blocked=0 =
+                        // the verdict path; intercepts>0 blocked>0 = all
+                        // three work). host= is the privacy law's base
+                        // domain.
+                        try {
+                            int ni = 0, nm = 0, nsub = 0, nb2 = 0, na2 = 0;
+                            if (rt == null) throw new IllegalArgumentException("no tab");
+                            synchronized (rt.netTallyMon) {
+                                ni = rt.netIntercepts; nm = rt.netMain; nsub = rt.netSub;
+                                nb2 = rt.netBlocked; na2 = rt.netAllowed;
+                            }
+                            Diag.log(BrowserActivity.this, "net consult host="
+                                    + com.bolt.browser.util.Fx.baseDomain(
+                                            com.bolt.browser.util.Fx.hostOf(url == null ? "" : url))
+                                    + " intercepts=" + ni
+                                    + " mainframe=" + nm
+                                    + " sub=" + nsub
+                                    + " blocked=" + nb2 + " allowed=" + na2);
+                        } catch (Throwable ignored) {}
+                        // v1.4.37-beta68 (T1) — the finish stamp + the
+                        // ready poll arm (the timeline emits at
+                        // max(finish, last-dark) + ~400 ms; the 2 s
+                        // fallback reads ready=timeout; a newer nav
+                        // force-emits the supersede line at its own start).
+                        try {
+                            if (rt == null) throw new IllegalArgumentException("no tab");
+                            synchronized (rt.netTallyMon) {
+                                rt.uxFinishAt = android.os.SystemClock.uptimeMillis();
+                            }
+                            uxPollReady(rt, view);
+                        } catch (Throwable ignored) {}
                     } catch (Throwable ignored) {}
                     // v1.4.37-beta36 (P7) — THE SESSION HEALTH EXTENSION
                     // (the standing layer: a sluggish beta is caught by
@@ -22423,6 +22787,7 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                     if ("1".equals(had)) {
                         fsDarkWeb = w;
                         fsDarkHost = host;
+                        noteUxDark(w, false);   // v1.4.37-beta68 (T1): the fs STRIP
                         com.bolt.browser.util.Diag.log(BrowserActivity.this,
                                 "fs dark strip " + host);
                     }
@@ -22455,6 +22820,7 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 fixCss = MediaHook.darkFixCss(
                         prefs.siteStr(host, "darkfix", ""));
             } catch (Throwable ignored) {}
+            noteUxDark(w, true);   // v1.4.37-beta68 (T1): the fs RESTORE (an APPLY)
             w.evaluateJavascript(
                     MediaHook.darkFsRestoreJs(fixCss), null);
             w.evaluateJavascript(MediaHook.darkSmartJs(), null);

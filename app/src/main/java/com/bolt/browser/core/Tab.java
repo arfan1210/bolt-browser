@@ -52,6 +52,34 @@ public class Tab {
     public int netBlocked = 0;
     public int netAllowed = 0;
     public final Object netTallyMon = new Object();
+    // v1.4.37-beta68 (T1) — THE UX-NAV TIMELINE FIELDS (the real-impact
+    // measurement round; ADDITIVE diag only — nothing here gates any
+    // decision). Per-tab, per-document: uxTapAt is the attributed
+    // trigger instant (tap/link/typed/restore; the start instant when
+    // unattributed), uxStartAt/uxCommitAt/uxFinishAt the WebView
+    // callback instants, uxDarkAt the LAST dark mutation for the
+    // document, uxDarkFam/uxSeenA/uxSeenS/uxFlashes the reversal
+    // counter's own state (a mutation re-entering an already-seen
+    // family is one flash — the apply->strip->apply the owner named),
+    // uxEmitted the once-per-document emit guard. netIntercepts/
+    // netMain/netSub (T2) are the RAW shouldInterceptRequest counters —
+    // counted at the method ENTRY (every invocation, before any early
+    // return), reset at the tab's own start, read at its own finish.
+    // The IO thread mutates the consult counters under the same
+    // netTallyMon the verdict counters ride; the UX fields touch only
+    // the UI thread (the dark decisions and JS callbacks all land there).
+    public long uxTapAt = 0L;
+    public int uxSrc = 0;                  // 0 none, 1 tap, 2 link, 3 typed, 4 restore
+    public long uxStartAt = 0L;
+    public long uxCommitAt = 0L;
+    public long uxFinishAt = 0L;
+    public long uxDarkAt = 0L;
+    public int uxDarkFam = 0;            // 0 none, 1 apply family, 2 strip family
+    public boolean uxSeenA = false, uxSeenS = false;
+    public int uxFlashes = 0;
+    public int uxEmitted = 0;
+    public int netIntercepts = 0, netMain = 0, netSub = 0;
+   
     /** runtime-only: this tab's page last reported media PLAYING. Per-tab truth —
      *  the activity aggregates across tabs; the old single global flag took the
      *  LAST report from ANY tab, so with 2+ tabs it flickered false every second
