@@ -163,43 +163,6 @@ object LightningFx {
             lineTo(50f, 26.5f); lineTo(21.5f, 57f); lineTo(27.5f, 33f)
             lineTo(14.5f, 33f); close()
         }
-        // AI Studio wand lightning (iconId===2, seed cv({x:268,y:705},{x:905,y:115},4,.15))
-        // — the ANIMATION bolt the user wants back (not the app-icon glyph).
-        private val wizMain = Path().apply {
-            moveTo(268f, 705f); lineTo(273.3f, 675.3f); lineTo(276.6f, 645.3f)
-            lineTo(291.6f, 618.4f); lineTo(316f, 599.6f); lineTo(336.9f, 579.4f)
-            lineTo(355f, 556.6f); lineTo(381.2f, 542.5f); lineTo(398.4f, 518.2f)
-            lineTo(419.1f, 493.3f); lineTo(450.8f, 487.3f); lineTo(480.3f, 497.5f)
-            lineTo(511.2f, 494.2f); lineTo(536.2f, 478.1f); lineTo(555.4f, 455.4f)
-            lineTo(582.2f, 442.7f); lineTo(611.2f, 436.6f); lineTo(623.8f, 410.8f)
-            lineTo(647.8f, 395f); lineTo(673.6f, 380.7f); lineTo(684.1f, 353.1f)
-            lineTo(684.5f, 323.5f); lineTo(692.1f, 294.9f); lineTo(707.2f, 268.2f)
-            lineTo(734.7f, 254.5f); lineTo(752.9f, 230f); lineTo(781.7f, 219.9f)
-            lineTo(811.8f, 221.4f); lineTo(838.7f, 207.8f); lineTo(859.5f, 187.9f)
-            lineTo(876.9f, 165f); lineTo(896.9f, 143.3f); lineTo(905f, 115f)
-        }
-        private val wizForks = arrayOf(
-            Path().apply {
-                moveTo(684.1f, 353.1f); lineTo(662.6f, 368.3f); lineTo(645.7f, 388.4f)
-                lineTo(620.9f, 401.3f); lineTo(611.2f, 427.5f); lineTo(584.1f, 432.4f)
-                lineTo(558.2f, 441.5f); lineTo(536.5f, 459.1f); lineTo(523.6f, 483.9f)
-            },
-            Path().apply {
-                moveTo(480.3f, 497.5f); lineTo(487.9f, 486.9f); lineTo(498f, 478.6f)
-                lineTo(509.2f, 471.9f); lineTo(521.7f, 468.3f); lineTo(535f, 467.4f)
-                lineTo(546.7f, 473.8f); lineTo(559.4f, 470.4f); lineTo(572.2f, 472.9f)
-            },
-            Path().apply {
-                moveTo(647.8f, 395f); lineTo(637.1f, 409f); lineTo(630.7f, 425.4f)
-                lineTo(618.3f, 437.6f); lineTo(607.3f, 451.2f); lineTo(588.6f, 446.2f)
-                lineTo(569.2f, 447.8f); lineTo(551.4f, 456.9f); lineTo(542.1f, 474.6f)
-            },
-            Path().apply {
-                moveTo(355f, 556.6f); lineTo(373f, 553.5f); lineTo(391.1f, 556.9f)
-                lineTo(405.6f, 545.8f); lineTo(416.3f, 531f); lineTo(432.9f, 537.5f)
-                lineTo(447.8f, 547.1f); lineTo(466.6f, 550.2f); lineTo(482.3f, 539.3f)
-            }
-        )
 
         // Neon prism bolt (viewBox 700x660)
         private val neonBolt = Path().apply {
@@ -795,51 +758,46 @@ object LightningFx {
             radial(c, w * 0.40f, h * 0.48f, short * 0.48f, 0xFFFBBF24.toInt(), washA * 0.22f)
             radial(c, w * 0.36f, h * 0.55f, short * 0.55f, 0xFF4C1D95.toInt(), washA * 0.14f)
 
-            // ANIMATION lightning (bolt-stroke-draw): AI Studio chaos path
-            // 268,705 → 905,115 with forks — NOT the app-icon glyph (user ask).
-            val drawP = easeOut(seg(p, 0.16f, 0.42f))
+            // wand tip + logo (bolt-wand-sweep / magic)
+            // MAGICAL stroke-draw of the APP THUNDER LOGO (thin, not electric forks).
+            // Same glyph as centerBolt — thinner gold + cream core (user ask).
+            val drawP = easeOut(seg(p, 0.14f, 0.44f))
             val drawFade = when {
-                p < 0.16f -> 0f
-                p < 0.66f -> 1f
-                else -> 1f - seg(p, 0.66f, 0.95f)
+                p < 0.14f -> 0f
+                p < 0.70f -> 1f
+                else -> 1f - seg(p, 0.70f, 0.96f)
             }
             if (drawP > 0.01f && drawFade > 0.02f) {
-                // Map 1000-unit SVG onto the screen (diagonal lower-left → upper-right)
-                val box = min(w * 0.96f, h * 0.96f)
-                val s = box / 1000f
-                val ox = (w - 1000f * s) * 0.5f
-                val oy = (h - 1000f * s) * 0.5f
+                val logoH = short * 0.48f
+                val scale = logoH / 50f
+                val cx = w * 0.52f
+                val cy = h * 0.44f
+                // clip reveal: draw partial via alpha on layered thin strokes
+                // (thin like default bolt — no fat electric polyline)
                 matrix.reset()
-                matrix.postScale(s, s)
-                matrix.postTranslate(ox, oy)
+                matrix.postScale(scale, scale)
+                matrix.postTranslate(cx - 32f * scale, cy - 32f * scale)
+
+                // soft gold glow pass (thin)
+                stroke.color = argb(0xFFFBBF24.toInt(), drawFade * 0.45f)
+                stroke.strokeWidth = (short * 0.012f).coerceAtLeast(3f)
                 val sv = c.save(); c.concat(matrix)
-
-                stroke.strokeCap = Paint.Cap.ROUND
-                stroke.strokeJoin = Paint.Join.ROUND
-                // main: soft wide gold (AI Studio strokeWidth 10 @ 0.52)
-                val pm = android.graphics.PathMeasure(wizMain, false)
-                val partial = Path()
-                pm.getSegment(0f, pm.length * drawP, partial, true)
-                stroke.color = argb(0xFFFBBF24.toInt(), drawFade * 0.52f)
-                // widths are in SVG units after c.concat(matrix)
-                stroke.strokeWidth = 10f
-                c.drawPath(partial, stroke)
-                // cream core (AI Studio #FFFBEB width 2.5)
+                // progressive reveal using path measure on centerBolt
+                val pm = android.graphics.PathMeasure(centerBolt, false)
+                val part = Path()
+                pm.getSegment(0f, pm.length * drawP, part, true)
+                // transform path by drawing in unit space
+                c.drawPath(part, stroke)
+                // cream core thinner
                 stroke.color = argb(0xFFFFFBEB.toInt(), drawFade)
-                stroke.strokeWidth = 2.5f
-                c.drawPath(partial, stroke)
-
-                // forks draw slightly later (AI Studio #F59E0B)
-                val forkP = easeOut(seg(p, 0.24f, 0.50f))
-                if (forkP > 0.02f) {
-                    for (fork in wizForks) {
-                        val fm = android.graphics.PathMeasure(fork, false)
-                        val fp = Path()
-                        fm.getSegment(0f, fm.length * forkP, fp, true)
-                        stroke.color = argb(0xFFF59E0B.toInt(), drawFade * 0.85f)
-                        stroke.strokeWidth = 2.2f
-                        c.drawPath(fp, stroke)
-                    }
+                stroke.strokeWidth = (short * 0.004f).coerceAtLeast(1.5f)
+                c.drawPath(part, stroke)
+                // faint sparkles along the logo
+                if (drawP > 0.5f) {
+                    fill.color = argb(0xFFFDE047.toInt(), drawFade * 0.85f)
+                    c.drawCircle(40f, 16f, 2.2f, fill)
+                    c.drawCircle(22f, 44f, 1.8f, fill)
+                    c.drawCircle(46f, 36f, 1.6f, fill)
                 }
                 c.restoreToCount(sv)
             }
