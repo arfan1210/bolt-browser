@@ -81,9 +81,9 @@ st_code = strip(st)
 ar_code = strip(ar)
 
 print("V0 — version + changelog")
-need(re.search(r"versionCode\s+212\b", gradle) is not None, "versionCode 212")
-need(re.search(r'versionName\s+"1\.4\.37-beta65"', gradle) is not None,
-     'versionName "1.4.37-beta65"')
+need(re.search(r"versionCode\s+213\b", gradle) is not None, "versionCode 213")
+need(re.search(r'versionName\s+"1\.4\.37-beta66"', gradle) is not None,
+     'versionName "1.4.37-beta66"')
 need("<item>1.4.23|" in strings, "the 1.4.23 About-changelog entry landed")
 need("the release now verifies the app OPENS" in strings,
      "the changelog tells the user the launch-verification law honestly")

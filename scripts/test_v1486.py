@@ -126,20 +126,21 @@ need('__boltDkPre=0' in MH,
      "the seed guard's own dark-skip (a page painting dark is never seeded)")
 
 print("C. THE startUpWebView API (the official cold-start leg)")
-need("implementation 'androidx.webkit:webkit:1.18.0'" in GRADLE,
-     "androidx.webkit 1.15.0 -> 1.18.0 (the startUpWebView + "
-     "speculative-loading surface)")
-need('WebViewCompat.startUpWebView' in APP
-     and 'WebViewStartUpConfig.Builder(' in APP,
-     "the official startup call (the background-executor recipe)")
-need(APP.find('WebViewCompat.startUpWebView')
-         > APP.find('setDataDirectorySuffix'),
-     "the suffix-first law holds (the call sits AFTER the incognito suffix)")
-need(APP.find('WebViewCompat.startUpWebView')
-         < APP.find('"app start v'),
-     "the call sits BEFORE the provider-loading app-start diag block")
-need('"startup webview api=1 ms="' in APP and '"startup webview api=0 cls="' in APP,
-     "the api=1/api=0 lines (the refusal names its class)")
+need("implementation 'androidx.webkit:webkit:1.15.0'" in GRADLE,
+     "androidx.webkit back at 1.15.0 (the beta66 revert — the beta65 "
+     "bump was needed only for the removed startup API)")
+need('WebViewCompat.startUpWebView' not in APP
+     and 'WebViewStartUpConfig.Builder(' not in APP,
+     "the startup call is REMOVED (beta66: the app-start diag block "
+     "loaded the provider on main and defeated the off-thread init)")
+need('"startup webview api=removed"' in APP,
+     "the revert's own evidence line (once per process — beta66)")
+need('"startup webview api=1 ms="' not in APP,
+     "the api=1/api=0 lines are gone with the call (the beta66 revert)")
+need('"startup webview api=removed"' in APP
+     and '"startup webview api=1 ms="' not in APP,
+     "the api=removed line replaces the api=1/api=0 pair (the beta66 "
+     "revert — the provider race dies)")
 need('WebPool.prewarm(BoltApp.this)' in APP,
      "the WebPool prewarm stays the cold-start damper (the fallback leg)")
 
@@ -212,8 +213,8 @@ need('1.4.37-beta65|' in STRS,
      "the About changelog entry landed at [0]")
 
 print("H. THE VERSION PINS + THE PROBE")
-need("versionCode 212" in GRADLE and 'versionName "1.4.37-beta65"' in GRADLE,
-     "the version pins (212 / 1.4.37-beta65)")
+need("versionCode 213" in GRADLE and 'versionName "1.4.37-beta66"' in GRADLE,
+     "the version pins (213 / 1.4.37-beta66-beta66)")
 need('python3 scripts/test_v1486.py || { echo "ERROR: beta65 gate failed"; exit 1; }' in REL
      and REL.find("python3 scripts/test_v1486.py") > REL.find("python3 scripts/test_v1485.py"),
      "release.sh runs this gate AFTER the beta64 gate (rung #157 — "

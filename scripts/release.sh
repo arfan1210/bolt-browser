@@ -1967,6 +1967,35 @@ python3 scripts/test_v1485.py || { echo "ERROR: beta64 gate failed"; exit 1; }
 # tree (no hysteresis, one-scheme pool, no startup API, the synchronous
 # full restore, no preconnect) / GREEN here.
 python3 scripts/test_v1486.py || { echo "ERROR: beta65 gate failed"; exit 1; }
+
+# ---- 1z5. v1.4.37-beta66 — THE REGRESSION-RECOVERY ROUND (rung #158,
+# counted from the run_gates extraction — 157 live before this one): the
+# owner's 12:09 beta65 field log (Via 32 s / Bolt 71 s vs the beta64
+# baseline's 29 s / 38 s; dhakatribune finish=18506 mc=2040; startup
+# webview ms=1200; dropped touches). THE LAWS THIS ROUND: the startUpWebView
+# REVERT (the app-start diag block loads the provider on main and defeated
+# the API's off-thread init, racing it — the call is dropped, webkit back
+# at 1.15.0, the WebPool prewarm carries the cold start exactly as
+# beta64, the 'startup webview api=removed' line is the evidence); the
+# FAST REBALANCE (Fast = the 4 light lists + EASYLIST — the display-ad
+# core, ~63K live rules, in the FIRST wave: fast runs no light stage,
+# its single full load parses EasyList with the rest so the ads are
+# blocked from page 1; the wave/budget/scriptlet gates unchanged; the
+# fast-truth gate unchanged — the catalog stays OFF fast; the picker
+# NAMES the inclusion, never silent); the TOUCH GATES (WebPool's
+# noteTouchActive latch set from dispatchTouchEvent DOWN/UP/CANCEL gates
+# the refill's entry — +500 ms re-arm, never mid-gesture — and the
+# restore's posted merge — +300 ms deferral, the flush path stays
+# synchronous per the process-death law); the spike lines ('main
+# spike=<ms> src=pool|restore' when >32 ms) + the touch-latency probe
+# ('touch latency=<ms>' on the >100 ms dropped-touch class); the net
+# tally ('net tally host=<base> blocked=<n> allowed=<n>
+# bytesBlocked=<n>KB(est)' per page — the ad-blocking PROOF, the 48
+# KB/request conservative estimate named). RED->GREEN:
+# scripts/recovery_probe_beta66.py — RED on the pristine beta65 tree
+# (the raced startup call + webkit 1.18.0 + the EasyList-less Fast +
+# no touch gates + no tally) / GREEN here.
+python3 scripts/test_v1487.py || { echo "ERROR: beta66 gate failed"; exit 1; }
 mark gates
 fi
 

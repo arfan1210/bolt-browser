@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1438.py — the v1.4.37-beta18 gate (THE 4×3 + FONTS + TAB-SAFETY +
-EASIER-CLOSE + uBO ROUND; versionCode 212 / versionName "1.4.37-beta65").
+EASIER-CLOSE + uBO ROUND; versionCode 213 / versionName "1.4.37-beta66").
 The maintainer's round asks:
 
   A  P1 — THE 4×3 MATRIX LAW: "Lets make the quick settings 4*3 matrix
@@ -274,9 +274,11 @@ need("Long.parseLong(cat[3])" in FL,
      "list is naturally ~30KB — the blanket 100KB guard would reject it)")
 need("notePageBlock(reqHost, type, rd);" in BA
      and "private final java.util.ArrayDeque<String> pageBlockLog" in BA
-     and "synchronized (pageBlockLog) { pageBlockLog.clear(); }" in BA,
+     and "pageBlockLog.clear();" in BA
+     and "netTallyBlocked = 0;" in BA,
      "THE PER-PAGE BLOCK LOG: recorded at every verdict, cleared at "
-     "every onPageStarted (hosts + types only)")
+     "every onPageStarted (hosts + types only; beta66 — the net tally "
+     "resets at the same clear site)")
 need('"Blocked on this page"' in BA and "protected void showBlockLog()" in BA,
      "the site sheet's BLOCK LOG row + the log sheet (uBO's logger, "
      "miniaturized)")
@@ -285,9 +287,9 @@ need("Peter Lowe" in THIRD and "uBlock filters" in THIRD,
 
 print("F. THE VERSION PINS")
 print("-" * 64)
-need("versionCode 212" in GRADLE
-     and 'versionName "1.4.37-beta65"' in GRADLE,
-     "the badge pins versionCode 212 / versionName 1.4.37-beta18")
+need("versionCode 213" in GRADLE
+     and 'versionName "1.4.37-beta66"' in GRADLE,
+     "the badge pins versionCode 213 / versionName 1.4.37-beta18")
 
 print()
 if FAILS:

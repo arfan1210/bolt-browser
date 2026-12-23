@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """test_v1480.py — the v1.4.37-beta60 gate (THE GREY-FLOOR + FORCE-PIN
 ROUND: the white-border regression dies; the grey floor becomes visible;
-the Play Store pinned to a consistent forced dark; versionCode 212 /
-versionName "1.4.37-beta65"). ONE COHERENT BUNDLE (the brain's beta60
+the Play Store pinned to a consistent forced dark; versionCode 213 /
+versionName "1.4.37-beta66"). ONE COHERENT BUNDLE (the brain's beta60
 brief, MAINTAINER 5cff0f8; the owner's 12-21 16:43 beta59 log: many
 sites show an aggressive WHITE BORDER around many elements — the beta59
 blanket white box-shadow lightened dark-pre-invert edges into the
@@ -149,8 +149,8 @@ need('public static String darkPreseedJs(String fixCss)' in MH
      "the preseed + the TC reader methods untouched")
 
 print("D. THE VERSION PINS + THE LADDER")
-need("versionCode 212" in GRADLE and 'versionName "1.4.37-beta65"' in GRADLE,
-     "the version pins (212 / 1.4.37-beta65-beta65-beta64-beta63-beta62-beta61)")
+need("versionCode 213" in GRADLE and 'versionName "1.4.37-beta66"' in GRADLE,
+     "the version pins (213 / 1.4.37-beta66-beta65-beta64-beta63-beta62-beta61)")
 need("1.4.37-beta60|" in STRINGS
      and STRINGS.find("1.4.37-beta60|") < STRINGS.find("1.4.37-beta59|"),
      "the About changelog carries the beta60 entry at [0]")

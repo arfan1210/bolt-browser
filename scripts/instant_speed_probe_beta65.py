@@ -142,16 +142,16 @@ else:
 
 # ============ leg 3: the startUpWebView ============
 if is65:
-    need("implementation 'androidx.webkit:webkit:1.18.0'" in GRADLE,
-         "3 GREEN: androidx.webkit 1.15.0 -> 1.18.0")
-    need('WebViewCompat.startUpWebView' in APP,
-         "3 GREEN: the official startup call exists")
-    need(APP.find('WebViewCompat.startUpWebView') > APP.find('setDataDirectorySuffix')
-         and APP.find('WebViewCompat.startUpWebView') < APP.find('"app start v'),
-         "3 GREEN: the ordering law (after the suffix, before the "
-         "provider-loading diag block)")
-    need('"startup webview api=1 ms="' in APP and '"startup webview api=0 cls="' in APP,
-         "3 GREEN: the api=1/api=0 evidence lines")
+    need("implementation 'androidx.webkit:webkit:1.15.0'" in GRADLE,
+         "3 GREEN (beta66 re-point): androidx.webkit back at 1.15.0 — "
+         "the bump was needed only for the removed startup API")
+    need('WebViewCompat.startUpWebView' not in APP,
+         "3 GREEN (beta66 re-point): the startup call is REMOVED (the "
+         "ordering flaw — the provider race the revert kills)")
+    need('"startup webview api=removed"' in APP,
+         "3 GREEN (beta66 re-point): the revert's evidence line rides")
+    need('"startup webview api=1 ms="' not in APP,
+         "3 GREEN (beta66 re-point): the api=1 line is gone with the call")
     need('WebPool.prewarm(BoltApp.this)' in APP,
          "3 GREEN: the prewarm fallback stays")
 else:
@@ -203,8 +203,8 @@ else:
 
 # ============ the version pins ============
 if is65:
-    need('versionCode 212' in GRADLE and 'versionName "1.4.37-beta65"' in GRADLE,
-         "7 GREEN: the version pins (212 / 1.4.37-beta65)")
+    need('versionCode 213' in GRADLE and 'versionName "1.4.37-beta66"' in GRADLE,
+         "7 GREEN: the version pins (213 / 1.4.37-beta66-beta66)")
 else:
     need('versionCode 211' in GRADLE and 'versionName "1.4.37-beta64"' in GRADLE,
          "7 RED (beta64): the beta64 pins (the RED tree's own)")

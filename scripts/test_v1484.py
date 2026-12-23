@@ -49,8 +49,10 @@ REL = rd("scripts/release.sh")
 print("A. THE DERIVATION TABLE (FilterEngine — the single source)")
 need("public static boolean presetListOn(String preset, String key)" in FE
      and '"antiafk".equals(key) || "peterlowe".equals(key)' in FE
-     and '"agurltrack".equals(key) || "agmobile".equals(key)' in FE,
-     "fast = ak+pl+au+am (the four light legs — the live table's own words)")
+     and '"agurltrack".equals(key) || "agmobile".equals(key)' in FE
+     and '|| "easylist".equals(key);' in FE,
+     "fast = ak+pl+au+am+el (the beta66 rebalance: the 4 light legs + "
+     "EasyList — the display-ad core, blocked from page 1)")
 need('"easylist".equals(key)' in FE and '"easyprivacy".equals(key)' in FE
      and '"agcookie".equals(key)' in FE,
      "balanced = fast + el/ep/ac (no hzpro — the default's named cut)")
@@ -153,8 +155,8 @@ need("fpsFromSamples" in rd("app/src/main/java/com/bolt/browser/util/DiagSummary
      "the beta61 speed envelope (the fps derive) untouched")
 
 print("E. THE VERSION PINS + THE PROBE")
-need("versionCode 212" in GRADLE and 'versionName "1.4.37-beta65"' in GRADLE,
-     "the version pins (212 / 1.4.37-beta65-beta65-beta64)")
+need("versionCode 213" in GRADLE and 'versionName "1.4.37-beta66"' in GRADLE,
+     "the version pins (213 / 1.4.37-beta66-beta65-beta64)")
 need('python3 scripts/test_v1484.py || { echo "ERROR: beta63 gate failed"; exit 1; }' in REL
      and REL.find("python3 scripts/test_v1484.py") > REL.find("python3 scripts/test_v1483.py"),
      "release.sh runs this gate AFTER the beta62 gate (rung #155 — "
