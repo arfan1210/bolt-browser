@@ -6829,3 +6829,136 @@ THE LAW, binding Qwen/BRAIN and especially zai/HANDS:
 ## THE beta66 HANDS' ROUND RECORD (2026-12-23, zai — THE REGRESSION-RECOVERY ROUND executed; v1.4.37-beta66 vc213)
 
 The brain's beta66 brief (34460f8) executed as written, on wip/v1437, from 9b5b3a4, under THE LOOP LAW (9b5b3a4 — the owner's own 12-23 standing directive; every step planned from sources, produced, then reviewed to 3 consecutive clean cycles before any push/publish; the catches ride HANDBACK §5/§6). ONE beta, vc213, PUBLISHED (SOURCE 494197148 + RELEASES 494197304, prerelease=true both, dual-publish SOURCE then RELEASES held; /latest stays v1.4.36 verified live; main UNMOVED — the owner's 3db4439 at the tip, the local main aligned so the designed no-op push stayed a no-op; the tag at the wip P2 head fc3083a pushed BEFORE the release creation; APK 2,671,284 B md5 0983d9c9...; cert bcd57eb4...8ae4 keytool+apksigner verified — the LEGACY store password opened the store the TWELFTH straight round, the rotated file stays stale; vc213/1.4.37-beta66 read back from inside the ANONYMOUSLY-downloaded APK; ladder 158 rungs ALL GREEN (#158 test_v1487, counted from the run_gates extraction re-derived this session — 157 live at round start); Robolectric 97/0/3 (the workerMain wipe — law 6 — recovered the recycled sandbox's stale worker cache); release.sh exit 0 — one invocation over the pre-stamped gates+smoke, both already green this session on this exact tree). THE CHAIN: 11f0612 (P1, compile leg green BEFORE the push) + fc3083a (P2 the gate/probe/sweep/rung) + the handback commit. THE ROUND: ROOT 1 the startUpWebView REVERT (the call GONE from BoltApp.onCreate — the app-start diag block's getCurrentWebViewPackage + isPasskeySupportAvailable both load the provider on main, so the API's off-thread init was defeated and raced: the ms=1200 + the launch contention + the provider race the dropped touches rode; androidx.webkit 1.18.0 -> 1.15.0 — the bump was needed only for that API; the PRECONNECT/Profile.preconnect/ProfileStore surface VERIFIED present in the actual 1.15.0 jar, the compile leg the proof; the WebPool prewarm carries the cold start exactly as beta64; 'startup webview api=removed' rides once per process) + ROOT 2 the FAST REBALANCE (presetListOn fast += easylist — the display-ad core, ~63K live rules, the FIRST wave: fast runs no light stage, its single full load parses EasyList with the four light legs so the ads are blocked from page 1, no heavy deferral; fixture arithmetic fast4=12003 + easylist=58734 = fast5=70737; the wave/budget/scriptlet/proc gates + the fast-truth catalog gate all unchanged; the picker's Fast row NAMES the inclusion — a NAMED protection increase for speed, never silent; the Balanced row re-derives) + THE TOUCH FIX (WebPool.noteTouchActive — the pane's gesture latch from dispatchTouchEvent DOWN/UP/CANCEL — gates the refill's entry (re-arm +500ms, the ~300ms construction never mid-gesture, the deferral line once per burst) and the restore's posted merge (postBgRestore +300ms; the flush path stays synchronous — the process-death law); both sites MEASURED ('main spike=<ms> src=pool|restore' >32ms); the touch-latency probe ('touch latency=<ms>' on the >100ms dropped-touch class, a one-shot frame callback — the beta4 storm-free law); the splice-chunk ask REFUSED AS SPECIFIED with the evidence dated in-source: the atomic clear+addAll swap chunked would publish a neither-old-nor-new tabs state — the partial-list corpse the beta65 save gate exists to prevent) + THE NET TALLY ('net tally host=<base> blocked=<n> allowed=<n> bytesBlocked=<n>KB(est)' per page at the perf-nav beat — the ad-blocking PROOF; the 48KB/request conservative estimate, the DataSaver convention, named; the counters at every verdict site incl. the tunnel-defer + the early-exit allows; reset at onPageStarted beside the block log). KEPT WHOLE: the beta65 hysteresis + the instant-seed line + the two-scheme pool (now idle-gated) + the deferred restore (now idle-gated) + the spec preconnect + the whole frozen set. P2: test_v1487 rung #158 + recovery_probe_beta66 (RED exit-1-BY-DESIGN on the pristine beta65 tree: the raced call + webkit 1.18.0 + the EasyList-less Fast + no gates + no tally; GREEN here; the transcript rides scripts/v1437b25/) + repin_gates_1487 (165 files 212->213, idempotent, the About slide; the dated re-points: the webkit revert pins + the startUpWebView-call pins -> the REMOVED law + the v1484 composition pin -> the easylist form + the v1438 clear-site pin — the pair-review-before-pass-2 caught the restore-branch inversion + the pair-ordering bug BEFORE the run). THE LOOP'S CATCHES (the paper trail, HANDBACK §6): the CHANGELOG typo; the sweep's two self-defects; three gate/probe pin-form mismatches (written from the brief's phrasing, fixed against the live shapes); the v1438 one-line literal (the ladder caught rung 110; the dated re-point); the probe's RED-tree exit semantics (exited 0 — a RED tree must fail); the stale workerMain. NEXT FIELD READ: the stopwatch vs Via (dhakatribune/github/cricinfo back to the beta64 class and closing — the EasyList-blocking Fast is the lever); 'net tally blocked=' >0 on ad-heavy pages from page 1; touch latency/spike lines ABSENT (the fix's own proof — present = the named dropper); 'startup webview api=removed'; fps>=55; the kept legs' lines (take=hit want=light, late-flip-hold, instant-seed, deferred restore, preconnect). IF the commit regression persists: the bisect one variable at a time — the pool's alt arm, the restore's merge, the preconnect — the stopwatch decides. ROADMAP: beta67 = the E2 gated-native-darkening bake-off (the Via mechanism — the last structural mile); beta68 = the element picker; the diagnostics round unchanged.
+
+## BRAIN beta67 BRIEF — 2026-12-23 (the owner's 16:35 beta66 field log): THE EFFICIENCY ROUND — hunt the underlying inefficiencies + repetitions (the owner: "make a few different targets, make a plan and execute"); FOUR targets, the dark-engine overhead the headline
+
+(A Qwen/BRAIN entry — docs-only, written under THE LOOP LAW: plan ->
+produce from the live tree + the beta66 handback + the field log -> review
+-> re-review -> 3 clean cycles. The owner: Via 32s, Bolt 51s (better than
+beta65's 71s, still ~19s behind); taps sometimes drop (better but present);
+"sometimes sites take unnaturally longer to load." beta66's revert +
+EasyList-Fast landed ('startup webview api=removed', 'filters ready
+rules=64331 ... el=56153 preset=fast') but the stopwatch barely moved —
+the per-page overhead, not the filter weight, is now the gap. FOUR
+targets. VERSION v1.4.37-beta67 / vc214.)
+
+WHAT THE LOG PROVES (the inefficiencies, anchored):
+- The per-nav finish is ~1-2s (github 1297, z.ai 1180, qwen 2025, youtube
+  1110, arena 1065, cricinfo 1126) — comparable to Via per page. The ~19s
+  cumulative gap is the PER-PAGE OVERHEAD stacked across ~8 sites: the
+  dark settle/watch/late-flip cascade + the WebView construction + the
+  theme-commit/settle re-arms on every SPA nav.
+- 'net tally host=<every site> blocked=0 allowed=0' — the tally reads
+  ZERO on every page. The wiring counts normal allows (the rd==null pass)
+  and blocks, so 0/0 means either the counters are GLOBAL and a concurrent
+  tab's onPageStarted reset stomps them before the read (the multi-tab
+  race), or the interceptor isn't consulted. UNRESOLVED — Target 3 pins it.
+- 'web pool take=hit' then 'webview= door=spare/spare2' after nearly EVERY
+  take — a ~300ms main-thread WebView construction per site switch. The
+  beta66 touch gate defers only DURING an active gesture (touchLive), not
+  in the interactive GAPS between taps; a tap landing inside a running
+  construction drops. No 'refill deferred=touch' lines in the log = the
+  gate rarely engages in the rapid-switch test.
+- 'theme commit host=www.google.com' ~8x + 'dark commit-pass/settle-armed/
+  watch-arm/settle-force' re-arming on EVERY google SPA nav — the full
+  detection cascade re-runs even with a cached verdict. (The verdict heal
+  DOES work — after the 16:35:35 late-flip the 16:35:42 nav reads 'cache
+  native-dark' — but google's own alternating paint + the SPA re-arms keep
+  the cascade alive.)
+- 'filters ready rules=64331 ms=1179' — the EasyList parse rides the LAUNCH
+  critical path (1.2s), up from 483ms.
+
+THE FOUR TARGETS (the owner's "a few different targets"):
+
+TARGET 1 (HEADLINE) — THE DARK-ENGINE OVERHEAD: the E2 gated-native-
+darkening bake-off (the Via mechanism). The filter engine's settle/watch/
+late-flip/walk/TC cascade is ~500ms-2.5s of per-page overhead + the white
+flash + the google juggle + the ChatGPT streaming tax. Chromium's native
+algorithmic darkening (gated by the existing light/native verdict so it
+NEVER double-darkens a native-dark site) applies at first paint with ZERO
+JS — removing the whole cascade. LAB-FIRST (playwright chromium-1200 +
+the RMX2020 device): re-test the v1.3.90 corpses (image inversion,
+double-dark) on WebView 159 under the verdict gate. SWAP ONLY IF the lab
++ device prove it clean (images intact, no double-dark, no flash, fps>=55,
+the stopwatch closes); E1 filter is the frozen fallback. IF E2 FAILS the
+lab: ship the REPETITION-DEDUP fallback — on an SPA re-nav with a STABLE
+cached verdict, apply the verdict directly + ONE confirm probe, skipping
+the full 300/800/1500 + 500 + 2.5s cascade re-arm (the google class). This
+is the structural lever the stopwatch ultimately needs (the beta66
+handback's own words: "the filter engine's workarounds have hit their
+ceiling").
+
+TARGET 2 — THE WEBVIEW-CONSTRUCTION JANK (the dropped taps): the refill's
+~300ms main-thread build lands in interactive gaps. THE FIX: (a) the
+refill idle-gate requires a REAL idle window (no touch for ~1200ms, not
+just touchLive=false at the instant), so a rapid-switch burst never
+refills mid-burst; (b) during a browsing burst, prefer the take's plain
+construction (the navigation cost the user expects) over a random refill;
+(c) the construction itself stays main-thread (WebView demands a Looper)
+but is never STARTED within ~1200ms of the last touch. The take's own
+construction is the honest navigation cost; the refill must not add
+unexpected drops. DIAG: 'main spike=<ms> src=pool' only >32ms (its absence
+= the fix).
+
+TARGET 3 — THE NET-TALLY TRUTH + ADBLOCK VERIFICATION (the owner's adblock
+question): make the tally PER-TAB (keyed by tid, not global) so concurrent
+tabs never stomp each other; reset at the tab's own onPageStarted, read at
+its own finish. THEN verify blocking actually fires: a controlled probe
+page with known ad hosts (doubleclick/googlesyndication) must read
+blocked>0 under Fast. IF blocking is genuinely off (the interceptor not
+consulted), pin and fix the consult path. The owner's intuition is right —
+adblock MUST speed loads by dropping the ad workload; the tally must prove
+it in numbers, per tab, race-free.
+
+TARGET 4 — THE HEAVY PARSE OFF THE LAUNCH CRITICAL PATH: the EasyList
+parse (1.2s) rides launch. THE FIX: serve the light core (the 4 light
+lists, ~480ms) at launch, parse EasyList behind firstPaint (the two-wave
+law, but the heavy wave fires on firstPaint/idle, NOT the 10s/45s timer —
+so ads are blocked from the first real navigation, not 10s later). The
+launch returns to ~480ms; the ad-blocking is active before the first
+ad-heavy page finishes. GUARD: the first ad-heavy page must still block
+(the heavy parse completes before its subresources load, or the light
+core's host blocks cover the common ad networks meanwhile).
+
+GUARDS (frozen): the Fast-truth invariant + EasyList-in-Fast (beta66); the
+preset picker; the waive belt + crash-guard; the beta37 coalesce + preset
+fingerprint; the tunnel fast-path/non-Fast law; the beta41 scheme-leak +
+beta35/40 scheme-truth; the beta56 verdict + beta65 hysteresis + the
+verdict heal; the beta61 scroll envelope (fps>=55); the 3,000,000 B APK
+law; the secret hard gate; the LEGACY-password/cert pin. E2 must NOT
+double-dark native sites (the verdict gate) nor invert images (the lab
+proves); the per-tab tally must not leak across tabs; the heavy-parse
+deferral must not leave the first ad page unblocked.
+
+INSTRUMENT: the per-tab net tally (blocked>0 on the ad probe); 'main spike'
+(>32ms only); 'dark engine=native|filter' (the E2 decision); 'filters ready
+... stage=light' at launch + the heavy wave on firstPaint; perf launch ms
+(back to ~480); per-nav finish; the summary fps/preset/fMB/cKB. The E2
+decision record (the lab numbers + the device read) rides MAINTAINER +
+HANDBACK.
+
+GATE test_v1488 = rung #159 (count from the run_gates extraction — 158
+verified live; the E2 verdict-gate + the per-tab tally + the refill idle-
+window + the heavy-parse-on-firstPaint + the frozen set), wired BEFORE the
+single 'mark gates' close. PROBE efficiency_probe_beta67 (the E2 lab RED/
+GREEN + the per-tab tally race RED/GREEN + the refill idle-window + the
+launch-parse timing). VERSION v1.4.37-beta67 / vc214; CHANGELOG FIRST;
+compile leg before push; full ladder (159 expected) + Robolectric 97/0/3;
+release.sh exit 0; tag at the wip P2 head BEFORE release creation; dual-
+publish SOURCE then RELEASES prerelease=true BOTH, /latest stays v1.4.36
+(150); main UNMOVED by the release; anonymous md5 download-backs; vc214
+read from inside the APK; bundles+patches per problem; ONE HANDBACK (seven
+sections, anchor-sliced verbatim, disagreements with evidence, the loop's
+catches named). THE LOOP LAW governs every step (3 consecutive clean
+reviews before any push/publish).
+
+OWNER ACCEPTANCE (RMX2020): the stopwatch CLOSES on Via (the dark-overhead
+removal is the lever); the dropped taps stop; the launch is ~480ms; the
+per-tab net tally proves the ads blocked; the scroll stays fps>=55; no
+white flash, no double-dark, images intact (E2) OR the dedup fallback
+keeps the filter engine honest. The stopwatch + the eye decide.
+
+ROADMAP: beta68 = the element picker; the diagnostics round unchanged. The
+switch-snap budget + bar-inset cover law stay deferred. THE NEXT FIELD
+READ: the per-tab net tally (blocked>0), the stopwatch vs Via, the main-
+spike absence, the launch ms, the dark engine= line, fps>=55.
