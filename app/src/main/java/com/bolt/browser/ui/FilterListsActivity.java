@@ -58,11 +58,20 @@ public class FilterListsActivity extends BaseListActivity {
         // list toggle moves the state to "Custom" (the row below shows
         // it); re-selecting a preset re-derives.
         String preset = prefs.filterPreset();
+        // v1.4.37-beta66 (ROOT 2) — the Fast row NAMES the EasyList
+        // inclusion (a NAMED protection increase for speed, never
+        // silent): Fast now blocks the display-ad workload
+        // (doubleclick/googlesyndication-class) from page 1 — the tier
+        // earns its name by blocking the garbage, not by skipping
+        // protection. Balanced re-derives off Fast (the easylist term
+        // moves into the Fast row; balanced = fast + EasyPrivacy +
+        // cookie list).
         rows.add(presetRow(preset, "fast", "Fast",
-                "Via-class speed: the 4 light lists (~0.8MB), site-only cosmetic, "
-                        + "no scriptlets, no heavy wave"));
+                "Via-class speed WITH ad-blocking: the 4 light lists + EasyList "
+                        + "(~3MB — the display-ads blocked from page 1), site-only "
+                        + "cosmetic, no scriptlets, no heavy wave"));
         rows.add(presetRow(preset, "balanced", "Balanced",
-                "The default: Fast + EasyList + EasyPrivacy + cookie list (~5.5MB), "
+                "The default: Fast + EasyPrivacy + cookie list (~5.5MB), "
                         + "32KB sheet, scriptlets on"));
         rows.add(presetRow(preset, "strong", "Strong",
                 "Balanced + HaGeZi PRO (~10.5MB) — today's full set: full sheet, "

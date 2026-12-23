@@ -209,61 +209,25 @@ public class BoltApp extends Application {
             } catch (Throwable ignored) {}
             if (prev != null) prev.uncaughtException(t, e);
         });
-        // v1.4.37-beta65 (leg B) — THE startUpWebView API (the official
-        // cold-start fix; androidx.webkit 1.18.0, the "Optimize WebView
-        // startup" recipe): the WebView provider's init moves OFF the
-        // launch critical path — the background executor carries the
-        // startup tasks, and the FIRST WebView construction joins an
-        // already-started provider instead of paying the load on main.
-        // THE GUARDS: (1) the suffix-first law holds — this call sits
-        // AFTER the :incognito suffix block above and BEFORE the "app
-        // start" Diag block below (the first call that would otherwise
-        // load the provider on main); (2) any refusal (an unsupported
-        // WebView build, a provider already loaded — the wipe thread in
-        // :incognito races here) is caught, named with its class in the
-        // api=0 line, and the WebPool prewarm below stays the cold-start
-        // damper exactly as before — the call is a pure accelerator, its
-        // failure never degrades the current behavior.
+        // v1.4.37-beta66 (ROOT 1) — THE startUpWebView REVERT (the
+        // regression-recovery round). beta65's leg-B call raced the
+        // provider: this call sat between the :incognito suffix block
+        // above and the "app start" Diag block below, but THAT Diag
+        // block calls WebViewCompat.getCurrentWebViewPackage +
+        // WebAuthnHelper.isPasskeySupportAvailable — BOTH load the
+        // provider ON THE MAIN THREAD — so the off-thread init was
+        // defeated and RACED (the owner's 12:09 field log: startup
+        // webview ms=1200 + the launch contention + the dropped touches;
+        // Via 32 s / Bolt 71 s — the beta64-era baseline was Via 29 s /
+        // Bolt 38 s). THE LAW: the call is GONE and the androidx.webkit
+        // dependency is back at 1.15.0 (the bump was needed only for this
+        // API); the WebPool prewarm below carries the cold start exactly
+        // as beta64 — the one damper that never regressed. The line below
+        // is the revert's own evidence (once per process), so the next
+        // field log reads api=removed, not api=1 ms=1200.
         try {
-            final long wvT0 = android.os.SystemClock.elapsedRealtime();
-            androidx.webkit.WebViewCompat.startUpWebView(this,
-                    new androidx.webkit.WebViewStartUpConfig.Builder(
-                            java.util.concurrent.Executors.newSingleThreadExecutor(
-                                    r -> {
-                                        Thread t = new Thread(r, "bolt-wv-startup");
-                                        t.setDaemon(true);
-                                        return t;
-                                    })).build(),
-                    new androidx.webkit.WebViewOutcomeReceiver<
-                            androidx.webkit.WebViewStartUpResult,
-                            androidx.webkit.WebViewStartupException>() {
-                        @Override public void onResult(
-                                androidx.webkit.WebViewStartUpResult r) {
-                            try {
-                                com.bolt.browser.util.Diag.log(BoltApp.this,
-                                        "startup webview api=1 ms="
-                                                + (android.os.SystemClock
-                                                .elapsedRealtime() - wvT0));
-                            } catch (Throwable ignored) {}
-                        }
-                        @Override public void onError(
-                                androidx.webkit.WebViewStartupException e) {
-                            try {
-                                com.bolt.browser.util.Diag.log(BoltApp.this,
-                                        "startup webview api=1 err="
-                                                + (e == null ? "?" : e.getClass()
-                                                .getSimpleName()));
-                            } catch (Throwable ignored) {}
-                        }
-                    });
-        } catch (Throwable t) {
-            // the honest refusal (the feature gate is the call itself):
-            // api=0 names the class; the prewarm below is the fallback leg
-            try {
-                com.bolt.browser.util.Diag.logSync(this, "startup webview api=0 cls="
-                        + (t == null ? "?" : t.getClass().getSimpleName()));
-            } catch (Throwable ignored) {}
-        }
+            com.bolt.browser.util.Diag.logSync(this, "startup webview api=removed");
+        } catch (Throwable ignored) {}
         try {
             String vn = "";
             try { vn = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; }

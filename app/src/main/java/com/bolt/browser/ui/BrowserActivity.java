@@ -3603,6 +3603,24 @@ public class BrowserActivity extends AppCompatActivity {
     public boolean dispatchTouchEvent(android.view.MotionEvent e) {
         try {
             int act = e.getActionMasked();
+            // v1.4.37-beta66 — THE TOUCH LATCH (the dropped-touch fix's
+            // input arm): the pane's gesture state feeds WebPool's idle
+            // window — the pool's ~300 ms spare construction and the
+            // restore's posted splice re-arm while a finger is down,
+            // never landing mid-gesture (the field's dropped touches).
+            // DOWN also arms THE TOUCH-LATENCY PROBE: one frame callback
+            // measures DOWN->first-frame and logs 'touch latency=<ms>'
+            // when the answer exceeds 100 ms — the dropped-touch class a
+            // blocked main thread produces (the spike lines name the
+            // blocker at its own site).
+            if (act == android.view.MotionEvent.ACTION_DOWN) {
+                com.bolt.browser.core.WebPool.noteTouchActive(true);
+                armTouchLatencyProbe();
+            }
+            if (act == android.view.MotionEvent.ACTION_UP
+                    || act == android.view.MotionEvent.ACTION_CANCEL) {
+                com.bolt.browser.core.WebPool.noteTouchActive(false);
+            }
             // v1.4.37-beta62 — THE IDLE STAMP (one volatile write per touch):
             // the filter engine's wave-2 idle gate reads this — no touch for
             // 10 s means the user is reading, not loading, and the heavy
@@ -4168,6 +4186,40 @@ public class BrowserActivity extends AppCompatActivity {
             frameSamplingOn = true;
             lastFrameAtMs = 0;
             android.view.Choreographer.getInstance().postFrameCallback(frameCallback);
+        } catch (Throwable ignored) {}
+    }
+
+    // v1.4.37-beta66 — THE TOUCH-LATENCY PROBE (the dropped-touch
+    // diagnosis): the DOWN stamps uptimeMillis and posts ONE frame
+    // callback (no re-post — the beta4 storm-free law holds); the first
+    // frame that lands after the DOWN answers the latency. A healthy
+    // main thread answers in one frame (~16 ms); a blocked one answers
+    // after its block — the >100 ms class logs 'touch latency=<ms>'
+    // (the dropped-touch corpse's own number, paired with the
+    // 'main spike=<ms> src=' lines the named suspects log at their own
+    // sites; a clean gesture stays silent — the diag names the dropper,
+    // not every tap).
+    private volatile long touchProbeDownAt = 0L;
+
+    /** arm the one-shot DOWN->first-frame measurement (Robolectric-safe:
+     *  a single post, never a standing loop). */
+    private void armTouchLatencyProbe() {
+        try {
+            touchProbeDownAt = android.os.SystemClock.uptimeMillis();
+            android.view.Choreographer.getInstance().postFrameCallback(
+                    frameTimeNanos -> {
+                        try {
+                            final long downAt = touchProbeDownAt;
+                            touchProbeDownAt = 0L;
+                            if (downAt <= 0L) return;
+                            final long latency =
+                                    android.os.SystemClock.uptimeMillis() - downAt;
+                            if (latency > 100L) {
+                                com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                                        "touch latency=" + latency);
+                            }
+                        } catch (Throwable ignored) {}
+                    });
         } catch (Throwable ignored) {}
     }
 
@@ -13229,6 +13281,34 @@ public class BrowserActivity extends AppCompatActivity {
     private final java.util.ArrayDeque<String> pageBlockLog =
             new java.util.ArrayDeque<>();
 
+    // v1.4.37-beta66 — THE NET TALLY (the ad-blocking PROOF line, the
+    // brief's own ask: "blocked= allowed= bytesBlocked= per page"): the
+    // CURRENT page's request verdict counters, reset at every
+    // onPageStarted beside the block log, printed once per document at
+    // the perf-nav line (onPageFinished). blocked= counts every request
+    // the shield refused (the interceptor's poison/redirect answer AND
+    // the tunnel-defer whose refusal is the block); allowed= counts
+    // every engine-consulted pass (the early-exit allows — adblock off,
+    // a per-site noAds override — are honestly counted too: the page
+    // really did allow them). bytesBlocked= is the DataSaver-class
+    // 48 KB/request CONSERVATIVE estimate (the true byte cost of a
+    // refused ad is unknowable without fetching it — the repo's own
+    // precedent, named as an estimate in the line's own comment). The
+    // IO thread mutates, the UI thread reads at finish — the monitor of
+    // the sibling ring guards both (same lock, one line of truth).
+    private int netTallyBlocked = 0;
+    private int netTallyAllowed = 0;
+
+    /** count one verdict for the current page's tally (IO thread safe). */
+    private void noteNetTally(boolean blocked) {
+        try {
+            synchronized (pageBlockLog) {
+                if (blocked) netTallyBlocked++;
+                else netTallyAllowed++;
+            }
+        } catch (Throwable ignored) {}
+    }
+
     /** record one blocked request (host + type + redirect kind). */
     private void notePageBlock(String reqHost, FilterEngine.Type type, String rd) {
         try {
@@ -14411,9 +14491,9 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 // DevTools network panel shows the honest verdict
                 // (adblock off / this site allowlisted are real allows).
                 if (prefs.siteAdblock(pageHost) == 1) { /* site forces blocking */ }
-                else if (!prefs.adblockEnabled()) { devAllow(request); return null; }
-                else if (prefs.siteBool(pageHost, "noAds", false)) { devAllow(request); return null; } // allowlisted
-                else if (prefs.siteAdblock(pageHost) == 0) { devAllow(request); return null; }         // site disabled
+                else if (!prefs.adblockEnabled()) { devAllow(request); noteNetTally(false); return null; }
+                else if (prefs.siteBool(pageHost, "noAds", false)) { devAllow(request); noteNetTally(false); return null; } // allowlisted
+                else if (prefs.siteAdblock(pageHost) == 0) { devAllow(request); noteNetTally(false); return null; }         // site disabled
 
                 FilterEngine.Type type = inferType(request);
                 if (type == FilterEngine.Type.DOCUMENT) return null;
@@ -14436,7 +14516,12 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 // 600 — a busy page cannot grow it)
                 com.bolt.browser.util.DevLog.net(url, type.name(),
                         rd == null ? "allow" : (rd.isEmpty() ? "block" : "redirect:" + rd));
+                if (rd == null) noteNetTally(false);   // v1.4.37-beta66 — the engine-consulted pass
                 if (rd != null) {
+                    // v1.4.37-beta66 — the tally counts the verdict class
+                    // from here (a refused request, whether the interceptor
+                    // answers it or the tunnel's refusal is the block)
+                    noteNetTally(true);
                     // v1.4.37-beta24 (P1) — THE TUNNEL DEFER LAW (the
                     // "as strong as uBlock" round): a PLAIN block whose
                     // verdict is HOST-ROOT-STABLE (the engine still says
@@ -14592,7 +14677,14 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             super.onPageStarted(view, url, favicon);
             // v1.4.37-beta18 (P5) — the per-page block log belongs to the
             // document that is starting; the ring clears for the new page
-            try { synchronized (pageBlockLog) { pageBlockLog.clear(); } } catch (Throwable ignored) {}
+            try { synchronized (pageBlockLog) {
+                pageBlockLog.clear();
+                // v1.4.37-beta66 — the net tally resets with the page it
+                // counts for (the finish line prints the new document's own
+                // verdict totals, once per document at the perf-nav beat)
+                netTallyBlocked = 0;
+                netTallyAllowed = 0;
+            } } catch (Throwable ignored) {}
             // v1.4.32 — THE FINISH-PATH DIET: a new navigation cancels the
             // previous page's posted idle pass (favicon + page-text) — it
             // belongs to the document that is going away
@@ -15322,6 +15414,27 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                             + " finish=" + fin + " inj=" + inj + " bytes=" + bytes
                             + " doc=" + (Boolean.TRUE.equals(docCommitSeen.get(view))
                                     ? "new" : "spa"));
+                    // v1.4.37-beta66 — THE NET TALLY LINE (the ad-blocking
+                    // proof the brief asked for, per page, beside the perf
+                    // numbers): the document's own verdict totals. host= is
+                    // the finished page's BASE domain (the privacy law), and
+                    // bytesBlocked= is the 48 KB/request conservative
+                    // estimate (the DataSaver convention — a refused ad's
+                    // true bytes are unknowable without fetching it; the
+                    // number is named an estimate wherever it is read).
+                    try {
+                        int nb = 0, na = 0;
+                        synchronized (pageBlockLog) {
+                            nb = netTallyBlocked;
+                            na = netTallyAllowed;
+                        }
+                        Diag.log(BrowserActivity.this, "net tally host="
+                                + com.bolt.browser.util.Fx.baseDomain(
+                                        com.bolt.browser.util.Fx.hostOf(url == null ? "" : url))
+                                + " blocked=" + nb
+                                + " allowed=" + na
+                                + " bytesBlocked=" + (nb * 48L) + "KB(est)");
+                    } catch (Throwable ignored) {}
                     // v1.4.37-beta36 (P7) — THE SESSION HEALTH EXTENSION
                     // (the standing layer: a sluggish beta is caught by
                     // NUMBERS — the summary's inj volume, the slowest nav

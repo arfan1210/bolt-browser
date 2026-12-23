@@ -243,26 +243,36 @@ public class FilterEngine {
     /** v1.4.37-beta63 — THE PRESET TABLE (the owner's directive, the
      *  preset round's single source): ONE pref filterPreset derives the
      *  effective built-in set, the cosmetic budget, the scriptlet/
-     *  procedural gates and the wave composition. fast = the four light
-     *  legs (~8K rules / ~0.8MB, Via-class weight, NO heavy wave);
-     *  balanced (THE DEFAULT — a deliberate, named change) = fast +
-     *  el/ep/ac (~125K rules / ~5.5MB, the 32KB grouped sheet, sj ON,
-     *  proc OFF, the two-wave law); strong = balanced + hzpro (~361K
-     *  rules / 10.5MB — today's full beta62 set, the 96KB sheet, sj+proc
-     *  ON); ultra = strong + the custom lists ALWAYS + UNCAPPED cosmetic
-     *  (the everything-no-budgets tier); custom = the user's own list
-     *  toggles (beta62 parity: the 96KB sheet, sj+proc ON). The user's
-     *  own rules (customRules + site fixes + catalog/custom lists) ride
-     *  in EVERY tier — sacred. This table replaces beta62's two-state
-     *  performance profile (sPerfProfile retired into the preset; the
-     *  migration lives in Prefs.filterPreset: profile ON -> balanced,
-     *  OFF -> strong, fresh -> balanced — protection preserved for
-     *  every existing state, never silent). */
+     *  procedural gates and the wave composition. v1.4.37-beta66 (ROOT 2)
+     *  — THE FAST REBALANCE (the owner's adblock intuition, proven by
+     *  the 12:09 field log's 18.5 s dhakatribune): fast = the four light
+     *  legs + EASYLIST (the display-ad core, ~63 K live rules / ~3 MB —
+     *  the doubleclick/googlesyndication workload, >15% of an ad-heavy
+     *  page's load, is blocked from page 1; Via-class speed now EARNED
+     *  by blocking the garbage, a NAMED protection increase for speed,
+     *  never silent); balanced (THE DEFAULT — a deliberate, named
+     *  change) = fast + ep/ac (~125K rules / ~5.5MB, the 32KB grouped
+     *  sheet, sj ON, proc OFF, the two-wave law); strong = balanced +
+     *  hzpro (~361K rules / 10.5MB — today's full beta62 set, the 96KB
+     *  sheet, sj+proc ON); ultra = strong + the custom lists ALWAYS +
+     *  UNCAPPED cosmetic (the everything-no-budgets tier); custom = the
+     *  user's own list toggles (beta62 parity: the 96KB sheet, sj+proc
+     *  ON). The user's own rules (customRules + site fixes +
+     *  catalog/custom lists) ride in EVERY tier — sacred. This table
+     *  replaces beta62's two-state performance profile (sPerfProfile
+     *  retired into the preset; the migration lives in Prefs.filterPreset:
+     *  profile ON -> balanced, OFF -> strong, fresh -> balanced —
+     *  protection preserved for every existing state, never silent). */
     public static boolean presetListOn(String preset, String key) {
         switch (preset) {
             case "fast":
+                // v1.4.37-beta66 (ROOT 2) — easylist rides Fast's single
+                // full load (the FIRST wave: fast runs no light stage, so
+                // the ad-blocking is live from page 1; the tier's wave law
+                // below is untouched — no heavy deferral is introduced)
                 return "antiafk".equals(key) || "peterlowe".equals(key)
-                        || "agurltrack".equals(key) || "agmobile".equals(key);
+                        || "agurltrack".equals(key) || "agmobile".equals(key)
+                        || "easylist".equals(key);
             case "balanced":
                 return presetListOn("fast", key) || "easylist".equals(key)
                         || "easyprivacy".equals(key) || "agcookie".equals(key);
@@ -300,9 +310,11 @@ public class FilterEngine {
                 || "custom".equals(preset);
     }
 
-    /** the preset's wave law: fast runs NO heavy wave (its four lists
-     *  all ride the single load — nothing is deferred, nothing to
-     *  schedule); every other tier keeps the beta62 two-wave law. */
+    /** the preset's wave law: fast runs NO heavy wave (v1.4.37-beta66:
+     *  its FIVE lists — the four light legs + EasyList, ~71 K live
+     *  rules — all ride the single full load; nothing is deferred,
+     *  nothing to schedule — the display-ad blocking is active from
+     *  page 1); every other tier keeps the beta62 two-wave law. */
     public static boolean presetHeavyWave(String preset) {
         return !"fast".equals(preset);
     }
@@ -801,9 +813,10 @@ public class FilterEngine {
         final Context app = c.getApplicationContext();
         try { fetchMissingAsync(app); } catch (Throwable ignored) {}
         // v1.4.37-beta63 — THE FAST LAW: fast runs NO light stage (its
-        // four lists all ride the single full load — the 572 KB agmobile
-        // leg included, since there is no wave 2 to defer it to; the
-        // load IS complete the moment it finishes, ~0.8 MB parsed, and
+        // lists all ride the single full load — the 572 KB agmobile leg
+        // and, since beta66's rebalance, the ~2.2 MB EasyList text
+        // included, since there is no wave 2 to defer it to; the load IS
+        // complete the moment it finishes, ~3 MB parsed, and
         // scheduleHeavyWarm is never reached — the preset's "no heavy
         // wave" is structural, not a tuned timer).
         boolean fast = "fast".equals(preset(app));

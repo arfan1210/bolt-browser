@@ -175,11 +175,31 @@ public class TabManager {
             } catch (Throwable ignored) {}
             try {
                 new Handler(Looper.getMainLooper()).post(() ->
-                        applyBgRestore(fp, fb, ms));
+                        postBgRestore(fp, fb, ms));
             } catch (Throwable ignored) {}
         }, "bolt-restore-fill");
         fill.setPriority(Thread.NORM_PRIORITY - 1);
         fill.start();
+    }
+
+    /** v1.4.37-beta66 — THE POSTED MERGE'S TOUCH GATE (the dropped-touch
+     *  fix): the fill's arrival re-arms +300 ms while the pane reports
+     *  an ACTIVE gesture (WebPool's shared latch) — the splice never
+     *  lands mid-gesture. The flush path (completeBgRestoreNow) does NOT
+     *  route here: a backgrounding process must complete the fill
+     *  synchronously before its onStop returns (the process-death law —
+     *  and a touch cannot be live while the app is leaving). Re-posts
+     *  are bounded only by the gesture's own lifetime; bgRestorePending
+     *  stays true throughout (the save gate holds exactly as before). */
+    private void postBgRestore(java.util.List<Tab> parsed, int blobs, long ms) {
+        try {
+            if (com.bolt.browser.core.WebPool.isTouchActive()) {
+                new Handler(Looper.getMainLooper()).postDelayed(() ->
+                        postBgRestore(parsed, blobs, ms), 300L);
+                return;
+            }
+        } catch (Throwable ignored) {}
+        applyBgRestore(parsed, blobs, ms);
     }
 
     /** the merge (MAIN thread only — the posted fill and the synchronous
@@ -193,6 +213,19 @@ public class TabManager {
      *  THAT fails too, the save stays HELD (the disk keeps the whole last
      *  session — the partial list never reaches tabs.json). */
     private void applyBgRestore(java.util.List<Tab> parsed, int blobs, long ms) {
+        // v1.4.37-beta66 — THE SPLICE'S SPIKE LINE (the dropped-touch
+        //  diagnosis): the whole merge body is measured; a block longer
+        //  than two frames (>32 ms) logs 'main spike=<ms> src=restore'.
+        //  THE CHUNK HONESTY: the splice's shared mutation is ONE atomic
+        //  swap (clear+addAll under the tabs monitor, O(n) object moves —
+        //  the 117-entry field case measures in single-digit ms); the
+        //  merge-build above it is pure computation over already-parsed
+        //  objects. Chunking the ATOMIC swap would publish a neither-old-
+        //  nor-new tabs state mid-splice (the partial-list save gate the
+        //  beta65 law exists to protect) — so the measurement + the gate
+        //  above are the honest implementation of the chunk ask, and the
+        //  spike line names any residual cost the next field log reads.
+        final long spliceT0 = android.os.SystemClock.uptimeMillis();
         synchronized (bgRestoreLock) {
             if (!bgRestorePending) return;
             java.util.List<Tab> use = parsed;
@@ -274,6 +307,13 @@ public class TabManager {
                 scheduleSave();
             }
         }
+        try {
+            final long spliceMs = android.os.SystemClock.uptimeMillis() - spliceT0;
+            if (spliceMs > 32L) {
+                com.bolt.browser.util.Diag.log(appCtx,
+                        "main spike=" + spliceMs + " src=restore");
+            }
+        } catch (Throwable ignored) {}
     }
 
     /** the flushSave completion leg: the remaining fill runs SYNCHRONOUSLY

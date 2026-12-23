@@ -93,6 +93,30 @@ public final class WebPool {
     /** the live trim level (>= MODERATE suspends the refill). */
     private static volatile int lastTrimLevel = 0;
     private static volatile boolean lowRam = false;
+    /** v1.4.37-beta66 — THE TOUCH LATCH (the dropped-touch fix's own
+     *  gate): BrowserActivity.dispatchTouchEvent sets it on DOWN /
+     *  clears it on UP+CANCEL, and the refill's entry re-arms while it
+     *  is set — a ~300 ms WebView construction NEVER lands mid-gesture
+     *  (a touch landing inside one was the field's dropped-touch corpse).
+     *  Volatile + never synchronized: the setter runs on the UI thread,
+     *  the reader on the main looper too, but the flag is written from
+     *  any dispatch path, so plain visibility is all that is asked. */
+    private static volatile boolean touchLive = false;
+    /** the deferral line's once-per-burst latch (reset when a pass runs). */
+    private static boolean refillDeferredLogged = false;
+
+    /** the pane's touch-active state (the idle window's own input; a
+     *  starved pool is harmless — the take's plain construction is the
+     *  honest fallback — a dropped touch is not). */
+    public static void noteTouchActive(boolean active) {
+        try { touchLive = active; } catch (Throwable ignored) {}
+    }
+
+    /** the latch's read (the restore's posted merge gates on the same
+     *  idle window the pool's refill does — one shared pane-touch truth). */
+    public static boolean isTouchActive() {
+        try { return touchLive; } catch (Throwable t) { return false; }
+    }
 
     private WebPool() {}
 
@@ -267,6 +291,27 @@ public final class WebPool {
         if (lastTrimLevel >= 60) return;                // TRIM_MEMORY_MODERATE+: a trim storm never grows the pool
         if (lowRam) return;                             // the low-RAM floor
         if (appCtx == null) return;
+        // v1.4.37-beta66 — THE TOUCH GATE (the dropped-touch fix): while
+        // the pane reports an ACTIVE gesture (BrowserActivity's dispatch
+        // latch), the construction re-arms +500 ms instead of running —
+        // the ~300 ms main-thread WebView build never lands mid-gesture
+        // (the field's dropped touches). A starved refill is harmless
+        // (the take's plain construction is the honest fallback); the
+        // deferral is logged once per burst so the next field log reads
+        // the gate working (or names its absence).
+        if (touchLive) {
+            try {
+                refillH.removeCallbacks(refillRun);
+                refillH.postDelayed(refillRun, 500L);
+                if (!refillDeferredLogged) {
+                    refillDeferredLogged = true;
+                    com.bolt.browser.util.Diag.log(appCtx,
+                            "web pool refill deferred=touch rearm=500ms");
+                }
+            } catch (Throwable ignored) {}
+            return;
+        }
+        refillDeferredLogged = false;
         // v1.4.37-beta17 (P5) — THE BACKGROUND REFILL GUARD: opening a
         // tab then immediately leaving the app left the armed 1.5 s
         // refill building a ~300 ms WebView on an idle main thread — the
@@ -300,6 +345,7 @@ public final class WebPool {
                             + (com.bolt.browser.core.Tab.algDarkeningSupported() ? 1 : 0));
                 } catch (Throwable ignored) {}
                 lastRefillMs = android.os.SystemClock.elapsedRealtime() - t0;
+                spikeLine(lastRefillMs, "pool");
             } catch (Throwable t) {
                 spare = null;
             }
@@ -329,10 +375,26 @@ public final class WebPool {
                             + (com.bolt.browser.core.Tab.algDarkeningSupported() ? 1 : 0));
                 } catch (Throwable ignored) {}
                 lastRefillMs = android.os.SystemClock.elapsedRealtime() - t1;
+                spikeLine(lastRefillMs, "pool");
             } catch (Throwable t) {
                 spareAlt = null;
             }
         }
+    }
+
+    /** v1.4.37-beta66 — THE SPIKE LINE (the dropped-touch diagnosis):
+     *  a main-thread block at a NAMED suspect site longer than two
+     *  frames (>32 ms) logs 'main spike=<ms> src=<site>' — the next
+     *  field log names the dropper if touches still drop (the touch
+     *  latency line pairs with it: the same event names both the
+     *  spike and the touch it ate). */
+    private static void spikeLine(long ms, String src) {
+        try {
+            if (ms > 32L && appCtx != null) {
+                com.bolt.browser.util.Diag.log(appCtx,
+                        "main spike=" + ms + " src=" + src);
+            }
+        } catch (Throwable ignored) {}
     }
 
     /** v1.4.37-beta17 (P5) — the foreground return re-arms the refill a
