@@ -6783,3 +6783,45 @@ mechanism, the last structural mile — instant dark, zero JS, no flash;
 the filter engine's workarounds have hit their ceiling, this is the real
 answer); beta68 = the element picker; the diagnostics round unchanged.
 The switch-snap budget + bar-inset cover law stay deferred.
+
+## THE LOOP LAW — 2026-12-23 (the owner's STANDING WORKFLOW DIRECTIVE: ALL future repo work, BRAIN and HANDS — effective immediately, beta66 onward)
+
+(The owner's 12-23 directive, spelling normalized, otherwise his words:
+
+"Follow the loop architecture. At first think deeply in steps to produce
+a plan and possible outcome, then produce a result by going through the
+relevant sources and following the prompt. Don't give me the result yet.
+Review your produced outcome against the sources and my prompt again.
+Re-review for errors, failure to meet the prompt conditions, flaw in
+planning stage etc. then edit your response to regenerate. Follow this
+cycle multiple times repeatedly until no more errors or flaws are being
+discovered for 3 consecutive reviews. Then give me the final output."
+
+THE LAW, binding Qwen/BRAIN and especially zai/HANDS:
+1. PLAN FIRST — think deeply in steps; the plan + the possible outcomes
+   exist BEFORE any result is produced.
+2. PRODUCE FROM SOURCES — the result is built by going through the
+   RELEVANT SOURCES (the live tree, MAINTAINER, HANDBACK, the field log,
+   the owner's prompt) — never from memory alone. The cautionary case:
+   the beta65 brief's "186B marker" premise, refuted by the live tree
+   (the full sheet had ridden docstart since beta47) — a memory-first
+   premise the loop's source review exists to catch.
+3. REVIEW BEFORE OUTPUT — review the produced outcome against the
+   sources AND the prompt; re-review for errors, unmet prompt conditions,
+   planning-stage flaws; edit and regenerate.
+4. TERMINATION — repeat the cycle until THREE CONSECUTIVE reviews
+   discover no new errors or flaws. Only then is the output final.
+5. SCOPE — every deliverable: the brain's briefs and replies; zai's
+   CHANGELOG, P1, P2, probes, re-points, sweeps, the release pipeline,
+   and the HANDBACK. For zai the loop runs BEFORE every push and BEFORE
+   the release — the compile leg and the ladder are loop EVIDENCE, never
+   substitutes for the review.
+6. THE PROMPT LAW — EVERY prompt the brain writes for zai MUST carry the
+   loop reminder (the verbatim block or a pointer to this law). A zai
+   prompt without the loop reminder is a DEFECTIVE prompt; the brain
+   re-issues it before the owner pastes it.
+7. THE PAPER TRAIL — the HANDBACK names what the loop's reviews caught
+   and fixed (alongside the §6 disagreements); the brain's replies name
+   material self-corrections (the beta66 brief's refuted-premise
+   correction is the precedent). A silent fix is a lost lesson.
+)
