@@ -177,9 +177,11 @@ object LightningFx {
 
         // Neon prism bolt (viewBox 700x660)
         private val neonBolt = Path().apply {
-            moveTo(398f, 54f); lineTo(572f, 54f); lineTo(432f, 272f)
-            lineTo(620f, 272f); lineTo(208f, 520f); lineTo(308f, 320f)
-            lineTo(168f, 320f); close()
+            // exact ic_brand_neon bolt traced from 512² icon (×700/512):
+            // top edge → right arm → waist → bottom tip → left point → close
+            moveTo(399f, 82f); lineTo(539f, 82f); lineTo(424f, 246f)
+            lineTo(571f, 295f); lineTo(492f, 328f); lineTo(256f, 528f)
+            lineTo(331f, 324f); lineTo(213f, 321f); close()
         }
 
         // Sparks for center theme
@@ -355,58 +357,58 @@ object LightningFx {
         }
 
         /**
-         * ic_brand_frost crystal thunder (NOT the AI Studio classic zigzag):
-         * 4-point star-bolt traced from the 512² icon — top peak, left/right
-         * star arms with concave notches, lower arms, long bottom spike.
-         * Icon pixel coords (512 viewBox).
+         * ic_brand_frost crystal thunder — traced from the 512² icon:
+         * 4-point star with concave notches and a long bottom spike.
+         * NOT the AI Studio classic zigzag and NOT a blocky polygon.
          */
         private val frostIceBolt = Path().apply {
             moveTo(287f, 55f)     // top peak
-            lineTo(340f, 160f)    // right of top spike
-            lineTo(392f, 176f)    // right star arm tip
-            lineTo(322f, 241f)    // right notch (concave)
-            lineTo(372f, 283f)    // lower-right arm tip
-            lineTo(310f, 340f)    // bottom spike, right edge
-            lineTo(255f, 420f)    // bottom tip
-            lineTo(210f, 340f)    // bottom spike, left edge
-            lineTo(131f, 277f)    // lower-left arm tip
-            lineTo(213f, 199f)    // left notch (concave)
-            lineTo(175f, 145f)    // left star arm tip
-            lineTo(250f, 140f)    // left of top spike
+            lineTo(318f, 148f)    // right of top spike (notch)
+            lineTo(392f, 173f)    // right star arm tip
+            lineTo(345f, 230f)    // right waist (concave)
+            lineTo(372f, 286f)    // lower-right point
+            lineTo(242f, 395f)    // long bottom spike tip
+            lineTo(131f, 278f)    // lower-left point
+            lineTo(195f, 220f)    // left waist (concave)
+            lineTo(175f, 148f)    // left star arm tip
+            lineTo(255f, 135f)    // left of top spike (notch)
             close()
         }
         private val frostIceSnowHead = Path().apply {
-            // snow cap riding the top peak (icon's white head)
+            // snow cap riding the top peak
             moveTo(275f, 58f)
-            lineTo(302f, 60f)
-            lineTo(338f, 158f)
-            lineTo(312f, 150f)
-            lineTo(296f, 162f)
-            lineTo(278f, 150f)
-            lineTo(258f, 162f)
-            lineTo(242f, 148f)
-            lineTo(232f, 156f)
+            lineTo(300f, 60f)
+            lineTo(316f, 146f)
+            lineTo(298f, 138f)
+            lineTo(284f, 150f)
+            lineTo(270f, 138f)
+            lineTo(256f, 148f)
+            lineTo(252f, 136f)
             close()
         }
         private val frostIceSnowShelf = Path().apply {
-            // ice highlight band across the waist facets
-            moveTo(213f, 199f)
-            lineTo(322f, 241f)
-            lineTo(300f, 268f)
-            lineTo(230f, 232f)
+            // soft highlight band across the upper body
+            moveTo(210f, 175f)
+            lineTo(340f, 200f)
+            lineTo(325f, 240f)
+            lineTo(230f, 215f)
             close()
         }
         private val frostIceFacetTop = Path().apply {
-            moveTo(287f, 55f); lineTo(340f, 160f); lineTo(300f, 155f); lineTo(268f, 150f); close()
+            // light face on the top spike (right of center ridge)
+            moveTo(287f, 55f); lineTo(318f, 148f); lineTo(290f, 140f); close()
         }
         private val frostIceFacetMid = Path().apply {
-            moveTo(322f, 241f); lineTo(392f, 176f); lineTo(372f, 283f); lineTo(330f, 270f); close()
+            // right arm inner face
+            moveTo(345f, 230f); lineTo(392f, 173f); lineTo(372f, 286f); lineTo(350f, 270f); close()
         }
         private val frostIceFacetTip = Path().apply {
-            moveTo(310f, 340f); lineTo(372f, 283f); lineTo(255f, 420f); lineTo(270f, 350f); close()
+            // right face of bottom spike
+            moveTo(372f, 286f); lineTo(242f, 395f); lineTo(300f, 330f); close()
         }
         private val frostIceFacetLeft = Path().apply {
-            moveTo(175f, 145f); lineTo(213f, 199f); lineTo(131f, 277f); lineTo(165f, 220f); close()
+            // left arm inner face
+            moveTo(175f, 148f); lineTo(195f, 220f); lineTo(131f, 278f); lineTo(170f, 230f); close()
         }
 
         private fun drawCenterBoltAt(
@@ -1109,14 +1111,14 @@ object LightningFx {
                 val unitH = short * 0.52f * iceScale
                 val cx = w * 0.5f
                 val cy = h * 0.46f + iceY
-                // crystal bolt y 55..420 (365px), center ≈ (261, 237) in 512 space
+                // crystal star y 55..395 (340px), center ≈ (261, 225) in 512 space
                 // soft local glow only (no bolt-shaped silhouette artifact)
                 radial(c, cx, cy, unitH * 0.55f, 0xFF7DD3FC.toInt(), iceA * 0.38f)
 
-                val iceScaleU = unitH / 365f
+                val iceScaleU = unitH / 340f
                 matrix.reset()
                 matrix.postScale(iceScaleU, iceScaleU)
-                matrix.postTranslate(cx - 261f * iceScaleU, cy - 237f * iceScaleU)
+                matrix.postTranslate(cx - 261f * iceScaleU, cy - 225f * iceScaleU)
                 val ssv = c.save(); c.concat(matrix)
 
                 // drop shadow (AI Studio translate(4,6) #0284C7)
@@ -1129,7 +1131,7 @@ object LightningFx {
 
                 // body: ice gradient + white magic border (exact icon/AI Studio)
                 fill.shader = LinearGradient(
-                    175f, 420f, 392f, 55f,
+                    242f, 395f, 287f, 55f,
                     intArrayOf(
                         0xFFFFFFFF.toInt(), 0xFFF0F9FF.toInt(),
                         0xFFBAE6FD.toInt(), 0xFF38BDF8.toInt()
@@ -1289,69 +1291,65 @@ object LightningFx {
                     fill.color = argb(color, fanA * mult)
                     c.drawPath(path, fill)
                 }
-                // icon-sampled: periwinkle → orchid → coral (not AI cyan/indigo)
-                fanTri(355f, 280f, 295f, 392f, 0xFF7085DA.toInt(), 0.22f / 0.92f)
-                fanTri(510f, 255f, 365f, 380f, 0xFFDA7CF9.toInt(), 0.19f / 0.92f)
-                fanTri(575f, 145f, 430f, 305f, 0xFFEE5AA6.toInt(), 0.13f / 0.92f)
-                // fourth ray: icon's blue base
-                fanTri(420f, 360f, 340f, 430f, 0xFF4A97C1.toInt(), 0.16f / 0.92f)
+                // icon-sampled: blue → periwinkle → purple → orchid (no red-yellow)
+                fanTri(355f, 280f, 295f, 392f, 0xFF4A97C1.toInt(), 0.22f / 0.92f)
+                fanTri(510f, 255f, 365f, 380f, 0xFF7085DA.toInt(), 0.19f / 0.92f)
+                fanTri(575f, 145f, 430f, 305f, 0xFFA279E4.toInt(), 0.13f / 0.92f)
+                // fourth ray: orchid (cool, not pink/amber)
+                fanTri(420f, 360f, 340f, 430f, 0xFFDA7CF9.toInt(), 0.16f / 0.92f)
             }
 
             // 4) the refracted rays CONVERGE into the hero bolt (bolt-neon-hero):
-            //    bolt alpha tracks the fan collapse so it reads as "rays form the icon"
+            //    bolt materializes IN PLACE at its final slot as rays land —
+            //    never slides up from the bottom
             val heroP = p
             val heroScale: Float
             val heroA: Float
-            val heroDx: Float
-            val heroDy: Float
             when {
-                // hold off until rays have swept (fan owns 0.16–0.42)
-                heroP < 0.34f -> { heroScale = 0.22f; heroA = 0f; heroDx = 0f; heroDy = 0f }
-                heroP < 0.52f -> {
-                    val t = easeOut(seg(heroP, 0.34f, 0.52f))
-                    heroScale = 0.22f + 0.82f * t
+                heroP < 0.36f -> { heroScale = 0.14f; heroA = 0f }
+                heroP < 0.56f -> {
+                    val t = easeOut(seg(heroP, 0.36f, 0.56f))
+                    heroScale = 0.14f + 0.90f * t
                     heroA = t
-                    // drift from prism toward final slot as rays land
-                    heroDx = (1f - t) * X(40f)
-                    heroDy = (1f - t) * Y(40f)
                 }
-                heroP < 0.74f -> {
-                    heroScale = 1.01f + 0.03f * seg(heroP, 0.52f, 0.74f)
-                    heroA = 1f; heroDx = 0f; heroDy = 0f
+                heroP < 0.78f -> {
+                    heroScale = 1.04f - 0.04f * seg(heroP, 0.56f, 0.78f)
+                    heroA = 1f
                 }
                 else -> {
-                    val t = easeOut(seg(heroP, 0.74f, 1f))
-                    heroScale = 1f + 0.08f * t
+                    val t = easeOut(seg(heroP, 0.78f, 1f))
+                    heroScale = 1f + 0.06f * t
                     heroA = 1f - t
-                    heroDx = 16f * t * sx
-                    heroDy = -22f * t * sy
                 }
             }
             if (heroA > 0.03f) {
-                val cx = X(400f) + heroDx
-                val cy = Y(290f) + heroDy
+                // fixed final center — formation only, no translation
+                val cx = X(392f)
+                val cy = Y(305f)
                 val sc = heroScale
                 radial(c, cx, cy, short * 0.40f * sc, 0xFFA279E4.toInt(), heroA * 0.30f)
                 val body = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                     style = Paint.Style.FILL
                     shader = LinearGradient(
-                        // bottom-left blue → top-right amber — ic_brand_neon axis
-                        X(168f), Y(520f), X(572f), Y(54f),
+                        // icon spine: bottom light-blue → purple bulk → pink → amber tip
+                        X(256f), Y(528f), X(469f), Y(82f),
                         intArrayOf(
-                            0xFF4A97C1.toInt(),  // blue base (icon bottom)
-                            0xFF7085DA.toInt(),  // periwinkle
-                            0xFFA279E4.toInt(),  // purple mid
-                            0xFFDA7CF9.toInt(),  // orchid
-                            0xFFEE5AA6.toInt(),  // pink
-                            0xFFF8AC58.toInt()   // amber tip (icon top)
+                            0xFF98C3D2.toInt(),  // bottom tip light blue
+                            0xFF5596C0.toInt(),  // blue
+                            0xFF738BD2.toInt(),  // blue-purple
+                            0xFFA790F1.toInt(),  // lavender
+                            0xFFBC82EC.toInt(),  // purple (bulk)
+                            0xFFDE7ADB.toInt(),  // orchid
+                            0xFFEC67A8.toInt(),  // pink (thin band)
+                            0xFFF8A75B.toInt()   // amber only at extreme tip
                         ),
-                        floatArrayOf(0f, 0.18f, 0.38f, 0.58f, 0.78f, 1f),
+                        floatArrayOf(0f, 0.14f, 0.30f, 0.46f, 0.62f, 0.78f, 0.90f, 1f),
                         Shader.TileMode.CLAMP
                     )
                 }
                 matrix.reset()
                 matrix.postScale(sx * sc, sy * sc)
-                matrix.postTranslate(cx - 394f * sx * sc, cy - 287f * sy * sc)
+                matrix.postTranslate(cx - 392f * sx * sc, cy - 305f * sy * sc)
                 val sv = c.save(); c.concat(matrix)
                 body.alpha = (heroA * 255).toInt().coerceIn(0, 255)
                 c.drawPath(neonBolt, body)
