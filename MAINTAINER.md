@@ -7021,3 +7021,136 @@ IF a single-tab page still reads 0/0: the consult-path question (the
 probe's fixtures say the rules are there). ROADMAP: beta68 = the
 element picker; the diagnostics round; the E2 device-leg protocol
 above (needs its own brief).
+
+## BRAIN beta68 BRIEF — 2026-12-23 (the owner's 18:43 beta67 field log): THE REAL-IMPACT MEASUREMENT ROUND — we are optimizing BLIND; measure tap->fully-usable (the owner's explicit ask) + pin the adblock consult (the log's one hard perf bug)
+
+(A Qwen/BRAIN entry — docs-only, written under THE LOOP LAW. The owner:
+Via ~30s, Bolt 55s. "There is a chance you can only detect when I tap for
+link to open but not how long it took the resulting link to open and load
+up fully including the ads filter, dark mode applied-removed-applied
+flashes etc. Update the log too to be able to record these data to
+actually be able to measure the real user impact." THE OWNER IS RIGHT —
+the current 'perf nav commit/finish' measures WebView CALLBACKS, not the
+user's tap->usable experience; the dark settle tail + the flashes + the
+adblock phase are UNMEASURED, so six rounds of perf work have been
+aimed at numbers that don't capture the felt gap. beta68 = measure the
+REAL impact FIRST, then fix what it names. VERSION v1.4.37-beta68 /
+vc215.)
+
+WHAT THE beta67 LOG PROVES (reviewed against the code + handback):
+- The beta67 legs LANDED: 'filters ready rules=8178 ms=567 stage=light'
+  at launch + 'heavy warm ... trigger=firstPaint' + the full 64331 at
+  firstPaint (T4); 'web pool refill deferred=idle window=776/1115/692ms'
+  (T2); 'dark dedup host=... engine=filter' (T1 fallback). E2 did NOT
+  swap — the handback's lab leg FAILED STRUCTURALLY (the desktop
+  playwright build cannot engage WebContentsForceDark; it is Android-
+  WebView-only), so the swap's lab precondition is unsatisfiable from
+  the sandbox and the v1.3.90 corpses stand unrebutted. engine=filter.
+- THE ONE HARD PERF BUG: 'net tally host=<EVERY site> blocked=0
+  allowed=0' STILL (beta66 AND beta67, now per-tab). The wiring is
+  correct (noteNetTally on the allow + block paths, tabOf under the
+  monitor). A live 0/0 on every page means shouldInterceptRequest is
+  NOT being consulted for subresources (the handback's own words: "a
+  live zero names the runtime consult, not the set"). CORROBORATION:
+  'ssl fail sub code=4 host=colossusssp.com' — an AD NETWORK reached the
+  network (SSL) UNBLOCKED. If the consult fired, colossusssp would be
+  refused before SSL. So ads are loading unblocked = the load-speed gap.
+- THE UNMEASURED TAIL: per-nav finish ~1-2.9s, but the owner feels 55s.
+  The dark cascade still runs after finish (instant-seed/dedup/late-flip/
+  confirm), the flashes (apply->strip->apply) are uncounted, and the
+  tap->nav-start latency is unrecorded. THE GAP IS IN THE UNMEASURED
+  PHASES. We cannot fix what we cannot see.
+
+THE TWO TARGETS:
+
+TARGET 1 (HEADLINE — the owner's explicit ask) — THE 'ux nav' REAL-IMPACT
+TIMELINE. One line per navigation measuring the FULL tap->usable path:
+  'ux nav host=<base> tap=<ms> start=<ms> commit=<ms> finish=<ms>
+   dark=<ms> ready=<ms> flashes=<n> blocked=<n> allowed=<n>'
+where every ms is a DELTA FROM THE TAP (the user's perceived clock):
+  - tap: the dispatchTouchEvent DOWN that triggered the nav (or the
+    shouldOverrideUrlLoading / loadUrl trigger for a typed/restore nav —
+    mark the source: src=tap|link|typed|restore).
+  - start: onPageStarted.  commit: onPageCommitVisible.  finish:
+    onPageFinished.
+  - dark: the LAST dark mutation for the doc (seed/apply/strip/flip/
+    confirm/dedup) — the dark-settled timestamp.
+  - flashes: the COUNT of dark apply->strip->apply transitions for the
+    doc (the "applied-removed-applied" the owner named) — a paint-
+    stability counter, incremented on each dark state reversal.
+  - ready: the VISUALLY-USABLE point = max(finish, dark) + a short
+    stability window (e.g. 400ms with NO further dark mutation and no
+    pending nav). This is the number the owner's stopwatch actually
+    feels.
+  - blocked/allowed: the per-tab tally AT ready.
+THE KEY NEW METRICS the current log lacks: finish->ready (the post-
+finish dark/adblock tail) + flashes + tap->start (the tap latency). The
+next field log will SHOW where the 25s lives: tap->commit (construction/
+network), commit->finish (resources), or finish->ready (dark tail +
+flashes). Emit at ready (and a fallback emit at finish+2s if ready never
+settles, marked ready=timeout). Privacy-safe: host base + counts/ms only.
+
+TARGET 2 — THE ADBLOCK CONSULT TRUTH (the one hard perf bug). Add a RAW
+shouldInterceptRequest INVOCATION counter per page, independent of the
+verdict/tally: 'net consult host=<base> intercepts=<n> mainframe=<n>
+sub=<n> blocked=<n> allowed=<n>'. This pins WHETHER the consult fires:
+  - intercepts=0 on a page with subresources -> shouldInterceptRequest
+    is NOT called -> the runtime bypass (a Service Worker answering
+    fetches, or a network path that skips the interceptor). Investigate:
+    google/youtube/cricinfo are SW-heavy; if SWs bypass the consult, the
+    adblock must hook the SW path or the page must be told not to let
+    the SW serve ad fetches (the honest options — name them, don't guess).
+  - intercepts>0 but blocked=0 -> the verdict/matching is the issue (the
+    engine isn't matching live though the probe fixture matches) — pin
+    the live verdict path.
+  - intercepts>0 and blocked>0 -> the consult works; the earlier 0/0 was
+    the tally/tabOf path; fix the tally read.
+The colossusssp SSL fail is the named witness: an ad host that MUST be
+refused before the network. The fix follows the diagnosis — the
+measurement (T1) + the consult counter pin it live before any change.
+
+GUARDS (frozen): the Fast-truth + EasyList-in-Fast; the preset picker;
+the waive belt + crash-guard; the coalesce + fingerprint; the tunnel
+fast-path/non-Fast law; the beta41 scheme-leak + scheme-truth; the
+beta56 verdict + beta65 hysteresis + verdict heal + the beta67 dedup; the
+beta61 scroll envelope (fps>=55); the 3,000,000 B APK law; the secret
+hard gate; the LEGACY-password/cert pin. The ux-nav timeline is ADDITIVE
+diag (no behavior change); the consult counter is ADDITIVE; any adblock
+consult fix must not break the body-carrier law / the per-site noAds /
+the userscript doc-start arms.
+
+INSTRUMENT: the 'ux nav' line (the headline) + the 'net consult' line +
+the existing perf nav / net tally / dark lines (kept). The summary gains
+the session's ux-nav aggregate (median ready, max flashes, total
+blocked). The decision record (where the 25s lives, per the ux-nav
+phases) rides MAINTAINER + HANDBACK.
+
+GATE test_v1489 = rung #160 (count from the run_gates extraction — 159
+verified live; the ux-nav timeline pins + the consult counter + the
+flash counter + the frozen set), wired BEFORE the single 'mark gates'
+close. PROBE realimpact_probe_beta68 (the ux-nav phase arithmetic RED/
+GREEN + the flash counter + the consult-counter wiring). VERSION
+v1.4.37-beta68 / vc215; CHANGELOG FIRST; compile leg before push; full
+ladder (160 expected) + Robolectric 97/0/3; release.sh exit 0; tag at the
+wip P2 head BEFORE release creation; dual-publish SOURCE then RELEASES
+prerelease=true BOTH, /latest stays v1.4.36 (150); main UNMOVED by the
+release; anonymous md5 download-backs; vc215 read from inside the APK;
+bundles+patches per problem; ONE HANDBACK (seven sections, anchor-sliced
+verbatim, disagreements with evidence, the loop's catches named). THE
+LOOP LAW governs every step (3 consecutive clean reviews before any
+push/publish).
+
+OWNER ACCEPTANCE (RMX2020): the next log CARRIES the ux-nav line per site
+— the owner reads tap->ready + flashes + the phase deltas and SEES the
+real gap; the net consult line names whether adblock fires. THEN the
+fix targets the named phase (no more blind rounds). The stopwatch + the
+ux-nav ready number are the acceptance.
+
+ROADMAP: beta69 = the fix the ux-nav names (the dark tail / the adblock
+consult / the tap latency — whichever the measurement exposes) + the E2
+DEVICE-LEG toggle (the handback's honest continuation: a debug toggle
+the owner flips for a ten-minute device read — images intact, no double-
+dark, no flash — since the desktop lab cannot prove it). beta70 = the
+element picker. The diagnostics round + switch-snap/bar-inset stay
+deferred. THE NEXT FIELD READ: the ux-nav phase breakdown + the net
+consult intercepts + the stopwatch.
