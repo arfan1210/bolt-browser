@@ -49,8 +49,15 @@ object LightningFx {
 
     enum class Mode { STARTUP, NEW_TAB, TYPED_SEARCH, SHUTDOWN }
 
-    /** once per process — the startup strike never repeats on warm resumes. */
-    private var playedStartup = false
+    /** once per process per icon — warm resumes skip the same theme; an icon
+     *  change clears this so the next open strikes with the NEW theme. */
+    private var playedStartupIcon = -1
+
+    /** called when appIcon pref changes (Prefs.setAppIcon) — allow STARTUP again. */
+    @JvmStatic
+    fun onAppIconChanged() {
+        playedStartupIcon = -1
+    }
 
     /** AI Studio DURATION_MS per icon (0..4). */
     private val durations = longArrayOf(1700L, 2300L, 2000L, 2400L, 2100L)
@@ -72,12 +79,12 @@ object LightningFx {
                 try {
                     Diag.log(activity, "fx skip mode=$mode (disabled)")
                 } catch (_: Throwable) {}
-                if (mode == Mode.STARTUP) playedStartup = true
+                // do NOT mark STARTUP played — a disabled first attempt must not
+                // burn the once-per-open strike for the rest of the process
                 onEnd?.run()
                 return
             }
             val decor = activity.window?.decorView as? ViewGroup ?: run {
-                if (mode == Mode.STARTUP) playedStartup = true
                 onEnd?.run()
                 return
             }
@@ -87,10 +94,10 @@ object LightningFx {
             val parent: ViewGroup = if (mode == Mode.STARTUP) decor else try {
                 activity.findViewById<ViewGroup>(com.bolt.browser.R.id.fl_root) ?: decor
             } catch (_: Throwable) { decor }
-            if (mode == Mode.STARTUP) {
-                if (playedStartup) { onEnd?.run(); return }
-            }
             val iconId = try { Prefs.get(activity).appIcon().coerceIn(0, 4) } catch (_: Throwable) { 0 }
+            if (mode == Mode.STARTUP) {
+                if (playedStartupIcon == iconId) { onEnd?.run(); return }
+            }
             try {
                 Diag.log(activity,
                     "fx play mode=$mode icon=$iconId parent=${if (parent === decor) "decor" else "fl_root"} native=1")
@@ -118,9 +125,13 @@ object LightningFx {
             // frame makes onDraw bail and the whole strike invisible.
             overlay.startWhenLaidOut(dur) {
                 try { parent.removeView(overlay) } catch (_: Throwable) {}
-                if (mode == Mode.STARTUP) playedStartup = true
+                // only burn the once-per-open strike if the run actually had size
+                if (mode == Mode.STARTUP && overlay.startedWithSize) {
+                    playedStartupIcon = iconId
+                }
                 try {
-                    Diag.log(activity, "fx finish started=true attempts=1 native=1")
+                    Diag.log(activity,
+                        "fx finish started=${overlay.startedWithSize} icon=$iconId native=1")
                 } catch (_: Throwable) {}
                 onEnd?.run()
             }
@@ -218,37 +229,63 @@ object LightningFx {
             super.onDetachedFromWindow()
         }
 
+        /** true once start() ran with a real (non-zero) size — STARTUP only
+         *  burns playedStartupIcon when the strike was actually visible. */
+        var startedWithSize = false
+            private set
+
         fun startWhenLaidOut(durationMs: Long, onDone: () -> Unit) {
+            if (animator != null) return
             if (width > 0 && height > 0) {
                 start(durationMs, onDone)
                 return
             }
+            // 0×0 first frame makes onDraw bail — NEVER start blind (an invisible
+            // run used to burn playedStartup so themed opens never struck again).
             val listener = object : ViewTreeObserver.OnGlobalLayoutListener {
                 override fun onGlobalLayout() {
-                    try {
-                        viewTreeObserver.removeOnGlobalLayoutListener(this)
-                    } catch (_: Throwable) {}
                     if (width > 0 && height > 0) {
-                        start(durationMs, onDone)
-                    } else {
-                        // still zero — start anyway so the animator is never lost
+                        try {
+                            viewTreeObserver.removeOnGlobalLayoutListener(this)
+                        } catch (_: Throwable) {}
                         start(durationMs, onDone)
                     }
+                    // still zero — keep waiting for the next layout pass
                 }
             }
             try {
                 viewTreeObserver.addOnGlobalLayoutListener(listener)
             } catch (_: Throwable) {
-                main.post { start(durationMs, onDone) }
+                main.post {
+                    if (animator == null) start(durationMs, onDone)
+                }
             }
-            // Safety: never strand a queued strike if layout never fires
+            // poll for size (layout can lag the first GlobalLayout callback)
+            val poll = object : Runnable {
+                override fun run() {
+                    if (animator != null) return
+                    if (width > 0 && height > 0) {
+                        try {
+                            viewTreeObserver.removeOnGlobalLayoutListener(listener)
+                        } catch (_: Throwable) {}
+                        start(durationMs, onDone)
+                    } else {
+                        main.postDelayed(this, 50L)
+                    }
+                }
+            }
+            main.postDelayed(poll, 50L)
+            // ultimate fallback: if the parent never sizes, start anyway after 1.2s
+            // (better a late strike than none) — startedWithSize stays false so
+            // STARTUP will retry on the next resume
             main.postDelayed({
                 if (animator == null) start(durationMs, onDone)
-            }, 400L)
+            }, 1200L)
         }
 
         fun start(durationMs: Long, onDone: () -> Unit) {
             if (animator != null) return
+            startedWithSize = width > 0 && height > 0
             val dur = Motion.ms(context, durationMs).coerceAtLeast(400L)
             ValueAnimator.ofFloat(0f, 1f).apply {
                 this.duration = dur
@@ -317,38 +354,59 @@ object LightningFx {
             fill.shader = null
         }
 
-        /** App-icon frost thunder (AI Studio bolt-frost-icebolt / ic_brand_frost): viewBox 220×340. */
+        /**
+         * ic_brand_frost crystal thunder (NOT the AI Studio classic zigzag):
+         * 4-point star-bolt traced from the 512² icon — top peak, left/right
+         * star arms with concave notches, lower arms, long bottom spike.
+         * Icon pixel coords (512 viewBox).
+         */
         private val frostIceBolt = Path().apply {
-            moveTo(74f, 28f); lineTo(156f, 28f); lineTo(122f, 138f)
-            lineTo(176f, 138f); lineTo(76f, 318f); lineTo(98f, 182f)
-            lineTo(40f, 182f); close()
+            moveTo(287f, 55f)     // top peak
+            lineTo(340f, 160f)    // right of top spike
+            lineTo(392f, 176f)    // right star arm tip
+            lineTo(322f, 241f)    // right notch (concave)
+            lineTo(372f, 283f)    // lower-right arm tip
+            lineTo(310f, 340f)    // bottom spike, right edge
+            lineTo(255f, 420f)    // bottom tip
+            lineTo(210f, 340f)    // bottom spike, left edge
+            lineTo(131f, 277f)    // lower-left arm tip
+            lineTo(213f, 199f)    // left notch (concave)
+            lineTo(175f, 145f)    // left star arm tip
+            lineTo(250f, 140f)    // left of top spike
+            close()
         }
         private val frostIceSnowHead = Path().apply {
-            moveTo(66f, 30f)
-            cubicTo(92f, 16f, 116f, 26f, 116f, 26f)
-            cubicTo(140f, 17f, 164f, 30f, 164f, 30f)
-            cubicTo(158f, 44f, 134f, 42f, 134f, 42f)
-            cubicTo(100f, 45f, 72f, 41f, 72f, 41f)
+            // snow cap riding the top peak (icon's white head)
+            moveTo(275f, 58f)
+            lineTo(302f, 60f)
+            lineTo(338f, 158f)
+            lineTo(312f, 150f)
+            lineTo(296f, 162f)
+            lineTo(278f, 150f)
+            lineTo(258f, 162f)
+            lineTo(242f, 148f)
+            lineTo(232f, 156f)
             close()
         }
         private val frostIceSnowShelf = Path().apply {
-            moveTo(122f, 136f)
-            cubicTo(148f, 126f, 178f, 139f, 178f, 139f)
-            cubicTo(170f, 150f, 144f, 148f, 144f, 148f)
-            cubicTo(126f, 149f, 118f, 142f, 118f, 142f)
+            // ice highlight band across the waist facets
+            moveTo(213f, 199f)
+            lineTo(322f, 241f)
+            lineTo(300f, 268f)
+            lineTo(230f, 232f)
             close()
         }
         private val frostIceFacetTop = Path().apply {
-            moveTo(74f, 28f); lineTo(156f, 28f); lineTo(122f, 138f); lineTo(92f, 138f); close()
+            moveTo(287f, 55f); lineTo(340f, 160f); lineTo(300f, 155f); lineTo(268f, 150f); close()
         }
         private val frostIceFacetMid = Path().apply {
-            moveTo(98f, 182f); lineTo(176f, 138f); lineTo(110f, 224f); close()
+            moveTo(322f, 241f); lineTo(392f, 176f); lineTo(372f, 283f); lineTo(330f, 270f); close()
         }
         private val frostIceFacetTip = Path().apply {
-            moveTo(98f, 182f); lineTo(110f, 224f); lineTo(76f, 318f); close()
+            moveTo(310f, 340f); lineTo(372f, 283f); lineTo(255f, 420f); lineTo(270f, 350f); close()
         }
         private val frostIceFacetLeft = Path().apply {
-            moveTo(40f, 182f); lineTo(98f, 182f); lineTo(92f, 138f); close()
+            moveTo(175f, 145f); lineTo(213f, 199f); lineTo(131f, 277f); lineTo(165f, 220f); close()
         }
 
         private fun drawCenterBoltAt(
@@ -1015,7 +1073,7 @@ object LightningFx {
             drawHimalayas(c, w, h, peakA, peakDy)
 
             // ice bolt drop (bolt-frost-icebolt) = APP ICON thunder, snow-on-head
-            // exact ic_brand_frost / AI Studio path — not plain centerBolt
+            // exact ic_brand_frost crystal star-bolt — not the classic zigzag
             val iceP = p
             val iceY: Float
             val iceScale: Float
@@ -1047,18 +1105,18 @@ object LightningFx {
             }
             if (iceA > 0.03f) {
                 // APP ICON thunder exactly (ic_brand_frost / bolt-frost-icebolt):
-                // faceted ice bolt + snow-on-head — NOT the plain centerBolt logo.
+                // crystal 4-point star-bolt + snow-on-head — icon silhouette.
                 val unitH = short * 0.52f * iceScale
                 val cx = w * 0.5f
                 val cy = h * 0.46f + iceY
-                // path height y 28..318 = 290 units; glyph center ≈ (108, 173)
+                // crystal bolt y 55..420 (365px), center ≈ (261, 237) in 512 space
                 // soft local glow only (no bolt-shaped silhouette artifact)
                 radial(c, cx, cy, unitH * 0.55f, 0xFF7DD3FC.toInt(), iceA * 0.38f)
 
-                val iceScaleU = unitH / 290f
+                val iceScaleU = unitH / 365f
                 matrix.reset()
                 matrix.postScale(iceScaleU, iceScaleU)
-                matrix.postTranslate(cx - 108f * iceScaleU, cy - 173f * iceScaleU)
+                matrix.postTranslate(cx - 261f * iceScaleU, cy - 237f * iceScaleU)
                 val ssv = c.save(); c.concat(matrix)
 
                 // drop shadow (AI Studio translate(4,6) #0284C7)
@@ -1071,8 +1129,7 @@ object LightningFx {
 
                 // body: ice gradient + white magic border (exact icon/AI Studio)
                 fill.shader = LinearGradient(
-                    40f + 0.2f * 136f, 28f,
-                    40f + 0.8f * 136f, 318f,
+                    175f, 420f, 392f, 55f,
                     intArrayOf(
                         0xFFFFFFFF.toInt(), 0xFFF0F9FF.toInt(),
                         0xFFBAE6FD.toInt(), 0xFF38BDF8.toInt()
@@ -1139,15 +1196,14 @@ object LightningFx {
             val p = progress
             val short = min(w, h)
 
-            // LOCAL wash only (transparent-BG law)
+            // LOCAL wash only (transparent-BG law) — ic_brand_neon blue-purple
             val washA = when {
                 p < 0.22f -> p / 0.22f
                 p < 0.72f -> 1f - 0.16f * seg(p, 0.22f, 0.72f)
                 else -> 0.84f * (1f - seg(p, 0.72f, 1f))
             }
-            // icon-inspired wash: orchid + coral (ic_brand_neon), not AI cyan
-            radial(c, w * 0.52f, h * 0.48f, short * 0.48f, 0xFFE47AF9.toInt(), washA * 0.20f)
-            radial(c, w * 0.30f, h * 0.72f, short * 0.32f, 0xFFF4405F.toInt(), washA * 0.14f)
+            radial(c, w * 0.52f, h * 0.48f, short * 0.48f, 0xFFA279E4.toInt(), washA * 0.20f)
+            radial(c, w * 0.30f, h * 0.72f, short * 0.32f, 0xFF4A97C1.toInt(), washA * 0.14f)
 
             val box = min(w * 0.90f, h * 0.86f)
             val sx = box / 700f
@@ -1157,7 +1213,9 @@ object LightningFx {
             fun X(v: Float): Float = ox + v * sx
             fun Y(v: Float): Float = oy + v * sy
 
-            // beam (bolt-prism-beam)
+            // ===== NARRATIVE: light hits the prism → refraction fan → rays form the bolt =====
+
+            // 1) white beam strikes the prism (bolt-prism-beam)
             val beamP = easeOut(seg(p, 0.02f, 0.20f))
             val beamA = when {
                 p < 0.02f -> 0f
@@ -1176,98 +1234,12 @@ object LightningFx {
                 c.drawLine(x1, y1, x2, y2, stroke)
             }
 
-            // prism fan (bolt-prism-fan)
-            val fanP = easeOut(seg(p, 0.16f, 0.36f))
-            val fanA = when {
-                p < 0.16f -> 0f
-                p < 0.74f -> 0.92f - 0.20f * seg(p, 0.36f, 0.74f)
-                else -> 0.72f * (1f - seg(p, 0.74f, 1f))
-            }
-            if (fanP > 0.02f && fanA > 0.03f) {
-                val oxp = X(180f); val oyp = Y(520f)
-                fun fanTri(tx: Float, ty: Float, mx: Float, my: Float, color: Int, mult: Float) {
-                    val path = Path()
-                    path.moveTo(oxp, oyp)
-                    path.lineTo(oxp + (X(tx) - oxp) * fanP, oyp + (Y(ty) - oyp) * fanP)
-                    path.lineTo(oxp + (X(mx) - oxp) * fanP, oyp + (Y(my) - oyp) * fanP)
-                    path.close()
-                    fill.color = argb(color, fanA * mult)
-                    c.drawPath(path, fill)
-                }
-                fanTri(355f, 280f, 295f, 392f, 0xFF8A8AF8.toInt(), 0.22f / 0.92f)
-                fanTri(510f, 255f, 365f, 380f, 0xFFE47AF9.toInt(), 0.19f / 0.92f)
-                fanTri(575f, 145f, 430f, 305f, 0xFFF4405F.toInt(), 0.13f / 0.92f)
-            }
-
-            // hero neon bolt (bolt-neon-hero)
-            val heroP = p
-            val heroScale: Float
-            val heroA: Float
-            val heroDx: Float
-            val heroDy: Float
-            when {
-                heroP < 0.18f -> { heroScale = 0.16f; heroA = 0f; heroDx = 0f; heroDy = 0f }
-                heroP < 0.36f -> {
-                    val t = easeOut(seg(heroP, 0.18f, 0.36f))
-                    heroScale = 0.16f + 0.85f * t
-                    heroA = t
-                    heroDx = 0f; heroDy = 0f
-                }
-                heroP < 0.54f -> {
-                    heroScale = 1.01f + 0.03f * seg(heroP, 0.36f, 0.54f)
-                    heroA = 1f; heroDx = 0f; heroDy = 0f
-                }
-                heroP < 0.74f -> {
-                    heroScale = 1.04f - 0.04f * seg(heroP, 0.54f, 0.74f)
-                    heroA = 0.96f; heroDx = 0f; heroDy = 0f
-                }
-                else -> {
-                    val t = easeOut(seg(heroP, 0.74f, 1f))
-                    heroScale = 1f + 0.08f * t
-                    heroA = 1f - t
-                    heroDx = 16f * t * sx
-                    heroDy = -22f * t * sy
-                }
-            }
-            if (heroA > 0.03f) {
-                val cx = X(400f) + heroDx
-                val cy = Y(290f) + heroDy
-                val sc = heroScale
-                radial(c, cx, cy, short * 0.40f * sc, 0xFFE47AF9.toInt(), heroA * 0.30f)
-                val body = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    style = Paint.Style.FILL
-                    shader = LinearGradient(
-                        X(168f), Y(520f), X(572f), Y(54f),
-                        // ic_brand_neon sampled: purple → orchid → coral → yellow
-                        intArrayOf(
-                            0xFF8A8AF8.toInt(),
-                            0xFFAA84F8.toInt(),
-                            0xFFE47AF9.toInt(),
-                            0xFFF4405F.toInt(),
-                            0xFFFDE047.toInt()
-                        ),
-                        floatArrayOf(0f, 0.26f, 0.54f, 0.78f, 1f),
-                        Shader.TileMode.CLAMP
-                    )
-                }
-                matrix.reset()
-                matrix.postScale(sx * sc, sy * sc)
-                matrix.postTranslate(cx - 394f * sx * sc, cy - 287f * sy * sc)
-                val sv = c.save(); c.concat(matrix)
-                body.alpha = (heroA * 255).toInt().coerceIn(0, 255)
-                c.drawPath(neonBolt, body)
-                body.shader = null
-                stroke.color = argb(0xFFFFFFFF.toInt(), heroA * 0.82f)
-                stroke.strokeWidth = 4f
-                c.drawPath(neonBolt, stroke)
-                c.restoreToCount(sv)
-            }
-
-            val bodyP = easeOut(seg(p, 0.18f, 0.32f))
+            // 2) prism body (glass triangle the beam hits)
+            val bodyP = easeOut(seg(p, 0.10f, 0.28f))
             val bodyA = when {
-                p < 0.18f -> 0f
-                p < 0.72f -> 1f
-                else -> 1f - seg(p, 0.72f, 1f)
+                p < 0.10f -> 0f
+                p < 0.78f -> 1f
+                else -> 1f - seg(p, 0.78f, 1f)
             }
             if (bodyP > 0.02f && bodyA > 0.03f) {
                 val cx = X(152f); val cy = Y(528f)
@@ -1283,9 +1255,111 @@ object LightningFx {
                 fill.alpha = (bodyA * 255).toInt().coerceIn(0, 255)
                 val sv = c.save(); c.concat(matrix)
                 c.drawPath(tri, fill)
+                // inner reflection line (icon's white edge)
+                stroke.color = argb(0xFFFFFFFF.toInt(), bodyA * 0.9f)
+                stroke.strokeWidth = 3.2f * sx
+                c.drawPath(tri, stroke)
                 c.restoreToCount(sv)
                 fill.shader = null
                 fill.alpha = 255
+                // hit sparkle where the beam meets the glass
+                if (beamP > 0.9f) {
+                    radial(c, X(128f), Y(528f), short * 0.08f,
+                        0xFFFFFFFF.toInt(), beamA * bodyA * 0.55f)
+                }
+            }
+
+            // 3) refraction fan — rays in the ICON's blue→purple→pink→amber band
+            //    (bolt-prism-fan); they sweep out from the prism toward the bolt slot
+            val fanP = easeOut(seg(p, 0.16f, 0.42f))
+            val fanA = when {
+                p < 0.16f -> 0f
+                p < 0.58f -> 0.92f
+                p < 0.78f -> 0.92f - 0.55f * seg(p, 0.58f, 0.78f) // rays collapse as bolt forms
+                else -> 0.37f * (1f - seg(p, 0.78f, 1f))
+            }
+            if (fanP > 0.02f && fanA > 0.03f) {
+                val oxp = X(180f); val oyp = Y(520f)
+                fun fanTri(tx: Float, ty: Float, mx: Float, my: Float, color: Int, mult: Float) {
+                    val path = Path()
+                    path.moveTo(oxp, oyp)
+                    path.lineTo(oxp + (X(tx) - oxp) * fanP, oyp + (Y(ty) - oyp) * fanP)
+                    path.lineTo(oxp + (X(mx) - oxp) * fanP, oyp + (Y(my) - oyp) * fanP)
+                    path.close()
+                    fill.color = argb(color, fanA * mult)
+                    c.drawPath(path, fill)
+                }
+                // icon-sampled: periwinkle → orchid → coral (not AI cyan/indigo)
+                fanTri(355f, 280f, 295f, 392f, 0xFF7085DA.toInt(), 0.22f / 0.92f)
+                fanTri(510f, 255f, 365f, 380f, 0xFFDA7CF9.toInt(), 0.19f / 0.92f)
+                fanTri(575f, 145f, 430f, 305f, 0xFFEE5AA6.toInt(), 0.13f / 0.92f)
+                // fourth ray: icon's blue base
+                fanTri(420f, 360f, 340f, 430f, 0xFF4A97C1.toInt(), 0.16f / 0.92f)
+            }
+
+            // 4) the refracted rays CONVERGE into the hero bolt (bolt-neon-hero):
+            //    bolt alpha tracks the fan collapse so it reads as "rays form the icon"
+            val heroP = p
+            val heroScale: Float
+            val heroA: Float
+            val heroDx: Float
+            val heroDy: Float
+            when {
+                // hold off until rays have swept (fan owns 0.16–0.42)
+                heroP < 0.34f -> { heroScale = 0.22f; heroA = 0f; heroDx = 0f; heroDy = 0f }
+                heroP < 0.52f -> {
+                    val t = easeOut(seg(heroP, 0.34f, 0.52f))
+                    heroScale = 0.22f + 0.82f * t
+                    heroA = t
+                    // drift from prism toward final slot as rays land
+                    heroDx = (1f - t) * X(40f)
+                    heroDy = (1f - t) * Y(40f)
+                }
+                heroP < 0.74f -> {
+                    heroScale = 1.01f + 0.03f * seg(heroP, 0.52f, 0.74f)
+                    heroA = 1f; heroDx = 0f; heroDy = 0f
+                }
+                else -> {
+                    val t = easeOut(seg(heroP, 0.74f, 1f))
+                    heroScale = 1f + 0.08f * t
+                    heroA = 1f - t
+                    heroDx = 16f * t * sx
+                    heroDy = -22f * t * sy
+                }
+            }
+            if (heroA > 0.03f) {
+                val cx = X(400f) + heroDx
+                val cy = Y(290f) + heroDy
+                val sc = heroScale
+                radial(c, cx, cy, short * 0.40f * sc, 0xFFA279E4.toInt(), heroA * 0.30f)
+                val body = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    style = Paint.Style.FILL
+                    shader = LinearGradient(
+                        // bottom-left blue → top-right amber — ic_brand_neon axis
+                        X(168f), Y(520f), X(572f), Y(54f),
+                        intArrayOf(
+                            0xFF4A97C1.toInt(),  // blue base (icon bottom)
+                            0xFF7085DA.toInt(),  // periwinkle
+                            0xFFA279E4.toInt(),  // purple mid
+                            0xFFDA7CF9.toInt(),  // orchid
+                            0xFFEE5AA6.toInt(),  // pink
+                            0xFFF8AC58.toInt()   // amber tip (icon top)
+                        ),
+                        floatArrayOf(0f, 0.18f, 0.38f, 0.58f, 0.78f, 1f),
+                        Shader.TileMode.CLAMP
+                    )
+                }
+                matrix.reset()
+                matrix.postScale(sx * sc, sy * sc)
+                matrix.postTranslate(cx - 394f * sx * sc, cy - 287f * sy * sc)
+                val sv = c.save(); c.concat(matrix)
+                body.alpha = (heroA * 255).toInt().coerceIn(0, 255)
+                c.drawPath(neonBolt, body)
+                body.shader = null
+                stroke.color = argb(0xFFFFFFFF.toInt(), heroA * 0.82f)
+                stroke.strokeWidth = 4f
+                c.drawPath(neonBolt, stroke)
+                c.restoreToCount(sv)
             }
         }
     } // end ThemedFxView
