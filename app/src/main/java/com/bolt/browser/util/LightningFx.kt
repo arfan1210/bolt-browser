@@ -317,6 +317,40 @@ object LightningFx {
             fill.shader = null
         }
 
+        /** App-icon frost thunder (AI Studio bolt-frost-icebolt / ic_brand_frost): viewBox 220×340. */
+        private val frostIceBolt = Path().apply {
+            moveTo(74f, 28f); lineTo(156f, 28f); lineTo(122f, 138f)
+            lineTo(176f, 138f); lineTo(76f, 318f); lineTo(98f, 182f)
+            lineTo(40f, 182f); close()
+        }
+        private val frostIceSnowHead = Path().apply {
+            moveTo(66f, 30f)
+            cubicTo(92f, 16f, 116f, 26f, 116f, 26f)
+            cubicTo(140f, 17f, 164f, 30f, 164f, 30f)
+            cubicTo(158f, 44f, 134f, 42f, 134f, 42f)
+            cubicTo(100f, 45f, 72f, 41f, 72f, 41f)
+            close()
+        }
+        private val frostIceSnowShelf = Path().apply {
+            moveTo(122f, 136f)
+            cubicTo(148f, 126f, 178f, 139f, 178f, 139f)
+            cubicTo(170f, 150f, 144f, 148f, 144f, 148f)
+            cubicTo(126f, 149f, 118f, 142f, 118f, 142f)
+            close()
+        }
+        private val frostIceFacetTop = Path().apply {
+            moveTo(74f, 28f); lineTo(156f, 28f); lineTo(122f, 138f); lineTo(92f, 138f); close()
+        }
+        private val frostIceFacetMid = Path().apply {
+            moveTo(98f, 182f); lineTo(176f, 138f); lineTo(110f, 224f); close()
+        }
+        private val frostIceFacetTip = Path().apply {
+            moveTo(98f, 182f); lineTo(110f, 224f); lineTo(76f, 318f); close()
+        }
+        private val frostIceFacetLeft = Path().apply {
+            moveTo(40f, 182f); lineTo(98f, 182f); lineTo(92f, 138f); close()
+        }
+
         private fun drawCenterBoltAt(
             c: Canvas, cx: Float, cy: Float, heightPx: Float,
             deg: Float, alphaF: Float, body: Paint
@@ -980,8 +1014,8 @@ object LightningFx {
             }
             drawHimalayas(c, w, h, peakA, peakDy)
 
-            // ice bolt drop (bolt-frost-icebolt) = APP THUNDER LOGO
-            // ice strike = APP THUNDER LOGO (user: use app icon thunder), icy gradient
+            // ice bolt drop (bolt-frost-icebolt) = APP ICON thunder, snow-on-head
+            // exact ic_brand_frost / AI Studio path — not plain centerBolt
             val iceP = p
             val iceY: Float
             val iceScale: Float
@@ -1012,52 +1046,69 @@ object LightningFx {
                 }
             }
             if (iceA > 0.03f) {
+                // APP ICON thunder exactly (ic_brand_frost / bolt-frost-icebolt):
+                // faceted ice bolt + snow-on-head — NOT the plain centerBolt logo.
                 val unitH = short * 0.52f * iceScale
                 val cx = w * 0.5f
                 val cy = h * 0.46f + iceY
+                // path height y 28..318 = 290 units; glyph center ≈ (108, 173)
+                // soft local glow only (no bolt-shaped silhouette artifact)
                 radial(c, cx, cy, unitH * 0.55f, 0xFF7DD3FC.toInt(), iceA * 0.38f)
-                val body = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    style = Paint.Style.FILL
-                    shader = LinearGradient(
-                        cx - unitH * 0.25f, cy - unitH * 0.4f,
-                        cx + unitH * 0.25f, cy + unitH * 0.4f,
-                        0xFFFFFFFF.toInt(), 0xFF38BDF8.toInt(), Shader.TileMode.CLAMP
-                    )
-                }
-                // soft ice glow silhouette behind logo
-                drawCenterBoltAt(c, cx, cy, unitH * 1.12f, 0f, iceA * 0.30f,
-                    Paint(fill).apply { color = 0xFF7DD3FC.toInt(); style = Paint.Style.FILL })
-                drawCenterBoltAt(c, cx, cy, unitH, 0f, iceA, body)
-                body.shader = null
 
-                // SNOW on the app-icon bolt (user: logo + snowy element).
-                // Caps ride the same unit transform as centerBolt (y 7..57).
-                val snowScale = unitH / 50f
+                val iceScaleU = unitH / 290f
                 matrix.reset()
-                matrix.postScale(snowScale, snowScale)
-                matrix.postTranslate(cx - 32f * snowScale, cy - 32f * snowScale)
+                matrix.postScale(iceScaleU, iceScaleU)
+                matrix.postTranslate(cx - 108f * iceScaleU, cy - 173f * iceScaleU)
                 val ssv = c.save(); c.concat(matrix)
-                fill.color = argb(0xFFFFFFFF.toInt(), iceA * 0.96f)
-                // top of the bolt (the wide bar at y≈7..26)
-                val capTop = Path().apply {
-                    moveTo(21f, 8.5f); lineTo(48f, 8.5f); lineTo(46f, 14f)
-                    lineTo(36.5f, 14f); lineTo(34f, 20f); lineTo(24f, 20f)
-                    lineTo(22f, 14f); lineTo(20.5f, 14f); close()
-                }
-                c.drawPath(capTop, fill)
-                // mid shelf on the diagonal
-                fill.color = argb(0xFFE0F2FE.toInt(), iceA * 0.90f)
-                val capMid = Path().apply {
-                    moveTo(24f, 33f); lineTo(34f, 33f); lineTo(32f, 38f); lineTo(23f, 38f); close()
-                }
-                c.drawPath(capMid, fill)
-                // icy tip highlight
-                fill.color = argb(0xFFFFFFFF.toInt(), iceA * 0.88f)
-                val capTip = Path().apply {
-                    moveTo(19.5f, 52f); lineTo(25f, 44f); lineTo(27f, 49f); lineTo(23.5f, 55f); close()
-                }
-                c.drawPath(capTip, fill)
+
+                // drop shadow (AI Studio translate(4,6) #0284C7)
+                fill.shader = null
+                fill.color = argb(0xFF0284C7.toInt(), iceA * 0.42f)
+                val shadow = Path(frostIceBolt)
+                val sh = c.save(); c.translate(4f, 6f)
+                c.drawPath(shadow, fill)
+                c.restoreToCount(sh)
+
+                // body: ice gradient + white magic border (exact icon/AI Studio)
+                fill.shader = LinearGradient(
+                    40f + 0.2f * 136f, 28f,
+                    40f + 0.8f * 136f, 318f,
+                    intArrayOf(
+                        0xFFFFFFFF.toInt(), 0xFFF0F9FF.toInt(),
+                        0xFFBAE6FD.toInt(), 0xFF38BDF8.toInt()
+                    ),
+                    floatArrayOf(0f, 0.30f, 0.68f, 1f),
+                    Shader.TileMode.CLAMP
+                )
+                fill.alpha = (iceA * 255).toInt().coerceIn(0, 255)
+                c.drawPath(frostIceBolt, fill)
+
+                stroke.color = argb(0xFFFFFFFF.toInt(), iceA)
+                stroke.strokeWidth = 5.5f
+                stroke.strokeJoin = Paint.Join.ROUND
+                stroke.strokeCap = Paint.Cap.ROUND
+                c.drawPath(frostIceBolt, stroke)
+                fill.shader = null
+
+                // icon facets
+                fill.color = argb(0xFFFFFFFF.toInt(), iceA * 0.82f)
+                c.drawPath(frostIceFacetTop, fill)
+                fill.color = argb(0xFFE0F2FE.toInt(), iceA * 0.78f)
+                c.drawPath(frostIceFacetMid, fill)
+                fill.color = argb(0xFF0EA5E9.toInt(), iceA * 0.34f)
+                c.drawPath(frostIceFacetTip, fill)
+                fill.color = argb(0xFF7DD3FC.toInt(), iceA * 0.52f)
+                c.drawPath(frostIceFacetLeft, fill)
+
+                // SNOW ON HEAD — icon's snow cap (exact AI Studio paths)
+                fill.color = argb(0xFFFFFFFF.toInt(), iceA * 0.98f)
+                c.drawPath(frostIceSnowHead, fill)
+                fill.color = argb(0xFFFFFFFF.toInt(), iceA * 0.95f)
+                c.drawPath(frostIceSnowShelf, fill)
+
                 c.restoreToCount(ssv)
+                fill.color = argb(0xFFFFFFFF.toInt(), 1f)
+                fill.alpha = 255
             }
 
             // snowflakes (bolt-snowflake-fall) — real Jh glyphs
