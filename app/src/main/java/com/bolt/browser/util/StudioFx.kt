@@ -386,79 +386,286 @@ internal class StudioFx(private val density: Float) {
         c.scale(s, s)
     }
 
-    fun frost(canvas: Canvas, widthPx: Float, heightPx: Float, elapsedMs: Float) {
+    /** beta53 — open/close choreography for the app-launch strikes. */
+    companion object {
+        const val MODE_LIVE = 0   // in-app (new tab / typed) — original beat
+        const val MODE_OPEN = 1   // STARTUP: mountains up → clouds merge L/R → bolt
+        const val MODE_CLOSE = 2  // SHUTDOWN: reverse order while fading
+    }
+
+    /**
+     * [mode] selects the beat:
+     *  - MODE_LIVE: the original AI Studio timeline (in-app overlay).
+     *  - MODE_OPEN: mountains slide UP from below, clouds MERGE from left
+     *    and right, then the ice bolt strikes DOWN. No hard band clips
+     *    (the whole-canvas scale used to reveal rectangular cutouts).
+     *  - MODE_CLOSE: the same stages reversed while everything fades.
+     */
+    fun frost(canvas: Canvas, widthPx: Float, heightPx: Float, elapsedMs: Float,
+              mode: Int = MODE_LIVE) {
         val w = widthPx / density
         val h = heightPx / density
         val p = (elapsedMs / 2320f).coerceIn(0f, 1f)
         canvas.save()
         canvas.scale(density, density)
 
+        // full-screen clip only — never a tight band (cutout law)
+        canvas.clipRect(0f, 0f, w, h)
+
+        when (mode) {
+            MODE_OPEN -> frostOpen(canvas, w, h, p, elapsedMs)
+            MODE_CLOSE -> frostClose(canvas, w, h, p, elapsedMs)
+            else -> frostLive(canvas, w, h, p, elapsedMs)
+        }
+        canvas.restore()
+    }
+
+    /** the original beat (in-app strikes) — band clips intact for LIVE only. */
+    private fun frostLive(c: Canvas, w: Float, h: Float, p: Float, ms: Float) {
         val sky = track(skyKeys, p, ease)[0]
         if (sky > 0.004f) {
-            canvas.drawRect(0f, 0f, w, h, shaded(LinearGradient(0f, 0f, 0f, h,
+            c.drawRect(0f, 0f, w, h, shaded(LinearGradient(0f, 0f, 0f, h,
+                intArrayOf(argb(0x080E1C, .82f), argb(0x0F203A, .58f), argb(0x1C4A74, .34f), argb(0xBAE6FD, .28f)),
+                floatArrayOf(0f, .42f, .76f, 1f), Shader.TileMode.CLAMP), sky))
+        }
+        val flash = track(flashKeys, p, ease)[0]
+        if (flash > 0.004f) {
+            val bh = h * .55f
+            c.drawRect(0f, 0f, w, bh, shaded(ellipse(w * .5f, bh * .18f, w * .52f, bh * .85f,
+                intArrayOf(argb(0xE0F2FE, .52f), argb(0x38BDF8, .24f), argb(0x38BDF8, 0f)),
+                floatArrayOf(0f, .44f, .78f)), flash))
+        }
+        val cloud = track(cloudKeys, p, ease)
+        if (cloud[0] > 0.004f) {
+            c.save()
+            c.translate(0f, cloud[1])
+            val id = layer(c, w, min(h * .36f, 300f), cloud[0])
+            slice(c, w, min(h * .36f, 300f), 0f, alignBottom = false)
+            c.drawPath(rim, shaded(rimShader, .88f))
+            c.drawPath(dark, shaded(darkShader))
+            c.drawOval(RectF(290f, 144f, 910f, 220f), solid(0xBAE6FD, .22f))
+            c.restoreToCount(id)
+            c.restore()
+        }
+        val peak = track(peakKeys, p, ease)
+        if (peak[0] > 0.004f) {
+            val bh = min(h * .34f, 300f)
+            c.save()
+            c.translate(0f, peak[1])
+            val id = c.saveLayerAlpha(0f, h - bh, w, h, (peak[0] * 255f).roundToInt())
+            slice(c, w, bh, h - bh, alignBottom = true)
+            c.drawPath(far, shaded(farShader, .9f))
+            for ((path, rgb, a) in farCaps) c.drawPath(path, solid(rgb, a))
+            c.drawPath(near, shaded(nearShader))
+            for ((path, rgb, a) in nearCaps) c.drawPath(path, solid(rgb, a))
+            c.drawRect(0f, 210f, 1200f, 320f, shaded(mistShader))
+            c.restoreToCount(id)
+            c.restore()
+        }
+        drawFlakes(c, w, h, ms)
+        drawIceBolt(c, w, h, track(boltKeys, p, ease))
+    }
+
+    /**
+     * APP OPEN — mountains rise from below the frame, cloud banks merge
+     * from the left and right edges, then the icy bolt strikes down.
+     * Soft stage alphas only (no rectangular band clips).
+     */
+    private fun frostOpen(c: Canvas, w: Float, h: Float, p: Float, ms: Float) {
+        // sky / ambient
+        val sky = (p / 0.18f).coerceIn(0f, 1f) *
+            (1f - (p - 0.88f).coerceIn(0f, 1f) / 0.12f).coerceIn(0f, 1f)
+        if (sky > 0.004f) {
+            c.drawRect(0f, 0f, w, h, shaded(LinearGradient(0f, 0f, 0f, h,
                 intArrayOf(argb(0x080E1C, .82f), argb(0x0F203A, .58f), argb(0x1C4A74, .34f), argb(0xBAE6FD, .28f)),
                 floatArrayOf(0f, .42f, .76f, 1f), Shader.TileMode.CLAMP), sky))
         }
 
-        val flash = track(flashKeys, p, ease)[0]
-        if (flash > 0.004f) {
-            val bh = h * .55f
-            canvas.drawRect(0f, 0f, w, bh, shaded(ellipse(w * .5f, bh * .18f, w * .52f, bh * .85f,
-                intArrayOf(argb(0xE0F2FE, .52f), argb(0x38BDF8, .24f), argb(0x38BDF8, 0f)),
-                floatArrayOf(0f, .44f, .78f)), flash))
-        }
-
-        val cloud = track(cloudKeys, p, ease)
-        if (cloud[0] > 0.004f) {
-            canvas.save()
-            canvas.translate(0f, cloud[1])
-            val id = layer(canvas, w, min(h * .36f, 300f), cloud[0])
-            slice(canvas, w, min(h * .36f, 300f), 0f, alignBottom = false)
-            canvas.drawPath(rim, shaded(rimShader, .88f))
-            canvas.drawPath(dark, shaded(darkShader))
-            canvas.drawOval(RectF(290f, 144f, 910f, 220f), solid(0xBAE6FD, .22f))
-            canvas.restoreToCount(id)
-            canvas.restore()
-        }
-
-        val peak = track(peakKeys, p, ease)
-        if (peak[0] > 0.004f) {
+        // 1) MOUNTAINS slide UP from below (0 → 0.42)
+        val mraw = (p / 0.42f).coerceIn(0f, 1f)
+        val mEase = 1f - (1f - mraw) * (1f - mraw) * (1f - mraw) // easeOutCubic
+        if (mEase > 0.002f) {
             val bh = min(h * .34f, 300f)
-            canvas.save()
-            canvas.translate(0f, peak[1])
-            val id = canvas.saveLayerAlpha(0f, h - bh, w, h, (peak[0] * 255f).roundToInt())
-            slice(canvas, w, bh, h - bh, alignBottom = true)
-            canvas.drawPath(far, shaded(farShader, .9f))
-            for ((path, rgb, a) in farCaps) canvas.drawPath(path, solid(rgb, a))
-            canvas.drawPath(near, shaded(nearShader))
-            for ((path, rgb, a) in nearCaps) canvas.drawPath(path, solid(rgb, a))
-            canvas.drawRect(0f, 210f, 1200f, 320f, shaded(mistShader))
-            canvas.restoreToCount(id)
-            canvas.restore()
+            val rise = (1f - mEase) * (bh + h * 0.08f) // start fully below
+            c.save()
+            c.translate(0f, rise)
+            val id = c.saveLayerAlpha(0f, h - bh * 1.15f, w, h, (mEase * 255f).roundToInt())
+            // slice without a hard top edge: clip to screen only, scale art
+            val s = max(w / 1200f, bh / 320f)
+            // place the 1200×320 art band so its bottom sits on the screen bottom
+            c.translate((w - 1200f * s) / 2f, h - 320f * s)
+            c.scale(s, s)
+            c.drawPath(far, shaded(farShader, .9f))
+            for ((path, rgb, a) in farCaps) c.drawPath(path, solid(rgb, a))
+            c.drawPath(near, shaded(nearShader))
+            for ((path, rgb, a) in nearCaps) c.drawPath(path, solid(rgb, a))
+            c.drawRect(0f, 210f, 1200f, 320f, shaded(mistShader))
+            c.restoreToCount(id)
+            c.restore()
         }
 
-        drawFlakes(canvas, w, h, elapsedMs)
-
-        val bolt = track(boltKeys, p, ease)
-        if (bolt[0] > 0.004f) {
-            // SAME HEIGHT as the default thunder (drawCenter: short * 0.42):
-            // iceBody spans 290 units (y 28..318), so unit maps that to
-            // min(w,h) * 0.42 — frost was ~1.8x too big at .45/368.
-            val unit = min(w, h) * 0.42f / 290f
-            ensureBoltGlow(unit)
-            canvas.save()
-            canvas.translate(w / 2f, h / 2f + bolt[1])
-            canvas.scale(bolt[2] * unit, bolt[2] * unit)
-            canvas.translate(-110f, -170f)  // zigzag bolt center
-            val a = glowArea
-            val id = canvas.saveLayerAlpha(a.left, a.top, a.right, a.bottom, (bolt[0] * 255f).roundToInt())
-            blit(canvas, glowFar!!, a, glowRes)
-            blit(canvas, glowNear!!, a, glowRes)
-            drawIce(canvas)
-            canvas.restoreToCount(id)
-            canvas.restore()
+        // 2) CLOUDS merge from LEFT and RIGHT (0.18 → 0.55)
+        val craw = ((p - 0.18f) / 0.37f).coerceIn(0f, 1f)
+        val cEase = 1f - (1f - craw) * (1f - craw)
+        if (cEase > 0.002f) {
+            val ch = min(h * .36f, 300f)
+            val off = (1f - cEase) * w * 0.55f // halves start off-screen
+            val id = c.saveLayerAlpha(0f, 0f, w, ch, (cEase * 255f).roundToInt())
+            val s = max(w / 1200f, ch / 320f)
+            // left bank
+            c.save()
+            c.clipRect(0f, 0f, w * 0.5f, ch)
+            c.translate(-off + (w - 1200f * s) / 2f, 0f)
+            c.scale(s, s)
+            c.drawPath(rim, shaded(rimShader, .88f))
+            c.drawPath(dark, shaded(darkShader))
+            c.restore()
+            // right bank (mirror enter)
+            c.save()
+            c.clipRect(w * 0.5f, 0f, w, ch)
+            c.translate(off + (w - 1200f * s) / 2f, 0f)
+            c.scale(s, s)
+            c.drawPath(rim, shaded(rimShader, .88f))
+            c.drawPath(dark, shaded(darkShader))
+            c.restore()
+            // center under-glow once merged
+            if (cEase > 0.55f) {
+                val ga = ((cEase - 0.55f) / 0.45f) * 0.22f
+                c.drawOval(RectF(290f * s + (w - 1200f * s) / 2f - off * 0f,
+                    144f * s, 910f * s + (w - 1200f * s) / 2f, 220f * s), solid(0xBAE6FD, ga))
+            }
+            c.restoreToCount(id)
         }
-        canvas.restore()
+
+        drawFlakes(c, w, h, ms)
+
+        // 3) BOLT strikes DOWN (0.42 → 1.0) — reveal after scene settles
+        val braw = ((p - 0.42f) / 0.58f).coerceIn(0f, 1f)
+        if (braw > 0.002f) {
+            // strike: drop from above, settle, hold, soft exit
+            val (bAlpha, bTy, bScale) = when {
+                braw < 0.22f -> {
+                    val t = braw / 0.22f
+                    Triple((t * 1.2f).coerceIn(0f, 1f), -48f + 48f * t, 0.55f + 0.48f * t)
+                }
+                braw < 0.55f -> Triple(1f, 0f, 1.03f)
+                braw < 0.85f -> Triple(0.95f, 0f, 1f)
+                else -> {
+                    val t = (braw - 0.85f) / 0.15f
+                    Triple((1f - t).coerceIn(0f, 1f), 18f * t, 0.92f)
+                }
+            }
+            val flashA = if (braw in 0.18f..0.40f) {
+                val t = (braw - 0.18f) / 0.22f
+                (1f - kotlin.math.abs(t * 2f - 1f)) * 0.55f
+            } else 0f
+            if (flashA > 0.01f) {
+                val bh = h * .55f
+                c.drawRect(0f, 0f, w, bh, shaded(ellipse(w * .5f, bh * .18f, w * .52f, bh * .85f,
+                    intArrayOf(argb(0xE0F2FE, .52f), argb(0x38BDF8, .24f), argb(0x38BDF8, 0f)),
+                    floatArrayOf(0f, .44f, .78f)), flashA))
+            }
+            drawIceBolt(c, w, h, floatArrayOf(bAlpha, bTy, bScale))
+        }
+    }
+
+    /**
+     * APP CLOSE — reverse of open while fading: bolt lifts away, clouds
+     * split back to the edges, mountains sink below, sky dims out.
+     */
+    private fun frostClose(c: Canvas, w: Float, h: Float, p: Float, ms: Float) {
+        // overall sad fade
+        val fade = (1f - p * 0.95f).coerceIn(0f, 1f)
+        if (fade <= 0.01f) return
+        val id = c.saveLayerAlpha(0f, 0f, w, h, (fade * 255f).roundToInt())
+
+        // sky dims
+        val sky = (1f - p / 0.55f).coerceIn(0f, 1f)
+        if (sky > 0.004f) {
+            c.drawRect(0f, 0f, w, h, shaded(LinearGradient(0f, 0f, 0f, h,
+                intArrayOf(argb(0x080E1C, .82f), argb(0x0F203A, .58f), argb(0x1C4A74, .34f), argb(0xBAE6FD, .28f)),
+                floatArrayOf(0f, .42f, .76f, 1f), Shader.TileMode.CLAMP), sky))
+        }
+
+        // 1) BOLT lifts away first (0 → 0.30) — reverse of strike
+        val braw = (p / 0.30f).coerceIn(0f, 1f)
+        if (braw < 1f) {
+            val t = braw
+            val bAlpha = (1f - t).coerceIn(0f, 1f)
+            val bTy = -48f * t          // rises back up
+            val bScale = 1f - 0.45f * t
+            drawIceBolt(c, w, h, floatArrayOf(bAlpha, bTy, bScale))
+        }
+
+        drawFlakes(c, w, h, ms * (1f - p)) // flakes thin out
+
+        // 2) CLOUDS split apart L/R (0.20 → 0.60)
+        val craw = ((p - 0.20f) / 0.40f).coerceIn(0f, 1f)
+        if (craw < 1f && craw >= 0f) {
+            val ch = min(h * .36f, 300f)
+            val cEase = craw * craw // ease-in split
+            val off = cEase * w * 0.55f
+            val cAlpha = (1f - cEase).coerceIn(0f, 1f)
+            val idC = c.saveLayerAlpha(0f, 0f, w, ch, (cAlpha * 255f).roundToInt())
+            val s = max(w / 1200f, ch / 320f)
+            c.save()
+            c.clipRect(0f, 0f, w * 0.5f, ch)
+            c.translate(-off + (w - 1200f * s) / 2f, 0f)
+            c.scale(s, s)
+            c.drawPath(rim, shaded(rimShader, .88f))
+            c.drawPath(dark, shaded(darkShader))
+            c.restore()
+            c.save()
+            c.clipRect(w * 0.5f, 0f, w, ch)
+            c.translate(off + (w - 1200f * s) / 2f, 0f)
+            c.scale(s, s)
+            c.drawPath(rim, shaded(rimShader, .88f))
+            c.drawPath(dark, shaded(darkShader))
+            c.restore()
+            c.restoreToCount(idC)
+        }
+
+        // 3) MOUNTAINS sink below (0.35 → 0.85)
+        val mraw = ((p - 0.35f) / 0.50f).coerceIn(0f, 1f)
+        if (mraw < 1f && mraw >= 0f) {
+            val bh = min(h * .34f, 300f)
+            val mEase = mraw * mraw * mraw // accelerate sink
+            val sink = mEase * (bh + h * 0.08f)
+            val mAlpha = (1f - mEase).coerceIn(0f, 1f)
+            c.save()
+            c.translate(0f, sink)
+            val idM = c.saveLayerAlpha(0f, h - bh * 1.15f, w, h, (mAlpha * 255f).roundToInt())
+            val s = max(w / 1200f, bh / 320f)
+            c.translate((w - 1200f * s) / 2f, h - 320f * s)
+            c.scale(s, s)
+            c.drawPath(far, shaded(farShader, .9f))
+            for ((path, rgb, a) in farCaps) c.drawPath(path, solid(rgb, a))
+            c.drawPath(near, shaded(nearShader))
+            for ((path, rgb, a) in nearCaps) c.drawPath(path, solid(rgb, a))
+            c.drawRect(0f, 210f, 1200f, 320f, shaded(mistShader))
+            c.restoreToCount(idM)
+            c.restore()
+        }
+
+        c.restoreToCount(id)
+    }
+
+    /** shared ice-bolt draw (alpha, translateY, scale from frost keys). */
+    private fun drawIceBolt(c: Canvas, w: Float, h: Float, bolt: FloatArray) {
+        if (bolt[0] <= 0.004f) return
+        val unit = min(w, h) * 0.42f / 290f
+        ensureBoltGlow(unit)
+        c.save()
+        c.translate(w / 2f, h / 2f + bolt[1])
+        c.scale(bolt[2] * unit, bolt[2] * unit)
+        c.translate(-110f, -170f)
+        val a = glowArea
+        val id = c.saveLayerAlpha(a.left, a.top, a.right, a.bottom, (bolt[0] * 255f).roundToInt())
+        blit(c, glowFar!!, a, glowRes)
+        blit(c, glowNear!!, a, glowRes)
+        drawIce(c)
+        c.restoreToCount(id)
+        c.restore()
     }
 
     // ============================================================= PRISM

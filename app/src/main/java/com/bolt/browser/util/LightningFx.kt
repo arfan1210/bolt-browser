@@ -119,13 +119,13 @@ object LightningFx {
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
             try { parent.bringChildToFront(overlay) } catch (_: Throwable) {}
             Sfx.play(activity, mode)
-            // beta52 — THREE CATEGORIES: open runs the full dramatic beat;
-            // close is a quicker farewell fade; the rest (new tab / typed
-            // search) stays snappy so navigation never waits on the strike.
+            // beta53 — pacing: open keeps the full beat; close is a
+            // measured farewell (not a snap); in-app strikes are readable
+            // again (the 620ms cap felt rushed).
             val dur = when (mode) {
                 Mode.STARTUP -> durations[iconId]
-                Mode.SHUTDOWN -> (durations[iconId] * 0.55f).toLong().coerceAtLeast(420L)
-                Mode.NEW_TAB, Mode.TYPED_SEARCH -> minOf(durations[iconId], 620L)
+                Mode.SHUTDOWN -> (durations[iconId] * 0.70f).toLong().coerceAtLeast(650L)
+                Mode.NEW_TAB, Mode.TYPED_SEARCH -> minOf(durations[iconId], 980L)
             }
             try {
                 Diag.log(activity, "fx start ok icon=$iconId ms=$dur native=1")
@@ -322,7 +322,17 @@ object LightningFx {
                 0 -> drawCenter(c, w, h)
                 1 -> drawPika(c, w, h)
                 2 -> drawWizard(c, w, h)
-                3 -> studio.frost(c, w, h, progress * durations[3])
+                3 -> {
+                    // beta53 — frost open/close run their own choreography
+                    // (mountains up / clouds merge / bolt down; reverse on
+                    // close). LIVE keeps the original Studio beat.
+                    val fm = when (mode) {
+                        Mode.STARTUP -> StudioFx.MODE_OPEN
+                        Mode.SHUTDOWN -> StudioFx.MODE_CLOSE
+                        else -> StudioFx.MODE_LIVE
+                    }
+                    studio.frost(c, w, h, progress * durations[3], fm)
+                }
                 else -> studio.prism(c, w, h, progress * durations[4])
             }
         }
@@ -367,21 +377,28 @@ object LightningFx {
          */
         private fun drawOpenEmbrace(c: Canvas, w: Float, h: Float) {
             val p = progress.coerceIn(0f, 1f)
-            val scale = openFromScale + (1f - openFromScale) * easeOutBack(p, openOvershoot)
-            // wash: rise 0→14%, hold, clear by 88% — covers, then yields
+            // staged wash: rise → hold → yield (joyful focus, then the page)
             val washA = when {
-                p < 0.14f -> p / 0.14f
-                p < 0.72f -> 1f
-                p < 0.88f -> 1f - (p - 0.72f) / 0.16f
+                p < 0.12f -> p / 0.12f
+                p < 0.70f -> 1f
+                p < 0.90f -> 1f - (p - 0.70f) / 0.20f
                 else -> 0f
-            } * 0.42f
+            } * 0.40f
             if (washA > 0.01f) {
                 fill.shader = null
                 fill.color = argb(openWash, washA)
                 c.drawRect(0f, 0f, w, h, fill)
-                // soft radial lift under the mark (theme glow, not a veil)
                 radial(c, w * 0.5f, h * 0.5f, min(w, h) * 0.55f, openWash, washA * 0.55f)
             }
+            if (iconId == 3) {
+                // frost owns its motion — whole-canvas scale revealed the
+                // rectangular band cutouts of the mountain/cloud clips
+                drawTheme(c, w, h)
+                return
+            }
+            // other themes: scale AFTER the wash peaks (staged embrace)
+            val scaleP = ((p - 0.10f) / 0.75f).coerceIn(0f, 1f)
+            val scale = openFromScale + (1f - openFromScale) * easeOutBack(scaleP, openOvershoot)
             val save = c.save()
             c.scale(scale, scale, w * 0.5f, h * 0.5f)
             drawTheme(c, w, h)
@@ -394,13 +411,25 @@ object LightningFx {
          */
         private fun drawCloseFarewell(c: Canvas, w: Float, h: Float) {
             val p = progress.coerceIn(0f, 1f)
-            // reverse the scene clock so close reads as open played backward
+            if (iconId == 3) {
+                // frost MODE_CLOSE: reverse stages + fade — no extra scale
+                // or progress flip (that double-reversed the choreography)
+                val washA = (p * 0.35f).coerceIn(0f, 1f)
+                if (washA > 0.01f) {
+                    fill.shader = null
+                    fill.color = argb(closeWash, washA)
+                    c.drawRect(0f, 0f, w, h, fill)
+                }
+                drawTheme(c, w, h)
+                return
+            }
+            // other themes: reverse the scene clock + gentle zoom-out + fade
             val saved = progress
             progress = 1f - p
-            val scale = 1f - (1f - closeToScale) * (p * p) // ease-in shrink
+            val scale = 1f - (1f - closeToScale) * (p * p)
             val artAlpha = (1f - p * 0.92f).coerceIn(0f, 1f)
-            // farewell wash grows in — deep theme cover matching the icon
-            val washA = p * 0.58f
+            // farewell wash grows AFTER the art starts leaving (staged)
+            val washA = ((p - 0.15f) / 0.85f).coerceIn(0f, 1f) * 0.55f
             if (washA > 0.01f) {
                 fill.shader = null
                 fill.color = argb(closeWash, washA)
@@ -408,7 +437,6 @@ object LightningFx {
             }
             val save = c.save()
             c.scale(scale, scale, w * 0.5f, h * 0.5f)
-            // dim the art as it leaves (sad fade)
             val layer = c.saveLayerAlpha(0f, 0f, w, h,
                     (artAlpha * 255f).toInt().coerceIn(0, 255))
             drawTheme(c, w, h)

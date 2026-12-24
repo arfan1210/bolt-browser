@@ -1197,7 +1197,7 @@ public class Ui {
         try {
             Window w = d != null ? d.getWindow() : null;
             if (w != null) w.setDimAmount(0.55f);
-            long ms = Motion.ms(content.getContext(), 340L);
+            long ms = Motion.ms(content.getContext(), 400L);
             if (ms <= 0L) {          // the Off tier: instant
                 content.setTranslationY(0f);
                 content.setAlpha(1f);
@@ -1247,7 +1247,7 @@ public class Ui {
         // the ENTER spring (runs after the window attaches) — the Motion
         // tier scales it (v1.4.37-beta8 P3: base 340ms; Off lands directly)
         try {
-            long ms = Motion.ms(a, 340L);
+            long ms = Motion.ms(a, 400L);
             if (ms <= 0L) {
                 body.setAlpha(1f);
                 body.setScaleX(1f);
@@ -1284,7 +1284,7 @@ public class Ui {
             View c = d.getWindow() != null
                     ? d.getWindow().getDecorView() : null;
             if (c == null) { d.dismiss(); return; }
-            long ms = Motion.ms(c.getContext(), 260L);
+            long ms = Motion.ms(c.getContext(), 320L);
             if (ms <= 0L) { d.dismiss(); return; }
             c.animate().alpha(0f).translationY(c.getHeight() / 4f)
                     .setDuration(ms)
