@@ -7396,3 +7396,115 @@ v1.4.37-beta70 / versionCode 217.
 
 REMINDER: LOOP METHOD governs every step — 3 consecutive clean reviews
 before any final output, push, or publish.
+
+## THE beta70 HANDS' ROUND RECORD (2026-12-24, zai — THE INSTANT-LOAD
+ROUND delivered; v1.4.37-beta70 vc217 LIVE)
+
+**PUBLISHED**: SOURCE 495663900 + RELEASES 495664026 (prerelease=true
+BOTH, the pipeline's own PATCH leg; /latest stays v1.4.36 verified
+live on BOTH; main UNMOVED — the owner's 3db4439; the tag
+v1.4.37-beta70 at the wip head fb79b033 pushed BEFORE the release
+creation; APK 2,675,080 B under the 3 MB law, md5
+c2f8be9c26673a082be74eba58bb6dcd matched on the download-backs AND
+the anonymous live downloads on BOTH; cert bcd57eb4...8ae4
+keytool-verified FIRST — the LEGACY store password opened the store
+the SIXTEENTH straight round (the rotated offline file value stays
+STALE; the CERT fingerprint is the invariant); vc217/1.4.37-beta70
+read back from inside the anonymously-downloaded published APK;
+secret_scan CLEAN at every push + the release body; the FULL 162-rung
+ladder ALL GREEN (rung #162 = test_v1491, counted from the run_gates
+extraction — 161 live before; scripts/v1437b29/ladder_162.txt) + the
+Robolectric suite 97/0/3 (scripts/v1437b29/robolectric.txt);
+release.sh exit 0 through one recycle-class corpse (the single-branch
+clone's missing local main ref — the beta40 lesson, paid with a
+stage-stamp resume)). THE CHAIN: 0e2f7783 (CHANGELOG FIRST) + 4ed088a2
+(P1 the code, the compile leg GREEN before the push) + f993634e (P2
+the infra) + fb79b033 (the MAINTAINER brain-entry record) + the
+handback commit. The full round record: HANDBACK.md at the repo root
+(the seven sections, anchor-sliced verbatim code).
+
+**T1 (THE HEADLINE, DELIVERED)**: CONFIRMED first (the brief's own
+standing question): the indicator completed at progress-100 AND
+onPageFinished — the all-resources instant. THE LAW: uxPollBar
+completes the bar at the USABLE point (max(uxCommitAt, uxDarkAt) +
+~400 ms stability, every dark mutation re-arms — the same clock the
+ux-nav usable= field names; the hard deadline max(finish+2.5 s,
+start+12 s) reads bar=timeout, the poll always terminates); the
+frozen full-width strip + the X/stop button carry the subtle
+still-loading cue; the finish callbacks byte-untouched (background
+resources keep loading); the deferral holds ONLY for the ACTIVE tab's
+own committed load. The proving line: 'load bar host= bar=usable|
+timeout usable=<ms> finish=<ms|-1>' (finish=-1 = the tail still
+loading at completion). THE SIM (the probe's fake clock over the
+owner's own field numbers): z.ai 6155->2900, dhakatribune
+15479->1690, a dark-OFF page 1400->1000 (the instant lever rides for
+EVERY page), the late-dark settle completes at usable (the visual
+truth) inside the 12 s window, a pathological 12.5 s tail reads
+bar=timeout, a never-committed page hides at finish exactly as
+before.
+
+**T2 (DELIVERED)**: THE AD-PROBE — doubleclick.net +
+googlesyndication.com probed through the LIVE engine's blocked() at
+EVERY filters-ready: 'adprobe blocked=N/2 preset=<tier>' (pure local
+verdicts, no network; the light stage honestly reads its subset —
+peterlowe's doubleclick class; the full parse completes the pair).
+blocked>0 proves the parse blocks ads; 0/2 names a list-state corpse
+on the spot. The owner's adblock-ON re-test (running) reads the live
+proof beside the net-consult lines; with ads blocked the finish
+collapses — the fair stopwatch.
+
+**T3 (DELIVERED)**: THE E2 DEVICE-LEG TOGGLE — the debug pref
+darkEngineE2 (default OFF, the Appearance row "Native dark engine
+(device test)") + Tab.applyWebDark's allowed-bit law (allowed(true)
+for a resolved-dark host whose learned verdict is not native-dark —
+the verdict read: the E1 disk store bolt_dark_verdicts; a
+native-dark verdict keeps allowed(false): its own dark paints, no
+double-dark) + the E1 STAND-DOWN gates (the commit door's e2 gate
+with the 'dark e2 host= engine=algdark' line and NO verdict writes —
+an E2-era verdict would poison E1 when the owner flips back; the
+doc-start dark riders gated out of the payload; darkInvertNow +
+darkApplyOrHold guarding themselves; the sweep + site-toggle doors'
+e2 branch: strip E1's live paint + applyWebDark re-assert + re-arm).
+The beta67 lab-negative record is honored BY the gate (never BLIND);
+OFF returns the byte-identical E1 filter law. If the ten-minute
+device read is clean, E2 becomes the engine in a later round.
+
+**THE PROBE + GATES**: instant_load_probe_beta70 (RED exit-1 with 22
+failures on the pristine beta69 worktree — the transcript
+scripts/v1437b29/red_instant_load_probe.txt / ALL GREEN here) +
+test_v1491 rung #162 + repin_gates_1491 (the 216->217 sweep, 171
+files, idempotent; the About slide; the ONE dated re-point:
+test_v1490's E2-swap pin -> the beta70 GATED shape) + beta70_repoints
+(the seg-window growth class: the E2 comment block rides
+applyWebDark's head — v1461/v1462/v1463 windows widen to 5400; the
+site-toggle e2 branch — v1465 3200->4000; the ux-bar arms ride the
+onPageStarted/commit heads — v1398's three UA-heal windows widen; the
+E2 behavioral pins in v1488 + efficiency_probe_beta67 re-pointed to
+the GATED law) + the release.sh rung wiring.
+
+**THE LOOP'S CATCHES** (the paper trail, HANDBACK §6): the probe's
+deadline transcription was UNFAITHFUL to the live formula (the sim
+lacked the start+12 s leg — caught in review pass 1, fixed with the
+way_late fixture); the repin sweep's exclusion list carried test_v1490
+over from its own round (it is a predecessor now — the ladder caught
+the unpinned gate); the v1461 window re-point duplicated a
+continuation line (the ladder's syntax catch); efficiency_probe_beta67's
+own E2 pin needed the v1488-twin re-point. THE ENV CORPSES (the
+recycle set, paid again): the missing local main ref at the release's
+no-op push (the beta40 lesson, stage-stamp resume completed it); the
+robolectric-deps restore (the aliyun fetch at the exact 150,646,262 B
+jar); the toolchain rebuild (the tree restored at the canonical path
+BEFORE any gate run — the beta33 law).
+
+**NEXT FIELD READ**: 'load bar host= ... bar=usable usable=~1.7-2.9s
+finish=6-15s|-1' on the owner's own z.ai/dhakatribune numbers (the
+instant-load win reads directly); 'adprobe blocked=2/2 preset=<tier>'
+with adblock ON (the live-blocking proof; the net-consult lines read
+blocked>0 and the ad-heavy finish collapses — the fair stopwatch);
+the E2 ten-minute device read (Appearance -> the device-test row ON ->
+'dark e2 host= engine=algdark' + the eye: images intact, no
+double-dark, no flash, fps>=55) — the E2 promotion round follows the
+clean read. **ROADMAP**: beta71 = the E2 device-read decision + the
+element picker; the diagnostics round unchanged (version-stamp +
+MAINTAINER compression + the sweep-docstring cleanup + the chain-debt
+doubles).
